@@ -39,11 +39,7 @@ let update e m =
       let dy = if m.y + m.dy < 24 || m.y + m.dy > height - size then - m.dy else m.dy in
       { x = m.x + dx; y = m.y + dy; dx = dx; dy = dy }
 
-let game : model P.game = {
-  width = width; height = height;
-  init = (fun _ -> { x = 40; y = 60; dx = 3; dy = 2 });
-  view = view; update = update; sound = (fun _ _ -> []);
-  music = (fun _ -> None);
-}
+let game : model P.game =
+  P.game width height (fun _ -> { x = 40; y = 60; dx = 3; dy = 2 }) view update
 
 let () = TinyLibSystem.main "game" (fun caps _ -> P.run caps game)

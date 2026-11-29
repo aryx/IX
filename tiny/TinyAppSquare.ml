@@ -38,8 +38,5 @@ let update (e : P.event) m =
   | P.Mouse (x, y, buttons) ->
       if buttons land 1 <> 0 then at (x - 8) (y - 8) else m
 
-let game : model P.game = {
-  width = 320; height = 240; init = (fun _ -> { x = 152; y = 112; frames = 0 });
-  view = view; update = update; sound = (fun _ _ -> []);
-  music = (fun _ -> None);
-}
+let game : model P.game =
+  P.game 320 240 (fun _ -> { x = 152; y = 112; frames = 0 }) view update

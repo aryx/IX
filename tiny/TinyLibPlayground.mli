@@ -25,15 +25,15 @@
  * a number in a white box, and each key adds one to it (the last line
  * is the program):
  *
- *     let game = {
- *       width = 64; height = 32;
- *       init = (fun seed -> 0);
- *       view = (fun n -> [ Rect (255, 64, 32);
- *                          Move (8, 8, Words (0, string_of_int n)) ]);
- *       update = (fun e n -> match e with Key _ -> n + 1 | _ -> n);
- *       sound = (fun was n -> []);
- *       music = (fun n -> None) }
- *     let () = run game
+ *     let counter =
+ *       game 64 32 (fun seed -> 0)
+ *         (fun n -> [ Rect (white, 64, 32);
+ *                     Move (8, 8, Words (black, string_of_int n)) ])
+ *         (fun e n -> match e with Key _ -> n + 1 | _ -> n)
+ *     let () = run counter
+ *
+ * ([game] makes a game with no sound; a game with sounds, as Tetris,
+ * writes the record [game] below, with its [sound] and [music].)
  *
  * A frame or the mouse returns the model unchanged, so between two keys
  * the model stays the same value and view is not even called. A key
@@ -246,14 +246,21 @@ type tune = { pace : int; parts : part list }
  * is missed. *)
 type event = Key of key | Frame | Mouse of int * int * int
 
-(* [init] gets a random seed. The sounds of [sound was now] play one
- * after the other; [music] gives None for silence. *)
+(* [init] gets a random seed. [sound was now] is called after each
+ * event that changes the model, and its sounds play one after the
+ * other; [music] gives None for silence. *)
 type 'm game = {
   width : int; height : int;
   init : int -> 'm;
   view : 'm -> shape list; update : event -> 'm -> 'm;
   sound : 'm -> 'm -> sound list; music : 'm -> tune option;
 }
+
+(* [game width height init view update] is a game with no sound and no
+ * music, as Elm's playground's game is. *)
+val game :
+  int -> int -> (int -> 'm) -> ('m -> shape list) -> (event -> 'm -> 'm) ->
+  'm game
 
 (* The loop of a game. It draws only when the shapes differ, and ends on
  * q or at the end of the keys with Exit.OK, so a game never sees a q. *)

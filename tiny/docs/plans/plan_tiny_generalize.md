@@ -60,21 +60,22 @@ TinyOffice/Model.ml still has its own `grey` (153) and `blue` (3, a
 darker blue than the playground's), and Tetris keeps its seven piece
 colours as a string, since most of them have no name.
 
-## Left from the playground's review
+### What was left from the playground's review
 
-- **A constructor for a silent game.** Square and the orrery both write
-  `sound = (fun _ _ -> []); music = (fun _ -> None)`. A function
-  `game width height init view update` that fills in silence would
-  remove those lines; tiny-ml has no optional arguments, so it has to
-  be a function.
-- **One sound per key.** `run` applies all the keys of one read (up to
-  16 bytes) before it compares the models, so two drops typed quickly
-  give one sound. Comparing after each key is a change of two lines.
+- **A constructor for a silent game.** Square, the orrery and
+  examples/game.ml wrote `sound = (fun _ _ -> []); music = (fun _ ->
+  None)`. They now call `game width height init view update`, as Elm's
+  playground's `game`; tiny-ml has no optional arguments, so it is a
+  function. Tetris, which has sounds, still writes the record.
+- **One sound per key.** `run` applied all the keys of one read (up to
+  16 bytes) before it compared the models, so two drops typed quickly
+  gave one sound. The sounds are now played where each event is
+  applied (`step` in `run`), so each key gets its own.
 - **Sounds that do not depend on a coincidence.** Tetris's `sound`
-  recognizes a landing by `m.board != was.board`, which is true only
-  because the board is replaced exactly when a piece lands. A counter
-  of landings in the model, or a sentence in the .mli about which
-  fields `sound` should compare, would make that explicit.
+  recognizes a landing by `m.board != was.board`. This turned out not
+  to be a coincidence: the type `board` is defined as what changes
+  when a piece lands. A counter of landings would repeat that, so
+  `sound`'s comment now cites the rule instead.
 
 ## The candidates, in the order to try them
 

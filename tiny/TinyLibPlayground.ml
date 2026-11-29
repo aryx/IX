@@ -111,6 +111,10 @@ type 'm game = {
   sound : 'm -> 'm -> sound list; music : 'm -> tune option;
 }
 
+let game width height init view update =
+  { width = width; height = height; init = init; view = view;
+    update = update; sound = (fun _ _ -> []); music = (fun _ -> None) }
+
 (*****************************************************************************)
 (* Angles, with integers *)
 (*****************************************************************************)
@@ -349,8 +353,13 @@ let period = 33
 let run caps g =
   let sounds = speaker caps in
   let mouse = TSys.fd_mouse caps in
+  (* the model after an event, its sounds played: after each key, so
+   * that two keys of one read give two sounds *)
+  let step e m =
+    let m' = g.update e m in
+    if m' != m then play sounds (g.sound m m');
+    m' in
   let rec loop model seen shown next voices =
-    if model != seen then play sounds (g.sound seen model);
     let voices = play_music caps voices (g.music model) in
     let shapes = if model != seen then g.view model else shown in
     if not (same shown shapes) then show caps g shown shapes;
@@ -361,7 +370,7 @@ let run caps g =
         let rec typed i m =
           if i >= String.length s then Some m
           else if s.[i] = 'q' then None
-          else typed (i + 1) (g.update (Key (key_of_byte s.[i])) m) in
+          else typed (i + 1) (step (Key (key_of_byte s.[i])) m) in
         (match if s = "" then None else typed 0 model with
          | None -> Exit.OK
          | Some m -> loop m model shapes next voices)
@@ -369,11 +378,11 @@ let run caps g =
         (match D.mouse_event (TSys.read mouse 12) with
          | None -> Exit.OK
          | Some e ->
-             loop (g.update (Mouse (e.mo_x, e.mo_y, e.mo_buttons)) model)
+             loop (step (Mouse (e.mo_x, e.mo_y, e.mo_buttons)) model)
                model shapes next voices)
     | None ->
         let now = TSys.millis caps in
-        loop (g.update Frame model) model shapes
+        loop (step Frame model) model shapes
           (if now > next + period then now + period else next + period)
           voices
   in

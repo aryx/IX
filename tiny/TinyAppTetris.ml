@@ -230,7 +230,9 @@ let level_up : P.sound list =
 let game_over : P.sound list =
   [ { wave = P.Triangle; hz = 440; to_hz = 80; ms = 700; volume = 90 } ]
 
-(* what changed: the board, when a piece landed (or a game began) *)
+(* What changed. The board is what changes when a piece lands (its
+ * type's comment), so a new board means a piece landed, or a game
+ * began after one was over; its rows say how many went. *)
 let sound was m =
   if m.board == was.board || was.over then []
   else if m.over then game_over

@@ -141,12 +141,9 @@ let view m =
 (* Entry point *)
 (*****************************************************************************)
 
-let game : model P.game = {
-  width = width; height = height;
-  init = (fun _ -> { days = 0; speed = 2; paused = false });
-  view = view; update = update;
-  sound = (fun _ _ -> []); music = (fun _ -> None);
-}
+let game : model P.game =
+  P.game width height (fun _ -> { days = 0; speed = 2; paused = false })
+    view update
 
 type caps = < Cap.draw; Cap.mouse; Cap.audio; Cap.random; Cap.clock >
 

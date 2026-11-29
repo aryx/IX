@@ -105,7 +105,7 @@
  * context:
  * Below this library are TinyLibPlayground, TinyLibDraw and
  * TinyLibSystem. We use the playground's shapes and its drawing, but not
- * its loop, which is made for a game, with frames and no mouse. Above it are
+ * its loop, which is made for a game, with frames. Above it are
  * TinyAppCalculator, TinyAppTemperature, and the programs that draw
  * their own window (emacs, the office, the debugger, the browser). The
  * library draws on fd_draw and reads fd_stdin and fd_mouse, so a

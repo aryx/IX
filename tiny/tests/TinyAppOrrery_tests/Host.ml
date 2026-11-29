@@ -40,27 +40,29 @@ let () =
   (* the keys: faster twice, a frame, paused, a frame, slower, back to
    * 2000 *)
   let g = game in
+  let key k m = g.update (P.Key k) m in
+  let frame m = g.update P.Frame m in
   let say s (m : model) =
     Printf.printf "%s: day %d (%s), %d a frame%s\n" s m.days (date m.days)
       m.speed (if m.paused then ", paused" else "") in
   let m = g.init 1 in
   say "start" m;
-  let m = g.key P.Up (g.key P.Up m) in
-  let m = g.frame m in
+  let m = key P.Up (key P.Up m) in
+  let m = frame m in
   say "up twice, a frame" m;
-  let m = g.frame (g.key (P.Char ' ') m) in
+  let m = frame (key (P.Char ' ') m) in
   say "space, a frame" m;
-  let m = g.frame (g.key (P.Char ' ') (g.key P.Down m)) in
+  let m = frame (key (P.Char ' ') (key P.Down m)) in
   say "down, space, a frame" m;
-  let m = g.key (P.Char 'r') m in
+  let m = key (P.Char 'r') m in
   say "r" m;
-  let m = g.key P.Down (g.key P.Down (g.key P.Down m)) in
+  let m = key P.Down (key P.Down (key P.Down m)) in
   say "down three times (one a frame at the least)" m;
   (* the picture on 2001-09-14, day 622, and its ground drawn once:
    * the ground of the next frame is the very same value *)
   let m = { m with days = 622 } in
   Printf.printf "the ground the same value at the next frame: %b\n"
-    (List.hd (g.view m) == List.hd (g.view (g.frame m)));
+    (List.hd (g.view m) == List.hd (g.view (frame m)));
   let font = In_channel.with_open_bin Sys.argv.(1) In_channel.input_all in
   Bytes.blit_string font 0 KRaw.mem 0x1000 (String.length font);
   TinyLibSystem.write (TinyLibSystem.fd_draw caps)

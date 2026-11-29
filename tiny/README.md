@@ -162,7 +162,7 @@ builds t-IX with them.
 | program | what it is | lines | mini twin | file |
 |---|---|---:|---|---|
 | **tiny-windows** | a window system, a program in ML: a window looks like the machine, so it runs in one of its own windows | 560 | mini-rio | [`TinyWindows.ml`](TinyWindows.ml) ([map](https://aryx.github.io/IX/codemap.html?focus=tiny/TinyWindows.ml)) |
-| **tiny-playground** | what a game is written on: a model, a view as shapes, a key, a frame; the loop and the drawing are the library's | 390 | the playground | [`TinyLibPlayground.ml`](TinyLibPlayground.ml) ([map](https://aryx.github.io/IX/codemap.html?focus=tiny/TinyLibPlayground.ml)) |
+| **tiny-playground** | what a game is written on: a model, a view as shapes, an update on a key or a frame; the loop and the drawing are the library's | 390 | the playground | [`TinyLibPlayground.ml`](TinyLibPlayground.ml) ([map](https://aryx.github.io/IX/codemap.html?focus=tiny/TinyLibPlayground.ml)) |
 | **tiny-gui** | what a program with buttons and fields is written on: widgets made from the model, each carrying the message it sends; the layout, the mouse, the keys' focus and the drawing are the library's | 810 | lib_gui | [`TinyLibGUI.ml`](TinyLibGUI.ml) ([map](https://aryx.github.io/IX/codemap.html?focus=tiny/TinyLibGUI.ml)) |
 | **tiny-tetris** | Tetris, in a window of tiny-windows | 320 | the playground's Tetris | [`TinyAppTetris.ml`](TinyAppTetris.ml) ([map](https://aryx.github.io/IX/codemap.html?focus=tiny/TinyAppTetris.ml)) |
 | **tiny-orrery** | the Solar System seen from above, its planets turning from 2000-01-01, in a window of tiny-windows | 200 | the playground's SolarSystem | [`TinyAppOrrery.ml`](TinyAppOrrery.ml) ([map](https://aryx.github.io/IX/codemap.html?focus=tiny/TinyAppOrrery.ml)) |

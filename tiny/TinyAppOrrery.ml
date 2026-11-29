@@ -83,15 +83,14 @@ let date d =
  * whether the time stands still *)
 type model = { days : int; speed : int; paused : bool }
 
-let key k m =
-  match k with
-  | P.Up -> { m with speed = min 512 (m.speed * 2) }
-  | P.Down -> { m with speed = max 1 (m.speed / 2) }
-  | P.Char ' ' -> { m with paused = not m.paused }
-  | P.Char 'r' -> { m with days = 0 }
-  | _ -> m
-
-let frame m = if m.paused then m else { m with days = m.days + m.speed }
+let update (e : P.event) m =
+  match e with
+  | P.Key P.Up -> { m with speed = min 512 (m.speed * 2) }
+  | P.Key P.Down -> { m with speed = max 1 (m.speed / 2) }
+  | P.Key (P.Char ' ') -> { m with paused = not m.paused }
+  | P.Key (P.Char 'r') -> { m with days = 0 }
+  | P.Key _ | P.Mouse _ -> m
+  | P.Frame -> if m.paused then m else { m with days = m.days + m.speed }
 
 (*****************************************************************************)
 (* The view *)
@@ -145,10 +144,10 @@ let view m =
 let game : model P.game = {
   width = width; height = height;
   init = (fun _ -> { days = 0; speed = 2; paused = false });
-  view = view; key = key; frame = frame;
+  view = view; update = update;
   sound = (fun _ _ -> []); music = (fun _ -> None);
 }
 
-type caps = < Cap.draw; Cap.audio; Cap.random; Cap.clock >
+type caps = < Cap.draw; Cap.mouse; Cap.audio; Cap.random; Cap.clock >
 
 let main (caps : < caps; .. >) (_ : string array) = P.run caps game

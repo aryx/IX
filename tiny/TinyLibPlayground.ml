@@ -83,14 +83,16 @@ type sound = { wave : wave; hz : int; to_hz : int; ms : int; volume : int }
 type part = { timbre : wave; level : int; notes : (int * int) list }
 type tune = { pace : int; parts : part list }
 
+(* what happens to a game: a key, a thirtieth of a second, the mouse *)
+type event = Key of key | Frame | Mouse of int * int * int
+
 (* a game: its picture's size; its first model, from a seed; the model
  * as shapes (the first ones under the next; the first of all is the
- * ground, below); the model after a key, and after a frame; the sounds
- * of a change, from a model to the next; the tune the model wants
- * playing, if any *)
+ * ground, below); the model after an event; the sounds of a change,
+ * from a model to the next; the tune the model wants playing, if any *)
 type 'm game = {
   width : int; height : int; init : int -> 'm; view : 'm -> shape list;
-  key : key -> 'm -> 'm; frame : 'm -> 'm;
+  update : event -> 'm -> 'm;
   sound : 'm -> 'm -> sound list; music : 'm -> tune option;
 }
 
@@ -323,34 +325,42 @@ let period = 33
 (* The game, until a q or the keys' end: the model's shapes when it is
  * another model than the last looked at, shown when they are other
  * shapes than those shown (a game's model changes at each frame if it
- * counts them; its picture when a piece moved); then a key or the next
- * frame's time waited for, whichever is first (a frame's time is a
- * period after the last one's, so that thirty are a second whatever
- * they cost; from now when a frame is more than one late: a game does
- * not run to catch up). *)
+ * counts them; its picture when a piece moved); then a key, the mouse
+ * or the next frame's time waited for, whichever is first (a frame's
+ * time is a period after the last one's, so that thirty are a second
+ * whatever they cost; from now when a frame is more than one late: a
+ * game does not run to catch up). A game that ignores the mouse gives
+ * back the same model, so moving it costs no drawing. *)
 let run caps g =
   let sounds = speaker caps in
+  let mouse = TSys.fd_mouse caps in
   let rec loop model seen shown next voices =
     if model != seen then play sounds (g.sound seen model);
     let voices = play_music caps voices (g.music model) in
     let shapes = if model != seen then g.view model else shown in
     if not (same shown shapes) then show caps g shown shapes;
-    if TSys.ready [ TSys.fd_stdin ] (Some next) <> None then begin
-      let s = TSys.read TSys.fd_stdin 16 in
-      (* the model after the keys, None at a q *)
-      let rec typed i m =
-        if i >= String.length s then Some m
-        else if s.[i] = 'q' then None
-        else typed (i + 1) (g.key (key_of_byte s.[i]) m) in
-      match if s = "" then None else typed 0 model with
-      | None -> Exit.OK
-      | Some m -> loop m model shapes next voices
-    end
-    else
-      let now = TSys.millis caps in
-      loop (g.frame model) model shapes
-        (if now > next + period then now + period else next + period)
-        voices
+    match TSys.ready [ TSys.fd_stdin; mouse ] (Some next) with
+    | Some fd when fd = TSys.fd_stdin ->
+        let s = TSys.read TSys.fd_stdin 16 in
+        (* the model after the keys, None at a q *)
+        let rec typed i m =
+          if i >= String.length s then Some m
+          else if s.[i] = 'q' then None
+          else typed (i + 1) (g.update (Key (key_of_byte s.[i])) m) in
+        (match if s = "" then None else typed 0 model with
+         | None -> Exit.OK
+         | Some m -> loop m model shapes next voices)
+    | Some _ ->
+        (match D.mouse_event (TSys.read mouse 12) with
+         | None -> Exit.OK
+         | Some e ->
+             loop (g.update (Mouse (e.mo_x, e.mo_y, e.mo_buttons)) model)
+               model shapes next voices)
+    | None ->
+        let now = TSys.millis caps in
+        loop (g.update Frame model) model shapes
+          (if now > next + period then now + period else next + period)
+          voices
   in
   put (D.d_image picture (0, 0, g.width, g.height) 0
        ^ D.d_image ground (0, 0, g.width, g.height) 0);

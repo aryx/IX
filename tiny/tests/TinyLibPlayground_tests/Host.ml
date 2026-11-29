@@ -13,8 +13,10 @@ let () =
   let font = In_channel.with_open_bin Sys.argv.(1) In_channel.input_all in
   Bytes.blit_string font 0 KRaw.mem 0x1000 (String.length font);
   let g = TinyAppSquare.game in
-  let after keys m = List.fold_left (fun m k -> g.key k m) m keys in
-  let rec frames n m = if n = 0 then m else frames (n - 1) (g.frame m) in
+  let after keys m =
+    List.fold_left (fun m k -> g.update (TinyLibPlayground.Key k) m) m keys in
+  let rec frames n m =
+    if n = 0 then m else frames (n - 1) (g.update TinyLibPlayground.Frame m) in
   (* right three times, down twice, a second and a half; up against the
    * field's top *)
   let m =
@@ -23,6 +25,15 @@ let () =
     |> frames 45
     |> after (List.init 20 (fun _ -> TinyLibPlayground.Up)) in
   Printf.printf "the square at %d, %d after %d frames\n" m.x m.y m.frames;
+  (* the mouse: moved with no button, the same model; the left button
+   * down at (100, 100), the square's middle there; dragged far off, the
+   * square against the field's corner *)
+  let mouse x y b m = g.update (TinyLibPlayground.Mouse (x, y, b)) m in
+  let moved = mouse 50 50 0 m in
+  let pressed = mouse 100 100 1 moved in
+  let dragged = mouse 500 500 1 pressed in
+  Printf.printf "the mouse: moved the same model %b, pressed %d, %d, dragged %d, %d\n"
+    (moved == m) pressed.x pressed.y dragged.x dragged.y;
   TinyLibSystem.write (TinyLibSystem.fd_draw caps)
     (TinyLibDraw.d_image TinyLibPlayground.picture (0, 0, g.width, g.height) 0)
   |> ignore;

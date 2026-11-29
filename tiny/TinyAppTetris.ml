@@ -208,6 +208,12 @@ let key (k : P.key) (m : model) : model =
             if b != m then b else moved m (turned 1))
   | _ -> m
 
+let update (e : P.event) m =
+  match e with
+  | P.Key k -> key k m
+  | P.Frame -> frame m
+  | P.Mouse _ -> m
+
 (*****************************************************************************)
 (* The sounds *)
 (*****************************************************************************)
@@ -281,12 +287,12 @@ let music m : P.tune option =
 let game : model P.game = {
     width = 288; height = 336;
     init = (fun seed -> start seed false);
-    view; key; frame;
+    view; update;
     sound; music 
 }
 
 (* the program, tetris: the game run, its speaker, seed and clock the
  * system's *)
-type caps = < Cap.draw; Cap.audio; Cap.random; Cap.clock >
+type caps = < Cap.draw; Cap.mouse; Cap.audio; Cap.random; Cap.clock >
 
 let main (caps : < caps; .. >) (_ : string array) = P.run caps game

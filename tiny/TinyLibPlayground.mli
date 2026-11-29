@@ -2,22 +2,23 @@
  * library that games are written with. It keeps the essentials of the author's
  * playground, which follows the Elm architecture.
  *
- * The main idea is that {b a game is a value and three functions} (and
- * two more for its sounds and its music, below). The value is the
- * model, which is everything the game knows. [view] turns the model into
- * shapes; [key] and [frame] return the new model after a key press and
- * after a thirtieth of a second. A game has no loop, does no drawing,
+ * The main idea is that {b a game is a model and three functions}, as
+ * in Elm (and two more for its sounds and its music, below). The model
+ * is everything the game knows. [init] gives the first one; [view] turns
+ * a model into shapes; [update] returns the new model after an event,
+ * which is a key press, a frame (a thirtieth of a second) or the mouse.
+ * A game has no loop, does no drawing,
  * and keeps no state of its own: the library takes care of all that.
  * So a game can be tested without a screen (give it a model and some
  * keys, and check the resulting model), and its picture can be tested
  * without the machine (KGraphics.ml draws the shapes on the
  * host).
  *
- *                 +------------ key -------------+
+ *                 +----- update (Key k) ---------+
  *                 v                              |
  *     init --> a model --view--> shapes --> redrawn, only when
  *                 ^                              |    the shapes changed
- *                 +----------- frame ------------+
+ *                 +----- update Frame -----------+
  *                    (every 13 kernel ticks)
  *
  * Here is a whole game, the smallest possible value of [game]. It shows
@@ -29,21 +30,21 @@
  *       init = (fun seed -> 0);
  *       view = (fun n -> [ Rect (255, 64, 32);
  *                          Move (8, 8, Words (0, string_of_int n)) ]);
- *       key = (fun k n -> n + 1);
- *       frame = (fun n -> n);
+ *       update = (fun e n -> match e with Key _ -> n + 1 | _ -> n);
  *       sound = (fun was n -> []);
  *       music = (fun n -> None) }
  *     let () = run game
  *
- * Its frame function returns its argument unchanged, so between two
- * keys the model stays the same value and view is not even called. A
- * key produces a new number, so only the second shape differs, and the
+ * A frame or the mouse returns the model unchanged, so between two keys
+ * the model stays the same value and view is not even called. A key
+ * produces a new number, so only the second shape differs, and the
  * background, the same Rect as before, is not redrawn.
  *
  * What the library takes care of:
  *
- * - {b The loop}: it calls the kernel's ready on the keys until the
- *   time of the next frame; either a key or the time changes the model.
+ * - {b The loop}: it calls the kernel's ready on the keys and the mouse
+ *   until the time of the next frame; a key, the mouse or the time
+ *   changes the model.
  * - {b Redrawing only when the picture changes}: a model that is the
  *   same value as before is not looked at (compared with !=, since a
  *   function that changes nothing returns its argument), and shapes
@@ -78,9 +79,11 @@
  * - text in several sizes (the machine has a single 8x16 font);
  * - ABC's notation and instruments (a tune is notes in Hz on the
  *   kernel's waves);
- * - the mouse;
- * - subscriptions and commands (here a game receives every key and
- *   every frame);
+ * - the state of the keys and the mouse kept for the game (Elm's
+ *   computer: which keys are held, whether the button is down); here
+ *   the game is told each change, and keeps in its model what it needs;
+ * - subscriptions and commands (here a game receives every key, every
+ *   frame and every move of the mouse);
  * - time taken from the host (here a frame is 13 kernel ticks, which
  *   count machine instructions);
  * - multiple platforms (there is only one: the file descriptor the
@@ -101,19 +104,17 @@
  * Below this library are TinyLibSystem (write, read, ready, millis,
  * and opening the speaker) and TinyLibDraw (the drawing messages);
  * above it is TinyAppTetris. It draws on fd_draw and reads keys on
- * fd_stdin, so a game runs either on the whole screen or in a window
- * of TinyWindows without knowing which. Playground in lib_playground
- * is the full version, with floats, transformations,
- * the mouse and several platforms.
+ * fd_stdin and the mouse on fd_mouse, so a game runs either on the
+ * whole screen or in a window of TinyWindows without knowing which.
+ * Playground in lib_playground is the full version, with floats,
+ * transformations and several platforms.
  *
  * exercises:
- * - the mouse: a fourth function, which reads the program's
- *   descriptor 4;
  * - redraw only what changed, for every shape and not just the
  *   background, by comparing the shapes of two models;
  * - a second game: a Snake, or a Pong;
  * - record and replay: a game is pure and init takes a seed, so the
- *   seed and the keys of each frame reproduce a whole game (demos, bug
+ *   seed and the events reproduce a whole game (demos, bug
  *   reports, tests written as recordings).
  *
  * cs-history:
@@ -219,19 +220,31 @@ type sound = { wave : wave; hz : int; to_hz : int; ms : int; volume : int }
 type part = { timbre : wave; level : int; notes : (int * int) list }
 type tune = { pace : int; parts : part list }
 
+(* A game's update receives one event at a time: Elm's playground reads
+ * the keys held from its computer instead, but the console tells when a
+ * key goes down and never when it comes back up. [Frame] comes every
+ * thirtieth of a second, but none is sent to catch up after a late one.
+ * [Mouse (x, y, buttons)] comes when the mouse moves or a button goes
+ * down or up: x and y in the game's picture, the buttons 1 for the
+ * left, 2 the middle and 4 the right. The kernel keeps only the last
+ * position, so a click that starts and ends during a frame's drawing
+ * is missed. *)
+type event = Key of key | Frame | Mouse of int * int * int
+
 (* [init] gets a random seed. The sounds of [sound was now] play one
  * after the other; [music] gives None for silence. *)
 type 'm game = {
   width : int; height : int;
   init : int -> 'm;
-  view : 'm -> shape list; key : key -> 'm -> 'm; frame : 'm -> 'm;
+  view : 'm -> shape list; update : event -> 'm -> 'm;
   sound : 'm -> 'm -> sound list; music : 'm -> tune option;
 }
 
 (* The loop of a game. It draws only when the shapes differ, and ends on
  * q or at the end of the keys with Exit.OK, so a game never sees a q. *)
 val run :
-  < Cap.draw; Cap.audio; Cap.random; Cap.clock; .. > -> 'm game -> Exit.t
+  < Cap.draw; Cap.mouse; Cap.audio; Cap.random; Cap.clock; .. > ->
+  'm game -> Exit.t
 
 (* [sin a] and [cos a] for an angle a in 4096ths of a turn, times 1024
  * (any a, taken modulo a turn): tiny-ml has no floats. They come from

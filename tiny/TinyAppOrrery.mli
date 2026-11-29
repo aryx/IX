@@ -74,8 +74,9 @@ val game : model TinyLibPlayground.game
  * to draw in (Cap.draw), the clock for the frames' times, a random seed
  * for [init] (the orrery's ignores it), and the speaker (Cap.audio),
  * which the loop opens for any game's sounds, though the orrery makes
- * none (its [sound] and [music] are silent). *)
-type caps = < Cap.draw; Cap.audio; Cap.random; Cap.clock >
+ * none (its [sound] and [music] are silent). The loop reads the mouse
+ * (Cap.mouse) for any game too, which the orrery ignores. *)
+type caps = < Cap.draw; Cap.mouse; Cap.audio; Cap.random; Cap.clock >
 
 (* the program, orrery: the game run with the system's clock *)
 val main : < caps; .. > -> string array -> Exit.t

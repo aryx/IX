@@ -41,6 +41,8 @@ let music (m : model) =
 let play seed script =
   Printf.printf "seed %d: %s\n" seed script;
   let m = ref (game.init seed) in
+  let key k = game.update (TinyLibPlayground.Key k) in
+  let frame = game.update TinyLibPlayground.Frame in
   (* a step's sounds, said after it: each one's pitches and length *)
   let step f =
     let was = !m in
@@ -57,14 +59,14 @@ let play seed script =
   |> String.split_on_char ' '
   |> List.iter (fun w ->
     match w with
-    | "l" -> step (game.key TinyLibPlayground.Left)
-    | "r" -> step (game.key TinyLibPlayground.Right)
-    | "u" -> step (game.key TinyLibPlayground.Up)
-    | "d" -> step (game.key TinyLibPlayground.Down)
-    | "s" -> step (game.key (TinyLibPlayground.Char ' '))
-    | "m" -> step (game.key (TinyLibPlayground.Char 'm'))
+    | "l" -> step (key TinyLibPlayground.Left)
+    | "r" -> step (key TinyLibPlayground.Right)
+    | "u" -> step (key TinyLibPlayground.Up)
+    | "d" -> step (key TinyLibPlayground.Down)
+    | "s" -> step (key (TinyLibPlayground.Char ' '))
+    | "m" -> step (key (TinyLibPlayground.Char 'm'))
     | "p" -> print !m; music !m
-    | n -> for _ = 1 to int_of_string n do step game.frame done);
+    | n -> for _ = 1 to int_of_string n do step frame done);
   !m
 
 let () =

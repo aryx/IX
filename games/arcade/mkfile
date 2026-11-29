@@ -11,11 +11,11 @@ WITH=physics
 # frame.)
 # (TinyTronscroll is made the same way, for the netcode and the
 # network, because a program links its units whole.)
+# (B given as it is, the same directory's: old: b=(), B passed only if
+# absolute, as ../mkfile's to another directory)
 all:V: games sounding networked
 sounding:V: games
-	b=(); if(~ $B /*) b='B='^$B
-	$MK 'O='$O 'OS='$OS 'PLATFORM='$PLATFORM $b 'GAMES='TinyBreakout 'WITH=audio juice' games
+	$MK 'O='$O 'OS='$OS 'PLATFORM='$PLATFORM 'B='$B 'GAMES='TinyBreakout 'WITH=audio juice' games
 networked:V: sounding
-	b=(); if(~ $B /*) b='B='^$B
-	$MK 'O='$O 'OS='$OS 'PLATFORM='$PLATFORM $b 'GAMES='TinyTronscroll 'WITH='multiplayer games
+	$MK 'O='$O 'OS='$OS 'PLATFORM='$PLATFORM 'B='$B 'GAMES='TinyTronscroll 'WITH='multiplayer games
 <../mkgames

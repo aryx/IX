@@ -27,7 +27,6 @@ PLATFORM=`{if(~ $OS plan9) echo draw; if not echo ppm}
 # beside the other: games/puzzle-soft)
 BESIDE=`{~ $PLATFORM software && echo -soft}
 D=$B/$DIR$BESIDE
-MADE=`{mkdir -p $D}
 # (each after the ones it names)
 # (scheme: the language, languages/scheme's library, for mini-drscheme)
 SCHEMELIB=`{~ $WITH *scheme* && echo languages/scheme}
@@ -46,6 +45,10 @@ R=$TOP/apps/music/rebirth
 RBO=$B/lib_playground/rebirth
 DR=$TOP/editors/drscheme
 DRO=$B/lib_playground/drscheme
+# (the directories of other programs' units, made here, once, used or
+# not)
+# old: mkdir -p of each in its rule's recipe, at each unit
+MADE=`{mkdir -p $D $RBO $KO $DRO $MO $XO $QO}
 # (apps/office's folders: a unit is compiled from the one that has it)
 OFFICEDIRS=document richtext paint draw sheet shapes parts file_menu suite
 OFFICEI=${OFFICEDIRS:%=-I $Q/%}
@@ -82,34 +85,25 @@ LOCAL=`{ls *.ml $M/*.ml $M/*.mli $X/*.ml $X/*.mli $Q/[a-eg-z]*/*.ml $Q/[a-eg-z]*
 LIBS=$LIBOBJS $LIBA $STDOBJS $STDEND $TOP/mkfiles/mkconfig
 
 libs:V: $LIBA $LIBOBJS
-games:V: ${GAMES:%=$D/%.linked}
 
 $RBO/%.$O: $R/%.ml $LOCAL
-	mkdir -p $RBO
 	$ML $INCLUDES -o $target $R/$stem.ml
 $KO/%.$O: $K/%.ml $LOCAL
-	mkdir -p $KO
 	$ML $INCLUDES -o $target $K/$stem.ml
 $DRO/%.$O: $DR/%.ml $LOCAL
-	mkdir -p $DRO
 	$ML $INCLUDES -o $target $DR/$stem.ml
 $MO/%.$O: $M/%.ml $LOCAL
-	mkdir -p $MO
 	$ML $INCLUDES -o $target $M/$stem.ml
 $XO/%.$O: $X/%.ml $LOCAL
-	mkdir -p $XO
 	$ML $INCLUDES -o $target $X/$stem.ml
 $QO/%.$O: $LOCAL
-	mkdir -p $QO
 	$ML $INCLUDES -o $target `{ls $Q/*/$stem.ml | awk '!/\/tests\/|\/formula\//'}
 
 # a game: its unit (Tetris.ml), the program its name in small letters
-# (tetris); Tetris.linked says it is made
+# (tetris), its rule written by libs.rc (and games, all of them)
 $D/%.$O: %.ml $LOCAL
 	$ML $INCLUDES -o $target $stem.ml
-$D/%.linked: $D/%.$O $LIBS
-	$ML -ld $LINKER -- -o $D/`{echo $stem | tr A-Z a-z} $STDOBJS $LIBA $LIBOBJS $D/$stem.$O $STDEND
-	touch $target
+<|. $TOP/mkfiles/libs.rc games
 
 # the units' order (mkfiles/depend.rc) in the directories their objects
 # share, as this mkfile's WITH asks them, a file each, beside this

@@ -42,17 +42,18 @@ all:V: directories
 # author, 2026-11-23, "for the self jobs it's fine to skip all the soft
 # variant, and keep just the draw one"; a game's units compiled again
 # for it were the critical path's last 190 s of 753)
+# (B and each mk's jobs, as above, worked out once)
+# old: b=() and j= in each recipe, printed with each directory's
+# (the word quoted: mk reading SUBB=B=/x would take B for an
+# attribute, as in NAME=U=value)
+SUBB=`{if(~ $B /*) echo '''B='^$B^''''}
+JOBS=`{echo $#CATEGORIES $NPROC | awk '{j = int($2 / $1); if(j < 1) j = 1; print j}'}
 SOFT=`{if(~ $OS plan9 && ! ~ $SOFTWARE 0) for(c in $CATEGORIES) echo $c.soft}
 directories:V: ${CATEGORIES:%=%.games} $SOFT
 %.games:V: libs
-	b=(); if(~ $B /*) b='B='^$B
-	j=`{echo $#CATEGORIES $NPROC | awk '{j = int($2 / $1); if(j < 1) j = 1; print j}'}
-	cd $stem && $MK 'O='$O 'OS='$OS 'PLATFORM='$PLATFORM 'NPROC='$j $b
+	cd $stem && $MK 'O='$O 'OS='$OS 'PLATFORM='$PLATFORM 'NPROC='$JOBS $SUBB
 %.soft:V: %.games soft-libs
-	b=(); if(~ $B /*) b='B='^$B
-	j=`{echo $#CATEGORIES $NPROC | awk '{j = int($2 / $1); if(j < 1) j = 1; print j}'}
-	cd $stem && $MK 'O='$O 'OS='$OS 'PLATFORM=software' 'NPROC='$j $b
+	cd $stem && $MK 'O='$O 'OS='$OS 'PLATFORM=software' 'NPROC='$JOBS $SUBB
 soft-libs:V: libs
-	b=(); if(~ $B /*) b='B='^$B
-	$MK 'O='$O 'OS='$OS 'PLATFORM=software' $b libs
+	$MK 'O='$O 'OS='$OS 'PLATFORM=software' $SUBB libs
 

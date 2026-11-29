@@ -8,7 +8,8 @@
 TOP=..
 <$TOP/mkfiles/mkconfig
 D=$B/tiny
-MADE=`{mkdir -p $D}
+# (cc: tiny-cc's objects, below)
+MADE=`{mkdir -p $D $D/cc}
 LIBDIRS=lib_crypto
 <$TOP/mkfiles/mklibs
 # (tiny/, where TinyLibSystem.mli is, comes before its Unix
@@ -88,7 +89,6 @@ $D/%.$O: TinyML/%.ml
 # Lexer.$O is)
 CC_INCLUDES=-I TinyC -I $D/cc
 $D/cc/%.$O: TinyC/%.ml
-	mkdir -p $D/cc
 	$ML $CC_INCLUDES $INCLUDES -o $target TinyC/$stem.ml
 
 # (tiny-mkfat belongs to t6, a step before tiny-kernel, and its file is

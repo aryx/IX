@@ -20,8 +20,9 @@ mini-emacs; lib_terminal/hosts; the assembler and the linker as
 libraries; the kernels' runtime, a file of each kernel including
 runtime.c with its heap. Step 4 done. Step 6 done for m-ix (the start's units read from the link's files,
 mini-ml -o linking), done before the rethink: they are independent.
-Next: the rethink (objects beside their sources), decided before step
-5. Proposed too (2026-11-26): t-IX's tests and checks, T1 to T6.**
+The rethink (objects beside their sources) considered and not taken
+(2026-11-28, below). Next: steps 7 and 8, then 5 (What is left, below).
+Proposed too (2026-11-26): t-IX's tests and checks, T1 to T6.**
 The author keeps the objects' dependency on mini-ml's date (MLEXE) for
 now, though a relinked mini-ml with the same bytes remakes all of ix:
 "I think it's fine to depend on mini-ml date for now".
@@ -296,7 +297,8 @@ first requirement.
    .mli is a copy: mini-ld -map must still name the original).
    Cost: medium, mklib, mklibs, libs.rc, install.rc, the top mkfile.
    Decide the rethink before it: beside the sources, where an installed
-   library goes changes.
+   library goes changes. Decided: not taken (2026-11-28), the installed
+   libraries stay in $B/lib/ml.
 
 6. **The start's units read from the archives (OCaml's order, as
    ocamlopt does).** mini-ml -start writes the start already, but of
@@ -363,7 +365,97 @@ first requirement.
 
 Not planned: dropping libs.rc's `<|.` way, which is mini-9pi's speed.
 
+## What is left (2026-11-28)
+
+The author, after step 4: "We recently cleaned quite a bit the mkfile
+and Makefile and Buildfile and scripts and so on, getting closer to the
+simplicity of principia and xix build infra. Do we need more? Will that
+simplify things for the reader?", then "focus on the plan on remaining
+stuff to reduce the build infra complexity (and reduce even more the
+number of lines of commands output by the build (not cheating of course
+by adding some :Q or @ in Makefile, true simplification)". So: fewer
+commands and shorter ones, not commands hidden.
+
+A build from nothing at 4c0cc69a (a scratch copy, `mini-mk` at the
+top, Linux O=7, NPROC=8, 26 s):
+
+| lines | what |
+|---|---|
+| 1,886 | in all, 2.46 MB; 1,512 lines over 80 columns |
+| 1,334 | mini-ml, the work; 1,773 characters a line on average (median 655, the longest 7,055), 24.6 `-I` each |
+| 135 | the other tools: mini-cc 62, mini-ar 35, mini-asm 12, mini-yacc and mini-lex 20, mini-ld 6 |
+| 103 | mkdir in recipes: lib_core's libc, one per object (45); mkgames's, one per game (48, lib_gui/examples); tiny's cc (7); others |
+| 98 | `cd x && mini-mk`, the recursion (principia prints its too) |
+| 66 | a library's `dirs` file, two lines each |
+| 70 | `rm -f lib.a` before mini-ar, and `mini-rc mkfiles/install.rc`, a line each per library |
+| 47 | mkgames: `touch x.linked` (19), the rc of its recipes (`b=()`, `j=`, the cp to a mini- name, a mini-mk per game: 28) |
+| ~20 | mini-yacc's and mini-lex's `N states` and warnings |
+
+From 5,431 lines at the plan's start, 2,636 after step 1, 1,698 after
+step 2. The shared build files are 729 lines, 296 of them not comments
+(the top mkfile, mkconfig, mklib, mkprog, mklibs, mkdepend, config.rc,
+libs.rc, top.rc, depend.rc, install.rc), against principia's 349 and
+xix's 206 with their comments: their old: notes grew, their code
+shrank.
+
+What a reader meets is less the number of lines than their width: a
+compile line is two screens. Two causes: the `dirs` files hold absolute
+paths (mklib's `echo -I `{cd $d && pwd}`), a library's directory
+costing ~110 characters in a scratch copy (~40 in the checkout), and lib_core's eight `-I`
+(system core base collections printing parsing concurrency commons)
+are on every compile. Hence, cheapest first:
+
+7. **The rest of the noise, by fewer commands.** mkdirs made once as
+   the mkfile is read (MADE's way): libc's subdirectories in lib_core's
+   mkfile, mkgames's six per-game ones, tiny's cc. mkgames: its
+   variables computed once instead of in each recipe; a game's link
+   writing the program, its target, not a `.linked` marker
+   (memory: programs over scripts, no marker files); the cp gone if
+   the link writes the mini- name. mini-ar replacing the archive
+   (Plan 9's `ar vu` updates; a flag that writes it anew) instead of
+   the recipe's rm, the tool's way. About 200 lines fewer, to ~1,690.
+   To check against the originals: mini-lex prints its states as
+   ocamllex does; mini-yacc's, which ocamlyacc does not print, can go.
+   Done (2026-11-29, for review): libc's object directories made in
+   lib_core's mkfile as it is read (`$L/libc/^(port ix ...)`), mkgames's
+   six and tiny's cc the same (MADE); a game's rule written by libs.rc
+   (`<|. libs.rc games`, one awk: its program, `$D/tetris`, the target,
+   no `Tetris.linked`); games/mkfile's B and jobs worked out once
+   (SUBB, JOBS), arcade's B given as it is (the same directory);
+   mini-yacc's states said with -v alone, as ocamlyacc. A build from
+   nothing 1,886 lines to 1,739 (the cd lines now say `'NPROC='1`, not
+   `$j $b`); O=5 OS=plan9 1,850 to 1,697. The programs the same bytes
+   but mini-yacc (Linux 150 of 151, Plan 9 137 of 138). A no-op: 201
+   lines, 217 before; 3.49 s against 3.41 (the awk at each games
+   directory's read). Left: mini-ar's rm (u keeps a member's place, so
+   a library whose order changed or lost a unit must be written anew;
+   Plan 9's ar has no key for it), and doom's, quake's and virtua's cp
+   to their mini- name (frames.sh and three scripts ask the short one).
+8. **Relative paths in the `dirs` files.** Each written relative to
+   the top (`lib_graphics/core`) and read with `$TOP/` before it, as
+   mkconfig's lib_core `-I` already are: a mini-ml line 945 characters
+   to ~777 on average in the checkout (18% shorter), 1,773 to ~777 in
+   the scratch copy (56%), estimated by replacing the prefix in the
+   log; what is compiled unchanged. libs.rc and mklib, a few lines.
+5. (above) then gives one `-I` per library, lib_core's eight among
+   them, and removes the `dirs` files (66 lines printed) with most of
+   libs.rc and mklibs: the step that shortens both the build files and
+   every line printed.
+
 ## The rethink: objects beside their sources (habit 1)
+
+**Considered, not taken (2026-11-28).** Counted: 135 mkfiles, 5,086
+lines; 1,148 lines name $D or $B, and mostly they would get shorter,
+not go; 62 MADE and mkdir lines and 12 `-I $D` would go; 95 scripts
+and Makefiles name `_mk`. What it would add is three mechanisms the
+build has none of: `_gen/` directories for the generated sources, a
+copy of the tree for each other configuration (O=5 Linux, the card's
+O=5 OS=plan9), a copy for each make test. And a build directory apart
+is what keeps the sessions sharing one checkout apart (memory: private
+builds: a make test, a session's build, another's make clean). The
+long lines it would shorten are shortened more cheaply by steps 8 and
+5. Kept below as written, the road if dune or the sessions' sharing
+goes.
 
 `core/List.ml` makes `core/List.7`, a program `mini-ls` in its
 directory (or principia's `7.out`), as principia and t-IX do. What

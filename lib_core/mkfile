@@ -4,7 +4,9 @@
 # mini-asm and kept by mini-ar).
 TOP=..
 <$TOP/mkfiles/mkconfig
-MADE=`{mkdir -p $L}
+# (libc's objects in directories as its sources', made here, once)
+# old: mkdir -p $L, and each of libc's recipes made its object's
+MADE=`{mkdir -p $L $L/libc/^(port ix os/$OS syscall/os/$OS arch/arm arch/arm64)}
 
 all:V: $STDOBJS $STDEND
 
@@ -100,10 +102,8 @@ LIBCOBJS=${LIBC:%=$LC/%.$O}
 
 # (made by mini-cc -O3, as the runtime is)
 $LC/%.$O: libc/%.c
-	mkdir -p `{echo $target | sed 's,/[^/]*$,,'}
 	$CC -O3 $CINC -o $target libc/$stem.c
 $LC/%.$O: libc/%.s
-	mkdir -p `{echo $target | sed 's,/[^/]*$,,'}
 	$AS -o $target libc/$stem.s
 
 $L/libc.a: $LIBCOBJS

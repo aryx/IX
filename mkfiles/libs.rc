@@ -16,6 +16,8 @@
 #                                   directories (games/fps/doom): a
 #                                   rule for each of DIRS, compiling
 #                                   the units whose source is there
+#   <|. $TOP/mkfiles/libs.rc games  games/mkgames: a rule linking each
+#                                   of GAMES, and the target games
 
 # the -I of libraries (each library's as it wrote them beside its
 # archive, mkfiles/mklib's dirs), a directory once
@@ -72,4 +74,19 @@ LOCAL='^$"l
 	rules
 case rules
 	rules
+case games
+	# (the program its unit's name in small letters, Tetris.ml's
+	# tetris, which mk's % cannot write: principia's programs are named
+	# as their sources, mkmany's $O.%: %.$O)
+	# old: mkgames's $D/%.linked: $D/%.$O $LIBS, a marker file touched
+	# after the link, which wrote $D/`{echo $stem | tr A-Z a-z}
+	echo $GAMES | awk '{
+		printf "games:V:"
+		for(i = 1; i <= NF; i++) printf " $D/%s", tolower($i)
+		print ""
+		for(i = 1; i <= NF; i++) {
+			printf "$D/%s: $D/%s.$O $LIBS\n", tolower($i), $i
+			printf "\t$ML -ld $LINKER -- -o $target $STDOBJS $LIBA $LIBOBJS $D/%s.$O $STDEND\n", $i
+		}
+	}'
 }

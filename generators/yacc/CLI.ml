@@ -10,8 +10,9 @@ let help = {|usage: mini-yacc [-b prefix] [-v] file.mly
 ocamlyacc's twin, for mini-ml: a grammar, ocamlyacc's, to its LALR(1) parser
 in OCaml, file.ml and file.mli (-b: prefix.ml and prefix.mli), on lib_core's
 Parsing, whose engine is OCaml. For example:
-  mini-yacc Parser.mly                Parser.ml: 251 states
-  mini-yacc -v Parser.mly             and Parser.output: the states, their actions
+  mini-yacc Parser.mly                Parser.ml and Parser.mli, nothing said
+  mini-yacc -v Parser.mly             and Parser.output, the states and their
+                                      actions: Parser.ml: 251 states
 The grammar, by an example:
   %{ open Ast %}                                   OCaml, copied first
   %token <int> INT                                 a token with a value
@@ -66,7 +67,11 @@ let main (caps : < caps; .. >) (argv : string array) : int =
         FS.write caps out (Output.ocaml ~file:(Fpath.to_string file) ~out:(Fpath.to_string out) g a);
         FS.write caps (Fpath.set_ext ".mli" base) (Output.interface g);
         if !verbose then FS.write caps (Fpath.set_ext ".output" base) (Output.listing a);
-        Console.print caps (Printf.sprintf "%s: %d states\n" (Fpath.to_string out) (Array.length a.kernels));
+        (* ocamlyacc says nothing of a grammar without conflicts: its
+         * states with -v alone (old: said at each run, a line of each
+         * grammar in a build) *)
+        if !verbose then
+          Console.print caps (Printf.sprintf "%s: %d states\n" (Fpath.to_string out) (Array.length a.kernels));
         List.iter (fun (l, m) -> Console.eprint caps (Printf.sprintf "%s:%s warning: %s\n" (Fpath.to_string file) (if l = 0 then "" else string_of_int l ^ ":") m)) a.warnings;
         if a.sr > 0 then Console.eprint caps (Printf.sprintf "%d shift/reduce conflict%s.\n" a.sr (if a.sr > 1 then "s" else ""));
         if a.rr > 0 then Console.eprint caps (Printf.sprintf "%d reduce/reduce conflict%s.\n" a.rr (if a.rr > 1 then "s" else ""))

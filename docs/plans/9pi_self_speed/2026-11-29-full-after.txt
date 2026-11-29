@@ -1,0 +1,107 @@
+% cat /dev/waits /dev/lockstat
+lock 993648 973045 954030 952409
+ready 9235176
+page 0
+in gc 49013 104604
+in unlocked card 344778 808842
+in card-read 31358 525232
+in card-write 15545 336365
+in kfs-evict 166200 4085
+in kfs-hit 5825723 0
+in kfs-miss 31355 0
+in zeroing 1700310 32358
+in open-walk 442177 857995
+in open-dev 442177 12044
+Rfork 9601 154682
+Exec 8246 43971
+Exits 9495 24094
+Await 9599 3186
+Dup 9905 1136
+Fd2path 1775 177
+Pwrite 1645 192
+Seek 954 125
+Remove 724 1250
+Chdir 212 389
+Stat 72419 48813
+Fstat 35362 8833
+Wstat 20 23
+Bind 32 81
+Mount 1 11
+Notify 16818 1294
+Pipe 3767 1078
+Segfree 374 26553
+Errstr 12006 1417
+interrupt 755333 51264
+fault-zero 1661136 276535
+fault-read 204727 86969
+fault-map 1882 286
+fault-copy 619221 57713
+sched 0 11258
+idle-devices 0 1976
+Open /env 221370 52878
+Open /env ! 17093 5909
+Pread / 4 3
+Close / 2 0
+Pread e 444657 42948
+Close e 323368 21459
+Open #c 2551 1014
+Pread c 8436 1409
+Close c 5846 328
+Open /boot 1 0
+Create /env 101999 27177
+Pwrite e 101999 11673
+Pwrite c 5418 514
+Create #k 1 1
+Close k 1 0
+Pwrite k 1 0
+Create /dev 679 316
+Close S 2 0
+Open /dev 421 180
+Pread S 3 32
+Pwrite S 2 1
+kproc kfs 1 343690
+Open /root 1 7
+Pread x 880920 485469
+Close x 223278 22615
+Close | 19882 2311
+Pread | 94858 8472
+Pwrite | 17195 2888
+Open /srv 1 0
+Open /srv ! 1 0
+Create /srv 1 0
+Pwrite s 1 0
+Close s 1 0
+Open #P 1 0
+Pread P 2 0
+Close P 1 0
+Create #u 1 2
+Close u 1 0
+Pwrite u 1 6
+kproc usb 1 391
+Open #d 1832 658
+Create /tmp 689 2290
+Open rel 162162 129858
+Open /bin 204 111
+Pwrite x 124114 472461
+Create rel 4987 11210
+Open rel ! 9742 8190
+Open /tmp 765 362
+Open /src 52868 31183
+Open /src ! 529 374
+out Exec 626
+out Remove 2
+out Chdir 208
+out Stat 387
+out Bind 45
+out fault-read 16598
+out Pread S 22
+out kproc kfs 312391
+out Open /root 4
+out Pread x 148063
+out Create /tmp 1191
+out Open rel 1068
+out Pwrite x 326836
+out Create rel 942
+out Open /tmp 27
+out Open /src 425
+% grep '^io ' '#S/sdM0/ctl'

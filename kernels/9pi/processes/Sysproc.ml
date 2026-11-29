@@ -69,7 +69,7 @@ let groups (p : proc) flag =
   let pg = if flag land rfnameg <> 0 then Kchan.pgrp_copy p.pgrp
     else if flag land rfcnameg <> 0 then { mnt = [] } else p.pgrp in
   let eg = if flag land rfenvg <> 0 then Devenv.copy p.egrp
-    else if flag land rfcenvg <> 0 then { vars = []; last_path = 0 } else p.egrp in
+    else if flag land rfcenvg <> 0 then Devenv.empty () else p.egrp in
   fg, pg, eg
 
 let sysrfork (p : proc) flag =

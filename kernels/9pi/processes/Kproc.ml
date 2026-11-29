@@ -15,7 +15,7 @@ let start (p : proc) name work =
       let pid = !Proc.nextpid in
       incr Proc.nextpid;
       let k = { pid = pid; slot = slot; state = Runnable; parent = 0; nchild = 0; waitq = []; pgdir = 0; segs = [];
-                fgrp = Kchan.fgrp_new (); pgrp = { mnt = [] }; egrp = { vars = []; last_path = 0 };
+                fgrp = Kchan.fgrp_new (); pgrp = { mnt = [] }; egrp = { vars = []; last_path = 0; version = 0 };
                 slash = p.slash; dot = p.dot; notify = 0; noteid = pid;
                 errstr = ""; text = name; start = !Proc.ticks; psstate = ""; args = ""; setargs = false;
                 notes = []; notepending = false; notified = false; ureg = 0; lastnote = ("", Nuser); alarm = 0; procctl = Pc_none; hang = false; traptype = 0;

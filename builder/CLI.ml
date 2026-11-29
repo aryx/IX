@@ -125,6 +125,10 @@ let run (caps : < caps; .. >) (argv : string array) : int =
   try
     let rest = options args in
     let assigns, targets = List.partition (fun a -> String.contains a '=') rest in
+    (* an environment of its own, as Plan 9's mk's readenv: the jobs'
+     * variables are written there before each job (Recipe.spawn), not
+     * in the caller's *)
+    Sys_plan9.own_env caps;
     let env = Procs.split_env (CapUnix.environment caps ()) in
     let pid = CapUnix.getpid caps () in
     (* the recipes' shell when no MKSHELL says one: the rc of the same

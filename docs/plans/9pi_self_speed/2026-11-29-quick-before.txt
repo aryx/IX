@@ -1,0 +1,103 @@
+% cat /dev/waits /dev/lockstat
+lock 27957 26810 24938 25833
+ready 38326
+page 0
+in gc 1265 1671
+in unlocked card 5570 12906
+in card-read 1456 11486
+in card-write 260 2610
+in kfs-evict 0 0
+in kfs-hit 75899 0
+in kfs-miss 1453 0
+in zeroing 16805 316
+in open-walk 12519 3277
+in open-dev 12519 302
+Rfork 660 7866
+Exec 507 1791
+Exits 657 829
+Await 660 212
+Dup 519 49
+Fd2path 267 21
+Pwrite 5 0
+Seek 22 2
+Remove 10 16
+Chdir 4 63
+Stat 1394 843
+Fstat 452 94
+Bind 32 79
+Mount 1 11
+Notify 1231 84
+Pipe 243 61
+Errstr 720 59
+interrupt 15520 943
+fault-zero 15425 3669
+fault-read 10572 11271
+fault-map 1727 319
+fault-copy 22082 2257
+sched 0 291
+idle-devices 0 327
+Open /env 7449 1573
+Open /env ! 842 267
+Pread / 4 5
+Close / 2 0
+Pread e 14836 1273
+Close e 44055 2585
+Open #c 92 31
+Pread c 478 79
+Close c 246 11
+Open /boot 1 0
+Create /env 36607 7652
+Pwrite e 36607 3278
+Pwrite c 56 31
+Create #k 1 0
+Close k 1 0
+Pwrite k 1 0
+Create /dev 21 7
+Close S 2 0
+Open /dev 11 5
+Pread S 3 27
+Pwrite S 2 1
+kproc kfs 1 2729
+Open /root 1 9
+Pread x 11512 3248
+Close x 4986 406
+Close | 1343 128
+Pread | 6082 536
+Pwrite | 303 58
+Open /srv 1 0
+Open /srv ! 1 0
+Create /srv 1 0
+Pwrite s 1 0
+Close s 1 0
+Open #P 1 0
+Pread P 2 1
+Close P 1 0
+Create #u 1 2
+Close u 1 0
+Pwrite u 1 5
+kproc usb 1 13
+Open #d 79 26
+Create /tmp 10 1312
+Open rel 4812 2500
+Open /bin 6 2
+Pwrite x 795 2749
+Create rel 119 206
+Open rel ! 2365 1159
+Open /tmp 11 3
+Open /src 55 26
+Open /src ! 1 0
+out Exec 66
+out Chdir 48
+out Stat 32
+out Bind 45
+out fault-read 6746
+out Pread S 19
+out kproc kfs 2497
+out Open /root 4
+out Pread x 712
+out Create /tmp 1085
+out Open rel 137
+out Pwrite x 1493
+out Create rel 16
+
+% grep '^io ' '#S/sdM0/ctl'

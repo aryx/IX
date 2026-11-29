@@ -128,11 +128,13 @@ type mhead = { mpt : chan; mutable members : mount list }
 type pgrp = { mutable mnt : mhead list }
 
 (* the environment (Egrp, #e's files): shared by rfork, copied by
- * RFENVG; its variables in devenv's order, the last qid path given; a
- * variable's qid path, its version *)
+ * RFENVG; its variables in devenv's order, the last qid path given,
+ * the version of the whole (/env's: Devenv); a variable's qid path,
+ * its version *)
 type evar = { ename : string; mutable evalue : string; epath : int; mutable evers : int }
 
-type egrp = { mutable vars : evar list; mutable last_path : int }
+type egrp = {
+  mutable vars : evar list; mutable last_path : int; mutable version : int }
 
 (* the file descriptors (Fgrp): shared by rfork, copied by RFFDG; how
  * many processes share it *)

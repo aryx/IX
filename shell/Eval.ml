@@ -53,8 +53,16 @@ let child t (f : unit -> unit) : int =
 (* a fork that failed is an error said, as Plan 9's rc (Xerror's "try
  * again"). old: Process.fork's exception, in a child (a pipe's command,
  * a backquote's) ended it in silence: mini-9pi's full table of
- * processes cut a backquote's list, no word said *)
+ * processes cut a backquote's list, no word said. /env made the
+ * shell's variables first, as Plan 9's rc's Updenv ("so changes don't
+ * go out again"), so that the child, which shares /env, has nothing to
+ * write at its execve, one for each directory of $path. Before every
+ * fork, not only a command's as Plan 9's: a subshell's that wrote its
+ * own (the mkfiles' for(d in ...) @{cd $d; ...}) would make the shell
+ * write all of them again at its next (lib_core's Unix, the version
+ * of /env) *)
 let fork t f =
+  Sys_plan9.update_env t.caps (Env.export t.env);
   try Process.fork t.caps f
   with Unix.Unix_error (e, _, _) ->
     raise (Error ("fork: " ^ Unix.error_message e))

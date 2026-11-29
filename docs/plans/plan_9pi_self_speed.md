@@ -928,6 +928,68 @@ than the changes did; the parts above are their own.
 What held the lock most, after: Pread x 317 s, fault-zero 274, Open
 193, Create 151, Rfork 135, Pwrite x 119.
 
+### 2026-11-29: the environment written only where it differs
+
+A kernel of the day's (not kept: 9pi_self_speed/open_patch.py) gave
+Open, Create and Close accounts by the path's first part. The whole
+build: the environment 386 s of the lock's 1,831 (21%), most of it
+writes: 652,637 variables, a create, a write and a close each (Create
+/env 157 s, Pwrite e 70, Close e 59), lib_core's Plan 9 execve writing
+every variable at every exec, and at each directory of $path tried.
+The reads, each rc and mk reading the whole of /env at its start, 116
+s (Open /env 58, Pread e 43, besides Close e's share). Relative opens,
+mostly the compilers' searches of their directories, 142 s; in all
+opens, the walk 98% of the time.
+
+Plan 9's rc writes only the variables changed, and before a command's
+fork (Updenv, "so changes don't go out again"), so that the child has
+nothing to write; Plan 9's mk takes a copy of the environment at its
+start (rfork(RFENVG)). The same here, with one thing of ours:
+
+1. Devenv: the group has a version, raised at each change by any of
+   its processes, /env's qid's (Plan 9's is always 0); RFENVG's copy
+   keeps it.
+2. lib_core's Plan 9 Unix: what the process read or wrote in /env is
+   kept, "name=value" as given; execve and update_environment write
+   only what differs from it, unless /env's version moved since (a
+   child's x=1 cmd, a >/env/x), when all is written as before. An
+   environment the same as the last, /env unchanged, is not looked at
+   (mk's is some 30 KB: parsed at each update, it gave the forks more
+   pages to copy, fault-copy 28% more). Sys_plan9.update_env and
+   own_env call them (nothing on another system).
+3. mini-rc updates /env before each of its forks. Plan 9's does so
+   before a command's only; here a subshell's that wrote its own (the
+   mkfiles' for(d in ...) @{cd $d; ...}) moved the version, and the
+   shell wrote everything at its next: 196 such in self-quick, 16,076
+   of the 16,857 writes left (the processes, the version found and
+   the one known: 9pi_self_speed/2026-11-29-quick-rewrites.txt).
+4. mini-mk takes its own environment at its start, writes each job's
+   variables there before its fork, and the job's copy has them: the
+   next job's differ by $target, $prereq and such. Plan 9's mk writes
+   every variable in each job's child (exportenv).
+
+| | self-quick before | after | the whole build before | after |
+|---|---|---|---|---|
+| variables written | 36,607 | 1,902 (95% fewer) | 652,637 | 101,999 (84% fewer) |
+| Create /env, Pwrite e, Close e | 13.5 s | 1.3 s | 285 s | 60 s (79% less) |
+| Stat (/env's version) | 0.8 s | 1.4 s | 41 s | 49 s |
+| Rfork | 7.9 s | 9.3 s | 130 s | 155 s |
+| the lock held | 50 s | 41 s | 1,831 s | 1,682 s (8% less) |
+| mk, seconds | 76 | 65 | 3,004 | 2,867 (5% less) |
+
+The files: 9pi_self_speed/2026-11-29-{quick,full}-{before,after}.txt,
+/dev/lockstat at each run's end, the same timing kernel in each.
+
+Not explained: Rfork 2.6 ms more a fork (13.7 to 16.1) in the whole
+build, 18% more in self-quick, the forks as many; fault-copy and
+fault-zero as before. Rfork's time is the parent's in the kernel
+(Mmu.create, Fault.dup of its segments), so its pages mapped, which
+the profile does not say. Also left: the 101,999 writes of the whole
+build, where self-quick left 5%: rewrites of all as above, by what
+self-quick does not run; the reads at each start (116 s); Plan 9's
+rc's changed flags in mini-rc's Env, which would let it skip the
+comparison.
+
 ## The gate
 
 - make self-quick's files Linux's, each step; make self-mix's at the

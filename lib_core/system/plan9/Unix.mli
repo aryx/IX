@@ -117,6 +117,10 @@ val getpid : unit -> int
 val _exit : int -> 'a
 val create_process : string -> string array -> file_descr -> file_descr -> file_descr -> int
 val environment : unit -> string array
+(* This is not OCaml's; it is for Sys_plan9. It makes /env the
+ * environment given, as execve does first, writing only what differs
+ * from what this process last read or wrote there. *)
+val update_environment : string array -> unit
 
 (* time *)
 

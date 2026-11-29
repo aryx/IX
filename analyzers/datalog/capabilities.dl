@@ -145,6 +145,7 @@ requires('Unix.kill', kill).
 requires('prim:unix_execve', exec).
 requires('Unix.execv', exec).
 requires('Unix.execve', exec).
+requires('Unix.update_environment', exec).
 requires('Unix.create_process', exec).
 requires('prim:sys_system_command', exec).
 requires('Sys_plan9.mount', mount).

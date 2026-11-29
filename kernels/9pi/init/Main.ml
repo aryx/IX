@@ -301,7 +301,7 @@ let () =
   Machine.tf_init 0;
   Proc.procs.(0) <-
     Some { pid = 1; slot = 0; state = Runnable; parent = 0; nchild = 0; waitq = []; pgdir = 0; segs = [];
-           fgrp = Kchan.fgrp_new (); pgrp = { mnt = [] }; egrp = { vars = boot_env; last_path = List.length boot_env };
+           fgrp = Kchan.fgrp_new (); pgrp = { mnt = [] }; egrp = { vars = boot_env; last_path = List.length boot_env; version = 0 };
            slash = slash; dot = Kchan.clone slash; notify = 0; noteid = 1;
            errstr = ""; text = "*init*"; start = 0; psstate = ""; args = ""; setargs = false;
            notes = []; notepending = false; notified = false; ureg = 0; lastnote = ("", Nuser); alarm = 0; procctl = Pc_none; hang = false; traptype = 0;

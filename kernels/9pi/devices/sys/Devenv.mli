@@ -13,8 +13,16 @@
  * process's Egrp (Types), found at each call. So two processes that open
  * #e/x may read two different files. A child sees its parent's later
  * changes, unless rfork gave it a copy (RFENVG: see [copy]) or an empty
- * environment (RFCENVG). shell's Env is the other side: it says how rc
- * writes a list, and a function, into such a file.
+ * environment (RFCENVG).
+ *
+ * The directory's qid has a version, which Plan 9's leaves at 0: a
+ * number raised at each change of the group's variables, by any of
+ * its processes. A process that remembers what it last read or wrote
+ * there knows by a stat of /env whether it is still so, and then
+ * writes only what differs before an exec (lib_core's Unix).
+ *
+ * shell's Env is the other side: it says how rc writes a list, and a
+ * function, into such a file.
  *
  * plan9-is-cleaner:
  * In Unix the environment is not the kernel's. It is an array of
@@ -35,5 +43,10 @@ val init : unit -> unit
  * the kernel knows and a boot script may want: the firmware's date) *)
 val conf_set : string -> string -> unit
 
-(* returns a copy of an environment (RFENVG: envcpy) *)
+(* returns a copy of an environment (RFENVG: envcpy), its version
+ * the same *)
 val copy : egrp -> egrp
+
+(* returns an environment with no variable (RFCENVG), a version of its
+ * own *)
+val empty : unit -> egrp

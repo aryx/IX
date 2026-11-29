@@ -246,20 +246,43 @@ let put flags path text =
  * (fn#name) is its text *)
 let is_fn name = String.length name > 3 && String.sub name 0 3 = "fn#"
 
-(* the variables environment found: those execve empties when not given *)
-let found = ref []
+(* what this process knows /env to hold: each variable as read or
+ * written, "name=value" as environment gives it and execve takes it
+ * ("" for a file emptied), and /env's version then. environment reads
+ * them; update_environment writes only what differs, as Plan 9's rc
+ * writes only the variables changed. The version is mini-9pi's: it
+ * moves at each change of the group, by any of its processes (a
+ * child's x=1 cmd in rc's shared /env, a >/env/x); when it moved,
+ * every variable is written again, as at every exec before (old:
+ * found, the names environment read, and each written at each exec).
+ * Plan 9's /env stays at version 0: what a child wrote there stays,
+ * as with Plan 9's rc. A change by another process between the
+ * writes and the stat after them is missed: the same as Plan 9's. *)
+let known = ref []
+let known_version = ref (-2)
+
+(* /env's version: its qid's, the stat's bytes 9 to 12; -1 none *)
+let env_version () =
+  let b = Bytes.create 1024 in
+  let args = [| s "/env"; Obj.repr b; i 1024; z; z; z |] in
+  match plan9_call "stat" "/env" 16 args with
+  | _ -> Bytes.get_uint16_le b 9 + (Bytes.get_uint16_le b 11 lsl 16)
+  | exception Unix_error _ -> -1
 
 let environment () =
+  let version = env_version () in
   let names = try Array.to_list (Sys.readdir "/env") with Sys_error _ -> [] in
-  found := names;
-  Array.of_list (List.filter_map (fun name ->
+  let entry name =
     match contents ("/env/" ^ name) with
     | exception Unix_error _ -> None
-    | "" -> None (* (a variable unset: execve's) *)
-    | v when is_fn name -> Some (name ^ "=" ^ v)
+    | "" -> Some (name, "") (* (a variable unset: execve's) *)
+    | v when is_fn name -> Some (name, name ^ "=" ^ v)
     | v ->
         let v = if v <> "" && v.[String.length v - 1] = '\000' then String.sub v 0 (String.length v - 1) else v in
-        Some (name ^ "=" ^ String.map (fun c -> if c = '\000' then '\001' else c) v)) (List.sort compare names))
+        Some (name, name ^ "=" ^ String.map (fun c -> if c = '\000' then '\001' else c) v) in
+  known := List.filter_map entry (List.sort compare names);
+  known_version := version;
+  Array.of_list (List.filter_map (fun (_, kv) -> if kv = "" then None else Some kv) !known)
 
 (* Plan 9's fork: RFPROC, with RFFDG (the descriptors copied) and
  * RFREND. Not RFENVG: the environment stays one for a shell and its
@@ -273,25 +296,64 @@ let exec_as fn prog args =
   raise (Unix_error ((try ignore (check fn prog (exec prog args [||])); EUNKNOWNERR 0 with Unix_error (e, _, _) -> e), fn, prog))
 let execv prog args = exec_as "execv" prog args
 
-(* /env made the environment given, first: each variable written, and
- * one that environment found and is not given emptied (unset:
- * environment skips it). Every one, at every exec: simple, and what a
- * child wrote meanwhile is put right. A file the program does not
- * know stays (one written by a redirection); so does a variable set
- * after the start and unset since: Plan 9's rc, which keeps /env
- * itself, empties it (plan_rio.md, stage 2's notes). *)
+let last_given = ref [||]
+
+(* (the name's: kv is "name=...") *)
+let is_of name kv =
+  let n = String.length name in
+  let rec same i = i >= n || (kv.[i] = name.[i] && same (i + 1)) in
+  String.length kv > n && kv.[n] = '=' && same 0
+
+(* the file's text: a function's as it is, a list's words each ended
+ * by a 0 *)
+let text_of name kv =
+  if kv = "" then ""
+  else
+    let k = String.length name + 1 in
+    let v = String.sub kv k (String.length kv - k) in
+    if is_fn name then v
+    else String.map (fun c -> if c = '\001' then '\000' else c) v ^ "\000"
+
+(* /env made the environment given: each variable written, and one
+ * known and not given emptied (unset: environment skips it); only
+ * what differs from known, unless /env's version moved. A file the
+ * program does not know stays (one written by a redirection). Plan 9's
+ * rc calls its own (Updenv) before each fork, so that the child has
+ * nothing to write; so do mini-rc and mini-mk (Sys_plan9.update_env).
+ * old: every variable written at each exec, for each directory of
+ * $path tried: 652,637 variables in make self, a create, a write and
+ * a close each (plan_9pi_self_speed.md). The same environment as
+ * the last, /env unchanged: nothing to look at, nor to allocate (the
+ * child's execve after its parent's update; mk's environment is some
+ * 30 KB) *)
+let update_environment env =
+  let version = env_version () in
+  let trusted = version = !known_version in
+  if not (trusted && env = !last_given) then begin
+    let wrote = ref false in
+    (* (a variable not written said: the program would start without
+     * it, a mkfile's recipe with an empty list; old: nothing said) *)
+    let set name kv =
+      if not trusted || List.assoc_opt name !known <> Some kv then
+        match put [ O_CREAT; O_TRUNC ] ("/env/" ^ name) (text_of name kv) with
+        | () ->
+            wrote := true;
+            known := (name, kv) :: List.remove_assoc name !known
+        | exception Unix_error (e, _, _) ->
+            prerr_endline ("execve: $" ^ name ^ " not passed: " ^ error_message e)
+    in
+    Array.iter (fun kv ->
+      match String.index_opt kv '=' with
+      | Some k -> set (String.sub kv 0 k) kv
+      | None -> ()) env;
+    List.iter (fun (name, _) ->
+      if not (Array.exists (is_of name) env) then set name "") !known;
+    last_given := env;
+    known_version := if !wrote then env_version () else version
+  end
+
 let execve prog args env =
-  let given = Array.to_list env |> List.filter_map (fun kv ->
-    match String.index_opt kv '=' with
-    | Some k -> Some (String.sub kv 0 k, String.sub kv (k + 1) (String.length kv - k - 1))
-    | None -> None) in
-  (* (a variable not written said: the program would start without it,
-   * a mkfile's recipe with an empty list; old: nothing said) *)
-  let set name v =
-    try put [ O_CREAT; O_TRUNC ] ("/env/" ^ name) v
-    with Unix_error (e, _, _) -> prerr_endline ("execve: $" ^ name ^ " not passed: " ^ error_message e) in
-  List.iter (fun (name, v) -> set name (if is_fn name then v else String.map (fun c -> if c = '\001' then '\000' else c) v ^ "\000")) given;
-  List.iter (fun name -> if not (List.mem_assoc name given) then set name "") !found;
+  update_environment env;
   exec_as "execve" prog args
 
 type process_status = WEXITED of int | WSIGNALED of int | WSTOPPED of int

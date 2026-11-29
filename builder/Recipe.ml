@@ -141,7 +141,12 @@ let spawn caps ~shell ~env ~args ~stdin ~stdout =
    * where execve writes the job's $target and $stem: jobs at once in
    * one /env read each other's (mini-9pi, four at once:
    * plan_self_hosting.md); on Linux a fork, its environment its own
-   * old: match CapUnix.fork caps () with *)
+   * old: match CapUnix.fork caps () with. /env made the job's first,
+   * in mk's own (CLI's Sys_plan9.own_env), so that the child's copy
+   * has it and its execve writes nothing; the next job's then differ
+   * by $target, $prereq and such, the mkfile's variables written once
+   * (Plan 9's mk writes them all in each child: exportenv) *)
+  Sys_plan9.update_env caps env;
   match Sys_plan9.rfork caps Sys_plan9.(rfproc lor rffdg lor rfenvg) with
   | 0 ->
       Option.iter (fun fd -> Unix.dup2 fd Unix.stdin) stdin;

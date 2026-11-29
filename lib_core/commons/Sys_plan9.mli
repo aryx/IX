@@ -93,6 +93,18 @@ val rfnoteg : int
 val rfnowait : int
 val rfork : < Cap.fork; .. > -> int -> int
 
+(* The environment, /env. [own_env caps] gives the caller a copy of
+ * its environment (rfork(RFENVG)), as Plan 9's mk does at its start:
+ * what it writes there is then its own and its children's. [update_env
+ * caps env] makes /env the environment given now, writing only what
+ * differs from what the process last read or wrote there, as execve
+ * does first. Plan 9's rc does so before each fork (Updenv), so that
+ * the child, sharing /env, has nothing to write at its exec; mini-rc
+ * and mini-mk do the same. On another system both do nothing: the
+ * environment is given to exec. *)
+val own_env : < Cap.fork; .. > -> unit
+val update_env : < Cap.exec; .. > -> string array -> unit
+
 (* The namespace. The flag of bind and mount says where the new
  * directory goes in the union of the old one (it replaces it, or goes
  * before or after it), and whether files are created there. *)

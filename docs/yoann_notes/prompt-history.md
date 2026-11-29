@@ -79871,3 +79871,67 @@ Claude explained a session started from /home/pad/ix would keep its transcripts 
 Claude identified that session as 4d2db1ee-b18f-4b67-8ce8-0398a3dd1bcd, started from ~/github/ix/tiny.
 Claude noted that docs/yoann_notes/prompt-history.md, partly staged, belongs to neither session.
 Claude gave no next step for this session, since its answer covered only the tiny session.
+
+------------------------------------------------------------------------
+
+## 2026-11-28 11:49
+
+**Yoann:**
+
+> ok I've found this other session. what's next for this current session? (not the tiny one)
+
+**Claude (summary):**
+
+Claude recommended probing the rethink on languages/prolog, whose library and program share one mkfile.
+Claude proposed the probe answer four questions: generated Parser.ml and Lexer.ml in _gen/, objects beside sources, copy costs, and make test timing.
+Claude proposed ending the probe with a short report of lines removed, time taken, and what broke.
+Claude noted the full change would touch every mkfile and 162 script lines naming _mk/, across several commits.
+Claude had flagged the last commit's missing clean make test as a debt to rerun later.
+
+------------------------------------------------------------------------
+
+## 2026-11-28 13:45
+
+**Yoann:**
+
+> ok let's do the small debt. I like this is of probe. But before should we do it in the first place? We recently cleaned quite a bit the mkfile and Makefile and Buildfile and scripts and so on, getting closer to the simplicity of principia and xix build infra. Do we need more? Will that simplify things for the reader? Ultimately a simple transparent build infra is usually a good thing, it's a good smell about a project.
+
+**Claude (summary):**
+
+Claude recommended recording the objects-beside-sources rethink in the plan as considered and not taken.
+Claude gave three reasons against it: a `_gen/` directory per grammar, a second tree copy for the Linux and Plan 9 O=5 builds, and a tree copy per `make test`.
+Claude argued the deciding reason was that several sessions share one checkout, so a separate build directory keeps them apart.
+Claude proposed next looking at step 5, which removes `dirs`, `NEEDI`, `NEEDD`, `LIBI`, and most of `libs.rc` and `mklibs` by compiling against installed libraries.
+Claude also counted 135 mkfiles and reported `make test` passing with 199 jobs and 0 failures.
+
+------------------------------------------------------------------------
+
+## 2026-11-28 14:54
+
+**Yoann:**
+
+> ok I like to record the rethink and then maybe not do it. Maybe we can focus on the plan on remaining stuff to reduce the build infra complexity (and reduce even more the number of lines of commands output by the build (not cheating of course by adding some :Q or @ in Makefile, true simplficaition)
+
+**Claude (summary):**
+
+Claude counted a scratch build at 1,886 lines, down from 5,431 when the plan started.
+Claude proposed step 7 first: create each set of directories once when the mkfile is read.
+Claude also proposed having mini-ar write a fresh archive, dropping the recipe's `rm lib.a` lines.
+Claude planned to link each game directly to its program, removing the `.linked` marker files that Yoann questioned.
+Claude estimated step 7 saves about 200 lines, but left mini-yacc's state-count output unverified.
+
+------------------------------------------------------------------------
+
+## 2026-11-29 06:42
+
+**Yoann:**
+
+> I don't understand this .linked file. Principia and xix do not have those file, why we need one? in any case, let's staert this new order cheapest first. I'll review, so do the changes, show be before/after the build output relevant to the chnage, and I'll approve (or not).
+
+**Claude (summary):**
+
+Claude explained that `.linked` existed because mk had no target when a game's source name differed from its program name.
+Claude replaced the `.linked` touch marker in mkfiles/libs.rc with one awk-written rule per game, targeting `$D/tetris`.
+That removed the 19 `touch` lines from games/mkgames, so each program is now linked directly under its own name.
+Claude checked this with from-nothing Linux and Plan 9 builds, where only mini-yacc's bytes differed, and no-op runs relinked nothing.
+Claude also cut 147 lines of mkdirs and per-recipe setup across several mkfiles, left uncommitted for Yoann's review.

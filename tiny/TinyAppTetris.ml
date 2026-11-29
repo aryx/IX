@@ -93,9 +93,6 @@ let shown (p : piece) =
   P.Group (List.map (fun (c, r) -> cell p.kind c r)
            (List.filter (fun (_, r) -> r >= 0) (cells p)))
 
-let white = 255
-let grey = 0xaa
-
 (* the well's cells and the panel: its numbers, the next piece *)
 let ground_of (well : int array) next score rows =
   let rec taken i acc =
@@ -105,23 +102,24 @@ let ground_of (well : int array) next score rows =
         (if well.(i) = 0 then acc
          else cell (well.(i) - 1) (i mod 10) (i / 10) :: acc) in
   let line y name n =
-    P.Group [ P.Move (184, y, P.Words (grey, name));
-            P.Move (184, y + 16, P.Words (white, string_of_int n)) ] in
+    P.Group [ P.Move (184, y, P.Words (P.grey 10, name));
+            P.Move (184, y + 16, P.Words (P.white, string_of_int n)) ] in
   let panel =
-    P.Group [ P.Move (184, 8, P.Words (white, "TETRIS"));
+    P.Group [ P.Move (184, 8, P.Words (P.white, "TETRIS"));
             line 48 "score" score;
             line 96 "rows" rows;
             line 144 "level" (rows / 10) ] in
-  let coming = P.Group [ P.Move (184, 192, P.Words (grey, "next")); 
+  let coming = P.Group [ P.Move (184, 192, P.Words (P.grey 10, "next")); 
                        shown { kind = next; turn = 0; x = 11; y = 13 } ] in
-  P.Group (P.Rect (0, 288, 336) :: P.Move (8, 8, P.Rect (0x11, 160, 320))
+  P.Group (P.Rect (P.black, 288, 336)
+         :: P.Move (8, 8, P.Rect (P.grey 1, 160, 320))
          :: panel :: coming :: taken 0 [])
 
 let banner =
-  P.Move (16, 136, P.Group [ P.Rect (white, 144, 48); 
-                         P.Move (2, 2, P.Rect (0, 140, 44)); 
-                         P.Move (36, 6, P.Words (white, "GAME OVER"));
-                         P.Move (20, 24, P.Words (grey, "space: again")) ])
+  P.Move (16, 136, P.Group [ P.Rect (P.white, 144, 48); 
+                         P.Move (2, 2, P.Rect (P.black, 140, 44)); 
+                         P.Move (36, 6, P.Words (P.white, "GAME OVER"));
+                         P.Move (20, 24, P.Words (P.grey 10, "space: again")) ])
 
 let view m =
   if m.over then [ m.board.ground; shown m.piece; banner ]

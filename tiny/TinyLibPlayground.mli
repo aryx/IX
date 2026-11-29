@@ -173,6 +173,21 @@ val underlined : int
 val large : int
 val fat_pixels : int
 
+(* Colours of Plan 9's table, the bright ones of Elm's playground, with
+ * the same names. The table has a row of 16 greys, [grey 0] black to
+ * [grey 15] white, 17 apart in each of red, green and blue: [grey 10]
+ * is #aaaaaa, the playground's grey ground. *)
+val white : colour
+val black : colour
+val red : colour
+val green : colour
+val blue : colour
+val yellow : colour
+val orange : colour
+val purple : colour
+val brown : colour
+val grey : int -> colour
+
 (*
  * [Ellipse] and [Disc] are the outline and the inside of the ellipse in
  * a box of that width and height, placed as a [Rect] is; a circle's box
@@ -198,7 +213,7 @@ type shape =
   | Move of int * int * shape
 
 (* . white, k black, r red, g green, b blue, y yellow, o orange,
- * p purple, n brown, a grey *)
+ * p purple, n brown, a grey ([grey 8]) *)
 val pixel_letters : string
 
 (* The size of a character in a colour and style. [overhang] is how far

@@ -23,14 +23,14 @@ let planet name colour distance radius period start =
     period = period; start = start }
 
 let planets = [
-  planet "Mercury" 0xaa 26 4 88 2870;
-  planet "Venus" 231 36 5 225 2071;
-  planet "Earth" 54 42 5 365 1143;
-  planet "Mars" 240 52 4 687 4044;
-  planet "Jupiter" 130 96 12 4335 391;
+  planet "Mercury" (P.grey 10) 26 4 88 2870;
+  planet "Venus" P.orange 36 5 225 2071;
+  planet "Earth" P.blue 42 5 365 1143;
+  planet "Mars" P.red 52 4 687 4044;
+  planet "Jupiter" P.brown 96 12 4335 391;
   planet "Saturn" 248 130 11 10757 568;
   planet "Uranus" 50 184 8 30703 3564;
-  planet "Neptune" 129 230 8 60226 3469;
+  planet "Neptune" P.purple 230 8 60226 3469;
 ]
 
 (* where the Sun is, and the screen *)
@@ -112,10 +112,10 @@ let ground =
     else
       let seed = P.random seed in
       let x = seed mod width and y = (seed / width) mod height in
-      stars (n - 1) seed (P.Move (x, y, P.Rect (0x55, 1, 1)) :: acc) in
+      stars (n - 1) seed (P.Move (x, y, P.Rect (P.grey 5, 1, 1)) :: acc) in
   P.Group
-    ((P.Rect (0, width, height) :: stars 150 7 [])
-     @ List.map (fun (p : planet) -> ring 0x33 cx cy p.distance) planets
+    ((P.Rect (P.black, width, height) :: stars 150 7 [])
+     @ List.map (fun (p : planet) -> ring (P.grey 3) cx cy p.distance) planets
      @ [ P.Move (cx - 14, cy - 14, P.regular 12 248 14); disc 252 cx cy 10 ])
 
 let words colour x y s = P.Move (x, y, P.Words (colour, s))
@@ -125,17 +125,17 @@ let view m =
   :: List.concat_map (fun (p : planet) ->
        let (x, y) = place p m.days in
        [ disc p.colour x y p.radius;
-         words 0xaa (x + p.radius + 2) (y - 4) p.name ])
+         words (P.grey 10) (x + p.radius + 2) (y - 4) p.name ])
        planets
-  @ [ words (255 lor P.bold) 8 8 (date m.days);
-      words 0xaa 8 28
+  @ [ words (P.white lor P.bold) 8 8 (date m.days);
+      words (P.grey 10) 8 28
         (string_of_int (m.speed * 30) ^ " days a second"
          ^ (if m.paused then ", paused" else ""));
-      words (0xaa lor P.underlined) 8 384 "keys";
-      words 0xaa 8 400 "up, down: speed";
-      words 0xaa 8 416 "space: pause";
-      words 0xaa 8 432 "r: back to 2000";
-      words 0xaa 8 448 "q: quit" ]
+      words (P.grey 10 lor P.underlined) 8 384 "keys";
+      words (P.grey 10) 8 400 "up, down: speed";
+      words (P.grey 10) 8 416 "space: pause";
+      words (P.grey 10) 8 432 "r: back to 2000";
+      words (P.grey 10) 8 448 "q: quit" ]
 
 (*****************************************************************************)
 (* Entry point *)

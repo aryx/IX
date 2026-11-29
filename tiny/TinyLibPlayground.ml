@@ -54,16 +54,31 @@ let char_height c =
   if c land fat_pixels <> 0 then 4 else if c land large <> 0 then 32 else 16
 let overhang c = if c land italic <> 0 then char_width c / 2 else 0
 
-(* a fat pixel's colour by its letter, and its byte in the palette *)
+(* their bytes in Plan 9's table (TinyMachineDevices.colour), whose
+ * byte 17 k is the grey of 17 k in each of red, green and blue *)
+let white = 255
+let black = 0
+let red = 0xf0
+let green = 0x2a
+let blue = 0x36
+let yellow = 0xfc
+let orange = 0xe7
+let purple = 0x81
+let brown = 0x82
+let grey k = 17 * k
+
+(* a fat pixel's colour by its letter *)
 let pixel_letters = ".krgbyopna"
-let pixel_bytes = "\255\000\240\042\054\252\231\129\130\136"
+let pixel_colours =
+  Array.of_list [ white; black; red; green; blue; yellow; orange; purple;
+                  brown; grey 8 ]
 
 (* a row of fat pixels' letters as the kernel's bytes, joined two by
  * two (an unknown letter white) *)
 let fat_bytes s =
   let rec byte c k =
     if k >= String.length pixel_letters then '\255'
-    else if pixel_letters.[k] = c then pixel_bytes.[k]
+    else if pixel_letters.[k] = c then Char.chr pixel_colours.(k)
     else byte c (k + 1) in
   let rec pieces i =
     if i >= String.length s then []

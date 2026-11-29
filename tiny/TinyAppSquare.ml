@@ -12,20 +12,15 @@ module P = TinyLibPlayground
 (* where the square is, the frames so far *)
 type model = { x : int; y : int; frames : int }
 
-let grey = 0xaa
-let white = 255
-let black = 0
-let blue = 0x36
-let yellow = 0xfc
-
 let view m =
-  [ P.Rect (grey, 320, 240); P.Rect (blue, 320, 20);
-    P.Move (8, 2, P.Words (white, "square: the arrows move it, q quits"));
-    P.Move (8, 216, P.Words (black, string_of_int (m.frames / 30) ^ " s"));
+  [ P.Rect (P.grey 10, 320, 240); P.Rect (P.blue, 320, 20);
+    P.Move (8, 2, P.Words (P.white, "square: the arrows move it, q quits"));
+    P.Move (8, 216, P.Words (P.black, string_of_int (m.frames / 30) ^ " s"));
     P.Move (m.x, m.y,
-          P.Group [ P.Rect (black, 16, 16);
-                  P.Move (2, 2, P.Rect ((if m.frames / 15 mod 2 = 0 then yellow
-                                     else white), 12, 12)) ]) ]
+          P.Group [ P.Rect (P.black, 16, 16);
+                  P.Move (2, 2,
+                          P.Rect ((if m.frames / 15 mod 2 = 0 then P.yellow
+                                   else P.white), 12, 12)) ]) ]
 
 (* (a new model at each frame; its shapes are others twice a second, when
  * it blinks, and the playground draws then). The left button down puts

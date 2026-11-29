@@ -54,10 +54,9 @@ let up = { m_down = None; m_at = (-1, -1); m_focus = None }
 (* between two widgets, and around them all; the greys *)
 let gap = 4
 let edge = 8
-let face = 0xcc
-let light = 0xff
-let dark = 0x66
-let black = 0
+let face = P.grey 12
+let light = P.grey 15
+let dark = P.grey 6
 let selected = 3          (* the palette's blue: an open menu, its item *)
 
 (* The size a widget asks for, from its leaves up: a text's (8 by 16 a
@@ -95,7 +94,7 @@ let boxed x y w h tx s =
   P.Move (x, y, P.Group [
     P.Rect (dark, w, h);
     P.Move (1, 1, P.Rect (light, w - 2, h - 2));
-    P.Move (tx, 4, P.Words (black, s)) ])
+    P.Move (tx, 4, P.Words (P.black, s)) ])
 
 (* The place a widget is given, from the root down: a shape for each
  * text, field and button there (its first rectangle is all its box),
@@ -107,14 +106,14 @@ let rec place x y w h widget =
   match widget with
   | Label s ->
       [ P.Move (x, y,
-        P.Group [ P.Rect (face, w, h); P.Move (4, 4, P.Words (black, s)) ])
+        P.Group [ P.Rect (face, w, h); P.Move (4, 4, P.Words (P.black, s)) ])
       ], []
   | Field s -> [ boxed x y w h (w - 4 - (8 * String.length s)) s ], []
   | Input (s, f) -> [ boxed x y w h 4 s ], [ (x, y, w, h), Edit (s, f) ]
   | Button (s, msg) ->
       let words =
         P.Move ((w - (8 * String.length s)) / 2, (h - 16) / 2,
-          P.Words (black, s))
+          P.Words (P.black, s))
       in
       [ P.Move (x, y, P.Group [
           P.Rect (dark, w, h);
@@ -165,7 +164,7 @@ let over (boxes : 'msg boxes) m =
         if focused m box then
           [ box,
             P.Move (x + 4 + (8 * String.length s), y + 4,
-              P.Rect (black, 2, 16)) ]
+              P.Rect (P.black, 2, 16)) ]
         else []) boxes)
 
 (*****************************************************************************)
@@ -396,7 +395,7 @@ let menu_view width menus st =
         (if st.opened = Some i then
            [ P.Move (x, 0, P.Rect (selected, title_width t, bar_height - 1));
              P.Move (x + 8, 1, P.Words (light, t)) ]
-         else [ P.Move (x + 8, 1, P.Words (black, t)) ])
+         else [ P.Move (x + 8, 1, P.Words (P.black, t)) ])
         @ titles rest (i + 1) (x + title_width t)
     | [] -> [] in
   let rec rows l k w =
@@ -405,7 +404,7 @@ let menu_view width menus st =
         (if st.item = Some k then
            [ P.Move (1, 2 + (16 * k), P.Rect (selected, w - 2, 16));
              P.Move (8, 2 + (16 * k), P.Words (light, s)) ]
-         else [ P.Move (8, 2 + (16 * k), P.Words (black, s)) ])
+         else [ P.Move (8, 2 + (16 * k), P.Words (P.black, s)) ])
         @ rows rest (k + 1) w
     | [] -> [] in
   let opened =
@@ -415,7 +414,7 @@ let menu_view width menus st =
         let (_, items) = List.nth menus opened in
         let w = list_width items and h = (16 * List.length items) + 4 in
         [ P.Move (title_x menus opened, bar_height,
-            P.Group (P.Rect (black, w, h)
+            P.Group (P.Rect (P.black, w, h)
                    :: P.Move (1, 1, P.Rect (light, w - 2, h - 2))
                    :: rows items 0 w)) ] in
   [ P.Group (P.Rect (face, width, bar_height - 1)
@@ -697,6 +696,6 @@ let run_canvas caps (c : 'm canvas) =
       | None -> ()
     end in
   loop size (c.first (fst size) (snd size)) [];
-  P.draw 0 0 0 (P.Rect (255, D.screen_w, D.screen_h));
+  P.draw 0 0 0 (P.Rect (P.white, D.screen_w, D.screen_h));
   P.flush caps;
   TSys.raw_console caps false

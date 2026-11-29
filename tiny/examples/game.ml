@@ -21,9 +21,9 @@ let height = 240
 let size = 16
 
 let view m =
-  [ P.Rect (0xaa, width, height);
-    P.Move (8, 4, P.Words (0, "game: the arrows turn it, q quits"));
-    P.Move (m.x, m.y, P.Rect (0xf0, size, size)) ]
+  [ P.Rect (P.grey 10, width, height);
+    P.Move (8, 4, P.Words (P.black, "game: the arrows turn it, q quits"));
+    P.Move (m.x, m.y, P.Rect (P.red, size, size)) ]
 
 (* an arrow turns the ball that way, at the same speed; a frame is a
  * step, and a wall sends it back (the text's line is the top one) *)

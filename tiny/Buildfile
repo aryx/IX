@@ -209,7 +209,9 @@ GUI = TinyLibGUI.o
 # links the program from the C runtime, ML's runtime, the start, the
 # library, its units and the end (the libraries come before the units
 # that use them, which is OCaml's rule). The rules of its units are in
-# .depend (at the end).
+# .depend (at the end). Its last unit is often its file in user/, one
+# line that runs its module's main by TinyLibSystem.main; a C program
+# is its file in user/ alone (sh.c, ping.c...).
 
 
 #############################################################################

@@ -13,7 +13,7 @@ Buildfile when relevant; but the responsibility of what goes in a
 Buildfile and what goes in a Makefile must be clarified first", and
 "let's do it, starting with 1".
 
-**Status: steps 1 and 2 done (2026-11-30), 3 and 4 proposed.**
+**Status: steps 1 to 3 done (2026-11-30), 4 proposed.**
 
 ## The division
 
@@ -60,9 +60,14 @@ them, and their comments about the system moved to the Buildfiles.
    Gone: _make-segments and _make-pages (and their .gitignore lines),
    MEMSIZE, O's choice. A MEMORY run and a default one now share their
    O, so they cannot run at once there (nothing did; O=dir if needed).
-3. **The header's paragraphs about the system go.** "../Buildfile says
-   what is built", "../user/ has the programs' main files" (about 20
-   lines): what the Buildfile does not say already moves there.
+3. **The header's paragraphs about the system go (done).** "../Buildfile
+   says what is built" (the kernel's parts, boot.img's format, build
+   install) was the Buildfiles' own comments again: gone, for five
+   lines that point to them. "../user/ has the programs' main files":
+   what the Buildfile did not say (a user/ file is one line running
+   its module's main by TinyLibSystem.main; a C program is its user/
+   file) is now two lines of its programs' paragraph. _make/'s
+   contents stay, the host's. TinyKernel/Makefile 397 lines to 382.
 4. **One host driver.** tiny/Makefile already forwards run, run-window,
    self and self-quick to TinyKernel/Makefile. Its host part (the
    release machine, the copy for another O, the disks, run) moves to

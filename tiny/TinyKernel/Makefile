@@ -28,26 +28,11 @@
 #   MEMORY=pages      or with the processes in pages, given when touched
 #                     and shared after a fork until written
 #
-# ../Buildfile says what is built, and how (t-IX built by tiny-build):
-# - the kernel (by the Buildfile here: kentry.s first, the runtime, the
-#   kernel's units, the library, kend.s last);
-# - then the image, boot.img: the kernel followed by /boot's files, the
-#   repair kit (sh, rc, utils, ed), each as a name, a line, its size, a
-#   line and its bytes (a hard link is a name and a line "link bin/utils",
-#   since utils is cat, ls, wc...), with an empty line at the end;
-# - and the system, /bin, /lib and /examples, by build install.
-# This Makefile runs that build in tiny/ itself, as ../Makefile's make
-# does (or in a copy of its sources, for another O: see the build,
-# below), and makes two disks: the system's, disk.img, and the
-# sources', src.img. Then it runs the machine on them, and its tests.
-#
-# ../user/ has the programs' main files. In C, each file is a program;
-# in ML, each is one line, which runs its module's main with
-# TinyLibSystem.main. What a C program is linked with to call this
-# kernel (user.h, sys.s, draw.c, net.c) is in ../runtime/c/. For an ML
-# program, it is ../runtime/ml/'s mlsys.c and
-# ../TinyLibSystem/tinykernel/TinyLibSystem.ml, which sits beside the
-# other systems' TinyLibSystem (../TinyLibSystem/README.md).
+# What the image and the system are made of is ../Buildfile's and this
+# directory's Buildfile (t-IX built by tiny-build, the same files in
+# /src); this Makefile runs that build and makes two disks, the
+# system's, disk.img, and the sources', src.img, then runs the machine
+# on them, and its tests (../Makefile's header says which is which).
 #
 # What the build makes goes beside the sources, in tiny/, as in /src
 # under t-IX (../.gitignore lists it), and what this Makefile makes

@@ -1060,6 +1060,108 @@ evers from the same counter), so that a process whose /env moved reads
 the directory once (its entries' qids) and writes only the variables
 changed since it knew them, not all.
 
+### 2026-11-30, later: the whole build again, and Plan 9's kernel read
+
+The same timing (open_patch.py, prof2_patch.py) on HEAD 67e425c6
+(9pi_self_speed/2026-11-30-full-rerun.txt): all 99 directories, the
+4,742 files Linux's; the lock held 1,641 s of mk's 2,835, each core
+waiting 957 s for it. (A copy without .git gives the card's /src
+every file under it, bin/ and the kernels' images too, 1 GB more than
+the 991 MB: the card was made with IX_FILES="cat" of the checkout's
+git ls-files.) What costs most, the lock's time, then the time out of
+it:
+
+| | calls | held | out of the lock |
+|---|---|---|---|
+| Pread x | 881,569 | 319 s | 156 s |
+| fault-zero | 1,646,102 | 277 s | |
+| Open rel | 162,173 | 143 s | |
+| Pwrite x | 133,651 | 139 s | 328 s |
+| fault-read | 203,023 | 66 s | 17 s |
+| fault-map | 656,733 | 59 s | |
+| Open /env | 223,210 | 59 s | |
+| Stat | 71,884 | 54 s | |
+| Rfork rc and mk | 9,008 | 52 s | |
+| fault-copy | 546,611 | 51 s | |
+| Exec | 8,034 | 42 s | |
+
+The card: 804 MB read in 526 s, 576 MB written in 335 s, under the
+storage qlock, which Kfs's every call takes (Devsd.serialized): Kfs's
+walk (194 s for 1,457,419 steps) and reads wait behind another
+process's transfers. The cache missed 32,754 pieces of 5,885,615, and
+each miss was a read of the card (32,757). fault-zero is 168 µs a
+fault, the zeroing of the page faulted 20 of them: the rest fault-
+around's pages (not counted apart) and the mapping.
+
+Plan 9's kernel (principia), read for what it does that mini-9pi
+does not, on these costs:
+
+1. A block taken new is not read: kfs's balloc takes its buffer with
+   getbuf(dev, a, Bmod) and clears it. Here Xv6fs.balloc writes its
+   zeros through Kfs.cache_write, which gets each piece by piece_of:
+   a piece not cached is read from the card first, with read-ahead
+   (32 KB) when the one before is cached, a file growing at its end.
+   So is a whole piece of a file's data written. How many of the
+   32,757 reads are these: to count.
+2. A device's read goes into the user's memory: Plan 9's read gives
+   the device the user's address, cache.c copies the cached page there.
+   Here the device gives a string: Xv6fs a Buffer a block, Kfs's
+   cache_read a Buffer of Phys.read's strings, then the copy to the
+   user: four or five copies, under the lock, and garbage.
+3. Data pages kept with the text's (fixfault's duppage for the image
+   cache): here only the text is kept, a program's data read again at
+   each exec (fault-read).
+4. A page's references counted in the page array (Page.ref), not in
+   a Hashtbl (Fault's holders): dup's 7 µs a page, fault-map's held.
+5. One TLB entry invalidated after a fault (arch_putmmu's
+   mmuinvalidateaddr), not the whole TLB (Machine.mmu_switch).
+6. Several names walked in one device call (walk's MAXWELEM): the
+   storage qlock taken once for them.
+7. The mount table hashed by the qid (MOUNTH), not a list.
+
+Where Plan 9 does no better: devenv looks a variable up in a list,
+and rc reads every /env file at its start; kfs's walkname scans the
+directory (Xv6fs already has a name cache); one OCaml heap leaves one
+lock (giving it back for short copies was a loss, 2026-11-24); and it
+also zeroes a page at its fault. mini-ml's segfree of its emptied
+half (GIVEBACK, 16 MB and more) is ix's own: the pages come back as
+zero faults.
+
+Then counted (9pi_self_speed/prof3_patch.py, after the two others;
+9pi_self_speed/2026-11-30-full-measure.txt; the same build, the lock
+held 1,726 s of 2,912 with the timing's own cost):
+
+- **The card's reads are half Xv6fs.balloc's.** Of 31,246 pieces
+  missed, 16,361 were asked by a write of a block of zeros (balloc's),
+  351 s with the card's read; 14,874 by a read, 181 s; 11 by another
+  write; none by a write of a whole piece (Xv6fs writes 1 KB blocks:
+  a file's data goes to blocks balloc already brought in). So 66% of
+  the card's reading time is for blocks about to be zeroed, each with
+  its read-ahead of up to 32 KB, under the storage qlock that every
+  Kfs call waits for.
+- **Pread x: files 229 s held (777,783 calls), directories 89 s
+  (103,784).**
+- **A zero fault: fill 44 µs, fault-around 101 µs.** 1,635,599 zero
+  faults (all but 6,604 the heap's) made 8,208,416 more pages around
+  them, 5 a fault: about 9.8 million pages zeroed, 40 GB, at about 20
+  µs a page (fill 71 s, around 165 s). rc's own were 345,146 (49 s);
+  the rest, past the table of named accounts ("others", 311 s), are
+  the compilers' and the linker's. The zeroing is runtime.c's
+  phys_zero, a loop storing a word at a time through a volatile
+  pointer; Plan 9's memset (libc/arm/memset.s) stores 16 bytes an
+  instruction (MOVM of four registers).
+
+Done: phys_zero stores eight words a turn to an end pointer (in C,
+for every board and compiler; under QEMU a MOVM is its stores one by
+one anyway). make self-quick, the timed kernel before and after
+(9pi_self_speed/2026-11-30-quick-zero-{before,after}.txt): a fault's
+page zeroed in 10.8 µs, 19.1 before (43% less); fault-around's 12.3
+µs a page, 20.6 before (40% less). For the whole build that is about
+80 s of the lock (9.8 million pages, 8.3 µs each), not measured.
+Left: each zeroed page is also cleaned to the memory (written's
+cache_clean_range), which only a translation table needs; a user's
+page would need a kalloc of its own (Mmu).
+
 ## The gate
 
 - make self-quick's files Linux's, each step; make self-mix's at the

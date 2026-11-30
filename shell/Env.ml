@@ -9,13 +9,19 @@ type t = {
   vars : (string, string list) Hashtbl.t;
   fns : (string, Ast.cmd) Hashtbl.t;
   flags : (char, unit) Hashtbl.t;
+  (* export's, until a variable or a function changes *)
+  mutable exported : string array option;
 }
 
-let create () = { vars = Hashtbl.create 101; fns = Hashtbl.create 17; flags = Hashtbl.create 7 }
+let create () =
+  { vars = Hashtbl.create 101; fns = Hashtbl.create 17; flags = Hashtbl.create 7;
+    exported = None }
 
 let get t name = Hashtbl.find_opt t.vars name ||| []
 
-let raw_set t name v = if v = [] then Hashtbl.remove t.vars name else Hashtbl.replace t.vars name v
+let raw_set t name v =
+  t.exported <- None;
+  if v = [] then Hashtbl.remove t.vars name else Hashtbl.replace t.vars name v
 
 (* $path and $PATH are the same list, written two ways (plan9port's,
  * for Unix's programs: on Plan 9 there is $path only) *)
@@ -37,7 +43,9 @@ let set_status t s = raw_set t "status" [ s ]
 let ok t = String.for_all (fun c -> c = '0' || c = '|') (status t)
 
 let fn t name = Hashtbl.find_opt t.fns name
-let set_fn t name = function Some c -> Hashtbl.replace t.fns name c | None -> Hashtbl.remove t.fns name
+let set_fn t name c =
+  t.exported <- None;
+  match c with Some c -> Hashtbl.replace t.fns name c | None -> Hashtbl.remove t.fns name
 let vars t = Hashtbl.fold (fun k v acc -> (k, v) :: acc) t.vars [] |> List.sort compare
 
 let flag t c = Hashtbl.mem t.flags c
@@ -52,7 +60,17 @@ let import t (env : string array) =
       | exception _ -> ()
     else set t name (String.split_on_char '\001' v))
 
-let export t : string array =
+(* opti: kept until a change: each command's fork and exec ask for it
+ * (Eval.fork's update of /env, then the exec), and it joins every
+ * variable (mk's $LOCAL is 20 KB) and prints every function: a fork's
+ * heap 36% larger in self-quick, its pages each a cost of the fork
+ * (plan_9pi_self_speed.md, 2026-11-30). old: made at each call *)
+let rec export t : string array =
+  match t.exported with
+  | Some e -> e
+  | None -> let e = export_now t in t.exported <- Some e; e
+
+and export_now t =
   let vars =
     Hashtbl.fold (fun k v acc -> if v = [] then acc else (k ^ "=" ^ String.concat "\001" v) :: acc) t.vars []
   in

@@ -329,7 +329,7 @@ let text_of name kv =
 let update_environment env =
   let version = env_version () in
   let trusted = version = !known_version in
-  if not (trusted && env = !last_given) then begin
+  if not (trusted && (env == !last_given || env = !last_given)) then begin
     let wrote = ref false in
     (* (a variable not written said: the program would start without
      * it, a mkfile's recipe with an empty list; old: nothing said) *)

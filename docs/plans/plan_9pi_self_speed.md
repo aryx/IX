@@ -990,6 +990,76 @@ self-quick does not run; the reads at each start (116 s); Plan 9's
 rc's changed flags in mini-rc's Env, which would let it skip the
 comparison.
 
+### 2026-11-30: Rfork's pages, and what the walk and /env do
+
+A kernel of the day's (not kept: 9pi_self_speed/prof2_patch.py, after
+open_patch.py) accounted Rfork by the forking program, timed its parts
+and counted the pages of the segments it copies; it timed the walk's
+parts too, and lib_core's Plan 9 Unix logged each update of /env that
+writes and each read of it at a start (ENVU, ENVR on the standard
+error).
+
+Rfork, self-quick: 8.7 s, of it Fault.dup of the text 5.0 s and of the
+bss 3.3; rc's 517 forks of the 659, some 660 pages each. The fork
+mapped the child's every page, the text's one by one, and the child
+mostly execs at once. Yesterday's regression (Rfork 18% more a fork)
+was rc's pages: the userland of before with the same kernel, 250,229
+pages for rc's forks, against 340,786 (the bss; the text's the same).
+Two changes:
+
+1. Fault: the child's pages not mapped by the fork but at its faults
+   (lazy_child), as Plan 9's dupseg leaves the child's MMU to its
+   faults; a data or bss page another process holds mapped read only
+   (map_seg), validaddr making such a page its own as before.
+2. mini-rc's Env keeps its export until a variable or a function
+   changes: Eval.fork's update and the exec asked for it twice a
+   command, every variable joined, every function printed again.
+
+The second gave 4% of rc's pages back (327,155), not the 36%: rc's
+bss is 477 pages a fork in self-quick, 597 in the whole build, the
+copying collector's heap, which a few KB more of live data may double
+(not shown). A fault mapping the other pages of the same 16 the
+segment has, tried after 1, took the faults from 47,062 to 13,650 but
+their time from 3.9 s to 6.6: the neighbours mostly not touched, a page
+mapped through map_seg 30 µs.
+
+| | self-quick before | after | the whole build before | after |
+|---|---|---|---|---|
+| Rfork | 8.8 s | 3.0 s | 155 s | 54 s |
+| of it, dup of the text | 5.0 s | 0.01 s | | 0.2 s |
+| of it, dup of the bss | 3.3 s | 2.6 s | | 48 s |
+| fault-map, the children's | 0.3 s (1,382) | 3.9 s (47,062) | 0.3 s | 61 s (698,659) |
+| the two | 9.0 s | 6.9 s | 155 s | 115 s (26% less) |
+| the lock held | 40 s | 36 s | 1,682 s | 1,631 s |
+| mk, seconds | 62 | 59 | 2,867 | 2,788 |
+
+The whole build's "before" is 2026-11-29's after, without the day's
+timers. Left in Rfork: the bss's copy on write set up a page at a
+time, 7 µs each (the holders' table, both tables read only): fewer
+pages (rc's heap given back before a fork, or smaller) or a table's
+page at a time.
+
+The walk, the whole build: open-walk 751 s of wall time for 442,138
+opens and creates (Stat's and the rest are walks too). Its steps:
+Kfs's walk (Xv6fs's lookup in the directory) 1,458,221 steps, 176 s,
+120 µs a step; a union's member missed 500,744, 50 s; the other
+devices' 739,683 steps, 14 s; domount's lookups in the mount table
+3,210,761, 15 s. So Kfs's directory lookup, a name at a time down the
+path, read from the directory's blocks: a cache of the names found (a
+directory's names by its inode, Linux's dcache; misses too, the
+union's and the compilers' searches), the next thing for Open.
+
+/env, the whole build (9pi_self_speed/2026-11-30-full-env-log.txt):
+2,713 reads at a start (rc 2,446, awk 164, mk 103), 80 variables and
+27 KB each, 116 s as before. The writes left, 117,772: 91,288 of them
+(77%) are 1,009 rewrites of all by depend.rc's parallel parts, for(k
+in $parts) { {...} & }: the parent writes $k and $apid for its next
+turn while a child forks mini-ml, which finds /env's version moved.
+A way out: each variable's version the group's at its change (Devenv's
+evers from the same counter), so that a process whose /env moved reads
+the directory once (its entries' qids) and writes only the variables
+changed since it knew them, not all.
+
 ## The gate
 
 - make self-quick's files Linux's, each step; make self-mix's at the

@@ -56,14 +56,33 @@ let kept s = let k = text_key s in k <> "" && (try Hashtbl.find texts k == s wit
 
 let map pgdir pg pa = if not (Mmu.map pgdir pg pa) then raise (Error enovmem)
 
+(* (1021 buckets, not a power of two: a key is a page's address, a multiple
+ * of 4096, and hashes to itself, so with 1024 all were in bucket 0 until
+ * the table grew at 2,048. Hashtbl.remove goes down a bucket by a call per
+ * binding: about 1,000 shared pages took a process's kernel stack, and the
+ * next one's, whose return then jumped anywhere: docs/plans/bugs/ix.md.
+ * old: Hashtbl.create 1024) *)
+let holders : (int, int) Hashtbl.t = Hashtbl.create 1021
+let held pa = try Hashtbl.find holders pa with Not_found -> 1
+
+(* a binding changed (Hashtbl.replace: ocaml-light's never grows the
+ * table and goes down a bucket by a call per binding, and a table of
+ * thousands of pages took a process's kernel stack, 16 KB, and the
+ * next one's: docs/plans/bugs/ocaml_light.md) *)
+let set (t : (int, int) Hashtbl.t) k v = Hashtbl.remove t k; Hashtbl.add t k v
+
 (* SG_RONLY, segattach's attribute: the segment's pages mapped to be
  * read only, a write the program's trap *)
 let sg_ronly = 0o40
 
+(* (a data or bss page another holds too, since a fork: read only, a
+ * write then the process's copy, Fault's copy on write) *)
 let map_seg pgdir s pg pa =
   match s.kind with
   | Attached a when a land sg_ronly <> 0 -> if not (Mmu.map_ro pgdir pg pa) then raise (Error enovmem)
   | Text when kept s -> if not (Mmu.map_ro pgdir pg pa) then raise (Error enovmem)
+  | (Data | Bss) when held pa > 1 ->
+      if not (Mmu.map_ro pgdir pg pa) then raise (Error enovmem)
   | _ -> map pgdir pg pa
 
 (* A page for a process's fault. When none is left the process waits
@@ -164,21 +183,6 @@ let fill_around pgdir s pg =
  * use (/dev/swap): 43,691 (170 MB of the Pi1's 352) before, 28,327
  * (110 MB) after (2026-10-22). Before it, troff.pdf's start failed at
  * a fork, and a zoom ended mini-page, or rio, the next to ask. *)
-(* (1021 buckets, not a power of two: a key is a page's address, a multiple
- * of 4096, and hashes to itself, so with 1024 all were in bucket 0 until
- * the table grew at 2,048. Hashtbl.remove goes down a bucket by a call per
- * binding: about 1,000 shared pages took a process's kernel stack, and the
- * next one's, whose return then jumped anywhere: docs/plans/bugs/ix.md.
- * old: Hashtbl.create 1024) *)
-let holders : (int, int) Hashtbl.t = Hashtbl.create 1021
-let held pa = try Hashtbl.find holders pa with Not_found -> 1
-
-(* a binding changed (Hashtbl.replace: ocaml-light's never grows the
- * table and goes down a bucket by a call per binding, and a table of
- * thousands of pages took a process's kernel stack, 16 KB, and the
- * next one's: docs/plans/bugs/ocaml_light.md) *)
-let set (t : (int, int) Hashtbl.t) k v = Hashtbl.remove t k; Hashtbl.add t k v
-
 (* one holder less: the page freed by its last *)
 let let_go pa =
   match held pa with
@@ -269,7 +273,11 @@ let validaddr (p : proc) addr len =
       (match segment p pg with
        | Some s ->
            if shared p.pgdir s pg then begin own p.pgdir s pg; owned := true end
-           else if not (Mmu.mapped p.pgdir pg) then fill p.pgdir s pg
+           else if not (Mmu.mapped p.pgdir pg) then begin
+             fill p.pgdir s pg;
+             (* (a fork's child's page, not mapped until now) *)
+             if shared p.pgdir s pg then begin own p.pgdir s pg; owned := true end
+           end
        | None -> ());
       go (pg + pgsize)
     end in
@@ -305,6 +313,19 @@ let text pgdir base top (c : chan) flen =
  * old: Mmu.on_empty := unkeep_all) *)
 let () = let next = !Mmu.on_empty in Mmu.on_empty := (fun () -> unkeep_all (); next ())
 
+(* opti: the child's pages not mapped by the fork, but at its faults
+ * (Plan 9's dupseg copies the segment's table, the child's MMU filled
+ * by its faults). A fork's child mostly execs at once: rc's forks, 517
+ * of self-quick's 659, had some 660 pages each, the text's mapped one
+ * by one, 5.0 s of Rfork's 8.7 (2026-11-30). The parent's data and
+ * bss pages are still made read only, for the copy on write; the
+ * child's faults then (fault-map) 47,062 in self-quick,
+ * 3.9 s, Rfork's 8.7 s now 3.0. A fault mapping the pages of the same
+ * 16 the segment has, tried: 13,650 faults but 6.6 s, the neighbours
+ * mostly not touched. old: every page mapped in the child,
+ * lazy_child = false *)
+let lazy_child = true
+
 let dup s from pgdir share =
   if share then begin
     (* (its pages made its own first: one copied later would be the
@@ -314,7 +335,7 @@ let dup s from pgdir share =
       List.iter (fun pg -> if held (Hashtbl.find s.pages pg) > 1 then own from s pg) pgs
     end;
     s.sref <- s.sref + 1;
-    Hashtbl.iter (fun pg pa -> map_seg pgdir s pg pa) s.pages;
+    if not lazy_child then Hashtbl.iter (fun pg pa -> map_seg pgdir s pg pa) s.pages;
     s
   end else if shareable s && s.sref = 1 then begin
     (match s.image with Some c -> Kchan.incref c | None -> ());
@@ -323,7 +344,9 @@ let dup s from pgdir share =
        Hashtbl.iter (fun pg pa ->
          set holders pa (held pa + 1);
          Hashtbl.add n.pages pg pa;
-         if not (Mmu.map_ro from pg pa && Mmu.map_ro pgdir pg pa) then raise (Error enovmem)) s.pages
+         let mapped = lazy_child || Mmu.map_ro pgdir pg pa in
+         if not (Mmu.map_ro from pg pa && mapped) then
+           raise (Error enovmem)) s.pages
      with e -> release 0 [ n ]; raise e);
     n
   end else begin

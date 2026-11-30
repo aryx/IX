@@ -1,0 +1,123 @@
+% cat /dev/waits /dev/lockstat
+ENVU boot d 1 status
+lock 19646 17574 17314 18630
+ready 21567
+page 0
+in gc 937 1112
+in walk-dev x 26908 1714
+in walk-dev other 22411 487
+in walk-miss 9539 365
+in walk-mount 72771 340
+in unlocked card 5564 12786
+in card-read 1453 11259
+in card-write 230 2766
+in kfs-evict 0 0
+in kfs-hit 76625 0
+in kfs-miss 1450 0
+in zeroing 16315 307
+in rfork-mmu 659 14
+in rfork-groups 659 34
+in rfork-dup-text 659 10
+in rfork-dup-data 659 61
+in rfork-dup-bss 659 2649
+in rfork-dup-stack 659 46
+in rfork-dup-other 0 0
+in pages rc 2068 327155
+in pages mk 344 101844
+in pages ml 0 0
+in pages other 224 17644
+in open-walk 12519 3151
+in open-dev 12519 283
+Rfork 4 0
+Exec 507 1893
+Exits 657 864
+Await 660 204
+Dup 519 50
+Fd2path 267 20
+Pwrite 5 0
+Seek 22 2
+Remove 10 16
+Chdir 4 70
+Stat 2919 1428
+Fstat 452 95
+Bind 32 65
+Mount 1 12
+Notify 1231 86
+Pipe 243 62
+Errstr 720 66
+interrupt 11961 701
+fault-zero 14908 3387
+fault-read 10444 11131
+fault-map 47062 3904
+fault-copy 19666 1831
+sched 0 265
+idle-devices 0 285
+Open /env 7449 1672
+Open /env ! 842 276
+Pread / 4 3
+Close / 2 0
+Pread e 14836 1280
+Close e 9512 554
+Pwrite c 68 61
+Open #c 92 33
+Pread c 478 71
+Close c 246 12
+Open /boot 1 0
+Create /env 2064 572
+Pwrite e 2064 216
+Rfork boot 53 106
+Create #k 1 1
+Close k 1 0
+Pwrite k 1 0
+Create /dev 21 8
+Close S 2 0
+Open /dev 11 5
+Pread S 3 27
+Pwrite S 2 1
+kproc kfs 1 2954
+Open /root 1 8
+Pread x 11542 3303
+Close x 4986 419
+Close | 1343 137
+Pread | 6082 502
+Pwrite | 303 64
+Open /srv 1 1
+Open /srv ! 1 0
+Create /srv 1 0
+Pwrite s 1 0
+Close s 1 0
+Rfork dossrv 1 0
+Open #P 1 0
+Pread P 2 1
+Close P 1 0
+Create #u 1 5
+Close u 1 0
+Pwrite u 1 6
+kproc usb 1 11
+Open #d 79 26
+Create /tmp 10 1321
+Pwrite x 1150 2581
+Open rel 4812 2707
+Rfork mk 86 746
+Rfork rc 517 2153
+Open /bin 6 2
+Rfork time 2 1
+Create rel 119 201
+Open rel ! 2365 1231
+Open /tmp 11 4
+Open /src 55 27
+Open /src ! 1 0
+out Exec 51
+out Chdir 54
+out Stat 31
+out Bind 30
+out fault-read 6662
+out Pread S 20
+out kproc kfs 2613
+out Open /root 4
+out Pread x 705
+out Create /tmp 1109
+out Pwrite x 1328
+out Open rel 173
+
+% grep '^io ' '#S/sdM0/ctl'

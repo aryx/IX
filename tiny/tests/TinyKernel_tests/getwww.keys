@@ -1,0 +1,5 @@
+rc
+get 'GET OCaml HTTP/1.0' | wc
+get 'GET https://en.wikipedia.org/wiki/OCaml#History HTTP/1.0' | wc
+get 'GET Plan 9 from Bell Labs HTTP/1.0'
+exit

@@ -1,0 +1,39 @@
+tiny-kernel: TinyKernel.ml, 223 MB for 16 processes, 1 core
+tiny-kernel: / on a disk of 65536 KB, 1 snapshots in /dump
+$ % % % A a.txt
+A b.txt
+% master: *
+% % --- a/a.txt
++++ b/a.txt
+@@ -1,1 +1,2 @@
+ hello
++more
+--- a/b.txt
++++ b/b.txt
+@@ -1,1 +1,1 @@
+-one
++two
+% feature: *
+% master: *
+% conflict: b.txt
+master: *
+hello
+more
+<<<<<<< ours
+three
+||||||| base
+one
+=======
+two
+>>>>>>> theirs
+C b.txt
+% * nobody merge feature
+* nobody third
+* nobody second
+* nobody first
+% undid: merge feature
+hello
+three
+% hello
+tiny-vcs: usage: tiny-vcs CMD   (-h: how)
+% $ 

@@ -1,0 +1,3 @@
+rc
+pwd; cat d/f g; wc big; rm g big; echo bye > d/f; ls /dump; cat /dump/1/usr/glenda/d/f
+exit

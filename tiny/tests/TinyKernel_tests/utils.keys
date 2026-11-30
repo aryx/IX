@@ -1,0 +1,5 @@
+rc
+mkdir -p d/e; cd d; pwd; echo hello > e/f; walk; du; cp e/f g; mv g e/h; ls e; cmp e/f e/h && echo same
+xd -c e/f; seq 2 2 6; tail -1 e/f; test -d e -a ! -f e && echo dir; [ -f nosuch ] || echo none
+mv e x; cd ..; rm -r d; ls d
+exit

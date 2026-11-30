@@ -1,0 +1,109 @@
+tiny-kernel: TinyKernel.ml, 223 MB for 16 processes, 1 core
+tiny-kernel: / on a disk of 65536 KB, 1 snapshots in /dump
+$ % % open("f", 0) = 5
+read(5, "hello\n", 4096) = 6
+hello
+write(1, "hello\n", 6) = 6
+read(5, "", 4096) = 0
+close(5) = 0
+exit(0)
+exited 0
+% open("f", 0) = 5
+read(5, "hello\n", 4096) = 6
+write(1, "hello\n", 6) = 6
+read(5, "", 4096) = 0
+close(5) = 0
+exit(0)
+exited 0
+hello
+% trace: nosuch: not found
+%       1       1       6
+% [12] getpid() = 12
+[12] dup(0) = 5
+[12] pipe(0x*) = 0
+[12] fork() = 13
+[12] close(7) = 0
+[12] close(0) = 0
+[12] dup(6) = 0
+[12] close(6) = 0
+[12] stat("/bin/wc", 0x*) = 0
+[12] spawn("/bin/wc", 0x*) = 14
+[12] wait(0x*) = 13
+[12] wait(0x*) = 14
+[12] close(0) = 0
+[12] dup(5) = 0
+[12] close(5) = 0
+[12] exit(0)
+[12] exited 0
+[13] close(1) = 0
+[13] dup(7) = 1
+[13] close(7) = 0
+[13] close(6) = 0
+[13] close(5) = 0
+[13] exec("/bin/cat", 0x*) = 0
+[13] open("f", 0) = 5
+[13] read(5, "hello\n", 4096) = 6
+[13] write(1, "hello\n", 6) = 6
+[13] read(5, "", 4096) = 0
+[13] close(5) = 0
+[13] exit(0)
+[13] exited 0
+[14] read(0, "hello\n", 4096) = 6
+[14] read(0, "", 4096) = 0
+[14] write(1, "      1       1       6\n", 24) = 24
+[14] exit(0)
+[14] exited 0
+% exec
+_start:	jal	lr, 0x* <main>
+break
+write:	ldw	r1, 0(sp)
+0	write
+1	print+*
+2	main+*
+3	_start
+write:	ldw	r1, 0(sp)
+write+0x4:	ldw	r2, 4(sp)
+write+0x8:	ldw	r3, 8(sp)
+write+0x4:	ldw	r2, 4(sp)
+write+0x8:	ldw	r3, 8(sp)
+ping: no network, or not an address: 10.0.0.1
+exited 1
+% exec
+_start:	jal	lr, 0x* <main>
+break
+u_write:	addi	sp, sp, -32
+0	u_write
+1	eprint+*	0 0x* 0x* 2
+2	main+*	0 0x* 0 0x* 1 0 ...
+3	main+*	0x* 0x* 0x* _ _ _ ...
+4	Trace.init+*	_ 0x* 0x* 0x*
+5	ml_init+*	0
+6	ml_run+*
+7	main+*
+8	_start
+% % stat("/bin/sleep", 0x*) = 0
+spawn("/bin/sleep", 0x*) = 25
+wait(0x*) = 25
+stat("/bin/echo", 0x*) = 0
+spawn("/bin/echo", 0x*) = 26
+wait(0x*) = 26
+stat("/bin/sleep", 0x*) = 0
+spawn("/bin/sleep", 0x*) = 27
+wait(0x*) = 27
+stat("/bin/echo", 0x*) = 0
+spawn("/bin/echo", 0x*) = 28
+wait(0x*) = 28
+close(1) = 0
+dup(5) = 1
+close(5) = 0
+exit(0)
+exited 0
+% % break
+wait:	ldw	r1, 0(sp)
+% % 1
+2
+1
+2
+3
+4
+% $ 

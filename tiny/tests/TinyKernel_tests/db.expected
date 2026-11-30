@@ -1,0 +1,21 @@
+tiny-kernel: TinyKernel.ml, 223 MB for 16 processes, 1 core
+tiny-kernel: / on a disk of 65536 KB, 1 snapshots in /dump
+$ tiny-db: t.db; help for how, ^D to end
+tiny-db> tiny-db> tiny-db> tiny-db> tiny-db> tiny-db> range books.year >= 1985 (index) | where | sort
+tiny-db> SICP|41
+Plan 9|31
+tiny-db> 38|1444
+39|1521
+40|1600
+tiny-db> 40|22140|40
+tiny-db> tiny-db: line 10: no table nosuch
+tiny-db> 
+$ tiny-db: t.db; help for how, ^D to end
+tiny-db> tiny-db> tiny-db> 2|TAOCP|1969
+3|Plan 9|1995
+tiny-db> range n.i = 20 (key) | where
+tiny-db> 20|400
+tiny-db> 
+$ usage: tiny-db file.db   (-h: how)
+$ -   1     9302 t.db
+$ 

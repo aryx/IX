@@ -1,0 +1,5 @@
+rc
+seq 30 | grep 1 | sort -rn | tail -3 | cat | wc -l
+test -f no | cat | test -f no; echo $status
+seq 3 | cat | cat | cat | cat | cat | cat | cat | cat | cat | cat | cat | cat | cat | wc -l
+exit

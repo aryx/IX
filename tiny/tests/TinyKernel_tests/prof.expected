@@ -1,0 +1,16 @@
+tiny-kernel: TinyKernel.ml, 223 MB for 16 processes, 1 core
+tiny-kernel: / on a disk of 65536 KB, 1 snapshots in /dump
+$ % as -o spin.o spin.s
+ld -map -o spin spin.o
+% 2,504 instructions: the kernel 0.0%, programs 100.0%
+       count      %     function
+       2,100   83.9  u  spin1
+         302   12.1  u  loop
+         100    4.0  u  spin
+           2    0.1  u  main
+% 2,504 instructions: the kernel 0.0%, programs 100.0%
+       count      %     function
+       2,504  100.0  u  (the program)
+% usage: tiny-prof [-n count] [-diff base] [-base hex] profile
+         [-k file.map...] [-u file.map...]
+% $ 

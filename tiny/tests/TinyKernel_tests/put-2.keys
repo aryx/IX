@@ -1,0 +1,4 @@
+rc
+for(f in `{get ''}) get $f > $f
+cat notes; wc numbers
+exit

@@ -1,0 +1,7 @@
+rc
+echo hello world > notes; put notes
+seq 2000 > big; put big numbers
+put nosuch
+put notes ../x
+get ''
+exit

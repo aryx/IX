@@ -1,0 +1,9 @@
+tiny-kernel: TinyKernel.ml, 223 MB for 16 processes, 1 core
+tiny-kernel: / on a disk of 65536 KB, 1 snapshots in /dump
+$ answer from 10.0.0.1 in * ms
+answer from 10.0.0.1 in * ms
+answer from 10.0.0.1 in * ms
+$ no answer from 10.0.0.9
+no answer from 10.0.0.9
+no answer from 10.0.0.9
+$ 

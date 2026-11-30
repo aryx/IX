@@ -1,0 +1,6 @@
+rc
+cd /examples; build spin
+prof spin.prof -u spin.map
+prof -n 2 spin.prof
+prof
+exit

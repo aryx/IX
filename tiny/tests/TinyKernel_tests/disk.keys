@@ -1,0 +1,3 @@
+rc
+mkdir d; echo hello > d/f; ln d/f g; seq 2000 > big; cp /bin/rc /bin/r2; echo new > /bin/ed; ls -l . d /bin/r2 /bin/ed /boot/bin/ed; ls /; r2 -c 'echo from r2'; cat /bin/ed; ln d/f /boot/f
+exit

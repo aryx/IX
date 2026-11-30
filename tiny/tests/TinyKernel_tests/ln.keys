@@ -1,0 +1,5 @@
+rc
+mkdir b; ln /bin/wc b/wc; echo one two three | b/wc -w
+echo hi > f; ln f g; echo bye > g; cat f; rm f; cat g
+ln b c; ln nosuch c; ls c
+exit

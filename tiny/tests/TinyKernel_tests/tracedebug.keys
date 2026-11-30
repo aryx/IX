@@ -1,0 +1,31 @@
+rc
+echo hello > f
+trace cat f
+trace cat f > g; cat g
+trace nosuch
+trace -f rc -c 'cat f | wc' >[2] t
+grep '^.12. ' t; grep '^.13. ' t; grep '^.14. ' t
+debug ping
+b write
+c
+bt
+x/i pc 3
+s
+n
+d write
+c
+debug trace
+b u_write
+c
+bt
+q
+{ sleep 5; for(i in 1 2) { sleep 1; echo $i } } > l &
+trace $apid
+{ for(i in 1 2 3 4) { sleep 1; echo $i } } > m &
+debug $apid /bin/rc
+b wait
+c
+q
+wait
+cat l m
+exit

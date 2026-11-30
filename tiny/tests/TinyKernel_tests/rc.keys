@@ -1,0 +1,14 @@
+rc
+x=(a b c); echo $x $#x $x^.c
+for(i in a b) echo $i
+fn greet { echo hello $1 }; greet you
+y=`{echo one two}; echo $#y
+{ echo a; echo b } > f; cat f | wc; cat < f; rm f
+~ b $x && echo b is in x
+nosuch || echo failed: $status
+mkdir d; echo x > d/g; echo */g; cd /nowhere
+echo x >> f
+echo no >[1=2]
+exit
+echo echo $1 $2 > s
+rc s from a file

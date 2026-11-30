@@ -1,0 +1,4 @@
+rc
+troff /examples/report.ixd
+troff -h /examples/report.ixd > r.html; troff -p /examples/report.ixd > r.pdf; wc r.html r.pdf; troff
+exit

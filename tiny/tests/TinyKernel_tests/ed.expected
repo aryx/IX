@@ -1,0 +1,17 @@
+tiny-kernel: TinyKernel.ml, 223 MB for 16 processes, 1 core
+tiny-kernel: / on a disk of 65536 KB, 1 snapshots in /dump
+$ % %  -. f
+hell0 w0rld
+added
+f: #18
+% hell0 w0rld
+added
+%  -. f
+heL0 w0rLd
+added
+?changed files
+% -   2 * /bin/ed
+-   2 * /bin/editor
+-   2 * /bin/emacs
+-   2 * /bin/sam
+% $ 

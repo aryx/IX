@@ -1,0 +1,21 @@
+tiny-kernel: TinyKernel.ml, 223 MB for 16 processes, 1 core
+tiny-kernel: / on a disk of 65536 KB, 1 snapshots in /dump
+$ % /usr/glenda/d
+e
+e/f
+1	./e
+1	.
+e/f
+e/h
+same
+% 0000000   h  e  l  l  o \n
+0000006 
+2
+4
+6
+hello
+dir
+none
+% mv: e: a directory, which tiny-kernel cannot move
+ls: d: not there
+% $ 

@@ -1,0 +1,18 @@
+rc
+echo hello world > f
+ed f
+,x/o/c/0/
+$a
+added
+.
+,p
+w
+q
+cat f
+sam f
+,x/l+/c/L/
+,p
+q
+q
+ls -l /bin/ed /bin/sam /bin/emacs /bin/editor
+exit

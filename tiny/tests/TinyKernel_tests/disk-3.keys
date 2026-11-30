@@ -1,0 +1,3 @@
+rc
+ls /dump /dump/2/usr/glenda; cat d/f /dump/2/usr/glenda/d/f /dump/1/usr/glenda/g; rm /bin/ed; ls -l /bin/ed; rm d; rm /dump/1/usr/glenda/d/f; echo no > /dump/1/x
+exit

@@ -1,0 +1,17 @@
+rc
+cd /examples; build hello helloml; ./hello; ./helloml
+build hello helloml
+trace ./hello
+debug ./hello
+b square
+c
+bt
+x/i pc 3
+s
+q
+debug ./helloml
+b insert
+c
+bt
+q
+exit

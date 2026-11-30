@@ -1,0 +1,38 @@
+tiny-kernel: TinyKernel.ml, 223 MB for 16 processes, 1 core
+tiny-kernel: / on a disk of 8192 KB, 0 snapshots in /dump
+$ % -   1     8893 ./big
+d   1       68 ./d
+-   2        6 ./g
+-   1 * /bin/ed
+-   1 * /bin/r2
+-   2 * /boot/bin/ed
+-   2        6 d/f
+/bin
+/boot
+/dev
+/dump
+/usr
+from r2
+new
+ln: d/f: cannot
+% $ tiny-kernel: TinyKernel.ml, 223 MB for 16 processes, 1 core
+tiny-kernel: / on a disk of 8192 KB, 1 snapshots in /dump
+$ % /usr/glenda
+hello
+hello
+   2000    2000    8893 big
+/dump/1
+hello
+% $ tiny-kernel: TinyKernel.ml, 223 MB for 16 processes, 1 core
+tiny-kernel: / on a disk of 8192 KB, 2 snapshots in /dump
+$ % /dump/1
+/dump/2
+/dump/2/usr/glenda/d
+bye
+bye
+hello
+-   2 * /bin/ed
+rm: d: cannot
+rm: /dump/1/usr/glenda/d/f: cannot
+tiny-shell: /dump/1/x: cannot create
+% $ 

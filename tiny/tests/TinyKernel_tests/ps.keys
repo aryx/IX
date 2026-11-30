@@ -1,0 +1,8 @@
+rc
+sleep 100 &
+ps
+cat /dev/ps | wc -l
+kill $apid; echo $status; ps -a
+kill 99; echo $status
+date 0; date 5184000; date 1073741823; date -n 7
+exit

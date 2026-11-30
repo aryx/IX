@@ -1,0 +1,13 @@
+tiny-kernel: TinyKernel.ml, 223 MB for 16 processes, 1 core
+tiny-kernel: / on a disk of 65536 KB, 1 snapshots in /dump
+$ % % % % % % % % % % sort words.txt > sorted.txt
+wc -l < sorted.txt > count.txt
+% a
+b
+      2
+% tiny-build: all is up to date
+% % sort words.txt > sorted.txt
+% cp count.txt count.copy
+      2
+% tiny-build: don't know how to make nosuch
+% $ 

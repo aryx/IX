@@ -1,0 +1,13 @@
+tiny-kernel: TinyKernel.ml, 223 MB for 16 processes, 1 core
+tiny-kernel: / on a disk of 65536 KB, 1 snapshots in /dump
+$ % % % put: nosuch: cannot open
+% put: ../x: a name has no / and no . first
+% notes
+numbers
+% $ hello world
+8893
+tiny-kernel: TinyKernel.ml, 223 MB for 16 processes, 1 core
+tiny-kernel: / on a disk of 65536 KB, 2 snapshots in /dump
+$ % % hello world
+   2000    2000    8893 numbers
+% $ 

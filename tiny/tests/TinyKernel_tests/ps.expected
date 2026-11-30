@@ -1,0 +1,20 @@
+tiny-kernel: TinyKernel.ml, 223 MB for 16 processes, 1 core
+tiny-kernel: / on a disk of 65536 KB, 1 snapshots in /dump
+$ % % PID PARENT STATE   CORE   KB CMD
+  1      0 waiting    - 1024 sh
+  2      1 waiting    - 1024 rc
+  3      2 waiting    - 1024 sleep
+  4      2 running    0 1024 ps
+%       5
+% 
+PID PARENT STATE   CORE   KB CMD
+  1      0 waiting    - 1024 sh
+  2      1 waiting    - 1024 rc
+  9      2 running    0 1024 ps -a
+% kill: 99: no such process
+1
+% Sat Jan  1 00:00:00 GMT 2000
+Wed Mar  1 00:00:00 GMT 2000
+Mon Jan  9 13:37:03 GMT 2034
+7
+% $ 

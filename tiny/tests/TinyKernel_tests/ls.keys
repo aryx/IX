@@ -1,0 +1,4 @@
+rc
+ls /dev; ls -l /cat /bin/cat /bin/utils /bin/emacs /bin/editor /bin/ping
+ls -l /bin > f; ls -l /bin | wc > a; wc < f > b; cat f | grep -v zzz | wc > c; cmp a b && cmp b c && echo the same counts
+exit

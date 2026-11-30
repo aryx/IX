@@ -1,0 +1,8 @@
+tiny-kernel: TinyKernel.ml, 223 MB for 16 processes, 1 core
+tiny-kernel: / on a disk of 65536 KB, 1 snapshots in /dump
+$ Hello,
+from the other end of the wire.
+$      44     374    2013
+$ get: no nothing
+$ get: nothing answers at 10.0.0.9
+$ the wire: a packet lost

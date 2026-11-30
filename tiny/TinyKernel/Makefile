@@ -8,97 +8,14 @@
 #   make run-window   does the same in a window of the host's, with the
 #                     screen, the mouse and the speaker (tiny-windows,
 #                     paint, tetris... from sh)
-#   make check        checks the following against check.expected, with
-#                     the programs' sizes masked (MASK):
-#                     - mltests, and a script through sh;
-#                     - the utilities through rc (utils: walk, du, cp,
-#                       mv, xd, test, ln, grep, sort, ls -l...; pipes of
-#                       six stages; ed and sam);
-#                     - emacs's ^C, M-x and a macro;
-#                     - office's page, a text and a sheet, saved, and a
-#                       page not saved, left by File's Quit twice;
-#                     - troff's text and web page of /examples/report.ixd;
-#                     - trace on cat and on rc's pipeline (-f);
-#                     - debug on ping (stopped in write, bt, a step) and
-#                       on trace (an ML backtrace, the value stack's
-#                       slots), with trace and debug both also attached
-#                       to a loop of rc's in the background;
-#                     - /examples' hello, built, run, traced and debugged;
-#                     - then the network: ping, get, and put, whose file
-#                       is kept across two boots, against tiny-machine's
-#                       end of the wire, with a packet lost and the file
-#                       whole anyway.
-#                     Then come the recorded sessions, with the mouse
-#                     and the keys read from a file, and the screen at
-#                     the halt checked against its sum:
-#                     - paint.events (paint on the screen);
-#                     - windows.events (windows, tiny-windows: three
-#                       windows, ls, paint in one, a move, a delete, one
-#                       brought to the front);
-#                     - resize.events (a shell's window made smaller,
-#                       which keeps its last lines, then larger),
-#                       resizeemacs.events (emacs in a window made
-#                       smaller: its mode line at the new bottom) and
-#                       resizewww.events (www in a window made larger:
-#                       its page asked for again, at the new width);
-#                     - border.events (a window's border as a handle:
-#                       a corner dragged, then the window);
-#                     - nested.events (tiny-windows in a window of
-#                       tiny-windows, with two windows in it);
-#                     - play.events (square, a game on
-#                       ../TinyLibPlayground.ml, in a window, played
-#                       with the arrows);
-#                     - tetris.events (tetris in a window: six pieces
-#                       moved, turned and dropped), with its sounds, the
-#                       speaker's samples as a WAV, checked against
-#                       their sum, and play's sounds, with
-#                       /examples/korobeiniki.wav played;
-#                     - orrery.events (orrery in a window: the time
-#                       made faster twice, then paused);
-#                     - calc.events (calc, on ../TinyLibGUI.ml, in a
-#                       window: 12 * 3 = by its buttons, + 6 by the
-#                       keys, a press taken back, a button held);
-#                     - temp.events (temp in a window, with its two
-#                       fields typed in);
-#                     - debug.events (debug -window ping in a window: a
-#                       breakpoint, c, s, the next and continue buttons,
-#                       to its end);
-#                     - emacs.events (emacs f in a window: two lines
-#                       typed, a word killed and another typed, saved,
-#                       quit, then cat f);
-#                     - emacsmx.events (emacs f in a window: three lines
-#                       typed, a macro recorded and run, then M-x with
-#                       Tab's completion for replace-string and
-#                       goto-line);
-#                     - emacscolors.events (a C file of its own text,
-#                       written by echo in the window's rc, then opened,
-#                       to see its colors; it is not one of tiny/'s
-#                       sources, whose edits would change the screen);
-#                     - the office's sessions (office, officesheet,
-#                       officedraw, officepaint: a page, a sheet and its
-#                       chart, a drawing and a paint, in a window);
-#                     - with the network, on ../tests/www's pages, the
-#                       browser's sessions (www, wwwlink, wwwback,
-#                       wwwgo, wwwpicture, wwwwin, wwwscroll, wwwmenu,
-#                       wwwhistory, wwwsearch, wwwplay: the OCaml
-#                       article, a link followed and back, a section
-#                       gone to, its pictures, in a window, scrolled,
-#                       the History menu open, the page before chosen in
-#                       it, a search's results (s), a WAV file given to
-#                       play, with play's own sound);
-#                     - and the disk (KFS.ml): the root, three boots
-#                       on a blank one, with the image's repair kit
-#                       alone in /boot/bin; files and a directory made
-#                       in /usr/glenda, a link, rc copied to /bin and run
-#                       from there, ed (of /boot/bin) written over in
-#                       /bin (copied to the disk) then removed (so that
-#                       /boot/bin's is used again), and the snapshots in
-#                       /dump, which are read only.
-#                     Each session boots on a copy of the system's disk,
-#                     except that last one; the toolchain's session also
-#                     has the sources' disk, /src; /examples' programs
-#                     are built with /lib alone.
-#                     It takes a few minutes.
+#   make check        runs the sessions of ../tests/TinyKernel_tests side by
+#                     side, each compared with its recording: the console's
+#                     text (name.keys typed, or name.events played) against
+#                     name.expected, or the screen at the halt (name.events)
+#                     against name.cksum; its README.md says what each one
+#                     checks (a minute)
+#   make check-name   runs one session alone (make check-rc); RECORD=1
+#                     records it, or all of them with make check
 #   make self         has tiny-kernel build its image from its sources,
 #                     /src, on a disk, and checks that the image is the
 #                     host's, byte for byte (6 minutes on the author's
@@ -218,8 +135,7 @@ MEMORY = partitions
 O = $(if $(filter segments pages,$(MEMORY)),_make-$(MEMORY),_make)
 # the size of /boot/memory, which holds the word and a newline
 MEMSIZE = $(if $(filter segments,$(MEMORY)),9,6)
-# where make check's check.expected, sessions (.events) and screens'
-# sums (.cksum) are
+# where the sessions of make check, self and self-quick are
 T = ../tests/TinyKernel_tests
 
 # The build is ../Buildfile, t-IX's build by tiny-build, the same one
@@ -326,12 +242,13 @@ run: $(O)/boot.img $(O)/run.img $(O)/runsrc.img
 run-window: $(O)/boot.img $(O)/run.img $(O)/runsrc.img
 	$(MACHINE) $(SELF_CORES) -window -d $(O)/run.img -d $(O)/runsrc.img $(O)/boot.img
 
-# The recorded sessions, each checked against its screen's sum. The
-# browser's sessions read ../tests/www's pages.
-SCREENS = paint windows resize resizeemacs resizewww border nested play tetris orrery calc temp debug emacs emacsmx emacscolors office officesheet officedraw officepaint \
-	www wwwlink wwwback wwwgo wwwpicture wwwwin wwwscroll wwwmenu wwwhistory wwwsearch
+# make check's sessions are the files of $(T) (its README.md): a
+# console's, name.expected, and a screen's, name.cksum. A session is
+# added by adding its files.
+CONSOLES = $(filter-out self-quick,$(basename $(notdir $(wildcard $(T)/*.expected))))
+SCREENS = $(basename $(notdir $(wildcard $(T)/*.cksum)))
 # What changes with the programs' code and the kernel's timing is masked
-# in check.out before it is compared:
+# in a console's text before it is compared:
 # - a program's size in /bin (ls -l is checked for its names and links);
 # - where a program died (the trap's address);
 # - a ping's time;
@@ -346,150 +263,97 @@ SCREENS = paint windows resize resizeemacs resizewww border nested play tetris o
 MASK = -e 's|^(%? ?[-d] +[0-9]+) +[0-9]+ ((/boot)?/bin/)|\1 * \2|' -e 's|: trap ([0-9]+) at [0-9]+,|: trap \1 at *,|' -e 's|in [0-9.]+ ms$$|in * ms|' \
 	-e 's|[0-9a-f]{40}|*|g' -e 's|^(%? ?)[0-9a-f]{10} |\1* |' \
 	-e 's|^([0-9]+[[:blank:]]+[^+[:blank:]]+)\+0x[0-9a-f]+|\1+*|' -e 's|0x[0-9a-f]{3,}|0x*|g'
+# $(call compare,recording,output,what): the output against its
+# recording, or made the recording under RECORD=1
+compare = $(if $(RECORD),cp $(2) $(1),diff $(1) $(2) || { echo "tiny-kernel: $(3)"; exit 1; })
 
 # (The machine's date is fixed, 2026-01-01 in seconds since 2000, so
 # that a run is the same each time, for tiny-vcs's commits and the
 # files' dates. It needs override because a tiny-machine can be given as
 # MACHINE on the command line.)
 check check-parts self self-quick: override MACHINE := $(MACHINE) -date 820540800 -seed 1
-# The check's parts run side by side, J at a time unless make was given
-# -j. Each session's text goes in $(O)/check/NN.out, and these files are
-# put together in their order; each screen and sound goes in its own
-# files. Sessions that share a disk or files are in one rule, one after
-# the other. With every session one after the other, the check would
-# take some 15 minutes.
+# The sessions run side by side, J at a time unless make was given -j
+# (one after the other, they would take some 15 minutes), and each one
+# that fails says so (-k). Each session's files are $(O)/check/name.*:
+# its disk, its text, its screen and its sound. check-name runs one
+# session alone, by check-parts on it.
 J = 32
-NCHECK = 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28
 check: $(O)/boot.img
 	rm -rf $(O)/check; mkdir -p $(O)/check
-	$(MAKE) $(if $(findstring jobserver,$(MAKEFLAGS)),,-j$(J)) check-parts
-	cat $(NCHECK:%=$(O)/check/%.out) | sed -E $(MASK) > $(O)/check/check.out
-	diff $(T)/check.expected $(O)/check/check.out
+	$(MAKE) $(if $(findstring jobserver,$(MAKEFLAGS)),,-j$(J)) -k check-parts
 	rm -rf $(O)/check && echo "tiny-kernel: check ok"
-check-parts: $(NCHECK:%=$(O)/check/%.out) $(SCREENS:%=$(O)/check/%.sum) $(O)/check/tetris.wav.heard $(O)/check/korobeiniki.wav.sum $(O)/check/wwwplay.sum
+check-parts: $(CONSOLES:%=$(O)/check/%.out) $(SCREENS:%=$(O)/check/%.sum) $(HEARD)
+HEARD = $(O)/check/tetris.wav.heard
+check-%: $(O)/boot.img
+	rm -rf $(O)/check/$*.*; mkdir -p $(O)/check
+	$(MAKE) check-parts CONSOLES='$(filter $*,$(CONSOLES))' SCREENS='$(filter $*,$(SCREENS))' HEARD=
+
 # Each session has its own copy of the system's disk, the root, grown
-# (what it writes stays there) and named after the session: $(D).
+# (what it writes stays there): $(D). A session is a boot, on that disk,
+# with the session's own flags (FLAGS_name), and its output masked.
 D = -d $(O)/check/$(basename $(@F)).img
 $(O)/check/%.img: $(O)/disk.img
 	$(call grown,$<,$@)
-$(NCHECK:%=$(O)/check/%.out): $(O)/check/%.out: $(O)/check/%.img
-$(SCREENS:%=$(O)/check/%.sum) $(O)/check/korobeiniki.wav.sum $(O)/check/wwwplay.sum: $(O)/check/%.sum: $(O)/check/%.img
+BOOT = $(TIMEOUT) 600 $(MACHINE) $(D)
+MASKED = sed -E $(MASK) > $@
+$(O)/check/%.out: $(T)/%.keys $(O)/check/%.img
+	$(BOOT) $(FLAGS_$*) $(O)/boot.img < $< | $(MASKED)
+	$(call compare,$(T)/$*.expected,$@,$*: another console ($@))
+$(O)/check/%.out: $(T)/%.events $(O)/check/%.img
+	$(BOOT) -events $< $(O)/boot.img | $(MASKED)
+	$(call compare,$(T)/$*.expected,$@,$*: another console ($@))
+$(O)/check/%.sum: $(T)/%.events $(O)/check/%.img
+	$(BOOT) -net ../tests/www -events $< -screen $(O)/check/$*.ppm $(O)/boot.img > /dev/null
+	cksum < $(O)/check/$*.ppm > $@
+	$(call compare,$(T)/$*.cksum,$@,$*.events: another screen ($(O)/check/$*.ppm))
+
+# The sessions' own flags: the network, against tiny-machine's end of
+# the wire (-net: the directory it serves), and toolchain's second disk,
+# the sources (/src)
+FLAGS_ping = -net .
+FLAGS_getwww = -net ../tests/www
+FLAGS_toolchain = -d $(O)/check/toolchain.src.img
+$(O)/check/toolchain.out: $(O)/check/toolchain.src.img
+$(O)/check/toolchain.src.img: $(O)/src.img
+	$(call grown,$<,$@)
+
+# The sessions with rules of their own. put's files, kept by
+# tiny-machine's end of the wire, are there at the second boot.
+$(O)/check/put.out: $(T)/put.keys $(T)/put-2.keys $(O)/check/put.img
+	rm -rf $(O)/check/put.kept; mkdir $(O)/check/put.kept
+	{ $(BOOT) -net $(O)/check/put.kept $(O)/boot.img < $(T)/put.keys; \
+	  cat $(O)/check/put.kept/notes; wc -c < $(O)/check/put.kept/numbers | tr -d ' '; \
+	  $(BOOT) -net $(O)/check/put.kept $(O)/boot.img < $(T)/put-2.keys; } | $(MASKED)
+	$(call compare,$(T)/put.expected,$@,put: another console ($@))
+# get loses a packet (the wire's trace says so), and its file is whole
+$(O)/check/get.out: $(T)/get.keys $(O)/check/get.img
+	$(BOOT) -net ../tests/www -net-lose 7 -net-trace $(O)/boot.img < $< 2> $(O)/check/get.trace | $(MASKED)
+	cut -c15- $(O)/check/get.trace | grep -q '^x ' && echo "the wire: a packet lost" >> $@
+	$(call compare,$(T)/get.expected,$@,get: another console ($@))
+# disk boots three times on a blank disk, which the kernel formats
+$(O)/check/disk.out: $(T)/disk.keys $(T)/disk-2.keys $(T)/disk-3.keys
+	rm -f $(O)/check/disk.img
+	for k in $^; do $(BOOT) $(O)/boot.img < $$k; done | $(MASKED)
+	$(call compare,$(T)/disk.expected,$@,disk: another console ($@))
+# tetris's music must be heard, and play's and wwwplay's sounds are
+# checked by their sums (the README)
 $(O)/check/tetris.wav.heard: $(O)/check/tetris.wav.img
-$(O)/check/01.out: $(O)/boot.img
-	echo mltests | $(TIMEOUT) 300 $(MACHINE) $(D) $(O)/boot.img > $@
-$(O)/check/02.out: $(O)/boot.img
-	echo bigmem | $(TIMEOUT) 300 $(MACHINE) $(D) $(O)/boot.img > $@
-$(O)/check/03.out: $(O)/boot.img
-	printf 'echo hi | cat > f; cat f; ls; wc < f; rm f; cat f; mkdir d; cd d; echo x > g; cd ..; cat d/g\n' | $(TIMEOUT) 300 $(MACHINE) $(D) $(O)/boot.img > $@
-$(O)/check/04.out: $(O)/boot.img
-	printf 'rc\nx=(a b c); echo $$x $$#x $$x^.c\nfor(i in a b) echo $$i\nfn greet { echo hello $$1 }; greet you\ny=`{echo one two}; echo $$#y\n{ echo a; echo b } > f; cat f | wc; cat < f; rm f\n~ b $$x && echo b is in x\nnosuch || echo failed: $$status\nmkdir d; echo x > d/g; echo */g; cd /nowhere\necho x >> f\necho no >[1=2]\nexit\necho echo $$1 $$2 > s\nrc s from a file\n' | $(TIMEOUT) 300 $(MACHINE) $(D) $(O)/boot.img > $@
-$(O)/check/05.out: $(O)/boot.img
-	printf 'rc\nmkdir -p d/e; cd d; pwd; echo hello > e/f; walk; du; cp e/f g; mv g e/h; ls e; cmp e/f e/h && echo same\nxd -c e/f; seq 2 2 6; tail -1 e/f; test -d e -a ! -f e && echo dir; [ -f nosuch ] || echo none\nmv e x; cd ..; rm -r d; ls d\nexit\n' | $(TIMEOUT) 300 $(MACHINE) $(D) $(O)/boot.img > $@
-$(O)/check/06.out: $(O)/boot.img
-	printf 'rc\nmkdir b; ln /bin/wc b/wc; echo one two three | b/wc -w\necho hi > f; ln f g; echo bye > g; cat f; rm f; cat g\nln b c; ln nosuch c; ls c\nexit\n' | $(TIMEOUT) 300 $(MACHINE) $(D) $(O)/boot.img > $@
-$(O)/check/07.out: $(O)/boot.img
-	printf 'rc\ncd /bin; ls | grep \047^t\047 | sort -r\nls | grep -c \047^(ls|wc|cat)$$\047\nseq 12 -3 1 | sort -n; seq 5 | sort -r | grep -v \047[2-4]\047\ngrep \047(\047 /bin/sh; echo $$status\nexit\n' | $(TIMEOUT) 300 $(MACHINE) $(D) $(O)/boot.img > $@
-$(O)/check/08.out: $(O)/boot.img
-	printf 'rc\nls /dev; ls -l /cat /bin/cat /bin/utils /bin/emacs /bin/editor /bin/ping\nls -l /bin > f; ls -l /bin | wc > a; wc < f > b; cat f | grep -v zzz | wc > c; cmp a b && cmp b c && echo the same counts\nexit\n' | $(TIMEOUT) 300 $(MACHINE) $(D) $(O)/boot.img > $@
-$(O)/check/09.out: $(O)/boot.img
-	printf 'rc\nseq 30 | grep 1 | sort -rn | tail -3 | cat | wc -l\ntest -f no | cat | test -f no; echo $$status\nseq 3 | cat | cat | cat | cat | cat | cat | cat | cat | cat | cat | cat | cat | cat | wc -l\nexit\n' | $(TIMEOUT) 300 $(MACHINE) $(D) $(O)/boot.img > $@
-$(O)/check/10.out: $(O)/boot.img
-	printf 'rc\necho hello world > f\ned f\n,x/o/c/0/\n$$a\nadded\n.\n,p\nw\nq\ncat f\nsam f\n,x/l+/c/L/\n,p\nq\nq\nls -l /bin/ed /bin/sam /bin/emacs /bin/editor\nexit\n' | $(TIMEOUT) 300 $(MACHINE) $(D) $(O)/boot.img > $@
-$(O)/check/11.out: $(O)/boot.img
-	$(TIMEOUT) 300 $(MACHINE) $(D) -events $(T)/emacskeys.events $(O)/boot.img > $@
-$(O)/check/12.out: $(O)/boot.img
-	$(TIMEOUT) 300 $(MACHINE) $(D) -events $(T)/officekeys.events $(O)/boot.img > $@
-$(O)/check/13.out: $(O)/boot.img
-	$(TIMEOUT) 300 $(MACHINE) $(D) -events $(T)/officequit.events $(O)/boot.img > $@
-$(O)/check/14.out: $(O)/boot.img
-	printf 'rc\ntroff /examples/report.ixd\ntroff -h /examples/report.ixd > r.html; troff -p /examples/report.ixd > r.pdf; wc r.html r.pdf; troff\nexit\n' | $(TIMEOUT) 300 $(MACHINE) $(D) $(O)/boot.img > $@
-$(O)/check/15.out: $(O)/boot.img
-	printf 'play /nosuch\nplay /examples/report.ixd\nplay\n' | $(TIMEOUT) 300 $(MACHINE) $(D) $(O)/boot.img > $@
-$(O)/check/16.out: $(O)/boot.img
-	printf 'rc\ncd /examples; build spin\nprof spin.prof -u spin.map\nprof -n 2 spin.prof\nprof\nexit\n' | $(TIMEOUT) 300 $(MACHINE) $(D) $(O)/boot.img > $@
-$(O)/check/17.out: $(O)/boot.img
-	$(TIMEOUT) 300 $(MACHINE) $(D) $(O)/boot.img < $(T)/db.keys > $@
-$(O)/check/18.out: $(O)/boot.img
-	$(TIMEOUT) 300 $(MACHINE) $(D) $(O)/boot.img < $(T)/vcs.keys > $@
-$(O)/check/19.out: $(O)/boot.img
-	$(TIMEOUT) 300 $(MACHINE) $(D) $(O)/boot.img < $(T)/build.keys > $@
-$(O)/check/20.out: $(O)/boot.img $(O)/src.img
-	$(call grown,$(O)/src.img,$(O)/check/20src.img)
-	$(TIMEOUT) 600 $(MACHINE) $(D) -d $(O)/check/20src.img $(O)/boot.img < $(T)/toolchain.keys > $@
-$(O)/check/21.out: $(O)/boot.img
-	rm -rf $(O)/check/kept; mkdir $(O)/check/kept
-	printf 'rc\necho hello world > notes; put notes\nseq 2000 > big; put big numbers\nput nosuch\nput notes ../x\nget \047\047\nexit\n' | $(TIMEOUT) 300 $(MACHINE) $(D) -net $(O)/check/kept $(O)/boot.img >> $@
-	cat $(O)/check/kept/notes >> $@; wc -c < $(O)/check/kept/numbers | tr -d ' ' >> $@
-	printf 'rc\nfor(f in `{get \047\047}) get $$f > $$f\ncat notes; wc numbers\nexit\n' | $(TIMEOUT) 300 $(MACHINE) $(D) -net $(O)/check/kept $(O)/boot.img >> $@
-$(O)/check/22.out: $(O)/boot.img
-	printf 'ping\nping 10.0.0.9\n' | $(TIMEOUT) 300 $(MACHINE) $(D) -net . $(O)/boot.img > $@
-$(O)/check/23.out: $(O)/boot.img
-	printf 'get hello.txt\nget il.txt | wc\nget nothing\nget hello.txt 10.0.0.9\n' | $(TIMEOUT) 300 $(MACHINE) $(D) -net ../tests/www -net-lose 7 -net-trace $(O)/boot.img > $@ 2> $(O)/check/trace
-	cut -c15- $(O)/check/trace | grep -q '^x ' && echo "the wire: a packet lost" >> $@
-$(O)/check/24.out: $(O)/boot.img
-	printf "rc\nget 'GET OCaml HTTP/1.0' | wc\nget 'GET https://en.wikipedia.org/wiki/OCaml#History HTTP/1.0' | wc\nget 'GET Plan 9 from Bell Labs HTTP/1.0'\nexit\n" | $(TIMEOUT) 300 $(MACHINE) $(D) -net ../tests/www $(O)/boot.img > $@
-$(O)/check/25.out: $(O)/boot.img
-	rm -f $(O)/check/blank.img
-	printf 'rc\nmkdir d; echo hello > d/f; ln d/f g; seq 2000 > big; cp /bin/rc /bin/r2; echo new > /bin/ed; ls -l . d /bin/r2 /bin/ed /boot/bin/ed; ls /; r2 -c \047echo from r2\047; cat /bin/ed; ln d/f /boot/f\nexit\n' | $(TIMEOUT) 300 $(MACHINE) -d $(O)/check/blank.img $(O)/boot.img >> $@
-	printf 'rc\npwd; cat d/f g; wc big; rm g big; echo bye > d/f; ls /dump; cat /dump/1/usr/glenda/d/f\nexit\n' | $(TIMEOUT) 300 $(MACHINE) -d $(O)/check/blank.img $(O)/boot.img >> $@
-	printf 'rc\nls /dump /dump/2/usr/glenda; cat d/f /dump/2/usr/glenda/d/f /dump/1/usr/glenda/g; rm /bin/ed; ls -l /bin/ed; rm d; rm /dump/1/usr/glenda/d/f; echo no > /dump/1/x\nexit\n' | $(TIMEOUT) 300 $(MACHINE) -d $(O)/check/blank.img $(O)/boot.img >> $@
-# trace and debug (plan_tiny_debugger.md):
-# - cat's calls, with its output kept apart;
-# - a pipeline's processes (-f), one process's lines after another's,
-#   because how they interleave moves with any change of the kernel's
-#   speed;
-# - ping stopped in write (its labels are after its image: -s), the
-#   backtrace, a step from the breakpoint, then on to its exit;
-# - an ML program's backtrace (trace's), with its slots;
-# - a loop of rc's in the background, attached to by trace (to its end)
-#   and by debug (stopped in its wait, then let go; it runs four
-#   seconds, because debug takes three to start).
-# The loops' output goes in files, because on the console it would fall
-# among the prompts at times that move too. The first loop begins with
-# a sleep of five seconds, so that trace, which takes one or two to
-# start, attaches in the middle of it, and always sees the loop's
-# calls from its first stat of sleep on (the wait under way when it
-# attached is not reported). Attached at a moment of the
-# loop's, it would see a spawn, a wait or neither, by how far the loop
-# had gone, which moves with the size of the programs on the disk.
-$(O)/check/26.out: $(O)/boot.img
-	printf "rc\necho hello > f\ntrace cat f\ntrace cat f > g; cat g\ntrace nosuch\ntrace -f rc -c 'cat f | wc' >[2] t\ngrep '^.12. ' t; grep '^.13. ' t; grep '^.14. ' t\ndebug ping\nb write\nc\nbt\nx/i pc 3\ns\nn\nd write\nc\ndebug trace\nb u_write\nc\nbt\nq\n{ sleep 5; for(i in 1 2) { sleep 1; echo \$$i } } > l &\ntrace \$$apid\n{ for(i in 1 2 3 4) { sleep 1; echo \$$i } } > m &\ndebug \$$apid /bin/rc\nb wait\nc\nq\nwait\ncat l m\nexit\n" | $(TIMEOUT) 300 $(MACHINE) $(D) $(O)/boot.img > $@
-# ps reads /dev/ps, kill ends a process in the background, and date is
-# given seconds (the date of now differs at each run)
-$(O)/check/27.out: $(O)/boot.img
-	printf 'rc\nsleep 100 &\nps\ncat /dev/ps | wc -l\nkill $$apid; echo $$status; ps -a\nkill 99; echo $$status\ndate 0; date 5184000; date 1073741823; date -n 7\nexit\n' | $(TIMEOUT) 300 $(MACHINE) $(D) $(O)/boot.img > $@
-# /examples' hello and helloml, tried as the manual has them tried after
-# make run. They are built by their Buildfile, by their names (not the
-# other examples, so that adding one changes nothing here), run, built
-# again (up to date), traced, and debugged (hello stopped in square, the
-# assembly's function: bt, x/i, a step; helloml stopped in insert: an ML
-# frame and its slots).
-$(O)/check/28.out: $(O)/boot.img
-	printf 'rc\ncd /examples; build hello helloml; ./hello; ./helloml\nbuild hello helloml\ntrace ./hello\ndebug ./hello\nb square\nc\nbt\nx/i pc 3\ns\nq\ndebug ./helloml\nb insert\nc\nbt\nq\nexit\n' | $(TIMEOUT) 300 $(MACHINE) $(D) $(O)/boot.img > $@
-$(O)/check/%.sum: $(T)/%.events $(O)/boot.img
-	$(TIMEOUT) 300 $(MACHINE) $(D) -net ../tests/www -events $< -screen $(O)/check/$*.ppm $(O)/boot.img > /dev/null
-	cksum < $(O)/check/$*.ppm > $@; diff $(T)/$*.cksum $@ || { echo "tiny-kernel: $*.events: another screen ($(O)/check/$*.ppm)"; exit 1; }
-# tetris's music must be heard: 8-bit samples at 8000 a second, over
-# 100,000 bytes (12 s), with more than half of them not the silence's
-# 128. The WAV's sum is not checked, because it would move with any
-# change of the image (the music's notes fall in other places among the
-# keys).
-$(O)/check/tetris.wav.heard: $(O)/boot.img
-	$(TIMEOUT) 300 $(MACHINE) $(D) -events $(T)/tetris.events -audio $(O)/check/tetris.wav $(O)/boot.img > /dev/null
+	$(BOOT) -events $(T)/tetris.events -audio $(O)/check/tetris.wav $(O)/boot.img > /dev/null
 	n=$$(wc -c < $(O)/check/tetris.wav); \
 	  s=$$(tail -c +45 $(O)/check/tetris.wav | LC_ALL=C tr -d '\200' | wc -c); \
 	  echo "$$n bytes, $$s samples not silent" > $@; \
 	  [ $$n -gt 100000 ] && [ $$((s * 2)) -gt $$n ] || \
 	  { echo "tiny-kernel: tetris.events: no music ($(O)/check/tetris.wav: $$n bytes, $$s not silent)"; exit 1; }
-$(O)/check/korobeiniki.wav.sum: $(O)/boot.img
-	printf 'play /examples/korobeiniki.wav\nsleep 2\n' | $(TIMEOUT) 300 $(MACHINE) $(D) -audio $(O)/check/korobeiniki.wav $(O)/boot.img > /dev/null
-	cksum < $(O)/check/korobeiniki.wav > $@; diff $(T)/korobeiniki.wav.cksum $@ || { echo "tiny-kernel: play: other sounds ($(O)/check/korobeiniki.wav)"; exit 1; }
-# A link's WAV file (Content-Type audio/wav) is kept by www and given to
-# play; the session checks the page that says so, and play's own sound.
-$(O)/check/wwwplay.sum: $(T)/wwwplay.events $(O)/boot.img
-	$(TIMEOUT) 300 $(MACHINE) $(D) -net ../tests/www -events $< -screen $(O)/check/wwwplay.ppm -audio $(O)/check/wwwplay.wav $(O)/boot.img > /dev/null
-	cksum < $(O)/check/wwwplay.ppm > $@; diff $(T)/wwwplay.cksum $@ || { echo "tiny-kernel: wwwplay.events: another screen ($(O)/check/wwwplay.ppm)"; exit 1; }
-	cksum < $(O)/check/wwwplay.wav > $@.wav; diff $(T)/korobeiniki.wav.cksum $@.wav || { echo "tiny-kernel: wwwplay.events: other sounds ($(O)/check/wwwplay.wav)"; exit 1; }
+$(O)/check/korobeiniki.wav.sum: $(T)/korobeiniki.keys $(O)/check/korobeiniki.wav.img
+	$(BOOT) -audio $(O)/check/korobeiniki.wav $(O)/boot.img < $< > /dev/null
+	cksum < $(O)/check/korobeiniki.wav > $@
+	$(call compare,$(T)/korobeiniki.wav.cksum,$@,play: other sounds ($(O)/check/korobeiniki.wav))
+$(O)/check/wwwplay.sum: $(T)/wwwplay.events $(O)/check/wwwplay.img
+	$(BOOT) -net ../tests/www -events $< -screen $(O)/check/wwwplay.ppm -audio $(O)/check/wwwplay.wav $(O)/boot.img > /dev/null
+	cksum < $(O)/check/wwwplay.ppm > $@
+	$(call compare,$(T)/wwwplay.cksum,$@,wwwplay.events: another screen ($(O)/check/wwwplay.ppm))
+	cksum < $(O)/check/wwwplay.wav > $@.wav
+	diff $(T)/korobeiniki.wav.cksum $@.wav || { echo "tiny-kernel: wwwplay.events: other sounds ($(O)/check/wwwplay.wav)"; exit 1; }
 
 # tiny-kernel building itself (plan_tiny_self_hosting.md, step 8). It
 # boots on the two disks grown to 64 MB, and the first shell runs build

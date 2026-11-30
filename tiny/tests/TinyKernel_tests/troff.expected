@@ -1,0 +1,33 @@
+tiny-kernel: TinyKernel.ml, 223 MB for 16 processes, 1 core
+tiny-kernel: / on a disk of 65536 KB, 1 snapshots in /dump
+$ % A report
+========
+
+What tiny-office makes, and tiny-troff prints: text in its styles, a
+sheet, a drawing, a paint.
+
+
+ +-------+
+ |editor |-------+
+ |       |       |
+ +-------+       |
+                 |
+                 v
+             +-------+
+             | troff |
+             |       |
+             +-------+
+
+  kkkk
+ krrrrk
+ krrrrk
+  kkkk
+
+Rent   500
+Food   300
+Total  800
+%      38     148    2100 r.html
+     62     628    2400 r.pdf
+    100     776    4500 total
+usage: troff [-h | -p] file
+% $ 

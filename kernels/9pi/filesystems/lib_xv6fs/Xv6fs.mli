@@ -97,6 +97,11 @@ val make : (int -> int -> string) -> (int -> string -> unit) option -> t
  * and that many inodes *)
 val format : (int -> int -> string) -> (int -> string -> unit) -> int -> int -> int -> t
 
+(* [unused t at n]: the bytes [at, at + n) are in blocks that the
+ * bitmap says are free, whose bytes matter to no one (a cache under
+ * the file system need not read them for a write beside them: Kfs) *)
+val unused : t -> int -> int -> bool
+
 (* the root directory's inode *)
 val root : int
 val kind : t -> int -> kind

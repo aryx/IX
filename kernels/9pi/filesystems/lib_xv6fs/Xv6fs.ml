@@ -116,6 +116,10 @@ let make read_at write_at =
 (* a block's bit in the bitmap: the byte's place, the bit *)
 let bit (t : t) b = (t.bmapstart * t.bsize) + (b / 8), 1 lsl (b mod 8)
 let taken t b = let at, m = bit t b in get8 t at land m <> 0
+let unused (t : t) at n =
+  let rec go b last =
+    b > last || (b < t.blocks && not (taken t b) && go (b + 1) last) in
+  n <= 0 || go (at / t.bsize) ((at + n - 1) / t.bsize)
 let mark t b on = let at, m = bit t b in let v = get8 t at in pwrite t at (b8 (if on then v lor m else v land lnot m))
 
 (* a free block taken, zeroed *)

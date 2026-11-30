@@ -221,12 +221,30 @@ let cache_read (device : int -> int -> string) at n =
  * let cache_written at n = if !cached then for k = at / piece to (at + n - 1) / piece do Hashtbl.remove pieces k done *)
 (* (how many times: failing's, below) *)
 let written = ref 0
-let cache_write (device : int -> int -> string) (write : int -> string -> unit) at s =
+(* opti: piece [k], not here, for a write of [n] bytes at [at]: made
+ * of zeros when each byte the write leaves is in a free block
+ * ([unused]), not read from the device. A block taken is zeroed by
+ * Xv6fs.balloc, a write of 1 KB, and the blocks after it are free
+ * too as a file grows: in the whole make self, 16,361 of the card's
+ * 31,246 pieces read were for those zeros, with read-ahead, 66% of
+ * the card's reading time; now 14,092 pieces read, in 168 s, 508
+ * before (plan_9pi_self_speed.md, 2026-11-30). Plan 9's kfs reads no
+ * new block either (balloc's getbuf(dev, a, Bmod)).
+ * old: piece_of device k *)
+let piece_to_write (device : int -> int -> string)
+    (unused : int -> int -> bool) k at n =
+  let lo = k * piece and hi = (k + 1) * piece in
+  let from = max at lo and upto = min (at + n) hi in
+  if not (Hashtbl.mem pieces k) && unused lo (from - lo) && unused upto (hi - upto)
+  then add k (String.make piece '\000')
+  else piece_of device k
+let cache_write (device : int -> int -> string) (write : int -> string -> unit)
+    (unused : int -> int -> bool) at s =
   incr written;
   if not !cached then write at s
   else
     for k = at / piece to (at + String.length s - 1) / piece do
-      let e = piece_of device k in
+      let e = piece_to_write device unused k at (String.length s) in
       let pa = e.pa and len = e.len in
       (* the part of s in this piece, and where *)
       let from = max at (k * piece)
@@ -305,7 +323,13 @@ let fs part =
       let rec go o = if o < String.length s then go (o + dev.Dev.write c (String.sub s o (String.length s - o)) (at + o)) in
       go 0 in
     (* old: Xv6fs.make read (Some write): each read the device's *)
-    let f = failing (fun () -> Xv6fs.make (cache_read read) (Some (cache_write read write))) in
+    (* (the file system's bitmap for its cache: a piece of free blocks
+     * not read) *)
+    let fs = ref None in
+    let unused at n = match !fs with Some f -> Xv6fs.unused f at n | None -> false in
+    let f = failing (fun () ->
+      Xv6fs.make (cache_read read) (Some (cache_write read write unused))) in
+    fs := Some f;
     start_writer ();
     attached := !attached @ [ part, f ];
     f

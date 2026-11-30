@@ -1162,6 +1162,31 @@ Left: each zeroed page is also cleaned to the memory (written's
 cache_clean_range), which only a translation table needs; a user's
 page would need a kalloc of its own (Mmu).
 
+Done: a piece of free blocks not read for a write. Kfs's cache_write,
+for a piece not in the cache, makes it of zeros when every byte the
+write leaves is in a block the bitmap says is free (Xv6fs.unused),
+whoever writes: Xv6fs.balloc's zeros with the blocks after them free,
+as a file grows. Plan 9's kfs takes a new block's buffer without a
+read too. make self-quick (2026-11-30-quick-fresh.txt): the card's
+reads 1,450 to 1,364, 18 MB to 15. The whole build with both changes,
+the same timing as 2026-11-30-full-measure.txt (2026-11-30-full-
+fresh.txt), the 4,742 files Linux's:
+
+| | before | after |
+|---|---|---|
+| mk | 2,912 s | 2,508 s (14% less) |
+| the lock held | 1,726 s | 1,559 s (10% less) |
+| each core's wait for it | 1,013 s | 794 s (22% less) |
+| the card's reads | 31,249, 769 MB, 508 s | 14,092, 251 MB, 168 s (67% less) |
+| Pwrite x, in all | 509 s | 224 s |
+| Kfs's walk (walk-dev x) | 199 s | 140 s |
+| zero faults: fill and around | 237 s | 157 s |
+| kproc kfs (its writes) | 353 s | 239 s |
+
+The card's reads no longer behind every Kfs call: the walk 30% less
+though it did nothing else; Pwrite x waits for no read before its
+write. The zero faults' 80 s are phys_zero's (the estimate above).
+
 ## The gate
 
 - make self-quick's files Linux's, each step; make self-mix's at the

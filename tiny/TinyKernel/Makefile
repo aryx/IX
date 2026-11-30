@@ -24,11 +24,9 @@
 #   make self-quick   does the same for a few of its targets (25 s)
 #   MEMORY=segments   runs any of these with the processes in segments,
 #                     their text shared (plan_tiny_memory.md; partitions
-#                     are the default), with /boot/memory in the image,
-#                     under _make-segments;
+#                     are the default), only boot.img made again;
 #   MEMORY=pages      or with the processes in pages, given when touched
-#                     and shared after a fork until written, under
-#                     _make-pages
+#                     and shared after a fork until written
 #
 # ../Buildfile says what is built, and how (t-IX built by tiny-build):
 # - the kernel (by the Buildfile here: kentry.s first, the runtime, the
@@ -130,11 +128,7 @@ run-window: RELEASE_PROGRAMS += ./tiny/TinyMachine/TinyMachineWindow.exe
 $(RELEASE_MACHINE): FORCE
 	cd ../.. && $(RELEASE_DUNE) --profile release $(RELEASE_PROGRAMS)
 
-# how the kernel gives the processes memory (KMemory.mli)
-MEMORY = partitions
-O = $(if $(filter segments pages,$(MEMORY)),_make-$(MEMORY),_make)
-# the size of /boot/memory, which holds the word and a newline
-MEMSIZE = $(if $(filter segments,$(MEMORY)),9,6)
+O = _make
 # where the sessions of make check, self and self-quick are
 T = ../tests/TinyKernel_tests
 
@@ -144,8 +138,8 @@ T = ../tests/TinyKernel_tests
 # runs in tiny/ itself, as ../Makefile's make does: what it makes goes
 # beside the sources, and tiny-build makes again what changed (by its
 # digests). Another O is a build of its own (make test's and
-# check.sh tiny's, which run beside the sessions' and each other's;
-# MEMORY's), so it runs in O/src, a copy of tiny/'s sources made at each
+# check.sh tiny's, which run beside the sessions' and each other's),
+# so it runs in O/src, a copy of tiny/'s sources made at each
 # make, kept between them.
 BUILD = $(call tool,tiny-build) TINY=tiny-
 S = $(if $(filter _make,$(O)),..,$(O)/src)
@@ -180,8 +174,8 @@ $(O)/boot.img: FORCE
 	@mkdir -p $(O)
 	@if [ $(S) != .. ]; then mkdir -p $(S) && (cd .. && $(SOURCES)) | tar -C .. -cf - -T - | tar -C $(S) -xf -; fi
 	@rm -rf $(SYSTEM)
-	@cd $(S) && MEMORY=$(MEMORY) MEMSIZE=$(MEMSIZE) \
-	  $(BUILD) -j $(J) BIN=$(SYSTEM)/bin LIB=$(SYSTEM)/lib EXAMPLES=$(SYSTEM)/examples boot.img install
+	@cd $(S) && $(BUILD) -j $(J) $(if $(MEMORY),MEMORY=$(MEMORY)) \
+	  BIN=$(SYSTEM)/bin LIB=$(SYSTEM)/lib EXAMPLES=$(SYSTEM)/examples boot.img install
 	@cmp -s $(S)/boot.img $(O)/boot.img || { cp $(S)/boot.img $(O)/boot.img; echo "$(O)/boot.img: changed"; }
 	@cmp -s $(S)/TinyKernel/kernel.img $(O)/kernel.img || cp $(S)/TinyKernel/kernel.img $(O)/kernel.img
 	@test $$(wc -c < $@) -lt 10485760 || { echo "$@: over 10 MB, where KFS.ml has its buffers"; rm $@; exit 1; }

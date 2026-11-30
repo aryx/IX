@@ -80,7 +80,7 @@ host-install: host
 #                  _mk/$O-$OS off Linux)
 #  _make*          what the Makefiles make, wherever they are (as
 #                  .dockerignore's **/_make*): the kernels' (_make/9pi...)
-#                  and TinyKernel's (its _make, _make-pages, steps/_make)
+#                  and TinyKernel's (its _make, steps/_make)
 # Not removed: configure's _cross (musl, OCaml cross: long to redo) and
 # Makefile.config; rm -rf _cross Makefile.config and rerun ./configure.
 clean:

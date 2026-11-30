@@ -13,7 +13,7 @@ Buildfile when relevant; but the responsibility of what goes in a
 Buildfile and what goes in a Makefile must be clarified first", and
 "let's do it, starting with 1".
 
-**Status: step 1 done (2026-11-30), steps 2 to 4 proposed.**
+**Status: steps 1 and 2 done (2026-11-30), 3 and 4 proposed.**
 
 ## The division
 
@@ -47,13 +47,19 @@ them, and their comments about the system moved to the Buildfiles.
    is". The font is now chosen by kfont.s's .incbin line (old: `make
    FONT=`), the same on the host and in /src. kernel.img byte for byte
    the same; t-IX's own as, in /src, makes the host's kfont.o.
-2. **MEMORY without a build of its own.** MEMORY changes only
-   /boot/memory, in boot.img, yet MEMORY=segments copies tiny/ to
-   _make-segments and builds everything there. boot.img's recipe can
-   compute MEMSIZE (`echo $MEMORY | wc -c`, as it does for the files'
-   sizes), so that the Makefile gives MEMORY alone; and whether
-   tiny-build's digests see a changed $MEMORY (the recipe's text after
-   its variables) decides if only boot.img needs to be made again.
+2. **MEMORY without a build of its own (done).** MEMORY changes only
+   /boot/memory, in boot.img, yet MEMORY=segments copied tiny/ to
+   _make-segments and built everything there, the Makefile giving
+   MEMORY and MEMSIZE by the environment. MEMORY is now a Buildfile
+   variable (partitions), given on tiny-build's command line
+   (`build MEMORY=segments boot.img`, the same in /src): tiny-build's
+   stamp has the recipe with the Buildfile's variables by their values,
+   not the environment's, so a changed MEMORY makes boot.img alone
+   again (2 s; back to partitions, the first image byte for byte).
+   boot.img's recipe counts the file's size (`echo $MEMORY | wc -c`).
+   Gone: _make-segments and _make-pages (and their .gitignore lines),
+   MEMSIZE, O's choice. A MEMORY run and a default one now share their
+   O, so they cannot run at once there (nothing did; O=dir if needed).
 3. **The header's paragraphs about the system go.** "../Buildfile says
    what is built", "../user/ has the programs' main files" (about 20
    lines): what the Buildfile does not say already moves there.

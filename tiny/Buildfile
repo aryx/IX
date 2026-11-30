@@ -505,18 +505,20 @@ install: $PROGS $LIBC $LIBML $STDLIB
 # kit, what a person needs when the disk does not come up: sh, rc, the
 # utilities and ed, in bin/ (the first process is /bin/sh, the disk's if
 # there is one, else the image's). /boot also holds the boot's
-# configuration, a file named memory: MEMORY, taken from the environment
-# (TinyKernel/Makefile's MEMORY=segments or pages), is the kernel's way
-# of giving memory, and it comes with MEMSIZE. The recipe is the same on
-# the host and on tiny-kernel, where it runs in a copy of tiny/
-# (TinyKernel/Makefile's _make/src, the second disk's /src).
+# configuration, a file named memory: MEMORY is the kernel's way of
+# giving memory (KMemory.mli), partitions without the file, segments or
+# pages with it (build MEMORY=segments boot.img; a variable here, so
+# that its value is in the recipe's stamp, and only boot.img is made
+# again when it changes). The recipe is the same on the host and on
+# tiny-kernel, where it runs in a copy of tiny/ (the second disk's /src).
 BOOT = sh rc utils ed
+MEMORY = partitions
 boot.img: TinyKernel/kernel.img $BOOT
 	cat TinyKernel/kernel.img > $target
 	for(f in $BOOT) { n=`{wc -c < $f}; echo bin/$f; echo $n; cat $f } >> $target
 	for(u in $UTILS) { echo bin/$u; echo link bin/utils } >> $target
 	{ echo bin/sam; echo link bin/ed } >> $target
-	if(~ $MEMORY segments pages) { echo memory; echo $MEMSIZE; echo $MEMORY } >> $target
+	if(~ $MEMORY segments pages) { n=`{echo $MEMORY | wc -c}; echo memory; echo $n; echo $MEMORY } >> $target
 	echo >> $target
 #`
 

@@ -10,7 +10,20 @@ remove the needs for the complexity here?", "let's make it a plan
 document recording your analysis and proposing a plan to simplify
 things for m-ix (and t-ix) when possible, cheapest first".
 
-**Status: proposed (2026-11-25). Done: steps 1 (233faef6) and 2
+**Status: done (2026-11-30). A build from nothing printed 5,431 lines,
+now 1,739, most of them the compiles; the shared build files 729
+lines, 296 of them not comments (principia's 349). The author, after
+step 7: "maybe we're reaching diminishing return?", then "yes, let's
+mark the plan done". Left, considered and not done: step 5 (the
+libraries' interfaces from where they are installed: a compile line's
+25 -I to a few, the dirs files and most of libs.rc and mklibs gone;
+its cost the libraries' install order, the card's copies, the
+analyzer's manifests), step 8 (relative paths in the dirs files, 18%
+shorter lines, which step 5 would remove), step 7's rest (mini-ar's
+rm, the games' cp to their mini- names), the rethink (not taken);
+and t-IX's tests and checks, T1 to T6, not started, the t-IX
+session's.
+History: proposed (2026-11-25). Done: steps 1 (233faef6) and 2
 (7a7da7c5); step 4's first groups. Step 3 done, t-IX's session's (t-IX built
 beside its sources: f0601cfb, e10520b9; its printing). Done in step 4: lib_code,
 languages/dotnet/assembly, lib_playground/random, lib_terminal,
@@ -21,7 +34,7 @@ libraries; the kernels' runtime, a file of each kernel including
 runtime.c with its heap. Step 4 done. Step 6 done for m-ix (the start's units read from the link's files,
 mini-ml -o linking), done before the rethink: they are independent.
 The rethink (objects beside their sources) considered and not taken
-(2026-11-28, below). Next: steps 7 and 8, then 5 (What is left, below).
+(2026-11-28, below). Step 7 done (ff7cdf4b); 8 and 5 not done.
 Proposed too (2026-11-26): t-IX's tests and checks, T1 to T6.**
 The author keeps the objects' dependency on mini-ml's date (MLEXE) for
 now, though a relinked mini-ml with the same bytes remakes all of ix:

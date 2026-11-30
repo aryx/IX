@@ -5,7 +5,7 @@
 // write and exits, and udivmod.s, the unsigned division: tiny-machine's
 // assembly, not sources to the map, named in the roles; libc.c and
 // libc.h), linked first into every C program of tiny-cc's (tiny-kernel's,
-// ../TinyKernel/Makefile's ULIB; the steps'); and ML's, ml.c, #included
+// ../Buildfile's CRT; the steps'); and ML's, ml.c, #included
 // by what gives it the memory and write and exit:
 // ../TinyKernel/kruntime.c (the kernel), ../runtime/ml/mlsys.c
 // (tiny-kernel's ML programs), the tests' own mains

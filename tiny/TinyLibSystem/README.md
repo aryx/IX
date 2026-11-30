@@ -44,7 +44,7 @@ Who builds what:
   a copy dune makes (an implementation cannot include another of its
   virtual module): one source, two modules.
 - tiny-ml builds `tinykernel/` for each ML program of tiny-kernel
-  (`../TinyKernel/Makefile`: `SYS`, the units' files, `mlsys.c`);
+  (`../Buildfile`: `SYS`, the units' files, `mlsys.c`);
   `tinykernel/` has no dune file.
 - mini-mk (`../mkfile`) builds the tools with `unix/`.
 

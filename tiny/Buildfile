@@ -2,8 +2,8 @@
 #
 # This file builds t-IX with tiny-build, under t-IX. It is /src/Buildfile
 # on tiny-kernel's second disk, where /src is tiny/. The host builds with
-# it too, in a copy of tiny/ (see TinyKernel/Makefile; make self compares
-# the images of the two builds).
+# it too, here or in a copy of tiny/ (see the Makefile; make self
+# compares the images of the two builds).
 #
 #     cd /src
 #     build build          makes tiny-build itself, as /src/build, to run
@@ -448,7 +448,7 @@ TinyKernel/kernel.img: kernel
 
 # build install puts the system in /bin, /lib and /examples. On
 # tiny-kernel, these are the disk's (make self). On the host, they are
-# in a directory, which TinyKernel/Makefile turns into a disk, disk.img
+# in a directory, which the Makefile turns into a disk, disk.img
 # (with tiny-mkfs, on the host; the sources, /src, are the second disk,
 # src.img).
 #
@@ -485,7 +485,7 @@ LIBUNITS = ${CORE:%=TinyLibCore/%.tmi} $STDLIB
 #
 # build install copies the files above where they go, from where they
 # are built (as Plan 9's mk install does). On the host, it copies into a
-# directory, with the three given by their names (TinyKernel/Makefile's
+# directory, with the three given by their names (the Makefile's
 # _make/system):
 #     tiny-build TINY=tiny- BIN=d/bin LIB=d/lib EXAMPLES=d/examples install
 # install is not a file, so it runs each time it is asked for.

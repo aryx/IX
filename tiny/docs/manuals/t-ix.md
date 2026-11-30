@@ -23,7 +23,7 @@ beyond that. The toolchain runs on tiny-kernel too, as `cc`, `ml`,
 `as` and `ld`, and each tool makes the same files as the host's, byte
 for byte
 ([plan_tiny_self_hosting.md](../plans/done/plan_tiny_self_hosting.md),
-step 7). Only tiny-cpu stays on the host. `make -C tiny/TinyKernel
+step 7). Only tiny-cpu stays on the host. `make -C tiny
 self` checks it: tiny-kernel rebuilds its image and its system from
 `/src` with its own tools, and they must be the host's byte for byte
 (hours; `self-quick` rebuilds a few targets in a few minutes, and
@@ -151,10 +151,11 @@ They are built by Makefiles that call the host's tools, found in the
 |---|---|
 | `tiny/TinyKernel/steps/Makefile` | `libc.s` (from `tiny/runtime/`), `hello`, then each step |
 | `tiny/TinyKernel/steps/t6/` | `kernel.img`, the user programs, `fs.img` (tiny-mkfat) |
-| `tiny/TinyKernel/Makefile` | `kernel.img`, the user programs, `boot.img`, the disks |
+| `tiny/Makefile` | stage 0's tools (dune), then by the Buildfile `kernel.img`, the user programs, `boot.img`; the disks |
+| `tiny/tests/TinyKernel_tests/Makefile` | the sessions, `make self` |
 
 Each Makefile writes what it builds in a `_make/` inside its own
-directory, and nowhere else, as dune does with `_build/` and mini-mk
+directory (the sessions' Makefile in `tiny/`'s), and nowhere else, as dune does with `_build/` and mini-mk
 with `_mk/`. So the directories show only the sources, and
 `make clean` removes `_make/`.
 
@@ -188,8 +189,8 @@ prompt `ln` makes one the same way.
 
     ./tiny-machine tiny-kernel
       -> dune builds the host's tools
-      -> make -C tiny/TinyKernel                (tiny-ml, tiny-cc, tiny-as, tiny-ld)
-      -> tiny-machine tiny/TinyKernel/_make/boot.img
+      -> make -C tiny images                    (tiny-ml, tiny-cc, tiny-as, tiny-ld)
+      -> tiny-machine tiny/_make/boot.img
            the kernel at 0, in supervisor mode
            -> /bin/sh in a partition, in user mode
                 -> the programs it runs, each a process
@@ -735,7 +736,7 @@ TinyDebugger.mli):
   line also takes as keys.
 
 To try the toolchain and these two programs after
-`make -C tiny/TinyKernel run`, `/examples` has small programs to
+`make -C tiny run`, `/examples` has small programs to
 build, most of them twice, once in C and once in ML:
 
 | C | ML | what it shows |
@@ -774,10 +775,10 @@ image:
 
 They are built in `/src`, beside their sources, and copied to `/lib`
 by `cd /src; build install`, which also makes them again after a
-change. On the host, `tiny/TinyKernel/Makefile` does the same into
+change. On the host, `make images` in `tiny/` does the same into
 its `_make/system`, by `tiny-build TINY=tiny- BIN=d/bin LIB=d/lib
 EXAMPLES=d/examples install` in `tiny/`. In `tiny/examples/`,
-`tiny-build TINY=tiny- LIB=../TinyKernel/_make/system/lib` then builds
+`tiny-build TINY=tiny- LIB=../_make/system/lib` then builds
 the examples with that `/lib`.
 
 `dial` gives a descriptor on a connection to another machine, given
@@ -1015,7 +1016,7 @@ tune, and the next one starts at its beginning.
 
 `random s` gives the next state of a random generator kept in the
 model. A game is several files given to tiny-ml as one program. In
-TinyKernel's Makefile they are `TinyLibSystem/tinykernel/`'s
+the Buildfile they are `TinyLibSystem/tinykernel/`'s
 `TinyLibSystem.ml`, `TinyLibDraw.ml`, `TinyLibPlayground.ml`, the
 game, and a last file that says `let () = TinyLibSystem.main "tetris"
 TinyAppTetris.main`. OCaml compiles the same files, and there a
@@ -1053,7 +1054,7 @@ shown are drawn.
 | `Col widgets` | one under the other, the column's width each |
 
 `TinyLibGUI.ml` is given to tiny-ml after the playground, because it
-draws with the playground's shapes. In TinyKernel's Makefile the
+draws with the playground's shapes. In the Buildfile the
 files are `TinyLibSystem/tinykernel/`'s `TinyLibSystem.ml`,
 `TinyLibDraw.ml`, `TinyLibPlayground.ml`, `TinyLibGUI.ml`, the
 program, and a last file that says
@@ -1236,7 +1237,7 @@ in `dir` when it cannot fetch them. `make loc` does not count `tiny/user/sdl/`.
 | TinyOffice.ml, a document worked at by keys and the mouse (each part, the menus, the styles, the pages, the file), on the host and on tiny-cpu | `tiny/tests/TinyOffice_test.sh` |
 | TinyTroff.ml, a document as text, HTML and PDF, on the host and on tiny-cpu | `tiny/tests/TinyTroff_test.sh` |
 | TinyBrowser/, pages read into lines, however they are cut, on the host and on tiny-cpu | `tiny/tests/TinyBrowser_test.sh` |
-| TinyKernel.ml; paint, tiny-windows, tiny-windows in a window, square, tetris, orrery, calc and temp in a window, emacs, the office (a page, a sheet and its chart, a drawing, a paint), www (the OCaml article, its links and pictures), each with a recorded mouse and keys; tetris's sounds and play's, a WAV's sum each; troff's text, HTML and PDF | `make -C tiny/TinyKernel check` (a few minutes) |
+| TinyKernel.ml; paint, tiny-windows, tiny-windows in a window, square, tetris, orrery, calc and temp in a window, emacs, the office (a page, a sheet and its chart, a drawing, a paint), www (the OCaml article, its links and pictures), each with a recorded mouse and keys; tetris's sounds and play's, a WAV's sum each; troff's text, HTML and PDF | `make -C tiny/tests/TinyKernel_tests` (a few minutes) |
 
 On macOS they need GNU's coreutils first in the `PATH` (`stat -c`,
 `wc`).

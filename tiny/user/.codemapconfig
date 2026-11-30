@@ -4,7 +4,7 @@
 // program's main file. In ML, one line, TinyLibSystem.main running its
 // module's main (../TinyOffice/TinyOffice.ml...), the same file on
 // both systems: on tiny-kernel linked with ../TinyLibSystem/tinykernel/,
-// ../runtime/ml/ and ../TinyLibCore/ (../TinyKernel/Makefile), on the
+// ../runtime/ml/ and ../TinyLibCore/ (../Buildfile), on the
 // host built by sdl/'s dune in a window (../TinyLibSystem/sdl/). In C, the whole
 // program (sh, get, put, ping, httpd, paint), linked with ../runtime/c/;
 // mltests.c is a test, off the map. cat, ls, wc and the other utilities

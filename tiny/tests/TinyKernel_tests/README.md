@@ -1,6 +1,7 @@
 # tiny-kernel's sessions
 
-`make check` in tiny/TinyKernel boots tiny-kernel on tiny-machine once
+`make` here (or `make -C tests/TinyKernel_tests` in tiny/) boots
+tiny-kernel on tiny-machine once
 for each session here, on its own copy of the system's disk, and
 compares what it gave with its recording:
 

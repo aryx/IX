@@ -4,8 +4,8 @@ $ %     593   14371  257118
 %     593   14371  257118
 % HTTP/1.0 502 Bad Gateway
 Content-Type: text/plain
-Content-Length: 145
+Content-Length: 139
 
 www: https://en.wikipedia.org/api/rest_v1/page/html/Plan_9_from_Bell_Labs:
-no copy kept in ../tests/www (with -net-out, tiny-machine fetches it)
+no copy kept in ../www (with -net-out, tiny-machine fetches it)
 % $ 

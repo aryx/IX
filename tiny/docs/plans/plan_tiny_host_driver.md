@@ -13,7 +13,8 @@ Buildfile when relevant; but the responsibility of what goes in a
 Buildfile and what goes in a Makefile must be clarified first", and
 "let's do it, starting with 1".
 
-**Status: steps 1 to 3 done (2026-11-30), 4 proposed.**
+**Status: done (2026-11-30), steps 1 to 4.** Left: shorter comments
+(below).
 
 ## The division
 
@@ -68,16 +69,24 @@ them, and their comments about the system moved to the Buildfiles.
    its module's main by TinyLibSystem.main; a C program is its user/
    file) is now two lines of its programs' paragraph. _make/'s
    contents stay, the host's. TinyKernel/Makefile 397 lines to 382.
-4. **One host driver.** tiny/Makefile already forwards run, run-window,
-   self and self-quick to TinyKernel/Makefile. Its host part (the
-   release machine, the copy for another O, the disks, run) moves to
-   tiny/Makefile, and check, self and self-quick to a Makefile in
-   tests/TinyKernel_tests/, beside their sessions. TinyKernel/ then
-   holds its Buildfile alone, as TinyLibCore/ does; the two Makefiles'
-   duplicated setup (PATH, `tool`, BUILD) is written once. Users of
-   TinyKernel/Makefile to follow: tests/lite.sh (O=$X's images), the
-   top Makefile (check, test-tix, self-tix), check.sh tiny, the
-   manuals.
+4. **One host driver (done).** TinyKernel/Makefile is gone; TinyKernel/
+   holds its Buildfile alone, as TinyLibCore/ does. tiny/Makefile has
+   its host part: make images (boot.img by the Buildfile, build install,
+   the two disks, in tiny/_make), run and run-window, the release
+   tiny-machine (OCaml 5's on four cores). tests/TinyKernel_tests/
+   Makefile, beside the sessions, runs them (make, make check-name,
+   RECORD=1) and self and self-quick, asking tiny/'s make for the
+   images; make self in tiny/ forwards with the release machine. PATH,
+   the tools by their paths and BUILD are written once (old: twice, with
+   `tool`). The sessions' tiny-machine serves ../www, not ../tests/www,
+   and says so on two pages: getwww.expected and wwwlink.cksum
+   recorded again (their only difference). Followed: lite.sh (O=$X's
+   images), the top Makefile (test-long's sessions, self-tix), the
+   ./tiny-machine launcher (make -C tiny images), the manuals, the
+   READMEs, the comments naming TinyKernel/Makefile. Measured: the two
+   Makefiles 518 lines (199 not comments), against 527 before (145 and
+   382): one directory and one Makefile fewer, not fewer lines; the
+   comments came along whole.
 
 Measured before step 1: TinyKernel/Makefile 419 lines (229 of
 comments), tiny/Makefile 135. Expected after step 4: tiny/Makefile

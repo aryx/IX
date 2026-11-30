@@ -47,16 +47,15 @@
  *     printf '20000000 k www OCaml\\n\n600000000 k        \n' > pages.events
  *     printf '20000000 k www OCaml\\n\n600000000 k x\n' > base.events
  *     tiny-machine -prof base.prof -net tiny/tests/www -events base.events \
- *       tiny/TinyKernel/_make/boot.img
+ *       tiny/_make/boot.img
  *     tiny-machine -prof pages.prof -net tiny/tests/www -events pages.events \
- *       tiny/TinyKernel/_make/boot.img
+ *       tiny/_make/boot.img
  *
  * Then tiny-prof is given the maps of what ran, the kernel's and www's
- * (the Makefile of tiny/TinyKernel links each with -map):
+ * (the Buildfile links each with -map):
  *
- *     M=tiny/TinyKernel/_make
- *     tiny-prof -diff base.prof pages.prof -k $M/kernel.img.map \
- *       -u $M/bin/www.map
+ *     tiny-prof -diff base.prof pages.prof -k tiny/TinyKernel/kernel.img.map \
+ *       -u tiny/www.map
  *
  * The first line said how the eight page downs divided between the
  * kernel (drawing what www asks for) and www (making the messages). The

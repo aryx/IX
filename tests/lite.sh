@@ -211,12 +211,12 @@ job "tiny-play: unit tests" tiny/tests/TinyPlay_test.sh
 family "tiny-kernel on tiny-machine" system
 # t-IX built by its own tools once, its images (boot, disk, src) and
 # programs used by the -after-tix jobs below, which copy a disk before
-# writing it: in this run's directory, as ix's (TinyKernel's _make is
-# the sessions', rebuilt under a run). old: each job built its own,
+# writing it: in this run's directory, as ix's (tiny/_make is the
+# sessions', rebuilt under a run). old: each job built its own,
 # seven builds a run with check.sh tiny's
 X=$W/tix
 tix_build() {
-  if make -s -C tiny/TinyKernel O=$X $X/boot.img $X/disk.img $X/src.img
+  if make -s -C tiny O=$X $X/boot.img $X/disk.img $X/src.img
   then echo ok > $W/tix.done; else echo FAIL > $W/tix.done; return 1; fi
 }
 job "t-IX built by its own tools: its images" tix_build

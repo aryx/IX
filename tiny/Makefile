@@ -1,7 +1,7 @@
 # Claude Code
 # Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
 #
-# Build and test t-IX from tiny/ itself, as ../Makefile's tix, test-tix
+# Build and run t-IX from tiny/ itself, as ../Makefile's tix, test-tix
 # and self-tix targets do from the top. t-IX builds itself in three
 # stages, as a compiler does:
 #
@@ -19,8 +19,9 @@
 #   made of;
 # - the Makefiles are what the host alone does: build stage 0's tools
 #   (dune), turn build install's directory into disks (tiny-mkfs), run
-#   tiny-machine (run, check, self), copy tiny/ for a build of its own
-#   (git, tar). Their comments say how the host drives t-IX.
+#   tiny-machine (run, the sessions, self), copy tiny/ for a build of
+#   its own (git, tar). Their comments say how the host drives t-IX.
+#   This one drives; tests/TinyKernel_tests/'s runs the sessions.
 # A file that the host would make for the Buildfile (a generated
 # source) breaks the division: it is a source, or a Buildfile's rule
 # (TinyKernel/kfont.s takes the font by .incbin; old: this Makefile
@@ -35,6 +36,21 @@
 #                when nothing changed)
 #   make rc      any other target is the Buildfile's: tiny-build TINY=tiny-
 #                rc, as build rc under t-IX (make boot.img, make depend)
+#   make images  makes _make/'s boot.img, and the two disks, disk.img
+#                (the system) and src.img (the sources)
+#   make run     runs tiny-kernel on tiny-machine on the images, with sh
+#                on the console
+#   make run-window  does the same in a window of the host's, with the
+#                screen, the mouse and the speaker (tiny-windows, paint,
+#                tetris... from sh)
+#   make self-quick  has t-IX build a few of its own targets on
+#                tiny-kernel, and compares them with the host's (25 s)
+#   make self    has t-IX build itself on tiny-kernel, from /src, and
+#                checks that the image is the host's, byte for byte (6
+#                minutes on the author's Mac; a 2.2 GHz Neoverse N1 takes
+#                4 to 5 times longer: plan_tiny_self_speed.md, Other hosts)
+#   make -C tests/TinyKernel_tests  runs tiny-kernel's sessions, each
+#                compared with its recording (a minute; its README.md)
 #   make host    builds all the tiny programs for the host with dune, in
 #                ../bin (stage 0's and tiny-tetris, tiny-emacs, tiny-www...;
 #                from here, dune builds tiny/ alone: a no-op takes 0.6 s,
@@ -44,17 +60,6 @@
 #                others depend on it)
 #   make test    runs the shared jobs of make test-lite and t-IX's own
 #                (a minute)
-#   make run     runs tiny-kernel on tiny-machine, with sh on the console
-#                (make stage0 first, for the tools; then TinyKernel/'s make
-#                run, which builds the boot image)
-#   make run-window  does the same in a window (tiny-machine -window)
-#   make self-quick  has t-IX build a few of its own targets on
-#                tiny-kernel, and compares them with the host's (25 s)
-#   make self    has t-IX build itself on tiny-kernel, and checks that the
-#                image is the same as the host's (6 minutes on the
-#                author's Mac, about 30 on a Neoverse N1; both
-#                targets are TinyKernel/'s, and O=dir builds in another
-#                directory than TinyKernel/_make)
 #   make check   checks t-IX's code with mini-analyze -caps, -dead, -bugs
 #                and -exn, each against its recording (../Makefile's
 #                check-tix, which builds the analyzer first; 20 s)
@@ -62,25 +67,34 @@
 #                counts the files git knows, and lists those set apart at
 #                the end)
 #   make clean   removes what the targets above wrote here: build clean's
-#                files, TinyKernel/'s builds, the steps' builds, and
-#                tiny-build's digests (dune's _build belongs to the whole
-#                tree, so ../Makefile's clean removes it). To run after a
-#                change to a tool, tiny-ml, tiny-as...: the digests are
-#                of the recipes and the sources, not of the tools (t-IX
-#                does not imitate m-IX's dependencies on its tools, for
-#                simplicity)
+#                files, _make, the steps' builds, and tiny-build's
+#                digests (dune's _build belongs to the whole tree, so
+#                ../Makefile's clean removes it). To run after a change
+#                to a tool, tiny-ml, tiny-as...: the digests are of the
+#                recipes and the sources, not of the tools (t-IX does not
+#                imitate m-IX's dependencies on its tools, for simplicity)
+#
+#   MEMORY=segments  runs the images with the processes in segments,
+#                their text shared (plan_tiny_memory.md; partitions are
+#                the default), only boot.img made again;
+#   MEMORY=pages  or with the processes in pages, given when touched and
+#                shared after a fork until written
+#   O=dir        makes the images in dir, an absolute path, rather than
+#                _make, from a copy of the sources (see the images, below)
 #
 # The tiny programs that ix builds are built by the mkfile (mini-mk).
-# tiny-kernel has its own Makefile (TinyKernel/: make run, make check),
-# which runs the same build here for its images.
 
 # The tools by their names on the host, tiny-ml... (../bin is dune's),
 # tiny-shell running the recipes
-export PATH := $(abspath ../bin):$(PATH)
-# tiny-build by its path: make 3.81 (macOS's) runs a command without a
-# shell from the PATH it started with, not the one exported above (the
-# recipes' tools, run by tiny-build, find the exported one)
-BUILD = $(abspath ../bin)/tiny-build TINY=tiny- -j 32
+BIN = $(abspath ../bin)
+export PATH := $(BIN):$(PATH)
+# The tools the Makefile runs by their paths: make 3.81 (macOS's) runs a
+# command without a shell from the PATH it started with, not the one
+# exported above (the recipes' tools, run by tiny-build, find the
+# exported one)
+BUILD = $(BIN)/tiny-build TINY=tiny- -j 32
+MKFS = $(BIN)/tiny-mkfs
+MACHINE = $(BIN)/tiny-machine
 
 # stage 1
 all: stage0
@@ -110,12 +124,6 @@ host:
 test:
 	../tests/lite.sh tix
 
-# TinyKernel/'s targets, run after dune has built the tools they use
-# (self: stage 2)
-KERNEL_TARGETS = run run-window self self-quick
-$(KERNEL_TARGETS): stage0
-	$(MAKE) -C TinyKernel $@
-
 check: stage0
 	dune build ../analyzers/Main.exe
 	$(MAKE) -C .. check-tix
@@ -123,21 +131,178 @@ check: stage0
 loc:
 	cd .. && scripts/stats/loc.py -t
 
-# (tiny-build and tiny-shell first: TinyKernel's clean runs the
-# Buildfile's, which knows what it made, and a dune clean or a fresh
-# clone has no ../bin)
+
+#############################################################################
+# The images
+#############################################################################
+
+# make images is the Buildfile's boot.img and build install, then the
+# two disks, all in _make: a target for each file, and images (and run)
+# for stage 0's tools first, then the files, by a make of its own (with
+# -j, a prerequisite would start beside stage0). tests/lite.sh asks for
+# the files, the tools already built.
+O = _make
+IMAGES = $(O)/boot.img $(O)/disk.img $(O)/src.img
+images: stage0
+	@$(MAKE) --no-print-directory $(IMAGES)
+
+# For _make, the build runs here, as make does: what it makes goes
+# beside the sources, and tiny-build makes again what changed (by its
+# digests). Another O is a build of its own (make test's and check.sh
+# tiny's, which run beside the sessions' and each other's), so it runs
+# in O/src, a copy of tiny/'s sources made at each make, kept between
+# them.
+S = $(if $(filter $(abspath _make),$(abspath $(O))),.,$(O)/src)
+
+# tiny/'s sources, the files that git knows or would know (not
+# ignored), without the ones deleted and without tests/ (they are not
+# the system's), as a list. They cannot be told from tiny/ by its
+# directories alone, since tiny/ also holds what make built here,
+# beside them: rc, ml... and the .o, which are not sources. src.img is
+# the example: it is /src, which make self builds from, so it must
+# hold the sources alone (the programs built here would not even fit
+# in its 8 MB). ../.gitignore says what the build makes, so this list
+# follows it. A tree without its .git (Docker's copy, .dockerignore) is
+# asked the same through a git directory made for the occasion, empty:
+# every file not ignored is then "other" (-o).
+SOURCES = { if git rev-parse --git-dir > /dev/null 2>&1; then \
+    git ls-files -co --exclude-standard; git ls-files -d; \
+  else g=$$(mktemp -d) && git init -q $$g && \
+    GIT_DIR=$$g/.git GIT_WORK_TREE=$$(pwd) \
+      git ls-files -o --exclude-standard; rm -rf $$g; fi; } | \
+  LC_ALL=C sort | uniq -u | grep -v '^tests/'
+
+# boot.img and kernel.img are made by the Buildfile, and copied out of
+# the build when they changed (so that what stands on them is not made
+# again). The same build installs the system in _make/system (its bin,
+# lib and examples). The Makefile's own commands are not printed (@),
+# only tiny-build's, and a line for each file of _make that changed.
+$(O)/boot.img: FORCE
+	@mkdir -p $(O)
+	@if [ $(S) != . ]; then mkdir -p $(S) && $(SOURCES) | tar -cf - -T - | tar -C $(S) -xf -; fi
+	@rm -rf $(SYSTEM)
+	@cd $(S) && $(BUILD) $(if $(MEMORY),MEMORY=$(MEMORY)) \
+	  BIN=$(SYSTEM)/bin LIB=$(SYSTEM)/lib EXAMPLES=$(SYSTEM)/examples boot.img install
+	@cmp -s $(S)/boot.img $(O)/boot.img || { cp $(S)/boot.img $(O)/boot.img; echo "$(O)/boot.img: changed"; }
+	@cmp -s $(S)/TinyKernel/kernel.img $(O)/kernel.img || cp $(S)/TinyKernel/kernel.img $(O)/kernel.img
+	@test $$(wc -c < $@) -lt 10485760 || { echo "$@: over 10 MB, where KFS.ml has its buffers"; rm $@; exit 1; }
+$(O)/kernel.img: $(O)/boot.img
+SYSTEM = $(abspath $(O))/system
+
+# The disks use tiny-kernel's file system and are made by tiny-mkfs
+# (TinyKernel/host/TinyMkfs.ml), as m-ix's machine has its boot.img and
+# its card.img. They are given to the machine by -d: the first is the
+# root, in a union with the image's files (/boot), and the second is
+# /src. Each disk holds files of a directory, listed by a command, in
+# the order of their names, so that the same files make the same disk.
+# A disk is made at each make, as the image is (a program of the disk
+# can change while the image does not), and kept when its bytes are the
+# same:
+#     $(call disk,directory,megabytes,disk,list)
+# A disk has the fewest megabytes that hold its files, which is what a
+# web page fetches. For a run or a build on tiny-kernel, a copy is grown
+# to 64 by truncate -s (KFS.mli's fs_mount uses the disk whole).
+disk = cd $(1) && $(MKFS) -m $(2) $(abspath $(3)).new $$({ $(4); } | LC_ALL=C sort | sed 's|.*|&=&|') && \
+  cd $(CURDIR) && { cmp -s $(3).new $(3) && rm $(3).new || { mv $(3).new $(3); echo "$(3): changed"; }; }
+
+# disk.img holds the system, which build install put in _make/system:
+# /bin (where utils's names are its hard links), /lib and /examples
+$(O)/disk.img: $(O)/boot.img FORCE
+	@$(call disk,$(SYSTEM),12,$@,find . -type f | sed 's|^\./||')
+# src.img holds tiny/'s sources (SOURCES, above), what tiny-kernel
+# builds itself from
+$(O)/src.img: $(O)/boot.img FORCE
+	@$(call disk,.,8,$@,$(SOURCES))
+
+
+#############################################################################
+# The runs
+#############################################################################
+
+# The long runs (make run, make self and the like) use a tiny-machine
+# built by dune's release profile, about 20% faster
+# (plan_tiny_self_speed.md, step 1). dune's dev profile, the default,
+# compiles each library with -opaque, so nothing is inlined across
+# libraries, and the machine's inner loop calls TinyMachineCPU's small
+# functions from TinyMachineDevices on every instruction. The release
+# build has its own build directory, so that dune build and these runs
+# do not rebuild everything each time the profile changes. The sessions
+# keep bin/'s tiny-machine, the one everyone uses, and a MACHINE given
+# on the command line wins.
+#
+# make self, make run and make run-window also run on four cores, each
+# on a host's core (an OCaml 5 domain, -cores-parallel), its builds
+# with -j 4: 5 min 50 s instead of 11 min 50 s on one
+# (plan_tiny_self_speed.md, step 7). That needs a tiny-machine built by
+# OCaml 5, so when opam has the switch OCAML5 (as tests/lite.sh and
+# mini-pi look for it) the release build is OCaml 5's, in _build5;
+# without it, make self runs on one core as before (the cores in turns
+# would be no faster). Only tiny-machine is OCaml 5's: the tools stay
+# the default OCaml's, whose objects are the host's (tests/lite.sh:
+# OCaml 5's Marshal writes other bytes). The cores make a run vary
+# (which recipe starts first), not what make self checks; SELF_CORES=
+# SELF_J=1 gives the one core's run, the same each time.
+OCAML5 = 5.5.1
+ifneq ($(filter run run-window self,$(MAKECMDGOALS)),)
+DOMAINS := $(shell command -v opam > /dev/null && opam switch list -s 2> /dev/null | grep -qx $(OCAML5) && echo yes)
+endif
+ifeq ($(DOMAINS),yes)
+RELEASE_MACHINE = $(abspath ../_build5/default/tiny/TinyMachine/TinyMachine.exe)
+RELEASE_DUNE = opam exec --switch=$(OCAML5) -- dune build --build-dir _build5
+SELF_CORES = -cores 4 -cores-parallel
+SELF_J = 4
+else
+RELEASE_MACHINE = $(abspath ../_build_release/default/tiny/TinyMachine/TinyMachine.exe)
+RELEASE_DUNE = dune build --build-dir _build_release
+SELF_CORES =
+SELF_J = 1
+endif
+ifneq ($(origin MACHINE),command line)
+run run-window self self-quick: MACHINE = $(RELEASE_MACHINE)
+run run-window self self-quick: | $(RELEASE_MACHINE)
+endif
+# -window runs another program, which tiny-machine looks for beside
+# itself (TinyMachine.ml's window_open), so in the same build directory;
+# run-window's variable is also its prerequisites'.
+RELEASE_PROGRAMS = ./tiny/TinyMachine/TinyMachine.exe
+run-window: RELEASE_PROGRAMS += ./tiny/TinyMachine/TinyMachineWindow.exe
+$(RELEASE_MACHINE): FORCE
+	cd .. && $(RELEASE_DUNE) --profile release $(RELEASE_PROGRAMS)
+
+# A run is on the two disks, grown to 64 MB: run.img and runsrc.img,
+# what is written there kept from one run to the next, until the disk
+# is made again
+grown = cp $(1) $(2); truncate -s 64M $(2)
+$(O)/run.img: $(O)/disk.img
+	$(call grown,$<,$@)
+$(O)/runsrc.img: $(O)/src.img
+	$(call grown,$<,$@)
+run run-window: stage0
+	@$(MAKE) --no-print-directory $(O)/run.img $(O)/runsrc.img
+	$(MACHINE) $(SELF_CORES) $(if $(filter run-window,$@),-window) -d $(O)/run.img -d $(O)/runsrc.img $(O)/boot.img
+
+# stage 2, tests/TinyKernel_tests/'s, with the release machine
+self self-quick: stage0
+	$(MAKE) -C tests/TinyKernel_tests $@ MACHINE=$(MACHINE) SELF_CORES='$(SELF_CORES)' SELF_J=$(SELF_J)
+
+
+# (tiny-build and tiny-shell first: the Buildfile's clean knows what it
+# made, and a dune clean or a fresh clone has no ../bin)
 clean:
 	dune build $(INSTALLED)/tiny-build $(INSTALLED)/tiny-shell
-	$(MAKE) -C TinyKernel clean
+	rm -rf $(O)
+	$(BUILD) clean
 	$(MAKE) -C TinyKernel/steps clean
 	find . -name .tiny-build -type f -exec rm -f {} +
 
-PHONY = all host stage0 test $(KERNEL_TARGETS) check loc clean
+PHONY = all host stage0 test check loc images run run-window self \
+  self-quick clean FORCE
+FORCE:
 
 # Any other target given is the Buildfile's (make rc, make boot.img), a
 # rule for each, not .DEFAULT, which a target that is a file, rc once
-# built, would not reach
-BUILD_GOALS = $(filter-out $(PHONY),$(MAKECMDGOALS))
+# built, would not reach; _make's files are this Makefile's
+BUILD_GOALS = $(filter-out $(PHONY) $(O)/% $(RELEASE_MACHINE),$(MAKECMDGOALS))
 ifneq ($(BUILD_GOALS),)
 $(BUILD_GOALS): stage0
 	$(BUILD) $@

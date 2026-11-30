@@ -11,7 +11,7 @@
  * construction: there is no second writer of the format to keep in
  * step with the kernel.
  *
- * TinyKernel/Makefile uses it to make two disks: disk.img holds the
+ * tiny/Makefile uses it to make two disks: disk.img holds the
  * system (/bin, /lib, /examples) and src.img holds the sources (/src).
  * This keeps them out of boot.img, whose files must fit in 10 MB, below
  * where the file system's buffers start. m-ix's machine has the same

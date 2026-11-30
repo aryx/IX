@@ -300,9 +300,9 @@ A file is built in three ways:
 
 - by tiny-build, for tiny-kernel, from the [`Buildfile`](Buildfile).
   The same Buildfile is used on the host (`tiny-build TINY=tiny-`) and
-  on tiny-kernel, which rebuilds its own image from `/src`. `make -C
-  TinyKernel run` builds the image and boots it, and `make -C
-  TinyKernel check` runs the system's tests on tiny-machine;
+  on tiny-kernel, which rebuilds its own image from `/src`. `make run`
+  builds the image and boots it, and `make -C tests/TinyKernel_tests`
+  runs the system's sessions on tiny-machine;
 - by dune with OCaml, for the host's programs and their tests;
 - by ix's `mini-mk` (`mkfile`), on `lib_core/`, as a test of m-IX's
   compiler.
@@ -326,8 +326,8 @@ the host's. A difference means a bug in tiny-kernel's tools, in the
 runtime or in the kernel.
 
 ```bash
-make -C TinyKernel self-quick   # a few targets (ping, the library) rebuilt on tiny-kernel, 3 minutes
-make -C TinyKernel self         # the whole image and system, 6 minutes on four cores
+make self-quick                 # a few targets (ping, the library) rebuilt on tiny-kernel, 3 minutes
+make self                       # the whole image and system, 6 minutes on four cores
 make self-quick-tix             # the same, from the top directory
 ```
 

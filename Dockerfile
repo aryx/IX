@@ -77,7 +77,7 @@ RUN if [ "$SELF" = mix ]; then apt-get update && \
   DEBIAN_FRONTEND=noninteractive apt-get install -y \
     gcc-arm-linux-gnueabihf fdisk; fi
 # tix's make self runs tiny-kernel on four cores, each on an OCaml 5
-# domain (tiny/TinyKernel/Makefile's OCAML5, plan_tiny_self_speed.md's
+# domain (tiny/Makefile's OCAML5, plan_tiny_self_speed.md's
 # step 7): a second switch, for tiny-machine alone, with the same
 # packages (--no-switch: ix itself is built by the first). Without it,
 # make self runs on one core, twice as long

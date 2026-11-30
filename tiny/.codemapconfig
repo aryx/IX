@@ -52,7 +52,7 @@ local prog(name, file, core) = chain(name, [
         { at: 'def:link', weight: 2 },
         { at: 'def:aout', say: "tiny-kernel's executables: a header, then the image", weight: 1 },
       ],
-      related: ['TinyAssembler.ml', 'TinyLibMachine.ml', 'TinyProfiler.ml', 'TinyKernel/Makefile', '../linker/'],
+      related: ['TinyAssembler.ml', 'TinyLibMachine.ml', 'TinyProfiler.ml', 'Buildfile', '../linker/'],
     },
     'TinyLinker.mli': { digest: '00a4a93f7c09',
       summary: "tiny-ld's passes over the objects' items (read, sweep, layout, fill) and the a.out's header.",

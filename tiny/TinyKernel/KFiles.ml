@@ -263,7 +263,7 @@ let rec place d name node =
            d := !d @ [ dir, Dir sub ];
            place sub rest node)
 
-(* the files the image carries after the kernel (TinyKernel/Makefile's): a
+(* the files the image carries after the kernel (the Buildfile's): a
  * path, a line; its size, a line; its bytes; an empty path at the end.
  * A line "link" and another file's path, in place of the size, makes a
  * hard link, as link() does: the same node under a second name, with

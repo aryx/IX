@@ -80,7 +80,7 @@ host-install: host
 #                  _mk/$O-$OS off Linux)
 #  _make*          what the Makefiles make, wherever they are (as
 #                  .dockerignore's **/_make*): the kernels' (_make/9pi...)
-#                  and TinyKernel's (its _make, steps/_make)
+#                  and tiny/'s (its _make, TinyKernel/steps/_make)
 # Not removed: configure's _cross (musl, OCaml cross: long to redo) and
 # Makefile.config; rm -rf _cross Makefile.config and rerun ./configure.
 clean:
@@ -110,7 +110,7 @@ test-long: host
 	mkdir -p $(TINY_W)/ml && ./tiny/tests/TinyML_fuzz.py --31 $(TINY_W)/ml 30 && RECORD=1 ./tiny/tests/TinyML_test.sh $(TINY_W)/ml/*.ml
 	$(MAKE) -C tiny/TinyKernel/steps clean all
 	$(MAKE) -C tiny/TinyKernel/steps/t6 check
-	$(MAKE) -C tiny/TinyKernel check
+	$(MAKE) -C tiny/tests/TinyKernel_tests check
 	./machine/tests/decode_check.py --random 5000
 	./machine/tests/decode_check.py -64 --random 5000
 	./machine/tests/decode_check.py -64fp --random 5000
@@ -373,7 +373,7 @@ test-ix-kernels: host
 self self-quick:
 	$(MAKE) --no-print-directory -j2 $@-tix $@-mix
 self-tix self-quick-tix: host
-	$(MAKE) -C tiny/TinyKernel $(@:-tix=)
+	$(MAKE) -C tiny $(@:-tix=)
 self-mix self-quick-mix: host
 	$(MAKE) -C kernels/9pi $(@:-mix=)
 

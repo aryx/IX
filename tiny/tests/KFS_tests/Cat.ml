@@ -3,7 +3,7 @@
 
 (* A file of a tiny-kernel disk on the standard output, by KFS.ml
  * on the host: what tiny-kernel made on its disk, for the host to compare
- * (TinyKernel/Makefile's self: the image built on tiny-kernel). The disk
+ * (tests/TinyKernel_tests/Makefile's self: the image built on tiny-kernel). The disk
  * is read whole and mounted as the kernel mounts it, in memory: the file
  * is left as it was.
  * usage: Cat.exe disk path *)

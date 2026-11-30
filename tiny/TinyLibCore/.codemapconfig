@@ -2,7 +2,7 @@
 // codemap, ~/github/ocaml-elm-playground; its guidelines:
 // docs/claude_notes/codemapconfig_guidelines.md there). tiny-ml's
 // standard library, compiled once and put before every program of
-// tiny-kernel's (../TinyKernel/Makefile's CORE, in Stdlib.mli's order).
+// tiny-kernel's (../Buildfile's CORE, in Stdlib.mli's order).
 // Each .ml says "See X.mli". Its modules have OCaml's names, so the
 // map credits them with every use of OCaml's own List, String, Printf
 // across ix (List.mli "named by 968 files"): their capitals are what a

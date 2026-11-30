@@ -18,18 +18,18 @@
 # Usage: TinyMachine_bench.sh [session, default paint] [-prof]
 #   -prof  node's profile too: the functions' own time, the first 15
 # Needs: dune, ocamlfind, js_of_ocaml, node; tiny-kernel's boot.img and
-# disk.img built (make -C tiny/TinyKernel). Not a test of make test: its
+# disk.img built (make -C tiny images). Not a test of make test: its
 # numbers are the host's.
 
 set -e
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 s=paint; prof=0
 for a in "$@"; do case $a in -prof) prof=1;; *) s=$a;; esac; done
-K=$ROOT/tiny/TinyKernel
+K=$ROOT/tiny
 S=$ROOT/tiny/tests/TinyKernel_tests
 B=$ROOT/_build/default
 W=$(mktemp -d); trap 'rm -rf $W' EXIT
-[ -f $K/_make/boot.img ] && [ -f $K/_make/disk.img ] || { echo "no $K/_make/boot.img or disk.img: make -C tiny/TinyKernel"; exit 1; }
+[ -f $K/_make/boot.img ] && [ -f $K/_make/disk.img ] || { echo "no $K/_make/boot.img or disk.img: make -C tiny images"; exit 1; }
 
 cd $ROOT
 # tiny-machine's libraries in the order of its native link (dune rules

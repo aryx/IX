@@ -550,7 +550,7 @@ let budget = 12.
  * tiny-kernel in /src took an hour and a half of the page's time. *)
 let page_rate = 20_000_000
 
-(* A disk as the page uses it: grown to 64 MB, as TinyKernel/Makefile
+(* A disk as the page uses it: grown to 64 MB, as tiny/Makefile
  * grows a run's (run.img), since the fetched disk is as small as its
  * files allow. tiny-kernel's file system takes the whole disk (KFS's
  * fs_mount), and building it in /src needs 29 MB where src.img has 8.

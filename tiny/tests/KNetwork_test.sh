@@ -47,19 +47,19 @@ else echo "-- tcpdump: not here, not checked"; fi
 # 4. On Linux (KNetwork_tests/linux.py says what): tiny-kernel's get
 #    reaching a web server of this machine through tiny-machine
 #    -net-out, and its httpd read through -net-forward; when
-#    tiny-kernel's image is built (make -C tiny/TinyKernel) and Python
+#    tiny-kernel's image is built (make -C tiny images) and Python
 #    is there. No Internet, no root.
 # (IMAGE and DISK: others, as make test's own: the sessions rebuild
 # these; the disk, the system's, used on a copy)
-IMAGE=${IMAGE:-$ROOT/tiny/TinyKernel/_make/boot.img}
-DISK=${DISK:-$ROOT/tiny/TinyKernel/_make/disk.img}
+IMAGE=${IMAGE:-$ROOT/tiny/_make/boot.img}
+DISK=${DISK:-$ROOT/tiny/_make/disk.img}
 MACHINE=${MACHINE:-$ROOT/_build/default/tiny/TinyMachine/TinyMachine.exe}
 if [ -f $IMAGE ] && [ -f $DISK ] && [ -x $MACHINE ] && command -v python3 > /dev/null; then
   cp $DISK $W/disk.img; truncate -s 64M $W/disk.img
   if timeout 200 python3 $ROOT/tiny/tests/KNetwork_tests/linux.py $MACHINE $IMAGE $W/disk.img $ROOT/tiny/tests/www > $W/linux.out 2>&1; then
     echo "ok linux: $(grep -c '^ok' $W/linux.out) checks (out, in, the capture)"
   else fail "linux"; grep -v '^ok' $W/linux.out | head -10; fi
-else echo "-- linux: no image of tiny-kernel's (make -C tiny/TinyKernel), or no python3: not run"; fi
+else echo "-- linux: no image of tiny-kernel's (make -C tiny images), or no python3: not run"; fi
 
 echo "KNetwork_test: $failures failures"
 exit $((failures > 0))

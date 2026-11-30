@@ -25,8 +25,8 @@
 # also writes them beside it.
 #
 # On the host it works the same way, with the tools tiny-cc..., and with
-# /lib as TinyKernel/Makefile installs it for the disk, in _make/system:
-#     tiny-build TINY=tiny- LIB=../TinyKernel/_make/system/lib
+# /lib as make images installs it for the disk, in _make/system:
+#     tiny-build TINY=tiny- LIB=../_make/system/lib
 
 TINY =
 CC = ${TINY}cc

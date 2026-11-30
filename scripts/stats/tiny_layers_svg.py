@@ -8,7 +8,7 @@
 # tiny-machine, the kernel), a column the boxes one needs the next of,
 # from the program down to the system; a box says where its files are.
 # The picture is this file's table: what it says was read in
-# tiny/mkfile and tiny/TinyKernel/Makefile (what each link takes).
+# tiny/mkfile and tiny/Buildfile (what each link takes).
 #
 # Usage: scripts/stats/tiny_layers_svg.py > docs/pics/tiny-layers.svg
 

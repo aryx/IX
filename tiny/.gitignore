@@ -43,3 +43,7 @@
 /ml
 /trace
 /debug
+# what the Makefile makes (make images: the image, the disks, the
+# system; the sessions'), here too for a tree without its .git, whose
+# sources are asked of this file (the Makefile's SOURCES)
+/_make/

@@ -108,7 +108,7 @@
  *                               <── k's interrupt (frame, window, slice)
  *
  * The kernel is several files, units that tiny-ml compiles one by one
- * in this order (TinyKernel/Makefile's KUNITS). First come the modules
+ * in this order (TinyKernel/Buildfile's UNITS). First come the modules
  * it stands on: KRaw (the machine's bytes), KGraphics, KNetwork,
  * KAudio, KFS and KMemory. Then come its own parts, which were once
  * sections of this file: KMachine (the externals and the devices'

@@ -94,7 +94,7 @@
 
 ; TinyLibSystem.mli, what a tool asks of its system: a virtual library
 ; here, beside its .mli, its implementations TinyLibSystem/'s (unix/,
-; the default; tinykernel/ is tiny-ml's, TinyKernel/Makefile)
+; the default; tinykernel/ is tiny-ml's, the Buildfile)
 (library
  (name tiny_lib_system)
  (wrapped false)

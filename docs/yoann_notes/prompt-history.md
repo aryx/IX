@@ -79935,3 +79935,114 @@ Claude replaced the `.linked` touch marker in mkfiles/libs.rc with one awk-writt
 That removed the 19 `touch` lines from games/mkgames, so each program is now linked directly under its own name.
 Claude checked this with from-nothing Linux and Plan 9 builds, where only mini-yacc's bytes differed, and no-op runs relinked nothing.
 Claude also cut 147 lines of mkdirs and per-recipe setup across several mkfiles, left uncommitted for Yoann's review.
+
+------------------------------------------------------------------------
+
+## 2026-11-29 09:27
+
+**Yoann:**
+
+> let's commit
+
+**Claude (summary):**
+
+Claude committed step 7 as ff7cdf4b, eight files, leaving out other sessions' uncommitted work.
+Claude proposed step 8, rewriting each library's `dirs` file to list directories relative to the tree top.
+Claude estimated this would shorten each compile line about 18% in the checkout, with nothing compiled changing.
+Claude asked Yoann whether to start step 8 now.
+
+------------------------------------------------------------------------
+
+## 2026-11-30 12:26
+
+**Yoann:**
+
+> what's next?
+
+**Claude (summary):**
+
+Claude reported the uncommitted "2026-11-30, later" section of plan_9pi_self_speed.md and its rerun file.
+Claude noted the full rerun on HEAD 67e425c6 takes 2,835 s, with the kernel lock held 1,641 s.
+Claude recommended starting with a counter for card reads on newly allocated blocks, then skipping them in Xv6fs.balloc.
+Claude suggested invalidating one TLB entry after a fault, and having device reads fill user memory directly, later.
+Claude asked whether to commit the plan section and rerun file by pathspec before starting item 1.
+
+------------------------------------------------------------------------
+
+## 2026-11-29 09:44
+
+**Yoann:**
+
+> what's next?
+
+**Claude (summary):**
+
+Claude recommended skipping step 8 and going straight to step 5, since step 5 deletes the `dirs` files step 8 would edit.
+Step 5 would have programs compile against installed copies in `$B/lib/ml/lib_x/` instead of source directories.
+That would cut lib_core's eight `-I` flags to one and drop the `dirs` files, shrinking libs.rc and mklibs.
+Costs: install order per mk run, slower installs on mini-9pi, and `mini-ld -map` still naming original sources.
+Claude proposed measuring first with a trial on one library and one program, then asked whether to proceed.
+
+------------------------------------------------------------------------
+
+## 2026-11-30 12:29
+
+**Yoann:**
+
+> maybe we're reaching diminishing return?
+
+**Claude (summary):**
+
+Claude reported that build output fell from 5,431 to 1,739 lines, mostly the compile commands themselves.
+Claude recommended stopping before step 5, since narrowing the 945-character compile lines carries more risk than it is worth.
+Claude listed the risks as install order within one mk run, file copies costing processes on mini-9pi, and analyzer manifests needing the original sources.
+Claude proposed marking the plan done and recording step 5 as considered and deferred, with those reasons.
+Claude proposed moving the plan to `docs/plans/done/` and leaving the separate T1 to T6 test proposal to the t-IX session.
+
+------------------------------------------------------------------------
+
+## 2026-11-30 12:30
+
+**Yoann:**
+
+> yes, let's mark the plan done/ then
+
+**Claude (summary):**
+
+Claude said the plan was not started, so its Status lists the unfinished steps, and it moved the plan to `docs/plans/done/plan_simpler_builds.md`.
+Claude listed what it left undone: step 5 and step 8, the rest of step 7, the rethink, and T1 to T6.
+The build now prints 1,739 lines, down from 5,431, and the shared build files are 729 lines, 296 of them code.
+Claude used a plain `mv` so nothing was staged, and the plan's old status text is kept under "History:".
+Git sees the move as a delete plus an untracked file, so Claude planned one pathspec commit that records it as a rename.
+
+------------------------------------------------------------------------
+
+## 2026-11-30 14:54
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude committed the plan move as 2eb5027e, recorded by git as a rename into `docs/plans/done/`.
+Claude's only edit to the plan file was a new Status section saying the plan is done.
+That Status section also lists the work that was left undone.
+Claude left out `plan_9pi_self_speed.md` from the commit, since the commit guard flagged it as belonging to another session.
+Claude did not touch that session's uncommitted files in `docs/plans/9pi_self_speed/`.
+
+------------------------------------------------------------------------
+
+## 2026-11-30 15:00
+
+**Yoann:**
+
+> Can I close this session?
+
+**Claude (summary):**
+
+Claude confirmed the session is safe to close, since all its work is committed across three commits.
+Claude listed commit 7ca9ac1e, which adds the kernels' runtime with one file per kernel that includes runtime.c and its heap.
+Claude listed commit ff7cdf4b for step 7, which prints fewer build commands and records the rethink as not taken.
+Claude listed commit 2eb5027e, which moves the plan into docs/plans/done/.
+Claude noted that uncommitted edits belong to other sessions, and the mini-analyze failure in make test comes from their Unix edits.

@@ -7,7 +7,7 @@ reader of the code), and a **related-work note** (`related-work/`,
 where it sits among the real systems). Besides them, **notes**
 (`notes/`) that cut across the programs: what was learnt debugging,
 profiling and speeding them up, the font, the frame, the sound, the
-keyboard. `yoann_notes/` is the author's.
+keyboard, mini-9pi's one kernel lock. `yoann_notes/` is the author's.
 
 t-IX's own documents are with its code, in
 [`tiny/docs/`](../tiny/docs/), under the same names: its manual, its

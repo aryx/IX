@@ -16,7 +16,7 @@ let help = usage ^ {|
 
 tiny-machine's assembly (TinyLibMachine's instructions, li, la, call, ret...,
 the machine's csrr, csrw, eret, csrrw, amoswap, wfi, and .word .byte .ascii
-.asciz .space .align .text .data) to an object, file.o by default, for
+.asciz .incbin .space .align .text .data) to an object, file.o by default, for
 tiny-ld. In tiny/tests/TinyCPU_tests/, for example:
   tiny-as hello.s                          hello.o: its words, its labels, the
                                            places a label's address goes
@@ -205,7 +205,9 @@ let unescape s =
       else (Buffer.add_char b s.[i]; go (i + 1)) in
   go 0; Buffer.contents b
 
-let directive (d : string) (args : string) : M.line list =
+(* [incbin] gives a file's bytes, by the name a .incbin line says *)
+let directive (incbin : string -> string) (d : string) (args : string)
+    : M.line list =
   match d with
   | ".word" ->
       List.map (fun a ->
@@ -219,12 +221,15 @@ let directive (d : string) (args : string) : M.line list =
           | Arg_num (_, l) -> l land 0xff
           | Arg_sym _ -> M.error ".byte takes numbers")
           (String.split_on_char ',' args)) ]
-  | ".ascii" | ".asciz" ->
+  | ".ascii" | ".asciz" | ".incbin" ->
       let a = String.trim args in
       if String.length a < 2 || a.[0] <> '"' || a.[String.length a - 1] <> '"'
       then M.error ("not a string: " ^ a);
-      [ M.Ascii (unescape (String.sub a 1 (String.length a - 2))
-               ^ (if d = ".asciz" then "\000" else "")) ]
+      let s = unescape (String.sub a 1 (String.length a - 2)) in
+      [ M.Ascii (match d with
+          | ".asciz" -> s ^ "\000"
+          | ".incbin" -> incbin s
+          | _ -> s) ]
   | ".space" -> [ M.Space (int_of_string (String.trim args)) ]
   | ".align" -> [ M.Align (int_of_string (String.trim args)) ]
   | ".piece" -> [ M.Piece ]
@@ -233,7 +238,7 @@ let directive (d : string) (args : string) : M.line list =
   | _ -> M.error ("unknown directive " ^ d)
 
 (* a line: labels, then an instruction or a directive; ; starts a comment *)
-let parse (text : string) : M.line list =
+let parse (incbin : string -> string) (text : string) : M.line list =
   let text = match String.index_opt text ';' with
     | Some i when not (String.contains (String.sub text 0 i) '"') ->
         String.sub text 0 i
@@ -259,7 +264,7 @@ let parse (text : string) : M.line list =
             (if String.trim rest = "" then []
              else String.split_on_char ',' rest) in
         List.rev acc
-        @ (if name.[0] = '.' then directive name rest
+        @ (if name.[0] = '.' then directive incbin name rest
            else [ instruction name args ]) in
   go text []
 
@@ -272,12 +277,17 @@ let at (file : string) n e = M.error (file ^ ":" ^ string_of_int n ^ ": " ^ e)
 
 (* A file's text as lines of assembly (parse, above): each
  * line of text, its number from 1, and its lines (none for a blank
- * one, a comment) *)
-let read (chan : Chan.i) : (int * M.line list) list =
+ * one, a comment). [contents] reads a file that a .incbin names, found
+ * from the .s file's directory, as C's #include "x". *)
+let read (contents : string -> string) (chan : Chan.i)
+    : (int * M.line list) list =
+  let dir = Filename.dirname (Chan.origin chan) in
+  let incbin f =
+    contents (if Filename.is_relative f then Filename.concat dir f else f) in
   In_channel.input_all chan.ic
   |> String.split_on_char '\n'
   |> List.mapi (fun i text ->
-    try i + 1, parse text
+    try i + 1, parse incbin text
     with M.Error e -> at (Chan.origin chan) (i + 1) e)
 
 (* The lines' object (TinyLibMachine's assemble), each text line's
@@ -300,6 +310,9 @@ let write (chan : Chan.o) (items : M.line list) : unit =
 let main (caps : < caps; .. >) (argv : string array) : Exit.t =
   (* the pipeline: a path, its channel, the lines, the object's lines,
    * the object's channel *)
+  let contents (f : string) : string =
+    TSys.with_open_in caps (fun ch -> In_channel.input_all ch.ic) (Fpath.v f) in
+  let read = read contents in
   let assemble_to (f : Fpath.t) (out : Fpath.t) : Exit.t =
     let lines = TSys.with_open_in caps read f in
     let obj = encode (Fpath.to_string f) lines in

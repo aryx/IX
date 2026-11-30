@@ -11,6 +11,21 @@
 #   stage 2  make self  t-IX, by stage 1's tools on tiny-kernel, from
 #                       /src: the same image as stage 1's, byte for byte
 #
+# What goes in a Buildfile and what in a Makefile:
+# - the Buildfiles (here, TinyLibCore/'s, TinyKernel/'s) are what t-IX
+#   makes of itself, the same files on the host and in /src under t-IX,
+#   each recipe rc running t-IX's tools: the programs, the library, the
+#   kernel, boot.img, build install. Their comments say what t-IX is
+#   made of;
+# - the Makefiles are what the host alone does: build stage 0's tools
+#   (dune), turn build install's directory into disks (tiny-mkfs), run
+#   tiny-machine (run, check, self), copy tiny/ for a build of its own
+#   (git, tar). Their comments say how the host drives t-IX.
+# A file that the host would make for the Buildfile (a generated
+# source) breaks the division: it is a source, or a Buildfile's rule
+# (TinyKernel/kfont.s takes the font by .incbin; old: this Makefile
+# made it with od and awk).
+#
 # Here are the targets:
 #
 #   make         builds t-IX with its own tools, here, beside the sources:
@@ -68,13 +83,8 @@ export PATH := $(abspath ../bin):$(PATH)
 BUILD = $(abspath ../bin)/tiny-build TINY=tiny- -j 32
 
 # stage 1
-all: stage0 TinyKernel/kfont.s
+all: stage0
 	$(BUILD)
-
-# The font's pixels, which the Buildfile takes as they are (in /src
-# under t-IX): TinyKernel/Makefile's rule
-TinyKernel/kfont.s: TinyKernel/fonts/plan9.font
-	$(MAKE) -C TinyKernel kfont.s
 
 # stage 0: tiny/'s programs, and the tools the targets here run: stage
 # 1's (tiny-build, tiny-shell for its recipes, and those of the
@@ -127,9 +137,9 @@ PHONY = all host stage0 test $(KERNEL_TARGETS) check loc clean
 # Any other target given is the Buildfile's (make rc, make boot.img), a
 # rule for each, not .DEFAULT, which a target that is a file, rc once
 # built, would not reach
-BUILD_GOALS = $(filter-out $(PHONY) TinyKernel/kfont.s,$(MAKECMDGOALS))
+BUILD_GOALS = $(filter-out $(PHONY),$(MAKECMDGOALS))
 ifneq ($(BUILD_GOALS),)
-$(BUILD_GOALS): stage0 TinyKernel/kfont.s
+$(BUILD_GOALS): stage0
 	$(BUILD) $@
 endif
 .PHONY: $(PHONY) $(BUILD_GOALS)

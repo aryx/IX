@@ -171,28 +171,14 @@ SOURCES = { if git rev-parse --git-dir > /dev/null 2>&1; then \
 
 all: $(O)/boot.img $(O)/disk.img $(O)/src.img
 
-# The font's bytes: k_font() says where they are, and k_font_size() how
-# many there are (as ML integers). The font is Plan 9's default font
-# (FONT=fonts/grey.font gives Ubuntu Mono, with two bits a pixel; see
-# fonts/README.md). The host alone makes it, beside the kernel's
-# sources (it is in /src as it is, and the Buildfile takes it so).
-FONT = fonts/plan9.font
-kfont.s: $(FONT)
-	printf 'k_font:\n\tla\tr13, font\n\tshli\tr13, r13, 1\n\tori\tr13, r13, 1\n\tret\n' > $@
-	printf 'k_font_size:\n\tla\tr13, font_end\n\tla\tr12, font\n' >> $@
-	printf '\tsub\tr13, r13, r12\n\tshli\tr13, r13, 1\n\tori\tr13, r13, 1\n\tret\nfont:\n' >> $@
-	od -An -v -tu1 $(FONT) | awk 'NF { printf "\t.byte\t%s", $$1; for (i = 2; i <= NF; i++) printf ", %s", $$i; print "" }' >> $@
-	printf 'font_end:\n\t.align\t4\n' >> $@
-
 # boot.img and kernel.img are made by the Buildfile, and copied out of
 # the build when they changed (so that what stands on them is not made
 # again). The same build installs the system in _make/system (its bin,
 # lib and examples). The Makefile's own commands are not printed (@),
 # only tiny-build's, and a line for each file of _make that changed.
-$(O)/boot.img: kfont.s FORCE
+$(O)/boot.img: FORCE
 	@mkdir -p $(O)
-	@if [ $(S) != .. ]; then mkdir -p $(S) && (cd .. && $(SOURCES)) | tar -C .. -cf - -T - | tar -C $(S) -xf - && \
-	  cp kfont.s $(S)/TinyKernel/kfont.s; fi
+	@if [ $(S) != .. ]; then mkdir -p $(S) && (cd .. && $(SOURCES)) | tar -C .. -cf - -T - | tar -C $(S) -xf -; fi
 	@rm -rf $(SYSTEM)
 	@cd $(S) && MEMORY=$(MEMORY) MEMSIZE=$(MEMSIZE) \
 	  $(BUILD) -j $(J) BIN=$(SYSTEM)/bin LIB=$(SYSTEM)/lib EXAMPLES=$(SYSTEM)/examples boot.img install
@@ -223,10 +209,10 @@ disk = cd $(1) && $(MKFS) -m $(2) $(abspath $(3)).new $$({ $(4); } | LC_ALL=C so
 # /bin (where utils's names are its hard links), /lib and /examples
 $(O)/disk.img: $(O)/boot.img $(MKFSBIN) FORCE
 	@$(call disk,$(SYSTEM),12,$@,find . -type f | sed 's|^\./||')
-# src.img holds tiny/'s sources (SOURCES, above) and the font the host
-# made; they are what tiny-kernel builds itself from
+# src.img holds tiny/'s sources (SOURCES, above), what tiny-kernel
+# builds itself from
 $(O)/src.img: $(O)/boot.img $(MKFSBIN) FORCE
-	@$(call disk,..,8,$@,$(SOURCES); echo TinyKernel/kfont.s)
+	@$(call disk,..,8,$@,$(SOURCES))
 
 # A disk of 64 MB is one of the two disks, grown. It is used for a run
 # (run.img and runsrc.img: what is written there is kept from one run
@@ -408,11 +394,10 @@ self-quick: $(O)/boot.img $(O)/disk.img $(O)/src.img
 	sed -E $(MASK) $(O)/self-quick.out | diff $(T)/self-quick.expected -
 	rm $(O)/self-quick.img $(O)/self-quicksrc.img $(O)/self-quick.out && echo "tiny-kernel: self-quick ok, ping and the library the host's"
 
-# (tiny/'s build too: what it made beside the sources, and the font)
+# (tiny/'s build too: what it made beside the sources)
 clean:
 	rm -rf $(O)
 	cd .. && $(BUILD) clean
-	rm -f kfont.s
 
 .PHONY: all run run-window check check-parts self self-quick clean FORCE
 .SECONDARY:

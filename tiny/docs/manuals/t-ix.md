@@ -900,7 +900,7 @@ italic is the upright one slanted).
 | `fonts/terminus.font` | Terminus Font, a bitmap font |
 | `kernels/lib_machine/font1.bin` | xv6's 8 by 16, one face: the kernel makes the bold and the large of it |
 
-    make FONT=fonts/grey.font      # in tiny/TinyKernel: another font in the image
+    .incbin "fonts/grey.font"      # in tiny/TinyKernel/kfont.s: another font in the image
 
 The kernel knows which kind of font it has by its size: 2,048 bytes
 for one face, 20,480 for four, 40,960 for four with levels.

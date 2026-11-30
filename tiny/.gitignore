@@ -43,5 +43,3 @@
 /ml
 /trace
 /debug
-# the font's pixels, which make (tiny/Makefile) makes for the Buildfile
-/TinyKernel/kfont.s

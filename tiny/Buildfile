@@ -27,10 +27,11 @@
 # The tools are tiny-kernel's: ml, cc, as, ld, ar and build (see ML,
 # CC... below). On the host they are named tiny-ml, tiny-cc and so on,
 # the same names after tiny-, so tiny-build TINY=tiny- runs this file
-# there. Another way is to put a directory of links named ml, cc...
-# first in the PATH, as TinyKernel/Makefile's build does in its copy of
-# tiny/. A recipe is written in rc on both: tiny-build runs it with
-# tiny-shell on the host and with /bin/rc on tiny-kernel.
+# there. A recipe is written in rc on both: tiny-build runs it with
+# tiny-shell on the host and with /bin/rc on tiny-kernel. So this file
+# holds only what runs in both places; what the host alone does (dune,
+# the disks, tiny-machine) is the Makefiles' (Makefile's header says
+# which is which).
 #
 # Two parts have their own Buildfile, which this file runs at each
 # build: the library, TinyLibCore/, and the kernel, TinyKernel/. Each
@@ -508,9 +509,7 @@ install: $PROGS $LIBC $LIBML $STDLIB
 # (TinyKernel/Makefile's MEMORY=segments or pages), is the kernel's way
 # of giving memory, and it comes with MEMSIZE. The recipe is the same on
 # the host and on tiny-kernel, where it runs in a copy of tiny/
-# (TinyKernel/Makefile's _make/src, the second disk's /src). One file is
-# made beforehand, on the host alone: TinyKernel/kfont.s, the font's
-# bytes.
+# (TinyKernel/Makefile's _make/src, the second disk's /src).
 BOOT = sh rc utils ed
 boot.img: TinyKernel/kernel.img $BOOT
 	cat TinyKernel/kernel.img > $target

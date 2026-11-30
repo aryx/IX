@@ -6,9 +6,7 @@
 #   switch; kdraw.s and kcopy.s have the loops over pixels and over
 #   memory);
 # - kruntime.c, which is ML's runtime given the machine's memory;
-# - kfont.s, the font's pixels, which the Makefile makes on the host
-#   from fonts/plan9.font and puts in the copy of tiny/ (no rule here
-#   makes it, so on the image, in /src, it is taken as it is);
+# - kfont.s, the font's pixels, fonts/plan9.font's bytes by .incbin;
 # - kend.s, which marks the kernel's end, where the files it carries
 #   start.
 # ../Buildfile runs it at each build (cd TinyKernel && build), after the
@@ -53,6 +51,7 @@ all: kernel.img
 udivmod.o: ../runtime/c/udivmod.s
 	$AS -o $target ../runtime/c/udivmod.s
 kruntime.o: kruntime.c ../runtime/ml/ml.c
+kfont.o: kfont.s fonts/plan9.font
 
 # The units, each after the ones it names. ml makes the kernel's start
 # as it makes a program's (see ../TinyML/Link.mli). kentry.o is linked

@@ -15,6 +15,53 @@ development loop".
 is done; the steps are proposed, none done. One change is in: each
 command's `time` off on the card (tests/self.sh, SELF_TIMES), 7%.
 
+**Where it stands (2026-11-30)**, the dated sections below having the
+details: the whole make self on four cores under QEMU is 2,508 s of mk
+(42 minutes) with the timing patches, the kernel's lock held 1,559 s
+of it (06b632f8; 2026-11-30-full-fresh.txt is its /dev/lockstat).
+Why one lock: [notes_kernel_lock.md](../notes/notes_kernel_lock.md).
+
+How a timed run is made (an hour for the whole build, 5 minutes for
+self-quick), in a copy of the tree, never the checkout (others'
+sessions build there):
+
+    S=<scratch dir>; git ls-files -co --exclude-standard > $S/files.txt
+    rsync -a --exclude=.git --exclude=_build --exclude=bin --exclude=_make ./ $S/ix/
+    cp -rL bin $S/ix/bin
+    python3 docs/plans/9pi_self_speed/open_patch.py $S/ix/kernels/9pi
+    python3 docs/plans/9pi_self_speed/prof2_patch.py $S/ix
+    python3 docs/plans/9pi_self_speed/prof3_patch.py $S/ix
+    cd $S/ix/kernels/9pi
+    PATH=$S/ix/bin:$PATH make card-self BOARD=pi2 SMP=1 "IX_FILES=cat $S/files.txt"
+    PATH=$S/ix/bin:$PATH tests/self.sh [-q] ../../_make/9pi/card-self.img $S/run \
+      -- qemu-system-arm -M raspi2b \
+      -device loader,file=kernel-pi2-ix.img,addr=0x8000,cpu-num=0,force-raw=on \
+      -device loader,addr=0x8000,cpu-num=1 -device loader,addr=0x8000,cpu-num=2 \
+      -device loader,addr=0x8000,cpu-num=3 -nographic
+
+(-q: self-quick, two directories. $S/run/lock.txt is the run's
+/dev/lockstat, copied to 9pi_self_speed/ with the date. The patches are
+for the tree they were written on: a sub that no longer matches says
+which, to adjust. IX_FILES: without .git the card's /src would take
+every file of the copy, bin/ too, and overflow it.)
+
+Next, best gain for the effort first (2026-11-30):
+1. The card's writes, 567 MB in 336 s, now more than its reads and
+   under the same storage qlock: count the dirty pieces whose blocks
+   are all free when flushed (a file removed within the second), and
+   if many, skip them (Xv6fs.unused again).
+2. A user's zeroed page not cleaned to the memory (machine.c's
+   written; only a translation table needs it): a kalloc of its own.
+   Zero faults are still 157 s.
+3. Fault's holders (page references) in an array, not a Hashtbl:
+   rfork-dup-bss 47 s, fault-map 59 s, fault-copy 51 s.
+4. A Kfs file's read into the user's memory, not through strings and
+   Buffers: Pread x (files) 221 s held.
+5. A program's data pages kept with its text (fault-read 66 s); then
+   /env (about 150 s: rc's read of all at its start, depend.rc's
+   children rewriting all).
+Also to count: how many of fault-around's 5 pages a fault are used.
+
 ## The problem
 
 make self-mix (kernels/9pi's make self, tests/self.sh): m-IX's

@@ -81,7 +81,7 @@ let color_line (line : string) : char * color =
     | _ :: rest -> value rest
     | [] -> fail "no 'c' color for %C" line.[0]
   in
-  (line.[0], value (words (String.sub line 1 (String.length line - 1))))
+  (line.[0], value (words (String_.drop_prefix line 1)))
 
 let parse (text : string) : t =
   match strings text with

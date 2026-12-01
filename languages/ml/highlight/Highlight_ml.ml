@@ -87,7 +87,7 @@ let guess (toks : Token_ml.t list) : (Token_ml.t * category) list =
           decide !j (if is_caps name then Capability else c)
       | Some Label, l ->
           (* ~x punned: x is bound too *)
-          let name = String.sub l 1 (String.length l - 1) in
+          let name = String_.drop_prefix l 1 in
           if name <> "" && name.[String.length name - 1] <> ':' then Hashtbl.replace into name ()
       | _ -> ());
       incr j

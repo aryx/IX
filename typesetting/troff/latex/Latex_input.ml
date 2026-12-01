@@ -211,4 +211,4 @@ let substitute (body : string) (args : string list) : string =
 (* what a command names: \x, or {\x} *)
 let named (s : string) : string =
   let s = String.trim s in
-  if s <> "" && s.[0] = '\\' then String.sub s 1 (String.length s - 1) else s
+  if s <> "" && s.[0] = '\\' then String_.drop_prefix s 1 else s

@@ -158,7 +158,7 @@ let rec request (m : state) (name : string) (args : string list) =
       let all = String.concat "" args in
       let text, width =
         if String.length all > 0 && all.[0] = '<' then
-          ((match Roff.load roff (String.trim (String.sub all 1 (String.length all - 1))) with Some t -> t | None -> ""), 0.)
+          ((match Roff.load roff (String.trim (String_.drop_prefix all 1)) with Some t -> t | None -> ""), 0.)
         else begin
           let lines = ref [] in
           let rec until () =

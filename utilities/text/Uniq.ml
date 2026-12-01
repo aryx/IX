@@ -44,10 +44,10 @@ let main (caps : < caps; .. >) (argv : string array) : Exit.t =
       match int_of_string_opt (String.sub s 0 (last 0)) with Some n -> n | None -> 0 in
     let rec options = function
       | a :: rest when a <> "" && a.[0] = '-' ->
-          if String.length a > 1 && a.[1] >= '0' && a.[1] <= '9' then fields := number (String.sub a 1 (String.length a - 1))
+          if String.length a > 1 && a.[1] >= '0' && a.[1] <= '9' then fields := number (String_.drop_prefix a 1)
           else mode := (if String.length a > 1 then a.[1] else ' ');
           options rest
-      | a :: rest when a <> "" && a.[0] = '+' -> letters := number (String.sub a 1 (String.length a - 1)); options rest
+      | a :: rest when a <> "" && a.[0] = '+' -> letters := number (String_.drop_prefix a 1); options rest
       | rest -> rest in
     let fd = match options (List.tl (Array.to_list argv)) with
       | [] -> Console.stdin_fd caps

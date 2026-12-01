@@ -5,4 +5,5 @@
  ; type t = [%mli]: a type's definition taken from the .mli, said once
  (preprocess (action (run %{bin:mini-ml} -pp %{input-file})))
  (preprocessor_deps (source_tree .))
- (wrapped false))
+ (wrapped false)
+ (libraries ix_strings))

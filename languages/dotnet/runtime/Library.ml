@@ -178,7 +178,7 @@ let format_double (f : float) : string =
       if p >= 16 || float_of_string s = f then s else shortest (p + 1) in
     let s = shortest 0 in
     let neg = s.[0] = '-' in
-    let s = if neg then String.sub s 1 (String.length s - 1) else s in
+    let s = if neg then String_.drop_prefix s 1 else s in
     let e = String.index s 'e' in
     let mant = String.sub s 0 e in
     let exp = int_of_string (String.sub s (e + 1) (String.length s - e - 1)) in

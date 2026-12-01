@@ -29,7 +29,7 @@ let hms (s : string) : int option =
   let neg = String.length s > 0 && s.[0] = '-' in
   let s =
     if String.length s > 0 && (s.[0] = '-' || s.[0] = '+') then
-      String.sub s 1 (String.length s - 1)
+      String_.drop_prefix s 1
     else s
   in
   let parts = List.map int_of_string_opt (String.split_on_char ':' s) in
@@ -80,7 +80,7 @@ let change (s : string) : change option =
   | true, Some at -> (
       match
         List.map int_of_string_opt
-          (String.split_on_char '.' (String.sub s 1 (String.length s - 1)))
+          (String.split_on_char '.' (String_.drop_prefix s 1))
       with
       | [ Some month; Some week; Some wday ] -> Some { month; week; wday; at }
       | _ -> None)
@@ -229,7 +229,7 @@ let local (caps : < Cap.open_in ; Cap.env ; .. >) : t =
   let found =
     if tz = "UTC" || tz = "UTC0" then Some utc
     else if tz <> "" && tz.[0] = ':' then
-      from_file ("/usr/share/zoneinfo/" ^ String.sub tz 1 (String.length tz - 1))
+      from_file ("/usr/share/zoneinfo/" ^ String_.drop_prefix tz 1)
     else if tz <> "" then
       match from_file ("/usr/share/zoneinfo/" ^ tz) with
       | Some z -> Some z

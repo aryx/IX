@@ -171,7 +171,7 @@ let to_hex (a : t) : string =
   else
     let len = (bits a + 7) / 8 in
     let s = let b = to_bytes ~len a in String.concat "" (List.init len (fun i -> Printf.sprintf "%02x" (Char.code b.[i]))) in
-    if s.[0] = '0' then String.sub s 1 (String.length s - 1) else s
+    if s.[0] = '0' then String_.drop_prefix s 1 else s
 
 (*****************************************************************************)
 (* Montgomery *)

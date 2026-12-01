@@ -32,7 +32,7 @@ let compile (w : word) : elem list =
              | Some j ->
                  let body = String.sub s (!i + 1) (j - !i - 1) in
                  let neg = body <> "" && body.[0] = '~' in
-                 let body = if neg then String.sub body 1 (String.length body - 1) else body in
+                 let body = if neg then String_.drop_prefix body 1 else body in
                  let rec ranges k =
                    if k >= String.length body then []
                    else if k + 2 < String.length body && body.[k + 1] = '-' then

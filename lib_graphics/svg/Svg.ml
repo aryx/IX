@@ -34,7 +34,7 @@ let entities (s : string) : string =
                 match name with
                 | "amp" -> Some 38 | "lt" -> Some 60 | "gt" -> Some 62 | "quot" -> Some 34 | "apos" -> Some 39
                 | _ when String.length name > 1 && name.[0] = '#' ->
-                    int_of_string_opt (if name.[1] = 'x' then "0" ^ String.sub name 1 (String.length name - 1) else String.sub name 1 (String.length name - 1))
+                    int_of_string_opt (if name.[1] = 'x' then "0" ^ String_.drop_prefix name 1 else String_.drop_prefix name 1)
                 | _ -> None
               in
               match code with

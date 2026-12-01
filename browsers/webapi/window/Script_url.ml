@@ -16,7 +16,7 @@ let make (t : t) (o : obj) (init : value) : unit =
   (fields :=
      match init with
      | Undefined | Null -> []
-     | String s -> Urlencoded.decode (if String.starts_with ~prefix:"?" s then String.sub s 1 (String.length s - 1) else s)
+     | String s -> Urlencoded.decode (if String.starts_with ~prefix:"?" s then String_.drop_prefix s 1 else s)
      (* another one, or pairs: gone through; else an object's properties *)
      | Object _ when property init "@@iterator" <> Undefined ->
          List.map (fun pair -> (str (property pair "0"), str (property pair "1"))) (Js_eval.items t.engine init)

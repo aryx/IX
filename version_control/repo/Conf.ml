@@ -16,7 +16,7 @@ let show caps ~all file sect key =
           else if !foundsect && String.starts_with ~prefix:key p then begin
             let rest = String.trim (String.sub p (String.length key) (String.length p - String.length key)) in
             if String.length rest > 0 && rest.[0] = '=' then begin
-              found := String.trim (String.sub rest 1 (String.length rest - 1)) :: !found;
+              found := String.trim (String_.drop_prefix rest 1) :: !found;
               if not all then stop := true
             end
           end) (String.split_on_char '\n' s);

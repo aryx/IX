@@ -151,7 +151,7 @@ let parse_with ~(comments : bool) (tokens : Html_lexer.token list) : Dom.element
     (fun (token : Html_lexer.token) ->
       let token : Html_lexer.token =
         match token with
-        | Text s when t.skip_newline && String.length s > 0 && s.[0] = '\n' -> Text (String.sub s 1 (String.length s - 1))
+        | Text s when t.skip_newline && String.length s > 0 && s.[0] = '\n' -> Text (String_.drop_prefix s 1)
         | _ -> token
       in
       t.skip_newline <- false;

@@ -56,7 +56,7 @@ let padded (m : model) : string =
 let type_char (m : model) (c : string) : model =
   let s = padded m in
   let rest = String.sub s m.col (String.length s - m.col) in
-  let rest = if m.overwrite && rest <> "" then String.sub rest 1 (String.length rest - 1) else rest in
+  let rest = if m.overwrite && rest <> "" then String_.drop_prefix rest 1 else rest in
   { (set_line m m.row (String.sub s 0 m.col ^ c ^ rest)) with col = m.col + 1 }
 
 let indentation (s : string) : int =

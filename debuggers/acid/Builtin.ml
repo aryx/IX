@@ -21,7 +21,7 @@ let atoi s =
   let s = if neg || (n > 0 && s.[0] = '+') then String.sub s 1 (n - 1) else s in
   let base, s =
     if String.length s > 2 && (String.sub s 0 2 = "0x" || String.sub s 0 2 = "0X") then 16, String.sub s 2 (String.length s - 2)
-    else if String.length s > 1 && s.[0] = '0' then 8, String.sub s 1 (String.length s - 1)
+    else if String.length s > 1 && s.[0] = '0' then 8, String_.drop_prefix s 1
     else 10, s in
   let digit c = match c with
     | '0' .. '9' -> Char.code c - 48 | 'a' .. 'f' -> Char.code c - 87 | 'A' .. 'F' -> Char.code c - 55 | _ -> 99 in
@@ -49,7 +49,7 @@ let itoa i f =
            for k = mods to !j - 1 do if f.[k] = 'l' then incr ls done;
            let long = !ls >= 2 in
            if !j >= String.length f then error "itoa: bad format";
-           let width = try int_of_string (if flags <> "" && flags.[0] = '-' then String.sub flags 1 (String.length flags - 1) else flags) with Failure _ -> 0 in
+           let width = try int_of_string (if flags <> "" && flags.[0] = '-' then String_.drop_prefix flags 1 else flags) with Failure _ -> 0 in
            let digits = match f.[!j] with
              | 'x' -> Printf.sprintf "0x%Lx" (if long then i else Int64.logand i 0xffffffffL) | 'X' -> Printf.sprintf "%LX" i | 'o' -> Printf.sprintf "%Lo" i
              | 'u' -> Printf.sprintf "%Lu" i | 'c' -> String.make 1 (Char.chr (Int64.to_int i land 255))

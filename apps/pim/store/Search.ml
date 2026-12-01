@@ -72,7 +72,7 @@ let parse (q : string) : t =
   List.map
     (fun tok ->
       if String.length tok > 1 && tok.[0] = '-' then
-        (true, term (String.sub tok 1 (String.length tok - 1)))
+        (true, term (String_.drop_prefix tok 1))
       else (false, term tok))
     (tokens q)
 

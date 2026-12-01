@@ -152,10 +152,10 @@ let fetch (st : Store.t) (c : Proto.conn) o ~print ~eprint =
           | Flush -> ()
           | Pkt p ->
               (match p.[0] with
-               | '\001' when String.length p > 1 -> Buffer.add_string b (String.sub p 1 (String.length p - 1))
+               | '\001' when String.length p > 1 -> Buffer.add_string b (String_.drop_prefix p 1)
                | '\001' | '\002' -> ()
-               | '\003' -> eprint (Printf.sprintf "error: %s\n" (String.sub p 1 (String.length p - 1)))
-               | ch -> eprint (Printf.sprintf "unknown sideband(%c:%d) data: %s\n" ch (Char.code ch) (String.sub p 1 (String.length p - 1))));
+               | '\003' -> eprint (Printf.sprintf "error: %s\n" (String_.drop_prefix p 1))
+               | ch -> eprint (Printf.sprintf "unknown sideband(%c:%d) data: %s\n" ch (Char.code ch) (String_.drop_prefix p 1)));
               data () in
       data ();
       eprint "\n";

@@ -293,7 +293,7 @@ let greyed : Looks.t = { look with color = (140, 140, 140) }
 
 (* a text cut to what fits in [room], its end kept (an address typed) or its start *)
 let fitted ~(keep_end : bool) (s : string) (room : float) : string =
-  let rec cut s = if s = "" || Browser_text.metrics look s <= room then s else cut (if keep_end then String.sub s 1 (String.length s - 1) else String.sub s 0 (String.length s - 1)) in
+  let rec cut s = if s = "" || Browser_text.metrics look s <= room then s else cut (if keep_end then String_.drop_prefix s 1 else String.sub s 0 (String.length s - 1)) in
   cut s
 
 (*****************************************************************************)

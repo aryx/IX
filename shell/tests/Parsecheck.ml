@@ -14,7 +14,7 @@ let read file =
 
 let recipes text =
   String.split_on_char '\n' text
-  |> List.filter_map (fun l -> if String.length l > 0 && l.[0] = '\t' then Some (String.sub l 1 (String.length l - 1)) else None)
+  |> List.filter_map (fun l -> if String.length l > 0 && l.[0] = '\t' then Some (String_.drop_prefix l 1) else None)
   |> String.concat "\n"
 
 let print c = Show_ast.to_string Show_ast.cmd c

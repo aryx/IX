@@ -193,7 +193,7 @@ let content_of (s : string) : content =
   let trimmed = String.trim s in
   if trimmed = "" then Blank
   else if trimmed.[0] = '=' then
-    match parse (String.sub trimmed 1 (String.length trimmed - 1)) with
+    match parse (String_.drop_prefix trimmed 1) with
     | Ok e -> Formula e
     | Error msg -> Invalid msg
   else match float_of_string_opt trimmed with Some f -> Value f | None -> Text trimmed

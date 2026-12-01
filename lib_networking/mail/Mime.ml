@@ -201,7 +201,7 @@ let decode_words (s : string) : string =
         | None -> (" " ^ w) :: go false rest)
   in
   let s' = String.concat "" (go false words) in
-  if s' = "" then s' else String.sub s' 1 (String.length s' - 1)
+  if s' = "" then s' else String_.drop_prefix s' 1
 
 let encode_words (s : string) : string =
   if String.for_all (fun c -> Char.code c < 128) s then s

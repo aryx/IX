@@ -160,7 +160,7 @@ let rec parse_with ~(length : t -> int option) (s : string) (i : int) : t * int 
  * operator of a page's content is *)
 let parse (s : string) (i : int) : t * int = parse_with ~length:(fun _ -> None) s i
 
-let keyword (v : t) : string option = match v with Name w when w <> "" && w.[0] = '\000' -> Some (String.sub w 1 (String.length w - 1)) | _ -> None
+let keyword (v : t) : string option = match v with Name w when w <> "" && w.[0] = '\000' -> Some (String_.drop_prefix w 1) | _ -> None
 
 let to_float (v : t) : float = match v with Int n -> float_of_int n | Real f -> f | _ -> 0.
 let to_int (v : t) : int = match v with Int n -> n | Real f -> int_of_float f | _ -> 0

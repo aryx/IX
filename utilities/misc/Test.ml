@@ -59,7 +59,7 @@ let main (caps : < caps; .. >) (argv : string array) : Exit.t =
     let mode f bit = match stat f with Some d -> d.mode_type land bit <> 0 | None -> false in
     let perm f bits = match stat f with Some d -> bits = 0 || d.perm land bits <> 0 | None -> false in
     (* strtol's: a number in decimal, 0x hexadecimal, 0 octal; "" is 0 *)
-    let int s = if s = "" then Some 0 else if String.length s > 1 && s.[0] = '0' && s.[1] >= '0' && s.[1] <= '7' then int_of_string_opt ("0o" ^ String.sub s 1 (String.length s - 1)) else int_of_string_opt s in
+    let int s = if s = "" then Some 0 else if String.length s > 1 && s.[0] = '0' && s.[1] >= '0' && s.[1] <= '7' then int_of_string_opt ("0o" ^ String_.drop_prefix s 1) else int_of_string_opt s in
     let next_int () = if !ap < ac then (match int argv.(!ap) with Some n -> incr ap; Some n | None -> None) else None in
     (* a time: a number of seconds since 1970, or numbers with a unit each, that long ago *)
     let older time f =

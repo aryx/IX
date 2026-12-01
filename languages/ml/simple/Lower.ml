@@ -579,7 +579,7 @@ let prim imm p n =
   | "%floatofint" when !floats_in_place -> emit FloatOfInt
   | "%intoffloat" when !floats_in_place -> emit IntOfFloat
   | "%negfloat" | "%absfloat" | "%floatofint" | "%intoffloat" | "%addfloat" | "%subfloat" | "%mulfloat" | "%divfloat" ->
-      emit (CallC ("caml_" ^ String.sub p 1 (String.length p - 1), n))
+      emit (CallC ("caml_" ^ String_.drop_prefix p 1, n))
   (* Float.Array's: Ir's own, which ssa's Unbox makes a double's load
    * and store; its length the runtime's (two words a float on arm) *)
   | "%floatarray_safe_get" | "%floatarray_unsafe_get" -> emit (FloatIndex (p = "%floatarray_safe_get"))
@@ -612,7 +612,7 @@ let prim imm p n =
   | "%caml_bytes_set16" when !strings_in_place -> emit (BytesSet 2); emit (Int 0)
   | "%caml_bytes_set32" when !ints_in_place -> emit (BytesSet 4); emit (Int 0)
   | "%caml_bytes_get16" | "%caml_bytes_get32" | "%caml_bytes_set16" | "%caml_bytes_set32" ->
-      emit (CallC (String.sub p 1 (String.length p - 1), n))
+      emit (CallC (String_.drop_prefix p 1, n))
   | _ when !floats_in_place && List.mem_assoc p float_calls ->
       emit (FloatCall (p, List.assoc p float_calls, n))
   | _ when p.[0] = '%' -> error "unknown primitive %s" p

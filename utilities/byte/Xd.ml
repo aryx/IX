@@ -71,7 +71,7 @@ let main (caps : < caps; .. >) (argv : string array) : Exit.t =
     let repeats = ref false and swizzle = ref false and abase = ref 16 and formats = ref [] in
     let rec options = function
       | a :: rest when String.length a > 1 && a.[0] = '-' ->
-          let letters = String.sub a 1 (String.length a - 1) in
+          let letters = String_.drop_prefix a 1 in
           (match letters with
            | "r" -> repeats := true
            | "s" -> swizzle := true

@@ -43,7 +43,7 @@ let nth (s : string) : int * int =
       | Some i ->
           let a = int_of (String.sub s 0 i) in
           let rest = String.sub s (i + 1) (String.length s - i - 1) in
-          let b = if rest = "" then 0 else match int_of_string_opt (if rest.[0] = '+' then String.sub rest 1 (String.length rest - 1) else rest) with Some b -> b | None -> raise Invalid in
+          let b = if rest = "" then 0 else match int_of_string_opt (if rest.[0] = '+' then String_.drop_prefix rest 1 else rest) with Some b -> b | None -> raise Invalid in
           (a, b))
 
 let rec parse_list (cs : component list) : complex list =

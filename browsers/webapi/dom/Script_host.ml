@@ -384,7 +384,7 @@ let url_object (href : string) : value =
   let parts = url_parts href in
   let o = new_object () in
   List.iter (fun (k, v) -> set_own o k (String v)) parts;
-  let query = let s = List.assoc "search" parts in if s = "" then "" else String.sub s 1 (String.length s - 1) in
+  let query = let s = List.assoc "search" parts in if s = "" then "" else String_.drop_prefix s 1 in
   let params = Urlencoded.decode query in
   let sp = new_object () in
   set_own sp "get" (host_function "get" (fun ~this:_ args -> match List.assoc_opt (str (arg args 0)) params with Some v -> String v | None -> Null));

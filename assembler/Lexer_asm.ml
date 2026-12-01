@@ -115,7 +115,7 @@ let line_tokens (lx : lexer) : (token * int) list =
         if is_float then add (Float (float_of_string s))
         else begin
           (* 0x.., 0.. octal, decimal; unsigned 64-bit values wrap *)
-          let s' = if String.length s > 1 && s.[0] = '0' && s.[1] <> 'x' && s.[1] <> 'X' then "0o" ^ String.sub s 1 (String.length s - 1) else s in
+          let s' = if String.length s > 1 && s.[0] = '0' && s.[1] <> 'x' && s.[1] <> 'X' then "0o" ^ String_.drop_prefix s 1 else s in
           match Int64.of_string_opt s' with
           | Some v -> add (Int v)
           | None -> (match Int64.of_string_opt ("0u" ^ s) with Some v -> add (Int v) | None -> raise (Error (!line, "bad number " ^ s)))

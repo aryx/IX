@@ -31,7 +31,7 @@ let () =
   let sealed = Chacha20_poly1305.seal ~key ~nonce ~aad text in
   say "chacha20-poly1305" (hex sealed);
   say "opened" (bool (Chacha20_poly1305.open_ ~key ~nonce ~aad sealed = Some text));
-  say "refused" (bool (Chacha20_poly1305.open_ ~key ~nonce ~aad ("x" ^ String.sub sealed 1 (String.length sealed - 1)) = None));
+  say "refused" (bool (Chacha20_poly1305.open_ ~key ~nonce ~aad ("x" ^ String_.drop_prefix sealed 1) = None));
   (* FIPS 197's C.1; the GCM paper's test case 3 *)
   say "ghash, the same" (bool (Gcm.ghash (String.sub (Sha256.digest "h") 0 16) (Sha256.digest "d") = Gcm.ghash_simple (String.sub (Sha256.digest "h") 0 16) (Sha256.digest "d")));
   say "aes" (hex (Aes.encrypt_block (Aes.expand (String.init 16 Char.chr)) (unhex "00112233445566778899aabbccddeeff")));

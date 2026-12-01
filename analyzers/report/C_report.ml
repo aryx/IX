@@ -40,7 +40,7 @@ let rec through (loads : (string, string * string) Hashtbl.t) (f : string) (v : 
   let strip pre s = if String.length s > String.length pre && String.sub s 0 (String.length pre) = pre then Some (String.sub s (String.length pre) (String.length s - String.length pre)) else None in
   match Hashtbl.find_opt loads v, strip pre v with
   | Some (x, after), _ -> (match through loads f x with "a computed pointer" -> "(...)" | x -> x) ^ after
-  | None, Some x when String.length x > 1 && x.[0] = 't' && String.for_all (fun c -> c >= '0' && c <= '9') (String.sub x 1 (String.length x - 1)) -> "a computed pointer"
+  | None, Some x when String.length x > 1 && x.[0] = 't' && String.for_all (fun c -> c >= '0' && c <= '9') (String_.drop_prefix x 1) -> "a computed pointer"
   | None, Some x -> x
   | None, None -> v
 

@@ -191,7 +191,7 @@ let nth (ps : int list) (i : int) (default : int) : int =
 
 let csi (t : t) (collected : string) (final : char) : unit =
   let private_ = String.length collected > 0 && collected.[0] = '?' in
-  let ps = params (if private_ then String.sub collected 1 (String.length collected - 1) else collected) in
+  let ps = params (if private_ then String_.drop_prefix collected 1 else collected) in
   let n = nth ps 0 1 in
   let mode = match ps with m :: _ -> m | [] -> 0 in
   match final with

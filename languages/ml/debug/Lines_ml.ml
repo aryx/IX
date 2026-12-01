@@ -13,7 +13,7 @@ let source (caps : < Cap.open_in; Cap.readdir; .. >) file =
   in
   match up (Filename.dirname abs) with
   | Some root when root <> "/" -> String.sub abs (String.length root + 1) (String.length abs - String.length root - 1)
-  | Some _ -> String.sub abs 1 (String.length abs - 1)
+  | Some _ -> String_.drop_prefix abs 1
   | None -> f
 
 let add (caps : < Cap.open_in; .. >) file name text (obj : Asm.obj) : Asm.obj =

@@ -96,7 +96,7 @@ let read (roff : Roff.t) (block : unit -> Doc.inline list * string) : Doc.table 
             (* a text of several lines; what is after its T} are the
              * row's next cells *)
             let body, after = block () in
-            let after = if String.length after > 0 && after.[0] = !tab then String.sub after 1 (String.length after - 1) else after in
+            let after = if String.length after > 0 && after.[0] = !tab then String_.drop_prefix after 1 else after in
             let more = if after = "" then [] else String.split_on_char !tab after in
             cells (more @ texts) rest ({ align = Doc.Left; span; filled = true; body = styled body } :: acc)
           end

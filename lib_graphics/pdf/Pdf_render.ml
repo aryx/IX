@@ -31,7 +31,7 @@ let options_of_string (s : string) : options =
   List.fold_left
     (fun o word ->
       let off = String.length word > 0 && word.[0] = '-' in
-      match if off then String.sub word 1 (String.length word - 1) else word with
+      match if off then String_.drop_prefix word 1 else word with
       | "plain" -> plain
       | "full" -> full
       | "strokes" -> { o with letters = (if off then Outlines else Strokes) }

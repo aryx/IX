@@ -475,7 +475,7 @@ let array_methods ~(call : value -> this:value -> value list -> value) ~(get : v
  * [radix], else NaN: parseInt("42px") is 42 *)
 let parse_int (s : string) (radix : int) : float =
   let s = String.trim s in
-  let sign, s = if s <> "" && (s.[0] = '-' || s.[0] = '+') then ((if s.[0] = '-' then -1. else 1.), String.sub s 1 (String.length s - 1)) else (1., s) in
+  let sign, s = if s <> "" && (s.[0] = '-' || s.[0] = '+') then ((if s.[0] = '-' then -1. else 1.), String_.drop_prefix s 1) else (1., s) in
   let radix, s =
     if (radix = 16 || radix = 0) && String.length s > 1 && s.[0] = '0' && (s.[1] = 'x' || s.[1] = 'X') then (16, String.sub s 2 (String.length s - 2))
     else ((if radix = 0 then 10 else radix), s)

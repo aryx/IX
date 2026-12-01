@@ -35,6 +35,6 @@ let read (s : string) : (Ledger.txn list, string) result =
     | [] -> if fields = [] then Ok (List.rev acc) else Result.map (fun t -> List.rev (t :: acc)) (of_fields n fields)
     | "^" :: rest -> ( match of_fields n fields with Ok t -> go (n + 1) [] (t :: acc) rest | Error e -> Error e)
     | line :: rest when line = "" || line.[0] = '!' -> go n fields acc rest
-    | line :: rest -> go n ((line.[0], String.sub line 1 (String.length line - 1)) :: fields) acc rest
+    | line :: rest -> go n ((line.[0], String_.drop_prefix line 1) :: fields) acc rest
   in
   go 1 [] [] lines

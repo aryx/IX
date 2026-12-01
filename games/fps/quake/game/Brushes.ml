@@ -171,7 +171,7 @@ let create (m : Model.t) (styles : string array) : t =
         let bmodel =
           match List.assoc_opt "model" keys with
           | Some s when String.length s > 1 && s.[0] = '*' ->
-              int_of_string (String.sub s 1 (String.length s - 1))
+              int_of_string (String_.drop_prefix s 1)
           | _ -> -1
         in
         let flags =

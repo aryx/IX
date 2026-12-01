@@ -46,7 +46,7 @@ let unfold (s : string) : string list =
   List.fold_left
     (fun acc l ->
       match acc with
-      | prev :: rest when continued l -> (prev ^ String.sub l 1 (String.length l - 1)) :: rest
+      | prev :: rest when continued l -> (prev ^ String_.drop_prefix l 1) :: rest
       | _ -> l :: acc)
     [] lines
   |> List.rev |> List.filter (fun l -> l <> "")

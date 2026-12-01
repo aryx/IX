@@ -140,8 +140,8 @@ let column (m : t) (x : float) : float = if Roff.device m.roff = Roff.Terminal t
 
 let moved (m : t) (from : float) (s : string) : float =
   if s = "" then from
-  else if s.[0] = '+' then column m (from +. length m (String.sub s 1 (String.length s - 1)))
-  else if s.[0] = '-' then column m (from -. length m (String.sub s 1 (String.length s - 1)))
+  else if s.[0] = '+' then column m (from +. length m (String_.drop_prefix s 1))
+  else if s.[0] = '-' then column m (from -. length m (String_.drop_prefix s 1))
   else column m (length m s -. m.base)
 
 (* a line without the blanks at its end (not one after a backslash) *)
@@ -209,8 +209,8 @@ let request (m : t) (name : string) (args : string list) : bool =
        * here the paragraph does) *)
       let now = m.short and a = arg 0 in
       m.short <- (if a = "" then m.short_before
-                  else if a.[0] = '+' then m.short -. length m (String.sub a 1 (String.length a - 1))
-                  else if a.[0] = '-' then m.short +. length m (String.sub a 1 (String.length a - 1))
+                  else if a.[0] = '+' then m.short -. length m (String_.drop_prefix a 1)
+                  else if a.[0] = '-' then m.short +. length m (String_.drop_prefix a 1)
                   else m.length -. length m a);
       m.short_before <- now; true
   | "ta" ->
@@ -218,7 +218,7 @@ let request (m : t) (name : string) (args : string list) : bool =
         match l with
         | [] -> []
         | s :: rest ->
-            let x = column m (if s <> "" && s.[0] = '+' then at +. length m (String.sub s 1 (String.length s - 1)) else length m s) in
+            let x = column m (if s <> "" && s.[0] = '+' then at +. length m (String_.drop_prefix s 1) else length m s) in
             x :: stops x rest in
       (* (lines not filled are one paragraph, and a paragraph has one set
        * of stops: the lines after this are another) *)

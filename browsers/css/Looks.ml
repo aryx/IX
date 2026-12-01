@@ -36,7 +36,7 @@ let font_scale (s : string) : float option =
   let s = String.trim s in
   let n =
     if s <> "" && (s.[0] = '+' || s.[0] = '-') then
-      Option.map (fun d -> 3 + d) (int_of_string_opt (if s.[0] = '+' then String.sub s 1 (String.length s - 1) else s))
+      Option.map (fun d -> 3 + d) (int_of_string_opt (if s.[0] = '+' then String_.drop_prefix s 1 else s))
     else int_of_string_opt s
   in
   Option.map (fun n -> scale.(max 1 (min 7 n) - 1)) n

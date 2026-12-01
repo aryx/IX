@@ -61,4 +61,4 @@ let make (bytes : string) : Component.part = part (state 0 bytes)
 let load (s : string) : Component.part =
   let turns = if s = "" then -1 else Char.code s.[0] - Char.code '0' in
   if turns < 0 || turns > 3 then Component.placeholder ~kind s
-  else try part (state turns (String.sub s 1 (String.length s - 1))) with Failure _ -> Component.placeholder ~kind s
+  else try part (state turns (String_.drop_prefix s 1)) with Failure _ -> Component.placeholder ~kind s

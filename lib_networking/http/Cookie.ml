@@ -118,7 +118,7 @@ let parse ~(now : float) (url : Url.t) (value : string) : cookie option =
       (* a Domain: said without its dot; the host must be it or under
        * it, and it must not be a name every site is under *)
       let domain =
-        match Option.map (fun d -> String.lowercase_ascii (if String.starts_with ~prefix:"." d then String.sub d 1 (String.length d - 1) else d)) (attribute "domain") with
+        match Option.map (fun d -> String.lowercase_ascii (if String.starts_with ~prefix:"." d then String_.drop_prefix d 1 else d)) (attribute "domain") with
         | None | Some "" -> Some (host, true)
         | Some d when d = host -> Some (host, not (String.contains d '.'))
         | Some d when String.contains d '.' && domain_matches ~host d -> Some (d, false)

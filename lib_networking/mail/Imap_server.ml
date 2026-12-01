@@ -228,7 +228,7 @@ let change (store : store) (user : string) (name : string) (tag : string)
       let top = List.fold_left (fun a (m : message) -> max a m.uid) 0 ms in
       let signed = what <> "" && (what.[0] = '+' || what.[0] = '-') in
       let field =
-        if signed then String.sub what 1 (String.length what - 1) else what
+        if signed then String_.drop_prefix what 1 else what
       in
       let labels = String.starts_with ~prefix:"X-GM-LABELS" field in
       if not (labels || String.starts_with ~prefix:"FLAGS" field) then

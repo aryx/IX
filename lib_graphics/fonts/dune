@@ -6,4 +6,4 @@
 (library
  (name ix_graphics_fonts)
  (wrapped false)
- (libraries ix_graphics_geometry))
+ (libraries ix_strings ix_graphics_geometry))

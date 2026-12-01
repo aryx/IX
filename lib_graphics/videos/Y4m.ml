@@ -25,7 +25,7 @@ let parse_header (text : string) : header =
   List.iter
     (fun field ->
       if field <> "" then
-        let v = String.sub field 1 (String.length field - 1) in
+        let v = String_.drop_prefix field 1 in
         match field.[0] with
         | 'W' -> h := { !h with width = int_of_string v }
         | 'H' -> h := { !h with height = int_of_string v }

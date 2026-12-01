@@ -105,7 +105,7 @@ let of_string ~(clear : int) (bytes : string) : t =
          | Some i -> (
              let name, j = token plain i in
              match program j with
-             | Some (p, j) -> Hashtbl.replace t.charstrings (String.sub name 1 (String.length name - 1)) p; go j
+             | Some (p, j) -> Hashtbl.replace t.charstrings (String_.drop_prefix name 1) p; go j
              | None -> if j < String.length plain then go j)
          | None -> ()
        in
@@ -122,7 +122,7 @@ let of_string ~(clear : int) (bytes : string) : t =
           | Some i when i < stop ->
               let code, j = token head (i + 3) in
               let name, j = token head j in
-              (match int_of_string_opt code with Some c when c >= 0 && c < 256 && String.length name > 1 && name.[0] = '/' -> t.encoding.(c) <- String.sub name 1 (String.length name - 1) | _ -> ());
+              (match int_of_string_opt code with Some c when c >= 0 && c < 256 && String.length name > 1 && name.[0] = '/' -> t.encoding.(c) <- String_.drop_prefix name 1 | _ -> ());
               go j
           | _ -> ()
         in

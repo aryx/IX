@@ -213,7 +213,7 @@ let main (caps : < caps; .. >) (argv : string array) : Exit.t =
       | "-" :: rest -> files := !files @ rest
       | a :: rest when a.[0] = '-' && String.length a > 1 && (a.[1] = '.' || (a.[1] >= '0' && a.[1] <= '9')) ->
           let f = if !had_plus then current () else new_field () in
-          let n1, n2 = position (String.sub a 1 (String.length a - 1)) f 0 0 in
+          let n1, n2 = position (String_.drop_prefix a 1) f 0 0 in
           (match n1 with Some v -> f.end1 <- v | None -> ());
           (match n2 with Some v -> f.end2 <- v | None -> ());
           had_plus := false;
@@ -270,7 +270,7 @@ let main (caps : < caps; .. >) (argv : string array) : Exit.t =
       | a :: rest when a.[0] = '+' ->
           if String.length a > 1 && (a.[1] = '.' || (a.[1] >= '0' && a.[1] <= '9')) then begin
             let f = new_field () in
-            let n1, n2 = position (String.sub a 1 (String.length a - 1)) f 0 0 in
+            let n1, n2 = position (String_.drop_prefix a 1) f 0 0 in
             (match n1 with Some v -> f.beg1 <- v | None -> ());
             (match n2 with Some v -> f.beg2 <- v | None -> ());
             start_blanks f;

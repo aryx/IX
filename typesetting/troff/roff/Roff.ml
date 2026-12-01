@@ -64,7 +64,7 @@ let set_font (t : t) (f : Doc.font) = t.before <- t.font; t.font <- f
 let resize (t : t) (s : string) =
   if s = "" then t.size <- 0
   else
-    match int_of_string_opt (if s.[0] = '+' then String.sub s 1 (String.length s - 1) else s) with
+    match int_of_string_opt (if s.[0] = '+' then String_.drop_prefix s 1 else s) with
     | None -> ()
     | Some v -> if s.[0] = '+' || s.[0] = '-' then t.size <- t.size + v else t.size <- v - 10
 

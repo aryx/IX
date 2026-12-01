@@ -29,7 +29,7 @@ let strip_prefix (s : string) : string option =
         let rest = String.sub s n (String.length s - n) in
         (* "Re[2]:" *)
         let rest = if rest <> "" && rest.[0] = '[' then match String.index_opt rest ']' with Some i -> String.sub rest (i + 1) (String.length rest - i - 1) | None -> rest else rest in
-        if rest <> "" && rest.[0] = ':' then Some (String.sub rest 1 (String.length rest - 1)) else None
+        if rest <> "" && rest.[0] = ':' then Some (String_.drop_prefix rest 1) else None
       else None)
     prefixes
 

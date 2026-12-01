@@ -12,8 +12,8 @@ let digits s = s <> "" && String.for_all (fun c -> c >= '0' && c <= '9') s
 
 let of_string (s : string) : cents option =
   let s = String.concat "" (String.split_on_char ',' (String.trim s)) in
-  let negative, s = if s <> "" && s.[0] = '-' then (true, String.sub s 1 (String.length s - 1)) else (false, s) in
-  let s = if s <> "" && s.[0] = '$' then String.sub s 1 (String.length s - 1) else s in
+  let negative, s = if s <> "" && s.[0] = '-' then (true, String_.drop_prefix s 1) else (false, s) in
+  let s = if s <> "" && s.[0] = '$' then String_.drop_prefix s 1 else s in
   let whole, fraction =
     match String.split_on_char '.' s with
     | [ w ] -> (w, "")
@@ -68,4 +68,4 @@ let rec in_words n =
 let words (c : cents) : string =
   let c = abs c in
   let dollars = if c / 100 = 0 then "zero" else in_words (c / 100) in
-  Printf.sprintf "%s%s and %02d/100" (String.uppercase_ascii (String.sub dollars 0 1)) (String.sub dollars 1 (String.length dollars - 1)) (c mod 100)
+  Printf.sprintf "%s%s and %02d/100" (String.uppercase_ascii (String.sub dollars 0 1)) (String_.drop_prefix dollars 1) (c mod 100)

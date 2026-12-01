@@ -205,7 +205,7 @@ let macdef () =
 let macexpand s =
   let m = Option.get s.macro in
   let head = Char.code m.[0] in
-  let text = String.sub m 1 (String.length m - 1) in
+  let text = String_.drop_prefix m 1 in
   if head = 0 then text
   else begin
     let nargs = (head land lnot varmac) - 1 and dots = head land varmac <> 0 in
@@ -343,7 +343,7 @@ let domacro () =
       | Some { name = "profile"; _ } ->
           let on = match getsym () with
             | Some { name = "on" | "yes"; _ } -> true
-            | Some { name; _ } -> (match int_of_string_opt (String.sub name 1 (String.length name - 1)) with Some n -> n <> 0 | None -> false)
+            | Some { name; _ } -> (match int_of_string_opt (String_.drop_prefix name 1) with Some n -> n <> 0 | None -> false)
             | None -> false in
           profile := on;
           macend ()

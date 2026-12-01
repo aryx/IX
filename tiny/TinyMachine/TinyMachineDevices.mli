@@ -37,6 +37,31 @@
  * the same way (Cpu and Memory, then Board and its devices, then Main
  * and the SDL or web display).
  *
+ * The instructions that [extra] adds have abbreviated names, as the
+ * CPU's do (TinyMachineCPU.mli says how those read). TinyMachine.mli
+ * says what each one does to the machine; here is what the names stand
+ * for:
+ * - csrr and csrw are control and status register read and write: csrr
+ *   d, name copies a control register (status, epc, time...) into d,
+ *   and csrw name, a copies a into it. csrrw does both at once, so the
+ *   control register and the register a trade values through d.
+ * - eret is exception return: it leaves a trap, back to epc.
+ * - amoswap is atomic memory operation, swap: one instruction loads a
+ *   word and stores another in its place, with nothing in between.
+ * - wfi is wait for interrupt: the core sleeps until one comes.
+ * All but amoswap are privileged, illegal in user mode.
+ *
+ * cs-history:
+ * These names come from three machines. csrr, csrw, csrrw and amoswap
+ * are RISC-V's (its csrrw is the instruction, and csrr and csrw are the
+ * assembler's shorthands for two of its uses). eret is MIPS's, from the
+ * R4000 (1991), and ARM's 64-bit architecture kept it; RISC-V names
+ * it after the mode it leaves (sret, mret). wfi is ARM's and RISC-V's,
+ * and the instruction itself is older: the PDP-11 had WAIT (1970) and
+ * x86 has HLT. Atomic swaps are older still: the IBM 360's test and
+ * set (TS, 1964) sets a byte and reports its old value in one
+ * instruction.
+ *
  * design:
  * A device here is a few words of memory and an interrupt bit, with no
  * bus, no FIFO and no timing: for example, the disk's transfer is done

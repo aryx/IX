@@ -3,7 +3,8 @@
  * TinyAssembler.ml (what tiny-as -h prints).
  *
  * Read TinyMachine/TinyMachineCPU.mli first. It has the machine, its
- * instructions (addi, lui, ori, beq, jal...), the pseudo-instructions
+ * instructions (addi, lui, ori, beq, jal...) with what their names
+ * stand for, the pseudo-instructions
  * that this file adds (li and la, which put a value or a label's
  * address in a register; mov, call, ret, j, nop), and a listing worked
  * out by hand. TinyLibMachine.mli has the rest:
@@ -46,15 +47,23 @@
  * destination last) and marshals the instructions as it read them, and
  * the linker chooses the words of each one (the plan9-is-cleaner:
  * paragraph of TinyLinker.mli compares the two roads). Here the words
- * are made at once, the way Unix assemblers do it. This costs little,
- * since an address goes in only five kinds of place (word, abs, hi,
- * lo, pc), not in a table per machine.
+ * are made at once, the way Unix assemblers do it. On most machines
+ * that road has a cost. The object must tell the linker every way an
+ * address can sit in an instruction, and the linker needs code for
+ * each way: ELF defines more than a hundred kinds of relocation for
+ * ARM alone (a branch's 24 bits, a load's 12, an address split in two
+ * halves over movw and movt, and so on). Here there are five kinds,
+ * Full, Abs, Hi, Lo and Pc, because every immediate is the low 16 bits
+ * of its word. Take the two examples above. If the beq is at 0x10 and
+ * done ends up at 0x40, the place is Pc, and the linker writes the
+ * number of words from the next instruction, (0x40 - 0x14) / 4 = 11,
+ * into the low 16 bits: the word becomes 3010000b. If table ends up at
+ * 0x12345678, the la's Hi place gets 0x1234 and its Lo place 0x5678.
+ * TinyLibMachine.mli's [place] has a table of all five.
  *
  * The syntax is ours too, the one of RISC manuals: a label followed by
  * a colon, the destination first, gas's .word and .align, and ; for
- * comments. There is no #include or #define, and no TEXT with the size
- * of the frame: a function is just a label, and its frame is made by
- * the compiler's instructions.
+ * comments.
  *
  * kept:
  * What makes it small:
@@ -83,6 +92,13 @@
  * .byte lines with od and awk, a generated .s several times the font's
  * size, which only the host could make). Without private labels, a
  * hand-written .s must choose names that no other file uses.
+ *
+ * It also drops mini-asm's preprocessor, #include and #define (Plan 9's
+ * assemblers have one built in), so that a hand-written .s writes its
+ * numbers where it uses them. And it drops TEXT's frame size (TEXT
+ * f(SB), $16), from which Plan 9's linker makes a function's frame:
+ * here a function is just a label, and its frame is made by the
+ * compiler's instructions.
  *
  * twist:
  * {b The text is a view of the lines, both ways.} tiny-as -S prints the

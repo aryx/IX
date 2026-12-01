@@ -55,6 +55,29 @@
  * pseudo-instructions: li and la (load a value or an address, as lui
  * and ori, or as one addi), mov, call, ret, j, nop.
  *
+ * The names are abbreviations, most of them MIPS's, which RISC-V kept.
+ * A final i means that the second operand is the immediate (addi is
+ * add immediate), and a final u means that the comparison is unsigned
+ * (sltu, bltu, bgeu). The others read as follows:
+ * - shl, shr and sar are shift left, shift right, and shift arithmetic
+ *   right. shr brings zeros in at the top, and sar brings in copies of
+ *   the sign bit, so a negative number stays negative (these are x86's
+ *   names; MIPS says sll, srl and sra).
+ * - slt is set if less than: d becomes 1 when a < b, and 0 otherwise.
+ * - lui is load upper immediate: the immediate goes into the upper half
+ *   of d, and the lower half is zero.
+ * - ldw, ldb, stw and stb load and store a word (4 bytes) or a byte. A
+ *   byte is loaded without its sign (MIPS and RISC-V say lw, lbu, sw
+ *   and sb).
+ * - beq, bne, blt and bge branch when d and a are equal, not equal,
+ *   less than, or greater or equal.
+ * - jal is jump and link: the pc goes to the label, and d receives the
+ *   link, which is the address of the next instruction, where a return
+ *   goes back to. jalr (jump and link register) jumps to the address in
+ *   a plus the immediate instead. So call is jal lr, label; ret is
+ *   jalr r0, lr, 0; and j is jal r0, label.
+ * - sys is a system call (MIPS's syscall, RISC-V's ecall).
+ *
  * Here is a program and its listing (tiny-cpu -l prints the address,
  * the word, and the word decoded back into assembly):
  *
@@ -144,6 +167,16 @@
  * with MMIX (1999), a 64-bit RISC designed with advice from the
  * architects of MIPS and Alpha. The lesson kept here is the first one:
  * the machine a book is written for can be drawn to fit the book.
+ *
+ * cs-history:
+ * The mnemonics come mostly from MIPS (Hennessy's group at Stanford,
+ * 1981; the R2000 chip, 1985), which RISC-V (2010) kept with few
+ * changes. Their "link" is older: IBM's System/360 (1964) called its
+ * call instruction BAL, branch and link, because the return address
+ * it leaves in a register links the subroutine back to its caller.
+ * MIPS had no blt or bge, since its branches only test for equality
+ * or compare with zero, and an assembler built them from slt and bne.
+ * RISC-V added them, and this CPU follows RISC-V.
  *
  * others:
  * Other machines were drawn for a course: Hennessy and Patterson's DLX

@@ -32,14 +32,11 @@ let contents (caps : < Cap.open_in; .. >) (p : Fpath.t) : Common.blob =
   TSys.with_open_in caps (fun ch -> In_channel.input_all ch.ic) p
 
 (* each object under its file's base name, in their order *)
-let archive (caps : < Cap.open_in; .. >) (files : Fpath.t list) : Common.blob =
-  let members : archive =
-    files |> List.map (fun (p : Fpath.t) ->
-      (Fpath.to_string (Fpath.base p), contents caps p)) in
-  E.to_archive members
+let members (caps : < Cap.open_in; .. >) (files : Fpath.t list) : archive =
+  files |> List.map (fun (p : Fpath.t) ->
+    (Fpath.to_string (Fpath.base p), contents caps p))
 
-let names (bytes : Common.blob) : string list =
-  E.of_archive bytes |> List.map fst
+let names (a : archive) : string list = List.map fst a
 
 (*****************************************************************************)
 (* Entry point *)
@@ -50,13 +47,13 @@ let main (caps : < caps; .. >) (argv : string array) : Exit.t =
   | ("-h" | "--help") :: _ -> TSys.print caps help; Exit.OK
   | [ "-t"; lib ] ->
       (try
-         contents caps (Fpath.v lib) |> names
+         contents caps (Fpath.v lib) |> E.of_archive |> names
          |> List.iter (fun name -> TSys.print caps (name ^ "\n"));
          Exit.OK
        with M.Error e -> Exit.Err (lib ^ ": " ^ e))
   | "-o" :: lib :: ((_ :: _) as files) ->
       (try
-         let bytes = archive caps (List.map Fpath.v files) in
+         let bytes = E.to_archive (members caps (List.map Fpath.v files)) in
          TSys.write_file caps (Fpath.v lib) bytes;
          Exit.OK
        with M.Error e -> Exit.Err e)

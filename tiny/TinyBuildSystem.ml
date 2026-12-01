@@ -196,7 +196,7 @@ let parse (fixed : (string * string list) list) (read : string -> string option)
     | l :: _ when is_recipe l -> error ("a recipe line with no rule: " ^ l)
     | l :: rest when String.length l > 1 && l.[0] = '<' ->
         let file =
-          String.trim (expand false vars (String.sub l 1 (String.length l - 1)))
+          String.trim (expand false vars (String_.drop_prefix l 1))
         in
         Option.iter (fun text -> go (lines text)) (read file);
         go rest

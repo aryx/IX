@@ -21,7 +21,7 @@ open Model
 (* the cells of a range, "b1:b3" or "a1:c1" ([] if it is none) *)
 let range_cells (r : string) : string list =
   let at n = if String.length n >= 2 && n.[0] >= 'a' && n.[0] <= 'z' then
-      (match int_of_string_opt (String.sub n 1 (String.length n - 1)) with
+      (match int_of_string_opt (String_.drop_prefix n 1) with
        | Some k when k >= 1 -> Some (Char.code n.[0] - 97, k - 1)
        | _ -> None)
     else None in

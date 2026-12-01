@@ -326,7 +326,7 @@ let helper_said pipes wait =
   | None -> None
   | Some bytes when bytes <> "" && bytes.[0] = '+' ->
       Some (Some (helper_relay pipes
-        (String.sub bytes 1 (String.length bytes - 1))))
+        (String_.drop_prefix bytes 1)))
   | Some _ -> (helper_relay pipes "").shut (); Some None
 
 (* -net-out, for "GET address HTTP/1.0": tiny-machine-fetch, which

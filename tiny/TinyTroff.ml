@@ -43,7 +43,7 @@ let heading (t : string) (st : string) =
 let sheet_size (data : string) : int * int =
   List.fold_left (fun (nc, nr) (n, _) ->
     let r =
-      match int_of_string_opt (String.sub n 1 (String.length n - 1)) with
+      match int_of_string_opt (String_.drop_prefix n 1) with
       | Some r -> r
       | None -> 1 in
     (max nc (Char.code n.[0] - 96), max nr r)) (0, 0) (Sheet.cells data)

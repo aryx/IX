@@ -131,7 +131,7 @@ let md_of_sheet (data : string) : string list =
   let cs = Sheet.cells data in
   let col n = Char.code n.[0] - 97
   and row n =
-    (match int_of_string_opt (String.sub n 1 (String.length n - 1)) with
+    (match int_of_string_opt (String_.drop_prefix n 1) with
      | Some r -> r
      | None -> 1) - 1 in
   let ncols = List.fold_left (fun m (n, _) -> max m (col n + 1)) 1 cs

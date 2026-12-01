@@ -221,7 +221,7 @@ let tail (caps : < filter; .. >) args =
     match args with
     | "-n" :: n :: rest -> true, n, rest
     | a :: rest when String.length a > 1 && (a.[0] = '-' || a.[0] = '+') ->
-        a.[0] = '-', String.sub a 1 (String.length a - 1), rest
+        a.[0] = '-', String_.drop_prefix a 1, rest
     | _ -> true, "10", args in
   match int_of_string_opt n, files with
   | Some n, ([] | [ _ ]) when n >= 0 ->
@@ -371,7 +371,7 @@ let sort (caps : < filter; .. >) args =
   let field, files =
     match rest with
     | a :: l when String.length a > 1 && a.[0] = '+' -> begin
-        match int_of_string_opt (String.sub a 1 (String.length a - 1)) with
+        match int_of_string_opt (String_.drop_prefix a 1) with
         | Some k when k >= 0 -> k, l
         | _ -> raise Usage
       end

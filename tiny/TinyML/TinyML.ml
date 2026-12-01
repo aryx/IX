@@ -395,7 +395,7 @@ let main (caps : < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stdout;
         if List.mem (base ^ ext) (names d)
         then Some (Fpath.add_seg d (base ^ ext)) else None)
         [ m; String.lowercase_ascii (String.sub m 0 1)
-             ^ String.sub m 1 (String.length m - 1) ]) dirs in
+             ^ String_.drop_prefix m 1 ]) dirs in
   if List.mem "-h" argl || List.mem "--help" argl then
     (TinyLibSystem.print caps help; Exit.OK)
   (* -depend: each unit's line for a Buildfile, as ocamldep's and m-ix's

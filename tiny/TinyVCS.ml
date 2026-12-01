@@ -310,7 +310,7 @@ let ignored caps (root : Fpath.t) : (string -> bool) =
     name.[0] = '.'
     || List.exists (fun p ->
          if String.length p > 1 && p.[0] = '*' then
-           Filename.check_suffix name (String.sub p 1 (String.length p - 1))
+           Filename.check_suffix name (String_.drop_prefix p 1)
          else p = name) pats
 
 (* the work tree as a tree, its blobs written; a conflicted file whose

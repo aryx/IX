@@ -5,7 +5,7 @@
  (modules Common I64 Binary Utf8 Procs Console Logging Json Set_ Map_ Marshal_ Regex Sys_plan9
   ; xix's (lib_core/commons/), imported: README.md
   Exception Exit Arg_ Fpath_ Chan FS)
- (libraries unix caps fpath logs logs.fmt fmt))
+ (libraries ix_strings unix caps fpath logs logs.fmt fmt))
 
 ; Source (plan_rio.md): what a program waits for, as a channel's
 ; messages; with OCaml's threads here (mini-ml's: ../concurrency/)
@@ -25,3 +25,11 @@
  (modules Prelude)
  (preprocess (action (run %{bin:mini-ml} -pp -L %{project_root}/lib_core %{input-file})))
  (preprocessor_deps (source_tree %{project_root}/lib_core)))
+
+; String_, apart from ix_core and with no library under it, so that a
+; library that links nothing of ix's (tiny's browser parts, in
+; TinyMachineWeb's JavaScript; tiny-kernel's checked units) can name it
+(library
+ (name ix_strings)
+ (wrapped false)
+ (modules String_))

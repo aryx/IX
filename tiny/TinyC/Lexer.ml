@@ -128,7 +128,7 @@ and text (env : env) (where : string) (dir : Fpath.t) (s : string) =
           let lit =
             if String.length lit > 1 && lit.[0] = '0' && lit.[1] <> 'x'
                && lit.[1] <> 'X'
-            then "0o" ^ String.sub lit 1 (String.length lit - 1)
+            then "0o" ^ String_.drop_prefix lit 1
             else lit in
           let j =
             span k (function 'u' | 'U' | 'l' | 'L' -> true | _ -> false) in

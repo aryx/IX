@@ -41,7 +41,7 @@ let read f a n =
       (* ^D, but at a raw console: the read's end, nothing read, as
        * Plan 9's *)
       else if eot && t.[0] = '\004' then
-        (typed := String.sub t 1 (String.length t - 1); Some 0)
+        (typed := String_.drop_prefix t 1; Some 0)
       else begin
         (* up to a line's end, or a ^D *)
         let rec upto i =

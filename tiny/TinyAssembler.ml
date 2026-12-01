@@ -43,7 +43,7 @@ type halves = int * int   (* the high half, the low *)
 
 let halves (s : string) : halves option =
   let neg = String.length s > 0 && s.[0] = '-' in
-  let s = if neg then String.sub s 1 (String.length s - 1) else s in
+  let s = if neg then String_.drop_prefix s 1 else s in
   let base, start =
     if String.length s > 2 && s.[0] = '0' && (s.[1] = 'x' || s.[1] = 'X')
     then 16, 2 else 10, 0 in
@@ -101,7 +101,7 @@ let parse_reg (s : string) : M.reg =
   match String.trim s with
   | "zero" -> 0 | "sp" -> M.sp | "lr" -> M.lr
   | s when String.length s >= 2 && s.[0] = 'r' ->
-      (match int_of_string_opt (String.sub s 1 (String.length s - 1)) with
+      (match int_of_string_opt (String_.drop_prefix s 1) with
        | Some n when n >= 0 && n < 16 -> n
        | _ -> M.error ("not a register: " ^ s))
   | s -> M.error ("not a register: " ^ s)

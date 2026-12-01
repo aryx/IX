@@ -154,7 +154,7 @@ let values (data : string) : string -> value =
           match List.assoc_opt n typed with Some s -> s | None -> "" in
         let v =
           if input <> "" && input.[0] = '=' then
-            formula (String.sub input 1 (String.length input - 1)) value
+            formula (String_.drop_prefix input 1) value
           else
             match int_of_string_opt input with
             | Some k -> Num k

@@ -40,7 +40,7 @@ let absolute typed =
   if String.starts_with "http://" s || String.starts_with "https://" s then s
   else if String.length s > 1 && s.[0] = '?' then
     search_engine
-    ^ query (String.trim (String.sub s 1 (String.length s - 1)))
+    ^ query (String.trim (String_.drop_prefix s 1))
   else begin
     let first =
       match String.index_opt s '/' with Some i -> String.sub s 0 i | None -> s in

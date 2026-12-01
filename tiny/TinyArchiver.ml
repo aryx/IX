@@ -9,6 +9,9 @@ module TSys = TinyLibSystem
 
 type caps = < Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr >
 
+(* See TinyArchiver.mli *)
+type archive = E.archive
+
 let usage = "usage: tiny-ar -o lib.a file.o... | tiny-ar -t lib.a"
 let help = usage ^ {|
 
@@ -30,10 +33,10 @@ let contents (caps : < Cap.open_in; .. >) (p : Fpath.t) : Common.blob =
 
 (* each object under its file's base name, in their order *)
 let archive (caps : < Cap.open_in; .. >) (files : Fpath.t list) : Common.blob =
-  files
-  |> List.map (fun (p : Fpath.t) ->
-       (Fpath.to_string (Fpath.base p), contents caps p))
-  |> E.to_archive
+  let members : archive =
+    files |> List.map (fun (p : Fpath.t) ->
+      (Fpath.to_string (Fpath.base p), contents caps p)) in
+  E.to_archive members
 
 let names (bytes : Common.blob) : string list =
   E.of_archive bytes |> List.map fst

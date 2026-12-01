@@ -27,14 +27,18 @@
 
 type caps = < Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr >
 
-(* [archive caps files]: the bytes of the library made of the objects
- * in files, each under its file's base name (x.o for TinyLibCore/x.o),
- * in their order, as tiny-ar -o writes them. A member's bytes are
- * copied as they are; TinyLibExecutable.to_archive raises
+(* An archive: its members in their order, each an object's bytes under
+ * its file's base name (TinyLibExecutable.archive says more). *)
+type archive = TinyLibExecutable.archive
+
+(* [archive caps files]: the bytes of the archive of the objects in
+ * files, each under its file's base name (x.o for TinyLibCore/x.o), as
+ * tiny-ar -o writes them. TinyLibExecutable.to_archive raises
  * TinyLibMachine.Error when one is not an object. *)
 val archive : < Cap.open_in; .. > -> Fpath.t list -> Common.blob
 
-(* [names bytes]: the members' names, in their order (tiny-ar -t) *)
+(* [names bytes]: the names of the members of the archive whose bytes
+ * are given, in their order (tiny-ar -t) *)
 val names : Common.blob -> string list
 
 (* The arguments are -o lib.a file.o..., or -t lib.a. *)

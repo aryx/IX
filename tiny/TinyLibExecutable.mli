@@ -33,12 +33,16 @@ val flags_of_object : Common.blob -> string list
  * write on tiny-machine are the same bytes, with OCaml 4 and 5. *)
 val plain : Common.blob -> Common.blob
 
-(* An archive is a library: named objects in order, all of which tiny-ld
- * links. TinyLibMachine.Error is raised when a member is not an object,
- * a name has a blank, or the bytes are not an archive. *)
+(* An archive is a library: its members in their order, each an object's
+ * bytes (to_object's) under its name, the base name of the object's
+ * file (List.o), all of which tiny-ld links. The members stay bytes:
+ * tiny-ar copies them as they are, and tiny-ld reads each with
+ * of_object. TinyLibMachine.Error is raised when a member is not an
+ * object, a name has a blank, or the bytes are not an archive. *)
+type archive = (string * Common.blob) list
 val is_archive : Common.blob -> bool
-val to_archive : (string * Common.blob) list -> Common.blob
-val of_archive : Common.blob -> (string * Common.blob) list
+val to_archive : archive -> Common.blob
+val of_archive : Common.blob -> archive
 
 (*****************************************************************************)
 (* The symbols *)

@@ -81,13 +81,16 @@ let flags_of_object (s : Common.blob) : string list =
   let n = String.length magic in
   List.filter (fun w -> w <> "") (String.split_on_char ' ' (String.sub s n (flags_line s - n)))
 
+(* See TinyLibExecutable.mli *)
+type archive = (string * Common.blob) list
+
 (* an archive: its magic line, then each member's name and size on a
  * line, then its bytes, as Unix's ar's header before each member (its
  * 60 bytes, a name, a date, an owner, a mode and a size, the name and
  * the size here) *)
 let archive_magic = "tiny-archive 1\n"
 let is_archive (s : Common.blob) = starts s archive_magic
-let to_archive (members : (string * Common.blob) list) : Common.blob =
+let to_archive (members : archive) : Common.blob =
   archive_magic
   ^ String.concat ""
       (List.map (fun (name, o) ->
@@ -96,7 +99,7 @@ let to_archive (members : (string * Common.blob) list) : Common.blob =
            M.error (name ^ ": a member's name has no blank");
          name ^ " " ^ string_of_int (String.length o) ^ "\n" ^ o)
          members)
-let of_archive (s : Common.blob) : (string * Common.blob) list =
+let of_archive (s : Common.blob) : archive =
   if not (is_archive s) then M.error "not an archive";
   let rec from i =
     if i >= String.length s then []

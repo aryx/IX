@@ -252,6 +252,9 @@ type line =
   | Chunk of string * reloc list
 [@@deriving show]
 
+(* See TinyLibMachine.mli *)
+type obj = line list
+
 (*****************************************************************************)
 (* Printing *)
 (*****************************************************************************)

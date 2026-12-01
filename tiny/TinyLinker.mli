@@ -138,9 +138,9 @@ type linked = {
  * file (Chan.origin). *)
 val read :
   Chan.i ->
-  ((string * TinyLibExecutable.taken * string list) * TinyLibMachine.line list) list
+  ((string * TinyLibExecutable.taken * string list) * TinyLibMachine.obj) list
 
-val link : sections -> TinyLibMachine.line list list -> linked
+val link : sections -> TinyLibMachine.obj list -> linked
 
 (* Image is for tiny-cpu and tiny-machine. Aout n is an a.out for
  * tiny-kernel that asks for n bytes of memory (-a); Aout_labels also

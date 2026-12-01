@@ -27,7 +27,6 @@ An error names the file and the line: hello.s:3: not a register: r16
                                            to the same object
 |}
 
-
 (*****************************************************************************)
 (* Parsing *)
 (*****************************************************************************)
@@ -39,7 +38,8 @@ An error names the file and the line: hello.s:3: not a register: r16
 (* A number is a 32-bit word, kept as its two halves of 16 bits: tiny-ml's
  * ints have 31, and a word of tiny-ml's code (a tagged max_int,
  * 2147483647) or of its strings' bytes needs the 32nd. Read as
- * int_of_string does, in decimal or after 0x, its bits past 32 dropped. *)
+ * int_of_string does, in decimal or after 0x, its bits past 32 dropped.
+ *)
 type halves = int * int   (* the high half, the low *)
 
 let halves (s : string) : halves option =
@@ -117,7 +117,6 @@ let mem_operand (s : string) : M.reg * arg =
       (if off = "" then Arg_num (0, 0) else arg off)
   | _ -> M.error ("not a memory operand: " ^ s)
 
-
 (* ----------------------------------------------------------------*)
 (* parsing instructions *)
 (* ----------------------------------------------------------------*)
@@ -145,6 +144,7 @@ let machine_instr (name : string) (args : string list) : M.line =
 (* the instructions named by a table: the ALU's, their immediate forms,
  * the branches *)
 type named = Op of M.alu | Imm of M.alu | Test of M.cmp
+
 let named = Hashtbl.create 64
 let () =
   M.alus |> Array.iter (fun op ->
@@ -291,36 +291,46 @@ let parse (text : string) : M.line list =
   go text []
 
 (*****************************************************************************)
-(* The object *)
+(* Read assembly *)
 (*****************************************************************************)
 
 (* an error at a file's line *)
 let at (file : string) n e = M.error (file ^ ":" ^ string_of_int n ^ ": " ^ e)
 
+(* See TinyAssembler.mli *)
+type text = (int * M.line list) list
+
 (* A file's text as lines of assembly (parse, above): each
  * line of text, its number from 1, and its lines (none for a blank
  * one, a comment). *)
-let read (chan : Chan.i)
-    : (int * M.line list) list =
+let read (chan : Chan.i) : text =
   In_channel.input_all chan.ic
   |> String.split_on_char '\n'
   |> List.mapi (fun i text ->
     try i + 1, parse text
     with M.Error e -> at (Chan.origin chan) (i + 1) e)
 
+(*****************************************************************************)
+(* Write object *)
+(*****************************************************************************)
+
+(* the object written, marshalled (TinyLibMachine's to_object) *)
+let write (chan : Chan.o) (items : M.obj) : unit =
+  Out_channel.output_string chan.oc (E.to_object [] items)
+
+(*****************************************************************************)
+(* Encode (assemble) *)
+(*****************************************************************************)
+
 (* The lines' object (TinyLibMachine's assemble), each text line's
  * lines encoded first, so that an error is said with its file and
  * line *)
-let encode (file : Fpath.t) (lines : (int * M.line list) list)
-    : M.line list =
-  M.assemble
-    (List.concat_map (fun (n, ls) ->
+let encode (file : Fpath.t) (lines : text) : M.obj =
+  lines
+  |> List.concat_map (fun (n, ls) ->
        try List.map M.encode_line ls
-       with M.Error e -> at (Fpath.to_string file) n e) lines)
-
-(* the object written, marshalled (TinyLibMachine's to_object) *)
-let write (chan : Chan.o) (items : M.line list) : unit =
-  Out_channel.output_string chan.oc (E.to_object [] items)
+       with M.Error e -> at (Fpath.to_string file) n e)
+  |> M.assemble
 
 (*****************************************************************************)
 (* Entry point *)

@@ -172,24 +172,43 @@ type caps = < Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr >
  * With -S, the lines read are printed back by print_line, the text the
  * compilers' -S writes. TinyAssembler_test.sh checks the law:
  * assembling that text gives the same object as the original file.
- *
- * [parse text] returns a line's labels, then its instruction or
+ *)
+ 
+(* [parse text] returns a line's labels, then its instruction or
  * directive (.word a, b gives one Word for each). A ; starts a comment.
  * Raises TinyLibMachine.Error. *)
 val parse : string -> TinyLibMachine.line list
 
-(* [read chan]: each line of text is numbered from 1, with its lines; a
- * blank line or a comment has none. An error is reported with the file
- * (Chan.origin) and the line. *)
-val read : Chan.i -> (int * TinyLibMachine.line list) list
+(* A text: each line of text, numbered from 1, with the lines that parse
+ * made of it (none for a blank line or a comment). *)
+type text = (int * TinyLibMachine.line list) list
 
-(* [encode file lines]: errors are reported with the name file. *)
-val encode :
-  Fpath.t -> (int * TinyLibMachine.line list) list -> TinyLibMachine.line list
+(* [read chan]: an error is reported with the file (Chan.origin) and the
+ * line. *)
+val read : Chan.i -> text
+
+(* [encode file text] turns a text into an object (TinyLibMachine.obj):
+ * one list of lines in the file's order, with an Align 4 first
+ * (TinyLibMachine's assemble), where each instruction and each piece of
+ * data has become a Chunk, its bytes, with a reloc where a label's
+ * address goes. A Label, an Align, a Space or a section stays as it is,
+ * because the link places them. The numbers of the text's lines only
+ * serve the errors, which say "file:n: ...". So
+ *
+ *     (3, [ Label "loop"; Instr (addi r1, r1, -1) ])
+ *     (4, [ Branch_to (bne r1, r0, "loop") ])
+ *
+ * becomes
+ *
+ *     Align 4; Label "loop"; Chunk (the word 1111ffff, no reloc);
+ *     Chunk (the word 31100000, (0, Pc, Name "loop"))
+ *
+ * and the link writes the branch's offset into the second word's 0. *)
+val encode : Fpath.t -> text -> TinyLibMachine.obj
 
 (* The object is marshalled by TinyLibExecutable.to_object, which is the
  * form tiny-ld reads. *)
-val write : Chan.o -> TinyLibMachine.line list -> unit
+val write : Chan.o -> TinyLibMachine.obj -> unit
 
 (* The arguments start with the program's name; -h tells how. *)
 val main : < caps; .. > -> string array -> Exit.t

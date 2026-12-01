@@ -207,9 +207,15 @@ val print_line : line -> string
  * when an operand does not fit its field. *)
 val encode_line : line -> line
 
+(* An object: the lines once encoded, each instruction and each piece of
+ * data a Chunk, with the Labels, Aligns, Spaces and sections the link
+ * places. assemble makes one, TinyLibExecutable.to_object marshals it,
+ * and tiny-ld links several. *)
+type obj = line list
+
 (* Encodes each line, after an Align 4, so that a file starts on a word
  * whatever the previous one ended with. *)
-val assemble : line list -> line list
+val assemble : line list -> obj
 
 (* The low byte comes first, as in memory. *)
 val word_bytes : word -> string

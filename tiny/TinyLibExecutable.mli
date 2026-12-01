@@ -21,8 +21,8 @@
  * compile's flags (tiny-cc's -I: what a reader of its source needs, as
  * tiny-ld's manifest says); of_object raises TinyLibMachine.Error on
  * bytes that are not an object, or on an object of an older format. *)
-val to_object : string list -> TinyLibMachine.line list -> string
-val of_object : string -> TinyLibMachine.line list
+val to_object : string list -> TinyLibMachine.obj -> string
+val of_object : string -> TinyLibMachine.obj
 val flags_of_object : string -> string list
 
 (* [plain bytes] is a marshalled value's bytes made the same whichever

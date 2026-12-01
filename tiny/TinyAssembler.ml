@@ -31,13 +31,17 @@ An error names the file and the line: hello.s:3: not a register: r16
 (*****************************************************************************)
 (* Parsing *)
 (*****************************************************************************)
+
+(* ----------------------------------------------------------------*)
+(* parsing integers *)
+(* ----------------------------------------------------------------*)
 (* A number is a 32-bit word, kept as its two halves of 16 bits: tiny-ml's
  * ints have 31, and a word of tiny-ml's code (a tagged max_int,
  * 2147483647) or of its strings' bytes needs the 32nd. Read as
  * int_of_string does, in decimal or after 0x, its bits past 32 dropped. *)
 type halves = int * int   (* the high half, the low *)
 
-let halves s : halves option =
+let halves (s : string) : halves option =
   let neg = String.length s > 0 && s.[0] = '-' in
   let s = if neg then String.sub s 1 (String.length s - 1) else s in
   let base, start =
@@ -72,6 +76,10 @@ let int_of ((h, l) : halves) : int =
 let word_of ((h, l) : halves) : M.word =
   Int32.logor (Int32.shift_left (Int32.of_int h) 16) (Int32.of_int l)
 
+(* ----------------------------------------------------------------*)
+(* parsing operands *)
+(* ----------------------------------------------------------------*)
+
 (* an operand: a number (a character too, 'c'), or a label *)
 type arg = Arg_num of halves | Arg_sym of M.sym
 
@@ -79,10 +87,15 @@ let arg (s : string) : arg =
   let s = String.trim s in
   if String.length s = 3 && s.[0] = '\'' && s.[2] = '\'' then
     Arg_num (0, Char.code s.[1])
-  else match halves s with Some n -> Arg_num n | None -> Arg_sym s
+  else 
+    match halves s with
+    | Some n -> Arg_num n 
+    | None -> Arg_sym s
 
 let target_of (a : arg) : M.target =
-  match a with Arg_num n -> M.Address (int_of n) | Arg_sym s -> M.Name s
+  match a with
+  | Arg_num n -> M.Address (int_of n)
+  | Arg_sym s -> M.Name s
 
 let parse_reg (s : string) : M.reg =
   match String.trim s with

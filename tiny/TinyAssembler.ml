@@ -35,6 +35,7 @@ An error names the file and the line: hello.s:3: not a register: r16
 (* ----------------------------------------------------------------*)
 (* parsing integers *)
 (* ----------------------------------------------------------------*)
+
 (* A number is a 32-bit word, kept as its two halves of 16 bits: tiny-ml's
  * ints have 31, and a word of tiny-ml's code (a tagged max_int,
  * 2147483647) or of its strings' bytes needs the 32nd. Read as
@@ -116,16 +117,10 @@ let mem_operand (s : string) : M.reg * arg =
       (if off = "" then Arg_num (0, 0) else arg off)
   | _ -> M.error ("not a memory operand: " ^ s)
 
-(* an instruction whose immediate is a, absolute: the number in it, or
- * 0 and the label for the link *)
-let with_imm (f : int -> M.instr) (a : arg) : M.line =
-  match a with
-  | Arg_num n -> M.Instr (f (int_of n))
-  | Arg_sym s -> M.Instr_at (f 0, M.Abs, M.Name s)
 
-(* a jump or a branch to a: 0, and the words to it for the link *)
-let with_pc (f : int -> M.instr) (a : arg) : M.line =
-  M.Instr_at (f 0, M.Pc, target_of a)
+(* ----------------------------------------------------------------*)
+(* parsing instructions *)
+(* ----------------------------------------------------------------*)
 
 (* the machine's own instructions: a register of control by its name *)
 let machine_instr (name : string) (args : string list) : M.line =
@@ -152,13 +147,23 @@ let machine_instr (name : string) (args : string list) : M.line =
 type named = Op of M.alu | Imm of M.alu | Test of M.cmp
 let named = Hashtbl.create 64
 let () =
-  Array.iter (fun op ->
+  M.alus |> Array.iter (fun op ->
     Hashtbl.replace named M.alu_names.(M.index M.alus op) (Op op);
-    if M.has_imm op then Hashtbl.replace named (M.imm_name op) (Imm op))
-    M.alus;
-  Array.iter (fun c ->
+    if M.has_imm op then Hashtbl.replace named (M.imm_name op) (Imm op));
+  M.cmps |> Array.iter (fun c ->
     Hashtbl.replace named M.cmp_names.(M.index M.cmps c) (Test c))
-    M.cmps
+
+(* an instruction whose immediate is a, absolute: the number in it, or
+ * 0 and the label for the link *)
+let with_imm (f : int -> M.instr) (a : arg) : M.line =
+  match a with
+  | Arg_num n -> M.Instr (f (int_of n))
+  | Arg_sym s -> M.Instr_at (f 0, M.Abs, M.Name s)
+
+(* a jump or a branch to a: 0, and the words to it for the link *)
+let with_pc (f : int -> M.instr) (a : arg) : M.line =
+  M.Instr_at (f 0, M.Pc, target_of a)
+
 
 let instruction (name : string) (args : string list) : M.line =
   let r = parse_reg in
@@ -205,6 +210,10 @@ let instruction (name : string) (args : string list) : M.line =
       | "nop", [] -> M.Instr (M.Alui (M.Add, 0, 0, 0))
       | _ -> machine_instr name args
 
+(* ----------------------------------------------------------------*)
+(* parsing directives *)
+(* ----------------------------------------------------------------*)
+
 (* a string's escapes: backslash and n, t or 0, or the character *)
 let unescape s =
   let b = Buffer.create (String.length s) in
@@ -245,6 +254,10 @@ let directive (d : string) (args : string)
   | ".text" -> [ M.SectionCode ]
   | ".data" -> [ M.SectionData ]
   | _ -> M.error ("unknown directive " ^ d)
+
+(* ----------------------------------------------------------------*)
+(* parsing entry point *)
+(* ----------------------------------------------------------------*)
 
 (* a line: labels, then an instruction or a directive; ; starts a comment *)
 let parse (text : string) : M.line list =

@@ -9,6 +9,7 @@
 *.manifest
 .tiny-build
 /TinyKernel/kernel.img
+/TinyKernel/kfontdata.s
 /boot.img
 /sh
 /rc

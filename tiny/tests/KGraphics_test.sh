@@ -26,6 +26,7 @@ TC=${TC:-$B/TinyC/TinyC.exe}
 MACHINE=${MACHINE:-$B/TinyMachine/TinyMachine.exe}
 . $ROOT/tiny/tests/link.sh
 HOST=${HOST:-$B/tests/KGraphics_tests/Host.exe}
+UTILS=${UTILS:-$B/TinyUtilities.exe}
 T=$ROOT/tiny
 W=${W:-$(mktemp -d)}
 [ -n "${KEEP:-}" ] || trap 'rm -rf $W' EXIT
@@ -58,8 +59,8 @@ picture() {
   }
 
   # the machine's: start.s first (the machine starts at 0), the font's
-  # bytes at its label (.incbin), the runtime, the rows, the program
-  (cat $T/tests/KGraphics_tests/start.s; printf 'font:\n\t.incbin\t"%s"\nfont_end:\n\t.align\t4\n' $FONT) > $R-start.s
+  # bytes at its label (data2s), the runtime, the rows, the program
+  (cat $T/tests/KGraphics_tests/start.s; $UTILS data2s font < $FONT) > $R-start.s
   link_tm $R.img $R-start.s $T/runtime/c/udivmod.s $W/kruntime.o $T/TinyKernel/kdraw.s $W/picture.o $LIB_O || fail "machine: the link"
   [ "${WINDOW:-}" = 1 ] && { $MACHINE -window $R.img; exit; }
   timeout ${SLOW:-60} $MACHINE -screen $R-machine.ppm $R.img > $R-machine.out 2>&1 || fail "machine: the run"

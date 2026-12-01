@@ -94,12 +94,13 @@
  * dropped:
  * Besides Plan 9's syntax and its two machines, tiny-as drops mini-asm's
  * -data, which puts a file's bytes in the object under a name, and the
- * labels private to a file (5a's name<>). A file of bytes goes in with
- * gas's .incbin "file" instead, under a label of the .s (TinyKernel's
- * kfont.s, the font; old: TinyKernel's Makefile turned the font into
- * .byte lines with od and awk, a generated .s several times the font's
- * size, which only the host could make). Without private labels, a
- * hand-written .s must choose names that no other file uses.
+ * labels private to a file (5a's name<>). It has no .incbin "file" either
+ * (gas's), so tiny-as reads only the file it assembles. A file of bytes
+ * goes in as the .s that data2s writes from it (one of TinyUtilities,
+ * after Plan 9's), its bytes in .byte lines under a label: TinyKernel's
+ * kfontdata.s, the font, some four times the font's size. Without
+ * private labels, a hand-written .s must choose names that no other
+ * file uses.
  *
  * It also drops mini-asm's preprocessor, #include and #define (Plan 9's
  * assemblers have one built in), so that a hand-written .s writes its
@@ -172,19 +173,15 @@ type caps = < Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr >
  * compilers' -S writes. TinyAssembler_test.sh checks the law:
  * assembling that text gives the same object as the original file.
  *
- * [parse incbin text] returns a line's labels, then its instruction or
+ * [parse text] returns a line's labels, then its instruction or
  * directive (.word a, b gives one Word for each). A ; starts a comment.
- * .incbin "file" is the file's bytes, as one Ascii line: incbin reads
- * them. Raises TinyLibMachine.Error. *)
-val parse : (Fpath.t -> string) -> string -> TinyLibMachine.line list
+ * Raises TinyLibMachine.Error. *)
+val parse : string -> TinyLibMachine.line list
 
-(* [read contents chan]: each line of text is numbered from 1, with its
- * lines; a blank line or a comment has none. An error is reported with
- * the file (Chan.origin) and the line. A .incbin's file is read by
- * contents, its name relative to the .s file's directory (the current
- * one when chan is not a file), unless the name is absolute. *)
-val read :
-  (Fpath.t -> string) -> Chan.i -> (int * TinyLibMachine.line list) list
+(* [read chan]: each line of text is numbered from 1, with its lines; a
+ * blank line or a comment has none. An error is reported with the file
+ * (Chan.origin) and the line. *)
+val read : Chan.i -> (int * TinyLibMachine.line list) list
 
 (* [encode file lines]: errors are reported with the name file. *)
 val encode :

@@ -19,7 +19,7 @@
 # lines with the same number, which the twin leaves in their order and
 # tiny-utils orders by their bytes (so its output does not depend on the
 # input's order): sort's cases have no such ties.
-# Then ln, ps and kill, checked by themselves, date against the twin's
+# Then ln, ps, kill and data2s, checked by themselves, date against the twin's
 # seconds since 1970, and tiny-utils run by a link named after a
 # utility.
 # usage: TinyUtilities_test.sh
@@ -262,6 +262,14 @@ check "ps -a: the whole command line" '$TU ps -a $W/ps | grep -q " /bin/ps -a$"'
 check "ps: nothing printed when there is no /dev/ps" '! $TU ps $W/nosuch > out 2>/dev/null && [ ! -s out ]'
 check "kill: a process ended" 'sleep 30 & p=$!; $TU kill $p; wait $p; [ $? = 137 ]'
 check "kill: no such process refused" '! $TU kill 999999 2>/dev/null'
+# data2s, whose twin is principia's (DATA lines for Plan 9's assemblers):
+# the bytes, 16 a line, between the label and its _end; tiny-as reading
+# them is KGraphics_test.sh's and the kernel's
+setup
+check "data2s: the bytes under the label" '[ "$($TU data2s x < bin)" = "$(printf "x:\n\t.byte\t1, 9, 13, 10, 127, 32, 111, 107\nx_end:\n\t.align\t4")" ]'
+check "data2s: 16 bytes a line" '[ "$(head -c 17 nums | $TU data2s n | sed -n 3p)" = "$(printf "\t.byte\t57")" ]'
+check "data2s: nothing, the two labels" '[ "$($TU data2s e < empty)" = "$(printf "e:\ne_end:\n\t.align\t4")" ]'
+check "data2s: a name needed" '! $TU data2s < f 2>/dev/null'
 
 # by a link named after the utility
 setup
@@ -273,4 +281,4 @@ ln -s $TU [
 n=$((n + 1))
 [ "$(./[ -f f ]; echo $?; ./[ -d f ]; echo $?; ./[ -f f 2>/dev/null; echo $?)" = "$(printf '0\n1\n1')" ] || { failures=$((failures + 1)); echo "FAIL [ by a link"; }
 
-if [ $failures = 0 ]; then echo "ok $n cases: the same as the twins, and ln, ps and kill as they should"; else echo "FAIL $failures of $n cases"; exit 1; fi
+if [ $failures = 0 ]; then echo "ok $n cases: the same as the twins, and ln, ps, kill and data2s as they should"; else echo "FAIL $failures of $n cases"; exit 1; fi

@@ -106,13 +106,13 @@ all: stage0
 # ../bin holds the whole tree's links (_build/install), which a dune
 # build at the top makes and one here does not
 TOOLS = tiny-build tiny-shell tiny-ml tiny-cc tiny-as tiny-ld tiny-ar \
-  tiny-mkfs tiny-machine
+  tiny-utils tiny-mkfs tiny-machine
 
 # the other public names of tiny/'s dune files, for make host's links
 PROGRAMS = tiny-calc tiny-cpu tiny-db tiny-editor tiny-emacs \
   tiny-machine-fetch tiny-machine-socket tiny-machine-window tiny-mkfat \
   tiny-office tiny-orrery tiny-play tiny-prof tiny-tetris tiny-troff \
-  tiny-utils tiny-vcs tiny-www
+  tiny-vcs tiny-www
 
 INSTALLED = ../_build/install/default/bin
 

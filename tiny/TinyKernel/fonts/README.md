@@ -26,10 +26,10 @@ a character is a draw through it.
 
 Another font is chosen when the image is made, or when a program on
 the host starts; tiny-kernel reads none from a file. The image's is
-kfont.s's .incbin line, its bytes in the kernel, on the host and in
-/src alike:
+TinyKernel/Buildfile's FONT, whose bytes data2s writes as kfontdata.s,
+in the kernel, on the host and in /src alike:
 
-    .incbin "fonts/grey.font"                        # tiny-kernel's image
+    FONT = fonts/grey.font                           # tiny-kernel's image
     TINY_FONT=tiny/TinyKernel/fonts/grey.font tiny-office   # the host's
 
 (`tiny.font`, `terminus.font` and `font1.bin`, below, the same way.)
@@ -204,7 +204,7 @@ with. 2,048 bytes, one face: the kernel then makes the others from it,
 bold its strokes a pixel wider, large its pixels doubled. Simpler to
 read than four faces, and kept for that:
 
-    .incbin "../../kernels/lib_machine/font1.bin"    # tiny-kernel's image
+    FONT = ../../kernels/lib_machine/font1.bin      # tiny-kernel's image
     TINY_FONT=kernels/lib_machine/font1.bin tiny-office    # the host's
 
 The host tests of `KGraphics`, `TinyLibGUI`, `TinyAppTetris`

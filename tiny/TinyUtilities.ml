@@ -295,6 +295,32 @@ let xd (caps : < filter; .. >) args =
     line !pending;
     print caps (address (!addr + String.length !pending) ^ "\n"))
 
+(* data2s name: the standard input's bytes as assembly, at the label
+ * name, in .byte lines of 16, then the label name_end, so that tiny-as
+ * puts the bytes of a file (a font) in an object. Plan 9's data2s
+ * (principia's assemblers/misc/data2s.c), which writes them as DATA
+ * lines for its assemblers *)
+let data2s (caps : < filter; .. >) args =
+  match args with
+  | [ name ] ->
+      print caps (name ^ ":\n");
+      let count = ref 0 in
+      let status =
+        each_input caps "data2s" [] (fun c ->
+          pieces c (fun s ->
+            let b = Buffer.create (5 * String.length s) in
+            String.iter (fun ch ->
+              Buffer.add_string b
+                (if !count mod 16 = 0 then "\t.byte\t" else ", ");
+              Buffer.add_string b (string_of_int (Char.code ch));
+              if !count mod 16 = 15 then Buffer.add_char b '\n';
+              incr count) s;
+            print caps (Buffer.contents b))) in
+      if !count mod 16 <> 0 then print caps "\n";
+      print caps (name ^ "_end:\n\t.align\t4\n");
+      status
+  | _ -> raise Usage
+
 (*****************************************************************************)
 (* grep, sort *)
 (*****************************************************************************)
@@ -909,6 +935,8 @@ let utilities =
     utility "[" "expression ]" "test" bracket;
     utility "cmp" "[-s] file1 file2" "where two files differ" cmp;
     utility "cp" "from to | from ... dir" "files copied" cp;
+    utility "data2s" "name" "the input's bytes as assembly, at a label"
+      data2s;
     utility "date" "[-n] [seconds]"
       "the date, now or of seconds since 2000" date;
     utility "du" "[-a] [path ...]" "the kilobytes under each directory" du;

@@ -38,7 +38,11 @@
  * TinyLibSystem.link. ps is ours too: Plan 9's ps reads the status file
  * in each process's directory of /proc, while tiny-kernel gives a
  * single file, /dev/ps, with a line per process, which ps puts in
- * columns.
+ * columns. data2s has an original and no twin: principia's
+ * assemblers/misc/data2s.c writes a file's bytes as DATA lines for Plan
+ * 9's assemblers, and this one writes them as .byte lines for tiny-as,
+ * which is how the kernel's font gets into kernel.img
+ * (TinyKernel/Buildfile's kfontdata.s).
  *
  * kept:
  * We keep the twins' output where it costs nothing: wc's columns, xd's

@@ -6,7 +6,8 @@
 #   switch; kdraw.s and kcopy.s have the loops over pixels and over
 #   memory);
 # - kruntime.c, which is ML's runtime given the machine's memory;
-# - kfont.s, the font's pixels, fonts/plan9.font's bytes by .incbin;
+# - kfont.s, which says where the font is, and kfontdata.s, the font's
+#   bytes, which data2s makes from FONT;
 # - kend.s, which marks the kernel's end, where the files it carries
 #   start.
 # ../Buildfile runs it at each build (cd TinyKernel && build), after the
@@ -28,6 +29,7 @@ ML = ${TINY}ml
 CC = ${TINY}cc
 AS = ${TINY}as
 LD = ${TINY}ld
+UTILITIES = ${TINY}utils
 
 STDLIB = ../TinyLibCore/stdlib.a
 
@@ -51,7 +53,12 @@ all: kernel.img
 udivmod.o: ../runtime/c/udivmod.s
 	$AS -o $target ../runtime/c/udivmod.s
 kruntime.o: kruntime.c ../runtime/ml/ml.c
-kfont.o: kfont.s fonts/plan9.font
+
+# The font, chosen here: another is another FONT, such as
+# fonts/grey.font (fonts/README.md)
+FONT = fonts/plan9.font
+kfontdata.s: $FONT
+	$UTILITIES data2s font < $FONT > $target
 
 # The units, each after the ones it names. ml makes the kernel's start
 # as it makes a program's (see ../TinyML/Link.mli). kentry.o is linked
@@ -61,7 +68,7 @@ UNITS = KRaw.o KGraphics.o KNetwork.o \
     KFiles.o KProcs.o KDevices.o KIO.o \
     KCalls.o KScheduler.o TinyKernel.o
 kernel.start.o: $STDLIB $UNITS
-kernel.img: kentry.o udivmod.o kruntime.o kdraw.o kcopy.o kfont.o \
+kernel.img: kentry.o udivmod.o kruntime.o kdraw.o kcopy.o kfont.o kfontdata.o \
     kernel.start.o $STDLIB $UNITS kend.o
 	$LD -map -project .. -o $target $prereq
 
@@ -72,4 +79,4 @@ depend:
 <.depend
 
 clean:
-	rm -f *.o *.tmi kernel.img kernel.img.map kernel.img.manifest
+	rm -f *.o *.tmi kfontdata.s kernel.img kernel.img.map kernel.img.manifest

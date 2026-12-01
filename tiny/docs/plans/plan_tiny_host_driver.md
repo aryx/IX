@@ -48,6 +48,10 @@ them, and their comments about the system moved to the Buildfiles.
    is". The font is now chosen by kfont.s's .incbin line (old: `make
    FONT=`), the same on the host and in /src. kernel.img byte for byte
    the same; t-IX's own as, in /src, makes the host's kfont.o.
+   Later replaced (2026-12-01): .incbin made tiny-as's parse and read
+   take a function to read other files. TinyKernel/Buildfile's FONT is
+   now made into kfontdata.s by utils' data2s (Plan 9's), which runs on
+   the host and in /src alike, so tiny-as reads only its own file.
 2. **MEMORY without a build of its own (done).** MEMORY changes only
    /boot/memory, in boot.img, yet MEMORY=segments copied tiny/ to
    _make-segments and built everything there, the Makefile giving

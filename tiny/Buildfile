@@ -72,6 +72,8 @@ AS = ${TINY}as
 LD = ${TINY}ld
 AR = ${TINY}ar
 BUILD = ${TINY}build
+# (utils, for its data2s: the kernel's font)
+UTILITIES = ${TINY}utils
 
 
 #############################################################################
@@ -439,7 +441,8 @@ paint: $CRT runtime/c/draw.o user/paint.o
 # one recipe at a time as the library's does.
 # TinyKernel/kernel.img is made with it.
 kernel: $STDLIB
-	cd TinyKernel && $BUILD ML=^$ML CC=^$CC AS=^$AS LD=^$LD
+	cd TinyKernel && $BUILD ML=^$ML CC=^$CC AS=^$AS LD=^$LD \
+	  UTILITIES=^$UTILITIES
 TinyKernel/kernel.img: kernel
 
 #############################################################################
@@ -455,8 +458,8 @@ TinyKernel/kernel.img: kernel
 # /bin holds the programs. utils is there under each of its names, as a
 # hard link (cat is utils, and so are ls, wc...); emacs is also there as
 # editor, and ed as sam.
-UTILS = [ basename cat cmp cp date du echo grep kill ln ls mkdir mv ps pwd \
-    rm seq sleep sort tail tee test touch walk wc xd
+UTILS = [ basename cat cmp cp data2s date du echo grep kill ln ls mkdir mv \
+    ps pwd rm seq sleep sort tail tee test touch walk wc xd
 
 # /lib holds what a program built on tiny-kernel links, already built
 # here.

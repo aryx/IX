@@ -20,24 +20,41 @@ each were given. With -t, the members' names. In tiny/TinyLibCore/:
   tiny-ld -o prog start.o prog.o stdlib.a
 |}
 
+(*****************************************************************************)
+(* The archive *)
+(*****************************************************************************)
+
+(* a file's bytes *)
+let contents (caps : < Cap.open_in; .. >) (p : Fpath.t) : string =
+  TSys.with_open_in caps (fun ch -> In_channel.input_all ch.ic) p
+
+(* each object under its file's base name, in their order *)
+let archive (caps : < Cap.open_in; .. >) (files : Fpath.t list) : string =
+  files
+  |> List.map (fun (p : Fpath.t) ->
+       (Fpath.to_string (Fpath.base p), contents caps p))
+  |> E.to_archive
+
+let names (bytes : string) : string list =
+  E.of_archive bytes |> List.map fst
+
+(*****************************************************************************)
+(* Entry point *)
+(*****************************************************************************)
+
 let main (caps : < caps; .. >) (argv : string array) : Exit.t =
-  let read f = TSys.with_open_in caps (fun ch -> In_channel.input_all ch.ic) f in
   match List.tl (Array.to_list argv) with
   | ("-h" | "--help") :: _ -> TSys.print caps help; Exit.OK
   | [ "-t"; lib ] ->
       (try
-         read (Fpath.v lib) |> E.of_archive |> List.iter (fun (name, _) ->
-            TSys.print caps (name ^ "\n"));
+         contents caps (Fpath.v lib) |> names
+         |> List.iter (fun name -> TSys.print caps (name ^ "\n"));
          Exit.OK
        with M.Error e -> Exit.Err (lib ^ ": " ^ e))
   | "-o" :: lib :: ((_ :: _) as files) ->
       (try
-         let members : (string (* basename *) * string (* content *)) list =
-           files |> List.map (fun f ->
-             let p = Fpath.v f in
-             Fpath.to_string (Fpath.base p), read p) 
-         in
-         TSys.write_file caps (Fpath.v lib) (E.to_archive members);
+         let bytes = archive caps (List.map Fpath.v files) in
+         TSys.write_file caps (Fpath.v lib) bytes;
          Exit.OK
        with M.Error e -> Exit.Err e)
   | _ -> TSys.eprint caps (usage ^ "   (-h: how)\n"); Exit.Code 2

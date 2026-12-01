@@ -3,10 +3,10 @@
  * -h prints).
  *
  * An archive is its objects, each one preceded by a line with its name
- * and its size (TinyLibMachine's to_archive). tiny-ld links all of
+ * and its size (TinyLibExecutable's to_archive). tiny-ld links all of
  * them, in their order. So a link names a library's units once, as one
  * file (TinyLibCore/stdlib.a, used by every ML program), instead of
- * its 24 objects.
+ * its 25 objects.
  *
  * twin:
  * The twin is mini-ar (linker/tools/Ar.ml), which is Plan 9's ar
@@ -26,6 +26,16 @@
  *   out what nothing reaches. *)
 
 type caps = < Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr >
+
+(* [archive caps files]: the bytes of the library made of the objects
+ * in files, each under its file's base name (x.o for TinyLibCore/x.o),
+ * in their order, as tiny-ar -o writes them. A member's bytes are
+ * copied as they are; TinyLibExecutable.to_archive raises
+ * TinyLibMachine.Error when one is not an object. *)
+val archive : < Cap.open_in; .. > -> Fpath.t list -> string
+
+(* [names bytes]: the members' names, in their order (tiny-ar -t) *)
+val names : string -> string list
 
 (* The arguments are -o lib.a file.o..., or -t lib.a. *)
 val main : < caps; .. > -> string array -> Exit.t

@@ -83,6 +83,25 @@ let percent n total =
 let most (a, n) (b, m) = if n <> m then compare m n else compare a b
 let sorted tbl = List.sort most (Hashtbl.fold (fun k n acc -> (k, n) :: acc) tbl [])
 
+(* The function each count is in, the counts of a function added up,
+ * the most first: see TinyProfiler.mli *)
+let by_function (counts : counts) (kfuncs : E.symbols option)
+    (ufuncs : E.symbols option) (named : E.address)
+    : ((space * string) * int) list =
+  let by = Hashtbl.create 256 in
+  Hashtbl.iter (fun (k : spot) n ->
+    let name =
+      match k.space with
+      | Kernel ->
+          (match kfuncs with Some fs -> find fs k.pc | None -> "(the kernel)")
+      | User when k.base <> named -> "(another program)"
+      | User ->
+          (match ufuncs with
+           | Some fs -> find fs k.pc
+           | None -> "(the program)") in
+    add by (k.space, name) n) counts;
+  sorted by
+
 (*****************************************************************************)
 (* The main *)
 (*****************************************************************************)
@@ -140,16 +159,8 @@ let main (caps : < Cap.stdout; Cap.stderr; Cap.open_in; .. >)
             fst (Hashtbl.fold (fun b n (bb, bn) ->
                 if n > bn || (n = bn && b < bb) then (b, n) else (bb, bn))
               programs (0, -1)) in
-      let kfuncs = functions caps o.kmaps and ufuncs = functions caps o.umaps in
-      (* each count to its function *)
-      let by = Hashtbl.create 256 in
-      Hashtbl.iter (fun (k : spot) n ->
-        let name =
-          match k.space with
-          | Kernel -> if o.kmaps = [] then "(the kernel)" else find kfuncs k.pc
-          | User when k.base <> named -> "(another program)"
-          | User -> if o.umaps = [] then "(the program)" else find ufuncs k.pc in
-        add by (k.space, name) n) counts;
+      let maps fs = if fs = [] then None else Some (functions caps fs) in
+      let funcs = by_function counts (maps o.kmaps) (maps o.umaps) named in
       print (Printf.sprintf "%s instructions: the kernel %s%%, programs %s%%\n"
         (commas total) (percent !kernel total) (percent user total));
       let ran = List.filter (fun (_, n) -> n > 0) (sorted programs) in
@@ -163,7 +174,7 @@ let main (caps : < Cap.stdout; Cap.stderr; Cap.open_in; .. >)
       List.iteri (fun i ((space, name), n) ->
         if i < o.top && n > 0 then
           print (Printf.sprintf "%12s %6s  %s  %s\n" (commas n)
-            (percent n total) (letter space) name)) (sorted by);
+            (percent n total) (letter space) name)) funcs;
       Exit.OK
 
 let () = TSys.main "tiny-prof" main

@@ -172,6 +172,33 @@
  *  - B. Gregg, "The Flame Graph" (CACM, 2016)
  *)
 
+(* Where an instruction ran: in the kernel or in a program, the base of
+ * the window the machine ran it in (a program's partition), and its
+ * address. A profile is the count of each spot. *)
+type space = Kernel | User
+type spot = { space : space; base : TinyLibExecutable.address;
+              pc : TinyLibExecutable.address }
+type counts = (spot, int) Hashtbl.t
+
+(* [read_profile caps file]: a profile's lines, "k|u base pc count" in
+ * hexadecimal but the count (TinyMachineCPU.profile_lines) *)
+val read_profile : < Cap.open_in; .. > -> Fpath.t -> counts
+
+(* [by_function counts kfuncs ufuncs named]: the count of each function,
+ * the most first. A count goes to the label at or before its address
+ * (TinyLibExecutable.find), in the kernel's functions kfuncs or the
+ * program's ufuncs: tiny-ld's maps (-k and -u) read by
+ * TinyLibExecutable.labels, which leaves out a compiler's inner labels,
+ * and a name cleaned (browse for TinyBrowser.f151_browse). The program
+ * is the one whose window is at
+ * named; the others' counts go to "(another program)". Without the
+ * kernel's maps, its counts go to "(the kernel)", and without the
+ * program's, to "(the program)". *)
+val by_function :
+  counts -> TinyLibExecutable.symbols option ->
+  TinyLibExecutable.symbols option -> TinyLibExecutable.address ->
+  ((space * string) * int) list
+
 (* [main] is the program: it takes its arguments (its name first) and
  * says how it exits. *)
 val main :

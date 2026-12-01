@@ -194,7 +194,7 @@ type sections = In_order | Text_first
  * address; where the data starts, with the text first (-n; None in
  * the objects' order, the sections then ignored) *)
 type linked = {
-  image : string;
+  image : Common.blob;
   addresses : (E.label * address) list;
   data_start : address option;
 }
@@ -242,7 +242,7 @@ let aout_magic = 0x7a0ce5
  * 0407 and 0410, the magic number says the layout *)
 let aout_split = 0x7a0ce6
 
-let aout (memory : int) (l : linked) : string =
+let aout (memory : int) (l : linked) : Common.blob =
   let words =
     match l.data_start with
     | Some d -> [ aout_split; String.length l.image; memory; d ]
@@ -271,7 +271,7 @@ let label_lines (ls : (E.label * address) list) : string =
 let map (l : linked) : string = label_lines l.addresses
 
 (* the output file's bytes *)
-let contents (out : output) (l : linked) : string =
+let contents (out : output) (l : linked) : Common.blob =
   match out with
   | Image -> l.image
   | Aout memory -> aout memory l

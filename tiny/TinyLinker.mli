@@ -117,7 +117,7 @@ type address = int                    (* in the image, from 0 *)
 (* addresses is sorted by address (for -map and -s). data_start is None
  * unless the text comes first (-n). *)
 type linked = {
-  image : string;
+  image : Common.blob;
   addresses : (TinyLibExecutable.label * address) list;
   data_start : address option;
 }
@@ -130,7 +130,7 @@ type linked = {
  *       | read       an object's lines, or each object's of an archive,
  *                    with its name and how it was taken
  *       | link       linked: the image and the labels' addresses
- *       | contents   string: the image, or an a.out (output)
+ *       | contents   Common.blob: the image, or an a.out (output)
  *     x              (and x.map, the lines of map, and x.manifest, the
  *                    objects read and their sources, with -map)
  *
@@ -151,7 +151,7 @@ val link : sections -> TinyLibMachine.obj list -> linked
  * has a fourth word that holds it, and a different magic number. *)
 type output = Image | Aout of int | Aout_labels of int
 
-val contents : output -> linked -> string
+val contents : output -> linked -> Common.blob
 
 (* One line per label, with its address in hexadecimal, sorted by
  * address. *)

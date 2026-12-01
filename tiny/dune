@@ -120,6 +120,7 @@
  (name tiny_lib_machine)
  (wrapped false)
  (modules TinyLibMachine TinyLibExecutable)
+ (libraries ix_common)
  ; (the objects' show_line, tiny-ld -debug's)
  (preprocess (pps ppx_deriving.show)))
 

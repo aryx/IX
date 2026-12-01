@@ -5,6 +5,8 @@
 
 let ( ||| ) o default = match o with Some x -> x | None -> default
 
+type blob = string
+
 exception Error of string
 
 let error s = raise (Error s)

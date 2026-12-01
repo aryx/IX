@@ -58,8 +58,8 @@ EOT
     || { echo "FAIL $name: the generators"; failures=$((failures + 1)); return; }
   cp $ROOT/lib_core/parsing/*.ml $ROOT/lib_core/parsing/*.mli $d/mini/
   for v in ref mini; do
-    (cd $d/$v && ocamlfind ocamlopt -w -a -I $B/lib_core/commons/.ix_core.objs/byte -I $B/lib_core/commons/.ix_core.objs/native -o dump.exe \
-       $([ $v = mini ] && echo Lexing.mli Lexing.ml Parsing.mli Parsing.ml) $B/lib_core/commons/.ix_core.objs/native/common.cmx \
+    (cd $d/$v && ocamlfind ocamlopt -w -a -I $B/lib_core/commons/.ix_common.objs/byte -I $B/lib_core/commons/.ix_common.objs/native -o dump.exe \
+       $([ $v = mini ] && echo Lexing.mli Lexing.ml Parsing.mli Parsing.ml) $B/lib_core/commons/.ix_common.objs/native/common.cmx \
        $(for f in $before; do basename $f; done) Parser.mli Parser.ml Lexer.ml dump.ml 2> err.txt) \
       || { echo "FAIL $name: OCaml on the $v parser: $(head -5 $d/$v/err.txt)"; failures=$((failures + 1)); return; }
     local t0=$(date +%s%N); $d/$v/dump.exe "$@" 2>&1 | sed 's/ exception: Parser\.[A-Za-z.]*Error at / exception: a syntax error at /' > $d/$v.txt; eval "ms_$v=$(( ($(date +%s%N) - t0) / 1000000 ))"

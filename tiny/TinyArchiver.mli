@@ -32,10 +32,10 @@ type caps = < Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr >
  * in their order, as tiny-ar -o writes them. A member's bytes are
  * copied as they are; TinyLibExecutable.to_archive raises
  * TinyLibMachine.Error when one is not an object. *)
-val archive : < Cap.open_in; .. > -> Fpath.t list -> string
+val archive : < Cap.open_in; .. > -> Fpath.t list -> Common.blob
 
 (* [names bytes]: the members' names, in their order (tiny-ar -t) *)
-val names : string -> string list
+val names : Common.blob -> string list
 
 (* The arguments are -o lib.a file.o..., or -t lib.a. *)
 val main : < caps; .. > -> string array -> Exit.t

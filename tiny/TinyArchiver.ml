@@ -25,17 +25,17 @@ each were given. With -t, the members' names. In tiny/TinyLibCore/:
 (*****************************************************************************)
 
 (* a file's bytes *)
-let contents (caps : < Cap.open_in; .. >) (p : Fpath.t) : string =
+let contents (caps : < Cap.open_in; .. >) (p : Fpath.t) : Common.blob =
   TSys.with_open_in caps (fun ch -> In_channel.input_all ch.ic) p
 
 (* each object under its file's base name, in their order *)
-let archive (caps : < Cap.open_in; .. >) (files : Fpath.t list) : string =
+let archive (caps : < Cap.open_in; .. >) (files : Fpath.t list) : Common.blob =
   files
   |> List.map (fun (p : Fpath.t) ->
        (Fpath.to_string (Fpath.base p), contents caps p))
   |> E.to_archive
 
-let names (bytes : string) : string list =
+let names (bytes : Common.blob) : string list =
   E.of_archive bytes |> List.map fst
 
 (*****************************************************************************)

@@ -51,7 +51,7 @@ check() {
   cp $ROOT/lib_core/parsing/Lexing.ml $ROOT/lib_core/parsing/Lexing.mli $d/mini/
   for v in ref mini; do
     # Start after the lexer, which it names
-    (cd $d/$v && cp ../Start.ml . && ocamlfind ocamlopt -w -a -I $B/lib_core/commons/.ix_core.objs/byte -o dump.exe \
+    (cd $d/$v && cp ../Start.ml . && ocamlfind ocamlopt -w -a -I $B/lib_core/commons/.ix_common.objs/byte -o dump.exe \
        $([ $v = mini ] && echo Lexing.mli Lexing.ml) $(for f in $extra; do basename $f; done) Parser.ml Lexer.ml Start.ml dump.ml 2> err.txt) \
       || { echo "FAIL $name: OCaml on the $v lexer: $(head -3 $d/$v/err.txt)"; failures=$((failures + 1)); return; }
     local t0=$(date +%s%N); $d/$v/dump.exe "$@" > $d/$v.txt 2>&1; eval "ms_$v=$(( ($(date +%s%N) - t0) / 1000000 ))"

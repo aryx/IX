@@ -8,4 +8,4 @@
 (library
  (name ix_graphics_images)
  (wrapped false)
- (libraries ix_strings ix_graphics_core ix_compression))
+ (libraries ix_common ix_graphics_core ix_compression))

@@ -14,7 +14,7 @@
  (name tiny_browser_parts)
  (wrapped false)
  (modules Strings Charset Tokens Lines Html Url Http)
- (libraries ix_strings))
+ (libraries ix_common))
 
 ; its screen: what it shows, drawn by TinyLibGUI's and the
 ; kernel's drawing messages (apart from the parts above, which the wire's

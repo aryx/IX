@@ -34,7 +34,7 @@ let coloured () =
   let probe = Marshal.to_string (Array.make 8 0) [ Marshal.No_sharing ] in
   Char.code probe.[23] land 3 <> 0
 
-let plain (s : string) : string =
+let plain (s : Common.blob) : Common.blob =
   if not (coloured ()) then s
   else begin
     let b = Bytes.of_string s in
@@ -67,7 +67,7 @@ let plain (s : string) : string =
 
 (* (the compile's flags a line after the magic one, a word each: the
  * names have no blank) *)
-let to_object (flags : string list) (lines : M.line list) =
+let to_object (flags : string list) (lines : M.obj) : Common.blob =
   magic ^ String.concat " " flags ^ "\n" ^ plain (Marshal.to_string lines [ Marshal.No_sharing ])
 let flags_line (s : string) : int =
   if not (starts s magic) then
@@ -75,9 +75,9 @@ let flags_line (s : string) : int =
   match String.index_from_opt s (String.length magic) '\n' with
   | Some i -> i
   | None -> M.error "an object cut short"
-let of_object (s : string) : M.line list =
+let of_object (s : Common.blob) : M.obj =
   Marshal.from_string s (flags_line s + 1)
-let flags_of_object (s : string) : string list =
+let flags_of_object (s : Common.blob) : string list =
   let n = String.length magic in
   List.filter (fun w -> w <> "") (String.split_on_char ' ' (String.sub s n (flags_line s - n)))
 
@@ -86,8 +86,8 @@ let flags_of_object (s : string) : string list =
  * 60 bytes, a name, a date, an owner, a mode and a size, the name and
  * the size here) *)
 let archive_magic = "tiny-archive 1\n"
-let is_archive (s : string) = starts s archive_magic
-let to_archive (members : (string * string) list) : string =
+let is_archive (s : Common.blob) = starts s archive_magic
+let to_archive (members : (string * Common.blob) list) : Common.blob =
   archive_magic
   ^ String.concat ""
       (List.map (fun (name, o) ->
@@ -96,7 +96,7 @@ let to_archive (members : (string * string) list) : string =
            M.error (name ^ ": a member's name has no blank");
          name ^ " " ^ string_of_int (String.length o) ^ "\n" ^ o)
          members)
-let of_archive (s : string) : (string * string) list =
+let of_archive (s : Common.blob) : (string * Common.blob) list =
   if not (is_archive s) then M.error "not an archive";
   let rec from i =
     if i >= String.length s then []

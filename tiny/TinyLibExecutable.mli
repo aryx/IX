@@ -21,9 +21,9 @@
  * compile's flags (tiny-cc's -I: what a reader of its source needs, as
  * tiny-ld's manifest says); of_object raises TinyLibMachine.Error on
  * bytes that are not an object, or on an object of an older format. *)
-val to_object : string list -> TinyLibMachine.obj -> string
-val of_object : string -> TinyLibMachine.obj
-val flags_of_object : string -> string list
+val to_object : string list -> TinyLibMachine.obj -> Common.blob
+val of_object : Common.blob -> TinyLibMachine.obj
+val flags_of_object : Common.blob -> string list
 
 (* [plain bytes] is a marshalled value's bytes made the same whichever
  * Marshal wrote them: OCaml 5's sets two bits in a large block's
@@ -31,14 +31,14 @@ val flags_of_object : string -> string list
  * cleared. to_object's bytes are plain; tiny-ml uses it for a unit's
  * interface. So what the host's tools write and what the same tools
  * write on tiny-machine are the same bytes, with OCaml 4 and 5. *)
-val plain : string -> string
+val plain : Common.blob -> Common.blob
 
 (* An archive is a library: named objects in order, all of which tiny-ld
  * links. TinyLibMachine.Error is raised when a member is not an object,
  * a name has a blank, or the bytes are not an archive. *)
-val is_archive : string -> bool
-val to_archive : (string * string) list -> string
-val of_archive : string -> (string * string) list
+val is_archive : Common.blob -> bool
+val to_archive : (string * Common.blob) list -> Common.blob
+val of_archive : Common.blob -> (string * Common.blob) list
 
 (*****************************************************************************)
 (* The symbols *)

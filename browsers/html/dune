@@ -6,4 +6,4 @@
  (preprocess (action (run %{bin:mini-ml} -pp %{input-file})))
  (preprocessor_deps (source_tree .))
  (wrapped false)
- (libraries ix_strings))
+ (libraries ix_common))

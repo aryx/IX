@@ -26,16 +26,17 @@ let main (caps : < caps; .. >) (argv : string array) : Exit.t =
   | ("-h" | "--help") :: _ -> TSys.print caps help; Exit.OK
   | [ "-t"; lib ] ->
       (try
-         List.iter (fun (name, _) -> TSys.print caps (name ^ "\n"))
-           (E.of_archive (read (Fpath.v lib)));
+         read (Fpath.v lib) |> E.of_archive |> List.iter (fun (name, _) ->
+            TSys.print caps (name ^ "\n"));
          Exit.OK
        with M.Error e -> Exit.Err (lib ^ ": " ^ e))
-  | "-o" :: lib :: (_ :: _ as files) ->
+  | "-o" :: lib :: ((_ :: _) as files) ->
       (try
-         let members =
-           List.map (fun f ->
+         let members : (string (* basename *) * string (* content *)) list =
+           files |> List.map (fun f ->
              let p = Fpath.v f in
-             Fpath.to_string (Fpath.base p), read p) files in
+             Fpath.to_string (Fpath.base p), read p) 
+         in
          TSys.write_file caps (Fpath.v lib) (E.to_archive members);
          Exit.OK
        with M.Error e -> Exit.Err e)

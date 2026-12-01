@@ -298,17 +298,17 @@ let parse (text : string) : M.line list =
 let at (file : string) n e = M.error (file ^ ":" ^ string_of_int n ^ ": " ^ e)
 
 (* See TinyAssembler.mli *)
-type text = (int * M.line list) list
+type program = (M.line * int) list
 
-(* A file's text as lines of assembly (parse, above): each
- * line of text, its number from 1, and its lines (none for a blank
- * one, a comment). *)
-let read (chan : Chan.i) : text =
+(* A file's text parsed (parse, above), line by line: each line of
+ * text gives its lines, each with the line's number from 1 *)
+let read (chan : Chan.i) : program =
   In_channel.input_all chan.ic
   |> String.split_on_char '\n'
   |> List.mapi (fun i text ->
-    try i + 1, parse text
+    try List.map (fun l -> (l, i + 1)) (parse text)
     with M.Error e -> at (Chan.origin chan) (i + 1) e)
+  |> List.concat
 
 (*****************************************************************************)
 (* Write object *)
@@ -322,14 +322,12 @@ let write (chan : Chan.o) (items : M.obj) : unit =
 (* Encode (assemble) *)
 (*****************************************************************************)
 
-(* The lines' object (TinyLibMachine's assemble), each text line's
- * lines encoded first, so that an error is said with its file and
- * line *)
-let encode (file : Fpath.t) (lines : text) : M.obj =
-  lines
-  |> List.concat_map (fun (n, ls) ->
-       try List.map M.encode_line ls
-       with M.Error e -> at (Fpath.to_string file) n e)
+(* The program's object (TinyLibMachine's assemble), each line encoded
+ * first, so that an error is said with its file and line *)
+let encode (file : Fpath.t) (prog : program) : M.obj =
+  prog
+  |> List.map (fun (l, n) ->
+       try M.encode_line l with M.Error e -> at (Fpath.to_string file) n e)
   |> M.assemble
 
 (*****************************************************************************)
@@ -337,18 +335,17 @@ let encode (file : Fpath.t) (lines : text) : M.obj =
 (*****************************************************************************)
 
 let main (caps : < caps; .. >) (argv : string array) : Exit.t =
-  (* the pipeline: a path, its channel, the lines, the object's lines,
-   * the object's channel *)
+  (* the pipeline: a path, its channel, the program, the object, the
+   * object's channel *)
   let assemble_to (f : Fpath.t) (out : Fpath.t) : Exit.t =
-    let lines = TSys.with_open_in caps read f in
-    let obj = encode f lines in
+    let prog = TSys.with_open_in caps read f in
+    let obj = encode f prog in
     TSys.with_open_out caps (fun ch -> write ch obj) out;
     Exit.OK in
   (* -S: the lines read, printed *)
   let listing (f : Fpath.t) : Exit.t =
     TSys.with_open_in caps read f
-    |> List.iter (fun (_, ls) ->
-      List.iter (fun l -> TSys.print caps (M.print_line l)) ls);
+    |> List.iter (fun (l, _) -> TSys.print caps (M.print_line l));
     Exit.OK in
   (* x.s's object: x.o, here *)
   let default f = Fpath.set_ext ".o" (Fpath.base f) in

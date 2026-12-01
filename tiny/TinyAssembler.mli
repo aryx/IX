@@ -163,9 +163,9 @@ type caps = < Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr >
  *
  *     x.s           Fpath.t
  *       | opened    Chan.i
- *       | read      (int * TinyLibMachine.line list) list: for each line
- *       |           of text, its number and its lines (from parse)
- *       | encode    TinyLibMachine.line list, the object
+ *       | read      program: the parsed lines, each with its line's
+ *       |           number (from parse)
+ *       | encode    TinyLibMachine.obj, the object
  *       | write     Chan.o, marshalled
  *     x.o
  *
@@ -179,24 +179,27 @@ type caps = < Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr >
  * Raises TinyLibMachine.Error. *)
 val parse : string -> TinyLibMachine.line list
 
-(* A text: each line of text, numbered from 1, with the lines that parse
- * made of it (none for a blank line or a comment). *)
-type text = (int * TinyLibMachine.line list) list
+(* A program: the assembly parsed, its AST. Each line that parse made
+ * comes with the number of the line of text it came from, from 1 (a
+ * line of text gives none when blank or a comment, and several for
+ * labels before an instruction), as xix's Ast_asm.lines and m-ix's
+ * Asm.obj items pair each line with its line. *)
+type program = (TinyLibMachine.line * int) list
 
 (* [read chan]: an error is reported with the file (Chan.origin) and the
  * line. *)
-val read : Chan.i -> text
+val read : Chan.i -> program
 
-(* [encode file text] turns a text into an object (TinyLibMachine.obj):
+(* [encode file prog] turns a program into an object (TinyLibMachine.obj):
  * one list of lines in the file's order, with an Align 4 first
  * (TinyLibMachine's assemble), where each instruction and each piece of
  * data has become a Chunk, its bytes, with a reloc where a label's
  * address goes. A Label, an Align, a Space or a section stays as it is,
- * because the link places them. The numbers of the text's lines only
- * serve the errors, which say "file:n: ...". So
+ * because the link places them. The lines' numbers only serve the
+ * errors, which say "file:n: ...". So
  *
- *     (3, [ Label "loop"; Instr (addi r1, r1, -1) ])
- *     (4, [ Branch_to (bne r1, r0, "loop") ])
+ *     (Label "loop", 3); (Instr (addi r1, r1, -1), 3);
+ *     (Branch_to (bne r1, r0, "loop"), 4)
  *
  * becomes
  *
@@ -204,7 +207,7 @@ val read : Chan.i -> text
  *     Chunk (the word 31100000, (0, Pc, Name "loop"))
  *
  * and the link writes the branch's offset into the second word's 0. *)
-val encode : Fpath.t -> text -> TinyLibMachine.obj
+val encode : Fpath.t -> program -> TinyLibMachine.obj
 
 (* The object is marshalled by TinyLibExecutable.to_object, which is the
  * form tiny-ld reads. *)

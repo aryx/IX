@@ -72,8 +72,16 @@
  *   size depends on where a label is (there are no short and long
  *   branches: a branch reaches 128 KB, and la reaches any address). So
  *   the assembler never waits for the link to know how big a word is,
- *   and the link never moves anything it placed: Szymanski's problem
- *   does not arise.
+ *   and the link never moves anything it placed. On a machine with
+ *   short and long branches (the 68020, x86), a branch's size depends
+ *   on how far its target is, and that distance depends on the sizes
+ *   of the instructions in between. The sizes and the addresses then
+ *   depend on each other, and the layout is redone until no branch
+ *   grows. Szymanski studied this problem ("span-dependent
+ *   instructions", in the references below) and showed that finding
+ *   the smallest layout is NP-complete in general. m-ix's
+ *   linker/Arm.mli (its road-not-taken: paragraph) tells how Plan 9's
+ *   loaders meet it, and why a machine with one size avoids it.
  * - {b An operand tells its kind as soon as it is read.} [instruction]
  *   builds each word with a function of what its operands resolve to,
  *   given the kind of place. A number resolves at once; a label
@@ -168,18 +176,19 @@ type caps = < Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr >
  * directive (.word a, b gives one Word for each). A ; starts a comment.
  * .incbin "file" is the file's bytes, as one Ascii line: incbin reads
  * them. Raises TinyLibMachine.Error. *)
-val parse : (string -> string) -> string -> TinyLibMachine.line list
+val parse : (Fpath.t -> string) -> string -> TinyLibMachine.line list
 
 (* [read contents chan]: each line of text is numbered from 1, with its
  * lines; a blank line or a comment has none. An error is reported with
  * the file (Chan.origin) and the line. A .incbin's file is read by
- * contents, its name relative to the .s file's directory. *)
+ * contents, its name relative to the .s file's directory (the current
+ * one when chan is not a file), unless the name is absolute. *)
 val read :
-  (string -> string) -> Chan.i -> (int * TinyLibMachine.line list) list
+  (Fpath.t -> string) -> Chan.i -> (int * TinyLibMachine.line list) list
 
 (* [encode file lines]: errors are reported with the name file. *)
 val encode :
-  string -> (int * TinyLibMachine.line list) list -> TinyLibMachine.line list
+  Fpath.t -> (int * TinyLibMachine.line list) list -> TinyLibMachine.line list
 
 (* The object is marshalled by TinyLibExecutable.to_object, which is the
  * form tiny-ld reads. *)

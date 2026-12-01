@@ -206,7 +206,7 @@ let unescape s =
   go 0; Buffer.contents b
 
 (* [incbin] gives a file's bytes, by the name a .incbin line says *)
-let directive (incbin : string -> string) (d : string) (args : string)
+let directive (incbin : Fpath.t -> string) (d : string) (args : string)
     : M.line list =
   match d with
   | ".word" ->
@@ -228,7 +228,9 @@ let directive (incbin : string -> string) (d : string) (args : string)
       let s = unescape (String.sub a 1 (String.length a - 2)) in
       [ M.Ascii (match d with
           | ".asciz" -> s ^ "\000"
-          | ".incbin" -> incbin s
+          | ".incbin" ->
+              if s = "" then M.error ".incbin needs a file";
+              incbin (Fpath.v s)
           | _ -> s) ]
   | ".space" -> [ M.Space (int_of_string (String.trim args)) ]
   | ".align" -> [ M.Align (int_of_string (String.trim args)) ]
@@ -238,7 +240,7 @@ let directive (incbin : string -> string) (d : string) (args : string)
   | _ -> M.error ("unknown directive " ^ d)
 
 (* a line: labels, then an instruction or a directive; ; starts a comment *)
-let parse (incbin : string -> string) (text : string) : M.line list =
+let parse (incbin : Fpath.t -> string) (text : string) : M.line list =
   let text = match String.index_opt text ';' with
     | Some i when not (String.contains (String.sub text 0 i) '"') ->
         String.sub text 0 i
@@ -279,11 +281,12 @@ let at (file : string) n e = M.error (file ^ ":" ^ string_of_int n ^ ": " ^ e)
  * line of text, its number from 1, and its lines (none for a blank
  * one, a comment). [contents] reads a file that a .incbin names, found
  * from the .s file's directory, as C's #include "x". *)
-let read (contents : string -> string) (chan : Chan.i)
+let read (contents : Fpath.t -> string) (chan : Chan.i)
     : (int * M.line list) list =
-  let dir = Filename.dirname (Chan.origin chan) in
-  let incbin f =
-    contents (if Filename.is_relative f then Filename.concat dir f else f) in
+  let dir = match chan.origin with
+    | Chan.File p -> Fpath.parent p
+    | _ -> Fpath.v "." in
+  let incbin f = contents (Fpath.append dir f) in
   In_channel.input_all chan.ic
   |> String.split_on_char '\n'
   |> List.mapi (fun i text ->
@@ -293,11 +296,12 @@ let read (contents : string -> string) (chan : Chan.i)
 (* The lines' object (TinyLibMachine's assemble), each text line's
  * lines encoded first, so that an error is said with its file and
  * line *)
-let encode (file : string) (lines : (int * M.line list) list)
+let encode (file : Fpath.t) (lines : (int * M.line list) list)
     : M.line list =
   M.assemble
     (List.concat_map (fun (n, ls) ->
-       try List.map M.encode_line ls with M.Error e -> at file n e) lines)
+       try List.map M.encode_line ls
+       with M.Error e -> at (Fpath.to_string file) n e) lines)
 
 (* the object written, marshalled (TinyLibMachine's to_object) *)
 let write (chan : Chan.o) (items : M.line list) : unit =
@@ -310,12 +314,12 @@ let write (chan : Chan.o) (items : M.line list) : unit =
 let main (caps : < caps; .. >) (argv : string array) : Exit.t =
   (* the pipeline: a path, its channel, the lines, the object's lines,
    * the object's channel *)
-  let contents (f : string) : string =
-    TSys.with_open_in caps (fun ch -> In_channel.input_all ch.ic) (Fpath.v f) in
+  let contents (f : Fpath.t) : string =
+    TSys.with_open_in caps (fun ch -> In_channel.input_all ch.ic) f in
   let read = read contents in
   let assemble_to (f : Fpath.t) (out : Fpath.t) : Exit.t =
     let lines = TSys.with_open_in caps read f in
-    let obj = encode (Fpath.to_string f) lines in
+    let obj = encode f lines in
     TSys.with_open_out caps (fun ch -> write ch obj) out;
     Exit.OK in
   (* -S: the lines read, printed *)

@@ -192,7 +192,12 @@ let instruction (name : string) (operands : string list) : M.line =
 (* parsing directives *)
 (* ----------------------------------------------------------------*)
 
-(* a string's escapes: backslash and n, t or 0, or the character *)
+(* a string's escapes undone, the inverse of TinyLibMachine.quoted():
+ * backslash and n, t or 0, or the character after it as itself
+ *
+ *     unescape {|a\tb\n\0|}     "a", a tab, "b", a newline, a 0 byte
+ *     unescape {|say \"hi\"|}   {|say "hi"|}
+ *     unescape {|a\\b \q|}      {|a\b q|}  *)
 let unescape (s : string) : string =
   let b = Buffer.create (String.length s) in
   let rec go i =
@@ -236,7 +241,7 @@ let directive (d : string) (operands : string) : M.line list =
 (* parsing entry point *)
 (* ----------------------------------------------------------------*)
 
-(* a line: labels, then an instruction or a directive; ; starts a comment *)
+(* a line: labels, then an instruction or a directive; ';' starts a comment *)
 let parse (text : string) : M.line list =
   let text = match String.index_opt text ';' with
     | Some i when not (String.contains (String.sub text 0 i) '"') ->

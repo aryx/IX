@@ -64,6 +64,8 @@ refused "li r1, 99999999999999999999" "not a number: 99999999999999999999"
 refused "li r1, 12a" "not a number: 12a"
 refused "li r1, 0x" "not a number: 0x"
 refused ".byte foo" ".byte takes numbers"
+refused ".space ten" "not a number: ten"
+refused ".align x4" "not a number: x4"
 [ "$(printf '\tli r1, _1\n' > $W/r.s; $TAS -S $W/r.s)" = "$(printf '\tla\tr1, _1')" ] \
   || { echo "FAIL TinyAssembler: _1 not a label"; exit 1; }
 echo "ok TinyAssembler: numbers refused, each with its message; _1 a label"

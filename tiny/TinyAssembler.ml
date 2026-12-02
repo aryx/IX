@@ -210,6 +210,13 @@ let unescape (s : string) : string =
       else (Buffer.add_char b s.[i]; go (i + 1)) in
   go 0; Buffer.contents b
 
+(* .space's and .align's number of bytes (not int_of_string, whose
+ * Failure would say neither the file nor the line) *)
+let count (s : string) : int =
+  match number (String.trim s) with
+  | Some n -> int_of n
+  | None -> M.error ("not a number: " ^ String.trim s)
+
 let directive (d : string) (operands : string) : M.line list =
   match d with
   | ".word" ->
@@ -230,8 +237,8 @@ let directive (d : string) (operands : string) : M.line list =
       then M.error ("not a string: " ^ a);
       let s = unescape (String.sub a 1 (String.length a - 2)) in
       [ M.Ascii (if d = ".asciz" then s ^ "\000" else s) ]
-  | ".space" -> [ M.Space (int_of_string (String.trim operands)) ]
-  | ".align" -> [ M.Align (int_of_string (String.trim operands)) ]
+  | ".space" -> [ M.Space (count operands) ]
+  | ".align" -> [ M.Align (count operands) ]
   | ".piece" -> [ M.Piece ]
   | ".text" -> [ M.SectionCode ]
   | ".data" -> [ M.SectionData ]
@@ -277,7 +284,8 @@ let parse (text : string) : M.line list =
 (*****************************************************************************)
 
 (* an error at a file's line *)
-let at (file : string) n e = M.error (file ^ ":" ^ string_of_int n ^ ": " ^ e)
+let at (file : string) (n : int) (e : string) : 'a =
+  M.error (file ^ ":" ^ string_of_int n ^ ": " ^ e)
 
 (* See TinyAssembler.mli *)
 type program = (M.line * int) list

@@ -60,24 +60,17 @@ let lex (s : string) : (token * int) array =
          | _ -> error (Printf.sprintf "line %d: bad escape \\%s" !line ddd))
     | c -> Char.code c, i + 1
   in
+  (* a comment ends at the first star and parenthesis that close it,
+   * nested comments counted, whatever is between: OCaml skips a string
+   * inside a comment, so that its closing pair in the string ends
+   * nothing; tiny-ml does not, and such a comment is written without
+   * it (18 lines fewer, the rules for strings and quoted strings) *)
   let rec comment i depth =
     if i + 1 >= n then error "unterminated comment"
     else if s.[i] = '*' && s.[i + 1] = ')' then
       if depth = 1 then i + 2 else comment (i + 2) (depth - 1)
     else if s.[i] = '(' && s.[i + 1] = '*' then comment (i + 2) (depth + 1)
-    (* a string in a comment is skipped whole, as OCaml does, so that a
-     * comment's end in it does not end the comment; and so is the
-     * character '"', which would start one *)
-    else if s.[i] = '"' then comment (in_string (i + 1)) depth
-    else if s.[i] = '\'' && i + 2 < n && s.[i + 1] = '"' && s.[i + 2] = '\''
-    then comment (i + 3) depth
     else (if s.[i] = '\n' then incr line; comment (i + 1) depth)
-  (* the index after the string's closing quote *)
-  and in_string i =
-    if i >= n then error "unterminated string in a comment"
-    else if s.[i] = '"' then i + 1
-    else if s.[i] = '\\' then in_string (i + 2)
-    else (if s.[i] = '\n' then incr line; in_string (i + 1))
   in
   let rec go i =
     if i < n then

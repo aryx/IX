@@ -1,6 +1,8 @@
 (* strings and characters *)
-(* a string in a comment, "with a comment's end *) in it", and the
- * character '"', are skipped whole, as OCaml does *)
+(* a comment with the character '"', a "string", a {|quoted one|}
+ * and a nested (* comment *): tiny-ml ends a comment at its first
+ * closing pair whatever is in it, a string too (TinyML.mli's "Left
+ * out"), so a test kept for all compilers has none inside a string *)
 let rec repeat s n = if n = 0 then "" else s ^ repeat s (n - 1)
 let rev s =
   let n = String.length s in

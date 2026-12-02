@@ -142,10 +142,10 @@ let () =
         (spans ours) (spans (regex_spans p s)))
       twin_texts) twin_patterns
 
-(* "(a*)*b" on a line of n letters a and no b: a backtracker without a
- * memo tries every way of cutting the line, 2^n; with it, the pattern's
- * size times the line's length. 3,000: under a second here, never
- * ending without the memo. *)
+(* the pattern below, a group of a's starred then b, on a line of n
+ * letters a and no b: a backtracker without a memo tries every way of
+ * cutting the line, 2^n; with it, the pattern's size times the line's
+ * length. 3,000: under a second here, never ending without the memo. *)
 let () =
   let line = String.make 3000 'a' in
   let t = Sys.time () in

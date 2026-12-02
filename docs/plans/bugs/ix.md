@@ -757,3 +757,21 @@ digit first, after the sign and the base; std.ml has the six cases.
 
 Not fixed, seen then: TinyLibCore's int_of_string reads no underscore
 at all (`"1_0"` is None, OCaml's 10).
+
+## tiny-ml: a {|...|} in a comment not skipped (2026-12-02, fixed by less)
+
+Found writing TinyAssembler.unescape's examples, `{|say \"hi\"|}` in
+its comment: dune built it, tiny-ml said "TinyAssembler.ml:
+unterminated comment" (make test's "t-IX built by its own tools").
+OCaml's lexer skips a string in a comment, "..." and {|...|} alike, so
+that a comment's end or a quote in it ends nothing; tiny-ml's skipped
+"..." only, and the quote inside the {|...|} started a string that ran
+to the file's end. Reproduce: a comment (* {|a " b|} *) before any
+code, compiled by tiny-ml. Fixed by reading less (the author: "I
+think it's worth rewriting the few places using *) instead a
+string"): TinyML/Lexer's comment ends at its first closing pair,
+nesting counted, whatever is in it, strings no longer skipped (18
+lines fewer; TinyML.mli's "Left out" says so). Two comments had the
+pair inside a string: languages/ml/tests/tiny/strings.ml's (the case
+of the rule dropped) and TinyLibRegex_tests/Cases.ml's, rewritten; a
+scan of the 301 files tiny-ml reads, by both rules, finds no other.

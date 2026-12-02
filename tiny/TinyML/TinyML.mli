@@ -131,7 +131,9 @@
  * - Left out: modules inside modules, types inside them, functors,
  *   floats, labeled arguments, objects, or-patterns that bind names,
  *   character ranges and inline records. The tools and the toolchain
- *   were rewritten without them.
+ *   were rewritten without them. And a string inside a comment is not
+ *   read as one: the comment ends at its first closing pair, even
+ *   within quotes, where OCaml reads past it.
  *
  * The behavior follows ocaml-light's arm64 ocamlopt, which was the
  * contract, quirks included (plan_tiny_self_hosting.md removes the

@@ -4,7 +4,7 @@ analyzers/tests/comments/kinds/Kinds.ml:3: comment: See Nowhere.mli, there is no
 analyzers/tests/comments/kinds/Kinds.mli:29: comment: Nounit.f(): no unit Nounit found
 analyzers/tests/comments/kinds/Kinds.mli:29: comment: Other.gone() is not in analyzers/tests/comments/kinds/Other.mli
 analyzers/tests/comments/kinds/Kinds.mli:32: comment: Other.value(), not a function in analyzers/tests/comments/kinds/Other.mli
-analyzers/tests/comments/kinds/Kinds.mli:37: comment: Other.gone# is not in analyzers/tests/comments/kinds/Other.mli
-analyzers/tests/comments/kinds/Kinds.mli:37: comment: Other.t#b is not in analyzers/tests/comments/kinds/Other.mli
+analyzers/tests/comments/kinds/Kinds.mli:38: comment: Other.gone# is not in analyzers/tests/comments/kinds/Other.mli
+analyzers/tests/comments/kinds/Kinds.mli:38: comment: Other.t#b is not in analyzers/tests/comments/kinds/Other.mli
 analyzers/tests/comments/kinds/Kinds.mli:6: comment: [renamed ...], no val renamed under it
 analyzers/tests/comments/kinds/Kinds.mli:9: comment: [too_many ...] gives 3 arguments, too_many takes 1

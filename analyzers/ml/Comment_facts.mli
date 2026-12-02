@@ -12,8 +12,9 @@
  *
  *   comment_ref('tiny/TinyArchiver.mli', 36, 'TinyLibExecutable',
  *               'TinyLibExecutable.to_archive').
- *   unit_found('TinyLibExecutable', 'tiny/TinyLibExecutable.mli').
- *   declared('TinyLibExecutable.to_archive').
+ *   unit_found('tiny/TinyArchiver.mli', 'TinyLibExecutable',
+ *              'tiny/TinyLibExecutable.mli').
+ *   declared('tiny/TinyLibExecutable.mli', 'TinyLibExecutable.to_archive').
  *
  *   (* [archive caps files]: the archive of the objects in files, ... *)
  *   val archive : < Cap.open_in; .. > -> Fpath.t list -> archive
@@ -27,10 +28,9 @@
  * where the compiler would: beside the comment's file, then in the
  * program's directories, its library's; else anywhere in the project
  * (a comment may name a unit its program does not link: Mini_opti's
- * See Vorbis.mli). Its names are its .mli's (a
- * module's inside as M.Sub.f), or its .ml's toplevel ones when it has
- * no .mli; and a file's own unit's .ml names (own_name), the private
- * ones a comment of its own may name too.
+ * See Vorbis.mli). Its names are its .mli's and its .ml's (a module's
+ * inside as M.Sub.f): a comment may name a private function, its own
+ * unit's or another's (KCalls.with_room()).
  *
  * Only the qualified names: a bare f() or t# is as often C's (Plan 9's
  * alloc()) or another tool's as the file's own. A name with a space

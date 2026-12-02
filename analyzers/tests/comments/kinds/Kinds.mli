@@ -30,7 +30,8 @@ val remove : int -> int
  * names no unit, reported; Kinds.helper(), the unit's own private one,
  * is there; Other.gone () with a space is code quoted, not a name;
  * Other.Sub.inner() is in a module of Other's; Other.value() is no
- * function, reported *)
+ * function, reported; Other.hidden() is in Other.ml alone, a private
+ * one, there *)
 val refs : unit
 
 (* Other.t# and Other.opaque# are types there, Other.t#a a field;

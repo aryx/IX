@@ -243,9 +243,6 @@ let names (caps : < Cap.open_in; .. >) (u : string) (file : string) : names =
       | Ok (Ast.Structure s) -> str_names (u ^ ".") s
       | Error m -> Logs.info (fun l -> l "comments: not read: %s" m); [])
 
-let unit_of_file (f : string) : string =
-  String.capitalize_ascii (Filename.remove_extension (Filename.basename f))
-
 (*****************************************************************************)
 (* The facts *)
 (*****************************************************************************)
@@ -330,11 +327,14 @@ let facts (caps : < Cap.open_in; Cap.readdir; .. >) (dirs : Fpath.t list)
        match List.find_map above files with
        | Some d -> tree_index caps d
        | None -> Hashtbl.create 1) in
-  (* each unit named, looked up once: its interface, else its code *)
-  let looked = Hashtbl.create 64 in
-  let look (dir : string) (u : string) : unit =
-    if not (Hashtbl.mem looked u) then begin
-      Hashtbl.replace looked u ();
+  (* each unit named, looked up once from each directory (two units of
+   * one name, tiny's TinyC/Machine and TinyML/Machine: a comment's is
+   * the one beside it): the file found, its names said once *)
+  let looked = Hashtbl.create 64 and said = Hashtbl.create 64 in
+  let look (dir : string) (u : string) : string option =
+    match Hashtbl.find_opt looked (dir, u) with
+    | Some found -> found
+    | None ->
       let dirs = dir :: List.map Fpath.to_string dirs in
       let bases = List.sort_uniq compare [ u; String.uncapitalize_ascii u ] in
       let in_dirs (ext : string) : string option =
@@ -355,44 +355,50 @@ let facts (caps : < Cap.open_in; Cap.readdir; .. >) (dirs : Fpath.t list)
       let mli =
         first [ (fun () -> in_dirs ".mli"); (fun () -> in_tree ".mli") ] in
       if mli <> None then fact "has_interface" [ sym u ];
-      match
+      (* (its code too, the .ml beside the .mli first: a comment of
+       * another unit may name a private function, KCalls.with_room()) *)
+      let ml =
         first
-          [ (fun () -> mli); (fun () -> in_dirs ".ml"); (fun () -> in_tree ".ml") ]
-      with
-      | None -> ()
-      | Some f ->
-          fact "unit_found" [ sym u; sym (FS.cleanname f) ];
-          List.iter
-            (fun ((x, is_fun) : string * bool) ->
-              fact "declared" [ sym x ];
-              if is_fun then fact "is_function" [ sym x ])
-            (names caps u f)
-    end in
-  let file_facts (u : string) (ml : string) (file : string) : unit =
+          [ (fun () ->
+              match mli with
+              | Some f when exists (Filename.remove_extension f ^ ".ml") ->
+                  Some (Filename.remove_extension f ^ ".ml")
+              | _ -> None);
+            (fun () -> in_dirs ".ml"); (fun () -> in_tree ".ml") ] in
+      let found =
+        Option.map FS.cleanname
+          (match mli with Some f -> Some f | None -> ml) in
+      (match found with
+       | Some i when not (Hashtbl.mem said i) ->
+           Hashtbl.replace said i ();
+           let code =
+             match mli, ml with Some _, Some m -> names caps u m | _ -> [] in
+           List.iter
+             (fun ((x, is_fun) : string * bool) ->
+               fact "declared" [ sym i; sym x ];
+               if is_fun then fact "is_function" [ sym i; sym x ])
+             (names caps u i @ code)
+       | _ -> ());
+      Hashtbl.replace looked (dir, u) found;
+      found in
+  let file_facts (file : string) : unit =
     let text = Option.value (read file) ~default:"" in
     let s = scan text in
     let dir = Filename.dirname file in
     List.iter
       (fun ((l, r) : int * string) ->
         let ru = String.sub r 0 (String.index r '.') in
-        look dir ru;
+        (match look dir ru with
+         | Some i -> fact "unit_found" [ sym file; sym ru; sym i ]
+         | None -> ());
         fact "comment_ref" [ sym file; num l; sym ru; sym r ];
         if not (String.contains r '#') then
           fact "function_ref" [ sym file; num l; sym r ])
       s.refs;
-    (* (the unit's private names, only where a comment names one: an .ml
-     * mini-ml does not parse, SDL's, is not read for nothing) *)
-    if List.exists
-         (fun ((_, r) : int * string) -> String.starts_with ~prefix:(u ^ ".") r)
-         s.refs
-    then
-      List.iter
-        (fun ((x, _) : string * bool) -> fact "own_name" [ sym file; sym x ])
-        (names caps u ml);
     List.iter
       (fun ((l, x) : int * string) ->
         let xu = String.capitalize_ascii x in
-        look dir xu;
+        ignore (look dir xu);
         fact "see_ref" [ sym file; num l; sym xu ])
       s.sees;
     if Filename.check_suffix file ".mli" && s.comments <> [] then
@@ -401,7 +407,6 @@ let facts (caps : < Cap.open_in; Cap.readdir; .. >) (dirs : Fpath.t list)
       | _ -> () in
   List.iter
     (fun (ml : string) ->
-      let u = unit_of_file ml in
       let mli = Filename.remove_extension ml ^ ".mli" in
-      List.iter (file_facts u ml) (List.filter exists [ ml; mli ]))
+      List.iter file_facts (List.filter exists [ ml; mli ]))
     files

@@ -5,14 +5,15 @@
 %                            TinyLinker.read, a type
 %                            TinyLibExecutable.archive#, a field t#x
 %   function_ref(F, L, R)    written R(): a function
-%   unit_found(U, I)         U's interface I, or its code when it has
-%                            none, found where the compiler would look
-%   declared(R)              I has R: a val, an external, a let in its
-%                            code, a type, a record's field, a module's
-%                            inside as M.Sub.f
-%   is_function(R)           R's type has an arrow (its let is a fun)
-%   own_name(F, R)           R is in the code of F's own unit: a comment
-%                            of the unit's own may name its private ones
+%   unit_found(F, U, I)      from F, U is the file I: its interface, or
+%                            its code when it has none, found where the
+%                            compiler would look, else anywhere (two units
+%                            of one name: F's is the one beside it)
+%   declared(I, R)           I's unit has R: a val, an external, a type, a
+%                            record's field, in its .mli or in its .ml (a
+%                            private one: KCalls.with_room()), a
+%                            module's inside as M.Sub.f
+%   is_function(I, R)        R's type has an arrow (its let is a fun)
 %   see_ref(F, L, U)         a comment of F says See U.mli
 %   has_interface(U)         U.mli was found
 %   header(F, L, N, K)       F's comment at line L, above a val, starts
@@ -40,12 +41,13 @@
 % checks of what a comment says against the code (the plan's next steps).
 
 wrong_ref(F, L, R, I) :-
-  comment_ref(F, L, U, R), unit_found(U, I), \+ declared(R), \+ own_name(F, R).
-no_unit(F, L, R) :- function_ref(F, L, R), comment_ref(F, L, U, R), \+ found(U).
-found(U) :- unit_found(U, _).
+  comment_ref(F, L, U, R), unit_found(F, U, I), \+ declared(I, R).
+no_unit(F, L, R) :-
+  function_ref(F, L, R), comment_ref(F, L, U, R), \+ found(F, U).
+found(F, U) :- unit_found(F, U, _).
 not_function(F, L, R, I) :-
-  function_ref(F, L, R), comment_ref(F, L, U, R), unit_found(U, I),
-  declared(R), \+ is_function(R).
+  function_ref(F, L, R), comment_ref(F, L, U, R), unit_found(F, U, I),
+  declared(I, R), \+ is_function(I, R).
 
 no_interface(F, L, U) :- see_ref(F, L, U), \+ has_interface(U).
 

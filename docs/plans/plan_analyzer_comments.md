@@ -11,7 +11,7 @@ bits?", "it's the start of a comment checker", "maybe a mini-analyzer
 -comment? like -dead, -caps, etc.", and "let's do the other checks you
 proposed about [archive caps file] and so on".
 
-**Status: steps 1 to 3 done (2026-12-02): -comments with its checks,
+**Status: steps 1 to 5 done (2026-12-02): -comments with its checks,
 recorded for tiny (none) and ix (7), in make check and make test; the
 stale comments it found fixed (step 4); the
 next checks below.**
@@ -123,6 +123,40 @@ the first found's. Since then JavaScript's `Date.now()` finds ix's
 project is the first directory with a dune-project above one of the
 files, not above the first file: make test's build links generated
 units from /tmp.
+
+## Step 5: tiny/'s "Module's f" converted (done)
+
+The author: "convert the old "Module's f" comments in tiny/ to M.f()",
+"(and hopefully the -comments analysis can find bad comments!)".
+
+The candidates, a capital name, 's and a word (437 in tiny/, 353
+distinct, and 33 of the `X.ml's f` form), were given to -comments as
+`X.f()` and `X.t#` in a scratch file: those it did not report are a
+function or a type of a unit there, the rest prose ("OCaml's module",
+"Newton's method"). 47 references converted, read one by one: the
+toolkits' run(), run_canvas(), mouse(), key(), the compilers'
+TinyLibMachine.assemble(), user/'s wrappers' X.main(), private ones
+(KCalls.with_room(), KScheduler.next(), Machine.lab()), two types
+(In_channel.t#, TinyMachinePeer.relay#). Left as they were: a list of
+several of a module's functions (tests/TinyLibCore_tests' "List's find,
+find_map, rev_append, ..."), prose that reads as a name ("TinyOffice's
+text box", "Unix's close-on-exec", "KCalls's bounce buffer"), a value
+not a function (TinyLibSystem's private_fds, a ref), and a path where a
+bare name would find another unit (TinyML.ml's "TinyC/Lower.ml's
+label").
+
+What the check found, in the conversion itself:
+- `Printf.sprintf()` in TinyML/Formats.ml: in tiny/ it is no function,
+  tiny-ml expands the call, TinyLibCore's Printf has only what the
+  expansion calls (hex, quoted, pad): left as prose.
+- Two units of one name, TinyC/Machine and TinyML/Machine: the lookups
+  were cached by the unit's name, the first comment's answer every
+  other's, and its names were one set for all. Now a unit is looked up
+  from each comment's directory (`unit_found(F, U, I)`), its names are
+  its file's (`declared(I, R)`); tests/comments/twins.
+- A private function of another unit (KCalls.with_room() named from
+  KMemory) was reported: a unit's names are its .mli's and its .ml's
+  since (own_name gone, the own unit's the same way).
 
 ## Next: the names a comment may give
 

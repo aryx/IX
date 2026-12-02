@@ -66,7 +66,8 @@ and cmd =
   | Fn of string * cmd
   | Assign of string * word list * cmd option   (* x=v, or x=v cmd *)
 
-and redir = Open of fd * mode * word | Dup of fd * fd
+(* the fd, opened on the file a word names *)
+and redir = fd * mode * word
 
 (* < > >> *)
 (* old: the Unix.open_flag list itself, which said the kind only to open *)
@@ -131,26 +132,24 @@ let rec token (lx : lexer) : token =
       else redir lx 1 Write
   | Some _ -> WORD (word lx)
 
-(* <file >[2]file >[2=1] *)
+(* <file >file >[2]file; old: also >[2=1], one fd made another's,
+ * dropped as tiny-kernel's sessions and Buildfiles never use it *)
 and redir lx fd mode : token =
-  let num () =
-    let start = lx.pos in
-    while_ lx (fun c -> '0' <= c && c <= '9');
-    match int_of_string_opt (String.sub lx.text start (lx.pos - start)) with
-    | Some n -> n | None -> error "bad redirection"
+  let fd =
+    if peekc lx <> Some '[' then fd
+    else begin
+      skip lx;
+      let start = lx.pos in
+      while_ lx (fun c -> '0' <= c && c <= '9');
+      let n = int_of_string_opt (String.sub lx.text start (lx.pos - start)) in
+      if peekc lx <> Some ']' || n = None then error "bad redirection";
+      skip lx;
+      Option.get n
+    end
   in
-  let file fd =
-    match token lx with
-    | WORD w -> Open (fd, mode, w)
-    | _ -> error "redirection without a file" in
-  if peekc lx <> Some '[' then REDIR (file fd)
-  else begin
-    skip lx;
-    let a = num () in
-    if peekc lx = Some '=' then
-      (skip lx; let b = num () in skip lx; REDIR (Dup (a, b)))
-    else (skip lx; REDIR (file a))
-  end
+  match token lx with
+  | WORD w -> REDIR (fd, mode, w)
+  | _ -> error "redirection without a file"
 
 and word lx : word =
   let from start = String.sub lx.text start (lx.pos - start) in
@@ -530,15 +529,12 @@ let exec (caps : < Cap.exec; Cap.stderr; .. >) (argv : string list) : 'a =
   TSys.eprint caps (name ^ ": " ^ why ^ "\n");
   TSys.exit caps (Exit.Code 1)
 
-(* a redirection's target: a file opened, or another fd *)
-type target = To_file of Fpath.t * mode | To_fd of TSys.fd
-
-(* [with_fds changes f]: each fd changed (the file, or another fd), f
- * run, then each fd put back *)
+(* [with_fds changes f]: each fd opened on its file, f run, then each
+ * fd put back *)
 let with_fds (caps : < Cap.open_in; Cap.open_out; .. >)
-    (changes : (TSys.fd * target) list) (f : unit -> unit) : unit =
+    (changes : (TSys.fd * Fpath.t * mode) list) (f : unit -> unit) : unit =
   TSys.flush caps;
-  let saved = List.map (fun (n, _) -> n, TSys.save n) changes in
+  let saved = List.map (fun (n, _, _) -> n, TSys.save n) changes in
   let restore () =
     TSys.flush caps;
     List.rev saved |> List.iter (fun (n, s) ->
@@ -546,20 +542,17 @@ let with_fds (caps : < Cap.open_in; Cap.open_out; .. >)
       | Some s -> TSys.dup2 s n; TSys.close s
       | None -> TSys.close n)
   in
-  let change (n, to_) =
-    match to_ with
-    | To_fd m -> TSys.dup2 m n
-    | To_file (file, mode) ->
-        (* (not close-on-exec, as it was: it is closed two lines down) *)
-        let f =
-          try
-            (match mode with
-             | Read -> TSys.open_in caps file
-             | Write -> TSys.open_out caps file
-             | Append -> TSys.open_append caps file)
-          with Failure m -> error (Fpath.to_string file ^ ": " ^ m) in
-        TSys.dup2 f n;
-        TSys.close f
+  let change (n, file, mode) =
+    (* (not close-on-exec, as it was: it is closed two lines down) *)
+    let f =
+      try
+        (match mode with
+         | Read -> TSys.open_in caps file
+         | Write -> TSys.open_out caps file
+         | Append -> TSys.open_append caps file)
+      with Failure m -> error (Fpath.to_string file ^ ": " ^ m) in
+    TSys.dup2 f n;
+    TSys.close f
   in
   (try List.iter change changes with e -> restore (); raise e);
   protect f restore
@@ -752,14 +745,12 @@ and launch (caps : < Cap.open_in; Cap.fork; Cap.exec; Cap.exit; Cap.stdout;
   | None -> fork caps (fun () -> exec caps argv)
 
 and redirs (caps : < caps; .. >) (rs : redir list)
-    : (TSys.fd * target) list =
-  rs |> List.map (function
-    | Dup (a, b) -> a, To_fd b
-    | Open (n, mode, w) -> (
-        match words caps [ w ] with
-        | [ "" ] -> error "no file name"
-        | [ file ] -> n, To_file (Fpath.v file, mode)
-        | _ -> error "a redirection needs one file"))
+    : (TSys.fd * Fpath.t * mode) list =
+  rs |> List.map (fun (n, mode, w) ->
+    match words caps [ w ] with
+    | [ "" ] -> error "no file name"
+    | [ file ] -> n, Fpath.v file, mode
+    | _ -> error "a redirection needs one file")
 
 (* a word's values, escaped where not to glob *)
 and word caps (w : word) : value =

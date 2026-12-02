@@ -8,7 +8,7 @@ y=`{echo one two}; echo $#y
 nosuch || echo failed: $status
 mkdir d; echo x > d/g; echo */g; cd /nowhere
 echo x >> f
-echo no >[1=2]
+echo no >[2] /dev/null
 exit
 echo echo $1 $2 > s
 rc s from a file

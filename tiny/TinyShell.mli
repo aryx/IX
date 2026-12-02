@@ -7,7 +7,7 @@
  *     test -f x && echo y || echo n    ! cmd   { cmds }   @{ cmds }
  *     fn f { echo $1 }; f a            functions, $* $1 $2 ...
  *     y=`{date}; sleep 1 &; wait       command output as words; &
- *     cc -c x.c >[2]errs >[2=1]        other fds
+ *     cc -c x.c >[2]errs               another fd: 2, the errors
  *     ~ $x *.c && echo matched         matching: ~ subject pattern ...
  *
  * archi:
@@ -81,8 +81,9 @@
  * dropped:
  * It drops the following features. Each takes a few lines in mini-rc,
  * and none is needed by the recipes in xix's mkfiles, which are the
- * test for this shell: switch and if not, here documents, joining a
- * list into one word, subscripts, `sep{} and <{}, `{} inside a word,
+ * test for this shell: switch and if not, here documents, >[1=2] (an
+ * fd made another's: a message to the errors), joining a list into
+ * one word, subscripts, `sep{} and <{}, `{} inside a word,
  * eval and ., all builtins except cd, exit, shift, wait and ~,
  * functions in the environment, a $path separate from $PATH, -x,
  * rcmain, signals other than an interrupt at the prompt, and $prompt.

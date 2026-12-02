@@ -44,8 +44,8 @@ same "globs" "touch a.c b.c c.h .hidden; mkdir d; touch d/e.c
 echo *.c; echo *.[ch]; echo ?.c; echo [~a].c; echo nomatch* *; echo d/*.c */*.c
 echo '*.c'; x='*.c'; echo \$x"
 same "redirections" 'echo one > f; echo two >> f; cat < f; cat f >[2] err; wc -l < f
-echo out >[1=2] >[2]/dev/null; ls nonexistent >[2] e; cat e | wc -l
-{ echo a; echo b >[1=2] } > g >[2=1]; cat g'
+ls nonexistent >[2] e; cat e | wc -l
+{ echo a; ls nonexistent } > g >[2] h; cat g; wc -l < h'
 same "a pipe" 'echo hello | tr a-z A-Z | sed s/L/l/g; printf "x\ny\n" | sort -r | head -1'
 same "statuses" "false; echo \$status; true; echo \$status; true | false; echo \$status
 sh -c 'exit 3'; echo \$status; ! true; echo \$status; ! false; echo \$status"

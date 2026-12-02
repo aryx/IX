@@ -8,6 +8,9 @@ module P = TinyLibPlayground
 (* The planets *)
 (*****************************************************************************)
 
+(* the days since 2000-01-01 *)
+type date = int
+
 (* The numbers come from the twin's Planets.ml (JPL's elements at J2000):
  * the distance is 42 sqrt a pixels, for a semi-major axis of a AU; the
  * radius is 2 + 3 sqrt (R / R_earth) pixels; the period is 365.25 a^1.5
@@ -46,11 +49,12 @@ let height = 480
 (* A planet's angle after d days: where it was on 2000-01-01, plus its
  * share of a turn. The days are taken modulo the period first, so the
  * product stays small. *)
-let angle (p : planet) d = p.start + ((d mod p.period) * 4096 / p.period)
+let angle (p : planet) (d : date) : int =
+  p.start + ((d mod p.period) * 4096 / p.period)
 
 (* its centre on the screen; y goes down, so the planets turn
  * counterclockwise, as seen from the north *)
-let place (p : planet) d =
+let place (p : planet) (d : date) : int * int =
   let a = angle p d in
   cx + (p.distance * P.cos a / 1024), cy - (p.distance * P.sin a / 1024)
 
@@ -63,7 +67,7 @@ let place (p : planet) d =
  * 1970). *)
 let two n = if n < 10 then "0" ^ string_of_int n else string_of_int n
 
-let date d =
+let date (d : date) : string =
   let z = d + 10957 + 719468 in
   let era = z / 146097 in
   let doe = z - (era * 146097) in
@@ -79,9 +83,9 @@ let date d =
 (* The model *)
 (*****************************************************************************)
 
-(* the days since 2000-01-01, the days that pass in a frame, and
+(* the date shown, the days that pass in a frame, and
  * whether the time stands still *)
-type model = { days : int; speed : int; paused : bool }
+type model = { days : date; speed : int; paused : bool }
 
 let update (e : P.event) m =
   match e with
@@ -145,6 +149,7 @@ let game : model P.game =
   P.game width height (fun _ -> { days = 0; speed = 2; paused = false })
     view update
 
-type caps = < Cap.draw; Cap.mouse; Cap.audio; Cap.random; Cap.clock >
+type caps =
+  < Cap.draw; Cap.mouse; Cap.keyboard; Cap.audio; Cap.random; Cap.clock >
 
 let main (caps : < caps; .. >) (_ : string array) = P.run caps game

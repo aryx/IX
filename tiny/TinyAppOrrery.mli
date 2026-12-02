@@ -11,6 +11,14 @@
  * and the stars are the playground's ground, which does not change, so
  * that a frame draws only the planets and the words.
  *
+ * It is written on the playground, as Tetris, and not on TinyLibGUI, as
+ * the calculator, because it is a game rather than a form: it changes
+ * with time, at each frame, even when nobody touches it, and TinyLibGUI
+ * has no time (its programs change only when the user does something).
+ * It has no buttons nor fields either, only a few keys, and its
+ * planets are placed by their angles, not laid out in rows and
+ * columns.
+ *
  * twin:
  * The author's playground has examples/PhysicsSolarSystem.ml, which
  * places the planets by Kepler's laws in floats, with JPL's orbital
@@ -47,6 +55,9 @@
  * - the time going backwards.
  *)
 
+(* A date, as the days since 2000-01-01 (0 is that day). *)
+type date = int
+
 (* A planet: its colour, its distance from the Sun and its radius in
  * pixels, its period in days, and its angle on 2000-01-01 in 4096ths
  * of a turn. *)
@@ -56,27 +67,27 @@ type planet = {
 }
 val planets : planet list
 
-(* [place p d] is where planet p is on the screen d days after
- * 2000-01-01. *)
-val place : planet -> int -> int * int
+(* [place p d] is where planet p is on the screen on date d. *)
+val place : planet -> date -> int * int
 
-(* [date d] is the date d days after 2000-01-01, as 2000-01-01 is
- * written. *)
-val date : int -> string
+(* [date d] is date d written as 2000-01-01 is. *)
+val date : date -> string
 
-(* The days since 2000-01-01, the days that pass in a frame (a
- * thirtieth of a second), and whether the time stands still. *)
-type model = { days : int; speed : int; paused : bool }
+(* The date shown, the days that pass in a frame (a thirtieth of a
+ * second), and whether the time stands still. *)
+type model = { days : date; speed : int; paused : bool }
 
 val game : model TinyLibPlayground.game
 
 (* What the playground's loop needs, so what the orrery needs: the window
- * to draw in (Cap.draw), the clock for the frames' times, a random seed
- * for [init] (the orrery's ignores it), and the speaker (Cap.audio),
- * which the loop opens for any game's sounds, though the orrery makes
- * none (its [sound] and [music] are silent). The loop reads the mouse
- * (Cap.mouse) for any game too, which the orrery ignores. *)
-type caps = < Cap.draw; Cap.mouse; Cap.audio; Cap.random; Cap.clock >
+ * to draw in (Cap.draw), its keys (Cap.keyboard), the clock for the
+ * frames' times, a random seed for [init] (the orrery's ignores it), and
+ * the speaker (Cap.audio), which the loop opens for any game's sounds,
+ * though the orrery makes none (its [sound] and [music] are silent).
+ * The loop reads the mouse (Cap.mouse) for any game too, which the
+ * orrery ignores. *)
+type caps =
+  < Cap.draw; Cap.mouse; Cap.keyboard; Cap.audio; Cap.random; Cap.clock >
 
 (* the program, orrery: the game run with the system's clock *)
 val main : < caps; .. > -> string array -> Exit.t

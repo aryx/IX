@@ -17,32 +17,41 @@
 (* The objects *)
 (*****************************************************************************)
 
-(* to_object marshals the lines after a magic line and a line of the
- * compile's flags (tiny-cc's -I: what a reader of its source needs, as
- * tiny-ld's manifest says); of_object raises TinyLibMachine.Error on
- * bytes that are not an object, or on an object of an older format. *)
-val to_object : string list -> TinyLibMachine.obj -> Common.blob
-val of_object : Common.blob -> TinyLibMachine.obj
-val flags_of_object : Common.blob -> string list
+(* Each format is a module of its functions, encode() to its bytes and
+ * decode() from them; its type, when it has one, is beside it here
+ * (archive#, manifest#): tiny-ml's modules hold values only.
+ *
+ * Object.encode() marshals the lines after a magic line and a line of
+ * the compile's flags (tiny-cc's -I: what a reader of its source needs,
+ * as tiny-ld's manifest says), which Object.flags() reads alone.
+ * Object.decode() raises TinyLibMachine.Error on bytes that are not an
+ * object, or on an object of an older format. *)
+module Object : sig
+  val encode : string list -> TinyLibMachine.obj -> Common.blob
+  val decode : Common.blob -> TinyLibMachine.obj
+  val flags : Common.blob -> string list
+end
 
 (* [plain bytes] is a marshalled value's bytes made the same whichever
  * Marshal wrote them: OCaml 5's sets two bits in a large block's
  * header that OCaml 4's and tiny-ml's leave clear, and they are
- * cleared. to_object's bytes are plain; tiny-ml uses it for a unit's
+ * cleared. Object.encode()'s bytes are plain; tiny-ml uses it for a unit's
  * interface. So what the host's tools write and what the same tools
  * write on tiny-machine are the same bytes, with OCaml 4 and 5. *)
 val plain : Common.blob -> Common.blob
 
 (* An archive is a library: its members in their order, each an object's
- * bytes (to_object's) under its name, the base name of the object's
+ * bytes (Object.encode()'s) under its name, the base name of the object's
  * file (List.o), all of which tiny-ld links. The members stay bytes:
  * tiny-ar copies them as they are, and tiny-ld reads each with
- * of_object. TinyLibMachine.Error is raised when a member is not an
+ * Object.decode(). TinyLibMachine.Error is raised when a member is not an
  * object, a name has a blank, or the bytes are not an archive. *)
 type archive = (string * Common.blob) list
-val is_archive : Common.blob -> bool
-val to_archive : archive -> Common.blob
-val of_archive : Common.blob -> archive
+module Archive : sig
+  val is : Common.blob -> bool
+  val encode : archive -> Common.blob
+  val decode : Common.blob -> archive
+end
 
 (*****************************************************************************)
 (* The symbols *)
@@ -141,4 +150,6 @@ val manifest :
   string -> (string * taken * string list) list ->
   (string -> taken -> string option) -> manifest
 
-val to_manifest : manifest -> string
+module Manifest : sig
+  val encode : manifest -> string
+end

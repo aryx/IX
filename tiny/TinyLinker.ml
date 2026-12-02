@@ -280,25 +280,26 @@ let contents (out : output) (l : linked) : Common.blob =
       ^ label_lines
           (List.filter (fun (x, _) -> not (E.local x)) l.addresses)
 
-(* an object file's items (TinyLibMachine's of_object), each said with
+(* an object file's items (TinyLibExecutable.Object.decode()), each said with
  * -debug; an archive's objects, all of them, in its order, as if each
  * were given (a library: no member left out, the sweep below does it) *)
 let read (chan : Chan.i) : ((string * E.taken * string list) * M.line list) list =
   let f = Chan.origin chan in
   let items name s =
     let items =
-      try E.of_object s with M.Error e -> M.error (name ^ ": " ^ e) in
+      try E.Object.decode s with M.Error e -> M.error (name ^ ": " ^ e) in
     List.iter (fun it ->
       Logs.debug (fun m -> m "%s: %s" name (M.show_line it))) items;
     items in
   let s = In_channel.input_all chan.ic in
-  if E.is_archive s then
+  if E.Archive.is s then
     let members =
-      try E.of_archive s with M.Error e -> M.error (f ^ ": " ^ e) in
+      try E.Archive.decode s with M.Error e -> M.error (f ^ ": " ^ e) in
     List.map (fun (name, o) ->
-      ((name, E.Archive_member f, E.flags_of_object o), items (f ^ "(" ^ name ^ ")") o))
+      ((name, E.Archive_member f, E.Object.flags o),
+       items (f ^ "(" ^ name ^ ")") o))
       members
-  else [ ((f, E.Command_line, E.flags_of_object s), items f s) ]
+  else [ ((f, E.Command_line, E.Object.flags s), items f s) ]
 
 (* an object's source, for the manifest: x.o's x.ml, x.c or x.s beside
  * it, an archive member's beside the archive; a start object's none *)
@@ -396,7 +397,7 @@ let main (caps : < caps; .. >) (argv : string array) : Exit.t =
                   "-I" ^ top (String.sub x 2 (String.length x - 2))
                 else x in
               write (Fpath.v (Fpath.to_string out ^ ".manifest"))
-                (E.to_manifest
+                (E.Manifest.encode
                    (E.manifest (Filename.basename (Fpath.to_string out))
                       (List.map (fun ((o, t, fl), _) -> (o, t, List.map flag fl)) objects)
                       from_top))

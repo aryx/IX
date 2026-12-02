@@ -65,21 +65,27 @@ let plain (s : Common.blob) : Common.blob =
     Bytes.to_string b
   end
 
-(* (the compile's flags a line after the magic one, a word each: the
- * names have no blank) *)
-let to_object (flags : string list) (lines : M.obj) : Common.blob =
-  magic ^ String.concat " " flags ^ "\n" ^ plain (Marshal.to_string lines [ Marshal.No_sharing ])
+(* where the line of the compile's flags ends *)
 let flags_line (s : string) : int =
   if not (starts s magic) then
     M.error "not an object of this tiny-as's (tiny-object 4): rebuild it";
   match String.index_from_opt s (String.length magic) '\n' with
   | Some i -> i
   | None -> M.error "an object cut short"
-let of_object (s : Common.blob) : M.obj =
-  Marshal.from_string s (flags_line s + 1)
-let flags_of_object (s : Common.blob) : string list =
-  let n = String.length magic in
-  List.filter (fun w -> w <> "") (String.split_on_char ' ' (String.sub s n (flags_line s - n)))
+
+module Object = struct
+  (* (the compile's flags a line after the magic one, a word each: the
+   * names have no blank) *)
+  let encode (flags : string list) (lines : M.obj) : Common.blob =
+    magic ^ String.concat " " flags ^ "\n"
+    ^ plain (Marshal.to_string lines [ Marshal.No_sharing ])
+  let decode (s : Common.blob) : M.obj =
+    Marshal.from_string s (flags_line s + 1)
+  let flags (s : Common.blob) : string list =
+    let n = String.length magic in
+    List.filter (fun w -> w <> "")
+      (String.split_on_char ' ' (String.sub s n (flags_line s - n)))
+end
 
 (* See TinyLibExecutable.mli *)
 type archive = (string * Common.blob) list
@@ -89,34 +95,36 @@ type archive = (string * Common.blob) list
  * 60 bytes, a name, a date, an owner, a mode and a size, the name and
  * the size here) *)
 let archive_magic = "tiny-archive 1\n"
-let is_archive (s : Common.blob) = starts s archive_magic
-let to_archive (members : archive) : Common.blob =
-  archive_magic
-  ^ String.concat ""
-      (List.map (fun (name, o) ->
-         if not (starts o magic) then M.error (name ^ ": not an object");
-         if String.contains name ' ' || String.contains name '\n' then
-           M.error (name ^ ": a member's name has no blank");
-         name ^ " " ^ string_of_int (String.length o) ^ "\n" ^ o)
-         members)
-let of_archive (s : Common.blob) : archive =
-  if not (is_archive s) then M.error "not an archive";
-  let rec from i =
-    if i >= String.length s then []
-    else
-      let nl =
-        match String.index_from_opt s i '\n' with
-        | Some nl -> nl
-        | None -> M.error "a damaged archive" in
-      match String.split_on_char ' ' (String.sub s i (nl - i)) with
-      | [ name; size ] ->
-          let n =
-            match int_of_string_opt size with
-            | Some n when n >= 0 && nl + 1 + n <= String.length s -> n
-            | _ -> M.error "a damaged archive" in
-          (name, String.sub s (nl + 1) n) :: from (nl + 1 + n)
-      | _ -> M.error "a damaged archive" in
-  from (String.length archive_magic)
+module Archive = struct
+  let is (s : Common.blob) : bool = starts s archive_magic
+  let encode (members : archive) : Common.blob =
+    archive_magic
+    ^ String.concat ""
+        (List.map (fun (name, o) ->
+           if not (starts o magic) then M.error (name ^ ": not an object");
+           if String.contains name ' ' || String.contains name '\n' then
+             M.error (name ^ ": a member's name has no blank");
+           name ^ " " ^ string_of_int (String.length o) ^ "\n" ^ o)
+           members)
+  let decode (s : Common.blob) : archive =
+    if not (starts s archive_magic) then M.error "not an archive";
+    let rec from i =
+      if i >= String.length s then []
+      else
+        let nl =
+          match String.index_from_opt s i '\n' with
+          | Some nl -> nl
+          | None -> M.error "a damaged archive" in
+        match String.split_on_char ' ' (String.sub s i (nl - i)) with
+        | [ name; size ] ->
+            let n =
+              match int_of_string_opt size with
+              | Some n when n >= 0 && nl + 1 + n <= String.length s -> n
+              | _ -> M.error "a damaged archive" in
+            (name, String.sub s (nl + 1) n) :: from (nl + 1 + n)
+        | _ -> M.error "a damaged archive" in
+    from (String.length archive_magic)
+end
 
 (*****************************************************************************)
 (* The symbols *)
@@ -214,5 +222,7 @@ let manifest (program : string) (objects : (string * taken * string list) list)
 (* (as an object's: 3, its format's version: a source a ppath since 2,
  * its reading's flags since 3) *)
 let manifest_magic = "tiny-manifest 3\n"
-let to_manifest (m : manifest) =
-  manifest_magic ^ plain (Marshal.to_string m [ Marshal.No_sharing ])
+module Manifest = struct
+  let encode (m : manifest) : string =
+    manifest_magic ^ plain (Marshal.to_string m [ Marshal.No_sharing ])
+end

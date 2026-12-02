@@ -552,16 +552,17 @@ with: `own_live_out(V, P)`, and for ML `own_live_in(V, B)`, `own_idom(D, B)`.
 file's comments, and looks up the units they name, for `comments.dl`
 (`docs/plans/plan_analyzer_comments.md`). What a comment names as a symbol,
 `Module.f()` a function (`function_ref` too), `Module.t#` a type, `Module.t#x`
-a field; the unit's symbols, its `.mli`'s and its `.ml`'s, which are
+a field (`Module.Sub.f()` a function of a module inside; `Sub.f()` in
+Module's own comments); the unit's symbols, its `.mli`'s and its `.ml`'s, which are
 functions; a `See X.mli`; a `.mli`'s header and the vals under it, up to a blank
 line:
 
 ```
-  comment_ref('tiny/TinyArchiver.mli', 36, 'TinyLibExecutable', 'TinyLibExecutable.to_archive').
+  comment_ref('tiny/TinyArchiver.mli', 36, 'TinyLibExecutable', 'TinyLibExecutable.Archive.encode').
   unit_found('tiny/TinyArchiver.mli', 'TinyLibExecutable', 'tiny/TinyLibExecutable.mli').
-  declared('tiny/TinyLibExecutable.mli', 'TinyLibExecutable.to_archive').
-  is_function('tiny/TinyLibExecutable.mli', 'TinyLibExecutable.to_archive').
-  function_ref('tiny/TinyArchiver.mli', 36, 'TinyLibExecutable.to_archive').
+  declared('tiny/TinyLibExecutable.mli', 'TinyLibExecutable.Archive.encode').
+  is_function('tiny/TinyLibExecutable.mli', 'TinyLibExecutable.Archive.encode').
+  function_ref('tiny/TinyArchiver.mli', 36, 'TinyLibExecutable.Archive.encode').
   comment_ref('tiny/TinyArchiver.mli', 31, 'TinyLibExecutable', 'TinyLibExecutable.archive#').
   declared('tiny/TinyLibExecutable.mli', 'TinyLibExecutable.archive#').
   see_ref('tiny/TinyArchiver.ml', 4, 'TinyArchiver').

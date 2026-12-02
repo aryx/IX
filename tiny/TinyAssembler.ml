@@ -314,9 +314,9 @@ let read (chan : Chan.i) : program =
 (* Write object *)
 (*****************************************************************************)
 
-(* the object written, marshalled (TinyLibMachine's to_object) *)
+(* the object written, marshalled (TinyLibExecutable.Object.encode()) *)
 let write (chan : Chan.o) (items : M.obj) : unit =
-  Out_channel.output_string chan.oc (E.to_object [] items)
+  Out_channel.output_string chan.oc (E.Object.encode [] items)
 
 (*****************************************************************************)
 (* Encode (assemble) *)

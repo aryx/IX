@@ -370,14 +370,15 @@ let facts (caps : < Cap.open_in; Cap.readdir; .. >) (dirs : Fpath.t list)
           (match mli with Some f -> Some f | None -> ml) in
       (match found with
        | Some i when not (Hashtbl.mem said i) ->
-           Hashtbl.replace said i ();
            let code =
              match mli, ml with Some _, Some m -> names caps u m | _ -> [] in
+           let all = names caps u i @ code in
+           Hashtbl.replace said i all;
            List.iter
              (fun ((x, is_fun) : string * bool) ->
                fact "declared" [ sym i; sym x ];
                if is_fun then fact "is_function" [ sym i; sym x ])
-             (names caps u i @ code)
+             all
        | _ -> ());
       Hashtbl.replace looked (dir, u) found;
       found in
@@ -385,8 +386,22 @@ let facts (caps : < Cap.open_in; Cap.readdir; .. >) (dirs : Fpath.t list)
     let text = Option.value (read file) ~default:"" in
     let s = scan text in
     let dir = Filename.dirname file in
+    (* (N.f in a comment of M, N a module inside M: M.N.f, as OCaml
+     * finds it in M's code; TinyLibExecutable's Object.encode()) *)
+    let own = String.capitalize_ascii (Filename.remove_extension
+                                         (Filename.basename file)) in
+    let own_names =
+      match look dir own with
+      | Some i -> Option.value (Hashtbl.find_opt said i) ~default:[]
+      | None -> [] in
+    let inner (r : string) : bool =
+      let p = own ^ "." ^ String.sub r 0 (String.index r '.') ^ "." in
+      List.exists
+        (fun ((x, _) : string * bool) -> String.starts_with ~prefix:p x)
+        own_names in
     List.iter
       (fun ((l, r) : int * string) ->
+        let r = if inner r then own ^ "." ^ r else r in
         let ru = String.sub r 0 (String.index r '.') in
         (match look dir ru with
          | Some i -> fact "unit_found" [ sym file; sym ru; sym i ]

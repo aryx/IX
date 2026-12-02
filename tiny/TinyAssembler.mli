@@ -209,8 +209,8 @@ val read : Chan.i -> program
  * and the link writes the branch's offset into the second word's 0. *)
 val encode : Fpath.t -> program -> TinyLibMachine.obj
 
-(* The object is marshalled by TinyLibExecutable.to_object, which is the
- * form tiny-ld reads. *)
+(* The object is marshalled by TinyLibExecutable.Object.encode(), which
+ * is the form tiny-ld reads. *)
 val write : Chan.o -> TinyLibMachine.obj -> unit
 
 (* The arguments start with the program's name; -h tells how. *)

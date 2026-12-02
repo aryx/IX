@@ -12,8 +12,9 @@
  *                          that tiny-as parses; print_line gives its
  *                          text (-S)
  *     the lines encoded    assemble: what the compilers and tiny-as
- *                          write in an object (TinyLibExecutable's
- *                          to_object) and tiny-ld reads
+ *                          write in an object
+ *                          (TinyLibExecutable.Object.encode())
+ *                          and tiny-ld reads
  *
  * Read TinyMachine/TinyMachineCPU.mli first: the machine, the format of
  * its words, and the design. The interpreter of the CPU is not here:
@@ -209,7 +210,7 @@ val encode_line : line -> line
 
 (* An object: the lines once encoded, each instruction and each piece of
  * data a Chunk, with the Labels, Aligns, Spaces and sections the link
- * places. assemble makes one, TinyLibExecutable.to_object marshals it,
+ * places. assemble makes one, TinyLibExecutable.Object.encode() marshals it,
  * and tiny-ld links several. *)
 type obj = line list
 

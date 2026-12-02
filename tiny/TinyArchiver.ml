@@ -10,13 +10,13 @@ module TSys = TinyLibSystem
 type caps = < Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr >
 
 (* See TinyArchiver.mli. Half of tiny-ar is in TinyLibExecutable: this
- * type, to_archive(), which writes an archive's bytes, and
- * of_archive(), which reads them back. They are there because tiny-ld
- * reads archives too (TinyLinker.read() takes a library's members by
- * TinyLibExecutable.of_archive()), so the format is written once,
- * beside the objects' format. This file only makes an archive of the
- * files (archive()), lists its members (members()), and drives the
- * command line. *)
+ * type and its Archive module: encode(), which writes an archive's
+ * bytes, and decode(), which reads them back. They are there because
+ * tiny-ld reads archives too (TinyLinker.read() takes a library's
+ * members by TinyLibExecutable.Archive.decode()), so the format is
+ * written once, beside the objects' format. This file only makes an
+ * archive of the files (archive()), lists its members (members()), and
+ * drives the command line. *)
 type archive = E.archive
 
 let usage = "usage: tiny-ar -o lib.a file.o... | tiny-ar -t lib.a"
@@ -54,13 +54,13 @@ let main (caps : < caps; .. >) (argv : string array) : Exit.t =
   | ("-h" | "--help") :: _ -> TSys.print caps help; Exit.OK
   | [ "-t"; lib ] ->
       (try
-         contents caps (Fpath.v lib) |> E.of_archive |> members
+         contents caps (Fpath.v lib) |> E.Archive.decode |> members
          |> List.iter (fun name -> TSys.print caps (name ^ "\n"));
          Exit.OK
        with M.Error e -> Exit.Err (lib ^ ": " ^ e))
   | "-o" :: lib :: ((_ :: _) as files) ->
       (try
-         let bytes = E.to_archive (archive caps (List.map Fpath.v files)) in
+         let bytes = E.Archive.encode (archive caps (List.map Fpath.v files)) in
          TSys.write_file caps (Fpath.v lib) bytes;
          Exit.OK
        with M.Error e -> Exit.Err e)

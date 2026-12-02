@@ -8,13 +8,14 @@
  * - a .mli's header, [archive caps files]: ..., the comment that ends
  *   on the line above a val, and that val: its name, its arrows.
  *
- *   (* main turns it into bytes with TinyLibExecutable.to_archive() *)
+ *   (* main() turns it into bytes with TinyLibExecutable.Archive.encode() *)
  *
  *   comment_ref('tiny/TinyArchiver.mli', 36, 'TinyLibExecutable',
- *               'TinyLibExecutable.to_archive').
+ *               'TinyLibExecutable.Archive.encode').
  *   unit_found('tiny/TinyArchiver.mli', 'TinyLibExecutable',
  *              'tiny/TinyLibExecutable.mli').
- *   declared('tiny/TinyLibExecutable.mli', 'TinyLibExecutable.to_archive').
+ *   declared('tiny/TinyLibExecutable.mli',
+ *            'TinyLibExecutable.Archive.encode').
  *
  *   (* [archive caps files]: the archive of the objects in files, ... *)
  *   val archive : < Cap.open_in; .. > -> Fpath.t list -> archive

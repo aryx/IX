@@ -369,7 +369,7 @@ let main (caps : < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stdout;
       let dir = Filename.dirname (Fpath.to_string f) in
       (* (not a library: tiny-ld says so) *)
       let members =
-        try TinyLibExecutable.of_archive (TinyLibSystem.read_file caps f)
+        try TinyLibExecutable.Archive.decode (TinyLibSystem.read_file caps f)
         with Failure _ | TinyLibMachine.Error _ -> [] in
       List.concat_map (fun (name, _) ->
           beside (Fpath.v (Filename.concat dir
@@ -456,7 +456,7 @@ let main (caps : < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stdout;
    * text (-S) *)
   let made (ls : TinyLibMachine.line list) =
     if !text then String.concat "" (List.map TinyLibMachine.print_line ls)
-    else TinyLibExecutable.to_object [] (TinyLibMachine.assemble ls) in
+    else TinyLibExecutable.Object.encode [] (TinyLibMachine.assemble ls) in
   (* x.ml's x.o here (x.s by -S); a whole program's after its first
    * .ml, main.o when it has none *)
   let named f = Fpath.set_ext (if !text then ".s" else ".o") (Fpath.base f) in

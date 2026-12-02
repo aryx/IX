@@ -3,7 +3,7 @@
  * -h prints).
  *
  * An archive is its objects, each one preceded by a line with its name
- * and its size (TinyLibExecutable.to_archive()). tiny-ld links all of
+ * and its size (TinyLibExecutable.Archive.encode()). tiny-ld links all of
  * them, in their order. So a link names a library's units once, as one
  * file (TinyLibCore/stdlib.a, used by every ML program), instead of
  * its 25 objects.
@@ -33,14 +33,14 @@ type archive = TinyLibExecutable.archive
 
 (* [archive caps files]: the archive of the objects in files, each
  * under its file's base name (x.o for TinyLibCore/x.o), in their order.
- * main() turns it into bytes with TinyLibExecutable.to_archive() (tiny-ar
- * -o), which raises TinyLibMachine.Error when a member is not an
+ * main() turns it into bytes with TinyLibExecutable.Archive.encode()
+ * (tiny-ar -o), which raises TinyLibMachine.Error when a member is not an
  * object. *)
 val archive : < Cap.open_in; .. > -> Fpath.t list -> archive
 
 (* [members a]: the members' names (x.o...), in their order: what
- * tiny-ar -t prints of the archive that TinyLibExecutable.of_archive()
- * reads *)
+ * tiny-ar -t prints of the archive that
+ * TinyLibExecutable.Archive.decode() reads *)
 val members : archive -> string list
 
 (* The arguments are -o lib.a file.o..., or -t lib.a. *)

@@ -6,7 +6,7 @@
  *
  *   TinyArchiver.ml:16: comment: TinyLinker.read() is not in
  *     tiny/TinyLinker.mli
- *   TinyArchiver.mli:6: comment: TinyLibExec.to_archive(): no unit
+ *   TinyArchiver.mli:6: comment: TinyLibExec.Archive.encode(): no unit
  *     TinyLibExec found
  *   TinyArchiver.mli:31: comment: TinyLibExecutable.archives# is not in
  *     tiny/TinyLibExecutable.mli

@@ -12,27 +12,35 @@
  *
  * archi:
  * How a line is processed: its characters are split into tokens, the
- * tokens are parsed into a tree ([cmd], by recursive descent), and the
- * tree is walked ([run]). Along the way each word is turned into a
- * list of strings ([word], then [glob]). For example, with x=(a b),
- * the line echo $x.o | wc >n becomes the tree
+ * tokens are parsed into a tree (the type cmd, by recursive descent),
+ * and the tree is walked (run()). Along the way each word is turned
+ * into a list of strings (word(), then glob()). For example, with
+ * x=(a b), the line echo $x.o | wc >n becomes the tree
  *
  *     Pipe (Simple [echo; $x then .o], Simple [wc] with 1 opened on n)
  *
- * and walking it creates three processes, while the shell itself does
+ * and walking it creates two processes, while the shell itself does
  * everything that is not running a program:
  *
- *     the shell          makes a pipe, then forks
+ *     the shell          saves its 0, makes a pipe, then forks
  *      |-- a child       its 1 is the pipe; it walks the first Simple:
- *      |    |            $x joined to .o gives a.o b.o, nothing to glob
- *      |    '-- echo     forked and exec'ed; the child waits for it and
- *      |                 exits with echo's status
- *      |                 the shell's own 0 is now the pipe (the old 0
- *      |                 is saved); it walks the second Simple: 1 is
- *      |                 now n (the old 1 is saved)
- *      '-- wc            forked and exec'ed; the shell waits for it,
- *                        restores 1, then 0, waits for the child, and
- *                        sets $status to the statuses joined by a bar
+ *      |                 $x joined to .o gives a.o b.o, nothing to
+ *      |                 glob; with nothing left to do, it execs echo
+ *      |                 in place: the child becomes echo
+ *      |                 the shell's own 0 is now the pipe; it walks
+ *      |                 the second Simple: 1 is now n (the old 1 is
+ *      |                 saved)
+ *      '-- wc            started (spawned on tiny-kernel, forked and
+ *                        exec'ed on the host); the shell waits for it,
+ *                        restores 1, then 0, waits for echo, and sets
+ *                        $status to the statuses joined by a bar
+ *
+ * So a pipe stage that is a single program costs one process. The
+ * shell forks every stage itself, from the list of stages, rather than
+ * a child for the pipe on the left of the last |: a|b|c|d is four
+ * processes rather than seven. tiny-kernel has at most 16 processes,
+ * fewer when its memory runs out; past that, fork fails and the shell
+ * says "try again", as rc does.
  *
  * twin:
  * mini-rc (shell/) is a faithful copy of rc; this shell is what remains
@@ -70,15 +78,6 @@
  *   that a child running it would have, which is its first number. So
  *   the statuses 1, 2 and 3 give 1|3.
  *
- * A pipe stage that is a single program costs one process: the child
- * forked for it execs the program in place, as it has nothing left to
- * do, instead of forking it and waiting for it. The shell forks every
- * stage itself, from the list of stages, rather than a child for the
- * pipe on the left of the last |. So a|b|c|d is four processes rather
- * than seven. tiny-kernel has room for eight processes, so with sh and
- * rc running it can run six stages. Past that, fork fails and the shell
- * says "try again", as rc does.
- *
  * dropped:
  * It drops the following features. Each takes a few lines in mini-rc,
  * and none is needed by the recipes in xix's mkfiles, which are the
@@ -93,10 +92,10 @@
  * all through TinyLibSystem. On the host they go to Unix, and the loops
  * around them are in lib_core's Procs, shared with mini-mk; on
  * tiny-kernel they are the kernel's own calls.
- * TinyKernel has the same five calls and a shell in C built on them
- * (its user/sh.c), and mini-9pi's calls are what mini-rc's Process
- * uses. Above this shell is mini-mk, which hands it each recipe. The
- * history of shells, from Pouzin's RUNCOM to rc, is told once, in
+ * tiny-kernel's shell in C, user/sh.c, is built on the same five
+ * calls, and mini-9pi's calls are what mini-rc's Process uses. Above
+ * this shell are mini-mk and tiny-build, which hand it each recipe.
+ * The history of shells, from Pouzin's RUNCOM to rc, is told once, in
  * mini-rc's CLI.mli.
  *
  * The same file is tiny-kernel's rc and the host's tiny-shell. It uses
@@ -107,18 +106,19 @@
  * exercises:
  * What is dropped above makes good exercises, roughly in that order.
  * Here is one more, which rc does not have: make > a transaction. The
- * output is written to a new file beside the target and renamed over it
- * only when the command succeeds (TSys.rename, as tiny-vcs writes its
- * head). Then sort f > f sorts f instead of emptying it (> truncates f
- * before sort reads it, which is why sponge exists), and a command that
- * fails leaves the old file, not half a new one that looks whole. The
- * price is that the output appears only at the end (no tail -f on a
- * log), that a hard link to the file keeps the old one, and that
- * devices, >> and >[2] must be left as they are. There are two more, in
- * the direction that Tcl and es took. First, a block
- * as a value (its text), with if, while, for and fn as builtins over
- * blocks; then a function is just a variable (fn#f), and eval, whatis,
- * switch and functions in the environment come almost for free.
+ * output is written to a new file beside the target and renamed over
+ * it only when the command succeeds (TinyLibSystem.rename(), as
+ * tiny-vcs writes its head). Then sort f > f sorts f instead of
+ * emptying it (> truncates f before sort reads it, which is why sponge
+ * exists), and a command that fails leaves the old file, not half a
+ * new one that looks whole. The price is that the output appears only
+ * at the end (no tail -f on a log), that a hard link to the file keeps
+ * the old one, and that devices, >> and >[2] must be left as they are.
+ * There are two more, in the direction that Tcl and es took. First, a
+ * block as a value (its text), with if, while, for and fn as builtins
+ * over blocks; then a function is just a variable (fn#f), and eval,
+ * whatis, switch and functions in the environment come almost for
+ * free.
  * Second, $status as a list: a|b|c would give (1 '' 3) rather than
  * rc's string 1|3.
  *
@@ -155,11 +155,33 @@
  *    this file knows only through mini-rc
  *)
 
+(* A command's tree (Pipe, Simple, If...: -debug prints it); a word is
+ * its pieces, joined. *)
+type cmd
+type word
+
+(* rc's one kind of value: a variable's, a word's, $*, a command's
+ * output; never split again. *)
+type value = string list
+
 (* What running a command needs. The program also needs a terminal
  * (stdin, the signal of an interrupt) and the environment. *)
 type caps =
   < Cap.forkew; Cap.chdir; Cap.open_in; Cap.open_out; Cap.pipe;
     Cap.readdir; Cap.stdout; Cap.stderr; Cap.exit >
+
+(* [run caps e c] walks the tree; e: whether -e applies here (not in a
+ * condition). *)
+val run : < caps; .. > -> bool -> cmd -> unit
+
+(* A word's values, built piece by piece, a character not to glob
+ * escaped (kept:). Each is then globbed: the files a pattern names,
+ * sorted, or the pattern itself when there are none. *)
+val word : < caps; .. > -> word -> value
+val glob : < Cap.open_in; Cap.readdir; .. > -> string -> string list
+
+(* [matches pattern s]: * ? [a-z] [~a-z], as ~ and globbing use them. *)
+val matches : string -> string -> bool
 
 (* Runs each command of a text as soon as it is read, without the
  * command line around. *)

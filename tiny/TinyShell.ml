@@ -232,7 +232,8 @@ let assignment (w : word) =
       match String.index_opt s '=' with
       | Some i when i > 0 && String.for_all idchr (String.sub s 0 i) ->
           let v = String.sub s (i + 1) (String.length s - i - 1) in
-          Some (String.sub s 0 i, if v = "" then rest else Lit (v, false) :: rest)
+          let v = if v = "" then rest else Lit (v, false) :: rest in
+          Some (String.sub s 0 i, v)
       | _ -> None)
   | _ -> None
 
@@ -436,14 +437,14 @@ let glob (caps : < Cap.open_in; Cap.readdir; .. >) (w : string) : string list =
 let vars : (string, value) Hashtbl.t = Hashtbl.create 64
 let fns : (string, cmd) Hashtbl.t = Hashtbl.create 16
 
-let get x : value =
+let get (x : string) : value =
   let find x = Hashtbl.find_opt vars x ||| [] in
   match int_of_string_opt x with
   | Some n when n > 0 ->
       (match List.nth_opt (find "*") (n - 1) with Some v -> [ v ] | None -> [])
   | _ -> find x
 
-let set x (v : value) =
+let set (x : string) (v : value) : unit =
   if v = [] then Hashtbl.remove vars x else Hashtbl.replace vars x v
 
 let status () : TSys.status = String.concat "" (get "status")
@@ -456,41 +457,45 @@ let protect (f : unit -> unit) (finally : unit -> unit) : unit =
   finally ()
 
 (* [local x v f]: f with x set to v, then x as it was *)
-let local x v f =
+let local (x : string) (v : value) (f : unit -> unit) : unit =
   let old = get x in
   set x v;
   protect f (fun () -> set x old)
 
 (* true when all its parts are: "", "0|", "|" *)
-let truth (s : TSys.status) = String.for_all (fun c -> c = '0' || c = '|') s
+let truth (s : TSys.status) : bool =
+  String.for_all (fun c -> c = '0' || c = '|') s
 
 (* an exit code: rc's, the leading number, or 1 *)
-let code (s : TSys.status) =
+let code (s : TSys.status) : int =
   if truth s then 0
   else
     match int_of_string_opt (List.hd (String.split_on_char '|' s)) with
     | Some n when n > 0 -> n
     | _ -> 1
 (* the end of the shell, or of a child, by a status *)
-let ending s = match code s with 0 -> Exit.OK | n -> Exit.Code n
+let ending (s : TSys.status) : Exit.t =
+  match code s with 0 -> Exit.OK | n -> Exit.Code n
 
 (*****************************************************************************)
 (* Processes and fds *)
 (*****************************************************************************)
 
 (* a child's status; one a signal ended is said, as rc says it *)
-let wait caps (pid : TSys.pid) : TSys.status =
+let wait (caps : < Cap.wait; Cap.stderr; .. >) (pid : TSys.pid)
+    : TSys.status =
   let s = TSys.wait caps pid in
-  if String.length s >= 6 && String.sub s 0 6 = "signal" then
+  if String.starts_with "signal" s then
     TSys.eprint caps (string_of_int pid ^ ": " ^ s ^ "\n");
   s
 
-let die (caps : < Cap.stderr; .. >) m : TSys.status =
+let die (caps : < Cap.stderr; .. >) (m : string) : TSys.status =
   TSys.eprint caps ("tiny-shell: " ^ m ^ "\n"); "error"
 
 (* f in a child, which exits with the status it leaves; Error when
- * there can be none (tiny-kernel's eight processes taken: "try again",
- * rc's word for it), the shell's own, which a child's handler takes *)
+ * there can be none (tiny-kernel's processes or memory all taken: "try
+ * again", rc's word for it), the shell's own, which a child's handler
+ * takes *)
 let fork (caps : < Cap.fork; Cap.stderr; .. >) (f : unit -> unit)
     : TSys.pid =
   TSys.flush caps;
@@ -503,23 +508,25 @@ let fork (caps : < Cap.fork; Cap.stderr; .. >) (f : unit -> unit)
   | Some pid -> pid
 
 (* lists, rc's way: joined by \001 *)
-let environment () =
+let environment () : string list =
   Hashtbl.fold (fun x v acc ->
     if x = "*" then acc else (x ^ "=" ^ String.concat "\001" v) :: acc)
     vars []
 
-let exec (caps : < Cap.exec; Cap.stderr; .. >) (argv : string list) =
+(* the files a command's name can be: itself with a /, else in $PATH *)
+let candidates (name : string) : string list =
+  if String.contains name '/' then [ name ]
+  else
+    List.map (fun d -> Filename.concat d name)
+      (String.split_on_char ':' (String.concat "" (get "PATH")))
+
+(* never returns: the program, or the shell's child exits *)
+let exec (caps : < Cap.exec; Cap.stderr; .. >) (argv : string list) : 'a =
   let name = List.hd argv in
-  let files =
-    if String.contains name '/' then [ name ]
-    else
-      List.map (fun d -> Filename.concat d name)
-        (String.split_on_char ':' (String.concat "" (get "PATH")))
-  in
   let why =
     List.fold_left (fun _ f ->
         TSys.exec caps (Fpath.v f) argv (environment ()))
-      "not found" files in
+      "not found" (candidates name) in
   TSys.eprint caps (name ^ ": " ^ why ^ "\n");
   TSys.exit caps (Exit.Code 1)
 
@@ -529,7 +536,7 @@ type target = To_file of Fpath.t * mode | To_fd of TSys.fd
 (* [with_fds changes f]: each fd changed (the file, or another fd), f
  * run, then each fd put back *)
 let with_fds (caps : < Cap.open_in; Cap.open_out; .. >)
-    (changes : (TSys.fd * target) list) f =
+    (changes : (TSys.fd * target) list) (f : unit -> unit) : unit =
   TSys.flush caps;
   let saved = List.map (fun (n, _) -> n, TSys.save n) changes in
   let restore () =
@@ -558,7 +565,8 @@ let with_fds (caps : < Cap.open_in; Cap.open_out; .. >)
   protect f restore
 
 (* [into w f]: f in a child whose standard output is w *)
-let into caps w r f =
+let into (caps : < Cap.fork; Cap.stderr; .. >) (w : TSys.fd) (r : TSys.fd)
+    (f : unit -> unit) : TSys.pid =
   fork caps (fun () ->
     TSys.dup2 w 1; TSys.close w; TSys.close r; f ())
 
@@ -609,7 +617,7 @@ let rec run (caps : < caps; .. >) (e : bool) (c : cmd) : unit =
   | Pipe _ ->
       (* The shell forks each stage but the last, which it runs itself,
        * and each child execs its command in place (child). So a|b|c|d
-       * costs four processes, not seven: tiny-kernel has eight.
+       * costs four processes, not seven (TinyShell.mli's archi:).
        * old: a|b|c, the tree Pipe (Pipe (a, b), c), ran a|b in a child
        * shell, which forked for a and for b, and so on to the left *)
       let rec stages c acc =
@@ -667,19 +675,20 @@ let rec run (caps : < caps; .. >) (e : bool) (c : cmd) : unit =
 (* [child caps e c]: c run in a forked shell, as the last thing it does.
  * A program is then exec'd in place, as rc does, instead of in yet
  * another child that this one would only wait for *)
-and child caps e c =
+and child (caps : < caps; .. >) (e : bool) (c : cmd) : unit =
   match c with
   | Simple (ws, rs) ->
       let argv = words caps ws in
       with_fds caps (redirs caps rs) (fun () -> command caps true argv)
   | c -> run caps e c
 
-and check e =
+and check (e : bool) : unit =
   if !eflag && e && not (truth (status ())) then raise (Exits (status ()))
 
 (* inplace: in a child with nothing left to do, a program is exec'd
  * without a fork *)
-and command caps (inplace : bool) (argv : string list) =
+and command (caps : < caps; .. >) (inplace : bool) (argv : string list)
+    : unit =
   match argv with
   | [] -> ()
   (* a function's body is no condition, even called from one *)
@@ -726,16 +735,13 @@ and command caps (inplace : bool) (argv : string list) =
  * old:
  *   | _ -> set_status (wait caps (fork caps (fun () -> exec caps argv)))
  *)
-and launch caps argv =
+and launch (caps : < Cap.open_in; Cap.fork; Cap.exec; Cap.exit; Cap.stdout;
+                      Cap.stderr; .. >) (argv : string list) : TSys.pid =
   let name = match argv with n :: _ -> n | [] -> "" in
-  let files =
-    if String.contains name '/' then [ name ]
-    else
-      List.map (fun d -> Filename.concat d name)
-        (String.split_on_char ':' (String.concat "" (get "PATH")))
-  in
   let spawned =
-    match List.find_opt (fun f -> TSys.exists caps (Fpath.v f)) files with
+    match
+      List.find_opt (fun f -> TSys.exists caps (Fpath.v f)) (candidates name)
+    with
     | Some f ->
         TSys.flush caps;
         (try TSys.spawn caps (Fpath.v f) argv with Failure _ -> None)
@@ -745,12 +751,13 @@ and launch caps argv =
   | Some pid -> pid
   | None -> fork caps (fun () -> exec caps argv)
 
-and redirs caps rs =
+and redirs (caps : < caps; .. >) (rs : redir list)
+    : (TSys.fd * target) list =
   rs |> List.map (function
     | Dup (a, b) -> a, To_fd b
     | Open (n, mode, w) -> (
         match words caps [ w ] with
-        | [ "" ] -> error ": no file name"
+        | [ "" ] -> error "no file name"
         | [ file ] -> n, To_file (Fpath.v file, mode)
         | _ -> error "a redirection needs one file"))
 
@@ -785,13 +792,13 @@ and words caps (ws : word list) : value =
 (* Main *)
 (*****************************************************************************)
 
-(* the commands of a text, each run once it is read *)
 (* a command parsed, its tree said (-debug) *)
-let parsed (c : cmd) =
+let parsed (c : cmd) : cmd =
   Logs.debug (fun m -> m "%s" (show_cmd c));
   c
 
-let source (caps : < caps; .. >) (text : string) =
+(* the commands of a text, each run once it is read *)
+let source (caps : < caps; .. >) (text : string) : unit =
   let p = { lx = { text; pos = 0 }; ahead = None } in
   let rec loop () =
     skipnl p;

@@ -14,12 +14,15 @@ let show_item _ = "NO DERIVING"
 [@@warning "-32"]
 
 (* See TinyLibExecutable.mli *)
+type label = M.sym
+[@@deriving show]
+
 type reloc = int * M.place * M.target
 [@@deriving show]
 
 type item =
   | Chunk of string * reloc list
-  | Label of M.sym
+  | Label of label
   | Align of int
   | Space of int
   | Piece
@@ -95,9 +98,14 @@ let of_items (items : item list) : obj = Align 4 :: items
 let assemble (lines : M.line list) : obj =
   of_items (List.map assemble_line lines)
 
+(*****************************************************************************)
+(* The files *)
+(*****************************************************************************)
+
 (* does s start with m *)
-let starts s m = String.length s >= String.length m
-                 && String.sub s 0 (String.length m) = m
+let starts (s : string) (m : string) : bool =
+  String.length s >= String.length m
+  && String.sub s 0 (String.length m) = m
 
 (* (Marshal's bytes after it: tiny-ml's Marshal stops the program on
  * bytes it cannot read, so another file is said not an object first.
@@ -116,7 +124,7 @@ let magic = "tiny-object 5\n"
  * of header first; no float, no closure). [coloured] asks the Marshal
  * at hand, with an array of 8: tiny-ml's and OCaml 4's have nothing to
  * clear, and their bytes are not read. *)
-let coloured () =
+let coloured () : bool =
   let probe = Marshal.to_string (Array.make 8 0) [ Marshal.No_sharing ] in
   Char.code probe.[23] land 3 <> 0
 
@@ -216,12 +224,11 @@ end
 (* The symbols *)
 (*****************************************************************************)
 
-type label = string
 type address = int
 type symbols = (label * address) array
 
 (* a dot, an L, digits *)
-let local name =
+let local (name : label) : bool =
   match String.rindex_opt name '.' with
   | Some i when i + 2 < String.length name && name.[i + 1] = 'L' ->
       String.for_all (fun c -> c >= '0' && c <= '9')
@@ -229,7 +236,7 @@ let local name =
   | _ -> false
 
 (* <unit>.f<number>_<name> *)
-let clean name =
+let clean (name : label) : string =
   let n = String.length name in
   let digit c = c >= '0' && c <= '9' in
   let rec find i =
@@ -247,7 +254,7 @@ let clean name =
       else name
   | None -> name
 
-let labels text =
+let labels (text : string) : symbols =
   let l =
     text
     |> String.split_on_char '\n'
@@ -261,7 +268,7 @@ let labels text =
   l |> List.sort (fun (_, a) (_, b) -> compare a b) |> Array.of_list
 
 (* by halves *)
-let find funcs pc =
+let find (funcs : symbols) (pc : address) : (string * address) option =
   let rec go lo hi =
     if hi - lo <= 1 then lo
     else
@@ -272,7 +279,7 @@ let find funcs pc =
     let name, a = funcs.(go 0 (Array.length funcs)) in
     Some (clean name, a)
 
-let address funcs name =
+let address (funcs : symbols) (name : string) : address option =
   let rec go i =
     if i >= Array.length funcs then None
     else
@@ -300,7 +307,7 @@ let manifest (program : string) (objects : (string * taken * string list) list)
     m_units =
       List.map (fun (o, t, flags) ->
         { l_object = o;
-          l_source = (match source o t with Some s -> Some (Ppath s) | None -> None);
+          l_source = Option.map (fun s -> Ppath s) (source o t);
           l_flags = flags;
           l_taken = t })
         objects }
@@ -309,6 +316,6 @@ let manifest (program : string) (objects : (string * taken * string list) list)
  * its reading's flags since 3) *)
 let manifest_magic = "tiny-manifest 3\n"
 module Manifest = struct
-  let encode (m : manifest) : string =
+  let encode (m : manifest) : Common.blob =
     manifest_magic ^ plain (Marshal.to_string m [ Marshal.No_sharing ])
 end

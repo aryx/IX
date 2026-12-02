@@ -341,7 +341,7 @@ let in_project (caps : < Cap.cwd; .. >) (top : string) : string =
  * flags, the paths from the project's top (-project: where it is from
  * here), as mini-ld's *)
 let manifest (caps : < Cap.open_in; Cap.cwd; .. >) (project : string)
-    (out : Fpath.t) (inputs : input list) : string =
+    (out : Fpath.t) (inputs : input list) : Common.blob =
   let at = in_project caps project in
   let top (f : string) : string =
     clean_path (if at = "" then f else at ^ "/" ^ f) in

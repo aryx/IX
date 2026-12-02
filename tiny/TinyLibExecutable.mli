@@ -3,15 +3,28 @@
  * symbols that tiny-ld writes beside or after a program, which tiny-prof
  * and debug read. TinyLibMachine is the machine's code itself: the
  * instructions and their encoding, the lines of assembly; this module
- * is what goes in a file, which the same tools share, starting with
- * the lines assembled into an object. It plays the role of
- * m-ix's lib_executable/ (Symbols, Elf_file) and of the part of Plan 9's
- * libmach that knows the format of executables and their symbol tables
- * (principia's debuggers/libmach).
+ * is what goes in a file, which the same tools share. It has four
+ * parts:
+ *
+ *     the objects     item: the lines assembled (assemble), what an
+ *                     object holds
+ *     the files       an object's bytes (Object) and an archive's
+ *                     (Archive): magic lines, marshalled values
+ *     the symbols     a program's labels and their addresses, as text
+ *                     (labels, find)
+ *     the manifests   what tiny-ld linked, for mini-analyze
  *
  * Everything here is compiled by tiny-ml too, so that the toolchain runs
  * on tiny-kernel, and a file written on the host is read on tiny-machine
  * and back (plain).
+ *
+ * twin:
+ * m-ix's lib_executable/ (Symbols, Elf_file, Manifest), and the part of
+ * Plan 9's libmach that knows the format of executables and their
+ * symbol tables (principia's debuggers/libmach). In m-ix the objects
+ * are the assembler's (Asm.obj#), and mini-ld turns them into
+ * instructions' words; here an object's words are made at once (the
+ * twist of TinyAssembler.mli).
  *)
 
 (*****************************************************************************)
@@ -36,11 +49,16 @@
  *     Chunk (the word 31100000, (0, Pc, Name "loop"))
  *
  * and the link writes the branch's offset into the second word's 0. *)
+
+(* a label's name, in an object as in a program's symbols below *)
+type label = TinyLibMachine.sym
+
 type reloc = int * TinyLibMachine.place * TinyLibMachine.target
 
 type item =
   | Chunk of string * reloc list      (* bytes in memory's order *)
-  | Label of TinyLibMachine.sym
+  (* the lines kept as they were: TinyLibMachine.line#'s last group *)
+  | Label of label
   | Align of int
   | Space of int
   | Piece
@@ -66,6 +84,10 @@ val assemble : TinyLibMachine.line list -> obj
 (* The low byte comes first, as in memory. *)
 val word_bytes : TinyLibMachine.word -> string
 val show_item : item -> string        (* as OCaml writes it, for -debug *)
+
+(*****************************************************************************)
+(* The files *)
+(*****************************************************************************)
 
 (* Each format is a module of its functions, encode() to its bytes and
  * decode() from them; its type, when it has one, is beside it here
@@ -125,7 +147,6 @@ end
  * which libmach reads for db and acid. Here a label is a line of text,
  * with no kind and no source lines. *)
 
-type label = string
 type address = int                    (* from the start of the image *)
 type symbols = (label * address) array  (* sorted by address *)
 
@@ -145,7 +166,7 @@ val find : symbols -> address -> (string * address) option
 
 (* A label's address, found by its name or its cleaned name (main,
  * browse). *)
-val address : symbols -> string -> int option
+val address : symbols -> string -> address option
 
 (*****************************************************************************)
 (* The manifests *)
@@ -201,5 +222,5 @@ val manifest :
   (string -> taken -> string option) -> manifest
 
 module Manifest : sig
-  val encode : manifest -> string
+  val encode : manifest -> Common.blob
 end

@@ -80046,3 +80046,41 @@ Claude listed commit 7ca9ac1e, which adds the kernels' runtime with one file per
 Claude listed commit ff7cdf4b for step 7, which prints fewer build commands and records the rethink as not taken.
 Claude listed commit 2eb5027e, which moves the plan into docs/plans/done/.
 Claude noted that uncommitted edits belong to other sessions, and the mini-analyze failure in make test comes from their Unix edits.
+
+------------------------------------------------------------------------
+
+## 2026-12-02 08:02
+
+**Yoann:**
+
+> looks like make build-docker is failing
+
+------------------------------------------------------------------------
+
+## 2026-12-02 08:02
+
+**Yoann:**
+
+> weird because it looks like it works in CI
+
+**Claude (summary):**
+
+Claude confirmed the failure reproduces locally with a fresh `lib_core.a` containing 71 units, contrary to the CI impression.
+Claude said it would update the recording to reflect this reproduction.
+Claude also planned to check `acid_proc.sh`, since commit a9a320b2 reportedly shows the same movement pattern.
+
+------------------------------------------------------------------------
+
+## 2026-12-02 08:07
+
+**Yoann:**
+
+> let's commit
+
+------------------------------------------------------------------------
+
+## 2026-12-02 08:10
+
+**Yoann:**
+
+> hmmm make test should last around 2min; Did we get a speed regression?

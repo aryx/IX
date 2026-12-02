@@ -44,3 +44,26 @@ if [ $bad = 0 ]
 then echo "ok TinyAssembler: $files files, each printed (-S) the same object and text"
 else echo "FAIL TinyAssembler: $bad of $files files"; exit 1
 fi
+
+# the numbers at their edges: their words as -S prints them, and what
+# is refused (a number past 31 bits where an int is needed, a word that
+# starts as a number and is none); _1 is a label
+T=$ROOT/tiny/tests/TinyAssembler_tests
+if $TAS -S $T/numbers.s | diff $T/numbers.expected -
+then echo "ok TinyAssembler: numbers.s's words, -S as numbers.expected"
+else echo "FAIL TinyAssembler: numbers.s"; exit 1
+fi
+refused() {
+  printf '\t%s\n' "$1" > $W/r.s
+  [ "$($TAS -S $W/r.s 2>&1 | sed 's|.*r.s:1: ||')" = "$2" ] \
+    || { echo "FAIL TinyAssembler: $1, not '$2'"; exit 1; }
+}
+refused "addi r1, r1, 0x40000000" "number out of range"
+refused "addi r1, r1, -1073741825" "number out of range"
+refused "li r1, 99999999999999999999" "not a number: 99999999999999999999"
+refused "li r1, 12a" "not a number: 12a"
+refused "li r1, 0x" "not a number: 0x"
+refused ".byte foo" ".byte takes numbers"
+[ "$(printf '\tli r1, _1\n' > $W/r.s; $TAS -S $W/r.s)" = "$(printf '\tla\tr1, _1')" ] \
+  || { echo "FAIL TinyAssembler: _1 not a label"; exit 1; }
+echo "ok TinyAssembler: numbers refused, each with its message; _1 a label"

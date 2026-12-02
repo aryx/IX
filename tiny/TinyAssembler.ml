@@ -35,68 +35,45 @@ An error names the file and the line: hello.s:3: not a register: r16
 (* parsing integers *)
 (* ----------------------------------------------------------------*)
 
-(* A number is a 32-bit word, kept as its two halves of 16 bits: tiny-ml's
- * ints have 31, and a word of tiny-ml's code (a tagged max_int,
- * 2147483647) or of its strings' bytes needs the 32nd. Read as
- * int_of_string does, in decimal or after 0x, its bits past 32 dropped.
- *)
-type halves = int * int   (* the high half, the low *)
+(* A number is a 32-bit word, an int32 (Int32): tiny-ml's ints have 31
+ * bits, and a word of tiny-ml's code (a tagged max_int, 2147483647) or
+ * of its strings' bytes needs the 32nd. Int32 has no of_string, so
+ * [number] reads it as an int64 (in decimal, or after 0x, 0o or 0b, as
+ * OCaml writes them) and drops its bits past 32. *)
+let number (s : string) : int32 option =
+  Option.map Int64.to_int32 (Int64.of_string_opt s)
 
-let halves (s : string) : halves option =
-  let neg = String.length s > 0 && s.[0] = '-' in
-  let s = if neg then String_.drop_prefix s 1 else s in
-  let base, start =
-    if String.length s > 2 && s.[0] = '0' && (s.[1] = 'x' || s.[1] = 'X')
-    then 16, 2 else 10, 0 in
-  let digit c =
-    let k = Char.code c in
-    if c >= '0' && c <= '9' then k - 48
-    else if c >= 'a' && c <= 'f' then k - 87
-    else if c >= 'A' && c <= 'F' then k - 55
-    else 99 in
-  let rec go i h l =
-    if i = String.length s then Some (h, l)
-    else
-      let d = digit s.[i] in
-      if d >= base then None
-      else
-        let l = (l * base) + d in
-        go (i + 1) (((h * base) + (l lsr 16)) land 0xffff) (l land 0xffff) in
-  if String.length s <= start then None
-  else match go start 0 0 with
-    | Some (h, l) when neg ->
-        let l = ((l lxor 0xffff) + 1) in
-        Some (((h lxor 0xffff) + (l lsr 16)) land 0xffff, l land 0xffff)
-    | r -> r
-
-(* a number as an int, when it fits in 31 bits (so on both sides) *)
-let int_of ((h, l) : halves) : int =
-  if h < 0x4000 || h >= 0xc000 then (M.sext16 h * 0x10000) + l
+(* a number as an int, when it fits in 31 bits (its two top bits the
+ * same: -1 or 0 once shifted) *)
+let int_of (n : int32) : int =
+  let top = Int32.to_int (Int32.shift_right n 30) in
+  if top = 0 || top = -1 then Int32.to_int n
   else M.error "number out of range"
-
-let word_of ((h, l) : halves) : M.word =
-  Int32.logor (Int32.shift_left (Int32.of_int h) 16) (Int32.of_int l)
 
 (* ----------------------------------------------------------------*)
 (* parsing operands *)
 (* ----------------------------------------------------------------*)
 
 (* an operand: a number (a character too, 'c'), or a label *)
-type arg = Arg_num of halves | Arg_sym of M.sym
+type operand = Num of int32 | Sym of M.sym
 
-let arg (s : string) : arg =
+(* (a word that starts as a number does must be one: 99999999999999999999,
+ * past 64 bits, is no label) *)
+let operand (s : string) : operand =
   let s = String.trim s in
   if String.length s = 3 && s.[0] = '\'' && s.[2] = '\'' then
-    Arg_num (0, Char.code s.[1])
-  else 
-    match halves s with
-    | Some n -> Arg_num n 
-    | None -> Arg_sym s
+    Num (Int32.of_int (Char.code s.[1]))
+  else
+    match number s with
+    | Some n -> Num n
+    | None when s <> "" && (s.[0] = '-' || (s.[0] >= '0' && s.[0] <= '9'))
+      -> M.error ("not a number: " ^ s)
+    | None -> Sym s
 
-let target_of (a : arg) : M.target =
+let target_of (a : operand) : M.target =
   match a with
-  | Arg_num n -> M.Address (int_of n)
-  | Arg_sym s -> M.Name s
+  | Num n -> M.Address (int_of n)
+  | Sym s -> M.Name s
 
 let parse_reg (s : string) : M.reg =
   match String.trim s with
@@ -108,13 +85,13 @@ let parse_reg (s : string) : M.reg =
   | s -> M.error ("not a register: " ^ s)
 
 (* "off(ra)" or "(ra)" *)
-let mem_operand (s : string) : M.reg * arg =
+let mem_operand (s : string) : M.reg * operand =
   let s = String.trim s in
   match String.index_opt s '(' with
   | Some i when s.[String.length s - 1] = ')' ->
       let off = String.trim (String.sub s 0 i) in
       parse_reg (String.sub s (i + 1) (String.length s - i - 2)),
-      (if off = "" then Arg_num (0, 0) else arg off)
+      (if off = "" then Num Int32.zero else operand off)
   | _ -> M.error ("not a memory operand: " ^ s)
 
 (* ----------------------------------------------------------------*)
@@ -122,13 +99,13 @@ let mem_operand (s : string) : M.reg * arg =
 (* ----------------------------------------------------------------*)
 
 (* the machine's own instructions: a register of control by its name *)
-let machine_instr (name : string) (args : string list) : M.line =
+let machine_instr (name : string) (operands : string list) : M.line =
   let csr s =
     match List.assoc_opt (String.trim s)
             (List.mapi (fun k n -> n, k) (Array.to_list M.csr_names)) with
     | Some k -> k | None -> M.error ("not a register of control: " ^ s) in
   let r = parse_reg in
-  match name, args with
+  match name, operands with
   | "csrr", [ d; c ] -> M.Machine (M.Csrr (r d, csr c))
   | "csrw", [ c; a ] -> M.Machine (M.Csrw (csr c, r a))
   | "eret", [] -> M.Machine M.Eret
@@ -139,7 +116,8 @@ let machine_instr (name : string) (args : string list) : M.line =
       if String.length b < 2 || b.[0] <> '(' || b.[String.length b - 1] <> ')'
       then M.error "amoswap's address: (rN)";
       M.Machine (M.Amoswap (r d, r a, r (String.sub b 1 (String.length b - 2))))
-  | _ -> M.error ("bad instruction: " ^ name ^ " " ^ String.concat ", " args)
+  | _ ->
+      M.error ("bad instruction: " ^ name ^ " " ^ String.concat ", " operands)
 
 (* the instructions named by a table: the ALU's, their immediate forms,
  * the branches *)
@@ -155,31 +133,31 @@ let () =
 
 (* an instruction whose immediate is a, absolute: the number in it, or
  * 0 and the label for the link *)
-let with_imm (f : int -> M.instr) (a : arg) : M.line =
+let with_imm (f : int -> M.instr) (a : operand) : M.line =
   match a with
-  | Arg_num n -> M.Instr (f (int_of n))
-  | Arg_sym s -> M.Instr_at (f 0, M.Abs, M.Name s)
+  | Num n -> M.Instr (f (int_of n))
+  | Sym s -> M.Instr_at (f 0, M.Abs, M.Name s)
 
 (* a jump or a branch to a: 0, and the words to it for the link *)
-let with_pc (f : int -> M.instr) (a : arg) : M.line =
+let with_pc (f : int -> M.instr) (a : operand) : M.line =
   M.Instr_at (f 0, M.Pc, target_of a)
 
 
-let instruction (name : string) (args : string list) : M.line =
+let instruction (name : string) (operands : string list) : M.line =
   let r = parse_reg in
-  match Hashtbl.find_opt named name, args with
+  match Hashtbl.find_opt named name, operands with
   | Some (Op op), [ d; a; b ] -> M.Instr (M.Alu (op, r d, r a, r b))
   | Some (Imm op), [ d; a; v ] ->
-      with_imm (fun k -> M.Alui (op, r d, r a, k)) (arg v)
+      with_imm (fun k -> M.Alui (op, r d, r a, k)) (operand v)
   | Some (Test c), [ d; a; t ] ->
-      (match arg t with
-       | Arg_sym s -> M.Branch_to (c, r d, r a, s)
+      (match operand t with
+       | Sym s -> M.Branch_to (c, r d, r a, s)
        | n -> with_pc (fun k -> M.Branch (c, r d, r a, k)) n)
   | _ ->
-      match name, args with
+      match name, operands with
       | "lui", [ d; v ] ->
-          (match arg v with
-           | Arg_num n -> M.Instr (M.Lui (r d, int_of n land 0xffff))
+          (match operand v with
+           | Num n -> M.Instr (M.Lui (r d, int_of n land 0xffff))
            | a -> with_imm (fun k -> M.Lui (r d, k)) a)
       | ("ldw" | "ldb" | "stw" | "stb"), [ d; m ] ->
           let a, off = mem_operand m in
@@ -187,35 +165,35 @@ let instruction (name : string) (args : string list) : M.line =
           with_imm (fun k ->
             if name.[0] = 'l' then M.Load (s, r d, a, k)
             else M.Store (s, r d, a, k)) off
-      | "jal", [ d; t ] -> with_pc (fun k -> M.Jal (r d, k)) (arg t)
+      | "jal", [ d; t ] -> with_pc (fun k -> M.Jal (r d, k)) (operand t)
       | "jalr", [ d; m ] ->
           let a, off = mem_operand m in
           with_imm (fun k -> M.Jalr (r d, a, k)) off
-      | "sys", [ n ] -> with_imm (fun k -> M.Sys k) (arg n)
+      | "sys", [ n ] -> with_imm (fun k -> M.Sys k) (operand n)
       (* the pseudo-instructions (la of a number is li's) *)
       | ("li" | "la"), [ d; v ] ->
-          (match arg v with
-           | Arg_num n -> M.Li (r d, word_of n)
-           | Arg_sym s -> M.La (r d, s))
+          (match operand v with
+           | Num n -> M.Li (r d, n)
+           | Sym s -> M.La (r d, s))
       | "mov", [ d; a ] -> M.Mov (r d, r a)
       | "call", [ t ] ->
-          (match arg t with
-           | Arg_sym s -> M.Call s
+          (match operand t with
+           | Sym s -> M.Call s
            | n -> with_pc (fun k -> M.Jal (M.lr, k)) n)
       | "j", [ t ] ->
-          (match arg t with
-           | Arg_sym s -> M.Jump s
+          (match operand t with
+           | Sym s -> M.Jump s
            | n -> with_pc (fun k -> M.Jal (0, k)) n)
       | "ret", [] -> Ret
       | "nop", [] -> M.Instr (M.Alui (M.Add, 0, 0, 0))
-      | _ -> machine_instr name args
+      | _ -> machine_instr name operands
 
 (* ----------------------------------------------------------------*)
 (* parsing directives *)
 (* ----------------------------------------------------------------*)
 
 (* a string's escapes: backslash and n, t or 0, or the character *)
-let unescape s =
+let unescape (s : string) : string =
   let b = Buffer.create (String.length s) in
   let rec go i =
     if i < String.length s then
@@ -227,29 +205,28 @@ let unescape s =
       else (Buffer.add_char b s.[i]; go (i + 1)) in
   go 0; Buffer.contents b
 
-let directive (d : string) (args : string)
-    : M.line list =
+let directive (d : string) (operands : string) : M.line list =
   match d with
   | ".word" ->
       List.map (fun a ->
-        match arg a with
-        | Arg_num n -> M.Word (word_of n)
-        | Arg_sym s -> M.Word_sym s)
-        (String.split_on_char ',' args)
+        match operand a with
+        | Num n -> M.Word n
+        | Sym s -> M.Word_sym s)
+        (String.split_on_char ',' operands)
   | ".byte" ->
       [ M.Bytes (List.map (fun a ->
-          match arg a with
-          | Arg_num (_, l) -> l land 0xff
-          | Arg_sym _ -> M.error ".byte takes numbers")
-          (String.split_on_char ',' args)) ]
+          match operand a with
+          | Num n -> Int32.to_int n land 0xff
+          | Sym _ -> M.error ".byte takes numbers")
+          (String.split_on_char ',' operands)) ]
   | ".ascii" | ".asciz" ->
-      let a = String.trim args in
+      let a = String.trim operands in
       if String.length a < 2 || a.[0] <> '"' || a.[String.length a - 1] <> '"'
       then M.error ("not a string: " ^ a);
       let s = unescape (String.sub a 1 (String.length a - 2)) in
       [ M.Ascii (if d = ".asciz" then s ^ "\000" else s) ]
-  | ".space" -> [ M.Space (int_of_string (String.trim args)) ]
-  | ".align" -> [ M.Align (int_of_string (String.trim args)) ]
+  | ".space" -> [ M.Space (int_of_string (String.trim operands)) ]
+  | ".align" -> [ M.Align (int_of_string (String.trim operands)) ]
   | ".piece" -> [ M.Piece ]
   | ".text" -> [ M.SectionCode ]
   | ".data" -> [ M.SectionData ]
@@ -281,13 +258,13 @@ let parse (text : string) : M.line list =
         let i = min (first ' ') (first '\t') in
         let name = String.sub s 0 i
         and rest = String.sub s i (String.length s - i) in
-        let args =
+        let operands =
           List.map String.trim
             (if String.trim rest = "" then []
              else String.split_on_char ',' rest) in
         List.rev acc
         @ (if name.[0] = '.' then directive name rest
-           else [ instruction name args ]) in
+           else [ instruction name operands ]) in
   go text []
 
 (*****************************************************************************)

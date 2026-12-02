@@ -160,7 +160,7 @@ let gather (items : M.line list) : M.line list =
 
 (* the first pass: each item its address, each label its own (and the
  * labels in their order, which is their addresses'), and where the data
- * starts (-n; 0 otherwise) *)
+ * starts (0: no data) *)
 type layout = {
   labels : (E.label, address) Hashtbl.t;
   order : (E.label * address) list;

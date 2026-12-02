@@ -12,6 +12,15 @@
  * Plan 9's eight 32-bit ones.
  *
  * terminology:
+ * A linker does three jobs, which an assembler cannot: it sees one
+ * file, and does not know where the others' labels will be.
+ * Resolution matches each name used (a reloc's label) with the one
+ * place that defines it: one name space, and a name undefined or
+ * defined twice is an error. Allocation gives each piece of code and
+ * data its address (gather and layout). Relocation fills each place
+ * that holds an address, or what is computed from one (a half of it, a
+ * branch's offset), once the address is known (fill).
+ *
  * The image is a memory image: the bytes as they will be in memory
  * from address 0, which a loader copies there unchanged (tiny-cpu,
  * tiny-machine, or tiny-kernel's exec). The file is the image alone,
@@ -70,16 +79,11 @@
  * and matches goken's output byte for byte.
  *
  * kept:
- * The three classical jobs of a linker: resolution, allocation and
- * relocation.
- *
- * The layout's rules from when the assembler did the linking: a file
- * starts on a word, an .align aligns its address
- * (plan_tiny_self_hosting.md, step 3, checked byte for byte when the
- * linker was split from it). That linking kept the objects' order,
- * text and data mixed, and so did tiny-ld's images until 2026-12-02,
- * when its -n (the text first, for tiny-kernel's texes) became the
- * only layout, as in every linker.
+ * The three jobs (terminology: above), and the layout's rules from when
+ * the assembler did the linking (plan_tiny_self_hosting.md, step 3): a
+ * file starts on a word, an .align aligns its address. That linking
+ * kept the objects' order, text and data mixed, as tiny-ld's images
+ * did until -n, the text first, became the only layout (2026-12-02).
  *
  * dropped:
  * - What 5l does for its machine and system: choosing and encoding the

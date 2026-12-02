@@ -1,6 +1,6 @@
 (* Tiny memory: how tiny-kernel gives a process its memory. By default
  * the memory is a partition: one block of the machine's memory, whose
- * size the program chose (its a.out says it; see tiny-ld -a). The
+ * size the program chose (its texe says it; see tiny-ld -a). The
  * block is found first-fit when the program starts, and it never grows.
  * This is the part of the kernel that is about memory, as KFS is the
  * part about the disk (plan_tiny_memory.md).
@@ -27,7 +27,7 @@
  *
  * Segments are chosen at boot, when /boot/memory says segments (the
  * Makefile's MEMORY=segments). They split a process in two, its text
- * and its data, at the address where tiny-ld -n put the data (a page
+ * and its data, at the address where tiny-ld put the data (a page
  * after the text). The machine's second window (tbase, tbound) maps
  * the text and faults on a store there; the data is a block as above:
  *
@@ -110,7 +110,7 @@
  * Partitions are how IBM's OS/360 (1966) shared a machine between
  * jobs. Its MFT cut memory into a fixed number of partitions, set by
  * the operator; its MVT cut a region of the size each job asked for,
- * as this kernel does with an a.out's size, and met external
+ * as this kernel does with a texe's size, and met external
  * fragmentation: the free memory is in holes too small for the next
  * job. The 360 had no relocation at run time (the loader relocated a
  * program once, as it loaded it) and protected memory by keys, one

@@ -3,8 +3,6 @@
  *
  * See TinyLinker.mli
  *)
-(* (|||: an option's value, or a default) *)
-open Common
 module M = TinyLibMachine
 module E = TinyLibExecutable
 module TSys = TinyLibSystem
@@ -18,30 +16,29 @@ type caps = < Cap.open_in; Cap.open_out; Cap.cwd; Cap.stdout; Cap.stderr >
 type address = int
 
 let usage =
-  "usage: tiny-ld [-a megabytes] [-n] [-s] [-map [-project dir]] [-debug]\n"
+  "usage: tiny-ld [-raw | -a megabytes] [-map [-project dir]] [-debug]\n"
   ^ "              -o out file.o|lib.a..."
 (* -h: how, by examples, each one as it runs *)
 let help = usage ^ {|
 
-tiny-as's objects to an image for tiny-cpu or tiny-machine: the files one
-after the other from address 0, their labels one name space, each place a
-label's address goes filled. With -a, an executable for tiny-kernel that asks
-for that much memory: a header (a magic number, the image's size, the memory),
-then the image. With -n, the text first, the data from the next 4 KB, and the
-text's size in a fourth word (another magic number): tiny-kernel's segments
-share the text between the runs of a program. With -s, an executable too (of
-1 MB unless -a says), with its labels after the image, but the compilers'
-local ones (what debug reads). With
--map, out.map too: each label's address, by address (what tiny-prof reads);
-and out.manifest: the objects linked and their sources, from the project's top
+The objects of tiny-as, tiny-cc and tiny-ml to a texe (tiny's executable) for
+tiny-kernel: an image from address 0, the files' text one after the other,
+then their data from the next 4 KB, their labels one name space, each place a
+label's address goes filled. A texe is a header (a magic number, the image's
+size, the memory it asks for, 1 MB or -a's, the text's size, which
+tiny-kernel's segments and pages protect and share), the image, then its
+labels but the compilers' local ones (what debug reads). With -raw, the image
+alone, for tiny-cpu and tiny-machine (the kernel's own). With -map, out.map
+too: each label's address, by address (what tiny-prof reads); and
+out.manifest: the objects linked and their sources, from the project's top
 (-project: where it is from here, . by default; for mini-analyze).
 With -debug, each object's items said (-v, -quiet: TSys.logging's).
 A library, tiny-ar's archive (lib.a), is its objects, all linked, in its order.
 A label's line is its address in hexadecimal and its name. In
 tiny/tests/TinyCPU_tests/, for example:
-  tiny-as hello.s && tiny-ld -o hello hello.o
+  tiny-as hello.s && tiny-ld -raw -o hello hello.o
   tiny-cpu hello                           Hello, world
-  tiny-ld -a 10 -o prog start.o prog.o      an a.out of 10 MB, for tiny-kernel
+  tiny-ld -a 10 -o prog start.o prog.o      a texe of 10 MB, for tiny-kernel
 An error names the label: undefined label main
 |}
 
@@ -142,10 +139,11 @@ let sweep (objects : M.line list list) : M.line list =
   |> List.filteri (fun i _ -> kept.(i))
   |> List.concat
 
-(* -n: the text first, then the data from the next 4 KB (a page: the
+(* The text first, then the data from the next 4 KB (a page: the
  * kernel's segments, plan_tiny_memory.md), Unix's 0410 (whose ld -n
  * rounded the data to the PDP-11's 8 KB). One SectionData is left
- * between them, where layout notes the data's start *)
+ * between them, where layout notes the data's start; with no data,
+ * none, and no rounding (a hand-written .s, all text) *)
 let gather (items : M.line list) : M.line list =
   let text = ref [] and data = ref [] and in_data = ref false in
   let add it = if !in_data then data := it :: !data else text := it :: !text in
@@ -154,7 +152,11 @@ let gather (items : M.line list) : M.line list =
     | SectionCode -> in_data := false; add (M.Align 4)
     | SectionData -> in_data := true; add (M.Align 4)
     | it -> add it) items;
-  List.rev !text @ [ M.Align 4096; M.SectionData ] @ List.rev !data
+  (* (an empty data is the Align 4 its SectionData added) *)
+  let data = List.rev !data in
+  if List.for_all (fun (it : M.line) -> it = M.Align 4) data then
+    List.rev !text
+  else List.rev !text @ [ M.Align 4096; M.SectionData ] @ data
 
 (* the first pass: each item its address, each label its own (and the
  * labels in their order, which is their addresses'), and where the data
@@ -223,23 +225,16 @@ let fill (s : bytes) (off : int) (kind : M.place) (pc : address)
     | Some i -> set_word s off (Int32.of_int (M.encode (imm v i)))
     | None -> M.error ("not an instruction at " ^ M.hex pc)
 
-(* the image's order: the objects', or the text first (-n) *)
-type sections = In_order | Text_first
-
 (* a link's result: the image; the labels, each with its address, by
- * address; where the data starts, with the text first (-n; None in
- * the objects' order, the sections then ignored) *)
+ * address; where the data starts (0: no data) *)
 type linked = {
   image : Common.blob;
   addresses : (E.label * address) list;
-  data_start : address option;
+  data_start : address;
 }
 
-let link (sections : sections) (objects : M.line list list) : linked =
-  let items = sweep (List.map sectioned objects) in
-  let lay =
-    layout
-      (match sections with Text_first -> gather items | In_order -> items) in
+let link (objects : M.line list list) : linked =
+  let lay = layout (gather (sweep (List.map sectioned objects))) in
   let resolve (t : M.target) : address =
     match t with
     | Address n -> n
@@ -264,33 +259,30 @@ let link (sections : sections) (objects : M.line list list) : linked =
   (* the labels in the layout's order, not the table's, whose order
    * differs between OCaml's Hashtbl and TinyLibCore's *)
   { image = Buffer.contents b; addresses = lay.order;
-    data_start =
-      (match sections with Text_first -> Some lay.data_at | In_order -> None) }
+    data_start = lay.data_at }
 
-(* An executable for tiny-kernel: a header of three words, then the
- * image, linked at 0. The words are a magic number, the image's size,
- * and how much memory the program asks for, in bytes; tiny-kernel gives
- * it a partition of that size. This plays the role of Unix's a.out
- * header, whose bss size said how much memory a program needed beyond
- * its file. *)
-let aout_magic = 0x7a0ce5
-(* -n's: a fourth word, the text's size (the data's start). As Unix's
- * 0407 and 0410, the magic number says the layout *)
-let aout_split = 0x7a0ce6
+(* A texe, the executable for tiny-kernel: a header of four words, then
+ * the image, linked at 0 (no entry point: a program starts at 0). The
+ * words are a magic number, the image's size, how much memory the
+ * program asks for, in bytes (tiny-kernel gives it a partition of that
+ * size), and the text's size (the data's start, 0 with no data), which
+ * segments share and pages protect. This plays the role of Unix's 0410
+ * a.out header, whose bss size said how much memory a program needed
+ * beyond its file. *)
+let texe_magic = 0x7a0ce6
 
-let aout (memory : int) (l : linked) : Common.blob =
+let texe (memory : int) (l : linked) : Common.blob =
   let words =
-    match l.data_start with
-    | Some d -> [ aout_split; String.length l.image; memory; d ]
-    | None -> [ aout_magic; String.length l.image; memory ] in
+    [ texe_magic; String.length l.image; memory; l.data_start ] in
   let h = Bytes.make (4 * List.length words) '\000' in
   List.iteri (fun i v -> set_word h (4 * i) (Int32.of_int v)) words;
   Bytes.to_string h ^ l.image
 
-(* what the output file is: the image alone; an a.out for tiny-kernel,
- * asking for that much memory in bytes (-a); or one with its labels
- * after the image, but the compilers' local ones (-s, 1 MB unless -a) *)
-type output = Image | Aout of int | Aout_labels of int
+(* what the output file is: the image alone, for tiny-cpu and
+ * tiny-machine; or a texe for tiny-kernel, asking for that much memory
+ * in bytes (-a), its labels after the image but the compilers' local
+ * ones *)
+type output = Raw_exe | Texe of int
 
 (* the labels' lines, each its address in hexadecimal and its name *)
 let label_lines (ls : (E.label * address) list) : string =
@@ -303,10 +295,9 @@ let map (l : linked) : string = label_lines l.addresses
 (* the output file's bytes *)
 let contents (out : output) (l : linked) : Common.blob =
   match out with
-  | Image -> l.image
-  | Aout memory -> aout memory l
-  | Aout_labels memory ->
-      aout memory l
+  | Raw_exe -> l.image
+  | Texe memory ->
+      texe memory l
       ^ label_lines
           (List.filter (fun (x, _) -> not (E.local x)) l.addresses)
 
@@ -374,22 +365,17 @@ let manifest (caps : < Cap.open_in; Cap.cwd; .. >) (project : string)
 (* main *)
 (*****************************************************************************)
 
-(* the command line's options: -a's megabytes, -n (Text_first), -s,
- * -map, -project *)
+(* the command line's options: -a's megabytes, -raw, -map, -project *)
 type options = {
-  megabytes : int option;
-  sections : sections;
-  symbols : bool;
+  megabytes : int;  (* -a's, 1 by default *)
+  raw : bool;
   map : bool;
   project : string;  (* -project: the project's top, from here *)
 }
 
-(* -a's and -s's output *)
+(* -raw's or -a's output *)
 let output (o : options) : output =
-  match o.megabytes, o.symbols with
-  | None, false -> Image
-  | Some n, false -> Aout (n * 0x100000)
-  | m, true -> Aout_labels ((m ||| 1) * 0x100000)
+  if o.raw then Raw_exe else Texe (o.megabytes * 0x100000)
 
 let main (caps : < caps; .. >) (argv : string array) : Exit.t =
   let write = TSys.write_file caps in
@@ -399,17 +385,15 @@ let main (caps : < caps; .. >) (argv : string array) : Exit.t =
     | None -> false in
   let rec args o l = match l with
     | "-a" :: n :: r when megabytes n ->
-        args { o with megabytes = Some (int_of_string n) } r
-    | "-n" :: r -> args { o with sections = Text_first } r
-    | "-s" :: r -> args { o with symbols = true } r
+        args { o with megabytes = int_of_string n } r
+    | "-raw" :: r -> args { o with raw = true } r
     | "-map" :: r -> args { o with map = true } r
     | "-project" :: d :: r -> args { o with project = d } r
     | "-o" :: out :: files when files <> [] ->
         Some (o, Fpath.v out, Fpath_.of_strings files)
     | _ -> None in
   let none =
-    { megabytes = None; sections = In_order; symbols = false; map = false;
-      project = "." } in
+    { megabytes = 1; raw = false; map = false; project = "." } in
   match List.tl (Array.to_list argv) with
   | ("-h" | "--help") :: _ -> TSys.print caps help; Exit.OK
   | l ->
@@ -421,8 +405,7 @@ let main (caps : < caps; .. >) (argv : string array) : Exit.t =
             (* the pipeline: the objects' paths, their channels, their
              * items, linked, the output's bytes *)
             let inputs = List.concat_map (TSys.with_open_in caps read) files in
-            let linked =
-              link o.sections (List.map (fun (i : input) -> i.obj) inputs) in
+            let linked = link (List.map (fun (i : input) -> i.obj) inputs) in
             write out (contents (output o) linked);
             if o.map then begin
               let beside (ext : string) : Fpath.t =

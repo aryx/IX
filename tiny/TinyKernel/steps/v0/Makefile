@@ -27,7 +27,7 @@ $(O)/%.o: %.s
 	$(AS) -o $@ $<
 
 $(O)/kernel.img: $(O)/kernel.o $(O)/a.o $(O)/b.o $(O)/c.o $(O)/d.o
-	$(LD) -o $@ $^
+	$(LD) -raw -o $@ $^
 
 run: $(O)/kernel.img
 	$(MACHINE) $(O)/kernel.img

@@ -240,8 +240,8 @@ kept:
   draws by writing messages on its descriptor 3 and reads its mouse on
   descriptor 4, and a window system passes them on as a pipe would.
   The disk is the root, in a union with the boot image's files. rc is
-  the shell, build reads mk's language, and cc, as and ld make Plan 9's
-  kind of a.out. Programs are linked statically, as on Plan 9 and by
+  the shell, build reads mk's language, and cc, as and ld make a texe,
+  an executable in the spirit of Unix's a.out. Programs are linked statically, as on Plan 9 and by
   mini-ld: there is no dynamic linking.
 - **Unix's conventions, as seen from outside.** An object is a `.o`, a
   library a `.a`, and assembly a `.s`. Programs are in `/bin`, what
@@ -264,8 +264,8 @@ dropped:
 - **Configuration.** There is no configure script and no install
   prefix: there is one Buildfile, and `build install` copies the
   results into `/lib`.
-- **ELF.** mini-ld writes an ELF for Linux; tiny-ld writes only an
-  a.out, whose header is three words. An object file is tiny-as's
+- **ELF.** mini-ld writes an ELF for Linux; tiny-ld writes only a
+  texe, whose header is four words, or a raw image. An object file is tiny-as's
   items, marshalled (`TinyLibExecutable`), not ELF.
 - **Compatibility.** There is no POSIX: the system calls are the
   kernel's own, and the instructions are TinyCPU's. tiny-ml has no

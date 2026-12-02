@@ -547,7 +547,7 @@ let main (caps : < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stdout;
          with File_error _ -> [])
         @ tdefs in
       let out = match !output with Some o -> o | None -> named f in
-      (* (.data: tiny-ld -n's, the statics after the text) *)
+      (* (.data: tiny-ld puts the statics after the text) *)
       write out (made (Machine.lines asm));
       write (Fpath.set_ext ".tmi" out)
         (write_interface old exports types n)

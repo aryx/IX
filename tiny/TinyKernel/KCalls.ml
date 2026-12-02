@@ -139,22 +139,19 @@ let sys_fork p = with_room p (fun () ->
   set_reg q 1 0;
   adopt p q)
 
-(* A program's file is either a raw image, run in 1 MB, or an a.out: a
- * header of three words (a magic number, the image's size, the memory
- * the program asks for), then the image (tiny-ld -a), and maybe its
- * labels, for debug (-s), which are not loaded. With tiny-ld -n, a
- * fourth word, the text's size, and another magic number. This returns
- * where the image starts in the file, its size, the memory, and the
- * text's size (0: none). *)
-let aout_magic = 0x7a0ce5
-let aout_split = 0x7a0ce6
+(* A program's file is either a raw image, run in 1 MB (tiny-ld -raw),
+ * or a texe (tiny's executable): a header of four words (a magic
+ * number, the image's size, the memory the program asks for, the
+ * text's size), the image, then its labels, for debug, not loaded. This
+ * returns where the image starts in the file, its size, the memory, and
+ * the text's size (0: none). *)
+let texe_magic = 0x7a0ce6
 let header bytes =
   let word i =
     String.get_uint16_le bytes i
     + (String.get_uint16_le bytes (i + 2) lsl 16) in
-  let n = String.length bytes in
-  if n >= 12 && word 0 = aout_magic then Some (12, word 4, word 8, 0)
-  else if n >= 16 && word 0 = aout_split then Some (16, word 4, word 8, word 12)
+  if String.length bytes >= 16 && word 0 = texe_magic then
+    Some (16, word 4, word 8, word 12)
   else None
 
 (* a file of the disk as a program's, to share its text (KMemory's

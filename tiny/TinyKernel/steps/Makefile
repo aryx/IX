@@ -53,7 +53,7 @@ $(O)/%.o: $(L)/%.s
 .SECONDARY:
 
 $(O)/hello: $(O)/start.o $(O)/udivmod.o $(O)/libc.o $(O)/hello.o
-	$(LD) -o $@ $^
+	$(LD) -raw -o $@ $^
 
 run:
 	$(MAKE) -C t6 run

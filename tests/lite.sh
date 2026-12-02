@@ -268,7 +268,7 @@ cc -o m.o m.c
 as -o start.o /src/runtime/c/start.s
 as -o udivmod.o /src/runtime/c/udivmod.s
 as -o sys.o /src/runtime/c/sys.s
-ld -n -o m start.o udivmod.o sys.o m.o
+ld -o m start.o udivmod.o sys.o m.o
 ./m; echo m: status $status
 exit
 END

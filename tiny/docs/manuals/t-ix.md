@@ -52,7 +52,7 @@ by hand, use these tools:
 | `tiny-cc f.c` | C to an object, `f.o` (`-S`: its assembly instead) |
 | `tiny-ml f.ml` | ML to an object, `f.o` (`-S`: its assembly instead) |
 | `tiny-as f.s` | assembly written by hand to an object, `f.o` (`tiny/TinyAssembler.ml`; `tiny/TinyLibExecutable.mli` has the object's format) |
-| `tiny-ld [-a n] [-map] -o out f.o...` | objects to an image, the first at 0 (`-a n`: an a.out for tiny-kernel that asks for n MB; `-map`: `out.map`, each label's address) |
+| `tiny-ld [-raw \| -a n] [-map] -o out f.o...` | objects to a texe for tiny-kernel, the image from 0 (`-a n`: it asks for n MB, 1 by default; `-raw`: the image alone, for tiny-cpu and tiny-machine; `-map`: `out.map`, each label's address) |
 | `tiny-ar -o lib.a f.o...` | objects kept in one file, a library, in their order (`tiny/TinyArchiver.ml`); tiny-ld links all its members, as if each were given; `-t lib.a` lists them |
 | `tiny-cpu image` | runs a program alone, the host answering its three system calls |
 | `tiny-machine image` | the same with the machine around the CPU: the image is a kernel's |
@@ -633,11 +633,13 @@ answer in `r1`. What the numbers mean is up to whoever answers:
 
 A process sees its partition as addresses from 0 to its size: its
 program is loaded at 0, and its stack starts at the top. The size is
-1 MB, unless the program is an a.out (`tiny-ld -a n`) whose header
-asks for n MB; the header's three words are a magic number
-(`0x7a0ce5`), the image's size and the memory wanted. What follows
-the image is not loaded: the programs of `/bin` have their labels
-there (`tiny-ld -s`), for `debug`. A child of `fork` gets its
+1 MB, unless the program is a texe (tiny's executable, `tiny-ld -a n`)
+whose header asks for n MB; the header's four words are a magic number
+(`0x7a0ce6`), the image's size, the memory wanted and the text's
+size (the data starts on the next 4 KB). The header is not loaded:
+the image is, from address 0, where the program starts (no entry
+point in the header). What follows the image is not loaded either: a
+texe has its labels there, for `debug`. A child of `fork` gets its
 parent's size. An ML program's heap grows up to what its partition leaves (`runtime/ml/mlsys.c`);
 `bigmem`, a test, keeps 3 MB alive in 8 MB.
 
@@ -727,8 +729,8 @@ TinyDebugger.mli):
   function's slots on the value stack: integers in decimal, pointers
   in hexadecimal, `_` not yet set), `x addr n`, `x/i addr n`, `q`. An
   address is a number, `pc`, or a function's name (`main`,
-  `main+0x14`), taken from the labels that `tiny-ld -s` writes after
-  the program's image; every program of `/bin` has them.
+  `main+0x14`), taken from the labels that tiny-ld writes after a
+  texe's image; every program of `/bin` has them.
   `debug -window prog args` is the same in a window. After each
   command it shows the registers, the instructions around the pc and
   the backtrace, with what was said and what the program wrote below

@@ -23,7 +23,7 @@
  *
  * At each stop it shows why, and the instruction at the pc, located by
  * the function it is in, as in main+0x14. The names are the labels that
- * tiny-ld wrote after the image (-s, see TinyLibMachine). debug reads
+ * tiny-ld wrote after a texe's image (see TinyLinker). debug reads
  * them from the program's file: the one it started, or the one named
  * after the pid when it attaches (the kernel knows a process's image,
  * not the file it came from).

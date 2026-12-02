@@ -22,7 +22,7 @@ link_tm() {
       *) k=$((k + 1)); objs+=($out.$k.o); $TA -o $out.$k.o $f || return 1 ;;
     esac
   done
-  $TL -o $out "${objs[@]}"
+  $TL -raw -o $out "${objs[@]}"
 }
 CORE="Stdlib Char Seq List String Bytes Array Option Int32 Int64 Filename Buffer Printf Marshal Hashtbl Common String_ Sha1 Fpath Fpath_ Exit In_channel Out_channel Chan Logs"
 ml_lib() {

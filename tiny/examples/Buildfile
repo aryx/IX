@@ -59,7 +59,7 @@ GUI = ${LIB}/ml/TinyLibGUI.o
 all: hello shapes fetch procs helloml shapesml fetchml procsml game gui spin
 
 hello: hello.o square.o
-	$LD -map -s -n -o $target $CRT $prereq
+	$LD -map -o $target $CRT $prereq
 
 hello.o: hello.c ${INC}/user.h
 	$CC -I $INC -o $target hello.c
@@ -67,22 +67,22 @@ square.o: square.s
 	$AS -o $target square.s
 
 shapes: $DRAW shapes.o
-	$LD -map -s -n -o $target $CRT $prereq
+	$LD -map -o $target $CRT $prereq
 shapes.o: shapes.c ${INC}/user.h ${INC}/draw.h
 	$CC -I $INC -o $target shapes.c
 
 fetch: $NET fetch.o
-	$LD -map -s -n -o $target $CRT $prereq
+	$LD -map -o $target $CRT $prereq
 fetch.o: fetch.c ${INC}/user.h
 	$CC -I $INC -o $target fetch.c
 
 procs: procs.o
-	$LD -map -s -n -o $target $CRT $prereq
+	$LD -map -o $target $CRT $prereq
 procs.o: procs.c ${INC}/user.h
 	$CC -I $INC -o $target procs.c
 
 helloml: helloml.o
-	$LD -map -s -n -o $target $CRT $MLRT $prereq $STDLIB $MLEND
+	$LD -map -o $target $CRT $MLRT $prereq $STDLIB $MLEND
 
 # (a program of one unit has its code and its start in one object)
 helloml.o: helloml.ml
@@ -101,27 +101,27 @@ helloml.o: helloml.ml
 SHAPESML_UNITS = $SYS $DRAWLIB shapesml.o
 shapesml.start.o: $STDLIB $SHAPESML_UNITS
 shapesml: $CRT $MLRT shapesml.start.o $STDLIB $SHAPESML_UNITS $MLEND
-	$LD -map -s -n -o $target $prereq
+	$LD -map -o $target $prereq
 
 FETCHML_UNITS = $SYS fetchml.o
 fetchml.start.o: $STDLIB $FETCHML_UNITS
 fetchml: $CRT $MLRT fetchml.start.o $STDLIB $FETCHML_UNITS $MLEND
-	$LD -map -s -n -o $target $prereq
+	$LD -map -o $target $prereq
 
 PROCSML_UNITS = $SYS procsml.o
 procsml.start.o: $STDLIB $PROCSML_UNITS
 procsml: $CRT $MLRT procsml.start.o $STDLIB $PROCSML_UNITS $MLEND
-	$LD -map -s -n -o $target $prereq
+	$LD -map -o $target $prereq
 
 GAME_UNITS = $SYS $DRAWLIB $PLAYGROUND game.o
 game.start.o: $STDLIB $GAME_UNITS
 game: $CRT $MLRT game.start.o $STDLIB $GAME_UNITS $MLEND
-	$LD -map -s -n -o $target $prereq
+	$LD -map -o $target $prereq
 
 GUI_UNITS = $SYS $DRAWLIB $PLAYGROUND $GUI gui.o
 gui.start.o: $STDLIB $GUI_UNITS
 gui: $CRT $MLRT gui.start.o $STDLIB $GUI_UNITS $MLEND
-	$LD -map -s -n -o $target $prereq
+	$LD -map -o $target $prereq
 
 # spin is linked alone, with no runtime. It is prof's example, with
 # spin.prof, which says where its instructions went and which tiny-cpu

@@ -11,7 +11,7 @@
 // 1 MB; the heap's two halves after it, as large as the partition
 // allows; the last part, as large as the value stack, for the machine
 // stack (C's frames, and an ML call's link) and the arguments. In the
-// usual 1 MB, the halves are 256 KB each. A program linked as an a.out
+// usual 1 MB, the halves are 256 KB each. A program linked as a texe
 // that asks for more memory (tiny-ld -a) gets bigger halves, and deeper
 // stacks (cc's recursions over a file's tokens: 1 MB of its 16; as's
 // over kernel.s's 70,000 lines). The heap uses the whole half from

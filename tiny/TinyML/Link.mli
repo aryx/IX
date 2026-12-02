@@ -33,7 +33,7 @@
  *
  *     square.start.o: $STDLIB $SQUARE
  *     square: $CRT $MLRT square.start.o $STDLIB $SQUARE $MLEND
- *         ld -map -s -n -o $target $prereq
+ *         ld -map -o $target $prereq
  *     %.start.o:
  *         ml -o $target $prereq
  *

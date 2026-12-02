@@ -62,7 +62,7 @@ same each time (tiny-vcs's commits, the files' dates).
   - a pipeline's processes (-f), one process's lines after another's,
     because how they interleave moves with any change of the kernel's
     speed;
-  - ping stopped in write (its labels are after its image: -s), the
+  - ping stopped in write (its labels are after its texe's image), the
     backtrace, a step from the breakpoint, then on to its exit;
   - an ML program's backtrace (trace's), with its slots;
   - a loop of rc's in the background, attached to by trace (to its

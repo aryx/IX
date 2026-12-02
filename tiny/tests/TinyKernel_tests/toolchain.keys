@@ -5,7 +5,7 @@ cd /
 as -o start.o src/runtime/c/start.s
 as -o udivmod.o src/runtime/c/udivmod.s
 as -o sys.o src/runtime/c/sys.s
-ld -s -n -o ping start.o udivmod.o libc.o sys.o ping.o
+ld -o ping start.o udivmod.o libc.o sys.o ping.o
 cmp ping /bin/ping && echo ping: /bin/ping
 cd /src; ml -c -o /mach.o TinyLibMachine.ml; cd /
 cd /src; ml -c -S -o /mach.s TinyLibMachine.ml; cd /

@@ -42,7 +42,7 @@ local prog(name, file, core) = chain(name, [
       important: [{ at: 'comment:"The pipeline, a step a function"', say: 'read, encode, write', weight: 3 }],
     },
     'TinyLinker.ml': { digest: 'f5df19754319',
-      summary: "tiny-ld: objects to an image or an a.out from 0; dead pieces swept, a place filled by decode then encode.",
+      summary: "tiny-ld: objects to a texe or a raw image from 0; dead pieces swept, a place filled by decode then encode.",
       important: [
         { at: 'def:read', say: "an object's lines as items", weight: 1 },
         { at: 'def:sweep', say: "pieces nothing reaches dropped: a library costs only what's called", weight: 3 },
@@ -55,7 +55,7 @@ local prog(name, file, core) = chain(name, [
       related: ['TinyAssembler.ml', 'TinyLibMachine.ml', 'TinyProfiler.ml', 'Buildfile', '../linker/'],
     },
     'TinyLinker.mli': { digest: '00a4a93f7c09',
-      summary: "tiny-ld's passes over the objects' items (read, sweep, layout, fill) and the a.out's header.",
+      summary: "tiny-ld's passes over the objects' items (read, sweep, layout, fill) and the texe's header.",
     },
     // ---------------------------------------------------------------
     // the tools of making and of looking
@@ -253,7 +253,7 @@ local prog(name, file, core) = chain(name, [
         { at: 'def:step', say: "one instruction: the kernel's timer, not decoding", weight: 2 },
         { at: 'def:over', say: 'n: a breakpoint after a jal, then continue', weight: 1 },
         { at: 'def:backtrace', say: "the prologues read; an ML function's value-stack slots", weight: 3 },
-        { at: 'def:symbols', say: "the names after the a.out's image (tiny-ld -s)", weight: 1 },
+        { at: 'def:symbols', say: "the names after a texe's image (tiny-ld)", weight: 1 },
         { at: 'def:window', say: '-window: the same commands on TinyLibGUI', weight: 1 },
       ],
       related: ['user/debug.ml', 'TinyLibMachine.ml', 'TinyTracer.ml', '../debuggers/acid/'],
@@ -477,7 +477,7 @@ local prog(name, file, core) = chain(name, [
       ['TinyML/TinyML.ml', "ML to assembly, through TinyC's stack machine"],
       ['TinyC/TinyC.ml', "C to assembly: TinyCPU's"],
       ['TinyAssembler.ml', 'assembly to objects'],
-      ['TinyLinker.ml', 'objects to an image or an a.out'],
+      ['TinyLinker.ml', 'objects to a texe or a raw image'],
       ['TinyMachine/', 'the CPU, its devices, its window and wire'],
       ['TinyMachine/TinyMachine.ml', 'the machine on the host: tiny-machine'],
       ['TinyKernel/TinyKernel.ml', 'its kernel in ML'],
@@ -610,7 +610,7 @@ local prog(name, file, core) = chain(name, [
       ['TinyLinker.ml:def:fill', 'a place: decode, the immediate, encode', 'addresses'],
       ['TinyLibMachine.ml:def:decode', 'a word to an instr, and back', 'a word'],
     ]) + {
-      bones+: [{ at: 'TinyLinker.ml:def:aout', role: 'an a.out: a header, the image, -s its labels' }],
+      bones+: [{ at: 'TinyLinker.ml:def:texe', role: 'a texe: a header, the image, its labels' }],
       joints+: [{ from: 'TinyLinker.ml:def:main', to: 'TinyLinker.ml:def:aout', say: 'the image' }],
     },
     // the tools of making

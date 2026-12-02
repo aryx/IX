@@ -1,16 +1,29 @@
-(* tiny-ld: links tiny-as's objects into an image for tiny-machine, or
- * into an a.out for tiny-kernel. Its usage, by examples, is in [help]
+(* tiny-ld: links the objects of tiny-as, tiny-cc and tiny-ml into a
+ * texe for tiny-kernel, or (-raw) into an image for tiny-machine, as
+ * tiny-kernel itself is. Its usage, by examples, is in [help]
  * in TinyLinker.ml (what tiny-ld -h prints).
+ *
+ * A texe (a tiny executable) is Unix's a.out in spirit, not in format,
+ * hence its own name: a header with a magic number, the text's size (as
+ * 0410's, the layout with a shared text), and the memory asked for (as
+ * the bss's size said it), then the image. But it is four 32-bit words
+ * of our own (magic 0x7a0ce6), where V7's a.out has eight 16-bit ones
+ * (with the data's and the symbols' sizes and an entry point), and
+ * Plan 9's eight 32-bit ones.
  *
  * terminology:
  * The image is a memory image: the bytes as they will be in memory
  * from address 0, which a loader copies there unchanged (tiny-cpu,
  * tiny-machine, or tiny-kernel's exec). The file is the image alone,
- * or an a.out: a header, then the image. An address is a place in
+ * or a texe: a header, then the image. An address is a place in
  * memory, which is also an offset in the image, since the image is
  * linked at 0: there is no load address. Under tiny-kernel it is a
  * process's address, which the machine adds to its block's start
- * (KMemory).
+ * (KMemory). The header is not loaded: exec skips it and copies the
+ * image alone, so address 0 holds the image's first word (start.s's
+ * first instruction, at offset 16 in the file), never the magic
+ * number. And there is no entry point in the header, unlike Plan 9's
+ * and Unix's a.out: a program starts at 0.
  *
  * It makes several passes over the lines of the objects
  * (TinyLibMachine.line#, as tiny-as and the compilers assembled them),
@@ -28,7 +41,7 @@
  *        |             tiny-ml's functions and static blocks are
  *        |             pieces, so a library costs a program only what
  *        |             it calls
- *        | gather (-n) puts the text pieces first, and the data pieces
+ *        | gather      puts the text pieces first, and the data pieces
  *        |             from the next 4 KB boundary (.text and .data say
  *        |             which kind a piece is)
  *        | layout      gives every line an address, starting from 0,
@@ -38,17 +51,15 @@
  *        |             address, or what is computed from it (a half
  *        |             of it, a branch's offset)
  *     linked           link() is all of them: the image, the labels
- *        | contents    the image, the first bytes of memory (the CPU
- *        |             starts at 0); or with -a n, an a.out: a header
- *        |             (a magic number, the size of the image, the
- *        |             memory requested; with -n, another magic
- *        |             number and the size of the text), then the
- *        |             image; with -s, an a.out (of 1 MB unless -a is
- *        |             given) with its labels after the image, except
- *        |             the compilers' local ones
- *        |             (TinyLibExecutable.local()). This is debug's
- *        |             symbol table, like Plan 9's a.out; the loader
- *        |             reads only the size from the header
+ *        | contents    a texe: a header (a magic number, the size of
+ *        |             the image, the memory requested, -a n's MB or
+ *        |             1, the size of the text), the image, then its
+ *        |             labels, except the compilers' local ones
+ *        |             (TinyLibExecutable.local()). They are debug's
+ *        |             symbol table, like Plan 9's a.out's; the loader
+ *        |             stops at the image's end. With -raw, the image
+ *        |             alone, the first bytes of memory (the CPU
+ *        |             starts at 0)
  *        | map (-map)  one "address label" line per label, sorted by
  *        |             address, for tiny-prof; and x.manifest, the
  *        |             objects linked and their sources
@@ -62,26 +73,30 @@
  * The three classical jobs of a linker: resolution, allocation and
  * relocation.
  *
- * {b The layout is the same as when the assembler did the linking} (a
- * file starts on a word, an .align aligns its address). An object
- * without pieces, as are all of tiny-cc's and the hand-written .s
- * files, is placed exactly as it was. This was checked byte for byte on
- * the images of make check when the linker was split from the
- * assembler (plan_tiny_self_hosting.md, step 3).
+ * The layout's rules from when the assembler did the linking: a file
+ * starts on a word, an .align aligns its address
+ * (plan_tiny_self_hosting.md, step 3, checked byte for byte when the
+ * linker was split from it). That linking kept the objects' order,
+ * text and data mixed, and so did tiny-ld's images until 2026-12-02,
+ * when its -n (the text first, for tiny-kernel's texes) became the
+ * only layout, as in every linker.
  *
  * dropped:
  * - What 5l does for its machine and system: choosing and encoding the
  *   instructions (here the assembler did it), laying out the code along
  *   its control flow (mini-ld's Follow), literal pools, the prologues
  *   that the linker writes for a TEXT, and the headers of ELF and
- *   Mach-O: our a.out header is three words of our own.
+ *   Mach-O: a texe's header is four words of our own.
+ * - {b The entry point.} V7's and Plan 9's a.out headers say where a
+ *   program starts; a texe's does not: every program starts at 0, its
+ *   image's first word, so start.s, or the kernel's kentry.s, must be
+ *   the first object given. Hence no -T nor -E either (5l's text
+ *   address and entry): an image is always linked at 0.
  * - Choosing an archive's members by what the others need (mini-ar's
  *   archives, 5l's and Unix's ld's way): all are linked (twist: below).
  * - mini-ld's -g, which writes the tables from pcs to source lines that
  *   its debugger reads; tiny-kernel's debug and tiny-prof name a
  *   function, never a line.
- * - -T and -E: an image is linked at 0 and starts at its first word, so
- *   start.s or the kernel's entry must be the first object given.
  * - Names private to a file (5l's name<>) and weak ones: a compiler
  *   makes its statics unique with its file's name, and a name defined
  *   twice is an error.
@@ -103,7 +118,7 @@
  *   does not fit (an addi of an address above 32 KB, a branch too
  *   far), as they did when the assembler linked. There is no table of
  *   where each kind of instruction keeps its field.
- * - -s writes the labels as lines of text, where 5l writes a binary
+ * - A texe has its labels as lines of text, where 5l writes a binary
  *   table (debugging.c's putsymb: a value, a type letter, a name),
  *   followed by a table mapping pcs to source lines.
  *
@@ -166,14 +181,15 @@ val sectioned : TinyLibMachine.line list -> TinyLibMachine.line list
  * label defined twice. *)
 val sweep : TinyLibMachine.line list list -> TinyLibMachine.line list
 
-(* [gather lines] (-n): the text first, then the data from the next
- * 4 KB (a page: the kernel's segments), Unix's 0410; a SectionData left
- * between them, where layout notes the data's start. *)
+(* [gather lines]: the text first, then the data from the next 4 KB (a
+ * page: the kernel's segments), Unix's 0410; a SectionData left between
+ * them, where layout notes the data's start. With no data (a
+ * hand-written .s), the text alone, not rounded. *)
 val gather : TinyLibMachine.line list -> TinyLibMachine.line list
 
 (* The first pass: each line placed at its address, each label its own,
  * and the labels in their order, which is their addresses'; where the
- * data starts (-n; 0 otherwise). *)
+ * data starts (0: no data). *)
 type layout = {
   labels : (TinyLibExecutable.label, address) Hashtbl.t;
   order : (TinyLibExecutable.label * address) list;
@@ -195,23 +211,19 @@ val layout : TinyLibMachine.line list -> layout
 val fill :
   bytes -> int -> TinyLibMachine.place -> address -> address -> unit
 
-(* In_order keeps the objects' order, ignoring .text and .data;
- * Text_first (-n) puts all the text first, then all the data. *)
-type sections = In_order | Text_first
-
-(* addresses is sorted by address (for -map and -s). data_start is None
- * unless the text comes first (-n). *)
+(* addresses is sorted by address (for -map and a texe's labels).
+ * data_start is the text's size, 0 with no data. *)
 type linked = {
   image : Common.blob;
   addresses : (TinyLibExecutable.label * address) list;
-  data_start : address option;
+  data_start : address;
 }
 
-(* [link sections objects] is the passes above, in their order: each
- * object sectioned, all swept, gathered with -n, laid out, then each
- * Chunk's relocs filled with its target's address (an undefined label
- * raises TinyLibMachine.Error). For example, two objects, the start and
- * a library's unit of two functions:
+(* [link objects] is the passes above, in their order: each object
+ * sectioned, all swept and gathered, laid out, then each Chunk's relocs
+ * filled with its target's address (an undefined label raises
+ * TinyLibMachine.Error). For example, two objects, the start and a
+ * library's unit of two functions (no data):
  *
  *     start.o  Label "_start"; Chunk (jal lr 0, sys 0;
  *                                     (0, Pc, Name "main"))
@@ -223,16 +235,15 @@ type linked = {
  * puts _start at 0, its 8 bytes, then main at 8; fill writes into the
  * jal at 0 the words from the next instruction to main, (8 - 4) / 4 =
  * 1. The image is the 8 bytes then main's. *)
-val link : sections -> TinyLibMachine.obj list -> linked
+val link : TinyLibMachine.obj list -> linked
 
-(* Image is for tiny-cpu and tiny-machine. Aout n is an a.out for
- * tiny-kernel that asks for n bytes of memory (-a); Aout_labels also
- * writes the labels after the image, except the compilers' local ones
- * (-s; the memory is 1 MB unless -a is given). An a.out's header is
- * three words (a magic number, the image's size, the memory), and the
- * image, linked at 0, follows it. With a data_start (-n), the header
- * has a fourth word that holds it, and a different magic number. *)
-type output = Image | Aout of int | Aout_labels of int
+(* Raw_exe (-raw), the image alone, no header, is for tiny-cpu and
+ * tiny-machine. Texe n is a texe for tiny-kernel that asks for n bytes
+ * of memory (-a's MB, 1 by default): a header of four words (a magic
+ * number, the image's size, the memory, the text's size: data_start,
+ * which tiny-kernel's segments share and pages protect), the image,
+ * linked at 0, then the labels, except the compilers' local ones. *)
+type output = Raw_exe | Texe of int
 
 val contents : output -> linked -> Common.blob
 

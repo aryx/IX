@@ -2,9 +2,9 @@ tiny-kernel: TinyKernel.ml, 223 MB for 16 processes, 1 core
 tiny-kernel: / on a disk of 65536 KB, 1 snapshots in /dump
 $ % cc -I /lib/c -o hello.o hello.c
 as -o square.o square.s
-ld -map -s -n -o hello /lib/c/start.o /lib/c/udivmod.o /lib/c/libc.o /lib/c/sys.o hello.o square.o
+ld -map -o hello /lib/c/start.o /lib/c/udivmod.o /lib/c/libc.o /lib/c/sys.o hello.o square.o
 ml -L /lib/ml -o helloml.o helloml.ml
-ld -map -s -n -o helloml /lib/c/start.o /lib/c/udivmod.o /lib/c/libc.o /lib/c/sys.o /lib/ml/mlsys.o helloml.o /lib/ml/stdlib.a /lib/ml/end.o
+ld -map -o helloml /lib/c/start.o /lib/c/udivmod.o /lib/c/libc.o /lib/c/sys.o /lib/ml/mlsys.o helloml.o /lib/ml/stdlib.a /lib/ml/end.o
 hello: the squares of 1 to 10 add up to 385
 sorted: 1 2 3 4 5 7 8 9
 the first over 5: 7

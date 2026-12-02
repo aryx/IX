@@ -59,8 +59,8 @@ end
 
 (* A program's labels, as tiny-ld writes them: "address label" lines,
  * the address in hexadecimal, in a map next to the image (-map, read by
- * tiny-prof) or after the image in an a.out (-s, read by debug, as in
- * Plan 9's a.out symbol table). tiny-prof names the function where an
+ * tiny-prof) or after the image in a texe (read by debug, as in Plan 9's
+ * a.out symbol table). tiny-prof names the function where an
  * instruction was counted; debug names where a program stopped and
  * finds where to set a breakpoint (b main).
  *

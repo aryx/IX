@@ -50,7 +50,7 @@ $(O)/%.o: $(L)/%.s
 .SECONDARY:
 
 $(O)/kernel.img: $(KERNEL)
-	$(LD) -o $@ $(KERNEL)
+	$(LD) -raw -o $@ $(KERNEL)
 
 $(O)/libc.o: $(L)/libc.c $(L)/libc.h
 	@mkdir -p $(@D)
@@ -62,7 +62,7 @@ $(O)/user/%.o: user/%.c libc/user.h
 
 $(O)/bin/%: $(ULIB) $(O)/user/%.o
 	@mkdir -p $(@D)
-	$(LD) -o $@ $(ULIB) $(O)/user/$*.o
+	$(LD) -raw -o $@ $(ULIB) $(O)/user/$*.o
 
 $(O)/fs.img: $(addprefix $(O)/bin/,$(UPROGS))
 	$(MKFS) $@ $^

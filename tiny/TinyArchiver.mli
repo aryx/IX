@@ -31,16 +31,17 @@ type caps = < Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr >
  * its file's base name (TinyLibExecutable.archive says more). *)
 type archive = TinyLibExecutable.archive
 
-(* [members caps files]: the archive of the objects in files, each
+(* [archive caps files]: the archive of the objects in files, each
  * under its file's base name (x.o for TinyLibCore/x.o), in their order.
  * main turns it into bytes with TinyLibExecutable.to_archive (tiny-ar
  * -o), which raises TinyLibMachine.Error when a member is not an
  * object. *)
-val members : < Cap.open_in; .. > -> Fpath.t list -> archive
+val archive : < Cap.open_in; .. > -> Fpath.t list -> archive
 
-(* [names a]: the members' names, in their order: what tiny-ar -t prints
- * of the archive that TinyLibExecutable.of_archive reads *)
-val names : archive -> string list
+(* [members a]: the members' names (x.o...), in their order: what
+ * tiny-ar -t prints of the archive that TinyLibExecutable.of_archive
+ * reads *)
+val members : archive -> string list
 
 (* The arguments are -o lib.a file.o..., or -t lib.a. *)
 val main : < caps; .. > -> string array -> Exit.t

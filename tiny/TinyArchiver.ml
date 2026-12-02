@@ -14,7 +14,8 @@ type caps = < Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr >
  * which reads them back. They are there because tiny-ld reads archives
  * too (TinyLinker's read takes a library's members by of_archive), so
  * the format is written once, beside the objects' format. This file
- * only finds the members (members) and drives the command line. *)
+ * only makes an archive of the files (archive), lists its members
+ * (members), and drives the command line. *)
 type archive = E.archive
 
 let usage = "usage: tiny-ar -o lib.a file.o... | tiny-ar -t lib.a"
@@ -37,11 +38,11 @@ let contents (caps : < Cap.open_in; .. >) (p : Fpath.t) : Common.blob =
   TSys.with_open_in caps (fun ch -> In_channel.input_all ch.ic) p
 
 (* each object under its file's base name, in their order *)
-let members (caps : < Cap.open_in; .. >) (files : Fpath.t list) : archive =
+let archive (caps : < Cap.open_in; .. >) (files : Fpath.t list) : archive =
   files |> List.map (fun (p : Fpath.t) ->
     (Fpath.to_string (Fpath.base p), contents caps p))
 
-let names (a : archive) : string list = List.map fst a
+let members (a : archive) : string list = List.map fst a
 
 (*****************************************************************************)
 (* Entry point *)
@@ -52,13 +53,13 @@ let main (caps : < caps; .. >) (argv : string array) : Exit.t =
   | ("-h" | "--help") :: _ -> TSys.print caps help; Exit.OK
   | [ "-t"; lib ] ->
       (try
-         contents caps (Fpath.v lib) |> E.of_archive |> names
+         contents caps (Fpath.v lib) |> E.of_archive |> members
          |> List.iter (fun name -> TSys.print caps (name ^ "\n"));
          Exit.OK
        with M.Error e -> Exit.Err (lib ^ ": " ^ e))
   | "-o" :: lib :: ((_ :: _) as files) ->
       (try
-         let bytes = E.to_archive (members caps (List.map Fpath.v files)) in
+         let bytes = E.to_archive (archive caps (List.map Fpath.v files)) in
          TSys.write_file caps (Fpath.v lib) bytes;
          Exit.OK
        with M.Error e -> Exit.Err e)

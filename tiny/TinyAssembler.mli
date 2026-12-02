@@ -73,7 +73,7 @@
  *
  * Where mini-asm reads Plan 9's syntax (TEXT, GLOBL, the destination
  * last), tiny-as reads the one of RISC manuals: a label followed by a
- * colon, the destination first, gas's .word and .align, and ; for
+ * colon, the destination first, gas's .word and .align, and ';' for
  * comments.
  *
  * kept:
@@ -177,7 +177,7 @@ type caps = < Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr >
  *       | opened    Chan.i
  *       | read      program: the parsed lines, each with its line's
  *       |           number (from parse())
- *       | encode    TinyLibMachine.obj, the object
+ *       | assemble  TinyLibMachine.obj, the object
  *       | write     Chan.o, marshalled
  *     x.o
  *
@@ -202,12 +202,12 @@ type program = (TinyLibMachine.line * int) list
  * line. *)
 val read : Chan.i -> program
 
-(* [encode file prog] turns a program into an object (TinyLibMachine.obj):
- * one list of lines in the file's order, with an Align 4 first
- * (TinyLibMachine.assemble()), where each instruction and each piece of
- * data has become a Chunk, its bytes, with a reloc where a label's
- * address goes. A Label, an Align, a Space or a section stays as it is,
- * because the link places them. The lines' numbers only serve the
+(* [assemble file prog] turns a program into an object
+ * (TinyLibMachine.obj): one list of lines in the file's order, with an
+ * Align 4 first (TinyLibMachine.assemble()), where each instruction and
+ * each piece of data has become a Chunk, its bytes, with a reloc where
+ * a label's address goes. A Label, an Align, a Space or a section stays
+ * as it is, because the link places them. The lines' numbers only serve the
  * errors, which say "file:n: ...". So
  *
  *     (Label "loop", 3); (Instr (addi r1, r1, -1), 3);
@@ -219,7 +219,7 @@ val read : Chan.i -> program
  *     Chunk (the word 31100000, (0, Pc, Name "loop"))
  *
  * and the link writes the branch's offset into the second word's 0. *)
-val encode : Fpath.t -> program -> TinyLibMachine.obj
+val assemble : Fpath.t -> program -> TinyLibMachine.obj
 
 (* The object is marshalled by TinyLibExecutable.Object.encode(), which
  * is the form tiny-ld reads. *)

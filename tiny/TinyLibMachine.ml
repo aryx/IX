@@ -344,7 +344,7 @@ let half (v : word) shift =
   Int32.to_int
     (Int32.logand (Int32.shift_right_logical v shift) (Int32.of_int 0xffff))
 
-let encode_line (l : line) : line =
+let assemble_line (l : line) : line =
   let to_ s k = [ (0, k, Name s) ] in
   match l with
   | Instr i -> code [ i ] []
@@ -375,4 +375,4 @@ let encode_line (l : line) : line =
 (* each file on a word's boundary: one may end with bytes, the next
  * begin with code *)
 let assemble (lines : line list) : line list =
-  Align 4 :: List.map encode_line lines
+  Align 4 :: List.map assemble_line lines

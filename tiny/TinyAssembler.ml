@@ -273,7 +273,7 @@ let parse (text : string) : M.line list =
   go text []
 
 (*****************************************************************************)
-(* Read assembly *)
+(* The pipeline: read, assemble, write *)
 (*****************************************************************************)
 
 (* an error at a file's line *)
@@ -282,7 +282,7 @@ let at (file : string) n e = M.error (file ^ ":" ^ string_of_int n ^ ": " ^ e)
 (* See TinyAssembler.mli *)
 type program = (M.line * int) list
 
-(* A file's text parsed (parse, above), line by line: each line of
+(* A file's text parsed (parse(), above), line by line: each line of
  * text gives its lines, each with the line's number from 1 *)
 let read (chan : Chan.i) : program =
   In_channel.input_all chan.ic
@@ -292,25 +292,24 @@ let read (chan : Chan.i) : program =
     with M.Error e -> at (Chan.origin chan) (i + 1) e)
   |> List.concat
 
-(*****************************************************************************)
-(* Write object *)
-(*****************************************************************************)
+(* The assembling itself is not here but in a library: an assembler's
+ * main code, a line turned into its words, is
+ * TinyLibMachine.assemble_line(), and the object is
+ * TinyLibMachine.assemble(), which takes each line through it. tiny-cc
+ * and tiny-ml call assemble() too, on the lines they make, with no text
+ * between (the twist in TinyAssembler.mli); tiny-as is only the one
+ * that reads text. It assembles each line first so that an error is
+ * said with its file and line; assemble() then finds them assembled,
+ * as Chunks it leaves as they are, and adds the Align 4. *)
+let assemble (file : Fpath.t) (prog : program) : M.obj =
+  prog
+  |> List.map (fun (l, n) ->
+       try M.assemble_line l with M.Error e -> at (Fpath.to_string file) n e)
+  |> M.assemble
 
 (* the object written, marshalled (TinyLibExecutable.Object.encode()) *)
 let write (chan : Chan.o) (items : M.obj) : unit =
   Out_channel.output_string chan.oc (E.Object.encode [] items)
-
-(*****************************************************************************)
-(* Encode (assemble) *)
-(*****************************************************************************)
-
-(* The program's object (TinyLibMachine.assemble()), each line encoded
- * first, so that an error is said with its file and line *)
-let encode (file : Fpath.t) (prog : program) : M.obj =
-  prog
-  |> List.map (fun (l, n) ->
-       try M.encode_line l with M.Error e -> at (Fpath.to_string file) n e)
-  |> M.assemble
 
 (*****************************************************************************)
 (* Entry point *)
@@ -321,7 +320,7 @@ let main (caps : < caps; .. >) (argv : string array) : Exit.t =
    * object's channel *)
   let assemble_to (f : Fpath.t) (out : Fpath.t) : Exit.t =
     let prog = TSys.with_open_in caps read f in
-    let obj = encode f prog in
+    let obj = assemble f prog in
     TSys.with_open_out caps (fun ch -> write ch obj) out;
     Exit.OK in
   (* -S: the lines read, printed *)

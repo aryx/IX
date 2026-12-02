@@ -11,7 +11,7 @@
  *                          (TinyC/Machine.ml, TinyML/Machine.ml) and
  *                          that tiny-as parses; print_line gives its
  *                          text (-S)
- *     the lines encoded    assemble: what the compilers and tiny-as
+ *     the lines assembled  assemble: what the compilers and tiny-as
  *                          write in an object
  *                          (TinyLibExecutable.Object.encode())
  *                          and tiny-ld reads
@@ -199,14 +199,17 @@ type line =
 val print_line : line -> string
 
 (*****************************************************************************)
-(* The lines encoded *)
+(* The lines assembled *)
 (*****************************************************************************)
 
-(* A line becomes a Chunk with a reloc where a label's address goes; a
- * label or an alignment stays, as the link does them (an alignment
- * depends on the address, not the place in the file). Raises Error
- * when an operand does not fit its field. *)
-val encode_line : line -> line
+(* A line becomes a Chunk, its bytes, with a reloc where a label's
+ * address goes: a pseudo-instruction (li, la, call, j, mov, ret) as the
+ * machine's instructions it stands for, each one's word by encode, the
+ * data (.word, .byte, .ascii) as its bytes. A label or an alignment
+ * stays, as the link does them (an alignment depends on the address,
+ * not the place in the file). Raises Error when an operand does not
+ * fit its field. *)
+val assemble_line : line -> line
 
 (* An object: the lines once encoded, each instruction and each piece of
  * data a Chunk, with the Labels, Aligns, Spaces and sections the link

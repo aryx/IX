@@ -84,7 +84,7 @@
 
 type caps =
   < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stdin; Cap.stdout; Cap.stderr;
-    Cap.kill; Cap.clock; Cap.exit; Cap.env >
+    Cap.kill; Cap.clock; Cap.exit; Cap.cwd >
 
 (* [each_input caps tool files f] calls f on each named file, or on
  * stdin when none is named. The result is the exit status: 1 when a

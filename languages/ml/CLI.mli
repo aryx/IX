@@ -169,7 +169,8 @@
  * Camlboot" (The Art, Science, and Engineering of Programming 6(3),
  * 2022). *)
 
-type caps = < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stdout; Cap.stderr >
+type caps =
+  < Cap.open_in; Cap.open_out; Cap.readdir; Cap.cwd; Cap.stdout; Cap.stderr >
 
 val main : < caps; Cap.exec; Cap.env; .. > -> string array -> int
 

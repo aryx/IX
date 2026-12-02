@@ -21,9 +21,10 @@ val sleepf : < Cap.clock; .. > -> float -> unit
 val pipe :
   < Cap.pipe; .. > -> cloexec:bool -> unit -> Unix.file_descr * Unix.file_descr
 
-(* These tell the process about where it runs. *)
+(* These tell the process about where it runs: its pid (Cap.env), and
+ * where it is in the file tree (Cap.cwd, the pair of Cap.chdir). *)
 val getpid : < Cap.env; .. > -> unit -> int
-val getcwd : < Cap.env; .. > -> unit -> string
+val getcwd : < Cap.cwd; .. > -> unit -> string
 (* (There is no socketpair, getppid or gethostname here, because
  * plan9/Unix has none of them, and this file serves both systems.) *)
 

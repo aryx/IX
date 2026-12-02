@@ -8,7 +8,7 @@
 (* what mini-analyze may do: read the program and the rules, write a
  * merge's files, run itself and dune *)
 type caps =
-  < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stdout; Cap.stderr;
+  < Cap.open_in; Cap.open_out; Cap.readdir; Cap.cwd; Cap.stdout; Cap.stderr;
     Cap.exec; Cap.wait >
 
 (* the question asked; the last flag given *)

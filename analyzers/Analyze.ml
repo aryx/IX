@@ -95,7 +95,7 @@ let anon (caps : < Cap.readdir; .. >) (f : F.t) (a : string) : unit =
  * analyzers/datalog (Sys.executable_name the real path, not bin/'s link:
  * _build/default/analyzers/Main.exe's), so that it runs from anywhere;
  * "." when it is the current directory, or with none found *)
-let home (caps : < Cap.readdir; .. >) : string =
+let home (caps : < Cap.readdir; Cap.cwd; .. >) : string =
   let rules (d : string) : bool =
     CapSys.file_exists caps (Filename.concat d "analyzers/datalog/dead.dl") in
   let rec up (d : string) : string option =

@@ -35,7 +35,8 @@ let rec root (caps : < Cap.open_in; .. >) (d : string) : string option =
   else if Filename.dirname d = d then None
   else root caps (Filename.dirname d)
 
-let summary (caps : < Cap.open_in; Cap.open_out; Cap.readdir; .. >)
+let summary
+    (caps : < Cap.open_in; Cap.open_out; Cap.readdir; Cap.cwd; .. >)
     (out : string) (prog : string) (given_files : string list)
     (reports : (string * int * string * string * Dead_report.kept) list)
     (said : string list) : unit =

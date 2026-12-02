@@ -3,7 +3,8 @@
 
 (* See CLI.mli *)
 
-type caps = < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stdout; Cap.stderr >
+type caps =
+  < Cap.open_in; Cap.open_out; Cap.readdir; Cap.cwd; Cap.stdout; Cap.stderr >
 
 let print = Console.print and eprint = Console.eprint
 

@@ -23,7 +23,7 @@
  * name: pwd is one call. That is Rob Pike's "Lexical File Names in
  * Plan 9, or Getting Dot-Dot Right" (USENIX, 2000). *)
 
-type caps = < Cap.readdir; Cap.stdout; Cap.stderr >
+type caps = < Cap.cwd; Cap.stdout; Cap.stderr >
 
 let main (caps : < caps; .. >) (_ : string array) : Exit.t =
   match FS.getcwd caps () with

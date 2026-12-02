@@ -20,7 +20,8 @@ val flag : Analyze_flags.analysis -> string
  * function it calls), another analysis's lines (said) and the units it
  * could not read (unread) *)
 val summary :
-  < Cap.open_in; Cap.open_out; Cap.readdir; .. > -> string -> string ->
+  < Cap.open_in; Cap.open_out; Cap.readdir; Cap.cwd; .. > -> string ->
+  string ->
   string list -> (string * int * string * string * Dead_report.kept) list ->
   string list -> unit
 

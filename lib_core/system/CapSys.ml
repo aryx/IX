@@ -13,4 +13,4 @@ let readdir (_ : < Cap.readdir; .. >) = Sys.readdir
 let remove (_ : < Cap.open_out; .. >) = Sys.remove
 let getenv (_ : < Cap.env; .. >) = Sys.getenv
 let time (_ : < Cap.clock; .. >) = Sys.time
-let getcwd (_ : < Cap.env; .. >) = Sys.getcwd
+let getcwd (_ : < Cap.cwd; .. >) = Sys.getcwd

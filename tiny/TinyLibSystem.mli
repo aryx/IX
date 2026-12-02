@@ -216,7 +216,9 @@ val set_executable : < Cap.open_out; .. > -> Fpath.t -> bool -> unit
 (* Sets an existing file's time to now, or creates it empty. *)
 val touch : < Cap.open_in; Cap.open_out; .. > -> Fpath.t -> unit
 
-val getcwd : < Cap.env; .. > -> Fpath.t
+(* where the process is in the file tree (Cap.cwd, the pair of
+ * chdir's) *)
+val getcwd : < Cap.cwd; .. > -> Fpath.t
 
 (*****************************************************************************)
 (* Time *)

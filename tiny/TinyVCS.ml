@@ -192,7 +192,8 @@ let decode s =
 (* the capabilities a command needs: a repository is opened with them
  * and keeps them, for its files; output is printed with them *)
 type caps =
-  < Cap.open_in; Cap.open_out; Cap.stdout; Cap.env; Cap.readdir; Cap.clock >
+  < Cap.open_in; Cap.open_out; Cap.stdout; Cap.env; Cap.cwd; Cap.readdir;
+    Cap.clock >
 
 type repo = {
   caps : caps;
@@ -663,7 +664,7 @@ let first_line s =
 
 (* (up by the text: Fpath.parent would end the root with a /, which
  * push records) *)
-let find_root (caps : < Cap.open_in; Cap.env; .. >) : Fpath.t =
+let find_root (caps : < Cap.open_in; Cap.cwd; .. >) : Fpath.t =
   let rec up d =
     if TSys.exists caps (Fpath.v d / ".tvcs" / "head") then Fpath.v d
     else if Filename.dirname d = d then error "not a tiny-vcs repository"

@@ -17,4 +17,4 @@ val add : < Cap.open_in; .. > -> Fpath.t -> string -> string -> Asm.obj -> Asm.o
  * is the directory above the file that has lib_core/units.txt. It is
  * the path the card's /src has (plan_debugger.md, stage 5b: a trace's
  * line of code). Outside ix, the path is returned as given. *)
-val source : < Cap.open_in; Cap.readdir; .. > -> Fpath.t -> string
+val source : < Cap.open_in; Cap.readdir; Cap.cwd; .. > -> Fpath.t -> string

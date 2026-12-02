@@ -24,8 +24,8 @@ content, not time (in .mkhash, not mk's); var=value: over the mkfile's var.
 |}
 
 type caps =
-  < Recipe.caps; Cap.env; Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr;
-    Cap.clock >
+  < Recipe.caps; Cap.env; Cap.cwd; Cap.open_in; Cap.open_out; Cap.stdout;
+    Cap.stderr; Cap.clock >
 
 let usage = "Usage: mk [-f file] [-(n|a|e|t|k|i|H)] [-d[egp]] [targets ...]"
 let hashfile = ".mkhash"

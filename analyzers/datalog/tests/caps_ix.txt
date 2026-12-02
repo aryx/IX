@@ -4,32 +4,32 @@ _mk/7/apps/maps/Worker_spawn.ml:9: Worker_spawn.spawn: no capability, needs Cap.
 _mk/7/browsers/netscape/Worker_spawn.ml:9: Worker_spawn.spawn: no capability, needs Cap.exit (Thread.create_large), Cap.stderr (Thread.create_large), Cap.stdout (Thread.create_large)
 _mk/7/database/Lexer.ml:238: Lexer.comment: no capability, needs Cap.stderr (Printf.eprintf)
 _mk/7/database/Parser.ml:15: Parser.warn: no capability, needs Cap.stderr (Printf.eprintf)
-apps/files/Files.ml:104: Files.with_kind: has < Cap.argv; Cap.draw; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.keyboard; Cap.mouse; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.argv, Cap.draw, Cap.env, Cap.exec, Cap.exit, Cap.fork, Cap.keyboard, Cap.mouse, Cap.open_out, Cap.readdir, Cap.stderr, Cap.stdout, Cap.wait
-apps/files/Files.ml:111: Files.with_selected: has < Cap.argv; Cap.draw; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.keyboard; Cap.mouse; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.argv, Cap.draw, Cap.env, Cap.exec, Cap.exit, Cap.fork, Cap.keyboard, Cap.mouse, Cap.open_out, Cap.readdir, Cap.stderr, Cap.stdout, Cap.wait
-apps/files/Files.ml:117: Files.read: has < Cap.argv; Cap.draw; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.keyboard; Cap.mouse; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.argv, Cap.draw, Cap.env, Cap.exec, Cap.exit, Cap.fork, Cap.keyboard, Cap.mouse, Cap.open_out, Cap.stderr, Cap.stdout, Cap.wait
-apps/files/Files.ml:137: Files.enter: has < Cap.argv; Cap.draw; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.keyboard; Cap.mouse; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.argv, Cap.draw, Cap.env, Cap.exec, Cap.exit, Cap.fork, Cap.keyboard, Cap.mouse, Cap.open_out, Cap.stderr, Cap.stdout, Cap.wait
-apps/files/Files.ml:141: Files.initial: has < Cap.argv; Cap.draw; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.keyboard; Cap.mouse; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.argv, Cap.draw, Cap.exec, Cap.exit, Cap.fork, Cap.keyboard, Cap.mouse, Cap.open_out, Cap.stderr, Cap.stdout, Cap.wait
-apps/files/Files.ml:147: Files.open_selected: has < Cap.argv; Cap.draw; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.keyboard; Cap.mouse; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.argv, Cap.env, Cap.exit, Cap.fork; names Helpers.windows itself
-apps/files/Files.ml:235: Files.sorted: has < Cap.argv; Cap.draw; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.keyboard; Cap.mouse; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.argv, Cap.draw, Cap.env, Cap.exec, Cap.exit, Cap.fork, Cap.keyboard, Cap.mouse, Cap.open_out, Cap.stderr, Cap.stdout, Cap.wait
-apps/files/Files.ml:253: Files.shown: has < Cap.argv; Cap.draw; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.keyboard; Cap.mouse; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.argv, Cap.draw, Cap.env, Cap.exec, Cap.exit, Cap.fork, Cap.keyboard, Cap.mouse, Cap.open_out, Cap.stderr, Cap.stdout, Cap.wait
-apps/files/Files.ml:265: Files.delete: has < Cap.argv; Cap.draw; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.keyboard; Cap.mouse; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.argv, Cap.draw, Cap.env, Cap.exec, Cap.exit, Cap.fork, Cap.keyboard, Cap.mouse, Cap.stderr, Cap.stdout, Cap.wait
-apps/files/Files.ml:274: Files.named: has < Cap.argv; Cap.draw; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.keyboard; Cap.mouse; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.argv, Cap.draw, Cap.env, Cap.exec, Cap.exit, Cap.fork, Cap.keyboard, Cap.mouse, Cap.open_out, Cap.stderr, Cap.stdout, Cap.wait
-apps/files/Files.ml:291: Files.paste: has < Cap.argv; Cap.draw; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.keyboard; Cap.mouse; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.argv, Cap.env, Cap.exec, Cap.exit, Cap.fork, Cap.stderr, Cap.stdout, Cap.wait
-apps/files/Files.ml:310: Files.answer: has < Cap.argv; Cap.draw; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.keyboard; Cap.mouse; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.argv, Cap.draw, Cap.env, Cap.exec, Cap.exit, Cap.fork, Cap.keyboard, Cap.mouse, Cap.stderr, Cap.stdout, Cap.wait
-apps/files/Files.ml:352: Files.drop: has < Cap.argv; Cap.draw; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.keyboard; Cap.mouse; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.argv, Cap.env, Cap.exec, Cap.exit, Cap.fork, Cap.stderr, Cap.stdout, Cap.wait
-apps/files/Files.ml:362: Files.click: has < Cap.argv; Cap.draw; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.keyboard; Cap.mouse; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.argv, Cap.env, Cap.exit, Cap.fork
-apps/files/Files.ml:380: Files.browse: has < Cap.argv; Cap.draw; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.keyboard; Cap.mouse; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.argv, Cap.env, Cap.fork
-apps/files/Files.ml:428: Files.learn_kinds: has < Cap.argv; Cap.draw; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.keyboard; Cap.mouse; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.argv, Cap.draw, Cap.env, Cap.exec, Cap.exit, Cap.fork, Cap.keyboard, Cap.mouse, Cap.open_out, Cap.readdir, Cap.stderr, Cap.stdout, Cap.wait
-apps/files/Files.ml:437: Files.update: has < Cap.argv; Cap.draw; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.keyboard; Cap.mouse; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.argv, Cap.env, Cap.fork
-apps/files/Files.ml:526: Files.absolute: has < Cap.argv; Cap.draw; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.keyboard; Cap.mouse; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.argv, Cap.draw, Cap.exec, Cap.exit, Cap.fork, Cap.keyboard, Cap.mouse, Cap.open_in, Cap.open_out, Cap.readdir, Cap.stderr, Cap.stdout, Cap.wait
-apps/files/Files.ml:96: Files.rule_of: has < Cap.argv; Cap.draw; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.keyboard; Cap.mouse; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.argv, Cap.draw, Cap.env, Cap.exec, Cap.exit, Cap.fork, Cap.keyboard, Cap.mouse, Cap.open_out, Cap.readdir, Cap.stderr, Cap.stdout, Cap.wait
+apps/files/Files.ml:104: Files.with_kind: has < Cap.argv; Cap.cwd; Cap.draw; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.keyboard; Cap.mouse; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.argv, Cap.cwd, Cap.draw, Cap.env, Cap.exec, Cap.exit, Cap.fork, Cap.keyboard, Cap.mouse, Cap.open_out, Cap.readdir, Cap.stderr, Cap.stdout, Cap.wait
+apps/files/Files.ml:111: Files.with_selected: has < Cap.argv; Cap.cwd; Cap.draw; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.keyboard; Cap.mouse; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.argv, Cap.cwd, Cap.draw, Cap.env, Cap.exec, Cap.exit, Cap.fork, Cap.keyboard, Cap.mouse, Cap.open_out, Cap.readdir, Cap.stderr, Cap.stdout, Cap.wait
+apps/files/Files.ml:117: Files.read: has < Cap.argv; Cap.cwd; Cap.draw; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.keyboard; Cap.mouse; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.argv, Cap.cwd, Cap.draw, Cap.env, Cap.exec, Cap.exit, Cap.fork, Cap.keyboard, Cap.mouse, Cap.open_out, Cap.stderr, Cap.stdout, Cap.wait
+apps/files/Files.ml:137: Files.enter: has < Cap.argv; Cap.cwd; Cap.draw; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.keyboard; Cap.mouse; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.argv, Cap.cwd, Cap.draw, Cap.env, Cap.exec, Cap.exit, Cap.fork, Cap.keyboard, Cap.mouse, Cap.open_out, Cap.stderr, Cap.stdout, Cap.wait
+apps/files/Files.ml:141: Files.initial: has < Cap.argv; Cap.cwd; Cap.draw; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.keyboard; Cap.mouse; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.argv, Cap.cwd, Cap.draw, Cap.exec, Cap.exit, Cap.fork, Cap.keyboard, Cap.mouse, Cap.open_out, Cap.stderr, Cap.stdout, Cap.wait
+apps/files/Files.ml:147: Files.open_selected: has < Cap.argv; Cap.cwd; Cap.draw; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.keyboard; Cap.mouse; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.argv, Cap.cwd, Cap.env, Cap.exit, Cap.fork; names Helpers.windows itself
+apps/files/Files.ml:235: Files.sorted: has < Cap.argv; Cap.cwd; Cap.draw; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.keyboard; Cap.mouse; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.argv, Cap.cwd, Cap.draw, Cap.env, Cap.exec, Cap.exit, Cap.fork, Cap.keyboard, Cap.mouse, Cap.open_out, Cap.stderr, Cap.stdout, Cap.wait
+apps/files/Files.ml:253: Files.shown: has < Cap.argv; Cap.cwd; Cap.draw; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.keyboard; Cap.mouse; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.argv, Cap.cwd, Cap.draw, Cap.env, Cap.exec, Cap.exit, Cap.fork, Cap.keyboard, Cap.mouse, Cap.open_out, Cap.stderr, Cap.stdout, Cap.wait
+apps/files/Files.ml:265: Files.delete: has < Cap.argv; Cap.cwd; Cap.draw; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.keyboard; Cap.mouse; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.argv, Cap.cwd, Cap.draw, Cap.env, Cap.exec, Cap.exit, Cap.fork, Cap.keyboard, Cap.mouse, Cap.stderr, Cap.stdout, Cap.wait
+apps/files/Files.ml:274: Files.named: has < Cap.argv; Cap.cwd; Cap.draw; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.keyboard; Cap.mouse; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.argv, Cap.cwd, Cap.draw, Cap.env, Cap.exec, Cap.exit, Cap.fork, Cap.keyboard, Cap.mouse, Cap.open_out, Cap.stderr, Cap.stdout, Cap.wait
+apps/files/Files.ml:291: Files.paste: has < Cap.argv; Cap.cwd; Cap.draw; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.keyboard; Cap.mouse; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.argv, Cap.cwd, Cap.env, Cap.exec, Cap.exit, Cap.fork, Cap.stderr, Cap.stdout, Cap.wait
+apps/files/Files.ml:310: Files.answer: has < Cap.argv; Cap.cwd; Cap.draw; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.keyboard; Cap.mouse; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.argv, Cap.cwd, Cap.draw, Cap.env, Cap.exec, Cap.exit, Cap.fork, Cap.keyboard, Cap.mouse, Cap.stderr, Cap.stdout, Cap.wait
+apps/files/Files.ml:352: Files.drop: has < Cap.argv; Cap.cwd; Cap.draw; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.keyboard; Cap.mouse; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.argv, Cap.cwd, Cap.env, Cap.exec, Cap.exit, Cap.fork, Cap.stderr, Cap.stdout, Cap.wait
+apps/files/Files.ml:362: Files.click: has < Cap.argv; Cap.cwd; Cap.draw; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.keyboard; Cap.mouse; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.argv, Cap.cwd, Cap.env, Cap.exit, Cap.fork
+apps/files/Files.ml:380: Files.browse: has < Cap.argv; Cap.cwd; Cap.draw; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.keyboard; Cap.mouse; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.argv, Cap.cwd, Cap.env, Cap.fork
+apps/files/Files.ml:428: Files.learn_kinds: has < Cap.argv; Cap.cwd; Cap.draw; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.keyboard; Cap.mouse; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.argv, Cap.cwd, Cap.draw, Cap.env, Cap.exec, Cap.exit, Cap.fork, Cap.keyboard, Cap.mouse, Cap.open_out, Cap.readdir, Cap.stderr, Cap.stdout, Cap.wait
+apps/files/Files.ml:437: Files.update: has < Cap.argv; Cap.cwd; Cap.draw; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.keyboard; Cap.mouse; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.argv, Cap.cwd, Cap.env, Cap.fork
+apps/files/Files.ml:526: Files.absolute: has < Cap.argv; Cap.cwd; Cap.draw; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.keyboard; Cap.mouse; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.argv, Cap.draw, Cap.env, Cap.exec, Cap.exit, Cap.fork, Cap.keyboard, Cap.mouse, Cap.open_in, Cap.open_out, Cap.readdir, Cap.stderr, Cap.stdout, Cap.wait
+apps/files/Files.ml:96: Files.rule_of: has < Cap.argv; Cap.cwd; Cap.draw; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.keyboard; Cap.mouse; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.argv, Cap.cwd, Cap.draw, Cap.env, Cap.exec, Cap.exit, Cap.fork, Cap.keyboard, Cap.mouse, Cap.open_out, Cap.readdir, Cap.stderr, Cap.stdout, Cap.wait
 apps/files/Folder.ml:117: Folder.check_free: has < Cap.open_in; Cap.open_out; Cap.readdir >, may not need Cap.open_out, Cap.readdir
 apps/files/Folder.ml:128: Folder.rename: has < Cap.open_in; Cap.open_out; Cap.readdir >, may not need Cap.readdir
 apps/files/Folder.ml:138: Folder.make_folder: has < Cap.open_in; Cap.open_out; Cap.readdir >, may not need Cap.readdir
 apps/files/Folder.ml:66: Folder.exists: has < Cap.open_in; Cap.open_out; Cap.readdir >, may not need Cap.open_out, Cap.readdir
 apps/files/Folder.ml:83: Folder.copy_file: has < Cap.open_in; Cap.open_out; Cap.readdir >, may not need Cap.readdir
 apps/files/Folder.ml:9: Folder.list: has < Cap.readdir >, names Sys_plan9.dirread itself
-apps/files/Open.ml:20: Open.fail: has < Cap.env; Cap.exec; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.env, Cap.exec, Cap.open_in, Cap.open_out, Cap.readdir, Cap.stdout, Cap.wait
+apps/files/Open.ml:22: Open.fail: has < Cap.cwd; Cap.env; Cap.exec; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.cwd, Cap.env, Cap.exec, Cap.open_in, Cap.open_out, Cap.readdir, Cap.stdout, Cap.wait
 apps/maps/Map_services.ml:26: Map_services.cache_dir: has < Cap.clock; Cap.env; Cap.fork; Cap.kill; Cap.network; Cap.open_in; Cap.open_out; Cap.pipe; Cap.wait >, may not need Cap.clock, Cap.fork, Cap.kill, Cap.network, Cap.open_in, Cap.open_out, Cap.pipe, Cap.wait
 apps/maps/Map_services.ml:38: Map_services.places_file: has < Cap.clock; Cap.env; Cap.fork; Cap.kill; Cap.network; Cap.open_in; Cap.open_out; Cap.pipe; Cap.wait >, may not need Cap.clock, Cap.fork, Cap.kill, Cap.network, Cap.open_in, Cap.open_out, Cap.pipe, Cap.wait
 apps/maps/Map_services.ml:41: Map_services.known_places: has < Cap.clock; Cap.env; Cap.fork; Cap.kill; Cap.network; Cap.open_in; Cap.open_out; Cap.pipe; Cap.wait >, may not need Cap.clock, Cap.fork, Cap.kill, Cap.network, Cap.open_out, Cap.pipe, Cap.wait
@@ -174,32 +174,32 @@ apps/pim/window/Tasks_window.ml:39: Tasks_window.load: has < Cap.clock; Cap.env;
 apps/pim/window/Tasks_window.ml:69: Tasks_window.initial: has < Cap.clock; Cap.env; Cap.exit; Cap.network; Cap.open_in; Cap.open_out; Cap.readdir >, may not need Cap.exit, Cap.network, Cap.open_out
 apps/pim/window/Tasks_window.ml:80: Tasks_window.refresh: has < Cap.clock; Cap.env; Cap.exit; Cap.network; Cap.open_in; Cap.open_out; Cap.readdir >, may not need Cap.clock, Cap.exit, Cap.network, Cap.open_out
 apps/pim/window/Tasks_window.ml:84: Tasks_window.show: has < Cap.clock; Cap.env; Cap.exit; Cap.network; Cap.open_in; Cap.open_out; Cap.readdir >, may not need Cap.clock, Cap.exit, Cap.network, Cap.open_out
-assembler/Asm.ml:245: Asm.in_project: has < Cap.readdir >, may not need Cap.readdir
-assembler/CLI.ml:33: CLI.data_items: has < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.open_out, Cap.readdir, Cap.stderr, Cap.stdout
-assembler/CLI.ml:42: CLI.main: has < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.readdir
+assembler/Asm.ml:251: Asm.in_project: has < Cap.cwd; Cap.readdir >, may not need Cap.readdir
+assembler/CLI.ml:34: CLI.data_items: has < Cap.cwd; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.cwd, Cap.open_out, Cap.readdir, Cap.stderr, Cap.stdout
+assembler/CLI.ml:43: CLI.main: has < Cap.cwd; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.readdir
 browsers/engine/tests/Boxes.ml: init: no capability, needs Cap.argv (Sys.argv), Cap.clock (sys_time), Cap.exit (Stdlib.exit), Cap.stderr (Stdlib.prerr_endline)
 browsers/engine/tests/Boxes.ml:17: Boxes.show: no capability, needs Cap.stdout (Printf.printf)
 browsers/engine/tests/Boxes.ml:31: read: no capability, needs Cap.open_in (Stdlib.open_in, Stdlib.open_in_bin)
 browsers/javascript/eval/Js_coroutine.ml:33: Js_coroutine.start: no capability, needs Cap.fork (Thread.create)
-browsers/lynx/Lynx.ml:91: Lynx.open_: has < Cap.network; Cap.open_in; Cap.readdir >, names sys_file_exists, sys_is_directory itself
+browsers/lynx/Lynx.ml:91: Lynx.open_: has < Cap.cwd; Cap.network; Cap.open_in; Cap.readdir >, names sys_file_exists, sys_is_directory itself
 browsers/netscape/Browser_profile.ml:87: make: has < Cap.open_out >, needs Cap.open_in|Cap.readdir (sys_file_exists)
 browsers/netscape/Netscape.ml:431: Netscape.saved: has < Cap.env; Cap.exec; Cap.fork; Cap.network; Cap.open_in; Cap.open_out; Cap.stderr; Cap.wait >, may not need Cap.env, Cap.exec, Cap.fork, Cap.network, Cap.wait
 browsers/netscape/Netscape.ml:886: Netscape.helped: has < Cap.env; Cap.exec; Cap.fork; Cap.network; Cap.open_in; Cap.open_out; Cap.stderr; Cap.wait >, may not need Cap.fork, Cap.network
 browsers/netscape/Netscape.ml:914: Netscape.profile_dir: has < Cap.env; Cap.exec; Cap.fork; Cap.network; Cap.open_in; Cap.open_out; Cap.stderr; Cap.wait >, may not need Cap.exec, Cap.fork, Cap.network, Cap.open_in, Cap.open_out, Cap.stderr, Cap.wait
 browsers/netscape/Tab.ml:147: Tab.fetch_any: has < Cap.network; Cap.open_in >, names sys_file_exists, sys_is_directory itself
 browsers/netscape/Tab.ml:522: Tab.visit: no capability, needs Cap.open_in|Cap.readdir (sys_file_exists)
-builder/CLI.ml:221: digest: has < Cap.clock; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, names Digest.file itself
+builder/CLI.ml:225: digest: has < Cap.clock; Cap.cwd; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, names Digest.file itself
 builder/CLI.ml:41: CLI.print: has < Cap.stdout >, may not need Cap.stdout
 builder/CLI.ml:42: CLI.flush_out: has < Cap.stdout >, names Stdlib.print_string, Stdlib.stdout itself
 builder/CLI.ml:48: CLI.read_file: has < Cap.open_in >, names sys_file_exists itself
 builder/CLI.ml:52: CLI.stat: has < Cap.open_in >, names Unix.stat itself
 builder/CLI.ml:59: CLI.touch: has < Cap.clock; Cap.open_in; Cap.open_out >, names Unix.openfile, Unix.utimes, sys_file_exists itself
 builder/CLI.ml:69: CLI.delete: has < Cap.open_out; Cap.stderr >, names sys_remove itself
-builder/CLI.ml:82: CLI.run: has < Cap.clock; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, needs Cap.signal (Sys.set_signal); names sys_file_exists itself
+builder/CLI.ml:82: CLI.run: has < Cap.clock; Cap.cwd; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, needs Cap.signal (Sys.set_signal); names sys_file_exists itself
 builder/Recipe.ml:124: Recipe.resolve: no capability, needs Cap.open_in|Cap.readdir (sys_file_exists)
 builder/Recipe.ml:137: Recipe.spawn: names Stdlib.prerr_endline, Sys_plan9.rfork, Unix._exit itself
-builder/Recipe.ml:147: Recipe:fun at line 147: names Unix.stdin itself
-builder/Recipe.ml:148: Recipe:fun at line 148: names Unix.stdout itself
+builder/Recipe.ml:152: Recipe:fun at line 152: names Unix.stdin itself
+builder/Recipe.ml:153: Recipe:fun at line 153: names Unix.stdout itself
 database/CLI.ml:33: letters: no capability, needs Cap.exit (Stdlib.exit), Cap.stdout (Stdlib.print_string)
 database/CLI.ml:50: CLI.main: has < Cap.argv; Cap.open_in; Cap.open_out; Cap.stderr; Cap.stdout >, needs Cap.exit (Stdlib.exit)
 database/CLI.ml:53: CLI:fun at line 53: has < Cap.argv; Cap.open_in; Cap.open_out; Cap.stderr; Cap.stdout >, names Stdlib.prerr_endline, Stdlib.print_string itself
@@ -283,38 +283,38 @@ kernels/tools/Mkbootdir.ml:56: Mkbootdir.kerndate_9pi: has < Cap.clock; Cap.open
 kernels/tools/Mkbootdir.ml:69: Mkbootdir.main: has < Cap.clock; Cap.open_in; Cap.open_out; Cap.stderr; Cap.stdout >, names sys_file_exists itself
 kernels/tools/Mkpixdata.ml:102: Mkpixdata.font_default: has < Cap.open_in; Cap.open_out; Cap.stderr; Cap.stdout >, may not need Cap.open_out, Cap.stderr
 kernels/tools/Mkpixdata.ml:82: Mkpixdata.memdata: has < Cap.open_in; Cap.open_out; Cap.stderr; Cap.stdout >, may not need Cap.stderr, Cap.stdout
-languages/c/CLI.ml:103: CLI.dotnet_backend: has < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.open_in, Cap.readdir, Cap.stderr, Cap.stdout
-languages/c/CLI.ml:135: CLI.compile: has < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.readdir, Cap.stderr
-languages/c/CLI.ml:181: CLI.main: has < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.readdir
-languages/c/CLI.ml:73: CLI.simple_backend: has < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.open_in, Cap.open_out, Cap.readdir, Cap.stderr
-languages/dotnet/CLI.ml:37: CLI.open_file: has < Cap.chdir; Cap.clock; Cap.env; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdin; Cap.stdout >, may not need Cap.chdir, Cap.clock, Cap.env, Cap.readdir, Cap.stderr, Cap.stdout; names Unix.stdin itself
-languages/dotnet/CLI.ml:52: CLI.kind: has < Cap.open_in >, names Unix.stat itself
-languages/dotnet/CLI.ml:56: CLI.rename: has < Cap.open_out >, names sys_rename itself
-languages/dotnet/CLI.ml:61: CLI.entries: has < Cap.readdir >, names sys_read_directory itself
-languages/dotnet/CLI.ml:67: CLI.os: has < Cap.chdir; Cap.clock; Cap.env; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdin; Cap.stdout >, may not need Cap.stderr, Cap.stdin, Cap.stdout
+languages/c/CLI.ml:104: CLI.dotnet_backend: has < Cap.cwd; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.cwd, Cap.open_in, Cap.readdir, Cap.stderr, Cap.stdout
+languages/c/CLI.ml:136: CLI.compile: has < Cap.cwd; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.readdir, Cap.stderr
+languages/c/CLI.ml:182: CLI.main: has < Cap.cwd; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.readdir
+languages/c/CLI.ml:74: CLI.simple_backend: has < Cap.cwd; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.cwd, Cap.open_in, Cap.open_out, Cap.readdir, Cap.stderr
+languages/dotnet/CLI.ml:38: CLI.open_file: has < Cap.chdir; Cap.clock; Cap.cwd; Cap.env; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdin; Cap.stdout >, may not need Cap.chdir, Cap.clock, Cap.cwd, Cap.env, Cap.readdir, Cap.stderr, Cap.stdout; names Unix.stdin itself
+languages/dotnet/CLI.ml:53: CLI.kind: has < Cap.open_in >, names Unix.stat itself
+languages/dotnet/CLI.ml:57: CLI.rename: has < Cap.open_out >, names sys_rename itself
+languages/dotnet/CLI.ml:62: CLI.entries: has < Cap.readdir >, names sys_read_directory itself
+languages/dotnet/CLI.ml:68: CLI.os: has < Cap.chdir; Cap.clock; Cap.cwd; Cap.env; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdin; Cap.stdout >, may not need Cap.stderr, Cap.stdin, Cap.stdout
 languages/dotnet/csc/CLI.ml:10: CLI.compile: has < Cap.open_in; Cap.open_out; Cap.stderr; Cap.stdout >, may not need Cap.stderr, Cap.stdout
-languages/ml/CLI.ml:109: CLI.exists: has < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.open_in, Cap.open_out, Cap.stderr, Cap.stdout; names Sys_plan9.dirread itself
-languages/ml/CLI.ml:152: CLI.loader: has < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.stderr, Cap.stdout
-languages/ml/CLI.ml:195: CLI.classes: has < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.stdout
-languages/ml/CLI.ml:228: CLI.preprocess: has < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.stdout
-languages/ml/CLI.ml:261: CLI.summaries: has < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.open_out, Cap.stderr, Cap.stdout
-languages/ml/CLI.ml:289: CLI.write_summary: has < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.readdir, Cap.stderr, Cap.stdout
-languages/ml/CLI.ml:305: CLI.lower: has < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.open_out, Cap.stderr, Cap.stdout
-languages/ml/CLI.ml:334: CLI.output: has < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.readdir, Cap.stderr
-languages/ml/CLI.ml:405: CLI.readdir: has < Cap.readdir >, names sys_read_directory itself
-languages/ml/CLI.ml:514: CLI.link: has < Cap.env; Cap.exec; Cap.stderr; Cap.stdout >, names Stdlib.flush_all itself
-languages/ml/CLI.ml:67: CLI.rewrite: has < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.open_out, Cap.readdir, Cap.stderr, Cap.stdout
-languages/ml/CLI.ml:92: CLI.parse: has < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.open_out, Cap.readdir, Cap.stderr, Cap.stdout
-languages/ml/debug/Lines_ml.ml:6: Lines_ml.source: has < Cap.open_in; Cap.readdir >, may not need Cap.readdir
+languages/ml/CLI.ml:101: CLI.parse: has < Cap.cwd; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.cwd, Cap.open_out, Cap.readdir, Cap.stderr, Cap.stdout
+languages/ml/CLI.ml:118: CLI.exists: has < Cap.cwd; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.cwd, Cap.open_in, Cap.open_out, Cap.stderr, Cap.stdout; names Sys_plan9.dirread itself
+languages/ml/CLI.ml:161: CLI.loader: has < Cap.cwd; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.cwd, Cap.stderr, Cap.stdout
+languages/ml/CLI.ml:204: CLI.classes: has < Cap.cwd; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.cwd, Cap.stdout
+languages/ml/CLI.ml:237: CLI.preprocess: has < Cap.cwd; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.cwd, Cap.stdout
+languages/ml/CLI.ml:270: CLI.summaries: has < Cap.cwd; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.cwd, Cap.open_out, Cap.stderr, Cap.stdout
+languages/ml/CLI.ml:298: CLI.write_summary: has < Cap.cwd; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.cwd, Cap.readdir, Cap.stderr, Cap.stdout
+languages/ml/CLI.ml:314: CLI.lower: has < Cap.cwd; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.cwd, Cap.open_out, Cap.stderr, Cap.stdout
+languages/ml/CLI.ml:343: CLI.output: has < Cap.cwd; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.readdir, Cap.stderr
+languages/ml/CLI.ml:414: CLI.readdir: has < Cap.readdir >, names sys_read_directory itself
+languages/ml/CLI.ml:423: CLI.depend: has < Cap.cwd; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.cwd
+languages/ml/CLI.ml:515: CLI.link: has < Cap.env; Cap.exec; Cap.stderr; Cap.stdout >, names Stdlib.flush_all itself
+languages/ml/CLI.ml:76: CLI.rewrite: has < Cap.cwd; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.cwd, Cap.open_out, Cap.readdir, Cap.stderr, Cap.stdout
+languages/ml/debug/Lines_ml.ml:6: Lines_ml.source: has < Cap.cwd; Cap.open_in; Cap.readdir >, may not need Cap.readdir
 languages/pascal/CLI.ml:29: CLI.run: has < Cap.open_in; Cap.stderr; Cap.stdin; Cap.stdout >, may not need Cap.open_in
 languages/tiger/CLI.ml:10: CLI.compile: has < Cap.open_in; Cap.open_out; Cap.stderr; Cap.stdout >, may not need Cap.stderr, Cap.stdout
-lib_core/commons/FS.ml:69: FS.getcwd: has < Cap.readdir >, needs Cap.env (Unix.getcwd)
 lib_core/commons/Procs.ml:50: Procs.spawn: takes a capability of no written type
 lib_core/commons/Procs.ml:68: Procs.create_process_stderr: has < Cap.exec >, needs Cap.stderr (Stdlib.flush_all), Cap.stdout (Stdlib.flush_all)
 lib_core/commons/Procs.ml:73: Procs.create_process: takes a capability of no written type
-lib_core/commons/Sys_plan9.ml:36: Sys_plan9.dirstat: has < Cap.readdir >, needs Cap.open_in (Sys_plan9.dir_of)
-lib_core/commons/Sys_plan9.ml:40: Sys_plan9.is_link: has < Cap.readdir >, needs Cap.open_in (Unix.lstat)
-lib_core/commons/Sys_plan9.ml:41: Sys_plan9.is_device: has < Cap.readdir >, needs Cap.open_in (Unix.stat)
+lib_core/commons/Sys_plan9.ml:39: Sys_plan9.dirstat: has < Cap.readdir >, needs Cap.open_in (Sys_plan9.dir_of)
+lib_core/commons/Sys_plan9.ml:43: Sys_plan9.is_link: has < Cap.readdir >, needs Cap.open_in (Unix.lstat)
+lib_core/commons/Sys_plan9.ml:44: Sys_plan9.is_device: has < Cap.readdir >, needs Cap.open_in (Unix.stat)
 lib_core/commons/tests/Sources.ml:11: Sources.main: has < Cap.fork; Cap.pipe; Cap.stdout >, names Thread.create itself
 lib_core/concurrency/Source.ml:119: Source.alarm: has < Cap.clock; Cap.fork >, needs Cap.pipe (Unix.pipe)
 lib_core/concurrency/Source.ml:71: Source.source: has < Cap.fork >, needs Cap.kill (Source.start), Cap.pipe (Source.start, Unix.pipe), Cap.stderr (Unix.stderr)
@@ -329,32 +329,27 @@ lib_graphics/Keyboard.ml:9: Keyboard.init: has < Cap.fork; Cap.keyboard >, names
 lib_graphics/Mouse.ml:13: Mouse.init: has < Cap.fork; Cap.mouse >, names Unix.openfile itself
 lib_mime/Helpers.ml:130: Helpers.run: has < Cap.exec; Cap.open_out; Cap.wait >, needs Cap.open_in|Cap.readdir (Helpers.windows), Cap.stdin (Unix.stdin), Cap.stdout (Unix.stdout)
 lib_networking/http/Keep_alive.ml:87: Keep_alive.exchange: has < Cap.network; Cap.open_in >, needs Cap.clock (Keep_alive.take)
-lib_terminal/unix/Tty_unix.ml:13: Tty_unix.available: no capability, needs Cap.stdin (Unix.stdin)
-lib_terminal/unix/Tty_unix.ml:24: answer: no capability, needs Cap.stdin (Unix.stdin)
-lib_terminal/unix/Tty_unix.ml:37: Tty_unix.run_: has < Cap.clock >, needs Cap.stdin (Unix.stdin)
-lib_terminal/unix/Tty_unix.ml:45: Tty_unix:fun at line 45: has < Cap.clock >, needs Cap.stdin (Unix.stdin)
-lib_terminal/unix/Tty_unix.ml:52: loop: has < Cap.clock >, needs Cap.stdin (Unix.stdin)
-lib_terminal/unix/Tty_unix.ml:9: go: no capability, needs Cap.stdout (Unix.stdout)
-linker/tools/Ar.ml:50: Ar.main: has < Cap.open_in; Cap.open_out; Cap.stderr; Cap.stdout >, names sys_file_exists itself
+lib_terminal/unix/Tty_unix.ml:37: Tty_unix.run_: has < Cap.clock >, needs Cap.stdin (Unix.stdin), Cap.stdout (Tty_unix.write)
+linker/tools/Ar.ml:51: Ar.main: has < Cap.open_in; Cap.open_out; Cap.stderr; Cap.stdout >, names sys_file_exists itself
 linker/tools/Nm.ml:67: Nm.print: has < Cap.open_in; Cap.stderr; Cap.stdout >, may not need Cap.open_in, Cap.stderr
-machine/CLI.ml:104: run: has < Cap.argv; Cap.chdir; Cap.clock; Cap.env; Cap.exec; Cap.fork; Cap.kill; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, needs Cap.exit (Stdlib.exit); names Stdlib.flush_all itself
-machine/CLI.ml:26: CLI.main: has < Cap.argv; Cap.chdir; Cap.clock; Cap.env; Cap.exec; Cap.fork; Cap.kill; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, needs Cap.signal (Sys.set_signal); names Unix.environment itself
-machine/CLI.ml:86: report: has < Cap.argv; Cap.chdir; Cap.clock; Cap.env; Cap.exec; Cap.fork; Cap.kill; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, names Stdlib.stdout itself
-machine/CLI.ml:97: CLI:fun at line 97: has < Cap.argv; Cap.chdir; Cap.clock; Cap.env; Cap.exec; Cap.fork; Cap.kill; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, needs Cap.exit (Stdlib.exit)
-machine/process/Host.ml:100: Host:fun at line 100: has < Cap.chdir; Cap.clock; Cap.env; Cap.fork; Cap.kill; Cap.open_in; Cap.open_out; Cap.pipe; Cap.wait >, names Unix.rename itself
-machine/process/Host.ml:106: Host:fun at line 106: has < Cap.chdir; Cap.clock; Cap.env; Cap.fork; Cap.kill; Cap.open_in; Cap.open_out; Cap.pipe; Cap.wait >, needs Cap.stderr (Stdlib.flush_all), Cap.stdout (Stdlib.flush_all)
-machine/process/Host.ml:118: Host:fun at line 118: has < Cap.chdir; Cap.clock; Cap.env; Cap.fork; Cap.kill; Cap.open_in; Cap.open_out; Cap.pipe; Cap.wait >, names Unix.LargeFile.lstat itself
-machine/process/Host.ml:126: Host:fun at line 126: has < Cap.chdir; Cap.clock; Cap.env; Cap.fork; Cap.kill; Cap.open_in; Cap.open_out; Cap.pipe; Cap.wait >, needs Cap.signal (Unix.setitimer)
-machine/process/Host.ml:129: Host:fun at line 129: has < Cap.chdir; Cap.clock; Cap.env; Cap.fork; Cap.kill; Cap.open_in; Cap.open_out; Cap.pipe; Cap.wait >, needs Cap.signal (Sys.set_signal)
-machine/process/Host.ml:50: path_of: has < Cap.chdir; Cap.clock; Cap.env; Cap.fork; Cap.kill; Cap.open_in; Cap.open_out; Cap.pipe; Cap.wait >, names Unix.readlink itself
-machine/process/Host.ml:54: dir_of: has < Cap.chdir; Cap.clock; Cap.env; Cap.fork; Cap.kill; Cap.open_in; Cap.open_out; Cap.pipe; Cap.wait >, needs Cap.readdir (Unix.opendir)
-machine/process/Host.ml:64: Host:fun at line 64: has < Cap.chdir; Cap.clock; Cap.env; Cap.fork; Cap.kill; Cap.open_in; Cap.open_out; Cap.pipe; Cap.wait >, names Unix.openfile itself
-machine/process/Host.ml:85: Host:fun at line 85: has < Cap.chdir; Cap.clock; Cap.env; Cap.fork; Cap.kill; Cap.open_in; Cap.open_out; Cap.pipe; Cap.wait >, names Unix.LargeFile.stat itself
-machine/process/Host.ml:88: Host:fun at line 88: has < Cap.chdir; Cap.clock; Cap.env; Cap.fork; Cap.kill; Cap.open_in; Cap.open_out; Cap.pipe; Cap.wait >, names Unix.unlink itself
-machine/process/Host.ml:89: Host:fun at line 89: has < Cap.chdir; Cap.clock; Cap.env; Cap.fork; Cap.kill; Cap.open_in; Cap.open_out; Cap.pipe; Cap.wait >, names Unix.rmdir itself
-machine/process/Host.ml:91: Host:fun at line 91: has < Cap.chdir; Cap.clock; Cap.env; Cap.fork; Cap.kill; Cap.open_in; Cap.open_out; Cap.pipe; Cap.wait >, names Unix.mkdir itself
-machine/process/Host.ml:92: Host:fun at line 92: has < Cap.chdir; Cap.clock; Cap.env; Cap.fork; Cap.kill; Cap.open_in; Cap.open_out; Cap.pipe; Cap.wait >, names Unix.mkfifo itself
-machine/process/Host.ml:93: Host:fun at line 93: has < Cap.chdir; Cap.clock; Cap.env; Cap.fork; Cap.kill; Cap.open_in; Cap.open_out; Cap.pipe; Cap.wait >, names Unix.access itself
+machine/CLI.ml:104: run: has < Cap.argv; Cap.chdir; Cap.clock; Cap.cwd; Cap.env; Cap.exec; Cap.fork; Cap.kill; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, needs Cap.exit (Stdlib.exit); names Stdlib.flush_all itself
+machine/CLI.ml:26: CLI.main: has < Cap.argv; Cap.chdir; Cap.clock; Cap.cwd; Cap.env; Cap.exec; Cap.fork; Cap.kill; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, needs Cap.signal (Sys.set_signal); names Unix.environment itself
+machine/CLI.ml:86: report: has < Cap.argv; Cap.chdir; Cap.clock; Cap.cwd; Cap.env; Cap.exec; Cap.fork; Cap.kill; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, names Stdlib.stdout itself
+machine/CLI.ml:97: CLI:fun at line 97: has < Cap.argv; Cap.chdir; Cap.clock; Cap.cwd; Cap.env; Cap.exec; Cap.fork; Cap.kill; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, needs Cap.exit (Stdlib.exit)
+machine/process/Host.ml:100: Host:fun at line 100: has < Cap.chdir; Cap.clock; Cap.cwd; Cap.env; Cap.fork; Cap.kill; Cap.open_in; Cap.open_out; Cap.pipe; Cap.wait >, names Unix.rename itself
+machine/process/Host.ml:106: Host:fun at line 106: has < Cap.chdir; Cap.clock; Cap.cwd; Cap.env; Cap.fork; Cap.kill; Cap.open_in; Cap.open_out; Cap.pipe; Cap.wait >, needs Cap.stderr (Stdlib.flush_all), Cap.stdout (Stdlib.flush_all)
+machine/process/Host.ml:118: Host:fun at line 118: has < Cap.chdir; Cap.clock; Cap.cwd; Cap.env; Cap.fork; Cap.kill; Cap.open_in; Cap.open_out; Cap.pipe; Cap.wait >, names Unix.LargeFile.lstat itself
+machine/process/Host.ml:126: Host:fun at line 126: has < Cap.chdir; Cap.clock; Cap.cwd; Cap.env; Cap.fork; Cap.kill; Cap.open_in; Cap.open_out; Cap.pipe; Cap.wait >, needs Cap.signal (Unix.setitimer)
+machine/process/Host.ml:129: Host:fun at line 129: has < Cap.chdir; Cap.clock; Cap.cwd; Cap.env; Cap.fork; Cap.kill; Cap.open_in; Cap.open_out; Cap.pipe; Cap.wait >, needs Cap.signal (Sys.set_signal)
+machine/process/Host.ml:50: path_of: has < Cap.chdir; Cap.clock; Cap.cwd; Cap.env; Cap.fork; Cap.kill; Cap.open_in; Cap.open_out; Cap.pipe; Cap.wait >, names Unix.readlink itself
+machine/process/Host.ml:54: dir_of: has < Cap.chdir; Cap.clock; Cap.cwd; Cap.env; Cap.fork; Cap.kill; Cap.open_in; Cap.open_out; Cap.pipe; Cap.wait >, needs Cap.readdir (Unix.opendir)
+machine/process/Host.ml:64: Host:fun at line 64: has < Cap.chdir; Cap.clock; Cap.cwd; Cap.env; Cap.fork; Cap.kill; Cap.open_in; Cap.open_out; Cap.pipe; Cap.wait >, names Unix.openfile itself
+machine/process/Host.ml:85: Host:fun at line 85: has < Cap.chdir; Cap.clock; Cap.cwd; Cap.env; Cap.fork; Cap.kill; Cap.open_in; Cap.open_out; Cap.pipe; Cap.wait >, names Unix.LargeFile.stat itself
+machine/process/Host.ml:88: Host:fun at line 88: has < Cap.chdir; Cap.clock; Cap.cwd; Cap.env; Cap.fork; Cap.kill; Cap.open_in; Cap.open_out; Cap.pipe; Cap.wait >, names Unix.unlink itself
+machine/process/Host.ml:89: Host:fun at line 89: has < Cap.chdir; Cap.clock; Cap.cwd; Cap.env; Cap.fork; Cap.kill; Cap.open_in; Cap.open_out; Cap.pipe; Cap.wait >, names Unix.rmdir itself
+machine/process/Host.ml:91: Host:fun at line 91: has < Cap.chdir; Cap.clock; Cap.cwd; Cap.env; Cap.fork; Cap.kill; Cap.open_in; Cap.open_out; Cap.pipe; Cap.wait >, names Unix.mkdir itself
+machine/process/Host.ml:92: Host:fun at line 92: has < Cap.chdir; Cap.clock; Cap.cwd; Cap.env; Cap.fork; Cap.kill; Cap.open_in; Cap.open_out; Cap.pipe; Cap.wait >, names Unix.mkfifo itself
+machine/process/Host.ml:93: Host:fun at line 93: has < Cap.chdir; Cap.clock; Cap.cwd; Cap.env; Cap.fork; Cap.kill; Cap.open_in; Cap.open_out; Cap.pipe; Cap.wait >, names Unix.access itself
 machine/process/Linux.ml:222: Linux.syscall32: no capability, needs Cap.stderr (Stdlib.prerr_endline)
 machine/process/Linux.ml:350: Linux.syscall64: no capability, needs Cap.stderr (Stdlib.prerr_endline)
 machine/process/Plan9.ml:725: Plan9.syscall: no capability, needs Cap.stderr (Stdlib.prerr_endline)
@@ -369,11 +364,11 @@ networking/Timesync.ml:36: Timesync.main: has < Cap.argv; Cap.network; Cap.open_
 shell/Builtin.ml:54: Builtin.dot: has < Cap.chdir; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.wait >, names Unix.openfile itself
 shell/CLI.ml:115: CLI.run: has < Cap.argv; Cap.chdir; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stdout; Cap.wait >, needs Cap.signal (Sys.set_signal), Cap.stderr (Stdlib.prerr_endline), Cap.stdin (Unix.stdin)
 shell/CLI.ml:150: finish: has < Cap.argv; Cap.chdir; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stdout; Cap.wait >, names Stdlib.stdout itself
-shell/Eval.ml:216: Eval.redirect: has < Cap.chdir; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.wait >, needs Cap.stderr (Stdlib.stderr), Cap.stdout (Stdlib.stdout)
+shell/Eval.ml:224: Eval.redirect: has < Cap.chdir; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.wait >, needs Cap.stderr (Stdlib.stderr), Cap.stdout (Stdlib.stdout)
 shell/Eval.ml:31: Eval.print: no capability, needs Cap.stdout (Stdlib.print_string, Stdlib.stdout)
 shell/Eval.ml:32: Eval.eprint: no capability, needs Cap.stderr (Stdlib.prerr_string, Stdlib.stderr)
-shell/Eval.ml:66: Eval.readdir: no capability, needs Cap.readdir (sys_read_directory)
-shell/Eval.ml:71: Eval.exists: no capability, needs Cap.open_in|Cap.readdir (sys_file_exists)
+shell/Eval.ml:74: Eval.readdir: no capability, needs Cap.readdir (sys_read_directory)
+shell/Eval.ml:79: Eval.exists: no capability, needs Cap.open_in|Cap.readdir (sys_file_exists)
 shell/Process.ml:105: Process:fun at line 105: no capability, needs Cap.stderr (Stdlib.stderr), Cap.stdout (Stdlib.stdout)
 shell/Process.ml:113: Process.open_file: has < Cap.open_in; Cap.open_out >, names Unix.openfile itself
 shell/Process.ml:25: Process:fun at line 25: no capability, needs Cap.open_in|Cap.readdir (sys_file_exists, sys_is_directory)
@@ -382,7 +377,7 @@ shell/Process.ml:40: Process.fork: names Stdlib.prerr_endline, Stdlib.stderr, St
 shell/Process.ml:69: Process.status_of: no capability, needs Cap.stderr (Stdlib.prerr_endline)
 shell/Process.ml:97: Process.with_fds: no capability, needs Cap.stderr (Stdlib.stderr), Cap.stdout (Stdlib.stdout)
 tiny/TinyBuildSystem.ml:426: TinyBuildSystem.start: has < Cap.env; Cap.exec; Cap.fork; Cap.open_out >, may not need Cap.open_out
-tiny/TinyLibSystem/unix/TinyLibSystem.ml:270: TinyLibSystem.spawn: has < Cap.exec; Cap.fork >, may not need Cap.exec, Cap.fork
+tiny/TinyLibSystem/unix/TinyLibSystem.ml:271: TinyLibSystem.spawn: has < Cap.exec; Cap.fork >, may not need Cap.exec, Cap.fork
 typesetting/man/Main.ml:109: Main:fun at line 109: has < Cap.open_in; Cap.readdir >, names Sys_plan9.dirread itself
 utilities/archive/Gunzip.ml:119: Gunzip.main: has < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdin; Cap.stdout >, may not need Cap.readdir
 utilities/archive/Gunzip.ml:73: Gunzip.gunzip: has < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdin; Cap.stdout >, may not need Cap.open_in, Cap.readdir, Cap.stdin
@@ -452,42 +447,43 @@ utilities/text/awk/Io.ml:61: Io.shell: has < Cap.clock; Cap.env; Cap.exec; Cap.f
 utilities/text/awk/Io.ml:63: Io.open_: has < Cap.clock; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdin; Cap.stdout; Cap.wait >, may not need Cap.clock, Cap.wait; names Unix.stdin, Unix.stdout itself
 utilities/text/awk/Io.ml:92: Io.finish: has < Cap.clock; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdin; Cap.stdout; Cap.wait >, may not need Cap.clock, Cap.env, Cap.exec, Cap.fork, Cap.open_in, Cap.open_out, Cap.pipe, Cap.stderr, Cap.stdin, Cap.stdout
 utilities/text/awk/Io.ml:97: Io.close: has < Cap.clock; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdin; Cap.stdout; Cap.wait >, may not need Cap.clock, Cap.env, Cap.exec, Cap.fork, Cap.open_in, Cap.open_out, Cap.pipe, Cap.stderr, Cap.stdin, Cap.stdout
-version_control/commands/Commands.ml:167: Commands.whoami: names Sys.getenv_opt, Unix.gethostname itself
-version_control/commands/Commands.ml:17: Commands.store_caps: has < Cap.clock; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.clock, Cap.env, Cap.exec, Cap.fork, Cap.open_in, Cap.open_out, Cap.pipe, Cap.stderr, Cap.stdout, Cap.wait
-version_control/commands/Commands.ml:187: Commands.commit: has < Cap.clock; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, names Filename.temp_file, In_channel.with_open_bin, Out_channel.with_open_bin, Sys.getenv_opt, sys_remove, sys_system_command itself
-version_control/commands/Commands.ml:24: Commands.exists: names sys_file_exists itself
-version_control/commands/Commands.ml:24: Commands.exists: no capability, needs Cap.open_in|Cap.readdir (sys_file_exists)
-version_control/commands/Commands.ml:262: Commands.checkout_file: names Out_channel.with_open_gen, sys_remove itself
-version_control/commands/Commands.ml:262: Commands.checkout_file: no capability, needs Cap.open_out (Out_channel.with_open_gen, sys_remove)
-version_control/commands/Commands.ml:29: Commands.mkdir_p: names Unix.mkdir, sys_file_exists itself
-version_control/commands/Commands.ml:29: Commands.mkdir_p: no capability, needs Cap.open_in|Cap.readdir (sys_file_exists), Cap.open_out (Unix.mkdir)
-version_control/commands/Commands.ml:302: Commands.disk_side: names Unix.stat itself
-version_control/commands/Commands.ml:302: Commands.disk_side: no capability, needs Cap.open_in (Unix.stat)
-version_control/commands/Commands.ml:304: Commands:fun at line 304: names In_channel.with_open_bin itself
-version_control/commands/Commands.ml:304: Commands:fun at line 304: no capability, needs Cap.open_in (In_channel.with_open_bin)
-version_control/commands/Commands.ml:314: Commands.merge1: has < Cap.clock; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.clock, Cap.env, Cap.exec, Cap.fork, Cap.pipe, Cap.stdout, Cap.wait; names Out_channel.with_open_bin, Unix.chmod, sys_remove itself
-version_control/commands/Commands.ml:314: Commands.merge1: has < Cap.clock; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, names Out_channel.with_open_bin, Unix.chmod, sys_remove itself
-version_control/commands/Commands.ml:341: Commands.branch: has < Cap.clock; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, names sys_file_exists, sys_remove itself
-version_control/commands/Commands.ml:35: Commands.rm_rf: names Unix.lstat itself
-version_control/commands/Commands.ml:35: Commands.rm_rf: no capability, needs Cap.open_in (Unix.lstat)
-version_control/commands/Commands.ml:36: Commands:fun at line 36: names Unix.rmdir, sys_read_directory, sys_remove itself
-version_control/commands/Commands.ml:36: Commands:fun at line 36: no capability, needs Cap.open_out (Unix.rmdir, sys_remove), Cap.readdir (sys_read_directory)
-version_control/commands/Commands.ml:397: Commands:fun at line 397: has < Cap.clock; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, names sys_file_exists, sys_is_directory itself
-version_control/commands/Commands.ml:402: Commands:fun at line 402: has < Cap.clock; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, names sys_file_exists, sys_is_directory itself
-version_control/commands/Commands.ml:42: Commands.walk_files: names Unix.stat itself
-version_control/commands/Commands.ml:42: Commands.walk_files: no capability, needs Cap.open_in (Unix.stat)
-version_control/commands/Commands.ml:44: Commands:fun at line 44: names sys_read_directory itself
-version_control/commands/Commands.ml:44: Commands:fun at line 44: no capability, needs Cap.readdir (sys_read_directory)
-version_control/commands/Commands.ml:508: Commands.repack: has < Cap.clock; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, names sys_file_exists, sys_read_directory itself
-version_control/commands/Commands.ml:508: Commands.repack: has < Cap.clock; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, needs Cap.readdir (sys_read_directory); names sys_file_exists itself
-version_control/commands/Commands.ml:520: Commands:fun at line 520: has < Cap.clock; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, names sys_remove itself
-version_control/commands/Commands.ml:57: Commands.init: has < Cap.clock; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.clock, Cap.exec, Cap.fork, Cap.pipe, Cap.stderr, Cap.stdout, Cap.wait; names Sys.getenv_opt, sys_file_exists itself
-version_control/commands/Commands.ml:57: Commands.init: has < Cap.clock; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, names Sys.getenv_opt, sys_file_exists itself
-version_control/commands/Commands.ml:589: Commands:fun at line 589: names Out_channel.with_open_gen itself
-version_control/commands/Commands.ml:589: Commands:fun at line 589: no capability, needs Cap.open_out (Out_channel.with_open_gen)
-version_control/commands/Commands.ml:605: Commands.clone: has < Cap.clock; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, names Unix.realpath, sys_chdir, sys_file_exists, sys_is_directory, sys_read_directory itself
-version_control/commands/Commands.ml:605: Commands.clone: has < Cap.clock; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, needs Cap.chdir (sys_chdir), Cap.readdir (sys_read_directory); names Unix.realpath, sys_file_exists, sys_is_directory itself
-version_control/commands/Commands.ml:693: Commands:fun at line 693: has < Cap.clock; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, names Unix.stat itself
+version_control/commands/Commands.ml:170: Commands.whoami: names Sys.getenv_opt, Unix.gethostname itself
+version_control/commands/Commands.ml:190: Commands.commit: has < Cap.clock; Cap.cwd; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, names Filename.temp_file, In_channel.with_open_bin, Out_channel.with_open_bin, Sys.getenv_opt, sys_remove, sys_system_command itself
+version_control/commands/Commands.ml:19: Commands.store_caps: has < Cap.clock; Cap.cwd; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.clock, Cap.cwd, Cap.env, Cap.exec, Cap.fork, Cap.open_in, Cap.open_out, Cap.pipe, Cap.stderr, Cap.stdout, Cap.wait
+version_control/commands/Commands.ml:20: Commands.repo_caps: has < Cap.clock; Cap.cwd; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.clock, Cap.cwd, Cap.env, Cap.exec, Cap.fork, Cap.open_in, Cap.open_out, Cap.pipe, Cap.stderr, Cap.stdout, Cap.wait
+version_control/commands/Commands.ml:265: Commands.checkout_file: names Out_channel.with_open_gen, sys_remove itself
+version_control/commands/Commands.ml:265: Commands.checkout_file: no capability, needs Cap.open_out (Out_channel.with_open_gen, sys_remove)
+version_control/commands/Commands.ml:27: Commands.exists: names sys_file_exists itself
+version_control/commands/Commands.ml:27: Commands.exists: no capability, needs Cap.open_in|Cap.readdir (sys_file_exists)
+version_control/commands/Commands.ml:305: Commands.disk_side: names Unix.stat itself
+version_control/commands/Commands.ml:305: Commands.disk_side: no capability, needs Cap.open_in (Unix.stat)
+version_control/commands/Commands.ml:307: Commands:fun at line 307: names In_channel.with_open_bin itself
+version_control/commands/Commands.ml:307: Commands:fun at line 307: no capability, needs Cap.open_in (In_channel.with_open_bin)
+version_control/commands/Commands.ml:317: Commands.merge1: has < Cap.clock; Cap.cwd; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.clock, Cap.cwd, Cap.env, Cap.exec, Cap.fork, Cap.pipe, Cap.stdout, Cap.wait; names Out_channel.with_open_bin, Unix.chmod, sys_remove itself
+version_control/commands/Commands.ml:317: Commands.merge1: has < Cap.clock; Cap.cwd; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, names Out_channel.with_open_bin, Unix.chmod, sys_remove itself
+version_control/commands/Commands.ml:32: Commands.mkdir_p: names Unix.mkdir, sys_file_exists itself
+version_control/commands/Commands.ml:32: Commands.mkdir_p: no capability, needs Cap.open_in|Cap.readdir (sys_file_exists), Cap.open_out (Unix.mkdir)
+version_control/commands/Commands.ml:344: Commands.branch: has < Cap.clock; Cap.cwd; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, names sys_file_exists, sys_remove itself
+version_control/commands/Commands.ml:38: Commands.rm_rf: names Unix.lstat itself
+version_control/commands/Commands.ml:38: Commands.rm_rf: no capability, needs Cap.open_in (Unix.lstat)
+version_control/commands/Commands.ml:39: Commands:fun at line 39: names Unix.rmdir, sys_read_directory, sys_remove itself
+version_control/commands/Commands.ml:39: Commands:fun at line 39: no capability, needs Cap.open_out (Unix.rmdir, sys_remove), Cap.readdir (sys_read_directory)
+version_control/commands/Commands.ml:400: Commands:fun at line 400: has < Cap.clock; Cap.cwd; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, names sys_file_exists, sys_is_directory itself
+version_control/commands/Commands.ml:405: Commands:fun at line 405: has < Cap.clock; Cap.cwd; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, names sys_file_exists, sys_is_directory itself
+version_control/commands/Commands.ml:45: Commands.walk_files: names Unix.stat itself
+version_control/commands/Commands.ml:45: Commands.walk_files: no capability, needs Cap.open_in (Unix.stat)
+version_control/commands/Commands.ml:47: Commands:fun at line 47: names sys_read_directory itself
+version_control/commands/Commands.ml:47: Commands:fun at line 47: no capability, needs Cap.readdir (sys_read_directory)
+version_control/commands/Commands.ml:511: Commands.repack: has < Cap.clock; Cap.cwd; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, names sys_file_exists, sys_read_directory itself
+version_control/commands/Commands.ml:511: Commands.repack: has < Cap.clock; Cap.cwd; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, needs Cap.readdir (sys_read_directory); names sys_file_exists itself
+version_control/commands/Commands.ml:523: Commands:fun at line 523: has < Cap.clock; Cap.cwd; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, names sys_remove itself
+version_control/commands/Commands.ml:592: Commands:fun at line 592: names Out_channel.with_open_gen itself
+version_control/commands/Commands.ml:592: Commands:fun at line 592: no capability, needs Cap.open_out (Out_channel.with_open_gen)
+version_control/commands/Commands.ml:608: Commands.clone: has < Cap.clock; Cap.cwd; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, names Unix.realpath, sys_chdir, sys_file_exists, sys_is_directory, sys_read_directory itself
+version_control/commands/Commands.ml:608: Commands.clone: has < Cap.clock; Cap.cwd; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, needs Cap.chdir (sys_chdir), Cap.readdir (sys_read_directory); names Unix.realpath, sys_file_exists, sys_is_directory itself
+version_control/commands/Commands.ml:60: Commands.init: has < Cap.clock; Cap.cwd; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, may not need Cap.clock, Cap.exec, Cap.fork, Cap.pipe, Cap.stderr, Cap.stdout, Cap.wait; names Sys.getenv_opt, sys_file_exists itself
+version_control/commands/Commands.ml:60: Commands.init: has < Cap.clock; Cap.cwd; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, names Sys.getenv_opt, sys_file_exists itself
+version_control/commands/Commands.ml:696: Commands:fun at line 696: has < Cap.clock; Cap.cwd; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stderr; Cap.stdout; Cap.wait >, names Unix.stat itself
 version_control/commands/Save.ml:33: loop: has < Cap.clock; Cap.env; Cap.open_in; Cap.open_out >, names In_channel.with_open_bin, Unix.stat itself
 version_control/diff/Difftool.ml:14: Difftool.stat: names Unix.stat itself
 version_control/diff/Difftool.ml:14: Difftool.stat: no capability, needs Cap.open_in (Unix.stat)
@@ -528,7 +524,7 @@ version_control/repo/Refs.ml:53: Refs:fun at line 53: has < Cap.clock; Cap.env; 
 version_control/repo/Refs.ml:66: Refs.write_string: has < Cap.clock; Cap.env; Cap.open_in; Cap.open_out >, names Unix.rename itself
 version_control/repo/Refs.ml:68: mkdirs: has < Cap.clock; Cap.env; Cap.open_in; Cap.open_out >, names Unix.mkdir, sys_file_exists itself
 version_control/repo/Refs.ml:76: Refs.remove: has < Cap.clock; Cap.env; Cap.open_in; Cap.open_out >, names sys_remove itself
-version_control/repo/Repo.ml:13: up: names sys_file_exists itself
+version_control/repo/Repo.ml:15: up: has < Cap.clock; Cap.cwd; Cap.env; Cap.open_in; Cap.open_out >, names sys_file_exists itself
 version_control/repo/Walk.ml:125: loadwdir: has < Cap.clock; Cap.env; Cap.open_in; Cap.open_out >, names Unix.stat itself
 version_control/repo/Walk.ml:129: Walk:fun at line 129: has < Cap.clock; Cap.env; Cap.open_in; Cap.open_out >, names sys_read_directory itself
 version_control/repo/Walk.ml:129: Walk:fun at line 129: has < Cap.clock; Cap.env; Cap.open_in; Cap.open_out >, needs Cap.readdir (sys_read_directory)

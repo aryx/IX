@@ -173,7 +173,7 @@ let touch (caps : < Cap.open_in; Cap.open_out; .. >) (file : Fpath.t) =
     if Sys.file_exists !!file then Unix.utimes !!file 0.0 0.0
     else Unix.close (FS.create_fd caps !!file 0o666))
 
-let getcwd (caps : < Cap.env; .. >) = Fpath.v (CapSys.getcwd caps ())
+let getcwd (caps : < Cap.cwd; .. >) = Fpath.v (CapSys.getcwd caps ())
 let time (caps : < Cap.clock; .. >) =
   int_of_float (CapUnix.time caps ()) - y2000
 let sleep (caps : < Cap.clock; .. >) ms =

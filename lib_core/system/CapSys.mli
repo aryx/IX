@@ -17,4 +17,4 @@ val remove : < Cap.open_out; .. > -> string -> unit
 (* The processor time used so far. It is meant for profiling, but it is
  * a clock all the same. *)
 val time : < Cap.clock; .. > -> unit -> float
-val getcwd : < Cap.env; .. > -> unit -> string
+val getcwd : < Cap.cwd; .. > -> unit -> string

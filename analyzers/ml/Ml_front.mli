@@ -22,7 +22,9 @@ val parse : string -> string -> (Ast.source, string) result
  * directories (the files' own first) and read too, until no new one;
  * the errors of the program's files (a library unit not read is left
  * out) *)
-val program : < Cap.open_in; Cap.readdir; .. > -> Fpath.t list -> Fpath.t list -> string list
+val program :
+  < Cap.open_in; Cap.readdir; Cap.cwd; .. > -> Fpath.t list -> Fpath.t list ->
+  string list
 
 (* the files alone, their units, not the library units they name: their
  * names resolved by their interfaces, their code not read (-alone, the

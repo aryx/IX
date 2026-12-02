@@ -20,7 +20,7 @@ let ( !! ) = Fpath.to_string
 
 type caps =
   < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stdin; Cap.stdout; Cap.stderr;
-    Cap.kill; Cap.clock; Cap.exit; Cap.env >
+    Cap.kill; Cap.clock; Cap.exit; Cap.cwd >
 
 (* what each utility asks, said by it: the table says what each may do
  * (one that only prints, < Cap.stdout; .. >; one that changes files,
@@ -583,7 +583,7 @@ let resolved caps (p : Fpath.t) =
  * before it is read. Only the same path is seen; two names of one file
  * (ln) are not. *)
 let cp
-    (caps : < Cap.stderr; Cap.open_in; Cap.open_out; Cap.readdir; Cap.env; .. >)
+    (caps : < Cap.stderr; Cap.open_in; Cap.open_out; Cap.readdir; Cap.cwd; .. >)
     args =
   let _, paths = options "" args in
   into_last caps "cp" (paths_of paths) (fun from dest ->
@@ -677,7 +677,7 @@ let kill (caps : < Cap.stderr; Cap.kill; .. >) args =
 (* The rest *)
 (*****************************************************************************)
 
-let pwd (caps : < Cap.stdout; Cap.env; .. >) args =
+let pwd (caps : < Cap.stdout; Cap.cwd; .. >) args =
   if args <> [] then raise Usage;
   print caps (!!(TSys.getcwd caps) ^ "\n");
   0

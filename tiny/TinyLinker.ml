@@ -10,8 +10,8 @@ module E = TinyLibExecutable
 module TSys = TinyLibSystem
 
 (* what tiny-ld asks for: the objects read, the image written, the
- * current directory (Cap.env, for -map's manifest) *)
-type caps = < Cap.open_in; Cap.open_out; Cap.env; Cap.stdout; Cap.stderr >
+ * current directory (Cap.cwd, for -map's manifest) *)
+type caps = < Cap.open_in; Cap.open_out; Cap.cwd; Cap.stdout; Cap.stderr >
 
 (* an address in memory, an offset in the image too (terminology: in
  * TinyLinker.mli) *)
@@ -340,7 +340,7 @@ let clean_path (p : string) : string =
 
 (* where here is in the project whose top is [top] (-project, from here):
  * TinyKernel for .., "" for . *)
-let in_project (caps : < Cap.env; .. >) (top : string) : string =
+let in_project (caps : < Cap.cwd; .. >) (top : string) : string =
   let here = clean_path (Fpath.to_string (TSys.getcwd caps)) in
   let top =
     clean_path (if Filename.is_relative top then here ^ "/" ^ top else top) in
@@ -352,7 +352,7 @@ let in_project (caps : < Cap.env; .. >) (top : string) : string =
 (* -map's x.manifest: the objects linked, each with its source and its
  * flags, the paths from the project's top (-project: where it is from
  * here), as mini-ld's *)
-let manifest (caps : < Cap.open_in; Cap.env; .. >) (project : string)
+let manifest (caps : < Cap.open_in; Cap.cwd; .. >) (project : string)
     (out : Fpath.t) (inputs : input list) : string =
   let at = in_project caps project in
   let top (f : string) : string =

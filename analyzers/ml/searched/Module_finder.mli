@@ -23,7 +23,7 @@
 type t
 
 (* [create caps file]: for a program whose first file is [file] *)
-val create : < Cap.readdir; .. > -> string -> t
+val create : < Cap.readdir; Cap.cwd; .. > -> string -> t
 
 (* [mentions t text]: a file of the program read, the module names in its
  * text, the units it may name *)
@@ -38,7 +38,7 @@ val choose : t -> string -> string -> string list -> string option
  * say it, the one nearest [file] in the project, then the shallowest:
  * tiny/TinyLibCore for tiny/TinyBuildSystem.ml, lib_core elsewhere in ix
  * (a directory with a Stdlib, or the one above it with a units.txt) *)
-val library : < Cap.readdir; .. > -> string -> string option
+val library : < Cap.readdir; Cap.cwd; .. > -> string -> string option
 
 (* [own t dir]: whether the units of [dir], a directory chosen, are the
  * program's own, reported on: in the project's top directory of the
@@ -51,7 +51,7 @@ val own : t -> string -> bool
  * as the files are named (tiny for tiny/TinyLibGUI.ml), the project
  * itself for a file at its top; None when there is no project. Where
  * Caller_finder looks for the programs of a unit. *)
-val part_dir : < Cap.readdir; .. > -> string -> string option
+val part_dir : < Cap.readdir; Cap.cwd; .. > -> string -> string option
 
 (* [generated caps t dir name]: whether the unit [name] of the program's
  * directory [dir] is one its build makes, from a .mll (ocamllex's,

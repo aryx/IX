@@ -21,7 +21,11 @@ sweep does not read.
 **Status: done (2026-11-04).** Left: `FS.getcwd` asks `Cap.readdir`,
 not `Cap.env` (its callers include tiny/ and `analyzers/`); tiny/'s
 own calls (the author's: later); two bare calls Plan 9's `Unix` lacks
-(`socketpair`, `gethostname`). Part 1, a
+(`socketpair`, `gethostname`). Since 2026-12-02 the current directory
+has a capability of its own, `Cap.cwd`, the pair of `Cap.chdir` (the
+author: "maybe pwd should be its own capability, different from env and
+readdir?"): `getcwd`, `Sys.getcwd` and `FS.getcwd` take it, so FS's
+`Cap.readdir` is gone too. Part 1, a
 capability held in a record's field, is done (98a593f4). The author's
 answers to the open questions are in the last section.
 
@@ -42,7 +46,7 @@ later must be put in one.
 | computes only | `error_message gmtime inet_addr_any inet_addr_loopback inet_addr_of_string string_of_inet_addr` |
 | new: `clock` | `time gettimeofday sleepf`, `Sys.time` |
 | new: `pipe` | `pipe socketpair` |
-| now `env` | `getpid getppid getcwd gethostname`, `Sys.getcwd` |
+| now `env` | `getpid getppid gethostname` (`getcwd`, `Sys.getcwd` too, until `Cap.cwd`) |
 
 A descriptor is a capability (`Cap.mli`'s reframe), so `read`, `dup2`
 and `tcsetattr` stay what they are: the authority was asked for when

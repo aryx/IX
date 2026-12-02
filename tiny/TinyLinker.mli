@@ -127,10 +127,10 @@
  * makes the two the same: the assembler encodes, and the linker's only
  * way to fill a place is to call the encoder. *)
 
-(* Cap.env for the current directory only: -map's manifest gives its
- * paths from the project's top, so tiny-ld finds where it runs in the
- * project (TinyLibSystem.getcwd()). *)
-type caps = < Cap.open_in; Cap.open_out; Cap.env; Cap.stdout; Cap.stderr >
+(* Cap.cwd for -map's manifest: it gives its paths from the project's
+ * top, so tiny-ld finds where it runs in the project
+ * (TinyLibSystem.getcwd()). *)
+type caps = < Cap.open_in; Cap.open_out; Cap.cwd; Cap.stdout; Cap.stderr >
 
 type address = int     (* in memory, an offset in the image too *)
 

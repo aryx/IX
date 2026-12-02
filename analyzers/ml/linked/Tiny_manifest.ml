@@ -41,7 +41,8 @@ type program = {
   c_given : string list;
 }
 
-let of_manifest (caps : < Cap.open_in; Cap.readdir; .. >) (m : manifest)
+let of_manifest (caps : < Cap.open_in; Cap.readdir; Cap.cwd; .. >)
+    (m : manifest)
     (others : manifest list) (root : string) : program =
   (* (relative to here when under it: a build outside the tree, make
    * test's, names the tree's files as a build inside it does) *)
@@ -142,7 +143,8 @@ let of_manifest (caps : < Cap.open_in; Cap.readdir; .. >) (m : manifest)
           | _ -> None)
         m.m_units }
 
-let root (caps : < Cap.readdir; .. >) (file : string) (project : string option) : string =
+let root (caps : < Cap.readdir; Cap.cwd; .. >) (file : string)
+    (project : string option) : string =
   match project with
   | Some d -> d
   | None ->
@@ -157,8 +159,8 @@ let root (caps : < Cap.readdir; .. >) (file : string) (project : string option) 
       let abs = if Filename.is_relative dir then Filename.concat cwd dir else dir in
       (match top (FS.cleanname abs) with Some d -> d | None -> cwd)
 
-let program (caps : < Cap.open_in; Cap.readdir; .. >) (file : string)
-    (project : string option) : program =
+let program (caps : < Cap.open_in; Cap.readdir; Cap.cwd; .. >)
+    (file : string) (project : string option) : program =
   let m = of_string (FS.read caps (Fpath.v file)) in
   (* (the build's other programs: the manifests beside it, tiny-ld's
    * links writing each beside its program) *)

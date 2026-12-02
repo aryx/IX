@@ -221,7 +221,7 @@ let of_dune (caps : < Cap.open_in; .. >) (describe_text : string)
 (* (dune's build directory for these queries: one per project, kept, so
  * that the next run is quick, 0.5 s, not 2.5 s; not _build, which
  * another dune may hold, as a watch) *)
-let build_dir (caps : < Cap.readdir; .. >) : string =
+let build_dir (caps : < Cap.readdir; Cap.cwd; .. >) : string =
   Filename.concat (Filename.get_temp_dir_name ())
     ("mini-analyze-dune-" ^ String.sub (Digest.to_hex (Digest.string (FS.getcwd caps ()))) 0 8)
 
@@ -290,7 +290,9 @@ let with_build (caps : < Cap.open_in; Cap.open_out; Cap.readdir; Cap.exec; Cap.w
        | x -> clean (); x
        | exception e -> clean (); raise e)
 
-let run (caps : < Cap.open_in; Cap.open_out; Cap.readdir; Cap.exec; Cap.wait; .. >)
+let run
+    (caps : < Cap.open_in; Cap.open_out; Cap.readdir; Cap.cwd; Cap.exec;
+              Cap.wait; .. >)
     (exes : string list) : string * (string * M.manifest) list =
   let root, ms =
     with_build caps (fun (b : string) ->
@@ -331,7 +333,8 @@ let tests (d : string) : bool =
 (* a path from the project's root as a path from the current directory,
  * which dune reads its targets from: analyzers/examples/Main.exe, from
  * analyzers/, examples/Main.exe *)
-let from_here (caps : < Cap.readdir; .. >) (root : string) (p : string) : string =
+let from_here (caps : < Cap.readdir; Cap.cwd; .. >)
+    (root : string) (p : string) : string =
   let cwd = FS.getcwd caps () in
   if cwd = root || not (prefix (root ^ "/") cwd) then p
   else

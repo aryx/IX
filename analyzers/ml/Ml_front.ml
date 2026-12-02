@@ -258,7 +258,8 @@ let ocaml_tools (text : string) : bool =
     at 0 in
   has "let __ocaml_lex_tables = {" || has "let yytables ="
 
-let program (caps : < Cap.open_in; Cap.readdir; .. >) (dirs : Fpath.t list) (paths : Fpath.t list) : string list =
+let program (caps : < Cap.open_in; Cap.readdir; Cap.cwd; .. >)
+    (dirs : Fpath.t list) (paths : Fpath.t list) : string list =
   let errors = ref [] in
   let todo = Queue.create () in
   (* (a variable's type, for what is a capability) *)

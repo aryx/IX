@@ -47,7 +47,8 @@ val of_dune :
  * "." when it is the current directory. Raises Failure when dune fails
  * (an executable it does not know). *)
 val run :
-  < Cap.open_in; Cap.open_out; Cap.readdir; Cap.exec; Cap.wait; .. > ->
+  < Cap.open_in; Cap.open_out; Cap.readdir; Cap.cwd; Cap.exec; Cap.wait;
+    .. > ->
   string list -> string * (string * Tiny_manifest.manifest) list
 
 (* [write caps exes]: run's manifests, each a file of a temporary
@@ -55,7 +56,8 @@ val run :
  * makes to read: the root, each executable with its file, and what
  * removes them *)
 val write :
-  < Cap.open_in; Cap.open_out; Cap.readdir; Cap.exec; Cap.wait; .. > ->
+  < Cap.open_in; Cap.open_out; Cap.readdir; Cap.cwd; Cap.exec; Cap.wait;
+    .. > ->
   string list -> string * (string * string) list * (unit -> unit)
 
 (* [executables caps dirs]: the executables dune builds under dirs
@@ -63,5 +65,6 @@ val write :
  * .exe, not tiny-machine-web's .bc.js), those of a tests' directory
  * left out (tests/, *_tests/) *)
 val executables :
-  < Cap.open_in; Cap.open_out; Cap.readdir; Cap.exec; Cap.wait; .. > ->
+  < Cap.open_in; Cap.open_out; Cap.readdir; Cap.cwd; Cap.exec; Cap.wait;
+    .. > ->
   string list -> string list

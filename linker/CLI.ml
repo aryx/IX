@@ -20,7 +20,8 @@ let arm = { decode = Arm.decode; show = Arm.show; prepare = Arm.prepare; needs =
 let arm64 = { decode = Arm64.decode; show = Arm64.show; prepare = Arm64.prepare; needs = (fun _ -> []); ends = Arm64.ends;
               rewrite = Arm64.rewrite; layout = Arm64.layout; encode = Arm64.encode }
 
-type caps = < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stdout; Cap.stderr >
+type caps =
+  < Cap.open_in; Cap.open_out; Cap.readdir; Cap.cwd; Cap.stdout; Cap.stderr >
 
 let print = Console.print and eprint = Console.eprint
 
@@ -84,7 +85,9 @@ let project = ref ""
  * path, as its object names it (the compilers' -project: mkconfig gives
  * them and this one the same $TOP); a source not there has none (an
  * object compiled without -project, an installed library's) *)
-let write_manifest (caps : < Cap.open_in; Cap.open_out; Cap.readdir; .. >) (out : Fpath.t)
+let write_manifest
+    (caps : < Cap.open_in; Cap.open_out; Cap.readdir; Cap.cwd; .. >)
+    (out : Fpath.t)
     (taken : (string * string * string list * string option) list) : unit =
   let cwd = FS.getcwd caps () in
   let absolute (p : string) : string =

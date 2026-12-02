@@ -65,7 +65,8 @@
  * ".NET IL Assembler" (Apress, 2014). *)
 
 type caps =
-  < Cap.open_in; Cap.open_out; Cap.readdir; Cap.env; Cap.chdir; Cap.stdin;
+  < Cap.open_in; Cap.open_out; Cap.readdir; Cap.env; Cap.chdir; Cap.cwd;
+    Cap.stdin;
     Cap.stdout; Cap.stderr; Cap.clock >
 
 val main : < caps; .. > -> string array -> int

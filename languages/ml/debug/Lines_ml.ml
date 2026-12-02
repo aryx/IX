@@ -3,7 +3,7 @@
 
 (* See Lines_ml.mli *)
 
-let source (caps : < Cap.open_in; Cap.readdir; .. >) file =
+let source (caps : < Cap.open_in; Cap.readdir; Cap.cwd; .. >) file =
   let f = Fpath.to_string file in
   let abs = FS.cleanname (if Filename.is_relative f then FS.getcwd caps () ^ "/" ^ f else f) in
   let rec up d =

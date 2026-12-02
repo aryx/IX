@@ -248,7 +248,8 @@ let with_history (b : string) pos (file : Fpath.t) (st : stored) : obj =
  * the card's objects with the host's); as given when no project is said.
  * A file outside the project (a build's lexer outside the tree) by its
  * absolute path. *)
-let in_project (caps : < Cap.readdir; .. >) (project : string) (file : Fpath.t) : Fpath.t =
+let in_project (caps : < Cap.readdir; Cap.cwd; .. >)
+    (project : string) (file : Fpath.t) : Fpath.t =
   if project = "" then file
   else
     let cwd = FS.getcwd caps () in

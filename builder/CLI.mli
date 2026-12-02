@@ -121,8 +121,8 @@
  * xix's builder (omk). *)
 
 type caps =
-  < Recipe.caps; Cap.env; Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr;
-    Cap.clock >
+  < Recipe.caps; Cap.env; Cap.cwd; Cap.open_in; Cap.open_out; Cap.stdout;
+    Cap.stderr; Cap.clock >
 
 (* [main caps argv] runs mk and returns the exit status: 0, or 1 after
  * an error. *)

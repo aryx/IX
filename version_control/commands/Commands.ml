@@ -5,7 +5,9 @@
 
 open Common
 
-type caps = < Store.caps; Cap.stdout; Cap.stderr; Cap.fork; Cap.exec; Cap.wait; Cap.pipe >
+type caps =
+  < Store.caps; Cap.cwd; Cap.stdout; Cap.stderr; Cap.fork; Cap.exec; Cap.wait;
+    Cap.pipe >
 
 exception Die of string
 
@@ -15,6 +17,7 @@ let print caps s = Console.print caps s
 let eprint caps s = Console.eprint caps s
 
 let store_caps (caps : caps) = (caps :> Store.caps)
+let repo_caps (caps : caps) = (caps :> Repo.caps)
 
 (* the scripts cd to the root (gitup); their paths are then relative to
  * it: cleanname -d $gitrel $* *)
@@ -84,7 +87,7 @@ let add_as state (caps : caps) args =
   let fl, args = try Flags.parse ~flags:"r" ~with_arg:"" args with Flags.Usage -> die "usage: git/add [-r] file ..." in
   if args = [] then die "usage: git/add [-r] file ...";
   let state = if Flags.has fl 'r' then Index9.Removed else state in
-  let r = Repo.find (store_caps caps) in
+  let r = Repo.find (repo_caps caps) in
   let root = Fpath.to_string r.root in
   let files = List.concat_map (fun p ->
     let fs = walk_files root p in
@@ -103,7 +106,7 @@ let rm caps args = add_as Index9.Removed caps ("-r" :: args)
 
 let walk (caps : caps) args =
   let fl, args = try Flags.parse ~flags:"qcI" ~with_arg:"fbr" args with Flags.Usage -> die "usage: git/walk [-qbcI] [-f filt] [-b base] [paths...]" in
-  let r = Repo.find (store_caps caps) in
+  let r = Repo.find (repo_caps caps) in
   let show = match Flags.get fl 'f' with
     | None -> []
     | Some f -> List.map (function 'T' -> Walk.Tracked | 'A' -> Added | 'M' -> Modified | 'R' -> Removed | 'U' -> Untracked
@@ -126,7 +129,7 @@ let now (caps : < Cap.env; Cap.clock; .. >) =
 
 let save (caps : caps) args =
   let fl, args = try Flags.parse ~flags:"" ~with_arg:"mneNEpd" args with Flags.Usage -> die "usage: git/save -n name -e email -m message -d date [files...]" in
-  let r = Repo.find (store_caps caps) in
+  let r = Repo.find (repo_caps caps) in
   let get c what = Flags.get fl c |! die "missing %s" what in
   let msg = get 'm' "message" and name = get 'n' "name" and email = get 'e' "email" in
   let committer = match Flags.get fl 'N', Flags.get fl 'E' with
@@ -185,7 +188,7 @@ let merge_parents (r : Repo.t) =
   | Some s -> Some (List.filter (fun l -> l <> "") (String.split_on_char '\n' s))
 
 let commit (caps : caps) args =
-  let r = Repo.find (store_caps caps) in
+  let r = Repo.find (repo_caps caps) in
   let fl, args = try Flags.parse ~flags:"rep" ~with_arg:"m" args with Flags.Usage -> die "usage: git/commit [-re] [-m msg] [file ...]" in
   if Flags.has fl 'p' then die "-p: partial commits are not supported";
   let revise = Flags.has fl 'r' in
@@ -339,7 +342,7 @@ let merge1 (caps : caps) (r : Repo.t) out ~ours ~base ~theirs =
 exception Stop of int
 
 let branch (caps : caps) args =
-  let r = Repo.find (store_caps caps) in
+  let r = Repo.find (repo_caps caps) in
   let usage () = die "usage: git/branch [-abrnsmM] [branch]" in
   let fl, args = try Flags.parse ~flags:"arnsmM" ~with_arg:"b" args with Flags.Usage -> usage () in
   match args with
@@ -424,7 +427,7 @@ let branch (caps : caps) args =
   | _ -> usage ()
 
 let revert (caps : caps) args =
-  let r = Repo.find (store_caps caps) in
+  let r = Repo.find (repo_caps caps) in
   let fl, args = try Flags.parse ~flags:"" ~with_arg:"c" args with Flags.Usage -> die "usage: git/revert [-c query] file ..." in
   if args = [] then die "usage: git/revert [-c query] file ...";
   let query = Flags.get fl 'c' ||| "HEAD" in
@@ -438,7 +441,7 @@ let revert (caps : caps) args =
 (*****************************************************************************)
 
 let diff (caps : caps) args =
-  let r = Repo.find (store_caps caps) in
+  let r = Repo.find (repo_caps caps) in
   let fl, args = try Flags.parse ~flags:"su" ~with_arg:"c" args with Flags.Usage -> die "usage: git/diff [-c branch] [-su] [file ...]" in
   let base = Option.map (fun c -> try Query.eval1 r.store c with Query.Error m -> die "%s" m) (Flags.get fl 'c') in
   let show = if Flags.has fl 'u' then [ Walk.Modified; Added; Removed; Untracked ] else [ Modified; Added; Removed ] in
@@ -468,7 +471,7 @@ let diff (caps : caps) args =
 (*****************************************************************************)
 
 let merge (caps : caps) args =
-  let r = Repo.find (store_caps caps) in
+  let r = Repo.find (repo_caps caps) in
   match args with
   | [ arg ] ->
       let q e = try Query.eval1 r.store e with Query.Error m -> die "%s" m in
@@ -506,7 +509,7 @@ let save_pack (r : Repo.t) pack = Store.add_pack r.store ~warn:ignore pack
  * object and every other pack removed, as git9's repack does (what no
  * reference reaches, a detached HEAD's commits included, is gone) *)
 let repack (caps : caps) args =
-  let r = Repo.find (store_caps caps) in
+  let r = Repo.find (repo_caps caps) in
   (match args with [] | [ "-d" ] -> () | _ -> die "usage: git/repack [-d]");
   let refs = List.map snd (Refs.list r.store) in
   let pack = Packer.pack r.store ~heads:refs ~have:[] in
@@ -535,7 +538,7 @@ let run_get (caps : caps) (r : Repo.t) (o : Get.opts) remote ~print =
     try Get.fetch r.store c o ~print ~eprint:(eprint caps) with e -> proto_die "fetch failed" e)
 
 let get (caps : caps) args =
-  let r = Repo.find (store_caps caps) in
+  let r = Repo.find (repo_caps caps) in
   let fl, args = try Flags.parse ~flags:"ld" ~with_arg:"uhb" args with Flags.Usage -> die "usage: git/get [-dl] [-b br] [-u upstream] remote" in
   match args with
   | [ remote ] ->
@@ -552,7 +555,7 @@ let run_send (caps : caps) (r : Repo.t) (o : Send.opts) remote ~print =
     Proto.close_write c)
 
 let send (caps : caps) args =
-  let r = Repo.find (store_caps caps) in
+  let r = Repo.find (repo_caps caps) in
   let fl, args = try Flags.parse ~flags:"dfa" ~with_arg:"rb" args with Flags.Usage -> die "usage: git/send remote [reponame]" in
   match args with
   | [ remote ] ->
@@ -678,7 +681,7 @@ let clone (caps : caps) args =
   with Die m -> eprint caps (Printf.sprintf "git/clone: %s\n" m); cleanup 1
 
 let pull (caps : caps) args =
-  let r = Repo.find (store_caps caps) in
+  let r = Repo.find (repo_caps caps) in
   let fl, args = try Flags.parse ~flags:"dqf" ~with_arg:"u" args with Flags.Usage -> die "usage: git/pull [-dqf] [-u upstream]" in
   if args <> [] then die "usage: git/pull [-dqf] [-u upstream]";
   let upstream = Flags.get fl 'u' ||| "origin" in
@@ -729,7 +732,7 @@ let pull (caps : caps) args =
   end
 
 let push (caps : caps) args =
-  let r = Repo.find (store_caps caps) in
+  let r = Repo.find (repo_caps caps) in
   let fl, args = try Flags.parse ~flags:"afd" ~with_arg:"bru" args with Flags.Usage -> die "usage: git/push [-afd] [-b branch] [-r remove] [-u upstream]" in
   if args <> [] then die "usage: git/push [-afd] [-b branch] [-r remove] [-u upstream]";
   let branches =

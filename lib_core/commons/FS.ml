@@ -66,7 +66,7 @@ let mkdir (_caps : < Cap.open_out; .. >) (dir : string) (perm : Unix.file_perm) 
 let remove_any (_caps : < Cap.open_out; .. >) (file : string) : unit =
   (* nosemgrep: use-caps *)
   try Unix.unlink file with Unix.Unix_error ((Unix.EISDIR | Unix.EPERM), _, _) -> Unix.rmdir file
-let getcwd (_caps : < Cap.readdir; .. >) () : string =
+let getcwd (_caps : < Cap.cwd; .. >) () : string =
   (* nosemgrep: use-caps *)
   Unix.getcwd ()
 

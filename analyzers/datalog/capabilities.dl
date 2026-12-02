@@ -168,9 +168,12 @@ requires('Unix.socketpair', pipe).
 % what the process is told about where it runs, as a variable is
 requires('Unix.getpid', env).
 requires('Unix.getppid', env).
-requires('Unix.getcwd', env).
 requires('Unix.gethostname', env).
-requires('prim:sys_getcwd', env).
+% where it is in the file tree, read: the pair of chdir (the author's,
+% 2026-12-02)
+% old: under env, as the pid
+requires('Unix.getcwd', cwd).
+requires('prim:sys_getcwd', cwd).
 
 % tiny-kernel's calls, mlsys.c's, TinyLibSystem/tinykernel's externals: the
 % same groups as Unix's, so that a t-IX program is read as it is linked, on
@@ -186,7 +189,7 @@ requires('prim:u_mkdir', open_out).
 requires('prim:u_unlink', open_out).
 requires('prim:u_link', open_out).
 requires('prim:u_chdir', chdir).
-requires('prim:u_getcwd', env).
+requires('prim:u_getcwd', cwd).
 requires('prim:u_getpid', env).
 requires('prim:u_argc', argv).
 requires('prim:u_arg', argv).
@@ -254,6 +257,7 @@ cap_includes(process_single, time_limit).
 cap_includes(process_single, memory_limit).
 cap_includes(process_single, exit).
 cap_includes(process_single, chdir).
+cap_includes(process_single, cwd).
 cap_includes(process, argv).
 cap_includes(process, env).
 cap_includes(process, process_single).

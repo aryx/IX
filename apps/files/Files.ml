@@ -31,7 +31,7 @@
 open Playground
 
 type caps =
-  < Cap.readdir ; Cap.open_in ; Cap.open_out ; Cap.env ; Cap.exec ; Cap.wait ; Cap.exit ; Cap.argv ; Cap.stdout ; Cap.stderr
+  < Cap.readdir ; Cap.cwd ; Cap.open_in ; Cap.open_out ; Cap.env ; Cap.exec ; Cap.wait ; Cap.exit ; Cap.argv ; Cap.stdout ; Cap.stderr
   ; Cap.draw ; Cap.mouse ; Cap.keyboard ; Cap.fork >
 
 let usage =

@@ -82,18 +82,20 @@ type program = {
 (* [of_manifest caps m others root]: its paths read against root; others
  * the build's other programs (their files the shared ones) *)
 val of_manifest :
-  < Cap.open_in; Cap.readdir; .. > -> manifest -> manifest list -> string ->
+  < Cap.open_in; Cap.readdir; Cap.cwd; .. > -> manifest -> manifest list ->
+  string ->
   program
 
 (* [program caps file project]: file a manifest; its paths read against
  * project if given, else the project found above the manifest *)
 val program :
-  < Cap.open_in; Cap.readdir; .. > -> string -> string option -> program
+  < Cap.open_in; Cap.readdir; Cap.cwd; .. > -> string -> string option ->
+  program
 
 (* [root caps file project]: the project a manifest's paths are from:
  * project if given, else the first directory up from the manifest with
  * a dune-project, as git finds its root, else the current directory *)
-val root : < Cap.readdir; .. > -> string -> string option -> string
+val root : < Cap.readdir; Cap.cwd; .. > -> string -> string option -> string
 
 (* [linking m root file]: whether the manifest links file (a library's,
  * tiny/TinyLibGUI.ml), its paths read against root *)

@@ -20,7 +20,8 @@ let sym (s : string) : C.Facts.arg = C.Facts.Sym s
 (* bugs/intwidth.dl's unit_dir: the directories of a unit's file from
  * the top of the tree, lib_core's parent: kernels, kernels/lib_machine,
  * kernels/lib_machine/pi4, whether read from kernels/9pi or the top *)
-let dirs_from (caps : < Cap.readdir; .. >) (lib : string) (file : string) :
+let dirs_from (caps : < Cap.readdir; Cap.cwd; .. >)
+    (lib : string) (file : string) :
     string list =
   let parts (s : string) : string list =
     let s =

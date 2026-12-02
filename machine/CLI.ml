@@ -24,8 +24,8 @@ Not glibc's programs (gcc's): their SIMD and more are beyond its subset.
 |}
 
 let main (caps : < Cap.argv; Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr;
-                   Cap.fork; Cap.wait; Cap.chdir; Cap.kill; Cap.exec; Cap.env;
-                   Cap.clock; Cap.pipe; .. >) =
+                   Cap.fork; Cap.wait; Cap.chdir; Cap.cwd; Cap.kill; Cap.exec;
+                   Cap.env; Cap.clock; Cap.pipe; .. >) =
   match List.tl (Array.to_list (CapSys.argv caps)) with
   | [] -> Console.eprint caps "usage: mini-5i [-t] [-s] [-y] [-prof file] program [args...]   (-h: how)\n"; 2
   | [ ("-h" | "--help") ] -> Console.print caps help; 0

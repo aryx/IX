@@ -44,7 +44,7 @@ val open_append_fd : <Cap.open_out; ..> -> string -> Unix.file_perm -> Unix.file
 val open_device_fd : <Cap.open_out; ..> -> string -> Unix.file_descr
 val mkdir : <Cap.open_out; ..> -> string -> Unix.file_perm -> unit
 val remove_any : <Cap.open_out; ..> -> string -> unit
-val getcwd : <Cap.readdir; ..> -> unit -> string
+val getcwd : < Cap.cwd; .. > -> unit -> string
 
 (* ix: whole files in and out, through the capabilities to open them
  * (ix's Files module, merged here). The assembler, the linker, the

@@ -6,8 +6,8 @@
 open Common
 
 type caps =
-  < Store.caps; Cap.stdout; Cap.stderr; Cap.argv; Cap.fork; Cap.exec; Cap.wait;
-    Cap.pipe >
+  < Store.caps; Cap.cwd; Cap.stdout; Cap.stderr; Cap.argv; Cap.fork; Cap.exec;
+    Cap.wait; Cap.pipe >
 
 (* -h: how, by examples, each one as it runs; the commands after it *)
 let help = {|usage: mini-git CMD args
@@ -35,7 +35,7 @@ let fatal fmt = Printf.ksprintf (fun s -> raise (Fatal s)) fmt
 let query (caps : caps) args =
   let fl, args = Flags.parse ~flags:"cprd" ~with_arg:"" args in
   if args = [] then raise Flags.Usage;
-  let r = Repo.find (caps :> Store.caps) in
+  let r = Repo.find (caps :> Repo.caps) in
   (* the words joined, each followed by a space, as git9 does *)
   let hs = try Query.eval r.store (String.concat "" (List.map (fun a -> a ^ " ") args)) with Query.Error m -> fatal "resolve: %s" m in
   (if Flags.has fl 'c' then
@@ -51,7 +51,7 @@ let query (caps : caps) args =
 
 let conf (caps : caps) args =
   let fl, args = Flags.parse ~flags:"ra" ~with_arg:"f" args in
-  let r = Repo.find (caps :> Store.caps) in
+  let r = Repo.find (caps :> Repo.caps) in
   if Flags.has fl 'r' then (Console.print caps (Fpath.to_string r.root ^ "\n"); 0)
   else begin
     let files = match Flags.all fl 'f' with [] -> Conf.default_files r.root | fs -> List.map Fpath.v fs in
@@ -61,7 +61,7 @@ let conf (caps : caps) args =
 
 let log (caps : caps) args =
   let fl, args = Flags.parse ~flags:"s" ~with_arg:"cne" args in
-  let r = Repo.find (caps :> Store.caps) in
+  let r = Repo.find (caps :> Repo.caps) in
   let filter = if args = [] then None else Some (Log.filter (List.filter_map (Repo.relative r) args)) in
   let count = ref (match Flags.get fl 'n' with Some n -> (int_of_string_opt n ||| 0) | None -> -1) in
   let short = Flags.has fl 's' in
@@ -86,7 +86,7 @@ let log (caps : caps) args =
 (* git/fs's paths, read without a mount: a file's bytes, a directory's
  * names (a directory's with a trailing /, as ls -F) *)
 let fs (caps : caps) args =
-  let r = Repo.find (caps :> Store.caps) in
+  let r = Repo.find (caps :> Repo.caps) in
   let status = ref 0 in
   List.iter (fun p ->
     match Fs.resolve r p with

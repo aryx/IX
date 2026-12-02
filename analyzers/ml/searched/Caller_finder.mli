@@ -35,4 +35,6 @@
  * the unit of [file], sorted, the directories [dirs] (-own's, -I's)
  * deciding a platform; [] when nothing names it, a program's own main
  * file (or no project) *)
-val programs : < Cap.open_in; Cap.readdir; .. > -> string list -> string -> string list
+val programs :
+  < Cap.open_in; Cap.readdir; Cap.cwd; .. > -> string list -> string ->
+  string list

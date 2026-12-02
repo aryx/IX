@@ -7,6 +7,6 @@
 
 type caps =
   < Cap.fork; Cap.wait; Cap.chdir; Cap.kill; Cap.open_in; Cap.open_out;
-    Cap.clock; Cap.pipe; Cap.env >
+    Cap.clock; Cap.pipe; Cap.env; Cap.cwd >
 
 val create : caps -> Host_calls.t

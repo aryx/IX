@@ -77,7 +77,7 @@
  * plan_vcs.md, for what differs from git9 and why. *)
 
 type caps =
-  < Store.caps; Cap.stdout; Cap.stderr; Cap.argv; Cap.fork; Cap.exec; Cap.wait;
-    Cap.pipe >
+  < Store.caps; Cap.cwd; Cap.stdout; Cap.stderr; Cap.argv; Cap.fork; Cap.exec;
+    Cap.wait; Cap.pipe >
 
 val main : < caps; .. > -> int

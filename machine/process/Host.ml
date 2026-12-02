@@ -7,7 +7,7 @@ open Common
 
 type caps =
   < Cap.fork; Cap.wait; Cap.chdir; Cap.kill; Cap.open_in; Cap.open_out;
-    Cap.clock; Cap.pipe; Cap.env >
+    Cap.clock; Cap.pipe; Cap.env; Cap.cwd >
 
 let fd (n : int) : Unix.file_descr = Obj.magic n
 let int_of_fd (f : Unix.file_descr) : int = Obj.magic f

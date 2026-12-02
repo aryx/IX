@@ -57,7 +57,7 @@ let rec walk (caps : < Cap.readdir; .. >) (idx : index) (d : string) : unit =
 (* the project's root, the first directory above [file] with a
  * dune-project, as the files are named: relative to the current
  * directory when under it *)
-let root (caps : < Cap.readdir; .. >) (file : string) : string option =
+let root (caps : < Cap.readdir; Cap.cwd; .. >) (file : string) : string option =
   let cwd = FS.getcwd caps () in
   let absolute = FS.cleanname (if Filename.is_relative file then Filename.concat cwd file else file) in
   let rec up (d : string) : string option =
@@ -74,7 +74,7 @@ let root (caps : < Cap.readdir; .. >) (file : string) : string option =
  * units' share it) *)
 let indexes : (string, index) Hashtbl.t = Hashtbl.create 1
 
-let create (caps : < Cap.readdir; .. >) (file : string) : t =
+let create (caps : < Cap.readdir; Cap.cwd; .. >) (file : string) : t =
   let make () : (string * index) option =
     match root caps file with
     | None -> None
@@ -108,7 +108,8 @@ let part (t : t) (p : string) : string =
 
 let own (t : t) (d : string) : bool = part t d = part t t.first
 
-let part_dir (caps : < Cap.readdir; .. >) (file : string) : string option =
+let part_dir (caps : < Cap.readdir; Cap.cwd; .. >) (file : string) :
+    string option =
   match root caps file with
   | None -> None
   | Some r ->
@@ -272,7 +273,8 @@ let choose (t : t) (from : string) (name : string) (exts : string list) : string
 
 (* the standard libraries: each directory with a Stdlib, or the one above
  * it with a units.txt (lib_core/core's is lib_core's) *)
-let library (caps : < Cap.readdir; .. >) (file : string) : string option =
+let library (caps : < Cap.readdir; Cap.cwd; .. >) (file : string) :
+    string option =
   let t = create caps file in
   match index t with
   | None -> None

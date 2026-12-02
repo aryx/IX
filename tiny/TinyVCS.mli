@@ -173,7 +173,8 @@
 
 (* A repository keeps these to access its files. *)
 type caps =
-  < Cap.open_in; Cap.open_out; Cap.stdout; Cap.env; Cap.readdir; Cap.clock >
+  < Cap.open_in; Cap.open_out; Cap.stdout; Cap.env; Cap.cwd; Cap.readdir;
+    Cap.clock >
 
 (* Runs a command (init, commit, log, diff...) in the repository found
  * from the current directory. *)

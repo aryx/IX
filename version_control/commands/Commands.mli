@@ -9,7 +9,9 @@
  * A command returns its exit status. A script's "die msg" raises Die,
  * which CLI prints as "git/CMD: msg" before it exits with 1. *)
 
-type caps = < Store.caps; Cap.stdout; Cap.stderr; Cap.fork; Cap.exec; Cap.wait; Cap.pipe >
+type caps =
+  < Store.caps; Cap.cwd; Cap.stdout; Cap.stderr; Cap.fork; Cap.exec; Cap.wait;
+    Cap.pipe >
 
 exception Die of string
 

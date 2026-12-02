@@ -57,7 +57,9 @@
  *
  * References: the Line Mode Browser (libwww, 1991); lynx(1). *)
 
-type caps = < Cap.network; Cap.open_in; Cap.readdir; Cap.stdin; Cap.stdout; Cap.stderr >
+type caps =
+  < Cap.network; Cap.open_in; Cap.readdir; Cap.cwd; Cap.stdin; Cap.stdout;
+    Cap.stderr >
 
 let usage = "usage: mini-lynx [-dump] [-w width] address
   -dump  the page said, and no question asked after it
@@ -88,7 +90,8 @@ let resolve (base : string) (href : string) : string =
   | Ok base, Ok href -> Url.to_string (Url.resolve base href)
   | _ -> href
 
-let open_ (caps : < Cap.network; Cap.open_in; Cap.readdir; .. >) (width : int) (address : string) : (page, string) result =
+let open_ (caps : < Cap.network; Cap.open_in; Cap.readdir; Cap.cwd; .. >)
+    (width : int) (address : string) : (page, string) result =
   let ( let* ) = Result.bind in
   let file = if String.starts_with ~prefix:"file://" address then String.sub address 7 (String.length address - 7) else address in
   let* url, content_type, bytes =

@@ -11,7 +11,9 @@
  *
  * References: RFC 1524, the mailcap file. *)
 
-type caps = < Cap.env; Cap.open_in; Cap.open_out; Cap.readdir; Cap.exec; Cap.wait; Cap.stdout; Cap.stderr >
+type caps =
+  < Cap.env; Cap.cwd; Cap.open_in; Cap.open_out; Cap.readdir; Cap.exec; Cap.wait;
+    Cap.stdout; Cap.stderr >
 
 let usage = "usage: mini-open [-n] file
   the file given to the program for its kind (~/.mailcap, the built-in rules)

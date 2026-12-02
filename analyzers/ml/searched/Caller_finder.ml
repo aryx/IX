@@ -26,7 +26,8 @@ let rec ml_files (caps : < Cap.readdir; .. >) (tests : bool) (d : string) (acc :
       else acc)
     acc entries
 
-let programs (caps : < Cap.open_in; Cap.readdir; .. >) (given : string list) (file : string) : string list =
+let programs (caps : < Cap.open_in; Cap.readdir; Cap.cwd; .. >)
+    (given : string list) (file : string) : string list =
   match Module_finder.part_dir caps file with
   | None -> []
   | Some top ->

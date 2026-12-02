@@ -16,26 +16,53 @@
  *                          (TinyLibExecutable.Object.encode())
  *                          and tiny-ld reads
  *
- * Read TinyMachine/TinyMachineCPU.mli first: the machine, the format of
- * its words, and the design. The interpreter of the CPU is not here:
+ * TinyMachine/TinyMachineCPU.mli says what each instruction does and
+ * why the machine is made so; what this file needs of it is below,
+ * with the instructions. The interpreter of the CPU is not here:
  * it relies on OCaml's 32-bit loads, which make the machine fast.
  * Everything here is compiled by tiny-ml too, so that the toolchain
  * runs on tiny-kernel.
  *
- * In m-ix, encoding and decoding a word are done by two programs with
- * two different types: mini-ld's Arm encodes the opcodes (those of
- * 5.out.h), and mini-5i's Arm32_isa decodes a word into a variant of
- * its own, checked against objdump. Here one type serves both
- * directions, so the law of the listing (stated in TinyMachineCPU: a
- * listing reassembled gives the same words) is a test of this file.
+ * twin:
+ * m-ix has no one module for this: encoding and decoding a word are
+ * done by two programs with two different types. mini-ld's Arm encodes
+ * the opcodes (those of 5.out.h), and mini-5i's Arm32_isa decodes a
+ * word into a variant of its own, checked against objdump. Here one
+ * type serves both directions (instr, and machine_instr for the
+ * machine's own), so the law of the listing (stated in TinyMachineCPU:
+ * a listing reassembled gives the same words) is a test of this file.
  *)
 
 (*****************************************************************************)
 (* The instructions *)
 (*****************************************************************************)
 
-(* An immediate is the low 16 bits of a word; encode reports what does
- * not fit. alus and cmps are in the order of their opcodes. *)
+(* Every instruction is one 32-bit word (TinyMachineCPU.mli has the
+ * format and each instruction):
+ *
+ *     31      24 23  20 19  16 15                0
+ *     |  opcode  |  d   |  a   |   immediate / b |
+ *
+ * d is the destination, the register written (add d, a, b is d = a +
+ * b); a and b are the sources. The text says the destination first, as
+ * RISC manuals do (RISC-V, MIPS) and Intel's syntax for the x86, where
+ * AT&T's syntax (gas's on Unix) and Plan 9's put it last. A store and
+ * a branch write no register: their d is one more source, the value
+ * stored (stw d, offset(a)) or the one compared (beq d, a, label).
+ *
+ * An immediate is a number written in the instruction itself, as 8 in
+ * addi sp, sp, 8, rather than in a register; it has the low 16 bits
+ * of the word, all that the opcode and two registers leave. So a
+ * number or an address that needs more is the work of two
+ * instructions: lui (load upper immediate) puts its high 16 bits in the
+ * upper half of a register, zeroing the lower half, then ori (or
+ * immediate: a bitwise or with the immediate) puts its low 16 bits in
+ * that lower half. The assembly's li (load immediate: a number into a
+ * register) and la (load address: a label's address into a register)
+ * are that pair, Li and La in the lines below; li of a number that fits
+ * 16 bits is one addi. encode reports an immediate that does not fit
+ * its 16 bits (a load's offset, a branch too far).
+ * alus and cmps are in the order of their opcodes. *)
 
 type reg = int
 
@@ -82,7 +109,9 @@ type word = int32
 val encode : instr -> instr_word
 val decode : instr_word -> instr option
 
-(* zero, sp, lr, or r1 to r13 *)
+(* zero, sp, lr, or r1 to r13. zero is r0, which always reads 0 (a
+ * write to it is lost): mov d, a is addi d, a, 0, and j and ret are
+ * jal and jalr with zero as their d, the return address thrown away. *)
 val reg_name : reg -> string
 
 (* [text i imm]: imm, when given (a label, an address), replaces the

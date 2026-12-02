@@ -289,7 +289,7 @@ let act caps (sc : Screen.screen) (a : Screen.act) =
    | Typed t -> sc.sc_tools.tb_field <- t);
   a <> Quit
 
-(* the toolbar's update for TinyLibGUI's mouse and keys: its model the
+(* the toolbar's update for TinyLibGUI.mouse() and key(): its model the
  * field's text, its messages our actions *)
 let toolbar caps (sc : Screen.screen) (a : Screen.act) (_ : string) : string =
   ignore (act caps sc a); sc.sc_tools.tb_field

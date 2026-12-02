@@ -127,7 +127,7 @@
  * {b Only what changed is drawn.} [view] gives the page as
  * TinyLibPlayground shapes: the ground, a group for each object, and
  * one for the status line. On tiny-kernel the office runs under
- * TinyLibGUI's run_canvas (user/office.ml is a few lines), which
+ * TinyLibGUI.run_canvas() (user/office.ml is a few lines), which
  * compares each group with the one it drew before and draws only what
  * changed. This matters because tiny-kernel takes some 13,000
  * instructions to draw a character: redrawing the whole page at each

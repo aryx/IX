@@ -118,7 +118,7 @@ type board = {
 (* [wait] counts the frames before the piece goes down a row. *)
 type model = { board : board; piece : piece; wait : int; over : bool; quiet : bool }
 
-(* The game, for TinyLibPlayground's run *)
+(* The game, for TinyLibPlayground.run() *)
 val game : model TinyLibPlayground.game
 
 (* the sounds of a change, from one model to the next *)

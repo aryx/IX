@@ -3,8 +3,8 @@
 
 (* TinyLibGUI.ml and TinyAppCalculator.ml on the host, by OCaml, with no
  * machine and no loop: the calculator's arithmetic by keys given to
- * TinyLibGUI's key; its buttons by a mouse given to TinyLibGUI's mouse, at
- * the boxes TinyLibGUI's laid says; TinyAppTemperature.ml's two fields by
+ * TinyLibGUI.key(); its buttons by a mouse given to TinyLibGUI.mouse(), at
+ * the boxes TinyLibGUI.laid() says; TinyAppTemperature.ml's two fields by
  * clicks and keys; what is drawn after a press (how many bytes of
  * messages: four edges'); then the picture, a button held and a field
  * with its caret, by KGraphics.ml, written as tiny-machine -screen

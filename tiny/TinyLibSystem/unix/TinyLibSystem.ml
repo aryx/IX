@@ -249,7 +249,7 @@ let shell (caps : < Cap.fork; Cap.exec; Cap.env; Cap.stdout; Cap.stderr; .. >) v
     | Some i -> List.mem_assoc (String.sub s 0 i) vars
     | None -> false in
   (* a var's words joined by \001, as rc keeps a list in the environment
-   * (TinyShell's start splits them back): $prereq a list, not a string *)
+   * (TinyShell.start() splits them back): $prereq a list, not a string *)
   let env =
     List.map (fun (k, v) -> k ^ "=" ^ String.concat "\001" v) vars
     @ List.filter (fun s -> not (mine s))

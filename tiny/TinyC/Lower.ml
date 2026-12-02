@@ -55,7 +55,7 @@ let show i =
   | Set (p, t) -> "set " ^ place p ^ " " ^ w t
 
 (* the file's labels, each a new number: a label's name is the file's
- * (Machine's lab), not its function's *)
+ * (Machine.lab()), not its function's *)
 let labels = ref 0
 let label () : label = incr labels; !labels
 

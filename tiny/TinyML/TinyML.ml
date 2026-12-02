@@ -452,7 +452,7 @@ let main (caps : < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stdout;
       TinyLibSystem.with_open_out caps
         (fun (ch : Chan.o) -> Out_channel.output_string ch.oc s) f
     with Failure m -> raise (File_error m) in
-  (* the lines as an object (TinyLibMachine's assemble), or as their
+  (* the lines as an object (TinyLibMachine.assemble()), or as their
    * text (-S) *)
   let made (ls : TinyLibMachine.line list) =
     if !text then String.concat "" (List.map TinyLibMachine.print_line ls)

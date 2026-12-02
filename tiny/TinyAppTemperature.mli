@@ -62,7 +62,7 @@
 type model = { c : string; f : string }
 type msg = Celsius of string | Fahrenheit of string
 
-(* The converter, for TinyLibGUI's run *)
+(* The converter, for TinyLibGUI.run() *)
 val temperature : (model, msg) TinyLibGUI.gui
 
 (* What TinyLibGUI's loop needs, so what the program needs: the window

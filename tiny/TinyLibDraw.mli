@@ -78,7 +78,7 @@ val d_image : image -> rect -> pixel -> string
 val d_colour : image -> pixel -> string
 val d_free : image -> string
 
-(* [d_draw dst src mask r p] is KGraphics's draw: it copies the pixels
+(* [d_draw dst src mask r p] is KGraphics.draw(): it copies the pixels
  * of src from p on into r; a mask of -1 means no mask. *)
 val d_draw : image -> image -> image -> rect -> point -> string
 val d_fill : image -> image -> rect -> string

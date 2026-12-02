@@ -127,7 +127,7 @@ let main (caps : < Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr; .. >)
             (Parser.declaration ())
         done;
         let lines = List.rev_append !code (M.SectionData :: List.rev !data) in
-        (* an object (TinyLibMachine's assemble), or a text: -S's lines,
+        (* an object (TinyLibMachine.assemble()), or a text: -S's lines,
          * -ir's code *)
         let made =
           if !ir_only then Buffer.contents ir

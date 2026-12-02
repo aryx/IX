@@ -322,7 +322,7 @@ let write (chan : Chan.o) (items : M.obj) : unit =
 (* Encode (assemble) *)
 (*****************************************************************************)
 
-(* The program's object (TinyLibMachine's assemble), each line encoded
+(* The program's object (TinyLibMachine.assemble()), each line encoded
  * first, so that an error is said with its file and line *)
 let encode (file : Fpath.t) (prog : program) : M.obj =
   prog

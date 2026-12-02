@@ -77,7 +77,7 @@ type model = {
 (* what a button or a key sends *)
 type msg = Digit of int | Op of char | Equals | Clear
 
-(* The calculator, for TinyLibGUI's run *)
+(* The calculator, for TinyLibGUI.run() *)
 val calculator : (model, msg) TinyLibGUI.gui
 
 (* What TinyLibGUI's loop needs, so what the program needs: the window

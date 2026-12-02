@@ -3,7 +3,7 @@
  * .word, or an illegal instruction's word). tiny-ml's ints have 31
  * bits, so here a number is made of two pieces of 16 bits, as an Int64
  * is made of four. There is no mul, div or of_string: the words are
- * made by Int64's to_int32 or by of_int, and read by pieces. The type
+ * made by Int64.to_int32() or by of_int, and read by pieces. The type
  * is named int32, as OCaml names it, because tiny-ml's types share one
  * name space, where t is already taken. *)
 

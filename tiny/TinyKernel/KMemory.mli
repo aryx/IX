@@ -94,7 +94,7 @@
  * - The block is not zeroed: exec writes only the image, because
  *   zeroing ml's 32 MB cost 35 million instructions per exec.
  * - There is no swapping, so a fork or an exec with no room waits
- *   (KCalls's with_room).
+ *   (KCalls.with_room()).
  *
  * context:
  * The kernel calls this module for every access to a process's

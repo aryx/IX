@@ -1,7 +1,7 @@
 (* Tiny sound is the part of the kernel that makes audio samples
  * (plan_tiny_audio.md), as KGraphics is the part that makes pixels. It
- * needs only two functions to reach the machine's bytes, KRaw's peekb
- * and pokeb.
+ * needs only two functions to reach the machine's bytes, KRaw.peekb()
+ * and KRaw.pokeb().
  *
  * {b The kernel makes the samples; a program only says what to play},
  * as for the screen. A program writes a message to /dev/audio,

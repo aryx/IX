@@ -29,7 +29,7 @@ type proc = {
   mutable core : int option; mutable doomed : bool;
   mutable cmd : string; mutable memory : int;
   (* released, no longer in procs: the scheduler asks after each trap,
-   * which a walk of procs made a cost of its own (KScheduler's next) *)
+   * which a walk of procs made a cost of its own (KScheduler.next()) *)
   mutable gone : bool;
 }
 

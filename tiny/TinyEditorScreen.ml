@@ -691,7 +691,7 @@ let rec pieces (i : int) (l : string) (f : string) (cut : int option)
 
 (* (a line's shape is kept, and given again, the very same, while its
  * text, its faces and the cursor's column in it are the same: what
- * draws it does not look into it again, TinyLibGUI's repaint) *)
+ * draws it does not look into it again, TinyLibGUI.repaint()) *)
 let shapes (e : editor) (n : int) : P.shape list =
   let lines = view e in
   let fs = faces e and (cx, cy) = cursor e in

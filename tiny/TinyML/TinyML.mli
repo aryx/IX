@@ -292,7 +292,7 @@
  * - arm32: a second back end for the stack machine (the one for
  *   tiny-machine took 150 lines);
  * - the heap pointer and its limit in two registers: allocation is
- *   already inline (TinyML/Machine.ml's alloc), but it reads them from
+ *   already inline (Machine.alloc()), but it reads them from
  *   memory, the runtime's ml_heap, at each block;
  * - fewer spills: at a call, spill only the registers below the
  *   arguments (the arguments are passed in registers and could stay
@@ -360,7 +360,7 @@
  * not from the order in which the interfaces were read. This rule
  * replaced bare strings for types, constructors and labels, where the
  * one declared or read last won. Every place where two units' names
- * met then needed a rule of its own, until In_channel's t and Fpath's
+ * met then needed a rule of its own, until In_channel.t# and Fpath's
  * t became the same name, and In_channel.input took a string whenever
  * Fpath's interface was read last. OCaml finds a constructor or a type
  * by the type it is used at; tiny-ml cannot, so a bare name from a

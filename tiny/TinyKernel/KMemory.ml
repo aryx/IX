@@ -48,7 +48,7 @@ type kaddr = int
 let used = ref []
 let next_sid = ref 1
 
-(* no partition free now (KCalls's with_room waits for one) *)
+(* no partition free now (KCalls.with_room() waits for one) *)
 exception No_room
 
 let mem_empty () =

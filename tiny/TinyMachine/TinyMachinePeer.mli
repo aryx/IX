@@ -41,7 +41,7 @@
  * peer lands [latency] instructions after it was sent. The peer's own
  * clock (IL asks again when nothing came) is an empty packet that it
  * gives itself: the machine returns it to [send] a tick later, and no
- * kernel sees it (TinyMachineDevices's landed). So a run is the same
+ * kernel sees it (TinyMachineDevices.landed()). So a run is the same
  * each time. For the same reason, which packets are lost is chosen
  * explicitly with [lose], not drawn at random.
  *

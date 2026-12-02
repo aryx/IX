@@ -61,7 +61,7 @@
  *   the return address gives the caller. Assembly without that
  *   prologue (start.s's write, _start) ends the walk.
  * - {b The window} (-window) runs the same commands, inside
- *   TinyLibGUI's run_canvas. After each command it shows the
+ *   TinyLibGUI.run_canvas(). After each command it shows the
  *   registers, the instructions around the pc and the backtrace, then
  *   what the commands printed and what the program wrote, then the
  *   last command typed. The program's output is a pipe, read while the

@@ -13,7 +13,7 @@
  *                                       Rent  Food  Bus
  *
  * A range is cells in one column or in one row. The values are read from
- * the sheet at each view (Sheet's values), so a chart follows its
+ * the sheet at each view (Sheet.values()), so a chart follows its
  * sheet; when a sheet is renamed, its charts are renamed too. In a sheet,
  * [make_chart] makes a chart of the chosen cell's column.
  *

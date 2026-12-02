@@ -11,7 +11,7 @@
  * - the words of the instructions, which this file makes;
  * - the lines that a text is parsed into (parse, here, is the only
  *   code that reads assembly text); the compilers make the same lines;
- * - their encoding, TinyLibMachine's assemble, which the compilers call
+ * - their encoding, TinyLibMachine.assemble(), which the compilers call
  *   directly.
  * So this program is only for assembly written by hand: the kernel's
  * kentry.s, the runtime's start.s, the steps, the tests.
@@ -192,7 +192,7 @@ val read : Chan.i -> program
 
 (* [encode file prog] turns a program into an object (TinyLibMachine.obj):
  * one list of lines in the file's order, with an Align 4 first
- * (TinyLibMachine's assemble), where each instruction and each piece of
+ * (TinyLibMachine.assemble()), where each instruction and each piece of
  * data has become a Chunk, its bytes, with a reloc where a label's
  * address goes. A Label, an Align, a Space or a section stays as it is,
  * because the link places them. The lines' numbers only serve the

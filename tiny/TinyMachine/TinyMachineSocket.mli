@@ -35,7 +35,7 @@
  *       messages  <=====> a relay: two pipes  <=====> bytes  <=====> connection
  *
  * The machine speaks IL and the world speaks TCP; the two are joined
- * here and in TinyMachinePeer's relay, which cuts the bytes into
+ * here and in TinyMachinePeer.relay#, which cuts the bytes into
  * messages. This is what a home router does for the machines behind
  * it (address translation), one connection at a time, and what Plan
  * 9's machines needed a gateway for when the world did not speak IL.

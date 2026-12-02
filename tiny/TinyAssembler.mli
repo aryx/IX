@@ -2,6 +2,14 @@
  * tiny-ld, one file at a time. Its usage, by examples, is in [help] in
  * TinyAssembler.ml (what tiny-as -h prints).
  *
+ * terminology:
+ * An assembler translates mnemonics into words but leaves open the
+ * addresses it cannot know; a linker puts the objects one after the
+ * other and fills them in; a loader puts the result in memory and
+ * jumps to it (here tiny-cpu, tiny-machine, or tiny-kernel's exec).
+ * Plan 9 calls its linker the loader (5l, 7l: l for load) and gives it
+ * most of the assembler's work: its assemblers do not encode.
+ *
  * Read TinyMachine/TinyMachineCPU.mli first. It has the machine, its
  * instructions (addi, lui, ori, beq, jal...) with what their names
  * stand for, the pseudo-instructions
@@ -9,7 +17,7 @@
  * address in a register; mov, call, ret, j, nop), and a listing worked
  * out by hand. TinyLibMachine.mli has the rest:
  * - the words of the instructions, which this file makes;
- * - the lines that a text is parsed into (parse, here, is the only
+ * - the lines that a text is parsed into (parse() below is the only
  *   code that reads assembly text); the compilers make the same lines;
  * - their encoding, TinyLibMachine.assemble(), which the compilers call
  *   directly.
@@ -54,15 +62,18 @@
  * ARM alone (a branch's 24 bits, a load's 12, an address split in two
  * halves over movw and movt, and so on). Here there are five kinds,
  * Full, Abs, Hi, Lo and Pc, because every immediate is the low 16 bits
- * of its word. Take the two examples above. If the beq is at 0x10 and
+ * of its word.
+ *
+ * Take the two examples above. If the beq is at 0x10 and
  * done ends up at 0x40, the place is Pc, and the linker writes the
  * number of words from the next instruction, (0x40 - 0x14) / 4 = 11,
  * into the low 16 bits: the word becomes 3010000b. If table ends up at
  * 0x12345678, the la's Hi place gets 0x1234 and its Lo place 0x5678.
  * TinyLibMachine.place# has a table of all five.
  *
- * The syntax is ours too, the one of RISC manuals: a label followed by
- * a colon, the destination first, gas's .word and .align, and ; for
+ * Where mini-asm reads Plan 9's syntax (TEXT, GLOBL, the destination
+ * last), tiny-as reads the one of RISC manuals: a label followed by a
+ * colon, the destination first, gas's .word and .align, and ; for
  * comments.
  *
  * kept:
@@ -110,13 +121,19 @@
  * compiler's instructions.
  *
  * twist:
- * {b The text is a view of the lines, both ways.} tiny-as -S prints the
- * lines it parsed with the printer of the compilers' -S, and
- * tests/TinyAssembler_test.sh checks the law on every .s of tiny/ and
- * on what the compilers write: the printed text assembles to the same
- * object, and prints again to the same text. So a compiler hands its
- * lines to the encoder and never writes text to read it back, where
- * mini-ml writes its assembly and mini-asm's parser reads it again.
+ * {b The compilers write no assembly text.} tiny-cc and tiny-ml make
+ * TinyLibMachine's lines and hand them to TinyLibMachine.assemble(),
+ * the encoder tiny-as calls too, then write the object themselves.
+ * mini-ml prints its assembly as text and calls mini-asm's parser on
+ * it (in its own process, no file between): a printer and a parser
+ * that must agree on every instruction, and each compile's code
+ * printed and parsed again. Here no compiler's output goes through a
+ * parser, and tiny-as is only for assembly written by hand. The text
+ * is still there to be read: -S prints the lines with the printer
+ * tiny-as's syntax is made for, and tests/TinyAssembler_test.sh
+ * checks, on every .s of tiny/ and on what the compilers write, that
+ * the printed text assembles to the same object. So what -S shows is
+ * what was encoded.
  *
  * context:
  * People write the .s files (tiny-cc -S and tiny-ml -S print theirs,
@@ -137,14 +154,6 @@
  * text format would show, tiny-ld -debug prints, using the show
  * function on lines that mini-ml derives. A magic line comes first,
  * because tiny-ml's Marshal stops the program on bytes it cannot read.
- *
- * terminology:
- * An assembler translates mnemonics into words but leaves open the
- * addresses it cannot know; a linker puts the objects one after the
- * other and fills them in; a loader puts the result in memory and
- * jumps to it (here tiny-cpu, tiny-machine, or tiny-kernel's exec).
- * Plan 9 calls its linker the loader (5l, 7l: l for load) and gives it
- * most of the assembler's work: its assemblers do not encode.
  *
  * references:
  *  - M. V. Wilkes, D. J. Wheeler and S. Gill, The Preparation of

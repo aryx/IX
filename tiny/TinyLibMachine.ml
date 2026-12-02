@@ -91,12 +91,23 @@ let encode_machine (m : machine_instr) : instr_word =
   | Csrrw (d, c, a) -> w 0x3e d a c
   | Amoswap (d, a, b) -> w 0x3d d a b
 
+(* None for a word that is no machine instruction, or names a register
+ * of control the machine does not have *)
+let decode_machine (w : instr_word) : machine_instr option =
+  let op = (w lsr 24) land 0xff and d = (w lsr 20) land 15
+  and a = (w lsr 16) land 15 and k = w land 0xffff in
+  let csr = k < Array.length csr_names in
+  match op with
+  | 0x3a when csr -> Some (Csrr (d, k))
+  | 0x3b when csr -> Some (Csrw (k, a))
+  | 0x3c -> Some Eret
+  | 0x37 -> Some Wfi
+  | 0x3e when csr -> Some (Csrrw (d, k, a))
+  | 0x3d -> Some (Amoswap (d, a, k land 15))
+  | _ -> None
+
 (* a number in hexadecimal, 0x and its digits *)
 let hex n = Printf.sprintf "0x%x" n
-
-(*****************************************************************************)
-(* The words *)
-(*****************************************************************************)
 
 (* opcodes: 0x01-0x0d the ALU, 0x11-0x1d its immediate forms, then the
  * rest; 0 is no instruction, so that zeroed memory stops a program.
@@ -158,8 +169,8 @@ let reg_name (r : reg) =
 
 (* An instruction's text, its registers by their names; its immediate,
  * or its offset, the given text when there is one (a label's name, an
- * address). The one printer of the instructions: a listing's (listing,
- * below) and the assembly's (print_line). *)
+ * address). The one printer of instr: a listing's (listing, below) and
+ * the assembly's (print_line). *)
 let text (i : instr) (imm_text : string option) : string =
   let r = reg_name in
   let imm k = match imm_text with Some s -> s | None -> string_of_int k in
@@ -219,7 +230,7 @@ type sym = string
  * bits of a word *)
 type place = Full | Abs | Hi | Lo | Pc
 [@@deriving show]
-type target = Name of string | Address of int
+type target = Name of sym | Address of int
 [@@deriving show]
 
 (* an offset in a chunk's bytes, its kind, what goes there *)
@@ -254,10 +265,6 @@ type line =
 
 (* See TinyLibMachine.mli *)
 type obj = line list
-
-(*****************************************************************************)
-(* Printing *)
-(*****************************************************************************)
 
 (* (a register by its name) *)
 let reg = reg_name
@@ -317,7 +324,7 @@ let print_line (l : line) =
            ^ string_of_int (List.length places) ^ " places")
 
 (*****************************************************************************)
-(* The lines encoded *)
+(* The lines assembled *)
 (*****************************************************************************)
 
 (* a word's bytes, the low first: the memory's order *)

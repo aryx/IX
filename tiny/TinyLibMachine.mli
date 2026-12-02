@@ -46,7 +46,6 @@ type alu =
 type cmp = Eq | Ne | Lt | Ge | Ltu | Geu
 type size = W | B
 
-(* op dest, src *)
 type instr =
   | Alu of alu * reg * reg * reg          (* d, a, b *)
   | Alui of alu * reg * reg * int
@@ -87,11 +86,12 @@ val decode : instr_word -> instr option
 val reg_name : reg -> string
 
 (* [text i imm]: imm, when given (a label, an address), replaces the
- * immediate or offset. It is the only printer, used for listings and by
- * print_line. *)
+ * immediate or offset. It is the only printer of instr, used for
+ * listings and by print_line; machine_text is the machine_instrs'. *)
 val text : instr -> string option -> string
 
-(* A branch's or jal's target is shown as an address. *)
+(* [listing pc i]: i's text, at the address pc, a branch's or jal's
+ * target shown as an address. *)
 val listing : int -> instr -> string
 
 val sp : reg
@@ -103,7 +103,7 @@ exception Error of string
 val error : string -> 'a
 
 (* These are run by TinyMachineDevices; the CPU's decode does not know
- * them. *)
+ * them, and decode_machine is theirs. *)
 type machine_instr =
   | Csrr of reg * int                 (* d, csr *)
   | Csrw of int * reg                 (* csr, a *)
@@ -113,7 +113,10 @@ type machine_instr =
   | Amoswap of reg * reg * reg        (* d, a, (b) *)
 
 val encode_machine : machine_instr -> instr_word
-val machine_text : machine_instr -> string
+(* None for a word that is not one, or that names a register of control
+ * the machine does not have (beyond csr_names) *)
+val decode_machine : instr_word -> machine_instr option
+val machine_text : machine_instr -> string  (* their text, as text gives *)
 
 val hex : int -> string               (* 0x1f *)
 
@@ -137,10 +140,12 @@ val hex : int -> string               (* 0x1f *)
  *)
 type place = Full | Abs | Hi | Lo | Pc
 
-(* For a branch to an Address, the link writes the offset to it. *)
-type target = Name of string | Address of int
+(* a label's name (TinyLibExecutable.label, as the objects and the
+ * executables say it) *)
+type sym = string
 
-type sym = string                     (* a label *)
+(* For a branch to an Address, the link writes the offset to it. *)
+type target = Name of sym | Address of int
 
 (* An offset in a chunk's bytes, its kind of place, and what goes
  * there. *)

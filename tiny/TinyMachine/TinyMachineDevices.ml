@@ -615,48 +615,39 @@ let store mc m s a v =
  * tiny-kernel's cores speak by mailboxes and the interrupt, not by a
  * lock *)
 let extra mc (m : TinyMachineCPU.machine) w =
-  let op = (w lsr 24) land 0xff and d = (w lsr 20) land 15
-  and a = (w lsr 16) land 15 and k = w land 0xffff in
   let c = mc.csr and next () = m.pc <- TinyMachineCPU.addr (m.pc + 4) in
+  let illegal () = raise (Trap (c_illegal, w)) in
+  let read k = if k = ip then pending mc else c.(k) in
   mc.touched <- true;
-  if op = 0x37 then begin
-    if not (supervisor mc) then raise (Trap (c_illegal, w));
-    mc.waiting <- true;
-    next ()
-  end
-  else if op = 0x3d then begin
-    let at = m.r.(k land 15) in
-    let old = load mc m TinyLibMachine.W at in
-    store mc m TinyLibMachine.W at m.r.(a);
-    if d <> 0 then m.r.(d) <- old;
-    next ()
-  end
-  else begin
-    if not (supervisor mc) || op < 0x3a || op > 0x3e
-       || (op <> 0x3c && k >= Array.length csr_names)
-    then raise (Trap (c_illegal, w));
-    let read k = if k = ip then pending mc else c.(k) in
-    match op with
-    | 0x3a -> if d <> 0 then m.r.(d) <- read k; next ()
-    | 0x3e ->
-        let old = read k and v = m.r.(a) in
-        if not (read_only k) then c.(k) <- v;
-        if k = satp then tlb_flush mc;
-        if d <> 0 then m.r.(d) <- old;
-        next ()
-    | 0x3b ->
-        if not (read_only k) then c.(k) <- m.r.(a);
-        if k = satp then tlb_flush mc;
-        if k = ie_csr && c.(k) land i_console <> 0 then mc.on_open mc.cons;
-        next ()
-    | _ ->
-        let st = c.(status) in
-        c.(status) <-
-          (if st land ps <> 0 then supervisor_bit else 0)
-          lor (if st land pie <> 0 then ie else 0)
-          lor (st land (relocate lor split));
-        m.pc <- TinyMachineCPU.addr c.(epc)
-  end
+  match TinyLibMachine.decode_machine w with
+  | None -> illegal ()
+  | Some (Amoswap (d, a, b)) ->
+      let at = m.r.(b) in
+      let old = load mc m TinyLibMachine.W at in
+      store mc m TinyLibMachine.W at m.r.(a);
+      if d <> 0 then m.r.(d) <- old;
+      next ()
+  | Some _ when not (supervisor mc) -> illegal ()
+  | Some Wfi -> mc.waiting <- true; next ()
+  | Some (Csrr (d, k)) -> if d <> 0 then m.r.(d) <- read k; next ()
+  | Some (Csrrw (d, k, a)) ->
+      let old = read k and v = m.r.(a) in
+      if not (read_only k) then c.(k) <- v;
+      if k = satp then tlb_flush mc;
+      if d <> 0 then m.r.(d) <- old;
+      next ()
+  | Some (Csrw (k, a)) ->
+      if not (read_only k) then c.(k) <- m.r.(a);
+      if k = satp then tlb_flush mc;
+      if k = ie_csr && c.(k) land i_console <> 0 then mc.on_open mc.cons;
+      next ()
+  | Some Eret ->
+      let st = c.(status) in
+      c.(status) <-
+        (if st land ps <> 0 then supervisor_bit else 0)
+        lor (if st land pie <> 0 then ie else 0)
+        lor (st land (relocate lor split));
+      m.pc <- TinyMachineCPU.addr c.(epc)
 
 let env mc : TinyMachineCPU.env = {
   fetch =
@@ -668,19 +659,7 @@ let env mc : TinyMachineCPU.env = {
 }
 
 let show w =
-  let op = (w lsr 24) land 0xff and d = (w lsr 20) land 15
-  and a = (w lsr 16) land 15 and k = w land 0xffff in
-  match op with
-  | 0x3a when k < Array.length csr_names ->
-      Some (Printf.sprintf "csrr\tr%d, %s" d csr_names.(k))
-  | 0x3b when k < Array.length csr_names ->
-      Some (Printf.sprintf "csrw\t%s, r%d" csr_names.(k) a)
-  | 0x3c -> Some "eret"
-  | 0x37 -> Some "wfi"
-  | 0x3e when k < Array.length csr_names ->
-      Some (Printf.sprintf "csrrw\tr%d, %s, r%d" d csr_names.(k) a)
-  | 0x3d -> Some (Printf.sprintf "amoswap\tr%d, r%d, (r%d)" d a (k land 15))
-  | _ -> None
+  Option.map TinyLibMachine.machine_text (TinyLibMachine.decode_machine w)
 
 (*****************************************************************************)
 (* The machine at its start, and one instruction of its time *)

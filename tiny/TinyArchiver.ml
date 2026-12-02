@@ -10,12 +10,13 @@ module TSys = TinyLibSystem
 type caps = < Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr >
 
 (* See TinyArchiver.mli. Half of tiny-ar is in TinyLibExecutable: this
- * type, to_archive, which writes an archive's bytes, and of_archive,
- * which reads them back. They are there because tiny-ld reads archives
- * too (TinyLinker's read takes a library's members by of_archive), so
- * the format is written once, beside the objects' format. This file
- * only makes an archive of the files (archive), lists its members
- * (members), and drives the command line. *)
+ * type, to_archive(), which writes an archive's bytes, and
+ * of_archive(), which reads them back. They are there because tiny-ld
+ * reads archives too (TinyLinker.read() takes a library's members by
+ * TinyLibExecutable.of_archive()), so the format is written once,
+ * beside the objects' format. This file only makes an archive of the
+ * files (archive()), lists its members (members()), and drives the
+ * command line. *)
 type archive = E.archive
 
 let usage = "usage: tiny-ar -o lib.a file.o... | tiny-ar -t lib.a"

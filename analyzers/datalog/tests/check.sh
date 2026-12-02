@@ -22,7 +22,7 @@
 # read, the directory made and removed.
 # (old: tiny_check.sh and ix_check.sh, one each; before the manifests, a
 # table of tiny's programs and the mkfiles read by mk_units.sh, sweep.sh)
-# usage: analyzers/datalog/tests/check.sh tiny|ix [-v] -caps|-dead|-bugs|-exn [out-file|-check]
+# usage: analyzers/datalog/tests/check.sh tiny|ix [-v] -caps|-dead|-bugs|-exn|-comments [out-file|-check]
 #   (dune build first) ANALYZE: the analyzer, if not dune's; TIX: t-IX's
 #   build; MK: ix's build. Neither is built here: each says what makes it.
 cd "$(dirname "$0")/../../.."
@@ -30,12 +30,12 @@ export LC_ALL=C
 ANALYZE=${ANALYZE:-_build/default/analyzers/Main.exe}
 TIX=${TIX:-tiny}
 MK=${MK:-_mk/7}
-usage="usage: check.sh tiny|ix [-v] -caps|-dead|-bugs|-exn [out-file|-check]"
+usage="usage: check.sh tiny|ix [-v] -caps|-dead|-bugs|-exn|-comments [out-file|-check]"
 system=$1; shift
 verbose=; [ "${1:-}" = -v ] && { verbose=1; shift; }
 flag=$1; out=$2; check=; show=
 case $system in tiny|ix) ;; *) echo "$usage"; exit 2;; esac
-case $flag in -caps|-dead|-bugs|-exn) ;; *) echo "$usage"; exit 2;; esac
+case $flag in -caps|-dead|-bugs|-exn|-comments) ;; *) echo "$usage"; exit 2;; esac
 expected=analyzers/datalog/tests/${flag#-}_$system.txt
 # (no analyzer, being rebuilt say: every program would say nothing)
 [ -x "${ANALYZE%% *}" ] || { echo "no analyzer: $ANALYZE"; exit 2; }
@@ -78,7 +78,8 @@ if [ $system = ix ]; then
   grep -hv '^#' $expected $out | sed 's/: .*//; s/:[0-9]*$//' | sort -u | while read -r f; do
     case $f in
       _mk/7/*) [ -f "$MK/${f#_mk/7/}" ] || echo "$f";;
-      *.ml|*.mli|*.c) grep -qaF "$f" $W/named || echo "$f";;
+      *.ml|*.c) grep -qaF "$f" $W/named || echo "$f";;
+      *.mli) grep -qaF "${f%i}" $W/named || echo "$f";;
       *) grep -qxF "$f" $W/programs || echo "$f";;
     esac
   done > $W/unknown

@@ -1,0 +1,53 @@
+% What comments name, against what there is (mini-analyze -comments,
+% docs/plans/plan_analyzer_comments.md), over Comment_facts' facts:
+%   comment_ref(F, L, U, R)  a comment of the file F, at its line L,
+%                            names R, of the unit U: a symbol, a value
+%                            TinyLinker.read, a type
+%                            TinyLibExecutable.archive#, a field t#x
+%   function_ref(F, L, R)    written R(): a function
+%   unit_found(U, I)         U's interface I, or its code when it has
+%                            none, found where the compiler would look
+%   declared(R)              I has R: a val, an external, a let in its
+%                            code, a type, a record's field, a module's
+%                            inside as M.Sub.f
+%   is_function(R)           R's type has an arrow (its let is a fun)
+%   own_name(F, R)           R is in the code of F's own unit: a comment
+%                            of the unit's own may name its private ones
+%   see_ref(F, L, U)         a comment of F says See U.mli
+%   has_interface(U)         U.mli was found
+%   header(F, L, N, K)       F's comment at line L, above a val, starts
+%                            [N a1 ... aK]: its name and K arguments
+%   header_of(F, L, V, A)    a val under it, up to a blank line (one
+%                            comment for a group): V, its type's A arrows
+% and says:
+%   wrong_ref(F, L, R, I)    R is not in I: renamed, gone, or misspelled
+%   no_unit(F, L, R)         R()'s unit was not found (a type's or a
+%                            field's, M.t#x, not said: Help.html#people
+%                            is a URL's, page.html's anchor)
+%   not_function(F, L, R, I) R() names a value of I that is no function
+%   no_interface(F, L, U)    no U.mli
+%   header_name(F, L, N)     the header names N, no val under it is N
+%   header_args(F, L, V, K, A) the header gives K arguments, more than
+%                            the val's A arrows (fewer is left alone:
+%                            [f x], its last arrows a function's it
+%                            returns)
+%
+%     (* main turns it into bytes with TinyLibExecutable.to_archive() *)
+%
+% design:
+% The check is a lookup, not a fixpoint: the rules are a negation each.
+% They are here so that the comments' facts join the others, for the
+% checks of what a comment says against the code (the plan's next steps).
+
+wrong_ref(F, L, R, I) :-
+  comment_ref(F, L, U, R), unit_found(U, I), \+ declared(R), \+ own_name(F, R).
+no_unit(F, L, R) :- function_ref(F, L, R), comment_ref(F, L, U, R), \+ found(U).
+found(U) :- unit_found(U, _).
+not_function(F, L, R, I) :-
+  function_ref(F, L, R), comment_ref(F, L, U, R), unit_found(U, I),
+  declared(R), \+ is_function(R).
+
+no_interface(F, L, U) :- see_ref(F, L, U), \+ has_interface(U).
+
+header_name(F, L, N) :- header(F, L, N, _), \+ header_of(F, L, N, _).
+header_args(F, L, V, K, A) :- header(F, L, V, K), header_of(F, L, V, A), A < K.

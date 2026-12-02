@@ -645,6 +645,9 @@ job -after-ix "each unit compiled after those it inlines (else builds differ)" e
 group t-ix
 family "ix's code by its analyses: no new report" check
 job -after-tix "mini-analyze -caps on tiny/'s programs dune links: no report but the recorded ones (caps_tiny.txt)" env TIX=$X/src analyzers/datalog/tests/check.sh tiny -caps -check
+# (-comments: a name a comment gives that the code no longer has, M.f(),
+# M.t#, See X.mli, a .mli's header; a second, any OCaml)
+job -after-tix "mini-analyze -comments on tiny/'s programs: no stale comment but the recorded (comments_tiny.txt)" env TIX=$X/src analyzers/datalog/tests/check.sh tiny -comments -check
 # -dead, -bugs and -exn are recorded on OCaml 5's build: on 4.14's, dune
 # links Parallel's single.ml.in, whose spawn calls nothing, and
 # mini-analyze, reading it, finds tiny-machine's cores' loop dead (on
@@ -664,6 +667,7 @@ group m-ix
 # one above, the programs it has; make check's, all of _mk/7. old: the
 # 44 programs read from their mkfiles)
 job -after-ix "mini-analyze -caps on m-ix's programs as ix links them: no report but the recorded ones (caps_ix.txt)" env MK=$K analyzers/datalog/tests/check.sh ix -caps -check
+job -after-ix "mini-analyze -comments on m-ix's programs as ix links them: no stale comment but the recorded (comments_ix.txt)" env MK=$K analyzers/datalog/tests/check.sh ix -comments -check
 
 # The report, a tree: a line a group (shared, t-ix, m-ix), and under it
 # a line a family, each with its bar, its jobs ended and its failures,

@@ -152,15 +152,16 @@ checks = d=$$(mktemp -d); for f in $(2); do \
 # reads t-IX's build, tiny/'s make, as check-mix reads ix's.
 check-tix:
 	$(MAKE) -C tiny
-	@case $$(ocamlc -version) in 5.*) fs="-caps -dead -bugs -exn";; \
-	  *) fs=-caps; echo "check-tix: -dead, -bugs, -exn skipped (OCaml 4)";; esac; \
+	@case $$(ocamlc -version) in 5.*) fs="-caps -dead -bugs -exn -comments";; \
+	  *) fs="-caps -comments"; \
+	  echo "check-tix: -dead, -bugs, -exn skipped (OCaml 4)";; esac; \
 	$(call checks,tiny,$$fs)
 check-mix: ix host
 	@(cd kernels/9pi && $(IXPATH) mini-mk FS=/dev/null > /dev/null) || exit 1; \
 	for d in kernels/oberon languages/smalltalk kernels/squeak \
 	  kernels/singularity; do \
 	  (cd $$d && $(IXPATH) mini-mk > /dev/null) || exit 1; done
-	@$(call checks,ix,-caps -dead -bugs -exn)
+	@$(call checks,ix,-caps -dead -bugs -exn -comments)
 
 # The website's machine (docs/t-ix.html; plan_web.md). make website
 # compiles tiny-machine with js_of_ocaml and puts it, with the kernels'

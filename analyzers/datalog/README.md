@@ -324,6 +324,15 @@ recording again); a line a program's exception from a toplevel, not where
 it is raised (that list moves with every edit), nor lib_core's that most
 programs may raise (`Invalid_argument`, `Failure`, `Not_found`, ...).
 
+`-comments` (2026-12-02, the author: "it's the start of a comment
+checker"; docs/plans/plan_analyzer_comments.md): what a comment names
+against what the code has, `M.f()` a function, `M.t#` a type, `M.t#x` a
+field, `See X.mli`, a `.mli`'s `[f x y]` header over its val
+(`comments.dl`, over `Comment_facts`' scan, no code's facts: a second for
+all of tiny's programs). In make test and make check, tiny's and m-ix's
+(`comments_tiny.txt` 1, `comments_ix.txt` 9, 4 of them stale comments
+found the first day, recorded, not fixed).
+
 A capability in a record's field is held (2026-11-03, the author: "yes a record
 field count as held, but in practice we should prefer to store capabilities via
 parameters rather than big structures, but sometimes it's hard to do otherwise"):

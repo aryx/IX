@@ -18,6 +18,7 @@ type analysis =
   | Caps
   | Exn
   | Bugs
+  | Comments  (* what comments name: functions, interfaces, a val's header *)
 
 type t = {
   mutable analysis : analysis;

@@ -38,6 +38,8 @@ let options (caps : < Cap.open_in; .. >) (f : F.t) :
        " whether ML's functions hold the capabilities they need");
       ("-exn", set Exn, " the exceptions ML's toplevels may let escape");
       ("-bugs", set Bugs, " the bugs an ML program may have");
+      ("-comments", set Comments,
+       " ML: what comments name (M.f(), M.t#, See X.mli, a header) not there");
       ("-project", str (fun d -> f.project <- d),
        " dir: the project a manifest's paths are from (found above it if not said)");
       ("-r", str (fun d -> f.rules <- d),

@@ -14,6 +14,10 @@ val library : < Cap.open_in; .. > -> string -> Fpath.t list
  * from lib_core/system) *)
 val search : < Cap.open_in; .. > -> string -> Fpath.t list -> Fpath.t list
 
+(* [parse file text]: file's tree, a .mli's or a .ml's by its name; the
+ * error with its line (CLI's parse_text) *)
+val parse : string -> string -> (Ast.source, string) result
+
 (* the program's files read, then each unit they name found in the
  * directories (the files' own first) and read too, until no new one;
  * the errors of the program's files (a library unit not read is left

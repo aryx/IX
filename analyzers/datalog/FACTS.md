@@ -546,6 +546,34 @@ relation (its `function` and `entry` are another's there): `bugs/pairs.dl`.
 `mini-analyze -flow-answers` adds what the compiler itself computed, to compare
 with: `own_live_out(V, P)`, and for ML `own_live_in(V, B)`, `own_idom(D, B)`.
 
+## What comments say (`-comments`)
+
+`mini-analyze -comments` reads no code's facts: `Comment_facts` scans each
+file's comments, and looks up the units they name, for `comments.dl`
+(`docs/plans/plan_analyzer_comments.md`). What a comment names as a symbol,
+`Module.f()` a function (`function_ref` too), `Module.t#` a type, `Module.t#x`
+a field; the unit's symbols, which are functions, its own `.ml`'s private
+ones; a `See X.mli`; a `.mli`'s header and the vals under it, up to a blank
+line:
+
+```
+  comment_ref('tiny/TinyArchiver.mli', 36, 'TinyLibExecutable', 'TinyLibExecutable.to_archive').
+  unit_found('TinyLibExecutable', 'tiny/TinyLibExecutable.mli').
+  declared('TinyLibExecutable.to_archive').
+  is_function('TinyLibExecutable.to_archive').
+  function_ref('tiny/TinyArchiver.mli', 36, 'TinyLibExecutable.to_archive').
+  comment_ref('tiny/TinyArchiver.mli', 31, 'TinyLibExecutable', 'TinyLibExecutable.archive#').
+  declared('TinyLibExecutable.archive#').
+  own_name('tiny/TinyArchiver.ml', 'TinyArchiver.archive').
+  see_ref('tiny/TinyArchiver.ml', 4, 'TinyArchiver').
+  has_interface('TinyArchiver').
+  header('tiny/TinyArchiver.mli', 34, 'archive', 2).
+  header_of('tiny/TinyArchiver.mli', 34, 'archive', 2).
+```
+
+(Indented: they are not the toy's, which `facts_doc.sh` checks the
+unindented ones against.)
+
 ## Who reads what
 
 | rules | read |
@@ -571,6 +599,7 @@ with: `own_live_out(V, P)`, and for ML `own_live_in(V, B)`, `own_idom(D, B)`.
 | `bugs/evalorder.dl` | `store_in`, `store_site`, `tree_site`, `site_key`, `expr`, `child`, `new_block`, `var_in`, `argument`, `global_var`, `in_function`, over `target`, `pts`, `reach`, `order.dl`'s `sink`, `buffer_add`, `own_fun` |
 | `bugs/pairs.dl` | `site_key`, the SSA's `ssa_site`, `ssa_next`, `ssa_first`, `ssa_last`, `ssa_succ`, `ssa_block`, `ssa_entry`, `call_ret`, `argument`, `parameter`, `assign`, `return`, `curried`, over `target`, `pts`, `at`, `protected`, `reach` |
 | `bugs/races.dl` | `store_in`, `loop_site`, `parameter`, `vtype`, `alloc_in`, `own_unit`, over `pts`, `fpts`, `target`, `entry`, `callback`, `reach` |
+| `comments.dl` | `-comments`' own: `comment_ref`, `function_ref`, `unit_found`, `declared`, `is_function`, `own_name`, `see_ref`, `has_interface`, `header`, `header_of` |
 | `liveness.dl` | C's `-flow` |
 | `liveness_ssa.dl`, `dominators.dl` | ML's `-flow` |
 

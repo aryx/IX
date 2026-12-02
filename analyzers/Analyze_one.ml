@@ -145,6 +145,7 @@ let rule_files (f : F.t) ~(c : bool) ~(ml : bool) : string list =
   | Exn ->
       [ "points_to/instructions.dl"; "points_to/andersen.dl";
         "points_to/contexts.dl"; context; "exceptions.dl" ]
+  | Comments -> [ "comments.dl" ]
   | Bugs | Calls ->
       [ "points_to/instructions.dl"; "points_to/andersen.dl" ]
       @ (if c then [ "points_to/contexts.dl"; context; "bugs/pointers.dl" ] else [])
@@ -302,6 +303,7 @@ let analyze (caps : < F.caps; .. >) (f : F.t) : int =
           []
       | Bugs when c <> [] && ml <> [] -> Bugs_report.bugs_report caps p @ Bugs_report.raises_report caps p
       | Bugs when c = [] -> Bugs_report.bugs_report caps p
+      | Comments -> []
       | Bugs | Calls ->
           if c <> [] then C_report.report caps p;
           if ml <> [] then Ml_report.ml_report caps p;
@@ -315,6 +317,41 @@ let analyze (caps : < F.caps; .. >) (f : F.t) : int =
         ("fingerprint of the answers: " ^ Answers.hex (Answers.fingerprint p) ^ "\n")
   end;
   if !failed > 0 then 1 else 0
+
+(* -comments: the files' comments alone, the program not typed nor its
+ * calls followed (Comment_facts), its units found by the search *)
+let comments (caps : < F.caps; .. >) (f : F.t) : int =
+  let p = D.create () in
+  let text = Buffer.create 4096 in
+  let fact (r : string) (args : C.Facts.arg list) : unit =
+    if f.facts then Buffer.add_string text (Analyze_merge.line r args ^ "\n")
+    else C_report.given p r args in
+  if not f.facts then begin
+    let rules = Fpath.append (path f.rules) (Fpath.v "comments.dl") in
+    D.load p ~from:(Fpath.to_string rules) (FS.read caps rules)
+  end;
+  (* (a build's: every unit it links, its libraries' too (lib_core's
+   * for tiny/'s dune programs); the files given otherwise) *)
+  let ml =
+    List.sort_uniq compare
+      (List.filter (fun x -> Filename.check_suffix x ".ml") f.files
+       @ Hashtbl.fold (fun _ (x : string) acc -> x :: acc) Ml_front.linked []) in
+  let dirs = parents ml @ Ml_front.search caps f.lib (List.map path f.incs) in
+  Comment_facts.facts caps dirs ml (fun r args ->
+      fact r
+        (List.map (function
+             | Closure_facts.Sym s -> C.Facts.Sym s
+             | Closure_facts.Num n -> C.Facts.Num n)
+           args));
+  if f.facts then Console.print caps (Buffer.contents text)
+  else begin
+    evaluate p;
+    let said = Comments_report.comments_report caps p in
+    if f.summary <> "" then
+      Analyze_merge.summary caps f.summary
+        (if f.program <> "" then f.program else List.hd f.files) f.files [] said
+  end;
+  0
 
 let run (caps : < F.caps; .. >) (f : F.t) : int =
   (* (no -L: the standard library nearest the first ML file, tiny's
@@ -333,6 +370,10 @@ let run (caps : < F.caps; .. >) (f : F.t) : int =
        | Exn -> "call1_rec"
        | Bugs -> "insensitive"
        | _ -> "call1_heap1");
-  try if f.flow || f.answers then flow caps f else analyze caps f with
+  try
+    if f.flow || f.answers then flow caps f
+    else if f.analysis = Comments then comments caps f
+    else analyze caps f
+  with
   | D.Error (msg, at) -> Console.eprint caps (Printf.sprintf "%s: %s\n" at msg); 1
   | Failure msg | Sys_error msg -> Console.eprint caps (msg ^ "\n"); 1

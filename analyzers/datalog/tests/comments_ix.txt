@@ -1,0 +1,14 @@
+# JavaScript's Math.random(), Promise.resolve(), Date.now(): the language's, not ix's units (the browsers' lines: make test's part of ix, not _mk/7's)
+# [f ...] over Btree's, Index's, Tree_index's iter, and TinyMachinePeer's [give ...]: a callback's arguments, not the val's
+# Alias.mli's draw, Mini_opti.mli's Mdct.mli, Multiplayer.mli's granted under update_state's header: stale comments, found 2026-12-02, not fixed (plan_analyzer_comments.md)
+browsers/javascript/library/Js_builtins.mli:56: comment: Math.random(): no unit Math found
+browsers/javascript/library/Js_promise.mli:48: comment: Promise.resolve(): no unit Promise found
+browsers/javascript/values/Mini_opti.mli:77: comment: See Mdct.mli, there is none
+browsers/webapi/run/Browser_script.ml:205: comment: Date.now(): no unit Date found
+browsers/webapi/run/Event_loop.mli:27: comment: Promise.resolve(): no unit Promise found
+games/fps/quake/render/Alias.mli:78: comment: [draw ...] gives 8 arguments, draw takes 7
+languages/datalog/Btree.mli:117: comment: [f ...], no val f under it
+languages/datalog/Index.mli:22: comment: [f ...], no val f under it
+languages/datalog/Tree_index.mli:45: comment: [f ...], no val f under it
+lib_playground/apis/Multiplayer.mli:148: comment: [update_state ...], no val update_state under it
+tiny/TinyMachine/TinyMachinePeer.mli:70: comment: [give ...], no val give under it

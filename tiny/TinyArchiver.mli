@@ -14,16 +14,22 @@
  *
  * dropped:
  * - All of ar's keys except t: there is no r, d or x, nor a and b for
- *   the order.
- *   An archive is always made again whole, by a Buildfile, with -o as
- *   in the other tools.
- * - The date, owner and mode in the header. This way a library made
- *   twice has the same bytes, which is what tiny-build's stamps
- *   compare.
+ *   the order. An archive is always made again whole, by a Buildfile,
+ *   with -o as in the other tools.
+ * - The date, owner and mode in the header (twist: below).
  * - The index (Plan 9's __.SYMDEF, mini-ar's names next to each
  *   object). A linker that picks members by what they define reads the
  *   index first; tiny-ld takes all the members, and its sweep leaves
- *   out what nothing reaches. *)
+ *   out what nothing reaches.
+ *
+ * twist:
+ * {b A library made twice has the same bytes.} With no date, owner or
+ * mode, an archive depends only on its members, their names and their
+ * order. tiny-build's stamps are by content, so a library rebuilt from
+ * the same objects changes no stamp and relinks nothing; and the
+ * stdlib.a that tiny-ml makes on tiny-machine can be compared byte for
+ * byte with the host's. Plan 9's ar writes each member's date, and
+ * two runs a second apart differ. *)
 
 type caps = < Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr >
 

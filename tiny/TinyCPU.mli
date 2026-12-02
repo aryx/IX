@@ -1,9 +1,17 @@
 (* tiny-cpu runs the CPU alone, the way a user program runs: its
  * memory is plain memory, and a system call is handled by the host,
- * which provides three of them, the three that start.s (in
- * runtime/c/) makes. So a program compiled by tiny-cc runs here with
- * its libc. Those calls, the usage and some examples are in help,
- * which is what tiny-cpu -h prints.
+ * which provides three of them (exit, write and read), the three that
+ * start.s (in runtime/c/) makes. So a program compiled by tiny-cc runs
+ * here with its libc. Those calls' registers, the usage and some
+ * examples are in help, which is what tiny-cpu -h prints.
+ *
+ * Those three are enough for a filter: a program that reads its input,
+ * writes its output and says by its status how it went. Memory needs
+ * no call (no brk): all of it is the program's, so malloc, or tiny-ml's
+ * allocator and collector, simply take it. That is why the tests run
+ * so many programs here: tiny-cc's and tiny-ml's test programs, the
+ * browser laying out a page, troff printing one, the editor's screen
+ * driven by keys read from the input.
  *
  * The CPU itself is not in this file; this file is only its command
  * line. The instruction set, the interpreter and their invariants are
@@ -49,7 +57,8 @@
  * two are programs of their own: tiny-cpu writes the counts (-prof)
  * for tiny-prof, and the debugger is tiny-kernel's debug
  * (TinyDebugger), not the emulator's. mini-5i handles all the calls of
- * a whole system, Linux's or Plan 9's; tiny-cpu handles three.
+ * a whole system, Linux's or Plan 9's; tiny-cpu handles three (exit,
+ * write and read).
  *
  * dropped:
  * mini-5i's -t, -s and -y are left out; they print each instruction as
@@ -64,7 +73,7 @@
  * each instruction run is counted into it (-prof). *)
 val interpret :
   < Cap.stdin; Cap.stdout; Cap.stderr; .. > ->
-  TinyMachineCPU.profile option -> string -> string list -> int
+  TinyMachineCPU.profile option -> Common.blob -> string list -> int
 
 (* main() is the program. It takes its arguments (its name first; -h
  * tells how), and it exits with the image's exit status. *)

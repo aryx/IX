@@ -258,12 +258,13 @@ val step : env -> machine -> unit
  * empty (0 0 0 0). *)
 val step_in : env -> machine -> int -> int -> int -> int -> unit
 val direct : bool ref
-val boot : string -> machine
+val boot : Common.blob -> machine
 
 (* [image name bytes] checks that the bytes fit in the memory. [show]
  * lists the instructions a machine adds (TinyMachineDevices.show). *)
-val image : string -> string -> string
-val listing : show:(int -> string option) -> origin:int -> string -> string
+val image : string -> Common.blob -> Common.blob
+val listing :
+  show:(int -> string option) -> origin:int -> Common.blob -> string
 
 (* A profile counts each instruction by mode, window base and address;
  * the function given to [profiled] returns the mode (1 kernel, 0 user)

@@ -7,6 +7,7 @@ let usage = "usage: tiny-cpu [-l | -prof file] image [args...]"
 
 (* -h: how, by examples, each one as it runs *)
 let help = usage ^ {|
+
 A CPU of our own (TinyMachineCPU), an image run as a program, three system
 calls the host's (r1-r3 the arguments, r1 the answer): sys 0, exit r1; sys 1,
 write r3 bytes at r2 to r1 (1, 2); sys 2, read up to r3 bytes to r2. The image
@@ -25,6 +26,10 @@ type caps = < Cap.stdin; Cap.stdout; Cap.stderr >
 exception Exited of int
 exception Usage
 
+(* coupling: tiny-kernel's calls (KCalls' syscall), whose first three
+ * these are, by the same numbers (0 exit, 1 write, 2 read), and start.s
+ * (runtime/c/), which makes them: a program runs on tiny-cpu and on
+ * tiny-kernel alike. *)
 let syscall (caps : < caps; .. >) (m : TinyMachineCPU.machine) (n : int)
     : unit =
   let r = m.r and addr = TinyMachineCPU.addr in
@@ -46,7 +51,7 @@ let syscall (caps : < caps; .. >) (m : TinyMachineCPU.machine) (n : int)
 
 (* With -prof, every instruction is counted as a user's at base 0:
  * there is no kernel and no window here. *)
-let interpret caps (prof : TinyMachineCPU.profile option) (image : string)
+let interpret caps (prof : TinyMachineCPU.profile option) (image : Common.blob)
     (args : string list) : int =
   let env = TinyMachineCPU.plain ~sys:(syscall caps) in
   let env =

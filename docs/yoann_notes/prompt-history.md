@@ -80084,3 +80084,35 @@ Claude also planned to check `acid_proc.sh`, since commit a9a320b2 reportedly sh
 **Yoann:**
 
 > hmmm make test should last around 2min; Did we get a speed regression?
+
+------------------------------------------------------------------------
+
+## 2026-12-02 08:11
+
+**Yoann:**
+
+> so why did you wait more than 3min if the job lasted 137s?
+
+**Claude (summary):**
+
+Claude reported that the rerun passed with 199 jobs and zero failures.
+Claude noted the run took 123 seconds, about the usual two minutes.
+Claude pointed out that the Docker run also took 122 seconds, matching that timing.
+Claude did not explain the earlier wait beyond these timings, so the three-minute gap went unanswered.
+Claude said it would commit the recording now.
+
+------------------------------------------------------------------------
+
+## 2026-12-02 08:14
+
+**Yoann:**
+
+> ok can I close this session then?
+
+**Claude (summary):**
+
+Claude confirmed the session could be closed safely, with nothing left running.
+Claude reported the fix committed as 4a42b2c8 and left no uncommitted changes of its own.
+Claude noted prompt-history.md remains modified, as it was before, and was not touched.
+Claude did not rerun make build-docker after the fix, relying on the passing local make test.
+Claude flagged acid_proc.sh as unrunnable here, since _mk/5-plan9/lib_core is missing, and may need a new recording.

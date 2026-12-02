@@ -849,6 +849,41 @@ constants), 80 of rules with the must-summary, the history test: 250
 lines in all, with the report's hookup. Not written: proposed after
 the plan closed.
 
+### A14. A library's Failure shown to the user (proposed 2026-12-02)
+
+The author (2026-12-02), of tiny-as's `.space ten` printing
+"tiny-as: int_of_string", no file, no line: "why the -exn didn't find
+this possible uncaught exn?", then "note the idea".
+
+**Why -exn is silent:** the exception does not escape. TSys.main
+(TinyLibSystem.ml) runs every tiny program's main under
+`with Failure m -> said m`, so the Failure is caught, and printed. What
+is wrong is its message: the standard library's Failure names the
+function (`int_of_string`, `List.nth`, `nth`, `String.sub`'s
+Invalid_argument for its kin), not the problem, and no handler on the
+way said where it came from. tiny-as's own errors are
+TinyLibMachine.Error, caught in read() and said "file:n: ..."; the
+directive's int_of_string was the one path around them.
+
+**Re-finds:** tiny-as's .space and .align (fixed the same day, by
+TinyAssembler's number()).
+
+**The rule:** exceptions.dl already says which exceptions come to a
+try (`arrives(T, C1, C2, E)`) and where they were raised
+(`raised(L, E, R)`). Report a Failure raised in a library function
+(lib_core's or TinyLibCore's, with its own message, not the program's
+failwith) that arrives at a handler printing the message as it is:
+TSys.main's `Failure m`. A handler of the program's own on the way
+(`try int_of_string s with Failure _ -> error ...`) makes it quiet.
+Likely finds: each int_of_string on what a user typed (an option's
+number, a file's field); the false ones, where the input was checked
+before (a digit tested first).
+
+**Cost:** a fact for the handlers that only print the message (a few
+lines of Closure_facts), 20 of rules beside exceptions.dl's, a toy
+test. Not written:
+proposed after the plan closed.
+
 ## C
 
 The C bugs are mostly hardware (device registers, the boards, the

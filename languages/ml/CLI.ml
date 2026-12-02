@@ -406,7 +406,9 @@ let named_words text =
  * dir's (-I's order) .ml, else .mly or .mll. One run for all of them.
  * A unit of another directory whose summary an -I has, with constants:
  * a line on that file, ocamldep -native's on a .cmx (a lib_core unit's
- * made again, the unit too).
+ * made again, the unit too). A unit with a .mli beside its .ml: a line
+ * on it, as ocamldep's on the .cmi, since the compile reads it (an
+ * interface's change alone made nothing again).
  * old: depend.rc's loops, an ls for each unit and dir, then mini-ml
  * -uses for each file: 2 s for play's 39 units, 1.6 of them the
  * processes; a unit whose names did not resolve, no line *)
@@ -428,6 +430,13 @@ let depend (caps : < caps; .. >) obj dirs units (k, n) =
       let f = Fpath.(d / (u ^ ext)) in
       Option.map (fun text -> f, text) (FS.read_opt caps f)) dirs in
   List.iter (fun u ->
+    (match find ".ml" u with
+     | Some (f, _) ->
+         let mli = Fpath.set_ext ".mli" f in
+         if exists caps mli then
+           print caps
+             (Printf.sprintf "%s/%s.$O: %s\n" obj u (Fpath.to_string mli))
+     | None -> ());
     let names =
       match find ".ml" u with
       | Some (f, text) -> (

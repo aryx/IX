@@ -46,9 +46,10 @@ while(! ~ $#i 0){
 	if(~ $i(1) -I && ! ~ $#i 1){ all=($all $i(2)); i=$i(3-) }
 	if not i=$i(2-)
 }
-# (one ls: the newest of the file, the mkfile, the sources; the file
-# first among those of the same second, by its name)
-newest=`{ls -t $file mkfile $all^/*.ml $all^/*.mly $all^/*.mll >[2]/dev/null | sed 1q}
+# (one ls: the newest of the file, the mkfile, the sources, the
+# interfaces (a unit's line on its .mli, a new .mli); the file first
+# among those of the same second, by its name)
+newest=`{ls -t $file mkfile $all^/*.ml $all^/*.mli $all^/*.mly $all^/*.mll >[2]/dev/null | sed 1q}
 if(! ~ $#force 0 || ! ~ $newest $file){
 	# (through another file, in /tmp: two mk may read the mkfile at
 	# once)

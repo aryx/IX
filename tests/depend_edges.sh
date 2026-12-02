@@ -77,9 +77,11 @@ check() {
                   sub("/[^/]*$", "", s); print "-I " s }' $o.g; } | awk '!seen[$0]++')
     incs=$(awk '{ $1 = ""; $2 = ""; print }' $o.g | head -1)
     # (its lines on another directory's summary, a library's X.inline,
-    # left out: the top mkfile builds the libraries first, by another mk)
+    # left out: the top mkfile builds the libraries first, by another mk;
+    # and a unit's on its own .mli, a file, no order between units: one
+    # copied into the objects' directory, tiny's Parallel's, is one)
     (cd $d && mini-ml -depend $od $srcs $incs $units) 2>> $o.err |
-      awk -v od=$od 'index($2, od "/") == 1' >> $o.want
+      awk -v od=$od 'index($2, od "/") == 1 && $2 !~ /\.mli$/' >> $o.want
   done
   O=$(awk '{ print $1; exit }' $o.cc | sed 's/.*\.//')
   # the graph: a target, then each of its prerequisites two columns

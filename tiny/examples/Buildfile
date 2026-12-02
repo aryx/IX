@@ -20,9 +20,9 @@
 # - /lib/ml has ML's runtime (mlsys.o), the library (stdlib.a and its
 #   units), the libraries that a program that draws stands on, and
 #   end.o, the program's end, linked last.
-# They are built in /src and copied to /lib by its build install. -s
-# puts the labels, the names that debug shows, after the image; -map
-# also writes them beside it.
+# They are built in /src and copied to /lib by its build install. A
+# program's labels, the names that debug shows, are after its image in
+# the texe; -map also writes them beside it.
 #
 # On the host it works the same way, with the tools tiny-cc..., and with
 # /lib as make images installs it for the disk, in _make/system:
@@ -125,8 +125,9 @@ gui: $CRT $MLRT gui.start.o $STDLIB $GUI_UNITS $MLEND
 
 # spin is linked alone, with no runtime. It is prof's example, with
 # spin.prof, which says where its instructions went and which tiny-cpu
-# -prof wrote on the host. tiny-kernel has no tiny-cpu, so spin.prof is
-# kept here, and build never makes it there:
+# -prof wrote on the host, from a raw image (spin.raw: the same
+# addresses, without the texe's header). tiny-kernel has no tiny-cpu,
+# so spin.prof is kept here, and build never makes it there:
 #     prof spin.prof -u spin.map
 #     tiny-build TINY=tiny- spin.prof     makes it again, on the host
 spin: spin.o
@@ -134,8 +135,9 @@ spin: spin.o
 spin.map: spin
 spin.o: spin.s
 	$AS -o $target spin.s
-spin.prof: spin
-	tiny-cpu -prof $target spin > /dev/null
+spin.prof: spin.o
+	$LD -raw -o spin.raw spin.o
+	tiny-cpu -prof $target spin.raw > /dev/null
 
 clean:
-	rm -f hello shapes fetch procs helloml shapesml fetchml procsml game gui spin *.o *.tmi *.map
+	rm -f hello shapes fetch procs helloml shapesml fetchml procsml game gui spin spin.raw *.o *.tmi *.map

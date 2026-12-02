@@ -219,7 +219,7 @@ local prog(name, file, core) = chain(name, [
     // ---------------------------------------------------------------
     // the machine, its CPU run alone, and what looks at it
     // ---------------------------------------------------------------
-    'TinyCPU.ml': { digest: 'cc26a70c0f52',
+    'TinyCPU.ml': { digest: '93e9121e7d45',
       summary: "tiny-cpu: TinyMachineCPU's CPU run as a user program: three system calls the host's, argv where C's main finds it.",
       capitals: [{ at: 'def:interpret', say: 'argc and argv laid out as start.s expects, then step' }],
       important: [
@@ -229,7 +229,7 @@ local prog(name, file, core) = chain(name, [
       ],
       related: ['TinyMachine/TinyMachineCPU.ml', 'runtime/', 'tests/TinyCPU_test.sh', 'tests/TinyCPU_tests/', '../machine/'],
     },
-    'TinyCPU.mli': { digest: '3bed0c87c1a7',
+    'TinyCPU.mli': { digest: 'efa6cea2af13',
       summary: 'Why an image needs no header: three constants answer where to load, where to start, what to zero.',
     },
     'TinyProfiler.ml': { digest: '30fb3bb15e45',
@@ -619,7 +619,7 @@ local prog(name, file, core) = chain(name, [
       ['TinyLibMachine.ml:def:decode', 'a word to an instr, and back', 'a word'],
     ]) + {
       bones+: [{ at: 'TinyLinker.ml:def:texe', role: 'a texe: a header, the image, its labels' }],
-      joints+: [{ from: 'TinyLinker.ml:def:main', to: 'TinyLinker.ml:def:aout', say: 'the image' }],
+      joints+: [{ from: 'TinyLinker.ml:def:main', to: 'TinyLinker.ml:def:contents', say: 'the image, or the texe' }],
     },
     // the tools of making
     prog('tiny-build: read, graph, build', 'TinyBuildSystem.ml', [

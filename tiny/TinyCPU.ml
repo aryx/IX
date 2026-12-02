@@ -10,9 +10,9 @@ let help = usage ^ {|
 A CPU of our own (TinyMachineCPU), an image run as a program, three system
 calls the host's (r1-r3 the arguments, r1 the answer): sys 0, exit r1; sys 1,
 write r3 bytes at r2 to r1 (1, 2); sys 2, read up to r3 bytes to r2. The image
-is tiny-ld's (the memory's first bytes: the CPU starts at 0). In
+is tiny-ld -raw's (the memory's first bytes: the CPU starts at 0). In
 tiny/tests/TinyCPU_tests/, for example:
-  tiny-as hello.s && tiny-ld -o hello hello.o
+  tiny-as hello.s && tiny-ld -raw -o hello hello.o
   tiny-cpu hello                the image run: Hello, world
   echo hello | tiny-cpu upper                      HELLO
   tiny-cpu -l hello             the listing: 0:  11100001  addi r1, r0, 1 ...
@@ -22,13 +22,14 @@ tiny/tests/TinyCPU_tests/, for example:
 
 type caps = < Cap.stdin; Cap.stdout; Cap.stderr >
 
-exception Exit of int
+exception Exited of int
 exception Usage
 
-let syscall (caps : < caps; .. >) (m : TinyMachineCPU.machine) n =
+let syscall (caps : < caps; .. >) (m : TinyMachineCPU.machine) (n : int)
+    : unit =
   let r = m.r and addr = TinyMachineCPU.addr in
   match n with
-  | 0 -> raise (Exit (r.(1) land 0xff))
+  | 0 -> raise (Exited (r.(1) land 0xff))
   | 1 ->
       let s = String.init r.(3) (fun i -> Bytes.get m.mem (addr (r.(2) + i))) in
       if r.(1) = 2 then Console.eprint caps s
@@ -37,13 +38,16 @@ let syscall (caps : < caps; .. >) (m : TinyMachineCPU.machine) n =
   | 2 ->
       let b = Bytes.create r.(3) in
       let k = try input (Console.stdin caps) b 0 r.(3) with Sys_error _ -> 0 in
-      Bytes.iteri
-        (fun i c -> if i < k then Bytes.set m.mem (addr (r.(2) + i)) c) b;
+      for i = 0 to k - 1 do
+        Bytes.set m.mem (addr (r.(2) + i)) (Bytes.get b i)
+      done;
       r.(1) <- k
   | n -> TinyMachineCPU.error "unknown system call %d" n
 
-(* [prof]: a profile counted meanwhile (-prof), the program's alone *)
-let interpret caps prof image args =
+(* With -prof, every instruction is counted as a user's at base 0:
+ * there is no kernel and no window here. *)
+let interpret caps (prof : TinyMachineCPU.profile option) (image : string)
+    (args : string list) : int =
   let env = TinyMachineCPU.plain ~sys:(syscall caps) in
   let env =
     match prof with
@@ -65,13 +69,13 @@ let interpret caps prof image args =
   List.iteri (fun k s -> put (sp + 8 + (4 * k)) s) (List.rev addrs);
   put (sp + 8 + (4 * n)) 0;
   m.r.(TinyLibMachine.sp) <- sp;
-  try while true do TinyMachineCPU.step env m done; 0 with Exit n -> n
+  try while true do TinyMachineCPU.step env m done; 0 with Exited n -> n
 
 let main (caps : < caps; Cap.open_in; Cap.open_out; .. >)
     (argv : string array) : Exit.t =
   let args = List.tl (Array.to_list argv) in
   let image f = TinyMachineCPU.image f (FS.read caps (Fpath.v f)) in
-  (* the program's exit, tiny-cpu's *)
+  (* tiny-cpu exits with the program's status *)
   let exited n = if n = 0 then Exit.OK else Exit.Code n in
   try
     match args with
@@ -85,7 +89,7 @@ let main (caps : < caps; Cap.open_in; Cap.open_out; .. >)
         let status = interpret caps (Some p) (image f) (f :: rest) in
         FS.write caps (Fpath.v out) (TinyMachineCPU.profile_lines p);
         exited status
-    | f :: rest when f.[0] <> '-' ->
+    | f :: rest when f <> "" && f.[0] <> '-' ->
         exited (interpret caps None (image f) (f :: rest))
     | _ -> raise Usage
   with

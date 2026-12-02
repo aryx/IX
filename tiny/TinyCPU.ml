@@ -51,19 +51,10 @@ let syscall (caps : < caps; .. >) (m : CPU.machine) (n : int) : unit =
       r.(1) <- k
   | n -> CPU.error "unknown system call %d" n
 
-(* With -prof, every instruction is counted as a user's at base 0:
- * there is no kernel and no window here. *)
-let interpret caps (prof : CPU.profile option) (image : Common.blob)
-    (args : string list) : int =
-  let env = CPU.plain ~sys:(syscall caps) in
-  let env =
-    match prof with
-    | Some p -> CPU.profiled env p (fun _ -> 0, 0)
-    | None -> env
-  in
-  let m : CPU.machine = CPU.boot image in
-  (* the strings from the top down, then argv's array and nil, argv,
-   * and argc at sp *)
+(* The arguments where start.s expects them (TinyCPU.mli's picture):
+ * the strings from the top down, then argv's array and its 0, argv,
+ * and argc at sp. *)
+let put_args (m : CPU.machine) (args : string list) : unit =
   let top, addrs = List.fold_left (fun (top, addrs) a ->
     let top = top - String.length a - 1 in
     Bytes.blit_string (a ^ "\000") 0 m.mem top (String.length a + 1);
@@ -75,8 +66,26 @@ let interpret caps (prof : CPU.profile option) (image : Common.blob)
   put (sp + 4) (sp + 8);
   List.iteri (fun k s -> put (sp + 8 + (4 * k)) s) (List.rev addrs);
   put (sp + 8 + (4 * n)) 0;
-  m.r.(M.sp) <- sp;
-  try while true do CPU.step env m done; 0 with Exited n -> n
+  m.r.(M.sp) <- sp
+
+(* With -prof, every instruction is counted as a user's at base 0:
+ * there is no kernel and no window here. *)
+let interpret caps (prof : CPU.profile option) (image : Common.blob)
+    (args : string list) : int =
+  let env : CPU.env = CPU.plain ~sys:(syscall caps) in
+  let env =
+    match prof with
+    | Some p -> CPU.profiled env p (fun _ -> 0, 0)
+    | None -> env
+  in
+  let m : CPU.machine = CPU.boot image in
+  put_args m args;
+  try
+    while true do
+      CPU.step env m
+    done;
+    0
+  with Exited n -> n
 
 let main (caps : < caps; Cap.open_in; Cap.open_out; .. >)
     (argv : string array) : Exit.t =

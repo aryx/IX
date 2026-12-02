@@ -219,7 +219,7 @@ local prog(name, file, core) = chain(name, [
     // ---------------------------------------------------------------
     // the machine, its CPU run alone, and what looks at it
     // ---------------------------------------------------------------
-    'TinyCPU.ml': { digest: '4ca4f56b50d2',
+    'TinyCPU.ml': { digest: '98809f5143f8',
       summary: "tiny-cpu: TinyMachineCPU's CPU run as a user program: three system calls the host's, argv where C's main finds it.",
       capitals: [{ at: 'def:interpret', say: 'argc and argv laid out as start.s expects, then step' }],
       important: [
@@ -744,7 +744,8 @@ local prog(name, file, core) = chain(name, [
       ['TinyCPU.ml:code:".main"', 'the program: TinyLibSystem.main', ''],
       ['TinyCPU.ml:def:main', 'the image, then the arguments', 'the capabilities'],
       ['TinyMachine/TinyMachineCPU.ml:def:image', "tiny-ld's, the memory's first bytes", 'the file'],
-      ['TinyCPU.ml:def:interpret', 'argc and argv laid out, then the loop', 'the image'],
+      ['TinyCPU.ml:def:interpret', 'the arguments laid out, then the loop', 'the image'],
+      ['TinyCPU.ml:def:put_args', 'argc and argv, where start.s expects them', 'the arguments'],
       ['TinyMachine/TinyMachineCPU.ml:def:step', 'an instruction', 'the machine'],
       ['TinyCPU.ml:def:syscall', "the host's exit, write, read", 'sys'],
     ]),

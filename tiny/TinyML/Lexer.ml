@@ -102,12 +102,13 @@ let lex (s : string) : (token * int) array =
              else LID w);
           go j
       | c when upper c ->
-          let j = span i in
-          let j =
-            if j + 1 < n && s.[j] = '.' && (lower s.[j + 1] || upper s.[j + 1])
-            then span (j + 1)
-            else j
-          in
+          (* (M.N.x: a path goes on while its parts are capitalized) *)
+          let rec path j =
+            let dot = j + 1 < n && s.[j] = '.' in
+            if dot && upper s.[j + 1] then path (span (j + 1))
+            else if dot && lower s.[j + 1] then span (j + 1)
+            else j in
+          let j = path (span i) in
           let w = String.sub s i (j - i) in
           (* (M.C is kept whole, M's constructor C: find_con; and open
            * M.N opens M's module N, its whole path) *)

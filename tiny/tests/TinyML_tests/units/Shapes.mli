@@ -12,4 +12,5 @@ module Ops : sig
   val ( +: ) : int -> shape -> int
   val ( !^ ) : shape -> int
   val ( @@@ ) : string -> string -> string
+  val perimeter : shape -> int
 end

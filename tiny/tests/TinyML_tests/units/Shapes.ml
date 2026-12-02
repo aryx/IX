@@ -33,4 +33,6 @@ module Ops = struct
   let ( +: ) n s = n + area s
   let ( !^ ) s = let w, h = sides s in w + h
   let ( @@@ ) a b = a ^ "/" ^ b
+  (* a name, called by its whole path, Shapes.Ops.perimeter *)
+  let perimeter s = let w, h = sides s in 2 * (w + h)
 end

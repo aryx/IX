@@ -5,7 +5,7 @@
  * names, its constructors (one as Shapes.Rect), its labels, its
  * exception and its int pair used; a closure of ten names (more than
  * tiny-machine's registers: made blank, then filled); Shapes.Ops's
- * operators, and one of Main's own *)
+ * operators, and one of Main's own; Shapes.Ops.perimeter() by its path *)
 
 open Shapes
 open Shapes.Ops
@@ -28,4 +28,5 @@ let ( *| ) a b = a * 10 + b
 let () =
   print_int (1 +: Square 2 +: Dot + 2 *| 3); print_newline ();
   print_int !^(Rect (2, 3)); print_newline ();
-  print_string ("a" @@@ "b" @@@ "c"); print_newline ()
+  print_string ("a" @@@ "b" @@@ "c"); print_newline ();
+  print_int (Shapes.Ops.perimeter (Rect (2, 3))); print_newline ()

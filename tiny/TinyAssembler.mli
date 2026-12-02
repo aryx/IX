@@ -128,12 +128,15 @@
  * it (in its own process, no file between): a printer and a parser
  * that must agree on every instruction, and each compile's code
  * printed and parsed again. Here no compiler's output goes through a
- * parser, and tiny-as is only for assembly written by hand. The text
- * is still there to be read: -S prints the lines with the printer
- * tiny-as's syntax is made for, and tests/TinyAssembler_test.sh
- * checks, on every .s of tiny/ and on what the compilers write, that
- * the printed text assembles to the same object. So what -S shows is
- * what was encoded.
+ * parser, and tiny-as is only for assembly written by hand. This is why
+ * the assembly's tree, TinyLibMachine.line#, is not defined here, as an
+ * assembler's would be, but in TinyLibMachine: it is what the compilers
+ * build, and tiny-as is one more program that makes it. The text is
+ * still there to be read: -S prints the lines with the printer
+ * tiny-as's syntax is made for, and tests/TinyAssembler_test.sh checks,
+ * on every .s of tiny/ and on what the compilers write, that the
+ * printed text assembles to the same object. So what -S shows is what
+ * was encoded.
  *
  * context:
  * People write the .s files (tiny-cc -S and tiny-ml -S print theirs,
@@ -173,7 +176,7 @@ type caps = < Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr >
  *     x.s           Fpath.t
  *       | opened    Chan.i
  *       | read      program: the parsed lines, each with its line's
- *       |           number (from parse)
+ *       |           number (from parse())
  *       | encode    TinyLibMachine.obj, the object
  *       | write     Chan.o, marshalled
  *     x.o

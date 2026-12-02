@@ -2,8 +2,9 @@
  * the compilers, tiny-as and tiny-ar write and tiny-ld reads, and the
  * symbols that tiny-ld writes beside or after a program, which tiny-prof
  * and debug read. TinyLibMachine is the machine's code itself: the
- * instructions, the lines of assembly, their encoding; this module is
- * what goes in a file, which the same tools share. It plays the role of
+ * instructions and their encoding, the lines of assembly; this module
+ * is what goes in a file, which the same tools share, starting with
+ * the lines assembled into an object. It plays the role of
  * m-ix's lib_executable/ (Symbols, Elf_file) and of the part of Plan 9's
  * libmach that knows the format of executables and their symbol tables
  * (principia's debuggers/libmach).
@@ -17,18 +18,67 @@
 (* The objects *)
 (*****************************************************************************)
 
+(* An object is what the compilers and tiny-as write and tiny-ld reads:
+ * a list of items in the file's order, where each instruction and each
+ * piece of data of the assembly has become a Chunk, its bytes in
+ * memory's order, and a Label, an Align, a Space, a Piece or a section
+ * stays as the line was, because the link places them. A reloc is a
+ * place in a Chunk where the link writes a label's address: its offset
+ * in the Chunk's bytes, its kind of place and its target
+ * (TinyLibMachine.place# has the five kinds by example). So the lines
+ *
+ *     Label "loop"; Instr (addi r1, r1, -1);
+ *     Branch_to (bne r1, r0, "loop")
+ *
+ * become the items
+ *
+ *     Align 4; Label "loop"; Chunk (the word 1111ffff, no reloc);
+ *     Chunk (the word 31100000, (0, Pc, Name "loop"))
+ *
+ * and the link writes the branch's offset into the second word's 0. *)
+type reloc = int * TinyLibMachine.place * TinyLibMachine.target
+
+type item =
+  | Chunk of string * reloc list      (* bytes in memory's order *)
+  | Label of TinyLibMachine.sym
+  | Align of int
+  | Space of int
+  | Piece
+  | SectionCode
+  | SectionData
+
+type obj = item list
+
+(* [assemble_line l]: a pseudo-instruction (li, la, call, j, mov, ret)
+ * as the machine's instructions it stands for, each one's word by
+ * TinyLibMachine.encode(), the data (.word, .byte, .ascii) as its
+ * bytes. Raises TinyLibMachine.Error when an operand does not fit its
+ * field. *)
+val assemble_line : TinyLibMachine.line -> item
+
+(* [of_items items]: the object, an Align 4 first, so that a file
+ * starts on a word whatever the previous one ended with. [assemble
+ * lines] is of_items of each line assembled, what the compilers call;
+ * tiny-as assembles each line itself, to say an error with its line. *)
+val of_items : item list -> obj
+val assemble : TinyLibMachine.line list -> obj
+
+(* The low byte comes first, as in memory. *)
+val word_bytes : TinyLibMachine.word -> string
+val show_item : item -> string        (* as OCaml writes it, for -debug *)
+
 (* Each format is a module of its functions, encode() to its bytes and
  * decode() from them; its type, when it has one, is beside it here
  * (archive#, manifest#): tiny-ml's modules hold values only.
  *
- * Object.encode() marshals the lines after a magic line and a line of
+ * Object.encode() marshals the items after a magic line and a line of
  * the compile's flags (tiny-cc's -I: what a reader of its source needs,
  * as tiny-ld's manifest says), which Object.flags() reads alone.
  * Object.decode() raises TinyLibMachine.Error on bytes that are not an
  * object, or on an object of an older format. *)
 module Object : sig
-  val encode : string list -> TinyLibMachine.obj -> Common.blob
-  val decode : Common.blob -> TinyLibMachine.obj
+  val encode : string list -> obj -> Common.blob
+  val decode : Common.blob -> obj
   val flags : Common.blob -> string list
 end
 

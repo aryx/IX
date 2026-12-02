@@ -49,12 +49,12 @@ An error names the label: undefined label main
 (* See TinyLinker.mli *)
 type input = {
   name : string;
-  obj : M.obj;
+  obj : E.obj;
   taken : E.taken;
   flags : string list;
 }
 
-(* an object file's lines (TinyLibExecutable.Object.decode()), each said
+(* an object file's items (TinyLibExecutable.Object.decode()), each said
  * with -debug; an archive's objects, all of them, in its order, as if
  * each were given (a library: no member left out, sweep does it) *)
 let read (chan : Chan.i) : input list =
@@ -63,7 +63,7 @@ let read (chan : Chan.i) : input list =
     let items =
       try E.Object.decode s with M.Error e -> M.error (name ^ ": " ^ e) in
     List.iter (fun it ->
-      Logs.debug (fun m -> m "%s: %s" name (M.show_line it))) items;
+      Logs.debug (fun m -> m "%s: %s" name (E.show_item it))) items;
     items in
   let s = In_channel.input_all chan.ic in
   if E.Archive.is s then
@@ -80,32 +80,32 @@ let read (chan : Chan.i) : input list =
 (* Each piece its section: an object starts in the text, and a piece
  * goes on in the section its object was in (sweep keeps or drops it
  * whole, with its section) *)
-let sectioned (items : M.line list) : M.line list =
-  let section in_data : M.line =
-    if in_data then SectionData else SectionCode in
+let sectioned (items : E.item list) : E.item list =
+  let section in_data : E.item =
+    if in_data then E.SectionData else E.SectionCode in
   (* (tail-recursive: an image's items are many, the kernel's tens of
    * thousands, and tiny-kernel's stack is small) *)
-  let rec go in_data (l : M.line list) (acc : M.line list) =
+  let rec go in_data (l : E.item list) (acc : E.item list) =
     match l with
     | [] -> List.rev acc
-    | Piece :: l -> go in_data l (section in_data :: Piece :: acc)
-    | SectionCode :: l -> go false l (SectionCode :: acc)
-    | SectionData :: l -> go true l (SectionData :: acc)
+    | E.Piece :: l -> go in_data l (section in_data :: E.Piece :: acc)
+    | E.SectionCode :: l -> go false l (E.SectionCode :: acc)
+    | E.SectionData :: l -> go true l (E.SectionData :: acc)
     | it :: l -> go in_data l (it :: acc) in
-  go false items [ SectionCode ]
+  go false items [ E.SectionCode ]
 
-(* What nothing reaches, left out. A piece is what follows a piece line
+(* What nothing reaches, left out. A piece is what follows a piece item
  * (tiny-ml's: a function, a static block) up to the next one, or the
  * object's end; an object without one is one piece, and is kept, as is
- * what comes before an object's first piece line. A piece is kept when
+ * what comes before an object's first piece item. A piece is kept when
  * a kept one names one of its labels, so what is kept is what the
  * objects without pieces reach (the start, the C runtime, which calls
  * ml_start). Each piece kept starts on a word. *)
-let sweep (objects : M.line list list) : M.line list =
+let sweep (objects : E.obj list) : E.item list =
   let pieces = List.concat_map (fun items ->
-    let rec split cur acc (l : M.line list) = match l with
+    let rec split cur acc (l : E.item list) = match l with
       | [] -> List.rev (List.rev cur :: acc)
-      | Piece :: l -> split [ M.Align 4 ] (List.rev cur :: acc) l
+      | E.Piece :: l -> split [ E.Align 4 ] (List.rev cur :: acc) l
       | it :: l -> split (it :: cur) acc l in
     match split [] [] items with
     | first :: rest -> (true, first) :: List.map (fun p -> false, p) rest
@@ -113,9 +113,9 @@ let sweep (objects : M.line list list) : M.line list =
   let pieces = Array.of_list pieces in
   let where = Hashtbl.create 256 in
   for i = 0 to Array.length pieces - 1 do
-    List.iter (fun (it : M.line) ->
+    List.iter (fun (it : E.item) ->
       match it with
-      | Label l ->
+      | E.Label l ->
           if Hashtbl.mem where l then
             M.error (Printf.sprintf "label %s defined twice" l);
           Hashtbl.replace where l i
@@ -123,7 +123,7 @@ let sweep (objects : M.line list list) : M.line list =
   done;
   let kept = Array.map fst pieces in
   let rec keep i =
-    snd pieces.(i) |> List.iter (fun (it : M.line) -> match it with
+    snd pieces.(i) |> List.iter (fun (it : E.item) -> match it with
       | Chunk (_, relocs) ->
           List.iter (fun ((_, _, t) : int * M.place * M.target) ->
             match (match t with Name l -> Hashtbl.find_opt where l
@@ -144,19 +144,19 @@ let sweep (objects : M.line list list) : M.line list =
  * rounded the data to the PDP-11's 8 KB). One SectionData is left
  * between them, where layout notes the data's start; with no data,
  * none, and no rounding (a hand-written .s, all text) *)
-let gather (items : M.line list) : M.line list =
+let gather (items : E.item list) : E.item list =
   let text = ref [] and data = ref [] and in_data = ref false in
   let add it = if !in_data then data := it :: !data else text := it :: !text in
-  List.iter (fun (it : M.line) ->
+  List.iter (fun (it : E.item) ->
     match it with
-    | SectionCode -> in_data := false; add (M.Align 4)
-    | SectionData -> in_data := true; add (M.Align 4)
+    | E.SectionCode -> in_data := false; add (E.Align 4)
+    | E.SectionData -> in_data := true; add (E.Align 4)
     | it -> add it) items;
   (* (an empty data is the Align 4 its SectionData added) *)
   let data = List.rev !data in
-  if List.for_all (fun (it : M.line) -> it = M.Align 4) data then
+  if List.for_all (fun (it : E.item) -> it = E.Align 4) data then
     List.rev !text
-  else List.rev !text @ [ M.Align 4096; M.SectionData ] @ data
+  else List.rev !text @ [ E.Align 4096; E.SectionData ] @ data
 
 (* the first pass: each item its address, each label its own (and the
  * labels in their order, which is their addresses'), and where the data
@@ -164,31 +164,28 @@ let gather (items : M.line list) : M.line list =
 type layout = {
   labels : (E.label, address) Hashtbl.t;
   order : (E.label * address) list;
-  placed : (address * M.line) list;
+  placed : (address * E.item) list;
   data_at : address;
 }
 
-let layout (items : M.line list) : layout =
+let layout (items : E.item list) : layout =
   let labels = Hashtbl.create 64 and order = ref [] in
   let pc = ref 0 and placed = ref [] and data_at = ref 0 in
-  items |> List.iter (fun (it : M.line) ->
+  items |> List.iter (fun (it : E.item) ->
     match it with
     (* (a label defined twice: sweep, before, said so) *)
-    | Label l ->
+    | E.Label l ->
         Hashtbl.replace labels l !pc;
         order := (l, !pc) :: !order
-    | Align n ->
+    | E.Align n ->
         let a = (!pc + n - 1) / n * n in
-        placed := (!pc, M.Space (a - !pc)) :: !placed;
+        placed := (!pc, E.Space (a - !pc)) :: !placed;
         pc := a
-    | Space n -> placed := (!pc, it) :: !placed; pc := !pc + n
+    | E.Space n -> placed := (!pc, it) :: !placed; pc := !pc + n
     | Chunk (s, _) ->
         placed := (!pc, it) :: !placed; pc := !pc + String.length s
-    | SectionData -> data_at := !pc
-    | Piece | SectionCode -> ()
-    (* (one type for lines and objects: an instruction or a datum not
-     * encoded is not an object's, which tiny-as's are) *)
-    | _ -> M.error ("not an object's line: " ^ String.trim (M.print_line it)));
+    | E.SectionData -> data_at := !pc
+    | E.Piece | E.SectionCode -> ());
   { labels; order = List.rev !order; placed = List.rev !placed;
     data_at = !data_at }
 
@@ -200,7 +197,7 @@ let get_word (s : bytes) (off : int) : M.instr_word =
 (* a word put at off, its bytes libmach's: an address, an instruction's
  * word, a header's number, each 32 bits *)
 let set_word (s : bytes) (off : int) (w : M.word) : unit =
-  Bytes.blit_string (M.word_bytes w) 0 s off 4
+  Bytes.blit_string (E.word_bytes w) 0 s off 4
 
 (* a word with an address, or what an address makes, in its place: the
  * whole word, or the instruction made again with it as its immediate,
@@ -233,7 +230,7 @@ type linked = {
   data_start : address;
 }
 
-let link (objects : M.line list list) : linked =
+let link (objects : E.obj list) : linked =
   let lay = layout (gather (sweep (List.map sectioned objects))) in
   let resolve (t : M.target) : address =
     match t with
@@ -245,9 +242,9 @@ let link (objects : M.line list list) : linked =
   (* a target as an error says it *)
   let said (t : M.target) =
     match t with Name l -> l | Address n -> M.hex n in
-  lay.placed |> List.iter (fun ((a, it) : address * M.line) ->
+  lay.placed |> List.iter (fun ((a, it) : address * E.item) ->
     match it with
-    | Space n -> Buffer.add_string b (String.make n '\000')
+    | E.Space n -> Buffer.add_string b (String.make n '\000')
     | Chunk (s, relocs) ->
         let s = Bytes.of_string s in
         List.iter (fun (off, k, t) ->

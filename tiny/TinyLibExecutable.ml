@@ -9,15 +9,101 @@ module M = TinyLibMachine
 (* The objects *)
 (*****************************************************************************)
 
+(* (tiny-ml's; ppx_deriving and mini-ml derive the real one, after it) *)
+let show_item _ = "NO DERIVING"
+[@@warning "-32"]
+
+(* See TinyLibExecutable.mli *)
+type reloc = int * M.place * M.target
+[@@deriving show]
+
+type item =
+  | Chunk of string * reloc list
+  | Label of M.sym
+  | Align of int
+  | Space of int
+  | Piece
+  | SectionCode
+  | SectionData
+[@@deriving show]
+
+type obj = item list
+
+
+(* a word's bytes, the low first: the memory's order *)
+let word_bytes (w : M.word) : string =
+  String.init 4 (fun i ->
+    Char.chr
+      (Int32.to_int
+         (Int32.logand (Int32.shift_right_logical w (8 * i))
+            (Int32.of_int 0xff))))
+
+(* instructions' words, and the places in them the link fills *)
+let code (is : M.instr list) (relocs : reloc list) : item =
+  Chunk
+    (String.concat ""
+       (List.map (fun i -> word_bytes (Int32.of_int (M.encode i))) is),
+     relocs)
+
+(* a number of 16 bits, li's in one instruction, else its two halves; a
+ * word is signed, so a compiler's 0xfffffff0 is -16, one instruction *)
+let small (v : M.word) : bool =
+  Int32.compare v (Int32.of_int (-32768)) >= 0
+  && Int32.compare v (Int32.of_int 32767) <= 0
+let half (v : M.word) (shift : int) : int =
+  Int32.to_int
+    (Int32.logand (Int32.shift_right_logical v shift) (Int32.of_int 0xffff))
+
+let assemble_line (l : M.line) : item =
+  let to_ s k = [ (0, k, M.Name s) ] in
+  match l with
+  | M.Instr i -> code [ i ] []
+  | M.Instr_at (i, k, t) -> code [ i ] [ (0, k, t) ]
+  | M.Machine m ->
+      Chunk (word_bytes (Int32.of_int (M.encode_machine m)), [])
+  | M.Li (d, v) when small v ->
+      code [ M.Alui (M.Add, d, 0, Int32.to_int v) ] []
+  | M.Li (d, v) ->
+      code [ M.Lui (d, half v 16); M.Alui (M.Or, d, d, half v 0) ] []
+  | M.La (d, s) ->
+      code [ M.Lui (d, 0); M.Alui (M.Or, d, d, 0) ]
+        [ (0, M.Hi, M.Name s); (4, M.Lo, M.Name s) ]
+  | M.Mov (d, a) -> code [ M.Alui (M.Add, d, a, 0) ] []
+  | M.Call s -> code [ M.Jal (M.lr, 0) ] (to_ s M.Pc)
+  | M.Jump s -> code [ M.Jal (0, 0) ] (to_ s M.Pc)
+  | M.Branch_to (c, d, a, s) -> code [ M.Branch (c, d, a, 0) ] (to_ s M.Pc)
+  | M.Ret -> code [ M.Jalr (0, M.lr, 0) ] []
+  | M.Bytes bs ->
+      Chunk
+        (String.concat "" (List.map (fun b -> String.make 1 (Char.chr b)) bs),
+         [])
+  | M.Ascii s -> Chunk (s, [])
+  | M.Word v -> Chunk (word_bytes v, [])
+  | M.Word_sym s -> Chunk (word_bytes Int32.zero, to_ s M.Full)
+  (* the lines the link places by, as they are *)
+  | M.Label s -> Label s
+  | M.Align n -> Align n
+  | M.Space n -> Space n
+  | M.Piece -> Piece
+  | M.SectionCode -> SectionCode
+  | M.SectionData -> SectionData
+
+(* each file on a word's boundary: one may end with bytes, the next
+ * begin with code *)
+let of_items (items : item list) : obj = Align 4 :: items
+
+let assemble (lines : M.line list) : obj =
+  of_items (List.map assemble_line lines)
+
 (* does s start with m *)
 let starts s m = String.length s >= String.length m
                  && String.sub s 0 (String.length m) = m
 
 (* (Marshal's bytes after it: tiny-ml's Marshal stops the program on
  * bytes it cannot read, so another file is said not an object first.
- * 3: an object is lines, the assembly's type; an older object is
- * refused, not misread) *)
-let magic = "tiny-object 4\n"
+ * 5: an object is items, no longer the assembly's lines; an older
+ * object is refused, not misread) *)
+let magic = "tiny-object 5\n"
 
 (* A marshalled value's bytes, the same whichever Marshal wrote them.
  * OCaml 5's sets two bits, a block's colour for its collector, in the
@@ -68,7 +154,7 @@ let plain (s : Common.blob) : Common.blob =
 (* where the line of the compile's flags ends *)
 let flags_line (s : string) : int =
   if not (starts s magic) then
-    M.error "not an object of this tiny-as's (tiny-object 4): rebuild it";
+    M.error "not an object of this tiny-as's (tiny-object 5): rebuild it";
   match String.index_from_opt s (String.length magic) '\n' with
   | Some i -> i
   | None -> M.error "an object cut short"
@@ -76,10 +162,10 @@ let flags_line (s : string) : int =
 module Object = struct
   (* (the compile's flags a line after the magic one, a word each: the
    * names have no blank) *)
-  let encode (flags : string list) (lines : M.obj) : Common.blob =
+  let encode (flags : string list) (items : obj) : Common.blob =
     magic ^ String.concat " " flags ^ "\n"
-    ^ plain (Marshal.to_string lines [ Marshal.No_sharing ])
-  let decode (s : Common.blob) : M.obj =
+    ^ plain (Marshal.to_string items [ Marshal.No_sharing ])
+  let decode (s : Common.blob) : obj =
     Marshal.from_string s (flags_line s + 1)
   let flags (s : Common.blob) : string list =
     let n = String.length magic in

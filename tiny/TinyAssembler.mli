@@ -19,8 +19,8 @@
  * - the words of the instructions, which this file makes;
  * - the lines that a text is parsed into (parse() below is the only
  *   code that reads assembly text); the compilers make the same lines;
- * - their encoding, TinyLibMachine.assemble(), which the compilers call
- *   directly.
+ * - their encoding into an object, TinyLibExecutable.assemble() (its
+ *   .mli has that part), which the compilers call directly.
  * So this program is only for assembly written by hand: the kernel's
  * kentry.s, the runtime's start.s, the steps, the tests.
  *
@@ -122,7 +122,7 @@
  *
  * twist:
  * {b The compilers write no assembly text.} tiny-cc and tiny-ml make
- * TinyLibMachine's lines and hand them to TinyLibMachine.assemble(),
+ * TinyLibMachine's lines and hand them to TinyLibExecutable.assemble(),
  * the encoder tiny-as calls too, then write the object themselves.
  * mini-ml prints its assembly as text and calls mini-asm's parser on
  * it (in its own process, no file between): a printer and a parser
@@ -177,7 +177,7 @@ type caps = < Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr >
  *       | opened    Chan.i
  *       | read      program: the parsed lines, each with its line's
  *       |           number (from parse())
- *       | assemble  TinyLibMachine.obj, the object
+ *       | assemble  TinyLibExecutable.obj, the object
  *       | write     Chan.o, marshalled
  *     x.o
  *
@@ -203,27 +203,15 @@ type program = (TinyLibMachine.line * int) list
 val read : Chan.i -> program
 
 (* [assemble file prog] turns a program into an object
- * (TinyLibMachine.obj): one list of lines in the file's order, with an
- * Align 4 first (TinyLibMachine.assemble()), where each instruction and
- * each piece of data has become a Chunk, its bytes, with a reloc where
- * a label's address goes. A Label, an Align, a Space or a section stays
- * as it is, because the link places them. The lines' numbers only serve the
- * errors, which say "file:n: ...". So
- *
- *     (Label "loop", 3); (Instr (addi r1, r1, -1), 3);
- *     (Branch_to (bne r1, r0, "loop"), 4)
- *
- * becomes
- *
- *     Align 4; Label "loop"; Chunk (the word 1111ffff, no reloc);
- *     Chunk (the word 31100000, (0, Pc, Name "loop"))
- *
- * and the link writes the branch's offset into the second word's 0. *)
-val assemble : Fpath.t -> program -> TinyLibMachine.obj
+ * (TinyLibExecutable.obj, which has an example): each line assembled
+ * by TinyLibExecutable.assemble_line(), in the file's order, after an
+ * Align 4. The lines' numbers only serve the errors, which say
+ * "file:n: ...". *)
+val assemble : Fpath.t -> program -> TinyLibExecutable.obj
 
 (* The object is marshalled by TinyLibExecutable.Object.encode(), which
  * is the form tiny-ld reads. *)
-val write : Chan.o -> TinyLibMachine.obj -> unit
+val write : Chan.o -> TinyLibExecutable.obj -> unit
 
 (* The arguments start with the program's name; -h tells how. *)
 val main : < caps; .. > -> string array -> Exit.t

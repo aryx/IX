@@ -127,7 +127,7 @@ let main (caps : < Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr; .. >)
             (Parser.declaration ())
         done;
         let lines = List.rev_append !code (M.SectionData :: List.rev !data) in
-        (* an object (TinyLibMachine.assemble()), or a text: -S's lines,
+        (* an object (TinyLibExecutable.assemble()), or a text: -S's lines,
          * -ir's code *)
         let made =
           if !ir_only then Buffer.contents ir
@@ -136,7 +136,7 @@ let main (caps : < Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr; .. >)
             (* (its -I's in the object, what reading its source needs) *)
             E.Object.encode
               (List.map (fun d -> "-I" ^ Fpath.to_string d) !incl)
-              (M.assemble lines) in
+              (E.assemble lines) in
         (match !output with
          | None when !text || !ir_only -> TSys.print caps made
          | o ->

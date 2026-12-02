@@ -302,21 +302,21 @@ let read (chan : Chan.i) : program =
 
 (* The assembling itself is not here but in a library: an assembler's
  * main code, a line turned into its words, is
- * TinyLibMachine.assemble_line(), and the object is
- * TinyLibMachine.assemble(), which takes each line through it. tiny-cc
- * and tiny-ml call assemble() too, on the lines they make, with no text
- * between (the twist in TinyAssembler.mli); tiny-as is only the one
- * that reads text. It assembles each line first so that an error is
- * said with its file and line; assemble() then finds them assembled,
- * as Chunks it leaves as they are, and adds the Align 4. *)
-let assemble (file : Fpath.t) (prog : program) : M.obj =
+ * TinyLibExecutable.assemble_line(), and the object is
+ * TinyLibExecutable.assemble(), which takes each line through it.
+ * tiny-cc and tiny-ml call assemble() too, on the lines they make, with
+ * no text between (the twist in TinyAssembler.mli); tiny-as is only the
+ * one that reads text. It assembles each line itself so that an error
+ * is said with its file and line, then makes the object of the items
+ * (of_items(), which adds the Align 4). *)
+let assemble (file : Fpath.t) (prog : program) : E.obj =
   prog
   |> List.map (fun (l, n) ->
-       try M.assemble_line l with M.Error e -> at (Fpath.to_string file) n e)
-  |> M.assemble
+       try E.assemble_line l with M.Error e -> at (Fpath.to_string file) n e)
+  |> E.of_items
 
 (* the object written, marshalled (TinyLibExecutable.Object.encode()) *)
-let write (chan : Chan.o) (items : M.obj) : unit =
+let write (chan : Chan.o) (items : E.obj) : unit =
   Out_channel.output_string chan.oc (E.Object.encode [] items)
 
 (*****************************************************************************)

@@ -3,7 +3,8 @@
  * the debuggers and nm share (principia's debuggers/libmach: decoding
  * instructions, the format of executables, the symbol tables): its
  * instructions' part; the files, the objects, the archives and the
- * symbols, are TinyLibExecutable's. This module has three parts:
+ * symbols, are TinyLibExecutable's, and so is assembling the lines
+ * into an object. This module has two parts:
  *
  *     the instructions     instr, and their words: encode, decode, and
  *                          their text and listing (tiny-cpu -l, debug)
@@ -11,10 +12,6 @@
  *                          (TinyC/Machine.ml, TinyML/Machine.ml) and
  *                          that tiny-as parses; print_line gives its
  *                          text (-S)
- *     the lines assembled  assemble: what the compilers and tiny-as
- *                          write in an object
- *                          (TinyLibExecutable.Object.encode())
- *                          and tiny-ld reads
  *
  * TinyMachine/TinyMachineCPU.mli says what each instruction does and
  * why the machine is made so; what this file needs of it is below,
@@ -154,31 +151,8 @@ val hex : int -> string               (* 0x1f *)
 (* The lines of assembly *)
 (*****************************************************************************)
 
-(* Where the linker fills the 0 the assembler left, with msg a label
- * that the link puts at 0x12345678:
- *
- *     the assembly     the words, with 0s       the place, and its 0
- *     la r1, msg       lui r1, 0                Hi    0x1234, the high half
- *                      ori r1, r1, 0            Lo    0x5678, the low half
- *     call f           jal lr, 0                Pc    the words from the
- *     beq r1, zero, f  beq r1, zero, 0                next instruction to f
- *     ldw r1, x(r2)    ldw r1, 0(r2)            Abs   x, in the 16 bits of
- *                                                     the immediate
- *     .word msg        0                        Full  0x12345678, all 32
- *                                                     bits of the word
- *)
-type place = Full | Abs | Hi | Lo | Pc
-
-(* a label's name (TinyLibExecutable.label, as the objects and the
- * executables say it) *)
-type sym = string
-
-(* For a branch to an Address, the link writes the offset to it. *)
-type target = Name of sym | Address of int
-
-(* An offset in a chunk's bytes, its kind of place, and what goes
- * there. *)
-type reloc = int * place * target
+type sym = string  (* a label's name, TinyLibExecutable.label *)
+[@@deriving show]
 
 (* A line of assembly, as a compiler makes it or the assembler reads it,
  * and its text:
@@ -195,16 +169,18 @@ type reloc = int * place * target
  *     Machine (Csrr (1, 0))                  csrr r1, status
  *     Word_sym "f.s1"                        .word f.s1
  *
- * An instruction that refers to a label, whose address the link
- * chooses, says where it goes: Instr_at, la, call, j or Branch_to.
- *
- * An object is lines too, once they are encoded: Chunks of bytes, with
- * a reloc where an operand is a label, and the lines by which the link
- * places things (Label, Align, Space, Piece and the sections). *)
+ * Assembling a line (TinyLibExecutable.assemble_line()) gives the
+ * object's item: the words of an instruction or the bytes of a datum,
+ * or, for the last group, the same line, which the link places. *)
 type line =
+  (* the machine's instructions, each one word *)
   | Instr of instr
   | Instr_at of instr * place * target  (* with 0 where the link writes *)
   | Machine of machine_instr
+
+  (* the assembly's alone: the pseudo-instructions, which stand for one
+   * or two of the machine's (li of a number that fits 16 bits is one
+   * addi, of a larger one lui and ori; ret is jalr zero, lr, 0)... *)
   | Li of reg * word
   | La of reg * sym                   (* a label's address *)
   | Mov of reg * reg                  (* d, a *)
@@ -212,49 +188,49 @@ type line =
   | Jump of sym                       (* j *)
   | Branch_to of cmp * reg * reg * sym
   | Ret
-  | Label of sym                      (* an address the link chooses *)
-  | Align of int                      (* kept in an object: the padding
-                                       * depends on the final address *)
-  | Space of int                      (* zeros *)
+  (* ... and the data, which become their bytes *)
   | Bytes of int list
   | Ascii of string                   (* .ascii, or .asciz with its 0 *)
   | Word of word                      (* .word of a number *)
   | Word_sym of sym                   (* .word of a label's address *)
+
+  (* what the object keeps as it is, for the link: an address is only
+   * known once every object is placed *)
+  | Label of sym                      (* an address the link chooses *)
+  | Align of int                      (* the padding depends on the
+                                       * final address *)
+  | Space of int                      (* zeros *)
   | Piece
       (* .piece: the link leaves out what follows, up to the next piece,
        * when nothing reaches it (tiny-ml's functions and static
        * blocks) *)
   | SectionCode                       (* .text *)
   | SectionData                       (* .data *)
-  | Chunk of string * reloc list      (* bytes in memory order *)
+
+(* Where a label's address goes. The assembler cannot know it: the link
+ * chooses the addresses, once it has every object. So the assembler
+ * writes 0 there, and the object says the place, its kind (how the
+ * address is put in the word) and its target; the link fills it. With
+ * msg a label that the link puts at 0x12345678:
+ *
+ *     the assembly     the words, with 0s       the place, and its 0
+ *     la r1, msg       lui r1, 0                Hi    0x1234, the high half
+ *                      ori r1, r1, 0            Lo    0x5678, the low half
+ *     call f           jal lr, 0                Pc    the words from the
+ *     beq r1, zero, f  beq r1, zero, 0                next instruction to f
+ *     ldw r1, x(r2)    ldw r1, 0(r2)            Abs   x, in the 16 bits of
+ *                                                     the immediate
+ *     .word msg        0                        Full  0x12345678, all 32
+ *                                                     bits of the word
+ *
+ * Five kinds are enough because every immediate is the low 16 bits of
+ * its word (above). *)
+and place = Full | Abs | Hi | Lo | Pc
+
+(* For a branch to an Address, the link writes the offset to it. *)
+and target = Name of sym | Address of int
+[@@deriving show]  (* TinyLibExecutable.show_item() prints with them *)
 
 (* The text of a line, with its newline; an instruction or a directive
  * comes after a tab. *)
 val print_line : line -> string
-
-(*****************************************************************************)
-(* The lines assembled *)
-(*****************************************************************************)
-
-(* A line becomes a Chunk, its bytes, with a reloc where a label's
- * address goes: a pseudo-instruction (li, la, call, j, mov, ret) as the
- * machine's instructions it stands for, each one's word by encode, the
- * data (.word, .byte, .ascii) as its bytes. A label or an alignment
- * stays, as the link does them (an alignment depends on the address,
- * not the place in the file). Raises Error when an operand does not
- * fit its field. *)
-val assemble_line : line -> line
-
-(* An object: the lines once encoded, each instruction and each piece of
- * data a Chunk, with the Labels, Aligns, Spaces and sections the link
- * places. assemble makes one, TinyLibExecutable.Object.encode() marshals it,
- * and tiny-ld links several. *)
-type obj = line list
-
-(* Encodes each line, after an Align 4, so that a file starts on a word
- * whatever the previous one ended with. *)
-val assemble : line list -> obj
-
-(* The low byte comes first, as in memory. *)
-val word_bytes : word -> string
-val show_line : line -> string        (* as OCaml writes it, for -debug *)

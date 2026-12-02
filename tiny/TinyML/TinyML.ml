@@ -452,11 +452,11 @@ let main (caps : < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stdout;
       TinyLibSystem.with_open_out caps
         (fun (ch : Chan.o) -> Out_channel.output_string ch.oc s) f
     with Failure m -> raise (File_error m) in
-  (* the lines as an object (TinyLibMachine.assemble()), or as their
+  (* the lines as an object (TinyLibExecutable.assemble()), or as their
    * text (-S) *)
   let made (ls : TinyLibMachine.line list) =
     if !text then String.concat "" (List.map TinyLibMachine.print_line ls)
-    else TinyLibExecutable.Object.encode [] (TinyLibMachine.assemble ls) in
+    else TinyLibExecutable.Object.encode [] (TinyLibExecutable.assemble ls) in
   (* x.ml's x.o here (x.s by -S); a whole program's after its first
    * .ml, main.o when it has none *)
   let named f = Fpath.set_ext (if !text then ".s" else ".o") (Fpath.base f) in

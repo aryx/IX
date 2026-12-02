@@ -121,7 +121,7 @@
  (wrapped false)
  (modules TinyLibMachine TinyLibExecutable)
  (libraries ix_common)
- ; (the objects' show_line, tiny-ld -debug's)
+ ; (the objects' show_item, tiny-ld -debug's)
  (preprocess (pps ppx_deriving.show)))
 
 ; TinyLibDraw.ml, a program's side of tiny-kernel's drawing: its messages

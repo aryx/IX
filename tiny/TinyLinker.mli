@@ -34,13 +34,13 @@
  * number. And there is no entry point in the header, unlike Plan 9's
  * and Unix's a.out: a program starts at 0.
  *
- * It makes several passes over the lines of the objects
- * (TinyLibMachine.line#, as tiny-as and the compilers assembled them),
+ * It makes several passes over the items of the objects
+ * (TinyLibExecutable.item#, as tiny-as and the compilers assembled them),
  * in the order of the command line, one function each, declared below
  * in that order:
  *
  *     a.o lib.a ...    the files, an archive's members each an object
- *        | read        each object's lines: labels, alignments, Chunks
+ *        | read        each object's items: labels, alignments, Chunks
  *        |             of bytes with their relocs, zeros (-debug
  *        |             prints them)
  *        | sectioned   each piece of an object marked with its section
@@ -154,10 +154,10 @@ type caps = < Cap.open_in; Cap.open_out; Cap.cwd; Cap.stdout; Cap.stderr >
 type address = int     (* in memory, an offset in the image too *)
 
 (* An object read: its name (x.o, or an archive's member's) and its
- * lines. *)
+ * items. *)
 type input = {
   name : string;
-  obj : TinyLibMachine.obj;
+  obj : TinyLibExecutable.obj;
   (* for -map's manifest: how it was taken (given, or a member of which
    * archive), and the flags its compile was given (tiny-cc's -I) *)
   taken : TinyLibExecutable.taken;
@@ -166,45 +166,43 @@ type input = {
 
 (* [read chan]: the objects of a file, one, or an archive's members in
  * its order, as if each were given (a library: none left out, sweep
- * does that). Each line is printed with -debug; an error names the file
+ * does that). Each item is printed with -debug; an error names the file
  * (Chan.origin). *)
 val read : Chan.i -> input list
 
-(* [sectioned lines]: an object's lines, each piece starting with the
+(* [sectioned items]: an object's items, each piece starting with the
  * section it is in (an object starts in the text, and a piece goes on
  * in its object's section), so that sweep keeps or drops a piece whole,
  * with its section. *)
-val sectioned : TinyLibMachine.line list -> TinyLibMachine.line list
+val sectioned : TinyLibExecutable.item list -> TinyLibExecutable.item list
 
-(* [sweep objects]: the objects' lines, without the pieces nothing
- * reaches. A piece is what follows a Piece line (tiny-ml's: a function,
+(* [sweep objects]: the objects' items, without the pieces nothing
+ * reaches. A piece is what follows a Piece item (tiny-ml's: a function,
  * a static block) up to the next one, or the object's end; an object
  * without one is one piece, kept, as is what comes before an object's
  * first Piece. A piece is kept when a kept one names one of its labels.
  * Each piece kept starts on a word. Raises TinyLibMachine.Error on a
  * label defined twice. *)
-val sweep : TinyLibMachine.line list list -> TinyLibMachine.line list
+val sweep : TinyLibExecutable.obj list -> TinyLibExecutable.item list
 
-(* [gather lines]: the text first, then the data from the next 4 KB (a
+(* [gather items]: the text first, then the data from the next 4 KB (a
  * page: the kernel's segments), Unix's 0410; a SectionData left between
  * them, where layout notes the data's start. With no data (a
  * hand-written .s), the text alone, not rounded. *)
-val gather : TinyLibMachine.line list -> TinyLibMachine.line list
+val gather : TinyLibExecutable.item list -> TinyLibExecutable.item list
 
-(* The first pass: each line placed at its address, each label its own,
+(* The first pass: each item placed at its address, each label its own,
  * and the labels in their order, which is their addresses'; where the
  * data starts (0: no data). *)
 type layout = {
   labels : (TinyLibExecutable.label, address) Hashtbl.t;
   order : (TinyLibExecutable.label * address) list;
-  placed : (address * TinyLibMachine.line) list;
+  placed : (address * TinyLibExecutable.item) list;
   data_at : address;
 }
 
-(* [layout lines]: an Align becomes the Space it takes; a line that is
- * not an object's (an instruction not assembled) raises
- * TinyLibMachine.Error. *)
-val layout : TinyLibMachine.line list -> layout
+(* [layout items]: an Align becomes the Space it takes. *)
+val layout : TinyLibExecutable.item list -> layout
 
 (* [fill word_bytes off kind pc v] puts the address v, or what it makes
  * by kind, in the word at off of a Chunk's bytes, the word at pc in the
@@ -239,7 +237,7 @@ type linked = {
  * puts _start at 0, its 8 bytes, then main at 8; fill writes into the
  * jal at 0 the words from the next instruction to main, (8 - 4) / 4 =
  * 1. The image is the 8 bytes then main's. *)
-val link : TinyLibMachine.obj list -> linked
+val link : TinyLibExecutable.obj list -> linked
 
 (* Raw_exe (-raw), the image alone, no header, is for tiny-cpu and
  * tiny-machine. Texe n is a texe for tiny-kernel that asks for n bytes

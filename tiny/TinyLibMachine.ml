@@ -218,31 +218,16 @@ let machine_text (m : machine_instr) =
 (* The lines of assembly *)
 (*****************************************************************************)
 
-(* (tiny-ml's; ppx_deriving and mini-ml derive the real one, after it) *)
-let show_line _ = "NO DERIVING"
-[@@warning "-32"]
-
 type sym = string
 [@@deriving show]
 
-(* where a label's address goes in an instruction or a word, and what
- * goes there (TinyLibMachine.mli has them by example). Full, all 32
- * bits of a word *)
-type place = Full | Abs | Hi | Lo | Pc
-[@@deriving show]
-type target = Name of sym | Address of int
-[@@deriving show]
-
-(* an offset in a chunk's bytes, its kind, what goes there *)
-type reloc = int * place * target
-[@@deriving show]
-
-(* (TinyLibMachine.mli says each; the object's lines are the last ones,
- * Chunk and those it shares with the assembly) *)
+(* (TinyLibMachine.mli says each, in its three groups; place and target
+ * after line, as there) *)
 type line =
   | Instr of instr
   | Instr_at of instr * place * target
   | Machine of machine_instr
+
   | Li of reg * word
   | La of reg * sym
   | Mov of reg * reg
@@ -250,21 +235,25 @@ type line =
   | Jump of sym
   | Branch_to of cmp * reg * reg * sym
   | Ret
-  | Label of sym
-  | Align of int
-  | Space of int
   | Bytes of int list
   | Ascii of string
   | Word of word
   | Word_sym of sym
+
+  | Label of sym
+  | Align of int
+  | Space of int
   | Piece
   | SectionCode
   | SectionData
-  | Chunk of string * reloc list
+
+(* where a label's address goes in an instruction or a word, and what
+ * goes there (TinyLibMachine.mli has them by example). Full, all 32
+ * bits of a word *)
+and place = Full | Abs | Hi | Lo | Pc
+and target = Name of sym | Address of int
 [@@deriving show]
 
-(* See TinyLibMachine.mli *)
-type obj = line list
 
 (* (a register by its name) *)
 let reg = reg_name
@@ -316,70 +305,3 @@ let print_line (l : line) =
   | Piece -> ins ".piece"
   | SectionCode -> ins ".text"
   | SectionData -> ins ".data"
-
-  (* an object's bytes are not assembly again: their size and their
-   * places, for a reader (tiny-ld -debug shows them whole) *)
-  | Chunk (b, places) ->
-      ins (";\t" ^ string_of_int (String.length b) ^ " bytes, "
-           ^ string_of_int (List.length places) ^ " places")
-
-(*****************************************************************************)
-(* The lines assembled *)
-(*****************************************************************************)
-
-(* a word's bytes, the low first: the memory's order *)
-let word_bytes (w : word) =
-  String.init 4 (fun i ->
-    Char.chr
-      (Int32.to_int
-         (Int32.logand (Int32.shift_right_logical w (8 * i))
-            (Int32.of_int 0xff))))
-
-(* instructions' words, and the places in them the link fills *)
-let code (is : instr list) relocs : line =
-  Chunk
-    (String.concat ""
-       (List.map (fun i -> word_bytes (Int32.of_int (encode i))) is),
-     relocs)
-
-(* a number of 16 bits, li's in one instruction, else its two halves; a
- * word is signed, so a compiler's 0xfffffff0 is -16, one instruction *)
-let small (v : word) =
-  Int32.compare v (Int32.of_int (-32768)) >= 0
-  && Int32.compare v (Int32.of_int 32767) <= 0
-let half (v : word) shift =
-  Int32.to_int
-    (Int32.logand (Int32.shift_right_logical v shift) (Int32.of_int 0xffff))
-
-let assemble_line (l : line) : line =
-  let to_ s k = [ (0, k, Name s) ] in
-  match l with
-  | Instr i -> code [ i ] []
-  | Instr_at (i, k, t) -> code [ i ] [ (0, k, t) ]
-  | Machine m -> Chunk (word_bytes (Int32.of_int (encode_machine m)), [])
-  | Li (d, v) when small v ->
-      code [ Alui (Add, d, 0, Int32.to_int v) ] []
-  | Li (d, v) -> code [ Lui (d, half v 16); Alui (Or, d, d, half v 0) ] []
-  | La (d, s) ->
-      code [ Lui (d, 0); Alui (Or, d, d, 0) ]
-        [ (0, Hi, Name s); (4, Lo, Name s) ]
-  | Mov (d, a) -> code [ Alui (Add, d, a, 0) ] []
-  | Call s -> code [ Jal (lr, 0) ] (to_ s Pc)
-  | Jump s -> code [ Jal (0, 0) ] (to_ s Pc)
-  | Branch_to (c, d, a, s) -> code [ Branch (c, d, a, 0) ] (to_ s Pc)
-  | Ret -> code [ Jalr (0, lr, 0) ] []
-  | Bytes bs ->
-      Chunk
-        (String.concat "" (List.map (fun b -> String.make 1 (Char.chr b)) bs),
-         [])
-  | Ascii s -> Chunk (s, [])
-  | Word v -> Chunk (word_bytes v, [])
-  | Word_sym s -> Chunk (word_bytes Int32.zero, to_ s Full)
-  (* the lines the link places by, and a chunk, already encoded *)
-  | Label _ | Align _ | Space _ | Piece | SectionCode | SectionData
-  | Chunk _ -> l
-
-(* each file on a word's boundary: one may end with bytes, the next
- * begin with code *)
-let assemble (lines : line list) : line list =
-  Align 4 :: List.map assemble_line lines

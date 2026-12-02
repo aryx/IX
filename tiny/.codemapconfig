@@ -97,7 +97,7 @@ local prog(name, file, core) = chain(name, [
       ],
       related: ['tests/TinyShell_test.sh', '../shell/'],
     },
-    'TinyShell.mli': { digest: '383f1a73472c',
+    'TinyShell.mli': { digest: 'c22ff53df676',
       summary: "tiny-shell's language by example, and how a line becomes a tree, then processes.",
     },
     'TinyEditorLine.ml': { digest: 'fd97f012b01e',

@@ -189,6 +189,19 @@ val matches : string -> string -> bool
 val source : < caps; .. > -> string -> unit
 
 (* The program. -h prints the language by example, and -debug prints
- * the tree of each command. *)
+ * the tree of each command.
+ *
+ * Cap.env is for the environment and for $pid, the shell's process
+ * id. Each variable of the environment becomes a shell variable (its
+ * words separated by \001, rc's way of passing a list). The shell
+ * itself reads only two of them:
+ * - $PATH, the directories (separated by :) where a command's name is
+ *   looked for, unless the name has a /;
+ * - $HOME, where cd goes without an argument.
+ * The others are only passed on: the variables are the environment of
+ * a program the shell runs by exec. On a Unix host the environment is
+ * the one the shell was started with. tiny-kernel has none:
+ * TinyLibSystem gives a PATH alone, /bin, so there a cd without an
+ * argument has no $HOME and fails. *)
 val main :
   < caps; Cap.stdin; Cap.signal; Cap.env; .. > -> string array -> Exit.t

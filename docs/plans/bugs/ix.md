@@ -741,3 +741,19 @@ inline it. Reproduce: rm -rf _mk/7/kernels/singularity; mini-mk;
 cp p_init.img a; touch mkfile; mini-mk; cmp a p_init.img. Fixed: the
 rule after $D/Sip.$O; from nothing, all 13 images the bytes of a build
 again.
+
+## TinyLibCore's Int64.of_string_opt: "_1" a number (2026-12-02, fixed)
+
+Found reading the parser before tiny-as's numbers move to it (the
+author: "fix the Int64 bug first in its own commit"). OCaml reads an
+underscore in a number only after a digit: `Int64.of_string_opt "_1"`,
+`"_"`, `"-_1"` and `"0x_1"` are None. TinyLibCore's skipped an
+underscore anywhere, so on tiny-machine `"_"` was 0 and `"_1"` 1, where
+the same program built by OCaml said None: an assembler reading its
+operands so would take a label `_1` for the number 1 on the machine
+only. Reproduce: in tests/TinyLibCore_tests/std.ml, Int64.of_string_opt
+of "_1", run by TinyLibCore_test.sh (tiny-ml) and by ocaml. Fixed: a
+digit first, after the sign and the base; std.ml has the six cases.
+
+Not fixed, seen then: TinyLibCore's int_of_string reads no underscore
+at all (`"1_0"` is None, OCaml's 10).

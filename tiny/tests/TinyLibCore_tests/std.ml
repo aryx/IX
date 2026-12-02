@@ -250,12 +250,14 @@ let () =
         "-9223372036854775808"; "0x8000000000000000"; "0o17"; "0b101"; "1_000" ] in
   List.iter i64 vs; print_newline ();
   (* of_string_opt at the edges: a decimal past the signed range, the
-   * other bases past 64 bits, digits not of the base *)
+   * other bases past 64 bits, digits not of the base, an underscore
+   * first (no number) or later (skipped) *)
   List.iter (fun s ->
       match Int64.of_string_opt s with Some x -> i64 x | None -> str "none")
     [ "9223372036854775808"; "-9223372036854775809"; "99999999999999999999999";
       "0xffffffffffffffff"; "0x10000000000000000"; "0o1777777777777777777777";
-      "0o2000000000000000000000"; "0b2"; "12a"; ""; "-" ];
+      "0o2000000000000000000000"; "0b2"; "12a"; ""; "-";
+      "_"; "_1"; "-_1"; "0x_1"; "1_"; "1__0" ];
   print_newline ();
   List.iter (fun a -> List.iter (fun b ->
     i64 (Int64.add a b); i64 (Int64.sub a b); i64 (Int64.mul a b);

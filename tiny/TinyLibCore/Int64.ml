@@ -169,7 +169,9 @@ let of_string_opt s =
       let d = digit s.[j] in
       if d >= base || not (fits x) then None
       else go (j + 1) (add (mul x (of_int base)) (of_int d)) in
-  if i >= n then None
+  (* (a digit first, after the sign and the base: OCaml's "_1" and
+   * "0x_1" are no number, and an assembler's label "_1" stays one) *)
+  if i >= n || s.[i] = '_' then None
   else
     match go i zero with
     | None -> None

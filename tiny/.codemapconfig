@@ -219,7 +219,7 @@ local prog(name, file, core) = chain(name, [
     // ---------------------------------------------------------------
     // the machine, its CPU run alone, and what looks at it
     // ---------------------------------------------------------------
-    'TinyCPU.ml': { digest: 'd4d231c9b013',
+    'TinyCPU.ml': { digest: '4ca4f56b50d2',
       summary: "tiny-cpu: TinyMachineCPU's CPU run as a user program: three system calls the host's, argv where C's main finds it.",
       capitals: [{ at: 'def:interpret', say: 'argc and argv laid out as start.s expects, then step' }],
       important: [

@@ -3,6 +3,9 @@
 
 (* See TinyCPU.mli *)
 
+module CPU = TinyMachineCPU
+module M = TinyLibMachine
+
 let usage = "usage: tiny-cpu [-l | -prof file] image [args...]"
 
 (* -h: how, by examples, each one as it runs *)
@@ -30,9 +33,8 @@ exception Usage
  * these are, by the same numbers (0 exit, 1 write, 2 read), and start.s
  * (runtime/c/), which makes them: a program runs on tiny-cpu and on
  * tiny-kernel alike. *)
-let syscall (caps : < caps; .. >) (m : TinyMachineCPU.machine) (n : int)
-    : unit =
-  let r = m.r and addr = TinyMachineCPU.addr in
+let syscall (caps : < caps; .. >) (m : CPU.machine) (n : int) : unit =
+  let r = m.r and addr = CPU.addr in
   match n with
   | 0 -> raise (Exited (r.(1) land 0xff))
   | 1 ->
@@ -47,39 +49,39 @@ let syscall (caps : < caps; .. >) (m : TinyMachineCPU.machine) (n : int)
         Bytes.set m.mem (addr (r.(2) + i)) (Bytes.get b i)
       done;
       r.(1) <- k
-  | n -> TinyMachineCPU.error "unknown system call %d" n
+  | n -> CPU.error "unknown system call %d" n
 
 (* With -prof, every instruction is counted as a user's at base 0:
  * there is no kernel and no window here. *)
-let interpret caps (prof : TinyMachineCPU.profile option) (image : Common.blob)
+let interpret caps (prof : CPU.profile option) (image : Common.blob)
     (args : string list) : int =
-  let env = TinyMachineCPU.plain ~sys:(syscall caps) in
+  let env = CPU.plain ~sys:(syscall caps) in
   let env =
     match prof with
-    | Some p -> TinyMachineCPU.profiled env p (fun _ -> 0, 0)
+    | Some p -> CPU.profiled env p (fun _ -> 0, 0)
     | None -> env
   in
-  let m : TinyMachineCPU.machine = TinyMachineCPU.boot image in
+  let m : CPU.machine = CPU.boot image in
   (* the strings from the top down, then argv's array and nil, argv,
    * and argc at sp *)
   let top, addrs = List.fold_left (fun (top, addrs) a ->
     let top = top - String.length a - 1 in
     Bytes.blit_string (a ^ "\000") 0 m.mem top (String.length a + 1);
-    top, top :: addrs) (!TinyMachineCPU.memsize, []) args in
+    top, top :: addrs) (!CPU.memsize, []) args in
   let n = List.length args in
   let sp = (top - (4 * (n + 3))) land lnot 7 in
-  let put a v = TinyMachineCPU.store m TinyLibMachine.W a v in
+  let put a v = CPU.store m M.W a v in
   put sp n;
   put (sp + 4) (sp + 8);
   List.iteri (fun k s -> put (sp + 8 + (4 * k)) s) (List.rev addrs);
   put (sp + 8 + (4 * n)) 0;
-  m.r.(TinyLibMachine.sp) <- sp;
-  try while true do TinyMachineCPU.step env m done; 0 with Exited n -> n
+  m.r.(M.sp) <- sp;
+  try while true do CPU.step env m done; 0 with Exited n -> n
 
 let main (caps : < caps; Cap.open_in; Cap.open_out; .. >)
     (argv : string array) : Exit.t =
   let args = List.tl (Array.to_list argv) in
-  let image f = TinyMachineCPU.image f (FS.read caps (Fpath.v f)) in
+  let image f = CPU.image f (FS.read caps (Fpath.v f)) in
   (* tiny-cpu exits with the program's status *)
   let exited n = if n = 0 then Exit.OK else Exit.Code n in
   try
@@ -87,18 +89,18 @@ let main (caps : < caps; Cap.open_in; Cap.open_out; .. >)
     | ("-h" | "--help") :: _ -> Console.print caps help; Exit.OK
     | [ "-l"; f ] ->
         Console.print caps
-          (TinyMachineCPU.listing ~show:(fun _ -> None) ~origin:0 (image f));
+          (CPU.listing ~show:(fun _ -> None) ~origin:0 (image f));
         Exit.OK
     | "-prof" :: out :: f :: rest ->
-        let p = TinyMachineCPU.profile () in
+        let p = CPU.profile () in
         let status = interpret caps (Some p) (image f) (f :: rest) in
-        FS.write caps (Fpath.v out) (TinyMachineCPU.profile_lines p);
+        FS.write caps (Fpath.v out) (CPU.profile_lines p);
         exited status
     | f :: rest when f <> "" && f.[0] <> '-' ->
         exited (interpret caps None (image f) (f :: rest))
     | _ -> raise Usage
   with
   | Usage -> Console.eprint caps (usage ^ "   (-h: how)\n"); Exit.Code 2
-  | TinyLibMachine.Error e | Sys_error e -> Exit.Err e
+  | M.Error e | Sys_error e -> Exit.Err e
 
 let () = TinyLibSystem.main "tiny-cpu" main

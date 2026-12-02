@@ -352,6 +352,7 @@ let period = 33
  * back the same model, so moving it costs no drawing. *)
 let run caps g =
   let sounds = speaker caps in
+  let keys = TSys.fd_stdin caps in
   let mouse = TSys.fd_mouse caps in
   (* the model after an event, its sounds played: after each key, so
    * that two keys of one read give two sounds *)
@@ -363,9 +364,9 @@ let run caps g =
     let voices = play_music caps voices (g.music model) in
     let shapes = if model != seen then g.view model else shown in
     if not (same shown shapes) then show caps g shown shapes;
-    match TSys.ready [ TSys.fd_stdin; mouse ] (Some next) with
-    | Some fd when fd = TSys.fd_stdin ->
-        let s = TSys.read TSys.fd_stdin 16 in
+    match TSys.ready [ keys; mouse ] (Some next) with
+    | Some fd when fd = keys ->
+        let s = TSys.read keys 16 in
         (* the model after the keys, None at a q *)
         let rec typed i m =
           if i >= String.length s then Some m

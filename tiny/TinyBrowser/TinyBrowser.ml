@@ -398,7 +398,7 @@ let browse caps typed =
       | Wire_picture (fd, _) -> [ fd ]
       | Wire_off -> [] in
     if wire <> [] || keys then begin
-      let fds = (if keys then [ TSys.fd_stdin; mouse ] else []) @ wire in
+      let fds = (if keys then [ TSys.fd_stdin caps; mouse ] else []) @ wire in
       (* (the first ready; -1 none, which TSys.ready without a deadline
        * does not answer) *)
       let ready = match TSys.ready fds None with Some n -> n | None -> -1 in
@@ -460,8 +460,8 @@ let browse caps typed =
                        && not (on_mouse caps sc e.mo_x e.mo_y e.mo_buttons) ->
              quit sc
          | _ -> Screen.send sc; loop keys)
-      | _ when keys && ready = TSys.fd_stdin ->
-        let typed = TSys.read TSys.fd_stdin 16 in
+      | _ when keys && ready = TSys.fd_stdin caps ->
+        let typed = TSys.read (TSys.fd_stdin caps) 16 in
         if typed = "" then loop false
         else begin
           let rec each i =

@@ -267,7 +267,7 @@ let key (update : 'msg -> 'm -> 'm) (keys : P.key -> 'msg list) (boxes : 'msg bo
 
 (* what a loop waits on (TSys.ready's descriptors): the keys and the
  * mouse *)
-let keys_and_mouse caps = [ TSys.fd_stdin; TSys.fd_mouse caps ]
+let keys_and_mouse caps = [ TSys.fd_stdin caps; TSys.fd_mouse caps ]
 
 (* The program, until an Escape, a q that no field takes, or the keys'
  * end: what changed drawn (the widgets when the model's are other
@@ -281,8 +281,8 @@ let run caps (g : ('m, 'msg) gui) =
     let (now, boxes) = view in
     let is = over boxes m in
     if now != shown || is <> was then redraw caps shown was now is;
-    if TSys.ready fds None = Some TSys.fd_stdin then begin
-      let s = TSys.read TSys.fd_stdin 16 in
+    if TSys.ready fds None = Some (TSys.fd_stdin caps) then begin
+      let s = TSys.read (TSys.fd_stdin caps) 16 in
       let rec typed i model view =
         if i >= String.length s then loop model m view now is
         else
@@ -669,8 +669,8 @@ let run_canvas caps (c : 'm canvas) =
   let rec loop size model shown =
     let now = with_leaves shown (c.picture model) in
     repaint_leaves caps shown now;
-    if TSys.ready fds None = Some TSys.fd_stdin then begin
-      let s = TSys.read TSys.fd_stdin 16 in
+    if TSys.ready fds None = Some (TSys.fd_stdin caps) then begin
+      let s = TSys.read (TSys.fd_stdin caps) 16 in
       let rec typed i model =
         if i >= String.length s then loop size model now
         else

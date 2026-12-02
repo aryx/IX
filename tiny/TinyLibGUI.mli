@@ -176,7 +176,8 @@ type ('m, 'msg) gui = {
 
 (* The loop. It draws only what changed, and ends on Escape, on a q that
  * no field takes, or when the keys end. It returns Exit.OK for a main. *)
-val run : < Cap.draw; Cap.mouse; .. > -> ('m, 'msg) gui -> Exit.t
+val run :
+  < Cap.draw; Cap.mouse; Cap.keyboard; .. > -> ('m, 'msg) gui -> Exit.t
 
 (* a point in the window, in pixels *)
 type point = int * int
@@ -288,7 +289,7 @@ type 'm canvas = {
  * first differing character, and a polygon or an ellipse uncovered in
  * part is redrawn whole. The console is raw meanwhile, so ^C is a key. *)
 val run_canvas :
-  < Cap.clock; Cap.keyboard; Cap.draw; Cap.mouse; .. > -> 'm canvas -> unit
+  < Cap.clock; Cap.draw; Cap.mouse; Cap.keyboard; .. > -> 'm canvas -> unit
 
 (* [repaint shown now] is what [run_canvas] does after each change:
  * the picture [now] drawn where it differs from [shown], on image 0.

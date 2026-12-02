@@ -360,7 +360,7 @@ let create (caps : < Cap.draw; Cap.mouse; Cap.pipe; Cap.fork; Cap.exec; .. >)
       | Some None ->
           (* the shell: the window's ends its 0 to 4, the others (ours,
            * the other windows') TinyLibSystem's, closed by exec *)
-          TSys.dup2 kr TSys.fd_stdin;
+          TSys.dup2 kr (TSys.fd_stdin caps);
           TSys.dup2 pw TSys.fd_stdout;
           TSys.dup2 pw TSys.fd_stderr;
           TSys.dup2 dw (TSys.fd_draw caps);
@@ -593,7 +593,8 @@ let rec loop caps =
     | w :: rest when n < 31 -> w.ends.draws :: w.ends.prints :: theirs (n + 2) rest
     | _ -> [] in
   let mouse_fd = TSys.fd_mouse caps in
-  let fds = mouse_fd :: TSys.fd_stdin :: theirs 2 !windows in
+  let keys_fd = TSys.fd_stdin caps in
+  let fds = mouse_fd :: keys_fd :: theirs 2 !windows in
   let more =
     match TSys.ready fds None with
     | None -> true
@@ -604,7 +605,7 @@ let rec loop caps =
         mouse caps (D.int16 s 0) (D.int16 s 4) (D.int16 s 8);
         match !doing with Ended -> false | _ -> true
       end
-    | Some fd when fd = TSys.fd_stdin ->
+    | Some fd when fd = keys_fd ->
       let s = TSys.read fd 256 in
       if s = "" then false
       else begin

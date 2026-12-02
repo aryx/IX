@@ -265,7 +265,8 @@ val game :
 (* The loop of a game. It draws only when the shapes differ, and ends on
  * q or at the end of the keys with Exit.OK, so a game never sees a q. *)
 val run :
-  < Cap.draw; Cap.mouse; Cap.audio; Cap.random; Cap.clock; .. > ->
+  < Cap.draw; Cap.mouse; Cap.keyboard; Cap.audio; Cap.random; Cap.clock;
+    .. > ->
   'm game -> Exit.t
 
 (* [sin a] and [cos a] for an angle a in 4096ths of a turn, times 1024

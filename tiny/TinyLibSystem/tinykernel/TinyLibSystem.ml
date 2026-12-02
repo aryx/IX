@@ -51,7 +51,9 @@
  * two lists side by side, a call in both. *)
 
 (* a program's first descriptors (../../TinyLibSystem.mli says them) *)
-let fd_stdin = 0
+let fd_stdin _caps = 0
+(* its number, for read_line and stdin, which need no Cap.keyboard *)
+let n_stdin = 0
 let fd_stdout = 1
 let fd_stderr = 2
 let fd_draw _caps = 3
@@ -156,7 +158,7 @@ let rec read_line caps =
       pending := String.sub !pending (i + 1) (String.length !pending - i - 1);
       Some line
   | None ->
-      let s = u_read fd_stdin 4096 in
+      let s = u_read n_stdin 4096 in
       if s <> "" then (pending := !pending ^ s; read_line caps)
       else if !pending = "" then None
       else (let line = !pending in pending := ""; Some line)
@@ -255,7 +257,7 @@ let with_out opener caps f file =
   r
 let with_open_out caps f file = with_out open_out caps f file
 let with_open_append caps f file = with_out open_append caps f file
-let stdin _caps : Chan.i = { ic = in_channel_of_descr fd_stdin; origin = Stdin }
+let stdin _caps : Chan.i = { ic = in_channel_of_descr n_stdin; origin = Stdin }
 
 (* A directory entry, 80 bytes (user.h's dirent): a name of 64 bytes
  * ended by a 0 when shorter, its type (1 for a directory), its links,

@@ -215,18 +215,22 @@ requires('prim:u_flush', stdout).
 % (a program's first descriptors are numbers, TinyLibSystem.fd_stderr, and
 % a number given to the kernel's u_write is Unix.stderr: authority where a
 % function names both, TinyLibSystem/tinykernel's eprint)
-descriptor_number('TinyLibSystem.fd_stdin', stdin).
+% (stdin as lines: tinykernel's read_line and stdin name fd_stdin's number,
+% as fd_stdin itself is a window's keys, a gate below)
+descriptor_number('TinyLibSystem.n_stdin', stdin).
 descriptor_number('TinyLibSystem.fd_stdout', stdout).
 descriptor_number('TinyLibSystem.fd_stderr', stderr).
-% (the window's two given by their capabilities: the gate's result is the
+% (the window's three given by their capabilities: the gate's result is the
 % authority, a number, which its body does not show (fd_draw caps = 3);
 % the descriptor given then held, passed to TinyLibSystem.read; old:
 % numbers, descriptor_number's, as the three above)
 number_gate('TinyLibSystem.fd_draw', draw).
 number_gate('TinyLibSystem.fd_mouse', mouse).
+number_gate('TinyLibSystem.fd_stdin', keyboard).
 % (sdl/'s are unix/'s, fd_draw = U.fd_draw: a call resolves to that name)
 number_gate('TinyLibSystemUnix.fd_draw', draw).
 number_gate('TinyLibSystemUnix.fd_mouse', mouse).
+number_gate('TinyLibSystemUnix.fd_stdin', keyboard).
 on_number('prim:u_write').
 on_number('prim:u_read').
 % (in_channel_of_descr, out_channel_of_descr: TinyLibSystem.stdin's channel)

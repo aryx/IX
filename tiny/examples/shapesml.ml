@@ -42,5 +42,5 @@ let picture =
 let () =
   TSys.main "shapesml" (fun caps _ ->
       TSys.write (TSys.fd_draw caps) picture;
-      ignore (TSys.read TSys.fd_stdin 1);
+      ignore (TSys.read (TSys.fd_stdin caps) 1);
       Exit.OK)

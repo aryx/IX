@@ -59,8 +59,9 @@ let exists = U.exists
 let exit = U.exit
 let fd_draw = U.fd_draw
 let fd_mouse = U.fd_mouse
-(* their numbers, for the descriptors' functions below, which are given
- * a number *)
+(* the window's numbers (fd_stdin's too), for the descriptors'
+ * functions below, which are given a number *)
+let n_stdin = 0
 let n_draw = 3
 let n_mouse = 4
 let fd_stderr = U.fd_stderr
@@ -348,7 +349,7 @@ let opened (m : made) : fd =
 (* what can be read without waiting: a key, the mouse, an answer; a
  * file's descriptor always *)
 let can_read n =
-  (n = fd_stdin && !typed <> "")
+  (n = n_stdin && !typed <> "")
   || (n = n_mouse && (!fresh || !size_asked))
   || (match Hashtbl.find_opt made n with
       | Some (Asking _) -> false
@@ -434,8 +435,8 @@ let rec ready (fds : fd list) (until : milliseconds option) : fd option =
        | _ -> Unix.sleepf 0.005; ready fds until)
 
 let read (n : fd) (max : int) : string =
-  if n = fd_stdin then begin
-    ignore (ready [ fd_stdin ] None);
+  if n = n_stdin then begin
+    ignore (ready [ n_stdin ] None);
     let k = min max (String.length !typed) in
     let s = String.sub !typed 0 k in
     typed := String.sub !typed k (String.length !typed - k);

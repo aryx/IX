@@ -187,7 +187,7 @@ let seed (_ : < Cap.random; .. >) : int = not_here "seed"
 (* Descriptors *)
 (*****************************************************************************)
 
-let fd_stdin = 0
+let fd_stdin (_ : < Cap.keyboard; .. >) : fd = 0
 let fd_stdout = 1
 let fd_stderr = 2
 let fd_draw (_ : < Cap.draw; .. >) : fd = 3

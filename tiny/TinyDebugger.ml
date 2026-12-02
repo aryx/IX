@@ -465,18 +465,18 @@ let command p line =
 
 (* the commands, a line each, until q, the input's end or the process's *)
 let pending = ref ""
-let rec read_line () =
+let rec read_line caps =
   match String.index_opt !pending '\n' with
   | Some i ->
       let l = String.sub !pending 0 i in
       pending := String.sub !pending (i + 1) (String.length !pending - i - 1);
       Some l
   | None ->
-      let s = TSys.read TSys.fd_stdin 4096 in
-      if s = "" then None else (pending := !pending ^ s; read_line ())
-let rec loop p =
-  match read_line () with
-  | Some l -> if command p l then loop p else false
+      let s = TSys.read (TSys.fd_stdin caps) 4096 in
+      if s = "" then None else (pending := !pending ^ s; read_line caps)
+let rec loop caps p =
+  match read_line caps with
+  | Some l -> if command p l then loop caps p else false
   | None -> false
 
 (*****************************************************************************)
@@ -661,7 +661,7 @@ let main caps argv =
   if started && not (wait p) then fail ()
   else begin
     (* the process killed if debug started it and it still runs *)
-    let quit = if windowed then (window caps p; true) else not (loop p) in
+    let quit = if windowed then (window caps p; true) else not (loop caps p) in
     if quit && started then ignore (TSys.kill caps pid);
     if started then ignore (TSys.wait_any caps);
     Exit.OK

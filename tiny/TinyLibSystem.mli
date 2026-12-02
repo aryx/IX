@@ -244,11 +244,15 @@ val seed : < Cap.random; .. > -> int
  * KGraphics.mli). fd_mouse is a box that holds x, y and the buttons,
  * each in a word, low byte first. Both come from a window, either
  * tiny-kernel's or the host's (TinyLibSystem/sdl/); without a window
- * they are not open. The window's two are given by their capabilities,
- * Cap.draw and Cap.mouse, so that a function that draws says so in its
- * type (old: constants, as fd_stdout, which TSys.print's Cap.stdout
- * covers); the descriptor given is then held, as any open file's. *)
-val fd_stdin : fd
+ * they are not open. The window's three are given by their
+ * capabilities, Cap.draw, Cap.mouse and Cap.keyboard, so that a function
+ * that draws or reads keys says so in its type (old: constants, as
+ * fd_stdout, which TSys.print's Cap.stdout covers); the descriptor given
+ * is then held, as any open file's. The keys are the descriptor of
+ * stdin, but read as a window's keys, under Cap.keyboard as m-ix's
+ * Keyboard reads /dev/cons; TSys.stdin() and read_line() read it as lines,
+ * under Cap.stdin. *)
+val fd_stdin : < Cap.keyboard; .. > -> fd
 val fd_stdout : fd
 val fd_stderr : fd
 val fd_draw : < Cap.draw; .. > -> fd

@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
  * testing:
- * The arithmetic is tested on the host by sending messages to [update],
+ * The arithmetic is tested on the host by sending messages to update(),
  * and the buttons by sending mouse events to TinyLibGUI
  * (tests/TinyLibGUI_test.sh).
  *)
@@ -114,6 +114,6 @@ let key (k : P.key) : msg list =
 let calculator : (model, msg) G.gui = { init = start; view; update; key }
 
 (* the program, calc: the calculator run (no system call of its own) *)
-type caps = < Cap.draw; Cap.mouse >
+type caps = < Cap.draw; Cap.mouse; Cap.keyboard >
 
 let main (caps : < caps; .. >) (_ : string array) = G.run caps calculator

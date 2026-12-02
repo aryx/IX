@@ -81,9 +81,8 @@ type msg = Digit of int | Op of char | Equals | Clear
 val calculator : (model, msg) TinyLibGUI.gui
 
 (* What TinyLibGUI's loop needs, so what the program needs: the window
- * to draw in and its mouse (old: no capability, the window's descriptors
- * constants). *)
-type caps = < Cap.draw; Cap.mouse >
+ * to draw in, its mouse and its keys *)
+type caps = < Cap.draw; Cap.mouse; Cap.keyboard >
 
 (* The program calc. *)
 val main : < caps; .. > -> string array -> Exit.t

@@ -61,6 +61,6 @@ let temperature : (model, msg) G.gui =
 
 (* the program, temp: the converter run (no system call of its own;
  * user/temp.ml its one line) *)
-type caps = < Cap.draw; Cap.mouse >
+type caps = < Cap.draw; Cap.mouse; Cap.keyboard >
 
 let main (caps : < caps; .. >) (_ : string array) = G.run caps temperature

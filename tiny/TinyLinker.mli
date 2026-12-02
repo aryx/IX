@@ -2,6 +2,16 @@
  * into an a.out for tiny-kernel. Its usage, by examples, is in [help]
  * in TinyLinker.ml (what tiny-ld -h prints).
  *
+ * terminology:
+ * The image is a memory image: the bytes as they will be in memory
+ * from address 0, which a loader copies there unchanged (tiny-cpu,
+ * tiny-machine, or tiny-kernel's exec). The file is the image alone,
+ * or an a.out: a header, then the image. An address is a place in
+ * memory, which is also an offset in the image, since the image is
+ * linked at 0: there is no load address. Under tiny-kernel it is a
+ * process's address, which the machine adds to its block's start
+ * (KMemory).
+ *
  * It makes several passes over the lines of the objects
  * (TinyLibMachine.line#, as tiny-as and the compilers assembled them),
  * in the order of the command line, one function each, declared below
@@ -46,16 +56,12 @@
  *
  * twin:
  * mini-ld (linker/) is Plan 9's 5l and 7l (principia's linkers/5l),
- * and matches goken's output byte for byte. tiny-ld keeps the three
- * classical jobs of a linker: resolution, allocation and relocation.
- * It drops what 5l does for its particular machine and system:
- * choosing and encoding the instructions (here the assembler did it),
- * laying out the code along its control flow (mini-ld's Follow),
- * literal pools, the prologues that the linker writes for a TEXT,
- * libraries (mini-ar's archives; see below), and the headers of ELF
- * and Mach-O. Our a.out header is three words of our own.
+ * and matches goken's output byte for byte.
  *
  * kept:
+ * The three classical jobs of a linker: resolution, allocation and
+ * relocation.
+ *
  * {b The layout is the same as when the assembler did the linking} (a
  * file starts on a word, an .align aligns its address). An object
  * without pieces, as are all of tiny-cc's and the hand-written .s
@@ -64,15 +70,21 @@
  * assembler (plan_tiny_self_hosting.md, step 3).
  *
  * dropped:
- * Besides the work for its machine described above, tiny-ld drops
- * mini-ld's -g, which writes the tables from pcs to source lines that
- * its debugger reads; tiny-kernel's debug and tiny-prof name a
- * function, never a line. There is no -T nor -E, because an image is
- * linked at 0 and starts at its first word, so start.s or the kernel's
- * entry must be the first object given. Nor are there names private to
- * a file (5l's name<>) or weak ones: a compiler makes its statics
- * unique with its file's name, and a name defined twice is an
- * error.
+ * - What 5l does for its machine and system: choosing and encoding the
+ *   instructions (here the assembler did it), laying out the code along
+ *   its control flow (mini-ld's Follow), literal pools, the prologues
+ *   that the linker writes for a TEXT, and the headers of ELF and
+ *   Mach-O: our a.out header is three words of our own.
+ * - Choosing an archive's members by what the others need (mini-ar's
+ *   archives, 5l's and Unix's ld's way): all are linked (twist: below).
+ * - mini-ld's -g, which writes the tables from pcs to source lines that
+ *   its debugger reads; tiny-kernel's debug and tiny-prof name a
+ *   function, never a line.
+ * - -T and -E: an image is linked at 0 and starts at its first word, so
+ *   start.s or the kernel's entry must be the first object given.
+ * - Names private to a file (5l's name<>) and weak ones: a compiler
+ *   makes its statics unique with its file's name, and a name defined
+ *   twice is an error.
  *
  * twist:
  * What tiny-ld adds compared to its twin:
@@ -115,19 +127,22 @@
  * makes the two the same: the assembler encodes, and the linker's only
  * way to fill a place is to call the encoder. *)
 
+(* Cap.env for the current directory only: -map's manifest gives its
+ * paths from the project's top, so tiny-ld finds where it runs in the
+ * project (TinyLibSystem.getcwd()). *)
 type caps = < Cap.open_in; Cap.open_out; Cap.env; Cap.stdout; Cap.stderr >
 
-type address = int                    (* in the image, from 0 *)
+type address = int     (* in memory, an offset in the image too *)
 
-(* An object read: its name (x.o, or an archive's member's), how it was
- * taken (given, or a member of which archive: the manifest says), the
- * flags its compile was given (tiny-cc's -I, for the manifest), and its
+(* An object read: its name (x.o, or an archive's member's) and its
  * lines. *)
 type input = {
   name : string;
+  obj : TinyLibMachine.obj;
+  (* for -map's manifest: how it was taken (given, or a member of which
+   * archive), and the flags its compile was given (tiny-cc's -I) *)
   taken : TinyLibExecutable.taken;
   flags : string list;
-  obj : TinyLibMachine.obj;
 }
 
 (* [read chan]: the objects of a file, one, or an archive's members in

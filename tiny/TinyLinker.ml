@@ -9,10 +9,12 @@ module M = TinyLibMachine
 module E = TinyLibExecutable
 module TSys = TinyLibSystem
 
-(* what tiny-ld asks for: the objects read, the image written *)
+(* what tiny-ld asks for: the objects read, the image written, the
+ * current directory (Cap.env, for -map's manifest) *)
 type caps = < Cap.open_in; Cap.open_out; Cap.env; Cap.stdout; Cap.stderr >
 
-(* an address in the image, from 0 *)
+(* an address in memory, an offset in the image too (terminology: in
+ * TinyLinker.mli) *)
 type address = int
 
 let usage =
@@ -50,9 +52,9 @@ An error names the label: undefined label main
 (* See TinyLinker.mli *)
 type input = {
   name : string;
+  obj : M.obj;
   taken : E.taken;
   flags : string list;
-  obj : M.obj;
 }
 
 (* an object file's lines (TinyLibExecutable.Object.decode()), each said
@@ -71,12 +73,12 @@ let read (chan : Chan.i) : input list =
     let members =
       try E.Archive.decode s with M.Error e -> M.error (f ^ ": " ^ e) in
     List.map (fun (name, o) ->
-      { name; taken = E.Archive_member f; flags = E.Object.flags o;
-        obj = items (f ^ "(" ^ name ^ ")") o })
+      { name; obj = items (f ^ "(" ^ name ^ ")") o;
+        taken = E.Archive_member f; flags = E.Object.flags o })
       members
   else
-    [ { name = f; taken = E.Command_line; flags = E.Object.flags s;
-        obj = items f s } ]
+    [ { name = f; obj = items f s;
+        taken = E.Command_line; flags = E.Object.flags s } ]
 
 (* Each piece its section: an object starts in the text, and a piece
  * goes on in the section its object was in (sweep keeps or drops it

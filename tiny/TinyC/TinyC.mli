@@ -27,7 +27,7 @@
  *     Lower.mli     the stack machine: [ir], and lower_function
  *     Parser.mli    declaration: from tokens to a declaration's [def]s
  *     Machine.mli   machine and global: from [ir] and data to assembly,
- *                        TinyLibMachine.mli's [line]s
+ *                        TinyLibMachine.line#
  *
  * This file is the program around them: compile runs a definition
  * through lower and machine, and main loops over the declarations.

@@ -9,7 +9,7 @@
  * it moves down. The game ends when a new piece cannot enter the well.
  * Every ten rows the level goes up and the pieces fall faster.
  *
- * The game is a value of TinyLibPlayground's [game] type, which is a
+ * The game is a value of type TinyLibPlayground.game#, which is a
  * model and three functions. There is no loop, no clock and no drawing in this
  * file.
  *

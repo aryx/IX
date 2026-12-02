@@ -59,7 +59,7 @@
  * number of words from the next instruction, (0x40 - 0x14) / 4 = 11,
  * into the low 16 bits: the word becomes 3010000b. If table ends up at
  * 0x12345678, the la's Hi place gets 0x1234 and its Lo place 0x5678.
- * TinyLibMachine.mli's [place] has a table of all five.
+ * TinyLibMachine.place# has a table of all five.
  *
  * The syntax is ours too, the one of RISC manuals: a label followed by
  * a colon, the destination first, gas's .word and .align, and ; for

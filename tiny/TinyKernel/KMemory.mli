@@ -98,8 +98,8 @@
  *
  * context:
  * The kernel calls this module for every access to a process's
- * memory: KProcs's [user] uses [mem_address] for a word or a byte of a
- * system call, its [user_iter] uses [mem_pieces] for a buffer, and
+ * memory: KProcs.user() uses [mem_address] for a word or a byte of a
+ * system call, KProcs.user_iter() uses [mem_pieces] for a buffer, and
  * [mem_writable] is checked before a write. kentry.s sets core 0's window,
  * through [mem_window]; a core given a process
  * receives the window in its mailbox ([mem_post],

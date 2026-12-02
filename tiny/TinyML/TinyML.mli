@@ -47,7 +47,7 @@
  *     Parser.mli   parse: the text of a file to its [item]s
  *     Types.mli    type_unit: types the items (Hindley-Milner)
  *     Machine.mli  the stack machine ([ir]) and how it becomes
- *                    assembly, TinyLibMachine.mli's [line]s
+ *                    assembly, TinyLibMachine.line#
  *     Compile.mli  bind: the typed tree to the stack machine
  *     Link.mli     the start of a program, made at link time
  *

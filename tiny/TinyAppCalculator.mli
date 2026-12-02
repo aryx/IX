@@ -2,7 +2,7 @@
  * with sixteen buttons that are pressed with the mouse or by their keys
  * (the digits, + - * /, and = or Enter; c clears, and q quits).
  *
- * The calculator is a value of TinyLibGUI's [gui] type, which is a
+ * The calculator is a value of type TinyLibGUI.gui#, which is a
  * model, its view, an update function and the keys. There is no loop,
  * no drawing and no mouse handling in this file; this is done by
  * TinyLibGUI.

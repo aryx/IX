@@ -2,38 +2,47 @@
  * into an a.out for tiny-kernel. Its usage, by examples, is in [help]
  * in TinyLinker.ml (what tiny-ld -h prints).
  *
- * It makes several passes over the items of the objects, in the order
- * of the command line:
+ * It makes several passes over the lines of the objects
+ * (TinyLibMachine.line#, as tiny-as and the compilers assembled them),
+ * in the order of the command line, one function each, declared below
+ * in that order:
  *
- *     a.o b.o ...      (TinyLibMachine's items, marshalled)
- *        | read        the items of each object: labels, alignments,
- *        |             code with its relocs, zeros (printed by -debug)
+ *     a.o lib.a ...    the files, an archive's members each an object
+ *        | read        each object's lines: labels, alignments, Chunks
+ *        |             of bytes with their relocs, zeros (-debug
+ *        |             prints them)
+ *        | sectioned   each piece of an object marked with its section
  *        | sweep       leaves out the pieces that nothing reaches,
  *        |             starting from what the objects without pieces
  *        |             name, then what those name, and so on.
  *        |             tiny-ml's functions and static blocks are
  *        |             pieces, so a library costs a program only what
  *        |             it calls
- *        | (-n gather) puts the text pieces first, and the data pieces
+ *        | gather (-n) puts the text pieces first, and the data pieces
  *        |             from the next 4 KB boundary (.text and .data say
  *        |             which kind a piece is)
- *        | layout      gives every item an address, starting from 0,
+ *        | layout      gives every line an address, starting from 0,
  *        |             and every label its own address (there is one
  *        |             name space: a label defined twice is an error)
  *        | fill        writes in each reloc's place the label's
  *        |             address, or what is computed from it (a half
  *        |             of it, a branch's offset)
- *     image            the first bytes of memory: the CPU starts at 0
- *     (-a n: a.out)    a header (a magic number, the size of the image,
- *                      the memory requested; with -n, another magic
- *                      number and the size of the text), then the image
- *     (-s: symbols)    an a.out (of 1 MB unless -a is given), with its
- *                      labels after the image, except the local labels
- *                      of the compilers (see TinyLibMachine). This is
- *                      debug's symbol table, like Plan 9's a.out; the
- *                      loader reads only the size from the header
- *     (-map: out.map)  one "address label" line per label, sorted by
- *                      address, for tiny-prof
+ *     linked           link() is all of them: the image, the labels
+ *        | contents    the image, the first bytes of memory (the CPU
+ *        |             starts at 0); or with -a n, an a.out: a header
+ *        |             (a magic number, the size of the image, the
+ *        |             memory requested; with -n, another magic
+ *        |             number and the size of the text), then the
+ *        |             image; with -s, an a.out (of 1 MB unless -a is
+ *        |             given) with its labels after the image, except
+ *        |             the compilers' local ones
+ *        |             (TinyLibExecutable.local()). This is debug's
+ *        |             symbol table, like Plan 9's a.out; the loader
+ *        |             reads only the size from the header
+ *        | map (-map)  one "address label" line per label, sorted by
+ *        |             address, for tiny-prof; and x.manifest, the
+ *        |             objects linked and their sources
+ *     x
  *
  * twin:
  * mini-ld (linker/) is Plan 9's 5l and 7l (principia's linkers/5l),
@@ -71,17 +80,17 @@
  *   member is taken whole): what nothing reaches is left out.
  * - {b All the members of an archive are linked}, in its order, as if
  *   each object had been given on the command line (the archive is
- *   tiny-ar's, in TinyLibMachine's format). Since the sweep leaves out
+ *   tiny-ar's, TinyLibExecutable.Archive's format). Since the sweep leaves out
  *   what nothing reaches, there is no need to choose members by what
  *   another member needs, as 5l and Unix's ld do. An archive packages a
  *   library (TinyLibCore/stdlib.a, used by every ML program), in the
  *   order in which its units are initialized.
  * - {b A place is filled by encoding again.} The word is decoded
- *   (TinyLibMachine.decode), its immediate is replaced, and it is
- *   encoded again. So [encode]'s checks report what does not fit (an
- *   addi of an address above 32 KB, a branch too far), as they did when
- *   the assembler linked. There is no table of where each kind of
- *   instruction keeps its field.
+ *   (TinyLibMachine.decode()), its immediate is replaced, and it is
+ *   encoded again. So TinyLibMachine.encode()'s checks report what
+ *   does not fit (an addi of an address above 32 KB, a branch too
+ *   far), as they did when the assembler linked. There is no table of
+ *   where each kind of instruction keeps its field.
  * - -s writes the labels as lines of text, where 5l writes a binary
  *   table (debugging.c's putsymb: a value, a type letter, a name),
  *   followed by a table mapping pcs to source lines.
@@ -108,11 +117,72 @@
 
 type caps = < Cap.open_in; Cap.open_out; Cap.env; Cap.stdout; Cap.stderr >
 
+type address = int                    (* in the image, from 0 *)
+
+(* An object read: its name (x.o, or an archive's member's), how it was
+ * taken (given, or a member of which archive: the manifest says), the
+ * flags its compile was given (tiny-cc's -I, for the manifest), and its
+ * lines. *)
+type input = {
+  name : string;
+  taken : TinyLibExecutable.taken;
+  flags : string list;
+  obj : TinyLibMachine.obj;
+}
+
+(* [read chan]: the objects of a file, one, or an archive's members in
+ * its order, as if each were given (a library: none left out, sweep
+ * does that). Each line is printed with -debug; an error names the file
+ * (Chan.origin). *)
+val read : Chan.i -> input list
+
+(* [sectioned lines]: an object's lines, each piece starting with the
+ * section it is in (an object starts in the text, and a piece goes on
+ * in its object's section), so that sweep keeps or drops a piece whole,
+ * with its section. *)
+val sectioned : TinyLibMachine.line list -> TinyLibMachine.line list
+
+(* [sweep objects]: the objects' lines, without the pieces nothing
+ * reaches. A piece is what follows a Piece line (tiny-ml's: a function,
+ * a static block) up to the next one, or the object's end; an object
+ * without one is one piece, kept, as is what comes before an object's
+ * first Piece. A piece is kept when a kept one names one of its labels.
+ * Each piece kept starts on a word. Raises TinyLibMachine.Error on a
+ * label defined twice. *)
+val sweep : TinyLibMachine.line list list -> TinyLibMachine.line list
+
+(* [gather lines] (-n): the text first, then the data from the next
+ * 4 KB (a page: the kernel's segments), Unix's 0410; a SectionData left
+ * between them, where layout notes the data's start. *)
+val gather : TinyLibMachine.line list -> TinyLibMachine.line list
+
+(* The first pass: each line placed at its address, each label its own,
+ * and the labels in their order, which is their addresses'; where the
+ * data starts (-n; 0 otherwise). *)
+type layout = {
+  labels : (TinyLibExecutable.label, address) Hashtbl.t;
+  order : (TinyLibExecutable.label * address) list;
+  placed : (address * TinyLibMachine.line) list;
+  data_at : address;
+}
+
+(* [layout lines]: an Align becomes the Space it takes; a line that is
+ * not an object's (an instruction not assembled) raises
+ * TinyLibMachine.Error. *)
+val layout : TinyLibMachine.line list -> layout
+
+(* [fill word_bytes off kind pc v] puts the address v, or what it makes
+ * by kind, in the word at off of a Chunk's bytes, the word at pc in the
+ * image: Full the whole word; for the others, the word is decoded, its
+ * immediate replaced (Hi and Lo a half of v, Pc the words from the next
+ * instruction), and encoded again, so that TinyLibMachine.encode() says
+ * what does not fit. *)
+val fill :
+  bytes -> int -> TinyLibMachine.place -> address -> address -> unit
+
 (* In_order keeps the objects' order, ignoring .text and .data;
  * Text_first (-n) puts all the text first, then all the data. *)
 type sections = In_order | Text_first
-
-type address = int                    (* in the image, from 0 *)
 
 (* addresses is sorted by address (for -map and -s). data_start is None
  * unless the text comes first (-n). *)
@@ -122,24 +192,22 @@ type linked = {
   data_start : address option;
 }
 
-(* The pipeline, one function per step (main opens and writes the
- * files):
+(* [link sections objects] is the passes above, in their order: each
+ * object sectioned, all swept, gathered with -n, laid out, then each
+ * Chunk's relocs filled with its target's address (an undefined label
+ * raises TinyLibMachine.Error). For example, two objects, the start and
+ * a library's unit of two functions:
  *
- *     x.o lib.a ...  Fpath.t, each
- *       | opened     Chan.i
- *       | read       an object's lines, or each object's of an archive,
- *                    with its name and how it was taken
- *       | link       linked: the image and the labels' addresses
- *       | contents   Common.blob: the image, or an a.out (output)
- *     x              (and x.map, the lines of map, and x.manifest, the
- *                    objects read and their sources, with -map)
+ *     start.o  Label "_start"; Chunk (jal lr 0, sys 0;
+ *                                     (0, Pc, Name "main"))
+ *     lib.o    Piece; Label "main"; Chunk (...)
+ *              Piece; Label "unused"; Chunk (...)
  *
- * read prints each item with -debug, and reports an error with the
- * file (Chan.origin). *)
-val read :
-  Chan.i ->
-  ((string * TinyLibExecutable.taken * string list) * TinyLibMachine.obj) list
-
+ * start.o has no Piece, so it is kept; its reloc names main, so main's
+ * piece is kept; nothing names unused, whose piece is swept. layout
+ * puts _start at 0, its 8 bytes, then main at 8; fill writes into the
+ * jal at 0 the words from the next instruction to main, (8 - 4) / 4 =
+ * 1. The image is the 8 bytes then main's. *)
 val link : sections -> TinyLibMachine.obj list -> linked
 
 (* Image is for tiny-cpu and tiny-machine. Aout n is an a.out for

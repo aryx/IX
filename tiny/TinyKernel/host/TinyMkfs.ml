@@ -94,32 +94,50 @@ let rec list fs (path : string) (d : KFS.inode) : string list =
       | Fs_file, size, _ -> [ p ^ " " ^ string_of_int size ^ "\n" ])
     (KFS.fs_entries fs 0 d)
 
+(* See TinyMkfs.mli *)
+type spec = File of string * Fpath.t | Dir of string
+
+(* name=file or directory/, as the command line gives them *)
+let spec (s : string) : spec =
+  match String.index_opt s '=' with
+  | Some i ->
+      File (String.sub s 0 i,
+            Fpath.v (String.sub s (i + 1) (String.length s - i - 1)))
+  | None when s <> "" && s.[String.length s - 1] = '/' -> Dir s
+  | None -> failwith (s ^ ": not name=file nor directory/")
+
+let make (caps : < Cap.open_in; .. >) (mb : int) (specs : spec list)
+    : Common.blob =
+  let disk = Bytes.make (mb * 0x100000) '\000' in
+  let fs = mount disk in
+  (* the host's files of several names (hard links: install's ln), by
+   * their device and inode, and the disk's inode of the first *)
+  let seen = Hashtbl.create 16 in
+  specs |> List.iter (fun spec ->
+    match spec with
+    | File (name, file) ->
+        let st = Unix.stat (Fpath.to_string file) in
+        (match Hashtbl.find_opt seen (st.st_dev, st.st_ino) with
+         | Some n -> ignore (add fs name (Link n))
+         | None ->
+             let n = add fs name (Bytes (FS.read caps file)) in
+             if st.st_nlink > 1 then
+               Hashtbl.add seen (st.st_dev, st.st_ino) n)
+    | Dir name -> ignore (add fs name Directory));
+  Bytes.to_string disk
+
+let files (disk : Common.blob) : string list =
+  list (mount (Bytes.of_string disk)) "" 1
+
+(*****************************************************************************)
+(* Entry point *)
+(*****************************************************************************)
+
 let main (caps : < Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr; .. >)
     (argv : string array) : Exit.t =
-  let read f = FS.read caps (Fpath.v f) in
-  let make mb img specs =
-    let disk = Bytes.make (mb * 0x100000) '\000' in
-    let fs = mount disk in
-    (* the host's files of several names (hard links: install's ln),
-     * by their device and inode, and the disk's inode of the first *)
-    let seen = Hashtbl.create 16 in
-    List.iter (fun spec ->
-        match String.index_opt spec '=' with
-        | Some i ->
-            let name = String.sub spec 0 i in
-            let file = String.sub spec (i + 1) (String.length spec - i - 1) in
-            let st = Unix.stat file in
-            (match Hashtbl.find_opt seen (st.st_dev, st.st_ino) with
-             | Some n -> ignore (add fs name (Link n))
-             | None ->
-                 let n = add fs name (Bytes (read file)) in
-                 if st.st_nlink > 1 then
-                   Hashtbl.add seen (st.st_dev, st.st_ino) n)
-        | None when spec <> "" && spec.[String.length spec - 1] = '/' ->
-            ignore (add fs spec Directory)
-        | None -> failwith (spec ^ ": not name=file nor directory/"))
-      specs;
-    FS.write caps (Fpath.v img) (Bytes.to_string disk);
+  let make_to mb img args =
+    let disk = make caps mb (List.map spec args) in
+    FS.write caps (Fpath.v img) disk;
     Exit.OK in
   let megabytes s =
     match int_of_string_opt s with
@@ -129,12 +147,12 @@ let main (caps : < Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr; .. >)
     match List.tl (Array.to_list argv) with
     | ("-h" | "--help") :: _ -> Console.print caps help; Exit.OK
     | [ "-l"; img ] ->
-        let fs = mount (Bytes.of_string (read img)) in
-        Console.print caps (String.concat "" (list fs "" 1));
+        let disk = FS.read caps (Fpath.v img) in
+        Console.print caps (String.concat "" (files disk));
         Exit.OK
-    | "-m" :: m :: img :: specs when megabytes m <> None ->
-        make (Option.get (megabytes m)) img specs
-    | img :: specs when img <> "" && img.[0] <> '-' -> make 8 img specs
+    | "-m" :: m :: img :: args when megabytes m <> None ->
+        make_to (Option.get (megabytes m)) img args
+    | img :: args when img <> "" && img.[0] <> '-' -> make_to 8 img args
     | _ -> Console.eprint caps (usage ^ "   (-h: how)\n"); Exit.Code 2
   with
   | Sys_error e | Failure e -> Exit.Err e

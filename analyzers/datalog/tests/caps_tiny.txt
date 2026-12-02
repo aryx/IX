@@ -7,7 +7,7 @@ tiny/TinyAppTetris.ml:298: TinyAppTetris.main: has < Cap.audio; Cap.clock; Cap.d
 tiny/TinyBuildSystem.ml:426: TinyBuildSystem.start: has < Cap.env; Cap.exec; Cap.fork; Cap.open_out >, may not need Cap.open_out
 tiny/TinyDebugger.ml:603: TinyDebugger.main: names u_trace itself
 tiny/TinyEditorLine.ml:519: TinyEditorLine.flush: has < Cap.stderr; Cap.stdout >, may not need Cap.stderr
-tiny/TinyKernel/host/TinyMkfs.ml:106: TinyMkfs:fun at line 106: has < Cap.open_in; Cap.open_out; Cap.stderr; Cap.stdout >, names Unix.stat itself
+tiny/TinyKernel/host/TinyMkfs.ml:116: TinyMkfs:fun at line 116: has < Cap.open_in >, names Unix.stat itself
 tiny/TinyLibSystem/sdl/TinyLibSystem.ml: init: no capability, needs Cap.clock (Unix.gettimeofday), Cap.env (Sys.getenv_opt), Cap.signal (Sys.set_signal)
 tiny/TinyLibSystem/sdl/TinyLibSystem.ml:126: TinyLibSystem.reserve: no capability, needs Cap.open_in|Cap.open_out (Unix.openfile)
 tiny/TinyLibSystem/sdl/TinyLibSystem.ml:152: TinyLibSystem.conn: no capability, needs Cap.env (Sys.getenv_opt), Cap.open_in (In_channel.with_open_bin)

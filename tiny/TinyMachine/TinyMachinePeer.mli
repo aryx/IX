@@ -67,13 +67,14 @@ type outside = {
   connect : string -> int -> relay option;
 }
 
-(* [give after packet] is the machine's net_give. [said dir packet] shows
- * each packet that crosses (">" from the machine, "<" to it, "x" lost).
- * [document line messages] calls [messages] once, now or later; the
- * empty line, which is Gopher's menu, asks for the names that were
- * put. [store name bytes] keeps a file sent by put, where [document]
- * finds it again; it returns "" or the reason it failed, which put
- * prints. *)
+(* [create ~give ~said ~document ~store ~outside]: the peer, its
+ * callbacks. [give after packet] is the machine's net_give. [said dir
+ * packet] shows each packet that crosses (">" from the machine, "<" to
+ * it, "x" lost). [document line messages] calls [messages] once, now or
+ * later; the empty line, which is Gopher's menu, asks for the names that
+ * were put. [store name bytes] keeps a file sent by put, where
+ * [document] finds it again; it returns "" or the reason it failed,
+ * which put prints. [outside]: the way out, None for a wire alone. *)
 val create :
   give:(int -> string -> unit) ->
   said:(string -> string -> unit) ->

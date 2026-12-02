@@ -26,7 +26,7 @@ val command : int -> string -> unit
 (* [m] alone is a variable as often: not a header *)
 val remove : int -> int
 
-(* Other.exists() is there; Other.gone() is not, reported; Missing.f()
+(* Other.exists() is there; Other.gone() is not, reported; Nounit.f()
  * names no unit, reported; Kinds.helper(), the unit's own private one,
  * is there; Other.gone () with a space is code quoted, not a name;
  * Other.Sub.inner() is in a module of Other's; Other.value() is no

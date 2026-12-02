@@ -72,9 +72,9 @@
    - Stroke_text.glyph draws a letter as one picture made once
      (glyph_picture, Glyph_picture.mli) rather than as its pen's ten to
      twenty shapes (glyph_segments, the simple way); see [letters].
-   - Mdct.dct4 computes a block's cosine transform by a Fourier
-     transform (dct4_opti) rather than by its definition (dct4_simple):
-     a second of Vorbis is decoded in 0.06 s, not 1.2. See Mdct.mli.
+   - Vorbis.dct4 computes a block's cosine transform by a Fourier
+     transform rather than by its definition (dct4_simple): a second
+     of Vorbis is decoded in 0.06 s, not 1.2. See Vorbis.mli.
    - Selectors.has_word, Cascade.key and Computed's declarations: a
      class is found in the attribute's text rather than in a list of
      its words; a rule with no id, class or name is filed under an

@@ -145,12 +145,13 @@ val game :
 (* the state before the first frame, which reads the flags *)
 val initial : 'model -> 'model state
 
-(* [update_state network ~players update] runs one frame of the mode the
- * flags chose (the game's ticks, the network's packets). [network] is
- * how a transport is opened: the function that [granted] returns, or
- * None. *)
+(* [granted network]: how a transport is opened (Transport.connect()),
+ * for a program given the network's capability; None otherwise *)
 val granted : < Cap.network ; Cap.fork ; .. > option -> (Transport.role -> (Transport.t, string) result) option
 
+(* [update_state network ~players update] runs one frame of the mode the
+ * flags chose (the game's ticks, the network's packets). [network] is
+ * how a transport is opened: what granted() returns. *)
 val update_state :
   (Transport.role -> (Transport.t, string) result) option ->
   players:int ->

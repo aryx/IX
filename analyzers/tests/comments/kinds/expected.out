@@ -1,7 +1,7 @@
 analyzers/tests/comments/kinds/Kinds.ml:11: comment: Other.after_char() is not in analyzers/tests/comments/kinds/Other.mli
 analyzers/tests/comments/kinds/Kinds.ml:12: comment: Other.nested() is not in analyzers/tests/comments/kinds/Other.mli
 analyzers/tests/comments/kinds/Kinds.ml:3: comment: See Nowhere.mli, there is none
-analyzers/tests/comments/kinds/Kinds.mli:29: comment: Missing.f(): no unit Missing found
+analyzers/tests/comments/kinds/Kinds.mli:29: comment: Nounit.f(): no unit Nounit found
 analyzers/tests/comments/kinds/Kinds.mli:29: comment: Other.gone() is not in analyzers/tests/comments/kinds/Other.mli
 analyzers/tests/comments/kinds/Kinds.mli:32: comment: Other.value(), not a function in analyzers/tests/comments/kinds/Other.mli
 analyzers/tests/comments/kinds/Kinds.mli:37: comment: Other.gone# is not in analyzers/tests/comments/kinds/Other.mli

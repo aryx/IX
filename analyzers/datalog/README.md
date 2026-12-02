@@ -330,8 +330,8 @@ against what the code has, `M.f()` a function, `M.t#` a type, `M.t#x` a
 field, `See X.mli`, a `.mli`'s `[f x y]` header over its val
 (`comments.dl`, over `Comment_facts`' scan, no code's facts: a second for
 all of tiny's programs). In make test and make check, tiny's and m-ix's
-(`comments_tiny.txt` 1, `comments_ix.txt` 9, 4 of them stale comments
-found the first day, recorded, not fixed).
+(`comments_tiny.txt` none, `comments_ix.txt` 7; the stale comments found
+the first day fixed).
 
 A capability in a record's field is held (2026-11-03, the author: "yes a record
 field count as held, but in practice we should prefer to store capabilities via

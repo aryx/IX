@@ -1,2 +1,0 @@
-# TinyMachinePeer's [give after packet]: create's labeled argument, a callback, not the val
-tiny/TinyMachine/TinyMachinePeer.mli:70: comment: [give ...], no val give under it

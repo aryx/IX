@@ -12,7 +12,8 @@ bits?", "it's the start of a comment checker", "maybe a mini-analyzer
 proposed about [archive caps file] and so on".
 
 **Status: steps 1 to 3 done (2026-12-02): -comments with its checks,
-recorded for tiny (1 line) and ix (9), in make check and make test; the
+recorded for tiny (none) and ix (7), in make check and make test; the
+stale comments it found fixed (step 4); the
 next checks below.**
 
 ## Why
@@ -34,8 +35,7 @@ reports were comments the code had left behind:
 - `browsers/javascript/values/Mini_opti.mli`: "See Mdct.mli", a unit no
   directory has.
 
-Not fixed here: the checker's job is to say them (they are recorded where
-a recording reads their files).
+Fixed in step 4 (the author: "fix the four stale comments it found").
 
 ## Step 1: three checks (done)
 
@@ -74,7 +74,9 @@ What the first run said that is not a stale comment, recorded:
 JavaScript's `Math.random()`, `Promise.resolve()`, `Date.now()` (ix has a
 `Date`), Java's `Expr.getParent()`; a header describing a callback,
 `[f keys base]` over Index's `iter`, `[give after packet]` over
-TinyMachinePeer's `create`.
+TinyMachinePeer's `create` (a header since, `[create ~give ~said ...]`,
+the callbacks under it: tiny's recording empty, the author: "so make
+check in tiny/ returns 0 issue for the -comments analysis").
 
 Checked: `analyzers/tests/comments/kinds` (each report and what is left
 alone: strings, chars, nested comments, the stdlib's doc under its val, a
@@ -99,6 +101,28 @@ compared with the unit's own symbols as strings, the rules unchanged:
 TinyArchiver.mli's "(TinyLibExecutable.archive# says more)". A `#` name
 of a unit not found is not reported: a URL's anchor has its shape
 (Browser_url.mli's `Help.html#people`).
+
+## Step 4: the four fixed, a unit anywhere in the tree (done)
+
+- Alias.mli: `[draw v m origin yaw frame skin light]`, `model` gone, as
+  `draw_pitched`'s header has it;
+- St_bitblt.mli: `[blit ~simple c (x0, y0, x1, y1)]`, the copy a record;
+- Multiplayer.mli: `granted` its own header, `update_state`'s over it;
+- Mini_opti.mli: the cosine transform is `Vorbis.dct4`, beside
+  `dct4_simple` (no `Mdct`, no `dct4_opti`: the names before the code
+  came to ix), "See Vorbis.mli".
+
+Mini_opti's `See Vorbis.mli` and Multiplayer's `Transport.connect()`
+were then said not found: their program's search (its directories, its
+library's) does not reach them. A comment may name a unit its program
+does not link, so a unit the search misses is looked up anywhere in the
+project, an index of its `.mli`s and `.ml`s made once a run, at the first
+miss (a 0.1 s walk of ix's tree). A name of two units (two `Opti.ml`) is
+the first found's. Since then JavaScript's `Date.now()` finds ix's
+`Date`, a line recorded as "is not in utilities/time/Date.ml". The
+project is the first directory with a dune-project above one of the
+files, not above the first file: make test's build links generated
+units from /tmp.
 
 ## Next: the names a comment may give
 

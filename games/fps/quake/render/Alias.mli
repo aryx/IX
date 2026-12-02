@@ -75,7 +75,7 @@ val light_point : Model.t -> View.t -> Model.vec -> int
  * edges, the first way (mini-quake's models=simple) *)
 val gradients : bool ref
 
-(* [draw v m model origin yaw frame skin light]: the model's triangles
+(* [draw v m origin yaw frame skin light]: the model's triangles
  * into v.screen, against v.zbuffer *)
 val draw : View.t -> t -> Model.vec -> float -> int -> int -> int -> unit
 

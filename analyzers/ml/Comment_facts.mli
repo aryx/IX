@@ -25,7 +25,9 @@
  * Type# this # is): M.f a value, M.t# a type, M.t#x a record's field;
  * a comment's and a unit's are compared as strings. A unit is looked up
  * where the compiler would: beside the comment's file, then in the
- * program's directories, its library's. Its names are its .mli's (a
+ * program's directories, its library's; else anywhere in the project
+ * (a comment may name a unit its program does not link: Mini_opti's
+ * See Vorbis.mli). Its names are its .mli's (a
  * module's inside as M.Sub.f), or its .ml's toplevel ones when it has
  * no .mli; and a file's own unit's .ml names (own_name), the private
  * ones a comment of its own may name too.
@@ -67,5 +69,5 @@ val header : string -> (string * int) option
  * with its .mli beside it), and those of the units they name, found in
  * a file's directory or dirs *)
 val facts :
-  < Cap.open_in; .. > -> Fpath.t list -> string list ->
+  < Cap.open_in; Cap.readdir; .. > -> Fpath.t list -> string list ->
   (string -> Closure_facts.arg list -> unit) -> unit

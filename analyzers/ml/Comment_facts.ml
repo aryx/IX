@@ -293,10 +293,43 @@ let header_facts (fact : fact) (file : string) (text : string)
       | _ -> ())
     comments
 
-let facts (caps : < Cap.open_in; .. >) (dirs : Fpath.t list)
+(* every .mli and .ml under dir by its base name, the first found (the
+ * builds' and the hidden directories left out: _build, _mk, .git; a
+ * depth that a symlink's loop does not pass) *)
+let tree_index (caps : < Cap.readdir; .. >) (dir : string) :
+    (string, string) Hashtbl.t =
+  let h = Hashtbl.create 4096 in
+  let rec walk (depth : int) (d : string) : unit =
+    if depth < 16 then
+      Array.iter
+        (fun (n : string) ->
+          let p = if d = "." then n else Filename.concat d n in
+          if n = "" || n.[0] = '.' || n.[0] = '_' then ()
+          else if Filename.check_suffix n ".mli" || Filename.check_suffix n ".ml"
+          then (if not (Hashtbl.mem h n) then Hashtbl.replace h n p)
+          else if CapSys.is_directory caps p then walk (depth + 1) p)
+        (try CapSys.readdir caps d with Sys_error _ -> [||]) in
+  walk 0 dir;
+  h
+
+let facts (caps : < Cap.open_in; Cap.readdir; .. >) (dirs : Fpath.t list)
     (files : string list) (fact : fact) : unit =
   let read (f : string) : string option = FS.read_opt caps (Fpath.v f) in
   let exists (f : string) : bool = read f <> None in
+  (* (a unit the compiler's search does not find: anywhere in the
+   * project, the first directory with a dune-project above a file (not
+   * every file has one: a generated unit of make test's build, in /tmp);
+   * a comment may name a unit its program does not link) *)
+  let tree =
+    lazy
+      (let rec up (d : string) : string option =
+         if exists (Filename.concat d "dune-project") then Some d
+         else if Filename.dirname d = d then None
+         else up (Filename.dirname d) in
+       let above (f : string) : string option = up (Filename.dirname f) in
+       match List.find_map above files with
+       | Some d -> tree_index caps d
+       | None -> Hashtbl.create 1) in
   (* each unit named, looked up once: its interface, else its code *)
   let looked = Hashtbl.create 64 in
   let look (dir : string) (u : string) : unit =
@@ -313,9 +346,19 @@ let facts (caps : < Cap.open_in; .. >) (dirs : Fpath.t list)
                 if exists f then Some f else None)
               bases)
           dirs in
-      let mli = in_dirs ".mli" in
+      let in_tree (ext : string) : string option =
+        List.find_map
+          (fun (b : string) -> Hashtbl.find_opt (Lazy.force tree) (b ^ ext))
+          bases in
+      let first (l : (unit -> string option) list) : string option =
+        List.find_map (fun (f : unit -> string option) -> f ()) l in
+      let mli =
+        first [ (fun () -> in_dirs ".mli"); (fun () -> in_tree ".mli") ] in
       if mli <> None then fact "has_interface" [ sym u ];
-      match (match mli with Some f -> Some f | None -> in_dirs ".ml") with
+      match
+        first
+          [ (fun () -> mli); (fun () -> in_dirs ".ml"); (fun () -> in_tree ".ml") ]
+      with
       | None -> ()
       | Some f ->
           fact "unit_found" [ sym u; sym (FS.cleanname f) ];

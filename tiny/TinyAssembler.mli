@@ -89,8 +89,10 @@
  *   of the instructions in between. The sizes and the addresses then
  *   depend on each other, and the layout is redone until no branch
  *   grows. Szymanski studied this problem ("span-dependent
- *   instructions", in the references below) and showed that finding
- *   the smallest layout is NP-complete in general. m-ix's
+ *   instructions", in the references below). He gave an efficient
+ *   algorithm when each such operand is a label, as a branch's is, and
+ *   showed that finding the smallest layout is NP-complete once the
+ *   operands may be general expressions. m-ix's
  *   linker/Arm.mli (its road-not-taken: paragraph) tells how Plan 9's
  *   loaders meet it, and why a machine with one size avoids it.
  * - {b An operand tells its kind as soon as it is read.} [instruction]

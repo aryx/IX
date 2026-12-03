@@ -2,8 +2,8 @@
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
  * testing:
- * The tests: tests/TinyShell_test.sh runs scripts written in this
- * subset both through this shell and through 9base's rc, which must
+ * tests/TinyShell_test.sh runs scripts written in rc's subset
+ * both through this shell and through 9base's rc, which must
  * print the same thing.
  *)
 module TSys = TinyLibSystem
@@ -55,9 +55,7 @@ and cmd =
   | Match of word list                          (* ~ subject pattern... *)
   | Seq of cmd * cmd
   | Async of cmd
-  | And of cmd * cmd
-  | Or of cmd * cmd
-  | Not of cmd
+  | And of cmd * cmd | Or of cmd * cmd | Not of cmd
   | Pipe of cmd * cmd
   | Brace of cmd * redir list
   | Subshell of cmd
@@ -71,9 +69,7 @@ and cmd =
 and redir = fd * mode * word
 
 (* < > >> *)
-(* old: the Unix.open_flag list itself, which said the kind only to open *)
 and mode = Read | Write | Append
-(* -debug's tree as Simple ..., not TinyShell.Simple ... *)
 [@@deriving show { with_path = false }]
 
 (* rc's one kind of value: a variable's, a word's, $*, a command's
@@ -122,7 +118,8 @@ let rec token (lx : lexer) : token =
   | Some '\\'
     when lx.pos + 1 < String.length lx.text && lx.text.[lx.pos + 1] = '\n' ->
       lx.pos <- lx.pos + 2; token lx   (* a line continued *)
-  | Some '\n' -> op NL | Some ';' -> op SEMI | Some '`' -> op BACKQ
+  | Some '\n' -> op NL
+  | Some ';' -> op SEMI | Some '`' -> op BACKQ
   | Some '^' -> op CARET
   | Some '(' -> op LPAREN | Some ')' -> op RPAREN
   | Some '{' -> op LBRACE | Some '}' -> op RBRACE
@@ -211,8 +208,6 @@ let next p = let t = peek p in p.ahead <- None; t
 let expect p t = if next p <> t then error "syntax error"
 let rec skipnl p = if peek p = NL then (ignore (next p); skipnl p)
 
-(* old: the keyword's string, matched as Some "if": a misspelling was
- * silently a command's name *)
 type keyword = Kbang | Kat | Kif | Kwhile | Kfor | Kin | Kfn | Ktilde
 
 let keyword p : keyword option =
@@ -291,7 +286,6 @@ and unit p : cmd =
       kw ();
       expect p LPAREN;
       let x = name p "for" in
-      (* old: also for(x), over the arguments: in $* says it *)
       if keyword p <> Some Kin then error "for: (x in words)";
       ignore (next p);
       let list = words p in

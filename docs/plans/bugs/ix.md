@@ -776,7 +776,7 @@ pair inside a string: languages/ml/tests/tiny/strings.ml's (the case
 of the rule dropped) and TinyLibRegex_tests/Cases.ml's, rewritten; a
 scan of the 301 files tiny-ml reads, by both rules, finds no other.
 
-## mini-ml built by ix: every -dotnet compile jumps into data, after an edit of Pp.ml (2026-12-03, not fixed)
+## mini-ml built by ix: every -dotnet compile jumps into data, after an edit of Pp.ml (2026-12-03, fixed: mini-ld)
 
 Found adding `[@@deriving show { with_path = false }]` to mlpp (the
 author: "yes let's extend mini-ml"). make test's "mini-ml -dotnet built
@@ -806,5 +806,20 @@ tuple pattern, the bound names captured by the closure List.map
 takes), or a layout that moves another bug into view. Reproduce: put
 the first shape in languages/ml/pp/Pp.ml's deriving, mini-mk in
 languages/ml (_mk/7/languages/ml/mini-ml), then
-`_mk/7/languages/ml/mini-ml -L lib_core -dotnet -o h.dll h.ml`; gdb
-does not read mini-ld's ELF, strace -f shows the fault's address.
+`_mk/7/languages/ml/mini-ml -L lib_core -dotnet -o h.dll h.ml`.
+
+The cause, found the same day, is mini-ld's, not the compiler's: Pp.ml
+only moved the code. gdb (on bash, which execs mini-ml: gdb on the ELF
+itself refuses it) stopped at the fault: x17 = 0xafb040 came from a
+jump table, `adr x1` at 0x6fa6ac and entry 25, and 0x6fa6ac + 25 * 4 is
+a literal pool word (0x400994, ml_curry3_0, an address taken for a
+data address). The table, in Writer.max_stack()'s match on an Il.op,
+had one entry, then the pool's B over itself, then the pool: the
+layout flushed the pool between two BCASEs, as 7l's checkpool does
+(goken.md, 4b), when the pool's reach of 1 MB ran out there. Arm's
+layout already never flushed inside a table and counted the table
+before a CASE (Go's 5l's casesz); Arm64's now does the same. Relinked
+by the fixed mini-ld, the crashing variant passes the -dotnet tests,
+and HEAD's mini-ml links to the same bytes. linker/tests/pool_case.sh
+places the pool's deadline in a 64-entry table: HEAD's mini-ld put a B
+among its entries, the fixed one flushes before the CASE.

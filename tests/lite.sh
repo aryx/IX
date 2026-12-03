@@ -334,6 +334,7 @@ job "mini-dc: recorded cases" utilities/calc/dc/tests/differential.sh
 job "mini-bc: recorded cases" utilities/calc/bc/tests/differential.sh
 job "mini-asm, mini-ld: recorded executables" linker/tests/golden.sh
 job "mini-ld: Plan 9 symbol and line tables as 5l's" linker/tests/symtab.sh
+job "mini-ld arm64: the literal pool never flushed inside a CASE's table (a match jumping into data)" linker/tests/pool_case.sh
 job "mini-nm, mini-where: a program's names and lines read back" debuggers/tests/tables.sh
 job "mini-5i: a fault's stack walked, its functions and lines" debuggers/tests/walk.sh
 job "mini-5i's /proc: children stopped, read, written, killed; a breakpoint; a hang at exec" debuggers/tests/proc.sh

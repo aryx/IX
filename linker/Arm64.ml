@@ -799,8 +799,27 @@ let layout (t : op Program.t) =
       else words @ rest
     end
   in
+  (* never inside a CASE's table (its BCASEs), and before one as at the
+   * table's end, as Arm's layout (Go's 5l's casesz). 7l checks the next
+   * instruction only: a pool flushed between two BCASEs (its reach of
+   * 1 MB running out there) made the entries after it pool words, and
+   * a match jumped into data (mini-ml built by ix, 2026-12-03) *)
   let check (p : prog) rest skip =
-    if !pool_size >= 0xffff0 || not (ispcdisp (p.pc + 4 + !pool_size - !pool_start + 8)) then flush p rest skip
+    let rec bcases = function
+      | (q : prog) :: more when q.op = Bcase -> 1 + bcases more
+      | _ -> 0
+    in
+    let table = match rest with
+      | (q : prog) :: more when q.op = Ins Case -> 16 + (4 * bcases more)
+      | _ -> 0
+    in
+    let inside =
+      match rest with (q : prog) :: _ -> q.op = Bcase | [] -> false
+    in
+    if inside then rest
+    else if !pool_size >= 0xffff0
+         || not (ispcdisp (p.pc + 4 + table + !pool_size - !pool_start + 8))
+    then flush p rest skip
     else if rest = [] then flush p rest true
     else rest
   in

@@ -55,6 +55,19 @@ reproduces it (`linker/Arm64.ml`, case 53).
 `GOOS=darwin H=-H6 linker/tests/libc.sh 7 ...`: 7l itself fails on
 `alarm` and `notify`, with redefinitions in the darwin libc.
 
+### 4b. 7l flushes the literal pool inside a CASE's table
+
+span.c's checkpool is called after each instruction while the pool has
+words, and flushes it (behind a B) when its reach of 1 MB runs out,
+wherever that is: between two BCASEs too. The entries after the B are
+then the pool's words, and a switch on them jumps into data. 5l had
+the same check of the next instruction only; Go's 5l counts the table
+(casesz). Found 2026-12-03 in ix's mini-ld, which followed 7l
+(bugs/ix.md, mini-ml built by ix); ix's linker now never flushes
+inside a table, and before a CASE counts it, as its arm layout. Not
+a golden test: linker/tests/pool_case.sh reproduces it (a literal, then
+about 1 MB of words, then a 64-entry table; linked -nofollow).
+
 ## The compilers
 
 ### 5. 7c -O0 generates code that crashes: `mem` and `stat` on arm64

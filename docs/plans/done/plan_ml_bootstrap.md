@@ -862,6 +862,7 @@ features ix is rewritten out of are what mini-ml doesn't have to grow.
 | 2026-11-02 | `Wide.mul_high`, the high part of a product (Ir's MulHigh: arm's MULLU, arm64's UMULH; the runtime's ml_mul_high), for Bignum's limbs of 28 bits on arm, 14 before: X25519, ECDSA, RSA 54% fewer instructions there | +42 (runtime +22, Emit +14, Ir, Lower) | +98 (Bignum +54, Wide's two files, .mli and dune +44) | |
 | 2026-11-04 | `Lower.sites`: each call named by its application (Ir's Site, no code; Ssa's sites and tail_sites), for mini-analyze -bugs' paths (plan_bug_analyses.md's A9); off for the compiler, its code the same. lib_core's Queue.take_opt its own body | +50 (Lower, its .mli, Ssa_build, Ssa, Ir, Gen) | +10 (Queue) | |
 | 2026-12-03 | `[@@deriving show { with_path = false }]`, the constructors without the module's name (the author: "so we don't see with -debug TinyShell.Simple but just Simple"): Pp reads the option, Derive.show takes "" for no prefix | +5 (Pp +5, Derive 0) | | |
+| 2026-12-03 | mini-ld's arm64 literal pool never flushed inside a CASE's table, counted before one (as Arm's): mini-ml built by ix jumped into data on every -dotnet compile, its reach running out between two BCASEs | +12 (linker) | | |
 
 Since `92c9b4e`: +771 in ix (edits +141, new files +630) and +133 in
 mini-ml, against ~440 lines mini-ml won't need; and goal 1 reached. `Set_` is also a piece of the

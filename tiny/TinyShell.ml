@@ -10,11 +10,12 @@ module TSys = TinyLibSystem
 open Common
 
 (* -h: the usage, and the language by example, as it runs *)
-let help = "usage: tiny-shell [-eiI] [-debug] [-c cmd | file] [arg ...]
+let help = "usage: tiny-shell [-eiI] [-v | -debug] [-c cmd | file] [arg ...]
 
 A subset of rc's language (mini-rc is rc, faithfully): runs the file, the -c
 command, or the commands typed at a terminal, with a prompt (-i: always).
 -e: a command that fails, not in a condition, ends the shell.
+-v: each command as it runs, the files it opens, a status that is a failure.
 The language, by example, one line after the other at its prompt:
   x=(a b c); echo $x $#x              a b c 3 (a variable is a list)
   echo $x^.c                          a.c b.c c.c
@@ -533,6 +534,12 @@ let exec (caps : < Cap.exec; Cap.stderr; .. >) (argv : string list) : 'a =
  * fd put back *)
 let with_fds (caps : < Cap.open_in; Cap.open_out; .. >)
     (changes : (TSys.fd * Fpath.t * mode) list) (f : unit -> unit) : unit =
+  (* -v: said before any fd changes, so a >[2] does not take it *)
+  changes |> List.iter (fun (n, file, mode) ->
+    let verb =
+      match mode with
+      | Read -> "reading" | Write -> "writing" | Append -> "appending" in
+    Logs.info (fun m -> m "%s %s (fd %d)" verb (Fpath.to_string file) n));
   TSys.flush caps;
   let saved = List.map (fun (n, _, _) -> n, TSys.save n) changes in
   let restore () =
@@ -578,6 +585,16 @@ let join (a : value) (b : value) : value =
   | l, [ y ] -> List.map (fun x -> x ^ y) l
   | l1, l2 when List.length l1 = List.length l2 -> List.map2 ( ^ ) l1 l2
   | _ -> error "mismatched list lengths in concatenation"
+
+(* -v: a simple command, its words as they run (rc's -x) *)
+let said (argv : string list) : unit =
+  Logs.info (fun m -> m "run %s" (String.concat " " argv))
+
+(* -v: a status that is not a success, once the fds are back (a >[2]
+ * would take it) *)
+let failed () : unit =
+  let s = status () in
+  if not (truth s) then Logs.info (fun m -> m "status %s" s)
 
 (* [run caps e c]: c run; e, whether -e applies here: not in a
  * condition *)
@@ -647,6 +664,7 @@ let rec run (caps : < caps; .. >) (e : bool) (c : cmd) : unit =
         (Option.get
            (List.fold_left join None
               (List.map (wait caps) (List.rev !pids) @ [ last ])));
+      failed ();
       check e
   (* old: Simple with a first word "~", matched as a pattern in the
    * tree, though ~ is a keyword as ! and @ are *)
@@ -662,7 +680,9 @@ let rec run (caps : < caps; .. >) (e : bool) (c : cmd) : unit =
         | [] -> set_status "no match")
   | Simple (ws, rs) ->
       let argv = words ws in
+      said argv;
       with_fds caps (redirs caps rs) (fun () -> command caps false argv);
+      failed ();
       check e
 
 (* [child caps e c]: c run in a forked shell, as the last thing it does.
@@ -672,6 +692,7 @@ and child (caps : < caps; .. >) (e : bool) (c : cmd) : unit =
   match c with
   | Simple (ws, rs) ->
       let argv = words caps ws in
+      said argv;
       with_fds caps (redirs caps rs) (fun () -> command caps true argv)
   | c -> run caps e c
 
@@ -852,6 +873,7 @@ let start (caps : < caps; Cap.stdin; Cap.signal; Cap.env; .. >)
         flags rest
     | "-c" :: cmd :: args -> set "*" args; Some cmd
     | file :: args ->
+        Logs.info (fun m -> m "reading %s" file);
         set "*" args; Some (TSys.read_file caps (path file))
     | [] when !iflag || TSys.isatty 0 -> None
     | [] -> Some (TSys.read_all 0)

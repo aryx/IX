@@ -82,7 +82,7 @@ local prog(name, file, core) = chain(name, [
       summary: 'Why a stamp is a digest of the recipe and its inputs: how far a change propagates, by example.',
       important: [{ at: 'comment:"Up to date by content, not by time."', say: 'the idea kept, with its picture', weight: 3 }],
     },
-    'TinyShell.ml': { digest: '538a4e547a1f',
+    'TinyShell.ml': { digest: '1680926e3ce2',
       summary: "tiny-shell: rc cut down: lists the only value, words joined by adjacency, redirections around a command.",
       capitals: [{ at: 'def:join', say: 'adjacency distributes over lists: $x.o' }],
       important: [
@@ -97,7 +97,7 @@ local prog(name, file, core) = chain(name, [
       ],
       related: ['tests/TinyShell_test.sh', '../shell/'],
     },
-    'TinyShell.mli': { digest: 'ad18646dc50a',
+    'TinyShell.mli': { digest: '5bb81bcd1668',
       summary: "tiny-shell's language by example, and how a line becomes a tree, then processes.",
     },
     'TinyEditorLine.ml': { digest: 'fd97f012b01e',

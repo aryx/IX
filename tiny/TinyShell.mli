@@ -83,10 +83,11 @@
  * and none is needed by the recipes in xix's mkfiles, which are the
  * test for this shell: switch and if not, here documents, >[1=2] (an
  * fd made another's: a message to the errors), joining a list into
- * one word, subscripts, `sep{} and <{}, `{} inside a word,
- * eval and ., all builtins except cd, exit, shift, wait and ~,
- * functions in the environment, a $path separate from $PATH, -x,
- * rcmain, signals other than an interrupt at the prompt, and $prompt.
+ * one word, subscripts, `sep{} and <{}, `{} inside a word, eval and .,
+ * all builtins except cd, exit, shift, wait and ~, functions in the
+ * environment, a $path separate from $PATH, -x (-v says the commands
+ * instead, among the rest), rcmain, signals other than an interrupt at
+ * the prompt, and $prompt.
  *
  * context:
  * The shell relies on five kernel calls, fork, exec, wait, pipe and dup,
@@ -187,8 +188,10 @@ val matches : string -> string -> bool
  * command line around. *)
 val source : < caps; .. > -> string -> unit
 
-(* The program. -h prints the language by example, and -debug prints
- * the tree of each command.
+(* The program. -h prints the language by example. -v says each
+ * simple command as it runs (with its words expanded, as rc's -x), each
+ * file it opens and on which fd, and each status that is a failure;
+ * -debug also prints the tree of each command.
  *
  * Cap.env is for the environment and for $pid, the shell's process
  * id. Each variable of the environment becomes a shell variable (its

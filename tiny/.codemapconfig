@@ -333,7 +333,7 @@ local prog(name, file, core) = chain(name, [
         { at: 'def:run_canvas', say: 'a program that draws its whole window' },
       ],
     },
-    'TinyLibSystem.mli': { digest: 'c8a05fa9cf2e',
+    'TinyLibSystem.mli': { digest: 'cb15d955d3e5',
       summary: "What a tool asks of its system, cut to tiny-kernel's: one interface, a file for each system (TinyLibSystem/).",
       capitals: [
         { at: 'def:exec', say: 'a program run: the one interface on two systems' },

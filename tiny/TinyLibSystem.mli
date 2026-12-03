@@ -348,8 +348,9 @@ val kill : < Cap.kill; .. > -> pid -> bool
 val exec :
   < Cap.exec; .. > -> Fpath.t -> string list -> string list -> string
 
-(* When there is no such child, the host raises Unix's error, and
- * tiny-kernel returns "", a success. *)
+(* When there is no such child, the host raises Failure, as any call
+ * that fails does (old: Unix's error), and tiny-kernel returns "", a
+ * success: the kernel says only that no child is left. *)
 val wait : < Cap.wait; .. > -> pid -> status
 
 (* [wait_any] returns None when there is no child. *)

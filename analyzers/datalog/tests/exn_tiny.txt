@@ -4,11 +4,11 @@
 # itself, with its functions that do (compare.sh's exn_lines). Not tried
 # yet: the 11 "raised in" lines; tiny-cc's Division_by_zero false when
 # tried (1 / 0 and 7 % 0 said or folded, not raised).
-build: TinyBuildSystem.ml: the toplevel may let Not_found escape, raised in TinyBuildSystem:fun at line 583
+build: TinyBuildSystem.ml: the toplevel may let Not_found escape, raised in TinyBuildSystem:fun at line 591
 cc: TinyC.ml: the toplevel may let Not_found escape, raised in go, Parser.assign_expr, loop, Parser.primary, Tree.binop_name
 db: TinyDatabase.ml: the toplevel may let Not_found escape, raised in loop, comparison, TinyDatabase.show_access, TinyDatabase.rows, TinyDatabase:fun at line 636
 ml: TinyML.ml: the toplevel may let Not_found escape, raised in Compile.prim, Machine.instruction, TinyML:fun at line 188, Types:fun at line 386
-tiny/TinyBuildSystem: TinyBuildSystem.ml: the toplevel may let Not_found escape, raised in TinyBuildSystem:fun at line 583
+tiny/TinyBuildSystem: TinyBuildSystem.ml: the toplevel may let Not_found escape, raised in TinyBuildSystem:fun at line 591
 tiny/TinyC/TinyC: TinyC.ml: the toplevel may let Division_by_zero escape
 tiny/TinyC/TinyC: TinyC.ml: the toplevel may let Not_found escape, raised in emit, go, Parser.assign_expr, loop, Parser.primary, Tree.binop_name
 tiny/TinyC/TinyC: Types.ml: the toplevel may let Failure escape, raised in init

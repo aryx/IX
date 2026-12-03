@@ -83,9 +83,17 @@ and step = { text : string; stem : string }
 (* the Buildfile's variables, each with its words *)
 type vars = (string, string list) Hashtbl.t
 
-(* The last build's stamps, read from .tiny-build, keyed by node name.
- * They belong to nodes, not files, so a target like all has one too. *)
-type stamps = (string, Sha1.t) Hashtbl.t
+(* What tiny-build remembers, a build system's store (the word of "Build
+ * Systems a la Carte"). .tiny-build keeps the first two between runs:
+ * the last build's stamps, keyed by node name (they belong to nodes,
+ * not files, so a target like all has one too), and the files'
+ * digests with the size and date they were read at. The third is the
+ * digests of the files read in this run, each read once. *)
+type store = {
+  stamps : (string, Sha1.t) Hashtbl.t;
+  known : (string, int * int * Sha1.t) Hashtbl.t;
+  digested : (string, Sha1.t option) Hashtbl.t;
+}
 
 let target_of (s : string) : target =
   let around i =
@@ -462,8 +470,9 @@ let order (root : node) : node list =
 (*****************************************************************************)
 
 (* A file's digest is the SHA-1 of its bytes. It is computed at most
- * once in a run (file_digests), and not at all when the file's size and
- * date are those .tiny-build recorded with its digest (known). This is
+ * once in a run (store#digested), and not at all when the file's size
+ * and date are those .tiny-build recorded with its digest
+ * (store#known). This is
  * what git's index does, where make trusts the date alone. A digest is
  * recorded only for a file dated before the second it was read in: a
  * file written again within that second, at the same size, would keep
@@ -477,12 +486,9 @@ let order (root : node) : node list =
  * digest is None), and the rules match names as text (matches()). An
  * Fpath.t is made only where TinyLibSystem is called.
  *)
-let file_digests : (string, Sha1.t option) Hashtbl.t = Hashtbl.create 101
-let known : (string, int * int * Sha1.t) Hashtbl.t = Hashtbl.create 101
-
-let digest_file (caps : < Cap.open_in; Cap.readdir; .. >) (file : string) :
-    Sha1.t option =
-  match Hashtbl.find_opt file_digests file with
+let digest_file (caps : < Cap.open_in; Cap.readdir; .. >) (s : store)
+    (file : string) : Sha1.t option =
+  match Hashtbl.find_opt s.digested file with
   | Some d -> d
   | None ->
       let path = Fpath.v file in
@@ -492,7 +498,7 @@ let digest_file (caps : < Cap.open_in; Cap.readdir; .. >) (file : string) :
           let (st : TSys.stat) = TSys.stat caps path
           and date = TSys.mtime caps path in
           let size = st.st_size in
-          match Hashtbl.find_opt known file with
+          match Hashtbl.find_opt s.known file with
           | Some (s, t, d) when s = size && t = date -> Some d
           | _ ->
               let now = TSys.time caps in
@@ -504,12 +510,12 @@ let digest_file (caps : < Cap.open_in; Cap.readdir; .. >) (file : string) :
                     Sha1.reads (fun () ->
                       Bytes.sub_string b 0 (In_channel.input c.ic b 0 4096)))
                   path in
-              if date < now then Hashtbl.replace known file (size, date, d)
-              else Hashtbl.remove known file;
+              if date < now then Hashtbl.replace s.known file (size, date, d)
+              else Hashtbl.remove s.known file;
               Some d
         end
         else None in
-      Hashtbl.replace file_digests file d;
+      Hashtbl.replace s.digested file d;
       d
 
 (*****************************************************************************)
@@ -524,45 +530,47 @@ let stampfile = Fpath.v ".tiny-build"
  * by hand *)
 let magic = "tiny-build 2\n"  (* (version 1: digests in hexadecimal) *)
 
-(* Returns the stamps of the last build, and puts the digests it knew
- * back in known. *)
-let load (caps : < Cap.open_in; .. >) : stamps =
+(* Returns the store of the last build: its stamps and the digests it
+ * knew, with none digested yet in this run. *)
+let load (caps : < Cap.open_in; .. >) : store =
   let n = String.length magic in
   let s =
     if TSys.exists caps stampfile then TSys.read_file caps stampfile else "" in
+  let digested = Hashtbl.create 101 in
   if String.length s >= n && String.sub s 0 n = magic then begin
-    (* (their types are load's result's and known's) *)
-    let stamps, digests = Marshal.from_string s n in
-    Hashtbl.iter (Hashtbl.replace known) digests;
-    stamps
+    let ((stamps, known)
+         : (string, Sha1.t) Hashtbl.t * (string, int * int * Sha1.t) Hashtbl.t)
+      = Marshal.from_string s n in
+    { stamps; known; digested }
   end
-  else Hashtbl.create 101
+  else { stamps = Hashtbl.create 101; known = Hashtbl.create 101; digested }
 
 (* Writes the stamps and the known digests to .tiny-build. It is called
  * after each recipe that ends well, so that a build that is stopped
  * (killed, the machine halted) keeps what it made. *)
-let save (caps : < Cap.open_out; .. >) (stamps : stamps) =
+let save (caps : < Cap.open_out; .. >) (s : store) : unit =
   TSys.write_file caps stampfile
-    (magic ^ Marshal.to_string (stamps, known) [ Marshal.No_sharing ])
+    (magic ^ Marshal.to_string (s.stamps, s.known) [ Marshal.No_sharing ])
 
 (*****************************************************************************)
 (* Building *)
 (*****************************************************************************)
 
 (* The recipes run, each with its time in milliseconds (-t), across all
- * the targets built, for the report at the end. *)
+ * the targets built, for the report at the end. A global: -t is a side
+ * feature, kept out of build()'s signature and the main path. *)
 let times : (string * int) list ref = ref []
 
 (* A build's state, which its steps share: the options, the variables,
- * the stamps (.tiny-build's, updated as recipes end), the nodes done
- * with their digests, the recipes running, and the progress. *)
+ * the store (its stamps updated as recipes end), the nodes done with
+ * their digests, the recipes running, and the progress. *)
 type state = {
   o : options;
   vars : vars;
   (* the Buildfile's variables, which TinyLibSystem.shell() passes to a recipe
    * before the environment's (old: the environment's came first) *)
   env : (string * string list) list;
-  stamps : stamps;
+  store : store;
   digests : (string, Sha1.t) Hashtbl.t;         (* the nodes done *)
   running : (TSys.pid, node * int) Hashtbl.t;   (* its node, its start *)
   said : (string, unit) Hashtbl.t;              (* the recipes printed *)
@@ -588,7 +596,9 @@ let stamp (st : state) (n : node) : Sha1.t =
 let finish (caps : < Cap.open_in; Cap.readdir; .. >) (st : state)
     (n : node) : unit =
   Hashtbl.replace st.digests n.name
-    (match digest_file caps n.name with Some d -> d | None -> stamp st n)
+    (match digest_file caps st.store n.name with
+     | Some d -> d
+     | None -> stamp st n)
 
 (* Decides a node: either it is done already, or its recipe is started.
  * Returns false when the recipe could not be started because the
@@ -600,8 +610,8 @@ let decide (caps : < caps; .. >) (st : state) (n : node) : bool =
   match n.make with
   | Source -> finish caps st n; true
   | Recipe _
-    when digest_file caps n.name <> None
-         && Hashtbl.find_opt st.stamps n.name = Some (stamp st n) ->
+    when digest_file caps st.store n.name <> None
+         && Hashtbl.find_opt st.store.stamps n.name = Some (stamp st n) ->
       finish caps st n; true
   | Recipe r ->
       (* NPROC is this build's -j, under mk's name. A build run by the
@@ -659,10 +669,10 @@ let wait
       end;
       if status = "" then begin
         (* (its file was made again, so its digest is read again) *)
-        Hashtbl.remove file_digests n.name;
-        Hashtbl.replace st.stamps n.name (stamp st n);
+        Hashtbl.remove st.store.digested n.name;
+        Hashtbl.replace st.store.stamps n.name (stamp st n);
         finish caps st n;
-        save caps st.stamps
+        save caps st.store
       end
       else begin
         TSys.flush caps;
@@ -670,30 +680,38 @@ let wait
         st.failed <- true
       end
 
+(* a node is ready when its prerequisites are all done *)
+let ready (st : state) (n : node) : bool =
+  List.for_all (fun d -> Hashtbl.mem st.digests d.name) n.deps
+
+(* Starts every ready node there is room for, up to -j recipes running
+ * and none after a failure. Returns the todo nodes not started. *)
+let rec start_ready (caps : < caps; .. >) (st : state) (todo : node list)
+    : node list =
+  match todo with
+  | n :: rest
+    when Hashtbl.length st.running < st.o.jobs && not st.failed
+         && ready st n ->
+      if decide caps st n then start_ready caps st rest else n :: rest
+  | n :: rest -> n :: start_ready caps st rest
+  | [] -> []
+
 (* Builds the nodes under root, running up to -j recipes at a time:
  * Kahn's loop, as the .mli explains. Returns false if a recipe
  * failed. *)
 let build (caps : < caps; .. >) (o : options) (vars : vars)
-    (stamps : stamps) (root : node) : bool =
+    (store : store) (root : node) : bool =
   let st =
-    { o; vars; stamps;
+    { o; vars; store;
       env = Hashtbl.fold (fun k v acc -> (k, v) :: acc) vars [];
       digests = Hashtbl.create 101; running = Hashtbl.create 7;
       said = Hashtbl.create 7; ran = 0; failed = false } in
-  let ready n = List.for_all (fun d -> Hashtbl.mem st.digests d.name) n.deps in
-  (* starts every ready node there is room for; returns the todo nodes
-   * not started *)
-  let rec start_ready = function
-    | n :: rest
-      when Hashtbl.length st.running < o.jobs && not st.failed && ready n ->
-        if decide caps st n then start_ready rest else n :: rest
-    | n :: rest -> n :: start_ready rest
-    | [] -> [] in
   let rec loop todo =
-    let todo = start_ready todo in
+    let todo = start_ready caps st todo in
     if Hashtbl.length st.running > 0 then (wait caps st; loop todo)
-    else if todo <> [] && not st.failed && List.exists ready todo then
+    else if todo <> [] && not st.failed && List.exists (ready st) todo then
       loop todo in
+
   loop (order root);
   if st.ran = 0 && not st.failed then
     TSys.print caps
@@ -839,7 +857,7 @@ let print_graph (caps : < Cap.stdout; .. >) (root : node) : unit =
  * a rule. Stops at the first target that fails and returns false. Also
  * returns the roots of the graphs made, which -t's report walks. *)
 let build_all (caps : < caps; .. >) (o : options) (rules : rule list)
-    (vars : vars) (stamps : stamps) (targets : string list)
+    (vars : vars) (store : store) (targets : string list)
     : bool * node list =
   let rec go roots = function
     | [] -> true, List.rev roots
@@ -847,7 +865,7 @@ let build_all (caps : < caps; .. >) (o : options) (rules : rule list)
         let root = graph rules (TSys.exists caps) t in
         let ok =
           if o.dot then (print_graph caps root; true)
-          else build caps o vars stamps root in
+          else build caps o vars store root in
         if ok then go (root :: roots) ts else false, List.rev (root :: roots) in
   go [] targets
 
@@ -863,9 +881,9 @@ let run (caps : < caps; .. >) (argv : string array) : Exit.t =
       | [], r :: _ -> [ show_target r.target ]
       | [], [] -> error "nothing to build"
       | ts, _ -> ts in
-    let stamps : stamps = load caps in
-    let ok, roots = build_all caps o rules vars stamps targets in
-    if not o.dry then save caps stamps;
+    let store : store = load caps in
+    let ok, roots = build_all caps o rules vars store targets in
+    if not o.dry then save caps store;
     if o.timed then report caps (TSys.millis caps - began) roots;
     if ok then Exit.OK else Exit.Code 1
   with Error msg -> Exit.Err msg

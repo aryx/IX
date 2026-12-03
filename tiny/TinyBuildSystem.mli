@@ -227,8 +227,10 @@ type node
 (* The Buildfile's variables, each with its words. *)
 type vars
 
-(* The last build's stamps (.tiny-build's), by node's name. *)
-type stamps
+(* What tiny-build remembers, a build system's store: the last build's
+ * stamps and the files' digests, kept in .tiny-build, and those of the
+ * files read in this run. *)
+type store
 
 (* What tiny-build asks for: processes for the recipes, the files read
  * (the Buildfile, the digests), .tiny-build written, the clock (-t). *)
@@ -265,11 +267,11 @@ val graph : rule list -> (Fpath.t -> bool) -> string -> node
  * first. *)
 val order : node -> node list
 
-(* [build caps options vars stamps root] makes root: the recipes of the
- * nodes out of date run, up to options#jobs at a time (Kahn's loop,
- * above), stamps updated and saved as each ends. Returns false if a
- * recipe failed. *)
-val build : < caps; .. > -> options -> vars -> stamps -> node -> bool
+(* [build caps options vars store root] makes root: it runs the recipes
+ * of the nodes out of date, up to options#jobs at a time (Kahn's loop,
+ * above), and updates the store's stamps and saves them as each recipe
+ * ends. Returns false if a recipe failed. *)
+val build : < caps; .. > -> options -> vars -> store -> node -> bool
 
 (* The arguments start with the program's name; -h tells how. *)
 val main : < caps; .. > -> string array -> Exit.t

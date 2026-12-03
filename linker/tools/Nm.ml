@@ -23,7 +23,7 @@
  * An ELF executable (Linux's, from gcc, or from mini-ld -H7) is
  * read by its .symtab, and its names get nm's letters (Elf_file).
  *
- * wib:
+ * worse-is-better:
  * An object or a library is in ix's format (mini-asm's, mini-cc's or
  * mini-ml's), not Plan 9's, so its names are listed with no value, as
  * nm does for an object.

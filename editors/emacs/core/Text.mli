@@ -70,7 +70,7 @@
  * hundreds of megabytes, a change no longer happens where the last
  * one did, and that is all a gap bets on.
  *
- * wib:
+ * worse-is-better:
  * There is no table of where the lines start (efuns keeps one): [line]
  * counts newlines from the start, and [bol] scans back. A frame keeps
  * where its first line is, so what drawing asks is near. What costs

@@ -38,7 +38,7 @@
  * for Devip's files, an input function registered for protocol 6, and
  * a tick from Main's clock for what was not acked.
  *
- * wib:
+ * worse-is-better:
  * What is left out is what makes TCP work on a real network. With no
  * congestion control, a sender fills the receiver's window at once
  * and, on a loss, sends everything again. When every host did that, in

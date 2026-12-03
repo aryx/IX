@@ -23,7 +23,7 @@
  *     when A is raised, nothing is asked of A's program; the corner is
  *     copied from A's image
  *
- * wib:
+ * worse-is-better:
  * This trades memory for simplicity. memlayer keeps a window's visible
  * part on the screen itself and saves only the hidden parts, in pieces
  * that a drawing must be cut along; it was written when memory for

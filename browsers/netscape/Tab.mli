@@ -79,7 +79,7 @@
  * prevented it does the browser act on it: it follows a link, or
  * presses a form's control (Browser_forms).
  *
- * wib:
+ * worse-is-better:
  * One thing is done at a time. A browser has a thread (now a process)
  * for the network and one for each page's scripts, so that its window
  * answers while a page comes. Here a fetch is a call that returns with

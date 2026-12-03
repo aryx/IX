@@ -45,7 +45,7 @@
  * door in 2005: FUSE, a device that a program reads requests from, which
  * is this file with another protocol.
  *
- * wib:
+ * worse-is-better:
  * Each read and each walk costs two messages and two changes of
  * process, where in a file system inside the kernel it is a function
  * call. 9pi softens this with a cache of the files' pages (MCACHE, which

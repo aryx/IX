@@ -141,7 +141,7 @@ the module's own, and has no tag.
 | `comeback:` | an idea invented, set aside, and back in another form | |
 | `road-not-taken:` | an idea of merit that history passed by | threaded code for a shell (`shell/Eval.mli`) |
 | `reframe:` | the thing seen as another | the shell, an ordinary program (`shell/Process.mli`) |
-| `wib:` | worse is better: a deliberate simplification, and what it costs | cat with no option (`utilities/files/Cat.ml`) |
+| `worse-is-better:` | a deliberate simplification, and what it costs | cat with no option (`utilities/files/Cat.ml`) |
 | `why-study:` | why this old or small thing is worth reading | |
 | `plan9-is-cleaner:` | what Plan 9 made simpler than Unix, seen in this module | /env, a file a variable (`shell/Env.mli`); a directory made by create (`utilities/files/Mkdir.ml`) |
 | `testing:` | how the module is checked: the test script, what it compares with, the laws it checks | arithmetic by messages to `update`, buttons by mouse events (`tiny/TinyAppCalculator.ml`) |

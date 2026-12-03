@@ -294,7 +294,7 @@
  * do in C. Here protection is still done by the hardware (the window);
  * what the language provides is the file tree and the closures.
  *
- * wib:
+ * worse-is-better:
  * Two costs are accepted. First, a waiting call is retried at every
  * round instead of being woken up, which wastes work while nothing
  * changes (the two shortcuts in [runnable] and [idle] exist because

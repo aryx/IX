@@ -52,7 +52,7 @@
  * neither at first (a process was swapped whole); Berkeley's 3BSD
  * (1979, for the VAX) gave it demand paging.
  *
- * wib:
+ * worse-is-better:
  * No page ever leaves: there is no swap, and no reclaiming of a text
  * page that could be read again. When memory runs out, the process
  * that asked is ended with a note saying so (Main.fault), and the rest

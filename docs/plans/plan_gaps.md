@@ -83,7 +83,7 @@ TCP with its window, go-back-N from the clock, FIN both ways. Above
 it TLS 1.2 and 1.3, HTTP/1.1, 9P, DNS, SNTP.
 
 - **Congestion control** (Van Jacobson's slow start and avoidance,
-  1988) and **an out-of-order queue**: `Tcp.mli`'s own wib says they
+  1988) and **an out-of-order queue**: `Tcp.mli`'s own worse-is-better: says they
   are what makes TCP work on a real network. To be shown, the
   emulated link must lose and delay packets: a lossy link in
   mini-qemu's or the board's Ethernet, switchable, then the same

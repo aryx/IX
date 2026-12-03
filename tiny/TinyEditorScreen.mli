@@ -57,7 +57,7 @@
  * save-buffer...). It also knows two commands that have no key and ask
  * on the last line for what they need: goto-line, and replace-string,
  * which replaces from the cursor to the end. (How M-x kill-line works
- * is explained in wib:, below.)
+ * is explained in worse-is-better:, below.)
  *
  * A macro is the keys typed between C-x ( and C-x ). C-x e gives them
  * to the editor again, which reads them before any new key typed
@@ -95,7 +95,7 @@
  * the screen, and the screen scrolls to follow the cursor), and
  * characters beyond ASCII.
  *
- * wib:
+ * worse-is-better:
  * A command is just its keys: M-x kill-line gives the editor a C-k,
  * whereas mini-emacs, like efuns, looks each key up in a keymap to find
  * its command. So M-x and a macro both come down to keys queued for the

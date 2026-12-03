@@ -655,7 +655,7 @@ let sys_noted p (st : Arm32_isa.state) v =
  * segflush tells the processor its decoded instructions may be stale
  * (code written there: a JIT's), as Memory.code_written does for a
  * debugger. The attributes are kept but not enforced (Memory has no
- * rights: its wib), and an exec drops them all. *)
+ * rights: see its worse-is-better:), and an exec drops them all. *)
 let sys_segattach p (_attr : int) (cls : string) (va : int) (len : int) : int =
   if cls <> "memory" && cls <> "shared" then raise (Error "bad segment class");
   let len = round len in

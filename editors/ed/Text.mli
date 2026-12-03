@@ -38,7 +38,7 @@
  * the same, with the garbage collector in place of the temporary
  * file.
  *
- * wib:
+ * worse-is-better:
  * Every change makes a new array here (append, delete and move copy
  * the lines' records, not their text): a line appended to a buffer of
  * n lines costs n words, where ed.c moves only the integers after it.

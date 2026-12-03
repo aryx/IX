@@ -19,7 +19,7 @@
    closed. sessionStorage is the same object with a shorter life: it
    belongs to one tab, and is gone when the tab closes.
 
-   wib:
+   worse-is-better:
    Here each store is a list in memory, made when the page is made and
    gone with it. A script that asks for the store finds one and can
    use it within its page, which is what most scripts do (for a theme,

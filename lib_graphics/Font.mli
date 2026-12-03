@@ -45,7 +45,7 @@
  * read letters as outlines of curves, which are filled (Outline); a
  * PDF file's text uses them.
  *
- * wib:
+ * worse-is-better:
  * There is one subfont, the 256 characters of Latin-1, held whole. A
  * font of Plan 9 is a small text file that lists ranges of characters,
  * and for each range the file of a subfont, which is read when a

@@ -21,7 +21,7 @@
  * GZOSINFERNO). The CRC-32 and the length are those of the bytes
  * before compression, each in four bytes, the low byte first.
  *
- * wib:
+ * worse-is-better:
  * The header and the trailer are gzip.c's bytes, but the blocks are
  * not: Zlib's deflate writes fixed codes only and ignores the level,
  * where libflate's writes each block with its own codes. Any gunzip

@@ -69,7 +69,7 @@
    (document, window, setTimeout, fetch) is a host's, Browser_script's,
    and mini-node has none of it.
 
-   wib:
+   worse-is-better:
    sort with no function compares its items as strings: [10, 9, 1]
    sorted is [1, 10, 9], here as everywhere. An array may hold
    anything, and the one order that anything has is the order of its

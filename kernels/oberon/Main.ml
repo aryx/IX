@@ -87,7 +87,7 @@
  * mini-singularity, beside this directory, is the same bet made
  * again twenty years later, with processes.
  *
- * wib:
+ * worse-is-better:
  * A command cannot be interrupted, a task that loops stops the
  * system, and two things happen at once only if each gives the
  * loop back quickly. Wirth's answer was that a personal machine has

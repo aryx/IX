@@ -187,7 +187,7 @@
  * take targets from a more general one, where here two candidates are
  * an error (see What it checks, under kept:).
  *
- * wib:
+ * worse-is-better:
  * make compares two times, the time of the target and the time of a
  * prerequisite. That takes one stat call each; nothing is stored
  * between runs, and no file is read. It gets things wrong when a clock

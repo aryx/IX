@@ -48,7 +48,7 @@
  * that Broadcom gave this controller on the Pi, where what is plugged
  * in is an SD card.
  *
- * wib:
+ * worse-is-better:
  * The kernel waits in a loop for the controller, and moves each word
  * itself. A read of the card then stops everything while it lasts, the
  * mouse too. 9pi lets the controller copy to memory (DMA) and puts the

@@ -41,7 +41,7 @@
    the machine; it puts up DrScheme's warning that what runs is no longer
    what shows, once.
 
-   wib:
+   worse-is-better:
    The whole text is made a string again at each key, and its lines are
    cut again, and all that takes as long as the text does, where the
    piece table was made so as not to. It is a window of a beginner's

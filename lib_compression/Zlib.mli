@@ -40,7 +40,7 @@
  * which is what [deflate] writes of it, between the header's 78 01
  * and the checksum's 1D E0 04 99.
  *
- * wib:
+ * worse-is-better:
  * inflate reads all three kinds of blocks, but deflate writes only
  * blocks with fixed codes, with a greedy LZ77 over hash chains. This is
  * less code to write than dynamic codes, and git reads any valid stream

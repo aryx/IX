@@ -68,7 +68,7 @@
  * interface and in many engines, and now WebAssembly, a VM of a few
  * instructions again, compiled to native code at load as Quake III's.
  *
- * wib:
+ * worse-is-better:
  * Why not here: ix's games are read to learn how they work, and one
  * language from the engine to the monster is one thing to read; a
  * QuakeC compiler and its VM would be a plan of their own (ix has

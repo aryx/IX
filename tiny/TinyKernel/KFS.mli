@@ -122,7 +122,7 @@
  * are short: the copy is one recursive function ([fs_store]), the
  * collector another ([fs_mark]).
  *
- * wib:
+ * worse-is-better:
  * - The collector reads every inode and indirect block of every tree.
  *   That is quick on tiny-machine's small disks, where a transfer is
  *   instant, but a real file system keeps reference counts or a space

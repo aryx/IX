@@ -39,7 +39,7 @@
  * Then comes POSIX's ustar part: the owners' names, and a prefix of
  * 155 bytes for a longer name, split at a slash.
  *
- * wib:
+ * worse-is-better:
  * The archive is read and written in memory, whole, where tar.c reads
  * and writes a record at a time, so an archive must fit in memory. -z
  * does gzip only (with Zlib, in the process), where tar.c runs gzip,

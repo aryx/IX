@@ -94,7 +94,7 @@
    find hardest, since which rule wins is decided far from where it is
    written.
 
-   wib:
+   worse-is-better:
    There is no reader's sheet here: there are two origins, the
    browser's and the page's, where the standard has three. The reader's
    sheet is the one the word cascade was made for, and the one browsers

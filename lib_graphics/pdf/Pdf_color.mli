@@ -19,7 +19,7 @@
    "sc"). For the three device spaces, one operator does both at once
    ("0.5 g", "1 0 0 rg", "0 0 0 1 k").
 
-   wib:
+   worse-is-better:
    There is no colour management. A profile's numbers are shown as if
    they were the screen's, and CMYK is converted by arithmetic, not by
    an ink's measured colour. So a black that is "0 0 0 1 k" comes out

@@ -73,7 +73,7 @@
  * of them with masks. What is lost is a quick test: a handler has to
  * compare strings.
  *
- * wib:
+ * worse-is-better:
  * A fork copies the child's data, bss and stack pages at once
  * (Fault.dup). 9pi shares them until one side writes, and only then
  * copies that page alone; so a fork followed by an exec, the usual

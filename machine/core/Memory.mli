@@ -41,7 +41,7 @@
  * gives I/O its own instructions and its own space of port numbers
  * (the 8080's in and out, which every x86 kept).
  *
- * wib:
+ * worse-is-better:
  * An unmapped address is a fault, and nothing is subtler than that.
  * A bus error is not told apart from a segmentation fault, a segment
  * has no access rights (the text can be written), and there is no

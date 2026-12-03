@@ -14,7 +14,7 @@
  * is concatenating them, hence the name. Its common use, one file on
  * the terminal, is the degenerate case.
  *
- * wib:
+ * worse-is-better:
  * There is no option. Berkeley gave cat a -v to show the characters
  * that do not print, and -n to number the lines, and -s, -e, -t. Rob
  * Pike's talk of 1983, "UNIX Style, or cat -v Considered Harmful", and

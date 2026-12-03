@@ -69,7 +69,7 @@
  * John Lions had taught from the original; it added a log, which this
  * version leaves out.
  *
- * wib:
+ * worse-is-better:
  * Without a log, a crash between two writes of one change leaves the
  * disk wrong: a block is marked taken that no file has, or, worse, a
  * directory has an entry for an inode not yet written. xv6's log

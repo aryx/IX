@@ -14,6 +14,8 @@
  * of three limbs and a carry fits, below 2^30.
  * old: let base_bits = if Sys.int_size >= 63 then 26 else 14, each
  * product in an int: a quarter of the products for a number on arm *)
+open Common
+
 let wide = Sys.int_size < 63
 let base_bits = if wide then 28 else 26
 let mask = (1 lsl base_bits) - 1

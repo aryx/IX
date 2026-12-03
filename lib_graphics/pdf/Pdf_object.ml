@@ -7,6 +7,8 @@
 
 (* See Pdf_object.mli *)
 
+open Common
+
 type t =
   | Null
   | Bool of bool

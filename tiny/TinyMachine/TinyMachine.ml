@@ -5,8 +5,6 @@
  * tests/TinyMachine_test.sh, on v0's kernel and tests/TinyMachine_tests/
  *)
 
-open Common
-
 let usage = {|usage: tiny-machine [-l | -d disk [-d disk] | -window | -rate n | -date n
          | -seed n | -prof file | -screen ppm | -audio wav | -events file
          | -net dir | -net-trace | -net-lose n | -net-out | -net-forward h:m
@@ -328,7 +326,7 @@ let helper_said pipes wait =
   | None -> None
   | Some bytes when bytes <> "" && bytes.[0] = '+' ->
       Some (Some (helper_relay pipes
-        (String_.drop_prefix bytes 1)))
+        (Common.String_.drop_prefix bytes 1)))
   | Some _ -> (helper_relay pipes "").shut (); Some None
 
 (* -net-out, for "GET address HTTP/1.0": tiny-machine-fetch, which

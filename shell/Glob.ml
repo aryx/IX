@@ -3,6 +3,8 @@
 
 (* See Glob.mli *)
 
+open Common
+
 type piece = { text : string; literal : bool }
 type word = piece list
 

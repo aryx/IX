@@ -5,6 +5,8 @@
  * library says, compared with Vectors.expected (vectors.sh). Test.ml's
  * vectors are the same and more, but Testo's, so dune's only. *)
 
+open Common
+
 let unhex (s : string) : string = String.init (String.length s / 2) (fun i -> Char.chr (int_of_string ("0x" ^ String.sub s (2 * i) 2)))
 let hex : string -> string = Sha256.hex
 let say (name : string) (v : string) : unit = print_endline (name ^ " " ^ v)

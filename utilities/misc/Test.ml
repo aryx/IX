@@ -39,6 +39,8 @@
  * matches strings against patterns and is built in, so test is left
  * with the files and the numbers. *)
 
+open Common
+
 type caps = < Cap.readdir; Cap.stderr; Cap.clock >
 
 exception Bad of string

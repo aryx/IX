@@ -3,6 +3,8 @@
 
 (* See Search.mli *)
 
+open Common
+
 type term =
   | Word of string
   | Field of string * string (* name, value *)

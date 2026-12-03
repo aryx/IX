@@ -5,6 +5,7 @@
  * mini-chrome (its 8af888e) (docs/plans/plan_browser.md) *)
 
 (* See Script_host.mli *)
+open Common
 open Js_value
 open Script_types
 open Script_dom (* the copy: its nodes read and changed *)

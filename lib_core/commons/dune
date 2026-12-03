@@ -26,11 +26,11 @@
  (preprocess (action (run %{bin:mini-ml} -pp -L %{project_root}/lib_core %{input-file})))
  (preprocessor_deps (source_tree %{project_root}/lib_core)))
 
-; Common and String_, apart from ix_core and with no library under them,
+; Common, apart from ix_core and with no library under them,
 ; so that a library that links nothing of ix's (tiny's browser parts
 ; and TinyLibMachine, in TinyMachineWeb's JavaScript; tiny-kernel's
 ; checked units) can name them
 (library
  (name ix_common)
  (wrapped false)
- (modules Common String_))
+ (modules Common))

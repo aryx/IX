@@ -75,7 +75,7 @@ let stuff (text : string) : string list =
 
 let unstuff (lines : string list) : string =
   let lines = match List.rev lines with "." :: rest -> List.rev rest | _ -> lines in
-  String.concat "" (List.map (fun l -> (if l <> "" && l.[0] = '.' then String_.drop_prefix l 1 else l) ^ "\n") lines)
+  String.concat "" (List.map (fun l -> (if l <> "" && l.[0] = '.' then Common.String_.drop_prefix l 1 else l) ^ "\n") lines)
 
 (*****************************************************************************)
 (* The client *)

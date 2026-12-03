@@ -6,6 +6,8 @@
 
 (* See Money.mli *)
 
+open Common
+
 type cents = int
 
 let digits s = s <> "" && String.for_all (fun c -> c >= '0' && c <= '9') s

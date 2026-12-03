@@ -3,6 +3,7 @@
 
 (* See Library.mli *)
 
+open Common
 open Value
 
 type impl =

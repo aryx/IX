@@ -17,7 +17,7 @@ end
 
 (* [drop_prefix s n] is s without its first n characters, "" when s has
  * fewer, for a prefix a parser has just matched (see lib_core's
- * String_.mli):
+ * Common.mli):
  *
  *     int_of_string_opt (String_.drop_prefix "r12" 1)    (Some 12) *)
 module String_ : sig

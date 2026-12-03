@@ -3,6 +3,7 @@
 
 (* See Latex_input.mli *)
 
+open Common
 open Latex_state
 
 (* where the reading is: the file's frame nearest the top *)

@@ -2,6 +2,7 @@
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt. *)
 
 (* See Script_url.mli *)
+open Common
 open Js_value
 open Script_types
 open Script_host

@@ -1,6 +1,7 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *)
+open Common
 open Playground
 
 (* See Part_image.mli *)

@@ -4,6 +4,8 @@
 (* See Y4m.mli *)
 (* ix: the author's playground's libs/graphics/videos/y4m/Y4m.ml *)
 
+open Common
+
 type header = { width : int; height : int; rate : int * int; chroma : Yuv.chroma; range : Yuv.range }
 
 let frame_bytes (h : header) : int =

@@ -7,6 +7,8 @@
  * of UTC in seconds, and when summer time begins and ends, each a
  * month, a week (5 the last), a weekday (0 Sunday), and the second of
  * the local day *)
+open Common
+
 type change = { month : int; week : int; wday : int; at : int }
 
 type rule = { std : int; dst : (int * change * change) option }

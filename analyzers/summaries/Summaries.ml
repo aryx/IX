@@ -550,8 +550,8 @@ let to_text (l : (string * (int * op list)) list) : string =
 
 let untoken (s : string) : Models.v =
   match s.[0] with
-  | 'A' -> Arg (int_of_string (String_.drop_prefix s 1))
-  | 'T' -> Tmp (int_of_string (String_.drop_prefix s 1))
+  | 'A' -> Arg (int_of_string (Common.String_.drop_prefix s 1))
+  | 'T' -> Tmp (int_of_string (Common.String_.drop_prefix s 1))
   | _ -> Ret
 
 let of_text (text : string) : (string * (int * op list)) list =

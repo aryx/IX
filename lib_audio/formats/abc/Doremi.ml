@@ -76,8 +76,8 @@ let parse (text : string) : (Abc.tune, string) result =
             | Some (semitone, tail) ->
                 (* then # or b, then an octave *)
                 let (accidental, tail) =
-                  if tail <> "" && tail.[0] = '#' then (1, String_.drop_prefix tail 1)
-                  else if tail <> "" && tail.[0] = 'b' then (-1, String_.drop_prefix tail 1)
+                  if tail <> "" && tail.[0] = '#' then (1, Common.String_.drop_prefix tail 1)
+                  else if tail <> "" && tail.[0] = 'b' then (-1, Common.String_.drop_prefix tail 1)
                   else (0, tail)
                 in
                 if tail <> "" then (

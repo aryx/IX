@@ -33,6 +33,8 @@
  * them a tool that was already there. ("Programming Pearls: A
  * Literate Program", June 1986.) *)
 
+open Common
+
 type caps = < Cap.open_in; Cap.stdin; Cap.stdout; Cap.stderr >
 
 exception Fatal of string

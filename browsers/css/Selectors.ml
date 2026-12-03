@@ -5,6 +5,7 @@
  * (its first version; docs/plans/plan_browser.md) *)
 
 (* See Selectors.mli *)
+open Common
 open Css_syntax
 
 type attr_op = Exists | Equals | Includes | Dash | Prefix | Suffix | Substring

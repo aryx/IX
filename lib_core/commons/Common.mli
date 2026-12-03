@@ -34,8 +34,17 @@ module List_ : sig
   val split_on : 'a -> 'a list -> 'a list list
 end
 
-(* String_, as String_.mli: tiny/'s programs open Common and find it
- * there, TinyLibCore's String_ being in its Common *)
+(* What OCaml's String lacks and programs keep writing by hand (the
+ * underscore says that the module sits beside the stdlib's module and
+ * does not replace it, as Fpath_ does).
+ *
+ * [drop_prefix s n] is s without its first n characters, "" when s has
+ * fewer: String.sub s n (String.length s - n), which a parser writes
+ * for each prefix it has just matched, as in
+ *
+ *     int_of_string_opt (String_.drop_prefix "r12" 1)    (Some 12)
+ *
+ * The name and the order of the arguments are Jane Street's Base's. *)
 module String_ : sig
   val drop_prefix : string -> int -> string
 end

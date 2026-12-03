@@ -3,6 +3,7 @@
 
 (* See Brushes.mli *)
 
+open Common
 open Model
 
 type body = {

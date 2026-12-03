@@ -7,6 +7,8 @@
 
 (* See Ics.mli *)
 
+open Common
+
 type moment = { date : Civil.date; time : int option; utc : bool }
 
 type event = {

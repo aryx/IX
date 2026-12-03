@@ -3,6 +3,8 @@
 
 (* See Conf.mli *)
 
+open Common
+
 let show caps ~all file sect key =
   match FS.read_opt caps file with
   | None -> []

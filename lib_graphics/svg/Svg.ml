@@ -10,6 +10,8 @@
 
 (* See Svg.mli *)
 
+open Common
+
 type node = { name : string; attributes : (string * string) list; children : node list }
 
 (*****************************************************************************)

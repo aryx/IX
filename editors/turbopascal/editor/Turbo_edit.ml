@@ -5,6 +5,7 @@
 
 (* See Turbo_edit.mli *)
 
+open Common
 open Turbo_model
 
 (* the Watches window's height, when there are watches: at the bottom,

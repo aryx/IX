@@ -435,7 +435,7 @@ let web_key (k : string) : string =
   | "backspace" | "tab" | "escape" | "delete" | "home" | "end" | "insert" -> String.capitalize_ascii k
   | "pageup" -> "PageUp"
   | "pagedown" -> "PageDown"
-  | _ when String.length k >= 2 && k.[0] = 'f' && String.for_all (fun c -> c >= '0' && c <= '9') (String_.drop_prefix k 1) -> String.capitalize_ascii k
+  | _ when String.length k >= 2 && k.[0] = 'f' && String.for_all (fun c -> c >= '0' && c <= '9') (Common.String_.drop_prefix k 1) -> String.capitalize_ascii k
   | k -> k
 
 let window_event_at (at : Dom.element option) (t : t) (typ : string) (fields : (string * value) list) : bool =

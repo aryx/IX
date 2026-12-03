@@ -7,6 +7,8 @@
 
 (* See Mail_thread.mli *)
 
+open Common
+
 type 'a tree = Node of 'a option * 'a tree list
 
 (* a container: the essay's, mutable as its are -- the links are made

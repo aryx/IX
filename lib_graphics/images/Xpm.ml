@@ -6,6 +6,8 @@
 
 (* See Xpm.mli *)
 
+open Common
+
 type color = (int * int * int) option
 
 type t = { name : string; colors : (char * color) list; rows : string list }

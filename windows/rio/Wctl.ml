@@ -60,7 +60,7 @@ let parse text : command =
     | side :: n :: more when List.mem side [ "-minx"; "-miny"; "-maxx"; "-maxy"; "-dx"; "-dy" ] ->
         (* a side's place: a number, or after a sign that much from where it is *)
         let signed = n <> "" && (n.[0] = '-' || n.[0] = '+') in
-        let v = number (if signed then String_.drop_prefix n 1 else n) in
+        let v = number (if signed then Common.String_.drop_prefix n 1 else n) in
         let set old said = if not signed then said else if n.[0] = '-' then old - v else old + v in
         let edit (r : Rectangle.t) =
           if side = "-minx" then Rectangle.v (set r.min.x v) r.min.y r.max.x r.max.y

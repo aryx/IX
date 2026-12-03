@@ -9,6 +9,7 @@
 
 (* See Pdf_render.mli *)
 
+open Common
 open Pdf_object
 
 type letters = Outlines | Strokes

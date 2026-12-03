@@ -6,6 +6,8 @@
 
 (* See Looks.mli *)
 
+open Common
+
 type color = int * int * int
 type align = Left | Center | Right
 

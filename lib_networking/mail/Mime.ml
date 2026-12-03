@@ -13,6 +13,8 @@
 (*****************************************************************************)
 
 (* cut at the semicolons that are not in quotes *)
+open Common
+
 let split_params (s : string) : string list =
   let parts = ref [] and start = ref 0 and quoted = ref false in
   String.iteri

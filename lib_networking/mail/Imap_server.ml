@@ -3,6 +3,8 @@
 
 (* See Imap_server.mli *)
 
+open Common
+
 type message = {
   uid : int;
   text : string;

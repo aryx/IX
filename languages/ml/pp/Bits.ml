@@ -31,7 +31,7 @@ let field tok =
         if name = "_" then Skip (n spec)
         else if not (is_name name) then error "%s: not a name" tok
         else if spec = "b" then Named (name, 1, Bool)
-        else if spec <> "" && spec.[0] = 's' then Named (name, n (String_.drop_prefix spec 1), Signed)
+        else if spec <> "" && spec.[0] = 's' then Named (name, n (Common.String_.drop_prefix spec 1), Signed)
         else Named (name, n spec, Unsigned)
 
 (* the fields, each with its lowest bit *)

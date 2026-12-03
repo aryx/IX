@@ -14,6 +14,8 @@
 
 (* an element while its children still come: they are kept last first,
  * and the tree is frozen into Dom values at the end *)
+open Common
+
 type open_element = {
   name : string;
   origin : Dtd.origin;

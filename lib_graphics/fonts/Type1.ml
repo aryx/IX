@@ -9,6 +9,8 @@
 
 (* See Type1.mli *)
 
+open Common
+
 type t = {
   charstrings : (string, string) Hashtbl.t; (* a glyph's program, by its name *)
   subrs : (int, string) Hashtbl.t;

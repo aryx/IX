@@ -3,6 +3,7 @@
 
 (* See C_report.mli *)
 
+open Common
 module D = Datalog
 
 (* An included file's lines take global lines: the file's own line is

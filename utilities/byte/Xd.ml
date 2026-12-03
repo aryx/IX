@@ -35,6 +35,8 @@
  * Plan 9 named its dump for that base and made it the one without an
  * option. *)
 
+open Common
+
 type caps = < Cap.open_in; Cap.stdin; Cap.stdout; Cap.stderr >
 
 exception Usage

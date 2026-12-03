@@ -207,7 +207,7 @@ let handle t line =
     match Dbmfile.tokenize line with
     | [] -> ()
     | word :: args -> (
-        let word' = String_.drop_prefix word 1 in
+        let word' = Common.String_.drop_prefix word 1 in
         let starts n = String.length word' >= String.length n && String.sub word' 0 (String.length n) = n in
         match List.find_opt (fun (n, _) -> starts n) help with
         | Some (n, _) -> command t n args

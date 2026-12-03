@@ -4,6 +4,8 @@
 (* See Tbl.mli *)
 
 (* a column's format in a row: its letter, its font, its size, its width *)
+open Common
+
 type column = { key : char; font : string; size : int; width : float }
 
 (* a line of formats: "c s s", "lfCWp-2 | l w(3i)" *)

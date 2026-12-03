@@ -3,6 +3,8 @@
 
 (* See Roff.mli *)
 
+open Common
+
 type device = Terminal | Typesetter
 type line = Request of string * string list | Text of string
 

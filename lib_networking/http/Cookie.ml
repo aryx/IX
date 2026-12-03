@@ -8,6 +8,8 @@
 
 (* See Cookie.mli *)
 
+open Common
+
 type cookie = {
   name : string;
   value : string;

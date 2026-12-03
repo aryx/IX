@@ -3,6 +3,7 @@
 
 (* See Lower.mli *)
 
+open Common
 open Ir
 
 (* the runtime's function for a relation between two values that are not

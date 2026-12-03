@@ -107,7 +107,7 @@ let register arch s =
    *   int_of_string_opt (String.sub s n (String.length s - n)) *)
   let num (letter : char) =
     if String.length s > 1 && s.[0] = letter && ((s.[1] >= '0' && s.[1] <= '9') || s.[1] = '-' || s.[1] = '+')
-    then int_of_string_opt (String_.drop_prefix s 1)
+    then int_of_string_opt (Common.String_.drop_prefix s 1)
     else None
   in
   match arch, s with

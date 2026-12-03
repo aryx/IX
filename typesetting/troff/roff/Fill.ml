@@ -3,6 +3,8 @@
 
 (* See Fill.mli *)
 
+open Common
+
 type item =
   | Par of float * Doc.par
   | Tag of float * float * Doc.inline list

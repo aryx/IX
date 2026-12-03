@@ -68,6 +68,8 @@
  * for, and what tape sorting was. It is left out here, where the
  * memory is taken to be enough. *)
 
+open Common
+
 type caps = < Cap.open_in; Cap.open_out; Cap.stdin; Cap.stdout; Cap.stderr >
 
 (* sort.c's done: said, and the status *)

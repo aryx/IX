@@ -6,10 +6,10 @@ $ % /dev/audio
 /dev/mouse
 /dev/ps
 ls: /cat: not there
--  28 * /bin/cat
+-  29 * /bin/cat
 -   2 * /bin/editor
 -   2 * /bin/emacs
 -   1 * /bin/ping
--  28 * /bin/utils
+-  29 * /bin/utils
 % the same counts
 % $ 

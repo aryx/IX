@@ -13,6 +13,7 @@ b
 failed: 1
 % d/g
 Can't cd /nowhere: cannot
+% /
 % % no
 % $ $ from a
 $ 

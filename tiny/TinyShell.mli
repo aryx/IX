@@ -203,7 +203,6 @@ val source : < caps; .. > -> string -> unit
  * The others are only passed on: the variables are the environment of
  * a program the shell runs by exec. On a Unix host the environment is
  * the one the shell was started with. tiny-kernel has none:
- * TinyLibSystem gives a PATH alone, /bin, so there a cd without an
- * argument has no $HOME and fails. *)
+ * TinyLibSystem gives a PATH, /bin, and a HOME, the root. *)
 val main :
   < caps; Cap.stdin; Cap.signal; Cap.env; .. > -> string array -> Exit.t

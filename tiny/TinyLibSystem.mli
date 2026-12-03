@@ -21,7 +21,8 @@
  *   the system's message; tiny-kernel has no reason to give);
  * - a child's status is already a string, as rc shows it.
  * What tiny-kernel lacks is simply not offered: there is no
- * environment except a PATH, no signal, and no terminal to query.
+ * environment except a PATH and a HOME, no signal, and no terminal to
+ * query.
  *
  * m-ix has the same seam one level lower. Its tools (mini-rc,
  * mini-cat...) stand on lib_core (Cap, FS, Procs) over OCaml's Unix,

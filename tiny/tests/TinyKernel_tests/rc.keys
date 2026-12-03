@@ -7,6 +7,7 @@ y=`{echo one two}; echo $#y
 ~ b $x && echo b is in x
 nosuch || echo failed: $status
 mkdir d; echo x > d/g; echo */g; cd /nowhere
+cd d; cd; pwd
 echo x >> f
 echo no >[2] /dev/null
 exit

@@ -16,7 +16,8 @@
  * value like another, that nothing looks at. Not OCaml's to compile.
  *
  * What tiny-kernel has not, and what is done about it here:
- * - an environment: a PATH only, the root, where the programs are
+ * - an environment: a PATH, /bin, where the programs are, and a HOME,
+ *   the root, where rc's cd goes without an argument
  * - a dup2: the descriptor closed, then copies made until the kernel
  *   gives its number (it gives the lowest free one)
  * - descriptors closed when a program is run: the ones made here
@@ -137,7 +138,7 @@ let logging args =
     | "-quiet" -> Logs.set_level None; false
     | _ -> true) args
 
-let environment _caps = [ "PATH", "/bin" ]
+let environment _caps = [ "PATH", "/bin"; "HOME", "/" ]
 let getpid _caps = u_getpid ()
 
 (*****************************************************************************)

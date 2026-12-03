@@ -379,88 +379,98 @@ let subst (stem : string) (p : string) : string =
     (List.map (fun q -> String.concat stem (String.split_on_char '&' q))
        (String.split_on_char '%' p))
 
-(* Makes a target's node. The rules naming it exactly are merged, and
- * at most one of them may have a recipe. If none has, the node takes
- * the one pattern rule whose prerequisites can all be made. exists asks
- * the system whether a file exists; a name becomes an Fpath.t only to
- * call it. *)
+(* What graph() works with: the rules, split into exact and pattern
+ * rules, exists, which asks the system whether a file exists (a name
+ * becomes an Fpath.t only to call it), and the nodes made so far. *)
+type graphing = {
+  exact : rule list;
+  patterns : rule list;
+  exists : Fpath.t -> bool;
+  memo : (string, node) Hashtbl.t;
+}
+
+(* The pattern rules used on the way to a prerequisite, so that a chain
+ * does not apply one twice (%: %.gz would make x.gz.gz...). Only a
+ * prerequisite written with % or & carries them. A name given as it is,
+ * by an exact rule (a .depend line) or by a pattern ($LIB's), starts
+ * afresh, as in GNU make: x.o is made by %.o, then the y.tmi of its
+ * .depend line by %.tmi, then y.o by %.o again. *)
+let along (r : rule) (used : rule list) (p : string) : rule list =
+  if String.contains p '%' || String.contains p '&' then r :: used else []
+
+(* Can the pattern rule r, matched with stem, be applied: can all its
+ * prerequisites be made? *)
+let rec applies (g : graphing) (path : string list) (used : rule list)
+    (r : rule) (stem : string) : bool =
+  List.for_all (fun p -> makeable g path (along r used p) (subst stem p))
+    r.prereqs
+
+(* Can name be made? Yes if it is a file, the target of an exact rule,
+ * or matched by a pattern whose prerequisites can be made. *)
+and makeable (g : graphing) (path : string list) (used : rule list)
+    (name : string) : bool =
+  g.exists (Fpath.v name)
+  || List.exists (fun r -> r.target = Exact name) g.exact
+  || List.exists (fun r ->
+       not (List.memq r used) && not (List.mem name path)
+       && match matches r.target name with
+          | Some stem -> applies g (name :: path) used r stem
+          | None -> false) g.patterns
+
+(* How name is made when no exact rule has a recipe: by the one pattern
+ * rule that matches it and can be applied, which also gives the
+ * prerequisites it adds, each with its used rules. With no such rule,
+ * name is a source. *)
+let by_pattern (g : graphing) (path : string list) (used : rule list)
+    (name : string) : make * (string * rule list) list =
+  let candidates =
+    g.patterns |> List.filter_map (fun r ->
+      match matches r.target name with
+      | Some stem when not (List.memq r used) && applies g path used r stem ->
+          Some (r, stem)
+      | _ -> None) in
+  match candidates with
+  | [] -> Source, []
+  | [ (r, stem) ] ->
+      (match r.recipe with Some text -> Recipe { text; stem } | None -> Source),
+      List.map (fun p -> subst stem p, along r used p) r.prereqs
+  | _ -> error ("ambiguous: several patterns make " ^ name)
+
+(* Makes name's node, or returns the one already made. The rules naming
+ * it exactly are merged, and at most one of them may have a recipe. If
+ * none has, by_pattern() chooses how it is made. path holds the names
+ * on the way to it, to find cycles. *)
+let rec node_of (g : graphing) (path : string list) (used : rule list)
+    (name : string) : node =
+  match Hashtbl.find_opt g.memo name with
+  | Some n -> n
+  | None ->
+      if List.mem name path then
+        error ("cycle: " ^ String.concat " -> " (List.rev (name :: path)));
+      let mine = List.filter (fun r -> r.target = Exact name) g.exact in
+      let prereqs = List.concat_map (fun r -> r.prereqs) mine in
+      let make, extra =
+        match List.filter_map (fun (r : rule) -> r.recipe) mine with
+        | [ text ] -> Recipe { text; stem = "" }, []
+        | _ :: _ :: _ -> error ("two recipes for " ^ name)
+        | [] -> by_pattern g path used name in
+      let path = name :: path in
+      let n =
+        { name; make;
+          deps = List.map (node_of g path []) prereqs
+                 @ List.map (fun (p, used) -> node_of g path used p) extra } in
+      if make = Source && n.deps = [] && not (g.exists (Fpath.v name)) then
+        error ("don't know how to make " ^ name);
+      Hashtbl.replace g.memo name n;
+      n
+
+(* Returns the target's node, with the nodes under it. *)
 let graph (rules : rule list) (exists : Fpath.t -> bool) (target : string) :
     node =
-  let memo : (string, node) Hashtbl.t = Hashtbl.create 101 in
   let exact, patterns =
     List.partition
-      (fun r -> match r.target with Exact _ -> true | _ -> false) rules
-  in
-  (* The pattern rules used on the way to a prerequisite, so that a
-   * chain does not apply one twice (%: %.gz would make x.gz.gz...).
-   * Only a prerequisite written with % or & carries them. A name given
-   * as it is, by an exact rule (a .depend line) or by a pattern ($LIB's),
-   * starts afresh, as in GNU make: x.o is made by %.o, then the y.tmi of
-   * its .depend line by %.tmi, then y.o by %.o again. *)
-  let along r used p =
-    if String.contains p '%' || String.contains p '&' then r :: used else [] in
-  let rec node (path : string list) (used : rule list) (name : string) : node =
-    match Hashtbl.find_opt memo name with
-    | Some n -> n
-    | None ->
-        if List.mem name path then
-          error ("cycle: " ^ String.concat " -> " (List.rev (name :: path)));
-        let mine = List.filter (fun r -> r.target = Exact name) exact in
-        let prereqs = List.concat_map (fun r -> r.prereqs) mine in
-        let make, extra =
-          match List.filter_map (fun (r : rule) -> r.recipe) mine with
-          | [ text ] -> Recipe { text; stem = "" }, []
-          | _ :: _ :: _ -> error ("two recipes for " ^ name)
-          | [] ->
-              let candidates =
-                patterns |> List.filter_map (fun r ->
-                  if List.memq r used then None
-                  else match matches r.target name with
-                    | Some stem
-                      when List.for_all
-                             (fun p ->
-                               makeable path (along r used p) (subst stem p))
-                             r.prereqs
-                      -> Some (r, stem)
-                    | _ -> None)
-              in
-              (match candidates with
-               | [] -> Source, []
-               | [ (r, stem) ] ->
-                   let make =
-                     match r.recipe with
-                     | Some text -> Recipe { text; stem }
-                     | None -> Source
-                   in
-                   make,
-                   List.map (fun p -> subst stem p, along r used p) r.prereqs
-               | _ -> error ("ambiguous: several patterns make " ^ name))
-        in
-        let n =
-          { name; make;
-            deps =
-              List.map (node (name :: path) []) prereqs
-              @ List.map (fun (p, used) -> node (name :: path) used p) extra }
-        in
-        if make = Source && n.deps = [] && not (exists (Fpath.v name)) then
-          error ("don't know how to make " ^ name);
-        Hashtbl.replace memo name n;
-        n
-  (* Can name be made? Yes if it is a file, the target of an exact
-   * rule, or matched by a pattern whose prerequisites can be made. *)
-  and makeable path used name =
-    exists (Fpath.v name) || List.exists (fun r -> r.target = Exact name) exact
-    || List.exists (fun r ->
-         not (List.memq r used) && not (List.mem name path)
-         && match matches r.target name with
-            | Some stem ->
-                List.for_all
-                  (fun p ->
-                    makeable (name :: path) (along r used p) (subst stem p))
-                  r.prereqs
-            | None -> false) patterns
-  in
-  node [] [] target
+      (fun r -> match r.target with Exact _ -> true | _ -> false) rules in
+  node_of { exact; patterns; exists; memo = Hashtbl.create 101 } [] [] target
 
 (* Returns the nodes under root, each once, prerequisites first: a
  * depth-first search that lists a node after its prerequisites (in

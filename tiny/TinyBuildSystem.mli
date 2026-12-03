@@ -6,14 +6,11 @@
  * A Buildfile has five kinds of lines, shown by example in the
  * [help] string of the .ml (which build -h prints along with the
  * usage), and that is the whole syntax. Variables in rule lines are
- * expanded as the lines are read. This includes ${X:from=to}, mk's
- * substitution: each word of X that matches from, where % matches any
- * part, is turned into to, as in LIB = ${CORE:%=lib/%.tmi}. A recipe
- * receives the variables, plus $target, $prereq and $stem, in its
- * environment. tiny-kernel has no environment, so there they are
- * passed as shell assignments placed before the recipe. Either way the
- * shell does the expansion, and there is no second expansion
- * language.
+ * expanded as the lines are read. A recipe receives the variables,
+ * plus $target, $prereq and $stem, in its environment. tiny-kernel has
+ * no environment, so there they are passed as shell assignments placed
+ * before the recipe. Either way the shell does the expansion, and
+ * there is no second expansion language.
  *
  * twin:
  * mini-mk (builder/), ix's full-size version, is a faithful copy of mk.
@@ -22,56 +19,43 @@
  * time.
  *
  * kept:
- * {b What it checks} before running anything: cycles (reported with
- * their path, a -> b -> a), two pattern rules that could both make the
- * same target (ambiguity), a target that nothing knows how to make, and
- * infinite patterns (a rule like %: %.gz is used at most once on a
- * path).
- *
- * It keeps mk's two wildcards, % and & (a stem with no / or .), for two
- * kinds of rules. A rule whose recipe is the same everywhere is written once
- * with %, and its stem crosses directories: tiny/Buildfile's %.o: %.c
- * makes runtime/c/libc.o and user/get.o, and its %.tmi: %.o
- * makes TinyML/Lexer.tmi. A rule whose recipe depends on the directory
- * is written with &: tiny-ml's parts are compiled with -I TinyML and
- * the top's units without it, so TinyML/&.o and &.o each make their own
- * directory's objects. With two % rules instead, %.o and TinyML/%.o
- * would both match TinyML/Lexer.o, which is ambiguous. The . keeps &.o
- * from making x.start.o (stem x.start), which %.start.o makes. A % that
- * never crossed a / would need no &, but each rule of the first kind
- * would then be written again for each directory (about ten rules in
- * tiny/Buildfile), and the file would no longer be mk's. & is needed
- * because one Buildfile makes all of tiny/'s directories. xix's omk
- * leaves it out ("rarely found used, % is enough"), and indeed, with a
- * mkfile in each directory, as Plan 9 has them, % is enough.
- *
- * The line <file includes a file if it exists (a generated .depend may
- * not exist the first time), and a backslash-newline continues a line,
- * which is how ocamldep writes its output. That is enough for a 13-line
- * Buildfile to build the ten modules of mini-mk from the output of
- * ocamldep, with -j 4, in about a second. In that build, adding a
- * comment to Recipe.ml recompiles only Recipe.ml: its object file comes
- * out identical, so nothing is relinked.
+ * - {b What it checks} before running anything: cycles (reported with
+ *   their path, a -> b -> a), two pattern rules that could both make
+ *   the same target (ambiguity), a target that nothing knows how to
+ *   make, and infinite patterns (a rule like %: %.gz is used at most
+ *   once on a path).
+ * - mk's two wildcards, % and & (a stem with no / or .). A % stem
+ *   crosses directories, so a rule like %.o: %.c is written once for
+ *   all of them. & is for a recipe that depends on the directory:
+ *   TinyML/&.o and &.o compile with and without -I TinyML, where two
+ *   % rules would both match TinyML/Lexer.o. xix's omk leaves & out,
+ *   rightly with a mkfile per directory, as Plan 9 has them; here one
+ *   Buildfile makes all of tiny/'s directories.
+ * - mk's substitution ${X:from=to}, which turns a list of module names
+ *   into a list of files (tiny/Buildfile's LIBUNITS).
+ * - what reading ocamldep's output takes: the line <file, which
+ *   includes a file if it exists (the generated .depend does not exist
+ *   the first time), and a backslash-newline continuing a line, as
+ *   ocamldep breaks its long lines.
  *
  * dropped:
- * To stay tiny, it leaves out:
- * - mk's attributes. A target whose recipe creates no file, such as
+ * - mk's attributes (as in clean:V:, V for virtual, or :Q: for a
+ *   recipe not echoed). A target whose recipe creates no file, such as
  *   clean or all, is simply never up to date; but a file with its name,
  *   a file called "clean", makes it look like a real target.
- * - regular-expression rules;
- * - quoting (names cannot contain blanks);
+ * - regular-expression rules.
+ * - quoting (names cannot contain blanks).
  * - a single recipe making several targets at once (a b: c runs the
- *   recipe once per target);
+ *   recipe once per target).
  * - archives, and mk's -t, -w, -k and -e options.
- *
- * It also leaves out mk's backquotes, which turn a command's output into
- * the words of a variable (as in mini-mk's builder/mkfile: LOCAL=`{ls
- * *.ml *.mli}), because they need a shell to run while the file is
- * read. What that costs, on an example: tiny/Buildfile cannot say "the
- * image's /examples is every source in examples/" (EXAMPLES=`{ls
- * examples/*.c examples/*.ml ...}). Its recipe globs them with rc
- * instead, so they are not prerequisites: changing only an example
- * does not rebuild the image.
+ * - mk's backquotes, which turn a command's output into the words of a
+ *   variable (as in mini-mk's builder/mkfile: LOCAL=`{ls *.ml *.mli}),
+ *   because they need a shell to run while the file is read. What that
+ *   costs, on an example: tiny/Buildfile cannot say "the image's
+ *   /examples is every source in examples/" (EXAMPLES=`{ls examples/*.c
+ *   examples/*.ml ...}). Its recipe globs them with rc instead, so they
+ *   are not prerequisites: changing only an example does not rebuild
+ *   the image.
  *
  * twist:
  * {b Up to date by content, not by time.} The stamp of each target is a
@@ -135,6 +119,11 @@
  *             while fewer than N jobs run
  *           a node that is up to date, or has no recipe, is done now
  *           otherwise wait for a job to end; its node is done
+ *
+ * On a real case: a 13-line Buildfile builds the ten modules of
+ * mini-mk from the output of ocamldep, with -j 4, in about a second.
+ * Adding a comment to Recipe.ml then recompiles only Recipe.ml: its
+ * object file comes out identical, so nothing is relinked.
  *
  * archi:
  * The path through this file is short: the lines of the Buildfile

@@ -78,7 +78,7 @@ local prog(name, file, core) = chain(name, [
       ],
       related: ['tests/TinyBuildSystem_test.sh', '../builder/'],
     },
-    'TinyBuildSystem.mli': { digest: '55ddbb50ec26',
+    'TinyBuildSystem.mli': { digest: '093e40137901',
       summary: 'Why a stamp is a digest of the recipe and its inputs: how far a change propagates, by example.',
       important: [{ at: 'comment:"Up to date by content, not by time."', say: 'the idea kept, with its picture', weight: 3 }],
     },

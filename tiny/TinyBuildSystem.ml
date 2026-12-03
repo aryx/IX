@@ -281,9 +281,9 @@ let recipe_of (ls : (int * string) list)
   let body, rest = go [] ls in
   (if body = "" then None else Some body), rest
 
-(* The state of reading a Buildfile: the command line's variables,
- * which the file cannot change, then the variables and the rules read
- * so far, the last rule first. *)
+(* What parse() works with: the command line's variables, which the
+ * Buildfile cannot change, then the variables and the rules read so
+ * far, the last rule first. *)
 type reading = {
   given : (string * string list) list;
   vars : vars;
@@ -582,10 +582,10 @@ let save (caps : < Cap.open_out; .. >) (s : store) : unit =
  * feature, kept out of build()'s signature and the main path. *)
 let times : (string * int) list ref = ref []
 
-(* A build's state, which its steps share: the options, the variables,
- * the store (its stamps updated as recipes end), the nodes done with
- * their digests, the recipes running, and the progress. *)
-type state = {
+(* What build() works with, which its steps share: the options, the
+ * variables, the store (its stamps updated as recipes end), the nodes
+ * done with their digests, the recipes running, and the progress. *)
+type building = {
   o : options;
   vars : vars;
   (* the Buildfile's variables, which TinyLibSystem.shell() passes to a recipe
@@ -606,20 +606,20 @@ type state = {
  * $target, $prereq and $stem are left as they are, since the node and
  * its prerequisites already say them; the environment's variables are
  * left too, so their changes are not followed. *)
-let stamp (st : state) (n : node) : Sha1.t =
+let stamp (b : building) (n : node) : Sha1.t =
   let recipe =
-    match n.make with Source -> "" | Recipe r -> expand true st.vars r.text in
+    match n.make with Source -> "" | Recipe r -> expand true b.vars r.text in
   Sha1.string (String.concat "\n" (recipe :: List.map (fun d ->
-    d.name ^ " " ^ Sha1.to_hex (Hashtbl.find st.digests d.name)) n.deps))
+    d.name ^ " " ^ Sha1.to_hex (Hashtbl.find b.digests d.name)) n.deps))
 
 (* Marks a node done. Its digest is its file's, or its stamp when it has
  * no file. *)
-let finish (caps : < Cap.open_in; Cap.readdir; .. >) (st : state)
+let finish (caps : < Cap.open_in; Cap.readdir; .. >) (b : building)
     (n : node) : unit =
-  Hashtbl.replace st.digests n.name
-    (match digest_file caps st.store (path_of n) with
+  Hashtbl.replace b.digests n.name
+    (match digest_file caps b.store (path_of n) with
      | Some d -> d
-     | None -> stamp st n)
+     | None -> stamp b n)
 
 (* Decides a node: either it is done already, or its recipe is started.
  * Returns false when the recipe could not be started because the
@@ -627,13 +627,13 @@ let finish (caps : < Cap.open_in; Cap.readdir; .. >) (st : state)
  * again once one has ended. Cap.open_out is for TinyLibSystem.shell(), which on
  * tiny-kernel writes the recipe to a file for rc, since an argument
  * holds 64 bytes at most. *)
-let decide (caps : < caps; .. >) (st : state) (n : node) : bool =
+let decide (caps : < caps; .. >) (b : building) (n : node) : bool =
   match n.make with
-  | Source -> finish caps st n; true
+  | Source -> finish caps b n; true
   | Recipe _
-    when digest_file caps st.store (path_of n) <> None
-         && Hashtbl.find_opt st.store.stamps n.name = Some (stamp st n) ->
-      finish caps st n; true
+    when digest_file caps b.store (path_of n) <> None
+         && Hashtbl.find_opt b.store.stamps n.name = Some (stamp b n) ->
+      finish caps b n; true
   | Recipe r ->
       (* NPROC is this build's -j, under mk's name. A build run by the
        * recipe gets it this way (cd dir && build -j $NPROC), since
@@ -642,30 +642,30 @@ let decide (caps : < caps; .. >) (st : state) (n : node) : bool =
       let own =
         [ "target", [ n.name ]; "stem", [ r.stem ];
           "prereq", List.map (fun d -> d.name) n.deps;
-          "NPROC", [ string_of_int st.o.jobs ] ] in
-      let shown = Hashtbl.copy st.vars in
+          "NPROC", [ string_of_int b.o.jobs ] ] in
+      let shown = Hashtbl.copy b.vars in
       List.iter (fun (k, v) -> Hashtbl.replace shown k v) own;
-      if not (Hashtbl.mem st.said n.name) then begin
-        Hashtbl.replace st.said n.name ();
+      if not (Hashtbl.mem b.said n.name) then begin
+        Hashtbl.replace b.said n.name ();
         TSys.print caps (expand true shown r.text ^ "\n");
-        st.ran <- st.ran + 1
+        b.ran <- b.ran + 1
       end;
-      if st.o.dry then begin
-        Hashtbl.replace st.digests n.name (Sha1.string ("dry " ^ n.name));
+      if b.o.dry then begin
+        Hashtbl.replace b.digests n.name (Sha1.string ("dry " ^ n.name));
         true
       end
       else
         (* (run by rc -e: tiny-shell on the host, /bin/rc on tiny-kernel;
          * None when no process could run it) *)
-        match TSys.shell caps (own @ st.env) r.text with
+        match TSys.shell caps (own @ b.env) r.text with
         | Some pid ->
-            Hashtbl.replace st.running pid (n, TSys.millis caps); true
-        | None when Hashtbl.length st.running > 0 -> false
+            Hashtbl.replace b.running pid (n, TSys.millis caps); true
+        | None when Hashtbl.length b.running > 0 -> false
         | None ->
             TSys.flush caps;
             TSys.eprint caps
               (Printf.sprintf "tiny-build: %s: no process to run it\n" n.name);
-            st.failed <- true;
+            b.failed <- true;
             true
 
 (* Waits for a recipe to end. If it succeeded, its node is done and its
@@ -673,48 +673,48 @@ let decide (caps : < caps; .. >) (st : state) (n : node) : bool =
 let wait
     (caps : < Cap.forkew; Cap.open_in; Cap.open_out; Cap.stdout;
               Cap.stderr; .. >)
-    (st : state) : unit =
+    (b : building) : unit =
   match TSys.wait_any caps with
   | None -> ()
   | Some (pid, status) ->
-  match Hashtbl.find_opt st.running pid with
+  match Hashtbl.find_opt b.running pid with
   | None -> ()
   | Some (n, began) ->
-      Hashtbl.remove st.running pid;
+      Hashtbl.remove b.running pid;
       (* (printed at once, so that a build that fails later still shows
        * them) *)
-      if st.o.timed then begin
+      if b.o.timed then begin
         let ms = TSys.millis caps - began in
         times := (n.name, ms) :: !times;
         TSys.print caps (Printf.sprintf "%8d ms  %s\n" ms n.name)
       end;
       if status = "" then begin
         (* (its file was made again, so its digest is read again) *)
-        Hashtbl.remove st.store.digested (path_of n);
-        Hashtbl.replace st.store.stamps n.name (stamp st n);
-        finish caps st n;
-        save caps st.store
+        Hashtbl.remove b.store.digested (path_of n);
+        Hashtbl.replace b.store.stamps n.name (stamp b n);
+        finish caps b n;
+        save caps b.store
       end
       else begin
         TSys.flush caps;
         TSys.eprint caps (Printf.sprintf "tiny-build: %s failed\n" n.name);
-        st.failed <- true
+        b.failed <- true
       end
 
 (* a node is ready when its prerequisites are all done *)
-let ready (st : state) (n : node) : bool =
-  List.for_all (fun d -> Hashtbl.mem st.digests d.name) n.deps
+let ready (b : building) (n : node) : bool =
+  List.for_all (fun d -> Hashtbl.mem b.digests d.name) n.deps
 
 (* Starts every ready node there is room for, up to -j recipes running
  * and none after a failure. Returns the todo nodes not started. *)
-let rec start_ready (caps : < caps; .. >) (st : state) (todo : node list)
+let rec start_ready (caps : < caps; .. >) (b : building) (todo : node list)
     : node list =
   match todo with
   | n :: rest
-    when Hashtbl.length st.running < st.o.jobs && not st.failed
-         && ready st n ->
-      if decide caps st n then start_ready caps st rest else n :: rest
-  | n :: rest -> n :: start_ready caps st rest
+    when Hashtbl.length b.running < b.o.jobs && not b.failed
+         && ready b n ->
+      if decide caps b n then start_ready caps b rest else n :: rest
+  | n :: rest -> n :: start_ready caps b rest
   | [] -> []
 
 (* Builds the nodes under root, running up to -j recipes at a time:
@@ -722,22 +722,22 @@ let rec start_ready (caps : < caps; .. >) (st : state) (todo : node list)
  * failed. *)
 let build (caps : < caps; .. >) (o : options) (vars : vars)
     (store : store) (root : node) : bool =
-  let st =
+  let b =
     { o; vars; store;
       env = Hashtbl.fold (fun k v acc -> (k, v) :: acc) vars [];
       digests = Hashtbl.create 101; running = Hashtbl.create 7;
       said = Hashtbl.create 7; ran = 0; failed = false } in
   let rec loop todo =
-    let todo = start_ready caps st todo in
-    if Hashtbl.length st.running > 0 then (wait caps st; loop todo)
-    else if todo <> [] && not st.failed && List.exists (ready st) todo then
+    let todo = start_ready caps b todo in
+    if Hashtbl.length b.running > 0 then (wait caps b; loop todo)
+    else if todo <> [] && not b.failed && List.exists (ready b) todo then
       loop todo in
 
   loop (order root);
-  if st.ran = 0 && not st.failed then
+  if b.ran = 0 && not b.failed then
     TSys.print caps
       (Printf.sprintf "tiny-build: %s is up to date\n" root.name);
-  not st.failed
+  not b.failed
 
 (*****************************************************************************)
 (* Reporting times (-t) *)

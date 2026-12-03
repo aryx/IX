@@ -303,7 +303,7 @@ let directive (d : string) (operands : token list list) : M.line list =
 (* ----------------------------------------------------------------*)
 
 (* a line: labels, then an instruction or a directive *)
-let parse (text : string) : M.line list =
+let parse_line (text : string) : M.line list =
   let statement = function
     | [] -> []
     | Word d :: rest when d.[0] = '.' -> directive d (args rest)
@@ -315,7 +315,7 @@ let parse (text : string) : M.line list =
   line [] (tokens text)
 
 (*****************************************************************************)
-(* The pipeline: read, assemble, write *)
+(* The pipeline: parse, assemble, write *)
 (*****************************************************************************)
 
 (* an error at a file's line *)
@@ -325,13 +325,13 @@ let at (file : string) (n : int) (e : string) : 'a =
 (* See TinyAssembler.mli *)
 type program = (M.line * int) list
 
-(* A file's text parsed (parse(), above), line by line: each line of
+(* A file's text parsed (parse_line(), above), line by line: each line of
  * text gives its lines, each with the line's number from 1 *)
-let read (chan : Chan.i) : program =
+let parse (chan : Chan.i) : program =
   In_channel.input_all chan.ic
   |> String.split_on_char '\n'
   |> List.mapi (fun i text ->
-    try List.map (fun l -> (l, i + 1)) (parse text)
+    try List.map (fun l -> (l, i + 1)) (parse_line text)
     with M.Error e -> at (Chan.origin chan) (i + 1) e)
   |> List.concat
 
@@ -362,13 +362,13 @@ let main (caps : < caps; .. >) (argv : string array) : Exit.t =
   (* the pipeline: a path, its channel, the program, the object, the
    * object's channel *)
   let assemble_to (f : Fpath.t) (out : Fpath.t) : Exit.t =
-    let prog = TSys.with_open_in caps read f in
+    let prog = TSys.with_open_in caps parse f in
     let obj = assemble f prog in
     TSys.with_open_out caps (fun ch -> write ch obj) out;
     Exit.OK in
-  (* -S: the lines read, printed *)
+  (* -S: the lines parsed, printed *)
   let listing (f : Fpath.t) : Exit.t =
-    TSys.with_open_in caps read f
+    TSys.with_open_in caps parse f
     |> List.iter (fun (l, _) -> TSys.print caps (M.print_line l));
     Exit.OK in
   (* x.s's object: x.o, here *)

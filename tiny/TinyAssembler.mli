@@ -17,7 +17,7 @@
  * address in a register; mov, call, ret, j, nop), and a listing worked
  * out by hand. TinyLibMachine.mli has the rest:
  * - the words of the instructions, which this file makes;
- * - the lines that a text is parsed into (parse() below is the only
+ * - the lines that a text is parsed into (parse_line() below is the only
  *   code that reads assembly text); the compilers make the same lines;
  * - their encoding into an object, TinyLibExecutable.assemble() (its
  *   .mli has that part), which the compilers call directly.
@@ -175,32 +175,32 @@ type caps = < Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr >
  *
  *     x.s           Fpath.t
  *       | opened    Chan.i
- *       | read      program: the parsed lines, each with its line's
- *       |           number (from parse())
+ *       | parse     program: the parsed lines, each with its line's
+ *       |           number (from parse_line())
  *       | assemble  TinyLibExecutable.obj, the object
  *       | write     Chan.o, marshalled
  *     x.o
  *
- * With -S, the lines read are printed back by print_line, the text the
+ * With -S, the lines parsed are printed back by print_line, the text the
  * compilers' -S writes. TinyAssembler_test.sh checks the law:
  * assembling that text gives the same object as the original file.
  *)
  
-(* [parse text] returns a line's labels, then its instruction or
+(* [parse_line text] returns a line's labels, then its instruction or
  * directive (.word a, b gives one Word for each). A ; starts a comment.
  * Raises TinyLibMachine.Error. *)
-val parse : string -> TinyLibMachine.line list
+val parse_line : string -> TinyLibMachine.line list
 
-(* A program: the assembly parsed, its AST. Each line that parse made
- * comes with the number of the line of text it came from, from 1 (a
- * line of text gives none when blank or a comment, and several for
+(* A program: the assembly parsed, its AST. Each line that parse_line()
+ * made comes with the number of the line of text it came from, from 1
+ * (a line of text gives none when blank or a comment, and several for
  * labels before an instruction), as xix's Ast_asm.lines and m-ix's
  * Asm.obj items pair each line with its line. *)
 type program = (TinyLibMachine.line * int) list
 
-(* [read chan]: an error is reported with the file (Chan.origin) and the
+(* [parse chan]: an error is reported with the file (Chan.origin) and the
  * line. *)
-val read : Chan.i -> program
+val parse : Chan.i -> program
 
 (* [assemble file prog] turns a program into an object
  * (TinyLibExecutable.obj, which has an example): each line assembled

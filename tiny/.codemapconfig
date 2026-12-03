@@ -60,7 +60,7 @@ local prog(name, file, core) = chain(name, [
     // ---------------------------------------------------------------
     // the tools of making and of looking
     // ---------------------------------------------------------------
-    'TinyBuildSystem.ml': { digest: 'cac2f5494f5e',
+    'TinyBuildSystem.ml': { digest: 'cabcca9fa43d',
       summary: "tiny-build: make's idea (rules, %) without its language; up to date by digests, not times, one pass with -j.",
       capitals: [{ at: 'def:build', say: 'one pass: a node decided when its prerequisites are done' }],
       important: [

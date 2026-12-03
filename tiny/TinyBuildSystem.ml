@@ -177,7 +177,58 @@ let expand (keep : bool) (vars : vars) (s : string) : string =
   go 0;
   Buffer.contents b
 
-(* the rules, in order, and the variables; [read] gives an included
+(* the text's lines, a backslash-newline joining two, as ocamldep breaks
+ * its long ones *)
+let lines (text : string) : string list =
+  let n = String.length text and b = Buffer.create (String.length text) in
+  String.iteri (fun i c ->
+    if c = '\\' && i + 1 < n && text.[i + 1] = '\n' then Buffer.add_char b ' '
+    else if not (c = '\n' && i > 0 && text.[i - 1] = '\\') then
+      Buffer.add_char b c) text;
+  String.split_on_char '\n' (Buffer.contents b)
+
+(* a recipe's line starts with a blank *)
+let is_recipe (l : string) : bool = l <> "" && (l.[0] = '\t' || l.[0] = ' ')
+
+(* a line without its comment *)
+let strip (l : string) : string =
+  match String.index_opt l '#' with Some i -> String.sub l 0 i | None -> l
+
+(* the first c of a line outside a ${...}, whose ${X:from=to} has both
+ * = and : *)
+let outside (c : char) (l : string) : int option =
+  let n = String.length l in
+  let rec go i depth =
+    if i >= n then None
+    else
+      match l.[i] with
+      | '{' when i > 0 && l.[i - 1] = '$' -> go (i + 1) (depth + 1)
+      | '}' when depth > 0 -> go (i + 1) (depth - 1)
+      | ch when ch = c && depth = 0 -> Some i
+      | _ -> go (i + 1) depth in
+  go 0 0
+
+(* where a line splits: at its = (a variable's) or its : (a rule's),
+ * whichever comes first *)
+type split = Var_at of int | Rule_at of int | Neither
+
+let split_of (l : string) : split =
+  match outside '=' l, outside ':' l with
+  | Some i, Some j when i < j -> Var_at i
+  | Some i, None -> Var_at i
+  | _, Some j -> Rule_at j
+  | None, None -> Neither
+
+(* the recipe at the head of the lines, its lines trimmed (None: no
+ * recipe), and the lines after it *)
+let recipe_of (ls : string list) : string option * string list =
+  let rec go acc = function
+    | r :: rs when is_recipe r -> go (String.trim r :: acc) rs
+    | rs -> String.concat "\n" (List.rev acc), rs in
+  let body, rest = go [] ls in
+  (if body = "" then None else Some body), rest
+
+(* the rules, in order, and the variables; read gives an included
  * file's text (None: it doesn't exist yet, e.g. a generated .depend) *)
 let parse (fixed : (string * string list) list) (read : string -> string option)
     (text : string) : rule list * vars =
@@ -185,66 +236,33 @@ let parse (fixed : (string * string list) list) (read : string -> string option)
   (* the command line's, NAME=value, before the file's and over them, as
    * mk's: tiny-build TINY=tiny- for the host's tools *)
   List.iter (fun (k, v) -> Hashtbl.replace vars k v) fixed;
-  (* a backslash-newline continues a line, as ocamldep writes them *)
-  let lines text =
-    let n = String.length text and b = Buffer.create (String.length text) in
-    String.iteri (fun i c ->
-      if c = '\\' && i + 1 < n && text.[i + 1] = '\n' then Buffer.add_char b ' '
-      else if not (c = '\n' && i > 0 && text.[i - 1] = '\\') then
-        Buffer.add_char b c) text;
-    String.split_on_char '\n' (Buffer.contents b)
-  in
-  let is_recipe l = l <> "" && (l.[0] = '\t' || l.[0] = ' ') in
-  let strip l =
-    match String.index_opt l '#' with Some i -> String.sub l 0 i | None -> l
-  in
   let rec go = function
     | [] -> ()
     | l :: _ when is_recipe l -> error ("a recipe line with no rule: " ^ l)
     | l :: rest when String.length l > 1 && l.[0] = '<' ->
-        let file =
-          String.trim (expand false vars (String_.drop_prefix l 1))
-        in
+        let file = String.trim (expand false vars (String_.drop_prefix l 1)) in
         Option.iter (fun text -> go (lines text)) (read file);
         go rest
     | l :: rest ->
         let l = strip l in
-        let before i = words (expand false vars (String.sub l 0 i)) in
-        let after i =
-          words (expand false vars
-            (String.sub l (i + 1) (String.length l - i - 1)))
-        in
-        (* whichever of = and : comes first, outside a ${...}, whose
-         * ${X:from=to} has both *)
-        let outside c =
-          let depth = ref 0 and found = ref None in
-          String.iteri (fun i ch ->
-            if !found = None then
-              if ch = '{' && i > 0 && l.[i - 1] = '$' then incr depth
-              else if ch = '}' && !depth > 0 then decr depth
-              else if ch = c && !depth = 0 then found := Some i) l;
-          !found in
-        match outside '=', outside ':' with
-        | Some i, j when (match j with Some j -> i < j | None -> true) ->
-            let name = String.trim (String.sub l 0 i) in
-            if not (List.mem_assoc name fixed) then
-              Hashtbl.replace vars name (after i);
-            go rest
-        | _, Some j ->
-            let rec recipe acc = function
-              | r :: rs when is_recipe r -> recipe (String.trim r :: acc) rs
-              | rs -> String.concat "\n" (List.rev acc), rs
-            in
-            let body, rest = recipe [] rest in
-            let prereqs = after j in
-            let recipe = if body = "" then None else Some body in
-            before j |> List.iter (fun t ->
-              rules := { target = target_of t; prereqs; recipe } :: !rules);
-            go rest
-        | _ ->
-            if String.trim l <> "" then error ("not a rule nor a variable: " ^ l);
-            go rest
-  in
+        (* the words of l from a to b, expanded *)
+        let words_in a b = words (expand false vars (String.sub l a (b - a))) in
+        (match split_of l with
+         | Var_at i ->
+             let name = String.trim (String.sub l 0 i) in
+             if not (List.mem_assoc name fixed) then
+               Hashtbl.replace vars name (words_in (i + 1) (String.length l));
+             go rest
+         | Rule_at j ->
+             let recipe, rest = recipe_of rest in
+             let prereqs = words_in (j + 1) (String.length l) in
+             words_in 0 j |> List.iter (fun t ->
+               rules := { target = target_of t; prereqs; recipe } :: !rules);
+             go rest
+         | Neither ->
+             if String.trim l <> "" then
+               error ("not a rule nor a variable: " ^ l);
+             go rest) in
   go (lines text);
   List.rev !rules, vars
 

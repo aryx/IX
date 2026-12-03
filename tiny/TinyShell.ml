@@ -593,9 +593,28 @@ let failed () : unit =
 
 (* [run caps e c]: c run; e, whether -e applies here: not in a
  * condition *)
+(* a|b|c's stages, left to right: the tree is Pipe (Pipe (a, b), c) *)
+let rec stages (c : cmd) (acc : cmd list) : cmd list =
+  match c with Pipe (a, b) -> stages a (b :: acc) | c -> c :: acc
+
+(* rc's status of a pipe from its stages' statuses: a|b|c is (a|b)|c,
+ * where a|b's is what a child that ran it would exit with, its first
+ * number. So 1|2|3 is 1|3 *)
+let pipe_status (statuses : string list) : string =
+  let exited s = let n = code s in if n = 0 then "" else string_of_int n in
+  let join acc s =
+    match acc with None -> Some s | Some a -> Some (exited a ^ "|" ^ s) in
+  Option.get (List.fold_left join None statuses)
+
 let rec run (caps : < caps; .. >) (e : bool) (c : cmd) : unit =
   let run = run caps e and cond = run caps false and words = words caps in
   match c with
+  | Simple (ws, rs) ->
+      let argv = words ws in
+      said argv;
+      with_fds caps (redirs caps rs) (fun () -> command caps false argv);
+      failed ();
+      check e
   | Empty -> ()
   | Seq (a, b) -> run a; run b
   | Async c ->
@@ -618,48 +637,7 @@ let rec run (caps : < caps; .. >) (e : bool) (c : cmd) : unit =
   | Brace (c, rs) -> with_fds caps (redirs caps rs) (fun () -> run c)
   | Subshell c ->
       set_status (wait caps (fork caps (fun () -> child caps e c))); check e
-  | Pipe _ ->
-      (* The shell forks each stage but the last, which it runs itself,
-       * and each child execs its command in place (child). So a|b|c|d
-       * costs four processes, not seven (TinyShell.mli's archi:).
-       * old: a|b|c, the tree Pipe (Pipe (a, b), c), ran a|b in a child
-       * shell, which forked for a and for b, and so on to the left *)
-      let rec stages c acc =
-        match c with Pipe (a, b) -> stages a (b :: acc) | c -> c :: acc in
-      let saved = Option.get (TSys.save 0) in
-      let pids = ref [] in
-      let rec go = function
-        | [ last ] -> run last
-        | c :: rest ->
-            let r, w = TSys.pipe caps in
-            pids := into caps w r (fun () -> child caps e c) :: !pids;
-            TSys.close w;
-            TSys.dup2 r 0;
-            TSys.close r;
-            go rest
-        | [] -> ()
-      in
-      (* a stage that cannot be forked: the ones that were are waited for *)
-      (try
-         protect (fun () -> go (stages c [])) (fun () ->
-           TSys.flush caps;
-           TSys.dup2 saved 0;
-           TSys.close saved)
-       with ex ->
-         List.iter (fun pid -> ignore (wait caps pid)) !pids; raise ex);
-      let last = status () in
-      (* rc's status: a|b|c is (a|b)|c, where a|b's is what a child that
-       * ran it would exit with, its first number. So 1|2|3 is 1|3 *)
-      let exited s =
-        let n = code s in if n = 0 then "" else string_of_int n in
-      let join acc s =
-        match acc with None -> Some s | Some a -> Some (exited a ^ "|" ^ s) in
-      set_status
-        (Option.get
-           (List.fold_left join None
-              (List.map (wait caps) (List.rev !pids) @ [ last ])));
-      failed ();
-      check e
+  | Pipe _ -> set_status (pipe_status (pipeline caps e c)); failed (); check e
   (* old: Simple with a first word "~", matched as a pattern in the
    * tree, though ~ is a keyword as ! and @ are *)
   | Match args ->
@@ -672,12 +650,37 @@ let rec run (caps : < caps; .. >) (e : bool) (c : cmd) : unit =
               then ""
               else "no match")
        | [] -> set_status "no match")
-  | Simple (ws, rs) ->
-      let argv = words ws in
-      said argv;
-      with_fds caps (redirs caps rs) (fun () -> command caps false argv);
-      failed ();
-      check e
+
+(* [pipeline caps e c]: the stages' statuses, left to right. The shell
+ * forks each stage but the last, which it runs itself, and each child
+ * execs its command in place (child). So a|b|c|d costs four processes,
+ * not seven (TinyShell.mli's archi:).
+ * old: a|b|c, the tree Pipe (Pipe (a, b), c), ran a|b in a child
+ * shell, which forked for a and for b, and so on to the left *)
+and pipeline (caps : < caps; .. >) (e : bool) (c : cmd) : string list =
+  let saved = Option.get (TSys.save 0) in
+  let pids = ref [] in
+  let rec go = function
+    | [ last ] -> run caps e last
+    | c :: rest ->
+        let r, w = TSys.pipe caps in
+        pids := into caps w r (fun () -> child caps e c) :: !pids;
+        TSys.close w;
+        TSys.dup2 r 0;
+        TSys.close r;
+        go rest
+    | [] -> ()
+  in
+  (* a stage that cannot be forked: the ones that were are waited for *)
+  (try
+     protect (fun () -> go (stages c [])) (fun () ->
+       TSys.flush caps;
+       TSys.dup2 saved 0;
+       TSys.close saved)
+   with ex ->
+     List.iter (fun pid -> ignore (wait caps pid)) !pids; raise ex);
+  let last = status () in
+  List.map (wait caps) (List.rev !pids) @ [ last ]
 
 (* [child caps e c]: c run in a forked shell, as the last thing it does.
  * A program is then exec'd in place, as rc does, instead of in yet

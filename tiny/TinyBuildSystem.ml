@@ -10,49 +10,55 @@ let usage =
   "usage: tiny-build [-f Buildfile] [-j N] [-n] [-g] [-t]\n"
   ^ "                  [NAME=value ...] [target ...]"
 
-(* -h: the usage, and a Buildfile's five kinds of lines, by example *)
+(* What -h prints: the usage, what each option does, and an example of
+ * each of a Buildfile's five kinds of lines *)
 let help = usage ^ {|
 
-The targets out of date remade, by the rules of the Buildfile (-f: another),
-N recipes at once (-j; a recipe has it as $NPROC, mk's name, for a build
-it runs: cd dir && build -j $NPROC); up to date by content, not time (the
-stamps kept in .tiny-build).
--n: the recipes printed, not run;
--g: the graph, for dot;
--t: each recipe's time as it ends, then the times by kind of target (bin/*,
-ml/*.s), and what was not a recipe's (the digests, the graph); with -j,
-the recipes' sum and how many ran at once on average. Last, the critical
-path: the chain of recipes, each its prerequisite's, that takes longest,
-which no -j shortens; the recipes on it are what to make faster, or to
-need less, for a build to use more cores.
-A NAME=value is that variable's value, over the Buildfile's (mk's): tiny-build
-TINY=tiny- on the host, where the tools are tiny-ml, tiny-cc..., for a
-Buildfile that says ${TINY}ml.
+tiny-build remakes the targets that are out of date, following the rules
+of the Buildfile (-f names another one). A target is out of date when the
+contents of what it is made from changed, whatever their times: the stamps
+that say so are kept in .tiny-build.
+-j N: runs up to N recipes at once. A recipe sees N as $NPROC (mk's name)
+      to pass it on to a build it runs: cd dir && build -j $NPROC.
+-n: prints the recipes without running them.
+-g: prints the graph, for dot.
+-t: prints each recipe's time as it ends. At the end, it prints the times
+    by kind of target (bin/*, ml/*.s) and the time spent outside recipes
+    (the digests, the graph); when recipes ran in parallel, their total
+    instead and how many ran at once on average. Last, it prints the
+    critical path: the longest chain of recipes, each waiting for the one
+    before it. No -j makes a build shorter than this chain, so to use more
+    cores, make its recipes faster or drop prerequisites they do not need.
+NAME=value sets a variable, over the Buildfile's value, as in mk. On the
+host, tiny-build TINY=tiny- runs tiny-ml, tiny-cc... for a Buildfile that
+says ${TINY}ml.
 
-A Buildfile's five kinds of lines, and that is all the syntax:
+A Buildfile has five kinds of lines, and that is all its syntax:
   # a comment
   OBJS = hello.o world.o          a variable: a list of words
-  SRCS = ${OBJS:%.o=%.c}          its words changed by a pattern, in a
-                                  variable's or a rule's line (mk's)
+  SRCS = ${OBJS:%.o=%.c}          a substitution: each word changed by a
+                                  pattern, in a variable's or a rule's line
   hello: $OBJS                    a rule: targets, then prerequisites
       cc -o $target $prereq       its recipe: the lines that start with a
                                   blank, run by rc -e
-  %.o: %.c                        a pattern: % is the stem
+  %.o: %.c                        a pattern rule: % matches the stem
       cc -c $stem.c
-  lib/&.o: lib/&.c                & a stem with no / or ., one directory's
-  <.depend                        an include, if the file exists
+  lib/&.o: lib/&.c                & matches a stem with no / or . in it
+  <.depend                        an include, read if the file exists
 
-tiny-build then makes hello (the first rule's target); a comment added to
-world.c recompiles it, and relinks nothing: world.o came out the same.
+tiny-build then makes hello, the first rule's target. After a comment is
+added to world.c, it recompiles world.c but relinks nothing, since world.o
+came out the same.
 |}
 
 (*****************************************************************************)
 (* Types *)
 (*****************************************************************************)
 
-(* a rule's target: a name, or a pattern, the text around its % or its
- * & (mk's: a stem with no / or ., so x.o in one directory, not y/x.o;
- * why both, the .mli's kept:) *)
+(* A rule's target: an exact name, or a pattern kept as the text before
+ * and after its % or its &. An & stem, as in mk, has no / or ., so it
+ * matches x.o in one directory but not y/x.o. The .mli says why there
+ * are both. *)
 type target =
   | Exact of string
   | Pattern of string * string | Amp of string * string
@@ -69,15 +75,16 @@ type node = {
   make : make;
 }
 
-(* a node is a source, or made by a recipe (a pattern's, with its stem) *)
+(* A node is a source, or is made by a recipe; a pattern's recipe comes
+ * with its stem. *)
 and make = Source | Recipe of step
 and step = { text : string; stem : string }
 
 (* the Buildfile's variables, each with its words *)
 type vars = (string, string list) Hashtbl.t
 
-(* the last build's stamps (.tiny-build's), by node's name: a node, not
- * a file, so the target 'all' has one too *)
+(* The last build's stamps, read from .tiny-build, keyed by node name.
+ * They belong to nodes, not files, so a target like all has one too. *)
 type stamps = (string, Sha1.t) Hashtbl.t
 
 let target_of (s : string) : target =
@@ -98,7 +105,7 @@ type caps =
   < Cap.forkew; Cap.env; Cap.open_in; Cap.open_out;
     Cap.readdir; Cap.clock; Cap.stdout; Cap.stderr >
 
-(* the command line's (usage) *)
+(* The options given on the command line (see usage). *)
 type options = {
   file : Fpath.t;                       (* -f, the Buildfile *)
   jobs : int;                           (* -j, at least 1 *)
@@ -106,7 +113,7 @@ type options = {
   dot : bool;                           (* -g *)
   timed : bool;                         (* -t *)
   fixed : (string * string list) list;  (* the NAME=value, in order *)
-  targets : string list;                (* none: the first rule's *)
+  targets : string list;                (* none: the first rule's target *)
 }
 
 (*****************************************************************************)
@@ -117,9 +124,10 @@ let words (s : string) : string list =
   String.split_on_char ' ' (String.map (fun c -> if c = '\t' then ' ' else c) s)
   |> List.filter (( <> ) "")
 
-(* [subst_word from to w]: mk's ${X:from=to} on a word: from's % matches any
- * part of w, the stem, which to's % gives back (TinyLibCore/%.tmi
- * from Stdlib); a word that does not match stays as it is *)
+(* [subst_word from to w] applies mk's ${X:from=to} to the word w. The %
+ * in from matches any part of w, the stem, and the % in to puts it
+ * back: from % and to TinyLibCore/%.tmi turn Stdlib into
+ * TinyLibCore/Stdlib.tmi. A word that does not match stays as it is. *)
 let subst_word (from : string) (to_ : string) (w : string) : string =
   match String.index_opt from '%' with
   | None -> error ("${...:" ^ from ^ "=...}: no % in the pattern")
@@ -135,8 +143,8 @@ let subst_word (from : string) (to_ : string) (w : string) : string =
         String.concat stem (String.split_on_char '%' to_)
       else w
 
-(* a variable's use in a line, at a $: $X, ${X}, or ${X:from=to} with its
- * substitution; next is the index after it *)
+(* A use of a variable, found at a $ in a line: $X, ${X}, or
+ * ${X:from=to} with its substitution. next is the index just after it. *)
 type use = { var : string; subst : (string * string) option; next : int }
 
 let use_at (s : string) (i : int) : use =
@@ -151,7 +159,7 @@ let use_at (s : string) (i : int) : use =
     match String.index_from_opt s j '}' with
     | None -> error ("${" ^ name ^ ": no closing brace")
     | Some c ->
-        (* (what is between the name and the brace: "" or :from=to) *)
+        (* (the text between the name and the brace: "" or :from=to) *)
         let rest = String.sub s j (c - j) in
         let subst =
           match String.index_opt rest '=' with
@@ -166,10 +174,10 @@ let use_at (s : string) (i : int) : use =
     let j = name_end (i + 1) in
     { var = String.sub s (i + 1) (j - i - 1); subst = None; next = j }
 
-(* $X and ${X}, by the value of X, and ${X:from=to}, X's words each
- * changed by the pattern (subst_word), in a variable's line or a rule's;
- * an unknown X is an error, or, when printing a recipe (keep), left for
- * the shell, as a substitution is *)
+(* Replaces $X and ${X} by the value of X, and ${X:from=to} by X's words,
+ * each changed by the pattern (subst_word()). An unknown X is an error,
+ * except when a recipe is printed (keep): then it is left for the
+ * shell, as a substitution is. *)
 let expand (keep : bool) (vars : vars) (s : string) : string =
   let b = Buffer.create (String.length s) and n = String.length s in
   let rec go i =
@@ -180,8 +188,9 @@ let expand (keep : bool) (vars : vars) (s : string) : string =
         Buffer.add_string b
           (match Hashtbl.find_opt vars u.var, u.subst with
            | Some v, None -> String.concat " " v
-           (* (in a recipe, printed as the shell will run it: as in mk, a
-            * substitution is a rule's or a variable's, not a recipe's) *)
+           (* (a recipe is printed as the shell will run it: as in mk,
+            * substitutions are done in rules and variables, not in
+            * recipes) *)
            | Some _, Some _ when keep -> as_written ()
            | Some v, Some (from, to_) ->
                String.concat " " (List.map (subst_word from to_) v)
@@ -193,12 +202,13 @@ let expand (keep : bool) (vars : vars) (s : string) : string =
   go 0;
   Buffer.contents b
 
-(* the text's lines, each with its number from 1; a backslash at a
- * line's end joins the next to it, as ocamldep breaks its long ones,
- * and the line joined has the first one's number *)
+(* Splits the text into lines numbered from 1. A backslash at the end of
+ * a line joins the next line to it, as ocamldep breaks its long lines;
+ * the joined line keeps the first one's number. *)
 let lines (text : string) : (int * string) list =
   let ends_continued l = l <> "" && l.[String.length l - 1] = '\\' in
-  (* a line and those it continues: the line joined, how many *)
+  (* joins to l the lines it continues; returns the joined line, how
+   * many lines it took, and the lines after them *)
   let rec joined l k = function
     | next :: rest when ends_continued l ->
         joined (String.sub l 0 (String.length l - 1) ^ " " ^ next) (k + 1)
@@ -214,12 +224,12 @@ let lines (text : string) : (int * string) list =
 (* a recipe's line starts with a blank *)
 let is_recipe (l : string) : bool = l <> "" && (l.[0] = '\t' || l.[0] = ' ')
 
-(* a line without its comment *)
+(* removes a line's comment *)
 let strip (l : string) : string =
   match String.index_opt l '#' with Some i -> String.sub l 0 i | None -> l
 
-(* the first c of a line outside a ${...}, whose ${X:from=to} has both
- * = and : *)
+(* The index of the first c in l outside any ${...}: a ${X:from=to}
+ * contains both = and :, which must not split the line. *)
 let outside (c : char) (l : string) : int option =
   let n = String.length l in
   let rec go i depth =
@@ -232,8 +242,8 @@ let outside (c : char) (l : string) : int option =
       | _ -> go (i + 1) depth in
   go 0 0
 
-(* where a line splits: at its = (a variable's) or its : (a rule's),
- * whichever comes first *)
+(* Where a line splits: at its = for a variable, or at its : for a
+ * rule, whichever comes first. *)
 type split = Var_at of int | Rule_at of int | Neither
 
 let split_of (l : string) : split =
@@ -243,8 +253,8 @@ let split_of (l : string) : split =
   | _, Some j -> Rule_at j
   | None, None -> Neither
 
-(* the recipe at the head of the lines, its lines trimmed (None: no
- * recipe), and the lines after it *)
+(* Takes the recipe at the head of the lines, with its lines trimmed.
+ * Returns it (None when there is none) and the lines after it. *)
 let recipe_of (ls : (int * string) list)
     : string option * (int * string) list =
   let rec go acc = function
@@ -253,17 +263,18 @@ let recipe_of (ls : (int * string) list)
   let body, rest = go [] ls in
   (if body = "" then None else Some body), rest
 
-(* A Buildfile's reading so far: the command line's variables, which
- * the file's do not change, the variables, the rules (last first) *)
+(* The state of reading a Buildfile: the command line's variables,
+ * which the file cannot change, then the variables and the rules read
+ * so far, the last rule first. *)
 type reading = {
   given : (string * string list) list;
   vars : vars;
   mutable rules : rule list;
 }
 
-(* [line r l rest] reads the line l, rest the lines after it: the lines
- * left to read (a rule's recipe taken), and the file to include if l is
- * <file *)
+(* [line r l rest] reads the line l; rest holds the lines after it.
+ * Returns the lines left to read, without its recipe if l is a rule,
+ * and the file to include if l is <file. *)
 let line (r : reading) (l : string) (rest : (int * string) list)
     : (int * string) list * Fpath.t option =
   match l with
@@ -292,9 +303,9 @@ let line (r : reading) (l : string) (rest : (int * string) list)
             error ("not a rule nor a variable: " ^ l);
           rest, None
 
-(* the lines of the file read, each error said at its file and line; an
- * included file read the same way, if it exists (a generated .depend
- * may not yet) *)
+(* Reads the lines of chan, reporting an error with its file and line.
+ * An included file is read the same way, if it exists: a generated
+ * .depend may not exist yet. *)
 let rec read_lines (caps : < Cap.open_in; .. >) (r : reading) (chan : Chan.i)
     : unit =
   let rec go = function
@@ -310,9 +321,10 @@ let rec read_lines (caps : < Cap.open_in; .. >) (r : reading) (chan : Chan.i)
         go rest in
   go (lines (In_channel.input_all chan.ic))
 
-(* [parse caps fixed chan]: the rules of the Buildfile, in order, and
- * its variables; fixed, the command line's NAME=value, set first, over
- * the file's, as mk's: tiny-build TINY=tiny- for the host's tools *)
+(* [parse caps fixed chan] returns the Buildfile's rules, in order, and
+ * its variables. fixed holds the command line's NAME=value: they are
+ * set first and the file cannot change them, as in mk, so tiny-build
+ * TINY=tiny- picks the host's tools. *)
 let parse (caps : < Cap.open_in; .. >) (fixed : (string * string list) list)
     (chan : Chan.i) : rule list * vars =
   let r = { given = fixed; vars = Hashtbl.create 17; rules = [] } in
@@ -324,7 +336,7 @@ let parse (caps : < Cap.open_in; .. >) (fixed : (string * string list) list)
 (* The graph *)
 (*****************************************************************************)
 
-(* does a target match name? the stem if so, "" for an exact one *)
+(* Does t match name? If so, returns the stem, "" for an exact target. *)
 let matches (t : target) (name : string) : string option =
   let around pre suf =
     let n = String.length name and np = String.length pre
@@ -343,16 +355,17 @@ let matches (t : target) (name : string) : string option =
            Some stem
        | _ -> None)
 
-(* a prerequisite's % and & made the stem *)
+(* replaces the % and & of a prerequisite by the stem *)
 let subst (stem : string) (p : string) : string =
   String.concat stem
     (List.map (fun q -> String.concat stem (String.split_on_char '&' q))
        (String.split_on_char '%' p))
 
-(* From a target to its node: the rules naming it exactly, merged (at
- * most one with a recipe); if none has a recipe, the one pattern rule
- * whose prerequisites can all be made. exists asks the system whether a
- * file is at a name's path: the name made an Fpath.t there. *)
+(* Makes a target's node. The rules naming it exactly are merged, and
+ * at most one of them may have a recipe. If none has, the node takes
+ * the one pattern rule whose prerequisites can all be made. exists asks
+ * the system whether a file exists; a name becomes an Fpath.t only to
+ * call it. *)
 let graph (rules : rule list) (exists : Fpath.t -> bool) (target : string) :
     node =
   let memo = Hashtbl.create 101 in
@@ -360,11 +373,12 @@ let graph (rules : rule list) (exists : Fpath.t -> bool) (target : string) :
     List.partition
       (fun r -> match r.target with Exact _ -> true | _ -> false) rules
   in
-  (* the patterns used on the way to a pattern's prerequisite: only one
-   * with % carries them (a %: %.gz would make x.gz.gz...); a name given
-   * as it is, by an exact rule (a .depend's line) or by a pattern
-   * ($LIB's), starts afresh, as GNU make's: x.o by %.o, then y.tmi of
-   * its .depend line by %.tmi, then y.o by %.o again *)
+  (* The pattern rules used on the way to a prerequisite, so that a
+   * chain does not apply one twice (%: %.gz would make x.gz.gz...).
+   * Only a prerequisite written with % or & carries them. A name given
+   * as it is, by an exact rule (a .depend line) or by a pattern ($LIB's),
+   * starts afresh, as in GNU make: x.o is made by %.o, then the y.tmi of
+   * its .depend line by %.tmi, then y.o by %.o again. *)
   let along r used p =
     if String.contains p '%' || String.contains p '&' then r :: used else [] in
   let rec node path used name =
@@ -414,7 +428,8 @@ let graph (rules : rule list) (exists : Fpath.t -> bool) (target : string) :
           error ("don't know how to make " ^ name);
         Hashtbl.replace memo name n;
         n
-  (* can this name be made: a file, or a target of some rule? *)
+  (* Can name be made? Yes if it is a file, the target of an exact
+   * rule, or matched by a pattern whose prerequisites can be made. *)
   and makeable path used name =
     exists (Fpath.v name) || List.exists (fun r -> r.target = Exact name) exact
     || List.exists (fun r ->
@@ -429,7 +444,7 @@ let graph (rules : rule list) (exists : Fpath.t -> bool) (target : string) :
   in
   node [] [] target
 
-(* the nodes under [root], each once, prerequisites first *)
+(* Returns the nodes under root, each once, prerequisites first. *)
 let order (root : node) : node list =
   let seen = Hashtbl.create 101 and out = ref [] in
   let rec go n =
@@ -446,19 +461,20 @@ let order (root : node) : node list =
 (* The outside world *)
 (*****************************************************************************)
 
-(* A file's digest, the SHA-1 of its bytes, read once in a run
- * (file_digests), and not at all when its size and date are the ones
- * .tiny-build recorded with its digest (known): git's index, where make
- * trusts the date alone. A digest is recorded only for a file dated
- * before the second it was read in: one written again within that
- * second, at the same size, would have the same date and another
- * digest (git's "racy" files). The file is digested as it is read, 4
- * KB at a time: read whole, boot.img (8 MB) would put tiny-kernel's
- * tiny-build, in 16, out of memory.
+(* A file's digest is the SHA-1 of its bytes. It is computed at most
+ * once in a run (file_digests), and not at all when the file's size and
+ * date are those .tiny-build recorded with its digest (known). This is
+ * what git's index does, where make trusts the date alone. A digest is
+ * recorded only for a file dated before the second it was read in: a
+ * file written again within that second, at the same size, would keep
+ * its date but have another digest (git's "racy" files). The file is
+ * digested as it is read, 4 KB at a time: read whole, boot.img (8 MB)
+ * would make tiny-build, which has 16 MB on tiny-kernel, run out of
+ * memory.
  *
  * The tables are keyed by a node's name, a string and not an Fpath.t,
- * and digest_file takes one too: a name need *not* be a file (all, whose
- * digest is None), and the rules match names as text (matches). An
+ * and digest_file() takes one too: a name need *not* be a file (all, whose
+ * digest is None), and the rules match names as text (matches()). An
  * Fpath.t is made only where TinyLibSystem is called.
  *)
 let file_digests : (string, Sha1.t option) Hashtbl.t = Hashtbl.create 101
@@ -480,7 +496,8 @@ let digest_file (caps : < Cap.open_in; Cap.readdir; .. >) (file : string) :
           | Some (s, t, d) when s = size && t = date -> Some d
           | _ ->
               let now = TSys.time caps in
-              (* (a piece at a time: a file need not fit in the heap) *)
+              (* (read a piece at a time: the file need not fit in the
+               * heap) *)
               let b = Bytes.make 4096 ' ' in
               let d =
                 TSys.with_open_in caps (fun (c : Chan.i) ->
@@ -501,27 +518,29 @@ let digest_file (caps : < Cap.open_in; Cap.readdir; .. >) (file : string) :
 
 let stampfile = Fpath.v ".tiny-build"
 
-(* .tiny-build: magic, then the stamps and known, marshalled; without
- * magic, no stamps (tiny-ml's Marshal stops on bytes it cannot read).
- * old: text, a line each, read back by hand *)
-let magic = "tiny-build 2\n"  (* (1: the digests in hexadecimal) *)
+(* .tiny-build holds magic, then the stamps and known, marshalled. A
+ * file without magic gives no stamps, since tiny-ml's Marshal stops on
+ * bytes it cannot read. old: a text file, a line per stamp, read back
+ * by hand *)
+let magic = "tiny-build 2\n"  (* (version 1: digests in hexadecimal) *)
 
-(* the stamps of the last build, the digests it knew put back in known *)
+(* Returns the stamps of the last build, and puts the digests it knew
+ * back in known. *)
 let load (caps : < Cap.open_in; .. >) : stamps =
   let n = String.length magic in
   let s =
     if TSys.exists caps stampfile then TSys.read_file caps stampfile else "" in
   if String.length s >= n && String.sub s 0 n = magic then begin
-    (* (their types load's and known's) *)
+    (* (their types are load's result's and known's) *)
     let stamps, digests = Marshal.from_string s n in
     Hashtbl.iter (Hashtbl.replace known) digests;
     stamps
   end
   else Hashtbl.create 101
 
-(* the stamps and the digests known, written to .tiny-build: after each
- * recipe that ends well, so that a build stopped (killed, the machine
- * halted) keeps what it made *)
+(* Writes the stamps and the known digests to .tiny-build. It is called
+ * after each recipe that ends well, so that a build that is stopped
+ * (killed, the machine halted) keeps what it made. *)
 let save (caps : < Cap.open_out; .. >) (stamps : stamps) =
   TSys.write_file caps stampfile
     (magic ^ Marshal.to_string (stamps, known) [ Marshal.No_sharing ])
@@ -530,50 +549,53 @@ let save (caps : < Cap.open_out; .. >) (stamps : stamps) =
 (* Building *)
 (*****************************************************************************)
 
-(* the recipes run, each with its time in milliseconds (-t): of all the
- * targets built, for the report at the end *)
+(* The recipes run, each with its time in milliseconds (-t), across all
+ * the targets built, for the report at the end. *)
 let times : (string * int) list ref = ref []
 
-(* A build's state, what its steps share: the options, the variables,
+(* A build's state, which its steps share: the options, the variables,
  * the stamps (.tiny-build's, updated as recipes end), the nodes done
- * with their digest, the recipes running, and how it goes *)
+ * with their digests, the recipes running, and the progress. *)
 type state = {
   o : options;
   vars : vars;
-  (* the Buildfile's variables, then the environment's (TSys.shell's;
-   * old: the environment's first) *)
+  (* the Buildfile's variables, which TinyLibSystem.shell() passes to a recipe
+   * before the environment's (old: the environment's came first) *)
   env : (string * string list) list;
   stamps : stamps;
   digests : (string, Sha1.t) Hashtbl.t;         (* the nodes done *)
-  running : (TSys.pid, node * int) Hashtbl.t;   (* a node, its start *)
+  running : (TSys.pid, node * int) Hashtbl.t;   (* its node, its start *)
   said : (string, unit) Hashtbl.t;              (* the recipes printed *)
-  mutable ran : int;                            (* how many printed *)
+  mutable ran : int;                            (* how many recipes printed *)
   mutable failed : bool;
 }
 
-(* a node's stamp: its recipe and its prerequisites' digests. A source's
- * recipe is "", as .tiny-build's stamps have it; a recipe with the
- * Buildfile's variables by their values, as -n prints it, so that a
- * changed variable remakes what its recipes make ($target, $prereq and
- * $stem left, which the node and its prerequisites say; the
- * environment's left too, not followed) *)
+(* A node's stamp is the SHA-1 of its recipe and its prerequisites'
+ * digests. A source's recipe is "", as in .tiny-build's stamps. The
+ * recipe has the Buildfile's variables replaced by their values, as -n
+ * prints it, so that a changed variable remakes what its recipes make.
+ * $target, $prereq and $stem are left as they are, since the node and
+ * its prerequisites already say them; the environment's variables are
+ * left too, so their changes are not followed. *)
 let stamp (st : state) (n : node) : Sha1.t =
   let recipe =
     match n.make with Source -> "" | Recipe r -> expand true st.vars r.text in
   Sha1.string (String.concat "\n" (recipe :: List.map (fun d ->
     d.name ^ " " ^ Sha1.to_hex (Hashtbl.find st.digests d.name)) n.deps))
 
-(* a node is done: its digest is its file's, or, without one, its stamp *)
+(* Marks a node done. Its digest is its file's, or its stamp when it has
+ * no file. *)
 let finish (caps : < Cap.open_in; Cap.readdir; .. >) (st : state)
     (n : node) : unit =
   Hashtbl.replace st.digests n.name
     (match digest_file caps n.name with Some d -> d | None -> stamp st n)
 
-(* a node decided: done, or its recipe started; false when its recipe
- * could not be, the system's processes all taken, while others run: it
- * is started again when one has ended (Cap.open_out: TSys.shell's,
- * which on tiny-kernel writes the recipe to a file for rc, an argument
- * having 64 bytes at most) *)
+(* Decides a node: either it is done already, or its recipe is started.
+ * Returns false when the recipe could not be started because the
+ * system's processes are all taken while others run; it is started
+ * again once one has ended. Cap.open_out is for TinyLibSystem.shell(), which on
+ * tiny-kernel writes the recipe to a file for rc, since an argument
+ * holds 64 bytes at most. *)
 let decide (caps : < caps; .. >) (st : state) (n : node) : bool =
   match n.make with
   | Source -> finish caps st n; true
@@ -582,10 +604,10 @@ let decide (caps : < caps; .. >) (st : state) (n : node) : bool =
          && Hashtbl.find_opt st.stamps n.name = Some (stamp st n) ->
       finish caps st n; true
   | Recipe r ->
-      (* NPROC, this build's -j, mk's name: a build in the recipe is
-       * given it (cd dir && build -j $NPROC), since tiny-kernel has no
-       * environment to pass it on; not in the stamp, so that another -j
-       * remakes nothing *)
+      (* NPROC is this build's -j, under mk's name. A build run by the
+       * recipe gets it this way (cd dir && build -j $NPROC), since
+       * tiny-kernel has no environment to pass it on. It is not part of
+       * the stamp, so that another -j remakes nothing. *)
       let own =
         [ "target", [ n.name ]; "stem", [ r.stem ];
           "prereq", List.map (fun d -> d.name) n.deps;
@@ -602,7 +624,7 @@ let decide (caps : < caps; .. >) (st : state) (n : node) : bool =
         true
       end
       else
-        (* (run by rc -e: the host's tiny-shell, tiny-kernel's /bin/rc;
+        (* (run by rc -e: tiny-shell on the host, /bin/rc on tiny-kernel;
          * None when no process could run it) *)
         match TSys.shell caps (own @ st.env) r.text with
         | Some pid ->
@@ -615,7 +637,8 @@ let decide (caps : < caps; .. >) (st : state) (n : node) : bool =
             st.failed <- true;
             true
 
-(* a recipe ended: its node done, its stamp saved, or the build failed *)
+(* Waits for a recipe to end. If it succeeded, its node is done and its
+ * stamp saved; otherwise the build has failed. *)
 let wait
     (caps : < Cap.forkew; Cap.open_in; Cap.open_out; Cap.stdout;
               Cap.stderr; .. >)
@@ -627,14 +650,15 @@ let wait
   | None -> ()
   | Some (n, began) ->
       Hashtbl.remove st.running pid;
-      (* (said at once: a build that fails later keeps them) *)
+      (* (printed at once, so that a build that fails later still shows
+       * them) *)
       if st.o.timed then begin
         let ms = TSys.millis caps - began in
         times := (n.name, ms) :: !times;
         TSys.print caps (Printf.sprintf "%8d ms  %s\n" ms n.name)
       end;
       if status = "" then begin
-        (* (its file made again: its digest too) *)
+        (* (its file was made again, so its digest is read again) *)
         Hashtbl.remove file_digests n.name;
         Hashtbl.replace st.stamps n.name (stamp st n);
         finish caps st n;
@@ -646,8 +670,9 @@ let wait
         st.failed <- true
       end
 
-(* the nodes under root built, up to jobs recipes at a time: Kahn's
- * loop, as the .mli says; false if a recipe failed *)
+(* Builds the nodes under root, running up to -j recipes at a time:
+ * Kahn's loop, as the .mli explains. Returns false if a recipe
+ * failed. *)
 let build (caps : < caps; .. >) (o : options) (vars : vars)
     (stamps : stamps) (root : node) : bool =
   let st =
@@ -656,8 +681,8 @@ let build (caps : < caps; .. >) (o : options) (vars : vars)
       digests = Hashtbl.create 101; running = Hashtbl.create 7;
       said = Hashtbl.create 7; ran = 0; failed = false } in
   let ready n = List.for_all (fun d -> Hashtbl.mem st.digests d.name) n.deps in
-  (* the todo nodes not started, after starting every ready one there is
-   * room for *)
+  (* starts every ready node there is room for; returns the todo nodes
+   * not started *)
   let rec start_ready = function
     | n :: rest
       when Hashtbl.length st.running < o.jobs && not st.failed && ready n ->
@@ -679,19 +704,21 @@ let build (caps : < caps; .. >) (o : options) (vars : vars)
 (* Reporting times (-t) *)
 (*****************************************************************************)
 
-(* -t's critical path: the chain of recipes, each waiting for the one
- * before it (its prerequisite), whose times add up to the most. No -j
- * makes the build shorter than this chain, and the recipes' sum divided
- * by it is the most that can run at once on average. So it says what to
- * change in a Buildfile to use more cores: a recipe on the chain made
- * faster, or a prerequisite on it that is not needed, dropped. A node's
- * finish is its recipe's time after its latest prerequisite's finish
- * (0 when it ran no recipe), with that prerequisite, the chain's next. *)
-(* a / b with one decimal, "2.5": how many at once on average *)
+(* a / b with one decimal, as in "2.5": how many ran at once on
+ * average *)
 let tenths (a : int) (b : int) : string =
   let b = max 1 b in
   Printf.sprintf "%d.%d" (a / b) (a * 10 / b mod 10)
 
+(* Prints -t's critical path: the chain of recipes, each waiting for the
+ * one before it (its prerequisite), whose times add up to the most. No
+ * -j makes the build shorter than this chain, and the recipes' total
+ * divided by its length is the most that can run at once on average. So
+ * it shows what to change in a Buildfile to use more cores: make a
+ * recipe on the chain faster, or drop a prerequisite on it that is not
+ * needed. A node's finish is its recipe's time added to its latest
+ * prerequisite's finish (0 when it ran no recipe); finish returns it
+ * with that prerequisite, the chain's next link. *)
 let critical (caps : < Cap.stdout; .. >) (roots : node list) : unit =
   let ms = Hashtbl.create 101 in
   List.iter (fun (name, t) -> Hashtbl.replace ms name t) !times;
@@ -726,9 +753,9 @@ let critical (caps : < Cap.stdout; .. >) (roots : node list) : unit =
       TSys.print caps (Printf.sprintf "%8d ms  %s\n" t name)) (chain root []))
     roots
 
-(* -t, at the end: the times by kind of target: its
- * directory and its extension (bin/*, ml/*.s, *.o), and the rest of the
- * run's, which was no recipe's; then the critical path *)
+(* Prints -t's report at the end: the times by kind of target, its
+ * directory and extension (bin/*, ml/*.s, *.o), the rest of the run's
+ * time, spent outside recipes, and then the critical path. *)
 let report (caps : < Cap.stdout; .. >) (total : int) (roots : node list)
     : unit =
   let kind name =
@@ -750,8 +777,8 @@ let report (caps : < Cap.stdout; .. >) (total : int) (roots : node list)
   List.iter (fun (k, (n, t)) ->
     TSys.print caps (Printf.sprintf "%8d ms  %4d  %s\n" t n k)) rows;
   let recipes = List.fold_left (fun acc (_, ms) -> acc + ms) 0 !times in
-  (* (with -j the recipes overlap: their sum may pass the whole's, and
-   * how many ran at once on average is what is worth saying) *)
+  (* (with -j the recipes overlap, so their total may exceed the run's;
+   * then how many ran at once on average is what is worth printing) *)
   if recipes <= total then
     TSys.print caps
       (Printf.sprintf "%8d ms        not a recipe's\n%8d ms        in all\n"
@@ -773,8 +800,8 @@ let defaults : options =
   { file = Fpath.v "Buildfile"; jobs = 1; dry = false; dot = false;
     timed = false; fixed = []; targets = [] }
 
-(* the options of the command line's arguments, over o's; an unknown
- * option raises Bad (old: Arg.parse_argv, for these four options) *)
+(* Returns o with the command line's arguments applied. An unknown
+ * option raises Bad (old: Arg.parse_argv, for these four options). *)
 let rec options (o : options) (args : string list) : options =
   let bad x =
     raise (Bad ("tiny-build: unknown option '" ^ x ^ "'\n" ^ usage
@@ -797,7 +824,7 @@ let rec options (o : options) (args : string list) : options =
   | t :: rest -> options { o with targets = o.targets @ [ t ] } rest
   | [] -> o
 
-(* the graph under root, for dot (-g) *)
+(* Prints the graph under root for dot (-g). *)
 let print_graph (caps : < Cap.stdout; .. >) (root : node) : unit =
   TSys.print caps "digraph G {\n";
   order root |> List.iter (fun n ->
@@ -806,9 +833,11 @@ let print_graph (caps : < Cap.stdout; .. >) (root : node) : unit =
       n.deps);
   TSys.print caps "}\n"
 
-(* each target built (or its graph printed, -g), its graph made once
- * the ones before it are built, since their recipes may make the files
- * it looks for; false at the first that fails. The roots made, for -t *)
+(* Builds the targets in order, or prints their graphs with -g. A
+ * target's graph is made only after the targets before it are built:
+ * their recipes may create files that graph() checks for when it picks
+ * a rule. Stops at the first target that fails and returns false. Also
+ * returns the roots of the graphs made, which -t's report walks. *)
 let build_all (caps : < caps; .. >) (o : options) (rules : rule list)
     (vars : vars) (stamps : stamps) (targets : string list)
     : bool * node list =
@@ -841,7 +870,8 @@ let run (caps : < caps; .. >) (argv : string array) : Exit.t =
     if ok then Exit.OK else Exit.Code 1
   with Error msg -> Exit.Err msg
 
-(* -h, and an unknown option said, not raised *)
+(* Handles -h, and prints an unknown option's error instead of raising
+ * it. *)
 let main (caps : < caps; .. >) (argv : string array) : Exit.t =
   match Array.to_list argv with
   | [ _; ("-h" | "--help") ] -> TSys.print caps help; Exit.OK

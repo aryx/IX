@@ -27,7 +27,7 @@ local prog(name, file, core) = chain(name, [
     // ---------------------------------------------------------------
     // the toolchain: compilers, assembler, linker
     // ---------------------------------------------------------------
-    'TinyAssembler.ml': { digest: '5a2beefbab63',
+    'TinyAssembler.ml': { digest: '11772fcaad74',
       summary: "tiny-as: assembly written by hand, a .s file, parsed into TinyLibMachine's lines and encoded by its assemble.",
       important: [
         { at: 'def:instruction', say: 'an instruction parsed, its operands a number or a label', weight: 2 },
@@ -41,7 +41,7 @@ local prog(name, file, core) = chain(name, [
       summary: "The pipeline, a step a function: path, channel, lines (parse), the object's lines, written; why sizes never wait.",
       important: [{ at: 'comment:"The pipeline, a step a function"', say: 'read, encode, write', weight: 3 }],
     },
-    'TinyLinker.ml': { digest: 'f5df19754319',
+    'TinyLinker.ml': { digest: '14f026837dd2',
       summary: "tiny-ld: objects to a texe or a raw image from 0; dead pieces swept, a place filled by decode then encode.",
       important: [
         { at: 'def:read', say: "an object's lines as items", weight: 1 },
@@ -219,7 +219,7 @@ local prog(name, file, core) = chain(name, [
     // ---------------------------------------------------------------
     // the machine, its CPU run alone, and what looks at it
     // ---------------------------------------------------------------
-    'TinyCPU.ml': { digest: '98809f5143f8',
+    'TinyCPU.ml': { digest: '24fa98391d76',
       summary: "tiny-cpu: TinyMachineCPU's CPU run as a user program: three system calls the host's, argv where C's main finds it.",
       capitals: [{ at: 'def:interpret', say: 'argc and argv laid out as start.s expects, then step' }],
       important: [
@@ -381,7 +381,7 @@ local prog(name, file, core) = chain(name, [
       ],
       related: ['TinyAssembler.ml', 'TinyLinker.ml', 'TinyMachine/TinyMachineCPU.ml', '../debuggers/', '../machine/'],
     },
-    'TinyLibMachine.ml': { digest: '2a74edd7338b',
+    'TinyLibMachine.ml': { digest: 'a30095a1b2d5',
       summary: "The words (an opcode, d, a, a 16-bit immediate); the lines of assembly and their text (TinyLibExecutable assembles them into objects).",
       important: [
         { at: 'def:encode', say: 'an immediate that does not fit: an error, never cut', weight: 3 },
@@ -391,7 +391,7 @@ local prog(name, file, core) = chain(name, [
         { at: 'def:print_line', say: "a line's text: -S's, which tiny-as parses back", weight: 2 },
       ],
     },
-    'TinyLibExecutable.ml': { digest: '0aad27881700',
+    'TinyLibExecutable.ml': { digest: 'ce53f1aaabd9',
       summary: "The objects (the lines assembled into items), their files and archives, a program's symbols, tiny-ld's manifests.",
       important: [
         { at: 'def:assemble_line', say: 'a line to its item: the words, a reloc where a label goes', weight: 3 },

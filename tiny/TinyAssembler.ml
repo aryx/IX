@@ -8,25 +8,25 @@ module E = TinyLibExecutable
 module TSys = TinyLibSystem
 open Common
 
-(* what tiny-as asks for: its file read, its object written *)
+(* What tiny-as asks for: it reads its file and writes its object. *)
 type caps = < Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr >
 
 let usage = "usage: tiny-as [-o file.o | -S] file.s"
-(* -h: how, by examples, each one as it runs *)
+(* What -h prints: what tiny-as does, and examples *)
 let help = usage ^ {|
 
-tiny-machine's assembly (TinyLibMachine's instructions, li, la, call, ret...,
-the machine's csrr, csrw, eret, csrrw, amoswap, wfi, and .word .byte .ascii
-.asciz .space .align .text .data) to an object, file.o by default, for
-tiny-ld.
+tiny-as assembles tiny-machine's assembly into an object for tiny-ld,
+file.o by default. It reads TinyLibMachine's instructions, li, la, call,
+ret..., the machine's csrr, csrw, eret, csrrw, amoswap and wfi, and the
+directives .word .byte .ascii .asciz .space .align .text .data.
 
 In tiny/tests/TinyCPU_tests/, for example:
   tiny-as hello.s                          hello.o: its words, its labels, the
                                            places a label's address goes
   tiny-ld -o hello hello.o && tiny-cpu hello            Hello, world
 An error names the file and the line: hello.s:3: not a register: r16
-  tiny-as -S hello.s                       the lines as parsed, printed again
-                                           (the compilers' -S text): they assemble
+  tiny-as -S hello.s                       prints the lines as parsed (the
+                                           compilers' -S text); they assemble
                                            to the same object
 |}
 
@@ -44,8 +44,9 @@ type token =
   | Chr of char       (* 'c' *)
   | Comma | Colon | Lparen | Rparen
 
-(* a string's escapes undone, the inverse of TinyLibMachine.quoted():
- * backslash and n, t or 0, or the character after it as itself
+(* Undoes a string's escapes, the inverse of TinyLibMachine.quoted(): a
+ * backslash and n, t or 0 stand for a newline, a tab or a 0 byte; a
+ * backslash and another character, for that character
  *
  *     unescape {|a\tb\n\0|}     "a", a tab, "b", a newline, a 0 byte
  *     unescape {|say \"hi\"|}   {|say "hi"|}
@@ -66,10 +67,11 @@ let word_char (c : char) : bool =
   ('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z') || ('0' <= c && c <= '9')
   || c = '_' || c = '.' || c = '-'
 
-(* a line's tokens, up to a ';' (a comment) outside a string *)
+(* Returns a line's tokens, up to a ';' (a comment) outside a string. *)
 let tokens (s : string) : token list =
   let n = String.length s in
-  (* the end of what starts at i: a word's, a string's closing quote *)
+  (* where the word starting at i ends; where the string's closing quote
+   * is *)
   let rec word_end i =
     if i < n && word_char s.[i] then word_end (i + 1) else i in
   let rec quote_end i =
@@ -103,7 +105,7 @@ let tokens (s : string) : token list =
 (* Parsing *)
 (*****************************************************************************)
 
-(* an instruction's or a directive's operands *)
+(* splits an instruction's or a directive's tokens into its operands *)
 let args (ts : token list) : token list list = List_.split_on Comma ts
 
 (* ----------------------------------------------------------------*)
@@ -113,13 +115,13 @@ let args (ts : token list) : token list list = List_.split_on Comma ts
 (* A number is a 32-bit word, an int32 (Int32): tiny-ml's ints have 31
  * bits, and a word of tiny-ml's code (a tagged max_int, 2147483647) or
  * of its strings' bytes needs the 32nd. Int32 has no of_string, so
- * [number] reads it as an int64 (in decimal, or after 0x, 0o or 0b, as
+ * number() reads it as an int64 (in decimal, or after 0x, 0o or 0b, as
  * OCaml writes them) and drops its bits past 32. *)
 let number (s : string) : int32 option =
   Option.map Int64.to_int32 (Int64.of_string_opt s)
 
-(* a number as an int, when it fits in 31 bits (its two top bits the
- * same: -1 or 0 once shifted) *)
+(* Returns a number as an int if it fits in 31 bits, that is when its
+ * two top bits are the same (-1 or 0 once shifted). *)
 let int_of (n : int32) : int =
   let top = Int32.to_int (Int32.shift_right n 30) in
   if top = 0 || top = -1 then Int32.to_int n
@@ -132,8 +134,8 @@ let int_of (n : int32) : int =
 (* an operand: a number (a character too, 'c'), or a label *)
 type operand = Num of int32 | Sym of M.sym
 
-(* (a word that starts as a number does must be one: 99999999999999999999,
- * past 64 bits, is no label) *)
+(* (a word that starts like a number must be one: 99999999999999999999,
+ * past 64 bits, is not a label) *)
 let operand (a : token list) : operand =
   match a with
   | [ Chr c ] -> Num (Int32.of_int (Char.code c))
@@ -171,7 +173,8 @@ let mem (a : token list) : M.reg * operand =
 (* parsing instructions *)
 (* ----------------------------------------------------------------*)
 
-(* the machine's own instructions: a register of control by its name *)
+(* the machine's own instructions, which name their register of
+ * control *)
 let machine_instr (name : string) (operands : token list list) : M.line =
   let csr a =
     let names = List.mapi (fun k n -> n, k) (Array.to_list M.csr_names) in
@@ -205,14 +208,15 @@ let () =
   M.cmps |> Array.iter (fun c ->
     Hashtbl.replace named M.cmp_names.(M.index M.cmps c) (Test c))
 
-(* an instruction whose immediate is a, absolute: the number in it, or
- * 0 and the label for the link *)
+(* An instruction whose immediate is a, an absolute value: a number goes
+ * in the instruction; a label leaves 0 there for the link to fill. *)
 let with_imm (f : int -> M.instr) (a : operand) : M.line =
   match a with
   | Num n -> M.Instr (f (int_of n))
   | Sym s -> M.Instr_at (f 0, M.Abs, M.Name s)
 
-(* a jump or a branch to a: 0, and the words to it for the link *)
+(* A jump or a branch to a: its offset is left 0, for the link to fill
+ * with the number of words to a. *)
 let with_pc (f : int -> M.instr) (a : operand) : M.line =
   M.Instr_at (f 0, M.Pc, target_of a)
 
@@ -304,7 +308,7 @@ let directive (d : string) (operands : token list list) : M.line list =
 (* parsing entry point *)
 (* ----------------------------------------------------------------*)
 
-(* a line: labels, then an instruction or a directive *)
+(* Parses a line: labels, then an instruction or a directive. *)
 let parse_line (text : string) : M.line list =
   let statement = function
     | [] -> []
@@ -320,15 +324,16 @@ let parse_line (text : string) : M.line list =
 (* The pipeline: parse, assemble, write *)
 (*****************************************************************************)
 
-(* an error at a file's line *)
+(* raises an error at a file's line *)
 let at (file : string) (n : int) (e : string) : 'a =
   M.error (file ^ ":" ^ string_of_int n ^ ": " ^ e)
 
 (* See TinyAssembler.mli *)
 type program = (M.line * int) list
 
-(* A file's text parsed (parse_line(), above), line by line: each line of
- * text gives its lines, each with the line's number from 1 *)
+(* Parses a file's text line by line with parse_line(), above. Each line
+ * of text gives its assembly lines, each paired with the line's number
+ * from 1. *)
 let parse (chan : Chan.i) : program =
   In_channel.input_all chan.ic
   |> String.split_on_char '\n'
@@ -352,7 +357,7 @@ let assemble (file : Fpath.t) (prog : program) : E.obj =
        try E.assemble_line l with M.Error e -> at (Fpath.to_string file) n e)
   |> E.of_items
 
-(* the object written, marshalled (TinyLibExecutable.Object.encode()) *)
+(* Writes the object, marshalled (TinyLibExecutable.Object.encode()). *)
 let write (chan : Chan.o) (items : E.obj) : unit =
   Out_channel.output_string chan.oc (E.Object.encode [] items)
 
@@ -368,12 +373,12 @@ let main (caps : < caps; .. >) (argv : string array) : Exit.t =
     let obj = assemble f prog in
     TSys.with_open_out caps (fun ch -> write ch obj) out;
     Exit.OK in
-  (* -S: the lines parsed, printed *)
+  (* -S: prints the lines as parsed *)
   let listing (f : Fpath.t) : Exit.t =
     TSys.with_open_in caps parse f
     |> List.iter (fun (l, _) -> TSys.print caps (M.print_line l));
     Exit.OK in
-  (* x.s's object: x.o, here *)
+  (* the object of x.s is x.o, in the current directory *)
   let default f = Fpath.set_ext ".o" (Fpath.base f) in
   let assembly f = Filename.check_suffix f ".s" in
   try
@@ -383,7 +388,7 @@ let main (caps : < caps; .. >) (argv : string array) : Exit.t =
     | [ f ] when assembly f -> assemble_to (Fpath.v f) (default (Fpath.v f))
     | [ "-S"; f ] when assembly f -> listing (Fpath.v f)
     | _ -> TSys.eprint caps (usage ^ "   (-h: how)\n"); Exit.Code 2
-  (* (said after the program's name by TSys.main) *)
+  (* (TinyLibSystem.main() prints it after the program's name) *)
   with M.Error e -> Exit.Err e
 
 let () = TSys.main "tiny-as" main

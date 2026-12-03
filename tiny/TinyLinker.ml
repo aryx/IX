@@ -7,34 +7,38 @@ module M = TinyLibMachine
 module E = TinyLibExecutable
 module TSys = TinyLibSystem
 
-(* what tiny-ld asks for: the objects read, the image written, the
- * current directory (Cap.cwd, for -map's manifest) *)
+(* What tiny-ld asks for: it reads the objects, writes the image, and
+ * gets the current directory (Cap.cwd) for -map's manifest. *)
 type caps = < Cap.open_in; Cap.open_out; Cap.cwd; Cap.stdout; Cap.stderr >
 
-(* an address in memory, an offset in the image too (terminology: in
- * TinyLinker.mli) *)
+(* an address in memory, which is an offset in the image too
+ * (terminology: in TinyLinker.mli) *)
 type address = int
 
 let usage =
   "usage: tiny-ld [-raw | -a megabytes] [-map [-project dir]] [-debug]\n"
   ^ "              -o out file.o|lib.a..."
-(* -h: how, by examples, each one as it runs *)
+(* What -h prints: what tiny-ld does, and examples *)
 let help = usage ^ {|
 
-The objects of tiny-as, tiny-cc and tiny-ml to a texe (tiny's executable) for
-tiny-kernel: an image from address 0, the files' text one after the other,
-then their data from the next 4 KB, their labels one name space, each place a
-label's address goes filled. A texe is a header (a magic number, the image's
-size, the memory it asks for, 1 MB or -a's, the text's size, which
-tiny-kernel's segments and pages protect and share), the image, then its
-labels but the compilers' local ones (what debug reads). With -raw, the image
-alone, for tiny-cpu and tiny-machine (the kernel's own). With -map, out.map
-too: each label's address, by address (what tiny-prof reads); and
-out.manifest: the objects linked and their sources, from the project's top
-(-project: where it is from here, . by default; for mini-analyze).
-With -debug, each object's items said (-v, -quiet: TSys.logging's).
-A library, tiny-ar's archive (lib.a), is its objects, all linked, in its order.
-A label's line is its address in hexadecimal and its name.
+tiny-ld links the objects of tiny-as, tiny-cc and tiny-ml into a texe, tiny's
+executable for tiny-kernel. The image starts at address 0: the files' text
+one after the other, then their data from the next 4 KB. Their labels share
+one name space, and each place where a label's address goes is filled.
+A texe is a header, then the image, then its labels except the compilers'
+local ones (debug reads them). The header holds a magic number, the image's
+size, the memory the program asks for (1 MB, or -a's), and the text's size,
+which tiny-kernel's segments share and its pages protect.
+With -raw, the output is the image alone, for tiny-cpu and tiny-machine (the
+kernel's own). With -map, tiny-ld also writes out.map, each label's address
+in address order (tiny-prof reads it), and out.manifest, the objects linked
+and their sources as paths from the project's top (-project says where the
+top is from here, . by default; mini-analyze reads it).
+With -debug, it prints each object's items (-v and -quiet too, as
+TinyLibSystem.logging reads them).
+A library, tiny-ar's archive (lib.a), stands for its objects, all linked, in
+its order.
+A label's line is its address in hexadecimal, then its name.
 
 In tiny/tests/TinyCPU_tests/, for example:
   tiny-as hello.s && tiny-ld -raw -o hello hello.o
@@ -55,9 +59,10 @@ type input = {
   flags : string list;
 }
 
-(* an object file's items (TinyLibExecutable.Object.decode()), each said
- * with -debug; an archive's objects, all of them, in its order, as if
- * each were given (a library: no member left out, sweep does it) *)
+(* Reads an object file's items (TinyLibExecutable.Object.decode()),
+ * printing each one with -debug. An archive gives all its objects, in
+ * its order, as if each were given: no member of a library is left out
+ * here, since sweep() leaves out what nothing reaches. *)
 let read (chan : Chan.i) : input list =
   let f = Chan.origin chan in
   let items name s =
@@ -78,9 +83,9 @@ let read (chan : Chan.i) : input list =
     [ { name = f; obj = items f s;
         taken = E.Command_line; flags = E.Object.flags s } ]
 
-(* Each piece its section: an object starts in the text, and a piece
- * goes on in the section its object was in (sweep keeps or drops it
- * whole, with its section) *)
+(* Gives each piece its section: an object starts in the text, and a
+ * piece stays in the section its object was in, so that sweep() keeps
+ * or drops it whole, with its section. *)
 let sectioned (items : E.item list) : E.item list =
   let section in_data : E.item =
     if in_data then E.SectionData else E.SectionCode in
@@ -95,13 +100,13 @@ let sectioned (items : E.item list) : E.item list =
     | it :: l -> go in_data l (it :: acc) in
   go false items [ E.SectionCode ]
 
-(* What nothing reaches, left out. A piece is what follows a piece item
- * (tiny-ml's: a function, a static block) up to the next one, or the
- * object's end; an object without one is one piece, and is kept, as is
- * what comes before an object's first piece item. A piece is kept when
- * a kept one names one of its labels, so what is kept is what the
+(* Leaves out what nothing reaches. A piece is what follows a piece item
+ * (tiny-ml's: a function, a static block) up to the next one or the
+ * object's end. An object without piece items is one piece and is kept,
+ * as is what comes before an object's first piece item. A piece is kept
+ * when a kept one names one of its labels, so what is kept is what the
  * objects without pieces reach (the start, the C runtime, which calls
- * ml_start). Each piece kept starts on a word. *)
+ * ml_start). Each kept piece starts on a word. *)
 let sweep (objects : E.obj list) : E.item list =
   let pieces = List.concat_map (fun items ->
     let rec split cur acc (l : E.item list) = match l with
@@ -140,11 +145,11 @@ let sweep (objects : E.obj list) : E.item list =
   |> List.filteri (fun i _ -> kept.(i))
   |> List.concat
 
-(* The text first, then the data from the next 4 KB (a page: the
- * kernel's segments, plan_tiny_memory.md), Unix's 0410 (whose ld -n
- * rounded the data to the PDP-11's 8 KB). One SectionData is left
- * between them, where layout notes the data's start; with no data,
- * none, and no rounding (a hand-written .s, all text) *)
+(* Puts the text first, then the data from the next 4 KB (a page: the
+ * kernel's segments, plan_tiny_memory.md), as Unix's 0410 did (its ld
+ * -n rounded the data to the PDP-11's 8 KB). One SectionData is left
+ * between them, where layout() notes the data's start. With no data
+ * there is none, and no rounding (a hand-written .s, all text). *)
 let gather (items : E.item list) : E.item list =
   let text = ref [] and data = ref [] and in_data = ref false in
   let add it = if !in_data then data := it :: !data else text := it :: !text in
@@ -153,15 +158,15 @@ let gather (items : E.item list) : E.item list =
     | E.SectionCode -> in_data := false; add (E.Align 4)
     | E.SectionData -> in_data := true; add (E.Align 4)
     | it -> add it) items;
-  (* (an empty data is the Align 4 its SectionData added) *)
+  (* (empty data is only the Align 4 that its SectionData added) *)
   let data = List.rev !data in
   if List.for_all (fun (it : E.item) -> it = E.Align 4) data then
     List.rev !text
   else List.rev !text @ [ E.Align 4096; E.SectionData ] @ data
 
-(* the first pass: each item its address, each label its own (and the
- * labels in their order, which is their addresses'), and where the data
- * starts (0: no data) *)
+(* The first pass gives each item its address and each label its own,
+ * keeping the labels in their order, which is their addresses', and
+ * notes where the data starts (0: no data). *)
 type layout = {
   labels : (E.label, address) Hashtbl.t;
   order : (E.label * address) list;
@@ -174,7 +179,7 @@ let layout (items : E.item list) : layout =
   let pc = ref 0 and placed = ref [] and data_at = ref 0 in
   items |> List.iter (fun (it : E.item) ->
     match it with
-    (* (a label defined twice: sweep, before, said so) *)
+    (* (sweep() has already reported a label defined twice) *)
     | E.Label l ->
         Hashtbl.replace labels l !pc;
         order := (l, !pc) :: !order
@@ -190,19 +195,20 @@ let layout (items : E.item list) : layout =
   { labels; order = List.rev !order; placed = List.rev !placed;
     data_at = !data_at }
 
-(* a word in the code's bytes, the low first; an instruction's, which
- * fits in an int on both sides (its opcode under 0x40) *)
+(* Reads a word in the code's bytes, low byte first. It is an
+ * instruction's, which fits in tiny-ml's 31-bit int as in OCaml's (its
+ * opcode is under 0x40). *)
 let get_word (s : bytes) (off : int) : M.instr_word =
   List.fold_right (fun i w -> (w lsl 8) lor Char.code (Bytes.get s (off + i)))
     [ 0; 1; 2; 3 ] 0
-(* a word put at off, its bytes libmach's: an address, an instruction's
- * word, a header's number, each 32 bits *)
+(* Puts a word at off, in libmach's byte order: an address, an
+ * instruction's word or a header's number, each 32 bits. *)
 let set_word (s : bytes) (off : int) (w : M.word) : unit =
   Bytes.blit_string (E.word_bytes w) 0 s off 4
 
-(* a word with an address, or what an address makes, in its place: the
- * whole word, or the instruction made again with it as its immediate,
- * so that encode says what does not fit *)
+(* Fills a place with an address, or with what an address makes: the
+ * whole word, or the instruction encoded again with it as its
+ * immediate, so that encode() reports a value that does not fit. *)
 let fill (s : bytes) (off : int) (kind : M.place) (pc : address)
     (v : address) : unit =
   let imm v (i : M.instr) : M.instr = match i with
@@ -223,8 +229,8 @@ let fill (s : bytes) (off : int) (kind : M.place) (pc : address)
     | Some i -> set_word s off (Int32.of_int (M.encode (imm v i)))
     | None -> M.error ("not an instruction at " ^ M.hex pc)
 
-(* a link's result: the image; the labels, each with its address, by
- * address; where the data starts (0: no data) *)
+(* A link's result: the image, the labels with their addresses in
+ * address order, and where the data starts (0: no data). *)
 type linked = {
   image : Common.blob;
   addresses : (E.label * address) list;
@@ -240,7 +246,7 @@ let link (objects : E.obj list) : linked =
         (match Hashtbl.find_opt lay.labels l with
          | Some n -> n | None -> M.error ("undefined label " ^ l)) in
   let b = Buffer.create 4096 in
-  (* a target as an error says it *)
+  (* how an error names a target *)
   let said (t : M.target) =
     match t with Name l -> l | Address n -> M.hex n in
   lay.placed |> List.iter (fun ((a, it) : address * E.item) ->
@@ -254,8 +260,8 @@ let link (objects : E.obj list) : linked =
             M.error (e ^ " (" ^ said t ^ ")")) relocs;
         Buffer.add_string b (Bytes.to_string s)
     | _ -> ());
-  (* the labels in the layout's order, not the table's, whose order
-   * differs between OCaml's Hashtbl and TinyLibCore's *)
+  (* The labels come in the layout's order, not the table's: a table's
+   * order differs between OCaml's Hashtbl and TinyLibCore's. *)
   { image = Buffer.contents b; addresses = lay.order;
     data_start = lay.data_at }
 
@@ -276,18 +282,19 @@ let texe (memory : int) (l : linked) : Common.blob =
   List.iteri (fun i v -> set_word h (4 * i) (Int32.of_int v)) words;
   Bytes.to_string h ^ l.image
 
-(* what the output file is: the image alone, for tiny-cpu and
- * tiny-machine; or a texe for tiny-kernel, asking for that much memory
- * in bytes (-a), its labels after the image but the compilers' local
- * ones *)
+(* The output file is either the image alone, for tiny-cpu and
+ * tiny-machine, or a texe for tiny-kernel that asks for that much
+ * memory in bytes (-a), with its labels after the image except the
+ * compilers' local ones. *)
 type output = Raw_exe | Texe of int
 
-(* the labels' lines, each its address in hexadecimal and its name *)
+(* the labels' lines, each with its address in hexadecimal and its
+ * name *)
 let label_lines (ls : (E.label * address) list) : string =
   String.concat ""
     (List.map (fun (l, a) -> Printf.sprintf "%x %s\n" a l) ls)
 
-(* -map's: every label's line *)
+(* -map's file: every label's line *)
 let map (l : linked) : string = label_lines l.addresses
 
 (* the output file's bytes *)
@@ -303,8 +310,9 @@ let contents (out : output) (l : linked) : Common.blob =
 (* The manifest (-map) *)
 (*****************************************************************************)
 
-(* an object's source, for the manifest: x.o's x.ml, x.c or x.s beside
- * it, an archive member's beside the archive; a start object's none *)
+(* An object's source, for the manifest: for x.o, the x.ml, x.c or x.s
+ * beside it, or beside the archive for a member. A start object has
+ * none. *)
 let source (caps : < Cap.open_in; .. >) (o : string) (t : E.taken) :
     string option =
   let beside =
@@ -316,8 +324,8 @@ let source (caps : < Cap.open_in; .. >) (o : string) (t : E.taken) :
   List.find_opt (fun f -> TSys.exists caps (Fpath.v f))
     (List.map file [ ".ml"; ".c"; ".s" ])
 
-(* a path with its . and .. gone: TinyKernel/../TinyLibCore/List.ml is
- * TinyLibCore/List.ml *)
+(* Removes a path's . and ..: TinyKernel/../TinyLibCore/List.ml becomes
+ * TinyLibCore/List.ml. *)
 let clean_path (p : string) : string =
   let step (acc : string list) (c : string) : string list =
     match c, acc with
@@ -327,8 +335,9 @@ let clean_path (p : string) : string =
   let parts = List.rev (List.fold_left step [] (String.split_on_char '/' p)) in
   (if p <> "" && p.[0] = '/' then "/" else "") ^ String.concat "/" parts
 
-(* where here is in the project whose top is [top] (-project, from here):
- * TinyKernel for .., "" for . *)
+(* Where the current directory is in the project whose top is top
+ * (-project, a path from here): TinyKernel when top is .., "" when it
+ * is . *)
 let in_project (caps : < Cap.cwd; .. >) (top : string) : string =
   let here = clean_path (Fpath.to_string (TSys.getcwd caps)) in
   let top =
@@ -338,9 +347,9 @@ let in_project (caps : < Cap.cwd; .. >) (top : string) : string =
     String.sub here n (String.length here - n)
   else ""
 
-(* -map's x.manifest: the objects linked, each with its source and its
- * flags, the paths from the project's top (-project: where it is from
- * here), as mini-ld's *)
+(* Makes -map's x.manifest: the objects linked, each with its source and
+ * its flags, as paths from the project's top (-project says where it is
+ * from here), as mini-ld does. *)
 let manifest (caps : < Cap.open_in; Cap.cwd; .. >) (project : string)
     (out : Fpath.t) (inputs : input list) : Common.blob =
   let at = in_project caps project in
@@ -348,7 +357,7 @@ let manifest (caps : < Cap.open_in; Cap.cwd; .. >) (project : string)
     clean_path (if at = "" then f else at ^ "/" ^ f) in
   let from_top (o : string) (t : E.taken) : string option =
     Option.map top (source caps o t) in
-  (* (an -I a directory from the project's top too) *)
+  (* (an -I's directory is made a path from the project's top too) *)
   let flag (x : string) : string =
     if String.length x > 2 && String.sub x 0 2 = "-I" then
       "-I" ^ top (String.sub x 2 (String.length x - 2))
@@ -371,7 +380,7 @@ type options = {
   project : string;  (* -project: the project's top, from here *)
 }
 
-(* -raw's or -a's output *)
+(* the output -raw or -a asks for *)
 let output (o : options) : output =
   if o.raw then Raw_exe else Texe (o.megabytes * 0x100000)
 
@@ -400,8 +409,8 @@ let main (caps : < caps; .. >) (argv : string array) : Exit.t =
           TSys.eprint caps (usage ^ "   (-h: how)\n"); Exit.Code 2
       | Some (o, out, files) ->
           try
-            (* the pipeline: the objects' paths, their channels, their
-             * items, linked, the output's bytes *)
+            (* the pipeline: from the objects' paths to their channels,
+             * their items, the linked image, and the output's bytes *)
             let inputs = List.concat_map (TSys.with_open_in caps read) files in
             let linked = link (List.map (fun (i : input) -> i.obj) inputs) in
             write out (contents (output o) linked);

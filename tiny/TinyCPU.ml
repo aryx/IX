@@ -8,21 +8,23 @@ module M = TinyLibMachine
 
 let usage = "usage: tiny-cpu [-l | -prof file] image [args...]"
 
-(* -h: how, by examples, each one as it runs *)
+(* What -h prints: what tiny-cpu does, and examples *)
 let help = usage ^ {|
 
-A CPU of our own (TinyMachineCPU), an image run as a program, three system
-calls the host's (r1-r3 the arguments, r1 the answer): sys 0, exit r1; sys 1,
-write r3 bytes at r2 to r1 (1, 2); sys 2, read up to r3 bytes to r2. The image
-is tiny-ld -raw's (the memory's first bytes: the CPU starts at 0).
+tiny-cpu runs an image as a program on a CPU of our own (TinyMachineCPU).
+Three system calls go to the host, with their arguments in r1-r3 and the
+answer in r1: sys 0 exits with r1; sys 1 writes r3 bytes at r2 to r1 (1 or
+2); sys 2 reads up to r3 bytes into r2. The image is tiny-ld -raw's: it is
+loaded as the memory's first bytes, and the CPU starts at 0.
 
 In tiny/tests/TinyCPU_tests/, for example:
   tiny-as hello.s && tiny-ld -raw -o hello hello.o
-  tiny-cpu hello                the image run: Hello, world
+  tiny-cpu hello                runs it: Hello, world
   echo hello | tiny-cpu upper                      HELLO
-  tiny-cpu -l hello             the listing: 0:  11100001  addi r1, r0, 1 ...
-  tiny-cpu -prof p hello        run, and each instruction counted by its
-                                address into p, for tiny-prof
+  tiny-cpu -l hello             lists it: 0:  11100001  addi r1, r0, 1 ...
+  tiny-cpu -prof p hello        runs it, and writes to p how many times
+                                each instruction ran, by its address, for
+                                tiny-prof
 |}
 
 type caps = < Cap.stdin; Cap.stdout; Cap.stderr >
@@ -30,9 +32,9 @@ type caps = < Cap.stdin; Cap.stdout; Cap.stderr >
 exception Exited of int
 exception Usage
 
-(* coupling: tiny-kernel's calls (KCalls' syscall), whose first three
- * these are, by the same numbers (0 exit, 1 write, 2 read), and start.s
- * (runtime/c/), which makes them: a program runs on tiny-cpu and on
+(* coupling: these are the first three of tiny-kernel's calls (KCalls'
+ * syscall), with the same numbers (0 exit, 1 write, 2 read), and start.s
+ * (runtime/c/) makes them, so a program runs on tiny-cpu and on
  * tiny-kernel alike. *)
 let syscall (caps : < caps; .. >) (m : CPU.machine) (n : int) : unit =
   let r = m.r and addr = CPU.addr in
@@ -52,7 +54,7 @@ let syscall (caps : < caps; .. >) (m : CPU.machine) (n : int) : unit =
       r.(1) <- k
   | n -> CPU.error "unknown system call %d" n
 
-(* The arguments where start.s expects them (TinyCPU.mli's picture):
+(* Puts the arguments where start.s expects them (TinyCPU.mli's picture):
  * the strings from the top down, then argv's array and its 0, argv,
  * and argc at sp. *)
 let put_args (m : CPU.machine) (args : string list) : unit =

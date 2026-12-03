@@ -22,9 +22,9 @@ type archive = E.archive
 let usage = "usage: tiny-ar -o lib.a file.o... | tiny-ar -t lib.a"
 let help = usage ^ {|
 
-Objects (of tiny-ml, tiny-cc or tiny-as) kept in one file, a library, by
-their names, in their order; tiny-ld links them all, in that order, as if
-each were given. With -t, the members' names.
+tiny-ar keeps objects (of tiny-ml, tiny-cc or tiny-as) in one file, a
+library, by their names and in their order. tiny-ld links them all, in that
+order, as if each were given. With -t, tiny-ar prints the members' names.
 
 In tiny/TinyLibCore/:
   tiny-ar -o stdlib.a Stdlib.o Char.o List.o    a library of three units
@@ -36,11 +36,12 @@ In tiny/TinyLibCore/:
 (* The archive *)
 (*****************************************************************************)
 
-(* a file's bytes *)
+(* reads a file's bytes *)
 let contents (caps : < Cap.open_in; .. >) (p : Fpath.t) : Common.blob =
   TSys.with_open_in caps (fun ch -> In_channel.input_all ch.ic) p
 
-(* each object under its file's base name, in their order *)
+(* Makes an archive: each object under its file's base name, in
+ * order. *)
 let archive (caps : < Cap.open_in; .. >) (files : Fpath.t list) : archive =
   files |> List.map (fun (p : Fpath.t) ->
     (Fpath.to_string (Fpath.base p), contents caps p))

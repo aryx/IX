@@ -43,18 +43,20 @@ let cmps = Array.of_list [ Eq; Ne; Lt; Ge; Ltu; Geu ]
 let cmp_names = Array.of_list [ "beq"; "bne"; "blt"; "bge"; "bltu"; "bgeu" ]
 let index a x = let rec go i = if a.(i) = x then i else go (i + 1) in go 0
 
-(* an immediate form's name: the operation's and an i, but sltiu (MIPS's) *)
+(* an immediate form's name: the operation's with an i, except sltiu
+ * (as in MIPS) *)
 let imm_name op =
   match op with Sltu -> "sltiu" | _ -> alu_names.(index alus op) ^ "i"
 
-(* the immediate forms: those whose immediate is zero-extended *)
+(* the immediate forms whose immediate is zero-extended, and the
+ * operations that have an immediate form *)
 let unsigned_imm op = match op with And | Or | Xor -> true | _ -> false
 let has_imm op = match op with Mul | Div | Rem | Sub -> false | _ -> true
 
 let sext16 v = ((v land 0xffff) lxor 0x8000) - 0x8000
 
-(* an instruction's word, an int, and any 32 bits, an Int32 (the .mli
- * says why) *)
+(* An instruction's word is an int, and any 32 bits are an Int32 (the
+ * .mli says why). *)
 type instr_word = int
 type word = int32
 [@@deriving show]
@@ -70,8 +72,8 @@ let csr_names =
 exception Error of string
 let error s = raise (Error s)
 
-(* the machine's own instructions, which TinyMachineDevices runs, not
- * the CPU: a register of control (csr) by its number *)
+(* The machine's own instructions, which TinyMachineDevices runs, not
+ * the CPU. A register of control (csr) is given by its number. *)
 type machine_instr =
   | Csrr of reg * int                 (* d, csr *)
   | Csrw of int * reg                 (* csr, a *)
@@ -91,8 +93,8 @@ let encode_machine (m : machine_instr) : instr_word =
   | Csrrw (d, c, a) -> w 0x3e d a c
   | Amoswap (d, a, b) -> w 0x3d d a b
 
-(* None for a word that is no machine instruction, or names a register
- * of control the machine does not have *)
+(* Returns None for a word that is not a machine instruction, or that
+ * names a register of control the machine does not have. *)
 let decode_machine (w : instr_word) : machine_instr option =
   let op = (w lsr 24) land 0xff and d = (w lsr 20) land 15
   and a = (w lsr 16) land 15 and k = w land 0xffff in
@@ -106,12 +108,13 @@ let decode_machine (w : instr_word) : machine_instr option =
   | 0x3d -> Some (Amoswap (d, a, k land 15))
   | _ -> None
 
-(* a number in hexadecimal, 0x and its digits *)
+(* a number in hexadecimal: 0x and its digits *)
 let hex n = Printf.sprintf "0x%x" n
 
-(* opcodes: 0x01-0x0d the ALU, 0x11-0x1d its immediate forms, then the
- * rest; 0 is no instruction, so that zeroed memory stops a program.
- * The opcodes stop at 0x3f, which keeps instr_word an int *)
+(* The opcodes: 0x01-0x0d are the ALU's, 0x11-0x1d its immediate forms,
+ * then come the others. 0 is no instruction, so that zeroed memory
+ * stops a program. The opcodes stop at 0x3f, which keeps instr_word an
+ * int. *)
 let encode i : instr_word =
   let w op d a imm =
     (op lsl 24) lor (d lsl 20) lor (a lsl 16) lor (imm land 0xffff) in
@@ -167,10 +170,10 @@ let reg_name (r : reg) =
   if r = 0 then "zero" else if r = sp then "sp" else if r = lr then "lr"
   else "r" ^ string_of_int r
 
-(* An instruction's text, its registers by their names; its immediate,
- * or its offset, the given text when there is one (a label's name, an
- * address). The one printer of instr: a listing's (listing, below) and
- * the assembly's (print_line). *)
+(* An instruction's text, with its registers by their names. Its
+ * immediate or offset is shown as the given text when there is one (a
+ * label's name, an address). This is the one printer of instr, used by
+ * listings (listing(), below) and by the assembly (print_line()). *)
 let text (i : instr) (imm_text : string option) : string =
   let r = reg_name in
   let imm k = match imm_text with Some s -> s | None -> string_of_int k in
@@ -193,8 +196,8 @@ let text (i : instr) (imm_text : string option) : string =
   | Jalr (d, a, off) -> "jalr\t" ^ r d ^ ", " ^ mem off a
   | Sys k -> "sys\t" ^ imm k
 
-(* an instruction as a listing shows it, [pc] its address: a branch's
- * or a jal's target as an address *)
+(* An instruction as a listing shows it, pc being its address: a
+ * branch's or a jal's target is shown as an address. *)
 let listing pc i =
   let target off = Some (hex (pc + 4 + (4 * off))) in
   match i with
@@ -202,7 +205,8 @@ let listing pc i =
   | Jal (_, off) -> text i (target off)
   | _ -> text i None
 
-(* a machine instruction's text, a register of control by its name *)
+(* a machine instruction's text, with its register of control by
+ * name *)
 let machine_text (m : machine_instr) =
   let r = reg_name and csr c = csr_names.(c) in
   match m with
@@ -247,9 +251,9 @@ type line =
   | SectionCode
   | SectionData
 
-(* where a label's address goes in an instruction or a word, and what
- * goes there (TinyLibMachine.mli has them by example). Full, all 32
- * bits of a word *)
+(* Where a label's address goes in an instruction or a word, and what
+ * goes there (TinyLibMachine.mli has them by example). Full is all 32
+ * bits of a word. *)
 and place = Full | Abs | Hi | Lo | Pc
 and target = Name of sym | Address of int
 [@@deriving show]
@@ -264,8 +268,8 @@ let word (v : word) = Int32.to_string v
 let target_text (t : target) =
   match t with Name s -> s | Address n -> string_of_int n
 
-(* a string as .ascii writes it: a quote, a backslash, a newline, a tab
- * and a 0 escaped *)
+(* a string as .ascii writes it, with its quotes, backslashes,
+ * newlines, tabs and 0 bytes escaped *)
 let quoted s =
   let b = Buffer.create (String.length s + 2) in
   Buffer.add_char b '"';

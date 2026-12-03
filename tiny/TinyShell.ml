@@ -231,7 +231,8 @@ let assignment (w : word) =
       | _ -> None)
   | _ -> None
 
-(* commands separated by ; & and newlines, until [stop] *)
+(* parser entry point when stop = (fun t -> t = NL || t = EOF).
+ * commands separated by ; & and newlines, until [stop] *)
 let rec body p stop : cmd =
   let c = and_or p in
   if stop (peek p) then c
@@ -270,7 +271,7 @@ and cond p =
 and block p =
   expect p LBRACE; let c = body p (( = ) RBRACE) in expect p RBRACE; c
 
-(* parser entry point. as in rc's grammar, ! and @ take a pipe, if while and
+(* as in rc's grammar, ! and @ take a pipe, if while and
  * for all the rest *)
 and unit p : cmd =
   match keyword p, peek p with
@@ -466,6 +467,7 @@ let code (s : TSys.status) : int =
     match int_of_string_opt (List.hd (String.split_on_char '|' s)) with
     | Some n when n > 0 -> n
     | _ -> 1
+
 (* the end of the shell, or of a child, by a status *)
 let ending (s : TSys.status) : Exit.t =
   match code s with 0 -> Exit.OK | n -> Exit.Code n
@@ -803,11 +805,14 @@ let parsed (c : cmd) : cmd =
 
 (* the commands of a text, each run once it is read *)
 let source (caps : < caps; .. >) (text : string) : unit =
-  let p = { lx = { text; pos = 0 }; ahead = None } in
+  let p : parser = { lx = { text; pos = 0 }; ahead = None } in
   let rec loop () =
     skipnl p;
-    if peek p <> EOF then
-      (run caps true (parsed (body p (fun t -> t = NL || t = EOF))); loop ())
+    if peek p <> EOF then begin
+      let cmd : cmd = body p (fun t -> t = NL || t = EOF) in
+      run caps true (parsed cmd);
+      loop ()
+    end
   in
   loop ()
 
@@ -849,11 +854,13 @@ let interactive (caps : < caps; Cap.stdin; Cap.signal; .. >) =
 
 let start (caps : < caps; Cap.stdin; Cap.signal; Cap.env; .. >)
     (argv : string array) : Exit.t =
+
   (* the environment, with rc's lists split back *)
   TSys.environment caps
   |> List.iter (fun (k, v) -> set k (String.split_on_char '\001' v));
   set "pid" [ string_of_int (TSys.getpid caps) ];
 
+  (* the flags *)
   let iflag = ref false in
   let rec flags = function
     | ("-v" | "-debug" | "-quiet" as a) :: rest ->
@@ -871,6 +878,8 @@ let start (caps : < caps; Cap.stdin; Cap.signal; Cap.env; .. >)
     | [] when !iflag || TSys.isatty caps -> None
     | [] -> Some (In_channel.input_all (TSys.stdin caps).ic)
   in
+
+  (* running commands *)
   let st =
     try
       (match flags (List.tl (Array.to_list argv)) with

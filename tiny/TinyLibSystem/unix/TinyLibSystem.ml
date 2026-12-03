@@ -62,7 +62,7 @@ let eprint (caps : < Cap.stderr; .. >) s = Console.eprint caps s
 let flush (_ : < Cap.stdout; Cap.stderr; .. >) = flush_all ()
 let read_line (caps : < Cap.stdin; .. >) =
   try Some (input_line (Console.stdin caps)) with End_of_file -> None
-let isatty n = Unix.isatty (fd n)
+let isatty (caps : < Cap.stdin; .. >) = Unix.isatty (Console.stdin_fd caps)
 
 (* (a handler, unlike an ignored signal, is not inherited through exec) *)
 let ignore_interrupt (_ : < Cap.signal; .. >) =

@@ -108,6 +108,7 @@ let idchr c =
 let while_ lx p =
   while (match peekc lx with Some c -> p c | None -> false) do skipc lx done
 
+(* lexer entry point *)
 let rec token (lx : lexer) : token =
   let op tok = skipc lx; tok in
   let two c tok1 tok2 = skipc lx; if peekc lx = Some c then op tok2 else tok1 in
@@ -269,8 +270,8 @@ and cond p =
 and block p =
   expect p LBRACE; let c = body p (( = ) RBRACE) in expect p RBRACE; c
 
-(* as in rc's grammar, ! and @ take a pipe, if while and for all the
- * rest *)
+(* parser entry point. as in rc's grammar, ! and @ take a pipe, if while and
+ * for all the rest *)
 and unit p : cmd =
   match keyword p, peek p with
   | Some Kbang, _ -> skip p; Not (pipe p)
@@ -852,6 +853,7 @@ let start (caps : < caps; Cap.stdin; Cap.signal; Cap.env; .. >)
   TSys.environment caps
   |> List.iter (fun (k, v) -> set k (String.split_on_char '\001' v));
   set "pid" [ string_of_int (TSys.getpid caps) ];
+
   let iflag = ref false in
   let rec flags = function
     | ("-v" | "-debug" | "-quiet" as a) :: rest ->
@@ -866,8 +868,8 @@ let start (caps : < caps; Cap.stdin; Cap.signal; Cap.env; .. >)
     | file :: args ->
         Logs.info (fun m -> m "reading %s" file);
         set "*" args; Some (TSys.read_file caps (path file))
-    | [] when !iflag || TSys.isatty 0 -> None
-    | [] -> Some (TSys.read_all 0)
+    | [] when !iflag || TSys.isatty caps -> None
+    | [] -> Some (In_channel.input_all (TSys.stdin caps).ic)
   in
   let st =
     try

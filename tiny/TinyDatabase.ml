@@ -804,7 +804,7 @@ let main (caps : < caps; .. >) (argv : string array) : Exit.t =
   | [ _; path ] ->
       let db = open_db caps (Fpath.v path) in
       (* at a terminal, a prompt, as sqlite's *)
-      let tty = TSys.isatty 0 in
+      let tty = TSys.isatty caps in
       if tty then
         print caps (Printf.sprintf "tiny-db: %s; help for how, ^D to end\n" path);
       let rec loop n =

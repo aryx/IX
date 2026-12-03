@@ -130,7 +130,10 @@ val flush : < Cap.stdout; Cap.stderr; .. > -> unit
 (* A line without its newline; None at the end of the input. *)
 val read_line : < Cap.stdin; .. > -> string option
 
-val isatty : fd -> bool
+(* Whether stdin is a terminal: a person typing, to prompt (tiny-db,
+ * the shell), not a file or a pipe. Always on tiny-kernel, whose
+ * console is its one terminal. *)
+val isatty : < Cap.stdin; .. > -> bool
 
 (* From now on, a typed interrupt goes to the program being run, not to
  * this one. *)

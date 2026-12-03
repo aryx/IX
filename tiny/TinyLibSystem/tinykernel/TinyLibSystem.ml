@@ -164,7 +164,7 @@ let rec read_line caps =
       else if !pending = "" then None
       else (let line = !pending in pending := ""; Some line)
 
-let isatty _n = true
+let isatty _caps = true
 let ignore_interrupt _caps = ()
 let raw_console _caps raw = ignore (u_rawcons (if raw then 1 else 0))
 

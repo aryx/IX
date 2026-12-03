@@ -57,9 +57,10 @@ COPY dune-project ./
 # caps by its commit on GitHub, not opam's release: ix takes what
 # ocaml-caps has before opam's repository has it (0.1.1: Cap.clock,
 # Cap.pipe, CapUnix.getpid; CapSys.set_signal and the files', CapUnix's
-# network, mkfifo, setitimer, _exit; Cap.audio). A new ocaml-caps for
-# ix is a new hash here (CAPS, for tix's second switch too, below)
-ARG CAPS=git+https://github.com/aryx/ocaml-caps.git#56f7748a8f7939bab88eb53ea5b7f78501cd8858
+# network, mkfifo, setitimer, _exit; Cap.audio; Cap.cwd). A new
+# ocaml-caps for ix is a new hash here (CAPS, for tix's second switch
+# too, below)
+ARG CAPS=git+https://github.com/aryx/ocaml-caps.git#b7547949e401e4841cb5271f98346cd8d24030d2
 RUN eval $(opam env) && opam pin add -y -n caps ${CAPS}
 RUN eval $(opam env) && opam install -y dune caps fpath logs fmt testo alcotest tsdl js_of_ocaml-compiler js_of_ocaml ppx_deriving menhir
 

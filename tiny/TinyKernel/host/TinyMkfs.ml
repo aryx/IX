@@ -4,21 +4,21 @@
 (* See TinyMkfs.mli *)
 
 let usage =
-  "usage: tiny-mkfs [-m megabytes] disk.img name=file|directory/... \
-   | tiny-mkfs -l disk.img"
+  "usage: tiny-mkfs [-m megabytes] disk.img name=file|directory/...\n\
+  \       tiny-mkfs -l disk.img"
 
-(* -h: how, by examples, each one as it runs *)
+(* What -h prints: what tiny-mkfs does, and examples *)
 let help = usage ^ {|
-A disk of tiny-kernel's file system (TinyKernel/KFS.ml), made on
-the host by the kernel's own code: the files named, each under its name on
-the disk; a name with / makes the directories on its way, and a name that
-ends with / is a directory, empty. Files that are one on the host (hard
-links, ln) are one on the disk, under each name. tiny-machine -d gives the disk to the
-machine, where the kernel shows it at /, with the image's files.
+tiny-mkfs makes a disk of tiny-kernel's file system (TinyKernel/KFS.ml) on
+the host, with the kernel's own code. Each file named goes on the disk under
+its name; a name with / makes the directories on its way, and a name that
+ends with / is an empty directory. Files that are one on the host (hard
+links, ln) are one on the disk, under each name. tiny-machine -d gives the
+disk to the machine, where the kernel shows it at /, with the image's files.
   tiny-mkfs disk.img src/hello.c=hello.c tmp/
                                   8 MB: /src/hello.c, and /tmp, empty
   tiny-mkfs -m 64 disk.img ...    64 MB, the most (64 K blocks of 1 KB)
-  tiny-mkfs -l disk.img           each file read back: its path and size
+  tiny-mkfs -l disk.img           reads each file back: its path and size
 |}
 
 (* where a file's bytes are put in the machine's memory for the file
@@ -27,9 +27,9 @@ machine, where the kernel shows it at /, with the image's files.
 let scratch = 0x100000
 let piece = 0x10000
 
-(* the disk's bytes, the file system's transfers on them; mounted as
- * the kernel mounts it (made when blank), the dates 0, so that the same
- * files make the same disk *)
+(* Mounts the disk's bytes, the file system's transfers done on them, as
+ * the kernel mounts a disk (making the file system when it is blank).
+ * The dates are 0, so that the same files make the same disk. *)
 let mount (disk : Bytes.t) : KFS.fs =
   KFS.fs_clock := (fun () -> 0);
   KFS.fs_mount (fun b a io ->
@@ -38,7 +38,8 @@ let mount (disk : Bytes.t) : KFS.fs =
       | Disk_write -> Bytes.blit KRaw.mem a disk (b * 1024) 1024)
     0 (Bytes.length disk / 1024)
 
-(* the directory at the end of names from d, made where it is missing *)
+(* returns the directory at the end of names from d, making each one
+ * that is missing *)
 let rec directory fs (d : KFS.inode) (names : string list) =
   match names with
   | [] -> d
@@ -54,9 +55,9 @@ let rec directory fs (d : KFS.inode) (names : string list) =
  * on the disk (a hard link) *)
 type contents = Directory | Bytes of string | Link of KFS.inode
 
-(* a name made on the disk, a file's then committed (a commit a file:
- * the blocks written since the last one are a list the file system
- * searches); its inode *)
+(* Makes a name on the disk and returns its inode. A file is committed
+ * once written, one commit per file: the blocks written since the last
+ * commit are a list that the file system searches. *)
 let add fs (path : string) (contents : contents) : KFS.inode =
   let names = List.filter (fun n -> n <> "") (String.split_on_char '/' path) in
   match contents, List.rev names with
@@ -84,8 +85,8 @@ let add fs (path : string) (contents : contents) : KFS.inode =
       KFS.fs_commit fs;
       n
 
-(* each file's path and size, each directory's path and a /, the live
- * tree's from the root *)
+(* lists each file's path and size, and each directory's path with a /,
+ * walking the live tree from the root *)
 let rec list fs (path : string) (d : KFS.inode) : string list =
   List.concat_map (fun (name, i) ->
       let p = path ^ "/" ^ name in
@@ -110,8 +111,9 @@ let make (caps : < Cap.open_in; .. >) (mb : int) (specs : spec list)
     : Common.blob =
   let disk = Bytes.make (mb * 0x100000) '\000' in
   let fs = mount disk in
-  (* the host's files of several names (hard links: install's ln), by
-   * their device and inode, and the disk's inode of the first *)
+  (* the host's files with several names (hard links: install's ln),
+   * keyed by device and inode, each with the disk's inode of its first
+   * name *)
   let seen = Hashtbl.create 16 in
   specs |> List.iter (fun spec ->
     match spec with

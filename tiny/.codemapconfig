@@ -232,7 +232,7 @@ local prog(name, file, core) = chain(name, [
     'TinyCPU.mli': { digest: 'c603ec62acb2',
       summary: 'Why an image needs no header: three constants answer where to load, where to start, what to zero.',
     },
-    'TinyProfiler.ml': { digest: '30fb3bb15e45',
+    'TinyProfiler.ml': { digest: 'a716d6a6ba55',
       summary: "tiny-prof: every instruction counted by address, summed by function by the link's maps; kernel and programs apart.",
       important: [
         { at: 'def:read_profile', say: 'counts, not samples: two runs, one profile', weight: 2 },

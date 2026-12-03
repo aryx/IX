@@ -13,9 +13,9 @@ let usage = {|usage: tiny-prof [-n count] [-diff base] [-base hex] profile
 (* The profile *)
 (*****************************************************************************)
 
-(* where an instruction ran: the kernel or a program, the base of the
- * window the machine ran in (a program's partition), the instruction's
- * address; the counts of a profile, by where *)
+(* Where an instruction ran: in the kernel or in a program, the base of
+ * the window the machine ran in (a program's partition), and the
+ * instruction's address. A profile's counts are keyed by where. *)
 type space = Kernel | User
 type spot = { space : space; base : E.address; pc : E.address }
 type counts = (spot, int) Hashtbl.t
@@ -23,13 +23,14 @@ type counts = (spot, int) Hashtbl.t
 (* the letter of a space, as the profile and the report write it *)
 let letter space = match space with Kernel -> "k" | User -> "u"
 
-(* [add tbl k n]: n added to k's count, 0 when k has none (by hand:
- * OCaml's Option.value takes ~default, ix's does not) *)
+(* [add tbl k n] adds n to k's count, which is 0 when k has none (by
+ * hand: OCaml's Option.value takes ~default, ix's does not) *)
 let add tbl k n =
   Hashtbl.replace tbl k
     (n + (match Hashtbl.find_opt tbl k with Some m -> m | None -> 0))
 
-(* A profile's lines "k|u base pc count" (TinyMachineCPU.profile_lines) *)
+(* Reads a profile's lines, "k|u base pc count"
+ * (TinyMachineCPU.profile_lines()). *)
 let read_profile caps (file : Fpath.t) : counts =
   let int_of_hex h = int_of_string ("0x" ^ h) in
   let counts = Hashtbl.create 4096 in
@@ -42,7 +43,7 @@ let read_profile caps (file : Fpath.t) : counts =
     | _ -> ()) (String.split_on_char '\n' (TSys.read_file caps file));
   counts
 
-(* -diff: a shorter run's counts taken off, none below 0 *)
+(* -diff: takes a shorter run's counts off, none going below 0 *)
 let subtract (counts : counts) (base : counts) =
   Hashtbl.iter (fun k n ->
       match Hashtbl.find_opt counts k with
@@ -50,8 +51,9 @@ let subtract (counts : counts) (base : counts) =
       | None -> ())
     base
 
-(* the functions of tiny-ld's maps (-map: "address label" lines),
- * by address (TinyLibMachine's, as the function an address is in) *)
+(* Reads the functions of tiny-ld's maps (-map: "address label" lines),
+ * sorted by address, so that find() gives the function an address is
+ * in (TinyLibExecutable.find()). *)
 let functions caps (files : Fpath.t list) : E.symbols =
   E.labels (String.concat "\n" (List.map (TSys.read_file caps) files))
 let find funcs pc =
@@ -68,9 +70,9 @@ let commas n =
   String.concat "" (List.init k (fun i ->
     (if i > 0 && (k - i) mod 3 = 0 then "," else "") ^ String.make 1 s.[i]))
 
-(* n of total in percent, a tenth's digit, rounded: integers, which
- * tiny-ml has (its 31 bits: both scaled down first when total is
- * large, so that n * 2000 fits) *)
+(* n as a percentage of total, rounded to a tenth. It is computed with
+ * integers, which tiny-ml has; with their 31 bits, both are scaled down
+ * first when total is large, so that n * 2000 fits. *)
 let percent n total =
   if total = 0 then "0.0"
   else
@@ -78,13 +80,13 @@ let percent n total =
     let t = ((n / g * 2000 / (total / g)) + 1) / 2 in
     string_of_int (t / 10) ^ "." ^ string_of_int (t mod 10)
 
-(* the most first; the same counts in their keys' order (a table's
- * order is its library's: OCaml's and tiny-ml's are others) *)
+(* Sorts the most first, and equal counts by their keys, since a table's
+ * order depends on its library: OCaml's and tiny-ml's differ. *)
 let most (a, n) (b, m) = if n <> m then compare m n else compare a b
 let sorted tbl = List.sort most (Hashtbl.fold (fun k n acc -> (k, n) :: acc) tbl [])
 
-(* The function each count is in, the counts of a function added up,
- * the most first: see TinyProfiler.mli *)
+(* Finds the function each count is in, adds up each function's counts,
+ * and sorts them, the most first: see TinyProfiler.mli. *)
 let by_function (counts : counts) (kfuncs : E.symbols option)
     (ufuncs : E.symbols option) (named : E.address)
     : ((space * string) * int) list =
@@ -106,9 +108,9 @@ let by_function (counts : counts) (kfuncs : E.symbols option)
 (* The main *)
 (*****************************************************************************)
 
-(* the command line: the rows shown, the profile taken off (-diff), the
- * program's base (-base), the profile, the kernel's maps (-k) and the
- * program's (-u) *)
+(* The command line's options: the number of rows shown, the profile to
+ * take off (-diff), the program's base (-base), the profile, the
+ * kernel's maps (-k) and the program's (-u). *)
 type options = {
   top : int; diff : Fpath.t option; named : E.address option;
   profile : Fpath.t; kmaps : Fpath.t list; umaps : Fpath.t list;
@@ -152,7 +154,8 @@ let main (caps : < Cap.stdout; Cap.stderr; Cap.open_in; .. >)
         | User -> add programs k.base n) counts;
       let user = Hashtbl.fold (fun _ n acc -> acc + n) programs 0 in
       let total = !kernel + user in
-      (* the program -u names: -base's, else the one that ran most *)
+      (* the program that -u's maps are for: -base's, else the one that
+       * ran most *)
       let named = match o.named with
         | Some b -> b
         | None ->

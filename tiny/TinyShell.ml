@@ -10,7 +10,7 @@ module TSys = TinyLibSystem
 open Common
 
 (* -h: the usage, and the language by example, as it runs *)
-let help = "usage: tiny-shell [-eiI] [-v | -debug] [-c cmd | file] [arg ...]
+let help = "usage: tiny-shell [-ei] [-v | -debug] [-c cmd | file] [arg ...]
 
 A subset of rc's language (mini-rc is rc, faithfully): runs the file, the -c
 command, or the commands typed at a terminal, with a prompt (-i: always).
@@ -63,7 +63,7 @@ and cmd =
   | Subshell of cmd
   | If of cmd * cmd
   | While of cmd * cmd
-  | For of string * word list option * cmd
+  | For of string * word list * cmd             (* for(x in words) *)
   | Fn of string * cmd
   | Assign of string * word list * cmd option   (* x=v, or x=v cmd *)
 
@@ -95,9 +95,10 @@ type caps =
 (*****************************************************************************)
 
 type token =
-  | WORD of word | BACKQ | SEMI | AMP | NL | EOF | PIPE | ANDAND | OROR
+  | WORD of word | BACKQ | SEMI | AMP | PIPE | ANDAND | OROR
   | CARET                       (* ^ between a word and a `{...} *)
   | LPAREN | RPAREN | LBRACE | RBRACE | REDIR of redir
+  | NL | EOF
 
 type lexer = { text : string; mutable pos : int }
 
@@ -290,9 +291,10 @@ and unit p : cmd =
       kw ();
       expect p LPAREN;
       let x = name p "for" in
-      let list =
-        if keyword p = Some Kin then (ignore (next p); Some (words p))
-        else None in
+      (* old: also for(x), over the arguments: in $* says it *)
+      if keyword p <> Some Kin then error "for: (x in words)";
+      ignore (next p);
+      let list = words p in
       expect p RPAREN;
       skipnl p;
       For (x, list, and_or p)
@@ -617,8 +619,7 @@ let rec run (caps : < caps; .. >) (e : bool) (c : cmd) : unit =
         cond c; if truth (status ()) then (run body; loop ()) in
       loop ()
   | For (x, list, body) ->
-      List.iter (fun v -> set x [ v ]; run body)
-        (match list with Some ws -> words ws | None -> get "*")
+      List.iter (fun v -> set x [ v ]; run body) (words list)
   | Fn (f, body) -> Hashtbl.replace fns f body
   | Assign (x, v, None) -> set x (words v)
   | Assign (x, v, Some c) -> local x (words v) (fun () -> run c)
@@ -868,7 +869,7 @@ let start (caps : < caps; Cap.stdin; Cap.signal; Cap.env; .. >)
         ignore (TSys.logging [ a ]); flags rest
     | a :: rest
       when String.length a > 1 && a.[0] = '-'
-           && String.for_all (fun c -> String.contains "-eIi" c) a ->
+           && String.for_all (fun c -> String.contains "-ei" c) a ->
         if String.contains a 'e' then eflag := true;
         if String.contains a 'i' then iflag := true;
         flags rest

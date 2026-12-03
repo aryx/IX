@@ -54,7 +54,7 @@ test -f nope && echo yes || echo no'
 same "if, while" 'if(true) echo yes; if(false) echo no
 x=(a b c); while(! ~ $#x 0) { echo $x; x=() }
 i=(); while(! ~ $#i 3) { i=($i 1); echo $#i }'
-same "for" 'for(i in 1 2 3) echo $i; for(f) echo arg $f; for(i in) echo never'
+same "for" 'for(i in 1 2 3) echo $i; for(f in $*) echo arg $f; for(i in) echo never'
 same "braces and subshells" '{ echo a; echo b } | wc -l; x=1; @{ x=2; cd /; echo $x }; echo $x; pwd | grep -c /tmp'
 same "functions" 'fn f { echo f: $#* $*; }; f a b; f; fn g { f in g $1 }; g x y
 fn h { test $1 -eq 1 }; h 2; echo $status; h 1; echo $status'

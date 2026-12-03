@@ -575,18 +575,10 @@ let join (a : value) (b : value) : value =
   | l1, l2 when List.length l1 = List.length l2 -> List.map2 ( ^ ) l1 l2
   | _ -> error "mismatched list lengths in concatenation"
 
-(* -v: a simple command, its words as they run (rc's -x) *)
-let said (argv : string list) : unit =
-  Logs.info (fun m -> m "run %s" (String.concat " " argv))
+(* a value as one string, its words separated by spaces (what rc
+ * writes as a $ and a double quote before the name) *)
+let flat (v : value) : string = String.concat " " v
 
-(* -v: a status that is not a success, once the fds are back (a 2>
- * would take it) *)
-let failed () : unit =
-  let s = status () in
-  if not (truth s) then Logs.info (fun m -> m "status %s" s)
-
-(* [run caps e c]: c run; e, whether -e applies here: not in a
- * condition *)
 (* a|b|c's stages, left to right: the tree is Pipe (Pipe (a, b), c) *)
 let rec stages (c : cmd) (acc : cmd list) : cmd list =
   match c with Pipe (a, b) -> stages a (b :: acc) | c -> c :: acc
@@ -600,15 +592,17 @@ let pipe_status (statuses : string list) : string =
     match acc with None -> Some s | Some a -> Some (exited a ^ "|" ^ s) in
   Option.get (List.fold_left join None statuses)
 
+(* [run caps e c]: c run; e, whether -e applies here: not in a
+ * condition *)
 let rec run (caps : < caps; .. >) (e : bool) (c : cmd) : unit =
   let run = run caps e and cond = run caps false and words = words caps in
   match c with
   | Simple (ws, rs) ->
       (* remember that a value is a string list *)
       let argv : value = words ws in
-      said argv;
+      (* -v: its words as they run (rc's -x) *)
+      Logs.info (fun m -> m "run %s" (flat argv));
       with_fds caps (redirs caps rs) (fun () -> command caps false argv);
-      failed ();
       check e
   | Empty -> ()
   | Seq (a, b) -> run a; run b
@@ -632,7 +626,7 @@ let rec run (caps : < caps; .. >) (e : bool) (c : cmd) : unit =
   | Brace (c, rs) -> with_fds caps (redirs caps rs) (fun () -> run c)
   | Subshell c ->
       set_status (wait caps (fork caps (fun () -> child caps e c))); check e
-  | Pipe _ -> set_status (pipe_status (pipeline caps e c)); failed (); check e
+  | Pipe _ -> set_status (pipe_status (pipeline caps e c)); check e
   (* old: Simple with a first word "~", matched as a pattern in the
    * tree, though ~ is a keyword as ! and @ are *)
   | Match args ->
@@ -683,12 +677,18 @@ and child (caps : < caps; .. >) (e : bool) (c : cmd) : unit =
   match c with
   | Simple (ws, rs) ->
       let argv = words caps ws in
-      said argv;
+      Logs.info (fun m -> m "run %s" (flat argv));
       with_fds caps (redirs caps rs) (fun () -> command caps true argv)
   | c -> run caps e c
 
+(* [check e]: after a command's status is set, once the fds are back (a
+ * 2> would take the message): -v says a failure, -e ends on one *)
 and check (e : bool) : unit =
-  if !eflag && e && not (truth (status ())) then raise (Exits (status ()))
+  let s = status () in
+  if not (truth s) then begin
+    Logs.info (fun m -> m "status %s" s);
+    if !eflag && e then raise (Exits s)
+  end
 
 (* inplace: in a child with nothing left to do, a program is exec'd
  * without a fork *)

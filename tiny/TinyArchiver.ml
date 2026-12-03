@@ -24,7 +24,9 @@ let help = usage ^ {|
 
 Objects (of tiny-ml, tiny-cc or tiny-as) kept in one file, a library, by
 their names, in their order; tiny-ld links them all, in that order, as if
-each were given. With -t, the members' names. In tiny/TinyLibCore/:
+each were given. With -t, the members' names.
+
+In tiny/TinyLibCore/:
   tiny-ar -o stdlib.a Stdlib.o Char.o List.o    a library of three units
   tiny-ar -t stdlib.a                           Stdlib.o Char.o List.o
   tiny-ld -o prog start.o prog.o stdlib.a

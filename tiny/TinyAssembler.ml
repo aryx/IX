@@ -18,7 +18,9 @@ let help = usage ^ {|
 tiny-machine's assembly (TinyLibMachine's instructions, li, la, call, ret...,
 the machine's csrr, csrw, eret, csrrw, amoswap, wfi, and .word .byte .ascii
 .asciz .space .align .text .data) to an object, file.o by default, for
-tiny-ld. In tiny/tests/TinyCPU_tests/, for example:
+tiny-ld.
+
+In tiny/tests/TinyCPU_tests/, for example:
   tiny-as hello.s                          hello.o: its words, its labels, the
                                            places a label's address goes
   tiny-ld -o hello hello.o && tiny-cpu hello            Hello, world

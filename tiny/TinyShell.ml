@@ -16,6 +16,7 @@ A subset of rc's language (mini-rc is rc, faithfully): runs the file, the -c
 command, or the commands typed at a terminal, with a prompt (-i: always).
 -e: a command that fails, not in a condition, ends the shell.
 -v: each command as it runs, the files it opens, a status that is a failure.
+
 The language, by example, one line after the other at its prompt:
   x=(a b c); echo $x $#x              a b c 3 (a variable is a list)
   echo $x^.c                          a.c b.c c.c

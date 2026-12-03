@@ -14,8 +14,9 @@ let help = usage ^ {|
 A CPU of our own (TinyMachineCPU), an image run as a program, three system
 calls the host's (r1-r3 the arguments, r1 the answer): sys 0, exit r1; sys 1,
 write r3 bytes at r2 to r1 (1, 2); sys 2, read up to r3 bytes to r2. The image
-is tiny-ld -raw's (the memory's first bytes: the CPU starts at 0). In
-tiny/tests/TinyCPU_tests/, for example:
+is tiny-ld -raw's (the memory's first bytes: the CPU starts at 0).
+
+In tiny/tests/TinyCPU_tests/, for example:
   tiny-as hello.s && tiny-ld -raw -o hello hello.o
   tiny-cpu hello                the image run: Hello, world
   echo hello | tiny-cpu upper                      HELLO

@@ -34,8 +34,9 @@ out.manifest: the objects linked and their sources, from the project's top
 (-project: where it is from here, . by default; for mini-analyze).
 With -debug, each object's items said (-v, -quiet: TSys.logging's).
 A library, tiny-ar's archive (lib.a), is its objects, all linked, in its order.
-A label's line is its address in hexadecimal and its name. In
-tiny/tests/TinyCPU_tests/, for example:
+A label's line is its address in hexadecimal and its name.
+
+In tiny/tests/TinyCPU_tests/, for example:
   tiny-as hello.s && tiny-ld -raw -o hello hello.o
   tiny-cpu hello                           Hello, world
   tiny-ld -a 10 -o prog start.o prog.o      a texe of 10 MB, for tiny-kernel

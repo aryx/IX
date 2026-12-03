@@ -52,7 +52,7 @@ and word = piece list        (* the pieces, joined *)
 and cmd =
   | Empty
   | Simple of word list * redir list
-  | Match of word list * redir list             (* ~ subject pattern... *)
+  | Match of word list                          (* ~ subject pattern... *)
   | Seq of cmd * cmd
   | Async of cmd
   | And of cmd * cmd
@@ -73,7 +73,8 @@ and redir = fd * mode * word
 (* < > >> *)
 (* old: the Unix.open_flag list itself, which said the kind only to open *)
 and mode = Read | Write | Append
-[@@deriving show]
+(* -debug's tree as Simple ..., not TinyShell.Simple ... *)
+[@@deriving show { with_path = false }]
 
 (* rc's one kind of value: a variable's, a word's, $*, a command's
  * output; never split again *)
@@ -296,7 +297,7 @@ and unit p : cmd =
       skipnl p;
       For (x, list, and_or p)
   | Some Kfn, _ -> kw (); let f = name p "fn" in Fn (f, block p)
-  | Some Ktilde, _ -> kw (); let ws, rs = simple p in Match (ws, rs)
+  | Some Ktilde, _ -> kw (); Match (words p)
   | _, LBRACE -> let c = block p in Brace (c, redirs p)
   | _, WORD w when assignment w <> None ->
       ignore (next p);
@@ -668,16 +669,16 @@ let rec run (caps : < caps; .. >) (e : bool) (c : cmd) : unit =
       check e
   (* old: Simple with a first word "~", matched as a pattern in the
    * tree, though ~ is a keyword as ! and @ are *)
-  | Match (args, rs) ->
-      (* ~ subject pattern ...: the words as they are, not globbed *)
-      with_fds caps (redirs caps rs) (fun () ->
-        match List.concat_map (word caps) args with
-        | subject :: pats ->
-            set_status
-              (if List.exists (fun p -> matches p (unescape subject)) pats
-               then ""
-               else "no match")
-        | [] -> set_status "no match")
+  | Match args ->
+      (* ~ subject pattern ...: the words as they are, not globbed; no
+       * redirection, ~ writes nothing *)
+      (match List.concat_map (word caps) args with
+       | subject :: pats ->
+           set_status
+             (if List.exists (fun p -> matches p (unescape subject)) pats
+              then ""
+              else "no match")
+       | [] -> set_status "no match")
   | Simple (ws, rs) ->
       let argv = words ws in
       said argv;

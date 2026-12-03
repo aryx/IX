@@ -119,54 +119,61 @@ let subst_word (from : string) (to_ : string) (w : string) : string =
         String.concat stem (String.split_on_char '%' to_)
       else w
 
+(* a variable's use in a line, at a $: $X, ${X}, or ${X:from=to} with its
+ * substitution; next is the index after it *)
+type use = { var : string; subst : (string * string) option; next : int }
+
+let use_at (s : string) (i : int) : use =
+  let n = String.length s in
+  let is_name c =
+    c = '_' || ('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z')
+    || ('0' <= c && c <= '9') in
+  let rec name_end j = if j < n && is_name s.[j] then name_end (j + 1) else j in
+  if i + 1 < n && s.[i + 1] = '{' then begin
+    let j = name_end (i + 2) in
+    let name = String.sub s (i + 2) (j - i - 2) in
+    match String.index_from_opt s j '}' with
+    | None -> error ("${" ^ name ^ ": no closing brace")
+    | Some c ->
+        (* (what is between the name and the brace: "" or :from=to) *)
+        let rest = String.sub s j (c - j) in
+        let subst =
+          match String.index_opt rest '=' with
+          | _ when rest = "" -> None
+          | Some e when rest.[0] = ':' ->
+              Some (String.sub rest 1 (e - 1),
+                    String.sub rest (e + 1) (String.length rest - e - 1))
+          | _ -> error ("${" ^ name ^ rest ^ "}: not ${X} nor ${X:from=to}") in
+        { var = name; subst; next = c + 1 }
+  end
+  else
+    let j = name_end (i + 1) in
+    { var = String.sub s (i + 1) (j - i - 1); subst = None; next = j }
+
 (* $X and ${X}, by the value of X, and ${X:from=to}, X's words each
  * changed by the pattern (subst_word), in a variable's line or a rule's;
  * an unknown X is an error, or, when printing a recipe (keep), left for
  * the shell, as a substitution is *)
-let expand keep (vars : vars) (s : string) : string =
-  let is_name c =
-    c = '_' || ('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z')
-    || ('0' <= c && c <= '9')
-  in
+let expand (keep : bool) (vars : vars) (s : string) : string =
   let b = Buffer.create (String.length s) and n = String.length s in
   let rec go i =
     if i < n then
       if s.[i] = '$' && i + 1 < n then begin
-        let braced = s.[i + 1] = '{' in
-        let j = ref (if braced then i + 2 else i + 1) in
-        while !j < n && is_name s.[!j] do incr j done;
-        let start = if braced then i + 2 else i + 1 in
-        let name = String.sub s start (!j - start) in
-        (* ${X:from=to}: the pattern, up to the closing brace *)
-        let pattern, close =
-          if braced && !j < n && s.[!j] = ':' then
-            match String.index_from_opt s !j '}' with
-            | Some c ->
-                let p = String.sub s (!j + 1) (c - !j - 1) in
-                (match String.index_opt p '=' with
-                 | Some e ->
-                     Some (String.sub p 0 e,
-                           String.sub p (e + 1) (String.length p - e - 1)), c
-                 | None -> error ("${" ^ name ^ ":" ^ p ^ "}: no ="))
-            | None -> error ("${" ^ name ^ ": no closing brace")
-          else None, !j in
-        let value =
-          match Hashtbl.find_opt vars name, pattern with
-          | Some v, None -> String.concat " " v
-          (* (in a recipe, printed as the shell will run it: as in mk, a
-           * substitution is a rule's or a variable's, not a recipe's) *)
-          | Some _, Some _ when keep -> String.sub s i (close + 1 - i)
-          | Some v, Some (from, to_) ->
-              String.concat " " (List.map (subst_word from to_) v)
-          | None, _ when keep ->
-              String.sub s i ((if braced then close + 1 else !j) - i)
-          | None, _ -> error ("undefined variable $" ^ name)
-        in
-        Buffer.add_string b value;
-        go (if braced then close + 1 else !j)
+        let u = use_at s i in
+        let as_written () = String.sub s i (u.next - i) in
+        Buffer.add_string b
+          (match Hashtbl.find_opt vars u.var, u.subst with
+           | Some v, None -> String.concat " " v
+           (* (in a recipe, printed as the shell will run it: as in mk, a
+            * substitution is a rule's or a variable's, not a recipe's) *)
+           | Some _, Some _ when keep -> as_written ()
+           | Some v, Some (from, to_) ->
+               String.concat " " (List.map (subst_word from to_) v)
+           | None, _ when keep -> as_written ()
+           | None, _ -> error ("undefined variable $" ^ u.var));
+        go u.next
       end
-      else (Buffer.add_char b s.[i]; go (i + 1))
-  in
+      else (Buffer.add_char b s.[i]; go (i + 1)) in
   go 0;
   Buffer.contents b
 

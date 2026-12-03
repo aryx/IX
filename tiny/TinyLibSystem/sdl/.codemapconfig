@@ -9,7 +9,7 @@
   generated: { by: 'claude-opus-5-5', on: '2026-11-10' },
   summary: "The tiny programs on the host, in an SDL window: the host's files, and tiny-kernel's drawing, sound and wire.",
   files: {
-    'TinyLibSystem.ml': { digest: '73c68715e7e3',
+    'TinyLibSystem.ml': { digest: 'a00acc7a2a88',
       summary: "TinyLibSystem in an SDL window: draws by KGraphics, mixes by KAudio, the peer's web, Unix's files.",
       capitals: [
         { at: 'def:ready', say: 'the loop: show, pump the events, feed the sound' },

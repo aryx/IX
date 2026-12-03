@@ -10,27 +10,27 @@ tiny/TinyDebugger.ml:600: TinyDebugger.main: names u_trace itself
 tiny/TinyEditorLine.ml:519: TinyEditorLine.flush: has < Cap.stderr; Cap.stdout >, may not need Cap.stderr
 tiny/TinyKernel/host/TinyMkfs.ml:118: TinyMkfs:fun at line 118: has < Cap.open_in >, names Unix.stat itself
 tiny/TinyLibSystem/sdl/TinyLibSystem.ml: init: no capability, needs Cap.clock (Unix.gettimeofday), Cap.env (Sys.getenv_opt), Cap.signal (Sys.set_signal)
-tiny/TinyLibSystem/sdl/TinyLibSystem.ml:131: TinyLibSystem.reserve: no capability, needs Cap.open_in|Cap.open_out (Unix.openfile)
-tiny/TinyLibSystem/sdl/TinyLibSystem.ml:157: TinyLibSystem.conn: no capability, needs Cap.env (Sys.getenv_opt), Cap.open_in (In_channel.with_open_bin)
-tiny/TinyLibSystem/sdl/TinyLibSystem.ml:179: TinyLibSystem.display: no capability, needs Cap.argv (Sys.argv)
-tiny/TinyLibSystem/sdl/TinyLibSystem.ml:193: TinyLibSystem:fun at line 193: no capability, needs Cap.exit (Stdlib.exit)
-tiny/TinyLibSystem/sdl/TinyLibSystem.ml:194: TinyLibSystem:fun at line 194: no capability, needs Cap.open_out (Out_channel.with_open_bin)
-tiny/TinyLibSystem/sdl/TinyLibSystem.ml:218: TinyLibSystem:fun at line 218: no capability, needs Cap.stderr (Stdlib.prerr_string)
-tiny/TinyLibSystem/sdl/TinyLibSystem.ml:240: TinyLibSystem.feed: no capability, needs Cap.clock (Unix.gettimeofday)
-tiny/TinyLibSystem/sdl/TinyLibSystem.ml:263: room: no capability, needs Cap.clock (Unix.sleepf)
-tiny/TinyLibSystem/sdl/TinyLibSystem.ml:284: TinyLibSystem.seed: has < Cap.random >, needs Cap.clock (Unix.gettimeofday); may not need Cap.random
-tiny/TinyLibSystem/sdl/TinyLibSystem.ml:288: TinyLibSystem.now: no capability, needs Cap.clock (Unix.gettimeofday)
-tiny/TinyLibSystem/sdl/TinyLibSystem.ml:307: TinyLibSystem.pump: no capability, needs Cap.clock (Unix.gettimeofday)
-tiny/TinyLibSystem/sdl/TinyLibSystem.ml:311: TinyLibSystem:fun at line 311: no capability, needs Cap.exit (Stdlib.exit)
-tiny/TinyLibSystem/sdl/TinyLibSystem.ml:366: TinyLibSystem.fetch: no capability, needs Cap.exec (Unix.create_process), Cap.pipe (Unix.pipe), Cap.stderr (Unix.stderr), Cap.stdin (Unix.stdin), Cap.wait (Unix.waitpid)
-tiny/TinyLibSystem/sdl/TinyLibSystem.ml:385: TinyLibSystem.kept: no capability, needs Cap.env (Sys.getenv_opt), Cap.open_in|Cap.readdir (sys_file_exists)
-tiny/TinyLibSystem/sdl/TinyLibSystem.ml:391: TinyLibSystem.answer: no capability, needs Cap.open_in (In_channel.with_open_bin)
-tiny/TinyLibSystem/sdl/TinyLibSystem.ml:426: TinyLibSystem.ready: no capability, needs Cap.clock (Unix.sleepf)
-tiny/TinyLibSystem/sdl/TinyLibSystem.ml:489: TinyLibSystem.open_audio: has < Cap.audio >, needs Cap.clock (Unix.gettimeofday)
-tiny/TinyLibSystem/sdl/TinyLibSystem.ml:492: TinyLibSystem:fun at line 492: has < Cap.audio >, needs Cap.clock (Unix.sleepf)
-tiny/TinyLibSystem/sdl/TinyLibSystem.ml:503: TinyLibSystem.raw_console: has < Cap.keyboard >, may not need Cap.keyboard
-tiny/TinyLibSystem/sdl/TinyLibSystem.ml:509: TinyLibSystem.spawn: has < Cap.exec; Cap.fork >, needs Cap.argv (Sys.argv), Cap.env (Sys.getenv_opt), Cap.open_in|Cap.readdir (sys_file_exists), Cap.stderr (Stdlib.flush_all, Unix.stderr), Cap.stdin (Unix.stdin), Cap.stdout (Stdlib.flush_all, Unix.stdout); may not need Cap.fork
-tiny/TinyLibSystem/sdl/TinyLibSystem.ml:536: TinyLibSystem.dial: has < Cap.network >, may not need Cap.network
+tiny/TinyLibSystem/sdl/TinyLibSystem.ml:139: TinyLibSystem.reserve: no capability, needs Cap.open_in|Cap.open_out (Unix.openfile)
+tiny/TinyLibSystem/sdl/TinyLibSystem.ml:169: TinyLibSystem.conn: no capability, needs Cap.env (Sys.getenv_opt), Cap.open_in (In_channel.with_open_bin)
+tiny/TinyLibSystem/sdl/TinyLibSystem.ml:191: TinyLibSystem.display: no capability, needs Cap.argv (Sys.argv)
+tiny/TinyLibSystem/sdl/TinyLibSystem.ml:205: TinyLibSystem:fun at line 205: no capability, needs Cap.exit (Stdlib.exit)
+tiny/TinyLibSystem/sdl/TinyLibSystem.ml:206: TinyLibSystem:fun at line 206: no capability, needs Cap.open_out (Out_channel.with_open_bin)
+tiny/TinyLibSystem/sdl/TinyLibSystem.ml:231: TinyLibSystem:fun at line 231: no capability, needs Cap.stderr (Stdlib.prerr_string)
+tiny/TinyLibSystem/sdl/TinyLibSystem.ml:254: TinyLibSystem.feed: no capability, needs Cap.clock (Unix.gettimeofday)
+tiny/TinyLibSystem/sdl/TinyLibSystem.ml:277: room: no capability, needs Cap.clock (Unix.sleepf)
+tiny/TinyLibSystem/sdl/TinyLibSystem.ml:298: TinyLibSystem.seed: has < Cap.random >, needs Cap.clock (Unix.gettimeofday); may not need Cap.random
+tiny/TinyLibSystem/sdl/TinyLibSystem.ml:302: TinyLibSystem.now: no capability, needs Cap.clock (Unix.gettimeofday)
+tiny/TinyLibSystem/sdl/TinyLibSystem.ml:322: TinyLibSystem.pump: no capability, needs Cap.clock (Unix.gettimeofday)
+tiny/TinyLibSystem/sdl/TinyLibSystem.ml:326: TinyLibSystem:fun at line 326: no capability, needs Cap.exit (Stdlib.exit)
+tiny/TinyLibSystem/sdl/TinyLibSystem.ml:381: TinyLibSystem.fetch: no capability, needs Cap.exec (Unix.create_process), Cap.pipe (Unix.pipe), Cap.stderr (Unix.stderr), Cap.stdin (Unix.stdin), Cap.wait (Unix.waitpid)
+tiny/TinyLibSystem/sdl/TinyLibSystem.ml:400: TinyLibSystem.kept: no capability, needs Cap.env (Sys.getenv_opt), Cap.open_in|Cap.readdir (sys_file_exists)
+tiny/TinyLibSystem/sdl/TinyLibSystem.ml:406: TinyLibSystem.answer: no capability, needs Cap.open_in (In_channel.with_open_bin)
+tiny/TinyLibSystem/sdl/TinyLibSystem.ml:447: TinyLibSystem.ready: no capability, needs Cap.clock (Unix.sleepf)
+tiny/TinyLibSystem/sdl/TinyLibSystem.ml:510: TinyLibSystem.open_audio: has < Cap.audio >, needs Cap.clock (Unix.gettimeofday)
+tiny/TinyLibSystem/sdl/TinyLibSystem.ml:513: TinyLibSystem:fun at line 513: has < Cap.audio >, needs Cap.clock (Unix.sleepf)
+tiny/TinyLibSystem/sdl/TinyLibSystem.ml:524: TinyLibSystem.raw_console: has < Cap.keyboard >, may not need Cap.keyboard
+tiny/TinyLibSystem/sdl/TinyLibSystem.ml:530: TinyLibSystem.spawn: has < Cap.exec; Cap.fork >, needs Cap.argv (Sys.argv), Cap.env (Sys.getenv_opt), Cap.open_in|Cap.readdir (sys_file_exists), Cap.stderr (Stdlib.flush_all, Unix.stderr), Cap.stdin (Unix.stdin), Cap.stdout (Stdlib.flush_all, Unix.stdout); may not need Cap.fork
+tiny/TinyLibSystem/sdl/TinyLibSystem.ml:557: TinyLibSystem.dial: has < Cap.network >, may not need Cap.network
 tiny/TinyLibSystem/tinykernel/TinyLibSystem.ml:197: TinyLibSystem.names: no capability, needs Cap.open_in|Cap.open_out|Cap.readdir (u_open)
 tiny/TinyLibSystem/tinykernel/TinyLibSystem.ml:217: TinyLibSystem.path_names: no capability, needs Cap.cwd (u_getcwd)
 tiny/TinyLibSystem/tinykernel/TinyLibSystem.ml:229: TinyLibSystem.entry: no capability, needs Cap.open_in|Cap.readdir (u_stat)

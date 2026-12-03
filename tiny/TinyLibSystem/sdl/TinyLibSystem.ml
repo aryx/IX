@@ -1,44 +1,49 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt. *)
 
-(* TinyLibSystem in a window of SDL's (../../TinyLibSystem.mli): what
- * tiny-office, tiny-emacs, tiny-www, tiny-calc, tiny-tetris and
- * tiny-play run on (../../user/sdl/). Its files and processes are the
- * host's, ../unix/'s code (TinyLibSystemUnix, a copy of
- * ../unix/TinyLibSystem.ml that dune makes: one source, two modules);
- * what is tiny-kernel's is made here, as tiny-machine makes it:
+(* TinyLibSystem in a window of SDL's (../../TinyLibSystem.mli). It is
+ * what tiny-office, tiny-emacs, tiny-www, tiny-calc, tiny-tetris and
+ * tiny-play run on, on the host (../../user/sdl/). Its files and
+ * processes are the host's: ../unix/'s code, as TinyLibSystemUnix, a
+ * copy of ../unix/TinyLibSystem.ml that dune makes (one source, two
+ * modules). What tiny-kernel gives a window's program is made here, as
+ * tiny-machine makes it.
  *
- * What a program writes where it draws (fd_draw) is done by tiny-kernel's
- * own drawing, KGraphics.ml, in a screen of KRaw's, and
- * shown (TinyMachineSDL, the palette tiny-machine's) when the program
- * next waits. The window's mouse is the box of fd_mouse, its keys the
- * bytes of fd_stdin (as tiny-machine's window makes them: Alt or a
- * Mac's Command a key's Escape, a key held typed again, the wheel the
- * arrows). An ENQ written to the console is answered in the box, as
- * tiny-windows answers it: the window's size. /dev/audio is the window's
- * sound, as tiny-kernel and tiny-machine make it: each open a voice
- * whose sounds KAudio.ml makes into a ring, mixed, and the ring
- * played by the clock (to SDL's queue, TinyMachineSDL's play) as
- * tiny-machine's speaker plays its ring.
+ * The screen. What a program writes to fd_draw is drawn by
+ * tiny-kernel's own drawing, KGraphics.ml, in a screen of KRaw's. The
+ * screen is shown in the window (TinyMachineSDL, with tiny-machine's
+ * palette) when the program next waits.
  *
- * A dial to the wire's other end, its port 70 (10.0.0.1, tiny-machine's
- * peer, TinyMachinePeer.ml), is answered here as tiny-machine answers
- * it: a request "GET address HTTP/1.0" a web page, as HTTP's response,
- * "img w h address" a picture in the machine's colours, both fetched by
- * tiny-machine-fetch (ix's own HTTP and TLS), or, with TINY_WWW=dir, a
- * copy kept in dir when the fetch fails (as tiny-machine -net dir); the
- * answer's messages read one at a time, as a link's are. *)
+ * The keys and the mouse. The window's mouse is the box of fd_mouse,
+ * and its keys are the bytes of fd_stdin, made as tiny-machine's window
+ * makes them: Alt, or a Mac's Command, is a key's Escape, a key held is
+ * typed again, and the wheel gives the arrows. An ENQ written to the
+ * console is answered in the box with the window's size, as
+ * tiny-windows answers it.
+ *
+ * The speaker. /dev/audio is the window's sound, as tiny-kernel and
+ * tiny-machine make it. Each open is a voice, whose sounds KAudio.ml
+ * mixes into a ring, and the clock plays the ring to SDL's queue
+ * (TinyMachineSDL's play), as tiny-machine's speaker plays its ring.
+ *
+ * The wire. A dial to port 70 of 10.0.0.1, tiny-machine's peer
+ * (TinyMachinePeer.ml), is answered here as tiny-machine answers it. A
+ * request "GET address HTTP/1.0" gets a web page, as HTTP's response,
+ * and "img w h address" a picture in the machine's colours; both are
+ * fetched by tiny-machine-fetch, with ix's own HTTP and TLS. With
+ * TINY_WWW=dir, a copy kept in dir is given when the fetch fails, as
+ * tiny-machine -net dir does. The answer's messages are read one at a
+ * time, as a link's are. *)
 
-(* The host's calls, unix/'s (TinyLibSystemUnix, its file copied here),
- * as they are; this file makes the screen's, the mouse's, the sound's,
- * the console's and the processes' its own.
+(* The rest of the interface is the host's own: unix/'s calls, as they
+ * are, by name in alphabetical order.
  *
- * Why each one is said here rather than by include TinyLibSystemUnix:
- * neither mini-ml nor tiny-ml has include, and mini-analyze reads ML
- * with mini-ml's front end, so an include would make this file, and
- * with it every window's program as dune links it, unreadable to the
- * analyses (their manifests, Dune_manifest). This file is the host's
- * alone, built by OCaml, but it keeps to their dialect for that.
+ * Each one is named here rather than by include TinyLibSystemUnix
+ * because neither mini-ml nor tiny-ml has include, and mini-analyze
+ * reads ML with mini-ml's front end. An include would make this file,
+ * and with it every window's program as dune links it, unreadable to
+ * the analyses (their manifests, Dune_manifest). This file is the
+ * host's alone, built by OCaml, but it keeps to their dialect for that.
  * (old: include TinyLibSystemUnix) *)
 module U = TinyLibSystemUnix
 
@@ -59,11 +64,6 @@ let exists = U.exists
 let exit = U.exit
 let fd_draw = U.fd_draw
 let fd_mouse = U.fd_mouse
-(* the window's numbers (fd_stdin's too), for the descriptors'
- * functions below, which are given a number *)
-let n_stdin = 0
-let n_draw = 3
-let n_mouse = 4
 let fd_stderr = U.fd_stderr
 let fd_stdin = U.fd_stdin
 let fd_stdout = U.fd_stdout
@@ -85,6 +85,7 @@ let mkdir = U.mkdir
 let mtime = U.mtime
 let open_append = U.open_append
 let open_in = U.open_in
+let open_out = U.open_out
 let open_rw = U.open_rw
 let pipe = U.pipe
 let print = U.print
@@ -120,14 +121,21 @@ module SDL = TinyMachineSDL
 (* Descriptors *)
 (*****************************************************************************)
 
-(* what a program writes to its console to ask for its window's size,
- * answered in its mouse's box, as tiny-windows answers it *)
+(* The window's numbers, fd_stdin's included, for the functions on
+ * descriptors below, which are given a number. *)
+let n_stdin = 0
+let n_draw = 3
+let n_mouse = 4
+
+(* What a program writes to its console to ask for its window's size.
+ * The size is answered in its mouse's box, as tiny-windows answers
+ * it. *)
 let enq = "\005"
 
-(* A descriptor the window makes (the speaker's, a dial's) is a real
- * one of the host's, /dev/null's, so that a file opened after it never
- * has its number; and 3 and 4, the drawing's and the mouse's, are taken
- * so at the start *)
+(* A descriptor that the window makes (the speaker's, a dial's) is a
+ * real one of the host's, opened on /dev/null, so that a file opened
+ * after it never gets its number. 3 and 4, the drawing's and the
+ * mouse's, are taken so at the start. *)
 let reserve () : fd = U.number (Unix.openfile "/dev/null" [ Unix.O_RDWR ] 0)
 let () =
   let rec take () =
@@ -142,17 +150,21 @@ let () =
 let width = 1024
 let height = 768
 let screen_at = 0xf00000
-(* the connection to the drawing, as tiny-kernel makes it: the font at
- * 0x1000, the images' memory its 2 MB below the screen and what is
- * after it (KDevices' font; a page of www's may have 1 MB of
- * pictures: old: only after the screen, 720 KB then, and Mars' article
- * ended www). The font is tiny-kernel's (plan9.font, Plan 9's), or
- * the file TINY_FONT names (TINY_FONT=tiny/TinyKernel/fonts/grey.font:
- * Ubuntu Mono with grey edges; tiny.font, the same a pixel set or not;
- * TINY_FONT=kernels/lib_machine/font1.bin: the bold and the large made
- * of its one face, as before tiny.font) *)
-(* (made at the first use, as the window: a ref, not lazy, which
- * mini-ml's dialect has not, so that mini-analyze reads this file) *)
+(* The connection to the drawing, made as tiny-kernel makes it: the
+ * font at 0x1000 (KDevices' font), and the images' memory in the 2 MB
+ * below the screen and after it. A page of www's may have 1 MB of
+ * pictures (old: only after the screen, 720 KB then, and Mars' article
+ * ended www).
+ *
+ * The font is tiny-kernel's (plan9.font, Plan 9's), or the file that
+ * TINY_FONT names. For example, TINY_FONT=tiny/TinyKernel/fonts/
+ * grey.font is Ubuntu Mono with grey edges, and tiny.font the same
+ * with each pixel set or not; TINY_FONT=kernels/lib_machine/font1.bin
+ * makes the bold and the large of its one face, as before tiny.font.
+ *
+ * The connection is made at its first use, as the window is. It is a
+ * ref, not a lazy value, which mini-ml's dialect lacks, so that
+ * mini-analyze reads this file. *)
 let made_conn : G.conn option ref = ref None
 let conn () : G.conn =
   match !made_conn with
@@ -184,9 +196,9 @@ let display () : SDL.t =
       made_display := Some d;
       d
 
-(* TINY_SCREEN=file: the screen written there as a PPM when the program
- * ends, a TERM signal ending it (for a look without a window:
- * SDL_VIDEODRIVER=dummy), as tiny-machine -screen *)
+(* With TINY_SCREEN=file, the screen is written there as a PPM when the
+ * program ends, and a TERM signal ends it, as tiny-machine -screen
+ * does. It gives a look without a window, with SDL_VIDEODRIVER=dummy. *)
 let () =
   match Sys.getenv_opt "TINY_SCREEN" with
   | Some file ->
@@ -196,10 +208,10 @@ let () =
           output_string oc (KRaw.ppm width height)))
   | None -> ()
 
-(* whether the screen was drawn on since it was last shown *)
+(* Whether the screen was drawn on since it was last shown. *)
 let dirty = ref false
 
-(* the screen shown, if it was drawn on since *)
+(* Shows the screen in the window, if it was drawn on since. *)
 let show () =
   if !dirty then begin
     dirty := false;
@@ -212,8 +224,9 @@ let show () =
     (display ()).present width height (Bytes.unsafe_to_string rgb)
   end
 
-(* the drawing's messages; one refused is said, and the program goes on, as
- * after tiny-kernel's write of /dev/draw (-1 there) *)
+(* Does the drawing's messages. A message refused is printed, and the
+ * program goes on, as after tiny-kernel's write of /dev/draw, which
+ * returns -1 there. *)
 let draw s =
   match G.messages (conn ()) s with
   | () -> dirty := true
@@ -224,17 +237,18 @@ let draw s =
 (* The speaker *)
 (*****************************************************************************)
 
-(* The speaker, as tiny-kernel's (TinyKernel.ml's voices) and
- * tiny-machine's (its ring played, then silenced): a ring of 8,192
- * samples of KRaw's where the voices' sounds are added, each from
- * where it stopped or, when the speaker passed it, from where the
- * speaker is; played by the host's clock, 8,000 a second, a fifth of a
- * second ahead of it ([fed]: the samples given to SDL so far). A write
- * waits while its sounds would be more than a ring ahead. *)
+(* The speaker works as tiny-kernel's (TinyKernel.ml's voices) and
+ * tiny-machine's (its ring played, then silenced). It is a ring of
+ * 8,192 samples in KRaw's memory, where the voices' sounds are added,
+ * each from where it stopped or, when the speaker passed that point,
+ * from where the speaker is. The host's clock plays the ring, 8,000
+ * samples a second, a fifth of a second ahead (fed counts the samples
+ * given to SDL so far). A write waits while its sounds would be more
+ * than a ring ahead. *)
 let ring_at = 0xc00000
 let ring = 8192
 let fed = ref 0
-(* when the speaker started, at the first open of /dev/audio *)
+(* When the speaker started, at the first open of /dev/audio. *)
 let started : float option ref = ref None
 
 let feed () =
@@ -278,32 +292,33 @@ let speak (ahead : int ref) s =
 (* The clock *)
 (*****************************************************************************)
 
-(* the machine's seed, as tiny-kernel's when it has none: the clock's
- * ticks, 400 a second, since the program started *)
+(* The machine's seed, as tiny-kernel's is when the machine has none:
+ * the clock's ticks, 400 a second, since the program started. *)
 let start = Unix.gettimeofday ()
 let seed (_ : < Cap.random; .. >) =
   int_of_float ((Unix.gettimeofday () -. start) *. 400.)
 
-(* now, as millis says it *)
+(* Returns now, in the milliseconds of millis(). *)
 let now () = int_of_float (Unix.gettimeofday () *. 1000.0)
 
 (*****************************************************************************)
 (* The keys and the mouse *)
 (*****************************************************************************)
 
-(* the mouse, as its box says it: where it is, its buttons held (a bit
- * each) *)
+(* The mouse, as its box says it: where it is, and its buttons held, a
+ * bit each. *)
 type pointer = { p_x : int; p_y : int; p_buttons : int }
 
-(* the keys typed and not read; the mouse, and whether it moved since it
- * was read; whether the window's size was asked (an ENQ written) *)
+(* The keys typed and not yet read; the mouse, and whether it changed
+ * since it was read; whether the window's size was asked, by an ENQ
+ * written. *)
 let typed = ref ""
 let mouse = ref { p_x = 0; p_y = 0; p_buttons = 0 }
 let fresh = ref false
 let size_asked = ref false
 let keys = SDL.keyboard ()
 
-(* the window's events, made keys and the mouse *)
+(* Turns the window's events into keys and the mouse. *)
 let pump () =
   if !made_display <> None then begin
     let key byte = typed := !typed ^ String.make 1 (Char.chr byte) in
@@ -324,30 +339,30 @@ let pump () =
     Option.iter key (SDL.repeated keys now)
   end
 
-(* a word as tiny-kernel writes one, 4 bytes, the low first: the mouse's
- * box's, an entry's *)
+(* A word as tiny-kernel writes one, in the mouse's box or a directory
+ * entry: 4 bytes, the low one first. *)
 let word v = String.init 4 (fun k -> Char.chr ((v asr (8 * k)) land 255))
 
 (*****************************************************************************)
 (* The window's descriptors *)
 (*****************************************************************************)
 
-(* the descriptors the window makes: a dial's question, its answer, a
- * voice of the speaker *)
+(* The descriptors that the window makes: a dial's question, its
+ * answer, and a voice of the speaker. *)
 type made =
   | Asking of Buffer.t
   | Answer of string list ref
   | Speaker of int ref
 let made : (fd, made) Hashtbl.t = Hashtbl.create 8
 
-(* a descriptor made, its number a reserved one *)
+(* Makes a descriptor, with a reserved number. *)
 let opened (m : made) : fd =
   let n = reserve () in
   Hashtbl.replace made n m;
   n
 
-(* what can be read without waiting: a key, the mouse, an answer; a
- * file's descriptor always *)
+(* Whether n can be read without waiting: a key, the mouse, an answer.
+ * A file's descriptor always can. *)
 let can_read n =
   (n = n_stdin && !typed <> "")
   || (n = n_mouse && (!fresh || !size_asked))
@@ -360,17 +375,17 @@ let can_read n =
 (* The wire's port 70 *)
 (*****************************************************************************)
 
-(* tiny-machine-fetch's output for its arguments, or why not; beside
- * this program, as tiny-machine finds it, or in dune's _build, from
- * tiny/user/sdl/ *)
+(* Returns tiny-machine-fetch's output for its arguments, or why it
+ * failed. The helper is beside this program, as tiny-machine finds it,
+ * or in dune's _build, seen from tiny/user/sdl/. *)
 let fetch args =
   let dir = Filename.dirname Sys.executable_name in
   let helper =
     if Filename.check_suffix Sys.executable_name ".exe" then
       Filename.concat dir "../../TinyMachine/TinyMachineFetch.exe"
     else Filename.concat dir "tiny-machine-fetch" in
-  (* (old: Unix.open_process_args_in, which lib_core's Unix has not, the
-   * library mini-analyze reads this file on) *)
+  (* old: Unix.open_process_args_in, which lib_core's Unix lacks, and
+   * mini-analyze reads this file over lib_core. *)
   let r, w = Unix.pipe ~cloexec:true () in
   let pid =
     Unix.create_process helper (Array.of_list (helper :: args)) Unix.stdin w
@@ -381,13 +396,13 @@ let fetch args =
   close_in ic;
   match Unix.waitpid [] pid with _, Unix.WEXITED 0 -> Ok out | _ -> Error out
 
-(* a copy kept in TINY_WWW's directory, by its name *)
+(* Returns the copy kept in TINY_WWW's directory under name, if any. *)
 let kept name = match Sys.getenv_opt "TINY_WWW", name with
   | Some dir, Some n when Sys.file_exists (Filename.concat dir n) ->
       Some (Filename.concat dir n)
   | _ -> None
 
-(* the answer to a line asked of port 70, its messages *)
+(* Returns the answer to a line asked of port 70, as its messages. *)
 let answer line =
   match String.split_on_char ' ' (String.trim line) with
   | "GET" :: _ when Peer.www_request line <> None ->
@@ -404,7 +419,9 @@ let answer line =
       let w, h, url =
         Option.get (Peer.www_picture_request (String.trim line)) in
       let decode source =
-        match fetch [ "-picture"; string_of_int w; string_of_int h; source ] with
+        match
+          fetch [ "-picture"; string_of_int w; string_of_int h; source ]
+        with
         | Ok pixels when String.length pixels = w * h ->
             Some (Peer.picture "" w h pixels)
         | _ -> None in
@@ -419,10 +436,14 @@ let answer line =
   | _ -> []
 
 (*****************************************************************************)
-(* The calls *)
+(* The calls the window changes *)
 (*****************************************************************************)
 
-(* the window shown, its events read, its sound fed, at each wait *)
+(* These replace unix/'s calls for the window's descriptors, and fall
+ * back to unix/'s for the others. *)
+
+(* At each wait the window is shown, its events read and its sound
+ * fed. *)
 let rec ready (fds : fd list) (until : milliseconds option) : fd option =
   show ();
   pump ();
@@ -472,7 +493,8 @@ let write (n : fd) (s : string) : unit =
         let asked = Buffer.contents b in
         (match String.index_opt asked '\n' with
          | Some i ->
-             Hashtbl.replace made n (Answer (ref (answer (String.sub asked 0 i))))
+             Hashtbl.replace made n
+               (Answer (ref (answer (String.sub asked 0 i))))
          | None -> ())
     | Some (Answer _) -> ()
     | None -> TinyLibSystemUnix.write n s
@@ -481,11 +503,10 @@ let close (n : fd) : unit =
   if Hashtbl.mem made n then (Hashtbl.remove made n; Unix.close (U.fd n))
   else TinyLibSystemUnix.close n
 
-let open_out = U.open_out
-
-(* /dev/audio, a voice; the speaker started at the first open, and what
- * was written heard to its end, as tiny-kernel's speaker plays on after
- * a program ends (old: open_out's, when its file was "/dev/audio") *)
+(* Opens a voice of /dev/audio. The speaker starts at the first open,
+ * and what was written is heard to its end when the program ends, as
+ * tiny-kernel's speaker plays on (old: open_out's, when its file was
+ * "/dev/audio"). *)
 let open_audio (_ : < Cap.audio; .. >) : fd =
   if !started = None then begin
     started := Some (Unix.gettimeofday ());
@@ -499,13 +520,13 @@ let open_audio (_ : < Cap.audio; .. >) : fd =
   end;
   opened (Speaker (ref 0))
 
-(* the window's keys are raw already: ^C a key *)
+(* The window's keys are raw already: ^C is a key. *)
 let raw_console (_ : < Cap.keyboard; .. >) (_ : bool) = ()
 
-(* /bin/play is tiny-play, else m-ix's mini-play (/bin/page: mini-page,
- * there is no tiny-page): in the bin/ this program was run from, beside
- * its executable (dune's _build, where tiny-play is play.exe), or on the
- * PATH *)
+(* /bin/play is tiny-play, else m-ix's mini-play, and /bin/page is
+ * mini-page, since there is no tiny-page. The program is looked for in
+ * the bin/ this program was run from, beside its executable (dune's
+ * _build, where tiny-play is play.exe), or on the PATH. *)
 let spawn (_ : < Cap.fork; Cap.exec; .. >) (file : Fpath.t)
     (argv : string list) : pid option =
   let name = Filename.basename (Fpath.to_string file)

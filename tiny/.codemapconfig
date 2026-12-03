@@ -27,7 +27,7 @@ local prog(name, file, core) = chain(name, [
     // ---------------------------------------------------------------
     // the toolchain: compilers, assembler, linker
     // ---------------------------------------------------------------
-    'TinyAssembler.ml': { digest: '86d091988762',
+    'TinyAssembler.ml': { digest: '184d1f9752bf',
       summary: "tiny-as: assembly written by hand, a .s file, parsed into TinyLibMachine's lines and encoded by its assemble.",
       important: [
         { at: 'def:instruction', say: 'an instruction parsed, its operands a number or a label', weight: 2 },

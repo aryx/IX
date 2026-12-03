@@ -28,8 +28,93 @@ An error names the file and the line: hello.s:3: not a register: r16
 |}
 
 (*****************************************************************************)
+(* Lexing *)
+(*****************************************************************************)
+
+(* A line is cut into tokens first, so that what follows matches their
+ * shapes, as a parser does, instead of searching the text for a ':', a
+ * '(' or a ';' and trimming what is between. A word is a name, a
+ * number, a register or a directive. *)
+type token =
+  | Word of string
+  | Str of string     (* "...", its escapes undone *)
+  | Chr of char       (* 'c' *)
+  | Comma | Colon | Lparen | Rparen
+
+(* a string's escapes undone, the inverse of TinyLibMachine.quoted():
+ * backslash and n, t or 0, or the character after it as itself
+ *
+ *     unescape {|a\tb\n\0|}     "a", a tab, "b", a newline, a 0 byte
+ *     unescape {|say \"hi\"|}   {|say "hi"|}
+ *     unescape {|a\\b \q|}      {|a\b q|}  *)
+let unescape (s : string) : string =
+  let b = Buffer.create (String.length s) in
+  let rec go i =
+    if i < String.length s then
+      if s.[i] = '\\' && i + 1 < String.length s then
+        (Buffer.add_char b
+           (match s.[i + 1] with
+            | 'n' -> '\n' | 't' -> '\t' | '0' -> '\000' | c -> c);
+         go (i + 2))
+      else (Buffer.add_char b s.[i]; go (i + 1)) in
+  go 0; Buffer.contents b
+
+let word_char (c : char) : bool =
+  ('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z') || ('0' <= c && c <= '9')
+  || c = '_' || c = '.' || c = '-'
+
+(* a line's tokens, up to a ';' (a comment) outside a string *)
+let tokens (s : string) : token list =
+  let n = String.length s in
+  (* the end of what starts at i: a word's, a string's closing quote *)
+  let rec word_end i =
+    if i < n && word_char s.[i] then word_end (i + 1) else i in
+  let rec quote_end i =
+    if i >= n then M.error "a string without its closing quote"
+    else if s.[i] = '\\' then quote_end (i + 2)
+    else if s.[i] = '"' then i
+    else quote_end (i + 1) in
+  let rec go i acc =
+    if i >= n then List.rev acc
+    else
+      match s.[i] with
+      | ' ' | '\t' | '\r' -> go (i + 1) acc
+      | ';' -> List.rev acc
+      | ',' -> go (i + 1) (Comma :: acc)
+      | ':' -> go (i + 1) (Colon :: acc)
+      | '(' -> go (i + 1) (Lparen :: acc)
+      | ')' -> go (i + 1) (Rparen :: acc)
+      | '\'' when i + 2 < n && s.[i + 2] = '\'' ->
+          go (i + 3) (Chr s.[i + 1] :: acc)
+      | '"' ->
+          let j = quote_end (i + 1) in
+          go (j + 1) (Str (unescape (String.sub s (i + 1) (j - i - 1))) :: acc)
+      | c when word_char c ->
+          let j = word_end i in
+          go j (Word (String.sub s i (j - i)) :: acc)
+      | c -> M.error ("unexpected character: " ^ String.make 1 c)
+  in
+  go 0 []
+
+(*****************************************************************************)
 (* Parsing *)
 (*****************************************************************************)
+
+(* [split_on sep xs]: String.split_on_char for a list, the elements
+ * between each sep; [] gives [] (not [[]]), a line with no operands
+ *
+ *     split_on Comma [ Word "r1"; Comma; Word "4"; Lparen; Word "sp";
+ *                      Rparen ]
+ *     [ [ Word "r1" ]; [ Word "4"; Lparen; Word "sp"; Rparen ] ] *)
+let split_on (sep : 'a) (xs : 'a list) : 'a list list =
+  let rec go cur acc = function
+    | [] -> List.rev (List.rev cur :: acc)
+    | x :: rest when x = sep -> go [] (List.rev cur :: acc) rest
+    | x :: rest -> go (x :: cur) acc rest in
+  if xs = [] then [] else go [] [] xs
+
+(* an instruction's or a directive's operands *)
+let args (ts : token list) : token list list = split_on Comma ts
 
 (* ----------------------------------------------------------------*)
 (* parsing integers *)
@@ -59,65 +144,64 @@ type operand = Num of int32 | Sym of M.sym
 
 (* (a word that starts as a number does must be one: 99999999999999999999,
  * past 64 bits, is no label) *)
-let operand (s : string) : operand =
-  let s = String.trim s in
-  if String.length s = 3 && s.[0] = '\'' && s.[2] = '\'' then
-    Num (Int32.of_int (Char.code s.[1]))
-  else
-    match number s with
-    | Some n -> Num n
-    | None when s <> "" && (s.[0] = '-' || (s.[0] >= '0' && s.[0] <= '9'))
-      -> M.error ("not a number: " ^ s)
-    | None -> Sym s
+let operand (a : token list) : operand =
+  match a with
+  | [ Chr c ] -> Num (Int32.of_int (Char.code c))
+  | [ Word w ] ->
+      (match number w with
+       | Some n -> Num n
+       | None when w.[0] = '-' || (w.[0] >= '0' && w.[0] <= '9') ->
+           M.error ("not a number: " ^ w)
+       | None -> Sym w)
+  | _ -> M.error "not a number or a label"
 
 let target_of (a : operand) : M.target =
   match a with
   | Num n -> M.Address (int_of n)
   | Sym s -> M.Name s
 
-let parse_reg (s : string) : M.reg =
-  match String.trim s with
-  | "zero" -> 0 | "sp" -> M.sp | "lr" -> M.lr
-  | s when String.length s >= 2 && s.[0] = 'r' ->
-      (match int_of_string_opt (String_.drop_prefix s 1) with
+let reg (a : token list) : M.reg =
+  match a with
+  | [ Word "zero" ] -> 0 | [ Word "sp" ] -> M.sp | [ Word "lr" ] -> M.lr
+  | [ Word w ] when String.length w >= 2 && w.[0] = 'r' ->
+      (match int_of_string_opt (String_.drop_prefix w 1) with
        | Some n when n >= 0 && n < 16 -> n
-       | _ -> M.error ("not a register: " ^ s))
-  | s -> M.error ("not a register: " ^ s)
+       | _ -> M.error ("not a register: " ^ w))
+  | [ Word w ] -> M.error ("not a register: " ^ w)
+  | _ -> M.error "not a register"
 
-(* "off(ra)" or "(ra)" *)
-let mem_operand (s : string) : M.reg * operand =
-  let s = String.trim s in
-  match String.index_opt s '(' with
-  | Some i when s.[String.length s - 1] = ')' ->
-      let off = String.trim (String.sub s 0 i) in
-      parse_reg (String.sub s (i + 1) (String.length s - i - 2)),
-      (if off = "" then Num Int32.zero else operand off)
-  | _ -> M.error ("not a memory operand: " ^ s)
+(* off(ra) or (ra) *)
+let mem (a : token list) : M.reg * operand =
+  match a with
+  | [ Lparen; r; Rparen ] -> reg [ r ], Num Int32.zero
+  | [ off; Lparen; r; Rparen ] -> reg [ r ], operand [ off ]
+  | _ -> M.error "not a memory operand: off(rN) or (rN)"
 
 (* ----------------------------------------------------------------*)
 (* parsing instructions *)
 (* ----------------------------------------------------------------*)
 
 (* the machine's own instructions: a register of control by its name *)
-let machine_instr (name : string) (operands : string list) : M.line =
-  let csr s =
-    match List.assoc_opt (String.trim s)
-            (List.mapi (fun k n -> n, k) (Array.to_list M.csr_names)) with
-    | Some k -> k | None -> M.error ("not a register of control: " ^ s) in
-  let r = parse_reg in
+let machine_instr (name : string) (operands : token list list) : M.line =
+  let csr a =
+    let names = List.mapi (fun k n -> n, k) (Array.to_list M.csr_names) in
+    match a with
+    | [ Word w ] ->
+        (match List.assoc_opt w names with
+         | Some k -> k
+         | None -> M.error ("not a register of control: " ^ w))
+    | _ -> M.error "not a register of control" in
+  let r = reg in
   match name, operands with
   | "csrr", [ d; c ] -> M.Machine (M.Csrr (r d, csr c))
   | "csrw", [ c; a ] -> M.Machine (M.Csrw (csr c, r a))
   | "eret", [] -> M.Machine M.Eret
   | "wfi", [] -> M.Machine M.Wfi
   | "csrrw", [ d; c; a ] -> M.Machine (M.Csrrw (r d, csr c, r a))
-  | "amoswap", [ d; a; b ] ->
-      let b = String.trim b in
-      if String.length b < 2 || b.[0] <> '(' || b.[String.length b - 1] <> ')'
-      then M.error "amoswap's address: (rN)";
-      M.Machine (M.Amoswap (r d, r a, r (String.sub b 1 (String.length b - 2))))
-  | _ ->
-      M.error ("bad instruction: " ^ name ^ " " ^ String.concat ", " operands)
+  | "amoswap", [ d; a; [ Lparen; b; Rparen ] ] ->
+      M.Machine (M.Amoswap (r d, r a, r [ b ]))
+  | "amoswap", _ -> M.error "amoswap's address: (rN)"
+  | _ -> M.error ("bad instruction or operands: " ^ name)
 
 (* the instructions named by a table: the ALU's, their immediate forms,
  * the branches *)
@@ -143,8 +227,8 @@ let with_pc (f : int -> M.instr) (a : operand) : M.line =
   M.Instr_at (f 0, M.Pc, target_of a)
 
 
-let instruction (name : string) (operands : string list) : M.line =
-  let r = parse_reg in
+let instruction (name : string) (operands : token list list) : M.line =
+  let r = reg in
   match Hashtbl.find_opt named name, operands with
   | Some (Op op), [ d; a; b ] -> M.Instr (M.Alu (op, r d, r a, r b))
   | Some (Imm op), [ d; a; v ] ->
@@ -160,14 +244,14 @@ let instruction (name : string) (operands : string list) : M.line =
            | Num n -> M.Instr (M.Lui (r d, int_of n land 0xffff))
            | a -> with_imm (fun k -> M.Lui (r d, k)) a)
       | ("ldw" | "ldb" | "stw" | "stb"), [ d; m ] ->
-          let a, off = mem_operand m in
+          let a, off = mem m in
           let s = if name.[2] = 'w' then M.W else M.B in
           with_imm (fun k ->
             if name.[0] = 'l' then M.Load (s, r d, a, k)
             else M.Store (s, r d, a, k)) off
       | "jal", [ d; t ] -> with_pc (fun k -> M.Jal (r d, k)) (operand t)
       | "jalr", [ d; m ] ->
-          let a, off = mem_operand m in
+          let a, off = mem m in
           with_imm (fun k -> M.Jalr (r d, a, k)) off
       | "sys", [ n ] -> with_imm (fun k -> M.Sys k) (operand n)
       (* the pseudo-instructions (la of a number is li's) *)
@@ -192,92 +276,55 @@ let instruction (name : string) (operands : string list) : M.line =
 (* parsing directives *)
 (* ----------------------------------------------------------------*)
 
-(* a string's escapes undone, the inverse of TinyLibMachine.quoted():
- * backslash and n, t or 0, or the character after it as itself
- *
- *     unescape {|a\tb\n\0|}     "a", a tab, "b", a newline, a 0 byte
- *     unescape {|say \"hi\"|}   {|say "hi"|}
- *     unescape {|a\\b \q|}      {|a\b q|}  *)
-let unescape (s : string) : string =
-  let b = Buffer.create (String.length s) in
-  let rec go i =
-    if i < String.length s then
-      if s.[i] = '\\' && i + 1 < String.length s then
-        (Buffer.add_char b
-           (match s.[i + 1] with
-            | 'n' -> '\n' | 't' -> '\t' | '0' -> '\000' | c -> c);
-         go (i + 2))
-      else (Buffer.add_char b s.[i]; go (i + 1)) in
-  go 0; Buffer.contents b
-
 (* .space's and .align's number of bytes (not int_of_string, whose
  * Failure would say neither the file nor the line) *)
-let count (s : string) : int =
-  match number (String.trim s) with
-  | Some n -> int_of n
-  | None -> M.error ("not a number: " ^ String.trim s)
+let count (operands : token list list) : int =
+  match operands with
+  | [ [ Word w ] ] ->
+      (match number w with
+       | Some n -> int_of n
+       | None -> M.error ("not a number: " ^ w))
+  | _ -> M.error "a number expected"
 
-let directive (d : string) (operands : string) : M.line list =
-  match d with
-  | ".word" ->
+let directive (d : string) (operands : token list list) : M.line list =
+  match d, operands with
+  | ".word", _ ->
       List.map (fun a ->
         match operand a with
         | Num n -> M.Word n
         | Sym s -> M.Word_sym s)
-        (String.split_on_char ',' operands)
-  | ".byte" ->
+        operands
+  | ".byte", _ ->
       [ M.Bytes (List.map (fun a ->
           match operand a with
           | Num n -> Int32.to_int n land 0xff
           | Sym _ -> M.error ".byte takes numbers")
-          (String.split_on_char ',' operands)) ]
-  | ".ascii" | ".asciz" ->
-      let a = String.trim operands in
-      if String.length a < 2 || a.[0] <> '"' || a.[String.length a - 1] <> '"'
-      then M.error ("not a string: " ^ a);
-      let s = unescape (String.sub a 1 (String.length a - 2)) in
-      [ M.Ascii (if d = ".asciz" then s ^ "\000" else s) ]
-  | ".space" -> [ M.Space (count operands) ]
-  | ".align" -> [ M.Align (count operands) ]
-  | ".piece" -> [ M.Piece ]
-  | ".text" -> [ M.SectionCode ]
-  | ".data" -> [ M.SectionData ]
-  | _ -> M.error ("unknown directive " ^ d)
+          operands) ]
+  | ".ascii", [ [ Str s ] ] -> [ M.Ascii s ]
+  | ".asciz", [ [ Str s ] ] -> [ M.Ascii (s ^ "\000") ]
+  | (".ascii" | ".asciz"), _ -> M.error (d ^ " takes a string")
+  | ".space", _ -> [ M.Space (count operands) ]
+  | ".align", _ -> [ M.Align (count operands) ]
+  | ".piece", [] -> [ M.Piece ]
+  | ".text", [] -> [ M.SectionCode ]
+  | ".data", [] -> [ M.SectionData ]
+  | _ -> M.error ("unknown directive or operands: " ^ d)
 
 (* ----------------------------------------------------------------*)
 (* parsing entry point *)
 (* ----------------------------------------------------------------*)
 
-(* a line: labels, then an instruction or a directive; ';' starts a comment *)
+(* a line: labels, then an instruction or a directive *)
 let parse (text : string) : M.line list =
-  let text = match String.index_opt text ';' with
-    | Some i when not (String.contains (String.sub text 0 i) '"') ->
-        String.sub text 0 i
-    | _ -> text in
-  let rec go s acc =
-    let s = String.trim s in
-    match String.index_opt s ':' with
-    | Some i when not (String.contains (String.sub s 0 i) ' ')
-                  && not (String.contains (String.sub s 0 i) '"') ->
-        go (String.sub s (i + 1) (String.length s - i - 1))
-          (M.Label (String.sub s 0 i) :: acc)
-    | _ when s = "" -> List.rev acc
-    | _ ->
-        let first c =
-          match String.index_opt s c with
-          | Some i -> i
-          | None -> String.length s in
-        let i = min (first ' ') (first '\t') in
-        let name = String.sub s 0 i
-        and rest = String.sub s i (String.length s - i) in
-        let operands =
-          List.map String.trim
-            (if String.trim rest = "" then []
-             else String.split_on_char ',' rest) in
-        List.rev acc
-        @ (if name.[0] = '.' then directive name rest
-           else [ instruction name operands ]) in
-  go text []
+  let statement = function
+    | [] -> []
+    | Word d :: rest when d.[0] = '.' -> directive d (args rest)
+    | Word name :: rest -> [ instruction name (args rest) ]
+    | _ -> M.error "syntax error" in
+  let rec line labels = function
+    | Word l :: Colon :: rest -> line (M.Label l :: labels) rest
+    | ts -> List.rev labels @ statement ts in
+  line [] (tokens text)
 
 (*****************************************************************************)
 (* The pipeline: read, assemble, write *)

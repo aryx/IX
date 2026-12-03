@@ -9,3 +9,8 @@ type blob = string
  * is a Failure instead. *)
 exception Error of string
 val error : string -> 'a
+
+(* String.split_on_char for a list (see lib_core's Common.mli) *)
+module List_ : sig
+  val split_on : 'a -> 'a list -> 'a list list
+end

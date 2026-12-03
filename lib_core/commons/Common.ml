@@ -14,3 +14,12 @@ type blob = string
 exception Error of string
 
 let error s = raise (Error s)
+
+module List_ = struct
+  let split_on (sep : 'a) (xs : 'a list) : 'a list list =
+    let rec go cur acc = function
+      | [] -> List.rev (List.rev cur :: acc)
+      | x :: rest when x = sep -> go [] (List.rev cur :: acc) rest
+      | x :: rest -> go (x :: cur) acc rest in
+    if xs = [] then [] else go [] [] xs
+end

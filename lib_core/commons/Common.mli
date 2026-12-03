@@ -24,3 +24,12 @@ type blob = string
  * a Failure instead. *)
 exception Error of string
 val error : string -> 'a
+
+(* Extensions of the stdlib's List, as xix's Common has them. [split_on
+ * sep xs] is String.split_on_char for a list: the elements between each
+ * sep, and [] for [] (not [[]]):
+ *
+ *     split_on 0 [ 1; 2; 0; 3 ]     [ [ 1; 2 ]; [ 3 ] ] *)
+module List_ : sig
+  val split_on : 'a -> 'a list -> 'a list list
+end

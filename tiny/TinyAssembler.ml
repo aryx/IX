@@ -6,6 +6,7 @@
 module M = TinyLibMachine
 module E = TinyLibExecutable
 module TSys = TinyLibSystem
+open Common
 
 (* what tiny-as asks for: its file read, its object written *)
 type caps = < Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr >
@@ -100,21 +101,8 @@ let tokens (s : string) : token list =
 (* Parsing *)
 (*****************************************************************************)
 
-(* [split_on sep xs]: String.split_on_char for a list, the elements
- * between each sep; [] gives [] (not [[]]), a line with no operands
- *
- *     split_on Comma [ Word "r1"; Comma; Word "4"; Lparen; Word "sp";
- *                      Rparen ]
- *     [ [ Word "r1" ]; [ Word "4"; Lparen; Word "sp"; Rparen ] ] *)
-let split_on (sep : 'a) (xs : 'a list) : 'a list list =
-  let rec go cur acc = function
-    | [] -> List.rev (List.rev cur :: acc)
-    | x :: rest when x = sep -> go [] (List.rev cur :: acc) rest
-    | x :: rest -> go (x :: cur) acc rest in
-  if xs = [] then [] else go [] [] xs
-
 (* an instruction's or a directive's operands *)
-let args (ts : token list) : token list list = split_on Comma ts
+let args (ts : token list) : token list list = List_.split_on Comma ts
 
 (* ----------------------------------------------------------------*)
 (* parsing integers *)

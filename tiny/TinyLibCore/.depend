@@ -3,7 +3,7 @@ Buffer.o: Bytes.tmi Stdlib.tmi String.tmi Buffer.mli
 Bytes.o: Stdlib.tmi Bytes.mli
 Chan.o: Fpath.tmi Stdlib.tmi Chan.mli
 Char.o: Stdlib.tmi Char.mli
-Common.o: Stdlib.tmi Common.mli
+Common.o: List.tmi Stdlib.tmi Common.mli
 Exit.o: Stdlib.tmi Exit.mli
 Filename.o: Stdlib.tmi String.tmi Filename.mli
 Fpath_.o: Fpath.tmi List.tmi Stdlib.tmi Fpath_.mli

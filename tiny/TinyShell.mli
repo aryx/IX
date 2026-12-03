@@ -105,23 +105,22 @@
  * implementation file per side.
  *
  * exercises:
- * What is dropped above makes good exercises, roughly in that order.
- * Here is one more, which rc does not have: make > a transaction. The
- * output is written to a new file beside the target and renamed over
- * it only when the command succeeds (TinyLibSystem.rename(), as
- * tiny-vcs writes its head). Then sort f > f sorts f instead of
- * emptying it (> truncates f before sort reads it, which is why sponge
- * exists), and a command that fails leaves the old file, not half a
- * new one that looks whole. The price is that the output appears only
- * at the end (no tail -f on a log), that a hard link to the file keeps
- * the old one, and that devices, >> and >[2] must be left as they are.
- * There are two more, in the direction that Tcl and es took. First, a
- * block as a value (its text), with if, while, for and fn as builtins
- * over blocks; then a function is just a variable (fn#f), and eval,
- * whatis, switch and functions in the environment come almost for
- * free.
- * Second, $status as a list: a|b|c would give (1 '' 3) rather than
- * rc's string 1|3.
+ * - what is dropped above, roughly in that order;
+ * - > as a transaction, which rc does not have: the output is written
+ *   to a new file beside the target, renamed over it only when the
+ *   command succeeds (TinyLibSystem.rename(), as tiny-vcs writes its
+ *   head). Then sort f > f sorts f instead of emptying it (> truncates
+ *   f before sort reads it, which is why sponge exists), and a command
+ *   that fails leaves the old file, not half a new one that looks
+ *   whole. The price: the output appears only at the end (no tail -f on
+ *   a log), a hard link to the file keeps the old one, and devices, >>
+ *   and >[2] must be left as they are;
+ * - a block as a value (its text), in the direction that Tcl and es
+ *   took, with if, while, for and fn as builtins over blocks: then a
+ *   function is just a variable (fn#f), and eval, whatis, switch and
+ *   functions in the environment come almost for free;
+ * - $status as a list, also es's direction: a|b|c would give (1 '' 3)
+ *   rather than rc's string 1|3.
  *
  * others:
  * xv6's sh.c is the other shell written to be read: about 500 lines of

@@ -2,6 +2,7 @@
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt. *)
 
 (* See TinyTroff.mli *)
+open Common
 open Model
 
 (* strings joined (TinyLibCore's String.concat, two by two) *)

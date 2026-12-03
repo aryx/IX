@@ -88,7 +88,7 @@ local skeletons = import '../../skeletons.libsonnet';
       summary: "HTML as www reads it: a tag's meaning a row, the stack's top saying how the next word looks.",
       important: [{ at: 'comment:"The meaning of each tag is a row in a table"', say: 'the idea: no tree, no style sheet', weight: 3 }],
     },
-    'Url.ml': { digest: 'ae2aa0735b39',
+    'Url.ml': { digest: '15ab2d57c521',
       summary: "Addresses: what was typed as a full one (a title Wikipedia's, ?words a search), where a link goes.",
       important: [
         { at: 'def:absolute', say: 'a title, a name with a dot, ?words', weight: 2 },

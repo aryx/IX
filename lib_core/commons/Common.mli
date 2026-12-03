@@ -33,3 +33,9 @@ val error : string -> 'a
 module List_ : sig
   val split_on : 'a -> 'a list -> 'a list list
 end
+
+(* String_, as String_.mli: tiny/'s programs open Common and find it
+ * there, TinyLibCore's String_ being in its Common *)
+module String_ : sig
+  val drop_prefix : string -> int -> string
+end

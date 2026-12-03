@@ -2,6 +2,7 @@
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt. *)
 
 (* See Sheet.mli *)
+open Common
 module P = TinyLibPlayground
 open Model
 

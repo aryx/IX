@@ -7,8 +7,8 @@
  * - Printf (what tiny-ml's reading of a format calls: see Printf.mli);
  * - Marshal (OCaml's format, in the runtime);
  * - Hashtbl;
- * - ix's Common, String_, Sha1, Fpath, Fpath_ and Exit (from lib_core
- *   and lib_crypto, which the tools name);
+ * - ix's Common (its List_ and String_ in it), Sha1, Fpath, Fpath_ and
+ *   Exit (from lib_core and lib_crypto, which the tools name);
  * - In_channel, Out_channel and Chan, for a file read or written (Chan
  *   comes from lib_core);
  * - Logs, for a program's messages, by level.
@@ -28,8 +28,8 @@
  *
  *     Stdlib  Char  Seq  List  String  Bytes  Array  Option  Int32
  *        Int64  Filename  Buffer  Printf  Marshal  Hashtbl  Common
- *        String_  Sha1  Fpath  Fpath_  Exit  In_channel  Out_channel
- *        Chan  Logs
+ *        Sha1  Fpath  Fpath_  Exit  In_channel  Out_channel  Chan
+ *        Logs
  *     (each module comes after the ones it uses: Sha1, for example,
  *     uses String and Char)
  *

@@ -5,6 +5,8 @@
  * tests/TinyMachine_test.sh, on v0's kernel and tests/TinyMachine_tests/
  *)
 
+open Common
+
 let usage = {|usage: tiny-machine [-l | -d disk [-d disk] | -window | -rate n | -date n
          | -seed n | -prof file | -screen ppm | -audio wav | -events file
          | -net dir | -net-trace | -net-lose n | -net-out | -net-forward h:m

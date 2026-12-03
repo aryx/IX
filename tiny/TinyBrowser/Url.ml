@@ -7,6 +7,8 @@
 (* Addresses *)
 (*****************************************************************************)
 
+open Common
+
 type url = string
 
 let fragment (url : url) : url * string option =

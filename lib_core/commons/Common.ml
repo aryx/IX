@@ -23,3 +23,8 @@ module List_ = struct
       | x :: rest -> go (x :: cur) acc rest in
     if xs = [] then [] else go [] [] xs
 end
+
+module String_ = struct
+  let drop_prefix (s : string) (n : int) : string =
+    if n >= String.length s then "" else String.sub s n (String.length s - n)
+end

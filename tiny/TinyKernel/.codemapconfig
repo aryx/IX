@@ -284,7 +284,7 @@ local kernel_color = '#c03030';
         { at: 'def:speak', weight: 2 },
       ],
     },
-    'KIO.ml': { digest: '9f31f2079e74',
+    'KIO.ml': { digest: '8e89f81946af',
       summary: "Reads and writes, by kind of file: a node, a pipe, the console, the screen, a link, a call, a voice, a trace.",
       capitals: [
         { at: 'def:read', say: 'Some n, or None: the call waits and is tried again' },

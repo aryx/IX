@@ -23,4 +23,3 @@ Seq.o: Stdlib.tmi Seq.mli
 Sha1.o: Char.tmi Stdlib.tmi String.tmi Sha1.mli
 Stdlib.o: Stdlib.mli
 String.o: Char.tmi Stdlib.tmi String.mli
-String_.o: Stdlib.tmi String.tmi String_.mli

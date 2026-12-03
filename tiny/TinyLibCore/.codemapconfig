@@ -17,7 +17,7 @@ local mli(summary, digest, capital, say) = {
   generated: { by: 'claude-opus-5-5', on: '2026-11-04' },
   summary: "tiny-ml's standard library: OCaml's modules as a tiny program names them, subsets OCaml checks, in tiny-ml's ML.",
   files: {
-    'Stdlib.mli': { digest: '24c20fa37aee',
+    'Stdlib.mli': { digest: '275efa7e7d4a',
       summary: "The library's plan: Stdlib open in every unit, then the modules in order; each a subset of OCaml's, OCaml-checked.",
       capitals: [
         { at: 'comment:"the standard library of tiny-ml"', say: 'one source, two compilers: OCaml and tiny-ml' },
@@ -177,8 +177,8 @@ local mli(summary, digest, capital, say) = {
       related: ['../TinyVCS.ml', '../runtime/ml/ml.c'],
     },
     'Sha1.ml': { digest: 'ed152dedeaa4', summary: "Sha1: the runtime's SHA-1 named, reads over its context." },
-    'Common.mli': { digest: '72d3ecf39a77', summary: "Common, lib_core/commons/'s subset: the ||| of an option and a default." },
-    'Common.ml': { digest: '2758fe83d34d', summary: 'Common: |||, one line.' },
+    'Common.mli': { digest: 'dae6de845d1f', summary: "Common, lib_core/commons/'s subset: the ||| of an option and a default." },
+    'Common.ml': { digest: '94bf9a0209fb', summary: 'Common: |||, one line.' },
     // the system's side: lib_core's modules that TinyLibSystem.mli names
     'Exit.mli': mli("Exit, lib_core/commons/'s subset: how a program ends, as the value its main returns to TinyLibSystem.main.", '69ed7eb7dabe', 'type:t', 'OK, Err said after the name, Code'),
     'Exit.ml': { digest: '2d4763117b05', summary: 'Exit: the type and the exception, no code.' },

@@ -24,7 +24,7 @@ link_tm() {
   done
   $TL -raw -o $out "${objs[@]}"
 }
-CORE="Stdlib Char Seq List String Bytes Array Option Fun Int32 Int64 Filename Buffer Printf Marshal Hashtbl Common String_ Sha1 Fpath Fpath_ Exit In_channel Out_channel Chan Logs"
+CORE="Stdlib Char Seq List String Bytes Array Option Fun Int32 Int64 Filename Buffer Printf Marshal Hashtbl Common Sha1 Fpath Fpath_ Exit In_channel Out_channel Chan Logs"
 ml_lib() {
   local dir=$1 m
   mkdir -p $dir

@@ -11,7 +11,7 @@ local skeletons = import '../../skeletons.libsonnet';
   generated: { by: 'claude-opus-5-5', on: '2026-11-04' },
   summary: "tiny-machine, TinyMachine.ml, and its parts: a CPU designed to teach, the devices a kernel needs, the wire's other end, its host programs.",
   files: {
-    'TinyMachine.ml': { digest: '3b00dd5c903c',
+    'TinyMachine.ml': { digest: '608ff88869a5',
       summary: "tiny-machine: the host around TinyMachineDevices' machine: console, window, disk file, net peer, cores.",
       capitals: [{ at: 'def:run', say: "the host's side: devices given, the machine ticked" }],
       important: [

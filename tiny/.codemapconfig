@@ -200,7 +200,7 @@ local prog(name, file, core) = chain(name, [
     'TinyUtilities.mli': { digest: 'a61a67c806b9',
       summary: "One executable, many names: filters over pieces and walkers as one fold, each written once.",
     },
-    'TinyTroff.ml': { digest: '1732baf59379',
+    'TinyTroff.ml': { digest: '286d0f5bd1e1',
       summary: "tiny-troff: an office page or Markdown as text, HTML or PDF, read by the office's own functions.",
       important: [
         { at: 'def:in_order', say: 'the parts in reading order: top, then left', weight: 2 },

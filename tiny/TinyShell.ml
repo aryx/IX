@@ -484,6 +484,27 @@ let code (s : TSys.status) : int =
     | Some n when n > 0 -> n
     | _ -> 1
 
+(* rc's status of a pipe from its stages' statuses: a|b|c is (a|b)|c,
+ * where a|b's is what a child that ran it would exit with, its first
+ * number. So 1|2|3 is 1|3 *)
+let pipe_status (statuses : TSys.status list) : TSys.status =
+  let exited s = let n = code s in if n = 0 then "" else string_of_int n in
+  let piped acc s =
+    match acc with None -> Some s | Some a -> Some (exited a ^ "|" ^ s) in
+  Option.get (List.fold_left piped None statuses)
+
+(* -e: a failure ends the shell, outside a condition *)
+let eflag = ref false
+
+(* [check e]: after a command's status is set, once the fds are back (a
+ * 2> would take the message): -v says a failure, -e ends on one *)
+let check (e : bool) : unit =
+  let s = status () in
+  if not (truth s) then begin
+    Logs.info (fun m -> m "status %s" s);
+    if !eflag && e then raise (Exits s)
+  end
+
 (* the end of the shell, or of a child, by a status *)
 let ending (s : TSys.status) : Exit.t =
   match code s with 0 -> Exit.OK | n -> Exit.Code n
@@ -586,20 +607,14 @@ let into (caps : < Cap.fork; Cap.stderr; .. >) (w : TSys.fd) (r : TSys.fd)
 (*****************************************************************************)
 
 let background : TSys.pid list ref = ref []
-let eflag = ref false
 
-(* a|b|c's stages, left to right: the tree is Pipe (Pipe (a, b), c) *)
-let rec stages (c : cmd) (acc : cmd list) : cmd list =
-  match c with Pipe (a, b) -> stages a (b :: acc) | c -> c :: acc
-
-(* rc's status of a pipe from its stages' statuses: a|b|c is (a|b)|c,
- * where a|b's is what a child that ran it would exit with, its first
- * number. So 1|2|3 is 1|3 *)
-let pipe_status (statuses : string list) : string =
-  let exited s = let n = code s in if n = 0 then "" else string_of_int n in
-  let join acc s =
-    match acc with None -> Some s | Some a -> Some (exited a ^ "|" ^ s) in
-  Option.get (List.fold_left join None statuses)
+(* Where a simple command's program runs. Waited: in a child, started
+ * (spawned or forked) while the shell waits for it, as for a command
+ * typed. In_place: instead of the current process, exec'd without a
+ * fork, when that process is a child shell with nothing left to do
+ * (child, for a pipe's stage, & or @), as rc does: one process instead
+ * of a child of the child that this one would only wait for *)
+type exec_mode = Waited | In_place
 
 (* [run caps e c]: c run; e, whether -e applies here: not in a
  * condition *)
@@ -611,7 +626,7 @@ let rec run (caps : < caps; .. >) (e : bool) (c : cmd) : unit =
       let argv : value = words ws in
       (* -v: its words as they run (rc's -x) *)
       Logs.info (fun m -> m "run %s" (flat argv));
-      with_fds caps (redirs caps rs) (fun () -> command caps false argv);
+      with_fds caps (redirs caps rs) (fun () -> command caps Waited argv);
       check e
   | Empty -> ()
   | Seq (a, b) -> run a; run b
@@ -653,7 +668,12 @@ let rec run (caps : < caps; .. >) (e : bool) (c : cmd) : unit =
  * not seven (TinyShell.mli's archi:).
  * old: a|b|c, the tree Pipe (Pipe (a, b), c), ran a|b in a child
  * shell, which forked for a and for b, and so on to the left *)
-and pipeline (caps : < caps; .. >) (e : bool) (c : cmd) : string list =
+and pipeline (caps : < caps; .. >) (e : bool) (c : cmd)
+    : TSys.status list =
+  (* a|b|c's stages, left to right: the tree is Pipe (Pipe (a, b), c) *)
+  let rec stages (c : cmd) (acc : cmd list) : cmd list =
+    match c with Pipe (a, b) -> stages a (b :: acc) | c -> c :: acc
+  in
   let saved = Option.get (TSys.save 0) in
   let pids = ref [] in
   let rec go = function
@@ -685,21 +705,11 @@ and child (caps : < caps; .. >) (e : bool) (c : cmd) : unit =
   | Simple (ws, rs) ->
       let argv = words caps ws in
       Logs.info (fun m -> m "run %s" (flat argv));
-      with_fds caps (redirs caps rs) (fun () -> command caps true argv)
+      with_fds caps (redirs caps rs) (fun () -> command caps In_place argv)
   | c -> run caps e c
 
-(* [check e]: after a command's status is set, once the fds are back (a
- * 2> would take the message): -v says a failure, -e ends on one *)
-and check (e : bool) : unit =
-  let s = status () in
-  if not (truth s) then begin
-    Logs.info (fun m -> m "status %s" s);
-    if !eflag && e then raise (Exits s)
-  end
-
-(* inplace: in a child with nothing left to do, a program is exec'd
- * without a fork *)
-and command (caps : < caps; .. >) (inplace : bool) (argv : string list)
+(* [command caps mode argv]: a builtin, a function or a program *)
+and command (caps : < caps; .. >) (mode : exec_mode) (argv : string list)
     : unit =
   match argv with
   | [] -> ()
@@ -723,8 +733,10 @@ and command (caps : < caps; .. >) (inplace : bool) (argv : string list)
   | [ "wait" ] ->
       List.iter (fun pid -> set_status (wait caps pid)) (List.rev !background);
       background := []
-  | _ when inplace -> exec caps argv
-  | _ -> set_status (wait caps (launch caps argv))
+  | _ ->
+      (match mode with
+       | In_place -> exec caps argv
+       | Waited -> set_status (wait caps (launch caps argv)))
 
 (* A program started in a child, its pid.
  *

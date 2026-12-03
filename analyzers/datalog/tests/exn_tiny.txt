@@ -19,7 +19,7 @@ tiny/TinyMachine/TinyMachine: TinyMachine.ml: the toplevel may let Not_found esc
 tiny/TinyMachine/TinyMachine: TinyMachine.ml: the toplevel may let Unix.Unix_error escape, raised in TinyMachine.run
 tiny/TinyMachine/TinyMachineFetch: TinyMachineFetch.ml: the toplevel may let Zlib.Corrupt escape
 tiny/TinyMachine/TinyMachineWindow: TinyMachineWindow.ml: the toplevel may let Failure escape, raised in TinyMachineWindow:fun at line 9
-tiny/TinyShell: TinyShell.ml: the toplevel may let Not_found escape, raised in TinyShell.pipeline, TinyShell:fun at line 705
+tiny/TinyShell: TinyShell.ml: the toplevel may let Not_found escape, raised in TinyShell.pipeline, TinyShell:fun at line 708
 tiny/TinyShell: TinyShell.ml: the toplevel may let Unix.Unix_error escape, raised in TinyShell.with_fds, TinyShell.pipeline
 tiny/TinyVCS: TinyVCS.ml: the toplevel may let Not_found escape, raised in TinyVCS.copy
 vcs: TinyVCS.ml: the toplevel may let Not_found escape, raised in TinyVCS.copy

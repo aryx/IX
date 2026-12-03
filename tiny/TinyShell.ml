@@ -441,6 +441,11 @@ let join (a : value) (b : value) : value =
  * writes as a $ and a double quote before the name) *)
 let flat (v : value) : string = String.concat " " v
 
+(* a value in the environment, which holds strings: rc's way, its words
+ * separated by \001 (a word may hold a space), and read back *)
+let to_env (v : value) : string = String.concat "\001" v
+let of_env (s : string) : value = String.split_on_char '\001' s
+
 (*****************************************************************************)
 (* Variables and statuses *)
 (*****************************************************************************)
@@ -513,10 +518,10 @@ let fork (caps : < Cap.fork; Cap.stderr; .. >) (f : unit -> unit)
       TSys.exit caps (ending st)
   | Some pid -> pid
 
-(* lists, rc's way: joined by \001 *)
+(* the variables, for a program run *)
 let environment () : string list =
   Hashtbl.fold (fun x v acc ->
-    if x = "*" then acc else (x ^ "=" ^ String.concat "\001" v) :: acc)
+    if x = "*" then acc else (x ^ "=" ^ to_env v) :: acc)
     vars []
 
 (* the files a command's name can be: itself with a /, else in $PATH *)
@@ -856,7 +861,7 @@ let start (caps : < caps; Cap.stdin; Cap.signal; Cap.env; .. >)
 
   (* the environment, with rc's lists split back *)
   TSys.environment caps
-  |> List.iter (fun (k, v) -> set k (String.split_on_char '\001' v));
+  |> List.iter (fun (k, v) -> set k (of_env v));
   set "pid" [ string_of_int (TSys.getpid caps) ];
 
   (* the flags *)

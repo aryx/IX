@@ -1,11 +1,12 @@
 (* The system interface for the programs that run on two systems, the
- * host and tiny-machine. The tools use it: the shell, the utilities,
- * the compilers, the assembler and the linker, the build system, the
- * version control, the database, the line editor and the profiler. The
- * window's programs use it too, through TinyLibGUI: the editor, the
+ * host (Linux, macOS) and tiny-machine. The tools use it: the shell,
+ * the utilities, the compilers, the assembler and the linker, the build system,
+ * the version control, the database, the line editor and the profiler.
+ * The window's programs use it too, through TinyLibGUI: the editor, the
  * office, the browser, the games. Such a program's files use only this
- * module and the pure functions of the standard library. The interface
- * has four implementations, one per directory under TinyLibSystem/
+ * module and the pure functions of the standard library.
+ *
+ * The interface has four implementations, one per directory under TinyLibSystem/
  * (its README.md says more):
  *
  *        TinyShell.ml, ...                 user/office.ml, ...
@@ -132,6 +133,9 @@ val environment : < Cap.env; .. > -> (string * string) list
  * where it runs. *)
 val getpid : < Cap.env; .. > -> pid
 
+(* [seed] is the machine's seed, or the clock when there is none. *)
+val seed : < Cap.random; .. > -> int
+
 (*****************************************************************************)
 (* The terminal *)
 (*****************************************************************************)
@@ -246,9 +250,6 @@ val sleep : < Cap.clock; .. > -> milliseconds -> unit
 (* [millis] is for durations; it counts from some start (on tiny-kernel,
  * from the boot, by ticks of 2.5 ms). *)
 val millis : < Cap.clock; .. > -> milliseconds
-
-(* [seed] is the machine's seed, or the clock when there is none. *)
-val seed : < Cap.random; .. > -> int
 
 (*****************************************************************************)
 (* Descriptors *)

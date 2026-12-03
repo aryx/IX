@@ -186,6 +186,6 @@
  * in the menu kills the shells. On the host, OCaml only type-checks it,
  * because boxes exist only on tiny-kernel. *)
 val main :
-  < Cap.draw; Cap.mouse; Cap.keyboard; Cap.pipe; Cap.forkew; Cap.kill;
-    .. > ->
+  < Cap.draw; Cap.mouse; Cap.keyboard; Cap.stdout; Cap.stderr; Cap.pipe;
+    Cap.forkew; Cap.kill; .. > ->
   string array -> Exit.t

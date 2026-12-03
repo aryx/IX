@@ -13,7 +13,7 @@
 module TSys = TinyLibSystem
 
 let say caps s =
-  TSys.write TSys.fd_stdout
+  TSys.print caps
     ("procsml " ^ string_of_int (TSys.getpid caps) ^ ": " ^ s ^ "\n")
 
 let () =
@@ -21,13 +21,13 @@ let () =
       let r, w = TSys.pipe caps in
       match TSys.fork caps with
       | None ->
-          TSys.dup2 w TSys.fd_stdout;
+          TSys.dup2 w (TSys.fd_stdout caps);
           TSys.close r;
           TSys.close w;
           let why =
             TSys.exec caps (Fpath.v "/bin/echo")
               [ "echo"; "hello,"; "through"; "a"; "pipe" ] [] in
-          TSys.write TSys.fd_stderr ("procsml: /bin/echo: " ^ why ^ "\n");
+          TSys.eprint caps ("procsml: /bin/echo: " ^ why ^ "\n");
           Exit.Code 1
       | Some pid ->
           say caps ("child " ^ string_of_int pid ^ " forked");

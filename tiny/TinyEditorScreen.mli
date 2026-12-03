@@ -159,6 +159,6 @@ val say : editor -> string -> unit
 (* The program emacs file. It writes the file on each save and prints
  * the usage when argv does not name a file. *)
 val main :
-  < Cap.open_in; Cap.open_out; Cap.stderr; Cap.clock; Cap.draw;
-    Cap.mouse; Cap.keyboard; .. > ->
+  < Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr; Cap.clock;
+    Cap.draw; Cap.mouse; Cap.keyboard; .. > ->
   string array -> Exit.t

@@ -55,8 +55,8 @@
 let fd_stdin _caps = 0
 (* its number, for read_line and stdin, which need no Cap.keyboard *)
 let n_stdin = 0
-let fd_stdout = 1
-let fd_stderr = 2
+let fd_stdout _caps = 1
+let fd_stderr _caps = 2
 let fd_draw _caps = 3
 let fd_mouse _caps = 4
 
@@ -116,7 +116,7 @@ type milliseconds = int
 let main name f =
   let said m =
     u_flush ();
-    ignore (u_write fd_stderr (name ^ ": " ^ m ^ "\n"));
+    ignore (u_write (fd_stderr ()) (name ^ ": " ^ m ^ "\n"));
     1 in
   (* Logs' messages said as an error is *)
   Logs.set_reporter (fun _ m -> ignore (said m));
@@ -146,7 +146,7 @@ let getpid _caps = u_getpid ()
 (*****************************************************************************)
 
 let print _caps s = print_string s
-let eprint _caps s = ignore (u_write fd_stderr s)
+let eprint caps s = ignore (u_write (fd_stderr caps) s)
 let flush _caps = u_flush ()
 
 (* what was read of the input and is not yet a line given *)
@@ -487,11 +487,11 @@ let spawn _caps file argv =
   let p = u_spawn (str file) argv (hidden ()) in
   if p < 0 then None else Some p
 
-let exit _caps e =
+let exit caps e =
   exit
     (match e with
      | Exit.OK -> 0
-     | Exit.Err m -> ignore (u_write fd_stderr (m ^ "\n")); 1
+     | Exit.Err m -> ignore (u_write (fd_stderr caps) (m ^ "\n")); 1
      | Exit.Code n -> n)
 
 (*****************************************************************************)

@@ -626,8 +626,8 @@ let main caps argv =
          | None ->
              (match pipe with
               | Some (r, w) ->
-                  TSys.dup2 w TSys.fd_stdout;
-                  TSys.dup2 w TSys.fd_stderr;
+                  TSys.dup2 w (TSys.fd_stdout caps);
+                  TSys.dup2 w (TSys.fd_stderr caps);
                   TSys.close w;
                   TSys.close r
               | None -> ());

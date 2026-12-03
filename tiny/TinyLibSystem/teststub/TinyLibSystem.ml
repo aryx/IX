@@ -74,8 +74,8 @@ let seed _ = 0
 (* descriptors: the drawing kept; a wait ends at once on the keys,
  * whose read is their end *)
 let fd_stdin _ = 0
-let fd_stdout = 1
-let fd_stderr = 2
+let fd_stdout _ = 1
+let fd_stderr _ = 2
 let fd_draw _ = 3
 let fd_mouse _ = 4
 let ready _ _ = Some 0 (* fd_stdin's number *)

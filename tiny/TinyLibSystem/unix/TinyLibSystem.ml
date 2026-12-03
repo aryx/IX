@@ -188,8 +188,8 @@ let seed (_ : < Cap.random; .. >) : int = not_here "seed"
 (*****************************************************************************)
 
 let fd_stdin (_ : < Cap.keyboard; .. >) : fd = 0
-let fd_stdout = 1
-let fd_stderr = 2
+let fd_stdout (_ : < Cap.stdout; .. >) : fd = 1
+let fd_stderr (_ : < Cap.stderr; .. >) : fd = 2
 let fd_draw (_ : < Cap.draw; .. >) : fd = 3
 let fd_mouse (_ : < Cap.mouse; .. >) : fd = 4
 

@@ -289,7 +289,8 @@ type 'm canvas = {
  * first differing character, and a polygon or an ellipse uncovered in
  * part is redrawn whole. The console is raw meanwhile, so ^C is a key. *)
 val run_canvas :
-  < Cap.clock; Cap.draw; Cap.mouse; Cap.keyboard; .. > -> 'm canvas -> unit
+  < Cap.clock; Cap.draw; Cap.mouse; Cap.keyboard; Cap.stdout; .. > ->
+  'm canvas -> unit
 
 (* [repaint shown now] is what [run_canvas] does after each change:
  * the picture [now] drawn where it differs from [shown], on image 0.
@@ -298,7 +299,7 @@ val repaint :
   < Cap.draw; .. > ->
   TinyLibPlayground.shape list -> TinyLibPlayground.shape list -> unit
 
-(* The window's size. Inside tiny-windows, it is the answer to an ENQ;
- * with no answer within half a second, it is the whole screen of the
- * console. *)
-val window_size : < Cap.clock; Cap.mouse; .. > -> int * int
+(* The window's size. Inside tiny-windows, it is the answer to an ENQ
+ * (written to stdout); with no answer within half a second, it is the
+ * whole screen of the console. *)
+val window_size : < Cap.clock; Cap.mouse; Cap.stdout; .. > -> int * int

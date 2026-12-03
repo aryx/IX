@@ -444,7 +444,7 @@ type 'm canvas = {
  * (width, height) with the buttons -1; on the console no one answers in
  * half a second, and the window is the screen *)
 let window_size caps =
-  TSys.write TSys.fd_stdout "\005";
+  TSys.write (TSys.fd_stdout caps) "\005";
   let until = TSys.millis caps + 500 in
   let rec answer () =
     if TSys.ready [ TSys.fd_mouse caps ] (Some until) = None then

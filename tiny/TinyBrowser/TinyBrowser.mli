@@ -128,13 +128,13 @@
  * in the window and reading its keys and mouse, waiting for the window's size,
  * dialing the wire, keeping a download, and running a helper. *)
 val browse :
-  < Cap.draw; Cap.mouse; Cap.keyboard; Cap.clock; Cap.network;
-    Cap.open_out; Cap.fork; Cap.exec; .. > ->
+  < Cap.draw; Cap.mouse; Cap.keyboard; Cap.stdout; Cap.clock;
+    Cap.network; Cap.open_out; Cap.fork; Cap.exec; .. > ->
   string -> unit
 
 (* [main caps argv] is the program, run as "www address" or "www words".
  * It shows the page at the address, or searches for the words. *)
 val main :
-  < Cap.draw; Cap.mouse; Cap.keyboard; Cap.clock; Cap.network;
-    Cap.open_out; Cap.fork; Cap.exec; Cap.stderr; .. > ->
+  < Cap.draw; Cap.mouse; Cap.keyboard; Cap.stdout; Cap.stderr; Cap.clock;
+    Cap.network; Cap.open_out; Cap.fork; Cap.exec; .. > ->
   string array -> Exit.t

@@ -361,8 +361,8 @@ let create (caps : < Cap.draw; Cap.mouse; Cap.pipe; Cap.fork; Cap.exec; .. >)
           (* the shell: the window's ends its 0 to 4, the others (ours,
            * the other windows') TinyLibSystem's, closed by exec *)
           TSys.dup2 kr (TSys.fd_stdin caps);
-          TSys.dup2 pw TSys.fd_stdout;
-          TSys.dup2 pw TSys.fd_stderr;
+          TSys.dup2 pw (TSys.fd_stdout caps);
+          TSys.dup2 pw (TSys.fd_stderr caps);
           TSys.dup2 dw (TSys.fd_draw caps);
           TSys.dup2 mr (TSys.fd_mouse caps);
           ignore (TSys.exec caps (Fpath.v "/bin/sh") [ "/bin/sh" ] []);

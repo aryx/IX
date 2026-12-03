@@ -252,15 +252,18 @@ val seed : < Cap.random; .. > -> int
  * tiny-kernel's or the host's (TinyLibSystem/sdl/); without a window
  * they are not open. The window's three are given by their
  * capabilities, Cap.draw, Cap.mouse and Cap.keyboard, so that a function
- * that draws or reads keys says so in its type (old: constants, as
- * fd_stdout, which TSys.print's Cap.stdout covers); the descriptor given
- * is then held, as any open file's. The keys are the descriptor of
- * stdin, but read as a window's keys, under Cap.keyboard as m-ix's
- * Keyboard reads /dev/cons; TSys.stdin() and read_line() read it as lines,
- * under Cap.stdin. *)
+ * that draws or reads keys says so in its type (old: constants); the
+ * descriptor given is then held, as any open file's. The keys are the
+ * descriptor of stdin, but read as a window's keys, under Cap.keyboard
+ * as m-ix's Keyboard reads /dev/cons; TSys.stdin() and read_line() read
+ * it as lines, under Cap.stdin. fd_stdout and fd_stderr take Cap.stdout
+ * and Cap.stderr, as print() and eprint() do (old: constants, the
+ * number written without a capability): they are for a child's
+ * plumbing (its output made a pipe's, by dup2) and an unbuffered byte;
+ * text goes through print() and eprint(). *)
 val fd_stdin : < Cap.keyboard; .. > -> fd
-val fd_stdout : fd
-val fd_stderr : fd
+val fd_stdout : < Cap.stdout; .. > -> fd
+val fd_stderr : < Cap.stderr; .. > -> fd
 val fd_draw : < Cap.draw; .. > -> fd
 val fd_mouse : < Cap.mouse; .. > -> fd
 

@@ -14,20 +14,20 @@
 module TSys = TinyLibSystem
 
 (* what comes, to the other end's end *)
-let rec copy fd =
+let rec copy caps fd =
   let s = TSys.read fd 1024 in
-  if s <> "" then (TSys.write TSys.fd_stdout s; copy fd)
+  if s <> "" then (TSys.print caps s; TSys.flush caps; copy caps fd)
 
 let () =
   TSys.main "fetchml" (fun caps argv ->
       if Array.length argv < 2 then (
-        TSys.write TSys.fd_stderr "usage: fetchml name [address]\n";
+        TSys.eprint caps "usage: fetchml name [address]\n";
         Exit.Code 1)
       else begin
         let address = if Array.length argv > 2 then argv.(2) else "10.0.0.1" in
         let fd = TSys.dial caps address 70 in
         TSys.write fd (argv.(1) ^ "\r\n");
-        copy fd;
+        copy caps fd;
         TSys.close fd;
         Exit.OK
       end)

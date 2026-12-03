@@ -133,7 +133,7 @@ local prog(name, file, core) = chain(name, [
       ],
       related: ['user/emacs.ml', 'tests/TinyEditorScreen_test.sh', '../editors/emacs/'],
     },
-    'TinyEditorScreen.mli': { digest: '001839d4df96',
+    'TinyEditorScreen.mli': { digest: 'd7c46085947c',
       summary: 'The screen editor as a state and the keys that change it, with no system under it.',
     },
     'TinyVCS.ml': { digest: '14fc3450bc04',
@@ -244,7 +244,7 @@ local prog(name, file, core) = chain(name, [
     'TinyProfiler.mli': { digest: 'bc58db2d1f9d',
       summary: "Where a program's instructions went, by function, and why counting beats sampling here.",
     },
-    'TinyDebugger.ml': { digest: 'c2caa171a4f3',
+    'TinyDebugger.ml': { digest: '427e6522803b',
       summary: "debug: a program stopped and resumed by text lines on trace(pid), the kernel keeping breakpoints; gdb's letters.",
       capitals: [{ at: 'def:command', say: "a command: a line to the kernel's trace, a line back" }],
       important: [
@@ -312,7 +312,7 @@ local prog(name, file, core) = chain(name, [
         { at: 'def:run', say: 'the loop every game is given' },
       ],
     },
-    'TinyLibGUI.ml': { digest: 'b064e47ec317',
+    'TinyLibGUI.ml': { digest: '4dcaf3b10415',
       summary: "The tiny GUI: widgets made again from each model, laid out in two passes; menus; run_canvas for whole windows.",
       important: [
         { at: 'type:widget', weight: 2 },
@@ -325,7 +325,7 @@ local prog(name, file, core) = chain(name, [
         { at: 'def:run_canvas', weight: 3 },
       ],
     },
-    'TinyLibGUI.mli': { digest: 'd6427471a13f',
+    'TinyLibGUI.mli': { digest: '94e005769879',
       summary: 'An interface is a value computed from the model, with the messages it sends back: no widget has a name.',
       capitals: [
         { at: 'type:gui', say: 'init, view, update, key: a program with buttons' },
@@ -333,7 +333,7 @@ local prog(name, file, core) = chain(name, [
         { at: 'def:run_canvas', say: 'a program that draws its whole window' },
       ],
     },
-    'TinyLibSystem.mli': { digest: '92d8661c556d',
+    'TinyLibSystem.mli': { digest: 'ed9a819c7ca7',
       summary: "What a tool asks of its system, cut to tiny-kernel's: one interface, a file for each system (TinyLibSystem/).",
       capitals: [
         { at: 'def:exec', say: 'a program run: the one interface on two systems' },
@@ -405,7 +405,7 @@ local prog(name, file, core) = chain(name, [
     // ---------------------------------------------------------------
     // tiny-kernel's graphical programs and applications
     // ---------------------------------------------------------------
-    'TinyWindows.ml': { digest: 'e0c701bfb0c0',
+    'TinyWindows.ml': { digest: 'e4cf5c910025',
       summary: "tiny-windows: rio's idea, a window looks like the machine; windows composed back to front, images renumbered.",
       capitals: [{ at: 'def:forward', say: "a window's drawing passed on, its images renumbered" }],
       important: [
@@ -419,7 +419,7 @@ local prog(name, file, core) = chain(name, [
       ],
       related: ['TinyLibDraw.ml', 'TinyKernel/KGraphics.ml', '../windows/rio/'],
     },
-    'TinyWindows.mli': { digest: 'fa35e3ae3329',
+    'TinyWindows.mli': { digest: 'b9676aa66d95',
       summary: "Why tiny-windows runs in one of its own windows: five descriptors, the kernel's or a window's.",
       important: [{ at: 'comment:"a window looks like the machine"', say: 'the idea kept of rio', weight: 3 }],
     },

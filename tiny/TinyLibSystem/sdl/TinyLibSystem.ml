@@ -463,7 +463,7 @@ let read (n : fd) (max : int) : string =
 
 let write (n : fd) (s : string) : unit =
   if n = n_draw then draw s
-  else if n = fd_stdout && s = enq then size_asked := true
+  else if n = 1 (* stdout *) && s = enq then size_asked := true
   else
     match Hashtbl.find_opt made n with
     | Some (Speaker ahead) -> speak ahead s

@@ -562,6 +562,44 @@ let exec (caps : < Cap.exec; Cap.stderr; .. >) (argv : string list) : 'a =
   TSys.eprint caps (name ^ ": " ^ why ^ "\n");
   TSys.exit caps (Exit.Code 1)
 
+(* [spawn caps argv]: the program started without a fork, its pid,
+ * found in the PATH as exec finds it; None where the system has no
+ * spawn (TinyLibSystem's Unix one fails) or the program is not found *)
+let spawn (caps : < Cap.open_in; Cap.fork; Cap.exec; Cap.stdout;
+                    Cap.stderr; .. >) (argv : string list) : TSys.pid option =
+  let exists f = TSys.exists caps (Fpath.v f) in
+  match List.find_opt exists (candidates (List.hd argv)) with
+  | None -> None
+  | Some f ->
+      TSys.flush caps;
+      (try TSys.spawn caps (Fpath.v f) argv with Failure _ -> None)
+
+(* [launch caps argv]: the program started in a child, its pid.
+ *
+ * opti: spawned where the system can (tiny-kernel), not forked then
+ * exec'd. A fork copies the shell's whole partition, a megabyte and
+ * more for an ML program, only for exec to throw it away; that copy was
+ * the kernel's hottest loop (k_copy) in a build, where rc runs every
+ * recipe's commands (plan_tiny_self_speed.md).
+ *
+ * The spawned child has the shell's fds as they are at the spawn, the
+ * redirections included (with_fds runs around command), and also those
+ * the library opened for itself (TinyLibSystem's private_fds), open and
+ * unused, which an exec would have closed. Without a spawn, or when the
+ * program is not found, a fork and an exec as before: exec says "not
+ * found", and gives the variables as the environment (tiny-kernel has
+ * none).
+ *
+ * Windows has no fork, only CreateProcess, a spawn; fork's cost and its
+ * other troubles are Baumann et al.'s "A fork() in the road" (HotOS
+ * 2019).
+ * old: fork caps (fun () -> exec caps argv), always *)
+let launch (caps : < Cap.open_in; Cap.fork; Cap.exec; Cap.exit; Cap.stdout;
+                     Cap.stderr; .. >) (argv : string list) : TSys.pid =
+  match spawn caps argv with
+  | Some pid -> pid
+  | None -> fork caps (fun () -> exec caps argv)
+
 (* [with_fds changes f]: each fd opened on its file, f run, then each
  * fd put back *)
 let with_fds (caps : < Cap.open_in; Cap.open_out; .. >)
@@ -753,43 +791,6 @@ and command (caps : < caps; .. >) (mode : exec_mode) (argv : string list)
       (match mode with
        | In_place -> exec caps argv
        | Waited -> set_status (wait caps (launch caps argv)))
-
-(* A program started in a child, its pid.
- *
- * opti: spawned where the system can (tiny-kernel), the program found
- * in the PATH as exec finds it: a fork copied this shell's whole
- * partition, a megabyte and more for an ML program whose heap spans it,
- * for the exec to throw it away, and that copy was the kernel's hottest
- * loop (k_copy) in a build, where rc runs every recipe's commands
- * (plan_tiny_self_speed.md). The redirections are already this shell's
- * (with_fds, around command), and a spawned child has the descriptors
- * of its parent at the spawn; it also has the ones this shell's
- * library opened for itself (TinyLibSystem's private_fds, which exec
- * closes), open and unused. Where there is no spawn (TinyLibSystem's
- * Unix one fails), or the program is not found, a fork and an exec as
- * before, which also gives the variables as the environment (tiny-kernel
- * has none) and says "not found". Windows has no fork at all, only
- * CreateProcess, a spawn; and fork's cost and its other troubles are
- * Baumann et al.'s "A fork() in the road" (HotOS 2019).
- *
- * old:
- *   | _ -> set_status (wait caps (fork caps (fun () -> exec caps argv)))
- *)
-and launch (caps : < Cap.open_in; Cap.fork; Cap.exec; Cap.exit; Cap.stdout;
-                      Cap.stderr; .. >) (argv : string list) : TSys.pid =
-  let name = match argv with n :: _ -> n | [] -> "" in
-  let spawned =
-    match
-      List.find_opt (fun f -> TSys.exists caps (Fpath.v f)) (candidates name)
-    with
-    | Some f ->
-        TSys.flush caps;
-        (try TSys.spawn caps (Fpath.v f) argv with Failure _ -> None)
-    | None -> None
-  in
-  match spawned with
-  | Some pid -> pid
-  | None -> fork caps (fun () -> exec caps argv)
 
 and redirs (caps : < caps; .. >) (rs : redir list)
     : (TSys.fd * Fpath.t * mode) list =

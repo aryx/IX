@@ -82,7 +82,7 @@ local prog(name, file, core) = chain(name, [
       summary: 'Why a stamp is a digest of the recipe and its inputs: how far a change propagates, by example.',
       important: [{ at: 'comment:"Up to date by content, not by time."', say: 'the idea kept, with its picture', weight: 3 }],
     },
-    'TinyShell.ml': { digest: '3405b037777b',
+    'TinyShell.ml': { digest: 'b7dea40010cb',
       summary: "tiny-shell: rc cut down: lists the only value, words joined by adjacency, redirections around a command.",
       capitals: [{ at: 'def:join', say: 'adjacency distributes over lists: $x.o' }],
       important: [

@@ -9,22 +9,25 @@
 module TSys = TinyLibSystem
 open Common
 
-(* -h: the usage, and the language by example, as it runs *)
+(* What -h prints: the usage, what tiny-shell does, and its language by
+ * example *)
 let help = "usage: tiny-shell [-ei] [-v | -debug] [-c cmd | file] [arg ...]
 
-A subset of rc's language (mini-rc is rc, faithfully): runs the file, the -c
-command, or the commands typed at a terminal, with a prompt (-i: always).
--e: a command that fails, not in a condition, ends the shell.
--v: each command as it runs, the files it opens, a status that is a failure.
+tiny-shell runs a subset of rc's language (mini-rc is rc, faithfully). It
+runs the file, the -c command, or the commands typed at a terminal, with a
+prompt (-i: always with a prompt).
+-e: a command that fails outside a condition ends the shell.
+-v: prints each command as it runs, the files it opens, and each status
+    that is a failure.
 
 The language, by example, one line after the other at its prompt:
   x=(a b c); echo $x $#x              a b c 3 (a variable is a list)
   echo $x^.c                          a.c b.c c.c
   for(i in a b) echo $i               a, then b
-  ~ b $x && echo b is in x            ~ matches; && || ! on the statuses
+  ~ b $x && echo b is in x            ~ matches; && || ! test statuses
   if(~ $#x 3) echo three
   fn greet { echo hello $1 }; greet you
-  x=`{echo one two}; echo $#x         2: a command's output, its words
+  x=`{echo one two}; echo $#x         2: the words of a command's output
   { echo a; echo b } > f; cat f | wc -l
   ls /nonexistent 2> /dev/null || echo failed: $status
 "
@@ -33,8 +36,8 @@ The language, by example, one line after the other at its prompt:
 (* Types *)
 (*****************************************************************************)
 
-(* (tiny-ml's; ppx_deriving and mini-ml derive the real one, after the
- * types: -debug says each command's tree by it) *)
+(* (for tiny-ml; with ppx_deriving and mini-ml, the one derived after
+ * the types replaces it; -debug prints each command's tree with it) *)
 let show_cmd _ = "NO DERIVING"
 [@@warning "-32"]
 
@@ -66,23 +69,23 @@ and cmd =
   | Fn of string * cmd
   | Assign of string * word list * cmd option   (* x=v, or x=v cmd *)
 
-(* the fd, opened on the file a word names *)
+(* a redirection: the fd is opened on the file the word names *)
 and redir = fd * mode * word
 
 (* < > >> *)
 and mode = Read | Write | Append
 [@@deriving show { with_path = false }]
 
-(* rc's one kind of value: a variable's, a word's, $*, a command's
- * output; never split again *)
+(* rc's one kind of value, for a variable, a word, $* and a command's
+ * output: a list of strings, never split again *)
 type value = string list
 
 (* (not Exit: that is the standard library's, and tiny-ml has one space of
  * names) *)
 exception Exits of string
 
-(* what running a command asks for; the functions that ask more say so
- * after it, < caps; Cap.stdin; .. > *)
+(* What running a command asks for. The functions that need more say
+ * so after it: < caps; Cap.stdin; .. >. *)
 type caps =
   < Cap.forkew; Cap.chdir; Cap.open_in; Cap.open_out; Cap.pipe;
     Cap.readdir; Cap.stdout; Cap.stderr; Cap.exit >
@@ -128,7 +131,7 @@ let rec token (lx : lexer) : token =
   | Some '&' -> two '&' AMP ANDAND
   | Some '|' -> two '|' PIPE OROR
   | Some '<' -> skipc lx; redir lx 0 Read
-  (* 2>file, sh's: a token starting 2> (not rc's >[2]file) *)
+  (* 2>file, as in sh: a token that starts with 2> (not rc's >[2]file) *)
   | Some '2'
     when lx.pos + 1 < String.length lx.text && lx.text.[lx.pos + 1] = '>' ->
       lx.pos <- lx.pos + 2; redir lx 2 Write
@@ -138,9 +141,9 @@ let rec token (lx : lexer) : token =
       else redir lx 1 Write
   | Some _ -> WORD (word lx)
 
-(* <file >file >>file 2>file: the file, a word, after the operator.
- * old: rc's >[n]file and >[n=m], n any fd; tiny-kernel's sessions and
- * Buildfiles only ever sent the errors to a file *)
+(* <file >file >>file 2>file: the file is the word after the operator.
+ * old: rc's >[n]file and >[n=m], for any fd n; tiny-kernel's sessions
+ * and Buildfiles only ever sent the errors to a file. *)
 and redir lx fd mode : token =
   match token lx with
   | WORD w -> REDIR (fd, mode, w)
@@ -172,7 +175,7 @@ and word lx : word =
       if peekc lx = Some '*' then skipc lx else while_ lx idchr;
       let var = if count then Count (from start) else Var (from start) in
       var :: more lx
-  (* (a ^ before a `{...}: the word ends, and the parser joins them) *)
+  (* (a ^ before a `{...} ends the word; the parser joins the two) *)
   | Some '^'
     when lx.pos + 1 < String.length lx.text && lx.text.[lx.pos + 1] = '`' ->
       []
@@ -183,7 +186,7 @@ and word lx : word =
       let lit = Lit (from start, false) in
       lit :: more lx
 
-(* the pieces that follow with nothing between *)
+(* the pieces that follow, with nothing between them *)
 and more lx =
   match peekc lx with
   | Some c when wordchr c || String.contains "'$^" c -> word lx
@@ -220,7 +223,7 @@ let name p what =
   | WORD [ Lit (x, _) ] -> x
   | _ -> error (what ^ ": a name")
 
-(* x= at the start of a word: x, and what follows the = *)
+(* If the word starts with x=, returns x and what follows the =. *)
 let assignment (w : word) =
   match w with
   | Lit (s, false) :: rest -> (
@@ -232,8 +235,9 @@ let assignment (w : word) =
       | _ -> None)
   | _ -> None
 
-(* parser entry point when stop = (fun t -> t = NL || t = EOF).
- * commands separated by ; & and newlines, until [stop] *)
+(* The parser's entry point, with stop = (fun t -> t = NL || t = EOF).
+ * Parses commands separated by ; & and newlines, until a token for
+ * which stop is true. *)
 let rec body p stop : cmd =
   let c = and_or p in
   if stop (peek p) then c
@@ -261,8 +265,8 @@ and pipe p =
   done;
   !c
 
-(* what follows a | && or ||, on its line or the next ones; the text's
- * end there is an error, rc's, and at a terminal a line to continue *)
+(* what follows a | && or ||, on its line or the next ones. The text's
+ * end there is an error, as in rc; at a terminal, the line is continued. *)
 and operand p command =
   skipnl p; if peek p = EOF then error "syntax error"; command p
 
@@ -323,17 +327,17 @@ and simple p =
 and redirs p =
   match peek p with REDIR r -> skip p; r :: redirs p | _ -> []
 
-(* a word; a `{cmd} is one *)
+(* a word; a `{cmd} is one too *)
 and one_word p =
   match next p with
   | WORD w -> rest p w
   | BACKQ -> rest p [ Back (block p) ]
   | _ -> error "syntax error"
 
-(* w joined to a `{cmd} by an explicit ^, as Plan 9's rc does
- * (lib/^`{basename $f}, `{cat f}^.o): the ^ says the join, where a
+(* Joins w to a `{cmd} after an explicit ^, as Plan 9's rc does
+ * (lib/^`{basename $f}, `{cat f}^.o). The ^ marks the join, where a
  * reader could take a word and a command for two words. The lexer
- * joins the other pieces, with or without ^ ($x.o) *)
+ * joins the other pieces, with or without ^ ($x.o). *)
 and rest p w =
   match peek p with
   | CARET -> skip p; w @ one_word p
@@ -369,7 +373,8 @@ let rec has_meta s i =
   && (if s.[i] = '\000' then has_meta s (i + 2)
       else String.contains "*?[" s.[i] || has_meta s (i + 1))
 
-(* [matches pat s]: * ? [a-z] [~a-z], on an escaped pattern *)
+(* [matches pat s] matches s against an escaped pattern, with * ? [a-z]
+ * and [~a-z] *)
 let matches (pat : string) (s : string) : bool =
   let n = String.length pat and m = String.length s in
   let rec go i j =
@@ -394,15 +399,16 @@ let matches (pat : string) (s : string) : bool =
   in
   go 0 0
 
-(* a word as a file's path: Failure for the empty word ('' is no file),
- * which the callers say as any file's error (Fpath.v's
- * Invalid_argument would end the shell) *)
+(* A word as a file's path. The empty word raises Failure ('' is no
+ * file), which the callers report as any file's error; Fpath.v's
+ * Invalid_argument would end the shell. *)
 let path (w : string) : Fpath.t =
   if w = "" then failwith "no file name" else Fpath.v w
 
-(* the files a pattern names, sorted, a component at a time; the
- * pattern itself when there are none. A component without a wildcard
- * after one, the g of */g, names a file only where it is there. *)
+(* Returns the files a pattern names, sorted, matching one component at
+ * a time, or the pattern itself when there are none. A component
+ * without a wildcard after one, the g of */g, names a file only where
+ * it exists. *)
 let glob (caps : < Cap.open_in; Cap.readdir; .. >) (w : string) : string list =
   let rec expand dir = function
     | [] -> if TSys.exists caps (path dir) then [ dir ] else []
@@ -429,7 +435,8 @@ let glob (caps : < Cap.open_in; Cap.readdir; .. >) (w : string) : string list =
 (* Values *)
 (*****************************************************************************)
 
-(* a list joined to another: distributing, or pairwise *)
+(* joins two lists: a one-word list to each word of the other, or
+ * pairwise *)
 let join (a : value) (b : value) : value =
   match a, b with
   | [], _ | _, [] -> error "null list in concatenation"
@@ -442,8 +449,9 @@ let join (a : value) (b : value) : value =
  * writes as a $ and a double quote before the name) *)
 let flat (v : value) : string = String.concat " " v
 
-(* a value in the environment, which holds strings: rc's way, its words
- * separated by \001 (a word may hold a space), and read back *)
+(* A value in the environment, which holds strings, has its words
+ * separated by \001, as rc does (a word may hold a space); of_env()
+ * reads it back. *)
 let to_env (v : value) : string = String.concat "\001" v
 let of_env (s : string) : value = String.split_on_char '\001' s
 
@@ -467,17 +475,17 @@ let set (x : string) (v : value) : unit =
 let status () : TSys.status = String.concat "" (get "status")
 let set_status (s : TSys.status) = set "status" [ s ]
 
-(* [local x v f]: f with x set to v, then x as it was *)
+(* [local x v f] runs f with x set to v, then sets x back *)
 let local (x : string) (v : value) (f : unit -> unit) : unit =
   let old = get x in
   set x v;
   Fun.protect (fun () -> set x old) f
 
-(* true when all its parts are: "", "0|", "|" *)
+(* a status is true when all its parts are: "", "0|", "|" *)
 let truth (s : TSys.status) : bool =
   String.for_all (fun c -> c = '0' || c = '|') s
 
-(* an exit code: rc's, the leading number, or 1 *)
+(* a status's exit code, as rc gives it: the leading number, or 1 *)
 let code (s : TSys.status) : int =
   if truth s then 0
   else
@@ -485,9 +493,9 @@ let code (s : TSys.status) : int =
     | Some n when n > 0 -> n
     | _ -> 1
 
-(* rc's status of a pipe from its stages' statuses: a|b|c is (a|b)|c,
- * where a|b's is what a child that ran it would exit with, its first
- * number. So 1|2|3 is 1|3 *)
+(* A pipe's status from its stages' statuses, as rc computes it: a|b|c
+ * is (a|b)|c, where a|b's status is what a child that ran it would
+ * exit with, its first number. So 1|2|3 gives 1|3. *)
 let pipe_status (statuses : TSys.status list) : TSys.status =
   let exited s = let n = code s in if n = 0 then "" else string_of_int n in
   let piped acc s =
@@ -497,8 +505,9 @@ let pipe_status (statuses : TSys.status list) : TSys.status =
 (* -e: a failure ends the shell, outside a condition *)
 let eflag = ref false
 
-(* [check e]: after a command's status is set, once the fds are back (a
- * 2> would take the message): -v says a failure, -e ends on one *)
+(* [check e] is called after a command's status is set, once the fds
+ * are put back (a 2> would take the message): with -v it prints a
+ * failure, and with -e it ends the shell on one. *)
 let check (e : bool) : unit =
   let s = status () in
   if not (truth s) then begin
@@ -506,7 +515,7 @@ let check (e : bool) : unit =
     if !eflag && e then raise (Exits s)
   end
 
-(* the end of the shell, or of a child, by a status *)
+(* how the shell, or a child, exits with a status *)
 let ending (s : TSys.status) : Exit.t =
   match code s with 0 -> Exit.OK | n -> Exit.Code n
 
@@ -514,7 +523,8 @@ let ending (s : TSys.status) : Exit.t =
 (* Processes and fds *)
 (*****************************************************************************)
 
-(* a child's status; one a signal ended is said, as rc says it *)
+(* waits for a child and returns its status; a child that a signal
+ * ended is reported, as rc does *)
 let wait (caps : < Cap.wait; Cap.stderr; .. >) (pid : TSys.pid)
     : TSys.status =
   let s = TSys.wait caps pid in
@@ -525,10 +535,10 @@ let wait (caps : < Cap.wait; Cap.stderr; .. >) (pid : TSys.pid)
 let die (caps : < Cap.stderr; .. >) (m : string) : TSys.status =
   TSys.eprint caps ("tiny-shell: " ^ m ^ "\n"); "error"
 
-(* f in a child, which exits with the status it leaves; Error when
- * there can be none (tiny-kernel's processes or memory all taken: "try
- * again", rc's word for it), the shell's own, which a child's handler
- * takes *)
+(* Runs f in a child, which exits with the status f leaves. When there
+ * can be no child (tiny-kernel's processes or memory all taken: "try
+ * again", rc's word for it), raises Error, the shell's own exception,
+ * which a child's handler catches. *)
 let fork (caps : < Cap.fork; Cap.stderr; .. >) (f : unit -> unit)
     : TSys.pid =
   TSys.flush caps;
@@ -540,20 +550,22 @@ let fork (caps : < Cap.fork; Cap.stderr; .. >) (f : unit -> unit)
       TSys.exit caps (ending st)
   | Some pid -> pid
 
-(* the variables, for a program run *)
+(* the variables, as the environment of a program run *)
 let environment () : string list =
   Hashtbl.fold (fun x v acc ->
     if x = "*" then acc else (x ^ "=" ^ to_env v) :: acc)
     vars []
 
-(* the files a command's name can be: itself with a /, else in $PATH *)
+(* the files a command's name can be: itself if it has a /, else the
+ * name in each directory of $PATH *)
 let candidates (name : string) : string list =
   if String.contains name '/' then [ name ]
   else
     List.map (fun d -> Filename.concat d name)
       (String.split_on_char ':' (String.concat "" (get "PATH")))
 
-(* never returns: the program, or the shell's child exits *)
+(* Runs the program in place of the shell's child. It never returns:
+ * when no program is found, the child exits. *)
 let exec (caps : < Cap.exec; Cap.stderr; .. >) (argv : string list) : 'a =
   let name = List.hd argv in
   let why =
@@ -563,9 +575,10 @@ let exec (caps : < Cap.exec; Cap.stderr; .. >) (argv : string list) : 'a =
   TSys.eprint caps (name ^ ": " ^ why ^ "\n");
   TSys.exit caps (Exit.Code 1)
 
-(* [spawn caps argv]: the program started without a fork, its pid,
- * found in the PATH as exec finds it; None where the system has no
- * spawn (TinyLibSystem's Unix one fails) or the program is not found *)
+(* [spawn caps argv] starts the program without a fork, found in $PATH
+ * as exec() finds it, and returns its pid. Returns None where the
+ * system has no spawn (TinyLibSystem's Unix one fails) or the program
+ * is not found. *)
 let spawn (caps : < Cap.open_in; Cap.fork; Cap.exec; Cap.stdout;
                     Cap.stderr; .. >) (argv : string list) : TSys.pid option =
   let exists f = TSys.exists caps (Fpath.v f) in
@@ -575,21 +588,22 @@ let spawn (caps : < Cap.open_in; Cap.fork; Cap.exec; Cap.stdout;
       TSys.flush caps;
       (try TSys.spawn caps (Fpath.v f) argv with Failure _ -> None)
 
-(* [launch caps argv]: the program started in a child, its pid.
+(* [launch caps argv] starts the program in a child and returns its pid.
  *
- * opti: spawned where the system can (tiny-kernel), not forked then
- * exec'd. A fork copies the shell's whole partition, a megabyte and
- * more for an ML program, only for exec to throw it away; that copy was
- * the kernel's hottest loop (k_copy) in a build, where rc runs every
- * recipe's commands (plan_tiny_self_speed.md).
+ * opti: it spawns the program where the system can (tiny-kernel),
+ * instead of forking then exec'ing. A fork copies the shell's whole
+ * partition, a megabyte and more for an ML program, only for exec to
+ * throw it away; that copy was the kernel's hottest loop (k_copy) in a
+ * build, where rc runs every recipe's commands
+ * (plan_tiny_self_speed.md).
  *
  * The spawned child has the shell's fds as they are at the spawn, the
- * redirections included (with_fds runs around command), and also those
+ * redirections included (with_fds() runs around command()), and also those
  * the library opened for itself (TinyLibSystem's private_fds), open and
  * unused, which an exec would have closed. Without a spawn, or when the
- * program is not found, a fork and an exec as before: exec says "not
- * found", and gives the variables as the environment (tiny-kernel has
- * none).
+ * program is not found, it forks and execs as before: exec() reports
+ * "not found", and passes the variables as the environment
+ * (tiny-kernel has none).
  *
  * Windows has no fork, only CreateProcess, a spawn; fork's cost and its
  * other troubles are Baumann et al.'s "A fork() in the road" (HotOS
@@ -601,11 +615,11 @@ let launch (caps : < Cap.open_in; Cap.fork; Cap.exec; Cap.exit; Cap.stdout;
   | Some pid -> pid
   | None -> fork caps (fun () -> exec caps argv)
 
-(* [with_fds changes f]: each fd opened on its file, f run, then each
- * fd put back *)
+(* [with_fds changes f] opens each fd on its file, runs f, then puts
+ * each fd back *)
 let with_fds (caps : < Cap.open_in; Cap.open_out; .. >)
     (changes : (TSys.fd * Fpath.t * mode) list) (f : unit -> unit) : unit =
-  (* -v: said before any fd changes, so a 2> does not take it *)
+  (* -v: printed before any fd changes, so that a 2> does not take it *)
   changes |> List.iter (fun (n, file, mode) ->
     let verb =
       match mode with
@@ -635,7 +649,8 @@ let with_fds (caps : < Cap.open_in; Cap.open_out; .. >)
   (try List.iter change changes with e -> restore (); raise e);
   Fun.protect restore f
 
-(* [into w f]: f in a child whose standard output is w *)
+(* [into w r f] runs f in a child whose standard output is w, the pipe's
+ * other end r closed there *)
 let into (caps : < Cap.fork; Cap.stderr; .. >) (w : TSys.fd) (r : TSys.fd)
     (f : unit -> unit) : TSys.pid =
   fork caps (fun () ->
@@ -653,8 +668,8 @@ let background : TSys.pid list ref = ref []
  * ~ is a keyword, its own node (Match) *)
 let builtins = [ "cd"; "exit"; "shift"; "wait" ]
 
-(* [builtin caps b args]: b, one of builtins, run with args; the
- * wrong count of arguments said as rc says it *)
+(* [builtin caps b args] runs b, one of builtins, with args; a wrong
+ * number of arguments is reported as rc does *)
 let builtin (caps : < Cap.chdir; Cap.wait; Cap.stderr; .. >) (b : string)
     (args : string list) : unit =
   let usage u st = TSys.eprint caps ("Usage: " ^ u ^ "\n"); set_status st in
@@ -680,21 +695,21 @@ let builtin (caps : < Cap.chdir; Cap.wait; Cap.stderr; .. >) (b : string)
 
 (* Where a simple command's program runs. Waited: in a child, started
  * (spawned or forked) while the shell waits for it, as for a command
- * typed. In_place: instead of the current process, exec'd without a
+ * typed. In_place: in place of the current process, exec'd without a
  * fork, when that process is a child shell with nothing left to do
- * (child, for a pipe's stage, & or @), as rc does: one process instead
- * of a child of the child that this one would only wait for *)
+ * (child(), for a pipe's stage, & or @), as rc does: one process
+ * instead of a child of the child that this one would only wait for. *)
 type exec_mode = Waited | In_place
 
-(* [run caps e c]: c run; e, whether -e applies here: not in a
- * condition *)
+(* [run caps e c] runs c; e says whether -e applies here, which it does
+ * not in a condition *)
 let rec run (caps : < caps; .. >) (e : bool) (c : cmd) : unit =
   let run = run caps e and cond = run caps false and words = words caps in
   match c with
   | Simple (ws, rs) ->
       (* remember that a value is a string list *)
       let argv : value = words ws in
-      (* -v: its words as they run (rc's -x) *)
+      (* -v: prints its words as it runs (rc's -x) *)
       Logs.info (fun m -> m "run %s" (flat argv));
       with_fds caps (redirs caps rs) (fun () -> command caps Waited argv);
       check e
@@ -722,8 +737,8 @@ let rec run (caps : < caps; .. >) (e : bool) (c : cmd) : unit =
       set_status (wait caps (fork caps (fun () -> child caps e c))); check e
   | Pipe _ -> set_status (pipe_status (pipeline caps e c)); check e
   | Match args ->
-      (* ~ subject pattern ...: the words as they are, NOT GLOBBED; no
-       * redirection, ~ writes nothing *)
+      (* ~ subject pattern ...: the words are taken as they are, NOT
+       * GLOBBED; there is no redirection, since ~ writes nothing *)
       (match List.concat_map (word caps) args with
        | subject :: pats ->
            set_status
@@ -732,10 +747,10 @@ let rec run (caps : < caps; .. >) (e : bool) (c : cmd) : unit =
               else "no match")
        | [] -> set_status "no match")
 
-(* [pipeline caps e c]: the stages' statuses, left to right. The shell
- * forks each stage but the last, which it runs itself, and each child
- * execs its command in place (child). So a|b|c|d costs four processes,
- * not seven (TinyShell.mli's archi:).
+(* [pipeline caps e c] runs a pipe and returns its stages' statuses,
+ * left to right. The shell forks each stage but the last, which it runs
+ * itself, and each child execs its command in place (child()). So
+ * a|b|c|d costs four processes, not seven (TinyShell.mli's archi:).
  * old: a|b|c, the tree Pipe (Pipe (a, b), c), ran a|b in a child
  * shell, which forked for a and for b, and so on to the left *)
 and pipeline (caps : < caps; .. >) (e : bool) (c : cmd)
@@ -757,7 +772,7 @@ and pipeline (caps : < caps; .. >) (e : bool) (c : cmd)
         go rest
     | [] -> ()
   in
-  (* a stage that cannot be forked: the ones that were are waited for *)
+  (* (when a stage cannot be forked, the ones that were are waited for) *)
   (try
      Fun.protect
        (fun () -> TSys.flush caps; TSys.dup2 saved 0; TSys.close saved)
@@ -767,7 +782,7 @@ and pipeline (caps : < caps; .. >) (e : bool) (c : cmd)
   let last = status () in
   List.map (wait caps) (List.rev !pids) @ [ last ]
 
-(* [child caps e c]: c run in a forked shell, as the last thing it does.
+(* [child caps e c] runs c in a forked shell, as the last thing it does.
  * A program is then exec'd in place, as rc does, instead of in yet
  * another child that this one would only wait for *)
 and child (caps : < caps; .. >) (e : bool) (c : cmd) : unit =
@@ -778,7 +793,7 @@ and child (caps : < caps; .. >) (e : bool) (c : cmd) : unit =
       with_fds caps (redirs caps rs) (fun () -> command caps In_place argv)
   | c -> run caps e c
 
-(* [command caps mode argv]: a builtin, a function or a program *)
+(* [command caps mode argv] runs a function, a builtin or a program *)
 and command (caps : < caps; .. >) (mode : exec_mode) (argv : string list)
     : unit =
   match argv with
@@ -801,7 +816,7 @@ and redirs (caps : < caps; .. >) (rs : redir list)
     | [ file ] -> n, Fpath.v file, mode
     | _ -> error "a redirection needs one file")
 
-(* a word's values, escaped where not to glob *)
+(* a word's values, with the characters not to glob escaped *)
 and word caps (w : word) : value =
   let piece = function
     | Lit (s, quoted) -> [ if quoted then escape s else s ]
@@ -832,12 +847,12 @@ and words caps (ws : word list) : value =
 (* Main *)
 (*****************************************************************************)
 
-(* a command parsed, its tree said (-debug) *)
+(* prints a parsed command's tree with -debug, and returns it *)
 let parsed (c : cmd) : cmd =
   Logs.debug (fun m -> m "%s" (show_cmd c));
   c
 
-(* the commands of a text, each run once it is read *)
+(* runs the commands of a text, each one as soon as it is read *)
 let source (caps : < caps; .. >) (text : string) : unit =
   let p : parser = { lx = { text; pos = 0 }; ahead = None } in
   let rec loop () =
@@ -850,10 +865,10 @@ let source (caps : < caps; .. >) (text : string) : unit =
   in
   loop ()
 
-(* the commands typed at a terminal, each run once it is complete: a
- * line that leaves the parser at the end of the text, in a brace or a
- * quote, is continued, prompted by a tab; an interrupt is only for the
- * program running *)
+(* Runs the commands typed at a terminal, each one once it is complete.
+ * A line that leaves the parser at the end of the text, inside a brace
+ * or a quote, is continued on the next line, prompted by a tab. An
+ * interrupt is only for the program running. *)
 let interactive (caps : < caps; Cap.stdin; Cap.signal; .. >) =
   TSys.ignore_interrupt caps;
   let buf = Buffer.create 80 in
@@ -866,8 +881,8 @@ let interactive (caps : < caps; Cap.stdin; Cap.signal; .. >) =
         Buffer.add_string buf (line ^ "\n");
         let text = Buffer.contents buf in
         let p = { lx = { text; pos = 0 }; ahead = None } in
-        (* an error at the text's end: the command goes on, on the next
-         * line *)
+        (* (an error at the text's end means that the command goes on,
+         * on the next line) *)
         (match
            (try Some (parsed (body p (( = ) EOF)))
             with Error m ->

@@ -123,8 +123,12 @@ type options = {
 }
 
 (*****************************************************************************)
-(* Reading a Buildfile *)
+(* Variables *)
 (*****************************************************************************)
+
+(* A variable's value is a list of words. It is expanded in a
+ * Buildfile's lines as they are read, and in a recipe when it is
+ * printed or stamped (expand(), keep). *)
 
 let words (s : string) : string list =
   String.split_on_char ' ' (String.map (fun c -> if c = '\t' then ' ' else c) s)
@@ -204,24 +208,13 @@ let expand (keep : bool) (vars : vars) (s : string) : string =
   go 0;
   Buffer.contents b
 
-(* Splits the text into lines numbered from 1. A backslash at the end of
- * a line joins the next line to it, as ocamldep breaks its long lines;
- * the joined line keeps the first one's number. *)
-let lines (text : string) : (int * string) list =
-  let ends_continued l = l <> "" && l.[String.length l - 1] = '\\' in
-  (* joins to l the lines it continues; returns the joined line, how
-   * many lines it took, and the lines after them *)
-  let rec joined l k = function
-    | next :: rest when ends_continued l ->
-        joined (String.sub l 0 (String.length l - 1) ^ " " ^ next) (k + 1)
-          rest
-    | rest -> l, k, rest in
-  let rec go n acc = function
-    | [] -> List.rev acc
-    | l :: rest ->
-        let l, k, rest = joined l 1 rest in
-        go (n + k) ((n, l) :: acc) rest in
-  go 1 [] (String.split_on_char '\n' text)
+(*****************************************************************************)
+(* Parsing a Buildfile *)
+(*****************************************************************************)
+
+(* ----------------------------------------------------------------*)
+(* a line's kind and parts *)
+(* ----------------------------------------------------------------*)
 
 (* a recipe's line starts with a blank *)
 let is_recipe (l : string) : bool = l <> "" && (l.[0] = '\t' || l.[0] = ' ')
@@ -254,6 +247,29 @@ let split_of (l : string) : split =
   | Some i, None -> Var_at i
   | _, Some j -> Rule_at j
   | None, None -> Neither
+
+(* ----------------------------------------------------------------*)
+(* reading the lines *)
+(* ----------------------------------------------------------------*)
+
+(* Splits the text into lines numbered from 1. A backslash at the end of
+ * a line joins the next line to it, as ocamldep breaks its long lines;
+ * the joined line keeps the first one's number. *)
+let lines (text : string) : (int * string) list =
+  let ends_continued l = l <> "" && l.[String.length l - 1] = '\\' in
+  (* joins to l the lines it continues; returns the joined line, how
+   * many lines it took, and the lines after them *)
+  let rec joined l k = function
+    | next :: rest when ends_continued l ->
+        joined (String.sub l 0 (String.length l - 1) ^ " " ^ next) (k + 1)
+          rest
+    | rest -> l, k, rest in
+  let rec go n acc = function
+    | [] -> List.rev acc
+    | l :: rest ->
+        let l, k, rest = joined l 1 rest in
+        go (n + k) ((n, l) :: acc) rest in
+  go 1 [] (String.split_on_char '\n' text)
 
 (* Takes the recipe at the head of the lines, with its lines trimmed.
  * Returns it (None when there is none) and the lines after it. *)
@@ -370,7 +386,7 @@ let subst (stem : string) (p : string) : string =
  * call it. *)
 let graph (rules : rule list) (exists : Fpath.t -> bool) (target : string) :
     node =
-  let memo = Hashtbl.create 101 in
+  let memo : (string, node) Hashtbl.t = Hashtbl.create 101 in
   let exact, patterns =
     List.partition
       (fun r -> match r.target with Exact _ -> true | _ -> false) rules
@@ -383,7 +399,7 @@ let graph (rules : rule list) (exists : Fpath.t -> bool) (target : string) :
    * its .depend line by %.tmi, then y.o by %.o again. *)
   let along r used p =
     if String.contains p '%' || String.contains p '&' then r :: used else [] in
-  let rec node path used name =
+  let rec node (path : string list) (used : rule list) (name : string) : node =
     match Hashtbl.find_opt memo name with
     | Some n -> n
     | None ->
@@ -446,7 +462,10 @@ let graph (rules : rule list) (exists : Fpath.t -> bool) (target : string) :
   in
   node [] [] target
 
-(* Returns the nodes under root, each once, prerequisites first. *)
+(* Returns the nodes under root, each once, prerequisites first: a
+ * depth-first search that lists a node after its prerequisites (in
+ * post-order), which is a topological order. build() then runs Kahn's
+ * loop over this list. *)
 let order (root : node) : node list =
   let seen = Hashtbl.create 101 and out = ref [] in
   let rec go n =

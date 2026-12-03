@@ -608,6 +608,37 @@ let into (caps : < Cap.fork; Cap.stderr; .. >) (w : TSys.fd) (r : TSys.fd)
 
 let background : TSys.pid list ref = ref []
 
+(* The builtins: what a child could not do for the shell (cd, exit,
+ * shift change the shell itself; wait waits for its own children).
+ * The rest of rc's (eval, ., whatis...) are dropped (TinyShell.mli);
+ * ~ is a keyword, its own node (Match) *)
+let builtins = [ "cd"; "exit"; "shift"; "wait" ]
+
+(* [builtin caps b args]: b, one of builtins, run with args; the
+ * wrong count of arguments said as rc says it *)
+let builtin (caps : < Cap.chdir; Cap.wait; Cap.stderr; .. >) (b : string)
+    (args : string list) : unit =
+  let usage u st = TSys.eprint caps ("Usage: " ^ u ^ "\n"); set_status st in
+  match b, args with
+  | "cd", ([] | [ _ ]) ->
+      let dir =
+        match args with [ d ] -> d | _ -> String.concat "" (get "HOME") in
+      (try TSys.chdir caps (path dir); set_status ""
+       with Failure m ->
+         TSys.eprint caps ("Can't cd " ^ dir ^ ": " ^ m ^ "\n");
+         set_status "can't cd")
+  | "cd", _ -> usage "cd [directory]" "can't cd"
+  | "exit", _ -> raise (Exits (match args with s :: _ -> s | [] -> status ()))
+  | "shift", ([] | [ _ ]) ->
+      let n = match args with [ n ] -> (int_of_string_opt n ||| 1) | _ -> 1 in
+      set "*" (List.filteri (fun i _ -> i >= n) (get "*"));
+      set_status ""
+  | "shift", _ -> usage "shift [n]" "shift usage"
+  | "wait", [] ->
+      List.iter (fun pid -> set_status (wait caps pid)) (List.rev !background);
+      background := []
+  | _ -> error ("Usage: " ^ b)
+
 (* Where a simple command's program runs. Waited: in a child, started
  * (spawned or forked) while the shell waits for it, as for a command
  * typed. In_place: instead of the current process, exec'd without a
@@ -716,23 +747,8 @@ and command (caps : < caps; .. >) (mode : exec_mode) (argv : string list)
   (* a function's body is no condition, even called from one *)
   | f :: args when Hashtbl.mem fns f ->
       local "*" args (fun () -> run caps true (Hashtbl.find fns f))
-  | [ "cd" ] | [ "cd"; _ ] ->
-      let dir =
-        match argv with [ _; d ] -> d | _ -> String.concat "" (get "HOME") in
-      (try TSys.chdir caps (path dir); set_status ""
-       with Failure m ->
-         TSys.eprint caps ("Can't cd " ^ dir ^ ": " ^ m ^ "\n");
-         set_status "can't cd")
-  | "exit" :: args ->
-      raise (Exits (match args with s :: _ -> s | [] -> status ()))
-  | [ "shift" ] | [ "shift"; _ ] ->
-      let n =
-        match argv with [ _; n ] -> (int_of_string_opt n ||| 1) | _ -> 1 in
-      set "*" (List.filteri (fun i _ -> i >= n) (get "*"));
-      set_status ""
-  | [ "wait" ] ->
-      List.iter (fun pid -> set_status (wait caps pid)) (List.rev !background);
-      background := []
+  | b :: args when List.mem b builtins ->
+      builtin caps b args
   | _ ->
       (match mode with
        | In_place -> exec caps argv

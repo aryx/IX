@@ -27,4 +27,10 @@ end
 module String_ = struct
   let drop_prefix (s : string) (n : int) : string =
     if n >= String.length s then "" else String.sub s n (String.length s - n)
+
+  let cut (c : char) (s : string) : (string * string) option =
+    match String.index_opt s c with
+    | Some i ->
+        Some (String.sub s 0 i, String.sub s (i + 1) (String.length s - i - 1))
+    | None -> None
 end

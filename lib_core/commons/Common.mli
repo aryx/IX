@@ -44,7 +44,19 @@ end
  *
  *     int_of_string_opt (String_.drop_prefix "r12" 1)    (Some 12)
  *
- * The name and the order of the arguments are Jane Street's Base's. *)
+ * The name and the order of the arguments are Jane Street's Base's.
+ *
+ * [cut c s] is s cut at its first c: the text before it and the text
+ * after it, None when s has no c. A parser finds a separator, then
+ * takes the two sides, String.sub twice with the index's arithmetic:
+ *
+ *     String_.cut '=' "CC=tiny-cc"     Some ("CC", "tiny-cc")
+ *     String_.cut '%' "%.o"            Some ("", ".o")
+ *     String_.cut ':' "all"            None
+ *
+ * The name is Astring's (String.cut ~sep); Base has lsplit2, and
+ * Python's str.partition is the same idea. *)
 module String_ : sig
   val drop_prefix : string -> int -> string
+  val cut : char -> string -> (string * string) option
 end

@@ -227,11 +227,10 @@ let name p what =
 let assignment (w : word) =
   match w with
   | Lit (s, false) :: rest -> (
-      match String.index_opt s '=' with
-      | Some i when i > 0 && String.for_all idchr (String.sub s 0 i) ->
-          let v = String.sub s (i + 1) (String.length s - i - 1) in
+      match String_.cut '=' s with
+      | Some (x, v) when x <> "" && String.for_all idchr x ->
           let v = if v = "" then rest else Lit (v, false) :: rest in
-          Some (String.sub s 0 i, v)
+          Some (x, v)
       | _ -> None)
   | _ -> None
 

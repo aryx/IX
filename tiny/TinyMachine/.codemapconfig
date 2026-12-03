@@ -78,7 +78,7 @@ local skeletons = import '../../skeletons.libsonnet';
       ],
       related: ['../../raspberry/'],
     },
-    'TinyMachineDevices.ml': { digest: 'b6327538fd71',
+    'TinyMachineDevices.ml': { digest: '9fe9a0134264',
       summary: "The machine: two modes, one trap, base and bound, Sv32 pages, disk, mouse, net, speaker; ticks batched when calm.",
       capitals: [
         { at: 'def:trap', say: 'the one trap: epc, cause, tval, then tvec' },

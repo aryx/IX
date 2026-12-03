@@ -16,10 +16,13 @@ module List_ : sig
 end
 
 (* [drop_prefix s n] is s without its first n characters, "" when s has
- * fewer, for a prefix a parser has just matched (see lib_core's
- * Common.mli):
+ * fewer, for a prefix a parser has just matched; [cut c s] is s cut at
+ * its first c, the text before and the text after, None when s has no
+ * c (see lib_core's Common.mli):
  *
- *     int_of_string_opt (String_.drop_prefix "r12" 1)    (Some 12) *)
+ *     int_of_string_opt (String_.drop_prefix "r12" 1)    (Some 12)
+ *     String_.cut '=' "CC=tiny-cc"              Some ("CC", "tiny-cc") *)
 module String_ : sig
   val drop_prefix : string -> int -> string
+  val cut : char -> string -> (string * string) option
 end

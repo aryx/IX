@@ -125,9 +125,7 @@ let headers s =
            else acc),
         "" in
   let lines, rest = go 0 [] in
-  List.map (fun l -> match String.index_opt l ' ' with
-    | Some i -> String.sub l 0 i, String.sub l (i + 1) (String.length l - i - 1)
-    | None -> l, "") lines, rest
+  List.map (fun l -> String_.cut ' ' l ||| (l, "")) lines, rest
 
 let decode s =
   let nl =
@@ -173,10 +171,8 @@ let decode s =
                    | p :: _ -> Some (Sha1.of_hex p) | [] -> None);
            odate = int_of_string (one "date" hs);
            what = one "what" hs; current = one "current" hs;
-           branches = List.map (fun v -> match String.index_opt v ' ' with
-             | Some i ->
-                 String.sub v (i + 1) (String.length v - i - 1),
-                 Sha1.of_hex (String.sub v 0 i)
+           branches = List.map (fun v -> match String_.cut ' ' v with
+             | Some (hex, name) -> name, Sha1.of_hex hex
              | None -> error "bad op") (all "branch" hs) }
   | k -> error ("bad object kind " ^ k)
 

@@ -251,11 +251,9 @@ let contents node =
 (* [place d name node]: node under name in d; a name with a slash,
  * examples/hello.c, in its directory, which is made the first time *)
 let rec place d name node =
-  match String.index_opt name '/' with
+  match Common.String_.cut '/' name with
   | None -> d := !d @ [ name, node ]
-  | Some i ->
-      let dir = String.sub name 0 i
-      and rest = String.sub name (i + 1) (String.length name - i - 1) in
+  | Some (dir, rest) ->
       (match List.assoc_opt dir !d with
        | Some (Dir sub) -> place sub rest node
        | _ ->

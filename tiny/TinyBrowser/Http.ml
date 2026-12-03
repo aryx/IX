@@ -61,10 +61,10 @@ let header head name =
     match lines with
     | [] -> ""
     | l :: rest ->
-      (match String.index_opt l ':' with
-       | Some i when String.lowercase_ascii (String.trim (String.sub l 0 i))
-                     = name ->
-         String.trim (String.sub l (i + 1) (String.length l - i - 1))
+      (match Common.String_.cut ':' l with
+       | Some (key, value)
+         when String.lowercase_ascii (String.trim key) = name ->
+         String.trim value
        | _ -> look rest) in
   match String.split_on_char '\n' head with
   | _ :: lines -> look lines

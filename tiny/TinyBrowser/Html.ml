@@ -303,11 +303,11 @@ let implied p tag k =
 let meta_refresh attrs =
   (* (not refresh, the page's below: tiny-ml exports both names) *)
   let c = attr attrs "content" in
-  match String.index_opt c ';' with
-  | Some i
+  match Common.String_.cut ';' c with
+  | Some (delay, u)
     when String.lowercase_ascii (attr attrs "http-equiv") = "refresh"
-         && Strings.number (String.trim (String.sub c 0 i)) = 0 ->
-      let u = String.trim (String.sub c (i + 1) (String.length c - i - 1)) in
+         && Strings.number (String.trim delay) = 0 ->
+      let u = String.trim u in
       let u =
         if String.length u > 4
            && String.lowercase_ascii (String.sub u 0 4) = "url="

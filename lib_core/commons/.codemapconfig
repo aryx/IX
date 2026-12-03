@@ -113,8 +113,8 @@ local skeletons = import '../../skeletons.libsonnet';
     'Exception.ml': { digest: '82ad1410d102', summary: 'Exception made over Printexc, the trace captured where caught.' },
     'Fpath_.mli': { digest: '5e930bfb1d8c', summary: "Fpath's operators, short: dir / \"main.o\", !!obj, a path a type of its own.", related: ['Fpath_.ml'] },
     'Fpath_.ml': { digest: '8bc9ebab8022', summary: 'Fpath_ made: /, // and !! over Fpath, lists of paths converted.' },
-    'Common.mli': { digest: '49ca169000cd', summary: "What nearly every file opens: ||| for a default, let* for options.", related: ['Common.ml'] },
-    'Common.ml': { digest: '3e9b34420cd6', summary: 'Common made: two operators.' },
+    'Common.mli': { digest: 'd5a66e1f094f', summary: "What nearly every file opens: ||| for a default, let* for options.", related: ['Common.ml'] },
+    'Common.ml': { digest: '576962a167ba', summary: 'Common made: two operators.' },
     'Utf8.mli': { digest: 'acfd60daa808',
       summary: "Plan 9's runes: UTF-8 decoded and encoded, a string taken by characters, a character's columns.",
       important: [

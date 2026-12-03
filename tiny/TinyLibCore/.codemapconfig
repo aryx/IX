@@ -177,8 +177,8 @@ local mli(summary, digest, capital, say) = {
       related: ['../TinyVCS.ml', '../runtime/ml/ml.c'],
     },
     'Sha1.ml': { digest: 'ed152dedeaa4', summary: "Sha1: the runtime's SHA-1 named, reads over its context." },
-    'Common.mli': { digest: 'cf89d07df054', summary: "Common, lib_core/commons/'s subset: the ||| of an option and a default." },
-    'Common.ml': { digest: '94bf9a0209fb', summary: 'Common: |||, one line.' },
+    'Common.mli': { digest: 'ee89c3dcaf24', summary: "Common, lib_core/commons/'s subset: the ||| of an option and a default." },
+    'Common.ml': { digest: 'b1a46c4baeb5', summary: 'Common: |||, one line.' },
     // the system's side: lib_core's modules that TinyLibSystem.mli names
     'Exit.mli': mli("Exit, lib_core/commons/'s subset: how a program ends, as the value its main returns to TinyLibSystem.main.", '69ed7eb7dabe', 'type:t', 'OK, Err said after the name, Code'),
     'Exit.ml': { digest: '2d4763117b05', summary: 'Exit: the type and the exception, no code.' },

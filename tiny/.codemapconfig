@@ -60,7 +60,7 @@ local prog(name, file, core) = chain(name, [
     // ---------------------------------------------------------------
     // the tools of making and of looking
     // ---------------------------------------------------------------
-    'TinyBuildSystem.ml': { digest: '2fadb28292c8',
+    'TinyBuildSystem.ml': { digest: '8184038d53c5',
       summary: "tiny-build: make's idea (rules, %) without its language; up to date by digests, not times, one pass with -j.",
       capitals: [{ at: 'def:build', say: 'one pass: a node decided when its prerequisites are done' }],
       important: [
@@ -82,7 +82,7 @@ local prog(name, file, core) = chain(name, [
       summary: 'Why a stamp is a digest of the recipe and its inputs: how far a change propagates, by example.',
       important: [{ at: 'comment:"Up to date by content, not by time."', say: 'the idea kept, with its picture', weight: 3 }],
     },
-    'TinyShell.ml': { digest: '65e48016004e',
+    'TinyShell.ml': { digest: 'd950a0ba7187',
       summary: "tiny-shell: rc cut down: lists the only value, words joined by adjacency, redirections around a command.",
       capitals: [{ at: 'def:join', say: 'adjacency distributes over lists: $x.o' }],
       important: [
@@ -136,7 +136,7 @@ local prog(name, file, core) = chain(name, [
     'TinyEditorScreen.mli': { digest: 'd7c46085947c',
       summary: 'The screen editor as a state and the keys that change it, with no system under it.',
     },
-    'TinyVCS.ml': { digest: '14fc3450bc04',
+    'TinyVCS.ml': { digest: 'ad2b7be69c5c',
       summary: "tiny-vcs: git's objects and DAG, and the roads after git: an operation log, undo, no index, conflicts committed.",
       capitals: [
         { at: 'def:save', say: 'objects appended, then head renamed: every command atomic' },
@@ -244,7 +244,7 @@ local prog(name, file, core) = chain(name, [
     'TinyProfiler.mli': { digest: 'bc58db2d1f9d',
       summary: "Where a program's instructions went, by function, and why counting beats sampling here.",
     },
-    'TinyDebugger.ml': { digest: '427e6522803b',
+    'TinyDebugger.ml': { digest: '7c8fed0ad207',
       summary: "debug: a program stopped and resumed by text lines on trace(pid), the kernel keeping breakpoints; gdb's letters.",
       capitals: [{ at: 'def:command', say: "a command: a line to the kernel's trace, a line back" }],
       important: [

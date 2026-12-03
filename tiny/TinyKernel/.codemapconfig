@@ -218,7 +218,7 @@ local kernel_color = '#c03030';
       ],
       related: ['../docs/plans/done/plan_tiny_memory.md'],
     },
-    'KFiles.ml': { digest: '6a3bf86c7565',
+    'KFiles.ml': { digest: '2fad2dd73c6f',
       summary: "The files: a tree of ML values, the image's, /dev's, the disk's, unions of them; what a descriptor's file can be.",
       capitals: [
         { at: 'def:walk', say: 'a path in a union: a directory found twice is their union' },

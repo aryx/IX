@@ -12,10 +12,8 @@ open Common
 type url = string
 
 let fragment (url : url) : url * string option =
-  match String.index_opt url '#' with
-  | Some i ->
-    String.sub url 0 i,
-    Some (String.sub url (i + 1) (String.length url - i - 1))
+  match String_.cut '#' url with
+  | Some (url, fragment) -> url, Some fragment
   | None -> url, None
 
 (* DuckDuckGo's page for text browsers gives plain HTML without scripts,

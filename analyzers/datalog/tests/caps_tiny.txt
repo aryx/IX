@@ -4,9 +4,9 @@ lib_core/commons/Procs.ml:50: Procs.spawn: takes a capability of no written type
 lib_networking/http/Keep_alive.ml:87: Keep_alive.exchange: has < Cap.network; Cap.open_in >, needs Cap.clock (Keep_alive.take)
 tiny/TinyAppOrrery.ml:155: TinyAppOrrery.main: has < Cap.audio; Cap.clock; Cap.draw; Cap.keyboard; Cap.mouse; Cap.random >, may not need Cap.random
 tiny/TinyAppTetris.ml:299: TinyAppTetris.main: has < Cap.audio; Cap.clock; Cap.draw; Cap.keyboard; Cap.mouse; Cap.random >, may not need Cap.random
-tiny/TinyBuildSystem.ml:608: TinyBuildSystem.decide: has < Cap.clock; Cap.env; Cap.forkew; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.open_out
-tiny/TinyBuildSystem.ml:688: TinyBuildSystem.start_ready: has < Cap.clock; Cap.env; Cap.forkew; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.open_out
-tiny/TinyDebugger.ml:602: TinyDebugger.main: names u_trace itself
+tiny/TinyBuildSystem.ml:601: TinyBuildSystem.decide: has < Cap.clock; Cap.env; Cap.forkew; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.open_out
+tiny/TinyBuildSystem.ml:681: TinyBuildSystem.start_ready: has < Cap.clock; Cap.env; Cap.forkew; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.open_out
+tiny/TinyDebugger.ml:600: TinyDebugger.main: names u_trace itself
 tiny/TinyEditorLine.ml:519: TinyEditorLine.flush: has < Cap.stderr; Cap.stdout >, may not need Cap.stderr
 tiny/TinyKernel/host/TinyMkfs.ml:118: TinyMkfs:fun at line 118: has < Cap.open_in >, names Unix.stat itself
 tiny/TinyLibSystem/sdl/TinyLibSystem.ml: init: no capability, needs Cap.clock (Unix.gettimeofday), Cap.env (Sys.getenv_opt), Cap.signal (Sys.set_signal)
@@ -42,11 +42,11 @@ tiny/TinyMachine/TinyMachineWindow.ml: init: no capability, needs Cap.clock (Uni
 tiny/TinyMachine/TinyMachineWindow.ml:32: key: no capability, needs Cap.stdout (Printf.printf)
 tiny/TinyMachine/TinyMachineWindow.ml:37: TinyMachineWindow:fun at line 37: no capability, needs Cap.exit (Stdlib.exit), Cap.stdin (Stdlib.stdin)
 tiny/TinyMachine/TinyMachineWindow.ml:48: TinyMachineWindow:fun at line 48: no capability, needs Cap.exit (Stdlib.exit)
-tiny/TinyShell.ml:582: TinyShell.spawn: has < Cap.exec; Cap.fork; Cap.open_in; Cap.stderr; Cap.stdout >, may not need Cap.exec, Cap.fork
-tiny/TinyShell.ml:582: TinyShell.spawn: has < Cap.exec; Cap.fork; Cap.open_in; Cap.stderr; Cap.stdout >, may not need Cap.stderr
-tiny/TinyShell.ml:872: TinyShell.interactive: has < Cap.chdir; Cap.exit; Cap.forkew; Cap.open_in; Cap.open_out; Cap.pipe; Cap.readdir; Cap.signal; Cap.stderr; Cap.stdin; Cap.stdout >, may not need Cap.signal
-tiny/TinyShell.ml:904: TinyShell.start: has < Cap.chdir; Cap.env; Cap.exit; Cap.forkew; Cap.open_in; Cap.open_out; Cap.pipe; Cap.readdir; Cap.signal; Cap.stderr; Cap.stdin; Cap.stdout >, may not need Cap.signal
-tiny/TinyShell.ml:943: TinyShell.main: has < Cap.chdir; Cap.env; Cap.exit; Cap.forkew; Cap.open_in; Cap.open_out; Cap.pipe; Cap.readdir; Cap.signal; Cap.stderr; Cap.stdin; Cap.stdout >, may not need Cap.signal
+tiny/TinyShell.ml:581: TinyShell.spawn: has < Cap.exec; Cap.fork; Cap.open_in; Cap.stderr; Cap.stdout >, may not need Cap.exec, Cap.fork
+tiny/TinyShell.ml:581: TinyShell.spawn: has < Cap.exec; Cap.fork; Cap.open_in; Cap.stderr; Cap.stdout >, may not need Cap.stderr
+tiny/TinyShell.ml:871: TinyShell.interactive: has < Cap.chdir; Cap.exit; Cap.forkew; Cap.open_in; Cap.open_out; Cap.pipe; Cap.readdir; Cap.signal; Cap.stderr; Cap.stdin; Cap.stdout >, may not need Cap.signal
+tiny/TinyShell.ml:903: TinyShell.start: has < Cap.chdir; Cap.env; Cap.exit; Cap.forkew; Cap.open_in; Cap.open_out; Cap.pipe; Cap.readdir; Cap.signal; Cap.stderr; Cap.stdin; Cap.stdout >, may not need Cap.signal
+tiny/TinyShell.ml:942: TinyShell.main: has < Cap.chdir; Cap.env; Cap.exit; Cap.forkew; Cap.open_in; Cap.open_out; Cap.pipe; Cap.readdir; Cap.signal; Cap.stderr; Cap.stdin; Cap.stdout >, may not need Cap.signal
 tiny/TinyTracer.ml:172: TinyTracer.handle: names u_trace itself
 tiny/TinyTracer.ml:228: TinyTracer.main: has < Cap.forkew; Cap.kill; Cap.stderr >, names u_trace itself
-tiny/TinyVCS.ml:278: TinyVCS.getenv_opt: has < Cap.env >, may not need Cap.env
+tiny/TinyVCS.ml:274: TinyVCS.getenv_opt: has < Cap.env >, may not need Cap.env

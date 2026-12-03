@@ -27,10 +27,7 @@ let name (c : int) (r : int) =
 (* the cells typed in: their names and what was typed *)
 let cells (data : string) : (string * string) list =
   List.concat_map (fun l ->
-    match String.index_opt l ' ' with
-    | Some i ->
-      [ String.sub l 0 i, String.sub l (i + 1) (String.length l - i - 1) ]
-    | None -> []) (String.split_on_char '\n' data)
+    Option.to_list (String_.cut ' ' l)) (String.split_on_char '\n' data)
 
 let typed_in (data : string) (n : string) =
   match List.assoc_opt n (cells data) with Some s -> s | None -> ""

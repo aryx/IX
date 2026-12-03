@@ -63,6 +63,17 @@ type target =
   | Exact of string
   | Pattern of string * string | Amp of string * string
 
+let target_of (s : string) : target =
+  match String_.cut '%' s, String_.cut '&' s with
+  | Some (pre, suf), _ -> Pattern (pre, suf)
+  | None, Some (pre, suf) -> Amp (pre, suf)
+  | None, None -> Exact s
+let show_target = function
+  | Exact s -> s
+  | Pattern (pre, suf) -> pre ^ "%" ^ suf
+  | Amp (pre, suf) -> pre ^ "&" ^ suf
+
+
 type rule = {
   target : target;
   prereqs : string list;
@@ -74,7 +85,6 @@ type node = {
   deps : node list;
   make : make;
 }
-
 (* A node is a source, or is made by a recipe; a pattern's recipe comes
  * with its stem. *)
 and make = Source | Recipe of step
@@ -95,19 +105,6 @@ type store = {
   known : (Fpath.t, int * int * Sha1.t) Hashtbl.t;
   digested : (Fpath.t, Sha1.t option) Hashtbl.t;
 }
-
-let target_of (s : string) : target =
-  let around i =
-    (String.sub s 0 i, String.sub s (i + 1) (String.length s - i - 1)) in
-  match String.index_opt s '%', String.index_opt s '&' with
-  | Some i, _ -> let pre, suf = around i in Pattern (pre, suf)
-  | None, Some i -> let pre, suf = around i in Amp (pre, suf)
-  | None, None -> Exact s
-
-let show_target = function
-  | Exact s -> s
-  | Pattern (pre, suf) -> pre ^ "%" ^ suf
-  | Amp (pre, suf) -> pre ^ "&" ^ suf
 
 
 type caps =
@@ -138,11 +135,9 @@ let words (s : string) : string list =
  * back: from % and to TinyLibCore/%.tmi turn Stdlib into
  * TinyLibCore/Stdlib.tmi. A word that does not match stays as it is. *)
 let subst_word (from : string) (to_ : string) (w : string) : string =
-  match String.index_opt from '%' with
+  match String_.cut '%' from with
   | None -> error ("${...:" ^ from ^ "=...}: no % in the pattern")
-  | Some k ->
-      let pre = String.sub from 0 k
-      and post = String.sub from (k + 1) (String.length from - k - 1) in
+  | Some (pre, post) ->
       let n = String.length w and lp = String.length pre
       and ls = String.length post in
       if n >= lp + ls && String.sub w 0 lp = pre
@@ -171,11 +166,9 @@ let use_at (s : string) (i : int) : use =
         (* (the text between the name and the brace: "" or :from=to) *)
         let rest = String.sub s j (c - j) in
         let subst =
-          match String.index_opt rest '=' with
-          | _ when rest = "" -> None
-          | Some e when rest.[0] = ':' ->
-              Some (String.sub rest 1 (e - 1),
-                    String.sub rest (e + 1) (String.length rest - e - 1))
+          match rest, String_.cut '=' (String_.drop_prefix rest 1) with
+          | "", _ -> None
+          | _, (Some _ as from_to) when rest.[0] = ':' -> from_to
           | _ -> error ("${" ^ name ^ rest ^ "}: not ${X} nor ${X:from=to}") in
         { var = name; subst; next = c + 1 }
   end
@@ -833,12 +826,11 @@ let rec options (o : options) (args : string list) : options =
   | "-g" :: rest -> options { o with dot = true } rest
   | "-t" :: rest -> options { o with timed = true } rest
   | x :: _ when x <> "" && x.[0] = '-' -> bad x
-  | a :: rest when String.contains a '=' ->
-      let i = String.index a '=' in
-      let value = String.sub a (i + 1) (String.length a - i - 1) in
-      options { o with fixed = o.fixed @ [ String.sub a 0 i, words value ] }
-        rest
-  | t :: rest -> options { o with targets = o.targets @ [ t ] } rest
+  | a :: rest ->
+      (match String_.cut '=' a with
+       | Some (name, value) ->
+           options { o with fixed = o.fixed @ [ name, words value ] } rest
+       | None -> options { o with targets = o.targets @ [ a ] } rest)
   | [] -> o
 
 (* Prints the graph under root for dot (-g). *)

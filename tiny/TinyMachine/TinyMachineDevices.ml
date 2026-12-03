@@ -309,11 +309,11 @@ let timed_events text =
   text
   |> String.split_on_char '\n'
   |> List.filter_map (fun l ->
-    match String.index_opt l ' ' with
+    match Common.String_.cut ' ' l with
     | _ when l = "" -> None
-    | Some i ->
-        (match int_of_string_opt (String.sub l 0 i) with
-         | Some t -> Some (t, String.sub l (i + 1) (String.length l - i - 1))
+    | Some (time, event) ->
+        (match int_of_string_opt time with
+         | Some t -> Some (t, event)
          | None -> TinyMachineCPU.error "not an event: %s" l)
     | None -> TinyMachineCPU.error "not an event: %s" l)
 

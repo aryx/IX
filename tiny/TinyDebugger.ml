@@ -254,11 +254,9 @@ let address p s =
       match int_of_string_opt base with
       | Some a -> Some a
       | None -> E.address p.funcs base in
-  match String.index_opt s '+' with
-  | Some i ->
-      (match at (String.sub s 0 i),
-             int_of_string_opt (String.sub s (i + 1) (String.length s - i - 1))
-       with
+  match Common.String_.cut '+' s with
+  | Some (base, offset) ->
+      (match at base, int_of_string_opt offset with
        | Some a, Some k -> Some (a + k)
        | _ -> None)
   | None -> at s

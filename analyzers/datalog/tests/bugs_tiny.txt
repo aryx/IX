@@ -18,7 +18,7 @@ tiny/TinyDatabase.ml:507: stack: TinyDatabase.compile calls itself, not a tail c
 tiny/TinyDatabase.ml:511: stack: TinyDatabase.compile calls itself, not a tail call, over a list
 tiny/TinyDatabase.ml:584: evalorder: operands at 584:6 and 586:9, both with an effect: their order the compiler's
 tiny/TinyDatabase.ml:740: evalorder: operands at 742:6 and 742:27, both with an effect: their order the compiler's
-tiny/TinyDebugger.ml:335: evalorder: operands at 335:8 and 335:22, both with an effect: their order the compiler's
+tiny/TinyDebugger.ml:333: evalorder: operands at 333:8 and 333:22, both with an effect: their order the compiler's
 tiny/TinyEditorScreen.ml:569: stack: TinyEditorScreen.take calls itself, not a tail call, over a list
 tiny/TinyEditorScreen.ml:646: stack: go calls itself, not a tail call, over a list
 tiny/TinyEditorScreen.ml:710: stack: go calls itself, not a tail call, over a list
@@ -86,16 +86,16 @@ tiny/TinyOffice/Drawing.ml:49: stack: take calls itself, not a tail call, over a
 tiny/TinyOffice/File.ml:81: stack: any calls itself, not a tail call, over a list
 tiny/TinyOffice/Model.ml:109: stack: Model.replace calls itself, not a tail call, over a list
 tiny/TinyOffice/Paint.ml:108: stack: rows calls itself, not a tail call, over a list
-tiny/TinyShell.ml:282: evalorder: operands at 282:8 and 282:19, both with an effect: their order the compiler's
-tiny/TinyShell.ml:343: stack: TinyShell.rest calls itself, not a tail call, over a list
+tiny/TinyShell.ml:281: evalorder: operands at 281:8 and 281:19, both with an effect: their order the compiler's
+tiny/TinyShell.ml:342: stack: TinyShell.rest calls itself, not a tail call, over a list
 tiny/TinyTracer.ml:125: stack: go calls itself, not a tail call, over a list
 tiny/TinyTracer.ml:130: stack: go calls itself, not a tail call, over a list
 tiny/TinyTracer.ml:131: stack: go calls itself, not a tail call, over a list
 tiny/TinyTracer.ml:132: stack: go calls itself, not a tail call, over a list
 tiny/TinyTracer.ml:133: stack: go calls itself, not a tail call, over a list
 tiny/TinyTroff.ml:587: stack: places calls itself, not a tail call, over a list
-tiny/TinyVCS.ml:491: stack: groups calls itself, not a tail call, over a list
-tiny/TinyVCS.ml:573: order: in TinyVCS.lca, a table's order reaches the output at tiny/TinyVCS.ml:733, tiny/TinyVCS.ml:795
-tiny/TinyVCS.ml:744: evalorder: operands at 744:12 and 744:38, both with an effect: their order the compiler's
+tiny/TinyVCS.ml:487: stack: groups calls itself, not a tail call, over a list
+tiny/TinyVCS.ml:569: order: in TinyVCS.lca, a table's order reaches the output at tiny/TinyVCS.ml:729, tiny/TinyVCS.ml:791
+tiny/TinyVCS.ml:740: evalorder: operands at 740:12 and 740:38, both with an effect: their order the compiler's
 tiny/TinyWindows.ml:147: stack: upto calls itself, not a tail call, over a list
 tiny/TinyWindows.ml:593: stack: theirs calls itself, not a tail call, over a list

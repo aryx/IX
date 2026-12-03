@@ -53,7 +53,7 @@ local skeletons = import '../../skeletons.libsonnet';
     'Text.mli': { digest: '25800ac625af',
       summary: 'A text with a mark where the style changes: its letters, laid out and edited as shown.',
     },
-    'Sheet.ml': { digest: '78ecd8a35c0c',
+    'Sheet.ml': { digest: 'fe2948e679ce',
       summary: "A sheet: a line a cell, formulas read and computed by recursive descent with no tree, each cell once (#CYCLE).",
       important: [
         { at: 'def:formula', say: 'read and computed at once: no tree', weight: 2 },

@@ -69,7 +69,7 @@ local skeletons = import '../../skeletons.libsonnet';
     'Lines.mli': { digest: 'e64cbd401b4b',
       summary: "A line a few runs, a table kept till its end: why columns wait, and HTML 4's autolayout.",
     },
-    'Html.ml': { digest: '6475bb5485ac',
+    'Html.ml': { digest: 'c4d0d2cc3b9d',
       summary: "A page read: each tag a row of a table (block, bold, hidden...), a stack of open elements giving the next word its look.",
       capitals: [
         { at: 'def:open_tag', say: "a tag's meaning a row of [kinds], combined with its parents'" },
@@ -88,7 +88,7 @@ local skeletons = import '../../skeletons.libsonnet';
       summary: "HTML as www reads it: a tag's meaning a row, the stack's top saying how the next word looks.",
       important: [{ at: 'comment:"The meaning of each tag is a row in a table"', say: 'the idea: no tree, no style sheet', weight: 3 }],
     },
-    'Url.ml': { digest: '15ab2d57c521',
+    'Url.ml': { digest: '05818309df9d',
       summary: "Addresses: what was typed as a full one (a title Wikipedia's, ?words a search), where a link goes.",
       important: [
         { at: 'def:absolute', say: 'a title, a name with a dot, ?words', weight: 2 },
@@ -98,7 +98,7 @@ local skeletons = import '../../skeletons.libsonnet';
     'Url.mli': { digest: 'e805685ff081',
       summary: 'Typed addresses and links resolved, by examples on a Wikipedia page.',
     },
-    'Http.ml': { digest: '9b6fe349b9e6',
+    'Http.ml': { digest: 'bdf2029c758e',
       summary: "HTTP/1.0 as a proxy's: a GET of the whole address, an answer's head read, its Content-Type.",
       important: [
         { at: 'def:request', say: "the whole address: the other end fetches it", weight: 2 },

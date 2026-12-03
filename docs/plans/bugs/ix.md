@@ -823,3 +823,29 @@ by the fixed mini-ld, the crashing variant passes the -dotnet tests,
 and HEAD's mini-ml links to the same bytes. linker/tests/pool_case.sh
 places the pool's deadline in a 64-entry table: HEAD's mini-ld put a B
 among its entries, the fixed one flushes before the CASE.
+
+## mini-analyze: a module that opens itself, a stack overflow (2026-12-03)
+
+Found moving lib_core's String_ into Common (0e72c6b4): a text search
+for `String_.` matched a comment of TinyLibCore's Common.mli, and an
+`open Common` was added at its top. make test's four t-IX analyses
+then failed, "not all read", on the programs that link TinyLibCore's
+Common (rc, troff, utils, vcs, www): mini-analyze died of a stack
+overflow, its trace cut at Ml_front.program's read, with no file or
+module named. OCaml refuses the file at once (Unbound module Common:
+a unit is not in scope in its own interface); the analyzer recurses
+without end (ulimit -s of 1 GB, the same), resolving the unit's open
+by loading the unit again. Found only by bisection: HEAD's analyzer
+on the same files, the changed files copied in one group at a time.
+Reproduce, from ix's root, in a new directory d:
+
+    mkdir d
+    printf 'open Common\nval x : int\n' > d/Common.mli
+    printf 'let x = 1\n' > d/Common.ml
+    printf 'open Common\nlet () = print_int x\n' > d/Main.ml
+    _build/default/analyzers/Main.exe -caps d/Common.ml d/Main.ml
+
+Not fixed: the stray open was removed. The fix would be the analyzer
+refusing, as OCaml does, a unit named in its own interface or
+implementation, or a load already under way (a cycle), with the file
+and the module in the message.

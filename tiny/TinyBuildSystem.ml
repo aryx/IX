@@ -7,7 +7,8 @@ open Common
 module TSys = TinyLibSystem
 
 let usage =
-  "usage: tiny-build [-f Buildfile] [-j N] [-n] [-g] [-t] [NAME=value ...] [target ...]"
+  "usage: tiny-build [-f Buildfile] [-j N] [-n] [-g] [-t]\n"
+  ^ "                  [NAME=value ...] [target ...]"
 
 (* -h: the usage, and a Buildfile's five kinds of lines, by example *)
 let help = usage ^ {|
@@ -337,7 +338,8 @@ let matches (t : target) (name : string) : string option =
   | Pattern (pre, suf) -> around pre suf
   | Amp (pre, suf) ->
       (match around pre suf with
-       | Some stem when not (String.contains stem '/' || String.contains stem '.') ->
+       | Some stem
+         when not (String.contains stem '/' || String.contains stem '.') ->
            Some stem
        | _ -> None)
 
@@ -499,13 +501,6 @@ let digest_file (caps : < Cap.open_in; Cap.readdir; .. >) (file : string) :
       Hashtbl.replace file_digests file d;
       d
 
-(* a recipe run by rc -e, the host's tiny-shell or tiny-kernel's /bin/rc
- * (TSys.shell); its pid, None when no process could run it *)
-let start (caps : < Cap.fork; Cap.exec; Cap.env; Cap.open_out; .. >)
-    (vars : (string * string list) list) (recipe : string)
-    : TSys.pid option =
-  TSys.shell caps vars recipe
-
 (*****************************************************************************)
 (* .tiny-build *)
 (*****************************************************************************)
@@ -536,15 +531,12 @@ let save (caps : < Cap.open_out; .. >) (stamps : stamps) =
     (magic ^ Marshal.to_string (stamps, known) [ Marshal.No_sharing ])
 
 (*****************************************************************************)
-(* Extra features *)
-(*****************************************************************************)
-
-(* the recipes run, each with its time in milliseconds (-t) *)
-let times : (string * int) list ref = ref []
-
-(*****************************************************************************)
 (* Building *)
 (*****************************************************************************)
+
+(* the recipes run, each with its time in milliseconds (-t): of all the
+ * targets built, for the report at the end *)
+let times : (string * int) list ref = ref []
 
 (* A build's state, what its steps share: the options, the variables,
  * the stamps (.tiny-build's, updated as recipes end), the nodes done
@@ -614,7 +606,9 @@ let decide (caps : < caps; .. >) (st : state) (n : node) : bool =
         true
       end
       else
-        match start caps (own @ st.env) r.text with
+        (* (run by rc -e: the host's tiny-shell, tiny-kernel's /bin/rc;
+         * None when no process could run it) *)
+        match TSys.shell caps (own @ st.env) r.text with
         | Some pid ->
             Hashtbl.replace st.running pid (n, TSys.millis caps); true
         | None when Hashtbl.length st.running > 0 -> false
@@ -709,7 +703,7 @@ let critical caps (roots : node list) =
           List.fold_left (fun (t, by) d ->
             let t', _ = finish d in
             if t' > t then (t', Some d) else (t, by)) (0, None) n.deps in
-        let own = match Hashtbl.find_opt ms n.name with Some t -> t | None -> 0 in
+        let own = Hashtbl.find_opt ms n.name ||| 0 in
         let x = (latest + own, by) in
         Hashtbl.replace memo n.name x;
         x
@@ -724,7 +718,8 @@ let critical caps (roots : node list) =
     let length, _ = finish root in
     let recipes = List.fold_left (fun acc (_, t) -> acc + t) 0 !times in
     TSys.print caps
-      (Printf.sprintf "%8d ms        the critical path to %s, at most %d.%d at once:\n"
+      (Printf.sprintf
+         "%8d ms        the critical path to %s, at most %d.%d at once:\n"
          length root.name (recipes / max 1 length)
          (recipes * 10 / max 1 length mod 10));
     List.iter (fun (name, t) ->
@@ -746,7 +741,7 @@ let report caps total roots =
   let by = Hashtbl.create 17 in
   List.iter (fun (name, ms) ->
     let n, t =
-      match Hashtbl.find_opt by (kind name) with Some x -> x | None -> 0, 0
+      Hashtbl.find_opt by (kind name) ||| (0, 0)
     in
     Hashtbl.replace by (kind name) (n + 1, t + ms)) (List.rev !times);
   let rows =
@@ -777,8 +772,8 @@ let report caps total roots =
 exception Bad of string
 
 let defaults : options =
-  { file = Fpath.v "Buildfile"; jobs = 1; dry = false; dot = false; timed = false;
-    fixed = []; targets = [] }
+  { file = Fpath.v "Buildfile"; jobs = 1; dry = false; dot = false;
+    timed = false; fixed = []; targets = [] }
 
 (* the options of the command line's arguments, over o's; an unknown
  * option raises Bad (old: Arg.parse_argv, for these four options) *)

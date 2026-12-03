@@ -146,7 +146,6 @@
  * the shells use.
  *
  * exercises:
- * - add ${X:%.c=%.o};
  * - replace the scan with a count of pending prerequisites per node,
  *   and measure the difference;
  * - let a recipe declare the dependencies it discovered while running

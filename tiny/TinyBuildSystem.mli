@@ -4,7 +4,7 @@
  * language: a Buildfile is a subset of its core.
  *
  * A Buildfile has five kinds of lines, shown by example in the
- * [help] string of the .ml (which build -h prints along with the
+ * help string of the .ml (which build -h prints along with the
  * usage), and that is the whole syntax. Variables in rule lines are
  * expanded as the lines are read. A recipe receives the variables,
  * plus $target, $prereq and $stem, in its environment. tiny-kernel has
@@ -63,7 +63,7 @@
  *
  *     stamp(hello) = sha1(recipe, "hello.o", sha1(hello.o), "world.o", ...)
  *
- * For the Buildfile in [help], the graph under hello is:
+ * For the Buildfile in help, the graph under hello is:
  *
  *     hello                 has its own recipe: cc -o $target $prereq
  *      |-- hello.o          made by the pattern rule, with stem hello:
@@ -78,6 +78,11 @@
  * before, so its digest (the digest of the file, not its stamp) is
  * unchanged. The stamp of hello, computed from that digest, is then the
  * same as the one stored in .tiny-build, and hello is up to date.
+ *
+ * On a real case: a 13-line Buildfile builds the ten modules of
+ * mini-mk from the output of ocamldep, with -j 4, in about a second.
+ * Adding a comment to Recipe.ml then recompiles only Recipe.ml: its
+ * object file comes out identical, so nothing is relinked.
  *
  * The stamps of the last build are stored in .tiny-build; a target is
  * rebuilt when it is missing or when its stamp has changed. This is the
@@ -120,17 +125,12 @@
  *           a node that is up to date, or has no recipe, is done now
  *           otherwise wait for a job to end; its node is done
  *
- * On a real case: a 13-line Buildfile builds the ten modules of
- * mini-mk from the output of ocamldep, with -j 4, in about a second.
- * Adding a comment to Recipe.ml then recompiles only Recipe.ml: its
- * object file comes out identical, so nothing is relinked.
- *
  * archi:
  * The path through this file is short: the lines of the Buildfile
- * become rules ([parse]), the rules become the graph under the target
- * ([graph], which also chooses the pattern rule), the graph becomes a
- * list with prerequisites first ([order]), and the list is turned into
- * recipes run ([build]).
+ * become rules (parse()), the rules become the graph under the target
+ * (graph(), which also chooses the pattern rule), the graph becomes a
+ * list with prerequisites first (order()), and the list is turned into
+ * recipes run (build()).
  *
  * context:
  * ix itself is built by mini-mk (with Builder's mkfiles, and dune
@@ -166,7 +166,8 @@
  *
  * others:
  * The build systems that came after make all chose among the same few
- * parts (which is the point of the paper). redo (designed by D. J.
+ * parts: a scheduler and a rebuilder, which is the point of "Build
+ * Systems a la Carte" (see references). redo (designed by D. J.
  * Bernstein, undated; implemented by Avery Pennarun, 2010) has no rules
  * file: the recipe for a target is a script that declares what it read
  * as it runs. ninja (Evan Martin, for Chrome, 2012) keeps make's

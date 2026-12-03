@@ -1,18 +1,26 @@
-(* The system interface for tools that run on two systems, the host and
- * tiny-machine: the shell, the utilities, the compilers, the assembler
- * and the linker, the build system, the version control, the database,
- * the line editor and the profiler. Such a tool's files use only this
- * module and the pure functions of the standard library. There are two
- * implementations of this interface, next to it:
+(* The system interface for the programs that run on two systems, the
+ * host and tiny-machine. The tools use it: the shell, the utilities,
+ * the compilers, the assembler and the linker, the build system, the
+ * version control, the database, the line editor and the profiler. The
+ * window's programs use it too, through TinyLibGUI: the editor, the
+ * office, the browser, the games. Such a program's files use only this
+ * module and the pure functions of the standard library. The interface
+ * has four implementations, one per directory under TinyLibSystem/
+ * (its README.md says more):
  *
- *               TinyShell.ml, TinyUtilities.ml, ...
- *            ___________/        \___________
- *   on the host                        on tiny-machine
- *   unix/TinyLibSystem.ml, OCaml,      tinykernel/TinyLibSystem.ml,
- *   built by dune or mini-mk           built by tiny-ml,
- *                                      on TinyLibCore/
- *   over Unix, Cap, FS, Procs          over tiny-kernel's calls
- *   Linux, macOS                       tiny-kernel
+ *        TinyShell.ml, ...                 user/office.ml, ...
+ *               |                          on TinyLibGUI
+ *               `------ TinyLibSystem.mli -------'
+ *                 /          |          \          \
+ *             unix/     tinykernel/     sdl/      teststub/
+ *
+ * - unix/ is over OCaml's Unix and lib_core (Cap, FS, Procs), on Linux
+ *   and macOS, built by dune or mini-mk;
+ * - tinykernel/ is over tiny-kernel's calls, built by tiny-ml on
+ *   TinyLibCore/;
+ * - sdl/ is unix/ plus a window on the host, for the window's programs;
+ * - teststub/ gives nothing (no key, a still clock, no file), for the
+ *   tests of the window's programs.
  *
  * So the interface is what both systems can give, which means what the
  * smaller one, tiny-kernel, gives:
@@ -27,7 +35,7 @@
  * m-ix has the same seam one level lower. Its tools (mini-rc,
  * mini-cat...) stand on lib_core (Cap, FS, Procs) over OCaml's Unix,
  * and lib_core/system/ implements that Unix twice, with Linux's system
- * calls and with Plan 9's (TinyLibSystem/plan9/), so one tool runs on
+ * calls and with Plan 9's (lib_core/system/plan9/), so one tool runs on
  * Linux and on mini-9pi. Here the seam is the tools' own interface, cut
  * down to what tiny-kernel gives, so that a tool cannot ask the host
  * for something the other system lacks.
@@ -115,7 +123,13 @@ val main : string -> (Cap.all_caps -> string array -> Exit.t) -> unit
  * its own -v. Messages go to stderr after the name given to [main]. *)
 val logging : string list -> string list
 
+(* The environment's variables, as names and values. On tiny-kernel
+ * there are only PATH and HOME. *)
 val environment : < Cap.env; .. > -> (string * string) list
+
+(* The process's own pid. It takes Cap.env, as lib_core's
+ * CapUnix.getpid() does: the pid is part of what a process knows about
+ * where it runs. *)
 val getpid : < Cap.env; .. > -> pid
 
 (*****************************************************************************)
@@ -130,6 +144,10 @@ val flush : < Cap.stdout; Cap.stderr; .. > -> unit
 (* A line without its newline; None at the end of the input. *)
 val read_line : < Cap.stdin; .. > -> string option
 
+(* stdin as a channel. Do not mix it with read_line(), which keeps what
+ * it read past a line. *)
+val stdin : < Cap.stdin; .. > -> Chan.i
+
 (* Whether stdin is a terminal: a person typing, to prompt (tiny-db,
  * the shell), not a file or a pipe. Always on tiny-kernel, whose
  * console is its one terminal. *)
@@ -142,12 +160,6 @@ val ignore_interrupt : < Cap.signal; .. > -> unit
 (* In raw mode each key comes as it is typed, and ^C is a key, not an
  * interrupt, which is what an editor or a game wants. *)
 val raw_console : < Cap.keyboard; .. > -> bool -> unit
-
-(* A voice of the speaker, /dev/audio: messages written to it are sounds
- * (KAudio.mli). It takes Cap.audio, not Cap.open_out, which would let a
- * game write any file. Failure when there is no speaker (plain Unix,
- * the tests' stub). *)
-val open_audio : < Cap.audio; .. > -> fd
 
 (*****************************************************************************)
 (* Files *)
@@ -184,10 +196,6 @@ val with_open_out :
 val with_open_append :
   < Cap.open_out; .. > -> (Chan.o -> 'a) -> Fpath.t -> 'a
 
-(* Do not mix [stdin] with read_line, which keeps what it read past a
- * line. *)
-val stdin : < Cap.stdin; .. > -> Chan.i
-
 (* [readdir] gives the names in no particular order, and [] when it
  * cannot read the directory. *)
 val readdir : < Cap.readdir; .. > -> Fpath.t -> string list
@@ -220,8 +228,8 @@ val set_executable : < Cap.open_out; .. > -> Fpath.t -> bool -> unit
 (* Sets an existing file's time to now, or creates it empty. *)
 val touch : < Cap.open_in; Cap.open_out; .. > -> Fpath.t -> unit
 
-(* where the process is in the file tree (Cap.cwd, the pair of
- * chdir's) *)
+(* Returns the current directory. It takes Cap.cwd, the pair of
+ * chdir()'s Cap.chdir. *)
 val getcwd : < Cap.cwd; .. > -> Fpath.t
 
 (*****************************************************************************)
@@ -246,26 +254,35 @@ val seed : < Cap.random; .. > -> int
 (* Descriptors *)
 (*****************************************************************************)
 
-(* fd_stdin gives a window's keys. fd_draw takes drawing messages (see
- * KGraphics.mli). fd_mouse is a box that holds x, y and the buttons,
- * each in a word, low byte first. Both come from a window, either
- * tiny-kernel's or the host's (TinyLibSystem/sdl/); without a window
- * they are not open. The window's three are given by their
- * capabilities, Cap.draw, Cap.mouse and Cap.keyboard, so that a function
- * that draws or reads keys says so in its type (old: constants); the
- * descriptor given is then held, as any open file's. The keys are the
- * descriptor of stdin, but read as a window's keys, under Cap.keyboard
- * as m-ix's Keyboard reads /dev/cons; TSys.stdin() and read_line() read
- * it as lines, under Cap.stdin. fd_stdout and fd_stderr take Cap.stdout
- * and Cap.stderr, as print() and eprint() do (old: constants, the
- * number written without a capability): they are for a child's
- * plumbing (its output made a pipe's, by dup2) and an unbuffered byte;
- * text goes through print() and eprint(). *)
+(* A window's three descriptors. fd_stdin gives its keys, fd_draw takes
+ * drawing messages (see KGraphics.mli), and fd_mouse is a box that
+ * holds x, y and the buttons, each in a word, low byte first. They come
+ * from a window, either tiny-kernel's or the host's
+ * (TinyLibSystem/sdl/); without a window they are not open.
+ *
+ * Each is given by its capability, so that a function that draws or
+ * reads keys says so in its type (old: constants); the descriptor given
+ * is then held, as any open file's. The keys are the descriptor of
+ * stdin, read as a window's keys under Cap.keyboard, as m-ix's Keyboard
+ * reads /dev/cons; stdin() and read_line() read the same descriptor as
+ * lines, under Cap.stdin. *)
 val fd_stdin : < Cap.keyboard; .. > -> fd
-val fd_stdout : < Cap.stdout; .. > -> fd
-val fd_stderr : < Cap.stderr; .. > -> fd
 val fd_draw : < Cap.draw; .. > -> fd
 val fd_mouse : < Cap.mouse; .. > -> fd
+
+(* A voice of the speaker, /dev/audio: messages written to it are sounds
+ * (KAudio.mli). It takes Cap.audio, not Cap.open_out, which would let a
+ * game write any file. Failure when there is no speaker (plain Unix,
+ * the tests' stub). *)
+val open_audio : < Cap.audio; .. > -> fd
+
+(* fd_stdout and fd_stderr take Cap.stdout and Cap.stderr, as print()
+ * and eprint() do (old: constants, the number written without a
+ * capability). They are for a child's plumbing, its output made a
+ * pipe's by dup2(), and for an unbuffered byte; text goes through
+ * print() and eprint(). *)
+val fd_stdout : < Cap.stdout; .. > -> fd
+val fd_stderr : < Cap.stderr; .. > -> fd
 
 (* [ready fds until] returns the first of fds that can be read without
  * waiting, or None once [millis] reaches until (never when until is

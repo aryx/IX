@@ -114,7 +114,7 @@ let recursive (ds : Ast.type_decl list) =
 
 (* pp_t on a formatter, then show_t: pp_t into a buffer *)
 let show m ds =
-  let m = m ^ "." in
+  let m = if m = "" then "" else m ^ "." in
   let params (d : Ast.type_decl) = String.concat "" (List.map (fun a -> " poly_" ^ a) d.tparams) in
   let pp i (d : Ast.type_decl) =
     spf "%s %s%s fmt = %s" (if i = 0 then (if recursive ds then "let rec" else "let") else "and") (pname d.tname)

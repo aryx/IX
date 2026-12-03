@@ -183,11 +183,16 @@ let types file mli (ds : Ast.type_decl list) =
   let deriving (a : Ast.attribute) =
     if a.aname <> "deriving" then []
     else
-    List.map (fun name ->
-      if name <> "show" then error a.aloc "[@@deriving %s]: only show" name;
-      let ds = List.map (fun (d : Ast.type_decl) -> if d.tkind = Hole then find_decl (the_mli mli d) d else d) ds in
-      let code = try if is_mli file then Derive.show_sig ds else Derive.show (String.capitalize_ascii (Filename.remove_extension (Filename.basename file))) ds with Derive.Error m -> error a.aloc "%s" m in
-      (a.aend, a.aend, [ Gen_lines (a.aloc, code) ])) a.aargs
+      (* show { with_path = false }: the constructors without the
+       * module's name *)
+      let with_path = String.concat "" a.aargs <> "show{with_path=false}" in
+      let names = if with_path then a.aargs else [ "show" ] in
+      List.map (fun name ->
+        if name <> "show" then error a.aloc "[@@deriving %s]: only show" name;
+        let ds = List.map (fun (d : Ast.type_decl) -> if d.tkind = Hole then find_decl (the_mli mli d) d else d) ds in
+        let m = if with_path then String.capitalize_ascii (Filename.remove_extension (Filename.basename file)) else "" in
+        let code = try if is_mli file then Derive.show_sig ds else Derive.show m ds with Derive.Error m -> error a.aloc "%s" m in
+        (a.aend, a.aend, [ Gen_lines (a.aloc, code) ])) names
   in
   holes @ List.concat_map (fun (d : Ast.type_decl) -> List.concat_map deriving d.tattrs @ List.concat_map (klass d) d.tattrs) ds
 

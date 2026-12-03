@@ -775,3 +775,36 @@ lines fewer; TinyML.mli's "Left out" says so). Two comments had the
 pair inside a string: languages/ml/tests/tiny/strings.ml's (the case
 of the rule dropped) and TinyLibRegex_tests/Cases.ml's, rewritten; a
 scan of the 301 files tiny-ml reads, by both rules, finds no other.
+
+## mini-ml built by ix: every -dotnet compile jumps into data, after an edit of Pp.ml (2026-12-03, not fixed)
+
+Found adding `[@@deriving show { with_path = false }]` to mlpp (the
+author: "yes let's extend mini-ml"). make test's "mini-ml -dotnet built
+by ix" failed on all its programs: the mini-ml that mini-ml compiles
+(B=..., from nothing) died by SIGSEGV, SEGV_ACCERR at 0xafb040, in its
+RW segment (0x743000 up): a jump into data, a value called as code.
+Even `let () = print_endline "hi"` with -dotnet, at -O0 too; native
+compiles and -pp (derive.ml included) worked; dune's mini-ml worked.
+Bisected: HEAD's Pp.ml with the new Derive.ml passes; this Pp.ml
+crashes, though -dotnet never runs the code it changes:
+
+    let deriving (a : Ast.attribute) =
+      if a.aname <> "deriving" then []
+      else
+        let with_path, names =
+          match a.aargs with
+          | "show" :: opts when String.concat "" opts = "{with_path=false}" -> false, [ "show" ]
+          | names -> true, names
+        in
+        List.map (fun name -> ... (if with_path then ... else "") ...) names
+
+The same logic as `let with_path = String.concat "" a.aargs <>
+"show{with_path=false}"` and `let names = if with_path then a.aargs
+else [ "show" ]` (what was committed) passes. So a miscompile of the
+first shape (a guarded list pattern returning a tuple, bound by a
+tuple pattern, the bound names captured by the closure List.map
+takes), or a layout that moves another bug into view. Reproduce: put
+the first shape in languages/ml/pp/Pp.ml's deriving, mini-mk in
+languages/ml (_mk/7/languages/ml/mini-ml), then
+`_mk/7/languages/ml/mini-ml -L lib_core -dotnet -o h.dll h.ml`; gdb
+does not read mini-ld's ELF, strace -f shows the fault's address.

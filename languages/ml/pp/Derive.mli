@@ -45,7 +45,8 @@
 exception Error of string
 
 (* the code for the .ml, as lines: let rec pp_... and let show_...;
- * the module's name is given, as a constructor's prefix *)
+ * the module's name is given, as a constructor's prefix, or "" for
+ * none (show { with_path = false }) *)
 val show : string -> Ast.type_decl list -> string
 
 (* the lines for the .mli: val pp_... and val show_... *)

@@ -5,7 +5,8 @@
 # The test of TinyLibCore/, tiny-ml's standard library:
 # 1. each module's .mli a subset of OCaml's own module: OCaml compiles
 #    module _ : sig <the .mli> end = struct include List end (Hashtbl's
-#    create without its ?random, as tiny programs call it); not Common
+#    create without its ?random, as tiny programs call it), -nolabels
+#    as tiny/dune (Fun.protect's finally without its label); not Common
 #    and Sha1, lib_core's and lib_crypto's;
 # 2. TinyLibCore_tests/std.ml calls the modules' functions and prints the
 #    results. OCaml runs the program on its own library, which says what
@@ -29,14 +30,14 @@ W=${W:-$(mktemp -d)}
 [ -n "${KEEP:-}" ] || trap 'rm -rf $W' EXIT
 failures=0
 
-for m in Stdlib Char Seq List String Bytes Array Option Int32 Int64 Filename Buffer Hashtbl In_channel Out_channel; do
+for m in Stdlib Char Seq List String Bytes Array Option Fun Int32 Int64 Filename Buffer Hashtbl In_channel Out_channel; do
   fix=; [ $m = Hashtbl ] && fix="let create n = create n"
   printf 'module _ : sig\n%s\nend = struct include %s %s end\n' "$(cat $C/$m.mli)" $m "$fix" > $W/sig_$m.ml
-  if out=$(ocaml $W/sig_$m.ml 2>&1) && [ -z "$out" ]; then echo "ok $m.mli: OCaml's $m has it"
+  if out=$(ocaml -nolabels $W/sig_$m.ml 2>&1) && [ -z "$out" ]; then echo "ok $m.mli: OCaml's $m has it"
   else echo "FAIL $m.mli: $(echo "$out" | grep -m3 -i 'error\|val\|type')"; failures=$((failures + 1)); fi
 done
 
-[ -n "${RECORD:-}" ] && ocaml -w -6 $T/std.ml > $T/std.expected
+[ -n "${RECORD:-}" ] && ocaml -w -6 -nolabels $T/std.ml > $T/std.expected
 # (the stack of values and the heap's halves at the end, in mem.s: as
 # main.c's statics they were between the runtime's code and ml_start,
 # further than a jal reaches)

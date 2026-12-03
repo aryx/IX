@@ -444,17 +444,11 @@ let set (x : string) (v : value) : unit =
 let status () : TSys.status = String.concat "" (get "status")
 let set_status (s : TSys.status) = set "status" [ s ]
 
-(* [protect f finally]: f, then finally, whether f ends or raises
- * (Fun.protect's, without its label) *)
-let protect (f : unit -> unit) (finally : unit -> unit) : unit =
-  (try f () with e -> finally (); raise e);
-  finally ()
-
 (* [local x v f]: f with x set to v, then x as it was *)
 let local (x : string) (v : value) (f : unit -> unit) : unit =
   let old = get x in
   set x v;
-  protect f (fun () -> set x old)
+  Fun.protect (fun () -> set x old) f
 
 (* true when all its parts are: "", "0|", "|" *)
 let truth (s : TSys.status) : bool =
@@ -557,7 +551,7 @@ let with_fds (caps : < Cap.open_in; Cap.open_out; .. >)
     TSys.close f
   in
   (try List.iter change changes with e -> restore (); raise e);
-  protect f restore
+  Fun.protect restore f
 
 (* [into w f]: f in a child whose standard output is w *)
 let into (caps : < Cap.fork; Cap.stderr; .. >) (w : TSys.fd) (r : TSys.fd)
@@ -610,7 +604,8 @@ let rec run (caps : < caps; .. >) (e : bool) (c : cmd) : unit =
   let run = run caps e and cond = run caps false and words = words caps in
   match c with
   | Simple (ws, rs) ->
-      let argv = words ws in
+      (* remember that a value is a string list *)
+      let argv : value = words ws in
       said argv;
       with_fds caps (redirs caps rs) (fun () -> command caps false argv);
       failed ();
@@ -673,10 +668,9 @@ and pipeline (caps : < caps; .. >) (e : bool) (c : cmd) : string list =
   in
   (* a stage that cannot be forked: the ones that were are waited for *)
   (try
-     protect (fun () -> go (stages c [])) (fun () ->
-       TSys.flush caps;
-       TSys.dup2 saved 0;
-       TSys.close saved)
+     Fun.protect
+       (fun () -> TSys.flush caps; TSys.dup2 saved 0; TSys.close saved)
+       (fun () -> go (stages c []))
    with ex ->
      List.iter (fun pid -> ignore (wait caps pid)) !pids; raise ex);
   let last = status () in

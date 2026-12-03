@@ -8,6 +8,8 @@
  * is left as it was.
  * usage: Cat.exe disk path *)
 
+open Common
+
 let () =
   match Sys.argv with
   | [| _; file; path |] ->
@@ -23,7 +25,7 @@ let () =
       let inode =
         List.fold_left (fun d name ->
             if d = 0 || name = "" then d
-            else Option.value ~default:0 (KFS.fs_lookup fs 0 d name))
+            else KFS.fs_lookup fs 0 d name ||| 0)
           1 (String.split_on_char '/' path) in
 
       if inode = 0 then (prerr_endline (path ^ ": not on the disk"); exit 1);

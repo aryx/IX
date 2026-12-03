@@ -8,6 +8,7 @@ Exit.o: Stdlib.tmi Exit.mli
 Filename.o: Stdlib.tmi String.tmi Filename.mli
 Fpath_.o: Fpath.tmi List.tmi Stdlib.tmi Fpath_.mli
 Fpath.o: Buffer.tmi List.tmi Stdlib.tmi String.tmi Fpath.mli
+Fun.o: Stdlib.tmi Fun.mli
 Hashtbl.o: Array.tmi List.tmi Stdlib.tmi Hashtbl.mli
 In_channel.o: Bytes.tmi List.tmi Stdlib.tmi String.tmi In_channel.mli
 Int32.o: Stdlib.tmi Int32.mli

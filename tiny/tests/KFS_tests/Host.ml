@@ -8,6 +8,8 @@
  * fill the disk until the collector must give blocks back.
  * usage: Host.exe *)
 
+open Common
+
 let disk = ref (Bytes.make (1024 * 1024) '\000')
 let io d b a (io : KFS.disk_io) =
   match io with
@@ -34,7 +36,7 @@ let path r p =
   List.fold_left
     (fun d name ->
       if d = 0 then 0
-      else Option.value ~default:0 (KFS.fs_lookup (fs ()) r d name))
+      else KFS.fs_lookup (fs ()) r d name ||| 0)
     1 (String.split_on_char '/' p)
 
 let ls r d =

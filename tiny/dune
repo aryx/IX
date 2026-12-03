@@ -5,8 +5,16 @@
 ; most of these files again for tiny-machine (TinyKernel/'s Makefile).
 
 ; the labels of OCaml's functions left out, String.starts_with "//" s:
-; tiny-ml has none (warning 6, an error in dune's default profile)
-(env (_ (flags (:standard -w -6))))
+; tiny-ml has none, and TinyLibCore's functions are OCaml's without
+; them. -w -6: no warning for a label left out (an error in dune's
+; default profile). -nolabels: OCaml leaves a label out only in a call
+; it knows is total, not when the result is a type variable, as
+; Fun.protect's 'a (the 'a may be a function still waiting for its
+; ~finally); with -nolabels the labels of a type are ignored and the
+; arguments taken in their order, as tiny-ml takes them. A label may
+; still be written, but in its parameter's place:
+; Option.value o ~default:0, not ~default:0 o (Common's ||| instead)
+(env (_ (flags (:standard -w -6 -nolabels))))
 
 ;*****************************************************************************
 ; The compilers

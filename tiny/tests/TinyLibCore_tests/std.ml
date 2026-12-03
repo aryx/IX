@@ -330,3 +330,10 @@ let () =
   (match r with Some r -> int (List.length !r) | None -> ());
   int (String.length x); int (String.length y); int (Array.length a);
   print_newline ()
+
+(* Fun.protect: the result, and finally run on an exception too *)
+let () =
+  int (Fun.protect (fun () -> str "finally") (fun () -> 3));
+  (try Fun.protect (fun () -> str "finally") (fun () -> failwith "work")
+   with Failure m -> str m);
+  print_newline ()

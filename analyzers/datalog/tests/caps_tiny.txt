@@ -41,9 +41,9 @@ tiny/TinyMachine/TinyMachineWindow.ml: init: no capability, needs Cap.clock (Uni
 tiny/TinyMachine/TinyMachineWindow.ml:32: key: no capability, needs Cap.stdout (Printf.printf)
 tiny/TinyMachine/TinyMachineWindow.ml:37: TinyMachineWindow:fun at line 37: no capability, needs Cap.exit (Stdlib.exit), Cap.stdin (Stdlib.stdin)
 tiny/TinyMachine/TinyMachineWindow.ml:48: TinyMachineWindow:fun at line 48: no capability, needs Cap.exit (Stdlib.exit)
-tiny/TinyShell.ml:820: TinyShell.interactive: has < Cap.chdir; Cap.exit; Cap.forkew; Cap.open_in; Cap.open_out; Cap.pipe; Cap.readdir; Cap.signal; Cap.stderr; Cap.stdin; Cap.stdout >, may not need Cap.signal
-tiny/TinyShell.ml:852: TinyShell.start: has < Cap.chdir; Cap.env; Cap.exit; Cap.forkew; Cap.open_in; Cap.open_out; Cap.pipe; Cap.readdir; Cap.signal; Cap.stderr; Cap.stdin; Cap.stdout >, may not need Cap.signal
-tiny/TinyShell.ml:891: TinyShell.main: has < Cap.chdir; Cap.env; Cap.exit; Cap.forkew; Cap.open_in; Cap.open_out; Cap.pipe; Cap.readdir; Cap.signal; Cap.stderr; Cap.stdin; Cap.stdout >, may not need Cap.signal
+tiny/TinyShell.ml:824: TinyShell.interactive: has < Cap.chdir; Cap.exit; Cap.forkew; Cap.open_in; Cap.open_out; Cap.pipe; Cap.readdir; Cap.signal; Cap.stderr; Cap.stdin; Cap.stdout >, may not need Cap.signal
+tiny/TinyShell.ml:856: TinyShell.start: has < Cap.chdir; Cap.env; Cap.exit; Cap.forkew; Cap.open_in; Cap.open_out; Cap.pipe; Cap.readdir; Cap.signal; Cap.stderr; Cap.stdin; Cap.stdout >, may not need Cap.signal
+tiny/TinyShell.ml:895: TinyShell.main: has < Cap.chdir; Cap.env; Cap.exit; Cap.forkew; Cap.open_in; Cap.open_out; Cap.pipe; Cap.readdir; Cap.signal; Cap.stderr; Cap.stdin; Cap.stdout >, may not need Cap.signal
 tiny/TinyTracer.ml:172: TinyTracer.handle: names u_trace itself
 tiny/TinyTracer.ml:228: TinyTracer.main: has < Cap.forkew; Cap.kill; Cap.stderr >, names u_trace itself
 tiny/TinyVCS.ml:278: TinyVCS.getenv_opt: has < Cap.env >, may not need Cap.env

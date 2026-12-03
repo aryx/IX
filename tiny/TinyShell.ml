@@ -425,6 +425,23 @@ let glob (caps : < Cap.open_in; Cap.readdir; .. >) (w : string) : string list =
     | l -> l
 
 (*****************************************************************************)
+(* Values *)
+(*****************************************************************************)
+
+(* a list joined to another: distributing, or pairwise *)
+let join (a : value) (b : value) : value =
+  match a, b with
+  | [], _ | _, [] -> error "null list in concatenation"
+  | [ x ], l -> List.map (fun y -> x ^ y) l
+  | l, [ y ] -> List.map (fun x -> x ^ y) l
+  | l1, l2 when List.length l1 = List.length l2 -> List.map2 ( ^ ) l1 l2
+  | _ -> error "mismatched list lengths in concatenation"
+
+(* a value as one string, its words separated by spaces (what rc
+ * writes as a $ and a double quote before the name) *)
+let flat (v : value) : string = String.concat " " v
+
+(*****************************************************************************)
 (* Variables and statuses *)
 (*****************************************************************************)
 
@@ -566,19 +583,6 @@ let into (caps : < Cap.fork; Cap.stderr; .. >) (w : TSys.fd) (r : TSys.fd)
 let background : TSys.pid list ref = ref []
 let eflag = ref false
 
-(* a list joined to another: distributing, or pairwise *)
-let join (a : value) (b : value) : value =
-  match a, b with
-  | [], _ | _, [] -> error "null list in concatenation"
-  | [ x ], l -> List.map (fun y -> x ^ y) l
-  | l, [ y ] -> List.map (fun x -> x ^ y) l
-  | l1, l2 when List.length l1 = List.length l2 -> List.map2 ( ^ ) l1 l2
-  | _ -> error "mismatched list lengths in concatenation"
-
-(* a value as one string, its words separated by spaces (what rc
- * writes as a $ and a double quote before the name) *)
-let flat (v : value) : string = String.concat " " v
-
 (* a|b|c's stages, left to right: the tree is Pipe (Pipe (a, b), c) *)
 let rec stages (c : cmd) (acc : cmd list) : cmd list =
   match c with Pipe (a, b) -> stages a (b :: acc) | c -> c :: acc
@@ -627,10 +631,8 @@ let rec run (caps : < caps; .. >) (e : bool) (c : cmd) : unit =
   | Subshell c ->
       set_status (wait caps (fork caps (fun () -> child caps e c))); check e
   | Pipe _ -> set_status (pipe_status (pipeline caps e c)); check e
-  (* old: Simple with a first word "~", matched as a pattern in the
-   * tree, though ~ is a keyword as ! and @ are *)
   | Match args ->
-      (* ~ subject pattern ...: the words as they are, not globbed; no
+      (* ~ subject pattern ...: the words as they are, NOT GLOBBED; no
        * redirection, ~ writes nothing *)
       (match List.concat_map (word caps) args with
        | subject :: pats ->

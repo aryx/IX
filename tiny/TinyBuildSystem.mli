@@ -239,7 +239,7 @@ type caps =
 
 (* The command line's (see usage). *)
 type options = {
-  file : string;                        (* -f, the Buildfile *)
+  file : Fpath.t;                       (* -f, the Buildfile *)
   jobs : int;                           (* -j, at least 1 *)
   dry : bool;                           (* -n *)
   dot : bool;                           (* -g *)
@@ -248,12 +248,13 @@ type options = {
   targets : string list;                (* none: the first rule's *)
 }
 
-(* [parse fixed read text] returns the rules of the Buildfile text, in
- * order, and its variables, those in fixed (the command line's) set
- * first and kept. read gives an included file's text, None when it
- * does not exist (yet: a generated .depend). *)
+(* [parse caps fixed chan] returns the rules of the Buildfile read from
+ * chan, in order, and its variables, those in fixed (the command
+ * line's) set first and kept. An included file is read if it exists (a
+ * generated .depend may not yet). An error says its file and line:
+ * "Buildfile:12: undefined variable $X". *)
 val parse :
-  (string * string list) list -> (string -> string option) -> string ->
+  < Cap.open_in; .. > -> (string * string list) list -> Chan.i ->
   rule list * vars
 
 (* [graph rules exists target] returns the target's node, made from the

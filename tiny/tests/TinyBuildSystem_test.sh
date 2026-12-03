@@ -175,7 +175,17 @@ Stdlib LisT Logs Stdlib list.ml logs.ml" "$TB" show
 check "substitution in a rule" "tiny-build: don't know how to make Stdlib.c
 [exit 1]" "$TB" x
 printf 'X = a b\nY = ${X:a=b}\n' > Buildfile
-check "a substitution with no %" "tiny-build: \${...:a=...}: no % in the pattern
+check "a substitution with no %" "tiny-build: Buildfile:2: \${...:a=...}: no % in the pattern
+[exit 1]" "$TB"
+# an error at its file and line: in an included file, its own; after a
+# line continued by a backslash, the lines counted
+printf 'A = 1\n<inc.mk\n' > Buildfile
+printf '# included\nB = ${A\n' > inc.mk
+check "an error in an included file, at its line" "tiny-build: inc.mk:2: \${A: no closing brace
+[exit 1]" "$TB"
+rm inc.mk
+printf 'A = x \\\n  y\nB = $Z\n' > Buildfile
+check "an error after a continued line, at its line" "tiny-build: Buildfile:3: undefined variable \$Z
 [exit 1]" "$TB"
 
 # NAME=value on the command line, over the Buildfile's (mk's): a

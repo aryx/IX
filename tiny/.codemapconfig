@@ -60,7 +60,7 @@ local prog(name, file, core) = chain(name, [
     // ---------------------------------------------------------------
     // the tools of making and of looking
     // ---------------------------------------------------------------
-    'TinyBuildSystem.ml': { digest: 'f73822a2dbda',
+    'TinyBuildSystem.ml': { digest: 'fff64667a7bd',
       summary: "tiny-build: make's idea (rules, %) without its language; up to date by digests, not times, one pass with -j.",
       capitals: [{ at: 'def:build', say: 'one pass: a node decided when its prerequisites are done' }],
       important: [
@@ -78,7 +78,7 @@ local prog(name, file, core) = chain(name, [
       ],
       related: ['tests/TinyBuildSystem_test.sh', '../builder/'],
     },
-    'TinyBuildSystem.mli': { digest: '45046427d548',
+    'TinyBuildSystem.mli': { digest: 'b042c7cb6cee',
       summary: 'Why a stamp is a digest of the recipe and its inputs: how far a change propagates, by example.',
       important: [{ at: 'comment:"Up to date by content, not by time."', say: 'the idea kept, with its picture', weight: 3 }],
     },

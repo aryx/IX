@@ -99,7 +99,7 @@ type caps =
 
 (* the command line's (usage) *)
 type options = {
-  file : string;                        (* -f, the Buildfile *)
+  file : Fpath.t;                       (* -f, the Buildfile *)
   jobs : int;                           (* -j, at least 1 *)
   dry : bool;                           (* -n *)
   dot : bool;                           (* -g *)
@@ -192,15 +192,23 @@ let expand (keep : bool) (vars : vars) (s : string) : string =
   go 0;
   Buffer.contents b
 
-(* the text's lines, a backslash-newline joining two, as ocamldep breaks
- * its long ones *)
-let lines (text : string) : string list =
-  let n = String.length text and b = Buffer.create (String.length text) in
-  String.iteri (fun i c ->
-    if c = '\\' && i + 1 < n && text.[i + 1] = '\n' then Buffer.add_char b ' '
-    else if not (c = '\n' && i > 0 && text.[i - 1] = '\\') then
-      Buffer.add_char b c) text;
-  String.split_on_char '\n' (Buffer.contents b)
+(* the text's lines, each with its number from 1; a backslash at a
+ * line's end joins the next to it, as ocamldep breaks its long ones,
+ * and the line joined has the first one's number *)
+let lines (text : string) : (int * string) list =
+  let ends_continued l = l <> "" && l.[String.length l - 1] = '\\' in
+  (* a line and those it continues: the line joined, how many *)
+  let rec joined l k = function
+    | next :: rest when ends_continued l ->
+        joined (String.sub l 0 (String.length l - 1) ^ " " ^ next) (k + 1)
+          rest
+    | rest -> l, k, rest in
+  let rec go n acc = function
+    | [] -> List.rev acc
+    | l :: rest ->
+        let l, k, rest = joined l 1 rest in
+        go (n + k) ((n, l) :: acc) rest in
+  go 1 [] (String.split_on_char '\n' text)
 
 (* a recipe's line starts with a blank *)
 let is_recipe (l : string) : bool = l <> "" && (l.[0] = '\t' || l.[0] = ' ')
@@ -236,50 +244,80 @@ let split_of (l : string) : split =
 
 (* the recipe at the head of the lines, its lines trimmed (None: no
  * recipe), and the lines after it *)
-let recipe_of (ls : string list) : string option * string list =
+let recipe_of (ls : (int * string) list)
+    : string option * (int * string) list =
   let rec go acc = function
-    | r :: rs when is_recipe r -> go (String.trim r :: acc) rs
+    | (_, r) :: rs when is_recipe r -> go (String.trim r :: acc) rs
     | rs -> String.concat "\n" (List.rev acc), rs in
   let body, rest = go [] ls in
   (if body = "" then None else Some body), rest
 
-(* the rules, in order, and the variables; read gives an included
- * file's text (None: it doesn't exist yet, e.g. a generated .depend) *)
-let parse (fixed : (string * string list) list) (read : string -> string option)
-    (text : string) : rule list * vars =
-  let vars = Hashtbl.create 17 and rules = ref [] in
-  (* the command line's, NAME=value, before the file's and over them, as
-   * mk's: tiny-build TINY=tiny- for the host's tools *)
-  List.iter (fun (k, v) -> Hashtbl.replace vars k v) fixed;
+(* A Buildfile's reading so far: the command line's variables, which
+ * the file's do not change, the variables, the rules (last first) *)
+type reading = {
+  given : (string * string list) list;
+  vars : vars;
+  mutable rules : rule list;
+}
+
+(* [line r l rest] reads the line l, rest the lines after it: the lines
+ * left to read (a rule's recipe taken), and the file to include if l is
+ * <file *)
+let line (r : reading) (l : string) (rest : (int * string) list)
+    : (int * string) list * Fpath.t option =
+  match l with
+  | _ when is_recipe l -> error ("a recipe line with no rule: " ^ l)
+  | _ when String.length l > 1 && l.[0] = '<' ->
+      let file = String.trim (expand false r.vars (String_.drop_prefix l 1)) in
+      rest, Some (Fpath.v file)
+  | _ ->
+      let l = strip l in
+      (* the words of l from a to b, expanded *)
+      let words_in a b = words (expand false r.vars (String.sub l a (b - a))) in
+      match split_of l with
+      | Var_at i ->
+          let name = String.trim (String.sub l 0 i) in
+          if not (List.mem_assoc name r.given) then
+            Hashtbl.replace r.vars name (words_in (i + 1) (String.length l));
+          rest, None
+      | Rule_at j ->
+          let recipe, rest = recipe_of rest in
+          let prereqs = words_in (j + 1) (String.length l) in
+          words_in 0 j |> List.iter (fun t ->
+            r.rules <- { target = target_of t; prereqs; recipe } :: r.rules);
+          rest, None
+      | Neither ->
+          if String.trim l <> "" then
+            error ("not a rule nor a variable: " ^ l);
+          rest, None
+
+(* the lines of the file read, each error said at its file and line; an
+ * included file read the same way, if it exists (a generated .depend
+ * may not yet) *)
+let rec read_lines (caps : < Cap.open_in; .. >) (r : reading) (chan : Chan.i)
+    : unit =
   let rec go = function
     | [] -> ()
-    | l :: _ when is_recipe l -> error ("a recipe line with no rule: " ^ l)
-    | l :: rest when String.length l > 1 && l.[0] = '<' ->
-        let file = String.trim (expand false vars (String_.drop_prefix l 1)) in
-        Option.iter (fun text -> go (lines text)) (read file);
-        go rest
-    | l :: rest ->
-        let l = strip l in
-        (* the words of l from a to b, expanded *)
-        let words_in a b = words (expand false vars (String.sub l a (b - a))) in
-        (match split_of l with
-         | Var_at i ->
-             let name = String.trim (String.sub l 0 i) in
-             if not (List.mem_assoc name fixed) then
-               Hashtbl.replace vars name (words_in (i + 1) (String.length l));
-             go rest
-         | Rule_at j ->
-             let recipe, rest = recipe_of rest in
-             let prereqs = words_in (j + 1) (String.length l) in
-             words_in 0 j |> List.iter (fun t ->
-               rules := { target = target_of t; prereqs; recipe } :: !rules);
-             go rest
-         | Neither ->
-             if String.trim l <> "" then
-               error ("not a rule nor a variable: " ^ l);
-             go rest) in
-  go (lines text);
-  List.rev !rules, vars
+    | (n, l) :: rest ->
+        let rest, include_ =
+          try line r l rest
+          with Error e ->
+            error (Chan.origin chan ^ ":" ^ string_of_int n ^ ": " ^ e) in
+        include_ |> Option.iter (fun file ->
+          if TSys.exists caps file then
+            TSys.with_open_in caps (read_lines caps r) file);
+        go rest in
+  go (lines (In_channel.input_all chan.ic))
+
+(* [parse caps fixed chan]: the rules of the Buildfile, in order, and
+ * its variables; fixed, the command line's NAME=value, set first, over
+ * the file's, as mk's: tiny-build TINY=tiny- for the host's tools *)
+let parse (caps : < Cap.open_in; .. >) (fixed : (string * string list) list)
+    (chan : Chan.i) : rule list * vars =
+  let r = { given = fixed; vars = Hashtbl.create 17; rules = [] } in
+  List.iter (fun (k, v) -> Hashtbl.replace r.vars k v) fixed;
+  read_lines caps r chan;
+  List.rev r.rules, r.vars
 
 (*****************************************************************************)
 (* The graph *)
@@ -739,7 +777,7 @@ let report caps total roots =
 exception Bad of string
 
 let defaults : options =
-  { file = "Buildfile"; jobs = 1; dry = false; dot = false; timed = false;
+  { file = Fpath.v "Buildfile"; jobs = 1; dry = false; dot = false; timed = false;
     fixed = []; targets = [] }
 
 (* the options of the command line's arguments, over o's; an unknown
@@ -749,7 +787,7 @@ let rec options (o : options) (args : string list) : options =
     raise (Bad ("tiny-build: unknown option '" ^ x ^ "'\n" ^ usage
                 ^ "   (-h: how)\n")) in
   match args with
-  | "-f" :: f :: rest -> options { o with file = f } rest
+  | "-f" :: f :: rest -> options { o with file = Fpath.v f } rest
   | "-j" :: n :: rest ->
       (match int_of_string_opt n with
        | Some n -> options { o with jobs = max 1 n } rest
@@ -795,11 +833,9 @@ let run (caps : < caps; .. >) (argv : string array) : Exit.t =
   let began = TSys.millis caps in
   let o : options = options defaults (List.tl (Array.to_list argv)) in
   try
-    let text =
-      match read_file caps o.file with
-      | Some s -> s
-      | None -> error ("no " ^ o.file) in
-    let rules, vars = parse o.fixed (read_file caps) text in
+    if not (TSys.exists caps o.file) then
+      error ("no " ^ Fpath.to_string o.file);
+    let rules, vars = TSys.with_open_in caps (parse caps o.fixed) o.file in
     let targets : string list =
       match o.targets, rules with
       | [], r :: _ -> [ show_target r.target ]

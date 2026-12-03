@@ -287,7 +287,22 @@ val fd_stderr : < Cap.stderr; .. > -> fd
 (* [ready fds until] returns the first of fds that can be read without
  * waiting, or None once [millis] reaches until (never when until is
  * None). A window's loop waits this way for a key, the mouse, the wire,
- * or the next frame. *)
+ * or the next frame.
+ *
+ * It is a small select(): reads only, one descriptor returned, and a
+ * deadline rather than a timeout. Plan 9 has no select, and m-ix does
+ * it Plan 9's way, in lib_core's Source: a process blocked in a read
+ * for each thing waited for, and channels to choose among them. t-IX
+ * has no threads nor channels, so tiny-kernel gives the call instead,
+ * and a window's program writes its loop of events itself. Each
+ * implementation does it its own way:
+ * - tinykernel/ makes the kernel's call ready, KCalls.sys_ready(),
+ *   which blocks the process until one descriptor is readable or the
+ *   clock reaches until, by an alarm;
+ * - sdl/ shows the window, reads SDL's events and feeds the speaker,
+ *   then polls its descriptors every 5 ms;
+ * - unix/ has no window and raises Failure, and teststub/ answers at
+ *   once with the keys' descriptor. *)
 val ready : fd list -> milliseconds option -> fd option
 
 (* [read fd max] does not wait for more than what comes next, as cat at

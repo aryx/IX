@@ -344,7 +344,7 @@ let matches (t : target) (name : string) : string option =
        | _ -> None)
 
 (* a prerequisite's % and & made the stem *)
-let subst stem (p : string) =
+let subst (stem : string) (p : string) : string =
   String.concat stem
     (List.map (fun q -> String.concat stem (String.split_on_char '&' q))
        (String.split_on_char '%' p))
@@ -446,12 +446,6 @@ let order (root : node) : node list =
 (* The outside world *)
 (*****************************************************************************)
 
-(* (a target's name is text, matched by the rules and the digests'
- * key: a path at this section's door) *)
-let read_file caps file =
-  let path = Fpath.v file in
-  if TSys.exists caps path then Some (TSys.read_file caps path) else None
-
 (* A file's digest, the SHA-1 of its bytes, read once in a run
  * (file_digests), and not at all when its size and date are the ones
  * .tiny-build recorded with its digest (known): git's index, where make
@@ -505,7 +499,7 @@ let digest_file (caps : < Cap.open_in; Cap.readdir; .. >) (file : string) :
 (* .tiny-build *)
 (*****************************************************************************)
 
-let stampfile = ".tiny-build"
+let stampfile = Fpath.v ".tiny-build"
 
 (* .tiny-build: magic, then the stamps and known, marshalled; without
  * magic, no stamps (tiny-ml's Marshal stops on bytes it cannot read).
@@ -515,19 +509,21 @@ let magic = "tiny-build 2\n"  (* (1: the digests in hexadecimal) *)
 (* the stamps of the last build, the digests it knew put back in known *)
 let load (caps : < Cap.open_in; .. >) : stamps =
   let n = String.length magic in
-  match read_file caps stampfile with
-  | Some s when String.length s >= n && String.sub s 0 n = magic ->
-      (* (their types load's and known's) *)
-      let stamps, digests = Marshal.from_string s n in
-      Hashtbl.iter (Hashtbl.replace known) digests;
-      stamps
-  | _ -> Hashtbl.create 101
+  let s =
+    if TSys.exists caps stampfile then TSys.read_file caps stampfile else "" in
+  if String.length s >= n && String.sub s 0 n = magic then begin
+    (* (their types load's and known's) *)
+    let stamps, digests = Marshal.from_string s n in
+    Hashtbl.iter (Hashtbl.replace known) digests;
+    stamps
+  end
+  else Hashtbl.create 101
 
 (* the stamps and the digests known, written to .tiny-build: after each
  * recipe that ends well, so that a build stopped (killed, the machine
  * halted) keeps what it made *)
 let save (caps : < Cap.open_out; .. >) (stamps : stamps) =
-  TSys.write_file caps (Fpath.v stampfile)
+  TSys.write_file caps stampfile
     (magic ^ Marshal.to_string (stamps, known) [ Marshal.No_sharing ])
 
 (*****************************************************************************)
@@ -691,7 +687,12 @@ let build (caps : < caps; .. >) (o : options) (vars : vars)
  * faster, or a prerequisite on it that is not needed, dropped. A node's
  * finish is its recipe's time after its latest prerequisite's finish
  * (0 when it ran no recipe), with that prerequisite, the chain's next. *)
-let critical caps (roots : node list) =
+(* a / b with one decimal, "2.5": how many at once on average *)
+let tenths (a : int) (b : int) : string =
+  let b = max 1 b in
+  Printf.sprintf "%d.%d" (a / b) (a * 10 / b mod 10)
+
+let critical (caps : < Cap.stdout; .. >) (roots : node list) : unit =
   let ms = Hashtbl.create 101 in
   List.iter (fun (name, t) -> Hashtbl.replace ms name t) !times;
   let memo = Hashtbl.create 101 in
@@ -719,9 +720,8 @@ let critical caps (roots : node list) =
     let recipes = List.fold_left (fun acc (_, t) -> acc + t) 0 !times in
     TSys.print caps
       (Printf.sprintf
-         "%8d ms        the critical path to %s, at most %d.%d at once:\n"
-         length root.name (recipes / max 1 length)
-         (recipes * 10 / max 1 length mod 10));
+         "%8d ms        the critical path to %s, at most %s at once:\n"
+         length root.name (tenths recipes length));
     List.iter (fun (name, t) ->
       TSys.print caps (Printf.sprintf "%8d ms  %s\n" t name)) (chain root []))
     roots
@@ -729,7 +729,8 @@ let critical caps (roots : node list) =
 (* -t, at the end: the times by kind of target: its
  * directory and its extension (bin/*, ml/*.s, *.o), and the rest of the
  * run's, which was no recipe's; then the critical path *)
-let report caps total roots =
+let report (caps : < Cap.stdout; .. >) (total : int) (roots : node list)
+    : unit =
   let kind name =
     let dir = Filename.dirname name and base = Filename.basename name in
     let ext =
@@ -740,9 +741,7 @@ let report caps total roots =
     (if dir = "." then "" else dir ^ "/") ^ "*" ^ ext in
   let by = Hashtbl.create 17 in
   List.iter (fun (name, ms) ->
-    let n, t =
-      Hashtbl.find_opt by (kind name) ||| (0, 0)
-    in
+    let n, t = Hashtbl.find_opt by (kind name) ||| (0, 0) in
     Hashtbl.replace by (kind name) (n + 1, t + ms)) (List.rev !times);
   let rows =
     List.sort (fun (_, (_, a)) (_, (_, b)) -> compare b a)
@@ -760,9 +759,8 @@ let report caps total roots =
   else
     TSys.print caps
       (Printf.sprintf
-         "%8d ms        the recipes', %d.%d at once\n%8d ms        in all\n"
-         recipes (recipes / max 1 total) (recipes * 10 / max 1 total mod 10)
-         total);
+         "%8d ms        the recipes', %s at once\n%8d ms        in all\n"
+         recipes (tenths recipes total) total);
   critical caps roots
 
 (*****************************************************************************)

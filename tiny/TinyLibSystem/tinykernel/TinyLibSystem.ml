@@ -1,64 +1,60 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt. *)
 
-(* TinyLibSystem on tiny-machine: what a tool asks of the system (the
- * shell, the utilities, the compilers, the assembler and the linker,
- * the build system, the editor...; ../../TinyLibSystem.mli says each
- * function), over tiny-kernel's calls (mlsys.c's, beside this file;
- * the first section names them).
+(* TinyLibSystem on tiny-machine, over tiny-kernel's calls: what a
+ * program asks of the system there, the tools and the window's
+ * programs alike (../../TinyLibSystem.mli says what each function
+ * does). The calls are mlsys.c's, beside this file, and the first
+ * section names them. Its other sections follow the .mli's.
  *
- * Not in tiny/ with the other TinyLibXxx.ml: the host's file (../unix/) has the
- * same name, as it must (TinyShell.ml names one module), and mini-ml
- * looks for a module beside the file it compiles before anywhere else.
+ * The file is not in tiny/ with the other TinyLibXxx.ml files because
+ * the host's file (../unix/) has the same name, as it must: TinyShell.ml
+ * names one module, TinyLibSystem. mini-ml looks for a module beside
+ * the file it compiles before anywhere else.
  *
- * A module, as the host's: the tool writes TinyLibSystem.fork for
- * both. The capabilities are read and forgotten: a function's caps is a
- * value like another, that nothing looks at. Not OCaml's to compile.
+ * It is a module, as the host's is, so that a tool writes
+ * TinyLibSystem.fork for both. The capabilities are read and forgotten:
+ * a function's caps is a value like any other, which nothing looks at.
+ * tiny-ml alone compiles this file, not OCaml.
  *
- * What tiny-kernel has not, and what is done about it here:
- * - an environment: a PATH, /bin, where the programs are, and a HOME,
- *   the root, where rc's cd goes without an argument
- * - a dup2: the descriptor closed, then copies made until the kernel
- *   gives its number (it gives the lowest free one)
- * - descriptors closed when a program is run: the ones made here
- *   (save, pipe) are remembered, and closed before the exec. Not all
- *   above 2: a window's program has its drawing at 3 and its mouse at 4
- * - a wait for one child: the kernel says the next that ended, so the
- *   others' ends are kept until asked for
- * - more than 63 arguments for a program, its name one of them: said
- * - a signal, a terminal to ask about, a reason for a call that
- *   failed: nothing, yes, "cannot"
- * - a stat: a file's kind and size are read from its entry in the
- *   directory it is in, found by its path cleaned as the kernel cleans
- *   it (the current directory first, "." and ".." taken away)
- * - a rename: a copy and a remove, as 9P's mv does, and so not for a
- *   directory
- * - a file's time: touch makes a file that is not there, and does
- *   nothing to one that is
- * - a file's modes: no file is a program to run (x)
+ * What tiny-kernel lacks, and what this file does about it:
+ * - An environment. environment() gives a PATH, /bin, where the
+ *   programs are, and a HOME, the root, where rc's cd goes without an
+ *   argument.
+ * - A dup2. dup2() closes the descriptor, then makes copies until the
+ *   kernel gives that number, since it gives the lowest free one.
+ * - Descriptors closed when a program is run. The ones made here (by
+ *   save, pipe, dial) are remembered and closed before an exec. Not all
+ *   those above 2 are closed: a window's program has its drawing at 3
+ *   and its mouse at 4.
+ * - A wait for one child. The kernel says which child ended next, so
+ *   the others' ends are kept until they are asked for.
+ * - More than 63 arguments for a program, its name included: exec()
+ *   says so.
+ * - Signals, a terminal to ask about, and a reason for a failed call:
+ *   there are no signals, isatty() always says yes, and the reasons
+ *   are words such as "cannot".
+ * - A stat. A file's kind and size are read from its entry in its
+ *   directory.
+ * - A rename. rename() copies, then removes, as 9P's mv does, so it
+ *   cannot move a directory.
+ * - A file's time. touch() makes a file that is not there, and does
+ *   nothing to one that is.
+ * - A file's modes. No file is executable.
  *)
 
 (*****************************************************************************)
 (* The kernel's calls *)
 (*****************************************************************************)
 
-(* mlsys.c's functions, as externals, their values ML's; -1 when the
- * kernel refuses: what the rest of this file is written over. The
- * debugger and the tracer declare the one more they call, u_trace,
- * tiny-kernel's alone.
+(* mlsys.c's functions as externals. They take and return ML values,
+ * and return -1 when the kernel refuses. The rest of this file is
+ * written over them. The debugger and the tracer declare the one more
+ * that they call, u_trace, which is tiny-kernel's alone.
  *
- * This section is ML's list of the calls, as a C program's is
- * ../../runtime/c/user.h, with sys.s's stubs beside it: the
- * two lists side by side, a call in both. *)
-
-(* a program's first descriptors (../../TinyLibSystem.mli says them) *)
-let fd_stdin _caps = 0
-(* its number, for read_line and stdin, which need no Cap.keyboard *)
-let n_stdin = 0
-let fd_stdout _caps = 1
-let fd_stderr _caps = 2
-let fd_draw _caps = 3
-let fd_mouse _caps = 4
+ * This section is ML's list of the calls, as ../../runtime/c/user.h is
+ * a C program's, with sys.s's stubs beside it: the two lists can be
+ * read side by side, each call in both. *)
 
 external u_write : int -> string -> int = "u_write"
 external u_read : int -> int -> string = "u_read"
@@ -71,10 +67,11 @@ external u_box : unit -> int = "u_box"
 
 external u_open : string -> int -> int = "u_open"
 
-(* u_open's flags: to read (O_RDONLY, 0); to write anew (O_WRONLY |
- * O_CREATE | O_TRUNC); to write, made when it is not there (O_WRONLY |
- * O_CREATE: an append seeks its end); to read and write, made when it is
- * not there (O_RDWR | O_CREATE) *)
+(* u_open's flags. o_read reads (O_RDONLY, 0). o_anew writes anew
+ * (O_WRONLY | O_CREATE | O_TRUNC). o_write writes, and makes the file
+ * when it is not there (O_WRONLY | O_CREATE); an append then seeks its
+ * end. o_read_write reads and writes, and makes the file when it is not
+ * there (O_RDWR | O_CREATE). *)
 let o_read = 0
 let o_anew = 0x601
 let o_write = 0x201
@@ -82,6 +79,12 @@ let o_read_write = 0x202
 
 external u_close : int -> int = "u_close"
 external u_seek : int -> int -> int -> int = "u_seek"
+
+(* Where u_seek's offset counts from: the file's start or its end, as
+ * Unix's SEEK_SET and SEEK_END (old: 0 and 2 where it was called). *)
+let from_start = 0
+let from_end = 2
+
 external u_stat : string -> string = "u_stat"
 external u_chdir : string -> int = "u_chdir"
 external u_mkdir : string -> int = "u_mkdir"
@@ -105,7 +108,11 @@ external u_arg : int -> string = "u_arg"
 
 external u_dial : string -> int -> int = "u_dial"
 
-(* the host's .mli's names (TinyLibSystem.mli) *)
+(*****************************************************************************)
+(* System types *)
+(*****************************************************************************)
+
+(* See ../../TinyLibSystem.mli for what the types mean. *)
 type pid = int
 type fd = int
 type status = string
@@ -113,12 +120,130 @@ type stat = { st_dir : bool; st_size : int }
 type seconds = int
 type milliseconds = int
 
+(*****************************************************************************)
+(* Helpers *)
+(*****************************************************************************)
+
+(* A program's first descriptors (../../TinyLibSystem.mli says what
+ * they are). They are here, not in Descriptors, because main(),
+ * eprint() and exit() use fd_stderr: calling it, rather than writing 2,
+ * shows that they use Cap.stderr (the analyzer's capabilities.dl reads
+ * it so). n_stdin is stdin's number for read_line() and stdin(), which
+ * need no Cap.keyboard. *)
+let n_stdin = 0
+let fd_stdin _caps = n_stdin
+let fd_stdout _caps = 1
+let fd_stderr _caps = 2
+let fd_draw _caps = 3
+let fd_mouse _caps = 4
+
+(* Turns a path into the string that the kernel's calls take. It is not
+ * named !!, as on the host, because / is the integers' division in this
+ * file. *)
+let str = Fpath.to_string
+
+(* The descriptors made here, which a program run is not to have. *)
+let private_fds = ref []
+let keep fd = private_fds := fd :: !private_fds; fd
+
+(* The same descriptors as a mask for u_spawn: a spawned child does not
+ * get them, as an exec closes them. Descriptors above 30 do not fit in
+ * the mask. *)
+let hidden () =
+  List.fold_left (fun m d -> if d <= 30 then m lor (1 lsl d) else m)
+    0 !private_fds
+
+(* Reads fd to its end. The pieces are joined at the end (old: acc ^ s
+ * at each piece, which copied the file again at each 4 KB). *)
+let read_whole fd =
+  let rec go acc =
+    let s = u_read fd 4096 in
+    if s = "" then String.concat "" (List.rev acc) else go (s :: acc)
+  in
+  go []
+
+let write_or_fail fd s = if u_write fd s < 0 then failwith "cannot write"
+
+(* A channel is its descriptor (TinyLibCore's Stdlib.ml). *)
+external in_channel_of_descr : int -> in_channel = "%identity"
+external out_channel_of_descr : int -> out_channel = "%identity"
+
+(* Names the file in g's Failure, as the host's Sys_error names it:
+ * "f: cannot open" (old: "cannot open", the file named by no one). *)
+let named file g =
+  try g () with Failure m -> failwith (str file ^ ": " ^ m)
+
+(* A directory entry has 80 bytes (user.h's dirent): a name of 64
+ * bytes, ended by a 0 when shorter, then its type (1 for a directory),
+ * its links, its size and its date, a word each, the low bytes first.
+ * A directory is read as a file of entries, and the kernel's stat
+ * gives one. *)
+type dirent = { e_dir : bool; e_links : int; e_size : int; e_mtime : int }
+
+let entry_size = 80
+let name_size = 64
+
+(* Returns the word at i in s. *)
+let word s i =
+  String.get_uint16_le s i + (String.get_uint16_le s (i + 2) lsl 16)
+
+(* Returns the entry at i in s, all of it but its name. *)
+let dirent s i =
+  let w = i + name_size in
+  { e_dir = Char.code s.[w] = 1; e_links = word s (w + 4);
+    e_size = word s (w + 8); e_mtime = word s (w + 12) }
+
+(* Returns the names in a directory, or [] when it cannot be read. *)
+let names dir =
+  let fd = u_open dir o_read in
+  if fd < 0 then []
+  else begin
+    let s = read_whole fd in
+    ignore (u_close fd);
+    let name i =
+      let e = i + name_size in
+      String.sub s i
+        ((match String.index_from_opt s i '\000' with
+          | Some j when j < e -> j
+          | _ -> e)
+         - i)
+    in
+    List.init (String.length s / entry_size) (fun k -> name (k * entry_size))
+  end
+
+(* Returns a path's names from the root, as the kernel finds them: the
+ * current directory first for a relative path, "." and ".." taken
+ * away. *)
+let path_names file =
+  let start =
+    if String.length file > 0 && file.[0] = '/' then "" else u_getcwd () in
+  let clean acc n =
+    if n = "" || n = "." then acc
+    else if n = ".." then (match acc with [] -> [] | _ :: r -> r)
+    else n :: acc
+  in
+  List.rev
+    (List.fold_left clean [] (String.split_on_char '/' (start ^ "/" ^ file)))
+
+(* Returns the file's entry, by the kernel's stat. *)
+let entry file : dirent =
+  let s = u_stat (str file) in
+  if s = "" then failwith "not there" else dirent s 0
+
+(* The clock ticks 400 times a second, a tick every 2.5 ms. ticks turns
+ * milliseconds into ticks, rounded up. *)
+let ticks ms = ((ms * 2) + 4) / 5
+
+(*****************************************************************************)
+(* main() and the process *)
+(*****************************************************************************)
+
 let main name f =
   let said m =
     u_flush ();
     ignore (u_write (fd_stderr ()) (name ^ ": " ^ m ^ "\n"));
     1 in
-  (* Logs' messages said as an error is *)
+  (* Logs' messages are printed as an error is. *)
   Logs.set_reporter (fun _ m -> ignore (said m));
   exit
     (try
@@ -140,6 +265,7 @@ let logging args =
 
 let environment _caps = [ "PATH", "/bin"; "HOME", "/" ]
 let getpid _caps = u_getpid ()
+let seed _caps = u_seed ()
 
 (*****************************************************************************)
 (* The terminal *)
@@ -149,7 +275,7 @@ let print _caps s = print_string s
 let eprint caps s = ignore (u_write (fd_stderr caps) s)
 let flush _caps = u_flush ()
 
-(* what was read of the input and is not yet a line given *)
+(* What was read of the input and not yet given as a line. *)
 let pending = ref ""
 
 let rec read_line caps =
@@ -164,6 +290,7 @@ let rec read_line caps =
       else if !pending = "" then None
       else (let line = !pending in pending := ""; Some line)
 
+let stdin _caps : Chan.i = { ic = in_channel_of_descr n_stdin; origin = Stdin }
 let isatty _caps = true
 let ignore_interrupt _caps = ()
 let raw_console _caps raw = ignore (u_rawcons (if raw then 1 else 0))
@@ -172,36 +299,12 @@ let raw_console _caps raw = ignore (u_rawcons (if raw then 1 else 0))
 (* Files *)
 (*****************************************************************************)
 
-(* the descriptors made here, which a program run is not to have *)
-let private_fds = ref []
-let keep fd = private_fds := fd :: !private_fds; fd
-(* the same as spawn's mask: a spawned child does not have them, as an
- * exec closes them (descriptors above 30 are none of a mask's) *)
-let hidden () =
-  List.fold_left (fun m d -> if d <= 30 then m lor (1 lsl d) else m) 0 !private_fds
-
-(* a path for the kernel's calls, which take strings (not !!: / is
- * the integers' division in this file) *)
-let str = Fpath.to_string
-
-(* where u_seek's offset counts from: the file's start, its end (Unix's
- * SEEK_SET and SEEK_END; old: 0 and 2 where it was called) *)
-let from_start = 0
-let from_end = 2
-
-(* to read, to write anew, and to write then a seek to the end
- * (u_open's flags, above) *)
 let open_in _caps file =
   let fd = u_open (str file) o_read in
   if fd < 0 then failwith "cannot open" else fd
 let open_out _caps file =
   let fd = u_open (str file) o_anew in
   if fd < 0 then failwith "cannot create" else fd
-(* a voice of the speaker: an open of /dev/audio, a file as any other
- * for the kernel, by Cap.audio *)
-let open_audio _caps =
-  let fd = u_open "/dev/audio" o_anew in
-  if fd < 0 then failwith "no speaker" else fd
 let open_append _caps file =
   let fd = u_open (str file) o_write in
   if fd < 0 then failwith "cannot create"
@@ -209,7 +312,10 @@ let open_append _caps file =
     ignore (u_close fd);
     failwith "cannot seek")
   else fd
-(* to read and write, made when it is not there *)
+let close fd =
+  ignore (u_close fd);
+  private_fds := List.filter (fun d -> d <> fd) !private_fds
+
 let open_rw _caps file =
   let fd = u_open (str file) o_read_write in
   if fd < 0 then failwith "cannot open" else fd
@@ -217,30 +323,17 @@ let seek fd off = if u_seek fd off from_start < 0 then failwith "cannot seek"
 let seek_end fd =
   let off = u_seek fd 0 from_end in
   if off < 0 then failwith "cannot seek" else off
-let close fd =
-  ignore (u_close fd);
-  private_fds := List.filter (fun d -> d <> fd) !private_fds
 
-(* (the pieces joined at the end; old: acc ^ s at each, the file copied
- * again at each 4 KB) *)
-let read_all fd =
-  let rec go acc =
-    let s = u_read fd 4096 in
-    if s = "" then String.concat "" (List.rev acc) else go (s :: acc)
-  in
-  go []
 let read_file caps file =
   let fd = open_in caps file in
-  let s = read_all fd in
+  let s = read_whole fd in
   close fd;
   s
+let write_file caps file s =
+  let fd = open_out caps file in
+  write_or_fail fd s;
+  close fd
 
-(* (a channel is the descriptor: TinyLibCore's Stdlib.ml) *)
-external in_channel_of_descr : int -> in_channel = "%identity"
-(* the file named in an open's failure, as the host's Sys_error names it
- * ("f: cannot open"; old: "cannot open", the file said by no one) *)
-let named file g =
-  try g () with Failure m -> failwith (str file ^ ": " ^ m)
 let with_open_in caps f file =
   let fd = named file (fun () -> open_in caps file) in
   let chan : Chan.i = { ic = in_channel_of_descr fd; origin = File file } in
@@ -248,8 +341,7 @@ let with_open_in caps f file =
   close fd;
   r
 
-external out_channel_of_descr : int -> out_channel = "%identity"
-(* f on a file opened by opener to write, closed after *)
+(* Calls f on the file opened by opener to write, and closes it after. *)
 let with_out opener caps f file =
   let fd = named file (fun () -> opener caps file) in
   let chan : Chan.o = { oc = out_channel_of_descr fd; dest = OutFile file } in
@@ -258,89 +350,33 @@ let with_out opener caps f file =
   r
 let with_open_out caps f file = with_out open_out caps f file
 let with_open_append caps f file = with_out open_append caps f file
-let stdin _caps : Chan.i = { ic = in_channel_of_descr n_stdin; origin = Stdin }
-
-(* A directory entry, 80 bytes (user.h's dirent): a name of 64 bytes
- * ended by a 0 when shorter, its type (1 for a directory), its links,
- * its size and its date, a word each, the low bytes first. A directory
- * is read as a file of them; the kernel's stat gives one. *)
-type dirent = { e_dir : bool; e_links : int; e_size : int; e_mtime : int }
-
-(* an entry's size, and its name's, the words after it *)
-let entry_size = 80
-let name_size = 64
-
-(* the word at i of s *)
-let word s i =
-  String.get_uint16_le s i + (String.get_uint16_le s (i + 2) lsl 16)
-
-(* the entry at i of s, but its name *)
-let dirent s i =
-  let w = i + name_size in
-  { e_dir = Char.code s.[w] = 1; e_links = word s (w + 4);
-    e_size = word s (w + 8); e_mtime = word s (w + 12) }
-
-let names dir =
-  let fd = u_open dir o_read in
-  if fd < 0 then []
-  else begin
-    let s = read_all fd in
-    ignore (u_close fd);
-    let name i =
-      let e = i + name_size in
-      String.sub s i
-        ((match String.index_from_opt s i '\000' with
-          | Some j when j < e -> j
-          | _ -> e)
-         - i)
-    in
-    List.init (String.length s / entry_size) (fun k -> name (k * entry_size))
-  end
 
 let readdir _caps dir = names (str dir)
+let is_directory _caps file =
+  try (entry file).e_dir with Failure _ -> false
 
-(* a path's names from the root, as the kernel finds them *)
-let path_names file =
-  let start = if String.length file > 0 && file.[0] = '/' then "" else u_getcwd () in
-  let clean acc n =
-    if n = "" || n = "." then acc
-    else if n = ".." then (match acc with [] -> [] | _ :: r -> r)
-    else n :: acc
-  in
-  List.rev (List.fold_left clean [] (String.split_on_char '/' (start ^ "/" ^ file)))
-
-(* the file's entry, the kernel's stat *)
-let entry file : dirent =
-  let s = u_stat (str file) in
-  if s = "" then failwith "not there" else dirent s 0
-
+let chdir _caps dir = if u_chdir (str dir) < 0 then failwith "cannot"
 let stat _caps file =
   let e = entry file in { st_dir = e.e_dir; st_size = e.e_size }
+let exists _caps file = try ignore (entry file); true with Failure _ -> false
 let links _caps file = (entry file).e_links
 let mtime _caps file = (entry file).e_mtime
 
-let is_directory caps file = try (stat caps file).st_dir with Failure _ -> false
-let exists caps file = try ignore (stat caps file); true with Failure _ -> false
-
-let read fd max = u_read fd max
-let write fd s = if u_write fd s < 0 then failwith "cannot write"
-let write_file caps file s =
-  let fd = open_out caps file in
-  write fd s;
-  close fd
 let mkdir _caps dir = if u_mkdir (str dir) < 0 then failwith "cannot"
 let remove _caps file = if u_unlink (str file) < 0 then failwith "cannot"
 let link _caps a b = if u_link (str a) (str b) < 0 then failwith "cannot"
 
+(* A rename is a copy, a piece at a time as cp does, since a big file
+ * does not fit in the heap, then a remove. *)
 let rename caps a b =
   if path_names (str a) <> path_names (str b) then begin
-    if (stat caps a).st_dir then failwith "a directory, which tiny-kernel cannot move";
-    (* (a piece at a time, as cp: a big file does not fit in the heap) *)
+    if (stat caps a).st_dir then
+      failwith "a directory, which tiny-kernel cannot move";
     let src = open_in caps a in
     let fd = open_out caps b in
     let rec go () =
       let s = u_read src 4096 in
-      if s <> "" then begin write fd s; go () end
+      if s <> "" then begin write_or_fail fd s; go () end
     in
     go ();
     close fd;
@@ -357,31 +393,39 @@ let touch caps file =
 
 let getcwd _caps = Fpath.v (u_getcwd ())
 
+(*****************************************************************************)
+(* Time *)
+(*****************************************************************************)
+
 let time _caps = u_time ()
 
-(* the milliseconds, from the ticks, 400 a second (a tick is 2.5 ms),
- * and back, rounded up; a sleep is a ready on no descriptor, until a
- * tick *)
-let millis _caps = u_ticks () * 5 / 2
-let ticks ms = ((ms * 2) + 4) / 5
+(* A sleep is a ready on no descriptor, until a tick. *)
 let sleep _caps ms =
   if ms > 0 then ignore (u_ready (Array.make 0 0) 0 (u_ticks () + ticks ms))
 
-let seed _caps = u_seed ()
-
-let chdir _caps dir = if u_chdir (str dir) < 0 then failwith "cannot"
+let millis _caps = u_ticks () * 5 / 2
 
 (*****************************************************************************)
 (* Descriptors *)
 (*****************************************************************************)
 
+(* fd_stdin, fd_draw, fd_mouse, fd_stdout and fd_stderr are in Helpers.
+ * A voice of the speaker is an open of /dev/audio, a file like any
+ * other for the kernel, under Cap.audio. *)
+let open_audio _caps =
+  let fd = u_open "/dev/audio" o_anew in
+  if fd < 0 then failwith "no speaker" else fd
 
-(* (u_ready's until in ticks, 0 none: a deadline already passed is the
- * first tick, not none) *)
+(* u_ready's until is in ticks, 0 for none: a deadline already passed
+ * is the first tick, not none. *)
 let ready fds until =
   let t = match until with None -> 0 | Some ms -> max 1 (ticks ms) in
   let r = u_ready (Array.of_list fds) (List.length fds) t in
   if r < 0 then None else Some r
+
+let read fd max = u_read fd max
+let read_all = read_whole
+let write = write_or_fail
 
 let save n = let d = u_dup n in if d < 0 then None else Some (keep d)
 
@@ -396,9 +440,9 @@ let dup2 a b =
     go []
   end
 
-(* u_pipe's and u_box's two ends in a number: where to read, and 256
- * times where to write; each kept in its turn (a tuple's two would be
- * in the compiler's order) *)
+(* u_pipe and u_box give their two ends in one number: where to read,
+ * plus 256 times where to write. Each end is kept in its turn, since a
+ * tuple's two would be kept in the compiler's order. *)
 let ends what n =
   if n < 0 then failwith ("no " ^ what)
   else
@@ -412,8 +456,8 @@ let box _caps = ends "box" (u_box ())
 (* Processes *)
 (*****************************************************************************)
 
-(* (u_fork's -1: the kernel's processes all taken, which rc says "try
- * again") *)
+(* u_fork's -1 means that the kernel's processes are all taken, which rc
+ * says as "try again". *)
 let fork _caps =
   match u_fork () with
   | -1 -> failwith "try again"
@@ -428,18 +472,19 @@ let exec _caps file argv _env =
   if List.length argv > 63 then "more than 63 arguments"
   else if u_exec (str file) argv < 0 then "not found" else ""
 
-(* the children that ended while another was waited for: pid, status *)
+(* The children that ended while another was waited for: their pids and
+ * statuses. *)
 let ended = ref []
 
-(* a status's low byte as rc's; a process the kernel ended (a fault, a
- * kill) has -1 *)
+(* A status's low byte, as rc shows it. A process that the kernel ended
+ * (a fault, a kill) has -1, which is 255 in the byte. *)
 let status st =
   if st = 0 then "" else if st = 255 then "signal: kill" else string_of_int st
 
-(* the next child that ends, its pid and its status's low byte, or None
- * without children: u_waits's number is the pid times 256 plus that
- * byte (mlsys.c's; old: decoded twice here, and its comment "the
- * child's pid, and 256 times it, its status's low byte") *)
+(* Returns the next child that ends, its pid and its status's low byte,
+ * or None when there is no child. u_waits's number is the pid times 256
+ * plus that byte, mlsys.c's (old: decoded twice here, and its comment
+ * "the child's pid, and 256 times it, its status's low byte"). *)
 let waits () =
   let r = u_waits () in
   if r < 0 then None else Some (r / 256, r mod 256)
@@ -457,16 +502,16 @@ let wait_any _caps =
   | (p, st) :: rest -> ended := rest; Some (p, status st)
   | [] -> Option.map (fun (p, st) -> (p, status st)) (waits ())
 
-(* rc's words quoted, '' a quote inside *)
+(* Quotes a word for rc, a quote inside written ''. *)
 let quote w = "'" ^ String.concat "''" (String.split_on_char '\'' w) ^ "'"
 
-(* the scripts written, for their files' names *)
+(* How many scripts were written, to name their files. *)
 let scripts = ref 0
 
-(* The script in a file that removes itself, run by rc in a child made
- * by spawn: nothing of this process copied, where a fork copied it
- * whole (tiny-build's 16 MB at each recipe) for rc's exec to drop it.
- * Its pid, or None *)
+(* Writes the script in a file that removes itself, and runs it by rc
+ * in a child made by spawn. Nothing of this process is copied, where a
+ * fork would copy it whole (tiny-build's 16 MB at each recipe) for rc's
+ * exec to drop it. Returns the child's pid, or None. *)
 let shell caps vars script =
   u_flush ();
   incr scripts;
@@ -498,7 +543,7 @@ let exit caps e =
 (* The network *)
 (*****************************************************************************)
 
-(* (the connection not given to a program run, as a pipe's ends) *)
+(* The connection is kept from a program run, as a pipe's ends are. *)
 let dial _caps address port =
   let fd = u_dial address port in
   if fd < 0 then failwith "cannot dial" else keep fd

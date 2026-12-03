@@ -24,7 +24,7 @@
       ],
       related: ['../../runtime/ml/ml.c', '../../runtime/c/user.h', '../../TinyKernel/kruntime.c'],
     },
-    'TinyLibSystem.ml': { digest: '7f294a1ded25',
+    'TinyLibSystem.ml': { digest: '3d0b2d8674d5',
       summary: "TinyLibSystem on tiny-machine: a tool's system over tiny-kernel's calls, what the kernel lacks made up here.",
       important: [
         { at: 'comment:"What tiny-kernel has not, and what is done about it here"', weight: 3 },

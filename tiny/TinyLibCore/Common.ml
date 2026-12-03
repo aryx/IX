@@ -7,6 +7,10 @@ let ( ||| ) o default = match o with Some x -> x | None -> default
 
 type blob = string
 
+(* similar to Failure (and failwith), but Failure is more for stdlib
+ * errors while Error is more for program errors (and might also
+ * be more mini-analyzer -exn friendly
+ *)
 exception Error of string
 
 let error s = raise (Error s)

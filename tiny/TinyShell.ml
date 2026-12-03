@@ -100,20 +100,20 @@ type lexer = { text : string; mutable pos : int }
 
 let peekc (lx : lexer) : char option =
   if lx.pos < String.length lx.text then Some lx.text.[lx.pos] else None
-let skip lx = lx.pos <- lx.pos + 1
+let skipc lx = lx.pos <- lx.pos + 1
 let wordchr c = not (String.contains " \t\n#;&|`'{}()<>^$" c)
 let idchr c =
   c = '_' || ('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z')
   || ('0' <= c && c <= '9')
 let while_ lx p =
-  while (match peekc lx with Some c -> p c | None -> false) do skip lx done
+  while (match peekc lx with Some c -> p c | None -> false) do skipc lx done
 
 let rec token (lx : lexer) : token =
-  let op tok = skip lx; tok in
-  let two c tok1 tok2 = skip lx; if peekc lx = Some c then op tok2 else tok1 in
+  let op tok = skipc lx; tok in
+  let two c tok1 tok2 = skipc lx; if peekc lx = Some c then op tok2 else tok1 in
   match peekc lx with
   | None -> EOF
-  | Some (' ' | '\t') -> skip lx; token lx
+  | Some (' ' | '\t') -> skipc lx; token lx
   | Some '#' -> while_ lx (( <> ) '\n'); token lx
   | Some '\\'
     when lx.pos + 1 < String.length lx.text && lx.text.[lx.pos + 1] = '\n' ->
@@ -125,14 +125,14 @@ let rec token (lx : lexer) : token =
   | Some '{' -> op LBRACE | Some '}' -> op RBRACE
   | Some '&' -> two '&' AMP ANDAND
   | Some '|' -> two '|' PIPE OROR
-  | Some '<' -> skip lx; redir lx 0 Read
+  | Some '<' -> skipc lx; redir lx 0 Read
   (* 2>file, sh's: a token starting 2> (not rc's >[2]file) *)
   | Some '2'
     when lx.pos + 1 < String.length lx.text && lx.text.[lx.pos + 1] = '>' ->
       lx.pos <- lx.pos + 2; redir lx 2 Write
   | Some '>' ->
-      skip lx;
-      if peekc lx = Some '>' then (skip lx; redir lx 1 Append)
+      skipc lx;
+      if peekc lx = Some '>' then (skipc lx; redir lx 1 Append)
       else redir lx 1 Write
   | Some _ -> WORD (word lx)
 
@@ -148,33 +148,33 @@ and word lx : word =
   let from start = String.sub lx.text start (lx.pos - start) in
   match peekc lx with
   | Some '\'' ->
-      skip lx;
+      skipc lx;
       let b = Buffer.create 16 in
       let rec quoted () =
         match peekc lx with
         | None -> error "eof in quotes"
         | Some '\'' ->
-            skip lx;
+            skipc lx;
             if peekc lx = Some '\'' then
-              (skip lx; Buffer.add_char b '\''; quoted ())
-        | Some c -> skip lx; Buffer.add_char b c; quoted ()
+              (skipc lx; Buffer.add_char b '\''; quoted ())
+        | Some c -> skipc lx; Buffer.add_char b c; quoted ()
       in
       quoted ();
       let lit = Lit (Buffer.contents b, true) in
       lit :: more lx
   | Some '$' ->
-      skip lx;
+      skipc lx;
       let count = peekc lx = Some '#' in
-      if count then skip lx;
+      if count then skipc lx;
       let start = lx.pos in
-      if peekc lx = Some '*' then skip lx else while_ lx idchr;
+      if peekc lx = Some '*' then skipc lx else while_ lx idchr;
       let var = if count then Count (from start) else Var (from start) in
       var :: more lx
   (* (a ^ before a `{...}: the word ends, and the parser joins them) *)
   | Some '^'
     when lx.pos + 1 < String.length lx.text && lx.text.[lx.pos + 1] = '`' ->
       []
-  | Some '^' -> skip lx; more lx
+  | Some '^' -> skipc lx; more lx
   | _ ->
       let start = lx.pos in
       while_ lx wordchr;
@@ -198,17 +198,20 @@ let peek (p : parser) : token =
   | Some t -> t
   | None -> let t = token p.lx in p.ahead <- Some t; t
 let next p = let t = peek p in p.ahead <- None; t
+let skip p = ignore (next p)
 let expect p t = if next p <> t then error "syntax error"
-let rec skipnl p = if peek p = NL then (ignore (next p); skipnl p)
+let rec skipnl p = if peek p = NL then (skip p; skipnl p)
 
-type keyword = Kbang | Kat | Kif | Kwhile | Kfor | Kin | Kfn | Ktilde
+type keyword = 
+  | Kif | Kwhile | Kfor | Kin | Kfn
+  | Ktilde | Kbang | Kat
 
 let keyword p : keyword option =
   match peek p with
   | WORD [ Lit (k, false) ] ->
       List.assoc_opt k
-        [ "!", Kbang; "@", Kat; "if", Kif; "while", Kwhile; "for", Kfor;
-          "in", Kin; "fn", Kfn; "~", Ktilde ]
+        [ "if", Kif; "while", Kwhile; "for", Kfor; "in", Kin; "fn", Kfn;
+          "!", Kbang; "@", Kat; "~", Ktilde ]
   | _ -> None
 let name p what =
   match next p with
@@ -251,7 +254,7 @@ and and_or p =
 and pipe p =
   let c = ref (unit p) in
   while peek p = PIPE do
-    ignore (next p); c := Pipe (!c, operand p unit)
+    skip p; c := Pipe (!c, operand p unit)
   done;
   !c
 
@@ -269,32 +272,31 @@ and block p =
 (* as in rc's grammar, ! and @ take a pipe, if while and for all the
  * rest *)
 and unit p : cmd =
-  let kw () = ignore (next p) in
   match keyword p, peek p with
-  | Some Kbang, _ -> kw (); Not (pipe p)
-  | Some Kat, _ -> kw (); Subshell (pipe p)
-  | Some Kif, _ -> kw (); let c = cond p in If (c, and_or p)
-  | Some Kwhile, _ -> kw (); let c = cond p in While (c, and_or p)
+  | Some Kbang, _ -> skip p; Not (pipe p)
+  | Some Kat, _ -> skip p; Subshell (pipe p)
+  | Some Kif, _ -> skip p; let c = cond p in If (c, and_or p)
+  | Some Kwhile, _ -> skip p; let c = cond p in While (c, and_or p)
   | Some Kfor, _ ->
-      kw ();
+      skip p;
       expect p LPAREN;
       let x = name p "for" in
       if keyword p <> Some Kin then error "for: (x in words)";
-      ignore (next p);
+      skip p;
       let list = words p in
       expect p RPAREN;
       skipnl p;
       For (x, list, and_or p)
-  | Some Kfn, _ -> kw (); let f = name p "fn" in Fn (f, block p)
-  | Some Ktilde, _ -> kw (); Match (words p)
+  | Some Kfn, _ -> skip p; let f = name p "fn" in Fn (f, block p)
+  | Some Ktilde, _ -> skip p; Match (words p)
   | _, LBRACE -> let c = block p in Brace (c, redirs p)
   | _, WORD w when assignment w <> None ->
-      ignore (next p);
+      skip p;
       let x, v = Option.get (assignment w) in
       let value =
         match v, peek p with
         | [], LPAREN ->
-            ignore (next p); let ws = words p in expect p RPAREN; ws
+            skip p; let ws = words p in expect p RPAREN; ws
         | [], BACKQ -> [ one_word p ]
         | [], _ -> []
         | v, _ -> [ rest p v ]
@@ -309,14 +311,14 @@ and unit p : cmd =
 and simple p =
   let rec go ws rs =
     match peek p with
-    | REDIR r -> ignore (next p); go ws (r :: rs)
+    | REDIR r -> skip p; go ws (r :: rs)
     | WORD _ | BACKQ -> go (one_word p :: ws) rs
     | _ -> List.rev ws, List.rev rs
   in
   go [] []
 
 and redirs p =
-  match peek p with REDIR r -> ignore (next p); r :: redirs p | _ -> []
+  match peek p with REDIR r -> skip p; r :: redirs p | _ -> []
 
 (* a word; a `{cmd} is one *)
 and one_word p =
@@ -331,7 +333,7 @@ and one_word p =
  * joins the other pieces, with or without ^ ($x.o) *)
 and rest p w =
   match peek p with
-  | CARET -> ignore (next p); w @ one_word p
+  | CARET -> skip p; w @ one_word p
   | _ -> w
 
 and words p =

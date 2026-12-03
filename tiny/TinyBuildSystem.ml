@@ -87,12 +87,13 @@ type vars = (string, string list) Hashtbl.t
  * Systems a la Carte"). .tiny-build keeps the first two between runs:
  * the last build's stamps, keyed by node name (they belong to nodes,
  * not files, so a target like all has one too), and the files'
- * digests with the size and date they were read at. The third is the
- * digests of the files read in this run, each read once. *)
+ * digests with the size and date they were read at, keyed by path. The
+ * third is the paths looked at in this run, each once, with the digest
+ * of the file there, None when there is none (all's). *)
 type store = {
   stamps : (string, Sha1.t) Hashtbl.t;
-  known : (string, int * int * Sha1.t) Hashtbl.t;
-  digested : (string, Sha1.t option) Hashtbl.t;
+  known : (Fpath.t, int * int * Sha1.t) Hashtbl.t;
+  digested : (Fpath.t, Sha1.t option) Hashtbl.t;
 }
 
 let target_of (s : string) : target =
@@ -469,36 +470,34 @@ let order (root : node) : node list =
 (* The outside world *)
 (*****************************************************************************)
 
+(* A node's name is a string, not an Fpath.t: a name need *not* be a
+ * file (all), and the rules match names as text (matches()). It becomes
+ * a path only where its file is looked for, and the store's tables of
+ * files are keyed by that path. *)
+let path_of (n : node) : Fpath.t = Fpath.v n.name
+
 (* A file's digest is the SHA-1 of its bytes. It is computed at most
  * once in a run (store#digested), and not at all when the file's size
  * and date are those .tiny-build recorded with its digest
- * (store#known). This is
- * what git's index does, where make trusts the date alone. A digest is
- * recorded only for a file dated before the second it was read in: a
- * file written again within that second, at the same size, would keep
- * its date but have another digest (git's "racy" files). The file is
- * digested as it is read, 4 KB at a time: read whole, boot.img (8 MB)
- * would make tiny-build, which has 16 MB on tiny-kernel, run out of
- * memory.
- *
- * The tables are keyed by a node's name, a string and not an Fpath.t,
- * and digest_file() takes one too: a name need *not* be a file (all, whose
- * digest is None), and the rules match names as text (matches()). An
- * Fpath.t is made only where TinyLibSystem is called.
- *)
+ * (store#known). This is what git's index does, where make trusts the
+ * date alone. A digest is recorded only for a file dated before the
+ * second it was read in: a file written again within that second, at
+ * the same size, would keep its date but have another digest (git's
+ * "racy" files). The file is digested as it is read, 4 KB at a time:
+ * read whole, boot.img (8 MB) would make tiny-build, which has 16 MB on
+ * tiny-kernel, run out of memory. *)
 let digest_file (caps : < Cap.open_in; Cap.readdir; .. >) (s : store)
-    (file : string) : Sha1.t option =
-  match Hashtbl.find_opt s.digested file with
+    (path : Fpath.t) : Sha1.t option =
+  match Hashtbl.find_opt s.digested path with
   | Some d -> d
   | None ->
-      let path = Fpath.v file in
       let d =
         if TSys.exists caps path && not (TSys.is_directory caps path)
         then begin
           let (st : TSys.stat) = TSys.stat caps path
           and date = TSys.mtime caps path in
           let size = st.st_size in
-          match Hashtbl.find_opt s.known file with
+          match Hashtbl.find_opt s.known path with
           | Some (s, t, d) when s = size && t = date -> Some d
           | _ ->
               let now = TSys.time caps in
@@ -510,12 +509,12 @@ let digest_file (caps : < Cap.open_in; Cap.readdir; .. >) (s : store)
                     Sha1.reads (fun () ->
                       Bytes.sub_string b 0 (In_channel.input c.ic b 0 4096)))
                   path in
-              if date < now then Hashtbl.replace s.known file (size, date, d)
-              else Hashtbl.remove s.known file;
+              if date < now then Hashtbl.replace s.known path (size, date, d)
+              else Hashtbl.remove s.known path;
               Some d
         end
         else None in
-      Hashtbl.replace s.digested file d;
+      Hashtbl.replace s.digested path d;
       d
 
 (*****************************************************************************)
@@ -539,7 +538,7 @@ let load (caps : < Cap.open_in; .. >) : store =
   let digested = Hashtbl.create 101 in
   if String.length s >= n && String.sub s 0 n = magic then begin
     let ((stamps, known)
-         : (string, Sha1.t) Hashtbl.t * (string, int * int * Sha1.t) Hashtbl.t)
+         : (string, Sha1.t) Hashtbl.t * (Fpath.t, int * int * Sha1.t) Hashtbl.t)
       = Marshal.from_string s n in
     { stamps; known; digested }
   end
@@ -596,7 +595,7 @@ let stamp (st : state) (n : node) : Sha1.t =
 let finish (caps : < Cap.open_in; Cap.readdir; .. >) (st : state)
     (n : node) : unit =
   Hashtbl.replace st.digests n.name
-    (match digest_file caps st.store n.name with
+    (match digest_file caps st.store (path_of n) with
      | Some d -> d
      | None -> stamp st n)
 
@@ -610,7 +609,7 @@ let decide (caps : < caps; .. >) (st : state) (n : node) : bool =
   match n.make with
   | Source -> finish caps st n; true
   | Recipe _
-    when digest_file caps st.store n.name <> None
+    when digest_file caps st.store (path_of n) <> None
          && Hashtbl.find_opt st.store.stamps n.name = Some (stamp st n) ->
       finish caps st n; true
   | Recipe r ->
@@ -669,7 +668,7 @@ let wait
       end;
       if status = "" then begin
         (* (its file was made again, so its digest is read again) *)
-        Hashtbl.remove st.store.digested n.name;
+        Hashtbl.remove st.store.digested (path_of n);
         Hashtbl.replace st.store.stamps n.name (stamp st n);
         finish caps st n;
         save caps st.store

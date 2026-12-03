@@ -4,8 +4,8 @@ lib_core/commons/Procs.ml:50: Procs.spawn: takes a capability of no written type
 lib_networking/http/Keep_alive.ml:87: Keep_alive.exchange: has < Cap.network; Cap.open_in >, needs Cap.clock (Keep_alive.take)
 tiny/TinyAppOrrery.ml:155: TinyAppOrrery.main: has < Cap.audio; Cap.clock; Cap.draw; Cap.keyboard; Cap.mouse; Cap.random >, may not need Cap.random
 tiny/TinyAppTetris.ml:299: TinyAppTetris.main: has < Cap.audio; Cap.clock; Cap.draw; Cap.keyboard; Cap.mouse; Cap.random >, may not need Cap.random
-tiny/TinyBuildSystem.ml:609: TinyBuildSystem.decide: has < Cap.clock; Cap.env; Cap.forkew; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.open_out
-tiny/TinyBuildSystem.ml:689: TinyBuildSystem.start_ready: has < Cap.clock; Cap.env; Cap.forkew; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.open_out
+tiny/TinyBuildSystem.ml:608: TinyBuildSystem.decide: has < Cap.clock; Cap.env; Cap.forkew; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.open_out
+tiny/TinyBuildSystem.ml:688: TinyBuildSystem.start_ready: has < Cap.clock; Cap.env; Cap.forkew; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.open_out
 tiny/TinyDebugger.ml:602: TinyDebugger.main: names u_trace itself
 tiny/TinyEditorLine.ml:519: TinyEditorLine.flush: has < Cap.stderr; Cap.stdout >, may not need Cap.stderr
 tiny/TinyKernel/host/TinyMkfs.ml:118: TinyMkfs:fun at line 118: has < Cap.open_in >, names Unix.stat itself

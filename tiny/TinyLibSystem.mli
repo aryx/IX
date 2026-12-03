@@ -77,8 +77,8 @@ type pid = int
  * abstract: on Windows it is a handle), and most programs use channels.
  * Here tiny-kernel's calls take the number, and on the host it is
  * Unix's own number (unix/'s fd, through Obj.magic). Tools need the
- * number for two things: the shell's plumbing (dup2, pipe), where rc's
- * >[2=1] names 2 and 1 and a child finds its input at 0, and reading a
+ * number for two things: the shell's plumbing (dup2, pipe), where 2>
+ * names fd 2 and a child finds its input at 0, and reading a
  * file at offsets (as tiny-db does). A file read whole or piece by
  * piece uses a channel (with_open_in), as in OCaml. The cost is that
  * the type checker does not catch an fd passed where a count was

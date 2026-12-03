@@ -22,9 +22,10 @@ run() {
   rm -rf "$dir"
 }
 
-# same NAME SCRIPT: tiny-shell prints what rc prints
+# same NAME SCRIPT: tiny-shell prints what rc prints (rc given ours
+# 2>file as its >[2]file)
 same() {
-  expected=$(run "$RC" "$2") actual=$(run "$TS" "$2")
+  expected=$(run "$RC" "$(printf '%s' "$2" | sed 's/ 2>/ >[2]/g')") actual=$(run "$TS" "$2")
   if [ "$expected" = "$actual" ]; then echo "ok   $1"
   else echo "FAIL $1"; echo "--- rc"; echo "$expected"; echo "--- tiny-shell"; echo "$actual"
        failures=$((failures + 1)); fi
@@ -43,9 +44,9 @@ same "an empty list joined" 'echo x$nothing'
 same "globs" "touch a.c b.c c.h .hidden; mkdir d; touch d/e.c
 echo *.c; echo *.[ch]; echo ?.c; echo [~a].c; echo nomatch* *; echo d/*.c */*.c
 echo '*.c'; x='*.c'; echo \$x"
-same "redirections" 'echo one > f; echo two >> f; cat < f; cat f >[2] err; wc -l < f
-ls nonexistent >[2] e; cat e | wc -l
-{ echo a; ls nonexistent } > g >[2] h; cat g; wc -l < h'
+same "redirections" 'echo one > f; echo two >> f; cat < f; cat f 2> err; wc -l < f
+ls nonexistent 2> e; cat e | wc -l
+{ echo a; ls nonexistent } > g 2> h; cat g; wc -l < h; echo a2>f2; cat f2'
 same "a pipe" 'echo hello | tr a-z A-Z | sed s/L/l/g; printf "x\ny\n" | sort -r | head -1'
 same "statuses" "false; echo \$status; true; echo \$status; true | false; echo \$status
 sh -c 'exit 3'; echo \$status; ! true; echo \$status; ! false; echo \$status"

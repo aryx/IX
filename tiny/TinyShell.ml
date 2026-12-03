@@ -25,7 +25,7 @@ The language, by example, one line after the other at its prompt:
   fn greet { echo hello $1 }; greet you
   x=`{echo one two}; echo $#x         2: a command's output, its words
   { echo a; echo b } > f; cat f | wc -l
-  ls /nonexistent >[2] /dev/null || echo failed: $status
+  ls /nonexistent 2> /dev/null || echo failed: $status
 "
 
 (*****************************************************************************)
@@ -126,27 +126,20 @@ let rec token (lx : lexer) : token =
   | Some '&' -> two '&' AMP ANDAND
   | Some '|' -> two '|' PIPE OROR
   | Some '<' -> skip lx; redir lx 0 Read
+  (* 2>file, sh's: a token starting 2> (not rc's >[2]file) *)
+  | Some '2'
+    when lx.pos + 1 < String.length lx.text && lx.text.[lx.pos + 1] = '>' ->
+      lx.pos <- lx.pos + 2; redir lx 2 Write
   | Some '>' ->
       skip lx;
       if peekc lx = Some '>' then (skip lx; redir lx 1 Append)
       else redir lx 1 Write
   | Some _ -> WORD (word lx)
 
-(* <file >file >[2]file; old: also >[2=1], one fd made another's,
- * dropped as tiny-kernel's sessions and Buildfiles never use it *)
+(* <file >file >>file 2>file: the file, a word, after the operator.
+ * old: rc's >[n]file and >[n=m], n any fd; tiny-kernel's sessions and
+ * Buildfiles only ever sent the errors to a file *)
 and redir lx fd mode : token =
-  let fd =
-    if peekc lx <> Some '[' then fd
-    else begin
-      skip lx;
-      let start = lx.pos in
-      while_ lx (fun c -> '0' <= c && c <= '9');
-      let n = int_of_string_opt (String.sub lx.text start (lx.pos - start)) in
-      if peekc lx <> Some ']' || n = None then error "bad redirection";
-      skip lx;
-      Option.get n
-    end
-  in
   match token lx with
   | WORD w -> REDIR (fd, mode, w)
   | _ -> error "redirection without a file"
@@ -531,7 +524,7 @@ let exec (caps : < Cap.exec; Cap.stderr; .. >) (argv : string list) : 'a =
  * fd put back *)
 let with_fds (caps : < Cap.open_in; Cap.open_out; .. >)
     (changes : (TSys.fd * Fpath.t * mode) list) (f : unit -> unit) : unit =
-  (* -v: said before any fd changes, so a >[2] does not take it *)
+  (* -v: said before any fd changes, so a 2> does not take it *)
   changes |> List.iter (fun (n, file, mode) ->
     let verb =
       match mode with
@@ -587,7 +580,7 @@ let join (a : value) (b : value) : value =
 let said (argv : string list) : unit =
   Logs.info (fun m -> m "run %s" (String.concat " " argv))
 
-(* -v: a status that is not a success, once the fds are back (a >[2]
+(* -v: a status that is not a success, once the fds are back (a 2>
  * would take it) *)
 let failed () : unit =
   let s = status () in

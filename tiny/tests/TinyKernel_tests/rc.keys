@@ -9,7 +9,7 @@ nosuch || echo failed: $status
 mkdir d; echo x > d/g; echo */g; cd /nowhere
 cd d; cd; pwd
 echo x >> f
-echo no >[2] /dev/null
+echo no 2> /dev/null
 exit
 echo echo $1 $2 > s
 rc s from a file

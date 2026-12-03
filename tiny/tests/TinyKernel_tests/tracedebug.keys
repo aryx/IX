@@ -3,7 +3,7 @@ echo hello > f
 trace cat f
 trace cat f > g; cat g
 trace nosuch
-trace -f rc -c 'cat f | wc' >[2] t
+trace -f rc -c 'cat f | wc' 2> t
 grep '^.12. ' t; grep '^.13. ' t; grep '^.14. ' t
 debug ping
 b write

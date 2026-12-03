@@ -7,40 +7,8 @@
  *     test -f x && echo y || echo n    ! cmd   { cmds }   @{ cmds }
  *     fn f { echo $1 }; f a            functions, $* $1 $2 ...
  *     y=`{date}; sleep 1 &; wait       command output as words; &
- *     cc -c x.c >[2]errs               another fd: 2, the errors
+ *     cc -c x.c 2>errs                 the errors to a file (sh's 2>)
  *     ~ $x *.c && echo matched         matching: ~ subject pattern ...
- *
- * archi:
- * How a line is processed: its characters are split into tokens, the
- * tokens are parsed into a tree (the type cmd, by recursive descent),
- * and the tree is walked (run()). Along the way each word is turned
- * into a list of strings (word(), then glob()). For example, with
- * x=(a b), the line echo $x.o | wc >n becomes the tree
- *
- *     Pipe (Simple [echo; $x then .o], Simple [wc] with 1 opened on n)
- *
- * and walking it creates two processes, while the shell itself does
- * everything that is not running a program:
- *
- *     the shell          saves its 0, makes a pipe, then forks
- *      |-- a child       its 1 is the pipe; it walks the first Simple:
- *      |                 $x joined to .o gives a.o b.o, nothing to
- *      |                 glob; with nothing left to do, it execs echo
- *      |                 in place: the child becomes echo
- *      |                 the shell's own 0 is now the pipe; it walks
- *      |                 the second Simple: 1 is now n (the old 1 is
- *      |                 saved)
- *      '-- wc            started (spawned on tiny-kernel, forked and
- *                        exec'ed on the host); the shell waits for it,
- *                        restores 1, then 0, waits for echo, and sets
- *                        $status to the statuses joined by a bar
- *
- * So a pipe stage that is a single program costs one process. The
- * shell forks every stage itself, from the list of stages, rather than
- * a child for the pipe on the left of the last |: a|b|c|d is four
- * processes rather than seven. tiny-kernel has at most 16 processes,
- * fewer when its memory runs out; past that, fork fails and the shell
- * says "try again", as rc does.
  *
  * twin:
  * mini-rc (shell/) is a faithful copy of rc; this shell is what remains
@@ -82,13 +50,53 @@
  * It drops the following features. Each takes a few lines in mini-rc,
  * and none is needed by the recipes in xix's mkfiles, which are the
  * test for this shell: switch and if not, here documents, for(x)
- * without in (over the arguments: in $* says it), >[1=2] (an fd made
- * another's: a message to the errors), joining a list into one word,
- * subscripts, `sep{} and <{}, `{} inside a word, eval and ., all
- * builtins except cd, exit, shift, wait and ~, functions in the
- * environment, a $path separate from $PATH, -x (-v says the commands
- * instead, among the rest), -I, rcmain, signals other than an interrupt
- * at the prompt, and $prompt.
+ * without in (over the arguments: in $* says it), rc's >[n]file for an
+ * fd other than 2 and >[1=2] (an fd made another's: a message to the
+ * errors), joining a list into one word, subscripts, `sep{} and <{},
+ * `{} inside a word, eval and ., all builtins except cd, exit, shift,
+ * wait and ~, functions in the environment, a $path separate from
+ * $PATH, -x (-v says the commands instead, among the rest), -I,
+ * rcmain, signals other than an interrupt at the prompt, and $prompt.
+ *
+ * twist:
+ * The errors go to a file by sh's 2>file, not rc's >[2]file: the one
+ * redirection of another fd that tiny-kernel's sessions and Buildfiles
+ * need, two characters in the lexer instead of the bracket's number.
+ * The price is rc's reason for the brackets: here echo 2>f sends the
+ * errors to f, where rc writes 2 into f. A 2 inside a word (a2>f) or
+ * apart from the > (echo 2 > f) is a word, as in sh.
+ *
+ * archi:
+ * How a line is processed: its characters are split into tokens, the
+ * tokens are parsed into a tree (the type cmd, by recursive descent),
+ * and the tree is walked (run()). Along the way each word is turned
+ * into a list of strings (word(), then glob()). For example, with
+ * x=(a b), the line echo $x.o | wc >n becomes the tree
+ *
+ *     Pipe (Simple [echo; $x then .o], Simple [wc] with 1 opened on n)
+ *
+ * and walking it creates two processes, while the shell itself does
+ * everything that is not running a program:
+ *
+ *     the shell          saves its 0, makes a pipe, then forks
+ *      |-- a child       its 1 is the pipe; it walks the first Simple:
+ *      |                 $x joined to .o gives a.o b.o, nothing to
+ *      |                 glob; with nothing left to do, it execs echo
+ *      |                 in place: the child becomes echo
+ *      |                 the shell's own 0 is now the pipe; it walks
+ *      |                 the second Simple: 1 is now n (the old 1 is
+ *      |                 saved)
+ *      '-- wc            started (spawned on tiny-kernel, forked and
+ *                        exec'ed on the host); the shell waits for it,
+ *                        restores 1, then 0, waits for echo, and sets
+ *                        $status to the statuses joined by a bar
+ *
+ * So a pipe stage that is a single program costs one process. The
+ * shell forks every stage itself, from the list of stages, rather than
+ * a child for the pipe on the left of the last |: a|b|c|d is four
+ * processes rather than seven. tiny-kernel has at most 16 processes,
+ * fewer when its memory runs out; past that, fork fails and the shell
+ * says "try again", as rc does.
  *
  * context:
  * The shell relies on five kernel calls, fork, exec, wait, pipe and dup,
@@ -116,7 +124,7 @@
  *   that fails leaves the old file, not half a new one that looks
  *   whole. The price: the output appears only at the end (no tail -f on
  *   a log), a hard link to the file keeps the old one, and devices, >>
- *   and >[2] must be left as they are;
+ *   and 2> must be left as they are;
  * - a block as a value (its text), in the direction that Tcl and es
  *   took, with if, while, for and fn as builtins over blocks: then a
  *   function is just a variable (fn#f), and eval, whatis, switch and

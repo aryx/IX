@@ -82,7 +82,7 @@ local prog(name, file, core) = chain(name, [
       summary: 'Why a stamp is a digest of the recipe and its inputs: how far a change propagates, by example.',
       important: [{ at: 'comment:"Up to date by content, not by time."', say: 'the idea kept, with its picture', weight: 3 }],
     },
-    'TinyShell.ml': { digest: '162b3539e609',
+    'TinyShell.ml': { digest: '3f4aa83488da',
       summary: "tiny-shell: rc cut down: lists the only value, words joined by adjacency, redirections around a command.",
       capitals: [{ at: 'def:join', say: 'adjacency distributes over lists: $x.o' }],
       important: [
@@ -97,7 +97,7 @@ local prog(name, file, core) = chain(name, [
       ],
       related: ['tests/TinyShell_test.sh', '../shell/'],
     },
-    'TinyShell.mli': { digest: 'd1405a88c05b',
+    'TinyShell.mli': { digest: 'b61ce93a7a6e',
       summary: "tiny-shell's language by example, and how a line becomes a tree, then processes.",
     },
     'TinyEditorLine.ml': { digest: 'fd97f012b01e',
@@ -333,7 +333,7 @@ local prog(name, file, core) = chain(name, [
         { at: 'def:run_canvas', say: 'a program that draws its whole window' },
       ],
     },
-    'TinyLibSystem.mli': { digest: '37cf915791f7',
+    'TinyLibSystem.mli': { digest: '92d8661c556d',
       summary: "What a tool asks of its system, cut to tiny-kernel's: one interface, a file for each system (TinyLibSystem/).",
       capitals: [
         { at: 'def:exec', say: 'a program run: the one interface on two systems' },

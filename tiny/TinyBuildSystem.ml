@@ -15,8 +15,9 @@ let help = usage ^ {|
 The targets out of date remade, by the rules of the Buildfile (-f: another),
 N recipes at once (-j; a recipe has it as $NPROC, mk's name, for a build
 it runs: cd dir && build -j $NPROC); up to date by content, not time (the
-stamps kept in
-.tiny-build). -n: the recipes printed, not run; -g: the graph, for dot;
+stamps kept in .tiny-build).
+-n: the recipes printed, not run;
+-g: the graph, for dot;
 -t: each recipe's time as it ends, then the times by kind of target (bin/*,
 ml/*.s), and what was not a recipe's (the digests, the graph); with -j,
 the recipes' sum and how many ran at once on average. Last, the critical
@@ -92,6 +93,17 @@ let show_target = function
 type caps =
   < Cap.forkew; Cap.env; Cap.open_in; Cap.open_out;
     Cap.readdir; Cap.clock; Cap.stdout; Cap.stderr >
+
+(* the command line's (usage) *)
+type options = {
+  file : string;                        (* -f, the Buildfile *)
+  jobs : int;                           (* -j, at least 1 *)
+  dry : bool;                           (* -n *)
+  dot : bool;                           (* -g *)
+  timed : bool;                         (* -t *)
+  fixed : (string * string list) list;  (* the NAME=value, in order *)
+  targets : string list;                (* none: the first rule's *)
+}
 
 (*****************************************************************************)
 (* Reading a Buildfile *)
@@ -497,9 +509,7 @@ let times : (string * int) list ref = ref []
  * the stamps (.tiny-build's, updated as recipes end), the nodes done
  * with their digest, the recipes running, and how it goes *)
 type state = {
-  jobs : int;                                   (* -j *)
-  dry : bool;                                   (* -n *)
-  timed : bool;                                 (* -t *)
+  o : options;
   vars : vars;
   (* the Buildfile's variables, then the environment's (TSys.shell's;
    * old: the environment's first) *)
@@ -554,7 +564,7 @@ let decide (caps : < build_caps; .. >) (st : state) (n : node) : bool =
       let own =
         [ "target", [ n.name ]; "stem", [ r.stem ];
           "prereq", List.map (fun d -> d.name) n.deps;
-          "NPROC", [ string_of_int st.jobs ] ] in
+          "NPROC", [ string_of_int st.o.jobs ] ] in
       let shown = Hashtbl.copy st.vars in
       List.iter (fun (k, v) -> Hashtbl.replace shown k v) own;
       if not (Hashtbl.mem st.said n.name) then begin
@@ -562,7 +572,7 @@ let decide (caps : < build_caps; .. >) (st : state) (n : node) : bool =
         TSys.print caps (expand true shown r.text ^ "\n");
         st.ran <- st.ran + 1
       end;
-      if st.dry then begin
+      if st.o.dry then begin
         Hashtbl.replace st.digests n.name (Sha1.string ("dry " ^ n.name));
         true
       end
@@ -591,7 +601,7 @@ let wait
   | Some (n, began) ->
       Hashtbl.remove st.running pid;
       (* (said at once: a build that fails later keeps them) *)
-      if st.timed then begin
+      if st.o.timed then begin
         let ms = TSys.millis caps - began in
         times := (n.name, ms) :: !times;
         TSys.print caps (Printf.sprintf "%8d ms  %s\n" ms n.name)
@@ -611,10 +621,10 @@ let wait
 
 (* the nodes under root built, up to jobs recipes at a time: Kahn's
  * loop, as the .mli says; false if a recipe failed *)
-let build (caps : < build_caps; .. >) (vars : vars) (stamps : stamps)
-    (jobs : int) (dry : bool) (timed : bool) (root : node) : bool =
+let build (caps : < build_caps; .. >) (o : options) (vars : vars)
+    (stamps : stamps) (root : node) : bool =
   let st =
-    { jobs; dry; timed; vars; stamps;
+    { o; vars; stamps;
       env = Hashtbl.fold (fun k v acc -> (k, v) :: acc) vars [];
       digests = Hashtbl.create 101; running = Hashtbl.create 7;
       said = Hashtbl.create 7; ran = 0; failed = false } in
@@ -623,7 +633,7 @@ let build (caps : < build_caps; .. >) (vars : vars) (stamps : stamps)
    * room for *)
   let rec start_ready = function
     | n :: rest
-      when Hashtbl.length st.running < jobs && not st.failed && ready n ->
+      when Hashtbl.length st.running < o.jobs && not st.failed && ready n ->
         if decide caps st n then start_ready rest else n :: rest
     | n :: rest -> n :: start_ready rest
     | [] -> [] in
@@ -729,68 +739,77 @@ let report caps total roots =
 
 exception Bad of string
 
+let defaults : options =
+  { file = "Buildfile"; jobs = 1; dry = false; dot = false; timed = false;
+    fixed = []; targets = [] }
+
+(* the options of the command line's arguments, over o's; an unknown
+ * option raises Bad (old: Arg.parse_argv, for these four options) *)
+let rec options (o : options) (args : string list) : options =
+  let bad x =
+    raise (Bad ("tiny-build: unknown option '" ^ x ^ "'\n" ^ usage
+                ^ "   (-h: how)\n")) in
+  match args with
+  | "-f" :: f :: rest -> options { o with file = f } rest
+  | "-j" :: n :: rest ->
+      (match int_of_string_opt n with
+       | Some n -> options { o with jobs = max 1 n } rest
+       | None -> bad ("-j " ^ n))
+  | "-n" :: rest -> options { o with dry = true } rest
+  | "-g" :: rest -> options { o with dot = true } rest
+  | "-t" :: rest -> options { o with timed = true } rest
+  | x :: _ when x <> "" && x.[0] = '-' -> bad x
+  | a :: rest when String.contains a '=' ->
+      let i = String.index a '=' in
+      let value = String.sub a (i + 1) (String.length a - i - 1) in
+      options { o with fixed = o.fixed @ [ String.sub a 0 i, words value ] }
+        rest
+  | t :: rest -> options { o with targets = o.targets @ [ t ] } rest
+  | [] -> o
+
+(* the graph under root, for dot (-g) *)
+let print_graph (caps : < Cap.stdout; .. >) (root : node) : unit =
+  TSys.print caps "digraph G {\n";
+  order root |> List.iter (fun n ->
+    List.iter (fun d ->
+      TSys.print caps (Printf.sprintf "  %S -> %S;\n" n.name d.name))
+      n.deps);
+  TSys.print caps "}\n"
+
+(* each target built (or its graph printed, -g), its graph made once
+ * the ones before it are built, since their recipes may make the files
+ * it looks for; false at the first that fails. The roots made, for -t *)
+let build_all (caps : < caps; .. >) (o : options) (rules : rule list)
+    (vars : vars) (stamps : stamps) (targets : string list)
+    : bool * node list =
+  let rec go roots = function
+    | [] -> true, List.rev roots
+    | t :: ts ->
+        let root = graph rules (TSys.exists caps) t in
+        let ok =
+          if o.dot then (print_graph caps root; true)
+          else build caps o vars stamps root in
+        if ok then go (root :: roots) ts else false, List.rev (root :: roots) in
+  go [] targets
+
 let run (caps : < caps; .. >) (argv : string array) : Exit.t =
-  let file = ref "Buildfile" and jobs = ref 1 and dry = ref false
-  and dot = ref false and timed = ref false in
   let began = TSys.millis caps in
-  let targets = ref [] and fixed = ref [] in
-  (* old: Arg.parse_argv, for these four options *)
-  let bad o =
-    raise (Bad ("tiny-build: unknown option '" ^ o ^ "'\n" ^ usage
-                ^ "   (-h: how)\n"))
-  in
-  let rec options = function
-    | "-f" :: f :: rest -> file := f; options rest
-    | "-j" :: n :: rest ->
-        (match int_of_string_opt n with
-         | Some n -> jobs := n
-         | None -> bad ("-j " ^ n));
-        options rest
-    | "-n" :: rest -> dry := true; options rest
-    | "-g" :: rest -> dot := true; options rest
-    | "-t" :: rest -> timed := true; options rest
-    | o :: _ when o <> "" && o.[0] = '-' -> bad o
-    | a :: rest when String.contains a '=' ->
-        let i = String.index a '=' in
-        fixed := !fixed @ [ String.sub a 0 i,
-                            words (String.sub a (i + 1) (String.length a - i - 1)) ];
-        options rest
-    | t :: rest -> targets := !targets @ [ t ]; options rest
-    | [] -> ()
-  in
-  options (List.tl (Array.to_list argv));
+  let o = options defaults (List.tl (Array.to_list argv)) in
   try
     let text =
-      match read_file caps !file with
+      match read_file caps o.file with
       | Some s -> s
-      | None -> error ("no " ^ !file)
-    in
-    let rules, vars = parse !fixed (read_file caps) text in
+      | None -> error ("no " ^ o.file) in
+    let rules, vars = parse o.fixed (read_file caps) text in
     let targets =
-      match !targets, rules with
+      match o.targets, rules with
       | [], r :: _ -> [ show_target r.target ]
       | [], [] -> error "nothing to build"
-      | ts, _ -> ts
-    in
+      | ts, _ -> ts in
     let stamps = load caps in
-    let roots = ref [] in
-    let ok =
-      targets |> List.for_all (fun t ->
-        let root = graph rules (TSys.exists caps) t in
-        roots := !roots @ [ root ];
-        if !dot then begin
-          TSys.print caps "digraph G {\n";
-          order root |> List.iter (fun n ->
-            List.iter (fun d ->
-              TSys.print caps
-                (Printf.sprintf "  %S -> %S;\n" n.name d.name)) n.deps);
-          TSys.print caps "}\n";
-          true
-        end
-        else build caps vars stamps (max 1 !jobs) !dry !timed root)
-    in
-    if not !dry then save caps stamps;
-    if !timed then report caps (TSys.millis caps - began) !roots;
+    let ok, roots = build_all caps o rules vars stamps targets in
+    if not o.dry then save caps stamps;
+    if o.timed then report caps (TSys.millis caps - began) roots;
     if ok then Exit.OK else Exit.Code 1
   with Error msg -> Exit.Err msg
 

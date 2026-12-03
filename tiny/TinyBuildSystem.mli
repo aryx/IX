@@ -1,7 +1,7 @@
 (* A tiny build system. It keeps the idea of make (Stuart Feldman,
  * 1976) and mk (Andrew Hume, 1987) -- describe the dependencies between
  * files concisely, and maintain them efficiently -- and most of mk's
- * language: a Buildfile is a subset of its core.
+ * language: a Buildfile is a mkfile that uses only mk's core.
  *
  * A Buildfile has five kinds of lines, shown by example in the
  * help string of the .ml (which build -h prints along with the
@@ -217,19 +217,59 @@
  *    each waitup, the re-walk this file does without
  *)
 
-(* A node is a target with what it is made from and how. *)
+(* A rule of the Buildfile: its target (a name or a pattern), its
+ * prerequisites, its recipe. *)
 type rule
+
+(* A node of the graph: a target with what it is made from and how. Its
+ * name is a string, since a target like all is no file. *)
 type node
 
-(* [graph rules exists target] returns the target's node, made from the
- * rules that name it, or else from the one pattern rule whose
- * prerequisites can be made. exists says whether a file is at a path.
- * A node's name is a string, since a target like all is no file. *)
-val graph : rule list -> (Fpath.t -> bool) -> string -> node
+(* The Buildfile's variables, each with its words. *)
+type vars
 
+(* The last build's stamps (.tiny-build's), by node's name. *)
+type stamps
+
+(* What tiny-build asks for: processes for the recipes, the files read
+ * (the Buildfile, the digests), .tiny-build written, the clock (-t). *)
 type caps =
   < Cap.forkew; Cap.env; Cap.open_in; Cap.open_out;
     Cap.readdir; Cap.clock; Cap.stdout; Cap.stderr >
+
+(* The command line's (see usage). *)
+type options = {
+  file : string;                        (* -f, the Buildfile *)
+  jobs : int;                           (* -j, at least 1 *)
+  dry : bool;                           (* -n *)
+  dot : bool;                           (* -g *)
+  timed : bool;                         (* -t *)
+  fixed : (string * string list) list;  (* the NAME=value, in order *)
+  targets : string list;                (* none: the first rule's *)
+}
+
+(* [parse fixed read text] returns the rules of the Buildfile text, in
+ * order, and its variables, those in fixed (the command line's) set
+ * first and kept. read gives an included file's text, None when it
+ * does not exist (yet: a generated .depend). *)
+val parse :
+  (string * string list) list -> (string -> string option) -> string ->
+  rule list * vars
+
+(* [graph rules exists target] returns the target's node, made from the
+ * rules that name it, or else from the one pattern rule whose
+ * prerequisites can be made. exists says whether a file is at a path. *)
+val graph : rule list -> (Fpath.t -> bool) -> string -> node
+
+(* [order root] returns the nodes under root, each once, prerequisites
+ * first. *)
+val order : node -> node list
+
+(* [build caps options vars stamps root] makes root: the recipes of the
+ * nodes out of date run, up to options#jobs at a time (Kahn's loop,
+ * above), stamps updated and saved as each ends. Returns false if a
+ * recipe failed. *)
+val build : < caps; .. > -> options -> vars -> stamps -> node -> bool
 
 (* The arguments start with the program's name; -h tells how. *)
 val main : < caps; .. > -> string array -> Exit.t

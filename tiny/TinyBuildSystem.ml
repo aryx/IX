@@ -52,7 +52,9 @@ world.c recompiles it, and relinks nothing: world.o came out the same.
 (* a rule's target: a name, or a pattern, the text around its % or its
  * & (mk's: a stem with no / or ., so x.o in one directory, not y/x.o;
  * why both, the .mli's kept:) *)
-type target = Exact of string | Pattern of string * string | Amp of string * string
+type target =
+  | Exact of string
+  | Pattern of string * string | Amp of string * string
 
 type rule = {
   target : target;
@@ -78,7 +80,8 @@ type vars = (string, string list) Hashtbl.t
 type stamps = (string, Sha1.t) Hashtbl.t
 
 let target_of (s : string) : target =
-  let around i = (String.sub s 0 i, String.sub s (i + 1) (String.length s - i - 1)) in
+  let around i =
+    (String.sub s 0 i, String.sub s (i + 1) (String.length s - i - 1)) in
   match String.index_opt s '%', String.index_opt s '&' with
   | Some i, _ -> let pre, suf = around i in Pattern (pre, suf)
   | None, Some i -> let pre, suf = around i in Amp (pre, suf)
@@ -522,12 +525,6 @@ type state = {
   mutable failed : bool;
 }
 
-(* (Cap.open_out: TSys.shell's, which on tiny-kernel writes the recipe
- * to a file for rc, an argument having 64 bytes at most) *)
-type build_caps =
-  < Cap.forkew; Cap.open_in; Cap.open_out; Cap.env; Cap.stdout;
-    Cap.stderr >
-
 (* a node's stamp: its recipe and its prerequisites' digests. A source's
  * recipe is "", as .tiny-build's stamps have it; a recipe with the
  * Buildfile's variables by their values, as -n prints it, so that a
@@ -548,8 +545,10 @@ let finish (caps : < Cap.open_in; Cap.readdir; .. >) (st : state)
 
 (* a node decided: done, or its recipe started; false when its recipe
  * could not be, the system's processes all taken, while others run: it
- * is started again when one has ended *)
-let decide (caps : < build_caps; .. >) (st : state) (n : node) : bool =
+ * is started again when one has ended (Cap.open_out: TSys.shell's,
+ * which on tiny-kernel writes the recipe to a file for rc, an argument
+ * having 64 bytes at most) *)
+let decide (caps : < caps; .. >) (st : state) (n : node) : bool =
   match n.make with
   | Source -> finish caps st n; true
   | Recipe _
@@ -621,7 +620,7 @@ let wait
 
 (* the nodes under root built, up to jobs recipes at a time: Kahn's
  * loop, as the .mli says; false if a recipe failed *)
-let build (caps : < build_caps; .. >) (o : options) (vars : vars)
+let build (caps : < caps; .. >) (o : options) (vars : vars)
     (stamps : stamps) (root : node) : bool =
   let st =
     { o; vars; stamps;
@@ -794,19 +793,19 @@ let build_all (caps : < caps; .. >) (o : options) (rules : rule list)
 
 let run (caps : < caps; .. >) (argv : string array) : Exit.t =
   let began = TSys.millis caps in
-  let o = options defaults (List.tl (Array.to_list argv)) in
+  let o : options = options defaults (List.tl (Array.to_list argv)) in
   try
     let text =
       match read_file caps o.file with
       | Some s -> s
       | None -> error ("no " ^ o.file) in
     let rules, vars = parse o.fixed (read_file caps) text in
-    let targets =
+    let targets : string list =
       match o.targets, rules with
       | [], r :: _ -> [ show_target r.target ]
       | [], [] -> error "nothing to build"
       | ts, _ -> ts in
-    let stamps = load caps in
+    let stamps : stamps = load caps in
     let ok, roots = build_all caps o rules vars stamps targets in
     if not o.dry then save caps stamps;
     if o.timed then report caps (TSys.millis caps - began) roots;

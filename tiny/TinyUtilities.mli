@@ -53,8 +53,9 @@
  * its idea), UTF-8 (wc counts bytes), floating point in seq, most of
  * ls -l (tiny-kernel has no owners, modes or times, so it shows only a
  * file's kind, links and size), and the wording of each program's
- * errors, which here are all "tool: file: reason". The plan, and what was found
- * along the way, is in tiny/docs/plans/done/plan_tiny_utilities.md.
+ * errors, which here are all "tool: file: reason". The plan, and what
+ * was found along the way, is in
+ * tiny/docs/plans/done/plan_tiny_utilities.md.
  *
  * twist:
  * The utilities that walk a file tree share one fold, where each twin
@@ -86,6 +87,20 @@ type caps =
   < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stdin; Cap.stdout; Cap.stderr;
     Cap.kill; Cap.clock; Cap.exit; Cap.cwd >
 
+(* A utility's exit status, 0 when it went well. It is a number, not an
+ * Exit.t, because test's answer is one. *)
+type status = int
+
+(* Raised by a utility given arguments it does not take. main() then
+ * prints the utility's usage. *)
+exception Usage
+
+(* [options letters args] returns the letters of the options in front of
+ * args, each of which must be one of letters, and the arguments after
+ * them. "--" ends the options, and "-" alone is an argument. It raises
+ * Usage for a letter not in letters. *)
+val options : string -> string list -> char list * string list
+
 (* [each_input caps tool files f] calls f on each named file, or on
  * stdin when none is named. The result is the exit status: 1 when a
  * file could not be opened. *)
@@ -98,6 +113,18 @@ val each_input :
 val fold :
   < Cap.open_in; Cap.readdir; .. > ->
   Fpath.t -> (Fpath.t -> bool -> int -> (unit -> 'a list) -> 'a) -> 'a
+
+(* A row of the table: the utility's name, its usage, what it does,
+ * and the function from its arguments to its exit status. *)
+type utility = {
+  name : string;
+  usage : string;
+  what : string;
+  run : caps -> string list -> status;
+}
+
+(* The table of the utilities, which -h prints. *)
+val utilities : utility list
 
 (* argv.(0) names the utility when it is run through a link. *)
 val main : < caps; .. > -> string array -> Exit.t

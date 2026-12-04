@@ -8,10 +8,10 @@
  * costs nothing.
  *)
 module TSys = TinyLibSystem
-module Regex = TinyLibRegex (* (grep's patterns: compile, matches) *)
-open Common (* (|||: an option's value, or a default) *)
-(* a path's text (Fpath_.Operators' !!, not opened: its / would hide the
- * division) *)
+module Regex = TinyLibRegex (* grep's patterns *)
+open Common (* for |||, an option's value or a default *)
+(* Turns a path into its text. Fpath_.Operators is not opened for its
+ * !!, because its / would hide the division. *)
 let ( !! ) = Fpath.to_string
 
 (*****************************************************************************)
@@ -22,19 +22,20 @@ type caps =
   < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stdin; Cap.stdout; Cap.stderr;
     Cap.kill; Cap.clock; Cap.exit; Cap.cwd >
 
-(* what each utility asks, said by it: the table says what each may do
- * (one that only prints, < Cap.stdout; .. >; one that changes files,
- * < Cap.stderr; Cap.open_out; .. >, said only when it fails). A
- * filter's: its files read, or the standard input, printed, and what
- * failed said *)
+(* Each utility says in its type which capabilities it asks for, so that
+ * the table shows what each may do: one that only prints takes
+ * < Cap.stdout; .. >, and one that changes files takes
+ * < Cap.stderr; Cap.open_out; .. >, printing only when it fails. A
+ * filter reads its files or the standard input, prints, and reports
+ * what failed. *)
 type filter = < Cap.open_in; Cap.stdin; Cap.stdout; Cap.stderr >
 
-(* a utility's exit status: 0 when it went well (a number, not an
- * Exit.t: test's answer is one) *)
+(* A utility's exit status, 0 when it went well. It is a number, not an
+ * Exit.t, because test's answer is one. *)
 type status = int
 
-(* raised by a utility given arguments it does not take: the driver
- * then prints the utility's usage *)
+(* Raised by a utility given arguments it does not take. The driver then
+ * prints the utility's usage. *)
 exception Usage
 
 (*****************************************************************************)
@@ -44,29 +45,30 @@ exception Usage
 let print caps s = TSys.print caps s
 let complain caps tool s = TSys.eprint caps (tool ^ ": " ^ s ^ "\n")
 
-(* the operands as files' paths, made as a utility reads its
- * arguments, printed as Fpath.to_string says them (a//b as a/b): the
- * empty word a Failure, the utility's *)
+(* Makes the operands into paths, as a utility reads its arguments. They
+ * are printed as Fpath.to_string() says them (a//b as a/b), and the
+ * empty word is the utility's Failure. *)
 let path (w : string) : Fpath.t =
   if w = "" then failwith "no file name" else Fpath.v w
 let paths_of ws = List.map path ws
 
-(* what follows the last slash of a path *)
+(* Returns what follows the last slash of a path. *)
 let last_part path =
   match String.rindex_opt path '/' with
   | Some i -> String.sub path (i + 1) (String.length path - i - 1)
   | None -> path
 
-(* a name as rc reads it back: between quotes, a quote doubled, when it
- * is empty or has a space, a control character or a quote *)
+(* Returns a name as rc reads it back: between quotes, with a quote
+ * doubled, when it is empty or has a space, a control character or a
+ * quote. *)
 let quote name =
   if name <> "" && not (String.exists (fun c -> c <= ' ' || c = '\'') name)
   then name
   else "'" ^ String.concat "''" (String.split_on_char '\'' name) ^ "'"
 
-(* [options letters args]: the letters of the options in front of args,
- * each of which must be one of letters, and the arguments after them.
- * "--" ends the options, and "-" alone is an argument *)
+(* [options letters args] returns the letters of the options in front of
+ * args, each of which must be one of letters, and the arguments after
+ * them. "--" ends the options, and "-" alone is an argument. *)
 let options (letters : string) (args : string list) : char list * string list =
   let rec go acc args =
     match args with
@@ -83,9 +85,9 @@ let options (letters : string) (args : string list) : char list * string list =
 (* Filters, each_input() *)
 (*****************************************************************************)
 
-(* [piece c n]: what the channel gives next, up to n bytes, without
- * waiting for more ("" at the end); [pieces c f]: f on each piece, as
- * soon as it is read, until the end *)
+(* [piece c n] returns what the channel gives next, up to n bytes,
+ * without waiting for more, and "" at the end. [pieces c f] calls f on
+ * each piece as soon as it is read, until the end. *)
 let piece (c : Chan.i) n =
   let b = Bytes.make n ' ' in
   Bytes.sub_string b 0 (In_channel.input c.ic b 0 n)
@@ -96,9 +98,9 @@ let pieces (c : Chan.i) f =
     if n > 0 then begin f (Bytes.sub_string b 0 n); go () end in
   go ()
 
-(* [lines c f]: f on each line of c, without its newline, as soon as
- * it is whole, and whether a newline ended it: the last one may have
- * none *)
+(* [lines c f] calls f on each line of c as soon as it is whole, without
+ * its newline, and says whether a newline ended it: the last line may
+ * have none. *)
 let lines (c : Chan.i) f =
   let rest = ref "" in
   pieces c (fun s ->
@@ -110,13 +112,15 @@ let lines (c : Chan.i) f =
     go 0);
   if !rest <> "" then f !rest false
 
-(* [named name g]: g's Failure said after the name *)
+(* [named name g] calls g, and puts the name before its Failure's
+ * message. *)
 let named name g = try g () with Failure m -> failwith (name ^ ": " ^ m)
 
-(* [each_input caps tool files f]: f on each file's channel, or on the
- * standard input's when there is none; one that fails is said, "name:
- * reason" (an open's already names its file), and the status is then
- * 1. A channel says where it reads (name_of) *)
+(* [each_input caps tool files f] calls f on each file's channel, or on
+ * the standard input's when no file is named. A file that fails is
+ * reported as "name: reason" (an open's failure already names its
+ * file), and the status is then 1. A channel says where it reads, by
+ * name_of(). *)
 let each_input caps tool (files : Fpath.t list) (f : Chan.i -> unit)
     : status =
   let one status run =
@@ -129,7 +133,7 @@ let each_input caps tool (files : Fpath.t list) (f : Chan.i -> unit)
         TSys.with_open_in caps
           (fun c -> named !!file (fun () -> f c)) file)) 0
 
-(* the file a channel reads, None for the standard input *)
+(* Returns the file a channel reads, None for the standard input. *)
 let name_of (c : Chan.i) : Fpath.t option =
   match c.origin with Chan.File p -> Some p | _ -> None
 
@@ -142,8 +146,8 @@ let cat (caps : < filter; .. >) args =
   each_input caps "cat" (paths_of files) (fun c ->
     pieces c (fun s -> print caps s; TSys.flush caps))
 
-(* the counts so far, and whether the last byte counted was inside a
- * word: a word can be cut in two by the end of a piece *)
+(* The counts so far, and whether the last byte counted was inside a
+ * word, since the end of a piece can cut a word in two. *)
 type counts = {
   mutable lines : int;
   mutable words : int;
@@ -190,15 +194,15 @@ let wc (caps : < filter; .. >) args =
 (* tail, tee, xd *)
 (*****************************************************************************)
 
-(* the text from its nth line from the end, or from its nth line (+n).
- * tail is the one filter that reads all its input first: until the
- * end, it cannot know which lines are the last *)
+(* Returns the text from its nth line from the end, or from its nth line
+ * (+n). tail is the one filter that reads all its input first: until
+ * the end, it cannot know which lines are the last. *)
 let lines_of from_end n s =
   let len = String.length s in
   let start =
     if from_end then begin
-      (* back from the end over n newlines, the one that ends the text
-       * not counted *)
+      (* Goes back from the end over n newlines, not counting the one
+       * that ends the text. *)
       let rec back i k =
         if i < 0 then 0
         else if s.[i] = '\n' then
@@ -238,8 +242,8 @@ let tee (caps : < Cap.stdout; Cap.stderr; Cap.stdin; Cap.open_out; .. >) args =
       with Failure m ->
         complain caps "tee" (!!file ^ ": " ^ m); status := 1; [])
       (paths_of files) in
-  (* (the files written as the input comes, several at once: their
-   * descriptors) *)
+  (* The files are written as the input comes, several at once, so tee
+   * keeps their descriptors. *)
   pieces (TSys.stdin caps) (fun s ->
     print caps s;
     TSys.flush caps;
@@ -247,7 +251,7 @@ let tee (caps : < Cap.stdout; Cap.stderr; Cap.stdin; Cap.open_out; .. >) args =
   List.iter TSys.close fds;
   !status
 
-(* a byte as xd -c shows it, in three columns *)
+(* Returns a byte as xd -c shows it, in three columns. *)
 let character c =
   let k = Char.code c in
   if k = 9 then " \\t"
@@ -257,10 +261,10 @@ let character c =
   else if k < 32 || k >= 127 then Printf.sprintf " %02x" k
   else "  " ^ String.make 1 c
 
-(* xd: 16 bytes a line after their address, as numbers of 4 bytes (the
- * last one filled with zeros), or each byte (-b), or each character
+(* xd prints 16 bytes a line after their address: as numbers of 4 bytes,
+ * the last one filled with zeros, or each byte (-b), or each character
  * (-c). The bytes of a line not yet complete are kept from one piece to
- * the next *)
+ * the next. *)
 let xd (caps : < filter; .. >) args =
   let flags, files = options "bc" args in
   let size, show =
@@ -290,16 +294,16 @@ let xd (caps : < filter; .. >) args =
         whole_lines ()
       end in
     pieces c (fun s -> pending := !pending ^ s; whole_lines ());
-    (* the end: the line that is shorter than 16, empty after a text of
-     * whole lines, then the address alone *)
+    (* At the end comes the line shorter than 16, which is empty after a
+     * text of whole lines, then the address alone. *)
     line !pending;
     print caps (address (!addr + String.length !pending) ^ "\n"))
 
-(* data2s name: the standard input's bytes as assembly, at the label
- * name, in .byte lines of 16, then the label name_end, so that tiny-as
- * puts the bytes of a file (a font) in an object. Plan 9's data2s
- * (principia's assemblers/misc/data2s.c), which writes them as DATA
- * lines for its assemblers *)
+(* data2s name prints the standard input's bytes as assembly: the label
+ * name, .byte lines of 16 bytes, then the label name_end. tiny-as then
+ * puts the bytes of a file, such as a font, in an object. Plan 9's
+ * data2s (principia's assemblers/misc/data2s.c) writes them as DATA
+ * lines for its assemblers. *)
 let data2s (caps : < filter; .. >) args =
   match args with
   | [ name ] ->
@@ -325,9 +329,10 @@ let data2s (caps : < filter; .. >) args =
 (* grep, sort *)
 (*****************************************************************************)
 
-(* the lines that match; -v: that do not; -i: whatever the letters'
- * case; -n: with their numbers; -c: how many; -l: the files' names.
- * The status is 0 when a line was found *)
+(* grep prints the lines that match. -v prints those that do not, -i
+ * ignores the letters' case, -n prints the lines' numbers, -c how many
+ * lines match, and -l the files' names. The status is 0 when a line was
+ * found. *)
 let grep (caps : < filter; .. >) args =
   let flags, rest = options "vincl" args in
   match rest with
@@ -358,8 +363,8 @@ let grep (caps : < filter; .. >) args =
           if List.mem 'l' flags && !count > 0 then print caps (name ^ "\n")) in
       if status <> 0 then status else if !found then 0 else 1
 
-(* the number a text starts with, after blanks: a sign and digits; 0
- * when there is none *)
+(* Returns the number a text starts with after blanks, a sign and
+ * digits, or 0 when there is none. *)
 let number_of text =
   let n = String.length text in
   let rec blanks i =
@@ -374,7 +379,8 @@ let number_of text =
   let v = digits (if negative then i + 1 else i) 0 in
   if negative then - v else v
 
-(* a line from its field k on: k times, blanks then what is not *)
+(* Returns a line from its field k on, skipping k times some blanks then
+ * what is not blank. *)
 let from_field k line =
   let n = String.length line in
   let rec skip i k =
@@ -387,11 +393,12 @@ let from_field k line =
   let i = skip 0 k in
   String.sub line i (n - i)
 
-(* the lines of all the inputs, in order: by their bytes, or -n by the
- * number they start with; +k: from their field k (the first is 0); -r:
- * reversed; -u: one of the lines the order says equal. A line's key is
- * made once, as a pair the sort compares (the line itself after, so
- * that lines the key says equal are in the order of their bytes) *)
+(* sort prints the lines of all the inputs in order: by their bytes, or
+ * with -n by the number they start with. +k sorts from field k (the
+ * first is 0), -r reverses the order, and -u prints one of the lines
+ * that the order says are equal. A line's key is made once, as a pair
+ * that the sort compares, then the line itself, so that lines with
+ * equal keys are in the order of their bytes. *)
 let sort (caps : < filter; .. >) args =
   let flags, rest = options "nru" args in
   let field, files =
@@ -412,7 +419,7 @@ let sort (caps : < filter; .. >) args =
   let keyed = List.map (fun line -> key line, line) !all in
   let order a b = if List.mem 'r' flags then compare b a else compare a b in
   let sorted = List.sort order keyed in
-  (* -u: a line whose key is the one before's is left out *)
+  (* With -u, a line whose key is the one before's is left out. *)
   let rec unique = function
     | (k1, l1) :: (k2, _) :: rest when k1 = k2 -> unique ((k1, l1) :: rest)
     | x :: rest -> x :: unique rest
@@ -425,8 +432,8 @@ let sort (caps : < filter; .. >) args =
 (* Walkers, fold (), each_path() *)
 (*****************************************************************************)
 
-(* a directory's entries, their names sorted; the current directory's
- * as paths: alone, as ls and walk say them (a, not ./a) *)
+(* Returns a directory's entries, their names sorted. here() returns the
+ * current directory's as paths, as ls and walk print them: a, not ./a. *)
 let entries caps (dir : Fpath.t) : string list =
   List.sort compare (TSys.readdir caps dir)
 let here caps : Fpath.t list = List.map Fpath.v (entries caps (Fpath.v "."))
@@ -439,8 +446,8 @@ let rec fold caps (p : Fpath.t) f =
       List.map (fun e -> fold caps (Fpath.add_seg p e) f) (entries caps p)
     else [])
 
-(* [each_path caps tool paths f]: f on each path; one that fails is
- * reported, and the status is then 1 *)
+(* [each_path caps tool paths f] calls f on each path. A path that fails
+ * is reported, and the status is then 1. *)
 let each_path caps tool (paths : Fpath.t list) f : status =
   List.fold_left (fun status p ->
     try f p; status
@@ -450,10 +457,10 @@ let each_path caps tool (paths : Fpath.t list) f : status =
 (* ls, walk, du *)
 (*****************************************************************************)
 
-(* a directory's entries, or a file's name; all of them sorted together,
- * and quoted for rc. -l: each with its kind (d for a directory), its
- * links (how many names it has: more than one, and the others are the
- * same file) and its size *)
+(* ls prints a directory's entries, or a file's name, all sorted
+ * together and quoted for rc. -l prints each with its kind (d for a
+ * directory), its links and its size. The links say how many names the
+ * file has: with more than one, the other names are the same file. *)
 let ls (caps : < Cap.stdout; Cap.stderr; Cap.open_in; Cap.readdir; .. >) args =
   let flags, paths = options "l" args in
   let names = ref [] in
@@ -477,8 +484,9 @@ let ls (caps : < Cap.stdout; Cap.stderr; Cap.open_in; Cap.readdir; .. >) args =
     (List.sort compare !names);
   status
 
-(* every path under a directory (under the current one, without "./",
- * when none is named), a directory before what it has *)
+(* walk prints every path under a directory, a directory before what it
+ * has. With no directory named, it walks the current one and prints the
+ * paths without "./". *)
 let walk
     (caps : < Cap.stdout; Cap.stderr; Cap.open_in; Cap.readdir; .. >) args =
   let _, paths = options "" args in
@@ -493,8 +501,8 @@ let walk
         List.iter (fun e -> fold caps (Fpath.add_seg p e) pre) (entries caps p)
       else print caps (!!p ^ "\n"))
 
-(* the kilobytes under each directory, after what it has; -a: each file
- * too *)
+(* du prints the kilobytes under each directory, after what it has; -a
+ * prints each file too. *)
 let du (caps : < Cap.stdout; Cap.stderr; Cap.open_in; Cap.readdir; .. >) args =
   let flags, paths = options "a" args in
   let paths = if paths = [] then [ Fpath.v "." ] else paths_of paths in
@@ -512,29 +520,32 @@ let du (caps : < Cap.stdout; Cap.stderr; Cap.open_in; Cap.readdir; .. >) args =
 (* rm, mkdir, cp, mv, ln, touch *)
 (*****************************************************************************)
 
-(* -r: a directory with what it has, its entries first; -f: a path that
- * is not there skipped, not said, not a failure (a clean target's rm -f
- * *.o, the glob left as it is when nothing matches) *)
+(* rm -r removes a directory with what it has, its entries first. With
+ * -f, a path that is not there is skipped silently and is not a
+ * failure: a clean target's rm -f *.o leaves the glob as it is when
+ * nothing matches. *)
 let rm
     (caps : < Cap.stderr; Cap.open_in; Cap.readdir; Cap.open_out; .. >) args =
   let flags, paths = options "rf" args in
   if paths = [] then raise Usage;
   let paths = paths_of paths in
   let paths =
-    if List.mem 'f' flags then List.filter (TSys.exists caps) paths else paths in
+    if List.mem 'f' flags then List.filter (TSys.exists caps) paths
+    else paths in
   each_path caps "rm" paths (fun root ->
     if List.mem 'r' flags then
       fold caps root (fun p _ _ entries ->
         ignore (entries ()); TSys.remove caps p)
     else TSys.remove caps root)
 
-(* -p: the directories above it too, and no complaint when it is there *)
+(* mkdir -p makes the directories above too, and does not complain when
+ * the directory is there. *)
 let mkdir (caps : < Cap.stderr; Cap.readdir; Cap.open_out; .. >) args =
   let flags, dirs = options "p" args in
   if dirs = [] then raise Usage;
   each_path caps "mkdir" (paths_of dirs) (fun dir ->
     if List.mem 'p' flags then begin
-      (* each part of the path up to a slash, then the whole *)
+      (* It makes each part of the path up to a slash, then the whole. *)
       let dir = !!dir in
       let rec make i =
         if i <= String.length dir then begin
@@ -549,9 +560,9 @@ let mkdir (caps : < Cap.stderr; Cap.readdir; Cap.open_out; .. >) args =
     end
     else TSys.mkdir caps dir)
 
-(* [into_last caps tool paths f]: f from dest for each path but the last,
- * dest being the last path, or the source's name in it when the last
- * is a directory; several sources need a directory *)
+(* [into_last caps tool paths f] calls f from dest for each path but the
+ * last. dest is the last path, or the source's name in it when the last
+ * path is a directory. Several sources need a directory. *)
 let into_last caps tool (paths : Fpath.t list) f : status =
   match List.rev paths with
   | dest :: sources when sources <> [] ->
@@ -564,8 +575,9 @@ let into_last caps tool (paths : Fpath.t list) f : status =
           f from (if into then Fpath.add_seg dest (last_part !!from) else dest))
   | _ -> raise Usage
 
-(* a path's names from the root: the current directory's first when it
- * is relative, "." dropped and ".." resolved by the text *)
+(* Returns a path's names from the root, the current directory's first
+ * when the path is relative, with "." dropped and ".." resolved by the
+ * text. *)
 let resolved caps (p : Fpath.t) =
   let p = !!p in
   let p =
@@ -590,8 +602,9 @@ let cp
     let (st : TSys.stat) = TSys.stat caps from in
     if st.st_dir then failwith "is a directory";
     if resolved caps from = resolved caps dest then failwith "the same file";
-    (* (descriptors: each_path says a failure after the source's name,
-     * where a channel's open would say its own file again) *)
+    (* It uses descriptors, not channels: each_path reports a failure
+     * after the source's name, where a channel's open would name its
+     * own file again. *)
     let src = TSys.open_in caps from in
     let fd =
       (try TSys.open_out caps dest
@@ -608,8 +621,8 @@ let mv (caps : < Cap.stderr; Cap.readdir; Cap.open_out; .. >) args =
   into_last caps "mv" (paths_of paths) (fun from dest ->
     TSys.rename caps from dest)
 
-(* a second name for a file: its bytes are not copied, and a change by
- * one name is seen by the other *)
+(* ln gives a file a second name. Its bytes are not copied, and a change
+ * by one name is seen by the other. *)
 let ln (caps : < Cap.stderr; Cap.readdir; Cap.open_out; .. >) args =
   let _, paths = options "" args in
   into_last caps "ln" (paths_of paths) (fun from dest ->
@@ -625,11 +638,12 @@ let touch (caps : < Cap.stderr; Cap.open_in; Cap.open_out; .. >) args =
 (* Processes, ps, kill *)
 (*****************************************************************************)
 
-(* the processes, a line each in /dev/ps (or the file given, a copy of
- * it): its pid, its parent's, its state, its core (- when on none), its
- * memory in KB, its command line, in the scheduler's order; printed by pid, in columns under
- * their names, the numbers to the right, a program by its name alone
- * (-a: its whole command line, as Plan 9's ps -a) *)
+(* ps reads the processes from /dev/ps, or from the file given, a copy
+ * of it. Each line there gives a process's pid, its parent's, its
+ * state, its core (- when on none), its memory in KB and its command
+ * line, in the scheduler's order. ps prints them by pid, in columns
+ * under their names, the numbers to the right, and a program by its
+ * name alone; -a prints its whole command line, as Plan 9's ps -a. *)
 let ps (caps : < filter; .. >) args =
   let flags, files = options "a" args in
   let file =
@@ -644,28 +658,29 @@ let ps (caps : < filter; .. >) args =
             let cmd =
               if List.mem 'a' flags then String.concat " " cmd
               else match cmd with c :: _ -> last_part c | [] -> "" in
-            rows := (pid, parent, state, core, kb, cmd) :: !rows
+            rows := [ pid; parent; state; core; kb; cmd ] :: !rows
         | _ -> ())) in
-  let pid (p, _, _, _, _, _) =
-    int_of_string_opt p ||| 0 in
+  let pid row = int_of_string_opt (List.hd row) ||| 0 in
   let all =
-    ("PID", "PARENT", "STATE", "CORE", "KB", "CMD")
+    [ "PID"; "PARENT"; "STATE"; "CORE"; "KB"; "CMD" ]
     :: List.sort (fun a b -> compare (pid a) (pid b)) !rows in
-  let width column =
-    List.fold_left (fun w row -> max w (String.length (column row))) 0 all in
-  let wpid = width (fun (p, _, _, _, _, _) -> p)
-  and wparent = width (fun (_, p, _, _, _, _) -> p)
-  and wstate = width (fun (_, _, s, _, _, _) -> s)
-  and wcore = width (fun (_, _, _, c, _, _) -> c)
-  and wkb = width (fun (_, _, _, _, k, _) -> k) in
-  let right w s = String.make (w - String.length s) ' ' ^ s in
-  if status = 0 then List.iter (fun (pid, parent, state, core, kb, cmd) ->
-    print caps (right wpid pid ^ " " ^ right wparent parent ^ " " ^ state
-                ^ String.make (wstate - String.length state + 1) ' '
-                ^ right wcore core ^ " " ^ right wkb kb ^ " " ^ cmd ^ "\n")) all;
+  let width i =
+    List.fold_left (fun w row -> max w (String.length (List.nth row i))) 0
+      all in
+  (* Each column but the last is padded to its width: STATE (the 3rd) on
+   * the right, the numbers on the left. *)
+  let cell i s =
+    let pad = String.make (width i - String.length s) ' ' in
+    if i = 2 then s ^ pad else pad ^ s in
+  if status = 0 then
+    List.iter (fun row ->
+      print caps
+        (String.concat " "
+           (List.mapi (fun i s -> if i = 5 then s else cell i s) row)
+         ^ "\n")) all;
   status
 
-(* each process named by its pid ended, as a fault ends one *)
+(* kill ends each process named by its pid, as a fault ends one. *)
 let kill (caps : < Cap.stderr; Cap.kill; .. >) args =
   if args = [] then raise Usage;
   List.fold_left (fun status a ->
@@ -682,28 +697,24 @@ let pwd (caps : < Cap.stdout; Cap.cwd; .. >) args =
   print caps (!!(TSys.getcwd caps) ^ "\n");
   0
 
-(* seconds, and thousandths after a point: sleep .5 *)
+(* sleep takes seconds, and thousandths after a point: sleep .5 *)
 let sleep (caps : < Cap.clock; .. >) args =
   match args with
   | [ a ] ->
-      let point = String.index_opt a '.' ||| String.length a in
-      let thousandths =
-        String.sub
-          (String.sub a (min (point + 1) (String.length a))
-             (String.length a - min (point + 1) (String.length a))
-           ^ "000") 0 3 in
+      let whole, fraction = String_.cut '.' a ||| (a, "") in
+      let thousandths = String.sub (fraction ^ "000") 0 3 in
       (match
-         int_of_string_opt ("0" ^ String.sub a 0 point),
-         int_of_string_opt thousandths
+         int_of_string_opt ("0" ^ whole), int_of_string_opt thousandths
        with
        | Some s, Some ms when ms >= 0 ->
            TSys.sleep caps ((s * 1000) + ms); 0
        | _ -> raise Usage)
   | _ -> raise Usage
 
-(* the date as Plan 9's date writes it, in GMT: now, or the seconds
- * given, since 2000-01-01 as the system counts them (TSys.time:
- * Unix's minus 946,684,800); -n: the seconds *)
+(* date prints the date as Plan 9's date writes it, in GMT: now, or the
+ * seconds given since 2000-01-01, as the system counts them
+ * (TinyLibSystem.time(), Unix's minus 946,684,800). -n prints the
+ * seconds. *)
 let day_names = [ "Sun"; "Mon"; "Tue"; "Wed"; "Thu"; "Fri"; "Sat" ]
 let month_names =
   [ "Jan"; "Feb"; "Mar"; "Apr"; "May"; "Jun";
@@ -723,7 +734,7 @@ let date (caps : < Cap.stdout; Cap.clock; .. >) args =
   else begin
     let days = t / 86400 and secs = t mod 86400 in
     let leap y = (y mod 4 = 0 && y mod 100 <> 0) || y mod 400 = 0 in
-    (* the year, then the month, each taken off the days while they last *)
+    (* The year, then the month, are taken off the days while they last. *)
     let rec year y d =
       let n = if leap y then 366 else 365 in
       if d < n then y, d else year (y + 1) (d - n) in
@@ -737,7 +748,7 @@ let date (caps : < Cap.stdout; Cap.clock; .. >) args =
         [ 31; (if leap y then 29 else 28); 31; 30; 31; 30;
           31; 31; 30; 31; 30; 31 ] in
     let two n = (if n < 10 then "0" else "") ^ string_of_int n in
-    (* (2000-01-01 was a Saturday) *)
+    (* 2000-01-01 was a Saturday. *)
     print caps
       (List.nth day_names ((days + 6) mod 7) ^ " " ^ List.nth month_names m
        ^ " " ^ (if d < 9 then " " else "") ^ string_of_int (d + 1) ^ " "
@@ -818,7 +829,7 @@ let test (caps : < Cap.open_in; .. >) args =
     if p then 0 else 1
   end
 
-(* test, run as [ expression ] *)
+(* test, run as [ expression ]. *)
 let bracket (caps : < Cap.open_in; .. >) args =
   match List.rev args with
   | "]" :: l -> test caps (List.rev l)
@@ -848,7 +859,8 @@ let seq (caps : < Cap.stdout; .. >) args =
   go first;
   0
 
-(* the last part of a path, without the suffix; -d: all but the last part *)
+(* basename prints the last part of a path, without the suffix; -d
+ * prints all but the last part. *)
 let basename (caps : < Cap.stdout; .. >) args =
   let dir, args =
     match args with "-d" :: rest -> true, rest | _ -> false, args in
@@ -865,9 +877,10 @@ let basename (caps : < Cap.stdout; .. >) args =
       else last) ^ "\n");
   0
 
-(* the first byte where two files differ, or the one that ends first;
- * -s: only the status. Read a piece at a time, side by side: a
- * compiler's output can be more than a program's 1 MB on tiny-kernel. *)
+(* cmp prints the first byte where two files differ, or the file that
+ * ends first; -s gives only the status. The files are read a piece at a
+ * time, side by side, since a compiler's output can be more than a
+ * program's 1 MB on tiny-kernel. *)
 type compared = Same_bytes | Differ_at of int | Ends_first of string * int
 
 let cmp (caps : < Cap.stdout; Cap.stderr; Cap.open_in; .. >) args =
@@ -875,7 +888,8 @@ let cmp (caps : < Cap.stdout; Cap.stderr; Cap.open_in; .. >) args =
   match files with
   | [ f1; f2 ] -> begin
       let f1 = path f1 and f2 = path f2 in
-      (* pos bytes the same so far; sa and sb what is read past them *)
+      (* pos bytes are the same so far; sa and sb are what was read past
+       * them. *)
       let compare fa fb =
         let rec go pos sa sb =
           let sa = if sa = "" then piece fa 4096 else sa
@@ -892,7 +906,7 @@ let cmp (caps : < Cap.stdout; Cap.stderr; Cap.open_in; .. >) args =
             go (pos + n) (String.sub sa n (String.length sa - n))
               (String.sub sb n (String.length sb - n)) in
         go 0 "" "" in
-      (* (an open's failure names its file: "cmp: f1: reason") *)
+      (* An open's failure names its file: "cmp: f1: reason". *)
       match
         (try
            Some
@@ -919,7 +933,7 @@ let cmp (caps : < Cap.stdout; Cap.stderr; Cap.open_in; .. >) args =
 (* The driver *)
 (*****************************************************************************)
 
-(* a utility: its name, its arguments, what it does, and itself *)
+(* A utility: its name, its arguments, what it does, and itself. *)
 type utility = {
   name : string;
   usage : string;
@@ -965,21 +979,21 @@ let utilities =
 let find name = List.find_opt (fun u -> u.name = name) utilities
 
 let help () =
-  "usage: tiny-utils name [arg ...], or name [arg ...] by a link named after it\n"
+  "usage: tiny-utils name [arg ...]\n\
+  \       name [arg ...]      (by a link named after the utility)\n"
   ^ String.concat "" (List.map (fun u ->
       let line = u.name ^ " " ^ u.usage in
       "  " ^ line ^ String.make (max 1 (32 - String.length line)) ' ' ^ u.what
       ^ "\n")
       utilities)
 
-(* (each utility's status a number: test's answer is one) *)
 let main (caps : < caps; .. >) (argv : string array) : Exit.t =
   let status =
     match Array.to_list argv with
     | [] -> 1
     | arg0 :: args -> begin
-        (* the utility is the name the program was run by, else its first
-         * argument *)
+        (* The utility is the name the program was run by, else its first
+         * argument. *)
         let called = last_part arg0 in
         let name, args =
           match find called, args with

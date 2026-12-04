@@ -179,7 +179,7 @@ local prog(name, file, core) = chain(name, [
     'TinyDatabase.mli': { digest: '2ed607f198cf',
       summary: "tiny-db's four roads away from chidb: a pipeline, copy-on-write, iterators, keys as values.",
     },
-    'TinyUtilities.ml': { digest: '58fd64fb96be',
+    'TinyUtilities.ml': { digest: 'a2fc80bdf82b',
       summary: "tiny-utils: cat, ls, wc and thirty more in one executable, BusyBox's way; filters and walkers written once.",
       capitals: [
         { at: 'def:each_input', say: 'every filter: its files opened, read in pieces, reported' },
@@ -197,7 +197,7 @@ local prog(name, file, core) = chain(name, [
       ],
       related: ['TinyLibRegex.ml', 'tests/TinyUtilities_test.sh', '../utilities/'],
     },
-    'TinyUtilities.mli': { digest: 'a61a67c806b9',
+    'TinyUtilities.mli': { digest: 'c65b8f7e1b90',
       summary: "One executable, many names: filters over pieces and walkers as one fold, each written once.",
     },
     'TinyTroff.ml': { digest: '286d0f5bd1e1',

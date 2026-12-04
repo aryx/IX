@@ -1,5 +1,5 @@
 (* tiny-ml's part of a link: it makes a program's start with ml -o
- * prog.start.o lib.a... file.o..., and tiny-ld then links that start
+ * prog.start.o lib.a... file.o..., and tiny-lk then links that start
  * with the program's files. Read Compile.mli first.
  *
  * An ML program needs a start and a C program does not, because some
@@ -26,14 +26,14 @@
  *   play no part.
  * The order of the units is the order of initialization, which is
  * OCaml's rule: the libraries first, each after those it uses, then
- * the program's units. tiny-ld links the start with the program's
+ * the program's units. tiny-lk links the start with the program's
  * files, right after mlsys.o, which calls it. In the Buildfile each
  * program has its own rule and one for its start, which names the
  * same files, and never an interface:
  *
  *     square.start.o: $STDLIB $SQUARE
  *     square: $CRT $MLRT square.start.o $STDLIB $SQUARE $MLEND
- *         ld -map -o $target $prereq
+ *         lk -map -o $target $prereq
  *     %.start.o:
  *         ml -o $target $prereq
  *
@@ -43,7 +43,7 @@
  * linker itself. Here the Buildfile runs the two, one tool per step.
  * C++ took another road for its static constructors: each object file
  * has an .init_array section, which the linker concatenates and the
- * runtime walks before main, so no start is made. A tiny-ld that knew
+ * runtime walks before main, so no start is made. A tiny-lk that knew
  * sections by name would let tiny-ml do the same. *)
 
 (* [compile_start units needed] adds the program's start to the

@@ -13,14 +13,14 @@ let usage = "usage: tiny-cc [-S | -ir] [-I dir]... [-o out.o] file.c"
 (* -h: how, by examples, each one as it runs *)
 let help = usage ^ {|
 
-A tiny C compiler: a C file to an object of TinyCPU's code, for tiny-ld
+A tiny C compiler: a C file to an object of TinyCPU's code, for tiny-lk
 and tiny-cpu, with its own libc; -S its assembly instead, -ir its stack
 machine's code, on stdout without -o. A fact.c that includes
 tiny/runtime/c/libc.h and prints fact(10):
   L=tiny/runtime
   tiny-cc $L/libc.c; tiny-cc fact.c         libc.o, fact.o
   for f in $L/start $L/udivmod; do tiny-as $f.s; done
-  tiny-ld -o fact start.o udivmod.o libc.o fact.o
+  tiny-lk -o fact start.o udivmod.o libc.o fact.o
   tiny-cpu fact                            fact 10 = 3628800
   tiny-cc -S fact.c                        fact: addi sp, sp, -8 ...
   tiny-cc -ir fact.c                       fact: param 0, load 4, imm 0, ...

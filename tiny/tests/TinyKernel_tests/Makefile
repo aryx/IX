@@ -193,7 +193,7 @@ self: images
 	rm $(O)/self.img $(O)/selfsrc.img $(O)/self.out $(O)/self.boot.img && echo "tiny-kernel: self ok, its image the host's"
 
 # self in minutes: a few of the Buildfile's targets are built in /src,
-# ping (cc, as, ld) and the library (ml, ar), and each one is compared
+# ping (cc, as, lk) and the library (ml, ar), and each one is compared
 # with the host's in the system's disk (self-quick.keys: cmp). What the
 # shell printed must be self-quick.expected, once masked by MASK (the
 # build's transcript is in /usr/glenda/quick.log). The kernel is not

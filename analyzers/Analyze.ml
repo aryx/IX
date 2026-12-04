@@ -17,7 +17,7 @@ What a C or ML program may do, by its facts and analyzers/datalog's rules
   mini-analyze -caps Log.ml Main.ml     capabilities held, needed, unused
   mini-analyze -exn Main.exe            exceptions its toplevels may let escape
   mini-analyze -bugs Main.exe           bugs that may be (stack, leak, order...)
-A program is best given by its build: a dune executable, a tiny-ld
+A program is best given by its build: a dune executable, a tiny-lk
 manifest (-map's), a directory of either; its files as linked, its
 platform's, no -L, -I, -own to give; several, each run and merged:
   mini-analyze -dead -project tiny tiny  (t-IX's, make built in tiny/)

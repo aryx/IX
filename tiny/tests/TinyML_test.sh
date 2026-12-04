@@ -90,7 +90,7 @@ then echo "ok forgotten: the code of plain.ml"; else echo "FAIL forgotten"; fail
 # -c; its start made of the files it links (TinyML/Link.mli: each
 # unit's interface beside its object), the library's first (OCaml's
 # rule); linked: Main.out's output, as when compiled whole; and
-# Shapes's unused function left out by tiny-ld (the start prog_main.o,
+# Shapes's unused function left out by tiny-lk (the start prog_main.o,
 # not main.o, which is Main.o on macOS's file system, blind to case)
 UT=$F/units; mkdir -p $W/units
 if $TML -L $W/lib -c -o $W/units/Shapes.o $UT/Shapes.ml && $TML -L $W/lib -c -I $W/units -o $W/units/Main.o $UT/Main.ml \
@@ -221,8 +221,8 @@ else echo "FAIL units: the sweep"; failures=$((failures + 1)); fi
 if head -c 16 $W/units/prog.manifest | grep -q '^tiny-manifest 3$' \
    && grep -aq "$W/units/Shapes.ml" $W/units/prog.manifest \
    && grep -aq "$W/units/Main.ml" $W/units/prog.manifest
-then echo "ok units: tiny-ld -map's manifest names each unit's .ml"
-else echo "FAIL units: tiny-ld -map's manifest"; failures=$((failures + 1)); fi
+then echo "ok units: tiny-lk -map's manifest names each unit's .ml"
+else echo "FAIL units: tiny-lk -map's manifest"; failures=$((failures + 1)); fi
 [ ${#refused[@]} = 0 ] || echo "refused (an integer beyond 31 bits): ${refused[*]}"
 echo "$failures failure(s)"
 [ $failures = 0 ]

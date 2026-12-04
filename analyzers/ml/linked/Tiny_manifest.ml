@@ -162,7 +162,7 @@ let root (caps : < Cap.readdir; Cap.cwd; .. >) (file : string)
 let program (caps : < Cap.open_in; Cap.readdir; Cap.cwd; .. >)
     (file : string) (project : string option) : program =
   let m = of_string (FS.read caps (Fpath.v file)) in
-  (* (the build's other programs: the manifests beside it, tiny-ld's
+  (* (the build's other programs: the manifests beside it, tiny-lk's
    * links writing each beside its program) *)
   let dir = Filename.dirname file in
   let others =

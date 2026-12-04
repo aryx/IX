@@ -15,7 +15,7 @@ let usage = "usage: tiny-as [-o file.o | -S] file.s"
 (* What -h prints: what tiny-as does, and examples *)
 let help = usage ^ {|
 
-tiny-as assembles tiny-machine's assembly into an object for tiny-ld,
+tiny-as assembles tiny-machine's assembly into an object for tiny-lk,
 file.o by default. It reads TinyLibMachine's instructions, li, la, call,
 ret..., the machine's csrr, csrw, eret, csrrw, amoswap and wfi, and the
 directives .word .byte .ascii .asciz .space .align .text .data.
@@ -23,7 +23,7 @@ directives .word .byte .ascii .asciz .space .align .text .data.
 In tiny/tests/TinyCPU_tests/, for example:
   tiny-as hello.s                          hello.o: its words, its labels, the
                                            places a label's address goes
-  tiny-ld -o hello hello.o && tiny-cpu hello            Hello, world
+  tiny-lk -o hello hello.o && tiny-cpu hello            Hello, world
 An error names the file and the line: hello.s:3: not a register: r16
   tiny-as -S hello.s                       prints the lines as parsed (the
                                            compilers' -S text); they assemble

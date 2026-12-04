@@ -191,7 +191,7 @@ explains how a program is built for tiny-kernel and for the host.
 | **the machine**, what the rest runs on | tiny-cpu, tiny-machine ([run it in your browser](https://aryx.github.io/IX/t-ix.html)) | 3,640 |
 | **the kernel** | tiny-kernel: processes, files, graphics, sound, network | 5,940 |
 | **the tools** | tiny-shell, tiny-editor, tiny-build, tiny-db, tiny-vcs, tiny-prof | 4,440 |
-| **the toolchain**, with which tiny-kernel rebuilds its own image | tiny-cc, tiny-ml, tiny-as, tiny-ld | 6,800 |
+| **the toolchain**, with which tiny-kernel rebuilds its own image | tiny-cc, tiny-ml, tiny-as, tiny-lk | 6,800 |
 | **the window system** and its programs | tiny-windows, tiny-tetris, tiny-orrery, tiny-calculator, tiny-office, tiny-troff, tiny-browser | 6,530 |
 | **the libraries** under the programs | TinyLibCore (the standard library), TinyLibSystem, tiny-playground, tiny-gui...; the runtimes of C and ML | 7,200 |
 

@@ -23,7 +23,7 @@
  *
  * At each stop it shows why, and the instruction at the pc, located by
  * the function it is in, as in main+0x14. The names are the labels that
- * tiny-ld wrote after a texe's image (see TinyLinker). debug reads
+ * tiny-lk wrote after a texe's image (see TinyLinker). debug reads
  * them from the program's file: the one it started, or the one named
  * after the pid when it attaches (the kernel knows a process's image,
  * not the file it came from).
@@ -96,7 +96,7 @@
  * {b The source.} It debugs machine instructions only: a breakpoint is
  * an address or a function's name, a step is one instruction, and no
  * line of C or ML is shown or stepped over, since neither tiny-cc nor
- * tiny-ml writes a table from pcs to lines (tiny-ld has no -g).
+ * tiny-ml writes a table from pcs to lines (tiny-lk has no -g).
  * Also dropped are watchpoints, conditional breakpoints, printing a C
  * variable or an ML value according to its type (this needs the
  * compilers to describe their frames, which is acid's road), and

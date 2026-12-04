@@ -24,7 +24,7 @@
  * names, into its object and its interface. On tiny-kernel they are in
  * /lib/ml, where tiny-ml reads the interfaces (-L gives another
  * directory). The modules are the first units of every program, and
- * tiny-ld leaves out the pieces that a program does not call.
+ * tiny-lk leaves out the pieces that a program does not call.
  *
  *     Stdlib  Char  Seq  List  String  Bytes  Array  Option  Int32
  *        Int64  Filename  Buffer  Printf  Marshal  Hashtbl  Common
@@ -42,7 +42,7 @@
  * file of its own is compiled once, into its object and its interface;
  * its name is OCaml's, so the same source builds both ways;
  * TinyLibCore_test.sh checks each .mli against OCaml's module; and
- * tiny-ld leaves out the pieces that a program does not call.
+ * tiny-lk leaves out the pieces that a program does not call.
  * The price is that the list of the modules is kept in several places
  * (CORE in tiny/Buildfile and in TinyLibCore/Buildfile, TinyML.ml's
  * library, tests/link.sh, the list above). The system's side is not

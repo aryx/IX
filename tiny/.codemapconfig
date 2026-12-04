@@ -42,7 +42,7 @@ local prog(name, file, core) = chain(name, [
       important: [{ at: 'comment:"The pipeline, a step a function"', say: 'read, encode, write', weight: 3 }],
     },
     'TinyLinker.ml': { digest: '14f026837dd2',
-      summary: "tiny-ld: objects to a texe or a raw image from 0; dead pieces swept, a place filled by decode then encode.",
+      summary: "tiny-lk: objects to a texe or a raw image from 0; dead pieces swept, a place filled by decode then encode.",
       important: [
         { at: 'def:read', say: "an object's lines as items", weight: 1 },
         { at: 'def:sweep', say: "pieces nothing reaches dropped: a library costs only what's called", weight: 3 },
@@ -55,7 +55,7 @@ local prog(name, file, core) = chain(name, [
       related: ['TinyAssembler.ml', 'TinyLibMachine.ml', 'TinyProfiler.ml', 'Buildfile', '../linker/'],
     },
     'TinyLinker.mli': { digest: '00a4a93f7c09',
-      summary: "tiny-ld's passes over the objects' items (read, sweep, layout, fill) and the texe's header.",
+      summary: "tiny-lk's passes over the objects' items (read, sweep, layout, fill) and the texe's header.",
     },
     // ---------------------------------------------------------------
     // the tools of making and of looking
@@ -236,7 +236,7 @@ local prog(name, file, core) = chain(name, [
       summary: "tiny-prof: every instruction counted by address, summed by function by the link's maps; kernel and programs apart.",
       important: [
         { at: 'def:read_profile', say: 'counts, not samples: two runs, one profile', weight: 2 },
-        { at: 'def:functions', say: "tiny-ld's maps: the names cannot disagree", weight: 2 },
+        { at: 'def:functions', say: "tiny-lk's maps: the names cannot disagree", weight: 2 },
         { at: 'def:main', say: '-k, -u, -base, -diff: a baseline taken off', weight: 3 },
       ],
       related: ['TinyLibMachine.ml', 'TinyLinker.ml', 'tests/TinyProfiler_test.sh', '../profilers/'],
@@ -253,7 +253,7 @@ local prog(name, file, core) = chain(name, [
         { at: 'def:step', say: "one instruction: the kernel's timer, not decoding", weight: 2 },
         { at: 'def:over', say: 'n: a breakpoint after a jal, then continue', weight: 1 },
         { at: 'def:backtrace', say: "the prologues read; an ML function's value-stack slots", weight: 3 },
-        { at: 'def:symbols', say: "the names after a texe's image (tiny-ld)", weight: 1 },
+        { at: 'def:symbols', say: "the names after a texe's image (tiny-lk)", weight: 1 },
         { at: 'def:window', say: '-window: the same commands on TinyLibGUI', weight: 1 },
       ],
       related: ['user/debug.ml', 'TinyLibMachine.ml', 'TinyTracer.ml', '../debuggers/acid/'],
@@ -374,7 +374,7 @@ local prog(name, file, core) = chain(name, [
       important: [
         { at: 'type:instr', weight: 3 },
         { at: 'type:line', weight: 3 },
-        { at: 'def:encode', say: "what tiny-as makes, tiny-ld fills", weight: 2 },
+        { at: 'def:encode', say: "what tiny-as makes, tiny-lk fills", weight: 2 },
         { at: 'def:decode', weight: 2 },
         { at: 'type:place', say: 'where a label goes, by example', weight: 2 },
         { at: 'comment:"Here one type serves both directions"', say: "m-ix's two programs, two types: here one", weight: 1 },
@@ -392,7 +392,7 @@ local prog(name, file, core) = chain(name, [
       ],
     },
     'TinyLibExecutable.ml': { digest: 'ce53f1aaabd9',
-      summary: "The objects (the lines assembled into items), their files and archives, a program's symbols, tiny-ld's manifests.",
+      summary: "The objects (the lines assembled into items), their files and archives, a program's symbols, tiny-lk's manifests.",
       important: [
         { at: 'def:assemble_line', say: 'a line to its item: the words, a reloc where a label goes', weight: 3 },
         { at: 'def:assemble', say: "the compilers' object: each line assembled, after an Align 4", weight: 3 },
@@ -610,7 +610,7 @@ local prog(name, file, core) = chain(name, [
         { from: 'TinyAssembler.ml:def:main', to: 'TinyLibMachine.ml:def:to_object', say: 'written' },
       ],
     },
-    prog('tiny-ld: read, sweep, lay out, fill', 'TinyLinker.ml', [
+    prog('tiny-lk: read, sweep, lay out, fill', 'TinyLinker.ml', [
       ['TinyLinker.ml:def:link', 'the passes, in order', 'the objects'],
       ['TinyLinker.ml:def:read', "an object's lines as items", 'the text'],
       ['TinyLinker.ml:def:sweep', 'the pieces nothing reaches dropped', 'items'],
@@ -743,7 +743,7 @@ local prog(name, file, core) = chain(name, [
     chain('tiny-cpu: the CPU alone', [
       ['TinyCPU.ml:code:".main"', 'the program: TinyLibSystem.main', ''],
       ['TinyCPU.ml:def:main', 'the image, then the arguments', 'the capabilities'],
-      ['TinyMachine/TinyMachineCPU.ml:def:image', "tiny-ld's, the memory's first bytes", 'the file'],
+      ['TinyMachine/TinyMachineCPU.ml:def:image', "tiny-lk's, the memory's first bytes", 'the file'],
       ['TinyCPU.ml:def:interpret', 'the arguments laid out, then the loop', 'the image'],
       ['TinyCPU.ml:def:put_args', 'argc and argv, where start.s expects them', 'the arguments'],
       ['TinyMachine/TinyMachineCPU.ml:def:step', 'an instruction', 'the machine'],
@@ -966,7 +966,7 @@ local prog(name, file, core) = chain(name, [
   views: [
     { name: 'tiny-cc and its passes', files: ['TinyC/', 'runtime/'] },
     { name: 'tiny-ml and its runtime', files: ['TinyML/', 'runtime/ml/ml.c', 'TinyLibCore/'] },
-    { name: 'tiny-as, tiny-ld and the ISA', files: ['TinyAssembler.ml', 'TinyLinker.ml', 'TinyLibMachine.ml'] },
+    { name: 'tiny-as, tiny-lk and the ISA', files: ['TinyAssembler.ml', 'TinyLinker.ml', 'TinyLibMachine.ml'] },
     { name: 'debug, trace, prof: looking at a program', files: ['TinyDebugger.ml', 'TinyTracer.ml', 'TinyProfiler.ml', 'TinyLibMachine.ml'] },
     { name: 'TinyLibGUI and its users', of: 'TinyLibGUI.ml', with: 'users' },
     { name: 'TinyLibPlayground and its users', of: 'TinyLibPlayground.ml', with: 'users' },

@@ -1,7 +1,7 @@
 (* tiny-prof shows where a program's instructions went, by function.
  * It reads a profile written by tiny-cpu -prof or tiny-machine -prof,
  * which counts every instruction run by its address, and the maps that
- * tiny-ld wrote for what ran (with -map; a map gives the address of
+ * tiny-lk wrote for what ran (with -map; a map gives the address of
  * each label).
  * It prints the functions that ran most, with their share.
  *
@@ -14,7 +14,7 @@
  *       862,816   7.0  u  browse
  *       ...
  *
- * The addresses of the labels come from the link itself (tiny-ld
+ * The addresses of the labels come from the link itself (tiny-lk
  * writes the map as it writes the image), so the names cannot disagree
  * with what ran. A count goes to the last label at or before its
  * address. A label that a compiler makes inside a function (tiny-ml's
@@ -106,7 +106,7 @@
  * can also list one function's instructions with their counts (-a),
  * read from the program and decoded, which is what a compiler's back
  * end is tuned on; here that means reading tiny-machine -l's listing
- * beside the profile. Names come only from tiny-ld's maps, not from
+ * beside the profile. Names come only from tiny-lk's maps, not from
  * an executable's symbols. It does not show a function's source file,
  * as 5i's iprofile does, nor who called whom, as gprof's graph does.
  *
@@ -187,7 +187,7 @@ val read_profile : < Cap.open_in; .. > -> Fpath.t -> counts
 (* [by_function counts kfuncs ufuncs named]: the count of each function,
  * the most first. A count goes to the label at or before its address
  * (TinyLibExecutable.find), in the kernel's functions kfuncs or the
- * program's ufuncs: tiny-ld's maps (-k and -u) read by
+ * program's ufuncs: tiny-lk's maps (-k and -u) read by
  * TinyLibExecutable.labels, which leaves out a compiler's inner labels,
  * and a name cleaned (browse for TinyBrowser.f151_browse). The program
  * is the one whose window is at

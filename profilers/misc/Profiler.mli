@@ -39,7 +39,7 @@
  * program give the same counts, so the difference is exact.
  *
  * Where it stands: it is the twin of tiny-prof (tiny/TinyProfiler,
- * which reads tiny-machine's profiles and tiny-ld's maps), for m-ix's
+ * which reads tiny-machine's profiles and tiny-lk's maps), for m-ix's
  * tools. It does what machine/tests/profile.sh did from mini-5i -t's
  * trace, which has a line of text for each instruction (a thousand
  * million of them for mini-doom's start), and what

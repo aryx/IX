@@ -205,7 +205,7 @@ let () =
 
 (* long lists joined, @ and List.concat: past @'s 1,000 frames, where
  * the rest is reversed onto the second list (the test's heap too small
- * for the lists that overflowed ld's stack: make self links them) *)
+ * for the lists that overflowed lk's stack: make self links them) *)
 let () =
   let rec upto n acc = if n = 0 then acc else upto (n - 1) (n :: acc) in
   let l = upto 4000 [] in

@@ -4,6 +4,6 @@ $ % % % % % % % % ping: /bin/ping
 % % % ml -S, then as: the same object
 % -   1 * /bin/as
 -   1 * /bin/cc
--   1 * /bin/ld
+-   1 * /bin/lk
 -   1 * /bin/ml
 % $ 

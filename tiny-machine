@@ -47,7 +47,7 @@
 # Ctrl-\ quits tiny-machine. Quit t6 with Ctrl-D: the shell's
 # input ends, then init, and the machine halts. This script is not
 # installed: bin/tiny-machine is the machine itself, which runs an
-# image (tiny-as and tiny-ld make it; -d a disk).
+# image (tiny-as and tiny-lk make it; -d a disk).
 
 set -e
 ROOT=$(dirname "$(readlink -f "$0")")
@@ -105,7 +105,7 @@ case $1 in
   t6)
     dir=$ROOT/tiny/TinyKernel/steps/$1
     if [ $build = 1 ]; then
-      make -s -C $dir TC=$B/TinyC/TinyC.exe AS=$B/TinyAssembler.exe LD=$B/TinyLinker.exe MACHINE=$machine MKFS=$B/TinyKernel/steps/t6/TinyMkfat.exe _make/kernel.img _make/fs.img >&2 || exit 1
+      make -s -C $dir TC=$B/TinyC/TinyC.exe AS=$B/TinyAssembler.exe LK=$B/TinyLinker.exe MACHINE=$machine MKFS=$B/TinyKernel/steps/t6/TinyMkfat.exe _make/kernel.img _make/fs.img >&2 || exit 1
     fi
     image=$dir/_make/kernel.img
     disk=$dir/_make/fs.img

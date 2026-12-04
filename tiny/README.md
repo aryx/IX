@@ -146,7 +146,8 @@ of those in the top README.md.
 | **tiny-prof** | a profiler: every instruction counted by its address, the kernel's and each program's apart, named by the linker's map | 170 | mini-prof | [`TinyProfiler.ml`](TinyProfiler.ml) ([map](https://aryx.github.io/IX/codemap.html?focus=tiny/TinyProfiler.ml)) |
 
 **The toolchain**, also in tiny-kernel's `/bin` (`cc`, `ml`, `as`,
-`ld`). There, each tool makes byte for byte what the same tool makes on
+`lk`; Unix calls it ld, but it links, and the kernel loads). There,
+each tool makes byte for byte what the same tool makes on
 the host, and step 8 of
 [plan_tiny_self_hosting.md](docs/plans/done/plan_tiny_self_hosting.md)
 builds t-IX with them.
@@ -155,7 +156,7 @@ builds t-IX with them.
 |---|---|---:|---|---|
 | **tiny-cc** | a C subset compiler, to tiny-cpu | 2,200 | mini-cc | [`TinyC/`](TinyC/) ([map](https://aryx.github.io/IX/codemap.html?focus=tiny/TinyC/TinyC.ml)) |
 | **tiny-ml** | an ML compiler (Hindley-Milner types, closures, exceptions, a garbage collector) to tiny-cpu | 3,850 | mini-ml | [`TinyML/`](TinyML/) ([map](https://aryx.github.io/IX/codemap.html?focus=tiny/TinyML/TinyML.ml)) |
-| **tiny-as**, **tiny-ld** | tiny-machine's assembler, a file to an object (its words, its labels, the places a label's address goes), and its linker, objects to an image, filling each place by encoding again | 760 | mini-asm, mini-ld | [`TinyAssembler.ml`](TinyAssembler.ml), [`TinyLinker.ml`](TinyLinker.ml) ([map](https://aryx.github.io/IX/codemap.html?focus=tiny/TinyAssembler.ml)) |
+| **tiny-as**, **tiny-lk** | tiny-machine's assembler, a file to an object (its words, its labels, the places a label's address goes), and its linker, objects to an image, filling each place by encoding again | 760 | mini-asm, mini-ld | [`TinyAssembler.ml`](TinyAssembler.ml), [`TinyLinker.ml`](TinyLinker.ml) ([map](https://aryx.github.io/IX/codemap.html?focus=tiny/TinyAssembler.ml)) |
 
 **The window system** and the programs in its windows.
 
@@ -204,9 +205,9 @@ not have.
 | [tiny-ml](TinyML/TinyML.ml) `ml`<br>mini-ml; ocamlopt | variants, closures, exceptions, Hindley-Milner; types checked, then forgotten: every value a word | a `Printf` with a literal format rewritten into concatenations: no format type, nothing read at run time | ocamlopt's functors, classes, polymorphic variants, GADTs and optional arguments (none in mini-ml either); mini-ml's floats, labeled arguments, `-g`, derived printers and young generation |
 | [tiny-db](TinyDatabase.ml) `db`<br>mini-chidb; chidb | tables with a key, indexes, joins, a file that outlives the program | a query a pipeline of the relational algebra; a copy-on-write B-tree, so a statement commits by one write | SQL, NULL, the register machine, SQLite's file format |
 | [tiny-cpu](TinyCPU.ml)<br>mini-5i; MIX, MMIX | a machine of our own, for teaching: 16 registers, r0 zero, no flags, one format, every case defined | no header and no loader: the image is the first bytes of memory, where mini-5i reads an ELF | mini-5i's instruction trace, counts and system-call log; all calls but three |
-| [tiny-as](TinyAssembler.ml) `as`, [tiny-ld](TinyLinker.ml) `ld`<br>mini-asm, mini-ld | sizes known before addresses, so the link never moves what it placed | ld's sweep leaves out what nothing reaches, so an archive is linked whole; `as -S`'s text reassembles to the same object, so the compilers write no text | `-data`, names private to a file, line tables, `-T` and `-E` |
+| [tiny-as](TinyAssembler.ml) `as`, [tiny-lk](TinyLinker.ml) `lk`<br>mini-asm, mini-ld | sizes known before addresses, so the link never moves what it placed | ld's sweep leaves out what nothing reaches, so an archive is linked whole; `as -S`'s text reassembles to the same object, so the compilers write no text | `-data`, names private to a file, line tables, `-T` and `-E` |
 | [tiny-ar](TinyArchiver.ml) `ar`<br>mini-ar | objects in one library, in their order | — | all keys but `t`; the date, owner and mode, so a library made twice has the same bytes; the index |
-| [tiny-prof](TinyProfiler.ml) `prof`<br>mini-prof | each function's count, named by tiny-ld's maps; `-diff` | every instruction counted under a kernel, where mini-qemu samples; the kernel's counts and the program's apart | a function's instructions (mini-prof's `-a`), source files, the call graph |
+| [tiny-prof](TinyProfiler.ml) `prof`<br>mini-prof | each function's count, named by tiny-lk's maps; `-diff` | every instruction counted under a kernel, where mini-qemu samples; the kernel's counts and the program's apart | a function's instructions (mini-prof's `-a`), source files, the call graph |
 | [tiny-machine](TinyMachine/TinyMachine.ml)<br>mini-qemu; Oberon, RISC-V | what a kernel needs: two modes, one trap and eret, a timer counting instructions, protection by base and bound | devices designed with the kernel, a few words each; a session replayed from `-events`, its screen a file | being a real board: other kernels (xv6, 9pi), real devices' protocols, a monitor |
 | [tiny-kernel](TinyKernel/TinyKernel.ml)<br>mini-9pi | modes, system calls, preemption, fork and exec, pipes, files | a waiting call a closure the scheduler retries: no kernel stack per process, no lost wakeup; the kernel on core 0 alone, the other cores running programs and posting their traps to it (master and slaves, as the first multiprocessor Unixes): no lock in the kernel | swapping, users and permissions, signals but kill |
 | [its files](TinyKernel/KFS.ml)<br>mini-9pi's Kfs; xv6's fs | xv6's inode, its direct then indirect blocks; a directory a file of (name, number) pairs | nothing written over: a commit is one block, free blocks found by a collector, snapshots in `/dump` | xv6's buffer cache and locks, `.` and `..` entries, device files |
@@ -240,7 +241,7 @@ kept:
   draws by writing messages on its descriptor 3 and reads its mouse on
   descriptor 4, and a window system passes them on as a pipe would.
   The disk is the root, in a union with the boot image's files. rc is
-  the shell, build reads mk's language, and cc, as and ld make a texe,
+  the shell, build reads mk's language, and cc, as and lk make a texe,
   an executable in the spirit of Unix's a.out. Programs are linked statically, as on Plan 9 and by
   mini-ld: there is no dynamic linking.
 - **Unix's conventions, as seen from outside.** An object is a `.o`, a
@@ -264,7 +265,7 @@ dropped:
 - **Configuration.** There is no configure script and no install
   prefix: there is one Buildfile, and `build install` copies the
   results into `/lib`.
-- **ELF.** mini-ld writes an ELF for Linux; tiny-ld writes only a
+- **ELF.** mini-ld writes an ELF for Linux; tiny-lk writes only a
   texe, whose header is four words, or a raw image. An object file is tiny-as's
   items, marshalled (`TinyLibExecutable`), not ELF.
 - **Compatibility.** There is no POSIX: the system calls are the
@@ -316,7 +317,7 @@ host's cc, and TinyML's tests (`../languages/ml/tests/tiny/`,
 
 t-IX builds itself, on its own system. The first build happens on the
 host: dune and OCaml make the tools (`tiny-ml`, `tiny-cc`, `tiny-as`,
-`tiny-ld`, `tiny-build`...), and those tools, following the
+`tiny-lk`, `tiny-build`...), and those tools, following the
 [`Buildfile`](Buildfile), make tiny-kernel's image and its system:
 `/bin`, `/lib`, and a disk with the sources in `/src`. Then tiny-kernel,
 running on tiny-machine, runs the same Buildfile in `/src` with the

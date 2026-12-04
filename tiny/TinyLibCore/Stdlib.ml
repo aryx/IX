@@ -80,7 +80,7 @@ let max_int = 1073741823
 let min_int = - max_int - 1
 (* l1's elements, then l2's: a frame an element for l1's first 1,000,
  * then the rest reversed, then reversed onto l2, so that a list of any
- * length is joined in a bounded stack (as OCaml 5's @: tiny-kernel's ld
+ * length is joined in a bounded stack (as OCaml 5's @: tiny-kernel's lk
  * joins a program's lines, bugs/ix.md), where most are short and cost
  * no more than a frame each. old:
  *     let rec ( @ ) l1 l2 = match l1 with [] -> l2 | x :: l -> x :: (l @ l2)

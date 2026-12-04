@@ -139,7 +139,7 @@ let sys_fork p = with_room p (fun () ->
   set_reg q 1 0;
   adopt p q)
 
-(* A program's file is either a raw image, run in 1 MB (tiny-ld -raw),
+(* A program's file is either a raw image, run in 1 MB (tiny-lk -raw),
  * or a texe (tiny's executable): a header of four words (a magic
  * number, the image's size, the memory the program asks for, the
  * text's size), the image, then its labels, for debug, not loaded. This
@@ -200,7 +200,7 @@ let load_prog p (node : KFiles.node option) argv =
     match KMemory.mem_load p.mem key stamp tsize size memory with
     | Text_new -> 0
     | Text_shared -> tsize in
-  (* Only the image is written, its statics in it (tiny-ld writes a
+  (* Only the image is written, its statics in it (tiny-lk writes a
    * .space as zeros); the rest of the
    * partition, the stack and the heap, is left as the last process to
    * have it left it, as no program reads a word it has not written

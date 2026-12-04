@@ -44,7 +44,7 @@ same each time (tiny-vcs's commits, the files' dates).
 - db, vcs, build: the database, the version control, and build on a
   Buildfile of its own.
 - toolchain: ping made again from /src, its second disk, by cc, as and
-  ld (the Makefile gives it the disk).
+  lk (the Makefile gives it the disk).
 - put: put's files, kept by tiny-machine's end of the wire across two
   boots (put.keys, then put-2.keys; the Makefile's rule).
 - ping: ping, against tiny-machine's end of the wire.

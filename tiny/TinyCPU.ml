@@ -14,11 +14,11 @@ let help = usage ^ {|
 tiny-cpu runs an image as a program on a CPU of our own (TinyMachineCPU).
 Three system calls go to the host, with their arguments in r1-r3 and the
 answer in r1: sys 0 exits with r1; sys 1 writes r3 bytes at r2 to r1 (1 or
-2); sys 2 reads up to r3 bytes into r2. The image is tiny-ld -raw's: it is
+2); sys 2 reads up to r3 bytes into r2. The image is tiny-lk -raw's: it is
 loaded as the memory's first bytes, and the CPU starts at 0.
 
 In tiny/tests/TinyCPU_tests/, for example:
-  tiny-as hello.s && tiny-ld -raw -o hello hello.o
+  tiny-as hello.s && tiny-lk -raw -o hello hello.o
   tiny-cpu hello                runs it: Hello, world
   echo hello | tiny-cpu upper                      HELLO
   tiny-cpu -l hello             lists it: 0:  11100001  addi r1, r0, 1 ...

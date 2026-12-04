@@ -140,8 +140,8 @@ job tiny tiny-shell env TS=$T/tiny-shell tiny/tests/TinyShell_test.sh
 job tiny tiny-editor env TE=$T/tiny-editor tiny/tests/TinyEditorLine_test.sh
 job tiny tiny-db env TD=$T/tiny-db tiny/tests/TinyDatabase_test.sh
 job tiny tiny-vcs env V=$T/tiny-vcs tiny/tests/TinyVCS_test.sh
-# (tiny-as's and tiny-ld's: every test that runs a .s links it with them)
-L="TA=$T/tiny-as TL=$T/tiny-ld"
+# (tiny-as's and tiny-lk's: every test that runs a .s links it with them)
+L="TA=$T/tiny-as TL=$T/tiny-lk"
 job tiny tiny-cc env $L TC=$T/tiny-cc TCPU=$T/tiny-cpu tiny/tests/TinyC_test.sh
 job tiny tiny-ml env $L SLOW=300 TML=$T/tiny-ml TC=$T/tiny-cc CPU=$T/tiny-cpu tiny/tests/TinyML_test.sh
 job tiny tiny-cpu env $L T=$T/tiny-cpu tiny/tests/TinyCPU_test.sh

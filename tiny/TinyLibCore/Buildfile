@@ -2,7 +2,7 @@
 #
 # The standard tiny library, a subset of OCaml's. It holds the first
 # units of every ML program, kept in one library, stdlib.a, which a
-# program links (ld ... stdlib.a), and their interfaces, one .tmi for
+# program links (lk ... stdlib.a), and their interfaces, one .tmi for
 # each unit, which tiny-ml reads (ml -L TinyLibCore).
 # ../Buildfile calls it with `cd TinyLibCore && build`.
 #

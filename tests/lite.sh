@@ -249,7 +249,7 @@ family "t-ix builds part of itself" system
 # KFS_tests' Cat; compiled in /src, as the host's in tiny/, since the
 # object records its -I); Stdlib.ml by ml -c, its interface the host's
 # (its object is in /lib/ml/stdlib.a: make self-quick compares that); and
-# a program without libc linked by ld and run. 22 s
+# a program without libc linked by lk and run. 22 s
 tiny_self() {
   local o=$W/tiny-self m="tiny-machine -date 820540800 -seed 1"
   local cat=_build/default/tiny/tests/KFS_tests/Cat.exe
@@ -268,7 +268,7 @@ cc -o m.o m.c
 as -o start.o /src/runtime/c/start.s
 as -o udivmod.o /src/runtime/c/udivmod.s
 as -o sys.o /src/runtime/c/sys.s
-ld -o m start.o udivmod.o sys.o m.o
+lk -o m start.o udivmod.o sys.o m.o
 ./m; echo m: status $status
 exit
 END
@@ -282,7 +282,7 @@ END
   $cat $o/self.img usr/glenda/q/ping.o | cmp - $X/src/user/ping.o ||
     { echo "tiny-kernel: ping.o not the host's"; return 1; }
 }
-job -after-tix "t-ix built in tiny-kernel: cc, as, ml, ld, a part" tiny_self
+job -after-tix "t-ix built in tiny-kernel: cc, as, ml, lk, a part" tiny_self
 
 group m-ix
 family "each program's unit tests"
@@ -479,7 +479,7 @@ tiny_tests() {
   local t=$K/tiny
   TS=$t/tiny-shell tiny/tests/TinyShell_test.sh && TE=$t/tiny-editor tiny/tests/TinyEditorLine_test.sh &&
   TD=$t/tiny-db tiny/tests/TinyDatabase_test.sh 5 && V=$t/tiny-vcs tiny/tests/TinyVCS_test.sh 3 &&
-  TB=$t/tiny-build tiny/tests/TinyBuildSystem_test.sh && TA=$t/tiny-as TL=$t/tiny-ld T=$t/tiny-cpu tiny/tests/TinyCPU_test.sh 50
+  TB=$t/tiny-build tiny/tests/TinyBuildSystem_test.sh && TA=$t/tiny-as TL=$t/tiny-lk T=$t/tiny-cpu tiny/tests/TinyCPU_test.sh 50
 }
 ix() {
   rm -rf $B

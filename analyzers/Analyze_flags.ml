@@ -25,7 +25,7 @@ type t = {
   (* the program: by its files, the C and ML given (and a manifest's
    * own, Analyze_build's) *)
   mutable files : string list;
-  (* or by its build: tiny-ld's manifests, dune's executables, directories
+  (* or by its build: tiny-lk's manifests, dune's executables, directories
    * of either; a program's name, a directory's (build, tiny/TinyShell) *)
   mutable manifests : string list;
   mutable exes : string list;

@@ -1,5 +1,5 @@
 (* tiny-as: assembles tiny-machine's assembly into an object for
- * tiny-ld, one file at a time. Its usage, by examples, is in [help] in
+ * tiny-lk, one file at a time. Its usage, by examples, is in [help] in
  * TinyAssembler.ml (what tiny-as -h prints).
  *
  * terminology:
@@ -43,7 +43,7 @@
  *
  * The object is a list of TinyLibMachine's lines, encoded, in the
  * file's order, and marshalled (TinyLibMachine.mli says what each line
- * is; tiny-ld -debug prints them). Every label is global to the
+ * is; tiny-lk -debug prints them). Every label is global to the
  * program: the link has a single name space, and the compilers write
  * their labels accordingly (tiny-cc's statics carry their file's name,
  * and tiny-ml's labels carry their unit's).
@@ -140,7 +140,7 @@
  *
  * context:
  * People write the .s files (tiny-cc -S and tiny-ml -S print theirs,
- * to be read). tiny-ld reads the objects, both these and the
+ * to be read). tiny-lk reads the objects, both these and the
  * compilers'. tiny-cpu and tiny-machine run the image.
  *
  * cs-history:
@@ -154,7 +154,7 @@
  *
  * design:
  * The object is marshalled, as mini-asm's and mini-ld's are. What a
- * text format would show, tiny-ld -debug prints, using the show
+ * text format would show, tiny-lk -debug prints, using the show
  * function on lines that mini-ml derives. A magic line comes first,
  * because tiny-ml's Marshal stops the program on bytes it cannot read.
  *
@@ -210,7 +210,7 @@ val parse : Chan.i -> program
 val assemble : Fpath.t -> program -> TinyLibExecutable.obj
 
 (* The object is marshalled by TinyLibExecutable.Object.encode(), which
- * is the form tiny-ld reads. *)
+ * is the form tiny-lk reads. *)
 val write : Chan.o -> TinyLibExecutable.obj -> unit
 
 (* The arguments start with the program's name; -h tells how. *)

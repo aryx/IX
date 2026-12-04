@@ -1,10 +1,10 @@
-(* What tiny-ld or mini-ld linked into a program, read back: the
+(* What tiny-lk or mini-ld linked into a program, read back: the
  * manifest each writes with its map (-map: out.manifest), for
  * mini-analyze to read the program's exact files, as the build linked
  * them, instead of being told them (-L, -own, -I) or guessing them
  * (Module_finder).
  *
- * The types are mini-ld's (lib_executable/Manifest), the same as tiny-ld's
+ * The types are mini-ld's (lib_executable/Manifest), the same as tiny-lk's
  * (TinyLibExecutable), declared again there: tiny/'s tools use no file
  * outside tiny/, and Marshal knows no type, so both declarations must be
  * the same, constructors in the same order (analyzers/tests/run.sh
@@ -40,8 +40,8 @@ type manifest = Manifest.manifest = {
 (* raises Failure on a file that is not a manifest *)
 val of_string : string -> manifest
 
-(* the file's bytes: what tiny-ld writes, for the manifests of the
- * builds that are not tiny-ld's (Dune_manifest, dune's programs) *)
+(* the file's bytes: what tiny-lk writes, for the manifests of the
+ * builds that are not tiny-lk's (Dune_manifest, dune's programs) *)
 val to_string : manifest -> string
 
 (* What mini-analyze takes from one:
@@ -53,7 +53,7 @@ val to_string : manifest -> string
  *   the program names them, tiny/TinyLibSystem/unix and tiny/'s
  *   TinyLib*.ml libraries for a host program of tiny/, as -own and
  *   Module_finder had them. Not read up front: OCaml links an archive's
- *   modules that the program names, not all of them as tiny-ld does
+ *   modules that the program names, not all of them as tiny-lk does
  *   (tiny-shell's dune link has tiny_lib_regex.cmxa, which it does not
  *   name). Another part's library (lib_crypto) is read when named, not
  *   reported on;
@@ -66,7 +66,7 @@ val to_string : manifest -> string
  *   reports on when the program is analyzed alone (Ml_front.components):
  *   a library's function one program does not call is not dead, its
  *   dead code is the merge's (mini-analyze -dead lib.ml, check.sh tiny);
- *   another program, for tiny-ld's, is a manifest beside this one;
+ *   another program, for tiny-lk's, is a manifest beside this one;
  * - each linked ML unit's file, by the unit's name (Ml_front.linked). *)
 type program = {
   name : string;

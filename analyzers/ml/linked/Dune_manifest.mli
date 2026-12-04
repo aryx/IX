@@ -1,5 +1,5 @@
 (* dune's programs' manifests: what dune links into each executable, in
- * tiny-ld's format (Tiny_manifest), so that mini-analyze reads a program
+ * tiny-lk's format (Tiny_manifest), so that mini-analyze reads a program
  * built by OCaml as it reads one built by t-IX, its exact files, its
  * platform's among them, nothing told (-L, -own, -I) or guessed.
  *
@@ -52,7 +52,7 @@ val run :
   string list -> string * (string * Tiny_manifest.manifest) list
 
 (* [write caps exes]: run's manifests, each a file of a temporary
- * directory, in tiny-ld's format, for the runs of mini-analyze a merge
+ * directory, in tiny-lk's format, for the runs of mini-analyze a merge
  * makes to read: the root, each executable with its file, and what
  * removes them *)
 val write :

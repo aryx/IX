@@ -51,7 +51,7 @@ let subtract (counts : counts) (base : counts) =
       | None -> ())
     base
 
-(* Reads the functions of tiny-ld's maps (-map: "address label" lines),
+(* Reads the functions of tiny-lk's maps (-map: "address label" lines),
  * sorted by address, so that find() gives the function an address is
  * in (TinyLibExecutable.find()). *)
 let functions caps (files : Fpath.t list) : E.symbols =

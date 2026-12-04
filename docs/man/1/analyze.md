@@ -39,7 +39,7 @@ A program's files are known in one of two ways:
 - **Linked** (`analyzers/ml/linked/`): the program is given by its
   build, which knows its files, and is read as linked, its platform's
   files among them, nothing to tell. A *`.manifest`* is what a linker
-  wrote beside the program with its map (\man{ld}{1} **-map**, tiny-ld
+  wrote beside the program with its map (\man{ld}{1} **-map**, tiny-lk
   **-map**; t-IX's build, make in `tiny`, writes `tiny/temp.manifest`):
   each object in the link's order (the order its units start in), its
   source's path in the project, and what reading it needs (a C file's
@@ -412,7 +412,7 @@ is a `String.map`, whose new string's primitive may refuse its length
 (its `[@@raise]`). Each line names the raises on its own toplevel's way
 out, not those of the library's other units.
 
-A t-IX program, by the manifest its build wrote (tiny-ld **-map**),
+A t-IX program, by the manifest its build wrote (tiny-lk **-map**),
 its paths read in `tiny/`, where the build ran:
 
 ```

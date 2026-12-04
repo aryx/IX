@@ -92,7 +92,7 @@ let symbols caps (file : Fpath.t) : E.symbols =
         try
           let h = TSys.read fd 16 in
           let word i = word_of h i in
-          (* (tiny-ld's header: four words, the image's size the second) *)
+          (* (tiny-lk's header: four words, the image's size the second) *)
           if String.length h = 16 && word 0 = 0x7a0ce6 then begin
             TSys.seek fd (16 + word 4);
             E.labels (TSys.read_all fd)

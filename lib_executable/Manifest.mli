@@ -9,7 +9,7 @@
  * the project's top, the same wherever the tree and the build are, read
  * by a tool paired with the project's top, as a path from a git root.
  *
- * The format is tiny-ld's, tiny/TinyLibExecutable's types: tiny/'s
+ * The format is tiny-lk's, tiny/TinyLibExecutable's types: tiny/'s
  * tools use no file outside tiny/, so the types are declared there
  * again, the same text (analyzers/tests/run.sh checks it), and
  * mini-analyze reads both builds' manifests as one. *)

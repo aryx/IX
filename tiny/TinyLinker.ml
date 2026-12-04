@@ -7,7 +7,7 @@ module M = TinyLibMachine
 module E = TinyLibExecutable
 module TSys = TinyLibSystem
 
-(* What tiny-ld asks for: it reads the objects, writes the image, and
+(* What tiny-lk asks for: it reads the objects, writes the image, and
  * gets the current directory (Cap.cwd) for -map's manifest. *)
 type caps = < Cap.open_in; Cap.open_out; Cap.cwd; Cap.stdout; Cap.stderr >
 
@@ -16,12 +16,12 @@ type caps = < Cap.open_in; Cap.open_out; Cap.cwd; Cap.stdout; Cap.stderr >
 type address = int
 
 let usage =
-  "usage: tiny-ld [-raw | -a megabytes] [-map [-project dir]] [-debug]\n"
+  "usage: tiny-lk [-raw | -a megabytes] [-map [-project dir]] [-debug]\n"
   ^ "              -o out file.o|lib.a..."
-(* What -h prints: what tiny-ld does, and examples *)
+(* What -h prints: what tiny-lk does, and examples *)
 let help = usage ^ {|
 
-tiny-ld links the objects of tiny-as, tiny-cc and tiny-ml into a texe, tiny's
+tiny-lk links the objects of tiny-as, tiny-cc and tiny-ml into a texe, tiny's
 executable for tiny-kernel. The image starts at address 0: the files' text
 one after the other, then their data from the next 4 KB. Their labels share
 one name space, and each place where a label's address goes is filled.
@@ -30,7 +30,7 @@ local ones (debug reads them). The header holds a magic number, the image's
 size, the memory the program asks for (1 MB, or -a's), and the text's size,
 which tiny-kernel's segments share and its pages protect.
 With -raw, the output is the image alone, for tiny-cpu and tiny-machine (the
-kernel's own). With -map, tiny-ld also writes out.map, each label's address
+kernel's own). With -map, tiny-lk also writes out.map, each label's address
 in address order (tiny-prof reads it), and out.manifest, the objects linked
 and their sources as paths from the project's top (-project says where the
 top is from here, . by default; mini-analyze reads it).
@@ -41,9 +41,9 @@ its order.
 A label's line is its address in hexadecimal, then its name.
 
 In tiny/tests/TinyCPU_tests/, for example:
-  tiny-as hello.s && tiny-ld -raw -o hello hello.o
+  tiny-as hello.s && tiny-lk -raw -o hello hello.o
   tiny-cpu hello                           Hello, world
-  tiny-ld -a 10 -o prog start.o prog.o      a texe of 10 MB, for tiny-kernel
+  tiny-lk -a 10 -o prog start.o prog.o      a texe of 10 MB, for tiny-kernel
 An error names the label: undefined label main
 |}
 
@@ -423,4 +423,4 @@ let main (caps : < caps; .. >) (argv : string array) : Exit.t =
             Exit.OK
           with M.Error e -> Exit.Err e
 
-let () = TSys.main "tiny-ld" main
+let () = TSys.main "tiny-lk" main

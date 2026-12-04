@@ -20,7 +20,7 @@ tiny-kernel: the same file is built by OCaml for one and by tiny-ml
 for the other, where they are `rc`, the utilities, `ed`, `prof`, `db`,
 `vcs` and `build` in its `/bin`. This manual does not cover them
 beyond that. The toolchain runs on tiny-kernel too, as `cc`, `ml`,
-`as` and `ld`, and each tool makes the same files as the host's, byte
+`as` and `lk`, and each tool makes the same files as the host's, byte
 for byte
 ([plan_tiny_self_hosting.md](../plans/done/plan_tiny_self_hosting.md),
 step 7). Only tiny-cpu stays on the host. `make -C tiny
@@ -52,8 +52,8 @@ by hand, use these tools:
 | `tiny-cc f.c` | C to an object, `f.o` (`-S`: its assembly instead) |
 | `tiny-ml f.ml` | ML to an object, `f.o` (`-S`: its assembly instead) |
 | `tiny-as f.s` | assembly written by hand to an object, `f.o` (`tiny/TinyAssembler.ml`; `tiny/TinyLibExecutable.mli` has the object's format) |
-| `tiny-ld [-raw \| -a n] [-map] -o out f.o...` | objects to a texe for tiny-kernel, the image from 0 (`-a n`: it asks for n MB, 1 by default; `-raw`: the image alone, for tiny-cpu and tiny-machine; `-map`: `out.map`, each label's address) |
-| `tiny-ar -o lib.a f.o...` | objects kept in one file, a library, in their order (`tiny/TinyArchiver.ml`); tiny-ld links all its members, as if each were given; `-t lib.a` lists them |
+| `tiny-lk [-raw \| -a n] [-map] -o out f.o...` | objects to a texe for tiny-kernel, the image from 0 (`-a n`: it asks for n MB, 1 by default; `-raw`: the image alone, for tiny-cpu and tiny-machine; `-map`: `out.map`, each label's address) |
+| `tiny-ar -o lib.a f.o...` | objects kept in one file, a library, in their order (`tiny/TinyArchiver.ml`); tiny-lk links all its members, as if each were given; `-t lib.a` lists them |
 | `tiny-cpu image` | runs a program alone, the host answering its three system calls |
 | `tiny-machine image` | the same with the machine around the CPU: the image is a kernel's |
 | `tiny-mkfs [-m n] disk.img name=file...` | a disk of tiny-kernel's file system, made on the host by the kernel's own `KFS.ml` (`tiny/TinyKernel/host/TinyMkfs.ml`; `-l disk.img` lists it) |
@@ -110,7 +110,7 @@ tiny-mkfat):
 | program | outside `tiny/` |
 |---|---|
 | tiny-cpu, tiny-mkfat | `lib_core/`, `fpath`, `caps` |
-| tiny-machine, tiny-shell, tiny-utils, tiny-editor, tiny-prof, tiny-db, tiny-cc, tiny-ml, tiny-as, tiny-ld | `lib_core/`, `fpath`, `caps`, `unix` (the tools through the host's `TinyLibSystem`, `TinyLibSystem/unix/`) |
+| tiny-machine, tiny-shell, tiny-utils, tiny-editor, tiny-prof, tiny-db, tiny-cc, tiny-ml, tiny-as, tiny-lk | `lib_core/`, `fpath`, `caps`, `unix` (the tools through the host's `TinyLibSystem`, `TinyLibSystem/unix/`) |
 | tiny-vcs, tiny-build | the same, and `lib_crypto/` (SHA-1; TinyLibCore's `Sha1` under tiny-ml) |
 | tiny-machine-window | SDL by `tsdl` (`TinyMachine/TinyMachineSDL.ml`; mini-qemu has its own, `raspberry/video/Sdl_display.ml`) |
 | tiny-machine-fetch | `lib_networking/` (DNS, TLS 1.3, HTTP), `lib_graphics/images/` (PNG, JPEG, GIF), `lib_compression/`, `lib_crypto/` |
@@ -162,12 +162,12 @@ with `_mk/`. So the directories show only the sources, and
 There are always the same two steps. First the objects are made:
 tiny-cc or tiny-ml compiles the sources, and tiny-as assembles the
 assembly written by hand (kentry.s, the runtime's start.s...). Then
-tiny-ld links the objects:
+tiny-lk links the objects:
 
     tiny-cc x.c                 # x.o; or tiny-ml, for ML
     tiny-as start.s             # start.o: assembly written by hand
-    tiny-ld -o kernel.img kentry.o ... x.o                  # a kernel: linked at 0
-    tiny-ld -o prog start.o udivmod.o libc.o prog.o        # a program
+    tiny-lk -o kernel.img kentry.o ... x.o                  # a kernel: linked at 0
+    tiny-lk -o prog start.o udivmod.o libc.o prog.o        # a program
 
 `boot.img` is `kernel.img` followed by its files, which the kernel
 reads at its start; each file is a name, a size and its bytes. The
@@ -189,7 +189,7 @@ prompt `ln` makes one the same way.
 
     ./tiny-machine tiny-kernel
       -> dune builds the host's tools
-      -> make -C tiny images                    (tiny-ml, tiny-cc, tiny-as, tiny-ld)
+      -> make -C tiny images                    (tiny-ml, tiny-cc, tiny-as, tiny-lk)
       -> tiny-machine tiny/_make/boot.img
            the kernel at 0, in supervisor mode
            -> /bin/sh in a partition, in user mode
@@ -551,7 +551,7 @@ is queued is dropped. The web page has no sound yet.
 
 Each `.s` file is assembled alone, to an object that holds its words,
 its labels, and the places where a label's address goes (`reloc`
-lines, `tiny/TinyAssembler.mli`). tiny-ld puts the objects one after
+lines, `tiny/TinyAssembler.mli`). tiny-lk puts the objects one after
 the other, with their labels in one namespace and the first object at
 address 0, where the machine starts, and fills in the places. The
 image is the memory's first bytes, with no header.
@@ -565,7 +565,7 @@ A program is linked after its runtime (`tiny/runtime/`):
 
     tiny-cc prog.c; tiny-cc libc.c
     for f in start udivmod; do tiny-as $f.s; done
-    tiny-ld -o prog start.o udivmod.o libc.o prog.o
+    tiny-lk -o prog start.o udivmod.o libc.o prog.o
     tiny-cpu ./prog one two
 
 `start.s` calls `main` and exits with its result. `libc.h` declares
@@ -595,7 +595,7 @@ tiny-ar).
 
 tiny-kernel's programs are made the first way: `tiny/Buildfile`
 compiles each unit once, beside its source, and makes the start of
-each program, `X.start.o`. tiny-ld then links them with the objects
+each program, `X.start.o`. tiny-lk then links them with the objects
 that tiny-ml did not make, and leaves out the functions that nothing
 calls.
 
@@ -633,7 +633,7 @@ answer in `r1`. What the numbers mean is up to whoever answers:
 
 A process sees its partition as addresses from 0 to its size: its
 program is loaded at 0, and its stack starts at the top. The size is
-1 MB, unless the program is a texe (tiny's executable, `tiny-ld -a n`)
+1 MB, unless the program is a texe (tiny's executable, `tiny-lk -a n`)
 whose header asks for n MB; the header's four words are a magic number
 (`0x7a0ce6`), the image's size, the memory wanted and the text's
 size (the data starts on the next 4 KB). The header is not loaded:
@@ -729,7 +729,7 @@ TinyDebugger.mli):
   function's slots on the value stack: integers in decimal, pointers
   in hexadecimal, `_` not yet set), `x addr n`, `x/i addr n`, `q`. An
   address is a number, `pc`, or a function's name (`main`,
-  `main+0x14`), taken from the labels that tiny-ld writes after a
+  `main+0x14`), taken from the labels that tiny-lk writes after a
   texe's image; every program of `/bin` has them.
   `debug -window prog args` is the same in a window. After each
   command it shows the registers, the instructions around the pc and
@@ -759,7 +759,7 @@ The `Buildfile` there builds them with `/lib`'s runtimes
 (`tiny/examples/` on the host, to read and edit there); `build` makes
 all of them, `build gui` one by its name:
 
-    cd /examples; build; ./hello; ./helloml   # as, cc, ml, ld, then each one's output
+    cd /examples; build; ./hello; ./helloml   # as, cc, ml, lk, then each one's output
     trace ./hello                             # its write and its exit
     trace -f ./procs                          # the calls of both processes, the child's too
     debug ./hello                             # b square, c, bt, r, x/i pc 3, s, q

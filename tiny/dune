@@ -31,7 +31,7 @@
 ; and lines)
 (executables
  (names TinyAssembler TinyLinker TinyArchiver)
- (public_names tiny-as tiny-ld tiny-ar)
+ (public_names tiny-as tiny-lk tiny-ar)
  (package ix)
  (modules TinyAssembler TinyLinker TinyArchiver)
  (libraries ix_core fpath caps tiny_lib_machine tiny_lib_system))
@@ -48,7 +48,7 @@
 ; (tiny-machine, the processor with a kernel's machine: TinyMachine/)
 
 ; tiny-prof: where the instructions went, by function, from a profile of
-; tiny-cpu -prof or tiny-machine -prof and tiny-ld's maps of what ran
+; tiny-cpu -prof or tiny-machine -prof and tiny-lk's maps of what ran
 ; (on TinyLibSystem: a tool of tiny-kernel's too, /bin/prof)
 (executable
  (name TinyProfiler)
@@ -129,7 +129,7 @@
  (wrapped false)
  (modules TinyLibMachine TinyLibExecutable)
  (libraries ix_common)
- ; (the objects' show_item, tiny-ld -debug's)
+ ; (the objects' show_item, tiny-lk -debug's)
  (preprocess (pps ppx_deriving.show)))
 
 ; TinyLibDraw.ml, a program's side of tiny-kernel's drawing: its messages

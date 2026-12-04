@@ -1,5 +1,5 @@
 (* Programs given by their build, which knows their files: the linkers'
- * manifests, mini-ld's and tiny-ld's (-map; Tiny_manifest reads both),
+ * manifests, mini-ld's and tiny-lk's (-map; Tiny_manifest reads both),
  * dune's executables (Dune_manifest), or directories of either; each
  * read as linked, its platform's files among them, nothing told by -L,
  * -I, -own (docs/plans/done/plan_analyzer_build_manifest.md).

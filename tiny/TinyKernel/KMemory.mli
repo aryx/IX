@@ -1,6 +1,6 @@
 (* Tiny memory: how tiny-kernel gives a process its memory. By default
  * the memory is a partition: one block of the machine's memory, whose
- * size the program chose (its texe says it; see tiny-ld -a). The
+ * size the program chose (its texe says it; see tiny-lk -a). The
  * block is found first-fit when the program starts, and it never grows.
  * This is the part of the kernel that is about memory, as KFS is the
  * part about the disk (plan_tiny_memory.md).
@@ -11,7 +11,7 @@
  * linked at 0, runs anywhere, and reaches nothing but its own block:
  *
  *     0x2000000                                              0xfff0000
- *     | sh, 1 MB | rc, 1 MB | ml, 32 MB    |  free  | ld, 48 MB | free |
+ *     | sh, 1 MB | rc, 1 MB | ml, 32 MB    |  free  | lk, 48 MB | free |
  *                ^ base                                (first fit: the
  *     rc's address 0x100 is 0x2100000 + 0x100          first gap big
  *     in the machine; 0x100000 and above fault          enough, starting
@@ -27,7 +27,7 @@
  *
  * Segments are chosen at boot, when /boot/memory says segments (the
  * Makefile's MEMORY=segments). They split a process in two, its text
- * and its data, at the address where tiny-ld put the data (a page
+ * and its data, at the address where tiny-lk put the data (a page
  * after the text). The machine's second window (tbase, tbound) maps
  * the text and faults on a store there; the data is a block as above:
  *
@@ -90,7 +90,7 @@
  * kept:
  * The limits of partitions:
  * - A partition's size is a guess made when the program is linked
- *   (ld's 32 MB was too small to link bin/ml, so it is 48 MB now).
+ *   (lk's 32 MB was too small to link bin/ml, so it is 48 MB now).
  * - The block is not zeroed: exec writes only the image, because
  *   zeroing ml's 32 MB cost 35 million instructions per exec.
  * - There is no swapping, so a fork or an exec with no room waits

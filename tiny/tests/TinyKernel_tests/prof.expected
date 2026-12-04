@@ -1,7 +1,7 @@
 tiny-kernel: TinyKernel.ml, 223 MB for 16 processes, 1 core
 tiny-kernel: / on a disk of 65536 KB, 1 snapshots in /dump
 $ % as -o spin.o spin.s
-ld -map -o spin spin.o
+lk -map -o spin spin.o
 % 2,504 instructions: the kernel 0.0%, programs 100.0%
        count      %     function
        2,100   83.9  u  spin1

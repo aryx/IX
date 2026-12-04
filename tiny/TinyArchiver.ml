@@ -12,7 +12,7 @@ type caps = < Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr >
 (* See TinyArchiver.mli. Half of tiny-ar is in TinyLibExecutable: this
  * type and its Archive module: encode(), which writes an archive's
  * bytes, and decode(), which reads them back. They are there because
- * tiny-ld reads archives too (TinyLinker.read() takes a library's
+ * tiny-lk reads archives too (TinyLinker.read() takes a library's
  * members by TinyLibExecutable.Archive.decode()), so the format is
  * written once, beside the objects' format. This file only makes an
  * archive of the files (archive()), lists its members (members()), and
@@ -23,13 +23,13 @@ let usage = "usage: tiny-ar -o lib.a file.o... | tiny-ar -t lib.a"
 let help = usage ^ {|
 
 tiny-ar keeps objects (of tiny-ml, tiny-cc or tiny-as) in one file, a
-library, by their names and in their order. tiny-ld links them all, in that
+library, by their names and in their order. tiny-lk links them all, in that
 order, as if each were given. With -t, tiny-ar prints the members' names.
 
 In tiny/TinyLibCore/:
   tiny-ar -o stdlib.a Stdlib.o Char.o List.o    a library of three units
   tiny-ar -t stdlib.a                           Stdlib.o Char.o List.o
-  tiny-ld -o prog start.o prog.o stdlib.a
+  tiny-lk -o prog start.o prog.o stdlib.a
 |}
 
 (*****************************************************************************)

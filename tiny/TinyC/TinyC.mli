@@ -14,7 +14,7 @@
  *        |            stack depth d in register rd; also makes the
  *        |            data of globals
  *     file.o holds the assembly lines, encoded by TinyLibMachine's
- *     assemble, for tiny-ld, and then tiny-cpu runs the program; with
+ *     assemble, for tiny-lk, and then tiny-cpu runs the program; with
  *     -S, file.s holds them as text
  *
  * Each step is a module in TinyC/. Its .mli has its types and its
@@ -139,7 +139,7 @@
  * The library uses Plan 9's names (print, exits) and ANSI's rules: the
  * tests compare tiny-cc with the host's cc (TinyC_tests/host.h).
  *
- * tiny-ld reads what tiny-cc writes. tiny-cc compiles TinyML's
+ * tiny-lk reads what tiny-cc writes. tiny-cc compiles TinyML's
  * runtime (whose collector and primitives are in C), TinyKernel's
  * programs, and t6, a kernel in C, together with its own programs.
  * TinyML's code generator has the same design, a stack machine kept in

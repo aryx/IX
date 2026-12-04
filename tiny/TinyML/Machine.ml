@@ -472,7 +472,7 @@ let machine (name : sym) nparams nslots (code : ir list) : M.line list =
   let f = nslots + st.mmaxsp and c = 4 * st.mcargs in
   let m = (record c st.mtries + 7) land lnot 7 in
   let store r i = M.Instr (M.Store (M.W, r, vsp, 4 * (i - f))) in
-  (* a piece: tiny-ld leaves it out when nothing names its labels;
+  (* a piece: tiny-lk leaves it out when nothing names its labels;
    * the frames made, the closure and the parameters in their slots *)
   [ M.Piece; M.Label name;
     M.Instr (M.Alui (M.Add, sp, sp, - m));

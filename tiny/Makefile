@@ -5,7 +5,7 @@
 # and self-tix targets do from the top. t-IX builds itself in three
 # stages, as a compiler does:
 #
-#   stage 0  make stage0  the tools stage 1 runs (tiny-ml, tiny-ld...),
+#   stage 0  make stage0  the tools stage 1 runs (tiny-ml, tiny-lk...),
 #                       by OCaml and dune, in ../bin
 #   stage 1  make       t-IX, by stage 0's tools, here
 #   stage 2  make self  t-IX, by stage 1's tools on tiny-kernel, from
@@ -105,7 +105,7 @@ all: stage0
 # recipes), and the kernel's (tiny-mkfs, tiny-machine). Each is named:
 # ../bin holds the whole tree's links (_build/install), which a dune
 # build at the top makes and one here does not
-TOOLS = tiny-build tiny-shell tiny-ml tiny-cc tiny-as tiny-ld tiny-ar \
+TOOLS = tiny-build tiny-shell tiny-ml tiny-cc tiny-as tiny-lk tiny-ar \
   tiny-utils tiny-mkfs tiny-machine
 
 # the other public names of tiny/'s dune files, for make host's links

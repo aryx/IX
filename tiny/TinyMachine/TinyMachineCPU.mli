@@ -12,7 +12,7 @@
  *
  * Since the machine is new, no existing tool writes its words, so it
  * comes with its own assembler, tiny-as (TinyAssembler.ml), and its own
- * linker, tiny-ld (TinyLinker.ml), as MIX came with MIXAL, the notation
+ * linker, tiny-lk (TinyLinker.ml), as MIX came with MIXAL, the notation
  * in which the book's programs are written. mini-5i borrows a real
  * toolchain instead, mini-asm and mini-ld. The machine's design keeps
  * both tools small: there is one format, every instruction is 4 bytes,
@@ -131,7 +131,7 @@
  *
  * context:
  *     objects: from .s files written by hand (v0, tiny-as), or from
- *              tiny-cc and tiny-ml; tiny-ld links them into an image
+ *              tiny-cc and tiny-ml; tiny-lk links them into an image
  *     this file:   the CPU ([step], given an [env]), the encoding
  *                  they use, and the listing
  *                 /                          \

@@ -33,7 +33,7 @@
  *        | machine           turns the list into assembly, and static
  *        |                   blocks into .word directives
  *     file.o holds the assembly lines, encoded by TinyLibMachine's
- *     assemble, for tiny-ld (with -c, M.tmi is written too); with -S,
+ *     assemble, for tiny-lk (with -c, M.tmi is written too); with -S,
  *     file.s holds them as text
  *
  * Each pass is a module in TinyML/. Its .mli has its types and its
@@ -232,7 +232,7 @@
  *   given by -L). A type, a constructor and a label belong to their
  *   unit (M.t, M.C), and are found bare in that unit, in what it opens,
  *   and in Stdlib (see design: below).
- * - {b Each function and static block is a piece} (.piece), and tiny-ld
+ * - {b Each function and static block is a piece} (.piece), and tiny-lk
  *   leaves out a piece that nothing reaches. A toplevel function has no
  *   free variable, so its closure is static and the init code does not
  *   name it. So a library costs a program only what it calls:
@@ -303,7 +303,7 @@
  * - the example of a value that no case matches, in the message of a
  *   match that misses one (the constructors of a type, listed);
  * - a -debug flag that prints the typed tree, with [@@deriving show]
- *   and Logs.debug, as tiny-ld and tiny-shell do.
+ *   and Logs.debug, as tiny-lk and tiny-shell do.
  *
  * cs-history:
  * ML is the Meta Language of Edinburgh's LCF, a proof assistant (Robin

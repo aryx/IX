@@ -36,7 +36,7 @@ DIRS = ["lib_core/core", "lib_core/base", "lib_core/collections",
 PROGRAMS = {
     "tiny-build": ["TinyBuildSystem"], "tiny-shell": ["TinyShell"],
     "tiny-editor": ["TinyEditorLine"], "tiny-as": ["TinyAssembler", "TinyMachineCPU", "TinyMachineDevices"],
-    "tiny-ld": ["TinyLinker", "TinyMachineCPU"],
+    "tiny-lk": ["TinyLinker", "TinyMachineCPU"],
     "tiny-cc": ["TinyC/TinyC"], "tiny-ml": ["TinyML/TinyML"], "tiny-db": ["TinyDatabase"],
     "tiny-vcs": ["TinyVCS"],
     "tiny-cpu": ["TinyCPU", "TinyMachineCPU"],

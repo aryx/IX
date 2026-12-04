@@ -84,7 +84,7 @@ run.
 | program | Linux | macOS | only on tiny-machine? |
 |---|---|---|---|
 | the tools: tiny-shell, tiny-editor, tiny-utils, tiny-build, tiny-db, tiny-vcs, tiny-prof | yes, dune: `TinyLibSystem`'s host side, over Unix (`tiny/TinyLibSystem/unix/`) | yes | no |
-| the toolchain: tiny-cc, tiny-ml, tiny-as, tiny-ld, tiny-ar | yes | yes | no |
+| the toolchain: tiny-cc, tiny-ml, tiny-as, tiny-lk, tiny-ar | yes | yes | no |
 | tiny-cpu, tiny-machine | yes: they are the host's programs | yes | they are the machine; tiny-machine also runs in a browser (the website's t-ix.html) |
 | tiny-mkfs, tiny-mkfat | yes: they make tiny-kernel's and t6's disk images on the host | yes | they are the host's programs |
 | tiny-emacs, tiny-office, tiny-www, tiny-troff, tiny-play, tiny-calc, tiny-tetris | in an SDL window, without the machine (`tiny/user/sdl/`) | the same (*inferred*) | no |

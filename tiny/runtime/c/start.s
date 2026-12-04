@@ -7,7 +7,7 @@
 ;
 ;     tiny-cc prog.c; tiny-cc libc.c
 ;     for f in start udivmod; do tiny-as $f.s; done
-;     tiny-ld -raw -o prog start.o udivmod.o libc.o prog.o
+;     tiny-lk -raw -o prog start.o udivmod.o libc.o prog.o
 ;     tiny-cpu ./prog one two
 ;
 ; The convention is tiny-cc's: the arguments at 0(sp), 4(sp)...,

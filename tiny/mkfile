@@ -18,7 +18,7 @@ LIBDIRS=lib_crypto
 INCLUDES=-I . -I TinyLibSystem/unix -I $D -I ../lib_crypto $STDI
 LINK=$LD -H7 -nofollow
 LIBS=$STDOBJS $STDEND $TOP/mkfiles/mkconfig
-PROGS=tiny-build tiny-shell tiny-utils tiny-editor tiny-cc tiny-ml tiny-as tiny-ld tiny-ar tiny-db tiny-vcs tiny-cpu tiny-machine tiny-prof tiny-mkfat
+PROGS=tiny-build tiny-shell tiny-utils tiny-editor tiny-cc tiny-ml tiny-as tiny-lk tiny-ar tiny-db tiny-vcs tiny-cpu tiny-machine tiny-prof tiny-mkfat
 
 all:V: ${PROGS:%=$D/%}
 
@@ -128,7 +128,7 @@ $D/tiny-ml: $D/TinyLibSystem.$O $MLCO $D/TinyML.$O $LIBS
 	$ML -ld $LINK -- -o $target $STDOBJS $D/TinyLibSystem.$O $MLCO $D/TinyML.$O $STDEND
 $D/tiny-as: $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyLibExecutable.$O $D/TinyAssembler.$O $LIBS
 	$ML -ld $LINK -- -o $target $STDOBJS $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyLibExecutable.$O $D/TinyAssembler.$O $STDEND
-$D/tiny-ld: $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyLibExecutable.$O $D/TinyLinker.$O $LIBS
+$D/tiny-lk: $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyLibExecutable.$O $D/TinyLinker.$O $LIBS
 	$ML -ld $LINK -- -o $target $STDOBJS $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyLibExecutable.$O $D/TinyLinker.$O $STDEND
 $D/tiny-ar: $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyLibExecutable.$O $D/TinyArchiver.$O $LIBS
 	$ML -ld $LINK -- -o $target $STDOBJS $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyLibExecutable.$O $D/TinyArchiver.$O $STDEND

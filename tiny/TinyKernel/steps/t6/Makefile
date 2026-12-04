@@ -9,7 +9,7 @@
 #   make check        runs t6tests, and a script through sh, on a fresh disk
 #
 # The kernel is entry.s first (the machine starts at 0), then the C. The
-# programs are tiny-ld's images (linked at 0, because t6 runs each one
+# programs are tiny-lk's images (linked at 0, because t6 runs each one
 # at the start of its partition), with start.s first, then libc and
 # sys.s. The disk is a FAT (tiny-mkfat). The tools come from the PATH
 # (after `dune install`), or from ix's bin/.
@@ -23,7 +23,7 @@ export PATH := $(abspath ../../../../bin):$(PATH)
 
 TC = tiny-cc
 AS = tiny-as
-LD = tiny-ld
+LK = tiny-lk
 MACHINE = tiny-machine
 MKFS = tiny-mkfat
 
@@ -50,7 +50,7 @@ $(O)/%.o: $(L)/%.s
 .SECONDARY:
 
 $(O)/kernel.img: $(KERNEL)
-	$(LD) -raw -o $@ $(KERNEL)
+	$(LK) -raw -o $@ $(KERNEL)
 
 $(O)/libc.o: $(L)/libc.c $(L)/libc.h
 	@mkdir -p $(@D)
@@ -62,7 +62,7 @@ $(O)/user/%.o: user/%.c libc/user.h
 
 $(O)/bin/%: $(ULIB) $(O)/user/%.o
 	@mkdir -p $(@D)
-	$(LD) -raw -o $@ $(ULIB) $(O)/user/$*.o
+	$(LK) -raw -o $@ $(ULIB) $(O)/user/$*.o
 
 $(O)/fs.img: $(addprefix $(O)/bin/,$(UPROGS))
 	$(MKFS) $@ $^

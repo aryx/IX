@@ -91,7 +91,7 @@ things: a tool runs on the host, the others on tiny-machine.
   the units after it), linked: the libraries it asks for
   (`TinyLibGUI`, `TinyLibPlayground`, `TinyLibDraw`, `TinyLibRegex`...),
   its own file and its parts, and a last one that runs it, of which
-  tiny-ld keeps what the program calls. Before them all come `tiny/TinyLibCore/`'s
+  tiny-lk keeps what the program calls. Before them all come `tiny/TinyLibCore/`'s
   modules, tiny-ml's standard library. Under the ML: `runtime/ml/ml.c` (the
   allocator, the collector), given the program's memory by
   `runtime/ml/mlsys.c`, and `runtime/` for the start and the
@@ -216,7 +216,7 @@ Each machine, with what makes its guest code and what runs on it:
 |--------------|---------------------------------------------------|-----------------|
 | mini-5i      | mini-cc, mini-asm, mini-ld (goken's 5c/5l, 7c/7l the reference) | Linux and Plan 9 user programs, arm and arm64 |
 | mini-qemu    | ix's own (mini-ml, mini-cc, mini-ld by mini-mk), or ocaml-light and gcc (the reference builds), or the kernels' own builds outside ix | `kernels/`'s (mini-9pi, mini-xv6, mini-oberon...); xv6 (`~/xv6`), 9pi (`~/principia`), as QEMU runs them |
-| tiny-cpu     | `tiny-cc`, `tiny-ml`, tiny-as, tiny-ld            | images: `.s` programs; C programs with `runtime/`, ML ones with `runtime/` |
+| tiny-cpu     | `tiny-cc`, `tiny-ml`, tiny-as, tiny-lk            | images: `.s` programs; C programs with `runtime/`, ML ones with `runtime/` |
 | tiny-machine | the same, plus csrr, csrw, eret                   | tiny-kernel, its steps (v0, t6) and their programs |
 
 The tiny side has no real architecture: tiny-cc and tiny-ml had an

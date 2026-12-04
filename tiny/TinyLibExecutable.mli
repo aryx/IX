@@ -1,6 +1,6 @@
 (* tiny-machine's files of programs: the objects and the archives that
- * the compilers, tiny-as and tiny-ar write and tiny-ld reads, and the
- * symbols that tiny-ld writes beside or after a program, which tiny-prof
+ * the compilers, tiny-as and tiny-ar write and tiny-lk reads, and the
+ * symbols that tiny-lk writes beside or after a program, which tiny-prof
  * and debug read. TinyLibMachine is the machine's code itself: the
  * instructions and their encoding, the lines of assembly; this module
  * is what goes in a file, which the same tools share. It has four
@@ -12,7 +12,7 @@
  *                     (Archive): magic lines, marshalled values
  *     the symbols     a program's labels and their addresses, as text
  *                     (labels, find)
- *     the manifests   what tiny-ld linked, for mini-analyze
+ *     the manifests   what tiny-lk linked, for mini-analyze
  *
  * Everything here is compiled by tiny-ml too, so that the toolchain runs
  * on tiny-kernel, and a file written on the host is read on tiny-machine
@@ -31,7 +31,7 @@
 (* The objects *)
 (*****************************************************************************)
 
-(* An object is what the compilers and tiny-as write and tiny-ld reads:
+(* An object is what the compilers and tiny-as write and tiny-lk reads:
  * a list of items in the file's order, where each instruction and each
  * piece of data of the assembly has become a Chunk, its bytes in
  * memory's order, and a Label, an Align, a Space, a Piece or a section
@@ -95,7 +95,7 @@ val show_item : item -> string        (* as OCaml writes it, for -debug *)
  *
  * Object.encode() marshals the items after a magic line and a line of
  * the compile's flags (tiny-cc's -I: what a reader of its source needs,
- * as tiny-ld's manifest says), which Object.flags() reads alone.
+ * as tiny-lk's manifest says), which Object.flags() reads alone.
  * Object.decode() raises TinyLibMachine.Error on bytes that are not an
  * object, or on an object of an older format. *)
 module Object : sig
@@ -114,8 +114,8 @@ val plain : Common.blob -> Common.blob
 
 (* An archive is a library: its members in their order, each an object's
  * bytes (Object.encode()'s) under its name, the base name of the object's
- * file (List.o), all of which tiny-ld links. The members stay bytes:
- * tiny-ar copies them as they are, and tiny-ld reads each with
+ * file (List.o), all of which tiny-lk links. The members stay bytes:
+ * tiny-ar copies them as they are, and tiny-lk reads each with
  * Object.decode(). TinyLibMachine.Error is raised when a member is not an
  * object, a name has a blank, or the bytes are not an archive. *)
 type archive = (string * Common.blob) list
@@ -129,7 +129,7 @@ end
 (* The symbols *)
 (*****************************************************************************)
 
-(* A program's labels, as tiny-ld writes them: "address label" lines,
+(* A program's labels, as tiny-lk writes them: "address label" lines,
  * the address in hexadecimal, in a map next to the image (-map, read by
  * tiny-prof) or after the image in a texe (read by debug, as in Plan 9's
  * a.out symbol table). tiny-prof names the function where an
@@ -172,17 +172,17 @@ val address : symbols -> string -> address option
 (* The manifests *)
 (*****************************************************************************)
 
-(* What tiny-ld linked into a program, for the tools that read a program
+(* What tiny-lk linked into a program, for the tools that read a program
  * whole, mini-analyze first (docs/plans/done/plan_analyzer_build_manifest.md):
  * the objects it took, in their order (in the Buildfile's links, the
  * order the units start in), and the source of each, so that a reader
  * knows the exact files of the program, its platform's among them
  * (TinyLibCore's, TinyLibSystem/tinykernel's), without being told them.
- * tiny-ld writes it with its map (-map: out.manifest), marshalled after
+ * tiny-lk writes it with its map (-map: out.manifest), marshalled after
  * a magic line, as an object.
  *
- * An object's path is as tiny-ld was given it; a source is a project
- * path, from the project's top (-project: where it is from tiny-ld's
+ * An object's path is as tiny-lk was given it; a source is a project
+ * path, from the project's top (-project: where it is from tiny-lk's
  * directory, . by default; the kernel's link, in TinyKernel/, says ..),
  * as mini-ld's are. A source is found beside its object, x.o's x.ml,
  * x.c or x.s, and an

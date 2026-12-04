@@ -6,7 +6,7 @@
  * tests/TinyCPU_tests/, the second on random ones of every instruction *)
 
 (* The instructions and their encoding are TinyLibMachine's, written in
- * what tiny-ml compiles too, for tiny-as and tiny-ld on tiny-kernel. *)
+ * what tiny-ml compiles too, for tiny-as and tiny-lk on tiny-kernel. *)
 open TinyLibMachine
 let error fmt = Printf.ksprintf (fun s -> raise (Error s)) fmt
 
@@ -179,7 +179,7 @@ let boot image =
 (* An image *)
 (*****************************************************************************)
 
-(* the memory's first bytes, no header: the CPU starts at 0 (tiny-ld
+(* the memory's first bytes, no header: the CPU starts at 0 (tiny-lk
  * made it) *)
 let image name text =
   if String.length text > !memsize then

@@ -21,14 +21,14 @@
 #
 # The tools come from the PATH (after `dune install`), or from ix's
 # bin/. A C program is compiled to its object by tiny-cc, then linked by
-# tiny-ld after the runtime: start.s first (the machine starts at 0),
+# tiny-lk after the runtime: start.s first (the machine starts at 0),
 # then udivmod.s and libc.
 
 export PATH := $(abspath ../../../bin):$(PATH)
 
 TC = tiny-cc
 AS = tiny-as
-LD = tiny-ld
+LK = tiny-lk
 CPU = tiny-cpu
 VERSIONS = v0 t6
 L = ../../runtime/c
@@ -53,7 +53,7 @@ $(O)/%.o: $(L)/%.s
 .SECONDARY:
 
 $(O)/hello: $(O)/start.o $(O)/udivmod.o $(O)/libc.o $(O)/hello.o
-	$(LD) -raw -o $@ $^
+	$(LK) -raw -o $@ $^
 
 run:
 	$(MAKE) -C t6 run

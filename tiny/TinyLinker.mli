@@ -1,7 +1,7 @@
-(* tiny-ld: links the objects of tiny-as, tiny-cc and tiny-ml into a
+(* tiny-lk: links the objects of tiny-as, tiny-cc and tiny-ml into a
  * texe for tiny-kernel, or (-raw) into an image for tiny-machine, as
  * tiny-kernel itself is. Its usage, by examples, is in [help]
- * in TinyLinker.ml (what tiny-ld -h prints).
+ * in TinyLinker.ml (what tiny-lk -h prints).
  *
  * A texe (a tiny executable) is Unix's a.out in spirit, not in format,
  * hence its own name: a header with a magic number, the text's size (as
@@ -82,7 +82,7 @@
  * The three jobs (terminology: above), and the layout's rules from when
  * the assembler did the linking (plan_tiny_self_hosting.md, step 3): a
  * file starts on a word, an .align aligns its address. That linking
- * kept the objects' order, text and data mixed, as tiny-ld's images
+ * kept the objects' order, text and data mixed, as tiny-lk's images
  * did until -n, the text first, became the only layout (2026-12-02).
  *
  * dropped:
@@ -106,7 +106,7 @@
  *   twice is an error.
  *
  * twist:
- * What tiny-ld adds compared to its twin:
+ * What tiny-lk adds compared to its twin:
  * - {b The sweep}, which neither 5l nor mini-ld has (there, a library
  *   member is taken whole): what nothing reaches is left out.
  * - {b All the members of an archive are linked}, in its order, as if
@@ -147,7 +147,7 @@
  * way to fill a place is to call the encoder. *)
 
 (* Cap.cwd for -map's manifest: it gives its paths from the project's
- * top, so tiny-ld finds where it runs in the project
+ * top, so tiny-lk finds where it runs in the project
  * (TinyLibSystem.getcwd()). *)
 type caps = < Cap.open_in; Cap.open_out; Cap.cwd; Cap.stdout; Cap.stderr >
 

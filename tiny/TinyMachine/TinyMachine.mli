@@ -6,7 +6,7 @@
  * assembly. The usage and examples are in [help], which is what
  * tiny-machine -h prints.
  *
- * The image is made by tiny-ld: the objects are placed one after the
+ * The image is made by tiny-lk: the objects are placed one after the
  * other, and their labels share one namespace, so a kernel's table can
  * name its programs. The kernel comes first, at address 0. An image is
  * simply the first bytes of memory as they are at the start. It has no

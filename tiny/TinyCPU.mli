@@ -20,7 +20,7 @@
  * devices and a kernel, where sys traps to that kernel instead of to
  * OCaml.
  *
- * The image is made by tiny-ld -raw: the objects are placed one after
+ * The image is made by tiny-lk -raw: the objects are placed one after
  * the other, their labels share one namespace, and the first object is
  * at address 0, where the CPU starts.
  * The arguments are put where the main of a C program expects them
@@ -40,7 +40,7 @@
  * There is no header and no loader: the image is simply the first
  * bytes of memory. The questions that an executable header answers
  * (where to load it, where to start, how much memory) are answered
- * here by three constants: at 0, from 0, and all of it. tiny-ld's
+ * here by three constants: at 0, from 0, and all of it. tiny-lk's
  * default output, a texe, is for tiny-kernel, which runs many programs
  * at once: its header says how much memory the program wants and how
  * long its text is (made read-only when the kernel pages); the program

@@ -10,7 +10,7 @@
 # (compare.sh's exn_lines). The reports are known ones, read
 # (analyzers/datalog/README.md): a new one fails, the day it comes.
 # - tiny: t-IX's build, TIX (tiny/: make in tiny/ first; make test's
-#   own, O=dir's dir/src), tiny-ld's manifests, its kernel among them,
+#   own, O=dir's dir/src), tiny-lk's manifests, its kernel among them,
 #   and the executables dune builds under tiny/ (_build/default/tiny:
 #   Dune_manifest); paths from tiny/ (-project tiny);
 # - ix: ix's build, MK (_mk/7: make ix first; make test's own), mini-ld's

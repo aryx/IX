@@ -13,7 +13,7 @@
 export PATH := $(abspath ../../../../bin):$(PATH)
 
 AS = tiny-as
-LD = tiny-ld
+LK = tiny-lk
 MACHINE = tiny-machine
 
 O = _make
@@ -27,7 +27,7 @@ $(O)/%.o: %.s
 	$(AS) -o $@ $<
 
 $(O)/kernel.img: $(O)/kernel.o $(O)/a.o $(O)/b.o $(O)/c.o $(O)/d.o
-	$(LD) -raw -o $@ $^
+	$(LK) -raw -o $@ $^
 
 run: $(O)/kernel.img
 	$(MACHINE) $(O)/kernel.img

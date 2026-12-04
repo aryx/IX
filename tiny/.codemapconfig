@@ -197,7 +197,7 @@ local prog(name, file, core) = chain(name, [
       ],
       related: ['TinyLibRegex.ml', 'tests/TinyUtilities_test.sh', '../utilities/'],
     },
-    'TinyUtilities.mli': { digest: 'c65b8f7e1b90',
+    'TinyUtilities.mli': { digest: 'eda6c2a2dc57',
       summary: "One executable, many names: filters over pieces and walkers as one fold, each written once.",
     },
     'TinyTroff.ml': { digest: '286d0f5bd1e1',

@@ -12,7 +12,7 @@
  * xd carries over the bytes of a line it has not finished. tee also
  * writes each piece to its files. Opening the named files (or reading
  * the standard input when there are none) and reporting a file that
- * cannot be opened is written once, in [each_input]. A piece is
+ * cannot be opened is written once, in each_input(). A piece is
  * printed as soon as it is read, so cat at the console, or in a pipe,
  * does not wait for the end:
  *
@@ -28,21 +28,9 @@
  * Plan 9's, with its options and its quirks. This file is what remains
  * when compatibility is dropped: once most options are gone, most of
  * each program is what it has in common with the others, and that can
- * be written once.
- *
- * The originals are in principia's utilities/, written in Plan 9's C
- * (files/cat.c, misc/wc.c, byte/xd.c, text/grep/...), and we know them
- * through m-ix's twins. ln has neither an original nor a twin: Plan 9
- * has no second name for a file, while tiny-kernel's file tree has hard
- * links (ls -l counts them). So ln is ours, three lines over
- * TinyLibSystem.link. ps is ours too: Plan 9's ps reads the status file
- * in each process's directory of /proc, while tiny-kernel gives a
- * single file, /dev/ps, with a line per process, which ps puts in
- * columns. data2s has an original and no twin: principia's
- * assemblers/misc/data2s.c writes a file's bytes as DATA lines for Plan
- * 9's assemblers, and this one writes them as .byte lines for tiny-as,
- * which is how the kernel's font gets into kernel.img
- * (TinyKernel/Buildfile's kfontdata.s).
+ * be written once. ln, ps and data2s have no twin: tiny-kernel has
+ * hard links and a single /dev/ps, where Plan 9 has neither, and
+ * tiny-as reads .byte lines, not Plan 9's DATA.
  *
  * kept:
  * We keep the twins' output where it costs nothing: wc's columns, xd's

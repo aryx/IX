@@ -1,6 +1,6 @@
 # what tiny/Buildfile makes beside the sources (build clean removes
 # them): objects, interfaces, maps and manifests, its stamps, the
-# programs at the top by their names, the kernel and the image; the
+# programs at the top (name.texe), the kernel and the image; the
 # libraries (tiny-ar's)
 *.o
 *.a
@@ -11,39 +11,7 @@
 /TinyKernel/kernel.img
 /TinyKernel/kfontdata.s
 /boot.img
-/sh
-/rc
-/emacs
-/office
-/troff
-/play
-/mltests
-/paint
-/windows
-/square
-/tetris
-/orrery
-/calc
-/temp
-/ping
-/get
-/put
-/httpd
-/utils
-/ed
-/bigmem
-/www
-/prof
-/db
-/vcs
-/build
-/as
-/lk
-/ar
-/cc
-/ml
-/trace
-/debug
+*.texe
 # what the Makefile makes (make images: the image, the disks, the
 # system; the sessions'), here too for a tree without its .git, whose
 # sources are asked of this file (the Makefile's SOURCES)

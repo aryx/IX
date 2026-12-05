@@ -30,10 +30,11 @@ local ones (debug reads them). The header holds a magic number, the image's
 size, the memory the program asks for (1 MB, or -a's), and the text's size,
 which tiny-kernel's segments share and its pages protect.
 With -raw, the output is the image alone, for tiny-cpu and tiny-machine (the
-kernel's own). With -map, tiny-lk also writes out.map, each label's address
-in address order (tiny-prof reads it), and out.manifest, the objects linked
-and their sources as paths from the project's top (-project says where the
-top is from here, . by default; mini-analyze reads it).
+kernel's own). With -map, tiny-lk also writes beside out, in place of its
+extension (as.texe: as.map), a .map, each label's address in address order
+(tiny-prof reads it), and a .manifest, the objects linked and their sources
+as paths from the project's top (-project says where the top is from here,
+. by default; mini-analyze reads it).
 With -debug, it prints each object's items (-v and -quiet too, as
 TinyLibSystem.logging reads them).
 A library, tiny-ar's archive (lib.a), stands for its objects, all linked, in
@@ -419,8 +420,7 @@ let main (caps : < caps; .. >) (argv : string array) : Exit.t =
             let linked = link (List.map (fun (i : input) -> i.obj) inputs) in
             write out (contents (output o) linked);
             if o.map then begin
-              let beside (ext : string) : Fpath.t =
-                Fpath.v (Fpath.to_string out ^ ext) in
+              let beside (ext : string) : Fpath.t = Fpath.set_ext ext out in
               write (beside ".map") (map linked);
               write (beside ".manifest") (manifest caps o.project out inputs)
             end;

@@ -79,4 +79,4 @@ depend:
 <.depend
 
 clean:
-	rm -f *.o *.tmi kfontdata.s kernel.img kernel.img.map kernel.img.manifest
+	rm -f *.o *.tmi kfontdata.s kernel.img kernel.map kernel.manifest

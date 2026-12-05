@@ -6,8 +6,8 @@
 # compares the images of the two builds).
 #
 #     cd /src
-#     build build          makes tiny-build itself, as /src/build, to run
-#     build rc             makes the shell, or any program by its name
+#     build build.texe     makes tiny-build itself, as /src/build.texe
+#     build rc.texe        makes the shell, or any program by its name
 #     build                makes every program, the kernel, the image
 #     build install        installs the programs in /bin, /lib, /examples
 #
@@ -21,8 +21,9 @@
 #
 # What a recipe makes goes beside its source: TinyShell.o and its
 # interface TinyShell.tmi go beside TinyShell.ml, and TinyC/Parser.o
-# goes in TinyC/. A program goes at the top, under its name (rc, build,
-# ml). `build clean` removes them.
+# goes in TinyC/. A program goes at the top as a texe, a tiny
+# executable, named after the program (rc.texe, build.texe, ml.texe);
+# build install gives it its name in /bin. `build clean` removes them.
 #
 # The tools are tiny-kernel's: ml, cc, as, lk, ar and build (see ML,
 # CC... below). On the host they are named tiny-ml, tiny-cc and so on,
@@ -54,13 +55,13 @@
 #   glob in its recipe, not through prerequisites.
 
 
-# The programs, listed by their names in /bin, and then the kernel
-# (TinyKernel/).
+# The programs, listed by their names in /bin (each made here as
+# name.texe), and then the kernel (TinyKernel/).
 PROGS = sh rc emacs office troff play mltests paint windows square tetris \
     orrery calc temp ping get put httpd utils ed bigmem www prof db vcs build as lk \
     ar cc ml trace debug
 
-all: $PROGS kernel
+all: ${PROGS:%=%.texe} kernel
 
 # The tools, by their names on tiny-kernel. On the host, tiny-build
 # TINY=tiny- names them tiny-ml and so on; each one can also be given
@@ -226,32 +227,32 @@ GUI = TinyLibGUI.o
 
 RC_UNITS = $SYS TinyShell.o
 rc.start.o: $STDLIB $RC_UNITS
-rc: $CRT $MLRT rc.start.o $STDLIB $RC_UNITS $MLEND
+rc.texe: $CRT $MLRT rc.start.o $STDLIB $RC_UNITS $MLEND
 	$LK -map -o $target $prereq
 
 UTILS_UNITS = $SYS $REGEX TinyUtilities.o
 utils.start.o: $STDLIB $UTILS_UNITS
-utils: $CRT $MLRT utils.start.o $STDLIB $UTILS_UNITS $MLEND
+utils.texe: $CRT $MLRT utils.start.o $STDLIB $UTILS_UNITS $MLEND
 	$LK -map -o $target $prereq
 
 ED_UNITS = $SYS $REGEX TinyEditorLine.o
 ed.start.o: $STDLIB $ED_UNITS
-ed: $CRT $MLRT ed.start.o $STDLIB $ED_UNITS $MLEND
+ed.texe: $CRT $MLRT ed.start.o $STDLIB $ED_UNITS $MLEND
 	$LK -map -o $target $prereq
 
 DB_UNITS = $SYS TinyDatabase.o
 db.start.o: $STDLIB $DB_UNITS
-db: $CRT $MLRT db.start.o $STDLIB $DB_UNITS $MLEND
+db.texe: $CRT $MLRT db.start.o $STDLIB $DB_UNITS $MLEND
 	$LK -map -o $target $prereq
 
 VCS_UNITS = $SYS TinyVCS.o
 vcs.start.o: $STDLIB $VCS_UNITS
-vcs: $CRT $MLRT vcs.start.o $STDLIB $VCS_UNITS $MLEND
+vcs.texe: $CRT $MLRT vcs.start.o $STDLIB $VCS_UNITS $MLEND
 	$LK -map -o $target $prereq
 
 BUILK_UNITS = $SYS TinyBuildSystem.o
 build.start.o: $STDLIB $BUILK_UNITS
-build: $CRT $MLRT build.start.o $STDLIB $BUILK_UNITS $MLEND
+build.texe: $CRT $MLRT build.start.o $STDLIB $BUILK_UNITS $MLEND
 	$LK -map -a 16 -o $target $prereq
 
 #############################################################################
@@ -263,17 +264,17 @@ build: $CRT $MLRT build.start.o $STDLIB $BUILK_UNITS $MLEND
 
 AS_UNITS = $SYS $MACH $EXEC TinyAssembler.o
 as.start.o: $STDLIB $AS_UNITS
-as: $CRT $MLRT as.start.o $STDLIB $AS_UNITS $MLEND
+as.texe: $CRT $MLRT as.start.o $STDLIB $AS_UNITS $MLEND
 	$LK -map -a 32 -o $target $prereq
 
 LK_UNITS = $SYS $MACH $EXEC TinyLinker.o
 lk.start.o: $STDLIB $LK_UNITS
-lk: $CRT $MLRT lk.start.o $STDLIB $LK_UNITS $MLEND
+lk.texe: $CRT $MLRT lk.start.o $STDLIB $LK_UNITS $MLEND
 	$LK -map -a 64 -o $target $prereq
 
 AR_UNITS = $SYS $MACH $EXEC TinyArchiver.o
 ar.start.o: $STDLIB $AR_UNITS
-ar: $CRT $MLRT ar.start.o $STDLIB $AR_UNITS $MLEND
+ar.texe: $CRT $MLRT ar.start.o $STDLIB $AR_UNITS $MLEND
 	$LK -map -a 4 -o $target $prereq
 
 CC_INCLUDES = -I TinyC
@@ -282,7 +283,7 @@ CC_UNITS = $SYS $MACH $EXEC TinyC/Types.o TinyC/Lexer.o TinyC/Tree.o \
 TinyC/&.o: TinyC/&.ml $STDLIB
 	$MLC $CC_INCLUDES -o $target TinyC/$stem.ml
 cc.start.o: $STDLIB $CC_UNITS
-cc: $CRT $MLRT cc.start.o $STDLIB $CC_UNITS $MLEND
+cc.texe: $CRT $MLRT cc.start.o $STDLIB $CC_UNITS $MLEND
 	$LK -map -a 16 -o $target $prereq
 
 ML_INCLUDES = -I TinyML
@@ -292,23 +293,23 @@ ML_UNITS = $SYS $MACH $EXEC TinyML/Lexer.o TinyML/Tree.o TinyML/Formats.o \
 TinyML/&.o: TinyML/&.ml $STDLIB
 	$MLC $ML_INCLUDES -o $target TinyML/$stem.ml
 ml.start.o: $STDLIB $ML_UNITS
-ml: $CRT $MLRT ml.start.o $STDLIB $ML_UNITS $MLEND
+ml.texe: $CRT $MLRT ml.start.o $STDLIB $ML_UNITS $MLEND
 	$LK -map -a 32 -o $target $prereq
 
 PROF_UNITS = $SYS $MACH $EXEC TinyProfiler.o
 prof.start.o: $STDLIB $PROF_UNITS
-prof: $CRT $MLRT prof.start.o $STDLIB $PROF_UNITS $MLEND
+prof.texe: $CRT $MLRT prof.start.o $STDLIB $PROF_UNITS $MLEND
 	$LK -map -o $target $prereq
 
 TRACE_UNITS = $SYS TinyTracer.o user/trace.o
 trace.start.o: $STDLIB $TRACE_UNITS
-trace: $CRT $MLRT trace.start.o $STDLIB $TRACE_UNITS $MLEND
+trace.texe: $CRT $MLRT trace.start.o $STDLIB $TRACE_UNITS $MLEND
 	$LK -map -o $target $prereq
 
 DEBUG_UNITS = $SYS $DRAWLIB $PLAYGROUND $GUI $MACH $EXEC TinyDebugger.o \
     user/debug.o
 debug.start.o: $STDLIB $DEBUG_UNITS
-debug: $CRT $MLRT debug.start.o $STDLIB $DEBUG_UNITS $MLEND
+debug.texe: $CRT $MLRT debug.start.o $STDLIB $DEBUG_UNITS $MLEND
 	$LK -map -o $target $prereq
 
 #############################################################################
@@ -322,12 +323,12 @@ debug: $CRT $MLRT debug.start.o $STDLIB $DEBUG_UNITS $MLEND
 
 WINDOWS_UNITS = $SYS $DRAWLIB TinyWindows.o user/windows.o
 windows.start.o: $STDLIB $WINDOWS_UNITS
-windows: $CRT $MLRT windows.start.o $STDLIB $WINDOWS_UNITS $MLEND
+windows.texe: $CRT $MLRT windows.start.o $STDLIB $WINDOWS_UNITS $MLEND
 	$LK -map -o $target $prereq
 
 EMACS_UNITS = $SYS $DRAWLIB $PLAYGROUND $GUI TinyEditorScreen.o user/emacs.o
 emacs.start.o: $STDLIB $EMACS_UNITS
-emacs: $CRT $MLRT emacs.start.o $STDLIB $EMACS_UNITS $MLEND
+emacs.texe: $CRT $MLRT emacs.start.o $STDLIB $EMACS_UNITS $MLEND
 	$LK -map -o $target $prereq
 
 # (the parts that office and troff share)
@@ -343,7 +344,7 @@ OFFICE_UNITS = $SYS $DRAWLIB $PLAYGROUND $GUI $OFFICE_PARTS \
 user/office.o: user/office.ml $STDLIB
 	$MLC $OFFICE_INCLUDES -o $target user/office.ml
 office.start.o: $STDLIB $OFFICE_UNITS
-office: $CRT $MLRT office.start.o $STDLIB $OFFICE_UNITS $MLEND
+office.texe: $CRT $MLRT office.start.o $STDLIB $OFFICE_UNITS $MLEND
 	$LK -map -o $target $prereq
 
 TROFF_UNITS = $SYS $DRAWLIB $PLAYGROUND $GUI $OFFICE_PARTS TinyTroff.o \
@@ -351,7 +352,7 @@ TROFF_UNITS = $SYS $DRAWLIB $PLAYGROUND $GUI $OFFICE_PARTS TinyTroff.o \
 TinyTroff.o: TinyTroff.ml $STDLIB
 	$MLC $OFFICE_INCLUDES -o $target TinyTroff.ml
 troff.start.o: $STDLIB $TROFF_UNITS
-troff: $CRT $MLRT troff.start.o $STDLIB $TROFF_UNITS $MLEND
+troff.texe: $CRT $MLRT troff.start.o $STDLIB $TROFF_UNITS $MLEND
 	$LK -map -o $target $prereq
 
 WWW_INCLUDES = -I TinyBrowser
@@ -364,42 +365,42 @@ TinyBrowser/&.o: TinyBrowser/&.ml $STDLIB
 user/www.o: user/www.ml $STDLIB
 	$MLC $WWW_INCLUDES -o $target user/www.ml
 www.start.o: $STDLIB $WWW_UNITS
-www: $CRT $MLRT www.start.o $STDLIB $WWW_UNITS $MLEND
+www.texe: $CRT $MLRT www.start.o $STDLIB $WWW_UNITS $MLEND
 	$LK -map -a 10 -o $target $prereq
 
 PLAY_UNITS = $SYS $DRAWLIB $PLAYGROUND $GUI TinyPlay.o user/play.o
 play.start.o: $STDLIB $PLAY_UNITS
-play: $CRT $MLRT play.start.o $STDLIB $PLAY_UNITS $MLEND
+play.texe: $CRT $MLRT play.start.o $STDLIB $PLAY_UNITS $MLEND
 	$LK -map -a 4 -o $target $prereq
 
 TETRIS_UNITS = $SYS $DRAWLIB $PLAYGROUND TinyAppTetris.o user/tetris.o
 tetris.start.o: $STDLIB $TETRIS_UNITS
-tetris: $CRT $MLRT tetris.start.o $STDLIB $TETRIS_UNITS $MLEND
+tetris.texe: $CRT $MLRT tetris.start.o $STDLIB $TETRIS_UNITS $MLEND
 	$LK -map -o $target $prereq
 
 ORRERY_UNITS = $SYS $DRAWLIB $PLAYGROUND TinyAppOrrery.o user/orrery.o
 orrery.start.o: $STDLIB $ORRERY_UNITS
-orrery: $CRT $MLRT orrery.start.o $STDLIB $ORRERY_UNITS $MLEND
+orrery.texe: $CRT $MLRT orrery.start.o $STDLIB $ORRERY_UNITS $MLEND
 	$LK -map -o $target $prereq
 
 SQUARE_UNITS = $SYS $DRAWLIB $PLAYGROUND TinyAppSquare.o user/square.o
 square.start.o: $STDLIB $SQUARE_UNITS
-square: $CRT $MLRT square.start.o $STDLIB $SQUARE_UNITS $MLEND
+square.texe: $CRT $MLRT square.start.o $STDLIB $SQUARE_UNITS $MLEND
 	$LK -map -o $target $prereq
 
 CALC_UNITS = $SYS $DRAWLIB $PLAYGROUND $GUI TinyAppCalculator.o user/calc.o
 calc.start.o: $STDLIB $CALC_UNITS
-calc: $CRT $MLRT calc.start.o $STDLIB $CALC_UNITS $MLEND
+calc.texe: $CRT $MLRT calc.start.o $STDLIB $CALC_UNITS $MLEND
 	$LK -map -o $target $prereq
 
 TEMP_UNITS = $SYS $DRAWLIB $PLAYGROUND $GUI TinyAppTemperature.o user/temp.o
 temp.start.o: $STDLIB $TEMP_UNITS
-temp: $CRT $MLRT temp.start.o $STDLIB $TEMP_UNITS $MLEND
+temp.texe: $CRT $MLRT temp.start.o $STDLIB $TEMP_UNITS $MLEND
 	$LK -map -o $target $prereq
 
 BIGMEM_UNITS = $SYS user/bigmem.o
 bigmem.start.o: $STDLIB $BIGMEM_UNITS
-bigmem: $CRT $MLRT bigmem.start.o $STDLIB $BIGMEM_UNITS $MLEND
+bigmem.texe: $CRT $MLRT bigmem.start.o $STDLIB $BIGMEM_UNITS $MLEND
 	$LK -map -a 8 -o $target $prereq
 
 #############################################################################
@@ -410,25 +411,25 @@ bigmem: $CRT $MLRT bigmem.start.o $STDLIB $BIGMEM_UNITS $MLEND
 # calls; ping, get, put and httpd are the network's programs (get and
 # put link net.c, which dials a name); paint draws (with draw.c).
 user/sh.o: user/sh.c runtime/c/user.h
-sh: $CRT user/sh.o
+sh.texe: $CRT user/sh.o
 	$LK -map -o $target $prereq
 user/mltests.o: user/mltests.c runtime/c/user.h
-mltests: $CRT user/mltests.o
+mltests.texe: $CRT user/mltests.o
 	$LK -map -o $target $prereq
 user/ping.o: user/ping.c runtime/c/user.h
-ping: $CRT user/ping.o
+ping.texe: $CRT user/ping.o
 	$LK -map -o $target $prereq
 user/get.o: user/get.c runtime/c/user.h
-get: $CRT runtime/c/net.o user/get.o
+get.texe: $CRT runtime/c/net.o user/get.o
 	$LK -map -o $target $prereq
 user/put.o: user/put.c runtime/c/user.h
-put: $CRT runtime/c/net.o user/put.o
+put.texe: $CRT runtime/c/net.o user/put.o
 	$LK -map -o $target $prereq
 user/httpd.o: user/httpd.c runtime/c/user.h
-httpd: $CRT user/httpd.o
+httpd.texe: $CRT user/httpd.o
 	$LK -map -o $target $prereq
 user/paint.o: user/paint.c runtime/c/user.h runtime/c/draw.h
-paint: $CRT runtime/c/draw.o user/paint.o
+paint.texe: $CRT runtime/c/draw.o user/paint.o
 	$LK -map -o $target $prereq
 
 #############################################################################
@@ -495,9 +496,9 @@ LIBUNITS = ${CORE:%=TinyLibCore/%.tmi} $STDLIB
 BIN = /bin
 LIB = /lib
 EXAMPLES = /examples
-install: $PROGS $LIBC $LIBML $STDLIB
+install: ${PROGS:%=%.texe} $LIBC $LIBML $STDLIB
 	mkdir -p $BIN $LIB/c $LIB/ml $EXAMPLES
-	for(f in $PROGS) cp $f $BIN/$f
+	for(f in $PROGS) cp $f.texe $BIN/$f
 	for(u in $UTILS) { rm -f $BIN/$u; ln $BIN/utils $BIN/$u }
 	rm -f $BIN/editor $BIN/sam; ln $BIN/emacs $BIN/editor; ln $BIN/ed $BIN/sam
 	for(f in $LIBC) cp $f $LIB/c/^`{basename $f}
@@ -518,9 +519,9 @@ install: $PROGS $LIBC $LIBML $STDLIB
 # tiny-kernel, where it runs in a copy of tiny/ (the second disk's /src).
 BOOT = sh rc utils ed
 MEMORY = partitions
-boot.img: TinyKernel/kernel.img $BOOT
+boot.img: TinyKernel/kernel.img ${BOOT:%=%.texe}
 	cat TinyKernel/kernel.img > $target
-	for(f in $BOOT) { n=`{wc -c < $f}; echo bin/$f; echo $n; cat $f } >> $target
+	for(f in $BOOT) { n=`{wc -c < $f.texe}; echo bin/$f; echo $n; cat $f.texe } >> $target
 	for(u in $UTILS) { echo bin/$u; echo link bin/utils } >> $target
 	{ echo bin/sam; echo link bin/ed } >> $target
 	if(~ $MEMORY segments pages) { n=`{echo $MEMORY | wc -c}; echo memory; echo $n; echo $MEMORY } >> $target
@@ -569,4 +570,4 @@ clean:
 	    TinyLibSystem/tinykernel/*.o TinyLibSystem/tinykernel/*.tmi \
 	    TinyML/*.o TinyML/*.tmi TinyOffice/*.o TinyOffice/*.tmi \
 	    runtime/c/*.o runtime/ml/*.o \
-	    user/*.o user/*.tmi *.map *.manifest $PROGS boot.img
+	    user/*.o user/*.tmi *.map *.manifest *.texe boot.img

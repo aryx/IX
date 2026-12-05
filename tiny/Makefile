@@ -34,8 +34,9 @@
 #                as build in /src does under t-IX (the programs, the
 #                kernel, and the manifests mini-analyze reads; 2 s, 1 s
 #                when nothing changed)
-#   make rc      any other target is the Buildfile's: tiny-build TINY=tiny-
-#                rc, as build rc under t-IX (make boot.img, make depend)
+#   make rc.texe any other target is the Buildfile's: tiny-build TINY=tiny-
+#                rc.texe, as build rc.texe under t-IX (make boot.img,
+#                make depend)
 #   make images  makes _make/'s boot.img, and the two disks, disk.img
 #                (the system) and src.img (the sources)
 #   make run     runs tiny-kernel on tiny-machine on the images, with sh
@@ -299,9 +300,10 @@ PHONY = all host stage0 test check loc images run run-window self \
   self-quick clean FORCE
 FORCE:
 
-# Any other target given is the Buildfile's (make rc, make boot.img), a
-# rule for each, not .DEFAULT, which a target that is a file, rc once
-# built, would not reach; _make's files are this Makefile's
+# Any other target given is the Buildfile's (make rc.texe, make
+# boot.img), a rule for each, not .DEFAULT, which a target that is a
+# file, rc.texe once built, would not reach; _make's files are this
+# Makefile's
 BUILD_GOALS = $(filter-out $(PHONY) $(O)/% $(RELEASE_MACHINE),$(MAKECMDGOALS))
 ifneq ($(BUILD_GOALS),)
 $(BUILD_GOALS): stage0

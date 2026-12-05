@@ -41,7 +41,7 @@ local prog(name, file, core) = chain(name, [
       summary: "The pipeline, a step a function: path, channel, lines (parse), the object's lines, written; why sizes never wait.",
       important: [{ at: 'comment:"The pipeline, a step a function"', say: 'read, encode, write', weight: 3 }],
     },
-    'TinyLinker.ml': { digest: 'fb0fbbfb1069',
+    'TinyLinker.ml': { digest: '696241fc1b31',
       summary: "tiny-lk: objects to a texe or a raw image from 0; dead pieces swept, a place filled by decode then encode.",
       important: [
         { at: 'def:read', say: "an object's lines as items", weight: 1 },
@@ -241,7 +241,7 @@ local prog(name, file, core) = chain(name, [
       ],
       related: ['TinyLibMachine.ml', 'TinyLinker.ml', 'tests/TinyProfiler_test.sh', '../profilers/'],
     },
-    'TinyProfiler.mli': { digest: 'bc58db2d1f9d',
+    'TinyProfiler.mli': { digest: 'bd1114f8ad8b',
       summary: "Where a program's instructions went, by function, and why counting beats sampling here.",
     },
     'TinyDebugger.ml': { digest: '7c8fed0ad207',

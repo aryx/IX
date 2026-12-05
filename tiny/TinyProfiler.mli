@@ -6,7 +6,7 @@
  * It prints the functions that ran most, with their share.
  *
  *     tiny-machine -prof p boot.img          a session, counted
- *     tiny-prof p -k kernel.img.map -u bin/www.map
+ *     tiny-prof p -k kernel.map -u bin/www.map
  *
  *     12,345,678 instructions: the kernel 58.6%, programs 41.4%
  *         count      %     function
@@ -54,7 +54,7 @@
  * Then tiny-prof is given the maps of what ran, the kernel's and www's
  * (the Buildfile links each with -map):
  *
- *     tiny-prof -diff base.prof pages.prof -k tiny/TinyKernel/kernel.img.map \
+ *     tiny-prof -diff base.prof pages.prof -k tiny/TinyKernel/kernel.map \
  *       -u tiny/www.map
  *
  * The first line said how the eight page downs divided between the

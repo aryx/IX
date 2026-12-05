@@ -349,7 +349,7 @@ local prog(name, file, core) = chain(name, [
       ],
       related: ['TinyLibSystem/unix/TinyLibSystem.ml', 'TinyLibSystem/tinykernel/TinyLibSystem.ml', 'TinyShell.ml', 'TinyUtilities.ml'],
     },
-    'TinyLibRegex.ml': { digest: '467f3c53ae71',
+    'TinyLibRegex.ml': { digest: '4d98b666a5b1',
       summary: "Plan 9's regular expressions for grep and the editor: a backtracker with a memo, leftmost-longest as sam's.",
       important: [
         { at: 'type:node', weight: 2 },

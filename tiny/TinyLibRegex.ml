@@ -7,8 +7,31 @@
 (* The pattern *)
 (*****************************************************************************)
 
-(* A node of a pattern's tree. Its id numbers it among the pattern's
- * nodes, from 0, for the matcher's memo. *)
+(* A pattern is compiled into a tree, and the matcher walks the tree
+ * over the text, backtracking. Each node is numbered as it is made,
+ * its children first. For "(a|b)*c":
+ *
+ *                   Cat #6
+ *                  /      \
+ *             Star #4    Chr 'c' #5
+ *                |
+ *          Group 1 #3
+ *                |
+ *             Alt #2
+ *             /     \
+ *     Chr 'a' #0   Chr 'b' #1
+ *
+ * Searching "abab" for it, the matcher starts at 0: Star #4 at 0
+ * takes the a, then Star #4 at 1 takes the b, and so on until Star #4
+ * at 4 takes nothing more and Chr 'c' #5 at 4 fails at the text's end.
+ * It then starts at 1, where Cat #6 asks Star #4 at 1 again. But that
+ * pair failed already: #4 is always followed by the same rest of the
+ * pattern, here c, so from 1 it would fail the same way, and it is
+ * skipped. So the matcher keeps a memo, a bit per pair of a node's
+ * number and a position, here 7 nodes by 5 positions, and tries each
+ * pair at most once. A backtracker without it takes exponential time on
+ * "(a+)*b". This is why a node has an id, and why e+ copies e (rep()): a
+ * node must have one place in the tree, and so one rest. *)
 type node = { id : int; kind : kind }
 
 and kind =

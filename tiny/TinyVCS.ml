@@ -693,7 +693,7 @@ let rec copy (src : repo) (dst : repo) (h : hash) : unit =
   end
 
 (*****************************************************************************)
-(* The commands *)
+(* Command helpers *)
 (*****************************************************************************)
 
 let short h = String.sub (hex h) 0 10
@@ -713,28 +713,6 @@ let find_root (caps : < Cap.open_in; Cap.cwd; .. >) : Fpath.t =
 let author caps =
   getenv_opt caps "TINYVCS_AUTHOR" ||| (getenv_opt caps "USER" ||| "nobody")
 
-
-
-(* tiny-vcs init *)
-let init (caps : caps) (dir : Fpath.t) : unit =
-  if TSys.exists caps (dir / ".tvcs") then error (!!dir ^ "/.tvcs exists");
-  TSys.mkdir caps (dir / ".tvcs");
-  let r = load caps dir in
-  save r { prev = None; odate = now caps; what = "init"; current = "master";
-           branches = [] }
-
-(* the work tree's snapshot must be the tip's, for a switch or a merge *)
-let clean r =
-  let snap = snapshot r in
-  let tipt =
-    match tip r with Some c -> (commit r c).tree | None -> put r (Tree [])
-  in
-  if snap <> tipt then error "uncommitted changes: commit first"
-
-(* The commands: each a function of the repository (and its state, the
- * current operation, for those that change it), what it prints on
- * stdout; run dispatches *)
-
 (* the branches, the current one moved to c *)
 let moved (s : op) (c : hash) : (branch * hash) list =
   (s.current, c) :: List.remove_assoc s.current s.branches
@@ -747,6 +725,30 @@ let branch_or_fail (s : op) b =
   | None -> error ("no branch " ^ b)
 
 let say r s = TSys.print r.caps s
+
+(* the work tree's snapshot must be the tip's, for a switch or a merge *)
+let clean r =
+  let snap = snapshot r in
+  let tipt =
+    match tip r with Some c -> (commit r c).tree | None -> put r (Tree [])
+  in
+  if snap <> tipt then error "uncommitted changes: commit first"
+
+(*****************************************************************************)
+(* The commands *)
+(*****************************************************************************)
+
+(* The commands: each a function of the repository (and its state, the
+ * current operation, for those that change it), what it prints on
+ * stdout; run dispatches *)
+
+(* tiny-vcs init *)
+let init (caps : caps) (dir : Fpath.t) : unit =
+  if TSys.exists caps (dir / ".tvcs") then error (!!dir ^ "/.tvcs exists");
+  TSys.mkdir caps (dir / ".tvcs");
+  let r = load caps dir in
+  save r { prev = None; odate = now caps; what = "init"; current = "master";
+           branches = [] }
 
 (* tiny-vcs status: the files changed since the tip, then the conflicts
  * committed and not yet resolved *)
@@ -889,6 +891,18 @@ let undo r (s : op) =
   record_at r before.current ("undo " ^ s.what) before.branches;
   say r (Printf.sprintf "undid: %s\n" s.what)
 
+(* tiny-vcs clone
+ * a repository copied: its branches' objects, its state, its tip's files *)
+let clone (caps : caps) src dst =
+  let s = load caps (Fpath.v src) in
+  let st = state s in
+  TSys.mkdir caps (Fpath.v dst);
+  init caps (Fpath.v dst);
+  let r = load caps (Fpath.v dst) in
+  List.iter (fun (_, h) -> copy s r h) st.branches;
+  record_at r st.current ("clone " ^ src) st.branches;
+  Option.iter (fun c -> checkout r None (commit r c).tree) (tip r)
+
 (* the current branch from another repository: fast-forwarded, or, when
  * the two diverged, kept as pulled/branch, to merge *)
 let pull r (s : op) src =
@@ -944,18 +958,6 @@ let show r path =
          | _ -> error ("no file " ^ path))
     | [] -> error "no file" in
   say r (find (tree_of_commit r (tip r)) (String.split_on_char '/' path))
-
-(* tiny-vcs clone
- * a repository copied: its branches' objects, its state, its tip's files *)
-let clone (caps : caps) src dst =
-  let s = load caps (Fpath.v src) in
-  let st = state s in
-  TSys.mkdir caps (Fpath.v dst);
-  init caps (Fpath.v dst);
-  let r = load caps (Fpath.v dst) in
-  List.iter (fun (_, h) -> copy s r h) st.branches;
-  record_at r st.current ("clone " ^ src) st.branches;
-  Option.iter (fun c -> checkout r None (commit r c).tree) (tip r)
 
 (*****************************************************************************)
 (* Command dispatcher *)

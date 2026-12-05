@@ -233,13 +233,15 @@ let get (r : repo) (h : hash) : obj =
   | Some s -> decode s
   | None -> error ("missing object " ^ hex h)
 
+(* An object new to r: in the index, and in fresh until save(). *)
+let add (r : repo) (h : hash) (s : string) : unit =
+  Hashtbl.replace r.index h s;
+  r.fresh <- (h, s) :: r.fresh
+
 let put (r : repo) (o : obj) : hash =
   let s = encode o in
   let h = hash_of s in
-  if not (Hashtbl.mem r.index h) then begin
-    Hashtbl.replace r.index h s;
-    r.fresh <- (h, s) :: r.fresh
-  end;
+  if not (Hashtbl.mem r.index h) then add r h s;
   h
 
 let blob r h =
@@ -248,6 +250,8 @@ let tree r h =
   match get r h with Tree es -> es | _ -> error (hex h ^ ": not a tree")
 let commit r h =
   match get r h with Commit c -> c | _ -> error (hex h ^ ": not a commit")
+let op_at r h =
+  match get r h with Op o -> o | _ -> error (hex h ^ ": not an operation")
 
 (* the new objects appended, then head replaced: a crash between
  * leaves head naming the old state, whole *)
@@ -268,8 +272,7 @@ let save r (o : op) : unit =
 let head (r : repo) : hash =
   Sha1.of_hex (String.trim (read_file r.caps (path r "head")))
 
-let state (r : repo) : op =
-  match get r (head r) with Op o -> o | _ -> error "head is not an operation"
+let state (r : repo) : op = op_at r (head r)
 
 let getenv_opt (caps : < Cap.env; .. >) v =
   List.assoc_opt v (TSys.environment caps)
@@ -382,11 +385,27 @@ let checkout r (old : hash option) (nw : hash) : unit =
         | Conflict c -> write p c.text false) in
   go r.root (match old with Some t -> tree r t | None -> []) (tree r nw)
 
+(* The path of name in the directory prefix, "" being the root. *)
+let join (prefix : string) (name : string) : string =
+  if prefix = "" then name else prefix ^ "/" ^ name
+
+(* The text of a file entry: its blob, or a conflict's text with the
+ * markers; None for a directory or no entry. *)
+let content (e : entry option) : hash option =
+  match e with
+  | Some (File h) -> Some h
+  | Some (Exec h) -> Some h
+  | Some (Conflict c) -> Some c.text
+  | Some (Dir _) | None -> None
+
+let text_of (r : repo) (e : entry option) : string =
+  match content e with Some h -> blob r h | None -> ""
+
 (* the files of two trees that differ: path, before, after *)
 let rec changes r prefix (a : tree) (b : tree) =
   let names = List.sort_uniq compare (List.map fst a @ List.map fst b) in
   List.concat_map (fun name ->
-    let p = if prefix = "" then name else prefix ^ "/" ^ name in
+    let p = join prefix name in
     match List.assoc_opt name a, List.assoc_opt name b with
     | x, y when x = y -> []
     | Some (Dir x), Some (Dir y) -> changes r p (tree r x) (tree r y)
@@ -590,14 +609,7 @@ let rec merge_trees r base ours theirs prefix =
   let es = names |> List.filter_map (fun name ->
     let b = List.assoc_opt name base and o = List.assoc_opt name ours
     and t = List.assoc_opt name theirs in
-    let p = if prefix = "" then name else prefix ^ "/" ^ name in
-    let content = function
-      | Some (File h) -> Some h
-      | Some (Exec h) -> Some h
-      | Some (Conflict c) -> Some c.text
-      | _ -> None
-    in
-    let text h = match h with Some h -> blob r h | None -> "" in
+    let p = join prefix name in
     if o = t then Option.map (fun e -> name, e) o
     else if o = b then Option.map (fun e -> name, e) t
     else if t = b then Option.map (fun e -> name, e) o
@@ -613,7 +625,7 @@ let rec merge_trees r base ours theirs prefix =
           Option.map (fun e -> name, e) o
       | _ ->
           let merged, conflict =
-            merge3 (text (content b)) (text (content o)) (text (content t))
+            merge3 (text_of r b) (text_of r o) (text_of r t)
           in
           let exec =
             (match o with Some (Exec _) -> true | _ -> false)
@@ -635,9 +647,7 @@ let rec merge_trees r base ours theirs prefix =
 (* the objects a commit reaches that [dst] lacks, copied *)
 let rec copy (src : repo) (dst : repo) (h : hash) : unit =
   if not (Hashtbl.mem dst.index h) then begin
-    let z = Hashtbl.find src.index h in
-    Hashtbl.replace dst.index h z;
-    dst.fresh <- (h, z) :: dst.fresh;
+    add dst h (Hashtbl.find src.index h);
     match get src h with
     | Commit c -> copy src dst c.tree; List.iter (copy src dst) c.parents
     | Tree es -> List.iter (fun (_, e) -> match e with
@@ -704,9 +714,6 @@ let branch_or_fail (s : op) b =
   | Some h -> h
   | None -> error ("no branch " ^ b)
 
-(* an operation, by its hash *)
-let op_at r h = match get r h with Op o -> o | _ -> error "bad op"
-
 let say r s = TSys.print r.caps s
 
 (* tiny-vcs status: the files changed since the tip, then the conflicts
@@ -721,7 +728,7 @@ let status r =
       | _ -> "M") ^ " " ^ p ^ "\n"))
     (changes r "" (tree_of_commit r (tip r)) (tree r snap));
   let rec conflicts prefix es = List.concat_map (fun (n, e) ->
-    let p = if prefix = "" then n else prefix ^ "/" ^ n in
+    let p = join prefix n in
     match e with
     | Conflict _ -> [ p ]
     | Dir h -> conflicts p (tree r h)
@@ -740,16 +747,10 @@ let diff r commits =
     | [] -> tree_of_commit r (tip r), tree r (snapshot r)
     | [ c ] -> tree_at c, tree r (snapshot r)
     | c1 :: c2 :: _ -> tree_at c1, tree_at c2 in
-  let text = function
-    | Some (File h) -> blob r h
-    | Some (Exec h) -> blob r h
-    | Some (Conflict c) -> blob r c.text
-    | _ -> ""
-  in
   List.iter (fun (p, x, y) ->
     say r (unified (if x = None then "/dev/null" else "a/" ^ p)
              (if y = None then "/dev/null" else "b/" ^ p)
-             (text x) (text y)))
+             (text_of r x) (text_of r y)))
     (changes r "" a b)
 
 (* the work tree's snapshot, committed on the current branch *)
@@ -893,21 +894,17 @@ let push r (s : op) dst =
        error "not a fast-forward: pull first"
    | _ -> ());
   copy r dr ours;
-  save dr
-    { prev = Some (head dr); odate = now r.caps;
-      what = "push from " ^ !!(r.root); current = ds.current;
-      branches = (s.current, ours) :: List.remove_assoc s.current ds.branches };
+  record_at dr ds.current ("push from " ^ !!(r.root))
+    ((s.current, ours) :: List.remove_assoc s.current ds.branches);
   say r (s.current ^ ": " ^ short ours ^ "\n")
 
 (* tiny-vcs show: a file of the tip *)
 let show r path =
   let rec find es = function
     | [ n ] ->
-        (match List.assoc_opt n es with
-         | Some (File h) -> blob r h
-         | Some (Exec h) -> blob r h
-         | Some (Conflict c) -> blob r c.text
-         | _ -> error ("no file " ^ path))
+        (match content (List.assoc_opt n es) with
+         | Some h -> blob r h
+         | None -> error ("no file " ^ path))
     | n :: rest ->
         (match List.assoc_opt n es with
          | Some (Dir h) -> find (tree r h) rest

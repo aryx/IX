@@ -13,17 +13,20 @@
 #   ol-byte       ocaml-light's ocamlc, run by its ocamlrun
 #   ocaml5-opt    the ocamlfind ocamlopt in the PATH (OCaml 5's)
 #   ocaml5-byte   its ocamlc
-#   tiny-ml       tiny-ml, run by tiny-cpu, an emulator: its times are
-#                 not the code's alone (as TinyML_test.sh links it)
+#   tiny-ml       tiny-ml, run by tiny-cpu -m 16, an emulator: its
+#                 times are not the code's alone, so a second table
+#                 has its instructions against mini-ml's (mini-5i -s)
 # A program's output (stdout, exit status) is compared with its .out
 # (or, without one, with the first run that exits with 0, ol-opt's
-# first); then it runs N times (tiny-ml once), its best time kept. A
-# table of milliseconds: x, not built (the reason in the compiler's log:
+# first); then it runs N times (tiny-ml once, under its own timeout,
+# TINY_TIMEOUT, 300 s by default), its best time kept. A table of
+# milliseconds: x, not built (the reason in the compiler's log:
 # $W/<compiler>/*.log); !, a time whose output differs (fft's last
 # digits, from another libm); t, past the timeout. Then the summary:
 # each compiler's geometric mean of its time over ol-opt's, on the
-# programs both ran right (how many in brackets). The table is also in
-# $W/speed.txt.
+# programs both ran right (how many in brackets). With mini-ml and
+# tiny-ml, a second table: their instructions, by mini-5i -s and
+# tiny-cpu -s. All is also in $W/speed.txt.
 # COMPILERS: the columns, all by default (ol-opt always).
 # usage: speed.sh workdir [prog.ml|dir...]   (default: all)
 #   N=10 TIMEOUT=60 COMPILERS="mini-ml ocaml5-opt" speed.sh /tmp/speed
@@ -31,7 +34,9 @@ set -u
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
 T=$ROOT/languages/ml/tests
 W=$(realpath -m $1); shift
-N=${N:-5}; TIMEOUT=${TIMEOUT:-60}
+N=${N:-5}; TIMEOUT=${TIMEOUT:-60}; TINY_TIMEOUT=${TINY_TIMEOUT:-300}
+# (the seconds a run may take: tiny-cpu's are 250 times OCaml's)
+tmo() { [ $1 = tiny-ml ] && echo $TINY_TIMEOUT || echo $TIMEOUT; }
 OCL=${OCL:-$ROOT/_cross/ocaml-light-arm64}
 [ -x $OCL/bin/ocamlopt ] || $ROOT/kernels/ocaml-light.sh arm64 || exit 1
 progs=("$@")
@@ -95,28 +100,26 @@ build_mini() {
     grep -E "^FAIL $b(:| |$)" -A10 $W/mini-ml/run.log > $W/mini-ml/$b.log
   done
 }
-# tiny-ml's: its library, the runtime and a main as TinyML_test.sh's
+# tiny-ml's: its library, and the runtime as tiny-os links an ML
+# program (tiny/Buildfile's): mlsys.c's main gives it the memory by
+# the arguments' place, the value stack after the program (end.s, last)
+# with its limit, the machine stack at the top with its own, and the
+# heap's two halves between. tiny-cpu -m 16: 16 MB, as tiny-lk -a 16
+# gives a program under tiny-kernel (1 MB, its default, is too little
+# for sieve's stack and bdd's tables).
+TINY_MB=${TINY_MB:-16}
 build_tiny() {
-  local d=$W/tiny-ml b L=$ROOT/tiny/runtime/c
+  local d=$W/tiny-ml b R=$ROOT/tiny/runtime
+  local TC=$ROOT/_build/default/tiny/TinyC/TinyC.exe
   TML=$ROOT/_build/default/tiny/TinyML/TinyML.exe
   . $ROOT/tiny/tests/link.sh
   mkdir -p $d
-  cat > $d/main.c <<EOC
-#include "$ROOT/tiny/runtime/ml/ml.c"
-static value vstack[32768];
-static value space0[65536];
-static value space1[65536];
-void main(void) {
-  ml_run(vstack, space0, space1, 65536, 4096); flush(); exit(0);
-}
-EOC
-  $ROOT/_build/default/tiny/TinyC/TinyC.exe -o $d/main.o $d/main.c || return
-  printf 'exit:\n\tldw\tr1, 0(sp)\n\tsys\t0\n' > $d/exit.s
+  $TC -o $d/libc.o $R/c/libc.c && $TC -o $d/mlsys.o $R/ml/mlsys.c || return
   ml_lib $d/lib || return
   for b in ${names[@]}; do
-    ($TML -L $d/lib -o $d/$b.o $(units $b) && link_tm $d/$b $L/start.s \
-       $L/udivmod.s $d/exit.s $d/$b.o $d/main.o $LIB_O) > $d/$b.log 2>&1 \
-      || rm -f $d/$b
+    ($TML -L $d/lib -o $d/$b.o $(units $b) && link_tm $d/$b $R/c/start.s \
+       $R/c/udivmod.s $d/libc.o $R/c/sys.s $d/$b.o $d/mlsys.o $LIB_O \
+       $R/ml/end.s) > $d/$b.log 2>&1 || rm -f $d/$b
   done
 }
 echo "building ${#names[@]} programs with: $COMPILERS"
@@ -130,13 +133,15 @@ wait
 
 # the runs, one at a time
 CPU=$ROOT/_build/default/tiny/TinyCPU.exe
-exe() { [ $1 = tiny-ml ] && echo "$CPU $W/$1/$2" || echo $W/$1/$2; }
+exe() {
+  [ $1 = tiny-ml ] && echo "$CPU -m $TINY_MB -s $W/$1/$2" || echo $W/$1/$2
+}
 # a run's microseconds, or t
 run_us() {   # compiler prog
   local t0 t1
   t0=$(date +%s%N)
-  (cd $W/run && timeout $TIMEOUT $(exe $1 $2) $(args $2) \
-     < /dev/null > /dev/null 2>&1) \
+  (cd $W/run && timeout $(tmo $1) $(exe $1 $2) $(args $2) \
+     < /dev/null > /dev/null 2> $W/$1/$2.err) \
     || [ $? != 124 ] || { echo t; return; }
   t1=$(date +%s%N)
   echo $(( (t1 - t0) / 1000 ))
@@ -153,14 +158,17 @@ for b in ${names[@]}; do
   ref=; [ -f $W/src/$b.out ] && ref=$(cat $W/src/$b.out)
   for c in ol-opt $(echo $COMPILERS | tr ' ' '\n' | grep -vx ol-opt); do
     if [ ! -f $W/$c/$b ]; then cell[$c,$b]=x; continue; fi
-    # (its stdout: marshalling's seconds are on stderr)
-    got=$(cd $W/run && timeout $TIMEOUT $(exe $c $b) $(args $b) \
-            < /dev/null 2> /dev/null; echo "exit $?")
+    # (its stdout: marshalling's seconds are on stderr); the first of
+    # the N timed runs (tiny-ml's only one)
+    t0=$(date +%s%N)
+    got=$(cd $W/run && timeout $(tmo $c) $(exe $c $b) $(args $b) \
+            < /dev/null 2> $W/$c/$b.err; echo "exit $?")
+    t1=$(date +%s%N)
     [[ "$got" == *"exit 124" ]] && { cell[$c,$b]=t; continue; }
     [ -z "$ref" ] && [[ "$got" == *"exit 0" ]] && ref=$got
     [ "$got" = "$ref" ] && mark= || mark='!'
-    best=
-    for i in $(seq $([ $c = tiny-ml ] && echo 1 || echo $N)); do
+    best=$(( (t1 - t0) / 1000 ))
+    for i in $(seq 2 $([ $c = tiny-ml ] && echo 1 || echo $N)); do
       t=$(run_us $c $b)
       [ $t = t ] && { best=t; break; }
       [ -z "$best" ] || [ $t -lt $best ] && best=$t
@@ -175,10 +183,10 @@ done
 
 # the table, then the summary
 {
-  printf "%-12s" "ms"; for c in $COMPILERS; do printf "%12s" $c; done; echo
+  printf "%-12s" "ms"; for c in $COMPILERS; do printf "%13s" $c; done; echo
   for b in ${names[@]}; do
     printf "%-12s" $b
-    for c in $COMPILERS; do printf "%12s" ${cell[$c,$b]}; done; echo
+    for c in $COMPILERS; do printf "%13s" ${cell[$c,$b]}; done; echo
   done
   printf "%-12s" "/ ol-opt"
   for c in $COMPILERS; do
@@ -187,8 +195,24 @@ done
       [ -n "${us[$c,$b]:-}" ] && [ -n "${us[ol-opt,$b]:-}" ] || continue
       n=$((n + 1)); logs="$logs + log(${us[$c,$b]} / ${us[ol-opt,$b]})"
     done
-    [ $n = 0 ] && { printf "%12s" -; continue; }
-    printf "%12s" "$(awk "BEGIN { printf \"%.2fx\", exp(($logs) / $n) }") ($n)"
+    [ $n = 0 ] && { printf "%13s" -; continue; }
+    printf "%13s" "$(awk "BEGIN { printf \"%.2fx\", exp(($logs) / $n) }") ($n)"
   done
   echo
+
+  # tiny-ml's instructions (tiny-cpu -s, of its last timed run) against
+  # mini-ml's (mini-5i -s, on arm64), on the programs tiny-ml ran right
+  want tiny-ml && want mini-ml || exit 0
+  echo
+  printf "%-12s%12s%12s%12s\n" "millions" mini-ml tiny-ml "tiny / mini"
+  for b in ${names[@]}; do
+    [ -n "${us[tiny-ml,$b]:-}" ] && [ -n "${us[mini-ml,$b]:-}" ] || continue
+    t=$(sed -n 's/^tiny-cpu: \([0-9]*\) instructions$/\1/p' $W/tiny-ml/$b.err)
+    m=$(cd $W/run && $ROOT/_build/default/machine/Main.exe -s \
+          $W/mini-ml/$b $(args $b) 2>&1 > /dev/null < /dev/null \
+          | sed -n 's/^mini-5i: \([0-9]*\).*/\1/p')
+    [ -n "$t" ] && [ -n "$m" ] || continue
+    awk -v b=$b -v m=$m -v t=$t 'BEGIN {
+      printf "%-12s%12.1f%12.1f%12.2f\n", b, m / 1e6, t / 1e6, t / m }'
+  done
 } | tee $W/speed.txt

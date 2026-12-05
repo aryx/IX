@@ -7,7 +7,7 @@ improved; let's write a plan document for both". mini-ml's half is
 `docs/plans/plan_ml_benchmarks.md`, which has the table and the
 programs.
 
-**Status: proposed.** tiny-ml keeps its spirit (TinyML.mli: "one
+**Status: proposed; item 0 done.** tiny-ml keeps its spirit (TinyML.mli: "one
 machine and no optimization"); this plan is first about the programs
 it cannot build, then about measuring its code fairly, and only last
 about its speed, where each change must be small and measured.
@@ -22,10 +22,9 @@ Array.of_list"; bench/README.md): `Array.create` made `Array.make`,
 the cases a match missed added, `Sys.argv` replaced by its defaults,
 array literals made `Array.of_list [...]`; and bench/interp.ml, ix's
 own, lost its or-patterns that bind names (left out of tiny-ml by
-design) and its Printf. Now tiny-ml builds 12: tak, takc, taku, fib,
-soli, quicksort, interp, maps, matrix and sched run right, and two
-stop in the harness (below): sieve on the stack, bdd "out of memory".
-The other 12 stop at these causes:
+design) and its Printf. Now tiny-ml builds 12 and, since item 0, runs
+all 12 right: tak, takc, taku, fib, sieve, bdd, soli, quicksort,
+interp, maps, matrix and sched. The other 12 stop at these causes:
 
 | cause | programs | in this plan |
 |---|---|---|
@@ -36,47 +35,54 @@ The other 12 stop at these causes:
 | int32 literals (`0x428a2f98l`) | sha | debatable: TinyLibCore has Int32 (four bytes, no mul or of_string); the lexer reads no `l` suffix |
 
 Its times in speed.sh are tiny-cpu's, an emulator, so they say little
-about the code (tak: 143 ms against ocamlopt's 9.3). Instructions do:
-tiny-cpu `-prof` summed, against mini-ml -O3's on arm64 (`mini-5i -s`),
-in millions:
+about the code (tak: 161 ms against ocamlopt's 10.5). Instructions do:
+speed.sh's second table since item 0, tiny-cpu -s against mini-ml
+-O3's on arm64 (mini-5i -s), in millions, the programs linked as
+tiny-os links them and run in 16 MB:
 
-| program | tiny-ml | mini-ml -O3 | tiny / mini |
+| program | mini-ml -O3 | tiny-ml | tiny / mini |
 |---|---:|---:|---:|
-| tak | 2.86 | 1.84 | 1.56 |
-| takc (tak 50 times) | 143.1 | 91.4 | 1.57 |
-| taku (tak on tuples) | 300.0 | 141.1 | 2.13 |
-| sched | 44.9 | 13.4 | 3.35 |
-| matrix | 173.5 | 26.9 | 6.44 |
-| maps | 425.9 | 10.9 | 38.9 |
-| maps, halves of 100,000 words | 85.2 | 10.9 | 7.8 |
+| tak | 1.8 | 2.9 | 1.56 |
+| takc (tak 50 times) | 91.4 | 143.1 | 1.57 |
+| taku (tak on tuples) | 141.1 | 238.7 | 1.69 |
+| fib | 57.9 | 98.3 | 1.70 |
+| sieve | 23.6 | 49.7 | 2.10 |
+| sched | 13.4 | 40.8 | 3.04 |
+| bdd | 732.7 | 2,360.9 | 3.22 |
+| maps | 11.0 | 35.5 | 3.24 |
+| soli | 73.7 | 355.9 | 4.83 |
+| interp | 20.4 | 126.3 | 6.20 |
+| matrix | 26.9 | 173.3 | 6.44 |
+| quicksort | 96.2 | 619.7 | 6.44 |
 
 Two machines (tiny-machine's 32-bit words against arm64), so the ratios
-are an order of magnitude, not a contest. maps is mostly the harness:
-`speed.sh` gives tiny-ml TinyML_test.sh's main (semispaces of 65,536
-words), and maps keeps two lists of 10,000 alive, 60,000 words, so the
-collector runs at almost every allocation; with halves of 100,000
-words it does five times less work.
+are an order of magnitude, not a contest: about 1.6 on calls, 2 to 3
+on allocation, 5 to 6.5 on loops over arrays, where mini-ml's -O3
+hoists and shares the index arithmetic (Licm, Cse).
 
-sieve crashes (`tiny-cpu: illegal instruction`) where the others print
-the primes below 40,000: `interval` recurses 40,000 deep, and the
-harness's main sets neither `ml_vlimit` nor `ml_slimit`, so the stack
-grows over the program instead of raising "stack overflow". tiny-os's
-main (runtime/ml/mlsys.c) sets both. To confirm with a main that sets
-them. bdd says "Fatal error: out of memory": its tables do not fit the
-harness's two halves of 65,536 words.
+Before item 0, speed.sh linked tiny-ml's programs with
+TinyML_test.sh's main: no stack limits and halves of 65,536 words in
+tiny-cpu's 1 MB. maps took 426 million instructions (the collector at
+almost every allocation, two lists of 10,000 alive), bdd ran out of
+memory, and sieve crashed (`tiny-cpu: illegal instruction`), which
+showed a gap of tiny-ml's own (item 5).
 
 ## The items
 
-### 0. Measure fairly (speed.sh, tiny-cpu)
+### 0. Measure fairly (speed.sh, tiny-cpu): done (2026-12-05)
 
-- speed.sh's tiny-ml main as mlsys.c's: both stack limits set, and the
-  largest semispaces tiny-cpu's 1 MB of memory holds after the code
-  and the value stack, as tiny-os gives a process. sieve then says
-  "stack overflow" (or passes), maps measures the code.
-- `tiny-cpu -s`: the instructions a run executed, on stderr, as
-  `mini-5i -s` (about 5 lines; today `-prof` writes a file to sum).
-  speed.sh then prints a second table, tiny-ml's instructions against
-  mini-ml's, the numbers above, instead of the emulated milliseconds.
+- speed.sh links a tiny-ml program as tiny-os does (tiny/Buildfile's
+  LIBML): start, udivmod, libc, sys, the program, mlsys.o, the library,
+  end.s last. mlsys.c's main lays the memory out from the arguments'
+  place: the value stack after the program, with its limit, the
+  machine stack at the top with its own, the heap's halves between.
+- `tiny-cpu -m megabytes`: the memory's size (1 MB by default).
+  speed.sh runs with `-m 16`, as `tiny-lk -a 16` gives a program under
+  tiny-kernel; sieve's stack and bdd's tables need more than 1 MB.
+- `tiny-cpu -s`: the instructions that ran, on stderr, as `mini-5i -s`
+  (it was in TinyCPU.mli's "dropped:"). speed.sh prints the second
+  table above from it, and gives tiny-ml its own timeout (300 s: bdd
+  runs 2 minutes) and one run.
 
 ### 1. Array literals: `[| e1; e2 |]`
 
@@ -130,9 +136,25 @@ code (plan_tiny_twists.md's bar):
   (index arithmetic hoisted), which tiny-ml will not have. Probably no
   change, the gap recorded as the price of no optimizer.
 
+### 5. A deep recursion that does not allocate is not checked
+
+sieve's `interval` (`min :: interval (min + 1) max`) goes 40,000
+calls deep before its first allocation, on the way back. tiny-ml's
+code checks the two stacks only when it allocates (ml_alloc's
+`ml_vlimit` and `ml_slimit`, the cheap place), so this descent is never
+checked: in 1 MB the value stack (24 bytes a frame here) grew past
+the memory's top, tiny-cpu's addresses wrapped to 0 (CPU.addr), and
+it wrote over the code. A program must say "stack overflow", not run
+into its own code: a fundamental, as plan_tiny_fundamentals.md's.
+Candidates: a check at each function's entry (a compare and a branch,
+measured by the table above), or only in a function that calls
+itself before allocating, or tiny-cpu's addresses not wrapping
+(an error past the memory's end, which tiny-kernel's segments already
+give a process under the kernel). To decide with the author.
+
 ## Order
 
-0 first (the numbers of everything after depend on it; sieve and bdd
-run with it), then 2 and 2b (they turn rows of the table on), 1 as a
+0 is done (sieve and bdd run with it). Then 5 (a program that runs
+into its own code), 2 and 2b (they turn rows of the table on), 1 as a
 fundamental, 3 when the author decides, 4 last and only with its
 measures.

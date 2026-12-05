@@ -29,6 +29,7 @@
  * name of the image.
  *
  *     2^20, the top       the argument strings, each followed by a 0
+ *     (-m n: n * 2^20)
  *     sp + 8              argv[0] ... argv[n-1], their addresses, a 0
  *     sp + 4              argv: sp + 8
  *     sp, 8-aligned       argc: n
@@ -61,19 +62,22 @@
  * write and read).
  *
  * dropped:
- * mini-5i's -t, -s and -y are left out; they print each instruction as
- * it runs, the count and the speed, and each system call. A program on
- * tiny-cpu is watched through its output, or run under tiny-kernel
- * with its debug. With three calls there are no files, processes or
+ * mini-5i's -t and -y are left out; they print each instruction as it
+ * runs, and each system call. A program on tiny-cpu is watched through
+ * its output, or run under tiny-kernel with its debug. -s is kept, the
+ * count of the instructions that ran (without mini-5i's speed): how
+ * languages/ml/tests/speed.sh compares tiny-ml's code with mini-ml's. With three calls there are no files, processes or
  * clock, so a program that opens a file runs only on tiny-machine,
  * under the kernel. *)
 
 (* Loads the bytes of an image and runs it with its arguments, doing
  * its system calls here, and returns its exit status. With a profile,
- * each instruction run is counted into it (-prof). *)
+ * each instruction run is counted into it (-prof); when the bool is
+ * true, their number is said on stderr at the end (-s). *)
 val interpret :
   < Cap.stdin; Cap.stdout; Cap.stderr; .. > ->
-  TinyMachineCPU.profile option -> Common.blob -> string list -> int
+  TinyMachineCPU.profile option -> bool -> Common.blob ->
+  string list -> int
 
 (* main() is the program. It takes its arguments (its name first; -h
  * tells how), and it exits with the image's exit status. *)

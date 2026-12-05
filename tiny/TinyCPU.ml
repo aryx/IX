@@ -6,7 +6,8 @@
 module CPU = TinyMachineCPU
 module M = TinyLibMachine
 
-let usage = "usage: tiny-cpu [-l | -prof file] image [args...]"
+let usage =
+  "usage: tiny-cpu [-l | [-s] [-m megabytes] [-prof file]] image [args...]"
 
 (* What -h prints: what tiny-cpu does, and examples *)
 let help = usage ^ {|
@@ -25,6 +26,9 @@ In tiny/tests/TinyCPU_tests/, for example:
   tiny-cpu -prof p hello        runs it, and writes to p how many times
                                 each instruction ran, by its address, for
                                 tiny-prof
+  tiny-cpu -s hello             runs it, then says on stderr how many
+                                instructions ran: tiny-cpu: 9 instructions
+  tiny-cpu -m 16 prog           runs it in 16 MB of memory (1 by default)
 |}
 
 type caps = < Cap.stdin; Cap.stdout; Cap.stderr >
@@ -72,9 +76,11 @@ let put_args (m : CPU.machine) (args : string list) : unit =
   m.r.(M.sp) <- sp
 
 (* With -prof, every instruction is counted as a user's at base 0:
- * there is no kernel and no window here. *)
-let interpret caps (prof : CPU.profile option) (image : Common.blob)
-    (args : string list) : int =
+ * there is no kernel and no window here. With -s, the instructions that
+ * ran are said on stderr, as mini-5i -s says them. *)
+let interpret caps (prof : CPU.profile option) (count : bool)
+    (image : Common.blob) (args : string list) : int =
+  let n = ref 0 in
   let env : CPU.env = CPU.plain ~sys:(syscall caps) in
   let env =
     match prof with
@@ -83,12 +89,18 @@ let interpret caps (prof : CPU.profile option) (image : Common.blob)
   in
   let m : CPU.machine = CPU.boot image in
   put_args m args;
-  try
-    while true do
-      CPU.step env m
-    done;
-    0
-  with Exited n -> n
+  let status =
+    try
+      while true do
+        CPU.step env m;
+        incr n
+      done;
+      0
+    with Exited status -> incr n; status
+  in
+  if count then
+    Console.eprint caps (Printf.sprintf "tiny-cpu: %d instructions\n" !n);
+  status
 
 let main (caps : < caps; Cap.open_in; Cap.open_out; .. >)
     (argv : string array) : Exit.t =
@@ -103,14 +115,29 @@ let main (caps : < caps; Cap.open_in; Cap.open_out; .. >)
         Console.print caps
           (CPU.listing ~show:(fun _ -> None) ~origin:0 (image f));
         Exit.OK
-    | "-prof" :: out :: f :: rest ->
-        let p = CPU.profile () in
-        let status = interpret caps (Some p) (image f) (f :: rest) in
-        FS.write caps (Fpath.v out) (CPU.profile_lines p);
-        exited status
-    | f :: rest when f <> "" && f.[0] <> '-' ->
-        exited (interpret caps None (image f) (f :: rest))
-    | _ -> raise Usage
+    | _ ->
+        (* the options before the image: -s, -m n, -prof file *)
+        let count = ref false and prof = ref None in
+        let rec run = function
+          | "-s" :: rest -> count := true; run rest
+          | "-m" :: mb :: rest ->
+              (match int_of_string_opt mb with
+               | Some n when n >= 1 && n <= 1024 -> CPU.memsize := n lsl 20
+               | _ -> raise Usage);
+              run rest
+          | "-prof" :: out :: rest -> prof := Some out; run rest
+          | f :: rest when f <> "" && f.[0] <> '-' ->
+              let p = Option.map (fun _ -> CPU.profile ()) !prof in
+              let status =
+                interpret caps p !count (image f) (f :: rest) in
+              (match !prof, p with
+               | Some out, Some p ->
+                   FS.write caps (Fpath.v out) (CPU.profile_lines p)
+               | _ -> ());
+              exited status
+          | _ -> raise Usage
+        in
+        run args
   with
   | Usage -> Console.eprint caps (usage ^ "   (-h: how)\n"); Exit.Code 2
   | M.Error e | Sys_error e -> Exit.Err e

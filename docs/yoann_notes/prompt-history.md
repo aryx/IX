@@ -80286,3 +80286,87 @@ Claude also proposed `[@@allow "rule: reason"]` to keep accepted analysis report
 Claude ranked `[@@allow]` first, saying it would make recording reports unnecessary for anything already reviewed.
 Claude listed `[@@bounded]`, `[%%wire]`, `[@@twin]` and `[%here]` as lower-ranked ideas, with the extensions costing more than the attributes.
 Claude then committed the work in two parts, pushed both, and re-ran the self workflow after an apt mirror failure.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 07:48
+
+**Yoann:**
+
+> let's watch the CI
+
+**Claude (summary):**
+
+Claude agreed to watch both CI runs in the background and report back when they finished.
+Claude noted that the test-all run should take roughly 25 minutes to finish.
+Claude noted that the self run should take roughly 40 minutes to finish.
+Claude said it would report the outcome of each run once it completed.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 08:06
+
+**Yoann:**
+
+> ok
+
+**Claude (summary):**
+
+Claude said it would keep waiting for both background runs to finish.
+Claude also said it would report each job's result once both runs completed.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 08:27
+
+**Yoann:**
+
+> what were the other annotations ideas and [%xxx] extensions you thought about? and what is @@allow "reason" for ?
+
+**Claude (summary):**
+
+Claude listed six extension ideas, including `[@@no_raise]` and `[%%wire]`, plus several rejected ones.
+Claude explained that `[@@allow "rule: reason"]` replaces recording accepted reports in `bugs_ix.txt` with an in-code acceptance.
+Claude argued that recordings lose the reason, sit far from the code, and mix reviewed items with real bugs.
+Claude proposed putting the allow on the function, so analysis skips matching reports and flags stale ones.
+Claude noted the reason is mandatory, and mini-ml's `Annotations` already record attributes, so building it is cheap.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 08:31
+
+**Yoann:**
+
+> ok let's save those ideas in a plan document and then let's add the no_raise and allow annotation support (I guess it's mostly for mini-analyzer?)
+
+------------------------------------------------------------------------
+
+## 2026-12-05 08:32
+
+**Yoann:**
+
+> maybe for_testing can be removed and replace by this allow ?
+
+------------------------------------------------------------------------
+
+## 2026-12-05 08:32
+
+**Yoann:**
+
+> that can also specifiy what analysis (here -dead) it concerns ?
+
+------------------------------------------------------------------------
+
+## 2026-12-05 08:32
+
+**Yoann:**
+
+> ah yes, used_for_testing require some special code, make sense to keep then
+
+**Claude (summary):**
+
+Claude agreed to keep the `[@@for_testing]` annotation, since it needs special handling.
+Claude added an `[@@allow]` annotation parser that records each allow and rejects any without a reason.
+Claude created a shared filter module in analyzers/report/ and plugged it into the three reports.
+Claude wrote `[@@no_raise]` rules in exceptions.dl and added tests in exn/no_raise, dead/allow, and bugs/allow.
+Claude ran make test, which passed with 202 jobs and no failures, then started self-quick-mix.

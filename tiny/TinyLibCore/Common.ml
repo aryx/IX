@@ -5,6 +5,10 @@
 
 let ( ||| ) o default = match o with Some x -> x | None -> default
 
+(* options in sequence: let* x = e in body is None when e is, else body
+ * with its value *)
+let ( let* ) = Option.bind
+
 type blob = string
 
 (* similar to Failure (and failwith), but Failure is more for stdlib

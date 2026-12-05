@@ -72,7 +72,7 @@ let binop o =
        | '=' | '<' | '>' | '|' | '&' | '$' | '!' -> Some (4, false)
        | _ -> None)
 
-let is_op o = binop o <> None || is_prefix o
+let is_op o = binop o <> None || is_prefix o || o = "let*"
 
 (* C (a, b) is a constructor of two arguments, the tuple its parser saw *)
 let con_args c args untuple =
@@ -126,6 +126,15 @@ and stmt () =
       let bs = bindings () in
       expect (Lexer.KW "in");
       Tree.Let (r, bs, expr ())
+  (* let* p = e in b is ( let* ) e (fun p -> b), whatever let* is
+   * where it is written (Option.bind, Result.bind), as OCaml's *)
+  | Lexer.KW "let*" ->
+      advance ();
+      let p = pattern () in
+      expect (Lexer.KW "=");
+      let e = expr () in
+      expect (Lexer.KW "in");
+      Tree.App (Tree.var "let*", [ e; fun_of [ p ] (expr ()) ])
   | Lexer.KW "match" ->
       advance (); let e = expr () in expect (Lexer.KW "with");
       Tree.Match (e, cases ())
@@ -322,7 +331,8 @@ and simple () =
             | [] -> fail ()
             | fs -> Tree.With (e, fs, ref [], ref 0)))
   | Lexer.KW
-    ("let" | "match" | "try" | "fun" | "function" | "if" | "while" | "for")
+    ("let" | "let*" | "match" | "try" | "fun" | "function" | "if" | "while"
+    | "for")
     ->
       stmt ()
   | _ -> fail ()

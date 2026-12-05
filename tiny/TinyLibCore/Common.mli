@@ -1,6 +1,9 @@
 (* Common: a subset of lib_core/commons/'s module (see Stdlib.mli) *)
 val ( ||| ) : 'a option -> 'a -> 'a
 
+(* Options in sequence: Option.bind, as a binding operator *)
+val ( let* ) : 'a option -> ('a -> 'b option) -> 'b option
+
 (* bytes as a file holds them, not text (an object, an archive...) *)
 type blob = string
 

@@ -85,6 +85,9 @@ let lex (s : string) : (token * int) array =
            | Some k -> add (INT k)
            | None -> error (Printf.sprintf "line %d: bad integer %s" !line w));
           go j
+      (* let*, OCaml's binding operator: one token, a keyword's *)
+      | 'l' when i + 3 < n && String.sub s i 4 = "let*" ->
+          add (KW "let*"); go (i + 4)
       | c when lower c || c = '_' ->
           let j = span i in
           let w = String.sub s i (j - i) in

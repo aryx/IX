@@ -47,9 +47,9 @@ ml_lib $W/lib || { echo "FAIL the library: tiny-ml"; exit 1; }
 # (SLOW: tiny-cpu's seconds for a program, 60; more for tiny-cpu built
 # by mini-ml, whose code is slower: SLOW=300)
 T=$ROOT/languages/ml/tests/tiny
-# (and string_patterns.ml, mlpp's [%s] in tiny-ml, not among ocaml-light's
-# programs, which has no extensions)
-[ ${#progs[@]} = 0 ] && progs=($T/*.ml $ROOT/tiny/tests/TinyML_tests/string_patterns.ml)
+# (and string_patterns.ml and let_ops.ml, mlpp's [%s] and OCaml's let*
+# in tiny-ml, not among ocaml-light's programs, which has neither)
+[ ${#progs[@]} = 0 ] && progs=($T/*.ml $ROOT/tiny/tests/TinyML_tests/string_patterns.ml $ROOT/tiny/tests/TinyML_tests/let_ops.ml)
 # a program a job, all at once; its lines in $W/$b.log, printed after,
 # in the programs' order
 one() {

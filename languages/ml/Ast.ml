@@ -83,11 +83,6 @@ type ty =
   | Tusing of ty * span
 [@@deriving show]
 
-(* mlpp: a part of a [%s "prefix" ^ rest] pattern: a literal, or a
- * name, which is an int when annotated (line : int) *)
-type spart = Slit of string | Svar of string * bool
-[@@deriving show]
-
 (* a constructor's arguments are one pattern, a tuple for several, as
  * the parser can't tell C (a, b) from C p; Scope splits them *)
 (* pspan: where it is in the text, as an expression's espan: what
@@ -109,16 +104,16 @@ and pat =
   | Plabel of string * pattern
   (* | exception E -> in a match, which the parser rewrites *)
   | Pexception of pattern
-  (* mlpp: [%bits "..."], the extension's name, its payload *)
-  | Pextension of string * string * span
-  (* mlpp: [%s "prefix" ^ rest], a string's parts *)
-  | Pstring of spart list * span
+  (* mlpp: [%bits "..."], [%s "prefix" ^ rest]: the extension's name,
+   * its payload (an expression, as OCaml's), where it is. It is the
+   * only reason pattern and expr are one recursive group: before it,
+   * patterns stood on their own, declared before the expressions *)
+  | Pextension of string * expr * span
   (* mlpp: [%using: 'a show], a parameter without a name *)
   | Pusing of ty * span
-[@@deriving show]
 
 (* mlpp: espan, where a [%bits] clause's guard and body are *)
-type expr = { e : exp; eloc : loc; espan : span }
+and expr = { e : exp; eloc : loc; espan : span }
 
 and exp =
   | Eident of longid
@@ -145,11 +140,9 @@ and exp =
   | Elabel of string * expr
   (* M.(e) *)
   | Eopen of longid * expr
-  (* mlpp: [%bits "..."] *)
-  | Eextension of string * string * span
-  (* mlpp: [%list e || x <- xs; c], the extension's name and its payload,
-   * an expression; x <- xs, a generator in it *)
-  | Equote of string * expr * span
+  (* mlpp: [%bits "..."], [%list e || x <- xs; c]: the extension's name,
+   * its payload, where it is; x <- xs, a generator in a [%list] *)
+  | Eextension of string * expr * span
   | Egenerator of string * expr
 
 and binding = pattern * expr

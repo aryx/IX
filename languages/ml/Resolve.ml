@@ -246,7 +246,7 @@ and str_env path scope (items : Ast.structure) =
     | Pconstruct (_, Some p) | Pconstraint (p, _) | Plabel (_, p) | Pexception p -> pvars p
     | Precord fs -> List.concat_map (fun (_, p) -> pvars p) fs
     | Por (p, _) -> pvars p
-    | Pany | Pconst _ | Prange _ | Pconstruct (_, None) | Pextension _ | Pstring _ | Pusing _ -> []
+    | Pany | Pconst _ | Prange _ | Pconstruct (_, None) | Pextension _ | Pusing _ -> []
   in
   snd
     (List.fold_left (fun (scope, exports) (it : Ast.item) ->
@@ -570,8 +570,7 @@ let rec pattern env (want : ty option) (p : Ast.pattern) : pattern * (string * v
       (match q, type_labels t with Pvar v, (_ :: _ as ls) -> Hashtbl.replace var_labels v.vid ls | _ -> ());
       Pconstraint (q, ty), bs
   (* mlpp: *)
-  | Pextension (n, _, _) -> error p.ploc "[%%%s]: mlpp's, as a clause's whole pattern" n
-  | Pstring _ -> error p.ploc "[%%s]: mlpp's, in a clause's pattern"
+  | Pextension (n, _, _) -> error p.ploc "[%%%s]: mlpp's, in a clause's pattern" n
   (* mlpp: [%using: t], a dictionary without a name: the one mlpp gives it, by its place *)
   | Pusing (t, (a, _)) ->
       let ty = Tconstr (using_d, [ resolve env p.ploc t ]) and x = Printf.sprintf "_u%d" a in
@@ -817,7 +816,7 @@ let rec expr env (want : ty option) (x : Ast.expr) : expr =
   | Econstraint (e, t) -> let t = resolve env x.eloc t in mk (Econstraint (expr env (Some t) e, t))
   | Eassert e -> mk (Eassert (ex e))
   (* mlpp: *)
-  | Eextension (n, _, _) | Equote (n, _, _) -> error x.eloc "[%%%s]: mlpp's, mini-ml rewrites it before (CLI's parse)" n
+  | Eextension (n, _, _) -> error x.eloc "[%%%s]: mlpp's, mini-ml rewrites it before (CLI's parse)" n
   | Egenerator (v, _) -> error x.eloc "%s <- ...: a generator, in mlpp's [%%list]" v
 
 (* clauses: want_pat the type expected of their patterns, want of their results *)

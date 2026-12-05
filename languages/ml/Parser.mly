@@ -155,7 +155,8 @@ let bindings l = List.map (fun (p, e, _) -> (p, e)) l
 %token MODULE MUTABLE OF OPEN OR REC SIG STRUCT THEN TO TRUE TRY TYPE VAL WHEN WHILE WITH
 %token LPAREN RPAREN LBRACE RBRACE LBRACKET RBRACKET LBRACKETBAR BARRBRACKET
 /* mlpp: [% */
-%token LBRACKETPERCENT
+/* mlpp: [%name, its payload the grammar's */
+%token <string> EXTENSION
 /* an item's attribute, [@@name ...]: its name and its payload's words */
 %token <string> ATTRIBUTE
 /* the checked annotations of an expression (Annotations.mli) */
@@ -200,7 +201,7 @@ let bindings l = List.map (fun (p, e, _) -> (p, e)) l
 %right PREFIXOP
 /* what starts a constructor's argument, above prec_constant_constructor
  * (PREFIXOP is above already) */
-%nonassoc UIDENT LIDENT LPAREN LBRACKET LBRACKETBAR LBRACKETPERCENT LBRACE
+%nonassoc UIDENT LIDENT LPAREN LBRACKET LBRACKETBAR EXTENSION LBRACE
           BEGIN INT INT32 INT64 FLOAT CHAR STRING TRUE FALSE
 
 %start implementation interface
@@ -350,8 +351,7 @@ simple_expr:
   | LBRACKETBAR expr_semi_list SEMI? BARRBRACKET { mkexp $sloc (Earray (List.rev $2)) }
   | LBRACKETBAR BARRBRACKET { mkexp $sloc (Earray []) }
   /* mlpp: */
-  | LBRACKETPERCENT LIDENT seq_expr RBRACKET
-      { mkexp $sloc (match $3.e with Econst (String s) -> Eextension ($2, s, span $sloc) | _ -> Equote ($2, $3, span $sloc)) }
+  | EXTENSION seq_expr RBRACKET { mkexp $sloc (Eextension ($1, $2, span $sloc)) }
   | simple_expr DOT label_longident { mkexp $sloc (Efield ($1, $3)) }
   /* M.(e): M's names in e */
   | mod_longident DOT LPAREN seq_expr RPAREN { mkexp $sloc (Eopen ($1, $4)) }
@@ -452,27 +452,12 @@ simple_pattern:
   | LPAREN pattern RPAREN
       { match $2.p with
         | Pextension (n, s, _) -> mkpat $sloc (Pextension (n, s, span $sloc))
-        | Pstring (ps, _) -> mkpat $sloc (Pstring (ps, span $sloc))
         | _ -> $2 }
   | LPAREN pattern COLON core_type RPAREN { mkpat $sloc (Pconstraint ($2, $4)) }
   | LBRACKET pattern_semi_list SEMI? RBRACKET { mkpatlist $sloc (List.rev $2) }
   /* mlpp: */
-  /* [%bits "..."]; [%s "prefix" ^ rest], parts joined by ^ */
-  | LBRACKETPERCENT LIDENT string_parts RBRACKET
-      { match $2, $3 with
-        | "s", ps -> mkpat $sloc (Pstring (ps, span $sloc))
-        | n, [ Slit s ] -> mkpat $sloc (Pextension (n, s, span $sloc))
-        | _ -> raise Parsing.Parse_error }
-  | LBRACKETPERCENT LIDENT COLON core_type RBRACKET { if $2 <> "using" then raise Parsing.Parse_error; mkpat $sloc (Pusing ($4, span $sloc)) }
-;
-string_parts:
-  | string_part { [ $1 ] }
-  | string_part INFIXOP1 string_parts { if $2 <> "^" then raise Parsing.Parse_error; $1 :: $3 }
-;
-string_part:
-  | STRING { Slit $1 }
-  | LIDENT { Svar ($1, false) }
-  | LPAREN LIDENT COLON LIDENT RPAREN { if $4 <> "int" then raise Parsing.Parse_error; Svar ($2, true) }
+  | EXTENSION seq_expr RBRACKET { mkpat $sloc (Pextension ($1, $2, span $sloc)) }
+  | EXTENSION COLON core_type RBRACKET { if $1 <> "using" then raise Parsing.Parse_error; mkpat $sloc (Pusing ($3, span $sloc)) }
 ;
 pattern_comma_list:
   | pattern_comma_list COMMA pattern { $3 :: $1 }
@@ -508,7 +493,7 @@ type_kind:
   | EQUAL BAR constructor_declarations { (Variant $3, None) }
   | EQUAL LBRACE label_declarations SEMI? RBRACE { (Record (List.rev $3), None) }
   /* mlpp: type t = [%mli], the .mli's definition */
-  | EQUAL LBRACKETPERCENT LIDENT RBRACKET { if $3 <> "mli" then raise Parsing.Parse_error; (Hole, None) }
+  | EQUAL EXTENSION RBRACKET { if $2 <> "mli" then raise Parsing.Parse_error; (Hole, None) }
   | EQUAL core_type { (Abstract, Some $2) }
   | EQUAL core_type EQUAL BAR? constructor_declarations { (Variant $5, Some $2) }
   | EQUAL core_type EQUAL LBRACE label_declarations SEMI? RBRACE { (Record (List.rev $5), Some $2) }
@@ -560,7 +545,7 @@ simple_core_type:
   | LPAREN core_type RPAREN { $2 }
   | LESS separated_list(SEMI, object_field) GREATER { Tconstr ([ "< .. >" ], List.concat $2) }
   /* mlpp: */
-  | LBRACKETPERCENT LIDENT COLON core_type RBRACKET { if $2 <> "using" then raise Parsing.Parse_error; Tusing ($4, span $sloc) }
+  | EXTENSION COLON core_type RBRACKET { if $1 <> "using" then raise Parsing.Parse_error; Tusing ($3, span $sloc) }
 ;
 /* < Cap.stdout; caps; .. >: an object type's methods or the types it
  * includes, and the others (..); all object types are one (Scope), its

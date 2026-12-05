@@ -81,8 +81,9 @@ rule token = parse
   | "{" { LBRACE } | "}" { RBRACE }
   | "[" { LBRACKET } | "]" { RBRACKET }
   | "[|" { LBRACKETBAR } | "|]" { BARRBRACKET }
-  (* mlpp: [%bits "..."] *)
-  | "[%" { LBRACKETPERCENT }
+  (* mlpp: [%bits "..."], [%s ...], [%list ...], [%using: t], [%mli]:
+   * [% and the name one token, the payload the grammar's, as OCaml's *)
+  | "[%" (lowercase identchar* as name) { EXTENSION name }
   (* an item's attribute, [@@deriving show], [@@tailrec], [@@raise
    * Sys_error]: one token, its name and its payload's words (a string's
    * without its quotes), the name one mini-ml knows (Annotations.known).

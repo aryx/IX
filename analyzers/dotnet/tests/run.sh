@@ -43,13 +43,15 @@ fail() { echo "FAIL $*"; failures=$((failures + 1)); }
 # assemblies, and a skip left its make card without them. Else the test
 # is skipped.
 parser() {
-  [ -f _mk/7/$1/Parser.ml ] && return
+  # (made since the grammar and the lexer last changed: an older one
+  # is another front end's)
+  [ _mk/7/$1/Parser.ml -nt $1/Parser.mly ] && [ _mk/7/$1/Lexer.ml -nt $1/Lexer.mll ] && return
   if [ -n "$build" ]; then
     (cd $1 && MINI=mini- PATH=$PWD/../../bin:$PATH mini-mk B=../../_mk/7 \
        ../../_mk/7/$1/Parser.ml ../../_mk/7/$1/Lexer.ml > $W/parser.log 2>&1) ||
       { echo "FAIL $1's parser and lexer by mini-mk"; tail -3 $W/parser.log; exit 1; }
   else
-    echo "skipped: _mk/7/$1/Parser.ml not built (mini-mk in $1)"; exit 0
+    echo "skipped: _mk/7/$1/Parser.ml not built, or older than its grammar (mini-mk in $1)"; exit 0
   fi
 }
 parser languages/c

@@ -124,10 +124,31 @@ let mentions text (a, b) x =
 
 let lets binds = if binds = [] then "" else "let " ^ String.concat " and " (List.map (fun (x, e) -> x ^ " = " ^ e) binds) ^ " in "
 
+(* [%bits "..."]'s payload, a string *)
+let bits_payload (e : Ast.expr) line =
+  match e.e with
+  | Econst (String s) -> s
+  | _ -> error line "[%%bits]: a string expected"
+
+(* a part of [%s "prefix" ^ rest]: a literal, or a name, an int when
+ * annotated (line : int) *)
+type spart = Slit of string | Svar of string * bool
+
+(* [%s]'s payload: parts joined by ^ *)
+let string_parts (e : Ast.expr) line : spart list =
+  let rec parts (e : Ast.expr) =
+    match e.e with
+    | Eapply ({ e = Eident [ "^" ]; _ }, [ a; b ]) -> parts a @ parts b
+    | Econst (String s) -> [ Slit s ]
+    | Eident [ x ] when x.[0] >= 'a' && x.[0] <= 'z' || x.[0] = '_' -> [ Svar (x, false) ]
+    | Econstraint ({ e = Eident [ x ]; _ }, Tconstr ([ "int" ], [])) -> [ Svar (x, true) ]
+    | _ -> error line "[%%s]: literals and names joined by ^ expected, a name (x : int) for a number" in
+  parts e
+
 (* | [%bits "..."] when g -> body, as
  * | __bits when <tests> && (let <g's fields> in (g)) -> let <body's> in body *)
 let bits_clause file text (payload, line, (a, _)) (guard : Ast.expr option) (body : Ast.expr) =
-  let tests, binds = try Bits.pattern payload "__bits" with Bits.Error m -> error line "[%%bits]: %s" m in
+  let tests, binds = try Bits.pattern (bits_payload payload line) "__bits" with Bits.Error m -> error line "[%%bits]: %s" m in
   let used span = List.filter (fun (x, _) -> mentions text span x) binds in
   let tests = if tests = "" then [] else [ tests ] in
   let pieces =
@@ -146,9 +167,9 @@ let bits_clause file text (payload, line, (a, _)) (guard : Ast.expr option) (bod
  * (n : int) must be a number, read by int_of_string_opt. Nothing is
  * tried again, as a regular expression's search would, so that the
  * cost of a match is a scan of the string at most. *)
-let cutter line (ps : Ast.spart list) : string =
+let cutter line (ps : spart list) : string =
   let sprintf = Printf.sprintf in
-  let names = List.filter_map (function Ast.Svar (x, _) -> Some x | Slit _ -> None) ps in
+  let names = List.filter_map (function Svar (x, _) -> Some x | Slit _ -> None) ps in
   let result =
     match names with [] -> "Some ()" | [ x ] -> "Some " ^ x | xs -> "Some (" ^ String.concat ", " xs ^ ")" in
   let ats = ref false and finds = ref false and k = ref 0 in
@@ -158,7 +179,7 @@ let cutter line (ps : Ast.spart list) : string =
     else sprintf "(let %s = %s in %s)" x sub rest in
   (* pos: where the next part starts; pending: a name, waiting for where
    * it ends, and where it starts *)
-  let rec go (ps : Ast.spart list) pos pending =
+  let rec go (ps : spart list) pos pending =
     match ps, pending with
     | [], None -> sprintf "(if %s = __n then %s else None)" pos result
     | [], Some (x, start) -> bind x start "__n" result
@@ -191,8 +212,8 @@ let cutter line (ps : Ast.spart list) : string =
  * again for the body, which a guard cannot give its names to *)
 let string_clause text (p : Ast.pattern) found (guard : Ast.expr option) (body : Ast.expr) inside =
   let each =
-    List.map (fun ((ps : Ast.spart list), (a, b)) ->
-      let names = List.filter_map (function Ast.Svar (x, _) -> Some x | Slit _ -> None) ps in
+    List.map (fun ((ps : spart list), (a, b)) ->
+      let names = List.filter_map (function Svar (x, _) -> Some x | Slit _ -> None) ps in
       (Printf.sprintf "__s%d" a, cutter p.ploc ps, names, (a, b))) found in
   (* the names a stretch uses, the others _ *)
   let tuple span names =
@@ -290,7 +311,6 @@ let types file mli (ds : Ast.type_decl list) =
 let rec no_bits (p : Ast.pattern) =
   match p.p with
   | Pextension (n, _, _) -> error p.ploc "[%%%s]: only as a clause's whole pattern" n
-  | Pstring _ -> error p.ploc "[%%s]: only in a clause's pattern"
   | Pusing _ -> ()
   | Palias (p, _) | Pconstruct (_, Some p) | Pconstraint (p, _) | Plabel (_, p) | Pexception p -> no_bits p
   | Ptuple ps -> List.iter no_bits ps
@@ -299,9 +319,9 @@ let rec no_bits (p : Ast.pattern) =
   | Pany | Pvar _ | Pconst _ | Prange _ | Pconstruct (_, None) -> ()
 
 (* the [%s] in a clause's pattern, and where they are *)
-let rec strings (p : Ast.pattern) : (Ast.spart list * Ast.span) list =
+let rec strings (p : Ast.pattern) : (spart list * Ast.span) list =
   match p.p with
-  | Pstring (ps, span) -> [ (ps, span) ]
+  | Pextension ("s", payload, span) -> [ (string_parts payload p.ploc, span) ]
   | Palias (p, _) | Pconstruct (_, Some p) | Pconstraint (p, _) | Plabel (_, p) | Pexception p -> strings p
   | Ptuple ps -> List.concat_map strings ps
   | Precord fs -> List.concat_map (fun (_, p) -> strings p) fs
@@ -350,9 +370,10 @@ let rec expr file text (e : Ast.expr) =
   let exs = List.concat_map (expr file text) in
   match e.e with
   | Eextension ("bits", payload, span) ->
-      [ (fst span, snd span, [ Gen (try Bits.expr payload with Bits.Error m -> error e.eloc "[%%bits]: %s" m) ]) ]
-  | Equote ("list", payload, span) -> [ comprehension file text e payload span ]
-  | Eextension (n, _, _) | Equote (n, _, _) -> error e.eloc "[%%%s]: not one of mlpp's" n
+      let s = bits_payload payload e.eloc in
+      [ (fst span, snd span, [ Gen (try Bits.expr s with Bits.Error m -> error e.eloc "[%%bits]: %s" m) ]) ]
+  | Eextension ("list", payload, span) -> [ comprehension file text e payload span ]
+  | Eextension (n, _, _) -> error e.eloc "[%%%s]: not one of mlpp's" n
   | Egenerator (x, _) -> error e.eloc "%s <- ...: a generator, only in a [%%list]" x
   | Eident _ | Econst _ -> []
   | Elet (_, bs, b) -> List.iter (fun (p, _) -> no_bits p) bs; exs (List.map snd bs @ [ b ])
@@ -454,7 +475,7 @@ let classes ~file text (tree : Ast.source) (dicts : (Ast.span * string) list) =
     | Ptuple ps -> List.iter pattern ps
     | Precord fs -> List.iter (fun (_, p) -> pattern p) fs
     | Por (a, b) -> pattern a; pattern b
-    | Pany | Pvar _ | Pconst _ | Prange _ | Pconstruct (_, None) | Pextension _ | Pstring _ -> ()
+    | Pany | Pvar _ | Pconst _ | Prange _ | Pconstruct (_, None) | Pextension _ -> ()
   in
   (* arg: an argument, in parentheses with its dictionaries *)
   let rec expr arg (e : Ast.expr) =
@@ -475,7 +496,7 @@ let classes ~file text (tree : Ast.source) (dicts : (Ast.span * string) list) =
         ex b;
         close (snd b.espan) "))"
     | Eapply (f, args) -> ex f; List.iter (expr true) args
-    | Econst _ | Eextension _ -> ()
+    | Econst _ -> ()
     | Elet (_, bs, b) -> List.iter (fun (p, e) -> pattern p; ex e) bs; ex b
     | Efunction cs -> cases cs
     | Ematch (e, cs) | Etry (e, cs) -> ex e; cases cs
@@ -484,7 +505,7 @@ let classes ~file text (tree : Ast.source) (dicts : (Ast.span * string) list) =
     | Erecord fs -> exs (List.map snd fs)
     | Ewith (e, fs) -> exs (e :: List.map snd fs)
     | Econstraint (e, t) -> ex e; ty t
-    | Efield (e, _) | Eassert e | Elabel (_, e) | Eopen (_, e) | Equote (_, e, _) | Egenerator (_, e) -> ex e
+    | Efield (e, _) | Eassert e | Elabel (_, e) | Eopen (_, e) | Eextension (_, e, _) | Egenerator (_, e) -> ex e
     | Esetfield (a, _, b) | Eseq (a, b) | Ewhile (a, b) -> exs [ a; b ]
     | Eif (c, a, b) -> exs (c :: a :: Option.to_list b)
     | Efor (_, a, b, _, body) -> exs [ a; b; body ]

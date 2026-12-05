@@ -24,11 +24,11 @@ let tree (found : (int, category) Hashtbl.t) (base : int) (items : structure) : 
     | Precord l -> List.fold_left (fun (env : env) ((_, q) : longid * pattern) -> pattern c env q) env l
     | Por (a, b) -> pattern c (pattern c env a) b
     | Pconstruct (_, Some q) | Pconstraint (q, _) | Pexception q -> pattern c env q
-    | Pany | Pconst _ | Prange _ | Pconstruct (_, None) | Pextension _ | Pstring _ | Pusing _ -> env in
+    | Pany | Pconst _ | Prange _ | Pconstruct (_, None) | Pextension _ | Pusing _ -> env in
   let rec expr (env : env) (e : expr) : unit =
     match e.e with
     | Eident [ x ] -> (match List.assoc_opt x env with Some c -> mark (fst e.espan) c | None -> ())
-    | Eident _ | Econst _ | Econstruct (_, None) | Eextension _ -> ()
+    | Eident _ | Econst _ | Econstruct (_, None) -> ()
     | Elet (rec_flag, bindings, body) ->
         let inside = List.fold_left (fun (env : env) ((p, _) : binding) -> pattern Highlight_code.Local env p) env bindings in
         List.iter (fun ((_, v) : binding) -> expr (if rec_flag = Rec then inside else env) v) bindings;
@@ -51,7 +51,7 @@ let tree (found : (int, category) Hashtbl.t) (base : int) (items : structure) : 
     | Eif (c, a, None) -> expr env c; expr env a
     | Eif (c, a, Some b) -> expr env c; expr env a; expr env b
     | Eseq (a, b) | Ewhile (a, b) -> expr env a; expr env b
-    | Econstruct (_, Some v) | Econstraint (v, _) | Eassert v | Elabel (_, v) | Eopen (_, v) | Equote (_, v, _) | Egenerator (_, v) ->
+    | Econstruct (_, Some v) | Econstraint (v, _) | Eassert v | Elabel (_, v) | Eopen (_, v) | Eextension (_, v, _) | Egenerator (_, v) ->
         expr env v
   and clause (c : category) (env : env) ((p, guard, body) : case) : unit =
     let env = pattern c env p in

@@ -555,11 +555,13 @@ Scala's `CanEqual` refuses a comparison that makes no sense. OCaml's
 polymorphic `=` type-checks at every type, then raises on a closure
 and compares an abstract type's representation (a `Hashtbl.t`, a
 `Regex.t`). `Prelude`'s `eq` avoids that only where `open Prelude`
-is. A warning in mini-ml, "`=` at a type holding a function or an
-abstract type", is cheap if Typing knows the type at the use. If not,
-it is a rule in `analyzers/datalog/`. First, as for every analysis
-(`plan_bug_analyses.md`), look for a past bug of the kind: without
-one it is not worth it.
+is. Rather than a warning in mini-ml, it is an analysis:
+`plan_bug_analyses.md`'s A15. mini-analyze has the types and the
+objects, so it finds a closure even deep in a record or through a
+generic function, which a warning at `=` would not see. The abstract
+half is left out there: too many comparisons on abstract types are
+right. First, as for every analysis, a past bug of the kind must be
+found: without one it is not worth it.
 
 ### Not worth a construct, by this round
 
@@ -587,7 +589,8 @@ one it is not worth it.
 If they are wanted:
 
 - **Round two's candidates** (4 to 7, above): a `Flags` module,
-  `[%s]` string patterns, `private` abbreviations, a check on `=`;
+  `[%s]` string patterns, `private` abbreviations, a check on `=`
+  (`plan_bug_analyses.md`'s A15);
   none begun.
 
 - **`[%bytes "..."]` in mlpp** (candidate 1): designed here, read

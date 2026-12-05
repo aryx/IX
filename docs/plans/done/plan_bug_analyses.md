@@ -884,6 +884,57 @@ lines of Closure_facts), 20 of rules beside exceptions.dl's, a toy
 test. Not written:
 proposed after the plan closed.
 
+### A15. A closure compared by `=` (proposed 2026-12-05)
+
+From `plan_ml_features.md`'s candidate 7, a check on `=` (Scala 3's
+multiversal equality, `CanEqual`). The author asked whether
+mini-analyze could do it, rather than a warning in mini-ml.
+
+**The bug:** OCaml's structural comparison (`=`, `<>`, `compare`, `<`
+and the others) accepts any type, then raises `Invalid_argument
+"compare: functional value"` when it meets a closure, whether at the
+top or deep in a record. It also compares an abstract type's
+representation, a `Hashtbl.t`'s internal state for example.
+
+**Re-finds:** none known. As for every analysis here, the history must
+show such a bug first (`docs/plans/bugs/`, `git log`); without one, A15
+is not worth writing.
+
+**The types are there:** since 2026-11-02, `mini-ml -facts` keeps
+Typing's types (`Typing.keep`). `vtype` and `htype` give a variable's
+and an object's type head, `->` for a function, and `vfull` and
+`hfull` give the whole type when it has no type variable (FACTS.md,
+"Types").
+
+**The facts, about 5 lines:** Closure_facts already writes
+`phys_compare` and `compared` for `%eq` and `%noteq` (`==`, `!=`). The
+same for `%equal`, `%notequal`, `%compare`, `%lessthan` and the others
+gives `struct_compare(I, F, Op)`, `compared` reused. `=` reaches them as
+a primitive: Stdlib.mli declares `external (=) : 'a -> 'a -> bool =
+"%equal"`.
+
+**The rule** (`bugs/structeq.dl`, about 10 lines): from each side of a
+comparison, by `pts` and then `fpts` through fields, an object whose
+`htype` is `->`. It follows the objects, not the declared types: a
+closure in a record's field, or one passed through a generic `'a`
+function, is found as well. The comparison raises then, so a report is
+a bug unless its path never runs. `List.mem`, `List.assoc` and
+`Hashtbl.find` compare too. Models already models them at each caller's
+site, and says they may raise `Invalid_argument` for a functional value.
+The rule joins those calls as well, so the caller's own objects are
+used, not the single `'a` inside List.
+
+**Not done, the abstract half:** `=` at a type abstract in the unit's
+view. There `vtype` is absent, the same as for a type variable, so it
+would need a new fact from Typing. It would also report many comparisons
+that are right (`Fpath.t` is a string). What makes such a comparison
+wrong (a closure inside, a table's state) is its representation, which
+the objects' `hfull` already shows.
+
+**Cost:** 5 lines of facts, about 10 of rules, 20 of report
+(`Bugs_report`); the toy test `analyzers/tests/bugs/<commit>/` once a
+past bug is found, or a toy of its own. Not written.
+
 ## C
 
 The C bugs are mostly hardware (device registers, the boards, the
@@ -933,6 +984,7 @@ reproduction.
 | 12 | A11 layout, evaluation order | A12's tree: `expr`, `child`, `pos`, `leading` | 80 | 1 | layout done; evaluation order needs purity |
 | 13 | A7 unused variables (fields: `-dead`'s) | `bound_var`, `read`, `underscore` | 40 | 0 | the compilers' (OCaml's 26 and 27); done as an exercise, checked against OCaml |
 | 14 | A13 a recursion that takes nothing | `branch`, returned constants | 250 | 1 | proposed 2026-11-06, a18dbc6d its test |
+| 15 | A15 a closure compared by `=` | `struct_compare` (`compared` reused) | 35 | 0 | proposed 2026-12-05; a past bug to find first |
 
 These estimates come from reading the existing rule files (`bugs/pointers.dl` is
 53 lines and `exceptions.dl` 100) and are not measured. The counts of

@@ -94,6 +94,9 @@
  (public_name tiny-vcs)
  (package ix)
  (modules TinyVCS)
+ ; mlpp's [%s] patterns: the workspace's mini-ml first
+ (preprocess (action (run %{bin:mini-ml} -pp %{input-file})))
+ (preprocessor_deps (source_tree .))
  (libraries ix_core unix caps ix_crypto tiny_lib_system))
 
 ;*****************************************************************************

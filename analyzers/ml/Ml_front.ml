@@ -160,13 +160,25 @@ let find (caps : < Cap.open_in; Cap.readdir; .. >) (dirs : Fpath.t list) (name :
         names)
     dirs
 
+(* whether a text has a construct tiny-ml rewrites as mlpp does: a [%s]
+ * pattern or a type t = [%mli]; it looks even in a string or a comment,
+ * where mlpp then finds nothing to rewrite *)
+let tiny_ml_constructs (text : string) : bool =
+  let has sub =
+    let n = String.length text and m = String.length sub in
+    let rec at i = i + m <= n && (String.sub text i m = sub || at (i + 1)) in
+    at 0 in
+  has "[%s " || has "[%mli]"
+
 (* a tree, and the text it was parsed from: mlpp's when it rewrote it *)
 let parsed (caps : < Cap.open_in; .. >) (f : string) (text : string) : (Ast.source * string, string) result =
   match parse f text with
   | Error m -> Error m
-  (* (on a flat library, t-IX's: no mlpp, as tiny-ml, which leaves out
-   * attributes, [@@deriving show] too: TinyShell.ml's show_cmd) *)
-  | Ok tree when !flat_dir <> None -> Ok (tree, text)
+  (* (on a flat library, t-IX's: mlpp only for what tiny-ml rewrites too,
+   * [%s] and [%mli] (TinyML/Pp.mli); tiny-ml leaves out attributes,
+   * [@@deriving show] too: TinyShell.ml's show_cmd) *)
+  | Ok tree when !flat_dir <> None && not (tiny_ml_constructs text) ->
+      Ok (tree, text)
   | Ok tree -> rewritten caps f text tree
 
 (* (see Ml_front.mli; the loader's) *)

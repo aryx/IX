@@ -125,32 +125,30 @@ let headers s =
            else acc),
         "" in
   let lines, rest = go 0 [] in
-  List.map (fun l -> String_.cut ' ' l ||| (l, "")) lines, rest
+  List.map (function [%s k ^ " " ^ v] -> k, v | l -> l, "") lines, rest
 
 let decode s =
-  let nl =
-    match String.index_opt s '\n' with Some i -> i | None -> error "bad object"
-  in
-  let body = String.sub s (nl + 1) (String.length s - nl - 1) in
+  let kind, body =
+    match s with [%s k ^ "\n" ^ b] -> k, b | _ -> error "bad object" in
   let all k hs =
     List.filter_map (fun (k', v) -> if k = k' then Some v else None) hs
   in
   let one k hs =
     match all k hs with v :: _ -> v | [] -> error ("bad object: no " ^ k)
   in
-  match String.sub s 0 nl with
+  match kind with
   | "blob" -> Blob body
   | "tree" ->
       let entry l =
-        match String.split_on_char ' ' l with
-        | "c" :: t :: b :: o :: th :: name ->
+        match l with
+        | [%s "c " ^ t ^ " " ^ b ^ " " ^ o ^ " " ^ th ^ " " ^ name] ->
             let opt = function "-" -> None | h -> Some (Sha1.of_hex h) in
-            String.concat " " name,
+            name,
             Conflict { text = Sha1.of_hex t; base = opt b; ours = opt o;
                        theirs = opt th }
-        | k :: h :: name ->
+        | [%s k ^ " " ^ h ^ " " ^ name] ->
             let h = Sha1.of_hex h in
-            String.concat " " name,
+            name,
             (match k with
              | "f" -> File h
              | "x" -> Exec h
@@ -171,9 +169,9 @@ let decode s =
                    | p :: _ -> Some (Sha1.of_hex p) | [] -> None);
            odate = int_of_string (one "date" hs);
            what = one "what" hs; current = one "current" hs;
-           branches = List.map (fun v -> match String_.cut ' ' v with
-             | Some (hex, name) -> name, Sha1.of_hex hex
-             | None -> error "bad op") (all "branch" hs) }
+           branches = List.map (function
+             | [%s hex ^ " " ^ name] -> name, Sha1.of_hex hex
+             | _ -> error "bad op") (all "branch" hs) }
   | k -> error ("bad object kind " ^ k)
 
 (*****************************************************************************)
@@ -219,9 +217,8 @@ let load (caps : < caps; .. >) (root : Fpath.t) : repo =
   let rec go pos =
     if pos < String.length s then
       let nl = String.index_from s pos '\n' in
-      match String.split_on_char ' ' (String.sub s pos (nl - pos)) with
-      | [ h; n ] ->
-          let n = int_of_string n in
+      match String.sub s pos (nl - pos) with
+      | [%s h ^ " " ^ (n : int)] ->
           Hashtbl.replace r.index (Sha1.of_hex h) (String.sub s (nl + 1) n);
           go (nl + 1 + n)
       | _ -> error "corrupt store" in
@@ -310,10 +307,9 @@ let ignored caps (root : Fpath.t) : (string -> bool) =
   in
   fun name ->
     name.[0] = '.'
-    || List.exists (fun p ->
-         if String.length p > 1 && p.[0] = '*' then
-           Filename.check_suffix name (String_.drop_prefix p 1)
-         else p = name) pats
+    || List.exists (function
+         | [%s "*" ^ ext] when ext <> "" -> Filename.check_suffix name ext
+         | p -> p = name) pats
 
 (* the work tree as a tree, its blobs written; a conflicted file whose
  * text still has the markers stays a conflict *)
@@ -697,8 +693,7 @@ let rec copy (src : repo) (dst : repo) (h : hash) : unit =
 (*****************************************************************************)
 
 let short h = String.sub (hex h) 0 10
-let first_line s =
-  match String.index_opt s '\n' with Some i -> String.sub s 0 i | None -> s
+let first_line = function [%s l ^ "\n" ^ _rest] -> l | s -> s
 
 (* (up by the text: Fpath.parent would end the root with a /, which
  * push records) *)

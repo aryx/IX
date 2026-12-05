@@ -13,7 +13,7 @@
         { at: 'def:library', weight: 1 },
       ],
     },
-    'Ml_front.ml': { digest: '62969f57fab3',
+    'Ml_front.ml': { digest: '06f71da61583',
       summary: 'Each unit parsed, resolved and typed as mini-ml does, its facts written; the library loaded by need.',
       important: [
         { at: 'def:program', say: "the program's units, then those they name", weight: 3 },

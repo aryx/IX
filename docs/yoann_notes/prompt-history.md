@@ -80195,3 +80195,94 @@ Claude noted that rule requires `make test` to pass before every commit, and tha
 Claude pointed out that `loc.py` is real code and the header comments are read by checks like `-comments`.
 Claude then ran `make test` now and found one failing check, `-caps` on m-ix.
 Claude said it was pulling the log for that failing check next.
+
+------------------------------------------------------------------------
+
+## 2026-12-04 14:29
+
+**Yoann:**
+
+> both the test-all CI and self.yml workflow are failing in CI
+
+**Claude (summary):**
+
+Claude traced the test-long failure to t6's check target, where user program sizes and a trap address had changed.
+Claude found the C programs had grown by 868 to 3,352 bytes, so the change was not a fixed header.
+Claude found that t6 stopping make in CI hid the later test-long commands and their failures.
+Claude ran those hidden commands locally and found make check had its own failures, including 60 new -dead reports.
+Claude confirmed these failures were real, since the tree held only its change and another session's TinyUtilities.ml.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 07:04
+
+**Yoann:**
+
+> let's commit and push the CI fix
+
+**Claude (summary):**
+
+Claude started by running `make test`, since the tests must pass before any commit.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 07:12
+
+**Yoann:**
+
+> what's next?
+
+**Claude (summary):**
+
+Claude recommended getting test-all green by first reading the 60 `-dead` reports before recording them.
+Claude suspected 47 of them, mostly in `languages/dotnet/CLI.ml` and its `Machine.ml`, come from the known `-dead` union blind spot.
+If so, Claude said the fix belongs in the analyzer, and recording those reports would hide the problem.
+The roughly 25 reports in mini-pim were judged more likely real, since pim was only added to the build on Nov 28.
+Claude also proposed recording the remaining `-bugs`, `-exn` and `-comments` reports as-is, then pushing and watching CI.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 07:13
+
+**Yoann:**
+
+> yes
+
+------------------------------------------------------------------------
+
+## 2026-12-05 07:22
+
+**Yoann:**
+
+> I think we had a @@for_testing or something for that purpose; are we analyzing the testing code? do we have some .manifest for those test programs so we can explore them but still mark them as special test code that matters just for the dead code analysis and to confirm the @@for_testing annot on certain functions
+
+**Claude (summary):**
+
+Claude said it would check whether the `@@for_testing` annotation exists and whether test code gets analyzed.
+Claude had not yet found the annotation or confirmed how tests are handled when it answered.
+The reply was only a short acknowledgment, with no results or recommendations yet.
+Yoann then chose option A: moving test-only helpers that carry `@@for_testing` into a tests/ directory.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 07:31
+
+**Yoann:**
+
+> let's do A. Maybe some of those @for_testing functions could be moved to code under tests/ if they are test-only helpers
+
+------------------------------------------------------------------------
+
+## 2026-12-05 07:33
+
+**Yoann:**
+
+> what are other @@ annotations we could design? independently of this @@for_testing? or extensions like %mli, that would be useful to make the code clearer, safer, and/or shorter
+
+**Claude (summary):**
+
+Claude recommended a `[@@no_raise]` attribute on functions, checked by `-exn`, to catch escaping exceptions at function boundaries.
+Claude also proposed `[@@allow "rule: reason"]` to keep accepted analysis reports beside the code, replacing the `bugs_ix.txt` and `dead_ix.txt` lines.
+Claude ranked `[@@allow]` first, saying it would make recording reports unnecessary for anything already reviewed.
+Claude listed `[@@bounded]`, `[%%wire]`, `[@@twin]` and `[%here]` as lower-ranked ideas, with the extensions costing more than the attributes.
+Claude then committed the work in two parts, pushed both, and re-ran the self workflow after an apt mirror failure.

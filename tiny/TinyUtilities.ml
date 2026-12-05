@@ -2,16 +2,14 @@
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
  * testing:
- * The test (tests/TinyUtilities_test.sh) runs each utility and its
+ * tests/TinyUtilities_test.sh runs each utility and its
  * twin, mini-wc, mini-xd..., on the same arguments, and compares what
  * they print and their exit status: the twins' output is kept where it
  * costs nothing.
  *)
 module TSys = TinyLibSystem
 module Regex = TinyLibRegex (* grep's patterns *)
-open Common (* for |||, an option's value or a default *)
-(* Turns a path into its text. Fpath_.Operators is not opened for its
- * !!, because its / would hide the division. *)
+open Common
 let ( !! ) = Fpath.to_string
 
 (*****************************************************************************)
@@ -53,7 +51,7 @@ let path (w : string) : Fpath.t =
 let paths_of ws = List.map path ws
 
 (* Returns what follows the last slash of a path. *)
-let last_part path =
+let last_part (path : string) : string =
   match String.rindex_opt path '/' with
   | Some i -> String.sub path (i + 1) (String.length path - i - 1)
   | None -> path
@@ -61,7 +59,7 @@ let last_part path =
 (* Returns a name as rc reads it back: between quotes, with a quote
  * doubled, when it is empty or has a space, a control character or a
  * quote. *)
-let quote name =
+let quote (name : string) : string =
   if name <> "" && not (String.exists (fun c -> c <= ' ' || c = '\'') name)
   then name
   else "'" ^ String.concat "''" (String.split_on_char '\'' name) ^ "'"
@@ -88,10 +86,10 @@ let options (letters : string) (args : string list) : char list * string list =
 (* [piece c n] returns what the channel gives next, up to n bytes,
  * without waiting for more, and "" at the end. [pieces c f] calls f on
  * each piece as soon as it is read, until the end. *)
-let piece (c : Chan.i) n =
+let piece (c : Chan.i) (n : int) : string =
   let b = Bytes.make n ' ' in
   Bytes.sub_string b 0 (In_channel.input c.ic b 0 n)
-let pieces (c : Chan.i) f =
+let pieces (c : Chan.i) (f : string -> unit) : unit =
   let b = Bytes.make 8192 ' ' in
   let rec go () =
     let n = In_channel.input c.ic b 0 8192 in
@@ -101,7 +99,7 @@ let pieces (c : Chan.i) f =
 (* [lines c f] calls f on each line of c as soon as it is whole, without
  * its newline, and says whether a newline ended it: the last line may
  * have none. *)
-let lines (c : Chan.i) f =
+let lines (c : Chan.i) (f : string -> bool -> unit) : unit =
   let rest = ref "" in
   pieces c (fun s ->
     let s = !rest ^ s in

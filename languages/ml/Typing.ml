@@ -661,6 +661,8 @@ let unit_ name (items : Scope.item list) =
          | Some inferred ->
              if not (instance_of declared inferred) then
                fail 0 (Printf.sprintf "the value %s: its interface's type isn't an instance of %s" x (show inferred))) decls);
+  (* the matches' cases, once the unit is typed (Exhaustive.mli) *)
+  (try Exhaustive.unit_ items with Exhaustive.Error (l, m) -> raise (Error (l, m)));
   if !keep then Hashtbl.iter (fun sym t -> Hashtbl.replace others sym t) globals;
   List.rev_map (fun (x, sym, prim) -> x, show (Hashtbl.find globals sym) ^ prim) !shown
 

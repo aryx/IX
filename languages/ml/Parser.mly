@@ -115,6 +115,10 @@ let annotate (file : string) (attrs : attribute list) (e : expr) : unit =
       | "zero_alloc" -> Hashtbl.replace Annotations.zero_allocs (marked_function e).espan ()
       | "inline" -> Hashtbl.replace Annotations.inlines (marked_function e).espan ()
       | "unboxed_float" -> Hashtbl.replace Annotations.unboxed_floats e.espan ()
+      | "warning" | "ocaml.warning"
+        when List.exists (fun w -> w = 8 || w = 11)
+               (List.concat_map Annotations.off a.aargs) ->
+          Hashtbl.replace Annotations.partials e.espan ()
       (* (what, then at least a word of why) *)
       | "allow" -> (
           match a.aargs with

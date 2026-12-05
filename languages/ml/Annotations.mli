@@ -107,6 +107,16 @@ val functions : (string * Ast.span, string) Hashtbl.t
  * item and naming the check. *)
 val allows : (string, int * int * string) Hashtbl.t
 
+(* The bindings marked [@@warning "-8"] or [@@warning "-11"], OCaml's
+ * way of keeping a match that misses a case (a test of Match_failure)
+ * or a case never used: Exhaustive does not check them. They are keyed
+ * by the span of the bound expression. *)
+val partials : (Ast.span, unit) Hashtbl.t
+
+(* the warnings a [@@warning "..."]'s text turns off: [off "-8-11"] is
+ * [8; 11] *)
+val off : string -> int list
+
 (* The names of the item attributes, [@@name ...], that mini-ml knows:
  * the ones above, mlpp's ([@@deriving show], [@@class], [@@instance]),
  * and OCaml's own that a program may write ([@@unboxed], [@@noalloc],

@@ -888,11 +888,11 @@ test/taku.ml       21  floats=0
 
 For a plan of their own, or the next one's, if they are wanted:
 
-- **Phase 7's rest**: exhaustiveness warnings, decision trees for a
-  match, a generational collector, values kept in registers across
-  calls. The last two are candidates of
-  `plan_mini_toolchain_optimization.md`, where the speed is followed
-  now; the first two are in no plan.
+- **Phase 7's rest**: decision trees for a match, a generational
+  collector, values kept in registers across calls. The last two are
+  candidates of `plan_mini_toolchain_optimization.md`, where the speed
+  is followed now; the first is in no plan. (The exhaustiveness check
+  is done, 2026-12-05: `Exhaustive`, an error as in tiny-ml and dune.)
 - **Phase 8, the docs**: `notes_ml.md` read again against the code
   and its numbers; it was written before much of what
   `plan_ml_bootstrap.md` added.

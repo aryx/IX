@@ -393,6 +393,7 @@ job "mini-ml: floats, digests, marshal" languages/ml/tests/modern.sh $M/floats.m
 job "mini-ml: files, unix, signals" languages/ml/tests/modern.sh $M/files.ml $M/unix_calls.ml $M/unix_sockets.ml $M/signals.ml
 job "mini-ml: the runtime from C" sh_ "languages/ml/tests/run.sh 7 $W/rt languages/ml/tests/runtime/*.ml languages/ml/tests/tiny/exceptions.ml languages/ml/tests/tiny/gc.ml"
 job "mini-ml: the checked annotations, [@tailcall] to [@@unboxed_float]: a call not in tail position, an allocation, a function never inlined, a float boxed refused" languages/ml/tests/annotations.sh
+job "mini-ml: a match that misses a case or has one never used refused, as OCaml's warnings 8 and 11 do" languages/ml/tests/exhaustive.sh
 else skip "mini-ml: its programs run, against OCaml" "$no7"; fi
 # the same on arm, under qemu-arm: arm's code otherwise ran only in
 # test-all's ix-arm, where a shift by 0 encoded as one by 32 broke

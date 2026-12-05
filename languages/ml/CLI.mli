@@ -15,7 +15,8 @@
  *        |             unit's names from its .mli, read as source
  *     Scope.item list
  *        | Typing      Hindley-Milner: it checks, and nothing after it
- *        |             reads a type (-unsafe-types: not run)
+ *        |             reads a type (-unsafe-types: not run); then
+ *        |             Exhaustive: no case missed, none never used
  *        | Lower       patterns to tests and jumps, functions to
  *        |             closures, primitives to instructions
  *     Ir.unit_      -- Opti: tails, eqs (-O)

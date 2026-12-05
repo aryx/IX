@@ -11,6 +11,17 @@ let unboxed_floats : (Ast.span, unit) Hashtbl.t = Hashtbl.create 16
 let raises : (string, string) Hashtbl.t = Hashtbl.create 16
 let functions : (string * Ast.span, string) Hashtbl.t = Hashtbl.create 16
 let allows : (string, int * int * string) Hashtbl.t = Hashtbl.create 16
+let partials : (Ast.span, unit) Hashtbl.t = Hashtbl.create 16
+
+(* the warnings a [@@warning "..."]'s text turns off: -8, -8-11, +a-8 *)
+let off (text : string) : int list =
+  match String.split_on_char '-' text with
+  | [] -> []
+  | _ :: offs ->
+      List.filter_map (fun s ->
+        let n = ref 0 in
+        while !n < String.length s && s.[!n] >= '0' && s.[!n] <= '9' do incr n done;
+        int_of_string_opt (String.sub s 0 !n)) offs
 
 let known =
   [ (* the checked annotations, and what the analyses read *)

@@ -21,10 +21,12 @@
  * exception) is outside the heap, and the collector leaves it.
  *
  * ocaml-light's names are kept (format_int, make_vect, caml_flush...),
- * and its behavior on arm64, the contract: stdout's buffer is 4096
- * bytes, flushed by flush and at exit, lost on an uncaught exception;
- * an index out of bounds a fatal error. Floats are for phase 7: their
- * primitives here fail when called. */
+ * and its behavior on arm64, the contract, but where OCaml's is safer:
+ * stdout's buffer is 4096 bytes, flushed by flush, at exit, and before
+ * an uncaught exception is said (exceptions.c; ocaml-light lost it);
+ * an index out of bounds raises Invalid_argument, as OCaml's (a fatal
+ * error in ocaml-light). Floats are for phase 7: their primitives here
+ * fail when called. */
 
 #include "mlvalues.h"
 #include "memory.h"

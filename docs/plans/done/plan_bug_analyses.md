@@ -935,6 +935,48 @@ the objects' `hfull` already shows.
 (`Bugs_report`); the toy test `analyzers/tests/bugs/<commit>/` once a
 past bug is found, or a toy of its own. Not written.
 
+### A16. A division by a value that may be 0 (proposed 2026-12-05)
+
+The author, as tiny-ml's `/` and `mod` began to raise
+`Division_by_zero` as OCaml's do: "wonder if the mini-analyzer could be
+extended to try to detect statically some of those cases".
+
+**The bug:** `a / b` or `a mod b` where `b` can be 0. OCaml and
+mini-ml raise `Division_by_zero`, now tiny-ml too (TinyLibCore's
+Stdlib: the test, then the machine's divide, which gave 0).
+
+**Re-finds:** mini-asm's `Parser_asm`, `$(1/0)` in an assembly's
+expression raised out of the assembler (docs/plans/bugs/ix.md, fixed;
+exn_ix.txt's 2026-11-04 notes). Also seen false: dc's and bc's (a test
+before the divide, "divide by 0" printed), `Fold.int2` (`b <> 0L`
+tested).
+
+**Why -exn is not enough:** it follows an exception from its raise,
+not the value that leads there. In t-IX every division is now a raise
+in ML, and `-exn` reports `Division_by_zero` escaping from 30 programs
+(exn_tiny.txt, recorded so); in m-ix the int primitive `%divint` is not
+followed at all, only Int32's and Int64's `div` and `rem` (`[@@raise]`).
+Both are wrong in opposite ways: one says every division, the other
+none.
+
+**The rule** (`bugs/divzero.dl`, about 15 lines): a divisor is safe
+when it is a constant other than 0 (most of t-IX's: `/ 2`, `mod 4096`),
+a length plus a constant, or a variable tested `<> 0` (or `> 0`) on
+the path to the division (the dominators of lib_code, as A9's paths).
+Every other division is a report, the program's own rather than its
+library's. The facts: `divide(I, F, Divisor)` for `%divint`,
+`%modint` and Stdlib's `( / )` and `( mod )` (a call of them, by name,
+in either system), `const_int(V, N)` from Lower's constants, and the
+tests from the SSA's branches.
+
+**Then:** `-exn` takes the divisions A16 proves safe off its
+`Division_by_zero` reports (t-IX's 30 lines go, mostly), and m-ix's
+`%divint` is followed like t-IX's, so that both systems are read the
+same way.
+
+**Cost:** about 15 lines of facts, 15 of rules, 20 of report; the toy
+test from Parser_asm's `$(1/0)`. Not written.
+
 ## C
 
 The C bugs are mostly hardware (device registers, the boards, the
@@ -985,6 +1027,7 @@ reproduction.
 | 13 | A7 unused variables (fields: `-dead`'s) | `bound_var`, `read`, `underscore` | 40 | 0 | the compilers' (OCaml's 26 and 27); done as an exercise, checked against OCaml |
 | 14 | A13 a recursion that takes nothing | `branch`, returned constants | 250 | 1 | proposed 2026-11-06, a18dbc6d its test |
 | 15 | A15 a closure compared by `=` | `struct_compare` (`compared` reused) | 35 | 0 | proposed 2026-12-05; a past bug to find first |
+| 16 | A16 a division by a value that may be 0 | `divide`, `const_int`, the branches' tests | 50 | 1 | proposed 2026-12-05; then `-exn`'s Division_by_zero by it, in both systems |
 
 These estimates come from reading the existing rule files (`bugs/pointers.dl` is
 53 lines and `exceptions.dl` 100) and are not measured. The counts of

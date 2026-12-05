@@ -275,6 +275,12 @@ let () =
   i64 Int64.zero;
   (try i64 (Int64.div Int64.one Int64.zero)
    with Division_by_zero -> print_string "division by zero ");
+  (try int (7 / List.length []) with Division_by_zero -> print_string "/ 0 ");
+  (try int (7 mod List.length []) with Division_by_zero -> print_string "mod 0 ");
+  (try int (Array.make 2 0).(List.length [ 1; 2 ])
+   with Invalid_argument m -> print_string (m ^ " "));
+  (try print_char "ab".[- List.length [ 1 ]]
+   with Invalid_argument m -> print_string (m ^ " "));
   (try i64 (Int64.of_string "12a") with Failure _ -> print_string "not a number ");
   print_newline ();
   int (List.find (fun x -> x > 1) [ 1; 2; 3 ]);

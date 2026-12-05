@@ -69,6 +69,7 @@ val ( ~- ) : int -> int
 val ( + ) : int -> int -> int
 val ( - ) : int -> int -> int
 val ( * ) : int -> int -> int
+(* both raise Division_by_zero for a divisor 0, as OCaml's *)
 val ( / ) : int -> int -> int
 val ( mod ) : int -> int -> int
 val ( land ) : int -> int -> int

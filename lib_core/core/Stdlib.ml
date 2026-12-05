@@ -395,6 +395,13 @@ let at_exit f =
 
 let do_at_exit () = (!exit_function) ()
 
+(* (OCaml's name: the runtime calls it before it says an uncaught
+ * exception, so that stdout's buffer is not lost, exceptions.c's
+ * ml_uncaught) *)
+external register_named_value : string -> (unit -> unit) -> unit =
+  "register_named_value"
+let () = register_named_value "Pervasives.do_at_exit" do_at_exit
+
 let exit retcode =
   do_at_exit ();
   sys_exit retcode

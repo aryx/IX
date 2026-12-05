@@ -449,11 +449,15 @@ let machine (name : sym) nparams nslots (code : ir list) : M.line list =
 
 (* ml_start called by C (the value stack's base at 0(sp)), ml_init's
  * closure slot 1, a unit (not what r13 held, which the collector would
- * scan); ml_raise: to the latest handler, the exception in r13 *)
+ * scan); ml_bound_error, called by the runtime's C for an index out of
+ * bounds, raises Invalid_argument "index out of bounds" (Link's
+ * ml_bound_exn), as OCaml's; ml_raise: to the latest handler, the
+ * exception in r13 *)
 let start =
   let ldw d a off = M.Instr (M.Load (M.W, d, a, off)) in
   [ M.label "ml_start"; ldw vsp sp 0; M.Li (r13, Int32.one);
     M.La (r11, "ml_init"); M.Instr (M.Jalr (0, r11, 0));
+    M.label "ml_bound_error"; M.La (r13, "ml_bound_exn");
     M.label "ml_raise"; M.La (1, "ml_handler"); ldw 1 1 0;
     ldw sp 1 0; ldw vsp 1 4; ldw 2 1 12; M.La (3, "ml_handler");
     M.Instr (M.Store (M.W, 2, 3, 0)); ldw 2 1 8;

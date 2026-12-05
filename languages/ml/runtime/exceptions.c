@@ -256,9 +256,14 @@ eadd(char *s, int n)
 }
 
 /* as ocaml-light's printexc.c, its name and its arguments, these by
- * their types (typed.c); stdout isn't flushed. One with arguments asks
+ * their types (typed.c). Then, as OCaml's printexc.c, the at_exit
+ * functions run (Stdlib's do_at_exit, which flushes stdout: the output
+ * before the exception is not lost), once: one raising does not come
+ * back here. One with arguments asks
  * Printexc first when it is linked (Printexc.uncaught: its printers,
  * Unix_error's), one without (an Out_of_memory) does not ask ML */
+static int exiting;
+
 value
 ml_uncaught(value exn)
 {
@@ -277,6 +282,12 @@ ml_uncaught(value exn)
 		xlen = 0;
 		xexn(exn);
 		eadd(xbuf, xlen);
+	}
+	if(!exiting){
+		exiting = 1;
+		f = caml_named_value("Pervasives.do_at_exit");
+		if(f != nil)
+			callback(*f, Val_unit);
 	}
 	write(2, "Fatal error: uncaught exception ", 32);
 	write(2, ebuf, elen);

@@ -27,6 +27,11 @@ let compile_start (units : (string * int) list) (needed : int list) =
   Compile.emit (Machine.CallC ("ml_uncaught", 1));
   Compile.emit Machine.Ret;
   Compile.finish_fun "ml_init" 0;
+  (* the exception the runtime raises for an index out of bounds
+   * (Machine.start's ml_bound_error) *)
+  Machine.block "ml_bound_exn" (Machine.header 2 0)
+    [ Machine.DVal (Machine.exn_id "Stdlib" "Invalid_argument");
+      Machine.DVal (Machine.static_string "index out of bounds") ];
   List.iter (fun n -> for k = 0 to n - 1 do Compile.curry_fun n k done)
     (List.sort_uniq compare needed);
   let total = List.fold_left (fun t (_, n) -> t + n) 0 units in

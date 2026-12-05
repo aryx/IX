@@ -3,22 +3,55 @@
 # too (Failure, Not_found, Unix_error...) where the program raises them
 # itself, with its functions that do (compare.sh's exn_lines). Not tried
 # yet: the 11 "raised in" lines; tiny-cc's Division_by_zero false when
-# tried (1 / 0 and 7 % 0 said or folded, not raised).
-build: TinyBuildSystem.ml: the toplevel may let Not_found escape, raised in TinyBuildSystem:fun at line 612
+# tried (1 / 0 and 7 % 0 said or folded, not raised). Since 2026-12-05
+# TinyLibCore's / and mod raise Division_by_zero, as OCaml's: the 30
+# programs with a division say it, recorded unread (most divide by a
+# constant: plan_bug_analyses.md's A16 is to tell them apart).
+TinyKernel/kernel: KDevices.ml: the toplevel may let Division_by_zero escape
+TinyKernel/kernel: KMachine.ml: the toplevel may let Division_by_zero escape
+TinyKernel/kernel: KMemory.ml: the toplevel may let Division_by_zero escape
+TinyKernel/kernel: TinyKernel.ml: the toplevel may let Division_by_zero escape
+as: TinyAssembler.ml: the toplevel may let Division_by_zero escape
+build: TinyBuildSystem.ml: the toplevel may let Division_by_zero escape
+build: TinyBuildSystem.ml: the toplevel may let Not_found escape, raised in TinyBuildSystem:fun at line 601
+calc: calc.ml: the toplevel may let Division_by_zero escape
+cc: TinyC.ml: the toplevel may let Division_by_zero escape
 cc: TinyC.ml: the toplevel may let Not_found escape, raised in go, Parser.assign_expr, loop, Parser.primary, Tree.binop_name
+cc: Types.ml: the toplevel may let Division_by_zero escape
+db: TinyDatabase.ml: the toplevel may let Division_by_zero escape
 db: TinyDatabase.ml: the toplevel may let Not_found escape, raised in loop, comparison, TinyDatabase.show_access, TinyDatabase.rows, TinyDatabase:fun at line 636
-ml: TinyML.ml: the toplevel may let Not_found escape, raised in Compile.prim, Machine.instruction, TinyML:fun at line 188, Types:fun at line 386
-tiny/TinyBuildSystem: TinyBuildSystem.ml: the toplevel may let Not_found escape, raised in TinyBuildSystem:fun at line 612
+debug: debug.ml: the toplevel may let Division_by_zero escape
+ed: TinyEditorLine.ml: the toplevel may let Division_by_zero escape
+emacs: emacs.ml: the toplevel may let Division_by_zero escape
+lk: TinyLinker.ml: the toplevel may let Division_by_zero escape
+ml: TinyML.ml: the toplevel may let Division_by_zero escape
+ml: TinyML.ml: the toplevel may let Not_found escape, raised in Compile.prim, Machine.instruction, TinyML:fun at line 188, Types:fun at line 392
+office: office.ml: the toplevel may let Division_by_zero escape
+orrery: TinyAppOrrery.ml: the toplevel may let Division_by_zero escape
+orrery: orrery.ml: the toplevel may let Division_by_zero escape
+play: play.ml: the toplevel may let Division_by_zero escape
+prof: TinyProfiler.ml: the toplevel may let Division_by_zero escape
+rc: TinyShell.ml: the toplevel may let Division_by_zero escape
+square: square.ml: the toplevel may let Division_by_zero escape
+temp: temp.ml: the toplevel may let Division_by_zero escape
+tetris: tetris.ml: the toplevel may let Division_by_zero escape
+tiny/TinyBuildSystem: TinyBuildSystem.ml: the toplevel may let Not_found escape, raised in TinyBuildSystem:fun at line 601
 tiny/TinyC/TinyC: TinyC.ml: the toplevel may let Division_by_zero escape
 tiny/TinyC/TinyC: TinyC.ml: the toplevel may let Not_found escape, raised in emit, go, Parser.assign_expr, loop, Parser.primary, Tree.binop_name
 tiny/TinyC/TinyC: Types.ml: the toplevel may let Failure escape, raised in init
 tiny/TinyDatabase: TinyDatabase.ml: the toplevel may let Common.Error escape
 tiny/TinyDatabase: TinyDatabase.ml: the toplevel may let Not_found escape, raised in loop, comparison, TinyDatabase.show_access, TinyDatabase.rows, TinyDatabase:fun at line 636
-tiny/TinyML/TinyML: TinyML.ml: the toplevel may let Not_found escape, raised in Compile.prim, Machine.instruction, TinyML:fun at line 188, Types:fun at line 386
+tiny/TinyML/TinyML: TinyML.ml: the toplevel may let Not_found escape, raised in Compile.prim, Machine.instruction, TinyML:fun at line 188, Types:fun at line 392
 tiny/TinyMachine/TinyMachine: TinyMachine.ml: the toplevel may let Not_found escape, raised in TinyMachine.run
 tiny/TinyMachine/TinyMachine: TinyMachine.ml: the toplevel may let Unix.Unix_error escape, raised in TinyMachine.run
 tiny/TinyMachine/TinyMachineFetch: TinyMachineFetch.ml: the toplevel may let Zlib.Corrupt escape
 tiny/TinyMachine/TinyMachineWindow: TinyMachineWindow.ml: the toplevel may let Failure escape, raised in TinyMachineWindow:fun at line 9
-tiny/TinyShell: TinyShell.ml: the toplevel may let Not_found escape, raised in TinyShell.pipeline, TinyShell:fun at line 802
+tiny/TinyShell: TinyShell.ml: the toplevel may let Not_found escape, raised in TinyShell.pipeline, TinyShell:fun at line 801
 tiny/TinyVCS: TinyVCS.ml: the toplevel may let Not_found escape, raised in TinyVCS.copy
+trace: trace.ml: the toplevel may let Division_by_zero escape
+troff: troff.ml: the toplevel may let Division_by_zero escape
+utils: TinyUtilities.ml: the toplevel may let Division_by_zero escape
+vcs: TinyVCS.ml: the toplevel may let Division_by_zero escape
 vcs: TinyVCS.ml: the toplevel may let Not_found escape, raised in TinyVCS.copy
+windows: windows.ml: the toplevel may let Division_by_zero escape
+www: www.ml: the toplevel may let Division_by_zero escape

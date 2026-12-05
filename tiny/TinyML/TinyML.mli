@@ -152,13 +152,13 @@
  * quirks, since OCaml is now the reference):
  * - Arguments, tuples and record fields are evaluated right to left,
  *   except a.(i) <- v, which evaluates i, then a, then v.
- * - stdout is buffered by 4096 bytes, and the buffer is lost on an
- *   uncaught exception.
+ * - stdout is buffered by 4096 bytes, flushed before an uncaught
+ *   exception is printed, as OCaml's (old: lost, as ocaml-light's).
  * - An uncaught exception is printed as ocaml-light's printexc.c
  *   prints it, with exit status 2.
- * - A division by zero gives whatever the machine's div gives, instead
- *   of raising an exception.
- * - An out-of-bounds index into a string or an array is a fatal error.
+ * - A division by zero raises Division_by_zero, and an index out of
+ *   bounds Invalid_argument "index out of bounds", as OCaml's (old: the
+ *   machine's div gave 0, and the index was a fatal error).
  * - The empty array is a static block (OCaml's atom).
  *
  * twin:

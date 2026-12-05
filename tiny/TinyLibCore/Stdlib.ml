@@ -18,8 +18,10 @@ external ( ~- ) : int -> int = "%neg"
 external ( + ) : int -> int -> int = "%add"
 external ( - ) : int -> int -> int = "%sub"
 external ( * ) : int -> int -> int = "%mul"
-external ( / ) : int -> int -> int = "%div"
-external ( mod ) : int -> int -> int = "%mod"
+(* (the machine's divide, which gives 0 for a divisor 0: ( / ) and
+ * ( mod ) below raise Division_by_zero first, as OCaml's do) *)
+external machine_div : int -> int -> int = "%div"
+external machine_mod : int -> int -> int = "%mod"
 external ( land ) : int -> int -> int = "%and"
 external ( lor ) : int -> int -> int = "%or"
 external ( lxor ) : int -> int -> int = "%xor"
@@ -60,8 +62,10 @@ exception Not_found
 exception Failure of string
 exception Invalid_argument of string
 exception Exit
-(* (Int64's: tiny-ml's / gives 0, as ocaml-light's did) *)
 exception Division_by_zero
+
+let ( / ) a b = if b = 0 then raise Division_by_zero else machine_div a b
+let ( mod ) a b = if b = 0 then raise Division_by_zero else machine_mod a b
 
 let failwith s = raise (Failure s)
 let invalid_arg s = raise (Invalid_argument s)

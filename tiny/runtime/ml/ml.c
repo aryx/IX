@@ -28,6 +28,9 @@ extern long write(int, void*, long);
 extern void exit(int);
 
 extern void ml_start(value*);
+/* raises Invalid_argument "index out of bounds", never returns (the
+ * start's, TinyML/Machine.ml; old: a fatal error, as ocaml-light's) */
+extern void ml_bound_error(void);
 extern value ml_globals[];
 extern value ml_nglobals;
 
@@ -276,7 +279,7 @@ ml_string_get(value s, value i)
 {
 	i = i >> 1;
 	if(i < 0 || i >= length(s))
-		fatal("Fatal error: out-of-bound access in array or string\n");
+		ml_bound_error();
 	return ((uchar*)s)[i] * 2 + 1;
 }
 
@@ -314,7 +317,7 @@ ml_bytes_set(value s, value i, value c)
 {
 	i = i >> 1;
 	if(i < 0 || i >= length(s))
-		fatal("Fatal error: out-of-bound access in array or string\n");
+		ml_bound_error();
 	((uchar*)s)[i] = c >> 1;
 	return 1;
 }
@@ -334,7 +337,7 @@ ml_bytes_blit_string(value src, value so, value dst, value d, value n)
 	d = d >> 1;
 	n = n >> 1;
 	if(n < 0 || so < 0 || so + n > length(src) || d < 0 || d + n > length(dst))
-		fatal("Fatal error: out-of-bound access in array or string\n");
+		ml_bound_error();
 	for(i = 0; i < n; i++)
 		((uchar*)dst)[d + i] = ((uchar*)src)[so + i];
 	return 1;
@@ -553,7 +556,7 @@ index(value a, value i)
 {
 	i = i >> 1;
 	if(i < 0 || i >= wosize(a))
-		fatal("Fatal error: out-of-bound access in array or string\n");
+		ml_bound_error();
 	return (value*)a + i;
 }
 
@@ -623,7 +626,8 @@ ml_hash(value v)
 /*****************************************************************************/
 
 /* stdout: ocaml-light's channel, a buffer written when full, flushed
- * by print_newline and at exit, lost on an uncaught exception */
+ * by print_newline, at exit, and before an uncaught exception is said
+ * (as OCaml's: old: lost then, as ocaml-light's) */
 static uchar obuf[4096];
 static long olen;
 
@@ -749,6 +753,7 @@ ml_uncaught(value exn)
 		}
 		eadd(")", 1);
 	}
+	flush();
 	write(2, "Fatal error: uncaught exception ", 32);
 	write(2, ebuf, elen);
 	write(2, "\n", 1);

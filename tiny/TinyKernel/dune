@@ -7,7 +7,10 @@
 (library
  (name tiny_kernel_network)
  (wrapped false)
- (modules KNetwork))
+ (modules KNetwork)
+ ; mlpp's type t = [%mli]: the workspace's mini-ml first
+ (preprocess (action (run %{bin:mini-ml} -pp %{input-file})))
+ (preprocessor_deps (source_tree .)))
 
 ; KGraphics.ml, tiny-kernel's part that draws (tiny-ml compiles it
 ; there), here for the host: KRaw (host/) is the machine's
@@ -45,5 +48,8 @@
  (wrapped false)
  (modules KMemory KMachine KFiles KProcs KDevices KIO KCalls KScheduler
    TinyKernel)
+ ; mlpp's type t = [%mli]: the workspace's mini-ml first
+ (preprocess (action (run %{bin:mini-ml} -pp %{input-file})))
+ (preprocessor_deps (source_tree .))
  (libraries tiny_host_memory tiny_kernel_network tiny_kernel_graphics
    tiny_kernel_audio tiny_kernel_fs ix_common))

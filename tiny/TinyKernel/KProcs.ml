@@ -9,7 +9,7 @@
 
 (* ready to run; waiting, the rest of its system call (true when it
  * could finish); stopped for its tracer, until the tracer resumes it *)
-type state = Ready | Waiting of (unit -> bool) | Stopped
+type state = [%mli]
 
 (* A process: its slot (where its frame is), its memory, its pid, its
  * state, its parent's pid, if any, its
@@ -21,17 +21,7 @@ type state = Ready | Waiting of (unit -> bool) | Stopped
  * command line and its memory, for /dev/ps: its program's (exec's
  * arguments, the bytes it asked for), or its parent's when it was
  * forked. *)
-type proc = {
-  slot : int; mem : KMemory.space; pid : int;
-  mutable state : state; mutable parent : int option;
-  mutable fds : (int * KFiles.file) list; mutable cwd : string list;
-  mutable since : int option; mutable traced : KFiles.trace option;
-  mutable core : int option; mutable doomed : bool;
-  mutable cmd : string; mutable memory : int;
-  (* released, no longer in procs: the scheduler asks after each trap,
-   * which a walk of procs made a cost of its own (KScheduler.next()) *)
-  mutable gone : bool;
-}
+type proc = [%mli]
 
 (* the processes, in the order the scheduler goes through them; how
  * many have ended *)
@@ -41,7 +31,7 @@ let deaths = ref 0
 
 (* the children ended, not waited for (end_: the labels are one name
  * space, and a process has a pid and a parent too) *)
-type ending = { end_parent : int; end_pid : int; end_status : int }
+type ending = [%mli]
 let ended : ending list ref = ref []
 
 (* /dev/ps: a line a process, in the scheduler's order; running is on a

@@ -69,6 +69,9 @@
  (public_name tiny-build)
  (package ix)
  (modules TinyBuildSystem)
+ ; mlpp's type t = [%mli]: the workspace's mini-ml first
+ (preprocess (action (run %{bin:mini-ml} -pp %{input-file})))
+ (preprocessor_deps (source_tree .))
  (libraries ix_core fpath unix caps ix_crypto tiny_lib_system))
 
 ; the shell, the line editor and the utilities (with grep's and the
@@ -78,8 +81,13 @@
  (public_names tiny-shell tiny-editor tiny-utils)
  (package ix)
  (modules TinyShell TinyEditorLine TinyUtilities)
- ; (the shell's tree, said by -debug)
- (preprocess (per_module ((pps ppx_deriving.show) TinyShell)))
+ ; (the shell's tree, said by -debug; TinyUtilities's type t = [%mli],
+ ; by mlpp: the workspace's mini-ml first)
+ (preprocess
+  (per_module
+   ((pps ppx_deriving.show) TinyShell)
+   ((action (run %{bin:mini-ml} -pp %{input-file})) TinyUtilities)))
+ (preprocessor_deps (source_tree .))
  (libraries ix_core fpath unix caps tiny_lib_system tiny_lib_regex))
 
 (executable
@@ -149,6 +157,9 @@
  (name tiny_lib_playground)
  (wrapped false)
  (modules TinyLibPlayground)
+ ; mlpp's type t = [%mli]: the workspace's mini-ml first
+ (preprocess (action (run %{bin:mini-ml} -pp %{input-file})))
+ (preprocessor_deps (source_tree .))
  (libraries fpath caps tiny_lib_draw tiny_lib_system))
 
 ; TinyLibGUI.ml, what a program with buttons is written on
@@ -156,6 +167,9 @@
  (name tiny_lib_gui)
  (wrapped false)
  (modules TinyLibGUI)
+ ; mlpp's type t = [%mli]: the workspace's mini-ml first
+ (preprocess (action (run %{bin:mini-ml} -pp %{input-file})))
+ (preprocessor_deps (source_tree .))
  (libraries fpath caps tiny_lib_playground tiny_lib_system))
 
 ;*****************************************************************************
@@ -177,6 +191,9 @@
  (name tiny_app_orrery)
  (wrapped false)
  (modules TinyAppOrrery)
+ ; mlpp's type t = [%mli]: the workspace's mini-ml first
+ (preprocess (action (run %{bin:mini-ml} -pp %{input-file})))
+ (preprocessor_deps (source_tree .))
  (libraries tiny_lib_playground))
 
 ; TinyAppSquare.ml, square, the playground's first game, a page: its test
@@ -209,6 +226,9 @@
  (name tiny_app_calculator)
  (wrapped false)
  (modules TinyAppCalculator)
+ ; mlpp's type t = [%mli]: the workspace's mini-ml first
+ (preprocess (action (run %{bin:mini-ml} -pp %{input-file})))
+ (preprocessor_deps (source_tree .))
  (libraries tiny_lib_gui))
 
 (library

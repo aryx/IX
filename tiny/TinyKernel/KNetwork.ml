@@ -34,7 +34,7 @@ let net_sum s =
 
 (* an address is its four bytes, a string: nothing is computed on one,
  * and 32 bits do not fit tiny-ml's int *)
-type ip_addr = string
+type ip_addr = [%mli]
 
 (* "10.0.0.2" to an address and back; "" when the text is not one *)
 let net_address text =
@@ -94,7 +94,7 @@ let ip_read me p =
  * 0, and the answer returns the question's two numbers (whose
  * question, which one of them) and its bytes *)
 (* an ICMP message's kind: echo's question, its answer, another *)
-type icmp_kind = Echo_ask | Echo_answer | Icmp_other of int
+type icmp_kind = [%mli]
 let icmp_code k =
   match k with Echo_ask -> 8 | Echo_answer -> 0 | Icmp_other n -> n
 
@@ -131,8 +131,7 @@ let net_get32 s i =
   else (65536 * net_get16 s i) + net_get16 s (i + 2)
 
 (* a packet's seven kinds, Plan 9's numbers 0 to 6 on the wire *)
-type il_kind =
-  | Il_sync | Il_data | Il_dataquery | Il_ack | Il_query | Il_state | Il_close
+type il_kind = [%mli]
 (* (by their numbers; Array.of_list: tiny-ml reads no [| |]) *)
 let il_kinds =
   Array.of_list
@@ -145,9 +144,7 @@ let il_code k =
 (* a packet's header, but its checksum and length: its kind, the
  * sender's port and the other's, its number, the last number its
  * sender received in order (ih_: the labels are one name space) *)
-type il_header =
-  { ih_kind : il_kind; ih_sport : int; ih_dport : int; ih_id : int;
-    ih_ack : int }
+type il_header = [%mli]
 
 (* IL's header, 18 bytes after IP's: a checksum of all of it and of the
  * message, the length of both, the kind, a byte not used here, the
@@ -186,7 +183,7 @@ let il_read b : (il_header * string) option =
 (* where a connection is: it asked to talk (its sync sent), it was
  * asked (its own sync sent back), both know the other is there, it
  * said or was told the end, it is over *)
-type il_at = Il_syncer | Il_syncee | Il_established | Il_closing | Il_closed
+type il_at = [%mli]
 
 (* One end of a connection, in three records (tiny-ml's compiler for
  * tiny-machine makes one of ten fields at most). What it sends: its
@@ -201,23 +198,11 @@ type il_at = Il_syncer | Il_syncee | Il_established | Il_closing | Il_closed
  * messages that came before one that is missing, those in order that
  * the program has not read. And itself: who and which ports, where it
  * is, the number its messages started from. *)
-type il_sending = {
-  mutable il_next : int; mutable il_unacked : (int * string) list;
-  mutable il_leaving : bool; mutable il_asked : int;
-  mutable il_timeout : int; mutable il_tries : int; mutable il_silent : int;
-}
+type il_sending = [%mli]
 
-type il_receiving = {
-  mutable il_rstart : int; mutable il_recvd : int; mutable il_told : int;
-  mutable il_early : (int * string) list;
-  mutable il_heard : string list;
-}
+type il_receiving = [%mli]
 
-type il = {
-  il_me : ip_addr; il_peer : ip_addr; il_lport : int; il_rport : int;
-  mutable il_at : il_at; il_start : int; il_s : il_sending;
-  il_r : il_receiving;
-}
+type il = [%mli]
 
 (* at most 20 messages sent and not acknowledged, or received and not
  * read (Plan 9's window); a message's bytes; how long nothing may come
@@ -466,12 +451,7 @@ let il_tick c now =
  * And, for a wire's end that is the way to other machines (a
  * gateway): the addresses and ports, not its own, that it will answer
  * the next sync for, as if it were them *)
-type net_stack = {
-  ns_me : ip_addr; mutable ns_conns : il list; mutable ns_ports : int list;
-  mutable ns_fresh : il list; mutable ns_start : int;
-  mutable ns_port : int; mutable ns_gate : bool;
-  mutable ns_others : (ip_addr * int) list;
-}
+type net_stack = [%mli]
 
 let net_stack me start =
   { ns_me = me; ns_conns = []; ns_ports = []; ns_fresh = []; ns_start = start;

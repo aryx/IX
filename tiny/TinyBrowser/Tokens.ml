@@ -7,10 +7,7 @@
 (* Tokens *)
 (*****************************************************************************)
 
-type token =
-  | Text of string
-  | Open of string * (string * string) list
-  | Close of string
+type token = [%mli]
 
 (* The attributes the browser uses. The others (like Parsoid's large
  * data-mw, or ids) are skipped without being copied. *)
@@ -64,7 +61,7 @@ let tag s =
     Open (name, attrs e [])
   end
 
-type reader = { mutable tail : string; mutable raw : string }
+type reader = [%mli]
 
 (* Finds the > that ends a tag, starting just after its <. A > inside
  * quotes does not count. None if the tag is not complete yet. *)

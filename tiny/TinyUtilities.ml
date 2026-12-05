@@ -16,9 +16,7 @@ let ( !! ) = Fpath.to_string
 (* Types *)
 (*****************************************************************************)
 
-type caps =
-  < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stdin; Cap.stdout; Cap.stderr;
-    Cap.kill; Cap.clock; Cap.exit; Cap.cwd >
+type caps = [%mli]
 
 (* Each utility says in its type which capabilities it asks for, so that
  * the table shows what each may do: one that only prints takes
@@ -30,7 +28,7 @@ type filter = < Cap.open_in; Cap.stdin; Cap.stdout; Cap.stderr >
 
 (* A utility's exit status, 0 when it went well. It is a number, not an
  * Exit.t, because test's answer is one. *)
-type status = int
+type status = [%mli]
 
 (* Raised by a utility given arguments it does not take. The driver then
  * prints the utility's usage. *)
@@ -932,12 +930,7 @@ let cmp (caps : < Cap.stdout; Cap.stderr; Cap.open_in; .. >) args =
 (*****************************************************************************)
 
 (* A utility: its name, its arguments, what it does, and itself. *)
-type utility = {
-  name : string;
-  usage : string;
-  what : string;
-  run : caps -> string list -> status;
-}
+type utility = [%mli]
 
 let utility name usage what run = { name; usage; what; run }
 

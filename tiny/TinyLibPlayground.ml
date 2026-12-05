@@ -6,9 +6,7 @@
 module D = TinyLibDraw
 module TSys = TinyLibSystem
 
-type key =
-  | Char of char | Ctrl of char | Enter | Backspace | Escape
-  | Up | Down | Left | Right
+type key = [%mli]
 
 (* Enter, Backspace and Escape are C-j or C-m, C-h and C-[ on the
  * console, and Tab C-i: their own keys, and Tab a character typed *)
@@ -28,20 +26,13 @@ let key_of_byte (c : char) : key =
 
 (* a colour: a byte of the palette; for words, their style's bits above
  * it (bold and the others, below) *)
-type colour = int
+type colour = [%mli]
 
 (* a rectangle of a colour (its width, its height), a polygon (its
  * corners, from its place), the ellipse in a box (its outline, or
  * filled), words of a colour, shapes together, a shape moved (to the
  * right, down) *)
-type shape =
-  | Rect of colour * int * int
-  | Polygon of colour * (int * int) list
-  | Ellipse of colour * int * int
-  | Disc of colour * int * int
-  | Words of colour * string
-  | Group of shape list
-  | Move of int * int * shape
+type shape = [%mli]
 let bold = 256
 let italic = 512
 let underlined = 1024
@@ -89,27 +80,23 @@ let fat_bytes s =
 
 (* a sound: a wave, a pitch from hz to to_hz, so many milliseconds, a
  * volume falling to nothing (KAudio.mli) *)
-type wave = Square | Triangle | Sawtooth | Noise
-type sound = { wave : wave; hz : int; to_hz : int; ms : int; volume : int }
+type wave = [%mli]
+type sound = [%mli]
 
 (* a tune: its pace (the milliseconds of a unit), its parts, each a
  * wave, a volume and notes (a pitch in Hz, 0 a rest; a length in
  * units) *)
-type part = { timbre : wave; level : int; notes : (int * int) list }
-type tune = { pace : int; parts : part list }
+type part = [%mli]
+type tune = [%mli]
 
 (* what happens to a game: a key, a thirtieth of a second, the mouse *)
-type event = Key of key | Frame | Mouse of int * int * int
+type event = [%mli]
 
 (* a game: its picture's size; its first model, from a seed; the model
  * as shapes (the first ones under the next; the first of all is the
  * ground, below); the model after an event; the sounds of a change,
  * from a model to the next; the tune the model wants playing, if any *)
-type 'm game = {
-  width : int; height : int; init : int -> 'm; view : 'm -> shape list;
-  update : event -> 'm -> 'm;
-  sound : 'm -> 'm -> sound list; music : 'm -> tune option;
-}
+type 'm game = [%mli]
 
 let game width height init view update =
   { width = width; height = height; init = init; view = view;

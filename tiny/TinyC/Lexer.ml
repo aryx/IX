@@ -8,27 +8,18 @@ open Common
 (* Tokens and the preprocessor *)
 (*****************************************************************************)
 
-type token =
-  | Id of string
-  | Num of int64 * bool * bool (* unsigned, long long *)
-  | Str of string | P of string
-  | EOF
+type token = [%mli]
 
 let puncts = [ "<<="; ">>="; "..."; "->"; "++"; "--"; "<<"; ">>"; "<="; ">=";
                "=="; "!="; "&&"; "||"; "+="; "-="; "*=";
                "/="; "%="; "&="; "|="; "^=" ]
 
 (* where a token is, for the errors: its file (an #include's own) and line *)
-type loc = string * int
-type located = token * loc
+type loc = [%mli]
+type located = [%mli]
 
 (* what lexing a file needs besides it: see the .mli *)
-type env = {
-  lx_macros : (string, located list) Hashtbl.t;
-  lx_incl : Fpath.t list;
-  lx_find : Fpath.t -> Fpath.t list -> Fpath.t;
-  lx_open : (Chan.i -> located list) -> Fpath.t -> located list;
-}
+type env = [%mli]
 
 (* a file's tokens, its #includes' in their place, #defines expanded (a
  * macro's tokens where it is used) *)

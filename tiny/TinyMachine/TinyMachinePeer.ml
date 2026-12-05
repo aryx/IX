@@ -70,11 +70,7 @@ type serving = {
   mutable taking : (string * int * Buffer.t) option;
 }
 
-type relay = {
-  take : unit -> string option;
-  put : string -> unit;
-  shut : unit -> unit;
-}
+type relay = [%mli]
 
 (* [coming] holds the bytes from the outside not yet sent as messages. *)
 type relaying = {
@@ -84,10 +80,7 @@ type relaying = {
   mutable ended : bool;
 }
 
-type outside = {
-  name : string -> string;
-  connect : string -> int -> relay option;
-}
+type outside = [%mli]
 
 type t = {
   stack : KNetwork.net_stack;

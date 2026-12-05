@@ -16,15 +16,7 @@ module G = TinyLibGUI
 (* the number shown; the one kept, with the operation that awaits its
  * second number.
  *)
-type model = {
-  shown : int;
-  kept : int;
-  (* alt: Add | Sub | ... instead of char *)
-  op : char option;
-  (* whether the next digit begins a number; whether there is no number to show *)
-  fresh : bool;
-  wrong : bool
-}
+type model = [%mli]
 
 let start = { shown = 0; kept = 0; op = None; fresh = true; wrong = false }
 
@@ -36,7 +28,7 @@ let limit = 999999999
 (*****************************************************************************)
 
 (* what a button or a key says *)
-type msg = Digit of int | Op of char | Equals | Clear
+type msg = [%mli]
 
 (* the operation that awaits, done on the kept number and the shown one;
  * None when it has no result: a division by 0, or past [limit] (a
@@ -114,6 +106,6 @@ let key (k : P.key) : msg list =
 let calculator : (model, msg) G.gui = { init = start; view; update; key }
 
 (* the program, calc: the calculator run (no system call of its own) *)
-type caps = < Cap.draw; Cap.mouse; Cap.keyboard >
+type caps = [%mli]
 
 let main (caps : < caps; .. >) (_ : string array) = G.run caps calculator

@@ -26,6 +26,9 @@
  (name tiny_machine_devices)
  (wrapped false)
  (modules TinyMachineDevices)
+ ; mlpp's type t = [%mli]: the workspace's mini-ml first
+ (preprocess (action (run %{bin:mini-ml} -pp %{input-file})))
+ (preprocessor_deps (source_tree .))
  (libraries tiny_machine_cpu))
 
 ; the other end of tiny-machine's wire, KNetwork with a few lines on
@@ -34,6 +37,9 @@
  (name tiny_machine_peer)
  (wrapped false)
  (modules TinyMachinePeer)
+ ; mlpp's type t = [%mli]: the workspace's mini-ml first
+ (preprocess (action (run %{bin:mini-ml} -pp %{input-file})))
+ (preprocessor_deps (source_tree .))
  (libraries tiny_kernel_network tiny_machine_devices tiny_browser_parts))
 
 ; tiny-machine's way out to other programs: a connection of the host's

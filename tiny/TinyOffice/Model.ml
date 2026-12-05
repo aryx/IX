@@ -15,19 +15,12 @@ let light_grey = 204
 let pale_blue = 188
 
 (* an object's kind *)
-type kind =
-  | Box_text
-  | Box_sheet
-  | Box_drawing
-  | Box_paint
-  | Box_chart
+type kind = [%mli]
 
 (* an object of the document: its kind, its box in pixels, its data, its
  * name (a sheet's, which a chart names; "" for the others), the page it
  * is on (from 0) *)
-type obj = {
-  kind : kind; x : int; y : int; w : int; h : int; data : string;
-  called : string; page_no : int }
+type obj = [%mli]
 
 (* a kind's word, as a file and a box's tab say it *)
 let kind_name (k : kind) : string =
@@ -40,17 +33,13 @@ let kind_name (k : kind) : string =
 
 (* the window on the document: its file, its size in pixels, the page
  * shown, how many pages there are (a page with nothing on it counts) *)
-type window = {
-  file : string; width : int; height : int; mutable shown : int;
-  mutable pages : int }
+type window = [%mli]
 
 (* a text box being edited: its characters and their styles (a byte
  * each: bold 1, italic 2, underlined 4, large 8), the cursor, the
  * selection's other end (the cursor's place: none), the style of what
  * is typed next, whether the left button is selecting *)
-type doc = {
-  mutable txt : string; mutable sty : string; mutable cur : int;
-  mutable anchor : int; mutable typing : int; mutable selecting : bool }
+type doc = [%mli]
 
 (* what the selected box is edited by: nothing; a text box's text; a
  * sheet's cell, its column and row, and what is being
@@ -61,10 +50,7 @@ type doc = {
  * paint's colour (its place in pixel_letters), its brush (0 thin, 1
  * thick), and the pixel where the left button last was, when it is
  * down; the selected sheet's new name, being typed *)
-type edit = Nothing | Writing of doc
-  | Cell of int * int * string option * (int * int)
-  | Sketch of int * (int * int * int * int) option
-  | Painting of int * int * (int * int) option | Naming of string
+type edit = [%mli]
 
 (* what the menus ask for: to save, to quit, to undo, to delete the
  * selected box, a new box of a kind, a drawing's tool; in a text, to
@@ -72,10 +58,7 @@ type edit = Nothing | Writing of doc
  * the picture cleared; in a sheet, a name typed, a chart of the chosen
  * cell's column; the next page shown (1) or the one before (-1), a new
  * page after it, the page deleted *)
-type command = Do_save | Do_quit | Do_undo | Do_delete | Do_add of kind
-  | Do_tool of int | Do_cut | Do_copy | Do_paste | Do_style of int
-  | Do_ink of int | Do_brush of int | Do_clear | Do_name | Do_chart
-  | Do_page of int | Do_new_page | Do_delete_page
+type command = [%mli]
 
 type office = {
   mutable page : obj list;       (* the objects, the bottom one first *)

@@ -8,26 +8,9 @@
 (*****************************************************************************)
 
 (* a place in a function's code, a number *)
-type label = int
+type label = [%mli]
 
-type ir =
-  | Imm of int64
-  | Place of Tree.place               (* a variable's address *)
-  | Load of Types.ty                     (* the address on top by its value *)
-  | Store of Types.ty                    (* value and address by the value *)
-  | Op of Tree.binop * Types.ty
-      (* a b by a op b, of the operands' type; a relation 1 or 0 *)
-  | Unop of Tree.unop * Types.ty
-  | Ext of Types.ty                      (* the value on top to a type *)
-  | Dup | Drop
-  | Call of Types.sym option * int * bool
-      (* the name, or the address on top of the arguments; their number;
-       * a result *)
-  | Label of label | Jmp of label | Jz of label | Jnz of label
-  | Ret of bool
-  | Get of Tree.place * Types.ty         (* a variable's value *)
-  | Set of Tree.place * Types.ty         (* the value on top, kept, stored
-                                          * in a variable *)
+type ir = [%mli]
 
 let show i =
   let w t =

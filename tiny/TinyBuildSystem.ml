@@ -107,20 +107,10 @@ type store = {
 }
 
 
-type caps =
-  < Cap.forkew; Cap.env; Cap.open_in; Cap.open_out;
-    Cap.readdir; Cap.clock; Cap.stdout; Cap.stderr >
+type caps = [%mli]
 
 (* The options given on the command line (see usage). *)
-type options = {
-  file : Fpath.t;                       (* -f, the Buildfile *)
-  jobs : int;                           (* -j, at least 1 *)
-  dry : bool;                           (* -n *)
-  dot : bool;                           (* -g *)
-  timed : bool;                         (* -t *)
-  fixed : (string * string list) list;  (* the NAME=value, in order *)
-  targets : string list;                (* none: the first rule's target *)
-}
+type options = [%mli]
 
 (*****************************************************************************)
 (* Variables *)

@@ -70,8 +70,7 @@ let encode (txt : string) (sty : string) : string =
  * each line's top and height, its largest character's. A word goes to
  * the next line when it does not fit (one wider than the line is cut);
  * a newline ends a line. *)
-type laid = {
-  px : int array; ln : int array; top : int array; tall : int array }
+type laid = [%mli]
 
 let cw (sty : string) (i : int) = P.char_width (Char.code sty.[i] lsl 8)
 

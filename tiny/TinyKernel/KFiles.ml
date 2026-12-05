@@ -22,18 +22,8 @@
  * a name is looked up in each in turn, and what is made goes in the
  * first. A file written in memory is its bytes and its size, the bytes
  * doubled when a write goes past them *)
-type node =
-  | Dir of (string * node) list ref
-  | Data of data
-  | Rom of int * int
-  | Tty
-  | Screen
-  | Pointer
-  | Speaker
-  | Ps
-  | Disk of KFS.fs * KFS.tree * KFS.inode
-  | Union of node list
-and data = { mutable dbytes : bytes; mutable dsize : int; mutable dtime : int }
+type node = [%mli]
+and data = [%mli]
 
 let data s =
   let b = Bytes.make (String.length s) ' ' in
@@ -44,60 +34,41 @@ let text d = Bytes.sub_string d.dbytes 0 d.dsize
 (* a pipe: the bytes written not yet read (512 at most), its readers'
  * and its writers' descriptors (a read of an empty pipe with no writer
  * left is its end) *)
-type pipe =
-  { mutable buf : string; mutable readers : int; mutable writers : int }
+type pipe = [%mli]
 
 (* an open file: a node (its offset, whether it is written), a pipe's
  * end, the console, a connection to the screen, a box's end. The
  * collector frees them; only pipes count their ends, as a reader must
  * learn that no writer is left, and a connection its descriptors, as
  * its images are not the collector's *)
-type file =
-  | Open of opened
-  | Reader of pipe
-  | Writer of pipe
-  | Console
-  | Draw of drawing
-  | Peek of box
-  | Post of box
-  | Link of link
-  | Call of call
-  | Voice of voice
-  | Trace of trace
+type file = [%mli]
 (* (listing: a directory's entries, made at its read from the start,
  * and the reads after take theirs from it) *)
-and opened = { node : node; mutable off : int; writes : bool;
-               mutable listing : string option }
-and drawing = { conn : KGraphics.conn; mutable refs : int }
+and opened = [%mli]
+and drawing = [%mli]
 
 (* a box: a pipe that keeps only what was last written, and whether it
  * was read since (the mouse is a place, not its history: a reader that
  * is late finds where it is, and a writer never waits). Peek reads it,
  * Post writes it; the kernel's own is the mouse, a window system's are
  * its windows' mice *)
-and box = { mutable last : string; mutable fresh : bool; mutable posters : int }
+and box = [%mli]
 
 (* a link to another machine (plan_tiny_network.md): so far an echo's.
  * What is written is sent there as a question, and a read gives an
  * answer's bytes, whole, in the order they came; a link has a number,
  * which its questions carry and their answers bring back *)
-and link = {
-  peer : string;
-  lid : int;
-  mutable asked : int;
-  mutable heard : string list;
-  mutable holders : int;
-}
+and link = [%mli]
 
 (* a connection to a program of another machine (KNetwork.ml's IL):
  * a write is a message, which arrives once and in order or is sent
  * again; a read gives one whole, 0 when the other end is done; and its
  * descriptors, the last one's close saying the end *)
-and call = { il : KNetwork.il; mutable callers : int }
+and call = [%mli]
 
 (* a voice of the speaker (an open of /dev/audio): where in the samples its
  * next one goes *)
-and voice = { mutable ahead : int }
+and voice = [%mli]
 
 (* a process traced by another, its tracer (debug: plan_tiny_debugger.md):
  * their pids, the breakpoints (an address and the word that was there),
@@ -107,19 +78,7 @@ and voice = { mutable ahead : int }
  * stop then; whether it runs one instruction and stops (a step), and
  * the breakpoint it runs the word of, the 0 written again after;
  * whether its children are traced too (trace -f) *)
-and trace = {
-  tpid : int;
-  tracer : int;
-  mutable stops : (int * int) list;
-  mutable said : string list;
-  mutable watchers : int;
-  mutable calls : bool;
-  mutable call : int option;
-  mutable ret : int option;
-  mutable step : bool;
-  mutable over : int option;
-  mutable follow : bool;
-}
+and trace = [%mli]
 
 (* The image's files (and /dev), and the tree a path starts from. They
  * are the same when there is no disk. With a disk, the boot makes the

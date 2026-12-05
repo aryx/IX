@@ -8,57 +8,28 @@ module M = TinyLibMachine
 (* The stack machine *)
 (*****************************************************************************)
 
-type rel = Eq | Ne | Lt | Le | Gt | Ge
-type op =
-  | Add | Sub | Mul | Div | Mod | And | Or | Xor | Lsl | Lsr | Asr | Cmp of rel
-  | Neg | Lnot | Not | IsInt | Tag
+type rel = [%mli]
+type op = [%mli]
 (* an assembly's label: a function's code, a static block, a string *)
-type sym = string
+type sym = [%mli]
 
 (* a function's n-ary code, or a closure's field (Indirect, not Code,
  * which tiny-ml would take for Exit.Code: one name space for the
  * constructors) *)
-type target = Direct of sym | Indirect of int
+type target = [%mli]
 
 (* a word's 32 bits, signed: what the machine keeps of an int64 *)
 let low32 v = Int64.shift_right (Int64.shift_left v 32) 32
 
 (* a place in a function's code, a number *)
-type label = int
+type label = [%mli]
 (* a slot of the function's frame on the value stack: 0 its closure,
  * then its parameters and its variables *)
-type slot = int
+type slot = [%mli]
 
 (* a binary operation's first operand is on top, as every operation's:
  * arguments are pushed from the last, as OCaml evaluates them *)
-type ir =
-  | Imm of int64                      (* a word, an integer already tagged *)
-  | Addr of sym                       (* a symbol's address: a static block's
-                                       * is its value *)
-  | Get of slot | Set of slot
-  | GetG of sym * int | SetG of sym * int   (* a global of a unit: its
-                                             * table, its index *)
-  | Field of int                      (* a block by its field *)
-  | SetField of int                   (* the value below the block stored in
-                                       * its field *)
-  | Alloc of int * int                (* a tag, n values by the block of them,
-                                       * the top its field 0 *)
-  | Blank of int * int                (* a tag, a block of n fields, each () *)
-  | Op of op
-  | Call of target * int * bool       (* the closure then n arguments by the
-                                       * result; a tail call *)
-  | CallC of sym * int                (* a runtime's function of n arguments *)
-  | Label of label | Jmp of label
-  | Jz of label | Jnz of label        (* false is 1, the tagged 0 *)
-  | Drop
-  | Ret
-  | Raise                             (* the top raised; its place taken by the
-                                       * result, never seen *)
-  | TryEnter of int * label           (* the k-th handler of the function, its
-                                       * code *)
-  | TryExit of int
-  | Catch of int
-    (* the handler's entry: the exception pushed *)
+type ir = [%mli]
 
 
 let labels = ref 0

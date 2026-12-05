@@ -10,13 +10,7 @@ module P = TinyLibPlayground
 (* a text; a text in a box, at its right; a field typed in, and the
  * message of another text; a button and the message it sends; widgets
  * side by side, the same width each; widgets one under the other *)
-type 'msg widget =
-  | Label of string
-  | Field of string
-  | Input of string * (string -> 'msg)
-  | Button of string * 'msg
-  | Row of 'msg widget list
-  | Col of 'msg widget list
+type 'msg widget = [%mli]
 
 (* a program: its first model, the model as widgets, the model after a
  * message, a key's messages *)
@@ -28,22 +22,22 @@ type ('m, 'msg) gui = {
 }
 
 (* a box: x, y, width, height, in pixels *)
-type box = int * int * int * int
+type box = [%mli]
 
 (* what a box does with the mouse or the keys: a button's message; a
  * field's text, and the message of another one *)
-type 'msg action = Send of 'msg | Edit of string * (string -> 'msg)
+type 'msg action = [%mli]
 
 (* the boxes that answer the mouse or the keys, each with its action *)
-type 'msg boxes = (box * 'msg action) list
+type 'msg boxes = [%mli]
 
 (* a point in the window, in pixels *)
-type point = int * int
+type point = [%mli]
 
 (* what is kept under the model: where the mouse's button went down
  * (None: it is up), where the mouse is, where its button last went
  * down (the field there has the keys; None: no field has them). *)
-type mouse = { m_down : point option; m_at : point; m_focus : point option }
+type mouse = [%mli]
 
 let up = { m_down = None; m_at = (-1, -1); m_focus = None }
 
@@ -315,13 +309,9 @@ let run caps (g : ('m, 'msg) gui) =
  * a text and the message it sends. What is kept under the model, as
  * for the mouse of the widgets: the menu open, the item under the mouse
  * in it, the buttons as last seen. *)
-type menu_state = {
-  mutable opened : int option;
-  mutable item : int option;
-  mutable held : int;
-}
-type 'msg menu_answer = Ignored | Taken | Picked of 'msg
-type 'msg menus = (string * (string * 'msg) list) list
+type menu_state = [%mli]
+type 'msg menu_answer = [%mli]
+type 'msg menus = [%mli]
 
 let menu_closed () = { opened = None; item = None; held = 0 }
 let bar_height = 18

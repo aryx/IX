@@ -7,72 +7,23 @@
 (* The tree *)
 (*****************************************************************************)
 
-(* a type variable is a cell: unbound (its number and level), or linked
- * to what it became *)
-type ty = TVar of tvar ref | TCon of string * ty list
-and tvar = Unbound of int * int | Link of ty
-
-type const = CInt of int | CChar of int | CStr of string
-
-type texpr = TE of string * texpr list | TEVar of string
-
-(* a let's: let rec, or not (OCaml's names) *)
-type rec_flag = Nonrecursive | Recursive
-
-(* (p : t): an annotation, which makes a record's type known where its
- * labels are used. A record pattern names some of the fields; once
- * typed, it also knows their indexes and how many fields the record has *)
-type pat = PAny | PVar of string | PConst of const | PCon of string * pat list
-  | PTuple of pat list | PAlias of pat * string | POr of pat * pat
-  | PAnnot of pat * texpr
-  | PRecord of (string * pat) list * int list ref * int ref
-  | PExt of string * expr * int
-
-and expr =
-  | Const of const
-  (* its type where it is used, which a comparison reads *)
-  | Var of string * ty ref
-  | Con of string * expr list
-  | Tuple of expr list
-  | App of expr * expr list
-  (* a parameter's pattern is a let in the body *)
-  | Fun of string list * expr
-  | Let of rec_flag * (pat * expr) list * expr
-  | Match of expr * case list
-  | Try of expr * case list
-  | If of expr * expr * expr
-  | Seq of expr * expr
-  | While of expr * expr
-  | For of string * expr * expr * bool * expr
-  (* the fields' indexes, known once typed *)
-  | Record of (string * expr) list * int list ref
-  (* { e with l = e'; ... }: the fields' indexes and how many the record
-   * has, known once typed *)
-  | With of expr * (string * expr) list * int list ref * int ref
-  | Dot of expr * string * int ref    (* e.l *)
-  | SetDot of expr * string * int ref * expr
-  | Annot of expr * texpr
-
-and case = pat * expr option * expr
-
-type item =
-  | ILet of rec_flag * (pat * expr) list | IExt of string * texpr * string
-  | IExn of string | IOpen of string
-  | IAlias of string * string          (* module A = M *)
-
-(* a constructor: its number among its type's constant ones or among
- * the others (a block's tag), or an exception, of the unit that
- * declares it (its identity: two units' Error are two); its type as
- * %c(result, arguments...), generic in the type's parameters *)
-type kind = KConst of int | KBlock of int | KExn of string
-type cinfo = { kind : kind; arity : int; nconst : int; nblock : int; scheme : ty }
+(* the types are Tree.mli's: type t = [%mli] (TinyML's Pp, mini-ml's
+ * mlpp) *)
+type ty = [%mli]
+and tvar = [%mli]
+type const = [%mli]
+type texpr = [%mli]
+type rec_flag = [%mli]
+type pat = [%mli]
+and expr = [%mli]
+and case = [%mli]
+type item = [%mli]
+type kind = [%mli]
+type cinfo = [%mli]
+type linfo = [%mli]
 
 let cons : (string, cinfo) Hashtbl.t = Hashtbl.create 64
 
-(* a record's label: its field's index, and its type as %l(record,
- * field), as a constructor's; several records may have it *)
-type linfo =
-  { lrec : string; idx : int; mut : bool; lnames : string list; lscheme : ty }
 let record_labels : (string, linfo) Hashtbl.t = Hashtbl.create 64
 
 let generic = max_int

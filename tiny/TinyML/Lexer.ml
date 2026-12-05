@@ -14,9 +14,7 @@ let error s = Common.error s
 (*****************************************************************************)
 
 (* a keyword and a symbol are both KW *)
-type token =
-  | INT of int | CHAR of int | STR of string | LID of string | UID of string
-  | KW of string | EOF
+type token = [%mli]
 
 let keywords =
   [ "let"; "rec"; "in"; "fun"; "function"; "match"; "with"; "if"; "then";

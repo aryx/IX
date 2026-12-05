@@ -3,20 +3,13 @@
 
 (* See Chan.mli: lib_core/commons/Chan.ml's code *)
 
-type origin =
-  | File of Fpath.t
-  | Stdin
-  | String
-  | Channel
-  | Network
+type origin = [%mli]
 
-type destination =
-  | OutFile of Fpath.t
-  | Stdout
+type destination = [%mli]
 
-type i = { ic : in_channel; origin : origin }
+type i = [%mli]
 
-type o = { oc : out_channel; dest : destination }
+type o = [%mli]
 
 let origin (chani : i) =
   match chani.origin with

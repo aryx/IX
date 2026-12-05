@@ -116,10 +116,7 @@ exception Halt of int
  * as a person types when they type, and its ^C (SIGINT) is a byte 3
  * for the kernel, not the machine's end (^\ quits tiny-machine, as
  * Ctrl-A x mini-qemu). *)
-type console = {
-  mutable queue : string; mutable next : int; mutable eof : bool;
-  mutable opened : bool; mutable eof_read : bool;
-}
+type console = [%mli]
 
 (* bytes typed: after those not yet read *)
 let console_type k s =
@@ -147,10 +144,7 @@ let console_waiting k =
  * last wrote it, as a crash does). *)
 let bsize = 1024
 
-type disk = {
-  image : Bytes.t; mutable block : int; mutable addr : int;
-  mutable done_ : bool; mutable wrote : int -> unit;
-}
+type disk = [%mli]
 
 let disk_command d (m : TinyMachineCPU.machine) cmd =
   let off = d.block * bsize in
@@ -265,7 +259,7 @@ let nearest =
     end;
     known.(key)
 
-type mouse = { mutable at : int; mutable moved : bool; mutable cursor : int }
+type mouse = [%mli]
 
 let default_rate = 8_000_000
 let rate = ref default_rate
@@ -337,9 +331,7 @@ let timed_events text =
  * and a run is the same every time. *)
 let ring = 8192 and hz = 8000
 
-type speaker = {
-  mutable ring_at : int; mutable played : int; mutable since : int;
-}
+type speaker = [%mli]
 
 (* the samples due since the last look, given to [hear] and made 0 *)
 let speaker_play (sp : speaker) (m : TinyMachineCPU.machine) time hear =
@@ -360,22 +352,7 @@ let speaker_play (sp : speaker) (m : TinyMachineCPU.machine) time hear =
     end
   end
 
-type machine = {
-  cpu : TinyMachineCPU.machine; csr : int array; cons : console;
-  disks : disk array;
-  mouse : mouse; net : net; speaker : speaker;
-  mutable events : (int * string) list;
-  (* the host's *)
-  put : char -> unit; on_open : console -> unit; send : string -> unit;
-  hear : string -> unit;
-  (* a device or a register of control was touched: see [ticks] *)
-  mutable touched : bool;
-  mutable waiting : bool;
-  (* the senders of each core's interrupt, a bit each *)
-  ipis : int Atomic.t array;
-  spent : int array;
-  tlb_tag : int array; tlb_pte : int array;
-}
+type machine = [%mli]
 
 (* whether this core is core 0, which the devices are wired to *)
 let first mc = mc.csr.(core_csr) = 0

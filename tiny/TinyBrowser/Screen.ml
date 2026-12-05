@@ -32,17 +32,9 @@ let colours =
 (* What the screen shows *)
 (*****************************************************************************)
 
-type wire = Wire_off | Wire_page of int | Wire_picture of int * int
+type wire = [%mli]
 
-type nav = {
-  mutable nv_address : string;
-  mutable nv_wire : wire;
-  mutable nv_history : (string * int) list;
-  mutable nv_goal : int option;
-  mutable nv_goal_id : string option;
-  mutable nv_pressed : bool;
-  mutable nv_hover : bool;
-}
+type nav = [%mli]
 
 type tools = {
   mutable tb_field : string;
@@ -50,39 +42,15 @@ type tools = {
   tb_menu : G.menu_state;
 }
 
-type doc = {
-  mutable dc_got : int;
-  mutable dc_head : string;
-  mutable dc_type : string option;
-  mutable dc_status : int option;
-  mutable dc_file : int option;
-}
+type doc = [%mli]
 
-type state =
-  | Page_reading
-  | Page_done
-  | Page_none of string
+type state = [%mli]
 
-type screen = {
-  mutable sc_page : Html.page;
-  sc_nav : nav;
-  sc_tools : tools;
-  mutable sc_cols : int;
-  mutable sc_rows : int;
-  mutable sc_y : int;
-  mutable sc_drawn : int;
-  sc_doc : doc;
-  mutable sc_state : state;
-  mutable sc_msgs : string list;
-  sc_window : < Cap.draw >;
-}
+type screen = [%mli]
 
 let put sc m = sc.sc_msgs <- m :: sc.sc_msgs
 
-type act =
-  | Back | Top | Reload | Quit | Address | Search | Go_to of string
-  | Go_typed
-  | Typed of string
+type act = [%mli]
 
 (* The menus are the page's, a few articles to go to, and the last ten
  * pages seen, the latest first. *)

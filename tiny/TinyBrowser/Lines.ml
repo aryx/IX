@@ -7,38 +7,18 @@
 (* Lines *)
 (*****************************************************************************)
 
-type look = int
+type look = [%mli]
 let bold = 1
 let emph = 2
 let code = 4
 let big = 8
 let under = 16
 
-type part =
-  | Run_text
-  | Run_lower
-  | Run_slice of int * int
-type run = {
-  col : int;
-  text : string;
-  look : look;
-  link : string option;
-  part : part;
-}
-type line = { runs : run list; rule : bool }
+type part = [%mli]
+type run = [%mli]
+type line = [%mli]
 
-type flow = {
-  width : int;
-  mutable left : int;
-  mutable made : run list;
-  mutable at : int;
-  mutable out : line list;
-  mutable nlines : int;
-  mutable blank : bool;
-  mutable glue : int;
-  mutable cache : line array;
-  mutable cached : int;
-}
+type flow = [%mli]
 
 let flow width =
   { width = width; left = 0; made = []; at = 0; out = []; nlines = 0;
@@ -143,19 +123,10 @@ let verbatim (f : flow) text look link =
 (* Tables *)
 (*****************************************************************************)
 
-type item =
-  | Word of string * look * string option * bool
-  | Break
-  | Pic of int * int * int * string option
+type item = [%mli]
 
-type cell = { mutable items : item list; span : int; head : bool }
-type table = {
-  mutable rows : cell list list;
-  mutable row : cell list;
-  mutable cell : cell option;
-  mutable depth : int;
-  mutable broken : int;
-}
+type cell = [%mli]
+type table = [%mli]
 
 let cell_words (c : cell) = List.rev c.items
 

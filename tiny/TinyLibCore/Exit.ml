@@ -3,11 +3,8 @@
 
 (* See Exit.mli *)
 
-type code = int
+type code = [%mli]
 
-type t =
-  | OK
-  | Err of string
-  | Code of code
+type t = [%mli]
 
 exception ExitCode of code

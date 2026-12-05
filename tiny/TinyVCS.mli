@@ -3,8 +3,8 @@
  * of commits, three-way merge -- and for everything else follows the
  * roads taken by the systems that came after git (e.g., jj, mercurial).
  *
- * Its commands are shown by example in the [help] string of
- * the .ml (which is what vcs -h prints).
+ * Its commands are shown by example in the help that tiny-vcs -h
+ * prints.
  *
  * twin:
  * The full-size version in ix, mini-git (version_control/), is a
@@ -17,9 +17,12 @@
  * push copy the objects that the other side is missing.
  *
  * dropped:
- * It drops git's formats, compression, packs and deltas, the wire
- * protocol, the index, submodules and symbolic links, rename detection,
- * tags, and rebase.
+ * - git's formats, compression, packs and deltas;
+ * - the wire protocol;
+ * - the index;
+ * - submodules and symbolic links;
+ * - rename detection;
+ * - tags and rebase.
  *
  * twist:
  * - {b The repository is one hash.} Objects are appended to a single
@@ -28,7 +31,7 @@
  *   too, an {e operation}, and .tvcs/head names the current operation.
  *   A command first writes its objects, then replaces head with one
  *   rename, so every command is atomic, just like the statements of
- *   TinyDatabase.ml.
+ *   TinyDatabase.
  * - {b Every command can be undone.} Each operation points to the
  *   previous one, so the log of operations is the history of the
  *   repository itself (this is jj's operation log; git's reflogs, one
@@ -175,6 +178,38 @@
 type caps =
   < Cap.open_in; Cap.open_out; Cap.stdout; Cap.env; Cap.cwd; Cap.readdir;
     Cap.clock >
+
+(* An object's name: the SHA-1 of its text. *)
+type hash
+
+(* A repository opened: its root, the objects of .tvcs/objects in
+ * memory, and the objects a command made and has not yet saved. *)
+type repo
+
+(* [load caps root] reads the repository whose .tvcs is in root. *)
+val load : caps -> Fpath.t -> repo
+
+(* The work tree taken as a tree object, its files written as blobs.
+ * Every command that looks at the files starts with it. *)
+val snapshot : repo -> hash
+
+(* [checkout r old nw] makes the work tree, which holds the tree old,
+ * hold the tree nw: it removes what only old has and writes what
+ * differs. *)
+val checkout : repo -> hash option -> hash -> unit
+
+(* [unified name_a name_b a b] is the unified diff from the text a to
+ * the text b, with 3 lines of context, computed by Myers' algorithm;
+ * "" when they are equal. *)
+val unified : string -> string -> string -> string -> string
+
+(* [merge3 base ours theirs] is diff3: the merged text, and whether it
+ * has conflict markers. *)
+val merge3 : string -> string -> string -> string * bool
+
+(* [lca r a b] is a best common ancestor of two commits, the base of
+ * their merge; None when they share no history. *)
+val lca : repo -> hash -> hash -> hash option
 
 (* Runs a command (init, commit, log, diff...) in the repository found
  * from the current directory. *)

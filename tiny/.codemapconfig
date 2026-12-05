@@ -155,7 +155,7 @@ local prog(name, file, core) = chain(name, [
       ],
       related: ['tests/TinyVCS_test.sh', '../version_control/'],
     },
-    'TinyVCS.mli': { digest: '8fc85ffe2dd2',
+    'TinyVCS.mli': { digest: '430bf6ac40f2',
       summary: "What tiny-vcs keeps of git and what it takes from jj and Mercurial: one hash, undo, no staging.",
     },
     'TinyDatabase.ml': { digest: '6397acfdfeb7',

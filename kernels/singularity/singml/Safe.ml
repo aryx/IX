@@ -61,6 +61,7 @@ let check (allowed : string list) (tree : Ast.structure) : (int * string) list =
     | Por (a, b) -> pattern a; pattern b
     | Pconstraint (p, t) -> pattern p; ty line t
     | Pextension (x, _, _) -> refuse line "[%%%s]: an extension" x
+    | Pstring _ -> refuse line "[%%s]: an extension"
     | Pusing _ -> refuse line "[%%using]: an extension"
   in
   let rec expr (e : Ast.expr) : unit =

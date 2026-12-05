@@ -24,7 +24,7 @@ let tree (found : (int, category) Hashtbl.t) (base : int) (items : structure) : 
     | Precord l -> List.fold_left (fun (env : env) ((_, q) : longid * pattern) -> pattern c env q) env l
     | Por (a, b) -> pattern c (pattern c env a) b
     | Pconstruct (_, Some q) | Pconstraint (q, _) | Pexception q -> pattern c env q
-    | Pany | Pconst _ | Prange _ | Pconstruct (_, None) | Pextension _ | Pusing _ -> env in
+    | Pany | Pconst _ | Prange _ | Pconstruct (_, None) | Pextension _ | Pstring _ | Pusing _ -> env in
   let rec expr (env : env) (e : expr) : unit =
     match e.e with
     | Eident [ x ] -> (match List.assoc_opt x env with Some c -> mark (fst e.espan) c | None -> ())

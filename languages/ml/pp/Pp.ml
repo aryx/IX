@@ -139,6 +139,93 @@ let bits_clause file text (payload, line, (a, _)) (guard : Ast.expr option) (bod
   in
   (a, fst body.espan, pieces)
 
+(* [%s "prefix" ^ rest]'s function, which cuts a string by its parts:
+ * Some of its names' values, in their order, or None. A name ends at
+ * the first occurrence of the literal after it, or at the string's end
+ * when that literal is the last part (a suffix); a name annotated
+ * (n : int) must be a number, read by int_of_string_opt. Nothing is
+ * tried again, as a regular expression's search would, so that the
+ * cost of a match is a scan of the string at most. *)
+let cutter line (ps : Ast.spart list) : string =
+  let sprintf = Printf.sprintf in
+  let names = List.filter_map (function Ast.Svar (x, _) -> Some x | Slit _ -> None) ps in
+  let result =
+    match names with [] -> "Some ()" | [ x ] -> "Some " ^ x | xs -> "Some (" ^ String.concat ", " xs ^ ")" in
+  let ats = ref false and finds = ref false and k = ref 0 in
+  let bind (x, is_int) a b rest =
+    let sub = sprintf "(String.sub __s %s (%s - %s))" a b a in
+    if is_int then sprintf "(match int_of_string_opt %s with None -> None | Some %s -> %s)" sub x rest
+    else sprintf "(let %s = %s in %s)" x sub rest in
+  (* pos: where the next part starts; pending: a name, waiting for where
+   * it ends, and where it starts *)
+  let rec go (ps : Ast.spart list) pos pending =
+    match ps, pending with
+    | [], None -> sprintf "(if %s = __n then %s else None)" pos result
+    | [], Some (x, start) -> bind x start "__n" result
+    | [ Slit l ], Some (x, start) ->
+        ats := true; incr k;
+        let e = sprintf "__e%d" !k in
+        sprintf "(let %s = __n - %d in if %s >= %s && __at %S %s then %s else None)" e (String.length l) e start l e
+          (bind x start e result)
+    | Slit l :: rest, Some (x, start) ->
+        ats := true; finds := true; incr k;
+        let i = sprintf "__i%d" !k in
+        sprintf "(match __find %S %s with None -> None | Some %s -> %s)" l start i
+          (bind x start i (go rest (sprintf "(%s + %d)" i (String.length l)) None))
+    | Slit l :: rest, None ->
+        ats := true;
+        sprintf "(if __at %S %s then %s else None)" l pos (go rest (sprintf "(%s + %d)" pos (String.length l)) None)
+    | Svar (x, is_int) :: rest, None -> go rest pos (Some ((x, is_int), pos))
+    | Svar (x, _) :: _, Some ((y, _), _) -> error line "[%%s]: %s right after %s, where %s ends is unknown" x y y
+  in
+  let body = go ps "0" None in
+  "(fun __s -> let __n = String.length __s in "
+  ^ (if !ats then "let __at l i = i + String.length l <= __n && String.sub __s i (String.length l) = l in " else "")
+  ^ (if !finds then "let rec __find l i = if i + String.length l > __n then None else if __at l i then Some i else __find l (i + 1) in " else "")
+  ^ body ^ ")"
+
+(* | C [%s "prim:" ^ g] when guard -> body, as
+ *   | C __s12 when (match <cutter> __s12 with Some g -> (guard) | None -> false) ->
+ *       let g = (match <cutter> __s12 with Some __v -> __v | None -> assert false) in body
+ * a variable in the pattern for each [%s], cut once to test it, and once
+ * again for the body, which a guard cannot give its names to *)
+let string_clause text (p : Ast.pattern) found (guard : Ast.expr option) (body : Ast.expr) inside =
+  let each =
+    List.map (fun ((ps : Ast.spart list), (a, b)) ->
+      let names = List.filter_map (function Ast.Svar (x, _) -> Some x | Slit _ -> None) ps in
+      (Printf.sprintf "__s%d" a, cutter p.ploc ps, names, (a, b))) found in
+  (* the names a stretch uses, the others _ *)
+  let tuple span names =
+    match List.map (fun x -> if mentions text span x then x else "_") names with
+    | [] -> "()"
+    | [ x ] -> x
+    | xs -> "(" ^ String.concat ", " xs ^ ")" in
+  let vars = List.map (fun (v, _, _, (a, b)) -> (a, b, [ Gen v ])) each in
+  let lets =
+    List.filter_map (fun (v, cut, names, _) ->
+      let t = tuple body.espan names in
+      if String.for_all (fun c -> c = '_' || c = '(' || c = ')' || c = ',' || c = ' ') t then None
+      else Some (Printf.sprintf "let %s = (match %s %s with Some __v -> __v | None -> assert false) in " t cut v)) each in
+  let at_body = (fst body.espan, fst body.espan, [ Gen (String.concat "" lets) ]) in
+  match guard with
+  | None ->
+      let tests = List.map (fun (v, cut, _, _) -> Printf.sprintf "(match %s %s with Some _ -> true | None -> false)" cut v) each in
+      (* (before the clause's ->, not at the pattern's end: a pattern in
+       * parentheses has a span without them) *)
+      let rec arrow i =
+        if i >= 2 && text.[i - 1] = '>' && text.[i - 2] = '-' then i - 2
+        else if i > 0 && (text.[i - 1] = ' ' || text.[i - 1] = '\n' || text.[i - 1] = '\t') then arrow (i - 1)
+        else error p.ploc "[%%s]: a comment between the pattern and its ->" in
+      let at_end = arrow (fst body.espan) in
+      vars @ [ at_body ] @ inside @ [ (at_end, at_end, [ Gen (" when " ^ String.concat " && " tests) ]) ]
+  | Some g ->
+      let opens = List.map (fun (v, cut, names, _) -> Printf.sprintf "(match %s %s with Some %s -> " cut v (tuple g.espan names)) each in
+      let closes = List.map (fun _ -> " | None -> false)") each in
+      (* (the opening before what the guard's own constructs put at its
+       * start, the closing after what they put at its end) *)
+      vars @ [ (fst g.espan, fst g.espan, [ Gen (String.concat "" opens ^ "(") ]); at_body ]
+      @ inside @ [ (snd g.espan, snd g.espan, [ Gen (")" ^ String.concat "" closes) ]) ]
+
 let the_mli mli (d : Ast.type_decl) = match mli () with Some m -> m | None -> error d.tloc "type %s = [%%mli]: no .mli" d.tname
 
 let find_decl (m : mli) (d : Ast.type_decl) : Ast.type_decl =
@@ -203,12 +290,27 @@ let types file mli (ds : Ast.type_decl list) =
 let rec no_bits (p : Ast.pattern) =
   match p.p with
   | Pextension (n, _, _) -> error p.ploc "[%%%s]: only as a clause's whole pattern" n
+  | Pstring _ -> error p.ploc "[%%s]: only in a clause's pattern"
   | Pusing _ -> ()
   | Palias (p, _) | Pconstruct (_, Some p) | Pconstraint (p, _) | Plabel (_, p) | Pexception p -> no_bits p
   | Ptuple ps -> List.iter no_bits ps
   | Precord fs -> List.iter (fun (_, p) -> no_bits p) fs
   | Por (a, b) -> no_bits a; no_bits b
   | Pany | Pvar _ | Pconst _ | Prange _ | Pconstruct (_, None) -> ()
+
+(* the [%s] in a clause's pattern, and where they are *)
+let rec strings (p : Ast.pattern) : (Ast.spart list * Ast.span) list =
+  match p.p with
+  | Pstring (ps, span) -> [ (ps, span) ]
+  | Palias (p, _) | Pconstruct (_, Some p) | Pconstraint (p, _) | Plabel (_, p) | Pexception p -> strings p
+  | Ptuple ps -> List.concat_map strings ps
+  | Precord fs -> List.concat_map (fun (_, p) -> strings p) fs
+  | Por (a, b) -> (
+      match strings a, strings b with
+      | [], [] -> []
+      | _ -> error p.ploc "[%%s]: not in an or-pattern")
+  | Pextension (n, _, _) -> error p.ploc "[%%%s]: only as a clause's whole pattern" n
+  | Pany | Pvar _ | Pconst _ | Prange _ | Pconstruct (_, None) | Pusing _ -> []
 
 (* [%list e || x <- xs; y <- ys; c], Haskell's [ e | x <- xs, y <- ys, c ]:
  * a generator draws x from a list, a condition keeps what passes, as
@@ -280,7 +382,10 @@ and cases file text cs =
     let inside = List.concat_map (expr file text) (Option.to_list g @ [ body ]) in
     match p.p with
     | Pextension ("bits", payload, span) -> bits_clause file text (payload, p.ploc, span) g body :: inside
-    | _ -> no_bits p; inside) cs
+    | _ -> (
+        match strings p with
+        | [] -> no_bits p; inside
+        | found -> string_clause text p found g body inside)) cs
 
 let rec structure file text mli (items : Ast.structure) =
   List.concat_map (fun (it : Ast.item) ->
@@ -349,7 +454,7 @@ let classes ~file text (tree : Ast.source) (dicts : (Ast.span * string) list) =
     | Ptuple ps -> List.iter pattern ps
     | Precord fs -> List.iter (fun (_, p) -> pattern p) fs
     | Por (a, b) -> pattern a; pattern b
-    | Pany | Pvar _ | Pconst _ | Prange _ | Pconstruct (_, None) | Pextension _ -> ()
+    | Pany | Pvar _ | Pconst _ | Prange _ | Pconstruct (_, None) | Pextension _ | Pstring _ -> ()
   in
   (* arg: an argument, in parentheses with its dictionaries *)
   let rec expr arg (e : Ast.expr) =
@@ -445,7 +550,7 @@ let contains s sub =
   let rec from i = i + n <= String.length s && (String.sub s i n = sub || from (i + 1)) in
   from 0
 
-(* [%bits, [%list, [%mli], [@@deriving or a |! *)
+(* [%bits, [%s, [%list, [%mli], [@@deriving or a |! *)
 let has_constructs text =
-  contains text "[%bits" || contains text "[%list" || contains text " |! " || contains text "[%mli]" || contains text "[@@deriving"
+  contains text "[%bits" || contains text "[%s " || contains text "[%list" || contains text " |! " || contains text "[%mli]" || contains text "[@@deriving"
   || contains text "[%using" || contains text "[@@class]" || contains text "[@@instance]"

@@ -449,12 +449,30 @@ simple_pattern:
   | val_ident %prec below_EQUAL { mkpat $sloc (Pvar $1) }
   | UNDERSCORE { mkpat $sloc Pany }
   /* mlpp: a [%bits] pattern's span has the parentheses */
-  | LPAREN pattern RPAREN { match $2.p with Pextension (n, s, _) -> mkpat $sloc (Pextension (n, s, span $sloc)) | _ -> $2 }
+  | LPAREN pattern RPAREN
+      { match $2.p with
+        | Pextension (n, s, _) -> mkpat $sloc (Pextension (n, s, span $sloc))
+        | Pstring (ps, _) -> mkpat $sloc (Pstring (ps, span $sloc))
+        | _ -> $2 }
   | LPAREN pattern COLON core_type RPAREN { mkpat $sloc (Pconstraint ($2, $4)) }
   | LBRACKET pattern_semi_list SEMI? RBRACKET { mkpatlist $sloc (List.rev $2) }
   /* mlpp: */
-  | LBRACKETPERCENT LIDENT STRING RBRACKET { mkpat $sloc (Pextension ($2, $3, span $sloc)) }
+  /* [%bits "..."]; [%s "prefix" ^ rest], parts joined by ^ */
+  | LBRACKETPERCENT LIDENT string_parts RBRACKET
+      { match $2, $3 with
+        | "s", ps -> mkpat $sloc (Pstring (ps, span $sloc))
+        | n, [ Slit s ] -> mkpat $sloc (Pextension (n, s, span $sloc))
+        | _ -> raise Parsing.Parse_error }
   | LBRACKETPERCENT LIDENT COLON core_type RBRACKET { if $2 <> "using" then raise Parsing.Parse_error; mkpat $sloc (Pusing ($4, span $sloc)) }
+;
+string_parts:
+  | string_part { [ $1 ] }
+  | string_part INFIXOP1 string_parts { if $2 <> "^" then raise Parsing.Parse_error; $1 :: $3 }
+;
+string_part:
+  | STRING { Slit $1 }
+  | LIDENT { Svar ($1, false) }
+  | LPAREN LIDENT COLON LIDENT RPAREN { if $4 <> "int" then raise Parsing.Parse_error; Svar ($2, true) }
 ;
 pattern_comma_list:
   | pattern_comma_list COMMA pattern { $3 :: $1 }

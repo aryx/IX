@@ -17,7 +17,8 @@ far as it was wanted, and this file kept as its record: `Binary` in
 five files, mini-yacc's parameterized rules for the database's
 grammar, Marshal in ML; each with its Status in its section. What is
 left is listed at the end, "What is left". Round two (2026-12-05,
-from Scala 3's advanced features) adds candidates 4 to 7, not begun.
+from Scala 3's advanced features) adds candidates 4 to 9; 5, `[%s]`,
+is done.
 
 ## Principles
 
@@ -515,22 +516,70 @@ writes a guard and cuts the string again:
 | a guard that calls `String.sub`, `String.length` or `starts_with` | 249 |
 | `starts_with` or `has_prefix` anywhere | 163 |
 
-Not every one is a prefix test: the census must count those that are.
-In mlpp, in OCaml's syntax (an extension node whose payload is an
-expression, which ocamlformat and merlin read):
+Not every one is a prefix test. Cutting at a literal in the middle is
+more common still: 204 calls of `index`, `index_opt` or `rindex` on a
+character, most followed by `String.sub`s, and 56 `match
+String.split_on_char ... with`.
+
+**Status: done, the first step** (2026-12-05). The author, on the
+answer: "I like this [%s] string concatenation pattern; it reminds me
+of Prolog III that had a constraint solver on strings and list";
+then "let's add the [%s mlpp extension and start using it!". In OCaml's
+syntax (an extension node whose payload is an expression, which
+ocamlformat and merlin read), anywhere in a clause's pattern:
 
 ```ocaml
-| [%s "prim:" ^ g] -> ...      (* a prefix; g is the rest *)
-| [%s name ^ ".ml"] -> ...      (* a suffix; name is what comes before *)
+| [%s "prim:" ^ g] -> ...                  (* a prefix; g is the rest *)
+| [%s name ^ ".ml"] -> ...                  (* a suffix *)
+| [%s name ^ "[" ^ locks ^ "]"] -> ...      (* a literal in the middle *)
+| Some [%s file ^ ":" ^ (line : int)] when line > 0 -> ...
 ```
 
-mlpp rewrites it to a variable, a guard and a `String.sub`. That
-saves the length arithmetic, where an off-by-one hides, as well as
-the line. A literal on one side only, a name on the other: no
-general string matching. The cost should be like `[%list]`'s (45
-lines). A general view pattern, `[%view f a (Some rest)]` (a function,
-then a pattern on its result, as F#'s active patterns), comes after,
-only if the census finds views other than strings.
+- A name ends at the first occurrence of the literal after it (as
+  `index_opt` and `split_on_char`), or at the string's end when that
+  literal is the last part (a suffix). Two names side by side are an
+  error: nothing says where the first ends.
+- **Nothing is tried again.** Prolog III and SNOBOL try every way to
+  cut the string: a match's cost is then unknown, and its failures
+  surprising. Here a match is one scan of the string at most, and
+  compiles to the code ix wrote by hand.
+- `(line : int)`: the part must be a number (`int_of_string_opt`), so
+  the nested `match int_of_string_opt` after a split folds into the
+  pattern.
+- A name not used is written `_rest`: an extension's payload is an
+  expression, where OCaml has no `_`.
+- The rewrite (`Pp.string_clause()`): a variable `__sN` where the
+  `[%s]` is, a guard that cuts it (the clause's own guard inside), and
+  `let`s of the names the body uses. The cutting function is written
+  twice, once in the guard and once for the body, since a guard cannot
+  give its names to the body. Not in an or-pattern, nor in a `let`'s
+  pattern.
+- Tests: `tests/pp/strings.ml` (OCaml and mini-ml, also with a 64 KB
+  heap), `errors/strings_guard.ml` (a type error in the guard named at
+  the source's column), `errors/strings_adjacent.ml`.
+- Cost: +132 lines in mini-ml (Pp +105, the parser +18, Ast +7).
+  Used in 8 places in mini-git and `machine/` (`Conf`, `Log`, `Proto`,
+  `Fs`, `Serve`, `Refs`, `Plan9`, `Proc9`), libraries dune already
+  preprocesses with mlpp: 2 lines fewer, and 41% fewer characters on
+  the lines changed (1,677 to 994). So, like `[%list]`, it gives
+  readability more than lines: the index arithmetic is gone.
+
+**Next:** the other sites, by the census. A library still needs a
+`(preprocess ...)` in its dune file for OCaml to read `[%s]`, and
+`lib_core` (ix_core, which mini-ml itself is made of) cannot have one.
+
+**A family of patterns.** A pattern says how a value is built, and
+concatenation is one way to build one:
+
+| what is concatenated | where a part ends | in ix |
+|---|---|---|
+| a word's bits | fixed widths | `[%bits]`; Erlang's bit syntax (1999) |
+| a string's bytes | fixed widths | `[%bytes]` (candidate 1) |
+| a string's characters | at a literal | `[%s]` |
+| a list's elements | at a literal element, or a fixed length | none: 47 `match List.rev l with`, 26 "last element" idioms, and the pattern would hide a walk of the list |
+
+The same rule for all: a part ends at a width or a literal, nothing
+is tried again.
 
 ### 6. `type t = private int`: opaque types
 
@@ -542,6 +591,11 @@ don't know `private`. They have 28 `type x = int`, among them
 `vaddr`, `kaddr`, `reg`, `fd`, `pid`, `oop`, `seconds` and
 `milliseconds`. A virtual address passed as a physical one, or
 seconds as milliseconds, is a real bug in a kernel or an emulator.
+
+Already decided once: on 2026-10-01 `Sha1.t` lost its `private`
+(the author: "remove the type private in Sha1.mli", "not worth it";
+`plan_ml_bootstrap.md`'s ledger). That was a string read in one
+place, though; addresses are read everywhere.
 
 This saves no lines; it adds a few coercions. It is for safety only:
 to try on `vaddr` and `kaddr` first and count the coercions. In
@@ -563,6 +617,50 @@ half is left out there: too many comparisons on abstract types are
 right. First, as for every analysis, a past bug of the kind must be
 found: without one it is not worth it.
 
+### 8. Views: a function in a pattern
+
+The author: "I like this general views idea". Wadler's views (1987),
+F#'s active patterns (2007), Scala's extractors (`unapply`), Haskell's
+view patterns: a function applied to the value being matched, then a
+pattern on what it returns.
+
+```ocaml
+| [%view Hashtbl.find_opt env (Some value)] -> ...
+| Some [%view Int64.of_string_opt (Some n)] when n > 0L -> ...
+```
+
+The payload is an application, the last argument the pattern on the
+result: `f a (p)` is `p` matched against `f a v`. It is `[%s]`'s
+rewrite with the function given instead of written by mlpp: a
+variable, a guard that calls `f a __vN` and matches `p`, `let`s for
+the body. So `[%s]` is a view whose function mlpp writes from the
+parts; the generic one is about 30 more lines in Pp.
+
+- The function is called twice, as `[%s]`'s cutter is: it must have
+  no effect, and be cheap. A view that reads a file is a mistake the
+  rewrite cannot see.
+- The payload is an expression, so its pattern is one too: a
+  constructor, a tuple, a name, a constant; no `_`, no `|`, no
+  `when`. `(Some value)` is both.
+- Where it would serve: an abstract type matched through its
+  accessors (`Fpath.t`, `Hash.t`), a number read from a string
+  (`int_of_string_opt`, beyond `[%s]`'s `(n : int)`), a lookup
+  (`Hashtbl.find_opt tbl`). The census counts the `match f x with`
+  whose clauses only take apart `f x`'s result and fall through
+  otherwise, which a view turns into one clause of the outer match.
+
+**Status:** not begun. After `[%s]` has spread, when the census shows
+the views other than strings.
+
+### 9. Integer ranges, `| 1 .. 12 ->`
+
+74 guards like `when h >= 0 && h < 24 && m >= 0 && m < 60` (a date,
+a register's number). OCaml's parser already reads `c1 .. c2` with
+any constants in a pattern; only its type checker refuses all but
+characters. So no extension node is needed: mlpp, or mini-ml's own
+match compiler (which has `Prange` for characters), makes it a guard.
+Not begun.
+
 ### Not worth a construct, by this round
 
 - **Union types, enums**: OCaml's variants already do them.
@@ -580,18 +678,20 @@ found: without one it is not worth it.
    `languages/ml/tests/ix_features.py` beside `--next`.
 2. `Flags` on `Grep.ml` and two other programs; counted; then the
    rest, or not.
-3. `[%s]` if the census finds enough prefix and suffix tests.
+3. `[%s]`: done (2026-12-05), 8 places; the rest of its sites, by
+   the census.
 4. `private` on `vaddr` and `kaddr`, if the coercions stay few.
 5. The check on `=`, if a past bug shows the kind.
+6. Views, and integer ranges, by their census.
 
 ## What is left
 
 If they are wanted:
 
-- **Round two's candidates** (4 to 7, above): a `Flags` module,
-  `[%s]` string patterns, `private` abbreviations, a check on `=`
-  (`plan_bug_analyses.md`'s A15);
-  none begun.
+- **Round two's candidates** (4 to 9, above): a `Flags` module,
+  `private` abbreviations, a check on `=` (`plan_bug_analyses.md`'s
+  A15), views, integer ranges: not begun. `[%s]` string patterns:
+  done, in 8 places; its other sites to convert.
 
 - **`[%bytes "..."]` in mlpp** (candidate 1): designed here, read
   again against the code (about 130 lines for 60 to 120 saved), not

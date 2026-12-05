@@ -83,6 +83,11 @@ type ty =
   | Tusing of ty * span
 [@@deriving show]
 
+(* mlpp: a part of a [%s "prefix" ^ rest] pattern: a literal, or a
+ * name, which is an int when annotated (line : int) *)
+type spart = Slit of string | Svar of string * bool
+[@@deriving show]
+
 (* a constructor's arguments are one pattern, a tuple for several, as
  * the parser can't tell C (a, b) from C p; Scope splits them *)
 (* pspan: where it is in the text, as an expression's espan: what
@@ -106,6 +111,8 @@ and pat =
   | Pexception of pattern
   (* mlpp: [%bits "..."], the extension's name, its payload *)
   | Pextension of string * string * span
+  (* mlpp: [%s "prefix" ^ rest], a string's parts *)
+  | Pstring of spart list * span
   (* mlpp: [%using: 'a show], a parameter without a name *)
   | Pusing of ty * span
 [@@deriving show]

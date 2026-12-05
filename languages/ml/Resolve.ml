@@ -246,7 +246,7 @@ and str_env path scope (items : Ast.structure) =
     | Pconstruct (_, Some p) | Pconstraint (p, _) | Plabel (_, p) | Pexception p -> pvars p
     | Precord fs -> List.concat_map (fun (_, p) -> pvars p) fs
     | Por (p, _) -> pvars p
-    | Pany | Pconst _ | Prange _ | Pconstruct (_, None) | Pextension _ | Pusing _ -> []
+    | Pany | Pconst _ | Prange _ | Pconstruct (_, None) | Pextension _ | Pstring _ | Pusing _ -> []
   in
   snd
     (List.fold_left (fun (scope, exports) (it : Ast.item) ->
@@ -571,6 +571,7 @@ let rec pattern env (want : ty option) (p : Ast.pattern) : pattern * (string * v
       Pconstraint (q, ty), bs
   (* mlpp: *)
   | Pextension (n, _, _) -> error p.ploc "[%%%s]: mlpp's, as a clause's whole pattern" n
+  | Pstring _ -> error p.ploc "[%%s]: mlpp's, in a clause's pattern"
   (* mlpp: [%using: t], a dictionary without a name: the one mlpp gives it, by its place *)
   | Pusing (t, (a, _)) ->
       let ty = Tconstr (using_d, [ resolve env p.ploc t ]) and x = Printf.sprintf "_u%d" a in

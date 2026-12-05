@@ -9,6 +9,8 @@
  * The constructs are:
  * - [%bits "..."], as a clause's whole pattern or as an expression
  *   (Bits);
+ * - [%s "prefix" ^ rest], anywhere in a clause's pattern: a string cut
+ *   by literals and names (Pp.cutter());
  * - type t = [%mli] in a .ml, which takes the "= ..." of the .mli, on
  *   the hole's line;
  * - [@@deriving show] after a group of types (Derive);

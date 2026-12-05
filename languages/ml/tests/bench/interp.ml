@@ -66,9 +66,19 @@ let rec simplify e =
   match e with
   | Num _ | Var _ -> e
   | Neg a -> (match simplify a with Num n -> Num (- n) | a -> Neg a)
-  | Plus (a, b) -> (match simplify a, simplify b with Num x, Num y -> Num (x + y) | a, Num 0 | Num 0, a -> a | a, b -> Plus (a, b))
+  | Plus (a, b) ->
+      (match simplify a, simplify b with
+       | Num x, Num y -> Num (x + y)
+       | a, Num 0 -> a
+       | Num 0, b -> b
+       | a, b -> Plus (a, b))
   | Minus (a, b) -> (match simplify a, simplify b with Num x, Num y -> Num (x - y) | a, Num 0 -> a | a, b -> Minus (a, b))
-  | Times (a, b) -> (match simplify a, simplify b with Num x, Num y -> Num (x * y) | a, Num 1 | Num 1, a -> a | a, b -> Times (a, b))
+  | Times (a, b) ->
+      (match simplify a, simplify b with
+       | Num x, Num y -> Num (x * y)
+       | a, Num 1 -> a
+       | Num 1, b -> b
+       | a, b -> Times (a, b))
   | Less (a, b) -> Less (simplify a, simplify b)
   | If (c, a, b) -> (match simplify c with Num 0 -> simplify b | Num _ -> simplify a | c -> If (c, simplify a, simplify b))
   | Let (a, b) -> Let (simplify a, simplify b)
@@ -88,4 +98,4 @@ let () =
   for i = 1 to 100 do n := !n + run code (50 + i) done;
   let t = tree 12 in
   for i = 1 to 1500 do n := !n + eval [ i ] t + eval [ i ] (simplify t) done;
-  Printf.printf "%d\n" !n
+  print_int !n; print_newline ()

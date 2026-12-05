@@ -20,15 +20,16 @@ have the .ml slightly modified to make the comparison easier ... remove
 [| |] array literal for instance and build them from a list and
 Array.of_list"; bench/README.md): `Array.create` made `Array.make`,
 the cases a match missed added, `Sys.argv` replaced by its defaults,
-array literals made `Array.of_list [...]`. Now tiny-ml builds 11:
-tak, takc, taku, fib, soli, quicksort, maps, matrix and sched run
-right, and two stop in the harness (below): sieve on the stack, bdd
-"out of memory". The other 13 stop at these causes:
+array literals made `Array.of_list [...]`; and bench/interp.ml, ix's
+own, lost its or-patterns that bind names (left out of tiny-ml by
+design) and its Printf. Now tiny-ml builds 12: tak, takc, taku, fib,
+soli, quicksort, interp, maps, matrix and sched run right, and two
+stop in the harness (below): sieve on the stack, bdd "out of memory".
+The other 12 stop at these causes:
 
 | cause | programs | in this plan |
 |---|---|---|
 | floats | fft, nucleic, costs, floats, samples | no: no floats in t-IX (decided 2026-12-01, plan_tiny_floats.md) |
-| an or-pattern that binds names (`interp.ml:65`) | interp | no: left out by design (TinyML.mli) |
 | `Array.fill`, `List.fold_left2`, `Bytes.create`, `Bytes.init` | limbs, KB, Lex, pixels | **2** |
 | `tiny-lk: jump too far (main)`: boyer's 900-line initializer | boyer | **2b**: a limit to lift in the tool |
 | `Sys.time` | marshalling | no: the clock is a capability in ix |

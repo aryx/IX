@@ -19,8 +19,10 @@ marshalling: Marshal's writing and reading, timed (its seconds on stderr).
 matrix (a loop's index arithmetic: a product of flat matrices, i * n
 the same at each turn, c's index for its read and its write; ssa/Licm
 and ssa/Cse, plan_ml_speed.md's stage 3).
-interp's array literal is written `Array.of_list [...]` since
-2026-12-05, for tiny-ml (below); the step it measures is the same.
+interp is written for tiny-ml too since 2026-12-05 (below): its array
+literal is `Array.of_list [...]`, its two or-patterns that bind a name
+(`a, Num 0 | Num 0, a -> a`) are two cases each, and it prints with
+`print_int` (tiny-ml has no Printf). The work it measures is the same.
 
 ## ocaml-light/: ocaml-light's benchmarks
 

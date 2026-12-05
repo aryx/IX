@@ -5,21 +5,21 @@ capabilities ok
 files ok
 dirs ok
 mem ok
-t6: 16 t6tests: trap 3 at 11f58, 200000: killed
+t6: 16 t6tests: trap 3 at 1f38, 200000: killed
 fault ok
 lottery ok
 t6tests: ALL OK
 $ t6: tiny-os's free kernel, 14 partitions of 1024 KB
 $ hi
-init 2 68308
-sh 2 74091
-cat 2 69329
-echo 2 68302
-ls 2 68718
-mkdir 2 68322
-rm 2 68319
-wc 2 69522
-t6tests 2 75237
+init 2 69704
+sh 2 75887
+cat 2 70197
+echo 2 69682
+ls 2 69702
+mkdir 2 69682
+rm 2 69679
+wc 2 70206
+t6tests 2 78589
 console 3 0
 f 2 3
 1 1 3

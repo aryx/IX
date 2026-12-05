@@ -444,32 +444,35 @@ let lineaddr n ((q0, q1) : range) sign : range =
  * skipped *)
 let next_match pat ((q0, q1) : range) forward : range =
   let re = compile pat in
+  let span (m : Regex.found) : range = m.span in
   let t = !text in
   if forward then begin
-    let find p =
-      match Regex.search re t p (len ()) with
-      | Some c -> Some c
-      | None -> Regex.search re t 0 (len ()) in
+    let find p : range option =
+      Option.map span
+        (match Regex.search re t p (len ()) with
+         | Some m -> Some m
+         | None -> Regex.search re t 0 (len ())) in
     match find q1 with
     | None -> error "search"
-    | Some c when c.(0) = c.(1) && c.(0) = q1 ->
+    | Some (s, e) when s = e && s = q1 ->
         (match find (if q1 + 1 > len () then 0 else q1 + 1) with
-         | Some c -> (c.(0), c.(1))
+         | Some r -> r
          | None -> error "search")
-    | Some c -> (c.(0), c.(1))
+    | Some r -> r
   end
   else begin
-    let find p =
-      match Regex.search_back re t p with
-      | Some c -> Some c
-      | None -> Regex.search_back re t (len ()) in
+    let find p : range option =
+      Option.map span
+        (match Regex.search_back re t p with
+         | Some m -> Some m
+         | None -> Regex.search_back re t (len ())) in
     match find q0 with
     | None -> error "search"
-    | Some c when c.(0) = c.(1) && c.(1) = q0 ->
+    | Some (s, e) when s = e && e = q0 ->
         (match find (if q0 - 1 < 0 then len () else q0 - 1) with
-         | Some c -> (c.(0), c.(1))
+         | Some r -> r
          | None -> error "search")
-    | Some c -> (c.(0), c.(1))
+    | Some r -> r
   end
 
 (* address.c's address(): a simple address, absolute (sign 0) or
@@ -549,21 +552,19 @@ let read_file (caps : < Cap.open_in; .. >) name =
     with Failure _ -> None
 
 (* s's replacement for a match m: \1 to \9 the groups, & the whole *)
-let expand rep (m : int array) =
+let expand rep (m : Regex.found) =
   let b = Buffer.create 16 in
-  let group g =
-    if m.(2 * g) >= 0 && m.((2 * g) + 1) >= 0 then
-      Buffer.add_string b
-        (String.sub !text m.(2 * g) (m.((2 * g) + 1) - m.(2 * g))) in
+  let add (s, e) = Buffer.add_string b (String.sub !text s (e - s)) in
   let i = ref 0 in
   while !i < String.length rep do
     (match rep.[!i] with
      | '\\' when !i + 1 < String.length rep ->
          incr i;
          (match rep.[!i] with
-          | d when d >= '1' && d <= '9' -> group (Char.code d - 48)
+          | d when d >= '1' && d <= '9' ->
+              Option.iter add m.groups.(Char.code d - Char.code '0')
           | c -> Buffer.add_char b c)
-     | '&' -> group 0
+     | '&' -> add m.span
      | c -> Buffer.add_char b c);
     incr i
   done;
@@ -579,8 +580,8 @@ let substitute ((q0, q1) : range) n pat rep g =
      while !p <= q1 do
        match Regex.search re !text !p q1 with
        | None -> raise Exit
-       | Some m ->
-           let s, e = m.(0), m.(1) in
+       | Some (m : Regex.found) ->
+           let s, e = m.span in
            if s = e && s = !op then incr p
            else begin
              p := if s = e then e + 1 else e;
@@ -730,8 +731,8 @@ and loop caps ((q0, q1) as a : range) (k : loop) (sub : cmd) =
                dot := (!op, q1);
                p := q1 + 1;
                exec caps sub
-           | Some m ->
-               let s, e = m.(0), m.(1) in
+           | Some (m : Regex.found) ->
+               let s, e = m.span in
                if s = e && s = !op then incr p
                else begin
                  p := if s = e then e + 1 else e;

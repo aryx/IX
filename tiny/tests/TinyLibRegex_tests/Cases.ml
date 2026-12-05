@@ -17,21 +17,21 @@ let check name got want =
 
 (* a match as its spans: "1-3" the whole, then "(2-3)" a group each,
  * "()" one that did not match; "none" *)
-let spans = function
+let spans (m : TinyLibRegex.found option) =
+  match m with
   | None -> "none"
-  | Some a ->
-      let n = Array.length a / 2 in
-      let rec groups g =
-        if g >= n then ""
-        else if a.(2 * g) < 0 then "()" ^ groups (g + 1)
-        else Printf.sprintf "(%d-%d)" a.(2 * g) a.((2 * g) + 1) ^ groups (g + 1)
-      in
+  | Some m ->
+      let groups =
+        String.concat "" (List.tl (Array.to_list (Array.map (function
+          | None -> "()"
+          | Some (s, e) -> Printf.sprintf "(%d-%d)" s e) m.groups))) in
       (* the groups up to the last one that matched *)
       let rec trim s =
         let k = String.length s in
         if k >= 2 && String.sub s (k - 2) 2 = "()" then trim (String.sub s 0 (k - 2))
         else s in
-      Printf.sprintf "%d-%d" a.(0) a.(1) ^ trim (groups 1)
+      let s, e = m.span in
+      Printf.sprintf "%d-%d" s e ^ trim groups
 
 let re p = TinyLibRegex.compile p
 
@@ -124,12 +124,13 @@ let twin_texts =
   [ ""; "abc"; "xabcd"; "aabbb"; "abcd"; "ababx"; "b"; "ab ab"; "acbcd";
     "3.14"; "aaaa"; "zz"; "abbbcbb" ]
 
-let regex_spans p s =
+let regex_spans p s : TinyLibRegex.found option =
   match Regex.exec (Regex.compile p) s 0 with
   | None -> None
   | Some a ->
-      Some (Array.init (2 * Array.length a) (fun k ->
-        let x, y = a.(k / 2) in if k mod 2 = 0 then x else y))
+      Some { span = a.(0);
+             groups = Array.map (fun (x, y) ->
+               if x >= 0 && y >= 0 then Some (x, y) else None) a }
 
 let () =
   List.iter (fun p ->

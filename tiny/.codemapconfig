@@ -100,7 +100,7 @@ local prog(name, file, core) = chain(name, [
     'TinyShell.mli': { digest: 'b61ce93a7a6e',
       summary: "tiny-shell's language by example, and how a line becomes a tree, then processes.",
     },
-    'TinyEditorLine.ml': { digest: 'fd97f012b01e',
+    'TinyEditorLine.ml': { digest: 'dc77faf93b46',
       summary: "tiny-editor: ed's commands replaced by sam's language: dot a range, loops over matches, changes in parallel.",
       capitals: [{ at: 'def:commit', say: "a command's changes applied together; their inverse is undo" }],
       important: [
@@ -349,7 +349,7 @@ local prog(name, file, core) = chain(name, [
       ],
       related: ['TinyLibSystem/unix/TinyLibSystem.ml', 'TinyLibSystem/tinykernel/TinyLibSystem.ml', 'TinyShell.ml', 'TinyUtilities.ml'],
     },
-    'TinyLibRegex.ml': { digest: '265c86042dd0',
+    'TinyLibRegex.ml': { digest: '467f3c53ae71',
       summary: "Plan 9's regular expressions for grep and the editor: a backtracker with a memo, leftmost-longest as sam's.",
       important: [
         { at: 'type:node', weight: 2 },
@@ -361,7 +361,7 @@ local prog(name, file, core) = chain(name, [
       ],
       related: ['TinyEditorLine.ml', 'TinyUtilities.ml', 'tests/TinyLibRegex_test.sh'],
     },
-    'TinyLibRegex.mli': { digest: '57ba7810a690',
+    'TinyLibRegex.mli': { digest: '5f6ef8a1aa5a',
       summary: "The notation, the matcher and its cost; how it differs from libregexp, m-IX's twin.",
       capitals: [{ at: 'def:search', say: "where a match is, and its groups: the editor's" }],
     },

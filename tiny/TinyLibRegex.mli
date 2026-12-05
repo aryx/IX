@@ -55,12 +55,16 @@ val compile : string -> regex
 (* Says whether the pattern matches somewhere in the line. *)
 val matches : regex -> string -> bool
 
+(* A match: the start and the end of the text it covers, and of each
+ * group's, groups.(g) being \g's, as sam's sel[g]: groups.(0) is the
+ * whole match, Some span, and a group that did not match, or that the
+ * pattern lacks, is None. *)
+type found = { span : int * int; groups : (int * int) option array }
+
 (* [search re text p lim] finds the leftmost-longest match that starts
- * in [p, lim] and ends by lim. The 20 slots hold the start and end of
- * the whole match (0 and 1), then of each group (2 and 3 for \1...),
- * or -1 for a group that did not match or that the pattern lacks. *)
-val search : regex -> string -> int -> int -> int array option
+ * in [p, lim] and ends by lim. *)
+val search : regex -> string -> int -> int -> found option
 
 (* [search_back re text p] returns the longest of the matches that end
- * nearest before p, its slots as search()'s. *)
-val search_back : regex -> string -> int -> int array option
+ * nearest before p. *)
+val search_back : regex -> string -> int -> found option

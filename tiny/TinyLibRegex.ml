@@ -232,16 +232,29 @@ let ends_in seen base root (text : string) (s : int) (lim : int)
 (* Searching *)
 (*****************************************************************************)
 
+(* See TinyLibRegex.mli *)
+type found = { span : int * int; groups : (int * int) option array }
+
+(* Makes a match out of the matcher's captures, two positions for the
+ * whole match then two for each group, -1 for a group that did not
+ * match. It makes new values, since the matcher changes the captures
+ * as it goes on. *)
+let found_of (caps : int array) : found =
+  let span g =
+    let s = caps.(2 * g) and e = caps.((2 * g) + 1) in
+    if s >= 0 && e >= 0 then Some (s, e) else None in
+  { span = (caps.(0), caps.(1));
+    groups = Array.init (max_groups + 1) span }
+
 (* Returns the longest match starting at s, with seen the search's memo
- * (positions from base). The captures are copied, since the matcher
- * changes them as it goes on. *)
-let longest seen base rx text s lim =
+ * (positions from base). *)
+let longest seen base rx text s lim : found option =
   let best = ref None in
   ends_in seen base rx.rx_root text s lim (fun j caps ->
       match !best with
       | Some (e, _) when e >= j -> ()
-      | _ -> best := Some (j, Array.copy caps));
-  match !best with Some (_, c) -> Some c | None -> None
+      | _ -> best := Some (j, found_of caps));
+  match !best with Some (_, m) -> Some m | None -> None
 
 (* The leftmost-longest match starting in [p, lim], with one memo for
  * all the starts. A node is always followed by the same rest of the
@@ -249,13 +262,13 @@ let longest seen base rx text s lim =
  * start leads to none from another; and every start before the one
  * that matches failed whole. So each pair is tried once for the whole
  * search, and a search that fails reads the text about once. *)
-let search rx text p lim =
+let search rx text p lim : found option =
   let seen = memo rx.rx_nodes p lim in
   let rec from s =
     if s > lim then None
     else
       match longest seen p rx text s lim with
-      | Some c -> Some c
+      | Some m -> Some m
       | None -> from (s + 1) in
   from p
 
@@ -266,12 +279,16 @@ let matches (rx : regex) line =
  * the longest of those. Each start has a memo of its own, since all
  * starts are tried, and a match from one does not make a later one
  * fail. *)
-let search_back rx text p =
+let search_back rx text p : found option =
   let best = ref None in
   for s = 0 to p do
     ends_in (memo rx.rx_nodes s p) s rx.rx_root text s p (fun j caps ->
-      match !best with
-      | Some b when b.(1) > j || (b.(1) = j && b.(0) <= s) -> ()
-      | _ -> best := Some (Array.copy caps))
+      let better =
+        match !best with
+        | None -> true
+        | Some (b : found) ->
+            let s0, e0 = b.span in
+            e0 < j || (e0 = j && s0 > s) in
+      if better then best := Some (found_of caps))
   done;
   !best

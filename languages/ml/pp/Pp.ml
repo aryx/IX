@@ -244,12 +244,20 @@ let viewer text line (payload : Ast.expr) (_, b) : string * string list =
   | _ -> error line "[%%view f p]: a function applied to a pattern expected"
 
 (* | C [%s "prim:" ^ g] when guard -> body, as
- *   | C __s12 when (match <cutter> __s12 with Some g -> (guard) | None -> false) ->
- *       let g = (match <cutter> __s12 with Some __v -> __v | None -> assert false) in body
- * a variable in the pattern for each [%s], cut once to test it, and once
- * again for the body, which a guard cannot give its names to *)
+ *   | C __s12 when (match (__c12 := <cutter> __s12; !__c12) with
+ *                   Some g -> (guard) | None -> false) ->
+ *       let g = (match !__c12 with Some __v -> __v | None -> assert false) in body
+ * a variable in the pattern for each [%s] or [%view], cut once, in the
+ * guard, which keeps what it found in a cell for the body (a guard
+ * cannot give its names to the body). The cell, let __c12 = ref None,
+ * is the match's: it is cases()'s caller's to put before it, each
+ * evaluation of the match a cell of its own, so that a call of the
+ * same function in the guard does not overwrite it. *)
 let string_clause text (p : Ast.pattern) found (guard : Ast.expr option) (body : Ast.expr) inside =
-  let each = List.map (fun (cut, names, (a, b)) -> (Printf.sprintf "__s%d" a, cut, names, (a, b))) found in
+  let each =
+    List.map (fun (cut, names, (a, b)) ->
+      (Printf.sprintf "__s%d" a, Printf.sprintf "(__c%d := %s __s%d; !__c%d)" a cut a a, names, (a, b)))
+      found in
   (* the names a stretch uses, the others _ *)
   let tuple span names =
     match List.map (fun x -> if mentions text span x then x else "_") names with
@@ -258,14 +266,15 @@ let string_clause text (p : Ast.pattern) found (guard : Ast.expr option) (body :
     | xs -> "(" ^ String.concat ", " xs ^ ")" in
   let vars = List.map (fun (v, _, _, (a, b)) -> (a, b, [ Gen v ])) each in
   let lets =
-    List.filter_map (fun (v, cut, names, _) ->
+    List.filter_map (fun (v, _, names, _) ->
       let t = tuple body.espan names in
       if String.for_all (fun c -> c = '_' || c = '(' || c = ')' || c = ',' || c = ' ') t then None
-      else Some (Printf.sprintf "let %s = (match %s %s with Some __v -> __v | None -> assert false) in " t cut v)) each in
+      else Some (Printf.sprintf "let %s = (match !__c%s with Some __v -> __v | None -> assert false) in " t
+                   (String.sub v 3 (String.length v - 3)))) each in
   let at_body = (fst body.espan, fst body.espan, [ Gen (String.concat "" lets) ]) in
   match guard with
   | None ->
-      let tests = List.map (fun (v, cut, _, _) -> Printf.sprintf "(match %s %s with Some _ -> true | None -> false)" cut v) each in
+      let tests = List.map (fun (_, cut, _, _) -> Printf.sprintf "(match %s with Some _ -> true | None -> false)" cut) each in
       (* (before the clause's ->, not at the pattern's end: a pattern in
        * parentheses has a span without them) *)
       let rec arrow i =
@@ -275,7 +284,7 @@ let string_clause text (p : Ast.pattern) found (guard : Ast.expr option) (body :
       let at_end = arrow (fst body.espan) in
       vars @ [ at_body ] @ inside @ [ (at_end, at_end, [ Gen (" when " ^ String.concat " && " tests) ]) ]
   | Some g ->
-      let opens = List.map (fun (v, cut, names, _) -> Printf.sprintf "(match %s %s with Some %s -> " cut v (tuple g.espan names)) each in
+      let opens = List.map (fun (_, cut, names, _) -> Printf.sprintf "(match %s with Some %s -> " cut (tuple g.espan names)) each in
       let closes = List.map (fun _ -> " | None -> false)") each in
       (* (the opening before what the guard's own constructs put at its
        * start, the closing after what they put at its end) *)
@@ -372,6 +381,17 @@ let rec strings text (p : Ast.pattern) : (string * string list * Ast.span) list 
   | Pextension (n, _, _) -> error p.ploc "[%%%s]: only as a clause's whole pattern" n
   | Pany | Pvar _ | Pconst _ | Prange _ | Pconstruct (_, None) | Pusing _ -> []
 
+(* the [%s] and [%view] of a clause's pattern, where they are (as
+ * strings(), without reading them) *)
+let rec strings_spans (p : Ast.pattern) : Ast.span list =
+  match p.p with
+  | Pextension (("s" | "view"), _, span) -> [ span ]
+  | Palias (p, _) | Pconstruct (_, Some p) | Pconstraint (p, _) | Plabel (_, p) | Pexception p -> strings_spans p
+  | Ptuple ps -> List.concat_map strings_spans ps
+  | Precord fs -> List.concat_map (fun (_, p) -> strings_spans p) fs
+  | Por (a, b) -> strings_spans a @ strings_spans b
+  | Pextension _ | Pany | Pvar _ | Pconst _ | Prange _ | Pconstruct (_, None) | Pusing _ -> []
+
 (* [%list e || x <- xs; y <- ys; c], Haskell's [ e | x <- xs, y <- ys, c ]:
  * a generator draws x from a list, a condition keeps what passes, as
  *   (xs : _ list) |> List.concat_map (fun x -> (ys : _ list) |> List.concat_map (fun y -> if c then [ e ] else []))
@@ -417,7 +437,14 @@ let rec expr file text (e : Ast.expr) =
   | Egenerator (x, _) -> error e.eloc "%s <- ...: a generator, only in a [%%list]" x
   | Eident _ | Econst _ -> []
   | Elet (_, bs, b) -> List.iter (fun (p, _) -> no_bits p) bs; exs (List.map snd bs @ [ b ])
-  | Efunction cs -> cases file text cs
+  | Efunction cs -> (
+      (* (function | ... becomes fun __x -> let <cells> in match __x
+       * with | ..., the cells each call's) *)
+      match cells cs with
+      | "" -> cases file text cs
+      | lets ->
+          let a = keyword text e "function" in
+          (a, a + 8, [ Gen ("fun __x -> " ^ lets ^ "match __x with") ]) :: cases file text cs)
   | Eapply (f, [ a; b ]) when is_or_else f ->
       (* a |! b, an option's value or else b (evaluated only then: an
        * error, most often): match a with Some v -> v | None -> b. Text
@@ -427,7 +454,12 @@ let rec expr file text (e : Ast.expr) =
       :: (snd a.espan, fst b.espan, [ Gen " with Some __v -> __v | None -> " ])
       :: (snd b.espan, snd b.espan, [ Gen ")" ])
       :: exs [ a; b ]
-  | Ematch (e, cs) | Etry (e, cs) -> exs [ e ] @ cases file text cs
+  | Ematch (e', cs) | Etry (e', cs) -> (
+      match cells cs with
+      | "" -> exs [ e' ] @ cases file text cs
+      | lets ->
+          let a = keyword text e (match e.e with Ematch _ -> "match" | _ -> "try") in
+          (a, a, [ Gen lets ]) :: exs [ e' ] @ cases file text cs)
   | Eapply (f, args) -> exs (f :: args)
   | Etuple es | Earray es -> exs es
   | Econstruct (_, arg) -> exs (Option.to_list arg)
@@ -437,6 +469,27 @@ let rec expr file text (e : Ast.expr) =
   | Esetfield (a, _, b) | Eseq (a, b) | Ewhile (a, b) -> exs [ a; b ]
   | Eif (c, a, b) -> exs (c :: a :: Option.to_list b)
   | Efor (_, a, b, _, body) -> exs [ a; b; body ]
+
+(* where an expression's keyword is, after the parentheses or the begin
+ * its span may start with: where its clauses' cells go *)
+and keyword text (e : Ast.expr) kw =
+  let n = String.length text in
+  let rec skip i =
+    if i < n && (text.[i] = '(' || text.[i] = ' ' || text.[i] = '\n' || text.[i] = '\t') then skip (i + 1)
+    else if i + 5 <= n && String.sub text i 5 = "begin" then skip (i + 5)
+    else i in
+  let a = skip (fst e.espan) in
+  if a + String.length kw <= n && String.sub text a (String.length kw) = kw then a
+  else error e.eloc "[%%s] or [%%view]: only in a match's, a try's or a function's clauses"
+
+(* the cells of the clauses' [%s] and [%view], let __c12 = ref None in *)
+and cells cs =
+  String.concat ""
+    (List.concat_map (fun ((p : Ast.pattern), _, _) ->
+       match p.p with
+       | Pextension ("bits", _, _) -> []
+       | _ ->
+           List.map (fun (a, _) -> Printf.sprintf "let __c%d = ref None in " a) (strings_spans p)) cs)
 
 and cases file text cs =
   List.concat_map (fun ((p : Ast.pattern), g, body) ->

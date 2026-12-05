@@ -1,3 +1,4 @@
+total 21, f called 5 times
 rate 10 seed 3 ports 
 bad option: -rate
 bad option: -seed

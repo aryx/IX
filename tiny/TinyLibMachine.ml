@@ -225,8 +225,17 @@ let machine_text (m : machine_instr) =
 type sym = string
 [@@deriving show]
 
-(* (TinyLibMachine.mli says each, in its three groups; place and target
+(* (TinyLibMachine.mli says each, in its groups; place and target
  * after line, as there) *)
+type layout =
+  | Label of sym
+  | Align of int
+  | Space of int
+  | Piece
+  | SectionCode
+  | SectionData
+[@@deriving show]
+
 type line =
   | Instr of instr
   | Instr_at of instr * place * target
@@ -244,12 +253,7 @@ type line =
   | Word of word
   | Word_sym of sym
 
-  | Label of sym
-  | Align of int
-  | Space of int
-  | Piece
-  | SectionCode
-  | SectionData
+  | Layout of layout
 
 (* Where a label's address goes in an instruction or a word, and what
  * goes there (TinyLibMachine.mli has them by example). Full is all 32
@@ -284,6 +288,8 @@ let quoted s =
   Buffer.add_char b '"';
   Buffer.contents b
 
+let label (s : sym) : line = Layout (Label s)
+
 let print_line (l : line) =
   let ins s = "\t" ^ s ^ "\n" in
   match l with
@@ -299,13 +305,13 @@ let print_line (l : line) =
       ins (cmp_names.(index cmps c) ^ "\t" ^ reg d ^ ", " ^ reg a
            ^ ", " ^ s)
   | Ret -> ins "ret"
-  | Label s -> s ^ ":\n"
-  | Align k -> ins (".align\t" ^ string_of_int k)
-  | Space k -> ins (".space\t" ^ string_of_int k)
   | Bytes l -> ins (".byte\t" ^ String.concat ", " (List.map string_of_int l))
   | Ascii s -> ins (".ascii\t" ^ quoted s)
   | Word v -> ins (".word\t" ^ word v)
   | Word_sym s -> ins (".word\t" ^ s)
-  | Piece -> ins ".piece"
-  | SectionCode -> ins ".text"
-  | SectionData -> ins ".data"
+  | Layout (Label s) -> s ^ ":\n"
+  | Layout (Align k) -> ins (".align\t" ^ string_of_int k)
+  | Layout (Space k) -> ins (".space\t" ^ string_of_int k)
+  | Layout Piece -> ins ".piece"
+  | Layout SectionCode -> ins ".text"
+  | Layout SectionData -> ins ".data"

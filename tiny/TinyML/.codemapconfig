@@ -97,7 +97,7 @@ local skeletons = import '../../skeletons.libsonnet';
     'Types.mli': { digest: '1afc227dc56e',
       summary: "A unit typed, and the names of the units before it: TinyML.ml's entry to the checker.",
     },
-    'Machine.ml': { digest: '191f5e1242e4',
+    'Machine.ml': { digest: 'f46f7238854f',
       summary: 'The stack machine, its code to assembly on the value stack at r12, and the static data: strings, closures, exceptions.',
       important: [
         { at: 'type:ir', say: "TinyC's stack machine, with blocks and handlers", weight: 3 },

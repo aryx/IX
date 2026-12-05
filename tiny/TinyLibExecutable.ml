@@ -23,12 +23,7 @@ type reloc = int * M.place * M.target
 
 type item =
   | Chunk of string * reloc list
-  | Label of label
-  | Align of int
-  | Space of int
-  | Piece
-  | SectionCode
-  | SectionData
+  | Layout of M.layout
 [@@deriving show]
 
 type obj = item list
@@ -87,16 +82,11 @@ let assemble_line (l : M.line) : item =
   | M.Word v -> Chunk (word_bytes v, [])
   | M.Word_sym s -> Chunk (word_bytes Int32.zero, to_ s M.Full)
   (* (the lines the link uses to place things, passed on as they are) *)
-  | M.Label s -> Label s
-  | M.Align n -> Align n
-  | M.Space n -> Space n
-  | M.Piece -> Piece
-  | M.SectionCode -> SectionCode
-  | M.SectionData -> SectionData
+  | M.Layout l -> Layout l
 
 (* Each file starts on a word's boundary: one may end with bytes and
  * the next begin with code. *)
-let of_items (items : item list) : obj = Align 4 :: items
+let of_items (items : item list) : obj = Layout (M.Align 4) :: items
 
 let assemble (lines : M.line list) : obj =
   of_items (List.map assemble_line lines)
@@ -113,8 +103,9 @@ let starts (s : string) (m : string) : bool =
 (* (Marshal's bytes follow it. tiny-ml's Marshal stops the program on
  * bytes it cannot read, so a file that is not an object must be found
  * out first. Version 5: an object holds items, no longer the assembly's
- * lines; an older object is refused, not misread.) *)
-let magic = "tiny-object 5\n"
+ * lines. Version 6: the items that lay out memory are one Layout; an
+ * older object is refused, not misread.) *)
+let magic = "tiny-object 6\n"
 
 (* A marshalled value's bytes, the same whichever Marshal wrote them.
  * OCaml 5's sets two bits, a block's colour for its collector, in the
@@ -167,7 +158,7 @@ let plain (s : Common.blob) : Common.blob =
  * ends *)
 let flags_line (s : string) : int =
   if not (starts s magic) then
-    M.error "not an object of this tiny-as's (tiny-object 5): rebuild it";
+    M.error "not an object of this tiny-as's (tiny-object 6): rebuild it";
   match String.index_from_opt s (String.length magic) '\n' with
   | Some i -> i
   | None -> M.error "an object cut short"

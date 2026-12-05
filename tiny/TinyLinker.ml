@@ -88,17 +88,18 @@ let read (chan : Chan.i) : input list =
  * or drops it whole, with its section. *)
 let sectioned (items : E.item list) : E.item list =
   let section in_data : E.item =
-    if in_data then E.SectionData else E.SectionCode in
+    E.Layout (if in_data then M.SectionData else M.SectionCode) in
   (* (tail-recursive: an image's items are many, the kernel's tens of
    * thousands, and tiny-kernel's stack is small) *)
   let rec go in_data (l : E.item list) (acc : E.item list) =
     match l with
     | [] -> List.rev acc
-    | E.Piece :: l -> go in_data l (section in_data :: E.Piece :: acc)
-    | E.SectionCode :: l -> go false l (E.SectionCode :: acc)
-    | E.SectionData :: l -> go true l (E.SectionData :: acc)
+    | E.Layout M.Piece :: l ->
+        go in_data l (section in_data :: E.Layout M.Piece :: acc)
+    | E.Layout M.SectionCode :: l -> go false l (section false :: acc)
+    | E.Layout M.SectionData :: l -> go true l (section true :: acc)
     | it :: l -> go in_data l (it :: acc) in
-  go false items [ E.SectionCode ]
+  go false items [ section false ]
 
 (* Leaves out what nothing reaches. A piece is what follows a piece item
  * (tiny-ml's: a function, a static block) up to the next one or the
@@ -111,7 +112,8 @@ let sweep (objects : E.obj list) : E.item list =
   let pieces = List.concat_map (fun items ->
     let rec split cur acc (l : E.item list) = match l with
       | [] -> List.rev (List.rev cur :: acc)
-      | E.Piece :: l -> split [ E.Align 4 ] (List.rev cur :: acc) l
+      | E.Layout M.Piece :: l ->
+          split [ E.Layout (M.Align 4) ] (List.rev cur :: acc) l
       | it :: l -> split (it :: cur) acc l in
     match split [] [] items with
     | first :: rest -> (true, first) :: List.map (fun p -> false, p) rest
@@ -121,7 +123,7 @@ let sweep (objects : E.obj list) : E.item list =
   for i = 0 to Array.length pieces - 1 do
     List.iter (fun (it : E.item) ->
       match it with
-      | E.Label l ->
+      | E.Layout (M.Label l) ->
           if Hashtbl.mem where l then
             M.error (Printf.sprintf "label %s defined twice" l);
           Hashtbl.replace where l i
@@ -155,14 +157,16 @@ let gather (items : E.item list) : E.item list =
   let add it = if !in_data then data := it :: !data else text := it :: !text in
   List.iter (fun (it : E.item) ->
     match it with
-    | E.SectionCode -> in_data := false; add (E.Align 4)
-    | E.SectionData -> in_data := true; add (E.Align 4)
+    | E.Layout M.SectionCode -> in_data := false; add (E.Layout (M.Align 4))
+    | E.Layout M.SectionData -> in_data := true; add (E.Layout (M.Align 4))
     | it -> add it) items;
   (* (empty data is only the Align 4 that its SectionData added) *)
   let data = List.rev !data in
-  if List.for_all (fun (it : E.item) -> it = E.Align 4) data then
+  if List.for_all (fun (it : E.item) -> it = E.Layout (M.Align 4)) data then
     List.rev !text
-  else List.rev !text @ [ E.Align 4096; E.SectionData ] @ data
+  else
+    List.rev !text @ [ E.Layout (M.Align 4096); E.Layout M.SectionData ]
+    @ data
 
 (* The first pass gives each item its address and each label its own,
  * keeping the labels in their order, which is their addresses', and
@@ -180,18 +184,18 @@ let layout (items : E.item list) : layout =
   items |> List.iter (fun (it : E.item) ->
     match it with
     (* (sweep() has already reported a label defined twice) *)
-    | E.Label l ->
+    | E.Layout (M.Label l) ->
         Hashtbl.replace labels l !pc;
         order := (l, !pc) :: !order
-    | E.Align n ->
+    | E.Layout (M.Align n) ->
         let a = (!pc + n - 1) / n * n in
-        placed := (!pc, E.Space (a - !pc)) :: !placed;
+        placed := (!pc, E.Layout (M.Space (a - !pc))) :: !placed;
         pc := a
-    | E.Space n -> placed := (!pc, it) :: !placed; pc := !pc + n
+    | E.Layout (M.Space n) -> placed := (!pc, it) :: !placed; pc := !pc + n
     | Chunk (s, _) ->
         placed := (!pc, it) :: !placed; pc := !pc + String.length s
-    | E.SectionData -> data_at := !pc
-    | E.Piece | E.SectionCode -> ());
+    | E.Layout M.SectionData -> data_at := !pc
+    | E.Layout (M.Piece | M.SectionCode) -> ());
   { labels; order = List.rev !order; placed = List.rev !placed;
     data_at = !data_at }
 
@@ -251,7 +255,7 @@ let link (objects : E.obj list) : linked =
     match t with Name l -> l | Address n -> M.hex n in
   lay.placed |> List.iter (fun ((a, it) : address * E.item) ->
     match it with
-    | E.Space n -> Buffer.add_string b (String.make n '\000')
+    | E.Layout (M.Space n) -> Buffer.add_string b (String.make n '\000')
     | Chunk (s, relocs) ->
         let s = Bytes.of_string s in
         List.iter (fun (off, k, t) ->

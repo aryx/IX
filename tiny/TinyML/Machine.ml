@@ -87,7 +87,7 @@ let add_data (ls : M.line list) =
 
 (* its lines: the code, then the data (.data) *)
 let lines (a : asm) : M.line list =
-  List.rev_append a.text (M.SectionData :: List.rev a.data)
+  List.rev_append a.text (M.Layout M.SectionData :: List.rev a.data)
 
 (*****************************************************************************)
 (* The machine: tiny-machine, the stack in r1..r11, the value stack at r12 *)
@@ -276,9 +276,9 @@ let alloc (st : state) tag n =
     emit st (M.Li (lr, Int32.of_int ((n lsl 10) lor tag)));
     ins st (M.Store (M.W, lr, r13, -4));
     emit st (M.Jump (lab done_));
-    emit st (M.Label (lab slow));
+    emit st (M.label (lab slow));
     alloc_c st tag n;
-    emit st (M.Label (lab done_))
+    emit st (M.label (lab done_))
   end
 
 (* a call of ML: the closure in r13, the arguments in r1..rn *)
@@ -356,9 +356,9 @@ let string_get (st : state) =
   ins st (M.Load (M.B, i, lr, 0));
   tag_int st i;
   emit st (M.Jump (lab done_));
-  emit st (M.Label (lab slow));
+  emit st (M.label (lab slow));
   call_c st "ml_string_get" 2;
-  emit st (M.Label (lab done_))
+  emit st (M.label (lab done_))
 
 (* a jump if the top is false, the tagged 0 (Eq), or true (Ne) *)
 let branch (st : state) c l =
@@ -375,7 +375,7 @@ let try_enter (st : state) k handler =
   let set = label () in
   emit st (M.Call (lab set));
   emit st (M.Jump (lab handler));
-  emit st (M.Label (lab set));
+  emit st (M.label (lab set));
   at st k 0 (fun o -> M.Store (M.W, sp, sp, o));
   at st k 4 (fun o -> M.Store (M.W, vsp, sp, o));
   at st k 8 (fun o -> M.Store (M.W, lr, sp, o));
@@ -397,7 +397,7 @@ let instruction (st : state) (i : ir) =
        | Some d when st.mdead -> st.msp <- d
        | _ -> ());
       st.mdead <- false;
-      emit st (M.Label (lab l))
+      emit st (M.label (lab l))
   | Catch k ->
       st.mdead <- false;
       st.msp <- Hashtbl.find st.mcatch_at k;
@@ -474,7 +474,7 @@ let machine (name : sym) nparams nslots (code : ir list) : M.line list =
   let store r i = M.Instr (M.Store (M.W, r, vsp, 4 * (i - f))) in
   (* a piece: tiny-lk leaves it out when nothing names its labels;
    * the frames made, the closure and the parameters in their slots *)
-  [ M.Piece; M.Label name;
+  [ M.Layout M.Piece; M.label name;
     M.Instr (M.Alui (M.Add, sp, sp, - m));
     M.Instr (M.Store (M.W, lr, sp, c));
     M.Instr (M.Alui (M.Add, vsp, vsp, 4 * f));
@@ -490,9 +490,9 @@ let machine (name : sym) nparams nslots (code : ir list) : M.line list =
  * scan); ml_raise: to the latest handler, the exception in r13 *)
 let start =
   let ldw d a off = M.Instr (M.Load (M.W, d, a, off)) in
-  [ M.Label "ml_start"; ldw vsp sp 0; M.Li (r13, Int32.one);
+  [ M.label "ml_start"; ldw vsp sp 0; M.Li (r13, Int32.one);
     M.La (r11, "ml_init"); M.Instr (M.Jalr (0, r11, 0));
-    M.Label "ml_raise"; M.La (1, "ml_handler"); ldw 1 1 0;
+    M.label "ml_raise"; M.La (1, "ml_handler"); ldw 1 1 0;
     ldw sp 1 0; ldw vsp 1 4; ldw 2 1 12; M.La (3, "ml_handler");
     M.Instr (M.Store (M.W, 2, 3, 0)); ldw 2 1 8;
     M.Instr (M.Jalr (0, 2, 0)) ]
@@ -506,19 +506,20 @@ let start =
 type dword = DNum of M.word | DCode of sym | DVal of sym
 
 let fields sym ws =
-  M.Label sym
+  M.label sym
   :: List.map (fun w ->
        match w with
        | DNum x -> M.Word x
        | DCode x -> M.Word_sym x
        | DVal x -> M.Word_sym x) ws
 (* each a piece of its own, as a function is *)
-let words sym ws = add_data (M.Piece :: fields sym ws)
+let words sym ws = add_data (M.Layout M.Piece :: fields sym ws)
 
 (* a static block, its header then its fields. Its symbol is the first
  * field's, the value itself (the assembler's expressions have no
  * sym+n) *)
-let block sym hdr ws = add_data (M.Piece :: M.Word hdr :: fields sym ws)
+let block sym hdr ws =
+  add_data (M.Layout M.Piece :: M.Word hdr :: fields sym ws)
 
 let header n tag = Int32.of_int ((n lsl 10) lor tag)
 let closure_tag = 247 and string_tag = 252

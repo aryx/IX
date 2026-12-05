@@ -126,7 +126,8 @@ let main (caps : < Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr; .. >)
             end)
             (Parser.declaration ())
         done;
-        let lines = List.rev_append !code (M.SectionData :: List.rev !data) in
+        let lines =
+          List.rev_append !code (M.Layout M.SectionData :: List.rev !data) in
         (* an object (TinyLibExecutable.assemble()), or a text: -S's lines,
          * -ir's code *)
         let made =

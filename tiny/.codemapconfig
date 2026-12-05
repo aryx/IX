@@ -27,7 +27,7 @@ local prog(name, file, core) = chain(name, [
     // ---------------------------------------------------------------
     // the toolchain: compilers, assembler, linker
     // ---------------------------------------------------------------
-    'TinyAssembler.ml': { digest: '11772fcaad74',
+    'TinyAssembler.ml': { digest: 'a49661fd67e4',
       summary: "tiny-as: assembly written by hand, a .s file, parsed into TinyLibMachine's lines and encoded by its assemble.",
       important: [
         { at: 'def:instruction', say: 'an instruction parsed, its operands a number or a label', weight: 2 },
@@ -41,7 +41,7 @@ local prog(name, file, core) = chain(name, [
       summary: "The pipeline, a step a function: path, channel, lines (parse), the object's lines, written; why sizes never wait.",
       important: [{ at: 'comment:"The pipeline, a step a function"', say: 'read, encode, write', weight: 3 }],
     },
-    'TinyLinker.ml': { digest: '14f026837dd2',
+    'TinyLinker.ml': { digest: 'fb0fbbfb1069',
       summary: "tiny-lk: objects to a texe or a raw image from 0; dead pieces swept, a place filled by decode then encode.",
       important: [
         { at: 'def:read', say: "an object's lines as items", weight: 1 },
@@ -365,7 +365,7 @@ local prog(name, file, core) = chain(name, [
       summary: "The notation, the matcher and its cost; how it differs from libregexp, m-IX's twin.",
       capitals: [{ at: 'def:search', say: "where a match is, and its groups: the editor's" }],
     },
-    'TinyLibMachine.mli': { digest: 'a9c1a394ce98',
+    'TinyLibMachine.mli': { digest: '078fb55b72ed',
       summary: "tiny-machine's libmach: the instructions both ways, the lines of assembly, the objects (lines encoded), the labels.",
       capitals: [
         { at: 'type:instr', say: 'the whole instruction set: nine forms, one format' },
@@ -381,7 +381,7 @@ local prog(name, file, core) = chain(name, [
       ],
       related: ['TinyAssembler.ml', 'TinyLinker.ml', 'TinyMachine/TinyMachineCPU.ml', '../debuggers/', '../machine/'],
     },
-    'TinyLibMachine.ml': { digest: 'a30095a1b2d5',
+    'TinyLibMachine.ml': { digest: 'ce147ca10e59',
       summary: "The words (an opcode, d, a, a 16-bit immediate); the lines of assembly and their text (TinyLibExecutable assembles them into objects).",
       important: [
         { at: 'def:encode', say: 'an immediate that does not fit: an error, never cut', weight: 3 },
@@ -391,12 +391,12 @@ local prog(name, file, core) = chain(name, [
         { at: 'def:print_line', say: "a line's text: -S's, which tiny-as parses back", weight: 2 },
       ],
     },
-    'TinyLibExecutable.ml': { digest: 'ce53f1aaabd9',
+    'TinyLibExecutable.ml': { digest: 'a527ef82ee1f',
       summary: "The objects (the lines assembled into items), their files and archives, a program's symbols, tiny-lk's manifests.",
       important: [
         { at: 'def:assemble_line', say: 'a line to its item: the words, a reloc where a label goes', weight: 3 },
         { at: 'def:assemble', say: "the compilers' object: each line assembled, after an Align 4", weight: 3 },
-        { at: 'def:magic', say: 'tiny-object 5: an older object refused', weight: 1 },
+        { at: 'def:magic', say: 'tiny-object 6: an older object refused', weight: 1 },
         { at: 'def:plain', say: "Marshal's bytes the same whichever OCaml wrote them", weight: 2 },
         { at: 'def:local', say: 'tiny-ml L12, tiny-cc tm.L51: not functions', weight: 1 },
         { at: 'def:find', say: 'the last label at or before the address', weight: 2 },

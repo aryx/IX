@@ -319,7 +319,7 @@ let instruction (st : state) (i : Lower.ir) =
       end
       else fix_all st;
       st.mdead <- false;
-      emit st (M.Label (lab l))
+      emit st (M.label (lab l))
   | _ when st.mdead -> ()
   | Lower.Imm v ->
       let a = push st in
@@ -430,7 +430,7 @@ let machine (name : Types.sym) locals
     |> List.mapi (fun i (p, (t, _)) -> p, (deepest + 1 + i, t)) in
   let st = run name locals regs body in
   let frame = Types.round (st.moutgoing + 4 + (4 * st.msaves) + locals) 8 in
-  [ M.Label name;
+  [ M.label name;
     M.Instr (M.Alui (M.Add, M.sp, M.sp, - frame));
     M.Instr (M.Store (M.W, M.lr, M.sp, st.moutgoing)) ]
   @ List.rev_map (fun f -> f frame) st.mlines
@@ -443,13 +443,13 @@ let machine (name : Types.sym) locals
  * offsets, the gaps zeros *)
 let global (name : Types.sym) size (ds : (int * Tree.datum) list)
     : M.line list =
-  let out = ref [ M.Label name; M.Align 4 ] in
+  let out = ref [ M.label name; M.Layout (M.Align 4) ] in
   let line l = out := l :: !out in
   let at =
     ds
     |> List.sort (fun (a, _) (b, _) -> compare a b)
     |> List.fold_left (fun at (off, d) ->
-      if off > at then line (M.Space (off - at));
+      if off > at then line (M.Layout (M.Space (off - at)));
       match d with
       | Tree.Bytes b ->
           line (M.Bytes
@@ -468,5 +468,5 @@ let global (name : Types.sym) size (ds : (int * Tree.datum) list)
           off + k
       | Tree.Address s -> line (M.Word_sym s); off + 4
       ) 0 in
-  if size > at then line (M.Space (size - at));
+  if size > at then line (M.Layout (M.Space (size - at)));
   List.rev !out

@@ -32,7 +32,7 @@ let compile_start (units : (string * int) list) (needed : int list) =
   let total = List.fold_left (fun t (_, n) -> t + n) 0 units in
   Machine.words "ml_nglobals" [ Machine.DNum (Int32.of_int total) ];
   Machine.add_data
-    ([ M.Piece; M.Label "ml_globals" ]
+    ([ M.Layout M.Piece; M.label "ml_globals" ]
      @ List.concat_map (fun (u, n) ->
-         [ M.Label (u ^ ".globals"); M.Space (4 * n) ]) units
-     @ (if total = 0 then [ M.Space 4 ] else []))
+         [ M.label (u ^ ".globals"); M.Layout (M.Space (4 * n)) ]) units
+     @ (if total = 0 then [ M.Layout (M.Space 4) ] else []))

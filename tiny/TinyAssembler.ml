@@ -297,11 +297,11 @@ let directive (d : string) (operands : token list list) : M.line list =
   | ".ascii", [ [ Str s ] ] -> [ M.Ascii s ]
   | ".asciz", [ [ Str s ] ] -> [ M.Ascii (s ^ "\000") ]
   | (".ascii" | ".asciz"), _ -> M.error (d ^ " takes a string")
-  | ".space", _ -> [ M.Space (count operands) ]
-  | ".align", _ -> [ M.Align (count operands) ]
-  | ".piece", [] -> [ M.Piece ]
-  | ".text", [] -> [ M.SectionCode ]
-  | ".data", [] -> [ M.SectionData ]
+  | ".space", _ -> [ M.Layout (M.Space (count operands)) ]
+  | ".align", _ -> [ M.Layout (M.Align (count operands)) ]
+  | ".piece", [] -> [ M.Layout M.Piece ]
+  | ".text", [] -> [ M.Layout M.SectionCode ]
+  | ".data", [] -> [ M.Layout M.SectionData ]
   | _ -> M.error ("unknown directive or operands: " ^ d)
 
 (* ----------------------------------------------------------------*)
@@ -316,7 +316,7 @@ let parse_line (text : string) : M.line list =
     | Word name :: rest -> [ instruction name (args rest) ]
     | _ -> M.error "syntax error" in
   let rec line labels = function
-    | Word l :: Colon :: rest -> line (M.Label l :: labels) rest
+    | Word l :: Colon :: rest -> line (M.label l :: labels) rest
     | ts -> List.rev labels @ statement ts in
   line [] (tokens text)
 

@@ -11,7 +11,7 @@ local unsigned_div = 'comment:"TinyCPU divides signed only"';
   generated: { by: 'claude-opus-5-5', on: '2026-11-04' },
   summary: "tiny-cc, TinyC.ml, and its passes: C's types, the tokens, the tree typed as it is built, the stack machine, the parser, TinyCPU's code.",
   files: {
-    'TinyC.ml': { digest: '21c4725c7ee7',
+    'TinyC.ml': { digest: 'e3a4c59c75e0',
       summary: "tiny-cc: 5c/7c's job with only correctness asked: C typed as parsed, lowered to its own stack machine, TinyCPU's code.",
       capitals: [{ at: 'def:compile', say: 'a definition lowered, then assembly' }],
       important: [
@@ -98,7 +98,7 @@ local unsigned_div = 'comment:"TinyCPU divides signed only"';
     'Parser.mli': { digest: 'a2330b8e9232',
       summary: "The parser's state (tokens, scopes, globals) and its entries, as TinyC.ml drives them.",
     },
-    'Machine.ml': { digest: 'db0f393f0634',
+    'Machine.ml': { digest: '98aa89e349bc',
       summary: "The stack machine to TinyCPU's assembly: the stack in r1..r12, a frame's sizes known at its end.",
       important: [
         { at: convention, say: 'the calling convention: every argument in memory', weight: 3 },

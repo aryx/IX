@@ -154,11 +154,27 @@ val hex : int -> string               (* 0x1f *)
 type sym = string  (* a label's name, TinyLibExecutable.label *)
 [@@deriving show]
 
+(* The lines that lay out memory: the object keeps them as they are,
+ * for the link, because an address is only known once every object is
+ * placed. *)
+type layout =
+  | Label of sym                      (* an address the link chooses *)
+  | Align of int                      (* the padding depends on the
+                                       * final address *)
+  | Space of int                      (* zeros *)
+  | Piece
+      (* .piece: the link leaves out what follows, up to the next piece,
+       * when nothing reaches it (tiny-ml's functions and static
+       * blocks) *)
+  | SectionCode                       (* .text *)
+  | SectionData                       (* .data *)
+[@@deriving show]
+
 (* A line of assembly, as a compiler makes it or the assembler reads it,
  * and its text:
  *
  *     the line                               its text
- *     Label "f"                              f:
+ *     Layout (Label "f")                     f:
  *     Instr (Alui (Add, sp, sp, -8))         addi sp, sp, -8
  *     Instr (Load (W, 1, 1, 0))              ldw r1, 0(r1)
  *     Instr_at (Load (W, 1, 2, 0), Abs, Name "x")
@@ -171,7 +187,7 @@ type sym = string  (* a label's name, TinyLibExecutable.label *)
  *
  * Assembling a line (TinyLibExecutable.assemble_line()) gives the
  * object's item: the words of an instruction or the bytes of a datum,
- * or, for the last group, the same line, which the link places. *)
+ * or, for a Layout, the same layout, which the link places. *)
 type line =
   (* the machine's instructions, each one word *)
   | Instr of instr
@@ -194,18 +210,8 @@ type line =
   | Word of word                      (* .word of a number *)
   | Word_sym of sym                   (* .word of a label's address *)
 
-  (* what the object keeps as it is, for the link: an address is only
-   * known once every object is placed *)
-  | Label of sym                      (* an address the link chooses *)
-  | Align of int                      (* the padding depends on the
-                                       * final address *)
-  | Space of int                      (* zeros *)
-  | Piece
-      (* .piece: the link leaves out what follows, up to the next piece,
-       * when nothing reaches it (tiny-ml's functions and static
-       * blocks) *)
-  | SectionCode                       (* .text *)
-  | SectionData                       (* .data *)
+  (* ... and what lays out memory, kept for the link *)
+  | Layout of layout
 
 (* Where a label's address goes. The assembler cannot know it: the link
  * chooses the addresses, once it has every object. So the assembler
@@ -230,6 +236,10 @@ and place = Full | Abs | Hi | Lo | Pc
 (* For a branch to an Address, the link writes the offset to it. *)
 and target = Name of sym | Address of int
 [@@deriving show]  (* TinyLibExecutable.show_item() prints with them *)
+
+(* The line of a label, Layout (Label s), which the compilers make
+ * often. *)
+val label : sym -> line
 
 (* The text of a line, with its newline; an instruction or a directive
  * comes after a tab. *)

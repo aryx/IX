@@ -34,18 +34,19 @@
 (* An object is what the compilers and tiny-as write and tiny-lk reads:
  * a list of items in the file's order, where each instruction and each
  * piece of data of the assembly has become a Chunk, its bytes in
- * memory's order, and a Label, an Align, a Space, a Piece or a section
- * stays as the line was, because the link places them. A reloc is a
+ * memory's order, and a Layout (a Label, an Align, a Space, a Piece or
+ * a section) stays as the line was, because the link places it. A reloc is a
  * place in a Chunk where the link writes a label's address: its offset
  * in the Chunk's bytes, its kind of place and its target
  * (TinyLibMachine.place# has the five kinds by example). So the lines
  *
- *     Label "loop"; Instr (addi r1, r1, -1);
+ *     Layout (Label "loop"); Instr (addi r1, r1, -1);
  *     Branch_to (bne r1, r0, "loop")
  *
  * become the items
  *
- *     Align 4; Label "loop"; Chunk (the word 1111ffff, no reloc);
+ *     Layout (Align 4); Layout (Label "loop");
+ *     Chunk (the word 1111ffff, no reloc);
  *     Chunk (the word 31100000, (0, Pc, Name "loop"))
  *
  * and the link writes the branch's offset into the second word's 0. *)
@@ -57,13 +58,7 @@ type reloc = int * TinyLibMachine.place * TinyLibMachine.target
 
 type item =
   | Chunk of string * reloc list      (* bytes in memory's order *)
-  (* the lines kept as they were: TinyLibMachine.line#'s last group *)
-  | Label of label
-  | Align of int
-  | Space of int
-  | Piece
-  | SectionCode
-  | SectionData
+  | Layout of TinyLibMachine.layout   (* kept as the line was *)
 
 type obj = item list
 

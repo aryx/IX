@@ -524,52 +524,81 @@ let unified name_a name_b a b =
     Buffer.contents buf
   end
 
-(* diff3: the base's lines both sides kept split the three files into
- * stable and unstable chunks; an unstable chunk only one side changed
- * is taken, one both changed alike too, else it is a conflict *)
+(* diff3: the base's lines that both sides kept split the three files
+ * into stable and unstable chunks. An unstable chunk that only one side
+ * changed is taken from that side, one that both changed alike too;
+ * otherwise it is a conflict. *)
+
+(* What merge3() works with: the three texts as lines (O the base, A
+ * ours, B theirs, as in Khanna, Kunal and Pierce's paper), where A and B
+ * keep O's lines, and the merged text being written. *)
+type merging = {
+  o : string array;
+  a : string array;
+  b : string array;
+  (* A line i of O that A keeps as its line j: i maps to j. *)
+  in_a : (int, int) Hashtbl.t;
+  in_b : (int, int) Hashtbl.t;
+  out : Buffer.t;
+  mutable conflict : bool;
+}
+
+let emit (m : merging) (arr : string array) x y : unit =
+  for i = x to y - 1 do Buffer.add_string m.out arr.(i) done
+
+(* Inside a conflict, a side's last line gets a newline before the
+ * next marker. *)
+let emit_side (m : merging) (arr : string array) x y : unit =
+  emit m arr x y;
+  if y > x && not (ends_nl arr.(y - 1)) then Buffer.add_char m.out '\n'
+
+(* An unstable chunk: base's lines ox to oy, ours' ax to ay, theirs' bx
+ * to by. *)
+let chunk (m : merging) ox oy ax ay bx by : unit =
+  let sub arr x y = Array.to_list (Array.sub arr x (y - x)) in
+  let so = sub m.o ox oy and sa = sub m.a ax ay
+  and sb = sub m.b bx by in
+  if sa = so then emit m m.b bx by
+  else if sb = so || sa = sb then emit m m.a ax ay
+  else begin
+    m.conflict <- true;
+    Buffer.add_string m.out "<<<<<<< ours\n"; emit_side m m.a ax ay;
+    Buffer.add_string m.out "||||||| base\n"; emit_side m m.o ox oy;
+    Buffer.add_string m.out "=======\n"; emit_side m m.b bx by;
+    Buffer.add_string m.out ">>>>>>> theirs\n"
+  end
+
+(* The next base line from k that both sides keep, after their lines ai
+ * and bi: the base line and its lines in ours and theirs. *)
+let rec next_stable (m : merging) k ai bi : (int * int * int) option =
+  if k >= Array.length m.o then None
+  else match Hashtbl.find_opt m.in_a k, Hashtbl.find_opt m.in_b k with
+    | Some x, Some y when x >= ai && y >= bi -> Some (k, x, y)
+    | _ -> next_stable m (k + 1) ai bi
+
+(* The merge from base line i, ours' line ai and theirs' line bi: the
+ * unstable chunk up to the next stable line, that line, and the rest. *)
+let rec merge_from (m : merging) i ai bi : unit =
+  match next_stable m i ai bi with
+  | Some (k, x, y) ->
+      if k > i || x > ai || y > bi then chunk m i k ai x bi y;
+      Buffer.add_string m.out m.o.(k);
+      merge_from m (k + 1) (x + 1) (y + 1)
+  | None ->
+      let no = Array.length m.o and na = Array.length m.a
+      and nb = Array.length m.b in
+      if i < no || ai < na || bi < nb then chunk m i no ai na bi nb
+
 let merge3 base ours theirs =
+  let kept a b =
+    let t = Hashtbl.create 64 in
+    List.iter (fun (i, j) -> Hashtbl.replace t i j) (matches a b);
+    t in
   let o = lines base and a = lines ours and b = lines theirs in
-  let ma = Hashtbl.create 64 and mb = Hashtbl.create 64 in
-  List.iter (fun (i, j) -> Hashtbl.replace ma i j) (matches o a);
-  List.iter (fun (i, j) -> Hashtbl.replace mb i j) (matches o b);
-  let out = Buffer.create 256 and conflict = ref false in
-  let emit arr x y = for i = x to y - 1 do Buffer.add_string out arr.(i) done in
-  (* inside a conflict, a side's last line gets a newline before the
-   * marker *)
-  let emit_side arr x y =
-    emit arr x y;
-    if y > x && not (ends_nl arr.(y - 1)) then Buffer.add_char out '\n'
-  in
-  let chunk ox oy ax ay bx by =
-    let sub arr x y = Array.to_list (Array.sub arr x (y - x)) in
-    let so = sub o ox oy and sa = sub a ax ay and sb = sub b bx by in
-    if sa = so then emit b bx by
-    else if sb = so || sa = sb then emit a ax ay
-    else begin
-      conflict := true;
-      Buffer.add_string out "<<<<<<< ours\n"; emit_side a ax ay;
-      Buffer.add_string out "||||||| base\n"; emit_side o ox oy;
-      Buffer.add_string out "=======\n"; emit_side b bx by;
-      Buffer.add_string out ">>>>>>> theirs\n"
-    end in
-  let rec go i ai bi =
-    (* the next base line kept by both, from i *)
-    let rec next k =
-      if k >= Array.length o then None
-      else match Hashtbl.find_opt ma k, Hashtbl.find_opt mb k with
-        | Some x, Some y when x >= ai && y >= bi -> Some (k, x, y)
-        | _ -> next (k + 1) in
-    match next i with
-    | Some (k, x, y) ->
-        if k > i || x > ai || y > bi then chunk i k ai x bi y;
-        Buffer.add_string out o.(k);
-        go (k + 1) (x + 1) (y + 1)
-    | None ->
-        if i < Array.length o || ai < Array.length a || bi < Array.length b
-        then chunk i (Array.length o) ai (Array.length a) bi (Array.length b)
-  in
-  go 0 0 0;
-  Buffer.contents out, !conflict
+  let m = { o; a; b; in_a = kept o a; in_b = kept o b;
+            out = Buffer.create 256; conflict = false } in
+  merge_from m 0 0 0;
+  Buffer.contents m.out, m.conflict
 
 (* the ancestors of a commit, itself included *)
 let ancestors r h =

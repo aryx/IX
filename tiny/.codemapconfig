@@ -136,7 +136,7 @@ local prog(name, file, core) = chain(name, [
     'TinyEditorScreen.mli': { digest: 'd7c46085947c',
       summary: 'The screen editor as a state and the keys that change it, with no system under it.',
     },
-    'TinyVCS.ml': { digest: 'f1c538eea80a',
+    'TinyVCS.ml': { digest: '4a1517ed38fd',
       summary: "tiny-vcs: git's objects and DAG, and the roads after git: an operation log, undo, no index, conflicts committed.",
       capitals: [
         { at: 'def:save', say: 'objects appended, then head renamed: every command atomic' },

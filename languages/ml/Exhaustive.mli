@@ -23,7 +23,8 @@
  *
  * others:
  * OCaml reports an example of a value no case matches; this says only
- * the line, as tiny-ml does. *)
+ * the line, as tiny-ml does. Typing.checks() runs it, for mini-ml's
+ * compile; mini-analyze, which reads its toys through Typing, does not. *)
 
 exception Error of int * string
 

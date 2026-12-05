@@ -129,6 +129,12 @@ exception Error of int * string
  * types, as -i prints them *)
 val unit_ : string -> Scope.item list -> (string * string) list
 
+(* the checks after the types, a compiler's: no case missed nor never
+ * used (Exhaustive), no variable never read (Unused); raised as Error.
+ * Not in unit_: mini-analyze reads programs that fail them (its toy
+ * tests' unused variables) *)
+val checks : Scope.item list -> unit
+
 (* mlpp: the classes' dictionaries that the unit just checked leaves
  * to mlpp (Resolve's implicit). Each one gives where a name is in the
  * text, its line, and what is to be written after it, such as

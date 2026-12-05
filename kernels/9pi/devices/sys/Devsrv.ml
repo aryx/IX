@@ -30,7 +30,7 @@ let init () =
   let d = Dev.default 's' "srv" in
   Dev.register { d with
     Dev.attach = (fun _ -> Dev.attach 's' 0 root);
-    Dev.walk = (fun c nc name ->
+    Dev.walk = (fun c _nc name ->
       if c.qid.typ <> Qt_dir then raise (Error enotdir)
       else if name = ".." then root
       else try { path = (List.find (fun s -> s.sname = name) !srvs).spath; vers = 0; typ = Qt_file }

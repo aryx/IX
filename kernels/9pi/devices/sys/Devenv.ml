@@ -71,7 +71,7 @@ let init () =
       let c = Dev.attach 'e' devno qid in
       c.cname <- "#e" ^ spec;
       c);
-    Dev.walk = (fun c nc name ->
+    Dev.walk = (fun c _nc name ->
       if c.qid.typ <> Qt_dir then raise (Error enotdir)
       else if name = ".." then root c
       else

@@ -136,7 +136,7 @@ let poll ev =
 (* Event construction *)
 
 let always data =
-  Communication(fun performed condition evnum ->
+  Communication(fun performed _condition evnum ->
     { poll = (fun () -> performed := evnum; true);
       suspend = (fun () -> ());
       result = (fun () -> data) })

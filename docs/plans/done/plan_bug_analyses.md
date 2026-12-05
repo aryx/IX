@@ -551,6 +551,13 @@ shows it: Plan 9's `Udp.ask` had `_seconds`, silenced on purpose with
 silenced by `USED(x)`, in mini-cc's front end, if it has not it (not
 checked). A local check of the syntax, the compiler's (`Analyze.mli`).
 
+**In mini-ml too, since 2026-12-05** (the author: "Let's add unused
+var in mini-ml at least; I love this feature and think it's almost
+fundamental"): `Unused`, after the types, an error as in dune, a
+binding's `[@@warning "-26"]` or `"-27"` honored. m-ix's code had 25,
+all in what OCaml does not check (lib_core's stdlib, 23; Highlight_st's
+two, its dune turning the warnings off): renamed `_`.
+
 **Done anyway, as a teaching exercise** (2026-11-04; the author: "let's
 implement also A7 as datalog, with the _prefix whitelisting too, as a
 teaching exercise"): `bugs/unused.dl`, `-bugs`' `unused`, OCaml's

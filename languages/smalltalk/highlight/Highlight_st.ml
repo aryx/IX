@@ -177,7 +177,7 @@ let run (src : string) : result =
     end
   done;
   Hashtbl.iter
-    (fun name (i, _, _) ->
+    (fun _name (i, _, _) ->
       Hashtbl.replace binds i i)
     classes;
   (* a class's instance variables, its superclasses' in the file too *)
@@ -254,7 +254,7 @@ let run (src : string) : result =
         Hashtbl.replace binds i i
       end
     in
-    let selector, body =
+    let _selector, body =
       if lo >= hi then ("", lo)
       else
         match t.(lo).kind with

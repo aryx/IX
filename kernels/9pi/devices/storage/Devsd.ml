@@ -157,7 +157,7 @@ let init () =
     Dev.attach = (fun spec ->
       if spec <> "" then raise (Error "bad attach specifier");
       Dev.attach 'S' 0 (dirqid (qid 0 0 0 qtopdir)));
-    Dev.walk = (fun c nc name ->
+    Dev.walk = (fun c _nc name ->
       if c.qid.typ <> Qt_dir then raise (Error enotdir)
       else if name = ".." then parent c.qid.path
       else try (List.find (fun d -> d.d_name = name) (entries c)).d_qid with Not_found -> raise (Error enonexist));

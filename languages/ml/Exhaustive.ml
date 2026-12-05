@@ -167,10 +167,10 @@ let rec expr (e : Scope.expr) =
 and cases cs = List.iter (fun (_, g, b) -> Option.iter expr g; expr b) cs
 
 (* (a binding marked [@@warning "-8"] or "-11" is not checked, as in
- * OCaml: Annotations.partials) *)
+ * OCaml: Annotations.silenced()) *)
 and binds bs =
   List.iter (fun (p, (e : Scope.expr)) ->
-    if not (Hashtbl.mem Annotations.partials e.span) then begin
+    if not (Annotations.silenced e.span [ 8; 11 ]) then begin
       check_let e.loc p; expr e end) bs
 
 let unit_ items =

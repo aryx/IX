@@ -16,7 +16,8 @@
  *     Scope.item list
  *        | Typing      Hindley-Milner: it checks, and nothing after it
  *        |             reads a type (-unsafe-types: not run); then
- *        |             Exhaustive: no case missed, none never used
+ *        |             Exhaustive: no case missed, none never used;
+ *        |             Unused: no variable never read
  *        | Lower       patterns to tests and jumps, functions to
  *        |             closures, primitives to instructions
  *     Ir.unit_      -- Opti: tails, eqs (-O)

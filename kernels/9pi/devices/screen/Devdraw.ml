@@ -507,7 +507,7 @@ let drawmesg cl a =
             let ci = bgshort a (u + 2 * i) in
             if ci >= Array.length font.fchars then begin Kdraw.setclipr dst clipr; error eindex end;
             ci in
-          let bg =
+          let _bg =
             if k = 'x' then begin
               let bg = drawimage cl a (p + 47) in
               let fr = rect_of font.dimg in

@@ -209,7 +209,7 @@ let format_pp_token state size = function
 
   | Pp_end ->
       begin match state.pp_format_stack with
-        | x :: (y :: l as ls) -> state.pp_format_stack <- ls
+        | _ :: (_ :: _ as ls) -> state.pp_format_stack <- ls
         | _ -> () (* No more block to close *)
       end
 
@@ -566,7 +566,7 @@ let fprintf ppf format =
               Obj.magic(fun printer ->
                 printer ppf;
                 doprn(succ j))
-          | c ->
+          | _ ->
               invalid_arg ("fprintf: unknown format")
           end
        | c -> pp_print_char ppf c; doprn (succ i)
@@ -574,13 +574,13 @@ let fprintf ppf format =
   and skip_args j =
     match format.[j] with
     | '0' .. '9' | ' ' | '.' | '-' -> skip_args (succ j)
-    | c -> j
+    | _ -> j
 
   and get_int s i =
    if i >= limit then invalid_arg s else
    match format.[i] with
    | ' ' -> get_int s (i + 1)
-   | c ->
+   | _ ->
       let rec get j =
        if j >= limit then invalid_arg s else
        match format.[j] with
@@ -589,7 +589,7 @@ let fprintf ppf format =
          if j = i then 0, succ j else
           begin try int_of_string (String.sub format i (j-i)), succ j
           with Failure _ -> invalid_arg s end
-       | c -> invalid_arg s in
+       | _ -> invalid_arg s in
        get i
 
   and get_box_kind j =
@@ -607,7 +607,7 @@ let fprintf ppf format =
          | 'v' -> Pp_hovbox, succ j
          | _ ->  invalid_arg "fprintf: bad box format" end
       | 'v' -> Pp_hvbox, succ j
-      | c -> Pp_hbox, j
+      | _ -> Pp_hbox, j
       end
    | 'b' -> Pp_box, succ j
    | 'v' -> Pp_vbox, succ j
@@ -623,7 +623,7 @@ let fprintf ppf format =
      if format.[pred j] != '>' then invalid_arg "fprintf: bad break format"
      else pp_print_break ppf nspaces offset;
      j
-   | c ->  pp_print_space ppf (); i
+   | _ ->  pp_print_space ppf (); i
 
   and do_pp_open ppf i =
    if i >= limit
@@ -634,7 +634,7 @@ let fprintf ppf format =
      let size, j = get_int "fprintf: bad box format" j in
      pp_open_box_gen ppf size k;
      j
-   | c ->  pp_open_box_gen ppf 0 Pp_box; i
+   | _ ->  pp_open_box_gen ppf 0 Pp_box; i
 
   in doprn 0
 ;;

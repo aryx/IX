@@ -35,11 +35,11 @@ let iter f s = List.iter f s.c
 let top_opt s =
   match s.c with
   | [] -> None
-  | x::xs -> Some x
+  | x::_ -> Some x
 
 let top s =  
   match s.c with
-  | x::xs -> x
+  | x::_ -> x
   | [] -> raise Empty
 
 let nth i s =

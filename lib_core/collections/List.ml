@@ -14,18 +14,18 @@
 
 let rec length_aux len = function
     [] -> len
-  | a::l -> length_aux (len + 1) l
+  | _::l -> length_aux (len + 1) l
 [@@tailrec]
 
 let length l = length_aux 0 l
 
 let hd = function
     [] -> failwith "hd"
-  | a::l -> a
+  | a::_ -> a
 
 let tl = function
     [] -> failwith "tl"
-  | a::l -> l
+  | _::l -> l
 
 let rec nth l n =
   match l with
@@ -133,7 +133,7 @@ let rec assoc x = function
 
 let rec mem_assoc x = function
     [] -> false
-  | (a,b)::l -> compare a x = 0 or mem_assoc x l
+  | (a,_)::l -> compare a x = 0 or mem_assoc x l
 
 let rec assq x = function
     [] -> raise Not_found
@@ -168,7 +168,7 @@ let rec merge order l1 l2 =
 let rec chop k l =
   if k = 0 then l else begin
     match l with
-    | x::t -> chop (k-1) t
+    | _::t -> chop (k-1) t
     | _ -> assert false
   end
 

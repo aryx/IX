@@ -83,9 +83,9 @@ let format_loc_info pos li =
       if pos = 0 then "Raised by primitive operation at" else "Called from"
   in
   match li with
-  | Known_location(is_raise, modname, charpos) ->
+  | Known_location(_, modname, charpos) ->
       info ^ " module " ^ modname ^ ", character " ^ string_of_int charpos
-  | Unknown_location(is_raise) ->
+  | Unknown_location(_) ->
       info ^ " unknown location"
 
 (* ix: mini-ml's runtime says where the last exception was raised: the

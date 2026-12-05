@@ -756,7 +756,7 @@ let main (caps : < caps; Cap.exec; Cap.env; .. >) (argv : string array) : int =
                 | exception Rejected m -> fail m
                 | _, _, items -> (
                     Typing.keep := true;
-                    match Typing.unit_ name items with
+                    match ignore (Typing.unit_ name items); Typing.checks items with
                     | exception Typing.Error (l, m) -> fail (Printf.sprintf "%s:%d: %s" (Fpath.to_string file) l m)
                     | _ -> (
                         match Lower_il.unit_ a name items with
@@ -799,7 +799,7 @@ let main (caps : < caps; Cap.exec; Cap.env; .. >) (argv : string array) : int =
               if !deps then print caps (String.concat " " (Resolve.units_named ()) ^ "\n");
               if !dast || !dscope || !deps then 0
               else
-                match if !unsafe then [] else Typing.unit_ name items with
+                match if !unsafe then [] else (let ts = Typing.unit_ name items in Typing.checks items; ts) with
                 | exception Typing.Error (l, m) -> fail (Printf.sprintf "%s:%d: %s" (Fpath.to_string file) l m)
                 | types when !show_types -> List.iter (fun (x, t) -> print caps (Printf.sprintf "val %s : %s\n" x t)) types; 0
                 | _ ->

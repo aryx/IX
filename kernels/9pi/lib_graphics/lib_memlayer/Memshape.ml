@@ -76,7 +76,7 @@ let fillpoly draw dst pts wind src sp op =
         let xs = match xs with
           | [ a; b ] -> if before a b <= 0 then xs else [ b; a ]
           | _ -> List.sort before xs in
-        let rec pairs w inside = function
+        let rec pairs w _inside = function
           | (x, dir) :: ((x', _) :: _ as rest) ->
               let w = w + dir in
               let inside' = if wind = -1 then w <> 0 else w land 1 = 1 in

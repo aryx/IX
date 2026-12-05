@@ -6,8 +6,9 @@
 # warnings 26 and 27 say (unused, no _ before the name) and those -bugs'
 # unused lines say, for each file, the same names. The files: the test's
 # (analyzers/tests/bugs/unused/) and the two of ix whose dune turns 26 and
-# 27 off, the highlighters (with them on, OCaml says two in Highlight_st,
-# none in Highlight_asm). Each compiled in a directory of its own, its
+# 27 off, the highlighters (with them on, OCaml said two in Highlight_st,
+# renamed _ since 2026-12-05 when mini-ml began to refuse them; none in
+# Highlight_asm). Each compiled in a directory of its own, its
 # .mli first, against dune's interfaces of lib_code.
 # usage: analyzers/datalog/tests/unused_ocaml.sh   (dune build first)
 # ANALYZE: the program, if not dune's.

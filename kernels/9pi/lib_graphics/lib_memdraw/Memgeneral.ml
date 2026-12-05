@@ -25,7 +25,7 @@ let coverage mask (mr, mg, mb, ma) =
 let general dst r src sr mask mr op =
         let (x0, y0, _, _) = r and (sx0, sy0, _, _) = sr and (mx0, my0, _, _) = mr in
         let dx = w r and dy = h r in
-        let grey = dst.chan.Memchan.grey in
+        let _grey = dst.chan.Memchan.grey in
         let (sa0, sb0, sa1, sb1) = src.r and (ma0, mb0, ma1, mb1) = mask.r in
         (* the same memory, the destination below: bottom up (needbuf) *)
         let up = src.data == dst.data && byteaddr dst x0 y0 > byteaddr src sx0 sy0 in

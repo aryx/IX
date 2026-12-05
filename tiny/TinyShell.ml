@@ -36,8 +36,9 @@ The language, by example, one line after the other at its prompt:
 (* Types *)
 (*****************************************************************************)
 
-(* (for tiny-ml; with ppx_deriving and mini-ml, the one derived after
- * the types replaces it; -debug prints each command's tree with it) *)
+(* (for tiny-ml, which leaves the attributes out; through mlpp, under
+ * OCaml or mini-ml, the one derived after the types replaces it;
+ * -debug prints each command's tree with it) *)
 let show_cmd _ = "NO DERIVING"
 [@@warning "-32"]
 

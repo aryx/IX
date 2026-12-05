@@ -120,8 +120,10 @@ let show m ds =
     spf "%s %s%s fmt = %s" (if i = 0 then (if recursive ds then "let rec" else "let") else "and") (pname d.tname)
       (params d) (body m d)
   in
+  (* (unused is no warning, as with ppx_deriving: a printer is derived
+   * for each type of a group, and a program prints few of them) *)
   let show (d : Ast.type_decl) =
-    spf "let %s%s x =\n  let b = Buffer.create 64 in\n  let fmt = Format.formatter_of_buffer b in\n  %s%s fmt x; Format.pp_print_flush fmt (); Buffer.contents b"
+    spf "let %s%s x =\n  let b = Buffer.create 64 in\n  let fmt = Format.formatter_of_buffer b in\n  %s%s fmt x; Format.pp_print_flush fmt (); Buffer.contents b\n[@@warning \"-32\"]"
       (fname d.tname) (params d) (pname d.tname) (params d)
   in
   String.concat "\n" (List.mapi pp ds @ List.map show ds) ^ "\n"

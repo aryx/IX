@@ -9,8 +9,8 @@ module M = TinyLibMachine
 (* The objects *)
 (*****************************************************************************)
 
-(* (for tiny-ml; with ppx_deriving and mini-ml, the derived one after
- * it replaces it) *)
+(* (for tiny-ml, which leaves the attributes out; through mlpp, under
+ * OCaml or mini-ml, the derived one after it replaces it) *)
 let show_item _ = "NO DERIVING"
 [@@warning "-32"]
 
@@ -26,7 +26,7 @@ type item =
   | Layout of M.layout
 [@@deriving show]
 
-type obj = item list
+type obj = [%mli]
 
 
 (* a word's bytes, low byte first: the memory's order *)
@@ -178,7 +178,7 @@ module Object = struct
 end
 
 (* See TinyLibExecutable.mli *)
-type archive = (string * Common.blob) list
+type archive = [%mli]
 
 (* An archive is its magic line, then for each member a line with its
  * name and size, followed by its bytes. This is Unix's ar header before
@@ -220,8 +220,8 @@ end
 (* The symbols *)
 (*****************************************************************************)
 
-type address = int
-type symbols = (label * address) array
+type address = [%mli]
+type symbols = [%mli]
 
 (* a compiler's local label ends with a dot, an L and digits *)
 let local (name : label) : bool =
@@ -289,13 +289,8 @@ let address (funcs : symbols) (name : string) : address option =
 (*****************************************************************************)
 
 type taken = Command_line | Archive_member of string
-type ppath = Ppath of string
-type linked = {
-  l_object : string;
-  l_source : ppath option;
-  l_flags : string list;
-  l_taken : taken;
-}
+type ppath = [%mli]
+type linked = [%mli]
 type manifest = { m_program : string; m_units : linked list }
 
 let manifest (program : string) (objects : (string * taken * string list) list)

@@ -84,12 +84,9 @@
  (public_names tiny-shell tiny-editor tiny-utils)
  (package ix)
  (modules TinyShell TinyEditorLine TinyUtilities)
- ; (the shell's tree, said by -debug; TinyUtilities's type t = [%mli],
- ; by mlpp: the workspace's mini-ml first)
- (preprocess
-  (per_module
-   ((pps ppx_deriving.show) TinyShell)
-   ((action (run %{bin:mini-ml} -pp %{input-file})) TinyUtilities)))
+ ; mlpp: the shell's tree, said by -debug, [@@deriving show];
+ ; TinyUtilities's type t = [%mli] (the workspace's mini-ml first)
+ (preprocess (action (run %{bin:mini-ml} -pp %{input-file})))
  (preprocessor_deps (source_tree .))
  (libraries ix_core fpath unix caps tiny_lib_system tiny_lib_regex))
 
@@ -143,8 +140,10 @@
  (wrapped false)
  (modules TinyLibMachine TinyLibExecutable)
  (libraries ix_common)
- ; (the objects' show_item, tiny-lk -debug's)
- (preprocess (pps ppx_deriving.show)))
+ ; mlpp: the objects' show_item, tiny-lk -debug's, [@@deriving show];
+ ; type t = [%mli] (the workspace's mini-ml first)
+ (preprocess (action (run %{bin:mini-ml} -pp %{input-file})))
+ (preprocessor_deps (source_tree .)))
 
 ; TinyLibDraw.ml, a program's side of tiny-kernel's drawing: its messages
 ; and their bytes

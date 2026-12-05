@@ -7,29 +7,17 @@
 (* The instructions *)
 (*****************************************************************************)
 
-type reg = int
+type reg = [%mli]
 [@@deriving show]
 
-type alu =
-  | Add | Sub | Mul | Div | Rem | And | Or | Xor | Shl | Shr | Sar | Slt | Sltu
+type alu = [%mli]
 [@@deriving show]
-type cmp = Eq | Ne | Lt | Ge | Ltu | Geu
+type cmp = [%mli]
 [@@deriving show]
-type size = W | B
+type size = [%mli]
 [@@deriving show]
 
-type instr =
-  | Alu of alu * reg * reg * reg          (* d, a, b *)
-  | Alui of alu * reg * reg * int
-      (* d, a, imm: add and or xor shl shr sar slt sltu *)
-  | Lui of reg * int
-  | Load of size * reg * reg * int        (* d, a, offset *)
-  | Store of size * reg * reg * int       (* the value's register, a, offset *)
-  | Branch of cmp * reg * reg * int
-      (* d, a, offset in words, from pc + 4 *)
-  | Jal of reg * int
-  | Jalr of reg * reg * int
-  | Sys of int
+type instr = [%mli]
 [@@deriving show]
 
 (* Array.of_list: tiny-ml does not read [| ... |] *)
@@ -57,8 +45,8 @@ let sext16 v = ((v land 0xffff) lxor 0x8000) - 0x8000
 
 (* An instruction's word is an int, and any 32 bits are an Int32 (the
  * .mli says why). *)
-type instr_word = int
-type word = int32
+type instr_word = [%mli]
+type word = [%mli]
 [@@deriving show]
 
 let sp = 14 and lr = 15
@@ -74,13 +62,7 @@ let error s = raise (Error s)
 
 (* The machine's own instructions, which TinyMachineDevices runs, not
  * the CPU. A register of control (csr) is given by its number. *)
-type machine_instr =
-  | Csrr of reg * int                 (* d, csr *)
-  | Csrw of int * reg                 (* csr, a *)
-  | Eret
-  | Wfi
-  | Csrrw of reg * int * reg          (* d, csr, a: both at once *)
-  | Amoswap of reg * reg * reg        (* d, a, (b) *)
+type machine_instr = [%mli]
 [@@deriving show]
 
 let encode_machine (m : machine_instr) : instr_word =
@@ -222,44 +204,21 @@ let machine_text (m : machine_instr) =
 (* The lines of assembly *)
 (*****************************************************************************)
 
-type sym = string
+type sym = [%mli]
 [@@deriving show]
 
 (* (TinyLibMachine.mli says each, in its groups; place and target
  * after line, as there) *)
-type layout =
-  | Label of sym
-  | Align of int
-  | Space of int
-  | Piece
-  | SectionCode
-  | SectionData
+type layout = [%mli]
 [@@deriving show]
 
-type line =
-  | Instr of instr
-  | Instr_at of instr * place * target
-  | Machine of machine_instr
-
-  | Li of reg * word
-  | La of reg * sym
-  | Mov of reg * reg
-  | Call of sym
-  | Jump of sym
-  | Branch_to of cmp * reg * reg * sym
-  | Ret
-  | Bytes of int list
-  | Ascii of string
-  | Word of word
-  | Word_sym of sym
-
-  | Layout of layout
+type line = [%mli]
 
 (* Where a label's address goes in an instruction or a word, and what
  * goes there (TinyLibMachine.mli has them by example). Full is all 32
  * bits of a word. *)
-and place = Full | Abs | Hi | Lo | Pc
-and target = Name of sym | Address of int
+and place = [%mli]
+and target = [%mli]
 [@@deriving show]
 
 

@@ -195,8 +195,10 @@ what the program did before, not only that it still builds:
   "may not need Cap.stderr".
 - **make test** before each commit, and `make self-quick-tix` when a
   t-IX program of the toolchain changes.
-- The codemap digest of each edited file updated in its directory's
-  .codemapconfig.
+- The .codemapconfig files are left alone: now and then a codemap pass
+  of its own brings their comments and digests up to date. A change
+  to a program's architecture (a split, files moved, a new part) is
+  the exception: its .codemapconfig is updated with it.
 
 ## 9. Commits
 

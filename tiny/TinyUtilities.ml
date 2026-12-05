@@ -26,8 +26,6 @@ type caps = [%mli]
  * what failed. *)
 type filter = < Cap.open_in; Cap.stdin; Cap.stdout; Cap.stderr >
 
-(* A utility's exit status, 0 when it went well. It is a number, not an
- * Exit.t, because test's answer is one. *)
 type status = [%mli]
 
 (* Raised by a utility given arguments it does not take. The driver then
@@ -923,7 +921,6 @@ let cmp (caps : < Cap.stdout; Cap.stderr; Cap.open_in; .. >) args =
 (* The driver *)
 (*****************************************************************************)
 
-(* A utility: its name, its arguments, what it does, and itself. *)
 type utility = [%mli]
 
 let utility name usage what run = { name; usage; what; run }

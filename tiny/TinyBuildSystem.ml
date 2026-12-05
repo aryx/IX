@@ -109,7 +109,6 @@ type store = {
 
 type caps = [%mli]
 
-(* The options given on the command line (see usage). *)
 type options = [%mli]
 
 (*****************************************************************************)

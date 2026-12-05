@@ -481,7 +481,8 @@ let matches (a : string array) (b : string array) =
   !pairs
 
 (* unified diff, 3 lines of context *)
-let unified name_a name_b a b =
+let unified (path_a : Fpath.t) (path_b : Fpath.t) (a : string) (b : string)
+    : string =
   let a = lines a and b = lines b in
   let ms = Array.of_list (matches a b) in
   (* the edits: runs between matches *)
@@ -495,7 +496,7 @@ let unified name_a name_b a b =
   if edits = [] then ""
   else begin
     let buf = Buffer.create 256 in
-    Printf.bprintf buf "--- %s\n+++ %s\n" name_a name_b;
+    Printf.bprintf buf "--- %s\n+++ %s\n" !!path_a !!path_b;
     (* edits whose contexts touch go in one hunk *)
     let rec groups = function
       | [] -> []
@@ -779,8 +780,9 @@ let diff r commits =
     | [ c ] -> tree_at c, tree r (snapshot r)
     | c1 :: c2 :: _ -> tree_at c1, tree_at c2 in
   List.iter (fun (p, x, y) ->
-    say r (unified (if x = None then "/dev/null" else "a/" ^ p)
-             (if y = None then "/dev/null" else "b/" ^ p)
+    let path side e =
+      Fpath.v (if e = None then "/dev/null" else side ^ "/" ^ p) in
+    say r (unified (path "a" x) (path "b" y)
              (text_of r x) (text_of r y)))
     (changes r "" a b)
 

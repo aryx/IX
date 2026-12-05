@@ -198,10 +198,10 @@ val snapshot : repo -> hash
  * differs. *)
 val checkout : repo -> hash option -> hash -> unit
 
-(* [unified name_a name_b a b] is the unified diff from the text a to
- * the text b, with 3 lines of context, computed by Myers' algorithm;
- * "" when they are equal. *)
-val unified : string -> string -> string -> string -> string
+(* [unified path_a path_b a b] is the unified diff from the text a, the
+ * file path_a, to the text b, the file path_b, with 3 lines of context,
+ * computed by Myers' algorithm; "" when they are equal. *)
+val unified : Fpath.t -> Fpath.t -> string -> string -> string
 
 (* [merge3 base ours theirs] is diff3: the merged text, and whether it
  * has conflict markers. *)

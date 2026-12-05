@@ -136,7 +136,7 @@ local prog(name, file, core) = chain(name, [
     'TinyEditorScreen.mli': { digest: 'd7c46085947c',
       summary: 'The screen editor as a state and the keys that change it, with no system under it.',
     },
-    'TinyVCS.ml': { digest: '4a1517ed38fd',
+    'TinyVCS.ml': { digest: 'a22997b9c749',
       summary: "tiny-vcs: git's objects and DAG, and the roads after git: an operation log, undo, no index, conflicts committed.",
       capitals: [
         { at: 'def:save', say: 'objects appended, then head renamed: every command atomic' },
@@ -155,7 +155,7 @@ local prog(name, file, core) = chain(name, [
       ],
       related: ['tests/TinyVCS_test.sh', '../version_control/'],
     },
-    'TinyVCS.mli': { digest: 'd6a96c3f2e70',
+    'TinyVCS.mli': { digest: '775abe6c8c19',
       summary: "What tiny-vcs keeps of git and what it takes from jj and Mercurial: one hash, undo, no staging.",
     },
     'TinyDatabase.ml': { digest: '6397acfdfeb7',

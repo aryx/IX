@@ -107,11 +107,27 @@ implementation's .ml follows the .mli's order.
     lines it changed lost 41% of their characters.
   - `type t = [%mli]` for a type of more than one line whose
     definition is the same in the .mli, so that it is written once.
+  - Two more are being added to tiny-ml (the author, 2026-12-05: "we're
+    in the process of adding let* to tiny-ml and a [%view ] extension,
+    so let's add that also to the tidy process document"). `let*`,
+    Common's Option.bind: `let* x = find a in` for a chain of
+    `match ... with None -> None | Some x -> ...`, each step a line.
+    `[%view f a (p)]`: the pattern p on `f a v`, v being the value
+    matched, for a `match f x with` whose clauses only take apart the
+    result and otherwise fall through to the outer match (a
+    Hashtbl.find_opt, an int_of_string_opt). f is called once, in the
+    clause's guard, which keeps its result in a cell of the match for
+    the body (a guard cannot give its names to the body). Still, a
+    guard runs while the match tries its clauses, so f should be cheap
+    and without effect.
+    plan_ml_features.md (section 8) is the design.
   - tiny-ml and mini-ml read them as they are, but dune needs mlpp in
     the program's stanza: `(preprocess (action (run %{bin:mini-ml} -pp
     %{input-file})))` and `(preprocessor_deps (source_tree .))`, as in
     builder/dune. A stanza that already runs ppx_deriving (TinyShell's,
-    TinyLibMachine's) needs `per_module` to run both.
+    TinyLibMachine's) needs `per_module` to run both. mini-analyze
+    reads a tiny/ file through mlpp when it has `[%s ` or `[%mli]`
+    (Ml_front.parsed(), since TinyVCS's pilot).
 - **Every failure the same way.** A library raises Failure with a
   message the user can read (TinyLibSystem unix/'s reason()), not the
   host's exception.

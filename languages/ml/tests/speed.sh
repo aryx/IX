@@ -1,0 +1,191 @@
+#!/bin/bash
+# Claude Code
+# Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+#
+# The benchmarks' times, mini-ml's executables against the other
+# compilers', on arm64, here: bench/'s programs and ocaml-light's
+# (bench/ocaml-light/: its test/'s benchmarks), each built by every
+# compiler that can:
+#   mini-ml       by run.sh (ix's toolchain alone, HEAP64=0), with
+#                 ML_FLAGS, -O3 by default (as mkfiles/config.rc)
+#   ol-opt        ocaml-light's ocamlopt (_cross/ocaml-light-arm64,
+#                 kernels/ocaml-light.sh arm64)
+#   ol-byte       ocaml-light's ocamlc, run by its ocamlrun
+#   ocaml5-opt    the ocamlfind ocamlopt in the PATH (OCaml 5's)
+#   ocaml5-byte   its ocamlc
+#   tiny-ml       tiny-ml, run by tiny-cpu, an emulator: its times are
+#                 not the code's alone (as TinyML_test.sh links it)
+# A program's output (stdout, exit status) is compared with ol-opt's
+# (or the first compiler's that built it); then it runs N times
+# (tiny-ml once), its best time kept. A table of milliseconds: x, not
+# built (the reason in the compiler's log: $W/<compiler>/*.log); !, a
+# time whose output differs (fft's last digits, from another libm); t,
+# past the timeout. Then the
+# summary: each compiler's geometric mean of its time over ol-opt's, on
+# the programs both ran right (how many in brackets). The table is also
+# in $W/speed.txt.
+# COMPILERS: the columns, all by default (ol-opt always).
+# usage: speed.sh workdir [prog.ml|dir...]   (default: all)
+#   N=10 TIMEOUT=60 COMPILERS="mini-ml ocaml5-opt" speed.sh /tmp/speed
+set -u
+ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
+T=$ROOT/languages/ml/tests
+W=$(realpath -m $1); shift
+N=${N:-5}; TIMEOUT=${TIMEOUT:-60}
+OCL=${OCL:-$ROOT/_cross/ocaml-light-arm64}
+[ -x $OCL/bin/ocamlopt ] || $ROOT/kernels/ocaml-light.sh arm64 || exit 1
+progs=("$@")
+# (not bench/fib.ml, smaller, ocaml-light's fib's calls: one fib)
+[ ${#progs[@]} = 0 ] && progs=($(ls $T/bench/*.ml | grep -v /fib.ml) \
+  $T/bench/ocaml-light/*.ml $T/bench/ocaml-light/KB $T/bench/ocaml-light/Lex)
+COMPILERS=${COMPILERS:-mini-ml ol-opt ol-byte ocaml5-opt ocaml5-byte tiny-ml}
+# (ol-opt always, the reference)
+[[ " $COMPILERS " == *" ol-opt "* ]] || COMPILERS="ol-opt $COMPILERS"
+want() { [[ " $COMPILERS " == *" $1 "* ]]; }
+
+# the sources, copied in W/src (with their .out, for run.sh); Lex's
+# grammar and scanner made there by ocaml-light's ocamlyacc and
+# ocamllex (their tables are its Parsing's and Lexing's)
+rm -rf $W; mkdir -p $W/src $W/run
+names=()
+for p in "${progs[@]}"; do
+  p=$(realpath $p); b=$(basename $p .ml)
+  [ -e $W/src/$b ] || [ -e $W/src/$b.ml ] && { echo "two programs $b"; exit 2; }
+  cp -r $p $W/src/; [ -f ${p%.ml}.out ] && cp ${p%.ml}.out $W/src/
+  names+=($b)
+done
+if [ -d $W/src/Lex ]; then
+  (cd $W/src/Lex && $OCL/bin/ocamlyacc grammar.mly && \
+   $OCL/bin/ocamllex scanner.mll) > $W/lex.log 2>&1 \
+    || echo "Lex: ocamlyacc or ocamllex failed ($W/lex.log)"
+fi
+src() { [ -d $W/src/$1 ] && echo $W/src/$1 || echo $W/src/$1.ml; }
+# a program's units in their dependencies' order (OCaml's ocamldep)
+units() {
+  local s=$(src $1)
+  [ -d $s ] || { echo $s; return; }
+  (cd $s && ocamldep -sort *.ml | tr ' ' '\n' | grep '\.ml$' | sed "s|^|$s/|")
+}
+# its arguments (genlex: a lexer to translate)
+args() { case $1 in Lex) echo $W/src/Lex/testscanner.mll;; esac; }
+
+# the builds, a compiler a job; an executable $W/<compiler>/<prog>
+build_ocaml() {   # dir cmo|cmx compiler...
+  local d=$W/$1 o=$2 b u objs; shift 2
+  mkdir -p $d
+  for b in ${names[@]}; do
+    mkdir -p $d/$b.d; objs=
+    for u in $(units $b); do objs="$objs $(basename $u .ml).$o"; done
+    (cd $d/$b.d && for u in $(units $b); do
+       cp $u .; u=$(basename $u)
+       if [ -f $(src $b)/${u}i ]; then
+         cp $(src $b)/${u}i . && "$@" -c ${u}i || exit 1
+       fi
+       "$@" -c $u || exit 1
+     done && "$@" -o ../$b $objs) > $d/$b.log 2>&1
+  done
+}
+build_mini() {
+  mkdir -p $W/mini-ml
+  HEAP64=0 ML_FLAGS=${ML_FLAGS--O3} $T/run.sh 7 $W/mini-ml/w \
+    $(for b in ${names[@]}; do src $b; done) \
+    > $W/mini-ml/run.log 2>&1
+  for b in ${names[@]}; do
+    [ -x $W/mini-ml/w/$b ] && ln -s w/$b $W/mini-ml/$b
+    grep -E "^FAIL $b(:| |$)" -A10 $W/mini-ml/run.log > $W/mini-ml/$b.log
+  done
+}
+# tiny-ml's: its library, the runtime and a main as TinyML_test.sh's
+build_tiny() {
+  local d=$W/tiny-ml b L=$ROOT/tiny/runtime/c
+  TML=$ROOT/_build/default/tiny/TinyML/TinyML.exe
+  . $ROOT/tiny/tests/link.sh
+  mkdir -p $d
+  cat > $d/main.c <<EOC
+#include "$ROOT/tiny/runtime/ml/ml.c"
+static value vstack[32768];
+static value space0[65536];
+static value space1[65536];
+void main(void) {
+  ml_run(vstack, space0, space1, 65536, 4096); flush(); exit(0);
+}
+EOC
+  $ROOT/_build/default/tiny/TinyC/TinyC.exe -o $d/main.o $d/main.c || return
+  printf 'exit:\n\tldw\tr1, 0(sp)\n\tsys\t0\n' > $d/exit.s
+  ml_lib $d/lib || return
+  for b in ${names[@]}; do
+    ($TML -L $d/lib -o $d/$b.o $(units $b) && link_tm $d/$b $L/start.s \
+       $L/udivmod.s $d/exit.s $d/$b.o $d/main.o $LIB_O) > $d/$b.log 2>&1 \
+      || rm -f $d/$b
+  done
+}
+echo "building ${#names[@]} programs with: $COMPILERS"
+want mini-ml && build_mini &
+build_ocaml ol-opt cmx $OCL/bin/ocamlopt &
+want ol-byte && build_ocaml ol-byte cmo $OCL/bin/ocamlc &
+want ocaml5-opt && build_ocaml ocaml5-opt cmx ocamlfind ocamlopt -w -a &
+want ocaml5-byte && build_ocaml ocaml5-byte cmo ocamlfind ocamlc -w -a &
+want tiny-ml && build_tiny &
+wait
+
+# the runs, one at a time
+CPU=$ROOT/_build/default/tiny/TinyCPU.exe
+exe() { [ $1 = tiny-ml ] && echo "$CPU $W/$1/$2" || echo $W/$1/$2; }
+# a run's microseconds, or t
+run_us() {   # compiler prog
+  local t0 t1
+  t0=$(date +%s%N)
+  (cd $W/run && timeout $TIMEOUT $(exe $1 $2) $(args $2) \
+     < /dev/null > /dev/null 2>&1) \
+    || [ $? != 124 ] || { echo t; return; }
+  t1=$(date +%s%N)
+  echo $(( (t1 - t0) / 1000 ))
+}
+fmt() {
+  awk -v u=$1 'BEGIN { ms = u / 1000
+    if (ms >= 100) printf "%d", ms + 0.5; else printf "%.1f", ms }'
+}
+declare -A cell us
+for b in ${names[@]}; do
+  want=
+  for c in ol-opt $(echo $COMPILERS | tr ' ' '\n' | grep -vx ol-opt); do
+    if [ ! -f $W/$c/$b ]; then cell[$c,$b]=x; continue; fi
+    # (its stdout: marshalling's seconds are on stderr)
+    got=$(cd $W/run && timeout $TIMEOUT $(exe $c $b) $(args $b) \
+            < /dev/null 2> /dev/null; echo "exit $?")
+    [[ "$got" == *"exit 124" ]] && { cell[$c,$b]=t; continue; }
+    [ -z "$want" ] && want=$got
+    [ "$got" = "$want" ] && mark= || mark='!'
+    best=
+    for i in $(seq $([ $c = tiny-ml ] && echo 1 || echo $N)); do
+      t=$(run_us $c $b)
+      [ $t = t ] && { best=t; break; }
+      [ -z "$best" ] || [ $t -lt $best ] && best=$t
+    done
+    if [ $best = t ]; then cell[$c,$b]=t
+    else
+      cell[$c,$b]="$(fmt $best)$mark"
+      [ -z "$mark" ] && us[$c,$b]=$best
+    fi
+  done
+done
+
+# the table, then the summary
+{
+  printf "%-12s" "ms"; for c in $COMPILERS; do printf "%12s" $c; done; echo
+  for b in ${names[@]}; do
+    printf "%-12s" $b
+    for c in $COMPILERS; do printf "%12s" ${cell[$c,$b]}; done; echo
+  done
+  printf "%-12s" "/ ol-opt"
+  for c in $COMPILERS; do
+    n=0; logs=0
+    for b in ${names[@]}; do
+      [ -n "${us[$c,$b]:-}" ] && [ -n "${us[ol-opt,$b]:-}" ] || continue
+      n=$((n + 1)); logs="$logs + log(${us[$c,$b]} / ${us[ol-opt,$b]})"
+    done
+    [ $n = 0 ] && { printf "%12s" -; continue; }
+    printf "%12s" "$(awk "BEGIN { printf \"%.2fx\", exp(($logs) / $n) }") ($n)"
+  done
+  echo
+} | tee $W/speed.txt

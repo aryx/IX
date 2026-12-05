@@ -259,7 +259,9 @@ test-vs-goken: host
 # follows OCaml 4.14 and no longer ocaml-light: an index out of bounds
 # is an exception, and \b and \r are allowed in an escaped string;
 # tests/modern/later_stdlib.ml checks those.)
-OCAML_LIGHT_TESTS = $(addprefix $(HOME)/ocaml-light/test/,fib.ml takc.ml taku.ml sieve.ml quicksort.ml soli.ml bdd.ml boyer.ml nucleic.ml KB Moretest/letstar.ml Moretest/bigints.ml Moretest/equality.ml Moretest/signals.ml Moretest/wc.ml Moretest/testrandom.ml)
+# (its benchmarks from the copies, which every compiler reads:
+# languages/ml/tests/bench/README.md)
+OCAML_LIGHT_TESTS = $(addprefix languages/ml/tests/bench/ocaml-light/,fib.ml takc.ml taku.ml sieve.ml quicksort.ml soli.ml bdd.ml boyer.ml nucleic.ml KB) $(addprefix $(HOME)/ocaml-light/test/,Moretest/letstar.ml Moretest/bigints.ml Moretest/equality.ml Moretest/signals.ml Moretest/wc.ml Moretest/testrandom.ml)
 test-vs-ocaml-light: host
 	mkdir -p $(GOKEN_W)/tinyml && ./tiny/tests/TinyML_fuzz.py $(GOKEN_W)/tinyml 100
 	./languages/ml/tests/corpus.sh

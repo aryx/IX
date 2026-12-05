@@ -12,14 +12,14 @@ type instr =
   | Jmp of int | Jz of int | Halt
 
 (* for i below n: sum the i * i - i, and count the i below 25 *)
-let code = [|
+let code = Array.of_list [
   Push 0; Store 0; Push 0; Store 1; Push 0; Store 2;  (* i, sum, count *)
   Load 0; Load 3; Lt; Jz 32;                          (* 6: i < n? *)
   Load 0; Dup; Mul; Load 0; Sub;                      (* i * i - i *)
   Load 1; Over; Add; Swap; Pop; Store 1;              (* sum + it *)
   Load 0; Push 25; Lt; Load 2; Add; Store 2;          (* count *)
   Load 0; Push 1; Add; Store 0; Jmp 6;
-  Halt |]
+  Halt ]
 
 let run (code : instr array) n =
   let mem = Array.make 4 0 and st = Array.make 16 0 in

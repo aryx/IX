@@ -11,9 +11,10 @@
 # compared with prog.out (the plan's contract: ocaml-light's ocamlopt's,
 # recorded by tiny/tests/TinyML_test.sh's RECORD=1 for tests/tiny/), or, with
 # LIVE=1, with ocamlopt's for that machine run now. With ML_HEAP=64
-# again: the collector's law. GAS=1 (arm): through GNU's tools instead,
-# decision 8's route B: mini-ml -gas, the runtime by gcc, glibc, GNU's
-# ld, the executable run under qemu-arm.
+# again: the collector's law (HEAP64=0: not, as speed.sh). GAS=1
+# (arm): through GNU's tools instead, decision 8's route B: mini-ml
+# -gas, the runtime by gcc, glibc, GNU's ld, the executable run under
+# qemu-arm.
 # A program is a file, or a directory of units (ordered by their
 # dependencies, mini-ml -M).
 # OS=plan9 (arm): the programs as Plan 9's (plan_rio.md: lib_core/libc's
@@ -137,6 +138,7 @@ for ml in "$@"; do
   fi
   got=$(cd $W/run && timeout 20 $RUN $W/$b 2>&1; echo "exit $?")
   if [ "$want" = "$got" ]; then echo "ok $b"; else echo "FAIL $b"; /usr/bin/diff <(echo "$want") <(echo "$got") | head -10; failures=$((failures + 1)); continue; fi
+  [ "${HEAP64:-1}" = 0 ] && continue
   got=$(cd $W/run && ML_HEAP=64 timeout 60 $RUN $W/$b 2>&1; echo "exit $?")
   if [ "$want" = "$got" ]; then echo "ok $b ML_HEAP=64"; else echo "FAIL $b ML_HEAP=64"; /usr/bin/diff <(echo "$want") <(echo "$got") | head -10; failures=$((failures + 1)); fi
 done

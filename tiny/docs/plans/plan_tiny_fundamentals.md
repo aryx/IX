@@ -111,6 +111,22 @@ its link that leaves out what nothing reaches.
 
 ## Debatable
 
+- **tiny-kernel: signals and notes**, but for ^C (the author: "C-c is
+  the killer feature for signals/notes"). ^C stops tiny-shell's loops
+  by a question polled, interrupted(), not by a handler: a handler run
+  wherever the program is needs the kernel to save and resume it (the
+  trap path, the machine's user state, both runtimes), and tiny-ml's
+  heap could not take it in an allocation, so OCaml's runtime too only
+  notes a signal and runs its handler at a poll. When a second case
+  comes (an alarm, a window's hangup), Plan 9's notes, more general
+  than Unix's signals (the author: "plan 9 notes are even more general
+  than unix signals"): a note is a string, any program's own, with its
+  data (a fault's address, where Unix added siginfo later); posted by a
+  write to /proc/n/note, so over 9P and by the file's permissions,
+  where Unix has kill(); queued, where two of a signal merge. Unix's
+  part: each signal ignored, caught or blocked on its own, where Plan
+  9's one handler compares strings. Here without handlers, polled:
+  about 10 to 15 lines (KCalls.sys_interrupted()).
 - **tiny-kernel:** users and permissions dropped (TinyKernel.mli); a
   reused partition not zeroed, so a new program can read a dead one's
   data (KMemory.mli: zeroing costs 35 million instructions an exec);

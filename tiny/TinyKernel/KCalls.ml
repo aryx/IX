@@ -508,7 +508,24 @@ let sys_rawcons p = KIO.raw := (if reg p 1 <> 0 then p.pid else 0); result p 0
 (* interrupted(): ^C at the console now tells this process, which it
  * kills no more (one process: tiny-shell at its prompt), and whether one
  * was typed since the last call. Plan 9's notify, as a question asked
- * rather than a handler called *)
+ * rather than a handler called.
+ *
+ * Why one call for ^C, not signals nor notes. ^C is the killer case of
+ * both: a person stopping what runs, and the shell that started it
+ * living on. A real signal or note runs a handler wherever the program
+ * is: the kernel saves its registers, pushes a frame, jumps to the
+ * handler, and a call of its own (Plan 9's noted, Unix's sigreturn)
+ * resumes it; the trap path, tiny-machine's user state and both
+ * runtimes would change. And tiny-ml could not run the handler there
+ * anyway: in the middle of an allocation or a collection it would break
+ * the heap. OCaml's own runtime only notes a signal and runs its
+ * handler at the next allocation or poll: a question asked, as here.
+ * The other cases need no more: kill ends a process, a fault ends its
+ * own, ready()'s until is the alarm, a write on a closed pipe is an
+ * error, and wait says a child's end. When a second case comes (an
+ * alarm, a window's hangup), Plan 9's notes without handlers are the
+ * next step, 10 to 15 lines: a process's queue of strings, notes() to
+ * take them, a write to a file of the process to post one. *)
 let sys_interrupted p =
   KIO.catcher := p.pid;
   let r = !KIO.noted in

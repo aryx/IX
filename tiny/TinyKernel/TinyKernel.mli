@@ -165,9 +165,14 @@
  * - the kernel itself running on several cores at once (only
  *   processes run on the other cores, as above);
  * - users and permissions;
- * - signals, except the simplest: kill(pid) ends a process as a fault
- *   does (with status -1), and ^C at the console kills every process
- *   except the shell.
+ * - signals and notes, but for their killer case, ^C: kill(pid) ends a
+ *   process as a fault does (with status -1); ^C at the console kills
+ *   every process but the shell, and one process may ask to be told
+ *   instead, by polling: interrupted() (KCalls.sys_interrupted(),
+ *   where the choice is argued). Plan 9's notes would be the way to
+ *   more: a note is a string (any program's own, its data in it), posted
+ *   by a write to /proc/n/note, queued; Unix's signals are a fixed set
+ *   of numbers, merged, sent by a call of their own.
  * The system calls are specific to this kernel (its programs are in
  * ../user/), but t6's cat, echo, ls, wc, mkdir and rm run unchanged,
  * because they use only calls the two kernels have in common.

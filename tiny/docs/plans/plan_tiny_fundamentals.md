@@ -29,7 +29,49 @@ have sound compilers"). tiny-cc checks a call's argument count against
 its prototype, with 5c's messages; tiny-ml checks a unit's .mli against
 its .ml (Types.conforms()). t-IX had no mismatch for either (rebuilt
 from nothing: 142 units, 12 C files): dune's OCaml checks its .mli
-already, and its C is small. Left: 3, 4.
+already, and its C is small. Then 3 and 4 (the author: "let's do
+that"): ^C stops tiny-shell's loops (tiny-kernel's call 29,
+interrupted, so that rc lives on; on the host its SIGINT handler), and
+tiny-emacs' undo (C-x u, C-_). All four done.
+
+## Fundamentals put back since t-IX's first version
+
+The author (2026-12-05): "resize in windows was also fundamental, and
+also ellipse in draw", "and was not part of the original t-ix
+version; we added those features in the last few weeks". This plan is
+the latest round of a question asked of t-IX since October; the
+features the earlier rounds put back, which a next survey should not
+propose again:
+
+- **plan_tiny_gaps.md** (done 2026-10-08): what a person does with each
+  program. tiny-shell's interactive prompt ("part of the essence of a
+  shell, to be interactive"), tiny-editor reading its commands as they
+  are typed, and its undo (sam's `u`), tiny-pi's input, tiny-cc's
+  errors with their lines; then tiny-ml's records and arrays, and kill
+  and ^C in tiny-kernel.
+- **tiny-kernel's processes seen and ended from the shell** (2026-10-28,
+  2026-10-29): /dev/ps, and ps and kill in tiny-utils; no zombies, a
+  process freed whole when it ends, as in Plan 9.
+- **Ellipses** (plan_tiny_ellipse.md, done 2026-11-17; the author:
+  "right now t-ix can not draw circles or ellipses? Does it mean it can
+  make games like tetris but not other games like spacewar?"): the
+  kernel's `e` and `E`, TinyLibDraw, tiny-windows, the C runtime, the
+  playground's `Ellipse` and `Disc`, TinyLibGUI, tiny-office's oval,
+  tiny-troff's printouts, the orrery.
+- **A window resized** (2026-11-18, a655aa11; the author: "resizing a
+  windows seems pretty fundamental feature of windowing system, moving
+  windows too"): tiny-windows' Resize, its program told the new size
+  (Move was there). The same day, tiny-office's shapes resized by their
+  corner, and arrows that follow the shapes they are on.
+- **tiny-ml's exhaustiveness** (2026-11-18, 4b4794ea; the author: "It's
+  a pretty fundamental check and a big pro for ML"): a match that
+  misses a case and a case never used are errors (Maranget's
+  usefulness), mini-ml's since 2026-12-05.
+- **This plan's own** (2026-12-05): tiny-ml's Division_by_zero,
+  Invalid_argument on a bad index, stdout flushed before an uncaught
+  exception; the .mli checked against the .ml; tiny-cc's calls checked
+  against their prototypes; ^C stopping tiny-shell's loops; tiny-emacs'
+  undo.
 
 Kept as twists, not gaps: tiny-ml's compiled interfaces (M.tmi) and
 its link that leaves out what nothing reaches.
@@ -52,7 +94,7 @@ its link that leaves out what nothing reaches.
    compilation's type safety. mini-ml checks it (Typing.unit_, "its
    interface's type isn't an instance of"). About 20-30 lines (an
    instance check by unify on a copy, a missing val's error).
-3. **tiny-shell: Ctrl-C cannot stop a loop.** `interactive()` ignores
+3. **(done)** **tiny-shell: Ctrl-C cannot stop a loop.** `interactive()` ignores
    the interrupt for the shell ("An interrupt is only for the program
    running"), and `while` and `for` never look at a child's interrupt
    status: each ^C kills one child and the loop goes on, and a loop of
@@ -60,7 +102,7 @@ its link that leaves out what nothing reaches.
    (shell/Eval.ml's `interrupted`). About 10-15 lines (a child ended by
    an interrupt raises back to the prompt; a pending flag for
    builtins).
-4. **tiny-emacs: no undo.** TinyEditorScreen.mli's "dropped:" names it
+4. **(done)** **tiny-emacs: no undo.** TinyEditorScreen.mli's "dropped:" names it
    (and its "exercises:" proposes it): a C-k on a block or a
    replace-string cannot be taken back. The tiny sam-like editor
    (TinyEditorLine) and mini-emacs have it. About 30-50 lines: the .mli

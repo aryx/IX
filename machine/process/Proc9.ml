@@ -109,8 +109,8 @@ let ask (h : Host_calls.t) pid ~stopped request =
       match receive_from h pid with
       | None -> Error "process exited"
       | Some a ->
-          (match String.index_opt a '\n' with
-           | Some i when String.sub a 0 i = "ok" -> Ok (String.sub a (i + 1) (String.length a - i - 1))
-           | Some i when String.length a > 6 && String.sub a 0 6 = "error " -> Error (String.sub a 6 (i - 6))
+          (match a with
+           | [%s "ok\n" ^ rest] -> Ok rest
+           | [%s "error " ^ m ^ "\n" ^ _rest] -> Error m
            | _ -> Error "process exited")
   end

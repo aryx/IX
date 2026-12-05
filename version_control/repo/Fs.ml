@@ -54,8 +54,8 @@ let rec branch (r : Repo.t) dir path =
         (* git9's fs follows "ref:" relative to .git itself *)
         let rec follow p n =
           match FS.read_opt r.store.caps (Fpath.v p) with
-          | Some s when n > 0 && String.starts_with ~prefix:"ref:" s ->
-              follow (Filename.concat (Fpath.to_string r.store.git) (String.trim (String.sub s 4 (String.length s - 4)))) (n - 1)
+          | Some [%s "ref:" ^ target] when n > 0 ->
+              follow (Filename.concat (Fpath.to_string r.store.git) (String.trim target)) (n - 1)
           | Some s when String.length s >= 40 && Hash.is_hex (String.sub s 0 40) -> Some (Hash.of_hex (String.sub s 0 40))
           | _ -> None in
         Option.bind (follow p 10) (fun h -> commit r h rest)

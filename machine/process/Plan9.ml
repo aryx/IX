@@ -84,9 +84,9 @@ let attached : (int * int) list ref = ref []
 let load host mem (a : aout) file argv envp =
   attached := [];
   if not !env_loaded then begin
-    List.iter (fun e -> match String.index_opt e '=' with
-      | Some i -> Hashtbl.replace env (String.sub e 0 i) (String.sub e (i + 1) (String.length e - i - 1))
-      | None -> ()) envp;
+    List.iter (function
+      | [%s name ^ "=" ^ value] -> Hashtbl.replace env name value
+      | _ -> ()) envp;
     env_loaded := true
   end;
   (* the text with its header from utzero, the data on the next page,

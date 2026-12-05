@@ -70,11 +70,9 @@ let parse_caps c caps =
     if p = "multi_ack" then c.multiack <- true
     else if p = "side-band" then c.sideband <- true
     else if p = "side-band-64k" then c.sideband64k <- true
-    else if String.starts_with ~prefix:"symref=" p then
-      let s = String.sub p 7 (String.length p - 7) in
-      match String.index_opt s ':' with
-      | Some i -> c.symref <- Some (String.sub s 0 i, String.sub s (i + 1) (String.length s - i - 1))
-      | None -> ()) (String.split_on_char ' ' caps)
+    else match p with
+      | [%s "symref=" ^ name ^ ":" ^ target] -> c.symref <- Some (name, target)
+      | _ -> ()) (String.split_on_char ' ' caps)
 
 let find_sub s sub from =
   let n = String.length sub in

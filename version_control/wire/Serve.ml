@@ -118,9 +118,9 @@ let receive (st : Store.t) c =
 let serve caps ~allow_write ~prefix c =
   let buf = match Proto.read_pkt c with Pkt p -> p | Flush -> raise (Fatal "readpkt: flush") in
   let buf = Get.cut_nul buf in
-  let cmd, repo = match String.index_opt buf ' ' with
-    | Some i -> String.sub buf 0 i, String.trim (String.sub buf i (String.length buf - i))
-    | None -> buf, "" in
+  let cmd, repo = match buf with
+    | [%s cmd ^ " " ^ repo] -> cmd, String.trim repo
+    | cmd -> cmd, "" in
   let repo = Repo.cleanname repo in
   if String.starts_with ~prefix:"../" repo || repo = ".." then fail c "invalid path %s\n" repo;
   let path = match prefix with Some p -> Repo.cleanname (p ^ "/" ^ repo) | None -> repo in

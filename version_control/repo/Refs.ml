@@ -16,9 +16,9 @@ let packed (t : Store.t) =
   | Some s ->
       String.split_on_char '\n' s
       |> List.filter_map (fun l ->
-           match String.index_opt l ' ' with
-           | Some i when l <> "" && l.[0] <> '#' && l.[0] <> '^' ->
-               Option.map (fun h -> String.sub l (i + 1) (String.length l - i - 1), h) (hparse l)
+           match l with
+           | [%s _hash ^ " " ^ name] when l.[0] <> '#' && l.[0] <> '^' ->
+               Option.map (fun h -> name, h) (hparse l)
            | _ -> None)
 
 let prefixes = [ ""; "refs/"; "refs/heads/"; "refs/remotes/"; "refs/tags/" ]

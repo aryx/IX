@@ -26,9 +26,9 @@ let show caps ~all file sect key =
 
 let lookup caps ~all files arg =
   (* sect.key: split at the first dot *)
-  let sect, key = match String.index_opt arg '.' with
-    | None -> None, arg
-    | Some i -> Some ("[" ^ String.sub arg 0 i ^ "]"), String.sub arg (i + 1) (String.length arg - i - 1) in
+  let sect, key = match arg with
+    | [%s sect ^ "." ^ key] -> Some ("[" ^ sect ^ "]"), key
+    | key -> None, key in
   let rec first = function [] -> [] | f :: rest -> (match show caps ~all f sect key with [] -> first rest | vs -> vs) in
   first files
 

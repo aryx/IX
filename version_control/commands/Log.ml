@@ -6,9 +6,9 @@
 type filter = { elt : string; mutable show : bool; mutable subs : filter list }
 
 let rec add f path =
-  let p, rest = match String.index_opt path '/' with
-    | Some i -> String.sub path 0 i, Some (String.sub path (i + 1) (String.length path - i - 1))
-    | None -> path, None in
+  let p, rest = match path with
+    | [%s p ^ "/" ^ rest] -> p, Some rest
+    | p -> p, None in
   let rest = Option.map (fun r -> let i = ref 0 in while !i < String.length r && r.[!i] = '/' do incr i done; String.sub r !i (String.length r - !i)) rest in
   let sub = match List.find_opt (fun s -> s.elt = p) f.subs with
     | Some s -> s.show <- s.show || rest = None; s

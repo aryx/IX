@@ -24,14 +24,14 @@ failures=0
 fail() { echo "FAIL $*"; failures=$((failures + 1)); }
 
 cd $ROOT
-# (a file of ix with a [@@deriving show], a type t = [%mli], a [%bits], a [%s], a [%list] or a class is one -pp
+# (a file of ix with a [@@deriving show], a type t = [%mli], a [%bits], a [%s], a [%view], a [%list] or a class is one -pp
 # rewrites: it must only do so without an error; the others come out as
 # they are)
 # (not mini-singml's tests/unsafe: what it refuses, a [%bits] that is not one among them)
 n=0; derived=0
 for f in $(tests/ix_files.sh | grep -E '\.mli?$' | grep -v '^languages/ml/tests/pp/\|^kernels/singularity/singml/tests/unsafe/'); do
   # (an extended regexp: in a basic one, BSD's grep takes a $ before \| as a character)
-  if grep -qE '^\[@@deriving show\]$| \[@@deriving show\]$|^type .* = \[%mli\]$|\[%bits "|\[%s |\[%list | \|! |\[%using: |\[@@class\]|\[@@instance\]' $f; then
+  if grep -qE '^\[@@deriving show\]$| \[@@deriving show\]$|^type .* = \[%mli\]$|\[%bits "|\[%s |\[%view |\[%list | \|! |\[%using: |\[@@class\]|\[@@instance\]' $f; then
     derived=$((derived + 1))
     $ML -pp $S $f > /dev/null 2> $W/err || fail "$f: -pp: $(head -c 200 $W/err)"
     continue
@@ -39,7 +39,7 @@ for f in $(tests/ix_files.sh | grep -E '\.mli?$' | grep -v '^languages/ml/tests/
   n=$((n + 1))
   $ML -pp $f 2> $W/err | cmp -s - $f || fail "$f: changed by -pp: $(head -c 200 $W/err)"
 done
-echo "$n files of ix unchanged by -pp, $derived with a deriving, a [%mli], a [%bits], a [%s], a [%list] or a class rewritten (but the failures above)"
+echo "$n files of ix unchanged by -pp, $derived with a deriving, a [%mli], a [%bits], a [%s], a [%view], a [%list] or a class rewritten (but the failures above)"
 
 for p in $T/*.ml $T/*/; do
   [ "$p" = "$T/errors/" ] && continue

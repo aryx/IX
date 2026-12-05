@@ -205,16 +205,51 @@ let cutter line (ps : spart list) : string =
   ^ (if !finds then "let rec __find l i = if i + String.length l > __n then None else if __at l i then Some i else __find l (i + 1) in " else "")
   ^ body ^ ")"
 
+(* [%view f p]'s function: Some of p's names' values when f's result
+ * matches p, else None. The payload is f applied to p, p written as an
+ * expression (its last argument); each is copied from the text, p from
+ * just after f's end, its parentheses included. *)
+let viewer text line (payload : Ast.expr) (_, b) : string * string list =
+  match payload.e with
+  | Eapply (_, (_ :: _ as args)) ->
+      let last : Ast.expr = List.nth args (List.length args - 1) in
+      let rec back i =
+        if i > 0 && (text.[i - 1] = ' ' || text.[i - 1] = '('
+                     || text.[i - 1] = '\n')
+        then back (i - 1) else i in
+      let k = back (fst last.espan) in
+      let a = fst payload.espan in
+      let f = String.trim (String.sub text a (k - a)) in
+      let p = String.trim (String.sub text k (b - 1 - k)) in
+      (* (p's variables: its lowercase names, not a record's labels) *)
+      let rec vars (e : Ast.expr) =
+        match e.e with
+        | Eident [ x ] -> [ x ]
+        | Econstruct (_, Some e) -> vars e
+        | Etuple es | Earray es -> List.concat_map vars es
+        | Erecord fs -> List.concat_map (fun (_, e) -> vars e) fs
+        | Econst _ | Econstruct (_, None) -> []
+        | _ ->
+            error line "[%%view f p]: p a pattern: constructors, tuples, \
+                        lists, names, constants" in
+      let names = vars last in
+      let tuple =
+        match names with
+        | [] -> "()"
+        | [ x ] -> x
+        | xs -> "(" ^ String.concat ", " xs ^ ")" in
+      (Printf.sprintf
+         "(fun __v -> match (%s) __v with %s -> Some %s | _ -> None)"
+         f p tuple, names)
+  | _ -> error line "[%%view f p]: a function applied to a pattern expected"
+
 (* | C [%s "prim:" ^ g] when guard -> body, as
  *   | C __s12 when (match <cutter> __s12 with Some g -> (guard) | None -> false) ->
  *       let g = (match <cutter> __s12 with Some __v -> __v | None -> assert false) in body
  * a variable in the pattern for each [%s], cut once to test it, and once
  * again for the body, which a guard cannot give its names to *)
 let string_clause text (p : Ast.pattern) found (guard : Ast.expr option) (body : Ast.expr) inside =
-  let each =
-    List.map (fun ((ps : spart list), (a, b)) ->
-      let names = List.filter_map (function Svar (x, _) -> Some x | Slit _ -> None) ps in
-      (Printf.sprintf "__s%d" a, cutter p.ploc ps, names, (a, b))) found in
+  let each = List.map (fun (cut, names, (a, b)) -> (Printf.sprintf "__s%d" a, cut, names, (a, b))) found in
   (* the names a stretch uses, the others _ *)
   let tuple span names =
     match List.map (fun x -> if mentions text span x then x else "_") names with
@@ -236,7 +271,7 @@ let string_clause text (p : Ast.pattern) found (guard : Ast.expr option) (body :
       let rec arrow i =
         if i >= 2 && text.[i - 1] = '>' && text.[i - 2] = '-' then i - 2
         else if i > 0 && (text.[i - 1] = ' ' || text.[i - 1] = '\n' || text.[i - 1] = '\t') then arrow (i - 1)
-        else error p.ploc "[%%s]: a comment between the pattern and its ->" in
+        else error p.ploc "[%%s] or [%%view]: a comment between the pattern and its ->" in
       let at_end = arrow (fst body.espan) in
       vars @ [ at_body ] @ inside @ [ (at_end, at_end, [ Gen (" when " ^ String.concat " && " tests) ]) ]
   | Some g ->
@@ -318,17 +353,22 @@ let rec no_bits (p : Ast.pattern) =
   | Por (a, b) -> no_bits a; no_bits b
   | Pany | Pvar _ | Pconst _ | Prange _ | Pconstruct (_, None) -> ()
 
-(* the [%s] in a clause's pattern, and where they are *)
-let rec strings (p : Ast.pattern) : (spart list * Ast.span) list =
+(* the [%s] and [%view] in a clause's pattern: each one's function, its
+ * names, where it is *)
+let rec strings text (p : Ast.pattern) : (string * string list * Ast.span) list =
+  let strings = strings text in
   match p.p with
-  | Pextension ("s", payload, span) -> [ (string_parts payload p.ploc, span) ]
+  | Pextension ("s", payload, span) ->
+      let ps = string_parts payload p.ploc in
+      [ (cutter p.ploc ps, List.filter_map (function Svar (x, _) -> Some x | Slit _ -> None) ps, span) ]
+  | Pextension ("view", payload, span) -> let cut, names = viewer text p.ploc payload span in [ (cut, names, span) ]
   | Palias (p, _) | Pconstruct (_, Some p) | Pconstraint (p, _) | Plabel (_, p) | Pexception p -> strings p
   | Ptuple ps -> List.concat_map strings ps
   | Precord fs -> List.concat_map (fun (_, p) -> strings p) fs
   | Por (a, b) -> (
       match strings a, strings b with
       | [], [] -> []
-      | _ -> error p.ploc "[%%s]: not in an or-pattern")
+      | _ -> error p.ploc "[%%s] and [%%view]: not in an or-pattern")
   | Pextension (n, _, _) -> error p.ploc "[%%%s]: only as a clause's whole pattern" n
   | Pany | Pvar _ | Pconst _ | Prange _ | Pconstruct (_, None) | Pusing _ -> []
 
@@ -404,7 +444,7 @@ and cases file text cs =
     match p.p with
     | Pextension ("bits", payload, span) -> bits_clause file text (payload, p.ploc, span) g body :: inside
     | _ -> (
-        match strings p with
+        match strings text p with
         | [] -> no_bits p; inside
         | found -> string_clause text p found g body inside)) cs
 
@@ -571,7 +611,7 @@ let contains s sub =
   let rec from i = i + n <= String.length s && (String.sub s i n = sub || from (i + 1)) in
   from 0
 
-(* [%bits, [%s, [%list, [%mli], [@@deriving or a |! *)
+(* [%bits, [%s, [%view, [%list, [%mli], [@@deriving or a |! *)
 let has_constructs text =
-  contains text "[%bits" || contains text "[%s " || contains text "[%list" || contains text " |! " || contains text "[%mli]" || contains text "[@@deriving"
+  contains text "[%bits" || contains text "[%s " || contains text "[%view " || contains text "[%list" || contains text " |! " || contains text "[%mli]" || contains text "[@@deriving"
   || contains text "[%using" || contains text "[@@class]" || contains text "[@@instance]"

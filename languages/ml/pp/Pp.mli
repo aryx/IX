@@ -11,6 +11,10 @@
  *   (Bits);
  * - [%s "prefix" ^ rest], anywhere in a clause's pattern: a string cut
  *   by literals and names (Pp.cutter());
+ * - [%view f p], anywhere in a clause's pattern: the value given to f,
+ *   f's result matched by p, the next clause tried when it does not
+ *   match (Pp.viewer()). p is written as an expression, f's last
+ *   argument: [%view Hashtbl.find_opt env (Some v)];
  * - type t = [%mli] in a .ml, which takes the "= ..." of the .mli, on
  *   the hole's line;
  * - [@@deriving show] after a group of types (Derive);

@@ -1,0 +1,10 @@
+rate 10 seed 3 ports 
+bad option: -rate
+bad option: -seed
+rate 0 seed 0 ports 1:2,80:8080
+bad option: -forward
+both: 3
+first: 1
+second unknown
+second only
+exit 0

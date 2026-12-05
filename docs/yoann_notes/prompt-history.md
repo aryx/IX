@@ -80370,3 +80370,79 @@ Claude added an `[@@allow]` annotation parser that records each allow and reject
 Claude created a shared filter module in analyzers/report/ and plugged it into the three reports.
 Claude wrote `[@@no_raise]` rules in exceptions.dl and added tests in exn/no_raise, dead/allow, and bugs/allow.
 Claude ran make test, which passed with 202 jobs and no failures, then started self-quick-mix.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 08:54
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude committed the plan as b4ac88c1 at docs/plans/plan_analysis_annotations.md, unpushed on main.
+Claude committed 8043b52d, adding the `[@@no_raise]` and `[@@allow "what: why"]` attributes with three tests.
+Claude left the tiny/ files and prompt-history.md out of both commits, since they belong to other sessions.
+Yoann's reply "yes push and watch CI" points to the open question of pushing the two commits.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 08:57
+
+**Yoann:**
+
+> yes push and watch CI
+
+**Claude (summary):**
+
+Claude pushed both commits, moving `main` from eaba02e6 to 8043b52d.
+Claude started the docker workflow for 8043b52d, which runs two builds plus test-all.
+Claude kept watching that docker run in the background and promised to report when it finished.
+Claude estimated the docker run would take about 30 minutes before reporting its results.
+Claude noted the self workflow does not run on push, only on its schedule.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 09:10
+
+**Yoann:**
+
+> can I close this session?
+
+**Claude (summary):**
+
+Claude said the session can be closed, since everything is committed and pushed, and the uncommitted files aren't its own.
+Claude noted that closing the session stops its background watch of CI run 47501758703.
+Claude gave two commands to check the run later: `gh run watch 47501758703 --exit-status` or `gh run list --limit 3`.
+Claude said the likely failure point is test-all's `long` suite, specifically the `make check` step comparing analysis reports to recordings.
+Claude noted those comparisons matched locally and the previous x86 CI run agreed, so failure is unlikely.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 09:10
+
+**Yoann:**
+
+> ok let's monitor
+
+**Claude (summary):**
+
+Claude said it would keep watching the docker CI run (run 47501758703) in the background.
+Claude planned to report each job's result as it finished.
+Claude estimated the run would take about 25 more minutes.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 09:29
+
+**Yoann:**
+
+> progress? It shoud be done by now no?
+
+**Claude (summary):**
+
+Claude reported that CI is green for commit 8043b52d, with test-all passing in 30 minutes.
+Claude confirmed both OCaml 4.14.2 and 5.5.1 builds passed, reading the result directly via `gh` after the background watch missed it.
+Claude noted the self workflow doesn't trigger on push, so the next scheduled run will first include these commits.
+Claude suggested Yoann can close the session.

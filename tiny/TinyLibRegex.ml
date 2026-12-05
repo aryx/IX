@@ -189,11 +189,12 @@ and atom (ps : parsing) : node =
   | Plain ('|' | ')') -> missing ps.after
   | Plain c -> mk ps (Chr c)
 
+(* parsing entry point *)
 let compile (p : string) : regex =
   let ps = { pattern = p; pos = 0; ids = 0; groups = 0; after = ' ' } in
   (* The empty pattern matches everywhere. The editor never gives it:
    * its empty pattern is the last one. *)
-  let r = if p = "" then mk ps Empty else alt ps in
+  let r : node = if p = "" then mk ps Empty else alt ps in
   if not (at_end ps) then failwith "unmatched `)'";
   { rx_root = r; rx_nodes = ps.ids }
 

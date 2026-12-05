@@ -23,6 +23,8 @@
  *     file.ml ...         one unit per file (with -c, the M.tmi files
  *        |                of the units it names, found by -I)
  *        | lexer, parser     tokens, then a tree, by recursive descent
+ *        | Pp                the extensions rewritten: [%mli] on the
+ *        |                   tokens, [%s] and [%view] on the tree
  *        | type checker      checks the types; records the index of each
  *        |                   label, and which comparisons are on
  *        |                   integers
@@ -45,6 +47,7 @@
  *                    the tables of constructors and labels
  *     Formats.mli  Printf's formats, turned into concatenations
  *     Parser.mli   parse: the text of a file to its [item]s
+ *     Pp.mli       mli and items: the extensions rewritten
  *     Types.mli    type_unit: types the items (Hindley-Milner)
  *     Machine.mli  the stack machine ([ir]) and how it becomes
  *                    assembly, TinyLibMachine.line#
@@ -103,6 +106,8 @@
  *   and or-patterns (without variables), if, sequences, while, for, and
  *   type annotations (p : t). There is also external, which the
  *   standard library uses (TinyLibCore/, written in ML; see below).
+ * - let* p = e in b, OCaml's binding operator: ( let* ) e (fun p -> b),
+ *   whatever let* is where it is written (Common's is Option.bind).
  * - Types are Hindley-Milner with the value restriction.
  * - Strings can span several lines. {|quoted strings|} are read too,
  *   as in OCaml (for a help text).
@@ -122,7 +127,14 @@
  * - module A = M gives a unit another name (module ISA =
  *   TinyLibMachine); M.x still means M.x.
  * - An attribute, [@@deriving show] or another, is read and dropped
- *   (OCaml derives show when building on the host). The format in
+ *   (mlpp derives show when OCaml or mini-ml builds the file).
+ * - Extensions, mini-ml's mlpp constructs, in OCaml's syntax ([% and a
+ *   name, then an expression), rewritten by Pp before the types:
+ *   type t = [%mli] (t's declaration is the .mli's); [%s "prefix" ^
+ *   rest], a string cut by literals and names in a pattern; [%view f
+ *   p], f's result matched by p in a pattern. What the rewrite calls is
+ *   in TinyLibCore's Mlinternal. OCaml builds the same files through
+ *   mini-ml -pp. The format in
  *   Logs.debug (fun m -> m "fmt" args) is read as a Printf format
  *   (Formats).
  * - Operators are OCaml's: any run of operator characters, defined by

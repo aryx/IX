@@ -21,8 +21,8 @@ m-ix's) is tidied the same way.
    there: types, the shape of long functions, sections, comments.
 3. **Then the implementations**, when a .mli has several (TinyLibSystem
    has unix/, tinykernel/ and sdl/), one commit each.
-4. **Last, a split**, when the module is still past ~700 lines: its
-   own commit, which only moves code (section 6).
+4. **Last, a split**, only when the module is past the limit (section
+   6): its own commit, which only moves code.
 
 The author reads each step and asks for the next. A remark ("maybe we
 should say it's a DFS", "graph() is too long") becomes the next small
@@ -108,13 +108,19 @@ About 20 lines saved in one module is not a reason to share.
 
 ## 6. Splitting a module
 
-Past ~700 lines a module is split: tiny/TinyXxx/TinyXxx.ml beside its
+A module aims at under 700 lines. In tiny/, one small file holding the
+whole program is the spirit, as opposed to m-ix's programs, so a
+program stays one file up to the hard limit of 1,000 lines, comments
+included. TinyUtilities.ml, at 1,016, is kept whole for now: tidying
+it may bring it under (the author, 2026-12-05: "let's still keep it
+that way for now; as we tidy up this file maybe things will improve").
+Past the limit the program is split: tiny/TinyXxx/TinyXxx.ml beside its
 parts, a part per section. The split touches the dune file, the
-Buildfile (TinyOffice/'s rule and depend line are the pattern),
-.depend, the image's /src and the codemaps, so it is a commit of its
-own that only moves code, after the pass in place. tiny-ml exports
-every top-level name whatever the .mli says: after a split, check
-that no part hides a name another part also defines.
+Buildfile (TinyOffice/'s rule and depend line are the pattern), .depend,
+the image's /src and the codemaps, so it is a commit of its own that
+only moves code, after the pass in place. tiny-ml exports every
+top-level name whatever the .mli says: after a split, check that no part
+hides a name another part also defines.
 
 ## 7. Comments
 

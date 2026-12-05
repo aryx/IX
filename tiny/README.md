@@ -20,11 +20,13 @@ drops and changes (the labels are in `docs/tags.md`). Then come `main`
 and the functions at the program's heart, with their types. The `.ml`
 holds the code alone. When a program is a pipeline, its `.mli` says so,
 and each stage is a function (`TinyAssembler.mli`, `TinyC.mli`,
-`TinyML.mli`). Once a program grows past about 700 lines, it becomes
-a directory of its name, its main file there and its parts beside it,
-each part a unit with its own `.mli`: `TinyKernel/`, where
-`TinyKernel.ml` boots the kernel, `TinyC/`, `TinyML/`, `TinyOffice/`,
-`TinyBrowser/` and `TinyMachine/`.
+`TinyML.mli`). A program aims at under 700 lines, but one small file
+holding the whole program is the tiny spirit (m-ix's programs are many
+files), so it stays one file up to 1,000 lines, comments included.
+Past that hard limit it becomes a directory of its name, its main file
+there and its parts beside it, each part a unit with its own `.mli`:
+`TinyKernel/`, where `TinyKernel.ml` boots the kernel, `TinyC/`,
+`TinyML/`, `TinyOffice/`, `TinyBrowser/` and `TinyMachine/`.
 
 ## What is where
 

@@ -64,10 +64,10 @@ type target =
   | Pattern of string * string | Amp of string * string
 
 let target_of (s : string) : target =
-  match String_.cut '%' s, String_.cut '&' s with
-  | Some (pre, suf), _ -> Pattern (pre, suf)
-  | None, Some (pre, suf) -> Amp (pre, suf)
-  | None, None -> Exact s
+  match s with
+  | [%s pre ^ "%" ^ suf] -> Pattern (pre, suf)
+  | [%s pre ^ "&" ^ suf] -> Amp (pre, suf)
+  | _ -> Exact s
 let show_target = function
   | Exact s -> s
   | Pattern (pre, suf) -> pre ^ "%" ^ suf
@@ -160,9 +160,9 @@ let use_at (s : string) (i : int) : use =
         (* (the text between the name and the brace: "" or :from=to) *)
         let rest = String.sub s j (c - j) in
         let subst =
-          match rest, String_.cut '=' (String_.drop_prefix rest 1) with
-          | "", _ -> None
-          | _, (Some _ as from_to) when rest.[0] = ':' -> from_to
+          match rest with
+          | "" -> None
+          | [%s ":" ^ from ^ "=" ^ to_] -> Some (from, to_)
           | _ -> error ("${" ^ name ^ rest ^ "}: not ${X} nor ${X:from=to}") in
         { var = name; subst; next = c + 1 }
   end
@@ -211,7 +211,7 @@ let is_recipe (l : string) : bool = l <> "" && (l.[0] = '\t' || l.[0] = ' ')
 
 (* removes a line's comment *)
 let strip (l : string) : string =
-  match String.index_opt l '#' with Some i -> String.sub l 0 i | None -> l
+  match l with [%s code ^ "#" ^ _comment] -> code | _ -> l
 
 (* The index of the first c in l outside any ${...}: a ${X:from=to}
  * contains both = and :, which must not split the line. *)
@@ -287,8 +287,8 @@ let line (r : reading) (l : string) (rest : (int * string) list)
     : (int * string) list * Fpath.t option =
   match l with
   | _ when is_recipe l -> error ("a recipe line with no rule: " ^ l)
-  | _ when String.length l > 1 && l.[0] = '<' ->
-      let file = String.trim (expand false r.vars (String_.drop_prefix l 1)) in
+  | [%s "<" ^ file] when file <> "" ->
+      let file = String.trim (expand false r.vars file) in
       rest, Some (Fpath.v file)
   | _ ->
       let l = strip l in
@@ -837,19 +837,16 @@ let rec options (o : options) (args : string list) : options =
                 ^ "   (-h: how)\n")) in
   match args with
   | "-f" :: f :: rest -> options { o with file = Fpath.v f } rest
-  | "-j" :: n :: rest ->
-      (match int_of_string_opt n with
-       | Some n -> options { o with jobs = max 1 n } rest
-       | None -> bad ("-j " ^ n))
+  | "-j" :: [%view int_of_string_opt (Some n)] :: rest ->
+      options { o with jobs = max 1 n } rest
+  | "-j" :: n :: _ -> bad ("-j " ^ n)
   | "-n" :: rest -> options { o with dry = true } rest
   | "-g" :: rest -> options { o with dot = true } rest
   | "-t" :: rest -> options { o with timed = true } rest
   | x :: _ when x <> "" && x.[0] = '-' -> bad x
-  | a :: rest ->
-      (match String_.cut '=' a with
-       | Some (name, value) ->
-           options { o with fixed = o.fixed @ [ name, words value ] } rest
-       | None -> options { o with targets = o.targets @ [ a ] } rest)
+  | [%s name ^ "=" ^ value] :: rest ->
+      options { o with fixed = o.fixed @ [ name, words value ] } rest
+  | a :: rest -> options { o with targets = o.targets @ [ a ] } rest
   | [] -> o
 
 (* Prints the graph under root for dot (-g). *)

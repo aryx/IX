@@ -531,8 +531,9 @@ let main (caps : < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stdout;
     end;
     let units = units @ List.map fst !read
     and needed = needed @ List.concat_map snd !read in
-    (* a file's unit typed and compiled: its names' types, its names'
-     * values, its globals' count *)
+    (* a file's unit typed, checked against its .mli, and compiled: its
+     * .mli's types, its names' types, its names' values, its globals'
+     * count *)
     let compile_file f =
       Tree.unit_name := unit_of f;
       (* (the extensions, Pp's: [%mli] on the tokens, [%s] on the tree) *)
@@ -541,20 +542,21 @@ let main (caps : < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stdout;
         with_file (fun ch -> Lexer.lex (text_of ch)) (Fpath.set_ext ".mli" f)) in
       let items = Pp.items (Parser.parse toks) in
       let tdefs = Types.type_unit items in
+      let vals =
+        try with_file (fun ch -> Parser.mli_types (text_of ch))
+              (Fpath.set_ext ".mli" f)
+        with File_error _ -> [] in
+      Types.conforms vals tdefs;
       let defs, n = compile_unit items in
-      tdefs, defs, n in
+      vals, tdefs, defs, n in
     if !separate then begin
       (* one unit: its object and its interface *)
       let f = List.hd mls in
       let asm = Machine.start_asm () in
       (* (before the parse: a type's constructors are the parser's) *)
       let old = snapshot () in
-      let tdefs, exports, n = compile_file f in
-      let mli = Fpath.set_ext ".mli" f in
-      let types =
-        (try with_file (fun ch -> Parser.mli_types (text_of ch)) mli
-         with File_error _ -> [])
-        @ tdefs in
+      let vals, tdefs, exports, n = compile_file f in
+      let types = vals @ tdefs in
       let out = match !output with Some o -> o | None -> named f in
       (* (.data: tiny-lk puts the statics after the text) *)
       write out (made (Machine.lines asm));
@@ -566,7 +568,7 @@ let main (caps : < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stdout;
       let asm = Machine.start_asm () in
       let units, needed =
         List.fold_left (fun (units, needed) f ->
-          let tdefs, defs, n = compile_file f in
+          let _, tdefs, defs, n = compile_file f in
           Types.unit_done ();
           Types.export Compile.globals !Tree.unit_name defs;
           Types.export Types.tglobals !Tree.unit_name tdefs;

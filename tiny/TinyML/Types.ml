@@ -498,3 +498,40 @@ let type_unit items =
         let added = type_item [] (it, l) in
         List.iter (fun (x, t) -> add_name tglobals x t) (List.rev added);
         added @ defs) [] items
+
+(*****************************************************************************)
+(* The interface *)
+(*****************************************************************************)
+
+(* a type, its variables made constants 'a, 'b... that match only
+ * themselves: a .mli's, which the .ml's must be as general as; a type
+ * to print *)
+let rigid t =
+  let names = ref [] in
+  let rec go t =
+    match repr t with
+    | Tree.TVar { contents = Tree.Unbound (n, _) } ->
+        let v =
+          match List.assoc_opt n !names with
+          | Some v -> v
+          | None ->
+              let v = "'" ^ String.make 1 (Char.chr (97 + List.length !names))
+              in
+              names := (n, v) :: !names; v in
+        Tree.TCon (v, [])
+    | Tree.TCon (c, ts) -> Tree.TCon (c, List.map go ts)
+    | t -> t in
+  go t
+
+let conforms (vals : (string * Tree.ty) list) (defs : (string * Tree.ty) list)
+    =
+  List.iter (fun (x, t) ->
+    match List.assoc_opt x defs with
+    | None -> Lexer.error (Printf.sprintf "%s: in the .mli, not defined" x)
+    | Some d -> (
+        let said = show (rigid t) and is = show (rigid d) in
+        try unify (instantiate d) (rigid t)
+        with Error _ ->
+          Lexer.error
+            (Printf.sprintf "%s: the .mli says %s, the .ml %s" x said is)))
+    (List.rev vals)

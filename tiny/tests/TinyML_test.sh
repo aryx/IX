@@ -6,8 +6,8 @@
 # compiled by tiny-ml, linked by tiny-cpu with the runtime (ml.c and
 # a main giving it tiny-cpu's memory, by tiny-cc), run by tiny-cpu, and
 # its output and exit status compared with the recorded ones (prog.out,
-# or prog.tiny-ml.out where tiny-ml's own behavior is another: an index
-# out of bounds a fatal error, the order of a.(i) <- v's operands,
+# or prog.tiny-ml.out where tiny-ml's own behavior is another: the order
+# of a.(i) <- v's operands,
 # max_int of 31 bits). They were ocaml-light's ocamlopt's; RECORD=1
 # records them again, from the ocamlfind ocamlopt in the PATH (OCaml's:
 # what TinyML_fuzz.py's programs need, make test-vs-ocaml-light). Then the
@@ -171,6 +171,20 @@ if miss 'let f v = match v with A -> 0' "a match that misses a case" \
    && miss 'let f v = let (B n) = v in n' "a let whose pattern misses a case" \
    && miss 'let f l = match l with [ q ] -> match q with A -> 1 | B _ -> 2 | _ -> 0' "a case that is never used"
 then echo "ok types: matches that miss a case, cases never used"; else echo "FAIL types: matches that miss a case, cases never used"; failures=$((failures + 1)); fi
+# a unit's .mli against its .ml: a val the .ml does not define, a type
+# not the .ml's or more general than it, errors; a type less general
+# than the .ml's, an abstract type, a name the .mli leaves out, taken
+printf 'let f x = x + 1\nlet id x = x\nlet g = 3\n' > $W/dep/I.ml
+mli() {
+  printf "$1\n" > $W/dep/I.mli
+  [ "$($TML -L $W/lib -c -o $W/dep/I.o $W/dep/I.ml 2>&1)" = "$2" ]
+}
+if mli 'val f : int -> string' "$W/dep/I.mli: f: the .mli says (int -> string), the .ml (int -> int)" \
+   && mli 'val h : int' "$W/dep/I.mli: h: in the .mli, not defined" \
+   && mli "val id : 'a -> 'b" "$W/dep/I.mli: id: the .mli says ('a -> 'b), the .ml ('a -> 'a)" \
+   && mli "type t\nval id : int -> int\nval f : int -> int" ""
+then echo "ok types: a .mli against its .ml"; else echo "FAIL types: a .mli against its .ml"; failures=$((failures + 1)); fi
+rm -f $W/dep/I.mli
 # a number or an escape tiny-ml cannot read: an error with its line (old:
 # int_of_string's Failure said as the error; \999 an uncaught
 # Invalid_argument, and '\999' a char of code 999)

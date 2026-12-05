@@ -28,3 +28,9 @@ val export : (string, 'a) Hashtbl.t -> string -> (string * 'a) list -> unit
 (* The names a unit defined, with their types. *)
 val type_unit :
   (Tree.item * int) list -> (string * Tree.ty) list
+
+(* [conforms vals defs] checks a unit's .mli against its .ml, as OCaml
+ * does: each val of the .mli (vals) defined by the .ml (defs, what
+ * type_unit() gives), with a type the .ml's is at least as general
+ * as. *)
+val conforms : (string * Tree.ty) list -> (string * Tree.ty) list -> unit

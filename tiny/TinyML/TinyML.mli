@@ -232,7 +232,9 @@
  *   after it read. Like OCaml's .cmi, it is a marshalled record with
  *   the types and constructors the unit added, and for each name, where
  *   its value is (a static closure or a global) and its type (the one
- *   from M.mli when there is one). A program's main (ml_start, which
+ *   from M.mli when there is one, checked first against the .ml's, as
+ *   OCaml does: each val defined, its type no more general than the
+ *   inferred one; Types.conforms()). A program's main (ml_start, which
  *   calls each unit's init in order, plus the curry functions and the
  *   tables) is made from the interfaces.
  * - {b A unit is a module.} Its names are M.x in the units after it, or

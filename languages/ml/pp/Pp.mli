@@ -10,7 +10,17 @@
  * - [%bits "..."], as a clause's whole pattern or as an expression
  *   (Bits);
  * - [%s "prefix" ^ rest], anywhere in a clause's pattern: a string cut
- *   by literals and names (Pp.cutter());
+ *   by literals and names (Pp.cutter()).
+ *   For example, tiny-as reads a register (TinyAssembler.reg()) with
+ *
+ *       | [ Word [%s "r" ^ (n : int)] ] when n >= 0 && n < 16 -> n
+ *
+ *   where it took four lines before:
+ *
+ *       | [ Word w ] when String.length w >= 2 && w.[0] = 'r' ->
+ *           (match int_of_string_opt (String_.drop_prefix w 1) with
+ *            | Some n when n >= 0 && n < 16 -> n
+ *            | _ -> M.error ("not a register: " ^ w))
  * - [%view f p], anywhere in a clause's pattern: the value given to f,
  *   f's result matched by p, the next clause tried when it does not
  *   match (Pp.viewer()). p is written as an expression, f's last

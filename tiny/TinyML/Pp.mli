@@ -16,6 +16,16 @@
  *   and keeps the names' values in a cell, the clause's guard inside,
  *   and the body taking them from the cell, since a guard cannot give
  *   its names to the body.
+ *   For example, tiny-as reads a register (TinyAssembler.reg()) with
+ *
+ *       | [ Word [%s "r" ^ (n : int)] ] when n >= 0 && n < 16 -> n
+ *
+ *   where it took four lines before:
+ *
+ *       | [ Word w ] when String.length w >= 2 && w.[0] = 'r' ->
+ *           (match int_of_string_opt (String_.drop_prefix w 1) with
+ *            | Some n when n >= 0 && n < 16 -> n
+ *            | _ -> M.error ("not a register: " ^ w))
  * - [%view f p], anywhere in a clause's pattern: the value given to f,
  *   f's result matched by p, the next clause tried when it does not
  *   match; p is written as an expression, f's last argument. As [%s],

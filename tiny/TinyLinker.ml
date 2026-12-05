@@ -135,9 +135,9 @@ let sweep (objects : E.obj list) : E.item list =
     snd pieces.(i) |> List.iter (fun (it : E.item) -> match it with
       | Chunk (_, relocs) ->
           List.iter (fun ((_, _, t) : int * M.place * M.target) ->
-            match (match t with Name l -> Hashtbl.find_opt where l
-                              | Address _ -> None) with
-            | Some j when not kept.(j) -> kept.(j) <- true; keep j
+            match t with
+            | Name [%view Hashtbl.find_opt where (Some j)] when not kept.(j) ->
+                kept.(j) <- true; keep j
             | _ -> ()) relocs
       | _ -> ()) in
   (* (the roots, as they were before keep marks more) *)
@@ -364,9 +364,9 @@ let manifest (caps : < Cap.open_in; Cap.cwd; .. >) (project : string)
     Option.map top (source caps o t) in
   (* (an -I's directory is made a path from the project's top too) *)
   let flag (x : string) : string =
-    if String.length x > 2 && String.sub x 0 2 = "-I" then
-      "-I" ^ top (String.sub x 2 (String.length x - 2))
-    else x in
+    match x with
+    | [%s "-I" ^ dir] when dir <> "" -> "-I" ^ top dir
+    | _ -> x in
   E.Manifest.encode
     (E.manifest (Filename.basename (Fpath.to_string out))
        (List.map (fun (i : input) -> (i.name, i.taken, List.map flag i.flags))
@@ -391,13 +391,9 @@ let output (o : options) : output =
 
 let main (caps : < caps; .. >) (argv : string array) : Exit.t =
   let write = TSys.write_file caps in
-  let megabytes n =
-    match int_of_string_opt n with
-    | Some n -> n > 0 && n <= 100
-    | None -> false in
   let rec args o l = match l with
-    | "-a" :: n :: r when megabytes n ->
-        args { o with megabytes = int_of_string n } r
+    | "-a" :: [%view int_of_string_opt (Some n)] :: r when n > 0 && n <= 100 ->
+        args { o with megabytes = n } r
     | "-raw" :: r -> args { o with raw = true } r
     | "-map" :: r -> args { o with map = true } r
     | "-project" :: d :: r -> args { o with project = d } r

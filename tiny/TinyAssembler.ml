@@ -155,10 +155,7 @@ let target_of (a : operand) : M.target =
 let reg (a : token list) : M.reg =
   match a with
   | [ Word "zero" ] -> 0 | [ Word "sp" ] -> M.sp | [ Word "lr" ] -> M.lr
-  | [ Word w ] when String.length w >= 2 && w.[0] = 'r' ->
-      (match int_of_string_opt (String_.drop_prefix w 1) with
-       | Some n when n >= 0 && n < 16 -> n
-       | _ -> M.error ("not a register: " ^ w))
+  | [ Word [%s "r" ^ (n : int)] ] when n >= 0 && n < 16 -> n
   | [ Word w ] -> M.error ("not a register: " ^ w)
   | _ -> M.error "not a register"
 

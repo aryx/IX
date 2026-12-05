@@ -34,6 +34,9 @@
  (public_names tiny-as tiny-lk tiny-ar)
  (package ix)
  (modules TinyAssembler TinyLinker TinyArchiver)
+ ; mlpp's [%s] and [%view]: the workspace's mini-ml first
+ (preprocess (action (run %{bin:mini-ml} -pp %{input-file})))
+ (preprocessor_deps (source_tree .))
  (libraries ix_core fpath caps tiny_lib_machine tiny_lib_system))
 
 ; tiny-cpu, the processor alone: an image run as a program, with three

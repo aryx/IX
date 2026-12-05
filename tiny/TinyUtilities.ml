@@ -220,8 +220,8 @@ let tail (caps : < filter; .. >) args =
   let from_end, n, files =
     match args with
     | "-n" :: n :: rest -> true, n, rest
-    | a :: rest when String.length a > 1 && (a.[0] = '-' || a.[0] = '+') ->
-        a.[0] = '-', String_.drop_prefix a 1, rest
+    | [%s "-" ^ n] :: rest when n <> "" -> true, n, rest
+    | [%s "+" ^ n] :: rest when n <> "" -> false, n, rest
     | _ -> true, "10", args in
   match int_of_string_opt n, files with
   | Some n, ([] | [ _ ]) when n >= 0 ->
@@ -399,11 +399,8 @@ let sort (caps : < filter; .. >) args =
   let flags, rest = options "nru" args in
   let field, files =
     match rest with
-    | a :: l when String.length a > 1 && a.[0] = '+' -> begin
-        match int_of_string_opt (String_.drop_prefix a 1) with
-        | Some k when k >= 0 -> k, l
-        | _ -> raise Usage
-      end
+    | [%s "+" ^ (k : int)] :: l when k >= 0 -> k, l
+    | [%s "+" ^ k] :: _ when k <> "" -> raise Usage
     | _ -> 0, rest in
   let all = ref [] in
   let status =
@@ -721,10 +718,7 @@ let date (caps : < Cap.stdout; Cap.clock; .. >) args =
   let t =
     match rest with
     | [] -> TSys.time caps
-    | [ a ] ->
-        (match int_of_string_opt a with
-         | Some t when t >= 0 -> t
-         | _ -> raise Usage)
+    | [ [%view int_of_string_opt (Some t)] ] when t >= 0 -> t
     | _ -> raise Usage in
   if List.mem 'n' flags then print caps (string_of_int t ^ "\n")
   else begin

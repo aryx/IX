@@ -349,7 +349,7 @@ local prog(name, file, core) = chain(name, [
       ],
       related: ['TinyLibSystem/unix/TinyLibSystem.ml', 'TinyLibSystem/tinykernel/TinyLibSystem.ml', 'TinyShell.ml', 'TinyUtilities.ml'],
     },
-    'TinyLibRegex.ml': { digest: '83a5fb92f0d5',
+    'TinyLibRegex.ml': { digest: '265c86042dd0',
       summary: "Plan 9's regular expressions for grep and the editor: a backtracker with a memo, leftmost-longest as sam's.",
       important: [
         { at: 'type:node', weight: 2 },
@@ -361,7 +361,7 @@ local prog(name, file, core) = chain(name, [
       ],
       related: ['TinyEditorLine.ml', 'TinyUtilities.ml', 'tests/TinyLibRegex_test.sh'],
     },
-    'TinyLibRegex.mli': { digest: '88d80ed099d2',
+    'TinyLibRegex.mli': { digest: '57ba7810a690',
       summary: "The notation, the matcher and its cost; how it differs from libregexp, m-IX's twin.",
       capitals: [{ at: 'def:search', say: "where a match is, and its groups: the editor's" }],
     },

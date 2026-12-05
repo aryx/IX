@@ -24,13 +24,13 @@ and kind =
   | Group of int * node                (* (e), \1 to \9 *)
   | Empty
 
-(* a pattern compiled: its tree, and its number of nodes (a match's
- * memo has a bit per node and position). *)
+(* A pattern compiled: its tree, and its number of nodes, since a
+ * match's memo has a bit per node and position. *)
 type regex = { rx_root : node; rx_nodes : int }
 
-(* the groups a pattern may have, \1 to \9, as sam's NSUBEXP, 10 with
- * the whole match. A match's captures are two positions for each, the
- * whole match's first *)
+(* The groups a pattern may have, \1 to \9, as sam's NSUBEXP, which is
+ * 10 with the whole match. A match's captures are two positions for
+ * each, the whole match's first. *)
 let max_groups = 9
 let ncaptures = 2 * (max_groups + 1)
 
@@ -38,129 +38,160 @@ let ncaptures = 2 * (max_groups + 1)
 (* Parsing *)
 (*****************************************************************************)
 
-(* a pattern's character, as typed or after a backslash *)
+(* A pattern's character, as typed or after a backslash. *)
 type pchar = Plain of char | Quoted of char
 
 let byte_of pc = match pc with Plain c -> c | Quoted c -> c
 
-(* Plan 9's notation, as ed and sam have it; \n is a newline. By
- * recursive descent, the loosest first: alternatives, then sequences,
- * then repeats, then an atom. *)
+(* What compile() works with: the pattern, the position read up to, the
+ * nodes and the groups made so far, and the operator read last, which
+ * an error names when an operand is missing after it, as sam's
+ * messages do. *)
+type parsing = {
+  pattern : string;
+  mutable pos : int;
+  mutable ids : int;
+  mutable groups : int;
+  mutable after : char;
+}
+
+(* Makes a node, numbered after the ones made before it. *)
+let mk (ps : parsing) (kind : kind) : node =
+  ps.ids <- ps.ids + 1;
+  { id = ps.ids - 1; kind }
+
+let at_end (ps : parsing) : bool = ps.pos >= String.length ps.pattern
+
+let peek (ps : parsing) : char option =
+  if at_end ps then None else Some ps.pattern.[ps.pos]
+
+(* Reads a character, and the one after a backslash; \n is a newline. *)
+let next (ps : parsing) : pchar =
+  let c = ps.pattern.[ps.pos] in
+  ps.pos <- ps.pos + 1;
+  if c = '\\' && not (at_end ps) then begin
+    ps.pos <- ps.pos + 1;
+    Quoted (match ps.pattern.[ps.pos - 1] with 'n' -> '\n' | c -> c)
+  end
+  else Plain c
+
+(* Reads a class, after its [. Sam's rules: a ] at once closes an empty
+ * class, and a - must have a byte on each side. *)
+let set (ps : parsing) : kind =
+  let neg = peek ps = Some '^' in
+  if neg then ps.pos <- ps.pos + 1;
+  let malformed () = failwith "malformed `[]'" in
+  let rec ranges acc =
+    if at_end ps then malformed ();
+    match next ps with
+    | Plain ']' -> List.rev acc
+    | Plain '-' -> malformed ()
+    | pc ->
+        let c = byte_of pc in
+        if peek ps = Some '-' then begin
+          ps.pos <- ps.pos + 1;
+          if at_end ps then malformed ();
+          match next ps with
+          | Plain ']' -> malformed ()
+          | pc -> ranges ((c, byte_of pc) :: acc)
+        end
+        else ranges ((c, c) :: acc)
+  in
+  let rs = ranges [] in
+  if neg then Not_in_set rs else In_set rs
+
+(* Makes a subtree again, with new nodes, numbered left first: each
+ * pair's copies are made one after the other, the order of a
+ * constructor's operands being the compiler's. *)
+let rec copy (ps : parsing) (n : node) : node =
+  let two a b = let a = copy ps a in let b = copy ps b in a, b in
+  mk ps (match n.kind with
+    | Cat (a, b) -> let a, b = two a b in Cat (a, b)
+    | Alt (a, b) -> let a, b = two a b in Alt (a, b)
+    | Star a -> Star (copy ps a)
+    | Group (g, a) -> Group (g, copy ps a)
+    | k -> k)
+
+(* Plan 9's notation, as ed and sam have it, by recursive descent, the
+ * loosest first: alternatives, then sequences, then repeats, then an
+ * atom. *)
+let rec alt (ps : parsing) : node =
+  let a = cat ps in
+  if peek ps = Some '|' then begin
+    ps.pos <- ps.pos + 1;
+    ps.after <- '|';
+    mk ps (Alt (a, alt ps))
+  end
+  else a
+
+and cat (ps : parsing) : node =
+  let a = rep ps in
+  match peek ps with
+  | None | Some ('|' | ')') -> a
+  | _ -> mk ps (Cat (a, cat ps))
+
+(* e+ is e then e*, the second a copy, because a node has one place in
+ * the tree, which the memo relies on (below). e? is e or nothing. *)
+and rep (ps : parsing) : node =
+  let rec go a =
+    match peek ps with
+    | Some '*' -> ps.pos <- ps.pos + 1; go (mk ps (Star a))
+    | Some '+' ->
+        ps.pos <- ps.pos + 1; go (mk ps (Cat (a, mk ps (Star (copy ps a)))))
+    | Some '?' -> ps.pos <- ps.pos + 1; go (mk ps (Alt (a, mk ps Empty)))
+    | _ -> a
+  in
+  go (atom ps)
+
+and atom (ps : parsing) : node =
+  let missing c = failwith ("no operand for `" ^ String.make 1 c ^ "'") in
+  if at_end ps then missing ps.after;
+  match next ps with
+  | Quoted c -> mk ps (Chr c)
+  | Plain '.' -> mk ps Any
+  | Plain '^' -> mk ps Bol
+  | Plain '$' -> mk ps Eol
+  | Plain '(' ->
+      (* A tenth group would put its captures past their array's end. *)
+      if ps.groups = max_groups then failwith "too many subexpressions";
+      ps.groups <- ps.groups + 1;
+      ps.after <- '(';
+      let g = ps.groups in
+      let e = alt ps in
+      if peek ps <> Some ')' then failwith "unmatched `('";
+      ps.pos <- ps.pos + 1;
+      mk ps (Group (g, e))
+  | Plain '[' -> mk ps (set ps)
+  | Plain (('*' | '+' | '?') as c) -> missing c
+  | Plain ('|' | ')') -> missing ps.after
+  | Plain c -> mk ps (Chr c)
+
 let compile (p : string) : regex =
-  let pos = ref 0 and ids = ref 0 and groups = ref 0 in
-  (* the operator read last, which an error names when an operand is
-   * missing after it, as sam's messages do *)
-  let after = ref ' ' in
-  let mk kind = incr ids; { id = !ids - 1; kind } in
-  let peek () = if !pos < String.length p then Some p.[!pos] else None in
-  let next () =
-    let c = p.[!pos] in
-    incr pos;
-    if c = '\\' && !pos < String.length p then (
-      incr pos;
-      Quoted (match p.[!pos - 1] with 'n' -> '\n' | c -> c))
-    else Plain c
-  in
-  let rec alt () =
-    let a = cat () in
-    if peek () = Some '|' then (
-      incr pos;
-      after := '|';
-      mk (Alt (a, alt ())))
-    else a
-  and cat () =
-    let a = rep () in
-    match peek () with None | Some ('|' | ')') -> a | _ -> mk (Cat (a, cat ()))
-  (* e+ is e then e*, the second a copy: a node has one place in the
-   * tree, which the memo relies on (below); e? is e or nothing *)
-  and rep () =
-    let rec go a =
-      match peek () with
-      | Some '*' -> incr pos; go (mk (Star a))
-      | Some '+' -> incr pos; go (mk (Cat (a, mk (Star (copy a)))))
-      | Some '?' -> incr pos; go (mk (Alt (a, mk Empty)))
-      | _ -> a
-    in
-    go (atom ())
-  and atom () =
-    let missing c = failwith ("no operand for `" ^ String.make 1 c ^ "'") in
-    if !pos >= String.length p then missing !after;
-    match next () with
-    | Quoted c -> mk (Chr c)
-    | Plain '.' -> mk Any
-    | Plain '^' -> mk Bol
-    | Plain '$' -> mk Eol
-    | Plain '(' ->
-        (* a tenth group would put its captures past their array's end *)
-        if !groups = max_groups then failwith "too many subexpressions";
-        incr groups;
-        after := '(';
-        let g = !groups in
-        let e = alt () in
-        if peek () <> Some ')' then failwith "unmatched `('";
-        incr pos;
-        mk (Group (g, e))
-    | Plain '[' -> mk (set ())
-    | Plain (('*' | '+' | '?') as c) -> missing c
-    | Plain ('|' | ')') -> missing !after
-    | Plain c -> mk (Chr c)
-  (* a class, after its [: sam's rules, a ] at once closes an empty
-   * class, and a - must have a byte on each side *)
-  and set () =
-    let neg = peek () = Some '^' in
-    if neg then incr pos;
-    let malformed () = failwith "malformed `[]'" in
-    let rec ranges acc =
-      if !pos >= String.length p then malformed ();
-      match next () with
-      | Plain ']' -> List.rev acc
-      | Plain '-' -> malformed ()
-      | pc ->
-          let c = byte_of pc in
-          if peek () = Some '-' then begin
-            incr pos;
-            if !pos >= String.length p then malformed ();
-            match next () with
-            | Plain ']' -> malformed ()
-            | pc -> ranges ((c, byte_of pc) :: acc)
-          end
-          else ranges ((c, c) :: acc)
-    in
-    let rs = ranges [] in
-    if neg then Not_in_set rs else In_set rs
-  (* a subtree again, its nodes new *)
-  and copy n =
-    mk (match n.kind with
-      | Cat (a, b) -> Cat (copy a, copy b)
-      | Alt (a, b) -> Alt (copy a, copy b)
-      | Star a -> Star (copy a)
-      | Group (g, a) -> Group (g, copy a)
-      | k -> k)
-  in
-  (* the empty pattern matches everywhere (the editor never gives it:
-   * its empty pattern is the last one) *)
-  let r = if p = "" then mk Empty else alt () in
-  if !pos < String.length p then failwith "unmatched `)'";
-  { rx_root = r; rx_nodes = !ids }
+  let ps = { pattern = p; pos = 0; ids = 0; groups = 0; after = ' ' } in
+  (* The empty pattern matches everywhere. The editor never gives it:
+   * its empty pattern is the last one. *)
+  let r = if p = "" then mk ps Empty else alt ps in
+  if not (at_end ps) then failwith "unmatched `)'";
+  { rx_root = r; rx_nodes = ps.ids }
 
 (*****************************************************************************)
 (* Matching *)
 (*****************************************************************************)
 
-(* a character in one of a set's ranges *)
+(* Says whether a character is in one of a set's ranges. *)
 let in_ranges (rs : (char * char) list) c =
   List.exists (fun (a, b) -> a <= c && c <= b) rs
 
-(* [memo nodes base lim]: a bit per pair of a node and a position from
- * base to lim, 30 bits in an int (a byte per pair, by Bytes, would be
- * eight times the memory; old: tiny-ml had no Bytes) *)
+(* [memo nodes base lim] has a bit per pair of a node and a position
+ * from base to lim, 30 bits in an int. A byte per pair, by Bytes, would
+ * take eight times the memory (old: tiny-ml had no Bytes). *)
 let memo nodes base lim = Array.make (((nodes * (lim - base + 1)) / 30) + 1) 0
 
-(* [ends_in seen base root text s lim k]: k j caps for each way root
- * matches text from s, ending at j by lim, in the order the pattern
- * prefers them, with caps the captures; a (node, position) pair is
- * tried once, and marked in seen, positions counted from base (a
- * second try could only find the same ends again) *)
+(* [ends_in seen base root text s lim k] calls k j caps for each way
+ * root matches text from s, ending at j by lim, in the order the
+ * pattern prefers them, with caps the captures. A (node, position) pair
+ * is tried once and marked in seen, its position counted from base: a
+ * second try could only find the same ends again. *)
 let ends_in seen base root (text : string) (s : int) (lim : int)
     (k : int -> int array -> unit) =
   let caps = Array.make ncaptures (-1) in
@@ -182,8 +213,8 @@ let ends_in seen base root (text : string) (s : int) (lim : int)
       | Cat (a, b) -> m a i (fun j -> m b j k)
       | Alt (a, b) -> m a i k; m b i k
       | Star a -> m a i (fun j -> m n j k); k i
-      (* the group's start and end set while the rest is tried, then
-       * put back, for the other ways *)
+      (* The group's start and end are set while the rest is tried,
+       * then put back for the other ways. *)
       | Group (g, a) ->
           let o = caps.(2 * g) in
           caps.(2 * g) <- i;
@@ -197,18 +228,13 @@ let ends_in seen base root (text : string) (s : int) (lim : int)
   in
   m root s (fun j -> caps.(0) <- s; caps.(1) <- j; k j caps)
 
-(* the same, with a memo of its own: search_back's, whose starts are
- * all tried, a match from one not making a later one fail *)
-let ends (rx : regex) text s lim k =
-  ends_in (memo rx.rx_nodes s lim) s rx.rx_root text s lim k
-
 (*****************************************************************************)
 (* Searching *)
 (*****************************************************************************)
 
-(* the longest match starting at s, with seen, the memo of the search
- * (positions from base); caps copied, the matcher changing them as it
- * goes on *)
+(* Returns the longest match starting at s, with seen the search's memo
+ * (positions from base). The captures are copied, since the matcher
+ * changes them as it goes on. *)
 let longest seen base rx text s lim =
   let best = ref None in
   ends_in seen base rx.rx_root text s lim (fun j caps ->
@@ -236,12 +262,14 @@ let search rx text p lim =
 let matches (rx : regex) line =
   search rx line 0 (String.length line) <> None
 
-(* backwards from p: the match ending nearest before p, then the
- * longest of those *)
+(* Searches backwards from p: the match ending nearest before p, then
+ * the longest of those. Each start has a memo of its own, since all
+ * starts are tried, and a match from one does not make a later one
+ * fail. *)
 let search_back rx text p =
   let best = ref None in
   for s = 0 to p do
-    ends rx text s p (fun j caps ->
+    ends_in (memo rx.rx_nodes s p) s rx.rx_root text s p (fun j caps ->
       match !best with
       | Some b when b.(1) > j || (b.(1) = j && b.(0) <= s) -> ()
       | _ -> best := Some (Array.copy caps))

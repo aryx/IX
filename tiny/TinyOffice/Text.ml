@@ -65,11 +65,6 @@ let encode (txt : string) (sty : string) : string =
     end in
   go 0 0 []
 
-(* A text laid out in a width: each character's place, its x and its
- * line, and the end's (where a cursor after the last character is);
- * each line's top and height, its largest character's. A word goes to
- * the next line when it does not fit (one wider than the line is cut);
- * a newline ends a line. *)
 type laid = [%mli]
 
 let cw (sty : string) (i : int) = P.char_width (Char.code sty.[i] lsl 8)

@@ -10,25 +10,16 @@ module M = TinyLibMachine
 
 type rel = [%mli]
 type op = [%mli]
-(* an assembly's label: a function's code, a static block, a string *)
 type sym = [%mli]
 
-(* a function's n-ary code, or a closure's field (Indirect, not Code,
- * which tiny-ml would take for Exit.Code: one name space for the
- * constructors) *)
 type target = [%mli]
 
 (* a word's 32 bits, signed: what the machine keeps of an int64 *)
 let low32 v = Int64.shift_right (Int64.shift_left v 32) 32
 
-(* a place in a function's code, a number *)
 type label = [%mli]
-(* a slot of the function's frame on the value stack: 0 its closure,
- * then its parameters and its variables *)
 type slot = [%mli]
 
-(* a binary operation's first operand is on top, as every operation's:
- * arguments are pushed from the last, as OCaml evaluates them *)
 type ir = [%mli]
 
 

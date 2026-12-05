@@ -43,8 +43,6 @@ let has_imm op = match op with Mul | Div | Rem | Sub -> false | _ -> true
 
 let sext16 v = ((v land 0xffff) lxor 0x8000) - 0x8000
 
-(* An instruction's word is an int, and any 32 bits are an Int32 (the
- * .mli says why). *)
 type instr_word = [%mli]
 type word = [%mli]
 [@@deriving show]
@@ -60,8 +58,6 @@ let csr_names =
 exception Error of string
 let error s = raise (Error s)
 
-(* The machine's own instructions, which TinyMachineDevices runs, not
- * the CPU. A register of control (csr) is given by its number. *)
 type machine_instr = [%mli]
 [@@deriving show]
 
@@ -207,16 +203,11 @@ let machine_text (m : machine_instr) =
 type sym = [%mli]
 [@@deriving show]
 
-(* (TinyLibMachine.mli says each, in its groups; place and target
- * after line, as there) *)
 type layout = [%mli]
 [@@deriving show]
 
 type line = [%mli]
 
-(* Where a label's address goes in an instruction or a word, and what
- * goes there (TinyLibMachine.mli has them by example). Full is all 32
- * bits of a word. *)
 and place = [%mli]
 and target = [%mli]
 [@@deriving show]

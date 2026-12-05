@@ -13,9 +13,6 @@ module G = TinyLibGUI
 (* The model *)
 (*****************************************************************************)
 
-(* the number shown; the one kept, with the operation that awaits its
- * second number.
- *)
 type model = [%mli]
 
 let start = { shown = 0; kept = 0; op = None; fresh = true; wrong = false }
@@ -27,7 +24,6 @@ let limit = 999999999
 (* The msg and update *)
 (*****************************************************************************)
 
-(* what a button or a key says *)
 type msg = [%mli]
 
 (* the operation that awaits, done on the kept number and the shown one;
@@ -105,7 +101,6 @@ let key (k : P.key) : msg list =
 (* the calculator, run by main below (user/calc.ml its one line) *)
 let calculator : (model, msg) G.gui = { init = start; view; update; key }
 
-(* the program, calc: the calculator run (no system call of its own) *)
 type caps = [%mli]
 
 let main (caps : < caps; .. >) (_ : string array) = G.run caps calculator

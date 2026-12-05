@@ -13,7 +13,6 @@ let error s = Common.error s
 (* Tokens *)
 (*****************************************************************************)
 
-(* a keyword and a symbol are both KW *)
 type token = [%mli]
 
 let keywords =

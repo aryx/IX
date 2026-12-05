@@ -20,7 +20,9 @@ type op =
  * string. *)
 type sym = string
 
-(* A function's n-ary code, or a field of the closure. *)
+(* A function's n-ary code, or a field of the closure (Indirect, not
+ * Code, which tiny-ml would take for Exit.Code: one name space for the
+ * constructors). *)
 type target = Direct of sym | Indirect of int
 
 type label = int                      (* a place in a function's code *)

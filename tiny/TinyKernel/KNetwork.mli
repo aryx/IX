@@ -195,7 +195,8 @@
  *    volume 2)
  *)
 
-(* An address is four bytes in a string. [net_address text] is "" for a
+(* An address is four bytes in a string: nothing is computed on one,
+ * and 32 bits do not fit tiny-ml's int. [net_address text] is "" for a
  * bad text. *)
 type ip_addr = string
 val net_address : string -> ip_addr
@@ -226,18 +227,36 @@ val icmp_read : string -> (icmp_kind * int * int * string) option
  * [il_read] is None for a packet cut short, damaged, or numbered over
  * 2^30. *)
 val ip_il : int
+(* A packet's seven kinds, Plan 9's numbers 0 to 6 on the wire. *)
 type il_kind =
   | Il_sync | Il_data | Il_dataquery | Il_ack | Il_query | Il_state | Il_close
+(* A packet's header but its checksum and length: its kind, the
+ * sender's port and the other's, its number, and the last number its
+ * sender received in order (ih_: the labels are one name space). *)
 type il_header =
   { ih_kind : il_kind; ih_sport : int; ih_dport : int; ih_id : int;
     ih_ack : int }
 val il_message : il_header -> string -> string
 val il_read : string -> (il_header * string) option
 
-(* These types describe one end of a connection (KNetwork.ml explains
- * each field). *)
+(* Where a connection is: it asked to talk (its sync sent), it was
+ * asked (its own sync sent back), both know the other is there, it
+ * said or was told the end, it is over. *)
 type il_at = Il_syncer | Il_syncee | Il_established | Il_closing | Il_closed
 
+(* One end of a connection, in three records (tiny-ml's compiler for
+ * tiny-machine makes one of ten fields at most). What it sends: its
+ * next message's number; the messages sent that the other end has not
+ * said it has, the oldest first; whether the program is done (the end
+ * is said once everything sent has arrived); its next number when it
+ * last asked where the other end is; when to act if nothing comes, how
+ * many times it has since the last news (each wait is twice the one
+ * before), and how many since anything at all was heard (patience).
+ * What it receives: where the other end's numbers started, the last
+ * received in order, and the last it said the program took; the
+ * messages that came before one that is missing, those in order that
+ * the program has not read. And itself: who and which ports, where it
+ * is, the number its messages started from. *)
 type il_sending = {
   mutable il_next : int; mutable il_unacked : (int * string) list;
   mutable il_leaving : bool; mutable il_asked : int;
@@ -275,7 +294,8 @@ val il_over : il -> bool
 val il_done : il -> unit
 
 (* A net_stack is the network state of one address. [ns_ports] is set by
- * listeners; [ns_fresh] holds connections not accepted yet. In
+ * listeners; [ns_fresh] holds connections not accepted yet; [ns_port]
+ * is the next connection's port on this side. In
  * [net_stack addr start], the first connection's messages are numbered
  * from start, and each next connection's start is 1,000 further. A
  * gateway ([ns_gate]) leads to other machines: it reads packets for

@@ -129,7 +129,8 @@ exception Error of string
 val error : string -> 'a
 
 (* These are run by TinyMachineDevices; the CPU's decode does not know
- * them, and decode_machine is theirs. *)
+ * them, and decode_machine is theirs. A register of control (csr) is
+ * given by its number. *)
 type machine_instr =
   | Csrr of reg * int                 (* d, csr *)
   | Csrw of int * reg                 (* csr, a *)

@@ -7,8 +7,6 @@
 (* The tree *)
 (*****************************************************************************)
 
-(* the types are Tree.mli's: type t = [%mli] (TinyML's Pp, mini-ml's
- * mlpp) *)
 type ty = [%mli]
 and tvar = [%mli]
 type const = [%mli]

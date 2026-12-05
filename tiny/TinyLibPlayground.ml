@@ -24,14 +24,8 @@ let key_of_byte (c : char) : key =
   | '\131' -> Right
   | _ -> Char c
 
-(* a colour: a byte of the palette; for words, their style's bits above
- * it (bold and the others, below) *)
 type colour = [%mli]
 
-(* a rectangle of a colour (its width, its height), a polygon (its
- * corners, from its place), the ellipse in a box (its outline, or
- * filled), words of a colour, shapes together, a shape moved (to the
- * right, down) *)
 type shape = [%mli]
 let bold = 256
 let italic = 512
@@ -78,24 +72,14 @@ let fat_bytes s =
   let rec join l = match l with [] -> "" | [ x ] -> x | l -> join (pairs l) in
   join (pieces 0)
 
-(* a sound: a wave, a pitch from hz to to_hz, so many milliseconds, a
- * volume falling to nothing (KAudio.mli) *)
 type wave = [%mli]
 type sound = [%mli]
 
-(* a tune: its pace (the milliseconds of a unit), its parts, each a
- * wave, a volume and notes (a pitch in Hz, 0 a rest; a length in
- * units) *)
 type part = [%mli]
 type tune = [%mli]
 
-(* what happens to a game: a key, a thirtieth of a second, the mouse *)
 type event = [%mli]
 
-(* a game: its picture's size; its first model, from a seed; the model
- * as shapes (the first ones under the next; the first of all is the
- * ground, below); the model after an event; the sounds of a change,
- * from a model to the next; the tune the model wants playing, if any *)
 type 'm game = [%mli]
 
 let game width height init view update =

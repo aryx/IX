@@ -7,7 +7,6 @@
 (* The stack machine *)
 (*****************************************************************************)
 
-(* a place in a function's code, a number *)
 type label = [%mli]
 
 type ir = [%mli]

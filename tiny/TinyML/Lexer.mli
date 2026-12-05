@@ -6,6 +6,7 @@
  * line. *)
 val error : string -> 'a
 
+(* a keyword and a symbol are both KW *)
 type token =
   | INT of int
   | CHAR of int

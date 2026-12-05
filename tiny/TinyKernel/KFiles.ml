@@ -7,21 +7,6 @@
 (* The files: a tree of ML values *)
 (*****************************************************************************)
 
-(* a directory is a list of names in the order they were made; the
- * console is a node too, /dev/console, and the screen, the mouse and
- * the speaker, /dev/draw, /dev/mouse and /dev/audio, and the processes,
- * /dev/ps, a line each, made when it is read (the programs are
- * in /bin, examples to look at in /examples). A file of the image is
- * read where the image has it (its address, its size) until it is
- * written: the programs, a megabyte of them, are then not the
- * collector's to copy at each collection.
- * A file or a directory on a disk (KFS.ml) is its disk's file system,
- * a tree and an inode's number: tree 0 is the live one, the others are
- * the snapshots.
- * A union is several directories seen as one, as Plan 9's bind -a makes:
- * a name is looked up in each in turn, and what is made goes in the
- * first. A file written in memory is its bytes and its size, the bytes
- * doubled when a write goes past them *)
 type node = [%mli]
 and data = [%mli]
 
@@ -31,53 +16,20 @@ let data s =
   { dbytes = b; dsize = String.length s; dtime = 0 }
 let text d = Bytes.sub_string d.dbytes 0 d.dsize
 
-(* a pipe: the bytes written not yet read (512 at most), its readers'
- * and its writers' descriptors (a read of an empty pipe with no writer
- * left is its end) *)
 type pipe = [%mli]
 
-(* an open file: a node (its offset, whether it is written), a pipe's
- * end, the console, a connection to the screen, a box's end. The
- * collector frees them; only pipes count their ends, as a reader must
- * learn that no writer is left, and a connection its descriptors, as
- * its images are not the collector's *)
 type file = [%mli]
-(* (listing: a directory's entries, made at its read from the start,
- * and the reads after take theirs from it) *)
 and opened = [%mli]
 and drawing = [%mli]
 
-(* a box: a pipe that keeps only what was last written, and whether it
- * was read since (the mouse is a place, not its history: a reader that
- * is late finds where it is, and a writer never waits). Peek reads it,
- * Post writes it; the kernel's own is the mouse, a window system's are
- * its windows' mice *)
 and box = [%mli]
 
-(* a link to another machine (plan_tiny_network.md): so far an echo's.
- * What is written is sent there as a question, and a read gives an
- * answer's bytes, whole, in the order they came; a link has a number,
- * which its questions carry and their answers bring back *)
 and link = [%mli]
 
-(* a connection to a program of another machine (KNetwork.ml's IL):
- * a write is a message, which arrives once and in order or is sent
- * again; a read gives one whole, 0 when the other end is done; and its
- * descriptors, the last one's close saying the end *)
 and call = [%mli]
 
-(* a voice of the speaker (an open of /dev/audio): where in the samples its
- * next one goes *)
 and voice = [%mli]
 
-(* a process traced by another, its tracer (debug: plan_tiny_debugger.md):
- * their pids, the breakpoints (an address and the word that was there),
- * what is said to the tracer and not yet read, and the tracer's
- * descriptors on it; whether it stops at its calls (trace), the call
- * it is stopped before or let in, the call whose end it waits for, to
- * stop then; whether it runs one instruction and stops (a step), and
- * the breakpoint it runs the word of, the 0 written again after;
- * whether its children are traced too (trace -f) *)
 and trace = [%mli]
 
 (* The image's files (and /dev), and the tree a path starts from. They

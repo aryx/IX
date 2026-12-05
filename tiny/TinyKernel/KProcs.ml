@@ -7,20 +7,8 @@
 (* Processes *)
 (*****************************************************************************)
 
-(* ready to run; waiting, the rest of its system call (true when it
- * could finish); stopped for its tracer, until the tracer resumes it *)
 type state = [%mli]
 
-(* A process: its slot (where its frame is), its memory, its pid, its
- * state, its parent's pid, if any, its
- * descriptors, its current directory; while it waits for a child's
- * end, how many processes had ended when it last looked (None: it
- * waits for something else); and its trace, when it is traced. The core
- * it runs on, if any (0 while core 0 runs it or handles its trap), and
- * whether it was killed there, its end then at its next trap. Its
- * command line and its memory, for /dev/ps: its program's (exec's
- * arguments, the bytes it asked for), or its parent's when it was
- * forked. *)
 type proc = [%mli]
 
 (* the processes, in the order the scheduler goes through them; how
@@ -29,8 +17,6 @@ let procs = ref []
 let next_pid = ref 1
 let deaths = ref 0
 
-(* the children ended, not waited for (end_: the labels are one name
- * space, and a process has a pid and a parent too) *)
 type ending = [%mli]
 let ended : ending list ref = ref []
 

@@ -106,6 +106,15 @@ val cores : int ref
 exception Trap of int * int
 exception Halt of int
 
+(* The console's input: -8(r0) gives the next byte, 0xffffffff when none
+ * has come, 0xfffffffe at the input's end; its interrupt while bytes
+ * wait. Nothing is read before a kernel asks (enables the interrupt or
+ * reads the register): v0 never does. The input's end interrupts
+ * too, once, until it is read. Then a file or a pipe is read
+ * whole, so that a run is the same every time; a terminal is polled,
+ * as a person types when they type, and its ^C (SIGINT) is a byte 3
+ * for the kernel, not the machine's end (^\ quits tiny-machine, as
+ * Ctrl-A x mini-qemu). *)
 type console = {
   mutable queue : string; mutable next : int; mutable eof : bool;
   mutable opened : bool; mutable eof_read : bool;

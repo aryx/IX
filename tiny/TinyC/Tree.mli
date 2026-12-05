@@ -2,6 +2,9 @@
  * typed as the parser builds them, and C's implicit conversions are
  * made explicit in the tree at that point. Read Types.mli first. *)
 
+(* An arithmetic operator's value is of its operands' type, a
+ * relation's an int; for an unsigned type, >> is logical, and / % and
+ * the relations are unsigned. *)
 type arith = Add | Sub | Mul | Div | Mod | And | Or | Xor | Shl | Shr
 type rel = Lt | Gt | Le | Ge | Eq | Ne
 type binop = A of arith | R of rel
@@ -10,8 +13,9 @@ val binops : (string * binop) list    (* by token *)
 val binop_name : binop -> string
 val asg_ops : (string * arith) list   (* the tokens of x op= y *)
 
-(* A local is in bytes down from the top of the frame, and a parameter in
- * bytes up from it. *)
+(* A global is its label. A local is in bytes down from the top of the
+ * frame, and a parameter in bytes up from it (the caller's outgoing
+ * arguments, 4 bytes each). *)
 type place = Global of Types.sym | Local of int | Param of int
 
 (* Asg_update is x op= y, whose new value reads the old one. *)
@@ -66,7 +70,8 @@ type stmt =
   | Continue
   | Return of expr option
 
-(* A piece of a global's initial value. *)
+(* A piece of a global's initial value: bytes, an integer of a size, an
+ * address. *)
 type datum = Bytes of string | Value of int * int64 | Address of Types.sym
 
 (* A typedef, a prototype or an extern defines nothing. A Function has

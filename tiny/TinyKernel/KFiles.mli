@@ -19,8 +19,9 @@
  * table.
  *)
 
-(* Devices are nodes too: /dev/console (Tty), /dev/draw, /dev/mouse,
- * /dev/audio, and /dev/ps, made when it is read. A file of the image
+(* A directory lists its names in the order they were made. Devices
+ * are nodes too: /dev/console (Tty), /dev/draw, /dev/mouse, /dev/audio,
+ * and /dev/ps, a line per process, made when it is read. A file of the image
  * (Rom: address, size) is read in place until written, so the collector
  * does not copy the megabyte of programs. A Disk file is a tree (0 is
  * the live one) and an inode. A union is several directories seen as
@@ -72,8 +73,8 @@ and drawing = { conn : KGraphics.conn; mutable refs : int }
 and box = { mutable last : string; mutable fresh : bool; mutable posters : int }
 
 (* A link to an echo server (plan_tiny_network.md). A write sends a
- * question, a read gives one whole answer. Questions carry lid, and
- * answers bring it back. *)
+ * question, a read gives one whole answer, in the order they came.
+ * Questions carry lid, and answers bring it back. *)
 and link = {
   peer : string;
   lid : int;
@@ -82,19 +83,24 @@ and link = {
   mutable holders : int;
 }
 
-(* A connection made with KNetwork's IL. A read gives one whole message, or 0
- * when the other end is done; closing the last descriptor tells it. *)
+(* A connection made with KNetwork's IL. A write is a message, which
+ * arrives once and in order, or is sent again. A read gives one whole
+ * message, or 0 when the other end is done; closing the last
+ * descriptor tells it. *)
 and call = { il : KNetwork.il; mutable callers : int }
 
 (* An open of /dev/audio; ahead is the sample where its next sound goes. *)
 and voice = { mutable ahead : int }
 
 (* A process traced by the debugger (plan_tiny_debugger.md). [stops]
- * are the breakpoints, each with the word it replaced. [call] is the
- * call the process is stopped before or was let into; [ret] is the call
- * whose end it stops at. [over] is the breakpoint whose original word
- * the process is running; the breakpoint's 0 is put back after that
- * step. [follow] means its children are traced too (trace -f). *)
+ * are the breakpoints, each with the word it replaced. [said] is what
+ * is told the tracer and not yet read, [watchers] its descriptors on
+ * the process. [calls] stops the process at its system calls; [call]
+ * is the call the process is stopped before or was let into; [ret] is
+ * the call whose end it stops at. [step] runs one instruction and
+ * stops. [over] is the breakpoint whose original word the process is
+ * running; the breakpoint's 0 is put back after that step. [follow]
+ * means its children are traced too (trace -f). *)
 and trace = {
   tpid : int;
   tracer : int;

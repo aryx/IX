@@ -36,7 +36,10 @@ val decode : string -> string * string
 val encode : string -> string -> string
 
 (* [px] and [ln] give the x and line of each character, plus one entry
- * for the end; [top] and [tall] give the top and height of each line. *)
+ * for the end (where a cursor after the last character is); [top] and
+ * [tall] give the top and height of each line, its largest
+ * character's. A word goes to the next line when it does not fit (one
+ * wider than the line is cut); a newline ends a line. *)
 type laid = { px : int array; ln : int array; top : int array; tall : int array }
 val lay_out : int -> string -> string -> laid
 

@@ -160,6 +160,8 @@
  *  - J. Ousterhout, "Tcl and the Tk Toolkit" (1994): the packer
  *)
 
+(* a text; a text in a box; a field typed in; a button and the message
+ * it sends; widgets side by side; widgets one under the other *)
 type 'msg widget =
   | Label of string
   | Field of string (* a text shown in a box *)
@@ -191,6 +193,8 @@ val up : mouse
 (* a box: x, y, width, height, in pixels *)
 type box = int * int * int * int
 
+(* what a box does with the mouse or the keys: a button's message; a
+ * field's text, and the message of another one *)
 type 'msg action = Send of 'msg | Edit of string * (string -> 'msg)
 
 (* the boxes that answer the mouse or the keys, each with its action *)

@@ -9,7 +9,7 @@ val error : string -> 'a
 val unit_name : string ref            (* the prefix of the file's statics *)
 
 (* A global's label is its C name, or the name static_sym gives for a
- * static. *)
+ * static: the file's name and its own, the link being one name space. *)
 type sym = string
 val static_sym : string -> sym
 
@@ -27,6 +27,7 @@ and sdef = {
   mutable ssize : int;
   mutable salign : int;
 }
+(* a structure's member, at its offset in bytes *)
 and field = { fname : string; fty : ty; foff : int }
 
 val int_t : ty

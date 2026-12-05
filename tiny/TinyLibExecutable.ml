@@ -177,7 +177,6 @@ module Object = struct
       (String.split_on_char ' ' (String.sub s n (flags_line s - n)))
 end
 
-(* See TinyLibExecutable.mli *)
 type archive = [%mli]
 
 (* An archive is its magic line, then for each member a line with its

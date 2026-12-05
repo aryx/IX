@@ -14,11 +14,9 @@ let puncts = [ "<<="; ">>="; "..."; "->"; "++"; "--"; "<<"; ">>"; "<="; ">=";
                "=="; "!="; "&&"; "||"; "+="; "-="; "*=";
                "/="; "%="; "&="; "|="; "^=" ]
 
-(* where a token is, for the errors: its file (an #include's own) and line *)
 type loc = [%mli]
 type located = [%mli]
 
-(* what lexing a file needs besides it: see the .mli *)
 type env = [%mli]
 
 (* a file's tokens, its #includes' in their place, #defines expanded (a

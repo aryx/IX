@@ -14,12 +14,8 @@ let blue = 3
 let light_grey = 204
 let pale_blue = 188
 
-(* an object's kind *)
 type kind = [%mli]
 
-(* an object of the document: its kind, its box in pixels, its data, its
- * name (a sheet's, which a chart names; "" for the others), the page it
- * is on (from 0) *)
 type obj = [%mli]
 
 (* a kind's word, as a file and a box's tab say it *)
@@ -31,33 +27,12 @@ let kind_name (k : kind) : string =
   | Box_paint -> "paint"
   | Box_chart -> "chart"
 
-(* the window on the document: its file, its size in pixels, the page
- * shown, how many pages there are (a page with nothing on it counts) *)
 type window = [%mli]
 
-(* a text box being edited: its characters and their styles (a byte
- * each: bold 1, italic 2, underlined 4, large 8), the cursor, the
- * selection's other end (the cursor's place: none), the style of what
- * is typed next, whether the left button is selecting *)
 type doc = [%mli]
 
-(* what the selected box is edited by: nothing; a text box's text; a
- * sheet's cell, its column and row, and what is being
- * typed in it (None: the cell chosen, nothing typed yet), and the
- * other corner of the range of cells (the cell: no range); a drawing's
- * tool (its place in Drawing.tools), and the stroke the left button
- * is making, from where it went down to where it is, in the box; a
- * paint's colour (its place in pixel_letters), its brush (0 thin, 1
- * thick), and the pixel where the left button last was, when it is
- * down; the selected sheet's new name, being typed *)
 type edit = [%mli]
 
-(* what the menus ask for: to save, to quit, to undo, to delete the
- * selected box, a new box of a kind, a drawing's tool; in a text, to
- * cut, copy, paste, a style (0: plain); in a paint, a colour, a brush,
- * the picture cleared; in a sheet, a name typed, a chart of the chosen
- * cell's column; the next page shown (1) or the one before (-1), a new
- * page after it, the page deleted *)
 type command = [%mli]
 
 type office = {

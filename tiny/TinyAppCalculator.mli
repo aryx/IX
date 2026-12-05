@@ -66,6 +66,8 @@
  * is the smallest program that is nothing but buttons.
  *)
 
+(* the number shown; the one kept, with the operation that awaits its
+ * second number *)
 type model = {
   shown : int;
   kept : int; (* the first operand of [op] *)

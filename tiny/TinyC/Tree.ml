@@ -7,9 +7,6 @@
 (* Expressions, typed as they are built *)
 (*****************************************************************************)
 
-(* the operators: an arithmetic one's value is of its operands' type,
- * a relation's an int; >> is logical, / % and the relations unsigned,
- * for an unsigned type *)
 type arith = [%mli]
 type rel = [%mli]
 type binop = [%mli]
@@ -25,13 +22,8 @@ let binop_name o = fst (List.find (fun (_, o') -> o' = o) binops)
 let asg_ops =
   List.filter_map (function s, A o -> Some (s ^ "=", o) | _ -> None) binops
 
-(* where a variable is: a global's label; a local's offset in bytes
- * down from the frame's top; a parameter's up from it (the caller's
- * outgoing arguments, 4 bytes each) *)
 type place = [%mli]
 
-(* an assignment: x = y, or x op= y, whose new value reads the old one
- * (Cur) *)
 type asg = [%mli]
 
 type expr = { d : desc; t : Types.ty }
@@ -180,12 +172,6 @@ type stmt = [%mli]
 (* The file *)
 (*****************************************************************************)
 
-(* a piece of a global's initial value: bytes, an integer of a size,
- * an address *)
 type datum = [%mli]
 
-(* what a declaration defines (a typedef, a prototype or an extern
- * nothing): a function, its label, its locals' bytes and its body; a
- * global, its label, its size, its data at their offsets (a string
- * literal one too) *)
 type def = [%mli]

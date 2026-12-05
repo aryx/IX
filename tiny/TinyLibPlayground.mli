@@ -188,7 +188,10 @@ val purple : colour
 val brown : colour
 val grey : int -> colour
 
-(*
+(* A shape is a rectangle of a colour (its width, its height), a
+ * polygon, the ellipse in a box (its outline, or filled), words of a
+ * colour, shapes together, or a shape moved (to the right, down).
+ *
  * [Ellipse] and [Disc] are the outline and the inside of the ellipse in
  * a box of that width and height, placed as a [Rect] is; a circle's box
  * is square. When the width or the height is even, the box has no
@@ -246,7 +249,8 @@ type tune = { pace : int; parts : part list }
  * is missed. *)
 type event = Key of key | Frame | Mouse of int * int * int
 
-(* [init] gets a random seed. [sound was now] is called after each
+(* [init] gets a random seed. [view] gives the shapes from the bottom
+ * up, the background first. [sound was now] is called after each
  * event that changes the model, and its sounds play one after the
  * other; [music] gives None for silence. *)
 type 'm game = {

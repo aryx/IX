@@ -53,6 +53,7 @@ val anchor : page -> string -> int option
  * first line. *)
 type got = Pic_unasked | Pic_asked | Pic_failed | Pic_rows of int
 
+(* pc_w and pc_h are the size it is shown at, in pixels. *)
 type picture = {
   pc_src : string; pc_w : int; pc_h : int; pc_alt : string;
   mutable pc_got : got

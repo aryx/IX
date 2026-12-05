@@ -13,7 +13,6 @@ let has_class classes w =
 
 type got = [%mli]
 
-(* pc_w and pc_h are the size it is shown at, in pixels. *)
 type picture = [%mli]
 
 type elem = {

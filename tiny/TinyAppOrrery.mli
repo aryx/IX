@@ -60,7 +60,11 @@ type date = int
 
 (* A planet: its colour, its distance from the Sun and its radius in
  * pixels, its period in days, and its angle on 2000-01-01 in 4096ths
- * of a turn. *)
+ * of a turn. The numbers come from the twin's Planets.ml (JPL's
+ * elements at J2000): the distance is 42 sqrt a pixels, for a
+ * semi-major axis of a AU; the radius is 2 + 3 sqrt (R / R_earth)
+ * pixels; the period is 365.25 a^1.5 days (Kepler's third law); the
+ * angle is the mean longitude. *)
 type planet = {
   name : string; colour : int; distance : int; radius : int;
   period : int; start : int;

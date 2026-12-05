@@ -9,8 +9,6 @@ let error s = Common.error s
 
 let unit_name = ref ""  (* the file's name, its local names' prefix *)
 
-(* a global's name in the assembly, a label, not a C name: a static's
- * is the file's name and its own, the link being one name space *)
 type sym = [%mli]
 let static_sym (name : string) : sym = !unit_name ^ "." ^ name
 
@@ -25,7 +23,6 @@ and sdef = {
   mutable ssize : int;
   mutable salign : int }
 
-(* a structure's member, at its offset in bytes *)
 and field = [%mli]
 
 let int_t = Int (4, true) and char_t = Int (1, true)

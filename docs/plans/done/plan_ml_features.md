@@ -16,7 +16,8 @@ and what the numbers say is not worth a construct.
 far as it was wanted, and this file kept as its record: `Binary` in
 five files, mini-yacc's parameterized rules for the database's
 grammar, Marshal in ML; each with its Status in its section. What is
-left is listed at the end, "What is left".
+left is listed at the end, "What is left". Round two (2026-12-05,
+from Scala 3's advanced features) adds candidates 4 to 7, not begun.
 
 ## Principles
 
@@ -441,9 +442,153 @@ And by the author:
 4. mini-yacc's parameterized rules, if dune running mini-yacc is
    wanted.
 
+## Round two: from Scala 3's advanced features (2026-12-05)
+
+The author: "if you look at the advanced features of Scala 3 (just as
+an example, see the TOC of
+https://www.artima.com/shop/advanced_programming_in_scala_6ed ), is there any cool features we could add to mini-ml to help
+reduce the LOC of m-ix? the feature can't be just cool; it has to
+provide tangible benefits like less LOC for programs, or safer code,
+or more readable code or all of them at the same time, even better."
+Then: "ok let's add those ideas to the existing related plan
+document".
+
+**Status: candidates, nothing built.** Each one needs its census first.
+The numbers below are greps, as close as the first census's were.
+
+### The book's chapters against what ix has
+
+| chapter | in ix |
+|---|---|
+| For expressions revisited | `let*`, `let+` (`Common`), `[%list]` |
+| Inlining | `let inline` |
+| Metaprogramming, compile-time programming | `[%bits]`, `type t = [%mli]`, and `[%bytes]` (candidate 1) |
+| Macros and type-class derivation | `[@@deriving show]`; type classes, `Prelude` (`plan_ml_bootstrap.md`) |
+| Annotations | attributes, which mlpp reads |
+| Modular programming using objects | functors: out of scope (`plan_ml_bootstrap.md`) |
+| Type-level functions, type constructors | they need higher kinds, which ocaml-light's types lack; ix would rarely use them |
+| Combinator parsing | ix's grammars are ocamlyacc's and mini-yacc's |
+| Capture checking | Scala's capabilities are implicit, and their types track them; ix's are explicit by choice, checked by OCaml and by `capabilities.dl` |
+| Opaque types, extractors, object equality | candidates 5, 6 and 7 below |
+
+The chapters on implementing lists, the collections' architecture,
+Java, futures and intervals are library design, not constructs.
+
+### 4. A `Flags` module: Plan 9's `ARGBEGIN` once
+
+This one is a library, by this plan's first principle. Scala's
+derivation chapter would suggest `[@@deriving cli]` on a record of
+flags, but nothing needs a construct here. Every m-ix program parses
+its flags by hand, in Plan 9's convention: letters grouped after a
+`-`, a value after its letter or in the next argument, `--` to end
+them. `utilities/text/Grep.ml`'s `options` is about 20 lines of it,
+and there is no shared module in `lib_core`.
+
+| idiom | lines | files |
+|---|---:|---:|
+| a clause on a flag, `\| "-x"` (`grep -E '^ *\| \(?"-'`) | 253 | 73 |
+| `Arg.Set`, `Arg.String`... (OCaml's `Arg`) | 151 | 24 |
+
+A `Flags` module in `lib_core/commons` could take a program's letters
+and the letters that take a value, and give back the flags and the
+rest of the arguments. The behaviour stays the same everywhere, since
+every program already follows `ARGBEGIN`'s rules. If 10 lines a
+program are saved, that is several hundred in all: to measure on
+`Grep.ml` and two other programs before the rest. A program whose
+parsing differs from `ARGBEGIN`'s (an option with two values, a `+`
+flag) keeps its own.
+
+### 5. `[%s "prefix" ^ rest]`: string patterns
+
+Scala's extractors, and its interpolator patterns (`case
+s"prim:$g" =>`). OCaml has no pattern on a string's prefix, so ix
+writes a guard and cuts the string again:
+
+```ocaml
+| Some i when String.length s > 4 && String.sub s 0 4 = "_in_" -> ...
+| [ _; g ] when String.length g > 5 && String.sub g 0 5 = "prim:" -> ()
+| Some r when String.starts_with ~prefix:(cwd ^ "/") r -> Some (String.sub r ...)
+```
+
+| idiom | lines |
+|---|---:|
+| a guard that calls `String.sub`, `String.length` or `starts_with` | 249 |
+| `starts_with` or `has_prefix` anywhere | 163 |
+
+Not every one is a prefix test: the census must count those that are.
+In mlpp, in OCaml's syntax (an extension node whose payload is an
+expression, which ocamlformat and merlin read):
+
+```ocaml
+| [%s "prim:" ^ g] -> ...      (* a prefix; g is the rest *)
+| [%s name ^ ".ml"] -> ...      (* a suffix; name is what comes before *)
+```
+
+mlpp rewrites it to a variable, a guard and a `String.sub`. That
+saves the length arithmetic, where an off-by-one hides, as well as
+the line. A literal on one side only, a name on the other: no
+general string matching. The cost should be like `[%list]`'s (45
+lines). A general view pattern, `[%view f a (Some rest)]` (a function,
+then a pattern on its result, as F#'s active patterns), comes after,
+only if the census finds views other than strings.
+
+### 6. `type t = private int`: opaque types
+
+In OCaml an abstract type in the `.mli` is already Scala's opaque
+type, at no cost at run time. What is missing is the abbreviation
+that can be read as an `int` (`(a :> int)`) and not made from one by
+mistake. ix's `.mli` files have none: mini-ml's lexer and parser
+don't know `private`. They have 28 `type x = int`, among them
+`vaddr`, `kaddr`, `reg`, `fd`, `pid`, `oop`, `seconds` and
+`milliseconds`. A virtual address passed as a physical one, or
+seconds as milliseconds, is a real bug in a kernel or an emulator.
+
+This saves no lines; it adds a few coercions. It is for safety only:
+to try on `vaddr` and `kaddr` first and count the coercions. In
+mini-ml: the keyword in the lexer and parser, and in Typing a type
+that unifies with nothing but itself, and the coercion `:>` to its
+representation.
+
+### 7. A check on `=`: multiversal equality
+
+Scala's `CanEqual` refuses a comparison that makes no sense. OCaml's
+polymorphic `=` type-checks at every type, then raises on a closure
+and compares an abstract type's representation (a `Hashtbl.t`, a
+`Regex.t`). `Prelude`'s `eq` avoids that only where `open Prelude`
+is. A warning in mini-ml, "`=` at a type holding a function or an
+abstract type", is cheap if Typing knows the type at the use. If not,
+it is a rule in `analyzers/datalog/`. First, as for every analysis
+(`plan_bug_analyses.md`), look for a past bug of the kind: without
+one it is not worth it.
+
+### Not worth a construct, by this round
+
+- **Union types, enums**: OCaml's variants already do them.
+- **Extension methods**: they need a method call's syntax, which ix's
+  ML has no use for.
+- **Match types, type lambdas, higher kinds**: they would mostly give
+  `Monad` and `Functor`, which ix doesn't need.
+- **Implicit capabilities** (Scala's `using` for capture checking):
+  explicit `caps` are the point ("Out of scope",
+  `plan_ml_bootstrap.md`).
+
+### Phasing
+
+1. The census for 4 and 5, its commands put in
+   `languages/ml/tests/ix_features.py` beside `--next`.
+2. `Flags` on `Grep.ml` and two other programs; counted; then the
+   rest, or not.
+3. `[%s]` if the census finds enough prefix and suffix tests.
+4. `private` on `vaddr` and `kaddr`, if the coercions stay few.
+5. The check on `=`, if a past bug shows the kind.
+
 ## What is left
 
 If they are wanted:
+
+- **Round two's candidates** (4 to 7, above): a `Flags` module,
+  `[%s]` string patterns, `private` abbreviations, a check on `=`;
+  none begun.
 
 - **`[%bytes "..."]` in mlpp** (candidate 1): designed here, read
   again against the code (about 130 lines for 60 to 120 saved), not

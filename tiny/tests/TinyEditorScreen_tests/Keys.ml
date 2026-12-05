@@ -165,3 +165,18 @@ let () =
   let e = create 24 5 (Fpath.v "b.ml") text in
   keys e "\022\022";
   show_faces "two screens down: the comment opened above the first line shown" e
+
+(* undo: a run of typed characters one change, C-k and Enter one each,
+ * the moves none; C-x u and C-_; then nothing more to undo *)
+let () =
+  let e = create 24 7 (Fpath.v "notes") "one\ntwo" in
+  keys e "\014\005 three\nfour\001\011";
+  show "typed, Enter, typed, C-a C-k" e;
+  keys e "\031";
+  show "C-_: the C-k undone" e;
+  keys e "\024u";
+  show "C-x u: the second run of characters undone" e;
+  keys e "\031\031";
+  show "C-_ twice: Enter, then the first run, undone" e;
+  keys e "\031";
+  show "C-_ again: nothing more" e

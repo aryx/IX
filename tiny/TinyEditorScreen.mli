@@ -17,8 +17,8 @@
  *   screen's caches recognize it by == ([faces], below) without any
  *   bookkeeping of what changed;
  * - the screen is made of lines taken from the lists as they are;
- * - an earlier text would share all its lines but one (this would give
- *   undo, which is an exercise).
+ * - an earlier text shares all its lines but one, so undo keeps each
+ *   earlier text whole: a copy of the record, a few words.
  * The price is that a long line is copied at each key, and a far move
  * moves the lines one by one.
  *
@@ -44,6 +44,9 @@
  *     C-d, Backspace                 delete the character at, before
  *                                    the cursor
  *     C-k, C-y                       kill the rest of the line, yank it
+ *     C-x u, C-_                     undo the last change (a run of
+ *                                    typed characters is one), again
+ *                                    for the one before
  *     C-s                            search as you type; C-s again for
  *                                    the next match
  *     C-l                            center the cursor's line
@@ -89,7 +92,7 @@
  * lines (see above).
  *
  * dropped:
- * It drops multiple buffers and windows, undo, the mark and the region,
+ * It drops multiple buffers and windows, redo, the mark and the region,
  * searching backward, replacing with a question at each match, a
  * macro's count (C-u), wrapping long lines (a long line is cut at the edge of
  * the screen, and the screen scrolls to follow the cursor), and
@@ -104,9 +107,8 @@
  * none, goto-line and replace-string, are special cases ([answered]).
  *
  * exercises:
- * - undo as a list of earlier texts, as the office and mini-office do
- *   (the text's record must become an immutable value, so that an
- *   earlier one can be kept).
+ * - redo: what C-_ took back, on a list of its own until a change, as
+ *   Emacs's C-g then C-_ (Emacs keeps undos as changes, undone too).
  *)
 
 type editor

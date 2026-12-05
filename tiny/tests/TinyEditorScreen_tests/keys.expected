@@ -380,3 +380,48 @@ a file of no language: 0 lines of faces
 |ccccc|
 |closed *) let|
 |ccccccccc.kkk|
+== typed, Enter, typed, C-a C-k
+|one|
+|two three|
+||
+||
+||
+|-- notes (modified) -- L|
+||
+cursor 0 2
+== C-_: the C-k undone
+|one|
+|two three|
+|four|
+||
+||
+|-- notes (modified) -- L|
+||
+cursor 0 2
+== C-x u: the second run of characters undone
+|one|
+|two three|
+||
+||
+||
+|-- notes (modified) -- L|
+||
+cursor 0 2
+== C-_ twice: Enter, then the first run, undone
+|one|
+|two|
+||
+||
+||
+|-- notes (modified) -- L|
+||
+cursor 3 1
+== C-_ again: nothing more
+|one|
+|two|
+||
+||
+||
+|-- notes (modified) -- L|
+|No more undo|
+cursor 3 1

@@ -59,6 +59,10 @@ type extra = {
     (* the lines above the screen, each with the comments open at its end *)
   mutable faced : faced list;      (* the screen's lines, lexed *)
   mutable pieced : pieced list;    (* the screen's lines, as shapes *)
+  mutable undo : text list;
+    (* the text before each change, the latest first: copies of the
+     * record, which share its lines (the strings do not change) *)
+  mutable typing : bool;  (* the last key typed a character *)
 }
 
 (* (three records: tiny-ml makes one of 11 fields at most on
@@ -105,7 +109,7 @@ let create (cols : int) (rows : int) (path : Fpath.t) (text : string)
     { language = language_of (Fpath.to_string path); search = None;
       reading = None;
       recording = None; macro = []; queue = []; lexed = []; faced = [];
-      pieced = [] } in
+      pieced = []; undo = []; typing = false } in
   { t; top = 0; killed = ""; killing = false; file = path; quitting = false;
     message = ""; prefix = None; x; cols; rows }
 
@@ -263,7 +267,8 @@ let commands = [
   "scroll-up-command", "\022"; "scroll-down-command", "\027v";
   "beginning-of-buffer", "\027<"; "end-of-buffer", "\027>";
   "delete-char", "\004"; "delete-backward-char", "\127"; "newline", "\n";
-  "kill-line", "\011"; "yank", "\025"; "recenter-top-bottom", "\012";
+  "kill-line", "\011"; "yank", "\025"; "undo", "\031";
+  "recenter-top-bottom", "\012";
   "isearch-forward", "\019"; "keyboard-quit", "\007";
   "save-buffer", "\024\019"; "save-buffers-kill-terminal", "\024\003";
   "start-kbd-macro", "\024("; "end-kbd-macro", "\024)";
@@ -384,13 +389,35 @@ let pending (e : editor) : P.key option =
 
 (* a key: a character, a control key, an arrow; after C-x or Escape,
  * the second key of a command *)
+(* the text as it is now, kept for C-x u: a copy of the record, its
+ * lines shared *)
+let copy (t : text) : text =
+  { above = t.above; line = t.line; below = t.below; col = t.col;
+    row = t.row; goal = t.goal; modified = t.modified }
+
+(* C-x u and C-_: the text before the last change, a run of typed
+ * characters being one; modified, since the file may be another *)
+let undo (e : editor) =
+  match e.x.undo with
+  | [] -> e.message <- "No more undo"
+  | u :: rest ->
+      let t = e.t in
+      t.above <- u.above; t.line <- u.line; t.below <- u.below;
+      t.col <- u.col; t.row <- u.row; t.goal <- u.goal; t.modified <- true;
+      e.x.undo <- rest
+
 let key (e : editor) (k : P.key) : request =
   let t = e.t and again = e.killing and quitting = e.quitting
-  and h = e.rows - 2 in
+  and h = e.rows - 2 and before = copy e.t and typing = e.x.typing in
+  e.x.typing <- false;
+  (* (each change sets modified: cleared, it says whether this key
+   * made one) *)
+  t.modified <- false;
   e.killing <- false;
   e.quitting <- false;
   e.message <- "";
-  let request = ref Continue and vertical = ref false in
+  let request = ref Continue and vertical = ref false
+  and undone = ref false in
   let lines n = vertical := true; move t n in
   (match e.x.recording with
    | Some l -> e.x.recording <- Some (k :: l)
@@ -402,11 +429,14 @@ let key (e : editor) (k : P.key) : request =
        let prefix = e.prefix in
        e.prefix <- None;
        match prefix, k with
-       (* C-x C-s; C-x C-q and C-x C-c; C-x ( ) e, the macros *)
+       (* C-x C-s; C-x u, also C-_; C-x C-q and C-x C-c; C-x ( ) e, the
+        * macros *)
        | Some (P.Ctrl 'x'), P.Ctrl 's' -> request := Save
+       | Some (P.Ctrl 'x'), P.Char 'u' | None, P.Ctrl '_' ->
+           undo e; undone := true
        | Some (P.Ctrl 'x'), P.Char ('(' | ')' | 'e') -> macro e k
        | Some (P.Ctrl 'x'), P.Ctrl ('q' | 'c') ->
-           if t.modified && not quitting then
+           if before.modified && not quitting then
              (e.quitting <- true;
               e.message <- "Not saved: C-x C-s saves, C-x C-q again quits")
            else request := Quit
@@ -435,8 +465,12 @@ let key (e : editor) (k : P.key) : request =
        | None, P.Ctrl 'g' -> e.message <- "Quit"
        | None, (P.Ctrl 'x' | P.Escape) -> e.prefix <- Some k
        | None, P.Char c when c = '\t' || (c >= ' ' && c < '\127') ->
-           insert t (String.make 1 c)
+           insert t (String.make 1 c); e.x.typing <- true
        | None, _ -> e.message <- "Not a command");
+  (* a change kept for undo, but a character typed after another *)
+  if t.modified && not (e.x.typing && typing) && not !undone then
+    e.x.undo <- before :: e.x.undo;
+  t.modified <- t.modified || before.modified;
   if not !vertical then t.goal <- t.col;
   !request
 

@@ -582,11 +582,9 @@ let exec (caps : < Cap.exec; Cap.stderr; .. >) (argv : string list) : 'a =
 let spawn (caps : < Cap.open_in; Cap.fork; Cap.exec; Cap.stdout;
                     Cap.stderr; .. >) (argv : string list) : TSys.pid option =
   let exists f = TSys.exists caps (Fpath.v f) in
-  match List.find_opt exists (candidates (List.hd argv)) with
-  | None -> None
-  | Some f ->
-      TSys.flush caps;
-      (try TSys.spawn caps (Fpath.v f) argv with Failure _ -> None)
+  let* f = List.find_opt exists (candidates (List.hd argv)) in
+  TSys.flush caps;
+  try TSys.spawn caps (Fpath.v f) argv with Failure _ -> None
 
 (* [launch caps argv] starts the program in a child and returns its pid.
  *

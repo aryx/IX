@@ -21,6 +21,7 @@ val lowercase_ascii : string -> string
 val capitalize_ascii : string -> string
 val trim : string -> string
 val split_on_char : char -> string -> string list
+val escaped : string -> string
 (* starts_with is called without the label: String.starts_with
  * "http://" s *)
 val starts_with : prefix:string -> string -> bool

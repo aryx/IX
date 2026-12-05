@@ -65,6 +65,7 @@ exception Division_by_zero
 
 let failwith s = raise (Failure s)
 let invalid_arg s = raise (Invalid_argument s)
+let string_of_bool b = if b then "true" else "false"
 let print_int n = print_string (string_of_int n)
 let print_endline s = print_string s; print_char '\n'
 let incr r = r := !r + 1

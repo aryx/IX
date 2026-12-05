@@ -88,6 +88,7 @@ val int_of_char : char -> int
 val char_of_int : int -> char
 val ( ^ ) : string -> string -> string
 val string_of_int : int -> string
+val string_of_bool : bool -> string
 val int_of_string_opt : string -> int option
 val int_of_string : string -> int
 val print_string : string -> unit

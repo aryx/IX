@@ -1,7 +1,7 @@
 (* Mlinternal: what the code tiny-ml writes calls, and no program calls
  * by name, as OCaml's Camlinternal* modules (CamlinternalFormat for
- * Printf, CamlinternalLazy for lazy). It names only Stdlib, Char,
- * String, List and Buffer, so that it costs a program nothing else.
+ * Printf, CamlinternalLazy for lazy). It names only Stdlib, String
+ * and List, so that it costs a program nothing else.
  *
  * Printf is not a module here. tiny-ml reads a call to Printf.sprintf,
  * ksprintf or bprintf whose format is written in the call, and turns

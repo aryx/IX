@@ -66,6 +66,22 @@ let trim s =
   let rec last j = if j > 0 && blank (get s (j - 1)) then last (j - 1) else j in
   let i = first 0 in
   sub s i (max 0 (last n - i))
+(* OCaml's: the escapes of a string literal, \ddd for a byte not
+ * printable *)
+let escaped s =
+  let piece c =
+    match c with
+    | '"' -> "\\\"" | '\\' -> "\\\\" | '\n' -> "\\n" | '\t' -> "\\t"
+    | '\r' -> "\\r" | '\b' -> "\\b"
+    | c when c < ' ' || c > '~' ->
+        let k = Char.code c in
+        "\\" ^ string_of_int (k / 100) ^ string_of_int (k / 10 mod 10)
+        ^ string_of_int (k mod 10)
+    | c -> make 1 c in
+  let l = ref [] in
+  iter (fun c -> l := piece c :: !l) s;
+  concat "" (List.rev !l)
+
 let split_on_char c s =
   let rec go j i acc =
     if i < 0 then sub s 0 j :: acc

@@ -95,6 +95,23 @@ implementation's .ml follows the .mli's order.
   became building beside reading and graphing).
 - **A global is fine for a side feature** (a -v flag) when threading
   it would clutter the main path.
+- **tiny-ml's extensions where they read better.** tiny-ml has
+  mini-ml's mlpp extensions (TinyML/Pp.mli lists them), and a tidy may
+  use them (the author, 2026-12-05: "as part of the tidy process
+  document, we can add the possible use of those extensions in tiny/
+  code"):
+  - `[%s "prefix" ^ rest]` in a match's pattern, for a
+    String.index_opt or a String_.cut and the String.subs after it. A
+    name ends at the first occurrence of the literal after it, and
+    `(n : int)` reads a number. 38a38d64 did this in mini-git, and the
+    lines it changed lost 41% of their characters.
+  - `type t = [%mli]` for a type of more than one line whose
+    definition is the same in the .mli, so that it is written once.
+  - tiny-ml and mini-ml read them as they are, but dune needs mlpp in
+    the program's stanza: `(preprocess (action (run %{bin:mini-ml} -pp
+    %{input-file})))` and `(preprocessor_deps (source_tree .))`, as in
+    builder/dune. A stanza that already runs ppx_deriving (TinyShell's,
+    TinyLibMachine's) needs `per_module` to run both.
 - **Every failure the same way.** A library raises Failure with a
   message the user can read (TinyLibSystem unix/'s reason()), not the
   host's exception.

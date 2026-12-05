@@ -196,6 +196,35 @@ does; `replace_bucket` and `remove_bucket` by a loop or a tail call.
 **Workaround** (`kernels/9pi/memory/Fault.ml`'s `set`): `remove` then
 `add`, which resizes.
 
+## 10. A program dies or not by its argv[0]'s length (a bug, arm64)
+
+**What**: bench/interp.ml as it was on 2026-12-05 (a stack machine's
+loop, then an expression tree evaluated and simplified, then
+`Printf.printf "%d\n"`), compiled by ocaml-light's arm64 ocamlopt,
+prints 43389724 or dies of a segmentation fault after about 1.2 s,
+by the length of its argv[0]. Started by `exec -a` with names of 1 to
+160 zeros: 1 to 47 run right, 48 to 71 crash, 72 to 95 run right, 96
+to 119 crash, 120 to 159 run right, 160 crashes. Bands of 24 and more:
+the initial stack's layout, which argv[0] moves, not the name itself.
+The same program by ocaml-light's ocamlc, by OCaml 5's ocamlopt or by
+mini-ml runs right whatever its argv[0]. Either half of the main
+alone, with the Printf, runs right; so does the whole with
+`print_int` in place of the Printf. Probably a read of a stack slot
+never written, or a frame's alignment, that one layout shows; not
+investigated further.
+
+**Reproduction**: [`ocaml_light_argv0.ml`](ocaml_light_argv0.ml), its
+header has the commands.
+
+**Found** 2026-12-05 by `languages/ml/tests/speed.sh`, which runs each
+program by its absolute path (59 characters in the scratchpad): every
+run crashed, and since ocaml-light's ocamlopt was the reference, the
+other compilers' right outputs were marked as differing. A pipe, a
+file or /dev/null as stdout makes no difference.
+
+**Workaround**: bench/interp.ml prints with `print_int` (for tiny-ml,
+which has no Printf), and no longer shows it.
+
 ## Not ocaml-light's, found on the way
 
 - **Ubuntu's armhf libgcc is Thumb-2 for ARMv7**: an ARMv6 cannot run

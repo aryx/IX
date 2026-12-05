@@ -15,15 +15,15 @@
 #   ocaml5-byte   its ocamlc
 #   tiny-ml       tiny-ml, run by tiny-cpu, an emulator: its times are
 #                 not the code's alone (as TinyML_test.sh links it)
-# A program's output (stdout, exit status) is compared with ol-opt's
-# (or the first compiler's that built it); then it runs N times
-# (tiny-ml once), its best time kept. A table of milliseconds: x, not
-# built (the reason in the compiler's log: $W/<compiler>/*.log); !, a
-# time whose output differs (fft's last digits, from another libm); t,
-# past the timeout. Then the
-# summary: each compiler's geometric mean of its time over ol-opt's, on
-# the programs both ran right (how many in brackets). The table is also
-# in $W/speed.txt.
+# A program's output (stdout, exit status) is compared with its .out
+# (or, without one, with the first run that exits with 0, ol-opt's
+# first); then it runs N times (tiny-ml once), its best time kept. A
+# table of milliseconds: x, not built (the reason in the compiler's log:
+# $W/<compiler>/*.log); !, a time whose output differs (fft's last
+# digits, from another libm); t, past the timeout. Then the summary:
+# each compiler's geometric mean of its time over ol-opt's, on the
+# programs both ran right (how many in brackets). The table is also in
+# $W/speed.txt.
 # COMPILERS: the columns, all by default (ol-opt always).
 # usage: speed.sh workdir [prog.ml|dir...]   (default: all)
 #   N=10 TIMEOUT=60 COMPILERS="mini-ml ocaml5-opt" speed.sh /tmp/speed
@@ -39,7 +39,7 @@ progs=("$@")
 [ ${#progs[@]} = 0 ] && progs=($(ls $T/bench/*.ml | grep -v /fib.ml) \
   $T/bench/ocaml-light/*.ml $T/bench/ocaml-light/KB $T/bench/ocaml-light/Lex)
 COMPILERS=${COMPILERS:-mini-ml ol-opt ol-byte ocaml5-opt ocaml5-byte tiny-ml}
-# (ol-opt always, the reference)
+# (ol-opt always: the ratios are over its times)
 [[ " $COMPILERS " == *" ol-opt "* ]] || COMPILERS="ol-opt $COMPILERS"
 want() { [[ " $COMPILERS " == *" $1 "* ]]; }
 
@@ -147,15 +147,18 @@ fmt() {
 }
 declare -A cell us
 for b in ${names[@]}; do
-  want=
+  # the reference: the recorded output (prog.out, as run.sh's), or the
+  # first run that ends with exit 0 (ocaml-light's ocamlopt's can
+  # crash: bugs/ocaml_light.md's item 10)
+  ref=; [ -f $W/src/$b.out ] && ref=$(cat $W/src/$b.out)
   for c in ol-opt $(echo $COMPILERS | tr ' ' '\n' | grep -vx ol-opt); do
     if [ ! -f $W/$c/$b ]; then cell[$c,$b]=x; continue; fi
     # (its stdout: marshalling's seconds are on stderr)
     got=$(cd $W/run && timeout $TIMEOUT $(exe $c $b) $(args $b) \
             < /dev/null 2> /dev/null; echo "exit $?")
     [[ "$got" == *"exit 124" ]] && { cell[$c,$b]=t; continue; }
-    [ -z "$want" ] && want=$got
-    [ "$got" = "$want" ] && mark= || mark='!'
+    [ -z "$ref" ] && [[ "$got" == *"exit 0" ]] && ref=$got
+    [ "$got" = "$ref" ] && mark= || mark='!'
     best=
     for i in $(seq $([ $c = tiny-ml ] && echo 1 || echo $N)); do
       t=$(run_us $c $b)

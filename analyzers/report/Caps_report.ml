@@ -87,7 +87,9 @@ let caps_report (caps : < Cap.stdout; .. >) (p : D.t) : string list =
   let lines =
     List.map
       (fun (f, l, msg) -> if l > 0 then Printf.sprintf "%s:%d: %s" f l msg else Printf.sprintf "%s: %s" f msg)
-      (List.sort compare report) in
+      (List.sort compare
+         (List.filter (fun (f, l, msg) -> not (Allowed.allowed "caps" f l msg))
+            report)) in
   List.iter (fun (l : string) -> Console.print caps (l ^ "\n")) lines;
   (* what is asked for most: where to start *)
   let counts = Hashtbl.create 17 in

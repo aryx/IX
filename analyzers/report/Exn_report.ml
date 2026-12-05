@@ -85,6 +85,14 @@ let exn_report (caps : < Cap.stdout; .. >) (p : D.t) : string list =
   report "from_c" (fun file f e ->
       Printf.sprintf "%s: %s, called from C, may let %s escape" file
         (Ml_report.ml_function f) e);
+  (* (a function by its line: closure(F, Unit, Line)) *)
+  let line_of = Hashtbl.create 101 in
+  List.iter
+    (fun (t : int array) -> Hashtbl.replace line_of (name p t.(0)) (name p t.(2)))
+    (D.tuples (D.relation p "closure" 3));
+  report "no_raise_leaks" (fun file f e ->
+      Printf.sprintf "%s:%s: %s, [@@no_raise], may let %s escape" file
+        (find line_of f "?") (Ml_report.ml_function f) e);
   report "ends_in" (fun file t e ->
       Printf.sprintf "%s:%s: the try in %s, its handler raising, may be reached by %s"
         file (try_line t) (Ml_report.ml_function (find fn t "?")) e);

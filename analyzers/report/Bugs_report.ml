@@ -373,15 +373,18 @@ let bugs_report (caps : < Cap.stdout; .. >) (p : D.t) : string list =
   let order = List.sort_uniq compare order in
   let sharing = List.sort_uniq compare sharing in
   let race = List.sort_uniq compare race and wait = List.sort_uniq compare wait in
+  (* (what an [@@allow] accepts left out, of the counts too) *)
+  let kept = List.filter (fun b -> not (Allowed.allowed_line "bugs" b)) in
   let all =
     List.sort_uniq compare
-      (physeq @ stack @ swallowed @ crash @ int31 @ order @ sharing @ init @ link
-       @ race @ wait @ leak @ unused @ layout @ unordered) in
+      (kept (physeq @ stack @ swallowed @ crash @ int31 @ order @ sharing @ init
+             @ link @ race @ wait @ leak @ unused @ layout @ unordered)) in
   List.iter (fun b -> Console.print caps ("bug? " ^ b ^ "\n")) all;
   (* (the analyses that report, by their number: within 80 columns) *)
   let counts =
     List.filter_map
       (fun ((k, l) : string * string list) ->
+        let l = kept l in
         if l = [] then None else Some (Printf.sprintf "%s %d" k (List.length l)))
       [ ("physeq", physeq); ("stack", stack); ("swallowed", swallowed);
         ("crash", crash); ("int31", int31); ("order", order);

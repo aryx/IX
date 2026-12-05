@@ -1,0 +1,2 @@
+bug? analyzers/tests/bugs/allow/Main.ml:5: swallowed: in Main.run, Sys_error silenced, a constant answered
+1 bugs? (swallowed 1)

@@ -107,8 +107,11 @@ let dead_report (caps : < Cap.stdout; .. >) (p : D.t) (ml : bool) : (string * in
         Some (file, l, Printf.sprintf "used for testing %s in %s" (shown f) (shown g),
               Printf.sprintf "used for testing: %s, [@@for_testing], but %s calls it" (shown f) (shown g)))
       (tuples "used_for_testing" 2) in
-  let all = List.sort_uniq compare (functions @ globals @ stmts @ fields @ constructors) in
-  let for_testing = List.sort_uniq compare for_testing in
+  let kept (f, l, _, msg) = not (Allowed.allowed "dead" f l msg) in
+  let all =
+    List.sort_uniq compare
+      (List.filter kept (functions @ globals @ stmts @ fields @ constructors)) in
+  let for_testing = List.sort_uniq compare (List.filter kept for_testing) in
   List.iter (fun x -> Console.print caps (one x ^ "\n")) (all @ for_testing);
   Console.print caps
     (Printf.sprintf "%d functions dead (%d nothing names), %d only through a pointer; %d globals, %d fields, %d constructors, %d statements\n"

@@ -394,7 +394,8 @@ declares_raise('sys_remove', 'caml_exn_Sys_error').
 **A function's attributes**, each by its name (`let count_for_tests l = ...
 [@@for_testing]`, lib_core's `[@@tailrec]`; mini-ml's parser records them,
 `languages/ml/Annotations.mli`), for `dead.dl`: a `[@@for_testing]` function is a
-root, and a program that calls one is reported:
+root, and a program that calls one is reported; for `exceptions.dl`: a
+`[@@no_raise]` function that may let an exception out is reported:
 
 ```
 annotation('Toy.count_for_tests', 'for_testing').
@@ -583,7 +584,7 @@ unindented ones against.)
 | `points_to/andersen.dl`, `contexts.dl` | `vtype`, `htype`: what a variable may hold |
 | `points_to/contexts.dl` | `var_in`, `global_var`, `in_function`, `init`, `closure`, `curried`, `alloc_in`, `scalar` |
 | `calls.dl` | `closure`, `inner`, `in_function`, `init`, over `call_edge` |
-| `exceptions.dl` | `raise_in`, `raise_of`, `reraises`, `exn_block`, the `try`'s, `catches*`, over `call_edge`, `pt`, `reached` |
+| `exceptions.dl` | `raise_in`, `raise_of`, `reraises`, `exn_block`, the `try`'s, `catches*`, `annotation`, `curried`, over `call_edge`, `pt`, `reached` |
 | `dead.dl` | `defined`, `closure`, `global_def`, `read_global`, `dead_stmt`, `allocator_call`, `runtime_builds`, `annotation`, and mini-analyze's `built_outside` |
 | `capabilities.dl`, `capabilities_types.dl` | `takes_cap`, `declares`, `assign_address`, `global_def` |
 | `bugs/pointers.dl` | `call_direct`, `return`, and `heap`, `local`, `literal`, which mini-analyze makes of the names |

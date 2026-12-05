@@ -115,6 +115,16 @@ let annotate (file : string) (attrs : attribute list) (e : expr) : unit =
       | "zero_alloc" -> Hashtbl.replace Annotations.zero_allocs (marked_function e).espan ()
       | "inline" -> Hashtbl.replace Annotations.inlines (marked_function e).espan ()
       | "unboxed_float" -> Hashtbl.replace Annotations.unboxed_floats e.espan ()
+      (* (what, then at least a word of why) *)
+      | "allow" -> (
+          match a.aargs with
+          | what :: _ :: _ ->
+              let what =
+                if String.ends_with ~suffix:":" what
+                then String.sub what 0 (String.length what - 1)
+                else what in
+              Hashtbl.add Annotations.allows file (e.eloc, a.aloc, what)
+          | _ -> raise Parsing.Parse_error)
       | _ -> ())
     attrs
 

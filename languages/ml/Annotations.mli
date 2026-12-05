@@ -77,8 +77,11 @@ val raises : (string, string) Hashtbl.t
 (* A function's attributes, whatever they are, by their names, for the
  * analyses: mini-analyze's annotation(F, Name) facts. It is keyed by
  * the file and the function's span (mini-analyze parses many files, the
- * same span in each). The one only the analyses read is
- * [@@for_testing] (let fs_free fs = ... [@@for_testing]): a function
+ * same span in each). Two of them only the analyses read. The first is
+ * [@@no_raise] (let parse s = ... [@@no_raise]): no exception leaves
+ * the function. mini-analyze -exn reports one that may, with where it
+ * is raised (analyzers/datalog/exceptions.dl's no_raise_leaks). The
+ * second is [@@for_testing] (let fs_free fs = ... [@@for_testing]): a function
  * only the tests call, which no program may. mini-ml compiles it as any
  * other. mini-analyze -dead takes it as a root, called from the tests
  * it does not read, so it and what it calls are not dead, and reports a
@@ -87,6 +90,22 @@ val raises : (string, string) Hashtbl.t
  * use from code that is not a test; Rust's #[cfg(test)] goes further and
  * leaves the code out of the build. *)
 val functions : (string * Ast.span, string) Hashtbl.t
+
+(* The reports a binding accepts, [@@allow "what: why"], for the
+ * analyses: a report of mini-analyze -caps, -bugs or -dead on a line of
+ * the binding (from its expression's first line to the attribute's) is
+ * left out. What is one word: an analysis (caps, bugs, dead), or the
+ * first word of a report's message, one rule's (swallowed, int31,
+ * stack).
+ * The why is required: the reason it was read and accepted, beside the
+ * code, instead of a line in a recording (analyzers/datalog/tests/).
+ * It is keyed by the file; each binding gives its first line, its last
+ * line, and its what.
+ * others: Java's @SuppressWarnings("unchecked"), Rust's
+ * #[allow(dead_code, reason = "...")] (the reason since 1.81, with
+ * #[expect], which also warns when nothing is left to allow), all on an
+ * item and naming the check. *)
+val allows : (string, int * int * string) Hashtbl.t
 
 (* The names of the item attributes, [@@name ...], that mini-ml knows:
  * the ones above, mlpp's ([@@deriving show], [@@class], [@@instance]),

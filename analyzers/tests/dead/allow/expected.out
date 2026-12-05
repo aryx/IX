@@ -1,0 +1,3 @@
+analyzers/tests/dead/allow/Main.ml:7: dead: Main.unused, nothing names it
+analyzers/tests/dead/allow/Main.ml:14: dead: Main.not_this_one, nothing names it
+3 functions dead (3 nothing names), 0 only through a pointer; 0 globals, 0 fields, 0 constructors, 0 statements

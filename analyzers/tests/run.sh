@@ -7,8 +7,8 @@
 # option (its .c or .ml files one program) against its expected.out,
 # read, not made by another analysis. A directory of bugs/ is a fix's
 # commit: Before.ml the code before it, reported, After.ml after it,
-# not; one of raises/, C and ML, -bugs's check of the externals'
-# [@@raise] against the C.
+# not (but bugs/allow/, [@@allow]'s case); one of raises/, C and ML,
+# -bugs's check of the externals' [@@raise] against the C.
 # usage: analyzers/tests/run.sh [-record]   (dune build first)
 # ANALYZE: the program, if not dune's.
 cd "$(dirname "$0")/../.."

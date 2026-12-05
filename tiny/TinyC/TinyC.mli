@@ -75,7 +75,9 @@
  *   passed by value); enums; void;
  * - globals with initializers (numbers, strings, addresses, and arrays
  *   of them); static, extern, typedef;
- * - functions and prototypes, and calls to variadic functions;
+ * - functions and prototypes, a call checked against its prototype
+ *   (as many arguments, more only after a ...; () is (void), not C89's
+ *   unknown parameters), and calls to variadic functions;
  * - function pointers (C's inside-out declarators, and calls through
  *   any expression, as needed by t6's system call table);
  * - every operator, including op=, ++, --, ?:, casts, sizeof and the

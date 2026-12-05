@@ -65,11 +65,22 @@ printf 'int main(void) {\n  int i;\n  do i++; until (i);\n  return i;\n}\n' > $W
 # before, its name the message, 2026-11-11)
 printf 'int main(void) {\n  return 99999999999999999999999;\n}\n' > $W/err/big.c
 printf 'int x = 0x10000000000000000;\n' > $W/err/hex.c
+# a call not as its prototype says: too few, too many (none after a
+# ..., where more are fine), through a pointer too (taken without a
+# word before, 2026-12-05)
+printf 'int f(int a, int b);\nint main(void) {\n  return f(1);\n}\n' > $W/err/few.c
+printf 'int f(int a, int b);\nint main(void) {\n  return f(1, 2, 3);\n}\n' > $W/err/many.c
+printf 'int f(void);\nint (*p)(void);\nint main(void) {\n  p = f;\n  return p(1);\n}\n' > $W/err/ptr.c
+printf 'int f(int a, ...);\nint main(void) {\n  return f();\n}\n' > $W/err/vfew.c
 for want in "expr.c: line 3: expected an expression" "semi.c: line 3: expected ;" \
             "bad.h: line 3: expected an expression" "macro.c: line 4: expected an expression" \
             "params.c: line 1: expected )" "end.c: line 1: expected )" \
             "do.c: line 3: expected while" "big.c: line 2: bad integer 99999999999999999999999" \
-            "hex.c: line 1: bad integer 0x10000000000000000"; do
+            "hex.c: line 1: bad integer 0x10000000000000000" \
+            "few.c: line 3: not enough function arguments: f" \
+            "many.c: line 3: too many function arguments: f" \
+            "ptr.c: line 5: too many function arguments: a pointer's" \
+            "vfew.c: line 3: not enough function arguments: f"; do
   c=${want%%.*}.c; [ $c = bad.c ] && c=include.c
   got=$(cd $W/err && $TC -o /dev/null $c 2>&1)
   if [ "$got" = "$want" ]; then echo "ok error in $c"; else echo "FAIL error in $c: $got"; failures=$((failures + 1)); fi

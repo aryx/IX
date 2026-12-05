@@ -329,12 +329,24 @@ and type_name () =
   expect ")"; t
 
 (* a call's arguments, after its (: each to its declared parameter's
- * type, else promoted *)
-and call_args ps =
+ * type, else promoted; as many as the prototype says (proto: its
+ * parameters, whether variadic, and the function's name), more only
+ * after its ...; any for a function not declared. () declares no
+ * parameters, as (void), not C89's unknown ones *)
+and call_args (proto : (Types.ty list * bool * string) option) =
   let rec go () =
     let a = Tree.rv (assign_expr ()) in
     if accept "," then a :: go () else (expect ")"; [ a ]) in
   let args = if accept ")" then [] else go () in
+  let ps =
+    match proto with
+    | None -> []
+    | Some (ps, variadic, f) ->
+        let n = List.length args and m = List.length ps in
+        if n < m then Types.error ("not enough function arguments: " ^ f);
+        if n > m && not variadic then
+          Types.error ("too many function arguments: " ^ f);
+        ps in
   List.mapi (fun i (a : Tree.expr) ->
     match List.nth_opt ps i with
     | Some t -> Tree.conv a t
@@ -346,11 +358,11 @@ and postfix e =
       (* a call through a function's address: a pointer, or ( *f ) *)
       ignore (next ());
       let f = Tree.rv e in
-      let rt, ps =
+      let rt, proto =
         match f.t with
-        | Types.Ptr (Types.Func (r, p, _)) -> r, p
+        | Types.Ptr (Types.Func (r, p, v)) -> r, Some (p, v, "a pointer's")
         | _ -> Types.error "not a function" in
-      postfix (Tree.mk (Tree.ApplyPtr (f, call_args ps)) rt)
+      postfix (Tree.mk (Tree.ApplyPtr (f, call_args proto)) rt)
   | Lexer.P "[" ->
       ignore (next ());
       let i = expr () in
@@ -396,11 +408,12 @@ and primary () =
                   | Some { vty = Types.Func _; _ } | None -> true
                   | _ -> false) ->
       ignore (next ());
-      let rt, ps, sym =
+      let rt, proto, sym =
         match (try Some (lookup f) with Error _ -> None) with
-        | Some { vty = Types.Func (r, p, _); where = Tree.Global s } -> r, p, s
-        | _ -> Types.int_t, [], f in
-      Tree.mk (Tree.Apply (sym, call_args ps)) rt
+        | Some { vty = Types.Func (r, p, v); where = Tree.Global s } ->
+            r, Some (p, v, f), s
+        | _ -> Types.int_t, None, f in
+      Tree.mk (Tree.Apply (sym, call_args proto)) rt
   | Lexer.Id x when Hashtbl.mem enums x
               && not (List.exists (fun s -> Hashtbl.mem s x) !scopes
                       || Hashtbl.mem globals x) ->

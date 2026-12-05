@@ -24,19 +24,26 @@ lost). Proposed with them: `plan_bug_analyses.md`'s A16, a division by
 a value that may be 0 (`-exn` says `Division_by_zero` for each of the
 30 programs that divide, exn_tiny.txt).
 
+**Done (2026-12-05):** 1 and 2 (the author: "pretty fundamental to
+have sound compilers"). tiny-cc checks a call's argument count against
+its prototype, with 5c's messages; tiny-ml checks a unit's .mli against
+its .ml (Types.conforms()). t-IX had no mismatch for either (rebuilt
+from nothing: 142 units, 12 C files): dune's OCaml checks its .mli
+already, and its C is small. Left: 3, 4.
+
 Kept as twists, not gaps: tiny-ml's compiled interfaces (M.tmi) and
 its link that leaves out what nothing reaches.
 
 ## Clearly fundamental
 
-1. **tiny-cc: a call's arguments are not checked against the
+1. **(done)** **tiny-cc: a call's arguments are not checked against the
    prototype.** `call_args` (TinyC/Parser.ml) converts each argument
    to its parameter's type with `List.nth_opt` and never compares the
    counts; the variadic flag is ignored. `int f(int, int); f(1);` and
    `f(1, 2, 3)` compile without a word. Checking calls is what ANSI's
    prototypes are for; mini-cc says "too many function arguments"
    (languages/c/Check.ml). About 5-10 lines.
-2. **tiny-ml: a unit's .ml is not checked against its .mli.**
+2. **(done)** **tiny-ml: a unit's .ml is not checked against its .mli.**
    `write_interface` (TinyML.ml) puts the .mli's val types in M.tmi in
    place of the inferred ones, unchecked: an .mli saying `val f : int
    -> string` over an `f` returning an int is accepted, and the units

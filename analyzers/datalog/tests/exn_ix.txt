@@ -76,6 +76,12 @@ apps/office/office: Office.ml: the toplevel may let Not_found escape, raised in 
 apps/office/office: Office.ml: the toplevel may let Stack.Empty escape
 apps/office/office: Office.ml: the toplevel may let Zlib.Corrupt escape
 apps/page/pageview: Pageview.ml: the toplevel may let Zlib.Corrupt escape
+apps/pim/mini-maild: Maild.ml: the toplevel may let Failure escape, raised in Mail.date_to_string, fields, Maild.main
+apps/pim/mini-maild: Maild.ml: the toplevel may let Not_found escape, raised in Maild:fun at line 130
+apps/pim/mini-maild: Maild.ml: the toplevel may let Sys_error escape, raised in Maild.main
+apps/pim/mini-pim: Pim.ml: the toplevel may let Failure escape, raised in Calendar_window.color, Calendar_window:fun at line 487, Cookie:fun at line 48, Entities.reference, Html_tree.start_tag, Html_tree.top, Http.body, weekday, Items.user, Mail.date_to_string, fields, Mail_sync.saved_password, Mail_view:fun at line 179, Money.of_string, Money_window.update, Pim:fun at line 268, Pim.main, Pim_window.long_day, Playground_platform.run_app, Reconcile:fun at line 25, Shape_render_software.rgb_of_color, Smtp.done_with, Smtp.step, Tls12.handshake, Tls13.handle13, Url.parse_authority, Zone:fun at line 202
+apps/pim/mini-pim: Pim.ml: the toplevel may let Not_found escape, raised in name
+apps/pim/mini-pim: Pim.ml: the toplevel may let Sys_error escape, raised in Items.all
 assembler/mini-asm: Main.ml: the toplevel may let Division_by_zero escape
 assembler/mini-asm: Main.ml: the toplevel may let Failure escape, raised in go, Lexer_asm:fun at line 52, lines
 assembler/mini-asm: Main.ml: the toplevel may let Not_found escape, raised in Parser_asm.unary

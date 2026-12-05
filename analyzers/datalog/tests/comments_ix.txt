@@ -7,3 +7,4 @@ browsers/webapi/run/Event_loop.mli:27: comment: Promise.resolve(): no unit Promi
 languages/datalog/Btree.mli:117: comment: [f ...], no val f under it
 languages/datalog/Index.mli:22: comment: [f ...], no val f under it
 languages/datalog/Tree_index.mli:45: comment: [f ...], no val f under it
+languages/smalltalk/vm/St_interp.mli:220: comment: [call ...], no val call under it

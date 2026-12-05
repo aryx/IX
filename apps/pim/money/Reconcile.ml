@@ -15,6 +15,7 @@ type hint =
 
 let sum_of status txns = List.fold_left (fun s (t : Ledger.txn) -> if List.mem t.status status then s + t.amount else s) 0 txns
 let opening txns = sum_of [ Ledger.Reconciled ] txns
+[@@for_testing]
 let cleared txns = sum_of [ Ledger.Reconciled; Ledger.Cleared ] txns
 let difference ~statement txns = statement - cleared txns
 
@@ -66,3 +67,4 @@ let hints ~statement (txns : Ledger.txn list) : hint list =
 
 let finish (txns : Ledger.txn list) : Ledger.txn list =
   List.map (fun (t : Ledger.txn) -> if t.status = Ledger.Cleared then { t with status = Ledger.Reconciled } else t) txns
+[@@for_testing]

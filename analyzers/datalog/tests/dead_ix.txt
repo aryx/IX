@@ -139,6 +139,8 @@ apps/office/richtext/Rich.ml:34: dead: Rich.edit, nothing names it
 apps/office/richtext/Style.ml:14: dead: Style.toggle_strike, nothing names it
 apps/office/sheet/Sheet.ml:253: dead: Sheet.recalculate, nothing names it
 apps/office/sheet/Sheet_view.ml:53: dead: Sheet_view.name_of, nothing names it
+apps/pim/money/Ledger.ml:35: dead: Ledger.sort, nothing names it
+apps/pim/time/Ics.ml:30: dead: Ics.occurrences, nothing names it
 assembler/Asm.ml:183: dead: Asm.invert, nothing names it
 assembler/Asm.ml:188: dead: Asm.cond_bits, nothing names it
 assembler/Asm.ml:216: dead field: s_arch stored in Asm.stored, nothing live reads it
@@ -299,6 +301,8 @@ kernels/9pi/devices/screen/Devdraw.ml:217: dead: Devdraw.refresh, in Devdraw.ini
 kernels/9pi/devices/storage/arm/Emmc.ml: dead global: Emmc.bufread, nothing live names it
 kernels/9pi/devices/storage/arm/Emmc.ml: dead global: Emmc.bufwrite, nothing live names it
 kernels/9pi/devices/storage/arm/Emmc.ml: dead global: Emmc.irpten, nothing live names it
+kernels/9pi/files/Dev.ml:127: dead: Dev.le32, in init but no call goes through the pointer
+kernels/9pi/files/Dev.ml:134: dead: Dev.u31, nothing names it
 kernels/9pi/files/P9_wire.ml:25: never built: Flush.0, matched in P9_wire.encode
 kernels/9pi/lib_graphics/lib_memdraw/Memchan.ml:12: dead field: cmap stored in Memchan.make, nothing live reads it
 kernels/9pi/lib_graphics/ocaml/Kdraw.ml:10: dead: Kdraw:fun at line 10, nothing names it

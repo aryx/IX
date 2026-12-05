@@ -331,3 +331,4 @@ let to_string ~(stamp : moment) (cal : calendar) : string =
     [ line "BEGIN" "VCALENDAR"; line "VERSION" "2.0"; line "PRODID" "-//ocaml-elm-playground//Tiny//EN";
       List.concat_map event cal.events; List.concat_map todo cal.todos; line "END" "VCALENDAR" ]
   |> List.map fold |> List.map (fun l -> l ^ "\r\n") |> String.concat ""
+[@@for_testing]

@@ -18,6 +18,7 @@ let write (txns : Ledger.txn list) : string =
       ]
   in
   String.concat "\n" ("!Type:Bank" :: List.concat_map record txns) ^ "\n"
+[@@for_testing]
 
 (* a record's fields, by their letter *)
 let of_fields (n : int) (fields : (char * string) list) : (Ledger.txn, string) result =

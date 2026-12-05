@@ -71,3 +71,4 @@ let words (c : cents) : string =
   let c = abs c in
   let dollars = if c / 100 = 0 then "zero" else in_words (c / 100) in
   Printf.sprintf "%s%s and %02d/100" (String.uppercase_ascii (String.sub dollars 0 1)) (String_.drop_prefix dollars 1) (c mod 100)
+[@@for_testing]

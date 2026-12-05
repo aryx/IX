@@ -54,8 +54,10 @@ let by_category (txns : txn list) : (string * Money.cents) list =
     (t.category, sum + t.amount) :: List.remove_assoc t.category acc
   in
   List.sort compare (List.fold_left add [] txns)
+[@@for_testing]
 
 let next_check (txns : txn list) : string =
   match List.filter_map (fun (t : txn) -> int_of_string_opt t.num) txns with
   | [] -> "101"
   | nums -> string_of_int (List.fold_left max 0 nums + 1)
+[@@for_testing]

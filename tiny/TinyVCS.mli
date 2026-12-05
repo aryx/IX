@@ -187,7 +187,7 @@ type hash
 type repo
 
 (* [load caps root] reads the repository whose .tvcs is in root. *)
-val load : caps -> Fpath.t -> repo
+val load : < caps; .. > -> Fpath.t -> repo
 
 (* The work tree taken as a tree object, its files written as blobs.
  * Every command that looks at the files starts with it. *)
@@ -213,7 +213,7 @@ val lca : repo -> hash -> hash -> hash option
 
 (* Runs a command (init, commit, log, diff...) in the repository found
  * from the current directory. *)
-val run : caps -> string list -> unit
+val run : < caps; .. > -> string list -> unit
 
 (* The program. -h prints the help. *)
 val main : < caps; .. > -> string array -> Exit.t

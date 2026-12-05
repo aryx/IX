@@ -211,8 +211,10 @@ let path r f = dir r / f
 let read_file = TSys.read_file
 let write_file = TSys.write_file
 
-let load (caps : caps) (root : Fpath.t) : repo =
-  let r = { caps; root; index = Hashtbl.create 1024; fresh = [] } in
+let load (caps : < caps; .. >) (root : Fpath.t) : repo =
+  let r =
+    { caps = (caps :> caps); root; index = Hashtbl.create 1024; fresh = [] }
+  in
   let s = try read_file caps (path r "objects") with Failure _ -> "" in
   let rec go pos =
     if pos < String.length s then
@@ -928,7 +930,8 @@ let clone (caps : caps) src dst =
 (* Command dispatcher *)
 (*****************************************************************************)
 
-let run (caps : caps) (args : string list) : unit =
+let run (caps : < caps; .. >) (args : string list) : unit =
+  let caps = (caps :> caps) in
   match args with
   | [ ("-h" | "--help") ] -> TSys.print caps help
   | [ "init" ] -> init caps (Fpath.v ".")
@@ -958,7 +961,7 @@ let run (caps : caps) (args : string list) : unit =
   | [] -> error "usage: tiny-vcs CMD   (-h: how)"
 
 let main (caps : < caps; .. >) (argv : string array) : Exit.t =
-  try run (caps :> caps) (List.tl (Array.to_list argv)); Exit.OK
+  try run caps (List.tl (Array.to_list argv)); Exit.OK
   with Error m -> Exit.Err m
 
 let () = TSys.main "tiny-vcs" main

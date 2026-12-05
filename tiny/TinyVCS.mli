@@ -183,7 +183,10 @@ type caps =
 type hash
 
 (* A repository opened: its root, the objects of .tvcs/objects in
- * memory, and the objects a command made and has not yet saved. *)
+ * memory, and the objects a command made and has not yet saved. It
+ * also keeps the caps load() was given, in a field: the functions below
+ * that take a repo, such as snapshot() and checkout(), read and write
+ * the work tree and .tvcs with them, so they need no caps argument. *)
 type repo
 
 (* [load caps root] reads the repository whose .tvcs is in root. *)

@@ -361,10 +361,21 @@ let program (caps : < Cap.open_in; Cap.readdir; Cap.cwd; .. >)
         false
     | Ok _ ->
         let local = Hashtbl.create 8 in
+        let modules (text : string) : unit =
+          String.split_on_char '\n' text
+          |> List.iter (fun (l : string) ->
+                 match String.split_on_char ' ' (String.trim l) with
+                 | "module" :: m :: _ -> Hashtbl.replace local m ()
+                 | _ -> ()) in
+        modules text;
+        (* (the modules of a unit it opens are its names too: open
+         * Common's String_) *)
         String.split_on_char '\n' text
         |> List.iter (fun (l : string) ->
                match String.split_on_char ' ' (String.trim l) with
-               | "module" :: m :: _ -> Hashtbl.replace local m ()
+               | "open" :: u :: _ ->
+                   Option.iter (fun ((_, t) : Fpath.t * string) -> modules t)
+                     (look f u [ ".ml" ])
                | _ -> ());
         let missing =
           Hashtbl.fold (fun (n : string) () acc ->

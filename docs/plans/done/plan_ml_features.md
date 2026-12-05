@@ -636,9 +636,16 @@ variable, a guard that calls `f a __vN` and matches `p`, `let`s for
 the body. So `[%s]` is a view whose function mlpp writes from the
 parts; the generic one is about 30 more lines in Pp.
 
-- The function is called twice, as `[%s]`'s cutter is: it must have
-  no effect, and be cheap. A view that reads a file is a mistake the
-  rewrite cannot see.
+- The function is called once, in the guard, which keeps what `p`
+  found in a cell for the body: `let __cN = ref None in` before the
+  `match` (or `try`; a `function` becomes `fun __x -> ... match __x
+  with`), each evaluation of the match a cell of its own, so that a
+  recursive call in the guard does not overwrite it. The author
+  asked: "in %view, is the f called twice? seems like unnecessary";
+  the first version called it twice, as `[%s]`'s cutter was, which now
+  shares the cell too.
+- `f`'s value comes last: `Hashtbl.find_opt tbl` is a view,
+  `List.assoc_opt` (the key first) is not without a `fun`.
 - The payload is an expression, so its pattern is one too: a
   constructor, a tuple, a name, a constant; no `_`, no `|`, no
   `when`. `(Some value)` is both.
@@ -649,8 +656,19 @@ parts; the generic one is about 30 more lines in Pp.
   whose clauses only take apart `f x`'s result and fall through
   otherwise, which a view turns into one clause of the outer match.
 
-**Status:** not begun. After `[%s]` has spread, when the census shows
-the views other than strings.
+**Status:** done (2026-12-05), in mini-ml's mlpp and tiny-ml's Pp,
+with `[%s]`'s rewrite. The author chose it on the example of
+TinyMachine.ml's options:
+
+```ocaml
+| "-seed" :: [%view int_of_string_opt (Some n)] :: rest ->
+    options { o with seed = n } rest
+```
+
+where the code had `when int_of_string_opt n <> None` and the
+number read again in the body. Test: `tests/pp/views.ml`, by OCaml
+(through mlpp), mini-ml and tiny-ml, with a count of `f`'s calls.
+Left: using it in ix (TinyMachine.ml's 11 guards first).
 
 ### 9. Integer ranges, `| 1 .. 12 ->`
 

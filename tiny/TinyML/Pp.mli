@@ -13,8 +13,13 @@
  * - [%s "prefix" ^ rest], anywhere in a clause's pattern: the string
  *   cut by literals and names, (n : int) a number. On the tree: a
  *   variable in the pattern, a guard that cuts it (Mlinternal.cut())
- *   with the clause's guard inside, and the cut again for the body,
- *   since a guard cannot give its names to the body.
+ *   and keeps the names' values in a cell, the clause's guard inside,
+ *   and the body taking them from the cell, since a guard cannot give
+ *   its names to the body.
+ * - [%view f p], anywhere in a clause's pattern: the value given to f,
+ *   f's result matched by p, the next clause tried when it does not
+ *   match; p is written as an expression, f's last argument. As [%s],
+ *   f called once, in the guard.
  *
  * An extension anywhere else (a let's pattern, a function's parameter)
  * is left in the tree, and the type checker refuses it. *)

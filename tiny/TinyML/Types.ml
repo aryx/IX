@@ -146,6 +146,9 @@ let rec pat_type known p : Tree.ty * (string * Tree.ty) list =
       let l = List.map (fun p -> pat_type (Tree.newvar ()) p) ps in
       Tree.TCon ("*", List.map fst l), List.concat_map snd l
   | Tree.PAlias (p, x) -> let t, b = pat_type known p in t, (x, t) :: b
+  (* (an extension Pp did not rewrite: one in a let's pattern) *)
+  | Tree.PExt (n, _, line) ->
+      Lexer.error (Printf.sprintf "line %d: [%%%s]: only in a clause's pattern" line n)
   | Tree.PAnnot (p, te) ->
       let ta = instantiate (Tree.of_texpr (ref []) te) in
       unify ta known;
@@ -213,6 +216,7 @@ let rec norm p =
   | Tree.PVar _ -> Any
   | Tree.PAlias (p, _) -> norm p
   | Tree.PAnnot (p, _) -> norm p
+  | Tree.PExt _ -> Any
   | Tree.PConst c -> Lit c
   | Tree.PCon (c, ps) -> Con (Tree.resolve_con c, List.map norm ps)
   | Tree.PTuple ps -> Con ("*", List.map norm ps)
@@ -365,6 +369,8 @@ let rec infer env e : Tree.ty =
         Lexer.error (Printf.sprintf "the field %s is not mutable" l);
       let r, f = label_type li in
       i := li.idx; unify t r; unify (infer env v) f; Tree.unit_t
+  (* (a payload's, which Pp took out) *)
+  | Tree.Annot (e, _) -> infer env e
   | Tree.Record (fs, order) ->
       (* the record whose labels are exactly these *)
       let names = List.sort compare (List.map fst fs) in

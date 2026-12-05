@@ -16,6 +16,9 @@ type const = CInt of int | CChar of int | CStr of string
 
 type texpr = TE of string * texpr list | TEVar of string
 
+(* a let's: let rec, or not (OCaml's names) *)
+type rec_flag = Nonrecursive | Recursive
+
 (* (p : t): an annotation, which makes a record's type known where its
  * labels are used. A record pattern names some of the fields; once
  * typed, it also knows their indexes and how many fields the record has *)
@@ -23,11 +26,9 @@ type pat = PAny | PVar of string | PConst of const | PCon of string * pat list
   | PTuple of pat list | PAlias of pat * string | POr of pat * pat
   | PAnnot of pat * texpr
   | PRecord of (string * pat) list * int list ref * int ref
+  | PExt of string * expr * int
 
-(* a let's: let rec, or not (OCaml's names) *)
-type rec_flag = Nonrecursive | Recursive
-
-type expr =
+and expr =
   | Const of const
   (* its type where it is used, which a comparison reads *)
   | Var of string * ty ref
@@ -50,6 +51,7 @@ type expr =
   | With of expr * (string * expr) list * int list ref * int ref
   | Dot of expr * string * int ref    (* e.l *)
   | SetDot of expr * string * int ref * expr
+  | Annot of expr * texpr
 
 and case = pat * expr option * expr
 

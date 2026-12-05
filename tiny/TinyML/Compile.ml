@@ -73,6 +73,7 @@ let rec pat_vars = function
   | Tree.PCon (_, ps) -> List.concat_map pat_vars ps
   | Tree.PTuple ps -> List.concat_map pat_vars ps
   | Tree.PRecord (fs, _, _) -> List.concat_map (fun (_, p) -> pat_vars p) fs
+  | Tree.PExt _ -> []
   | Tree.PAlias (p, x) -> x :: pat_vars p
   | Tree.PAnnot (p, _) -> pat_vars p
   | Tree.POr (p, _) -> pat_vars p
@@ -115,6 +116,7 @@ let rec free bound e acc =
       List.fold_left (fun acc (_, e) -> fr e acc) (fr e acc) fs
   | Tree.Dot (e, _, _) -> fr e acc
   | Tree.SetDot (e, _, _, v) -> fr v (fr e acc)
+  | Tree.Annot (e, _) -> fr e acc
 
 (* the free names a closure must hold: those of the enclosing function,
  * among the names free in it *)
@@ -141,6 +143,7 @@ let rec refutable = function
   | Tree.PAnnot (p, _) -> refutable p
   | Tree.PTuple ps -> List.exists refutable ps
   | Tree.PRecord (fs, _, _) -> List.exists (fun (_, p) -> refutable p) fs
+  | Tree.PExt _ -> true
   | Tree.PCon (c, ps) ->
       let ci = Tree.find_con c in
       ci.nconst + ci.nblock > 1
@@ -168,6 +171,7 @@ let rec test acc s p fail =
   | Tree.PVar x -> (x, Loc (Slot s, None)) :: acc
   | Tree.PAlias (p, x) -> test ((x, Loc (Slot s, None)) :: acc) s p fail
   | Tree.PAnnot (p, _) -> test acc s p fail
+  | Tree.PExt _ -> invalid_arg "an extension, which Types refuses"
   | Tree.PConst (Tree.CInt n) ->
     check [ Machine.Imm (Machine.tagged n);
       Machine.Op (Machine.Cmp Machine.Eq) ]; acc
@@ -298,6 +302,7 @@ let rec need (e : Tree.expr) : int =
       max k (!n - 1 + most)
   | Tree.Dot (e, _, _) -> need e
   | Tree.SetDot (e, _, _, v) -> let k = need v in max k (1 + need e)
+  | Tree.Annot (e, _) -> need e
   | Tree.If (c, a, b) -> most [ c; a; b ]
   | Tree.Seq (a, b) -> most [ a; b ]
   | Tree.While (a, b) -> most [ a; b ]
@@ -372,6 +377,7 @@ let rec value env e =
   | Tree.SetDot (e, _, i, v) ->
       value env v; value env e; emit (Machine.SetField !i);
       emit (Machine.Imm (Machine.tagged 0))
+  | Tree.Annot (e, _) -> value env e
   | Tree.App (f, args) -> ignore (app env f args false)
   | Tree.Fun (xs, b) ->
       (match closure env "fun" xs b with

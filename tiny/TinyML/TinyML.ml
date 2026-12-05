@@ -297,6 +297,8 @@ let named_units (text : string) : string list =
   for k = 0 to n - 1 do
     match toks.(k) with
     | Lexer.LID s -> prefix s
+    (* (the code Pp writes for it calls Mlinternal) *)
+    | Lexer.KW "[%s" -> add "Mlinternal"
     | Lexer.UID s ->
         prefix s;
         if k + 1 < n && toks.(k + 1) = Lexer.KW "." then add s;
@@ -530,7 +532,11 @@ let main (caps : < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stdout;
      * values, its globals' count *)
     let compile_file f =
       Tree.unit_name := unit_of f;
-      let items = with_file (fun ch -> Parser.parse (text_of ch)) f in
+      (* (the extensions, Pp's: [%mli] on the tokens, [%s] on the tree) *)
+      let toks = with_file (fun ch -> Lexer.lex (text_of ch)) f in
+      let toks = Pp.mli toks (fun () ->
+        with_file (fun ch -> Lexer.lex (text_of ch)) (Fpath.set_ext ".mli" f)) in
+      let items = Pp.items (Parser.parse toks) in
       let tdefs = Types.type_unit items in
       let defs, n = compile_unit items in
       tdefs, defs, n in

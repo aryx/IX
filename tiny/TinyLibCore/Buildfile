@@ -20,7 +20,7 @@ AR = ${TINY}ar
 # in the archive, and every program links them in that order (Stdlib
 # comes first, because the others call it).
 CORE = Stdlib Char Seq List String Bytes Array Option Fun Int32 Int64 \
-    Filename Buffer Printf Marshal Hashtbl Common Sha1 Fpath Fpath_ \
+    Filename Buffer Printf Mlinternal Marshal Hashtbl Common Sha1 Fpath Fpath_ \
     Exit In_channel Out_channel Chan Logs
 
 stdlib.a: ${CORE:%=%.o}

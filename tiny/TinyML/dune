@@ -4,5 +4,5 @@
  (name TinyML)
  (public_name tiny-ml)
  (package ix)
- (modules TinyML Lexer Tree Formats Parser Types Machine Compile Link)
+ (modules TinyML Lexer Tree Formats Parser Pp Types Machine Compile Link)
  (libraries ix_core fpath caps tiny_lib_system tiny_lib_machine))

@@ -13,6 +13,8 @@ type const = CInt of int | CChar of int | CStr of string
 (* A type as written in the source. *)
 type texpr = TE of string * texpr list | TEVar of string
 
+type rec_flag = Nonrecursive | Recursive
+
 (* PAnnot (p : t) makes a record's type known where its labels are used.
  * PRecord names some fields; typing fills their indexes and the number
  * of fields of the record. *)
@@ -26,10 +28,12 @@ type pat =
   | POr of pat * pat
   | PAnnot of pat * texpr
   | PRecord of (string * pat) list * int list ref * int ref
+  (* [%name payload] and its line, which Pp rewrites: [%s "prefix" ^
+   * rest]. It is the only reason patterns and expressions are one
+   * recursive group: before it, patterns stood on their own *)
+  | PExt of string * expr * int
 
-type rec_flag = Nonrecursive | Recursive
-
-type expr =
+and expr =
   | Const of const
   | Var of string * ty ref            (* its type at this use, which a
                                        * comparison reads *)
@@ -50,6 +54,8 @@ type expr =
       (* { e with l = e' }: the indexes and the number of fields *)
   | Dot of expr * string * int ref    (* e.l *)
   | SetDot of expr * string * int ref * expr
+  | Annot of expr * texpr             (* (e : t), in a payload only:
+                                       * elsewhere the parser drops t *)
 and case = pat * expr option * expr   (* a pattern, a guard, a body *)
 
 (* IExt has a name, a type and a primitive. IAlias is module A = M. *)

@@ -47,7 +47,9 @@ ml_lib $W/lib || { echo "FAIL the library: tiny-ml"; exit 1; }
 # (SLOW: tiny-cpu's seconds for a program, 60; more for tiny-cpu built
 # by mini-ml, whose code is slower: SLOW=300)
 T=$ROOT/languages/ml/tests/tiny
-[ ${#progs[@]} = 0 ] && progs=($T/*.ml)
+# (and string_patterns.ml, mlpp's [%s] in tiny-ml, not among ocaml-light's
+# programs, which has no extensions)
+[ ${#progs[@]} = 0 ] && progs=($T/*.ml $ROOT/tiny/tests/TinyML_tests/string_patterns.ml)
 # a program a job, all at once; its lines in $W/$b.log, printed after,
 # in the programs' order
 one() {
@@ -56,7 +58,7 @@ one() {
   [ $b = gc ] && return
   out=${ml%.ml}.out
   if [ -n "${RECORD:-}" ]; then
-    (cd $W && mkdir -p $b.ref && cp $ml $b.ref/$b.ml && cd $b.ref && ocamlfind ocamlopt -o $b $b.ml 2>/dev/null) || { echo "FAIL $b: ocamlopt"; return; }
+    (cd $W && mkdir -p $b.ref && cp $ml $b.ref/$b.ml && cd $b.ref && ocamlfind ocamlopt -pp "$ROOT/_build/default/languages/ml/Main.exe -pp" -o $b $b.ml 2>/dev/null) || { echo "FAIL $b: ocamlopt"; return; }
     (cd $W/$b.ref && timeout 10 ./$b 2>&1; echo "exit $?") > $out
   fi
   if ! $TML -L $W/lib -o $W/$b.o $ml 2> $W/$b.err; then
@@ -100,6 +102,11 @@ if $TML -L $W/lib -c -o $W/units/Shapes.o $UT/Shapes.ml && $TML -L $W/lib -c -I 
    && $TML -L $W/lib -o $W/units/whole.o $UT/Shapes.ml $UT/Main.ml && link_tm $W/units/whole $L/start.s $L/udivmod.s $W/exit.s $W/units/whole.o $W/main4096.o $LIB_O \
    && [ "$(timeout 60 $CPU $W/units/whole 2>&1; echo "exit $?")" = "$(cat $UT/Main.out)" ]
 then echo "ok units: Shapes and Main compiled apart, and whole, Main.out's output"; else echo "FAIL units"; failures=$((failures + 1)); fi
+# type t = [%mli] (TinyML_tests/mli/: Kinds.ml's types its .mli's)
+MT=$F/mli; mkdir -p $W/mli
+if $TML -L $W/lib -o $W/mli/Kinds.o $MT/Kinds.ml && link_tm $W/mli/kinds $L/start.s $L/udivmod.s $W/exit.s $W/mli/Kinds.o $W/main4096.o $LIB_O \
+   && [ "$(timeout 60 $CPU $W/mli/kinds 2>&1; echo "exit $?")" = "$(cat $MT/Kinds.out)" ]
+then echo "ok [%mli]: a variant, a record, a second name, the .mli's"; else echo "FAIL [%mli]"; failures=$((failures + 1)); fi
 # a .tmi given is not taken: interfaces are -I's
 if [ "$($TML -L $W/lib -c -o $W/units/X.o $W/units/Shapes.tmi $UT/Main.ml 2>&1 | head -1)" = "usage: tiny-ml [-L dir] [-S] [-o out.o] file.ml..." ]
 then echo "ok units: a .tmi given, the usage"; else echo "FAIL units: a .tmi given"; failures=$((failures + 1)); fi

@@ -152,6 +152,12 @@ let lex (s : string) : (token * int) array =
           let j = str (i + 1) in
           add (STR (Buffer.contents b));
           go j
+      (* an extension, [%s ...] or [%mli]: [% and its name one token, its
+       * payload the parser's, as OCaml's *)
+      | '[' when i + 1 < n && s.[i + 1] = '%' ->
+          let j = span (i + 2) in
+          add (KW ("[%" ^ String.sub s (i + 2) (j - i - 2)));
+          go j
       (* an operator, OCaml's: its characters as many as follow (a user's
        * operator as the standard library's: !!, //, @@) *)
       | c when String.contains "!$%&*+-/=>@^|~?<" c ->

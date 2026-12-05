@@ -26,6 +26,10 @@ let fail () =
 let expect t = if not (accept t) then fail ()
 let fresh = ref 0
 
+(* inside an extension's payload, where (e : t) keeps its t (Pp reads
+ * it); elsewhere tiny-ml drops it *)
+let in_payload = ref false
+
 (* the names of types declared as an object's: read and forgotten (ty) *)
 let forgotten : string list ref = ref []
 
@@ -92,9 +96,13 @@ let starts_atom = function
   | Lexer.KW ("(" | "[" | "{" | "begin") -> true
   | Lexer.KW o -> is_prefix o
   | _ -> false
+(* [%name, the lexer's token for an extension *)
+let is_extension k = String.length k > 2 && String.sub k 0 2 = "[%"
+
 let starts_patom = function
   | Lexer.INT _ | Lexer.CHAR _ | Lexer.STR _ | Lexer.LID _ | Lexer.UID _
     | Lexer.KW ("_" | "(" | "[" | "{") -> true
+  | Lexer.KW k -> is_extension k
   | _ -> false
 
 (* expressions: a sequence, then let/match/fun/if, then the operators
@@ -270,8 +278,10 @@ and simple () =
         Tree.var op
         | _ ->
             let e = expr () in
-            if accept (Lexer.KW ":") || accept (Lexer.KW ":>") then
-              ignore (ty ());
+            let e =
+              if accept (Lexer.KW ":") then
+                (let t = ty () in if !in_payload then Tree.Annot (e, t) else e)
+              else (if accept (Lexer.KW ":>") then ignore (ty ()); e) in
             expect (Lexer.KW ")");
             e)
   | Lexer.KW "begin" ->
@@ -380,6 +390,16 @@ and papp () =
 and patom () =
   match peek () with
   | Lexer.LID x -> advance (); Tree.PVar x
+  (* [%name payload], an expression: Pp's *)
+  | Lexer.KW k when is_extension k ->
+      let l = line () in
+      advance ();
+      let outer = !in_payload in
+      in_payload := true;
+      let e = expr () in
+      in_payload := outer;
+      expect (Lexer.KW "]");
+      Tree.PExt (String.sub k 2 (String.length k - 2), e, l)
   | Lexer.KW "_" -> advance (); Tree.PAny
   | Lexer.INT n -> advance (); Tree.PConst (Tree.CInt n)
   | Lexer.CHAR c -> advance (); Tree.PConst (Tree.CChar c)
@@ -736,8 +756,8 @@ let declare_types () =
   go 0 false
 
 (* a file's text, its items, each with its line *)
-let parse (text : string) =
-  toks := Lexer.lex text; pos := 0;
+let parse (tokens : (Lexer.token * int) array) =
+  toks := tokens; pos := 0;
   (* (a unit's aliases its own) *)
   Tree.aliases := [];
   declare_types ();

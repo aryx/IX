@@ -1,0 +1,26 @@
+a primitive, caml_equal
+a unit, Pp
+a unit, a.ml
+other, x.mlfoo
+w, locks rw
+other, w[]x
+a host, host
+a tag
+a tag
+other, <
+a dash alone
+other, --
+other, 
+Pp.ml, line 12
+Pp.ml, not a line
+Pp.ml, not a line
+a, not a line
+none
+(1, -2)
+no pair
+no pair
+[a] to [b]
+[a] to [b -> c]
+no arrow
+[] to []
+exit 0

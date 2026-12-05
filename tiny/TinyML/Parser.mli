@@ -12,8 +12,9 @@ val forgotten : string list ref
 val abbreviations : (string * (string list * Tree.texpr)) list ref
 val abbreviation : string -> Tree.ty list -> Tree.ty option
 
-(* The items, each with its line number. *)
-val parse : string -> (Tree.item * int) list
+(* The items, each with its line number, of a file's tokens (Pp.mli()'s
+ * of Lexer.lex()'s). *)
+val parse : (Lexer.token * int) array -> (Tree.item * int) list
 (* The vals of an .mli; a val inside module N : sig ... end is named
  * N.x. *)
 val mli_types : string -> (string * Tree.ty) list

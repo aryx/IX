@@ -3,11 +3,11 @@ Buffer.o: Bytes.tmi Stdlib.tmi String.tmi Buffer.mli
 Bytes.o: Stdlib.tmi Bytes.mli
 Chan.o: Fpath.tmi Stdlib.tmi Chan.mli
 Char.o: Stdlib.tmi Char.mli
-Common.o: List.tmi Stdlib.tmi Common.mli
+Common.o: List.tmi Stdlib.tmi String.tmi Common.mli
 Exit.o: Stdlib.tmi Exit.mli
 Filename.o: Stdlib.tmi String.tmi Filename.mli
-Fpath_.o: Fpath.tmi List.tmi Stdlib.tmi Fpath_.mli
 Fpath.o: Buffer.tmi List.tmi Stdlib.tmi String.tmi Fpath.mli
+Fpath_.o: Fpath.tmi List.tmi Stdlib.tmi Fpath_.mli
 Fun.o: Stdlib.tmi Fun.mli
 Hashtbl.o: Array.tmi List.tmi Stdlib.tmi Hashtbl.mli
 In_channel.o: Bytes.tmi List.tmi Stdlib.tmi String.tmi In_channel.mli
@@ -16,6 +16,7 @@ Int64.o: Array.tmi Char.tmi Int32.tmi Stdlib.tmi String.tmi Int64.mli
 List.o: Seq.tmi Stdlib.tmi List.mli
 Logs.o: Stdlib.tmi Logs.mli
 Marshal.o: Stdlib.tmi Marshal.mli
+Mlinternal.o: List.tmi Stdlib.tmi String.tmi Mlinternal.mli
 Option.o: Stdlib.tmi Option.mli
 Out_channel.o: Stdlib.tmi Out_channel.mli
 Printf.o: Buffer.tmi Char.tmi Stdlib.tmi String.tmi Printf.mli

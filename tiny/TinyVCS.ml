@@ -12,11 +12,12 @@ open Common
 module TSys = TinyLibSystem
 open Fpath_.Operators
 
-(* -h: how, by examples, each one as it runs *)
+(* The help that -h prints: the commands by example. *)
 let help = {|usage: tiny-vcs CMD [args], in a directory with .tvcs, or below it
 
-git's ideas, the roads after git: no staging (every file tracked but dotfiles
-and .tvcsignore's), every command undoable, a merge's conflicts committed.
+It keeps git's ideas and takes the roads after git: there is no staging
+area (every file is tracked, except dotfiles and what .tvcsignore lists),
+every command can be undone, and a merge commits its conflicts.
 
   tiny-vcs init; echo hello > a.txt
   tiny-vcs status                    A a.txt
@@ -30,17 +31,23 @@ and .tvcsignore's), every command undoable, a merge's conflicts committed.
   tiny-vcs clone ../repo copy; tiny-vcs pull ../repo; tiny-vcs push ../repo
 |}
 
+let usage =
+  "usage: tiny-vcs init|status|diff|commit -m msg|log|branch [b]\n"
+  ^ "  |switch b|merge b|ops|undo|clone src dst|pull src|push dst\n"
+  ^ "  |show path"
+
 
 (*****************************************************************************)
 (* Object types *)
 (*****************************************************************************)
 
-(* an object's name, its digest; 40 hex digits where it is text: in an
- * object, the store, head, and what is printed *)
+(* An object's name is the SHA-1 of its text, written as 40 hex digits
+ * in objects, in the store, in head and in what is printed. *)
 type hash = Sha1.t
 let hex = Sha1.to_hex
 
-(* the text with markers, and the three versions, None for absent. *)
+(* A file that a merge left in conflict: its text with the markers, and
+ * its three versions, None where the file did not exist. *)
 type conflict = {
   text : hash;
   base : hash option;
@@ -54,10 +61,9 @@ type entry =
   | Dir of hash
   | Conflict of conflict
 
-(* a directory: its entries by name, sorted *)
+(* A directory: its entries by name, sorted. *)
 type tree = (string * entry) list
 
-(* a branch's name *)
 type branch = string
 
 type commit = {
@@ -111,7 +117,7 @@ let encode = function
           (List.map (fun (b, h) -> Printf.sprintf "branch %s %s\n" (hex h) b)
              o.branches)
 
-(* "key value" lines, until a blank line; the rest *)
+(* The "key value" lines of s up to a blank line, and the rest of s. *)
 let headers s =
   let rec go pos acc =
     match String.index_from_opt s pos '\n' with
@@ -178,13 +184,13 @@ let decode s =
 (* The store: one append-only file, and head *)
 (*****************************************************************************)
 
-(* .tvcs/objects: "HASH LENGTH\n" and that many bytes, the object's
- * text, each object once; read whole at open, the index in memory. It
- * is not compressed: Zlib would be 300 lines more for tiny-ml to
- * compile and tiny-kernel to load. *)
+(* .tvcs/objects holds each object once, as "HASH LENGTH\n" and that
+ * many bytes, its text. load() reads it whole into an index. It is not
+ * compressed: Zlib would be 300 lines more for tiny-ml to compile and
+ * tiny-kernel to load. *)
 
-(* the capabilities a command needs: a repository is opened with them
- * and keeps them, for its files; output is printed with them *)
+(* The capabilities a command needs. A repository keeps them to access
+ * its files, and output is printed with them. *)
 type caps =
   < Cap.open_in; Cap.open_out; Cap.stdout; Cap.env; Cap.cwd; Cap.readdir;
     Cap.clock >
@@ -193,10 +199,10 @@ type repo = {
   caps : caps;
   root : Fpath.t;
   index : (hash, string) Hashtbl.t;
-  (* The objects that a command has made (put) or copied from another
-   * repository (copy, for push and pull) and that are not yet in
+  (* The objects that a command has made (put()) or copied from another
+   * repository (copy(), for push and pull) and that are not yet in
    * .tvcs/objects, the last one first. They are already in index, so
-   * the command can read them back. save appends them to the file in
+   * the command can read them back. save() appends them to the file in
    * the order they were made and then empties the list, so the file
    * only ever grows and each object is written once. An object that is
    * already in index is never added here. *)
@@ -252,11 +258,11 @@ let commit r h =
 let op_at r h =
   match get r h with Op o -> o | _ -> error (hex h ^ ": not an operation")
 
-(* the new objects appended, then head replaced: a crash between
- * leaves head naming the old state, whole *)
+(* [save r o] appends the new objects, then makes head name o: a crash
+ * in between leaves head naming the old state, whole. *)
 let save r (o : op) : unit =
   let h = put r (Op o) in
-  (* (closed, so written, before head is) *)
+  (* The file is closed, so written, before head is replaced. *)
   (path r "objects") |> TSys.with_open_append r.caps (fun (c : Chan.o) ->
       Out_channel.output_string c.oc
         (r.fresh |> List.rev |> List.map (fun (h, z) ->
@@ -276,15 +282,15 @@ let state (r : repo) : op = op_at r (head r)
 let getenv_opt (caps : < Cap.env; .. >) v =
   List.assoc_opt v (TSys.environment caps)
 
-(* the date: TSys.time's, or TINYVCS_DATE's, a test's, in the same
- * seconds since 2000 (a 31-bit int of tiny-ml's until 2034) *)
+(* The date: TinyLibSystem.time()'s, or TINYVCS_DATE's for the tests, in
+ * seconds since 2000 (a 31-bit int of tiny-ml until 2034). *)
 let now caps =
   match getenv_opt caps "TINYVCS_DATE" with
   | Some d -> int_of_string d
   | None -> TSys.time caps
 
-(* a new state: the branches changed, the current branch too for
- * record_at, the rest kept *)
+(* [record_at r current what branches] saves a new operation after
+ * head; record() keeps the current branch. *)
 let record_at r current what branches =
   save r { prev = Some (head r); odate = now r.caps; what; current; branches }
 
@@ -311,8 +317,7 @@ let ignored caps (root : Fpath.t) : (string -> bool) =
          | [%s "*" ^ ext] when ext <> "" -> Filename.check_suffix name ext
          | p -> p = name) pats
 
-(* the work tree as a tree, its blobs written; a conflicted file whose
- * text still has the markers stays a conflict *)
+(* A conflicted file whose text still has the markers stays a conflict. *)
 let snapshot (r : repo) : hash =
   let ign = ignored r.caps r.root in
   let old = match tip r with Some c -> Some (commit r c).tree | None -> None in
@@ -346,16 +351,14 @@ let snapshot (r : repo) : hash =
     es in
   put r (Tree (go r.root (match old with Some t -> tree r t | None -> [])))
 
-(* the work tree made a tree's: what the old one had and the new lacks
- * removed, what differs written *)
 let checkout r (old : hash option) (nw : hash) : unit =
   let rec rm_rf p =
     if TSys.is_directory r.caps p then
       List.iter (fun f -> rm_rf (p / f)) (TSys.readdir r.caps p);
     TSys.remove r.caps p
   in
-  (* a function, not an or-pattern with variables, which tiny-ml does
-   * not read *)
+  (* A function, not an or-pattern with variables, which tiny-ml does
+   * not read. *)
   let write p h x =
     if TSys.exists r.caps p && TSys.is_directory r.caps p then rm_rf p;
     write_file r.caps p (blob r h);
@@ -399,7 +402,7 @@ let content (e : entry option) : hash option =
 let text_of (r : repo) (e : entry option) : string =
   match content e with Some h -> blob r h | None -> ""
 
-(* the files of two trees that differ: path, before, after *)
+(* The files that differ between two trees: path, before, after. *)
 let rec changes r prefix (a : tree) (b : tree) =
   let names = List.sort_uniq compare (List.map fst a @ List.map fst b) in
   List.concat_map (fun name ->
@@ -419,7 +422,7 @@ let tree_of_commit r = function Some c -> tree r (commit r c).tree | None -> []
 (* Diff and merge *)
 (*****************************************************************************)
 
-(* the lines, each with its newline; the last may lack one *)
+(* The lines of s, each with its newline; the last may lack one. *)
 let lines s =
   let n = String.length s in
   let rec go pos acc =
@@ -431,12 +434,12 @@ let lines s =
 
 let ends_nl l = l <> "" && l.[String.length l - 1] = '\n'
 
-(* a line printed after its prefix, the missing newline said *)
+(* A line after its prefix, with a note when it lacks its newline. *)
 let line prefix l =
   if ends_nl l then prefix ^ l
   else prefix ^ l ^ "\n\\ No newline at end of file\n"
 
-(* Myers: the shortest edit script, as the matched pairs (i, j) *)
+(* Myers' algorithm: the shortest edit script, as the pairs (i, j) kept. *)
 let matches (a : string array) (b : string array) =
   let n = Array.length a and m = Array.length b in
   let max = n + m in
@@ -459,7 +462,7 @@ let matches (a : string array) (b : string array) =
       end in
     match diag (-d) with Some d -> d | None -> step (d + 1) in
   let d = if max = 0 then 0 else step 0 in
-  (* back from (n, m) through the saved rows *)
+  (* Back from (n, m) through the saved rows. *)
   let pairs = ref [] and x = ref n and y = ref m in
   !trace |> List.iteri (fun i vd ->
     let d = d - i in
@@ -476,12 +479,11 @@ let matches (a : string array) (b : string array) =
     if d > 0 then (x := px; y := py));
   !pairs
 
-(* unified diff, 3 lines of context *)
 let unified (path_a : Fpath.t) (path_b : Fpath.t) (a : string) (b : string)
     : string =
   let a = lines a and b = lines b in
   let ms = Array.of_list (matches a b) in
-  (* the edits: runs between matches *)
+  (* The edits are the runs of lines between matches. *)
   let hunks = ref [] and pa = ref 0 and pb = ref 0 in
   Array.iter (fun (i, j) ->
     if i > !pa || j > !pb then hunks := (!pa, i, !pb, j) :: !hunks;
@@ -493,7 +495,7 @@ let unified (path_a : Fpath.t) (path_b : Fpath.t) (a : string) (b : string)
   else begin
     let buf = Buffer.create 256 in
     Printf.bprintf buf "--- %s\n+++ %s\n" !!path_a !!path_b;
-    (* edits whose contexts touch go in one hunk *)
+    (* Edits whose contexts touch go in one hunk. *)
     let rec groups = function
       | [] -> []
       | e :: rest ->
@@ -597,7 +599,7 @@ let merge3 base ours theirs =
   merge_from m 0 0 0;
   Buffer.contents m.out, m.conflict
 
-(* the ancestors of a commit, itself included *)
+(* The ancestors of a commit, itself included. *)
 let ancestors r h =
   let seen = Hashtbl.create 64 in
   let rec go h =
@@ -608,8 +610,8 @@ let ancestors r h =
   go h;
   seen
 
-(* a best common ancestor: common, and no other common one below it;
- * the smallest hash of several, to be deterministic *)
+(* A best common ancestor is common to both, and no other common one is
+ * below it. Of several, the smallest hash, to be deterministic. *)
 let lca r a b =
   let aa = ancestors r a and ab = ancestors r b in
   let common =
@@ -627,7 +629,7 @@ let lca r a b =
   | h :: _ -> Some h
   | [] -> None
 
-(* three trees merged entry by entry; the conflicts' paths *)
+(* Three trees merged entry by entry, and the paths of the conflicts. *)
 let rec merge_trees r base ours theirs prefix =
   let names =
     List.sort_uniq compare
@@ -648,7 +650,7 @@ let rec merge_trees r base ours theirs prefix =
           conflicts := !conflicts @ cs;
           if es = [] then None else Some (name, Dir (put r (Tree es)))
       | (Some (Dir _), _ | _, Some (Dir _)) ->
-          (* a file against a directory: ours kept *)
+          (* A file against a directory: ours is kept. *)
           conflicts := !conflicts @ [ p ];
           Option.map (fun e -> name, e) o
       | _ ->
@@ -672,7 +674,7 @@ let rec merge_trees r base ours theirs prefix =
 (* Remotes: directories *)
 (*****************************************************************************)
 
-(* the objects a commit reaches that [dst] lacks, copied *)
+(* [copy src dst h] copies the objects that h reaches and dst lacks. *)
 let rec copy (src : repo) (dst : repo) (h : hash) : unit =
   if not (Hashtbl.mem dst.index h) then begin
     add dst h (Hashtbl.find src.index h);
@@ -695,8 +697,8 @@ let rec copy (src : repo) (dst : repo) (h : hash) : unit =
 let short h = String.sub (hex h) 0 10
 let first_line = function [%s l ^ "\n" ^ _rest] -> l | s -> s
 
-(* (up by the text: Fpath.parent would end the root with a /, which
- * push records) *)
+(* It goes up by the path's text: Fpath.parent() would end the root
+ * with a /, which push records. *)
 let find_root (caps : < Cap.open_in; Cap.cwd; .. >) : Fpath.t =
   let rec up d =
     if TSys.exists caps (Fpath.v d / ".tvcs" / "head") then Fpath.v d
@@ -708,7 +710,7 @@ let find_root (caps : < Cap.open_in; Cap.cwd; .. >) : Fpath.t =
 let author caps =
   getenv_opt caps "TINYVCS_AUTHOR" ||| (getenv_opt caps "USER" ||| "nobody")
 
-(* the branches, the current one moved to c *)
+(* The branches, with the current one moved to c. *)
 let moved (s : op) (c : hash) : (branch * hash) list =
   (s.current, c) :: List.remove_assoc s.current s.branches
 
@@ -721,7 +723,7 @@ let branch_or_fail (s : op) b =
 
 let say r s = TSys.print r.caps s
 
-(* the work tree's snapshot must be the tip's, for a switch or a merge *)
+(* The work tree must be the tip's before a switch, a merge or a pull. *)
 let clean r =
   let snap = snapshot r in
   let tipt =
@@ -733,11 +735,11 @@ let clean r =
 (* The commands *)
 (*****************************************************************************)
 
-(* The commands: each a function of the repository (and its state, the
- * current operation, for those that change it), what it prints on
- * stdout; run dispatches *)
+(* Each command is a function of the repository (and of its state, the
+ * current operation, for those that change it) that prints on stdout.
+ * run() dispatches. *)
 
-(* tiny-vcs init *)
+(* init makes an empty repository in dir. *)
 let init (caps : caps) (dir : Fpath.t) : unit =
   if TSys.exists caps (dir / ".tvcs") then error (!!dir ^ "/.tvcs exists");
   TSys.mkdir caps (dir / ".tvcs");
@@ -745,8 +747,8 @@ let init (caps : caps) (dir : Fpath.t) : unit =
   save r { prev = None; odate = now caps; what = "init"; current = "master";
            branches = [] }
 
-(* tiny-vcs status: the files changed since the tip, then the conflicts
- * committed and not yet resolved *)
+(* status prints the files changed since the tip, then the conflicts
+ * committed and not yet resolved. *)
 let status r =
   let snap = snapshot r in
   List.iter (fun (p, a, b) ->
@@ -765,8 +767,8 @@ let status r =
   List.iter (fun p -> say r (Printf.sprintf "C %s\n" p))
     (conflicts "" (tree r snap))
 
-(* the work tree against the tip, or against a commit, or two commits
- * against each other (a commit typed, its 40 digits) *)
+(* diff compares the work tree with the tip or with a commit, or two
+ * commits with each other; a commit is typed as its 40 digits. *)
 let diff r commits =
   let tree_at c =
     let h = try Sha1.of_hex c
@@ -783,7 +785,7 @@ let diff r commits =
              (text_of r x) (text_of r y)))
     (changes r "" a b)
 
-(* the work tree's snapshot, committed on the current branch *)
+(* commit commits the work tree's snapshot on the current branch. *)
 let new_commit r (s : op) msg =
   let snap = snapshot r in
   (match tip r with
@@ -797,9 +799,9 @@ let new_commit r (s : op) msg =
   record r ("commit " ^ short c) (moved s c);
   say r (s.current ^ ": " ^ hex c ^ "\n")
 
-(* tiny-vcs log: newest first, each commit once; the same dates (commits
- * within a second, or TINYVCS_DATE's) in the order reached, breadth
- * first *)
+(* log prints the commits newest first, each once. Commits of the same
+ * date (within a second, or TINYVCS_DATE's) come in the order reached,
+ * breadth first. *)
 let log r =
   let seen = Hashtbl.create 64 in
   let rec go = function
@@ -823,7 +825,7 @@ let list_branches r (s : op) =
     say r ((if b = s.current then "*" else " ") ^ " " ^ b ^ " " ^ short h
            ^ "\n")) s.branches
 
-(* a branch at the tip *)
+(* branch b makes a branch at the tip. *)
 let new_branch r (s : op) b =
   if List.mem_assoc b s.branches then
     error (Printf.sprintf "branch %s exists" b);
@@ -836,9 +838,9 @@ let switch r (s : op) b =
     (commit r h).tree;
   record_at r b ("switch " ^ b) s.branches
 
-(* a branch merged into the current one: nothing when it is an
- * ancestor, a fast-forward when it descends from the tip, else a merge
- * commit, its conflicts committed *)
+(* merge b merges the branch b into the current one: nothing when b is
+ * an ancestor, a fast-forward when b descends from the tip, otherwise a
+ * merge commit, with its conflicts committed. *)
 let merge r (s : op) b =
   clean r;
   let theirs = branch_or_fail s b and ours = tip_or_fail r in
@@ -865,7 +867,7 @@ let merge r (s : op) b =
       List.iter (fun p -> say r (Printf.sprintf "conflict: %s\n" p)) conflicts;
       say r (s.current ^ ": " ^ hex c ^ "\n")
 
-(* the operations, newest first *)
+(* ops prints the operations, newest first. *)
 let ops r =
   let rec go h =
     let o = op_at r h in
@@ -873,7 +875,8 @@ let ops r =
     Option.iter go o.prev in
   go (head r)
 
-(* twist: back to the state before; the work tree follows when clean *)
+(* undo goes back to the state before the last operation; the work tree
+ * follows when it is clean. *)
 let undo r (s : op) =
   let prev = match s.prev with Some p -> p | None -> error "nothing to undo" in
   let before = op_at r prev in
@@ -886,8 +889,8 @@ let undo r (s : op) =
   record_at r before.current ("undo " ^ s.what) before.branches;
   say r (Printf.sprintf "undid: %s\n" s.what)
 
-(* tiny-vcs clone
- * a repository copied: its branches' objects, its state, its tip's files *)
+(* clone copies a repository: its branches' objects, its state and its
+ * tip's files. *)
 let clone (caps : caps) src dst =
   let s = load caps (Fpath.v src) in
   let st = state s in
@@ -898,8 +901,8 @@ let clone (caps : caps) src dst =
   record_at r st.current ("clone " ^ src) st.branches;
   Option.iter (fun c -> checkout r None (commit r c).tree) (tip r)
 
-(* the current branch from another repository: fast-forwarded, or, when
- * the two diverged, kept as pulled/branch, to merge *)
+(* pull brings the current branch from another repository, fast-forwarded
+ * or, when the two diverged, kept as pulled/branch to merge. *)
 let pull r (s : op) src =
   clean r;
   let sr = load r.caps (Fpath.v src) in
@@ -927,7 +930,7 @@ let pull r (s : op) src =
              (("pulled/" ^ s.current, theirs) :: s.branches);
            say r (Printf.sprintf "diverged: merge pulled/%s\n" s.current))
 
-(* the current branch to another repository, a fast-forward only *)
+(* push sends the current branch to another repository, fast-forward only. *)
 let push r (s : op) dst =
   let dr = load r.caps (Fpath.v dst) in
   let ds = state dr and ours = tip_or_fail r in
@@ -940,7 +943,7 @@ let push r (s : op) dst =
     ((s.current, ours) :: List.remove_assoc s.current ds.branches);
   say r (s.current ^ ": " ^ short ours ^ "\n")
 
-(* tiny-vcs show: a file of the tip *)
+(* show prints a file of the tip. *)
 let show r path =
   let rec find es = function
     | [ n ] ->
@@ -983,9 +986,7 @@ let run (caps : < caps; .. >) (args : string list) : unit =
       | "push", [ dst ] -> push r s dst
       | "show", [ path ] -> show r path
       | _ ->
-          error ("usage: tiny-vcs init|status|diff|commit -m msg|log|branch [b]\n"
-                 ^ "  |switch b|merge b|ops|undo|clone src dst|pull src|push dst\n"
-                 ^ "  |show path"))
+          error usage)
   | [] -> error "usage: tiny-vcs CMD   (-h: how)"
 
 let main (caps : < caps; .. >) (argv : string array) : Exit.t =

@@ -99,7 +99,9 @@ let interrupts sources =
       if c = -2 then KIO.typed_end := true
       else if c = 3 && not (KIO.raw_on ()) then
         (KIO.typed := "";
-         List.iter (fun q -> if q.pid <> 1 then KCalls.kill q) !procs;
+         List.iter (fun q ->
+           if q.pid = !KIO.catcher then KIO.noted := true
+           else if q.pid <> 1 then KCalls.kill q) !procs;
          KMachine.puts "\n";
          take ())
       else if c <> -1 then

@@ -60,6 +60,7 @@ external u_write : int -> string -> int = "u_write"
 external u_read : int -> int -> string = "u_read"
 external u_ready : int array -> int -> int -> int = "u_ready"
 external u_rawcons : int -> int = "u_rawcons"
+external u_interrupted : unit -> int = "u_interrupted"
 external u_flush : unit -> unit = "u_flush"
 external u_dup : int -> int = "u_dup"
 external u_pipe : unit -> int = "u_pipe"
@@ -292,7 +293,8 @@ let rec read_line caps =
 
 let stdin _caps : Chan.i = { ic = in_channel_of_descr n_stdin; origin = Stdin }
 let isatty _caps = true
-let ignore_interrupt _caps = ()
+let catch_interrupt _caps = ignore (u_interrupted ())
+let interrupted _caps = u_interrupted () = 1
 let raw_console _caps raw = ignore (u_rawcons (if raw then 1 else 0))
 
 (*****************************************************************************)

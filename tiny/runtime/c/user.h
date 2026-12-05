@@ -58,6 +58,9 @@ int kill(int pid);
 // the console raw for this process while it lives (on 1), or not (0):
 // its ^C is then a byte read, not the kill above (emacs's C-x C-c)
 int rawcons(int on);
+// from now on, ^C at the console tells this process rather than killing
+// it: whether one was typed since the last call (tiny-shell's prompt)
+int interrupted(void);
 // a descriptor on a process, for its tracer (debug, trace): a write is
 // a command (b addr, d addr, r, m addr n, w addr v, y, n, c, s), a read
 // a line, its answer or where the process stopped (TinyKernel.ml's

@@ -19,6 +19,12 @@ let raw = ref 0
 let raw_on () =
   List.exists (fun q -> q.pid = !raw) !procs
 
+(* the process told of ^C (interrupted), or 0: its shell's loop stopped,
+ * where ^C killed it with what it ran; whether one was typed since its
+ * last call *)
+let catcher = ref 0
+let noted = ref false
+
 let read f a n =
   match f with
   | KFiles.Link l ->

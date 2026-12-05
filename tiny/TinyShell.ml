@@ -85,6 +85,9 @@ type value = string list
  * names) *)
 exception Exits of string
 
+(* ^C at the prompt: what runs is given up, back to the prompt *)
+exception Interrupted
+
 (* What running a command asks for. The functions that need more say
  * so after it: < caps; Cap.stdin; .. >. *)
 type caps =
@@ -515,6 +518,19 @@ let check (e : bool) : unit =
     if !eflag && e then raise (Exits s)
   end
 
+(* ^C at the prompt (interactive's): typed (TinyLibSystem.interrupted(),
+ * which interactive() sets, where the capability is), or a child that a
+ * signal ended (interrupted). A loop or a ; then goes no further
+ * (stop), where it went on to the next command, and a loop of builtins
+ * never ended. A script is ended by ^C itself, as rc's *)
+let prompting = ref false
+let interrupted = ref false
+let typed : (unit -> bool) ref = ref (fun () -> false)
+
+let stop () =
+  if !prompting && (!typed () || !interrupted) then
+    (interrupted := false; raise Interrupted)
+
 (* how the shell, or a child, exits with a status *)
 let ending (s : TSys.status) : Exit.t =
   match code s with 0 -> Exit.OK | n -> Exit.Code n
@@ -528,8 +544,10 @@ let ending (s : TSys.status) : Exit.t =
 let wait (caps : < Cap.wait; Cap.stderr; .. >) (pid : TSys.pid)
     : TSys.status =
   let s = TSys.wait caps pid in
-  if String.starts_with "signal" s then
+  if String.starts_with "signal" s then begin
     TSys.eprint caps (string_of_int pid ^ ": " ^ s ^ "\n");
+    interrupted := true
+  end;
   s
 
 let die (caps : < Cap.stderr; .. >) (m : string) : TSys.status =
@@ -712,7 +730,7 @@ let rec run (caps : < caps; .. >) (e : bool) (c : cmd) : unit =
       with_fds caps (redirs caps rs) (fun () -> command caps Waited argv);
       check e
   | Empty -> ()
-  | Seq (a, b) -> run a; run b
+  | Seq (a, b) -> run a; stop (); run b
   | Async c ->
       let pid = fork caps (fun () -> child caps e c) in
       background := pid :: !background;
@@ -723,10 +741,10 @@ let rec run (caps : < caps; .. >) (e : bool) (c : cmd) : unit =
   | If (c, body) -> cond c; if truth (status ()) then run body
   | While (c, body) ->
       let rec loop () =
-        cond c; if truth (status ()) then (run body; loop ()) in
+        stop (); cond c; if truth (status ()) then (run body; loop ()) in
       loop ()
   | For (x, list, body) ->
-      List.iter (fun v -> set x [ v ]; run body) (words list)
+      List.iter (fun v -> stop (); set x [ v ]; run body) (words list)
   | Fn (f, body) -> Hashtbl.replace fns f body
   | Assign (x, v, None) -> set x (words v)
   | Assign (x, v, Some c) -> local x (words v) (fun () -> run c)
@@ -866,9 +884,12 @@ let source (caps : < caps; .. >) (text : string) : unit =
 (* Runs the commands typed at a terminal, each one once it is complete.
  * A line that leaves the parser at the end of the text, inside a brace
  * or a quote, is continued on the next line, prompted by a tab. An
- * interrupt is only for the program running. *)
+ * interrupt ends the program running, and the shell gives up the rest
+ * of the command (stop), as rc. *)
 let interactive (caps : < caps; Cap.stdin; Cap.signal; .. >) =
-  TSys.ignore_interrupt caps;
+  TSys.catch_interrupt caps;
+  typed := (fun () -> TSys.interrupted caps);
+  prompting := true;
   let buf = Buffer.create 80 in
   let rec loop () =
     TSys.flush caps;
@@ -890,8 +911,10 @@ let interactive (caps : < caps; Cap.stdin; Cap.signal; .. >) =
          with
          | Some c ->
              Buffer.clear buf;
+             interrupted := false; ignore (!typed ());
              (try run caps true c
               with
+              | Interrupted -> ()
               | Error m -> set_status (die caps m)
               | Failure m -> set_status (die caps m))
          | None -> ());

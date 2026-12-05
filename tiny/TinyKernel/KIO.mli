@@ -30,6 +30,12 @@ val typed_end : bool ref
 val raw : int ref
 val raw_on : unit -> bool
 
+(* [catcher] is the pid that asked to be told of ^C (interrupted), not
+ * killed by it, or 0; [noted], whether one was typed since its last
+ * call. *)
+val catcher : int ref
+val noted : bool ref
+
 (* [read f a n] reads up to n bytes to the kernel's address a. *)
 val read : KFiles.file -> int -> int -> int option
 

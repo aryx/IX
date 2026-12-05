@@ -7,6 +7,8 @@
 # TinyLibCore's / and mod raise Division_by_zero, as OCaml's: the 30
 # programs with a division say it, recorded unread (most divide by a
 # constant: plan_bug_analyses.md's A16 is to tell them apart).
+# TinyShell.Interrupted (2026-12-05): raised by stop() only at the
+# prompt, where interactive() catches it; the rules see no such guard.
 TinyKernel/kernel: KDevices.ml: the toplevel may let Division_by_zero escape
 TinyKernel/kernel: KMachine.ml: the toplevel may let Division_by_zero escape
 TinyKernel/kernel: KMemory.ml: the toplevel may let Division_by_zero escape
@@ -47,6 +49,7 @@ tiny/TinyMachine/TinyMachine: TinyMachine.ml: the toplevel may let Unix.Unix_err
 tiny/TinyMachine/TinyMachineFetch: TinyMachineFetch.ml: the toplevel may let Zlib.Corrupt escape
 tiny/TinyMachine/TinyMachineWindow: TinyMachineWindow.ml: the toplevel may let Failure escape, raised in TinyMachineWindow:fun at line 9
 tiny/TinyShell: TinyShell.ml: the toplevel may let Not_found escape, raised in TinyShell.pipeline, TinyShell:fun at line 801
+tiny/TinyShell: TinyShell.ml: the toplevel may let TinyShell.Interrupted escape
 tiny/TinyVCS: TinyVCS.ml: the toplevel may let Not_found escape, raised in TinyVCS.copy
 trace: trace.ml: the toplevel may let Division_by_zero escape
 troff: troff.ml: the toplevel may let Division_by_zero escape

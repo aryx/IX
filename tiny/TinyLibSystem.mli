@@ -157,9 +157,12 @@ val stdin : < Cap.stdin; .. > -> Chan.i
  * console is its one terminal. *)
 val isatty : < Cap.stdin; .. > -> bool
 
-(* From now on, a typed interrupt goes to the program being run, not to
- * this one. *)
-val ignore_interrupt : < Cap.signal; .. > -> unit
+(* From now on, a typed interrupt ends the program being run, not this
+ * one, which is only told (a shell at its prompt, which stops its
+ * loop): interrupted() says whether one came since its last call. On
+ * tiny-kernel, its call interrupted. *)
+val catch_interrupt : < Cap.signal; .. > -> unit
+val interrupted : < Cap.signal; .. > -> bool
 
 (* In raw mode each key comes as it is typed, and ^C is a key, not an
  * interrupt, which is what an editor or a game wants. *)

@@ -37,6 +37,7 @@ tiny/TinyLibSystem/tinykernel/TinyLibSystem.ml:229: TinyLibSystem.entry: no capa
 tiny/TinyLibSystem/tinykernel/TinyLibSystem.ml:241: TinyLibSystem.main: no capability, needs Cap.argv (u_arg, u_argc), Cap.exit (Stdlib.exit)
 tiny/TinyLibSystem/tinykernel/TinyLibSystem.ml:242: said: no capability, needs Cap.stderr (TinyLibSystem.fd_stderr), Cap.stdout (u_flush)
 tiny/TinyLibSystem/tinykernel/TinyLibSystem.ml:488: TinyLibSystem.waits: no capability, needs Cap.wait (u_waits)
+tiny/TinyLibSystem/unix/TinyLibSystem.ml:112: TinyLibSystem.interrupted: has < Cap.signal >, may not need Cap.signal
 tiny/TinyLibSystem/unix/TinyLibSystem.ml:309: TinyLibSystem.spawn: has < Cap.exec; Cap.fork >, may not need Cap.exec, Cap.fork
 tiny/TinyMachine/TinyMachineWindow.ml: init: no capability, needs Cap.clock (Unix.gettimeofday), Cap.stdin (Stdlib.stdin, Unix.stdin), Cap.stdout (Printf.printf, Stdlib.stdout)
 tiny/TinyMachine/TinyMachineWindow.ml:32: key: no capability, needs Cap.stdout (Printf.printf)

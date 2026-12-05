@@ -661,6 +661,7 @@ parent's size. An ML program's heap grows up to what its partition leaves (`runt
 | 22 | `rawcons(on)` | 23 | `trace(pid)` |
 | 24 | `seek(fd, n, whence)` | 25 | `time()` |
 | 26 | `stat(path, entry)` | 27 | `seed()` |
+| 28 | `spawn(path, argv, hidden)` | 29 | `interrupted()` |
 
 `seek` sets a file's offset to `n` from its start (`whence` 0), from
 where it is (1) or from its end (2), as Plan 9's does, and returns the
@@ -687,6 +688,14 @@ process but the first; emacs needs it for C-x C-c (Plan 9's `rawon`).
 It does the same with ^D, which otherwise ends a read of the console
 with nothing read, the end of the input for `cat` or `db`.
 `rawcons(0)` gives them back.
+
+`interrupted()` asks for the calling process to be told of ^C rather
+than killed by it, and says whether one was typed since its last call.
+rc calls it at its prompt and between its commands: ^C kills the
+program running, and rc gives up the rest of the line or the loop, but
+lives on, where before ^C ended rc too and left the user in `sh`. It
+is Plan 9's notes for one case, a question asked instead of a handler
+called.
 
 `trace(pid)` gives a descriptor on another process, for a debugger
 ([plan_tiny_debugger.md](../plans/done/plan_tiny_debugger.md)). A

@@ -378,6 +378,7 @@ shell/Process.ml:69: Process.status_of: no capability, needs Cap.stderr (Stdlib.
 shell/Process.ml:97: Process.with_fds: no capability, needs Cap.stderr (Stdlib.stderr), Cap.stdout (Stdlib.stdout)
 tiny/TinyBuildSystem.ml:630: TinyBuildSystem.decide: has < Cap.clock; Cap.env; Cap.forkew; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.open_out
 tiny/TinyBuildSystem.ml:710: TinyBuildSystem.start_ready: has < Cap.clock; Cap.env; Cap.forkew; Cap.open_in; Cap.open_out; Cap.readdir; Cap.stderr; Cap.stdout >, may not need Cap.open_out
+tiny/TinyLibSystem/unix/TinyLibSystem.ml:112: TinyLibSystem.interrupted: has < Cap.signal >, may not need Cap.signal
 tiny/TinyLibSystem/unix/TinyLibSystem.ml:309: TinyLibSystem.spawn: has < Cap.exec; Cap.fork >, may not need Cap.exec, Cap.fork
 tiny/TinyShell.ml:581: TinyShell.spawn: has < Cap.exec; Cap.fork; Cap.open_in; Cap.stderr; Cap.stdout >, may not need Cap.exec, Cap.fork
 typesetting/man/Main.ml:109: Main:fun at line 109: has < Cap.open_in; Cap.readdir >, names Sys_plan9.dirread itself

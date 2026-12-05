@@ -37,7 +37,7 @@ let calls =
     "dial", [ Path; Num ]; "listen", [ Num ]; "getcwd", [ Filled; Num ];
     "link", [ Path; Path ]; "rawcons", [ Num ]; "trace", [ Num ];
     "seek", [ Num; Num; Num ]; "time", []; "stat", [ Path; Addr ]; "seed", [];
-    "spawn", [ Path; Addr ] ]
+    "spawn", [ Path; Addr ]; "interrupted", [] ]
 
 (* a call's name by its number ("" for none) *)
 let call_name n =

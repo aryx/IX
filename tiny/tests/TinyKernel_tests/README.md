@@ -34,6 +34,8 @@ same each time (tiny-vcs's commits, the files' dates).
 - ls: /dev, ls -l of the links (cat is utils), and the same counts by
   three ways.
 - pipes: pipes of six stages, and of fourteen.
+- intr (.events): ^C at rc's prompt stops a for whose cat it kills, and
+  a while of builtins alone; rc lives on (the kernel's interrupted).
 - ed: ed and sam (one program), and their links.
 - emacskeys (.events): emacs's ^C, M-x and a macro.
 - officekeys, officequit (.events): office's page, a text and a sheet,

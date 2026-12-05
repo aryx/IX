@@ -8,7 +8,7 @@
  *     6 getpid  7 open    8 close    9 pipe    10 dup     11 mkdir
  *     12 unlink 13 chdir  14 kill    15 ready  16 ticks   17 box
  *     18 dial   19 listen 20 getcwd  21 link   22 rawcons 23 trace
- *     24 seek   25 date   26 stat    27 seed   28 spawn
+ *     24 seek   25 date   26 stat    27 seed   28 spawn  29 interrupted
  *
  * A call that may have to wait (a read, a wait, a fork when no process
  * slot is free) is tried at once. If it cannot finish, it becomes the

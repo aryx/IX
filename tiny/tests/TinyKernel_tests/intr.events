@@ -1,0 +1,7 @@
+20000000 k rc\n
+30000000 k for(i in 1 2 3) { echo $i; cat }\n
+50000000 k \003
+60000000 k echo after\n
+70000000 k while() x=1\n
+90000000 k \003
+100000000 k echo after2\n

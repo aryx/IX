@@ -505,6 +505,15 @@ let sys_getcwd p =
  * and the line editing: tiny-kernel's console has neither) *)
 let sys_rawcons p = KIO.raw := (if reg p 1 <> 0 then p.pid else 0); result p 0
 
+(* interrupted(): ^C at the console now tells this process, which it
+ * kills no more (one process: tiny-shell at its prompt), and whether one
+ * was typed since the last call. Plan 9's notify, as a question asked
+ * rather than a handler called *)
+let sys_interrupted p =
+  KIO.catcher := p.pid;
+  let r = !KIO.noted in
+  KIO.noted := false; result p (if r then 1 else 0)
+
 (* kill(pid): its process ended as a fault ends one, its status -1; on
  * another core, at its next trap, which the cores' interrupt makes
  * now (its partition is not another's before) *)
@@ -675,6 +684,7 @@ let syscall p n =
         let seed = KMachine.peek KMachine.seed_dev in
         result p (if seed = 0 then !KDevices.ticks else seed)
     | 28 -> sys_spawn p
+    | 29 -> sys_interrupted p
     | _ -> result p (-1)
   with Bad | KMemory.No_room -> result p (-1) | KFS.Disk_full -> result p (-1));
   if n <> 1 then KFS.fs_sync ()

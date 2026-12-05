@@ -105,8 +105,12 @@ let isatty (caps : < Cap.stdin; .. >) = Unix.isatty (Console.stdin_fd caps)
 
 (* A handler, unlike an ignored signal, is not inherited through exec:
  * the program run still gets the interrupt. *)
-let ignore_interrupt (_ : < Cap.signal; .. >) =
-  Sys.set_signal Sys.sigint (Sys.Signal_handle (fun _ -> ()))
+let typed_interrupt = ref false
+let catch_interrupt (_ : < Cap.signal; .. >) =
+  Sys.set_signal Sys.sigint
+    (Sys.Signal_handle (fun _ -> typed_interrupt := true))
+let interrupted (_ : < Cap.signal; .. >) =
+  let r = !typed_interrupt in typed_interrupt := false; r
 
 let raw_console (_ : < Cap.keyboard; .. >) (_ : bool) = not_here "raw_console"
 

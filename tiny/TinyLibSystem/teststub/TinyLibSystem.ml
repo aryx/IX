@@ -31,7 +31,8 @@ let eprint _ _ = ()
 let flush _ = ()
 let read_line _ = None
 let isatty _ = false
-let ignore_interrupt _ = ()
+let catch_interrupt _ = ()
+let interrupted _ = false
 let raw_console _ _ = ()
 let open_audio _ = none "open_audio"
 

@@ -285,6 +285,12 @@ u_rawcons(value on)
 }
 
 value
+u_interrupted(value unit)
+{
+	return interrupted() * 2 + 1;
+}
+
+value
 u_getpid(value unit)
 {
 	return getpid() * 2 + 1;

@@ -16,10 +16,9 @@ Int64.o: Array.tmi Char.tmi Int32.tmi Stdlib.tmi String.tmi Int64.mli
 List.o: Seq.tmi Stdlib.tmi List.mli
 Logs.o: Stdlib.tmi Logs.mli
 Marshal.o: Stdlib.tmi Marshal.mli
-Mlinternal.o: List.tmi Stdlib.tmi String.tmi Mlinternal.mli
+Mlinternal.o: Buffer.tmi Char.tmi List.tmi Stdlib.tmi String.tmi Mlinternal.mli
 Option.o: Stdlib.tmi Option.mli
 Out_channel.o: Stdlib.tmi Out_channel.mli
-Printf.o: Buffer.tmi Char.tmi Stdlib.tmi String.tmi Printf.mli
 Seq.o: Stdlib.tmi Seq.mli
 Sha1.o: Char.tmi Stdlib.tmi String.tmi Sha1.mli
 Stdlib.o: Stdlib.mli

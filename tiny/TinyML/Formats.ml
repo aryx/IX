@@ -8,7 +8,7 @@
  * a b is String.concat "" [ "r"; string_of_int a; ", "; b ], so the
  * type checker sees no format (OCaml's has a type of its own, which
  * HM would need to be told). %d %s %c %x %S and %%, a width, - and 0;
- * TinyLibCore's Printf has what %x, %S and a width call. A format
+ * TinyLibCore's Mlinternal has what %x, %S and a width call. A format
  * given fewer values than it has holes is a function of the others. *)
 type piece =
   | Text of string
@@ -70,12 +70,12 @@ let printf_call name args =
           | 'd' -> Tree.App (Tree.var "string_of_int", [ v ])
           | 'c' -> Tree.App
             (Tree.var "String.make", [ Tree.Const (Tree.CInt 1); v ])
-          | 'x' -> Tree.App (Tree.var "Printf.hex", [ v ])
-          | 'S' -> Tree.App (Tree.var "Printf.quoted", [ v ])
+          | 'x' -> Tree.App (Tree.var "Mlinternal.hex", [ v ])
+          | 'S' -> Tree.App (Tree.var "Mlinternal.quoted", [ v ])
           | _ -> v in
         if w = 0 then s
         else Tree.App
-          (Tree.var "Printf.pad",
+          (Tree.var "Mlinternal.pad",
             [ bool left; bool zero; Tree.Const (Tree.CInt w); s ])
       in
       let rec build ps vs =

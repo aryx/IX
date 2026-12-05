@@ -4,7 +4,8 @@
  * unit, and then come:
  * - Char, Seq, List, String, Bytes, Array, Option, Int32, Int64,
  *   Filename and Buffer;
- * - Printf (what tiny-ml's reading of a format calls: see Printf.mli);
+ * - Mlinternal (what the code tiny-ml writes calls: a format's %x, %S
+ *   and width, a [%s]'s cut);
  * - Marshal (OCaml's format, in the runtime);
  * - Hashtbl;
  * - ix's Common (its List_ and String_ in it), Sha1, Fpath, Fpath_ and

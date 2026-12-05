@@ -289,7 +289,10 @@ let text_of (chan : Chan.i) = In_channel.input_all chan.ic
 let named_units (text : string) : string list =
   let toks = Array.map fst (Lexer.lex text) in
   let n = Array.length toks and found = ref [] and aliases = ref [] in
-  let add m = if not (List.mem m !found) then found := m :: !found in
+  let add m =
+    (* (Printf's calls are tiny-ml's expansion, which calls Mlinternal) *)
+    let m = if m = "Printf" then "Mlinternal" else m in
+    if not (List.mem m !found) then found := m :: !found in
   let prefix s =
     match String.index_opt s '.' with
     | Some i -> add (String.sub s 0 i) | None -> () in

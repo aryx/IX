@@ -3,5 +3,5 @@ cd /src
 build ping.texe TinyLibCore/stdlib.a > /usr/glenda/quick.log
 cmp ping.texe /bin/ping && echo ping: the host
 cmp TinyLibCore/stdlib.a /lib/ml/stdlib.a && echo stdlib.a: the host
-for(m in Stdlib List Printf) { cmp TinyLibCore/$m.tmi /lib/ml/$m.tmi && echo $m.tmi: the host }
+for(m in Stdlib List Mlinternal) { cmp TinyLibCore/$m.tmi /lib/ml/$m.tmi && echo $m.tmi: the host }
 exit

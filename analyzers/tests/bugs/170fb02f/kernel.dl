@@ -1,0 +1,6 @@
+% The kernel's table (bugs/kernel.dl), for the test's two units: a
+% system call's register, as tiny/TinyKernel/kernel.dl's KProcs.reg
+user_result('Before.reg').
+user_result('After.reg').
+% ... and KMemory.inside, the range's check
+checks_range('After.inside').

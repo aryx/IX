@@ -1,0 +1,2 @@
+bug? analyzers/tests/bugs/170fb02f/Before.ml:11: overflow: in Before.mem_address, va + n compared, both the user's: past 2^30 the sum is negative
+1 bugs? (overflow 1)

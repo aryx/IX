@@ -263,7 +263,9 @@ kernels/9pi/lib_graphics/lib_memlayer/Memshape.ml:38: stack: pairs calls itself,
 kernels/9pi/lib_graphics/lib_memlayer/Memshape.ml:79: unused: in pairs, inside is never read (_inside if meant)
 kernels/9pi/memory/Fault.ml:181: order: in Fault.unkeep_all, a table's order reaches the output at kernels/9pi/memory/Fault.ml:181
 kernels/9pi/memory/Fault.ml:260: order: in Fault.text, a table's order reaches the output at kernels/9pi/memory/Fault.ml:260
+kernels/9pi/memory/Fault.ml:269: overflow: in go, addr + len compared, both the user's: past 2^30 the sum is negative
 kernels/9pi/memory/Fault.ml:283: order: in Fault.dup, a table's order reaches the output at kernels/9pi/memory/Fault.ml:284
+kernels/9pi/memory/Fault.ml:407: overflow: in go, va + len compared, both the user's: past 2^30 the sum is negative
 kernels/9pi/memory/Fault.ml:287: order: in Fault.dup, a table's order reaches the output at kernels/9pi/memory/Fault.ml:287
 kernels/9pi/memory/Fault.ml:293: order: in Fault.dup, a table's order reaches the output at kernels/9pi/memory/Fault.ml:293
 kernels/9pi/memory/Fault.ml:302: order: in Fault.dup, a table's order reaches the output at kernels/9pi/memory/Fault.ml:302

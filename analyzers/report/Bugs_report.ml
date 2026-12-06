@@ -324,6 +324,26 @@ let bugs_report (caps : < Cap.stdout; .. >) (p : D.t) : string list =
                (line_of f) (fun_of (unit_of f) f) name name))
       (tuples "unused_var" 2) in
   let unused = List.sort_uniq compare unused in
+  (* a sum of two user values compared (kernel.dl, a kernel's): at its
+   * site, Before:va/12 said va; a temporary, what it held *)
+  let var_name (v : string) : string =
+    match String.index_opt v ':', String.rindex_opt v '/' with
+    | Some a, Some z when z > a -> String.sub v (a + 1) (z - a - 1)
+    | _ -> "a user's value" in
+  let overflow =
+    List.filter_map
+      (fun (t : string array) ->
+        let i = t.(0) and f = t.(1) in
+        if not (own i) then None
+        else
+          Some
+            (Printf.sprintf
+               "%s: overflow: in %s, %s + %s compared, both the user's: past \
+                2^30 the sum is negative"
+               (site i) (fun_of (unit_of f) f) (var_name t.(2))
+               (var_name t.(3))))
+      (tuples "overflow" 4) in
+  let overflow = List.sort_uniq compare overflow in
   (* a statement laid out in an if's branch, run after it (layout.dl) *)
   let layout =
     List.filter_map
@@ -378,7 +398,8 @@ let bugs_report (caps : < Cap.stdout; .. >) (p : D.t) : string list =
   let all =
     List.sort_uniq compare
       (kept (physeq @ stack @ swallowed @ crash @ int31 @ order @ sharing @ init
-             @ link @ race @ wait @ leak @ unused @ layout @ unordered)) in
+             @ link @ race @ wait @ leak @ unused @ layout @ unordered
+             @ overflow)) in
   List.iter (fun b -> Console.print caps ("bug? " ^ b ^ "\n")) all;
   (* (the analyses that report, by their number: within 80 columns) *)
   let counts =
@@ -390,7 +411,8 @@ let bugs_report (caps : < Cap.stdout; .. >) (p : D.t) : string list =
         ("crash", crash); ("int31", int31); ("order", order);
         ("sharing", sharing); ("init", init); ("link", link); ("race", race);
         ("wait", wait); ("leak", leak); ("unused", unused);
-        ("layout", layout); ("evalorder", unordered) ] in
+        ("layout", layout); ("evalorder", unordered);
+        ("overflow", overflow) ] in
   Console.print caps
     (Printf.sprintf "%d bugs?%s\n" (List.length all)
        (if counts = [] then "" else " (" ^ String.concat ", " counts ^ ")"));

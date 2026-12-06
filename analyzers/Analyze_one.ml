@@ -141,7 +141,7 @@ let rule_files (f : F.t) ~(c : bool) ~(ml : bool) : string list =
       points_to @ [ context; "exceptions.dl" ]
       @ List.map (fun b -> "bugs/" ^ b ^ ".dl")
           ([ "physeq"; "stack"; "swallowed"; "intwidth"; "order"; "init";
-             "races"; "pairs"; "unused"; "layout"; "evalorder" ]
+             "races"; "pairs"; "unused"; "layout"; "evalorder"; "kernel" ]
            @ if c then [ "raises" ] else [])
   | Exn ->
       [ "points_to/instructions.dl"; "points_to/andersen.dl";
@@ -151,6 +151,28 @@ let rule_files (f : F.t) ~(c : bool) ~(ml : bool) : string list =
       [ "points_to/instructions.dl"; "points_to/andersen.dl" ]
       @ (if c then [ "points_to/contexts.dl"; context; "bugs/pointers.dl" ] else [])
       @ if ml then [ "calls.dl" ] else []
+
+(* bugs/kernel.dl's table: each kernel.dl in a directory of one of the
+ * program's own units, from the tree's top down to the unit's
+ * (kernels/9pi/kernel.dl for kernels/9pi/files/Dev.ml), loaded once;
+ * a program with none, no table: kernel.dl's rules say nothing
+ * (docs/plans/plan_kernel_analyses.md) *)
+let kernel_tables (caps : < F.caps; .. >) (p : D.t) (lib : string) : unit =
+  let top = Filename.dirname lib in
+  let dirs =
+    Hashtbl.fold
+      (fun (u : string) (file : string) acc ->
+        if Hashtbl.mem Ml_front.own u then dirs_from caps lib file @ acc
+        else acc)
+      Ml_front.files [] in
+  List.iter
+    (fun (d : string) ->
+      let table = Filename.concat (Filename.concat top d) "kernel.dl" in
+      if CapSys.file_exists caps table then begin
+        Logs.info (fun m -> m "a kernel's table: %s" table);
+        D.load p ~from:table (FS.read caps (Fpath.v table))
+      end)
+    (List.sort_uniq compare dirs)
 
 (* the program's own files in SSA form, their calls named as
  * Closure_facts' sites: bugs/pairs.dl's paths, ssa_ before each
@@ -271,7 +293,8 @@ let analyze (caps : < F.caps; .. >) (f : F.t) : int =
       (fun (u : string) (file : string) ->
         List.iter (fun (d : string) -> given "unit_dir" [ sym u; sym d ])
           (dirs_from caps f.lib file))
-      Ml_front.files
+      Ml_front.files;
+    kernel_tables caps p f.lib
   end;
   (* (dead.dl's: what a unit read by its interface alone may build) *)
   if f.analysis = Dead then

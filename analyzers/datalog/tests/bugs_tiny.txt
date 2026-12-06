@@ -1,13 +1,13 @@
 # TinyWindows.ml's theirs: 15 windows at most (the kernel asked about 31 descriptors)
-tiny/TinyBrowser/Screen.ml:92: stack: first calls itself, not a tail call, over a list
-tiny/TinyC/Lower.ml:220: stack: Lower.lower calls itself, not a tail call, over a list
-tiny/TinyC/Lower.ml:224: stack: Lower.lower calls itself, not a tail call, over a list
-tiny/TinyC/Lower.ml:229: stack: Lower.lower calls itself, not a tail call, over a list
-tiny/TinyC/Lower.ml:236: stack: Lower.lower calls itself, not a tail call, over a list
-tiny/TinyC/Lower.ml:246: stack: Lower.lower calls itself, not a tail call, over a list
+tiny/TinyBrowser/Screen.ml:60: stack: first calls itself, not a tail call, over a list
+tiny/TinyC/Lower.ml:214: stack: Lower.lower calls itself, not a tail call, over a list
+tiny/TinyC/Lower.ml:218: stack: Lower.lower calls itself, not a tail call, over a list
+tiny/TinyC/Lower.ml:223: stack: Lower.lower calls itself, not a tail call, over a list
+tiny/TinyC/Lower.ml:230: stack: Lower.lower calls itself, not a tail call, over a list
+tiny/TinyC/Lower.ml:240: stack: Lower.lower calls itself, not a tail call, over a list
 tiny/TinyC/Parser.ml:173: stack: Parser.declarator calls itself, not a tail call, over a list
 tiny/TinyC/Parser.ml:176: stack: Parser.declarator3 calls itself, not a tail call, over a list
-tiny/TinyC/Types.ml:50: stack: Types.size calls itself, not a tail call, over a list
+tiny/TinyC/Types.ml:41: stack: Types.size calls itself, not a tail call, over a list
 tiny/TinyDatabase.ml:169: evalorder: operands at 169:13 and 170:13, both with an effect: their order the compiler's
 tiny/TinyDatabase.ml:173: stack: TinyDatabase.ins calls itself, not a tail call, over a list
 tiny/TinyDatabase.ml:186: evalorder: operands at 186:17 and 188:17, both with an effect: their order the compiler's
@@ -18,14 +18,17 @@ tiny/TinyDatabase.ml:511: stack: TinyDatabase.compile calls itself, not a tail c
 tiny/TinyDatabase.ml:584: evalorder: operands at 584:6 and 586:9, both with an effect: their order the compiler's
 tiny/TinyDatabase.ml:740: evalorder: operands at 742:6 and 742:27, both with an effect: their order the compiler's
 tiny/TinyDebugger.ml:333: evalorder: operands at 333:8 and 333:22, both with an effect: their order the compiler's
-tiny/TinyEditorScreen.ml:569: stack: TinyEditorScreen.take calls itself, not a tail call, over a list
-tiny/TinyEditorScreen.ml:646: stack: go calls itself, not a tail call, over a list
-tiny/TinyEditorScreen.ml:710: stack: go calls itself, not a tail call, over a list
+tiny/TinyEditorScreen.ml:603: stack: TinyEditorScreen.take calls itself, not a tail call, over a list
+tiny/TinyEditorScreen.ml:680: stack: go calls itself, not a tail call, over a list
+tiny/TinyEditorScreen.ml:744: stack: go calls itself, not a tail call, over a list
+tiny/TinyKernel/KFS.ml:297: overflow: in KFS.fs_write_in, off + len compared, both the user's: past 2^30 the sum is negative
 tiny/TinyKernel/KGraphics.ml:188: stack: KGraphics.insert calls itself, not a tail call, over a list
 tiny/TinyKernel/KGraphics.ml:215: stack: edges calls itself, not a tail call, over a list
 tiny/TinyKernel/KGraphics.ml:256: stack: take calls itself, not a tail call, over a list
 tiny/TinyKernel/KGraphics.ml:265: stack: put calls itself, not a tail call, over a list
 tiny/TinyKernel/KGraphics.ml:517: layout: in the column of the if's branch above, not in it: run whatever the test
+tiny/TinyKernel/KGraphics.ml:616: overflow: in next, i + size compared, both the user's: past 2^30 the sum is negative
+tiny/TinyKernel/KIO.ml:250: overflow: in KIO.write, at + n compared, both the user's: past 2^30 the sum is negative
 tiny/TinyKernel/KMemory.ml:67: stack: insert calls itself, not a tail call, over a list
 tiny/TinyKernel/KRaw.ml: link: two units KRaw, tiny/TinyKernel/KRaw.ml and tiny/TinyKernel/host/KRaw.ml: which one is linked the build's
 tiny/TinyKernel/fonts/Mkfont.ml:370: evalorder: operands at 370:15 and 370:40, both with an effect: their order the compiler's
@@ -35,29 +38,29 @@ tiny/TinyKernel/steps/t6/TinyMkfat.ml:30: int31: in TinyMkfat's toplevel, 0x7f5f
 tiny/TinyKernel/steps/t6/TinyMkfat.ml:48: int31: in chain, 0xffffffff: not on the Pi 1's 31 bits
 tiny/TinyKernel/steps/t6/TinyMkfat.ml:69: int31: in TinyMkfat.make, 0xffffffff: not on the Pi 1's 31 bits
 tiny/TinyKernel/steps/t6/TinyMkfat.ml:80: int31: in get32, 0xffffffff: not on the Pi 1's 31 bits
-tiny/TinyLibGUI.ml:136: stack: TinyLibGUI.each calls itself, not a tail call, over a list
-tiny/TinyLibGUI.ml:138: stack: TinyLibGUI.each calls itself, not a tail call, over a list
-tiny/TinyLibGUI.ml:180: stack: TinyLibGUI.differ calls itself, not a tail call, over a list
-tiny/TinyLibGUI.ml:332: stack: TinyLibGUI.title_x calls itself, not a tail call, over a list
-tiny/TinyLibGUI.ml:399: stack: titles calls itself, not a tail call, over a list
-tiny/TinyLibGUI.ml:408: stack: rows calls itself, not a tail call, over a list
-tiny/TinyLibGUI.ml:651: stack: TinyLibGUI.with_leaves calls itself, not a tail call, over a list
-tiny/TinyLibGUI.ml:652: stack: TinyLibGUI.with_leaves calls itself, not a tail call, over a list
-tiny/TinyLibPlayground.ml:86: stack: pairs calls itself, not a tail call, over a list
-tiny/TinyML/Compile.ml:486: stack: Compile.match_cases calls itself, not a tail call, over a list
-tiny/TinyML/Compile.ml:524: stack: Compile.app calls itself, not a tail call, over a list
-tiny/TinyML/Compile.ml:527: stack: Compile.app calls itself, not a tail call, over a list
-tiny/TinyML/Compile.ml:528: stack: Compile.app calls itself, not a tail call, over a list
-tiny/TinyML/Compile.ml:570: stack: Compile.closure calls itself, not a tail call, over a list
-tiny/TinyML/Compile.ml:590: stack: Compile.alloc_closure calls itself, not a tail call, over a list
-tiny/TinyML/Compile.ml:591: stack: Compile.alloc_closure calls itself, not a tail call, over a list
-tiny/TinyML/Compile.ml:89: stack: cases calls itself, not a tail call, over a list
+tiny/TinyLibGUI.ml:119: stack: TinyLibGUI.each calls itself, not a tail call, over a list
+tiny/TinyLibGUI.ml:121: stack: TinyLibGUI.each calls itself, not a tail call, over a list
+tiny/TinyLibGUI.ml:163: stack: TinyLibGUI.differ calls itself, not a tail call, over a list
+tiny/TinyLibGUI.ml:307: stack: TinyLibGUI.title_x calls itself, not a tail call, over a list
+tiny/TinyLibGUI.ml:374: stack: titles calls itself, not a tail call, over a list
+tiny/TinyLibGUI.ml:383: stack: rows calls itself, not a tail call, over a list
+tiny/TinyLibGUI.ml:626: stack: TinyLibGUI.with_leaves calls itself, not a tail call, over a list
+tiny/TinyLibGUI.ml:627: stack: TinyLibGUI.with_leaves calls itself, not a tail call, over a list
+tiny/TinyLibPlayground.ml:71: stack: pairs calls itself, not a tail call, over a list
+tiny/TinyML/Compile.ml:492: stack: Compile.match_cases calls itself, not a tail call, over a list
+tiny/TinyML/Compile.ml:530: stack: Compile.app calls itself, not a tail call, over a list
+tiny/TinyML/Compile.ml:533: stack: Compile.app calls itself, not a tail call, over a list
+tiny/TinyML/Compile.ml:534: stack: Compile.app calls itself, not a tail call, over a list
+tiny/TinyML/Compile.ml:576: stack: Compile.closure calls itself, not a tail call, over a list
+tiny/TinyML/Compile.ml:596: stack: Compile.alloc_closure calls itself, not a tail call, over a list
+tiny/TinyML/Compile.ml:597: stack: Compile.alloc_closure calls itself, not a tail call, over a list
+tiny/TinyML/Compile.ml:90: stack: cases calls itself, not a tail call, over a list
 tiny/TinyML/Formats.ml:109: stack: adds calls itself, not a tail call, over a list
 tiny/TinyML/Formats.ml:115: stack: adds calls itself, not a tail call, over a list
 tiny/TinyML/Formats.ml:85: stack: build calls itself, not a tail call, over a list
 tiny/TinyML/Formats.ml:87: stack: build calls itself, not a tail call, over a list
-tiny/TinyML/TinyML.ml:395: evalorder: operands at 395:20 and 395:33, both with an effect: their order the compiler's
-tiny/TinyML/TinyML.ml:397: evalorder: operands at 397:13 and 398:15, both with an effect: their order the compiler's
+tiny/TinyML/TinyML.ml:400: evalorder: operands at 400:20 and 400:33, both with an effect: their order the compiler's
+tiny/TinyML/TinyML.ml:402: evalorder: operands at 402:13 and 403:15, both with an effect: their order the compiler's
 tiny/TinyML/Types.ml:49: evalorder: operands at 49:12 and 49:21, both with an effect: their order the compiler's
 tiny/TinyMachine/TinyMachine.ml:376: int31: in TinyMachine's toplevel, 0xa1b2c3d4: not on the Pi 1's 31 bits
 tiny/TinyMachine/TinyMachineCPU.ml:13: int31: in TinyMachineCPU.m32, 0xffffffff: not on the Pi 1's 31 bits
@@ -67,37 +70,37 @@ tiny/TinyMachine/TinyMachineCPU.ml:217: int31: in TinyMachineCPU:fun at line 215
 tiny/TinyMachine/TinyMachineCPU.ml:227: int31: in TinyMachineCPU:fun at line 226, x lsr 32; 0xffffffff; x lsr 33: not on the Pi 1's 31 bits
 tiny/TinyMachine/TinyMachineCPU.ml:45: int31: in TinyMachineCPU.load, 0xffffffff: not on the Pi 1's 31 bits
 tiny/TinyMachine/TinyMachineCPU.ml:56: int31: in TinyMachineCPU.alu, -2147483648: not on the Pi 1's 31 bits
-tiny/TinyMachine/TinyMachineDevices.ml:132: int31: in TinyMachineDevices.console_read, 0xfffffffe; 0xffffffff: not on the Pi 1's 31 bits
-tiny/TinyMachine/TinyMachineDevices.ml:349: int31: in TinyMachineDevices.speaker_play, 0x40000000: not on the Pi 1's 31 bits
-tiny/TinyMachine/TinyMachineDevices.ml:443: int31: in TinyMachineDevices's toplevel, 0x40000000: not on the Pi 1's 31 bits
-tiny/TinyMachine/TinyMachineDevices.ml:464: int31: in TinyMachineDevices.tables, x lsl 12, 34 bits: not on the Pi 1's 31 bits
-tiny/TinyMachine/TinyMachineDevices.ml:496: int31: in TinyMachineDevices.translate, 0x80000000: not on the Pi 1's 31 bits
-tiny/TinyMachine/TinyMachineDevices.ml:520: int31: in TinyMachineDevices.idle_until_ipi, 0xffffffff: not on the Pi 1's 31 bits
-tiny/TinyMachine/TinyMachineDevices.ml:674: int31: in TinyMachineDevices.create, 0xffffffff: not on the Pi 1's 31 bits
-tiny/TinyMachine/TinyMachineDevices.ml:697: int31: in TinyMachineDevices.core, 0xffffffff: not on the Pi 1's 31 bits
-tiny/TinyMachine/TinyMachineDevices.ml:713: int31: in TinyMachineDevices.from_now, 0x40000000: not on the Pi 1's 31 bits
-tiny/TinyMachine/TinyMachineDevices.ml:720: stack: place calls itself, not a tail call, over a list
-tiny/TinyMachine/TinyMachineDevices.ml:800: int31: in until, 0x40000000: not on the Pi 1's 31 bits
-tiny/TinyMachine/TinyMachineDevices.ml:805: int31: in TinyMachineDevices.calm, 0x40000000: not on the Pi 1's 31 bits
-tiny/TinyMachine/TinyMachineDevices.ml:831: int31: in TinyMachineDevices.window, 0x80000000: not on the Pi 1's 31 bits
+tiny/TinyMachine/TinyMachineDevices.ml:120: int31: in TinyMachineDevices.console_read, 0xfffffffe; 0xffffffff: not on the Pi 1's 31 bits
+tiny/TinyMachine/TinyMachineDevices.ml:332: int31: in TinyMachineDevices.speaker_play, 0x40000000: not on the Pi 1's 31 bits
+tiny/TinyMachine/TinyMachineDevices.ml:411: int31: in TinyMachineDevices's toplevel, 0x40000000: not on the Pi 1's 31 bits
+tiny/TinyMachine/TinyMachineDevices.ml:432: int31: in TinyMachineDevices.tables, x lsl 12, 34 bits: not on the Pi 1's 31 bits
+tiny/TinyMachine/TinyMachineDevices.ml:464: int31: in TinyMachineDevices.translate, 0x80000000: not on the Pi 1's 31 bits
+tiny/TinyMachine/TinyMachineDevices.ml:488: int31: in TinyMachineDevices.idle_until_ipi, 0xffffffff: not on the Pi 1's 31 bits
+tiny/TinyMachine/TinyMachineDevices.ml:642: int31: in TinyMachineDevices.create, 0xffffffff: not on the Pi 1's 31 bits
+tiny/TinyMachine/TinyMachineDevices.ml:665: int31: in TinyMachineDevices.core, 0xffffffff: not on the Pi 1's 31 bits
+tiny/TinyMachine/TinyMachineDevices.ml:681: int31: in TinyMachineDevices.from_now, 0x40000000: not on the Pi 1's 31 bits
+tiny/TinyMachine/TinyMachineDevices.ml:688: stack: place calls itself, not a tail call, over a list
+tiny/TinyMachine/TinyMachineDevices.ml:768: int31: in until, 0x40000000: not on the Pi 1's 31 bits
+tiny/TinyMachine/TinyMachineDevices.ml:773: int31: in TinyMachineDevices.calm, 0x40000000: not on the Pi 1's 31 bits
+tiny/TinyMachine/TinyMachineDevices.ml:799: int31: in TinyMachineDevices.window, 0x80000000: not on the Pi 1's 31 bits
 tiny/TinyMachine/TinyMachineSocket.ml:56: swallowed: in TinyMachineSocket.relay, Unix.Unix_error silenced, a constant answered
 tiny/TinyMachine/compat/TinyMachineArm64.ml:377: int31: in word, 0xffffffff: not on the Pi 1's 31 bits
 tiny/TinyMachine/compat/TinyMachineArm64.ml:47: int31: in TinyMachineArm64.const, 0x80000000: not on the Pi 1's 31 bits
 tiny/TinyMachine/compat/TinyMachineArm64.ml:59: int31: in TinyMachineArm64.bitmask, 0xffffffff: not on the Pi 1's 31 bits
 tiny/TinyOffice/Drawing.ml:49: stack: take calls itself, not a tail call, over a list
-tiny/TinyOffice/File.ml:81: stack: any calls itself, not a tail call, over a list
-tiny/TinyOffice/Model.ml:109: stack: Model.replace calls itself, not a tail call, over a list
+tiny/TinyOffice/File.ml:82: stack: any calls itself, not a tail call, over a list
+tiny/TinyOffice/Model.ml:67: stack: Model.replace calls itself, not a tail call, over a list
 tiny/TinyOffice/Paint.ml:108: stack: rows calls itself, not a tail call, over a list
-tiny/TinyShell.ml:281: evalorder: operands at 281:8 and 281:19, both with an effect: their order the compiler's
-tiny/TinyShell.ml:342: stack: TinyShell.rest calls itself, not a tail call, over a list
+tiny/TinyShell.ml:285: evalorder: operands at 285:8 and 285:19, both with an effect: their order the compiler's
+tiny/TinyShell.ml:346: stack: TinyShell.rest calls itself, not a tail call, over a list
 tiny/TinyTracer.ml:125: stack: go calls itself, not a tail call, over a list
 tiny/TinyTracer.ml:130: stack: go calls itself, not a tail call, over a list
 tiny/TinyTracer.ml:131: stack: go calls itself, not a tail call, over a list
 tiny/TinyTracer.ml:132: stack: go calls itself, not a tail call, over a list
 tiny/TinyTracer.ml:133: stack: go calls itself, not a tail call, over a list
-tiny/TinyTroff.ml:587: stack: places calls itself, not a tail call, over a list
-tiny/TinyVCS.ml:487: stack: groups calls itself, not a tail call, over a list
-tiny/TinyVCS.ml:569: order: in TinyVCS.lca, a table's order reaches the output at tiny/TinyVCS.ml:729, tiny/TinyVCS.ml:791
-tiny/TinyVCS.ml:740: evalorder: operands at 740:12 and 740:38, both with an effect: their order the compiler's
+tiny/TinyTroff.ml:588: stack: places calls itself, not a tail call, over a list
+tiny/TinyVCS.ml:507: stack: groups calls itself, not a tail call, over a list
+tiny/TinyVCS.ml:618: order: in TinyVCS.lca, a table's order reaches the output at tiny/TinyVCS.ml:767, tiny/TinyVCS.ml:824
+tiny/TinyVCS.ml:778: evalorder: operands at 778:12 and 778:38, both with an effect: their order the compiler's
 tiny/TinyWindows.ml:147: stack: upto calls itself, not a tail call, over a list
 tiny/TinyWindows.ml:593: stack: theirs calls itself, not a tail call, over a list

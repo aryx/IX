@@ -279,6 +279,7 @@ site_key('Kit:14:c10', 'Kit:548-549').
 var_in('Kit:const', 'Kit.negate').
 read('Kit:x/14').
 scalar('Kit.negate:ret').
+int_op('Kit:14:c10', 'Kit.negate', 'Kit.negate:ret', '-', 'Kit:const', 'Kit:x/14').
 global_def('Kit.negate', 'Kit:init').
 global_var('Kit.negate').
 var_in('Kit.negate', 'Kit:init').
@@ -375,6 +376,7 @@ var_in('Kit:a/18', 'Kit.add\'').
 read('Kit:a/18').
 read('Kit:b/19').
 scalar('Kit.add\':ret').
+int_op('Kit:16:c12', 'Kit.add\'', 'Kit.add\':ret', '+', 'Kit:a/18', 'Kit:b/19').
 global_def('Kit.add', 'Kit:init').
 global_var('Kit.add').
 var_in('Kit.add', 'Kit:init').
@@ -447,6 +449,7 @@ site_key('Kit:22:c15', 'Kit:782-783').
 read('Kit:x/23').
 var_in('Kit:const', 'Kit.helper').
 scalar('Kit.helper:ret').
+int_op('Kit:22:c15', 'Kit.helper', 'Kit.helper:ret', '+', 'Kit:x/23', 'Kit:const').
 global_def('Kit.helper', 'Kit:init').
 global_var('Kit.helper').
 var_in('Kit.helper', 'Kit:init').
@@ -606,6 +609,7 @@ site_key('Kit:28:c19', 'Kit:1036-1037').
 read('Kit:x/30').
 var_in('Kit:const', 'Kit:fun1@28').
 scalar('Kit:fun1@28:ret').
+int_op('Kit:28:c19', 'Kit:fun1@28', 'Kit:fun1@28:ret', '-', 'Kit:x/30', 'Kit:const').
 assign_store_field('Kit:t18', 'fld:run', 'Kit:t19').
 assign_store_field('Kit:t17', 'con:::.0', 'Kit:t18').
 var_in('Kit:t21', 'Kit:init').
@@ -1193,6 +1197,7 @@ read('Use:x/2').
 argument('Use:6:c5', 1, 'Use:x/2').
 call_ret('Use:6:c5', 'Use:t7').
 scalar('Use:t3').
+int_op('Use:6:c3', 'Use:go/3', 'Use:t3', '+', 'Use:t5', 'Use:t7').
 scalar('Use:_').
 assign_store_field('Use.total', 'fld:contents', 'Use:t3').
 store_in('Use.total', 'fld:contents', 'Use:t3', 'Use:go/3').
@@ -1304,6 +1309,7 @@ read('Use:x/10').
 argument('Use:11:c14', 1, 'Use:x/10').
 call_ret('Use:11:c14', 'Use:t17').
 scalar('Use:t13').
+int_op('Use:11:c11', 'Use:fun1@11', 'Use:t13', '+', 'Use:t15', 'Use:t17').
 scalar('Use:fun1@11:ret').
 assign_store_field('Use.total', 'fld:contents', 'Use:t13').
 store_in('Use.total', 'fld:contents', 'Use:t13', 'Use:fun1@11').

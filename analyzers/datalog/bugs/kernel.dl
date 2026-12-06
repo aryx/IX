@@ -1,0 +1,84 @@
+% A kernel's own rules (docs/plans/plan_kernel_analyses.md): mini-analyze
+% -bugs, over the call graph of points_to/ (target) and the facts of
+% Closure_facts (FACTS.md), with the kernel's table, its kernel.dl, which
+% mini-analyze loads from the directory of the kernel's units:
+%   user_result(G)      a call of G (its last stage) returns a value the
+%                       user gave: tiny-kernel's KProcs.reg, a register
+%   user_array(G)       the stage G's parameter is an array of values the
+%                       user gave: mini-9pi's Systab.call'', a system
+%                       call's words
+%   checks_range(G)     G checks that a user's range is within a limit,
+%                       its arguments those of the range: KMemory.inside
+% and the number's flow, int_op(I, F, R, Op, A, B): at I, in F, R is A Op
+% B, an int's + - < <= > >=. It says:
+%   overflow(I, F, A, B)  at I, in F, a comparison of A + B, both the
+%                         user's, not both given to a checks_range: a sum
+%                         past 2^30 is negative in the Pi 1's 31-bit
+%                         ints, and passes a bound (K1)
+%
+%     let mem_address sp va n =                     (170fb02f^,
+%       if va < 0 || va + n > sp.vsize then -1       KMemory.ml)
+%
+% va and n are a system call's registers: a write of 0x3fffffff bytes at
+% 0x3ffff000 passed, and the kernel copied from its own memory. The fix,
+% n <= limit - va, compares no sum of the user's.
+%
+% design:
+% A program without a kernel.dl has no user_result: every rule here is
+% empty. The flow is points-to's, without its objects: an assignment, an
+% argument to its parameter, a return to its call's result, and an
+% int's + and -, whatever the order of the statements and the branches
+% (a value checked is still the user's: K1 asks how it is compared, not
+% whether). Not followed: a value stored in a record's field or an
+% array's element, and read back. A sum is quiet when its two variables
+% were given to a check of the table, anywhere: a variable is its
+% binding's (va of mem_address, not every va), and the check comes
+% first in the code that has one (if not (inside va n l) then -1 else
+% ... va + n ...); the check's order is K2's question, not this one's.
+%
+% others:
+% Ashcraft and Engler, "Using programmer-written compiler extensions to
+% catch security holes" (S&P 2002), followed a user's integers in Linux
+% to a length or an index not checked; the integer overflows of a bounds
+% check were Linux's and the BSDs' holes of the 2000s (CWE-190), which
+% gcc's __builtin_add_overflow (gcc 5, 2015) and Rust's checked_add
+% make the program's to see.
+
+% (the stages of a curried function: KProcs.reg, then KProcs.reg', which
+% returns the register)
+stage(G, G) :- user_result(G).
+stage(G, G) :- checks_range(G).
+stage(G, P) :- curried(G, G1), stage(G1, P).
+
+user(V) :- target(I, G), stage(G, P), user_result(P), call_ret(I, V).
+user(V) :- assign(V, W), user(W).
+user(V) :- user_array(G), parameter(G, 1, P), array_of(A, P),
+  assign_load_field(V, A, 'arr:elt').
+array_of(A, P) :- user_array(G), parameter(G, 1, P), assign(A, P).
+array_of(B, P) :- array_of(A, P), assign(B, A).
+user(R) :- int_op(_, _, R, '+', A, _), user(A).
+user(R) :- int_op(_, _, R, '+', _, B), user(B).
+user(R) :- int_op(_, _, R, '-', A, _), user(A).
+user(R) :- int_op(_, _, R, '-', _, B), user(B).
+user(P) :- argument(I, K, V), user(V), target(I, G), parameter(G, K, P).
+user(V) :- return(G, R), user(R), target(I, G), call_ret(I, V).
+
+% a sum of two user values, and where it goes
+user_sum(I, F, R, A, B) :- int_op(I, F, R, '+', A, B), user(A), user(B).
+sum_in(V, I) :- user_sum(I, _, V, _, _).
+sum_in(V, I) :- assign(V, W), sum_in(W, I).
+
+comparison('<').
+comparison('<=').
+comparison('>').
+comparison('>=').
+compared(V) :- int_op(_, _, _, Op, V, _), comparison(Op).
+compared(V) :- int_op(_, _, _, Op, _, V), comparison(Op).
+
+% a variable given to a stage of a range's check
+checked(V) :- target(I, G), stage(G, P), checks_range(P), argument(I, 1, V).
+
+overflow(I, F, A, B) :-
+  user_sum(I, F, _, A, B), sum_in(V, I), compared(V),
+  \+ both_checked(A, B).
+both_checked(A, B) :- user_sum(_, _, _, A, B), checked(A), checked(B).

@@ -1,0 +1,213 @@
+# Plan: analyses of a kernel's own rules (`analyzers/`, mini-9pi, tiny-kernel)
+
+The author (2026-12-06): "We can probably start to think of some special
+analysis for the kernel, checking for special property to add to
+mini-analyzer, just when checking mini-9pi or tiny-kernel; kernels have
+specific invariants and checks that are important to have." Then, on the
+list below: "excellent! Let's write a plan document for it and let's
+start it".
+
+The short answer: **a kernel has rules that no other program has: what
+a user gives it is checked before it is used, a check cannot be fooled
+by an overflow, an action comes after its permission's check, an
+interrupt never sleeps, a lock is not held across a sleep, what a call
+takes it gives back when it fails, and only the kernel's own error
+leaves a system call. Each is an analysis of mini-analyze's -bugs,
+over the facts it already has (points-to, the call graph, mini-ml's
+SSA), given a small table of the kernel's own names: where a user's
+values come from, what checks them, what locks, what sleeps. Each
+kernel writes that table in its directory (`kernel.dl`), which
+mini-analyze loads when it analyzes a program with units there: the
+rules say nothing of any other program.** The first two, K1 and K2,
+come from the bugs of 170fb02f and 70eac651 (the same day) and are
+done first.
+
+**Status: started (2026-12-06).** K0 and K1 done: `bugs/kernel.dl`,
+the two kernels' tables, the history test of 170fb02f; on today's
+kernels 5 reports, read below (one a hole worth a reproduction: KFS's
+file offset). Next: K2.
+
+## Why a kernel is different
+
+A program's bug hurts its user; a kernel's bug lets a user hurt every
+other one. The kernel is the one program whose input is hostile by
+definition: the registers of a system call are whatever a program put
+there, and a program may be written to find the one value that a check
+lets through. The classic papers are about exactly this:
+
+- Engler, Chelf, Chou and Hallem, "Checking system rules using
+  system-specific, programmer-written compiler extensions" (OSDI 2000):
+  Linux's rules (a user pointer not dereferenced, an interrupt not
+  sleeping, a lock released) as small checkers given the kernel's
+  names. This plan is that idea in Datalog: the rules generic, the
+  names the kernel's.
+- Ashcraft and Engler, "Using programmer-written compiler extensions to
+  catch security holes" (S&P 2002): a user's integer used as a length or
+  an index without a check of its bounds, the taint followed across
+  functions. K1 and K2.
+- Johnson and Wagner, "Finding user/kernel pointer bugs with type
+  inference" (USENIX Security 2004, CQual): a pointer's qualifier,
+  user or kernel, inferred, a user one dereferenced an error.
+- Linux's own `sparse` (`__user`, `__iomem`) and `smatch`, run on every
+  patch; FreeBSD's and Linux's lock-order checkers at run time
+  (WITNESS, lockdep), which K5 does statically.
+
+ix's two kernels are written in ML, so the memory errors of C are
+gone: what is left are their rules.
+
+## The kernels' entry points
+
+|                     | tiny-kernel (tiny/TinyKernel)              | mini-9pi (kernels/9pi)                      |
+|---------------------|--------------------------------------------|---------------------------------------------|
+| a user's values     | `KProcs.reg p k`, a register               | `Systab.call`'s array, the stack's words    |
+| the checks          | `KMemory.mem_address`, `mem_pieces`, `mem_writable`; `KCalls.user`, `user_out` | `Fault.validaddr`; `Usermem.user_read`, `user_write`, `user_string` |
+| the raw memory      | `KMachine.peek`, `poke`, `KRaw.row_copy`   | `Machine.Phys.read`, `write`; `Mmu.read`, `copyout` |
+| the permission      | none (one user, no modes: TinyKernel.mli)  | `Kchan.permitted` (70eac651)                |
+| the errors          | `Bad`, `No_room` (KCalls's handler)        | `Error` (Syscall's handler)                 |
+| sleep, locks        | `block p` (a call tried again)             | `Proc.sleep`; `Lock.lock`, `ilock` (SMP)    |
+
+## The steps
+
+### K0. The kernel's table, and integers' flow
+
+- **`kernel.dl`, in the kernel's directory** (tiny/TinyKernel,
+  kernels/9pi): facts only, naming the kernel's functions, e.g.
+
+      user_result('KProcs.reg').        % its result is the user's
+      checks_range('KMemory.inside').   % ... checks a user's range
+      user_array('Systab.call\'\'').      % mini-9pi: a stage's array
+
+  mini-analyze -bugs loads every `kernel.dl` found in a directory of
+  one of the program's own units, or above it up to the tree's top. A
+  history test brings its own, beside its Before.ml.
+- **`int_op(I, F, R, Op, A, B)`**, a fact of Closure_facts: at the site
+  I, in F, R is A Op B, for an int's `+`, `-`, `<`, `<=`, `>`, `>=`.
+  The points-to facts said only that `n + 1` is a `scalar`: a number's
+  flow was not followed, nothing needed it. Said of OCaml's primitives
+  (`%addint`), of tiny-ml's (`%add`), and of a call of `Stdlib.+`:
+  TinyLibCore declares `( + )` a `val` in its .mli, an `external` in
+  its .ml, so outside it a sum is a function's call (without that, the
+  kernel read by its manifest had 18 int_op, all in Stdlib, and K1
+  found nothing).
+- **`user(V)`** in `bugs/kernel.dl`: V may hold a user's value, by
+  `assign`, an argument to a parameter, a return to a call's result, and
+  an int's `+` and `-`. Flow-insensitive, as points-to is: no order, no
+  branch. A value stored in a record's field is not followed (a step
+  later, by `assign_store_field` and points-to, if a report needs it).
+
+### K1. A bounds check that an overflow fools (170fb02f)
+
+    if va < 0 || va + n > sp.vsize then -1          (170fb02f^, KMemory)
+
+`va` and `n` are both the user's: `va + n` past 2^30 is negative in
+the Pi 1's 31-bit ints, and passes. The rule: a comparison one side of
+which is a sum of two user values. `n <= limit - va` (the fix) is
+quiet: its sum is not the user's. A sum of a user value and a constant
+(`va + 4`) is not reported at first: only a user value near max_int
+wraps there, which its own check (`va >= 0`, `va <= limit`) usually
+excludes; to be decided on what the kernels show.
+
+A sum of two values both given to a range's check of the table
+(`checks_range('KMemory.inside')`) is quiet: after `inside va n l`, a
+`va + n` cannot wrap. Without it, today's KMemory gave three such
+reports (mem_address's and mem_pieces's text and data, pg_writable's
+loop), all after `inside`.
+
+- **History test** `analyzers/tests/bugs/170fb02f/`: Before.ml (the
+  check as it was) reported, After.ml (`inside`, then a sum of its
+  range) quiet, and reported again when its kernel.dl loses
+  `checks_range`. On the kernel itself, KMemory.ml of 170fb02f^ given
+  in place of today's: the 8 sums the fix changed, in its 5 functions,
+  all reported.
+- **On today's kernels** (bugs_tiny.txt, bugs_ix.txt), read by hand,
+  none fixed:
+  - **tiny-kernel, KFS.fs_write_in, `off + len`: a hole, larger than
+    the overflow.** `sys_seek` takes any offset >= 0, and nothing bounds
+    a file's size: `fs_slot i` has no case past the double indirect
+    block (266 + 65,536 blocks), and an offset near 2^30 makes
+    `off + d` negative, a negative block, `4 + i < 0`: `fs_set` writes a
+    block number before the inode's buffer, in the kernel's memory.
+    seek(fd, 0x3ffffff0, 0) then write(fd, buf, 32) should show it: not
+    run yet (the next step, an mltests case, then docs/plans/bugs/ix.md).
+  - tiny-kernel, KGraphics's `i + size`: false. `size` is
+    `11 + arg 4`, and `arg` reads 16 bits of the message: at most
+    about 131 KB, i below the write's length. Only intervals see it
+    (plan_bug_analyses.md's A4, step 2).
+  - tiny-kernel, KIO.write's `at + n`: false. `at` is at most the
+    data's size, `n` was checked within the process's memory.
+  - mini-9pi, `Fault.validaddr`'s `pg < addr + len`: true. A wrapped
+    sum checks no page; `Usermem.user_read p addr n` then asks
+    `Mmu.read` for n bytes, n near 2^30: refused, or an allocation that
+    fails and panics the kernel (K7's question). Not run.
+  - mini-9pi, `Fault.sync`'s (segflush) `a < va + len`: true but
+    harmless: a wrapped sum flushes nothing.
+  - Not reported: `Sysseg.overlap`'s `b + len`, its operands not
+    followed to a system call's words (through a record, or a call the
+    graph does not resolve: not looked at).
+
+### K2. A user's address used without its check
+
+A user value (or a sum of one) given to raw memory (`KMachine.peek`,
+`poke`, `KRaw.row_copy`; `Machine.Phys.read`, `write`) where no check
+of the table came first. "First" is the SSA's order: a path from the
+function's entry to the use without a check of the same value is the
+report, the dominators' question (`dominators.dl`, and pairs.dl's
+paths). A use in a function whose every caller checked is K2's second
+step, a summary (as pairs.dl's `gives_arg_back`).
+
+- **History**: the second half of 170fb02f (the bounce buffer checked
+  the user's range only when bytes came back) is a check after the
+  device's call, not before: the history test, if the rule can say it
+  (the use is a device's write into the bounce, the check's object the
+  user's range: to be seen).
+
+### K3. An action after its check (70eac651)
+
+Pairs in the table, `guards('Dev.open_', 'Kchan.permitted')`: a call of
+the first reached from a system call has a call of the second before
+it on every path, the same channel. 70eac651^'s `sysopen` had none:
+the history test. Not found: the check of the wrong object (/env's
+mount point, fixed in the same commit before it was committed): only a
+test sees that.
+
+### K4. No sleep in an interrupt
+
+`interrupt('Trap.irq')`, `sleeps('Proc.sleep')`: a path of the call
+graph from the first to the second. mini-9pi's Pi 2 handlers, USB's
+and the timer's, are the cases.
+
+### K5. A lock held across a sleep, and locks in one order
+
+The table's locks (`locks('Lock.lock', 'Lock.unlock')`): held at a call
+that may sleep (K4's `sleeps`, reached), the SMP Pi 2's deadlock; two
+locks taken in both orders, Linux's lockdep done statically.
+
+### K6. What a system call takes, given back when it fails
+
+pairs.dl, given the kernel's pairs (`Kchan.incref`/`close`, a namec's
+channel and its close, `Lock.lock`/`unlock`): Plan 9's
+waserror/poperror, where a chan leaked by an error is its classic bug.
+Mostly a table: pairs.dl already follows a raise.
+
+### K7. Only the kernel's error leaves a system call
+
+exceptions.dl's escapes from the table's dispatcher (`Syscall.syscall`,
+`KCalls.call`) other than its error (`Error`, `Bad`): a user able to
+panic the kernel with Not_found, Invalid_argument, Failure.
+
+## How each is checked
+
+As plan_bug_analyses.md's: a history test reports the bug on the code
+before its fix and not after (`analyzers/tests/bugs/`), then the
+analysis runs over the kernels in make test's sweeps (bugs_tiny.txt,
+bugs_ix.txt), its new lines read one by one and said here. A report on
+the kernels is not fixed by this plan: the author decides.
+
+## Not done, on purpose
+
+- C kernels (mini-xv6's C, principia's): the facts are ML's first; C's
+  Facts have the same relations, a second step.
+- A sum's bounds by intervals (plan_bug_analyses.md's A4, step 2): not
+  needed while the shape `a + b` compared is the bug.
+- The kernel's table in attributes of its source (`[@@user]`): a new
+  attribute in mini-ml's parser and tiny-ml's, for what a table says.

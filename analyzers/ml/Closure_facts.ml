@@ -692,6 +692,32 @@ let marshal (x : expr) (f : expr) (args : expr list) : unit =
       | _ -> ())
   | _ -> ()
 
+let is_int (x : expr) : bool =
+  match Typing.expr_type x with
+  | Some (Tconstr ({ tpath = "int"; _ }, [])) -> true
+  | _ -> false
+
+(* an int's sum, difference or comparison, its operands' names: a
+ * number's flow, which the facts above leave (a scalar), for
+ * bugs/kernel.dl (a user's value through arithmetic, a sum compared).
+ * The primitives are OCaml's (%addint, %lessthan) and tiny-ml's, whose
+ * library is TinyLibCore (%add, %lt: TinyML/Compile.ml) *)
+let int_op (site : string) (p : string) (args : expr list) (ret : string)
+    (given : string array) : unit =
+  let op =
+    match p, args with
+    | ("%addint" | "%add"), _ -> Some "+"
+    | ("%subint" | "%sub"), _ -> Some "-"
+    | ("%lessthan" | "%lt"), a :: _ when is_int a -> Some "<"
+    | ("%lessequal" | "%le"), a :: _ when is_int a -> Some "<="
+    | ("%greaterthan" | "%gt"), a :: _ when is_int a -> Some ">"
+    | ("%greaterequal" | "%ge"), a :: _ when is_int a -> Some ">="
+    | _ -> None in
+  match op with
+  | Some op when Array.length given = 2 ->
+      fact "int_op" [ site; !inside; ret; op; given.(0); given.(1) ]
+  | _ -> ()
+
 (* x lsl k past bit 30, by x's width; a shift by 31 or more *)
 let shift (site : string) (p : string) (args : expr list) : unit =
   match p, args with
@@ -963,6 +989,7 @@ and applied (x : expr) (f : expr) (args : expr list) (dst : string) : unit =
         prim_body p arity res ~arg:(fun k -> given.(k - 1)) ~ret ~inside:(fun _ -> !inside) ~site:i
           ~place:(Some !unit_name);
         shift i p args;
+        int_op i p args ret given;
         if p = "%apply" || p = "%revapply" then begin site_in (i ^ ":call"); position (i ^ ":call") ret end;
         (* (a raise's site, raise_in's: where it runs, what it raises) *)
         if p = "%raise" then begin
@@ -1032,10 +1059,12 @@ and applied (x : expr) (f : expr) (args : expr list) (dst : string) : unit =
     | _ -> args in
   let n = List.length args in
   let bodiless = match f.e with Evar (Global g) -> not (!has_body (unit_of g.gsym)) | _ -> false in
+  let given = Array.make n "" and last = ref "" in
   List.iteri
     (fun (k : int) (a : expr) ->
       incr calls;
       let i = Printf.sprintf "%s:%d:c%d" !unit_name x.loc !calls in
+      last := i;
       let result = if k = n - 1 then dst else temp () in
       fact "in_function" [ i; !inside ];
       site_in i;
@@ -1043,13 +1072,26 @@ and applied (x : expr) (f : expr) (args : expr list) (dst : string) : unit =
       position i result;
       fact "call_indirect" [ i; !fn ];
       let v = operand a in
+      given.(k) <- v;
       fact1 "argument" i v;
       if bodiless then fact "assign" [ global raw !inside; v ];
       (* (a result no one reads, ignore (f x)'s, goes nowhere: one junk of a
        * unit had every such call's results, mini-cc's Cgen 398 calls) *)
       if result <> junk () then fact "call_ret" [ i; result ];
       fn := result)
-    args
+    args;
+  (* (a library's ( + ) declared val in its .mli, external in its .ml:
+   * a call of Stdlib.+ outside it, TinyLibCore's; its int_op as the
+   * primitive's, at the call's last site) *)
+  match f.e with
+  | Evar (Global g) when n = 2 -> (
+      let p =
+        match g.gsym with
+        | "Stdlib.+" -> "%add" | "Stdlib.-" -> "%sub" | "Stdlib.<" -> "%lt"
+        | "Stdlib.<=" -> "%le" | "Stdlib.>" -> "%gt" | "Stdlib.>=" -> "%ge"
+        | _ -> "" in
+      if p <> "" then int_op !last p args dst given)
+  | _ -> ()
 
 (* the variable e's value is in: its own if it is one, or a new one *)
 and operand (x : expr) : string =

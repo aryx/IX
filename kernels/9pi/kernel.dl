@@ -1,0 +1,7 @@
+% mini-9pi's table for mini-analyze -bugs's kernel rules
+% (analyzers/datalog/bugs/kernel.dl, docs/plans/plan_kernel_analyses.md):
+% the names of this kernel's functions that the rules ask about.
+
+% a system call's five words, read from the user's stack
+% (Systab.call p c a words: its third stage's a)
+user_array('Systab.call\'\'').

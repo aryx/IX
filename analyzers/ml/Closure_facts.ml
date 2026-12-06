@@ -929,7 +929,32 @@ let rec flow (name : string option) (x : expr) (dst : string) : unit =
       block dst x;
       stores (List.map (fun ((l, e) : label * expr) -> ("fld:" ^ l.lname, e)) fields)
   | Ewith (e, _, fields) ->
-      flow None e dst;
+      (* a new record, the fields not named read from e's: where the type's
+       * fields are known. old: dst was e, the named fields stored into
+       * it: every mini-9pi device made { Dev.default with ... } was one
+       * object, its read field every device's read (K5 in
+       * plan_kernel_analyses.md: 25 false reports) *)
+      let named = List.map (fun ((l, _) : label * expr) -> l.lname) fields in
+      let all =
+        match fields with
+        | (l, _) :: _ -> (
+            match l.ltype with
+            | _, _, Tconstr (d, _) -> Resolve.type_fields d
+            | _ -> None)
+        | [] -> None in
+      (match all with
+       | Some all ->
+           block dst x;
+           let src = operand e in
+           List.iter
+             (fun ((n, _) : string * label) ->
+               if not (List.mem n named) then begin
+                 let t = temp () in
+                 fact "assign_load_field" [ t; src; "fld:" ^ n ];
+                 fact "assign_store_field" [ dst; "fld:" ^ n; t ]
+               end)
+             all
+       | None -> flow None e dst);
       stores (List.map (fun ((l, e) : label * expr) -> ("fld:" ^ l.lname, e)) fields)
   | Efield (e, l) -> fact "assign_load_field" [ dst; operand e; "fld:" ^ l.lname ]
   | Esetfield (e, l, v) ->

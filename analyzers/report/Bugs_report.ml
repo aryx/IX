@@ -387,6 +387,40 @@ let bugs_report (caps : < Cap.stdout; .. >) (p : D.t) : string list =
                (site i) (fun_of (unit_of f) f) t.(2)))
       (tuples "asleep" 3) in
   let asleep = List.sort_uniq compare asleep in
+  (* a sleep with a lock held, two locks in both orders (K5) *)
+  let locked =
+    List.filter_map
+      (fun (t : string array) ->
+        let i = t.(0) and f = t.(1) in
+        if not (own i) then None
+        else
+          Some
+            (Printf.sprintf "%s: locked: in %s, %s called, %s held"
+               (site i) (fun_of (unit_of f) f) t.(2) t.(3)))
+      (tuples "locked_sleep" 4)
+    @ List.filter_map
+        (fun (t : string array) ->
+          let i = t.(0) and f = t.(1) in
+          if not (own i) then None
+          else
+            Some
+              (Printf.sprintf
+                 "%s: locked: in %s, %s taken with %s held, elsewhere \
+                  the other way"
+                 (site i) (fun_of (unit_of f) f) t.(3) t.(2)))
+        (tuples "lock_cycle" 4)
+    @ List.filter_map
+        (fun (t : string array) ->
+          let i = t.(0) and f = t.(1) in
+          if not (own i) then None
+          else
+            Some
+              (Printf.sprintf
+                 "%s: locked: in %s, a device of the table's called, %s \
+                  held: which, and may it sleep?"
+                 (site i) (fun_of (unit_of f) f) t.(2)))
+        (tuples "locked_dispatch" 3) in
+  let locked = List.sort_uniq compare locked in
   (* a statement laid out in an if's branch, run after it (layout.dl) *)
   let layout =
     List.filter_map
@@ -442,7 +476,7 @@ let bugs_report (caps : < Cap.stdout; .. >) (p : D.t) : string list =
     List.sort_uniq compare
       (kept (physeq @ stack @ swallowed @ crash @ int31 @ order @ sharing @ init
              @ link @ race @ wait @ leak @ unused @ layout @ unordered
-             @ overflow @ unchecked @ unguarded @ asleep)) in
+             @ overflow @ unchecked @ unguarded @ asleep @ locked)) in
   List.iter (fun b -> Console.print caps ("bug? " ^ b ^ "\n")) all;
   (* (the analyses that report, by their number: within 80 columns) *)
   let counts =
@@ -456,7 +490,8 @@ let bugs_report (caps : < Cap.stdout; .. >) (p : D.t) : string list =
         ("wait", wait); ("leak", leak); ("unused", unused);
         ("layout", layout); ("evalorder", unordered);
         ("overflow", overflow); ("unchecked", unchecked);
-        ("unguarded", unguarded); ("asleep", asleep) ] in
+        ("unguarded", unguarded); ("asleep", asleep); ("locked", locked) ]
+  in
   Console.print caps
     (Printf.sprintf "%d bugs?%s\n" (List.length all)
        (if counts = [] then "" else " (" ^ String.concat ", " counts ^ ")"));

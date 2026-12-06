@@ -21,6 +21,9 @@
 %                       a user's asking: a pipe's two ends
 %   interrupt_entry(G)  G runs the devices' interrupts (Main.devices)
 %   sleeps(G)           G puts the running process to sleep (Proc.sleep)
+%   holds_lock(G)       G q f runs f with the lock q held (with_qlock)
+%   dispatch(G)         G returns a device of the kernel's table, any to
+%                       the call graph (Dev.find)
 %   raw_address(P, K)   the C external P's K-th argument is an address
 %                       of the machine's memory: peek's 1st, row_copy's
 %                       1st and 2nd, mini-9pi's phys_read's 1st
@@ -39,6 +42,14 @@
 %                         process of its own to put to sleep, it runs on
 %                         whichever was there, which would wait for what
 %                         the interrupt was to give
+%   locked_sleep(I, F, G, L)  at I, in F, a call of G, which sleeps,
+%                         with the lock L held (K5)
+%   locked_dispatch(I, F, L)  at I, in F, a function of a dispatch's
+%                         device called with the lock L held: which
+%                         device, and may it sleep, the reader's (K5)
+%   lock_cycle(I, F, L1, L2)  at I, in F, L2 taken with L1 held, and
+%                         somewhere L1 with L2 held: two processes, each
+%                         holding one, wait for each other (K5)
 %   unchecked(I, F, P, V)  at I, in F, the external P given V, the user's,
 %                         as an address: no checked_result came between
 %                         (K2), the kernel reading or writing where the
@@ -195,22 +206,63 @@ sleeper(G) :- stage(G, P), sleeps(P).
 param_call(J, G, K) :- call_indirect(J, P), parameter(G, K, P).
 param_call(J, G, K) :-
   call_indirect(J, V), assign(V, P), parameter(G, K, P).
-irq_reach(F) :- stage(F, P), interrupt_entry(P).
 % (f i x, Array.iteri's: two calls, the second through what the first
 % returned, the given closure's inner function)
 param_call2(J, G, K) :-
   call_indirect(J, V), call_ret(J0, V), param_call(J0, G, K).
-irq_call(I, G) :-
-  irq_reach(F), \+ sleeper(F), in_function(I, F), target(I, G),
-  \+ param_call(I, _, _), \+ param_call2(I, _, _).
-irq_call(J, C) :-
-  param_call(J, G, K), in_function(J, F), irq_reach(F), \+ sleeper(F),
-  irq_given(G, K, C), target(J, C).
-irq_call(J, C) :-
-  param_call2(J, G, K), in_function(J, F), irq_reach(F), \+ sleeper(F),
-  irq_given(G, K, C0), curried(C, C0), target(J, C).
-irq_given(G, K, C) :-
-  irq_reach(F), in_function(I, F), target(I, G), argument(I, K, V),
+
+% A region: what runs in an interrupt ('interrupt'), or with a lock held
+% (K5, the lock's name), from its roots by the call graph, a sleeper's
+% body not followed.
+region_reach(interrupt, F) :- stage(F, P), interrupt_entry(P).
+% A device of the table's dispatch (Dev.find c.dev: any device, to the
+% call graph), its functions called: said once, at the call, not followed
+% (Kdos's and Kfs's reads of their disk, Devsd's in fact, were every
+% device's: a pipe's read, a mount's RPC, 25 reports under the lock)
+stage(G, G) :- dispatch(G).
+dispatched(V) :- target(I, G), stage(G, P), dispatch(P), call_ret(I, V).
+dispatched(V) :- assign(V, W), dispatched(W).
+device_call(I) :-
+  call_indirect(I, T), assign_load_field(T, O, _), dispatched(O).
+device_call(J) :- call_indirect(J, V), call_ret(I, V), device_call(I).
+region_dispatch(R, I, F) :-
+  region_reach(R, F), \+ sleeper(F), in_function(I, F), device_call(I),
+  call_indirect(I, T), assign_load_field(T, _, _).
+region_call(R, I, G) :-
+  region_reach(R, F), \+ sleeper(F), in_function(I, F), target(I, G),
+  \+ param_call(I, _, _), \+ param_call2(I, _, _), \+ device_call(I).
+region_call(R, J, C) :-
+  param_call(J, G, K), in_function(J, F), region_reach(R, F),
+  \+ sleeper(F), region_given(R, G, K, C), target(J, C).
+region_call(R, J, C) :-
+  param_call2(J, G, K), in_function(J, F), region_reach(R, F),
+  \+ sleeper(F), region_given(R, G, K, C0), curried(C, C0), target(J, C).
+region_given(R, G, K, C) :-
+  region_reach(R, F), in_function(I, F), target(I, G), argument(I, K, V),
   pts(V, C).
-irq_reach(G) :- irq_call(_, G).
-asleep(I, F, G) :- irq_call(I, G), sleeper(G), in_function(I, F).
+region_reach(R, G) :- region_call(R, _, G).
+asleep(I, F, G) :-
+  region_call(interrupt, I, G), sleeper(G), in_function(I, F).
+
+% K5: a lock held. The table's holds_lock(G): G's first argument is the
+% lock, its second a function run with it held (with_qlock q f). The
+% lock is known by the global given (Emmc.storage): every qlock is made
+% at one site, qlock_new's, one object to the points-to.
+stage(G, G) :- holds_lock(G).
+lock_taken(I2, L, I1) :-
+  target(I1, G), stage(G, P), holds_lock(P), argument(I1, 1, L),
+  global_var(L), call_ret(I1, T), call_indirect(I2, T).
+lock_body(L, C) :- lock_taken(I2, L, _), argument(I2, 1, V), pts(V, C).
+region_reach(L, C) :- lock_body(L, C).
+% a sleep with the lock held: what its holder may wait for, while no
+% other process takes the lock (Plan 9's QLock allows it: a list to
+% read, the waits for a user's doing are the deadlocks)
+locked_sleep(I, F, G, L) :-
+  region_call(L, I, G), sleeper(G), in_function(I, F), global_var(L).
+locked_dispatch(I, F, L) :- region_dispatch(L, I, F), global_var(L).
+% two locks taken in both orders: Linux's lockdep, statically
+lock_order(L1, L2, I) :-
+  region_reach(L1, F), global_var(L1), in_function(I, F),
+  lock_taken(_, L2, I), L1 \= L2.
+lock_cycle(I, F, L1, L2) :-
+  lock_order(L1, L2, I), lock_order(L2, L1, _), in_function(I, F).

@@ -1,0 +1,6 @@
+% The kernel's table (bugs/kernel.dl), for the test's two units, as
+% kernels/9pi/kernel.dl's
+holds_lock('Before.with_lock').
+holds_lock('After.with_lock').
+sleeps('Before.sleep').
+sleeps('After.sleep').

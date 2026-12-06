@@ -28,7 +28,9 @@ kernels 5 reports, read below (one a hole, reproduced: KFS's file
 offset). K2 done (2026-12-06): no report on today's kernels, a
 removed check found. K3 done: one report, exec's missing x check (the
 known gap). K4 done: one true report, the clock's interrupt answering
-ARP over USB, which may sleep (bugs/ix.md). Next: K5.
+ARP over USB, which may sleep (bugs/ix.md). K5 done: a possible
+deadlock, a 9P channel closed under the card's lock (bugs/ix.md). Next:
+K6.
 
 ## Why a kernel is different
 
@@ -250,11 +252,45 @@ the process, which may sleep there (procctl's stop), as in Plan 9.
   (the rule does not follow a match's case).
 - tiny-kernel: no table yet.
 
-### K5. A lock held across a sleep, and locks in one order
+### K5. A lock held across a sleep, and locks in one order (done)
 
-The table's locks (`locks('Lock.lock', 'Lock.unlock')`): held at a call
-that may sleep (K4's `sleeps`, reached), the SMP Pi 2's deadlock; two
-locks taken in both orders, Linux's lockdep done statically.
+mini-9pi has one qlock, `Emmc.storage` (Devsd.serialized: Devsd's,
+Kfs's and Kdos's calls), taken by `Proc.with_qlock q f` alone: the
+table's `holds_lock('Proc.with_qlock')`. A qlock may be held across a
+sleep (Plan 9's QLock), so a sleep under it is a list to read, the
+deadlocks among it the waits for a user's doing. The lock is known by
+the global given: every qlock is made at qlock_new's one site.
+
+- **Regions**: K4's reach, a region column added (`interrupt`, or a
+  lock's name), its roots the functions given to with_qlock.
+  `locked_sleep`, a sleeper called in the lock's region; `lock_cycle`,
+  a lock taken in another's region and the other way elsewhere
+  (lockdep, statically: mini-9pi has one lock, nothing to find).
+- **Two imprecisions on the way**, 25 false reports each:
+  - `{ d with ... }` was d itself, the named fields stored into it
+    (Closure_facts): every device made from `Dev.default` one object,
+    its `read` field every device's read. Now a new block, the fields
+    not named loaded from d (`Resolve.type_fields`; the old way when the
+    type is not known). -bugs gains nothing else; -dead on m-ix finds
+    11 closures dead that were not (Dev.default's attach, walk, stat,
+    dirs, open_: every device replaces them; St_boot.quiet_host's;
+    functions only tests name), recorded, and Charset.decode: Lynx, its
+    caller, is not built in this checkout's _mk/7, not recorded.
+  - Kdos and Kfs read their disk through `Dev.find c.dev` (and namec's
+    `Dev.find_rune`): any device of the table to the call graph, Devsd's
+    in fact. The table's `dispatch(G)`: a call through a device it
+    returned is said once, `locked_dispatch` ("which, and may it
+    sleep?"), not followed.
+- **Test** `analyzers/tests/bugs/kernel_locked/` (no fix of ix's): the
+  disk's and the cache's locks in both orders, a pipe read with the
+  disk's held: reported; one order and the read before: quiet.
+- **On today's mini-9pi**: 11 lines, dispatches, read by hand. Ten are
+  Kdos's and Kfs's walk, open, read and write of `#S/sdM0/...`: Devsd,
+  whose qlock counts its holder's re-entries. One is possibly true, in
+  bugs/ix.md: under the lock, Kfs's cache asks for a page, a full
+  memory makes Fault let go of kept texts and close their channels, a
+  9P program's close an RPC waiting for its server, the card's lock
+  held. Plan 9's putimage defers the close (`imagealloc.freechan`).
 
 ### K6. What a system call takes, given back when it fails
 

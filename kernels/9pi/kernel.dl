@@ -37,3 +37,10 @@ kernel_own('Sysfile.syspipe').
 interrupt_entry('Main.devices').
 sleeps('Proc.sleep').
 sleeps('Proc.tsleep').
+
+% a qlock held while its function runs (K5): Devsd's storage, the card's
+holds_lock('Proc.with_qlock').
+% a device of the table, by its letter (a channel's, a path's #S): which,
+% the call graph cannot say
+dispatch('Dev.find').
+dispatch('Dev.find_rune').

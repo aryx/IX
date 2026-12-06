@@ -248,10 +248,21 @@ kernels/9pi/devices/sys/Devenv.ml:56: unused: in Devenv:fun at line 56, nc is ne
 kernels/9pi/devices/sys/Devproc.ml:98: stack: go calls itself, not a tail call, over a list
 kernels/9pi/devices/sys/Devsrv.ml:33: unused: in Devsrv:fun at line 33, nc is never read (_nc if meant)
 kernels/9pi/devices/sys/Devsys.ml:21: stack: go calls itself, not a tail call, over a list
+kernels/9pi/files/Kchan.ml:124: locked: in Kchan.walk, a device of the table's called, Emmc.storage held: which, and may it sleep?
+kernels/9pi/files/Kchan.ml:187: locked: in Kchan.close, a device of the table's called, Emmc.storage held: which, and may it sleep?
+kernels/9pi/files/Kchan.ml:25: locked: in Kchan.clone, a device of the table's called, Emmc.storage held: which, and may it sleep?
+kernels/9pi/files/Kchan.ml:28: locked: in Kchan.clunk, a device of the table's called, Emmc.storage held: which, and may it sleep?
+kernels/9pi/files/Kchan.ml:85: locked: in try_, a device of the table's called, Emmc.storage held: which, and may it sleep?
 kernels/9pi/files/Kchan.ml:88: stack: try_ calls itself in a try's handler: no tail call by mini-ml
+kernels/9pi/filesystems/Kdos.ml:58: locked: in Kdos.fat, a device of the table's called, Emmc.storage held: which, and may it sleep?
+kernels/9pi/filesystems/Kdos.ml:62: locked: in go, a device of the table's called, Emmc.storage held: which, and may it sleep?
+kernels/9pi/filesystems/Kdos.ml:65: locked: in go, a device of the table's called, Emmc.storage held: which, and may it sleep?
 kernels/9pi/filesystems/Kfs.ml:285: evalorder: operands at 285:29 and 285:45, both with an effect: their order the compiler's
 kernels/9pi/filesystems/Kfs.ml:285: evalorder: operands at 285:29 and 285:90, both with an effect: their order the compiler's
 kernels/9pi/filesystems/Kfs.ml:285: evalorder: operands at 285:45 and 285:90, both with an effect: their order the compiler's
+kernels/9pi/filesystems/Kfs.ml:321: locked: in Kfs.fs, a device of the table's called, Emmc.storage held: which, and may it sleep?
+kernels/9pi/filesystems/Kfs.ml:324: locked: in go, a device of the table's called, Emmc.storage held: which, and may it sleep?
+kernels/9pi/filesystems/Kfs.ml:327: locked: in go, a device of the table's called, Emmc.storage held: which, and may it sleep?
 kernels/9pi/filesystems/lib_xv6fs/Xv6fs.ml:82: evalorder: operands at 82:17 and 82:31, both with an effect: their order the compiler's
 kernels/9pi/filesystems/lib_xv6fs/Xv6fs.ml:83: evalorder: operands at 83:17 and 83:32, both with an effect: their order the compiler's
 kernels/9pi/filesystems/lib_xv6fs/Xv6fs.ml:92: evalorder: operands at 92:24 and 92:32, both with an effect: their order the compiler's

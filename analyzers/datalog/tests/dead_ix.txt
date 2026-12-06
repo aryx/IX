@@ -160,6 +160,7 @@ assembler/Parser_asm.ml:294: dead field: op stored in lines, nothing live reads 
 assembler/Parser_asm.ml:294: dead field: suffixes stored in lines, nothing live reads it
 browsers/css/Cascade.ml:275: dead: Cascade.explain, in init but no call goes through the pointer
 browsers/css/Cascade.ml:275: dead: Cascade.explain, nothing names it
+browsers/css/Computed.ml:533: dead: Computed.styles, nothing names it
 browsers/css/Css.ml: dead global: Css.specificity, nothing live names it
 browsers/css/Css_syntax.ml:158: dead: Css_syntax.tokenize, nothing names it
 browsers/css/Selectors.ml:146: dead: Selectors.parse_string, nothing names it
@@ -176,6 +177,7 @@ browsers/engine/display/Style.ml:15: dead: Style.toggle_strike, nothing names it
 browsers/engine/layout/Box_layout.ml:15: dead: Box_layout.fragments, nothing names it
 browsers/engine/layout/Box_layout.ml:95: dead field: link_color stored in Box_layout.look_of, nothing live reads it
 browsers/engine/layout/Box_layout.ml:95: dead field: pre stored in Box_layout.look_of, nothing live reads it
+browsers/engine/layout/Html_layout.ml:46: dead: Html_layout.no_picture, nothing names it
 browsers/engine/page/Browser_forms.ml:70: dead: Browser_forms.typed, nothing names it
 browsers/engine/page/Browser_page.ml:258: dead field: charset stored in Browser_page.read, nothing live reads it
 browsers/engine/page/Browser_page.ml:258: dead field: line_mode stored in Browser_page.read, nothing live reads it
@@ -255,6 +257,7 @@ editors/turbopascal/editor/Tui_turbo.ml:28: dead: Tui_turbo.cursor, nothing name
 editors/turbopascal/editor/Tui_turbo.ml:29: dead: Tui_turbo.error, nothing names it
 editors/turbopascal/editor/Tui_turbo.ml:31: dead: Tui_turbo.screen, nothing names it
 editors/turbopascal/editor/Tui_turbo.ml:41: dead: Tui_turbo.file, nothing names it
+editors/turbopascal/editor/Turbo_debug.ml:43: dead: Turbo_debug:fun at line 43, nothing names it
 games/fps/doom/actors/Info.ml: dead global: Info.sounds, nothing live names it
 games/fps/doom/actors/Info.ml: dead global: Info.sprites, nothing live names it
 games/fps/doom/actors/Things.ml:69: dead: Things.sprite_names, nothing names it
@@ -303,6 +306,11 @@ kernels/9pi/devices/storage/arm/Emmc.ml: dead global: Emmc.bufwrite, nothing liv
 kernels/9pi/devices/storage/arm/Emmc.ml: dead global: Emmc.irpten, nothing live names it
 kernels/9pi/files/Dev.ml:127: dead: Dev.le32, in init but no call goes through the pointer
 kernels/9pi/files/Dev.ml:134: dead: Dev.u31, nothing names it
+kernels/9pi/files/Dev.ml:34: dead: Dev:fun at line 34, nothing names it
+kernels/9pi/files/Dev.ml:35: dead: Dev:fun at line 35, nothing names it
+kernels/9pi/files/Dev.ml:38: dead: Dev:fun at line 38, nothing names it
+kernels/9pi/files/Dev.ml:39: dead: Dev:fun at line 39, nothing names it
+kernels/9pi/files/Dev.ml:40: dead: Dev:fun at line 40, nothing names it
 kernels/9pi/files/P9_wire.ml:25: never built: Flush.0, matched in P9_wire.encode
 kernels/9pi/lib_graphics/lib_memdraw/Memchan.ml:12: dead field: cmap stored in Memchan.make, nothing live reads it
 kernels/9pi/lib_graphics/ocaml/Kdraw.ml:10: dead: Kdraw:fun at line 10, nothing names it
@@ -461,6 +469,9 @@ languages/smalltalk/graphics/St_bitblt.ml:167: dead: St_bitblt.form, nothing nam
 languages/smalltalk/highlight/Highlight_st.ml:149: dead field: binds stored in Highlight_st.run, nothing live reads it
 languages/smalltalk/highlight/Highlight_st.ml:149: dead field: refs stored in Highlight_st.run, nothing live reads it
 languages/smalltalk/highlight/Highlight_st.ml:314: dead: Highlight_st.categorize, nothing names it
+languages/smalltalk/vm/St_boot.ml:18: dead: St_boot:fun at line 18, nothing names it
+languages/smalltalk/vm/St_boot.ml:20: dead: St_boot:fun at line 20, nothing names it
+languages/smalltalk/vm/St_boot.ml:22: dead: St_boot:fun at line 22, nothing names it
 languages/smalltalk/vm/St_class.ml:106: dead: St_class.class_var_names, in init but no call goes through the pointer
 languages/smalltalk/vm/St_class.ml:119: dead: St_class.definition, nothing names it
 languages/smalltalk/vm/St_class.ml:174: dead: St_class.categories, nothing names it

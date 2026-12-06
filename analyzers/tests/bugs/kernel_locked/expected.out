@@ -1,0 +1,4 @@
+bug? analyzers/tests/bugs/kernel_locked/Before.ml:23: locked: in Before:fun at line 23, Before.cache taken with Before.disk held, elsewhere the other way
+bug? analyzers/tests/bugs/kernel_locked/Before.ml:25: locked: in Before:fun at line 25, Before.disk taken with Before.cache held, elsewhere the other way
+bug? analyzers/tests/bugs/kernel_locked/Before.ml:28: locked: in Before:fun at line 27, Before.sleep called, Before.disk held
+3 bugs? (locked 3)

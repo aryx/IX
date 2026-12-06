@@ -972,3 +972,30 @@ Reproduce: not done; `mini-analyze -bugs
 _mk/5/kernels/9pi-pi1-ocaml-ix/kernel.img.manifest` says
 `Usbdwc.ml:156: asleep`. A fix would queue the frame in the interrupt
 and let a kernel process (as Kusb's "usb") send it.
+
+## mini-9pi: the card's lock held while a mounted program's channel is closed (2026-12-06)
+
+Found by mini-analyze -bugs's kernel rules (K5,
+docs/plans/plan_kernel_analyses.md): a device's function called with a
+qlock held. Read by hand; not run, not fixed.
+
+- Kfs's calls run under `Emmc.storage` (Devsd.serialized). A read that
+  misses Kfs's cache asks for a page (`Mmu.kalloc`). When no page is
+  left, `Mmu.on_empty` runs Fault's `unkeep_all`. That lets go of the
+  kept program texts, and `Fault.release` closes each one's image
+  channel (`Kchan.close`). For a program run from a 9P mount, the close
+  is Devmnt's `clunk`: an RPC whose reply it waits for (`Proc.sleep`,
+  or a read of the connection's pipe), the card's lock held.
+- Meanwhile every process that reads or writes the card waits. If the
+  file server needs the card itself (its files on Kfs, read through
+  the kernel), it waits for the lock its client holds: a deadlock.
+- Only with the memory full and a program from a mounted server's file
+  kept. Plan 9's `putimage` (segment.c) does not close the channel:
+  it keeps it in `imagealloc.freechan`, "defer freeing channel till
+  we're out of spin lock's", closed later.
+
+Reproduce: not done; `mini-analyze -bugs
+_mk/5/kernels/9pi-pi1-ocaml-ix/kernel.img.manifest` says
+`Kchan.ml:187: locked: in Kchan.close, a device of the table's called,
+Emmc.storage held`. A fix would leave the channels to close for later,
+out of the lock (a list Fault empties at the next system call).

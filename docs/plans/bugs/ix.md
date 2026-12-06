@@ -923,3 +923,27 @@ kept in its first word (5c's dcl.c), which a managed array cannot
 hold; -dotnet's arrays start zeroed (newarr), so Declare.zeroed_autos
 now skips the loop there. Test: languages/c/dotnet/tests/c/autoarray.c
 (make test's mini-cc -dotnet jobs).
+
+## tiny-kernel: a write at a far offset stops the machine, or is taken past the file's last block (2026-12-06)
+
+Found by mini-analyze -bugs's kernel rules (K1,
+docs/plans/plan_kernel_analyses.md): KFS.fs_write_in compares
+`off + len`, both the user's. Read by hand, then run. Not fixed.
+
+- `sys_seek` takes any offset >= 0, and nothing bounds a file's size.
+  An offset near 2^30 makes `off + d` negative in the 31-bit ints, so
+  the block `(off + d) / fs_bsize` is negative, and `fs_slot`'s
+  `4 + i` a word before the inode's buffer: `fs_set` writes a block
+  number into the kernel's memory. The machine then reads disk block
+  16843009 and stops ("out of the image or the memory"): any program
+  stops the whole system.
+- `fs_slot` has no case past the double indirect block (266 + 65,536
+  blocks of 1 KB): at 68 MB the index under it is past 255, a pointer
+  read and written beyond its block. The write returns 32, and `ls`
+  says a file of 68 MB on a disk of 64 MB.
+
+Reproduce: docs/plans/bugs/tiny_kernel_far.sh (seek 0x3ffffff0, write
+32 bytes: "seek: 1073741808", then the machine's stop) and
+`tiny_kernel_far.sh 0x4100000` ("write: 32", /far of 68157472 bytes).
+A fix would refuse, in sys_seek or fs_write_in, an offset past the
+largest file fs_slot can hold, and in KFS a block past it.

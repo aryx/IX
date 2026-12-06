@@ -24,8 +24,8 @@ done first.
 
 **Status: started (2026-12-06).** K0 and K1 done: `bugs/kernel.dl`,
 the two kernels' tables, the history test of 170fb02f; on today's
-kernels 5 reports, read below (one a hole worth a reproduction: KFS's
-file offset). Next: K2.
+kernels 5 reports, read below (one a hole, reproduced: KFS's file
+offset). Next: K2.
 
 ## Why a kernel is different
 
@@ -127,8 +127,10 @@ loop), all after `inside`.
     block (266 + 65,536 blocks), and an offset near 2^30 makes
     `off + d` negative, a negative block, `4 + i < 0`: `fs_set` writes a
     block number before the inode's buffer, in the kernel's memory.
-    seek(fd, 0x3ffffff0, 0) then write(fd, buf, 32) should show it: not
-    run yet (the next step, an mltests case, then docs/plans/bugs/ix.md).
+    Reproduced (docs/plans/bugs/ix.md, tiny_kernel_far.sh): seek(fd,
+    0x3ffffff0, 0) and a write of 32 bytes stop the machine (a disk
+    block 16843009 read); at 68 MB, past the double indirect block,
+    the write is taken, a file of 68 MB on a disk of 64.
   - tiny-kernel, KGraphics's `i + size`: false. `size` is
     `11 + arg 4`, and `arg` reads 16 bits of the message: at most
     about 131 KB, i below the write's length. Only intervals see it

@@ -178,7 +178,9 @@ val pieces : t -> int * int
  * read, laid out, and shown without its pictures. Then each call
  * fetches one script's file, and the scripts run after the last. Then
  * each call fetches one picture, and after the last the page is laid
- * out again with them all. *)
+ * out again with them all. ix: a piece that raises an exception
+ * leaves an error page in the tab, as a file not there does, and never
+ * the exception to the window. *)
 val step : < Cap.network; Cap.clock; Cap.open_in; .. > -> t -> t
 
 (* [merged ~window r] is [r], what [step] made of a copy of the tab (on

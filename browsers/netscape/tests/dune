@@ -1,0 +1,5 @@
+; mini-netscape's unit tests (Testo): a tab whose page makes the
+; engine fail
+(executable
+ (name Test)
+ (libraries ix_netscape ix_browser_engine ix_core caps alcotest testo))

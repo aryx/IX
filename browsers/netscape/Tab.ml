@@ -426,7 +426,7 @@ let read (t : t) (r : fetched) : t = with_sheets t r (Browser_page.read (setting
 let styled (t : t) (r : fetched) (p : Browser_page.t) (rounds : int) : t = with_sheets t r (Browser_page.laid_out (settings t) p) (rounds - 1)
 
 (* a piece of what is left done *)
-let step (caps : < Cap.network; Cap.open_in; .. >) (t : t) : t =
+let step_work (caps : < Cap.network; Cap.open_in; .. >) (t : t) : t =
   let had u = match fetch caps t ~post:None u with Ok (_, status, _, bytes) when status < 400 -> Some bytes | _ -> None in
   match t.todo with
   | [] -> t
@@ -459,6 +459,25 @@ let step (caps : < Cap.network; Cap.open_in; .. >) (t : t) : t =
                 in
                 Browser_script.answer s r.rid answer;
                 after_task t))
+
+(* ix: a piece that failed (an exception of the engine's, a stack
+ * overflowed) is the tab's, not the browser's: the tab reads an error
+ * page in its place, as for a file that is not there, and the other
+ * tabs go on (plan_fundamentals.md). The error page failing too, the
+ * tab stops. *)
+let step (caps : < Cap.network; Cap.open_in; .. >) (t : t) : t =
+  try step_work caps t with
+  | e -> (
+      let why = "the browser failed on it: " ^ Printexc.to_string e in
+      (* the page the piece was of: one being fetched or read, or else the tab's *)
+      let url = match t.todo with Page (a, _, _) :: _ -> a | (Read r | Styled (r, _, _)) :: _ -> r.came | _ -> t.url in
+      Logs.warn (fun m -> m "%s: %s" url why);
+      match t.todo with
+      | Read { status = 0; _ } :: _ -> { t with todo = []; note = Some "Could not show the page" }
+      | _ ->
+          let html = Browser_page.error_html url why in
+          let r = { asked = url; came = url; status = 0; kind = Some "text/html"; html; size = String.length html; scroll = 0. } in
+          { t with todo = [ Read r ]; job = None; script = None })
 
 (* [r], a piece done on a copy of the tab (Netscape's worker), with
  * what the window did to its own copy meanwhile: its width and its

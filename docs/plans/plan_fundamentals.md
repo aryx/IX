@@ -57,6 +57,18 @@ they changed between a save and New with nothing done (a growing run
 of '1's, not traced). Checked: Unit_store's tests, the frames sessions (reopened
 saves, then New: no question), and a session typing then New, the
 dialog's frame looked at, Discard then the start screen.
+Then 4 (2026-12-06; the author: "let's commit and move forward"):
+Tab.step() catches what a piece raises, and the tab reads an error
+page in its place ("the browser failed on it: ..."), as for a file
+not there; the error page failing too, the tab stops. The window's
+`Error e -> raise e` stays for a bug in that handler. Checked: a new
+unit test (browsers/netscape/tests, in make test), an about: page
+whose maker raises: the error page, then Back to the page before;
+with the catch taken out it fails on Failure("boom"). Not covered: a
+stack overflow under mini-ml is a fatal error of its runtime, not an
+exception (docs/plans/bugs/ix.md, YouTube's style sheet), so that
+case still ends the browser there; under OCaml it is Stack_overflow,
+caught.
 
 ## Clearly fundamental
 
@@ -87,7 +99,7 @@ dialog's frame looked at, Discard then the start screen.
 
 ### Applications
 
-4. **mini-netscape: one bad page takes the browser down, every tab.**
+4. **(done)** **mini-netscape: one bad page takes the browser down, every tab.**
    Tab_worker.ml catches a tab's exception, and Netscape.ml re-raises
    it in the window (`| Error e -> raise e`); plan_browser.md records
    such a crash (YouTube's style sheet under mini-ml). An error page in

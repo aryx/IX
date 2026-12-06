@@ -54,8 +54,8 @@
  * number), \cite, and \man{rc}{1}. The commands that start a line are
  * \title, \author, \newcommand{\plan}{Plan 9} (a text put in place of
  * a name, with #1 as its first argument; nothing is computed),
- * \include, \figure, \keep, \center, \indent[columns], \space[lines]
- * and \footnote.
+ * \include, \figure, \keep, \center, \indent[columns], \space[lines],
+ * \footnote, and \newpage (what follows on a new sheet).
  *
  * This is not the whole of Markdown, only what ix's own 164 files use
  * of it, as counted by typesetting/tests/md.sh. What is not read: a

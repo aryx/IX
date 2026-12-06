@@ -27,6 +27,7 @@ type block =
   | Table of table
   | Picture of picture
   | Anchor of string * bool
+  | New_sheet
 
 and tagged = { tag : inline list; width : float; body : block list }
 
@@ -50,7 +51,7 @@ let map_inline (f : inline -> inline) (d : t) : t =
     | Para p -> Para { p with body = List.map inline p.body }
     | Tagged { tag; width; body } -> Tagged { tag = List.map inline tag; width; body = List.map block body }
     | Indent (by, inner) -> Indent (by, List.map block inner)
-    | Space _ | Anchor _ -> b
+    | Space _ | Anchor _ | New_sheet -> b
     | Footnote inner -> Footnote (List.map block inner)
     | Keep inner -> Keep (List.map block inner)
     | Table t ->

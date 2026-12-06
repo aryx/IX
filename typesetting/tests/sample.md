@@ -58,6 +58,8 @@ The way of a document.
 In the middle.
 }
 
+\newpage
+
 ## More \label{sec:more}
 <div>HTML is said.</div>
 ![a picture](x.png) too, when its file is not there. One that is:

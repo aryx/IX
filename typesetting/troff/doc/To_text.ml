@@ -66,7 +66,7 @@ let page (d : Doc.t) : string =
         Buffer.add_string b (String.make from ' ' ^ String.make (max 0 (upto - from)) '-' ^ "\n")
     | Layout.Foot rows -> feet := rows :: !feet
     (* (no sheets: a page's number is not written) *)
-    | Layout.Mark _ -> () in
+    | Layout.Mark _ | Layout.Cut -> () in
   List.iter write (Layout.rows look metrics d);
   if !feet <> [] then begin
     Buffer.add_string b ("\n" ^ String.make offset ' ' ^ String.make 26 '_' ^ "\n");

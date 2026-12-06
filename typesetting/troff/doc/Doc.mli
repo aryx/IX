@@ -146,6 +146,9 @@ type block =
    * sheet's number with a letter when the sheet has several (12a,
    * 12b). *)
   | Anchor of string * bool
+  (* ix: what follows on a new sheet (troff's .bp, LaTeX's \newpage);
+   * nothing on a terminal, which has no sheets *)
+  | New_sheet
 
 and tagged = { tag : inline list; width : float; body : block list }
 

@@ -390,6 +390,10 @@ and builtin (t : t) (w : string) =
       entry t
   | "par" -> par t
   | "bigskip" | "medskip" | "vskip" -> par t; emit t (Doc.Space (gap t))
+  (* ix: what follows on a new sheet (Doc.New_sheet); \pagebreak's
+   * [n], how much it is wanted, taken as a yes *)
+  | "newpage" | "clearpage" -> par t; emit t Doc.New_sheet
+  | "pagebreak" -> ignore (opt t); par t; emit t Doc.New_sheet
   | "hrule" -> par t; block t (Doc.Picture { wide = 6.; high = 0.05; marks = [ Doc.Stroke [ (0., 0.02); (6., 0.02) ] ] })
   | "begin" -> begin_env t (arg t)
   | "end" -> end_env t (arg t)

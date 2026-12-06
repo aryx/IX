@@ -92,7 +92,7 @@ let rec height (rows : Layout.row list) : float =
     | Layout.Together inner -> h +. height inner
     | Layout.Rule _ -> h +. rule_room
     | Layout.Drawing (_, p) -> h +. Float.round (p.high *. 72. *. point) +. leading
-    | Layout.Foot _ | Layout.Mark _ -> h) 0. rows
+    | Layout.Foot _ | Layout.Mark _ | Layout.Cut -> h) 0. rows
 
 let rec flat (rows : Layout.row list) : Layout.row list =
   List.concat_map (fun (r : Layout.row) -> match r with Layout.Together inner | Layout.Foot inner -> flat inner | _ -> [ r ]) rows
@@ -221,7 +221,9 @@ let sheets (draw : bool) (d : Doc.t) : Pdf_write.t * int * (string * bool * int)
          * on; else on the next) *)
         if !y -. room rows >= !limit then begin feet := rows :: !feet; limit := !limit +. room rows end
         else waiting := rows :: !waiting
-    | Layout.Mark (name, lettered) -> waiting_anchors := (name, lettered) :: !waiting_anchors in
+    | Layout.Mark (name, lettered) -> waiting_anchors := (name, lettered) :: !waiting_anchors
+    (* (an empty sheet is not ended: two breaks make one) *)
+    | Layout.Cut -> if !used then finish () in
   List.iter write (Layout.rows look metrics d);
   placed ();
   finish ();

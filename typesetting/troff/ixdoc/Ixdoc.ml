@@ -412,6 +412,7 @@ let rec blocks (t : t) (nested : bool) (lines : line list) : Doc.block list =
           | Some text -> List.iter emit (blocks t nested (List.mapi (fun k l -> (k + 1, l)) (String.split_on_char '\n' text)))
           | None -> say t ("\\include{" ^ arg 0 ^ "} (no such file)"))
      | "space" -> out := Doc.Space (number 1.) :: !out
+     | "newpage" -> out := Doc.New_sheet :: !out
      | "keep" -> emit (Doc.Keep (blocks t true body))
      | "center" -> List.iter emit (centered (blocks t nested body))
      | "indent" -> emit (Doc.Indent (cols t (number 5.), blocks t true body))

@@ -240,13 +240,15 @@ let request (m : t) (name : string) (args : string list) : bool =
       end;
       true
   | "ce" -> break m; m.center <- (if arg 0 = "" then 1 else int_of_float (Roff.number roff 'u' (arg 0))); true
+  (* ix: a new sheet, troff's .bp (Doc.New_sheet) *)
+  | "bp" -> break m; emit m (Whole (m.indent, Doc.New_sheet)); true
   | "ns" -> m.no_space <- true; true
   | "rs" -> m.no_space <- false; true
   | "ft" -> Roff.set_font roff (Roff.font_named roff (arg 0)); true
   | "ps" -> Roff.resize roff (arg 0); true
   (* what is not done: the line's height, room asked on the page,
-   * hyphens, the margins filled, a new sheet *)
-  | "vs" | "ne" | "na" | "ad" | "nh" | "hy" | "lg" | "bp" -> true
+   * hyphens, the margins filled *)
+  | "vs" | "ne" | "na" | "ad" | "nh" | "hy" | "lg" -> true
   | _ -> false
 
 (*****************************************************************************)

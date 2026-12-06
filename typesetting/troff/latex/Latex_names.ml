@@ -32,7 +32,7 @@ let nothing = [
   ("patchcmd", "mmmmm"); ("hyphenation", "m"); ("pagestyle", "m"); ("thispagestyle", "m"); ("pagenumbering", "m"); ("setcounter", "mm"); ("addtocounter", "mm");
   ("newcounter", "mo"); ("newlength", "m"); ("geometry", "m"); ("definecolor", "mmm"); ("color", "m"); ("phantom", "m"); ("index", "m"); ("SetWatermarkText", "m"); ("linespread", "m");
   ("rule", "omm"); ("cleardoublepage", ""); ("makeatletter", ""); ("makeatother", ""); ("sloppy", ""); ("noindent", ""); ("indent", ""); ("raggedright", ""); ("raggedleft", "");
-  ("relax", ""); ("protect", ""); ("endtrivlist", ""); ("null", ""); ("vfill", ""); ("vfil", ""); ("newpage", ""); ("clearpage", ""); ("pagebreak", "o"); ("nopagebreak", "o"); ("onecolumn", "");
+  ("relax", ""); ("protect", ""); ("endtrivlist", ""); ("null", ""); ("vfill", ""); ("vfil", ""); ("nopagebreak", "o"); ("onecolumn", "");
   ("twocolumn", "o"); ("frontmatter", ""); ("mainmatter", ""); ("backmatter", ""); ("swdefs", "m"); ("swuses", "m"); ("nwdocspar", ""); ("nwendcode", ""); ("backref", ""); ("hline", "");
   ("toprule", ""); ("midrule", "o"); ("bottomrule", ""); ("otoprule", ""); ("cline", "m"); ("displaystyle", ""); ("left", ""); ("right", ""); ("limits", ""); ("nonumber", ""); ("fussy", "");
   ("selectfont", ""); ("fontsize", "mm"); ("normalfont", ""); ("vspace", "*m"); ("hspace", "*m"); ("smallskip", ""); ("label@", ""); ("tolerance", ""); ("flushbottom", ""); ("raggedbottom", "");

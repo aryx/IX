@@ -4,7 +4,7 @@
 (* See Layout.mli *)
 
 type piece = { x : float; style : Doc.style; text : string }
-type row = Line of piece list | Skip of float | Foot of row list | Together of row list | Rule of float * float | Drawing of float * Doc.picture | Mark of string * bool
+type row = Line of piece list | Skip of float | Foot of row list | Together of row list | Rule of float * float | Drawing of float * Doc.picture | Mark of string * bool | Cut
 type look = { en : float; inch : float; width : float; tag_room : float; justify : bool }
 
 (* a length of the document, in ens, as a whole number of the writer's
@@ -229,6 +229,7 @@ let rec blocks (look : look) (metrics : metrics) (sub : float) (left : float) (b
     | Doc.Indent (by, inner) -> blocks look metrics sub (left +. units look by) inner
     | Doc.Space n -> [ Skip n ]
     | Doc.Anchor (name, lettered) -> [ Mark (name, lettered) ]
+    | Doc.New_sheet -> [ Cut ]
     | Doc.Tagged { tag; width; body } ->
         let width = units look width in
         let pieces, stop = one_line metrics left tag in

@@ -84,7 +84,7 @@ let substitute (body : string) (args : string list) : string =
       else begin Buffer.add_char b body.[i]; go (i + 1) end in
   go 0; Buffer.contents b
 
-let block_commands = [ "title"; "author"; "newcommand"; "include"; "figure"; "space"; "keep"; "center"; "indent"; "footnote" ]
+let block_commands = [ "title"; "author"; "newcommand"; "include"; "figure"; "space"; "keep"; "center"; "indent"; "footnote"; "newpage" ]
 
 (* ---------------------------------------------------------------- *)
 (* The lines *)

@@ -124,6 +124,7 @@ let print (paper : bool) (d : Doc.t) : string =
       (* (the format has no sheets: a page's number is the text it has
        * without them) *)
       | Doc.Anchor _ -> ()
+      | Doc.New_sheet -> put b [ "\\newpage" ]
       | Doc.Heading (level, text) ->
           let s = String.concat " " (String.split_on_char '\n' (text_of bold (List.filter (fun (i : Doc.inline) -> i <> Doc.Break) text))) in
           put b [ String.make (max 1 (min 6 level)) '#' ^ (if s = "" then "" else " " ^ s) ]

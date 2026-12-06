@@ -72,6 +72,8 @@ type row =
   | Drawing of float * Doc.picture
   (* where an anchor is (Doc.Anchor): the sheet of the next line *)
   | Mark of string * bool
+  (* ix: the sheet ends here, if anything is on it (Doc.New_sheet) *)
+  | Cut
 
 (* How a page looks, which is not for the document to say. Its lengths
  * are in the writer's units. *)

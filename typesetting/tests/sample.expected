@@ -234,8 +234,8 @@ status 0
 105001233 5559
 == mini-troff sample.md: the new format
 sample.md:8: \nothing: not known
-sample.md:62: <div>HTML is said.</div> (HTML): not known
-sample.md:63: ![a picture](x.png) (a picture in a file: no such file): not known
+sample.md:64: <div>HTML is said.</div> (HTML): not known
+sample.md:65: ![a picture](x.png) (a picture in a file: no such file): not known
      sample(7)                  typesetting                  sample(7)
      NAME
           sample – the new format, each thing of it once
@@ -363,6 +363,7 @@ line from 2.500,0.000 to 3.250,0.000 to 3.250,0.500 to 2.500,0.500 to 2.500,0.00
 \center{
 In the middle.
 }
+\newpage
 
 ## More
 a picture too, when its file is not there. One that is:
@@ -371,10 +372,10 @@ status 0
 == mini-troff -T pdf sample.md
 status 0
 /Count 2
-4103236792 26992
+1196696531 27010
 sample.md:8: \nothing: not known
-sample.md:62: <div>HTML is said.</div> (HTML): not known
-sample.md:63: ![a picture](x.png) (a picture in a file: no such file): not known
+sample.md:64: <div>HTML is said.</div> (HTML): not known
+sample.md:65: ![a picture](x.png) (a picture in a file: no such file): not known
 == mini-troff -T md sample.1: a manual page converted, its first lines
 \title{SAMPLE}{1}
 
@@ -508,8 +509,8 @@ sample.nw:109: \ifallcode (a condition not declared: taken as false): not known
      1. https://example.org/noweb
 == mini-troff -T pdf sample.nw
 status 0
-/Count 2
-1933345046 28100
+/Count 3
+1314178798 28389
 sample.nw:36: \ref{nothing} (no such label): not known
 sample.nw:36: \what: not known
 sample.nw:101: a picture from a file (nothing): no such file: not known

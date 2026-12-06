@@ -1,7 +1,7 @@
 // Claude Code, Copyright (C) 2026 Yoann Padioleau, LGPL 2.1: see license.txt.
 //
-// The allocator of mini.h, compiled by mini-cc and linked before goken's
-// libc. goken's malloc (port/minimal_malloc.c) is a bump that never
+// The allocator of mini.h, its putc, and the main around the program's,
+// compiled by mini-cc and linked before goken's libc. goken's malloc (port/minimal_malloc.c) is a bump that never
 // frees: binarytrees, which frees its trees, runs out of its 64 MB.
 // This one is tiny.c's, its heap an array: a freed block goes on the
 // list of its size, in 8 bytes, and the next malloc of that size
@@ -60,4 +60,38 @@ bench_calloc(ulong n, ulong size)
 	if(p != nil)
 		memset(p, 0, n * size);
 	return p;
+}
+
+// putc's bytes, buffered as stdio's, written when full and when the
+// program's main returns
+static uchar out[8192];
+static int nout;
+
+static void
+flush(void)
+{
+	if(nout > 0)
+		write(1, out, nout);
+	nout = 0;
+}
+
+int
+bench_putc(int c)
+{
+	if(nout == sizeof out)
+		flush();
+	out[nout++] = c;
+	return c;
+}
+
+extern int bench_main(int, char**);
+
+void
+main(int argc, char **argv)
+{
+	int r;
+
+	r = bench_main(argc, argv);
+	flush();
+	exits(r == 0 ? nil : "fail");
 }

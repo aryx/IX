@@ -22,10 +22,13 @@
 #                   (not by default: 300 times gcc-O3's time)
 # A program's stdout is compared with its .out (CompCert's
 # Results/), and it must exit with 0; then it runs N times, its best
-# time kept. A table of milliseconds: x, not built (the reason in
-# $W/<compiler>/<prog>.log); !, a wrong output or exit; t, past
+# time kept. tiny-cc builds the ten without floating point or long
+# long; the others are an x in its columns. A table of milliseconds:
+# x, not built (the reason in $W/<compiler>/<prog>.log); !, a wrong
+# output or exit; t, past
 # TIMEOUT seconds. Then each compiler's geometric mean of its time over
-# gcc-O3's, on the programs both ran right (how many in brackets). All
+# gcc-O3's, on the programs both ran right (how many in brackets), and
+# again on the programs every column ran right (on all). All
 # is also in $W/speed.txt. Needs ~/goken (its libc and headers).
 # usage: speed.sh workdir [prog.c...]   (default: all)
 #   N=3 COMPILERS="mini-cc-O3 tiny-arm64" speed.sh /tmp/cspeed
@@ -52,7 +55,9 @@ with() { echo "#include \"$1\""; sed '/^#include </d' $(src $2); }
 build_gcc() {   # compiler flag
   mkdir -p $W/$1
   for b in ${names[@]}; do
-    gcc $2 -w -o $W/$1/$b $(src $b) -lm > $W/$1/$b.log 2>&1
+    # (gnu89's inline: spectral's eval_A has no other definition, and
+    # -O0 inlines nothing, goken's mkfile)
+    gcc $2 -w -fgnu89-inline -o $W/$1/$b $(src $b) -lm > $W/$1/$b.log 2>&1
   done
 }
 G=$HOME/goken/include
@@ -118,17 +123,17 @@ fmt() {
 }
 declare -A cell us
 for b in ${names[@]}; do
-  ref="$(cat $B/$b.out)
-exit 0"
   for c in $COMPILERS; do
     if [ ! -f $W/$c/$b ]; then cell[$c,$b]=x; continue; fi
-    # the first of the N timed runs, its output checked
+    # the first of the N timed runs, its output checked as a file
+    # (mandelbrot's is bytes, with NULs)
     t0=$(date +%s%N)
-    got=$(cd $W/run && timeout $TIMEOUT $(exe $c $b) < /dev/null \
-            2> $W/$c/$b.err; echo "exit $?")
+    (cd $W/run && timeout $TIMEOUT $(exe $c $b) < /dev/null \
+       > $W/$c/$b.out 2> $W/$c/$b.err)
+    st=$?
     t1=$(date +%s%N)
-    [[ "$got" == *"exit 124" ]] && { cell[$c,$b]=t; continue; }
-    [ "$got" = "$ref" ] && mark= || mark='!'
+    [ $st = 124 ] && { cell[$c,$b]=t; continue; }
+    [ $st = 0 ] && cmp -s $W/$c/$b.out $B/$b.out && mark= || mark='!'
     best=$(( (t1 - t0) / 1000 ))
     for i in $(seq 2 $N); do
       t=$(run_us $c $b)
@@ -150,15 +155,25 @@ done
     printf "%-12s" $b
     for c in $COMPILERS; do printf "%12s" ${cell[$c,$b]}; done; echo
   done
-  printf "%-12s" "/ gcc-O3"
-  for c in $COMPILERS; do
-    n=0; logs=0
-    for b in ${names[@]}; do
-      [ -n "${us[$c,$b]:-}" ] && [ -n "${us[gcc-O3,$b]:-}" ] || continue
-      n=$((n + 1)); logs="$logs + log(${us[$c,$b]} / ${us[gcc-O3,$b]})"
+  # the means: on the programs each column ran right, then on those
+  # every column did (tiny-cc's, when it is one)
+  mean() {   # label all
+    printf "%-12s" "$1"
+    for c in $COMPILERS; do
+      n=0; logs=0
+      for b in ${names[@]}; do
+        [ -n "${us[$c,$b]:-}" ] && [ -n "${us[gcc-O3,$b]:-}" ] || continue
+        if [ $2 = all ]; then
+          for d in $COMPILERS; do [ -n "${us[$d,$b]:-}" ] || continue 2; done
+        fi
+        n=$((n + 1)); logs="$logs + log(${us[$c,$b]} / ${us[gcc-O3,$b]})"
+      done
+      [ $n = 0 ] && { printf "%12s" -; continue; }
+      printf "%12s" \
+        "$(awk "BEGIN { printf \"%.2fx\", exp(($logs) / $n) }") ($n)"
     done
-    [ $n = 0 ] && { printf "%12s" -; continue; }
-    printf "%12s" "$(awk "BEGIN { printf \"%.2fx\", exp(($logs) / $n) }") ($n)"
-  done
-  echo
+    echo
+  }
+  mean "/ gcc-O3" each
+  mean "  on all" all
 } | tee $W/speed.txt

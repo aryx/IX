@@ -36,7 +36,15 @@ the child's store changed its parent's code, seven(1) = 24899).
 make self-quick: 46 s of mk on the card, HEAD's kernel 45 s. Found
 on the way: mini-ld sends a store to a function's address into the
 data (docs/plans/bugs/ix.md); mini-5i lets a program write its own
-text (its own copy: debatable below).
+text (its own copy: debatable below). Then 3 (2026-12-06; the
+author: "good, let's commit and move forward"): Ip.input drops a
+packet whose header length, total length or checksum is wrong,
+Tcp.valid() a segment whose data offset is not within it or whose
+checksum is wrong, Icmp.input a message whose checksum is wrong, as
+Plan 9's ipiput and tcpiput. Checked by a scratch mini-qemu whose
+Usernet sends each data segment twice, the first copy with a byte
+changed: HEAD's kernel took it (mini-curl read "ITTP/1.0 200 OK"),
+the fixed one read the second; check-ix-net under QEMU and mini-qemu.
 
 ## Clearly fundamental
 
@@ -58,7 +66,7 @@ text (its own copy: debatable below).
    level). In user mode, Undefined_instruction but for the few
    operations ARMv6 and ARMv7 allow at PL0 (barriers, TPIDRURO's
    read). About 5-10 lines.
-3. **mini-9pi's network: incoming checksums not verified, a TCP
+3. **(done)** **mini-9pi's network: incoming checksums not verified, a TCP
    header's offset not bounds-checked.** `Ip.input`, `Tcp.input`,
    `Icmp.input` compute sums only to send (only UDP checks); a data
    offset past the packet's end raises Invalid_argument in the clock

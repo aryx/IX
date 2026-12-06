@@ -155,9 +155,20 @@ let mssopt pkt o hlen =
       | _ -> go (i + max 2 (Char.code pkt.[i + 1])) in
   go (o + 20)
 
+(* (a segment dropped when its data offset is not within it, or its
+ * checksum, over IP's pseudo-header and the segment, is not right:
+ * the sender sends it again. old: neither checked, an offset past the
+ * end an Invalid_argument in the clock's tick, and a corrupted
+ * segment's bytes given to the program) *)
+let valid pkt hl =
+  let n = String.length pkt - hl in
+  let off = (Char.code pkt.[hl + 12] lsr 4) * 4 in
+  off >= 20 && off <= n
+  && Ip.cksum (String.sub pkt 12 8 ^ "\000\006" ^ Ip.put16 n ^ String.sub pkt hl n) 0 (12 + n) 0 = 0
+
 let input pkt =
   let hl = (Char.code pkt.[0] land 15) * 4 in
-  if String.length pkt >= hl + 20 then begin
+  if String.length pkt >= hl + 20 && valid pkt hl then begin
     let src = String.sub pkt 12 4 and dst = String.sub pkt 16 4 in
     let sport = Ip.get16 pkt hl and dport = Ip.get16 pkt (hl + 2) in
     let seq = get32 pkt (hl + 4) and ackn = get32 pkt (hl + 8) in

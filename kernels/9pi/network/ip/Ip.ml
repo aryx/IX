@@ -158,10 +158,17 @@ let rec send proto src dst payload =
               Devether.transmit (frame (String.make 6 '\255') 0x806 (arp 1 (String.make 6 '\000') hop (source hop)))
         end
 
+(* (a packet dropped, as Plan 9's ipiput drops it: a header shorter
+ * than 20 bytes or longer than the packet, a length past what came,
+ * a checksum that is not right; the protocols then read their own
+ * header within the packet. old: none checked, a corrupted packet
+ * taken, a short one's Invalid_argument in the clock's tick) *)
 and input pkt =
-  if String.length pkt >= 20 && Char.code pkt.[0] lsr 4 = 4 then begin
-    let len = min (get16 pkt 2) (String.length pkt) in
-    let pkt = String.sub pkt 0 len in
+  let hl = if pkt = "" then 0 else (Char.code pkt.[0] land 15) * 4 in
+  if String.length pkt >= 20 && Char.code pkt.[0] lsr 4 = 4 && hl >= 20
+     && get16 pkt 2 >= hl && get16 pkt 2 <= String.length pkt && cksum pkt 0 hl 0 = 0
+  then begin
+    let pkt = String.sub pkt 0 (get16 pkt 2) in
     let dst = String.sub pkt 16 4 in
     if ours dst || dst = bcast then begin
       ifc.pktin <- ifc.pktin + 1;

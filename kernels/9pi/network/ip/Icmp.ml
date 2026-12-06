@@ -12,7 +12,8 @@ let proto = ref None
 
 let input pkt =
   let hl = (Char.code pkt.[0] land 15) * 4 in
-  if String.length pkt >= hl + 8 then begin
+  (* (a message whose checksum is not right dropped. old: taken) *)
+  if String.length pkt >= hl + 8 && Ip.cksum pkt hl (String.length pkt - hl) 0 = 0 then begin
     let typ = Char.code pkt.[hl] in
     let src = String.sub pkt 12 4 and dst = String.sub pkt 16 4 in
     if typ = echorequest then begin

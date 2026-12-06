@@ -254,6 +254,10 @@ kernels/9pi/files/Kchan.ml:25: locked: in Kchan.clone, a device of the table's c
 kernels/9pi/files/Kchan.ml:28: locked: in Kchan.clunk, a device of the table's called, Emmc.storage held: which, and may it sleep?
 kernels/9pi/files/Kchan.ml:85: locked: in try_, a device of the table's called, Emmc.storage held: which, and may it sleep?
 kernels/9pi/files/Kchan.ml:88: stack: try_ calls itself in a try's handler: no tail call by mini-ml
+kernels/9pi/files/Sysfile.ml:121: leak: in Sysfile.syspipe, taken here, given back at kernels/9pi/files/Sysfile.ml:127, not when kernels/9pi/files/Sysfile.ml:122 raises Errors.Error (and 7 more calls)
+kernels/9pi/files/Sysfile.ml:124: leak: in Sysfile.syspipe, taken here, given back at kernels/9pi/files/Sysfile.ml:127, not when kernels/9pi/files/Sysfile.ml:124 raises Errors.Error (and 4 more calls)
+kernels/9pi/files/Sysfile.ml:125: leak: in Sysfile.syspipe, taken here, given back at kernels/9pi/files/Sysfile.ml:127, not when kernels/9pi/files/Sysfile.ml:125 raises Errors.Error (and 1 more calls)
+kernels/9pi/files/Sysfile.ml:14: leak: in Sysfile.sysopen, taken here, given back at kernels/9pi/files/Sysfile.ml:16, not when kernels/9pi/files/Sysfile.ml:15 raises Errors.Error
 kernels/9pi/filesystems/Kdos.ml:58: locked: in Kdos.fat, a device of the table's called, Emmc.storage held: which, and may it sleep?
 kernels/9pi/filesystems/Kdos.ml:62: locked: in go, a device of the table's called, Emmc.storage held: which, and may it sleep?
 kernels/9pi/filesystems/Kdos.ml:65: locked: in go, a device of the table's called, Emmc.storage held: which, and may it sleep?
@@ -288,6 +292,7 @@ kernels/9pi/memory/Fault.ml:331: order: in Fault.free_range, a table's order rea
 kernels/9pi/network/Etherusb.ml:108: evalorder: operands at 108:8 and 108:17, both with an effect: their order the compiler's
 kernels/9pi/network/Etherusb.ml:49: int31: in Etherusb.rr, a char's code lsl 24, 32 bits: not on the Pi 1's 31 bits
 kernels/9pi/processes/Exec.ml:27: int31: in Exec.be32, a char's code lsl 24, 32 bits: not on the Pi 1's 31 bits
+kernels/9pi/processes/Exec.ml:43: leak: in Exec.resolve, taken here, given back at kernels/9pi/processes/Exec.ml:50, not when kernels/9pi/processes/Exec.ml:44 raises Errors.Error (and 2 more calls)
 kernels/9pi/processes/Exec.ml:44: unguarded: in Exec:fun at line 44, Kchan.open_ reached from a system call, Kchan.permitted not before it
 kernels/9pi/syscalls/Systab.ml:60: evalorder: operands at 60:30 and 60:38, both with an effect: their order the compiler's
 kernels/9pi/syscalls/Systab.ml:62: evalorder: operands at 62:38 and 62:52, both with an effect: their order the compiler's

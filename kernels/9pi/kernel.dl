@@ -44,3 +44,18 @@ holds_lock('Proc.with_qlock').
 % the call graph cannot say
 dispatch('Dev.find').
 dispatch('Dev.find_rune').
+
+% a channel taken and given back (K6, pairs.dl): Plan 9's cclose after
+% namec, a waserror's poperror; given to the process's descriptors, the
+% table's then (fdalloc's second argument). A qlock, taken and let go.
+acquires('Kchan.namec', result).
+acquires('Kchan.namec_nomount', result).
+acquires('Kchan.create', result).
+acquires('Kchan.clone', result).
+acquires('Kchan.incref', argument).
+releases('Kchan.close').
+% (a channel not opened: its walk's fid given back, sysstat's)
+releases('Kchan.clunk').
+releases_arg('Kchan.fdalloc', 2).
+acquires('Proc.qlock', argument).
+releases('Proc.qunlock').

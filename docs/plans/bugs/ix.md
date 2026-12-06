@@ -999,3 +999,29 @@ _mk/5/kernels/9pi-pi1-ocaml-ix/kernel.img.manifest` says
 `Kchan.ml:187: locked: in Kchan.close, a device of the table's called,
 Emmc.storage held`. A fix would leave the channels to close for later,
 out of the lock (a list Fault empties at the next system call).
+
+## mini-9pi: a channel left when open, exec or pipe fail half way (2026-12-06)
+
+Found by mini-analyze -bugs's pairs.dl given mini-9pi's pairs (K6,
+docs/plans/plan_kernel_analyses.md): a channel taken, given back on
+one path, not when a call after it raises. Read by hand; not run, not
+fixed.
+
+- `Sysfile.sysopen`: the channel `namec` walked to is closed only when
+  `fdalloc` fails. When `Kchan.permitted` refuses (70eac651's check)
+  or the device's open raises, it is never clunked: on a 9P mount, the
+  fid the walk made stays at the server, one per refused open.
+- `Exec.resolve`: the same for a failed open, and the opened channel
+  is not closed when the header is not a program's (`ebadexec`) or its
+  read raises: one open file left per failed exec.
+- `Sysfile.syspipe`: when the second end's open raises, the first end,
+  opened, is not closed: its pipe is never freed (Devpipe frees a pipe
+  at both ends' last close). Rare: a new pipe's open does not fail.
+- Plan 9 has each of these under a `waserror()` that `cclose`s
+  (namec's for an open, sysexec's, syspipe's).
+
+Reproduce: not done; `mini-analyze -bugs
+_mk/5/kernels/9pi-pi1-ocaml-ix/kernel.img.manifest` says `leak:` at
+Sysfile.ml:14, 121, 124, 125 and Exec.ml:43. A fix would put the calls
+after namec under a handler that clunks (or closes, once opened) and
+raises again, as sysstat does.

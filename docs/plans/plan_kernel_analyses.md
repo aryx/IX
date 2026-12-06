@@ -29,8 +29,9 @@ offset). K2 done (2026-12-06): no report on today's kernels, a
 removed check found. K3 done: one report, exec's missing x check (the
 known gap). K4 done: one true report, the clock's interrupt answering
 ARP over USB, which may sleep (bugs/ix.md). K5 done: a possible
-deadlock, a 9P channel closed under the card's lock (bugs/ix.md). Next:
-K6.
+deadlock, a 9P channel closed under the card's lock (bugs/ix.md). K6
+done: channels left by a failed open, exec or pipe (bugs/ix.md). Next:
+K7.
 
 ## Why a kernel is different
 
@@ -292,12 +293,30 @@ the global given: every qlock is made at qlock_new's one site.
   9P program's close an RPC waiting for its server, the card's lock
   held. Plan 9's putimage defers the close (`imagealloc.freechan`).
 
-### K6. What a system call takes, given back when it fails
+### K6. What a system call takes, given back when it fails (done)
 
-pairs.dl, given the kernel's pairs (`Kchan.incref`/`close`, a namec's
-channel and its close, `Lock.lock`/`unlock`): Plan 9's
-waserror/poperror, where a chan leaked by an error is its classic bug.
-Mostly a table: pairs.dl already follows a raise.
+pairs.dl (A9), given mini-9pi's pairs in its kernel.dl: a channel
+taken by `Kchan.namec`, `namec_nomount`, `create`, `clone`, `incref`;
+given back by `Kchan.close`, `Kchan.clunk` (not opened: sysstat's), or
+to the process's descriptors (`fdalloc`'s second argument); a qlock by
+`Proc.qlock`, `qunlock`. pairs.dl generalized for it: a take of the
+argument by the table (it named Mutex.lock), a give-back by another
+argument (`releases_arg`), and `leak_in` not said of a function that
+takes its argument itself (`with_qlock q f`: its own qlock raising, 8
+false reports).
+
+- **Test** `analyzers/tests/bugs/kernel_leak/` (no fix of ix's): today's
+  sysopen, the channel given back only when fdalloc fails, reported;
+  the whole under a handler that clunks, quiet.
+- **On today's mini-9pi: 5 reports, true**, in bugs/ix.md: sysopen's
+  channel when the permission's check (70eac651's) or the open raises,
+  a 9P fid left at the server; Exec.resolve's on a failed open, read or
+  ebadexec, an open file left; syspipe's first end when the second's
+  open raises, its pipe never freed. Plan 9 has each under a
+  waserror's cclose.
+- Missed: a resource with no give-back on any path, which pairs.dl
+  does not ask of (syspipe's `d`, harmless, never opened; syschdir's
+  channel when the walk is not to a directory).
 
 ### K7. Only the kernel's error leaves a system call
 

@@ -1,0 +1,6 @@
+% The kernel's pairs (bugs/pairs.dl), for the test's two units, as
+% kernels/9pi/kernel.dl's
+acquires('Before.namec', result).
+acquires('After.namec', result).
+releases('Before.clunk').
+releases('After.clunk').

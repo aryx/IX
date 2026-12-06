@@ -1,0 +1,2 @@
+bug? analyzers/tests/bugs/kernel_leak/Before.ml:28: leak: in Before.sysopen, taken here, given back at analyzers/tests/bugs/kernel_leak/Before.ml:31, not when analyzers/tests/bugs/kernel_leak/Before.ml:29 raises Before.Error
+1 bugs? (leak 1)

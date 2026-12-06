@@ -81,10 +81,14 @@ took0(A, H, F) :-
   target(A, G), stage_of(G, P), acquires(P, result), call_ret(A, V),
   pts(V, H), in_function(A, F).
 took0(A, H, F) :-
-  target(A, 'Mutex.lock'), argument(A, 1, V), pts(V, H), in_function(A, F).
+  target(A, G), stage_of(G, P), acquires(P, argument), argument(A, 1, V),
+  pts(V, H), in_function(A, F).
+% (a give-back by another argument: a kernel's channel given to the
+% process's descriptors, Kchan.fdalloc p c, its table's releases_arg)
+releases_arg(P, 1) :- releases(P).
 gave0(R, H, F) :-
-  target(R, G), stage_of(G, P), releases(P), argument(R, 1, V), pts(V, H),
-  in_function(R, F).
+  target(R, G), stage_of(G, P), releases_arg(P, K), argument(R, K, V),
+  pts(V, H), in_function(R, F).
 
 % A channel made of a descriptor (Unix.in_channel_of_descr, out_channel_
 % of_descr: caml_open_descriptor) holds it: its close gives the descriptor
@@ -167,4 +171,10 @@ leak(A, C, R, E) :-
 % at the call, the give-back the callee's)
 leak_in(F, C, R, E) :-
   gives_arg_back(F), open_from(F, P), point_of(C, P), param_given(F, R),
-  at(C, _, _, E), \+ another_bug(E), \+ protected(C), reach(F).
+  at(C, _, _, E), \+ another_bug(E), \+ protected(C), reach(F),
+  \+ takes_arg(F).
+% (a function that takes its argument itself, then gives it back: a
+% raise before its take is no resource of the caller's: with_qlock q f,
+% whose qlock q raised)
+takes_arg(F) :- parameter(F, 1, A), assign(V, A), took0(I, _, _),
+  argument(I, 1, V).

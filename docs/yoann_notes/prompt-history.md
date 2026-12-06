@@ -80446,3 +80446,1144 @@ Claude reported that CI is green for commit 8043b52d, with test-all passing in 3
 Claude confirmed both OCaml 4.14.2 and 5.5.1 builds passed, reading the result directly via `gh` after the background watch missed it.
 Claude noted the self workflow doesn't trigger on push, so the next scheduled run will first include these commits.
 Claude suggested Yoann can close the session.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 12:41
+
+**Yoann:**
+
+> if you look at the advanced features of Scala 3 (just as an example, see the TOC of https://www.artima.com/shop/advanced_programming_in_scala_6ed ), is there any cool features we could add to mini-ml to help reduce the LOC of m-ix ? the feature can't be just cool; it has to provide tangible benefits like less LOC for programs, or safer code, or more readable code or all of them at the same time, even better.
+
+**Claude (summary):**
+
+Claude said it was checking how m-ix parses arguments and string guards, to ground candidates in numbers.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 12:54
+
+**Yoann:**
+
+> ok let's add those ideas to the existing related plan document
+
+**Claude (summary):**
+
+Claude's answer was brief: it said it would add the ideas to `docs/plans/done/plan_ml_features.md`, the plan about what mini-ml could gain to shorten ix. Claude noted the type-class survey pointed to that file as the right home. Yoann's follow-up asks whether Candidate 7 bugs can be checked with mini-analyzer, which is what he reacted to, though Claude's answer itself did not cover Candidate 7.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 12:57
+
+**Yoann:**
+
+> Would it be possible to check for the Candidate 7 bugs via mini-analyzer?
+
+------------------------------------------------------------------------
+
+## 2026-12-05 12:58
+
+**Yoann:**
+
+> the mini-analyze does not have type info though I think
+
+------------------------------------------------------------------------
+
+## 2026-12-05 12:58
+
+**Yoann:**
+
+> in the mean time, let's commit the adjusted plan
+
+**Claude (summary):**
+
+Claude committed the plan as a86e3bea and noted that mini-analyze now has type facts.
+Claude proposed candidate 7 as a closure-in-structural-comparison check, backed by a new bugs/structeq.dl rule.
+Claude planned about five lines in Closure_facts.ml to emit struct_compare facts for %equal, %notequal, %compare and %lessthan.
+Claude's rule would follow points-to from each compared side to any object whose type head is a function, including closures inside records.
+Claude dropped the abstract-type equality half as too noisy, and proposed searching ix history for a past bug first.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 13:00
+
+**Yoann:**
+
+> ok let's extend the mini-analyzer plan document to reference this candidate 7 and your analysis above
+
+**Claude (summary):**
+
+Claude updated the mini-ml plan so candidate 7 now points to the new A15 analysis.
+Claude's answer was brief: it said it was pointing candidate 7 in the mini-ml plan to A15.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 13:02
+
+**Yoann:**
+
+> let's commit. Back to the features, I like this [%s]  string concatenation pattern; it reminds me of Prolog III  that had a constraint solver on strings and list I Think. In the end it fits well the pattern idea, just here with more complex pattern involving concatenation of string; I wonder if this idea could have other application, not just of string but other more powerful patterns
+
+**Claude (summary):**
+
+Claude committed the two plan files as `ac8366e8` and said it was checking which stronger patterns ix would use.
+Yoann's follow-up focuses on the general "views" idea, which he wants added to the plan document.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 13:09
+
+**Yoann:**
+
+> I like this general views idea; let's add it to the plan document too, and let's add the [%s   mlpp extension and start using it!
+
+------------------------------------------------------------------------
+
+## 2026-12-05 13:09
+
+**Yoann:**
+
+> wonder if it could be a better name, to be consistent with %bits, %bytes
+
+------------------------------------------------------------------------
+
+## 2026-12-05 13:09
+
+**Yoann:**
+
+> but %s is short which is also very nice
+
+------------------------------------------------------------------------
+
+## 2026-12-05 13:11
+
+**Yoann:**
+
+> independently, I wonder if some of those advanced ml features/annotations/attributes could be added to tiny-ml to help reduce the LOC in t-ix itself
+
+**Claude (summary):**
+
+Claude built `[%s]` in mlpp as a dedicated AST node and grammar rule, not a general payload.
+Claude's rewrite in Pp.ml gives each `[%s]` a fresh variable, a cutting guard, and lets before the body.
+Claude's change added 132 lines to mini-ml: 105 in Pp, 18 in the parser, and 7 in Ast.
+Claude used `[%s]` in 8 places in mini-git and machine/, saving two lines but 41% of characters.
+Claude recommended no tiny-ml features yet, since t-IX's idioms are too few to justify them.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 13:47
+
+**Yoann:**
+
+> good. But the parser has been extended quite a bit for those %s; I thought the %bits %bytes extension would be similar; should we have used a general "payload" like for the @@deriving show {with_path = false} ?
+
+------------------------------------------------------------------------
+
+## 2026-12-05 13:47
+
+**Yoann:**
+
+> let's commit the current state
+
+**Claude (summary):**
+
+Claude recommended a general `[%name ...]` payload instead of one grammar rule per construct.
+The lexer would return one `EXTENSION (name, text)` token, and the parser would need just one rule in patterns and one in expressions.
+Pp would parse each payload with mini-ml's own lexer and parser, starting at the payload's position so error locations stay correct.
+This would replace the `[%bits]` rule, `string_parts`, and `Equote`, with roughly 10 lines added to the lexer, 15 to Pp, and 20 removed from the parser.
+Claude suggested doing this before views, as its own commit, and asked whether to proceed.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 13:50
+
+**Yoann:**
+
+> yes, go ahead with the general payload
+
+------------------------------------------------------------------------
+
+## 2026-12-05 13:51
+
+**Yoann:**
+
+> then I think it would be nice to add %s and %mli extension to tiny-ml, as an experiment; for the dune it would then add a dependency to aslo build mini-ml -pp
+
+------------------------------------------------------------------------
+
+## 2026-12-05 13:52
+
+**Yoann:**
+
+> the %mli could help save a bit in LOC for t-ix
+
+------------------------------------------------------------------------
+
+## 2026-12-05 13:54
+
+**Yoann:**
+
+> why a payload has EOF ???
+
+------------------------------------------------------------------------
+
+## 2026-12-05 13:55
+
+**Yoann:**
+
+> I thought the payload is similar to regular ocaml code, so we should just lex the [%xxx part as one token
+
+------------------------------------------------------------------------
+
+## 2026-12-05 13:55
+
+**Yoann:**
+
+> and use the regular ocaml lexer for the payload; it should parse as an expression
+
+------------------------------------------------------------------------
+
+## 2026-12-05 13:56
+
+**Yoann:**
+
+> I don't understand this EOF thing at all for the payload;  what does ocaml-light or ocaml do?
+
+------------------------------------------------------------------------
+
+## 2026-12-05 13:57
+
+**Yoann:**
+
+> I also don't understand why %mli and %using have special token
+
+------------------------------------------------------------------------
+
+## 2026-12-05 14:05
+
+**Yoann:**
+
+> could be nice to say that the only reason we have this mutual recursive of expr and pattern now is just because of the Pextension, and that before pattern was independent
+
+------------------------------------------------------------------------
+
+## 2026-12-05 14:06
+
+**Yoann:**
+
+> I think it's better that way no? the grammar is simpler
+
+------------------------------------------------------------------------
+
+## 2026-12-05 14:08
+
+**Yoann:**
+
+> would be nice for separation of concern to be general also in the paylod for tiny-ml, to have simple and general lexer/parser, and have a phase Pp like for mini-ml?
+
+------------------------------------------------------------------------
+
+## 2026-12-05 14:09
+
+**Yoann:**
+
+> and Pp.mli or something
+
+------------------------------------------------------------------------
+
+## 2026-12-05 14:10
+
+**Yoann:**
+
+> for TinyLibCore/, many modules imitate standard ocaml modules, and should remain so, so I'm not sure it's good to add cut_parts that is not in the OCaml stdlib to String.ml
+
+------------------------------------------------------------------------
+
+## 2026-12-05 14:10
+
+**Yoann:**
+
+> Printf.mli for similar reason is maybe confusing in TinyLibCore/
+
+------------------------------------------------------------------------
+
+## 2026-12-05 14:11
+
+**Yoann:**
+
+> those are modules to help support how tiny-ml works internally
+
+------------------------------------------------------------------------
+
+## 2026-12-05 14:11
+
+**Yoann:**
+
+> also I don't think we want code generated by tiny-ml to by default depend on Common
+
+------------------------------------------------------------------------
+
+## 2026-12-05 14:12
+
+**Yoann:**
+
+> I think Printf does not look like a regular Printf module, so maybe the functions in it should also go in Mlinternal.ml
+
+**Claude (summary):**
+
+Claude recommended moving Printf's hex, quoted and pad helpers into Mlinternal, following Yoann's suggestion.
+Claude listed that move as step two, after committing, and had not yet made the change.
+Claude noted the helpers would sit alongside cut in Mlinternal, which has its own interface file.
+Claude reported both the mini-ml and tiny-ml changes passing their checks, uncommitted, ready as two separate commits.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 14:24
+
+**Yoann:**
+
+> commit both, then move Printf's helpers to Mlinternal
+
+------------------------------------------------------------------------
+
+## 2026-12-05 14:28
+
+**Yoann:**
+
+> so how many LOC added to tiny-ml to support %mli and %s ?
+
+------------------------------------------------------------------------
+
+## 2026-12-05 14:29
+
+**Yoann:**
+
+> was it worth it?
+
+------------------------------------------------------------------------
+
+## 2026-12-05 14:31
+
+**Yoann:**
+
+> also this rewrite advanced features in calls to funcs in Mlinternal.ml is a powerful way to extend ocaml (mini-ml and tiny-ml); I wonder if there more opportunities for this, more adv features we could add like that
+
+**Claude (summary):**
+
+Claude reported that tiny-ml grew by about 250 lines, and the Printf move stayed uncommitted pending your confirmation.
+Claude recommended adding let* as a rewrite to Result.bind, which OCaml 4.08+ already supports, so no mlpp is needed.
+Claude suggested [%bits] for instruction decoding in tiny-machine, tiny-assembler and tiny-lk, using plain shifts and masks.
+Claude called [%view f pat] the strongest candidate, generalizing [%s], but said its use across tiny is unmeasured.
+Claude advised counting the decode and parse sites before adding any of these constructs to tiny-ml.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 14:35
+
+**Yoann:**
+
+> let's commit; I'm curious about %bits in tiny-ml whether it could be used and improve readability of lots of lines; let*, it's a nice feature so definitely something we should consider adding to tiny-ml; for %view, I love the idea but wonder how much it could be used and example of 'f' that would be good; one can always rewrite the code with a match f ...) with pat   instead of those [%view f pat] no ?
+
+**Claude (summary):**
+
+Claude committed the Printf helpers as `fc683dd7` and then counted where `[%bits]`, `let*` and `[%view]` would apply in tiny/.
+Claude recommended against `[%bits]` for tiny-ml, since tiny-machine's single instruction format is decoded in only two places.
+Claude found `[%view]` useful where a guard calls a function like `int_of_string_opt` and then calls it again, such as TinyMachine.ml's `-rate` and `-seed` options.
+Claude suggested views like `int_of_string_opt`, `Hashtbl.find_opt env`, and `Filename.chop_suffix_opt`, and noted `[%s]` would become a special case of it.
+Claude also noted `let*` is cheap to add to tiny-ml, with about 10 lines in the parser and no Pp or Mlinternal changes needed.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 14:40
+
+**Yoann:**
+
+> I like your example of %view! Let's add it to mini-ml and tiny-ml!  and let's add let* to tiny-ml. And yes let's not add %bits for tiny-ml for now; does not seem worth it
+
+------------------------------------------------------------------------
+
+## 2026-12-05 14:42
+
+**Yoann:**
+
+> and we should probably add let* = Option.bind to Common.ml too
+
+------------------------------------------------------------------------
+
+## 2026-12-05 14:42
+
+**Yoann:**
+
+> I think I did in xix and might have done in ix/lib_core/ too
+
+------------------------------------------------------------------------
+
+## 2026-12-05 14:45
+
+**Yoann:**
+
+> do we have a mini-ml -pp command to display the ocaml code after preprocessing?
+
+------------------------------------------------------------------------
+
+## 2026-12-05 14:45
+
+**Yoann:**
+
+> so I can see the code generated by those nested :: [%view int_of_string_opt (Some n] :: ...
+
+------------------------------------------------------------------------
+
+## 2026-12-05 14:45
+
+**Yoann:**
+
+> it's very powerful
+
+------------------------------------------------------------------------
+
+## 2026-12-05 14:47
+
+**Yoann:**
+
+> in %view, is the f called twice? seems like uncessary
+
+------------------------------------------------------------------------
+
+## 2026-12-05 14:48
+
+**Yoann:**
+
+> (let's commit first though)
+
+------------------------------------------------------------------------
+
+## 2026-12-05 14:49
+
+**Yoann:**
+
+> also why mini-analyzer has to be extended when adding those extensions? I thought mini-analyzer was using the mini-ml as a frontend, so it should benefit from the internal preprocessing and have nothing to handle specially?
+
+**Claude (summary):**
+
+Claude reported two uncommitted changes, both passing `make test` with 202 jobs and no failures.
+Claude changed mlpp so `[%view]` calls `f` once per clause, storing matches in a per-match ref cell.
+Claude added the same cell-based `[%view]` to tiny-ml's Pp, and `views.ml` prints identical output in all three compilers.
+Claude proposed committing both changes by pathspec, leaving another session's uncommitted files alone.
+Claude also updated the views entry in `plan_ml_features.md` and the ledger in `plan_ml_bootstrap.md`.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 15:27
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude recommended `[%view]` for option parsing in TinyMachine.ml, targeting the 11 guards that read a number twice.
+Claude committed `33911e52` (mlpp `[%view]` call-once change, views test, ledger rows) and `9a0485bc` (`[%view]` in tiny-ml, plan marked done).
+Claude left the other session's uncommitted files (`Ml_front.ml`, `tiny/dune`, `TinyVCS.ml`, `notes_tidying.md`, `.codemapconfig`) untouched.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 15:29
+
+**Yoann:**
+
+> what's next? For option parsing I wonder if we could define a new Flags library instead as I think it was proposed in some plan; OCaml has already though an Arg standard module for that so not sure why we didn't use it before (maybe it was not worth it and the LOC saved were not that big; readability though is important too, not just LOC). OCaml has also the cmdliner library (it is a powerful combinator library, but quite difficult to use, so not sure in the tiny spirit)
+
+**Claude (summary):**
+
+Claude recommended keeping tiny's hand-written option loops and not porting OCaml's `Arg` or cmdliner.
+Claude proposed `Flags` for m-ix's Plan 9 twins, to be measured on `Grep.ml` and two other programs first.
+Claude named a `[%mli]` pilot in t-IX as the biggest saving, starting with `TinyML/Tree.ml` and `KFiles.ml`.
+Claude estimated about 384 duplicated type lines across 36 files as that saving's basis.
+Claude suggested `[%view]` for the numeric option guards, then offered to start the `[%mli]` pilot.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 15:34
+
+**Yoann:**
+
+> up until recently t-ix was less than 35000 LOC (when using make loc and reading the t-ix less ... in header comments line. It's not 36 126 LOC. What happened?
+
+**Claude (summary):**
+
+Claude traced the t-IX count from 34,052 at the last `docs/loc.md` row to 36,126 now.
+Claude found that about 60% of the +2,070 growth is comments, not code, with the `.mli` tidies adding +690.
+Claude listed ways back under 35,000: finish the `[%mli]` pilot, decide whether interface comments count, or record today's row.
+Claude proposed adding today's row to `docs/loc.md` and starting the `[%mli]` pilot, which would recover about 384 lines.
+Claude had written nothing yet, and Yoann replied "yes" to proceed with both.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 15:37
+
+**Yoann:**
+
+> yes
+
+------------------------------------------------------------------------
+
+## 2026-12-05 15:39
+
+**Yoann:**
+
+> was it worth adding those %s/%xxx machinery to tiny-ml?
+
+------------------------------------------------------------------------
+
+## 2026-12-05 15:39
+
+**Yoann:**
+
+> is it the tiny spirit?
+
+------------------------------------------------------------------------
+
+## 2026-12-05 15:39
+
+**Yoann:**
+
+> (preprocessing is a pretty fundamental feature though)
+
+------------------------------------------------------------------------
+
+## 2026-12-05 15:40
+
+**Yoann:**
+
+> (and nice extension point to have)
+
+**Claude (summary):**
+
+Claude finished the `[%mli]` pilot in the working tree, cutting t-IX from 36,126 to 35,769 lines.
+Claude converted 26 files to `type t = [%mli]` and added mlpp to their dune stanzas, with `make test` passing.
+Claude left TinyLibMachine, TinyLibExecutable and TinyMachineSDL out, since their ppx_deriving and polymorphic variants don't fit mlpp.
+Claude held the commit because mini-analyze needs the other session's uncommitted `Ml_front.ml`, offering to wait or take it along.
+Claude had recommended keeping the preprocessing mechanism and `[%mli]`, but dropping `[%s]` and `[%view]` unless they pay off.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 16:36
+
+**Yoann:**
+
+> let's commit
+
+**Claude (summary):**
+
+Claude flagged that the analyzer's list lacks `[%view]`, since the committed `Ml_front.ml` only rewrites files containing `[%s` or `[%mli]`.
+Claude called this harmless today because no t-IX file uses `[%view]` yet.
+Claude said the extension must be added to the list before any file uses it, which takes one line.
+Claude did not explain why the analyzer needs that list at all, so the reasoning behind it is unconfirmed.
+Claude committed the `docs/loc.md` row as `80600d6a` and the `[%mli]` pilot as `a17106be`, and left `TinyVCS.ml` alone.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 16:40
+
+**Yoann:**
+
+> why the analyze needs to know about %view? I thought it was relying on the mini-ml parser so those extension should be desugared when the analyze analyze the code no?
+
+**Claude (summary):**
+
+Claude recommended that mlpp get a tiny-ml-only mode, so the analyzer always runs it on t-IX files.
+That mode would cover only `[%s]`, `[%view]` and `[%mli]`, leaving `[@@deriving]`, classes, `[%bits]` and `[%list]` untouched.
+The `tiny_ml_constructs` gate in `Ml_front.parsed` would be removed, since the analyzer would see the same constructs tiny-ml compiles.
+Claude explained the gate exists because mlpp's full expansion would add `show_cmd` code that tiny-ml never compiles.
+Claude offered to make the change in `Ml_front.ml`, and Yoann has now said the other session is done with it.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 16:47
+
+**Yoann:**
+
+> the other session are done with Ml_font.ml. Do whatever you think is best
+
+------------------------------------------------------------------------
+
+## 2026-12-05 16:47
+
+**Yoann:**
+
+> what's next?
+
+------------------------------------------------------------------------
+
+## 2026-12-05 16:48
+
+**Yoann:**
+
+> not a fan of having t-ix require special code in mini-analyzer ...
+
+------------------------------------------------------------------------
+
+## 2026-12-05 16:49
+
+**Yoann:**
+
+> mini-ml is a superset of tiny-ml
+
+**Claude (summary):**
+
+Claude put Pp back to its original form and removed the t-IX case from `Ml_front.ml`, so mlpp now rewrites every file.
+Claude added `string_of_bool` and `String.escaped` to TinyLibCore, which the analyzer needed to read four programs (rc, lk, ml, prof).
+Claude changed `Mlinternal.quoted` to use `String.escaped`, dropping its Buffer and Char dependencies and shortening t-IX by about 4 lines.
+Claude reported that `make test` passes with 202 jobs and 0 failures, with changes left uncommitted in the working tree.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 16:57
+
+**Yoann:**
+
+> let's do 1; I have another session for 2. Let's do 3 and 4
+
+------------------------------------------------------------------------
+
+## 2026-12-05 17:01
+
+**Yoann:**
+
+> how many lines it would be to add @@deriving to tiny-ml? More generally, how many features in mini-ml are not in tiny-ml and make sense to skip becaus of the tiny spirit? Are there existing features in tiny-ml we should drop (including the recent extensions) for the tiny spirit?
+
+**Claude (summary):**
+
+Claude recommended dropping [%view] from tiny-ml, keeping it in mini-ml for host programs.
+Claude flagged that TinyML.mli's language section omits let* and the extensions, needing a documentation update.
+Claude converted TinyLibMachine, TinyLibExecutable, and TinyShell from ppx_deriving to mlpp, with byte-identical -debug output.
+Claude fixed mlpp's Derive to emit [@@warning "-32"], and make test and self-quick pass, uncommitted.
+Claude also estimated @@deriving at 100-130 lines and listed mini-ml features tiny-ml skips.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 17:17
+
+**Yoann:**
+
+> yes we should fix the documentation gap about let* and extensions in the .mli. let's commit and do 4, and let's keep %view for now; another session is making use of it in tiny/
+
+**Claude (summary):**
+
+Claude reported that item 4 merged the `.ml` type comments into the `.mli` files across 20 files, removing 221 lines from the `.ml`s. Claude moved content the `.mli`s lacked first, such as KNetwork's packet kinds and connection states, TinyC/Tree's operator semantics, and the Orrery's planet-number derivation. The `.mli`s gained 109 lines and the `.ml`s lost 272, a net of −163. Claude left TinyBuildSystem.ml and TinyUtilities.ml alone because they hold the other session's uncommitted edits. One test, the shell's `background` case, failed on the first run. Claude rerunning `make test` and planned to run `make self-quick-tix` and commit by pathspec once it passed.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 17:35
+
+**Yoann:**
+
+> let's commit once the tests pass
+
+**Claude (summary):**
+
+Claude recommended holding the commit until the `make test` rerun finished and passed.
+Claude said it would then run `self-quick-tix` before committing.
+Claude's plan treated the rerun as the gate, with the commit waiting on both checks.
+Yoann's reply that `make test` usually takes about 2 minutes suggests he expected the run to finish sooner than Claude's wait implied.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 17:40
+
+**Yoann:**
+
+> make test should take 2min usually
+
+**Claude (summary):**
+
+Claude left three comments in TinyBuildSystem.ml and TinyUtilities.ml as the remaining open item.
+Claude held those comment edits back because the other session has uncommitted changes in both files.
+Claude proposed making the three comment edits once that session commits its work to those files.
+Claude's stated plan was to edit only the comments, leaving the other session's uncommitted edits untouched.
+Claude had committed item 4 as 92a28c31 after tests passed, then rewrote it to drop a stray edit.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 17:57
+
+**Yoann:**
+
+> let's do it
+
+**Claude (summary):**
+
+Claude removed the last three comments, one in TinyBuildSystem.ml and two in TinyUtilities.ml, since each only repeated its `.mli`.
+Claude reported that both files were committed, though the answer's own wording says `make test` was still running.
+Yoann's follow-up "let's commit" points at the commit step, so the focus is the pending commit.
+Claude planned to commit the two files by pathspec once `make test` passed.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 17:59
+
+**Yoann:**
+
+> let's commit
+
+**Claude (summary):**
+
+Claude committed ca81fdb9, which deletes four comment lines and changes nothing else, and make test later passed.
+Claude completed item 4 by removing every .ml comment above a type t = [%mli] declaration.
+Claude first moved the facts those comments held that the .mli lacked, so nothing was lost.
+Claude left the .ml files with no such comments, so each .mli is now the only record of those facts.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 18:05
+
+**Yoann:**
+
+> what's next?
+
+**Claude (summary):**
+
+Claude recommended five follow-ups: fixing the ledger bookkeeping, finishing `[%mli]`, a Flags library, `[%view]`, and the stuck `dune rules` call.
+Claude suggested doing the ledger row and the `dune rules` investigation first, since both affect every session.
+Claude noted TinyMachineSDL was skipped for `[%mli]` because of polymorphic variants, which may now work and needs checking.
+Claude said the conversions that saved under three lines were skipped on purpose, and it would leave them alone.
+Claude proposed the Flags library as a later feature, to be measured on Grep.ml and two other programs first.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 18:07
+
+**Yoann:**
+
+> ok sounds like not so important things to do. Any extension/annotation/feature we should add to tiny-ml and mini-ml that would help readability, safety, and/or reduce the LOC?
+
+**Claude (summary):**
+
+Claude recommended dropping the stale workarounds first, since tiny-ml now scopes names per unit and accepts 13-field records.
+Claude found 11 comments and code shaped by the old single namespace, plus a stale record-limit note in KNetwork.mli.
+Claude proposed trying `private` abbreviations for `vaddr` and `kaddr` as the only real safety candidate, since it costs mini-ml changes.
+Claude judged integer ranges and labeled arguments as readability-only or too costly, and found nothing new beyond the plan's rejected list.
+Claude noted that OCaml already supplies exhaustiveness and warnings, so safety features only pay off where OCaml lacks them.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 18:12
+
+**Yoann:**
+
+> the exhaustive check is fundamental; it should be part of mini-ml for sure, and arguably from tiny-ml, at least some version of it
+
+------------------------------------------------------------------------
+
+## 2026-12-05 18:13
+
+**Yoann:**
+
+> are there other things in tiny-ml not in mini-ml ?
+
+------------------------------------------------------------------------
+
+## 2026-12-05 18:13
+
+**Yoann:**
+
+> remmeber also that tiny-ml has the tiny spirit and could use some twist: and use its free spirit
+
+------------------------------------------------------------------------
+
+## 2026-12-05 18:13
+
+**Yoann:**
+
+> (although we must remain compatible somewhere with ocaml, which can also limit the freedom)
+
+------------------------------------------------------------------------
+
+## 2026-12-05 18:18
+
+**Yoann:**
+
+> we should avoid skipping fundamental things for each program in m-ix and t-ix. I think functors and objects can be dropped from mini-ml, they are not as essrntial as the core ml features, but exhaustive check is fundemantal part of having ADTs
+
+**Claude (summary):**
+
+Claude confirmed mini-ml now has an exhaustiveness check: Maranget's usefulness algorithm in a new Exhaustive module, called from Typing.
+Claude built it to reject missing or unusable match cases and incomplete let patterns, honoring `[@@warning "-8"]` and `"-11"` suppressions as OCaml does.
+Claude fixed two early bugs: constructors are now keyed by type, so Request.Version and Response.Version stop colliding, and full 256-character ranges count as complete.
+Claude added tests/exhaustive.sh, which checks complete matches pass and seven incomplete programs are refused, with OCaml agreeing on each.
+Claude left the work uncommitted; `make test` and `make self-quick-mix` pass, and the ledger and docs are updated.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 18:31
+
+**Yoann:**
+
+> yes. Any other things in tiny-ml not in mini-ml or other "fundamental" thing we should to mini-ml (or other m-ix and t-ix programs)
+
+**Claude (summary):**
+
+Claude recommended fixing tiny-ml's silent division by zero with a test before each `%div`/`%mod`, about 10 lines.
+Claude also proposed a flush in each runtime's uncaught-exception handler so stdout isn't lost before the error message.
+Claude said the out-of-bounds index in tiny-ml could stay a non-catchable stop, as a tiny twist.
+Claude said unused-variable warnings are lint and would be left out, though the user now wants them in mini-ml.
+Claude offered to survey missing fundamentals across m-ix and t-ix programs with parallel agents.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 18:43
+
+**Yoann:**
+
+> ~/ocaml-light has some ml benchmark, comparing on fib.ml, and a few other programs ocamlc vs ocamlopt and so on. languages/ml/tests/bench have also a few, but would be good to include all the ocaml-light one and to then compare the speed of mini-ml to ocaml-light, ocaml5, and also now tiny-ml for the bench programs that can compile with them
+
+------------------------------------------------------------------------
+
+## 2026-12-05 18:43
+
+**Yoann:**
+
+> ideally one can run a script and get the summarized numbers
+
+------------------------------------------------------------------------
+
+## 2026-12-05 18:39
+
+**Yoann:**
+
+> let's do 1! wonder if the mini-analyzer could be extended to try to detect statically some of those cases (maybe to add in its plan document). Let's do 2. let's do 3 too. Let's add unused var in mini-ml at least; I love this feature and think it's almost fundamental. And yes let's run a few agens in parallel for the survey of fundamental features missing from m-ix (and also t-ix)
+
+**Claude (summary):**
+
+Claude wrote the survey to docs/plans/plan_fundamentals.md, one file covering both m-ix and t-ix.
+Claude listed 11 gaps as clearly fundamental, each with its program, file, line, and coverage.
+Claude named gaps such as tiny-cc ignoring prototypes on call arguments and tiny-ml skipping .mli checks.
+Claude ranked the safety gaps first: shared writable program text in mini-9pi, user-mode CP15 access, unchecked network checksums.
+Claude also finished items 1 to 3 and the unused-variable check, committing nothing yet.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 19:09
+
+**Yoann:**
+
+> ok let's save this in a plan document, one for m-ix and one for t-ix
+
+**Claude (summary):**
+
+Claude proposed splitting the fundamentals survey into a standalone m-ix plan and a t-ix plan, each pointing to the other.
+Claude recommended a first commit covering items 1 to 3, with the A16 and `-exn` recording.
+Claude planned a second commit for mini-ml's unused-variable check, including its 31 renames.
+Claude planned a third commit for the m-ix plan and a fourth for the t-IX plan, all by pathspec.
+Claude noted nothing was committed yet and asked Yoann for approval before making the commits.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 18:47
+
+**Yoann:**
+
+> ideally later on we do something similar for the C compiler, using ~/goken/benchs/compcert/ for the benchmark to run on the different C compilers (mini-cc/tiny-cc and the toolchain around (mini-as, mini-ml, etc.)
+
+**Claude (summary):**
+
+Claude agreed to do a C version of the benchmark later, using `~/goken/benchs/compcert/`, once the ML side works.
+Claude kept the full ML benchmark run going and reported on its slow parts, mainly the bytecode runs and mini-ml's marshalling at about 8 s per run.
+Claude noted that ol-opt times out at 60 s and said it would write up the results table when the run finishes.
+Claude also documented the copy in `bench/README`, checked whether the newest mini-ml commit broke ocaml-light programs, and planned to wrap long lines in speed.sh after the run.
+Claude finished by saying the script works after its edits and that it was checking why tiny-ml's sieve output differs.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 20:47
+
+**Yoann:**
+
+> ok so looks like tiny-ml and mini-ml could be improved; let's write a plan document for both
+
+------------------------------------------------------------------------
+
+## 2026-12-05 20:42
+
+**Yoann:**
+
+> let's do those commits
+
+**Claude (summary):**
+
+Claude made four commits, staging each by pathspec so other sessions' edits stayed out.
+Commit f741eee5 made tiny-ml raise Division_by_zero and Invalid_argument, and both MLs flush stdout before uncaught exceptions.
+Commit 44f99985 made mini-ml reject bound-but-unread variables, renamed 31 ix variables to _, and added the A7 note.
+Commits 7caa289e and f37394f0 added the m-ix plan_fundamentals.md and the t-IX plan_tiny_fundamentals.md.
+Claude deleted the stray uncaught build files, left other sessions' edits uncommitted, and did not rerun tests after committing.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 20:48
+
+**Yoann:**
+
+> what's next?
+
+**Claude (summary):**
+
+Claude recommended starting with tiny-ml checking each unit's .ml against its .mli, about 20-30 lines.
+Claude noted that an .mli can claim any type today, leaving a hole in separate compilation's type safety.
+Claude proposed tiny-cc checking call arguments against prototypes, since f(1) for f(int, int) compiles silently today.
+Claude planned to test both with programs that must be refused, plus a census of t-IX's 25k lines.
+Claude also listed the m-ix safety items and two other options as later work.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 20:49
+
+**Yoann:**
+
+> yes let's do 1 and 2, pretty fundamental to have sound compilers
+
+**Claude (summary):**
+
+Claude added a `.mli` conformance check to tiny-ml, covering both build modes, with a test and doc updates.
+Claude added argument-count checks to tiny-cc, refusing too few or too many arguments, with four refusal tests.
+Claude rebuilt a scratch copy of tiny/ to census the checks: 142 ML units and 12 C files, none refused.
+Claude proposed two commits, tiny-ml's check first and then tiny-cc's, with the plan update in the second.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 20:47
+
+**Yoann:**
+
+> (I see see some untracked files)
+
+**Claude (summary):**
+
+Claude investigated whether mini-ml passes tuple arguments without allocating them, as ocamlopt does.
+Claude suspected this tuple allocation explains taku's 4.4x slowdown for mini-ml versus 1x for ocamlopt.
+Claude planned turning Array.create into Array.make in the copy fix, so more programs build under OCaml 5 and tiny-ml.
+Claude corrected a draft error: tiny-ml's sha row wrongly claimed a 31-bit limit, though TinyLibCore has Int32.
+Claude also re-ran the mini-ml benchmarks with -O3 and wrote the mini-ml and tiny-ml plans.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 21:14
+
+**Yoann:**
+
+> note that we could rewrite some of the benchmark program, like tag taking x y z instead of tuple. maybe we can save the original in a .orig and have the .ml slightly modified to make the comparison easier. Maybe we can remove [| |] array literal for instance and build them from a list and Array.of_list. we can document in a README.md in the bench directory those changes and the rational behind it.
+
+**Claude (summary):**
+
+Claude kept taku's tuple unchanged, since x y z would make it identical to takc.
+Claude rewrote the benchmark programs, saving each original as a `.orig` file beside it.
+Claude replaced `Array.create`, `String.create`, and `[| |]` literals with `Array.make`, `Bytes`, and `Array.of_list`.
+Claude added catch-all cases and underscores until mini-ml accepted every changed benchmark, then started a six-compiler check.
+Claude pointed `make test-vs-ocaml-light` at the copies, leaving Moretest's originals in place.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 21:21
+
+**Yoann:**
+
+> you didn't commit any of the benchmark file
+
+------------------------------------------------------------------------
+
+## 2026-12-05 21:14
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude made commit 4b65c143 adding tiny-ml's check of each unit's `.mli` against its `.ml`, with test and docs.
+Claude made commit 54d8f319 adding tiny-cc's check of call arguments against prototypes, with tests and bugs_tiny.txt cleanup.
+That commit also updated the plan to mark items 1 and 2 done.
+Claude left TinyVCS.ml, run.sh, bench/README and prompt-history.md uncommitted, as they belong to other sessions.
+Claude noted the t-IX plan still has two open items: tiny-shell's Ctrl-C loop and tiny-emacs undo.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 21:21
+
+**Yoann:**
+
+> let's do that
+
+------------------------------------------------------------------------
+
+## 2026-12-05 21:22
+
+**Yoann:**
+
+> like I think resize in windows was also fundamental, and also ellipse in draw
+
+------------------------------------------------------------------------
+
+## 2026-12-05 21:22
+
+**Yoann:**
+
+> and was not part of the original t-ix version; we added those features in the last few weeks
+
+------------------------------------------------------------------------
+
+## 2026-12-05 21:21
+
+**Yoann:**
+
+> languages/ml/tests/bench/ocaml-light/ is still untracked
+
+**Claude (summary):**
+
+Claude committed the first batch as 291ec1eb (54 files), leaving the other session's staged `prompt-history.md` out.
+Claude flagged that tiny-ml's bdd runs out of memory, since the harness gives it two 64K-word halves.
+Claude found boyer now fails in tiny-lk with "jump too far" in its large initializer, and added that as a new plan item.
+Claude noted interp uses an or-pattern binding names, which tiny-ml excludes by design, and updated the table.
+Claude also corrected its claim that tiny-prof could locate the jump-too-far error, since it is only a profiler.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 21:23
+
+**Yoann:**
+
+> we should probably mention those added features in the plan document
+
+**Claude (summary):**
+
+Claude recommended committing the work as three commits: tiny-shell's ^C, tiny-emacs' undo, then the plan.
+Claude implemented ^C interruption for tiny-shell, adding kernel call 29 `interrupted()`, plus a recorded `intr` session.
+Claude added undo to tiny-emacs via `C-x u`, `C-_` and `M-x undo`, with a Keys.ml scene testing it.
+Claude updated plan_tiny_fundamentals.md with a new "Fundamentals put back" section and marked its four gap items done.
+Claude reported `make test` and `make self-quick` passing, and left TinyVCS.ml and prompt-history.md out of the commits.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 22:17
+
+**Yoann:**
+
+> let's commit
+
+**Claude (summary):**
+
+Claude committed the tiny-shell ^C work as d6d79d21, including kernel call 29 (`interrupted`) and its manual table.
+Claude committed the tiny-emacs undo feature as 7556fc4c, with its test scene.
+Claude committed plan_tiny_fundamentals.md as 4c7bfaae, with the fundamentals section restored and all four gaps marked done.
+Claude noted TinyVCS.ml, bench/interp.ml and prompt-history.md remain uncommitted, belonging to other sessions.
+Claude said the t-IX plan's gaps are done, and m-ix's seven gaps come next.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 22:18
+
+**Yoann:**
+
+> regarding C-c, is it a special case of the signal concept? Should we go to add the more general concept to tiny-kernel instead of a specific one just for C-c ? just asking
+
+**Claude (summary):**
+
+Claude said ^C is the only current need, so it advised against a general signal mechanism for now.
+Claude presented Plan 9 notes as the generalization of Unix signals, and proposed a middle ground for tiny-kernel.
+The middle ground replaces `interrupted()` with a per-process queue of pending note strings, such as "interrupt", "alarm", and "hangup".
+Claude added that `notes()` would clear the queue, and `postnote` would let one process post a note to another.
+Claude suggested waiting for a second use case, then recording the design choice in TinyKernel.mli's dropped list.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 22:18
+
+**Yoann:**
+
+> I think plan 9 notes are even more general than unix signals
+
+**Claude (summary):**
+
+Claude proposed recording the notes-over-signals analysis in plan_tiny_fundamentals.md's debatable list, as a debatable choice.
+Claude suggested notes as queued strings posted through files, polled rather than asynchronous, for the garbage collector's sake.
+Claude proposed listing the same decision in TinyKernel.mli's dropped list, with interrupted() becoming notes() there.
+Claude pointed out that posting would be a write to a per-process file, like tiny-kernel's existing /dev/ps.
+Claude noted Unix keeps per-signal control that Plan 9's single notify handler gives up, a simpler trade-off.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 22:15
+
+**Yoann:**
+
+> let's rewrite interp to not use or-pattern that bind names, so tiny-ml can process it
+
+**Claude (summary):**
+
+Claude rewrote the two or-patterns in interp's lines 69 and 71 as separate cases so tiny-ml could process it.
+Claude found that ol-opt's interp segfaulted under speed.sh's timing runs but not when run directly from the shell.
+Claude narrowed the crash to a layout-dependent bug involving both loops and `Printf`, and recorded it as item 10.
+Claude added the reproduction as docs/plans/bugs/ocaml_light_argv0.ml, updated speed.sh to use ol-opt as the ratio base, and ran `make test`.
+Claude committed the work in two commits: the interp change for tiny-ml, then the ocaml-light bug with the speed.sh fix.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 22:20
+
+**Yoann:**
+
+> yes, write it in the plan and TinyKernel.mli, and maybe next to the C-c kernel code, write the analysis above of why handling this main case is for now better and more in the tiny spirit than handling notes or signal which would require more complex machinery, for not so useful extra features (C-c is the killer feature for signals/notes)
+
+**Claude (summary):**
+
+Claude recommended handling only ^C in the tiny kernel, not notes or signals, since signals would need more machinery.
+Claude wrote a comment next to the ^C code in KCalls.ml explaining why one call for ^C fits the tiny spirit.
+Claude added matching entries to TinyKernel.mli's "dropped" list and to plan_tiny_fundamentals.md's debatable list.
+The comments cover why a real handler would change the trap path, user state and both runtimes, and that Plan 9 notes would come later.
+Claude ran make test (203 jobs, 0 failures) and asked whether to commit the three files.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 22:32
+
+**Yoann:**
+
+> what's next?
+
+**Claude (summary):**
+
+Claude recommended two next steps, starting with tiny-ml's measurement harness, item 0 of its plan.
+Claude proposed a speed.sh harness linking tiny-ml programs with a tiny-os-style main, setting stack limits and the 1 MB heap.
+It would add a `tiny-cpu -s` flag printing executed instructions, so speed.sh compares tiny-ml against mini-ml in instructions.
+Claude estimated about an hour, and said it makes every later tiny-ml number trustworthy.
+Tuple arguments in mini-ml (item 2) and Marshal's writer followed, with the lone-speed.sh C run and two smaller items deferred.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 22:32
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude committed the analysis as f2e2ee04, staging only KCalls.ml, TinyKernel.mli, and plan_tiny_fundamentals.md.
+Claude noted the change was comments only, so no behavior should have shifted.
+Claude ran `make test` before committing, and it passed.
+Claude used a pathspec commit so unrelated working-tree changes stayed out of the commit.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 22:35
+
+**Yoann:**
+
+> what's next?
+
+**Claude (summary):**
+
+Claude recommended starting the m-ix safety fixes with mini-qemu's CP15 MCR/MRC, which lets user programs bypass Mmu32.
+Claude proposed trapping CP15 access in user mode with Undefined_instruction, allowing only the ARMv6/v7 user-level operations such as barriers and TPIDRURO reads.
+The fix would be verified with a small user-mode program that attempts MCR and must trap, roughly 5-10 lines of change.
+Claude also listed mini-9pi's read-only text pages and TCP/IP/ICMP checksum and data-offset checks as follow-ups, to be done after the CP15 fix.
+Claude then offered to start with mini-qemu's CP15 change, which is the smallest and easiest to test of the three.

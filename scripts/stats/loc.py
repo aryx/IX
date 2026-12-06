@@ -47,8 +47,10 @@
 #       tests/ directory rather than one line per program (without -v,
 #       the tests are their total alone, with no line per program)
 #   -l: only today's line for docs/loc.md, the log of those last numbers
-#   -t: only t-ix: tiny/'s rows, its total with and without its header
-#       comments, and what of tiny/ is not counted (tiny/'s make loc)
+#   -t: only t-ix: tiny/'s rows (a program's .ml, .mli and directory
+#       in one), each without its header comments, so that they add up
+#       to the number to keep small; then the total with them, and what
+#       of tiny/ is not counted (tiny/'s make loc)
 #   -r: only the lines of each row of the tables in README.md and
 #       tiny/README.md, to update them (make loc-readme)
 #
@@ -343,9 +345,6 @@ GROUPS = [
 ]
 
 
-MLIS = "tiny/*.mli"  # tiny/'s row of the programs' interfaces, the last
-
-
 def is_tests(d):
     """a directory of tests, by its name"""
     return d == "tests" or d.endswith("_tests") or d == "teststub"
@@ -375,18 +374,26 @@ def classify(path, verbose):
             if group == "tiny":
                 # (a directory there is what a program has beside its file,
                 # tiny/TinyKernel/: not all of them in one row named tiny/)
-                # (the programs' interfaces in one row, unless -v: the
-                # author, 2026-10-29, "let's count the .mli for tiny/ but
-                # let's not display them (or display just their total)")
-                if len(parts) == 2 and path.endswith(".mli") and not verbose:
-                    return group, MLIS
+                # (a program's .mli in its row, tiny/TinyShell for its .ml
+                # and .mli, as a directory's interfaces are in its row:
+                # the author, 2026-12-06, "we should count .mli for all
+                # programs then, to be fairer to the kernel". old: a row
+                # tiny/*.mli of them all, the author, 2026-10-29, "let's
+                # count the .mli for tiny/ but let's not display them (or
+                # display just their total)")
+                single = len(parts) == 2 and path.endswith((".ml", ".mli"))
+                name = parts[1].rsplit(".", 1)[0] if single else parts[1]
                 # (a program's .ml and its directory in one row, unless -v,
                 # tiny/TinyKernel+: the author, 2026-10-29, "for tiny
                 # programs that have a TinyXXX/ associated dir, maybe count
                 # them in just one line"; + as * says a row with some apart)
-                name = parts[1][:-3] if len(parts) == 2 and path.endswith(".ml") else parts[1]
-                if not verbose and os.path.isfile(f"tiny/{name}.ml") and os.path.isdir(f"tiny/{name}"):
+                # (or its .mli alone, TinyLibSystem.mli, the .ml files in
+                # the directory)
+                if not verbose and os.path.isdir(f"tiny/{name}") and (
+                        os.path.isfile(f"tiny/{name}.ml") or os.path.isfile(f"tiny/{name}.mli")):
                     return group, f"tiny/{name}+"
+                if single and not verbose:
+                    return group, f"tiny/{name}"
                 return group, path if len(parts) == 2 else "/".join(parts[:2]) + "/"
             if verbose and len(parts) > top + 1:
                 return group, "/".join(parts[:top + 1]) + "/"
@@ -812,9 +819,13 @@ def main():
                 print(f"{path}:{n}: the tag on a line of its own, its text "
                       "on the next (docs/tags.md)", file=sys.stderr)
         group, sub = classify(path, verbose)
+        h = header(path, text)
+        # (a row's header lines, which -t takes off each row)
+        th = text.count("\n", h[0], h[1]) + 1 if h else 0
         if apart(path):
             # only in its own row, at the end
             s = extra[apart(path)]
+            s["taught"] += th
             s["files"] += 1
             s[LANGUAGE[ext]] += code + comment + blank
             s["code"] += code
@@ -823,10 +834,10 @@ def main():
             s["lines"] += code + comment + blank
             starred.add((group, sub))
             continue
-        h = header(path, text)
+        stats[group][sub]["taught"] += th
         if h and group in ("mini", "libraries", "tiny"):
             which = "tiny" if group == "tiny" else "mix"
-            taught[which] += text.count("\n", h[0], h[1]) + 1
+            taught[which] += th
             headers[which] += 1
             if which == "mix":
                 lines, times = tagged(text[h[0]:h[1]])
@@ -874,19 +885,27 @@ def main():
           + "".join(f"{TITLE.get(f, f):>{CELL[f]}}" for f in REST))
     if "-t" in sys.argv[1:]:
         # t-ix alone: the same rows and numbers as below, tiny/'s only
+        # (each row without its header comments, the author, 2026-12-06:
+        # "count the .mli ... but still do not count the header
+        # comments in it": the rows add up to the number to keep small)
+        def less(s):
+            t = defaultdict(int, s)
+            for f in ("lines", "comment", "ocaml"):
+                t[f] -= s["taught"]
+            return t
         subs = stats.get("tiny", {})
         tiny = total(subs.values())
-        row("t-ix: tiny", tiny)
-        for sub in sorted(subs, key=lambda k: (k == MLIS, k)):
-            row(sub + ("*" if ("tiny", sub) in starred else ""), subs[sub], 2)
+        row("t-ix: tiny", less({**tiny, "taught": taught["tiny"]}))
+        for sub in sorted(subs):
+            row(sub + ("*" if ("tiny", sub) in starred else ""), less(subs[sub]), 2)
         print()
-        print(f"{tiny['lines'] - taught['tiny']:>7,}  t-ix, less {taught['tiny']:,} "
-              f"lines in {headers['tiny']:,} header comments")
+        print(f"{tiny['lines']:>7,}  t-ix with its {headers['tiny']:,} header comments "
+              f"({taught['tiny']:,} lines)")
         print()
         print("not counted above, * a row with some (ix is the same without them):")
         for name in dict(LINES)["tiny/"] + ["tiny/'s apps and games"]:
             if name in extra:
-                row(name, extra[name], 2)
+                row(name, less(extra[name]), 2)
         return
     order = [g for g, _ in GROUPS] + ["tests", "other"]
     first = True
@@ -906,7 +925,7 @@ def main():
         tops = dict(GROUPS).get(group, [])
         rank = {t: i for i, t in enumerate(tops)}
         for sub in sorted(subs, key=lambda k: (rank.get(k.split("/")[0],
-                                                        len(tops)), k == MLIS, k)):
+                                                        len(tops)), k)):
             row(sub + ("*" if (group, sub) in starred else ""), subs[sub], 2)
     print()
     row("total", total(s for g in stats.values() for s in g.values()))

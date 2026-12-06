@@ -130,8 +130,14 @@ its link that leaves out what nothing reaches.
 - **tiny-kernel:** users and permissions dropped (TinyKernel.mli); a
   reused partition not zeroed, so a new program can read a dead one's
   data (KMemory.mli: zeroing costs 35 million instructions an exec);
-  `mem_address`'s `va + n` may overflow 31 bits and pass the bounds
-  check (KMemory.ml, unverified).
+  `mem_address`'s `va + n` overflowed 31 bits and passed the bounds
+  check: done (2026-12-06; the author: "yes, start with the
+  bounds-check overflow test"). mltests' bounds() writes and reads
+  0x3fffffff bytes at 0x3ffff000; the write was taken (the kernel's
+  memory). KMemory.inside() compares `n <= limit - va`; then the read
+  of an empty file gave 0 for any address (the bounce buffer checked
+  the user's range only when bytes came back): KCalls.sys_rw() checks
+  it first.
 - **tiny-cc:** an incompatible conversion taken (`Tree.conv` makes a
   struct an int), int to pointer without a cast silent (5c warns),
   `return;` in an int function and `return e;` in a void one not said;

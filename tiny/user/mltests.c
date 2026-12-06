@@ -162,6 +162,33 @@ fault(void)
 	print("fault ok\n");
 }
 
+// a buffer outside the partition refused, -1: past its end, and one
+// whose end, va + n, is past the kernel's 31-bit integers (both under
+// 2^30, their sum negative). In a child, so that a kernel that takes
+// it kills that child, or stops the machine, and nothing else
+void
+bounds(void)
+{
+	int st, fd;
+	char *far = (char*)0x3ffff000;
+
+	if(fork() == 0){
+		fd = open("b", O_CREATE | O_RDWR);
+		if(write(fd, (char*)0x200000, 10) != -1)
+			exit(1);
+		if(write(fd, far, 0x3fffffff) != -1)
+			exit(2);
+		if(read(fd, far, 0x3fffffff) != -1)
+			exit(3);
+		exit(0);
+	}
+	wait(&st);
+	unlink("b");
+	if(st != 0)
+		{ print("mltests: bounds: case %d\n", st); fail("bounds"); return; }
+	print("bounds ok\n");
+}
+
 // a child spinning forever, killed: its status -1; a pid that is no
 // process, -1
 void
@@ -320,6 +347,7 @@ main(void)
 	files();
 	dirs();
 	fault();
+	bounds();
 	kills();
 	preemption();
 	traces();

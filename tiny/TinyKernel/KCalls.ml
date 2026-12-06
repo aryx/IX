@@ -38,6 +38,9 @@ let sys_rw p rw reading =
   if a >= 0 then block p (fun () -> finish (rw f a n))
   else begin
     let n = min n bounce_size in
+    (* (the user's buffer checked before the call, not only when bytes
+     * come back: an empty file's read gave 0 for any address) *)
+    if KMemory.mem_pieces p.mem va n = None then raise Bad;
     block p (fun () ->
       if not reading then
         user_iter p va n (fun a off k -> KRaw.row_copy (bounce + off) a k);

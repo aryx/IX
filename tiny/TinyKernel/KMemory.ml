@@ -371,19 +371,25 @@ let at sp va =
   | Some t -> sp.sbase + va - t.tblock.ssize
   | None -> sp.sbase + va
 
+(* whether n bytes at va are within [0, limit): limit - va, not va + n,
+ * which past 2^30 is negative in the kernel's 31-bit integers and passed
+ * the check (a read of 0x3fffffff bytes at 0x3ffff000 took the kernel's
+ * memory: mltests' bounds) *)
+let inside va n limit = va >= 0 && n >= 0 && va <= limit && n <= limit - va
+
 (* The kernel's address of a process's n bytes at va; -1 if they leave
  * its memory, or (segments) are some in the text, some in the data. A
  * partition is one block: n bytes there are n bytes in the machine, one
  * after the other. *)
 let pg_address sp va n =
-  if va < 0 || n < 0 || va + n > sp.vsize then -1
+  if not (inside va n sp.vsize) then -1
   else if n > 0 && va / page <> (va + n - 1) / page then -1
   else try physical sp va with No_room -> -1
 
 let mem_address sp va n =
   let ts = text_size sp in
   if !pages then pg_address sp va n
-  else if va < 0 || n < 0 || va + n > ts + sp.ssize then -1
+  else if not (inside va n (ts + sp.ssize)) then -1
   else if n > 0 && va < ts && va + n > ts then -1
   else at sp va
 
@@ -397,13 +403,13 @@ let pg_pieces sp va n =
     let k = min n (page - (va land (page - 1))) in
     if n <= k then [ physical sp va, n ]
     else (physical sp va, k) :: go (va + k) (n - k) in
-  if va < 0 || n < 0 || va + n > sp.vsize then None
+  if not (inside va n sp.vsize) then None
   else try Some (go va n) with No_room -> None
 
 let mem_pieces sp va n =
   let ts = text_size sp in
   if !pages then pg_pieces sp va n
-  else if va < 0 || n < 0 || va + n > ts + sp.ssize then None
+  else if not (inside va n (ts + sp.ssize)) then None
   else if va < ts && va + n > ts then
     Some [ (at sp va, ts - va); (sp.sbase, va + n - ts) ]
   else Some [ at sp va, n ]
@@ -417,7 +423,7 @@ let pg_writable sp va n =
     else if peek (present sp (p * page)) land (w lor cow) = 0 then false
     else (ignore (unshare sp (p * page)); go (p + 1)) in
   n = 0
-  || (va >= 0 && va + n <= sp.vsize
+  || (inside va n sp.vsize
       && (try go (va / page) with No_room -> false))
 
 let mem_writable sp va n =

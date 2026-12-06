@@ -7,6 +7,7 @@ files ok
 dirs ok
 ml: 8: trap 3 at *, 2097152: killed
 fault ok
+bounds ok
 kill ok
 preemption ok
 trace ok

@@ -9,7 +9,8 @@ like we did for mix").
 Scope: tiny/ from 2026-10-08 to 2026-10-27, then T14 to T21, the
 steps of plans/done/plan_tiny_self_speed.md (2026-11-13 to 15, make
 self 50 min 24 s to 5 min 50 s), each measured against the one before
-it. Sources: the commit messages (each row gives its commit), the
+it; then T22 (2026-12-06), the first measured in real time on arm64
+(below, "Real times"). Sources: the commit messages (each row gives its commit), the
 code's old: and opti: comments and switches. Every number is copied
 from the commit with the setting it gives, except T12 and T13's,
 measured for this note. Not yet gathered: the tiny-as side, the tiny
@@ -57,6 +58,7 @@ host.
 | T19 | The scheduler: last in one pass or none, a process's gone | KScheduler `last`, KProcs; 1d6eacf3 | make self 13:13 to 12:12 | (part of +147 -33) | none (old: comment) |
 | T20 | k_copy eight words a turn; rc spawning a simple command, a mask of the descriptors | kcopy.s, TinyShell `launch`, KCalls `sys_spawn`; 1d6eacf3 | make self 12:12 to 11:50 | (same) | fork and exec kept |
 | T21 | Cores in parallel: idle ones blocking, core 0 dozing, another core's slice 8 ticks | TinyMachine.ml, KScheduler `give`; 3d32bc3d | make self-cores 7:49 to 5:50 (host CPU 1863 s to 885 s) | +116 -18 | SELF_CORES= |
+| T22 | tiny-cc: an unsigned / or % by a constant power of two up to 65536 a shift or an and, not a call of __udivmod | TinyC Machine `immediate`; 295cbd5f | CompCert's C benchmarks, translated by tiny-arm64: 3.62 to 1.99 times gcc -O3's time; nsievebits 4137 to 113 ms, binarytrees 8833 to 1308 (tiny.c's malloc and free divide by 8) | +9 | none |
 
 ## Worth it?
 
@@ -65,6 +67,8 @@ Kept, the gain large and measured:
   2.2 GHz Neoverse hold a window at 20 million.
 - T5, T7, T8, T9: tiny-ml's programs and tiny-kernel building itself.
 - T13: ten lines, a third of play's instructions.
+- T22: nine lines, tiny-cc's C 1.8 times faster on CompCert's
+  benchmarks.
 
 To measure again:
 - T12 on the recorded sessions: their machine is the same (the
@@ -111,6 +115,38 @@ What remains in play's profile (88M, 2026-10-27): play's own `piece`
 and the read of the file (`u_read`, the program's `ml_string_sub`,
 `ml_bytes_blit_string`: the 141 KB read before the first sound), the
 kernel's `add_samples` (a peekb and a pokeb a sample) and k_string.
+
+**T22. An unsigned division by a power of two, a shift.** TinyCPU
+divides signed only, so tiny-cc called the runtime's __udivmod for
+every unsigned / and %, a constant divisor too. nsievebits' `i / 32`
+and `i % 32` made it 60 times gcc -O3's time, and binarytrees' was
+mostly tiny.c's allocator, whose free lists are indexed by `n / 8`.
+Machine.immediate now makes a divisor that is a power of two up to
+65536 a `shri` or an `andi` (65536: the and's immediate, and tiny-ml,
+which compiles tiny-cc, has 31-bit integers). A signed one still
+divides: a shift rounds a negative number the other way. Checked by
+TinyC_tests/udiv.c (constant divisors, recorded by the host's cc),
+make test and make self-quick.
+
+## Real times on arm64 (2026-12-06)
+
+tiny-arm64 (tiny/TinyMachine/compat/) translates an image to arm64
+assembly, so a tiny compiler's code runs natively and is timed against
+the host's compilers. Its cost is in the numbers: about 1.7 arm64
+instructions for each tiny-cpu instruction. The time over the
+reference compiler, a geometric mean of the best of 5:
+
+| | reference | ix's full compiler | tiny's, translated |
+|---|---|---|---|
+| ML: 12 to 16 of bench/ and ocaml-light's | ocaml-light's ocamlopt | mini-ml -O3: 1.28 | tiny-ml: 2.71 |
+| C: 10 of CompCert's | gcc -O3 | mini-cc -O3: 1.47 | tiny-cc: 1.99 (3.62 before T22) |
+
+The scripts: languages/ml/tests/speed.sh and languages/c/tests/speed.sh;
+the tables: plans/plan_tiny_ml_benchmarks.md and
+languages/c/tests/bench/compcert/README.md. Where the rest goes, by the
+programs furthest from the reference: tiny-cc's qsort (2.9), fib (3.0)
+and lists (2.7), likely its calls (every argument through memory);
+tiny-ml's bdd and quicksort (6.0).
 
 ## The baseline of 2026-11-14
 

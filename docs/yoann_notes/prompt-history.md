@@ -81587,3 +81587,424 @@ Claude proposed trapping CP15 access in user mode with Undefined_instruction, al
 The fix would be verified with a small user-mode program that attempts MCR and must trap, roughly 5-10 lines of change.
 Claude also listed mini-9pi's read-only text pages and TCP/IP/ICMP checksum and data-offset checks as follow-ups, to be done after the CP15 fix.
 Claude then offered to start with mini-qemu's CP15 change, which is the smallest and easiest to test of the three.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 22:44
+
+**Yoann:**
+
+> yes! seems pretty fundamental indeed to restrict what users can do ... and definitely not bypass secure mechanism put in place by the kernel
+
+**Claude (summary):**
+
+Claude fixed mini-qemu's 32-bit boards so user programs can no longer touch kernel CP15 registers.
+Claude put the check in Board.user_may, which raises Undefined_instruction for CP15 except barriers and the thread register.
+Claude added raspberry/tests/User_cp15.ml as a make test job, which fails three of four checks without the fix.
+Claude reported make test passing with 204 jobs and 0 failures, and make self-quick passing, with nothing committed yet.
+Claude offered to commit the six files, with mini-9pi's writable shared text as the next gap.
+
+------------------------------------------------------------------------
+
+## 2026-12-06 13:15
+
+**Yoann:**
+
+> excellent! Let's commit. Do we have the same check in tiny-machine and allow execute special instructions only in supervised mode in tiny-kernel?
+
+**Claude (summary):**
+
+Claude committed the CP15 fix as `cbe0ab14` in mini-qemu, touching only the six files from this session.
+Claude confirmed tiny-machine already traps csrr, csrw, csrrw, eret and wfi in user mode via `TinyMachineDevices.extra`.
+Claude found tiny-kernel handles that trap in `KScheduler.ml:293` by ending only the faulting process.
+Claude noted `TinyMachine_test.sh` already covers this, with user program `c.s` running csrw in user mode.
+Claude proposed next starting item 1, mini-9pi's shared program text, which you approved.
+
+------------------------------------------------------------------------
+
+## 2026-12-05 22:33
+
+**Yoann:**
+
+> let's do 1
+
+**Claude (summary):**
+
+Claude added a -s option to tiny-cpu that prints the executed instruction count to stderr.
+Claude changed the timed-run harness to keep stderr, so instruction counts appear in a second table after the summary.
+Claude ran sieve and bdd under tiny-ml, which the old harness had not been able to run.
+Claude measured bdd at 2.36 billion instructions in 2 min 1 s and set tiny-ml's default timeout to 300 s to cover it.
+Claude also reworked tiny-cpu's option parsing and its .mli, and ran make test before committing.
+
+------------------------------------------------------------------------
+
+## 2026-12-06 13:16
+
+**Yoann:**
+
+> yes let's do the shared text one
+
+------------------------------------------------------------------------
+
+## 2026-12-06 13:20
+
+**Yoann:**
+
+> ok, it's nice to be able to see # instrs but would be better to get a real time to compare mini-ml to tiny-ml and ocaml compilers (and same for the C toolchain with tiny-cc vs mini-cc vs gcc and so on). Maybe for t-ix we could have a program that convert automatically a .texe to an arm64 binary (or arm64 assembly) that we can then execute for real on this Linux machine or via mini-5i and so on? How many LOC would it be? the tiny machine ISA seems close to arm64 no? What do you think? How much work would it be? (we could skip such code for make loc, counting it as a compat category)
+
+**Claude (summary):**
+
+Claude recommended a roughly 300-line translator from tiny-machine to arm64 assembly, reusing TinyMachineCPU.decode, with registers mapped directly.
+Claude proposed emitting Plan 9-style arm64 via mini-asm and mini-ld, which would give real timings and mini-5i instruction counts.
+Claude suggested placing it in a compat/ folder so loc.py counts it apart from t-IX's budget, and estimated about two sessions of work.
+Claude also proposed reporting an instruction-overhead ratio (arm64 instructions over tiny-machine instructions) beside the times, estimated at 1.3 to 1.6.
+Claude asked whether to proceed with aligned word access and faulting on memory accesses past the end.
+
+------------------------------------------------------------------------
+
+## 2026-12-06 13:25
+
+**Yoann:**
+
+> in which file we should add this code? A new file would probably be good, but where?
+
+**Claude (summary):**
+
+Claude recommended putting the translator in `tiny/TinyMachine/compat/TinyMachineArm64.ml` with its `.mli`, plus `compat/arm64.s`.
+Claude argued `compat/` is the right home because it keeps the file out of t-IX's `loc.py` count without changing `loc.py`.
+Claude noted `compat/`'s stated purpose needs rewording to cover a translator, a one-line change in the docs.
+Claude also proposed a `bench/` alternative, which would need about three lines added to `loc.py`, but leaned toward `bench/`.
+Claude placed the translator beside `TinyMachineCPU` because it reuses that decoder, and rejected `machine/` and a `tiny-cpu -arm64` flag.
+
+------------------------------------------------------------------------
+
+## 2026-12-06 13:22
+
+**Yoann:**
+
+> hopefully we don't lose anything in performance on our bench like make self
+
+**Claude (summary):**
+
+Claude timed make self-quick-mix on the new kernel and on HEAD's kernel, one after the other.
+Claude measured 46 s of mk on the card with the new kernel against 45 s with HEAD's.
+Claude found the kernel lock held for 53% of mk on the new kernel versus 56% on HEAD's.
+Claude called the gap noise and timed only self-quick, leaving the full make self unmeasured.
+Claude also made text pages read-only, added own_text for breakpoints, and a text.c test, uncommitted.
+
+------------------------------------------------------------------------
+
+## 2026-12-06 13:49
+
+**Yoann:**
+
+> good, let's commit and move forward
+
+**Claude (summary):**
+
+Claude proposed committing the item 3 network fix in Ip.ml, Tcp.ml, Icmp.ml, and plan_fundamentals.md.
+Claude made Ip.input drop packets with short headers, oversized total lengths, or bad header checksums.
+Claude made Tcp.valid drop segments with out-of-range data offsets, which had crashed the clock's tick, plus bad checksums.
+Claude's scratch mini-qemu showed HEAD's kernel failing on a corrupted segment, while the fixed kernel dropped it and read the intact copy.
+Claude's checks passed under QEMU and mini-qemu, and the two make test failures came from another session's tiny/ work.
+
+------------------------------------------------------------------------
+
+## 2026-12-06 15:31
+
+**Yoann:**
+
+> let's commit
+
+**Claude (summary):**
+
+Claude committed b0f7a988 with only Ip.ml, Tcp.ml, Icmp.ml and plan_fundamentals.md, leaving other sessions' changes out.
+Claude noted that the commit includes prompt-history.md, which someone else had staged, so that file was not left out.
+This completes the plan's three safety items: read-only program text, CP15 refused in user mode, and incoming packet checks.
+Claude asked whether to start item 5, mini-office's lost-work problem, where unsaved changes are discarded on quit, New and Open.
+
+------------------------------------------------------------------------
+
+## 2026-12-06 13:48
+
+**Yoann:**
+
+> let's do it, let's go with compat, and let's write it, so we can bench tiny toolchain on arm64 for ml and C
+
+**Claude (summary):**
+
+Claude identified ten integer-only compcert benchmarks as tiny-cc candidates, including aes, chomp, and sha1.
+Claude proposed a C version of speed.sh, with a header mapping the benchmarks' stdio onto tiny-cc's Plan 9-style libc.
+Claude planned the table's columns as tiny-cc translated, mini-cc, and gcc, since no C benchmark table existed yet.
+Claude had left the tiny-arm64 work uncommitted, pending Yoann's go-ahead to commit it.
+Claude had built tiny-arm64, which passes 46 translation tests and runs tiny-ml programs about 2.7 times ocaml-light's time.
+
+------------------------------------------------------------------------
+
+## 2026-12-06 15:31
+
+**Yoann:**
+
+> let's move forward
+
+**Claude (summary):**
+
+Claude implemented plan item 5, so New, Open... and Exit now ask before discarding unsaved changes.
+Claude listed the files to commit: Undo.ml and .mli, File_menu.ml and .mli, Office_update.ml, tests/Unit_store.ml, plan_fundamentals.md.
+Claude asked before committing, since the change was uncommitted and make test passed with 205 jobs.
+Claude reworded the plan's piece-table claim, since it never traced where the growing '1's came from.
+Claude then named plan item 4, a bad page taking mini-netscape down, as the next step.
+
+------------------------------------------------------------------------
+
+## 2026-12-06 15:45
+
+**Yoann:**
+
+> let's commit and move forward
+
+**Claude (summary):**
+
+Claude implemented item 4: `Tab.step` now catches engine exceptions and shows an error page in that tab.
+Claude added `browsers/netscape/tests/Test.ml`, a Testo test that fails when the catch is removed.
+Claude listed the files to commit: Tab.ml, Tab.mli, the new tests dune, Test.ml and Test.mli, lite.sh, and plan_fundamentals.md.
+Claude noted the YouTube stack overflow under mini-ml still ends the browser, since mini-ml raises no exception there.
+Claude had committed item 5 as 264ece78 and asked before committing item 4.
+
+------------------------------------------------------------------------
+
+## 2026-12-06 15:51
+
+**Yoann:**
+
+> let's commit and move forward
+
+**Claude (summary):**
+
+Claude implemented item 6 so mini-pim can delete from its four windows and from the command line.
+Claude added a Delete key and a "Delete..." menu item to Notes, People, Calendar and Money, each asking "y: yes, another key: no" in the status line.
+The shared confirmation lives in `Pim_look.answered`, and a repeating calendar event is deleted with all its repeats.
+Claude added `mini-pim remove id...`, which removes all the ids or none, and a new Unit_delete test; make test passed with 206 jobs and 0 failures.
+Item 6 is still uncommitted, and Claude listed the files to commit and asked whether to commit them.
+
+------------------------------------------------------------------------
+
+## 2026-12-06 16:34
+
+**Yoann:**
+
+> let's commit
+
+**Claude (summary):**
+
+Claude committed aa972b5d, containing only its mini-pim Delete changes and `mini-pim remove`, leaving other session's files alone.
+Claude reported that six of seven plan items are done, with item 7 remaining.
+Item 7 is mini-troff's `.bp` page break, where LaTeX's `\newpage`, `\clearpage` and `\pagebreak` currently do nothing.
+Claude asked whether to start on item 7 before proceeding.
+
+------------------------------------------------------------------------
+
+## 2026-12-06 15:34
+
+**Yoann:**
+
+> let's commit and start the C benchmark indeed
+
+**Claude (summary):**
+
+Claude proposed splitting the uncommitted work into two commits, after the translator commit landed.
+Claude's first commit would hold the tiny-cc fixes: Lexer.ml, Lower.ml, TinyC_test.sh, the escapes test, and the bug records.
+Claude's second commit would hold speed.sh and the compcert benchmark directory with its README table.
+Claude flagged the one make test failure in Pim_store.ml as another session's change, so it stayed out of both commits.
+Claude had reported mini-cc at 1.48 and tiny-cc at 3.62 times gcc -O3's time across the ten benchmarks.
+
+------------------------------------------------------------------------
+
+## 2026-12-06 16:37
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude committed the tiny-cc fixes separately from the C benchmark, leaving no uncommitted changes of its own.
+Claude committed the `\x` escape and local byte-cast read fixes, with tests and a record in `docs/plans/bugs/ix.md`.
+Claude committed `languages/c/tests/speed.sh` and the ten `compcert/` benchmark programs, with the table in their README.md.
+The benchmark is not part of `make test` because it needs ~/goken, so it runs separately.
+To rerun it, Claude gave `languages/c/tests/speed.sh <workdir>`, which takes about three minutes.
+
+------------------------------------------------------------------------
+
+## 2026-12-06 16:35
+
+**Yoann:**
+
+> yes; why those features were skipped in the first place? They were difficult to implement?
+
+**Claude (summary):**
+
+Claude explained the page breaks were skipped by omission, not because they were hard to build.
+Claude traced `.bp` to the first stage, where terminal output had no pages, so it landed in the ignored-requests list.
+Claude found LaTeX's `\newpage`, `\clearpage` and `\pagebreak` were filed with no-output commands like `\vfill`, and never revisited.
+Claude added a `New_sheet` block to Doc and a `Cut` row to Layout, so mini-troff now starts new sheets on breaks.
+Claude reported make test passing with 206 jobs and 0 failures, with the changes still uncommitted.
+
+------------------------------------------------------------------------
+
+## 2026-12-06 16:38
+
+**Yoann:**
+
+> not bad, mini-ml/tiny-ml and mini-cc/tiny-cc seems to be pretty good, given the LOC they have compared to what gcc has
+
+**Claude (summary):**
+
+Claude said tiny-cc's gap versus gcc -O3 is 3.6x, and mini-cc -O3 reaches 1.48x of gcc -O0's 2.2x.
+Claude pointed to nsievebits, where tiny-cc calls `udivmod` for unsigned division by 32, as the biggest cheap win.
+Claude estimated that a shift-and-mask for power-of-two unsigned division would drop tiny-cc's mean from 3.62 to about 3.2.
+Claude flagged binarytrees as an allocator problem in `tiny.c` rather than a compiler one, and sha1 and aes as deeper scheduling and register-allocation work.
+Claude offered to implement the shift and rerun the table.
+
+------------------------------------------------------------------------
+
+## 2026-12-06 16:56
+
+**Yoann:**
+
+> let's commit and move the plan to done/ then
+
+**Claude (summary):**
+
+Claude committed mini-troff's page-break change as 48f05b28 and moved the plan to docs/plans/done/plan_fundamentals.md.
+Claude marked the plan's Status as "done (2026-12-06)" and added item 7's notes, updating the t-IX half's pointer to the new location.
+Claude listed the open items: six "debatable, not decided" tool gaps, plus the mini-ld bug recorded in docs/plans/bugs/ix.md.
+Claude also listed four limits fixes did not cover, such as mini-office's close box not asking and mini-troff's \cleardoublepage doing nothing.
+Claude pointed out that the t-IX plan, tiny/docs/plans/plan_tiny_fundamentals.md, is still open for further fundamentals work.
+
+------------------------------------------------------------------------
+
+## 2026-12-06 17:06
+
+**Yoann:**
+
+> what are missing fundamentals there?
+
+**Claude (summary):**
+
+Claude reviewed `tiny/docs/plans/plan_tiny_fundamentals.md`, noting four fixes from 2026-12-05 and a list of debatable gaps.
+Claude picked four gaps it called fundamental: tiny-kernel's possible bounds-check overflow, tiny-kernel's unzeroed memory, tiny-vcs old-version retrieval, and tiny-shell's `c && a || b`.
+Claude recommended testing the bounds-check overflow first to see whether it is real, since it is unverified.
+Claude also suggested zeroing only used memory or zeroing on first use to avoid the 35-million-instruction cost per exec.
+Claude proposed starting with the overflow test, and asked Yoann for confirmation before going ahead.
+
+------------------------------------------------------------------------
+
+## 2026-12-06 17:01
+
+**Yoann:**
+
+> yes, try the shift for unsigned division
+
+**Claude (summary):**
+
+Claude recommended that the shift-for-unsigned-division change be committed as one commit, pending Yoann's approval.
+Claude added a 9-line rule in `tiny/TinyC/Machine.ml` so unsigned `/` or `%` by a constant power of two becomes a shift or `and`.
+The rule covers powers of two up to 65536, since tiny-cc's 31-bit integers refused a larger bound, and signed division is left unchanged.
+With it, tiny-cc's time over gcc -O3 on the C benchmarks dropped from 3.62 to 1.99; `make test` and `make self-quick` pass.
+Uncommitted files are `Machine.ml`, `udiv.{c,out}` and the compcert README.
+
+------------------------------------------------------------------------
+
+## 2026-12-06 17:20
+
+**Yoann:**
+
+> let's commit! Great news!
+
+**Claude (summary):**
+
+Claude committed the unsigned division shift as one commit, after `make test` and `make self-quick` passed.
+Claude tabulated arm64 geometric-mean times over the reference: ocaml-light's ocamlopt for ML, gcc -O3 for C.
+On ML, mini-ml reached 1.28 times the reference, while tiny-ml reached 2.71 times.
+On C, mini-cc reached 1.47 times gcc -O3, while tiny-cc reached 1.99 times.
+Claude noted tiny-cc's remaining gap spreads across qsort, fib and lists, suggesting argument-passing cost.
+
+------------------------------------------------------------------------
+
+## 2026-12-06 17:21
+
+**Yoann:**
+
+> maybe we can store this in a ledger too
+
+**Claude (summary):**
+
+Claude recommended storing the optimization in the existing tiny ledger, which already lists T1 to T21.
+Claude added a T22 row for the 9-line shift, with a Details paragraph and a "Worth it?" line.
+Claude added a "Real times on arm64" section comparing mini-ml and tiny-ml, and mini-cc and tiny-cc, against their references.
+Claude edited one uncommitted file, `tiny/docs/notes/notes_tiny_opti_inventory.md`, and asked whether to commit it.
+
+------------------------------------------------------------------------
+
+## 2026-12-06 17:30
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude committed the ledger update as ae2f6bf0, touching one file.
+Claude's changes were in `tiny/docs/notes/notes_tiny_opti_inventory.md`.
+Claude added the T22 row for the unsigned-division shift to the inventory.
+Claude also added a new "Real times on arm64" section to the same file.
+Yoann's follow-up, "what's next?", suggests he wants to move on from this commit.
+
+------------------------------------------------------------------------
+
+## 2026-12-06 17:31
+
+**Yoann:**
+
+> what's next?
+
+**Claude (summary):**
+
+Claude recommended profiling tiny-ml's bdd and quicksort first, since both run 6.0 times slower than ocamlopt.
+Claude pointed to tiny-machine's -prof output, read by tiny-prof, to find the hot runtime call.
+Claude expected a cheap fix like the earlier __udivmod one could speed up every ML program in t-IX.
+Claude then proposed widening the C table with the 14 floating-point CompCert benchmarks for gcc and mini-cc.
+Claude also listed a tiny-arm64 mkfile rule, tiny-cc calling-convention work, and mini-cc aes and sha1 tuning.
+
+------------------------------------------------------------------------
+
+## 2026-12-06 17:14
+
+**Yoann:**
+
+> yes, start with the bounds-check overflow test. The permission check in mini-9pi seems fundamental too; you should not be able to open a file without the correct permission
+
+**Claude (summary):**
+
+Claude traced tiny-kernel's bounds-check overflow to a 31-bit integer wrap that let writes read kernel memory.
+Claude changed KMemory.inside() to compare n <= limit - va, so the sum can no longer wrap.
+A new bounds() case in mltests then exposed a second hole: empty-file reads skipped the user range check.
+Claude moved that range check into sys_rw before the call, and make test passes with the fix.
+Claude also added mini-9pi permission checks and asked whether to commit the two changes separately.
+
+------------------------------------------------------------------------
+
+## 2026-12-06 17:36
+
+**Yoann:**
+
+> yes, and then 4
+
+**Claude (summary):**
+
+Claude left knucleotide and siphash24 out of the 14 CompCert programs, since goken's libc lacks their needed features.
+Claude traced fftw's zero output under mini-cc -O3 to a lost local array initializer, `INT s[8] = { 0,1,...,7 }`.
+Claude fixed it in both Opti's regs and ssa/, treating a Lea as ruling out all same-named places.
+Claude ran make test with 206 jobs and no failures, then built a 22-program table in the README.
+Claude also noted fib and integr were slower at -O3 too, with make self-quick still running.

@@ -92,5 +92,13 @@ printf '#include "six.h"\nint main(void) { return SIX; }\n' > $W/inc/m.c
 if (cd $W/inc && $TC -I h -o m.o m.c) && [ -f $W/inc/m.o ] \
    && ! (cd $W/inc && $TC -o m2.o m.c 2> /dev/null)
 then echo "ok -I: an #include's file found in the directory"; else echo "FAIL -I"; failures=$((failures + 1)); fi
+# a local read as its first byte through a cast, kept in memory (all of
+# it before, from a register, 2026-12-06: sha1.c's test of the byte
+# order); here, not in TinyC_tests/, whose programs mini-cc -dotnet
+# compiles too, and its managed C has no pointer cast
+printf '#include "libc.h"\nvoid main(void) {\n  int u;\n  u = 0x12345678;\n  print("%%x", *(uchar*)&u);\n  exits(0);\n}\n' > $W/inc/byte.c
+if (cd $W/inc && $TC -I $T -o byte.o byte.c) && link_tm $W/inc/byte $RT/start.s $RT/udivmod.s $W/libc.o $W/inc/byte.o \
+   && [ "$(cd $W/inc && $TCPU ./byte)" = 78 ]
+then echo "ok a local's first byte, read through a cast"; else echo "FAIL a local's first byte"; failures=$((failures + 1)); fi
 echo "$failures failure(s)"
 [ $failures = 0 ]

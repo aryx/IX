@@ -51,9 +51,21 @@ and text (env : env) (where : string) (dir : Fpath.t) (s : string) =
   let digit c = c >= '0' && c <= '9' in
   let letter c = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c = '_' in
   let escape i =
-    (* the escapes: n t r, octal, and any other character as itself *)
+    (* the escapes: n t r, octal, hexadecimal (aes.c's keys), and any
+     * other character as itself *)
+    let hex c =
+      if digit c then Char.code c - 48
+      else if c >= 'a' && c <= 'f' then Char.code c - 87
+      else if c >= 'A' && c <= 'F' then Char.code c - 55
+      else -1 in
     match s.[i] with
     | 'n' -> 10, i + 1 | 't' -> 9, i + 1 | 'r' -> 13, i + 1
+    | 'x' ->
+        let rec hx j v =
+          if j < n && hex s.[j] >= 0 then
+            hx (j + 1) ((v * 16 + hex s.[j]) land 255)
+          else v, j in
+        hx (i + 1) 0
     | c when c >= '0' && c <= '7' ->
         let rec oct j v =
           if j < n && j < i + 3 && s.[j] >= '0' && s.[j] <= '7' then

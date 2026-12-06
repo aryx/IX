@@ -871,3 +871,22 @@ seven is 0x1020 (t.map); the store is e58c3024, R12 + 0x24, R12 being
 not yet compared with Plan 9's 5l (a text symbol's address in a load
 or store would need the literal pool, as `MOVW $seven(SB)` gets).
 text.c takes the address through a function's argument instead.
+
+## tiny-cc: a local's first byte read as all of it, and no \x (2026-12-06, fixed)
+
+Found building CompCert's benchmarks with tiny-cc
+(languages/c/tests/speed.sh): sha1.c said "Cannot determine
+endianness", aes.c failed its six tests, on tiny-cpu as translated.
+
+- sha1.c tests the byte order by `int u = 0x12345678; switch (*(unsigned
+  char *) &u)`. The parser makes the cast read a Deref (Addr u) of a
+  uchar, which Lower.variables took for a plain read of u, so u stayed
+  in a register, and the read of its first byte gave all 32 bits.
+  Fixed: a variable read under two types (Lower.same) is in memory.
+- aes.c writes its keys `"\x00\x01..."`: tiny-cc's escapes were n, t,
+  r and octal, and `\x41` was the three characters x41. Fixed: Lexer's
+  escape reads \x and its hexadecimal digits.
+
+Reproduce: tiny/tests/TinyC_tests/escapes.c prints `1 10 255 126`
+(the old tiny-cc: `120 48 49 120`); TinyC_test.sh's "a local's first
+byte" prints `78` (the old: `12345678`).

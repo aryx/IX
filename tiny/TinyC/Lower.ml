@@ -66,15 +66,27 @@ let variable (e : Tree.expr) =
        | _ -> None)
   | _ -> None
 
+(* the same scalar type: Ptr's are, whatever they point to (a struct's
+ * type can be cyclic, not for compare) *)
+let same (a : Types.ty) (b : Types.ty) =
+  match a, b with
+  | Types.Int (k, s), Types.Int (k', s') -> k = k' && s = s'
+  | Types.Ptr _, Types.Ptr _ -> true
+  | _ -> false
+
 (* The function's variables that can be kept in registers, the heaviest
  * first, with their type and their weight: their uses, each 8 times
  * heavier in a loop. A variable that is anywhere else than in a scalar
- * Deref (Addr p) has its address taken. *)
+ * Deref (Addr p) has its address taken; so has one read as two types:
+ * *(uchar* )&i is a Deref (Addr i) of a uchar, i's first byte, which
+ * a register could not give (sha1.c's test of the byte order). *)
 let variables (body : Tree.stmt) : (Tree.place * (Types.ty * int)) list =
   let seen = ref [] and taken = ref [] in
   let use p t k =
     match List.assoc_opt p !seen with
-    | Some (t, n) -> seen := (p, (t, n + k)) :: List.remove_assoc p !seen
+    | Some (t', n) ->
+        if not (same t t') then taken := p :: !taken;
+        seen := (p, (t', n + k)) :: List.remove_assoc p !seen
     | None -> seen := (p, (t, k)) :: !seen in
   let rec expr k (e : Tree.expr) =
     match e.d with

@@ -87,6 +87,25 @@ in ms, best of 5 (`COMPILERS="mini-ml tiny-ml tiny-arm64"`):
 An upper bound of tiny-ml's code's time, the translation's cost
 included; the order is the instructions' (loops over arrays last).
 
+Then (2026-12-06) a.(i) and a.(i) <- v inline (TinyML Machine's
+array_get and array_set, notes_tiny_opti_inventory.md's T23): under
+tiny-prof, ml_array_get, index, wosize and ml_array_set were half of
+quicksort's instructions. tiny-arm64, ms (ol-opt that run's):
+
+| program | ol-opt | before | after |
+|---|---:|---:|---:|
+| quicksort | 24.3 | 155 | 74.8 |
+| soli | 22.0 | 104 | 39.1 |
+| matrix | 15.5 | 47.9 | 20.0 |
+| interp | 15.1 | 55.3 | 37.7 |
+| bdd | 134 | 745 | 598 |
+| **geometric mean over ol-opt** | | 2.71 (12) | **2.06 (12)** |
+
+The others moved less, and not all by arrays: takc, which has none,
+went from 55.2 to 44.3 ms (its ol-opt 22.8 to 21.1), the machine's
+load between the two runs. bdd's profile has no runtime function on
+top since: its own functions are 62%.
+
 Before item 0, speed.sh linked tiny-ml's programs with
 TinyML_test.sh's main: no stack limits and halves of 65,536 words in
 tiny-cpu's 1 MB. maps took 426 million instructions (the collector at
@@ -161,7 +180,8 @@ code (plan_tiny_twists.md's bar):
 - **sched (3.35) and matrix (6.44)**: tiny-prof's profile of each,
   then a list of what costs; matrix's gap is mini-ml's Licm and Cse
   (index arithmetic hoisted), which tiny-ml will not have. Probably no
-  change, the gap recorded as the price of no optimizer.
+  change, the gap recorded as the price of no optimizer. (Arrays
+  inline since, T23: matrix 3.11 to 1.29 times ol-opt by tiny-arm64.)
 
 ### 5. A deep recursion that does not allocate is not checked
 

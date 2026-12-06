@@ -9,8 +9,8 @@ like we did for mix").
 Scope: tiny/ from 2026-10-08 to 2026-10-27, then T14 to T21, the
 steps of plans/done/plan_tiny_self_speed.md (2026-11-13 to 15, make
 self 50 min 24 s to 5 min 50 s), each measured against the one before
-it; then T22 (2026-12-06), the first measured in real time on arm64
-(below, "Real times"). Sources: the commit messages (each row gives its commit), the
+it; then T22 and T23 (2026-12-06), the first measured in real time on
+arm64 (below, "Real times"). Sources: the commit messages (each row gives its commit), the
 code's old: and opti: comments and switches. Every number is copied
 from the commit with the setting it gives, except T12 and T13's,
 measured for this note. Not yet gathered: the tiny-as side, the tiny
@@ -59,6 +59,7 @@ host.
 | T20 | k_copy eight words a turn; rc spawning a simple command, a mask of the descriptors | kcopy.s, TinyShell `launch`, KCalls `sys_spawn`; 1d6eacf3 | make self 12:12 to 11:50 | (same) | fork and exec kept |
 | T21 | Cores in parallel: idle ones blocking, core 0 dozing, another core's slice 8 ticks | TinyMachine.ml, KScheduler `give`; 3d32bc3d | make self-cores 7:49 to 5:50 (host CPU 1863 s to 885 s) | +116 -18 | SELF_CORES= |
 | T22 | tiny-cc: an unsigned / or % by a constant power of two up to 65536 a shift or an and, not a call of __udivmod | TinyC Machine `immediate`; 295cbd5f | CompCert's C benchmarks, translated by tiny-arm64: 3.62 to 1.99 times gcc -O3's time; nsievebits 4137 to 113 ms, binarytrees 8833 to 1308 (tiny.c's malloc and free divide by 8) | +9 | none |
+| T23 | tiny-ml: a.(i) and a.(i) <- v inline, the index checked against the header's size; the runtime called only out of bounds | TinyML Machine `array_get`, `array_set` | tiny-ml's benchmarks, translated by tiny-arm64: 2.71 to 2.06 times ocamlopt's time; quicksort 155 to 74.8 ms, soli 104 to 39.1, matrix 47.9 to 20.0, bdd 745 to 598 | +41 (28 of code) | none (as T5) |
 
 ## Worth it?
 
@@ -69,6 +70,7 @@ Kept, the gain large and measured:
 - T13: ten lines, a third of play's instructions.
 - T22: nine lines, tiny-cc's C 1.8 times faster on CompCert's
   benchmarks.
+- T23: 28 lines of code, tiny-ml's benchmarks 1.3 times faster.
 
 To measure again:
 - T12 on the recorded sessions: their machine is the same (the
@@ -128,6 +130,17 @@ divides: a shift rounds a negative number the other way. Checked by
 TinyC_tests/udiv.c (constant divisors, recorded by the host's cc),
 make test and make self-quick.
 
+**T23. An array's element read and written inline.** a.(i) was a call
+of ml.c's ml_array_get, which called index, which called wosize:
+under tiny-cpu's profile those three and ml_array_set were 49.8% of
+quicksort's instructions. tiny-ml now reads the size from the block's
+header, compares the untagged index unsigned (a negative one is past
+it), and loads or stores in place, as T5 does for a string's byte;
+only an index out of bounds calls the runtime, which raises. bdd's
+profile, after: no runtime function on top, its own (mkNode, lookup,
+getId, and2: 62%), and TinyLibCore's `mod` a call (4.4%), as tiny-ml
+inlines nothing across units.
+
 ## Real times on arm64 (2026-12-06)
 
 tiny-arm64 (tiny/TinyMachine/compat/) translates an image to arm64
@@ -138,15 +151,15 @@ reference compiler, a geometric mean of the best of 5:
 
 | | reference | ix's full compiler | tiny's, translated |
 |---|---|---|---|
-| ML: 12 to 16 of bench/ and ocaml-light's | ocaml-light's ocamlopt | mini-ml -O3: 1.28 | tiny-ml: 2.71 |
-| C: 10 of CompCert's | gcc -O3 | mini-cc -O3: 1.47 | tiny-cc: 1.99 (3.62 before T22) |
+| ML: 12 to 16 of bench/ and ocaml-light's | ocaml-light's ocamlopt | mini-ml -O3: 1.28 | tiny-ml: 2.06 (2.71 before T23) |
+| C: 10 of CompCert's (22 for mini-cc: 2.11) | gcc -O3 | mini-cc -O3: 1.46 | tiny-cc: 1.97 (3.62 before T22) |
 
 The scripts: languages/ml/tests/speed.sh and languages/c/tests/speed.sh;
 the tables: plans/plan_tiny_ml_benchmarks.md and
 languages/c/tests/bench/compcert/README.md. Where the rest goes, by the
 programs furthest from the reference: tiny-cc's qsort (2.9), fib (3.0)
 and lists (2.7), likely its calls (every argument through memory);
-tiny-ml's bdd and quicksort (6.0).
+tiny-ml's taku (4.5) and bdd (4.5), bdd's time in its own code.
 
 ## The baseline of 2026-11-14
 

@@ -322,6 +322,45 @@ let string_get (st : state) =
   call_c st "ml_string_get" 2;
   emit st (M.label (lab done_))
 
+(* opti: a.(i) and a.(i) <- v inline too, the index checked against the
+ * block's size in its header (runtime/ml/ml.c's index): the calls of
+ * ml_array_get and ml_array_set, with index and wosize, were half of
+ * quicksort's instructions (6.0 times ocamlopt's time, translated by
+ * tiny-arm64, languages/ml/tests/speed.sh). As string_get: a on top,
+ * i below it (v below i for a set), the result in the lowest's
+ * register; out of bounds, the runtime's call reports the error. *)
+
+(* the index in register i, untagged, into lr, then the jump to slow
+ * if it is not below a's size, read into r13 *)
+let index st a i slow =
+  ins st (M.Load (M.W, r13, a, -4));
+  ins st (M.Alui (M.Shr, r13, r13, 10));
+  ins st (M.Alui (M.Sar, lr, i, 1));
+  emit st (M.Branch_to (M.Geu, lr, r13, lab slow));
+  ins st (M.Alui (M.Shl, lr, lr, 2));
+  ins st (M.Alu (M.Add, lr, a, lr))
+
+let array_get (st : state) =
+  let a = st.msp and i = st.msp - 1 in
+  let slow = label () and done_ = label () in
+  index st a i slow;
+  ins st (M.Load (M.W, i, lr, 0));
+  emit st (M.Jump (lab done_));
+  emit st (M.label (lab slow));
+  call_c st "ml_array_get" 2;
+  emit st (M.label (lab done_))
+
+let array_set (st : state) =
+  let a = st.msp and i = st.msp - 1 and v = st.msp - 2 in
+  let slow = label () and done_ = label () in
+  index st a i slow;
+  ins st (M.Store (M.W, v, lr, 0));
+  emit st (M.Li (v, Int32.one));
+  emit st (M.Jump (lab done_));
+  emit st (M.label (lab slow));
+  call_c st "ml_array_set" 3;
+  emit st (M.label (lab done_))
+
 (* a jump if the top is false, the tagged 0 (Eq), or true (Ne) *)
 let branch (st : state) c l =
   let r = st.msp in
@@ -404,6 +443,8 @@ let instruction (st : state) (i : ir) =
   | Call (t, n, tail) -> call st t n tail
   | CallC ("ml_string_length", 1) -> string_length st
   | CallC ("ml_string_get", 2) -> string_get st
+  | CallC ("ml_array_get", 2) -> array_get st
+  | CallC ("ml_array_set", 3) -> array_set st
   | CallC (f, n) -> call_c st f n
   | Jmp l -> jump st l; emit st (M.Jump (lab l)); st.mdead <- true
   | Jz l -> branch st M.Eq l

@@ -29,6 +29,7 @@ type model = {
   field : string; (* a new note's title, typed *)
   status : string;
   held : string Set_.t;
+  deleting : Item.t option; (* asked: y deletes it *)
 }
 
 let store (caps : caps) : Items.t = Items.at (Items.place caps)
@@ -74,7 +75,7 @@ let initial (caps : caps) (flags : Playground.flags) : model =
   load caps
     { shown = Notes; notes = []; selected = 0; mode = Browsing; note = None;
       body = Text_edit.of_string ""; links = []; today; field = "";
-      status = ""; held = Set_.empty }
+      status = ""; held = Set_.empty; deleting = None }
 
 let refresh (caps : caps) (keys : string Set_.t) (m : model) : model =
   load caps { m with held = keys }
@@ -140,12 +141,14 @@ type command =
   | Previous
   | Notes_list
   | Days_list
+  | Delete_
 
 let menus : (string * (string * command) list) list =
   [ ( "Note",
       [ ("New Note...  (n)", New_); ("Today's Note  (d)", Today);
         ("Open  (o)", Open_); ("Back to List  (Esc)", Back);
-        ("Next  (j)", Next); ("Previous  (k)", Previous) ] );
+        ("Next  (j)", Next); ("Previous  (k)", Previous);
+        ("Delete...  (Del)", Delete_) ] );
     ("List", [ ("Notes  (Tab)", Notes_list); ("Days  (Tab)", Days_list) ]) ]
 
 let command (caps : caps) (m : model) (c : command) : model =
@@ -168,6 +171,17 @@ let command (caps : caps) (m : model) (c : command) : model =
   | Days_list ->
       load caps { m with shown = Days; selected = 0; mode = Browsing;
                   note = None }
+  (* the note open, else the one selected *)
+  | Delete_ -> (
+      let n =
+        match (m.mode, m.note) with
+        | Editing, Some n -> Some n
+        | Browsing, _ -> List.nth_opt m.notes m.selected
+        | _ -> None
+      in
+      match n with
+      | Some n -> { m with deleting = Some n; status = asking n }
+      | None -> m)
 
 (* where the text is, and the links under it *)
 let links_shown = 5
@@ -203,8 +217,17 @@ let update (caps : caps) (computer : computer) (m : model) : model * go option =
   let pressed name = Set_.mem name keys && not (Set_.mem name m.held) in
   let menu = chosen computer ~first:1 menus in
   let m, go =
-    match m.mode with
-    | Asking ->
+    match (m.deleting, m.mode) with
+    | Some n, _ -> (
+        match answered caps (store caps) ~pressed keys n with
+        | Some true ->
+            ( load caps
+                { m with deleting = None; mode = Browsing; note = None;
+                  status = title n ^ " deleted" },
+              None )
+        | Some false -> ({ m with deleting = None; status = "" }, None)
+        | None -> (m, None))
+    | None, Asking ->
         if pressed "Escape" then ({ m with mode = Browsing; field = "" }, None)
         else if pressed "Enter" then
           let t = String.trim m.field in
@@ -219,7 +242,7 @@ let update (caps : caps) (computer : computer) (m : model) : model * go option =
         else if pressed "Backspace" then
           ({ m with field = without_last m.field }, None)
         else ({ m with field = m.field ^ printable computer.keyboard.typed }, None)
-    | Editing -> (
+    | None, Editing -> (
         (* the text written to the store as it changes, the Palm's way *)
         let body = Gui.text_area_in computer (area_box computer) m.body in
         let m =
@@ -237,12 +260,13 @@ let update (caps : caps) (computer : computer) (m : model) : model * go option =
         | None, Some i -> (m, Some (Item (Item.id i)))
         | None, None ->
             if pressed "Escape" then (command caps m Back, None) else (m, None))
-    | Browsing when Gui.modal () -> (m, None)
-    | Browsing -> (
+    | None, Browsing when Gui.modal () -> (m, None)
+    | None, Browsing -> (
         let key =
           if pressed "j" || pressed "ArrowDown" then Some Next
           else if pressed "k" || pressed "ArrowUp" then Some Previous
           else if pressed "o" || pressed "Enter" then Some Open_
+          else if pressed "Delete" then Some Delete_
           else if pressed "n" then Some New_
           else if pressed "d" then Some Today
           else if pressed "Tab" then

@@ -24,6 +24,7 @@
    d opens today's page (day:2026-10-29, made when first asked: the
    daily note of Roam and Logseq, where what a day touched is written
    and linked); n a new note, its title typed; o opens; Escape back;
+   Delete (the menu's, in a note) the note, asked first;
    Tab Notes or Days. *)
 
 type caps = Mail_window.caps

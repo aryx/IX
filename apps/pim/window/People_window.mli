@@ -18,7 +18,7 @@
    then the mail with them by any address (People.with_); j k among
    it, o a row opened where it lives; c writes to them (Mail, its To: filled); n adds a person
    typed as an address ("Dan <dan@ix>"), p in Mail a conversation's
-   sender. *)
+   sender; Delete the person selected or open, asked first. *)
 
 type caps = Mail_window.caps
 

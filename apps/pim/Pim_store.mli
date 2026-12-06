@@ -46,6 +46,12 @@ val days :
 val add : < caps ; .. > -> string -> (string * string) list -> Exit.t
 val set : < caps ; .. > -> string -> (string * string) list -> Exit.t
 
+(* ix: the items gone from the store, all or none (one not there: an
+ * error, nothing removed) *)
+val remove :
+  < Cap.env ; Cap.open_in ; Cap.open_out ; Cap.readdir ; Cap.stderr ; .. > ->
+  string list -> Exit.t
+
 (* [event caps today words]: a line made an event (Capture) *)
 val event : < caps ; .. > -> Civil.date -> string -> Exit.t
 

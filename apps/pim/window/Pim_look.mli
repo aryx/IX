@@ -69,6 +69,17 @@ val wrap : float -> string -> string list
 (* what an item is called (Search.title) *)
 val title : Item.t -> string
 
+(* ix: a delete's question, said in a view's status line: [asking i]
+ * the question, then [answered caps store ~pressed keys i] each frame:
+ * Some true once y is pressed, [i] removed from the store; Some false
+ * at another key, kept; None while no key is pressed. The Palm asked
+ * the same, "Delete selected record?". *)
+val asking : Item.t -> string
+
+val answered :
+  < Cap.open_out; .. > -> Items.t -> pressed:(string -> bool) ->
+  string Set_.t -> Item.t -> bool option
+
 (* what is printable of what was typed; a string less its last letter *)
 val printable : string -> string
 val without_last : string -> string

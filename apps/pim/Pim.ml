@@ -80,6 +80,7 @@ let usage =
   \  contact uid, people               the sender a contact; the address book\n\
   \  add id [name=value...]            an item (task:pay-rent due=2026-11-05)\n\
   \  set id name=value...              its fields (name= takes one away)\n\
+  \  remove id...                      items gone from the store\n\
   \  event words                       an event: lunch with alice tue 12:30\n\
   \  import file.ics, import file.qif  an iCalendar file's events; a bank's\n\
   \                                    lines, those not there yet (-a account)\n\
@@ -677,6 +678,7 @@ let main (caps : < caps ; .. >) (argv : string array) : Exit.t =
       match Pim_store.days o.today (Option.get (assignments l)) with
       | Ok fields -> Pim_store.set caps id fields
       | Error e -> fail caps e)
+  | Some { args = "remove" :: (_ :: _ as ids); _ } -> Pim_store.remove caps ids
   | Some ({ args = "archive" :: (_ :: _ as l); _ } as o)
     when List.length (uids l) = List.length l ->
       archive caps o (uids l)
@@ -708,7 +710,7 @@ let commands =
   [ "send"; "list"; "read"; "reply"; "forward"; "archive"; "snooze"; "search";
     "show"; "add"; "set"; "contact"; "people"; "event"; "import"; "today";
     "register"; "balance"; "remind"; "sync"; "budget"; "assign"; "star";
-    "unstar"; "fetch" ]
+    "unstar"; "fetch"; "remove" ]
 
 let () =
   Cap.main (fun caps ->

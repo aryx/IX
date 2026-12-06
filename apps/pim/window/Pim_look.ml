@@ -79,6 +79,19 @@ let wrap (room : float) (s : string) : string list =
 
 let title : Item.t -> string = Search.title
 
+let asking (i : Item.t) : string =
+  Printf.sprintf "delete %s? y: yes, another key: no" (title i)
+
+let answered (caps : < Cap.open_out; .. >) (store : Items.t)
+    ~(pressed : string -> bool) (keys : string Set_.t) (i : Item.t) :
+    bool option =
+  if pressed "y" then begin
+    Items.remove caps store (Item.id i);
+    Some true
+  end
+  else if Set_.exists pressed keys then Some false
+  else None
+
 let printable (typed : string) : string =
   String.concat "" (List.filter (fun c -> c >= " ") (Text.chars typed))
 

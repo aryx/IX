@@ -13,4 +13,5 @@ let () =
           @ Unit_books.tests @ Unit_zone.tests @ Unit_remind.tests
           @ Unit_detect.tests @ Unit_google.tests @ Unit_today.tests
           @ Unit_screen.tests @ Unit_envelopes.tests
-          @ Unit_items.tests (caps :> Unit_items.caps)))
+          @ Unit_items.tests (caps :> Unit_items.caps)
+          @ Unit_delete.tests (caps :> Unit_delete.caps)))

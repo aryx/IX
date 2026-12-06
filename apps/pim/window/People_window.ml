@@ -27,6 +27,7 @@ type model = {
   field : string; (* a new person, typed *)
   status : string;
   held : string Set_.t;
+  deleting : Item.t option; (* asked: y deletes them *)
 }
 
 let store (caps : caps) : Items.t = Items.at (Items.place caps)
@@ -75,7 +76,8 @@ let load (caps : caps) (m : model) : model =
 let initial (caps : caps) (_flags : Playground.flags) : model =
   load caps
     { people = []; selected = 0; person = None; page = []; at = 0;
-      mode = Browsing; field = ""; status = ""; held = Set_.empty }
+      mode = Browsing; field = ""; status = ""; held = Set_.empty;
+      deleting = None }
 
 let refresh (caps : caps) (keys : string Set_.t) (m : model) : model =
   load caps { m with held = keys }
@@ -90,7 +92,7 @@ let show (caps : caps) (m : model) (id : string) : model =
 (* What the keys and the menus do *)
 (*****************************************************************************)
 
-type command = New_ | Open_ | Back | Write_ | Next | Previous
+type command = New_ | Open_ | Back | Write_ | Next | Previous | Delete_
 
 (* a page's rows: a section's name, an item; each section's name where
  * it begins *)
@@ -109,7 +111,8 @@ let menus : (string * (string * command) list) list =
   [ ( "Person",
       [ ("New Person...  (n)", New_); ("Open  (o)", Open_);
         ("Back to List  (u)", Back); ("Write To  (c)", Write_);
-        ("Next  (j)", Next); ("Previous  (k)", Previous) ] ) ]
+        ("Next  (j)", Next); ("Previous  (k)", Previous);
+        ("Delete...  (Del)", Delete_) ] ) ]
 
 let current (m : model) : Item.t option =
   match m.mode with
@@ -164,22 +167,36 @@ let command (caps : caps) (m : model) (c : command) : model * go option =
        None)
   | Previous, _ -> ({ m with selected = max 0 (m.selected - 1) }, None)
   | Open_, Asking -> (m, None)
+  | Delete_, (Browsing | Page) -> (
+      match current m with
+      | Some p -> ({ m with deleting = Some p; status = asking p }, None)
+      | None -> (m, None))
+  | Delete_, Asking -> (m, None)
 
 let update (caps : caps) (computer : computer) (m : model) : model * go option =
   let keys = computer.keyboard.keys in
   let pressed name = Set_.mem name keys && not (Set_.mem name m.held) in
   let menu = chosen computer ~first:1 menus in
   let m, go =
-    match m.mode with
-    | Asking ->
+    match (m.deleting, m.mode) with
+    | Some p, _ -> (
+        match answered caps (store caps) ~pressed keys p with
+        | Some true ->
+            ( load caps
+                { m with deleting = None; mode = Browsing; person = None;
+                  status = title p ^ " deleted" },
+              None )
+        | Some false -> ({ m with deleting = None; status = "" }, None)
+        | None -> (m, None))
+    | None, Asking ->
         if pressed "Escape" then ({ m with mode = Browsing; field = "" }, None)
         else if pressed "Enter" then
           (add caps { m with mode = Browsing; field = "" } m.field, None)
         else if pressed "Backspace" then
           ({ m with field = without_last m.field }, None)
         else ({ m with field = m.field ^ printable computer.keyboard.typed }, None)
-    | (Browsing | Page) when Gui.modal () -> (m, None)
-    | Browsing | Page -> (
+    | None, (Browsing | Page) when Gui.modal () -> (m, None)
+    | None, (Browsing | Page) -> (
         let key =
           if pressed "j" || pressed "ArrowDown" then Some Next
           else if pressed "k" || pressed "ArrowUp" then Some Previous
@@ -187,6 +204,7 @@ let update (caps : caps) (computer : computer) (m : model) : model * go option =
           else if pressed "u" || pressed "Escape" then Some Back
           else if pressed "n" then Some New_
           else if pressed "c" then Some Write_
+          else if pressed "Delete" then Some Delete_
           else None
         in
         let clicked =

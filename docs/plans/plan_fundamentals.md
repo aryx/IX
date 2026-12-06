@@ -69,6 +69,17 @@ stack overflow under mini-ml is a fatal error of its runtime, not an
 exception (docs/plans/bugs/ix.md, YouTube's style sheet), so that
 case still ends the browser there; under OCaml it is Stack_overflow,
 caught.
+Then 6 (2026-12-06; the author: "let's commit and move forward"):
+Delete, a key and a menu item, in Notes (the note selected or open),
+People (the person selected or open), Calendar (a day's selected
+event, its repeats with it) and Money (the register's line, both its
+accounts); each asks first in the status line, "delete X? y: yes,
+another key: no", the Palm's question (Pim_look.answered()). And
+`mini-pim remove id...`, all or none. Checked: Unit_delete (a note: n
+keeps it, y deletes it, the other stays; a person), remove by hand (a
+missing id refused, nothing removed), pim's frames, mini-mk's build.
+Not done: an event of Google's calendars comes back at the next Get;
+the links to a deleted item stay, pointing at nothing.
 
 ## Clearly fundamental
 
@@ -110,7 +121,7 @@ caught.
    document not saved"); Save As overwrites a name. tiny-office refuses
    ("Not saved: Save it, or Quit again") and shows "(modified)". About
    30-50 lines.
-6. **mini-pim: nothing can be deleted from the windows.** The
+6. **(done)** **mini-pim: nothing can be deleted from the windows.** The
    calendar's, people's, notes' and money's keys have no delete, nor
    the command line a `remove` (Items.remove is used for drafts and
    synced calendars only). About 40-80 lines.

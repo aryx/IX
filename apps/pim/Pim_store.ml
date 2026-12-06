@@ -95,6 +95,16 @@ let add (caps : < caps ; .. >) (id : string) (fields : (string * string) list)
       Items.save caps (store caps) (Item.make ~id ~stamps fields "");
       Exit.OK
 
+let remove
+    (caps :
+      < Cap.env ; Cap.open_in ; Cap.open_out ; Cap.readdir ; Cap.stderr ; .. >)
+    (ids : string list) : Exit.t =
+  match List.filter (fun id -> Items.find caps (store caps) id = None) ids with
+  | id :: _ -> fail caps (id ^ ": no such item")
+  | [] ->
+      List.iter (fun id -> Items.remove caps (store caps) id) ids;
+      Exit.OK
+
 let set (caps : < caps ; .. >) (id : string) (fields : (string * string) list)
     : Exit.t =
   match Items.find caps (store caps) id with

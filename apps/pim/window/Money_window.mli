@@ -25,7 +25,8 @@
    categories (Books.report: what came in and went out, by account),
    then to the envelopes (Envelopes, YNAB's): each one's assigned,
    spent and available, what is left to assign; a assigns money to one
-   ("Groceries 400", a negative amount takes it back).
+   ("Groceries 400", a negative amount takes it back). Delete takes the
+   selected line out of the books, asked first: both its accounts.
 
    Not yet: a split line written in the window, the bank's CSV and OFX
    files (a QIF one: the terminal's import). *)

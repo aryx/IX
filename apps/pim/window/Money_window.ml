@@ -47,6 +47,7 @@ type model = {
   field : string; (* the statement's balance, typed *)
   status : string;
   held : string Set_.t;
+  deleting : Item.t option; (* asked: y deletes the line *)
 }
 
 let store (caps : caps) : Items.t = Items.at (Items.place caps)
@@ -91,7 +92,8 @@ let initial (caps : caps) (flags : Playground.flags) : model =
       selected = max_int; mode = Register;
       form = { date = ""; num = ""; payee = ""; category = ""; payment = "";
                deposit = "" };
-      statement = 0; today; field = ""; status = ""; held = Set_.empty }
+      statement = 0; today; field = ""; status = ""; held = Set_.empty;
+      deleting = None }
   in
   load caps { m with form = blank m }
 
@@ -137,12 +139,14 @@ type command =
   | Report_
   | Envelopes_
   | Assign
+  | Delete_
 
 let menus : (string * (string * command) list) list =
   [ ( "Register",
       [ ("New Line  (n)", New_line); ("Record  (Enter)", Record);
         ("Cancel  (Esc)", Cancel); ("Mark Cleared  (c)", Clear);
-        ("Next  (j)", Next); ("Previous  (k)", Previous) ] );
+        ("Next  (j)", Next); ("Previous  (k)", Previous);
+        ("Delete Line...  (Del)", Delete_) ] );
     ( "Account",
       [ ("Reconcile...  (r)", Reconcile_); ("Finish  (f)", Finish);
         ("Next Account  (Tab)", Next_account);
@@ -204,6 +208,12 @@ let command (caps : caps) (m : model) (c : command) : model =
   | New_line -> { m with mode = Form; form = blank m; status = "" }
   | Record -> if m.mode = Form then record caps m else m
   | Cancel -> { m with mode = Register; status = "" }
+  (* the register's line selected (max_int at first: the last) *)
+  | Delete_ -> (
+      match List.nth_opt m.lines (min m.selected (List.length m.lines - 1)) with
+      | Some (i, _, _) when m.mode = Register || m.mode = Reconciling ->
+          { m with deleting = Some i; status = asking i }
+      | _ -> m)
   | Clear -> clear caps m
   | Reconcile_ -> { m with mode = Statement; field = ""; status = "" }
   | Finish -> if m.mode = Reconciling then finish caps m else m
@@ -294,9 +304,15 @@ let update (caps : caps) (computer : computer) (m : model) : model * go option =
   let pressed name = Set_.mem name keys && not (Set_.mem name m.held) in
   let menu = chosen computer ~first:1 menus in
   let m =
-    match m.mode with
-    | Form -> writing caps computer m menu pressed
-    | Statement ->
+    match (m.deleting, m.mode) with
+    | Some i, _ -> (
+        match answered caps (store caps) ~pressed keys i with
+        | Some true ->
+            load caps { m with deleting = None; status = title i ^ " deleted" }
+        | Some false -> { m with deleting = None; status = "" }
+        | None -> m)
+    | None, Form -> writing caps computer m menu pressed
+    | None, Statement ->
         if pressed "Escape" then { m with mode = Register; field = "" }
         else if pressed "Enter" then
           match Money.of_string m.field with
@@ -307,7 +323,7 @@ let update (caps : caps) (computer : computer) (m : model) : model * go option =
               { m with mode = Register; status = m.field ^ ": not an amount" }
         else if pressed "Backspace" then { m with field = without_last m.field }
         else { m with field = m.field ^ printable computer.keyboard.typed }
-    | Assigning ->
+    | None, Assigning ->
         (* "Groceries 400": an envelope's name, then the amount *)
         if pressed "Escape" then { m with mode = Envelopes; field = "" }
         else if pressed "Enter" then
@@ -332,8 +348,8 @@ let update (caps : caps) (computer : computer) (m : model) : model * go option =
           | _ -> { m with mode = Envelopes; status = "an envelope and an amount" }
         else if pressed "Backspace" then { m with field = without_last m.field }
         else { m with field = m.field ^ printable computer.keyboard.typed }
-    | (Register | Report | Envelopes | Reconciling) when Gui.modal () -> m
-    | Register | Report | Envelopes | Reconciling -> (
+    | None, (Register | Report | Envelopes | Reconciling) when Gui.modal () -> m
+    | None, (Register | Report | Envelopes | Reconciling) -> (
         let key =
           if pressed "j" || pressed "ArrowDown" then Some Next
           else if pressed "k" || pressed "ArrowUp" then Some Previous
@@ -345,6 +361,7 @@ let update (caps : caps) (computer : computer) (m : model) : model * go option =
           else if pressed "Escape" then Some Cancel
           else if pressed "Tab" then Some Next_account
           else if pressed "a" then Some Assign
+          else if pressed "Delete" then Some Delete_
           else None
         in
         (* the mouse: an account, the categories, the envelopes of the

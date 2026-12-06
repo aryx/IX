@@ -29,6 +29,7 @@ type model = {
   field : string; (* an event typed *)
   status : string;
   held : string Set_.t;
+  deleting : Item.t option; (* asked: y deletes it *)
 }
 
 let store (caps : caps) : Items.t = Items.at (Items.place caps)
@@ -66,7 +67,8 @@ let initial (caps : caps) (flags : Playground.flags) : model =
   in
   load caps
     { span = Week; cursor = today; today; shown = []; spans = []; selected = 0;
-      mode = Browsing; field = ""; status = ""; held = Set_.empty }
+      mode = Browsing; field = ""; status = ""; held = Set_.empty;
+      deleting = None }
 
 let refresh (caps : caps) (keys : string Set_.t) (m : model) : model =
   load caps { m with held = keys }
@@ -102,11 +104,13 @@ type command =
   | Open_
   | Back
   | Get
+  | Delete_
 
 let menus : (string * (string * command) list) list =
   [ ( "Event",
       [ ("New Event...  (c)", Create); ("Open  (o)", Open_);
-        ("Back  (u)", Back); ("Get the Calendars  (g)", Get) ] );
+        ("Back  (u)", Back); ("Get the Calendars  (g)", Get);
+        ("Delete...  (Del)", Delete_) ] );
     ( "View",
       [ ("Day  (d)", Day_); ("Week  (w)", Week_); ("Month  (m)", Month_);
         ("Today  (t)", Today); ("Next  (j)", Next_period);
@@ -176,6 +180,14 @@ let command (caps : caps) (m : model) (c : command) : model * go option =
               (m, Some (Item (Item.field i "re")))
           | _ -> (m, None)))
   | Back -> (load caps { m with span = Week }, None)
+  (* the event selected in a day, all its repeats with it *)
+  | Delete_ -> (
+      match (m.span, List.nth_opt (on m m.cursor) m.selected) with
+      | Day, Some (_, _, i) ->
+          ({ m with deleting = Some i; status = asking i }, None)
+      | _ ->
+          ({ m with status = "a day's event is deleted: d, then select it" },
+           None))
 
 let short_weekdays = [ "Mon"; "Tue"; "Wed"; "Thu"; "Fri"; "Sat"; "Sun" ]
 
@@ -326,18 +338,27 @@ let update (caps : caps) (computer : computer) (m : model) : model * go option =
   let pressed name = Set_.mem name keys && not (Set_.mem name m.held) in
   let menu = chosen computer ~first:1 menus in
   let m, go =
-    match m.mode with
-    | Asking ->
+    match (m.deleting, m.mode) with
+    | Some i, _ -> (
+        match answered caps (store caps) ~pressed keys i with
+        | Some true ->
+            ( load caps
+                { m with deleting = None; status = title i ^ " deleted" },
+              None )
+        | Some false -> ({ m with deleting = None; status = "" }, None)
+        | None -> (m, None))
+    | None, Asking ->
         if pressed "Escape" then ({ m with mode = Browsing; field = "" }, None)
         else if pressed "Enter" then
           (create caps { m with mode = Browsing; field = "" } m.field, None)
         else if pressed "Backspace" then
           ({ m with field = without_last m.field }, None)
         else ({ m with field = m.field ^ printable computer.keyboard.typed }, None)
-    | Browsing when Gui.modal () -> (m, None)
-    | Browsing -> (
+    | None, Browsing when Gui.modal () -> (m, None)
+    | None, Browsing -> (
         let key =
           if pressed "c" then Some Create
+          else if pressed "Delete" then Some Delete_
           else if pressed "j" then Some Next_period
           else if pressed "k" then Some Previous_period
           else if pressed "t" then Some Today

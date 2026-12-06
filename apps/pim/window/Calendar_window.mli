@@ -16,7 +16,9 @@
    weeks); the arrows move the day selected; o or Enter that day's
    page, its events and the selected one's details (o again: an
    invitation's mail, in Mail); u back to the week; g Google's
-   calendars fetched (Calendars: their secret addresses). A repeating event
+   calendars fetched (Calendars: their secret addresses); Delete, in a
+   day, the selected event, asked first, a repeating one with all its
+   repeats (one of Google's comes back at the next g). A repeating event
    is computed for the days shown (Recur), never stored as a list. *)
 
 type caps = Mail_window.caps

@@ -156,7 +156,7 @@ let rule_files (f : F.t) ~(c : bool) ~(ml : bool) : string list =
  * program's own units, from the tree's top down to the unit's
  * (kernels/9pi/kernel.dl for kernels/9pi/files/Dev.ml), loaded once;
  * a program with none, no table: kernel.dl's rules say nothing
- * (docs/plans/plan_kernel_analyses.md) *)
+ * (docs/plans/done/plan_kernel_analyses.md) *)
 let kernel_tables (caps : < F.caps; .. >) (p : D.t) (lib : string) : unit =
   let top = Filename.dirname lib in
   let dirs =

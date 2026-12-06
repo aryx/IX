@@ -22,7 +22,7 @@ rules say nothing of any other program.** The first two, K1 and K2,
 come from the bugs of 170fb02f and 70eac651 (the same day) and are
 done first.
 
-**Status: started (2026-12-06).** K0 and K1 done: `bugs/kernel.dl`,
+**Status: done (2026-12-06), K7 left: its rework below.** K0 and K1 done: `bugs/kernel.dl`,
 the two kernels' tables, the history test of 170fb02f; on today's
 kernels 5 reports, read below (one a hole, reproduced: KFS's file
 offset). K2 done (2026-12-06): no report on today's kernels, a
@@ -30,8 +30,9 @@ removed check found. K3 done: one report, exec's missing x check (the
 known gap). K4 done: one true report, the clock's interrupt answering
 ARP over USB, which may sleep (bugs/ix.md). K5 done: a possible
 deadlock, a 9P channel closed under the card's lock (bugs/ix.md). K6
-done: channels left by a failed open, exec or pipe (bugs/ix.md). Next:
-K7.
+done: channels left by a failed open, exec or pipe (bugs/ix.md). K7
+tried, not kept: 31 reports, none true (below). Left: K7 with contexts;
+tiny-kernel's tables for K4 and K5.
 
 ## Why a kernel is different
 
@@ -318,11 +319,35 @@ false reports).
   does not ask of (syspipe's `d`, harmless, never opened; syschdir's
   channel when the walk is not to a directory).
 
-### K7. Only the kernel's error leaves a system call
+### K7. Only the kernel's error leaves a system call (tried, not kept)
 
-exceptions.dl's escapes from the table's dispatcher (`Syscall.syscall`,
-`KCalls.call`) other than its error (`Error`, `Bad`): a user able to
-panic the kernel with Not_found, Invalid_argument, Failure.
+Tried 2026-12-06: exceptions.dl's `escapes` from `Syscall.syscall`
+(its try turns `Errors.Error` into -1; anything else reaches
+`Main.guard`, a panic), walked back to the raises (`from`, the
+dispatcher a leaf of its kind). Not kept: nothing true found, 31 false
+reports.
+
+- 206 at first, 150 of them Invalid_argument, which nearly every
+  String call may raise (pairs.dl's another_bug; the bounds are K1's
+  and K2's); 68 left, of which 37 a handler's `raise e` passing on what
+  came; 31 first raises, Failure and Not_found.
+- Each read by hand, each false: a library's partial function whose
+  guard the rule does not see, a test before it (Devdraw's `List.hd`
+  under `<> []`), a count (Devusb's `arg i` after `need n`, Latin1's
+  `List.nth rest` under `n`), an invariant (Fault's `Hashtbl.find
+  s.pages pg` after its add, a qid the kernel made, `name_of`).
+- The same question asked of Main.guard, what may arrive there: 219
+  raise sites, and some 215 for each entry C calls (Main.trap, irq,
+  scheduler): the call graph without contexts, guard's `f ()` and the
+  higher-order calls reaching every closure (K4's imprecision,
+  exceptions.dl's own).
+- What it would need: the exceptions over a call graph with contexts
+  (call1_rec.dl, -exn's), K4's parameter trick in exceptions.dl, and a
+  guard's test before a partial call (a branch's condition: none of
+  the rules here follows one). The history case it would have to find
+  is bugs/ix.md's page fault with no page left (2026-10-10:
+  `Error enovmem` out of `Main.fault`, the panic), through the fault's
+  entry, not a system call's.
 
 ## How each is checked
 

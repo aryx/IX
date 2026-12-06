@@ -1,5 +1,5 @@
 % tiny-kernel's table for mini-analyze -bugs's kernel rules
-% (analyzers/datalog/bugs/kernel.dl, docs/plans/plan_kernel_analyses.md):
+% (analyzers/datalog/bugs/kernel.dl, docs/plans/done/plan_kernel_analyses.md):
 % the names of this kernel's functions that the rules ask about.
 
 % a system call's register, what the user gave (KProcs.reg p k, read by KCalls)

@@ -1,4 +1,4 @@
-% A kernel's own rules (docs/plans/plan_kernel_analyses.md): mini-analyze
+% A kernel's own rules (docs/plans/done/plan_kernel_analyses.md): mini-analyze
 % -bugs, over the call graph of points_to/ (target) and the facts of
 % Closure_facts (FACTS.md), with the kernel's table, its kernel.dl, which
 % mini-analyze loads from the directory of the kernel's units:

@@ -927,7 +927,7 @@ now skips the loop there. Test: languages/c/dotnet/tests/c/autoarray.c
 ## tiny-kernel: a write at a far offset stops the machine, or is taken past the file's last block (2026-12-06)
 
 Found by mini-analyze -bugs's kernel rules (K1,
-docs/plans/plan_kernel_analyses.md): KFS.fs_write_in compares
+docs/plans/done/plan_kernel_analyses.md): KFS.fs_write_in compares
 `off + len`, both the user's. Read by hand, then run. Not fixed.
 
 - `sys_seek` takes any offset >= 0, and nothing bounds a file's size.
@@ -951,7 +951,7 @@ largest file fs_slot can hold, and in KFS a block past it.
 ## mini-9pi: the clock's interrupt may sleep, answering an ARP request over USB (2026-12-06)
 
 Found by mini-analyze -bugs's kernel rules (K4,
-docs/plans/plan_kernel_analyses.md): a sleep the interrupt reaches.
+docs/plans/done/plan_kernel_analyses.md): a sleep the interrupt reaches.
 Read by hand; not run, not fixed.
 
 - `Main.devices`, the clock's interrupt, calls `Devether.input`, which
@@ -976,7 +976,7 @@ and let a kernel process (as Kusb's "usb") send it.
 ## mini-9pi: the card's lock held while a mounted program's channel is closed (2026-12-06)
 
 Found by mini-analyze -bugs's kernel rules (K5,
-docs/plans/plan_kernel_analyses.md): a device's function called with a
+docs/plans/done/plan_kernel_analyses.md): a device's function called with a
 qlock held. Read by hand; not run, not fixed.
 
 - Kfs's calls run under `Emmc.storage` (Devsd.serialized). A read that
@@ -1003,7 +1003,7 @@ out of the lock (a list Fault empties at the next system call).
 ## mini-9pi: a channel left when open, exec or pipe fail half way (2026-12-06)
 
 Found by mini-analyze -bugs's pairs.dl given mini-9pi's pairs (K6,
-docs/plans/plan_kernel_analyses.md): a channel taken, given back on
+docs/plans/done/plan_kernel_analyses.md): a channel taken, given back on
 one path, not when a call after it raises. Read by hand; not run, not
 fixed.
 

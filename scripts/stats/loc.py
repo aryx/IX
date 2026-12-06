@@ -35,10 +35,11 @@
 # The header comment of an .ml or an .mli (its first comment, after
 # the two lines of the author and the copyright when it has them) is
 # the module's documentation, and where its history and references are
-# told: it teaches. Its lines are in the rows (they are lines of ix)
-# and are taken off the two numbers to keep small, m-ix's and t-ix's,
-# printed again without them: a number to keep small must not be a
-# reason to teach less. In it, a paragraph that is around the module
+# told: it teaches. Its lines are taken off every row, and so off the
+# two numbers to keep small, m-ix's and t-ix's (and off the comment
+# lines, a header being one comment); they are said apart, at the end:
+# a number to keep small must not be a reason to teach less, and every
+# row is counted by the same rule. In it, a paragraph that is around the module
 # rather than the module's own has a tag before it (docs/tags.md:
 # cs-history:, modern:, ...): counted by tag.
 #
@@ -48,9 +49,8 @@
 #       the tests are their total alone, with no line per program)
 #   -l: only today's line for docs/loc.md, the log of those last numbers
 #   -t: only t-ix: tiny/'s rows (a program's .ml, .mli and directory
-#       in one), each without its header comments, so that they add up
-#       to the number to keep small; then the total with them, and what
-#       of tiny/ is not counted (tiny/'s make loc)
+#       in one), its total with the header comments, and what of tiny/
+#       is not counted (tiny/'s make loc)
 #   -r: only the lines of each row of the tables in README.md and
 #       tiny/README.md, to update them (make loc-readme)
 #
@@ -61,7 +61,9 @@
 # .s, without the tests. Last, the numbers to keep small, what there
 # is to read for an operating system and its tools: m-ix (the mini
 # programs and the libraries) and t-ix (the tiny programs), without
-# the tests; and under m-ix, said not counted in it, what is apart:
+# the tests, then both with their header comments, and the lines of
+# m-ix's under each tag; and under m-ix, said not counted in it, what
+# is apart:
 # its sum, then each entry's lines, those of kernels/ and of languages/
 # together (-v: each entry of APART with why it is apart). A row with
 # files apart has a * after its name.
@@ -819,9 +821,16 @@ def main():
                 print(f"{path}:{n}: the tag on a line of its own, its text "
                       "on the next (docs/tags.md)", file=sys.stderr)
         group, sub = classify(path, verbose)
+        # (every row without the header comments, which teach: the author,
+        # 2026-12-06, "we want to give a fair number for the LOC in t-ix
+        # and m-ix but we don't want to penalize ourself and prevent us
+        # from adding additional cs-history, twist, dropped, and extra
+        # info"; a header is comment lines, taken off them too, and
+        # counted apart, in taught. old: the rows with them, the two
+        # numbers to keep small without them, at the end)
         h = header(path, text)
-        # (a row's header lines, which -t takes off each row)
         th = text.count("\n", h[0], h[1]) + 1 if h else 0
+        comment -= th
         if apart(path):
             # only in its own row, at the end
             s = extra[apart(path)]
@@ -834,7 +843,6 @@ def main():
             s["lines"] += code + comment + blank
             starred.add((group, sub))
             continue
-        stats[group][sub]["taught"] += th
         if h and group in ("mini", "libraries", "tiny"):
             which = "tiny" if group == "tiny" else "mix"
             taught[which] += th
@@ -868,10 +876,13 @@ def main():
         KERNEL_APART = ["kernels/steps/", "the reference kernels", "lib_graphics/c/"]
         def git(*args):
             return subprocess.run(["git", *args], check=True, capture_output=True, text=True).stdout.strip()
+        # (what is apart with its header comments, as the log always had it)
+        def whole(*names):
+            return sum(extra[n]["lines"] + extra[n]["taught"] for n in names)
         tiny = sum(s["lines"] for s in stats.get("tiny", {}).values())
         print(f"| {git('log', '-1', '--format=%ad', '--date=short')} | `{git('log', '-1', '--format=%h')}` "
-              f"| {mix['lines'] - taught['mix']:,} | {extra['compat/']['lines']:,} | {extra['opti/']['lines'] + extra['ssa/']['lines']:,} "
-              f"| {sum(extra[n]['lines'] for n in KERNEL_APART):,} | {tiny - taught['tiny']:,} | |")
+              f"| {mix['lines']:,} | {whole('compat/'):,} | {whole('opti/', 'ssa/'):,} "
+              f"| {whole(*KERNEL_APART):,} | {tiny:,} | |")
         return
 
     def total(subs):
@@ -885,27 +896,19 @@ def main():
           + "".join(f"{TITLE.get(f, f):>{CELL[f]}}" for f in REST))
     if "-t" in sys.argv[1:]:
         # t-ix alone: the same rows and numbers as below, tiny/'s only
-        # (each row without its header comments, the author, 2026-12-06:
-        # "count the .mli ... but still do not count the header
-        # comments in it": the rows add up to the number to keep small)
-        def less(s):
-            t = defaultdict(int, s)
-            for f in ("lines", "comment", "ocaml"):
-                t[f] -= s["taught"]
-            return t
         subs = stats.get("tiny", {})
         tiny = total(subs.values())
-        row("t-ix: tiny", less({**tiny, "taught": taught["tiny"]}))
+        row("t-ix: tiny", tiny)
         for sub in sorted(subs):
-            row(sub + ("*" if ("tiny", sub) in starred else ""), less(subs[sub]), 2)
+            row(sub + ("*" if ("tiny", sub) in starred else ""), subs[sub], 2)
         print()
-        print(f"{tiny['lines']:>7,}  t-ix with its {headers['tiny']:,} header comments "
-              f"({taught['tiny']:,} lines)")
+        print(f"{tiny['lines'] + taught['tiny']:>7,}  t-ix with its {headers['tiny']:,} "
+              f"header comments ({taught['tiny']:,} lines)")
         print()
         print("not counted above, * a row with some (ix is the same without them):")
         for name in dict(LINES)["tiny/"] + ["tiny/'s apps and games"]:
             if name in extra:
-                row(name, less(extra[name]), 2)
+                row(name, extra[name], 2)
         return
     order = [g for g, _ in GROUPS] + ["tests", "other"]
     first = True
@@ -942,12 +945,12 @@ def main():
     tiny = total(stats.get("tiny", {}).values())
     row("m-ix: mini + libraries", mix)
     row("t-ix: tiny", tiny)
-    # and without their header comments, which teach (docs/tags.md):
-    # those two are the numbers to keep small, docs/loc.md's
+    # those two are the numbers to keep small, docs/loc.md's; and with
+    # their header comments, which teach (docs/tags.md)
     print()
-    print("without the header comments (the idea, the history, the references: docs/tags.md):")
-    print(f"{mix['lines'] - taught['mix']:>7,}  m-ix, less {taught['mix']:,} lines in {headers['mix']:,} header comments")
-    print(f"{tiny['lines'] - taught['tiny']:>7,}  t-ix, less {taught['tiny']:,} lines in {headers['tiny']:,}")
+    print("with the header comments (the idea, the history, the references: docs/tags.md):")
+    print(f"{mix['lines'] + taught['mix']:>7,}  m-ix, plus {taught['mix']:,} lines in {headers['mix']:,} header comments")
+    print(f"{tiny['lines'] + taught['tiny']:>7,}  t-ix, plus {taught['tiny']:,} lines in {headers['tiny']:,}")
     if themes:
         # a tag's lines, and in parentheses its paragraphs
         said = [f"{t} {themes[t]:,} ({paragraphs[t]})" for t in TAGS if themes[t]]

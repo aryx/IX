@@ -234,6 +234,8 @@ generators/lex/Output.ml:46: stack: Output.value calls itself, not a tail call, 
 generators/lex/Output.ml:47: stack: Output.value calls itself, not a tail call, over a list
 generators/lex/Output.ml:48: stack: Output.value calls itself, not a tail call, over a list
 generators/lex/Output.ml:51: stack: Output.value calls itself, not a tail call, over a list
+kernels/9pi/buses/arm/Usbdwc.ml:156: asleep: in Usbdwc.chanio, Proc.tsleep called, an interrupt reaching it
+kernels/9pi/buses/arm/Usbdwc.ml:242: asleep: in Usbdwc.pollwait, Proc.tsleep called, an interrupt reaching it
 kernels/9pi/buses/user/usbd/Usbd.ml:42: swallowed: in loop, Unix.Unix_error silenced, a constant answered
 kernels/9pi/devices/keyboard/Latin1.ml:133: stack: Latin1.take calls itself, not a tail call, over a list
 kernels/9pi/devices/screen/Devdraw.ml:204: stack: drop calls itself, not a tail call, over a list

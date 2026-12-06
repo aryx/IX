@@ -29,3 +29,11 @@ guards('Kchan.open_', 'Kchan.permitted').
 
 % the kernel's own opens: a pipe's two ends, made by it
 kernel_own('Sysfile.syspipe').
+
+% the interrupts (K4): Main.devices, the devices' and the clock's (not
+% Main.irq's tail, preempt and notify: those run on the way back to the
+% process, which may then sleep, as Plan 9's notify); what puts the
+% process that was running to sleep
+interrupt_entry('Main.devices').
+sleeps('Proc.sleep').
+sleeps('Proc.tsleep').

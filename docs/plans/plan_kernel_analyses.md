@@ -27,7 +27,8 @@ the two kernels' tables, the history test of 170fb02f; on today's
 kernels 5 reports, read below (one a hole, reproduced: KFS's file
 offset). K2 done (2026-12-06): no report on today's kernels, a
 removed check found. K3 done: one report, exec's missing x check (the
-known gap). Next: K4.
+known gap). K4 done: one true report, the clock's interrupt answering
+ARP over USB, which may sleep (bugs/ix.md). Next: K5.
 
 ## Why a kernel is different
 
@@ -218,11 +219,36 @@ ends).
   the mount point's directory); a test's question. tiny-kernel has no
   permissions, so no table for K3.
 
-### K4. No sleep in an interrupt
+### K4. No sleep in an interrupt (done)
 
-`interrupt('Trap.irq')`, `sleeps('Proc.sleep')`: a path of the call
-graph from the first to the second. mini-9pi's Pi 2 handlers, USB's
-and the timer's, are the cases.
+The table's `interrupt_entry('Main.devices')` and `sleeps('Proc.sleep')`,
+`sleeps('Proc.tsleep')`: a call of a sleeper from a function the
+interrupt reaches by the call graph. Main.irq's tail is not the
+interrupt's: `Proc.preempt` and `Syscall.notify` run on the way back to
+the process, which may sleep there (procctl's stop), as in Plan 9.
+
+- **The call graph's imprecision**: -bugs's points-to has no context,
+  so `Array.iter`'s `f` is every closure any caller gave it: the
+  clock's Array.iter of the alarms reached a USB hub's forgetting, then
+  Kchan.close, then every device's read (33 reports, then 25 with the
+  narrower entry). K4 gives its own small context: a call through a
+  parameter (`param_call`, the parameter's variable one `assign` from
+  `G:arg`) goes only to the closures the interrupt's own calls passed
+  there, and `f i x`'s second call (through what the first returned)
+  to their inner functions (`curried`). To 2.
+- **Test** `analyzers/tests/bugs/kernel_asleep/` (no fix of ix's): the
+  clock's answer sent at once, waiting for the device, reported; the
+  same queued for a process, quiet; a process's closure given to
+  List.iter, which the interrupt also calls, not taken for the
+  interrupt's.
+- **On today's mini-9pi: a true one**, `Usbdwc.ml:156`: an ARP request
+  is answered from the clock (`Devether.input`, Ip's `arpinput`,
+  `Etherusb.send`, `chanio`), whose NAK is a `tsleep`; Tcp.tick's
+  retransmissions the same. bugs/ix.md, not run: only with the Pis' USB
+  Ethernet. `Usbdwc.ml:242`, pollwait, is the same path's, false:
+  epwrite calls it only for an interrupt endpoint, Etherusb's is bulk
+  (the rule does not follow a match's case).
+- tiny-kernel: no table yet.
 
 ### K5. A lock held across a sleep, and locks in one order
 

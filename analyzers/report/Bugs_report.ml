@@ -374,6 +374,19 @@ let bugs_report (caps : < Cap.stdout; .. >) (p : D.t) : string list =
                (site i) (fun_of (unit_of f) f) t.(2) t.(3)))
       (tuples "unguarded" 4) in
   let unguarded = List.sort_uniq compare unguarded in
+  (* a sleep an interrupt reaches (kernel.dl's K4) *)
+  let asleep =
+    List.filter_map
+      (fun (t : string array) ->
+        let i = t.(0) and f = t.(1) in
+        if not (own i) then None
+        else
+          Some
+            (Printf.sprintf "%s: asleep: in %s, %s called, an interrupt \
+                             reaching it"
+               (site i) (fun_of (unit_of f) f) t.(2)))
+      (tuples "asleep" 3) in
+  let asleep = List.sort_uniq compare asleep in
   (* a statement laid out in an if's branch, run after it (layout.dl) *)
   let layout =
     List.filter_map
@@ -429,7 +442,7 @@ let bugs_report (caps : < Cap.stdout; .. >) (p : D.t) : string list =
     List.sort_uniq compare
       (kept (physeq @ stack @ swallowed @ crash @ int31 @ order @ sharing @ init
              @ link @ race @ wait @ leak @ unused @ layout @ unordered
-             @ overflow @ unchecked @ unguarded)) in
+             @ overflow @ unchecked @ unguarded @ asleep)) in
   List.iter (fun b -> Console.print caps ("bug? " ^ b ^ "\n")) all;
   (* (the analyses that report, by their number: within 80 columns) *)
   let counts =
@@ -443,7 +456,7 @@ let bugs_report (caps : < Cap.stdout; .. >) (p : D.t) : string list =
         ("wait", wait); ("leak", leak); ("unused", unused);
         ("layout", layout); ("evalorder", unordered);
         ("overflow", overflow); ("unchecked", unchecked);
-        ("unguarded", unguarded) ] in
+        ("unguarded", unguarded); ("asleep", asleep) ] in
   Console.print caps
     (Printf.sprintf "%d bugs?%s\n" (List.length all)
        (if counts = [] then "" else " (" ^ String.concat ", " counts ^ ")"));

@@ -1,0 +1,6 @@
+% The kernel's table (bugs/kernel.dl), for the test's two units, as
+% kernels/9pi/kernel.dl's
+interrupt_entry('Before.clock').
+interrupt_entry('After.clock').
+sleeps('Before.sleep').
+sleeps('After.sleep').

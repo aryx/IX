@@ -19,6 +19,8 @@
 %                       Kchan.permitted
 %   kernel_own(F)       F's calls of an action are the kernel's own, not
 %                       a user's asking: a pipe's two ends
+%   interrupt_entry(G)  G runs the devices' interrupts (Main.devices)
+%   sleeps(G)           G puts the running process to sleep (Proc.sleep)
 %   raw_address(P, K)   the C external P's K-th argument is an address
 %                       of the machine's memory: peek's 1st, row_copy's
 %                       1st and 2nd, mini-9pi's phys_read's 1st
@@ -32,6 +34,11 @@
 %                         call of A on a path from F's entry without a
 %                         call of C (K3): 70eac651^'s sysopen, which
 %                         opened any file, whatever its permissions
+%   asleep(I, F, G)       at I, in F, which an interrupt reaches, a call
+%                         of G, which sleeps (K4): an interrupt has no
+%                         process of its own to put to sleep, it runs on
+%                         whichever was there, which would wait for what
+%                         the interrupt was to give
 %   unchecked(I, F, P, V)  at I, in F, the external P given V, the user's,
 %                         as an address: no checked_result came between
 %                         (K2), the kernel reading or writing where the
@@ -171,3 +178,39 @@ unguarded_from(I, Q) :-
   \+ guard_point(F, Q).
 unguarded(I, F, A, C) :-
   action_call(I, F, A, C), point_of(I, P), unguarded_from(I, P).
+
+% K4: no sleep in an interrupt. By the call graph, as K3's reach: a
+% function an interrupt's entry reaches that calls one that sleeps. The
+% sleep's own callers are not followed past it (its body's calls are
+% the scheduler's). A call through a parameter (Array.iter's f,
+% Proc.with_qlock's) goes only to the closures the interrupt's own calls
+% passed there: the call graph's target is every caller's (-bugs's
+% analysis has no context), and the clock's Array.iter of the alarms
+% reached each closure the kernel gives Array.iter, a USB hub's
+% forgetting among them, then Kchan.close, every device's read: 33
+% reports, none true.
+stage(G, G) :- interrupt_entry(G).
+stage(G, G) :- sleeps(G).
+sleeper(G) :- stage(G, P), sleeps(P).
+param_call(J, G, K) :- call_indirect(J, P), parameter(G, K, P).
+param_call(J, G, K) :-
+  call_indirect(J, V), assign(V, P), parameter(G, K, P).
+irq_reach(F) :- stage(F, P), interrupt_entry(P).
+% (f i x, Array.iteri's: two calls, the second through what the first
+% returned, the given closure's inner function)
+param_call2(J, G, K) :-
+  call_indirect(J, V), call_ret(J0, V), param_call(J0, G, K).
+irq_call(I, G) :-
+  irq_reach(F), \+ sleeper(F), in_function(I, F), target(I, G),
+  \+ param_call(I, _, _), \+ param_call2(I, _, _).
+irq_call(J, C) :-
+  param_call(J, G, K), in_function(J, F), irq_reach(F), \+ sleeper(F),
+  irq_given(G, K, C), target(J, C).
+irq_call(J, C) :-
+  param_call2(J, G, K), in_function(J, F), irq_reach(F), \+ sleeper(F),
+  irq_given(G, K, C0), curried(C, C0), target(J, C).
+irq_given(G, K, C) :-
+  irq_reach(F), in_function(I, F), target(I, G), argument(I, K, V),
+  pts(V, C).
+irq_reach(G) :- irq_call(_, G).
+asleep(I, F, G) :- irq_call(I, G), sleeper(G), in_function(I, F).

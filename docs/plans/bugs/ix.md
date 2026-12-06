@@ -947,3 +947,28 @@ Reproduce: docs/plans/bugs/tiny_kernel_far.sh (seek 0x3ffffff0, write
 `tiny_kernel_far.sh 0x4100000` ("write: 32", /far of 68157472 bytes).
 A fix would refuse, in sys_seek or fs_write_in, an offset past the
 largest file fs_slot can hold, and in KFS a block past it.
+
+## mini-9pi: the clock's interrupt may sleep, answering an ARP request over USB (2026-12-06)
+
+Found by mini-analyze -bugs's kernel rules (K4,
+docs/plans/plan_kernel_analyses.md): a sleep the interrupt reaches.
+Read by hand; not run, not fixed.
+
+- `Main.devices`, the clock's interrupt, calls `Devether.input`, which
+  gives each frame Etherusb polled to the receivers. Ip's `arpinput`
+  answers a request at once: `Devether.transmit`, `Etherusb.send`,
+  `Usbdwc.epwrite` on the bulk endpoint, `eptrans`, `chanio`; a NAK
+  (the adapter's buffer full) is `Proc.tsleep 1`. The process the
+  interrupt came in on is put to sleep for it, and the rest of
+  `devices` (the mouse, the sound, the alarms) waits a tick. TCP's
+  retransmissions, `Tcp.tick` from the same function, send the same
+  way.
+- Only with a USB Ethernet adapter, the Pi 1's and Pi 2's own
+  (smsc95xx); QEMU's raspi boards have none. In Plan 9 the interrupt
+  only queues the frame (devether.c's `etheriq`); the IP stack's kernel
+  process reads it and answers, its frame queued again (`etheroq`).
+
+Reproduce: not done; `mini-analyze -bugs
+_mk/5/kernels/9pi-pi1-ocaml-ix/kernel.img.manifest` says
+`Usbdwc.ml:156: asleep`. A fix would queue the frame in the interrupt
+and let a kernel process (as Kusb's "usb") send it.

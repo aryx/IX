@@ -55,26 +55,25 @@ machine (nsieve's gcc-O3 time moved between 107 and 181 ms over runs).
 
 | ms | gcc-O3 | gcc-O0 | mini-cc | mini-cc-O3 | tiny-arm64 |
 |---|---:|---:|---:|---:|---:|
-| aes | 874 | 2181 | 2497 | 2476 | 3012 |
-| binarytrees | 1025 | 1467 | 1333 | 668 | 8833 |
-| chomp | 929 | 1508 | 1282 | 1078 | 1639 |
-| fannkuch | 246 | 753 | 720 | 374 | 439 |
-| fib | 74.5 | 165 | 146 | 155 | 218 |
-| lists | 402 | 1381 | 1432 | 508 | 1057 |
-| nsievebits | 67.4 | 183 | 178 | 127 | 4137 |
-| nsieve | 120 | 330 | 358 | 135 | 155 |
-| qsort | 305 | 516 | 514 | 380 | 1016 |
-| sha1 | 466 | 792 | 1318 | 1055 | 944 |
-| time over gcc-O3 (geometric mean) | 1.00 | 2.22 | 2.29 | 1.48 | 3.62 |
+| aes | 872 | 2191 | 2499 | 2467 | 3007 |
+| binarytrees | 1026 | 1465 | 1330 | 663 | 1308 |
+| chomp | 932 | 1499 | 1266 | 1056 | 1501 |
+| fannkuch | 242 | 743 | 718 | 369 | 422 |
+| fib | 69.4 | 157 | 124 | 145 | 208 |
+| lists | 387 | 1450 | 1414 | 510 | 1045 |
+| nsievebits | 77.5 | 193 | 189 | 126 | 113 |
+| nsieve | 107 | 223 | 244 | 130 | 126 |
+| qsort | 307 | 502 | 515 | 379 | 883 |
+| sha1 | 465 | 793 | 1326 | 1065 | 932 |
+| time over gcc-O3 (geometric mean) | 1.00 | 2.16 | 2.20 | 1.47 | 1.99 |
 
 tiny-arm64's time includes the cost of the translation, about
 1.7 arm64 instructions for each tiny-cpu instruction (see
 TinyMachineArm64).
 
-nsievebits is tiny-cc's outlier, 60 times gcc-O3. It divides and takes
-remainders of unsigned numbers by its word size. tiny-machine has no
-unsigned division, so each one is a call to udivmod.s.
-
-binarytrees is 9 times gcc-O3 under tiny-cc. It mostly allocates and
-frees nodes, through tiny.c's malloc and free, which tiny-cc compiles,
-against glibc's for gcc (not measured apart).
+Before tiny-cc made an unsigned / or % by a power of two a shift or
+an and (Machine.immediate), each was a call to udivmod.s, as
+tiny-machine has no unsigned division. tiny-arm64 was then 3.62 times
+gcc-O3: nsievebits (i / 32, i % 32) took 4137 ms, 60 times gcc-O3,
+and binarytrees 8833 ms, its time in tiny.c's malloc and free, which
+index their lists by n / 8.

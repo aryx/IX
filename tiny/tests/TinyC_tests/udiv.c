@@ -3,7 +3,9 @@
 // Unsigned division and remainder at their edges: divisors past 2^31,
 // dividends with the top bit set, powers of two. TinyCPU has only a
 // signed division, so tiny-cc calls the runtime's __udivmod; the
-// random programs rarely reach its corners.
+// random programs rarely reach its corners. By a constant power of
+// two up to 65536, a shift and an and instead (2^30: still the call;
+// a signed one still divides).
 #include "libc.h"
 
 unsigned vals[] = { 0, 1, 2, 3, 7, 10, 255, 65535, 65536, 1000003,
@@ -25,5 +27,14 @@ main(int argc, char *argv[])
 			sum = sum * 31 + a / b + a % b;
 		}
 	print("%ud\n", sum);
+	for(i = 0; i < n; i++){
+		a = vals[i];
+		print("%ud: %ud %ud %ud %ud %ud ", a,
+			a / 1, a % 1, a / 32, a % 32, a / 65536);
+		print("%ud %ud %ud %ud %ud\n", a % 65536,
+			a / 0x40000000, a % 0x40000000, a / 3, a % 3);
+	}
+	i = -37;
+	print("%d %d\n", i / 4, i % 4);
 	exits(0);
 }

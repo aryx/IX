@@ -196,7 +196,16 @@ let immediate st (o : Tree.binop) u b =
     and negated op = if within (-0x7fff) 0x8001 then Some (op, - (Int32.to_int c)) else None
     and unsigned op = if within 0 0x10000 then Some (op, Int32.to_int c) else None
     and shift op = if within 0 32 then Some (op, Int32.to_int c) else None in
+    (* opti: an unsigned / or % by a power of two up to 65536 (the
+     * and's immediate), a shift or an and, not a call of __udivmod
+     * (nsievebits' i / 32 and i % 32: 60 times gcc -O3's time before,
+     * languages/c/tests/speed.sh) *)
+    let n = Int32.to_int c in
+    let rec log2 n = if n = 1 then 0 else 1 + log2 (n / 2) in
+    let power = within 1 0x10001 && n land (n - 1) = 0 in
     match o with
+    | Tree.A Tree.Div when u && power -> Some (M.Shr, log2 n)
+    | Tree.A Tree.Mod when u && power -> Some (M.And, n - 1)
     | Tree.A Tree.Add -> signed M.Add
     | Tree.A Tree.Sub -> negated M.Add
     | Tree.A Tree.And -> unsigned M.And

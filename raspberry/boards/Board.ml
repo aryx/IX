@@ -541,9 +541,28 @@ let host_call t (c : core) (st : Arm32_isa.state) op =
         Bytes.blit bs os bd od n; 1
       end
 
-(* mcr, mrc, mcrr, the hints *)
+(* what CP15 lets user mode do, ARMv6's and ARMv7's PL0: the barriers
+ * (ISB c7 c5 4, DSB c7 c10 4, DMB c7 c10 5), the thread registers
+ * (TPIDRURW c13 c0 2, TPIDRURO c13 c0 3 read only); and the board's
+ * host calls, which move only what the asking mode may touch. The rest
+ * is the kernel's: a user program that turned the MMU off or set DACR
+ * to manager would pass every check of Mmu32 *)
+let user_may (i : Arm32_isa.t) =
+  match i with
+  | Coproc { cp = 15; opc1 = 0; load = false; crn = 7; crm = 5; opc2 = 4; _ }
+  | Coproc { cp = 15; opc1 = 0; load = false; crn = 7; crm = 10; opc2 = 4 | 5; _ }
+  | Coproc { cp = 15; opc1 = 0; crn = 13; crm = 0; opc2 = 2; _ }
+  | Coproc { cp = 15; opc1 = 0; load = true; crn = 13; crm = 0; opc2 = 3; _ } -> true
+  | Coproc { cp = 15; opc1 = 7; load = true; crn = 15; crm = 0; _ } -> !host_calls
+  | Coproc _ | Coproc2 _ -> false
+  | _ -> true
+
+(* mcr, mrc, mcrr, the hints; in user mode, what user_may() refuses is
+ * an undefined instruction, as on the Pi *)
 let coproc t (c : core) (st : Arm32_isa.state) (i : Arm32_isa.t) =
   match i with
+  | _ when st.mode = 0x10 && not (user_may i) ->
+      raise (Arm32.Unimplemented (0, st.r.(15) - 8))
   | Coproc { cp = 15; opc1 = 7; load = true; crn = 15; crm = 0; opc2; rd; _ } when !host_calls && opc2 <= 5 && rd <> 15 ->
       st.r.(rd) <- host_call t c st opc2
   | Coproc { cp = 15; opc1 = 0; load = true; crn; crm; opc2; rd; _ } ->

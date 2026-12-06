@@ -381,6 +381,7 @@ job "lib_crypto: the vectors, by OCaml" sh_ '_build/default/lib_crypto/tests/Vec
 job "mini-git: objects against git's" version_control/tests/objects.sh
 job "mini-git: git9's tests" version_control/tests/git9_tests.sh
 job "mini-git: clone, fetch, push against git's servers" version_control/tests/net.sh
+job "mini-qemu's Pi 1: user mode may not write CP15 (turn the MMU off), only its barriers and thread register" _build/default/raspberry/tests/User_cp15.exe
 job "mini-5i: decoders, random blocks" sh_ 'machine/tests/decode_check.py && machine/tests/decode_check.py -64 && machine/tests/random_blocks.py 300 30 && machine/tests/random_blocks.py -64 300 30 && machine/tests/random_blocks.py -vfp 100 30'
 
 family "mini-ml code runs as OCaml's" reference

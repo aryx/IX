@@ -12,7 +12,10 @@
  * decode cache indexed by virtual address (and privilege), which is
  * emptied with the TLB and by I-cache invalidations. Aborts, undefined
  * instructions and svc are taken as the architecture's exceptions,
- * with DFSR and DFAR, or IFSR and IFAR, set. Time is counted in
+ * with DFSR and DFAR, or IFSR and IFAR, set. CP15 is the kernel's: in
+ * user mode, but for the barriers and the thread registers, its
+ * instructions are undefined (user_may), as on the Pi, where a user
+ * program could turn the MMU off before 2026-12-05. Time is counted in
  * instructions: the system timer advances by a microsecond every
  * [ips] instructions.
  *

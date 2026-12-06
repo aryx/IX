@@ -19,6 +19,14 @@ before an uncaught exception (the runtime runs Stdlib's `at_exit`, as
 OCaml's). Proposed with them: `plan_bug_analyses.md`'s A16 (a division
 by a value that may be 0).
 
+**Done:** 2 (2026-12-05; the author: "seems pretty fundamental indeed
+to restrict what users can do ... and definitely not bypass secure
+mechanism put in place by the kernel"): Board.user_may(), CP15 in user
+mode an undefined instruction but for the barriers and the thread
+registers (and the board's host calls, which check the asking mode);
+raspberry/tests/User_cp15.ml, a make test job. ix's user code used
+none: make self-quick under mini-9pi as before.
+
 ## Clearly fundamental
 
 ### Kernels and emulators
@@ -31,7 +39,7 @@ by a value that may be 0).
    sentence is stale: network/ip/Udp.ml). Plan 9's way: Text read-only,
    a write the program's trap; the debugger's breakpoints go through
    /proc/n/mem (Usermem), which can copy the page. About 15-30 lines.
-2. **mini-qemu's 32-bit boards: user mode runs CP15's MCR/MRC.**
+2. **(done)** **mini-qemu's 32-bit boards: user mode runs CP15's MCR/MRC.**
    `Board.coproc` and `mcr` (raspberry/boards/Board.ml) do not check
    the mode: a user program can turn the MMU off or set DACR to
    manager, which bypasses every check of Mmu32. The rest checks

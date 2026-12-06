@@ -35,3 +35,10 @@
  (name Monitor_strip)
  (modules Monitor_strip)
  (libraries ix_raspberry unix))
+
+; what user mode may do with CP15 (Board.user_may): a program run on
+; the board alone, no kernel
+(executable
+ (name User_cp15)
+ (modules User_cp15)
+ (libraries ix_raspberry ix_machine))

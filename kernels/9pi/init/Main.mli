@@ -98,8 +98,7 @@
  * exception (Errors), a device is a record of closures (Dev), and there
  * is no lock, because only one processor is in the kernel at a time
  * (the four processors of the Pi 2 take turns: see Machine's cores).
- * What is not here is swapping, UDP and IPv6, and a text segment that
- * is read-only (plan_9pi.md's Status).
+ * What is not here is swapping and IPv6 (plan_9pi.md's Status).
  *
  * cs-history:
  * Plan 9 from Bell Labs was begun in the middle of the 1980s by the

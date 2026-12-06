@@ -41,9 +41,9 @@ let read_image c off n =
  * change, were most of the texts' pages still read); not a
  * server's, which may give no version. All are let go when their pages are
  * more than text_max, 64 MB, and when no page is left (Mmu.on_empty).
- * A kept text's pages are mapped to be read only, and a write to one
- * (a program's own, a debugger's breakpoint) takes the text out of the
- * cache first: unkeep.
+ * A text's pages are mapped to be read only, and a debugger's
+ * breakpoint goes to its process's own copy (own_text), so a kept
+ * text stays the file's.
  * old: exec's Fault.create Text ..., a new segment each time *)
 let texts : (string, segment) Hashtbl.t = Hashtbl.create 61
 let text_max = 16384
@@ -76,11 +76,15 @@ let set (t : (int, int) Hashtbl.t) k v = Hashtbl.remove t k; Hashtbl.add t k v
 let sg_ronly = 0o40
 
 (* (a data or bss page another holds too, since a fork: read only, a
- * write then the process's copy, Fault's copy on write) *)
+ * write then the process's copy, Fault's copy on write. A text read
+ * only, as Plan 9's: a write the program's trap, as a store through a
+ * stray pointer. old: writable, but a kept one's, and a write to a
+ * kept one's page made it writable, the same page: the code changed
+ * for every process running the file, and for the next exec) *)
 let map_seg pgdir s pg pa =
   match s.kind with
   | Attached a when a land sg_ronly <> 0 -> if not (Mmu.map_ro pgdir pg pa) then raise (Error enovmem)
-  | Text when kept s -> if not (Mmu.map_ro pgdir pg pa) then raise (Error enovmem)
+  | Text -> if not (Mmu.map_ro pgdir pg pa) then raise (Error enovmem)
   | (Data | Bss) when held pa > 1 ->
       if not (Mmu.map_ro pgdir pg pa) then raise (Error enovmem)
   | _ -> map pgdir pg pa
@@ -240,16 +244,9 @@ let fault (p : proc) va =
       if shared p.pgdir s pg then begin
         Proc.reaccount p Proc.a_fault_copy;
         own p.pgdir s pg; Machine.mmu_switch p.pgdir; true end
-      (* (a write to a text's page mapped to be read only, a kept
-       * text's, or one that was when this process mapped it: the text
-       * no longer kept, the page the process's to write as any text's) *)
-      else if s.kind = Text && (match Mmu.lookup p.pgdir pg with Some page -> page.perm = Page.User_ro | None -> false) then begin
-        Proc.reaccount p Proc.a_fault_text;
-        unkeep s;
-        map p.pgdir pg (Hashtbl.find s.pages pg);
-        Machine.mmu_switch p.pgdir;
-        true
-      end
+      (* (a text's page written: the program's trap, as any page whose
+       * rights refuse the access. old: the text no longer kept, and
+       * its page mapped to be written, counted as fault-text) *)
       else if Mmu.mapped p.pgdir pg then false
       else begin
         (* (/dev/lockstat: a page there, mapped; or one made, read from
@@ -356,9 +353,25 @@ let dup s from pgdir share =
       let npa = match Mmu.kalloc () with Some x -> x | None -> raise (Error enovmem) in
       Machine.Phys.copy npa pa pgsize;
       Hashtbl.add n.pages pg npa;
-      map pgdir pg npa) s.pages;
+      map_seg pgdir n pg npa) s.pages;
     n
   end
+
+(* Plan 9's txt2data, for a debugger's write: p's text made its own, a
+ * copy, when another process or the kept texts hold it too, so that a
+ * breakpoint is in p's code alone. The kept one stays, the file's
+ * text, for the next exec. *)
+let own_text (p : proc) va =
+  match segment p va with
+  | Some s when s.kind = Text && s.sref > 1 ->
+      let n = dup s p.pgdir p.pgdir false in
+      p.segs <- List.map (fun x -> if x == s then n else x) p.segs;
+      release 0 [ s ];
+      (* (p, the debugged process, is stopped, its TLB flushed when
+       * it runs again: switching to its table here ran the debugger's
+       * own code in p's, a fault) *)
+      if p == Proc.myproc () then Machine.mmu_switch p.pgdir
+  | _ -> ()
 
 let shrink (p : proc) s newtop =
   if s.sref > 1 then raise (Error einuse);

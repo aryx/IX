@@ -56,9 +56,9 @@
  * No page ever leaves: there is no swap, and no reclaiming of a text
  * page that could be read again. When memory runs out, the process
  * that asked is ended with a note saying so (Main.fault), and the rest
- * go on. A text page can be written by its program: it is mapped to
- * be read only while the text is kept for the next exec, and the first
- * write takes it out of the kept ones. The plan for a swap is
+ * go on. A text page is read only, as Plan 9's: a store into the code
+ * is the program's trap (until 2026-12-06 the page became writable,
+ * shared by every process running the file). The plan for a swap is
  * plan_kernel_swap.md.
  *
  * others:
@@ -91,9 +91,10 @@ val create : seg_kind -> int -> int -> chan option -> int -> int -> segment
  * reference to c is taken: the segment's, or closed. *)
 val text : int -> int -> int -> chan -> int -> segment
 
-(* [unkeep s] takes a text out of those kept, before it is written (a
- * debugger's breakpoint): the next exec of its file reads it again *)
-val unkeep : segment -> unit
+(* [own_text p va] gives p its own copy of its text, when va is in
+ * it and another process or the kept texts hold it too (Plan 9's
+ * txt2data): a debugger's breakpoint is then in p's code alone *)
+val own_text : proc -> int -> unit
 
 (* the segment of p that holds va *)
 val segment : proc -> int -> segment option
@@ -101,7 +102,8 @@ val segment : proc -> int -> segment option
 (* [fault p va] maps the page at va, making it if need be, or copies it
  * if it is written while shared since a fork; then it returns true. It
  * returns false when va is not in a segment, or when the page is
- * mapped and the access is refused: that is the process's trap. *)
+ * mapped and the access is refused (a write to the text, which is
+ * read only): that is the process's trap. *)
 val fault : proc -> int -> bool
 
 (* [validaddr p addr len] makes the pages of [addr, addr+len) that are

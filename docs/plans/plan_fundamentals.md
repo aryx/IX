@@ -25,13 +25,24 @@ mechanism put in place by the kernel"): Board.user_may(), CP15 in user
 mode an undefined instruction but for the barriers and the thread
 registers (and the board's host calls, which check the asking mode);
 raspberry/tests/User_cp15.ml, a make test job. ix's user code used
-none: make self-quick under mini-9pi as before.
+none: make self-quick under mini-9pi as before. Then 1 (2026-12-06;
+the author: "yes let's do the shared text one"): a text's pages read
+only, a store into them the program's trap (Fault.map_seg()), and a
+read into them refused (the kernel's copyout writes only a page the
+user may write); a debugger's breakpoint in its process's own copy
+(Fault.own_text(), Plan 9's txt2data), so the kept text stays the
+file's. machine/tests/plan9/text.c in seg.sh's boot (HEAD's kernel:
+the child's store changed its parent's code, seven(1) = 24899).
+make self-quick: 46 s of mk on the card, HEAD's kernel 45 s. Found
+on the way: mini-ld sends a store to a function's address into the
+data (docs/plans/bugs/ix.md); mini-5i lets a program write its own
+text (its own copy: debatable below).
 
 ## Clearly fundamental
 
 ### Kernels and emulators
 
-1. **mini-9pi: a program's text is writable, and shared.** A write to
+1. **(done)** **mini-9pi: a program's text is writable, and shared.** A write to
    a kept text's page maps the same physical page read-write
    (memory/Fault.ml), and rfork shares Text (processes/Sysproc.ml): a
    stray store changes the code of every process running the file.
@@ -86,6 +97,9 @@ none: make self-quick under mini-9pi as before.
   tiny-kernel's commits in one block. A SYN to a closed port is
   dropped, not answered by RST (a dial times out instead of being
   refused).
+- **mini-5i:** a store into the text is done (each process has its
+  own memory, so it is the program's alone; Plan 9's kernel traps
+  it). machine/tests/plan9/text.c is the check, as on mini-9pi.
 - **mini-chidb:** no DELETE (parsed, refused by Codegen) nor UPDATE,
   no journal: chidb's own scope (the twin rule), while TinyDatabase
   has delete and atomic statements.

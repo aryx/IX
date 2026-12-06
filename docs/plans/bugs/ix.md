@@ -849,3 +849,25 @@ Not fixed: the stray open was removed. The fix would be the analyzer
 refusing, as OCaml does, a unit named in its own interface or
 implementation, or a load already under way (a cycle), with the file
 and the module in the message.
+
+## mini-ld: a store to a function's address goes into the data (2026-12-06)
+
+Found writing machine/tests/plan9/text.c, a check that a store into
+the text is a trap on mini-9pi: `*(ulong*)seven = x`, seven a
+function, stored at 0x70f0 where seven is at 0x10f0, so the store
+faulted on a page that was not the text, and the old kernel passed
+the check too. mini-cc folds the cast address into the store,
+`MOVW R3,seven+0(SB)`, and mini-ld encodes it relative to R12, the
+data's static base, as for a data symbol: STR R3,[R12,#0x24].
+Reproduce, from ix's root:
+
+    printf 'int seven(int x) { return x + 7; }\nint g;\nvoid main(void) { *(int*)seven = 9; g = 1; }\n' > t.c
+    _build/default/languages/c/Main.exe -m 5 -o t.5 t.c
+    _build/default/linker/Main.exe -m 5 -H2 -map -E main -o t t.5
+    od -A x -t x4 -j 0x30 -N 16 t
+
+seven is 0x1020 (t.map); the store is e58c3024, R12 + 0x24, R12 being
+0x3000 (g at 0x2004 is e50c4ffc, R12 - 0xffc): 0x3024. Not fixed,
+not yet compared with Plan 9's 5l (a text symbol's address in a load
+or store would need the literal pool, as `MOVW $seven(SB)` gets).
+text.c takes the address through a function's argument instead.

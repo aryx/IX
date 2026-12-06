@@ -581,7 +581,8 @@ pi1_by_ix() {
   until [ -s $out ] || [ $n -ge 300 ]; do sleep 0.1; n=$((n + 1)); done
   local r=0 spid ppid
   # relinked with a boot that runs machine/tests/plan9/seg.c (code
-  # written in a segment, segflush, run; 17 s), a copy of it with
+  # written in a segment, segflush, run) and text.c (a store into the
+  # text a trap; 17 s), a copy of it with
   # mini-acid debugging a program in it (stage 7's #p: a breakpoint,
   # stk, step; 21 s), and one that panics (plan_debugger.md's stage 6:
   # its trace named by mini-where; 13 s), the four boots side by side
@@ -599,7 +600,7 @@ pi1_by_ix() {
   grep -aq '^%' $out || { echo "no rc prompt in:"; head -5 $out | cut -c1-200; return 1; }
   return $r
 }
-tp="mini-9pi for the Pi 1 built by ix, booted to rc; its segments run a JIT's code; mini-acid debugs in it; its panic's trace named"
+tp="mini-9pi for the Pi 1 built by ix, booted to rc; its segments run a JIT's code, its text read only; mini-acid debugs in it; its panic's trace named"
 if [ -f $P/qemu-sd.img ] && [ -x $P/ROOT/arch/arm/bin/rc ]; then job "$tp" pi1_by_ix
 else skip "$tp" "no principia's card in $P"; fi
 xv6=

@@ -151,7 +151,6 @@ val a_fault_zero : int
 val a_fault_read : int
 val a_fault_map : int
 val a_fault_copy : int
-val a_fault_text : int
 val a_sched : int
 val a_devices : int
 val a_kproc : int

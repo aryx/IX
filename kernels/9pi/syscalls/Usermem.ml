@@ -29,19 +29,16 @@ let user_string (p : proc) addr max =
     with Not_found -> Buffer.add_string b s; go (a + k) (left - k) in
   go addr max
 
-(* (a text written: no longer one kept for the next exec, Fault.text) *)
-let unkeep (p : proc) a = match Fault.segment p a with Some s when s.kind = Text -> Fault.unkeep s | _ -> ()
-
+(* (a text refused: its pages are read only, and copyout writes only a
+ * page the user may write) *)
 let user_write (p : proc) addr s =
-  unkeep p addr;
   Fault.validaddr p addr (String.length s);
   if not (Mmu.copyout p.pgdir addr s) then raise (Error ebadarg)
 
 (* another process's memory, for its debugger (/proc/n/mem): its pages
  * made where they are not yet, read and written by their physical
  * addresses, so the text too (a breakpoint; the instructions' cache
- * kept right). A text a fork shares is written for both (Plan 9's
- * txt2data copies it: not yet; a debugger's process is an exec's) *)
+ * kept right), the process's own copy first (Fault.own_text()) *)
 let debug_page (p : proc) a =
   match Fault.segment p a with
   | None -> raise (Error ebadarg)
@@ -62,7 +59,7 @@ let rec debug_write (p : proc) a s =
   let n = String.length s in
   if n > 0 then begin
     let m = min n (Mmu.pgsize - (a land (Mmu.pgsize - 1))) in
-    unkeep p a;
+    Fault.own_text p a;
     let pa = debug_page p a in
     Machine.Phys.write pa (String.sub s 0 m);
     Machine.Phys.sync pa m;

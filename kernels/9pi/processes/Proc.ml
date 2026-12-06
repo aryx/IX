@@ -76,7 +76,6 @@ let a_fault_zero = 50
 let a_fault_read = 51
 let a_fault_map = 52
 let a_fault_copy = 53
-let a_fault_text = 54
 let a_sched = 55
 let a_devices = 56
 let a_kproc = 57
@@ -84,7 +83,7 @@ let account_names = Array.make naccounts ""
 let () =
   List.iter (fun (a, s) -> account_names.(a) <- s)
     [ a_interrupt, "interrupt"; a_fault, "fault"; a_fault_zero, "fault-zero"; a_fault_read, "fault-read";
-      a_fault_map, "fault-map"; a_fault_copy, "fault-copy"; a_fault_text, "fault-text";
+      a_fault_map, "fault-map"; a_fault_copy, "fault-copy";
       a_sched, "sched"; a_devices, "idle-devices"; a_kproc, "kproc" ]
 let held_ms = Array.make naccounts 0
 let held_us = Array.make naccounts 0

@@ -12,7 +12,19 @@ programs each, 2026-12-05; nothing built or run, so each gap is to be
 confirmed by a test before its fix). t-IX's half is
 `tiny/docs/plans/plan_tiny_fundamentals.md`.
 
-**Status: candidates.** Done the same day, before the survey:
+**Status: done (2026-12-06; the author: "let's commit and move the
+plan to done/ then").** The seven clearly fundamental gaps are fixed,
+each with a test (below, in the order done: 2, 1, 3, 5, 4, 6, 7). What
+is left: the debatable ones, not decided (mini-9pi's permissions and
+log, mini-5i's writable text, mini-chidb's DELETE, mini-lynx's forms,
+mini-netscape's selection, mini-pascal's pointers, ...); the mini-ld
+store into a function's address (docs/plans/bugs/ix.md, recorded, not
+fixed); and what each fix says it did not do: the window's close box
+in mini-office, a stack overflow under mini-ml still ends
+mini-netscape, Google's events back after a delete in mini-pim,
+\cleardoublepage.
+
+Done the same day, before the survey:
 mini-ml's exhaustiveness check (`Exhaustive`, `1c9f5697`) and its
 unused-variable check (`Unused`, OCaml's 26 and 27), stdout flushed
 before an uncaught exception (the runtime runs Stdlib's `at_exit`, as
@@ -80,6 +92,25 @@ keeps it, y deletes it, the other stays; a person), remove by hand (a
 missing id refused, nothing removed), pim's frames, mini-mk's build.
 Not done: an event of Google's calendars comes back at the next Get;
 the links to a deleted item stay, pointing at nothing.
+Then 7 (2026-12-06; the author: "yes; why those features were
+skipped in the first place? They were difficult to implement?"). Not
+difficult, and not decided: .bp came with stage 1, manual pages for a
+terminal, which has no sheets, and was put with the requests read and
+dropped (.vs, .ne, .ad); \newpage, \clearpage and \pagebreak came with
+stage 7 in the table of commands that make nothing, beside \vfill.
+When sheets came (To_pdf) nobody went back to that list, and the tests
+count words and lines, which a sheet's end does not change. The cost
+was that the document had no way to say it: Doc.New_sheet (new),
+Layout's Cut, To_pdf ending the sheet there if anything is on it (two
+breaks make one), nothing on a terminal; read from .bp, from LaTeX's
+three, from the format's \newpage, and written back by -T md.
+Checked: a page of each kind, 2 sheets from .bp and \newpage, 3 from
+\newpage then \clearpage and \pagebreak[3] with nothing between; the
+format written and read again, the same; sample.md and sample.nw with
+a break, sample.expected recorded again (the breaks, two messages'
+line numbers, the sums), the same by mini-mk's build. Not done:
+\cleardoublepage still makes nothing (before a book's chapters,
+where LaTeX may leave a sheet blank).
 
 ## Clearly fundamental
 
@@ -125,7 +156,7 @@ the links to a deleted item stay, pointing at nothing.
    calendar's, people's, notes' and money's keys have no delete, nor
    the command line a `remove` (Items.remove is used for drafts and
    synced calendars only). About 40-80 lines.
-7. **mini-troff: no forced page break.** `.bp` ignored
+7. **(done)** **mini-troff: no forced page break.** `.bp` ignored
    (roff/Fill.ml), LaTeX's `\newpage`, `\clearpage`, `\pagebreak`
    mapped to nothing (latex/Latex_names.ml), Ixdoc has none, though
    tiny-office's format separates its pages with `\newpage`. About

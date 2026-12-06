@@ -11,7 +11,7 @@ its own way, but not without its core. This plan is a survey of the
 core features t-IX's programs skip, made by reading the code and the
 headers (four agents, 2026-12-05, together with m-ix's; nothing built
 or run, so each gap is to be confirmed by a test before its fix).
-m-ix's half is `docs/plans/plan_fundamentals.md`.
+m-ix's half is `docs/plans/done/plan_fundamentals.md`.
 
 **Status: candidates.** Done the same day, before the survey, three of
 tiny-ml's ocaml-light quirks that plan_tiny_self_hosting.md had left

@@ -183,6 +183,27 @@ code (plan_tiny_twists.md's bar):
   change, the gap recorded as the price of no optimizer. (Arrays
   inline since, T23: matrix 3.11 to 1.29 times ol-opt by tiny-arm64.)
 
+Paused (2026-12-06): after T22 and T23 the author judged the numbers
+good enough, tiny-ml 2.06 times ol-opt and tiny-cc 1.97 times gcc -O3
+by tiny-arm64 (notes_tiny_opti_inventory.md's table), and put the
+t-IX and m-IX literate documents first: optimizing has no end and can
+cost the tiny and mini spirit. Speed work goes to make self and the
+web versions of mini-qemu and tiny-machine. The leads left, each to
+weigh by its lines if taken up again, ML and C (languages/c/tests/
+speed.sh and bench/compcert/README.md for C's table):
+
+- tiny-ml's taku (4.5 times ol-opt), the tupled functions above, and
+  bdd (4.5), its own code now, no runtime function on top.
+- tiny-cc's calls (qsort, fib, lists at 2.7 to 3.0 times gcc -O3):
+  every argument goes through memory; the largest of these, a plan of
+  its own rather than a commit.
+- mini-cc's floating point: nbody 8.7 and perlin 9.6 times gcc -O3,
+  slower than gcc -O0 there; to profile under mini-5i (library calls,
+  conversions, or values kept in memory).
+- mini-cc -O3 slower than its plain code on spectral (2598 against
+  1897 ms), fib and integr a little: -O3 should never lose, probably
+  one pass to find.
+
 ### 5. A deep recursion that does not allocate is not checked
 
 sieve's `interval` (`min :: interval (min + 1) max`) goes 40,000

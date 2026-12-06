@@ -275,6 +275,7 @@ kernels/9pi/memory/Fault.ml:331: order: in Fault.free_range, a table's order rea
 kernels/9pi/network/Etherusb.ml:108: evalorder: operands at 108:8 and 108:17, both with an effect: their order the compiler's
 kernels/9pi/network/Etherusb.ml:49: int31: in Etherusb.rr, a char's code lsl 24, 32 bits: not on the Pi 1's 31 bits
 kernels/9pi/processes/Exec.ml:27: int31: in Exec.be32, a char's code lsl 24, 32 bits: not on the Pi 1's 31 bits
+kernels/9pi/processes/Exec.ml:44: unguarded: in Exec:fun at line 44, Kchan.open_ reached from a system call, Kchan.permitted not before it
 kernels/9pi/syscalls/Systab.ml:60: evalorder: operands at 60:30 and 60:38, both with an effect: their order the compiler's
 kernels/9pi/syscalls/Systab.ml:62: evalorder: operands at 62:38 and 62:52, both with an effect: their order the compiler's
 kernels/9pi/syscalls/Usermem.ml:29: stack: go calls itself in a try's handler: no tail call by mini-ml

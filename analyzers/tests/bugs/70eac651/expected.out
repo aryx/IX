@@ -1,0 +1,2 @@
+bug? analyzers/tests/bugs/70eac651/Before.ml:13: unguarded: in Before:fun at line 13, Before.open_ reached from a system call, Before.permitted not before it
+1 bugs? (unguarded 1)

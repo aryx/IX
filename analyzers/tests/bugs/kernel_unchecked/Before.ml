@@ -14,3 +14,7 @@ let sys_fetch (p : proc) : int =
   peek (p.mem.base + va)
 
 let sys_peek (p : proc) : int = peek (reg p 1)
+
+let () =
+  let p = { regs = [| 0; 16 |]; mem = { base = 0x100000; vsize = 4096 } } in
+  print_int (sys_peek p + sys_fetch p)

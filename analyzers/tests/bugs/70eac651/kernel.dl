@@ -1,0 +1,6 @@
+% The kernel's table (bugs/kernel.dl), for the test's two units, as
+% kernels/9pi/kernel.dl's
+syscall_entry('Before.call').
+syscall_entry('After.call').
+guards('Before.open_', 'Before.permitted').
+guards('After.open_', 'After.permitted').

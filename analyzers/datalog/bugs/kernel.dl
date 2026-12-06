@@ -12,6 +12,13 @@
 %   checked_result(G)   G's result is a kernel's address made of a
 %                       user's, checked (or -1, None): KMemory.mem_address
 %   trusts_caller(G)    G's address arguments are checked by its callers
+%   syscall_entry(G)    G runs the system calls: what it reaches is a
+%                       user's doing (mini-9pi's Systab.call)
+%   guards(A, C)        a call of A that a system call reaches has a call
+%                       of C before it in its function: Kchan.open_ after
+%                       Kchan.permitted
+%   kernel_own(F)       F's calls of an action are the kernel's own, not
+%                       a user's asking: a pipe's two ends
 %   raw_address(P, K)   the C external P's K-th argument is an address
 %                       of the machine's memory: peek's 1st, row_copy's
 %                       1st and 2nd, mini-9pi's phys_read's 1st
@@ -21,6 +28,10 @@
 %                         user's, not both given to a checks_range: a sum
 %                         past 2^30 is negative in the Pi 1's 31-bit
 %                         ints, and passes a bound (K1)
+%   unguarded(I, F, A, C)  at I, in F, which a system call reaches, a
+%                         call of A on a path from F's entry without a
+%                         call of C (K3): 70eac651^'s sysopen, which
+%                         opened any file, whatever its permissions
 %   unchecked(I, F, P, V)  at I, in F, the external P given V, the user's,
 %                         as an address: no checked_result came between
 %                         (K2), the kernel reading or writing where the
@@ -127,3 +138,36 @@ stage(G, G) :- trusts_caller(G).
 trusted(F) :- stage(F, P), trusts_caller(P).
 unchecked(I, F, P, V) :-
   external_arg(I, F, P, K, V), raw_address(P, K), uaddr(V), \+ trusted(F).
+
+% K3: an action after its check. A system call's reach, by the call
+% graph (target, in_function): a lambda given to a function is reached
+% where it is called (Kchan.named's). The order is the SSA's, pairs.dl's
+% step, point_of and in_block (loaded with this file by -bugs): a path
+% from the function's entry to the action's call that no call of the
+% check is on. The check of the right object is not asked (70eac651's
+% /env: the check was there, of the mount point): a test's question.
+stage(G, G) :- syscall_entry(G).
+stage(G, G) :- guards(G, _).
+stage(G, G) :- guards(_, G).
+syscall_reach(F) :- stage(F, P), syscall_entry(P).
+syscall_reach(G) :- syscall_reach(F), in_function(I, F), target(I, G).
+
+action_call(I, F, A, C) :-
+  guards(A, C), target(I, G), stage(G, A), in_function(I, F),
+  syscall_reach(F), \+ own_open(F).
+stage(G, G) :- kernel_own(G).
+own_open(F) :- stage(F, P), kernel_own(P).
+guard_point(F, Q) :-
+  action_call(_, F, _, C), in_function(J, F), target(J, G), stage(G, C),
+  point_of(J, Q).
+% the action's function's entry, in the SSA
+action_entry(I, P0) :-
+  action_call(I, _, _, _), point_of(I, P), in_block(P, B), ssa_block(B, Fn),
+  ssa_block(B0, Fn), ssa_entry(B0), ssa_first(B0, P0).
+unguarded_from(I, P) :-
+  action_entry(I, P), action_call(I, F, _, _), \+ guard_point(F, P).
+unguarded_from(I, Q) :-
+  unguarded_from(I, P), step(P, Q), action_call(I, F, _, _),
+  \+ guard_point(F, Q).
+unguarded(I, F, A, C) :-
+  action_call(I, F, A, C), point_of(I, P), unguarded_from(I, P).

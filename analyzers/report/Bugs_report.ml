@@ -359,6 +359,21 @@ let bugs_report (caps : < Cap.stdout; .. >) (p : D.t) : string list =
                (site i) (fun_of (unit_of f) f) (var_name t.(3)) t.(2)))
       (tuples "unchecked" 4) in
   let unchecked = List.sort_uniq compare unchecked in
+  (* an action a system call reaches, its check not before it on every
+   * path of its function (kernel.dl's K3) *)
+  let unguarded =
+    List.filter_map
+      (fun (t : string array) ->
+        let i = t.(0) and f = t.(1) in
+        if not (own i) then None
+        else
+          Some
+            (Printf.sprintf
+               "%s: unguarded: in %s, %s reached from a system call, %s \
+                not before it"
+               (site i) (fun_of (unit_of f) f) t.(2) t.(3)))
+      (tuples "unguarded" 4) in
+  let unguarded = List.sort_uniq compare unguarded in
   (* a statement laid out in an if's branch, run after it (layout.dl) *)
   let layout =
     List.filter_map
@@ -414,7 +429,7 @@ let bugs_report (caps : < Cap.stdout; .. >) (p : D.t) : string list =
     List.sort_uniq compare
       (kept (physeq @ stack @ swallowed @ crash @ int31 @ order @ sharing @ init
              @ link @ race @ wait @ leak @ unused @ layout @ unordered
-             @ overflow @ unchecked)) in
+             @ overflow @ unchecked @ unguarded)) in
   List.iter (fun b -> Console.print caps ("bug? " ^ b ^ "\n")) all;
   (* (the analyses that report, by their number: within 80 columns) *)
   let counts =
@@ -427,7 +442,8 @@ let bugs_report (caps : < Cap.stdout; .. >) (p : D.t) : string list =
         ("sharing", sharing); ("init", init); ("link", link); ("race", race);
         ("wait", wait); ("leak", leak); ("unused", unused);
         ("layout", layout); ("evalorder", unordered);
-        ("overflow", overflow); ("unchecked", unchecked) ] in
+        ("overflow", overflow); ("unchecked", unchecked);
+        ("unguarded", unguarded) ] in
   Console.print caps
     (Printf.sprintf "%d bugs?%s\n" (List.length all)
        (if counts = [] then "" else " (" ^ String.concat ", " counts ^ ")"));

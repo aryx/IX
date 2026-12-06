@@ -26,7 +26,8 @@ done first.
 the two kernels' tables, the history test of 170fb02f; on today's
 kernels 5 reports, read below (one a hole, reproduced: KFS's file
 offset). K2 done (2026-12-06): no report on today's kernels, a
-removed check found. Next: K3.
+removed check found. K3 done: one report, exec's missing x check (the
+known gap). Next: K4.
 
 ## Why a kernel is different
 
@@ -189,14 +190,33 @@ anything the kernels show.
   any address), not a raw access. A rule for it would compare the
   error paths, not addresses.
 
-### K3. An action after its check (70eac651)
+### K3. An action after its check (70eac651, done)
 
-Pairs in the table, `guards('Dev.open_', 'Kchan.permitted')`: a call of
-the first reached from a system call has a call of the second before
-it on every path, the same channel. 70eac651^'s `sysopen` had none:
-the history test. Not found: the check of the wrong object (/env's
-mount point, fixed in the same commit before it was committed): only a
-test sees that.
+The table's `guards('Kchan.open_', 'Kchan.permitted')`: a call of the
+action in a function a system call reaches (`syscall_entry`:
+`Systab.call`, by the call graph, a lambda reached where it is called),
+on a path of the function's SSA from its entry that no call of the
+check is on (pairs.dl's step, point_of, in_block). `kernel_own`: a
+function whose opens are the kernel's own (`Sysfile.syspipe`'s two
+ends).
+
+- **History test** `analyzers/tests/bugs/70eac651/`: 70eac651^'s
+  sysopen (`named name (fun () -> open_ c m)`) reported, the fix's
+  (`permitted c m; open_ c m`) quiet; the check moved after the open
+  (`let r = open_ c m in permitted c m; r`), tried in a copy, reported:
+  the order is the SSA's.
+- **A trap found on the way**: a unit mini-ml's lowering refuses has
+  no SSA, and a rule over paths says nothing there ("no SSA" in -v's
+  log). The test's After.ml first called Before's function with its own
+  type, quiet for that reason; kernel_unchecked's (f6edc5fd) did the
+  same. Both fixed, and mini-9pi's run has no "no SSA".
+- **On today's mini-9pi**: one report, true. `Exec.ml:44` opens the
+  program's file with no check: Plan 9's exec asks for the x bit,
+  deferred in 70eac651 (ix's tools make programs 0666). Recorded in
+  bugs_ix.txt as a known one.
+- Not found: the check of the wrong object (70eac651's /env: checked
+  the mount point's directory); a test's question. tiny-kernel has no
+  permissions, so no table for K3.
 
 ### K4. No sleep in an interrupt
 

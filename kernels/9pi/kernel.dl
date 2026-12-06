@@ -20,3 +20,12 @@ raw_address('phys_write', 1).
 raw_address('phys_write_sub', 1).
 raw_address('phys_read', 1).
 raw_address('phys_sync', 1).
+
+% the system calls (K3): Systab.call's stages, Syscall's dispatch
+syscall_entry('Systab.call').
+
+% a channel opened for a user after its permissions' check (70eac651)
+guards('Kchan.open_', 'Kchan.permitted').
+
+% the kernel's own opens: a pipe's two ends, made by it
+kernel_own('Sysfile.syspipe').

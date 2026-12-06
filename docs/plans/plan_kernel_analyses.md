@@ -25,7 +25,8 @@ done first.
 **Status: started (2026-12-06).** K0 and K1 done: `bugs/kernel.dl`,
 the two kernels' tables, the history test of 170fb02f; on today's
 kernels 5 reports, read below (one a hole, reproduced: KFS's file
-offset). Next: K2.
+offset). K2 done (2026-12-06): no report on today's kernels, a
+removed check found. Next: K3.
 
 ## Why a kernel is different
 
@@ -147,21 +148,46 @@ loop), all after `inside`.
     followed to a system call's words (through a record, or a call the
     graph does not resolve: not looked at).
 
-### K2. A user's address used without its check
+### K2. A user's address used without its check (done)
 
-A user value (or a sum of one) given to raw memory (`KMachine.peek`,
-`poke`, `KRaw.row_copy`; `Machine.Phys.read`, `write`) where no check
-of the table came first. "First" is the SSA's order: a path from the
-function's entry to the use without a check of the same value is the
-report, the dominators' question (`dominators.dl`, and pairs.dl's
-paths). A use in a function whose every caller checked is K2's second
-step, a summary (as pairs.dl's `gives_arg_back`).
+A user's address given to the machine's memory (tiny-kernel's `peek`,
+`poke`, `row_copy`...; mini-9pi's `phys_read`, `phys_copy`...: C
+externals, the table's `raw_address(P, K)`) that did not go through a
+check whose result is the kernel's (`checked_result`:
+`KMemory.mem_address`, `mem_pieces`). Done by data, not by order: the
+check gives another value, the kernel's address, so the question is
+which value reaches the memory, not whether a check came first. The
+order (a check after the use, the dominators') was not needed for
+anything the kernels show.
 
-- **History**: the second half of 170fb02f (the bounce buffer checked
-  the user's range only when bytes came back) is a check after the
-  device's call, not before: the history test, if the rule can say it
-  (the use is a device's write into the bounce, the check's object the
-  user's range: to be seen).
+- **Facts**: `external_arg(I, F, P, K, V)`, a C external's arguments
+  by position (Closure_facts).
+- **An address's flow, `uaddr`**, not a number's (K1's `user`): through
+  an assignment, a call, a return of the kernel's own functions (not a
+  checker's), and a `+` (`sp.base + va` is still where the user said);
+  not a `-`, not a library's function. Each restriction came from a
+  false report on tiny-kernel: followed through `-`, a length checked
+  made each offset in its range the user's (KFS's `a + d`); through
+  `Stdlib.min`'s return, which every caller shares in a
+  context-insensitive analysis, every `min` was the user's. 15 reports,
+  none true, to 0.
+- `trusts_caller`: KMemory's `mem_fetch`, `mem_store`..., which take an
+  address their callers checked (KMemory.mli says so).
+- **Test** `analyzers/tests/bugs/kernel_unchecked/` (no fix of ix's: a
+  rule on its own): a register peeked, and the process's base plus it,
+  both reported; the same through `mem_address`, quiet. On the kernel:
+  KCalls.ml with one check removed (`peek (reg p 2 + (4 * i))` for
+  `peek (user p ...)`, exec's arguments) is reported at that line.
+- **On today's kernels**: nothing. mini-9pi reaches the memory only
+  through its page tables (`page.pa + (a - pg)`), tiny-kernel through
+  mem_address's results.
+- Missed: an address made by `-` (`va - 4`), and one through a
+  record's field or an array (as K1's).
+- Not found: the second half of 170fb02f, the bounce buffer checked
+  only when bytes came back: the device wrote into the kernel's bounce,
+  not the user's memory; the missing check was a wrong answer (0 for
+  any address), not a raw access. A rule for it would compare the
+  error paths, not addresses.
 
 ### K3. An action after its check (70eac651)
 

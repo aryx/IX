@@ -344,6 +344,21 @@ let bugs_report (caps : < Cap.stdout; .. >) (p : D.t) : string list =
                (var_name t.(3))))
       (tuples "overflow" 4) in
   let overflow = List.sort_uniq compare overflow in
+  (* a user's value given to the machine's memory as an address
+   * (kernel.dl's K2): the external, as its C names it *)
+  let unchecked =
+    List.filter_map
+      (fun (t : string array) ->
+        let i = t.(0) and f = t.(1) in
+        if not (own i) then None
+        else
+          Some
+            (Printf.sprintf
+               "%s: unchecked: in %s, %s given to %s, the user's, no \
+                check's result between"
+               (site i) (fun_of (unit_of f) f) (var_name t.(3)) t.(2)))
+      (tuples "unchecked" 4) in
+  let unchecked = List.sort_uniq compare unchecked in
   (* a statement laid out in an if's branch, run after it (layout.dl) *)
   let layout =
     List.filter_map
@@ -399,7 +414,7 @@ let bugs_report (caps : < Cap.stdout; .. >) (p : D.t) : string list =
     List.sort_uniq compare
       (kept (physeq @ stack @ swallowed @ crash @ int31 @ order @ sharing @ init
              @ link @ race @ wait @ leak @ unused @ layout @ unordered
-             @ overflow)) in
+             @ overflow @ unchecked)) in
   List.iter (fun b -> Console.print caps ("bug? " ^ b ^ "\n")) all;
   (* (the analyses that report, by their number: within 80 columns) *)
   let counts =
@@ -412,7 +427,7 @@ let bugs_report (caps : < Cap.stdout; .. >) (p : D.t) : string list =
         ("sharing", sharing); ("init", init); ("link", link); ("race", race);
         ("wait", wait); ("leak", leak); ("unused", unused);
         ("layout", layout); ("evalorder", unordered);
-        ("overflow", overflow) ] in
+        ("overflow", overflow); ("unchecked", unchecked) ] in
   Console.print caps
     (Printf.sprintf "%d bugs?%s\n" (List.length all)
        (if counts = [] then "" else " (" ^ String.concat ", " counts ^ ")"));

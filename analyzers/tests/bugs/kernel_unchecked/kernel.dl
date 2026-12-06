@@ -1,0 +1,6 @@
+% The kernel's table (bugs/kernel.dl), for the test's two units, as
+% tiny/TinyKernel/kernel.dl's
+user_result('Before.reg').
+user_result('After.reg').
+checked_result('After.mem_address').
+raw_address('peek', 1).

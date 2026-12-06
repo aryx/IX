@@ -5,3 +5,18 @@
 % a system call's five words, read from the user's stack
 % (Systab.call p c a words: its third stage's a)
 user_array('Systab.call\'\'').
+
+% the machine's memory, by physical address (Machine.Phys's externals)
+raw_address('phys_get8', 1).
+raw_address('phys_set8', 1).
+raw_address('phys_get16', 1).
+raw_address('phys_set16', 1).
+raw_address('phys_get32', 1).
+raw_address('phys_set32', 1).
+raw_address('phys_zero', 1).
+raw_address('phys_copy', 1).
+raw_address('phys_copy', 2).
+raw_address('phys_write', 1).
+raw_address('phys_write_sub', 1).
+raw_address('phys_read', 1).
+raw_address('phys_sync', 1).

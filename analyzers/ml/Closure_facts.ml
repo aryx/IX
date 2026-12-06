@@ -718,6 +718,19 @@ let int_op (site : string) (p : string) (args : expr list) (ret : string)
       fact "int_op" [ site; !inside; ret; op; given.(0); given.(1) ]
   | _ -> ()
 
+(* a C external's arguments, by their position: what a kernel gives
+ * its raw memory (peek, phys_read), for bugs/kernel.dl's K2; not the
+ * compiler's own primitives (%addint), which are not the machine's *)
+let external_args (site : string) (p : string) (given : string array) : unit =
+  if p <> "" && p.[0] <> '%' then
+    Array.iteri
+      (fun (k : int) (v : string) ->
+        Buffer.add_string out
+          (Printf.sprintf "external_arg(%s, %s, %s, %d, %s).\n" (quote site)
+             (quote !inside) (quote p) (k + 1) (quote v));
+        !added "external_arg" [ Sym site; Sym !inside; Sym p; Num (k + 1); Sym v ])
+      given
+
 (* x lsl k past bit 30, by x's width; a shift by 31 or more *)
 let shift (site : string) (p : string) (args : expr list) : unit =
   match p, args with
@@ -990,6 +1003,7 @@ and applied (x : expr) (f : expr) (args : expr list) (dst : string) : unit =
           ~place:(Some !unit_name);
         shift i p args;
         int_op i p args ret given;
+        external_args i p given;
         if p = "%apply" || p = "%revapply" then begin site_in (i ^ ":call"); position (i ^ ":call") ret end;
         (* (a raise's site, raise_in's: where it runs, what it raises) *)
         if p = "%raise" then begin

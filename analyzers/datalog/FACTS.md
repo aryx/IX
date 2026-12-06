@@ -156,6 +156,14 @@ int_op('Toy:6:c2', 'Toy.add\'', 'Toy.add\':ret', '+', 'Toy:a/3', 'Toy:b/4').
 int_op('Toy:35:c36', 'Toy.lookup', 'Toy:_', '<', 'Toy:k/29', 'Toy:const').
 ```
 
+A C external given all its arguments (not a `%` primitive of the compiler's) says
+each of them, by its position (`bugs/kernel.dl`: an address a kernel gives
+the machine's memory, `peek`'s first). `clean`'s `remove f`, an external of its own:
+
+```
+external_arg('Toy:52:c50', 'Toy.clean', 'sys_remove', 1, 'Toy:f/42').
+```
+
 **A call**, of a function or of an external not given all its arguments (`List.fold_left
 (+)`): `let apply f x = f x`, in which function, through what, with what, to where;
 `add 1 2` is two calls, the second through what the first returned:

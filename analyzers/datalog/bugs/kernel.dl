@@ -9,12 +9,22 @@
 %                       call's words
 %   checks_range(G)     G checks that a user's range is within a limit,
 %                       its arguments those of the range: KMemory.inside
+%   checked_result(G)   G's result is a kernel's address made of a
+%                       user's, checked (or -1, None): KMemory.mem_address
+%   trusts_caller(G)    G's address arguments are checked by its callers
+%   raw_address(P, K)   the C external P's K-th argument is an address
+%                       of the machine's memory: peek's 1st, row_copy's
+%                       1st and 2nd, mini-9pi's phys_read's 1st
 % and the number's flow, int_op(I, F, R, Op, A, B): at I, in F, R is A Op
 % B, an int's + - < <= > >=. It says:
 %   overflow(I, F, A, B)  at I, in F, a comparison of A + B, both the
 %                         user's, not both given to a checks_range: a sum
 %                         past 2^30 is negative in the Pi 1's 31-bit
 %                         ints, and passes a bound (K1)
+%   unchecked(I, F, P, V)  at I, in F, the external P given V, the user's,
+%                         as an address: no checked_result came between
+%                         (K2), the kernel reading or writing where the
+%                         user said
 %
 %     let mem_address sp va n =                     (170fb02f^,
 %       if va < 0 || va + n > sp.vsize then -1       KMemory.ml)
@@ -48,6 +58,7 @@
 % returns the register)
 stage(G, G) :- user_result(G).
 stage(G, G) :- checks_range(G).
+stage(G, G) :- checked_result(G).
 stage(G, P) :- curried(G, G1), stage(G1, P).
 
 user(V) :- target(I, G), stage(G, P), user_result(P), call_ret(I, V).
@@ -61,7 +72,11 @@ user(R) :- int_op(_, _, R, '+', _, B), user(B).
 user(R) :- int_op(_, _, R, '-', A, _), user(A).
 user(R) :- int_op(_, _, R, '-', _, B), user(B).
 user(P) :- argument(I, K, V), user(V), target(I, G), parameter(G, K, P).
-user(V) :- return(G, R), user(R), target(I, G), call_ret(I, V).
+user(V) :-
+  return(G, R), user(R), target(I, G), call_ret(I, V), \+ checked_stage(G).
+% (a checker's result is the kernel's: its base plus the user's va, once
+% checked; and not the user's when the stage is the checker's last)
+checked_stage(G) :- stage(G, P), checked_result(P).
 
 % a sum of two user values, and where it goes
 user_sum(I, F, R, A, B) :- int_op(I, F, R, '+', A, B), user(A), user(B).
@@ -82,3 +97,33 @@ overflow(I, F, A, B) :-
   user_sum(I, F, _, A, B), sum_in(V, I), compared(V),
   \+ both_checked(A, B).
 both_checked(A, B) :- user_sum(_, _, _, A, B), checked(A), checked(B).
+
+% K2: a user's value given to the machine's memory as an address. An
+% address's flow, not a number's: the user's values, through an
+% assignment, a call, a return (not a checker's), and a + (sp.base +
+% va is still where the user said), not a - nor a call of min: an
+% offset made of a length (KFS's d, len - d) is not an address, and
+% a + d, a checked address and an offset in its range, the kernel's.
+% (followed through -, as user(V) does, the lengths made every offset
+% the user's: 15 reports on tiny-kernel, none true) A function the table
+% says trusts_caller takes addresses its callers checked (KMemory's
+% mem_fetch: its .mli says so): what it gives the memory is not said.
+uaddr(V) :- target(I, G), stage(G, P), user_result(P), call_ret(I, V).
+uaddr(V) :- user_array(G), parameter(G, 1, P), array_of(A, P),
+  assign_load_field(V, A, 'arr:elt').
+uaddr(V) :- assign(V, W), uaddr(W).
+uaddr(P) :- argument(I, K, V), uaddr(V), target(I, G), parameter(G, K, P).
+uaddr(V) :-
+  return(G, R), uaddr(R), target(I, G), call_ret(I, V), \+ checked_stage(G),
+  own_function(G).
+% (a library's function, min, max, is every caller's: its parameter the
+% user's when one caller's is, its result was then the user's for all,
+% KFS's k = min (len - d) ... among them)
+own_function(G) :- closure(G, U, _), own_unit(U).
+uaddr(R) :- int_op(_, _, R, '+', A, _), uaddr(A).
+uaddr(R) :- int_op(_, _, R, '+', _, B), uaddr(B).
+
+stage(G, G) :- trusts_caller(G).
+trusted(F) :- stage(F, P), trusts_caller(P).
+unchecked(I, F, P, V) :-
+  external_arg(I, F, P, K, V), raw_address(P, K), uaddr(V), \+ trusted(F).

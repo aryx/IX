@@ -1,0 +1,3 @@
+bug? analyzers/tests/bugs/kernel_unchecked/Before.ml:14: unchecked: in Before.sys_fetch, a user's value given to peek, the user's, no check's result between
+bug? analyzers/tests/bugs/kernel_unchecked/Before.ml:16: unchecked: in Before.sys_peek, a user's value given to peek, the user's, no check's result between
+2 bugs? (unchecked 2)

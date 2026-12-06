@@ -8,3 +8,26 @@ user_result('KProcs.reg').
 % a user's range (va, n) checked within a limit, n <= limit - va
 % (170fb02f): a sum of the two after it cannot wrap
 checks_range('KMemory.inside').
+
+% what checks a user's address and gives the kernel's (K2): -1 or None
+% for an address outside the process
+checked_result('KMemory.mem_address').
+checked_result('KMemory.mem_pieces').
+
+% the machine's memory, by address (KMachine's, KRaw's externals)
+raw_address('peek', 1).
+raw_address('poke', 1).
+raw_address('peekb', 1).
+raw_address('pokeb', 1).
+raw_address('row_copy', 1).
+raw_address('row_copy', 2).
+raw_address('row_fill', 1).
+raw_address('k_blit', 3).
+raw_address('k_string', 1).
+
+% given an address its caller checked with mem_address (KMemory.mli)
+trusts_caller('KMemory.mem_fetch').
+trusts_caller('KMemory.mem_store').
+trusts_caller('KMemory.mem_store_byte').
+trusts_caller('KMemory.mem_write').
+trusts_caller('KMemory.mem_blit').

@@ -913,7 +913,13 @@ prints `5 6 7` (before: `5 0 0`; -simple -Oplaces -Oregs alone too).
 No test in make test: mini-cc -O's runs are simple.sh's (goken's), on
 TinyC_tests, whose tiny-cc has no local array initializer.
 
-Seen then, not fixed: mini-cc -dotnet gets local array initializers
-wrong too. `int a[4] = { 1, 2, 3, 4 }` passed to a function reads as
-0s, and `int b[3] = { 5 }` stops on an IndexOutOfRangeException under
-mini-dotnet.
+Seen then, fixed after: mini-cc -dotnet got local array initializers
+wrong too. `int a[4] = { 1, 2, 3, 4 }` passed to a function read as
+0s: each element's store, a name at a's offset plus 4k, was a
+variable of its own (dotnet/Lower_cil.variables, now an Elem of the
+array). `int b[3] = { 5 }` stopped on an IndexOutOfRangeException
+under mini-dotnet: Declare.contig clears a partial array by a pointer
+kept in its first word (5c's dcl.c), which a managed array cannot
+hold; -dotnet's arrays start zeroed (newarr), so Declare.zeroed_autos
+now skips the loop there. Test: languages/c/dotnet/tests/c/autoarray.c
+(make test's mini-cc -dotnet jobs).

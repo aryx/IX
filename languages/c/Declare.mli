@@ -73,6 +73,12 @@ val nameline : int ref
  * gextern), set by the command (CLI) *)
 val gextern : (Tree.sym -> Tree.expr -> int -> int -> unit) ref
 
+(* true when the back end's automatic arrays start zeroed (-dotnet's
+ * newarr): a partial initializer then stores its elements only, not
+ * contig's clearing loop, whose pointer lives in the array's first
+ * word (set by the command, CLI) *)
+val zeroed_autos : bool ref
+
 (* the state that the parser shares (cc.h's globals): the frame's size,
  * the block, the last declarator's type, the words' type and class, a
  * structure's elements (the last first), the function and its first

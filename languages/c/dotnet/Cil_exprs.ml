@@ -36,7 +36,7 @@ let global (c : c) (line : int) (name : string) (t : typ) : int =
 
 (* a local's or a parameter's place: its slot, or a local holding an
  * array (a C array, or one element: a variable whose address is taken) *)
-type var = Slot of bool * int | Boxed of int | Array_var of int
+type var = Slot of bool * int | Boxed of int | Array_var of int | Elem of int * int
 
 type fn = {
   c : c;
@@ -317,6 +317,8 @@ and place_of (f : fn) (n : expr) : place =
           | Some (Boxed i) ->
               Pelem ((fun () -> emit f.k (Il.Ldloc i); ldc f.k 0), n.t)
           | Some (Array_var _) -> refuse line "an array as a value"
+          | Some (Elem (a, i)) ->
+              Pelem ((fun () -> emit f.k (Il.Ldloc a); ldc f.k i), n.t)
           | None -> refuse line ("the variable " ^ s.name ^ ", unseen"))
       | Cextern | Cglobl | Cstatic | Clocal ->
           let fld = global c line (global_name f s cl) n.t in

@@ -185,7 +185,9 @@ let main (caps : < caps; .. >) (argv : string array) : int =
     | "-m" :: "5" :: rest -> mach := Machines.arm; args rest
     | "-m" :: "7" :: rest -> mach := Machines.arm64; args rest
     | "-simple" :: rest -> simple := true; args rest
-    | "-dotnet" :: rest -> dotnet := true; mach := Machines.arm; args rest
+    | "-dotnet" :: rest ->
+        dotnet := true; mach := Machines.arm; Declare.zeroed_autos := true;
+        args rest
     | "-L" :: d :: rest -> libdir := d; args rest
     | "-dir" :: rest -> dir := true; args rest
     | "-dssa" :: rest -> dssa := true; args rest

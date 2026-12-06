@@ -15,6 +15,7 @@ let nameline = ref 0
 
 (* the back end's, set by the command (CLI): an initializer's data (swt.c's gextern) *)
 let gextern : (sym -> expr -> int -> int -> unit) ref = ref (fun _ _ _ _ -> ())
+let zeroed_autos = ref false
 
 (*****************************************************************************)
 (* The state of the declarations (cc.h's globals) *)
@@ -636,7 +637,7 @@ let contig (s : sym) (inits : expr list) v : stmt list =
       let pw = ewidth Tind in
       let all = List.map (fun e -> Expr e) inits in
       let covers = match inits with [ { e = Assign (_, l, _); _ } ] -> l.t.width = w | [ _ ] -> false | _ -> true in
-      if w <= pw || covers then all
+      if w <= pw || covers || !zeroed_autos then all
       else begin
         (* the array's first word a pointer past its end, down to it *)
         let w = ref w in

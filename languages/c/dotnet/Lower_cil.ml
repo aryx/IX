@@ -109,7 +109,10 @@ let parameter_offsets (t : typ) : int list =
   go t.down
 
 (* the function's variables: each a slot, or a local holding an array
- * (made here, at the start) when it is one or its address is taken *)
+ * (made here, at the start) when it is one or its address is taken;
+ * a name inside a local array, of its element's type, is that element
+ * (its initializer's stores; old: a slot of its own, so the array
+ * read as zeros) *)
 let variables (f : E.fn) (t : typ) (body : stmt) : unit =
   let c = f.c and k = f.k in
   let taken = Hashtbl.create 8 and names = ref [] in
@@ -125,6 +128,28 @@ let variables (f : E.fn) (t : typ) (body : stmt) : unit =
       | _ -> ())
     body;
   let offsets = parameter_offsets t in
+  let arrays =
+    List.filter_map
+      (fun ((key, (cl, off, t, _)) : string * (cls * int * typ * int)) ->
+        if cl = Cauto && t.etype = Tarray then Some (key, off, t) else None)
+      !names in
+  (* the array and the index of an element's name, if it is one *)
+  let element (key : string) (off : int) (t : typ) =
+    let sym = String.sub key 0 (String.index key '@') in
+    List.find_map
+      (fun ((akey, aoff, at) : string * int * typ) ->
+        let b = base at and w = (base at).width in
+        if String.sub akey 0 (String.index akey '@') = sym
+           && t.etype = b.etype && t.width = w && w > 0
+           && off >= aoff && off < aoff + (w * count 0 at)
+           && (off - aoff) mod w = 0
+        then Some (akey, (off - aoff) / w) else None)
+      arrays in
+  let elements, others =
+    List.partition
+      (fun ((key, (cl, off, t, _)) : string * (cls * int * typ * int)) ->
+        cl = Cauto && t.etype <> Tarray && element key off t <> None)
+      !names in
   List.iter
     (fun ((key, (cl, off, t, line)) : string * (cls * int * typ * int)) ->
       let boxed = Hashtbl.mem taken key && t.etype <> Tarray in
@@ -159,7 +184,16 @@ let variables (f : E.fn) (t : typ) (body : stmt) : unit =
             E.Slot (false, l)
         | _ -> E.Slot (false, local k (slot c line t)) in
       Hashtbl.replace f.vars key var)
-    (List.rev !names)
+    (List.rev others);
+  List.iter
+    (fun ((key, (_, off, t, _)) : string * (cls * int * typ * int)) ->
+      match element key off t with
+      | Some (akey, i) -> (
+          match Hashtbl.find_opt f.vars akey with
+          | Some (E.Array_var a) -> Hashtbl.replace f.vars key (E.Elem (a, i))
+          | _ -> ())
+      | None -> ())
+    elements
 
 (*****************************************************************************)
 (* Statements *)

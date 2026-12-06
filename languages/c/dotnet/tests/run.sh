@@ -11,7 +11,10 @@
 # cc's, Plan 9's C made the host's: TinyC_test.sh); by dune's mini-cc
 # and mini-dotnet, by ix's own (_mk/7) and its mini-dotnet's JIT
 # (arm64), Microsoft's dotnet too with -ms (not in make test: the SDK).
-# Then what is refused, each with its message (refused.expected).
+# Then c/'s programs, the same way: C that tiny-cc refuses, so not in
+# TinyC_tests (local arrays' initializers), their .out the host's cc's
+# too (with TinyC_tests/host.h for libc.h). Then what is refused, each
+# with its message (refused.expected).
 # -fuzz N: N of TinyC_fuzz.py's programs (vlong too, seed 11), against
 # mini-cc's native arm64 build linked with goken's libc (libc.sh's,
 # mini-ld -H7): the native build's output the reference, not the
@@ -33,7 +36,7 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
-T=tiny/tests/TinyC_tests
+T=tiny/tests/TinyC_tests; TI=$PWD/$T
 R=languages/c/dotnet/tests
 LIB=$PWD/languages/c/dotnet
 W=$(mktemp -d); trap 'rm -rf $W' EXIT
@@ -68,9 +71,9 @@ check() {
   local what=$1 cc=$2 run=$3 verify=$4 b out
   [ -x $cc ] || { echo "skipped: $what (no $cc)"; return; }
   mkdir -p $W/$what
-  for c in $T/*.c; do
-    b=$(basename $c .c)
-    if ! (cd $T && $cc -dotnet -L $LIB -o $W/$what/$b.dll $b.c) 2> $W/$b.err; then
+  for c in $T/*.c $R/c/*.c; do
+    b=$(basename $c .c); d=$(dirname $c)
+    if ! (cd $d && $cc -dotnet -L $LIB -I$TI -o $W/$what/$b.dll $b.c) 2> $W/$b.err; then
       fail "mini-cc -dotnet $b, by $what"; head -3 $W/$b.err; continue
     fi
     if [ -n "$verify" ]; then
@@ -78,8 +81,8 @@ check() {
         *" 0 refused") ;; *) fail "mini-cc -dotnet $b, verified"; $verify -verify $W/$what/$b.dll | head -3;; esac
     fi
     out=$(cd $W/$what && timeout 60 $run $b.dll one two 2>&1; echo "exit $?")
-    if [ "$out" = "$(cat $T/$b.out)" ]; then echo "ok mini-cc -dotnet $b, run by $what"
-    else fail "mini-cc -dotnet $b, run by $what"; diff $T/$b.out <(echo "$out") | head -5; fi
+    if [ "$out" = "$(cat $d/$b.out)" ]; then echo "ok mini-cc -dotnet $b, run by $what"
+    else fail "mini-cc -dotnet $b, run by $what"; diff $d/$b.out <(echo "$out") | head -5; fi
   done
   refused $cc > $W/refused.out
   if cmp -s $W/refused.out $R/refused.expected; then echo "ok mini-cc -dotnet: what it refuses, by $what"

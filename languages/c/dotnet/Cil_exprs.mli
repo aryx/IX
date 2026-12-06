@@ -32,8 +32,10 @@ val global : c -> int -> string -> Tree.typ -> int
 
 (* a variable of a function: an argument or local, or a local holding
  * an array (a C array; Boxed: a scalar or structure whose address is
- * taken, one element) *)
-type var = Slot of bool * int | Boxed of int | Array_var of int
+ * taken, one element); Elem: an element of a local array, the local
+ * and its index, as an initializer stores it (a[1] in int a[4] = {...}
+ * is a name of its own, at a's offset plus 4) *)
+type var = Slot of bool * int | Boxed of int | Array_var of int | Elem of int * int
 
 (* a function being compiled: the variables by key *)
 type fn = {

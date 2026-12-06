@@ -17,6 +17,13 @@ touch work/new
 ls -l work
 chmod +w work/readme
 chmod -w work/readme
+ls -l work/readme
+echo more >> work/readme
+cat work/readme
+chmod 0 work/readme
+cat work/readme
+chmod 640 work/readme
+ls -l work/readme
 rm work
 rm -r work nothere
 ls /usr/pad

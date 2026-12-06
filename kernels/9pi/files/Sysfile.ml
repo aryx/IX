@@ -12,7 +12,7 @@ let bit16sz = 2
 let sysopen (p : proc) name m =
   let mode = Kchan.mode_of_int m in
   let c = Kchan.namec p name in
-  let c = Kchan.named name (fun () -> Kchan.open_ c mode) in
+  let c = Kchan.named name (fun () -> Kchan.permitted c mode; Kchan.open_ c mode) in
   try Kchan.fdalloc p c with e -> Kchan.close c; raise e
 
 let syscreate (p : proc) name m perm =

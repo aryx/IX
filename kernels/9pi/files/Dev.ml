@@ -118,6 +118,16 @@ let tab_open (c : chan) m =
   if c.qid.typ = Qt_dir && m.access <> Oread then raise (Error eisdir);
   c
 
+let perm_check (perm : int) (m : mode) =
+  let want =
+    match m.access with Oread -> 4 | Owrite -> 2 | Ordwr -> 6 | Oexec -> 0 in
+  let want = if m.trunc then want lor 2 else want in
+  if (perm lsr 6) land want <> want then raise (Error eperm)
+
+let perm_of (c : chan) : int option =
+  if c.dev = 'M' then None else
+  match (find c.dev).stat c with d -> Some d.d_perm | exception Error _ -> None
+
 (*****************************************************************************)
 (* The machine-independent entry *)
 (*****************************************************************************)

@@ -35,6 +35,11 @@ let mtime_at = 12             (* ix's extension *)
 (* IX'S THIRD EXTENSION: a directory's entries of 64 bytes, names of
  * 62 characters (xv6: 16 and 14) *)
 let dirent = 64               (* ix's extension *)
+(* IX'S FOURTH EXTENSION: a file's permissions (rwx for its owner, its
+ * group, the others) in the 2 bytes of xv6's major number, which only
+ * a device's inode uses; their top bit says they are set (xv6, and a
+ * file of before: 0, not known) *)
+let perm_at = 2               (* ix's extension *)
 let dirsiz = dirent - 2
 
 let pread (t : t) at n = let s = t.pread at n in if String.length s < n then failwith "i/o error" else s
@@ -149,6 +154,11 @@ let nlink t i = get16 t (dinode t i + 6)
 (* ix's extension *)
 let mtime t i = get32 t (dinode t i + mtime_at)
 let set_mtime t i secs = set32 t (dinode t i + mtime_at) secs
+(* ix's extension *)
+let perm t i =
+  let v = get16 t (dinode t i + perm_at) in
+  if v land 0x8000 <> 0 then Some (v land 0o777) else None
+let set_perm t i p = set16 t (dinode t i + perm_at) (0x8000 lor (p land 0o777))
 
 (* the place on the disk of the number of a file's block of rank bn:
  * in the inode, in its block of numbers, or in one of the second's;

@@ -178,6 +178,19 @@ val tab_dirs : (int -> dirtab list) -> chan -> dir list
 (* the checks of devopen: a directory may be opened only for reading *)
 val tab_open : chan -> mode -> chan
 
+(* Plan 9's devpermcheck, for one user: an open's access (and a
+ * truncation, a write) against the owner's bits of [perm], else
+ * eperm. mini-9pi has one user, the terminal's (eve, Plan 9's), who
+ * owns every file, so the group's and the others' bits say nothing.
+ * Oexec is not checked: ix's tools make their programs 0666, so
+ * Plan 9's x would refuse every program built on the card. *)
+val perm_check : int -> mode -> unit
+
+(* the file's permissions as its stat says them; None for a device
+ * that has no stat, and for a mount (#M), whose server checks them at
+ * its Topen, as Plan 9's do, without a Tstat more per open *)
+val perm_of : chan -> int option
+
 (*****************************************************************************)
 (* The machine-independent entry *)
 (*****************************************************************************)

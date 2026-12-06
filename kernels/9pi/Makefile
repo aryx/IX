@@ -1275,7 +1275,8 @@ QEMU_BOOT_CARD = $(subst $(IMAGE),$(IMAGE_CARD),$(QEMU_BOOT))
 #   - the card as boot.rc leaves it, and its FAT (through mini-dossrv,
 #     then through the kernel's device)
 #   - utilities/'s programs on the root (files made, copied, renamed,
-#     dated, removed), and on the FAT
+#     dated, their permissions changed and an open they forbid refused,
+#     removed), and on the FAT
 #   - the programs that read (date, wc, tee, cmp)
 #   - the rest (seq, du, sleep, cleanname, unmount)
 #   - the ones that look into a file (grep, tail, xd)

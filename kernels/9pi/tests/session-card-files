@@ -63,7 +63,18 @@ d-rwxrwxrwx x 0 pad pad  0 Sep 26 00:MM work/deeper
 --rw-rw-rw- x 0 pad pad 83 Sep  9  2001 work/readme
 % chmod +w work/readme
 % chmod -w work/readme
-chmod: can't wstat work/readme: xv6's file system keeps no permissions
+% ls -l work/readme
+--r--r--r-- x 0 pad pad 83 Sep  9  2001 work/readme
+% echo more >> work/readme
+work/readme: rc (boot): can't open: 'work/readme' permission denied
+% cat work/readme
+mini-9pi: the card's second partition, xv6's file system, is the root (make card).
+% chmod 0 work/readme
+% cat work/readme
+cat: can't open work/readme: 'work/readme' permission denied
+% chmod 640 work/readme
+% ls -l work/readme
+--rw-r----- x 0 pad pad 83 Sep  9  2001 work/readme
 % rm work
 rm: work: directory not empty
 % rm -r work nothere

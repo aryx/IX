@@ -166,7 +166,13 @@ where LaTeX may leave a sheet blank).
 
 - **mini-9pi:** no permission checks, not even against the mode bits
   (`Dev.tab_open`; Kfs says 0666 and 0777 for every file: xv6fs keeps
-  none); a Plan 9 terminal is one user (eve). Its disk file system
+  none); a Plan 9 terminal is one user (eve). Done (2026-12-06; the
+  author: "you should not be able to open a file without the correct
+  permission"): Xv6fs keeps a mode (its fourth extension), chmod sets
+  it, an open or a create is checked against the owner's bits
+  (Dev.perm_check(); tests/session-card-files). Not done: the execute
+  bit (ix's tools make programs 0666; mini-ld would have to make them
+  0775), and mini-mkfs copying the host's modes. Its disk file system
   (Xv6fs) has no log, the one thing xv6's teaches (log.c), while
   tiny-kernel's commits in one block. A SYN to a closed port is
   dropped, not answered by RST (a dial times out instead of being

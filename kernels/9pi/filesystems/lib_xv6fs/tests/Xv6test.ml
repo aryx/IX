@@ -2,7 +2,8 @@
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt. *)
 
 (* Xv6fs on the host, for xv6fs.sh: an image's file system changed by
- * one command (xv6test IMAGE format BLOCKS BSIZE | ls|cat|create|mkdir|write|trunc|rm|mv|touch|mtime PATH...). *)
+ * one command (xv6test IMAGE format BLOCKS BSIZE |
+ * ls|cat|create|mkdir|write|trunc|rm|mv|touch|mtime|chmod|perm PATH...). *)
 let () =
   let image = Sys.argv.(1) in
   let fd = Unix.openfile image [ Unix.O_RDWR; Unix.O_CREAT ] 0o644 in
@@ -31,4 +32,8 @@ let () =
     | [ "mv"; p; name ] -> let d, n = parent p in Xv6fs.rename t d n name
     | [ "touch"; p; secs ] -> Xv6fs.set_mtime t (find (path p)) (int_of_string secs)
     | [ "mtime"; p ] -> Printf.printf "%d\n" (Xv6fs.mtime t (find (path p)))
+    | [ "chmod"; p; mode ] -> Xv6fs.set_perm t (find (path p)) (int_of_string ("0o" ^ mode))
+    | [ "perm"; p ] ->
+        print_endline (match Xv6fs.perm t (find (path p)) with
+          | Some m -> Printf.sprintf "%o" m | None -> "none")
     | _ -> prerr_endline "usage"; exit 2

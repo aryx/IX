@@ -29,14 +29,17 @@
  * Fs has the same extension). In Xv6fs.ml each line of it is marked
  * "ix's extension". There is A SECOND ONE, smaller: the time a file was
  * last written, in the 4 bytes after (at byte 12; 0, as xv6 leaves
- * them, means not known). xv6 keeps no time and no permissions, and
- * there is no place left for those. There is A THIRD ONE: directory
- * entries of 64 bytes, with names of 62 characters (a fifth of ix's
- * sources have names longer than 14, such as Out_channel.mli; see
+ * them, means not known). xv6 keeps no time and no permissions. There
+ * is A THIRD ONE: directory entries of 64 bytes, with names of 62
+ * characters (a fifth of ix's sources have names longer than 14, such
+ * as Out_channel.mli; see
  * docs/plans/done/plan_self_hosting.md). Because of it, xv6's own images
  * can no longer be read, nor can ix's be read by xv6: the format has
  * xv6's layout, but it is ix's (the author: "there is no need to
- * remain backward compatible with the actual xv6 filesystem").
+ * remain backward compatible with the actual xv6 filesystem"). And A
+ * FOURTH ONE: a file's permissions, in the 2 bytes of xv6's major
+ * number (at byte 2), which only a device uses, their top bit set when
+ * they are (0, an image of before: not known).
  *
  * There is no log and no cache of blocks: each change is written at
  * once, as in lib_fat. What fails raises Failure.
@@ -120,6 +123,10 @@ val truncate : t -> int -> unit
  * known). The caller sets it, at a write too (ix's extension). *)
 val mtime : t -> int -> int
 val set_mtime : t -> int -> int -> unit
+(* a file's or a directory's permissions, 0o640: None when never set,
+ * as in xv6's images and ix's of before (ix's fourth extension) *)
+val perm : t -> int -> int option
+val set_perm : t -> int -> int -> unit
 (* makes a new file or directory with a name in a directory, and
  * returns its inode *)
 val create : t -> int -> string -> kind -> int

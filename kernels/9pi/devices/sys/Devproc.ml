@@ -95,7 +95,11 @@ let entries path =
       | [] -> []
       | (name, perm) :: r ->
           { Dev.dname = name; Dev.dqid = { path = (pid * 32) + i + 1; vers = pid; typ = Qt_file };
-            Dev.dlength = (if name = "status" then statsize else 0); Dev.dperm = perm } :: go (i + 1) r in
+            Dev.dlength = (if name = "status" then statsize else 0);
+            (* (0: the process's own mode, procgen's p->procmode; Plan 9's
+             * 0640, eve's: so ctl, mem, note are its owner's to write,
+             * by Dev.perm_check()) *)
+            Dev.dperm = (if perm = 0 then 0o640 else perm) } :: go (i + 1) r in
     go 0 files
   end
   else raise (Error enotdir)

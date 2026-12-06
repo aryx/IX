@@ -174,6 +174,12 @@ let open_ c m =
   end;
   nc
 
+(* a user's open: the file's permissions first (Dev.perm_check()),
+ * where the kernel's own opens (a pipe's ends, a program's text) are
+ * not asked *)
+let permitted c m =
+  match Dev.perm_of c with Some perm -> Dev.perm_check perm m | None -> ()
+
 let incref c = c.cref <- c.cref + 1
 
 let close c =
@@ -195,7 +201,9 @@ let split path =
 let rec create (p : proc) path m perm =
   let exists = try Some (namec p path) with Error _ -> None in
   match exists with
-  | Some c -> named path (fun () -> open_ c { m with trunc = true })
+  | Some c ->
+      let m = { m with trunc = true } in
+      named path (fun () -> permitted c m; open_ c m)
   | None -> named path (fun () -> create_new p path m perm)
 
 and create_new p path m perm =
@@ -209,6 +217,10 @@ and create_new p path m perm =
         | ms ->
             (try let mc = (List.find (fun mm -> mm.mcreate) ms).mchan in let t = clone mc in t.cname <- d.cname; t
              with Not_found -> raise (Error enocreate)) in
+      (* (a name made in a directory, a write of it: the one created in,
+       * not a mount point's, whose stat is its parent device's: /env's
+       * the root's 0555) *)
+      permitted target { m with access = Owrite; trunc = false };
       (Dev.find target.dev).Dev.create target name m perm;
       target.cname <- join d.cname name;
       target.opened <- Some m;

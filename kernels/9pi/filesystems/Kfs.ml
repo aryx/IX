@@ -30,8 +30,12 @@ let changed (c : chan) i =
 let qid_of (c : chan) fs i =
   { path = i; vers = (try Hashtbl.find versions (c.devno, i) with Not_found -> 0); typ = (if is_dir fs i then Qt_dir else Qt_file) }
 
-(* xv6 keeps no permissions: what every file is said to have *)
-let perm_of fs i = if is_dir fs i then 0o777 else 0o666
+(* a file's permissions (Xv6fs's fourth extension); one never set (an
+ * image of before) is said 0666, a directory 0777 *)
+let perm_of fs i =
+  match Xv6fs.perm fs i with
+  | Some p -> p
+  | None -> if is_dir fs i then 0o777 else 0o666
 
 (*****************************************************************************)
 (* An optimization: a cache of the device's bytes *)
@@ -372,7 +376,8 @@ let init () =
     Dev.create = (fun c name _ perm ->
       let fs = fs_of c in
       let i = failing (fun () -> Xv6fs.create fs c.qid.path name (if perm < 0 then Xv6fs.Dir else Xv6fs.File)) in
-      failing (fun () -> Xv6fs.set_mtime fs i (now ()));
+      failing (fun () ->
+        Xv6fs.set_mtime fs i (now ()); Xv6fs.set_perm fs i (perm land 0o777));
       Hashtbl.replace seen (c.devno, i) (name, c.qid.path);
       changed c i;
       c.qid <- qid_of c fs i);
@@ -382,10 +387,11 @@ let init () =
       changed c c.qid.path;
       Hashtbl.remove seen (c.devno, c.qid.path));
     (* what of an entry may change (-1, "": unchanged): the name, in its
-     * directory, and the time; permissions only to what they are *)
+     * directory, the time, and the permissions (chmod) *)
     Dev.wstat = (fun c d ->
       let fs = fs_of c in
-      if d.d_perm <> -1 && d.d_perm land 0o777 <> perm_of fs c.qid.path then raise (Error "xv6's file system keeps no permissions");
+      if d.d_perm <> -1 then
+        failing (fun () -> Xv6fs.set_perm fs c.qid.path d.d_perm);
       if d.d_mtime <> -1 then failing (fun () -> Xv6fs.set_mtime fs c.qid.path d.d_mtime);
       let name, parent = try Hashtbl.find seen (c.devno, c.qid.path) with Not_found -> "/", 0 in
       if d.d_name <> "" && d.d_name <> name then begin

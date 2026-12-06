@@ -28,6 +28,7 @@ for bsize in 512 1024; do
   $F $img mv /small renamed && $F $img mv /dir/inner within && [ "$($F $img cat /renamed)" = "hello, xv6" ] && [ "$($F $img cat /dir/within)" = "hello, xv6" ] && ! $F $img cat /small 2>/dev/null && $F $img mv /renamed small && $F $img mv /dir/within inner && ok "a name changed, and back" || bad "rename"
   $F $img mv /small big 2>/dev/null && bad "renamed over another file" || ok "a name that is taken refused"
   [ "$($F $img mtime /small)" = 0 ] && $F $img touch /small 1790380800 && [ "$($F $img mtime /small)" = 1790380800 ] && [ "$($F $img cat /small)" = "hello, xv6" ] && ok "a time written (ix's), none before" || bad "mtime"
+  [ "$($F $img perm /small)" = none ] && $F $img chmod /small 640 && [ "$($F $img perm /small)" = 640 ] && [ "$($F $img cat /small)" = "hello, xv6" ] && ok "permissions written (ix's), none before" || bad "perm"
   # (names of 62 characters: ix's extension; xv6's are 14)
   n62=$(printf 'n%.0s' $(seq 62))
   $F $img create /$n62 && $F $img ls / | grep -q "^$n62 " && $F $img mv /$n62 Out_channel.mli && $F $img ls / | grep -q "^Out_channel.mli " && ok "a name of 62 characters, and of 15 (ix's)" || bad "a long name"

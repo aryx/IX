@@ -126,6 +126,10 @@ val create : proc -> string -> mode -> int -> chan
  * channel); [incref] adds one holder; [close] removes one (the device
  * closes the channel at the last) *)
 val open_ : chan -> mode -> chan
+
+(* a user's open asked of the file's permissions (Dev.perm_check()),
+ * eperm if they refuse it: sysopen, create; not the kernel's own opens *)
+val permitted : chan -> mode -> unit
 val incref : chan -> unit
 val close : chan -> unit
 

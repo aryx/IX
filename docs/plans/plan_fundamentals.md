@@ -45,6 +45,18 @@ Plan 9's ipiput and tcpiput. Checked by a scratch mini-qemu whose
 Usernet sends each data segment twice, the first copy with a byte
 changed: HEAD's kernel took it (mini-curl read "ITTP/1.0 200 OK"),
 the fixed one read the second; check-ix-net under QEMU and mini-qemu.
+Then 5 (2026-12-06; the author: "let's move forward"): File_menu
+keeps the version of the document saved, opened or started, Undo's
+(Undo.version(), a number per edit recorded, kept by an amend, an undo
+back to it the same); New, Open... and Exit of another version put up
+"untitled has changes not saved", Discard or Cancel, as the
+Macintosh's; Save As onto another document's name asks to Replace.
+Comparing Saved's bytes instead was tried and dropped: they hold the
+caret, the scrolling, the texts' undo, and in the reopened session
+they changed between a save and New with nothing done (a growing run
+of '1's, not traced). Checked: Unit_store's tests, the frames sessions (reopened
+saves, then New: no question), and a session typing then New, the
+dialog's frame looked at, Discard then the start screen.
 
 ## Clearly fundamental
 
@@ -81,7 +93,7 @@ the fixed one read the second; check-ix-net under QEMU and mini-qemu.
    such a crash (YouTube's style sheet under mini-ml). An error page in
    its tab instead, as for a file that is not there. About 15-30
    lines.
-5. **mini-office: unsaved work thrown away without a question.**
+5. **(done)** **mini-office: unsaved work thrown away without a question.**
    File_menu.ml: quit, New and Open ask nothing ("nothing asked of a
    document not saved"); Save As overwrites a name. tiny-office refuses
    ("Not saved: Save it, or Quit again") and shows "(modified)". About

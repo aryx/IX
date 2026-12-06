@@ -10,15 +10,17 @@
 (* Types *)
 (*****************************************************************************)
 
-type 'a step = { value : 'a; name : string option }
+(* ix: [id], the version's own number (version()), [next] the one the
+   next record takes *)
+type 'a step = { value : 'a; name : string option; id : int }
 
-type 'a t = { now : 'a step; past : 'a step list; future : 'a step list; limit : int }
+type 'a t = { now : 'a step; past : 'a step list; future : 'a step list; limit : int; next : int }
 
 (*****************************************************************************)
 (* Functions *)
 (*****************************************************************************)
 
-let start ~(limit : int) value = { now = { value; name = None }; past = []; future = []; limit }
+let start ~(limit : int) value = { now = { value; name = None; id = 0 }; past = []; future = []; limit; next = 1 }
 let now t = t.now.value
 
 (* the oldest versions are forgotten: an editor's memory has to stop
@@ -26,7 +28,7 @@ let now t = t.now.value
 let rec keep n = function [] -> [] | x :: rest -> if n <= 0 then [] else x :: keep (n - 1) rest
 
 let record ~(name : string option) value t =
-  { t with now = { value; name }; past = keep t.limit (t.now :: t.past); future = [] }
+  { t with now = { value; name; id = t.next }; past = keep t.limit (t.now :: t.past); future = []; next = t.next + 1 }
 
 let amend value t = { t with now = { t.now with value } }
 
@@ -47,5 +49,6 @@ let can_redo t = t.future <> []
  * is the one to show *)
 let undo_name t = if can_undo t then t.now.name else None
 let redo_name t = match t.future with [] -> None | step :: _ -> step.name
+let version t = t.now.id
 let undos t = List.length t.past
 let redos t = List.length t.future

@@ -139,7 +139,9 @@ let reopened (r : saved File_menu.result) model =
   match r with
   | File_menu.Nothing -> model
   | File_menu.New -> { initial with start = true; file = model.file }
-  | File_menu.Opened d -> { initial with start = false; history = Undo.start ~limit:100 (of_saved d); file = model.file }
+  | File_menu.Opened d ->
+      let history = Undo.start ~limit:100 (of_saved d) in
+      { initial with start = false; history; file = File_menu.kept ~version:(Undo.version history) model.file }
   (* ix: Insert > Image...'s file *)
   | File_menu.Chosen (name, bytes) -> (
       try insert_image bytes model with Failure why -> { model with file = File_menu.say (name ^ ": " ^ why) model.file })
@@ -151,9 +153,13 @@ let update caps ~(exported : model -> string) computer model =
   let mouse = computer.mouse in
   let now = Set_.elements computer.keyboard.keys in
   let current () = to_saved (doc (put_down model)) in
+  (* ix: the document's version, to know it changed since it was saved
+     (File_menu.modified()); a File command or dialog ends the run of
+     typing, the next key a version of its own *)
+  let version = Undo.version (put_down model).history in
   if File_menu.busy model.file then
-    let file, r = File_menu.dialog caps Document.file_kind computer ~current model.file in
-    reopened r { model with file; was = now; was_down = mouse.mdown }
+    let file, r = File_menu.dialog caps Document.file_kind computer ~current ~version model.file in
+    reopened r { model with file; was = now; was_down = mouse.mdown; run = false }
   else
   let pressed key = List.mem key now && not (List.mem key model.was) in
   let press_edge = mouse.mdown && not model.was_down in
@@ -162,11 +168,13 @@ let update caps ~(exported : model -> string) computer model =
       (* the start screen: the kinds, as tiles -- or a document saved
          before *)
       if Gui.button_in ~enabled:true computer open_button "Open..." then
-        let file, r = File_menu.command caps Document.file_kind ~current "Open..." model.file in
+        let file, r = File_menu.command caps Document.file_kind ~current ~version "Open..." model.file in
         reopened r { model with file }
       else
       match List.find_opt (fun (i, _) -> press_edge && Widget.contains (tile i) mouse.mx mouse.my) (List.mapi (fun i k -> (i, k)) kinds) with
-      | Some (_, k) -> { initial with start = false; history = Undo.start ~limit:100 (fresh k); file = File_menu.start }
+      | Some (_, k) ->
+          let history = Undo.start ~limit:100 (fresh k) in
+          { initial with start = false; history; file = File_menu.kept ~version:(Undo.version history) File_menu.start }
       | None -> model
     else if model.show then
       (* the show: a click or the keys on to the next slide, past the
@@ -195,7 +203,10 @@ let update caps ~(exported : model -> string) computer model =
               if item = "Export" then { model with file = File_menu.export caps ~extension:".pdf" (exported (put_down model)) model.file }
               else if item = "File" then model
               else
-              let file, r = File_menu.command caps Document.file_kind ~current item model.file in
+              (* ix: an object edited in place put down first, its edit
+                 one the version counts *)
+              let model = { (put_down model) with run = false } in
+              let file, r = File_menu.command caps Document.file_kind ~current ~version item model.file in
               reopened r { model with file }
             else
             match List.nth_opt items (Gui.menu_in computer (menu_box i) items 0) with

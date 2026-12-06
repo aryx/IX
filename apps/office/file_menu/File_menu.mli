@@ -87,6 +87,13 @@ type t
 
 val start : t
 
+(* ix: [kept ~version t]: the document as it is now, the
+   application's [version] of it (mini-office: Undo.version()), is the
+   one started or just opened: New, Open... and Exit ask first once the
+   version is another. Save keeps the version too. [start] has no
+   document to lose (a start screen). *)
+val kept : version:int -> t -> t
+
 (*****************************************************************************)
 (* {1 The menu} *)
 (*****************************************************************************)
@@ -102,11 +109,14 @@ type 'd result =
   (* ix: a file that is no document, by [choose]: its name, its bytes *)
   | Chosen of string * string
 
-(* [command caps kind ~current item t]: File > [item]. Save writes at
-   once to the document's name (or asks for one); Open and Save As put
-   up their dialog. [current] gives the data to save, asked only when
-   saving. *)
-val command : caps -> kind -> current:(unit -> 'd) -> string -> t -> t * 'd result
+(* [command caps kind ~current ~version item t]: File > [item]. Save
+   writes at once to the document's name (or asks for one); Open and
+   Save As put up their dialog. [current] gives the data to save,
+   asked only when saving. ix: New, Open... and Exit, of a document
+   whose [version] is not the one kept, put up a dialog first, Discard
+   or Cancel; and Save As onto another document's name asks before it
+   replaces it. *)
+val command : caps -> kind -> current:(unit -> 'd) -> version:int -> string -> t -> t * 'd result
 
 (* ix: [export caps ~extension bytes t]: what an application writes
    for Export when it has a form of its own for other programs to
@@ -128,12 +138,12 @@ val say : string -> t -> t
 (* the menu itself, this frame, in a menu bar at [box]: [Gui.menu_in],
    and [command] with what was chosen; [~items] is [items], or a
    menu with fewer of them *)
-val menu_in : items:string list -> caps -> kind -> Playground.computer -> Widget.box -> current:(unit -> 'd) -> t -> t * 'd result
+val menu_in : items:string list -> caps -> kind -> Playground.computer -> Widget.box -> current:(unit -> 'd) -> version:int -> t -> t * 'd result
 
 (* HyperCard's way, which had no Save: [autosave caps kind ~current t]
    writes the document to its name, if it has one yet -- to be called
    when it has changed *)
-val autosave : caps -> kind -> current:(unit -> 'd) -> t -> t
+val autosave : caps -> kind -> current:(unit -> 'd) -> version:int -> t -> t
 
 (*****************************************************************************)
 (* {1 The dialogs} *)
@@ -144,7 +154,7 @@ val busy : t -> bool
 
 (* the dialog, this frame: the name typed (Enter saves, Escape
    cancels), or the documents of this kind listed to open one *)
-val dialog : caps -> kind -> Playground.computer -> current:(unit -> 'd) -> t -> t * 'd result
+val dialog : caps -> kind -> Playground.computer -> current:(unit -> 'd) -> version:int -> t -> t * 'd result
 
 (* the dialog's panel and name field, to draw before Gui.draw () *)
 val view : t -> Playground.shape list
@@ -155,6 +165,11 @@ val view : t -> Playground.shape list
 
 (* the document's name, or "untitled" *)
 val title : t -> string
+
+(* ix: is [version] not the one kept, saved, opened or started? (not
+   Saved's bytes compared: they hold the caret, the scrolling and the
+   texts' undo too, which a look at the document changes) *)
+val modified : version:int -> t -> bool
 
 (* what the last command did: "saved budget.sheet, 1204 bytes", "not a
    TinyExcel document", ... *)

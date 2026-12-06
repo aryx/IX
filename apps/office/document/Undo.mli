@@ -129,6 +129,12 @@ val can_redo : 'a t -> bool
 val undo_name : 'a t -> string option
 val redo_name : 'a t -> string option
 
+(* ix: the version now, a number of its own for each [record], kept by
+   [amend], [undo] and [redo] going back to their versions' -- the same
+   number as when the document was saved: nothing changed since, or
+   undone back to it (File_menu.modified()) *)
+val version : 'a t -> int
+
 (* how many versions are behind and ahead *)
 val undos : 'a t -> int
 val redos : 'a t -> int

@@ -166,21 +166,26 @@ module IS = Set_
 (* a variable a register may hold: an auto or a parameter (not a
  * temporary) only loaded and stored whole, by places' forms, with one
  * type; a lea of it (its address taken, or a use places left) rules
- * it out *)
+ * it out, at any offset of its name: an array's initializer stores its
+ * elements by their places, s+8, s+16, and its use is a lea of s
+ * (fftw.c's INT s[8] = {...}: s[1] on were in registers, the reads
+ * through the pointer saw memory never written) *)
 let variables (code : Ir.t array) =
-  let seen = Hashtbl.create 16 and out = Hashtbl.create 16 in
+  let seen = Hashtbl.create 16 and out = Hashtbl.create 16 and taken = Hashtbl.create 16 in
   let is_var (m : Asm.mem) =
     (m.base = Asm.SP || m.base = Asm.FP) && (match m.name with Some n -> n.sym <> ".safe" | None -> false) in
+  let whole (m : Asm.mem) = m.base, Option.map (fun (n : Asm.name) -> n.sym) m.name in
   Array.iter (function
     | LoadAt (m, t) | StoreAt (m, t) | PutAt (m, t) when is_var m -> (
         match Hashtbl.find_opt seen m with
         | Some t' when t' <> t -> Hashtbl.replace out m ()
         | _ -> Hashtbl.replace seen m t)
-    | Lea m -> Hashtbl.replace out m ()
+    | Lea m -> Hashtbl.replace out m (); Hashtbl.replace taken (whole m) ()
     | _ -> ()) code;
+  let ruled_out m = Hashtbl.mem out m || Hashtbl.mem taken (whole m) in
   (* sorted: a table's order is its hash function's, not the same by OCaml's
    * stdlib and by ix's, and the registers given follow this order *)
-  List.sort compare (Hashtbl.fold (fun m t acc -> if Hashtbl.mem out m then acc else (m, t) :: acc) seen [])
+  List.sort compare (Hashtbl.fold (fun m t acc -> if ruled_out m then acc else (m, t) :: acc) seen [])
 
 (* each instruction's successors, by the labels' positions *)
 let successors (code : Ir.t array) =

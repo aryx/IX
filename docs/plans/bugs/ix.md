@@ -890,3 +890,30 @@ endianness", aes.c failed its six tests, on tiny-cpu as translated.
 Reproduce: tiny/tests/TinyC_tests/escapes.c prints `1 10 255 126`
 (the old tiny-cc: `120 48 49 120`); TinyC_test.sh's "a local's first
 byte" prints `78` (the old: `12345678`).
+
+## mini-cc -O: a local array's elements past the first in registers (2026-12-06, fixed)
+
+Found adding CompCert's fftw.c to languages/c/tests/speed.sh: mini-cc
+-O3 printed zeros. fftw's main initializes `INT s[8] = { 0,1,...,7 }`
+and passes s to the transform. The initializer stores each element by
+its place (StoreAt s-12(SP), s-8(SP)...), and only s-12, the array's
+start, is ever a Lea (its use). Opti.variables (the regs pass) and
+Ssa_build.variables each ruled out the one place a Lea names, so the
+elements past the first were variables in registers, and a read
+through the pointer saw memory never written. Fixed: a Lea rules out
+every offset of its name. Reproduce, from ix's root (W: a libc.sh
+workdir, `MINICC=1 linker/tests/libc.sh 7 W`):
+
+    printf '#include <u.h>\n#include <libc.h>\nvoid show(long *p) { print("%%ld %%ld %%ld\\n", p[0], p[1], p[2]); }\nvoid main(void) { long s[3] = { 5, 6, 7 }; show(s); exits(nil); }\n' > z.c
+    G=$HOME/goken/include
+    _build/default/languages/c/Main.exe -m 7 -O3 -I$G -I$G/ALL -I$G/arch/arm64 -o z.7 z.c
+    _build/default/linker/Main.exe -m 7 -H7 -o z z.7 W/t/libc.a && ./z
+
+prints `5 6 7` (before: `5 0 0`; -simple -Oplaces -Oregs alone too).
+No test in make test: mini-cc -O's runs are simple.sh's (goken's), on
+TinyC_tests, whose tiny-cc has no local array initializer.
+
+Seen then, not fixed: mini-cc -dotnet gets local array initializers
+wrong too. `int a[4] = { 1, 2, 3, 4 }` passed to a function reads as
+0s, and `int b[3] = { 5 }` stops on an IndexOutOfRangeException under
+mini-dotnet.

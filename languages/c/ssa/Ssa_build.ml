@@ -62,9 +62,13 @@ type var = Mem_var of mem | Stack_var of int
 (* the C variables SSA names: Opti.variables's, and those it leaves for
  * being read or written as integers of one size but another sign (a
  * value read as a uvalue, gc.c's): the type of the first access, a
- * conversion at the others *)
+ * conversion at the others. As there, a lea rules out every offset of
+ * its name (an array's elements stored by their places). *)
 let variables (code : Ir.t array) =
   let seen = Hashtbl.create 16 and out = Hashtbl.create 16 in
+  let taken = Hashtbl.create 16 in
+  let whole (m : Asm.mem) =
+    m.base, Option.map (fun (n : Asm.name) -> n.sym) m.name in
   let is_var (m : Asm.mem) =
     (m.base = Asm.SP || m.base = Asm.FP)
     && (match m.name with Some n -> n.sym <> ".safe" | None -> false) in
@@ -77,11 +81,12 @@ let variables (code : Ir.t array) =
             Hashtbl.replace out m ()
         | Some _ -> ()
         | None -> Hashtbl.replace seen m t)
-    | Lea m -> Hashtbl.replace out m ()
+    | Lea m -> Hashtbl.replace out m (); Hashtbl.replace taken (whole m) ()
     | _ -> ()) code;
   List.sort compare
     (Hashtbl.fold (fun m t acc ->
-       if Hashtbl.mem out m then acc else (m, t) :: acc) seen [])
+       if Hashtbl.mem out m || Hashtbl.mem taken (whole m) then acc
+       else (m, t) :: acc) seen [])
 
 let build (f : Ir.func) =
   let code = Array.of_list f.code in

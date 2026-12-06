@@ -206,6 +206,7 @@ job "tiny-troff: printed, by OCaml and on tiny-cpu" tiny/tests/TinyTroff_test.sh
 job "tiny-profiler: profiles" tiny/tests/TinyProfiler_test.sh
 job "tiny-cc: programs against cc" tiny/tests/TinyC_test.sh
 job "tiny-ml: programs against OCaml" tiny/tests/TinyML_test.sh
+job "tiny-arm64: programs translated, run as on tiny-cpu" tiny/tests/TinyMachineArm64_test.sh 30
 job "tiny-build: its Buildfiles" tiny/tests/TinyBuildSystem_test.sh
 job "tiny-play: unit tests" tiny/tests/TinyPlay_test.sh
 family "tiny-kernel on tiny-machine" system

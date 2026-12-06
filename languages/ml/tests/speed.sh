@@ -16,6 +16,11 @@
 #   tiny-ml       tiny-ml, run by tiny-cpu -m 16, an emulator: its
 #                 times are not the code's alone, so a second table
 #                 has its instructions against mini-ml's (mini-5i -s)
+#   tiny-arm64    tiny-ml's images translated to arm64 by tiny-arm64
+#                 (tiny/TinyMachine/compat/), run on the host: the
+#                 code's time, with the translation's cost (its arm64
+#                 instructions are 1.7 times tiny-cpu's on tak, fib and
+#                 quicksort)
 # A program's output (stdout, exit status) is compared with its .out
 # (or, without one, with the first run that exits with 0, ol-opt's
 # first); then it runs N times (tiny-ml once, under its own timeout,
@@ -43,7 +48,8 @@ progs=("$@")
 # (not bench/fib.ml, smaller, ocaml-light's fib's calls: one fib)
 [ ${#progs[@]} = 0 ] && progs=($(ls $T/bench/*.ml | grep -v /fib.ml) \
   $T/bench/ocaml-light/*.ml $T/bench/ocaml-light/KB $T/bench/ocaml-light/Lex)
-COMPILERS=${COMPILERS:-mini-ml ol-opt ol-byte ocaml5-opt ocaml5-byte tiny-ml}
+COMPILERS=${COMPILERS:-mini-ml ol-opt ol-byte ocaml5-opt ocaml5-byte tiny-ml \
+  tiny-arm64}
 # (ol-opt always: the ratios are over its times)
 [[ " $COMPILERS " == *" ol-opt "* ]] || COMPILERS="ol-opt $COMPILERS"
 want() { [[ " $COMPILERS " == *" $1 "* ]]; }
@@ -121,14 +127,22 @@ build_tiny() {
        $R/c/udivmod.s $d/libc.o $R/c/sys.s $d/$b.o $d/mlsys.o $LIB_O \
        $R/ml/end.s) > $d/$b.log 2>&1 || rm -f $d/$b
   done
+  want tiny-arm64 || return
+  mkdir -p $W/tiny-arm64
+  for b in ${names[@]}; do
+    [ -f $d/$b ] || continue
+    ($A64 -m $TINY_MB $d/$b $W/tiny-arm64/$b.s && gcc -nostdlib -static \
+       -o $W/tiny-arm64/$b $W/tiny-arm64/$b.s) > $W/tiny-arm64/$b.log 2>&1
+  done
 }
+A64=$ROOT/_build/default/tiny/TinyMachine/compat/TinyMachineArm64.exe
 echo "building ${#names[@]} programs with: $COMPILERS"
 want mini-ml && build_mini &
 build_ocaml ol-opt cmx $OCL/bin/ocamlopt &
 want ol-byte && build_ocaml ol-byte cmo $OCL/bin/ocamlc &
 want ocaml5-opt && build_ocaml ocaml5-opt cmx ocamlfind ocamlopt -w -a &
 want ocaml5-byte && build_ocaml ocaml5-byte cmo ocamlfind ocamlc -w -a &
-want tiny-ml && build_tiny &
+{ want tiny-ml || want tiny-arm64; } && build_tiny &
 wait
 
 # the runs, one at a time

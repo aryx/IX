@@ -60,6 +60,33 @@ are an order of magnitude, not a contest: about 1.6 on calls, 2 to 3
 on allocation, 5 to 6.5 on loops over arrays, where mini-ml's -O3
 hoists and shares the index arithmetic (Licm, Cse).
 
+Since 2026-12-06 tiny-ml's code also has a time of its own:
+tiny-arm64 (tiny/TinyMachine/compat/, apart in make loc) translates an
+image to arm64 assembly that runs on the host, at about 1.7 arm64
+instructions per tiny-machine one (mini-5i -s against tiny-cpu -s on
+tak, fib, quicksort: the translation's cost, two instructions a load
+or a compare-and-branch, five a return). speed.sh's tiny-arm64 column,
+in ms, best of 5 (`COMPILERS="mini-ml tiny-ml tiny-arm64"`):
+
+| program | ol-opt | mini-ml -O3 | tiny-arm64 | tiny-arm64 / ol-opt |
+|---|---:|---:|---:|---:|
+| tak | 11.0 | 11.0 | 11.3 | 1.03 |
+| sieve | 27.2 | 25.5 | 32.3 | 1.19 |
+| maps | 20.9 | 19.5 | 27.0 | 1.29 |
+| fib | 18.5 | 22.0 | 41.0 | 2.22 |
+| sched | 12.4 | 15.5 | 28.7 | 2.31 |
+| takc | 22.8 | 30.3 | 55.2 | 2.42 |
+| matrix | 15.4 | 16.0 | 47.9 | 3.11 |
+| interp | 14.2 | 16.0 | 55.3 | 3.89 |
+| taku | 20.0 | 44.9 | 82.2 | 4.11 |
+| soli | 23.2 | 25.9 | 104 | 4.48 |
+| quicksort | 25.8 | 38.6 | 155 | 6.01 |
+| bdd | 124 | 205 | 745 | 6.01 |
+| **geometric mean** | | 1.28 (16) | **2.71 (12)** | |
+
+An upper bound of tiny-ml's code's time, the translation's cost
+included; the order is the instructions' (loops over arrays last).
+
 Before item 0, speed.sh linked tiny-ml's programs with
 TinyML_test.sh's main: no stack limits and halves of 65,536 words in
 tiny-cpu's 1 MB. maps took 426 million instructions (the collector at

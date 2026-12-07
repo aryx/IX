@@ -43,8 +43,8 @@ LIB = ../lib_machine
 CROSS_DIR = $(abspath $(LIB)/../../_cross)
 
 # The OCaml compiler. It is ocaml-light (COMPILER=light, the default;
-# kernels/9pi's Pi 1 picks ix), or the switch's own OCaml 4.14 (make
-# BOARD=pi4 COMPILER=ocaml). That one is for the Pi4 only, whose code
+# kernels/9pi picks ix for every board), or the switch's own OCaml
+# 4.14 (make BOARD=pi4 COMPILER=ocaml). That one is for the Pi4 only, whose code
 # this machine's ocamlopt emits; the Pi1 would need an ocamlopt for
 # arm, which the switch does not have. ../ocaml.sh fetches its
 # runtime's sources into $(OCAML_SRC). It gets an image and a build

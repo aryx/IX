@@ -1082,7 +1082,7 @@ run by kernels/9pi/tests/seg.sh in make test, checks it.
 Reproduce: machine/tests/plan9/nomnt.c (rfork(RFNOMNT), then `#S`
 opened all the same).
 
-## mini-9pi: the Pi 4's kernel no longer builds with ocaml-light (2026-12-07)
+## mini-9pi: the Pi 4's kernel no longer builds with ocaml-light (2026-12-07, by-passed)
 
 Found building that kernel (`make -C kernels/9pi BOARD=pi4`, whose
 compiler is still ocaml-light) to check C1's changes. Not fixed.
@@ -1097,8 +1097,13 @@ compiler is still ocaml-light) to check C1's changes. Not fixed.
   With the two lines rewritten in the build's copy (a `try`, and
   `Hashtbl.clear`), every other unit compiled.
 
-Reproduce: `make -C kernels/9pi BOARD=pi4`. A fix: the two lines in
-ocaml-light's subset, or the Pi 4 built by mini-ml as the others.
+Reproduce: `make -C kernels/9pi BOARD=pi4 COMPILER=light`.
+
+By-passed the same day: the Pi 4 is built by mini-ml as the Pi 1 and
+the Pi 2 (kernels/9pi/Makefile's COMPILER ?= ix; the author: "Pi 4
+should also be compiled by mini-ml"), which takes both lines; its
+check-ix passes under mini-qemu and QEMU. COMPILER=light stays broken,
+not fixed: the code is not shrunk to ocaml-light's subset.
 
 ## mini-analyze -comments: a unit of several names taken by readdir's order (2026-12-07, fixed)
 

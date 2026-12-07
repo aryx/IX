@@ -132,10 +132,18 @@ BOARD ?= pi1
 # 32 (plan_9pi_self_speed.md); the author: "let's build mini-9pi with
 # mini-ml instead of ocaml-light, so we have better control".
 # old: COMPILER ?= $(if $(filter pi1,$(BOARD)),ix,light))
-COMPILER ?= $(if $(filter pi1 pi2,$(BOARD)),ix,light)
+# (The Pi 4 too since 2026-12-07; the author: "Pi 4 should also be
+# compiled by mini-ml". Its ocaml-light kernel had broken unseen, two
+# lines OCaml and mini-ml take: bugs/ix.md. Its image raw, as the
+# others', kernel8.img's; ocaml-light's an ELF.)
+# old: COMPILER ?= $(if $(filter pi1 pi2,$(BOARD)),ix,light)
+COMPILER ?= ix
 ifeq ($(COMPILER),light)
-ifneq ($(filter pi1 pi2,$(BOARD)),)
-IMAGE ?= kernel-$(BOARD)-light.img
+IMAGE ?= $(if $(filter pi4,$(BOARD)),kernel-pi4-light.elf,kernel-$(BOARD)-light.img)
+endif
+ifeq ($(COMPILER),ix)
+ifeq ($(BOARD),pi4)
+IMAGE ?= kernel-pi4.img
 endif
 endif
 # What the Makefile makes goes in BUILD, outside the sources, as dune's
@@ -1371,6 +1379,6 @@ expected-langs: card
 FORCE:
 
 clean:
-	rm -rf $(BUILD) kernel-pi2*.img kernel-pi1.img kernel-pi1-b.img kernel-pi1-ix.img kernel-pi1-ixu.img kernel-pi1-ixa.img kernel-pi1-web.img kernel-pi1-card.img kernel-pi1-light*.img kernel-pi4.elf kernel-pi4-b.elf kernel-pi4-ix.elf kernel-pi4-card.elf kernel-pi4-ocaml4*.elf
+	rm -rf $(BUILD) kernel-pi2*.img kernel-pi1.img kernel-pi1-b.img kernel-pi1-ix.img kernel-pi1-ixu.img kernel-pi1-ixa.img kernel-pi1-web.img kernel-pi1-card.img kernel-pi1-light*.img kernel-pi4*.elf kernel-pi4*.img
 
 .PHONY: all run qemu check ix ix-usb run-ix check-ix ix-audio check-audio check-audio-game check-audio-play check-draw expected-draw check-menu check-rio check-colors card check-card check-scheme check-pascal check-prolog check-dotnet check-analyze expected-langs clean FORCE

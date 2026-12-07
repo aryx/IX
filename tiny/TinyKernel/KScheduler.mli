@@ -27,4 +27,4 @@
 (* The loop, given the boot's caps: it runs the processes (switch),
  * takes the devices' interrupts (device), and gives a process a page
  * on a fault or clears a breakpoint (user). It never returns. *)
-val schedule : < Kcap.switch; Kcap.device; Kcap.user > -> 'a
+val schedule : < Kcap.switch; Kcap.device; Kcap.user; Kcap.mem_frames > -> 'a

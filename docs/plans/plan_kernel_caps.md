@@ -286,7 +286,7 @@ So the caps are by what is reached, KMachine's, a dozen lines:
 | `switch` | `k_init`, `k_run`, `k_step`, `k_tval`, `k_timer`, `k_ie`: running a process, the timer, the interrupts | KScheduler, TinyKernel's boot |
 | `device` | a device's words, `dev_get caps d off` and `dev_set`, a device an abstract `KMachine.dev` (`peek cons_in` a type error); `k_console`, `k_font` | KDevices, KCalls, KIO, KScheduler, TinyKernel |
 | `user` | a process's memory, above 32 MB: copied in and out | KCalls, KIO, KScheduler, TinyKernel |
-| `kernel` | the kernel's own memory: frames, tables, the screen; `KRaw` and `peek`/`poke` | most modules, until a window narrows it (C3's, C4's) |
+| `mem_frames`, `mem_fs`, `mem_screen`, `mem_sound` | the kernel's own memory, a region each (the author's choice over one `kernel` cap, which most modules would hold): a process's registers, the file system's cache and the boot image's files, the screen, the sound; `KRaw` and `peek`/`poke` stay its module's | KCalls, KIO, KScheduler (frames); the others below |
 
 - `Kcap.main f` gives f, TinyKernel's boot, all the caps, once; the
   boot hands each module what it needs, as a parameter (see below:
@@ -346,6 +346,19 @@ three. What it does not stop: an address once made is an int, which
 `peek` reads like any other (the `kernel` cap's, next, or C5's typed
 address). Checked as before: make test; the 61 sessions the same as
 HEAD's kernel.
+
+**`mem_frames`: done (2026-12-08).** The kernel's own memory by
+regions, each cap `mem_` something (the author: "maybe those new cap
+that are related to kernel memory should share a prefix, so we know
+they are all related?"). `mem_frames` is a process's saved registers:
+KProcs's `reg` and `set_reg` take it, 51 uses, held by KCalls (nearly
+every call: `result` sets r1), KIO (a tracer's stop and command) and
+KScheduler. The raw `peek` under them stays KProcs's. Next: `mem_sound`
+(KAudio), `mem_fs` (KFS, and the boot image's files in KFiles and
+KIO), `mem_screen` (KGraphics), and KMemory's own tables (`user`), its
+windows (`switch`); the host's callers of KFS, KGraphics and KAudio
+(tiny-mkfs, TinyLibSystem's sdl and teststub, the tests) get theirs
+from Kcap.main().
 
 ## What it does not do
 

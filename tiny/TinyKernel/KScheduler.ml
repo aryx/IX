@@ -67,7 +67,8 @@ let count_ticks caps =
  * (below), its caps the scheduler's whole set: a ref holds one type *)
 let on = Array.make KMachine.cores None
 let back_hook =
-  ref (fun (_ : < Kcap.switch; Kcap.device; Kcap.user >) (_ : int) (_ : proc)
+  ref (fun (_ : < Kcap.switch; Kcap.device; Kcap.user; Kcap.mem_frames >)
+           (_ : int) (_ : proc)
            (_ : KMachine.cause) (_ : int) -> ())
 
 let interrupts caps sources =
@@ -141,23 +142,23 @@ let interrupts caps sources =
  * stop instead (waited), which its tracer reads: the processes looked at
  * again from the first, since the tracer may be before it, already
  * passed over *)
-let rec runnable ok l =
+let rec runnable caps ok l =
   match l with
   | [] -> None
   | p :: rest ->
       (match p.state with
-       | Ready -> if ok p then Some p else runnable ok rest
+       | Ready -> if ok p then Some p else runnable caps ok rest
        | Waiting attempt ->
            if (match p.since with Some n -> n = !deaths | None -> false)
-           then runnable ok rest
+           then runnable caps ok rest
            else if attempt () then
              (p.state <- Ready;
-              if KCalls.waited p then runnable ok !procs
+              if KCalls.waited caps p then runnable caps ok !procs
               else if ok p then Some p
-              else runnable ok rest)
+              else runnable caps ok rest)
            else (if p.since <> None then p.since <- Some !deaths;
-                 runnable ok rest)
-       | Stopped -> runnable ok rest)
+                 runnable caps ok rest)
+       | Stopped -> runnable caps ok rest)
 
 (* what core 0 may run: a process on no core; what another may: one
  * not traced too (a tracer reads its frame, steps it: core 0's) *)
@@ -193,7 +194,7 @@ let give caps k p =
 let dispatch caps =
   for k = 1 to KMachine.cores - 1 do
     if on.(k) = None then
-      match runnable elsewhere !procs with
+      match runnable caps elsewhere !procs with
       | Some p -> give caps k p
       | None -> ()
   done
@@ -226,7 +227,7 @@ let last p =
  * last); none to run, an interrupt waited for *)
 let rec schedule caps =
   dispatch caps;
-  match runnable anywhere !procs with
+  match runnable caps anywhere !procs with
   | Some p -> run caps p
   | None -> idle caps
 
@@ -277,7 +278,7 @@ and step caps (p : proc) (t : KFiles.trace) =
          KMemory.mem_store caps p.mem a 0
      | _ -> ());
     t.over <- None;
-    match p.state with Ready when t.step -> KIO.stop p "step" | _ -> ()
+    match p.state with Ready when t.step -> KIO.stop caps p "step" | _ -> ()
   end;
   next caps p timer
 
@@ -287,16 +288,16 @@ and trapped caps p (cause : KMachine.cause) tval =
   | Trap_sys -> KCalls.call caps p tval; false
   | Trap_intr -> interrupts caps tval
   | Trap_illegal when KIO.traced p ->
-      KIO.stop p
+      KIO.stop caps p
         (if tval = 0 then "break" else Printf.sprintf "illegal %d" tval);
       false
   (* (a page not touched yet, or one a fork shares: pages) *)
   | Trap_fault when KMemory.mem_fault caps p.mem tval -> false
   | Trap_fault when KIO.traced p ->
-      KIO.stop p (Printf.sprintf "fault %d" tval); false
+      KIO.stop caps p (Printf.sprintf "fault %d" tval); false
   | Trap_illegal | Trap_fault ->
     KMachine.puts caps (Printf.sprintf "ml: %d: trap %d at %d, %d: killed\n"
-      p.pid (KMachine.cause_code cause) (reg p 16) tval);
+      p.pid (KMachine.cause_code cause) (reg caps p 16) tval);
     KCalls.exit_proc caps p (-1);
     false
 

@@ -16,15 +16,21 @@
  *   KFS holds none: it is given the disk's operation, a closure;
  * - user: a process's memory, its bytes read and written
  *   (KProcs.user(), ustr(), KMemory.mem_fetch(), mem_store()...):
- *   KCalls, KIO, KScheduler and the boot. *)
+ *   KCalls, KIO, KScheduler and the boot.
+ * The mem_ ones are each a region of the kernel's own memory, which
+ * its module alone reaches by peek and poke:
+ * - mem_frames: a process's registers, where kentry.s saves them
+ *   (KProcs.reg(), set_reg()): KCalls, KIO, KScheduler. *)
 
 type switch_power
 type device_power
 type user_power
+type mem_frames_power
 
 type switch = < switch : switch_power >
 type device = < device : device_power >
 type user = < user : user_power >
+type mem_frames = < mem_frames : mem_frames_power >
 
 (* [main f] calls f with all the caps; a second call fails *)
-val main : (< switch; device; user > -> 'a) -> 'a
+val main : (< switch; device; user; mem_frames > -> 'a) -> 'a

@@ -83,8 +83,8 @@ type ending = { end_parent : int; end_pid : int; end_status : int }
 val ended : ending list ref
 
 (* Registers r1..r15 are numbered 1 to 15, and the pc is 16. *)
-val reg : proc -> int -> int
-val set_reg : proc -> int -> int -> unit
+val reg : < Kcap.mem_frames; .. > -> proc -> int -> int
+val set_reg : < Kcap.mem_frames; .. > -> proc -> int -> int -> unit
 
 (* Raised for an address outside the process's memory. *)
 exception Bad
@@ -114,7 +114,7 @@ val fdalloc : proc -> KFiles.file -> int
 (* One more or one less descriptor on a file. Pipes count their ends;
  * a draw connection's last one frees its images. *)
 val share : KFiles.file -> unit
-val drop : < Kcap.user; .. > -> KFiles.file -> unit
+val drop : < Kcap.user; Kcap.mem_frames; .. > -> KFiles.file -> unit
 
 (* The links to other machines; [net] holds the connections. *)
 val links : KFiles.link list ref
@@ -124,4 +124,4 @@ val net : KNetwork.net_stack
 (* [traced_proc t] is None once the process ended. [detach t] puts back
  * the words under its breakpoints. *)
 val traced_proc : KFiles.trace -> proc option
-val detach : < Kcap.user; .. > -> KFiles.trace -> unit
+val detach : < Kcap.user; Kcap.mem_frames; .. > -> KFiles.trace -> unit

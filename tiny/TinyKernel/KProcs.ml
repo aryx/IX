@@ -37,8 +37,10 @@ let () =
         (p.memory / 1024) p.cmd) !procs))
 
 (* a register of its frame (r1..r15, the pc as 16), as kentry.s saved it *)
-let reg p k = KMachine.peek (KMachine.frame p.slot + (4 * k))
-let set_reg p k v = KMachine.poke (KMachine.frame p.slot + (4 * k)) v
+let reg (_ : < Kcap.mem_frames; .. >) p k =
+  KMachine.peek (KMachine.frame p.slot + (4 * k))
+let set_reg (_ : < Kcap.mem_frames; .. >) p k v =
+  KMachine.poke (KMachine.frame p.slot + (4 * k)) v
 
 (* a user's address, n bytes long, as the kernel reaches it; Bad if it
  * leaves the partition *)
@@ -134,7 +136,7 @@ let detach caps t =
   match traced_proc t with
   | Some q ->
       List.iter (fun (a, w) -> KMemory.mem_store caps q.mem a w) t.stops;
-      if t.call <> None then set_reg q 16 (reg q 16 - 4);
+      if t.call <> None then set_reg caps q 16 (reg caps q 16 - 4);
       t.stops <- [];
       q.traced <- None;
       (match q.state with Stopped -> q.state <- Ready | _ -> ())

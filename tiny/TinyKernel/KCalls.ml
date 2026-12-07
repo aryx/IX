@@ -13,7 +13,7 @@ open KProcs
 let block p attempt =
   if not (attempt ()) then (p.state <- Waiting attempt; p.since <- None)
 
-let result p v = set_reg p 1 v
+let result caps p v = set_reg caps p 1 v
 
 (* A buffer in one piece is given to the device as it is: the user's
  * memory, at the kernel's address (every buffer, with partitions; asked
@@ -31,9 +31,9 @@ let bounce = 0xb60000
 let bounce_size = 0xa0000
 
 let sys_rw (caps : < Kcap.user; .. >) p rw reading =
-  let f = fd p (reg p 1) and va = reg p 2 and n = reg p 3 in
+  let f = fd p (reg caps p 1) and va = reg caps p 2 and n = reg caps p 3 in
   if reading && not (KMemory.mem_writable p.mem va n) then raise Bad;
-  let finish = function Some k -> result p k; true | None -> false in
+  let finish = function Some k -> result caps p k; true | None -> false in
   let a = KMemory.mem_address caps p.mem va n in
   if KMemory.found a then
     block p (fun () -> finish (rw f (KMemory.device_address caps a) n))
@@ -99,7 +99,7 @@ and release q =
  * process has ended, as a wait, not at each round: with a build's forks
  * waiting, a walk of the slots made a round longer than a tick, and no
  * process ran an instruction *)
-let with_room p f =
+let with_room caps p f =
   try f () with KMemory.No_room ->
     block p (fun () ->
       try f (); true with
@@ -108,8 +108,8 @@ let with_room p f =
                q.pid <> p.pid && (match q.state with Ready -> true | _ -> false))
                !procs
           then false
-          else (result p (-1); true)
-      | Bad -> result p (-1); true);
+          else (result caps p (-1); true)
+      | Bad -> result caps p (-1); true);
     match p.state with Waiting _ -> p.since <- Some !deaths | _ -> ()
 
 (* a child of p's, in slot s: its descriptors and directory p's; traced
@@ -123,7 +123,7 @@ let child p s = {
 (* the child made a process: its trace if p's children are traced, its
  * descriptors shared, its place at the end of the round, its pid p's
  * answer *)
-let adopt p q =
+let adopt caps p q =
   incr next_pid;
   (match p.traced with
    | Some t when t.follow ->
@@ -133,17 +133,17 @@ let adopt p q =
    | _ -> ());
   List.iter (fun (_, f) -> share f) q.fds;
   procs := !procs @ [ q ];
-  result p q.pid
+  result caps p q.pid
 
-let sys_fork (caps : < Kcap.user; .. >) p = with_room p (fun () ->
+let sys_fork (caps : < Kcap.user; .. >) p = with_room caps p (fun () ->
   let q = child p (free_slot ()) in
   KMemory.mem_copy caps q.mem p.mem;
   KMachine.k_copy (KMachine.frame q.slot) (KMachine.frame p.slot) 68;
   (match p.traced with
    | Some t -> List.iter (fun (a, w) -> KMemory.mem_store caps q.mem a w) t.stops
    | None -> ());
-  set_reg q 1 0;
-  adopt p q)
+  set_reg caps q 1 0;
+  adopt caps p q)
 
 (* A program's file is either a raw image, run in 1 MB (tiny-lk -raw),
  * or a texe (tiny's executable): a header of four words (a magic
@@ -249,18 +249,20 @@ let load_prog (caps : < Kcap.user; .. >) p (node : KFiles.node option) argv =
     (List.fold_left (fun at a -> KMemory.mem_store caps p.mem at a; at + 4) (sp + 8)
        !ptrs);
   KMachine.k_zero (KMachine.frame p.slot) 68;
-  set_reg p 14 sp;
+  set_reg caps p 14 sp;
   p.cmd <- String.concat " " argv;
   p.memory <- memory
 
 (* exec's and spawn's (path, argv): the program's file, its arguments
  * (64 at most: a linker's line names its objects; old: 16) *)
 let program (caps : < Kcap.user; .. >) p =
-  let node = KFiles.walk !KFiles.top (KFiles.names p.cwd (ustr caps p (reg p 1))) in
+  let node =
+    KFiles.walk !KFiles.top (KFiles.names p.cwd (ustr caps p (reg caps p 1)))
+  in
   let rec args i acc =
     if i >= 64 then raise Bad
     else
-      let a = KMemory.upeek caps (user caps p (reg p 2 + (4 * i)) 4) in
+      let a = KMemory.upeek caps (user caps p (reg caps p 2 + (4 * i)) 4) in
       if a = 0 then List.rev acc else args (i + 1) (ustr caps p a :: acc) in
   node, args 0 []
 
@@ -270,9 +272,11 @@ let program (caps : < Kcap.user; .. >) p =
  * with the old one *)
 let sys_exec (caps : < Kcap.user; .. >) p =
   let node, argv = program caps p in
-  with_room p (fun () ->
+  with_room caps p (fun () ->
     load_prog caps p node argv;
-    match p.traced with Some t -> t.stops <- []; KIO.stop p "exec" | None -> ())
+    match p.traced with
+    | Some t -> t.stops <- []; KIO.stop caps p "exec"
+    | None -> ())
 
 (* spawn(path, argv, hidden): a fork and an exec in one, a child that
  * starts in the program; its pid, or -1. Nothing of the parent is
@@ -286,17 +290,17 @@ let sys_exec (caps : < Kcap.user; .. >) p =
  * posix_spawn's file actions). *)
 let sys_spawn (caps : < Kcap.user; .. >) p =
   let node, argv = program caps p in
-  let hidden = reg p 3 in
-  with_room p (fun () ->
+  let hidden = reg caps p 3 in
+  with_room caps p (fun () ->
     let q = child p (free_slot ()) in
     q.fds <- List.filter (fun (k, _) -> k > 30 || (hidden lsr k) land 1 = 0) q.fds;
     load_prog caps q node argv;
-    adopt p q)
+    adopt caps p q)
 
 (* wait(&status): a child's end, its record taken (the child itself
  * was freed when it ended); -1 without children, ended or not *)
 let sys_wait (caps : < Kcap.user; .. >) p =
-  let a = reg p 1 in
+  let a = reg caps p 1 in
   if a <> 0 then ignore (user_out caps p a 4);
   block p (fun () ->
     match List.filter (fun e -> e.end_parent = p.pid) !ended with
@@ -304,11 +308,11 @@ let sys_wait (caps : < Kcap.user; .. >) p =
         if a <> 0 then
           KMemory.upoke caps (user_out caps p a 4) e.end_status;
         ended := List.filter (fun e' -> e'.end_pid <> e.end_pid) !ended;
-        result p e.end_pid;
+        result caps p e.end_pid;
         true
     | [] ->
         if List.exists (fun q -> q.parent = Some p.pid) !procs then false
-        else (result p (-1); true));
+        else (result caps p (-1); true));
   (* (a shell waits most of its life: its call is retried when a process
    * ended, not at each turn) *)
   (match p.state with Waiting _ -> p.since <- Some !deaths | _ -> ())
@@ -317,7 +321,8 @@ let o_create = 0x200
 let o_trunc = 0x400
 
 let sys_open caps p =
-  let ns = KFiles.names p.cwd (ustr caps p (reg p 1)) and mode = reg p 2 in
+  let ns = KFiles.names p.cwd (ustr caps p (reg caps p 1))
+  and mode = reg caps p 2 in
   let writes = mode land 3 <> 0 in
   let node =
     match KFiles.walk !KFiles.top ns, KFiles.dir_of ns with
@@ -361,7 +366,7 @@ let sys_open caps p =
    | Disk (fs, _, i) when writes && mode land o_trunc <> 0 ->
        KFS.fs_truncate fs i
    | _ -> ());
-  result p (fdalloc p (match node with
+  result caps p (fdalloc p (match node with
     | Tty -> Console
     | Screen ->
         Draw { conn = KGraphics.connect KDevices.screen KDevices.font; refs = 1 }
@@ -371,19 +376,20 @@ let sys_open caps p =
     | _ -> Open { node = node; off = 0; writes = writes; listing = None }))
 
 let sys_close (caps : < Kcap.user; .. >) p =
-  let k = reg p 1 in
+  let k = reg caps p 1 in
   drop caps (fd p k);
   p.fds <- List.filter (fun (j, _) -> j <> k) p.fds;
-  result p 0
+  result caps p 0
 
 (* pipe(fds) and box(fds): the two ends, a descriptor each, put in fds *)
 let ends (caps : < Kcap.user; .. >) p (r : KFiles.file) (w : KFiles.file) =
-  let a = user_out caps p (reg p 1) 4 and b = user_out caps p (reg p 1 + 4) 4 in
+  let a = user_out caps p (reg caps p 1) 4
+  and b = user_out caps p (reg caps p 1 + 4) 4 in
   let r = fdalloc p r in
   let w = fdalloc p w in
   KMemory.upoke caps a r;
   KMemory.upoke caps b w;
-  result p 0
+  result caps p 0
 
 let sys_pipe (caps : < Kcap.user; .. >) p =
   let pi : KFiles.pipe = { buf = ""; readers = 1; writers = 1 } in
@@ -399,7 +405,8 @@ let sys_box (caps : < Kcap.user; .. >) p =
  * ("10.0.0.1"), when it has agreed; -1 when nothing does or nothing
  * answers. Port 0 is the echo: a link, made at once *)
 let sys_dial caps p =
-  let to_ = KNetwork.net_address (ustr caps p (reg p 1)) and port = reg p 2 in
+  let to_ = KNetwork.net_address (ustr caps p (reg caps p 1))
+  and port = reg caps p 2 in
   if to_ = "" || port < 0 || port > 0xffff
      || KMachine.dev_get caps KMachine.net_dev 12 = 0 then
     raise Bad;
@@ -408,7 +415,7 @@ let sys_dial caps p =
       { peer = to_; lid = !next_link; asked = 0; heard = []; holders = 1 } in
     incr next_link;
     links := l :: !links;
-    result p (fdalloc p (Link l))
+    result caps p (fdalloc p (Link l))
   end
   else begin
     let c, sync = KNetwork.net_dial net to_ port !KDevices.ticks in
@@ -416,10 +423,10 @@ let sys_dial caps p =
     block p (fun () ->
       match c.il_at with
       | Il_established ->
-          (try result p (fdalloc p (Call { il = c; callers = 1 }))
-           with Bad -> KNetwork.il_done c; result p (-1));
+          (try result caps p (fdalloc p (Call { il = c; callers = 1 }))
+           with Bad -> KNetwork.il_done c; result caps p (-1));
           true
-      | Il_closed -> result p (-1); true
+      | Il_closed -> result caps p (-1); true
       | _ -> false)
   end
 
@@ -427,7 +434,7 @@ let sys_dial caps p =
  * makes to that port of this one, which is listened on from the first
  * call (and stays so: a server is this call in a loop) *)
 let sys_listen caps p =
-  let port = reg p 1 in
+  let port = reg caps p 1 in
   if port <= 0 || port > 0xffff || KMachine.dev_get caps KMachine.net_dev 12 = 0
   then raise Bad;
   if not (List.mem port net.ns_ports) then
@@ -440,12 +447,13 @@ let sys_listen caps p =
           List.filter (fun (d : KNetwork.il) ->
             d.il_lport <> port || d.il_rport <> c.il_rport
             || d.il_peer <> c.il_peer) net.ns_fresh;
-        (try result p (fdalloc p (Call { il = c; callers = 1 }))
-         with Bad -> KNetwork.il_done c; result p (-1));
+        (try result caps p (fdalloc p (Call { il = c; callers = 1 }))
+         with Bad -> KNetwork.il_done c; result caps p (-1));
         true
     | [] -> false)
 
-let sys_dup p = let f = fd p (reg p 1) in share f; result p (fdalloc p f)
+let sys_dup caps p =
+  let f = fd p (reg caps p 1) in share f; result caps p (fdalloc p f)
 
 (* A new name (mkdir's, link's) is looked for where it goes, the union's
  * first directory, not in the whole union: so the disk's /bin, removed,
@@ -454,28 +462,29 @@ let sys_dup p = let f = fd p (reg p 1) in share f; result p (fdalloc p f)
 let fresh dir last = String.length last <= 64 && KFiles.walk dir [ last ] = None
 
 let sys_mkdir (caps : < Kcap.user; .. >) p =
-  match KFiles.dir_of (KFiles.names p.cwd (ustr caps p (reg p 1))) with
+  match KFiles.dir_of (KFiles.names p.cwd (ustr caps p (reg caps p 1))) with
   | Some ((Dir d as dir), last) when fresh dir last ->
-      d := !d @ [ last, KFiles.Dir (ref []) ]; result p 0
+      d := !d @ [ last, KFiles.Dir (ref []) ]; result caps p 0
   | Some ((Disk (fs, 0, i) as dir), last) when fresh dir last ->
-      ignore (KFS.fs_create fs i last Fs_dir); result p 0
+      ignore (KFS.fs_create fs i last Fs_dir); result caps p 0
   | _ -> raise Bad
 
 (* a name removed; a directory only if empty *)
 let sys_unlink (caps : < Kcap.user; .. >) p =
-  match KFiles.dir_of (KFiles.names p.cwd (ustr caps p (reg p 1))) with
+  match KFiles.dir_of (KFiles.names p.cwd (ustr caps p (reg caps p 1))) with
   | Some (Dir d, last) ->
       (match List.assoc_opt last !d with
        | Some (Dir e) when !e <> [] -> raise Bad
        | Some (Disk _) -> raise Bad
-       | Some _ -> d := List.filter (fun (n, _) -> n <> last) !d; result p 0
+       | Some _ ->
+           d := List.filter (fun (n, _) -> n <> last) !d; result caps p 0
        | None -> raise Bad)
   | Some (Disk (fs, 0, i), last) ->
       (match KFS.fs_lookup fs 0 i last with
        | None -> raise Bad
        | Some j when KFS.fs_is_dir fs 0 j && KFS.fs_entries fs 0 j <> [] ->
            raise Bad
-       | _ -> KFS.fs_unlink fs i last; result p 0)
+       | _ -> KFS.fs_unlink fs i last; result caps p 0)
   | _ -> raise Bad
 
 (* link(old, new): a second name for a file, in the directory new is in:
@@ -484,16 +493,17 @@ let sys_unlink (caps : < Kcap.user; .. >) p =
  * it is written by: then the names part). Not for a directory, as on
  * Unix: a directory with two parents would make the tree a graph *)
 let sys_link (caps : < Kcap.user; .. >) p =
-  let old = KFiles.walk !KFiles.top (KFiles.names p.cwd (ustr caps p (reg p 1)))
-  and ns = KFiles.names p.cwd (ustr caps p (reg p 2)) in
+  let old =
+    KFiles.walk !KFiles.top (KFiles.names p.cwd (ustr caps p (reg caps p 1)))
+  and ns = KFiles.names p.cwd (ustr caps p (reg caps p 2)) in
   match old, KFiles.dir_of ns with
   | Some n, _ when KFiles.is_dir n -> raise Bad
   | Some (Disk (fs, 0, j)), Some ((Disk (dfs, 0, i) as dir), last)
     when KFS.fs_disk fs = KFS.fs_disk dfs && fresh dir last ->
-      KFS.fs_link fs i last j; result p 0
+      KFS.fs_link fs i last j; result caps p 0
   | Some (Disk _), _ -> raise Bad
   | Some node, Some ((Dir d as dir), last) when fresh dir last ->
-      d := !d @ [ last, node ]; result p 0
+      d := !d @ [ last, node ]; result caps p 0
   | _ -> raise Bad
 
 (* getcwd(buf, n): the current directory's path, ended by a 0, in the n
@@ -503,15 +513,16 @@ let sys_getcwd (caps : < Kcap.user; .. >) p =
     if p.cwd = [] then "/"
     else List.fold_left (fun acc n -> acc ^ "/" ^ n) "" p.cwd in
   let n = String.length path in
-  if n + 1 > reg p 2 then raise Bad;
-  user_write caps p (reg p 1) (path ^ "\000");
-  result p n
+  if n + 1 > reg caps p 2 then raise Bad;
+  user_write caps p (reg caps p 1) (path ^ "\000");
+  result caps p n
 
 (* rawcons(on): the console raw for this process, while it lives (on
  * 1), or not (on 0). An editor's C-x C-c: ^C a key like the others.
  * Plan 9's rawon, written to /dev/consctl (which also stops the echo
  * and the line editing: tiny-kernel's console has neither) *)
-let sys_rawcons p = KIO.raw := (if reg p 1 <> 0 then p.pid else 0); result p 0
+let sys_rawcons caps p =
+  KIO.raw := (if reg caps p 1 <> 0 then p.pid else 0); result caps p 0
 
 (* interrupted(): ^C at the console now tells this process, which it
  * kills no more (one process: tiny-shell at its prompt), and whether one
@@ -534,10 +545,10 @@ let sys_rawcons p = KIO.raw := (if reg p 1 <> 0 then p.pid else 0); result p 0
  * alarm, a window's hangup), Plan 9's notes without handlers are the
  * next step, 10 to 15 lines: a process's queue of strings, notes() to
  * take them, a write to a file of the process to post one. *)
-let sys_interrupted p =
+let sys_interrupted caps p =
   KIO.catcher := p.pid;
   let r = !KIO.noted in
-  KIO.noted := false; result p (if r then 1 else 0)
+  KIO.noted := false; result caps p (if r then 1 else 0)
 
 (* kill(pid): its process ended as a fault ends one, its status -1; on
  * another core, at its next trap, which the cores' interrupt makes
@@ -548,8 +559,8 @@ let kill caps q =
       q.doomed <- true; KMachine.dev_set caps KMachine.ipi_dev 0 k
   | _ -> exit_proc caps q (-1)
 let sys_kill caps p =
-  match List.filter (fun q -> q.pid = reg p 1) !procs with
-  | [ q ] -> kill caps q; result p 0
+  match List.filter (fun q -> q.pid = reg caps p 1) !procs with
+  | [ q ] -> kill caps q; result caps p 0
   | _ -> raise Bad
 
 (* trace(pid): a descriptor on a process, for its tracer (debug): what is
@@ -567,18 +578,18 @@ let sys_trace caps p =
         follow = false } in
     q.traced <- Some t;
     t in
-  if reg p 1 = 0 then begin
+  if reg caps p 1 = 0 then begin
     (match p.traced with
      | Some t -> if Some t.tracer <> p.parent then raise Bad
      | None ->
        match p.parent with
        | Some pp -> ignore (make p pp)
        | None -> raise Bad);
-    result p 0
+    result caps p 0
   end
   else
     match List.filter (fun q ->
-      q.pid = reg p 1 && q.pid <> p.pid && q.pid <> 1) !procs with
+      q.pid = reg caps p 1 && q.pid <> p.pid && q.pid <> 1) !procs with
     | [ q ] ->
         let t =
           match q.traced with
@@ -588,7 +599,7 @@ let sys_trace caps p =
         let given () =
           let k = fdalloc p (Trace t) in
           t.watchers <- t.watchers + 1;
-          result p k in
+          result caps p k in
         (* on another core: called back (a traced process stays on core
          * 0), the descriptor given when it is back, its frame then its
          * registers. The match is in parentheses, or the last case below
@@ -608,8 +619,8 @@ let sys_trace caps p =
 
 (* seek(fd, n, whence): a file's offset at n from its start (0), from
  * where it is (1) or from its end (2), as Plan 9's; the new offset *)
-let sys_seek p =
-  match fd p (reg p 1) with
+let sys_seek caps p =
+  match fd p (reg caps p 1) with
   | Open o ->
       let size =
         match o.node with
@@ -618,33 +629,33 @@ let sys_seek p =
         | Disk (fs, r, i) -> let _, n, _ = KFS.fs_kind fs r i in n
         | n -> String.length (KFiles.contents n) in
       let off =
-        reg p 2
-        + (match reg p 3 with
+        reg caps p 2
+        + (match reg caps p 3 with
            | 0 -> 0
            | 1 -> o.off
            | 2 -> size
            | _ -> raise Bad) in
       if off < 0 then raise Bad;
       o.off <- off;
-      result p off
+      result caps p off
   | _ -> raise Bad
 
 (* stat(path, buf): the path's entry, as its directory has it (80 bytes,
  * user.h's dirent), at buf: 0, or -1 when it is not there *)
 let sys_stat (caps : < Kcap.user; .. >) p =
-  let ns = KFiles.names p.cwd (ustr caps p (reg p 1)) in
+  let ns = KFiles.names p.cwd (ustr caps p (reg caps p 1)) in
   match KFiles.walk !KFiles.top ns with
   | Some node ->
       let name = match List.rev ns with n :: _ -> n | [] -> "/" in
       let e = KFiles.entry name node in
-      user_write caps p (reg p 2) e;
-      result p 0
+      user_write caps p (reg caps p 2) e;
+      result caps p 0
   | None -> raise Bad
 
 let sys_chdir (caps : < Kcap.user; .. >) p =
-  let ns = KFiles.names p.cwd (ustr caps p (reg p 1)) in
+  let ns = KFiles.names p.cwd (ustr caps p (reg caps p 1)) in
   match KFiles.walk !KFiles.top ns with
-  | Some n when KFiles.is_dir n -> p.cwd <- ns; result p 0
+  | Some n when KFiles.is_dir n -> p.cwd <- ns; result caps p 0
   | _ -> raise Bad
 
 (* ready(fds, n, until): the first of n descriptors (32 at most) that a
@@ -652,20 +663,20 @@ let sys_chdir (caps : < Kcap.user; .. >) p =
  * limit; with no descriptor, a sleep). What a program with a mouse, a
  * keyboard and a picture to move waits on: one closure, as any wait *)
 let sys_ready (caps : < Kcap.user; .. >) p =
-  let n = reg p 2 and until = reg p 3 in
+  let n = reg caps p 2 and until = reg caps p 3 in
   if n < 0 || n > 32 then raise Bad;
   let rec list i =
     if i >= n then []
     else
-      (let k = KMemory.upeek caps (user caps p (reg p 1 + (4 * i)) 4) in
+      (let k = KMemory.upeek caps (user caps p (reg caps p 1 + (4 * i)) 4) in
        k, fd p k)
       :: list (i + 1) in
   let l = list 0 in
   block p (fun () ->
     match List.filter (fun (_, f) -> KIO.readable f) l with
-    | (k, _) :: _ -> result p k; true
+    | (k, _) :: _ -> result caps p k; true
     | [] ->
-        if until > 0 && !KDevices.ticks >= until then (result p (-1); true)
+        if until > 0 && !KDevices.ticks >= until then (result caps p (-1); true)
         else
           (if until > 0 && (!KDevices.alarm = 0 || until < !KDevices.alarm)
            then KDevices.alarm := until;
@@ -678,42 +689,42 @@ let sys_ready (caps : < Kcap.user; .. >) p =
 let syscall caps p n =
   (try
     match n with
-    | 0 -> exit_proc caps p (reg p 1)
+    | 0 -> exit_proc caps p (reg caps p 1)
     | 1 -> sys_rw caps p (KIO.write caps) false
     | 2 -> sys_rw caps p KIO.read true
     | 3 -> sys_fork caps p
     | 4 -> sys_exec caps p
     | 5 -> sys_wait caps p
-    | 6 -> result p p.pid
+    | 6 -> result caps p p.pid
     | 7 -> sys_open caps p
     | 8 -> sys_close caps p
     | 9 -> sys_pipe caps p
-    | 10 -> sys_dup p
+    | 10 -> sys_dup caps p
     | 11 -> sys_mkdir caps p
     | 12 -> sys_unlink caps p
     | 13 -> sys_chdir caps p
     | 14 -> sys_kill caps p
     | 15 -> sys_ready caps p
-    | 16 -> result p !KDevices.ticks
+    | 16 -> result caps p !KDevices.ticks
     | 17 -> sys_box caps p
     | 18 -> sys_dial caps p
     | 19 -> sys_listen caps p
     | 20 -> sys_getcwd caps p
     | 21 -> sys_link caps p
-    | 22 -> sys_rawcons p
+    | 22 -> sys_rawcons caps p
     | 23 -> sys_trace caps p
-    | 24 -> sys_seek p
-    | 25 -> result p (KDevices.date caps)
+    | 24 -> sys_seek caps p
+    | 25 -> result caps p (KDevices.date caps)
     | 26 -> sys_stat caps p
     (* the seed: the machine's, or the clock when it has none, so that a
      * game is another each time *)
     | 27 ->
         let seed = KMachine.dev_get caps KMachine.seed_dev 0 in
-        result p (if seed = 0 then !KDevices.ticks else seed)
+        result caps p (if seed = 0 then !KDevices.ticks else seed)
     | 28 -> sys_spawn caps p
-    | 29 -> sys_interrupted p
-    | _ -> result p (-1)
-  with Bad | KMemory.No_room -> result p (-1) | KFS.Disk_full -> result p (-1));
+    | 29 -> sys_interrupted caps p
+    | _ -> result caps p (-1)
+  with Bad | KMemory.No_room | KFS.Disk_full -> result caps p (-1));
   if n <> 1 then KFS.fs_sync ()
 
 (* A traced process that stops at its calls (trace) stops before each,
@@ -721,14 +732,14 @@ let syscall caps p n =
  * and after it, told its result: at once, or when it ends if it waits
  * (runnable). An exit has no after (its end is said), and an exec's is
  * its stop at its new program's first instruction. *)
-let returned p n =
-  KIO.pause p (Printf.sprintf "ret %d %d" n (reg p 1))
+let returned caps p n =
+  KIO.pause p (Printf.sprintf "ret %d %d" n (reg caps p 1))
 let called caps p n =
   syscall caps p n;
   match p.traced, p.state with
   | _ when p.gone -> ()
-  | Some t, Ready when t.calls -> returned p n
-  | Some t, Ready when t.step -> KIO.stop p "step"
+  | Some t, Ready when t.calls -> returned caps p n
+  | Some t, Ready when t.step -> KIO.stop caps p "step"
   | Some t, Waiting _ when t.calls -> t.ret <- Some n
   | _ -> ()
 let call caps p n =
@@ -737,13 +748,14 @@ let call caps p n =
   | Some t when t.calls ->
       t.call <- Some n;
       KIO.pause p
-        (Printf.sprintf "call %d %d %d %d" n (reg p 1) (reg p 2) (reg p 3))
+        (Printf.sprintf "call %d %d %d %d" n (reg caps p 1) (reg caps p 2)
+           (reg caps p 3))
   | _ -> syscall caps p n
 
 (* a traced process whose wait ended, stopped if its tracer asked for
  * the call's end or a step *)
-let waited p =
+let waited caps p =
   match p.traced with
-  | Some ({ ret = Some n; _ } as t) -> t.ret <- None; returned p n; true
-  | Some t when t.step -> KIO.stop p "step"; true
+  | Some ({ ret = Some n; _ } as t) -> t.ret <- None; returned caps p n; true
+  | Some t when t.step -> KIO.stop caps p "step"; true
   | _ -> false

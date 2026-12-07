@@ -140,7 +140,8 @@ let pause p line =
   match p.traced with
   | Some t -> t.step <- false; t.said <- t.said @ [ line ^ "\n" ]
   | None -> ()
-let stop p why = pause p (Printf.sprintf "stopped %d %s" (reg p 16) why)
+let stop caps p why =
+  pause p (Printf.sprintf "stopped %d %s" (reg caps p 16) why)
 
 (* bytes in hexadecimal, two digits each *)
 let hex_bytes l =
@@ -181,7 +182,7 @@ let command caps (t : KFiles.trace) q words =
   | [ "d"; s ], _ -> unset (addr s); say "ok"
   | [ "r" ], _ ->
       say (String.concat " " (List.init 16 (fun k ->
-        let v = reg q (k + 1) in
+        let v = reg caps q (k + 1) in
         if k = 15 then Printf.sprintf "pc %d" v
         else Printf.sprintf "r%d %d" (k + 1) v)))
   | [ "m"; s; k ], _ ->
@@ -204,7 +205,7 @@ let command caps (t : KFiles.trace) q words =
   | [ "n" ], _ -> t.calls <- false; say "ok"
   | [ "f" ], _ -> t.follow <- true; say "ok"
   | [ ("c" | "s") as c ], Stopped ->
-      let pc = reg q 16 in
+      let pc = reg caps q 16 in
       (match List.assoc_opt pc t.stops with
        | Some w when t.call = None ->
            KMemory.mem_store caps q.mem pc w; t.over <- Some pc

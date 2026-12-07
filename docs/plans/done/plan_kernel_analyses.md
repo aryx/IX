@@ -33,8 +33,9 @@ deadlock, a 9P channel closed under the card's lock (bugs/ix.md). K6
 done: channels left by a failed open, exec or pipe (bugs/ix.md). K7
 done (2026-12-07), its first try not kept (31 reports, none true), then
 with contexts under -exn: 10 sites, 8 true, a process ended while a
-device's close fails stopping the machine (bugs/ix.md). Left:
-tiny-kernel's tables for K4, K5 and K7.
+device's close fails stopping the machine (bugs/ix.md). tiny-kernel's
+tables for K4, K5 and K7 (2026-12-07): no report; K5 has nothing to
+name. Left: nothing of the plan's.
 
 ## Why a kernel is different
 
@@ -254,7 +255,17 @@ the process, which may sleep there (procctl's stop), as in Plan 9.
   Ethernet. `Usbdwc.ml:242`, pollwait, is the same path's, false:
   epwrite calls it only for an interrupt endpoint, Etherusb's is bulk
   (the rule does not follow a match's case).
-- tiny-kernel: no table yet.
+- tiny-kernel (2026-12-07): no process sleeps there, a call that waits
+  is tried again by the scheduler (`KCalls.block p`, p Waiting); the
+  interrupt's would make the process it came in on wait for what it is
+  not doing, so the table says `interrupt_entry('KScheduler.interrupts')`,
+  `sleeps('KCalls.block')`. 16 reports at first, every system call's
+  block, none true: the interrupt also takes the other cores' traps and
+  hands each to `KScheduler.back`, which runs the process's own call,
+  its wait its own (and the call graph without contexts reached back
+  from KFS and KFiles too). The table's `own_context(G)`: neither G
+  nor its curried stages are in the region; then no report.
+  kernel_asleep's After.ml has a hand-over, quiet by it.
 
 ### K5. A lock held across a sleep, and locks in one order (done)
 
@@ -295,6 +306,9 @@ the global given: every qlock is made at qlock_new's one site.
   memory makes Fault let go of kept texts and close their channels, a
   9P program's close an RPC waiting for its server, the card's lock
   held. Plan 9's putimage defers the close (`imagealloc.freechan`).
+- tiny-kernel: nothing to name. The kernel is core 0's alone (another
+  core's trap is handled as core 0's, `KScheduler.back`), one thread:
+  nothing is held while another runs. Its table says so.
 
 ### K6. What a system call takes, given back when it fails (done)
 
@@ -384,6 +398,15 @@ behind a test.
   and 125 are false: `Mmu.lookup` walks the tables without allocating
   (`walk ... false`), and kalloc's `on_empty` (K5's chain) is reached
   only because the rules follow no boolean. bugs/ix.md has the bug.
+- tiny-kernel (2026-12-07): its errors `Bad`, `No_room`, `Disk_full`,
+  answered by `KCalls.call`; no guard: what leaves the scheduler's loop
+  (`KScheduler.schedule`, the toplevel's last call) stops the machine,
+  the table's new `stops_machine(F)`. A call that waits is retried by
+  the scheduler, out of the call's try: its attempt's error would be
+  one. No report (read: with_room's, dial's and
+  listen's attempts catch Bad themselves; the others not read). analyzers/tests/exn/kernel_stops, an attempt that does
+  not, reported at the scheduler's retry; a root's call of itself (the
+  loop's recursion) not said again.
 - check.sh's -exn comparison had compared none of a program whose line
   had changed (the gone line's program taken for a file of a program
   not built): fixed, and the recording renewed with that.

@@ -21,6 +21,10 @@
 %                       a user's asking: a pipe's two ends
 %   interrupt_entry(G)  G runs the devices' interrupts (Main.devices)
 %   sleeps(G)           G puts the running process to sleep (Proc.sleep)
+%   own_context(G)      G runs a process's trap for that process, not
+%                       its caller's region: tiny-kernel's
+%                       KScheduler.back, another core's trap, which the
+%                       interrupt hands over
 %   holds_lock(G)       G q f runs f with the lock q held (with_qlock)
 %   dispatch(G)         G returns a device of the kernel's table, any to
 %                       the call graph (Dev.find)
@@ -240,7 +244,10 @@ region_call(R, J, C) :-
 region_given(R, G, K, C) :-
   region_reach(R, F), in_function(I, F), target(I, G), argument(I, K, V),
   pts(V, C).
-region_reach(R, G) :- region_call(R, _, G).
+% (own_context: neither G nor its curried stages, back k p's)
+stage(G, G) :- own_context(G).
+own_stage(G) :- stage(G, P), own_context(P).
+region_reach(R, G) :- region_call(R, _, G), \+ own_stage(G).
 asleep(I, F, G) :-
   region_call(interrupt, I, G), sleeper(G), in_function(I, F).
 

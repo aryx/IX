@@ -7,10 +7,13 @@
 %                       (Main.timed: Main.guard's, Machine.panic)
 %   answers_error(G)    G's try turns the kernel's error into the system
 %                       call's answer (Syscall.syscall: -1, errstr)
+%   stops_machine(F)    what leaves F stops the machine (tiny-kernel's
+%                       KScheduler.schedule, its toplevel's last call)
 %   kernel_error(E)     the kernel's error (Errors.Error)
 % and says:
 %   kernel_escape(S, F, E)  the call or raise S of F, a function given to
-%                         a panics_on or an answers_error, may let the
+%                         a panics_on, an answers_error or a
+%                         stops_machine, may let the
 %                         kernel's error E out of F: the machine stops
 %
 %     let resolved =                                (4436f60d^,
@@ -24,7 +27,8 @@
 % Sites, not raises: the raises exceptions.dl walks back to are every
 % device's (a close through Dev.find is any device's), the site says
 % which of the kernel's calls is unguarded. A call of an answers_error
-% function from a panics_on's is said there, not twice. The kernel's
+% function from a panics_on's is said there, not twice; a stops_machine's
+% call of itself (the scheduler's loop) the same. The kernel's
 % error alone: Failure, Not_found are the library's partial functions
 % (List.nth, Hashtbl.find), each behind a test or an invariant that no
 % rule here follows (31 reports, none true, on mini-9pi).
@@ -39,7 +43,9 @@ panic_entry(L) :-
   function(L).
 escape_root(F) :- panic_entry(F).
 escape_root(F) :- estage(F, P), answers_error(P).
+escape_root(F) :- stops_machine(F).
 answered(S) :- target(S, G), estage(G, P), answers_error(P).
+answered(S) :- target(S, G), stops_machine(G).
 
 kernel_escape(S, F, E) :-
   escape_root(F), out(S, F, _, _, E), kernel_error(E), \+ answered(S).

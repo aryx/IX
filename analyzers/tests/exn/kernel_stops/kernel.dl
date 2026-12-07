@@ -1,0 +1,8 @@
+% The kernel's table (bugs/kernel_exn.dl), for the test's two units, as
+% tiny/TinyKernel/kernel.dl's
+answers_error('Before.call').
+answers_error('After.call').
+stops_machine('Before.schedule').
+stops_machine('After.schedule').
+kernel_error('Before.Bad').
+kernel_error('After.Bad').

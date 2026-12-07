@@ -4,3 +4,4 @@ interrupt_entry('Before.clock').
 interrupt_entry('After.clock').
 sleeps('Before.sleep').
 sleeps('After.sleep').
+own_context('After.back').

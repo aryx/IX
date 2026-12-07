@@ -31,3 +31,26 @@ trusts_caller('KMemory.mem_store').
 trusts_caller('KMemory.mem_store_byte').
 trusts_caller('KMemory.mem_write').
 trusts_caller('KMemory.mem_blit').
+
+% an interrupt's (K4): KScheduler.interrupts, the devices' work. No
+% process sleeps in this kernel: a call that waits is tried again by
+% the scheduler (KCalls.block p, p Waiting); the interrupt's would make
+% the process it came in on wait for what it is not doing
+interrupt_entry('KScheduler.interrupts').
+sleeps('KCalls.block').
+% (another core's trap, handed over by the interrupt: the process's own
+% call, its block its own wait)
+own_context('KScheduler.back').
+
+% K5: no lock to name. The kernel is core 0's alone (the other cores
+% run processes, their traps handled as core 0's: KScheduler.back), one
+% thread: nothing is held while another runs
+
+% only the kernel's errors leave a system call (K7, bugs/kernel_exn.dl,
+% mini-analyze -exn): KCalls.call answers them (-1); what leaves the
+% scheduler's loop, TinyKernel's toplevel's last call, stops the machine
+answers_error('KCalls.call').
+stops_machine('KScheduler.schedule').
+kernel_error('KProcs.Bad').
+kernel_error('KMemory.No_room').
+kernel_error('KFS.Disk_full').

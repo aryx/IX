@@ -145,7 +145,8 @@ let rule_files (f : F.t) ~(c : bool) ~(ml : bool) : string list =
            @ if c then [ "raises" ] else [])
   | Exn ->
       [ "points_to/instructions.dl"; "points_to/andersen.dl";
-        "points_to/contexts.dl"; context; "exceptions.dl" ]
+        "points_to/contexts.dl"; context; "exceptions.dl";
+        "bugs/kernel_exn.dl" ]
   | Comments -> [ "comments.dl" ]
   | Bugs | Calls ->
       [ "points_to/instructions.dl"; "points_to/andersen.dl" ]
@@ -288,7 +289,10 @@ let analyze (caps : < F.caps; .. >) (f : F.t) : int =
            Ml_front.files []) in
   if f.analysis = Bugs then begin
     start_facts given f.start ml;
-    ssa_facts caps p f ml;
+    ssa_facts caps p f ml
+  end;
+  (* (-exn's too: a kernel's K7, bugs/kernel_exn.dl) *)
+  if f.analysis = Bugs || f.analysis = Exn then begin
     Hashtbl.iter
       (fun (u : string) (file : string) ->
         List.iter (fun (d : string) -> given "unit_dir" [ sym u; sym d ])

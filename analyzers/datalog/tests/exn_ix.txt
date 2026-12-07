@@ -60,9 +60,17 @@
 #     A unit's line no longer the same as another's is said apart
 #     (oberon's Edit, FileDir, System; rio's Rio)
 #   2026-11-25, ix's build as mini-ld links it (check.sh ix, its manifests): every program make ix builds, 140, not the 44 the mkfiles gave; programs named by their path (utilities/calc/dc/mini-dc, utilities_calc_dc before): 230 lines, the new ones not tried yet
+#   2026-12-07, a raise's way out with its contexts (exceptions.dl's
+#     from, out, inside): "raised in" lists shorter, none longer, the
+#     same exceptions escaping (mini-node's and netscape's Unix_error
+#     and Queue.Empty gone: Js_eval's, under another caller). A kernel's
+#     escape (bugs/kernel_exn.dl, K7): mini-9pi's 10 sites, read in
+#     plan_kernel_analyses.md. check.sh had compared none of a program
+#     with a line gone: 9 lines other commits changed, recorded unread.
+#     The programs this build has not (mini-play, lynx...) kept as were
 apps/files/files: Files.ml: the toplevel may let Failure escape, raised in Files.came_from, Playground_platform.run_app, Shape_render_software.rgb_of_color
 apps/files/open: Open.ml: the toplevel may let Failure escape, raised in Open.main
-apps/maps/mini-maps: Maps.ml: the toplevel may let Failure escape, raised in Cookie:fun at line 46, Http.body, Map_window.initial, Playground_platform.run_app, Shape_render_software.rgb_of_color, Tls12.handshake, Tls13.handle13, Url.parse_authority
+apps/maps/mini-maps: Maps.ml: the toplevel may let Failure escape, raised in Cookie:fun at line 48, Http.body, Map_window.initial, Playground_platform.run_app, Shape_render_software.rgb_of_color, Tls12.handshake, Tls13.handle13, Url.parse_authority
 apps/media/play/mini-play: Play.ml: the toplevel may let Failure escape, raised in length, Pitch_effect.factor, Play.main, Playground_platform.run_app, Shape_render_software.rgb_of_color, Y4m:fun at line 26
 apps/media/play/mini-play: Play.ml: the toplevel may let Not_found escape, raised in Abc:fun at line 258, walk, Mpeg_system:fun at line 63
 apps/media/play/mini-play: Play.ml: the toplevel may let Vorbis.End_of_packet escape
@@ -79,7 +87,7 @@ apps/page/pageview: Pageview.ml: the toplevel may let Zlib.Corrupt escape
 apps/pim/mini-maild: Maild.ml: the toplevel may let Failure escape, raised in Mail.date_to_string, fields, Maild.main
 apps/pim/mini-maild: Maild.ml: the toplevel may let Not_found escape, raised in Maild:fun at line 130
 apps/pim/mini-maild: Maild.ml: the toplevel may let Sys_error escape, raised in Maild.main
-apps/pim/mini-pim: Pim.ml: the toplevel may let Failure escape, raised in Calendar_window.color, Calendar_window:fun at line 487, Cookie:fun at line 48, Entities.reference, Html_tree.start_tag, Html_tree.top, Http.body, weekday, Items.user, Mail.date_to_string, fields, Mail_sync.saved_password, Mail_view:fun at line 179, Money.of_string, Money_window.update, Pim:fun at line 268, Pim.main, Pim_window.long_day, Playground_platform.run_app, Reconcile:fun at line 25, Shape_render_software.rgb_of_color, Smtp.done_with, Smtp.step, Tls12.handshake, Tls13.handle13, Url.parse_authority, Zone:fun at line 202
+apps/pim/mini-pim: Pim.ml: the toplevel may let Failure escape, raised in Calendar_window.color, Calendar_window:fun at line 508, Cookie:fun at line 48, Entities.reference, Html_tree.start_tag, Html_tree.top, Http.body, weekday, Items.user, Mail.date_to_string, fields, Mail_sync.saved_password, Mail_view:fun at line 179, Money.of_string, Money_window.update, Pim:fun at line 269, Pim.main, Pim_window.long_day, Playground_platform.run_app, Reconcile:fun at line 26, Shape_render_software.rgb_of_color, Smtp.done_with, Smtp.step, Tls12.handshake, Tls13.handle13, Url.parse_authority, Zone:fun at line 202
 apps/pim/mini-pim: Pim.ml: the toplevel may let Not_found escape, raised in name
 apps/pim/mini-pim: Pim.ml: the toplevel may let Sys_error escape, raised in Items.all
 assembler/mini-asm: Main.ml: the toplevel may let Division_by_zero escape
@@ -87,24 +95,19 @@ assembler/mini-asm: Main.ml: the toplevel may let Failure escape, raised in go, 
 assembler/mini-asm: Main.ml: the toplevel may let Not_found escape, raised in Parser_asm.unary
 browsers/engine/tests/boxes: Boxes.ml: the toplevel may let Failure escape, raised in Box_layout.picture_src, init, escape, number, pick, Entities.reference, Html_tree.start_tag, Html_tree.top
 browsers/engine/tests/boxes: Computed.ml: the toplevel may let Failure escape, raised in escape, number
-browsers/javascript/mini-node: Main.ml: the toplevel may let Failure escape, raised in CLI.main, Js_ast:fun at line 101, Js_ast:fun at line 107, Js_builtins:fun at line 110, Js_builtins:fun at line 263, Js_compile:fun at line 372, Js_eval:fun at line 1120, Js_eval:fun at line 704, Js_eval:fun at line 952, number, text
+browsers/javascript/mini-node: Main.ml: the toplevel may let Failure escape, raised in CLI.main, Js_ast:fun at line 101, Js_ast:fun at line 107, Js_builtins:fun at line 110, Js_builtins:fun at line 263, Js_eval:fun at line 1120, number, text
 browsers/javascript/mini-node: Main.ml: the toplevel may let Js_eval.Short_circuit escape
 browsers/javascript/mini-node: Main.ml: the toplevel may let Js_regexp.Bad escape
 browsers/javascript/mini-node: Main.ml: the toplevel may let Js_value.Throw escape
-browsers/javascript/mini-node: Main.ml: the toplevel may let Not_found escape, raised in Js_ast.number_to_string, Js_builtins:fun at line 710, Js_compile:fun at line 372, Js_eval:fun at line 704, Js_eval:fun at line 952
-browsers/javascript/mini-node: Main.ml: the toplevel may let Unix.Unix_error escape, raised in Js_compile:fun at line 372, Js_eval:fun at line 704, Js_eval:fun at line 952
+browsers/javascript/mini-node: Main.ml: the toplevel may let Not_found escape, raised in Js_ast.number_to_string, Js_builtins:fun at line 710
 browsers/lynx/mini-lynx: Lynx.ml: the toplevel may let Failure escape, raised in Cookie:fun at line 46, Entities.reference, Html_tree.start_tag, Html_tree.top, Http.body, Lynx.step, Lynx.main, loop, Tls12.handshake, Tls13.handle13, Url.parse_authority
 browsers/lynx/mini-lynx: Lynx.ml: the toplevel may let Sys_error escape, raised in Lynx.open_
 browsers/netscape/netscape: Computed.ml: the toplevel may let Failure escape, raised in escape, number
-browsers/netscape/netscape: Netscape.ml: the toplevel may let End_of_file escape, raised in Netscape.collected
-browsers/netscape/netscape: Netscape.ml: the toplevel may let Failure escape, raised in Box_layout.picture_src, Browser_profile.of_string, Cookie:fun at line 46, escape, number, pick, Entities.reference, Html_tree.start_tag, Html_tree.top, Js_ast:fun at line 101, Js_ast:fun at line 107, Js_builtins:fun at line 110, Js_builtins:fun at line 263, Js_compile:fun at line 372, Js_eval:fun at line 1120, Js_eval:fun at line 704, Js_eval:fun at line 952, text, Script_host:fun at line 258, Url.parse_authority
+browsers/netscape/netscape: Netscape.ml: the toplevel may let Failure escape, raised in Browser_profile.of_string, Entities.reference, Html_tree.start_tag, Html_tree.top
 browsers/netscape/netscape: Netscape.ml: the toplevel may let Js_eval.Short_circuit escape
 browsers/netscape/netscape: Netscape.ml: the toplevel may let Js_regexp.Bad escape
 browsers/netscape/netscape: Netscape.ml: the toplevel may let Js_value.Throw escape
-browsers/netscape/netscape: Netscape.ml: the toplevel may let Not_found escape, raised in Js_ast.number_to_string, Js_builtins:fun at line 710, Js_compile:fun at line 372, Js_eval:fun at line 704, Js_eval:fun at line 952, Netscape.collected, Script_element.get, Script_host.set, Script_host.url_object, Script_window:fun at line 66
-browsers/netscape/netscape: Netscape.ml: the toplevel may let Queue.Empty escape, raised in Js_compile:fun at line 372, Js_eval:fun at line 704, Js_eval:fun at line 952, Netscape.collected
-browsers/netscape/netscape: Netscape.ml: the toplevel may let Sys_error escape, raised in Netscape.collected, Tab.fetch_any
-browsers/netscape/netscape: Netscape.ml: the toplevel may let Unix.Unix_error escape, raised in Js_compile:fun at line 372, Js_eval:fun at line 704, Js_eval:fun at line 952, Netscape.collected
+browsers/netscape/netscape: Netscape.ml: the toplevel may let Not_found escape, raised in Js_ast.number_to_string, Netscape.collected, Script_element.get, Script_host.set, Script_host.url_object
 builder/mini-mk: Main.ml: the toplevel may let Failure escape, raised in CLI.run
 builder/mini-mk: Main.ml: the toplevel may let Not_found escape, raised in lookup, check, Outofdate.arc
 builder/mini-mk: Main.ml: the toplevel may let Sys_error escape, raised in CLI.path
@@ -113,7 +116,7 @@ database/mini-chidb: Main.ml: the toplevel may let Failure escape, raised in CLI
 database/mini-chidb: Main.ml: the toplevel may let Not_found escape, raised in Codegen:fun at line 33, Shell.usage
 database/mini-chidb: Main.ml: the toplevel may let Pager.Bad_page escape
 database/mini-chidb: Main.ml: the toplevel may let Record.Invalid_type escape
-debuggers/acid/mini-acid: Main.ml: the toplevel may let Failure escape, raised in CLI.main, unwind, Eval:fun at line 390, Lexer.integer, Lexer.token, hex
+debuggers/acid/mini-acid: Main.ml: the toplevel may let Failure escape, raised in CLI.main, unwind, Lexer.integer, Lexer.token, hex
 debuggers/where/mini-where: Where.ml: the toplevel may let Failure escape, raised in Where.main
 editors/drscheme/drscheme: DrScheme.ml: the toplevel may let Not_found escape, raised in Scheme_prims.apply
 editors/ed/mini-ed: Main.ml: the toplevel may let Failure escape, raised in CLI.main
@@ -145,14 +148,24 @@ generators/yacc/mini-yacc: Main.ml: the toplevel may let Failure escape, raised 
 generators/yacc/mini-yacc: Main.ml: the toplevel may let Not_found escape, raised in Lalr:fun at line 139, Lalr.make, Output:fun at line 18
 kernels/9pi/devices/storage/user/fdisk/mini-fdisk: Fdisk.ml: the toplevel may let Failure escape, raised in Fdisk.main
 kernels/9pi/filesystems/user/dossrv/mini-dossrv: Dossrv.ml: the toplevel may let Failure escape, raised in Dossrv.main
+kernels/9pi/kernel8.img: Main.ml:100: escape: Errors.Error may leave Main:fun at line 92 here, the kernel's error: the machine stops
+kernels/9pi/kernel8.img: Main.ml:124: escape: Errors.Error may leave Main:fun at line 109 here, the kernel's error: the machine stops
+kernels/9pi/kernel8.img: Main.ml:125: escape: Errors.Error may leave Main:fun at line 109 here, the kernel's error: the machine stops
+kernels/9pi/kernel8.img: Main.ml:129: escape: Errors.Error may leave Main:fun at line 109 here, the kernel's error: the machine stops
+kernels/9pi/kernel8.img: Main.ml:146: escape: Errors.Error may leave Main:fun at line 109 here, the kernel's error: the machine stops
+kernels/9pi/kernel8.img: Main.ml:147: escape: Errors.Error may leave Main:fun at line 109 here, the kernel's error: the machine stops
+kernels/9pi/kernel8.img: Main.ml:149: escape: Errors.Error may leave Main:fun at line 109 here, the kernel's error: the machine stops
+kernels/9pi/kernel8.img: Main.ml:98: escape: Errors.Error may leave Main:fun at line 92 here, the kernel's error: the machine stops
 kernels/9pi/kernel8.img: Main.ml: the toplevel may let Errors.Error escape
-kernels/9pi/kernel8.img: Main.ml: the toplevel may let Failure escape, raised in Devarch:fun at line 88, Devcons.kbd_message, Devcons.name_of, Devdraw.close, Devdraw:fun at line 820, Devip.proto, Devmnt.dirs, wait, Devproc.name_of, Devroot.init, files, Devsys.name_of, arg, Emmc.bio_, Emmc.bio, Hid.typed, Ip.parse, Kchan.parent, Kdos.fat_of, Kfs.fs_of, Kfs.failing, find, Memfont.default, go, Proc.with_qlock, Swconsole.putbyte
-kernels/9pi/kernel8.img: Main.ml: the toplevel may let Not_found escape, raised in go, Devmnt.dirs, wait, Devroot:fun at line 71, Fault.make, Kdos:fun at line 128, Kdos:fun at line 89, Kfs.failing, bytes, Proc.with_qlock, Tcp.listen
-kernels/9pi/kernel8.img: Main.ml: the toplevel may let Queue.Empty escape, raised in Devmnt.dirs, wait, Kfs.failing, Proc.with_qlock
+kernels/9pi/kernel8.img: Main.ml: the toplevel may let Failure escape, raised in Devarch:fun at line 88, Devcons.kbd_message, Devcons.name_of, Devdraw.close, Devdraw:fun at line 820, Devip.proto, wait, Devproc.name_of, Devroot.init, files, Devsys.name_of, arg, Emmc.bio_, Emmc.bio, Fault.dup, Hid.typed, Ip.parse, Kchan.parent, Kdos.fat_of, Kfs.fs_of, Kfs.failing, find, Memfont.default, go, Proc.with_qlock, Swconsole.putbyte
+kernels/9pi/kernel8.img: Main.ml: the toplevel may let Not_found escape, raised in wait, Devroot:fun at line 71, Fault.make, Fault.own, Fault:fun at line 332, Fault.dup, Kdos:fun at line 128, Kdos:fun at line 89, go, Kfs.failing, bytes, Proc.with_qlock, Tcp.listen
+kernels/9pi/kernel8.img: Main.ml: the toplevel may let Queue.Empty escape, raised in wait, Fault.dup, Kfs.failing, Proc.with_qlock
+kernels/9pi/kernel8.img: Syscall.ml:225: escape: Errors.Error may leave Syscall.syscall here, the kernel's error: the machine stops
+kernels/9pi/kernel8.img: Syscall.ml:226: escape: Errors.Error may leave Syscall.syscall here, the kernel's error: the machine stops
 kernels/9pi/tests/hello/hello: Hello.ml: the toplevel may let Failure escape, raised in init
 kernels/9pi/tests/hog/hog: Hog.ml: the toplevel may let Failure escape, raised in init
-kernels/oberon/kernel8.img: Edit.ml: the toplevel may let Failure escape, raised in MenuViewers.menu, MenuViewers.main, TextFrames.extend, width, Texts.scan, after
 kernels/oberon/kernel8.img: FileDir.ml: the toplevel may let Failure escape, raised in read
+kernels/oberon/kernel8.img: Main.ml: the toplevel may let Failure escape, raised in MenuViewers.menu, MenuViewers.main, TextFrames.extend, width, Texts.scan, after
 kernels/oberon/kernel8.img: Main.ml: the toplevel may let Not_found escape, raised in runs, Viewers.track_of
 kernels/oberon/kernel8.img: Oberon.ml: the toplevel may let Not_found escape, raised in runs
 kernels/oberon/kernel8.img: System.ml: the toplevel may let Failure escape, raised in MenuViewers.menu, MenuViewers.main, TextFrames.extend, width, Texts.scan, Viewers.locate, Viewers.filler, after
@@ -180,9 +193,9 @@ kernels/tools/mini-mkbootdir: Mkbootdir.ml: the toplevel may let Failure escape,
 kernels/tools/mini-mkcard: Mkcard.ml: the toplevel may let Failure escape, raised in options, Mkcard.main
 kernels/tools/mini-mkfs: Mkfs.ml: the toplevel may let Failure escape, raised in options, Mkfs.main
 languages/c/mini-cc: Main.ml: the toplevel may let Division_by_zero escape
-languages/c/mini-cc: Main.ml: the toplevel may let Failure escape, raised in CLI.main, Cgen.doswit, Emit:fun at line 205, value, Emit.p, pop, moves, machine, Writer.set_body, Writer.max_stack
+languages/c/mini-cc: Main.ml: the toplevel may let Failure escape, raised in CLI.main, Emit:fun at line 205, value, Writer.set_body, Writer.max_stack
 languages/c/mini-cc: Main.ml: the toplevel may let Il.Bad_il escape
-languages/c/mini-cc: Main.ml: the toplevel may let Not_found escape, raised in Alloc.def, Alloc.is_float, loc, Alloc:fun at line 179, Alloc:fun at line 59, Check.evconst, at, Cil_types.ptr_class, Com64.com64, operand, Opti:fun at line 287, Opti:fun at line 289, ty, var_ty, Ssa_build:fun at line 154, find, Ssa_build:fun at line 204, Ssa_build:fun at line 178, Ssa_build:fun at line 369, Ssa_build:fun at line 378, before, Ssa_build:fun at line 427, Ssa_build:fun at line 434, Ssa_build:fun at line 499, reads, fold, Ssa_build:fun at line 570, Ssa_gen:fun at line 328, def, Tree_helpers.ty, Tree_helpers.tname, Tree_helpers.arith_tab, Tree_helpers.binop_name, Tree_helpers.unop_name
+languages/c/mini-cc: Main.ml: the toplevel may let Not_found escape, raised in Check.evconst, at, Cil_types.ptr_class, Com64.com64, operand, Tree_helpers.ty, Tree_helpers.tname, Tree_helpers.arith_tab, Tree_helpers.binop_name, Tree_helpers.unop_name
 languages/c/mini-cc: Main.ml: the toplevel may let Tree_helpers.Error escape
 languages/datalog/mini-datalog: Main.ml: the toplevel may let Il.Bad_il escape
 languages/datalog/mini-datalog: Main.ml: the toplevel may let Not_found escape, raised in at, Datalog:fun at line 182, safe, Datalog_eval.pool_run, text
@@ -193,7 +206,7 @@ languages/dotnet/mini-dotnet: Main.ml: the toplevel may let Division_by_zero esc
 languages/dotnet/mini-dotnet: Main.ml: the toplevel may let Il.Bad_il escape
 languages/dotnet/mini-dotnet: Main.ml: the toplevel may let Jit.Refused escape
 languages/dotnet/mini-dotnet: Main.ml: the toplevel may let Link.Error escape
-languages/dotnet/mini-dotnet: Main.ml: the toplevel may let Not_found escape, raised in go, Jit:fun at line 663, Jit:fun at line 1188, Jit:fun at line 1185, Jit.symbol_of, Jit.instance_code, Jit.method_text, Jit_run:fun at line 137, Jit_run:fun at line 24, cell, Jit_run:fun at line 242, Jit_run:fun at line 245, Jit_run:fun at line 37, Link:fun at line 342, Machine:fun at line 228, Machine.call_method, Machine:fun at line 649, Parser_asm.unary, Types.extra
+languages/dotnet/mini-dotnet: Main.ml: the toplevel may let Not_found escape, raised in go, Jit:fun at line 663, Jit:fun at line 1188, Jit:fun at line 1185, Jit.symbol_of, Jit.instance_code, Jit.method_text, Jit_run:fun at line 137, Jit_run:fun at line 24, cell, Jit_run:fun at line 242, Jit_run:fun at line 245, Jit_run:fun at line 37, Link:fun at line 292, Machine.call_method, Machine:fun at line 649, Parser_asm.unary, Types.extra
 languages/dotnet/mini-dotnet: Main.ml: the toplevel may let Parser_asm.Error escape
 languages/dotnet/mini-dotnet: Main.ml: the toplevel may let Signature.Bad escape
 languages/dotnet/mini-dotnet: Main.ml: the toplevel may let Types.Load_error escape
@@ -201,9 +214,9 @@ languages/dotnet/mini-dotnet: Main.ml: the toplevel may let Value.Thrown escape
 languages/dotnet/mini-dotnet: Main.ml: the toplevel may let Verifier.Bad escape
 languages/forth/mini-forth: Main.ml: the toplevel may let Forth.Error escape
 languages/ml/mini-ml: Main.ml: the toplevel may let Division_by_zero escape
-languages/ml/mini-ml: Main.ml: the toplevel may let Failure escape, raised in n, Bits:fun at line 94, CLI:fun at line 533, Emit:fun at line 978, vreg, freg, Il_exprs.expr, Il_exprs:fun at line 624, Il_functions.level, Il_functions:fun at line 211, Il_patterns.pattern, Il_prims:fun at line 72, Il_printf.compile, Il_types.field_tok, go, Lexer_asm:fun at line 52, Lower.app, Lower:fun at line 1089, Lower:fun at line 1101, Lower:fun at line 1109, Lower.float_block, Lower.boxed_int_block, part, lines, Pp.bits_clause, Pp.directive_at, Resolve.add_instance, Resolve:fun at line 305, Resolve.label, Resolve.inline_label, Resolve.expr, Resolve:fun at line 958, Writer.set_body, Writer.max_stack
+languages/ml/mini-ml: Main.ml: the toplevel may let Failure escape, raised in n, Bits:fun at line 94, CLI:fun at line 642, Il_exprs.expr, Il_exprs:fun at line 624, Il_functions.level, Il_functions:fun at line 211, Il_patterns.pattern, Il_prims:fun at line 72, Il_printf.compile, Il_types.field_tok, go, Lexer_asm:fun at line 52, lines, Pp.bits_clause, Pp.viewer, Pp.directive_at, Resolve.add_instance, Resolve:fun at line 305, Resolve.label, Resolve.inline_label, Resolve.expr, Resolve:fun at line 958, Writer.set_body, Writer.max_stack
 languages/ml/mini-ml: Main.ml: the toplevel may let Il.Bad_il escape
-languages/ml/mini-ml: Main.ml: the toplevel may let Not_found escape, raised in body_ok, Alloc:fun at line 156, Alloc:fun at line 188, Alloc.def, Alloc:fun at line 83, CLI:fun at line 567, def, Emit:fun at line 982, Emit:fun at line 1211, src, rsrc, Emit:fun at line 858, Emit:fun at line 877, fused, small, Gas:fun at line 152, Gen:fun at line 210, at, Il_exprs.expr, Il_exprs.tail_expr, Il_exprs:fun at line 745, Il_types.cts, Il_types.constant, Il_types.case, Il_types.exn, Il_types:fun at line 774, Il_types.instance_tok, Licm:fun at line 67, Lower:fun at line 1233, Lower:fun at line 213, Lower.prim, Lower.app, alias, var, Parser_asm.unary, expr, Resolve.label, Resolve.cons_in, Resolve:fun at line 565, Resolve.rename, Ssa_build:fun at line 275, Ssa_build:fun at line 279, before, Ssa_build:fun at line 317, Ssa_build:fun at line 323, Ssa_build:fun at line 392, slot, Ssa_build:fun at line 431, Ssa_build:fun at line 445, Ssa_build:fun at line 477, Typing:fun at line 640, Typing:fun at line 645, Typing:fun at line 665, Typing:fun at line 722, Unbox:fun at line 207, Unbox:fun at line 215, Unbox:fun at line 218, operand, rule, Zero_alloc:fun at line 53
+languages/ml/mini-ml: Main.ml: the toplevel may let Not_found escape, raised in body_ok, Alloc:fun at line 156, Alloc:fun at line 188, Alloc.def, Alloc:fun at line 83, CLI:fun at line 685, def, Emit:fun at line 982, Emit:fun at line 1211, src, rsrc, Emit:fun at line 858, Emit:fun at line 877, fused, small, Gas:fun at line 152, Gen:fun at line 210, at, Il_exprs.expr, Il_exprs.tail_expr, Il_exprs:fun at line 745, Il_types.cts, Il_types.constant, Il_types.case, Il_types.exn, Il_types:fun at line 774, Il_types.instance_tok, Licm:fun at line 67, Lower:fun at line 1234, Lower:fun at line 214, Lower.prim, Lower.app, alias, var, Parser_asm.unary, expr, Resolve.label, Resolve.cons_in, Resolve:fun at line 565, Resolve.rename, Ssa_build:fun at line 275, Ssa_build:fun at line 279, before, Ssa_build:fun at line 317, Ssa_build:fun at line 323, Ssa_build:fun at line 392, slot, Ssa_build:fun at line 431, Ssa_build:fun at line 445, Ssa_build:fun at line 477, Typing:fun at line 640, Typing:fun at line 645, Typing:fun at line 665, Typing:fun at line 726, Unbox:fun at line 207, Unbox:fun at line 215, Unbox:fun at line 218, operand, rule, Zero_alloc:fun at line 53
 languages/ml/mini-ml: Main.ml: the toplevel may let Parser_asm.Error escape
 languages/ml/mini-ml: Main.ml: the toplevel may let Pp.Error escape
 languages/ml/mini-ml: Main.ml: the toplevel may let Resolve.Error escape
@@ -252,10 +265,9 @@ lib_gui/examples/guiwidgets: GuiWidgets.ml: the toplevel may let Failure escape,
 lib_gui/examples/guiwidgets: GuiWidgets.ml: the toplevel may let Not_found escape, raised in box, GuiWidgets.view
 linker/mini-ld: Main.ml: the toplevel may let Division_by_zero escape
 linker/mini-ld: Main.ml: the toplevel may let Failure escape, raised in args, CLI.main
-linker/mini-ld: Main.ml: the toplevel may let Not_found escape, raised in Link:fun at line 342
+linker/mini-ld: Main.ml: the toplevel may let Not_found escape, raised in Link:fun at line 292
 linker/tools/mini-ar: Ar.ml: the toplevel may let Failure escape, raised in Ar.main
 linker/tools/mini-nm: Nm.ml: the toplevel may let Failure escape, raised in Nm.main
-linker/tools/mini-nm: Nm.ml: the toplevel may let Link.Error escape
 machine/mini-5i: Main.ml: the toplevel may let Division_by_zero escape
 machine/mini-5i: Main.ml: the toplevel may let Failure escape, raised in CLI.main, Cpu.run32
 machine/mini-5i: Main.ml: the toplevel may let Memory.Fault escape
@@ -273,15 +285,15 @@ profilers/misc/mini-prof: Prof.ml: the toplevel may let Not_found escape, raised
 profilers/misc/mini-stats: Stats.ml: the toplevel may let Failure escape, raised in num
 shell/mini-rc: Main.ml: the toplevel may let Failure escape, raised in CLI.run, Parser.next, go, Process.exec, num, Word.expand, Word.value
 shell/mini-rc: Main.ml: the toplevel may let Sys_error escape, raised in Process:fun at line 25
-tiny/tiny-build: TinyBuildSystem.ml: the toplevel may let Not_found escape, raised in TinyBuildSystem:fun at line 490
+tiny/tiny-build: TinyBuildSystem.ml: the toplevel may let Not_found escape, raised in TinyBuildSystem:fun at line 601
 tiny/tiny-cc: TinyC.ml: the toplevel may let Division_by_zero escape
 tiny/tiny-cc: TinyC.ml: the toplevel may let Not_found escape, raised in emit, go, Parser.assign_expr, loop, Parser.primary, Tree.binop_name
 tiny/tiny-cc: Types.ml: the toplevel may let Failure escape, raised in init
 tiny/tiny-db: TinyDatabase.ml: the toplevel may let Common.Error escape
 tiny/tiny-db: TinyDatabase.ml: the toplevel may let Not_found escape, raised in loop, comparison, TinyDatabase.show_access, TinyDatabase.rows, TinyDatabase:fun at line 636
-tiny/tiny-ml: TinyML.ml: the toplevel may let Not_found escape, raised in Compile.prim, Machine.instruction, TinyML:fun at line 188, Types:fun at line 386
-tiny/tiny-shell: TinyShell.ml: the toplevel may let Not_found escape, raised in TinyShell.protect, TinyShell.run, TinyShell:fun at line 687
-tiny/tiny-shell: TinyShell.ml: the toplevel may let Unix.Unix_error escape, raised in TinyShell.protect, TinyShell.with_fds, TinyShell.run
+tiny/tiny-ml: TinyML.ml: the toplevel may let Not_found escape, raised in Compile.prim, Machine.instruction, TinyML:fun at line 188, Types:fun at line 392
+tiny/tiny-shell: TinyShell.ml: the toplevel may let Not_found escape, raised in TinyShell.pipeline, TinyShell:fun at line 819
+tiny/tiny-shell: TinyShell.ml: the toplevel may let TinyShell.Interrupted escape
 tiny/tiny-vcs: TinyVCS.ml: the toplevel may let Not_found escape, raised in TinyVCS.copy
 typesetting/man/mini-man: Main.ml: the toplevel may let Failure escape, raised in command_block, Latex.run_pushed, finish, Main.main, Noweb.chunk, go
 typesetting/man/mini-man: Main.ml: the toplevel may let Not_found escape, raised in Latex.command
@@ -351,11 +363,11 @@ utilities/time/mini-cal: Cal.ml: the toplevel may let Failure escape, raised in 
 utilities/time/mini-date: Date.ml: the toplevel may let Failure escape, raised in Date.main
 version_control/mini-diff: Diffmain.ml: the toplevel may let Failure escape, raised in Difftool.diff_main
 version_control/mini-git: Main.ml: the toplevel may let Delta.Corrupt escape
-version_control/mini-git: Main.ml: the toplevel may let Failure escape, raised in Commands:fun at line 121, Commands.cleanmsg, Commands.commit, Commands:fun at line 201, Commands.proto_die, Fs.ctl, Log.show, treeify, Sha1:fun at line 79
+version_control/mini-git: Main.ml: the toplevel may let Failure escape, raised in Commands:fun at line 124, Commands.cleanmsg, Commands.commit, Commands:fun at line 204, Commands.proto_die, Fs.ctl, Log.show, treeify, Sha1:fun at line 79
 version_control/mini-git: Main.ml: the toplevel may let Not_found escape, raised in Commands.proto_die
 version_control/mini-git: Main.ml: the toplevel may let Proto.Error escape
 version_control/mini-git: Main.ml: the toplevel may let Serve.Fatal escape
-version_control/mini-git: Main.ml: the toplevel may let Sys_error escape, raised in Commands.commit, Commands:fun at line 36, Commands:fun at line 397, Commands:fun at line 402, Commands:fun at line 44, Commands.repack, Commands:fun at line 520, Commands.proto_die, Commands.clone, Fs.branch, Loose.all, Loose:fun at line 42, Proto.connect, Refs:fun at line 53
+version_control/mini-git: Main.ml: the toplevel may let Sys_error escape, raised in Commands.commit, Commands:fun at line 39, Commands:fun at line 400, Commands:fun at line 405, Commands:fun at line 47, Commands.repack, Commands:fun at line 523, Commands.proto_die, Commands.clone, Fs.branch, Loose.all, Loose:fun at line 42, Proto.connect, Refs:fun at line 53
 version_control/mini-git: Main.ml: the toplevel may let Unix.Unix_error escape, raised in Commands.proto_die
 version_control/mini-git: Main.ml: the toplevel may let Zlib.Corrupt escape
 version_control/mini-merge3: Merge3main.ml: the toplevel may let Failure escape, raised in Difftool.merge3_main

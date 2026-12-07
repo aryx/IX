@@ -22,7 +22,7 @@ rules say nothing of any other program.** The first two, K1 and K2,
 come from the bugs of 170fb02f and 70eac651 (the same day) and are
 done first.
 
-**Status: done (2026-12-06), K7 left: its rework below.** K0 and K1 done: `bugs/kernel.dl`,
+**Status: done (2026-12-07).** K0 and K1 done: `bugs/kernel.dl`,
 the two kernels' tables, the history test of 170fb02f; on today's
 kernels 5 reports, read below (one a hole, reproduced: KFS's file
 offset). K2 done (2026-12-06): no report on today's kernels, a
@@ -31,8 +31,10 @@ known gap). K4 done: one true report, the clock's interrupt answering
 ARP over USB, which may sleep (bugs/ix.md). K5 done: a possible
 deadlock, a 9P channel closed under the card's lock (bugs/ix.md). K6
 done: channels left by a failed open, exec or pipe (bugs/ix.md). K7
-tried, not kept: 31 reports, none true (below). Left: K7 with contexts;
-tiny-kernel's tables for K4 and K5.
+done (2026-12-07), its first try not kept (31 reports, none true), then
+with contexts under -exn: 10 sites, 8 true, a process ended while a
+device's close fails stopping the machine (bugs/ix.md). Left:
+tiny-kernel's tables for K4, K5 and K7.
 
 ## Why a kernel is different
 
@@ -319,9 +321,9 @@ false reports).
   does not ask of (syspipe's `d`, harmless, never opened; syschdir's
   channel when the walk is not to a directory).
 
-### K7. Only the kernel's error leaves a system call (tried, not kept)
+### K7. Only the kernel's error leaves a system call
 
-Tried 2026-12-06: exceptions.dl's `escapes` from `Syscall.syscall`
+First tried 2026-12-06: exceptions.dl's `escapes` from `Syscall.syscall`
 (its try turns `Errors.Error` into -1; anything else reaches
 `Main.guard`, a panic), walked back to the raises (`from`, the
 dispatcher a leaf of its kind). Not kept: nothing true found, 31 false
@@ -348,6 +350,43 @@ reports.
   is bugs/ix.md's page fault with no page left (2026-10-10:
   `Error enovmem` out of `Main.fault`, the panic), through the fault's
   entry, not a system call's.
+
+Done 2026-12-07, as that said: `bugs/kernel_exn.dl`, run by -exn (its
+call graph with contexts, call1_rec.dl) after exceptions.dl, the
+kernel's table saying `panics_on('Main.timed')` (what is given to it
+runs under guard), `answers_error('Syscall.syscall')`,
+`kernel_error('Errors.Error')`. What it reports is a site, not a
+raise: each call or raise of a function given to `timed` (the trap's,
+the interrupt's, the fault's) or of `Syscall.syscall` that may let
+the kernel's error out. The raises are too many to say (every
+device's, a close through `Dev.find` is any device's); the site is
+the kernel's call left without a handler. Only the kernel's error:
+Failure and Not_found are the first try's 31, partial functions
+behind a test.
+
+- exceptions.dl's way back from an escape to its raises (`from`,
+  `out`, `inside`) keeps the contexts (call1_rec's), as `at` and
+  `escapes` did: the sweeps' "raised in" lists shorter, none longer
+  (exn_ix.txt's note). The sites per entry: 20 without contexts, 13
+  with them, Main.devices's seven to two.
+- The history case: analyzers/tests/exn/4436f60d (the page refused,
+  `Error` out of the fault's function to guard), found at its call,
+  its fix not; analyzers/tests/exn/kernel_escape, the exits case below.
+- On mini-9pi, 10 sites. Syscall.ml:225 and 226, after the call's try
+  (`noted`, `notify`), and Main.ml:100, 129, 146, 147, 149 (the
+  interrupt's and the fault's `notify` and `trap`) are one bug: a note
+  ends the process, `Sysproc.exits` closes its files, `Kchan.close`
+  calls the device's close with no handler, and Devip's TCP close sends
+  its FIN over USB, which may raise `eio` (or `eintr`). Plan 9's
+  `cclose` drops a device's close's error (`if(!waserror())`).
+  Main.ml:98, `devices` in the interrupt: ARP's answers and TCP's
+  retransmissions, sent from the clock, the same USB error. Main.ml:124
+  and 125 are false: `Mmu.lookup` walks the tables without allocating
+  (`walk ... false`), and kalloc's `on_empty` (K5's chain) is reached
+  only because the rules follow no boolean. bugs/ix.md has the bug.
+- check.sh's -exn comparison had compared none of a program whose line
+  had changed (the gone line's program taken for a file of a program
+  not built): fixed, and the recording renewed with that.
 
 ## How each is checked
 

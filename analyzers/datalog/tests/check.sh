@@ -84,8 +84,10 @@ if [ $system = ix ]; then
     esac
   done > $W/unknown
   # (and then a line it does not give, of a file a program it has not
-  # reported on, lib_graphics' Display, one program's of the whole)
-  if [ -s $W/unknown ]; then
+  # reported on, lib_graphics' Display, one program's of the whole; not
+  # -exn's: its line's first word is the program, every one known above,
+  # and a changed line made its whole program unknown, not compared)
+  if [ -s $W/unknown ] && [ $flag != -exn ]; then
     bare_line < $out | sort -u > $W/now
     grep -v '^#' $expected | bare_line | sort -u | comm -23 - $W/now |
       sed 's/: .*//; s/:[0-9]*$//' >> $W/unknown

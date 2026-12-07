@@ -1,0 +1,6 @@
+% The kernel's table (bugs/kernel_exn.dl), as kernels/9pi/kernel.dl's:
+% guard runs the fault under its panic
+panics_on('Before.guard').
+panics_on('After.guard').
+kernel_error('Before.Error').
+kernel_error('After.Error').

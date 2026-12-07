@@ -25,11 +25,13 @@ dead_lines() {
 # toplevels each saying the same. The sites name files by their base
 # name: lib_core's are its files' names. Invalid_argument always left
 # out: every string's and array's index is one of its sites. (old: such
-# an exception always left out, the program's own raises with it)
+# an exception always left out, the program's own raises with it) A
+# kernel's escape (bugs/kernel_exn.dl, K7) kept as it is: a site each.
 exn_lines() { # [by]
-  grep 'the toplevel may let ' | awk -v by="${1:+1}" -v libs="$(find lib_core -name '*.ml' \
+  grep -e 'the toplevel may let ' -e ': escape: ' | awk -v by="${1:+1}" -v libs="$(find lib_core -name '*.ml' \
       -not -path '*/tests/*' -exec basename {} \; | sort -u | tr '\n' ' ')" '
     BEGIN { n = split(libs, l, " "); for (i = 1; i <= n; i++) lib[l[i]] = 1 }
+    index($0, ": escape: ") { print; next }
     { i = index($0, ", raised at ")
       head = i ? substr($0, 1, i - 1) : $0
       if (head ~ / let Invalid_argument escape$/) next

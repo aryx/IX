@@ -1,0 +1,45 @@
+% A kernel's K7 (docs/plans/done/plan_kernel_analyses.md): only the
+% kernel's error leaves a system call. mini-analyze -exn's, after
+% exceptions.dl, over its call graph with contexts (call1_rec.dl:
+% -bugs's, without, gave each entry the same 215 raises), with the
+% kernel's table (its kernel.dl, as bugs/kernel.dl's):
+%   panics_on(G)        what is given to G runs under a try that panics
+%                       (Main.timed: Main.guard's, Machine.panic)
+%   answers_error(G)    G's try turns the kernel's error into the system
+%                       call's answer (Syscall.syscall: -1, errstr)
+%   kernel_error(E)     the kernel's error (Errors.Error)
+% and says:
+%   kernel_escape(S, F, E)  the call or raise S of F, a function given to
+%                         a panics_on or an answers_error, may let the
+%                         kernel's error E out of F: the machine stops
+%
+%     let resolved =                                (4436f60d^,
+%       try Fault.fault p addr                       kernels/9pi/
+%       with Error e when e = Proc.eintr -> true in  init/Main.ml)
+%
+% A process asking for a page when none was left: Fault's Error, not
+% eintr, out of the fault's function, to guard: the machine stopped.
+%
+% design:
+% Sites, not raises: the raises exceptions.dl walks back to are every
+% device's (a close through Dev.find is any device's), the site says
+% which of the kernel's calls is unguarded. A call of an answers_error
+% function from a panics_on's is said there, not twice. The kernel's
+% error alone: Failure, Not_found are the library's partial functions
+% (List.nth, Hashtbl.find), each behind a test or an invariant that no
+% rule here follows (31 reports, none true, on mini-9pi).
+
+estage(G, G) :- panics_on(G).
+estage(G, G) :- answers_error(G).
+estage(G, P) :- curried(G, G1), estage(G1, P).
+
+% the functions given to a panics_on: its entries
+panic_entry(L) :-
+  target(I, G), estage(G, P), panics_on(P), argument(I, _, V), pts(V, L),
+  function(L).
+escape_root(F) :- panic_entry(F).
+escape_root(F) :- estage(F, P), answers_error(P).
+answered(S) :- target(S, G), estage(G, P), answers_error(P).
+
+kernel_escape(S, F, E) :-
+  escape_root(F), out(S, F, _, _, E), kernel_error(E), \+ answered(S).

@@ -1,0 +1,11 @@
+After.ml: After.answers, called from C, may let Invalid_argument escape, raised at Stdlib.ml:146 (Stdlib.^)
+After.ml: After.cleanup, called from C, may let After.Error escape, raised at After.ml:27 (After.cleanup), After.ml:9 (After.page)
+After.ml: After.fault, called from C, may let Failure escape, raised at Stdlib.ml:39 (Stdlib.failwith)
+After.ml: After.fault, called from C, may let Invalid_argument escape, raised at Stdlib.ml:146 (Stdlib.^)
+After.ml: After.send, called from C, may let After.Die escape, raised at After.ml:40 (After.convert)
+After.ml: After.send, called from C, may let After.Error escape, raised at After.ml:40 (After.convert), After.ml:9 (After.page)
+Before.ml: Before.fault, called from C, may let Failure escape, raised at Stdlib.ml:39 (Stdlib.failwith)
+Before.ml: Before.fault, called from C, may let Invalid_argument escape, raised at Stdlib.ml:146 (Stdlib.^)
+After.ml:14: the try in After.guard, its handler raising, may be reached by Invalid_argument, raised at Stdlib.ml:146 (Stdlib.^)
+Before.ml:14: the try in Before.guard, its handler raising, may be reached by Before.Error, raised at Before.ml:9 (Before.page)
+Before.ml:18: escape: Before.Error may leave Before:fun at line 17 here, the kernel's error: the machine stops

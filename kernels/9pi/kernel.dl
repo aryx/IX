@@ -59,3 +59,10 @@ releases('Kchan.clunk').
 releases_arg('Kchan.fdalloc', 2).
 acquires('Proc.qlock', argument).
 releases('Proc.qunlock').
+
+% only the kernel's error leaves a system call (K7, bugs/kernel_exn.dl,
+% mini-analyze -exn): Main.timed runs the traps under guard's panic,
+% Syscall.syscall answers the error
+panics_on('Main.timed').
+answers_error('Syscall.syscall').
+kernel_error('Errors.Error').

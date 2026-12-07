@@ -1025,3 +1025,34 @@ _mk/5/kernels/9pi-pi1-ocaml-ix/kernel.img.manifest` says `leak:` at
 Sysfile.ml:14, 121, 124, 125 and Exec.ml:43. A fix would put the calls
 after namec under a handler that clunks (or closes, once opened) and
 raises again, as sysstat does.
+
+## mini-9pi: a process ended while a device's close fails stops the machine (2026-12-07)
+
+Found by mini-analyze -exn's kernel rules (K7,
+docs/plans/done/plan_kernel_analyses.md): the kernel's error, out of a
+function run under `Main.guard`, whose handler panics. Read by hand; not
+run, not fixed.
+
+- A process is ended by a note (`Syscall.notify`, after every system
+  call, interrupt and fault; `Syscall.trap`, a fault it cannot take):
+  `Sysproc.exits`, which closes its files (`Kchan.fgrp_close`). A
+  channel's last close is its device's (`Kchan.close`: `(Dev.find
+  c.dev).Dev.close c`), with no handler. Devip's close of a TCP
+  conversation sends its FIN: `Ip.send`, `Devether.transmit`,
+  `Etherusb.send`, `Usbdwc.epwrite`, which raises `eio` when the USB
+  channel fails, and `eintr` when the process, sleeping on a NAK, has
+  a note. Out of `notify`, out of the trap, to guard: a panic.
+- The clock's interrupt the same: `Main.devices` gives the frames in to
+  ARP and IP, whose answers are sent the same way, and `Tcp.tick`'s
+  retransmissions too; a failed USB transfer there panics.
+- Only with a USB Ethernet adapter (the Pi 1's and Pi 2's smsc95xx). In
+  Plan 9, `cclose` (chan.c's closeproc, drawterm's cclose) runs the
+  device's close under `if(!waserror())`: its error is dropped, the
+  channel freed anyway.
+
+Reproduce: not done; `mini-analyze -exn
+_mk/7/kernels/9pi/kernel8.img.manifest` says `escape:` at Syscall.ml:225,
+226 and Main.ml:98, 100, 129, 146, 147, 149 (Main.ml:124 and 125 are not:
+`Mmu.lookup`'s walk does not allocate, which the analysis does not
+follow). A fix would catch the device's error in `Kchan.close`, as
+Plan 9, and the interrupt's sends' in `Devether.transmit`.

@@ -1,0 +1,8 @@
+% The kernel's table (bugs/kernel_exn.dl), for the test's two units, as
+% kernels/9pi/kernel.dl's
+panics_on('Before.timed').
+panics_on('After.timed').
+answers_error('Before.syscall').
+answers_error('After.syscall').
+kernel_error('Before.Error').
+kernel_error('After.Error').

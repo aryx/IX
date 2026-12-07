@@ -127,24 +127,39 @@ ends_in(T, E) :- converts(T), arrives(T, _, _, E).
 % Where an E that leaves L may be raised: walked back from L, the sites
 % whose E may come to it, through each call whose callee lets E out, to
 % the raises. Each site by its own way out of its function (one raise of
-% E may be caught where another is not), the contexts merged. By L, so
-% a toplevel is not said to raise what only another one's code does.
-% out(S, F, E): E at the site S may leave the function F;
-% inside(S, T, E): ... may come to the try T, maybe through inner ones.
-inside(S, T, E) :- at(S, _, _, E), in_try(S, T).
-inside(S, T2, E) :- inside(S, T, E), passes(T, _, _, E), try_in_try(T, T2).
-out(S, F, E) :- at(S, _, _, E), in_function(S, F), \+ protected(S).
-out(S, F, E) :- inside(S, T, E), passes(T, _, _, E), try_in_function(T, F), \+ nested(T).
-from(L, S, E) :- uncaught(L, E), out(S, L, E).
-from(L, S, E) :- from_c(L, E), out(S, L, E).
-from(L, S, E) :- no_raise_leaks(L, E), out(S, L, E).
-from(T, S, E) :- ends_in(T, E), inside(S, T, E).
-% (a call: what its callee lets out; ksprintf's: what its continuation
-% does; a raise of what a try caught: what came to that try)
-from(L, S2, E) :- from(L, S, E), callee(S, _, _, G, _, _), \+ modeled(G), out(S2, G, E).
-from(L, S2, E) :- from(L, J, E), continuation(K, J, _, _), out(S2, K, E).
-from(L, S2, E) :- from(L, R, E), reraises(R, T), inside(S2, T, E).
-from(L, S2, E) :-
-  from(L, R, E), raise_in(R, _), \+ is_reraise(R), argument(R, 1, V),
-  pt(V, _, _, T, _, _), inside(S2, T, E).
-raised(L, E, R) :- from(L, R, E), raise_in(R, _).
+% E may be caught where another is not), and in the context it runs in:
+% from a call in (C1, C2), into its callee's context (N1, N2) only, as at
+% goes up. By L, so a toplevel is not said to raise what only another
+% one's code does.
+% out(S, F, C1, C2, E): E at the site S, run in (C1, C2), may leave F;
+% inside(S, T, C1, C2, E): ... may come to the try T, maybe through
+% inner ones.
+% old: the contexts merged (out(S, F, E), any callee's): escapes was a
+% context's, the walk back every context's. mini-9pi's entries, which
+% let different exceptions out with call1_rec, each got the same 215
+% raises of Errors.Error (plan_kernel_analyses.md's K7)
+inside(S, T, C1, C2, E) :- at(S, C1, C2, E), in_try(S, T).
+inside(S, T2, C1, C2, E) :-
+  inside(S, T, C1, C2, E), passes(T, C1, C2, E), try_in_try(T, T2).
+out(S, F, C1, C2, E) :- at(S, C1, C2, E), in_function(S, F), \+ protected(S).
+out(S, F, C1, C2, E) :-
+  inside(S, T, C1, C2, E), passes(T, C1, C2, E), try_in_function(T, F),
+  \+ nested(T).
+from(L, S, none, none, E) :- uncaught(L, E), out(S, L, none, none, E).
+from(L, S, none, none, E) :- from_c(L, E), out(S, L, none, none, E).
+from(L, S, C1, C2, E) :- no_raise_leaks(L, E), out(S, L, C1, C2, E).
+from(T, S, C1, C2, E) :- ends_in(T, E), inside(S, T, C1, C2, E).
+% (a call: what its callee, in the context the call gives it, lets out;
+% ksprintf's: what its continuation does; a raise of what a try caught:
+% what came to that try)
+from(L, S2, N1, N2, E) :-
+  from(L, S, C1, C2, E), callee(S, C1, C2, G, N1, N2), \+ modeled(G),
+  out(S2, G, N1, N2, E).
+from(L, S2, M1, M2, E) :-
+  from(L, J, C1, C2, E), continuation(K, J, C1, C2), out(S2, K, M1, M2, E).
+from(L, S2, C1, C2, E) :-
+  from(L, R, C1, C2, E), reraises(R, T), inside(S2, T, C1, C2, E).
+from(L, S2, A1, A2, E) :-
+  from(L, R, C1, C2, E), raise_in(R, _), \+ is_reraise(R), argument(R, 1, V),
+  pt(V, C1, C2, T, _, _), inside(S2, T, A1, A2, E).
+raised(L, E, R) :- from(L, R, _, _, E), raise_in(R, _).

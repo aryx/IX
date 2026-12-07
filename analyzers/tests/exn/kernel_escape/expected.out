@@ -1,0 +1,6 @@
+After.ml: After.trap, called from C, may let Failure escape, raised at Stdlib.ml:39 (Stdlib.failwith)
+After.ml: After.trap, called from C, may let Invalid_argument escape, raised at Stdlib.ml:146 (Stdlib.^)
+Before.ml: Before.trap, called from C, may let Failure escape, raised at Stdlib.ml:39 (Stdlib.failwith)
+Before.ml: Before.trap, called from C, may let Invalid_argument escape, raised at Stdlib.ml:146 (Stdlib.^)
+Before.ml:10: the try in Before.guard, its handler raising, may be reached by Before.Error, raised at Before.ml:15 (Before.device_close)
+Before.ml:24: escape: Before.Error may leave Before.syscall here, the kernel's error: the machine stops

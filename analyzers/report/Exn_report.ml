@@ -96,4 +96,21 @@ let exn_report (caps : < Cap.stdout; .. >) (p : D.t) : string list =
   report "ends_in" (fun file t e ->
       Printf.sprintf "%s:%s: the try in %s, its handler raising, may be reached by %s"
         file (try_line t) (Ml_report.ml_function (find fn t "?")) e);
+  (* a kernel's (bugs/kernel_exn.dl): where its error may leave a
+   * function run under a panic, or one that answers it *)
+  List.iter
+    (fun (t : string array) ->
+      if Hashtbl.mem Ml_front.own (unit_of t.(1)) then begin
+        let l =
+          Printf.sprintf
+            "%s: escape: %s may leave %s here, the kernel's error: the \
+             machine stops"
+            (site t.(0)) (exn t.(2)) (Ml_report.ml_function t.(1)) in
+        lines := l :: !lines;
+        Console.print caps (l ^ "\n")
+      end)
+    (List.sort_uniq compare
+       (List.map
+          (fun (t : int array) -> Array.map (name p) t)
+          (D.tuples (D.relation p "kernel_escape" 3))));
   List.rev !lines

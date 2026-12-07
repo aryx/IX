@@ -92,15 +92,17 @@ exception Bad
 (* [user p va n] is the kernel's address of n user bytes. [user_out],
  * for bytes the kernel writes, also raises Bad for the text (read-only
  * with segments). *)
-val user : proc -> int -> int -> int
-val user_out : proc -> int -> int -> int
+val user : < Kcap.user; .. > -> proc -> int -> int -> int
+val user_out : < Kcap.user; .. > -> proc -> int -> int -> int
 
 (* [user_iter p va n f] calls f a off k for each piece of the buffer:
  * kernel address a, offset off in the buffer, length k. *)
-val user_iter : proc -> int -> int -> (int -> int -> int -> unit) -> unit
+val user_iter :
+  < Kcap.user; .. > -> proc -> int -> int -> (int -> int -> int -> unit) ->
+  unit
 
-val user_write : proc -> int -> string -> unit
-val ustr : proc -> int -> string
+val user_write : < Kcap.user; .. > -> proc -> int -> string -> unit
+val ustr : < Kcap.user; .. > -> proc -> int -> string
 
 (* Raises No_room when there is none. *)
 val free_slot : unit -> int
@@ -112,7 +114,7 @@ val fdalloc : proc -> KFiles.file -> int
 (* One more or one less descriptor on a file. Pipes count their ends;
  * a draw connection's last one frees its images. *)
 val share : KFiles.file -> unit
-val drop : KFiles.file -> unit
+val drop : < Kcap.user; .. > -> KFiles.file -> unit
 
 (* The links to other machines; [net] holds the connections. *)
 val links : KFiles.link list ref
@@ -122,4 +124,4 @@ val net : KNetwork.net_stack
 (* [traced_proc t] is None once the process ended. [detach t] puts back
  * the words under its breakpoints. *)
 val traced_proc : KFiles.trace -> proc option
-val detach : KFiles.trace -> unit
+val detach : < Kcap.user; .. > -> KFiles.trace -> unit

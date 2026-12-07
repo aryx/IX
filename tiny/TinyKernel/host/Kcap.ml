@@ -5,14 +5,16 @@
 
 type switch_power = unit
 type device_power = unit
+type user_power = unit
 
 type switch = < switch : switch_power >
 type device = < device : device_power >
+type user = < user : user_power >
 
 (* the one place a value of the caps is made: nothing in it, no
  * function reads one *)
 let main_called = ref false
-let main (f : < switch; device > -> 'a) : 'a =
+let main (f : < switch; device; user > -> 'a) : 'a =
   if !main_called then failwith "Kcap.main() already called";
   main_called := true;
   f (Obj.magic ())

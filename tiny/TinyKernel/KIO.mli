@@ -51,8 +51,10 @@ val pause : KProcs.proc -> string -> unit
 val stop : KProcs.proc -> string -> unit
 
 (* [write caps f a n] writes the n bytes at the kernel's address a: the
- * console, a packet and the speaker are devices. *)
-val write : < Kcap.device; .. > -> KFiles.file -> int -> int -> int option
+ * console, a packet and the speaker are devices, a trace's command
+ * reads and writes the traced process's memory. *)
+val write :
+  < Kcap.device; Kcap.user; .. > -> KFiles.file -> int -> int -> int option
 
 (* [readable f] says whether a read of the file would not wait. *)
 val readable : KFiles.file -> bool

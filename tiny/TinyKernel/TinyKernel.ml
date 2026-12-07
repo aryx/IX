@@ -112,7 +112,9 @@ let () = Kcap.main (fun caps ->
   } in
   incr next_pid;
   procs := [ p ];
-  (try KCalls.load_prog p (KFiles.walk !KFiles.top [ "bin"; "sh" ]) [ "sh" ]
+  (try
+     KCalls.load_prog caps p (KFiles.walk !KFiles.top [ "bin"; "sh" ])
+       [ "sh" ]
    with Bad | KMemory.No_room ->
      KMachine.puts caps "no /bin/sh\n"; KMachine.halt caps 1);
   KScheduler.schedule caps)

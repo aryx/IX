@@ -43,37 +43,37 @@ let set_reg p k v = KMachine.poke (KMachine.frame p.slot + (4 * k)) v
 (* a user's address, n bytes long, as the kernel reaches it; Bad if it
  * leaves the partition *)
 exception Bad
-let user p va n =
-  let a = KMemory.mem_address p.mem va n in
+let user (caps : < Kcap.user; .. >) p va n =
+  let a = KMemory.mem_address caps p.mem va n in
   if a < 0 then raise Bad else a
 
 (* the same, n bytes the kernel writes for the user (a read's, a call's
  * result): Bad in its text too, read only with segments *)
-let user_out p va n =
-  if KMemory.mem_writable p.mem va n then user p va n else raise Bad
+let user_out caps p va n =
+  if KMemory.mem_writable p.mem va n then user caps p va n else raise Bad
 
 (* A user's buffer, n bytes at va, piece by piece: f a off k for each
  * piece, at the kernel's address a, off bytes into the buffer, k bytes
  * long; Bad if it leaves the process's memory. A partition gives one
  * piece; pages would give one a page, not together in the machine
  * (KMemory.mli) *)
-let user_iter p va n f =
-  match KMemory.mem_pieces p.mem va n with
+let user_iter (caps : < Kcap.user; .. >) p va n f =
+  match KMemory.mem_pieces caps p.mem va n with
   | Some l -> ignore (List.fold_left (fun off (a, k) -> f a off k; off + k) 0 l)
   | None -> raise Bad
 
 (* a string of the kernel's written in the user's memory at va *)
-let user_write p va s =
+let user_write caps p va s =
   if not (KMemory.mem_writable p.mem va (String.length s)) then raise Bad;
-  user_iter p va (String.length s) (fun a off k -> KMachine.k_blit s off a k)
+  user_iter caps p va (String.length s) (fun a off k -> KMachine.k_blit s off a k)
 
 (* a string of the user's, a path: 1024 bytes at most *)
-let ustr p va =
+let ustr caps p va =
   let b = Buffer.create 64 in
   let rec go i =
     if i >= 1024 then raise Bad
     else
-      let c = KRaw.peekb (user p (va + i) 1) in
+      let c = KRaw.peekb (user caps p (va + i) 1) in
       if c = 0 then Buffer.contents b
       else (Buffer.add_char b (Char.chr c); go (i + 1)) in
   go 0
@@ -129,19 +129,20 @@ let traced_proc (t : KFiles.trace) =
  * ended): the words under the breakpoints put back, the process run
  * again if it was stopped; one stopped before a call goes back to its
  * sys, to make the call (its registers are as they were) *)
-let detach t =
+let detach caps t =
   match traced_proc t with
   | Some q ->
-      List.iter (fun (a, w) -> KMemory.mem_store q.mem a w) t.stops;
+      List.iter (fun (a, w) -> KMemory.mem_store caps q.mem a w) t.stops;
       if t.call <> None then set_reg q 16 (reg q 16 - 4);
       t.stops <- [];
       q.traced <- None;
       (match q.state with Stopped -> q.state <- Ready | _ -> ())
   | None -> ()
 
-let drop (f : KFiles.file) =
+let drop caps (f : KFiles.file) =
   match f with
-  | Trace t -> t.watchers <- t.watchers - 1; if t.watchers = 0 then detach t
+  | Trace t ->
+      t.watchers <- t.watchers - 1; if t.watchers = 0 then detach caps t
   | Link l ->
       l.holders <- l.holders - 1;
       if l.holders = 0 then

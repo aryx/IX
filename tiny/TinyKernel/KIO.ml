@@ -160,23 +160,23 @@ let hex_bytes l =
  * run its word, then write the 0 again (run); from a call, they let
  * the call in. Bad if the command is none of these, or its address
  * not the process's. *)
-let command (t : KFiles.trace) q words =
+let command caps (t : KFiles.trace) q words =
   let addr s =
     match int_of_string_opt s with
-    | Some a when a land 3 = 0 -> ignore (user q a 4); a
+    | Some a when a land 3 = 0 -> ignore (user caps q a 4); a
     | _ -> raise Bad in
   let say m = t.said <- t.said @ [ m ^ "\n" ] in
   let unset a =
     (match List.assoc_opt a t.stops with
-     | Some w -> KMemory.mem_store q.mem a w
+     | Some w -> KMemory.mem_store caps q.mem a w
      | None -> ());
     t.stops <- List.filter (fun (b, _) -> b <> a) t.stops in
   match words, q.state with
   | [ "b"; s ], _ ->
       let a = addr s in
       if not (List.exists (fun (b, _) -> b = a) t.stops) then
-        (t.stops <- t.stops @ [ a, KMemory.mem_fetch q.mem a ];
-         KMemory.mem_store q.mem a 0);
+        (t.stops <- t.stops @ [ a, KMemory.mem_fetch caps q.mem a ];
+         KMemory.mem_store caps q.mem a 0);
       say "ok"
   | [ "d"; s ], _ -> unset (addr s); say "ok"
   | [ "r" ], _ ->
@@ -190,14 +190,14 @@ let command (t : KFiles.trace) q words =
            say (hex_bytes (List.init n (fun i ->
              match List.assoc_opt ((a + i) land lnot 3) t.stops with
              | Some w -> (w lsr (8 * ((a + i) land 3))) land 255
-             | None -> KRaw.peekb (user q (a + i) 1))))
+             | None -> KRaw.peekb (user caps q (a + i) 1))))
        | _ -> raise Bad)
   | [ "w"; s; v ], _ ->
       let a = addr s in
       (match int_of_string_opt v with
        | Some v when List.exists (fun (b, _) -> b = a) t.stops ->
            t.stops <- List.map (fun (b, w) -> b, if b = a then v else w) t.stops
-       | Some v -> KMemory.mem_store q.mem a v
+       | Some v -> KMemory.mem_store caps q.mem a v
        | None -> raise Bad);
       say "ok"
   | [ "y" ], _ -> t.calls <- true; say "ok"
@@ -207,7 +207,7 @@ let command (t : KFiles.trace) q words =
       let pc = reg q 16 in
       (match List.assoc_opt pc t.stops with
        | Some w when t.call = None ->
-           KMemory.mem_store q.mem pc w; t.over <- Some pc
+           KMemory.mem_store caps q.mem pc w; t.over <- Some pc
        | _ -> ());
       t.step <- c = "s";
       q.state <- Ready
@@ -295,7 +295,7 @@ let write caps f a n =
        | Some q ->
            (try
               let line = String.trim (KMachine.k_string a n) in
-              command t q (String.split_on_char ' ' line);
+              command caps t q (String.split_on_char ' ' line);
               Some n
             with
             | Bad -> Some (-1)

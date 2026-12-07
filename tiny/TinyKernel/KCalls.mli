@@ -28,24 +28,28 @@
  *)
 
 (* The calls that reach a device (the console, the network, the cores'
- * interrupt, the date, the halt) take the caps, Kcap.device. *)
+ * interrupt, the date, the halt) take the caps, Kcap.device; those
+ * that read or write a process's memory (its arguments, a buffer, a
+ * program loaded) Kcap.user. *)
 
 (* [exit_proc caps p status] closes p's descriptors, orphans its children,
  * keeps status for its parent (or frees its slot). The end of the first
  * process is the end of the machine. *)
-val exit_proc : < Kcap.device; .. > -> KProcs.proc -> int -> unit
+val exit_proc :
+  < Kcap.device; Kcap.user; .. > -> KProcs.proc -> int -> unit
 
-(* [load_prog p node argv] places argv where start.s expects it. It fails
+(* [load_prog caps p node argv] places argv where start.s expects it. It fails
  * with Bad, p unchanged, if node is not a program or there is no room. *)
 val load_prog :
-  KProcs.proc -> KFiles.node option -> string list -> unit
+  < Kcap.user; .. > -> KProcs.proc -> KFiles.node option -> string list ->
+  unit
 
 (* What kill(pid) does: the process ends as on a fault, with status -1. *)
-val kill : < Kcap.device; .. > -> KProcs.proc -> unit
+val kill : < Kcap.device; Kcap.user; .. > -> KProcs.proc -> unit
 
 (* [call caps p n] runs system call n. A tracer that asked to stop at calls is
  * told before and after. *)
-val call : < Kcap.device; .. > -> KProcs.proc -> int -> unit
+val call : < Kcap.device; Kcap.user; .. > -> KProcs.proc -> int -> unit
 
 (* [waited p] is for a traced process whose waiting call just ended. It
  * stops the process and returns true if its tracer asked to stop at a

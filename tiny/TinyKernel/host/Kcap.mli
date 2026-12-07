@@ -13,13 +13,18 @@
  *   the timer, the interrupts taken: KScheduler and the boot;
  * - device: a device's words (KMachine.dev_get(), dev_set()), the
  *   console, the halt: KDevices, KCalls, KIO, KScheduler and the boot.
- *   KFS holds none: it is given the disk's operation, a closure. *)
+ *   KFS holds none: it is given the disk's operation, a closure;
+ * - user: a process's memory, its bytes read and written
+ *   (KProcs.user(), ustr(), KMemory.mem_fetch(), mem_store()...):
+ *   KCalls, KIO, KScheduler and the boot. *)
 
 type switch_power
 type device_power
+type user_power
 
 type switch = < switch : switch_power >
 type device = < device : device_power >
+type user = < user : user_power >
 
 (* [main f] calls f with all the caps; a second call fails *)
-val main : (< switch; device > -> 'a) -> 'a
+val main : (< switch; device; user > -> 'a) -> 'a

@@ -352,12 +352,13 @@ let satp sp = if sp.root = 0 then 0 else -0x40000000 lor (sp.root lsr 12)
 (* The way chosen *)
 (*****************************************************************************)
 
-let mem_load sp key stamp tsize isize size =
+let mem_load (_ : < Kcap.user; .. >) sp key stamp tsize isize size =
   if !pages then (pg_load sp tsize isize size; Text_new)
   else seg_load sp key stamp tsize size
 let mem_release sp = if !pages then pg_release sp else seg_release sp
-let mem_copy dst src = if !pages then pg_copy dst src else seg_copy dst src
-let mem_fault sp va = !pages && pg_fault sp va
+let mem_copy (_ : < Kcap.user; .. >) dst src =
+  if !pages then pg_copy dst src else seg_copy dst src
+let mem_fault (_ : < Kcap.user; .. >) sp va = !pages && pg_fault sp va
 
 (*****************************************************************************)
 (* A process's addresses *)
@@ -386,7 +387,7 @@ let pg_address sp va n =
   else if n > 0 && va / page <> (va + n - 1) / page then -1
   else try physical sp va with No_room -> -1
 
-let mem_address sp va n =
+let mem_address (_ : < Kcap.user; .. >) sp va n =
   let ts = text_size sp in
   if !pages then pg_address sp va n
   else if not (inside va n (ts + sp.ssize)) then -1
@@ -406,7 +407,7 @@ let pg_pieces sp va n =
   if not (inside va n sp.vsize) then None
   else try Some (go va n) with No_room -> None
 
-let mem_pieces sp va n =
+let mem_pieces (_ : < Kcap.user; .. >) sp va n =
   let ts = text_size sp in
   if !pages then pg_pieces sp va n
   else if not (inside va n (ts + sp.ssize)) then None
@@ -433,23 +434,24 @@ let mem_writable sp va n =
  * a word read. The kernel has checked va ([mem_address]). A word or a
  * byte written in the text makes it the process's own (a breakpoint);
  * a string and n bytes are the loader's, which writes a new text *)
-let mem_fetch sp va = if !pages then peek (physical sp va) else peek (at sp va)
+let mem_fetch (_ : < Kcap.user; .. >) sp va =
+  if !pages then peek (physical sp va) else peek (at sp va)
 (* (the kernel's address of va to be written: its page the process's
  * own, with pages; its text, with segments) *)
 let own sp va =
   if !pages then frame_of (peek (unshare sp va)) + (va land (page - 1))
   else (if va < text_size sp then own_text sp; at sp va)
-let mem_store sp va word = poke (own sp va) word
-let mem_store_byte sp va b = KRaw.pokeb (own sp va) b
-let pieces sp va n =
-  match mem_pieces sp va n with Some l -> l | None -> []
-let mem_write sp va s =
+let mem_store (_ : < Kcap.user; .. >) sp va word = poke (own sp va) word
+let mem_store_byte (_ : < Kcap.user; .. >) sp va b = KRaw.pokeb (own sp va) b
+let pieces caps sp va n =
+  match mem_pieces caps sp va n with Some l -> l | None -> []
+let mem_write (caps : < Kcap.user; .. >) sp va s =
   ignore (List.fold_left (fun off (a, k) -> KRaw.row_bytes s off a k; off + k) 0
-            (pieces sp va (String.length s)))
-let mem_blit sp va a n =
+            (pieces caps sp va (String.length s)))
+let mem_blit (caps : < Kcap.user; .. >) sp va a n =
   ignore
     (List.fold_left (fun off (d, k) -> KRaw.row_copy d (a + off) k; off + k) 0
-       (pieces sp va n))
+       (pieces caps sp va n))
 
 (* What the machine gets so that a process runs in sp: its window, the
  * data's start and size, the text's (0 and 0 without one: the window

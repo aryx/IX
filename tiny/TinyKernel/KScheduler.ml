@@ -67,7 +67,7 @@ let count_ticks caps =
  * (below), its caps the scheduler's whole set: a ref holds one type *)
 let on = Array.make KMachine.cores None
 let back_hook =
-  ref (fun (_ : < Kcap.switch; Kcap.device >) (_ : int) (_ : proc)
+  ref (fun (_ : < Kcap.switch; Kcap.device; Kcap.user >) (_ : int) (_ : proc)
            (_ : KMachine.cause) (_ : int) -> ())
 
 let interrupts caps sources =
@@ -274,7 +274,7 @@ and step caps (p : proc) (t : KFiles.trace) =
   if ran && not p.gone then begin
     (match t.over with
      | Some a when List.exists (fun (b, _) -> b = a) t.stops ->
-         KMemory.mem_store p.mem a 0
+         KMemory.mem_store caps p.mem a 0
      | _ -> ());
     t.over <- None;
     match p.state with Ready when t.step -> KIO.stop p "step" | _ -> ()
@@ -291,7 +291,7 @@ and trapped caps p (cause : KMachine.cause) tval =
         (if tval = 0 then "break" else Printf.sprintf "illegal %d" tval);
       false
   (* (a page not touched yet, or one a fork shares: pages) *)
-  | Trap_fault when KMemory.mem_fault p.mem tval -> false
+  | Trap_fault when KMemory.mem_fault caps p.mem tval -> false
   | Trap_fault when KIO.traced p ->
       KIO.stop p (Printf.sprintf "fault %d" tval); false
   | Trap_illegal | Trap_fault ->

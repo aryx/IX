@@ -37,8 +37,8 @@ machine.**
 **Status: C0 and C1 done (2026-12-07): the survey
 (`scripts/stats/kernel_powers.sh`), and OCaml typechecks mini-9pi in
 make test (`kernels/9pi/checked/`); tiny-kernel had it already. C8,
-tiny-kernel's caps (the author's choice): switch and device done; user
-and kernel next, then C2.**
+tiny-kernel's caps (the author's choice): switch, device and user
+done; kernel next, then C2.**
 
 ## Why a kernel, and why it is easier than it looks
 
@@ -268,17 +268,15 @@ So the caps are by what is reached, KMachine's, a dozen lines:
 |---|---|---|
 | `switch` | `k_init`, `k_run`, `k_step`, `k_tval`, `k_timer`, `k_ie`: running a process, the timer, the interrupts | KScheduler, TinyKernel's boot |
 | `device` | a device's words, `dev_get caps d off` and `dev_set`, a device an abstract `KMachine.dev` (`peek cons_in` a type error); `k_console`, `k_font` | KDevices, KCalls, KIO, KScheduler, TinyKernel |
-| `user` | a process's memory, above 32 MB: copied in and out | KMemory, KCalls |
+| `user` | a process's memory, above 32 MB: copied in and out | KCalls, KIO, KScheduler, TinyKernel |
 | `kernel` | the kernel's own memory: frames, tables, the screen; `KRaw` and `peek`/`poke` | most modules, until a window narrows it (C3's, C4's) |
 
-- `KMachine.caps : unit -> caps`, an `external "%identity"` (no
-  `Obj`), called by TinyKernel's boot alone; it hands each module what
-  it needs, as a parameter.
+- `Kcap.main f` gives f, TinyKernel's boot, all the caps, once; the
+  boot hands each module what it needs, as a parameter (see below:
+  first `KMachine.caps ()`, which anyone could call).
 - On tiny-machine a cap is a value like another: tiny-ml reads an
   object type and forgets it, as a program's caps are `()` today. dune's
-  `tiny_kernel_checked` checks them, already in make test. So another
-  unit writes `< KMachine.device; .. >`, never the name `KMachine.caps`
-  (tiny-ml forgets a type declared as an object in its own unit only).
+  `tiny_kernel_checked` checks them, already in make test.
 - KFS is given no `device`: TinyKernel's `disk_io`, a closure over the
   disk's words, is what it holds (decision 4's operation, not power).
 - KRaw, KGraphics, KAudio and KFS are also built for the host (their
@@ -315,6 +313,22 @@ Steps: `switch` and `device` first (KRaw and the host untouched), then
   give the same outputs, byte for byte, with HEAD's kernel and this one
   (a scratch copy). Five of them (officekeys, tracedebug, debug, paint,
   orrery) differ from their recordings with both, before this change.
+
+**`user`: done (2026-12-07).** What reaches a process's bytes takes
+`< Kcap.user; .. >`: KMemory's `mem_fetch`, `mem_store`,
+`mem_store_byte`, `mem_write`, `mem_blit`, `mem_address`,
+`mem_pieces` (what turns a user's address into the kernel's),
+`mem_load`, `mem_copy` and `mem_fault`; KProcs's `user`, `user_out`,
+`user_iter`, `user_write`, `ustr`, and `detach` and `drop` (a trace's
+breakpoints put back). A space's bookkeeping (`mem_empty`,
+`mem_release`, `mem_forget`, `mem_writable`) and its windows take
+none. Held by KCalls (most system calls, 38 uses), KIO (a tracer's
+command, 7), KScheduler (a page fault, a breakpoint cleared, 2) and the
+boot (the first program loaded); `schedule` and `back_hook` hold the
+three. What it does not stop: an address once made is an int, which
+`peek` reads like any other (the `kernel` cap's, next, or C5's typed
+address). Checked as before: make test; the 61 sessions the same as
+HEAD's kernel.
 
 ## What it does not do
 

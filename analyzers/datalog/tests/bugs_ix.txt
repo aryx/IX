@@ -1,4 +1,10 @@
 # 2026-11-25: ix's build as mini-ld links it (check.sh ix, its manifests): 140 programs, not 44: 113 more (browsers/javascript, troff, games/fps...), not read yet; -bugs's init without -start (the link's order is not the start's), the library's units before the program's
+# 2026-12-07: four lines read, false, recorded. Tab.ml:469's three
+# crash lines: the handler's Not_found is Logs.warn's, the header's
+# Logs.level_to_string, a List.find over names, which has all five
+# levels. Exhaustive.ml:54's evalorder: norm a and norm b each write
+# Hashtbl.replace infos k n, n made from the constructor alone: either
+# order writes the same table.
 _mk/7/editors/emacs/draw/Parser.ml:59: stack: Parser.mklist calls itself, not a tail call, over a list
 _mk/7/editors/emacs/draw/Parser.ml:63: stack: Parser.mkpatlist calls itself, not a tail call, over a list
 _mk/7/editors/emacs/tty/Parser.ml:59: stack: Parser.mklist calls itself, not a tail call, over a list
@@ -151,6 +157,9 @@ browsers/javascript/values/Js_value.ml:313: evalorder: operands at 313:17 and 31
 browsers/javascript/values/Js_value.ml:344: evalorder: operands at 344:42 and 344:51, both with an effect: their order the compiler's
 browsers/javascript/values/Js_value.ml:389: evalorder: operands at 389:70 and 389:88, both with an effect: their order the compiler's
 browsers/netscape/Tab.ml:328: evalorder: operands at 328:13 and 328:47, both with an effect: their order the compiler's
+browsers/netscape/Tab.ml:469: crash: in Tab.step, Js_eval.Short_circuit caught by all, the handler raising Not_found
+browsers/netscape/Tab.ml:469: crash: in Tab.step, Js_regexp.Bad caught by all, the handler raising Not_found
+browsers/netscape/Tab.ml:469: crash: in Tab.step, Js_value.Throw caught by all, the handler raising Not_found
 browsers/webapi/dom/Script_element.ml:180: evalorder: operands at 180:55 and 180:74, both with an effect: their order the compiler's
 browsers/webapi/dom/Script_host.ml:65: evalorder: operands at 65:70 and 65:89, both with an effect: their order the compiler's
 browsers/webapi/net/XMLHttpRequest.ml:43: evalorder: operands at 43:18 and 43:36, both with an effect: their order the compiler's
@@ -435,6 +444,7 @@ languages/ml/CLI.ml:290: evalorder: operands at 293:17 and 293:49, both with an 
 languages/ml/CLI.ml:290: evalorder: operands at 293:17 and 293:77, both with an effect: their order the compiler's
 languages/ml/CLI.ml:290: evalorder: operands at 293:49 and 293:77, both with an effect: their order the compiler's
 languages/ml/CLI.ml:570: stack: order calls itself, not a tail call, over a list
+languages/ml/Exhaustive.ml:54: evalorder: operands at 54:29 and 54:37, both with an effect: their order the compiler's
 languages/ml/Resolve.ml:318: evalorder: operands at 318:29 and 318:48, both with an effect: their order the compiler's
 languages/ml/Resolve.ml:431: stack: Resolve.subst calls itself, not a tail call, over a list
 languages/ml/Resolve.ml:583: stack: Resolve.rename calls itself, not a tail call, over a list

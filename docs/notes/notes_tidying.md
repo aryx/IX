@@ -8,9 +8,10 @@ program kept its behavior; what changed is how easily the module
 reads. The author: "in the last week we've been "tidy up" code. Add a
 story in .mli, use Fpath.t, better types, etc. lots of little things.
 Let's write down this process in a document". This note is that
-process, so that the next module (TinyVCS, TinyDatabase,
-TinyEditorLine, TinyEditorScreen, TinyDebugger, TinyTroff, or one of
-m-ix's) is tidied the same way.
+process, so that the next module (TinyDatabase, TinyEditorLine,
+TinyEditorScreen, TinyDebugger, TinyTroff, or one of m-ix's) is tidied
+the same way. TinyVCS followed, on 2026-12-05 and 2026-12-06; section 10
+says where the pass stands.
 
 ## 1. The order of a pass
 
@@ -144,9 +145,9 @@ About 20 lines saved in one module is not a reason to share.
 A module aims at under 700 lines. In tiny/, one small file holding the
 whole program is the spirit, as opposed to m-ix's programs, so a
 program stays one file up to the hard limit of 1,000 lines, comments
-included. TinyUtilities.ml, at 1,016, is kept whole for now: tidying
-it may bring it under (the author, 2026-12-05: "let's still keep it
-that way for now; as we tidy up this file maybe things will improve").
+included. TinyUtilities.ml, at 1,016, was kept whole (the author,
+2026-12-05: "let's still keep it that way for now; as we tidy up this
+file maybe things will improve"), and tidying brought it to 1,000.
 Past the limit the program is split: tiny/TinyXxx/TinyXxx.ml beside its
 parts, a part per section. The split touches the dune file, the
 Buildfile (TinyOffice/'s rule and depend line are the pattern), .depend,
@@ -207,3 +208,26 @@ when the author says "commit". The message: a short title, the
 author's words that asked for it, what changed and why, then
 "Checked:" with what ran. A file the author edits meanwhile is left
 out of the commit and left alone.
+
+## 10. Where the pass stands
+
+As of 2026-12-07:
+- Tidied: the modules of the introduction, then TinyVCS (996 lines).
+  The tidied programs also use [%s], [%view] and let* where these
+  read better (TinyVCS, TinyAssembler, TinyLinker, TinyBuildSystem,
+  TinyUtilities, TinyShell).
+- TinyVCS has candidates left that the author has not yet decided on:
+  - odate in TinyVCS.op#, named so because commit# has a date field;
+  - checkout(), snapshot() and unified() have nested functions that
+    share locals (section 4's state record, if any is worth it);
+  - matches() (Myers' diff) does not explain v and the diagonals k:
+    a short comment with a small worked example could help;
+  - log() takes List.hd and List.tl of a sorted list, where a match
+    would do.
+- TinyUtilities: its comments pass (section 7) is still to do.
+- Waiting for [@@deriving show] to move to mlpp (Derive.ml): TinyShell's
+  assignment and TinyLibExecutable's [%s] sites, because a stanza
+  allows only one preprocessor per module.
+- Skipped as not worth it: TinyLibSystem's [%s] sites (a stanza for
+  little gain), and let* in sdl (Common is not open there).
+- Next modules: TinyEditorLine or TinyDatabase.

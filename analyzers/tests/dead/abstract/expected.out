@@ -1,2 +1,2 @@
 analyzers/tests/dead/abstract/Prog.ml:4: dead: Prog.unused, nothing names it
-1 functions dead (1 nothing names), 0 only through a pointer; 0 globals, 0 fields, 0 never set, 0 constructors, 0 never matched, 0 statements
+1 functions dead (1 nothing names), 0 only through a pointer; 0 globals, 0 fields, 0 never set, 0 constructors, 0 never matched, 0 exceptions, 0 statements

@@ -83,8 +83,9 @@ address returned.
      which sees one unit and so only a type private to it; here every
      type, and a set only dead code does counts as none), constructors
      matched and never built (warning 37's, for every type) or built and
-     never told apart by a pattern or a comparison, C statements after a
-     jump.
+     never told apart by a pattern or a comparison, exceptions nothing
+     raises, declared or caught (warning 38's, and a handler that cannot
+     run), C statements after a jump.
 
 **-caps**
 :    Whether ML's own functions hold the capabilities they need

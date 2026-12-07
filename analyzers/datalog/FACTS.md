@@ -290,6 +290,11 @@ catches_all('Toy:try2@36').
 reraises('Toy:36:c40', 'Toy:try2@36').
 ```
 
+An exception's declaration, `exception Error of string`, says
+`exn_declared('M.Error')`: for `dead.dl`, one nothing live raises or catches
+(the toy has none). With `raise_of`, `exn_block` and `catches`, also a
+handler of an exception nothing live raises.
+
 **Containers.** A call of `List`'s or `Hashtbl`'s functions given all their
 arguments is what the function does, written at the call (`Models`): a loop over
 a list two facts, its cells `c = l` then `c = c.tl`, a list made one cell of the
@@ -629,7 +634,7 @@ unindented ones against.)
 | `points_to/contexts.dl` | `var_in`, `global_var`, `in_function`, `init`, `closure`, `curried`, `alloc_in`, `scalar` |
 | `calls.dl` | `closure`, `inner`, `in_function`, `init`, over `call_edge` |
 | `exceptions.dl` | `raise_in`, `raise_of`, `reraises`, `exn_block`, the `try`'s, `catches*`, `annotation`, `curried`, over `call_edge`, `pt`, `reached` |
-| `dead.dl` | `defined`, `closure`, `global_def`, `read_global`, `mutable_field`, `store_in`, `cons_built`, `cons_matched`, `cons_of`, `cons_constant`, `type_compared`, `dead_stmt`, `allocator_call`, `runtime_builds`, `annotation`, and mini-analyze's `built_outside` |
+| `dead.dl` | `defined`, `closure`, `global_def`, `read_global`, `mutable_field`, `store_in`, `cons_built`, `cons_matched`, `cons_of`, `cons_constant`, `type_compared`, `exn_declared`, `raise_of`, `exn_block`, `catches`, `dead_stmt`, `allocator_call`, `runtime_builds`, `annotation`, and mini-analyze's `built_outside` |
 | `capabilities.dl`, `capabilities_types.dl` | `takes_cap`, `declares`, `assign_address`, `global_def` |
 | `bugs/pointers.dl` | `call_direct`, `return`, and `heap`, `local`, `literal`, which mini-analyze makes of the names |
 | `bugs/physeq.dl` | `phys_compare`, `fresh_operand`, `compared`, `store_in`, `assign_load_field`, over `pts`, `reach` |

@@ -1,0 +1,6 @@
+analyzers/tests/dead/exceptions/Main.ml: never raised: Main.Built_dead, nothing live raises or catches it
+analyzers/tests/dead/exceptions/Main.ml: never raised: Main.Unused, nothing live raises or catches it
+analyzers/tests/dead/exceptions/Main.ml:13: never raised: Main.Caught_only, caught in Main.g, nothing live raises it
+analyzers/tests/dead/exceptions/Main.ml:13: never raised: Not_found, caught in Main.g, nothing live raises it
+analyzers/tests/dead/exceptions/Main.ml:15: dead: Main.dead, nothing names it
+1 functions dead (1 nothing names), 0 only through a pointer; 0 globals, 0 fields, 0 never set, 0 constructors, 0 never matched, 4 exceptions, 0 statements

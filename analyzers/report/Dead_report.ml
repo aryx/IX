@@ -118,6 +118,31 @@ let dead_report (caps : < Cap.stdout; .. >) (p : D.t) (ml : bool) : (string * in
       (fun c -> "never built " ^ c)
       (fun c g -> Printf.sprintf "never built: %s, matched in %s" c g)
       is_own in
+  (* (an exception by its global, Main.Error, caml_exn_Not_found; those
+   * the runtime raises unseen by the facts not said: a division's, an
+   * index's, the stack's) *)
+  let exn_name (e : string) : string =
+    match prefix "caml_exn_" e with Some x -> x | None -> e in
+  let runtime (e : string) : bool =
+    List.mem (exn_name e)
+      [ "Division_by_zero"; "Invalid_argument"; "Stack_overflow"; "Out_of_memory";
+        "Match_failure"; "Assert_failure"; "Sys_blocked_io" ] in
+  let unraised =
+    by_function "never_raised"
+      (fun e -> "never raised " ^ exn_name e)
+      (fun e g ->
+        Printf.sprintf "never raised: %s, caught in %s, nothing live raises it"
+          (exn_name e) g)
+      (fun e -> not (runtime e)) in
+  let unused_exns =
+    List.filter_map
+      (fun t ->
+        let e = t.(0) in
+        if not (is_own e) then None
+        else
+          Some (file_of (unit_of e), 0, "never raised " ^ e,
+                Printf.sprintf "never raised: %s, nothing live raises or catches it" e))
+      (tuples "exn_unused" 1) in
   (* (where the program calls it) *)
   let for_testing =
     List.filter_map
@@ -133,14 +158,14 @@ let dead_report (caps : < Cap.stdout; .. >) (p : D.t) (ml : bool) : (string * in
     List.sort_uniq compare
       (List.filter kept
          (functions @ globals @ stmts @ fields @ mutables @ constructors
-          @ unmatched @ const_unbuilt)) in
+          @ unmatched @ const_unbuilt @ unraised @ unused_exns)) in
   let for_testing = List.sort_uniq compare (List.filter kept for_testing) in
   List.iter (fun x -> Console.print caps (one x ^ "\n")) (all @ for_testing);
   Console.print caps
-    (Printf.sprintf "%d functions dead (%d nothing names), %d only through a pointer; %d globals, %d fields, %d never set, %d constructors, %d never matched, %d statements\n"
+    (Printf.sprintf "%d functions dead (%d nothing names), %d only through a pointer; %d globals, %d fields, %d never set, %d constructors, %d never matched, %d exceptions, %d statements\n"
        (List.length dead) (List.length (List.filter (fun f -> is_own f && not (derived f)) unnamed)) (List.length (tuples "through_pointer" 1))
        (List.length globals) (List.length fields) (List.length mutables)
        (List.length constructors + List.length const_unbuilt) (List.length unmatched)
-       (List.length stmts));
+       (List.length unraised + List.length unused_exns) (List.length stmts));
   List.map (fun (f, l, w, m) -> (f, l, w, m, Every_program)) all
   @ List.map (fun (f, l, w, m) -> (f, l, w, m, One_program)) for_testing

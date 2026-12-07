@@ -1121,3 +1121,27 @@ of three units named Types, none beside Exhaustive.mli.
   when none of them has the name. analyzers/tests/comments/twins/c
   checks it: Dup.f() and Dup.g() each one Dup's, from a directory of
   neither.
+
+## mini-ml's runtime: a channel's write error lost, no Sys_error (2026-12-07, open)
+
+Found by mini-analyze -dead's never_raised (an exception caught that
+nothing live raises): on m-ix, `editors/ed/Command.ml:154: never
+raised: Sys_error, caught in Command.write`, and the same in dc's and
+bc's CLI and in profilers/misc/Stats.ml.
+
+- languages/ml/runtime/io.c's flush_chan calls write() and drops its
+  result; caml_flush, caml_output and caml_close_channel cannot fail,
+  so Stdlib's flush, output_string and close_out (no [@@raise
+  Sys_error], rightly for this runtime) never raise. OCaml's raise
+  Sys_error.
+- So ed's `w` on a full disk, or a pipe closed by the reader, says it
+  wrote: its `with Sys_error _ -> error ()` cannot run, nor dc's, bc's,
+  Stats's.
+
+Reproduce (expected, not run): mini-ed built by mini-ml on the host,
+`w /dev/full`: no `?`, where OCaml's build says `?`. The reading of
+io.c is what was checked.
+
+Not fixed (the analyses' work does not fix what they find): the fix is
+flush_chan raising Sys_error on a short write, then [@@raise Sys_error]
+on flush, the outputs and close_out, so -exn sees it.

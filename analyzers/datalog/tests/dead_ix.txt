@@ -2,12 +2,14 @@
 # 2026-12-07: fields named by their record's type (fld:M.t.x, Closure_facts): 71 field lines say the type now, 27 new, hidden before by another type's field of the same label read. Read: Memfont.t.ascent, Ip.conv.proto, Wad.t.kind, Css.rule.declarations/important real; Pcode's (Pascal_compile) read by mini-turbopascal's Pdebug, a program that does not own the file (dead_union_plan's ownership vote); Asm.instr.args written by mini-cc to an object file and read by mini-ld (a value given to Marshal is not counted as read). Charset.decode not recorded (Lynx, f876703a)
 # 2026-12-07: never set, a mutable field read and never set by live code (dead.dl's never_set): 19, read by grep, none set elsewhere but by tests or dead setters
 # 2026-12-07: constructors by their type: never matched, built and never told apart by a pattern or a comparison (23); never built, a constant one matched (15). Read: Dbmfile.expected, Page.align, Usbhost.result, ocamlyacc's tokens the lexer never makes real; TinyLibMachine.place (tiny-lk reads it in the object file) and Pcode.vtype (mini-turbopascal) another program's
+# 2026-12-07: never raised, an exception caught or declared that nothing live raises (17). Read: Sys_error's handlers (ed, dc, bc, Stats) real, mini-ml's runtime never raises it (docs/plans/bugs/ix.md); Parser.Error mini-yacc's parsers declare as menhir's and never raise (Parsing.Parse_error), caught for dune's build
 _mk/7/database/Parser.ml:122: never built: Parser.token.BYTE, matched in Parser.__number
 _mk/7/database/Parser.ml:122: never built: Parser.token.CONSTRAINT, matched in Parser.__number
 _mk/7/database/Parser.ml:122: never built: Parser.token.CROSS, matched in Parser.__number
 _mk/7/database/Parser.ml:122: never built: Parser.token.DECLARE, matched in Parser.__number
 _mk/7/database/Parser.ml:122: never built: Parser.token.EXCEPT, matched in Parser.__number
 _mk/7/database/Parser.ml:122: never built: Parser.token.INTERSECT, matched in Parser.__number
+_mk/7/debuggers/acid/Parser.ml: never raised: Parser.Error, nothing live raises or catches it
 _mk/7/editors/emacs/draw/Lexer_c.ml:134: dead field: pp stored in go, nothing live reads it
 _mk/7/editors/emacs/draw/Parser.ml:2730: dead field: tkind stored in Parser:fun at line 2730, nothing live reads it
 _mk/7/editors/emacs/draw/Parser.ml:2730: dead field: tloc stored in Parser:fun at line 2730, nothing live reads it
@@ -53,6 +55,8 @@ _mk/7/kernels/singularity/g_rogue/Given.ml:2: dead: Given.endpoint, nothing name
 _mk/7/kernels/singularity/g_selftest/Given.ml:2: dead: Given.endpoint, nothing names it
 _mk/7/kernels/singularity/g_tick/Given.ml:2: dead: Given.endpoint, nothing names it
 _mk/7/kernels/singularity/g_tock/Given.ml:2: dead: Given.endpoint, nothing names it
+_mk/7/languages/c/Parser.ml: never raised: Parser.Error, nothing live raises or catches it
+_mk/7/languages/tiger/Tiger_parser.ml: never raised: Tiger_parser.Error, nothing live raises or catches it
 _mk/7/tiny/Parallel.ml:20: dead: Parallel.wait, in init but no call goes through the pointer
 _mk/7/tiny/Parallel.ml:22: dead: Parallel.broadcast, nothing names it
 apps/maps/Roads.ml:203: dead: Roads.of_json, nothing names it
@@ -271,6 +275,7 @@ database/dbm/Dbmfile.ml:99: dead: Dbmfile.show_row, nothing names it
 database/sql/Show_ast.ml: dead global: Show_ast.show_cond, nothing live names it
 database/sql/Show_ast.ml: dead global: Show_ast.show_expr, nothing live names it
 database/sql/Show_ast.ml: dead global: Show_ast.show_sra, nothing live names it
+database/sql/Sql.ml:7: never raised: Parser.Error, caught in Sql.statements, nothing live raises it
 database/storage/Btree.ml:131: dead: Btree.find, nothing names it
 database/storage/Btree.ml:30: dead: Btree.pager, nothing names it
 database/storage/Btree.ml:59: never set: Btree.node.level, mutable, built in Btree.get_node, nothing live sets it
@@ -278,6 +283,7 @@ database/storage/Btree.ml:59: never set: Btree.node.tree, mutable, built in Btre
 database/storage/Record.ml:71: dead: Record.packed_size, nothing names it
 debuggers/acid/Eval.ml:161: never set: Ast.cell.value, mutable, built in Eval.binop, nothing live sets it
 debuggers/acid/Frame64.ml:51: dead field: Frame64.frame.pc stored in go, nothing live reads it
+editors/ed/Command.ml:154: never raised: Sys_error, caught in Command.write, nothing live raises it
 editors/ed/Input.ml:21: dead: Input.of_string, nothing names it
 editors/ed/Input.ml:51: never built: Str.0, matched in Input.getc
 editors/ed/Input.ml:51: never built: Str.1, matched in Input.getc
@@ -486,6 +492,7 @@ languages/dotnet/runtime/Types.ml:132: dead field: Value.cls.origin stored in Ty
 languages/dotnet/runtime/Types.ml:348: dead field: abstract stored in Types.method_of_def, nothing live reads it
 languages/dotnet/runtime/Types.ml:525: dead field: Value.clause.hend stored in Types:fun at line 525, nothing live reads it
 languages/dotnet/runtime/Types.ml:537: dead field: Value.image.types stored in Types.load, nothing live reads it
+languages/ml/CLI.ml:61: never raised: Parser.Error, caught in CLI.parse_text, nothing live raises it
 languages/ml/Main.ml: dead field: Gc.control.space_overhead stored in init, nothing live reads it
 languages/ml/Main.ml: never set: Gc.control.major_heap_increment, mutable, built in init, nothing live sets it
 languages/ml/Main.ml: never set: Gc.control.minor_heap_size, mutable, built in init, nothing live sets it
@@ -900,12 +907,14 @@ linker/CLI.ml:103: dead field: Manifest.linked.l_taken stored in unit_, nothing 
 linker/CLI.ml:91: dead field: Manifest.manifest.m_program stored in CLI.write_manifest, nothing live reads it
 linker/CLI.ml:91: dead field: Manifest.manifest.m_units stored in CLI.write_manifest, nothing live reads it
 linker/Link.ml:298: dead: Link.load_objects, nothing names it
+linker/tools/Ar.ml:51: never raised: Link.Error, caught in Ar.main, nothing live raises it
 linker/tools/Nm.ml:55: never built: Data.0, matched in Nm:fun at line 55
 linker/tools/Nm.ml:55: never built: Text.0, matched in Nm:fun at line 55
 linker/tools/Nm.ml:59: never built: Globl.0, matched in Nm:fun at line 59
 linker/tools/Nm.ml:59: never built: Ins.0, matched in Nm:fun at line 59
 linker/tools/Nm.ml:61: never built: Addr.0, matched in Nm:fun at line 61
 linker/tools/Nm.ml:61: never built: Mem.0, matched in Nm:fun at line 61
+machine/arm32/Arm32.ml: never raised: Arm32.Abort, nothing live raises or catches it
 machine/arm32/Arm32.ml:254: dead: Arm32.take, nothing names it
 machine/arm32/Arm32_fast.ml: dead global: Arm32_fast.on, nothing live names it
 machine/arm32/Arm32_fast.ml:11: dead: Arm32_fast.set, in init but no call goes through the pointer
@@ -921,6 +930,7 @@ machine/arm32/Mmu32.ml: dead global: Mmu32.m12, nothing live names it
 machine/arm32/Mmu32.ml: dead global: Mmu32.m16, nothing live names it
 machine/arm32/Mmu32.ml: dead global: Mmu32.m20, nothing live names it
 machine/arm32/Mmu32.ml: dead global: Mmu32.m24, nothing live names it
+machine/arm32/Mmu32.ml: never raised: Mmu32.Walk_fault, nothing live raises or catches it
 machine/arm32/Mmu32.ml:102: dead: Mmu32.translate, nothing names it
 machine/arm32/Mmu32.ml:16: dead: Mmu32.create, nothing names it
 machine/arm32/Mmu32.ml:20: dead: Mmu32.flush, nothing names it
@@ -938,10 +948,12 @@ machine/arm64/Arm64.ml: dead global: Arm64.ec_iabort_lower, nothing live names i
 machine/arm64/Arm64.ml: dead global: Arm64.ec_smc, nothing live names it
 machine/arm64/Arm64.ml: dead global: Arm64.ec_svc, nothing live names it
 machine/arm64/Arm64.ml: dead global: Arm64.ec_unknown, nothing live names it
+machine/arm64/Arm64.ml: never raised: Arm64.Abort, nothing live raises or catches it
 machine/arm64/Arm64.ml:109: dead: Arm64.sysreg, nothing names it
 machine/arm64/Arm64.ml:590: dead: Arm64.take, nothing names it
 machine/arm64/Arm64.ml:606: dead: Arm64.syndrome, nothing names it
 machine/arm64/Mmu64.ml: dead global: Mmu64.permission, nothing live names it
+machine/arm64/Mmu64.ml: never raised: Mmu64.Walk_fault, nothing live raises or catches it
 machine/arm64/Mmu64.ml:11: dead: Mmu64.create, nothing names it
 machine/arm64/Mmu64.ml:15: dead: Mmu64.flush, nothing names it
 machine/arm64/Mmu64.ml:17: dead: Mmu64.enabled, nothing names it
@@ -955,6 +967,7 @@ machine/core/Memory.ml:29: dead: Memory.map_bytes, nothing names it
 machine/core/Memory.ml:35: dead: Memory.map_device, nothing names it
 machine/process/Elf.ml:24: dead field: Elf.segment.paddr stored in Elf:fun at line 24, nothing live reads it
 machine/process/Elf.ml:35: dead: Elf.symbols, nothing names it
+profilers/misc/Stats.ml:61: never raised: Sys_error, caught in Stats.reader, nothing live raises it
 shell/Env.ml:41: dead: Env.vars, nothing names it
 shell/Process.ml:80: dead: Process.wait_any, nothing names it
 tiny/TinyAssembler.ml:210: never matched: TinyLibMachine.place.Abs, built in TinyAssembler.with_imm, no pattern tells it apart
@@ -988,7 +1001,12 @@ tiny/TinyMachine/TinyMachineDevices.ml:519: dead: TinyMachineDevices.idle_until_
 typesetting/troff/latex/Bib.ml:46: dead field: Bib.entry.kind stored in entries, nothing live reads it
 typesetting/troff/roff/Roff.ml:55: dead: Roff.line_number, nothing names it
 typesetting/troff/roff/Roff.ml:59: dead: Roff.set_register, nothing names it
+utilities/calc/bc/CLI.ml:65: never raised: Sys_error, caught in getc, nothing live raises it
+utilities/calc/bc/CLI.ml:86: never raised: Parser.Error, caught in statements, nothing live raises it
+utilities/calc/dc/CLI.ml:22: never raised: Sys_error, caught in CLI.main, nothing live raises it
 utilities/calc/dc/Num.ml:64: dead: Num.sub, nothing names it
+utilities/calc/hoc/CLI.ml:40: never raised: Parser.Error, caught in lines, nothing live raises it
+utilities/text/awk/CLI.ml:109: never raised: Parser.Error, caught in CLI:fun at line 109, nothing live raises it
 utilities/text/awk/Cell.ml: dead global: Cell._ofmt, nothing live names it
 utilities/text/awk/Cell.ml: dead global: Cell._symtab, nothing live names it
 version_control/repo/Refs.ml:43: dead: Refs.head_ref, nothing names it

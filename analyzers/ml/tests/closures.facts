@@ -1,4 +1,5 @@
 init('Kit:init').
+exn_declared('Kit.Stop').
 var_in('Kit:iter/1', 'Kit:init').
 vtype('Kit:iter/1', '->').
 vfull('Kit:iter/1', '((int -> unit) -> (int list -> unit))').

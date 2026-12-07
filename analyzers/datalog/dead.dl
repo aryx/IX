@@ -16,6 +16,9 @@
 %                         warning 69, for the whole program, not one unit
 %                         (see design)
 %   never_built(C, G)     the live G matches a constructor nothing live builds
+%   never_raised(E, G)    the live G catches an exception nothing live
+%                         raises or makes: a handler that cannot run
+%   exn_unused(E)         an exception declared, never raised, never caught
 %   never_matched(C, G)   the live G builds a constructor (Lexer.token.Lparen,
 %                         by its type) no live pattern or comparison names:
 %                         what it says is never told apart
@@ -88,6 +91,16 @@
 % them. What it cannot see: a table compared in a polymorphic function
 % elsewhere than a literal, a value read by another program (written to
 % a file: tiny-lk's TinyLibMachine.place, mini-turbopascal's Pcode).
+%
+% Exceptions: exn_unused generalizes OCaml's warning 38 (an exception
+% declared and never used, again a unit's own only). never_raised has
+% none: a handler for an exception nothing live raises cannot run, and
+% says the code expects what the program no longer does (a find_opt
+% where a find was; mini-ml's runtime, whose flush never raises
+% Sys_error, docs/plans/bugs/ix.md). What raises is read with the
+% program, lib_core's code and its primitives' [@@raise E]; what the
+% runtime raises unseen (Division_by_zero, an index's Invalid_argument,
+% Stack_overflow) is not reported.
 %
 % others:
 % lint (Stephen Johnson, 1978) said a function defined and not used, by
@@ -189,6 +202,16 @@ built(F) :- built_outside(F).
 % (not what a handler catches, in ext: C raises Sys_error)
 never_built(F, G) :-
   load(P, X, F), X \= ext, var_in(P, G), root(G, R), reach(R), \+ built(F).
+
+% (an exception made, raised or not: raise E, a primitive's [@@raise E],
+% let e = E x in ... raise e; by live code)
+exn_made(E) :- raise_of(S, E), raise_in(S, G), root(G, R), reach(R).
+exn_made(E) :-
+  exn_block(B, E), new_block(V, B), var_in(V, G), root(G, R), reach(R).
+caught_live(E, G) :-
+  catches(T, E), try_in_function(T, G), root(G, R), reach(R).
+never_raised(E, G) :- caught_live(E, G), \+ exn_made(E).
+exn_unused(E) :- exn_declared(E), \+ exn_made(E), \+ caught_live(E, _).
 
 % (by the constructor's own facts, named by its type: cons_matched also
 % for x = Red and List.mem t [ A; B ])

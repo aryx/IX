@@ -1329,7 +1329,8 @@ let unit_ (file : string) (name : string) (items : item list) : string =
               fact "global_def" [ g.gsym; !inside ];
               fact "assign" [ global g.gsym !inside; local v ])
             exported
-      | Iexception _ -> ()
+      (* (dead.dl's never_raised: one nobody raises) *)
+      | Iexception (g, _) -> fact "exn_declared" [ g.gsym ]
       | Iexternal (g, p, arity, t) ->
           fact "assign_address" [ global g.gsym !inside; prim p arity t ];
           (* (its primitive, what its [@@raise] says: checked against the

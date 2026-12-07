@@ -1,0 +1,5 @@
+analyzers/tests/dead/exports/Lib.ml:5: exported, used only in its unit: Lib.helper
+analyzers/tests/dead/exports/Lib.ml:8: dead: Lib.unused, nothing names it
+analyzers/tests/dead/exports/Lib.ml:9: exported, used only in its unit: Lib.shown
+analyzers/tests/dead/exports/Main.ml:1: dead: Main.show_all, nothing names it
+2 functions dead (2 nothing names), 0 only through a pointer; 0 globals, 0 fields, 0 never set, 0 constructors, 0 never matched, 0 exceptions, 0 statements; 2 exported for their unit only

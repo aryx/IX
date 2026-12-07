@@ -5,14 +5,14 @@ analyze – what C and ML programs may do, by facts and Datalog rules
 
 # SYNOPSIS
 **mini-analyze**
-[ **-dead** | **-caps** | **-exn** | **-bugs** ]
+[ **-dead** | **-exports** | **-caps** | **-exn** | **-bugs** ]
 [ **-project** *dir* ]
 [ **-j** *n* ]
 [ **-v** | **-debug** | **-quiet** ]
 *program*`.exe` ... | *program*`.manifest` ... | *dir* ...
 
 **mini-analyze**
-[ **-dead** | **-caps** | **-exn** | **-bugs** ]
+[ **-dead** | **-exports** | **-caps** | **-exn** | **-bugs** ]
 [ **-L** *lib* ]
 [ **-I** *dir* ] ...
 [ **-own** *dir* ] ...
@@ -86,6 +86,13 @@ address returned.
      never told apart by a pattern or a comparison, exceptions nothing
      raises, declared or caught (warning 38's, and a handler that cannot
      run), C statements after a jump.
+
+**-exports**
+:    **-dead**, and the names a program's own .mli gives out that only
+     the unit itself uses, live: a val the interface need not say (one
+     used outside by dead code alone counts as not used). Not OCaml's
+     warning 32, which is of a name no unit uses; asked apart, as it is
+     of interfaces, and a .mli may give its steps out on purpose.
 
 **-caps**
 :    Whether ML's own functions hold the capabilities they need

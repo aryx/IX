@@ -234,6 +234,24 @@ let unit_ (caps : < Cap.open_in; Cap.readdir; .. >) (look : look) (file : Fpath.
         List.iter (fun (u : string) -> Hashtbl.replace wanted (dir, u) ()) named;
         ignore (Typing.unit_ name items);
         ignore (Closure_facts.unit_ f name items);
+        (* (what an own unit's .mli gives out, val and external:
+         * dead.dl's read_live tells who uses it, Dead_report what only
+         * its unit does) *)
+        (if Hashtbl.mem own name then
+           match FS.read_opt caps (Fpath.v (f ^ "i")) with
+           | Some t -> (
+               match parse (f ^ "i") t with
+               | Ok (Ast.Signature sg) ->
+                   List.iter
+                     (fun (i : Ast.sig_item) ->
+                       match i.s with
+                       | Sval (x, _, _) | Sexternal (x, _, _) ->
+                           !Closure_facts.added "exported"
+                             [ Closure_facts.Sym (name ^ "." ^ x) ]
+                       | _ -> ())
+                     sg
+               | _ -> ())
+           | None -> ());
         (* (the program's own units' trees: bugs/layout.dl's) *)
         if Hashtbl.mem own name then Tree_facts.unit_ name text items;
         Ok named

@@ -34,6 +34,9 @@ let options (caps : < Cap.open_in; .. >) (f : F.t) :
   let on (set : unit -> unit) = Arg.Unit set in
   Logging.flags
   @ [ ("-dead", set Dead, " what no run can reach");
+      ("-exports",
+       on (fun () -> f.analysis <- Dead; Dead_report.exports := true),
+       " -dead, and the names an .mli gives that only its own unit uses");
       ("-caps", set Caps,
        " whether ML's functions hold the capabilities they need");
       ("-exn", set Exn, " the exceptions ML's toplevels may let escape");

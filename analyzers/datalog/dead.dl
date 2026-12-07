@@ -16,6 +16,9 @@
 %                         warning 69, for the whole program, not one unit
 %                         (see design)
 %   never_built(C, G)     the live G matches a constructor nothing live builds
+%   read_live(G, F)       the live F names the global G: Dead_report says
+%                         which of an .mli's names (exported) only their
+%                         own unit uses, a name the .mli need not give
 %   never_raised(E, G)    the live G catches an exception nothing live
 %                         raises or makes: a handler that cannot run
 %   exn_unused(E)         an exception declared, never raised, never caught
@@ -202,6 +205,12 @@ built(F) :- built_outside(F).
 % (not what a handler catches, in ext: C raises Sys_error)
 never_built(F, G) :-
   load(P, X, F), X \= ext, var_in(P, G), root(G, R), reach(R), \+ built(F).
+
+% (named, as used_global: given to a modeled List.fold_left, aliased in
+% a let, not only read_global's reads)
+read_live(G, F) :- exported(G), read_global(G, F), root(F, R), reach(R).
+read_live(G, F) :-
+  exported(G), var_in(G, F), \+ global_def(G, F), root(F, R), reach(R).
 
 % (an exception made, raised or not: raise E, a primitive's [@@raise E],
 % let e = E x in ... raise e; by live code)

@@ -8,6 +8,11 @@
  * function a program calls where one program says it. *)
 type kept = Every_program | One_program
 
+(* -exports: the report also says the names an own unit's .mli gives
+ * out that only the unit itself uses, live (dead.dl's read_live), a
+ * question of interfaces more than of dead code, so asked apart *)
+val exports : bool ref
+
 (* The report, on the facts and the rules' answers; ML's program or C's.
  * It returns the lines printed, as their file, line (0 when there is
  * none), what is dead (its kind and name: "dead Http.asked", "never built

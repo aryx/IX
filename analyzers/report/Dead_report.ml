@@ -7,6 +7,8 @@ module D = Datalog
 
 type kept = Every_program | One_program
 
+let exports : bool ref = ref false
+
 let name = C_report.name
 let prefix = C_report.prefix
 let where = C_report.where
@@ -143,6 +145,23 @@ let dead_report (caps : < Cap.stdout; .. >) (p : D.t) (ml : bool) : (string * in
           Some (file_of (unit_of e), 0, "never raised " ^ e,
                 Printf.sprintf "never raised: %s, nothing live raises or catches it" e))
       (tuples "exn_unused" 1) in
+  (* (an .mli's name only its unit reads, live: its readers' units, M of
+   * M.f, M:init, M:fun at line 3, M.f's inner M.f') *)
+  let readers = Hashtbl.create 101 in
+  List.iter (fun t -> Hashtbl.add readers t.(0) (unit_of t.(1)))
+    (tuples "read_live" 2);
+  let only_inside =
+    List.filter_map
+      (fun t ->
+        let g = t.(0) in
+        let us = Hashtbl.find_all readers g in
+        if not (is_own g) || us = [] || List.exists (fun u -> u <> unit_of g) us
+        then None
+        else
+          let file, l = at g in
+          Some (file, l, "exported only for itself " ^ shown g,
+                Printf.sprintf "exported, used only in its unit: %s" (shown g)))
+      (if !exports then List.sort_uniq compare (tuples "exported" 1) else []) in
   (* (where the program calls it) *)
   let for_testing =
     List.filter_map
@@ -158,14 +177,18 @@ let dead_report (caps : < Cap.stdout; .. >) (p : D.t) (ml : bool) : (string * in
     List.sort_uniq compare
       (List.filter kept
          (functions @ globals @ stmts @ fields @ mutables @ constructors
-          @ unmatched @ const_unbuilt @ unraised @ unused_exns)) in
+          @ unmatched @ const_unbuilt @ unraised @ unused_exns @ only_inside)) in
   let for_testing = List.sort_uniq compare (List.filter kept for_testing) in
   List.iter (fun x -> Console.print caps (one x ^ "\n")) (all @ for_testing);
   Console.print caps
-    (Printf.sprintf "%d functions dead (%d nothing names), %d only through a pointer; %d globals, %d fields, %d never set, %d constructors, %d never matched, %d exceptions, %d statements\n"
+    (Printf.sprintf "%d functions dead (%d nothing names), %d only through a pointer; %d globals, %d fields, %d never set, %d constructors, %d never matched, %d exceptions, %d statements%s\n"
        (List.length dead) (List.length (List.filter (fun f -> is_own f && not (derived f)) unnamed)) (List.length (tuples "through_pointer" 1))
        (List.length globals) (List.length fields) (List.length mutables)
        (List.length constructors + List.length const_unbuilt) (List.length unmatched)
-       (List.length unraised + List.length unused_exns) (List.length stmts));
+       (List.length unraised + List.length unused_exns) (List.length stmts)
+       (if !exports then
+          Printf.sprintf "; %d exported for their unit only"
+            (List.length only_inside)
+        else ""));
   List.map (fun (f, l, w, m) -> (f, l, w, m, Every_program)) all
   @ List.map (fun (f, l, w, m) -> (f, l, w, m, One_program)) for_testing

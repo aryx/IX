@@ -68,7 +68,6 @@
  * header. *)
 
 open Types
-open Errors
 
 val utzero : int
 val ustktop : int

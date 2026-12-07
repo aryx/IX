@@ -1,0 +1,46 @@
+; mini-9pi's units, which OCaml only checks: mini-ml compiles the kernel
+; and no program here links it (its externals are the C runtime's,
+; lib_machine's), but OCaml types it, and its warnings are errors, as
+; tiny-kernel's (tiny/TinyKernel/dune). Kcap's types are checked here
+; (docs/plans/plan_kernel_caps.md). The units the two arches share; Arch
+; (pi1, pi4) and Ureg (arm, arm64) virtual, each arch's in arm/ and
+; arm64/, the mkfile's choice of files.
+(copy_files# (files ../buses/*.{ml,mli}))
+(copy_files# (files ../buses/arm/*.ml))
+(copy_files# (files ../console/*.{ml,mli}))
+(copy_files# (files ../core/*.{ml,mli}))
+(copy_files# (files ../devices/*.{ml,mli}))
+(copy_files# (files ../devices/audio/*.{ml,mli}))
+(copy_files# (files ../devices/keyboard/*.{ml,mli}))
+(copy_files# (files ../devices/mouse/*.{ml,mli}))
+(copy_files# (files ../devices/screen/*.{ml,mli}))
+(copy_files# (files ../devices/storage/*.{ml,mli}))
+(copy_files# (files ../devices/storage/arm/*.ml))
+(copy_files# (files ../devices/sys/*.{ml,mli}))
+(copy_files# (files ../devices/web/*.{ml,mli}))
+(copy_files# (files ../files/*.{ml,mli}))
+(copy_files# (files ../filesystems/*.{ml,mli}))
+(copy_files# (files ../init/*.{ml,mli}))
+(copy_files# (files ../lib_graphics/*.{ml,mli}))
+(copy_files# (files ../lib_graphics/lib_memdraw/*.{ml,mli}))
+(copy_files# (files ../lib_graphics/lib_memlayer/*.{ml,mli}))
+(copy_files# (files ../lib_graphics/ocaml/*.{ml,mli}))
+(copy_files# (files ../memory/*.{ml,mli}))
+(copy_files# (files ../network/*.{ml,mli}))
+(copy_files# (files ../network/ip/*.{ml,mli}))
+(copy_files# (files ../processes/*.{ml,mli}))
+(copy_files# (files ../security/*.{ml,mli}))
+(copy_files# (files ../syscalls/*.{ml,mli}))
+(copy_files# (files ../syscalls/arm/Syscall.ml))
+(copy_files# (files ../../lib_machine/{Machine,Mmu,Page,Screen}.{ml,mli}))
+(copy_files# (files ../../lib_machine/Arch.mli))
+
+(library
+ (name mini_9pi_checked)
+ (wrapped false)
+ (modes byte)
+ ; (a record pattern without all its fields, warning 9: no "; _", which
+ ; ocaml-light, the Pi 4's kernel's compiler, does not parse)
+ (flags (:standard -w -9))
+ (virtual_modules Arch Ureg)
+ (libraries ix_usb ix_fat ix_xv6fs ix_executable))

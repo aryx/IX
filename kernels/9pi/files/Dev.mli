@@ -76,7 +76,6 @@
  * everything is a file server. *)
 
 open Types
-open Errors
 
 (* a device. [dc] is its letter, a byte in mini-9pi's channels; [drune]
  * is its letter as the user names it, a rune (kbin's '#Ι' is U+0399,

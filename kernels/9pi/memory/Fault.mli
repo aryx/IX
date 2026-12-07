@@ -77,7 +77,6 @@
  * tables, for what the MMU's own table is (here Mmu and Arch). *)
 
 open Types
-open Errors
 
 (* a new segment, with no page yet; the last three arguments are its
  * image, and the offset and length of its bytes in the file *)

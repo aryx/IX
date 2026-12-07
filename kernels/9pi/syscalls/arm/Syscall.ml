@@ -210,7 +210,7 @@ let syscall (p : proc) =
       if traced then Devcons.print (Printf.sprintf "[%d %s %x %x %x]" p.pid name a.(0) a.(1) a.(2));
       let r =
         try Systab.call p c a words
-        with Error "not yet" as e -> Devcons.print ("mini-9pi: " ^ String.lowercase name ^ ": not yet\n"); raise e in
+        with Error "not yet" as e -> Devcons.print ("mini-9pi: " ^ String.lowercase_ascii name ^ ": not yet\n"); raise e in
       p.psstate <- "";
       if traced then Devcons.print (Printf.sprintf "[%d = %d]\n" p.pid r);
       r

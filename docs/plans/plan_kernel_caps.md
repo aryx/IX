@@ -34,8 +34,10 @@ trusted is a core that can be named and counted: today 21 of mini-9pi's
 67 modules hold some raw power, and 10 may write any byte of the
 machine.**
 
-**Status: planned (2026-12-07). Nothing written but the survey
-(`scripts/stats/kernel_powers.sh`).**
+**Status: C0 and C1 done (2026-12-07): the survey
+(`scripts/stats/kernel_powers.sh`), and OCaml typechecks mini-9pi in
+make test (`kernels/9pi/checked/`); tiny-kernel had it already. C2
+next.**
 
 ## Why a kernel, and why it is easier than it looks
 
@@ -150,14 +152,34 @@ What the design rests on, each tried (2026-12-07):
 
 `scripts/stats/kernel_powers.sh`: the table above. Each step reruns it.
 
-### C1. OCaml typechecks the kernel, in make test
+### C1. OCaml typechecks the kernel, in make test (done)
 
-The prerequisite of the rest. A dune file that typechecks mini-9pi
-(byte, not linked) with the arch's sources chosen as the mkfile does
-(the manifest named arm64's; arm's Ureg and Syscall the same, in a
-second library or by `select`), Syscall.ml's `lowercase_ascii`, and a
-make test line: "OCaml typechecks mini-9pi". Its worth alone: OCaml's
-checker over the kernel at each change, not only mini-ml's.
+The prerequisite of the rest. Done 2026-12-07:
+
+- `kernels/9pi/checked/dune`: a library of the units both arches share,
+  byte, not linked, their files copied from the kernel's directories
+  (`copy_files#`, so an error names the source); `Arch` and `Ureg`
+  virtual modules (lib_machine's Arch.mli, syscalls' Ureg.mli), and
+  `arm/` and `arm64/` the two implementations (pi1's Arch and arm's
+  Ureg, pi4's and arm64's), the mkfile's choice. lib_usb, lib_fat,
+  lib_xv6fs and lib_executable are their dune libraries already.
+- In make test as tiny-kernel's `tiny_kernel_checked` is: its first
+  step, dune's build of everything, warnings errors.
+- What OCaml found, 25 warnings and an error, fixed in the kernel's
+  sources but warning 9's five (below): 11 unused `open`s, `mutable` on two fields never assigned, a field never
+  read (Etherusb's `ep0`), `String.lowercase` (OCaml 5 has only
+  `lowercase_ascii`); names kept as documentation marked
+  `[@@warning "-32"]` (Emmc's registers, Kbd's `del`). One is a gap:
+  Sysproc's `rfnomnt` is declared and never tested, rfork(RFNOMNT)
+  ignored (bugs/ix.md).
+- Warning 9 (a record pattern without all its fields) is off for this
+  library: the fix, `; _`, is refused by ocaml-light, the Pi 4's
+  kernel's compiler. ocaml-light also refuses `[@@warning]` inside an
+  `and` group, so an unused name ends its group. Checked by building
+  the Pi 4's kernel with ocaml-light: it was already broken by two
+  lines of other commits (bugs/ix.md), which rewritten in the build's
+  copy let every unit compile.
+- Checked too: mini-ml builds both kernels (mini-mk, O=7 and O=5).
 
 ### C2. Kcap, and physical memory behind it
 
@@ -169,6 +191,9 @@ not a grep's. Speed: the boot's and make self-quick-mix's times, before
 and after.
 
 ### C3. A page as a right
+
+(lib_machine has a `Page` module already: this one needs another name,
+`Kpage`, or Page extended.)
 
 `Mmu.kalloc` returns a `Page.t`, not an address: `Page.read`, `write`,
 `write_sub`, `zero` within its 4 KB, `Page.free`. The address itself
@@ -219,6 +244,9 @@ and Exec only.
   as a list of modules.
 
 ### C8. tiny-kernel
+
+(Its C1 is done: `tiny/TinyKernel/dune`'s `tiny_kernel_checked` has
+OCaml type its units, warnings errors, in make test's dune build.)
 
 `KMachine.peek`, `poke` and KRaw behind its own `Kcap`'s, made by
 TinyKernel.ml's boot: the same steps, smaller (18 modules), checked by

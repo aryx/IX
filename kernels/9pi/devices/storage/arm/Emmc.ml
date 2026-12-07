@@ -11,7 +11,6 @@
  * - the controller's clock as the firmware says it: the dividers for
  *   400 kHz and 25 MHz are computed from it, and 50 MHz is QEMU's. *)
 
-open Types
 open Errors
 
 let eio = "i/o error"
@@ -24,7 +23,7 @@ let eio = "i/o error"
 let base = 0x300000
 let blksizecnt = 0x04 and arg1 = 0x08 and cmdtm = 0x0c and resp0 = 0x10 and data = 0x20
 and status = 0x24 and control0 = 0x28 and control1 = 0x2c and interrupt = 0x30 and irptmask = 0x34
-and irpten = 0x38 and slotisrver = 0xfc
+and slotisrver = 0xfc and irpten = 0x38 [@@warning "-32"]
 
 let lo r = Machine.io_get16 (base + r) false
 let hi r = Machine.io_get16 (base + r) true
@@ -57,7 +56,9 @@ and clken = 1 lsl 2 and clkintlen = 1
 (* Interrupt's (the low half's; the errors' from 16: the high half) *)
 let cmddone = 1 and datadone = 2 and err = 1 lsl 15
 (* Status's *)
-let cmdinhibit = 1 and datinhibit = 2 and bufwrite = 1 lsl 10 and bufread = 1 lsl 11
+let cmdinhibit = 1 and datinhibit = 2
+let bufwrite = 1 lsl 10 [@@warning "-32"]
+let bufread = 1 lsl 11 [@@warning "-32"]
 
 (* Cmdtm's fields *)
 let ixchken = 1 lsl 20 and crcchken = 1 lsl 19 and isdata = 1 lsl 21

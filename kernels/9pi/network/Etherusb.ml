@@ -3,14 +3,13 @@
 
 (* See Etherusb.mli *)
 
-open Types
 open Errors
 
 (* An adapter: its endpoints (QEMU's: one number both ways), its
  * address, and how its transfers carry frames: [wrap] a frame as a
  * transfer out, [unwrap] the frames of a transfer in, of [room] bytes
  * at most *)
-type adapter = { ep0 : Usb.ep; input : Usb.ep; output : Usb.ep; mac : string; room : int;
+type adapter = { input : Usb.ep; output : Usb.ep; mac : string; room : int;
                  wrap : string -> string; unwrap : string -> string list }
 
 let found = ref None
@@ -145,7 +144,7 @@ let lan95xx ep0 =
       (* frames out and in, from now *)
       wr ep0 maccr (rr ep0 maccr lor (1 lsl 3) lor (1 lsl 2));
       wr ep0 0x10 (1 lsl 2);
-      Some { ep0 = ep0; input = input; output = output; mac = mac; room = 8 * 512; wrap = command; unwrap = (fun t -> frames t 0) }
+      Some { input = input; output = output; mac = mac; room = 8 * 512; wrap = command; unwrap = (fun t -> frames t 0) }
   | _ -> None
 
 (*****************************************************************************)
@@ -178,7 +177,7 @@ let cdc ep0 d =
         let ep = Devusb.newdevep ep0 nb Usb.Tbulk 2 in
         ep.Usb.maxpkt <- maxpkt;
         (* (a transfer is a frame, as it is) *)
-        Some { ep0 = ep0; input = ep; output = ep; mac = mac; room = 1536; wrap = (fun f -> f);
+        Some { input = ep; output = ep; mac = mac; room = 1536; wrap = (fun f -> f);
                unwrap = (fun t -> if t = "" then [] else [ t ]) }
   end
 

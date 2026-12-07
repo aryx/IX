@@ -21,7 +21,6 @@
  * address is an int that nothing but these functions can follow. *)
 
 open Types
-open Errors
 
 (* ERRMAX, the size of a note or of an error; and the size of a path *)
 val errmax : int

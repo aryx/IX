@@ -10,7 +10,7 @@ let qsize = 32 * 1024
 
 (* a pipe: its queues (q.(0) read by data, written by data1), how many
  * opens each end has, whether each queue is closed *)
-type pipe = { q : Buffer.t array; qref : int array; mutable hungup : bool array }
+type pipe = { q : Buffer.t array; qref : int array; hungup : bool array }
 
 let pipes = ref []
 let npipes = ref 0

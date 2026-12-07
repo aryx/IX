@@ -1,0 +1,8 @@
+; mini-9pi's arm64 kernel (the Pi 3, the Pi 4), checked: ../dune
+(copy_files# (files ../../../lib_machine/pi4/Arch.ml))
+(copy_files# (files ../../syscalls/arm64/Ureg.ml))
+
+(library
+ (name mini_9pi_checked_arm64)
+ (modes byte)
+ (implements mini_9pi_checked))

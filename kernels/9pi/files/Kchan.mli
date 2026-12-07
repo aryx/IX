@@ -83,7 +83,6 @@
  * cmount). *)
 
 open Types
-open Errors
 
 (* the flags of bind and mount *)
 val mrepl : int

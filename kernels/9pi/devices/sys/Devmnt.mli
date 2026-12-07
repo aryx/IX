@@ -59,7 +59,6 @@
  * (USENIX Summer 1986), for the other door. *)
 
 open Types
-open Errors
 
 (* [attach c aname] attaches the server on c (with a Tversion the first
  * time, then a Tattach), and returns its root's channel (for sysmount) *)

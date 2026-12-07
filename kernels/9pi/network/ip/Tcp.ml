@@ -22,7 +22,7 @@ let stname = function
 type tcb = {
   conv : Ip.conv;
   mutable st : st;
-  mutable iss : Int32.t;
+  iss : Int32.t;
   mutable una : Int32.t;
   mutable nxt : Int32.t;
   mutable rcv : Int32.t;

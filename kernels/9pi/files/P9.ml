@@ -73,7 +73,6 @@
  * P9_wire's.) *)
 
 open Types
-open Errors
 
 type fid = int
 type tag = int

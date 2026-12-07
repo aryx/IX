@@ -58,6 +58,8 @@ let pprint (p : proc) s =
 
 let rfnameg = 1 and rfenvg = 2 and rffdg = 4 and rfnoteg = 8 and rfproc = 16 and rfmem = 32 and rfnowait = 64
 and rfcnameg = 1024 and rfcenvg = 2048 and rfcfdg = 4096 and rfrend = 8192 and rfnomnt = 16384
+(* (rfnomnt, Plan 9's RFNOMNT, not honored: bugs/ix.md) *)
+[@@warning "-32"]
 
 let noteids = ref 1
 

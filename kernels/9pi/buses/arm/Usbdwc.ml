@@ -3,7 +3,6 @@
 
 (* See Usbdwc.mli *)
 
-open Types
 open Errors
 open Usb
 

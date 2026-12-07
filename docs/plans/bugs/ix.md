@@ -1056,3 +1056,40 @@ _mk/7/kernels/9pi/kernel8.img.manifest` says `escape:` at Syscall.ml:225,
 `Mmu.lookup`'s walk does not allocate, which the analysis does not
 follow). A fix would catch the device's error in `Kchan.close`, as
 Plan 9, and the interrupt's sends' in `Devether.transmit`.
+
+## mini-9pi: rfork(RFNOMNT) is not honored (2026-12-07)
+
+Found by OCaml's warnings over the kernel (plan_kernel_caps.md's C1:
+`unused value rfnomnt`). Read; not run, not fixed.
+
+- `Sysproc.ml` declares `rfnomnt = 16384` beside the other rfork flags
+  and never tests it, and mini-9pi has no `noattach`. In Plan 9 the
+  flag sets the process group's `noattach` (sysproc.c), and `namec`
+  then refuses a `#` path but `#|`, `#d`, `#e`, `#c`, `#p` (chan.c's
+  "noattach is sandboxing"): a parent forbids its child to reach a
+  device it has not mounted for it.
+- So a program that sandboxes a child this way (an untrusted
+  conversion, a guest's shell) gets no error and no sandbox: the child
+  may still attach any device.
+
+Reproduce: not done (a program calling rfork(RFNOMNT) then opening
+`#S`). A fix: `noattach` in the process group, set by rfork, inherited,
+and Kchan.namec's check of the device's rune.
+
+## mini-9pi: the Pi 4's kernel no longer builds with ocaml-light (2026-12-07)
+
+Found building that kernel (`make -C kernels/9pi BOARD=pi4`, whose
+compiler is still ocaml-light) to check C1's changes. Not fixed.
+
+- `Dev.ml:129` (7fbb885d, 2026-12-06): `match ... with d -> ... |
+  exception Error _ -> None`, which ocaml-light does not parse
+  ("Syntax error").
+- `Xv6fs.ml:61` (b722e43a, 2026-11-23): `Hashtbl.reset`, which
+  ocaml-light's library has not ("Unbound value").
+- mini-ml (the Pi 1's and Pi 2's kernels) and OCaml accept both, and no
+  check builds the Pi 4's ocaml-light kernel, so neither was seen.
+  With the two lines rewritten in the build's copy (a `try`, and
+  `Hashtbl.clear`), every other unit compiled.
+
+Reproduce: `make -C kernels/9pi BOARD=pi4`. A fix: the two lines in
+ocaml-light's subset, or the Pi 4 built by mini-ml as the others.

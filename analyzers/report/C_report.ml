@@ -51,6 +51,16 @@ let prefix (pre : string) (s : string) : string option =
   let n = String.length pre in
   if String.length s > n && String.sub s 0 n = pre then Some (String.sub s n (String.length s - n)) else None
 
+(* an ML field's label, its record's type dropped: fld:M.t.x is x
+ * (Closure_facts names a field by its type), fld:contents contents *)
+let label (fld : string) : string option =
+  match prefix "fld:" fld with
+  | Some x ->
+      Some (match String.rindex_opt x '.' with
+            | Some i -> String.sub x (i + 1) (String.length x - i - 1)
+            | None -> x)
+  | None -> None
+
 (* a place's kind, by Facts's names: an allocator's ('_malloc_in_f_line_N'),
  * a string's ('_str_in_...'), a function's own (f__x, its local or
  * parameter; '_array_elt_f__x', its local array's elements), and the

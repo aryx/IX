@@ -8,7 +8,7 @@ analyzers/tests/dead/ml/Lib.ml:15: dead: Lib.ping, nothing names it
 analyzers/tests/dead/ml/Lib.ml:16: dead: Lib.pong, nothing names it
 analyzers/tests/dead/ml/Lib.ml:18: never built: Never.0, matched in Lib.area
 analyzers/tests/dead/ml/Lib.ml:32: dead: Lib.in_fun_table, in init but no call goes through the pointer
-analyzers/tests/dead/ml/Main.ml: dead field: dropped stored in init, nothing live reads it
+analyzers/tests/dead/ml/Main.ml: dead field: Lib.r.dropped stored in init, nothing live reads it
 analyzers/tests/dead/ml/Main.ml: dead global: Main.a, nothing live names it
 analyzers/tests/dead/ml/Main.ml: dead global: Main.b, nothing live names it
 analyzers/tests/dead/ml/Main.ml: dead global: Main.c, nothing live names it

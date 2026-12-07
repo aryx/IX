@@ -1,4 +1,5 @@
 # 2026-11-25: ix's build as mini-ld links it (check.sh ix, its manifests): 140 programs, not 44: 155 more (games/fps, browsers/javascript, apps/office...), not read yet; 68 gone, called by a program the 44 did not have (the linker's tools, Asm's)
+# 2026-12-07: fields named by their record's type (fld:M.t.x, Closure_facts): 71 field lines say the type now, 27 new, hidden before by another type's field of the same label read. Read: Memfont.t.ascent, Ip.conv.proto, Wad.t.kind, Css.rule.declarations/important real; Pcode's (Pascal_compile) read by mini-turbopascal's Pdebug, a program that does not own the file (dead_union_plan's ownership vote); Asm.instr.args written by mini-cc to an object file and read by mini-ld (a value given to Marshal is not counted as read). Charset.decode not recorded (Lynx, f876703a)
 _mk/7/editors/emacs/draw/Lexer_c.ml:134: dead field: pp stored in go, nothing live reads it
 _mk/7/editors/emacs/draw/Parser.ml:2730: dead field: tkind stored in Parser:fun at line 2730, nothing live reads it
 _mk/7/editors/emacs/draw/Parser.ml:2730: dead field: tloc stored in Parser:fun at line 2730, nothing live reads it
@@ -13,7 +14,8 @@ _mk/7/editors/emacs/draw/Parser.ml:34: dead field: sloc stored in Parser.mksig, 
 _mk/7/editors/emacs/draw/Parser.ml:3617: dead: Parser.interface, nothing names it
 _mk/7/editors/emacs/draw/Parser.ml:99: dead field: aend stored in Parser.attribute, nothing live reads it
 _mk/7/editors/emacs/draw/Parser.ml:99: dead field: aloc stored in Parser.attribute, nothing live reads it
-_mk/7/editors/emacs/tty/Lexer_c.ml:134: dead field: pp stored in go, nothing live reads it
+_mk/7/editors/emacs/tty/Lexer_c.ml:134: dead field: Token_c.t.offset stored in go, nothing live reads it
+_mk/7/editors/emacs/tty/Lexer_c.ml:134: dead field: Token_c.t.pp stored in go, nothing live reads it
 _mk/7/editors/emacs/tty/Parser.ml:2730: dead field: tkind stored in Parser:fun at line 2730, nothing live reads it
 _mk/7/editors/emacs/tty/Parser.ml:2730: dead field: tloc stored in Parser:fun at line 2730, nothing live reads it
 _mk/7/editors/emacs/tty/Parser.ml:2730: dead field: tmanifest stored in Parser:fun at line 2730, nothing live reads it
@@ -143,25 +145,27 @@ apps/pim/money/Ledger.ml:35: dead: Ledger.sort, nothing names it
 apps/pim/time/Ics.ml:30: dead: Ics.occurrences, nothing names it
 assembler/Asm.ml:183: dead: Asm.invert, nothing names it
 assembler/Asm.ml:188: dead: Asm.cond_bits, nothing names it
-assembler/Asm.ml:216: dead field: s_arch stored in Asm.stored, nothing live reads it
 assembler/Asm.ml:216: dead field: s_file stored in Asm.stored, nothing live reads it
-assembler/Asm.ml:216: dead field: s_items stored in Asm.stored, nothing live reads it
+assembler/Asm.ml:222: dead field: Asm.stored.s_arch stored in Asm.stored, nothing live reads it
+assembler/Asm.ml:222: dead field: Asm.stored.s_items stored in Asm.stored, nothing live reads it
 assembler/Asm.ml:229: dead: Asm.with_history, in init but no call goes through the pointer
 assembler/Asm.ml:264: dead: Asm.marshalled, in init but no call goes through the pointer
 assembler/Asm.ml:276: dead: Asm.of_saved, in init but no call goes through the pointer
 assembler/Asm.ml:282: dead: Asm.load, nothing names it
-assembler/CLI.ml:34: dead field: static stored in CLI:fun at line 34, nothing live reads it
-assembler/CLI.ml:34: dead field: sym stored in CLI:fun at line 34, nothing live reads it
-assembler/Parser_asm.ml:165: dead field: by stored in Parser_asm.index, nothing live reads it
-assembler/Parser_asm.ml:165: dead field: kind stored in Parser_asm.index, nothing live reads it
-assembler/Parser_asm.ml:165: dead field: reg stored in Parser_asm.index, nothing live reads it
-assembler/Parser_asm.ml:179: dead field: index stored in Parser_asm.named, nothing live reads it
+assembler/CLI.ml:35: dead field: Asm.name.static stored in CLI:fun at line 35, nothing live reads it
+assembler/CLI.ml:35: dead field: Asm.name.sym stored in CLI:fun at line 35, nothing live reads it
+assembler/Parser_asm.ml:165: dead field: Asm.shift.by stored in Parser_asm.index, nothing live reads it
+assembler/Parser_asm.ml:165: dead field: Asm.shift.kind stored in Parser_asm.index, nothing live reads it
+assembler/Parser_asm.ml:165: dead field: Asm.shift.reg stored in Parser_asm.index, nothing live reads it
+assembler/Parser_asm.ml:179: dead field: Asm.mem.index stored in Parser_asm.named, nothing live reads it
 assembler/Parser_asm.ml:294: dead field: op stored in lines, nothing live reads it
 assembler/Parser_asm.ml:294: dead field: suffixes stored in lines, nothing live reads it
 browsers/css/Cascade.ml:275: dead: Cascade.explain, in init but no call goes through the pointer
 browsers/css/Cascade.ml:275: dead: Cascade.explain, nothing names it
 browsers/css/Computed.ml:533: dead: Computed.styles, nothing names it
 browsers/css/Css.ml: dead global: Css.specificity, nothing live names it
+browsers/css/Css.ml:30: dead field: Css.rule.declarations stored in Css:fun at line 30, nothing live reads it
+browsers/css/Css.ml:30: dead field: Css.rule.important stored in Css:fun at line 30, nothing live reads it
 browsers/css/Css_syntax.ml:158: dead: Css_syntax.tokenize, nothing names it
 browsers/css/Selectors.ml:146: dead: Selectors.parse_string, nothing names it
 browsers/css/Selectors.ml:286: dead: Selectors.to_string, in init but no call goes through the pointer
@@ -175,6 +179,8 @@ browsers/engine/display/Style.ml:13: dead: Style.toggle_italic, nothing names it
 browsers/engine/display/Style.ml:14: dead: Style.toggle_underline, nothing names it
 browsers/engine/display/Style.ml:15: dead: Style.toggle_strike, nothing names it
 browsers/engine/layout/Box_layout.ml:15: dead: Box_layout.fragments, nothing names it
+browsers/engine/layout/Box_layout.ml:65: dead field: Html_layout.box.background stored in Box_layout.as_html_layout, nothing live reads it
+browsers/engine/layout/Box_layout.ml:65: dead field: Html_layout.box.marker stored in Box_layout.as_html_layout, nothing live reads it
 browsers/engine/layout/Box_layout.ml:95: dead field: link_color stored in Box_layout.look_of, nothing live reads it
 browsers/engine/layout/Box_layout.ml:95: dead field: pre stored in Box_layout.look_of, nothing live reads it
 browsers/engine/layout/Html_layout.ml:46: dead: Html_layout.no_picture, nothing names it
@@ -190,6 +196,8 @@ browsers/html/Entities.ml: dead global: Entities.count, nothing live names it
 browsers/html/Html_lexer.ml:251: dead: Html_lexer.attribute, nothing names it
 browsers/html/Html_lexer.ml:255: dead: Html_lexer.quote, in init but no call goes through the pointer
 browsers/html/Html_lexer.ml:270: dead: Html_lexer.to_string, nothing names it
+browsers/html/Line_mode.ml:176: dead field: Line_mode.t.lines stored in Line_mode.render, nothing live reads it
+browsers/html/Line_mode.ml:176: dead field: Line_mode.t.links stored in Line_mode.render, nothing live reads it
 browsers/javascript/eval/Js_eval.ml: dead global: Js_eval.items, nothing live names it
 browsers/javascript/eval/Js_eval.ml:1099: dead: Js_eval.create, nothing names it
 browsers/javascript/eval/Js_eval.ml:1168: dead: Js_eval.page_program, in init but no call goes through the pointer
@@ -204,7 +212,7 @@ browsers/javascript/eval/Js_eval.ml:1190: dead: Js_eval.set_seconds, nothing nam
 browsers/javascript/eval/Js_eval.ml:1191: dead: Js_eval.running_for, nothing names it
 browsers/javascript/eval/Js_frame.ml:92: dead: Js_frame.layout, nothing names it
 browsers/javascript/library/Js_builtins.ml:67: dead: Js_builtins.this_array, nothing names it
-browsers/javascript/library/Js_regexp.ml:259: dead field: unicode stored in Js_regexp:fun at line 259, nothing live reads it
+browsers/javascript/library/Js_regexp.ml:259: dead field: Js_regexp.t.unicode stored in Js_regexp:fun at line 259, nothing live reads it
 browsers/javascript/library/Js_regexp.ml:270: dead: Js_regexp.groups, nothing names it
 browsers/javascript/parsing/Js_lexer.ml:354: dead: Js_lexer.to_string, nothing names it
 browsers/javascript/parsing/Js_parse.ml:834: dead: Js_parse.parse_page, in init but no call goes through the pointer
@@ -214,9 +222,12 @@ browsers/javascript/values/Mini_opti.ml: dead global: Mini_opti.letters, nothing
 browsers/javascript/values/Per_domain.ml: dead global: Per_domain.parallel, nothing live names it
 browsers/javascript/values/Per_domain.ml:16: dead: Per_domain.main, nothing names it
 browsers/netscape/Tab.ml:110: dead: Tab.width, nothing names it
+browsers/webapi/net/Script_fetch.ml:18: dead field: Script_types.request.meth stored in Script_fetch.ask, nothing live reads it
+browsers/webapi/net/Script_fetch.ml:18: dead field: Script_types.request.said stored in Script_fetch.ask, nothing live reads it
 browsers/webapi/run/Browser_script.ml:246: dead: Browser_script.create, nothing names it
 browsers/webapi/run/Browser_script.ml:248: dead: Browser_script.eval, nothing names it
 browsers/webapi/run/Browser_script.ml:340: dead: Browser_script.run_scripts, nothing names it
+browsers/webapi/run/Browser_script.ml:345: dead field: Dom.element.origin stored in go, nothing live reads it
 browsers/webapi/run/Browser_script.ml:391: dead: Browser_script.set_measure, nothing names it
 browsers/webapi/run/Browser_script.ml:395: dead: Browser_script.scrolled, nothing names it
 browsers/webapi/run/Browser_script.ml:414: dead: Browser_script.submit, nothing names it
@@ -234,8 +245,8 @@ browsers/webapi/run/Browser_script.ml:530: dead: Browser_script.engine, nothing 
 builder/Build.ml:308: dead: Build.errors, nothing names it
 database/dbm/Dbm.ml:228: dead: Dbm.n_registers, nothing names it
 database/dbm/Dbm.ml:229: dead: Dbm.register, nothing names it
-database/dbm/Dbmfile.ml:55: dead field: registers stored in Dbmfile.parse, nothing live reads it
-database/dbm/Dbmfile.ml:55: dead field: results stored in Dbmfile.parse, nothing live reads it
+database/dbm/Dbmfile.ml:55: dead field: Dbmfile.t.registers stored in Dbmfile.parse, nothing live reads it
+database/dbm/Dbmfile.ml:55: dead field: Dbmfile.t.results stored in Dbmfile.parse, nothing live reads it
 database/dbm/Dbmfile.ml:99: dead: Dbmfile.show_row, nothing names it
 database/sql/Show_ast.ml: dead global: Show_ast.show_cond, nothing live names it
 database/sql/Show_ast.ml: dead global: Show_ast.show_expr, nothing live names it
@@ -243,12 +254,12 @@ database/sql/Show_ast.ml: dead global: Show_ast.show_sra, nothing live names it
 database/storage/Btree.ml:131: dead: Btree.find, nothing names it
 database/storage/Btree.ml:30: dead: Btree.pager, nothing names it
 database/storage/Record.ml:71: dead: Record.packed_size, nothing names it
-debuggers/acid/Frame64.ml:51: dead field: pc stored in go, nothing live reads it
+debuggers/acid/Frame64.ml:51: dead field: Frame64.frame.pc stored in go, nothing live reads it
 editors/ed/Input.ml:21: dead: Input.of_string, nothing names it
 editors/ed/Input.ml:51: never built: Str.0, matched in Input.getc
 editors/ed/Input.ml:51: never built: Str.1, matched in Input.getc
 editors/ed/Input.ml:62: dead: Input.lastc, nothing names it
-editors/emacs/modes/Paren_mode.ml: dead field: min_name stored in init, nothing live reads it
+editors/emacs/modes/Paren_mode.ml: dead field: Efuns.minor_mode.min_name stored in init, nothing live reads it
 editors/turbopascal/Keys.ml:55: dead: Keys.run, in init but no call goes through the pointer
 editors/turbopascal/Keys.ml:57: dead: Keys.screen, nothing names it
 editors/turbopascal/editor/Tui_turbo.ml: dead global: Tui_turbo.execution_line, nothing live names it
@@ -261,43 +272,47 @@ editors/turbopascal/editor/Turbo_debug.ml:43: dead: Turbo_debug:fun at line 43, 
 games/fps/doom/actors/Info.ml: dead global: Info.sounds, nothing live names it
 games/fps/doom/actors/Info.ml: dead global: Info.sprites, nothing live names it
 games/fps/doom/actors/Things.ml:69: dead: Things.sprite_names, nothing names it
-games/fps/doom/play/Play.ml:22: dead field: attackdown stored in Play.create, nothing live reads it
+games/fps/doom/play/Play.ml:22: dead field: World.player.attackdown stored in Play.create, nothing live reads it
 games/fps/doom/render/Render.ml:13: dead: Render.segs_drawn, nothing names it
 games/fps/doom/render/Render.ml:14: dead: Render.planes_drawn, nothing names it
-games/fps/doom/wad/Level.ml:104: dead field: seg_side stored in Level:fun at line 104, nothing live reads it
-games/fps/doom/wad/Level.ml:76: dead field: vertexes stored in Level.load, nothing live reads it
-games/fps/doom/wad/Textures.ml:104: dead field: flat_names stored in Textures.load, nothing live reads it
+games/fps/doom/wad/Level.ml:104: dead field: Level.seg.seg_side stored in Level:fun at line 104, nothing live reads it
+games/fps/doom/wad/Level.ml:76: dead field: Level.t.vertexes stored in Level.load, nothing live reads it
+games/fps/doom/wad/Textures.ml:104: dead field: Textures.t.flat_names stored in Textures.load, nothing live reads it
+games/fps/doom/wad/Textures.ml:49: dead field: Textures.texture.width stored in Textures.make_texture, nothing live reads it
+games/fps/doom/wad/Wad.ml:27: dead field: Wad.t.kind stored in Wad.parse, nothing live reads it
 games/fps/doom/wad/Wad.ml:60: dead: Wad.add_short, in init but no call goes through the pointer
 games/fps/doom/wad/Wad.ml:64: dead: Wad.add_int32, in init but no call goes through the pointer
 games/fps/doom/wad/Wad.ml:68: dead: Wad.add_name8, in init but no call goes through the pointer
 games/fps/doom/wad/Wad.ml:71: dead: Wad.write, nothing names it
-games/fps/quake/game/Monsters.ml: dead field: melee stored in init, nothing live reads it
-games/fps/quake/game/Monsters.ml: dead field: missile stored in init, nothing live reads it
-games/fps/quake/game/Monsters.ml: dead field: walk stored in init, nothing live reads it
-games/fps/quake/model/Bspfile.ml:48: dead field: version stored in Bspfile.parse, nothing live reads it
+games/fps/quake/game/Monsters.ml: dead field: Edict.mclass.melee stored in init, nothing live reads it
+games/fps/quake/game/Monsters.ml: dead field: Edict.mclass.missile stored in init, nothing live reads it
+games/fps/quake/game/Monsters.ml: dead field: Edict.mclass.walk stored in init, nothing live reads it
+games/fps/quake/model/Bspfile.ml:48: dead field: Bspfile.t.version stored in Bspfile.parse, nothing live reads it
 games/fps/quake/model/Bspfile.ml:61: dead: Bspfile.add_short, in init but no call goes through the pointer
 games/fps/quake/model/Bspfile.ml:65: dead: Bspfile.add_int32, in init but no call goes through the pointer
 games/fps/quake/model/Bspfile.ml:69: dead: Bspfile.add_name, nothing names it
 games/fps/quake/model/Bspfile.ml:74: dead: Bspfile.write, nothing names it
-games/fps/quake/model/Model.ml:378: dead field: clip_maxs stored in Model.load, nothing live reads it
-games/fps/quake/model/Model.ml:378: dead field: clip_mins stored in Model.load, nothing live reads it
-games/fps/quake/model/Model.ml:378: dead field: planes stored in Model.load, nothing live reads it
-games/fps/quake/model/Model.ml:400: dead field: special stored in Model:fun at line 400, nothing live reads it
+games/fps/quake/model/Model.ml:378: dead field: Model.hull.clip_maxs stored in Model.load, nothing live reads it
+games/fps/quake/model/Model.ml:378: dead field: Model.hull.clip_mins stored in Model.load, nothing live reads it
+games/fps/quake/model/Model.ml:378: dead field: Model.t.planes stored in Model.load, nothing live reads it
+games/fps/quake/model/Model.ml:400: dead field: Model.texinfo.special stored in Model:fun at line 400, nothing live reads it
+games/fps/quake/model/Model.ml:541: dead field: Model.submodel.origin stored in Model:fun at line 541, nothing live reads it
 games/fps/quake/model/Model.ml:617: dead: Model.vertex, nothing names it
 games/fps/quake/render/Surfcache.ml:40: dead: Surfcache.made, nothing names it
-games/fps/quake/server/Edict.ml:155: dead field: lefty stored in Edict.spawn, nothing live reads it
-games/fps/quake/server/Edict.ml:155: dead field: pausetime stored in Edict.spawn, nothing live reads it
-games/fps/quake/server/Edict.ml:155: dead field: search_time stored in Edict.spawn, nothing live reads it
+games/fps/quake/server/Edict.ml:155: dead field: Edict.t.lefty stored in Edict.spawn, nothing live reads it
+games/fps/quake/server/Edict.ml:155: dead field: Edict.t.pausetime stored in Edict.spawn, nothing live reads it
+games/fps/quake/server/Edict.ml:155: dead field: Edict.t.search_time stored in Edict.spawn, nothing live reads it
 games/puzzle/Tetris.ml:168: dead: Tetris.size, nothing names it
 games/puzzle/Tetris.ml:320: dead field: state stored in Tetris.initial_model, nothing live reads it
 games/racing/virtua/Virtua.ml:109: dead field: ortho stored in Virtua.lens, nothing live reads it
+games/racing/virtua/course/Heightmap.ml:70: dead field: Heightmap.t.top stored in Heightmap.generate, nothing live reads it
 games/racing/virtua/race/Rivals.ml:19: dead field: livery stored in Rivals:fun at line 19, nothing live reads it
 games/racing/virtua/render/Mesh.ml:42: dead: Mesh.is_empty, nothing names it
 games/shmup/kit/Shots.ml:12: dead: Shots.straight, nothing names it
 games/shmup/kit/Shots.ml:21: dead: Shots.on_screen, nothing names it
 games/shmup/kit/Shots.ml:24: dead: Shots.near, nothing names it
 games/shmup/kit/Shots.ml:26: dead: Shots.angle, nothing names it
-kernels/9pi/buses/Devusb.ml:47: dead field: ntds stored in Devusb.epalloc, nothing live reads it
+kernels/9pi/buses/Devusb.ml:47: dead field: Usb.ep.ntds stored in Devusb.epalloc, nothing live reads it
 kernels/9pi/core/Errors.ml: dead global: Errors.eismtpt, nothing live names it
 kernels/9pi/devices/keyboard/Kbd.ml: dead global: Kbd.del, nothing live names it
 kernels/9pi/devices/screen/Devdraw.ml:217: dead: Devdraw.refresh, in Devdraw.init, init but no call goes through the pointer
@@ -312,8 +327,10 @@ kernels/9pi/files/Dev.ml:38: dead: Dev:fun at line 38, nothing names it
 kernels/9pi/files/Dev.ml:39: dead: Dev:fun at line 39, nothing names it
 kernels/9pi/files/Dev.ml:40: dead: Dev:fun at line 40, nothing names it
 kernels/9pi/files/P9_wire.ml:25: never built: Flush.0, matched in P9_wire.encode
-kernels/9pi/lib_graphics/lib_memdraw/Memchan.ml:12: dead field: cmap stored in Memchan.make, nothing live reads it
+kernels/9pi/lib_graphics/lib_memdraw/Memchan.ml:12: dead field: Memchan.t.cmap stored in Memchan.make, nothing live reads it
+kernels/9pi/lib_graphics/lib_memdraw/Memfont.ml:16: dead field: Memfont.t.ascent stored in Memfont.default, nothing live reads it
 kernels/9pi/lib_graphics/ocaml/Kdraw.ml:10: dead: Kdraw:fun at line 10, nothing names it
+kernels/9pi/network/ip/Ip.ml:206: dead field: Ip.conv.proto stored in Ip.newconv, nothing live reads it
 kernels/lib_machine/Mmu.ml:114: dead: Mmu.dealloc, nothing names it
 kernels/lib_machine/Mmu.ml:127: dead: Mmu.alloc, nothing names it
 kernels/lib_machine/Mmu.ml:142: dead: Mmu.guard, nothing names it
@@ -340,11 +357,12 @@ kernels/oberon/machine/Machine.ml:147: dead: Machine.le16, in init but no call g
 kernels/oberon/machine/Machine.ml:149: dead: Machine.le32, nothing names it
 kernels/oberon/machine/Machine.ml:151: dead: Machine.get_le32, nothing names it
 kernels/oberon/system/Oberon.ml:60: dead: Oberon.fade_mouse, nothing names it
-kernels/oberon/texts/Fonts.ml:24: dead field: max_x stored in Fonts.read, nothing live reads it
-kernels/oberon/texts/Fonts.ml:24: dead field: min_x stored in Fonts.read, nothing live reads it
+kernels/oberon/texts/Fonts.ml:24: dead field: Fonts.t.max_x stored in Fonts.read, nothing live reads it
+kernels/oberon/texts/Fonts.ml:24: dead field: Fonts.t.min_x stored in Fonts.read, nothing live reads it
 kernels/oberon/texts/TextFrames.ml:223: dead field: org stored in TextFrames.locate_pos, nothing live reads it
-kernels/oberon/texts/Texts.ml:184: dead field: col stored in Texts.open_reader, nothing live reads it
-kernels/oberon/texts/Texts.ml:184: dead field: voff stored in Texts.open_reader, nothing live reads it
+kernels/oberon/texts/Texts.ml:184: dead field: Texts.reader.col stored in Texts.open_reader, nothing live reads it
+kernels/oberon/texts/Texts.ml:184: dead field: Texts.reader.voff stored in Texts.open_reader, nothing live reads it
+kernels/singularity/Abi.ml:61: dead field: Channel.endpoint.owner stored in Abi.receive, nothing live reads it
 kernels/singularity/Exchange.ml:24: dead: Exchange.bytes, nothing names it
 kernels/singularity/contracts/Pong.ml:84: dead: Pong.Exp.close, nothing names it
 kernels/singularity/machine/Machine.ml:147: dead: Machine.le16, in init but no call goes through the pointer
@@ -355,8 +373,9 @@ kernels/squeak/machine/Machine.ml:147: dead: Machine.le16, in init but no call g
 kernels/squeak/machine/Machine.ml:149: dead: Machine.le32, nothing names it
 kernels/squeak/machine/Machine.ml:151: dead: Machine.get_le32, nothing names it
 kernels/steps/step0/shim.c:65: dead: _syscall6v, named only by dead code: lseek
-languages/c/Emit.ml:293: dead field: op stored in Emit:fun at line 293, nothing live reads it
-languages/c/Emit.ml:293: dead field: suffixes stored in Emit:fun at line 293, nothing live reads it
+languages/c/Emit.ml:293: dead field: Asm.instr.args stored in Emit:fun at line 293, nothing live reads it
+languages/c/Emit.ml:293: dead field: Asm.instr.op stored in Emit:fun at line 293, nothing live reads it
+languages/c/Emit.ml:293: dead field: Asm.instr.suffixes stored in Emit:fun at line 293, nothing live reads it
 languages/c/highlight/Token_c.ml:13: dead: Token_c.show_kind, nothing names it
 languages/datalog/Btree.ml:34: dead: Btree.count, nothing names it
 languages/datalog/Index.ml:32: dead: Index.first, nothing names it
@@ -415,39 +434,46 @@ languages/dotnet/assembly/Writer.ml:175: dead: Writer.generic_param, nothing nam
 languages/dotnet/assembly/Writer.ml:180: dead: Writer.method_spec, nothing names it
 languages/dotnet/assembly/Writer.ml:198: dead: Writer.nest, nothing names it
 languages/dotnet/assembly/Writer.ml:60: dead field: method_specs stored in Writer.create, nothing live reads it
-languages/dotnet/csc/Csc_compile.ml:34: dead field: spec stored in Csc_compile:fun at line 34, nothing live reads it
+languages/dotnet/csc/Csc_compile.ml:34: dead field: Csc_types.cls.spec stored in Csc_compile:fun at line 34, nothing live reads it
+languages/dotnet/csc/Csc_compile.ml:70: dead field: Csc_types.field.fowner stored in Csc_compile:fun at line 70, nothing live reads it
 languages/dotnet/runtime/Library.ml:866: dead field: sgeneric stored in Library.delegate, nothing live reads it
-languages/dotnet/runtime/Types.ml:132: dead field: origin stored in Types.new_cls, nothing live reads it
+languages/dotnet/runtime/Types.ml:132: dead field: Value.cls.origin stored in Types.new_cls, nothing live reads it
 languages/dotnet/runtime/Types.ml:348: dead field: abstract stored in Types.method_of_def, nothing live reads it
-languages/dotnet/runtime/Types.ml:525: dead field: hend stored in Types:fun at line 525, nothing live reads it
-languages/dotnet/runtime/Types.ml:537: dead field: types stored in Types.load, nothing live reads it
-languages/ml/Main.ml: dead field: space_overhead stored in init, nothing live reads it
+languages/dotnet/runtime/Types.ml:525: dead field: Value.clause.hend stored in Types:fun at line 525, nothing live reads it
+languages/dotnet/runtime/Types.ml:537: dead field: Value.image.types stored in Types.load, nothing live reads it
+languages/ml/Main.ml: dead field: Gc.control.space_overhead stored in init, nothing live reads it
 languages/ml/highlight/Highlight_ml.ml:231: dead: Highlight_ml.categorize, nothing names it
 languages/ml/highlight/Token_ml.ml:26: dead: Token_ml.show_kind, nothing names it
-languages/ml/ssa/Ssa_build.ml:88: dead field: sites stored in Ssa_build.build, nothing live reads it
-languages/ml/ssa/Ssa_build.ml:88: dead field: tail_sites stored in Ssa_build.build, nothing live reads it
-languages/pascal/Pascal_compile.ml:729: dead field: first stored in Pascal_compile.block, nothing live reads it
-languages/pascal/Pascal_compile.ml:729: dead field: parent stored in Pascal_compile.block, nothing live reads it
-languages/pascal/Pascal_compile.ml:729: dead field: variables stored in Pascal_compile.block, nothing live reads it
-languages/pascal/Pascal_compile.ml:794: dead field: param stored in Pascal_compile:fun at line 794, nothing live reads it
-languages/pascal/Pascal_compile.ml:794: dead field: vname stored in Pascal_compile:fun at line 794, nothing live reads it
-languages/pascal/Pascal_compile.ml:794: dead field: vtype stored in Pascal_compile:fun at line 794, nothing live reads it
-languages/pascal/Pascal_compile.ml:888: dead field: statements stored in Pascal_compile.program, nothing live reads it
+languages/ml/ssa/Ssa_build.ml:88: dead field: Ssa.func.sites stored in Ssa_build.build, nothing live reads it
+languages/ml/ssa/Ssa_build.ml:88: dead field: Ssa.func.tail_sites stored in Ssa_build.build, nothing live reads it
+languages/pascal/Pascal_compile.ml:729: dead field: Pcode.procedure.first stored in Pascal_compile.block, nothing live reads it
+languages/pascal/Pascal_compile.ml:729: dead field: Pcode.procedure.last stored in Pascal_compile.block, nothing live reads it
+languages/pascal/Pascal_compile.ml:729: dead field: Pcode.procedure.level stored in Pascal_compile.block, nothing live reads it
+languages/pascal/Pascal_compile.ml:729: dead field: Pcode.procedure.parent stored in Pascal_compile.block, nothing live reads it
+languages/pascal/Pascal_compile.ml:729: dead field: Pcode.procedure.pname stored in Pascal_compile.block, nothing live reads it
+languages/pascal/Pascal_compile.ml:729: dead field: Pcode.procedure.variables stored in Pascal_compile.block, nothing live reads it
+languages/pascal/Pascal_compile.ml:794: dead field: Pcode.variable.by_ref stored in Pascal_compile:fun at line 794, nothing live reads it
+languages/pascal/Pascal_compile.ml:794: dead field: Pcode.variable.offset stored in Pascal_compile:fun at line 794, nothing live reads it
+languages/pascal/Pascal_compile.ml:794: dead field: Pcode.variable.param stored in Pascal_compile:fun at line 794, nothing live reads it
+languages/pascal/Pascal_compile.ml:794: dead field: Pcode.variable.vname stored in Pascal_compile:fun at line 794, nothing live reads it
+languages/pascal/Pascal_compile.ml:794: dead field: Pcode.variable.vtype stored in Pascal_compile:fun at line 794, nothing live reads it
+languages/pascal/Pascal_compile.ml:888: dead field: Pcode.program.procedures stored in Pascal_compile.program, nothing live reads it
+languages/pascal/Pascal_compile.ml:888: dead field: Pcode.program.statements stored in Pascal_compile.program, nothing live reads it
 languages/pascal/Pmachine.ml:241: dead: Pmachine.sp, nothing names it
 languages/pascal/Pmachine.ml:242: dead: Pmachine.mp, nothing names it
 languages/pascal/Pmachine.ml:243: dead: Pmachine.word, nothing names it
 languages/pascal/Pmachine.ml:250: dead: Pmachine.run, in init but no call goes through the pointer
 languages/pascal/Pmachine.ml:271: dead: Pmachine.execute, nothing names it
-languages/scheme/CLI.ml:109: dead field: stop stored in CLI:fun at line 109, nothing live reads it
+languages/scheme/CLI.ml:109: dead field: Sexpr.span.stop stored in CLI:fun at line 109, nothing live reads it
 languages/scheme/Scheme.ml:130: dead: Scheme.kind, nothing names it
-languages/scheme/Scheme_eval.ml:139: dead field: handlers stored in Scheme_eval.step, nothing live reads it
-languages/scheme/Scheme_eval.ml:139: dead field: init stored in Scheme_eval.step, nothing live reads it
+languages/scheme/Scheme_eval.ml:139: dead field: Scheme_eval.world.handlers stored in Scheme_eval.step, nothing live reads it
+languages/scheme/Scheme_eval.ml:139: dead field: Scheme_eval.world.init stored in Scheme_eval.step, nothing live reads it
 languages/scheme/Scheme_eval.ml:198: dead: Scheme_eval.resume, nothing names it
 languages/scheme/Scheme_eval.ml:200: dead: Scheme_eval.call, nothing names it
 languages/scheme/Scheme_eval.ml:233: dead field: builtins stored in Scheme_eval.create, nothing live reads it
 languages/scheme/Scheme_eval.ml:240: dead: Scheme_eval.defined, nothing names it
-languages/scheme/Scheme_step.ml:194: dead field: contractum stored in run, nothing live reads it
-languages/scheme/Scheme_step.ml:194: dead field: redex stored in run, nothing live reads it
+languages/scheme/Scheme_step.ml:194: dead field: Scheme_step.step.contractum stored in run, nothing live reads it
+languages/scheme/Scheme_step.ml:194: dead field: Scheme_step.step.redex stored in run, nothing live reads it
 languages/smalltalk/Squeak.ml:157: dead: Squeak.picture, nothing names it
 languages/smalltalk/compiler/St_ast.ml:45: dead: St_ast.show_literal, in init but no call goes through the pointer
 languages/smalltalk/compiler/St_ast.ml:63: dead: St_ast.show_message, in init but no call goes through the pointer
@@ -465,8 +491,8 @@ languages/smalltalk/compiler/St_chunk.ml:89: dead: St_chunk.methods_chunk, nothi
 languages/smalltalk/compiler/St_lexer.ml:280: dead: St_lexer.to_string, nothing names it
 languages/smalltalk/compiler/St_parse.ml:323: dead: St_parse.selector_of, nothing names it
 languages/smalltalk/graphics/St_bitblt.ml:167: dead: St_bitblt.form, nothing names it
-languages/smalltalk/highlight/Highlight_st.ml:149: dead field: binds stored in Highlight_st.run, nothing live reads it
-languages/smalltalk/highlight/Highlight_st.ml:149: dead field: refs stored in Highlight_st.run, nothing live reads it
+languages/smalltalk/highlight/Highlight_st.ml:149: dead field: Highlight_st.result.binds stored in Highlight_st.run, nothing live reads it
+languages/smalltalk/highlight/Highlight_st.ml:149: dead field: Highlight_st.result.refs stored in Highlight_st.run, nothing live reads it
 languages/smalltalk/highlight/Highlight_st.ml:314: dead: Highlight_st.categorize, nothing names it
 languages/smalltalk/vm/St_boot.ml:18: dead: St_boot:fun at line 18, nothing names it
 languages/smalltalk/vm/St_boot.ml:20: dead: St_boot:fun at line 20, nothing names it
@@ -499,15 +525,16 @@ languages/smalltalk/vm/St_interp.ml:112: dead: St_interp.cache_stats, nothing na
 languages/smalltalk/vm/St_interp.ml:120: dead: St_interp.is_closure_context, in init but no call goes through the pointer
 languages/smalltalk/vm/St_interp.ml:131: dead: St_interp.context_method, in init but no call goes through the pointer
 languages/smalltalk/vm/St_interp.ml:154: dead: St_interp.home_context, nothing names it
-languages/smalltalk/vm/St_interp.ml:604: dead field: id stored in St_interp.new_process, nothing live reads it
+languages/smalltalk/vm/St_interp.ml:604: dead field: St_interp.process.id stored in St_interp.new_process, nothing live reads it
 languages/smalltalk/vm/St_interp.ml:684: dead: St_interp.run_until, in init but no call goes through the pointer
 languages/smalltalk/vm/St_interp.ml:686: dead: St_interp.resume, in init but no call goes through the pointer
 languages/smalltalk/vm/St_memory.ml:147: dead: St_memory.set_body, nothing names it
 languages/smalltalk/vm/St_memory.ml:162: dead: St_memory.float_of, nothing names it
 languages/smalltalk/vm/St_memory.ml:172: dead: St_memory.symbols, nothing names it
-languages/tiger/Tiger_semant.ml:266: dead field: aid stored in Tiger_semant:fun at line 266, nothing live reads it
-languages/tiger/Tiger_semant.ml:318: dead field: fid stored in Tiger_semant.program, nothing live reads it
-languages/tiger/Tiger_semant.ml:318: dead field: records stored in Tiger_semant.program, nothing live reads it
+languages/tiger/Tiger_semant.ml:266: dead field: Tiger_tree.array_.aid stored in Tiger_semant:fun at line 266, nothing live reads it
+languages/tiger/Tiger_semant.ml:318: dead field: Tiger_tree.func.fid stored in Tiger_semant.program, nothing live reads it
+languages/tiger/Tiger_semant.ml:318: dead field: Tiger_tree.program.exns stored in Tiger_semant.program, nothing live reads it
+languages/tiger/Tiger_semant.ml:318: dead field: Tiger_tree.program.records stored in Tiger_semant.program, nothing live reads it
 lib_audio/Control.ml:11: dead: Control.on, in init but no call goes through the pointer
 lib_audio/Control.ml:12: dead: Control.of_bool, nothing names it
 lib_audio/Control.ml:13: dead: Control.index, in init but no call goes through the pointer
@@ -699,7 +726,7 @@ lib_crypto/Ecdsa.ml:11: dead field: name stored in Ecdsa.make, nothing live read
 lib_crypto/Ecdsa.ml:120: dead: Ecdsa.generator, nothing names it
 lib_crypto/Ecdsa.ml:122: dead: Ecdsa.multiply, nothing names it
 lib_crypto/Ecdsa.ml:29: dead: Ecdsa.size, nothing names it
-lib_executable/Frames.ml:55: dead field: pc stored in go, nothing live reads it
+lib_executable/Frames.ml:55: dead field: Frames.frame.pc stored in go, nothing live reads it
 lib_executable/Symbols.ml:100: dead: Symbols.func, nothing names it
 lib_executable/Symbols.ml:162: dead: Symbols.file_pc, nothing names it
 lib_executable/Symbols.ml:34: dead: Symbols.of_tables, nothing names it
@@ -719,7 +746,7 @@ lib_graphics/Draw.ml:83: dead: Draw.ellipse_, in init but no call goes through t
 lib_graphics/Draw.ml:88: dead: Draw.ellipse, nothing names it
 lib_graphics/Draw.ml:89: dead: Draw.fillellipse, nothing names it
 lib_graphics/Font.ml:14: dead: Font.ascent, nothing names it
-lib_graphics/Font.ml:21: dead field: ascent stored in Font.default, nothing live reads it
+lib_graphics/Font.ml:21: dead field: Font.t.ascent stored in Font.default, nothing live reads it
 lib_graphics/Keyboard.ml: dead global: Keyboard.alt, nothing live names it
 lib_graphics/Keyboard.ml: dead global: Keyboard.ctrl, nothing live names it
 lib_graphics/Keyboard.ml: dead global: Keyboard.end_, nothing live names it
@@ -809,12 +836,12 @@ linker/Arm.ml:467: never built: Shifted.0, matched in Arm.shift_of
 linker/Arm.ml:686: never built: Pair.0, matched in Arm:fun at line 686
 linker/Arm.ml:686: never built: Pair.1, matched in Arm:fun at line 686
 linker/Arm64.ml:233: never built: Spr.0, matched in Arm64.aclass
-linker/CLI.ml:100: dead field: l_flags stored in unit_, nothing live reads it
-linker/CLI.ml:100: dead field: l_object stored in unit_, nothing live reads it
-linker/CLI.ml:100: dead field: l_source stored in unit_, nothing live reads it
-linker/CLI.ml:100: dead field: l_taken stored in unit_, nothing live reads it
-linker/CLI.ml:88: dead field: m_program stored in CLI.write_manifest, nothing live reads it
-linker/CLI.ml:88: dead field: m_units stored in CLI.write_manifest, nothing live reads it
+linker/CLI.ml:103: dead field: Manifest.linked.l_flags stored in unit_, nothing live reads it
+linker/CLI.ml:103: dead field: Manifest.linked.l_object stored in unit_, nothing live reads it
+linker/CLI.ml:103: dead field: Manifest.linked.l_source stored in unit_, nothing live reads it
+linker/CLI.ml:103: dead field: Manifest.linked.l_taken stored in unit_, nothing live reads it
+linker/CLI.ml:91: dead field: Manifest.manifest.m_program stored in CLI.write_manifest, nothing live reads it
+linker/CLI.ml:91: dead field: Manifest.manifest.m_units stored in CLI.write_manifest, nothing live reads it
 linker/Link.ml:298: dead: Link.load_objects, nothing names it
 linker/tools/Nm.ml:55: never built: Data.0, matched in Nm:fun at line 55
 linker/tools/Nm.ml:55: never built: Text.0, matched in Nm:fun at line 55
@@ -869,7 +896,7 @@ machine/arm64/Mmu64.ml:66: dead: Mmu64.translate, nothing names it
 machine/core/Memory.ml:133: dead: Memory.direct, nothing names it
 machine/core/Memory.ml:29: dead: Memory.map_bytes, nothing names it
 machine/core/Memory.ml:35: dead: Memory.map_device, nothing names it
-machine/process/Elf.ml:24: dead field: paddr stored in Elf:fun at line 24, nothing live reads it
+machine/process/Elf.ml:24: dead field: Elf.segment.paddr stored in Elf:fun at line 24, nothing live reads it
 machine/process/Elf.ml:35: dead: Elf.symbols, nothing names it
 shell/Env.ml:41: dead: Env.vars, nothing names it
 shell/Process.ml:80: dead: Process.wait_any, nothing names it
@@ -899,6 +926,7 @@ tiny/TinyLibSystem/unix/TinyLibSystem.ml:78: dead: TinyLibSystem.raw_console, no
 tiny/TinyMachine/TinyMachine.ml:681: dead: TinyMachine:fun at line 681, nothing names it
 tiny/TinyMachine/TinyMachineDevices.ml:252: dead: TinyMachineDevices.nearest, nothing names it
 tiny/TinyMachine/TinyMachineDevices.ml:519: dead: TinyMachineDevices.idle_until_ipi, in init but no call goes through the pointer
+typesetting/troff/latex/Bib.ml:46: dead field: Bib.entry.kind stored in entries, nothing live reads it
 typesetting/troff/roff/Roff.ml:55: dead: Roff.line_number, nothing names it
 typesetting/troff/roff/Roff.ml:59: dead: Roff.set_register, nothing names it
 utilities/calc/dc/Num.ml:64: dead: Num.sub, nothing names it

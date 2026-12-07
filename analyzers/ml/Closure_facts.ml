@@ -542,6 +542,17 @@ let rec field_caps (seen : string list) (t : ty) : string list =
             fields)
   | _ -> []
 
+(* a record's field, named by its type: fld:Etherusb.adapter.ep0, so
+ * that two types' fields of one name are two places. old: by the label
+ * alone, fld:ep0, every type's ep0 one place: Devusb's read of its own
+ * ep0 kept Etherusb's, never read, alive for -dead (OCaml saw it), and
+ * the points-to had them flow into each other. A record of a type not
+ * known (none here: Scope gives each label its type) keeps the label. *)
+let fld (l : label) : string =
+  match l.ltype with
+  | _, _, Tconstr (d, _) -> "fld:" ^ d.tpath ^ "." ^ l.lname
+  | _ -> "fld:" ^ l.lname
+
 let rec held_in_fields (p : pattern) : string list =
   match p with
   | Pconstraint (p, t) -> field_caps [] t @ held_in_fields p
@@ -584,7 +595,7 @@ let rec bind (p : pattern) (src : string) : unit =
       let n = List.length ps in
       List.iteri (fun (k : int) (p : pattern) -> part (Printf.sprintf "tuple:%d.%d" n k) p) ps
   | Pcons (c, ps) -> List.iteri (fun (k : int) (p : pattern) -> part (Printf.sprintf "con:%s.%d" c.cname k) p) ps
-  | Precord fields -> List.iter (fun ((l, p) : label * pattern) -> part ("fld:" ^ l.lname) p) fields
+  | Precord fields -> List.iter (fun ((l, p) : label * pattern) -> part (fld l) p) fields
 
 (* a call's or a raise's site: in which try *)
 let site_in (s : string) : unit =
@@ -927,7 +938,7 @@ let rec flow (name : string option) (x : expr) (dst : string) : unit =
       stores (List.mapi (fun (k : int) (e : expr) -> (Printf.sprintf "con:%s.%d" c.cname k, e)) es)
   | Erecord (_, fields) ->
       block dst x;
-      stores (List.map (fun ((l, e) : label * expr) -> ("fld:" ^ l.lname, e)) fields)
+      stores (List.map (fun ((l, e) : label * expr) -> (fld l, e)) fields)
   | Ewith (e, _, fields) ->
       (* a new record, the fields not named read from e's: where the type's
        * fields are known. old: dst was e, the named fields stored into
@@ -947,21 +958,21 @@ let rec flow (name : string option) (x : expr) (dst : string) : unit =
            block dst x;
            let src = operand e in
            List.iter
-             (fun ((n, _) : string * label) ->
+             (fun ((n, l) : string * label) ->
                if not (List.mem n named) then begin
                  let t = temp () in
-                 fact "assign_load_field" [ t; src; "fld:" ^ n ];
-                 fact "assign_store_field" [ dst; "fld:" ^ n; t ]
+                 fact "assign_load_field" [ t; src; fld l ];
+                 fact "assign_store_field" [ dst; fld l; t ]
                end)
              all
        | None -> flow None e dst);
-      stores (List.map (fun ((l, e) : label * expr) -> ("fld:" ^ l.lname, e)) fields)
-  | Efield (e, l) -> fact "assign_load_field" [ dst; operand e; "fld:" ^ l.lname ]
+      stores (List.map (fun ((l, e) : label * expr) -> (fld l, e)) fields)
+  | Efield (e, l) -> fact "assign_load_field" [ dst; operand e; fld l ]
   | Esetfield (e, l, v) ->
       scalar dst;
       let o = operand e and w = operand v in
-      fact "assign_store_field" [ o; "fld:" ^ l.lname; w ];
-      fact "store_in" [ o; "fld:" ^ l.lname; w; !inside ]
+      fact "assign_store_field" [ o; fld l; w ];
+      fact "store_in" [ o; fld l; w; !inside ]
   | Earray es ->
       block dst x;
       List.iter (fun (e : expr) -> fact "assign_store_field" [ dst; elt; operand e ]) es

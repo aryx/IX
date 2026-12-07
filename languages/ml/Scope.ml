@@ -85,8 +85,11 @@ type value =
 (* a constructor: its kind, its arity, and its type's numbers of
  * constant and non-constant constructors (a switch's size) *)
 type kind = Const of int | Block of int | Exn of global
-(* ltype: its type's parameters, the field's type, the record's *)
-type label = { lname : string; mutable pos : int; mut : bool; size : int; ltype : string list * ty * ty; llabels : params (* a function's in the field *) }
+(* ltype: its type's parameters, the field's type, the record's. pos,
+ * mut and ltype written again by Typing in r.f's and r.f <- v's own
+ * copy: the field of r's type, when Scope took another's of the same
+ * name (mini-analyze names a field by its record's type) *)
+type label = { lname : string; mutable pos : int; mutable mut : bool; size : int; mutable ltype : string list * ty * ty; llabels : params (* a function's in the field *) }
 (* ctype: its type's parameters, its arguments' types, its result's.
  * cinline, for C of { l : t; ... }: C has one argument, a record of a
  * type of its own (t.C), whose labels are these, known by C only: the

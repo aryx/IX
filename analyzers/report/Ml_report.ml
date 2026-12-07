@@ -48,7 +48,7 @@ let ml_report (caps : < Cap.stdout; .. >) (p : D.t) : unit =
   List.iter
     (fun (t : int array) ->
       let fld = name p t.(2) in
-      Hashtbl.replace loads (name p t.(0)) (name p t.(1), match prefix "fld:" fld with Some x -> x | None -> fld))
+      Hashtbl.replace loads (name p t.(0)) (name p t.(1), match C_report.label fld with Some x -> x | None -> fld))
     (D.tuples (D.relation p "assign_load_field" 3));
   let through v =
     match Hashtbl.find_opt loads v with

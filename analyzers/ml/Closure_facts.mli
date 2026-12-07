@@ -17,7 +17,8 @@
  * A function takes one argument: f x y is two calls, the second of
  * what the first returns, and let f x y = ... two functions, 'M.f'
  * and 'M.f''. What a block holds is by its field's name, whatever the
- * block (the rules' "field-based"): 'fld:contents' a record's field,
+ * block (the rules' "field-based"): 'fld:M.t.x' the field x of a
+ * record of type M.t (two types' x two places; a ref's 'fld:contents'),
  * 'con:Some.0' a constructor's argument, 'tuple:2.0' a pair's first.
  * An external is a function 'prim:name'; given all its arguments, a
  * copy of it is written at the call instead, no call, its objects the

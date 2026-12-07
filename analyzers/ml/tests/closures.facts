@@ -562,9 +562,9 @@ alloc_in('Kit:block2@28', 'Kit').
 htype('Kit:block2@28', 'Kit.handler').
 hfull('Kit:block2@28', 'Kit.handler').
 var_in('Kit:const', 'Kit:init').
-assign_store_field('Kit:t16', 'fld:name', 'Kit:const').
+assign_store_field('Kit:t16', 'fld:Kit.handler.name', 'Kit:const').
 read_global('Kit.double', 'Kit:init').
-assign_store_field('Kit:t16', 'fld:run', 'Kit.double').
+assign_store_field('Kit:t16', 'fld:Kit.handler.run', 'Kit.double').
 assign_store_field('Kit:handlers/31', 'con:::.0', 'Kit:t16').
 var_in('Kit:t17', 'Kit:init').
 vtype('Kit:t17', 'list').
@@ -580,7 +580,7 @@ new_block('Kit:t18', 'Kit:block4@28').
 alloc_in('Kit:block4@28', 'Kit').
 htype('Kit:block4@28', 'Kit.handler').
 hfull('Kit:block4@28', 'Kit.handler').
-assign_store_field('Kit:t18', 'fld:name', 'Kit:const').
+assign_store_field('Kit:t18', 'fld:Kit.handler.name', 'Kit:const').
 var_in('Kit:t19', 'Kit:init').
 vtype('Kit:t19', '->').
 vfull('Kit:t19', '(int -> int)').
@@ -610,7 +610,7 @@ read('Kit:x/30').
 var_in('Kit:const', 'Kit:fun1@28').
 scalar('Kit:fun1@28:ret').
 int_op('Kit:28:c19', 'Kit:fun1@28', 'Kit:fun1@28:ret', '-', 'Kit:x/30', 'Kit:const').
-assign_store_field('Kit:t18', 'fld:run', 'Kit:t19').
+assign_store_field('Kit:t18', 'fld:Kit.handler.run', 'Kit:t19').
 assign_store_field('Kit:t17', 'con:::.0', 'Kit:t18').
 var_in('Kit:t21', 'Kit:init').
 vtype('Kit:t21', 'list').
@@ -1188,7 +1188,7 @@ var_in('Use:t8', 'Use:go/3').
 vtype('Use:t8', '->').
 vfull('Use:t8', '(int -> int)').
 read('Use:h/5').
-assign_load_field('Use:t8', 'Use:h/5', 'fld:run').
+assign_load_field('Use:t8', 'Use:h/5', 'fld:Kit.handler.run').
 in_function('Use:6:c5', 'Use:go/3').
 site_key('Use:6:c5', 'Use:223-228').
 call_indirect('Use:6:c5', 'Use:t8').

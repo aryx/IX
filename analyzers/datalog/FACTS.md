@@ -34,7 +34,7 @@ Datalog has no compound term, so a place is a name, and a name says what it is:
 | a global | `gp` | `Toy.pair` |
 | a parameter, a result | `id__a`, `ret_id` | `Toy.inc:arg`, `Toy.inc:ret` |
 | a call | `_in_main_line_63_1` | `Toy:8:c3`: unit, line, count |
-| a field | `_fld__next`, whatever the struct | `fld:fn`, `con:Circle.0`, `tuple:2.0`, `arr:elt` |
+| a field | `_fld__next`, whatever the struct | `fld:Toy.box.fn`, its record's type and label (`fld:contents`, a ref's); `con:Circle.0`, `tuple:2.0`, `arr:elt` |
 | an object | `_malloc_in_cons_line_32`, `_str_in_main_line_65`, `_array_elt_table` | `Toy:block1@10`; a closure is its function's name |
 | what the facts do not follow | `_const` | `Toy:const`, `ext`; `exn` what is raised |
 | what C returns | | `prim:create_string:block` |
@@ -208,8 +208,8 @@ applied; `{ fn = f; label = "box" }`, `(inc, 2)`:
 ```
 new_block('Toy.make:ret', 'Toy:block1@10').
 alloc_in('Toy:block1@10', 'Toy').
-assign_store_field('Toy.make:ret', 'fld:fn', 'Toy:f/9').
-assign_store_field('Toy.make:ret', 'fld:label', 'Toy:const').
+assign_store_field('Toy.make:ret', 'fld:Toy.box.fn', 'Toy:f/9').
+assign_store_field('Toy.make:ret', 'fld:Toy.box.label', 'Toy:const').
 new_block('Toy:pair/22', 'Toy:block2@21').
 assign_store_field('Toy:pair/22', 'tuple:2.0', 'Toy.inc').
 ```
@@ -219,7 +219,7 @@ A pattern and a field read are loads, `Circle r` and `b.fn`:
 ```
 assign_load_field('Toy:r/12', 'Toy:s/11', 'con:Circle.0').
 assign_load_field('Toy:first/23', 'Toy.pair', 'tuple:2.0').
-assign_load_field('Toy:t17', 'Toy:b/25', 'fld:fn').
+assign_load_field('Toy:t17', 'Toy:b/25', 'fld:Toy.box.fn').
 ```
 
 **Lambdas**, named by where they are:

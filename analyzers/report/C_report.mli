@@ -17,6 +17,8 @@ val name : Datalog.t -> int -> string
 
 (* s after pre, if it starts so *)
 val prefix : string -> string -> string option
+(* [label fld]: an ML field's label alone, fld:M.t.x's x *)
+val label : string -> string option
 
 (* a place's kind, by Facts's names: an allocator's, a string's, a
  * function's local (the function, the name), a global's *)

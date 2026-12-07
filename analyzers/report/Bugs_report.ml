@@ -240,7 +240,7 @@ let bugs_report (caps : < Cap.stdout; .. >) (p : D.t) : string list =
     (tuples "htype" 2);
   (* (a record's fields named, a ref, an array, a table by where made) *)
   let written (h : string) (flds : string list) : string =
-    let labels = List.filter_map (C_report.prefix "fld:") flds in
+    let labels = List.filter_map C_report.label flds in
     match flds with
     | [ "fld:contents" ] -> "the ref of " ^ site h
     | _ when labels <> [] && not (List.mem "contents" labels) ->

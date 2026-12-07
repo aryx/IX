@@ -739,11 +739,12 @@ let rec expr env (want : ty option) (x : Ast.expr) : expr =
       | Eident [ v ] -> (match List.assoc_opt v env.values with Some (Local v) -> Hashtbl.find_opt var_inline v.vid | _ -> None)
       | _ -> None
     in
-    (* a copy: Typing writes there the position of the record's type's field *)
+    (* a copy: Typing writes there the record's type's field (position,
+     * mutable, type); M.f's too, not the declaration's own label *)
     match inline, l with
     | Some c, _ -> inline_label x.eloc c l
     | None, [ name ] -> (try { (label env x.eloc [ l ] l) with lname = name } with Error _ -> deferred name)
-    | None, _ -> label env x.eloc [ l ] l
+    | None, _ -> let lb = label env x.eloc [ l ] l in { lb with pos = lb.pos }
   in
   match x.e with
   | Eident id -> mk (Evar (value env x.eloc id))

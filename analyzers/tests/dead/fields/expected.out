@@ -1,0 +1,2 @@
+analyzers/tests/dead/fields/Main.ml: dead field: Main.adapter.ep0 stored in init, nothing live reads it
+0 functions dead (0 nothing names), 0 only through a pointer; 0 globals, 1 fields, 0 constructors, 0 statements

@@ -349,6 +349,8 @@ let field (l : Scope.label) t =
   let l' = match repr t with Con (d, _) -> (match Resolve.type_field d l.lname with Some l' -> l' | None -> l) | _ -> l in
   if l'.pos < 0 then error "the field %s: its record's type is not known here; annotate the record, (r : M.t)" l.lname;
   l.pos <- l'.pos;
+  l.mut <- l'.mut;
+  l.ltype <- l'.ltype;
   l'
 
 let const_type = function

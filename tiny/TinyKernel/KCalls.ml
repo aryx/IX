@@ -57,7 +57,7 @@ let sys_rw p rw reading =
  * its tracer; its slot and its memory free, its status a record for
  * its parent's wait (Procs.ended). The first process's end is the
  * machine's *)
-let rec exit_proc p status =
+let rec exit_proc caps p status =
   incr deaths;
   List.iter (fun (_, f) -> drop f) p.fds;
   p.fds <- [];
@@ -70,7 +70,7 @@ let rec exit_proc p status =
    | None -> ());
   List.iter (fun q -> if q.parent = Some p.pid then q.parent <- None) !procs;
   ended := List.filter (fun e -> e.end_parent <> p.pid) !ended;
-  if p.pid = 1 then KMachine.halt status;
+  if p.pid = 1 then KMachine.halt caps status;
   (match p.parent with
    | Some pp ->
      ended :=
@@ -311,7 +311,7 @@ let sys_wait p =
 let o_create = 0x200
 let o_trunc = 0x400
 
-let sys_open p =
+let sys_open caps p =
   let ns = KFiles.names p.cwd (ustr p (reg p 1)) and mode = reg p 2 in
   let writes = mode land 3 <> 0 in
   let node =
@@ -319,7 +319,7 @@ let sys_open p =
     | Some n, _ -> n
     | None, Some (Dir d, last)
       when mode land o_create <> 0 && String.length last <= 64 ->
-        let n = KFiles.Data { (KFiles.data "") with dtime = KDevices.date () } in
+        let n = KFiles.Data { (KFiles.data "") with dtime = KDevices.date caps } in
         d := !d @ [ last, n ];
         n
     | None, Some (Disk (fs, 0, i), last)
@@ -338,7 +338,7 @@ let sys_open p =
         let kept =
           if mode land o_trunc <> 0 then "" else KMachine.k_string at n in
         let made =
-          KFiles.Data { (KFiles.data kept) with dtime = KDevices.date () } in
+          KFiles.Data { (KFiles.data kept) with dtime = KDevices.date caps } in
         d := List.map (fun (name, old) ->
           if name = last then name, made else name, old) !d;
         made
@@ -352,7 +352,7 @@ let sys_open p =
    | Dir _ when writes -> raise Bad
    | Disk (fs, r, i) when writes && (r <> 0 || KFS.fs_is_dir fs r i) -> raise Bad
    | Data d when mode land o_trunc <> 0 ->
-       d.dbytes <- Bytes.make 0 ' '; d.dsize <- 0; d.dtime <- KDevices.date ()
+       d.dbytes <- Bytes.make 0 ' '; d.dsize <- 0; d.dtime <- KDevices.date caps
    | Disk (fs, _, i) when writes && mode land o_trunc <> 0 ->
        KFS.fs_truncate fs i
    | _ -> ());
@@ -362,7 +362,7 @@ let sys_open p =
         Draw { conn = KGraphics.connect KDevices.screen KDevices.font; refs = 1 }
     | Pointer -> Peek KDevices.mouse
     | Speaker ->
-        Voice { ahead = (KDevices.played () + KDevices.lead) land 0x3fffffff }
+        Voice { ahead = (KDevices.played caps + KDevices.lead) land 0x3fffffff }
     | _ -> Open { node = node; off = 0; writes = writes; listing = None }))
 
 let sys_close p =
@@ -393,10 +393,10 @@ let sys_box p =
  * that listens on that port of the machine at that address
  * ("10.0.0.1"), when it has agreed; -1 when nothing does or nothing
  * answers. Port 0 is the echo: a link, made at once *)
-let sys_dial p =
+let sys_dial caps p =
   let to_ = KNetwork.net_address (ustr p (reg p 1)) and port = reg p 2 in
   if to_ = "" || port < 0 || port > 0xffff
-     || KMachine.peek (KMachine.net_dev + 12) = 0 then
+     || KMachine.dev_get caps KMachine.net_dev 12 = 0 then
     raise Bad;
   if port = 0 then begin
     let l : KFiles.link =
@@ -407,7 +407,7 @@ let sys_dial p =
   end
   else begin
     let c, sync = KNetwork.net_dial net to_ port !KDevices.ticks in
-    KIO.net_send sync;
+    KIO.net_send caps sync;
     block p (fun () ->
       match c.il_at with
       | Il_established ->
@@ -421,9 +421,9 @@ let sys_dial p =
 (* listen(port): a descriptor on the next connection another machine
  * makes to that port of this one, which is listened on from the first
  * call (and stays so: a server is this call in a loop) *)
-let sys_listen p =
+let sys_listen caps p =
   let port = reg p 1 in
-  if port <= 0 || port > 0xffff || KMachine.peek (KMachine.net_dev + 12) = 0
+  if port <= 0 || port > 0xffff || KMachine.dev_get caps KMachine.net_dev 12 = 0
   then raise Bad;
   if not (List.mem port net.ns_ports) then
     net.ns_ports <- port :: net.ns_ports;
@@ -537,13 +537,14 @@ let sys_interrupted p =
 (* kill(pid): its process ended as a fault ends one, its status -1; on
  * another core, at its next trap, which the cores' interrupt makes
  * now (its partition is not another's before) *)
-let kill q =
+let kill caps q =
   match q.core with
-  | Some k when k > 0 -> q.doomed <- true; KMachine.poke KMachine.ipi_dev k
-  | _ -> exit_proc q (-1)
-let sys_kill p =
+  | Some k when k > 0 ->
+      q.doomed <- true; KMachine.dev_set caps KMachine.ipi_dev 0 k
+  | _ -> exit_proc caps q (-1)
+let sys_kill caps p =
   match List.filter (fun q -> q.pid = reg p 1) !procs with
-  | [ q ] -> kill q; result p 0
+  | [ q ] -> kill caps q; result p 0
   | _ -> raise Bad
 
 (* trace(pid): a descriptor on a process, for its tracer (debug): what is
@@ -553,7 +554,7 @@ let sys_kill p =
  * a program; the parent's trace(pid) gives the descriptor, before or
  * after. Not for the first process, the caller itself, or a process
  * another one traces *)
-let sys_trace p =
+let sys_trace caps p =
   let make q tracer =
     let t : KFiles.trace =
       { tpid = q.pid; tracer = tracer; stops = []; said = []; watchers = 0;
@@ -592,7 +593,7 @@ let sys_trace p =
          * exhaustive, and OCaml does not compile this file. *)
         (match q.core with
          | Some k when k > 0 ->
-           KMachine.poke KMachine.ipi_dev k;
+           KMachine.dev_set caps KMachine.ipi_dev 0 k;
            block p (fun () ->
              match q.core with
              | Some k when k > 0 -> false
@@ -668,40 +669,40 @@ let sys_ready p =
  * tiny-cpu's own (libc's). A call that changed the disk is committed
  * when it ends, but a write: a file's writes are committed by the next
  * call that is not one, its close at the latest (KFS.mli) *)
-let syscall p n =
+let syscall caps p n =
   (try
     match n with
-    | 0 -> exit_proc p (reg p 1)
-    | 1 -> sys_rw p KIO.write false
+    | 0 -> exit_proc caps p (reg p 1)
+    | 1 -> sys_rw p (KIO.write caps) false
     | 2 -> sys_rw p KIO.read true
     | 3 -> sys_fork p
     | 4 -> sys_exec p
     | 5 -> sys_wait p
     | 6 -> result p p.pid
-    | 7 -> sys_open p
+    | 7 -> sys_open caps p
     | 8 -> sys_close p
     | 9 -> sys_pipe p
     | 10 -> sys_dup p
     | 11 -> sys_mkdir p
     | 12 -> sys_unlink p
     | 13 -> sys_chdir p
-    | 14 -> sys_kill p
+    | 14 -> sys_kill caps p
     | 15 -> sys_ready p
     | 16 -> result p !KDevices.ticks
     | 17 -> sys_box p
-    | 18 -> sys_dial p
-    | 19 -> sys_listen p
+    | 18 -> sys_dial caps p
+    | 19 -> sys_listen caps p
     | 20 -> sys_getcwd p
     | 21 -> sys_link p
     | 22 -> sys_rawcons p
-    | 23 -> sys_trace p
+    | 23 -> sys_trace caps p
     | 24 -> sys_seek p
-    | 25 -> result p (KDevices.date ())
+    | 25 -> result p (KDevices.date caps)
     | 26 -> sys_stat p
     (* the seed: the machine's, or the clock when it has none, so that a
      * game is another each time *)
     | 27 ->
-        let seed = KMachine.peek KMachine.seed_dev in
+        let seed = KMachine.dev_get caps KMachine.seed_dev 0 in
         result p (if seed = 0 then !KDevices.ticks else seed)
     | 28 -> sys_spawn p
     | 29 -> sys_interrupted p
@@ -716,22 +717,22 @@ let syscall p n =
  * its stop at its new program's first instruction. *)
 let returned p n =
   KIO.pause p (Printf.sprintf "ret %d %d" n (reg p 1))
-let called p n =
-  syscall p n;
+let called caps p n =
+  syscall caps p n;
   match p.traced, p.state with
   | _ when p.gone -> ()
   | Some t, Ready when t.calls -> returned p n
   | Some t, Ready when t.step -> KIO.stop p "step"
   | Some t, Waiting _ when t.calls -> t.ret <- Some n
   | _ -> ()
-let call p n =
+let call caps p n =
   match p.traced with
-  | Some t when t.call <> None -> t.call <- None; called p n
+  | Some t when t.call <> None -> t.call <- None; called caps p n
   | Some t when t.calls ->
       t.call <- Some n;
       KIO.pause p
         (Printf.sprintf "call %d %d %d %d" n (reg p 1) (reg p 2) (reg p 3))
-  | _ -> syscall p n
+  | _ -> syscall caps p n
 
 (* a traced process whose wait ended, stopped if its tracer asked for
  * the call's end or a step *)

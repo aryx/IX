@@ -7,12 +7,12 @@
 (* The machine: kentry.s's, kcopy.s's and kruntime.c's functions *)
 (*****************************************************************************)
 
-external k_init : unit -> unit = "k_init"
-external k_run : int -> int = "k_run"
-external k_step : int -> int = "k_step"
-external k_tval : unit -> int = "k_tval"
-external k_timer : int -> unit = "k_timer"
-external k_ie : int -> unit = "k_ie"
+external k_init_ : unit -> unit = "k_init"
+external k_run_ : int -> int = "k_run"
+external k_step_ : int -> int = "k_step"
+external k_tval_ : unit -> int = "k_tval"
+external k_timer_ : int -> unit = "k_timer"
+external k_ie_ : int -> unit = "k_ie"
 external k_clock : unit -> int = "k_clock"
 external k_rate : unit -> int = "k_rate"
 external k_cores : unit -> int = "k_cores"
@@ -23,9 +23,21 @@ external peek : int -> int = "peek"
 external poke : int -> int -> unit = "poke"
 external k_string : int -> int -> string = "k_string"
 external k_blit : string -> int -> int -> int -> unit = "k_blit"
-external k_console : int -> int -> unit = "k_console"
+external k_console_ : int -> int -> unit = "k_console"
 external k_font : unit -> int = "k_font"
 external k_font_size : unit -> int = "k_font_size"
+
+let k_init (_ : < Kcap.switch; .. >) = k_init_ ()
+let k_run (_ : < Kcap.switch; .. >) f = k_run_ f
+let k_step (_ : < Kcap.switch; .. >) f = k_step_ f
+let k_tval (_ : < Kcap.switch; .. >) = k_tval_ ()
+let k_timer (_ : < Kcap.switch; .. >) n = k_timer_ n
+let k_console (_ : < Kcap.device; .. >) a n = k_console_ a n
+
+(* a device: its address, a negative number *)
+type dev = int
+let dev_get (_ : < Kcap.device; .. >) (d : dev) off = peek (d + off)
+let dev_set (_ : < Kcap.device; .. >) (d : dev) off v = poke (d + off) v
 
 (* The memory. The first 32 MB are the kernel's (kruntime.c says how they
  * are used): its image, the processes' frames, the images it draws, the
@@ -71,7 +83,8 @@ let cores = k_cores ()
 let ipi_dev = -64
 let mailbox k = 0xb41000 + (64 * k)
 (* the interrupts taken, the cores' always when there are several *)
-let k_ie sources = k_ie (if cores > 1 then sources lor 32 else sources)
+let k_ie (_ : < Kcap.switch; .. >) sources =
+  k_ie_ (if cores > 1 then sources lor 32 else sources)
 
 (* a trap's cause, the machine's number (TinyMachineDevices's 1 to 4)
  * read once, where k_run, k_step or a core's mailbox gives it *)
@@ -97,7 +110,8 @@ let cause_code c =
  * at the same pace on a faster machine. *)
 let tick = let r = k_rate () in if r < 400 then 20000 else r / 400
 
-let puts s =
+let puts (_ : < Kcap.device; .. >) s =
   for i = 0 to String.length s - 1 do KRaw.pokeb cons_out (Char.code s.[i]) done
 (* (what the disk has not been told yet is told first) *)
-let halt status = KFS.fs_sync (); poke halt_dev status
+let halt (caps : < Kcap.device; .. >) status =
+  KFS.fs_sync (); dev_set caps halt_dev 0 status

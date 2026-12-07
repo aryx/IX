@@ -36,8 +36,9 @@ machine.**
 
 **Status: C0 and C1 done (2026-12-07): the survey
 (`scripts/stats/kernel_powers.sh`), and OCaml typechecks mini-9pi in
-make test (`kernels/9pi/checked/`); tiny-kernel had it already. C2
-next.**
+make test (`kernels/9pi/checked/`); tiny-kernel had it already. C8,
+tiny-kernel's caps (the author's choice): switch and device done; user
+and kernel next, then C2.**
 
 ## Why a kernel, and why it is easier than it looks
 
@@ -248,10 +249,72 @@ and Exec only.
 (Its C1 is done: `tiny/TinyKernel/dune`'s `tiny_kernel_checked` has
 OCaml type its units, warnings errors, in make test's dune build.)
 
-`KMachine.peek`, `poke` and KRaw behind its own `Kcap`'s, made by
-TinyKernel.ml's boot: the same steps, smaller (18 modules), checked by
-its dune build already in make test. tiny/'s one file each: the caps a
-dozen lines in KMachine.
+The author (2026-12-07): "let's focus actually on tiny-kernel first",
+then, on the design below: "let's possibly update the plan tiny kernel
+caps document and then move forward". Before mini-9pi's C2, then.
+
+What tiny-kernel is differs from mini-9pi: its own tables are in the
+machine's memory (the processes' frames, the pages' lists, the file
+system's blocks), so the raw memory is no power a few modules have:
+KMemory peeks and pokes 35 times, KFS calls KRaw 35, KGraphics 24, and
+KCalls, KIO, KProcs, KFiles, KAudio, KDevices, KScheduler and
+TinyKernel a few each. One `phys` cap would be every module's and say
+nothing. And `peek` and `poke` reach both: a device is a word at a
+negative address (`cons_in` -8, `disk_dev` -32, `net_dev` -48...).
+
+So the caps are by what is reached, KMachine's, a dozen lines:
+
+| cap | what | who holds it |
+|---|---|---|
+| `switch` | `k_init`, `k_run`, `k_step`, `k_tval`, `k_timer`, `k_ie`: running a process, the timer, the interrupts | KScheduler, TinyKernel's boot |
+| `device` | a device's words, `dev_get caps d off` and `dev_set`, a device an abstract `KMachine.dev` (`peek cons_in` a type error); `k_console`, `k_font` | KDevices, KCalls, KIO, KScheduler, TinyKernel |
+| `user` | a process's memory, above 32 MB: copied in and out | KMemory, KCalls |
+| `kernel` | the kernel's own memory: frames, tables, the screen; `KRaw` and `peek`/`poke` | most modules, until a window narrows it (C3's, C4's) |
+
+- `KMachine.caps : unit -> caps`, an `external "%identity"` (no
+  `Obj`), called by TinyKernel's boot alone; it hands each module what
+  it needs, as a parameter.
+- On tiny-machine a cap is a value like another: tiny-ml reads an
+  object type and forgets it, as a program's caps are `()` today. dune's
+  `tiny_kernel_checked` checks them, already in make test. So another
+  unit writes `< KMachine.device; .. >`, never the name `KMachine.caps`
+  (tiny-ml forgets a type declared as an object in its own unit only).
+- KFS is given no `device`: TinyKernel's `disk_io`, a closure over the
+  disk's words, is what it holds (decision 4's operation, not power).
+- KRaw, KGraphics, KAudio and KFS are also built for the host (their
+  tests, the window's programs, tiny-mkfs): `kernel`, their raw
+  memory, takes the host's callers' caps too, about 30 sites.
+
+Steps: `switch` and `device` first (KRaw and the host untouched), then
+`user`, then `kernel`, the survey's numbers in each.
+
+**`switch` and `device`: done (2026-12-07).**
+
+- Kcap, twins as KRaw is: host/Kcap.ml, OCaml's, has the abstract
+  powers, `type switch = < switch : switch_power >` and `device`, and
+  `main`; TinyKernel/Kcap.ml, tiny-ml's and mini-ml's, the same `main`
+  with a cap of type `< >` (as lib_core's Cap.ml for xix's caps). The
+  kernel writes `< Kcap.switch; .. >`, which tiny-ml and mini-ml read
+  without its names (mini-ml's Resolve leaves Kcap's out of -caps:
+  OCaml checks them). No grammar change: mini-ml does not parse
+  host/Kcap.ml, compile_ix.sh skips it.
+- No one makes a cap: `Kcap.main f` calls f with them all, once (a
+  second call fails), as xix's Cap.main(); the boot is that f. It is
+  the one place a value of them is made (Obj.magic in OCaml's, an
+  `"%identity"` external in the kernel's, which has no Obj).
+- KMachine: the switch's functions take `< Kcap.switch; .. >`; `dev`
+  is abstract, with `dev_get` and `dev_set`; `k_console`, `puts` and
+  `halt` take `< Kcap.device; .. >`.
+- Who holds them, OCaml's answer now: `switch` KScheduler and the boot
+  (2 modules, 13 uses of its 6 functions); `device` KDevices (its
+  `init` sets the cursor's hook, at boot now, no longer at the module's
+  start), KIO, KCalls, KScheduler and the boot (5 modules, 32 uses);
+  KFS a `disk_io` closure. KScheduler's `back_hook`, a ref, holds the
+  closed `< Kcap.switch; Kcap.device >`: a ref has one type.
+- Checked: make test; the kernel's 61 sessions (tests/TinyKernel_tests)
+  give the same outputs, byte for byte, with HEAD's kernel and this one
+  (a scratch copy). Five of them (officekeys, tracedebug, debug, paint,
+  orrery) differ from their recordings with both, before this change.
 
 ## What it does not do
 

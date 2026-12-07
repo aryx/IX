@@ -22,8 +22,9 @@ let screen : KGraphics.image =
   { r = KGraphics.rect 0 0 1024 768; at = 0xf00000; repl = false }
 (* the mouse's look a program asks for (www, over a link) is written to
  * the machine's mouse word, which the host shows *)
-let () =
-  KGraphics.cursor_hook := (fun kind -> KMachine.poke KMachine.mouse_dev kind)
+let init (caps : < Kcap.device; .. >) =
+  KGraphics.cursor_hook :=
+    (fun kind -> KMachine.dev_set caps KMachine.mouse_dev 0 kind)
 let font =
   KGraphics.arena 0xd00000 0x200000;
   (* old: 0xf4b000 0xb4000, after 640 by 480 *)
@@ -38,7 +39,7 @@ let mouse : KFiles.box = { last = ""; fresh = false; posters = 1 }
 let ticks = ref 0
 
 (* the date: the boot's, and the seconds since, 400 ticks each *)
-let date () = KMachine.peek KMachine.date_dev + (!ticks / 400)
+let date caps = KMachine.dev_get caps KMachine.date_dev 0 + (!ticks / 400)
 
 (* the earliest time a waiting process asked to be told of (0: none) *)
 let alarm = ref 0
@@ -58,9 +59,9 @@ let counted = ref 0
  * ahead of the speaker at most. *)
 let ring = 8192
 let lead = 40
-let played () = KMachine.peek KMachine.speaker_dev
-let speak (v : KFiles.voice) sounds =
-  let now = played () in
+let played caps = KMachine.dev_get caps KMachine.speaker_dev 0
+let speak caps (v : KFiles.voice) sounds =
+  let now = played caps in
   if (v.ahead - now) land 0x3fffffff > ring then
     v.ahead <- (now + lead) land 0x3fffffff;
   let total =

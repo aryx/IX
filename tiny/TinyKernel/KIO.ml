@@ -119,16 +119,16 @@ let read f a n =
           Some k)
 
 (* the network device's command (1 send, 2 take) on n bytes at the buffer *)
-let net_command n cmd =
-  KMachine.poke KMachine.net_dev KMachine.net_buf;
-  KMachine.poke (KMachine.net_dev + 4) n;
-  KMachine.poke (KMachine.net_dev + 8) cmd
+let net_command caps n cmd =
+  KMachine.dev_set caps KMachine.net_dev 0 KMachine.net_buf;
+  KMachine.dev_set caps KMachine.net_dev 4 n;
+  KMachine.dev_set caps KMachine.net_dev 8 cmd
 
 (* a packet to the wire: at the buffer, then the device's send *)
-let net_send packet =
+let net_send caps packet =
   let n = String.length packet in
   KMachine.k_blit packet 0 KMachine.net_buf n;
-  net_command n 1
+  net_command caps n 1
 
 (* A traced process stopped, and the line that says why to its tracer
  * (a step ends there); stop's: where it is (its pc), then break (a
@@ -213,7 +213,7 @@ let command (t : KFiles.trace) q words =
       q.state <- Ready
   | _ -> raise Bad
 
-let write f a n =
+let write caps f a n =
   match f with
   | KFiles.Link l ->
       if n > 1024 then Some (-1)
@@ -221,7 +221,7 @@ let write f a n =
         l.asked <- l.asked + 1;
         let echo =
           KNetwork.icmp_message Echo_ask l.lid l.asked (KMachine.k_string a n) in
-        net_send
+        net_send caps
           (KNetwork.ip_packet KNetwork.ip_icmp KNetwork.net_machine l.peer echo);
         Some n
       end
@@ -231,11 +231,11 @@ let write f a n =
       if n > KNetwork.il_max || KNetwork.il_over c.il then Some (-1)
       else if n = 0 then Some 0
       else if KNetwork.il_room c.il then
-        (net_send
+        (net_send caps
            (KNetwork.il_write c.il (KMachine.k_string a n) !KDevices.ticks);
          Some n)
       else None
-  | Console -> KMachine.k_console a n; Some n
+  | Console -> KMachine.k_console caps a n; Some n
   | Writer pi ->
       if pi.readers = 0 then Some (-1)
       else if String.length pi.buf = 512 then None
@@ -254,7 +254,7 @@ let write f a n =
           end;
           Bytes.blit_string (KMachine.k_string a n) 0 d.dbytes at n;
           d.dsize <- max d.dsize (at + n);
-          d.dtime <- KDevices.date ();
+          d.dtime <- KDevices.date caps;
           o.off <- at + n;
           Some n
       | Disk (fs, 0, i) when o.writes ->
@@ -265,7 +265,7 @@ let write f a n =
   | Draw d ->
       (try KGraphics.messages d.conn (KMachine.k_string a n); Some n
        with KGraphics.Graphics why ->
-         KMachine.puts ("draw: " ^ why ^ "\n"); Some (-1))
+         KMachine.puts caps ("draw: " ^ why ^ "\n"); Some (-1))
   | Post b -> b.last <- KMachine.k_string a n; b.fresh <- true; Some n
   (* sounds, whole, when they fit in the ring, else a look again when
    * the speaker played what is missing, 20 samples a tick (a look every
@@ -279,7 +279,7 @@ let write f a n =
         List.fold_left (fun acc snd -> acc + KAudio.sound_length snd) 0 l in
       (match sounds with
        | Some l when length l <= KDevices.ring ->
-           let missing = KDevices.speak v l in
+           let missing = KDevices.speak caps v l in
            if missing = 0 then Some n
            else begin
              let at = !KDevices.ticks + 1 + (missing / 20) in

@@ -17,3 +17,11 @@
  (package ix)
  (modules TinyMkfs)
  (libraries ix_core fpath caps unix tiny_lib_system tiny_kernel_fs tiny_host_memory))
+
+; Kcap: tiny-kernel's capabilities' types, which OCaml alone reads
+; (tiny-ml leaves an object type out): what ../dune's
+; tiny_kernel_checked types the kernel's functions with
+(library
+ (name tiny_kernel_caps)
+ (wrapped false)
+ (modules Kcap))

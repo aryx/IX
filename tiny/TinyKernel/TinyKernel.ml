@@ -13,11 +13,15 @@ open KProcs
 (* The boot *)
 (*****************************************************************************)
 
-let () =
-  KMachine.k_init ();
-  if KMachine.cores > 1 then KMachine.k_ie 27;
+(* The kernel's capabilities, given here by Kcap.main() alone: the
+ * scheduler is given both, a module what it needs; KFS the disk's
+ * operation, no device *)
+let () = Kcap.main (fun caps ->
+  KMachine.k_init caps;
+  KDevices.init caps;
+  if KMachine.cores > 1 then KMachine.k_ie caps 27;
   KDevices.counted := KMachine.k_clock ();
-  KMachine.k_timer KMachine.tick;
+  KMachine.k_timer caps KMachine.tick;
   KFiles.load (KMachine.k_end ());
   (match KFiles.root with
    | Dir d ->
@@ -27,7 +31,7 @@ let () =
        d := !d @ [ "dev", Dir (ref devs) ]
    | _ -> ());
   KMachine.k_zero KMachine.ring_at KDevices.ring;
-  KMachine.poke KMachine.speaker_dev KMachine.ring_at;
+  KMachine.dev_set caps KMachine.speaker_dev 0 KMachine.ring_at;
   (* how the processes get memory: the image's memory (/boot/memory
    * with a disk), which the Makefile's MEMORY=segments puts there;
    * partitions otherwise *)
@@ -41,7 +45,7 @@ let () =
        KMemory.pages := says "pages"
    | None -> ());
   let mb = (KMemory.mem_high - KMemory.mem_low) / KMemory.part in
-  KMachine.puts (Printf.sprintf
+  KMachine.puts caps (Printf.sprintf
     "tiny-kernel: TinyKernel.ml, %d MB for %d processes, %d %s%s\n"
     mb KMachine.nslots KMachine.cores
     (if KMachine.cores = 1 then "core" else "cores")
@@ -55,12 +59,13 @@ let () =
    * /src. A disk's transfers are its device's: the block, the address,
    * the command (1 the block to memory, 2 back), its status cleared *)
   let disk_io dev b a (io : KFS.disk_io) =
-    KMachine.poke dev b;
-    KMachine.poke (dev + 4) a;
-    KMachine.poke (dev + 8) (match io with Disk_read -> 1 | Disk_write -> 2);
-    KMachine.poke (dev + 12) 0 in
-  KFS.fs_clock := KDevices.date;
-  let blocks = KMachine.peek KMachine.disk_dev in
+    KMachine.dev_set caps dev 0 b;
+    KMachine.dev_set caps dev 4 a;
+    KMachine.dev_set caps dev 8
+      (match io with Disk_read -> 1 | Disk_write -> 2);
+    KMachine.dev_set caps dev 12 0 in
+  KFS.fs_clock := (fun () -> KDevices.date caps);
+  let blocks = KMachine.dev_get caps KMachine.disk_dev 0 in
   if blocks > 0 then begin
     let fs = KFS.fs_mount (disk_io KMachine.disk_dev) 0 blocks in
     let made d name =
@@ -73,7 +78,7 @@ let () =
     let dumps =
       List.map (fun (r, boot) -> string_of_int boot, KFiles.Disk (fs, r, 1))
         (KFS.fs_snapshots fs) in
-    let blocks2 = KMachine.peek KMachine.disk2_dev in
+    let blocks2 = KMachine.dev_get caps KMachine.disk2_dev 0 in
     let src : (string * KFiles.node) list =
       if blocks2 = 0 then []
       else
@@ -84,7 +89,7 @@ let () =
     let top : KFiles.node =
       Union [ Disk (fs, 0, 1); Dir (ref more); KFiles.root ] in
     KFiles.top := top;
-    KMachine.puts (Printf.sprintf
+    KMachine.puts caps (Printf.sprintf
       "tiny-kernel: / on a disk of %d KB, %d snapshots in /dump%s\n"
       blocks (List.length dumps)
       (if blocks2 = 0 then ""
@@ -108,5 +113,6 @@ let () =
   incr next_pid;
   procs := [ p ];
   (try KCalls.load_prog p (KFiles.walk !KFiles.top [ "bin"; "sh" ]) [ "sh" ]
-   with Bad | KMemory.No_room -> KMachine.puts "no /bin/sh\n"; KMachine.halt 1);
-  KScheduler.schedule ()
+   with Bad | KMemory.No_room ->
+     KMachine.puts caps "no /bin/sh\n"; KMachine.halt caps 1);
+  KScheduler.schedule caps)

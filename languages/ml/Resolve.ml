@@ -297,10 +297,13 @@ and qualified env loc (id : Ast.longid) =
   | x :: rmods -> (if rmods = [] then env else force (find_module env loc (List.rev rmods)).menv), x
 
 (* an object type's field: Cap's, by its name (this Cap has no such type, it
- * is OCaml's to check), or a type naming more of them, expanded *)
+ * is OCaml's to check), or a type naming more of them, expanded. Not
+ * tiny-kernel's Kcap: OCaml alone checks those, mini-analyze -caps is
+ * about Cap's, the system's *)
 and object_field env loc (f : Ast.ty) : string list =
   match f with
   | Tconstr ([ "Cap"; c ], _) -> [ c ]
+  | Tconstr ([ "Kcap"; _ ], _) -> []
   | Tconstr (id, _) -> (
       match resolve env loc f with
       | t -> capabilities t

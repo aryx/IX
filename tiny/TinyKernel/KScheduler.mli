@@ -24,5 +24,6 @@
  * there is only one stack, the kernel's.
  *)
 
-(* The loop. It never returns. *)
-val schedule : unit -> 'a
+(* The loop, given the boot's caps: it runs the processes (switch) and
+ * takes the devices' interrupts (device). It never returns. *)
+val schedule : < Kcap.switch; Kcap.device > -> 'a

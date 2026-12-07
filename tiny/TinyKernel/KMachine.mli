@@ -26,13 +26,19 @@
  * are below ML, and the devices are words at fixed addresses.
  *)
 
+(* The kernel's capabilities, Kcap's: a function says in its first
+ * parameter's type what it may reach, < Kcap.switch; .. >, given by
+ * the boot, which Kcap.main() alone gives them. The memory's peek and
+ * poke take none yet: the kernel's own tables are in memory, every
+ * module's (plan_kernel_caps.md's C8). *)
+
 (* From kentry.s. k_run runs a process's frame until a trap and returns
  * the cause; k_step runs one instruction. *)
-external k_init : unit -> unit = "k_init"
-external k_run : int -> int = "k_run"
-external k_step : int -> int = "k_step"
-external k_tval : unit -> int = "k_tval"
-external k_timer : int -> unit = "k_timer"
+val k_init : < Kcap.switch; .. > -> unit
+val k_run : < Kcap.switch; .. > -> int -> int
+val k_step : < Kcap.switch; .. > -> int -> int
+val k_tval : < Kcap.switch; .. > -> int
+val k_timer : < Kcap.switch; .. > -> int -> unit
 external k_clock : unit -> int = "k_clock"
 
 (* From kcopy.s and kruntime.c. k_end is where the kernel's image ends. *)
@@ -43,7 +49,8 @@ external peek : int -> int = "peek"
 external poke : int -> int -> unit = "poke"
 external k_string : int -> int -> string = "k_string"
 external k_blit : string -> int -> int -> int -> unit = "k_blit"
-external k_console : int -> int -> unit = "k_console"
+(* [k_console caps a n] writes memory's n bytes at a on the console *)
+val k_console : < Kcap.device; .. > -> int -> int -> unit
 external k_font : unit -> int = "k_font"
 external k_font_size : unit -> int = "k_font_size"
 
@@ -51,27 +58,33 @@ external k_font_size : unit -> int = "k_font_size"
 val nslots : int
 val frame : int -> int
 
-(* The devices' addresses. net_buf holds a packet, ring_at is the
- * speaker's position in its ring, date_dev holds the date at boot. *)
-val cons_in : int
-val mouse_dev : int
-val net_dev : int
+(* The devices, a word each or several: [dev_get caps d off] reads d's
+ * word at the byte offset off, [dev_set caps d off v] writes it. A
+ * device is not an address: peek cons_in does not type. date_dev holds
+ * the date at boot. net_buf, where a packet is, and ring_at, the
+ * speaker's ring, are memory. *)
+type dev
+val dev_get : < Kcap.device; .. > -> dev -> int -> int
+val dev_set : < Kcap.device; .. > -> dev -> int -> int -> unit
+val cons_in : dev
+val mouse_dev : dev
+val net_dev : dev
 val net_buf : int
-val speaker_dev : int
+val speaker_dev : dev
 val ring_at : int
-val disk_dev : int
-val disk2_dev : int
-val date_dev : int
-val seed_dev : int
+val disk_dev : dev
+val disk2_dev : dev
+val date_dev : dev
+val seed_dev : dev
 
 (* The cores (plan_tiny_multicore.md); ipi_dev interrupts another core. *)
 val cores : int
-val ipi_dev : int
+val ipi_dev : dev
 val mailbox : int -> int
 
 (* Chooses which interrupts are taken; with several cores, ipi is
  * added. *)
-val k_ie : int -> unit
+val k_ie : < Kcap.switch; .. > -> int -> unit
 
 (* [cause_of n] decodes the number k_run, k_step or a mailbox gives; it
  * is read once. [cause_code] gives the number back, for a message. *)
@@ -84,5 +97,5 @@ val cause_code : cause -> int
 val tick : int
 
 (* [halt status] commits the disk's changes, then stops the machine. *)
-val puts : string -> unit
-val halt : int -> unit
+val puts : < Kcap.device; .. > -> string -> unit
+val halt : < Kcap.device; .. > -> int -> unit

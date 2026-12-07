@@ -1,0 +1,25 @@
+(* tiny-kernel's capabilities, as OCaml checks them (as xix's caps
+ * library is Cap's for ix's programs; docs/plans/plan_kernel_caps.md's
+ * C8). A function of the kernel says in its first parameter's type
+ * what it may reach, < Kcap.switch; .. >, and OCaml checks it in
+ * dune's build (../dune's tiny_kernel_checked). tiny-ml and mini-ml
+ * compile ../Kcap.ml instead, where a cap is (): they read an object
+ * type without its names.
+ *
+ * A power is an abstract type: Kcap alone makes a value of the caps,
+ * in main, once, which the boot (TinyKernel.ml) is given and hands
+ * down to each module what it needs:
+ * - switch: running a process (KMachine.k_run(), k_step(), k_tval()),
+ *   the timer, the interrupts taken: KScheduler and the boot;
+ * - device: a device's words (KMachine.dev_get(), dev_set()), the
+ *   console, the halt: KDevices, KCalls, KIO, KScheduler and the boot.
+ *   KFS holds none: it is given the disk's operation, a closure. *)
+
+type switch_power
+type device_power
+
+type switch = < switch : switch_power >
+type device = < device : device_power >
+
+(* [main f] calls f with all the caps; a second call fails *)
+val main : (< switch; device > -> 'a) -> 'a

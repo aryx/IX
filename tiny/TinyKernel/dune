@@ -52,4 +52,4 @@
  (preprocess (action (run %{bin:mini-ml} -pp %{input-file})))
  (preprocessor_deps (source_tree .))
  (libraries tiny_host_memory tiny_kernel_network tiny_kernel_graphics
-   tiny_kernel_audio tiny_kernel_fs ix_common))
+   tiny_kernel_audio tiny_kernel_fs tiny_kernel_caps ix_common))

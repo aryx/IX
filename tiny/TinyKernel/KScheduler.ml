@@ -27,14 +27,14 @@ let net_open = ref 0
 (* the tick of the connections' next look at the time *)
 let net_next = ref 0
 
-let net_take () =
-  let n = KMachine.peek (KMachine.net_dev + 4) in
+let net_take caps =
+  let n = KMachine.dev_get caps KMachine.net_dev 4 in
   if n > 0 then begin
-    KIO.net_command n 2;
+    KIO.net_command caps n 2;
     let bytes = KMachine.k_string KMachine.net_buf n in
     (match KNetwork.net_input net !KDevices.ticks bytes with
      | back, answer ->
-         List.iter KIO.net_send back;
+         List.iter (KIO.net_send caps) back;
          (match answer with
           | Some (from, id, _, data) ->
               List.iter (fun (l : KFiles.link) ->
@@ -51,43 +51,44 @@ let net_take () =
      * then, and the programs run. A burst of 20 rows was taken before
      * its reader read one, 280 ms in which nothing was acknowledged,
      * and the other end asked where it was. *)
-    if net_behind () then KMachine.k_ie 11
+    if net_behind () then KMachine.k_ie caps 11
   end
 
 (* the ticks since the last one counted, the timer set for the next *)
-let count_ticks () =
+let count_ticks caps =
   let passed = (KMachine.k_clock () - !KDevices.counted) land 0x3fffffff in
   KDevices.ticks := !KDevices.ticks + (passed / KMachine.tick);
   KDevices.counted :=
     (!KDevices.counted + (passed / KMachine.tick * KMachine.tick)) land 0x3fffffff;
-  KMachine.k_timer (KMachine.tick - (passed mod KMachine.tick))
+  KMachine.k_timer caps (KMachine.tick - (passed mod KMachine.tick))
 
 (* what each core runs, but core 0 (the processes' core says it too);
  * [back], given a process's trap on another core, is the scheduler's
- * (below) *)
+ * (below), its caps the scheduler's whole set: a ref holds one type *)
 let on = Array.make KMachine.cores None
 let back_hook =
-  ref (fun (_ : int) (_ : proc) (_ : KMachine.cause) (_ : int) -> ())
+  ref (fun (_ : < Kcap.switch; Kcap.device >) (_ : int) (_ : proc)
+           (_ : KMachine.cause) (_ : int) -> ())
 
-let interrupts sources =
+let interrupts caps sources =
   (* the cores' traps, each from the core that raised the interrupt *)
   if sources land 32 <> 0 then begin
-    let from = KMachine.peek KMachine.ipi_dev in
+    let from = KMachine.dev_get caps KMachine.ipi_dev 0 in
     for k = 1 to KMachine.cores - 1 do
       match on.(k) with
       | Some p when from land (1 lsl k) <> 0 ->
           on.(k) <- None;
           p.core <- None;
           let box = KMachine.mailbox k in
-          !back_hook k p (KMachine.cause_of (KMachine.peek (box + 16)))
+          !back_hook caps k p (KMachine.cause_of (KMachine.peek (box + 16)))
             (KMachine.peek (box + 20))
       | _ -> ()
     done
   end;
-  if sources land 16 <> 0 then net_take ();
+  if sources land 16 <> 0 then net_take caps;
   if sources land 8 <> 0 then begin
     (* the machine's word: x in 12 bits, y in the next 12, the buttons above *)
-    let m = KMachine.peek KMachine.mouse_dev in
+    let m = KMachine.dev_get caps KMachine.mouse_dev 0 in
     KDevices.mouse.last <-
       KFiles.word (m land 0xfff) ^ KFiles.word ((m lsr 12) land 0xfff)
       ^ KFiles.word (m lsr 24);
@@ -95,14 +96,14 @@ let interrupts sources =
   end;
   if sources land 2 <> 0 then begin
     let rec take () =
-      let c = KMachine.peek KMachine.cons_in in
+      let c = KMachine.dev_get caps KMachine.cons_in 0 in
       if c = -2 then KIO.typed_end := true
       else if c = 3 && not (KIO.raw_on ()) then
         (KIO.typed := "";
          List.iter (fun q ->
            if q.pid = !KIO.catcher then KIO.noted := true
-           else if q.pid <> 1 then KCalls.kill q) !procs;
-         KMachine.puts "\n";
+           else if q.pid <> 1 then KCalls.kill caps q) !procs;
+         KMachine.puts caps "\n";
          take ())
       else if c <> -1 then
         (KIO.typed := !KIO.typed ^ String.make 1 (Char.chr c); take ()) in
@@ -113,9 +114,9 @@ let interrupts sources =
    * is several ticks (a tick counted at each interrupt made a game's
    * second two under a window) *)
   if sources land 1 <> 0 then begin
-    count_ticks ();
+    count_ticks caps;
     if !KDevices.ticks >= !net_open || not (net_behind ()) then
-      (net_open := !KDevices.ticks + 8; KMachine.k_ie 27);
+      (net_open := !KDevices.ticks + 8; KMachine.k_ie caps 27);
     (* the connections' time: what they send when nothing came, and one
      * that gave up is news for who waits on it *)
     (* (every fourth tick, 10 ms: a pass over the connections is 3,400
@@ -126,7 +127,8 @@ let interrupts sources =
      | conns ->
          if !KDevices.ticks >= !net_next then begin
            net_next := !KDevices.ticks + 4;
-           List.iter KIO.net_send (KNetwork.net_tick net !KDevices.ticks);
+           List.iter (KIO.net_send caps)
+             (KNetwork.net_tick net !KDevices.ticks);
            if List.length net.ns_conns < List.length conns then
              net_news := true
          end);
@@ -178,21 +180,21 @@ let elsewhere p = p.core = None && not (KIO.traced p)
  * 100 ms, Windows gives a desktop's thread 2 clock ticks (20 to 30 ms).
  *
  * old: KMachine.tick, a slice of one tick. *)
-let give k p =
+let give caps k p =
   p.core <- Some k;
   on.(k) <- Some p;
   let m = KMachine.mailbox k in
   KMemory.mem_post p.mem (m + 4);
   KMachine.poke (m + 12) (8 * KMachine.tick);
   KMachine.poke m (KMachine.frame p.slot);
-  KMachine.poke KMachine.ipi_dev k
+  KMachine.dev_set caps KMachine.ipi_dev 0 k
 
 (* each free core given a process that can run *)
-let dispatch () =
+let dispatch caps =
   for k = 1 to KMachine.cores - 1 do
     if on.(k) = None then
       match runnable elsewhere !procs with
-      | Some p -> give k p
+      | Some p -> give caps k p
       | None -> ()
   done
 
@@ -222,11 +224,11 @@ let last p =
 (* the loop: a process run until it traps, the trap handled; the same
  * process again unless its time is up or it cannot go on (then it goes
  * last); none to run, an interrupt waited for *)
-let rec schedule () =
-  dispatch ();
+let rec schedule caps =
+  dispatch caps;
   match runnable anywhere !procs with
-  | Some p -> run p
-  | None -> idle ()
+  | Some p -> run caps p
+  | None -> idle caps
 
 (* Every process waits. What they wait for changes only by a key, the
  * mouse, or a time one of them asked for (the alarm, which the calls
@@ -234,26 +236,27 @@ let rec schedule () =
  * counted and nothing is retried: retrying every closure at each tick
  * took a quarter of the instructions of a machine where nothing
  * happened. *)
-and idle () =
-  ignore (KMachine.k_run 0);
-  let sources = KMachine.k_tval () in
-  ignore (interrupts sources);
+and idle caps =
+  ignore (KMachine.k_run caps 0);
+  let sources = KMachine.k_tval caps in
+  ignore (interrupts caps sources);
   let alarm = !KDevices.alarm in
   if sources land 58 <> 0 || !net_news
      || (alarm > 0 && !KDevices.ticks >= alarm)
-  then (KDevices.alarm := 0; net_news := false; schedule ())
-  else idle ()
+  then (KDevices.alarm := 0; net_news := false; schedule caps)
+  else idle caps
 
 (* (core 0's Some made once: run gives it at each trap) *)
-and run p =
+and run caps p =
   match p.traced with
-  | Some { call = Some n; _ } -> KCalls.call p n; next p false
-  | Some t when t.step || t.over <> None -> step p t
+  | Some { call = Some n; _ } -> KCalls.call caps p n; next caps p false
+  | Some t when t.step || t.over <> None -> step caps p t
   | _ ->
       p.core <- core0;
       KMemory.mem_window p.mem;
-      let cause = KMachine.cause_of (KMachine.k_run (KMachine.frame p.slot)) in
-      next p (trapped p cause (KMachine.k_tval ()))
+      let cause =
+        KMachine.cause_of (KMachine.k_run caps (KMachine.frame p.slot)) in
+      next caps p (trapped caps p cause (KMachine.k_tval caps))
 
 (* A traced process run for one instruction: a step, or a breakpoint's
  * word run (its 0 written again after, the process going on). The
@@ -261,12 +264,13 @@ and run p =
  * is set again for the next tick; an interrupt that came before the
  * instruction ran is taken, and the process run again. A step that
  * makes a call that waits stops when the call ends (waited). *)
-and step (p : proc) (t : KFiles.trace) =
+and step caps (p : proc) (t : KFiles.trace) =
   KMemory.mem_window p.mem;
-  let cause = KMachine.cause_of (KMachine.k_step (KMachine.frame p.slot)) in
-  let ran = cause <> Trap_intr || KMachine.k_tval () land 1 <> 0 in
-  let timer = trapped p cause (KMachine.k_tval ()) in
-  if cause <> Trap_intr then count_ticks ();
+  let cause =
+    KMachine.cause_of (KMachine.k_step caps (KMachine.frame p.slot)) in
+  let ran = cause <> Trap_intr || KMachine.k_tval caps land 1 <> 0 in
+  let timer = trapped caps p cause (KMachine.k_tval caps) in
+  if cause <> Trap_intr then count_ticks caps;
   if ran && not p.gone then begin
     (match t.over with
      | Some a when List.exists (fun (b, _) -> b = a) t.stops ->
@@ -275,13 +279,13 @@ and step (p : proc) (t : KFiles.trace) =
     t.over <- None;
     match p.state with Ready when t.step -> KIO.stop p "step" | _ -> ()
   end;
-  next p timer
+  next caps p timer
 
 (* a trap handled, its cause and its value; whether it was the timer's *)
-and trapped p (cause : KMachine.cause) tval =
+and trapped caps p (cause : KMachine.cause) tval =
   match cause with
-  | Trap_sys -> KCalls.call p tval; false
-  | Trap_intr -> interrupts tval
+  | Trap_sys -> KCalls.call caps p tval; false
+  | Trap_intr -> interrupts caps tval
   | Trap_illegal when KIO.traced p ->
       KIO.stop p
         (if tval = 0 then "break" else Printf.sprintf "illegal %d" tval);
@@ -291,35 +295,35 @@ and trapped p (cause : KMachine.cause) tval =
   | Trap_fault when KIO.traced p ->
       KIO.stop p (Printf.sprintf "fault %d" tval); false
   | Trap_illegal | Trap_fault ->
-    KMachine.puts (Printf.sprintf "ml: %d: trap %d at %d, %d: killed\n"
+    KMachine.puts caps (Printf.sprintf "ml: %d: trap %d at %d, %d: killed\n"
       p.pid (KMachine.cause_code cause) (reg p 16) tval);
-    KCalls.exit_proc p (-1);
+    KCalls.exit_proc caps p (-1);
     false
 
 (* the same process again unless its time is up or it cannot go on
  * (the other cores given what can run first: what p's call made ready) *)
-and next p timer =
+and next caps p timer =
   let alive = not p.gone in
   if alive && (not timer) && (match p.state with Ready -> true | _ -> false)
-  then (dispatch (); run p)
+  then (dispatch caps; run caps p)
   else begin
     p.core <- None;
     if alive then last p;
-    schedule ()
+    schedule caps
   end
 
 (* A trap of p's on core k, handled here as core 0's (its interrupt is
  * the core's timer: its slice is up); p on k again unless its time is
  * up or it cannot go on, as [next]. Killed while it ran, it ends now. *)
-let back k p cause tval =
-  if p.doomed then KCalls.exit_proc p (-1)
+let back caps k p cause tval =
+  if p.doomed then KCalls.exit_proc caps p (-1)
   else begin
-    let timer = cause = KMachine.Trap_intr || trapped p cause tval in
+    let timer = cause = KMachine.Trap_intr || trapped caps p cause tval in
     let alive = not p.gone in
     if alive && (not timer) && elsewhere p
        && (match p.state with Ready -> true | _ -> false)
-    then give k p
+    then give caps k p
     else if alive then last p
   end;
-  dispatch ()
+  dispatch caps
 let () = back_hook := back

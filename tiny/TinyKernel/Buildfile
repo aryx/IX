@@ -63,7 +63,7 @@ kfontdata.s: $FONT
 # The units, each after the ones it names. ml makes the kernel's start
 # as it makes a program's (see ../TinyML/Link.mli). kentry.o is linked
 # first, at 0.
-UNITS = KRaw.o KGraphics.o KNetwork.o \
+UNITS = Kcap.o KRaw.o KGraphics.o KNetwork.o \
     KAudio.o KFS.o KMemory.o KMachine.o \
     KFiles.o KProcs.o KDevices.o KIO.o \
     KCalls.o KScheduler.o TinyKernel.o

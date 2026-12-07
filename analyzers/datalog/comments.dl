@@ -8,7 +8,8 @@
 %   unit_found(F, U, I)      from F, U is the file I: its interface, or
 %                            its code when it has none, found where the
 %                            compiler would look, else anywhere (two units
-%                            of one name: F's is the one beside it)
+%                            of one name: F's is the one beside it; none
+%                            beside, each one in the tree)
 %   declared(I, R)           I's unit has R: a val, an external, a type, a
 %                            record's field, in its .mli or in its .ml (a
 %                            private one: KCalls.with_room()), a
@@ -40,14 +41,19 @@
 % They are here so that the comments' facts join the others, for the
 % checks of what a comment says against the code (the plan's next steps).
 
+% (several units of the name, none beside F: R stale when none has it)
 wrong_ref(F, L, R, I) :-
-  comment_ref(F, L, U, R), unit_found(F, U, I), \+ declared(I, R).
+  comment_ref(F, L, U, R), unit_found(F, U, I), \+ declared(I, R),
+  \+ declared_in_one(F, U, R).
+declared_in_one(F, U, R) :- unit_found(F, U, J), declared(J, R).
 no_unit(F, L, R) :-
   function_ref(F, L, R), comment_ref(F, L, U, R), \+ found(F, U).
 found(F, U) :- unit_found(F, U, _).
 not_function(F, L, R, I) :-
   function_ref(F, L, R), comment_ref(F, L, U, R), unit_found(F, U, I),
-  declared(I, R), \+ is_function(I, R).
+  declared(I, R), \+ is_function(I, R),
+  \+ function_in_one(F, U, R).
+function_in_one(F, U, R) :- unit_found(F, U, J), is_function(J, R).
 
 no_interface(F, L, U) :- see_ref(F, L, U), \+ has_interface(U).
 

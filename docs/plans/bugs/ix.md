@@ -1099,3 +1099,20 @@ compiler is still ocaml-light) to check C1's changes. Not fixed.
 
 Reproduce: `make -C kernels/9pi BOARD=pi4`. A fix: the two lines in
 ocaml-light's subset, or the Pi 4 built by mini-ml as the others.
+
+## mini-analyze -comments: a unit of several names taken by readdir's order (2026-12-07, fixed)
+
+CI failed since b8cae5c8 (2026-12-05), here it passed:
+`languages/ml/Exhaustive.mli:6: comment: Types.check_cases() is not in
+tiny/TinyC/Types.mli`. The comment means tiny-ml's Types (TinyML), one
+of three units named Types, none beside Exhaustive.mli.
+
+- Comment_facts' lookup kept one file per name: the first of the
+  search path's directories, in the build's order, else the first the
+  tree's walk met, in readdir's order, which is not the same on CI's
+  machine (ext4 on x86-64) as here.
+- Fixed: beside the comment's file first, as before; else every
+  candidate, sorted, and comments.dl's wrong_ref and not_function only
+  when none of them has the name. analyzers/tests/comments/twins/c
+  checks it: Dup.f() and Dup.g() each one Dup's, from a directory of
+  neither.

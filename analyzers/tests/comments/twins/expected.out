@@ -1,2 +1,4 @@
 analyzers/tests/comments/twins/a/A.ml:2: comment: Dup.g() is not in analyzers/tests/comments/twins/a/Dup.mli
 analyzers/tests/comments/twins/b/B.ml:1: comment: Dup.f() is not in analyzers/tests/comments/twins/b/Dup.mli
+analyzers/tests/comments/twins/c/C.ml:2: comment: Dup.h() is not in analyzers/tests/comments/twins/a/Dup.mli
+analyzers/tests/comments/twins/c/C.ml:2: comment: Dup.h() is not in analyzers/tests/comments/twins/b/Dup.mli

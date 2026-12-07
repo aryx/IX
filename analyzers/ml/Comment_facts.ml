@@ -290,9 +290,11 @@ let header_facts (fact : fact) (file : string) (text : string)
       | _ -> ())
     comments
 
-(* every .mli and .ml under dir by its base name, the first found (the
+(* every .mli and .ml under dir by its base name, each one found (the
  * builds' and the hidden directories left out: _build, _mk, .git; a
- * depth that a symlink's loop does not pass) *)
+ * depth that a symlink's loop does not pass). old: the first found
+ * only, readdir's order: CI's machine took tiny/TinyC/Types for
+ * Exhaustive.mli's Types.check_cases(), TinyML's, and said stale *)
 let tree_index (caps : < Cap.readdir; .. >) (dir : string) :
     (string, string) Hashtbl.t =
   let h = Hashtbl.create 4096 in
@@ -303,7 +305,7 @@ let tree_index (caps : < Cap.readdir; .. >) (dir : string) :
           let p = if d = "." then n else Filename.concat d n in
           if n = "" || n.[0] = '.' || n.[0] = '_' then ()
           else if Filename.check_suffix n ".mli" || Filename.check_suffix n ".ml"
-          then (if not (Hashtbl.mem h n) then Hashtbl.replace h n p)
+          then Hashtbl.add h n p
           else if CapSys.is_directory caps p then walk (depth + 1) p)
         (try CapSys.readdir caps d with Sys_error _ -> [||]) in
   walk 0 dir;
@@ -329,57 +331,71 @@ let facts (caps : < Cap.open_in; Cap.readdir; .. >) (dirs : Fpath.t list)
        | None -> Hashtbl.create 1) in
   (* each unit named, looked up once from each directory (two units of
    * one name, tiny's TinyC/Machine and TinyML/Machine: a comment's is
-   * the one beside it): the file found, its names said once *)
+   * the one beside it, or where the compiler looks; else every one in
+   * the tree, sorted, and a name stale when none has it): the files
+   * found, their names said once *)
   let looked = Hashtbl.create 64 and said = Hashtbl.create 64 in
-  let look (dir : string) (u : string) : string option =
+  let look (dir : string) (u : string) : string list =
     match Hashtbl.find_opt looked (dir, u) with
     | Some found -> found
     | None ->
-      let dirs = dir :: List.map Fpath.to_string dirs in
       let bases = List.sort_uniq compare [ u; String.uncapitalize_ascii u ] in
-      let in_dirs (ext : string) : string option =
+      let in_dir (ext : string) (d : string) : string option =
         List.find_map
-          (fun (d : string) ->
-            List.find_map
-              (fun (b : string) ->
-                let f = Filename.concat d (b ^ ext) in
-                if exists f then Some f else None)
-              bases)
-          dirs in
-      let in_tree (ext : string) : string option =
-        List.find_map
-          (fun (b : string) -> Hashtbl.find_opt (Lazy.force tree) (b ^ ext))
+          (fun (b : string) ->
+            let f = Filename.concat d (b ^ ext) in
+            if exists f then Some f else None)
           bases in
-      let first (l : (unit -> string option) list) : string option =
-        List.find_map (fun (f : unit -> string option) -> f ()) l in
-      let mli =
-        first [ (fun () -> in_dirs ".mli"); (fun () -> in_tree ".mli") ] in
-      if mli <> None then fact "has_interface" [ sym u ];
-      (* (its code too, the .ml beside the .mli first: a comment of
-       * another unit may name a private function, KCalls.with_room()) *)
-      let ml =
-        first
-          [ (fun () ->
-              match mli with
-              | Some f when exists (Filename.remove_extension f ^ ".ml") ->
-                  Some (Filename.remove_extension f ^ ".ml")
-              | _ -> None);
-            (fun () -> in_dirs ".ml"); (fun () -> in_tree ".ml") ] in
-      let found =
-        Option.map FS.cleanname
-          (match mli with Some f -> Some f | None -> ml) in
-      (match found with
-       | Some i when not (Hashtbl.mem said i) ->
-           let code =
-             match mli, ml with Some _, Some m -> names caps u m | _ -> [] in
-           let all = names caps u i @ code in
-           Hashtbl.replace said i all;
-           List.iter
-             (fun ((x, is_fun) : string * bool) ->
-               fact "declared" [ sym i; sym x ];
-               if is_fun then fact "is_function" [ sym i; sym x ])
-             all
-       | _ -> ());
+      (* (beside F, else every one of the search path's directories: its
+       * order is the build's, not the compiler's one for each program) *)
+      let in_dirs (ext : string) : string list =
+        match in_dir ext dir with
+        | Some f -> [ f ]
+        | None ->
+          List.sort_uniq compare
+            (List.filter_map (in_dir ext) (List.map Fpath.to_string dirs)) in
+      let in_tree (ext : string) : string list =
+        List.sort compare
+          (List.concat_map
+             (fun (b : string) -> Hashtbl.find_all (Lazy.force tree) (b ^ ext))
+             bases) in
+      (* (its code too, the .ml beside the .mli: a comment of another
+       * unit may name a private function, KCalls.with_room()) *)
+      let beside (f : string) : string option =
+        let m = Filename.remove_extension f ^ ".ml" in
+        if exists m then Some m else None in
+      let first (l : (unit -> string list) list) : string list =
+        List.fold_left
+          (fun (acc : string list) (f : unit -> string list) ->
+            if acc <> [] then acc else f ())
+          [] l in
+      let pairs : (string option * string option) list =
+        match first [ (fun () -> in_dirs ".mli"); (fun () -> in_tree ".mli") ]
+        with
+        | _ :: _ as fs -> List.map (fun f -> (Some f, beside f)) fs
+        | [] ->
+          List.map (fun m -> (None, Some m))
+            (first [ (fun () -> in_dirs ".ml"); (fun () -> in_tree ".ml") ]) in
+      if List.exists (fun (mli, _) -> mli <> None) pairs then
+        fact "has_interface" [ sym u ];
+      let declare ((mli, ml) : string option * string option) : string option =
+        let found =
+          Option.map FS.cleanname
+            (match mli with Some f -> Some f | None -> ml) in
+        (match found with
+         | Some i when not (Hashtbl.mem said i) ->
+             let code =
+               match mli, ml with Some _, Some m -> names caps u m | _ -> [] in
+             let all = names caps u i @ code in
+             Hashtbl.replace said i all;
+             List.iter
+               (fun ((x, is_fun) : string * bool) ->
+                 fact "declared" [ sym i; sym x ];
+                 if is_fun then fact "is_function" [ sym i; sym x ])
+               all
+         | _ -> ());
+        found in
+      let found = List.filter_map declare pairs in
       Hashtbl.replace looked (dir, u) found;
       found in
   let file_facts (file : string) : unit =
@@ -392,8 +408,8 @@ let facts (caps : < Cap.open_in; Cap.readdir; .. >) (dirs : Fpath.t list)
                                          (Filename.basename file)) in
     let own_names =
       match look dir own with
-      | Some i -> Option.value (Hashtbl.find_opt said i) ~default:[]
-      | None -> [] in
+      | i :: _ -> Option.value (Hashtbl.find_opt said i) ~default:[]
+      | [] -> [] in
     let inner (r : string) : bool =
       let p = own ^ "." ^ String.sub r 0 (String.index r '.') ^ "." in
       List.exists
@@ -403,9 +419,8 @@ let facts (caps : < Cap.open_in; Cap.readdir; .. >) (dirs : Fpath.t list)
       (fun ((l, r) : int * string) ->
         let r = if inner r then own ^ "." ^ r else r in
         let ru = String.sub r 0 (String.index r '.') in
-        (match look dir ru with
-         | Some i -> fact "unit_found" [ sym file; sym ru; sym i ]
-         | None -> ());
+        List.iter (fun (i : string) -> fact "unit_found" [ sym file; sym ru; sym i ])
+          (look dir ru);
         fact "comment_ref" [ sym file; num l; sym ru; sym r ];
         if not (String.contains r '#') then
           fact "function_ref" [ sym file; num l; sym r ])

@@ -1,0 +1,265 @@
+# Plan: capabilities inside a kernel (mini-9pi, tiny-kernel)
+
+The author (2026-12-07): "I wonder if we could design a capability system
+like the Cap.xxx that we use for the user programs, which are great to
+delimit what part of those programs can do, to the kernel itself, to
+also "sandbox" part of the kernel so they can do only certain things.
+Harder maybe for a kernel which by essence is at the bottom of
+everything." Then, on a first version of this plan, which made each
+power an abstract type because mini-ml erases objects: "we already have
+a Cap.xxx system that works for user programs, and it works by a
+combination of being compiled by ocaml, and analyzed also by
+mini-analyzer, and dropped by mini-ml and tiny-ml but checked by ocaml
+(and dune), so for Kcap.xxx we could still use the same design than
+Cap.xxx", "those Cap.xxx object types are nice because they can be
+combined easily with < Cap.xx1; Cap.xx2; .. > and has this powerful
+'..' (row polymorphism)", and the question of a structure like Dev.t,
+"for one driver allow one set of caps and for another driver another
+set".
+
+The short answer: **in a kernel written in OCaml, a module can touch only
+the values it can name: memory safety already separates the drivers,
+except through the few functions that reach the machine itself (a
+physical address, a device's register, a page table, the process
+table). Give each of those a capability, `Kcap.xxx`, the same design as
+the user programs' `Cap.xxx`: an object type, checked by OCaml through a
+dune build that typechecks the kernel (tried: it does, today, after one
+fix), erased by mini-ml, read by mini-analyze -caps. The boot makes
+them, once; each driver's `init` says in its type which it takes
+(`< Kcap.io; Kcap.pages; .. >`), and keeps them in the closures it
+registers, so Dev.t says nothing of them: no superset. Finer rights (a
+page, a device's register window) are values made from a power, which
+check themselves at run time and which every compiler keeps. What stays
+trusted is a core that can be named and counted: today 21 of mini-9pi's
+67 modules hold some raw power, and 10 may write any byte of the
+machine.**
+
+**Status: planned (2026-12-07). Nothing written but the survey
+(`scripts/stats/kernel_powers.sh`).**
+
+## Why a kernel, and why it is easier than it looks
+
+The author's doubt is right for a kernel in C: there any line may write
+any address, so a driver is separated from the rest only by the
+hardware (an address space of its own, a microkernel's IPC), and a
+capability is a number the kernel checks at each use (seL4, KeyKOS). In
+OCaml the language does it: a driver that is given no address cannot
+make one into a pointer. This is Singularity's argument (Hunt and Larus,
+2007: processes in one address space, separated by a safe language),
+and ix has `kernels/singularity`. The bottom of everything is still
+there, but it is small and has a name: the modules given the powers.
+
+    Main: Kcap.main (fun caps -> ...)        every power, once
+       |
+       |-- Devaudio.init caps   : < Kcap.io; Kcap.pages; .. >
+       |-- Kfs.init caps        : < Kcap.pages; .. >     (no raw power)
+       |-- Devip.init caps      : < .. >    (Devether.transmit, a function)
+       |-- Fault, Mmu, Proc     : < Kcap.phys; Kcap.tables; Kcap.switch; .. >
+       `-- Devproc.init caps    : < Kcap.procs; .. >
+
+## What there is
+
+`scripts/stats/kernel_powers.sh` (2026-12-07), mini-9pi's own modules,
+its user programs and the libraries they share left out:
+
+| power | modules | calls | which |
+|---|---|---|---|
+| physical memory (`Machine.Phys`) | 10 | 28 | Usbdwc, Devaudio, Emmc, Devroot, Kfs, Main, Memimage, Kdraw, Fault, Usermem |
+| a device's registers (`Machine.io_*`) | 4 | 33 | Usbdwc, Devaudio, Emmc, Rng |
+| pages (`Mmu.kalloc`) | 4 | 11 | Devaudio, Kfs, Kdraw, Fault |
+| page tables | 3 | 14 | Main, Fault, Usermem |
+| graphics memory (`Machine.Imag`) | 5 | 27 | Devcons, Memdraw, Memimage, Memlayer, Kdraw |
+| trap frames (`Machine.tf_*`) | 6 | 13 | Devproc, Main, Kproc, Sysproc, Ureg (two) |
+| address spaces, the switch | 6 | 17 | Main, Fault, Exec, Kproc, Proc, Sysproc |
+| the process table (`Proc.procs`) | 6 | 9 | Devcons, Emmc, Devproc, Main, Kproc, Sysproc |
+
+tiny-kernel (18 modules): `KMachine.peek` and `poke` in 6 modules (34
+calls), KRaw's memory and screen in 11 (82).
+
+What the design rests on, each tried (2026-12-07):
+
+- **OCaml typechecks mini-9pi.** Nothing compiles the kernel but mini-ml
+  today (no dune file builds it), so a `Kcap` type would be checked by
+  no one. Its 77 files (the manifest's, arm64's; lib_machine's and the
+  kernel's own) put in a dune library, byte mode, not linked (the C
+  runtime's externals need no stub to typecheck): OCaml 5.5.1 accepts
+  them after one change, Syscall.ml's `String.lowercase` (lib_core
+  keeps it, OCaml 5 has only `lowercase_ascii`). The Stdlib modules
+  it uses (List, Hashtbl, Printf, Queue...) are OCaml's own.
+- **mini-ml erases what Cap needs**: an object type is one type, its
+  methods not looked at (lib_core's Cap.mli), and `(e :> t)` is parsed
+  and dropped (Parser.mly's COLONGREATER). tiny-ml the same, and
+  tiny-kernel is already built by dune too.
+- **A driver is already a closure built at init.** `Devaudio.init ()`,
+  called by Main, registers `{ d with Dev.attach = (fun ...); ... }`:
+  the place a driver's caps go in.
+- **No `Obj` in either kernel**: nothing goes around the types. The C
+  runtime under the externals and the compilers are trusted, as for
+  every program.
+
+## Decisions (proposed)
+
+1. **`Kcap.xxx` as `Cap.xxx`**: a class type per power, the rows above
+   (`Kcap.phys`, `io`, `pages`, `tables`, `imag`, `frames`, `switch`,
+   `procs`), and `Kcap.main`, which only Main calls, giving them all.
+   Two versions, as Cap's: dune's, where each method's type is abstract
+   and only `Kcap.main` makes the object; mini-ml's and tiny-ml's,
+   erased (lib_core/system/Cap.ml's way).
+2. **The powers' functions take the caps first**, as FS.read caps does:
+   `Machine.Phys.get32 : < Kcap.phys; .. > -> int -> int`, Machine.ml's
+   wrapper of the external, which `Machine.mli` no longer shows. The C
+   runtime is not changed. mini-ml inlines the wrapper (`.inline`) or
+   passes one argument more: measured in C1.
+3. **Row polymorphism is what makes it light.** Main passes its one
+   object everywhere; each `init`'s type lists what that driver may
+   use, and the `..` lets the whole object in. No record of powers to
+   build per driver, no new type when a driver needs one more.
+4. **Dev.t gets no caps (the author's question).** A driver's functions
+   capture the caps its `init` was given: `Devaudio.init (caps : <
+   Kcap.io; Kcap.pages; .. >)` builds closures over `caps`, and the
+   record it registers has the types it has today. The closure is the
+   existential: each driver hides its own set, the table holds them
+   all, and no superset type exists. The same for a protocol given to
+   IP, a filesystem given to the mount table.
+5. **What a module keeps outside a closure** (a function at the module's
+   toplevel that an interrupt calls, Devaudio.clock): a ref of a closed
+   type, `(caps :> < Kcap.io; Kcap.pages >)` at init, as TinyBrowser's
+   `sc_window = (caps :> < Cap.draw >)`; or better, the operation kept
+   instead of the power (Devip keeps `transmit : string -> unit`, never
+   `io`): Dennis and Van Horn's "pass the least".
+6. **Finer rights are values, not object types**: a page (`Page.t`, C2),
+   a register window (`Mmio.t`, C3), made from a power
+   (`Mmio.make caps ~base ~size`). They carry their bounds and check
+   them at each use, so mini-ml and tiny-ml keep that check, which they
+   cannot keep for the erased objects. Cap.ml's way too: a caller hands
+   down a narrower right it made itself (ed's restricted open_in).
+7. **A dynamic check where types cannot say it**: a power given by an
+   index the type does not see (one DMA channel of the controller's
+   eight) is a window's bounds, refused at run time with the kernel's
+   Error, never a panic.
+8. **lib_machine is shared** by oberon, squeak and Singularity's kernels
+   (7 of their files name `Machine.Phys`): their Main calls `Kcap.main`
+   and hands the object down whole; splitting their powers is not this
+   plan's. Their typecheck under dune is a later step, not C1's.
+9. **One step a commit, mini-9pi first**, each step's survey numbers
+   before and after in its section; tiny-kernel last (C7).
+
+## The steps
+
+### C0. The survey (done)
+
+`scripts/stats/kernel_powers.sh`: the table above. Each step reruns it.
+
+### C1. OCaml typechecks the kernel, in make test
+
+The prerequisite of the rest. A dune file that typechecks mini-9pi
+(byte, not linked) with the arch's sources chosen as the mkfile does
+(the manifest named arm64's; arm's Ureg and Syscall the same, in a
+second library or by `select`), Syscall.ml's `lowercase_ascii`, and a
+make test line: "OCaml typechecks mini-9pi". Its worth alone: OCaml's
+checker over the kernel at each change, not only mini-ml's.
+
+### C2. Kcap, and physical memory behind it
+
+`Kcap` (decision 1), `Machine.Phys` behind `Kcap.phys` (decision 2),
+Main making the caps and handing them to the 10 modules that use it
+today through their `init` (decisions 4, 5). Its worth is the count it
+makes possible: which modules may write any byte, now OCaml's answer,
+not a grep's. Speed: the boot's and make self-quick-mix's times, before
+and after.
+
+### C3. A page as a right
+
+`Mmu.kalloc` returns a `Page.t`, not an address: `Page.read`, `write`,
+`write_sub`, `zero` within its 4 KB, `Page.free`. The address itself
+(`Page.pa`) only with `Kcap.phys`, for what must have it: the page
+tables (Fault, Mmu), a DMA's buffer (Emmc, Usbdwc). Kfs's cache
+(`add`, `flush`: `Machine.Phys.write pa bytes` today) and Devaudio's
+and Kdraw's buffers then need no raw power: 10 modules to about 6.
+
+### C4. A device's registers, its own
+
+`Kcap.io` and a window, `Mmio.make caps ~base ~size` at the device's
+init: `Mmio.get`, `set`, `run`, `read_fifo`, `write_fifo` at an offset
+within it. Usbdwc, Emmc, Devaudio and Rng each hold their own window,
+and cannot reach the others' registers (the USB driver cannot write the
+SD card's). `io_probe`, `board_*` stay the boot's.
+
+### C5. A user's address, a type
+
+`Uaddr.t`, made only by `Fault.validaddr` and Usermem's checks, taken
+by Usermem's reads and writes: an abstract type, which mini-ml checks
+too (tried: `Page.get 3` for a `Page.t` refused). A system call that
+gives the machine a user's number unchecked is then a type error: K2's
+analysis (`unchecked`, plan_kernel_analyses.md) becomes the compiler's,
+as Linux's sparse does with `__user`. K3 (an action after its
+permission's check) the same where the check can return a value of its
+own (`Kchan.permitted` returning a `Kchan.allowed`).
+
+### C6. The process table and the switch
+
+`Proc.procs` hidden: walking, killing and posting a note through
+`Kcap.procs` (Devcons's ^C, Devproc, Kproc, Sysproc). Emmc's use is
+the current process's, a DMA's time charged to it
+(`Proc.procs.(Machine.current ())`): `Proc.myproc ()` gives it without
+the table, and the disk driver needs no such power. The switch
+(`swtch`, `mmu_switch`, `proc_*`, trap frames) to Proc, Kproc, Fault
+and Exec only.
+
+### C7. The checks
+
+- **Who calls `Kcap.main`**: Main alone; and a raw external named by
+  Machine.ml alone. A make test line, as xix checks its Semgrep rule
+  for user programs' Stdlib calls.
+- **-caps on the kernel**: capabilities.dl's "holds a capability it may
+  not need", with `Kcap`'s names beside `Cap`'s: a driver given `phys`
+  that no longer uses it. Recorded in caps_ix.txt: the sweep already
+  reads kernel8.img's manifest, which has no line today, holding no Cap.
+- **The survey's numbers** in this plan, at each step: the trusted core
+  as a list of modules.
+
+### C8. tiny-kernel
+
+`KMachine.peek`, `poke` and KRaw behind its own `Kcap`'s, made by
+TinyKernel.ml's boot: the same steps, smaller (18 modules), checked by
+its dune build already in make test. tiny/'s one file each: the caps a
+dozen lines in KMachine.
+
+## What it does not do
+
+- **How a part fails**: a driver may still raise, loop, take all the
+  memory, or hold a lock forever. Those are plan_kernel_analyses.md's
+  K4 to K7 (an interrupt that sleeps, a lock held, a leak, an escape
+  that panics): the two plans complement each other.
+- **The core itself**: Machine, Mmu, Fault, Proc and Main hold every
+  power; their bugs are anyone's. The plan makes that list short and
+  known, it does not empty it.
+- **The C runtime and the compilers**: trusted, as for every program.
+  mini-ml's own build of the kernel checks no Kcap: a kernel that only
+  mini-ml has compiled (on the card, make self) is as checked as the
+  last dune typecheck of its sources.
+- **Shared data that is not a power**: a module's mutable global that
+  another module can name is authority too (C6's process table is one).
+  The rest are found by reading the survey's modules' `.mli`s, not by
+  this plan's types.
+- **Revocation**: a capability given cannot be taken back. Not needed
+  while the kernel gives each only at boot.
+
+## Prior art
+
+- Singularity (Hunt, Larus et al., 2007): software-isolated processes,
+  one address space, separated by a safe language and its verifier.
+- Tock OS (Levy et al., SOSP 2017): an embedded kernel in Rust, its
+  drivers ("capsules") in safe Rust only, and its capabilities
+  zero-sized types that only the board's main may make. The closest to
+  this plan: types, made at boot, no run-time cost.
+- Theseus OS (Boos et al., OSDI 2020): a Rust kernel whose isolation is
+  the language's ("intralingual").
+- Linux's sparse (`__user`, `__iomem`): address spaces as annotations a
+  checker reads, C5's idea without a type system to hold it.
+- seL4 and KeyKOS: capabilities checked by the kernel at run time, for
+  processes outside it; CHERI: in the hardware, for C. The road not
+  taken here: the kernel's own code is OCaml, the language suffices.
+- The object-capability discipline (Mark Miller's E, 2006): authority
+  only by reference, and a closure holding a power as the way to hand
+  over less of it (decision 4's closures, decision 5's operation kept).

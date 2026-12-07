@@ -83,7 +83,7 @@ val exits : string -> 'a
  *  - [rfenvg]: a copy of the environment;
  *  - [rfnoteg]: a note group of its own (so an interrupt is for it
  *    alone).
- * On another system it is fork. *)
+ * On another system it is fork, with [rfproc], and nothing without. *)
 val rfproc : int
 val rffdg : int
 val rfnameg : int
@@ -91,6 +91,16 @@ val rfenvg : int
 val rfnoteg : int
 (* (and [rfnowait]: the parent will not wait for this child) *)
 val rfnowait : int
+(* The clean ones: [rfcnameg] an empty namespace, [rfcenvg] an empty
+ * environment, [rfcfdg] no descriptors. And [rfnomnt], Plan 9's
+ * sandbox: the namespace may no longer grow, no mount and no "#"
+ * device attached but pipes (#|), the process's own descriptors and
+ * environment (#d, #e), the console (#c) and processes (#p); the
+ * child sees what its parent bound for it, and nothing more. *)
+val rfcnameg : int
+val rfcenvg : int
+val rfcfdg : int
+val rfnomnt : int
 val rfork : < Cap.fork; .. > -> int -> int
 
 (* The environment, /env. [own_env caps] gives the caller a copy of

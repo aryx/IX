@@ -9,7 +9,11 @@ let last_times (_ : int) = 0, 0, 0
 let exits words = exit (if words = "" then 0 else 1)
 
 let rfnameg = 1 and rfenvg = 2 and rffdg = 4 and rfnoteg = 8 and rfproc = 16 and rfnowait = 64
-let rfork (_ : < Cap.fork; .. >) (_ : int) = Unix.fork ()
+let rfcnameg = 1024 and rfcenvg = 2048 and rfcfdg = 4096 and rfnomnt = 16384
+(* (without rfproc, nothing to change here: the caller has no namespace
+ * or note group of its own to get) *)
+let rfork (_ : < Cap.fork; .. >) (flags : int) =
+  if flags land rfproc <> 0 then Unix.fork () else 0
 
 let own_env (_ : < Cap.fork; .. >) = ()
 let update_env (_ : < Cap.exec; .. >) (_ : string array) = ()

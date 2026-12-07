@@ -361,6 +361,7 @@ networking/Httpd.ml:205: Httpd.serve: has < Cap.network; Cap.open_in; Cap.readdi
 networking/Httpd.ml:222: Httpd.main: has < Cap.network; Cap.open_in; Cap.readdir; Cap.stderr; Cap.stdout >, names sys_file_exists, sys_is_directory itself
 networking/Httpd.ml:235: Httpd:fun at line 235: has < Cap.network; Cap.open_in; Cap.readdir; Cap.stderr; Cap.stdout >, needs Cap.signal (Sys.set_signal)
 networking/Timesync.ml:36: Timesync.main: has < Cap.argv; Cap.network; Cap.open_in; Cap.stderr; Cap.stdout >, may not need Cap.argv
+shell/Builtin.ml:149: Builtin.rfork: has < Cap.chdir; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.wait >, names Sys_plan9.rfork itself
 shell/Builtin.ml:54: Builtin.dot: has < Cap.chdir; Cap.env; Cap.exec; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.wait >, names Unix.openfile itself
 shell/CLI.ml:115: CLI.run: has < Cap.argv; Cap.chdir; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stdout; Cap.wait >, needs Cap.signal (Sys.set_signal), Cap.stderr (Stdlib.prerr_endline), Cap.stdin (Unix.stdin)
 shell/CLI.ml:150: finish: has < Cap.argv; Cap.chdir; Cap.env; Cap.exec; Cap.exit; Cap.fork; Cap.open_in; Cap.open_out; Cap.pipe; Cap.stdout; Cap.wait >, names Stdlib.stdout itself

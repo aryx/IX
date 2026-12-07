@@ -144,8 +144,36 @@ let flag t args =
   | [ c; "-" ] when String.length c = 1 -> Env.set_flag env c.[0] false; status t ""
   | _ -> Eval.eprint "Usage: flag [letter] [+-]\n"; status t "flag usage"
 
+(* rfork [nNeEsfFm]: rc itself changes (no new process), as Plan 9's
+ * rc; alone it is ens *)
+let rfork t args =
+  let bit c =
+    match c with
+    | 'n' -> Some Sys_plan9.rfnameg | 'N' -> Some Sys_plan9.rfcnameg
+    | 'e' -> Some Sys_plan9.rfenvg | 'E' -> Some Sys_plan9.rfcenvg
+    | 's' -> Some Sys_plan9.rfnoteg
+    | 'f' -> Some Sys_plan9.rffdg | 'F' -> Some Sys_plan9.rfcfdg
+    | 'm' -> Some Sys_plan9.rfnomnt
+    | _ -> None in
+  let flags =
+    match args with
+    | [] -> Some Sys_plan9.(rfenvg lor rfnameg lor rfnoteg)
+    | [ s ] ->
+        String.fold_left (fun acc c ->
+          match acc, bit c with
+          | Some a, Some b -> Some (a lor b)
+          | _ -> None) (Some 0) s
+    | _ -> None in
+  match flags with
+  | None -> Eval.eprint "Usage: rfork [fnesFNEm]\n"; status t "rfork usage"
+  | Some f ->
+      (match Sys_plan9.rfork (Eval.caps t) f with
+       | _ -> status t ""
+       | exception Unix.Unix_error (_, _, _) ->
+           Eval.eprint "rc: rfork failed\n"; status t "rfork failed")
+
 let init () =
   List.iter (fun (name, f) -> Hashtbl.replace Eval.builtins name f)
     [ "cd", cd; "exit", exit_; ".", dot; "eval", eval; "exec", exec; "shift", shift;
       "wait", wait; "whatis", whatis; "flag", flag;
-      "rfork", (fun t _ -> status t ""); "finit", (fun t _ -> status t "") ]
+      "rfork", rfork; "finit", (fun t _ -> status t "") ]

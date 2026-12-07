@@ -7,6 +7,7 @@ exception Error of string
 
 let enonexist = "file does not exist"
 let ebadsharp = "unknown device in # filename"
+let enoattach = "mount/attach disallowed"
 let enotdir = "not a directory"
 let eisdir = "file is a directory"
 let eperm = "permission denied"

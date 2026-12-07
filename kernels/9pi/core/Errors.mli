@@ -41,6 +41,7 @@ exception Error of string
 (* principia's error strings (kernel/core/error.c) *)
 val enonexist : string
 val ebadsharp : string
+val enoattach : string
 val enotdir : string
 val eisdir : string
 val eperm : string

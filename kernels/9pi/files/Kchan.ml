@@ -121,6 +121,10 @@ let rec walk (p : proc) path nomount =
         let s = 1 + k in
         (* index_from wants a start inside the string (1.07) *)
         let j = if String.length path = s then s else try String.index_from path s '/' with Not_found -> String.length path in
+        (* the sandbox (RFNOMNT): pipes, the process's own fds and
+         * environment, cons and proc only (chan.c's namec) *)
+        if pg.noattach && (r >= 0x80 || not (String.contains "|decp" (Char.chr r)))
+        then raise (Error enoattach);
         (Dev.find_rune r).Dev.attach (String.sub path s (j - s)), j
     | _ -> p.dot, 0 in
   let elems = elements path start in
@@ -256,7 +260,9 @@ let unmount (pg : pgrp) newc old =
            h.members <- List.filter (fun m -> not (same m.mchan nc)) h.members;
            if h.members = [] then pg.mnt <- List.filter (fun x -> x != h) pg.mnt)
 
-let pgrp_copy (pg : pgrp) = { mnt = List.map (fun h -> { mpt = h.mpt; members = h.members }) pg.mnt }
+let pgrp_copy (pg : pgrp) =
+  { mnt = List.map (fun h -> { mpt = h.mpt; members = h.members }) pg.mnt;
+    noattach = pg.noattach }
 
 (*****************************************************************************)
 (* The descriptors *)

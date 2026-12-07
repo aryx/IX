@@ -314,7 +314,6 @@ kernels/9pi/files/Dev.ml:40: dead: Dev:fun at line 40, nothing names it
 kernels/9pi/files/P9_wire.ml:25: never built: Flush.0, matched in P9_wire.encode
 kernels/9pi/lib_graphics/lib_memdraw/Memchan.ml:12: dead field: cmap stored in Memchan.make, nothing live reads it
 kernels/9pi/lib_graphics/ocaml/Kdraw.ml:10: dead: Kdraw:fun at line 10, nothing names it
-kernels/9pi/processes/Sysproc.ml: dead global: Sysproc.rfnomnt, nothing live names it
 kernels/lib_machine/Mmu.ml:114: dead: Mmu.dealloc, nothing names it
 kernels/lib_machine/Mmu.ml:127: dead: Mmu.alloc, nothing names it
 kernels/lib_machine/Mmu.ml:142: dead: Mmu.guard, nothing names it

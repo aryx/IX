@@ -58,8 +58,6 @@ let pprint (p : proc) s =
 
 let rfnameg = 1 and rfenvg = 2 and rffdg = 4 and rfnoteg = 8 and rfproc = 16 and rfmem = 32 and rfnowait = 64
 and rfcnameg = 1024 and rfcenvg = 2048 and rfcfdg = 4096 and rfrend = 8192 and rfnomnt = 16384
-(* (rfnomnt, Plan 9's RFNOMNT, not honored: bugs/ix.md) *)
-[@@warning "-32"]
 
 let noteids = ref 1
 
@@ -69,7 +67,10 @@ let groups (p : proc) flag =
     else if flag land rfcfdg <> 0 then Kchan.fgrp_new ()
     else begin p.fgrp.fref <- p.fgrp.fref + 1; p.fgrp end in
   let pg = if flag land rfnameg <> 0 then Kchan.pgrp_copy p.pgrp
-    else if flag land rfcnameg <> 0 then { mnt = [] } else p.pgrp in
+    else if flag land rfcnameg <> 0 then { mnt = []; noattach = p.pgrp.noattach }
+    else p.pgrp in
+  (* a shared namespace sandboxed too, the parent's: as Plan 9 *)
+  if flag land rfnomnt <> 0 then pg.noattach <- true;
   let eg = if flag land rfenvg <> 0 then Devenv.copy p.egrp
     else if flag land rfcenvg <> 0 then Devenv.empty () else p.egrp in
   fg, pg, eg

@@ -19,8 +19,13 @@
  *                      "x: not found"
  *     flag c [+-]      tell whether -c is set (the status is "" or "flag
  *                      not set"), or set it, or clear it
- *     rfork, finit     accepted, and they do nothing on a Unix host
- *                      (in 9base, rfork e succeeds with an empty status)
+ *     rfork [nNeEsfFm] rc's own namespace (n a copy, N empty), its
+ *                      environment (e, E), note group (s), descriptors
+ *                      (f, F), and m the sandbox: no more mounts, no
+ *                      "#" device but | d e c p; alone, ens. Nothing
+ *                      happens on a Unix host (in 9base, rfork e
+ *                      succeeds with an empty status)
+ *     finit            accepted, and does nothing
  *
  * Why must cd be a builtin? That is the Principia book's question.
  * chdir changes the directory of the process that calls it, so a cd

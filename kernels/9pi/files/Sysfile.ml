@@ -182,6 +182,7 @@ let sysbind (p : proc) newname oldname flag =
  * at old; MCACHE (0x10) accepted, no cache here *)
 let sysmount (p : proc) fd oldname flag aname =
   if flag land lnot 0x17 <> 0 || flag land 3 = 3 then raise (Error ebadarg);
+  if p.pgrp.noattach then raise (Error enoattach);
   let c = Kchan.fdtochan p fd (Some Ordwr) in
   let root = Devmnt.attach c aname in
   let old = Kchan.namec_nomount p oldname in

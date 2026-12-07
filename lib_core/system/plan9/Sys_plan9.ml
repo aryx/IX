@@ -23,6 +23,7 @@ let exits words =
   end
 
 let rfnameg = 1 and rfenvg = 2 and rffdg = 4 and rfnoteg = 8 and rfproc = 16 and rfnowait = 64
+let rfcnameg = 1024 and rfcenvg = 2048 and rfcfdg = 4096 and rfnomnt = 16384
 let rfork (_ : < Cap.fork; .. >) flags = Unix.plan9_call "rfork" "" 1 [| i flags; z; z; z; z; z |]
 
 let own_env caps = ignore (rfork caps rfenvg)

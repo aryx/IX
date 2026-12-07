@@ -124,8 +124,11 @@ and mount = { mchan : chan; mcreate : bool }
  * alone) *)
 type mhead = { mpt : chan; mutable members : mount list }
 
-(* a namespace (Plan 9's Pgrp): shared by rfork, copied by RFNAMEG *)
-type pgrp = { mutable mnt : mhead list }
+(* a namespace (Plan 9's Pgrp): shared by rfork, copied by RFNAMEG;
+ * noattach, set by rfork's RFNOMNT and kept by every copy, is Plan 9's
+ * sandbox: no "#" device but |, d, e, c, p attached, no mount (Kchan's
+ * walk, Sysfile.sysmount()) *)
+type pgrp = { mutable mnt : mhead list; mutable noattach : bool }
 
 (* the environment (Egrp, #e's files): shared by rfork, copied by
  * RFENVG; its variables in devenv's order, the last qid path given,

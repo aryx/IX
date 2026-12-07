@@ -138,6 +138,14 @@ TEXT await(SB), $0
 	SWI	$0
 	RET
 
+// errstr(buf, n): the process's error string and buf swapped (the
+// last call's failure, as "mount/attach disallowed")
+TEXT errstr(SB), $0
+	MOVW	R0, 0(FP)
+	MOVW	$ERRSTR, R0
+	SWI	$0
+	RET
+
 TEXT pipe(SB), $0
 	MOVW	R0, 0(FP)
 	MOVW	$PIPE, R0

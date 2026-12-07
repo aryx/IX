@@ -1057,10 +1057,17 @@ _mk/7/kernels/9pi/kernel8.img.manifest` says `escape:` at Syscall.ml:225,
 follow). A fix would catch the device's error in `Kchan.close`, as
 Plan 9, and the interrupt's sends' in `Devether.transmit`.
 
-## mini-9pi: rfork(RFNOMNT) is not honored (2026-12-07)
+## mini-9pi: rfork(RFNOMNT) is not honored (2026-12-07, fixed)
 
 Found by OCaml's warnings over the kernel (plan_kernel_caps.md's C1:
-`unused value rfnomnt`). Read; not run, not fixed.
+`unused value rfnomnt`); mini-analyze -dead had said it too
+(dead_ix.txt: "dead global: Sysproc.rfnomnt"), unread.
+
+Fixed the same day: Types.pgrp's `noattach`, set by rfork's RFNOMNT,
+kept by RFNAMEG's copy and RFCNAMEG's clean one, tested by Kchan's walk
+(chan.c's list) and Sysfile.sysmount(); mini-rc's rfork builtin now
+calls rfork (nNeEsfFm, as Plan 9's rc). machine/tests/plan9/nomnt.c,
+run by kernels/9pi/tests/seg.sh in make test, checks it.
 
 - `Sysproc.ml` declares `rfnomnt = 16384` beside the other rfork flags
   and never tests it, and mini-9pi has no `noattach`. In Plan 9 the
@@ -1072,9 +1079,8 @@ Found by OCaml's warnings over the kernel (plan_kernel_caps.md's C1:
   conversion, a guest's shell) gets no error and no sandbox: the child
   may still attach any device.
 
-Reproduce: not done (a program calling rfork(RFNOMNT) then opening
-`#S`). A fix: `noattach` in the process group, set by rfork, inherited,
-and Kchan.namec's check of the device's rune.
+Reproduce: machine/tests/plan9/nomnt.c (rfork(RFNOMNT), then `#S`
+opened all the same).
 
 ## mini-9pi: the Pi 4's kernel no longer builds with ocaml-light (2026-12-07)
 

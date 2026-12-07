@@ -222,6 +222,15 @@ assign_load_field('Toy:first/23', 'Toy.pair', 'tuple:2.0').
 assign_load_field('Toy:t17', 'Toy:b/25', 'fld:Toy.box.fn').
 ```
 
+A field declared `mutable`, once, said by its uses (Scope's tree has no type
+declarations): for `dead.dl`, a mutable field live code reads and never sets
+(`b.fn <- add 1`, a `store_in`) is reported, OCaml's warning 69 for the
+whole program:
+
+```
+mutable_field('fld:Toy.box.fn').
+```
+
 **Lambdas**, named by where they are:
 
 ```
@@ -603,7 +612,7 @@ unindented ones against.)
 | `points_to/contexts.dl` | `var_in`, `global_var`, `in_function`, `init`, `closure`, `curried`, `alloc_in`, `scalar` |
 | `calls.dl` | `closure`, `inner`, `in_function`, `init`, over `call_edge` |
 | `exceptions.dl` | `raise_in`, `raise_of`, `reraises`, `exn_block`, the `try`'s, `catches*`, `annotation`, `curried`, over `call_edge`, `pt`, `reached` |
-| `dead.dl` | `defined`, `closure`, `global_def`, `read_global`, `dead_stmt`, `allocator_call`, `runtime_builds`, `annotation`, and mini-analyze's `built_outside` |
+| `dead.dl` | `defined`, `closure`, `global_def`, `read_global`, `mutable_field`, `store_in`, `dead_stmt`, `allocator_call`, `runtime_builds`, `annotation`, and mini-analyze's `built_outside` |
 | `capabilities.dl`, `capabilities_types.dl` | `takes_cap`, `declares`, `assign_address`, `global_def` |
 | `bugs/pointers.dl` | `call_direct`, `return`, and `heap`, `local`, `literal`, which mini-analyze makes of the names |
 | `bugs/physeq.dl` | `phys_compare`, `fresh_operand`, `compared`, `store_in`, `assign_load_field`, over `pts`, `reach` |

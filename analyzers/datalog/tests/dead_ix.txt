@@ -1,5 +1,6 @@
 # 2026-11-25: ix's build as mini-ld links it (check.sh ix, its manifests): 140 programs, not 44: 155 more (games/fps, browsers/javascript, apps/office...), not read yet; 68 gone, called by a program the 44 did not have (the linker's tools, Asm's)
 # 2026-12-07: fields named by their record's type (fld:M.t.x, Closure_facts): 71 field lines say the type now, 27 new, hidden before by another type's field of the same label read. Read: Memfont.t.ascent, Ip.conv.proto, Wad.t.kind, Css.rule.declarations/important real; Pcode's (Pascal_compile) read by mini-turbopascal's Pdebug, a program that does not own the file (dead_union_plan's ownership vote); Asm.instr.args written by mini-cc to an object file and read by mini-ld (a value given to Marshal is not counted as read). Charset.decode not recorded (Lynx, f876703a)
+# 2026-12-07: never set, a mutable field read and never set by live code (dead.dl's never_set): 19, read by grep, none set elsewhere but by tests or dead setters
 _mk/7/editors/emacs/draw/Lexer_c.ml:134: dead field: pp stored in go, nothing live reads it
 _mk/7/editors/emacs/draw/Parser.ml:2730: dead field: tkind stored in Parser:fun at line 2730, nothing live reads it
 _mk/7/editors/emacs/draw/Parser.ml:2730: dead field: tloc stored in Parser:fun at line 2730, nothing live reads it
@@ -224,6 +225,8 @@ browsers/javascript/values/Per_domain.ml:16: dead: Per_domain.main, nothing name
 browsers/netscape/Tab.ml:110: dead: Tab.width, nothing names it
 browsers/webapi/net/Script_fetch.ml:18: dead field: Script_types.request.meth stored in Script_fetch.ask, nothing live reads it
 browsers/webapi/net/Script_fetch.ml:18: dead field: Script_types.request.said stored in Script_fetch.ask, nothing live reads it
+browsers/webapi/run/Browser_script.ml:179: never set: Script_types.t.measure, mutable, built in Browser_script.create_with, nothing live sets it
+browsers/webapi/run/Browser_script.ml:179: never set: Script_types.t.scroll_y, mutable, built in Browser_script.create_with, nothing live sets it
 browsers/webapi/run/Browser_script.ml:246: dead: Browser_script.create, nothing names it
 browsers/webapi/run/Browser_script.ml:248: dead: Browser_script.eval, nothing names it
 browsers/webapi/run/Browser_script.ml:340: dead: Browser_script.run_scripts, nothing names it
@@ -253,7 +256,10 @@ database/sql/Show_ast.ml: dead global: Show_ast.show_expr, nothing live names it
 database/sql/Show_ast.ml: dead global: Show_ast.show_sra, nothing live names it
 database/storage/Btree.ml:131: dead: Btree.find, nothing names it
 database/storage/Btree.ml:30: dead: Btree.pager, nothing names it
+database/storage/Btree.ml:59: never set: Btree.node.level, mutable, built in Btree.get_node, nothing live sets it
+database/storage/Btree.ml:59: never set: Btree.node.tree, mutable, built in Btree.get_node, nothing live sets it
 database/storage/Record.ml:71: dead: Record.packed_size, nothing names it
+debuggers/acid/Eval.ml:161: never set: Ast.cell.value, mutable, built in Eval.binop, nothing live sets it
 debuggers/acid/Frame64.ml:51: dead field: Frame64.frame.pc stored in go, nothing live reads it
 editors/ed/Input.ml:21: dead: Input.of_string, nothing names it
 editors/ed/Input.ml:51: never built: Str.0, matched in Input.getc
@@ -277,6 +283,7 @@ games/fps/doom/render/Render.ml:13: dead: Render.segs_drawn, nothing names it
 games/fps/doom/render/Render.ml:14: dead: Render.planes_drawn, nothing names it
 games/fps/doom/wad/Level.ml:104: dead field: Level.seg.seg_side stored in Level:fun at line 104, nothing live reads it
 games/fps/doom/wad/Level.ml:76: dead field: Level.t.vertexes stored in Level.load, nothing live reads it
+games/fps/doom/wad/Level.ml:85: never set: Level.sector.floorpic, mutable, built in Level:fun at line 85, nothing live sets it
 games/fps/doom/wad/Textures.ml:104: dead field: Textures.t.flat_names stored in Textures.load, nothing live reads it
 games/fps/doom/wad/Textures.ml:49: dead field: Textures.texture.width stored in Textures.make_texture, nothing live reads it
 games/fps/doom/wad/Wad.ml:27: dead field: Wad.t.kind stored in Wad.parse, nothing live reads it
@@ -330,7 +337,11 @@ kernels/9pi/files/P9_wire.ml:25: never built: Flush.0, matched in P9_wire.encode
 kernels/9pi/lib_graphics/lib_memdraw/Memchan.ml:12: dead field: Memchan.t.cmap stored in Memchan.make, nothing live reads it
 kernels/9pi/lib_graphics/lib_memdraw/Memfont.ml:16: dead field: Memfont.t.ascent stored in Memfont.default, nothing live reads it
 kernels/9pi/lib_graphics/ocaml/Kdraw.ml:10: dead: Kdraw:fun at line 10, nothing names it
+kernels/9pi/network/ip/Ip.ml: never set: Ip.ifc.mtu, mutable, built in init, nothing live sets it
 kernels/9pi/network/ip/Ip.ml:206: dead field: Ip.conv.proto stored in Ip.newconv, nothing live reads it
+kernels/9pi/processes/Kproc.ml:11: never set: Types.proc.parent, mutable, built in Kproc.start, nothing live sets it
+kernels/9pi/processes/Kproc.ml:11: never set: Types.proc.slash, mutable, built in Kproc.start, nothing live sets it
+kernels/9pi/processes/Kproc.ml:11: never set: Types.proc.start, mutable, built in Kproc.start, nothing live sets it
 kernels/lib_machine/Mmu.ml:114: dead: Mmu.dealloc, nothing names it
 kernels/lib_machine/Mmu.ml:127: dead: Mmu.alloc, nothing names it
 kernels/lib_machine/Mmu.ml:142: dead: Mmu.guard, nothing names it
@@ -362,6 +373,9 @@ kernels/oberon/texts/Fonts.ml:24: dead field: Fonts.t.min_x stored in Fonts.read
 kernels/oberon/texts/TextFrames.ml:223: dead field: org stored in TextFrames.locate_pos, nothing live reads it
 kernels/oberon/texts/Texts.ml:184: dead field: Texts.reader.col stored in Texts.open_reader, nothing live reads it
 kernels/oberon/texts/Texts.ml:184: dead field: Texts.reader.voff stored in Texts.open_reader, nothing live reads it
+kernels/oberon/texts/Texts.ml:209: never set: Texts.writer.buf, mutable, built in Texts.open_writer, nothing live sets it
+kernels/oberon/texts/Texts.ml:209: never set: Texts.writer.wcol, mutable, built in Texts.open_writer, nothing live sets it
+kernels/oberon/texts/Texts.ml:209: never set: Texts.writer.wvoff, mutable, built in Texts.open_writer, nothing live sets it
 kernels/singularity/Abi.ml:61: dead field: Channel.endpoint.owner stored in Abi.receive, nothing live reads it
 kernels/singularity/Exchange.ml:24: dead: Exchange.bytes, nothing names it
 kernels/singularity/contracts/Pong.ml:84: dead: Pong.Exp.close, nothing names it
@@ -376,6 +390,7 @@ kernels/steps/step0/shim.c:65: dead: _syscall6v, named only by dead code: lseek
 languages/c/Emit.ml:293: dead field: Asm.instr.args stored in Emit:fun at line 293, nothing live reads it
 languages/c/Emit.ml:293: dead field: Asm.instr.op stored in Emit:fun at line 293, nothing live reads it
 languages/c/Emit.ml:293: dead field: Asm.instr.suffixes stored in Emit:fun at line 293, nothing live reads it
+languages/c/Tree_helpers.ml:142: never set: Tree.typ.etype, mutable, built in Tree_helpers.copytyp, nothing live sets it
 languages/c/highlight/Token_c.ml:13: dead: Token_c.show_kind, nothing names it
 languages/datalog/Btree.ml:34: dead: Btree.count, nothing names it
 languages/datalog/Index.ml:32: dead: Index.first, nothing names it
@@ -442,6 +457,9 @@ languages/dotnet/runtime/Types.ml:348: dead field: abstract stored in Types.meth
 languages/dotnet/runtime/Types.ml:525: dead field: Value.clause.hend stored in Types:fun at line 525, nothing live reads it
 languages/dotnet/runtime/Types.ml:537: dead field: Value.image.types stored in Types.load, nothing live reads it
 languages/ml/Main.ml: dead field: Gc.control.space_overhead stored in init, nothing live reads it
+languages/ml/Main.ml: never set: Gc.control.major_heap_increment, mutable, built in init, nothing live sets it
+languages/ml/Main.ml: never set: Gc.control.minor_heap_size, mutable, built in init, nothing live sets it
+languages/ml/Main.ml: never set: Gc.control.verbose, mutable, built in init, nothing live sets it
 languages/ml/highlight/Highlight_ml.ml:231: dead: Highlight_ml.categorize, nothing names it
 languages/ml/highlight/Token_ml.ml:26: dead: Token_ml.show_kind, nothing names it
 languages/ml/ssa/Ssa_build.ml:88: dead field: Ssa.func.sites stored in Ssa_build.build, nothing live reads it
@@ -528,6 +546,8 @@ languages/smalltalk/vm/St_interp.ml:154: dead: St_interp.home_context, nothing n
 languages/smalltalk/vm/St_interp.ml:604: dead field: St_interp.process.id stored in St_interp.new_process, nothing live reads it
 languages/smalltalk/vm/St_interp.ml:684: dead: St_interp.run_until, in init but no call goes through the pointer
 languages/smalltalk/vm/St_interp.ml:686: dead: St_interp.resume, in init but no call goes through the pointer
+languages/smalltalk/vm/St_interp.ml:73: never set: St_interp.vm.extra_roots, mutable, built in St_interp.create, nothing live sets it
+languages/smalltalk/vm/St_interp.ml:73: never set: St_interp.vm.host, mutable, built in St_interp.create, nothing live sets it
 languages/smalltalk/vm/St_memory.ml:147: dead: St_memory.set_body, nothing names it
 languages/smalltalk/vm/St_memory.ml:162: dead: St_memory.float_of, nothing names it
 languages/smalltalk/vm/St_memory.ml:172: dead: St_memory.symbols, nothing names it

@@ -18,4 +18,4 @@ analyzers/tests/dead/ml/Main.ml: dead global: Main.i, nothing live names it
 analyzers/tests/dead/ml/Main.ml: dead global: Main.j, nothing live names it
 analyzers/tests/dead/ml/Main.ml: dead global: Main.k, nothing live names it
 analyzers/tests/dead/ml/Main.ml: dead global: Main.l, nothing live names it
-6 functions dead (4 nothing names), 0 only through a pointer; 12 globals, 1 fields, 1 constructors, 0 statements
+6 functions dead (4 nothing names), 0 only through a pointer; 12 globals, 1 fields, 0 never set, 1 constructors, 0 statements

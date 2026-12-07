@@ -79,8 +79,10 @@ address returned.
 :    What no run can reach, from `main` and the toplevels (`dead.dl`):
      functions, and why (nothing names it, named only by dead code, a
      pointer taken and never called), globals, fields stored and never
-     read, constructors matched and never built, C statements after a
-     jump.
+     read, ML's mutable fields read and never set (OCaml's warning 69,
+     which sees one unit and so only a type private to it; here every
+     type, and a set only dead code does counts as none), constructors
+     matched and never built, C statements after a jump.
 
 **-caps**
 :    Whether ML's own functions hold the capabilities they need

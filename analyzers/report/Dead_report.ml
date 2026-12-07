@@ -91,6 +91,13 @@ let dead_report (caps : < Cap.stdout; .. >) (p : D.t) (ml : bool) : (string * in
       (fun f -> "dead field " ^ Option.get (field f))
       (fun f g -> Printf.sprintf "dead field: %s stored in %s, nothing live reads it" (Option.get (field f)) g)
       (fun f -> field f <> None) in
+  let mutables =
+    by_function "never_set"
+      (fun f -> "never set " ^ Option.get (field f))
+      (fun f g ->
+        Printf.sprintf "never set: %s, mutable, built in %s, nothing live sets it"
+          (Option.get (field f)) g)
+      (fun f -> field f <> None) in
   let constructor (c : string) : string = match prefix "con:" c with Some x -> x | None -> c in
   let constructors =
     by_function "never_built"
@@ -110,12 +117,12 @@ let dead_report (caps : < Cap.stdout; .. >) (p : D.t) (ml : bool) : (string * in
   let kept (f, l, _, msg) = not (Allowed.allowed "dead" f l msg) in
   let all =
     List.sort_uniq compare
-      (List.filter kept (functions @ globals @ stmts @ fields @ constructors)) in
+      (List.filter kept (functions @ globals @ stmts @ fields @ mutables @ constructors)) in
   let for_testing = List.sort_uniq compare (List.filter kept for_testing) in
   List.iter (fun x -> Console.print caps (one x ^ "\n")) (all @ for_testing);
   Console.print caps
-    (Printf.sprintf "%d functions dead (%d nothing names), %d only through a pointer; %d globals, %d fields, %d constructors, %d statements\n"
+    (Printf.sprintf "%d functions dead (%d nothing names), %d only through a pointer; %d globals, %d fields, %d never set, %d constructors, %d statements\n"
        (List.length dead) (List.length (List.filter (fun f -> is_own f && not (derived f)) unnamed)) (List.length (tuples "through_pointer" 1))
-       (List.length globals) (List.length fields) (List.length constructors) (List.length stmts));
+       (List.length globals) (List.length fields) (List.length mutables) (List.length constructors) (List.length stmts));
   List.map (fun (f, l, w, m) -> (f, l, w, m, Every_program)) all
   @ List.map (fun (f, l, w, m) -> (f, l, w, m, One_program)) for_testing

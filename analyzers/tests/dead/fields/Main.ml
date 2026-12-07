@@ -11,3 +11,16 @@ let e : ep = { id = 1; ep0 = 2 }
 let a : adapter = { name = "eth"; ep0 = 3 }
 
 let () = print_int e.ep0; print_int e.id; print_string a.name
+
+(* mutable fields: count is set, limit only read (never set, OCaml's
+ * warning 69, which needs the type private to its unit), hits is set
+ * in a function nothing calls (never set by live code) *)
+type stats = { mutable count : int; mutable limit : int; mutable hits : int }
+
+let s : stats = { count = 0; limit = 10; hits = 0 }
+
+let reset (x : stats) = x.hits <- 0
+
+let () =
+  s.count <- s.count + 1;
+  print_int (s.count + s.limit + s.hits)

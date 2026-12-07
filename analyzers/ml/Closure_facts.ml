@@ -548,10 +548,20 @@ let rec field_caps (seen : string list) (t : ty) : string list =
  * ep0 kept Etherusb's, never read, alive for -dead (OCaml saw it), and
  * the points-to had them flow into each other. A record of a type not
  * known (none here: Scope gives each label its type) keeps the label. *)
+(* (a mutable one said once, mutable_field: dead.dl's never_set; the type
+ * declarations are not in Scope's tree, a label's use tells) *)
+let mutables : (string, unit) Hashtbl.t = Hashtbl.create 101
+
 let fld (l : label) : string =
-  match l.ltype with
-  | _, _, Tconstr (d, _) -> "fld:" ^ d.tpath ^ "." ^ l.lname
-  | _ -> "fld:" ^ l.lname
+  let f =
+    match l.ltype with
+    | _, _, Tconstr (d, _) -> "fld:" ^ d.tpath ^ "." ^ l.lname
+    | _ -> "fld:" ^ l.lname in
+  if l.mut && not (Hashtbl.mem mutables f) then begin
+    Hashtbl.add mutables f ();
+    fact "mutable_field" [ f ]
+  end;
+  f
 
 let rec held_in_fields (p : pattern) : string list =
   match p with
@@ -1180,6 +1190,7 @@ let unit_ (file : string) (name : string) (items : item list) : string =
   Buffer.clear out;
   Hashtbl.reset prims;
   Hashtbl.reset mentioned;
+  Hashtbl.reset mutables;
   Hashtbl.reset reads;
   Hashtbl.reset global_reads;
   unit_name := name;

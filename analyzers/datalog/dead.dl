@@ -11,6 +11,10 @@
 %                         grep of its name's calls would have called dead
 %   dead_global(G)        a C global or ML toplevel value nothing live names
 %   dead_field(F, G)      the field G's code stores, that nothing live reads
+%   never_set(F, G)       a mutable field G's code builds, that live code
+%                         reads and nothing live sets (r.f <- v): OCaml's
+%                         warning 69, for the whole program, not one unit
+%                         (see design)
 %   never_built(C, G)     the live G matches a constructor nothing live builds
 %   dead_stmt(F, Line)    C: a statement after a return, goto, break, continue
 %   used_for_testing(F, G) the live G names F, a [@@for_testing] function,
@@ -48,6 +52,23 @@
 % only by a polymorphic compare, a print, or a memcpy of its structure is
 % flagged. Write-only variables are not found: naming a global is all that is
 % asked of it.
+%
+% never_set generalizes OCaml's warning 69 (unused-field, its "mutable
+% record field that is never mutated" case). ocamlc sees one unit: it can
+% say a field is never set only when the type is private to it, for
+% another unit could set it. A type other units see, by an .mli or a
+% types-only file with none (Types.proc in mini-9pi), is never checked:
+%
+%     (* types.mli *)  type proc = { pid : int; mutable parent : proc option }
+%     (* kproc.ml *)   let start () = { pid = 1; parent = None }
+%     (* sched.ml *)   ... p.parent ...           no p.parent <- anywhere
+%
+% ocamlc: nothing, in any of the three units. Here every unit of the
+% program is read at once, so a field no unit sets is seen, and with the
+% call graph more than ocamlc's "never": set only by dead code (a setter
+% nobody calls) is never set too. Its 19 on m-ix are all of types other
+% units see, which ocamlc could not check. What it cannot see: a library's field another program sets (the
+% programs vote as for dead_field), a set through Obj or a C function.
 %
 % others:
 % lint (Stephen Johnson, 1978) said a function defined and not used, by
@@ -132,6 +153,12 @@ field_read(F) :- load(_, X, F), live_var(X).
 field_read(F) :- field_place(F).
 dead_field(F, G) :-
   store(X, F, _), F \= star, var_in(X, G), root(G, R), reach(R), \+ field_read(F).
+% (a set: store_in, r.f <- v, not the record's building; an unread one is
+% a dead_field, said once)
+field_set(F) :- store_in(_, F, _, G), root(G, R), reach(R).
+never_set(F, G) :-
+  mutable_field(F), store(X, F, _), var_in(X, G), root(G, R), reach(R),
+  field_read(F), \+ field_set(F).
 
 built(F) :- store(X, F, _), live_var(X).
 % (a live primitive that may fail: the runtime builds its exception,

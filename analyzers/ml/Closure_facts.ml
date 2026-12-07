@@ -563,6 +563,79 @@ let fld (l : label) : string =
   end;
   f
 
+(* a constructor by its type, Lexer.token.Lparen (con:C.k, a block's
+ * field, is by the name alone); each (constructor, function) once:
+ * cons_built where it is applied, cons_matched in a pattern or compared
+ * (x = Red), for dead.dl's never_matched; an exception's none *)
+let cons_seen : (string * string * string, unit) Hashtbl.t = Hashtbl.create 101
+
+let cons_fact (relation : string) (c : cons) : unit =
+  match c.kind, c.ctype with
+  (* (a declared type's, M.t: not list's, option's, bool's) *)
+  | (Const _ | Block _), (_, _, Tconstr (d, _)) when String.contains d.tpath '.' ->
+      let n = d.tpath ^ "." ^ c.cname in
+      if not (Hashtbl.mem cons_seen (relation, n, !inside)) then begin
+        Hashtbl.add cons_seen (relation, n, !inside) ();
+        fact relation [ n; !inside ]
+      end;
+      if not (Hashtbl.mem cons_seen ("", n, "")) then begin
+        Hashtbl.add cons_seen ("", n, "") ();
+        fact "cons_of" [ n; d.tpath ];
+        if c.arity = 0 then fact "cons_constant" [ n ]
+      end
+  | _ -> ()
+
+(* x = Red, List.mem t [ A; B ], List.assoc k [ (A, "a") ]: a test of
+ * which constructor, as a pattern's, through a list's and a tuple's *)
+let rec compared_cons (e : expr) : unit =
+  match e.e with
+  | Econs ({ cname = "::"; _ }, es) | Etuple es -> List.iter compared_cons es
+  | Econs (c, es) -> cons_fact "cons_matched" c; List.iter compared_cons es
+  | Econstraint (e, _) -> compared_cons e
+  | _ -> ()
+
+(* p.wchan = chan: values of the type compared, each constructor told
+ * apart from the others, type_compared; through a tuple's, a list's *)
+let rec compared_type (t : ty) : unit =
+  match t with
+  | Tconstr ({ tabbrev = Some a; tparams; _ }, ts)
+    when List.length tparams = List.length ts ->
+      compared_type (subst (List.combine tparams ts) a)
+  | Tconstr (d, ts) ->
+      let key = ("type_compared", d.tpath, !inside) in
+      if String.contains d.tpath '.' && not (Hashtbl.mem cons_seen key) then begin
+        Hashtbl.add cons_seen key ();
+        fact "type_compared" [ d.tpath; !inside ]
+      end;
+      List.iter compared_type ts
+  | Ttuple ts -> List.iter compared_type ts
+  | Tarrow _ | Tvar _ -> ()
+
+(* [ Add; Sub; Mul ], [| ... |], [ (A, "a") ]: a table of constructors,
+ * looked up by its position or by equality (TinyLibMachine's index alus
+ * op, a.(i) = x of a type variable, which compared_type cannot see):
+ * each told apart *)
+let table_element (e : expr) : unit =
+  let rec go (e : expr) =
+    match e.e with
+    | Econs ({ cname = "::" | "[]"; _ }, _) -> ()
+    | Econs (c, _) -> cons_fact "cons_matched" c
+    | Etuple es -> List.iter go es
+    | Econstraint (e, _) -> go e
+    | _ -> () in
+  go e
+
+let compares (f : expr) : bool =
+  match f.e with
+  | Evar (Prim (p, _, _)) ->
+      List.mem p [ "%equal"; "%notequal"; "%eq"; "%noteq"; "compare" ]
+  | Evar (Global g) ->
+      List.mem g.gsym
+        [ "Stdlib.compare"; "List.mem"; "List.memq"; "List.assoc"; "List.assoc_opt";
+          "List.mem_assoc"; "List.remove_assoc"; "Hashtbl.find"; "Hashtbl.find_opt";
+          "Hashtbl.mem"; "Hashtbl.find_all" ]
+  | _ -> false
+
 let rec held_in_fields (p : pattern) : string list =
   match p with
   | Pconstraint (p, t) -> field_caps [] t @ held_in_fields p
@@ -604,7 +677,11 @@ let rec bind (p : pattern) (src : string) : unit =
   | Ptuple ps ->
       let n = List.length ps in
       List.iteri (fun (k : int) (p : pattern) -> part (Printf.sprintf "tuple:%d.%d" n k) p) ps
-  | Pcons (c, ps) -> List.iteri (fun (k : int) (p : pattern) -> part (Printf.sprintf "con:%s.%d" c.cname k) p) ps
+  | Pcons (c, ps) ->
+      cons_fact "cons_matched" c;
+      List.iteri
+        (fun (k : int) (p : pattern) -> part (Printf.sprintf "con:%s.%d" c.cname k) p)
+        ps
   | Precord fields -> List.iter (fun ((l, p) : label * pattern) -> part (fld l) p) fields
 
 (* a call's or a raise's site: in which try *)
@@ -942,8 +1019,10 @@ let rec flow (name : string option) (x : expr) (dst : string) : unit =
        * of a variable raises) *)
       fact "exn_block" [ block_at dst x; g.gsym ];
       stores (List.mapi (fun (k : int) (e : expr) -> (Printf.sprintf "con:%s.%d" c.cname k, e)) es)
-  | Econs (_, []) -> scalar dst
+  | Econs (c, []) -> cons_fact "cons_built" c; scalar dst
   | Econs (c, es) ->
+      cons_fact "cons_built" c;
+      (match c.cname, es with "::", h :: _ -> table_element h | _ -> ());
       block dst x;
       stores (List.mapi (fun (k : int) (e : expr) -> (Printf.sprintf "con:%s.%d" c.cname k, e)) es)
   | Erecord (_, fields) ->
@@ -985,6 +1064,7 @@ let rec flow (name : string option) (x : expr) (dst : string) : unit =
       fact "store_in" [ o; fld l; w; !inside ]
   | Earray es ->
       block dst x;
+      List.iter table_element es;
       List.iter (fun (e : expr) -> fact "assign_store_field" [ dst; elt; operand e ]) es
   | Eif (c, a, b) ->
       flow None c (junk ());
@@ -1024,6 +1104,12 @@ and call (x : expr) (f : expr) (args : expr list) (dst : string) : unit =
 (* f a1 ... an: a call for each argument, of what the one before returned *)
 and applied (x : expr) (f : expr) (args : expr list) (dst : string) : unit =
   marshal x f args;
+  if compares f then
+    List.iter
+      (fun (a : expr) ->
+        compared_cons a;
+        Option.iter compared_type (Typing.expr_type a))
+      args;
   (* (each site of this application by its function's span, as the
    * SSA's calls are (Ssa_facts.site): bugs/pairs.dl's) *)
   let key (i : string) : unit =
@@ -1191,6 +1277,7 @@ let unit_ (file : string) (name : string) (items : item list) : string =
   Hashtbl.reset prims;
   Hashtbl.reset mentioned;
   Hashtbl.reset mutables;
+  Hashtbl.reset cons_seen;
   Hashtbl.reset reads;
   Hashtbl.reset global_reads;
   unit_name := name;

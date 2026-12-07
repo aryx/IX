@@ -16,6 +16,12 @@
 %                         warning 69, for the whole program, not one unit
 %                         (see design)
 %   never_built(C, G)     the live G matches a constructor nothing live builds
+%   never_matched(C, G)   the live G builds a constructor (Lexer.token.Lparen,
+%                         by its type) no live pattern or comparison names:
+%                         what it says is never told apart
+%   const_never_built(C, G) the live G matches a constant constructor
+%                         nothing live builds (never_built's, by a field,
+%                         cannot see one without arguments)
 %   dead_stmt(F, Line)    C: a statement after a return, goto, break, continue
 %   used_for_testing(F, G) the live G names F, a [@@for_testing] function,
 %                         which only the tests may call
@@ -67,8 +73,21 @@
 % program is read at once, so a field no unit sets is seen, and with the
 % call graph more than ocamlc's "never": set only by dead code (a setter
 % nobody calls) is never set too. Its 19 on m-ix are all of types other
-% units see, which ocamlc could not check. What it cannot see: a library's field another program sets (the
-% programs vote as for dead_field), a set through Obj or a C function.
+% units see, which ocamlc could not check. What it cannot see: a
+% library's field another program sets (the programs vote as for
+% dead_field), a set through Obj or a C function.
+%
+% Constructors likewise. never_built, with const_never_built for one
+% without arguments, generalizes OCaml's warning 37 (unused-constructor:
+% never built), which ocamlc too gives only for a type private to its
+% unit. never_matched has no OCaml warning: a constructor built that no
+% pattern or comparison tells apart, a _ taking it, says nothing the
+% program reads. A comparison counts the constructors it names, those of
+% a list or an array (a table, searched by position or equality), and all
+% of its operands' types (p.wchan = chan): a value compared may be any of
+% them. What it cannot see: a table compared in a polymorphic function
+% elsewhere than a literal, a value read by another program (written to
+% a file: tiny-lk's TinyLibMachine.place, mini-turbopascal's Pcode).
 %
 % others:
 % lint (Stephen Johnson, 1978) said a function defined and not used, by
@@ -170,3 +189,15 @@ built(F) :- built_outside(F).
 % (not what a handler catches, in ext: C raises Sys_error)
 never_built(F, G) :-
   load(P, X, F), X \= ext, var_in(P, G), root(G, R), reach(R), \+ built(F).
+
+% (by the constructor's own facts, named by its type: cons_matched also
+% for x = Red and List.mem t [ A; B ])
+cons_matched_live(C) :- cons_matched(C, G), root(G, R), reach(R).
+cons_matched_live(C) :-
+  cons_of(C, T), type_compared(T, G), root(G, R), reach(R).
+cons_built_live(C) :- cons_built(C, G), root(G, R), reach(R).
+never_matched(C, G) :-
+  cons_built(C, G), root(G, R), reach(R), \+ cons_matched_live(C).
+const_never_built(C, G) :-
+  cons_constant(C), cons_matched(C, G), root(G, R), reach(R),
+  \+ cons_built_live(C).

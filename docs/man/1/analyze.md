@@ -82,7 +82,9 @@ address returned.
      read, ML's mutable fields read and never set (OCaml's warning 69,
      which sees one unit and so only a type private to it; here every
      type, and a set only dead code does counts as none), constructors
-     matched and never built, C statements after a jump.
+     matched and never built (warning 37's, for every type) or built and
+     never told apart by a pattern or a comparison, C statements after a
+     jump.
 
 **-caps**
 :    Whether ML's own functions hold the capabilities they need

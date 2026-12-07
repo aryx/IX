@@ -231,6 +231,23 @@ whole program:
 mutable_field('fld:Toy.box.fn').
 ```
 
+**A constructor by its type**, `Toy.shape.Circle` (a block's field stays
+`con:Circle.0`), of a declared type, each once a function: where it is
+applied, where a pattern names it, its type, and whether it has no
+argument. A comparison tells constructors apart too: one in its operands, or
+an element of a list or an array (a table, looked up by position or
+equality), is matched; and the operands' types are compared, each of their
+constructors told apart (`p.wchan = chan`). For `dead.dl`: one built never
+told apart, one matched never built. `area`'s match and the toplevel's
+`Circle 1`, `Empty`:
+
+```
+cons_matched('Toy.shape.Circle', 'Toy.area').
+cons_of('Toy.shape.Circle', 'Toy.shape').
+cons_constant('Toy.shape.Empty').
+cons_built('Toy.shape.Circle', 'Toy:init').
+```
+
 **Lambdas**, named by where they are:
 
 ```
@@ -612,7 +629,7 @@ unindented ones against.)
 | `points_to/contexts.dl` | `var_in`, `global_var`, `in_function`, `init`, `closure`, `curried`, `alloc_in`, `scalar` |
 | `calls.dl` | `closure`, `inner`, `in_function`, `init`, over `call_edge` |
 | `exceptions.dl` | `raise_in`, `raise_of`, `reraises`, `exn_block`, the `try`'s, `catches*`, `annotation`, `curried`, over `call_edge`, `pt`, `reached` |
-| `dead.dl` | `defined`, `closure`, `global_def`, `read_global`, `mutable_field`, `store_in`, `dead_stmt`, `allocator_call`, `runtime_builds`, `annotation`, and mini-analyze's `built_outside` |
+| `dead.dl` | `defined`, `closure`, `global_def`, `read_global`, `mutable_field`, `store_in`, `cons_built`, `cons_matched`, `cons_of`, `cons_constant`, `type_compared`, `dead_stmt`, `allocator_call`, `runtime_builds`, `annotation`, and mini-analyze's `built_outside` |
 | `capabilities.dl`, `capabilities_types.dl` | `takes_cap`, `declares`, `assign_address`, `global_def` |
 | `bugs/pointers.dl` | `call_direct`, `return`, and `heap`, `local`, `literal`, which mini-analyze makes of the names |
 | `bugs/physeq.dl` | `phys_compare`, `fresh_operand`, `compared`, `store_in`, `assign_load_field`, over `pts`, `reach` |

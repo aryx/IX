@@ -1,0 +1,6 @@
+analyzers/tests/dead/constructors/Main.ml: never built: Main.paint.Red, matched in init
+analyzers/tests/dead/constructors/Main.ml: never matched: Main.color.Blue, built in init, no pattern tells it apart
+analyzers/tests/dead/constructors/Main.ml:14: never built: Main.color.Black, matched in Main.name
+analyzers/tests/dead/constructors/Main.ml:17: never built: Main.shape.Dot, matched in Main.area
+analyzers/tests/dead/constructors/Main.ml:20: dead: Main.unused, nothing names it
+1 functions dead (1 nothing names), 0 only through a pointer; 0 globals, 0 fields, 0 never set, 3 constructors, 1 never matched, 0 statements

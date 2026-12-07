@@ -104,6 +104,20 @@ let dead_report (caps : < Cap.stdout; .. >) (p : D.t) (ml : bool) : (string * in
       (fun c -> "never built " ^ constructor c)
       (fun c g -> Printf.sprintf "never built: %s, matched in %s" (constructor c) g)
       (fun c -> prefix "con:" c <> None) in
+  (* (a type of the program's own: a library's constructor may be built
+   * for a C function, or matched by another program) *)
+  let unmatched =
+    by_function "never_matched"
+      (fun c -> "never matched " ^ c)
+      (fun c g ->
+        Printf.sprintf
+          "never matched: %s, built in %s, no pattern tells it apart" c g)
+      is_own in
+  let const_unbuilt =
+    by_function "const_never_built"
+      (fun c -> "never built " ^ c)
+      (fun c g -> Printf.sprintf "never built: %s, matched in %s" c g)
+      is_own in
   (* (where the program calls it) *)
   let for_testing =
     List.filter_map
@@ -117,12 +131,16 @@ let dead_report (caps : < Cap.stdout; .. >) (p : D.t) (ml : bool) : (string * in
   let kept (f, l, _, msg) = not (Allowed.allowed "dead" f l msg) in
   let all =
     List.sort_uniq compare
-      (List.filter kept (functions @ globals @ stmts @ fields @ mutables @ constructors)) in
+      (List.filter kept
+         (functions @ globals @ stmts @ fields @ mutables @ constructors
+          @ unmatched @ const_unbuilt)) in
   let for_testing = List.sort_uniq compare (List.filter kept for_testing) in
   List.iter (fun x -> Console.print caps (one x ^ "\n")) (all @ for_testing);
   Console.print caps
-    (Printf.sprintf "%d functions dead (%d nothing names), %d only through a pointer; %d globals, %d fields, %d never set, %d constructors, %d statements\n"
+    (Printf.sprintf "%d functions dead (%d nothing names), %d only through a pointer; %d globals, %d fields, %d never set, %d constructors, %d never matched, %d statements\n"
        (List.length dead) (List.length (List.filter (fun f -> is_own f && not (derived f)) unnamed)) (List.length (tuples "through_pointer" 1))
-       (List.length globals) (List.length fields) (List.length mutables) (List.length constructors) (List.length stmts));
+       (List.length globals) (List.length fields) (List.length mutables)
+       (List.length constructors + List.length const_unbuilt) (List.length unmatched)
+       (List.length stmts));
   List.map (fun (f, l, w, m) -> (f, l, w, m, Every_program)) all
   @ List.map (fun (f, l, w, m) -> (f, l, w, m, One_program)) for_testing

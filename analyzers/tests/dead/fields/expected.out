@@ -2,4 +2,4 @@ analyzers/tests/dead/fields/Main.ml: dead field: Main.adapter.ep0 stored in init
 analyzers/tests/dead/fields/Main.ml: never set: Main.stats.hits, mutable, built in init, nothing live sets it
 analyzers/tests/dead/fields/Main.ml: never set: Main.stats.limit, mutable, built in init, nothing live sets it
 analyzers/tests/dead/fields/Main.ml:22: dead: Main.reset, nothing names it
-1 functions dead (1 nothing names), 0 only through a pointer; 0 globals, 1 fields, 2 never set, 0 constructors, 0 statements
+1 functions dead (1 nothing names), 0 only through a pointer; 0 globals, 1 fields, 2 never set, 0 constructors, 0 never matched, 0 statements

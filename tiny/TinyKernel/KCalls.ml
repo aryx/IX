@@ -35,7 +35,8 @@ let sys_rw (caps : < Kcap.user; .. >) p rw reading =
   if reading && not (KMemory.mem_writable p.mem va n) then raise Bad;
   let finish = function Some k -> result p k; true | None -> false in
   let a = KMemory.mem_address caps p.mem va n in
-  if a >= 0 then block p (fun () -> finish (rw f a n))
+  if KMemory.found a then
+    block p (fun () -> finish (rw f (KMemory.device_address caps a) n))
   else begin
     let n = min n bounce_size in
     (* (the user's buffer checked before the call, not only when bytes
@@ -43,11 +44,13 @@ let sys_rw (caps : < Kcap.user; .. >) p rw reading =
     if KMemory.mem_pieces caps p.mem va n = None then raise Bad;
     block p (fun () ->
       if not reading then
-        user_iter caps p va n (fun a off k -> KRaw.row_copy (bounce + off) a k);
+        user_iter caps p va n (fun a off k ->
+          KMemory.copy_from_user caps (bounce + off) a k);
       let r = rw f bounce n in
       (match r with
        | Some k when reading && k > 0 ->
-           user_iter caps p va k (fun a off k -> KRaw.row_copy a (bounce + off) k)
+           user_iter caps p va k (fun a off k ->
+             KMemory.copy_to_user caps a (bounce + off) k)
        | _ -> ());
       finish r)
   end
@@ -228,7 +231,8 @@ let load_prog (caps : < Kcap.user; .. >) p (node : KFiles.node option) argv =
          | Some l -> l
          | None -> [] in
        ignore (List.fold_left (fun off (a, k) ->
-           ignore (KFS.fs_read_at fs r i (skip + from + off) a k);
+           ignore (KFS.fs_read_at fs r i (skip + from + off)
+                     (KMemory.device_address caps a) k);
            off + k) 0 pieces)
    | _ -> ());
   let top = ref memory and ptrs = ref [] in
@@ -256,7 +260,7 @@ let program (caps : < Kcap.user; .. >) p =
   let rec args i acc =
     if i >= 64 then raise Bad
     else
-      let a = KMachine.peek (user caps p (reg p 2 + (4 * i)) 4) in
+      let a = KMemory.upeek caps (user caps p (reg p 2 + (4 * i)) 4) in
       if a = 0 then List.rev acc else args (i + 1) (ustr caps p a :: acc) in
   node, args 0 []
 
@@ -297,7 +301,8 @@ let sys_wait (caps : < Kcap.user; .. >) p =
   block p (fun () ->
     match List.filter (fun e -> e.end_parent = p.pid) !ended with
     | e :: _ ->
-        if a <> 0 then KMachine.poke (user_out caps p a 4) e.end_status;
+        if a <> 0 then
+          KMemory.upoke caps (user_out caps p a 4) e.end_status;
         ended := List.filter (fun e' -> e'.end_pid <> e.end_pid) !ended;
         result p e.end_pid;
         true
@@ -376,8 +381,8 @@ let ends (caps : < Kcap.user; .. >) p (r : KFiles.file) (w : KFiles.file) =
   let a = user_out caps p (reg p 1) 4 and b = user_out caps p (reg p 1 + 4) 4 in
   let r = fdalloc p r in
   let w = fdalloc p w in
-  KMachine.poke a r;
-  KMachine.poke b w;
+  KMemory.upoke caps a r;
+  KMemory.upoke caps b w;
   result p 0
 
 let sys_pipe (caps : < Kcap.user; .. >) p =
@@ -652,7 +657,8 @@ let sys_ready (caps : < Kcap.user; .. >) p =
   let rec list i =
     if i >= n then []
     else
-      (let k = KMachine.peek (user caps p (reg p 1 + (4 * i)) 4) in k, fd p k)
+      (let k = KMemory.upeek caps (user caps p (reg p 1 + (4 * i)) 4) in
+       k, fd p k)
       :: list (i + 1) in
   let l = list 0 in
   block p (fun () ->

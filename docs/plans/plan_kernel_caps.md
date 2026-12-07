@@ -222,6 +222,23 @@ as Linux's sparse does with `__user`. K3 (an action after its
 permission's check) the same where the check can return a value of its
 own (`Kchan.permitted` returning a `Kchan.allowed`).
 
+tiny-kernel's, done (2026-12-07), after C8's `user`: `KMemory.uaddr`,
+abstract, the kernel's address of a process's bytes, made by
+`mem_address` and `mem_pieces` alone (KProcs's `user`, `user_out`,
+`user_iter` on them), read and written by KMemory's `upeek`, `upeekb`,
+`upoke`, `copy_from_user`, `copy_to_user` and `string_to_user`, each
+taking `< Kcap.user; .. >`. `mem_address`'s -1 stays (no allocation at
+each read and write), tested by `found`. `device_address` is the one
+way back to an int, for a device given the user's bytes as they are:
+sys_rw's buffer in one piece and the disk's file loaded at exec. The
+raw `peek`, `poke`, `peekb`, `row_copy` and `k_blit` on a user's
+address that KCalls, KIO and KProcs had (10 sites, besides the 2 now
+`device_address`) are now type errors. Checked:
+make test; 60 of the 61 sessions as HEAD's kernel, debug's screen one
+tick later (ping's `t = ticks()` in r7 and r13, 0x1abd to 0x1abe: the
+accessors are calls), re-recorded; its recording differed already with
+HEAD's kernel, for a reason not known.
+
 ### C6. The process table and the switch
 
 `Proc.procs` hidden: walking, killing and posting a note through

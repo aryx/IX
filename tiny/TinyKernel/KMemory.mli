@@ -186,11 +186,17 @@ val mem_high : int
  * text with segments. *)
 type space
 
-(* [mem_address] returns -1 for no address rather than an option,
- * because it is called at each read and write, and so allocates
- * nothing. *)
+(* A process's address (vaddr), the kernel's (kaddr), and the kernel's
+ * address of a process's bytes (uaddr): abstract, made by
+ * [mem_address] and [mem_pieces] alone, which check that the bytes are
+ * the process's, and read or written by the functions below that take
+ * Kcap.user. So the kernel cannot reach a process's memory without
+ * having checked the address and holding the cap: a raw int given the
+ * machine is a type error (as Linux's sparse marks __user; mini-9pi's
+ * Uaddr.t, plan_kernel_caps.md's C5). *)
 type vaddr = int
 type kaddr = int
+type uaddr
 
 (* No block of the size asked for is free now. *)
 exception No_room
@@ -229,10 +235,13 @@ val mem_copy : < Kcap.user; .. > -> space -> space -> unit
  * when the process must die (always, without pages). *)
 val mem_fault : < Kcap.user; .. > -> space -> vaddr -> bool
 
-(* [mem_address sp va n] is the kernel's address of the n bytes at va.
- * It is -1 if they are not all the process's, or (with pages) not in
- * one piece. A byte or an aligned word is always in one piece. *)
-val mem_address : < Kcap.user; .. > -> space -> vaddr -> int -> kaddr
+(* [mem_address caps sp va n] is the kernel's address of the n bytes
+ * at va. It is none ([found] false) if they are not all the process's,
+ * or (with pages) not in one piece: no option, since it is called at
+ * each read and write, and so allocates nothing. A byte or an aligned
+ * word is always in one piece. *)
+val mem_address : < Kcap.user; .. > -> space -> vaddr -> int -> uaddr
+val found : uaddr -> bool
 
 (* [mem_pieces sp va n] gives the pieces (address, length) that hold the
  * n bytes at va, in order, or None if they are not all the process's.
@@ -240,7 +249,7 @@ val mem_address : < Kcap.user; .. > -> space -> vaddr -> int -> kaddr
  * cross from text to data, and one per page with pages. KProcs's
  * user_iter goes through them. *)
 val mem_pieces :
-  < Kcap.user; .. > -> space -> vaddr -> int -> (kaddr * int) list option
+  < Kcap.user; .. > -> space -> vaddr -> int -> (uaddr * int) list option
 
 (* [mem_writable sp va n] says whether the bytes are outside the
  * text. *)
@@ -255,6 +264,22 @@ val mem_store : < Kcap.user; .. > -> space -> vaddr -> int -> unit
 val mem_store_byte : < Kcap.user; .. > -> space -> vaddr -> int -> unit
 val mem_write : < Kcap.user; .. > -> space -> vaddr -> string -> unit
 val mem_blit : < Kcap.user; .. > -> space -> vaddr -> kaddr -> int -> unit
+
+(* The process's bytes at a uaddr: a word read ([upeek]), a byte
+ * ([upeekb]), a word written ([upoke]); [copy_from_user caps d a n]
+ * copies n bytes to the kernel's d, [copy_to_user caps a d n] from it
+ * (Linux's names), [string_to_user caps s off a n] n bytes of s from
+ * off. [device_address] gives a device the bytes as they are (a read
+ * or a write in one piece, a disk's file loaded): the one way back to
+ * an int. *)
+val upeek : < Kcap.user; .. > -> uaddr -> int
+val upeekb : < Kcap.user; .. > -> uaddr -> int
+val upoke : < Kcap.user; .. > -> uaddr -> int -> unit
+val copy_from_user : < Kcap.user; .. > -> kaddr -> uaddr -> int -> unit
+val copy_to_user : < Kcap.user; .. > -> uaddr -> kaddr -> int -> unit
+val string_to_user :
+  < Kcap.user; .. > -> string -> int -> uaddr -> int -> unit
+val device_address : < Kcap.user; .. > -> uaddr -> kaddr
 
 (* [mem_window sp] sets core 0's windows (data and text) to run sp.
  * [mem_post sp m] sets another core's, through its mailbox at m (m and

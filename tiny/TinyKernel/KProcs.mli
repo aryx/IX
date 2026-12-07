@@ -89,17 +89,17 @@ val set_reg : proc -> int -> int -> unit
 (* Raised for an address outside the process's memory. *)
 exception Bad
 
-(* [user p va n] is the kernel's address of n user bytes. [user_out],
+(* [user caps p va n] is the kernel's address of n user bytes. [user_out],
  * for bytes the kernel writes, also raises Bad for the text (read-only
  * with segments). *)
-val user : < Kcap.user; .. > -> proc -> int -> int -> int
-val user_out : < Kcap.user; .. > -> proc -> int -> int -> int
+val user : < Kcap.user; .. > -> proc -> int -> int -> KMemory.uaddr
+val user_out : < Kcap.user; .. > -> proc -> int -> int -> KMemory.uaddr
 
 (* [user_iter p va n f] calls f a off k for each piece of the buffer:
  * kernel address a, offset off in the buffer, length k. *)
 val user_iter :
-  < Kcap.user; .. > -> proc -> int -> int -> (int -> int -> int -> unit) ->
-  unit
+  < Kcap.user; .. > -> proc -> int -> int ->
+  (KMemory.uaddr -> int -> int -> unit) -> unit
 
 val user_write : < Kcap.user; .. > -> proc -> int -> string -> unit
 val ustr : < Kcap.user; .. > -> proc -> int -> string

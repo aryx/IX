@@ -45,7 +45,7 @@ let set_reg p k v = KMachine.poke (KMachine.frame p.slot + (4 * k)) v
 exception Bad
 let user (caps : < Kcap.user; .. >) p va n =
   let a = KMemory.mem_address caps p.mem va n in
-  if a < 0 then raise Bad else a
+  if KMemory.found a then a else raise Bad
 
 (* the same, n bytes the kernel writes for the user (a read's, a call's
  * result): Bad in its text too, read only with segments *)
@@ -65,7 +65,8 @@ let user_iter (caps : < Kcap.user; .. >) p va n f =
 (* a string of the kernel's written in the user's memory at va *)
 let user_write caps p va s =
   if not (KMemory.mem_writable p.mem va (String.length s)) then raise Bad;
-  user_iter caps p va (String.length s) (fun a off k -> KMachine.k_blit s off a k)
+  user_iter caps p va (String.length s) (fun a off k ->
+    KMemory.string_to_user caps s off a k)
 
 (* a string of the user's, a path: 1024 bytes at most *)
 let ustr caps p va =
@@ -73,7 +74,7 @@ let ustr caps p va =
   let rec go i =
     if i >= 1024 then raise Bad
     else
-      let c = KRaw.peekb (user caps p (va + i) 1) in
+      let c = KMemory.upeekb caps (user caps p (va + i) 1) in
       if c = 0 then Buffer.contents b
       else (Buffer.add_char b (Char.chr c); go (i + 1)) in
   go 0

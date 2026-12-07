@@ -190,7 +190,7 @@ let command caps (t : KFiles.trace) q words =
            say (hex_bytes (List.init n (fun i ->
              match List.assoc_opt ((a + i) land lnot 3) t.stops with
              | Some w -> (w lsr (8 * ((a + i) land 3))) land 255
-             | None -> KRaw.peekb (user caps q (a + i) 1))))
+             | None -> KMemory.upeekb caps (user caps q (a + i) 1))))
        | _ -> raise Bad)
   | [ "w"; s; v ], _ ->
       let a = addr s in

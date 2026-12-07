@@ -40,9 +40,11 @@ and text = {
   mutable users : int; mutable known : bool;
 }
 
-(* an address: the process's, the kernel's (KMemory.mli) *)
+(* an address: the process's, the kernel's, the kernel's of the
+ * process's bytes (KMemory.mli) *)
 type vaddr = int
 type kaddr = int
+type uaddr = int
 
 (* the blocks given: the spaces' and the texts' *)
 let used = ref []
@@ -452,6 +454,20 @@ let mem_blit (caps : < Kcap.user; .. >) sp va a n =
   ignore
     (List.fold_left (fun off (d, k) -> KRaw.row_copy d (a + off) k; off + k) 0
        (pieces caps sp va n))
+
+(* the user's bytes where the kernel reaches them, mem_address's and
+ * mem_pieces's *)
+let found (a : uaddr) = a >= 0
+let upeek (_ : < Kcap.user; .. >) (a : uaddr) = peek a
+let upeekb (_ : < Kcap.user; .. >) (a : uaddr) = KRaw.peekb a
+let upoke (_ : < Kcap.user; .. >) (a : uaddr) v = poke a v
+let copy_from_user (_ : < Kcap.user; .. >) (d : kaddr) (a : uaddr) n =
+  KRaw.row_copy d a n
+let copy_to_user (_ : < Kcap.user; .. >) (a : uaddr) (d : kaddr) n =
+  KRaw.row_copy a d n
+let string_to_user (_ : < Kcap.user; .. >) s off (a : uaddr) n =
+  KRaw.row_bytes s off a n
+let device_address (_ : < Kcap.user; .. >) (a : uaddr) : kaddr = a
 
 (* What the machine gets so that a process runs in sp: its window, the
  * data's start and size, the text's (0 and 0 without one: the window

@@ -3,8 +3,6 @@
 
 _make/
 _mk/
-# build output, copies of the tree (_make/9pi/self/src/), never tracked
-build/
 _build*/
 _cross/
 
@@ -15,10 +13,10 @@ tests/
 
 bin/
 
-/docs
-changes.txt
+#/docs
+#changes.txt
 
-CLAUDE.md
+#CLAUDE.md
 /.claude
 
 prompt-history.md

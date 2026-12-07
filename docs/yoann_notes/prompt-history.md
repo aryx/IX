@@ -82008,3 +82008,650 @@ Claude traced fftw's zero output under mini-cc -O3 to a lost local array initial
 Claude fixed it in both Opti's regs and ssa/, treating a Lea as ruling out all same-named places.
 Claude ran make test with 206 jobs and no failures, then built a 22-program table in the README.
 Claude also noted fib and integr were slower at -O3 too, with make self-quick still running.
+
+------------------------------------------------------------------------
+
+## 2026-12-06 18:19
+
+**Yoann:**
+
+> let's commit  the progress on those benchs
+
+**Claude (summary):**
+
+Claude committed the mini-cc -O fix as 31c702f4, correcting local array initializers that kept only one element.
+Claude committed the C benchmarks as f3c0397a, expanding speed.sh to 22 CompCert programs for gcc and mini-cc.
+Claude held back the tiny-ml array change until a private self-quick run showed it was safe.
+Claude then committed T23 as aa18ce15, cutting tiny-ml from 2.71 to 2.06 times ocamlopt.
+Claude traced the main-tree self-quick failure to another session's uncommitted tiny-kernel edits, not its own change.
+
+------------------------------------------------------------------------
+
+## 2026-12-06 18:19
+
+**Yoann:**
+
+> let's commit. We can probably start to think of some special analysis for the kernel, checking for special property to add to mini-analyzer, just when checking mini-9pi or tiny-kernel; kernels have specific invariants and checks that are important to have.
+
+**Claude (summary):**
+
+Claude committed the tiny-kernel overflow fix as 170fb02f and the mini-9pi open check as 70eac651.
+Claude proposed a per-kernel Datalog file, read under a -kernel flag, listing syscalls, interrupt handlers and validators.
+Claude proposed seven kernel analyses, each tied to a bug from today, such as checks on user addresses.
+Claude recommended starting with items 1 and 2: user-address checks before use, and overflow-safe bounds comparisons.
+Claude offered to write docs/plans/plan_kernel_analyses.md with per-commit tests, then start on item 1.
+
+------------------------------------------------------------------------
+
+## 2026-12-06 18:32
+
+**Yoann:**
+
+> excellent. What's next?
+
+**Claude (summary):**
+
+Claude recommended fixing the mini-cc -dotnet local array initializer bug first, with a regression test under `make test`.
+Claude also proposed profiling mini-cc's floating point (nbody, perlin) with mini-5i, plus spectral -O3 slowdown and tiny-ml's taku.
+Claude listed tiny-cc's per-argument memory traffic as the largest change, closer to a plan than a commit.
+Claude asked whether to start with the -dotnet initializer bug, then profile nbody and perlin.
+
+------------------------------------------------------------------------
+
+## 2026-12-06 18:36
+
+**Yoann:**
+
+> ok let's do the dotnet fix. and for now the numbers are already pretty good, so let's add the rest in some plan document (probably existing one). Let's focus more on the documentation of t-ix and m-ix, with the planned literate document, than optimizing which has no end, and might ruin the tiny and mini spirit; the existing numbers on the bench are already pretty good. We should optimize more make self and the website version of mini-qemu and tiny-machine.
+
+**Claude (summary):**
+
+Claude proposed splitting the work into two commits, starting with the -dotnet array-initializer fix.
+The first commit would hold Declare.ml/.mli, CLI.ml, the dotnet/ files, tests/run.sh, tests/c/autoarray.c and the bug entry in docs/plans/bugs/ix.md.
+The second would hold only the plan note in plan_tiny_ml_benchmarks.md item 4, under its "Paused (2026-12-06)" entry.
+Claude flagged that the one make test failure, mini-analyze on closures.facts, is likely another session's uncommitted edit and not part of these commits.
+Claude then asked for confirmation before committing, with the t-IX and m-IX documents planned as the next step.
+
+------------------------------------------------------------------------
+
+## 2026-12-06 19:39
+
+**Yoann:**
+
+> let's commit
+
+**Claude (summary):**
+
+Claude committed d92b7819, fixing mini-cc -dotnet local array initializers with a regression test.
+The same commit also marked the matching bug entry as fixed in its file.
+Claude committed bed56df6, a plan_tiny_ml_benchmarks.md note pausing speed work and listing remaining leads.
+Claude left the other sessions' files untouched, including the analyzer edits behind the closures.facts failure.
+Claude also offered to start the t-IX and m-IX literate documents by proposing a first chapter.
+
+------------------------------------------------------------------------
+
+## 2026-12-06 19:44
+
+**Yoann:**
+
+> ok can we close this session?
+
+**Claude (summary):**
+
+Claude confirmed that this session's work is fully committed, with no remaining changes from its files.
+Claude noted that the leftover modified files in the tree belong to other sessions: analyzers, tiny-kernel, and mini-9pi.
+Claude said the session can be closed safely without losing anything.
+Claude saved Yoann's direction, documentation before compiler speed, as a memory for the next session.
+
+------------------------------------------------------------------------
+
+## 2026-12-06 18:34
+
+**Yoann:**
+
+> excellent! Let's write a plan document for it and let's start it
+
+**Claude (summary):**
+
+Claude offered to commit the finished K0 and K1 work, since nothing had been committed yet.
+Claude's uncommitted changes add the `int_op` fact to Closure_facts and the `bugs/kernel.dl` rule that reports overflowed bounds checks.
+Claude re-recorded bugs_tiny.txt and closures.facts, and added two mini-9pi lines to bugs_ix.txt.
+Four older ix reports were left out of the recording, so make test-long will keep flagging them until someone reads them.
+Claude wrote docs/plans/plan_kernel_analyses.md and proposed the KFS reproduction and K2 as next steps.
+
+------------------------------------------------------------------------
+
+## 2026-12-06 19:46
+
+**Yoann:**
+
+> yes
+
+------------------------------------------------------------------------
+
+## 2026-12-06 19:46
+
+**Yoann:**
+
+> and move forward
+
+**Claude (summary):**
+
+Claude committed K1's overflow check and recorded the KFS hole as a reproduction script and ix.md entry.
+Claude built K2, a rule flagging user addresses that reach machine memory via peek without a mem_address check.
+Claude added C external argument facts and narrowed address propagation, cutting tiny-kernel false reports from 15 to zero.
+Claude checked K2 by removing exec's argument check from a scratch copy, and the rule reported exactly that line.
+Claude left K2 uncommitted and proposed K3, requiring Dev.open_ to follow Kchan.permitted, tested on 70eac651^'s sysopen.
+
+------------------------------------------------------------------------
+
+## 2026-12-06 20:20
+
+**Yoann:**
+
+> let's commit and move forward
+
+**Claude (summary):**
+
+Claude committed the K3 and K4 analyzer rules as 6cf6aaaa and d59751e9, with `make test` passing.
+Claude's K3 rule flagged an unchecked open at mini-9pi's Exec.ml:44, recorded as known but not fixed.
+Claude cut K4's false sleep reports from 33 to 2 by following only the closures the interrupt passes.
+K4 found a real bug: Usbdwc.ml:156 can sleep inside the clock interrupt on Pi 1 and 2, now recorded in bugs/ix.md.
+Claude corrected its Plan 9 reference, noting `etherread4` sends the reply and `etheroq` does not.
+
+------------------------------------------------------------------------
+
+## 2026-12-06 20:47
+
+**Yoann:**
+
+> good, let's move forward
+
+**Claude (summary):**
+
+Claude finished the K5 deadlock check, listing what sleeps under mini-9pi's single `Emmc.storage` qlock.
+Claude made the analyzer treat record copies as new records and named `Dev.find` and `Dev.find_rune` as device lookups.
+Claude traced one possible mini-9pi deadlock: a Kfs cache miss closes a 9P image under the disk lock.
+Claude added a kernel_locked test and recorded the 11 kernel lines, leaving the deadlock unfixed.
+Claude reran all sweeps, found 12 new -dead reports, and asked whether to commit K5 first.
+
+------------------------------------------------------------------------
+
+## 2026-12-06 21:36
+
+**Yoann:**
+
+> let's commit and move forward
+
+**Claude (summary):**
+
+Claude committed the K6 work as f876703a but left it there, since K7 would edit the same files. Claude recommended that Yoann approve committing K6 and moving on to K7. K6 reuses pairs.dl and adds three changes, so it can read a give-back from a call's second argument. It reports five real mini-9pi channel leaks in sysopen, Exec.resolve and syspipe, which are recorded in docs/plans/bugs/ix.md and not fixed. Claude said K7 would check whether a Not_found or Failure can escape a system call and stop the machine.
+
+------------------------------------------------------------------------
+
+## 2026-12-06 21:50
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude committed K6 as 86cb8d7a and reported K7 found nothing real: all 31 candidate raise sites were false positives. Claude recommended dropping K7's code and recording the attempt in the plan, uncommitted. Claude listed what a working K7 would need: context-sensitive exception analysis, K4's parameter trick, and guard-test visibility. The plan table showed K1 through K6 results, with K4, K5 and tiny-kernel tables still open. Claude asked whether to commit the plan and move it to done/ or keep it open.
+
+------------------------------------------------------------------------
+
+## 2026-12-06 21:56
+
+**Yoann:**
+
+> commit and move the plan to done/. but lets try K7. looks important and can stress test other part of the analyzer
+
+**Claude (summary):**
+
+Claude added a K7 rule, kernel_exn.dl, that finds system-call errors escaping to the kernel's guard under -exn.
+Claude traced 8 of 10 mini-9pi sites to two causes: Kchan.close on exit, and USB sends from the clock interrupt.
+Claude recommended catching the device's error in Kchan.close, as Plan 9's cclose does with waserror.
+Claude left everything uncommitted after make test passed with 206 jobs and 0 failures.
+Claude also fixed a check.sh hole that had hidden 9 changed lines, and re-recorded exn_ix.txt.
+
+------------------------------------------------------------------------
+
+## 2026-12-07 07:38
+
+**Yoann:**
+
+> yes let's commit
+
+**Claude (summary):**
+
+Claude committed K7 as 43cca9b1, including the analysis, two tests, the `check.sh` fix, `exn_ix.txt`, and the `bugs/ix.md` entry.
+Claude left `prompt-history.md` out of the commit, as it usually does.
+Claude marked the kernel analyses plan as done, with tiny-kernel tables for K4, K5 and K7 still open.
+Claude noted that the two mini-9pi bugs K7 found, a device close failing on process exit and interrupt USB sends, are recorded but unfixed.
+
+------------------------------------------------------------------------
+
+## 2026-12-07 07:38
+
+**Yoann:**
+
+> let's do tiny-kernel's tables for K4, K5 and K7
+
+**Claude (summary):**
+
+Claude asked whether to commit the finished tiny-kernel K4, K5 and K7 tables, since nothing was committed yet.
+Claude left the work uncommitted: an own_context relation in the analyzer table, a stops_machine relation in kernel_exn.dl, and a kernel_stops test.
+Claude reported make test passing with 206 jobs, 0 failures and 1 skipped, and run.sh at 54 ok.
+Claude noted the plan's K4, K5 and K7 sections were updated and now had nothing left in them.
+Claude skipped make self-quick-tix, since only the analyzer's table changed, not any kernel code.
+
+------------------------------------------------------------------------
+
+## 2026-12-07 08:14
+
+**Yoann:**
+
+> yes. What's next?
+
+**Claude (summary):**
+
+Claude recommended fixing the mini-9pi panic K7 found first, since it is the most serious bug.
+Claude's fix is Plan 9's approach: catch the device's error in `Kchan.close`, plus `Devether.transmit` for USB sends.
+Claude had not fixed anything yet, because Yoann had asked only for analyses, not fixes.
+K4, K5 and K6 also left three smaller mini-9pi bugs, recorded in `bugs/ix.md`.
+Claude's pick was recording the four missing `bugs_ix.txt` lines first, then constant propagation, with the panic fix first if wanted.
+
+------------------------------------------------------------------------
+
+## 2026-12-07 08:22
+
+**Yoann:**
+
+> ok let's do it. Another question given we're doing those check work; I wonder if we could design a capability system like the Cap.xxx that we use for the user programs, which are great to delimit what part of those programs can do, to the kernel itself, to also "sandbox" part of the kernel so they can do only certain things. Harder maybe for a kernel which by essence is at the bottom of everything.
+
+**Claude (summary):**
+
+Claude argued that OCaml's type checker could separate kernel drivers at compile time, using capabilities like Cap.xxx.
+Claude proposed boot-time Kcap.t values, a runtime-checked Mmio.t register range, and a Usermem-only user address type.
+Claude counted mini-9pi's reach today: 10 modules touch raw physical memory, 6 page tables, and 6 the process table.
+Claude warned the trusted core would stay at roughly 6 to 8 modules, and caps limit reach, not failure modes.
+Claude offered to write plan_kernel_caps.md first, with physical memory and MMIO caps as stage one.
+
+------------------------------------------------------------------------
+
+## 2026-12-07 08:48
+
+**Yoann:**
+
+> commit, then write the kernel caps plan first
+
+**Claude (summary):**
+
+Claude recommended abstract types rather than objects for kernel caps, because mini-ml checks abstract types but not object types.
+Claude proposed that drivers keep their init-time caps in their own state, so Dev's table keeps its types.
+Claude noted that tiny-ml does not check abstract types, so tiny-kernel's caps would rely on OCaml checking through dune.
+Claude suggested the three other kernels take one all-powers cap value, since they share lib_machine.
+Claude committed bugs_ix.txt as a099eff4 and wrote docs/plans/plan_kernel_caps.md with steps C1 to C7, uncommitted.
+
+------------------------------------------------------------------------
+
+## 2026-12-07 09:02
+
+**Yoann:**
+
+> I'm not sure about the abstract types vs objects; we already have a Cap.xxx system that works for user programs, and it works by a combination of being compiled by ocaml, and analyzed also by mini-analyzer, and dropped by mini-ml and tiny-ml but checked by ocaml (and dune), so for Kcap.xxx we could still use the same design than Cap.xxx. Now those Cap.xxx object types are nice because they can be combined easily with < Cap.xx1; Cap.xx2; .. > and has this powerful '..' (row polymorphism). Maybe it's not as needed for the kernel, but this should be thought through. One issue with Cap.xxx is that the type system has constraint on how it can be used in a polymorphic way, so it's hard to design a general data structure that for one driver allow one set of caps and for another driver another set of caps, because the Dev.t data structure for instance will need to allow the superset of caps I think (still could check things dynamically, like we sometimes do in Cap.ml)
+
+**Claude (summary):**
+
+Claude rewrote the ix plan so Kcap.xxx works exactly like Cap.xxx, with mini-ml erasing object types and keeping the checks.
+Claude recommended that each driver's init capture its caps in closures, so Dev.t needs no superset type.
+Claude kept finer rights as ordinary values such as Page.t and Mmio.t, since those carry run-time bounds checks.
+Claude proposed committing the new plan and scripts/stats/kernel_powers.sh, then starting step C1, the OCaml typecheck in make test.
+Claude also verified that OCaml 5.5.1 typechecks the 77 mini-9pi kernel files after one fix to String.lowercase.
+
+------------------------------------------------------------------------
+
+## 2026-12-07 09:11
+
+**Yoann:**
+
+> excellent, let's commit
+
+**Claude (summary):**
+
+Claude committed the kernel caps plan and survey script as 7a4749ba, then laid out the next step.
+Claude proposed C1: a dune build that typechecks mini-9pi without linking, plus a make test line.
+It needs Syscall.ml's `String.lowercase` changed to `lowercase_ascii`, and arm versus arm64 Ureg and Syscall files chosen as the mkfile does.
+Claude noted the constant-in-branches work (item 3) was still pending and asked which to do first.
+
+------------------------------------------------------------------------
+
+## 2026-12-07 09:13
+
+**Yoann:**
+
+> let's do C1! And let's do it also for the tiny-kernel
+
+------------------------------------------------------------------------
+
+## 2026-12-07 09:13
+
+**Yoann:**
+
+> I'll review
+
+**Claude (summary):**
+
+Claude made mini-9pi typecheck on both arches, fixing or silencing 25 warnings and one error.
+Claude found the Pi 4 kernel no longer builds with ocaml-light, due to Dev.ml:129 and Xv6fs's Hashtbl.reset.
+Claude patched those two lines only in the build copy, leaving the real sources unfixed.
+Claude logged in bugs/ix.md that mini-9pi ignores rfork(RFNOMNT), so children are not sandboxed.
+Claude asked whether to commit, since nothing was committed yet, before starting C2 Kcap.
+
+------------------------------------------------------------------------
+
+## 2026-12-07 10:26
+
+**Yoann:**
+
+> Pi 4 should also be compiled by mini-ml, so we should get rid of those match ... | exception and Hashtbl.reset if mini-ml does not handle it. In the mean time, let's comit. also sandboxing RFNOMNT is pretty fundamental feature for a kernel and one of the great invention of Plan 9 (docker is then just a few lines of code under plan9, given the support the kernel provides). Finally would be great that those checks such as mutable field never reassigned would be detected in mini-analyzer too; sounds like a useful global analysis; I actually wonder how ocamlc can detect such error given it only analyze a single module. unread field is also a useful global analysis to addd to mini-analyzer (and other similar unused <entity> analysis).
+
+**Claude (summary):**
+
+Claude committed the C1 work as 5ac70c27 and saved a memory that the Pi 4 build should stay on mini-ml.
+Claude said the Pi 4 kernel build already uses mini-ml, so only kernels/9pi/Makefile's BOARD=pi4 default needs switching.
+Claude proposed RFNOMNT as a noattach flag on the process group, checked in Kchan.namec, with a test.
+Claude explained ocamlc only warns on unit-private values and fields, and proposed typed-field facts and a mutable-never-assigned analysis for mini-analyze.
+Claude proposed the order: RFNOMNT, then the Pi 4 switch, then the analyses, with typed fields first.
+
+------------------------------------------------------------------------
+
+## 2026-12-07 10:39
+
+**Yoann:**
+
+> I like this plan, let's do it in order
+
+**Claude (summary):**
+
+Claude asked whether to commit the RFNOMNT work, since nothing has been committed yet.
+Claude proposed committing first because the Pi 4 kernel build with mini-ml also edits bugs/ix.md.
+Claude noted the RFNOMNT entry in bugs/ix.md was already marked fixed, so the two edits overlap.
+Claude suggested the next step, building the Pi 4 kernel with mini-ml, should come after that commit.
+Claude implemented RFNOMNT in mini-9pi, with a passing sandbox test: 206 jobs, 0 failures.
+
+------------------------------------------------------------------------
+
+## 2026-12-07 13:48
+
+**Yoann:**
+
+> let's commit and move to next step
+
+------------------------------------------------------------------------
+
+## 2026-12-07 13:57
+
+**Yoann:**
+
+> (CI is failing currently)
+
+**Claude (summary):**
+
+Claude fixed the CI `-comments` failure by making the analyzer keep every candidate unit named `Types`, with a toy test.
+Claude also switched the Pi 4 kernel to mini-ml and re-recorded the two stale `check-ix` session recordings.
+Claude reported that `session-ix`'s pid was stale (28 on both boards) and `session-ix-b` lacked newer kernel files.
+Claude noted that make test and check-ix pass on both boards, but CI and make self-quick-mix were not verified.
+Claude left everything uncommitted and proposed two separate commits, one per change.
+
+------------------------------------------------------------------------
+
+## 2026-12-07 14:13
+
+**Yoann:**
+
+> let's commit both
+
+------------------------------------------------------------------------
+
+## 2026-12-07 14:13
+
+**Yoann:**
+
+> What's next?
+
+**Claude (summary):**
+
+Claude reported that commits 0b36d239 (the `-comments` CI fix) and 11553b2c (the Pi 4 kernel built by mini-ml) are in, unpushed.
+Claude laid out the next step: "unused things" analyses in mini-analyze, starting with typed fields.
+Typed fields would name fields by their type, so `Etherusb.adapter.ep0` no longer collides with Devusb's `ep0`.
+This fixes the `-dead` miss where Devusb's own `ep0` read kept Etherusb's alive, and sharpens points-to.
+Claude proposed this as the biggest of three steps, followed by mutable-field and never-used constructor/exception/`.mli` checks.
+
+------------------------------------------------------------------------
+
+## 2026-12-07 14:51
+
+**Yoann:**
+
+> on the website, early on we should update the number about minis together and tinies together I think
+
+------------------------------------------------------------------------
+
+## 2026-12-07 14:52
+
+**Yoann:**
+
+> I wonder if in the News section of the webiste we could put more milestones
+
+------------------------------------------------------------------------
+
+## 2026-12-07 14:52
+
+**Yoann:**
+
+> I'll review
+
+------------------------------------------------------------------------
+
+## 2026-12-07 14:52
+
+**Yoann:**
+
+> let's say 35000 to get round numbers
+
+------------------------------------------------------------------------
+
+## 2026-12-07 14:53
+
+**Yoann:**
+
+> we don't want too many entries though; this is not the changes.org or README.md
+
+**Claude (summary):**
+
+Claude trimmed What's New to four entries, so the list now has 10 instead of 16.
+Claude kept the four entries Yoann liked: mini-9pi on the real Pi 1, mini-doom and mini-quake, IX self-building byte for byte, and mini-analyze.
+Claude dropped the .NET/desktop entry, mini-pim, mini-troff/mini-man, the Pi 2 entry, the browser/editor/office entry, and the Pi 4/RFNOMNT entry.
+Claude left the 175,000 and 35,000 counts unchanged and flagged the older "697 of 739 commits" paragraph as still stale.
+Everything is uncommitted for review, and Claude offered to update the stale paragraph only if Yoann wants.
+
+------------------------------------------------------------------------
+
+## 2026-12-07 14:55
+
+**Yoann:**
+
+> and between nov 1 and now, no entry? not big milestone worth an entry? (I like the 4 you proposed; I think they are big one indeed and relevant to the reader)
+
+**Claude (summary):**
+
+Claude left five new What's New entries since October 3 in `docs/index.html`, uncommitted, for Yoann to review.
+Claude added the November 30 entry: mini-9pi runs on the Pi 2's four cores, and m-IX self-builds in 42 minutes, down from 176.
+Claude proposed the November 30 entry as the one November milestone, with the 42-minute figure from plan_9pi_self_speed.md.
+Claude left the .NET road (November 2) out as toolchain detail, offering to add it on request.
+
+------------------------------------------------------------------------
+
+## 2026-12-07 14:57
+
+**Yoann:**
+
+> excellent! let's commit and push
+
+------------------------------------------------------------------------
+
+## 2026-12-07 14:57
+
+**Yoann:**
+
+> but is the oct 2 entry where we say IX is bootstrapped contradicts the later entry?
+
+**Claude (summary):**
+
+Claude reworded the October 23 entry so it no longer contradicts the October 2 bootstrap entry.
+Claude reworded October 23 so IX's tools on mini-9pi build m-IX from source.
+Claude explained the order as IX's tools first, then IX's kernel, versus October 2's mini-mk-only bootstrap.
+Claude committed the website update as 83830803 and pushed it, leaving main level with origin.
+Claude also listed the counts and five What's New entries, and reported make test passed before committing.
+
+------------------------------------------------------------------------
+
+## 2026-12-07 15:02
+
+**Yoann:**
+
+> ok let's do it
+
+------------------------------------------------------------------------
+
+## 2026-12-07 15:02
+
+**Yoann:**
+
+> please summarize what is required
+
+------------------------------------------------------------------------
+
+## 2026-12-07 15:02
+
+**Yoann:**
+
+> what are we adding and what was the problem with the code before of mini-analyze, on a small example
+
+**Claude (summary):**
+
+Claude showed mini-analyze on a toy program with an `ep` and an `adapter` record, both having an `ep0` field.
+Claude explained that facts name fields by label only, so both `ep0` fields merge into one symbol, `fld:ep0`.
+Claude recommended naming fields by their record type, such as `fld:Toy.adapter.ep0`, using the type info mini-ml's scoped tree already stores.
+With that change, the existing dead-field rule would also flag `adapter.ep0`, which the current `-dead` misses.
+Claude also proposed a new rule using the `mutable` flag in the label, and asked Yoann whether to implement it.
+
+------------------------------------------------------------------------
+
+## 2026-12-07 15:03
+
+**Yoann:**
+
+> yes let's do it
+
+**Claude (summary):**
+
+Claude changed mini-ml and Closure_facts so record fields are named by their record type, such as `fld:Etherusb.adapter.ep0`.
+Claude added a toy test, `analyzers/tests/dead/fields`, where two types share `ep0` and only `adapter`'s is unread.
+Claude retyped the field lines in `dead_ix.txt`, finding 27 new reports, several real, such as `Memfont.t.ascent` and `Wad.t.kind`.
+Claude flagged two gaps: `Pcode` fields read only by another program's debugger, and `Asm.instr.args` passed through `Marshal`.
+Claude ran make test (206 jobs, 0 failures), left the changes uncommitted, and only partly checked `make self-quick-mix`.
+
+------------------------------------------------------------------------
+
+## 2026-12-07 19:11
+
+**Yoann:**
+
+> let's commit and move forward
+
+**Claude (summary):**
+
+Claude committed the previous work as dac06553 and proposed the next analysis, "a mutable field never assigned." Claude added a "never set" check to `-dead` in mini-ml, with a `never_set(F, G)` rule in dead.dl and a toy test with three mutable fields. Claude documented the fact in FACTS.md and the man page, and re-recorded the affected summary lines. Claude then grepped the 19 flagged fields on m-ix, found them apparently real, and recorded them in dead_ix.txt. Claude noted that it only covers fields that a library's own program never sets.
+
+------------------------------------------------------------------------
+
+## 2026-12-07 19:26
+
+**Yoann:**
+
+> please document that indeed it generalizes the ocaml warning 69
+
+------------------------------------------------------------------------
+
+## 2026-12-07 19:27
+
+**Yoann:**
+
+> let's commit. What's next?
+
+**Claude (summary):**
+
+Claude committed the dead-code docs as 4715f132, explaining how `never_set` generalizes OCaml's warning 69 across units.
+Claude verified that 7 types are exported by an .mli and 3 by types-only files, so ocamlc could have caught none of them.
+Claude proposed three next steps: constructors never matched (warning 37), exceptions never raised, and exported values used only in their own unit.
+Claude suggested the constructor check first, since it needs a new "tag tested" fact for match cases.
+Claude also flagged the two `-dead` gaps, the ownership vote and Marshal, as affecting every report and suggested fixing the vote before step 3.
+
+------------------------------------------------------------------------
+
+## 2026-12-07 19:36
+
+**Yoann:**
+
+> love those, let's do 1, 2 and 3.
+
+**Claude (summary):**
+
+Claude recommended telling constructors apart by type name, so `Lexer.token.Lparen` no longer collides with other types' constructors.
+Claude counted comparisons and constructors in list or array literals as lookups, cutting the m-ix never-matched reports from 182 to 23.
+Claude recorded 23 never-matched and 15 never-built constructors on m-ix, with notes separating real findings from cross-program false alarms.
+Claude verified item 1 with `make test` (206 jobs, 0 failures), but has not committed it yet.
+Claude asked whether to commit item 1 before starting item 2, exceptions never raised or handled.
+
+------------------------------------------------------------------------
+
+## 2026-12-07 19:55
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude recommended and built item 2, exceptions never raised, adding a `dead/exceptions` toy and FACTS.md documentation.
+Claude found a real bug: ed, dc, bc and Stats never run their `Sys_error` handlers, because mini-ml's `flush_chan` discards `write()` results.
+Claude recorded that bug in `docs/plans/bugs/ix.md` without fixing it, and marked the reproduction as not run.
+The other 17 reports were benign: mini-yacc's `Parser.Error` pattern, plus several unused exceptions Claude didn't fully verify.
+Claude left item 2 uncommitted with `make test` passing (206 jobs, 0 failures), and asked whether to commit before item 3.
+
+------------------------------------------------------------------------
+
+## 2026-12-07 20:04
+
+**Yoann:**
+
+> yes, commit and do 3
+
+**Claude (summary):**
+
+Claude recommended a separate `-exports` flag rather than adding the exported-name report to `-dead`'s default output.
+Claude reasoned that the report would list 631 names on m-ix and 135 on tiny's build, burying the dead-code lines.
+Claude kept plain `-dead`'s output and recordings unchanged, and did not record the m-ix or tiny lists.
+Claude checked 25 sampled names: most had no reader outside tests, and two misses were fixed or confirmed.
+Claude implemented `exported` facts in Ml_front and a `dead/exports` toy, and reported `make test` passing with 206 jobs.
+
+------------------------------------------------------------------------
+
+## 2026-12-07 20:18
+
+**Yoann:**
+
+> good call to use a separate flag for it.  Let's commit.

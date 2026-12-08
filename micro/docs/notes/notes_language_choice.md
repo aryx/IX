@@ -293,3 +293,20 @@ first, so it evaluates them right to left, as OCaml does; the corpus
 does not depend on it (ix's rule), but the same order removes one
 source of differences.
 
+**The type checker, then** (the same day). Types.ml, 605 lines,
+checks each toplevel against its signature and generalizes only
+toplevels; the corpus and the trial never needed a local polymorphic
+`let`. Its other job removed the stopgap above: it rewrites the tree
+with every global name, constructor and field qualified, so Compile
+needs no types and no guessing. Two consequences of having types
+showed at once:
+- `=` and `<` on ints, chars and bools become the machine's
+  instruction instead of a call to `compare`: the corpus's tail-call
+  loops ran 3x faster (3.9 s to 1.3 s).
+- the signature rule needed two allowances to accept the corpus as
+  written: a parameter `()` is typed, and a parameter that is a
+  pattern carries its annotation into the `match` the parser makes.
+
+The size is the finding that stops stage 3: micro-ml is 2,489 lines
+for 1,700 budgeted (the plan, "After stage 3: the compiler's size").
+

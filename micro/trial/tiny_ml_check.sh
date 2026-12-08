@@ -36,7 +36,7 @@ $TML -L $W/lib -o $W/trial.o $T/Mem.ml $T/Cap.ml $T/Device.ml $T/Heap.ml \
   $T/Trial_test.ml
 C=$ROOT/micro/compiler
 $TML -L $W/lib -o $W/compiler.o $ROOT/micro/machine/Opcode.ml $C/Lexer.ml \
-  $C/Tree.ml $C/Parser.ml $C/Compile.ml
+  $C/Tree.ml $C/Parser.ml $C/Types.ml $C/Compile.ml
 link_tm $W/trial $ROOT/tiny/runtime/c/start.s $ROOT/tiny/runtime/c/udivmod.s \
   $W/exit.s $W/trial.o $W/main.o $LIB_O
 timeout 120 $ROOT/bin/tiny-cpu -m 2 $W/trial

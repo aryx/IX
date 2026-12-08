@@ -489,7 +489,12 @@ and fun_params (st : state) : (Tree.pat * Tree.ty option) list =
   if is st "->" || is st "=" || is st ":" then []
   else begin
     let p = patom st in
-    let p = match p with Tree.Ptyped (p, t) -> (p, Some t) | p -> (p, None) in
+    let p =
+      match p with
+      | Tree.Ptyped (p, t) -> (p, Some t)
+      | Tree.Pconstr ("()", []) -> (p, Some (Tree.Tycon ("unit", [])))
+      | p -> (p, None)
+    in
     p :: fun_params st
   end
 

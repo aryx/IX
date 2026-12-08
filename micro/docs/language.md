@@ -121,16 +121,20 @@ declarations; a type there may have no `=` (abstract).
        let count : int ref = ref 0
        let () = main ()
 
-   The type variables of such a signature are rigid: `'a` means any
-   type, as in an `.mli`. Inside a body, types are inferred.
+   A parameter `()` says its type. Inside a body, types are inferred.
+   As in OCaml, `'a` in a signature is a variable the checker may
+   bind: `let f (x : 'a) : 'a = x + 1` passes, as int -> int; the
+   `.mli` says the type meant. micro-ml reads no `.mli`: the
+   signatures of a module's `.ml` are what the next modules see.
 2. **A local `let` is not polymorphic.** `let id x = x in (id 1, id
    "a")` is refused; a polymorphic function is a toplevel one.
 3. **`let rec` defines functions only.**
-4. **A record is found from the type that is known**, by an
+4. **A field is found from the type that is known**, by an
    annotation or by the type of the expression it comes from; where
-   none is known, from its fields, which must then be those of one
-   record type only. The error says what to annotate. The same holds
-   for a constructor.
+   none is known, by its name: the module's own, Stdlib's, or that of
+   the one module that has a field of that name ("of several modules:
+   say which" otherwise). A constructor is found by its name only, by
+   the same steps.
 5. **An alternative of patterns (`A | B`) binds no name.**
 6. **A `match` need not cover every case.** A value no case matches
    raises `Match_failure (file, line, column)`. tiny-ml refuses such a

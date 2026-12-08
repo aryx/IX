@@ -29,28 +29,25 @@ smaller than t-IX: **about 7,300 lines, comments included, or about
 5,100 lines of code**. It is written in **u-ML, a subset of OCaml**,
 so that whoever reads t-IX reads u-IX.
 
-**Status: stages 1 and 2 done, stage 3 half done** (2026-12-08). The author's decisions
-are in "Decisions" at the end. `micro/README.md` and `micro/docs/layers.md`
-are written. Stage 1's trial is done (`micro/trial/`): it does not
-reopen the language, and its findings for stages 2 to 4 are in
+**Status: stages 1 to 3 done, stopped by the budget's rule**
+(2026-12-08). The author's decisions are in "Decisions" at the end.
+`micro/README.md` and `micro/docs/layers.md` are written. Stage 1's
+trial is done (`micro/trial/`): it does not reopen the language, and
+its findings for stages 2 to 4 are in
 `micro/docs/notes/notes_language_choice.md`, section 8. The grammar
 is `micro/docs/language.md`, the corpus `micro/tests/corpus/`. Stage 2
 is done: `micro-machine` (`micro/docs/machine.md`) runs its tests,
 `micro/tests/machine.sh`, in 507 lines for a budget of 500 (the disk
-and the screen still to come). Stage 3's first half is done:
-`micro-ml` (`micro/compiler/`) compiles the corpus and the trial,
-with the library `micro/lib/`, and they run on `micro-machine` with
-OCaml's outputs. It has no type checker yet: a field and a constructor
-are found by their names (Compile's header). Its size is the warning:
-1,854 lines (Lexer 223, Parser 671, Compile 901, Tree 66, the
-driver 73) before the types, for a budget of 1,700 with them. The
-parser is a recursive descent with backtracking, not a PEG library:
-u-ML has no operators of its own (`<|>`, `>>=`), so combinators read
-worse than the descent they replace (`notes_language_choice.md`,
-section 9). What to remove is the next decision, with the type
-checker's size in hand. The line counts of t-IX are `make loc`
-in tiny/ on 2026-12-08. The budgets are estimates until a stage
-measures them.
+and the screen still to come). Stage 3 is done: `micro-ml`
+(`micro/compiler/`) parses, type-checks and compiles the corpus and
+the trial, with the library `micro/lib/`; they run on
+`micro-machine` with OCaml's outputs, and `micro/tests/errors/` holds
+what it must refuse. But it is 2,489 lines for a budget of 1,700,
+46% over, and its parser is not the PEG library of decision 3.
+The rule for the budget stops the work here: "After stage 3: the
+compiler's size" below is the decision to take before stage 4. The
+line counts of t-IX are `make loc` in tiny/ on 2026-12-08. The
+budgets are estimates until a stage measures them.
 
 ## Why 7,300 lines, and why it is possible
 
@@ -319,6 +316,53 @@ its line count compared with the budget.
 - **A machine counted twice.** If the stack machine turns out close
   to t-IX's CPU after all, stage 2 says so, and reusing TinyMachineCPU
   is asked again.
+
+## After stage 3: the compiler's size
+
+To decide before stage 4 (the rule for the budget). Measured on
+2026-12-08, code / comments / blank:
+
+| part | lines | code | comments | blank |
+|---|---:|---:|---:|---:|
+| Lexer | 223 | 147 | 50 | 26 |
+| Parser | 676 | 575 | 39 | 62 |
+| Types | 605 | 470 | 77 | 58 |
+| Compile | 843 | 668 | 90 | 85 |
+| Tree, the driver | 142 | 108 | 21 | 13 |
+| **micro-ml** | **2,489** | **1,968** | **277** | **244** |
+| the library, `micro/lib/` | 645 | 459 | 78 | 108 |
+
+Against TinyML/'s core (2,800 with its machine's 452), micro-ml is
+2,489 without one: the stack machine shortened the back end, but the
+parser and the checker are TinyML's size. The 1,700 counted on the
+PEG library to make the lexer and the parser small; it was not
+written (decision 3 is reopened by that finding:
+`notes_language_choice.md`, section 9). And micro-ml's comments, 11%
+of it, are fewer than u-IX's teaching wants (t-IX: 21%).
+
+The choices, each with what it saves:
+
+1. **Accept about 2,500.** The total goes from 6,350 to about 7,150,
+   which takes almost all of the 1,000 lines of slack under 7,300.
+   Nothing else may then go over.
+2. **Leave out language.** Each is a few dozen lines across Parser,
+   Types and Compile: `for` and `while` (recursion instead, about
+   60), `{ r with ... }` (about 30), guards (`when`, about 25),
+   string patterns (about 15), `let rec ... and` (about 20). Together
+   about 150: u-ML moves away from the OCaml people write.
+3. **No type checker in micro-ml** (section 4 of the notes): about
+   −600, to 1,900. OCaml and tiny-ml still check the types on the
+   host, but u-IX would compile itself unchecked, and a field would
+   be found again by its name and the annotations (the stopgap of
+   section 9, about 30 lines back).
+4. **A smaller parser, rewritten** after the size of the rest is
+   known: a Pratt loop for expressions, and the grammar cut to
+   language.md's. Perhaps −150, not measured.
+
+My recommendation is 1 with 4 later: the checker is what makes u-ML
+ML (and gave a 3x speedup on the corpus's loops, its comparisons of
+ints being instructions), and the language left out in 2 saves little
+for what it costs the reader.
 
 ## What u-IX taught
 

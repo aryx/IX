@@ -1,7 +1,8 @@
 (* The code generator: a module's items to the machine's instructions,
  * whole program (the modules one after the other, the library's first,
- * in one state), then the image. No type is needed: a constructor and
- * a field are found by their names (Compile.lookup()).
+ * in one state), then the image. It reads the items Types checked: no
+ * type is needed, every global name, constructor and field being
+ * qualified.
  *
  * The scheme, with micro/docs/machine.md:
  * - a local is a slot of the frame, found by the words the frame has

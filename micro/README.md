@@ -49,11 +49,11 @@ the work adds to it what it taught.
 
 ## Status
 
-Stages 1 and 2 done, stage 3 half done (2026-12-08): the language
-(`docs/language.md`, its trial in `trial/`, its corpus in
-`tests/corpus/`), the machine (`machine/`, `docs/machine.md`), and the
-compiler without its type checker (`compiler/`, its library in
-`lib/`). The plan, with the budget per part, the stages and the
+Stages 1 to 3 done (2026-12-08): the language (`docs/language.md`,
+its trial in `trial/`, its corpus in `tests/corpus/`), the machine
+(`machine/`, `docs/machine.md`), and the compiler (`compiler/`, its
+library in `lib/`). The compiler's size, 46% over its budget, is a
+decision to take before stage 4. The plan, with the budget per part, the stages and the
 author's decisions, is
 [`docs/plans/plan_micro_ix.md`](docs/plans/plan_micro_ix.md).
 

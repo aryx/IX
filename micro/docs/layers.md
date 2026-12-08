@@ -168,8 +168,8 @@ one more capability, and packets read by the parsing library.
 
 ## What u-IX keeps, made different
 
-- **Types.** u-ML keeps Hindley-Milner, with the signatures in the
-  `.mli`. It leaves out the check that a `match` covers every case,
+- **Types.** u-ML keeps Hindley-Milner, with a signature on every
+  toplevel definition of the `.ml`. It leaves out the check that a `match` covers every case,
   which t-IX and m-IX keep: a case that is missing fails at run time,
   with an exception that names the file and line.
 - **A collector**, in u-ML instead of C.
@@ -178,7 +178,27 @@ one more capability, and packets read by the parsing library.
 
 ## What u-IX taught
 
-Empty until the first stage of `plans/plan_micro_ix.md` ends. Each stage
-adds here what it showed about t-IX or m-IX: a layer whose cost
-turned out to be worth it, one that was cheaper or dearer than it
-looked, or something to take back into t-IX.
+Each stage of `plans/plan_micro_ix.md` adds here what it showed about
+t-IX or m-IX: a layer whose cost turned out to be worth it, one that
+was cheaper or dearer than it looked, or something to take back into
+t-IX.
+
+**The front of an ML compiler does not shrink** (stages 1 to 3). A
+stack machine made for the language removes t-IX's assembler, linker
+and object files, and micro-ml's back end is about TinyML's Compile
+without its Machine. But the lexer, the parser and the type checker
+came out at TinyML's size (2,489 lines against TinyML's 2,800 with its
+machine), even with the check of a match's cases left out: they are
+the price of ML's syntax and of its types, not of t-IX's layers. The
+parsing library that was to make them small did not fit a language
+without operators of its own (`notes/notes_language_choice.md`,
+section 9).
+
+**Types pay for themselves at run time too.** With them, `=` and `<`
+on ints are one instruction; without them, a call to the polymorphic
+`compare`. On the corpus's loops that is 3x.
+
+**To take back into t-IX:** `type t = bytes` in TinyLibCore's Bytes
+(tiny-ml refuses `Bytes.t`), and the stdlib names tiny-ml lacks that
+u-ML's code reached for (`List.split`, `Bytes.fill`,
+`Array.fold_left`).

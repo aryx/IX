@@ -1,0 +1,1 @@
+pattern.ml:2: a type int where 'a Stdlib.option is wanted

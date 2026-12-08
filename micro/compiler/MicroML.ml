@@ -54,12 +54,13 @@ let () =
       (fun m -> Filename.concat !lib (m ^ ".ml"))
       (String.split_on_char ' ' (String.trim order))
   in
-  let st = Compile.create () in
+  let ts = Types.create () and st = Compile.create () in
   try
     List.iter
       (fun f ->
+        let m = module_name f in
         let items = Parser.parse f (read_file f) in
-        Compile.compile_module st f (module_name f) items)
+        Compile.compile_module st f m (Types.check_module ts f m items))
       (lib_files @ List.rev !files);
     let items = Compile.finish st in
     if !text then print_string (Compile.text items)

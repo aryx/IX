@@ -43,15 +43,8 @@ type state = {
  * field in the closure), or the function itself. *)
 type var = Vlocal of int | Varg | Venv of int | Vself
 
-(* The names in scope, and how many words the frame has pushed. Until
- * micro-ml has types, rtypes says for a parameter annotated by a record
- * type its module, the one whose fields r.f means (Texts.t and Files.t
- * both have contents). *)
-type env = {
-  vars : (string * var) list;
-  depth : int;
-  rtypes : (string * string) list;
-}
+(* The names in scope, and how many words the frame has pushed. *)
+type env = { vars : (string * var) list; depth : int }
 
 exception Error of string * string
 
@@ -109,36 +102,11 @@ let string_block (st : state) (s : string) : string =
 
 let qualified (name : string) : bool = String.contains name '.'
 
-let rec find_suffix (suffix : string) (l : (string * 'a) list) : 'a list =
-  match l with
-  | [] -> []
-  | (n, x) :: rest ->
-      let k = String.length n - String.length suffix in
-      let others = find_suffix suffix rest in
-      if k > 0 && n.[k - 1] = '.'
-         && String.sub n k (String.length suffix) = suffix
-      then x :: others
-      else others
-
-(* A global name: as written if qualified, else the module's own, else
- * Stdlib's; a field or a constructor of another module, unqualified,
- * if one module only has it. *)
+(* A global name, qualified by Types. *)
 let lookup (st : state) (l : (string * 'a) list) (name : string) (what : string)
     : 'a =
-  if qualified name then
-    try List.assoc name l
-    with Not_found -> error st ("unbound " ^ what ^ " " ^ name)
-  else
-    try List.assoc (st.modname ^ "." ^ name) l
-    with Not_found -> (
-      try List.assoc ("Stdlib." ^ name) l
-      with Not_found -> (
-        match find_suffix name l with
-        | [ x ] -> x
-        | [] -> error st ("unbound " ^ what ^ " " ^ name)
-        | _ ->
-            error st
-              ("the " ^ what ^ " " ^ name ^ " of several modules: say which")))
+  try List.assoc name l
+  with Not_found -> error st ("unbound " ^ what ^ " " ^ name)
 
 let constr (st : state) (c : string) : cinfo =
   match c with
@@ -219,11 +187,6 @@ let sub (a : access) (i : int) : access = { a with apath = a.apath @ [ i ] }
 
 let field_of (st : state) (f : string) : finfo = lookup st st.fields f "field"
 
-(* A constructor's patterns as many as its arguments: C (a, b) where C
- * has one argument, a tuple, is C of that tuple. *)
-let pat_args (ci : cinfo) (ps : Tree.pat list) : Tree.pat list =
-  if ci.carity = 1 && List.length ps > 1 then [ Tree.Ptuple ps ] else ps
-
 (* The code that goes to fail unless the value at a matches p; it binds
  * nothing (bindings: below). *)
 let rec test (st : state) (p : Tree.pat) (a : access) (fail : string) : unit =
@@ -247,7 +210,7 @@ let rec test (st : state) (p : Tree.pat) (a : access) (fail : string) : unit =
         emit_lab st Opcode.Const ci.cexn;
         emit st Opcode.Eq 0;
         emit_lab st Opcode.Jumpf fail;
-        test_args st ci ps a 1 fail
+        test_args st ps a 1 fail
       end
       else if ci.carity = 0 then compare_to st a (int_word ci.ctag) fail
       else begin
@@ -259,13 +222,12 @@ let rec test (st : state) (p : Tree.pat) (a : access) (fail : string) : unit =
         emit st Opcode.Const (int_word ci.ctag);
         emit st Opcode.Eq 0;
         emit_lab st Opcode.Jumpf fail;
-        test_args st ci ps a 0 fail
+        test_args st ps a 0 fail
       end
   | Tree.Ptuple ps -> List.iteri (fun i p -> test st p (sub a i) fail) ps
   | Tree.Precord fs ->
       List.iter (fun (f, p) -> test st p (sub a (field_of st f).findex) fail) fs
   | Tree.Por (p1, p2) ->
-      if pat_vars p <> [] then error st "an or-pattern with variables";
       let alt = new_label st and ok = new_label st in
       test st p1 a alt;
       emit_lab st Opcode.Jump ok;
@@ -279,9 +241,9 @@ and compare_to (st : state) (a : access) (w : int) (fail : string) : unit =
   emit st Opcode.Eq 0;
   emit_lab st Opcode.Jumpf fail
 
-and test_args (st : state) (ci : cinfo) (ps : Tree.pat list) (a : access)
+and test_args (st : state) (ps : Tree.pat list) (a : access)
     (first : int) (fail : string) : unit =
-  List.iteri (fun i p -> test st p (sub a (first + i)) fail) (pat_args ci ps)
+  List.iteri (fun i p -> test st p (sub a (first + i)) fail) ps
 
 and global_slot (st : state) (name : string) : string =
   match lookup st st.values name "value" with
@@ -299,7 +261,7 @@ let rec bindings (st : state) (p : Tree.pat) (a : access)
       let first = if ci.cexn <> "" then 1 else 0 in
       List.concat
         (List.mapi
-           (fun i p -> bindings st p (sub a (first + i))) (pat_args ci ps))
+           (fun i p -> bindings st p (sub a (first + i))) ps)
   | Tree.Ptuple ps ->
       List.concat (List.mapi (fun i p -> bindings st p (sub a i)) ps)
   | Tree.Precord fs ->
@@ -417,7 +379,7 @@ let rec expr (st : state) (env : env) (e : Tree.expr) (tail : bool) : unit =
       let vars = List.mapi (fun i (x, _) -> (x, Vlocal (d + i))) bs in
       let n = List.length bs in
       let vars = List.rev vars @ env.vars in
-      expr st { env with vars; depth = d + n } body tail;
+      expr st { vars; depth = d + n } body tail;
       slide st d (n - 1)
   | Tree.Let (true, bs, body) -> let_rec st env bs body tail
   | Tree.Match (e, cs, ln) ->
@@ -478,11 +440,11 @@ let rec expr (st : state) (env : env) (e : Tree.expr) (tail : bool) : unit =
       emit st Opcode.Setlocal t
   | Tree.Field (r, f) ->
       expr st env r false;
-      emit st Opcode.Field (field_at st env r f).findex
+      emit st Opcode.Field (field_of st f).findex
   | Tree.Setfield (r, f, v) ->
       expr st env r false;
       expr st (push env) v false;
-      emit st Opcode.Setfield (field_at st env r f).findex;
+      emit st Opcode.Setfield (field_of st f).findex;
       emit st Opcode.Const unit_word
   | Tree.While (c, body) ->
       let loop = new_label st and fin = new_label st in
@@ -505,7 +467,7 @@ let rec expr (st : state) (env : env) (e : Tree.expr) (tail : bool) : unit =
       emit st (if up then Opcode.Gt else Opcode.Lt) 0;
       emit_lab st Opcode.Jumpt fin;
       let vars = (x, Vlocal d) :: env.vars in
-      expr st { env with vars; depth = d + 2 } body false;
+      expr st { vars; depth = d + 2 } body false;
       emit st Opcode.Pop 1;
       emit st Opcode.Local d;
       emit st Opcode.Const (int_word 1);
@@ -515,14 +477,6 @@ let rec expr (st : state) (env : env) (e : Tree.expr) (tail : bool) : unit =
       label st fin;
       emit st Opcode.Pop 2;
       emit st Opcode.Const unit_word
-
-(* The field f of r: of the module of r's annotation if r is a name
- * that has one. *)
-and field_at (st : state) (env : env) (r : Tree.expr) (f : string) : finfo =
-  match r with
-  | Tree.Var x when (not (qualified f)) && List.mem_assoc x env.rtypes ->
-      field_of st (List.assoc x env.rtypes ^ "." ^ f)
-  | _ -> field_of st f
 
 (* The values of es pushed, each a word deeper. *)
 and push_all (st : state) (env : env) (es : Tree.expr list) : unit =
@@ -548,12 +502,6 @@ and var (st : state) (env : env) (x : string) : unit =
 and construct (st : state) (env : env) (c : string) (es : Tree.expr list)
     : unit =
   let ci = constr st c in
-  let es =
-    if ci.carity = 1 && List.length es > 1 then [ Tree.Tuple es ] else es
-  in
-  if List.length es <> ci.carity then
-    error st ("the constructor " ^ c ^ " wants " ^ string_of_int ci.carity
-              ^ " arguments");
   if ci.cexn <> "" then
     if es = [] then emit_lab st Opcode.Const ci.cvalue
     else begin
@@ -603,9 +551,9 @@ and strip (e : Tree.expr) : Tree.expr =
  * placeholder for each, and their fields returned, to be set. *)
 and closure (st : state) (env : env) (self : string) (f : Tree.expr)
     (later : string list) : (int * string) list =
-  let x, t, body =
+  let x, body =
     match strip f with
-    | Tree.Fun (x, t, b) -> (x, t, b)
+    | Tree.Fun (x, _, b) -> (x, b)
     | _ -> error st "let rec of a value"
   in
   let fvs =
@@ -614,7 +562,7 @@ and closure (st : state) (env : env) (self : string) (f : Tree.expr)
       (List.rev (free (if self = "" then [ x ] else [ x; self ]) body []))
   in
   let code = new_label st in
-  lambda st env.rtypes self fvs (x, t) body code;
+  lambda st self fvs x body code;
   emit_lab st Opcode.Const code;
   List.iteri
     (fun i y ->
@@ -627,24 +575,15 @@ and closure (st : state) (env : env) (self : string) (f : Tree.expr)
        (fun i y -> if List.mem y later then [ (i + 1, y) ] else []) fvs)
 
 (* The code of a function, compiled apart, at the label code. *)
-and lambda (st : state) (outer : (string * string) list) (self : string)
-    (fvs : string list) ((x, t) : string * Tree.ty option) (body : Tree.expr)
-    (code : string) : unit =
+and lambda (st : state) (self : string) (fvs : string list) (x : string)
+    (body : Tree.expr) (code : string) : unit =
   let saved = st.code in
   st.code <- [ Label code ];
   let vars =
     ((x, Varg) :: List.mapi (fun i y -> (y, Venv (i + 1))) fvs)
     @ if self = "" then [] else [ (self, Vself) ]
   in
-  let rtypes =
-    match t with
-    | Some (Tree.Tycon (n, _)) when qualified n ->
-        [ (x, String.sub n 0 (String.index n '.')) ]
-    | Some (Tree.Tycon (_, _)) -> [ (x, st.modname) ]
-    | _ -> []
-  in
-  let rtypes = rtypes @ List.filter (fun (y, _) -> List.mem y fvs) outer in
-  expr st { vars; depth = 0; rtypes } body true;
+  expr st { vars; depth = 0 } body true;
   emit st Opcode.Ret 0;
   st.funs <- st.code @ st.funs;
   st.code <- saved
@@ -658,7 +597,7 @@ and let_rec (st : state) (env : env) (bs : (string * Tree.expr) list)
     List.mapi (fun i (x, f) -> closure st (pushn env i) x f names) bs
   in
   let vars = List.mapi (fun i x -> (x, Vlocal (d + i))) names in
-  let env = { env with vars = List.rev vars @ env.vars; depth = d + n } in
+  let env = { vars = List.rev vars @ env.vars; depth = d + n } in
   List.iteri
     (fun i fields ->
       List.iter
@@ -685,7 +624,7 @@ and cases (st : state) (env : env) (s : int) (cs : Tree.case list) (tail : bool)
       let k = List.length bs in
       let vars = List.mapi (fun i (x, _) -> (x, Vlocal (s + 1 + i))) bs in
       let vars = List.rev vars @ env.vars in
-      let cenv = { env with vars; depth = s + 1 + k } in
+      let cenv = { vars; depth = s + 1 + k } in
       (match c.cguard with
        | Some g ->
            let gfail = new_label st and ok = new_label st in
@@ -757,14 +696,14 @@ let rec is_fun (e : Tree.expr) : bool =
 (* A toplevel function: a static closure, its slot holding it. *)
 let static_fun (st : state) (x : string) (f : Tree.expr) : unit =
   match strip f with
-  | Tree.Fun (a, t, body) ->
+  | Tree.Fun (a, _, body) ->
       let code = new_label st in
       let clo = block st 247 [ Lab code ] in
       let slot = List.assoc (st.modname ^ "." ^ x) st.values in
       (match slot with
        | Gslot l -> st.data <- Word (Lab clo) :: Label l :: st.data
        | Gprim _ -> ());
-      lambda st [] "" [] (a, t) body code
+      lambda st "" [] a body code
   | _ -> ()
 
 let new_slot (st : state) (x : string) : string =
@@ -773,7 +712,7 @@ let new_slot (st : state) (x : string) : string =
   l
 
 let item (st : state) (it : Tree.item) : unit =
-  let env = { vars = []; depth = 0; rtypes = [] } in
+  let env = { vars = []; depth = 0 } in
   match it with
   | Tree.Itype ds -> List.iter (register_type st) ds
   | Tree.Iexn (c, args) -> register_exn st c args

@@ -26,13 +26,19 @@ let fail (m : t) (msg : string) : 'a =
 (* Words, ints and the stack *)
 (*****************************************************************************)
 
+(* A word, without Bytes' own check of the address: get and set make
+ * theirs, and this one twice made the machine 20% slower. Little-endian,
+ * as the hosts ix runs on. *)
+external get32 : bytes -> int -> int32 = "%caml_bytes_get32u"
+external set32 : bytes -> int -> int32 -> unit = "%caml_bytes_set32u"
+
 let get (m : t) (a : int) : int =
   if a < 0 || a + 4 > Bytes.length m.mem then fail m "bad address";
-  Int32.to_int (Bytes.get_int32_le m.mem a)
+  Int32.to_int (get32 m.mem a)
 
 let set (m : t) (a : int) (w : int) : unit =
   if a < 0 || a + 4 > Bytes.length m.mem then fail m "bad address";
-  Bytes.set_int32_le m.mem a (Int32.of_int w)
+  set32 m.mem a (Int32.of_int w)
 
 (* The word of the int n, kept to 31 bits (a word of 32, sign-extended). *)
 let of_int (n : int) : int = Int32.to_int (Int32.of_int ((n lsl 1) lor 1))

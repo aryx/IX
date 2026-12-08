@@ -41,12 +41,14 @@ let fs_buf k = fs_mem + (k * fs_bsize)
 let fs_ino = fs_buf 14
 let fs_max = 65536
 
-(* the words are 4 bytes, the low byte first, as the machine's *)
-let fs_get caps a =
-  KRaw.peekb caps KRaw.fs_area a
-  lor (KRaw.peekb caps KRaw.fs_area (a + 1) lsl 8)
-  lor (KRaw.peekb caps KRaw.fs_area (a + 2) lsl 16)
-  lor (KRaw.peekb caps KRaw.fs_area (a + 3) lsl 24)
+(* The words are 4 bytes, the low byte first, as the machine's: one is
+ * read as the machine's word (a at a multiple of 4, as all of them
+ * are), the same number as its four bytes in the kernel's 31-bit
+ * integers. It is written a byte at a time: KRaw.poke() would make bit
+ * 31 a copy of bit 30, and a date past 2004 is a different word on the
+ * disk. (old: a read of four peekb, the cost of most of a walk of the
+ * blocks, fs_mark's, 2026-12-08.) *)
+let fs_get caps a = KRaw.peek caps KRaw.fs_area a
 let fs_set caps a v =
   KRaw.pokeb caps KRaw.fs_area a (v land 255);
   KRaw.pokeb caps KRaw.fs_area (a + 1) ((v lsr 8) land 255);
@@ -155,13 +157,13 @@ and fs_mark_inode caps fs ino d leaf =
  * disk (a crash would come back to it). A fresh block stays used even
  * when no tree has it yet: a write may be halfway through linking it. *)
 let fs_gc caps fs =
-  fs.nfree <- 0;
-  for b = 1 to fs.blocks - 1 do
-    if KRaw.peekb caps KRaw.fs_area (fs.map + b) <> 2 then begin
-      KRaw.pokeb caps KRaw.fs_area (fs.map + b) 0;
-      fs.nfree <- fs.nfree + 1
-    end
-  done;
+  (* every block free but the fresh ones, which fs.fresh lists: 2 in the
+   * map is the fresh blocks', a commit makes them 1 (old: a loop over
+   * the map, each byte read and written, 2026-12-08: 4 million of a
+   * session's instructions, the map's 65536 blocks) *)
+  KRaw.row_fill caps KRaw.fs_area (fs.map + 1) 0 (fs.blocks - 1);
+  List.iter (fun b -> KRaw.pokeb caps KRaw.fs_area (fs.map + b) 2) fs.fresh;
+  fs.nfree <- fs.blocks - 1 - List.length fs.fresh;
   fs_read fs 0 (fs_buf 7);
   fs_mark_inode caps fs (fs_buf 7 + 16) 0 true;
   for r = 0 to fs_nsnaps caps fs do
@@ -402,16 +404,19 @@ let fs_lookup (caps : < Kcap.fs; .. >) fs (r : tree) (d : inode) name :
     inode option =
   let size = (fs_load caps fs r d; fs_word caps 1) in
   let a = fs_buf 3 in
-  let cur = ref (-1) in
+  (* the directory's block in memory, read once as a string (old: each
+   * byte by peekb, 2026-12-08) *)
+  let cur = ref (-1) and text = ref "" in
   let byte o =
     let i = o / fs_bsize in
     if i <> !cur then begin
       let b = fs_block caps fs fs_ino i in
       if b = 0 then KRaw.row_fill caps KRaw.fs_area a 0 fs_bsize
       else fs_read fs b a;
+      text := KRaw.row_string caps KRaw.fs_area a fs_bsize;
       cur := i
     end;
-    KRaw.peekb caps KRaw.fs_area (a + (o mod fs_bsize)) in
+    Char.code !text.[o mod fs_bsize] in
   let len = String.length name in
   let rec same e k =
     if k = len then k = 64 || byte (e + k) = 0

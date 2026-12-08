@@ -66,7 +66,8 @@ val pages_at : int
 val bounce_at : int
 val ring_at : int
 
-(* a byte, a word (4 bytes, the low first) *)
+(* a byte, a word (4 bytes, the low first, at a multiple of 4: the
+ * machine reads the word the address is in) *)
 val peekb : 'c -> 'c area -> int -> int
 val pokeb : 'c -> 'c area -> int -> int -> unit
 val peek : 'c -> 'c area -> int -> int

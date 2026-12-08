@@ -498,6 +498,24 @@ choices, if taken again: the four byte and word accesses check in C
 (their names area_peekb..., KMachine's devices keeping peek...), the
 copies and rows in ML once per call.
 
+**KFS by words and blocks (2026-12-08).** "let's do A and B": the
+per-byte paths that made the checks cost, made bulk first. fs_get reads
+a word by KRaw.peek (four peekb before; host/KRaw.ml now refuses a word
+not at a multiple of 4, which tiny-machine would read wrong), a
+directory's block is read once as a string to compare names, and
+fs_gc empties the map by one row_fill and marks fs.fresh's blocks
+again (a loop over the 65536 bytes before). With no check:
+
+| | grep | pipes | tetris |
+|-|------|-------|--------|
+| KFS by blocks | -23.3% | -16.7% | -7.5% |
+| and the checks in C and ML (the prototype above) | -16.6% | -10.2% | +6.5% |
+
+The checks still cost 8% to 15% over the faster KFS: tetris's most,
+KAudio adding each sample to the speaker's ring by peekb and pokeb,
+and the rows of its drawing checked in ML. speed.counts recorded with
+KFS by blocks alone.
+
 ## What it does not do
 
 - **How a part fails**: a driver may still raise, loop, take all the

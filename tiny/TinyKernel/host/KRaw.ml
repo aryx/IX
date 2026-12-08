@@ -144,8 +144,12 @@ let inside (a : 'c area) at n =
  * 1024 wide, from font.) *)
 let peekb (_ : 'c) (a : 'c area) at = inside a at 1; peekb_ at
 let pokeb (_ : 'c) (a : 'c area) at v = inside a at 1; pokeb_ at v
-let peek (_ : 'c) (a : 'c area) at = inside a at 4; peek_ at
-let poke (_ : 'c) (a : 'c area) at v = inside a at 4; poke_ at v
+(* a word at a multiple of 4, as tiny-machine's, which reads the word
+ * its address is in *)
+let aligned at = if at land 3 <> 0 then failwith "KRaw: a word not aligned"
+let peek (_ : 'c) (a : 'c area) at = inside a at 4; aligned at; peek_ at
+let poke (_ : 'c) (a : 'c area) at v =
+  inside a at 4; aligned at; poke_ at v
 let copy (_ : 'c) (da : 'c area) dst (sa : 'c area) src n =
   inside da dst n; inside sa src n; copy_ dst src n
 let zero (_ : 'c) (a : 'c area) at n = inside a at n; zero_ at n

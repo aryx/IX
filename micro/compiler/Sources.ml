@@ -26,7 +26,7 @@ let rec read_lines (b : Buffer.t) (n : int) : unit =
 
 (* The next file, None at the empty line that ends the input. *)
 let next () : (string * string) option =
-  let name = read_line () in
+  let name = try read_line () with End_of_file -> "" in
   if name = "" then None
   else begin
     let b = Buffer.create 4096 in

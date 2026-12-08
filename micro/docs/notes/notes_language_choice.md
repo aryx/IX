@@ -391,7 +391,7 @@ modules loaded, a module's names are resolved against them, its code
 goes to a code area outside the heap (so a code address is never
 taken for a block) and its globals become roots. `kernel/Boot.ml`
 loads the library and the corpus's programs from the console
-(`tests/load.sh`): they run as they do under OCaml, `partial.ml`'s
+(`tests/boot.sh`, from the disk since stage 5): they run as they do under OCaml, `partial.ml`'s
 uncaught `Match_failure` included. Two instructions came with it,
 `OBJ` and `ADDR`, between an address held as an int and a value.
 
@@ -407,3 +407,29 @@ OCaml type-checks Mem, Heap, the compiler and the loader against
 u-ML's own library (`lib/ocaml_check.sh`); tiny-ml does not compile
 them, their externals being micro-machine's instructions and
 `read_line` missing from its library.
+
+## 12. What the disk found (stage 5, 2026-12-08)
+
+- **The device copies into a string directly.** `Disk.read` gives the
+  machine the address of a `bytes`' own bytes (`Mem.addr`): a block
+  moves only at an allocation, and none happens between taking the
+  address and the IO instruction. So no buffer outside the heap, and
+  no copy byte by byte, which the trial's driver had.
+- **The disk is made by u-IX, not by the host first.** The plan had a
+  host tool make the first image. The boot formats an empty disk and
+  writes to it the files that come on the console instead, so the
+  format is written once, in u-ML, with no twin in the host's OCaml to
+  keep in step.
+- **The loaded world has its own kernel modules.** The loader knows
+  only the modules it loaded, not the image's, so a program that uses
+  files loads Mem, Cap, Disk and Files again from the disk, second
+  copies beside the image's. Files keeps no state (the directory is
+  read at each call) so that the two copies agree. The toplevel will
+  want the loader to start with the image's modules in its tables.
+- **A hole in the capabilities.** Any loaded module may declare an
+  `external` itself, `peek` or `io_`, and so do without a capability
+  what Mem does. The check still to write (only the boot calls
+  `Cap.boot`) must also refuse `external` outside the library and the
+  kernel.
+- Names of 24 bytes, Oberon's FileDir's 32 less its own, were too
+  short for paths like `micro/tests/corpus/modules/Shape.ml`: 56.

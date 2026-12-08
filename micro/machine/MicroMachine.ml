@@ -12,10 +12,11 @@
  *)
 
 let help : string =
-  "usage: micro-machine [-m megs] [-t] image\n\
+  "usage: micro-machine [-m megs] [-t] [-d disk] image\n\
    Runs an image of u-IX's machine (micro/docs/machine.md): image.s as\n\
    text, any other file as words of 32 bits. -m: the memory in MiB (4);\n\
-   -t: each instruction on stderr as it runs. The exit status is the\n\
+   -t: each instruction on stderr as it runs; -d: the disk's file, made\n\
+   empty (2 MiB) if there is none. The exit status is the\n\
    program's; 2 for an uncaught exception, 3 for a fault.\n"
 
 (*****************************************************************************)
@@ -103,10 +104,12 @@ let image_of (file : string) : int list =
 
 let () =
   let megs = ref 4 and trace = ref false and file = ref "" in
+  let disk = ref "" in
   let rec args (l : string list) : unit =
     match l with
     | "-m" :: n :: rest -> megs := int_of_string n; args rest
     | "-t" :: rest -> trace := true; args rest
+    | "-d" :: d :: rest -> disk := d; args rest
     | [ f ] when f <> "-h" -> file := f
     | _ -> print_string help; exit 1
   in
@@ -117,4 +120,6 @@ let () =
       prerr_endline m;
       exit 1
   in
-  exit (Machine.run (Machine.create !megs image !trace))
+  let m = Machine.create !megs image !trace in
+  if !disk <> "" then Machine.attach m !disk;
+  exit (Machine.run m)

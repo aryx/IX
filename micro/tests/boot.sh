@@ -1,0 +1,60 @@
+#!/bin/bash
+# Claude Code
+# Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+#
+# The boot from the disk (micro/kernel/Boot.ml): the host's micro-ml
+# compiles the boot image, the kernel and micro-ml with Boot as its
+# main. On micro-machine with an empty disk, it makes the file system
+# and writes to it the files that come on the console: the library,
+# the files of the kernel that programs use, programs of the corpus,
+# boot/Notes.ml, and init, which lists them. Then it loads what init
+# lists, each module compiled, linked and run as it comes. A second
+# run, with nothing on the console, boots from the disk alone; Notes
+# shows the file it wrote in the first one kept.
+#   micro/tests/boot.sh [program...]
+set -e
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+ML=${ML:-$ROOT/_build/default/micro/compiler/MicroML.exe}
+MM=${MM:-$ROOT/_build/default/micro/machine/MicroMachine.exe}
+W=$(mktemp -d)
+trap 'rm -rf $W' EXIT
+cd $ROOT
+C=micro/tests/corpus
+S=micro/compiler
+K=micro/kernel
+programs=${*:-hello fact lists closures exceptions variants records strings
+  matching compare arrays buffers loops garbage modules}
+$ML -L micro/lib -L $K -o $W/boot.img micro/machine/Opcode.ml $S/Lexer.ml \
+  $S/Tree.ml $S/Parser.ml $S/Types.ml $S/Compile.ml $S/Sources.ml \
+  $K/Load.ml $K/Boot.ml
+# Heap is not loaded again: the image's collector is the one.
+for f in $(cat micro/lib/order) ; do echo micro/lib/$f.ml; done > $W/files
+for m in Mem Cap Disk Files; do echo $K/$m.ml; done >> $W/files
+for p in $programs; do
+  if [ -d $C/$p ]; then
+    for m in $(cat $C/$p/order); do echo $C/$p/$m.ml; done >> $W/files
+  else echo $C/$p.ml >> $W/files; fi
+  cat $C/$p.out >> $W/expected
+done
+echo micro/tests/boot/Notes.ml >> $W/files
+for f in $(cat $W/files); do
+  for g in $f ${f}i; do
+    [ -f $g ] && { echo $g; wc -l < $g; cat $g; }
+  done
+done > $W/input
+echo init >> $W/input
+wc -l < $W/files >> $W/input
+cat $W/files >> $W/input
+echo >> $W/input
+check() { # the run's number, the console's input
+  cat $W/expected micro/tests/boot/Notes.out$1 > $W/expected$1
+  timeout 600 $MM -m 64 -d $W/disk $W/boot.img < $2 > $W/got$1 2>&1 || true
+  if ! cmp -s $W/expected$1 $W/got$1; then
+    echo "FAIL  the boot's run $1"; diff $W/expected$1 $W/got$1 | head -20
+    exit 1
+  fi
+}
+check 1 $W/input
+check 2 /dev/null
+n=$(echo $programs | wc -w)
+echo "ok    the boot made the disk, ran $n programs from it twice, a file kept"

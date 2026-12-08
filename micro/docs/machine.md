@@ -146,4 +146,10 @@ Device 1 is the memory, for the collector (`Mem`): operation 0 gives
 hp, 1 hl, 2 limit, 3 the memory's size; 4 sets hp to a, 5 sets hl to
 a.
 
-Disk and screen come with stages 5 and 6.
+Device 2 is the disk (micro-machine's `-d`), of sectors of 1024
+bytes: operation 0 reads the sector a to the memory at b, 1 writes
+the memory at b to the sector a, 2 gives the number of sectors. b is
+an address the kernel takes from a string (`Disk`, `Mem.addr`): it
+holds since IO does not allocate.
+
+The screen comes with stage 6.

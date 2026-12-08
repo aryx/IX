@@ -5,7 +5,8 @@
  * them (micro/tests/self.sh and load.sh write them). A module's
  * interface comes right after it. *)
 
-(* The next file, its name and its text; None at the end. *)
+(* The next file, its name and its text; None at the end, an empty
+ * line or the input's. *)
 val next : unit -> (string * string) option
 
 (* Whether the file is an interface, X.mli: it comes right after its

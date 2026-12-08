@@ -27,12 +27,19 @@ type t = {
   mutable in_hook : bool;
   ops : Opcode.t array;
   trace : bool;
+  mutable disk : bytes;  (* its sectors, empty when none *)
+  mutable disk_file : out_channel option;  (* where a write goes too *)
 }
 
 (* create megs image trace: a machine of megs MiB, the image's words at
  * address 0, pc where the image says; trace: each instruction printed
  * on stderr as it runs. *)
 val create : int -> int list -> bool -> t
+
+(* attach m file: the disk of m is file's sectors of 1024 bytes, a new
+ * file of 2 MiB if there is none; each sector written goes to the file
+ * at once. *)
+val attach : t -> string -> unit
 
 val step : t -> unit
 

@@ -51,12 +51,20 @@ itself on micro-machine to the same image as on the host
 then with the collector (`micro/kernel/Heap.ml`, a copying collector,
 notes section 11), which runs the corpus in the machine's 4 MiB, and
 the loader (`micro/kernel/Load.ml`), which compiles and links each
-module it loads against those before it (`micro/tests/load.sh`).
-Compiling itself takes 30 s in 64 MiB, too long for `make test` (a
-stage's test is under a minute), so it is in `make test-long`. What
-remains of stage 4: the boot from the disk, with stage 5. Measured:
-the machine 580 lines for 500 (16% over), the kernel 395 of 850 (Mem
-74, Heap 243, Load 53, Boot 25). The
+module it loads against those before it. Compiling itself takes 30 s
+in 64 MiB, too long for `make test` (a stage's test is under a
+minute), so it is in `make test-long`. micro-ml checks the `.mli`
+files (decision 10). Stage 5 is under way: the machine has a disk
+(device 2), the kernel a driver (`Disk`) and a flat file system
+(`Files`), and the boot makes the disk, writes to it the files that
+come on the console, and loads what its file `init` lists
+(`micro/tests/boot.sh`, which boots twice, the second time from the
+disk alone). The disk is made by u-IX itself from the start, not by
+the host first: the file system's format is written once, in u-ML.
+Measured: the machine 627 lines for 500 (25.4% over, the disk 47 of
+them: past the rule's 25%, for the author to decide), the kernel 688
+of 850 (Mem 74, Heap 243, Cap 23, Disk 46, Files 192, Load 60, Boot
+50). The
 line counts of t-IX are `make loc` in tiny/ on 2026-12-08. The
 budgets are estimates until a stage measures them.
 

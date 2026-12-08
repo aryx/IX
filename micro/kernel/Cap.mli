@@ -1,0 +1,14 @@
+(* The capabilities: one abstract type per device. A module reaches a
+ * device only if it was handed a value of the device's type, and since
+ * micro-ml checks this interface (language.md), outside Cap an int is
+ * no disk: the types are the only protection in u-IX's one address
+ * space. They cost nothing at run time: a capability is the int 0.
+ *
+ * Only the boot should call boot() and hand the capabilities to who
+ * needs them; that nobody else calls it is a check still to write.
+ * Mem gets around all of this, which is why only the kernel uses it.
+ *)
+
+type disk
+
+val boot : unit -> disk

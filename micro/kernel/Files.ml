@@ -1,0 +1,153 @@
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * See Files.mli
+ *)
+
+exception Disk_full
+exception Bad_name of string
+
+let size : int = Disk.sector_size
+let magic : string = "uIX1"
+let dir_sectors : int = 16
+let entry : int = 64
+let name_max : int = 56
+let entries : int = dir_sectors * size / entry
+
+(*****************************************************************************)
+(* The directory *)
+(*****************************************************************************)
+
+(* A word at off, little-endian, as the machine's. *)
+let get_word (b : bytes) (off : int) : int =
+  let byte (i : int) : int = Char.code (Bytes.get b (off + i)) in
+  byte 0 lor (byte 1 lsl 8) lor (byte 2 lsl 16) lor (byte 3 lsl 24)
+
+let set_word (b : bytes) (off : int) (w : int) : unit =
+  for i = 0 to 3 do
+    Bytes.set b (off + i) (Char.chr ((w lsr (8 * i)) land 255))
+  done
+
+let directory (d : Cap.disk) : bytes =
+  let dir = Bytes.make (dir_sectors * size) '\000' in
+  for i = 0 to dir_sectors - 1 do Disk.read d (1 + i) dir (i * size) done;
+  dir
+
+let save (d : Cap.disk) (dir : bytes) : unit =
+  for i = 0 to dir_sectors - 1 do Disk.write d (1 + i) dir (i * size) done
+
+(* The name of the entry e, "" when the entry is free. *)
+let name (dir : bytes) (e : int) : string =
+  let rec len (n : int) : int =
+    if n = name_max || Bytes.get dir ((e * entry) + n) = '\000' then n
+    else len (n + 1)
+  in
+  String.init (len 0) (fun i -> Bytes.get dir ((e * entry) + i))
+
+let set_name (dir : bytes) (e : int) (s : string) : unit =
+  for i = 0 to name_max - 1 do
+    let c = if i < String.length s then s.[i] else '\000' in
+    Bytes.set dir ((e * entry) + i) c
+  done
+
+let start (dir : bytes) (e : int) : int = get_word dir ((e * entry) + 56)
+let length (dir : bytes) (e : int) : int = get_word dir ((e * entry) + 60)
+
+(* Whether the entry e is named s, compared in place. *)
+let named (dir : bytes) (e : int) (s : string) : bool =
+  let n = String.length s in
+  let rec same (i : int) : bool =
+    i = n || (Bytes.get dir ((e * entry) + i) = s.[i] && same (i + 1))
+  in
+  same 0 && (n = name_max || Bytes.get dir ((e * entry) + n) = '\000')
+
+(* The entry of name, or one free when name is "". *)
+let find (dir : bytes) (s : string) : int option =
+  let rec loop (e : int) : int option =
+    if e = entries then None
+    else if named dir e s then Some e
+    else loop (e + 1)
+  in
+  loop 0
+
+let sectors_of (n : int) : int = (n + size - 1) / size
+
+(* The first sector of k free ones: after the directory, in the first
+ * hole between the files (sorted by their first sector) that fits. *)
+let place (d : Cap.disk) (dir : bytes) (k : int) : int =
+  let rec used (e : int) : (int * int) list =
+    if e = entries then []
+    else if named dir e "" then used (e + 1)
+    else (start dir e, sectors_of (length dir e)) :: used (e + 1)
+  in
+  let rec fit (at : int) (l : (int * int) list) : int =
+    match l with
+    | [] -> if at + k <= Disk.sectors d then at else raise Disk_full
+    | (s, n) :: rest -> if at + k <= s then at else fit (max at (s + n)) rest
+  in
+  fit (1 + dir_sectors) (List.sort compare (used 0))
+
+(*****************************************************************************)
+(* Entry points *)
+(*****************************************************************************)
+
+let formatted (d : Cap.disk) : bool =
+  let b = Bytes.make size '\000' in
+  Disk.read d 0 b 0;
+  String.sub (Bytes.to_string b) 0 4 = magic
+
+let format (d : Cap.disk) : unit =
+  let b = Bytes.make size '\000' in
+  for i = 0 to 3 do Bytes.set b i magic.[i] done;
+  Disk.write d 0 b 0;
+  save d (Bytes.make (dir_sectors * size) '\000')
+
+let read (d : Cap.disk) (s : string) : string =
+  let dir = directory d in
+  match find dir s with
+  | None -> raise Not_found
+  | Some e ->
+      let n = length dir e in
+      let b = Bytes.make (sectors_of n * size) '\000' in
+      for i = 0 to sectors_of n - 1 do
+        Disk.read d (start dir e + i) b (i * size)
+      done;
+      String.sub (Bytes.to_string b) 0 n
+
+let write (d : Cap.disk) (s : string) (text : string) : unit =
+  if s = "" || String.length s > name_max then raise (Bad_name s);
+  let dir = directory d in
+  let e =
+    match find dir s with
+    | Some e -> e
+    | None -> (
+        match find dir "" with Some e -> e | None -> raise Disk_full)
+  in
+  (* its old sectors free, so that it may stay where it was *)
+  set_name dir e "";
+  let n = String.length text in
+  let at = place d dir (sectors_of n) in
+  let b = Bytes.make (sectors_of n * size) '\000' in
+  for i = 0 to n - 1 do Bytes.set b i text.[i] done;
+  for i = 0 to sectors_of n - 1 do Disk.write d (at + i) b (i * size) done;
+  set_name dir e s;
+  set_word dir ((e * entry) + 56) at;
+  set_word dir ((e * entry) + 60) n;
+  save d dir
+
+let exists (d : Cap.disk) (s : string) : bool = find (directory d) s <> None
+
+let remove (d : Cap.disk) (s : string) : unit =
+  let dir = directory d in
+  match find dir s with
+  | None -> raise Not_found
+  | Some e -> set_name dir e ""; save d dir
+
+let list (d : Cap.disk) : string list =
+  let dir = directory d in
+  let rec loop (e : int) : string list =
+    if e = entries then []
+    else if named dir e "" then loop (e + 1)
+    else name dir e :: loop (e + 1)
+  in
+  loop 0

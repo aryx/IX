@@ -17,6 +17,8 @@ type t = {
   mutable in_hook : bool;
   ops : Opcode.t array;
   trace : bool;
+  mutable disk : bytes;  (* its sectors, empty when none *)
+  mutable disk_file : out_channel option;  (* where a write goes too *)
 }
 
 exception Stop of int
@@ -117,7 +119,36 @@ let string_of (m : t) (s : int) : string =
 (* The devices *)
 (*****************************************************************************)
 
-let io (m : t) (dev : int) (op : int) (a : int) (_b : int) : int =
+let sector_size : int = 1024
+let new_disk : int = 2048
+
+let attach (m : t) (file : string) : unit =
+  if not (Sys.file_exists file) then begin
+    let o = open_out_bin file in
+    output_string o (String.make (new_disk * sector_size) '\000');
+    close_out o
+  end;
+  let i = open_in_bin file in
+  m.disk <- Bytes.of_string (really_input_string i (in_channel_length i));
+  close_in i;
+  m.disk_file <- Some (open_out_gen [ Open_wronly; Open_binary ] 0 file)
+
+(* The sector s, between the disk and the memory at a. *)
+let sector (m : t) (s : int) (a : int) (write : bool) : int =
+  let n = Bytes.length m.disk / sector_size in
+  if s < 0 || s >= n then fail m ("no sector " ^ string_of_int s);
+  if a < 0 || a + sector_size > Bytes.length m.mem then fail m "bad address";
+  let d = s * sector_size in
+  if write then begin
+    Bytes.blit m.mem a m.disk d sector_size;
+    match m.disk_file with
+    | Some o -> seek_out o d; output o m.disk d sector_size; flush o
+    | None -> ()
+  end
+  else Bytes.blit m.disk d m.mem a sector_size;
+  0
+
+let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
   match (dev, op) with
   | 0, 0 -> raise (Stop a)
   | 0, 1 ->
@@ -134,6 +165,9 @@ let io (m : t) (dev : int) (op : int) (a : int) (_b : int) : int =
   | 1, 5 ->
       m.hl <- a;
       0
+  | 2, 0 -> sector m a b false
+  | 2, 1 -> sector m a b true
+  | 2, 2 -> Bytes.length m.disk / sector_size
   | _ -> fail m ("no device " ^ string_of_int dev ^ ", " ^ string_of_int op)
 
 (*****************************************************************************)
@@ -324,7 +358,8 @@ let create (megs : int) (image : int list) (trace : bool) : t =
   let limit = size - (size / 4) in
   { mem; pc = get0 4; sp = size; fp = size; trap = 0; hp = get0 0;
     hl = limit; limit; hook = get0 8; in_hook = false; trace;
-    ops = Array.of_list (List.map fst Opcode.all) }
+    ops = Array.of_list (List.map fst Opcode.all); disk = Bytes.empty;
+    disk_file = None }
 
 let run (m : t) : int =
   try

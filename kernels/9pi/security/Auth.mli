@@ -29,4 +29,4 @@ open Types
 val sysfauth : proc -> int -> string -> int
 (* [sysfversion p fd msize buf n] negotiates the version that the user's
  * buffer holds *)
-val sysfversion : proc -> int -> int -> int -> int -> int
+val sysfversion : < Kcap.user; .. > -> proc -> int -> int -> int -> int -> int

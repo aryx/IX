@@ -22,6 +22,10 @@ power() { # name pattern files
     "$(echo "$files" | xargs -r -n1 basename | sed 's/\.ml$//' | tr '\n' ' ')"
 }
 power "physical memory" 'Machine\.Phys\.' "$K"
+# (by Kphys's areas, the caps of plan_kernel_caps.md's C2)
+for a in user fs screen sound disk usb image; do
+  power "  Kphys, $a" "Kphys\.${a}_area" "$K"
+done
 power "a device's registers" 'Machine\.io_' "$K"
 power "pages (kalloc)" 'Mmu\.kalloc' "$K"
 power "page tables" 'Mmu\.\(set_entry\|map\|unmap\)' "$K"

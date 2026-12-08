@@ -34,7 +34,7 @@ trusted is a core that can be named and counted: today 21 of mini-9pi's
 67 modules hold some raw power, and 10 may write any byte of the
 machine.**
 
-**Status: C0, C1 and C8 done; mini-9pi's C2 to C7 set aside. C0 and C1
+**Status: C0, C1, C8 and C2 done; C3 to C7 not started. C0 and C1
 (2026-12-07): the survey (`scripts/stats/kernel_powers.sh`), and OCaml
 typechecks mini-9pi in make test (`kernels/9pi/checked/`); tiny-kernel
 had it already. C8, tiny-kernel's caps, the author's choice before
@@ -44,10 +44,11 @@ and a memory area's type say their cap; analyze.dl refuses an external
 of raw memory outside KRaw and KMachine; every access checks its area's
 bounds, a few loops once per range (analyze.dl lists them), the kernel
 still 2.7% to 16.6% faster than before (KFS by blocks). Left of C8:
-nothing planned. C2 to C7, mini-9pi's, are set aside (the author,
-2026-12-08: "let's skip mini-9pi for now"); taken again, C2 is to be
-revised first with what C8 learned (a cap per region, not one `phys`;
-caps as tokens that the compiler erases).**
+nothing planned. C2 (2026-12-08, the author: "let's use Kcap in mini-9pi
+while it's fresh", by region as C8): seven caps by what is reached
+(user, fs, screen, sound, disk, usb, image), Kphys the one module that
+calls Machine.Phys, kernels/9pi/analyze.dl refusing another; see C2.
+Next, if wanted: C5 and C7, types mostly; C3, C4 and C6 change more.**
 
 
 ## Why a kernel, and why it is easier than it looks
@@ -192,14 +193,54 @@ The prerequisite of the rest. Done 2026-12-07:
   copy let every unit compile.
 - Checked too: mini-ml builds both kernels (mini-mk, O=7 and O=5).
 
-### C2. Kcap, and physical memory behind it
+### C2. Kcap, and physical memory behind it (done)
 
-`Kcap` (decision 1), `Machine.Phys` behind `Kcap.phys` (decision 2),
-Main making the caps and handing them to the 10 modules that use it
-today through their `init` (decisions 4, 5). Its worth is the count it
-makes possible: which modules may write any byte, now OCaml's answer,
-not a grep's. Speed: the boot's and make self-quick-mix's times, before
-and after.
+Planned as one `Kcap.phys` (decisions 1, 2); done by region, as C8
+learned (the author's choice, 2026-12-08: "By region, as C8"). One cap
+of all the memory would be held by most of the kernel: a system call
+that checks a user's address may page memory in (Fault.validaddr()).
+
+- **Kcap**: `core/kcap/Kcap.ml` is mini-ml's, a cap () made once by
+  `"%identity"` (the kernel has no Obj); `checked/Kcap.ml` is OCaml's,
+  seven object types, `all` their sum. `Kcap.main` is called by Main
+  alone, its `boot`.
+- **Kphys** (`memory/Kphys.mli`): Machine.Phys's read, write,
+  write_sub, copy, set16, set32 and sync, each taking a cap and an area
+  whose type says it: `Kphys.read caps Kphys.fs_area pa n`. An area is
+  a kind of memory, not a range (the pages are Mmu.kalloc()'s,
+  anywhere), so no bounds are checked, unlike KRaw's. lib_machine and
+  the other kernels keep Machine.Phys as it was.
+- **Who holds what**, after (`kernel_powers.sh`):
+
+| cap | reached | modules that take it |
+|---|---|---|
+| `user` | a process's pages | Fault, Usermem, Main; the system calls that read or write a user's memory: Syscall, Systab, Sysfile, Sysproc, Syssema, Sysseg, Auth, Exec |
+| `fs` | Kfs's cache | Kfs |
+| `screen` | the framebuffer (Memimage.to_screen) | Kdraw, Swconsole |
+| `sound` | the PWM's DMA blocks | Devaudio |
+| `disk` | the SD card's DMA page | Emmc, Devsd |
+| `usb` | the controller's buffers | Usbdwc, Devusb, Kusb, Etherusb, Devether |
+| `image` | the boot image's files | Devroot |
+
+  Before: 10 modules, 28 calls of Machine.Phys; after: Kphys alone.
+- **Where a cap is kept**: a driver's `init` gets its caps from Main
+  and keeps them in the closures it registers (Dev.t's, Devether's
+  sender and poller: Ip, which transmits, holds none). The clock's
+  calls (Devaudio.clock, Kusb.clock) take theirs from Main.devices();
+  Devusb.kernel, Kusb's start, is set by Main now, with the cap
+  (it was set by Kusb itself, which has no cap to give). The trap
+  handlers, Callback.register's, are Main's closures over the caps.
+- **The rule** (`kernels/9pi/analyze.dl`, read by -bugs beside
+  kernel.dl): a call of a Machine.Phys external (kernel.dl's
+  raw_address) in a unit other than Kphys and lib_machine's is reported;
+  a function's unit is its `closure` fact's. Checked by a direct
+  Machine.Phys.read put in Devroot for the run: "rule: Devroot.line',
+  Machine.Phys outside Kphys and lib_machine".
+- **Not done**: lib_machine's own memory accesses below the caps (Mmu's
+  read and copyout for Usermem, Mmu.kalloc's zeroing, Screen's boot
+  console); the devices' registers (`Machine.io_`, C4). Speed: under
+  mini-ml a cap and an area are () each, two arguments more a call; the
+  boot's and make self-quick-mix's times not measured.
 
 ### C3. A page as a right
 

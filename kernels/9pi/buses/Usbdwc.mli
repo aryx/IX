@@ -46,19 +46,19 @@ val portstatus : int -> int
  * write to it (returning how many bytes were taken) *)
 val epopen : ep -> unit
 val epclose : ep -> unit
-val epread : ep -> int -> string
-val epwrite : ep -> string -> int
+val epread : < Kcap.usb; .. > -> ep -> int -> string
+val epwrite : < Kcap.usb; .. > -> ep -> string -> int
 
 (* [inpoll ep n] keeps an IN transfer of up to n bytes pending on the
  * controller's second channel. It returns a finished transfer's bytes,
  * or None; when no transfer is pending, it starts the next one and
  * returns None. It is called from the clock (Etherusb's poll). *)
-val inpoll : ep -> int -> string option
+val inpoll : < Kcap.usb; .. > -> ep -> int -> string option
 
 (* [intry ep n] tries an IN transfer once, without waiting on it. It
  * returns its bytes, or None for a NAK (a keyboard with nothing to
  * say). It is for the clock (Kusb). *)
-val intry : ep -> int -> string option
+val intry : < Kcap.usb; .. > -> ep -> int -> string option
 
 (* when true, each transfer is printed on the console (for debugging) *)
 val debug : bool ref

@@ -1,0 +1,20 @@
+% mini-9pi's own rules for mini-analyze -bugs (a program's analyze.dl,
+% over the facts of analyzers/datalog/FACTS.md, beside this directory's
+% kernel.dl table, whose raw_address names Machine.Phys's externals):
+% what it reports, rule_broken(Where, Why), is a bug of this kernel's
+% alone.
+
+% The machine's memory is reached by Kphys only, typed by its areas'
+% caps (Kphys.mli). Machine.Phys is lib_machine's, which the other
+% kernels share: a call of it needs no cap, so no type stops one in
+% another module of mini-9pi; this rule does. lib_machine's own units
+% (its pages and its boot screen) are below the caps.
+may_reach_phys('Kphys').
+may_reach_phys('Machine'). may_reach_phys('Mmu'). may_reach_phys('Page').
+may_reach_phys('Screen'). may_reach_phys('Arch'). may_reach_phys('Usbhost').
+
+% (a function's unit: its closure's, which each function has, a local
+% one or a lambda too)
+rule_broken(F, 'Machine.Phys outside Kphys and lib_machine') :-
+  external_arg(_, F, P, 1, _), raw_address(P, 1),
+  closure(F, U, _), not may_reach_phys(U).

@@ -85,8 +85,8 @@
 (* registers the device; nothing of the board is touched until
  * /dev/audio is first opened (QEMU has no PWM, and its sessions never
  * open it) *)
-val init : unit -> unit
+val init : < Kcap.sound; .. > -> unit
 
 (* called at each tick: finds where the DMA is, and makes what it played
  * silence *)
-val clock : unit -> unit
+val clock : < Kcap.sound; .. > -> unit

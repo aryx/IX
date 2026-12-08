@@ -37,7 +37,7 @@
  * (devsd.c). *)
 
 (* resets the controller (sdreset) and registers the device *)
-val init : unit -> unit
+val init : < Kcap.disk; .. > -> unit
 
 (* [serialized d]: d's calls each whole under Emmc's storage qlock (the
  * card's transfers give up the kernel's lock); for a file system on

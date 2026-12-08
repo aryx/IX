@@ -93,7 +93,7 @@ val text : int -> int -> int -> chan -> int -> segment
 (* [own_text p va] gives p its own copy of its text, when va is in
  * it and another process or the kept texts hold it too (Plan 9's
  * txt2data): a debugger's breakpoint is then in p's code alone *)
-val own_text : proc -> int -> unit
+val own_text : < Kcap.user; .. > -> proc -> int -> unit
 
 (* the segment of p that holds va *)
 val segment : proc -> int -> segment option
@@ -103,16 +103,16 @@ val segment : proc -> int -> segment option
  * returns false when va is not in a segment, or when the page is
  * mapped and the access is refused (a write to the text, which is
  * read only): that is the process's trap. *)
-val fault : proc -> int -> bool
+val fault : < Kcap.user; .. > -> proc -> int -> bool
 
 (* [validaddr p addr len] makes the pages of [addr, addr+len) that are
  * in a segment mapped, and the process's own (none of them is left
  * shared since a fork) *)
-val validaddr : proc -> int -> int -> unit
+val validaddr : < Kcap.user; .. > -> proc -> int -> int -> unit
 
 (* [page pgdir s va] makes a page of s (zeroed) and maps it in the
  * table pgdir (exec does it to write the arguments in its new space) *)
-val page : int -> segment -> int -> unit
+val page : < Kcap.user; .. > -> int -> segment -> int -> unit
 
 (* [dup s from pgdir share] makes a fork's segment from s, whose pages
  * are mapped in the table [from], and maps it in pgdir. It is one of:
@@ -121,7 +121,7 @@ val page : int -> segment -> int -> unit
  *   only in both tables and copied when written (fault);
  * - a copy of s's pages (the stack, or a segment that is shared).
  * The TLB of the table [from] must be flushed afterwards. *)
-val dup : segment -> int -> int -> bool -> segment
+val dup : < Kcap.user; .. > -> segment -> int -> int -> bool -> segment
 
 (* gives up a process's segments (exec, exits). The last process of a
  * segment frees its pages and closes its image. The table's own pages
@@ -145,7 +145,7 @@ val free_range : proc -> segment -> int -> int -> unit
  * wrote there in memory, and out of the instruction cache
  * (Machine.Phys.sync), so that the process may run them. It raises
  * Error ebadarg outside the process's segments. *)
-val sync : proc -> int -> int -> unit
+val sync : < Kcap.user; .. > -> proc -> int -> int -> unit
 
 (* [read_image c off n] reads n bytes of an image's file from off,
  * fewer at its end. It reads a page's bytes (page), and a dying

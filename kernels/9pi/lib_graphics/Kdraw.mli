@@ -22,10 +22,10 @@ type image
 val on_screen : (int * int * int * int -> unit) ref
 val on_refresh : (int * int * int * int * int -> unit) ref
 
-(* [init pa w h] makes the screen, RGB16, on the framebuffer at the
- * physical address pa; it returns false when the screen cannot be
+(* [init caps pa w h] makes the screen, RGB16, on the framebuffer at
+ * the physical address pa; it returns false when the screen cannot be
  * made *)
-val init : int -> int -> int -> bool
+val init : < Kcap.screen; .. > -> int -> int -> int -> bool
 (* whether these pixels of the screen are being written now by a copy
  * that gave the kernel's lock back (with the OCaml pixels, by
  * Machine.Imag) *)

@@ -1,0 +1,41 @@
+(* mini-9pi's capabilities (docs/plans/plan_kernel_caps.md), as xix's
+ * Cap for a program: a function says in its first parameter's type
+ * which of the kernel's powers it may use, < Kcap.user; .. >, and only
+ * [main], which Main calls, makes the object of them all; Main hands
+ * each module what it needs, a driver's [init] keeping its own in the
+ * closures it registers.
+ *
+ * This file is OCaml's (dune's checked library types the kernel with
+ * it); mini-ml compiles core/kcap/Kcap.ml, where a cap is () and its
+ * types are not looked at. So the caps cost the kernel an argument,
+ * and its behaviour is the same.
+ *
+ * The physical memory, named by what is reached in it, as tiny-kernel's
+ * areas are (Kphys.mli): a process's pages ([user]), the file system's
+ * cache ([fs]), the screen ([screen]), the speaker's buffers ([sound]),
+ * the SD card's DMA ([disk]), USB's ([usb]), the boot image's files
+ * ([image]). One power of all the memory would be held by most of the
+ * kernel: a system call that checks a user's address may page memory
+ * in (Fault.validaddr()).
+ *)
+
+type user_power
+type fs_power
+type screen_power
+type sound_power
+type disk_power
+type usb_power
+type image_power
+
+type user = < user : user_power >
+type fs = < fs : fs_power >
+type screen = < screen : screen_power >
+type sound = < sound : sound_power >
+type disk = < disk : disk_power >
+type usb = < usb : usb_power >
+type image = < image : image_power >
+
+type all = < user; fs; screen; sound; disk; usb; image >
+
+(* [main f] calls f with all the caps; a second call fails *)
+val main : (all -> 'a) -> 'a

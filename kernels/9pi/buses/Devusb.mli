@@ -66,13 +66,14 @@ val newdevep : Usb.ep -> int -> Usb.ttype -> int -> Usb.ep
  *   answers too);
  * - [the_root] is the root hub's endpoint 0, once it is there.
  * A write of "kernel" to #u/usb/ctl calls [!kernel], which is Kusb's
- * start: Kusb is linked after this module, and sets it here. *)
+ * start: Kusb is linked after this module, and Main sets it (with the
+ * cap, which Kusb has no other way to get). *)
 val control : Usb.ep -> string -> unit
 val child : Usb.ep -> string -> int -> Usb.ep
-val request : Usb.ep -> string -> int -> string
+val request : < Kcap.usb; .. > -> Usb.ep -> string -> int -> string
 val the_root : Usb.ep option ref
 val kernel : (unit -> unit) ref
 
 (* resets the controller (usbreset, usbinit: its root hub, ep1.0) and
  * registers the device *)
-val init : unit -> unit
+val init : < Kcap.usb; .. > -> unit

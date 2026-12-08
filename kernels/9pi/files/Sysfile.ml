@@ -34,7 +34,7 @@ let by_dev (p : proc) w (c : chan) =
     dev_accounts.(i) <- Proc.named_account ((if w = 0 then "Pread " else "Pwrite ") ^ String.make 1 c.dev);
   Proc.reaccount p dev_accounts.(i)
 
-let syspread (p : proc) fd buf n off =
+let syspread (caps : < Kcap.user; .. >) (p : proc) fd buf n off =
   if n < 0 then raise (Error ebadarg);
   let c = Kchan.fdtochan p fd (Some Oread) in
   by_dev p 0 c;
@@ -57,20 +57,20 @@ let syspread (p : proc) fd buf n off =
     if c.dri = 0 || not kept then c.snap <- Kchan.dirs c;
     let s, k = Dev.dirread c.snap c.dri n in
     if k = 0 then c.snap <- [];
-    user_write p buf s;
+    user_write caps p buf s;
     c.dri <- c.dri + k;
     c.offset <- c.offset + String.length s;
     String.length s
   end else begin
     let s = (Dev.find c.dev).Dev.read c n (match off with Some o -> o | None -> c.offset) in
-    user_write p buf s;
+    user_write caps p buf s;
     if off = None then c.offset <- c.offset + String.length s;
     String.length s
   end
 
-let syspwrite (p : proc) fd buf n off =
+let syspwrite (caps : < Kcap.user; .. >) (p : proc) fd buf n off =
   if n < 0 then raise (Error ebadarg);
-  let s = user_read p buf n in
+  let s = user_read caps p buf n in
   let c = Kchan.fdtochan p fd (Some Owrite) in
   by_dev p 1 c;
   if c.qid.typ = Qt_dir then raise (Error eisdir);
@@ -94,7 +94,7 @@ let syspwrite (p : proc) fd buf n off =
       c.offset <- c.offset - (String.length s - m);
       m
 
-let sysseek (p : proc) ret fd lo hi typ =
+let sysseek (caps : < Kcap.user; .. >) (p : proc) ret fd lo hi typ =
   let c = Kchan.fdtochan p fd None in
   if c.dev = '|' then raise (Error eisstream);
   let o = if hi = -1 && lo < 0 then lo else match offset lo hi with Some o -> o | None -> -1 in
@@ -107,7 +107,7 @@ let sysseek (p : proc) ret fd lo hi typ =
   if off < 0 then raise (Error enegoff);
   c.offset <- off;
   c.dri <- 0;
-  user_write p ret (Machine.le32 off ^ Machine.le32 0);
+  user_write caps p ret (Machine.le32 off ^ Machine.le32 0);
   0
 
 let sysdup (p : proc) fd nfd =
@@ -117,7 +117,7 @@ let sysdup (p : proc) fd nfd =
   else begin Kchan.fdalloc_at p nfd c; nfd end
 
 (* one attach (a new pipe), its two ends walked from it *)
-let syspipe (p : proc) addr =
+let syspipe (caps : < Kcap.user; .. >) (p : proc) addr =
   let d = Kchan.namec p "#|" in
   let dev = Dev.find d.dev in
   let end_ name = let c = Kchan.clone d in c.qid <- dev.Dev.walk d c name; c.cname <- "#|/" ^ name; c in
@@ -125,36 +125,40 @@ let syspipe (p : proc) addr =
   let c1 = Kchan.open_ (end_ "data1") (Kchan.mode_of_int 2) in
   let fd0 = Kchan.fdalloc p c0 in
   let fd1 = try Kchan.fdalloc p c1 with e -> p.fgrp.fds.(fd0) <- None; Kchan.close c0; Kchan.close c1; raise e in
-  user_write p addr (Machine.le32 fd0 ^ Machine.le32 fd1);
+  user_write caps p addr (Machine.le32 fd0 ^ Machine.le32 fd1);
   0
 
-let sysfd2path (p : proc) fd buf n = ignore (user_snprint p buf n (Kchan.fdtochan p fd None).cname); 0
+let sysfd2path (caps : < Kcap.user; .. >) (p : proc) fd buf n =
+  ignore (user_snprint caps p buf n (Kchan.fdtochan p fd None).cname); 0
 
 (* a stat's entry named by the path's last element (dirsetname), into
  * the user's buffer: all of it, or its size alone when it does not fit *)
-let stat_out (p : proc) (c : chan) buf n =
+let stat_out caps (p : proc) (c : chan) buf n =
   if n < bit16sz then raise (Error eshortstat);
   let d = (Dev.find c.dev).Dev.stat c in
   let name = if c.cname = "/" then "/" else Kchan.basename c.cname in
   let e = Dev.encode { d with d_name = name } in
-  if String.length e > n then begin user_write p buf (String.sub e 0 bit16sz); bit16sz end
-  else begin user_write p buf e; String.length e end
+  if String.length e > n then begin user_write caps p buf (String.sub e 0 bit16sz); bit16sz end
+  else begin user_write caps p buf e; String.length e end
 
-let sysstat (p : proc) name buf n =
+let sysstat (caps : < Kcap.user; .. >) (p : proc) name buf n =
   let ch = Kchan.namec p name in
-  let r = try stat_out p ch buf n with e -> Kchan.clunk ch; raise e in
+  let r = try stat_out caps p ch buf n with e -> Kchan.clunk ch; raise e in
   Kchan.clunk ch;
   r
 
-let sysfstat (p : proc) fd buf n = stat_out p (Kchan.fdtochan p fd None) buf n
+let sysfstat (caps : < Kcap.user; .. >) (p : proc) fd buf n =
+  stat_out caps p (Kchan.fdtochan p fd None) buf n
 
-let wstat (p : proc) (c : chan) buf n =
-  let d = Dev.decode (user_read p buf n) in
+let wstat caps (p : proc) (c : chan) buf n =
+  let d = Dev.decode (user_read caps p buf n) in
   (Dev.find c.dev).Dev.wstat c d;
   n
 
-let syswstat (p : proc) name buf n = wstat p (Kchan.namec_nomount p name) buf n
-let sysfwstat (p : proc) fd buf n = wstat p (Kchan.fdtochan p fd None) buf n
+let syswstat (caps : < Kcap.user; .. >) (p : proc) name buf n =
+  wstat caps p (Kchan.namec_nomount p name) buf n
+let sysfwstat (caps : < Kcap.user; .. >) (p : proc) fd buf n =
+  wstat caps p (Kchan.fdtochan p fd None) buf n
 
 let sysremove (p : proc) name =
   let c = Kchan.namec_nomount p name in
@@ -190,8 +194,8 @@ let sysmount (p : proc) fd oldname flag aname =
   Kchan.bind p.pgrp root old (flag land 7);
   root.devno
 
-let sysunmount (p : proc) newaddr oldname =
+let sysunmount (caps : < Kcap.user; .. >) (p : proc) newaddr oldname =
   let old = Kchan.namec_nomount p oldname in
-  let newc = if newaddr = 0 then None else Some (Kchan.namec p (user_string p newaddr maxpath)) in
+  let newc = if newaddr = 0 then None else Some (Kchan.namec p (user_string caps p newaddr maxpath)) in
   Kchan.unmount p.pgrp newc old;
   0

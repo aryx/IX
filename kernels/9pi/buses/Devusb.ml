@@ -328,13 +328,18 @@ let child hub speed port =
   let made = ref None in
   ignore (epctl hub (fun nep -> made := Some nep) (Printf.sprintf "newdev %s %d" speed port));
   match !made with Some nep -> nep.inuse <- true; nep | None -> raise (Error eio)
-let request ep s count =
-  (match rhubwrite ep s with Some _ -> () | None -> ignore (Usbdwc.epwrite ep s));
-  if count = 0 then "" else (match rhubread ep count with Some r -> r | None -> Usbdwc.epread ep count)
+let request (caps : < Kcap.usb; .. >) ep s count =
+  (match rhubwrite ep s with
+   | Some _ -> ()
+   | None -> ignore (Usbdwc.epwrite caps ep s));
+  if count = 0 then ""
+  else (match rhubread ep count with
+        | Some r -> r
+        | None -> Usbdwc.epread caps ep count)
 let the_root = ref None
 let kernel = ref (fun () -> ())
 
-let init () =
+let init (caps : < Kcap.usb; .. >) =
   (* hciprobe, usbinit: the controller, its root hub *)
   Usbdwc.init ();
   Devcons.print (Printf.sprintf "#u/usb/ep1.0: %s: port 0X0 irq 9\n" Usbdwc.hcitype);
@@ -392,8 +397,11 @@ let init () =
         if ep.mode = 1 || not ep.inuse then raise (Error ebadusefd);
         match ep.ttype with
         | Tnone -> raise (Error enotconf)
-        | Tctl -> (match rhubread ep n with Some s -> s | None -> Usbdwc.epread ep n)
-        | _ -> Usbdwc.epread ep n
+        | Tctl ->
+            (match rhubread ep n with
+             | Some s -> s
+             | None -> Usbdwc.epread caps ep n)
+        | _ -> Usbdwc.epread caps ep n
       end);
     Dev.write = (fun c s _ ->
       let q = c.qid.path in
@@ -419,7 +427,10 @@ let init () =
         if ep.mode = 0 || not ep.inuse then raise (Error ebadusefd);
         match ep.ttype with
         | Tnone -> raise (Error enotconf)
-        | Tctl -> (match rhubwrite ep s with Some n -> n | None -> ignore (Usbdwc.epwrite ep s); String.length s)
-        | _ -> ignore (Usbdwc.epwrite ep s); String.length s
+        | Tctl ->
+            (match rhubwrite ep s with
+             | Some n -> n
+             | None -> ignore (Usbdwc.epwrite caps ep s); String.length s)
+        | _ -> ignore (Usbdwc.epwrite caps ep s); String.length s
       end);
   }

@@ -9,7 +9,7 @@
 (* makes the screen, and from now on draws the console there
  * (Machine.screen then gets all of the console's output); it does
  * nothing when there is no framebuffer *)
-val init : unit -> unit
+val init : < Kcap.screen; .. > -> unit
 
 (* the screen's rectangle, once there is one *)
 val rect : unit -> (int * int * int * int) option

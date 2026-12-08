@@ -36,10 +36,10 @@
 
 (* finds the adapter and sets it up, and returns its MAC address (6
  * bytes), or None when there is no adapter *)
-val probe : unit -> string option
+val probe : < Kcap.usb; .. > -> string option
 
 (* sends a frame (padded to 60 bytes) *)
-val send : string -> unit
+val send : < Kcap.usb; .. > -> string -> unit
 
 (* the frames that came in since the last poll (the clock calls it) *)
-val poll : unit -> string list
+val poll : < Kcap.usb; .. > -> string list

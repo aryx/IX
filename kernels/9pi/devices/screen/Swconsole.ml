@@ -112,14 +112,14 @@ let screenwin () =
   cur := (x0, y0);
   win := (x0, y0, x1, y0 + (((y1 - y0) / !h) * !h))
 
-let init () =
+let init (caps : < Kcap.screen; .. >) =
   display := Machine.display_size ();
   (* (an emulator says 640 by 480: 1024 by 768 there, as before) *)
   let dw = !display lsr 16 and dh = !display land 0xffff in
   if dw > 640 && dh > 480 && dw <= 1920 && dh <= 1200 then begin wid := dw; ht := dh end;
   let wid = !wid and ht = !ht in
   let pa = Machine.fb_init wid ht depth in
-  if pa <> 0 && Kdraw.init pa wid ht then begin
+  if pa <> 0 && Kdraw.init caps pa wid ht then begin
     screen_r := Some (0, 0, wid, ht);
     h := Kdraw.fontheight ();
     (* fbinit's "blue screen": its memory all 0x7F (the margin outside

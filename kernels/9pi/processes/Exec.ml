@@ -90,7 +90,7 @@ let set_tos_pid p = ignore (Mmu.write p.pgdir (ustktop - tos_size + 52) (Machine
 (* Exec *)
 (*****************************************************************************)
 
-let exec p path args =
+let exec (caps : < Kcap.user; .. >) p path args =
   let c, hdr, args = resolve p path args false in
   let text = be32 hdr 4 and data = be32 hdr 8 and bss = be32 hdr 12 and entry = be32 hdr 20 in
   if text >= ustktop - utzero || entry < utzero + hdr_size || entry >= utzero + hdr_size + text then begin
@@ -111,7 +111,7 @@ let exec p path args =
   let stk = List.nth segs 3 in
   (try
     let lo = ustktop - String.length stack in
-    let rec pages va = if va < ustktop then begin Fault.page pgdir stk va; pages (va + pgsize) end in
+    let rec pages va = if va < ustktop then begin Fault.page caps pgdir stk va; pages (va + pgsize) end in
     pages (lo land lnot (pgsize - 1));
     ignore (Mmu.write pgdir lo stack)
   with e -> Fault.release pgdir segs; raise e);

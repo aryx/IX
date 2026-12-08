@@ -22,11 +22,16 @@ let mac () = match !addr with Some m -> m | None -> raise (Error enodev)
 
 let register typ f = receivers := (typ, f) :: !receivers
 
+(* the adapter's send and poll, given the usb cap by init (Ip, which
+ * transmits, and the clock, which polls, hold no cap) *)
+let sender = ref (fun (_ : string) -> ())
+let poller = ref (fun () -> ([] : string list))
+
 let transmit frame =
   let m = mac () in
   let f = String.sub frame 0 6 ^ m ^ String.sub frame 12 (String.length frame - 12) in
   incr outpackets;
-  Etherusb.send f
+  !sender f
 
 let deliver f =
   if String.length f >= 14 then begin
@@ -38,7 +43,7 @@ let deliver f =
     List.iter (fun (t, fn) -> if t = typ then fn f) !receivers
   end
 
-let input () = if !addr <> None then List.iter deliver (Etherusb.poll ())
+let input () = if !addr <> None then List.iter deliver (!poller ())
 
 (*****************************************************************************)
 (* The files *)
@@ -81,7 +86,9 @@ let conv path = match convs.(conv_of path) with Some c -> c | None -> raise (Err
 let rec readframe c =
   if Queue.length c.frames = 0 then begin Proc.sleep (Ether_data c.cid); readframe c end else Queue.take c.frames
 
-let init () =
+let init (caps : < Kcap.usb; .. >) =
+  sender := Etherusb.send caps;
+  poller := (fun () -> Etherusb.poll caps);
   let d = Dev.default 'l' "ether" in
   let stat (c : chan) =
     let p = parent c.qid.path in
@@ -90,7 +97,9 @@ let init () =
   Dev.register { d with
     Dev.attach = (fun spec ->
       if spec <> "0" && spec <> "" then raise (Error enodev);
-      (match !addr with None -> addr := Etherusb.probe () | Some _ -> ());
+      (match !addr with
+       | None -> addr := Etherusb.probe caps
+       | Some _ -> ());
       if !addr = None then raise (Error enodev);
       Dev.attach 'l' 0 (qdir 0));
     Dev.walk = (fun c _ name ->

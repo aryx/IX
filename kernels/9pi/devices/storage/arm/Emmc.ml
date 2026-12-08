@@ -302,9 +302,11 @@ let unlocked_part = Proc.part "unlocked card"
 
 (* [n] bytes between the card and the second page; false when the
  * controller did not end them (Cs: active 1, end 2, error 0x100) *)
-let dma_move write n =
+let dma_move caps write n =
   let cb = !dma_page in
-  let word k hi lo = Machine.Phys.set16 (cb + (4 * k)) lo; Machine.Phys.set16 (cb + (4 * k) + 2) hi in
+  let word k hi lo =
+    Kphys.set16 caps Kphys.disk_area (cb + (4 * k)) lo;
+    Kphys.set16 caps Kphys.disk_area (cb + (4 * k) + 2) hi in
   let alias = Machine.bus_alias16 () in
   let mem k = word k (alias lor ((cb + 4096) lsr 16)) ((cb + 4096) land 0xffff) in
   (* (the data register as the controller names it: the peripherals
@@ -339,7 +341,7 @@ let dma_move write n =
     false
   end
 
-let rec bio_ c write buf bno nb =
+let rec bio_ caps c write buf bno nb =
   let len = c.secsize in
   wr blksizecnt ((nb lsl 16) lor len);
   let r = Buffer.create (if write then 0 else nb * len) in
@@ -351,9 +353,13 @@ let rec bio_ c write buf bno nb =
       let at = ref 0 in
       while !at < nb * len do
         let n = min dma_max ((nb * len) - !at) in
-        if write then Machine.Phys.write (!dma_page + 4096) (String.sub buf !at n);
-        if not (dma_move write n) then raise (Error eio);
-        if not write then Buffer.add_string r (Machine.Phys.read (!dma_page + 4096) n);
+        if write then
+          Kphys.write caps Kphys.disk_area (!dma_page + 4096)
+            (String.sub buf !at n);
+        if not (dma_move caps write n) then raise (Error eio);
+        if not write then
+          Buffer.add_string r
+            (Kphys.read caps Kphys.disk_area (!dma_page + 4096) n);
         at := !at + n
       done
     end
@@ -384,7 +390,7 @@ let rec bio_ c write buf bno nb =
     (try ignore (cmd 12 0) with Error _ -> ());
     (* (the DMA controller gave up in this transfer: all of it again) *)
     if by_dma && not !use_dma then again := true else raise e);
-  if !again then bio_ c write buf bno nb
+  if !again then bio_ caps c write buf bno nb
   else begin
     ignore (cmd 12 0);
     Buffer.contents r
@@ -394,10 +400,10 @@ let rec bio_ c write buf bno nb =
  * /dev/lockstat's card) *)
 let read_part = Proc.part "card-read"
 let write_part = Proc.part "card-write"
-let bio c write buf bno nb =
+let bio (caps : < Kcap.disk; .. >) c write buf bno nb =
   let t0 = Machine.timer_now () in
   let fin () = Proc.part_add (if write then write_part else read_part) ((Machine.timer_now () - t0) land 0x3fffffff) in
-  let r = try bio_ c write buf bno nb with e -> fin (); raise e in
+  let r = try bio_ caps c write buf bno nb with e -> fin (); raise e in
   fin ();
   r
 

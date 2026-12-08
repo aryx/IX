@@ -130,12 +130,13 @@ let make_silent () =
   silent := Buffer.contents b
 
 (* [n] pairs from [at] made silence *)
-let rec silence at n =
+let rec silence caps at n =
   if n > 0 then begin
     let off = at mod page_frames in
     let k = min n (page_frames - off) in
-    Machine.Phys.write_sub (pages.(at / page_frames) + (off * 8)) !silent 0 (k * 8);
-    silence ((at + k) mod total) (n - k)
+    Kphys.write_sub caps Kphys.sound_area
+      (pages.(at / page_frames) + (off * 8)) !silent 0 (k * 8);
+    silence caps ((at + k) mod total) (n - k)
   end
 
 (* The pair the DMA reads next. Its two registers: the block it is in
@@ -161,13 +162,13 @@ let position () =
 
 (* what was played since the last look is silence again; the ring run
  * empty, the next write starts ahead of the DMA *)
-let update () =
+let update caps =
   match position () with
   | None -> ()
   | Some rd ->
       let played = (rd - !seen + total) mod total in
       if played > 0 then begin
-        if !dirty then silence !seen (min played !filled);
+        if !dirty then silence caps !seen (min played !filled);
         if played >= !filled then begin
           if !dirty && !is_open then incr empties;
           dirty := false;
@@ -178,25 +179,25 @@ let update () =
         seen := rd
       end
 
-let clock () = if !started then update ()
+let clock (caps : < Kcap.sound; .. >) = if !started then update caps
 
 (*****************************************************************************)
 (* The start *)
 (*****************************************************************************)
 
-let set_range () =
+let set_range caps =
   range := range_of !speed;
   make_silent ();
   if !started then begin
     set pwm_rng1 0 !range;
     set pwm_rng2 0 !range;
-    silence 0 total;
+    silence caps 0 total;
     dirty := false;
     wr := (!seen + lead) mod total;
     filled := lead
   end
 
-let start () =
+let start caps =
   if Arch.name <> "pi1" then raise (Error "no audio on this board yet");
   (* QEMU's raspi has no PWM, and a write to what is not there was the
    * kernel's end (the author, 2026-10-13, of a game's first sound
@@ -221,7 +222,7 @@ let start () =
   blocks := (match Mmu.kalloc () with Some pa -> pa | None -> raise (Error enovmem));
   left_first := first_boards (Machine.board_rev ());
   make_silent ();
-  silence 0 total;
+  silence caps 0 total;
   (* the control blocks, 8 words each: what, from where, to where, how
    * many bytes, a stride (none), the next block; written at once (the
    * DMA reads the memory, not the processor's cache: Phys.write) *)
@@ -237,7 +238,7 @@ let start () =
     Buffer.add_string b (le32 0 0);
     Buffer.add_string b (le32 0 0)
   done;
-  Machine.Phys.write !blocks (Buffer.contents b);
+  Kphys.write caps Kphys.sound_area !blocks (Buffer.contents b);
   (* the two pins to the PWM (their function 4, alt0: bits 0 to 2 for
    * the pin 40, 15 to 17 for the pin 45) *)
   let h = hi gpfsel4 and l = lo gpfsel4 in
@@ -281,32 +282,32 @@ let s16 (s : string) o =
  * (a call of Phys.set32 a word, which also writes it through the
  * cache: the simple way; a function in C for the whole run is the
  * faster one, if a measure asks) *)
-let put (s : string) i n =
+let put caps (s : string) i n =
   for j = i to i + n - 1 do
     let l = duty (s16 s (4 * j)) and r = duty (s16 s ((4 * j) + 2)) in
     let pa = pages.(!wr lsr page_shift) + ((!wr land (page_frames - 1)) * 8) in
-    Machine.Phys.set32 pa (if !left_first then l else r);
-    Machine.Phys.set32 (pa + 4) (if !left_first then r else l);
+    Kphys.set32 caps Kphys.sound_area pa (if !left_first then l else r);
+    Kphys.set32 caps Kphys.sound_area (pa + 4) (if !left_first then r else l);
     wr := (!wr + 1) land (total - 1)
   done;
   filled := !filled + n;
   dirty := true
 
-let write (s : string) =
+let write caps (s : string) =
   let len = String.length s in
   let s = if !carry = "" then s else !carry ^ s in
   let n = String.length s / 4 in
   carry := String.sub s (4 * n) (String.length s - (4 * n));
   let i = ref 0 in
   while !i < n do
-    update ();
+    update caps;
     let free = total - guard - !filled in
     if free <= 0 then Proc.tsleep 10
     else begin
       (* (a page at most between two looks at the DMA: a write of a
        * megabyte does not go on behind it) *)
       let k = min page_frames (min free (n - !i)) in
-      put s !i k;
+      put caps s !i k;
       i := !i + k
     end
   done;
@@ -325,7 +326,7 @@ let entries path =
 let text (s : string) n off =
   if off >= String.length s then "" else String.sub s off (min n (String.length s - off))
 
-let control (s : string) =
+let control caps (s : string) =
   let number w = try int_of_string w with Failure _ -> raise (Error ebadarg) in
   let words = List.filter (fun w -> w <> "" && w <> "out")
       (String.split_on_char ' ' (String.map (fun c -> if c = '\n' then ' ' else c) s)) in
@@ -341,10 +342,10 @@ let control (s : string) =
       let v = number v in
       if v < 4000 || v > 48000 then raise (Error ebadarg);
       speed := v;
-      set_range ()
+      set_range caps
   | _ -> raise (Error "unknown control message")
 
-let init () =
+let init (caps : < Kcap.sound; .. >) =
   let d = Dev.default 'A' "audio" in
   Dev.register { d with
     Dev.attach = (fun _ -> Dev.attach 'A' 0 root);
@@ -355,7 +356,7 @@ let init () =
       if c.qid.path = qaudio then begin
         if m.access = Oread then raise (Error eperm);
         if !is_open then raise (Error einuse);
-        if not !started then start ();
+        if not !started then start caps;
         is_open := true;
         carry := ""
       end;
@@ -364,12 +365,13 @@ let init () =
     Dev.read = (fun c n off ->
       if c.qid.path = qvolume then text (Printf.sprintf "audio out %d\nspeed out %d\n" !volume !speed) n off
       else if c.qid.path = qstat then begin
-        clock ();
+        clock caps;
         text (Printf.sprintf "bufsize %6d buffered %6d empty %d\n" (4 * (total - guard)) (4 * (if !dirty then !filled else 0)) !empties) n off
       end
       else raise (Error eperm));
     Dev.write = (fun c s _ ->
-      if c.qid.path = qaudio then write s
-      else if c.qid.path = qvolume then begin control s; String.length s end
+      if c.qid.path = qaudio then write caps s
+      else if c.qid.path = qvolume then begin
+        control caps s; String.length s end
       else raise (Error eperm));
   }

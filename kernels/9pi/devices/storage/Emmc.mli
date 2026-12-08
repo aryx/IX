@@ -88,7 +88,7 @@ val online : unit -> card
  * mmcbio's multiblock transfers do. A read (buf is "") returns them as
  * a string; a write writes buf's blocks. It raises Error eio. Its
  * transfers give up the kernel's lock: the caller holds [storage]. *)
-val bio : card -> bool -> string -> int -> int -> string
+val bio : < Kcap.disk; .. > -> card -> bool -> string -> int -> int -> string
 
 (* what reaches the card, one process at a time (Devsd.serialized) *)
 val storage : Proc.qlock

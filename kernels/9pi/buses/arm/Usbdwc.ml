@@ -136,13 +136,13 @@ let round n a = ((n + a - 1) / a) * a
  * endpoint's polling interval, else 1ms) and tried again, in a loop (a
  * hub's endpoint NAKs until a port changes: a recursion there grew the
  * kernel stack at each NAK), a STALL raised *)
-let chanio ep input pid data len =
+let chanio caps ep input pid data len =
   let buf = usb_buffer () in
   let len = if input then min len page else String.length data in
   let xlen = if input then min page (round (max len 1) ep.maxpkt) else len in
   let result = ref None in
   while !result = None do
-    if not input && len > 0 then Machine.Phys.write buf data;
+    if not input && len > 0 then Kphys.write caps Kphys.usb_area buf data;
     split ep;
     let n = usb_transfer (desc ep input) pid (if input && len = 0 then 0 else xlen) in
     if !debug then Devcons.print (Printf.sprintf "{ep%d.%d %s %s len %d xlen %d pid %d -> %d}\n" ep.dev.dnb ep.enb
@@ -150,7 +150,7 @@ let chanio ep input pid data len =
                                     (if input then "in" else "out") len xlen pid n);
     if n >= 0 then begin
       let n = min n len in
-      result := Some ((if input then Machine.Phys.read buf n else ""), n, usb_pid ())
+      result := Some ((if input then Kphys.read caps Kphys.usb_area buf n else ""), n, usb_pid ())
     end
     else if n = -1 then Proc.tsleep (if ep.ttype = Tintr then max 1 ep.pollival else 1)
     else if n = -2 then raise (Error estalled)
@@ -163,11 +163,11 @@ let chanio ep input pid data len =
   match !result with Some r -> r | None -> raise (Error eio)
 
 (* multitrans: a read a packet at a time, to a short one *)
-let multitrans ep n =
+let multitrans caps ep n =
   let b = Buffer.create n in
   let rec go () =
     let m = min ep.maxpkt (n - Buffer.length b) in
-    let s, k, pid = chanio ep true ep.toggle.(0) "" m in
+    let s, k, pid = chanio caps ep true ep.toggle.(0) "" m in
     ep.toggle.(0) <- pid;
     Buffer.add_string b s;
     if Buffer.length b < n && k = ep.maxpkt then go () in
@@ -175,7 +175,7 @@ let multitrans ep n =
   Buffer.contents b
 
 (* eptrans: an interrupt or bulk transfer (a STALL: nothing moved) *)
-let eptrans ep write data n =
+let eptrans caps ep write data n =
   if ep.clrhalt then begin
     ep.clrhalt <- false;
     if ep.mode <> 0 then ep.toggle.(1) <- data0;
@@ -183,9 +183,9 @@ let eptrans ep write data n =
   end;
   let rw = if write then 1 else 0 in
   try
-    if not write && ep.ttype = Tbulk then let s = multitrans ep n in s, String.length s
+    if not write && ep.ttype = Tbulk then let s = multitrans caps ep n in s, String.length s
     else begin
-      let s, k, pid = chanio ep (not write) ep.toggle.(rw) data n in
+      let s, k, pid = chanio caps ep (not write) ep.toggle.(rw) data n in
       ep.toggle.(rw) <- pid;
       s, k
     end
@@ -196,7 +196,7 @@ let get2 s o = Char.code s.[o] lor (Char.code s.[o + 1] lsl 8)
 (* ctltrans: a control transfer, its setup packet and data as written:
  * SETUP, the data (DATA1 on), the status the other way; an IN's data
  * kept for the reads (ctldata) *)
-let ctltrans ep req =
+let ctltrans caps ep req =
   ep.cb <- None;
   let n = String.length req in
   if n < rsetuplen then raise (Error ebadlen);
@@ -204,20 +204,20 @@ let ctltrans ep req =
   let datalen = if input then get2 req 6 else n - rsetuplen in
   if input && (datalen <= 0 || datalen > 32 * 1024) then raise (Error ebadlen);
   try
-    ignore (chanio ep false setup (String.sub req 0 rsetuplen) 0);
+    ignore (chanio caps ep false setup (String.sub req 0 rsetuplen) 0);
     if input then begin
       (* a packet at a time, behind a hub too: a split transaction is
        * one packet's (usbdwc.c's chanio goes on to the next itself),
        * and a keyboard's descriptors are several of 8 bytes.
        * old: if ep.dev.hub <= 1 then (the two lines below) else
-       *   let s, _, _ = chanio ep true data1 "" datalen in s *)
-      let data = ep.toggle.(0) <- data1; multitrans ep datalen in
+       *   let s, _, _ = chanio caps ep true data1 "" datalen in s *)
+      let data = ep.toggle.(0) <- data1; multitrans caps ep datalen in
       ep.cb <- Some data;
-      ignore (chanio ep false data1 "" 0);
+      ignore (chanio caps ep false data1 "" 0);
       rsetuplen
     end else begin
-      if datalen > 0 then ignore (chanio ep false data1 (String.sub req rsetuplen datalen) 0);
-      ignore (chanio ep true data1 "" 0);
+      if datalen > 0 then ignore (chanio caps ep false data1 (String.sub req rsetuplen datalen) 0);
+      ignore (chanio caps ep true data1 "" 0);
       rsetuplen + datalen
     end
   with Error e when e = estalled -> 0
@@ -252,7 +252,7 @@ external usb_buffer1 : unit -> int = "usb_buffer1"
 
 let pending1 = ref None
 
-let inpoll ep n =
+let inpoll (caps : < Kcap.usb; .. >) ep n =
   match !pending1 with
   | None -> usb_start1 (desc ep true) ep.toggle.(0) n; pending1 := Some n; None
   | Some len ->
@@ -262,29 +262,29 @@ let inpoll ep n =
         pending1 := None;
         if k < 0 then raise (Error eio);
         ep.toggle.(0) <- usb_pid1 ();
-        Some (Machine.Phys.read (usb_buffer1 ()) k)
+        Some (Kphys.read caps Kphys.usb_area (usb_buffer1 ()) k)
       end
 
 (* an IN transfer tried once, for the clock, which must not
  * wait (Kusb: a keyboard's reports): its bytes, or None when the
  * device has nothing to say (a NAK) *)
-let intry ep n =
+let intry (caps : < Kcap.usb; .. >) ep n =
   let buf = usb_buffer () in
   split ep;
   let k = usb_transfer (desc ep true) ep.toggle.(0) (min page (round (max n 1) ep.maxpkt)) in
-  if k >= 0 then begin ep.toggle.(0) <- usb_pid (); Some (Machine.Phys.read buf (min k n)) end
+  if k >= 0 then begin ep.toggle.(0) <- usb_pid (); Some (Kphys.read caps Kphys.usb_area buf (min k n)) end
   else if k = -1 || k = -2 then None
   else begin
     failed ep;
     raise (Error eio)
   end
 
-let epread ep n =
+let epread (caps : < Kcap.usb; .. >) ep n =
   match ep.ttype with
   | Tctl -> ctldata ep n
   | Tintr | Tbulk ->
       if ep.ttype = Tintr then pollwait ep;
-      let s, _ = eptrans ep false "" n in
+      let s, _ = eptrans caps ep false "" n in
       (* A device that answered is asked again without the interval's
        * wait (its last poll's time is left as it was); one with nothing
        * more says so (a NAK), and the wait is chanio's then. QEMU's
@@ -300,12 +300,12 @@ let epread ep n =
       s
   | _ -> raise (Error egreg)
 
-let epwrite ep data =
+let epwrite (caps : < Kcap.usb; .. >) ep data =
   match ep.ttype with
-  | Tctl -> ctltrans ep data
+  | Tctl -> ctltrans caps ep data
   | Tintr | Tbulk ->
       if ep.ttype = Tintr then pollwait ep;
-      let _, k = eptrans ep true data (String.length data) in
+      let _, k = eptrans caps ep true data (String.length data) in
       ep.lastpoll <- now_ms ();
       k
   | _ -> raise (Error egreg)

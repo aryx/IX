@@ -44,9 +44,9 @@ open Types
 
 (* [syssemacquire p addr block] returns 1 when it acquired the
  * semaphore, and 0 when it did not (only when not blocking) *)
-val syssemacquire : proc -> int -> bool -> int
+val syssemacquire : < Kcap.user; .. > -> proc -> int -> bool -> int
 (* [systsemacquire p addr ms] returns 1 when it acquired the semaphore,
  * and 0 when it timed out *)
-val systsemacquire : proc -> int -> int -> int
+val systsemacquire : < Kcap.user; .. > -> proc -> int -> int -> int
 (* [syssemrelease p addr n] returns the new value *)
-val syssemrelease : proc -> int -> int -> int
+val syssemrelease : < Kcap.user; .. > -> proc -> int -> int -> int

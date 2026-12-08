@@ -44,7 +44,7 @@ let traced = ref true
  * a file and a line, the innermost first:
  *     trace: g+0x4 deep.s:17 < f+0xc deep.s:12 < _main+0x8 deep.s:6
  * None: no table, or nothing read *)
-let names (p : proc) =
+let names caps (p : proc) =
   try
     match List.find_opt (fun s -> s.kind = Text) p.segs with
     | Some s ->
@@ -54,7 +54,7 @@ let names (p : proc) =
               | Some t ->
                   (* a word as two halves of 16 bits: Frames' *)
                   let load a =
-                    try let w = user_read p a 4 in Some ((Char.code w.[3] lsl 8) lor Char.code w.[2], (Char.code w.[1] lsl 8) lor Char.code w.[0])
+                    try let w = user_read caps p a 4 in Some ((Char.code w.[3] lsl 8) lor Char.code w.[2], (Char.code w.[1] lsl 8) lor Char.code w.[0])
                     with Error _ -> None in
                   (match Frames.walk t load (Ureg.get Ureg.pc, Ureg.get Ureg.sp, Ureg.get Arch.tf_lr) with
                    | [] -> None
@@ -64,9 +64,9 @@ let names (p : proc) =
     | None -> None
   with Error _ | Not_found | Invalid_argument _ -> None
 
-let trace (p : proc) =
+let trace caps (p : proc) =
   if !traced then
-  match names p with
+  match names caps p with
   | Some line -> Sysproc.pprint p ("trace: " ^ line ^ "\n")
   | None -> begin
     let sp = Ureg.get Ureg.sp in
@@ -76,7 +76,7 @@ let trace (p : proc) =
          (try
            let a = ref (sp land lnot 3) in
            while !n < 16 && !a + 4 <= stack.top && !a < sp + 8192 do
-             let w = user_read p !a 4 in
+             let w = user_read caps p !a 4 in
              let v = Char.code w.[0] lor (Char.code w.[1] lsl 8) lor (Char.code w.[2] lsl 16) lor (Char.code w.[3] lsl 24) in
              if v >= text.base && v < text.top then begin found := v :: !found; incr n end;
              a := !a + 4
@@ -111,7 +111,7 @@ let procctl (p : proc) typ =
 (* a pending note delivered on the way back to user mode (notify): to
  * the handler, on an NFrame below the user's sp; without one, or
  * already in it, a trap's or kill's note ends the process *)
-let notify (p : proc) typ =
+let notify (caps : < Kcap.user; .. >) (p : proc) typ =
   procctl p typ;
   match p.notes with
   | [] -> ()
@@ -123,7 +123,7 @@ let notify (p : proc) typ =
           ^ Printf.sprintf " pc=0x%x" (Ureg.get Ureg.pc)
         else msg in
       if flag <> Nuser && (p.notified || p.notify = 0) then begin
-        if flag = Ndebug then begin Sysproc.pprint p ("suicide: " ^ msg ^ "\n"); trace p end;
+        if flag = Ndebug then begin Sysproc.pprint p ("suicide: " ^ msg ^ "\n"); trace caps p end;
         Sysproc.exits p msg
       end
       else if p.notified then ()
@@ -136,7 +136,7 @@ let notify (p : proc) typ =
         let m = if String.length msg >= errmax then String.sub msg 0 (errmax - 1) else msg in
         let frame = Machine.le32 0 ^ Machine.le32 (sp + ureg_off) ^ Machine.le32 (sp + msg_off)
                     ^ m ^ String.make (errmax - String.length m) '\000' ^ Machine.le32 p.ureg ^ ureg_bytes typ in
-        (try user_write p sp frame
+        (try user_write caps p sp frame
          with Error _ -> Sysproc.pprint p (Printf.sprintf "suicide: notify stack address 0x%x\n" sp); Sysproc.exits p "Suicide");
         p.ureg <- sp;
         Ureg.set Ureg.r0 (sp + ureg_off);
@@ -150,14 +150,14 @@ let notify (p : proc) typ =
 (* noted (arch__noted): back from the handler, the frame's registers
  * restored (not the PSR: its flags stay the current ones, as
  * arch__noted's mask keeps) *)
-let noted (p : proc) arg0 =
+let noted caps (p : proc) arg0 =
   if arg0 <> Sysproc.nrstr && not p.notified then begin
     Sysproc.pprint p "call to noted() when not notified\n";
     Sysproc.exits p "Suicide"
   end;
   p.notified <- false;
   let nf = p.ureg in
-  let f = try user_read p nf nframe with Error _ -> Sysproc.pprint p (Printf.sprintf "bad ureg in noted 0x%x\n" nf); Sysproc.exits p "Suicide"; "" in
+  let f = try user_read caps p nf nframe with Error _ -> Sysproc.pprint p (Printf.sprintf "bad ureg in noted 0x%x\n" nf); Sysproc.exits p "Suicide"; "" in
   let ur = String.sub f ureg_off 72 in
   let get i = Machine.get_le32 ur (4 * i) in
   let back () = Ureg.set_regs (String.sub ur 0 (15 * 4) ^ String.sub ur (17 * 4) 4) in
@@ -169,7 +169,7 @@ let noted (p : proc) arg0 =
   else if arg0 = Sysproc.nsave then begin
     if not (okaddr p (get 17)) || not (okaddr p (get 13)) then begin Sysproc.pprint p "suicide: trap in noted\n"; Sysproc.exits p "Suicide" end;
     back ();
-    user_write p nf (Machine.le32 0 ^ Machine.le32 (nf + ureg_off) ^ Machine.le32 (nf + msg_off));
+    user_write caps p nf (Machine.le32 0 ^ Machine.le32 (nf + ureg_off) ^ Machine.le32 (nf + msg_off));
     Ureg.set Ureg.sp nf;
     Ureg.set Ureg.r0 (nf + ureg_off)
   end
@@ -177,14 +177,14 @@ let noted (p : proc) arg0 =
     back ();
     let msg, flag = p.lastnote in
     let flag = if arg0 <> Sysproc.ndflt then begin Sysproc.pprint p (Printf.sprintf "unknown noted arg 0x%x\n" arg0); Ndebug end else flag in
-    if flag = Ndebug then begin Sysproc.pprint p ("suicide: " ^ msg ^ "\n"); trace p end;
+    if flag = Ndebug then begin Sysproc.pprint p ("suicide: " ^ msg ^ "\n"); trace caps p end;
     Sysproc.exits p msg
   end
 
 (* a trap's note (NDebug), delivered at once *)
-let trap (p : proc) msg typ =
+let trap (caps : < Kcap.user; .. >) (p : proc) msg typ =
   ignore (Proc.postnote p msg Ndebug);
-  notify p typ
+  notify caps p typ
 
 (*****************************************************************************)
 (* The call *)
@@ -194,14 +194,14 @@ let trap (p : proc) msg typ =
  * aid, off *)
 let trace = ref false
 
-let syscall (p : proc) =
+let syscall (caps : < Kcap.user; .. >) (p : proc) =
   let nr = Ureg.get Ureg.r0 in
   let ret =
     try
       if nr < 0 || nr >= Array.length Systab.calls then raise (Error ebadarg);
       let c, name = Systab.calls.(nr) in
       let sp = Ureg.get Ureg.sp in
-      let words = user_read p (sp + 4) 20 in
+      let words = user_read caps p (sp + 4) 20 in
       let a = Array.init 5 (fun i -> Machine.get_le32 words (4 * i)) in
       p.psstate <- name;
       Machine.doing p.pid p.text name;
@@ -209,7 +209,7 @@ let syscall (p : proc) =
       let traced = !trace in
       if traced then Devcons.print (Printf.sprintf "[%d %s %x %x %x]" p.pid name a.(0) a.(1) a.(2));
       let r =
-        try Systab.call p c a words
+        try Systab.call caps p c a words
         with Error "not yet" as e -> Devcons.print ("mini-9pi: " ^ String.lowercase_ascii name ^ ": not yet\n"); raise e in
       p.psstate <- "";
       if traced then Devcons.print (Printf.sprintf "[%d = %d]\n" p.pid r);
@@ -222,5 +222,5 @@ let syscall (p : proc) =
   Ureg.set Ureg.r0 ret;
   (* noted's frame restored; a note delivered (not to rfork's parent
    * right away: arch__syscall's exception) *)
-  (match !Sysproc.noted_arg with Some x -> Sysproc.noted_arg := None; noted p x | None -> ());
-  if nr <> 1 then notify p 0x13
+  (match !Sysproc.noted_arg with Some x -> Sysproc.noted_arg := None; noted caps p x | None -> ());
+  if nr <> 1 then notify caps p 0x13

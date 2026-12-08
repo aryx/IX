@@ -75,7 +75,7 @@ let groups (p : proc) flag =
     else if flag land rfcenvg <> 0 then Devenv.empty () else p.egrp in
   fg, pg, eg
 
-let sysrfork (p : proc) flag =
+let sysrfork (caps : < Kcap.user; .. >) (p : proc) flag =
   if flag land (rffdg lor rfcfdg) = rffdg lor rfcfdg || flag land (rfnameg lor rfcnameg) = rfnameg lor rfcnameg
      || flag land (rfenvg lor rfcenvg) = rfenvg lor rfcenvg then raise (Error ebadarg);
   if flag land rfproc = 0 then begin
@@ -103,7 +103,7 @@ let sysrfork (p : proc) flag =
     let segs = List.fold_left (fun acc s ->
       match acc with
       | None -> None
-      | Some l -> (try Some (Fault.dup s p.pgdir pgdir (share s) :: l) with Error _ -> Fault.release pgdir l; None)) (Some []) p.segs in
+      | Some l -> (try Some (Fault.dup caps s p.pgdir pgdir (share s) :: l) with Error _ -> Fault.release pgdir l; None)) (Some []) p.segs in
     (* (the parent's pages now to be read only: its TLB said otherwise) *)
     Machine.mmu_switch p.pgdir;
     let segs = match segs with Some l -> List.rev l | None -> raise (Error enovmem) in
@@ -139,26 +139,27 @@ let sysrfork (p : proc) flag =
  * the stack allows, as Plan 9's (mk's echo of lib_graphics's 93 files,
  * mkfiles/libs.rc, is 1.6 KB)
  * old: user_string p v maxpath *)
-let user_args (p : proc) addr =
+let user_args caps (p : proc) addr =
   let rec go a acc =
-    let v = Machine.get_le32 (user_read p a 4) 0 in
-    if v = 0 then List.rev acc else go (a + 4) (user_string p v Exec.maxargs :: acc) in
+    let v = Machine.get_le32 (user_read caps p a 4) 0 in
+    if v = 0 then List.rev acc else go (a + 4) (user_string caps p v Exec.maxargs :: acc) in
   go addr []
 
-let sysexec (p : proc) name argv =
-  let r = Exec.exec p name (user_args p argv) in
+let sysexec (caps : < Kcap.user; .. >) (p : proc) name argv =
+  let r = Exec.exec caps p name (user_args caps p argv) in
   Exec.set_tos_pid p;
   r
 
-let sysexits (p : proc) status = exits p (if status = 0 then "" else user_string p status errmax); 0
+let sysexits (caps : < Kcap.user; .. >) (p : proc) status =
+  exits p (if status = 0 then "" else user_string caps p status errmax); 0
 
-let sysawait (p : proc) buf n =
+let sysawait (caps : < Kcap.user; .. >) (p : proc) buf n =
   if p.nchild = 0 && p.waitq = [] then raise (Error enochild);
   let rec wait () = match p.waitq with
     | [] -> Proc.sleep (Child_exit p.pid); wait ()
     | w :: rest -> p.waitq <- rest; w in
   let w = wait () in
-  user_snprint p buf n (Printf.sprintf "%d %d %d %d %s" w.wpid w.wutime w.wstime w.wtime (Dev.quote w.wmsg))
+  user_snprint caps p buf n (Printf.sprintf "%d %d %d %d %s" w.wpid w.wutime w.wstime w.wtime (Dev.quote w.wmsg))
 
 (*****************************************************************************)
 (* brk *)
@@ -200,7 +201,8 @@ let sysalarm (p : proc) ms =
   p.alarm <- (if ms = 0 then 0 else !Proc.ticks + max 1 ((ms + 5) / 10));
   old
 
-let sysnotify (p : proc) f = if f <> 0 then Fault.validaddr p f 4; p.notify <- f; 0
+let sysnotify (caps : < Kcap.user; .. >) (p : proc) f =
+  if f <> 0 then Fault.validaddr caps p f 4; p.notify <- f; 0
 
 let ncont = 0 and ndflt = 1 and nsave = 2 and nrstr = 3
 
@@ -226,12 +228,12 @@ let sysrendezvous (p : proc) tag v =
     Proc.sched ();
     p.rendval
 
-let syserrstr (p : proc) buf n =
+let syserrstr (caps : < Kcap.user; .. >) (p : proc) buf n =
   if n <= 0 then raise (Error ebadarg);
   let n = min n errmax in
-  let mine = user_read p buf n in
+  let mine = user_read caps p buf n in
   let mine = try String.sub mine 0 (String.index mine '\000') with Not_found -> String.sub mine 0 (n - 1) in
   let e = if String.length p.errstr >= n then String.sub p.errstr 0 (n - 1) else p.errstr in
-  user_write p buf (e ^ "\000");
+  user_write caps p buf (e ^ "\000");
   p.errstr <- mine;
   0

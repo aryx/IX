@@ -53,4 +53,4 @@ val syssegdetach : proc -> int -> int
 val syssegfree : proc -> int -> int -> int
 
 (* makes what was written in [va, va+len) ready to run (Fault.sync) *)
-val syssegflush : proc -> int -> int -> int
+val syssegflush : < Kcap.user; .. > -> proc -> int -> int -> int

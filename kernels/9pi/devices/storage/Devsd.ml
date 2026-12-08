@@ -100,7 +100,7 @@ let parent path = if typ path = qtopdir || typ path = qunitdir || typ path = qto
 (* the bytes read and written, for ctl's io line (not 9pi's: mini-stats') *)
 let read_bytes = ref 0 and written_bytes = ref 0
 
-let bio (c : chan) write s len off =
+let bio caps (c : chan) write s len off =
   let cd = unit () in
   let pp = part c.qid.path in
   let ss = cd.Emmc.secsize in
@@ -113,13 +113,13 @@ let bio (c : chan) write s len off =
     let len = if offset + len > nb * ss then (nb * ss) - offset else len in
     if write then begin
       (* (the blocks just read are no one else's: written in place) *)
-      let b = if offset <> 0 || len mod ss <> 0 then Bytes.unsafe_of_string (Emmc.bio cd false "" bno nb) else Bytes.make (nb * ss) '\000' in
+      let b = if offset <> 0 || len mod ss <> 0 then Bytes.unsafe_of_string (Emmc.bio caps cd false "" bno nb) else Bytes.make (nb * ss) '\000' in
       Bytes.blit_string s 0 b offset len;
-      ignore (Emmc.bio cd true (Bytes.unsafe_to_string b) bno nb);
+      ignore (Emmc.bio caps cd true (Bytes.unsafe_to_string b) bno nb);
       written_bytes := !written_bytes + len;
       "", len
     end else begin
-      let b = Emmc.bio cd false "" bno nb in
+      let b = Emmc.bio caps cd false "" bno nb in
       read_bytes := !read_bytes + len;
       String.sub b offset len, len
     end
@@ -149,7 +149,7 @@ let serialized (d : Dev.t) =
     Dev.wstat = (fun c dir -> q (fun () -> d.Dev.wstat c dir));
     Dev.close = (fun c -> q (fun () -> d.Dev.close c)) }
 
-let init () =
+let init (caps : < Kcap.disk; .. >) =
   Emmc.init ();
   Emmc.enable ();
   let d = Dev.default 'S' "sd" in
@@ -186,7 +186,7 @@ let init () =
         let s = Buffer.contents b in
         if off >= String.length s then "" else String.sub s off (min n (String.length s - off))
       end
-      else if t = qpart then fst (bio c false "" n off)
+      else if t = qpart then fst (bio caps c false "" n off)
       else raise (Error eperm));
     Dev.write = (fun c s off ->
       let t = typ c.qid.path in
@@ -205,6 +205,6 @@ let init () =
          | _ -> raise (Error ebadctl));
         String.length s
       end
-      else if t = qpart then snd (bio c true s (String.length s) off)
+      else if t = qpart then snd (bio caps c true s (String.length s) off)
       else raise (Error eperm));
   })

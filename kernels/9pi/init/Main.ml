@@ -18,7 +18,7 @@ let tick_us = 10000
 (* the timer's microseconds at the last tick counted (none yet: -1) *)
 let counted = ref (-1)
 
-let devices () =
+let devices caps =
   let t = Machine.timer_pending () in
   if t then begin
     Machine.timer_arm tick_us;
@@ -39,12 +39,12 @@ let devices () =
     (* the network's frames in (Etherusb polled), TCP's retransmissions *)
     Devether.input ();
     (* the USB keyboard and mouse, when they are the kernel's own (Kusb) *)
-    Kusb.clock ();
+    Kusb.clock caps;
     (* a web page's, when the machine's host is one (Kweb) *)
     Kweb.clock ();
     Tcp.tick ();
     (* the sound played since the last tick, silence again *)
-    Devaudio.clock ();
+    Devaudio.clock caps;
     (* the alarms due (alarmkproc's) *)
     Array.iter (fun o -> match o with
       | Some p when p.alarm <> 0 && !Proc.ticks >= p.alarm && p.state <> Zombie ->
@@ -86,18 +86,19 @@ let timed where f =
     f ();
     Proc.charge p)
 
-let trap () = timed "a system call" (fun () -> Syscall.syscall (Proc.myproc ()))
+let trap caps () = timed "a system call" (fun () -> Syscall.syscall caps (Proc.myproc ()))
 
-let irq () =
+let irq caps () =
   timed "an interrupt" (fun () ->
     let p = Proc.myproc () in
     Machine.doing p.pid p.text "interrupt";
     Proc.account p Proc.a_interrupt;
     (* (the devices and the clock are the first core's; another core's
      * interrupt is its own timer's, for the slice) *)
-    let tick = if Machine.core () = 0 then devices () else Machine.core_tick () in
+    let tick =
+      if Machine.core () = 0 then devices caps else Machine.core_tick () in
     if tick && Proc.preempt_due () then Proc.preempt ();
-    Syscall.notify p 0x12)
+    Syscall.notify caps p 0x12)
 
 (* a user's trap (runtime.c's user_fault: the class, the syndrome, the
  * pc, the address, each its 30 low bits): a page fault resolved
@@ -105,7 +106,7 @@ let irq () =
  * faultarm).
  * old: the three as hex strings, C's "0x%016lx", read back by
  * let hex s = int_of_string ("0x" ^ its last 8 digits) land 0x3fffffff *)
-let fault ec ((esr : int), (pc : int), (addr : int)) =
+let fault caps ec ((esr : int), (pc : int), (addr : int)) =
   timed "a fault" (fun () ->
     let p = Proc.myproc () in
     Machine.doing p.pid p.text "fault";
@@ -123,10 +124,12 @@ let fault ec ((esr : int), (pc : int), (addr : int)) =
     let pg = pc_ land lnot (Mmu.pgsize - 1) in
     let bkpt = ec <> 0x24 && Mmu.mapped p.pgdir pg
       && (match Mmu.lookup p.pgdir pg with
-          | Some page -> Machine.Phys.read (page.pa + (pc_ - pg)) 4 = "\x70\x00\x20\xe1"
+          | Some page ->
+              Kphys.read caps Kphys.user_area (page.pa + (pc_ - pg)) 4
+              = "\x70\x00\x20\xe1"
           | None -> false) in
     if bkpt then
-      Syscall.trap p "sys: breakpoint" 0x17
+      Syscall.trap caps p "sys: breakpoint" 0x17
     else
     (* an abort in a segment: its page given, the instruction restarted
      * (a note interrupting the page's read: restarted too, the note
@@ -140,19 +143,19 @@ let fault ec ((esr : int), (pc : int), (addr : int)) =
     let refused = ref "" in
     let resolved =
       (ec = 0x24 || ec = 0x20)
-      && (try Fault.fault p addr with
+      && (try Fault.fault caps p addr with
           | Error e when e = Proc.eintr -> true
           | Error e -> refused := e; false) in
-    if resolved then Syscall.notify p typ
-    else if !refused <> "" then Syscall.trap p (Printf.sprintf "sys: trap: fault: %s va=0x%x" !refused addr) typ
+    if resolved then Syscall.notify caps p typ
+    else if !refused <> "" then Syscall.trap caps p (Printf.sprintf "sys: trap: fault: %s va=0x%x" !refused addr) typ
     else
-      Syscall.trap p (if ec = 0 then Printf.sprintf "undefined instruction: pc 0x%x\n" pc
+      Syscall.trap caps p (if ec = 0 then Printf.sprintf "undefined instruction: pc 0x%x\n" pc
                       else Printf.sprintf "sys: trap: fault %s va=0x%x"
                              (if ec = 0x24 && esr land 0x40 <> 0 then "write" else "read") addr) typ)
 
 (* a new process's first run: the boot process's initcode, then user
  * mode *)
-let process_start (_ : int) =
+let process_start caps (_ : int) =
   guard "a process's start" (fun () ->
     let p = Proc.myproc () in
     p.since <- Machine.timer_now ();
@@ -169,7 +172,7 @@ let process_start (_ : int) =
       bind "#ec" "/env" Kchan.mafter;
       bind "#e" "/env" (Kchan.mcreate lor Kchan.mafter);
       bind "#s" "/srv" (Kchan.mrepl lor Kchan.mcreate);
-      let r = try Exec.exec p (List.hd boot) boot with Error e -> Machine.panic ("exec " ^ List.hd boot ^ ": " ^ e) in
+      let r = try Exec.exec caps p (List.hd boot) boot with Error e -> Machine.panic ("exec " ^ List.hd boot ^ ": " ^ e) in
       Exec.set_tos_pid p;
       Ureg.set Ureg.r0 r
     end;
@@ -197,21 +200,24 @@ let caches = true
 (* (both caches emptied at each change of process, 9pi's way: Machine.mli) *)
 let careful = false
 
-let () =
+(* the boot, with all the caps (Kcap.main()): each device is given
+ * those it reaches, the handlers the user's pages *)
+let boot (caps : Kcap.all) =
   if caches then Machine.caches_on ();
   Machine.caches_careful careful;
-  Callback.register "trap" trap;
-  Callback.register "irq" irq;
-  Callback.register "fault_ints" fault;
-  Callback.register "process_start" process_start;
+  Callback.register "trap" (trap caps);
+  Callback.register "irq" (irq caps);
+  Callback.register "fault_ints" (fault caps);
+  Callback.register "process_start" (process_start caps);
   Machine.gc_clock_start ();
   Dev.seconds := (fun () -> !Proc.ticks / 100);
   Devproc.read_image := Fault.read_image;
-  Devproc.mem_read := Usermem.debug_read;
-  Devproc.mem_write := Usermem.debug_write;
+  Devproc.mem_read := Usermem.debug_read caps;
+  Devproc.mem_write := Usermem.debug_write caps;
+  Devusb.kernel := (fun () -> Kusb.start caps);
   (* the screen first, the console on it (9pi's screeninit, before its
    * first print) *)
-  Swconsole.init ();
+  Swconsole.init caps;
   Devmouse.screen := Swconsole.rect ();
   if Swconsole.rect () <> None then Swcursor.init ();
   (* 9pi's banner: its machine's lines as the C kernel prints them under
@@ -245,15 +251,20 @@ let () =
   (* the devices, in devtab's order (9pi's conf), each reset after its
    * line (chandevreset: a device's own messages after it) *)
   List.iteri (fun i (name, init) -> Devcons.print (Printf.sprintf "reset %d, %s\n" i name); init ())
-    [ "root", Devroot.init; "cons", Devcons.init; "env", Devenv.init; "proc", Devproc.init; "sys", Devsys.init;
-      "pipe", Devpipe.init; "dup", Devdup.init; "arch", Devarch.init; "mnt", Devmnt.init; "srv", Devsrv.init;
-      "draw", Devdraw.init; "mouse", Devmouse.init; "kbin", Devkbin.init; "kbmap", Devstub.kbmap; "sd", Devsd.init;
-      "ether", Devether.init; "ip", (fun () -> Icmp.init (); Udp.init (); Tcp.init (); Devip.init ()); "uart", Devstub.uart; "usb", Devusb.init ];
+    [ "root", (fun () -> Devroot.init caps);
+      "cons", Devcons.init; "env", Devenv.init; "proc", Devproc.init;
+      "sys", Devsys.init; "pipe", Devpipe.init; "dup", Devdup.init;
+      "arch", Devarch.init; "mnt", Devmnt.init; "srv", Devsrv.init;
+      "draw", Devdraw.init; "mouse", Devmouse.init; "kbin", Devkbin.init;
+      "kbmap", Devstub.kbmap; "sd", (fun () -> Devsd.init caps);
+      "ether", (fun () -> Devether.init caps);
+      "ip", (fun () -> Icmp.init (); Udp.init (); Tcp.init (); Devip.init ());
+      "uart", Devstub.uart; "usb", (fun () -> Devusb.init caps) ];
   (* ix's own, not 9pi's: no line of the boot's for it (the console is
    * compared with 9pi's) *)
   Kdos.init ();
-  Kfs.init ();
-  Devaudio.init ();
+  Kfs.init caps;
+  Devaudio.init caps;
   (* confinit's summary, in 9pi's words with this kernel's numbers: the
    * memory up to the end of the pages given to processes (Arch.pages),
    * what is below them (the image and the kernel's own heap), them,
@@ -293,7 +304,8 @@ let () =
     Proc.sched_charge Proc.a_sched;
     Machine.wait_interrupt ();
     Proc.sched_start ();
-    if Machine.core () = 0 then begin ignore (devices ()); Proc.sched_charge Proc.a_devices end);
+    if Machine.core () = 0 then begin
+      ignore (devices caps); Proc.sched_charge Proc.a_devices end);
   Machine.timer_arm tick_us;
   Machine.uart_rx_enable ();
   let slash = (Dev.find '/').Dev.attach "" in
@@ -323,3 +335,5 @@ let () =
     Machine.cores_run cores
   end;
   Proc.scheduler ()
+
+let () = Kcap.main boot

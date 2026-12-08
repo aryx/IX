@@ -20,4 +20,4 @@
  * in the kernel costs and saves, compared with Plan 9's way. *)
 
 (* registers the device *)
-val init : unit -> unit
+val init : < Kcap.fs; .. > -> unit

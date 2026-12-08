@@ -124,7 +124,7 @@ let page () =
  * (the time to get a zeroed one counted: /dev/lockstat's "in zeroing",
  * of the faults' and the calls' time) *)
 let zeroing_part = Proc.part "zeroing"
-let make pgdir s pg =
+let make caps pgdir s pg =
   (* the image read first: a read may sleep, another sharer make it *)
   let data = match s.image with
     | Some c when pg - s.base < s.flen -> Some (read_image c (s.fstart + pg - s.base) (min pgsize (s.flen - (pg - s.base))))
@@ -136,14 +136,17 @@ let make pgdir s pg =
     (* (made by a sharer while this one waited for a page: given back) *)
     if Hashtbl.mem s.pages pg then Mmu.kfree pa
     else begin
-      (match data with Some d -> Machine.Phys.write pa d | None -> ());
+      (match data with
+       | Some d -> Kphys.write caps Kphys.user_area pa d
+       | None -> ());
       Hashtbl.add s.pages pg pa
     end
   end;
   map_seg pgdir s pg (Hashtbl.find s.pages pg)
 
-let fill pgdir s pg =
-  try map_seg pgdir s pg (Hashtbl.find s.pages pg) with Not_found -> make pgdir s pg
+let fill caps pgdir s pg =
+  try map_seg pgdir s pg (Hashtbl.find s.pages pg)
+  with Not_found -> make caps pgdir s pg
 
 (* opti: fault-around (Linux's fault_around_bytes, which maps a file's
  * pages already in its cache; here a heap's zeros). A zero fault of the
@@ -217,13 +220,13 @@ let unkeep_all () = List.iter unkeep (Hashtbl.fold (fun _ s l -> s :: l) texts [
 
 (* the page at pg of s made the segment's own, mapped to be written:
  * copied if another holds it too *)
-let own pgdir s pg =
+let own caps pgdir s pg =
   let pa = Hashtbl.find s.pages pg in
   let pa =
     if held pa = 1 then pa
     else begin
       let npa = match Mmu.kalloc () with Some x -> x | None -> raise (Error enovmem) in
-      Machine.Phys.copy npa pa pgsize;
+      Kphys.copy caps Kphys.user_area npa pa pgsize;
       let_go pa;
       set s.pages pg npa;
       npa
@@ -234,7 +237,7 @@ let own pgdir s pg =
 let shared pgdir s pg =
   shareable s && (match Mmu.lookup pgdir pg with Some page -> page.perm = Page.User_ro | None -> false)
 
-let fault (p : proc) va =
+let fault caps (p : proc) va =
   match segment p va with
   | None -> false
   | Some s ->
@@ -243,7 +246,7 @@ let fault (p : proc) va =
        * since a fork, or the program's error *)
       if shared p.pgdir s pg then begin
         Proc.reaccount p Proc.a_fault_copy;
-        own p.pgdir s pg; Machine.mmu_switch p.pgdir; true end
+        own caps p.pgdir s pg; Machine.mmu_switch p.pgdir; true end
       (* (a text's page written: the program's trap, as any page whose
        * rights refuse the access. old: the text no longer kept, and
        * its page mapped to be written, counted as fault-text) *)
@@ -255,7 +258,7 @@ let fault (p : proc) va =
         let zero = not read && not (Hashtbl.mem s.pages pg) in
         Proc.reaccount p (if Hashtbl.mem s.pages pg then Proc.a_fault_map
                           else if read then Proc.a_fault_read else Proc.a_fault_zero);
-        fill p.pgdir s pg;
+        fill caps p.pgdir s pg;
         if zero then fill_around p.pgdir s pg;
         true end
 
@@ -263,17 +266,17 @@ let fault (p : proc) va =
  * the call may only read it: the kernel then writes a user's page
  * through its physical address, and a semaphore's address is its
  * page's) *)
-let validaddr (p : proc) addr len =
+let validaddr caps (p : proc) addr len =
   let owned = ref false in
   let rec go pg =
     if pg < addr + len then begin
       (match segment p pg with
        | Some s ->
-           if shared p.pgdir s pg then begin own p.pgdir s pg; owned := true end
+           if shared p.pgdir s pg then begin own caps p.pgdir s pg; owned := true end
            else if not (Mmu.mapped p.pgdir pg) then begin
-             fill p.pgdir s pg;
+             fill caps p.pgdir s pg;
              (* (a fork's child's page, not mapped until now) *)
-             if shared p.pgdir s pg then begin own p.pgdir s pg; owned := true end
+             if shared p.pgdir s pg then begin own caps p.pgdir s pg; owned := true end
            end
        | None -> ());
       go (pg + pgsize)
@@ -281,7 +284,7 @@ let validaddr (p : proc) addr len =
   if len > 0 then go (addr land lnot (pgsize - 1));
   if !owned then Machine.mmu_switch p.pgdir
 
-let page pgdir s va = fill pgdir s (va land lnot (pgsize - 1))
+let page caps pgdir s va = fill caps pgdir s (va land lnot (pgsize - 1))
 
 (* exec's text: the kept one of this file, all its pages mapped, or a
  * new one, kept from now on. c is the caller's reference to the file,
@@ -323,13 +326,14 @@ let () = let next = !Mmu.on_empty in Mmu.on_empty := (fun () -> unkeep_all (); n
  * lazy_child = false *)
 let lazy_child = true
 
-let dup s from pgdir share =
+let dup caps s from pgdir share =
   if share then begin
     (* (its pages made its own first: one copied later would be the
      * copier's only) *)
     if shareable s then begin
       let pgs = Hashtbl.fold (fun pg _ acc -> pg :: acc) s.pages [] in
-      List.iter (fun pg -> if held (Hashtbl.find s.pages pg) > 1 then own from s pg) pgs
+      List.iter (fun pg ->
+          if held (Hashtbl.find s.pages pg) > 1 then own caps from s pg) pgs
     end;
     s.sref <- s.sref + 1;
     if not lazy_child then Hashtbl.iter (fun pg pa -> map_seg pgdir s pg pa) s.pages;
@@ -351,7 +355,7 @@ let dup s from pgdir share =
     let n = create s.kind s.base s.top s.image s.fstart s.flen in
     Hashtbl.iter (fun pg pa ->
       let npa = match Mmu.kalloc () with Some x -> x | None -> raise (Error enovmem) in
-      Machine.Phys.copy npa pa pgsize;
+      Kphys.copy caps Kphys.user_area npa pa pgsize;
       Hashtbl.add n.pages pg npa;
       map_seg pgdir n pg npa) s.pages;
     n
@@ -361,10 +365,10 @@ let dup s from pgdir share =
  * copy, when another process or the kept texts hold it too, so that a
  * breakpoint is in p's code alone. The kept one stays, the file's
  * text, for the next exec. *)
-let own_text (p : proc) va =
+let own_text caps (p : proc) va =
   match segment p va with
   | Some s when s.kind = Text && s.sref > 1 ->
-      let n = dup s p.pgdir p.pgdir false in
+      let n = dup caps s p.pgdir p.pgdir false in
       p.segs <- List.map (fun x -> if x == s then n else x) p.segs;
       release 0 [ s ];
       (* (p, the debugged process, is stopped, its TLB flushed when
@@ -402,13 +406,14 @@ let free_range (p : proc) s lo hi =
  * the memory and out of the instructions' cache, page by page (a page
  * not touched yet has nothing to tell); Error ebadarg outside the
  * process's segments *)
-let sync (p : proc) va len =
+let sync caps (p : proc) va len =
   let rec go a =
     if a < va + len then begin
       let pg = a land lnot (pgsize - 1) in
       let n = min (pg + pgsize) (va + len) - a in
       (match segment p a with
-       | Some s -> (try Machine.Phys.sync (Hashtbl.find s.pages pg + (a - pg)) n with Not_found -> ())
+       | Some s -> (try Kphys.sync caps Kphys.user_area (Hashtbl.find s.pages pg + (a - pg)) n
+            with Not_found -> ())
        | None -> raise (Error ebadarg));
       go (pg + pgsize)
     end in

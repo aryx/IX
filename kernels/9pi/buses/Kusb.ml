@@ -16,13 +16,13 @@ let failing f = try f () with Error m -> failwith m
 
 (* How Usbbus reaches a device here: Devusb's and Usbdwc's functions,
  * where mini-usbd has the files of #u. *)
-let io = {
+let io caps = {
   Usbbus.name = (fun ep -> Printf.sprintf "ep%d.%d" ep.dev.dnb ep.enb);
   Usbbus.number = (fun ep -> ep.dev.dnb);
   Usbbus.send = (fun ep kind request value index more ->
-    failing (fun () -> ignore (Devusb.request ep (Usbdesc.setup kind request value index (String.length more) ^ more) 0)));
+    failing (fun () -> ignore (Devusb.request caps ep (Usbdesc.setup kind request value index (String.length more) ^ more) 0)));
   Usbbus.ask = (fun ep kind request value index count ->
-    failing (fun () -> Devusb.request ep (Usbdesc.setup (kind lor 0x80) request value index count) count));
+    failing (fun () -> Devusb.request caps ep (Usbdesc.setup (kind lor 0x80) request value index count) count));
   Usbbus.set = (fun ep line -> failing (fun () -> Devusb.control ep line));
   Usbbus.child = (fun hub speed port -> failing (fun () -> Devusb.child hub speed port));
   Usbbus.drop = (fun ep -> devices := List.filter (fun d -> d.ep.dev != ep.dev) !devices);
@@ -40,13 +40,13 @@ let io = {
 
 let started = ref false
 
-let start () =
+let start (caps : < Kcap.usb; .. >) =
   match !Devusb.the_root with
   | Some root when not !started ->
       started := true;
       (* (the root hub is the kernel's now: a usbd would find it taken) *)
       root.inuse <- true;
-      let bus = Usbbus.start io root 1 in
+      let bus = Usbbus.start (io caps) root 1 in
       ignore (Usbbus.look bus);
       (* a device plugged later is found, one unplugged forgotten *)
       (* (by a process of the kernel's own: a look waits, a port's reset,
@@ -71,13 +71,13 @@ let start () =
  * old: one Usbdwc.intry a device a tick *)
 let most = 16
 
-let clock () =
+let clock (caps : < Kcap.usb; .. >) =
   let now = !Proc.ticks * 10 in
   List.iter (fun d ->
     if now - d.ep.lastpoll >= d.ep.pollival then begin
       d.ep.lastpoll <- now;
       let rec ask left =
-        match (try Usbdwc.intry d.ep d.ep.maxpkt with Error _ -> devices := List.filter (fun x -> x != d) !devices; None) with
+        match (try Usbdwc.intry caps d.ep d.ep.maxpkt with Error _ -> devices := List.filter (fun x -> x != d) !devices; None) with
         | None -> ()
         | Some report ->
             (match d.kind with
@@ -90,5 +90,3 @@ let clock () =
             if left > 1 then ask (left - 1) in
       ask most
     end) !devices
-
-let () = Devusb.kernel := start

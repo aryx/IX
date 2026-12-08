@@ -41,17 +41,17 @@ let parent path = if path > qboot then dirqid qboot else dirqid qdir
 
 (* a line at [pa] (its newline within 64 bytes): the line, the next
  * address *)
-let line pa =
-  let s = Machine.Phys.read pa 64 in
+let line caps pa =
+  let s = Kphys.read caps Kphys.image_area pa 64 in
   let n = String.index s '\n' in
   String.sub s 0 n, pa + n + 1
 
-let init () =
-  let hdr, pa = line (Machine.fs_base ()) in
+let init (caps : < Kcap.image; .. >) =
+  let hdr, pa = line caps (Machine.fs_base ()) in
   if String.length hdr < 12 || String.sub hdr 0 12 <> "9pi bootdir " then ignore (Machine.panic "devroot: no bootdir");
   Dev.kerndate := int_of_string (String.sub hdr 12 (String.length hdr - 12));
   let rec files pa i =
-    let l, data = line pa in
+    let l, data = line caps pa in
     if l <> "end" then begin
       let sp = String.index l ' ' in
       let name = String.sub l 0 sp and size = int_of_string (String.sub l (sp + 1) (String.length l - sp - 1)) in
@@ -70,5 +70,6 @@ let init () =
     Dev.open_ = Dev.tab_open;
     Dev.read = (fun c n off ->
       let pa, size = List.assoc c.qid.path !boot_data in
-      if off >= size then "" else Machine.Phys.read (pa + off) (min n (size - off)));
+      if off >= size then ""
+      else Kphys.read caps Kphys.image_area (pa + off) (min n (size - off)));
   }

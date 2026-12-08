@@ -50,21 +50,21 @@ val syscreate : proc -> string -> int -> int -> int
 val sysclose : proc -> int -> int
 (* [syspread p fd buf n off]: when off is None, the channel's own
  * offset is used *)
-val syspread : proc -> int -> int -> int -> int option -> int
-val syspwrite : proc -> int -> int -> int -> int option -> int
+val syspread : < Kcap.user; .. > -> proc -> int -> int -> int -> int option -> int
+val syspwrite : < Kcap.user; .. > -> proc -> int -> int -> int -> int option -> int
 (* [sysseek p ret fd lo hi type] writes the new offset at ret, because
  * it is a vlong and 5c returns a vlong result that way *)
-val sysseek : proc -> int -> int -> int -> int -> int -> int
+val sysseek : < Kcap.user; .. > -> proc -> int -> int -> int -> int -> int -> int
 val sysdup : proc -> int -> int -> int
-val syspipe : proc -> int -> int
+val syspipe : < Kcap.user; .. > -> proc -> int -> int
 (* [sysfd2path p fd buf n] *)
-val sysfd2path : proc -> int -> int -> int -> int
+val sysfd2path : < Kcap.user; .. > -> proc -> int -> int -> int -> int
 (* [sysstat p name buf n] and [sysfstat p fd buf n] write the entry,
  * or only its size when it does not fit *)
-val sysstat : proc -> string -> int -> int -> int
-val sysfstat : proc -> int -> int -> int -> int
-val syswstat : proc -> string -> int -> int -> int
-val sysfwstat : proc -> int -> int -> int -> int
+val sysstat : < Kcap.user; .. > -> proc -> string -> int -> int -> int
+val sysfstat : < Kcap.user; .. > -> proc -> int -> int -> int -> int
+val syswstat : < Kcap.user; .. > -> proc -> string -> int -> int -> int
+val sysfwstat : < Kcap.user; .. > -> proc -> int -> int -> int -> int
 val sysremove : proc -> string -> int
 val syschdir : proc -> string -> int
 (* [sysbind p new old flag] *)
@@ -73,4 +73,4 @@ val sysbind : proc -> string -> string -> int -> int
 val sysmount : proc -> int -> string -> int -> string -> int
 (* [sysunmount p new old]: new is the address of a user's string, or
  * 0 to unmount all of old's union *)
-val sysunmount : proc -> int -> string -> int
+val sysunmount : < Kcap.user; .. > -> proc -> int -> string -> int

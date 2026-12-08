@@ -40,7 +40,7 @@ let font = ref None
 let imag_bytes = 48 * 1024 * 1024
 let imag_ok = ref false
 
-let init pa w h =
+let init (caps : < Kcap.screen; .. >) pa w h =
   if not !imag_ok then begin
     match Mmu.kalloc_run (imag_bytes / Mmu.pgsize) with
     | Some base -> Machine.Imag.init base imag_bytes; imag_ok := true
@@ -52,7 +52,7 @@ let init pa w h =
   screen_ := Memimage.alloc_on data (0, 0, w, h) rgb16;
   Machine.Imag.screen data.Memimage.bytes;
   Memimage.framebuffer := (pa, Machine.fb_pitch ());
-  Memimage.to_screen := Machine.Phys.write_sub;
+  Memimage.to_screen := Kphys.write_sub caps Kphys.screen_area;
   font := Some (Memfont.default ());
   true
 

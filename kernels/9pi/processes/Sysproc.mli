@@ -96,22 +96,22 @@ val exits : proc -> string -> unit
  * first (devcons_pprint) *)
 val pprint : proc -> string -> unit
 
-val sysrfork : proc -> int -> int
+val sysrfork : < Kcap.user; .. > -> proc -> int -> int
 (* [sysexec p name argv], where argv is the user's array of strings *)
-val sysexec : proc -> string -> int -> int
+val sysexec : < Kcap.user; .. > -> proc -> string -> int -> int
 (* [sysexits p status], where status is a user's string (0 for none) *)
-val sysexits : proc -> int -> int
-val sysawait : proc -> int -> int -> int
+val sysexits : < Kcap.user; .. > -> proc -> int -> int
+val sysawait : < Kcap.user; .. > -> proc -> int -> int -> int
 val sysbrk : proc -> int -> int
 val syssleep : proc -> int -> int
 val sysalarm : proc -> int -> int
-val sysnotify : proc -> int -> int
+val sysnotify : < Kcap.user; .. > -> proc -> int -> int
 (* sysnoted checks its argument and keeps it in noted_arg for after the
  * call returns (arch__noted, which is Syscall's noted, uses it) *)
 val sysnoted : proc -> int -> int
 val noted_arg : int option ref
 val sysrendezvous : proc -> int -> int -> int
-val syserrstr : proc -> int -> int -> int
+val syserrstr : < Kcap.user; .. > -> proc -> int -> int -> int
 
 (* noted's arguments (NCONT, NDFLT, NSAVE, NRSTR) *)
 val ncont : int

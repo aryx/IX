@@ -28,21 +28,21 @@ val maxpath : int
 
 (* [user_string p addr max] reads a string up to its NUL (max bytes at
  * most) *)
-val user_string : proc -> int -> int -> string
-val user_read : proc -> int -> int -> string
-val user_write : proc -> int -> string -> unit
+val user_string : < Kcap.user; .. > -> proc -> int -> int -> string
+val user_read : < Kcap.user; .. > -> proc -> int -> int -> string
+val user_write : < Kcap.user; .. > -> proc -> int -> string -> unit
 
 (* another process's memory, for its debugger (/proc/n/mem). Its pages
  * are made if they do not exist yet, and they are read and written by
  * their physical addresses (the text too, for a breakpoint), keeping
  * the instruction cache right. An address outside its segments raises
  * Error ebadarg. *)
-val debug_read : proc -> int -> int -> string
-val debug_write : proc -> int -> string -> unit
+val debug_read : < Kcap.user; .. > -> proc -> int -> int -> string
+val debug_write : < Kcap.user; .. > -> proc -> int -> string -> unit
 
 (* snprint into the user's buffer: at most n-1 bytes and a NUL. It
  * returns how many bytes were written, without the NUL. *)
-val user_snprint : proc -> int -> int -> string -> int
+val user_snprint : < Kcap.user; .. > -> proc -> int -> int -> string -> int
 
 (* a vlong argument (two words, the low one first). It is None for -1
  * (meaning the channel's own offset). An offset past 1GB is refused,

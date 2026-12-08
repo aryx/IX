@@ -82,7 +82,7 @@ val maxargs : int
  * registers (pc, sp). It returns the value its R0 gets (the Tos's
  * address). It raises Error when the file is not a program, and the old
  * program is then kept. *)
-val exec : proc -> string -> string list -> int
+val exec : < Kcap.user; .. > -> proc -> string -> string list -> int
 
 (* sets the Tos's pid, after exec and fork (as arch__kexit does) *)
 val set_tos_pid : proc -> unit

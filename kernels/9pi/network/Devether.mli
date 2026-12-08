@@ -46,7 +46,7 @@
  * Networks" (CACM, 1976). *)
 
 (* registers the device *)
-val init : unit -> unit
+val init : < Kcap.usb; .. > -> unit
 
 (* the adapter's MAC address (6 bytes); it raises Enodev when there is
  * no adapter *)

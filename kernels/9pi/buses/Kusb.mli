@@ -18,7 +18,7 @@
  * which the clock cannot do). It is mini-9pi's first kernel process. *)
 
 (* walks the bus now (Devusb calls it when "kernel" is written to its
- * ctl) *)
-val start : unit -> unit
+ * ctl: Main sets Devusb.kernel to it, with the cap) *)
+val start : < Kcap.usb; .. > -> unit
 (* at a tick, asks each keyboard and mouse for a report *)
-val clock : unit -> unit
+val clock : < Kcap.usb; .. > -> unit

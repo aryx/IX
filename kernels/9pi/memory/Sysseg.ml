@@ -53,4 +53,5 @@ let syssegfree (p : proc) va len =
   Fault.free_range p s (Mmu.pgroundup va) ((va + len) land lnot (pgsize - 1));
   0
 
-let syssegflush (p : proc) va len = Fault.sync p va len; 0
+let syssegflush (caps : < Kcap.user; .. >) (p : proc) va len =
+  Fault.sync caps p va len; 0

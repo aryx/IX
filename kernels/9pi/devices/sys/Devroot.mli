@@ -27,4 +27,4 @@
 
 (* reads the bootdir's files from the embedded image, and registers the
  * device *)
-val init : unit -> unit
+val init : < Kcap.image; .. > -> unit

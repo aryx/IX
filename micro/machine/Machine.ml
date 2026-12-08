@@ -4,6 +4,11 @@
  * See Machine.mli
  *)
 
+(* What the user does, as the host gives it: a key's byte, the mouse
+ * at x y with its buttons (1 left, 2 middle, 4 right), nothing in the
+ * time waited, or the end of the input. *)
+type event = Key of int | Mouse of int * int * int | Timeout | End
+
 type t = {
   mem : bytes;
   mutable pc : int;
@@ -19,6 +24,9 @@ type t = {
   trace : bool;
   mutable disk : bytes;  (* its sectors, empty when none *)
   mutable disk_file : out_channel option;  (* where a write goes too *)
+  mutable show : string -> unit;  (* a screen's pixels to the host *)
+  mutable wait : int -> event;  (* the next event, in ms at most *)
+  mutable event : event;  (* the last one *)
 }
 
 exception Stop of int
@@ -133,6 +141,21 @@ let attach (m : t) (file : string) : unit =
   close_in i;
   m.disk_file <- Some (open_out_gen [ Open_wronly; Open_binary ] 0 file)
 
+let width : int = 1024
+let height : int = 768
+
+(* The event's kind for IO, and its numbers. *)
+let kind (e : event) : int =
+  match e with Timeout -> 0 | Key _ -> 1 | Mouse _ -> 2 | End -> -1
+
+let field (e : event) (op : int) : int =
+  match (e, op) with
+  | Key k, 1 -> k
+  | Mouse (x, _, _), 2 -> x
+  | Mouse (_, y, _), 3 -> y
+  | Mouse (_, _, b), 4 -> b
+  | _ -> 0
+
 (* The sector s, between the disk and the memory at a. *)
 let sector (m : t) (s : int) (a : int) (write : bool) : int =
   let n = Bytes.length m.disk / sector_size in
@@ -168,6 +191,17 @@ let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
   | 2, 0 -> sector m a b false
   | 2, 1 -> sector m a b true
   | 2, 2 -> Bytes.length m.disk / sector_size
+  | 3, 0 -> width
+  | 3, 1 -> height
+  | 3, 2 ->
+      if a < 0 || a + (width * height) > Bytes.length m.mem then
+        fail m "bad address";
+      m.show (Bytes.sub_string m.mem a (width * height));
+      0
+  | 4, 0 ->
+      m.event <- m.wait a;
+      kind m.event
+  | 4, _ -> field m.event op
   | _ -> fail m ("no device " ^ string_of_int dev ^ ", " ^ string_of_int op)
 
 (*****************************************************************************)
@@ -359,7 +393,8 @@ let create (megs : int) (image : int list) (trace : bool) : t =
   { mem; pc = get0 4; sp = size; fp = size; trap = 0; hp = get0 0;
     hl = limit; limit; hook = get0 8; in_hook = false; trace;
     ops = Array.of_list (List.map fst Opcode.all); disk = Bytes.empty;
-    disk_file = None }
+    disk_file = None; show = (fun _ -> ()); wait = (fun _ -> End);
+    event = End }
 
 let run (m : t) : int =
   try

@@ -299,6 +299,7 @@ job "micro-machine: programs written by hand in its text (calls, tail calls, exc
 job "micro-ml: the corpus and the trial compiled to micro-machine, their outputs OCaml's (the corpus with the collector in 4 MiB); its library, kernel, compiler and loader type-checked by OCaml against it" sh_ "micro/tests/corpus.sh micro && micro/trial/micro_ml_check.sh && micro/lib/ocaml_check.sh"
 job "micro-ml refuses each program of micro/tests/errors/ with its message (types, signatures, u-ML's rules, an .mli not kept)" micro/tests/errors.sh
 job "u-IX's boot on micro-machine: an empty disk made, the library and 15 programs of the corpus written to it, compiled, linked and run from it twice, their outputs OCaml's, a file kept from one boot to the next" micro/tests/boot.sh
+job "u-IX's screen: a program drawn by the graphics pipeline from keys and clicks of a file, the last screen the recorded one (micro/tests/screen/hello.png)" micro/tests/screen.sh
 
 group m-ix
 family "each program's unit tests"

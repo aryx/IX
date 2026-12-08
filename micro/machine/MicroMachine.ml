@@ -12,11 +12,15 @@
  *)
 
 let help : string =
-  "usage: micro-machine [-m megs] [-t] [-d disk] image\n\
+  "usage: micro-machine [-m megs] [-t] [-d disk] [-window | -events file]\n\
+   [-screen ppm] image\n\
    Runs an image of u-IX's machine (micro/docs/machine.md): image.s as\n\
    text, any other file as words of 32 bits. -m: the memory in MiB (4);\n\
    -t: each instruction on stderr as it runs; -d: the disk's file, made\n\
-   empty (2 MiB) if there is none. The exit status is the\n\
+   empty (2 MiB) if there is none; -window: the screen in a window\n\
+   (tiny-machine-window), the keys and the mouse from there; -events: from\n\
+   the file's lines instead (Display.mli), the screen in no window;\n\
+   -screen: the last screen shown, written at the end. The exit status is the\n\
    program's; 2 for an uncaught exception, 3 for a fault.\n"
 
 (*****************************************************************************)
@@ -104,12 +108,16 @@ let image_of (file : string) : int list =
 
 let () =
   let megs = ref 4 and trace = ref false and file = ref "" in
-  let disk = ref "" in
+  let disk = ref "" and window = ref false and events = ref "" in
+  let screen = ref "" in
   let rec args (l : string list) : unit =
     match l with
     | "-m" :: n :: rest -> megs := int_of_string n; args rest
     | "-t" :: rest -> trace := true; args rest
     | "-d" :: d :: rest -> disk := d; args rest
+    | "-window" :: rest -> window := true; args rest
+    | "-events" :: f :: rest -> events := f; args rest
+    | "-screen" :: f :: rest -> screen := f; args rest
     | [ f ] when f <> "-h" -> file := f
     | _ -> print_string help; exit 1
   in
@@ -122,4 +130,16 @@ let () =
   in
   let m = Machine.create !megs image !trace in
   if !disk <> "" then Machine.attach m !disk;
-  exit (Machine.run m)
+  let d =
+    if !window then Some (Display.window m)
+    else if !events <> "" then Some (Display.events m (read_file !events))
+    else None
+  in
+  let status = Machine.run m in
+  (match d with
+   | Some d when !screen <> "" ->
+       let o = open_out_bin !screen in
+       output_string o (Display.last d);
+       close_out o
+   | _ -> ());
+  exit status

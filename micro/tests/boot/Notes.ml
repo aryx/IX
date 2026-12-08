@@ -3,7 +3,8 @@
  * calls Cap.boot() itself, as a test may; with the toplevel, the
  * capability will be handed to it. *)
 let () =
-  let d = Cap.boot () in
+  let caps : Cap.t = Cap.boot () in
+  let d = caps.disk in
   let old = try Files.read d "notes" with Not_found -> "" in
   print_string ("notes had " ^ string_of_int (String.length old) ^ " bytes\n");
   Files.write d "notes" (old ^ "a line\n");

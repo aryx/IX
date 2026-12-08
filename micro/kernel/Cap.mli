@@ -10,5 +10,9 @@
  *)
 
 type disk
+type screen
+type input  (* the keys and the mouse *)
 
-val boot : unit -> disk
+type t = { disk : disk; screen : screen; input : input }
+
+val boot : unit -> t

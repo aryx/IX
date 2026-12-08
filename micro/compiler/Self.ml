@@ -10,7 +10,8 @@
  * micro/tests/self.sh compares it with the host's.
  *)
 
-let d : Cap.disk = Cap.boot ()
+let caps : Cap.t = Cap.boot ()
+let d : Cap.disk = caps.disk
 
 let compile_file (ts : Types.state) (st : Compile.state) (f : string) : unit =
   let m = Sources.module_name f in

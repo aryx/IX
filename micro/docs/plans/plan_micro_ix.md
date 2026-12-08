@@ -67,7 +67,16 @@ there, the same bytes as the host's (`micro/tests/self.sh`, 59 s:
 the compiler is compiled twice, by the boot, then by itself). What
 remains of stage 5: the check that refuses `Cap.boot` and `external`
 outside the kernel, with the toplevel of stage 6 that hands the
-capabilities out.
+capabilities out. Stage 6 is under way: the machine has a screen and
+the keys and mouse (devices 3 and 4; on the host t-IX's
+tiny-machine-window, or a file of events for the tests), the kernel
+their drivers (`Screen`, `Input`, and `Cap.boot` gives the three
+capabilities), and `micro/graphics/` the font (Plan 9's, a text file
+on the disk) and the drawing pipeline after Nile: shapes to spans,
+clipped, painted (`micro/tests/screen.sh`, which checks a screen by
+its checksum). The machine is now 832 lines for 500 (66% over: the
+devices 3 and 4 took 205, 137 of them the host's display), the kernel
+738 of 850, the graphics 188.
 Measured: the machine 627 lines for 500 (25.4% over, the disk 47 of
 them: past the rule's 25%, accepted, decision 11), the kernel 688
 of 850 (Mem 74, Heap 243, Cap 23, Disk 46, Files 192, Load 60, Boot

@@ -24,11 +24,13 @@ let load_file (l : Load.t) (d : Cap.disk) (file : string) : unit =
   if Files.exists d mli then Load.load l mli (Files.read d mli)
 
 let () =
-  let d = Cap.boot () in
+  let caps : Cap.t = Cap.boot () in
+  let d = caps.disk in
   try
     if not (Files.formatted d) then Files.format d;
     install d;
-    List.iter (load_file (Load.create ()) d) (Sources.lines (Files.read d "init"))
+    let init = Sources.lines (Files.read d "init") in
+    List.iter (load_file (Load.create ()) d) init
   with
   | Lexer.Error (f, l, m) ->
       print_string (f ^ ":" ^ string_of_int l ^ ": " ^ m ^ "\n");

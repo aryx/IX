@@ -5,5 +5,9 @@
  *)
 
 type disk = int
+type screen = int
+type input = int
 
-let boot () : disk = 0
+type t = { disk : disk; screen : screen; input : input }
+
+let boot () : t = { disk = 0; screen = 0; input = 0 }

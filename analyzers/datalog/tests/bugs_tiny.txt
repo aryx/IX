@@ -21,15 +21,19 @@ tiny/TinyDebugger.ml:333: evalorder: operands at 333:8 and 333:22, both with an 
 tiny/TinyEditorScreen.ml:603: stack: TinyEditorScreen.take calls itself, not a tail call, over a list
 tiny/TinyEditorScreen.ml:680: stack: go calls itself, not a tail call, over a list
 tiny/TinyEditorScreen.ml:744: stack: go calls itself, not a tail call, over a list
-tiny/TinyKernel/KFS.ml:297: overflow: in KFS.fs_write_in, off + len compared, both the user's: past 2^30 the sum is negative
-tiny/TinyKernel/KGraphics.ml:188: stack: KGraphics.insert calls itself, not a tail call, over a list
-tiny/TinyKernel/KGraphics.ml:215: stack: edges calls itself, not a tail call, over a list
-tiny/TinyKernel/KGraphics.ml:256: stack: take calls itself, not a tail call, over a list
-tiny/TinyKernel/KGraphics.ml:265: stack: put calls itself, not a tail call, over a list
-tiny/TinyKernel/KGraphics.ml:517: layout: in the column of the if's branch above, not in it: run whatever the test
-tiny/TinyKernel/KGraphics.ml:616: overflow: in next, i + size compared, both the user's: past 2^30 the sum is negative
-tiny/TinyKernel/KIO.ml:250: overflow: in KIO.write, at + n compared, both the user's: past 2^30 the sum is negative
-tiny/TinyKernel/KMemory.ml:67: stack: insert calls itself, not a tail call, over a list
+tiny/TinyKernel/KFS.ml:298: overflow: in KFS.fs_write_in, off + len compared, both the user's: past 2^30 the sum is negative
+tiny/TinyKernel/KGraphics.ml:190: stack: KGraphics.insert calls itself, not a tail call, over a list
+tiny/TinyKernel/KGraphics.ml:217: stack: edges calls itself, not a tail call, over a list
+tiny/TinyKernel/KGraphics.ml:258: stack: take calls itself, not a tail call, over a list
+tiny/TinyKernel/KGraphics.ml:267: stack: put calls itself, not a tail call, over a list
+tiny/TinyKernel/KGraphics.ml:519: layout: in the column of the if's branch above, not in it: run whatever the test
+tiny/TinyKernel/KGraphics.ml:618: overflow: in next, i + size compared, both the user's: past 2^30 the sum is negative
+tiny/TinyKernel/KIO.ml:254: overflow: in KIO.write, at + n compared, both the user's: past 2^30 the sum is negative
+tiny/TinyKernel/KMemory.ml: rule: KMemory.k_copy, an external of raw memory outside KRaw and KMachine
+tiny/TinyKernel/KMemory.ml: rule: KMemory.k_zero, an external of raw memory outside KRaw and KMachine
+tiny/TinyKernel/KMemory.ml: rule: KMemory.peek, an external of raw memory outside KRaw and KMachine
+tiny/TinyKernel/KMemory.ml: rule: KMemory.poke, an external of raw memory outside KRaw and KMachine
+tiny/TinyKernel/KMemory.ml:69: stack: insert calls itself, not a tail call, over a list
 tiny/TinyKernel/KRaw.ml: link: two units KRaw, tiny/TinyKernel/KRaw.ml and tiny/TinyKernel/host/KRaw.ml: which one is linked the build's
 tiny/TinyKernel/fonts/Mkfont.ml:370: evalorder: operands at 370:15 and 370:40, both with an effect: their order the compiler's
 tiny/TinyKernel/fonts/Mkfont.ml:370: evalorder: operands at 370:40 and 371:15, both with an effect: their order the compiler's

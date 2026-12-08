@@ -157,7 +157,11 @@ let rule_files (f : F.t) ~(c : bool) ~(ml : bool) : string list =
  * program's own units, from the tree's top down to the unit's
  * (kernels/9pi/kernel.dl for kernels/9pi/files/Dev.ml), loaded once;
  * a program with none, no table: kernel.dl's rules say nothing
- * (docs/plans/done/plan_kernel_analyses.md) *)
+ * (docs/plans/done/plan_kernel_analyses.md). And a program's own rules,
+ * each analyze.dl found the same way, over the same facts: what its
+ * rule_broken(Where, Why) holds is reported by -bugs, a rule only this
+ * program keeps (tiny/TinyKernel/analyze.dl: no external of the
+ * machine's memory outside KRaw and KMachine) *)
 let kernel_tables (caps : < F.caps; .. >) (p : D.t) (lib : string) : unit =
   let top = Filename.dirname lib in
   let dirs =
@@ -168,11 +172,14 @@ let kernel_tables (caps : < F.caps; .. >) (p : D.t) (lib : string) : unit =
       Ml_front.files [] in
   List.iter
     (fun (d : string) ->
-      let table = Filename.concat (Filename.concat top d) "kernel.dl" in
-      if CapSys.file_exists caps table then begin
-        Logs.info (fun m -> m "a kernel's table: %s" table);
-        D.load p ~from:table (FS.read caps (Fpath.v table))
-      end)
+      List.iter
+        (fun (name : string) ->
+          let table = Filename.concat (Filename.concat top d) name in
+          if CapSys.file_exists caps table then begin
+            Logs.info (fun m -> m "a program's own file: %s" table);
+            D.load p ~from:table (FS.read caps (Fpath.v table))
+          end)
+        [ "kernel.dl"; "analyze.dl" ])
     (List.sort_uniq compare dirs)
 
 (* the program's own files in SSA form, their calls named as

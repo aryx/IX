@@ -448,6 +448,30 @@ not match" until it built. What it shows: `disk` is the boot's alone
 (KFS holds a closure), `random` KCalls's alone, `mouse` KScheduler's
 and KDevices's init; KCalls's `call` holds all but `mouse`.
 
+**A program's own rules: no external of raw memory (2026-12-08).**
+Caps cannot stop a module from declaring its own `external peek`
+(KMemory did: `peek`, `poke`, `k_copy`, `k_zero`). The author: "we
+should forbid external decl for peek; I wonder if we could make it
+possible for mini-analyze to also take adhoc set of rules written in
+datalog that some program can write". mini-analyze -bugs already
+loaded a kernel.dl table from a program's directories; it now loads an
+analyze.dl there too, a program's own rules over the same facts, and
+reports what its `rule_broken(Where, Why)` holds as `rule:`.
+tiny/TinyKernel/analyze.dl says: an `external_prim` of a raw primitive
+(peek, poke, peekb, pokeb, k_string, k_blit, k_copy, k_zero, the rows
+and glyphs) only in KRaw and KMachine. Its four reports on KMemory are
+recorded (bugs_tiny.txt) until the next step, the regions' areas,
+removes KMemory's externals. A toy test, analyzers/tests/bugs/own_rule/.
+
+**Next: regions as areas, no `raw` cap.** The author would rather no
+module keep a cap in a ref. So, as a device's type says its cap, a
+region's does: KMachine makes them, `type 'c area`, `fs_area : <
+Kcap.fs; .. > area`, screen, ring, trapframes, user, net, mailbox, the
+image; KRaw's and KMachine's accesses take `'c -> 'c area -> ...`. The
+right to poke a region is its cap, which its owner's functions already
+take: no mega cap, and KFS cannot poke the screen. Optionally the
+address checked within the area.
+
 ## What it does not do
 
 - **How a part fails**: a driver may still raise, loop, take all the

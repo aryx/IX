@@ -1,0 +1,2 @@
+bug? analyzers/tests/bugs/own_rule/Before.ml: rule: Before.peek, an external of raw memory outside After
+1 bugs? (rule 1)

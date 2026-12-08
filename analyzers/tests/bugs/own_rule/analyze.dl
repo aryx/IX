@@ -1,0 +1,6 @@
+% The program's own rule, as tiny/TinyKernel/analyze.dl's: an external
+% of raw memory in After alone.
+raw_prim('peek').
+may_declare_raw('After.peek').
+rule_broken(F, 'an external of raw memory outside After') :-
+  external_prim(F, P), raw_prim(P), \+ may_declare_raw(F).

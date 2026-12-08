@@ -470,13 +470,35 @@ let bugs_report (caps : < Cap.stdout; .. >) (p : D.t) : string list =
   let order = List.sort_uniq compare order in
   let sharing = List.sort_uniq compare sharing in
   let race = List.sort_uniq compare race and wait = List.sort_uniq compare wait in
+  (* a program's own rule broken (its analyze.dl's rule_broken): where,
+   * a global (its unit's file) or a site, and why, the rule's words *)
+  let rule =
+    List.filter_map
+      (fun (t : string array) ->
+        let w = t.(0) in
+        let u =
+          match String.index_opt w ':', String.index_opt w '.' with
+          | Some _, _ -> unit_of w
+          | None, Some i -> String.sub w 0 i
+          | None, None -> w in
+        if not (Hashtbl.mem Ml_front.own u) then None
+        else if String.contains w ':' then
+          Some (Printf.sprintf "%s: rule: %s" (site w) t.(1))
+        else
+          let file =
+            match Hashtbl.find_opt Ml_front.files u with
+            | Some f -> f
+            | None -> u ^ ".ml" in
+          Some (Printf.sprintf "%s: rule: %s, %s" file w t.(1)))
+      (tuples "rule_broken" 2) in
+  let rule = List.sort_uniq compare rule in
   (* (what an [@@allow] accepts left out, of the counts too) *)
   let kept = List.filter (fun b -> not (Allowed.allowed_line "bugs" b)) in
   let all =
     List.sort_uniq compare
       (kept (physeq @ stack @ swallowed @ crash @ int31 @ order @ sharing @ init
              @ link @ race @ wait @ leak @ unused @ layout @ unordered
-             @ overflow @ unchecked @ unguarded @ asleep @ locked)) in
+             @ overflow @ unchecked @ unguarded @ asleep @ locked @ rule)) in
   List.iter (fun b -> Console.print caps ("bug? " ^ b ^ "\n")) all;
   (* (the analyses that report, by their number: within 80 columns) *)
   let counts =
@@ -490,7 +512,8 @@ let bugs_report (caps : < Cap.stdout; .. >) (p : D.t) : string list =
         ("wait", wait); ("leak", leak); ("unused", unused);
         ("layout", layout); ("evalorder", unordered);
         ("overflow", overflow); ("unchecked", unchecked);
-        ("unguarded", unguarded); ("asleep", asleep); ("locked", locked) ]
+        ("unguarded", unguarded); ("asleep", asleep); ("locked", locked);
+        ("rule", rule) ]
   in
   Console.print caps
     (Printf.sprintf "%d bugs?%s\n" (List.length all)

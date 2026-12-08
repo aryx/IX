@@ -23,6 +23,8 @@
  *        CLI.ml:33, not when CLI.ml:32 raises End_of_file
  *   bug? List.ml:8: evalorder: operands at 8:14 and 8:20, both with an
  *        effect: their order the compiler's
+ *   bug? KMemory.ml: rule: KMemory.peek, an external of raw memory
+ *        outside KRaw and KMachine
  *
  * physeq (analyzers/datalog/bugs/physeq.dl): == or != with a side made in
  * the comparison itself, or comparing a value kept with one changed in
@@ -55,8 +57,10 @@
  * the column of an if's branch above, not in it (b9fea684's else).
  * evalorder (bugs/evalorder.dl): two operands with an effect, whose
  * order the compiler chooses (56934c32's f a @ concat_map f l), a line
- * an expression. Only the program's own units, and code that is
- * reached. *)
+ * an expression. rule: a program's own rule broken, what its
+ * analyze.dl's rule_broken(Where, Why) holds, Where a global or a site
+ * (tiny/TinyKernel/analyze.dl). Only the program's own units, and code
+ * that is reached. *)
 
 (* the report, on the facts and the rules' answers, printed; its lines,
  * without the count after them (-summary's said facts) *)

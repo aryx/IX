@@ -28,7 +28,7 @@
  *)
 
 (* The calls that reach a device (the console, the network, the cores'
- * interrupt, the date, the halt) take the caps, Kcap.device; those
+ * interrupt, the date, the halt) take the caps, those
  * that read or write a process's memory (its arguments, a buffer, a
  * program loaded) Kcap.user. *)
 
@@ -36,7 +36,7 @@
  * keeps status for its parent (or frees its slot). The end of the first
  * process is the end of the machine. *)
 val exit_proc :
-  < Kcap.device; Kcap.user; Kcap.trapframes; Kcap.fs; .. > -> KProcs.proc ->
+  < Kcap.switch; Kcap.user; Kcap.trapframes; Kcap.fs; .. > -> KProcs.proc ->
   int -> unit
 
 (* [load_prog caps p node argv] places argv where start.s expects it. It fails
@@ -49,13 +49,14 @@ val load_prog :
 
 (* What kill(pid) does: the process ends as on a fault, with status -1. *)
 val kill :
-  < Kcap.device; Kcap.user; Kcap.trapframes; Kcap.fs; .. > -> KProcs.proc ->
+  < Kcap.switch; Kcap.user; Kcap.trapframes; Kcap.fs; .. > -> KProcs.proc ->
   unit
 
 (* [call caps p n] runs system call n. A tracer that asked to stop at calls is
  * told before and after. *)
 val call :
-  < Kcap.device; Kcap.user; Kcap.trapframes; Kcap.fs; Kcap.screen; Kcap.sound;
+  < Kcap.switch; Kcap.console; Kcap.network; Kcap.speaker; Kcap.clock;
+    Kcap.random; Kcap.user; Kcap.trapframes; Kcap.fs; Kcap.screen; Kcap.sound;
     .. > ->
   KProcs.proc -> int -> unit
 

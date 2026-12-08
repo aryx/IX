@@ -50,7 +50,7 @@ external poke : int -> int -> unit = "poke"
 external k_string : int -> int -> string = "k_string"
 external k_blit : string -> int -> int -> int -> unit = "k_blit"
 (* [k_console caps a n] writes memory's n bytes at a on the console *)
-val k_console : < Kcap.device; .. > -> int -> int -> unit
+val k_console : < Kcap.console; .. > -> int -> int -> unit
 external k_font : unit -> int = "k_font"
 external k_font_size : unit -> int = "k_font_size"
 
@@ -60,26 +60,28 @@ val frame : int -> int
 
 (* The devices, a word each or several: [dev_get caps d off] reads d's
  * word at the byte offset off, [dev_set caps d off v] writes it. A
- * device is not an address: peek cons_in does not type. date_dev holds
- * the date at boot. net_buf, where a packet is, and ring_at, the
- * speaker's ring, are memory. *)
-type dev
-val dev_get : < Kcap.device; .. > -> dev -> int -> int
-val dev_set : < Kcap.device; .. > -> dev -> int -> int -> unit
-val cons_in : dev
-val mouse_dev : dev
-val net_dev : dev
+ * device is not an address: peek cons_in does not type. Its type says
+ * the cap it needs, 'c in 'c dev, which the caps given must have:
+ * dev_get caps net_dev 4 is typed only if caps has Kcap.network.
+ * date_dev holds the date at boot. net_buf, where a packet is, and
+ * ring_at, the speaker's ring, are memory. *)
+type 'c dev
+val dev_get : 'c -> 'c dev -> int -> int
+val dev_set : 'c -> 'c dev -> int -> int -> unit
+val cons_in : < Kcap.console; .. > dev
+val mouse_dev : < Kcap.mouse; .. > dev
+val net_dev : < Kcap.network; .. > dev
 val net_buf : int
-val speaker_dev : dev
+val speaker_dev : < Kcap.speaker; .. > dev
 val ring_at : int
-val disk_dev : dev
-val disk2_dev : dev
-val date_dev : dev
-val seed_dev : dev
+val disk_dev : < Kcap.disk; .. > dev
+val disk2_dev : < Kcap.disk; .. > dev
+val date_dev : < Kcap.clock; .. > dev
+val seed_dev : < Kcap.random; .. > dev
 
 (* The cores (plan_tiny_multicore.md); ipi_dev interrupts another core. *)
 val cores : int
-val ipi_dev : dev
+val ipi_dev : < Kcap.switch; .. > dev
 val mailbox : int -> int
 
 (* Chooses which interrupts are taken; with several cores, ipi is
@@ -96,6 +98,7 @@ val cause_code : cause -> int
  * instructions. *)
 val tick : int
 
-(* [halt status] commits the disk's changes, then stops the machine. *)
-val puts : < Kcap.device; .. > -> string -> unit
-val halt : < Kcap.device; Kcap.fs; .. > -> int -> unit
+(* [puts caps s] writes s on the console. [halt caps status] commits
+ * the disks' changes, then stops the machine. *)
+val puts : < Kcap.console; .. > -> string -> unit
+val halt : < Kcap.switch; Kcap.fs; .. > -> int -> unit

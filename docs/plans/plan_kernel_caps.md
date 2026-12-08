@@ -434,6 +434,20 @@ also if frames is an intuitive name for the reader", and `registers`
 was "vague". A process's user registers saved at a trap are xv6's
 struct trapframe; KMemory's frames are pages, another thing.
 
+**`device` split (2026-12-08).** "let's split device": a cap per
+device, named by what is reached as xix's are: `console`, `mouse`,
+`network`, `disk`, `speaker`, `clock`, `random`; the interrupt between
+cores and the halt go to `switch` (running the machine). A device's
+type says its cap, a phantom: `type 'c dev` in KMachine.mli, `net_dev
+: < Kcap.network; .. > dev`, `dev_get : 'c -> 'c dev -> int -> int`,
+so `dev_get caps net_dev 4` types only if caps has `network`, and a
+dev is still an int at run time (tiny-ml and mini-ml read the
+parameter and forget the object). The .mli's types came from OCaml's
+inference, each one's first object rewritten from dune's "Values do
+not match" until it built. What it shows: `disk` is the boot's alone
+(KFS holds a closure), `random` KCalls's alone, `mouse` KScheduler's
+and KDevices's init; KCalls's `call` holds all but `mouse`.
+
 ## What it does not do
 
 - **How a part fails**: a driver may still raise, loop, take all the

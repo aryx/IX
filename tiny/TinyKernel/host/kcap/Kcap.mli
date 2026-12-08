@@ -10,10 +10,20 @@
  * in main, once, which the boot (TinyKernel.ml) is given and hands
  * down to each module what it needs:
  * - switch: running a process (KMachine.k_run(), k_step(), k_tval()),
- *   the timer, the interrupts taken: KScheduler and the boot;
- * - device: a device's words (KMachine.dev_get(), dev_set()), the
- *   console, the halt: KDevices, KCalls, KIO, KScheduler and the boot.
- *   KFS holds none: it is given the disk's operation, a closure;
+ *   the timer, the interrupts taken and those between cores
+ *   (KMachine.ipi_dev), the machine's halt: KScheduler, KCalls and the
+ *   boot.
+ * A device's words (KMachine.dev_get(), dev_set()) need the cap its
+ * type says, < Kcap.network; .. > dev for net_dev:
+ * - console: the keys typed, the text written (KMachine.puts(),
+ *   k_console()): KScheduler, KIO, the boot;
+ * - mouse: where it is, and its look: KScheduler, KDevices's init;
+ * - network: the packets' device: KIO, KCalls, KScheduler;
+ * - disk: the two disks' words, the boot's alone: KFS is given their
+ *   operation, a closure, and needs no cap of a device;
+ * - speaker: the samples played: KDevices, the boot;
+ * - clock: the date at boot (KDevices.date()): KCalls, KIO by it;
+ * - random: the machine's seed for the programs: KCalls.
  * - user: a process's memory, its bytes read and written
  *   (KProcs.user(), ustr(), KMemory.mem_fetch(), mem_store()...):
  *   KCalls, KIO, KScheduler and the boot.
@@ -58,7 +68,13 @@
  * goes with a path. *)
 
 type switch_power
-type device_power
+type console_power
+type mouse_power
+type network_power
+type disk_power
+type speaker_power
+type clock_power
+type random_power
 type user_power
 type trapframes_power
 type fs_power
@@ -66,7 +82,13 @@ type screen_power
 type sound_power
 
 type switch = < switch : switch_power >
-type device = < device : device_power >
+type console = < console : console_power >
+type mouse = < mouse : mouse_power >
+type network = < network : network_power >
+type disk = < disk : disk_power >
+type speaker = < speaker : speaker_power >
+type clock = < clock : clock_power >
+type random = < random : random_power >
 type user = < user : user_power >
 type trapframes = < trapframes : trapframes_power >
 type fs = < fs : fs_power >
@@ -75,6 +97,8 @@ type sound = < sound : sound_power >
 
 (* [main f] calls f with all the caps; a second call fails *)
 (* all the caps, the boot's, the scheduler's *)
-type all = < switch; device; user; trapframes; fs; screen; sound >
+type all =
+  < switch; console; mouse; network; disk; speaker; clock; random; user;
+    trapframes; fs; screen; sound >
 
 val main : (all -> 'a) -> 'a

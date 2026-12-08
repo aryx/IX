@@ -41,8 +41,8 @@ val read : < Kcap.fs; .. > -> KFiles.file -> int -> int -> int option
 
 (* [net_command caps n cmd] gives the network device a command on n
  * bytes in the buffer: cmd 1 sends them, and cmd 2 takes them. *)
-val net_command : < Kcap.device; .. > -> int -> int -> unit
-val net_send : < Kcap.device; .. > -> string -> unit
+val net_command : < Kcap.network; .. > -> int -> int -> unit
+val net_send : < Kcap.network; .. > -> string -> unit
 
 (* [pause p line] stops p and sends line to its tracer; [stop p why]
  * also gives p's pc. *)
@@ -54,8 +54,8 @@ val stop : < Kcap.trapframes; .. > -> KProcs.proc -> string -> unit
  * console, a packet and the speaker are devices, a trace's command
  * reads and writes the traced process's memory. *)
 val write :
-  < Kcap.device; Kcap.user; Kcap.trapframes; Kcap.fs; Kcap.screen; Kcap.sound;
-    .. > ->
+  < Kcap.console; Kcap.network; Kcap.speaker; Kcap.clock; Kcap.user;
+    Kcap.trapframes; Kcap.fs; Kcap.screen; Kcap.sound; .. > ->
   KFiles.file -> int -> int -> int option
 
 (* [readable f] says whether a read of the file would not wait. *)

@@ -30,7 +30,7 @@
 (* [init caps], at boot, gives the mouse's look a program asks for
  * (KGraphics.cursor_hook) to the machine's mouse word, and makes the
  * font's image, a mask, which [font] then gives. *)
-val init : < Kcap.device; Kcap.screen; .. > -> unit
+val init : < Kcap.mouse; Kcap.screen; .. > -> unit
 val screen : KGraphics.image
 val font : unit -> KGraphics.image
 
@@ -42,7 +42,7 @@ val mouse : KFiles.box
  * date plus the seconds since. [alarm] is the earliest tick a waiting
  * process asked for (0 for none). [counted] is the time of the last tick. *)
 val ticks : int ref
-val date : < Kcap.device; .. > -> int
+val date : < Kcap.clock; .. > -> int
 val alarm : int ref
 val counted : int ref
 
@@ -50,11 +50,11 @@ val counted : int ref
  * speaker after a silence. *)
 val ring : int
 val lead : int
-val played : < Kcap.device; .. > -> int
+val played : < Kcap.speaker; .. > -> int
 
 (* [speak caps v sounds] mixes sounds after v's last one and returns 0 if
  * they fit within a second ahead of the speaker. Otherwise it returns
  * the samples missing, and the write waits for the speaker to play them. *)
 val speak :
-  < Kcap.device; Kcap.sound; .. > -> KFiles.voice -> KAudio.sound list ->
+  < Kcap.speaker; Kcap.sound; .. > -> KFiles.voice -> KAudio.sound list ->
   int

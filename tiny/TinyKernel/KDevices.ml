@@ -26,7 +26,7 @@ let made_font : KGraphics.image option ref = ref None
 let font () = Option.get !made_font
 (* the mouse's look a program asks for (www, over a link) is written to
  * the machine's mouse word, which the host shows *)
-let init (caps : < Kcap.device; Kcap.screen; .. >) =
+let init (caps : < Kcap.mouse; Kcap.screen; .. >) =
   KGraphics.cursor_hook :=
     (fun kind -> KMachine.dev_set caps KMachine.mouse_dev 0 kind);
   KGraphics.arena 0xd00000 0x200000;

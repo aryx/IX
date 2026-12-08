@@ -34,6 +34,8 @@ T=$ROOT/micro/trial
 $TML -L $W/lib -o $W/trial.o $T/Mem.ml $T/Cap.ml $T/Device.ml $T/Heap.ml \
   $T/Disk.ml $T/Env.ml $T/Files.ml $T/Texts.ml $T/Viewers.ml $T/Edit.ml \
   $T/Trial_test.ml
+# The compiler without its drivers: MicroML is the host's, and Self
+# reads the console by read_line, which TinyLibCore does not have.
 C=$ROOT/micro/compiler
 $TML -L $W/lib -o $W/compiler.o $ROOT/micro/machine/Opcode.ml $C/Lexer.ml \
   $C/Tree.ml $C/Parser.ml $C/Types.ml $C/Compile.ml

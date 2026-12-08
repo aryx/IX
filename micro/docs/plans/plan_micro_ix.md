@@ -29,7 +29,7 @@ smaller than t-IX: **about 7,300 lines, comments included, or about
 5,100 lines of code**. It is written in **u-ML, a subset of OCaml**,
 so that whoever reads t-IX reads u-IX.
 
-**Status: stages 1 to 3 done, stopped by the budget's rule**
+**Status: stages 1 to 3 done, stage 4 under way**
 (2026-12-08). The author's decisions are in "Decisions" at the end.
 `micro/README.md` and `micro/docs/layers.md` are written. Stage 1's
 trial is done (`micro/trial/`): it does not reopen the language, and
@@ -44,8 +44,13 @@ the trial, with the library `micro/lib/`; they run on
 `micro-machine` with OCaml's outputs, and `micro/tests/errors/` holds
 what it must refuse. But it is 2,489 lines for a budget of 1,700,
 46% over, and its parser is not the PEG library of decision 3.
-The rule for the budget stops the work here: "After stage 3: the
-compiler's size" below is the decision to take before stage 4. The
+The rule for the budget stopped the work there, and the author
+accepted the size (decision 9): stage 4 is under way. micro-ml compiles
+itself on micro-machine to the same image as on the host
+(`micro/tests/self.sh`, notes section 10), in a heap that never frees;
+the collector, the loader and the boot are next. That check takes 36 s,
+too long for `make test` (stage 4's goal is a test under a minute), so
+it is in `make test-long` until micro-ml runs faster on its machine. The
 line counts of t-IX are `make loc` in tiny/ on 2026-12-08. The
 budgets are estimates until a stage measures them.
 
@@ -359,10 +364,28 @@ The choices, each with what it saves:
    known: a Pratt loop for expressions, and the grammar cut to
    language.md's. Perhaps −150, not measured.
 
-My recommendation is 1 with 4 later: the checker is what makes u-ML
+The author chose 1 (below, decision 9). My recommendation was 1 with
+4 later: the checker is what makes u-ML
 ML (and gave a 3x speedup on the corpus's loops, its comparisons of
 ints being instructions), and the language left out in 2 saves little
 for what it costs the reader.
+
+## Candidate cuts
+
+What could go if the whole of u-IX ends over 7,300. Each comes with
+its estimated lines and, at the end of stage 7, how often u-IX uses
+it, counted by a script; the author decides then, with the full view
+(decision 10). Kept up to date as the stages go:
+
+| candidate | lines saved | what it costs |
+|---|---:|---|
+| `for` and `while` | about 60 | recursion instead; but the collector loops with `while` over toplevel refs, the one way that does not allocate (stage 4) |
+| `{ r with ... }` | about 30 | records written out |
+| guards, `when` | about 25 | an `if` in the case |
+| string patterns | about 15 | `if s = "..."` chains |
+| `let rec ... and` | about 20 | mutual recursion through a ref |
+| the `.mli` files | about 200 | the `val` lines repeat the `.ml`'s signatures; the headers would move to the `.ml`; no abstract types, so `Cap` protects nothing |
+| micro-ml's type checker | about 600 | option 3 above |
 
 ## What u-IX taught
 
@@ -408,3 +431,23 @@ there to make our life easier".
    every toplevel definition and the other restrictions of
    `micro/docs/notes/notes_language_choice.md`, section 6. Stage 1's
    trial can reopen it.
+
+The author, after stage 3: "let's keep it at 2500 LOC and revisit
+later; let's move forward on the other parts."
+
+9. micro-ml stays at about 2,500 lines, its recursive descent parser
+   included, and stage 4 starts; option 4 of "After stage 3: the
+   compiler's size" may come back later. Decision 3 holds for the
+   other grammars, not for u-ML's (`notes_language_choice.md`,
+   section 9).
+
+The author, on cutting now or later: "maybe we should first move
+forward with the current set of features and drop things only later
+when we have the full view of the full micro-IX ?", then: "yes list
+the candidates cuts as we go. Let's move forward".
+
+10. No cut before the end of stage 7: "Candidate cuts" lists each
+    candidate as the stages go, and the decision is taken with the
+    whole system's count. The `.mli` files stay meanwhile, checked by
+    OCaml on the host; whether micro-ml checks them is decided at the
+    end of stage 4, before the drivers rely on `Cap`.

@@ -310,3 +310,34 @@ showed at once:
 The size is the finding that stops stage 3: micro-ml is 2,489 lines
 for 1,700 budgeted (the plan, "After stage 3: the compiler's size").
 
+## 10. What self-hosting found (stage 4, 2026-12-08)
+
+micro-ml compiles itself on micro-machine: the host's micro-ml
+compiles the compiler with `compiler/Self.ml` as its main (the files
+come on the console's input), and that image, run on micro-machine,
+compiles the same sources to the same bytes (`micro/tests/self.sh`):
+the fixpoint, since that image would make itself again. That was done before the collector: 17 s a
+compilation, in a heap of 512 MiB that never frees.
+
+What it took was small, and each was a gap between OCaml on the host
+and u-ML on its machine:
+- **31-bit ints hold no 32-bit word.** The image is words of 32
+  bits; on the host micro-ml builds them as OCaml ints of 63, but on
+  micro-machine its ints have 31. The word of `max_int` (2n+1) and
+  four bytes of a string packed in a word both need 32, so the first
+  self-compiled image differed from the host's in its bit 31.
+  Compile now keeps an int and a string's bytes as such (`Int`,
+  `Chars`) and assemble() writes them byte by byte, as the trial
+  foresaw for the loader (section 8).
+- **The names of the files are in the image**, in `Match_failure`:
+  both compilers must be given the same paths.
+- **The library lacked three functions** (`List.iter2`, `map2`,
+  `mem_assoc`) and `read_line`; `if` after `@` needed parentheses,
+  u-ML's grammar taking `if` only where an expression starts.
+- **An exception may carry several arguments** now: `Lexer.Error of
+  string * int * string` was refused, and allowing it removed the
+  check (an exception is its identity then its arguments, as a
+  constructor's block).
+
+tiny-ml does not compile Self.ml: TinyLibCore has no `read_line`.
+

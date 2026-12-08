@@ -19,7 +19,9 @@
  * - a primitive (an external) is its instructions, inline.
  *)
 
-type operand = Num of int | Lab of string
+(* A word: a number, an int (its word 2n+1), up to four bytes of a
+ * string, a label's address. *)
+type operand = Num of int | Int of int | Chars of string | Lab of string
 
 type item =
   | Label of string
@@ -39,8 +41,8 @@ val compile_module : state -> string -> string -> Tree.item list -> unit
 (* The whole program's items: its code (main first), then its data. *)
 val finish : state -> item list
 
-(* The image's words, micro/docs/machine.md's. *)
-val assemble : item list -> int list
+(* The image's bytes, micro/docs/machine.md's words. *)
+val assemble : item list -> string
 
 (* The items as micro-machine's text. *)
 val text : item list -> string

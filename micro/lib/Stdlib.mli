@@ -3,12 +3,24 @@
  * names and types as OCaml's Stdlib, so that a u-ML program runs the
  * same under OCaml.
  *
- * Most operators are the machine's instructions, declared by external
- * (Compile.prim() knows their names). The comparisons are not: = and <
- * are compare's, which walks two values as OCaml's does (the ints
- * first, then the blocks by tag, size and fields, the strings by their
- * bytes). So an int's comparison is a call; once micro-ml has types,
- * it compiles that one to an instruction.
+ * Most operators are the machine's instructions, declared by external.
+ * u-IX has one language, and an external brings in no code from
+ * another one: there is no C under u-ML and no runtime written apart.
+ * The string after = names an instruction of micro-machine
+ * (docs/machine.md), and Compile.prim() turns a call into that
+ * instruction, inline: "add" is ADD, "field0" is FIELD 0, "io" is the
+ * IO to the devices. Below the instructions there is only the machine,
+ * which micro-machine emulates on the host as TinyMachine does t-IX's
+ * CPU. OCaml reads these declarations too, but only to type-check this
+ * library (ocaml_check.sh): it never links them, "add" being no C
+ * symbol. An external used without all its arguments, (+) given to
+ * List.fold_left, becomes a small function around the instruction.
+ *
+ * The comparisons are not instructions: = and < are compare's, which
+ * walks two values as OCaml's does (the ints first, then the blocks by
+ * tag, size and fields, the strings by their bytes). When the checker
+ * finds that both sides are ints, chars or bools, it calls the ==, !=,
+ * lt_, gt_, le_ or ge_ below instead, which are instructions.
  *
  * The names ending in _ are the library's own: the machine's ops on
  * any value (a field, a tag, a byte), for String, Bytes, Array and the
@@ -23,6 +35,7 @@ exception Invalid_argument of string
 exception Exit
 exception Division_by_zero
 exception Match_failure of (string * int * int)
+exception End_of_file
 
 external ( + ) : int -> int -> int = "add"
 external ( - ) : int -> int -> int = "sub"
@@ -96,6 +109,9 @@ val print_string : string -> unit
 val print_int : int -> unit
 val print_newline : unit -> unit
 val print_endline : string -> unit
+
+(* A line of the input, without its newline; End_of_file at its end. *)
+val read_line : unit -> string
 
 (* exit n: the machine stops, its status n. *)
 val exit : int -> 'a

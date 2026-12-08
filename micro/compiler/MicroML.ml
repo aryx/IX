@@ -22,14 +22,9 @@ let read_file (file : string) : string =
 let module_name (file : string) : string =
   String.capitalize_ascii (Filename.remove_extension (Filename.basename file))
 
-let write_image (file : string) (words : int list) : unit =
+let write_image (file : string) (image : string) : unit =
   let oc = open_out_bin file in
-  List.iter
-    (fun w ->
-      for k = 0 to 3 do
-        output_char oc (Char.chr ((w lsr (8 * k)) land 0xff))
-      done)
-    words;
+  output_string oc image;
   close_out oc
 
 let () =

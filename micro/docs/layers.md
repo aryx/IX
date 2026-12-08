@@ -198,7 +198,15 @@ section 9).
 on ints are one instruction; without them, a call to the polymorphic
 `compare`. On the corpus's loops that is 3x.
 
+**A compiler compiling itself finds what its machine is**
+(stage 4). micro-ml was written and tested on the host, where OCaml's
+ints have 63 bits; on micro-machine they have 31, and the first image
+it made of itself differed from the host's in bit 31 of its large
+ints and of its strings' bytes. t-IX met the same in tiny-ml (an int beyond 31 bits refused):
+self-hosting is the test that the language a compiler is written in
+is the one it compiles, not the host's.
+
 **To take back into t-IX:** `type t = bytes` in TinyLibCore's Bytes
 (tiny-ml refuses `Bytes.t`), and the stdlib names tiny-ml lacks that
 u-ML's code reached for (`List.split`, `Bytes.fill`,
-`Array.fold_left`).
+`Array.fold_left`, `read_line`).

@@ -14,8 +14,11 @@ exception Invalid_argument of string
 exception Exit
 exception Division_by_zero
 exception Match_failure of (string * int * int)
+exception End_of_file
 
-(* The machine's instructions, by the names Compile knows. *)
+(* The machine's instructions, by the names Compile.prim() knows: each
+ * call becomes the instruction itself (Stdlib.mli says why there is no
+ * other language under these). *)
 external ( + ) : int -> int -> int = "add"
 external ( - ) : int -> int -> int = "sub"
 external ( * ) : int -> int -> int = "mul"
@@ -167,5 +170,19 @@ let print_string (s : string) : unit =
 let print_int (n : int) : unit = print_string (string_of_int n)
 let print_newline () : unit = print_char '\n'
 let print_endline (s : string) : unit = print_string s; print_newline ()
+
+(* A line's bytes, the last first, until a newline or the input's end. *)
+let rec read_bytes_ (acc : int list) (n : int) : int list * int =
+  let c = io_ 0 2 0 0 in
+  if c == 10 || c == -1 then (acc, n) else read_bytes_ (c :: acc) (n + 1)
+
+let rec fill_ (s : string) (i : int) (cs : int list) : string =
+  match cs with [] -> s | c :: rest -> set_byte_ s i c; fill_ s (i - 1) rest
+
+let read_line () : string =
+  let c = io_ 0 2 0 0 in
+  if c == -1 then raise End_of_file;
+  let cs, n = if c == 10 then ([], 0) else read_bytes_ [ c ] 1 in
+  fill_ (make_string_ n) (n - 1) cs
 
 let exit (n : int) : 'a = magic_ (io_ 0 0 n 0)

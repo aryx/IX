@@ -59,6 +59,20 @@ let rec filteri_from (p : int -> 'a -> bool) (i : int) (l : 'a list) : 'a list =
 
 let filteri (p : int -> 'a -> bool) (l : 'a list) : 'a list = filteri_from p 0 l
 
+let rec iter2 (f : 'a -> 'b -> unit) (a : 'a list) (b : 'b list) : unit =
+  match (a, b) with
+  | [], [] -> ()
+  | x :: ra, y :: rb -> f x y; iter2 f ra rb
+  | _ -> invalid_arg "List.iter2"
+
+let rec map2 (f : 'a -> 'b -> 'c) (a : 'a list) (b : 'b list) : 'c list =
+  match (a, b) with
+  | [], [] -> []
+  | x :: ra, y :: rb ->
+      let z = f x y in
+      z :: map2 f ra rb
+  | _ -> invalid_arg "List.map2"
+
 let rec exists (p : 'a -> bool) (l : 'a list) : bool =
   match l with [] -> false | x :: rest -> p x || exists p rest
 
@@ -72,6 +86,9 @@ let rec assoc (x : 'a) (l : ('a * 'b) list) : 'b =
   match l with
   | [] -> raise Not_found
   | (k, v) :: rest -> if k = x then v else assoc x rest
+
+let rec mem_assoc (x : 'a) (l : ('a * 'b) list) : bool =
+  match l with [] -> false | (k, _) :: rest -> k = x || mem_assoc x rest
 
 let rec remove_assoc (x : 'a) (l : ('a * 'b) list) : ('a * 'b) list =
   match l with

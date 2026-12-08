@@ -8,7 +8,12 @@
 (* What is emitted *)
 (*****************************************************************************)
 
-type operand = Num of int | Lab of string
+(* A word of the image: a number, an int (its word is 2n+1), up to four
+ * bytes of a string, or a label's address. The int and the bytes are
+ * kept apart from Num because on micro-machine micro-ml's own ints have
+ * 31 bits: 2n+1 or four bytes may need 32, so they are written to the
+ * image byte by byte (assemble()). *)
+type operand = Num of int | Int of int | Chars of string | Lab of string
 
 type item =
   | Label of string
@@ -53,6 +58,9 @@ let error (st : state) (msg : string) : 'a = raise (Error (st.file, msg))
 let emit (st : state) (op : Opcode.t) (x : int) : unit =
   st.code <- Ins (op, Num x) :: st.code
 
+let emit_int (st : state) (op : Opcode.t) (n : int) : unit =
+  st.code <- Ins (op, Int n) :: st.code
+
 let emit_lab (st : state) (op : Opcode.t) (l : string) : unit =
   st.code <- Ins (op, Lab l) :: st.code
 
@@ -62,7 +70,6 @@ let new_label (st : state) : string =
   st.nlabel <- st.nlabel + 1;
   "L" ^ string_of_int st.nlabel
 
-let int_word (n : int) : int = (2 * n) + 1
 let unit_word : int = 1
 
 let push (env : env) : env = { env with depth = env.depth + 1 }
@@ -83,15 +90,11 @@ let block (st : state) (tag : int) (words : operand list) : string =
 
 let string_words (s : string) : operand list =
   let n = String.length s in
-  let byte (i : int) : int = if i < n then Char.code s.[i] else 0 in
   let rec words (i : int) : operand list =
     if i >= n then []
-    else
-      Num (byte i + (byte (i + 1) * 256) + (byte (i + 2) * 65536)
-           + (byte (i + 3) * 16777216))
-      :: words (i + 4)
+    else Chars (String.sub s i (min 4 (n - i))) :: words (i + 4)
   in
-  Num (int_word n) :: words 0
+  Int n :: words 0
 
 let string_block (st : state) (s : string) : string =
   block st 252 (string_words s)
@@ -193,8 +196,8 @@ let rec test (st : state) (p : Tree.pat) (a : access) (fail : string) : unit =
   match p with
   | Tree.Pany | Tree.Pvar _ -> ()
   | Tree.Ptyped (p, _) -> test st p a fail
-  | Tree.Pint n -> compare_to st a (int_word n) fail
-  | Tree.Pchar n -> compare_to st a (int_word n) fail
+  | Tree.Pint n -> compare_to st a n fail
+  | Tree.Pchar n -> compare_to st a n fail
   | Tree.Pstring s ->
       emit_lab st Opcode.Const (string_block st s);
       load st a;
@@ -212,14 +215,14 @@ let rec test (st : state) (p : Tree.pat) (a : access) (fail : string) : unit =
         emit_lab st Opcode.Jumpf fail;
         test_args st ps a 1 fail
       end
-      else if ci.carity = 0 then compare_to st a (int_word ci.ctag) fail
+      else if ci.carity = 0 then compare_to st a ci.ctag fail
       else begin
         load st a;
         emit st Opcode.Isint 0;
         emit_lab st Opcode.Jumpt fail;
         load st a;
         emit st Opcode.Tag 0;
-        emit st Opcode.Const (int_word ci.ctag);
+        emit_int st Opcode.Const ci.ctag;
         emit st Opcode.Eq 0;
         emit_lab st Opcode.Jumpf fail;
         test_args st ps a 0 fail
@@ -235,9 +238,9 @@ let rec test (st : state) (p : Tree.pat) (a : access) (fail : string) : unit =
       test st p2 a fail;
       label st ok
 
-and compare_to (st : state) (a : access) (w : int) (fail : string) : unit =
+and compare_to (st : state) (a : access) (n : int) (fail : string) : unit =
   load st a;
-  emit st Opcode.Const w;
+  emit_int st Opcode.Const n;
   emit st Opcode.Eq 0;
   emit_lab st Opcode.Jumpf fail
 
@@ -365,8 +368,8 @@ let rec eta (x : string) (n : int) (i : int) (args : Tree.expr list)
 
 let rec expr (st : state) (env : env) (e : Tree.expr) (tail : bool) : unit =
   match e with
-  | Tree.Int n -> emit st Opcode.Const (int_word n)
-  | Tree.Char n -> emit st Opcode.Const (int_word n)
+  | Tree.Int n -> emit_int st Opcode.Const n
+  | Tree.Char n -> emit_int st Opcode.Const n
   | Tree.String s -> emit_lab st Opcode.Const (string_block st s)
   | Tree.Var x -> var st env x
   | Tree.Constr (c, es) -> construct st env c es
@@ -470,7 +473,7 @@ let rec expr (st : state) (env : env) (e : Tree.expr) (tail : bool) : unit =
       expr st { vars; depth = d + 2 } body false;
       emit st Opcode.Pop 1;
       emit st Opcode.Local d;
-      emit st Opcode.Const (int_word 1);
+      emit_int st Opcode.Const 1;
       emit st (if up then Opcode.Add else Opcode.Sub) 0;
       emit st Opcode.Setlocal d;
       emit_lab st Opcode.Jump loop;
@@ -506,10 +509,10 @@ and construct (st : state) (env : env) (c : string) (es : Tree.expr list)
     if es = [] then emit_lab st Opcode.Const ci.cvalue
     else begin
       emit_lab st Opcode.Const ci.cexn;
-      expr st (push env) (List.hd es) false;
-      emit st Opcode.Alloc 512
+      push_all st (push env) es;
+      emit st Opcode.Alloc ((ci.carity + 1) * 256)
     end
-  else if ci.carity = 0 then emit st Opcode.Const (int_word ci.ctag)
+  else if ci.carity = 0 then emit_int st Opcode.Const ci.ctag
   else begin
     push_all st env es;
     emit st Opcode.Alloc ((ci.carity * 256) + ci.ctag)
@@ -581,7 +584,7 @@ and lambda (st : state) (self : string) (fvs : string list) (x : string)
   st.code <- [ Label code ];
   let vars =
     ((x, Varg) :: List.mapi (fun i y -> (y, Venv (i + 1))) fvs)
-    @ if self = "" then [] else [ (self, Vself) ]
+    @ (if self = "" then [] else [ (self, Vself) ])
   in
   expr st { vars; depth = 0 } body true;
   emit st Opcode.Ret 0;
@@ -647,8 +650,8 @@ and cases (st : state) (env : env) (s : int) (cs : Tree.case list) (tail : bool)
 and match_failure (st : state) (ln : int) : unit =
   emit_lab st Opcode.Const (constr st "Stdlib.Match_failure").cexn;
   emit_lab st Opcode.Const (string_block st st.file);
-  emit st Opcode.Const (int_word ln);
-  emit st Opcode.Const (int_word 0);
+  emit_int st Opcode.Const ln;
+  emit_int st Opcode.Const 0;
   emit st Opcode.Alloc 768;
   emit st Opcode.Alloc 512;
   emit st Opcode.Raise 0
@@ -683,8 +686,6 @@ let register_exn (st : state) (c : string) (args : Tree.ty list) : unit =
   let name = if st.modname = "Stdlib" then c else st.modname ^ "." ^ c in
   let id = string_block st name in
   let value = if args = [] then block st 0 [ Lab id ] else "" in
-  if List.length args > 1 then
-    error st ("the exception " ^ c ^ " has several arguments");
   st.constrs <-
     ( st.modname ^ "." ^ c,
       { ctag = 0; carity = List.length args; cexn = id; cvalue = value } )
@@ -746,7 +747,7 @@ let compile_module (st : state) (file : string) (modname : string)
   List.iter (item st) items
 
 let finish (st : state) : item list =
-  emit st Opcode.Const (int_word 0);
+  emit_int st Opcode.Const 0;
   emit st Opcode.Halt 0;
   List.rev st.code @ List.rev st.funs @ List.rev st.data
 
@@ -757,9 +758,17 @@ let finish (st : state) : item list =
 let size_of (i : item) : int =
   match i with Label _ -> 0 | Ins _ -> 8 | Word _ -> 4
 
-(* The image's words: its size, where it starts, then its items, their
+let add_byte (b : Buffer.t) (n : int) : unit =
+  Buffer.add_char b (Char.chr (n land 0xff))
+
+(* A word w, its low byte first; w a 31-bit int sign-extended on
+ * micro-machine, so asr, not lsr, gives its top byte. *)
+let add_word (b : Buffer.t) (w : int) : unit =
+  for k = 0 to 3 do add_byte b (w asr (8 * k)) done
+
+(* The image's bytes: its size, where it starts, then its items, their
  * labels replaced by their addresses. *)
-let assemble (items : item list) : int list =
+let assemble (items : item list) : string =
   let addrs = Hashtbl.create 1024 in
   let at = ref 8 in
   List.iter
@@ -767,23 +776,44 @@ let assemble (items : item list) : int list =
       (match i with Label l -> Hashtbl.replace addrs l !at | _ -> ());
       at := !at + size_of i)
     items;
-  let value (o : operand) : int =
-    match o with Num n -> n | Lab l -> Hashtbl.find addrs l
+  let b = Buffer.create !at in
+  let operand (o : operand) : unit =
+    match o with
+    | Num n -> add_word b n
+    | Lab l -> add_word b (Hashtbl.find addrs l)
+    | Int n ->
+        add_byte b ((n * 2) + 1);
+        for k = 1 to 3 do add_byte b (n asr ((8 * k) - 1)) done
+    | Chars s ->
+        for k = 0 to 3 do
+          add_byte b (if k < String.length s then Char.code s.[k] else 0)
+        done
   in
-  let words =
-    List.concat
-      (List.map
-         (fun i ->
-           match i with
-           | Label _ -> []
-           | Ins (op, o) -> [ Opcode.code op; value o ]
-           | Word o -> [ value o ])
-         items)
-  in
-  !at :: Hashtbl.find addrs "main" :: words
+  add_word b !at;
+  add_word b (Hashtbl.find addrs "main");
+  List.iter
+    (fun i ->
+      match i with
+      | Label _ -> ()
+      | Ins (op, o) -> add_word b (Opcode.code op); operand o
+      | Word o -> operand o)
+    items;
+  Buffer.contents b
+
+(* Four bytes as a number: only the host prints the text, its ints
+ * holding 32 bits. *)
+let rec chars_word (s : string) (k : int) : int =
+  if k < 0 then 0
+  else
+    chars_word s (k - 1)
+    + ((if k < String.length s then Char.code s.[k] else 0) lsl (8 * k))
 
 let show_operand (o : operand) : string =
-  match o with Num n -> string_of_int n | Lab l -> l
+  match o with
+  | Num n -> string_of_int n
+  | Int n -> "$" ^ string_of_int n
+  | Chars s -> string_of_int (chars_word s 3)
+  | Lab l -> l
 
 (* The items as micro-machine's text. *)
 let text (items : item list) : string =

@@ -97,7 +97,7 @@ TINY_W = /tmp/ix-tiny
 # it is the suite "long" of test-all. It runs the random tests with
 # their full counts, tiny-cc's and tiny-ml's fuzzers, tiny-kernel's
 # steps and its whole check (26 sessions, with their screens and
-# sounds), the decoders on random words and on their system
+# sounds), micro-ml compiling itself on micro-machine, the decoders on random words and on their system
 # instructions (docs/plans/done/plan_tests.md), and make check.
 test: test-lite
 test-long: host
@@ -106,6 +106,7 @@ test-long: host
 	./version_control/tests/session.py 10
 	./tiny/tests/TinyVCS_test.sh 10
 	./tiny/tests/TinyCPU_test.sh
+	./micro/tests/self.sh 512
 	mkdir -p $(TINY_W)/c && ./tiny/tests/TinyC_fuzz.py --32 $(TINY_W)/c 30 && RECORD=1 ./tiny/tests/TinyC_test.sh $(TINY_W)/c/*.c
 	mkdir -p $(TINY_W)/ml && ./tiny/tests/TinyML_fuzz.py --31 $(TINY_W)/ml 30 && RECORD=1 ./tiny/tests/TinyML_test.sh $(TINY_W)/ml/*.ml
 	$(MAKE) -C tiny/TinyKernel/steps clean all

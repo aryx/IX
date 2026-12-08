@@ -141,11 +141,9 @@ declarations; a type there may have no `=` (abstract).
    match, so u-IX's own sources, which tiny-ml compiles too, still
    cover every case: the check is tiny-ml's, on the host, not micro-ml's.
    The corpus's `partial.ml` is the one program with a case missed.
-7. **An exception carries at most one argument** (a tuple if it needs
-   several).
-8. **The order of evaluation is not specified**: code must not depend
+7. **The order of evaluation is not specified**: code must not depend
    on it (in an application, a tuple, a record).
-9. **No floats.** An `int` has 31 bits: from -1073741824 to
+8. **No floats.** An `int` has 31 bits: from -1073741824 to
    1073741823, its arithmetic modulo 2^31.
 
 ## What is left out
@@ -179,7 +177,7 @@ All values are words of 32 bits, as in OCaml:
 | a tuple, a record, an array, `ref` | 0 | the components |
 | `x :: l` | 0 | x, l |
 | a constructor with arguments | its rank among those with arguments | the arguments: `C of int * int` has two fields, `C of (int * int)` one, a tuple |
-| an exception | 0 | its identity (a string, its name), its argument |
+| an exception | 0 | its identity (a string, its name), its arguments |
 | a closure | 247 | the code's address, then the free variables |
 | a string, bytes | 252 | the length (an int), then the bytes, 4 a word |
 
@@ -207,7 +205,10 @@ library declares its own:
 
     external ( + ) : int -> int -> int = "add"
 
-The compiler turns a call of it into the machine's instruction. OCaml
+The compiler turns a call of it into the machine's instruction: the
+string names an instruction of `docs/machine.md`, not a function
+written in another language. u-IX has no C under u-ML; below the
+instructions is the machine, emulated on the host. OCaml
 type-checks such a file, which is how `micro/lib/` is checked on the
 host (`micro/lib/ocaml_check.sh`, without OCaml's own Stdlib); only
 the machine runs it. The names ending in `_` (`field_`, `byte_`) are

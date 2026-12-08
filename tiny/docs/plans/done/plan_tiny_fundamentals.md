@@ -13,7 +13,13 @@ headers (four agents, 2026-12-05, together with m-ix's; nothing built
 or run, so each gap is to be confirmed by a test before its fix).
 m-ix's half is `docs/plans/done/plan_fundamentals.md`.
 
-**Status: candidates.** Done the same day, before the survey, three of
+**Status: done (2026-12-08): the four clearly fundamental ones
+(below), and the bounds check of the Debatable list. Left: the rest of
+the Debatable list, each a decision not taken (notes beyond ^C,
+tiny-cc's warnings, tiny-vcs' old versions, tiny-shell's `if not`,
+forms, source lines, troff's flow, utilities, a stale comment).**
+
+First, candidates. Done the same day, before the survey, three of
 tiny-ml's ocaml-light quirks that plan_tiny_self_hosting.md had left
 "with a decision about both": `/` and `mod` raise `Division_by_zero`
 (TinyLibCore's Stdlib, the machine's divide gave 0); an index out of

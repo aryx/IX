@@ -10,7 +10,7 @@ This plan is a survey of the core features m-ix's programs skip, made
 by reading the code and the headers (four agents, one group of
 programs each, 2026-12-05; nothing built or run, so each gap is to be
 confirmed by a test before its fix). t-IX's half is
-`tiny/docs/plans/plan_tiny_fundamentals.md`.
+`tiny/docs/plans/done/plan_tiny_fundamentals.md`.
 
 **Status: done (2026-12-06; the author: "let's commit and move the
 plan to done/ then").** The seven clearly fundamental gaps are fixed,

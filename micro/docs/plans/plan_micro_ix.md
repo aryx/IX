@@ -29,11 +29,13 @@ smaller than t-IX: **about 7,300 lines, comments included, or about
 5,100 lines of code**. It is written in **u-ML, a subset of OCaml**,
 so that whoever reads t-IX reads u-IX.
 
-**Status: not started** (2026-12-08). The author's decisions are in
-"Decisions" at the end. `micro/README.md` and
-`micro/docs/layers.md` are written; no code yet. The line counts of
-t-IX are `make loc` in tiny/ on 2026-12-08. The budgets are estimates
-until a stage measures them.
+**Status: stage 1 started** (2026-12-08). The author's decisions are
+in "Decisions" at the end. `micro/README.md` and `micro/docs/layers.md`
+are written. Stage 1's trial is done (`micro/trial/`): it does not
+reopen the language, and its findings for stages 2 to 4 are in
+`micro/docs/notes/notes_language_choice.md`, section 8. The line
+counts of t-IX are `make loc` in tiny/ on 2026-12-08. The budgets are
+estimates until a stage measures them.
 
 ## Why 7,300 lines, and why it is possible
 
@@ -107,8 +109,10 @@ Kept:
   arrays, strings, chars, ints
 - exceptions, `try`
 - one module per file, with its `.mli`; `M.x` names another module
-- types inferred by Hindley-Milner, with the signatures in the `.mli`
-  (annotate over type checker: an error says what to annotate)
+- types inferred by Hindley-Milner inside the bodies; a signature
+  written on every toplevel definition of the `.ml`, as in its `.mli`,
+  which removes generalization (decision 8; annotate over type
+  checker: an error says what to annotate)
 
 Left out: functors, nested modules, objects, labels, optional
 arguments, polymorphic variants, GADTs, floats, `printf` and its
@@ -249,9 +253,17 @@ nested `List_` style avoids that.
 Each stage ends with a fast test (under a minute) in `make test`, and
 its line count compared with the budget.
 
-1. **u-ML, written down.** The grammar and the list of what is left
-   out, in `micro/docs/`. A corpus of small programs that OCaml and
-   tiny-ml compile, and that are the compiler's tests.
+1. **u-ML, tried, then written down.** First a trial
+   (`micro/trial/`): the three hardest kinds of code, about 100 lines
+   each, in u-ML with a signature on every toplevel definition: a
+   mark-and-sweep collector over `Mem`, a disk driver behind a
+   capability, a command typed at the toplevel. OCaml and tiny-ml
+   compile them. If ML used as C reads badly, or the typed toplevel is
+   clumsy, the choice of language is reopened with that code in hand
+   (`micro/docs/notes/notes_language_choice.md`, which keeps the
+   analysis and the trial's findings). Then the grammar and the list
+   of what is left out, in `micro/docs/`, and a corpus of small
+   programs that OCaml and tiny-ml compile, the compiler's tests.
 2. **The machine.** `micro-machine`: its instructions, with the
    screen, keys, disk and clock. Tests are programs written by hand in
    its assembly text (the emulator reads that text, so no assembler).
@@ -327,3 +339,13 @@ micro/".
 
 7. u-IX lives in a top-level `micro/`, and this plan in
    `micro/docs/plans/`.
+
+The author, on the language: "imposing signatures for every toplevel
+entities, which maybe can simplify some typechecking code? (and still
+remain valid OCaml code)", and "we could change a few things here and
+there to make our life easier".
+
+8. u-ML stays the language, a subset of OCaml, with a signature on
+   every toplevel definition and the other restrictions of
+   `micro/docs/notes/notes_language_choice.md`, section 6. Stage 1's
+   trial can reopen it.

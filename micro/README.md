@@ -49,7 +49,7 @@ the work adds to it what it taught.
 
 ## Status
 
-Not started (2026-12-08). There is no code yet. The plan, with the
+Stage 1 started (2026-12-08): its trial is in `trial/`. The plan, with the
 budget per part, the stages and the author's decisions, is
 [`docs/plans/plan_micro_ix.md`](docs/plans/plan_micro_ix.md).
 

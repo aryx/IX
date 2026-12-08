@@ -1,0 +1,249 @@
+# Is u-ML the right language for u-IX?
+
+An analysis written while the question was discussed (2026-12-08); the
+author asked to keep it. ix's own `docs/notes/notes_language_choice.md`
+(2026-10-07) asked the same question for ix as a whole and answered:
+stay with ML. This note asks it again for u-IX, whose needs are not
+ix's: one address space, no MMU, everything in one language, and a
+budget of about 7,300 lines in which the compiler is the largest part.
+
+The author: "but before are we sure a micro-ML would be the right
+language for micro-IX like OS?", then, on the analysis: "regarding
+typechecking, we could also change slightly things in micro-ML, like
+imposing signatures for every toplevel entities, which maybe can
+simplify some typechecking code? (and still remain valid OCaml code)",
+and: "but we could change a few things here and there to make our life
+easier".
+
+The answer: **yes, u-ML, with signatures written for every toplevel
+definition**. That is decided by the readers and by safety. Two risks
+remain, and stage 1's trial (at the end) tests them with code.
+
+## 1. What u-IX asks of its language
+
+1. **A small compiler.** It is the largest single part: 1,700 of the
+   about 6,350 lines of the plan's budget.
+2. **Low-level code.** The collector, the loader and the drivers are
+   written in it.
+3. **Safety.** With one address space and no MMU, the language is the
+   only protection, and a bug in one module can break all of them.
+4. **Interactive use.** The toplevel is the shell, and it also stands
+   in for the debugger.
+5. **Short code** for the compiler itself, the parsers and the document
+   model.
+6. **Readers** who come from t-IX and m-IX.
+
+## 2. How ML does
+
+- **Strong on 3, 5 and 6.** Variants and `match` make compilers,
+  parsers and documents short. The types matter more than in t-IX,
+  because here nothing else protects memory. And every reader of ix
+  knows OCaml.
+- **Weak on 1.** Type inference, the compilation of `match`, and
+  closures make an ML compiler bigger than a Lisp's. A Scheme compiler
+  fits in about 800 to 1,000 lines: it has almost no parser and no
+  types.
+- **Weak on 2.** A collector in ML is `Mem.peek` and `Mem.poke` on
+  untyped words: ML used as C, with no help from its types. Oberon (its
+  `SYSTEM` module), Lisp and Forth do no better, but ML gains nothing
+  there either. ix's note lists ML's other weak side, 31-bit integers:
+  a word of 32 bits does not fit in an `int`.
+- **Fine on 4.** OCaml's toplevel shows a typed toplevel works.
+  Printing any value needs its type, and loading a module needs its
+  compiled interface: two small costs, which Lisp and Smalltalk do not
+  pay.
+
+## 3. The alternatives
+
+| language | compiler | for | against |
+|---|---:|---|---|
+| u-ML | about 1,700 | readers, short code, types as protection | the biggest compiler |
+| Scheme or Lisp (STEPS' Maru) | about 900 | a small compiler, a live system, macros | no types in a system with no other protection; foreign to ix's readers |
+| Oberon-like | about 3,000 | done once already at this size | more verbose, no variants, and Oberon again |
+| Smalltalk | a small parser, a bigger VM | the most live system | an image instead of files; far from ix |
+| Forth | a few hundred | tiny, close to the machine | unreadable, not in ix's spirit |
+
+## 4. A middle path considered: no type checker in u-IX
+
+Every u-ML file is also OCaml, so OCaml on the host already checks
+the types of all of u-IX's sources. u-IX's own compiler could check
+none, and save about 450 lines: a constructor's tag comes from its
+type's declaration, a field's offset from its record's declaration
+(the last one defined winning, as in OCaml), and `compare` works on
+the uniform representation.
+
+Not taken, for now: what is typed at u-IX's toplevel would go
+unchecked, in a system where the types are the only protection, and
+once u-IX builds itself its checking would live outside it. The idea
+of a whole system that stands on its own would be broken.
+
+## 5. Making the checker smaller instead
+
+The author's idea: impose a signature on every toplevel definition.
+It is still valid OCaml, and ix's rules already want those signatures
+in the `.ml` (annotations stay in `.ml`; types say it):
+
+    let map (f : 'a -> 'b) (l : 'a list) : 'b list = ...
+    let count : int ref = ref 0
+
+What it simplifies, in what a checker of the Hindley-Milner kind does:
+
+- **No generalization.** A toplevel definition's type is read, not
+  inferred, so no variable needs to be generalized at a `let`; and the
+  local `let`s can be monomorphic (OCaml accepts a program that does
+  not use their polymorphism). The levels, or the scan of the
+  environment that a generalization needs, go.
+- **No value restriction.** `let count : int ref = ref 0` has its type
+  written; there are no weak type variables to explain.
+- **Recursion and its order.** Every function's type is known before
+  any body is checked, so a `let rec ... and ...` group, and a function
+  used above its definition in the `.ml`'s order of checking, need no
+  special case.
+- **The `.mli` against the `.ml`**: a comparison of two written types,
+  equal up to the names of the type variables, instead of a check that
+  an inferred type is an instance of the declared one.
+- **The type variables of a signature are rigid.** `'a` means "any",
+  as in a `.mli`. OCaml reads it as a variable to unify, so it accepts
+  more programs than u-ML; every program u-ML accepts, OCaml accepts.
+- **Fields and constructors** are found from the type that the
+  annotations make known (the record of `frame.frm_buffer` from
+  `frame`'s type), as ix's rule for record access already wants. If the
+  type is not known at that point, the error says what to annotate,
+  instead of the checker guessing by the field's name.
+
+What it does not remove: **unification stays.** It is needed inside
+the bodies (`fun x -> ...` passed to `List.map`, `[]`, `ref []`), to
+instantiate a polymorphic function at its call, and for the
+expressions typed at the toplevel, which nobody annotates. So the
+saving is the generalization and its machinery, not the unifier:
+perhaps 100 to 150 of the checker's about 450 lines. Stage 3 measures
+it.
+
+## 6. Other small changes that make the compiler's life easier
+
+All of them are restrictions: u-ML accepts less than OCaml does, and
+what it accepts stays OCaml. A change that leaves OCaml (a new keyword,
+another meaning for a construct) loses the host's check and every
+reader's knowledge, so it needs a large saving to be worth it; none is
+proposed yet.
+
+| restriction | what it saves |
+|---|---|
+| a signature on every toplevel definition (section 5) | generalization, the value restriction, ordering of recursion |
+| local `let`s monomorphic | the same, inside functions |
+| `let rec` only for functions | recursive values and their compilation |
+| a record's fields and a type's constructors unique within a module | the ambiguity rules that OCaml's type-directed disambiguation needs |
+| `open` only for `Common` | a name's lookup in opened modules |
+| ints only, no floats | a second number type, its boxing and its operators |
+| no or-patterns that bind names, no `as` inside a pattern | the hardest cases of the `match` compiler |
+| no check that a `match` covers every case (plan's decision 4) | about 150 lines; a missing case fails at run time |
+| an exception carries at most one argument | the exceptions are variants of one type, compiled as the others |
+
+Two choices of implementation, not of language, also simplify the
+compiler:
+- **Every function takes one argument**, and a function of two is a
+  function that returns a closure. Partial application then needs
+  nothing. It is slower; u-IX accepts that.
+- **Evaluation order left to right** (ix's rule: the order is
+  unspecified, and code must not depend on it).
+
+## 7. The two risks, and stage 1's trial
+
+The analysis leaves two risks that judgement cannot settle:
+1. **ML used as C** in the collector, the loader and the drivers may
+   read badly.
+2. **A typed toplevel as the shell** may be clumsy: a command needs the
+   capabilities it uses, and modules without functors have no way to
+   receive them at their initialization.
+
+So stage 1 starts with a trial, before the grammar: about 100 lines
+each of the three hardest kinds of code, written in u-ML with every
+toplevel definition annotated, compiled by OCaml and by tiny-ml:
+
+- a mark-and-sweep collector over `Mem`;
+- a disk driver with a cache of sectors, behind a capability;
+- a command that opens a text in a viewer, typed at the toplevel.
+
+The code is in `micro/trial/`. What it found is below.
+
+## 8. What the trial found (2026-12-08)
+
+The code is in `micro/trial/`, 804 lines with the stand-ins and the
+test: Heap (the collector, 190 lines and its 59-line `.mli`), Disk
+(the driver, 78 and 30), Edit (the commands, 26 and 21), Mem and
+Device as the host plays them, and small stand-ins for Files, Texts
+and Viewers. `dune test micro` runs Trial_test's 14 checks on the host;
+`micro/trial/tiny_ml_check.sh` compiles the same files by tiny-ml and
+runs the checks under tiny-cpu, a 32-bit machine with 31-bit ints. All
+14 pass under both.
+
+**Neither risk reopens the choice of language.**
+
+**Risk 1, ML used as C: it reads like Oberon's Kernel, no worse.**
+Heap.ml is refs, `while` loops and `Mem.peek`/`Mem.poke` on ints: no
+variant, no `match`, and the types say nothing about which int is an
+address, a header or a value. Mark and sweep with a mark stack that
+may overflow, a free list with splitting and joining, fit in 190
+lines. What it taught:
+
+- **31-bit ints work for the collector.** `Mem.peek` gives a word's
+  low 31 bits; an address under 1 GiB, a header of 30 bits, and bit 0
+  of a value are all the collector needs. Checked under tiny-cpu,
+  whose ints have 31 bits. But a whole 32-bit word (an instruction for
+  the loader, a pixel) has to go byte by byte: stage 2 decides whether
+  the machine helps (a copy instruction, or 16-bit halves).
+- **Copying through Mem is a call per byte.** Disk copies a sector
+  between its buffer and a `bytes` 512 times. Stage 2: a block copy
+  instruction (`Mem.blit`), which also serves the loader and the
+  screen.
+- **The collector's own globals need memory before the heap exists.**
+  Heap's toplevel refs are allocated by the boot, outside the heap,
+  and never collected. Stage 4: the kernel's modules' toplevel data is
+  static, placed by the loader, not allocated.
+- **The stack's scan must not meet stale words.** A frame's slot
+  never written may hold an old address into a block since freed and
+  joined into a bigger one. Stage 3: the compiler clears a frame's
+  slots on entry (or keeps a map of the live ones).
+- **Code outside the heap** makes a closure's code address need no
+  special case, at the price that code is never collected: a module,
+  once loaded, stays.
+- **Type abbreviations for documentation.** `type addr = int`,
+  `type header = int`: OCaml's abbreviations are transparent, cost
+  nothing, and would tell the reader of `take (prev : addr) (b : addr)
+  (n : int) (tag : int) : addr` which int is which. To adopt when the
+  kernel is written for real.
+
+**Risk 2, the typed toplevel: it works and reads well.** A command is
+a function whose first argument is the environment, `Edit.search env
+"word"`, and returns a value that the toplevel prints with its type:
+the commands print nothing and are 26 lines. Env.mli explains why the
+capabilities are an argument: a module without functors cannot receive
+them at its initialization, and a global would hand them to every
+module. A driver takes its capability and does nothing with it,
+`(_ : Cap.disk)`; the protection is that a caller without one cannot
+call. It reads oddly at first, and the comment of Disk.mli says why.
+
+**The signature on every toplevel definition** (section 5) was easy to
+write and reads well; it is noisy only where every argument is an int,
+which the abbreviations above fix.
+
+**What tiny-ml showed** (each a limit of tiny-ml, not of OCaml):
+- Two records with the same fields in different modules (`Cap.all` and
+  `Env.t`, `disk` and `screen`) are refused in one program, "several
+  records have the fields disk, screen: say which", even under the
+  annotation `let env : Env.t = ...`: tiny-ml's checker drops a type
+  annotation (TinyML/Types.ml, `Tree.Annot (e, _) -> infer env e`).
+  Merged into one record, `Env.t`. u-ML's checker must do what
+  section 5 says: find the record from the annotation.
+- The 31-bit constants `0x7fffffff` and `0x80000000` are refused ("an
+  integer beyond 31 bits"), in the host's Mem.ml: rewritten with no
+  constant over 31 bits. u-IX's own code meets the same limit, which
+  is the point of the trial.
+- TinyLibCore lacks a few of OCaml's names: `Bytes.t` (so `x :
+  Bytes.t` fails where `x : bytes` passes), `Out_of_memory`,
+  `Bytes.fill`. The trial wrote around them (`bytes`, its own
+  `Heap.Full`, a loop). To take back to t-IX: `type t = bytes` in
+  TinyLibCore's Bytes.
+
+**Next:** the rest of stage 1, the grammar of u-ML and the list of what
+it leaves out, then the corpus of small programs.

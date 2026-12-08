@@ -75,7 +75,8 @@ capabilities), and `micro/graphics/` the font (Plan 9's, a text file
 on the disk) and the drawing pipeline after Nile: shapes to spans,
 clipped, painted (`micro/tests/screen.sh`, which checks a screen by
 its checksum). The machine is now 832 lines for 500 (66% over: the
-devices 3 and 4 took 205, 137 of them the host's display), the kernel
+devices 3 and 4 took 205, 137 of them the host's display; kept for
+now, decision 12), the kernel
 738 of 850, the graphics 188.
 Measured: the machine 627 lines for 500 (25.4% over, the disk 47 of
 them: past the rule's 25%, accepted, decision 11), the kernel 688
@@ -498,3 +499,6 @@ the candidates cuts as we go. Let's move forward".
     accepted, as micro-ml's size was (decision 9), and more candidate
     cuts are listed instead (2026-12-08): the author's `fun`,
     `function` and the loops' keywords, and the machine's text form.
+12. The machine at 832 lines, with the screen and the keys (2026-12-08):
+    kept as it is for now, its budget revisited with the whole
+    system's count.

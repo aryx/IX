@@ -428,9 +428,11 @@ them, their externals being micro-machine's instructions and
   want the loader to start with the image's modules in its tables.
 - **A hole in the capabilities.** Any loaded module may declare an
   `external` itself, `peek` or `io_`, and so do without a capability
-  what Mem does. The check still to write (only the boot calls
-  `Cap.boot`) must also refuse `external` outside the library and the
-  kernel.
+  what Mem does. Closed in stage 6 not by the loader but by four rules
+  of Datalog (`kernel/analyze.dl`, run by ix's mini-analyze -bugs, as
+  t-IX's kernel keeps its own): the machine's externals in Mem alone,
+  Mem and `io_` in the kernel and the drivers alone, `Cap.boot` named
+  by the boots alone.
 - **micro-ml compiles itself from the disk** as a program the boot
   loads: the compiler that the boot compiled from the disk compiles
   the disk's sources and writes its image there, the host's bytes. It

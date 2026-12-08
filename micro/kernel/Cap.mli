@@ -4,9 +4,11 @@
  * no disk: the types are the only protection in u-IX's one address
  * space. They cost nothing at run time: a capability is the int 0.
  *
- * Only the boot should call boot() and hand the capabilities to who
- * needs them; that nobody else calls it is a check still to write.
- * Mem gets around all of this, which is why only the kernel uses it.
+ * Only the boot calls boot() and hands the capabilities to who needs
+ * them (System, as env). Mem gets around all of this, and so would an
+ * external of one's own or Stdlib's io_: micro/kernel/analyze.dl's
+ * rules, checked by mini-analyze (micro/tests/analyze.sh), keep each to
+ * the kernel.
  *)
 
 type disk

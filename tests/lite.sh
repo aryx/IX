@@ -300,6 +300,7 @@ job "micro-ml: the corpus and the trial compiled to micro-machine, their outputs
 job "micro-ml refuses each program of micro/tests/errors/ with its message (types, signatures, u-ML's rules, an .mli not kept)" micro/tests/errors.sh
 job "u-IX's boot on micro-machine: an empty disk made, the library and 15 programs of the corpus written to it, compiled, linked and run from it twice, their outputs OCaml's, a file kept from one boot to the next" micro/tests/boot.sh
 job "u-IX's screen, from keys and clicks of a file: a program drawn by the graphics pipeline, and the viewers with phrases clicked, run by the toplevel and logged; the console and the last screen the recorded ones (micro/tests/screen/*/screen.png)" micro/tests/screen.sh
+job "u-IX's own rules by mini-analyze -bugs (micro/kernel/analyze.dl): the machine's memory, the devices and Cap.boot reached by the kernel alone; a module breaking each reported" micro/tests/analyze.sh
 
 group m-ix
 family "each program's unit tests"

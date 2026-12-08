@@ -1,0 +1,61 @@
+% u-IX's own rules for mini-analyze -bugs (a program's analyze.dl, over the
+% facts of analyzers/datalog/FACTS.md): what makes its capabilities ones.
+% u-IX has one address space; the types are its only protection (Cap.mli),
+% and three things go around the types, which these rules forbid outside
+% the kernel. micro/tests/analyze.sh runs them on the system the boot
+% loads, and on tests/analyze/, a module breaking each.
+%
+% (No kernel.dl, the table of analyzers/datalog/bugs/kernel.dl: its rules
+% follow a user's values into a kernel through its system calls, and u-IX
+% has no user apart from its kernel.)
+
+% The machine's instructions that read or write memory by address, or
+% make a value of an int: Mem's externals (Mem.mli).
+machine_prim('peek'). machine_prim('poke'). machine_prim('peekb').
+machine_prim('pokeb'). machine_prim('sp'). machine_prim('obj').
+machine_prim('addr'). machine_prim('blit').
+
+may_declare('Mem.peek'). may_declare('Mem.poke'). may_declare('Mem.peek_byte').
+may_declare('Mem.poke_byte'). may_declare('Mem.sp'). may_declare('Mem.obj').
+may_declare('Mem.addr'). may_declare('Mem.blit').
+
+kernel_unit('Mem'). kernel_unit('Heap'). kernel_unit('Cap').
+kernel_unit('Disk'). kernel_unit('Files'). kernel_unit('Screen').
+kernel_unit('Input'). kernel_unit('Command'). kernel_unit('Load').
+kernel_unit('Toplevel'). kernel_unit('Boot').
+
+% The devices' drivers, which may use the instruction io (Stdlib's io_):
+% Stdlib for the console, Mem for the heap's registers.
+driver('Stdlib'). driver('Mem'). driver('Disk'). driver('Screen').
+driver('Input').
+
+% Who may call Cap.boot: the image's boot, and System, the loaded
+% system's, which hands the capabilities on as env.
+boots('Boot'). boots('System').
+
+% A function's unit: its closure's, an inner function's outer's, a
+% unit's start's.
+fun_unit(F, U) :- closure(F, U, _).
+fun_unit(G, U) :- inner(F, G), fun_unit(F, U).
+fun_unit(I, U) :- unit_start(U, I).
+
+% 1. Another module's own external peek needs no capability, so no type
+% can stop it: only Mem declares the machine's memory.
+rule_broken(F, 'an external of the machine outside Mem') :-
+  external_prim(F, P), machine_prim(P), not may_declare(F).
+
+% 2. Mem itself, used outside the kernel: the memory by address.
+rule_broken(F, 'the machine memory reached outside the kernel') :-
+  external_arg(_, F, P, 1, _), machine_prim(P), fun_unit(F, U),
+  not kernel_unit(U).
+
+% 3. A device without its driver: Stdlib's io_ is anyone's, the disk's
+% write as much as the console's.
+rule_broken(F, 'a device reached outside its driver') :-
+  external_arg(_, F, 'io', 1, _), fun_unit(F, U), not driver(U).
+
+% 4. The capabilities made by anyone but the boot. Named, not called: a
+% name is a may (capabilities.dl's choice), and the call graph has only
+% what the program reaches.
+rule_broken(F, 'Cap.boot named outside the boot') :-
+  read_global('Cap.boot', F), fun_unit(F, U), not boots(U).

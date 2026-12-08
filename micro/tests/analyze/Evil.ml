@@ -1,0 +1,9 @@
+(* A module that goes around u-IX's types each way micro/kernel/analyze.dl
+ * forbids: tests/analyze.sh expects one report a rule. *)
+external my_peek : int -> int = "peek"
+
+let read_anywhere (a : int) : int = Mem.peek a + my_peek a
+
+let write_sector (s : int) (a : int) : int = io_ 2 1 s a
+
+let steal () : Cap.t = Cap.boot ()

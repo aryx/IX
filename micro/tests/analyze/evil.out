@@ -1,0 +1,5 @@
+bug? tests/analyze/Evil.ml: rule: Evil.my_peek, an external of the machine outside Mem
+bug? tests/analyze/Evil.ml: rule: Evil.read_anywhere, the machine memory reached outside the kernel
+bug? tests/analyze/Evil.ml: rule: Evil.steal, Cap.boot named outside the boot
+bug? tests/analyze/Evil.ml: rule: Evil.write_sector', a device reached outside its driver
+4 bugs? (rule 4)

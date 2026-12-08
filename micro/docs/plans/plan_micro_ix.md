@@ -87,7 +87,10 @@ loaded system reaches the image's toplevel through the kernel's entry,
 a word the machine keeps (`Command`). Drawing a whole screen took 8 s
 of the machine's: a span is now filled by one instruction (`FILL`,
 `Bytes.fill`), 0.7 s an event, still too slow for typing: the next
-step draws only the viewers that changed. Measured: the machine 844,
+step draws only the viewers that changed (done). The check that only
+the kernel goes around the types is four Datalog rules,
+`micro/kernel/analyze.dl`, run by ix's mini-analyze -bugs
+(`micro/tests/analyze.sh`). Measured: the machine 844,
 the kernel 872 of 850 (Toplevel and Command 121 of them), the
 graphics 186, the interface 497 of 1,000. Proposed, after stage 6:
 micro-machine as a classic machine that knows words, not ML

@@ -89,7 +89,10 @@ of the machine's: a span is now filled by one instruction (`FILL`,
 `Bytes.fill`), 0.7 s an event, still too slow for typing: the next
 step draws only the viewers that changed. Measured: the machine 844,
 the kernel 872 of 850 (Toplevel and Command 121 of them), the
-graphics 186, the interface 497 of 1,000.
+graphics 186, the interface 497 of 1,000. Proposed, after stage 6:
+micro-machine as a classic machine that knows words, not ML
+(`plan_classic_machine.md`, `../notes/notes_machine.md`, which
+compares it with Wirth's Lilith, Ceres and RISC5).
 Measured: the machine 627 lines for 500 (25.4% over, the disk 47 of
 them: past the rule's 25%, accepted, decision 11), the kernel 688
 of 850 (Mem 74, Heap 243, Cap 23, Disk 46, Files 192, Load 60, Boot

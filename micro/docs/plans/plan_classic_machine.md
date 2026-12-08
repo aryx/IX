@@ -1,0 +1,107 @@
+# Plan: micro-machine as a classic machine (`micro/machine/`)
+
+Status: proposed, 2026-12-09; nothing done. To start after stage 6 of
+`plan_micro_ix.md` and before stage 7's applications.
+
+The author (2026-12-09): "for the machine, the opcodes looks very
+similar to the OCaml bytecode ... and quite different from what one
+would expect from a machine. [...] I wonder if it's possible to make
+the u-IX machine closer to a real machine [...] while still not
+requiring an extra language". Then: "start a plan document for the
+possible transition". The analysis, and the comparison with Lilith,
+Ceres and RISC5, is `../notes/notes_machine.md`.
+
+## The goal
+
+A machine that knows words, not ML: tagged ints, allocation, closures,
+blocks' headers and exceptions move out of micro-machine into
+micro-ml's code generator and into u-ML code over Mem. Not a second
+language: micro-ml emits every word, as now. Option 1 of the notes,
+a stack processor of some 25 instructions; option 2, registers after
+RISC5, is decided after it, option 1 being its first half.
+
+## Rules
+
+- **Each step keeps everything passing**: the corpus under OCaml and
+  micro-ml, the trial, the errors, the boot, the screen's scenarios
+  (their screens unchanged), and the fixpoint (`tests/self.sh`, in
+  `make test-long`). A step that breaks the fixpoint is not done.
+- **Old and new side by side within a step**: a new instruction comes
+  in, the compiler moves to it, then the old one goes, in the same
+  step and commit.
+- **Measured before and after**, by a script kept in the repo
+  (`micro/tests/measure.sh`, step 0): the lines of the machine and of
+  micro-ml, the instructions run by the corpus, `self.sh`'s and the
+  screen scenarios' times.
+- The collector's roots stay exact: at any call, and so at any
+  allocation, the stack holds only values (tagged ints and block
+  addresses) and words outside the heap. The compiler untags into a
+  temporary only between two calls.
+
+## Steps
+
+0. **Measures.** `micro/tests/measure.sh`: an instruction count by
+   opcode (micro-machine `-count`, a few lines), the corpus's total,
+   the times of self.sh and of the scenario system, the lines. The
+   baseline is recorded in this plan.
+1. **Ints untagged by the machine.** ADD, SUB, MUL, DIV, MOD, NEG and
+   the comparisons work on words; micro-ml emits the tagging (`a + b
+   - 1`, `(a - 1) * (b asr 1) + 1`...) and compares words directly
+   (tagging keeps the order). CONST takes a word. JUMPF tests the
+   word of false. The largest change in instructions run; measured.
+2. **Blocks' headers.** TAG, SIZE, ISINT become a load of the header
+   (FIELD -1), a mask and a shift, and `land 1`. GETIDX, SETIDX,
+   GETBYTE, SETBYTE take a raw index, computed by the compiler.
+3. **Mem as loads and stores.** PEEK, POKE, PEEKB, POKEB are the
+   machine's loads and stores of step 2; OBJ and ADDR vanish (the
+   compiler emits nothing); SP becomes the register's read.
+4. **Calls.** CALL jumps to an address and pushes the return address;
+   the compiler reads a closure's code from its field 0, keeps the
+   closure and the argument in the frame itself (ARG, CLO, ENV become
+   LOCAL and FIELD), and TAILCALL becomes the frame's words moved then
+   a jump. RET pops to the return address.
+5. **Exceptions.** The innermost handler's address in a global word
+   (`trap`, as the machine's register is now); PUSHTRAP and POPTRAP
+   compiled as pushes and stores; RAISE as the handler's sp and fp
+   restored, then a jump: a few instructions emitted, or a function of
+   u-ML's runtime called. An uncaught exception: the runtime prints it
+   and halts, as the machine does now.
+6. **Allocation.** hp and hl in global words of the image (or
+   registers read and set, decided in the step); the compiler emits
+   the bump and the test, and past hl a call of Heap.refill, now an
+   ordinary function. ALLOC, MAKE, MAKESTR, the hook, `callback` and
+   `in_hook` go; the image's header loses its hook. The collector's
+   rule that it never allocates stays, checked by a test rather than
+   by the machine.
+7. **The instruction's word.** Optional: an opcode and its operand in
+   one word (8 bits and 24), as real instruction sets encode, instead
+   of two words; the text form unchanged.
+8. **Decision: registers?** With the numbers of steps 1 to 7, the
+   author decides whether to go on to option 2 (RISC5's registers as
+   an expression stack) or to stop at a stack processor. Its own plan
+   if so.
+
+## What is measured, and the budgets
+
+The machine is 844 lines now (decision 12 kept it); the estimate is
+about -120 for it and +250 for micro-ml (`notes_machine.md`, 3), with
+the instructions run by a u-ML program 2 to 3 times as many. The
+emulator's speed is then the risk: drawing (0.7 s for a whole screen
+now) and self-compilation (59 s) slow down in proportion. Mitigations,
+after the steps and measured: superinstructions in the emulator
+alone (a tagged add recognised and run as one step), keeping the
+instruction set classic.
+
+## Risks
+
+- **Exact roots.** An untagged int or an address into the middle of a
+  block left on the stack at a call would be taken for a value or
+  moved wrongly by the collector. Rule above; a test of the collector
+  under each step (`garbage.ml`, `tailcalls.ml`, self.sh).
+- **Exceptions and tail calls** are where the frame layout is most
+  delicate: steps 4 and 5 run the corpus's `exceptions.ml`,
+  `tailcalls.ml`, and the fixpoint.
+- **The kernel's Mem** changes meaning (step 3): Heap, Disk, Screen,
+  Command and Toplevel rely on it; the screen's scenarios check them.
+- **Size.** If micro-ml grows past the estimate by more than half,
+  the step stops and the author decides.

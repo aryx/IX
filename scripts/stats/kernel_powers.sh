@@ -27,6 +27,10 @@ for a in user fs screen sound disk usb image; do
   power "  Kphys, $a" "Kphys\.${a}_area" "$K"
 done
 power "a device's registers" 'Machine\.io_' "$K"
+# (by Kio's devices, C4)
+for r in sd usb sound random; do
+  power "  Kio, $r" "Kio\.$r\b" "$K"
+done
 power "pages (kalloc)" 'Mmu\.kalloc' "$K"
 power "page tables" 'Mmu\.\(set_entry\|map\|unmap\)' "$K"
 power "graphics memory" 'Machine\.Imag\.' "$K"

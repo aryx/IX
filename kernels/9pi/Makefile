@@ -82,7 +82,7 @@ PRINCIPIA ?= $(HOME)/principia
 # syscalls/arm/Syscall is their ABI on both. The Pi4 uses the Pi1's
 # EMMC and DWC2 drivers, because QEMU's raspi4b has those devices.
 ARCH = $(if $(filter pi4,$(BOARD)),arm64,arm)
-ML = syscalls/$(ARCH)/Ureg core/Errors core/Types core/kcap/Kcap memory/Kphys files/Dev processes/Proc files/Kchan processes/Kproc devices/sys/Devroot security/Rng console/Devcons \
+ML = syscalls/$(ARCH)/Ureg core/Errors core/Types core/kcap/Kcap memory/Kphys devices/Kio files/Dev processes/Proc files/Kchan processes/Kproc devices/sys/Devroot security/Rng console/Devcons \
   devices/sys/Devenv devices/sys/Devsys devices/sys/Devarch devices/sys/Devdup devices/sys/Devsrv devices/sys/Devpipe \
   devices/sys/Devproc devices/storage/arm/Emmc devices/storage/Devsd filesystems/lib_fat/Fat filesystems/Kdos filesystems/lib_xv6fs/Xv6fs filesystems/Kfs files/P9 files/P9_wire devices/sys/Devmnt \
   buses/Usb buses/arm/Usbdwc buses/Devusb devices/keyboard/Latin1 devices/keyboard/Kbd $(PIXEL_ML) devices/screen/Swcursor \

@@ -254,8 +254,9 @@ let boot (caps : Kcap.all) =
    * line (chandevreset: a device's own messages after it) *)
   List.iteri (fun i (name, init) -> Devcons.print (Printf.sprintf "reset %d, %s\n" i name); init ())
     [ "root", (fun () -> Devroot.init caps);
-      "cons", Devcons.init; "env", Devenv.init; "proc", Devproc.init;
-      "sys", Devsys.init; "pipe", Devpipe.init; "dup", Devdup.init;
+      "cons", (fun () -> Devcons.init caps); "env", Devenv.init;
+      "proc", Devproc.init; "sys", Devsys.init;
+      "pipe", Devpipe.init; "dup", Devdup.init;
       "arch", Devarch.init; "mnt", Devmnt.init; "srv", Devsrv.init;
       "draw", Devdraw.init; "mouse", Devmouse.init; "kbin", Devkbin.init;
       "kbmap", Devstub.kbmap; "sd", (fun () -> Devsd.init caps);
@@ -323,7 +324,7 @@ let boot (caps : Kcap.all) =
       since = Machine.timer_now (); utime = 0; uus = 0; stime = 0; sus = 0; cutime = 0; cstime = 0 };
   Proc.nextpid := 2;
   (* (the generator started now: its first words, thrown away, are long gone at the first read) *)
-  Rng.start ();
+  Rng.start caps;
   Proc.kproc "kgenrandom";
   Proc.kproc "alarm";
   Machine.proc_context 0;

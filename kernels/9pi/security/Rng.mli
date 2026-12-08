@@ -30,5 +30,5 @@
  * References: Linux's drivers/char/hw_random/bcm2835-rng.c and
  * iproc-rng200.c; QEMU's hw/misc/bcm2835_rng.c. *)
 
-val start : unit -> unit
-val bytes : int -> string option
+val start : < Kcap.random; .. > -> unit
+val bytes : < Kcap.random; .. > -> int -> string option

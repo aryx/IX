@@ -34,7 +34,7 @@ trusted is a core that can be named and counted: today 21 of mini-9pi's
 67 modules hold some raw power, and 10 may write any byte of the
 machine.**
 
-**Status: C0, C1, C8, C2, C5 and C7 done; C3, C4 and C6 not started. C0 and C1
+**Status: C0, C1, C8, C2, C4, C5 and C7 done; C3 and C6 not started. C0 and C1
 (2026-12-07): the survey (`scripts/stats/kernel_powers.sh`), and OCaml
 typechecks mini-9pi in make test (`kernels/9pi/checked/`); tiny-kernel
 had it already. C8, tiny-kernel's caps, the author's choice before
@@ -50,7 +50,9 @@ while it's fresh", by region as C8): seven caps by what is reached
 calls Machine.Phys, kernels/9pi/analyze.dl refusing another; see C2.
 C5 and C7 (2026-12-08): Fault.uaddr, Kchan.opening (K3's check a
 type), rules for Mmu's user accessors and Kcap.main; -caps on Kcap not
-done. Next, if wanted: C3, C4 and C6, which change more.**
+done. C4 (2026-12-08): each device's registers in Kio, typed by its
+driver's cap (a new one, random), bounds checked. Next, if wanted: C3
+and C6, which change more.**
 
 
 ## Why a kernel, and why it is easier than it looks
@@ -256,9 +258,41 @@ tables (Fault, Mmu), a DMA's buffer (Emmc, Usbdwc). Kfs's cache
 (`add`, `flush`: `Machine.Phys.write pa bytes` today) and Devaudio's
 and Kdraw's buffers then need no raw power: 10 modules to about 6.
 
-### C4. A device's registers, its own
+### C4. A device's registers, its own (done)
 
-`Kcap.io` and a window, `Mmio.make caps ~base ~size` at the device's
+Done (2026-12-08, the author: "let's do 1 and 2", a speed check and
+C4), as C2 was: no `Kcap.io` made by `Mmio.make`, which any holder of
+the power could point anywhere, but each device's registers named in
+`Kio` (`devices/Kio.mli`) and typed by its driver's cap:
+
+| registers | cap | driver |
+|---|---|---|
+| `Kio.sd`: the SD controller, DMA channel 4, the DMA's enable | disk | Emmc |
+| `Kio.usb`: the DWC controller | usb | Usbdwc |
+| `Kio.sound`: GPIO's pins 40 to 49, the PWM's clock, the PWM, DMA channel 5, the DMA's enable | sound | Devaudio |
+| `Kio.random`: the generator | random (new) | Rng, Devcons (/dev/random) |
+
+- An access out of its device's ranges raises Error (decision 7), at
+  each call (a list of one to five ranges: a register's own time is
+  far more). The offsets stay the drivers' absolute ones.
+- Machine.io_'s 33 calls in 4 modules are Kio's 6 now;
+  `kernels/9pi/analyze.dl` reports one elsewhere (checked by a call put
+  in Devroot for a run).
+- Not done: the USB transfers' registers, which the C runtime writes
+  (usb_transfer), and Machine's other device functions (the timer, the
+  UART, the mailbox), each a typed function of one purpose already.
+- The registers' cap threaded as C2's: Emmc's command functions, the
+  root hub's port functions of Usbdwc (Devusb's rhubwrite), Devaudio's
+  position. Devsd's `unit` and `entries` take the cap (the card brought
+  online).
+- Speed (part 1 of the author's request): make self-quick-mix's build
+  on the Pi 2 under QEMU, the kernel before C2 against C2 to C7's, one
+  run each: 49 s and 45 s of mk on the card, the 102 files Linux's in
+  both; the boot to rc on the Pi 1 under mini-qemu, three runs each:
+  92,003 to 92,225 against 91,743 to 92,266 profile samples. No
+  slowdown seen.
+
+The plan as it was written: `Kcap.io` and a window, `Mmio.make caps ~base ~size` at the device's
 init: `Mmio.get`, `set`, `run`, `read_fifo`, `write_fifo` at an offset
 within it. Usbdwc, Emmc, Devaudio and Rng each hold their own window,
 and cannot reach the others' registers (the USB driver cannot write the

@@ -17,9 +17,9 @@ open Errors
 
 (* offsets from the peripherals' base. A word is written as its two
  * halves: most of these values are past the Pi 1's ints *)
-let set r hi lo = Machine.io_set32 r hi lo
-let hi r = Machine.io_get16 r true
-let lo r = Machine.io_get16 r false
+let set caps r hi lo = Kio.set32 caps Kio.sound r hi lo
+let hi caps r = Kio.get16 caps Kio.sound r true
+let lo caps r = Kio.get16 caps Kio.sound r false
 
 let microdelay us =
   let t0 = Machine.timer_now () in
@@ -143,8 +143,8 @@ let rec silence caps at n =
  * (CONBLK_AD), the address it reads next (SOURCE_AD, which moves as
  * the block is played). Read as halves, and not at one instant: the
  * block is read again after, and all of it again if it changed. *)
-let position () =
-  let word r = ((hi r land 0x3fff) lsl 16) lor lo r in
+let position caps =
+  let word r = ((hi caps r land 0x3fff) lsl 16) lor lo caps r in
   let rec go tries =
     let b = word dma_conblk in
     let s = word dma_source in
@@ -163,7 +163,7 @@ let position () =
 (* what was played since the last look is silence again; the ring run
  * empty, the next write starts ahead of the DMA *)
 let update caps =
-  match position () with
+  match position caps with
   | None -> ()
   | Some rd ->
       let played = (rd - !seen + total) mod total in
@@ -189,8 +189,8 @@ let set_range caps =
   range := range_of !speed;
   make_silent ();
   if !started then begin
-    set pwm_rng1 0 !range;
-    set pwm_rng2 0 !range;
+    set caps pwm_rng1 0 !range;
+    set caps pwm_rng2 0 !range;
     silence caps 0 total;
     dirty := false;
     wr := (!seen + lead) mod total;
@@ -203,7 +203,7 @@ let start caps =
    * kernel's end (the author, 2026-10-13, of a game's first sound
    * there: "why the freeze when running missilecommand?"): asked
    * first, and the open fails; a game goes on without its sound *)
-  if not (Machine.io_probe pwm_rng1) then raise (Error "no audio device (an emulator without the PWM)");
+  if not (Kio.probe caps Kio.sound pwm_rng1) then raise (Error "no audio device (an emulator without the PWM)");
   (* (QEMU's raspi2b answers the read, and keeps what is written: the
    * board's last megabytes of RAM show where a device is missing. The
    * DMA it does have then turned for ever in the ring of blocks
@@ -213,8 +213,8 @@ let start caps =
    * where memory written 0 says 0. Not asked of a board: it has the
    * device) *)
   if Devarch.mhz = 0 then begin
-    set (pwm + 0x04) 0 0;
-    if lo (pwm + 0x04) land 2 = 0 then raise (Error "no audio device (an emulator without the PWM)")
+    set caps (pwm + 0x04) 0 0;
+    if lo caps (pwm + 0x04) land 2 = 0 then raise (Error "no audio device (an emulator without the PWM)")
   end;
   for i = 0 to npages - 1 do
     pages.(i) <- (match Mmu.kalloc () with Some pa -> pa | None -> raise (Error enovmem))
@@ -241,32 +241,32 @@ let start caps =
   Kphys.write caps Kphys.sound_area !blocks (Buffer.contents b);
   (* the two pins to the PWM (their function 4, alt0: bits 0 to 2 for
    * the pin 40, 15 to 17 for the pin 45) *)
-  let h = hi gpfsel4 and l = lo gpfsel4 in
-  set gpfsel4 ((h land lnot 3) lor 2) ((l land lnot 0x8007) lor 4);
+  let h = hi caps gpfsel4 and l = lo caps gpfsel4 in
+  set caps gpfsel4 ((h land lnot 3) lor 2) ((l land lnot 0x8007) lor 4);
   (* the clock: stopped, its divisor, its source, then on *)
-  set cm_ctl passwd cm_kill;
+  set caps cm_ctl passwd cm_kill;
   let t0 = Machine.timer_now () in
-  while lo cm_ctl land cm_busy <> 0 && (Machine.timer_now () - t0) land 0x3fffffff < 10000 do () done;
-  set cm_div passwd (2 lsl 12);
+  while lo caps cm_ctl land cm_busy <> 0 && (Machine.timer_now () - t0) land 0x3fffffff < 10000 do () done;
+  set caps cm_div passwd (2 lsl 12);
   microdelay 10;
-  set cm_ctl passwd cm_plld;
+  set caps cm_ctl passwd cm_plld;
   microdelay 10;
-  set cm_ctl passwd (cm_plld lor cm_enab);
+  set caps cm_ctl passwd (cm_plld lor cm_enab);
   microdelay 2000;
-  set pwm_rng1 0 !range;
-  set pwm_rng2 0 !range;
-  set pwm_ctl 0 (pwen1 lor usef1 lor pwen2 lor usef2 lor clrf1);
+  set caps pwm_rng1 0 !range;
+  set caps pwm_rng2 0 !range;
+  set caps pwm_ctl 0 (pwen1 lor usef1 lor pwen2 lor usef2 lor clrf1);
   microdelay 2000;
   (* the PWM asks the DMA (ENAB), when its FIFO has 7 words or fewer *)
-  set pwm_dmac 0x8000 0x0707;
+  set caps pwm_dmac 0x8000 0x0707;
   (* the channel: enabled, reset, given its first block, started (its
    * priorities Circle's) *)
-  set dma_enable (hi dma_enable) (lo dma_enable lor (1 lsl chan));
+  set caps dma_enable (hi caps dma_enable) (lo caps dma_enable lor (1 lsl chan));
   microdelay 1000;
-  set dma_cs 0x8000 0;
+  set caps dma_cs 0x8000 0;
   microdelay 1000;
-  set dma_conblk (bus_hi !blocks) (!blocks land 0xffff);
-  set dma_cs 0x10f1 1;
+  set caps dma_conblk (bus_hi !blocks) (!blocks land 0xffff);
+  set caps dma_cs 0x10f1 1;
   wr := lead; seen := 0; filled := lead; dirty := false;
   started := true
 

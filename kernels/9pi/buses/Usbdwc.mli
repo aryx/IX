@@ -34,13 +34,13 @@
 open Usb
 
 (* starts the controller (init: the DMA, and the root port powered) *)
-val init : unit -> unit
+val init : < Kcap.usb; .. > -> unit
 
 (* the root port's operations (the hub's replies to usbd, devusb's root
  * hub): enable, reset, and status (HP bits) *)
-val portenable : int -> bool -> int
-val portreset : int -> bool -> int
-val portstatus : int -> int
+val portenable : < Kcap.usb; .. > -> int -> bool -> int
+val portreset : < Kcap.usb; .. > -> int -> bool -> int
+val portstatus : < Kcap.usb; .. > -> int -> int
 
 (* open and close an endpoint; read from it (n bytes at most), and
  * write to it (returning how many bytes were taken) *)

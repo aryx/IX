@@ -176,7 +176,7 @@ let rhubread ep n =
     Some (Bytes.unsafe_to_string s)
   end
 
-let rhubwrite ep s =
+let rhubwrite caps ep s =
   if not ep.dev.isroot || ep.enb <> 0 then None
   else begin
     let n = String.length s in
@@ -188,9 +188,11 @@ let rhubwrite ep s =
     let cmd = Char.code s.[1] and feature = get2 s 2 and port = get2 s 4 in
     if port < 1 || port > 1 then raise (Error "bad hub port number");
     ep.rhrepl <-
-      (if feature = rportenable then Usbdwc.portenable port (cmd = rsetfeature)
-       else if feature = rportreset then Usbdwc.portreset port (cmd = rsetfeature)
-       else if feature = rgetstatus then Usbdwc.portstatus port
+      (if feature = rportenable then
+         Usbdwc.portenable caps port (cmd = rsetfeature)
+       else if feature = rportreset then
+         Usbdwc.portreset caps port (cmd = rsetfeature)
+       else if feature = rgetstatus then Usbdwc.portstatus caps port
        else 0);
     Some n
   end
@@ -329,7 +331,7 @@ let child hub speed port =
   ignore (epctl hub (fun nep -> made := Some nep) (Printf.sprintf "newdev %s %d" speed port));
   match !made with Some nep -> nep.inuse <- true; nep | None -> raise (Error eio)
 let request (caps : < Kcap.usb; .. >) ep s count =
-  (match rhubwrite ep s with
+  (match rhubwrite caps ep s with
    | Some _ -> ()
    | None -> ignore (Usbdwc.epwrite caps ep s));
   if count = 0 then ""
@@ -341,7 +343,7 @@ let kernel = ref (fun () -> ())
 
 let init (caps : < Kcap.usb; .. >) =
   (* hciprobe, usbinit: the controller, its root hub *)
-  Usbdwc.init ();
+  Usbdwc.init caps;
   Devcons.print (Printf.sprintf "#u/usb/ep1.0: %s: port 0X0 irq 9\n" Usbdwc.hcitype);
   let root = newdev true true in
   root.dev.state <- Denabled;
@@ -428,7 +430,7 @@ let init (caps : < Kcap.usb; .. >) =
         match ep.ttype with
         | Tnone -> raise (Error enotconf)
         | Tctl ->
-            (match rhubwrite ep s with
+            (match rhubwrite caps ep s with
              | Some n -> n
              | None -> ignore (Usbdwc.epwrite caps ep s); String.length s)
         | _ -> ignore (Usbdwc.epwrite caps ep s); String.length s

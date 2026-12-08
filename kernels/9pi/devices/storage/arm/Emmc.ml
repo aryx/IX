@@ -25,8 +25,8 @@ let blksizecnt = 0x04 and arg1 = 0x08 and cmdtm = 0x0c and resp0 = 0x10 and data
 and status = 0x24 and control0 = 0x28 and control1 = 0x2c and interrupt = 0x30 and irptmask = 0x34
 and slotisrver = 0xfc and irpten = 0x38 [@@warning "-32"]
 
-let lo r = Machine.io_get16 (base + r) false
-let hi r = Machine.io_get16 (base + r) true
+let lo caps r = Kio.get16 caps Kio.sd (base + r) false
+let hi caps r = Kio.get16 caps Kio.sd (base + r) true
 
 (* A wait, by the timer's microseconds (its 30 low bits): the
  * controller and the card want time, which an emulator's do not, and
@@ -44,11 +44,11 @@ let fastclock = ref false
 (* a word written, its halves, after a wait (emmc.c's WR: the
  * controller loses a write that comes too soon after another, 20
  * microseconds at the first clock, 2 at the fast one) *)
-let set r h l =
+let set caps r h l =
   microdelay (if !fastclock then 2 else 20);
-  Machine.io_set32 (base + r) h l
+  Kio.set32 caps Kio.sd (base + r) h l
 (* (v in the Pi1's ints, a negative one's bit 31 set: a mask's lnot) *)
-let wr r v = set r ((v asr 16) land 0xffff) (v land 0xffff)
+let wr caps r v = set caps r ((v asr 16) land 0xffff) (v land 0xffff)
 
 (* Control1's bits *)
 let srstdata = 1 lsl 26 and srstcmd = 1 lsl 25 and srsthc = 1 lsl 24 and datatoshift = 16
@@ -116,90 +116,90 @@ let dto = 14
 (* the clock's divider in Control1's fields *)
 let clkdiv d = ((d lsl 8) land 0xff00) lor (((d lsr 8) lsl 6) land 0xc0)
 
-let init () =
+let init (caps : < Kcap.disk; .. >) =
   (* emmcinit's message *)
   let clk = Machine.clock_rate 1 in
   extclk := (if clk = 0 then 100000000 else clk);
   Devcons.print (Printf.sprintf "%seMMC external clock %d Mhz\n" (if clk = 0 then "Assuming " else "") (!extclk / 1000000));
-  wr control1 srsthc;
+  wr caps control1 srsthc;
   delay 10;
-  ignore (poll (fun () -> hi control1 land (srsthc lsr 16) = 0))
+  ignore (poll (fun () -> hi caps control1 land (srsthc lsr 16) = 0))
 
-let clock freq =
-  wr control1 (clkdiv ((!extclk / freq) - 1) lor (dto lsl datatoshift) lor clken lor clkintlen);
+let clock caps freq =
+  wr caps control1 (clkdiv ((!extclk / freq) - 1) lor (dto lsl datatoshift) lor clken lor clkintlen);
   (* stable within a second, looked at each millisecond (emmcenable's) *)
-  let rec stable i = if lo control1 land 2 <> 0 then true else if i = 1000 then false else begin delay 1; stable (i + 1) end in
+  let rec stable i = if lo caps control1 land 2 <> 0 then true else if i = 1000 then false else begin delay 1; stable (i + 1) end in
   if not (stable 0) then Devcons.print "SD clock won't initialise!\n"
 
-let enable () =
-  clock initfreq;
+let enable (caps : < Kcap.disk; .. >) =
+  clock caps initfreq;
   (* all but Dtoerr and Cardintr *)
-  wr irptmask (lnot ((1 lsl 20) lor (1 lsl 8)))
+  wr caps irptmask (lnot ((1 lsl 20) lor (1 lsl 8)))
 
-let inquiry () =
-  let ver = hi slotisrver in
+let inquiry (caps : < Kcap.disk; .. >) =
+  let ver = hi caps slotisrver in
   Printf.sprintf "Arasan eMMC SD Host Controller %02x Version %02x" (ver land 0xff) (ver lsr 8)
 
 (* a register's 4 bytes, the lowest first *)
-let bytes r =
-  let l = lo r and h = hi r in
+let bytes caps r =
+  let l = lo caps r and h = hi caps r in
   let b = Bytes.create 4 in
   Bytes.set b 0 (Char.chr (l land 0xff)); Bytes.set b 1 (Char.chr (l lsr 8));
   Bytes.set b 2 (Char.chr (h land 0xff)); Bytes.set b 3 (Char.chr (h lsr 8));
   Bytes.unsafe_to_string b
 
 (* Interrupt cleared of what is set (its halves) *)
-let clear_interrupt mask_lo =
-  let l = lo interrupt land mask_lo and h = hi interrupt in
-  if l <> 0 || h <> 0 then set interrupt h l
+let clear_interrupt caps mask_lo =
+  let l = lo caps interrupt land mask_lo and h = hi caps interrupt in
+  if l <> 0 || h <> 0 then set caps interrupt h l
 
 (* a command (emmccmd): its response, as bytes (R2's 16: the 128 bits
  * shifted by 8, as the controller drops the CRC; R1's 4) *)
-let rec cmd c arg = cmd2 c ((arg asr 16) land 0xffff) (arg land 0xffff)
+let rec cmd caps c arg = cmd2 caps c ((arg asr 16) land 0xffff) (arg land 0xffff)
 
 (* a command whose argument is an RCA (its high half: rca lsl 16 is past
  * the Pi1's ints) *)
-and cmd_rca c rca = cmd2 c rca 0
+and cmd_rca caps c rca = cmd2 caps c rca 0
 
-and cmd2 c arg_hi arg_lo =
+and cmd2 caps c arg_hi arg_lo =
   let info = cmdinfo c in
   let command = (c lsl 24) lor info in
-  if lo status land cmdinhibit <> 0 then begin
-    set control1 (hi control1 lor (srstcmd lsr 16)) (lo control1);
-    ignore (poll (fun () -> hi control1 land (srstcmd lsr 16) = 0))
+  if lo caps status land cmdinhibit <> 0 then begin
+    set caps control1 (hi caps control1 lor (srstcmd lsr 16)) (lo caps control1);
+    ignore (poll (fun () -> hi caps control1 land (srstcmd lsr 16) = 0))
   end;
-  if lo status land datinhibit <> 0 && (info land isdata <> 0 || info land resp48busy = resp48busy) then begin
-    set control1 (hi control1 lor (srstdata lsr 16)) (lo control1);
-    ignore (poll (fun () -> hi control1 land (srstdata lsr 16) = 0))
+  if lo caps status land datinhibit <> 0 && (info land isdata <> 0 || info land resp48busy = resp48busy) then begin
+    set caps control1 (hi caps control1 lor (srstdata lsr 16)) (lo caps control1);
+    ignore (poll (fun () -> hi caps control1 land (srstdata lsr 16) = 0))
   end;
-  set arg1 arg_hi arg_lo;
-  clear_interrupt 0xffff;
-  wr cmdtm command;
-  ignore (poll (fun () -> lo interrupt land (cmddone lor err) <> 0));
-  let i = lo interrupt in
+  set caps arg1 arg_hi arg_lo;
+  clear_interrupt caps 0xffff;
+  wr caps cmdtm command;
+  ignore (poll (fun () -> lo caps interrupt land (cmddone lor err) <> 0));
+  let i = lo caps interrupt in
   if i land (cmddone lor err) <> cmddone then begin
     (* all but a timeout said (9pi's) *)
-    if not (i land err <> 0 && hi interrupt = 1) then
-      Devcons.print (Printf.sprintf "emmc: cmd %x error intr %x stat %x\n" command ((hi interrupt lsl 16) lor i)
-                       ((hi status lsl 16) lor lo status));
-    clear_interrupt 0xffff;
+    if not (i land err <> 0 && hi caps interrupt = 1) then
+      Devcons.print (Printf.sprintf "emmc: cmd %x error intr %x stat %x\n" command ((hi caps interrupt lsl 16) lor i)
+                       ((hi caps status lsl 16) lor lo caps status));
+    clear_interrupt caps 0xffff;
     raise (Error eio)
   end;
   (* the done bit cleared, not the data's *)
-  clear_interrupt (lnot (datadone lor (1 lsl 5) lor (1 lsl 4)) land 0xffff);
+  clear_interrupt caps (lnot (datadone lor (1 lsl 5) lor (1 lsl 4)) land 0xffff);
   let resp =
     if info land resp48busy = resp136 then
-      "\000" ^ String.sub (bytes resp0 ^ bytes (resp0 + 4) ^ bytes (resp0 + 8) ^ bytes (resp0 + 12)) 0 15
+      "\000" ^ String.sub (bytes caps resp0 ^ bytes caps (resp0 + 4) ^ bytes caps (resp0 + 8) ^ bytes caps (resp0 + 12)) 0 15
     else if info land resp48busy = respnone then "\000\000\000\000"
-    else bytes resp0 in
+    else bytes caps resp0 in
   if info land resp48busy = resp48busy then begin
-    if not (poll (fun () -> lo interrupt land (datadone lor err) <> 0)) then
+    if not (poll (fun () -> lo caps interrupt land (datadone lor err) <> 0)) then
       Devcons.print (Printf.sprintf "emmcio: no Datadone after CMD%d\n" c);
-    clear_interrupt 0xffff
+    clear_interrupt caps 0xffff
   end;
   (* the card selected: the fast clock from now on (emmccmd's waits) *)
-  if c = 7 then begin delay 10; clock sdfreq; delay 10; fastclock := true end;
-  if c = 6 then wr control0 (if arg_lo = 2 then lo control0 lor 2 else lo control0 land lnot 2);
+  if c = 7 then begin delay 10; clock caps sdfreq; delay 10; fastclock := true end;
+  if c = 6 then wr caps control0 (if arg_lo = 2 then lo caps control0 lor 2 else lo caps control0 land lnot 2);
   resp
 
 (*****************************************************************************)
@@ -230,11 +230,11 @@ let identify csd =
 
 let voltage = 1 lsl 8 and checkpattern = 0x42 and hcs = 1 lsl 30 and v3_3 = 3 lsl 20
 
-let online () =
-  ignore (cmd 0 0);
+let online (caps : < Kcap.disk; .. >) =
+  ignore (cmd caps 0 0);
   let hcs =
     try
-      let r = cmd 8 (voltage lor checkpattern) in
+      let r = cmd caps 8 (voltage lor checkpattern) in
       if Char.code r.[0] = checkpattern && Char.code r.[1] = 1 && r.[2] = '\000' && r.[3] = '\000' then hcs else 0
     with Error _ -> 0 in
   let rec power i =
@@ -242,19 +242,19 @@ let online () =
     (* (a card takes up to a second to say it is ready: sdmmc.c's
      * Inittimeout, 15 tries a tenth of a second apart) *)
     delay 100;
-    ignore (cmd 55 0);
-    let r = cmd 41 (hcs lor v3_3) in
+    ignore (cmd caps 55 0);
+    let r = cmd caps 41 (hcs lor v3_3) in
     if Char.code r.[3] land 0x80 <> 0 then r else power (i + 1) in
   let ocr = power 0 in
-  let cid = cmd 2 0 in
-  let r = cmd 3 0 in
+  let cid = cmd caps 2 0 in
+  let r = cmd caps 3 0 in
   let rca = Char.code r.[2] lor (Char.code r.[3] lsl 8) in
-  let csd = cmd_rca 9 rca in
+  let csd = cmd_rca caps 9 rca in
   let sectors, secsize = identify csd in
-  ignore (cmd_rca 7 rca);
-  ignore (cmd 16 secsize);
-  ignore (cmd_rca 55 rca);
-  ignore (cmd 6 2);
+  ignore (cmd_rca caps 7 rca);
+  ignore (cmd caps 16 secsize);
+  ignore (cmd_rca caps 55 rca);
+  ignore (cmd caps 6 2);
   { rca = rca; ocr = ocr; cid = cid; csd = csd; sectors = sectors; secsize = secsize }
 
 (* the card's address of a block: its byte offset, but an SDHC's (Ccs) *)
@@ -280,12 +280,12 @@ let use_dma = ref true
 let dma_page = ref 0
 
 (* the channel enabled and reset, at the first transfer *)
-let dma_ready () =
+let dma_ready caps =
   if !use_dma && !dma_page = 0 then begin
     dma_page := Machine.dma_pages ();
-    Machine.io_set32 dma_enable (Machine.io_get16 dma_enable true) (Machine.io_get16 dma_enable false lor (1 lsl dma_chan));
-    Machine.io_set32 dma_cs 0x8000 0;
-    if not (poll (fun () -> Machine.io_get16 dma_cs true land 0x8000 = 0)) then use_dma := false
+    Kio.set32 caps Kio.sd dma_enable (Kio.get16 caps Kio.sd dma_enable true) (Kio.get16 caps Kio.sd dma_enable false lor (1 lsl dma_chan));
+    Kio.set32 caps Kio.sd dma_cs 0x8000 0;
+    if not (poll (fun () -> Kio.get16 caps Kio.sd dma_cs true land 0x8000 = 0)) then use_dma := false
   end;
   !use_dma
 
@@ -317,38 +317,38 @@ let dma_move caps write n =
   word 0 11 (if write then (1 lsl 6) lor (1 lsl 8) else (1 lsl 10) lor (1 lsl 4));
   if write then begin mem 1; port 2 end else begin port 1; mem 2 end;
   word 3 0 n; word 4 0 0; word 5 0 0;
-  Machine.io_set32 dma_cs 0 0;
-  Machine.io_set32 dma_conblk (alias lor (cb lsr 16)) (cb land 0xffff);
-  Machine.io_set32 dma_cs 0 6;
+  Kio.set32 caps Kio.sd dma_cs 0 0;
+  Kio.set32 caps Kio.sd dma_conblk (alias lor (cb lsr 16)) (cb land 0xffff);
+  Kio.set32 caps Kio.sd dma_cs 0 6;
   (* opti: started and waited for with the kernel's lock given back
    * (runtime.c's io_run): other cores run what is not the card's
    * meanwhile; the card is the storage qlock's (below).
-   * old: Machine.io_set32 dma_cs 0 1; ignore (poll (fun () -> cs () <> 1)) *)
+   * old: Kio.set32 caps Kio.sd dma_cs 0 1; ignore (poll (fun () -> cs () <> 1)) *)
   let t0 = Machine.timer_now () in
-  ignore (Machine.io_run dma_cs 0 1 0x103 1);
+  ignore (Kio.run caps Kio.sd dma_cs 0 1 0x103 1);
   let d = (Machine.timer_now () - t0) land 0x3fffffff in
   Proc.part_add unlocked_part d;
   (match Proc.procs.(Machine.current ()) with
    | Some p -> Proc.add_out p d
    | None -> ());
-  let cs () = Machine.io_get16 dma_cs false land 0x103 in
-  if cs () = 2 then begin Machine.io_set32 dma_cs 0 6; true end
+  let cs () = Kio.get16 caps Kio.sd dma_cs false land 0x103 in
+  if cs () = 2 then begin Kio.set32 caps Kio.sd dma_cs 0 6; true end
   else begin
-    Devcons.print (Printf.sprintf "emmc: dma: cs %x, the words one by one from now on\n" (Machine.io_get16 dma_cs false));
-    Machine.io_set32 dma_cs 0x8000 0;
-    Machine.io_set32 dma_debug 0 7;
+    Devcons.print (Printf.sprintf "emmc: dma: cs %x, the words one by one from now on\n" (Kio.get16 caps Kio.sd dma_cs false));
+    Kio.set32 caps Kio.sd dma_cs 0x8000 0;
+    Kio.set32 caps Kio.sd dma_debug 0 7;
     use_dma := false;
     false
   end
 
 let rec bio_ caps c write buf bno nb =
   let len = c.secsize in
-  wr blksizecnt ((nb lsl 16) lor len);
+  wr caps blksizecnt ((nb lsl 16) lor len);
   let r = Buffer.create (if write then 0 else nb * len) in
-  let by_dma = dma_ready () in
+  let by_dma = dma_ready caps in
   let again = ref false in
   (try
-    ignore (cmd (if write then 25 else 18) (address c bno));
+    ignore (cmd caps (if write then 25 else 18) (address c bno));
     if by_dma then begin
       let at = ref 0 in
       while !at < nb * len do
@@ -377,22 +377,22 @@ let rec bio_ caps c write buf bno nb =
          * the bytes are moved by DMA).
          * old: poll (fun () -> lo status land (if write then bufwrite else bufread) <> 0) *)
         let ready = if write then 1 lsl 4 else 1 lsl 5 in
-        if not (poll (fun () -> lo interrupt land (ready lor err) <> 0)) then raise (Error eio);
-        if lo interrupt land err <> 0 then begin clear_interrupt 0xffff; raise (Error eio) end;
-        set interrupt 0 ready;
-        if write then Machine.io_write_fifo (base + data) (String.sub buf (k * len) len)
-        else Buffer.add_string r (Machine.io_read_fifo (base + data) len)
+        if not (poll (fun () -> lo caps interrupt land (ready lor err) <> 0)) then raise (Error eio);
+        if lo caps interrupt land err <> 0 then begin clear_interrupt caps 0xffff; raise (Error eio) end;
+        set caps interrupt 0 ready;
+        if write then Kio.write_fifo caps Kio.sd (base + data) (String.sub buf (k * len) len)
+        else Buffer.add_string r (Kio.read_fifo caps Kio.sd (base + data) len)
       done;
-    if not (poll (fun () -> lo interrupt land (datadone lor err) <> 0)) then raise (Error eio);
-    if lo interrupt land err <> 0 then begin clear_interrupt 0xffff; raise (Error eio) end;
-    clear_interrupt 0xffff
+    if not (poll (fun () -> lo caps interrupt land (datadone lor err) <> 0)) then raise (Error eio);
+    if lo caps interrupt land err <> 0 then begin clear_interrupt caps 0xffff; raise (Error eio) end;
+    clear_interrupt caps 0xffff
   with e ->
-    (try ignore (cmd 12 0) with Error _ -> ());
+    (try ignore (cmd caps 12 0) with Error _ -> ());
     (* (the DMA controller gave up in this transfer: all of it again) *)
     if by_dma && not !use_dma then again := true else raise e);
   if !again then bio_ caps c write buf bno nb
   else begin
-    ignore (cmd 12 0);
+    ignore (cmd caps 12 0);
     Buffer.contents r
   end
 

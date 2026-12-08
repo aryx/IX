@@ -46,3 +46,17 @@ makes_caps('Main').
 rule_broken(F, 'Kcap.main outside Main') :-
   target(I, 'Kcap.main'), in_function(I, F),
   closure(F, U, _), not makes_caps(U).
+
+% The devices' registers (C4) are reached by Kio only, each device's
+% typed by its driver's cap (Kio.mli): Machine.io_'s externals called
+% elsewhere would reach any device, no type stopping them.
+device_prim('io_probe'). device_prim('io_get16'). device_prim('io_set32').
+device_prim('io_run'). device_prim('io_read_fifo').
+device_prim('io_write_fifo').
+may_reach_devices('Kio').
+may_reach_devices('Machine'). may_reach_devices('Mmu').
+may_reach_devices('Page'). may_reach_devices('Screen').
+may_reach_devices('Arch'). may_reach_devices('Usbhost').
+rule_broken(F, 'Machine.io_ outside Kio and lib_machine') :-
+  external_arg(_, F, P, 1, _), device_prim(P),
+  closure(F, U, _), not may_reach_devices(U).

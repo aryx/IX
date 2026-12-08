@@ -214,7 +214,7 @@ let sysstat () =
                                     [ c; Proc.switches.(c); 0; 0; 0; 0; 0; 0; idle_pct.(c); 0 ]) ^ "\n" in
   String.concat "" (List.init !cores line)
 
-let read (c : chan) n off =
+let read caps (c : chan) n off =
   let p = Proc.myproc () in
   match name_of c.qid.path with
   | "cons" -> read_cons n
@@ -269,7 +269,10 @@ let read (c : chan) n off =
   (* the board's generator (Rng).
    * old: let r = Bytes.make n '\000' in for i = 0 to n - 1 do Bytes.set r i (Char.chr (Random.int 256)) done; ...,
    * numbers anyone computes again: no secret of TLS's could be read here *)
-  | "random" -> (match Rng.bytes n with Some r -> r | None -> raise (Error "no random number generator"))
+  | "random" ->
+      (match Rng.bytes caps n with
+       | Some r -> r
+       | None -> raise (Error "no random number generator"))
   (* old: 9pi's numbers of one boot, as a string; now this kernel's: the
    * memory, the pages below the processes', theirs taken and in all,
    * and no swap; the images' memory (Machine.Imag: 9pi's imagmem,
@@ -309,7 +312,7 @@ let write (c : chan) s _ =
    | _ -> raise (Error eperm));
   String.length s
 
-let init () =
+let init (caps : < Kcap.random; .. >) =
   let root = { path = qdir; vers = 0; typ = Qt_dir } in
   let d = Dev.default 'c' "cons" in
   Dev.register { d with
@@ -333,6 +336,6 @@ let init () =
         decr ctls;
         if !ctls = 0 && !raw then begin raw := false; if Buffer.length line > 0 then send () end
       end);
-    Dev.read = read;
+    Dev.read = read caps;
     Dev.write = write;
   }

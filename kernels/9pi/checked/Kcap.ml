@@ -10,6 +10,7 @@ type sound_power = unit
 type disk_power = unit
 type usb_power = unit
 type image_power = unit
+type random_power = unit
 
 type user = < user : user_power >
 type fs = < fs : fs_power >
@@ -18,8 +19,9 @@ type sound = < sound : sound_power >
 type disk = < disk : disk_power >
 type usb = < usb : usb_power >
 type image = < image : image_power >
+type random = < random : random_power >
 
-type all = < user; fs; screen; sound; disk; usb; image >
+type all = < user; fs; screen; sound; disk; usb; image; random >
 
 (* the one place a value of the caps is made: nothing in it, no
  * function reads one *)

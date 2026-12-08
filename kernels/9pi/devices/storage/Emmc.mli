@@ -74,15 +74,15 @@ type card = {
 
 (* [init] resets the controller (emmcinit); [enable] sets its clock and
  * interrupts (emmcenable) *)
-val init : unit -> unit
-val enable : unit -> unit
+val init : < Kcap.disk; .. > -> unit
+val enable : < Kcap.disk; .. > -> unit
 
 (* returns "Arasan eMMC SD Host Controller 02 Version 24" (emmcinquiry) *)
-val inquiry : unit -> string
+val inquiry : < Kcap.disk; .. > -> string
 
 (* brings the card online (mmconline); raises Error when a command
  * fails *)
-val online : unit -> card
+val online : < Kcap.disk; .. > -> card
 
 (* [bio c write buf bno nb] reads or writes nb blocks from block bno, as
  * mmcbio's multiblock transfers do. A read (buf is "") returns them as

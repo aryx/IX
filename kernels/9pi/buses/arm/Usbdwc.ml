@@ -41,8 +41,11 @@ let data0 = 0 and data1 = 2 and setup = 3
 
 (* the registers: the controller at the peripherals' 0x980000 *)
 let reg off = 0x980000 + off
-let get off = Machine.io_get16 (reg off) false lor (Machine.io_get16 (reg off) true lsl 16)
-let set off v = Machine.io_set32 (reg off) (v lsr 16) (v land 0xffff)
+let get caps off =
+  Kio.get16 caps Kio.usb (reg off) false
+  lor (Kio.get16 caps Kio.usb (reg off) true lsl 16)
+let set caps off v =
+  Kio.set32 caps Kio.usb (reg off) (v lsr 16) (v land 0xffff)
 
 let gahbcfg = 0x008 and hprt = 0x440
 let dmaenable = 1 lsl 5
@@ -61,10 +64,10 @@ and hppower = 0x100 and hpslow = 0x200 and hphigh = 0x400 and hpstatuschg = 0x10
  * author's Pi1: no keyboard) *)
 external usb_controller : unit -> unit = "usb_controller"
 
-let init () =
+let init (caps : < Kcap.usb; .. >) =
   usb_controller ();
-  set gahbcfg (get gahbcfg lor dmaenable);
-  set hprt (prtpwr lor prtconndet lor prtenchng lor prtovrcurrchng)
+  set caps gahbcfg (get caps gahbcfg lor dmaenable);
+  set caps hprt (prtpwr lor prtconndet lor prtenchng lor prtovrcurrchng)
 
 (*****************************************************************************)
 (* The root port *)
@@ -73,15 +76,15 @@ let init () =
 let enabledelay = 50
 let resetdelayhs = 50
 
-let portenable _ on =
-  if not on then set hprt (prtpwr lor prtena);
+let portenable (caps : < Kcap.usb; .. >) _ on =
+  if not on then set caps hprt (prtpwr lor prtena);
   Proc.tsleep enabledelay;
   0
 
 (* the W1C bits a read found, acknowledged *)
-let ack s =
+let ack caps s =
   let b = s land (prtconndet lor prtenchng lor prtovrcurrchng) in
-  if b <> 0 then set hprt (prtpwr lor b)
+  if b <> 0 then set caps hprt (prtpwr lor b)
 
 (* (the PHY's clock said again before the port's reset, the
  * controller a host for long by then: usb.c's controller says why) *)
@@ -89,23 +92,23 @@ external usb_clock : unit -> int = "usb_clock"
 (* (and the frame's length, once the port is enabled and its speed known) *)
 external usb_frame : unit -> unit = "usb_frame"
 
-let portreset _ on =
+let portreset (caps : < Kcap.usb; .. >) _ on =
   if on then begin
     ignore (usb_clock ());
-    set hprt (prtpwr lor prtrst);
+    set caps hprt (prtpwr lor prtrst);
     Proc.tsleep resetdelayhs;
-    set hprt prtpwr;
+    set caps hprt prtpwr;
     Proc.tsleep enabledelay;
-    let s = get hprt in
-    ack s;
+    let s = get caps hprt in
+    ack caps s;
     if s land prtena = 0 then Devcons.print "usbotg: host port not enabled after reset"
     else usb_frame ()
   end;
   0
 
-let portstatus _ =
-  let s = get hprt in
-  ack s;
+let portstatus (caps : < Kcap.usb; .. >) _ =
+  let s = get caps hprt in
+  ack caps s;
   let bit m r = if s land m <> 0 then r else 0 in
   bit prtconnsts hppresent lor bit prtconndet hpstatuschg lor bit prtena hpenable lor bit prtenchng hpchange
   lor bit prtovrcurract hpovercurrent lor bit prtsusp hpsuspend lor bit prtrst hpreset lor bit prtpwr hppower

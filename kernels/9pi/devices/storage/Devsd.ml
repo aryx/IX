@@ -51,11 +51,11 @@ let add_part name start end_ =
   end
 
 (* sdinitpart: the card online, "data" its whole *)
-let unit () =
+let unit caps =
   match !card with
   | Some c -> c
   | None ->
-      let c = Emmc.online () in
+      let c = Emmc.online caps in
       card := Some c;
       incr vers;
       add_part "data" 0 c.Emmc.sectors;
@@ -70,13 +70,13 @@ let part path = match !parts.(part_of path) with Some pp -> pp | None -> raise (
 let dirqid path = { path = path; vers = 0; typ = Qt_dir }
 let fileqid path v = { path = path; vers = v; typ = Qt_file }
 
-let entries (c : chan) =
+let entries caps (c : chan) =
   match typ c.qid.path with
   | 1 ->
       [ Dev.mkdir c "sdctl" (fileqid (qid 0 0 0 qtopctl) 0) 0 0o644;
         Dev.mkdir c "sdM0" (dirqid (qid idno 0 0 qunitdir)) 0 0o555 ]
   | 3 ->
-      let cd = unit () in
+      let cd = unit caps in
       let l = ref [] in
       Array.iteri (fun i o -> match o with
         | Some pp ->
@@ -101,7 +101,7 @@ let parent path = if typ path = qtopdir || typ path = qunitdir || typ path = qto
 let read_bytes = ref 0 and written_bytes = ref 0
 
 let bio caps (c : chan) write s len off =
-  let cd = unit () in
+  let cd = unit caps in
   let pp = part c.qid.path in
   let ss = cd.Emmc.secsize in
   let bno = (off / ss) + pp.start in
@@ -150,8 +150,8 @@ let serialized (d : Dev.t) =
     Dev.close = (fun c -> q (fun () -> d.Dev.close c)) }
 
 let init (caps : < Kcap.disk; .. >) =
-  Emmc.init ();
-  Emmc.enable ();
+  Emmc.init caps;
+  Emmc.enable caps;
   let d = Dev.default 'S' "sd" in
   Dev.register (serialized { d with
     Dev.attach = (fun spec ->
@@ -160,24 +160,24 @@ let init (caps : < Kcap.disk; .. >) =
     Dev.walk = (fun c _nc name ->
       if c.qid.typ <> Qt_dir then raise (Error enotdir)
       else if name = ".." then parent c.qid.path
-      else try (List.find (fun d -> d.d_name = name) (entries c)).d_qid with Not_found -> raise (Error enonexist));
+      else try (List.find (fun d -> d.d_name = name) (entries caps c)).d_qid with Not_found -> raise (Error enonexist));
     Dev.stat = (fun c ->
       let t = typ c.qid.path in
       if t = qtopdir then Dev.mkdir c "#S" c.qid 0 0o555
       else begin
         let pc = Kchan.clone c in
         pc.qid <- parent c.qid.path;
-        try List.find (fun d -> d.d_qid.path = c.qid.path) (entries pc) with Not_found -> raise (Error enonexist)
+        try List.find (fun d -> d.d_qid.path = c.qid.path) (entries caps pc) with Not_found -> raise (Error enonexist)
       end);
-    Dev.dirs = entries;
+    Dev.dirs = entries caps;
     Dev.open_ = Dev.tab_open;
     Dev.read = (fun c n off ->
       let t = typ c.qid.path in
       if t = qtopctl then ""
       else if t = qctl then begin
-        let cd = unit () in
+        let cd = unit caps in
         let b = Buffer.create 256 in
-        Buffer.add_string b ("inquiry " ^ Emmc.inquiry () ^ "\n");
+        Buffer.add_string b ("inquiry " ^ Emmc.inquiry caps ^ "\n");
         Buffer.add_string b (Emmc.rctl cd);
         Buffer.add_string b (Printf.sprintf "io %d %d\n" !read_bytes !written_bytes);
         Array.iter (fun o -> match o with
@@ -191,7 +191,7 @@ let init (caps : < Kcap.disk; .. >) =
     Dev.write = (fun c s off ->
       let t = typ c.qid.path in
       if t = qctl then begin
-        ignore (unit ());
+        ignore (unit caps);
         (match words s with
          | [ "part"; name; start; end_ ] ->
              add_part name (try int_of_string start with Failure _ -> raise (Error ebadctl))

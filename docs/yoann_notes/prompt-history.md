@@ -83615,3 +83615,115 @@ Claude asked Yoann for approval before committing, since nothing was committed y
 **Claude (summary):**
 
 Claude reported committing C4 as 3bb1922b, with two checks still unrun: the speed comparison predates Kio's range checks, and the audio registers haven't been exercised on a real board. Claude then said the kernel caps plan for mini-9pi now covers C2, C4, C5 and C7 (minus C7's -caps part), leaving C3 and C6.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 22:32
+
+**Yoann:**
+
+> what's the less intrusive?
+
+**Claude (summary):**
+
+Claude recommended C6 as the less intrusive option, starting with the process table.
+Claude found `Proc.procs` used in 9 places across six modules, and Emmc only needs `Proc.myproc ()`, so it needs no cap.
+Claude noted the switch has 30 calls in 8 modules, making it touchier because the parameter reaches the scheduler and trap paths.
+Claude suggested doing C6 in two commits, the process table first, then a Kphys-like switch wrapper typed by a `switch` cap.
+Claude put C3 last, since its page-as-right change deeply touches Fault's paging and adds bounds checks to user-memory access.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 22:34
+
+**Yoann:**
+
+> let's do it
+
+**Claude (summary):**
+
+Claude finished the process table cap, converting Devproc, Kproc, and Sysproc, and it typechecked while make test ran.
+Claude proposed Proc.install to build each process's kernel stack and trap frame, replacing four Machine calls.
+Claude proposed Fault.flush and Fault.release_exiting to hide Sysproc's two mmu_switch calls behind them.
+Claude proposed an analyze.dl rule, like C4's, limiting switch externals to Proc, Fault and Exec.
+Claude also prepared the switch edits as a script, held until make test finished.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 22:41
+
+**Yoann:**
+
+> let's do it
+
+**Claude (summary):**
+
+Claude committed the process table as f7453277 after make test passed with 216 jobs.
+Claude wrote the switch so Proc.install builds new processes' kernel stacks and trap frames.
+Claude added two analyze.dl rules limiting switch externals to Proc, Fault and Exec, and trap frames to Ureg and Devproc.
+Claude proposed committing the switch with Proc, Kproc, Sysproc, Main, Fault, analyze.dl and the plan file, pending approval.
+Claude traced one mini-lex failure to micro/ edits from another session, which passed on rerun.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 22:48
+
+**Yoann:**
+
+> let's commit and move forward
+
+**Claude (summary):**
+
+Claude added C3 to mini-9pi, a Kpage module that makes pages checked values rather than raw addresses.
+Claude removed Kphys's fs and sound areas, made DMA and USB buffers checked ranges, and cut Kfs caps.
+Claude added an analyze.dl rule flagging Mmu.kalloc and kfree outside Kpage, Fault and Mmu, tested with planted calls.
+Claude fixed a range-check overflow the analyzer found, then make test passed with 0 failures.
+Claude listed a process's pages and tiny-kernel's C2–C7 as still open, left C3 uncommitted, and asked to commit.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 23:08
+
+**Yoann:**
+
+> let's commit! I think we are in a good state for the kernel caps for m-IX and t-IX no?
+
+**Claude (summary):**
+
+Claude reported that m-IX and t-IX are both in a good state, with C3 committed as bc8f0062.
+Claude listed the mini-9pi pieces as done: per-resource caps, checked page access, and a `analyze.dl` rule set with no measurable slowdown.
+Claude described t-IX as done through C8, with erased caps and one deliberate gap: host-only bounds checks, since the on-machine cost was 13% to 17%.
+Claude listed three optional follow-ups: process-page handles, a `-caps` analysis for kernel caps, and moving `plan_kernel_caps.md` to `docs/plans/done/`.
+Claude offered to move the plan to done and fold its remaining-work notes into the Status line.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 23:14
+
+**Yoann:**
+
+> ok let's move the plan to done/ then and commit so I can close this session
+
+**Claude (summary):**
+
+Claude moved the kernel caps plan to `docs/plans/done/plan_kernel_caps.md` and committed it as 209b2de1.
+Claude marked mini-9pi and tiny-kernel as done in the plan's Status section, listing three items still open.
+The open items were per-process pages as handles, the -caps analysis for kernel caps, and tiny-kernel address checks on tiny-machine.
+Claude repointed four comments to the `done/` path and ran dune, but skipped `make test` since only the plan and comments changed.
+Claude listed five commits from today and left the untracked `micro/` and `prompt-history.md` alone.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 23:17
+
+**Yoann:**
+
+> can I close this session? Any context worth saving on the disk?
+
+**Claude (summary):**
+
+Claude confirmed the session can be closed, since everything is committed and nothing is running in the background.
+Claude saved one lesson to memory/private-ix-builds.md: build private Pi 2 kernels from kernels/9pi with a full FS path.
+Claude warned that running from the top of the tree lets mini-mk silently relink the old kernel.
+Claude pointed to the plan in docs/plans/done/plan_kernel_caps.md and the rules in kernels/9pi/analyze.dl.
+Claude noted the commit messages already record your decisions and what was checked or left unchecked.

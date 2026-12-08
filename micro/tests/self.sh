@@ -7,7 +7,8 @@
 # c1 compiles the same sources on micro-machine to c2.img. The two must
 # be the same bytes: micro-ml on u-IX does what micro-ml on the host
 # does. That is also the fixpoint: c2 being c1, it would make c1 again.
-# The sources go on the input as Self.ml reads them.
+# The sources go on the input as Self.ml reads them, each .mli after
+# its .ml.
 #   micro/tests/self.sh [megs]
 set -e
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -27,9 +28,9 @@ K=micro/kernel
 for f in $(cat $L/order); do lib="$lib $L/$f.ml"; done
 for f in $(cat $K/order); do lib="$lib $K/$f.ml"; done
 for f in $lib $files; do
-  echo $f
-  wc -l < $f
-  cat $f
+  for g in $f ${f}i; do
+    [ -f $g ] && { echo $g; wc -l < $g; cat $g; }
+  done
 done > $W/input
 echo >> $W/input
 $ML -L $L -L $K -o $W/c1.img $files

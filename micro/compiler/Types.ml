@@ -580,3 +580,72 @@ let check_module (st : state) (file : string) (modname : string)
   st.modname <- modname;
   st.line <- 0;
   List.map (item st) items
+
+(*****************************************************************************)
+(* Interfaces *)
+(*****************************************************************************)
+
+(* t with its variables made rigid: each a type of its own, that
+ * unifies with nothing else. *)
+let rec rigid (t : ty) : ty =
+  match repr t with
+  | Tvar v -> Tcon ("'" ^ string_of_int v.tid, [])
+  | Tcon (n, ts) -> Tcon (n, List.map rigid ts)
+  | t -> t
+
+(* The value x that the interface says is a t: the module's type must
+ * be at least as general (its instance unifies with t, t's variables
+ * rigid). Its name and its type for the next modules, the
+ * interface's. *)
+let check_val (st : state) (x : string) (t : Tree.ty) (line : int)
+    : string * ty =
+  st.line <- line;
+  st.tyvars <- [];
+  let want = of_tree st t in
+  let q = st.modname ^ "." ^ x in
+  match find q st.values with
+  | None -> error st (x ^ " is in the interface, not in the module")
+  | Some s ->
+      let given = instantiate st s in
+      (try unify st given (rigid want)
+       with Lexer.Error _ ->
+         let names = ref [] in
+         let w = show names want in
+         error st
+           (x ^ " is a " ^ show names (instantiate st s)
+            ^ " in the module, a " ^ w ^ " in the interface"));
+      (q, generalize want)
+
+(* An abstract type of the interface: its definition, its constructors
+ * and its fields hidden from the next modules. *)
+let hide_type (st : state) (d : Tree.tydef) : unit =
+  match d.tkind with
+  | Tree.Abstract ->
+      let name = st.modname ^ "." ^ d.tname in
+      st.kinds <- (name, Dabstract) :: st.kinds;
+      st.cdecls <- List.filter (fun (_, c) -> c.ctype <> name) st.cdecls;
+      st.fdecls <- List.filter (fun (_, f) -> f.ftype <> name) st.fdecls
+  | _ -> ()
+
+let check_interface (st : state) (file : string) (modname : string)
+    (items : Tree.item list) : unit =
+  st.file <- file;
+  st.modname <- modname;
+  let exported =
+    List.fold_left
+      (fun acc (it : Tree.item) ->
+        match it with
+        | Tree.Ival (x, t, line) -> check_val st x t line :: acc
+        | Tree.Iext (x, _, _) -> (
+            let q = modname ^ "." ^ x in
+            match find q st.values with
+            | Some t -> (q, t) :: acc
+            | None -> error st (x ^ " is in the interface, not in the module"))
+        | Tree.Itype ds -> List.iter (hide_type st) ds; acc
+        | _ -> acc)
+      [] items
+  in
+  let others =
+    List.filter (fun (q, _) -> module_of q <> modname) st.values
+  in
+  st.values <- exported @ others

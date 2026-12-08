@@ -11,7 +11,9 @@ let help : string =
    Compiles a u-ML program (micro/docs/language.md), its modules in the\n\
    order given, after the libraries' (-L: a directory with its order\n\
    file, micro/lib, then micro/kernel for the collector), to an image\n\
-   for micro-machine: out (a.img), or its text on stdout with -S.\n"
+   for micro-machine: out (a.img), or its text on stdout with -S. A\n\
+   module's X.mli, next to its X.ml, is checked and is what the next\n\
+   modules see.\n"
 
 let read_file (file : string) : string =
   let ic = open_in_bin file in
@@ -58,7 +60,10 @@ let () =
       (fun f ->
         let m = module_name f in
         let items = Parser.parse f (read_file f) in
-        Compile.compile_module st f m (Types.check_module ts f m items))
+        Compile.compile_module st f m (Types.check_module ts f m items);
+        let mli = f ^ "i" in
+        if Sys.file_exists mli then
+          Types.check_interface ts mli m (Parser.parse mli (read_file mli)))
       (lib_files @ List.rev !files);
     let items = Compile.finish st in
     if !text then print_string (Compile.text items)

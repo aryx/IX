@@ -65,4 +65,4 @@ type item =
   | Itype of tydef list
   | Iexn of string * ty list
   | Iext of string * ty * string
-  | Ival of string * ty  (* an interface's *)
+  | Ival of string * ty * int  (* an interface's, its line *)

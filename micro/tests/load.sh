@@ -30,7 +30,11 @@ for p in $programs; do
   else echo $C/$p.ml >> $W/files; fi
   cat $C/$p.out >> $W/expected
 done
-for f in $(cat $W/files); do echo $f; wc -l < $f; cat $f; done > $W/input
+for f in $(cat $W/files); do
+  for g in $f ${f}i; do
+    [ -f $g ] && { echo $g; wc -l < $g; cat $g; }
+  done
+done > $W/input
 echo >> $W/input
 timeout 600 $MM -m 64 $W/boot.img < $W/input > $W/got 2>&1 || true
 if cmp -s $W/expected $W/got; then

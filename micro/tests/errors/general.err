@@ -1,0 +1,1 @@
+general.mli:1: id is a (int -> int) in the module, a ('a -> 'a) in the interface

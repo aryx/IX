@@ -297,7 +297,7 @@ job "u-IX's corpus, trial and micro-ml in tiny-ml's language too (compiled; the 
 job "u-IX's trial: the collector, the disk's cache, the commands" _build/default/micro/trial/Trial_test.exe
 job "micro-machine: programs written by hand in its text (calls, tail calls, exceptions, blocks)" micro/tests/machine.sh
 job "micro-ml: the corpus and the trial compiled to micro-machine, their outputs OCaml's (the corpus with the collector in 4 MiB); its library, kernel, compiler and loader type-checked by OCaml against it" sh_ "micro/tests/corpus.sh micro && micro/trial/micro_ml_check.sh && micro/lib/ocaml_check.sh"
-job "micro-ml refuses each program of micro/tests/errors/ with its message (types, signatures, u-ML's rules)" micro/tests/errors.sh
+job "micro-ml refuses each program of micro/tests/errors/ with its message (types, signatures, u-ML's rules, an .mli not kept)" micro/tests/errors.sh
 job "the loader on micro-machine: the library and 15 programs of the corpus compiled, linked and run one after the other, their outputs OCaml's" micro/tests/load.sh
 
 group m-ix

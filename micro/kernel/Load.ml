@@ -13,9 +13,8 @@ let write (a : int) (bytes : string) : unit =
     Mem.poke_byte (a + i) (Char.code bytes.[i])
   done
 
-let load (t : t) (file : string) (text : string) : unit =
-  let m = Sources.module_name file in
-  let items = Parser.parse file text in
+let load_module (t : t) (file : string) (m : string) (items : Tree.item list)
+    : unit =
   Compile.compile_module t.code file m
     (Types.check_module t.types file m items);
   let items, init, globals, globals_end = Compile.link t.code in
@@ -26,3 +25,9 @@ let load (t : t) (file : string) (text : string) : unit =
     (Compile.address t.code globals_end);
   let run : unit -> unit = Mem.obj (Compile.address t.code init) in
   run ()
+
+let load (t : t) (file : string) (text : string) : unit =
+  let m = Sources.module_name file in
+  let items = Parser.parse file text in
+  if Sources.is_interface file then Types.check_interface t.types file m items
+  else load_module t file m items

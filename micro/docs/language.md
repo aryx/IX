@@ -124,8 +124,13 @@ declarations; a type there may have no `=` (abstract).
    A parameter `()` says its type. Inside a body, types are inferred.
    As in OCaml, `'a` in a signature is a variable the checker may
    bind: `let f (x : 'a) : 'a = x + 1` passes, as int -> int; the
-   `.mli` says the type meant. micro-ml reads no `.mli`: the
-   signatures of a module's `.ml` are what the next modules see.
+   `.mli` says the type meant. micro-ml checks a module's `.mli`
+   against its `.ml`: each `val` must be defined, with a type at
+   least as general (`'a` there is any type). The next modules see
+   only the `.mli`'s values, with its types, and a type the `.mli`
+   leaves abstract has, outside its module, no definition,
+   constructors or fields: what makes a capability one
+   (`tests/errors/abstract/`).
 2. **A local `let` is not polymorphic.** `let id x = x in (id 1, id
    "a")` is refused; a polymorphic function is a toplevel one.
 3. **`let rec` defines functions only.**

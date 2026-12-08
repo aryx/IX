@@ -13,6 +13,10 @@ let module_name (file : string) : string =
   let stop = last file '.' (String.length file - 1) in
   String.sub file start (stop - start)
 
+let is_interface (file : string) : bool =
+  let n = String.length file in
+  n > 4 && String.sub file (n - 4) 4 = ".mli"
+
 let rec read_lines (b : Buffer.t) (n : int) : unit =
   if n > 0 then begin
     Buffer.add_string b (read_line ());

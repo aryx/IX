@@ -394,6 +394,7 @@ it, counted by a script; the author decides then, with the full view
 | string patterns | about 15 | `if s = "..."` chains |
 | `let rec ... and` | about 20 | mutual recursion through a ref |
 | the `.mli` files | about 200 | the `val` lines repeat the `.ml`'s signatures; the headers would move to the `.ml`; no abstract types, so `Cap` protects nothing |
+| micro-ml's check of the `.mli` | about 80 | with the files above, or alone: the `.mli` stay documentation checked by OCaml on the host, and `Cap` is protected there only |
 | micro-ml's type checker | about 600 | option 3 above |
 
 ## What u-IX taught
@@ -459,4 +460,7 @@ the candidates cuts as we go. Let's move forward".
     candidate as the stages go, and the decision is taken with the
     whole system's count. The `.mli` files stay meanwhile, checked by
     OCaml on the host; whether micro-ml checks them is decided at the
-    end of stage 4, before the drivers rely on `Cap`.
+    end of stage 4, before the drivers rely on `Cap`. Decided
+    2026-12-08: micro-ml checks them (each `val` defined, as general;
+    abstract types hidden), so that `Cap` protects on u-IX itself;
+    the check is a candidate cut like the rest.

@@ -19,7 +19,9 @@ type t
 val create : unit -> t
 
 (* load t file text: the module of file (Sources.module_name()), its
- * text compiled and loaded, then its initialization run. Raises what
- * the compiler raises (Lexer.Error, Compile.Error), Heap.Code_full,
- * and what the initialization raises. *)
+ * text compiled and loaded, then its initialization run; or, for an
+ * X.mli, the interface of the module X just loaded checked, and what
+ * the next modules see. Raises what the compiler raises (Lexer.Error,
+ * Compile.Error), Heap.Code_full, and what the initialization
+ * raises. *)
 val load : t -> string -> string -> unit

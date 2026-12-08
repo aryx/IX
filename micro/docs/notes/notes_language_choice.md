@@ -395,6 +395,14 @@ loads the library and the corpus's programs from the console
 uncaught `Match_failure` included. Two instructions came with it,
 `OBJ` and `ADDR`, between an address held as an int and a value.
 
+micro-ml checks the `.mli` files too, since 2026-12-08 (plan,
+decision 10): each `val` must be defined with a type at least as
+general, the interface's variables made rigid for the check, and the
+next modules see the interface only, its abstract types without their
+constructors and fields. About 80 lines, for what makes `Cap` a
+capability on u-IX itself and not only under OCaml on the host. The
+loader and Self take a module's `.mli` right after its `.ml`.
+
 OCaml type-checks Mem, Heap, the compiler and the loader against
 u-ML's own library (`lib/ocaml_check.sh`); tiny-ml does not compile
 them, their externals being micro-machine's instructions and

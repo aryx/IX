@@ -650,7 +650,7 @@ let item (st : state) : Tree.item =
   | Lexer.Kw "val" ->
       let x = value_name st in
       expect st ":";
-      Tree.Ival (x, ty st)
+      Tree.Ival (x, ty st, ln)
   | _ ->
       st.p <- st.p - 1;
       error st "a definition expected"

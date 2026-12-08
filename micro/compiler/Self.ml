@@ -15,7 +15,8 @@ let rec compile (ts : Types.state) (st : Compile.state) : unit =
   | Some (f, text) ->
       let m = Sources.module_name f in
       let items = Parser.parse f text in
-      Compile.compile_module st f m (Types.check_module ts f m items);
+      if Sources.is_interface f then Types.check_interface ts f m items
+      else Compile.compile_module st f m (Types.check_module ts f m items);
       compile ts st
 
 let main () : unit =

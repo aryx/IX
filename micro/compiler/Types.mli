@@ -2,8 +2,9 @@
  * objects and labels. Every toplevel definition says its type (its
  * parameters' and its result's, language.md), so a toplevel is checked
  * against its signature and is the only one generalized: a local let
- * is monomorphic, as in the corpus. A module's .mli is not read: its
- * .ml's signatures give the types the other modules use.
+ * is monomorphic, as in the corpus. A module's .mli, when it has one,
+ * is checked against it after, and is what the next modules see
+ * (check_interface()).
  *
  * It also rewrites the tree so that Compile needs no types: every
  * global name qualified (map in List is List.map, Some is
@@ -21,3 +22,10 @@ val create : unit -> state
 (* check_module st file name items: the items with their names
  * qualified. *)
 val check_module : state -> string -> string -> Tree.item list -> Tree.item list
+
+(* check_interface st file name items: the interface (X.mli) of the
+ * module just checked, its items. Each val must be in the module, with
+ * a type at least as general; then the next modules see only the
+ * interface's values, with its types, and a type it leaves abstract
+ * without its definition, constructors and fields. *)
+val check_interface : state -> string -> string -> Tree.item list -> unit

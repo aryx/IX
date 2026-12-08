@@ -31,7 +31,7 @@ let net_take caps =
   let n = KMachine.dev_get caps KMachine.net_dev 4 in
   if n > 0 then begin
     KIO.net_command caps n 2;
-    let bytes = KMachine.k_string KMachine.net_buf n in
+    let bytes = KRaw.row_string caps KRaw.net_area KMachine.net_buf n in
     (match KNetwork.net_input net !KDevices.ticks bytes with
      | back, answer ->
          List.iter (KIO.net_send caps) back;
@@ -80,8 +80,8 @@ let interrupts caps sources =
           on.(k) <- None;
           p.core <- None;
           let box = KMachine.mailbox k in
-          !back_hook caps k p (KMachine.cause_of (KMachine.peek (box + 16)))
-            (KMachine.peek (box + 20))
+          let word o = KRaw.peek caps KRaw.mailbox_area (box + o) in
+          !back_hook caps k p (KMachine.cause_of (word 16)) (word 20)
       | _ -> ()
     done
   end;
@@ -184,9 +184,9 @@ let give caps k p =
   p.core <- Some k;
   on.(k) <- Some p;
   let m = KMachine.mailbox k in
-  KMemory.mem_post p.mem (m + 4);
-  KMachine.poke (m + 12) (8 * KMachine.tick);
-  KMachine.poke m (KMachine.frame p.slot);
+  KMemory.mem_post caps p.mem (m + 4);
+  KRaw.poke caps KRaw.mailbox_area (m + 12) (8 * KMachine.tick);
+  KRaw.poke caps KRaw.mailbox_area m (KMachine.frame p.slot);
   KMachine.dev_set caps KMachine.ipi_dev 0 k
 
 (* each free core given a process that can run *)

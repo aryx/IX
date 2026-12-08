@@ -25,12 +25,13 @@ let mounted : KFS.fs option ref = ref None
 let mount n = mounted := Some (KFS.fs_mount caps (io disk) 0 n)
 let fs () = Option.get !mounted
 
-(* a program's memory, where what is written comes from *)
+(* memory, where what is written comes from (the fs area's, the caps
+ * here having only Kcap.fs) *)
 let user = 0x100000
 
 let write n off s =
-  KRaw.row_bytes s 0 user (String.length s);
-  KFS.fs_write_at caps (fs ()) n off user (String.length s)
+  KRaw.row_bytes caps KRaw.fs_area s 0 user (String.length s);
+  KFS.fs_write_at caps (fs ()) n off KRaw.fs_area user (String.length s)
 
 let cat r n = KFS.fs_contents caps (fs ()) r n
 
@@ -156,8 +157,8 @@ let () =
   let b = KFS.fs_mount caps (io d1) 1 256 in
   let put fs name s =
     let n = KFS.fs_create caps fs 1 name Fs_file in
-    KRaw.row_bytes s 0 user (String.length s);
-    KFS.fs_write_at caps fs n 0 user (String.length s) in
+    KRaw.row_bytes caps KRaw.fs_area s 0 user (String.length s);
+    KFS.fs_write_at caps fs n 0 KRaw.fs_area user (String.length s) in
   put a "first" "on the first disk";
   put b "second" "on the second disk";
   KFS.fs_sync caps;

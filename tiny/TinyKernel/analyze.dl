@@ -3,10 +3,10 @@
 % kernel.dl table): what it reports, rule_broken(Where, Why), is a bug
 % of this kernel's alone.
 
-% The machine's memory is reached by KRaw's and KMachine's externals
-% only (plan_kernel_caps.md: its regions by their caps). Another
-% module's own external peek needs no cap, so no type can stop it: this
-% rule does.
+% The machine's memory is reached by KRaw's externals only, typed by
+% their areas' caps (KRaw.mli), and the devices' words by KMachine's,
+% typed by theirs (KMachine.dev#). Another module's own external peek
+% needs no cap, so no type can stop it: this rule does.
 raw_prim('peek'). raw_prim('poke'). raw_prim('peekb'). raw_prim('pokeb').
 raw_prim('k_string'). raw_prim('k_blit'). raw_prim('k_copy').
 raw_prim('k_zero'). raw_prim('row_copy'). raw_prim('row_fill').
@@ -15,14 +15,15 @@ raw_prim('glyphs_mixed'). raw_prim('mix_table').
 
 % the two modules that may declare them
 may_declare_raw('KRaw.peekb'). may_declare_raw('KRaw.pokeb').
+may_declare_raw('KRaw.peek'). may_declare_raw('KRaw.poke').
+may_declare_raw('KRaw.copy'). may_declare_raw('KRaw.zero').
 may_declare_raw('KRaw.row_copy'). may_declare_raw('KRaw.row_fill').
 may_declare_raw('KRaw.row_mask'). may_declare_raw('KRaw.row_mix').
 may_declare_raw('KRaw.glyphs'). may_declare_raw('KRaw.glyphs_mixed').
 may_declare_raw('KRaw.mix_table'). may_declare_raw('KRaw.row_bytes').
 may_declare_raw('KRaw.row_string').
-may_declare_raw('KMachine.peek'). may_declare_raw('KMachine.poke').
-may_declare_raw('KMachine.k_string'). may_declare_raw('KMachine.k_blit').
-may_declare_raw('KMachine.k_copy'). may_declare_raw('KMachine.k_zero').
+may_declare_raw('KMachine.peek_'). may_declare_raw('KMachine.poke_').
+may_declare_raw('KMachine.pokeb_').
 
 rule_broken(F, 'an external of raw memory outside KRaw and KMachine') :-
   external_prim(F, P), raw_prim(P), not may_declare_raw(F).

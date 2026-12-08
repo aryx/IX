@@ -25,7 +25,7 @@ type tone =
   { t_wave : wave; t_hz : int; t_to_hz : int; t_samples : int;
     t_volume : int }
 
-let mix (_ : < Kcap.sound; .. >) ring size at (t : tone) =
+let mix (caps : < Kcap.sound; .. >) ring size at (t : tone) =
   let n = max 1 t.t_samples and wave = t.t_wave and hz = t.t_hz
   and to_hz = t.t_to_hz and volume = t.t_volume in
   let step0 = hz * 8192 / 1000 * 256 in
@@ -45,9 +45,9 @@ let mix (_ : < Kcap.sound; .. >) ring size at (t : tone) =
       | Sawtooth -> ((q * 2 * v) lsr 16) - v
       | Noise -> ((((!noise lsr 16) land 255) * 2 * v) lsr 8) - v in
     let r = ring + ((at + i) land (size - 1)) in
-    let b = KRaw.peekb r in
+    let b = KRaw.peekb caps KRaw.ring_area r in
     let y = (if b > 127 then b - 256 else b) + x in
-    KRaw.pokeb r
+    KRaw.pokeb caps KRaw.ring_area r
       ((if y > 127 then 127 else if y < -128 then -128 else y) land 255);
     let next = (!phase + (!step lsr 8)) land 0xffffff in
     if next lsr 16 <> !phase lsr 16 then
@@ -64,19 +64,19 @@ let sound_length snd =
   match snd with Tone t -> t.t_samples | Samples s -> String.length s
 
 (* samples added to the ring as a tone's are *)
-let add_samples ring size at s =
+let add_samples caps ring size at s =
   for i = 0 to String.length s - 1 do
     let r = ring + ((at + i) land (size - 1)) in
-    let b = KRaw.peekb r and x = Char.code s.[i] in
+    let b = KRaw.peekb caps KRaw.ring_area r and x = Char.code s.[i] in
     let y = (if b > 127 then b - 256 else b) + (if x > 127 then x - 256 else x) in
-    KRaw.pokeb r
+    KRaw.pokeb caps KRaw.ring_area r
       ((if y > 127 then 127 else if y < -128 then -128 else y) land 255)
   done
 
 let mix_sound (caps : < Kcap.sound; .. >) ring size at snd =
   match snd with
   | Tone t -> mix caps ring size at t
-  | Samples s -> add_samples ring size at s
+  | Samples s -> add_samples caps ring size at s
 
 exception Bad_sound
 

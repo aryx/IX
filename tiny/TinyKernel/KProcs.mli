@@ -85,6 +85,10 @@ val ended : ending list ref
 (* Registers r1..r15 are numbered 1 to 15, and the pc is 16. *)
 val reg : < Kcap.trapframes; .. > -> proc -> int -> int
 val set_reg : < Kcap.trapframes; .. > -> proc -> int -> int -> unit
+(* [copy_frame caps q p] gives q p's registers (fork's);
+ * [clear_frame caps p] clears p's (exec's). *)
+val copy_frame : < Kcap.trapframes; .. > -> proc -> proc -> unit
+val clear_frame : < Kcap.trapframes; .. > -> proc -> unit
 
 (* Raised for an address outside the process's memory. *)
 exception Bad

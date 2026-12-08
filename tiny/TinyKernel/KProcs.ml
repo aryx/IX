@@ -37,10 +37,16 @@ let () =
         (p.memory / 1024) p.cmd) !procs))
 
 (* a register of its frame (r1..r15, the pc as 16), as kentry.s saved it *)
-let reg (_ : < Kcap.trapframes; .. >) p k =
-  KMachine.peek (KMachine.frame p.slot + (4 * k))
-let set_reg (_ : < Kcap.trapframes; .. >) p k v =
-  KMachine.poke (KMachine.frame p.slot + (4 * k)) v
+let reg (caps : < Kcap.trapframes; .. >) p k =
+  KRaw.peek caps KRaw.trapframes_area (KMachine.frame p.slot + (4 * k))
+let set_reg (caps : < Kcap.trapframes; .. >) p k v =
+  KRaw.poke caps KRaw.trapframes_area (KMachine.frame p.slot + (4 * k)) v
+(* q's frame p's (fork's); p's cleared (exec's) *)
+let copy_frame (caps : < Kcap.trapframes; .. >) q p =
+  KRaw.copy caps KRaw.trapframes_area (KMachine.frame q.slot)
+    KRaw.trapframes_area (KMachine.frame p.slot) 68
+let clear_frame (caps : < Kcap.trapframes; .. >) p =
+  KRaw.zero caps KRaw.trapframes_area (KMachine.frame p.slot) 68
 
 (* a user's address, n bytes long, as the kernel reaches it; Bad if it
  * leaves the partition *)
@@ -52,7 +58,7 @@ let user (caps : < Kcap.user; .. >) p va n =
 (* the same, n bytes the kernel writes for the user (a read's, a call's
  * result): Bad in its text too, read only with segments *)
 let user_out caps p va n =
-  if KMemory.mem_writable p.mem va n then user caps p va n else raise Bad
+  if KMemory.mem_writable caps p.mem va n then user caps p va n else raise Bad
 
 (* A user's buffer, n bytes at va, piece by piece: f a off k for each
  * piece, at the kernel's address a, off bytes into the buffer, k bytes
@@ -66,7 +72,7 @@ let user_iter (caps : < Kcap.user; .. >) p va n f =
 
 (* a string of the kernel's written in the user's memory at va *)
 let user_write caps p va s =
-  if not (KMemory.mem_writable p.mem va (String.length s)) then raise Bad;
+  if not (KMemory.mem_writable caps p.mem va (String.length s)) then raise Bad;
   user_iter caps p va (String.length s) (fun a off k ->
     KMemory.string_to_user caps s off a k)
 

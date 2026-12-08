@@ -463,14 +463,19 @@ and glyphs) only in KRaw and KMachine. Its four reports on KMemory are
 recorded (bugs_tiny.txt) until the next step, the regions' areas,
 removes KMemory's externals. A toy test, analyzers/tests/bugs/own_rule/.
 
-**Next: regions as areas, no `raw` cap.** The author would rather no
-module keep a cap in a ref. So, as a device's type says its cap, a
-region's does: KMachine makes them, `type 'c area`, `fs_area : <
-Kcap.fs; .. > area`, screen, ring, trapframes, user, net, mailbox, the
-image; KRaw's and KMachine's accesses take `'c -> 'c area -> ...`. The
-right to poke a region is its cap, which its owner's functions already
-take: no mega cap, and KFS cannot poke the screen. Optionally the
-address checked within the area.
+**Regions as areas, no `raw` cap** (done, 2026-12-08). The author
+would rather no module keep a cap in a ref. So, as a device's type
+says its cap, a region's does: KRaw makes them, `type 'c area`,
+`fs_area : < Kcap.fs; .. > area`, and image, font, trapframes, mailbox,
+net, pages, bounce, ring, screen, user; every access takes `'c -> 'c
+area -> ...`, a copy between two areas both caps. The right to poke a
+region is its cap, which its owner's functions already take: no mega
+cap, and KFS cannot poke the screen. KMemory's own externals are gone,
+and with them analyze.dl's four reports. A cap and an area on every
+byte cost the kernel 7% to 9% more instructions (KernelSpeed_test.sh,
+now in make test); tiny-ml erases both since
+(tiny/docs/plans/done/plan_tiny_ml_erasure.md), back to HEAD's count.
+Left: the address checked within its area.
 
 ## What it does not do
 

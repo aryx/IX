@@ -10,7 +10,7 @@
 let ring = 0xc00000 and size = 8192
 
 let sample i =
-  let b = KRaw.peekb (ring + (i land (size - 1))) in
+  let b = Char.code (Bytes.get KRaw.mem (ring + (i land (size - 1)))) in
   if b > 127 then b - 256 else b
 let clear () = Bytes.fill KRaw.mem ring size '\000'
 
@@ -84,8 +84,8 @@ let () = Kcap.main @@ fun caps ->
     (KAudio.sounds (two ^ TinyLibDraw.msg 'p' [ 3 ] ^ "\001\127\255"));
   (* samples added to what is there: 100 + 100 kept at 127, -1 + 1 *)
   clear ();
-  KRaw.pokeb ring 100;
-  KRaw.pokeb (ring + 1) 255;
+  Bytes.set KRaw.mem ring (Char.chr 100);
+  Bytes.set KRaw.mem (ring + 1) (Char.chr 255);
   KAudio.mix_sound caps ring size 0 (KAudio.Samples "\100\001");
   Printf.printf "samples added: %d %d\n" (sample 0) (sample 1);
   List.iter (fun (name, m) ->

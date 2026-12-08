@@ -151,8 +151,10 @@ let entry (caps : < Kcap.fs; .. >) name n =
 
 (* an image's file's bytes, at at in the kernel's memory: n of them as
  * a string, or k of them copied to the memory at a *)
-let rom_string (_ : < Kcap.fs; .. >) at n = KMachine.k_string at n
-let rom_copy (_ : < Kcap.fs; .. >) a at k = KRaw.row_copy a at k
+let rom_string (caps : < Kcap.fs; .. >) at n =
+  KRaw.row_string caps KRaw.image_area at n
+let rom_copy (caps : < Kcap.fs; .. >) area a at k =
+  KRaw.row_copy caps area a KRaw.image_area at k
 
 (* /dev/ps's lines, which KProcs, which has the processes, gives *)
 let ps_hook = ref (fun () -> "")
@@ -193,7 +195,7 @@ let rec place d name node =
  * bin/cat, bin/ls...) *)
 let rec load (caps : < Kcap.fs; .. >) a =
   let rec line a acc =
-    let c = KRaw.peekb a in
+    let c = KRaw.peekb caps KRaw.image_area a in
     if c = 10 then acc, a + 1
     else line (a + 1) (acc ^ String.make 1 (Char.chr c)) in
   let name, a = line a "" in

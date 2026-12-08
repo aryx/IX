@@ -197,18 +197,23 @@ val fs_lookup : < Kcap.fs; .. > -> fs -> tree -> inode -> string -> inode option
 (* [fs_entries] lists a directory in the order its names were made. *)
 val fs_entries : < Kcap.fs; .. > -> fs -> tree -> inode -> (string * inode) list
 
-(* [fs_read_at r n off a len] reads up to len bytes from offset off to
- * memory at a, and returns the count. [fs_read_string] reads into a
- * string, one block at most. *)
+(* [fs_read_at caps fs r n off area a len] reads up to len bytes from
+ * offset off to memory at a, in area, and returns the count: the copy
+ * needs the area's cap with fs (a program's memory, Kcap.user).
+ * [fs_read_string] reads into a string, one block at most. *)
 val fs_read_at :
-  < Kcap.fs; .. > -> fs -> tree -> inode -> int -> int -> int -> int
+  (< Kcap.fs; .. > as 'c) -> fs -> tree -> inode -> int -> 'c KRaw.area ->
+  int -> int -> int
 val fs_read_string :
   < Kcap.fs; .. > -> fs -> tree -> inode -> int -> int -> string
 val fs_contents : < Kcap.fs; .. > -> fs -> tree -> inode -> string
 
-(* [fs_write_at n off a len] writes len bytes from memory at a to the
- * live file n at offset off, or raises Disk_full. *)
-val fs_write_at : < Kcap.fs; .. > -> fs -> inode -> int -> int -> int -> unit
+(* [fs_write_at caps fs n off area a len] writes len bytes from memory
+ * at a, in area, to the live file n at offset off, or raises
+ * Disk_full. *)
+val fs_write_at :
+  (< Kcap.fs; .. > as 'c) -> fs -> inode -> int -> 'c KRaw.area -> int ->
+  int -> unit
 val fs_truncate : < Kcap.fs; .. > -> fs -> inode -> unit
 val fs_create : < Kcap.fs; .. > -> fs -> inode -> string -> file_kind -> inode
 

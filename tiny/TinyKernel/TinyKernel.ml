@@ -30,7 +30,7 @@ let () = Kcap.main (fun caps ->
            "audio", Speaker; "ps", Ps ] in
        d := !d @ [ "dev", Dir (ref devs) ]
    | _ -> ());
-  KMachine.k_zero KMachine.ring_at KDevices.ring;
+  KRaw.zero caps KRaw.ring_area KMachine.ring_at KDevices.ring;
   KMachine.dev_set caps KMachine.speaker_dev 0 KMachine.ring_at;
   (* how the processes get memory: the image's memory (/boot/memory
    * with a disk), which the Makefile's MEMORY=segments puts there;

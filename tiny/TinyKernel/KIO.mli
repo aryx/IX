@@ -36,8 +36,11 @@ val raw_on : unit -> bool
 val catcher : int ref
 val noted : bool ref
 
-(* [read f a n] reads up to n bytes to the kernel's address a. *)
-val read : < Kcap.fs; .. > -> KFiles.file -> int -> int -> int option
+(* [read caps f area a n] reads up to n bytes to the kernel's address
+ * a, in area: a program's memory or the bounce, both Kcap.user's. *)
+val read :
+  (< Kcap.fs; .. > as 'c) -> KFiles.file -> 'c KRaw.area -> int -> int ->
+  int option
 
 (* [net_command caps n cmd] gives the network device a command on n
  * bytes in the buffer: cmd 1 sends them, and cmd 2 takes them. *)
@@ -50,13 +53,14 @@ val traced : KProcs.proc -> bool
 val pause : KProcs.proc -> string -> unit
 val stop : < Kcap.trapframes; .. > -> KProcs.proc -> string -> unit
 
-(* [write caps f a n] writes the n bytes at the kernel's address a: the
- * console, a packet and the speaker are devices, a trace's command
- * reads and writes the traced process's memory. *)
+(* [write caps f area a n] writes the n bytes at the kernel's address a,
+ * in area, as read's: the console, a packet and the speaker are
+ * devices, a trace's command reads and writes the traced process's
+ * memory. *)
 val write :
-  < Kcap.console; Kcap.network; Kcap.speaker; Kcap.clock; Kcap.user;
-    Kcap.trapframes; Kcap.fs; Kcap.screen; Kcap.sound; .. > ->
-  KFiles.file -> int -> int -> int option
+  (< Kcap.console; Kcap.network; Kcap.speaker; Kcap.clock; Kcap.user;
+    Kcap.trapframes; Kcap.fs; Kcap.screen; Kcap.sound; .. > as 'c) ->
+  KFiles.file -> 'c KRaw.area -> int -> int -> int option
 
 (* [readable f] says whether a read of the file would not wait. *)
 val readable : KFiles.file -> bool

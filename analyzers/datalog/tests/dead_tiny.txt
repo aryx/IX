@@ -1,7 +1,28 @@
 tiny/TinyAssembler.ml:210: never matched: TinyLibMachine.place.Abs, built in TinyAssembler.with_imm, no pattern tells it apart
 tiny/TinyAssembler.ml:217: never matched: TinyLibMachine.place.Pc, built in TinyAssembler.with_pc, no pattern tells it apart
-tiny/TinyLibGUI.ml:472: never built: Disc.1, matched in TinyLibGUI.area_of
-tiny/TinyLibGUI.ml:472: never built: Disc.2, matched in TinyLibGUI.area_of
+tiny/TinyKernel/host/KRaw.ml: dead global: KRaw.bounce_area, nothing live names it
+tiny/TinyKernel/host/KRaw.ml: dead global: KRaw.bounce_at, nothing live names it
+tiny/TinyKernel/host/KRaw.ml: dead global: KRaw.image_area, nothing live names it
+tiny/TinyKernel/host/KRaw.ml: dead global: KRaw.mailbox_area, nothing live names it
+tiny/TinyKernel/host/KRaw.ml: dead global: KRaw.mailbox_at, nothing live names it
+tiny/TinyKernel/host/KRaw.ml: dead global: KRaw.net_area, nothing live names it
+tiny/TinyKernel/host/KRaw.ml: dead global: KRaw.net_at, nothing live names it
+tiny/TinyKernel/host/KRaw.ml: dead global: KRaw.pages_area, nothing live names it
+tiny/TinyKernel/host/KRaw.ml: dead global: KRaw.pages_at, nothing live names it
+tiny/TinyKernel/host/KRaw.ml: dead global: KRaw.ring_at, nothing live names it
+tiny/TinyKernel/host/KRaw.ml: dead global: KRaw.trapframes_area, nothing live names it
+tiny/TinyKernel/host/KRaw.ml: dead global: KRaw.trapframes_at, nothing live names it
+tiny/TinyKernel/host/KRaw.ml: dead global: KRaw.user_area, nothing live names it
+tiny/TinyKernel/host/KRaw.ml:100: dead: KRaw.zero_, in init but no call goes through the pointer
+tiny/TinyKernel/host/KRaw.ml:125: dead: KRaw.peek, nothing names it
+tiny/TinyKernel/host/KRaw.ml:126: dead: KRaw.poke, nothing names it
+tiny/TinyKernel/host/KRaw.ml:127: dead: KRaw.copy, nothing names it
+tiny/TinyKernel/host/KRaw.ml:128: dead: KRaw.zero, nothing names it
+tiny/TinyKernel/host/KRaw.ml:18: dead: KRaw.peek_, in init but no call goes through the pointer
+tiny/TinyKernel/host/KRaw.ml:21: dead: KRaw.poke_, in init but no call goes through the pointer
+tiny/TinyKernel/host/KRaw.ml:99: dead: KRaw.copy_, in init but no call goes through the pointer
+tiny/TinyLibGUI.ml:446: never built: Disc.1, matched in TinyLibGUI.area_of
+tiny/TinyLibGUI.ml:446: never built: Disc.2, matched in TinyLibGUI.area_of
 tiny/runtime/c/draw.c:102: dead: d_pixels, nothing names it
 tiny/runtime/c/draw.c:74: dead: d_ellipse, nothing names it
 tiny/runtime/c/draw.c:81: dead: d_fillellipse, nothing names it

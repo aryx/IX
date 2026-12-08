@@ -202,7 +202,7 @@ type uaddr
 exception No_room
 
 val mem_empty : unit -> space
-val mem_release : space -> unit
+val mem_release : < Kcap.user; .. > -> space -> unit
 
 (* Segments or pages instead of partitions; set once, at boot. *)
 val segments : bool ref
@@ -253,7 +253,7 @@ val mem_pieces :
 
 (* [mem_writable sp va n] says whether the bytes are outside the
  * text. *)
-val mem_writable : space -> vaddr -> int -> bool
+val mem_writable : < Kcap.user; .. > -> space -> vaddr -> int -> bool
 
 (* The caller has checked va with [mem_address]. A word or a byte
  * stored in the text gives sp its own copy of it (may raise No_room).
@@ -263,11 +263,15 @@ val mem_fetch : < Kcap.user; .. > -> space -> vaddr -> int
 val mem_store : < Kcap.user; .. > -> space -> vaddr -> int -> unit
 val mem_store_byte : < Kcap.user; .. > -> space -> vaddr -> int -> unit
 val mem_write : < Kcap.user; .. > -> space -> vaddr -> string -> unit
-val mem_blit : < Kcap.user; .. > -> space -> vaddr -> kaddr -> int -> unit
+(* [mem_blit caps sp va area a n]: from a, in area (the image's) *)
+val mem_blit :
+  (< Kcap.user; .. > as 'c) -> space -> vaddr -> 'c KRaw.area -> kaddr ->
+  int -> unit
 
 (* The process's bytes at a uaddr: a word read ([upeek]), a byte
- * ([upeekb]), a word written ([upoke]); [copy_from_user caps d a n]
- * copies n bytes to the kernel's d, [copy_to_user caps a d n] from it
+ * ([upeekb]), a word written ([upoke]); [copy_from_user caps area d
+ * a n] copies n bytes to the kernel's d, in area (the bounce's),
+ * [copy_to_user caps a area d n] from it
  * (Linux's names), [string_to_user caps s off a n] n bytes of s from
  * off. [device_address] gives a device the bytes as they are (a read
  * or a write in one piece, a disk's file loaded): the one way back to
@@ -275,8 +279,10 @@ val mem_blit : < Kcap.user; .. > -> space -> vaddr -> kaddr -> int -> unit
 val upeek : < Kcap.user; .. > -> uaddr -> int
 val upeekb : < Kcap.user; .. > -> uaddr -> int
 val upoke : < Kcap.user; .. > -> uaddr -> int -> unit
-val copy_from_user : < Kcap.user; .. > -> kaddr -> uaddr -> int -> unit
-val copy_to_user : < Kcap.user; .. > -> uaddr -> kaddr -> int -> unit
+val copy_from_user :
+  (< Kcap.user; .. > as 'c) -> 'c KRaw.area -> kaddr -> uaddr -> int -> unit
+val copy_to_user :
+  (< Kcap.user; .. > as 'c) -> uaddr -> 'c KRaw.area -> kaddr -> int -> unit
 val string_to_user :
   < Kcap.user; .. > -> string -> int -> uaddr -> int -> unit
 val device_address : < Kcap.user; .. > -> uaddr -> kaddr
@@ -285,4 +291,4 @@ val device_address : < Kcap.user; .. > -> uaddr -> kaddr
  * [mem_post sp m] sets another core's, through its mailbox at m (m and
  * m + 4 for the data, m + 20 and m + 24 for the text). *)
 val mem_window : space -> unit
-val mem_post : space -> kaddr -> unit
+val mem_post : < Kcap.switch; .. > -> space -> kaddr -> unit

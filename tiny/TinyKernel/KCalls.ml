@@ -27,16 +27,17 @@ let result caps p v = set_reg caps p 1 v
  * another's meanwhile). At most the bounce's size, so a read or a
  * write may do less than asked, as Unix lets them. Linux and xv6 copy
  * every call's buffer that way (copy_from_user, copyin) *)
-let bounce = 0xb60000
+let bounce = KRaw.bounce_at
 let bounce_size = 0xa0000
 
 let sys_rw (caps : < Kcap.user; .. >) p rw reading =
   let f = fd p (reg caps p 1) and va = reg caps p 2 and n = reg caps p 3 in
-  if reading && not (KMemory.mem_writable p.mem va n) then raise Bad;
+  if reading && not (KMemory.mem_writable caps p.mem va n) then raise Bad;
   let finish = function Some k -> result caps p k; true | None -> false in
   let a = KMemory.mem_address caps p.mem va n in
   if KMemory.found a then
-    block p (fun () -> finish (rw f (KMemory.device_address caps a) n))
+    block p (fun () ->
+      finish (rw f KRaw.user_area (KMemory.device_address caps a) n))
   else begin
     let n = min n bounce_size in
     (* (the user's buffer checked before the call, not only when bytes
@@ -45,12 +46,12 @@ let sys_rw (caps : < Kcap.user; .. >) p rw reading =
     block p (fun () ->
       if not reading then
         user_iter caps p va n (fun a off k ->
-          KMemory.copy_from_user caps (bounce + off) a k);
-      let r = rw f bounce n in
+          KMemory.copy_from_user caps KRaw.bounce_area (bounce + off) a k);
+      let r = rw f KRaw.bounce_area bounce n in
       (match r with
        | Some k when reading && k > 0 ->
            user_iter caps p va k (fun a off k ->
-             KMemory.copy_to_user caps a (bounce + off) k)
+             KMemory.copy_to_user caps a KRaw.bounce_area (bounce + off) k)
        | _ -> ());
       finish r)
   end
@@ -79,10 +80,10 @@ let rec exit_proc caps p status =
      ended :=
        !ended @ [ { end_parent = pp; end_pid = p.pid; end_status = status } ]
    | None -> ());
-  release p
+  release caps p
 
-and release q =
-  KMemory.mem_release q.mem;
+and release caps q =
+  KMemory.mem_release caps q.mem;
   q.gone <- true;
   procs := List.filter (fun r -> r.pid <> q.pid) !procs
 
@@ -138,7 +139,7 @@ let adopt caps p q =
 let sys_fork (caps : < Kcap.user; .. >) p = with_room caps p (fun () ->
   let q = child p (free_slot ()) in
   KMemory.mem_copy caps q.mem p.mem;
-  KMachine.k_copy (KMachine.frame q.slot) (KMachine.frame p.slot) 68;
+  copy_frame caps q p;
   (match p.traced with
    | Some t -> List.iter (fun (a, w) -> KMemory.mem_store caps q.mem a w) t.stops
    | None -> ());
@@ -221,7 +222,8 @@ let load_prog (caps : < Kcap.user; .. >) p (node : KFiles.node option) argv =
        KMemory.mem_write caps p.mem from
          (Bytes.sub_string d.dbytes (skip + from) (size - from))
    | Some (Rom (at, _)) ->
-       KMemory.mem_blit caps p.mem from (at + skip + from) (size - from)
+       KMemory.mem_blit caps p.mem from KRaw.image_area (at + skip + from)
+         (size - from)
    (* a disk's file read where it goes, a piece of the process's memory
     * at a time: reading it whole into a string first cost 60 million
     * instructions for utils, 300 KB, at each exec *)
@@ -232,7 +234,7 @@ let load_prog (caps : < Kcap.user; .. >) p (node : KFiles.node option) argv =
          | None -> [] in
        ignore (List.fold_left (fun off (a, k) ->
            ignore (KFS.fs_read_at caps fs r i (skip + from + off)
-                     (KMemory.device_address caps a) k);
+                     KRaw.user_area (KMemory.device_address caps a) k);
            off + k) 0 pieces)
    | _ -> ());
   let top = ref memory and ptrs = ref [] in
@@ -248,7 +250,7 @@ let load_prog (caps : < Kcap.user; .. >) p (node : KFiles.node option) argv =
   ignore
     (List.fold_left (fun at a -> KMemory.mem_store caps p.mem at a; at + 4) (sp + 8)
        !ptrs);
-  KMachine.k_zero (KMachine.frame p.slot) 68;
+  clear_frame caps p;
   set_reg caps p 14 sp;
   p.cmd <- String.concat " " argv;
   p.memory <- memory
@@ -343,7 +345,8 @@ let sys_open caps p =
     match node, KFiles.dir_of caps ns with
     | Rom (at, n), Some (Disk (fs, 0, i), last) when writes ->
         let j = KFS.fs_create caps fs i last Fs_file in
-        if mode land o_trunc = 0 then KFS.fs_write_at caps fs j 0 at n;
+        if mode land o_trunc = 0 then
+          KFS.fs_write_at caps fs j 0 KRaw.image_area at n;
         Disk (fs, 0, j)
     | Rom (at, n), Some (Dir d, last) when writes ->
         let kept =

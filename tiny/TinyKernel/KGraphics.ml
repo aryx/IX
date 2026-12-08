@@ -57,7 +57,8 @@ let within (r : rect) (s : image) dx dy =
  * An image drawn on itself is read before it is written: its rows from
  * the last when it moves down, a row from its last pixel when it moves
  * right. *)
-let draw_mixed mix (dst : image) (r : rect) (src : image) (mask : image option)
+let draw_mixed caps mix (dst : image) (r : rect) (src : image)
+  (mask : image option)
     px py =
   let dx = px - r.x0 and dy = py - r.y0 in
   let r = within (inter r dst.r) src dx dy in
@@ -65,7 +66,7 @@ let draw_mixed mix (dst : image) (r : rect) (src : image) (mask : image option)
   let n = r.x1 - r.x0 in
   let backwards = src.at = dst.at && (dy < 0 || (dy = 0 && dx < 0)) in
   let colour = src.repl && width src = 1 && height src = 1 in
-  let ink = if colour then KRaw.peekb src.at else 0 in
+  let ink = if colour then KRaw.peekb caps KRaw.screen_area src.at else 0 in
   if n > 0 && r.y1 > r.y0 then begin
     let d0 = pixel dst r.x0 r.y0 and dw = width dst in
     let s0 = if src.repl then 0 else pixel src (r.x0 + dx) (r.y0 + dy)
@@ -74,43 +75,47 @@ let draw_mixed mix (dst : image) (r : rect) (src : image) (mask : image option)
       let k = if backwards then r.y1 - r.y0 - 1 - k else k in
       let y = r.y0 + k and d = d0 + (k * dw) in
       match mask with
-      | None when colour -> KRaw.row_fill d ink n
+      | None when colour -> KRaw.row_fill caps KRaw.screen_area d ink n
       | None when not src.repl && not (backwards && dy = 0) ->
-          KRaw.row_copy d (s0 + (k * sw)) n
+          KRaw.row_copy caps KRaw.screen_area d
+            KRaw.screen_area (s0 + (k * sw)) n
       | Some m when colour && not m.repl && mix <> 0 ->
-          KRaw.row_mix d mix (pixel m (r.x0 + dx) (y + dy)) n
+          KRaw.row_mix caps KRaw.screen_area d mix
+            (pixel m (r.x0 + dx) (y + dy)) n
       | Some m when colour && not m.repl ->
-          KRaw.row_mask d ink (pixel m (r.x0 + dx) (y + dy)) n
+          KRaw.row_mask caps KRaw.screen_area d ink
+            (pixel m (r.x0 + dx) (y + dy)) n
       | _ ->
           for j = 0 to n - 1 do
             let x = if backwards then r.x1 - 1 - j else r.x0 + j in
             if (match mask with
-                | Some m -> KRaw.peekb (pixel m (x + dx) (y + dy)) <> 0
+                | Some m -> KRaw.peekb caps KRaw.screen_area
+                  (pixel m (x + dx) (y + dy)) <> 0
                 | None -> true)
             then
-              KRaw.pokeb (d + x - r.x0)
-                (KRaw.peekb (pixel src (x + dx) (y + dy)))
+              KRaw.pokeb caps KRaw.screen_area (d + x - r.x0)
+                (KRaw.peekb caps KRaw.screen_area (pixel src (x + dx) (y + dy)))
           done
     done
   end
 
-let draw (_ : < Kcap.screen; .. >) dst r src mask px py =
-  draw_mixed 0 dst r src mask px py
+let draw (caps : < Kcap.screen; .. >) dst r src mask px py =
+  draw_mixed caps 0 dst r src mask px py
 
 (* a line from (xa, ya) to (xb, yb), both drawn, a pixel thick:
  * Bresenham's, each of its points a draw (clipped there) *)
-let line (dst : image) xa ya xb yb (src : image) =
+let line caps (dst : image) xa ya xb yb (src : image) =
   (* (a level or an upright line is a rectangle, one draw: a link's
    * underline was a draw a pixel) *)
   if ya = yb || xa = xb then
-    draw_mixed 0 dst
+    draw_mixed caps 0 dst
       (rect (min xa xb) (min ya yb) (max xa xb + 1) (max ya yb + 1))
       src None (min xa xb) (min ya yb)
   else
   let dx = abs (xb - xa) and dy = abs (yb - ya) in
   let sx = if xa < xb then 1 else -1 and sy = if ya < yb then 1 else -1 in
   let rec from x y err =
-    draw_mixed 0 dst (rect x y (x + 1) (y + 1)) src None x y;
+    draw_mixed caps 0 dst (rect x y (x + 1) (y + 1)) src None x y;
     if x <> xb || y <> yb then begin
       let across = 2 * err + dy > 0 and down = 2 * err < dx in
       from (if across then x + sx else x) (if down then y + sy else y)
@@ -141,8 +146,8 @@ let half_width a b y =
     aa * root m bb / (2 * bb)
 
 (* row y's pixels from x0 to x1, both drawn *)
-let span (dst : image) y x0 x1 (src : image) =
-  draw_mixed 0 dst (rect x0 y (x1 + 1) (y + 1)) src None x0 y
+let span caps (dst : image) y x0 x1 (src : image) =
+  draw_mixed caps 0 dst (rect x0 y (x1 + 1) (y + 1)) src None x0 y
 
 (* [ellipse_rows dst cy a b row] calls [row y w w_out] for each row of
  * the ellipse that is inside dst, where w is the row's half width and
@@ -158,21 +163,21 @@ let ellipse_rows (dst : image) cy a b row =
   done
 
 (* A filled ellipse is one draw for each row. *)
-let fill_ellipse (dst : image) cx cy a b (src : image) =
-  ellipse_rows dst cy a b (fun y w _ -> span dst y (cx - w) (cx + w) src)
+let fill_ellipse caps (dst : image) cx cy a b (src : image) =
+  ellipse_rows dst cy a b (fun y w _ -> span caps dst y (cx - w) (cx + w) src)
 
 (* An outline is the part of each row that the next row away from the
  * centre does not cover, on each side: one pixel on the rows where
  * the curve is steep, many near the top and the bottom where it is
  * flat, so that the outline has no gap. The top and the bottom rows
  * are drawn whole. *)
-let ellipse (dst : image) cx cy a b (src : image) =
+let ellipse caps (dst : image) cx cy a b (src : image) =
   ellipse_rows dst cy a b (fun y w w_out ->
     let inner = min w (w_out + 1) in
-    if inner = 0 then span dst y (cx - w) (cx + w) src
+    if inner = 0 then span caps dst y (cx - w) (cx + w) src
     else begin
-      span dst y (cx - w) (cx - inner) src;
-      span dst y (cx + inner) (cx + w) src
+      span caps dst y (cx - w) (cx - inner) src;
+      span caps dst y (cx + inner) (cx + w) src
     end)
 
 (* The first pixel of row y whose centre is right of the edge from
@@ -201,7 +206,7 @@ let rec insert (x : int) l =
  * corner between two edges is crossed once, and a flat edge never.
  * A side of the polygon's box is at most 16383, which keeps
  * [crossing]'s product under 2^30, tiny-ml's largest integer. *)
-let fill_polygon (dst : image) (points : (int * int) list) (src : image) =
+let fill_polygon caps (dst : image) (points : (int * int) list) (src : image) =
   match points with
   | [] -> ()
   | (x, y) :: _ ->
@@ -221,7 +226,8 @@ let fill_polygon (dst : image) (points : (int * int) list) (src : image) =
       let edges = edges points in
       let rec fill row l =
         match l with
-        | a :: b :: rest -> if b > a then span dst row a (b - 1) src; fill row rest
+        | a :: b :: rest ->
+            if b > a then span caps dst row a (b - 1) src; fill row rest
         | _ -> ()
       in
       for row = max y0 dst.r.y0 to min y1 dst.r.y1 - 1 do
@@ -308,19 +314,19 @@ let rgb i =
 let mixes = Array.make 256 0
 let palette = ref 0
 
-let mix ink =
+let mix caps ink =
   if !palette = 0 then begin
     palette := alloc 768;
     for i = 0 to 255 do
       let r, g, b = rgb i in
-      KRaw.pokeb (!palette + (3 * i)) r;
-      KRaw.pokeb (!palette + (3 * i) + 1) g;
-      KRaw.pokeb (!palette + (3 * i) + 2) b
+      KRaw.pokeb caps KRaw.screen_area (!palette + (3 * i)) r;
+      KRaw.pokeb caps KRaw.screen_area (!palette + (3 * i) + 1) g;
+      KRaw.pokeb caps KRaw.screen_area (!palette + (3 * i) + 2) b
     done
   end;
   if mixes.(ink) = 0 then begin
     let at = alloc 1024 in
-    KRaw.mix_table at ink !palette;
+    KRaw.mix_table caps KRaw.screen_area at ink !palette;
     mixes.(ink) <- at
   end;
   mixes.(ink)
@@ -342,15 +348,16 @@ let mix ink =
  * a character's row is two words of mask for kdraw.s's glyphs; 85 and
  * 170 the two greys), the characters side by side in an image of 128
  * characters' width, so that a character is a draw. *)
-let mask bits depth w h at =
+let mask caps bits depth w h at =
   let bytes = ((w * depth) + 7) lsr 3 and top = (1 lsl depth) - 1 in
   for c = 0 to 127 do
     for row = 0 to h - 1 do
       for col = 0 to w - 1 do
         let b = col * depth in
-        KRaw.pokeb (at + (row * 128 * w) + (c * w) + col)
+        KRaw.pokeb caps KRaw.screen_area (at + (row * 128 * w) + (c * w) + col)
           (255 / top
-           * ((KRaw.peekb (bits + (((c * h) + row) * bytes) + (b lsr 3))
+           * ((KRaw.peekb caps KRaw.font_area
+                 (bits + (((c * h) + row) * bytes) + (b lsr 3))
                lsr (b land 7)) land top))
       done
     done
@@ -365,22 +372,22 @@ let depth = ref 1
 (* [font_mask bits size at]: the font of size bytes at bits, its first
  * face made a mask at at (16 KB), the others' place kept for styled; a
  * font of 40,960 bytes has levels (grey.font, twice tiny.font's) *)
-let font_mask (_ : < Kcap.screen; .. >) bits size at =
+let font_mask (caps : < Kcap.screen; .. >) bits size at =
   depth := if size = 40960 then 2 else 1;
   faces := if size > 2048 then bits + (2048 * !depth) else 0;
-  mask bits !depth 8 16 at
+  mask caps bits !depth 8 16 at
 
 (* the mixes of src when it is a colour and the font has levels: what a
  * text is drawn with (0: none, its mask set or not) *)
-let mixing (src : image) =
+let mixing caps (src : image) =
   if !depth = 2 && src.repl && width src = 1 && height src = 1
-  then mix (KRaw.peekb src.at) else 0
+  then mix caps (KRaw.peekb caps KRaw.screen_area src.at) else 0
 
 (* a text, its top left corner at (x, y): each character the ink src
  * through the font's mask (a byte beyond the font's 128 is a ?) *)
-let text (dst : image) x y (src : image) (font : image) s =
+let text caps (dst : image) x y (src : image) (font : image) s =
   let n = String.length s in
-  let mix = mixing src in
+  let mix = mixing caps src in
   (* A text all inside dst, in a colour, at a whole word (what a program
    * draws nearly always): all its characters by one call of kdraw.s's
    * glyphs, which works a word at a time; with levels its glyphs_mixed,
@@ -391,19 +398,22 @@ let text (dst : image) x y (src : image) (font : image) s =
      && (pixel dst x y) land 3 = 0 && (width dst) land 3 = 0
   then
     if mix <> 0 then
-      KRaw.glyphs_mixed (pixel dst x y) (width dst) mix font.at s n
-    else KRaw.glyphs (pixel dst x y) (width dst) (KRaw.peekb src.at) font.at s n
+      KRaw.glyphs_mixed caps KRaw.screen_area (pixel dst x y) (width dst) mix
+        font.at s n
+    else KRaw.glyphs caps KRaw.screen_area (pixel dst x y) (width dst)
+      (KRaw.peekb caps KRaw.screen_area src.at) font.at s n
   else
     for i = 0 to n - 1 do
       let c = Char.code s.[i] in
-      draw_mixed mix dst (rect (x + (8 * i)) y (x + (8 * i) + 8) (y + 16)) src
+      draw_mixed caps mix dst
+        (rect (x + (8 * i)) y (x + (8 * i) + 8) (y + 16)) src
         (Some font) (8 * if c > 127 then 63 else c) 0
     done
 
 (* a row of pixels given as they are, its left end at (x, y): the n
  * bytes of s from off, those that fall in dst. What a picture that
  * comes from elsewhere is drawn by, a row a message (Plan 9's load) *)
-let pixels (dst : image) x y s off n =
+let pixels caps (dst : image) x y s off n =
   if y >= dst.r.y0 && y < dst.r.y1 then begin
     let row = dst.at + ((y - dst.r.y0) * width dst) - dst.r.x0 + x in
     let first = max 0 (dst.r.x0 - x) and last = min n (dst.r.x1 - x) in
@@ -412,7 +422,8 @@ let pixels (dst : image) x y s off n =
      * two calls of C a pixel, 300 instructions; a picture's row of 320
      * was 12 ms of the machine's time *)
     if last > first then
-      KRaw.row_bytes s (off + first) (row + first) (last - first)
+      KRaw.row_bytes caps KRaw.screen_area s (off + first) (row + first)
+        (last - first)
   end
 
 (*****************************************************************************)
@@ -432,45 +443,50 @@ let derived = Array.make 8 None
 
 (* src's characters, each pixel scale by scale, bold, slanted; a
  * pixel's level kept (a grey font's) *)
-let make (src : image) scale bold slant =
+let make caps (src : image) scale bold slant =
   let sw = width src / 128 in
   let cw = (sw * scale) + slant and ch = height src * scale in
   let w = 128 * cw in
   let at = alloc (w * ch) in
-  KRaw.row_fill at 0 (w * ch);
+  KRaw.row_fill caps KRaw.screen_area at 0 (w * ch);
   for c = 0 to 127 do
     for row = 0 to ch - 1 do
       let shift = slant * (ch - 1 - row) / ch
       and line = src.at + (row / scale * width src) + (c * sw) in
       let level col =
-        if col >= 0 && col < sw then KRaw.peekb (line + col) else 0 in
+        if col >= 0 && col < sw then KRaw.peekb caps KRaw.screen_area
+          (line + col) else 0 in
       let set col = level col <> 0 in
       for col = 0 to (sw * scale) - 1 do
         let k = col / scale in
         if set k then
-          KRaw.pokeb (at + (row * w) + (c * cw) + col + shift) (level k)
+          KRaw.pokeb caps KRaw.screen_area
+            (at + (row * w) + (c * cw) + col + shift) (level k)
         else if bold && set (k - 1) && not (set (k + 1)) then
-          KRaw.pokeb (at + (row * w) + (c * cw) + col + shift) (level (k - 1))
+          KRaw.pokeb caps KRaw.screen_area
+            (at + (row * w) + (c * cw) + col + shift) (level (k - 1))
       done
     done
   done;
   { r = rect 0 0 w ch; at = at; repl = false }
 
 (* kind: italic 1, large 2, bold 4 *)
-let rec derive (font : image) kind =
+let rec derive caps (font : image) kind =
   match derived.(kind) with
   | Some f -> f
   | None ->
       let large = kind land 2 <> 0 in
       let f =
         if kind land 1 <> 0 then
-          make (if kind = 1 then font else derive font (kind land 6)) 1 false
+          make caps (if kind = 1 then font else derive caps font (kind land 6))
+            1 false
             (if large then 6 else 3)
         else if !faces <> 0 then
           let w = if large then 16 else 8
           and at = if kind = 4 then 0 else if kind = 2 then 2048 else 10240 in
-          mask (!faces + (at * !depth)) !depth w (2 * w) (alloc (256 * w * w))
-        else make font (if large then 2 else 1) (kind land 4 <> 0) 0
+          mask caps (!faces + (at * !depth)) !depth w (2 * w)
+            (alloc (256 * w * w))
+        else make caps font (if large then 2 else 1) (kind land 4 <> 0) 0
       in
       derived.(kind) <- Some f;
       f
@@ -478,7 +494,7 @@ let rec derive (font : image) kind =
 (* a row of fat pixels, each byte of s a colour, a square of 4 by 4: a
  * run of one colour filled at once, row by row, what is outside dst
  * left (a paint's picture, a row a message) *)
-let fat (dst : image) x y s =
+let fat caps (dst : image) x y s =
   let n = String.length s and i = ref 0 in
   while !i < n do
     let j = ref (!i + 1) in
@@ -486,38 +502,39 @@ let fat (dst : image) x y s =
     let x0 = max dst.r.x0 (x + (4 * !i)) and x1 = min dst.r.x1 (x + (4 * !j)) in
     if x1 > x0 then
       for row = max dst.r.y0 y to min dst.r.y1 (y + 4) - 1 do
-        KRaw.row_fill (pixel dst x0 row) (Char.code s.[!i]) (x1 - x0)
+        KRaw.row_fill caps KRaw.screen_area (pixel dst x0 row)
+          (Char.code s.[!i]) (x1 - x0)
       done;
     i := !j
   done
 
 (* a text in a style, its top left corner at (x, y): bold 1, italic 2,
  * underlined 4, large 8 (16 by 32 a character); or 16, fat pixels *)
-let styled (dst : image) x y (src : image) (font : image) style s =
-  if style land 16 <> 0 then fat dst x y s
+let styled caps (dst : image) x y (src : image) (font : image) style s =
+  if style land 16 <> 0 then fat caps dst x y s
   else
   let kind =
     (if style land 2 <> 0 then 1 else 0)
     lor (if style land 8 <> 0 then 2 else 0)
     lor (if style land 1 <> 0 then 4 else 0)
   in
-  let f = if kind = 0 then font else derive font kind in
+  let f = if kind = 0 then font else derive caps font kind in
   let scale = if style land 8 <> 0 then 2 else 1 in
   let cw = 8 * scale and fw = width f / 128 and n = String.length s in
-  let mix = mixing src in
+  let mix = mixing caps src in
   (* bold, underlined or neither: 8 by 16 cells, the plain text's, so
    * text and its word at a time: a draw a character, some 13,000
    * instructions, made a screen of tiny-emacs in bold 30 million *)
-  if kind land 3 = 0 then text dst x y src f s
+  if kind land 3 = 0 then text caps dst x y src f s
   else
   for i = 0 to n - 1 do
     let c = Char.code s.[i] in
     let x0 = x + (cw * i) in
-    draw_mixed mix dst (rect x0 y (x0 + fw) (y + height f)) src (Some f)
+    draw_mixed caps mix dst (rect x0 y (x0 + fw) (y + height f)) src (Some f)
       (fw * if c > 127 then 63 else c) 0
   done;
   if style land 4 <> 0 then
-    draw_mixed 0 dst
+    draw_mixed caps 0 dst
       (rect x (y + height f - (2 * scale)) (x + (cw * n)) (y + height f - scale))
       src None 0 0
 
@@ -562,7 +579,7 @@ let message (caps : < Kcap.screen; .. >) (c : conn) s i arg =
         { r = rect (arg 1) (arg 2) (arg 3) (arg 4);
           at = alloc (w * h); repl = arg 5 <> 0 }
       in
-      KRaw.row_fill made.at (arg 6 land 255) (w * h);
+      KRaw.row_fill caps KRaw.screen_area made.at (arg 6 land 255) (w * h);
       c.images <- (arg 0, made) :: c.images
   | 'f' -> release c (arg 0)
   | 'c' -> !cursor_hook (arg 0)
@@ -571,24 +588,28 @@ let message (caps : < Kcap.screen; .. >) (c : conn) s i arg =
       draw caps (find c (arg 0)) (rect (arg 3) (arg 4) (arg 5) (arg 6))
         (find c (arg 1)) mask (arg 7) (arg 8)
   | 'l' ->
-      line (find c (arg 0)) (arg 2) (arg 3) (arg 4) (arg 5) (find c (arg 1))
+      line caps (find c (arg 0)) (arg 2) (arg 3) (arg 4) (arg 5)
+        (find c (arg 1))
   | 'e' ->
-      ellipse (find c (arg 0)) (arg 2) (arg 3) (arg 4) (arg 5) (find c (arg 1))
+      ellipse caps (find c (arg 0)) (arg 2) (arg 3) (arg 4) (arg 5)
+        (find c (arg 1))
   | 'E' ->
-      fill_ellipse (find c (arg 0)) (arg 2) (arg 3) (arg 4) (arg 5)
+      fill_ellipse caps (find c (arg 0)) (arg 2) (arg 3) (arg 4) (arg 5)
         (find c (arg 1))
   | 'P' ->
       let rec points k =
         if k >= len 2 then []
         else (arg (3 + (2 * k)), arg (4 + (2 * k))) :: points (k + 1) in
-      fill_polygon (find c (arg 0)) (points 0) (find c (arg 1))
+      fill_polygon caps (find c (arg 0)) (points 0) (find c (arg 1))
   | 's' ->
-      text (find c (arg 0)) (arg 2) (arg 3) (find c (arg 1)) c.font
+      text caps (find c (arg 0)) (arg 2) (arg 3) (find c (arg 1)) c.font
         (String.sub s (i + 11) (len 4))
   | 't' ->
-      styled (find c (arg 0)) (arg 2) (arg 3) (find c (arg 1)) c.font (arg 5)
+      styled caps (find c (arg 0)) (arg 2) (arg 3) (find c (arg 1)) c.font
+        (arg 5)
         (String.sub s (i + 13) (len 4))
-  | _ (* 'p' *) -> pixels (find c (arg 0)) (arg 1) (arg 2) s (i + 9) (len 3)
+  | _ (* 'p' *) -> pixels caps (find c (arg 0)) (arg 1) (arg 2) s (i + 9)
+    (len 3)
 
 (* a write's bytes: whole messages (the header says which), each done
  * in turn; a bad one skipped, the ones after it done, then Graphics

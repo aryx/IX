@@ -25,21 +25,22 @@ let raw_on () =
 let catcher = ref 0
 let noted = ref false
 
-let read (caps : < Kcap.fs; .. >) f a n =
+let read (caps : < Kcap.fs; .. >) f area a n =
   match f with
   | KFiles.Link l ->
       (match l.heard with
        | [] -> None
        | m :: rest ->
            let k = min n (String.length m) in
-           KMachine.k_blit m 0 a k;
+           KRaw.row_bytes caps area m 0 a k;
            l.heard <- rest;
            Some k)
   (* a message, whole (what is over n bytes is lost); the end *)
   | Call c ->
       (match KNetwork.il_hear c.il with
        | Some m ->
-           let k = min n (String.length m) in KMachine.k_blit m 0 a k; Some k
+           let k = min n (String.length m) in
+           KRaw.row_bytes caps area m 0 a k; Some k
        | None -> if KNetwork.il_over c.il then Some 0 else None)
   | Console ->
       let t = !typed in
@@ -57,7 +58,7 @@ let read (caps : < Kcap.fs; .. >) f a n =
           else if eot && t.[i] = '\004' then i
           else upto (i + 1) in
         let k = upto 0 in
-        KMachine.k_blit t 0 a k;
+        KRaw.row_bytes caps area t 0 a k;
         typed := String.sub t k (String.length t - k);
         Some k
       end
@@ -65,7 +66,7 @@ let read (caps : < Kcap.fs; .. >) f a n =
       if pi.buf = "" then (if pi.writers = 0 then Some 0 else None)
       else begin
         let k = min n (String.length pi.buf) in
-        KMachine.k_blit pi.buf 0 a k;
+        KRaw.row_bytes caps area pi.buf 0 a k;
         pi.buf <- String.sub pi.buf k (String.length pi.buf - k);
         Some k
       end
@@ -75,7 +76,7 @@ let read (caps : < Kcap.fs; .. >) f a n =
       (match t.said with
        | m :: rest ->
            let k = min n (String.length m) in
-           KMachine.k_blit m 0 a k;
+           KRaw.row_bytes caps area m 0 a k;
            t.said <- rest;
            Some k
        | [] -> (match traced_proc t with Some _ -> None | None -> Some 0))
@@ -84,7 +85,7 @@ let read (caps : < Kcap.fs; .. >) f a n =
       if b.fresh then
         (let k = min n (String.length b.last) in
          b.fresh <- false;
-         KMachine.k_blit b.last 0 a k;
+         KRaw.row_bytes caps area b.last 0 a k;
          Some k)
       else if b.posters = 0 then Some 0
       else None
@@ -92,17 +93,18 @@ let read (caps : < Kcap.fs; .. >) f a n =
       match o.node with
       | Rom (at, size) ->
           let k = max 0 (min n (size - o.off)) in
-          KFiles.rom_copy caps a (at + o.off) k;
+          KFiles.rom_copy caps area a (at + o.off) k;
           o.off <- o.off + k;
           Some k
       (* a disk's file, from its blocks to the program's memory *)
       | Disk (fs, r, i) when not (KFS.fs_is_dir caps fs r i) ->
-          let k = KFS.fs_read_at caps fs r i o.off a n in
+          let k = KFS.fs_read_at caps fs r i o.off area a n in
           o.off <- o.off + k;
           Some k
       | Data d ->
           let k = max 0 (min n (d.dsize - o.off)) in
-          KMachine.k_blit (Bytes.sub_string d.dbytes o.off k) 0 a k;
+          KRaw.row_bytes caps area (Bytes.sub_string d.dbytes o.off k) 0 a
+            k;
           o.off <- o.off + k;
           Some k
       (* (a directory's listing made once, not at each entry's read:
@@ -117,7 +119,7 @@ let read (caps : < Kcap.fs; .. >) f a n =
                 o.listing <- Some s;
                 s in
           let k = max 0 (min n (String.length s - o.off)) in
-          KMachine.k_blit s o.off a k;
+          KRaw.row_bytes caps area s o.off a k;
           o.off <- o.off + k;
           Some k)
 
@@ -130,7 +132,7 @@ let net_command caps n cmd =
 (* a packet to the wire: at the buffer, then the device's send *)
 let net_send caps packet =
   let n = String.length packet in
-  KMachine.k_blit packet 0 KMachine.net_buf n;
+  KRaw.row_bytes caps KRaw.net_area packet 0 KMachine.net_buf n;
   net_command caps n 1
 
 (* A traced process stopped, and the line that says why to its tracer
@@ -217,14 +219,15 @@ let command caps (t : KFiles.trace) q words =
       q.state <- Ready
   | _ -> raise Bad
 
-let write caps f a n =
+let write caps f area a n =
   match f with
   | KFiles.Link l ->
       if n > 1024 then Some (-1)
       else begin
         l.asked <- l.asked + 1;
         let echo =
-          KNetwork.icmp_message Echo_ask l.lid l.asked (KMachine.k_string a n) in
+          KNetwork.icmp_message Echo_ask l.lid l.asked
+            (KRaw.row_string caps area a n) in
         net_send caps
           (KNetwork.ip_packet KNetwork.ip_icmp KNetwork.net_machine l.peer echo);
         Some n
@@ -236,7 +239,8 @@ let write caps f a n =
       else if n = 0 then Some 0
       else if KNetwork.il_room c.il then
         (net_send caps
-           (KNetwork.il_write c.il (KMachine.k_string a n) !KDevices.ticks);
+           (KNetwork.il_write c.il (KRaw.row_string caps area a n)
+              !KDevices.ticks);
          Some n)
       else None
   | Console -> KMachine.k_console caps a n; Some n
@@ -245,7 +249,7 @@ let write caps f a n =
       else if String.length pi.buf = 512 then None
       else
         (let k = min n (512 - String.length pi.buf) in
-         pi.buf <- pi.buf ^ KMachine.k_string a k;
+         pi.buf <- pi.buf ^ KRaw.row_string caps area a k;
          Some k)
   | Open o -> (
       match o.node with
@@ -256,28 +260,33 @@ let write caps f a n =
             Bytes.blit d.dbytes 0 b 0 d.dsize;
             d.dbytes <- b
           end;
-          Bytes.blit_string (KMachine.k_string a n) 0 d.dbytes at n;
+          Bytes.blit_string (KRaw.row_string caps area a n) 0 d.dbytes at n;
           d.dsize <- max d.dsize (at + n);
           d.dtime <- KDevices.date caps;
           o.off <- at + n;
           Some n
       | Disk (fs, 0, i) when o.writes ->
-          (try KFS.fs_write_at caps fs i o.off a n; o.off <- o.off + n; Some n
+          (try
+             KFS.fs_write_at caps fs i o.off area a n;
+             o.off <- o.off + n;
+             Some n
            with KFS.Disk_full -> Some (-1))
       | _ -> Some (-1))
   (* messages, whole; a bad one is said on the console, the write -1 *)
   | Draw d ->
-      (try KGraphics.messages caps d.conn (KMachine.k_string a n); Some n
+      (try
+         KGraphics.messages caps d.conn (KRaw.row_string caps area a n);
+         Some n
        with KGraphics.Graphics why ->
          KMachine.puts caps ("draw: " ^ why ^ "\n"); Some (-1))
-  | Post b -> b.last <- KMachine.k_string a n; b.fresh <- true; Some n
+  | Post b -> b.last <- KRaw.row_string caps area a n; b.fresh <- true; Some n
   (* sounds, whole, when they fit in the ring, else a look again when
    * the speaker played what is missing, 20 samples a tick (a look every
    * 10 ms copied play's blocks 25 times, half the machine's
    * instructions); a bad one, or more than a ring, -1 *)
   | Voice v ->
       let sounds =
-        try Some (KAudio.sounds (KMachine.k_string a n))
+        try Some (KAudio.sounds (KRaw.row_string caps area a n))
         with KAudio.Bad_sound -> None in
       let length l =
         List.fold_left (fun acc snd -> acc + KAudio.sound_length snd) 0 l in
@@ -298,7 +307,7 @@ let write caps f a n =
       (match traced_proc t with
        | Some q ->
            (try
-              let line = String.trim (KMachine.k_string a n) in
+              let line = String.trim (KRaw.row_string caps area a n) in
               command caps t q (String.split_on_char ' ' line);
               Some n
             with

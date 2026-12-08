@@ -78,7 +78,7 @@ let add kcaps fs (path : string) (contents : contents) : KFS.inode =
         if off < String.length s then begin
           let k = min piece (String.length s - off) in
           Bytes.blit_string s off KRaw.mem scratch k;
-          KFS.fs_write_at kcaps fs n off scratch k;
+          KFS.fs_write_at kcaps fs n off KRaw.fs_area scratch k;
           write s (off + k)
         end in
       (match contents with Bytes s -> write s 0 | _ -> ());

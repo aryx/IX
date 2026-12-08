@@ -1,14 +1,15 @@
-KAudio.o: KRaw.tmi KAudio.mli
-KCalls.o: KDevices.tmi KFS.tmi KFiles.tmi KGraphics.tmi KIO.tmi KMachine.tmi KMemory.tmi KNetwork.tmi KProcs.tmi KRaw.tmi KCalls.mli
-KDevices.o: KAudio.tmi KFiles.tmi KGraphics.tmi KMachine.tmi KDevices.mli
-KFS.o: KRaw.tmi KFS.mli
-KFiles.o: KFS.tmi KGraphics.tmi KMachine.tmi KNetwork.tmi KRaw.tmi KFiles.mli
-KGraphics.o: KRaw.tmi KGraphics.mli
-KIO.o: KAudio.tmi KDevices.tmi KFS.tmi KFiles.tmi KGraphics.tmi KMachine.tmi KMemory.tmi KNetwork.tmi KProcs.tmi KRaw.tmi KIO.mli
-KMachine.o: KFS.tmi KRaw.tmi KMachine.mli
-KMemory.o: KRaw.tmi KMemory.mli
+KAudio.o: KRaw.tmi Kcap.tmi KAudio.mli
+KCalls.o: KDevices.tmi KFS.tmi KFiles.tmi KGraphics.tmi KIO.tmi KMachine.tmi KMemory.tmi KNetwork.tmi KProcs.tmi KRaw.tmi Kcap.tmi KCalls.mli
+KDevices.o: KAudio.tmi KFiles.tmi KGraphics.tmi KMachine.tmi Kcap.tmi KDevices.mli
+KFS.o: KRaw.tmi Kcap.tmi KFS.mli
+KFiles.o: KFS.tmi KGraphics.tmi KNetwork.tmi KRaw.tmi Kcap.tmi KFiles.mli
+KGraphics.o: KRaw.tmi Kcap.tmi KGraphics.mli
+KIO.o: KAudio.tmi KDevices.tmi KFS.tmi KFiles.tmi KGraphics.tmi KMachine.tmi KMemory.tmi KNetwork.tmi KProcs.tmi KRaw.tmi Kcap.tmi KIO.mli
+KMachine.o: KFS.tmi KRaw.tmi Kcap.tmi KMachine.mli
+KMemory.o: KRaw.tmi Kcap.tmi KMemory.mli
 KNetwork.o: KNetwork.mli
-KProcs.o: KFiles.tmi KGraphics.tmi KMachine.tmi KMemory.tmi KNetwork.tmi KRaw.tmi KProcs.mli
-KRaw.o:
-KScheduler.o: KCalls.tmi KDevices.tmi KFiles.tmi KIO.tmi KMachine.tmi KMemory.tmi KNetwork.tmi KProcs.tmi KScheduler.mli
-TinyKernel.o: KCalls.tmi KDevices.tmi KFS.tmi KFiles.tmi KGraphics.tmi KMachine.tmi KMemory.tmi KProcs.tmi KScheduler.tmi TinyKernel.mli
+KProcs.o: KFiles.tmi KGraphics.tmi KMachine.tmi KMemory.tmi KNetwork.tmi KRaw.tmi Kcap.tmi KProcs.mli
+KRaw.o: Kcap.tmi
+KScheduler.o: KCalls.tmi KDevices.tmi KFiles.tmi KIO.tmi KMachine.tmi KMemory.tmi KNetwork.tmi KProcs.tmi KRaw.tmi Kcap.tmi KScheduler.mli
+Kcap.o: Kcap.mli
+TinyKernel.o: KCalls.tmi KDevices.tmi KFS.tmi KFiles.tmi KGraphics.tmi KMachine.tmi KMemory.tmi KProcs.tmi KRaw.tmi KScheduler.tmi Kcap.tmi TinyKernel.mli

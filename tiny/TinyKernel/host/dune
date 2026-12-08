@@ -7,7 +7,7 @@
  (name tiny_host_memory)
  (wrapped false)
  (modules KRaw)
- (libraries tiny_machine_devices))
+ (libraries tiny_machine_devices tiny_kernel_caps))
 
 ; tiny-mkfs: a disk of tiny-kernel's file system, made on the host by
 ; KFS.ml itself (TinyMkfs.mli)

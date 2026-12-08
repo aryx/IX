@@ -145,10 +145,12 @@ val entry : < Kcap.fs; .. > -> string -> node -> string
 val ps_hook : (unit -> string) ref
 
 (* The entries of a directory. *)
-(* [rom_string at n] is an image's file's n bytes at at; [rom_copy a
- * at k] copies k of them to the memory at a. *)
+(* [rom_string caps at n] is an image's file's n bytes at at, in
+ * KRaw.image_area; [rom_copy caps area a at k] copies k of them to the
+ * memory at a, in area. *)
 val rom_string : < Kcap.fs; .. > -> int -> int -> string
-val rom_copy : < Kcap.fs; .. > -> int -> int -> int -> unit
+val rom_copy :
+  (< Kcap.fs; .. > as 'c) -> 'c KRaw.area -> int -> int -> int -> unit
 
 val contents : < Kcap.fs; .. > -> node -> string
 

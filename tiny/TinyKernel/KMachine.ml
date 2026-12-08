@@ -16,13 +16,12 @@ external k_ie_ : int -> unit = "k_ie"
 external k_clock : unit -> int = "k_clock"
 external k_rate : unit -> int = "k_rate"
 external k_cores : unit -> int = "k_cores"
-external k_copy : int -> int -> int -> unit = "k_copy"
-external k_zero : int -> int -> unit = "k_zero"
 external k_end : unit -> int = "k_end"
-external peek : int -> int = "peek"
-external poke : int -> int -> unit = "poke"
-external k_string : int -> int -> string = "k_string"
-external k_blit : string -> int -> int -> int -> unit = "k_blit"
+(* the devices' words and the console's byte, raw: KRaw's memory
+ * otherwise (analyze.dl's rule) *)
+external peek_ : int -> int = "peek"
+external poke_ : int -> int -> unit = "poke"
+external pokeb_ : int -> int -> unit = "pokeb"
 external k_console_ : int -> int -> unit = "k_console"
 external k_font : unit -> int = "k_font"
 external k_font_size : unit -> int = "k_font_size"
@@ -37,8 +36,8 @@ let k_console (_ : < Kcap.console; .. >) a n = k_console_ a n
 (* a device: its address, a negative number; 'c, the caps it needs, is
  * only in its type, so the caps given to dev_get must have them *)
 type 'c dev = int
-let dev_get (_ : 'c) (d : 'c dev) off = peek (d + off)
-let dev_set (_ : 'c) (d : 'c dev) off v = poke (d + off) v
+let dev_get (_ : 'c) (d : 'c dev) off = peek_ (d + off)
+let dev_set (_ : 'c) (d : 'c dev) off v = poke_ (d + off) v
 
 (* The memory. The first 32 MB are the kernel's (kruntime.c says how they
  * are used): its image, the processes' frames, the images it draws, the
@@ -48,22 +47,22 @@ let dev_set (_ : 'c) (d : 'c dev) off v = poke (d + off) v
  * a process's frame: tiny-build -j 4 alone runs four rc and four
  * compilers of 32 MB *)
 let nslots = 16
-let frame slot = 0xb40000 + (slot * 68)
+let frame slot = KRaw.trapframes_at + (slot * 68)
 (* The devices are at the top of memory. Their addresses are written as
  * negative numbers, which the machine takes modulo its memory size, so
  * the kernel works whatever that size is (-16 is the last 16 bytes). *)
-let cons_out = -16
+let cons_out : < Kcap.console; .. > dev = -16
 let halt_dev : < Kcap.switch; .. > dev = -12
 let cons_in : < Kcap.console; .. > dev = -8
 let mouse_dev : < Kcap.mouse; .. > dev = -4
 (* the network's four words (an address, a length, a command, whether
  * there is a wire), and a packet's place in memory, after the frames *)
 let net_dev : < Kcap.network; .. > dev = -48
-let net_buf = 0xb50000
+let net_buf = KRaw.net_at
 (* the speaker's word (its ring's address written, the samples played
  * read), and its ring, in the megabytes nothing else uses *)
 let speaker_dev : < Kcap.speaker; .. > dev = -52
-let ring_at = 0xc00000
+let ring_at = KRaw.ring_at
 (* a disk's four words: a block, an address, a command, a status; the
  * first, read, is the disk's size in blocks (0: no disk). The first
  * disk's, the root's, and the second's, the sources' *)
@@ -82,7 +81,7 @@ let seed_dev : < Kcap.random; .. > dev = -60
  * this one's. *)
 let cores = k_cores ()
 let ipi_dev : < Kcap.switch; .. > dev = -64
-let mailbox k = 0xb41000 + (64 * k)
+let mailbox k = KRaw.mailbox_at + (64 * k)
 (* the interrupts taken, the cores' always when there are several *)
 let k_ie (_ : < Kcap.switch; .. >) sources =
   k_ie_ (if cores > 1 then sources lor 32 else sources)
@@ -112,7 +111,7 @@ let cause_code c =
 let tick = let r = k_rate () in if r < 400 then 20000 else r / 400
 
 let puts (_ : < Kcap.console; .. >) s =
-  for i = 0 to String.length s - 1 do KRaw.pokeb cons_out (Char.code s.[i]) done
+  for i = 0 to String.length s - 1 do pokeb_ cons_out (Char.code s.[i]) done
 (* (what the disk has not been told yet is told first) *)
 let halt (caps : < Kcap.switch; Kcap.fs; .. >) status =
   KFS.fs_sync caps; dev_set caps halt_dev 0 status

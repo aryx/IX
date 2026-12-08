@@ -28,9 +28,8 @@
 
 (* The kernel's capabilities, Kcap's: a function says in its first
  * parameter's type what it may reach, < Kcap.switch; .. >, given by
- * the boot, which Kcap.main() alone gives them. The memory's peek and
- * poke take none yet: the kernel's own tables are in memory, every
- * module's (plan_kernel_caps.md's C8). *)
+ * the boot, which Kcap.main() alone gives them. The memory is KRaw's,
+ * each access in an area typed by its cap (plan_kernel_caps.md's C8). *)
 
 (* From kentry.s. k_run runs a process's frame until a trap and returns
  * the cause; k_step runs one instruction. *)
@@ -41,30 +40,26 @@ val k_tval : < Kcap.switch; .. > -> int
 val k_timer : < Kcap.switch; .. > -> int -> unit
 external k_clock : unit -> int = "k_clock"
 
-(* From kcopy.s and kruntime.c. k_end is where the kernel's image ends. *)
-external k_copy : int -> int -> int -> unit = "k_copy"
-external k_zero : int -> int -> unit = "k_zero"
+(* From kruntime.c. k_end is where the kernel's image ends. *)
 external k_end : unit -> int = "k_end"
-external peek : int -> int = "peek"
-external poke : int -> int -> unit = "poke"
-external k_string : int -> int -> string = "k_string"
-external k_blit : string -> int -> int -> int -> unit = "k_blit"
 (* [k_console caps a n] writes memory's n bytes at a on the console *)
 val k_console : < Kcap.console; .. > -> int -> int -> unit
 external k_font : unit -> int = "k_font"
 external k_font_size : unit -> int = "k_font_size"
 
-(* [frame slot] is where kentry.s saves the slot's registers. *)
+(* [frame slot] is where kentry.s saves the slot's registers, in
+ * KRaw.trapframes_area. *)
 val nslots : int
 val frame : int -> int
 
 (* The devices, a word each or several: [dev_get caps d off] reads d's
  * word at the byte offset off, [dev_set caps d off v] writes it. A
- * device is not an address: peek cons_in does not type. Its type says
+ * device is not an address: KRaw.peek of cons_in does not type. Its type says
  * the cap it needs, 'c in 'c dev, which the caps given must have:
  * dev_get caps net_dev 4 is typed only if caps has Kcap.network.
  * date_dev holds the date at boot. net_buf, where a packet is, and
- * ring_at, the speaker's ring, are memory. *)
+ * ring_at, the speaker's ring, are memory: KRaw.net_area's and
+ * KRaw.ring_area's starts. *)
 type 'c dev
 val dev_get : 'c -> 'c dev -> int -> int
 val dev_set : 'c -> 'c dev -> int -> int -> unit
@@ -79,7 +74,8 @@ val disk2_dev : < Kcap.disk; .. > dev
 val date_dev : < Kcap.clock; .. > dev
 val seed_dev : < Kcap.random; .. > dev
 
-(* The cores (plan_tiny_multicore.md); ipi_dev interrupts another core. *)
+(* The cores (plan_tiny_multicore.md); ipi_dev interrupts another core;
+ * [mailbox k], core k's, is in KRaw.mailbox_area. *)
 val cores : int
 val ipi_dev : < Kcap.switch; .. > dev
 val mailbox : int -> int

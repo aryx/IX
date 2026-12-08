@@ -36,20 +36,22 @@ let fs_bsize = 1024
  * on (14). Each disk mounted has its own superblock and map of the
  * blocks (a byte each, for 64 K blocks at most) after them: the first
  * disk's at buffer 15, each next one 128 KB higher. *)
-let fs_mem = 0xa00000
+let fs_mem = KRaw.fs_at
 let fs_buf k = fs_mem + (k * fs_bsize)
 let fs_ino = fs_buf 14
 let fs_max = 65536
 
 (* the words are 4 bytes, the low byte first, as the machine's *)
-let fs_get a =
-  KRaw.peekb a lor (KRaw.peekb (a + 1) lsl 8) lor (KRaw.peekb (a + 2) lsl 16)
-  lor (KRaw.peekb (a + 3) lsl 24)
-let fs_set a v =
-  KRaw.pokeb a (v land 255);
-  KRaw.pokeb (a + 1) ((v lsr 8) land 255);
-  KRaw.pokeb (a + 2) ((v lsr 16) land 255);
-  KRaw.pokeb (a + 3) ((v lsr 24) land 255)
+let fs_get caps a =
+  KRaw.peekb caps KRaw.fs_area a
+  lor (KRaw.peekb caps KRaw.fs_area (a + 1) lsl 8)
+  lor (KRaw.peekb caps KRaw.fs_area (a + 2) lsl 16)
+  lor (KRaw.peekb caps KRaw.fs_area (a + 3) lsl 24)
+let fs_set caps a v =
+  KRaw.pokeb caps KRaw.fs_area a (v land 255);
+  KRaw.pokeb caps KRaw.fs_area (a + 1) ((v lsr 8) land 255);
+  KRaw.pokeb caps KRaw.fs_area (a + 2) ((v lsr 16) land 255);
+  KRaw.pokeb caps KRaw.fs_area (a + 3) ((v lsr 24) land 255)
 
 (* The superblock's words: the magic number, the disk's size in blocks,
  * the boots counted, the snapshots kept. Then the roots, an inode each:
@@ -78,7 +80,7 @@ let fs_disk fs = fs.disk
 let fs_read fs b a = fs.io b a Disk_read
 let fs_write fs b a = fs.io b a Disk_write
 let fs_root fs r = fs.sb + 16 + (64 * r)
-let fs_nsnaps fs = fs_get (fs.sb + 12)
+let fs_nsnaps caps fs = fs_get caps (fs.sb + 12)
 
 exception Disk_full
 
@@ -102,18 +104,19 @@ let fs_slot i =
 let fs_clock = ref (fun () -> 0)
 
 (* the block under ptr at index i, levels deep (0: a hole) *)
-let rec fs_find fs ptr level i =
+let rec fs_find caps fs ptr level i =
   if ptr = 0 || level = 0 then ptr
   else begin
     let s = if level = 1 then 1 else 256 in
     fs_read fs ptr (fs_buf 5);
-    fs_find fs (fs_get (fs_buf 5 + (4 * (i / s)))) (level - 1) (i mod s)
+    fs_find caps fs (fs_get caps (fs_buf 5 + (4 * (i / s)))) (level - 1)
+      (i mod s)
   end
 
 (* block i of the inode at ino *)
-let fs_block fs ino i =
+let fs_block caps fs ino i =
   let k, level, j = fs_slot i in
-  fs_find fs (fs_get (ino + (4 * k))) level j
+  fs_find caps fs (fs_get caps (ino + (4 * k))) level j
 
 (* Marking: the blocks a tree uses, from an inode at ino, each one no
  * longer free. A block already
@@ -121,10 +124,11 @@ let fs_block fs ino i =
  * theirs). When [leaf], the inode's file is an inode file: its data
  * blocks hold inodes, whose trees are marked in turn. Each depth has its
  * own buffer, so a block is still there when the marking comes back. *)
-let rec fs_mark fs ptr level d leaf =
-  if ptr > 0 && ptr < fs.blocks && KRaw.peekb (fs.map + ptr) <> 1 then begin
-    if KRaw.peekb (fs.map + ptr) = 0 then begin
-      KRaw.pokeb (fs.map + ptr) 1;
+let rec fs_mark caps fs ptr level d leaf =
+  if ptr > 0 && ptr < fs.blocks
+     && KRaw.peekb caps KRaw.fs_area (fs.map + ptr) <> 1 then begin
+    if KRaw.peekb caps KRaw.fs_area (fs.map + ptr) = 0 then begin
+      KRaw.pokeb caps KRaw.fs_area (fs.map + ptr) 1;
       fs.nfree <- fs.nfree - 1
     end;
     if level > 0 || leaf then begin
@@ -132,46 +136,50 @@ let rec fs_mark fs ptr level d leaf =
       fs_read fs ptr a;
       if level > 0 then
         for k = 0 to 255 do
-          fs_mark fs (fs_get (a + (4 * k))) (level - 1) (d + 1) leaf
+          fs_mark caps fs (fs_get caps (a + (4 * k))) (level - 1) (d + 1) leaf
         done
-      else for k = 0 to 15 do fs_mark_inode fs (a + (64 * k)) (d + 1) false done
+      else for k = 0 to 15 do
+        fs_mark_inode caps fs (a + (64 * k)) (d + 1) false done
     end
   end
 
-and fs_mark_inode fs ino d leaf =
-  if fs_get ino <> 0 then
+and fs_mark_inode caps fs ino d leaf =
+  if fs_get caps ino <> 0 then
     for k = 4 to 15 do
-      fs_mark fs (fs_get (ino + (4 * k))) (if k < 14 then 0 else k - 13) d leaf
+      fs_mark caps fs (fs_get caps (ino + (4 * k)))
+        (if k < 14 then 0 else k - 13) d leaf
     done
 
 (* The collection: a block is free when no tree uses it. The trees are
  * the live one, the snapshots, and the tree of the last commit on the
  * disk (a crash would come back to it). A fresh block stays used even
  * when no tree has it yet: a write may be halfway through linking it. *)
-let fs_gc fs =
+let fs_gc caps fs =
   fs.nfree <- 0;
   for b = 1 to fs.blocks - 1 do
-    if KRaw.peekb (fs.map + b) <> 2 then begin
-      KRaw.pokeb (fs.map + b) 0;
+    if KRaw.peekb caps KRaw.fs_area (fs.map + b) <> 2 then begin
+      KRaw.pokeb caps KRaw.fs_area (fs.map + b) 0;
       fs.nfree <- fs.nfree + 1
     end
   done;
   fs_read fs 0 (fs_buf 7);
-  fs_mark_inode fs (fs_buf 7 + 16) 0 true;
-  for r = 0 to fs_nsnaps fs do fs_mark_inode fs (fs_root fs r) 0 true done
+  fs_mark_inode caps fs (fs_buf 7 + 16) 0 true;
+  for r = 0 to fs_nsnaps caps fs do
+    fs_mark_inode caps fs (fs_root fs r) 0 true done
 
 (* a free block, now fresh; the collection runs when there is none left *)
-let rec fs_alloc fs again =
+let rec fs_alloc caps fs again =
   let n = fs.blocks in
   let rec look b left =
     if left = 0 then 0
-    else if KRaw.peekb (fs.map + b) = 0 then b
+    else if KRaw.peekb caps KRaw.fs_area (fs.map + b) = 0 then b
     else look (if b + 1 >= n then 1 else b + 1) (left - 1)
   in
   let b = look fs.next (n - 1) in
-  if b = 0 then (if again then (fs_gc fs; fs_alloc fs false) else raise Disk_full)
+  if b = 0 then
+    (if again then (fs_gc caps fs; fs_alloc caps fs false) else raise Disk_full)
   else (
-    KRaw.pokeb (fs.map + b) 2;
+    KRaw.pokeb caps KRaw.fs_area (fs.map + b) 2;
     fs.fresh <- b :: fs.fresh;
     fs.next <- b;
     fs.nfree <- fs.nfree - 1;
@@ -182,75 +190,80 @@ let rec fs_alloc fs again =
  * root: so what makes files (a write, a creation) must leave a few to
  * what removes them, or a full disk could not be emptied (ZFS keeps such
  * a reserve too). *)
-let fs_room fs n =
+let fs_room caps fs n =
   if fs.nfree < n + 8 then (
-    fs_gc fs;
+    fs_gc caps fs;
     if fs.nfree < n + 8 then raise Disk_full)
 
 (* The block ptr in memory at a, and the block it may be written back to:
  * itself when it is fresh, a new one when a commit has it (copy on
  * write). A hole (0) is a block of zeros. *)
-let fs_own fs ptr a =
-  if ptr = 0 then (KRaw.row_fill a 0 fs_bsize; fs_alloc fs true)
+let fs_own caps fs ptr a =
+  if ptr = 0 then
+    (KRaw.row_fill caps KRaw.fs_area a 0 fs_bsize; fs_alloc caps fs true)
   else begin
     fs_read fs ptr a;
-    if KRaw.peekb (fs.map + ptr) = 2 then ptr else fs_alloc fs true
+    if KRaw.peekb caps KRaw.fs_area (fs.map + ptr) = 2 then ptr
+    else fs_alloc caps fs true
   end
 
 (* [fs_store ptr level i f]: block i under ptr changed by f, which is
  * given its address in memory. Each block on the way down is owned
  * first, so the change goes up as new pointers to the copies. It returns
  * where ptr now is. *)
-let rec fs_store fs ptr level i f =
+let rec fs_store caps fs ptr level i f =
   let a = fs_buf level in
-  let b = fs_own fs ptr a in
+  let b = fs_own caps fs ptr a in
   if level = 0 then f a
   else begin
     let s = if level = 1 then 1 else 256 in
     let slot = a + (4 * (i / s)) in
-    fs_set slot (fs_store fs (fs_get slot) (level - 1) (i mod s) f)
+    fs_set caps slot
+      (fs_store caps fs (fs_get caps slot) (level - 1) (i mod s) f)
   end;
   fs_write fs b a;
   fs.changed <- true;
   b
 
 (* block i of the inode at ino changed by f *)
-let fs_put fs ino i f =
+let fs_put caps fs ino i f =
   let k, level, j = fs_slot i in
   let w = ino + (4 * k) in
-  fs_set w (fs_store fs (fs_get w) level j f)
+  fs_set caps w (fs_store caps fs (fs_get caps w) level j f)
 
 (* Inode n of tree r, loaded at fs_ino; saved into the live tree. An
  * inode file is a file like the others: an inode's change is a write to
  * it, and goes up to the root in the superblock. *)
-let fs_load fs r n =
-  let b = fs_block fs (fs_root fs r) (n / 16) in
-  if b = 0 then KRaw.row_fill fs_ino 0 64
+let fs_load caps fs r n =
+  let b = fs_block caps fs (fs_root fs r) (n / 16) in
+  if b = 0 then KRaw.row_fill caps KRaw.fs_area fs_ino 0 64
   else (
     fs_read fs b (fs_buf 4);
-    KRaw.row_copy fs_ino (fs_buf 4 + (64 * (n mod 16))) 64)
-let fs_save fs n =
-  fs_put fs (fs_root fs 0) (n / 16) (fun a ->
-      KRaw.row_copy (a + (64 * (n mod 16))) fs_ino 64)
+    KRaw.row_copy caps KRaw.fs_area fs_ino KRaw.fs_area
+      (fs_buf 4 + (64 * (n mod 16))) 64)
+let fs_save caps fs n =
+  fs_put caps fs (fs_root fs 0) (n / 16) (fun a ->
+      KRaw.row_copy caps KRaw.fs_area (a + (64 * (n mod 16)))
+        KRaw.fs_area fs_ino 64)
 
-let fs_word k = fs_get (fs_ino + (4 * k))
-let fs_setw k v = fs_set (fs_ino + (4 * k)) v
+let fs_word caps k = fs_get caps (fs_ino + (4 * k))
+let fs_setw caps k v = fs_set caps (fs_ino + (4 * k)) v
 
 (* a new inode of a type, its links 0: a free one, or one more at the
  * end of the inode file (whose size counts its inodes) *)
-let fs_new fs typ =
-  fs_room fs 4;
-  let count = fs_get (fs_root fs 0 + 4) in
+let fs_new caps fs typ =
+  fs_room caps fs 4;
+  let count = fs_get caps (fs_root fs 0 + 4) in
   let rec free n =
     if n >= count then n
-    else (fs_load fs 0 n; if fs_word 0 = 0 then n else free (n + 1))
+    else (fs_load caps fs 0 n; if fs_word caps 0 = 0 then n else free (n + 1))
   in
   let n = free 2 in
-  if n >= count then fs_set (fs_root fs 0 + 4) (n + 1);
-  KRaw.row_fill fs_ino 0 64;
-  fs_setw 0 typ;
-  fs_setw 3 (!fs_clock ());
-  fs_save fs n;
+  if n >= count then fs_set caps (fs_root fs 0 + 4) (n + 1);
+  KRaw.row_fill caps KRaw.fs_area fs_ino 0 64;
+  fs_setw caps 0 typ;
+  fs_setw caps 3 (!fs_clock ());
+  fs_save caps fs n;
   n
 
 (*****************************************************************************)
@@ -258,81 +271,88 @@ let fs_new fs typ =
 (*****************************************************************************)
 
 (* the type, the size and the links of inode n of tree r; its date *)
-let fs_kind (_ : < Kcap.fs; .. >) fs (r : tree) (n : inode) :
+let fs_kind (caps : < Kcap.fs; .. >) fs (r : tree) (n : inode) :
     file_kind * int * int =
-  fs_load fs r n;
-  (if fs_word 0 = 1 then Fs_dir else Fs_file), fs_word 1, fs_word 2
-let fs_date (_ : < Kcap.fs; .. >) fs r n = fs_load fs r n; fs_word 3
-let fs_is_dir (_ : < Kcap.fs; .. >) fs r n = fs_load fs r n; fs_word 0 = 1
+  fs_load caps fs r n;
+  (if fs_word caps 0 = 1 then Fs_dir else Fs_file),
+  fs_word caps 1, fs_word caps 2
+let fs_date (caps : < Kcap.fs; .. >) fs r n =
+  fs_load caps fs r n; fs_word caps 3
+let fs_is_dir (caps : < Kcap.fs; .. >) fs r n =
+  fs_load caps fs r n; fs_word caps 0 = 1
 
 (* Up to len bytes of inode n of tree r, from off, to memory at a; how
  * many there were. A hole reads as zeros. *)
-let fs_read_at (_ : < Kcap.fs; .. >) fs r n off a len =
-  fs_load fs r n;
-  let len = max 0 (min len (fs_word 1 - off)) in
+let fs_read_at (caps : < Kcap.fs; .. >) fs r n off area a len =
+  fs_load caps fs r n;
+  let len = max 0 (min len (fs_word caps 1 - off)) in
   let rec go d =
     if d < len then begin
       let o = (off + d) mod fs_bsize in
       let k = min (len - d) (fs_bsize - o) in
-      let b = fs_block fs fs_ino ((off + d) / fs_bsize) in
-      if b = 0 then KRaw.row_fill (a + d) 0 k
-      else (fs_read fs b (fs_buf 3); KRaw.row_copy (a + d) (fs_buf 3 + o) k);
+      let b = fs_block caps fs fs_ino ((off + d) / fs_bsize) in
+      if b = 0 then KRaw.row_fill caps area (a + d) 0 k
+      else begin
+        fs_read fs b (fs_buf 3);
+        KRaw.row_copy caps area (a + d) KRaw.fs_area (fs_buf 3 + o) k
+      end;
       go (d + k)
     end in
   go 0;
   len
 
-(* len bytes from memory at a, written to inode n of the live tree at off
- * (fs_write_in: whatever room it takes, for a directory's entries) *)
-let fs_write_in fs n off a len =
-  fs_load fs 0 n;
+(* len bytes from memory at a, in area, written to inode n of the live
+ * tree at off (fs_write_in: whatever room it takes, for a directory's
+ * entries) *)
+let fs_write_in caps fs n off area a len =
+  fs_load caps fs 0 n;
   let rec go d =
     if d < len then begin
       let o = (off + d) mod fs_bsize in
       let k = min (len - d) (fs_bsize - o) in
-      fs_put fs fs_ino ((off + d) / fs_bsize)
-        (fun b -> KRaw.row_copy (b + o) (a + d) k);
+      fs_put caps fs fs_ino ((off + d) / fs_bsize)
+        (fun b -> KRaw.row_copy caps KRaw.fs_area (b + o) area (a + d) k);
       go (d + k)
     end in
   go 0;
-  if off + len > fs_word 1 then fs_setw 1 (off + len);
-  fs_setw 3 (!fs_clock ());
-  fs_save fs n
+  if off + len > fs_word caps 1 then fs_setw caps 1 (off + len);
+  fs_setw caps 3 (!fs_clock ());
+  fs_save caps fs n
 
-let fs_write_at (_ : < Kcap.fs; .. >) fs n off a len =
-  fs_room fs ((len / fs_bsize) + 6); fs_write_in fs n off a len
+let fs_write_at (caps : < Kcap.fs; .. >) fs n off area a len =
+  fs_room caps fs ((len / fs_bsize) + 6); fs_write_in caps fs n off area a len
 
 (* a string written to inode n at off, a block at a time *)
-let fs_write_string fs n off s =
+let fs_write_string caps fs n off s =
   let rec go d =
     if d < String.length s then begin
       let k = min fs_bsize (String.length s - d) in
-      KRaw.row_bytes s d (fs_buf 6) k;
-      fs_write_in fs n (off + d) (fs_buf 6) k;
+      KRaw.row_bytes caps KRaw.fs_area s d (fs_buf 6) k;
+      fs_write_in caps fs n (off + d) KRaw.fs_area (fs_buf 6) k;
       go (d + k)
     end in
   go 0
 
 (* its size 0; its blocks are left to the collection *)
-let fs_truncate (_ : < Kcap.fs; .. >) fs n =
-  fs_load fs 0 n;
-  fs_setw 1 0;
-  fs_setw 3 (!fs_clock ());
-  for k = 4 to 15 do fs_setw k 0 done;
-  fs_save fs n
+let fs_truncate (caps : < Kcap.fs; .. >) fs n =
+  fs_load caps fs 0 n;
+  fs_setw caps 1 0;
+  fs_setw caps 3 (!fs_clock ());
+  for k = 4 to 15 do fs_setw caps k 0 done;
+  fs_save caps fs n
 
 (* the whole of inode n of tree r, as a string *)
 let fs_read_string (caps : < Kcap.fs; .. >) fs r n off len =
-  KRaw.row_string (fs_buf 6)
-    (fs_read_at caps fs r n off (fs_buf 6) (min len fs_bsize))
+  KRaw.row_string caps KRaw.fs_area (fs_buf 6)
+    (fs_read_at caps fs r n off KRaw.fs_area (fs_buf 6) (min len fs_bsize))
 
 let fs_contents (caps : < Kcap.fs; .. >) fs r n =
-  let size = (fs_load fs r n; fs_word 1) in
+  let size = (fs_load caps fs r n; fs_word caps 1) in
   let rec go at acc =
     if at >= size then String.concat "" (List.rev acc)
     else (
-      let k = fs_read_at caps fs r n at (fs_buf 6) fs_bsize in
-      go (at + k) (KRaw.row_string (fs_buf 6) k :: acc)) in
+      let k = fs_read_at caps fs r n at KRaw.fs_area (fs_buf 6) fs_bsize in
+      go (at + k) (KRaw.row_string caps KRaw.fs_area (fs_buf 6) k :: acc)) in
   go 0 []
 
 (*****************************************************************************)
@@ -378,19 +398,20 @@ let fs_entries (caps : < Kcap.fs; .. >) fs r d =
  * old:
  *   List.assoc_opt name (fs_entries fs r d)
  *)
-let fs_lookup (_ : < Kcap.fs; .. >) fs (r : tree) (d : inode) name :
+let fs_lookup (caps : < Kcap.fs; .. >) fs (r : tree) (d : inode) name :
     inode option =
-  let size = (fs_load fs r d; fs_word 1) in
+  let size = (fs_load caps fs r d; fs_word caps 1) in
   let a = fs_buf 3 in
   let cur = ref (-1) in
   let byte o =
     let i = o / fs_bsize in
     if i <> !cur then begin
-      let b = fs_block fs fs_ino i in
-      if b = 0 then KRaw.row_fill a 0 fs_bsize else fs_read fs b a;
+      let b = fs_block caps fs fs_ino i in
+      if b = 0 then KRaw.row_fill caps KRaw.fs_area a 0 fs_bsize
+      else fs_read fs b a;
       cur := i
     end;
-    KRaw.peekb (a + (o mod fs_bsize)) in
+    KRaw.peekb caps KRaw.fs_area (a + (o mod fs_bsize)) in
   let len = String.length name in
   let rec same e k =
     if k = len then k = 64 || byte (e + k) = 0
@@ -404,16 +425,17 @@ let fs_lookup (_ : < Kcap.fs; .. >) fs (r : tree) (d : inode) name :
   go 0
 
 (* one more name for inode n, in directory d *)
-let fs_link (_ : < Kcap.fs; .. >) fs d name n =
-  fs_write_string fs d (fs_load fs 0 d; fs_word 1) (fs_entry name n);
-  fs_load fs 0 n;
-  fs_setw 2 (fs_word 2 + 1);
-  fs_save fs n
+let fs_link (caps : < Kcap.fs; .. >) fs d name n =
+  fs_write_string caps fs d (fs_load caps fs 0 d; fs_word caps 1)
+    (fs_entry name n);
+  fs_load caps fs 0 n;
+  fs_setw caps 2 (fs_word caps 2 + 1);
+  fs_save caps fs n
 
 (* a new file or directory under a name in d *)
 let fs_create (caps : < Kcap.fs; .. >) fs (d : inode) name (k : file_kind) :
     inode =
-  let n = fs_new fs (kind_code k) in fs_link caps fs d name n; n
+  let n = fs_new caps fs (kind_code k) in fs_link caps fs d name n; n
 
 (* A name removed from d, the directory written again without it. The
  * inode is freed with its last name. (A program that still has it open
@@ -422,16 +444,16 @@ let fs_unlink (caps : < Kcap.fs; .. >) fs d name =
   let l = fs_entries caps fs 0 d in
   let n = fs_lookup caps fs 0 d name in
   fs_truncate caps fs d;
-  fs_write_string fs d 0
+  fs_write_string caps fs d 0
     (String.concat ""
        (List.map (fun (m, k) -> fs_entry m k)
           (List.filter (fun (m, _) -> m <> name) l)));
   match n with
   | Some n ->
-      fs_load fs 0 n;
-      fs_setw 2 (fs_word 2 - 1);
-      if fs_word 2 <= 0 then KRaw.row_fill fs_ino 0 64;
-      fs_save fs n
+      fs_load caps fs 0 n;
+      fs_setw caps 2 (fs_word caps 2 - 1);
+      if fs_word caps 2 <= 0 then KRaw.row_fill caps KRaw.fs_area fs_ino 0 64;
+      fs_save caps fs n
   | None -> ()
 
 (*****************************************************************************)
@@ -441,32 +463,33 @@ let fs_unlink (caps : < Kcap.fs; .. >) fs d name =
 (* The commit: the superblock written, in one block. Before it the disk
  * has the last commit's tree whole, after it the new one. The fresh
  * blocks are now the commit's: a change copies them again. *)
-let fs_commit (_ : < Kcap.fs; .. >) fs =
+let fs_commit (caps : < Kcap.fs; .. >) fs =
   if fs.changed then begin
     fs_write fs 0 fs.sb;
-    List.iter (fun b -> KRaw.pokeb (fs.map + b) 1) fs.fresh;
+    List.iter (fun b -> KRaw.pokeb caps KRaw.fs_area (fs.map + b) 1) fs.fresh;
     fs.fresh <- [];
     fs.changed <- false
   end
 
 (* a new file system: the inode file, with inode 0 unused and inode 1
  * the root directory *)
-let fs_format fs n =
-  KRaw.row_fill fs.sb 0 fs_bsize;
-  fs_set fs.sb fs_magic;
-  fs_set (fs.sb + 4) n;
-  fs_set (fs_root fs 0) 2;
-  fs_set (fs_root fs 0 + 4) 2;
-  KRaw.row_fill fs_ino 0 64;
-  fs_setw 0 1;
-  fs_setw 2 1;
-  fs_save fs 1
+let fs_format caps fs n =
+  KRaw.row_fill caps KRaw.fs_area fs.sb 0 fs_bsize;
+  fs_set caps fs.sb fs_magic;
+  fs_set caps (fs.sb + 4) n;
+  fs_set caps (fs_root fs 0) 2;
+  fs_set caps (fs_root fs 0 + 4) 2;
+  KRaw.row_fill caps KRaw.fs_area fs_ino 0 64;
+  fs_setw caps 0 1;
+  fs_setw caps 2 1;
+  fs_save caps fs 1
 
 (* whether two roots are the same tree (their third word, the boot, aside) *)
-let fs_same fs r q =
+let fs_same caps fs r q =
   let rec go k =
     k >= 16
-    || ((k = 2 || fs_get (fs_root fs r + (4 * k)) = fs_get (fs_root fs q + (4 * k)))
+    || ((k = 2 || fs_get caps (fs_root fs r + (4 * k))
+                  = fs_get caps (fs_root fs q + (4 * k)))
         && go (k + 1))
   in
   go 0
@@ -487,28 +510,31 @@ let fs_mount (caps : < Kcap.fs; .. >) io k n =
   let fs = { disk = k; io = io; sb = sb; map = sb + fs_bsize; blocks = 0; nfree = 0;
              fresh = []; changed = false; next = 1 } in
   fs_mounted := (k, fs) :: List.remove_assoc k !fs_mounted;
-  KRaw.row_fill fs.map 0 n;
-  KRaw.pokeb fs.map 1;
+  KRaw.row_fill caps KRaw.fs_area fs.map 0 n;
+  KRaw.pokeb caps KRaw.fs_area fs.map 1;
   fs_read fs 0 fs.sb;
-  if fs_get fs.sb <> fs_magic then (fs.blocks <- n; fs.nfree <- n - 1; fs_format fs n)
+  if fs_get caps fs.sb <> fs_magic then
+    (fs.blocks <- n; fs.nfree <- n - 1; fs_format caps fs n)
   else begin
     (* the disk's size now, its blocks past the recorded size free: a
      * disk made bigger (truncate -s) is used whole, as resize2fs does *)
     fs.blocks <- n;
-    fs_set (fs.sb + 4) n;
-    fs_gc fs;
-    let k = fs_nsnaps fs in
-    if k = 0 || not (fs_same fs 0 1) then begin
+    fs_set caps (fs.sb + 4) n;
+    fs_gc caps fs;
+    let k = fs_nsnaps caps fs in
+    if k = 0 || not (fs_same caps fs 0 1) then begin
       let k = min k 13 in
       for r = k downto 1 do
-        KRaw.row_copy (fs_root fs (r + 1)) (fs_root fs r) 64
+        KRaw.row_copy caps KRaw.fs_area (fs_root fs (r + 1)) KRaw.fs_area
+          (fs_root fs r) 64
       done;
-      KRaw.row_copy (fs_root fs 1) (fs_root fs 0) 64;
-      fs_set (fs.sb + 12) (k + 1)
+      KRaw.row_copy caps KRaw.fs_area (fs_root fs 1)
+        KRaw.fs_area (fs_root fs 0) 64;
+      fs_set caps (fs.sb + 12) (k + 1)
     end
   end;
-  fs_set (fs.sb + 8) (fs_get (fs.sb + 8) + 1);
-  fs_set (fs_root fs 0 + 8) (fs_get (fs.sb + 8));
+  fs_set caps (fs.sb + 8) (fs_get caps (fs.sb + 8) + 1);
+  fs_set caps (fs_root fs 0 + 8) (fs_get caps (fs.sb + 8));
   fs.changed <- true;
   fs_commit caps fs;
   fs
@@ -519,9 +545,11 @@ let fs_sync (caps : < Kcap.fs; .. >) =
   List.iter (fun (_, fs) -> fs_commit caps fs) !fs_mounted
 
 (* the snapshots: each its root and the boot it was the live tree of *)
-let fs_snapshots (_ : < Kcap.fs; .. >) fs =
-  List.init (fs_nsnaps fs) (fun i -> i + 1, fs_get (fs_root fs (i + 1) + 8))
+let fs_snapshots (caps : < Kcap.fs; .. >) fs =
+  List.init (fs_nsnaps caps fs)
+    (fun i -> i + 1, fs_get caps (fs_root fs (i + 1) + 8))
 
 
 (* the free blocks, counted after a collection: tests/KFS_tests' *)
-let fs_free (_ : < Kcap.fs; .. >) fs = fs_gc fs; fs.nfree [@@for_testing]
+let fs_free (caps : < Kcap.fs; .. >) fs = fs_gc caps fs; fs.nfree
+  [@@for_testing]

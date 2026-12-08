@@ -17,6 +17,7 @@ let width : int ref = ref 0
 let height : int ref = ref 0
 let viewers : viewer list ref = ref []
 let current_ : viewer option ref = ref None
+let moved_ : bool ref = ref true  (* a viewer opened or closed *)
 
 let menu_height : int = Font.height + 8
 
@@ -24,7 +25,8 @@ let init (w : int) (h : int) : unit =
   width := w;
   height := h;
   viewers := [];
-  current_ := None
+  current_ := None;
+  moved_ := true
 
 (* The track's left and right. *)
 let track (k : int) : int * int =
@@ -63,6 +65,7 @@ let open_ (name : string) (text : Texts.t) (k : int) : viewer =
   place v;
   viewers := v :: !viewers;
   current_ := Some v;
+  moved_ := true;
   v
 
 let at (x : int) (y : int) : (viewer * Frames.t) option =
@@ -80,6 +83,7 @@ let at (x : int) (y : int) : (viewer * Frames.t) option =
   find !viewers
 
 let current () : viewer option = !current_
+let moved () : bool = !moved_
 let set_current (v : viewer) : unit = current_ := Some v
 
 let close (_ : Cap.t) : unit =
@@ -88,6 +92,7 @@ let close (_ : Cap.t) : unit =
   | Some v ->
       viewers := List.filter (fun w -> w != v) !viewers;
       current_ := None;
+      moved_ := true;
       List.iter
         (fun w ->
           if w.track = v.track && w.bottom = v.top then begin
@@ -96,14 +101,22 @@ let close (_ : Cap.t) : unit =
             w.top <- v.top; place w end)
         !viewers
 
-let draw (b : Graphics.bitmap) (font : Font.t) : unit =
-  let all = Graphics.whole b in
-  Graphics.draw b all (Color (Graphics.rgb 128 128 128)) (Box all);
-  List.iter
-    (fun v ->
-      Frames.draw b font v.menu;
-      Frames.draw b font v.body;
-      let l, r = track v.track in
-      Graphics.draw b all (Color Graphics.black)
-        (Frame { left = l; top = v.top; right = r; bottom = v.bottom }))
-    !viewers
+let draw_viewer (b : Graphics.bitmap) (font : Font.t) (v : viewer) : unit =
+  Frames.draw b font v.menu;
+  Frames.draw b font v.body;
+  let l, r = track v.track in
+  Graphics.draw b (Graphics.whole b) (Color Graphics.black)
+    (Frame { left = l; top = v.top; right = r; bottom = v.bottom })
+
+let draw (b : Graphics.bitmap) (font : Font.t) (touched : viewer list) : unit =
+  if !moved_ then begin
+    let all = Graphics.whole b in
+    Graphics.draw b all (Color (Graphics.rgb 128 128 128)) (Box all);
+    List.iter (draw_viewer b font) !viewers;
+    moved_ := false
+  end
+  else
+    List.iter
+      (fun v ->
+        if List.exists (fun w -> w == v) !viewers then draw_viewer b font v)
+      touched

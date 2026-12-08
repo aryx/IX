@@ -12,8 +12,9 @@ let screen : Graphics.bitmap =
 
 let log : Texts.t = Texts.create ""
 
-(* The frame the keys go to, and where the right button was pressed. *)
-let focus : Frames.t option ref = ref None
+(* The frame the keys go to, and its viewer; where the right button
+ * was pressed. *)
+let focus : (Viewers.viewer * Frames.t) option ref = ref None
 let anchor : int ref = ref 0
 
 let rec trim_left (s : string) : string =
@@ -59,18 +60,25 @@ let run (v : Viewers.viewer) (f : Frames.t) (at : int) : unit =
     | None -> ()
   end
 
+(* The viewers to draw again after the event. *)
+let touched : Viewers.viewer list ref = ref []
+let touch (v : Viewers.viewer) : unit = touched := v :: !touched
+
 let typed (c : char) : unit =
   match !focus with
   | None -> ()
-  | Some f ->
-      if f.caret >= 0 then
-        if Char.code c = 8 || Char.code c = 127 then begin
+  | Some (v, f) ->
+      touch v;
+      let k = Char.code c in
+      if k = 128 || k = 129 then Frames.scroll f (if k = 128 then -1 else 1)
+      else if f.caret >= 0 then
+        if k = 8 || k = 127 then begin
           if f.caret > 0 then begin
             Texts.delete f.text (f.caret - 1) f.caret;
             f.caret <- f.caret - 1
           end
         end
-        else begin
+        else if k < 128 then begin
           Texts.insert f.text f.caret (String.make 1 c);
           f.caret <- f.caret + 1
         end
@@ -84,24 +92,40 @@ let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
         buttons land k <> 0 && before land k = 0
       in
       if pressed 1 then begin
-        (match !focus with Some g -> g.caret <- -1 | None -> ());
-        focus := Some f;
+        (match !focus with
+         | Some (w, g) -> g.caret <- -1; touch w
+         | None -> ());
+        focus := Some (v, f);
         Viewers.set_current v;
         f.caret <- i;
-        f.sel <- (0, 0)
+        f.sel <- (0, 0);
+        touch v
       end
-      else if pressed 2 then run v f i
+      else if pressed 2 then begin
+        run v f i;
+        touch v;
+        match !log_viewer with Some l -> touch l | None -> ()
+      end
       else if pressed 4 then begin
         anchor := i;
-        f.sel <- (i, i)
+        f.sel <- (i, i);
+        touch v
       end
-      else if buttons land 4 <> 0 then f.sel <- (min !anchor i, max !anchor i)
+      else if buttons land 4 <> 0 then begin
+        f.sel <- (min !anchor i, max !anchor i);
+        touch v
+      end
+
+(* The screen drawn again and shown, when the event changed it. *)
+let redraw () : unit =
+  let t = !touched in
+  touched := [];
+  if t <> [] || Viewers.moved () then begin
+    Viewers.draw screen font t;
+    Screen.show caps.screen screen.pixels
+  end
 
 let rec loop (before : int) : unit =
-  let redraw () : unit =
-    Viewers.draw screen font;
-    Screen.show caps.screen screen.pixels
-  in
   match Input.wait caps.input 0 with
   | Input.End -> ()
   | Input.Timeout -> loop before
@@ -121,6 +145,5 @@ let () =
   in
   ignore (Viewers.open_ "Tool" (Texts.create tool) 1);
   log_viewer := Some (Viewers.open_ "Log" log 1);
-  Viewers.draw screen font;
-  Screen.show caps.screen screen.pixels;
+  redraw ();
   loop 0

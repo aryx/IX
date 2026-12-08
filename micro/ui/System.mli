@@ -11,6 +11,11 @@
  *     right     a selection, from where it is pressed to where it is
  *               let go
  *
+ * The arrows up and down (a step of the wheel, in tiny-machine-window)
+ * scroll the viewer with the caret. After an event, only the viewers it
+ * touched are drawn again, all of them when one was opened or closed:
+ * a whole screen takes most of a second of the machine's.
+ *
  * Its initialization runs the loop: it is the last module the boot
  * loads (its file init), and calls Cap.boot() itself, being the
  * loaded system's boot. The log is said on the console too, for the

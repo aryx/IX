@@ -38,10 +38,15 @@ val open_ : string -> Texts.t -> int -> viewer
 val at : int -> int -> (viewer * Frames.t) option
 
 val current : unit -> viewer option
+
+(* Whether a viewer was opened or closed since the last draw. *)
+val moved : unit -> bool
 val set_current : viewer -> unit
 
 (* close env: the current viewer closed. *)
 val close : Cap.t -> unit
 
-(* draw b font: the tracks and every viewer. *)
-val draw : Graphics.bitmap -> Font.t -> unit
+(* draw b font touched: the viewers touched drawn again, or the tracks
+ * and every viewer when one was opened or closed since the last
+ * draw. *)
+val draw : Graphics.bitmap -> Font.t -> viewer list -> unit

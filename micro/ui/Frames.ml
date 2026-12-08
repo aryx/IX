@@ -74,3 +74,17 @@ let reveal (f : t) (at : int) : unit =
     let _, e = Texts.line f.text f.org in
     f.org <- min (e + 1) at
   done
+
+let rec scroll (f : t) (n : int) : unit =
+  if n > 0 then begin
+    let _, e = Texts.line f.text f.org in
+    if e < Texts.length f.text then begin
+      f.org <- e + 1;
+      scroll f (n - 1)
+    end
+  end
+  else if n < 0 && f.org > 0 then begin
+    let b, _ = Texts.line f.text (f.org - 1) in
+    f.org <- b;
+    scroll f (n + 1)
+  end

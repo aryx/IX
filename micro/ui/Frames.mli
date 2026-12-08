@@ -25,3 +25,7 @@ val locate : t -> int -> int -> int
 (* reveal f at: the origin moved down, a line at a time, until at is
  * shown. *)
 val reveal : t -> int -> unit
+
+(* scroll f n: the origin n lines ('\n') down, or up when n is
+ * negative. *)
+val scroll : t -> int -> unit

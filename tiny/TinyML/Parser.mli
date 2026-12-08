@@ -5,8 +5,6 @@
  * the file knows its constructors. Each name read is qualified by its
  * unit (M.t, M.C; see Names in Tree.ml). Read Tree.mli first. *)
 
-(* The names of types declared as object types: read and forgotten. *)
-val forgotten : string list ref
 (* type 'a t = ... gives a type a second name; it is kept with the names
  * of the parameters. *)
 val abbreviations : (string * (string list * Tree.texpr)) list ref

@@ -88,7 +88,10 @@ let own x = !unit_name ^ "." ^ x
  * for a type, by its qualified name, its parameters' names; unify puts
  * the type in the name's place when the two differ. A name and its
  * number of parameters say which *)
-let abbreviations : (string * (string list * texpr)) list ref = ref []
+let abbreviations : (string * (string list * texpr)) list ref =
+  (* (lib_core's Cap.all_caps, an object's type: TinyLibCore's Cap.mli
+   * makes no unit, so no interface says it) *)
+  ref [ "Cap.all_caps", ([], TE ("<>", [])) ]
 
 (* the types declared, a variant's, a record's, an abbreviation's: what
  * open M brings in scope *)

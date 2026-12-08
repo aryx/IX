@@ -68,7 +68,10 @@ let compile_unit (items : (Tree.item * int) list) =
       | Tree.IOpen u -> Types.opened Compile.globals u; defs
       | Tree.IAlias (a, u) -> Types.aliased Compile.globals a u; defs
       | Tree.IExt (x, t, p) ->
-          let b = Compile.Ext (p, arity t) in
+          let n = arity t in
+          let b =
+            Compile.Ext (p, n, Types.erased_params n (Tree.of_texpr (ref []) t))
+          in
           Types.add_name Compile.globals x b;
           (x, b) :: defs
       | Tree.IExn c ->
@@ -138,7 +141,6 @@ type interface = {
   icons : icon list;
   ilabels : ilabel list;
   iabbrevs : (string * (string list * Tree.texpr)) list;
-  iforgotten : string list;
   ivals : (string * Compile.binding * Tree.texpr) list;
   ideps : string list;
     (* the units whose interfaces were read before this one was
@@ -165,17 +167,15 @@ type before = {
   old_con : string -> Tree.cinfo -> bool;
   old_label : string -> Tree.linfo -> bool;
   old_abbrev : string * (string list * Tree.texpr) -> bool;
-  old_forgotten : string -> bool;
 }
 
 let snapshot () : before =
   let c = Hashtbl.copy Tree.cons and l = Hashtbl.copy Tree.record_labels
-  and a = !Parser.abbreviations and f = !Parser.forgotten in
+  and a = !Parser.abbreviations in
   { old_con = (fun k ci ->
       match Hashtbl.find_opt c k with Some ci' -> ci' == ci | None -> false);
     old_label = (fun k li -> List.memq li (Hashtbl.find_all l k));
-    old_abbrev = (fun ab -> List.memq ab a);
-    old_forgotten = (fun t -> List.mem t f) }
+    old_abbrev = (fun ab -> List.memq ab a) }
 
 let write_interface (old : before) (exports : (string * Compile.binding) list)
   types
@@ -217,8 +217,6 @@ let write_interface (old : before) (exports : (string * Compile.binding) list)
       iabbrevs =
         List.filter (fun a -> not (old.old_abbrev a))
           (List.rev !Parser.abbreviations);
-      iforgotten =
-        List.filter (fun t -> not (old.old_forgotten t)) !Parser.forgotten;
       ivals = ivals;
       ideps = List.rev !read_units }
     (* (No_sharing: which of two equal names is the same string depends
@@ -261,10 +259,6 @@ and register (i : interface) =
     Hashtbl.replace Tree.declared r ())
     i.ilabels;
   if Types.implicit iname then Tree.bring Hashtbl.add Hashtbl.add iname;
-  List.iter (fun t ->
-      if not (List.mem t !Parser.forgotten) then Parser.forgotten := t
-        :: !Parser.forgotten)
-    i.iforgotten;
   (* (a val's name is M.x already; Stdlib's x too) *)
   let n = String.length iname in
   List.iter (fun (x, b, te) ->

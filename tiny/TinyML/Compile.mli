@@ -3,15 +3,20 @@
  * nothing), the tests of its patterns, and its exception handlers.
  * Read Tree.mli and Machine.mli first. *)
 
-(* Glob is a unit's table and an index in it. *)
+(* Glob is a unit's table and an index in it. Erased is a parameter
+ * erased, a capability's: its value (). *)
 type loc =
   | Slot of Machine.slot
   | Env of int
   | Glob of Machine.sym * int
   | Static of Machine.sym
-type known = Machine.sym * int        (* a function's code, its arity *)
-(* Ext is a primitive, with its name and arity. *)
-type binding = Loc of loc * known option | Ext of string * int
+  | Erased
+(* A function's code, its arity, its parameters erased (Types.erased_params,
+ * [] none): the code takes the others, which a direct call passes; its
+ * closure's code takes all of them, and calls it. *)
+type known = Machine.sym * int * bool list
+(* Ext is a primitive, with its name, arity and parameters erased. *)
+type binding = Loc of loc * known option | Ext of string * int * bool list
 
 (* The values of the toplevel names; their types are in Types. *)
 val globals : (string, binding) Hashtbl.t

@@ -15,8 +15,8 @@
 # collects all the time, the same output. Not gc (its lists are deeper
 # than tiny-cpu's 1 MB holds). A program with an integer beyond 31 bits
 # is refused (TinyCPU is 32 bits), and said so. Last, what tiny-ml reads
-# and forgets (TinyML_tests/forgotten.ml: a capability's type, a
-# coercion to one): the same code as a program without it.
+# and erases (TinyML_tests/forgotten.ml: a capability's type, a
+# coercion to one): the same functions' code as a program without it.
 # usage: TinyML_test.sh [prog.ml...]
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -81,13 +81,24 @@ wait
 for ml in "${progs[@]}"; do cat $W/$(basename $ml .ml).log; done
 failures=$(cat $W/*.log | grep -c '^FAIL')
 refused=($(cat $W/*.log | sed -n 's/^refused //p' | sort))
-# what is read and forgotten (ix's capabilities; TinyML_tests/forgotten.ml
-# says what): the same code as without it
+# what is read and erased (ix's capabilities; TinyML_tests/forgotten.ml
+# says what): the same functions' code as without it. Compared without
+# the closures' pieces, a label's ending in .c, and their code for calls
+# through a closure, _w (Compile's erasing_entry), which a closure of
+# plain.ml does not need; tiny-lk drops both when nothing uses them
 F=$ROOT/tiny/tests/TinyML_tests
 # (each as x.ml: a unit's name is in its symbols)
 mkdir -p $W/f $W/p; cp $F/forgotten.ml $W/f/x.ml; cp $F/plain.ml $W/p/x.ml
-if $TML -L $W/lib -o $W/forgotten.out $W/f/x.ml && $TML -L $W/lib -o $W/plain.out $W/p/x.ml && cmp -s $W/forgotten.out $W/plain.out
-then echo "ok forgotten: the code of plain.ml"; else echo "FAIL forgotten"; failures=$((failures + 1)); fi
+functions() {
+  sed 's/_w\.c/.c/g' "$1" | awk '
+    { piece = piece $0 "\n" }
+    /^[^ \t].*(_w|\.c):$/ { closure = 1 }
+    /^\t\.piece$/ { if (!closure) printf "%s", piece; piece = ""; closure = 0 }
+    END { if (!closure) printf "%s", piece }'
+}
+if $TML -L $W/lib -S $W/f/x.ml > $W/forgotten.s && $TML -L $W/lib -S $W/p/x.ml > $W/plain.s &&
+   [ "$(functions $W/forgotten.s)" = "$(functions $W/plain.s)" ]
+then echo "ok erased: the functions' code of plain.ml"; else echo "FAIL erased"; failures=$((failures + 1)); fi
 # a program of units compiled apart (TinyML_tests/units/: Shapes, with
 # its .mli, then Main, which finds Shapes.tmi by -I), each by tiny-ml
 # -c; its start made of the files it links (TinyML/Link.mli: each

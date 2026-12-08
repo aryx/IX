@@ -26,12 +26,14 @@ let fail () =
 let expect t = if not (accept t) then fail ()
 let fresh = ref 0
 
+(* an object's type, every one (ty) *)
+let object_t = Tree.TE ("<>", [])
+(* the type variables of an item made <> by (< ... > as 'c) *)
+let aliased : string list ref = ref []
+
 (* inside an extension's payload, where (e : t) keeps its t (Pp reads
  * it); elsewhere tiny-ml drops it *)
 let in_payload = ref false
-
-(* the names of types declared as an object's: read and forgotten (ty) *)
-let forgotten : string list ref = ref []
 
 (* the abbreviations, Tree's (of_texpr reads them too) *)
 let abbreviations = Tree.abbreviations
@@ -514,10 +516,12 @@ and binding () =
       p, expr ()
 
 (* types: ->, then *, then applications of names (int list). An
- * object's type, < Cap.fork; Cap.exec; .. >, is read and forgotten: any
- * type (ix's capabilities, which OCaml checks when it builds the same
- * file; here a program's caps are a value like another, and (e :> t)
- * is e); so is a name declared as one, type caps = < ... > *)
+ * object's type, < Cap.fork; Cap.exec; .. >, is one type, <>, whatever
+ * its methods (ix's capabilities, which OCaml checks when it builds the
+ * same file; here (e :> t) is e): a value of it is (), and a function's
+ * parameter of it is erased (Compile's known); a name declared as one,
+ * type caps = < ... >, is its abbreviation; (< ... > as 'c) makes 'c
+ * <> too, till the next item (aliased) *)
 (* a label, prefix:string -> ... in an .mli, read and dropped: a call
  * gives the arguments in their order, without their labels, which
  * OCaml accepts of a whole application *)
@@ -538,19 +542,30 @@ and ty_app () =
     match peek () with
     | Lexer.KW "'" ->
         advance ();
-        (match peek () with Lexer.LID v -> advance (); [ Tree.TEVar v ]
+        (match peek () with
+         | Lexer.LID v ->
+             advance ();
+             [ (if List.mem v !aliased then object_t else Tree.TEVar v) ]
           | _ -> fail ())
     | Lexer.KW "(" ->
         advance ();
+        (* (an alias, (< Kcap.fs; .. > as 'c): the variable, the
+         * object being any type) *)
         let rec go () =
           let t = ty () in
+          let t =
+            if accept (Lexer.KW "as") then begin
+              expect (Lexer.KW "'");
+              match peek () with
+              | Lexer.LID v -> advance (); aliased := v :: !aliased; t
+              | _ -> fail ()
+            end else t in
           if accept (Lexer.KW ",") then t :: go () else [ t ]
         in
         let l = go () in
         expect (Lexer.KW ")");
         l
-    | Lexer.KW "<" -> skip_object (); [ any () ]
-    | Lexer.LID c when List.mem c !forgotten -> advance (); [ any () ]
+    | Lexer.KW "<" -> skip_object (); [ object_t ]
     | Lexer.LID c -> advance (); [ Tree.TE (Tree.resolve_type c, []) ]
     | _ -> fail ()
   in
@@ -562,8 +577,6 @@ and ty_app () =
     | _ -> args
   in
   match post args with [ t ] -> t | _ -> fail ()
-
-and any () = incr fresh; Tree.TEVar (Printf.sprintf "%%o%d" !fresh)
 
 and skip_object () =
   advance ();
@@ -601,8 +614,10 @@ let rec type_decl () =
   Tree.declare_type name;
   let q = Tree.own name in
   let res = Tree.TCon (q, List.map snd !vars) in
-  if peek () = Lexer.KW "<" then
-    (skip_object (); forgotten := name :: !forgotten)
+  if peek () = Lexer.KW "<" then begin
+    skip_object ();
+    abbreviations := (q, (params, object_t)) :: !abbreviations
+  end
   else if accept (Lexer.KW "{") then begin
     let rec fields () =
       if accept (Lexer.KW "}") then []
@@ -803,6 +818,7 @@ let mli_types (text : string) : (string * Tree.ty) list =
     | Lexer.KW "end" -> advance (); prefix := ""; go acc
     | Lexer.LID "val" ->
         advance ();
+        aliased := [];
         let x = val_name () in
         expect (Lexer.KW ":");
         let t = ty () in

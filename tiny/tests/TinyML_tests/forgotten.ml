@@ -1,11 +1,13 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt. *)
 
-(* What tiny-ml reads and forgets (TinyML_test.sh, its last check): ix's
+(* What tiny-ml reads and erases (TinyML_test.sh, its last check): ix's
  * capabilities, an object's type in an annotation or declared under a
- * name, and a coercion to one; and a type's second name. The code is
- * forgotten.ml's twin's, plain.ml, to the byte, for both machines.
- * Not OCaml's to build: its Cap is not here. *)
+ * name, a coercion to one, () given as caps; and a type's second name.
+ * The functions' code is that of plain.ml, its twin without them, to
+ * the byte, for both machines: the parameters are erased, and so are
+ * the arguments (plan_tiny_ml_erasure.md). Not OCaml's to build: its
+ * Cap is not here. *)
 type caps = < Cap.fork; Cap.exec; Cap.stdout; .. >
 type shape = Dot | Line of points
 and points = (int * int) list

@@ -74,22 +74,27 @@ break
 u_write:	addi	sp, sp, -32
 0	u_write
 1	eprint+*	0 0x* 0x* 2 0x*
-2	main+*	0 0x* 0 0x* 1 0 ...
+2	main+*	0x* 0x* 1 0 1 _ ...
 3	main+*	0x* 0x* 0x* _ _ _ ...
 4	Trace.init+*	_ 0x* 0x* 0x*
 5	ml_init+*	0
 6	ml_run+*
 7	main+*
 8	_start
-% % stat("/bin/sleep", 0x*) = 0
+% % interrupted() = 0
+interrupted() = 0
+stat("/bin/sleep", 0x*) = 0
 spawn("/bin/sleep", 0x*) = 25
 wait(0x*) = 25
+interrupted() = 0
 stat("/bin/echo", 0x*) = 0
 spawn("/bin/echo", 0x*) = 26
 wait(0x*) = 26
+interrupted() = 0
 stat("/bin/sleep", 0x*) = 0
 spawn("/bin/sleep", 0x*) = 27
 wait(0x*) = 27
+interrupted() = 0
 stat("/bin/echo", 0x*) = 0
 spawn("/bin/echo", 0x*) = 28
 wait(0x*) = 28

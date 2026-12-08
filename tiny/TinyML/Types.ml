@@ -42,6 +42,10 @@ let rec unify a b =
   | Tree.TCon (c, ts),
     Tree.TCon (d, us) when c = d && List.length ts = List.length us ->
       List.iter2 unify ts us
+  (* (an object's type, a capability's, and unit: one value each, (),
+   * which main gives as a program's caps) *)
+  | Tree.TCon ("<>", []), Tree.TCon ("unit", [])
+  | Tree.TCon ("unit", []), Tree.TCon ("<>", []) -> ()
   | a, b ->
       (* a type's second name (abbreviations): the type in its place *)
       let named = function Tree.TCon (c, ts) -> Parser.abbreviation c ts
@@ -487,9 +491,56 @@ let export tbl u defs =
       if implicit u then Hashtbl.replace tbl x b)
     (List.rev defs)
 
+(*****************************************************************************)
+(* Erasure *)
+(*****************************************************************************)
+
+(* A capability's value is always (): Kcap's and TinyLibSystem's main
+ * give caps (), and an object's type is one type, <> (Parser's ty). So
+ * a parameter of that type carries nothing, and a call can leave it
+ * out (Compile's known). Which parameters are erased is decided here,
+ * from the type a toplevel function has once typed, generalized, or an
+ * external's declared one: a polymorphic 'c is not erased, so the
+ * function and every call agree (plan_tiny_ml_erasure.md). *)
+
+(* t is <>, or a name for it (type 'c area = < >) *)
+let rec erasable t =
+  match repr t with
+  | Tree.TCon ("<>", []) -> true
+  | Tree.TCon (c, ts) when c <> "->" ->
+      (match Parser.abbreviation c ts with Some t -> erasable t | None -> false)
+  | _ -> false
+
+(* the first n parameters of t, a function's type: each erased or not;
+ * [] when none is *)
+let erased_params n t =
+  let rec go n t =
+    if n = 0 then []
+    else
+      match repr t with
+      | Tree.TCon ("->", [ a; r ]) ->
+          let e = erasable a in
+          e :: go (n - 1) r
+      | Tree.TCon (c, ts) ->
+          (match Parser.abbreviation c ts with
+           | Some t -> go n t
+           | None -> [])
+      | _ -> [] in
+  let l = go n t in
+  if List.exists (fun e -> e) l then l else []
+
+(* the unit's toplevel functions' erased parameters, by the function's
+ * list of parameters' names (the same list, ==, that Compile meets) *)
+let erased : (string list * bool list) list ref = ref []
+let erased_of (xs : string list) : bool list =
+  match List.find_opt (fun (ys, _) -> ys == xs) !erased with
+  | Some (_, l) -> l
+  | None -> []
+
 (* a unit's items typed: the names it defined, each in the table as it
- * comes *)
+ * comes; its toplevel functions' erased parameters *)
 let type_unit items =
+  erased := [];
   List.fold_left (fun defs (it, l) ->
     match it with
     | Tree.IOpen u -> opened tglobals u; defs
@@ -497,6 +548,18 @@ let type_unit items =
     | _ ->
         let added = type_item [] (it, l) in
         List.iter (fun (x, t) -> add_name tglobals x t) (List.rev added);
+        (match it with
+         | Tree.ILet (_, bs) ->
+             List.iter (fun (p, e) ->
+                 match p, e with
+                 | Tree.PVar x, Tree.Fun (xs, _) -> (
+                     match List.assoc_opt x added with
+                     | Some t ->
+                         let l = erased_params (List.length xs) t in
+                         if l <> [] then erased := (xs, l) :: !erased
+                     | None -> ())
+                 | _ -> ()) bs
+         | _ -> ());
         added @ defs) [] items
 
 (*****************************************************************************)

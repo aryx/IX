@@ -13,10 +13,15 @@ let ( ||| ) = Common.( ||| )
  * closure, a global of a unit (its table, its index), a static block *)
 type loc = Slot of Machine.slot | Env of int | Glob of Machine.sym * int
   | Static of Machine.sym
-(* a function whose code is known: that code, and its arity *)
-type known = Machine.sym * int
-(* a name's value, or a primitive (its name, its arity) *)
-type binding = Loc of loc * known option | Ext of string * int
+  | Erased  (* a parameter erased (Types' erasure): (), a capability's *)
+(* a function whose code is known: that code, its arity, and which of
+ * its parameters are erased ([] none: Types.erased_params()); the code
+ * takes the others, a direct call passes them alone, its closure's
+ * code takes them all (erasing_entry) *)
+type known = Machine.sym * int * bool list
+(* a name's value, or a primitive (its name, its arity, its parameters
+ * erased) *)
+type binding = Loc of loc * known option | Ext of string * int * bool list
 
 (* the values' table, as the types' (tglobals) *)
 let globals : (string, binding) Hashtbl.t = Hashtbl.create 1024
@@ -271,8 +276,17 @@ let prim p n ty =
 (* a closure: static, its symbol, when it captures nothing, else
  * built on the stack; each with its code's label and arity *)
 type closure =
-  | Closure_static of Machine.sym * Machine.sym * int
-  | Closure_pushed of Machine.sym * int
+  | Closure_static of Machine.sym * known
+  | Closure_pushed of known
+
+(* x names an erased parameter *)
+let erased_name env x =
+  match Types.find_name env globals x with
+  | Some (Loc (Erased, _)) -> true
+  | _ -> false
+
+(* how many of a function's n parameters a direct call passes *)
+let passed n (er : bool list) = n - List.length (List.filter (fun e -> e) er)
 
 (* How many of the stack's registers e takes, about (Sethi and Ullman's
  * count): a list computed right to left, as a block's fields and a
@@ -381,7 +395,7 @@ let rec value env e =
   | Tree.App (f, args) -> ignore (app env f args false)
   | Tree.Fun (xs, b) ->
       (match closure env "fun" xs b with
-       | Closure_static (sym, _, _) -> emit (Machine.Addr sym)
+       | Closure_static (sym, _) -> emit (Machine.Addr sym)
        | Closure_pushed _ -> ())
   | Tree.Let _ | Tree.Match _ | Tree.If _ | Tree.Seq _ -> control env e false
   | Tree.Try (b, cases) ->
@@ -498,7 +512,8 @@ and var env x =
   | Loc (Env j, _) -> emit (Machine.Get 0); emit (Machine.Field (2 + j))
   | Loc (Glob (t, g), _) -> emit (Machine.GetG (t, g))
   | Loc (Static sym, _) -> emit (Machine.Addr sym)
-  | Ext (_, n) ->
+  | Loc (Erased, _) -> emit (Machine.Imm (Machine.tagged 0))
+  | Ext (_, n, _) ->
       (* a primitive as a value: the function that applies it *)
       let xs = List.init n (fun i -> Printf.sprintf "%%e%d" i) in
       value env
@@ -515,23 +530,33 @@ and app env f args tl =
       done;
     tl && n > 0
   in
-  let args_in k =
+  (* the k first arguments but the erased ones (a name or a constant
+   * left out, another computed for its effects and dropped), then the
+   * others *)
+  let args_in k erased =
     let first = List.filteri (fun i _ -> i < k) args
     and later = List.filteri (fun i _ -> i >= k) args in
     List.iter (value env) (List.rev later);
-    List.iter (value env) (List.rev first)
+    List.iter (fun (i, a) ->
+        if erased <> [] && List.nth erased i then
+          (match a with
+           | Tree.Var _ | Tree.Const _ | Tree.Con (_, []) -> ()
+           | _ -> value env a; emit Machine.Drop)
+        else value env a)
+      (List.rev (List.mapi (fun i a -> i, a) first))
   in
   match f with
   | Tree.Var (x, ty) -> (
       match lookup env x with
-      | Ext (p, n) when m >= n -> args_in n; prim p n !ty; rest n
-      | Loc (_, Some (lab, n)) when m >= n ->
-          args_in n;
+      | Ext (p, n, er) when m >= n -> args_in n er; prim p (passed n er) !ty;
+          rest n
+      | Loc (_, Some (lab, n, er)) when m >= n ->
+          args_in n er;
           var env x;
-          emit (Machine.Call (Machine.Direct lab, n, tl && m = n));
+          emit (Machine.Call (Machine.Direct lab, passed n er, tl && m = n));
           if m = n then tl else rest n
-      | _ -> args_in m; value env f; rest 0)
-  | _ -> args_in m; value env f; rest 0
+      | _ -> args_in m []; value env f; rest 0)
+  | _ -> args_in m []; value env f; rest 0
 
 (* let: the values in env, then their names *)
 and bind env (r : Tree.rec_flag) bs =
@@ -541,12 +566,16 @@ and bind env (r : Tree.rec_flag) bs =
       match p, e with
       | Tree.PVar x, Tree.Fun (xs, b) -> (
           match closure env x xs b with
-          | Closure_static (sym, lab, n) ->
-              [ x, Loc (Static sym, Some (lab, n)) ]
-          | Closure_pushed (lab, n) ->
+          | Closure_static (sym, k) -> [ x, Loc (Static sym, Some k) ]
+          | Closure_pushed k ->
               let s = slot () in
               emit (Machine.Set s);
-              [ x, Loc (Slot s, Some (lab, n)) ])
+              [ x, Loc (Slot s, Some k) ])
+      (* (an erased parameter's pattern, (caps : < ... >), the let
+       * Parser makes of it: a name for (), no slot) *)
+      | Tree.PAnnot (Tree.PVar x, _), Tree.Var (y, _) when erased_name env y ->
+          [ x, Loc (Erased, None) ]
+      | Tree.PAnnot (Tree.PAny, _), Tree.Var (y, _) when erased_name env y -> []
       | Tree.PAny, _ -> value env e; emit Machine.Drop; []
       | _ ->
           value env e; let s = slot () in emit (Machine.Set s); irrefutably s p)
@@ -567,15 +596,39 @@ and irrefutably s p =
  * free variables, else allocated *)
 and closure env name xs b =
   let lab = fun_label name and n = List.length xs in
+  let er = Types.erased_of xs in
   let names = free [] (Tree.Fun (xs, b)) [] in
   let fvs = captured env names in
   let benv = body_env env names fvs in
-  enqueue (fun () -> compile_fun lab xs benv b);
-  if fvs = [] then Closure_static (Machine.static_closure lab n, lab, n)
+  enqueue (fun () -> compile_fun lab xs er benv b);
+  let entry = closure_entry lab n er in
+  if fvs = [] then Closure_static (Machine.static_closure entry n, (lab, n, er))
   else begin
-    alloc_closure env lab n fvs;
-    Closure_pushed (lab, n)
+    alloc_closure env entry n fvs;
+    Closure_pushed (lab, n, er)
   end
+
+(* the code a closure of the function lab runs: lab, or, with
+ * parameters erased, erasing_entry's *)
+and closure_entry lab n er =
+  if er = [] then lab
+  else begin
+    let w = lab ^ "_w" in
+    enqueue (fun () -> erasing_entry w lab n er);
+    w
+  end
+
+(* w, the code of the closure of a function whose parameters er are
+ * erased: it takes all n arguments, as any closure's code, and calls
+ * lab with the others (the closure's free names are lab's too) *)
+and erasing_entry w lab n er =
+  start_fun (1 + n) 0;
+  for i = n downto 1 do
+    if not (List.nth er (i - 1)) then emit (Machine.Get i)
+  done;
+  emit (Machine.Get 0);
+  emit (Machine.Call (Machine.Direct lab, passed n er, true));
+  finish_fun w n
 
 (* (more than eight names: the block made blank, then each field set
  * through a slot of the frame, so that the names are not all in
@@ -609,37 +662,40 @@ and bind_rec env bs =
         | _ -> Lexer.error "let rec: only functions")
       bs
   in
-  let labs = List.map (fun (x, xs, _) -> fun_label x, List.length xs) fs in
+  let labs = List.map (fun (x, xs, _) ->
+      let lab = fun_label x and n = List.length xs
+      and er = Types.erased_of xs in
+      (lab, n, er), closure_entry lab n er) fs in
   let statics =
     List.map2
-      (fun (x, _, _) (lab, n) ->
-        x, Loc (Static (Machine.closure_sym lab), Some (lab, n)))
+      (fun (x, _, _) (k, entry) ->
+        x, Loc (Static (Machine.closure_sym entry), Some k))
       fs labs
     @ env
   in
   let namess = List.map (fun (_, xs, b) -> free [] (Tree.Fun (xs, b)) []) fs in
   if List.for_all (fun names -> captured statics names = []) namess then begin
-    List.iter2 (fun ((_, xs, b), names) (lab, n) ->
-      ignore (Machine.static_closure lab n);
+    List.iter2 (fun ((_, xs, b), names) ((lab, n, er), entry) ->
+      ignore (Machine.static_closure entry n);
       let benv = body_env statics names [] in
-      enqueue (fun () -> compile_fun lab xs benv b)) (List.combine fs namess)
-        labs;
+      enqueue (fun () -> compile_fun lab xs er benv b))
+      (List.combine fs namess) labs;
     statics
   end
   else begin
     let slots = List.map (fun _ -> slot ()) fs in
     let env =
-      List.map2 (fun (x, _, _) ((lab, n), s) -> x, Loc (Slot s, Some (lab, n)))
+      List.map2 (fun (x, _, _) ((k, _), s) -> x, Loc (Slot s, Some k))
         fs (List.combine labs slots)
       @ env
     in
     let names = List.map (fun (x, _, _) -> x) fs in
     let fvss = List.map (captured env) namess in
     List.iteri (fun i ((_, xs, b), fvs) ->
-      let lab, n = List.nth labs i in
+      let (lab, n, er), entry = List.nth labs i in
       let benv = body_env env (List.nth namess i) fvs in
-      enqueue (fun () -> compile_fun lab xs benv b);
-      alloc_closure env lab n fvs;
+      enqueue (fun () -> compile_fun lab xs er benv b);
+      alloc_closure env entry n fvs;
       emit (Machine.Set (List.nth slots i))) (List.combine fs fvss);
     fvss |> List.iteri (fun i fvs ->
       fvs |> List.iteri (fun j y ->
@@ -655,12 +711,17 @@ and bind_rec env bs =
     env
   end
 
-and compile_fun lab xs benv b =
-  start_fun (1 + List.length xs) 0;
+(* a function's code: its parameters but the erased ones in its slots,
+ * the erased ones () *)
+and compile_fun lab xs er benv b =
+  let kept = List.filteri (fun i _ -> er = [] || not (List.nth er i)) xs in
+  let gone = List.filteri (fun i _ -> er <> [] && List.nth er i) xs in
+  start_fun (1 + List.length kept) 0;
   let env =
-    List.rev (List.mapi (fun i x -> x, Loc (Slot (i + 1), None)) xs) @ benv in
+    List.rev (List.mapi (fun i x -> x, Loc (Slot (i + 1), None)) kept)
+    @ List.map (fun x -> x, Loc (Erased, None)) gone @ benv in
   tail env b;
-  finish_fun lab (List.length xs)
+  finish_fun lab (List.length kept)
 
 (* ml_curry<n>_<k>: a closure of arity n given its k+1-th argument; a
  * block [the next one; the closure; the k arguments...], or the call *)

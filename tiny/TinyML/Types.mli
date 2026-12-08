@@ -25,6 +25,15 @@ val aliased : (string, 'a) Hashtbl.t -> string -> string -> unit
 (* A unit's names, as M.x, for the units after it. *)
 val export : (string, 'a) Hashtbl.t -> string -> (string * 'a) list -> unit
 
+(* Erasure (plan_tiny_ml_erasure.md). [erased_params n t] says which of
+ * the first n parameters of the function type t are a capability's,
+ * <> (or a name for it), which a call leaves out; [] when none is.
+ * [erased_of xs] is that list for a toplevel function of the unit
+ * type_unit() typed last, found by its parameters' list xs, the same
+ * one (==) in the tree. *)
+val erased_params : int -> Tree.ty -> bool list
+val erased_of : string list -> bool list
+
 (* The names a unit defined, with their types. *)
 val type_unit :
   (Tree.item * int) list -> (string * Tree.ty) list

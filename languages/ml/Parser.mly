@@ -546,6 +546,8 @@ simple_core_type:
   | simple_core_type type_longident { Tconstr ($2, [ $1 ]) }
   | LPAREN core_type_comma_list RPAREN type_longident { Tconstr ($4, List.rev $2) }
   | LPAREN core_type RPAREN { $2 }
+  /* (< Cap.fs; .. > as 'c): the type, all object types being one */
+  | LPAREN core_type AS QUOTE ident RPAREN { $2 }
   | LESS separated_list(SEMI, object_field) GREATER { Tconstr ([ "< .. >" ], List.concat $2) }
   /* mlpp: */
   | EXTENSION COLON core_type RBRACKET { if $1 <> "using" then raise Parsing.Parse_error; Tusing ($3, span $sloc) }

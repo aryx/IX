@@ -48,14 +48,15 @@ TinyC/Parser.o: TinyC/Lexer.tmi TinyC/Tree.tmi TinyC/Types.tmi TinyC/Parser.mli
 TinyC/TinyC.o: TinyC/Lexer.tmi TinyC/Lower.tmi TinyC/Machine.tmi TinyC/Parser.tmi TinyLibExecutable.tmi TinyLibMachine.tmi TinyLibSystem/tinykernel/TinyLibSystem.tmi TinyC/Tree.tmi TinyC/Types.tmi TinyC/TinyC.mli
 TinyC/Tree.o: TinyC/Types.tmi TinyC/Tree.mli
 TinyC/Types.o: TinyC/Types.mli
-TinyML/Compile.o: TinyML/Lexer.tmi TinyML/Machine.tmi TinyML/Tree.tmi TinyML/Types.tmi TinyML/Compile.mli
+TinyML/Compile.o: TinyML/Lexer.tmi TinyML/Machine.tmi TinyML/Opti.tmi TinyML/Tree.tmi TinyML/Types.tmi TinyML/Compile.mli
 TinyML/Formats.o: TinyML/Lexer.tmi TinyML/Tree.tmi TinyML/Formats.mli
 TinyML/Lexer.o: TinyML/Lexer.mli
 TinyML/Link.o: TinyML/Compile.tmi TinyML/Machine.tmi TinyLibMachine.tmi TinyML/Tree.tmi TinyML/Link.mli
 TinyML/Machine.o: TinyML/Lexer.tmi TinyLibMachine.tmi TinyML/Tree.tmi TinyML/Machine.mli
+TinyML/Opti.o: TinyML/Machine.tmi TinyLibMachine.tmi TinyML/Tree.tmi TinyML/Types.tmi TinyML/Opti.mli
 TinyML/Parser.o: TinyML/Formats.tmi TinyML/Lexer.tmi TinyML/Tree.tmi TinyML/Parser.mli
 TinyML/Pp.o: TinyML/Lexer.tmi TinyML/Tree.tmi TinyML/Pp.mli
-TinyML/TinyML.o: TinyML/Compile.tmi TinyML/Lexer.tmi TinyML/Link.tmi TinyML/Machine.tmi TinyML/Parser.tmi TinyML/Pp.tmi TinyLibExecutable.tmi TinyLibMachine.tmi TinyLibSystem/tinykernel/TinyLibSystem.tmi TinyML/Tree.tmi TinyML/Types.tmi TinyML/TinyML.mli
+TinyML/TinyML.o: TinyML/Compile.tmi TinyML/Lexer.tmi TinyML/Link.tmi TinyML/Machine.tmi TinyML/Opti.tmi TinyML/Parser.tmi TinyML/Pp.tmi TinyLibExecutable.tmi TinyLibMachine.tmi TinyLibSystem/tinykernel/TinyLibSystem.tmi TinyML/Tree.tmi TinyML/Types.tmi TinyML/TinyML.mli
 TinyML/Tree.o: TinyML/Lexer.tmi TinyML/Tree.mli
 TinyML/Types.o: TinyML/Lexer.tmi TinyML/Parser.tmi TinyML/Tree.tmi TinyML/Types.mli
 TinyTroff.o: TinyOffice/Chart.tmi TinyOffice/Drawing.tmi TinyOffice/File.tmi TinyOffice/Model.tmi TinyOffice/Sheet.tmi TinyOffice/Text.tmi TinyLibSystem/tinykernel/TinyLibSystem.tmi TinyTroff.mli

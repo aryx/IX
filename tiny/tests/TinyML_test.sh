@@ -13,14 +13,20 @@
 # what TinyML_fuzz.py's programs need, make test-vs-ocaml-light). Then the
 # collector's law: each program again with a heap of 64 words, where it
 # collects all the time, the same output. Not gc (its lists are deeper
-# than tiny-cpu's 1 MB holds). A program with an integer beyond 31 bits
-# is refused (TinyCPU is 32 bits), and said so. Last, what tiny-ml reads
-# and erases (TinyML_tests/forgotten.ml: a capability's type, a
+# than tiny-cpu's memory holds). A program with an integer beyond 31
+# bits is refused (TinyCPU is 32 bits), and said so. Then what tiny-ml
+# reads and erases (TinyML_tests/forgotten.ml: a capability's type, a
 # coercion to one): the same functions' code as a program without it.
-# usage: TinyML_test.sh [prog.ml...]
+# Last, units compiled apart and linked, and the compiler's errors.
+# All compiled with OPT, -O3 as tiny/'s Buildfiles, or OPT=-O0: the
+# simple compiler (TinyML/Opti.mli), the programs alone, since the
+# links check what static closures make (a unit's unused code left out).
+# usage: [OPT=-O0] TinyML_test.sh [prog.ml...]
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 TML=${TML:-$ROOT/_build/default/tiny/TinyML/TinyML.exe}
+OPT=${OPT:--O3}
+TML="$TML $OPT"
 TC=${TC:-$ROOT/_build/default/tiny/TinyC/TinyC.exe}
 CPU=${CPU:-$ROOT/_build/default/tiny/TinyCPU.exe}
 . $ROOT/tiny/tests/link.sh
@@ -29,15 +35,24 @@ W=${W:-$(mktemp -d)}; mkdir -p $W
 progs=("$@")
 
 # the runtime: ml.c, its memory a main's (the heap from 4096 words,
-# or from 64), exit tiny-cpu's call
+# or from 64), exit tiny-cpu's call. The value stack has its limit, as
+# mlsys.c's, said at the next allocation past it. A program runs in 2 MB
+# (tiny-cpu -m 2), its machine stack above the image. (old: a value
+# stack of 32768 words, no limit, in 1 MB: exceptions.ml's deep 10000,
+# 50000 words and 160 KB of the machine stack, wrote over the heap's
+# first blocks and the image's strings, unseen while -O3's code did not
+# use them again)
 L=$ROOT/tiny/runtime/c
 for h in 4096 64; do
   cat > $W/main$h.c <<EOC
 #include "$ROOT/tiny/runtime/ml/ml.c"
-static value vstack[32768];
+static value vstack[65536];
 static value space0[65536];
 static value space1[65536];
-void main(void) { ml_run(vstack, space0, space1, 65536, $h); flush(); exit(0); }
+void main(void) {
+  ml_vlimit = vstack + 65536 - 1024;
+  ml_run(vstack, space0, space1, 65536, $h); flush(); exit(0);
+}
 EOC
   $TC -o $W/main$h.o $W/main$h.c || { echo "FAIL the runtime: tiny-cc"; exit 1; }
 done
@@ -71,7 +86,7 @@ one() {
   for h in 4096 64; do
     # the program before main.o, whose arrays a jal would not jump over
     link_tm $W/$b.$h $L/start.s $L/udivmod.s $W/exit.s $W/$b.o $W/main$h.o $LIB_O || { echo "FAIL $b: linking"; return; }
-    got=$(timeout ${SLOW:-60} $CPU $W/$b.$h 2>&1; echo "exit $?")
+    got=$(timeout ${SLOW:-60} $CPU -m 2 $W/$b.$h 2>&1; echo "exit $?")
     local tag=; [ $h = 64 ] && tag=" heap 64"
     if [ "$want" = "$got" ]; then echo "ok $b$tag"; else echo "FAIL $b$tag"; /usr/bin/diff <(echo "$want") <(echo "$got") | /usr/bin/head -10; fi
   done
@@ -82,10 +97,11 @@ for ml in "${progs[@]}"; do cat $W/$(basename $ml .ml).log; done
 failures=$(cat $W/*.log | grep -c '^FAIL')
 refused=($(cat $W/*.log | sed -n 's/^refused //p' | sort))
 # what is read and erased (ix's capabilities; TinyML_tests/forgotten.ml
-# says what): the same functions' code as without it. Compared without
-# the closures' pieces, a label's ending in .c, and their code for calls
-# through a closure, _w (Compile's erasing_entry), which a closure of
-# plain.ml does not need; tiny-lk drops both when nothing uses them
+# says what): under -O3 (Opti's erase), the same functions' code as
+# without it. Compared without the closures' pieces, a label's ending
+# in .c, and their code for calls through a closure, _w
+# (Opti.erasing_entry()), which a closure of plain.ml does not need;
+# tiny-lk drops both when nothing uses them
 F=$ROOT/tiny/tests/TinyML_tests
 # (each as x.ml: a unit's name is in its symbols)
 mkdir -p $W/f $W/p; cp $F/forgotten.ml $W/f/x.ml; cp $F/plain.ml $W/p/x.ml
@@ -96,9 +112,10 @@ functions() {
     /^\t\.piece$/ { if (!closure) printf "%s", piece; piece = ""; closure = 0 }
     END { if (!closure) printf "%s", piece }'
 }
-if $TML -L $W/lib -S $W/f/x.ml > $W/forgotten.s && $TML -L $W/lib -S $W/p/x.ml > $W/plain.s &&
+if $TML -O3 -L $W/lib -S $W/f/x.ml > $W/forgotten.s && $TML -O3 -L $W/lib -S $W/p/x.ml > $W/plain.s &&
    [ "$(functions $W/forgotten.s)" = "$(functions $W/plain.s)" ]
 then echo "ok erased: the functions' code of plain.ml"; else echo "FAIL erased"; failures=$((failures + 1)); fi
+if [ "$OPT" = -O0 ]; then echo "$failures failure(s)"; [ $failures = 0 ]; exit; fi
 # a program of units compiled apart (TinyML_tests/units/: Shapes, with
 # its .mli, then Main, which finds Shapes.tmi by -I), each by tiny-ml
 # -c; its start made of the files it links (TinyML/Link.mli: each

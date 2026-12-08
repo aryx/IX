@@ -13,11 +13,11 @@ let ( ||| ) = Common.( ||| )
  * closure, a global of a unit (its table, its index), a static block *)
 type loc = Slot of Machine.slot | Env of int | Glob of Machine.sym * int
   | Static of Machine.sym
-  | Erased  (* a parameter erased (Types' erasure): (), a capability's *)
+  | Erased  (* a parameter erased (Opti's erase): (), a capability's *)
 (* a function whose code is known: that code, its arity, and which of
- * its parameters are erased ([] none: Types.erased_params()); the code
- * takes the others, a direct call passes them alone, its closure's
- * code takes them all (erasing_entry) *)
+ * its parameters are erased ([] none: Opti's erase); the code takes the
+ * others, a direct call passes them alone, its closure's code takes
+ * them all (closure_entry) *)
 type known = Machine.sym * int * bool list
 (* a name's value, or a primitive (its name, its arity, its parameters
  * erased) *)
@@ -43,7 +43,8 @@ let start_fun nslots ntries =
   cur := { code = []; nslots = nslots; ntries = ntries }
 let finish_fun (lab : Machine.sym) nparams =
   Machine.add_text
-    (Machine.machine lab nparams (!cur).nslots (List.rev (!cur).code))
+    (Machine.machine Opti.instruction lab nparams (!cur).nslots
+       (List.rev (!cur).code))
 (* the functions to compile, in their order: a queue as two lists, the
  * next ones and the ones added since, last first (TinyLibCore has no
  * Queue) *)
@@ -285,9 +286,6 @@ let erased_name env x =
   | Some (Loc (Erased, _)) -> true
   | _ -> false
 
-(* how many of a function's n parameters a direct call passes *)
-let passed n (er : bool list) = n - List.length (List.filter (fun e -> e) er)
-
 (* How many of the stack's registers e takes, about (Sethi and Ullman's
  * count): a list computed right to left, as a block's fields and a
  * call's arguments, takes for each the values below it and its own.
@@ -520,8 +518,8 @@ and var env x =
         (Tree.Fun (xs, Tree.App (Tree.var x, List.map Tree.var xs)))
 
 (* f args: a primitive, a known function's code called with its
- * arguments, or the closure applied to one at a time; whether it ended
- * in a tail call *)
+ * arguments (Opti's known), or the closure applied to one at a time;
+ * whether it ended in a tail call *)
 and app env f args tl =
   let m = List.length args in
   let rest k =
@@ -548,12 +546,13 @@ and app env f args tl =
   match f with
   | Tree.Var (x, ty) -> (
       match lookup env x with
-      | Ext (p, n, er) when m >= n -> args_in n er; prim p (passed n er) !ty;
-          rest n
-      | Loc (_, Some (lab, n, er)) when m >= n ->
+      | Ext (p, n, er) when m >= n ->
+          args_in n er; prim p (Types.passed n er) !ty; rest n
+      | Loc (_, Some (lab, n, er)) when Opti.on "known" && m >= n ->
           args_in n er;
           var env x;
-          emit (Machine.Call (Machine.Direct lab, passed n er, tl && m = n));
+          emit (Machine.Call (Machine.Direct lab, Types.passed n er,
+                              tl && m = n));
           if m = n then tl else rest n
       | _ -> args_in m []; value env f; rest 0)
   | _ -> args_in m []; value env f; rest 0
@@ -593,42 +592,34 @@ and irrefutably s p =
   end
 
 (* a function: its code compiled later; its closure static without
- * free variables, else allocated *)
+ * free variables (Opti's static), else allocated *)
 and closure env name xs b =
   let lab = fun_label name and n = List.length xs in
-  let er = Types.erased_of xs in
+  let er = Opti.erased_of xs in
   let names = free [] (Tree.Fun (xs, b)) [] in
   let fvs = captured env names in
   let benv = body_env env names fvs in
   enqueue (fun () -> compile_fun lab xs er benv b);
   let entry = closure_entry lab n er in
-  if fvs = [] then Closure_static (Machine.static_closure entry n, (lab, n, er))
+  if fvs = [] && Opti.on "static" then
+    Closure_static (Machine.static_closure entry n, (lab, n, er))
   else begin
     alloc_closure env entry n fvs;
     Closure_pushed (lab, n, er)
   end
 
 (* the code a closure of the function lab runs: lab, or, with
- * parameters erased, erasing_entry's *)
+ * parameters erased, Opti.erasing_entry()'s, lab_w *)
 and closure_entry lab n er =
   if er = [] then lab
   else begin
     let w = lab ^ "_w" in
-    enqueue (fun () -> erasing_entry w lab n er);
+    enqueue (fun () ->
+        start_fun (1 + n) 0;
+        List.iter emit (Opti.erasing_entry lab n er);
+        finish_fun w n);
     w
   end
-
-(* w, the code of the closure of a function whose parameters er are
- * erased: it takes all n arguments, as any closure's code, and calls
- * lab with the others (the closure's free names are lab's too) *)
-and erasing_entry w lab n er =
-  start_fun (1 + n) 0;
-  for i = n downto 1 do
-    if not (List.nth er (i - 1)) then emit (Machine.Get i)
-  done;
-  emit (Machine.Get 0);
-  emit (Machine.Call (Machine.Direct lab, passed n er, true));
-  finish_fun w n
 
 (* (more than eight names: the block made blank, then each field set
  * through a slot of the frame, so that the names are not all in
@@ -652,8 +643,9 @@ and alloc_closure env lab n fvs =
     emit (Machine.Get s)
   end
 
-(* let rec: static if the functions need nothing but each other; else
- * their closures allocated, then those that name a later one patched *)
+(* let rec: static if the functions need nothing but each other (Opti's
+ * static); else their closures allocated, then those that name a later
+ * one patched *)
 and bind_rec env bs =
   let fs =
     List.map
@@ -664,7 +656,7 @@ and bind_rec env bs =
   in
   let labs = List.map (fun (x, xs, _) ->
       let lab = fun_label x and n = List.length xs
-      and er = Types.erased_of xs in
+      and er = Opti.erased_of xs in
       (lab, n, er), closure_entry lab n er) fs in
   let statics =
     List.map2
@@ -674,7 +666,9 @@ and bind_rec env bs =
     @ env
   in
   let namess = List.map (fun (_, xs, b) -> free [] (Tree.Fun (xs, b)) []) fs in
-  if List.for_all (fun names -> captured statics names = []) namess then begin
+  if Opti.on "static"
+     && List.for_all (fun names -> captured statics names = []) namess
+  then begin
     List.iter2 (fun ((_, xs, b), names) ((lab, n, er), entry) ->
       ignore (Machine.static_closure entry n);
       let benv = body_env statics names [] in

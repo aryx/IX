@@ -44,6 +44,9 @@ x is A.x in b, or x after open A. Or a module at a time, then the start:
                                            ml_start (each .tmi beside its file)
   (linked: ... start.o L/stdlib.a a.o b.o; what nothing uses left out by
   tiny-lk)
+-O3: the optimizations (Opti.mli; tiny/'s Buildfiles' MLOPT): funs, known,
+static, erase, alloc, index, each one alone by -O<name> (-Oknown); -O0, the
+default: none, the simple compiler.
 An error names the file and the line: fact.ml: line 2: this has type int ...
 |}
 
@@ -322,7 +325,8 @@ let main (caps : < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stdout;
     (argv : string array) : Exit.t =
   let output = ref None and file = ref "" and files = ref []
   and separate = ref false and lib = ref "/lib/ml"
-  and text = ref false and incl = ref [] and depend = ref false in
+  and text = ref false and incl = ref [] and depend = ref false
+  and unknown = ref None in
   let rec args l = match l with
     | "-o" :: o :: r -> output := Some (Fpath.v o); args r
     | "-S" :: r -> text := true; args r
@@ -330,6 +334,9 @@ let main (caps : < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stdout;
     | "-L" :: d :: r -> lib := d; args r
     | "-I" :: d :: r -> incl := !incl @ [ Fpath.v d ]; args r
     | "-depend" :: r -> depend := true; args r
+    | o :: r when String.length o > 2 && String.sub o 0 2 = "-O" ->
+        if not (Opti.select (String_.drop_prefix o 2)) then unknown := Some o;
+        args r
     (* a library, as ocamlc takes stdlib.cma: its interfaces beside it
      * (-L its directory), its objects tiny-lk's (a link's, where it
      * is among the files) *)
@@ -460,6 +467,8 @@ let main (caps : < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stdout;
    * .ml, main.o when it has none *)
   let named f = Fpath.set_ext (if !text then ".s" else ".o") (Fpath.base f) in
   try
+    Option.iter (fun o -> raise (File_error ("no optimization " ^ o ^ " (-h)")))
+      !unknown;
     (* a start's interfaces, its files', in the link's order *)
     let units, needed =
       List.fold_left (fun (units, needed) f ->
@@ -534,8 +543,9 @@ let main (caps : < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stdout;
       let toks = with_file (fun ch -> Lexer.lex (text_of ch)) f in
       let toks = Pp.mli toks (fun () ->
         with_file (fun ch -> Lexer.lex (text_of ch)) (Fpath.set_ext ".mli" f)) in
-      let items = Pp.items (Parser.parse toks) in
-      let tdefs = Types.type_unit items in
+      let items = Opti.funs (Pp.items (Parser.parse toks)) in
+      Opti.start_unit ();
+      let tdefs = Types.type_unit Opti.erasure items in
       let vals =
         try with_file (fun ch -> Parser.mli_types (text_of ch))
               (Fpath.set_ext ".mli" f)

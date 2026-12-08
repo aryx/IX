@@ -17,7 +17,8 @@
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 HOST=${HOST:-$ROOT/_build/default/tiny/tests/TinyOffice_tests/Pages.exe}
-TML=${TML:-$ROOT/_build/default/tiny/TinyML/TinyML.exe}
+# (-O3: optimized, as tiny/'s Buildfiles build the programs)
+TML="${TML:-$ROOT/_build/default/tiny/TinyML/TinyML.exe} -O3"
 TC=${TC:-$ROOT/_build/default/tiny/TinyC/TinyC.exe}
 CPU=${CPU:-$ROOT/_build/default/tiny/TinyCPU.exe}
 . $ROOT/tiny/tests/link.sh

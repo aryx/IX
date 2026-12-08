@@ -476,14 +476,8 @@ and fun_of ps body =
           x :: names, Tree.Let (Tree.Nonrecursive, [ p, Tree.var x ], body))
       ps ([], body)
   in
-  (* fun x -> function ...: one function of both, as OCaml makes it,
-   * not a closure allocated at each call of the first *)
-  match body with
-  | Tree.Fun (more, body)
-    when List.length names + List.length more <= 10
-         && not (List.exists (fun x -> List.mem x names) more) ->
-      Tree.Fun (names @ more, body)
-  | _ -> Tree.Fun (names, body)
+  (* (fun x -> function ...: one function of both under Opti's funs) *)
+  Tree.Fun (names, body)
 
 and bindings () =
   let b = binding () in

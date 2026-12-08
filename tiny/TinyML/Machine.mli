@@ -62,8 +62,62 @@ type ir =
 
 val label : unit -> label
 
-(* The parameters come first after the closure in the nslots slots. *)
-val machine : sym -> int -> int -> ir list -> TinyLibMachine.line list
+(* The lowering to tiny-machine's code, of a function at a time. *)
+
+(* a line as it is made: known, or made of the frame's sizes (f, m, c),
+ * known at the end *)
+type made =
+  | Known of TinyLibMachine.line
+  | Framed of (int -> int -> int -> TinyLibMachine.line)
+
+(* A function's code as it is made. Its lines, the last first; the
+ * stack machine's depth (its top register) and the deepest; the
+ * handlers and the words of C's arguments, the most of a call; dead
+ * after a jump, until a label; the depth at each label jumped to, and
+ * at each handler. *)
+type state = {
+  mname : sym;
+  mslots : int;
+  mutable mlines : made list;
+  mutable msp : int;
+  mutable mmaxsp : int;
+  mutable mtries : int;
+  mutable mcargs : int;
+  mutable mdead : bool;
+  mdepth_at : (label, int) Hashtbl.t;
+  mcatch_at : (int, int) Hashtbl.t;
+}
+
+(* An instruction made simply: a block by the runtime's ml_alloc, each
+ * primitive a call of the runtime. Opti.instruction() makes some
+ * inline, by the steps below. *)
+val instruction : state -> ir -> unit
+
+(* The steps: the registers by their roles (the value stack's top, the
+ * scratch and the result; lr a scratch one too, sp the C stack); a line
+ * or an instruction added; a label's symbol; a tagged integer from the
+ * register's; a block from the runtime, in r13 (alloc_c), then filled
+ * with the stack's n top values, or with (); a call of the runtime's
+ * f with n arguments. *)
+val vsp : int
+val r13 : int
+val lr : int
+val sp : int
+val emit : state -> TinyLibMachine.line -> unit
+val ins : state -> TinyLibMachine.instr -> unit
+val lab : label -> sym
+val tag_int : state -> int -> unit
+val alloc_c : state -> int -> int -> unit
+val filled : state -> int -> unit
+val blanked : state -> int -> unit
+val call_c : state -> sym -> int -> unit
+
+(* [machine lower f nparams nslots code]: f's assembly, each instruction
+ * by lower (instruction, or Opti's). The parameters come first after the
+ * closure in the nslots slots. *)
+val machine :
+  (state -> ir -> unit) -> sym -> int -> int -> ir list ->
+  TinyLibMachine.line list
 
 (* The program's ml_start, called from C, and ml_raise. *)
 val start : TinyLibMachine.line list

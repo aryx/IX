@@ -21,7 +21,8 @@
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 B=$ROOT/_build/default/tiny
-TML=${TML:-$B/TinyML/TinyML.exe}
+# (-O3: optimized, as tiny/'s Buildfiles build the programs)
+TML="${TML:-$B/TinyML/TinyML.exe} -O3"
 TC=${TC:-$B/TinyC/TinyC.exe}
 MACHINE=${MACHINE:-$B/TinyMachine/TinyMachine.exe}
 . $ROOT/tiny/tests/link.sh

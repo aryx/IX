@@ -67,7 +67,7 @@ done
 # tiny-ml's programs of languages/ml/tests/tiny/, linked as tiny-os
 # links them (tiny/Buildfile's LIBML: mlsys.c's main, end.s last)
 # (in 16 MB, as speed.sh: gc.ml's stack is past 1 MB)
-TML=$B/TinyML/TinyML.exe RM=$ROOT/tiny/runtime/ml MB=16
+TML="$B/TinyML/TinyML.exe -O3" RM=$ROOT/tiny/runtime/ml MB=16
 mkdir -p $W/ml
 $TC -o $W/ml/mlsys.o $RM/mlsys.c && ml_lib $W/ml/lib || fail "tiny-ml's library"
 for f in $ROOT/languages/ml/tests/tiny/*.ml; do

@@ -51,6 +51,8 @@
  *     Types.mli    type_unit: types the items (Hindley-Milner)
  *     Machine.mli  the stack machine ([ir]) and how it becomes
  *                    assembly, TinyLibMachine.line#
+ *     Opti.mli     the optimizations, -O3: on the tree, where Compile
+ *                    makes calls and closures, in the lowering
  *     Compile.mli  bind: the typed tree to the stack machine
  *     Link.mli     the start of a program, made at link time
  *
@@ -169,10 +171,11 @@
  * parser is made with ocamlyacc, while tiny-ml's is recursive descent;
  * mini-ml writes Plan 9's assembly for arm and arm64, and has -O and an
  * SSA back end with a register allocator, while tiny-ml has one machine
- * and no optimization. On one point tiny-ml goes further: mini-ml has no
- * compiled interface (each unit that names another reads its .mli
- * again), while tiny-ml writes M.tmi, like OCaml's .cmi, which also
- * records where each value is, something an .mli does not say.
+ * and fewer optimizations (Opti's six). On one point tiny-ml goes
+ * further: mini-ml has no compiled interface (each unit that names
+ * another reads its .mli again), while tiny-ml writes M.tmi, like
+ * OCaml's .cmi, which also records where each value is, something an
+ * .mli does not say.
  *
  * kept:
  * What keeps it small while still being an ML compiler:
@@ -269,7 +272,8 @@
  * dropped:
  * Compared with OCaml's ocamlopt, tiny-ml leaves out the parts of the
  * language that mini-ml leaves out too: functors, classes and objects
- * (except the capabilities' object types, which are read and ignored),
+ * (except the capabilities' object types, read as one type, <>, whose
+ * values -O3 does not pass: Opti's erase),
  * polymorphic variants, GADTs and optional arguments. Compared with
  * mini-ml, it leaves out the floats and the labeled arguments (the
  * language left out above), the help for debugging, and the young
@@ -308,7 +312,7 @@
  * - arm32: a second back end for the stack machine (the one for
  *   tiny-machine took 150 lines);
  * - the heap pointer and its limit in two registers: allocation is
- *   already inline (Machine.alloc()), but it reads them from
+ *   already inline (Opti's alloc), but it reads them from
  *   memory, the runtime's ml_heap, at each block;
  * - fewer spills: at a call, spill only the registers below the
  *   arguments (the arguments are passed in registers and could stay

@@ -34,7 +34,7 @@ $D/TinyAssembler.$O $D/TinyLinker.$O $D/TinyArchiver.$O $D/cc/TinyC.$O $D/TinyML
 
 # (tiny-ml's passes, in TinyML/: the lines below compile each one after
 # the ones before it, and after TinyLibMachine)
-MLC=TinyLibMachine TinyLibExecutable Lexer Tree Formats Parser Pp Types Machine Compile Link
+MLC=TinyLibMachine TinyLibExecutable Lexer Tree Formats Parser Pp Types Machine Opti Compile Link
 MLCO=${MLC:%=$D/%.$O}
 $D/Tree.$O: $D/Lexer.$O
 $D/Formats.$O: $D/Tree.$O

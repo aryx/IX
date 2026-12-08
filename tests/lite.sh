@@ -205,7 +205,8 @@ job "tiny-office: pages, by OCaml and on tiny-cpu" tiny/tests/TinyOffice_test.sh
 job "tiny-troff: printed, by OCaml and on tiny-cpu" tiny/tests/TinyTroff_test.sh
 job "tiny-profiler: profiles" tiny/tests/TinyProfiler_test.sh
 job "tiny-cc: programs against cc" tiny/tests/TinyC_test.sh
-job "tiny-ml: programs against OCaml" tiny/tests/TinyML_test.sh
+job "tiny-ml -O3: programs against OCaml, units linked, its errors" tiny/tests/TinyML_test.sh
+job "tiny-ml -O0, the simple compiler: programs against OCaml" env OPT=-O0 tiny/tests/TinyML_test.sh
 job "tiny-arm64: programs translated, run as on tiny-cpu" tiny/tests/TinyMachineArm64_test.sh 30
 job "tiny-build: its Buildfiles" tiny/tests/TinyBuildSystem_test.sh
 job "tiny-play: unit tests" tiny/tests/TinyPlay_test.sh
@@ -263,7 +264,7 @@ rc
 mkdir q; cd /src
 cc -I runtime/c -o /usr/glenda/q/ping.o user/ping.c
 cd /usr/glenda/q
-ml -c -o Stdlib.o /src/TinyLibCore/Stdlib.ml
+ml -c -O3 -o Stdlib.o /src/TinyLibCore/Stdlib.ml
 cmp Stdlib.tmi /lib/ml/Stdlib.tmi && echo Stdlib.tmi: the host
 echo 'int main(void) { return 6 * 7; }' > m.c
 cc -o m.o m.c

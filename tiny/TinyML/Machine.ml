@@ -81,25 +81,8 @@ let lr = M.lr and sp = M.sp
 
 (* a line as it is made: known, or made of the frame's sizes (f, m, c),
  * known at the end *)
-type made = Known of M.line | Framed of (int -> int -> int -> M.line)
-
-(* A function's code as it is made. Its lines, the last first; the
- * stack machine's depth (its top register) and the deepest; the
- * handlers and the words of C's arguments, the most of a call; dead
- * after a jump, until a label; the depth at each label jumped to, and
- * at each handler. *)
-type state = {
-  mname : sym;
-  mslots : int;
-  mutable mlines : made list;
-  mutable msp : int;
-  mutable mmaxsp : int;
-  mutable mtries : int;
-  mutable mcargs : int;
-  mutable mdead : bool;
-  mdepth_at : (label, int) Hashtbl.t;
-  mcatch_at : (int, int) Hashtbl.t;
-}
+type made = [%mli]
+type state = [%mli]
 
 let emit (st : state) (l : M.line) = st.mlines <- Known l :: st.mlines
 let ins st (i : M.instr) = emit st (M.Instr i)
@@ -197,7 +180,7 @@ let op (st : state) o =
   | Tag -> ins (M.Load (M.B, a, a, -4)); tagged a
 
 (* a block of n fields from the runtime, in r13, the stack's registers
- * kept *)
+ * kept (Opti's alloc: inline) *)
 let alloc_c (st : state) tag n =
   spill st;
   st.mcargs <- max st.mcargs 2;
@@ -207,41 +190,6 @@ let alloc_c (st : state) tag n =
   ins st (M.Store (M.W, r13, sp, 4));
   c_call st "ml_alloc";
   reload st
-
-(* A block of n fields, in r13, the stack's registers kept.
- *
- * opti: the block is taken from the heap here, by the runtime's
- * ml_heap (ml.c): its next word moved past the block, the header
- * written. ml_alloc is called only when a stack is past its limit or
- * the block does not fit, to say the overflow or to collect. ml_alloc,
- * called for every block, was 14% of make self's instructions
- * (plan_tiny_self_speed.md, step 4), and its call spilled the stack's
- * registers and read them back.
- *
- * old: alloc_c, always. *)
-let alloc (st : state) tag n =
-  if n > 1000 then alloc_c st tag n
-  else begin
-    let slow = label () and done_ = label () in
-    emit st (M.La (lr, "ml_heap"));
-    ins st (M.Load (M.W, r13, lr, 8));
-    emit st (M.Branch_to (M.Ltu, r13, vsp, lab slow));
-    ins st (M.Load (M.W, r13, lr, 12));
-    emit st (M.Branch_to (M.Ltu, sp, r13, lab slow));
-    ins st (M.Load (M.W, r13, lr, 0));
-    ins st (M.Alui (M.Add, r13, r13, 4 * (n + 1)));
-    ins st (M.Load (M.W, lr, lr, 4));
-    emit st (M.Branch_to (M.Ltu, lr, r13, lab slow));
-    emit st (M.La (lr, "ml_heap"));
-    ins st (M.Store (M.W, r13, lr, 0));
-    ins st (M.Alui (M.Add, r13, r13, -4 * n));
-    emit st (M.Li (lr, Int32.of_int ((n lsl 10) lor tag)));
-    ins st (M.Store (M.W, lr, r13, -4));
-    emit st (M.Jump (lab done_));
-    emit st (M.label (lab slow));
-    alloc_c st tag n;
-    emit st (M.label (lab done_))
-  end
 
 (* a call of ML: the closure in r13, the arguments in r1..rn *)
 let call (st : state) t n tail =
@@ -283,83 +231,20 @@ let call_c (st : state) f n =
   reload st;
   result st
 
-(* A string's length and its bytes are read inline rather than by a
- * call of the runtime: a call for each byte was a quarter of the time
- * a browser took to read a page (plan_tiny_browser.md, section 12).
- * The length comes from the block's header and its last byte, as in
- * runtime/ml/ml.c's length. Only r13 and lr are free here (lr
- * is saved by the prologue). *)
-
-(* the length of the string in register s, untagged, into r13; lr used *)
-let length_of st s =
-  ins st (M.Load (M.W, r13, s, -4));
-  ins st (M.Alui (M.Shr, r13, r13, 10));
-  ins st (M.Alui (M.Shl, r13, r13, 2));
-  ins st (M.Alu (M.Add, lr, s, r13));
-  ins st (M.Load (M.B, lr, lr, -1));
-  ins st (M.Alu (M.Sub, r13, r13, lr));
-  ins st (M.Alui (M.Add, r13, r13, -1))
-
-let string_length (st : state) =
-  length_of st st.msp;
-  emit st (M.Mov (st.msp, r13));
-  tag_int st st.msp
-
-(* s.[i]: s is on top of the stack, i below it, and the byte takes i's
- * register. The index is checked against the length; only an index out
- * of bounds calls ml_string_get, which reports the error. *)
-let string_get (st : state) =
-  let s = st.msp and i = st.msp - 1 in
-  let slow = label () and done_ = label () in
-  length_of st s;
-  ins st (M.Alui (M.Sar, lr, i, 1));
-  emit st (M.Branch_to (M.Geu, lr, r13, lab slow));
-  ins st (M.Alu (M.Add, lr, s, lr));
-  ins st (M.Load (M.B, i, lr, 0));
-  tag_int st i;
-  emit st (M.Jump (lab done_));
-  emit st (M.label (lab slow));
-  call_c st "ml_string_get" 2;
-  emit st (M.label (lab done_))
-
-(* opti: a.(i) and a.(i) <- v inline too, the index checked against the
- * block's size in its header (runtime/ml/ml.c's index): the calls of
- * ml_array_get and ml_array_set, with index and wosize, were half of
- * quicksort's instructions (6.0 times ocamlopt's time, translated by
- * tiny-arm64, languages/ml/tests/speed.sh). As string_get: a on top,
- * i below it (v below i for a set), the result in the lowest's
- * register; out of bounds, the runtime's call reports the error. *)
-
-(* the index in register i, untagged, into lr, then the jump to slow
- * if it is not below a's size, read into r13 *)
-let index st a i slow =
-  ins st (M.Load (M.W, r13, a, -4));
-  ins st (M.Alui (M.Shr, r13, r13, 10));
-  ins st (M.Alui (M.Sar, lr, i, 1));
-  emit st (M.Branch_to (M.Geu, lr, r13, lab slow));
-  ins st (M.Alui (M.Shl, lr, lr, 2));
-  ins st (M.Alu (M.Add, lr, a, lr))
-
-let array_get (st : state) =
-  let a = st.msp and i = st.msp - 1 in
-  let slow = label () and done_ = label () in
-  index st a i slow;
-  ins st (M.Load (M.W, i, lr, 0));
-  emit st (M.Jump (lab done_));
-  emit st (M.label (lab slow));
-  call_c st "ml_array_get" 2;
-  emit st (M.label (lab done_))
-
-let array_set (st : state) =
-  let a = st.msp and i = st.msp - 1 and v = st.msp - 2 in
-  let slow = label () and done_ = label () in
-  index st a i slow;
-  ins st (M.Store (M.W, v, lr, 0));
-  emit st (M.Li (v, Int32.one));
-  emit st (M.Jump (lab done_));
-  emit st (M.label (lab slow));
-  call_c st "ml_array_set" 3;
-  emit st (M.label (lab done_))
+(* the block just made, in r13, its fields the stack's n top values;
+ * or each (), the stack kept *)
+let filled st n =
+  for k = 0 to n - 1 do
+    ins st (M.Store (M.W, st.msp - k, r13, 4 * k))
+  done;
+  st.msp <- st.msp - n;
+  result st
+let blanked st n =
+  emit st (M.Li (lr, Int32.one));
+  for k = 0 to n - 1 do
+    ins st (M.Store (M.W, lr, r13, 4 * k))
+  done;
+  result st
 
 (* a jump if the top is false, the tagged 0 (Eq), or true (Ne) *)
 let branch (st : state) c l =
@@ -425,26 +310,10 @@ let instruction (st : state) (i : ir) =
   | SetField k ->
       ins st (M.Store (M.W, st.msp - 1, st.msp, 4 * k));
       st.msp <- st.msp - 2
-  | Alloc (tag, n) ->
-      alloc st tag n;
-      for k = 0 to n - 1 do
-        ins st (M.Store (M.W, st.msp - k, r13, 4 * k))
-      done;
-      st.msp <- st.msp - n;
-      result st
-  | Blank (tag, n) ->
-      alloc st tag n;
-      emit st (M.Li (lr, Int32.one));
-      for k = 0 to n - 1 do
-        ins st (M.Store (M.W, lr, r13, 4 * k))
-      done;
-      result st
+  | Alloc (tag, n) -> alloc_c st tag n; filled st n
+  | Blank (tag, n) -> alloc_c st tag n; blanked st n
   | Op o -> op st o
   | Call (t, n, tail) -> call st t n tail
-  | CallC ("ml_string_length", 1) -> string_length st
-  | CallC ("ml_string_get", 2) -> string_get st
-  | CallC ("ml_array_get", 2) -> array_get st
-  | CallC ("ml_array_set", 3) -> array_set st
   | CallC (f, n) -> call_c st f n
   | Jmp l -> jump st l; emit st (M.Jump (lab l)); st.mdead <- true
   | Jz l -> branch st M.Eq l
@@ -461,13 +330,15 @@ let instruction (st : state) (i : ir) =
   | TryEnter (k, handler) -> try_enter st k handler
   | TryExit k -> try_exit st k
 
-(* [machine f nparams nslots code]: f's assembly *)
-let machine (name : sym) nparams nslots (code : ir list) : M.line list =
+(* [machine lower f nparams nslots code]: f's assembly, each instruction
+ * by lower: instruction(), or Opti's *)
+let machine (lower : state -> ir -> unit) (name : sym) nparams nslots
+    (code : ir list) : M.line list =
   let st =
     { mname = name; mslots = nslots; mlines = [];
       msp = 0; mmaxsp = 0; mtries = 0; mcargs = 0; mdead = false;
       mdepth_at = Hashtbl.create 16; mcatch_at = Hashtbl.create 4 } in
-  List.iter (instruction st) code;
+  List.iter (lower st) code;
   if nparams > 10 then
     Lexer.error
       (name ^ ": " ^ string_of_int nparams

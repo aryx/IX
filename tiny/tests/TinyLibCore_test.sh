@@ -19,7 +19,8 @@
 # usage: TinyLibCore_test.sh
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-TML=${TML:-$ROOT/_build/default/tiny/TinyML/TinyML.exe}
+# (-O3: optimized, as tiny/'s Buildfiles build the programs)
+TML="${TML:-$ROOT/_build/default/tiny/TinyML/TinyML.exe} -O3"
 TC=${TC:-$ROOT/_build/default/tiny/TinyC/TinyC.exe}
 CPU=${CPU:-$ROOT/_build/default/tiny/TinyCPU.exe}
 . $ROOT/tiny/tests/link.sh

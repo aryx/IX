@@ -33,6 +33,8 @@ CC = ${TINY}cc
 AS = ${TINY}as
 LK = ${TINY}lk
 ML = ${TINY}ml
+# ml's optimizations, all of them (ml -h); MLOPT= the simple compiler
+MLOPT = -O3
 LIB = /lib
 
 CRT = ${LIB}/c/start.o ${LIB}/c/udivmod.o ${LIB}/c/libc.o ${LIB}/c/sys.o
@@ -86,7 +88,7 @@ helloml: helloml.o
 
 # (a program of one unit has its code and its start in one object)
 helloml.o: helloml.ml
-	$ML -L $MLLIB -o $target helloml.ml
+	$ML $MLOPT -L $MLLIB -o $target helloml.ml
 
 # A program on libraries is built as /src's are. Its unit is compiled
 # with their interfaces (-I), and ml makes its start from all its units
@@ -94,9 +96,9 @@ helloml.o: helloml.ml
 # links it from the runtimes, the start, the library, the units and the
 # end.
 %.o: %.ml
-	$ML -c -L $MLLIB -I $MLLIB -o $target $stem.ml
+	$ML -c $MLOPT -L $MLLIB -I $MLLIB -o $target $stem.ml
 %.start.o:
-	$ML -o $target $prereq
+	$ML $MLOPT -o $target $prereq
 
 SHAPESML_UNITS = $SYS $DRAWLIB shapesml.o
 shapesml.start.o: $STDLIB $SHAPESML_UNITS

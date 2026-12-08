@@ -1,0 +1,277 @@
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * See Machine.mli
+ *)
+
+type t = {
+  mem : bytes;
+  mutable pc : int;
+  mutable sp : int;
+  mutable fp : int;
+  mutable trap : int;
+  mutable hp : int;
+  hl : int;
+  ops : Opcode.t array;
+  trace : bool;
+}
+
+exception Stop of int
+
+let fail (m : t) (msg : string) : 'a =
+  prerr_string ("micro-machine: " ^ msg ^ " at pc " ^ string_of_int m.pc ^ "\n");
+  raise (Stop 3)
+
+(*****************************************************************************)
+(* Words, ints and the stack *)
+(*****************************************************************************)
+
+let get (m : t) (a : int) : int =
+  if a < 0 || a + 4 > Bytes.length m.mem then fail m "bad address";
+  Int32.to_int (Bytes.get_int32_le m.mem a)
+
+let set (m : t) (a : int) (w : int) : unit =
+  if a < 0 || a + 4 > Bytes.length m.mem then fail m "bad address";
+  Bytes.set_int32_le m.mem a (Int32.of_int w)
+
+(* The word of the int n, kept to 31 bits (a word of 32, sign-extended). *)
+let of_int (n : int) : int = Int32.to_int (Int32.of_int ((n lsl 1) lor 1))
+
+let to_int (w : int) : int = w asr 1
+
+let false_ : int = of_int 0
+let of_bool (b : bool) : int = if b then of_int 1 else false_
+
+let push (m : t) (w : int) : unit =
+  m.sp <- m.sp - 4;
+  if m.sp < m.hl then fail m "stack overflow";
+  set m m.sp w
+
+let pop (m : t) : int =
+  let w = get m m.sp in
+  m.sp <- m.sp + 4;
+  w
+
+let pop_int (m : t) : int = to_int (pop m)
+
+(*****************************************************************************)
+(* Blocks *)
+(*****************************************************************************)
+
+let header (size : int) (tag : int) : int = (size lsl 10) lor tag
+
+let alloc (m : t) (size : int) (tag : int) : int =
+  let b = m.hp in
+  m.hp <- m.hp + (4 * (size + 1));
+  if m.hp > m.hl then fail m "out of memory";
+  set m b (header size tag);
+  b + 4
+
+let size_of (m : t) (v : int) : int = (get m (v - 4) lsr 10) land 0xfffff
+let tag_of (m : t) (v : int) : int = get m (v - 4) land 0xff
+
+let string_of (m : t) (s : int) : string =
+  String.init (to_int (get m s)) (fun i -> Bytes.get m.mem (s + 4 + i))
+
+(*****************************************************************************)
+(* The devices *)
+(*****************************************************************************)
+
+let io (m : t) (dev : int) (op : int) (a : int) (_b : int) : int =
+  match (dev, op) with
+  | 0, 0 -> raise (Stop a)
+  | 0, 1 ->
+      print_char (Char.chr (a land 0xff));
+      0
+  | 0, 2 -> (try Char.code (input_char stdin) with End_of_file -> -1)
+  | _ -> fail m ("no device " ^ string_of_int dev ^ ", " ^ string_of_int op)
+
+(*****************************************************************************)
+(* An instruction *)
+(*****************************************************************************)
+
+let arith (m : t) (f : int -> int -> int) : unit =
+  let b = pop_int m in
+  let a = pop_int m in
+  push m (of_int (f a b))
+
+let compare_ints (m : t) (f : int -> int -> bool) : unit =
+  let b = pop_int m in
+  let a = pop_int m in
+  push m (of_bool (f a b))
+
+let call (m : t) : unit =
+  let clo = get m m.sp in
+  push m m.pc;
+  push m m.fp;
+  m.fp <- m.sp;
+  m.pc <- get m clo
+
+let raise_ (m : t) (e : int) : unit =
+  if m.trap = 0 then begin
+    flush stdout;
+    prerr_string ("uncaught exception " ^ string_of m (get m e) ^ "\n");
+    raise (Stop 2)
+  end;
+  m.sp <- m.trap;
+  m.trap <- pop m;
+  m.fp <- pop m;
+  m.pc <- pop m;
+  push m e
+
+let step (m : t) : unit =
+  let pc = m.pc in
+  let w = get m pc in
+  if w < 0 || w >= Array.length m.ops then fail m "bad opcode";
+  let op = m.ops.(w) in
+  let x = get m (pc + 4) in
+  if m.trace then
+    prerr_string
+      (string_of_int pc ^ " " ^ Opcode.name op ^ " " ^ string_of_int x ^ "\n");
+  m.pc <- pc + 8;
+  match op with
+  | Opcode.Halt -> raise (Stop (pop_int m))
+  | Opcode.Const -> push m x
+  | Opcode.Local -> push m (get m (m.fp - (4 * (x + 1))))
+  | Opcode.Setlocal -> set m (m.fp - (4 * (x + 1))) (pop m)
+  | Opcode.Arg -> push m (get m (m.fp + 12))
+  | Opcode.Clo -> push m (get m (m.fp + 8))
+  | Opcode.Env -> push m (get m (get m (m.fp + 8) + (4 * x)))
+  | Opcode.Global -> push m (get m x)
+  | Opcode.Setglobal -> set m x (pop m)
+  | Opcode.Pop -> m.sp <- m.sp + (4 * x)
+  | Opcode.Dup -> push m (get m m.sp)
+  | Opcode.Field -> push m (get m (pop m + (4 * x)))
+  | Opcode.Setfield ->
+      let v = pop m in
+      let b = pop m in
+      set m (b + (4 * x)) v
+  | Opcode.Getidx ->
+      let i = pop_int m in
+      let b = pop m in
+      push m (get m (b + (4 * i)))
+  | Opcode.Setidx ->
+      let v = pop m in
+      let i = pop_int m in
+      let b = pop m in
+      set m (b + (4 * i)) v
+  | Opcode.Getbyte ->
+      let i = pop_int m in
+      let s = pop m in
+      push m (of_int (Char.code (Bytes.get m.mem (s + 4 + i))))
+  | Opcode.Setbyte ->
+      let c = pop_int m in
+      let i = pop_int m in
+      let s = pop m in
+      Bytes.set m.mem (s + 4 + i) (Char.chr (c land 0xff))
+  | Opcode.Alloc ->
+      let n = x lsr 8 in
+      let b = alloc m n (x land 0xff) in
+      for i = n - 1 downto 0 do set m (b + (4 * i)) (pop m) done;
+      push m b
+  | Opcode.Make ->
+      let v = pop m in
+      let n = pop_int m in
+      if n < 0 then fail m "a block of negative size";
+      let b = alloc m n x in
+      for i = 0 to n - 1 do set m (b + (4 * i)) v done;
+      push m b
+  | Opcode.Makestr ->
+      let n = pop_int m in
+      if n < 0 then fail m "a string of negative length";
+      let b = alloc m (1 + ((n + 3) / 4)) 252 in
+      set m b (of_int n);
+      Bytes.fill m.mem (b + 4) (4 * ((n + 3) / 4)) '\000';
+      push m b
+  | Opcode.Tag -> push m (of_int (tag_of m (pop m)))
+  | Opcode.Size -> push m (of_int (size_of m (pop m)))
+  | Opcode.Isint -> push m (of_bool (pop m land 1 = 1))
+  | Opcode.Add -> arith m ( + )
+  | Opcode.Sub -> arith m ( - )
+  | Opcode.Mul -> arith m ( * )
+  | Opcode.Div ->
+      arith m (fun a b -> if b = 0 then fail m "division by zero" else a / b)
+  | Opcode.Mod ->
+      arith m (fun a b -> if b = 0 then fail m "division by zero" else a mod b)
+  | Opcode.Neg -> push m (of_int (-pop_int m))
+  | Opcode.And -> arith m ( land )
+  | Opcode.Or -> arith m ( lor )
+  | Opcode.Xor -> arith m ( lxor )
+  | Opcode.Lsl -> arith m (fun a b -> a lsl b)
+  | Opcode.Lsr -> arith m (fun a b -> (a land 0x7fffffff) lsr b)
+  | Opcode.Asr -> arith m (fun a b -> a asr b)
+  | Opcode.Eq -> push m (of_bool (pop m = pop m))
+  | Opcode.Ne -> push m (of_bool (pop m <> pop m))
+  | Opcode.Lt -> compare_ints m ( < )
+  | Opcode.Le -> compare_ints m ( <= )
+  | Opcode.Gt -> compare_ints m ( > )
+  | Opcode.Ge -> compare_ints m ( >= )
+  | Opcode.Jump -> m.pc <- x
+  | Opcode.Jumpf -> if pop m = false_ then m.pc <- x
+  | Opcode.Jumpt -> if pop m <> false_ then m.pc <- x
+  | Opcode.Call -> call m
+  | Opcode.Tailcall ->
+      let clo = pop m in
+      let arg = pop m in
+      set m (m.fp + 12) arg;
+      set m (m.fp + 8) clo;
+      m.sp <- m.fp;
+      m.pc <- get m clo
+  | Opcode.Ret ->
+      let r = pop m in
+      m.sp <- m.fp;
+      m.fp <- pop m;
+      m.pc <- pop m;
+      m.sp <- m.sp + 8;
+      push m r
+  | Opcode.Pushtrap ->
+      push m x;
+      push m m.fp;
+      push m m.trap;
+      m.trap <- m.sp
+  | Opcode.Poptrap ->
+      let r = pop m in
+      m.trap <- pop m;
+      m.sp <- m.sp + 8;
+      push m r
+  | Opcode.Raise -> raise_ m (pop m)
+  | Opcode.Io ->
+      let b = pop_int m in
+      let a = pop_int m in
+      let op = pop_int m in
+      let dev = pop_int m in
+      push m (of_int (io m dev op a b))
+  | Opcode.Peek -> push m (of_int (get m (pop_int m)))
+  | Opcode.Poke ->
+      let w = pop_int m in
+      set m (pop_int m) w
+  | Opcode.Peekb -> push m (of_int (Char.code (Bytes.get m.mem (pop_int m))))
+  | Opcode.Pokeb ->
+      let b = pop_int m in
+      Bytes.set m.mem (pop_int m) (Char.chr (b land 0xff))
+  | Opcode.Sp -> push m (of_int m.sp)
+
+(*****************************************************************************)
+(* An image, and its run *)
+(*****************************************************************************)
+
+let create (megs : int) (image : int list) (trace : bool) : t =
+  let size = megs * 1024 * 1024 in
+  let mem = Bytes.make size '\000' in
+  List.iteri (fun i w -> Bytes.set_int32_le mem (4 * i) (Int32.of_int w)) image;
+  let get0 a = Int32.to_int (Bytes.get_int32_le mem a) in
+  { mem; pc = get0 4; sp = size; fp = size; trap = 0; hp = get0 0;
+    hl = size - (size / 4); trace;
+    ops = Array.of_list (List.map fst Opcode.all) }
+
+let run (m : t) : int =
+  try
+    while true do step m done;
+    0
+  with
+  | Stop n ->
+      flush stdout;
+      n
+  | Invalid_argument _ ->
+      flush stdout;
+      (try fail m "bad address" with Stop n -> n)

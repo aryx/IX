@@ -295,6 +295,7 @@ family "u-IX" test
 job "u-IX's corpus: each program OCaml's, its output the recorded one" micro/tests/corpus.sh ocaml
 job "u-IX's corpus and trial in tiny-ml's language too (compiled; the trial run under tiny-cpu)" sh_ "micro/tests/corpus.sh tiny-ml && micro/trial/tiny_ml_check.sh"
 job "u-IX's trial: the collector, the disk's cache, the commands" _build/default/micro/trial/Trial_test.exe
+job "micro-machine: programs written by hand in its text (calls, tail calls, exceptions, blocks)" micro/tests/machine.sh
 
 group m-ix
 family "each program's unit tests"

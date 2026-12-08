@@ -1,0 +1,13 @@
+; micro-machine, the machine u-IX runs on (micro/docs/machine.md), and
+; Opcode, the instructions' table it shares with micro-ml
+(library
+ (name micro_opcode)
+ (wrapped false)
+ (modules Opcode))
+
+(executable
+ (name MicroMachine)
+ (public_name micro-machine)
+ (package ix)
+ (modules Machine MicroMachine)
+ (libraries micro_opcode))

@@ -29,13 +29,17 @@ smaller than t-IX: **about 7,300 lines, comments included, or about
 5,100 lines of code**. It is written in **u-ML, a subset of OCaml**,
 so that whoever reads t-IX reads u-IX.
 
-**Status: stage 1 started** (2026-12-08). The author's decisions are
-in "Decisions" at the end. `micro/README.md` and `micro/docs/layers.md`
+**Status: stages 1 and 2 done** (2026-12-08). The author's decisions
+are in "Decisions" at the end. `micro/README.md` and `micro/docs/layers.md`
 are written. Stage 1's trial is done (`micro/trial/`): it does not
 reopen the language, and its findings for stages 2 to 4 are in
-`micro/docs/notes/notes_language_choice.md`, section 8. The line
-counts of t-IX are `make loc` in tiny/ on 2026-12-08. The budgets are
-estimates until a stage measures them.
+`micro/docs/notes/notes_language_choice.md`, section 8. The grammar
+is `micro/docs/language.md`, the corpus `micro/tests/corpus/`. Stage 2
+is done: `micro-machine` (`micro/docs/machine.md`) runs its tests,
+`micro/tests/machine.sh`, in 507 lines for a budget of 500 (the disk
+and the screen still to come). The line counts of t-IX are `make loc`
+in tiny/ on 2026-12-08. The budgets are estimates until a stage
+measures them.
 
 ## Why 7,300 lines, and why it is possible
 

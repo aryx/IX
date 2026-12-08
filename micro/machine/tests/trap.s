@@ -1,0 +1,58 @@
+# An exception raised two calls deep and caught by main's handler, which
+# finds it is Boom by its identity; then raised again, uncaught: the
+# machine says so, with the exit status 2.
+main:
+  PUSHTRAP handler
+  CONST $0
+  CONST deep_clo
+  CALL
+  POPTRAP
+  CONST $1
+  HALT
+handler:
+  DUP
+  FIELD 0
+  CONST boom_id
+  EQ
+  JUMPF wrong
+  CONST $0
+  CONST $1
+  CONST $99
+  CONST $0
+  IO
+  POP 1
+  CONST $0
+  CONST $1
+  CONST $10
+  CONST $0
+  IO
+  POP 1
+  RAISE
+wrong:
+  CONST $4
+  HALT
+
+deep:
+  CONST $0
+  CONST deeper_clo
+  CALL
+  RET
+deeper:
+  CONST boom
+  RAISE
+
+  .word 1271
+deep_clo:
+  .word deep
+  .word 1271
+deeper_clo:
+  .word deeper
+# the exception's identity, the string "Boom" (size 2, tag 252: its
+# length, then its bytes), and the exception, a block of it
+  .word 2300
+boom_id:
+  .word $4
+  .word 0x6d6f6f42
+  .word 1024
+boom:
+  .word boom_id

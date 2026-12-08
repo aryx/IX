@@ -30,7 +30,31 @@
  * - screen: the screen's pixels and the images' (KGraphics.draw(),
  *   font_mask(), messages()): KIO (a write of /dev/draw), KDevices
  *   (the font, made in its init);
- * - sound: the sound's ring (KAudio.mix(), mix_sound()): KDevices. *)
+ * - sound: the sound's ring (KAudio.mix(), mix_sound()): KDevices.
+ *
+ * design:
+ * Three ways to say who may do what:
+ * - an abstract type: its module alone makes a value of it or looks
+ *   inside, as KMemory.uaddr#, a user's address. It guards data, not
+ *   an effect: an .mli says what a module offers, not who may call;
+ * - a resource: a value of an abstract type that stands for what is
+ *   reached, made by one function and handed down, as a KFS.fs#, made
+ *   by KFS.fs_mount(), stands for a disk. Holding one could be the
+ *   right to use it, with no cap besides;
+ * - a token, a cap of Kcap: a value that carries nothing, made once
+ *   by Kcap.main() and handed down from the boot.
+ * What a token brings, and an .mli alone does not, is the chain of
+ * callers that need the power, written in their types: KScheduler
+ * never draws, KFiles.walk() reads the disks. One object holds
+ * several, cut to what a function needs (< Kcap.screen; Kcap.sound >
+ * for the SDL TinyLibSystem).
+ * A resource shows that chain only where it is in the signature, and
+ * it often is not: the disk's fs is inside a KFiles.node#, which
+ * walk(), dir_of() and the calls that open or remove a name take. So
+ * the kernel's caps are all tokens, one consistent set (the devices,
+ * a process's memory, the kernel's regions, the disks), and a KFS.fs
+ * says which disk, not whether one may be used: as xix's Cap.open_in
+ * goes with a path. *)
 
 type switch_power
 type device_power

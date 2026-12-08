@@ -419,6 +419,16 @@ four tests that draw a screen and KGraphics's picture take theirs in
 their main (on tiny-machine too: KGraphics_test.sh links Kcap.ml).
 Checked: make test; the sessions as the previous kernel's.
 
+**Tokens, not resources (2026-12-08).** Should a KFS.fs, made by
+fs_mount() alone, be the cap itself, with no Kcap.fs besides? Tried,
+and not kept: the author likes caps for "the chain of callers that
+need to have the resource/capability", and a resource shows it only
+where it is in a signature; the disk's fs is inside a KFiles.node,
+which walk(), dir_of() and the calls that open or remove a name take,
+so those lost it. Every kernel cap stays a token, one consistent set;
+host/kcap/Kcap.mli's design: says so, with abstract types (data, not
+effects) beside them.
+
 ## What it does not do
 
 - **How a part fails**: a driver may still raise, loop, take all the

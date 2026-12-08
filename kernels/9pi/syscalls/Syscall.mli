@@ -73,16 +73,16 @@
 open Types
 
 (* makes the running process's system call, from its trap frame *)
-val syscall : < Kcap.user; .. > -> proc -> unit
+val syscall : < Kcap.user; Kcap.procs; .. > -> proc -> unit
 
 (* [notify p typ] delivers a pending note on the way back to user mode
  * (notify): it goes to the handler, or it ends the process. typ is the
  * trap frame's type (a Ureg's type: the processor mode trapped to). *)
-val notify : < Kcap.user; .. > -> proc -> int -> unit
+val notify : < Kcap.user; Kcap.procs; .. > -> proc -> int -> unit
 
 (* delivers a trap's note at once (NDebug: it prints "text pid: suicide:
  * msg" when the note is not handled) *)
-val trap : < Kcap.user; .. > -> proc -> string -> int -> unit
+val trap : < Kcap.user; Kcap.procs; .. > -> proc -> string -> int -> unit
 
 (* when true, each call is printed on the console (for debugging) *)
 val trace : bool ref

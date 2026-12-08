@@ -35,9 +35,9 @@ let mem_write = ref (fun (_ : proc) (_ : int) (_ : string) -> ())
  * wait, hang (stopped at its next exec) *)
 let stopped p = p.psstate = "Stopped"
 
-let waitstop p =
+let waitstop caps p =
   while not (stopped p) do
-    if p.state = Zombie || Proc.find p.pid = None then raise (Error "process exited");
+    if p.state = Zombie || Proc.find caps p.pid = None then raise (Error "process exited");
     Proc.sleep (Stop_wait p.pid)
   done
 
@@ -46,13 +46,13 @@ let start p =
   p.psstate <- "";
   Proc.wakeup (Stopped p.pid)
 
-let ctl p msg =
+let ctl caps p msg =
   match msg with
   | "kill" -> ignore (Proc.postnote p "sys: killed" Nexit)
-  | "stop" -> if not (stopped p) then begin p.procctl <- Pc_stop; waitstop p end
+  | "stop" -> if not (stopped p) then begin p.procctl <- Pc_stop; waitstop caps p end
   | "start" -> start p
-  | "startstop" -> p.procctl <- Pc_trace; start p; waitstop p
-  | "waitstop" -> waitstop p
+  | "startstop" -> p.procctl <- Pc_trace; start p; waitstop caps p
+  | "waitstop" -> waitstop caps p
   | "hang" -> p.hang <- true
   | _ -> raise (Error ebadctl)
 
@@ -79,18 +79,17 @@ let statsize = (2 * knamelen) + 12 + (9 * 12)
 (* the qids: a process's directory pid*32, its files pid*32 + i + 1 *)
 let root = { path = 0; vers = 0; typ = Qt_dir }
 
-let procs () = List.fold_right (fun o acc -> match o with Some p when p.state <> Zombie -> p :: acc | _ -> acc)
-                 (Array.to_list Proc.procs) []
+let procs caps = List.filter (fun p -> p.state <> Zombie) (Proc.all caps)
 
-let find pid = try List.find (fun p -> p.pid = pid) (procs ()) with Not_found -> raise (Error "process exited")
+let find caps pid = try List.find (fun p -> p.pid = pid) (procs caps) with Not_found -> raise (Error "process exited")
 
-let entries path =
+let entries caps path =
   if path = 0 then
     List.map (fun p -> { Dev.dname = string_of_int p.pid; Dev.dqid = { path = p.pid * 32; vers = p.pid; typ = Qt_dir };
-                         Dev.dlength = 0; Dev.dperm = 0o555 }) (procs ())
+                         Dev.dlength = 0; Dev.dperm = 0o555 }) (procs caps)
   else if path land 31 = 0 then begin
     let pid = path / 32 in
-    ignore (find pid);
+    ignore (find caps pid);
     let rec go i l = match l with
       | [] -> []
       | (name, perm) :: r ->
@@ -157,7 +156,7 @@ let ns p =
     List.map (fun m -> Printf.sprintf "bind %s%s %s\n" (if m.mcreate then "-c " else "") m.mchan.cname h.mpt.cname) h.members)
     p.pgrp.mnt)) ^ "cd " ^ p.dot.cname ^ "\n"
 
-let init () =
+let init (caps : < Kcap.procs; .. >) =
   let d = Dev.default 'p' "proc" in
   Dev.register { d with
     Dev.attach = (fun _ -> Dev.attach 'p' 0 root);
@@ -165,15 +164,15 @@ let init () =
       if c.qid.path = 0 && name <> ".." then begin
         (* a pid, even one not listed yet *)
         let pid = try int_of_string name with Failure _ -> raise (Error enonexist) in
-        ignore (find pid);
+        ignore (find caps pid);
         { path = pid * 32; vers = pid; typ = Qt_dir }
       end
-      else Dev.tab_walk entries parent c nc name);
-    Dev.stat = Dev.tab_stat "#p" entries parent;
-    Dev.dirs = Dev.tab_dirs entries;
+      else Dev.tab_walk (entries caps) parent c nc name);
+    Dev.stat = Dev.tab_stat "#p" (entries caps) parent;
+    Dev.dirs = Dev.tab_dirs (entries caps);
     Dev.open_ = Dev.tab_open;
     Dev.read = (fun c n off ->
-      let p = find (c.qid.path / 32) in
+      let p = find caps (c.qid.path / 32) in
       match name_of c.qid.path with
       | "status" -> readstr off n (status p)
       | "args" -> readstr off n (procargs p)
@@ -187,9 +186,9 @@ let init () =
       | "note" -> readstr 0 n (note p)
       | _ -> raise (Error eperm));
     Dev.write = (fun c s off ->
-      let p = find (c.qid.path / 32) in
+      let p = find caps (c.qid.path / 32) in
       (match name_of c.qid.path with
-       | "ctl" -> ctl p (String.trim s)
+       | "ctl" -> ctl caps p (String.trim s)
        | "mem" -> !mem_write p off s
        | "regs" -> set_regs p off s
        | "note" -> ignore (Proc.postnote p s Nuser)
@@ -199,7 +198,7 @@ let init () =
            p.args <- (try String.sub s 0 (String.index s '\000') with Not_found -> s);
            p.setargs <- true
        | "notepg" ->
-           List.iter (fun q -> if q.noteid = p.noteid then ignore (Proc.postnote q s Nuser)) (procs ())
+           List.iter (fun q -> if q.noteid = p.noteid then ignore (Proc.postnote q s Nuser)) (procs caps)
        | _ -> raise (Error eperm));
       String.length s);
   }

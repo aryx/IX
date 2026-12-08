@@ -296,7 +296,7 @@ let writer = ref false
 let start_writer caps =
   if not !writer then begin
     writer := true;
-    Kproc.start (Proc.myproc ()) "kfs" (fun () ->
+    Kproc.start caps (Proc.myproc ()) "kfs" (fun () ->
       while true do
         (try Proc.tsleep 1000 with Error _ -> ());
         (try if !dirty <> [] then Proc.with_qlock Emmc.storage (fun () -> flush caps) with Error _ | Failure _ -> ())

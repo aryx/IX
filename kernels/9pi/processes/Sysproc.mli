@@ -90,17 +90,17 @@ open Types
 (* [exits p status] ends the process (pexit): its files are closed, its
  * parent is told (with a wait record), and its memory is freed. When
  * the boot process ends, the kernel panics. *)
-val exits : proc -> string -> unit
+val exits : < Kcap.procs; .. > -> proc -> string -> unit
 
 (* writes a message on the process's standard error, with "text pid: "
  * first (devcons_pprint) *)
 val pprint : proc -> string -> unit
 
-val sysrfork : < Kcap.user; .. > -> proc -> int -> int
+val sysrfork : < Kcap.user; Kcap.procs; .. > -> proc -> int -> int
 (* [sysexec p name argv], where argv is the user's array of strings *)
 val sysexec : < Kcap.user; .. > -> proc -> string -> int -> int
 (* [sysexits p status], where status is a user's string (0 for none) *)
-val sysexits : < Kcap.user; .. > -> proc -> int -> int
+val sysexits : < Kcap.user; Kcap.procs; .. > -> proc -> int -> int
 val sysawait : < Kcap.user; .. > -> proc -> int -> int -> int
 val sysbrk : proc -> int -> int
 val syssleep : proc -> int -> int

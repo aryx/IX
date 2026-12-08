@@ -34,7 +34,7 @@ let perm_arg words i =
 
 (* (the arguments' expressions as they were: OCaml evaluates them right
  * to left, which a bad one's error depends on) *)
-let call (caps : < Kcap.user; .. >) (p : proc) c a words =
+let call (caps : < Kcap.user; Kcap.procs; .. >) (p : proc) c a words =
   let str i = user_string caps p a.(i) maxpath in
   match c with
   | Nop -> 0

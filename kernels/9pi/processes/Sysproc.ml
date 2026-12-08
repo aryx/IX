@@ -7,15 +7,12 @@ open Types
 open Errors
 open Usermem
 
-let find_proc pid = List.find (fun o -> match o with Some q -> q.pid = pid && q.state <> Zombie | None -> false)
-                      (Array.to_list Proc.procs)
-
-let exits (p : proc) status =
+let exits (caps : < Kcap.procs; .. >) (p : proc) status =
   Kchan.fgrp_close p.fgrp;
   if p.pid = 1 then ignore (Machine.panic ("boot process died: " ^ (if status = "" then "unknown" else status)));
   (* the parent told, if still there (the last child's first) *)
   (if p.parent <> 0 then
-     match (try find_proc p.parent with Not_found -> None) with
+     match Proc.find caps p.parent with
      | Some q ->
          q.nchild <- q.nchild - 1;
          (* its times, and its children's, are its parent's children's *)
@@ -75,7 +72,7 @@ let groups (p : proc) flag =
     else if flag land rfcenvg <> 0 then Devenv.empty () else p.egrp in
   fg, pg, eg
 
-let sysrfork (caps : < Kcap.user; .. >) (p : proc) flag =
+let sysrfork (caps : < Kcap.user; Kcap.procs; .. >) (p : proc) flag =
   if flag land (rffdg lor rfcfdg) = rffdg lor rfcfdg || flag land (rfnameg lor rfcnameg) = rfnameg lor rfcnameg
      || flag land (rfenvg lor rfcenvg) = rfenvg lor rfcenvg then raise (Error ebadarg);
   if flag land rfproc = 0 then begin
@@ -125,7 +122,7 @@ let sysrfork (caps : < Kcap.user; .. >) (p : proc) flag =
     ignore (Mmu.write pgdir (Exec.ustktop - Exec.tos_size + 52) (Machine.le32 pid));
     Machine.tf_copy slot;
     Machine.proc_context slot;
-    Proc.procs.(slot) <- Some child;
+    Proc.install caps slot child;
     Proc.ready child;
     Proc.yield ();
     pid
@@ -150,8 +147,8 @@ let sysexec (caps : < Kcap.user; .. >) (p : proc) name argv =
   Exec.set_tos_pid p;
   r
 
-let sysexits (caps : < Kcap.user; .. >) (p : proc) status =
-  exits p (if status = 0 then "" else user_string caps p status errmax); 0
+let sysexits (caps : < Kcap.user; Kcap.procs; .. >) (p : proc) status =
+  exits caps p (if status = 0 then "" else user_string caps p status errmax); 0
 
 let sysawait (caps : < Kcap.user; .. >) (p : proc) buf n =
   if p.nchild = 0 && p.waitq = [] then raise (Error enochild);

@@ -19,6 +19,6 @@
 
 (* walks the bus now (Devusb calls it when "kernel" is written to its
  * ctl: Main sets Devusb.kernel to it, with the cap) *)
-val start : < Kcap.usb; .. > -> unit
+val start : < Kcap.usb; Kcap.procs; .. > -> unit
 (* at a tick, asks each keyboard and mouse for a report *)
 val clock : < Kcap.usb; .. > -> unit

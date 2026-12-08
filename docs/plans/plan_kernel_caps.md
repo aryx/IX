@@ -34,7 +34,8 @@ trusted is a core that can be named and counted: today 21 of mini-9pi's
 67 modules hold some raw power, and 10 may write any byte of the
 machine.**
 
-**Status: C0, C1, C8, C2, C4, C5 and C7 done; C3 and C6 not started. C0 and C1
+**Status: C0, C1, C8, C2, C4, C5 and C7 done; C6's table done, its switch
+not; C3 not started. C0 and C1
 (2026-12-07): the survey (`scripts/stats/kernel_powers.sh`), and OCaml
 typechecks mini-9pi in make test (`kernels/9pi/checked/`); tiny-kernel
 had it already. C8, tiny-kernel's caps, the author's choice before
@@ -51,8 +52,9 @@ calls Machine.Phys, kernels/9pi/analyze.dl refusing another; see C2.
 C5 and C7 (2026-12-08): Fault.uaddr, Kchan.opening (K3's check a
 type), rules for Mmu's user accessors and Kcap.main; -caps on Kcap not
 done. C4 (2026-12-08): each device's registers in Kio, typed by its
-driver's cap (a new one, random), bounds checked. Next, if wanted: C3
-and C6, which change more.**
+driver's cap (a new one, random), bounds checked. C6's table
+(2026-12-08): Proc.procs hidden, its walks and slots by Kcap.procs.
+Next: C6's switch, then C3, which changes more.**
 
 
 ## Why a kernel, and why it is easier than it looks
@@ -351,9 +353,25 @@ tick later (ping's `t = ticks()` in r7 and r13, 0x1abd to 0x1abe: the
 accessors are calls), re-recorded; its recording differed already with
 HEAD's kernel, for a reason not known.
 
-### C6. The process table and the switch
+### C6. The process table and the switch (the table done)
 
-`Proc.procs` hidden: walking, killing and posting a note through
+The table done (2026-12-08, the author: "let's do it", after "what's
+the less intrusive?"): `Proc.procs` is out of Proc.mli. Proc.all(),
+Proc.find() and Proc.install() take `Kcap.procs`, a new cap; its
+holders:
+
+- Sysproc: rfork's slot, exits's parent (and so the system call entries,
+  Systab.call() and Syscall's three, whose cap type grew `Kcap.procs`).
+- Kproc.start(), so Kfs's writer and Kusb's poller.
+- Devproc (its init), Main (the first process, the alarms).
+- Devcons's interrupt (^C), by a closure made at its init: the keyboard
+  and the UART that reach it hold no cap, as Devether's sender.
+
+Emmc charges a DMA's time by Proc.current(), no cap. Proc's own walks
+(the sleepers' wakeups, the exits' slot freed) stay below the cap.
+Not done: the switch (below).
+
+The plan as it was written: `Proc.procs` hidden: walking, killing and posting a note through
 `Kcap.procs` (Devcons's ^C, Devproc, Kproc, Sysproc). Emmc's use is
 the current process's, a DMA's time charged to it
 (`Proc.procs.(Machine.current ())`): `Proc.myproc ()` gives it without

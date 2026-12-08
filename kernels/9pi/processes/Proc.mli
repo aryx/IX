@@ -95,10 +95,18 @@
 open Types
 
 val nproc : int
-val procs : proc option array
 
-(* the running process *)
+(* the running process; current() is None in a core's scheduler *)
 val myproc : unit -> proc
+val current : unit -> proc option
+
+(* The table (plan_kernel_caps.md, C6): its processes, zombies
+ * included, and a process put in its slot, by Kcap.procs's holders
+ * only (Sysproc's fork, Kproc, Main's first process; Devproc, Devcons's
+ * interrupt, Main's alarms). Proc's own walks (the sleepers' wakeups)
+ * are below the cap. *)
+val all : < Kcap.procs; .. > -> proc list
+val install : < Kcap.procs; .. > -> int -> proc -> unit
 
 (* [kproc name] spends a pid, as 9pi's kernel process of that name
  * takes one (kgenrandom, alarm, kpager, rxmitproc; mini-9pi has none of
@@ -220,7 +228,7 @@ val scheduler : unit -> unit
 val switches : int array
 
 (* a live process, by its pid *)
-val find : int -> proc option
+val find : < Kcap.procs; .. > -> int -> proc option
 
 (* [postnote p msg flag] (Plan 9's postnote) queues the note, NNOTE at
  * most, and returns false when the queue is full. A note that kills,

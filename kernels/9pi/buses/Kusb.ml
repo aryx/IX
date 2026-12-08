@@ -40,7 +40,7 @@ let io caps = {
 
 let started = ref false
 
-let start (caps : < Kcap.usb; .. >) =
+let start (caps : < Kcap.usb; Kcap.procs; .. >) =
   match !Devusb.the_root with
   | Some root when not !started ->
       started := true;
@@ -51,7 +51,7 @@ let start (caps : < Kcap.usb; .. >) =
       (* a device plugged later is found, one unplugged forgotten *)
       (* (by a process of the kernel's own: a look waits, a port's reset,
        * which the clock cannot) *)
-      Kproc.start (Proc.myproc ()) "usb" (fun () ->
+      Kproc.start caps (Proc.myproc ()) "usb" (fun () ->
         while true do
           (try Proc.tsleep 1000 with Error _ -> ());
           (try ignore (Usbbus.look bus) with Error _ | Failure _ -> ())

@@ -8,7 +8,7 @@ open Types
 (* Its record is a process's with nothing of a program (no memory, no
  * files); Main's process_start runs its work (Proc.kernel_work, by its
  * slot) where another process would go to user mode. *)
-let start (p : proc) name work =
+let start (caps : < Kcap.procs; .. >) (p : proc) name work =
   match Proc.free_slot () with
   | None -> ()
   | Some slot ->
@@ -24,6 +24,6 @@ let start (p : proc) name work =
       Proc.kernel_work := (slot, work) :: !Proc.kernel_work;
       Machine.tf_init slot;
       Machine.proc_context slot;
-      Proc.procs.(slot) <- Some k;
+      Proc.install caps slot k;
       Proc.account k (Proc.named_account ("kproc " ^ name));
       Proc.ready k

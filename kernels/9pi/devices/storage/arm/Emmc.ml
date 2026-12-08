@@ -328,7 +328,7 @@ let dma_move caps write n =
   ignore (Kio.run caps Kio.sd dma_cs 0 1 0x103 1);
   let d = (Machine.timer_now () - t0) land 0x3fffffff in
   Proc.part_add unlocked_part d;
-  (match Proc.procs.(Machine.current ()) with
+  (match Proc.current () with
    | Some p -> Proc.add_out p d
    | None -> ());
   let cs () = Kio.get16 caps Kio.sd dma_cs false land 0x103 in

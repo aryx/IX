@@ -27,7 +27,14 @@ let ticks = ref 0
 
 let myproc () = match procs.(Machine.current ()) with Some p -> p | None -> failwith "myproc: the scheduler"
 
-let all () = List.fold_right (fun o acc -> match o with Some p -> p :: acc | None -> acc) (Array.to_list procs) []
+let current () : proc option = procs.(Machine.current ())
+
+let live () =
+  List.fold_right (fun o acc -> match o with Some p -> p :: acc | None -> acc)
+    (Array.to_list procs) []
+let all (_ : < Kcap.procs; .. >) : proc list = live ()
+
+let install (_ : < Kcap.procs; .. >) slot (p : proc) = procs.(slot) <- Some p
 
 let free_slot () =
   let rec go i = if i = nproc then None else match procs.(i) with None -> Some i | Some _ -> go (i + 1) in
@@ -333,5 +340,7 @@ let postnote p msg flag =
    | _ -> ());
   ok
 
-let find pid = try Some (List.find (fun p -> p.pid = pid && p.state <> Zombie) (all ())) with Not_found -> None
+let find (_ : < Kcap.procs; .. >) pid =
+  try Some (List.find (fun p -> p.pid = pid && p.state <> Zombie) (live ()))
+  with Not_found -> None
 

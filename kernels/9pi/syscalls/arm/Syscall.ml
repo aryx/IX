@@ -111,7 +111,7 @@ let procctl (p : proc) typ =
 (* a pending note delivered on the way back to user mode (notify): to
  * the handler, on an NFrame below the user's sp; without one, or
  * already in it, a trap's or kill's note ends the process *)
-let notify (caps : < Kcap.user; .. >) (p : proc) typ =
+let notify (caps : < Kcap.user; Kcap.procs; .. >) (p : proc) typ =
   procctl p typ;
   match p.notes with
   | [] -> ()
@@ -124,20 +124,20 @@ let notify (caps : < Kcap.user; .. >) (p : proc) typ =
         else msg in
       if flag <> Nuser && (p.notified || p.notify = 0) then begin
         if flag = Ndebug then begin Sysproc.pprint p ("suicide: " ^ msg ^ "\n"); trace caps p end;
-        Sysproc.exits p msg
+        Sysproc.exits caps p msg
       end
       else if p.notified then ()
-      else if p.notify = 0 then Sysproc.exits p msg
+      else if p.notify = 0 then Sysproc.exits caps p msg
       else if not (okaddr p p.notify) then begin
         Sysproc.pprint p (Printf.sprintf "suicide: notify function address 0x%x\n" p.notify);
-        Sysproc.exits p "Suicide"
+        Sysproc.exits caps p "Suicide"
       end else begin
         let sp = Ureg.get Ureg.sp - nframe in
         let m = if String.length msg >= errmax then String.sub msg 0 (errmax - 1) else msg in
         let frame = Machine.le32 0 ^ Machine.le32 (sp + ureg_off) ^ Machine.le32 (sp + msg_off)
                     ^ m ^ String.make (errmax - String.length m) '\000' ^ Machine.le32 p.ureg ^ ureg_bytes typ in
         (try user_write caps p sp frame
-         with Error _ -> Sysproc.pprint p (Printf.sprintf "suicide: notify stack address 0x%x\n" sp); Sysproc.exits p "Suicide");
+         with Error _ -> Sysproc.pprint p (Printf.sprintf "suicide: notify stack address 0x%x\n" sp); Sysproc.exits caps p "Suicide");
         p.ureg <- sp;
         Ureg.set Ureg.r0 (sp + ureg_off);
         Ureg.set Ureg.sp sp;
@@ -153,21 +153,21 @@ let notify (caps : < Kcap.user; .. >) (p : proc) typ =
 let noted caps (p : proc) arg0 =
   if arg0 <> Sysproc.nrstr && not p.notified then begin
     Sysproc.pprint p "call to noted() when not notified\n";
-    Sysproc.exits p "Suicide"
+    Sysproc.exits caps p "Suicide"
   end;
   p.notified <- false;
   let nf = p.ureg in
-  let f = try user_read caps p nf nframe with Error _ -> Sysproc.pprint p (Printf.sprintf "bad ureg in noted 0x%x\n" nf); Sysproc.exits p "Suicide"; "" in
+  let f = try user_read caps p nf nframe with Error _ -> Sysproc.pprint p (Printf.sprintf "bad ureg in noted 0x%x\n" nf); Sysproc.exits caps p "Suicide"; "" in
   let ur = String.sub f ureg_off 72 in
   let get i = Machine.get_le32 ur (4 * i) in
   let back () = Ureg.set_regs (String.sub ur 0 (15 * 4) ^ String.sub ur (17 * 4) 4) in
   if arg0 = Sysproc.ncont || arg0 = Sysproc.nrstr then begin
-    if not (okaddr p (get 17)) || not (okaddr p (get 13)) then begin Sysproc.pprint p "suicide: trap in noted\n"; Sysproc.exits p "Suicide" end;
+    if not (okaddr p (get 17)) || not (okaddr p (get 13)) then begin Sysproc.pprint p "suicide: trap in noted\n"; Sysproc.exits caps p "Suicide" end;
     back ();
     p.ureg <- Machine.get_le32 f old_off
   end
   else if arg0 = Sysproc.nsave then begin
-    if not (okaddr p (get 17)) || not (okaddr p (get 13)) then begin Sysproc.pprint p "suicide: trap in noted\n"; Sysproc.exits p "Suicide" end;
+    if not (okaddr p (get 17)) || not (okaddr p (get 13)) then begin Sysproc.pprint p "suicide: trap in noted\n"; Sysproc.exits caps p "Suicide" end;
     back ();
     user_write caps p nf (Machine.le32 0 ^ Machine.le32 (nf + ureg_off) ^ Machine.le32 (nf + msg_off));
     Ureg.set Ureg.sp nf;
@@ -178,11 +178,11 @@ let noted caps (p : proc) arg0 =
     let msg, flag = p.lastnote in
     let flag = if arg0 <> Sysproc.ndflt then begin Sysproc.pprint p (Printf.sprintf "unknown noted arg 0x%x\n" arg0); Ndebug end else flag in
     if flag = Ndebug then begin Sysproc.pprint p ("suicide: " ^ msg ^ "\n"); trace caps p end;
-    Sysproc.exits p msg
+    Sysproc.exits caps p msg
   end
 
 (* a trap's note (NDebug), delivered at once *)
-let trap (caps : < Kcap.user; .. >) (p : proc) msg typ =
+let trap (caps : < Kcap.user; Kcap.procs; .. >) (p : proc) msg typ =
   ignore (Proc.postnote p msg Ndebug);
   notify caps p typ
 
@@ -194,7 +194,7 @@ let trap (caps : < Kcap.user; .. >) (p : proc) msg typ =
  * aid, off *)
 let trace = ref false
 
-let syscall (caps : < Kcap.user; .. >) (p : proc) =
+let syscall (caps : < Kcap.user; Kcap.procs; .. >) (p : proc) =
   let nr = Ureg.get Ureg.r0 in
   let ret =
     try

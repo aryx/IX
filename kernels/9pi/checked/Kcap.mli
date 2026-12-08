@@ -16,9 +16,10 @@
  * the SD card's DMA ([disk]), USB's ([usb]), the boot image's files
  * ([image]). A device's registers are its driver's cap's too (Kio.mli):
  * the SD controller's [disk], the USB controller's [usb], the PWM's
- * [sound], and the generator's [random]. One power of all the memory would be held by most of the
- * kernel: a system call that checks a user's address may page memory
- * in (Fault.validaddr()).
+ * [sound], and the generator's [random]. The process table's walks and
+ * slots are [procs]'s (Proc.mli). One power of all the memory would be
+ * held by most of the kernel: a system call that checks a user's
+ * address may page memory in (Fault.validaddr()).
  *)
 
 type user_power
@@ -29,6 +30,7 @@ type disk_power
 type usb_power
 type image_power
 type random_power
+type procs_power
 
 type user = < user : user_power >
 type fs = < fs : fs_power >
@@ -38,8 +40,9 @@ type disk = < disk : disk_power >
 type usb = < usb : usb_power >
 type image = < image : image_power >
 type random = < random : random_power >
+type procs = < procs : procs_power >
 
-type all = < user; fs; screen; sound; disk; usb; image; random >
+type all = < user; fs; screen; sound; disk; usb; image; random; procs >
 
 (* [main f] calls f with all the caps; a second call fails *)
 val main : (all -> 'a) -> 'a

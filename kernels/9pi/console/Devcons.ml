@@ -82,11 +82,15 @@ let reader = ref 0
  * the window system is who sends the note, and a console without one
  * has nothing to stop a program with. A server started from the
  * console leaves the group first (rfork's RFNOTEG: Dossrv, Usbd). *)
+(* the table's processes, by init's cap (an interrupt comes from the
+ * keyboard's and the UART's, which hold none) *)
+let table : (unit -> proc list) ref = ref (fun () -> [])
+
 let interrupt () =
   Buffer.clear line;
-  Array.iter (function
-    | Some p when p.state <> Zombie && p.noteid = !reader -> ignore (Proc.postnote p "interrupt" Nuser)
-    | _ -> ()) Proc.procs
+  List.iter (fun p ->
+    if p.state <> Zombie && p.noteid = !reader then
+      ignore (Proc.postnote p "interrupt" Nuser)) (!table ())
 
 (* a byte of input: echoed as it is (echo()), then kbd's editing *)
 let input c =
@@ -312,7 +316,8 @@ let write (c : chan) s _ =
    | _ -> raise (Error eperm));
   String.length s
 
-let init (caps : < Kcap.random; .. >) =
+let init (caps : < Kcap.random; Kcap.procs; .. >) =
+  table := (fun () -> Proc.all caps);
   let root = { path = qdir; vers = 0; typ = Qt_dir } in
   let d = Dev.default 'c' "cons" in
   Dev.register { d with

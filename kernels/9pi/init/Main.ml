@@ -46,10 +46,10 @@ let devices caps =
     (* the sound played since the last tick, silence again *)
     Devaudio.clock caps;
     (* the alarms due (alarmkproc's) *)
-    Array.iter (fun o -> match o with
-      | Some p when p.alarm <> 0 && !Proc.ticks >= p.alarm && p.state <> Zombie ->
-          p.alarm <- 0; ignore (Proc.postnote p "alarm" Nuser)
-      | _ -> ()) Proc.procs
+    List.iter (fun p ->
+      if p.alarm <> 0 && !Proc.ticks >= p.alarm && p.state <> Zombie then begin
+        p.alarm <- 0; ignore (Proc.postnote p "alarm" Nuser)
+      end) (Proc.all caps)
   end;
   let rec uart () = let c = Machine.uart_getc () in if c >= 0 then begin Devcons.intr c; uart () end in
   uart ();
@@ -255,7 +255,7 @@ let boot (caps : Kcap.all) =
   List.iteri (fun i (name, init) -> Devcons.print (Printf.sprintf "reset %d, %s\n" i name); init ())
     [ "root", (fun () -> Devroot.init caps);
       "cons", (fun () -> Devcons.init caps); "env", Devenv.init;
-      "proc", Devproc.init; "sys", Devsys.init;
+      "proc", (fun () -> Devproc.init caps); "sys", Devsys.init;
       "pipe", Devpipe.init; "dup", Devdup.init;
       "arch", Devarch.init; "mnt", Devmnt.init; "srv", Devsrv.init;
       "draw", Devdraw.init; "mouse", Devmouse.init; "kbin", Devkbin.init;
@@ -314,21 +314,22 @@ let boot (caps : Kcap.all) =
   let slash = (Dev.find '/').Dev.attach "" in
   slash.cname <- "/";
   Machine.tf_init 0;
-  Proc.procs.(0) <-
-    Some { pid = 1; slot = 0; state = Runnable; parent = 0; nchild = 0; waitq = []; pgdir = 0; segs = [];
+  let first =
+    { pid = 1; slot = 0; state = Runnable; parent = 0; nchild = 0; waitq = []; pgdir = 0; segs = [];
            fgrp = Kchan.fgrp_new (); pgrp = { mnt = []; noattach = false }; egrp = { vars = boot_env; last_path = List.length boot_env; version = 0 };
            slash = slash; dot = Kchan.clone slash; notify = 0; noteid = 1;
            errstr = ""; text = "*init*"; start = 0; psstate = ""; args = ""; setargs = false;
            notes = []; notepending = false; notified = false; ureg = 0; lastnote = ("", Nuser); alarm = 0; procctl = Pc_none; hang = false; traptype = 0;
            rgrp = { rend = [] }; rendtag = 0; rendval = 0;
-      since = Machine.timer_now (); utime = 0; uus = 0; stime = 0; sus = 0; cutime = 0; cstime = 0 };
+      since = Machine.timer_now (); utime = 0; uus = 0; stime = 0; sus = 0; cutime = 0; cstime = 0 } in
+  Proc.install caps 0 first;
   Proc.nextpid := 2;
   (* (the generator started now: its first words, thrown away, are long gone at the first read) *)
   Rng.start caps;
   Proc.kproc "kgenrandom";
   Proc.kproc "alarm";
   Machine.proc_context 0;
-  (match Proc.procs.(0) with Some p -> Proc.ready p | None -> ());
+  Proc.ready first;
   (* the other cores to their scheduler: on a board; under an emulator
    * (no speed measured) only when the kernel was built to (SMP=1),
    * the recorded sessions being one core's *)

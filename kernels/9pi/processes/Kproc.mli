@@ -23,4 +23,5 @@
 (* [start p name work] makes a new process, started from p (its root is
  * p's), and name is what ps shows. It does nothing when there is no
  * slot left. *)
-val start : Types.proc -> string -> (unit -> unit) -> unit
+val start :
+  < Kcap.procs; .. > -> Types.proc -> string -> (unit -> unit) -> unit

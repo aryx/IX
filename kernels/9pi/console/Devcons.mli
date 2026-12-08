@@ -82,4 +82,4 @@ val cores : int ref
 val account : unit -> unit
 
 (* registers the device *)
-val init : < Kcap.random; .. > -> unit
+val init : < Kcap.random; Kcap.procs; .. > -> unit

@@ -62,4 +62,4 @@ val mem_write : (Types.proc -> int -> string -> unit) ref
 val read_image : (Types.chan -> int -> int -> string) ref
 
 (* registers the device *)
-val init : unit -> unit
+val init : < Kcap.procs; .. > -> unit

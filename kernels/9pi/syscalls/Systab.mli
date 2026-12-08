@@ -67,4 +67,5 @@ val calls : (call * string) array
 (* [call p c a words] makes the call and returns its result. a holds
  * its five argument words as ints, and words holds their bytes (for a
  * permission's bit 31, DMDIR). *)
-val call : < Kcap.user; .. > -> proc -> call -> int array -> string -> int
+val call :
+  < Kcap.user; Kcap.procs; .. > -> proc -> call -> int array -> string -> int

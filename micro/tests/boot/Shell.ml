@@ -1,0 +1,8 @@
+(* The toplevel, as a loaded program reaches it (Command): phrases run
+ * and printed with their types, an error, an exception. *)
+let () =
+  List.iter
+    (fun (p : string) -> print_endline (p ^ "   " ^ Command.run p))
+    [ "1 + 2"; "\"u-\" ^ \"IX\""; "List.map (fun x -> x * 2) [ 1; 2; 3 ]";
+      "(1, 'c', true, Some \"x\")"; "Files.exists env.disk \"init\"";
+      "fun (x : int) -> x"; "1 + \"a\""; "List.hd []" ]

@@ -13,10 +13,9 @@ let write (a : int) (bytes : string) : unit =
     Mem.poke_byte (a + i) (Char.code bytes.[i])
   done
 
-let load_module (t : t) (file : string) (m : string) (items : Tree.item list)
-    : unit =
-  Compile.compile_module t.code file m
-    (Types.check_module t.types file m items);
+let run_checked (t : t) (file : string) (m : string)
+    (items : Tree.item list) : unit =
+  Compile.compile_module t.code file m items;
   let items, init, globals, globals_end = Compile.link t.code in
   let a = Heap.code (Compile.size items) in
   write a (Compile.place t.code a items);
@@ -25,6 +24,10 @@ let load_module (t : t) (file : string) (m : string) (items : Tree.item list)
     (Compile.address t.code globals_end);
   let run : unit -> unit = Mem.obj (Compile.address t.code init) in
   run ()
+
+let load_module (t : t) (file : string) (m : string) (items : Tree.item list)
+    : unit =
+  run_checked t file m (Types.check_module t.types file m items)
 
 let load (t : t) (file : string) (text : string) : unit =
   let m = Sources.module_name file in

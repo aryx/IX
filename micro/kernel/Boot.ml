@@ -30,7 +30,9 @@ let () =
     if not (Files.formatted d) then Files.format d;
     install d;
     let init = Sources.lines (Files.read d "init") in
-    List.iter (load_file (Load.create ()) d) init
+    let l = Load.create () in
+    Toplevel.serve (Toplevel.create l caps);
+    List.iter (load_file l d) init
   with
   | Lexer.Error (f, l, m) ->
       print_string (f ^ ":" ^ string_of_int l ^ ": " ^ m ^ "\n");

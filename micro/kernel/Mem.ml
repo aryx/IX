@@ -19,3 +19,5 @@ let limit () : int = io_ 1 2 0 0
 let size () : int = io_ 1 3 0 0
 let set_hp (a : int) : unit = ignore (io_ 1 4 a 0)
 let set_hl (a : int) : unit = ignore (io_ 1 5 a 0)
+let entry () : int = io_ 1 6 0 0
+let set_entry (a : int) : unit = ignore (io_ 1 7 a 0)

@@ -27,6 +27,7 @@ type t = {
   mutable show : string -> unit;  (* a screen's pixels to the host *)
   mutable wait : int -> event;  (* the next event, in ms at most *)
   mutable event : event;  (* the last one *)
+  mutable entry : int;  (* the kernel's entry: a word the kernel sets *)
 }
 
 exception Stop of int
@@ -188,6 +189,10 @@ let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
   | 1, 5 ->
       m.hl <- a;
       0
+  | 1, 6 -> m.entry
+  | 1, 7 ->
+      m.entry <- a;
+      0
   | 2, 0 -> sector m a b false
   | 2, 1 -> sector m a b true
   | 2, 2 -> Bytes.length m.disk / sector_size
@@ -277,6 +282,12 @@ let rec step (m : t) : unit =
       let i = pop_int m in
       let s = pop m in
       push m (of_int (Char.code (Bytes.get m.mem (s + 4 + i))))
+  | Opcode.Fill ->
+      let c = pop_int m in
+      let n = pop_int m in
+      let i = pop_int m in
+      let s = pop m in
+      Bytes.fill m.mem (s + 4 + i) n (Char.chr (c land 0xff))
   | Opcode.Setbyte ->
       let c = pop_int m in
       let i = pop_int m in
@@ -394,7 +405,7 @@ let create (megs : int) (image : int list) (trace : bool) : t =
     hl = limit; limit; hook = get0 8; in_hook = false; trace;
     ops = Array.of_list (List.map fst Opcode.all); disk = Bytes.empty;
     disk_file = None; show = (fun _ -> ()); wait = (fun _ -> End);
-    event = End }
+    event = End; entry = 0 }
 
 let run (m : t) : int =
   try

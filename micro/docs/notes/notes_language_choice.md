@@ -438,3 +438,28 @@ them, their externals being micro-machine's instructions and
   takes twice as long, the compiler being compiled twice.
 - Names of 24 bytes, Oberon's FileDir's 32 less its own, were too
   short for paths like `micro/tests/corpus/modules/Shape.ml`: 56.
+
+## 13. What the toplevel and the viewers found (stage 6, 2026-12-09)
+
+- **The two worlds meet at one word.** The toplevel must be the
+  image's, its loader alone knowing every module loaded; the viewers
+  are loaded modules, which do not see the image's. The boot leaves
+  the toplevel, a closure, in a word of the code area made a root of
+  the collector, and gives its address to the machine (the kernel's
+  entry, device 1). `Command.run` calls what is there: a system call
+  made by an ordinary call, typed by an annotation at each end.
+- **A phrase is a module.** `let it = fun (env : Cap.t) -> phrase`,
+  compiled and loaded as Phrase1, Phrase2..., its value printed by
+  walking it with its type. The rule that every toplevel definition
+  is signed is lifted for phrases (`Types.check_phrase`): a phrase is
+  typed, not written for the next reader. The capabilities come as
+  env, so `Edit.store env` says what it touches: the trial's design,
+  as it was.
+- **Drawing in u-ML is slow where it is a loop per pixel.** A whole
+  screen, filled byte by byte, took 8 s of the machine's; `FILL`, one
+  instruction for a span of one colour (`Bytes.fill`, OCaml's own
+  function), brought an event to 0.7 s. Glyphs are still drawn span
+  by span through closures, and every viewer at every event: drawing
+  only what changed is next.
+- u-ML's lexer has no `'\b'`: `Char.code c = 8`.
+

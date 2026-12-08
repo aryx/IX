@@ -63,3 +63,7 @@ val address : state -> string -> int
 
 (* The items as micro-machine's text. *)
 val text : item list -> string
+
+(* global st name: the address of the slot of the toplevel name
+ * (qualified, "M.x"), once placed. *)
+val global : state -> string -> int

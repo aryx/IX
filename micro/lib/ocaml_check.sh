@@ -12,7 +12,7 @@ set -e
 D=$(cd "$(dirname "$0")/.." && pwd)
 W=$(mktemp -d)
 trap 'rm -rf $W' EXIT
-for d in lib kernel graphics; do
+for d in lib kernel graphics ui; do
   cp $D/$d/*.ml $D/$d/*.mli $W/
   for m in $(cat $D/$d/order); do
     if [ $m = Stdlib ]; then flags=""; else flags="-open Stdlib"; fi
@@ -20,8 +20,8 @@ for d in lib kernel graphics; do
   done
   echo "ok    micro/$d: $(cat $D/$d/order)"
 done
-cp $D/machine/Opcode.ml* $D/compiler/*.ml* $D/kernel/Load.ml* $D/kernel/Boot.ml $W/
-for m in Opcode Lexer Tree Parser Types Compile Sources Load Boot Self; do
+cp $D/machine/Opcode.ml* $D/compiler/*.ml* $D/kernel/Load.ml* $D/kernel/Toplevel.ml* $D/kernel/Boot.ml $W/
+for m in Opcode Lexer Tree Parser Types Compile Sources Load Toplevel Boot Self; do
   [ -f $W/$m.mli ] && mli=$m.mli || mli=
   (cd $W && ocamlfind ocamlc -nopervasives -nostdlib -open Stdlib -c $mli $m.ml)
 done

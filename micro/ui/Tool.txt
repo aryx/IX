@@ -1,0 +1,5 @@
+Edit.open_ env "notes"
+Edit.open_ env "micro/tests/corpus/hello.ml"
+1 + 2
+List.length (Files.list env.disk)
+Files.exists env.disk "notes"

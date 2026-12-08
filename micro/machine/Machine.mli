@@ -37,6 +37,7 @@ type t = {
   mutable show : string -> unit;  (* a screen's pixels to the host *)
   mutable wait : int -> event;  (* the next event, in ms at most *)
   mutable event : event;  (* the last one *)
+  mutable entry : int;  (* the kernel's entry: a word the kernel sets *)
 }
 
 (* create megs image trace: a machine of megs MiB, the image's words at

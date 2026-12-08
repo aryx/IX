@@ -1,0 +1,5 @@
+- : int = 3
+- : unit = ()
+- : int = 42
+- : int = 22
+- : bool = true

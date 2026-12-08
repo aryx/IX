@@ -71,9 +71,7 @@ let clip (r : rect) (emit : int -> int -> int -> unit) (y : int) (x0 : int)
 let paint (b : bitmap) (p : paint) (y : int) (x0 : int) (x1 : int) : unit =
   let row = y * b.width in
   match p with
-  | Color c ->
-      let c = Char.chr c in
-      for x = x0 to x1 - 1 do Bytes.set b.pixels (row + x) c done
+  | Color c -> Bytes.fill b.pixels (row + x0) (x1 - x0) (Char.chr c)
   | Invert ->
       for x = x0 to x1 - 1 do
         let v = Char.code (Bytes.get b.pixels (row + x)) in

@@ -103,6 +103,7 @@ on top.
 | SETIDX | | pops a block, i, a value, stores it in field i |
 | GETBYTE | | pops a string and i, pushes its byte i as an int (unchecked) |
 | SETBYTE | | pops a string, i and an int, stores its low byte |
+| FILL | | pops a string, i, n and an int: its n bytes from i become the int's low byte (unchecked; `Bytes.fill`) |
 | ALLOC | n * 256 + tag | pops n values (the first deepest), pushes a new block of them |
 | MAKE | tag | pops a size n and a value, pushes a block of n fields, each the value |
 | MAKESTR | | pops a length n, pushes a string of n bytes 0 |
@@ -144,7 +145,8 @@ at its end).
 
 Device 1 is the memory, for the collector (`Mem`): operation 0 gives
 hp, 1 hl, 2 limit, 3 the memory's size; 4 sets hp to a, 5 sets hl to
-a.
+a; 6 gives the kernel's entry, a word the machine keeps for the
+kernel, and 7 sets it to a (`Command`).
 
 Device 2 is the disk (micro-machine's `-d`), of sectors of 1024
 bytes: operation 0 reads the sector a to the memory at b, 1 writes

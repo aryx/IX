@@ -7,10 +7,11 @@
 # main. On micro-machine with an empty disk, it makes the file system
 # and writes to it the files that come on the console: the library,
 # the files of the kernel that programs use, programs of the corpus,
-# boot/Notes.ml, and init, which lists them. Then it loads what init
+# boot/Notes.ml, boot/Shell.ml, and init, which lists them. Then it loads what init
 # lists, each module compiled, linked and run as it comes. A second
 # run, with nothing on the console, boots from the disk alone; Notes
-# shows the file it wrote in the first one kept.
+# shows the file it wrote in the first one kept, and Shell runs
+# phrases through the toplevel.
 #   micro/tests/boot.sh [program...]
 set -e
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -26,10 +27,10 @@ programs=${*:-hello fact lists closures exceptions variants records strings
   matching compare arrays buffers loops garbage modules}
 $ML -L micro/lib -L $K -o $W/boot.img micro/machine/Opcode.ml $S/Lexer.ml \
   $S/Tree.ml $S/Parser.ml $S/Types.ml $S/Compile.ml $S/Sources.ml \
-  $K/Load.ml $K/Boot.ml
+  $K/Load.ml $K/Toplevel.ml $K/Boot.ml
 # Heap is not loaded again: the image's collector is the one.
 for f in $(cat micro/lib/order) ; do echo micro/lib/$f.ml; done > $W/files
-for m in Mem Cap Disk Files; do echo $K/$m.ml; done >> $W/files
+for m in Mem Cap Disk Files Command; do echo $K/$m.ml; done >> $W/files
 for p in $programs; do
   if [ -d $C/$p ]; then
     for m in $(cat $C/$p/order); do echo $C/$p/$m.ml; done >> $W/files
@@ -37,6 +38,7 @@ for p in $programs; do
   cat $C/$p.out >> $W/expected
 done
 echo micro/tests/boot/Notes.ml >> $W/files
+echo micro/tests/boot/Shell.ml >> $W/files
 for f in $(cat $W/files); do
   for g in $f ${f}i; do
     [ -f $g ] && { echo $g; wc -l < $g; cat $g; }
@@ -47,7 +49,8 @@ wc -l < $W/files >> $W/input
 cat $W/files >> $W/input
 echo >> $W/input
 check() { # the run's number, the console's input
-  cat $W/expected micro/tests/boot/Notes.out$1 > $W/expected$1
+  cat $W/expected micro/tests/boot/Notes.out$1 micro/tests/boot/Shell.out \
+    > $W/expected$1
   timeout 600 $MM -m 64 -d $W/disk $W/boot.img < $2 > $W/got$1 2>&1 || true
   if ! cmp -s $W/expected$1 $W/got$1; then
     echo "FAIL  the boot's run $1"; diff $W/expected$1 $W/got$1 | head -20

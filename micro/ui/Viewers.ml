@@ -1,0 +1,109 @@
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * See Viewers.mli
+ *)
+
+type viewer = {
+  name : string;
+  menu : Frames.t;
+  body : Frames.t;
+  track : int;
+  mutable top : int;
+  mutable bottom : int;
+}
+
+let width : int ref = ref 0
+let height : int ref = ref 0
+let viewers : viewer list ref = ref []
+let current_ : viewer option ref = ref None
+
+let menu_height : int = Font.height + 8
+
+let init (w : int) (h : int) : unit =
+  width := w;
+  height := h;
+  viewers := [];
+  current_ := None
+
+(* The track's left and right. *)
+let track (k : int) : int * int =
+  let split = !width * 2 / 3 in
+  if k = 0 then (0, split) else (split, !width)
+
+(* The viewer's frames' rectangles, from its top and bottom. *)
+let place (v : viewer) : unit =
+  let l, r = track v.track in
+  let mid = v.top + menu_height in
+  v.menu.rect <- { left = l; top = v.top; right = r; bottom = mid };
+  v.body.rect <- { left = l; top = mid; right = r; bottom = v.bottom }
+
+let open_ (name : string) (text : Texts.t) (k : int) : viewer =
+  let mine = List.filter (fun v -> v.track = k) !viewers in
+  let tallest (a : viewer) (b : viewer) : viewer =
+    if b.bottom - b.top > a.bottom - a.top then b else a
+  in
+  let top, bottom =
+    match mine with
+    | [] -> (0, !height)
+    | v :: rest ->
+        let v = List.fold_left tallest v rest in
+        let mid = (v.top + v.bottom) / 2 in
+        let b = v.bottom in
+        v.bottom <- mid;
+        place v;
+        (mid, b)
+  in
+  let menu = Texts.create (name ^ " | Edit.store env | Viewers.close env") in
+  let v =
+    { name; menu = Frames.create menu (Graphics.rgb 170 204 255);
+      body = Frames.create text (Graphics.rgb 255 255 234); track = k; top;
+      bottom }
+  in
+  place v;
+  viewers := v :: !viewers;
+  current_ := Some v;
+  v
+
+let at (x : int) (y : int) : (viewer * Frames.t) option =
+  let inside (r : Graphics.rect) : bool =
+    x >= r.left && x < r.right && y >= r.top && y < r.bottom
+  in
+  let rec find (l : viewer list) : (viewer * Frames.t) option =
+    match l with
+    | [] -> None
+    | v :: rest ->
+        if inside v.menu.rect then Some (v, v.menu)
+        else if inside v.body.rect then Some (v, v.body)
+        else find rest
+  in
+  find !viewers
+
+let current () : viewer option = !current_
+let set_current (v : viewer) : unit = current_ := Some v
+
+let close (_ : Cap.t) : unit =
+  match !current_ with
+  | None -> ()
+  | Some v ->
+      viewers := List.filter (fun w -> w != v) !viewers;
+      current_ := None;
+      List.iter
+        (fun w ->
+          if w.track = v.track && w.bottom = v.top then begin
+            w.bottom <- v.bottom; place w end
+          else if w.track = v.track && w.top = v.bottom then begin
+            w.top <- v.top; place w end)
+        !viewers
+
+let draw (b : Graphics.bitmap) (font : Font.t) : unit =
+  let all = Graphics.whole b in
+  Graphics.draw b all (Color (Graphics.rgb 128 128 128)) (Box all);
+  List.iter
+    (fun v ->
+      Frames.draw b font v.menu;
+      Frames.draw b font v.body;
+      let l, r = track v.track in
+      Graphics.draw b all (Color Graphics.black)
+        (Frame { left = l; top = v.top; right = r; bottom = v.bottom }))
+    !viewers

@@ -51,3 +51,9 @@ val hl : unit -> int
 val limit : unit -> int
 val set_hp : int -> unit
 val set_hl : int -> unit
+
+(* The kernel's entry: a word the machine keeps for the kernel, the
+ * address where the boot left what the modules it loads must reach,
+ * since they do not see the image's (Command). 0 until set. *)
+val entry : unit -> int
+val set_entry : int -> unit

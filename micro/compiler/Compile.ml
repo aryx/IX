@@ -319,6 +319,9 @@ let prim (st : state) (p : string) : unit =
   | "setbyte" ->
       i Opcode.Setbyte;
       emit st Opcode.Const unit_word
+  | "fill" ->
+      i Opcode.Fill;
+      emit st Opcode.Const unit_word
   | "make" -> emit st Opcode.Make 0
   | "makestr" -> i Opcode.Makestr
   | "tag" -> i Opcode.Tag
@@ -877,3 +880,8 @@ let text (items : item list) : string =
          | Ins (op, o) -> "  " ^ Opcode.name op ^ " " ^ show_operand o ^ "\n"
          | Word o -> "  .word " ^ show_operand o ^ "\n")
        items)
+
+let global (st : state) (name : string) : int =
+  match List.assoc name st.values with
+  | Gslot l -> address st l
+  | Gprim _ -> raise Not_found

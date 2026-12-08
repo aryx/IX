@@ -77,7 +77,19 @@ clipped, painted (`micro/tests/screen.sh`, which checks a screen by
 its checksum). The machine is now 832 lines for 500 (66% over: the
 devices 3 and 4 took 205, 137 of them the host's display; kept for
 now, decision 12), the kernel
-738 of 850, the graphics 188.
+738 of 850, the graphics 188. Then the toplevel as the shell and the
+viewers: u-IX boots to Oberon's two tracks, the Tool and the Log, and
+a phrase clicked with the middle button in any text is compiled
+against every module loaded, run with env, the capabilities, and
+printed with its type in the Log (`micro/ui/`, `kernel/Toplevel.ml`;
+`micro/tests/screen.sh`'s scenario system, and its screen.png). The
+loaded system reaches the image's toplevel through the kernel's entry,
+a word the machine keeps (`Command`). Drawing a whole screen took 8 s
+of the machine's: a span is now filled by one instruction (`FILL`,
+`Bytes.fill`), 0.7 s an event, still too slow for typing: the next
+step draws only the viewers that changed. Measured: the machine 844,
+the kernel 872 of 850 (Toplevel and Command 121 of them), the
+graphics 186, the interface 497 of 1,000.
 Measured: the machine 627 lines for 500 (25.4% over, the disk 47 of
 them: past the rule's 25%, accepted, decision 11), the kernel 688
 of 850 (Mem 74, Heap 243, Cap 23, Disk 46, Files 192, Load 60, Boot

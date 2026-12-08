@@ -1,0 +1,8 @@
+1 + 2   - : int = 3
+"u-" ^ "IX"   - : string = "u-IX"
+List.map (fun x -> x * 2) [ 1; 2; 3 ]   - : int list = [2; 4; 6]
+(1, 'c', true, Some "x")   - : (int * char * bool * string Stdlib.option) = (1, 'c', true, Some "x")
+Files.exists env.disk "init"   - : bool = true
+fun (x : int) -> x   - : (int -> int) = <fun>
+1 + "a"   a type string where int is wanted
+List.hd []   exception Failure

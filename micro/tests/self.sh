@@ -27,7 +27,7 @@ S=micro/compiler
 K=micro/kernel
 compiler="micro/machine/Opcode.ml $S/Lexer.ml $S/Tree.ml $S/Parser.ml
   $S/Types.ml $S/Compile.ml $S/Sources.ml"
-$ML -L $L -L $K -o $W/boot.img $compiler $K/Load.ml $K/Boot.ml
+$ML -L $L -L $K -o $W/boot.img $compiler $K/Load.ml $K/Toplevel.ml $K/Boot.ml
 $ML -L $L -L $K -o $W/c1.img $compiler $S/Self.ml
 for f in $(cat $L/order); do lib="$lib $L/$f.ml"; done
 for f in $(cat $K/order); do kernel="$kernel $K/$f.ml"; done

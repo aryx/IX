@@ -14,7 +14,7 @@
  * micro-ml; the system is what it loads.
  *)
 
-type t
+type t = { types : Types.state; code : Compile.state }
 
 val create : unit -> t
 
@@ -25,3 +25,8 @@ val create : unit -> t
  * Compile.Error), Heap.Code_full, and what the initialization
  * raises. *)
 val load : t -> string -> string -> unit
+
+(* run_checked t file m items: the module m's items, checked already
+ * (the toplevel's phrases are, by Types.check_phrase()), compiled,
+ * loaded and run. *)
+val run_checked : t -> string -> string -> Tree.item list -> unit

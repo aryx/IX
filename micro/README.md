@@ -59,8 +59,9 @@ programs drop, and the loader (`kernel/Load.ml`) compiles and runs
 modules one after the other. Stage 5 is under way: the boot makes
 the disk, the files (`kernel/Files.ml`) on it, and loads the modules
 from there (`tests/boot.sh`); micro-ml compiles itself from the
-disk (`tests/self.sh`). Stage 6 has begun: u-IX draws on its screen
-(`graphics/`, `tests/screen.sh`). The plan, with the budget per part, the stages and the
+disk (`tests/self.sh`). Stage 6 is under way: u-IX boots to its
+viewers, and a phrase clicked in any text is run by the toplevel, its
+value in the log (`ui/`, `tests/screen.sh`, `tests/screen/system/screen.png`). The plan, with the budget per part, the stages and the
 author's decisions, is
 [`docs/plans/plan_micro_ix.md`](docs/plans/plan_micro_ix.md).
 

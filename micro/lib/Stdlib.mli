@@ -73,6 +73,7 @@ external field_ : 'a -> int -> 'b = "getidx"
 external byte_ : string -> int -> int = "getbyte"
 external make_string_ : int -> string = "makestr"
 external set_byte_ : string -> int -> int -> unit = "setbyte"
+external fill_bytes_ : string -> int -> int -> int -> unit = "fill"
 external io_ : int -> int -> int -> int -> int = "io"
 external magic_ : 'a -> 'b = "identity"
 

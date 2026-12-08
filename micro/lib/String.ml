@@ -11,7 +11,7 @@ let get (s : string) (i : int) : char =
 
 let make (n : int) (c : char) : string =
   let s = make_string_ n in
-  for i = 0 to n - 1 do set_byte_ s i (magic_ c) done;
+  fill_bytes_ s 0 n (magic_ c);
   s
 
 let init (n : int) (f : int -> char) : string =

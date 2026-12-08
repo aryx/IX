@@ -15,6 +15,11 @@
  * The errors are Lexer.Error's, at the line of the toplevel
  * definition. *)
 
+(* A type: a variable, a constructor applied ("int", "list", "->",
+ * "*", "Files.t"), or the i-th parameter of a toplevel's type. *)
+type ty = Tvar of tvar | Tcon of string * ty list | Tgen of int
+and tvar = { mutable tlink : ty option; tid : int }
+
 type state
 
 val create : unit -> state
@@ -29,3 +34,13 @@ val check_module : state -> string -> string -> Tree.item list -> Tree.item list
  * interface's values, with its types, and a type it leaves abstract
  * without its definition, constructors and fields. *)
 val check_interface : state -> string -> string -> Tree.item list -> unit
+
+(* check_phrase st name items: a phrase of the toplevel, the items of
+ * the module name defining it, checked without the rule of signatures
+ * (language.md); the type of it. *)
+val check_phrase : state -> string -> Tree.item list -> Tree.item list * ty
+
+(* t with its variables' bindings followed and its abbreviations
+ * expanded, at its head; a type as written. *)
+val head : state -> ty -> ty
+val show_type : ty -> string

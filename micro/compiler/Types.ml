@@ -34,6 +34,7 @@ type state = {
   mutable kinds : (string * kind) list;
   mutable cdecls : (string * cdecl) list;
   mutable fdecls : (string * fdecl) list;
+  mutable phrase : bool;  (* a toplevel's phrase: no signature wanted *)
 }
 
 let error (st : state) (msg : string) : 'a =
@@ -546,7 +547,7 @@ let item (st : state) (it : Tree.item) : Tree.item =
       st.line <- line;
       List.iter
         (fun (x, e) ->
-          if x <> "_" && not (signed e) then
+          if x <> "_" && not st.phrase && not (signed e) then
             error st
               ("the toplevel " ^ x
                ^ " wants its signature: annotate its parameters"
@@ -572,7 +573,7 @@ let create () : state =
       [ builtin "true" "bool" 0 []; builtin "false" "bool" 0 [];
         builtin "()" "unit" 0 []; builtin "[]" "list" 1 [];
         builtin "::" "list" 1 [ v; Tcon ("list", [ v ]) ] ];
-    fdecls = [] }
+    fdecls = []; phrase = false }
 
 let check_module (st : state) (file : string) (modname : string)
     (items : Tree.item list) : Tree.item list =
@@ -580,6 +581,20 @@ let check_module (st : state) (file : string) (modname : string)
   st.modname <- modname;
   st.line <- 0;
   List.map (item st) items
+
+(* A phrase of the toplevel, the module modname's items, without the
+ * rule of signatures; the type of its value it. *)
+let check_phrase (st : state) (modname : string) (items : Tree.item list)
+    : Tree.item list * ty =
+  st.phrase <- true;
+  let items =
+    try check_module st modname modname items
+    with e -> st.phrase <- false; raise e
+  in
+  st.phrase <- false;
+  (items, List.assoc (modname ^ ".it") st.values)
+
+let show_type (t : ty) : string = show (ref []) t
 
 (*****************************************************************************)
 (* Interfaces *)

@@ -2,13 +2,15 @@
 # Claude Code
 # Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
 #
-# micro-ml compiling itself on micro-machine (stage 4). The host's
-# micro-ml compiles the compiler to c1.img (with Self.ml as its main);
-# c1 compiles the same sources on micro-machine to c2.img. The two must
-# be the same bytes: micro-ml on u-IX does what micro-ml on the host
-# does. That is also the fixpoint: c2 being c1, it would make c1 again.
-# The sources go on the input as Self.ml reads them, each .mli after
-# its .ml.
+# micro-ml compiling itself on u-IX, from the disk (stages 4 and 5).
+# The host's micro-ml compiles the boot image (micro/tests/boot.sh) and
+# the compiler with Self.ml as its main, c1.img. On micro-machine, the
+# boot writes the sources to an empty disk, then loads the library,
+# the kernel's files and the compiler with Self, which compiles the
+# sources that the disk's file build lists to c2.img, on the disk and
+# on the console. The two must be the same bytes: micro-ml on u-IX
+# does what micro-ml on the host does. That is also the fixpoint: c2
+# being c1, it would make c1 again.
 #   micro/tests/self.sh [megs]
 set -e
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -22,20 +24,26 @@ W=${KEEP:-$(mktemp -d)}
 cd $ROOT
 L=micro/lib
 S=micro/compiler
-files="micro/machine/Opcode.ml $S/Lexer.ml $S/Tree.ml $S/Parser.ml
-  $S/Types.ml $S/Compile.ml $S/Sources.ml $S/Self.ml"
 K=micro/kernel
+compiler="micro/machine/Opcode.ml $S/Lexer.ml $S/Tree.ml $S/Parser.ml
+  $S/Types.ml $S/Compile.ml $S/Sources.ml"
+$ML -L $L -L $K -o $W/boot.img $compiler $K/Load.ml $K/Boot.ml
+$ML -L $L -L $K -o $W/c1.img $compiler $S/Self.ml
 for f in $(cat $L/order); do lib="$lib $L/$f.ml"; done
-for f in $(cat $K/order); do lib="$lib $K/$f.ml"; done
-for f in $lib $files; do
+for f in $(cat $K/order); do kernel="$kernel $K/$f.ml"; done
+# Heap is not loaded: the image's collector is the one.
+init="$lib $K/Mem.ml $K/Cap.ml $K/Disk.ml $K/Files.ml $compiler $S/Self.ml"
+build="$lib $kernel $compiler $S/Self.ml"
+list() { echo $1; echo $2 | wc -w; for f in $2; do echo $f; done; }
+for f in $lib $kernel $compiler $S/Self.ml; do
   for g in $f ${f}i; do
     [ -f $g ] && { echo $g; wc -l < $g; cat $g; }
   done
 done > $W/input
-echo >> $W/input
-$ML -L $L -L $K -o $W/c1.img $files
-timeout 600 $MM -m $MEGS $W/c1.img < $W/input > $W/c2.img ||
+{ list init "$init"; list build "$build"; echo; } >> $W/input
+rm -f $W/disk
+timeout 600 $MM -m $MEGS -d $W/disk $W/boot.img < $W/input > $W/c2.img ||
   { echo "FAIL  c1 did not compile itself"; head -c 300 $W/c2.img; exit 1; }
 cmp $W/c1.img $W/c2.img || { echo "FAIL  c2.img differs from c1.img"; exit 1; }
 bytes=$(wc -c < $W/c1.img)
-echo "ok    micro-ml compiled itself: the same image, $bytes bytes"
+echo "ok    micro-ml compiled itself from the disk: the same image, $bytes bytes"

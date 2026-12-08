@@ -33,3 +33,12 @@ let next () : (string * string) option =
     read_lines b (int_of_string (read_line ()));
     Some (name, Buffer.contents b)
   end
+
+(* The lines of s, the empty ones dropped. *)
+let rec lines (s : string) : string list =
+  if s = "" then []
+  else
+    let n = String.length s in
+    let i = if String.contains s '\n' then String.index s '\n' else n in
+    let rest = if i = n then "" else String.sub s (i + 1) (n - i - 1) in
+    if i = 0 then lines rest else String.sub s 0 i :: lines rest

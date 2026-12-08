@@ -58,7 +58,8 @@ machine (`tests/self.sh`), the collector (`kernel/Heap.ml`) frees what
 programs drop, and the loader (`kernel/Load.ml`) compiles and runs
 modules one after the other. Stage 5 is under way: the boot makes
 the disk, the files (`kernel/Files.ml`) on it, and loads the modules
-from there (`tests/boot.sh`). The plan, with the budget per part, the stages and the
+from there (`tests/boot.sh`); micro-ml compiles itself from the
+disk (`tests/self.sh`). The plan, with the budget per part, the stages and the
 author's decisions, is
 [`docs/plans/plan_micro_ix.md`](docs/plans/plan_micro_ix.md).
 

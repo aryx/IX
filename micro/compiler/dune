@@ -1,8 +1,9 @@
 ; micro-ml, u-ML's compiler (micro/docs/language.md), for the host:
-; built by OCaml, its sources u-ML. Self is micro-ml as micro-machine
-; runs it, built here too so that OCaml checks it.
-(executables
- (names MicroML Self)
- (public_names micro-ml -)
+; built by OCaml, its sources u-ML. Self, micro-ml as u-IX runs it,
+; uses the kernel's files: micro/lib/ocaml_check.sh has OCaml check it.
+(executable
+ (name MicroML)
+ (public_name micro-ml)
+ (modules :standard \ Self)
  (package ix)
  (libraries micro_opcode))

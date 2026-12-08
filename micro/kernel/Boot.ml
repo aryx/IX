@@ -18,15 +18,6 @@ let rec install (d : Cap.disk) : unit =
       Files.write d file text;
       install d
 
-(* The lines of s, the empty ones dropped. *)
-let rec lines (s : string) : string list =
-  if s = "" then []
-  else
-    let n = String.length s in
-    let i = if String.contains s '\n' then String.index s '\n' else n in
-    let rest = if i = n then "" else String.sub s (i + 1) (n - i - 1) in
-    if i = 0 then lines rest else String.sub s 0 i :: lines rest
-
 let load_file (l : Load.t) (d : Cap.disk) (file : string) : unit =
   Load.load l file (Files.read d file);
   let mli = file ^ "i" in
@@ -37,7 +28,7 @@ let () =
   try
     if not (Files.formatted d) then Files.format d;
     install d;
-    List.iter (load_file (Load.create ()) d) (lines (Files.read d "init"))
+    List.iter (load_file (Load.create ()) d) (Sources.lines (Files.read d "init"))
   with
   | Lexer.Error (f, l, m) ->
       print_string (f ^ ":" ^ string_of_int l ^ ": " ^ m ^ "\n");

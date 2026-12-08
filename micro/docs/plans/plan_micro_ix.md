@@ -61,6 +61,13 @@ come on the console, and loads what its file `init` lists
 (`micro/tests/boot.sh`, which boots twice, the second time from the
 disk alone). The disk is made by u-IX itself from the start, not by
 the host first: the file system's format is written once, in u-ML.
+micro-ml compiles itself from the disk: the boot loads it as a
+program, it reads its sources from the disk and writes its image
+there, the same bytes as the host's (`micro/tests/self.sh`, 59 s:
+the compiler is compiled twice, by the boot, then by itself). What
+remains of stage 5: the check that refuses `Cap.boot` and `external`
+outside the kernel, with the toplevel of stage 6 that hands the
+capabilities out.
 Measured: the machine 627 lines for 500 (25.4% over, the disk 47 of
 them: past the rule's 25%, accepted, decision 11), the kernel 688
 of 850 (Mem 74, Heap 243, Cap 23, Disk 46, Files 192, Load 60, Boot

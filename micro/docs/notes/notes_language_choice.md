@@ -431,5 +431,10 @@ them, their externals being micro-machine's instructions and
   what Mem does. The check still to write (only the boot calls
   `Cap.boot`) must also refuse `external` outside the library and the
   kernel.
+- **micro-ml compiles itself from the disk** as a program the boot
+  loads: the compiler that the boot compiled from the disk compiles
+  the disk's sources and writes its image there, the host's bytes. It
+  needed nothing new: Self reads files instead of the console. It
+  takes twice as long, the compiler being compiled twice.
 - Names of 24 bytes, Oberon's FileDir's 32 less its own, were too
   short for paths like `micro/tests/corpus/modules/Shape.ml`: 56.

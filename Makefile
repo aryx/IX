@@ -412,7 +412,8 @@ test-all:
 # kernel's step runs and mini-xv6 boots. tests/lite.sh prints each
 # job's seconds, a line for each group, and the jobs that went past the
 # budget.
-# test-tix and test-mix run one system's jobs alone, for a change in it
+# test-tix, test-mix and test-uix run one system's jobs alone, for a
+# change in it
 # (with the shared ones: OCaml 5's types, the sources as text, lib_core
 # by mini-ml); t-ix takes about a minute.
 #
@@ -437,6 +438,8 @@ test-tix:
 	./tests/lite.sh tix
 test-mix:
 	./tests/lite.sh mix
+test-uix:
+	./tests/lite.sh uix
 # hooks installs git commit's guard (tests/guard.sh, a pre-commit hook),
 # which reports the files left out of a commit in the directories it
 # touches. Run it once per clone.
@@ -493,7 +496,7 @@ PHONY = all host stage0 tix mix host-install website website-mini website-mini-j
   build-docker-ocaml5 build-docker-test-all test-vs-ocaml ix ix-arm \
   kernels-ix test-ix test-ix-fixpoint test-ix-arm test-ix-fixpoint-arm \
   test-ix-kernels self self-quick self-tix self-quick-tix self-mix \
-  self-quick-mix test-all test-lite test-tix test-mix hooks test-long \
+  self-quick-mix test-all test-lite test-tix test-mix test-uix hooks test-long \
   test-speed test-vs-github visual visual-all run run-window
 # Any other target given is the top mkfile's (make libs, make
 # lib_core.dir, make install: all, above), a rule for each, not

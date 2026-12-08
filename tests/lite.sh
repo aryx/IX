@@ -33,7 +33,7 @@
 # failure: mini-xv6 without xv6's disk image (~/xv6), the arm64
 # programs that mini-ml makes on a machine that does not run them
 # (neither arm64 nor with qemu-aarch64 registered, binfmt_misc).
-# usage: tests/lite.sh [mix] [tix]    (none: all; shared always)
+# usage: tests/lite.sh [mix] [tix] [uix]    (none: all; shared always)
 
 # (in braces, read whole before it runs: bash reads a script as it goes,
 # and a session editing this file would change a run under way)
@@ -78,10 +78,11 @@ for a in "$@"; do
   case $a in
     mix|m-ix) want_groups+="m-ix ";;
     tix|t-ix) want_groups+="t-ix ";;
-    *) echo "usage: tests/lite.sh [mix] [tix]"; exit 2;;
+    uix|u-ix) want_groups+="u-ix ";;
+    *) echo "usage: tests/lite.sh [mix] [tix] [uix]"; exit 2;;
   esac
 done
-[ "$want_groups" = " " ] && want_groups=" m-ix t-ix "
+[ "$want_groups" = " " ] && want_groups=" m-ix t-ix u-ix "
 G=shared
 group() { G=$1; }
 wanted() { [ $G = shared ] || [[ "$want_groups" == *" $G "* ]]; }
@@ -287,6 +288,13 @@ END
     { echo "tiny-kernel: ping.o not the host's"; return 1; }
 }
 job -after-tix "t-ix built in tiny-kernel: cc, as, ml, lk, a part" tiny_self
+
+# u-IX (micro/): its corpus, its trial, and later its compiler and machine
+group u-ix
+family "u-IX" test
+job "u-IX's corpus: each program OCaml's, its output the recorded one" micro/tests/corpus.sh ocaml
+job "u-IX's corpus and trial in tiny-ml's language too (compiled; the trial run under tiny-cpu)" sh_ "micro/tests/corpus.sh tiny-ml && micro/trial/tiny_ml_check.sh"
+job "u-IX's trial: the collector, the disk's cache, the commands" _build/default/micro/trial/Trial_test.exe
 
 group m-ix
 family "each program's unit tests"
@@ -696,7 +704,7 @@ word() {
   local w; w=$(printf '%-4s' $1)
   case $1 in ok) paint 32 "$w";; FAIL) paint '1;31' "$w";; *) paint 33 "$w";; esac
 }
-gtag() { case $1 in shared) paint 90 "$(tag $1)";; t-ix) paint '1;36' "$(tag $1)";; *) paint '1;35' "$(tag $1)";; esac; }
+gtag() { case $1 in shared) paint 90 "$(tag $1)";; t-ix) paint '1;36' "$(tag $1)";; u-ix) paint '1;33' "$(tag $1)";; *) paint '1;35' "$(tag $1)";; esac; }
 # a family's name in its kind's color; a time in its budget's (green
 # within half, yellow within, red past: $2, a job's 60 s, the whole's 120)
 kpaint() {
@@ -776,7 +784,7 @@ tree() {
   nw=$(( 30 + c - 80 )); [ $nw -gt $maxname ] && nw=$maxname
   lw=$(( 14 + c - 80 - (nw - 30) ))
   t=$(now)
-  for g in shared t-ix m-ix; do
+  for g in shared t-ix u-ix m-ix; do
     nskip=0
     for x in "${skips[@]}"; do [[ "$x" == "[$g]"* ]] && nskip=$((nskip + 1)); done
     [ -n "${g_jobs[$g]}" ] || [ $nskip != 0 ] || continue

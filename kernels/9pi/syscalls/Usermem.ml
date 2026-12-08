@@ -9,9 +9,16 @@ open Errors
 let errmax = 128
 let maxpath = 1024
 
+(* a process's bytes at an address validaddr made (Fault.uaddr#) *)
+let read_at (p : proc) (a : Fault.uaddr) n =
+  match Mmu.read p.pgdir (Fault.address a) n with
+  | Some s -> s
+  | None -> raise (Error ebadarg)
+let write_at (p : proc) (a : Fault.uaddr) s =
+  if not (Mmu.copyout p.pgdir (Fault.address a) s) then raise (Error ebadarg)
+
 let user_read (caps : < Kcap.user; .. >) (p : proc) addr n =
-  Fault.validaddr caps p addr n;
-  match Mmu.read p.pgdir addr n with Some s -> s | None -> raise (Error ebadarg)
+  read_at p (Fault.validaddr caps p addr n) n
 
 (* a page at a time, each faulted in when reached: max may be the
  * stack's 256 KB (exec's arguments), and only the pages up to the NUL
@@ -32,8 +39,7 @@ let user_string (caps : < Kcap.user; .. >) (p : proc) addr max =
 (* (a text refused: its pages are read only, and copyout writes only a
  * page the user may write) *)
 let user_write (caps : < Kcap.user; .. >) (p : proc) addr s =
-  Fault.validaddr caps p addr (String.length s);
-  if not (Mmu.copyout p.pgdir addr s) then raise (Error ebadarg)
+  write_at p (Fault.validaddr caps p addr (String.length s)) s
 
 (* another process's memory, for its debugger (/proc/n/mem): its pages
  * made where they are not yet, read and written by their physical

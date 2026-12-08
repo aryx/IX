@@ -266,7 +266,10 @@ let fault caps (p : proc) va =
  * the call may only read it: the kernel then writes a user's page
  * through its physical address, and a semaphore's address is its
  * page's) *)
-let validaddr caps (p : proc) addr len =
+type uaddr = int
+let address (a : uaddr) : int = a
+
+let validaddr caps (p : proc) addr len : uaddr =
   let owned = ref false in
   let rec go pg =
     if pg < addr + len then begin
@@ -282,7 +285,8 @@ let validaddr caps (p : proc) addr len =
       go (pg + pgsize)
     end in
   if len > 0 then go (addr land lnot (pgsize - 1));
-  if !owned then Machine.mmu_switch p.pgdir
+  if !owned then Machine.mmu_switch p.pgdir;
+  addr
 
 let page caps pgdir s va = fill caps pgdir s (va land lnot (pgsize - 1))
 

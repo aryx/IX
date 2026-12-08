@@ -107,8 +107,14 @@ val fault : < Kcap.user; .. > -> proc -> int -> bool
 
 (* [validaddr p addr len] makes the pages of [addr, addr+len) that are
  * in a segment mapped, and the process's own (none of them is left
- * shared since a fork) *)
-val validaddr : < Kcap.user; .. > -> proc -> int -> int -> unit
+ * shared since a fork). It returns the address as a [uaddr], the one
+ * way to make one: Usermem reads and writes a process's memory at a
+ * [uaddr] only, so a user's number not faulted in first is a type
+ * error (plan_kernel_caps.md, C5; Linux's __user, which sparse checks).
+ * [address] gives the number back, for Mmu. *)
+type uaddr
+val validaddr : < Kcap.user; .. > -> proc -> int -> int -> uaddr
+val address : uaddr -> int
 
 (* [page pgdir s va] makes a page of s (zeroed) and maps it in the
  * table pgdir (exec does it to write the arguments in its new space) *)

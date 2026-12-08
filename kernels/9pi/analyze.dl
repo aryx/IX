@@ -18,3 +18,31 @@ may_reach_phys('Screen'). may_reach_phys('Arch'). may_reach_phys('Usbhost').
 rule_broken(F, 'Machine.Phys outside Kphys and lib_machine') :-
   external_arg(_, F, P, 1, _), raw_address(P, 1),
   closure(F, U, _), not may_reach_phys(U).
+
+% A process's memory read or written by a user's address (C5): Mmu's
+% accessors of it are Usermem's, at a Fault.uaddr# that validaddr made
+% (Usermem.read_at, write_at); Exec's and Sysproc's write the stack's
+% top, at an address the kernel computes. A call of them elsewhere
+% would take any number: the type cannot stop it, Mmu being
+% lib_machine's, of ints.
+user_memory('Mmu.read'). user_memory('Mmu.read_prefix').
+user_memory('Mmu.read_string'). user_memory('Mmu.write').
+user_memory('Mmu.copyout').
+may_reach_user('Usermem'). may_reach_user('Exec'). may_reach_user('Sysproc').
+may_reach_user('Mmu').
+% (a function's curried stages, Mmu.read'' too; not named stage_of,
+% pairs.dl's: a program's rules share the analyses' names)
+user_stage(F, F) :- user_memory(F).
+user_stage(G, F) :- user_stage(H, F), inner(G, H).
+rule_broken(F, 'a process\'s memory by Mmu outside Usermem') :-
+  target(I, G), user_stage(G, _), in_function(I, F),
+  closure(F, U, _), not may_reach_user(U).
+
+% The checks of C7: all the caps are made by Main's call of Kcap.main
+% (a second call fails at run time; a first one elsewhere is this). A
+% raw external declared again elsewhere needs no rule of its own: the
+% one above is of the C primitive's calls, whoever declares it.
+makes_caps('Main').
+rule_broken(F, 'Kcap.main outside Main') :-
+  target(I, 'Kcap.main'), in_function(I, F),
+  closure(F, U, _), not makes_caps(U).

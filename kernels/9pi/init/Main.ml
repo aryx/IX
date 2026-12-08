@@ -165,7 +165,9 @@ let process_start caps (_ : int) =
      | None -> ());
     if p.pid = 1 then begin
       (* initcode's startboot *)
-      let cons m = ignore (Kchan.fdalloc p (Kchan.open_ (Kchan.namec p "#c/cons") (Kchan.mode_of_int m))) in
+      let cons m =
+        let c = Kchan.namec p "#c/cons" in
+        ignore (Kchan.fdalloc p (Kchan.kernel_open c (Kchan.mode_of_int m))) in
       cons 0; cons 1; cons 1;
       let bind n o f = Kchan.bind p.pgrp (Kchan.clone (Kchan.namec p n)) (Kchan.namec_nomount p o) f in
       bind "#c" "/dev" Kchan.mafter;

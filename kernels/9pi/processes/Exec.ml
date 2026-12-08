@@ -41,7 +41,8 @@ let shargs s =
  * path, then the caller's arguments but argv[0]) *)
 let rec resolve p path args indir =
   let c = Kchan.namec p path in
-  let c = Kchan.named path (fun () -> Kchan.open_ c (Kchan.mode_of_int 3)) in
+  let c =
+    Kchan.named path (fun () -> Kchan.kernel_open c (Kchan.mode_of_int 3)) in
   let hdr = (Dev.find c.dev).Dev.read c hdr_size 0 in
   if String.length hdr < 2 then raise (Error ebadexec)
   else if String.length hdr = hdr_size && be32 hdr 0 = aout_magic then c, hdr, args

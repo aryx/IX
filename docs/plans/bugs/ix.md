@@ -1145,3 +1145,24 @@ io.c is what was checked.
 Not fixed (the analyses' work does not fix what they find): the fix is
 flush_chan raising Sys_error on a short write, then [@@raise Sys_error]
 on flush, the outputs and close_out, so -exn sees it.
+
+## mini-analyze -bugs: mini-9pi's user values lost after its caps (2026-12-08, fixed)
+
+C2 of plan_kernel_caps.md (6b154225) gave Systab.call a first
+parameter, the caps: `call caps p c a words`. kernels/9pi/kernel.dl
+named the system call's words, where K2's user values start, as
+Systab.call's third stage (`user_array('Systab.call\'\'')`), which was
+`a` and became `c`. Nothing said so: -bugs runs in test-long, and its
+user checks simply found no user value. Two reports of
+analyzers/datalog/tests/bugs_ix.txt went silent, Fault's validaddr's
+"overflow: in go, addr + len compared, both the user's".
+
+Found while adding C5's rules: mini-9pi's -bugs reports, line numbers
+aside, against bugs_ix.txt's. Reproduce: 6b154225's kernel.dl and the
+kernel built (mini-mk O=5 B=dir in kernels/9pi), mini-analyze -bugs on
+its manifest: no overflow line.
+
+Fixed: user_array names the fourth stage. A name of a curried stage
+in a table moves with each parameter added before it; a check that a
+table's names exist (each user_array a function of the facts) would
+have said it.

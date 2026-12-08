@@ -10,8 +10,10 @@ open Usermem
 (* the waiters' channel: the int's physical address *)
 let sem_pa caps (p : proc) addr =
   if addr land 3 <> 0 then raise (Error ebadarg);
-  Fault.validaddr caps p addr 4;
-  match Mmu.lookup p.pgdir addr with Some pg -> pg.Page.pa + (addr land 0xfff) | None -> raise (Error ebadarg)
+  let a = Fault.address (Fault.validaddr caps p addr 4) in
+  match Mmu.lookup p.pgdir a with
+  | Some pg -> pg.Page.pa + (a land 0xfff)
+  | None -> raise (Error ebadarg)
 
 let sem_get caps p addr = Machine.get_le32 (user_read caps p addr 4) 0
 let sem_set caps p addr v = user_write caps p addr (Machine.le32 v)

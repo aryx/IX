@@ -202,7 +202,7 @@ let sysalarm (p : proc) ms =
   old
 
 let sysnotify (caps : < Kcap.user; .. >) (p : proc) f =
-  if f <> 0 then Fault.validaddr caps p f 4; p.notify <- f; 0
+  if f <> 0 then ignore (Fault.validaddr caps p f 4); p.notify <- f; 0
 
 let ncont = 0 and ndflt = 1 and nsave = 2 and nrstr = 3
 

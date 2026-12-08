@@ -12,7 +12,7 @@ let bit16sz = 2
 let sysopen (p : proc) name m =
   let mode = Kchan.mode_of_int m in
   let c = Kchan.namec p name in
-  let c = Kchan.named name (fun () -> Kchan.permitted c mode; Kchan.open_ c mode) in
+  let c = Kchan.named name (fun () -> Kchan.open_ (Kchan.permitted c mode)) in
   try Kchan.fdalloc p c with e -> Kchan.close c; raise e
 
 let syscreate (p : proc) name m perm =
@@ -121,8 +121,8 @@ let syspipe (caps : < Kcap.user; .. >) (p : proc) addr =
   let d = Kchan.namec p "#|" in
   let dev = Dev.find d.dev in
   let end_ name = let c = Kchan.clone d in c.qid <- dev.Dev.walk d c name; c.cname <- "#|/" ^ name; c in
-  let c0 = Kchan.open_ (end_ "data") (Kchan.mode_of_int 2) in
-  let c1 = Kchan.open_ (end_ "data1") (Kchan.mode_of_int 2) in
+  let c0 = Kchan.kernel_open (end_ "data") (Kchan.mode_of_int 2) in
+  let c1 = Kchan.kernel_open (end_ "data1") (Kchan.mode_of_int 2) in
   let fd0 = Kchan.fdalloc p c0 in
   let fd1 = try Kchan.fdalloc p c1 with e -> p.fgrp.fds.(fd0) <- None; Kchan.close c0; Kchan.close c1; raise e in
   user_write caps p addr (Machine.le32 fd0 ^ Machine.le32 fd1);

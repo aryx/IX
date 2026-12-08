@@ -121,14 +121,22 @@ val named : string -> (unit -> 'a) -> 'a
  * opened and truncated (Error eexist with OEXCL). *)
 val create : proc -> string -> mode -> int -> chan
 
-(* [open_] opens a channel by its device (the result may be another
- * channel); [incref] adds one holder; [close] removes one (the device
- * closes the channel at the last) *)
-val open_ : chan -> mode -> chan
+(* [permitted c m]: a user's open asked of the file's permissions
+ * (Dev.perm_check()), eperm if they refuse it: sysopen, create. What it
+ * returns is the one way to [open_], so a user's open without the
+ * check is a type error (plan_kernel_caps.md, C5: K3's analysis the
+ * compiler's) *)
+type opening
+val permitted : chan -> mode -> opening
 
-(* a user's open asked of the file's permissions (Dev.perm_check()),
- * eperm if they refuse it: sysopen, create; not the kernel's own opens *)
-val permitted : chan -> mode -> unit
+(* [open_] opens what was permitted, by its device (the result may be
+ * another channel); [kernel_open] the kernel's own opens, asked of no
+ * permission: a pipe's two ends, the boot's console, a program's text
+ * (Exec: Plan 9 asks for the execute permission there, not yet here,
+ * -bugs's unguarded report); [incref] adds one holder; [close] removes
+ * one (the device closes the channel at the last) *)
+val open_ : opening -> chan
+val kernel_open : chan -> mode -> chan
 val incref : chan -> unit
 val close : chan -> unit
 

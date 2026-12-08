@@ -34,7 +34,7 @@ trusted is a core that can be named and counted: today 21 of mini-9pi's
 67 modules hold some raw power, and 10 may write any byte of the
 machine.**
 
-**Status: C0, C1, C8 and C2 done; C3 to C7 not started. C0 and C1
+**Status: C0, C1, C8, C2, C5 and C7 done; C3, C4 and C6 not started. C0 and C1
 (2026-12-07): the survey (`scripts/stats/kernel_powers.sh`), and OCaml
 typechecks mini-9pi in make test (`kernels/9pi/checked/`); tiny-kernel
 had it already. C8, tiny-kernel's caps, the author's choice before
@@ -48,7 +48,9 @@ nothing planned. C2 (2026-12-08, the author: "let's use Kcap in mini-9pi
 while it's fresh", by region as C8): seven caps by what is reached
 (user, fs, screen, sound, disk, usb, image), Kphys the one module that
 calls Machine.Phys, kernels/9pi/analyze.dl refusing another; see C2.
-Next, if wanted: C5 and C7, types mostly; C3, C4 and C6 change more.**
+C5 and C7 (2026-12-08): Fault.uaddr, Kchan.opening (K3's check a
+type), rules for Mmu's user accessors and Kcap.main; -caps on Kcap not
+done. Next, if wanted: C3, C4 and C6, which change more.**
 
 
 ## Why a kernel, and why it is easier than it looks
@@ -262,7 +264,32 @@ within it. Usbdwc, Emmc, Devaudio and Rng each hold their own window,
 and cannot reach the others' registers (the USB driver cannot write the
 SD card's). `io_probe`, `board_*` stay the boot's.
 
-### C5. A user's address, a type
+### C5. A user's address, a type (done for mini-9pi)
+
+mini-9pi's, done (2026-12-08, the author: "Let's do C5 and C7 mostly
+types things"). Less than tiny-kernel's to win: every read and write
+of a process's memory was Usermem's already, which faults the pages in
+itself. What the types say now:
+
+- **`Fault.uaddr`**, abstract, made by `Fault.validaddr` alone (it
+  returns the address it faulted in); Usermem's `read_at` and
+  `write_at`, the only calls of Mmu.read and Mmu.copyout, take one.
+  `Fault.address` gives the int back, for Mmu (lib_machine's, of ints).
+  Syssema's semaphore address is the one validaddr returned.
+- **K3, a type**: `Kchan.permitted` returns a `Kchan.opening`, the one
+  argument of `Kchan.open_`: a user's open without the check does not
+  compile. The kernel's own opens are `Kchan.kernel_open`, by name: a
+  pipe's two ends (Sysfile), the boot's console (Main), a program's
+  text (Exec, which Plan 9 checks for execute permission: -bugs's
+  `unguarded` report, recorded, says it of kernel_open now).
+- **What a type cannot stop**, a rule (`kernels/9pi/analyze.dl`): a
+  call of Mmu's accessors of a process's memory (read, read_prefix,
+  read_string, write, copyout) outside Usermem, Exec and Sysproc (the
+  last two write the stack's top, at an address the kernel computes).
+- Behaviour unchanged: no new check at run time.
+
+Below, the plan as it was written, and tiny-kernel's.
+
 
 `Uaddr.t`, made only by `Fault.validaddr` and Usermem's checks, taken
 by Usermem's reads and writes: an abstract type, which mini-ml checks
@@ -300,7 +327,21 @@ the table, and the disk driver needs no such power. The switch
 (`swtch`, `mmu_switch`, `proc_*`, trap frames) to Proc, Kproc, Fault
 and Exec only.
 
-### C7. The checks
+### C7. The checks (done for mini-9pi, but -caps)
+
+Done (2026-12-08), in `kernels/9pi/analyze.dl`, each checked by a call
+put in Devroot for a run:
+- `Kcap.main` called outside Main: "rule: Devroot.init, Kcap.main
+  outside Main" (a second call fails at run time already).
+- A raw external declared outside Machine: no rule of its own, C2's
+  is of the C primitive's calls, whoever declares the external.
+- Not done: -caps on the kernel's caps. capabilities.dl's "may not
+  need" asks what a function reaches, by a table of what each system
+  call requires; a Kcap would need its own (an area's use requires its
+  cap): analyzer work, not types.
+
+The plan as it was written:
+
 
 - **Who calls `Kcap.main`**: Main alone; and a raw external named by
   Machine.ml alone. A make test line, as xix checks its Semgrep rule

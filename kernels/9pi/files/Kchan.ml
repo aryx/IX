@@ -169,7 +169,7 @@ let namec_nomount p path = walk p path true
 
 (* a channel the device gives back (#d's, #s's) is already open: kept
  * as it is *)
-let open_ c m =
+let kernel_open c m =
   let nc = (Dev.find c.dev).Dev.open_ c m in
   if nc == c then begin
     c.opened <- Some m;
@@ -181,8 +181,14 @@ let open_ c m =
 (* a user's open: the file's permissions first (Dev.perm_check()),
  * where the kernel's own opens (a pipe's ends, a program's text) are
  * not asked *)
-let permitted c m =
-  match Dev.perm_of c with Some perm -> Dev.perm_check perm m | None -> ()
+type opening = chan * mode
+let permitted c m : opening =
+  (match Dev.perm_of c with
+   | Some perm -> Dev.perm_check perm m
+   | None -> ());
+  c, m
+
+let open_ ((c, m) : opening) = kernel_open c m
 
 let incref c = c.cref <- c.cref + 1
 
@@ -207,7 +213,7 @@ let rec create (p : proc) path m perm =
   match exists with
   | Some c ->
       let m = { m with trunc = true } in
-      named path (fun () -> permitted c m; open_ c m)
+      named path (fun () -> open_ (permitted c m))
   | None -> named path (fun () -> create_new p path m perm)
 
 and create_new p path m perm =
@@ -224,7 +230,7 @@ and create_new p path m perm =
       (* (a name made in a directory, a write of it: the one created in,
        * not a mount point's, whose stat is its parent device's: /env's
        * the root's 0555) *)
-      permitted target { m with access = Owrite; trunc = false };
+      ignore (permitted target { m with access = Owrite; trunc = false });
       (Dev.find target.dev).Dev.create target name m perm;
       target.cname <- join d.cname name;
       target.opened <- Some m;

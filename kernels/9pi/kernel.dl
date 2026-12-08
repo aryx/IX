@@ -3,8 +3,9 @@
 % the names of this kernel's functions that the rules ask about.
 
 % a system call's five words, read from the user's stack
-% (Systab.call p c a words: its third stage's a)
-user_array('Systab.call\'\'').
+% (Systab.call caps p c a words: its fourth stage's a; the third before
+% the caps, C2 of plan_kernel_caps.md)
+user_array('Systab.call\'\'\'').
 
 % the machine's memory, by physical address (Machine.Phys's externals)
 raw_address('phys_get8', 1).
@@ -24,8 +25,12 @@ raw_address('phys_sync', 1).
 % the system calls (K3): Systab.call's stages, Syscall's dispatch
 syscall_entry('Systab.call').
 
-% a channel opened for a user after its permissions' check (70eac651)
-guards('Kchan.open_', 'Kchan.permitted').
+% a channel opened for a user after its permissions' check (70eac651):
+% Kchan.open_ takes what Kchan.permitted returns (a type since C5 of
+% plan_kernel_caps.md), so the action left to watch is kernel_open, the
+% kernel's own, which asks nothing; open_ itself calls it
+guards('Kchan.kernel_open', 'Kchan.permitted').
+kernel_own('Kchan.open_').
 
 % the kernel's own opens: a pipe's two ends, made by it
 kernel_own('Sysfile.syspipe').

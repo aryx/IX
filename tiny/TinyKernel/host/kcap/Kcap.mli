@@ -1,5 +1,5 @@
 (* tiny-kernel's capabilities, as OCaml checks them (as xix's caps
- * library is Cap's for ix's programs; docs/plans/plan_kernel_caps.md's
+ * library is Cap's for ix's programs; docs/plans/done/plan_kernel_caps.md's
  * C8). A function of the kernel says in its first parameter's type
  * what it may reach, < Kcap.switch; .. >, and OCaml checks it in
  * dune's build (../dune's tiny_kernel_checked). tiny-ml and mini-ml

@@ -2,7 +2,7 @@
 # Claude Code
 # Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
 #
-# The numbers behind docs/plans/plan_kernel_caps.md: for each power of
+# The numbers behind docs/plans/done/plan_kernel_caps.md: for each power of
 # the machine a kernel's module may use (physical memory, a device's
 # registers, the pages, the processes...), how many of mini-9pi's
 # modules use it, by how many calls, and which; tiny-kernel's the same

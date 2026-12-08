@@ -1,4 +1,4 @@
-(* mini-9pi's capabilities (docs/plans/plan_kernel_caps.md), as xix's
+(* mini-9pi's capabilities (docs/plans/done/plan_kernel_caps.md), as xix's
  * Cap for a program: a function says in its first parameter's type
  * which of the kernel's powers it may use, < Kcap.user; .. >, and only
  * [main], which Main calls, makes the object of them all; Main hands

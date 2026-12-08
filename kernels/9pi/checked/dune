@@ -2,7 +2,7 @@
 ; and no program here links it (its externals are the C runtime's,
 ; lib_machine's), but OCaml types it, and its warnings are errors, as
 ; tiny-kernel's (tiny/TinyKernel/dune). Kcap's types are checked here
-; (docs/plans/plan_kernel_caps.md). The units the two arches share; Arch
+; (docs/plans/done/plan_kernel_caps.md). The units the two arches share; Arch
 ; (pi1, pi4) and Ureg (arm, arm64) virtual, each arch's in arm/ and
 ; arm64/, the mkfile's choice of files.
 (copy_files# (files ../buses/*.{ml,mli}))

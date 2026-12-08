@@ -34,8 +34,13 @@ trusted is a core that can be named and counted: today 21 of mini-9pi's
 67 modules hold some raw power, and 10 may write any byte of the
 machine.**
 
-**Status: C0 to C8 done for mini-9pi (C3 but a process's pages, C7
-but -caps). C0 and C1
+**Status: done (2026-12-09, the author: "let's move the plan to done/").
+C0 to C8 done for mini-9pi and tiny-kernel. Left, if wanted: a
+process's own pages as Kpage handles in mini-9pi (Fault's segments
+hold addresses; C3's scope chosen), -caps on the kernels' caps (C7's
+last part, analyzer work), and tiny-kernel's addresses checked within
+their area on tiny-machine (13% to 17% more instructions; on the host
+only). C0 and C1
 (2026-12-07): the survey (`scripts/stats/kernel_powers.sh`), and OCaml
 typechecks mini-9pi in make test (`kernels/9pi/checked/`); tiny-kernel
 had it already. C8, tiny-kernel's caps, the author's choice before

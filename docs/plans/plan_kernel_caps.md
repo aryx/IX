@@ -34,11 +34,17 @@ trusted is a core that can be named and counted: today 21 of mini-9pi's
 67 modules hold some raw power, and 10 may write any byte of the
 machine.**
 
-**Status: C0 and C1 done (2026-12-07): the survey
-(`scripts/stats/kernel_powers.sh`), and OCaml typechecks mini-9pi in
-make test (`kernels/9pi/checked/`); tiny-kernel had it already. C8,
-tiny-kernel's caps (the author's choice): switch, device and user
-done; kernel next, then C2.**
+**Status: C0, C1 and C8 done; C2 next. C0 and C1 (2026-12-07): the
+survey (`scripts/stats/kernel_powers.sh`), and OCaml typechecks
+mini-9pi in make test (`kernels/9pi/checked/`); tiny-kernel had it
+already. C8, tiny-kernel's caps, the author's choice before mini-9pi
+(2026-12-08): a cap per power, tokens that tiny-ml erases (switch, a
+device each, user, trapframes, fs, screen, sound); a device's and a
+memory area's type say their cap; analyze.dl refuses an external of raw
+memory outside KRaw and KMachine; every access checks its area's
+bounds, a few loops once per range (analyze.dl lists them), the kernel
+still 2.7% to 16.6% faster than before (KFS by blocks). Left of C8:
+nothing planned. Next, C2: Kcap on mini-9pi.**
 
 ## Why a kernel, and why it is easier than it looks
 
@@ -261,7 +267,7 @@ and Exec only.
 - **The survey's numbers** in this plan, at each step: the trusted core
   as a list of modules.
 
-### C8. tiny-kernel
+### C8. tiny-kernel (done)
 
 (Its C1 is done: `tiny/TinyKernel/dune`'s `tiny_kernel_checked` has
 OCaml type its units, warnings errors, in make test's dune build.)
@@ -475,7 +481,7 @@ and with them analyze.dl's four reports. A cap and an area on every
 byte cost the kernel 7% to 9% more instructions (KernelSpeed_test.sh,
 now in make test); tiny-ml erases both since
 (tiny/docs/plans/done/plan_tiny_ml_erasure.md), back to HEAD's count.
-Left: the address checked within its area.
+Left: the address checked within its area (done, the three steps below).
 
 **The address within its area: on the host only, for now
 (2026-12-08).** An area became a value, its bounds, and each access

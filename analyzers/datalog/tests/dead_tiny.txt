@@ -2,7 +2,6 @@ tiny/TinyAssembler.ml:210: never matched: TinyLibMachine.place.Abs, built in Tin
 tiny/TinyAssembler.ml:217: never matched: TinyLibMachine.place.Pc, built in TinyAssembler.with_pc, no pattern tells it apart
 tiny/TinyKernel/host/KRaw.ml: dead global: KRaw.bounce_area, nothing live names it
 tiny/TinyKernel/host/KRaw.ml: dead global: KRaw.bounce_at, nothing live names it
-tiny/TinyKernel/host/KRaw.ml: dead global: KRaw.image_area, nothing live names it
 tiny/TinyKernel/host/KRaw.ml: dead global: KRaw.mailbox_area, nothing live names it
 tiny/TinyKernel/host/KRaw.ml: dead global: KRaw.mailbox_at, nothing live names it
 tiny/TinyKernel/host/KRaw.ml: dead global: KRaw.net_area, nothing live names it
@@ -14,10 +13,10 @@ tiny/TinyKernel/host/KRaw.ml: dead global: KRaw.trapframes_area, nothing live na
 tiny/TinyKernel/host/KRaw.ml: dead global: KRaw.trapframes_at, nothing live names it
 tiny/TinyKernel/host/KRaw.ml: dead global: KRaw.user_area, nothing live names it
 tiny/TinyKernel/host/KRaw.ml:100: dead: KRaw.zero_, in init but no call goes through the pointer
-tiny/TinyKernel/host/KRaw.ml:125: dead: KRaw.peek, nothing names it
-tiny/TinyKernel/host/KRaw.ml:126: dead: KRaw.poke, nothing names it
-tiny/TinyKernel/host/KRaw.ml:127: dead: KRaw.copy, nothing names it
-tiny/TinyKernel/host/KRaw.ml:128: dead: KRaw.zero, nothing names it
+tiny/TinyKernel/host/KRaw.ml:147: dead: KRaw.peek, nothing names it
+tiny/TinyKernel/host/KRaw.ml:148: dead: KRaw.poke, nothing names it
+tiny/TinyKernel/host/KRaw.ml:149: dead: KRaw.copy, nothing names it
+tiny/TinyKernel/host/KRaw.ml:151: dead: KRaw.zero, nothing names it
 tiny/TinyKernel/host/KRaw.ml:18: dead: KRaw.peek_, in init but no call goes through the pointer
 tiny/TinyKernel/host/KRaw.ml:21: dead: KRaw.poke_, in init but no call goes through the pointer
 tiny/TinyKernel/host/KRaw.ml:99: dead: KRaw.copy_, in init but no call goes through the pointer

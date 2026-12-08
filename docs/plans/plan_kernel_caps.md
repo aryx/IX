@@ -477,6 +477,27 @@ now in make test); tiny-ml erases both since
 (tiny/docs/plans/done/plan_tiny_ml_erasure.md), back to HEAD's count.
 Left: the address checked within its area.
 
+**The address within its area: on the host only, for now
+(2026-12-08).** An area became a value, its bounds, and each access
+checked them. On the host (host/KRaw.ml) it is free, and found two
+writes outside: KFS's test and tiny-mkfs put their files' bytes at
+1 MB in fs_area's name, the image's region (image_area now, the same
+cap). On tiny-machine, KernelSpeed_test.sh's three sessions ran:
+
+| the check | grep | pipes | tetris |
+|-----------|------|-------|--------|
+| in ML, a function (inside) and a wrapper per access | +90.0% | +66.2% | (broke) |
+| in C, kruntime.c's peekb... calling a function | +31.7% | +23.9% | +29.1% |
+| in C, written in each of the four | +16.4% | +13.1% | +17.1% |
+
+(tetris "broke": the sessions' events come at fixed instructions, and
+the window was not there yet when its clicks came.) Most of it is
+KFS's, which reads its blocks a byte at a time, each byte now passing
+its area and comparing twice. Not kept on tiny-machine; the prototype's
+choices, if taken again: the four byte and word accesses check in C
+(their names area_peekb..., KMachine's devices keeping peek...), the
+copies and rows in ML once per call.
+
 ## What it does not do
 
 - **How a part fails**: a driver may still raise, loop, take all the

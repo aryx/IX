@@ -99,19 +99,31 @@ let row_string_ a n = Bytes.sub_string mem a n
 let copy_ dst src n = Bytes.blit mem src mem dst n
 let zero_ a n = Bytes.fill mem a n '\000'
 
-(* the areas: TinyKernel/KRaw.ml's *)
-type 'c area = int
-let image_area : < Kcap.fs; .. > area = 0
-let font_area : < Kcap.screen; .. > area = 0
-let fs_area : < Kcap.fs; .. > area = 0xa00000
-let trapframes_area : < Kcap.trapframes; .. > area = 0xb40000
-let mailbox_area : < Kcap.switch; .. > area = 0xb41000
-let net_area : < Kcap.network; .. > area = 0xb50000
-let pages_area : < Kcap.user; .. > area = 0xb51000
-let bounce_area : < Kcap.user; .. > area = 0xb60000
-let ring_area : < Kcap.sound; .. > area = 0xc00000
-let screen_area : < Kcap.screen; .. > area = 0xd00000
-let user_area : < Kcap.user; .. > area = 0x2000000
+(* the areas and the accesses, checked: TinyKernel/KRaw.ml's *)
+type 'c area = { name : string; lo : int; hi : int }
+
+let image_area : < Kcap.fs; .. > area =
+  { name = "image"; lo = 0; hi = 0xa00000 }
+let font_area : < Kcap.screen; .. > area =
+  { name = "font"; lo = 0; hi = 0xa00000 }
+let fs_area : < Kcap.fs; .. > area =
+  { name = "fs"; lo = 0xa00000; hi = 0xb00000 }
+let trapframes_area : < Kcap.trapframes; .. > area =
+  { name = "trapframes"; lo = 0xb40000; hi = 0xb41000 }
+let mailbox_area : < Kcap.switch; .. > area =
+  { name = "mailbox"; lo = 0xb41000; hi = 0xb50000 }
+let net_area : < Kcap.network; .. > area =
+  { name = "net"; lo = 0xb50000; hi = 0xb51000 }
+let pages_area : < Kcap.user; .. > area =
+  { name = "pages"; lo = 0xb51000; hi = 0xb60000 }
+let bounce_area : < Kcap.user; .. > area =
+  { name = "bounce"; lo = 0xb60000; hi = 0xc00000 }
+let ring_area : < Kcap.sound; .. > area =
+  { name = "ring"; lo = 0xc00000; hi = 0xd00000 }
+let screen_area : < Kcap.screen; .. > area =
+  { name = "screen"; lo = 0xd00000; hi = 0x1000000 }
+let user_area : < Kcap.user; .. > area =
+  { name = "user"; lo = 0x2000000; hi = 0xfff0000 }
 let fs_at = 0xa00000
 let trapframes_at = 0xb40000
 let mailbox_at = 0xb41000
@@ -120,26 +132,46 @@ let pages_at = 0xb51000
 let bounce_at = 0xb60000
 let ring_at = 0xc00000
 
-let peekb (_ : 'c) (_ : 'c area) a = peekb_ a
-let pokeb (_ : 'c) (_ : 'c area) a v = pokeb_ a v
-let peek (_ : 'c) (_ : 'c area) a = peek_ a
-let poke (_ : 'c) (_ : 'c area) a v = poke_ a v
-let copy (_ : 'c) (_ : 'c area) dst (_ : 'c area) src n = copy_ dst src n
-let zero (_ : 'c) (_ : 'c area) a n = zero_ a n
-let row_copy (_ : 'c) (_ : 'c area) dst (_ : 'c area) src n =
-  row_copy_ dst src n
-let row_fill (_ : 'c) (_ : 'c area) dst colour n = row_fill_ dst colour n
-let row_mask (_ : 'c) (_ : 'c area) dst colour mask n =
-  row_mask_ dst colour mask n
-let row_mix (_ : 'c) (_ : 'c area) dst table mask n =
+(* n bytes at at inside a, or the kernel stops: a bug of the kernel's.
+ * hi - at, not at + n, which past 2^30 is negative in the kernel's
+ * 31-bit integers (KMemory's inside) *)
+let inside (a : 'c area) at n =
+  if not (at >= a.lo && n >= 0 && at <= a.hi && n <= a.hi - at) then
+    failwith ("KRaw: outside the " ^ a.name ^ " area: "
+              ^ string_of_int n ^ " bytes at " ^ string_of_int at)
+
+(* (A text's glyphs reach 16 rows of the image from dst, and of the font,
+ * 1024 wide, from font.) *)
+let peekb (_ : 'c) (a : 'c area) at = inside a at 1; peekb_ at
+let pokeb (_ : 'c) (a : 'c area) at v = inside a at 1; pokeb_ at v
+let peek (_ : 'c) (a : 'c area) at = inside a at 4; peek_ at
+let poke (_ : 'c) (a : 'c area) at v = inside a at 4; poke_ at v
+let copy (_ : 'c) (da : 'c area) dst (sa : 'c area) src n =
+  inside da dst n; inside sa src n; copy_ dst src n
+let zero (_ : 'c) (a : 'c area) at n = inside a at n; zero_ at n
+let row_copy (_ : 'c) (da : 'c area) dst (sa : 'c area) src n =
+  inside da dst n; inside sa src n; row_copy_ dst src n
+let row_fill (_ : 'c) (a : 'c area) dst colour n =
+  inside a dst n; row_fill_ dst colour n
+let row_mask (_ : 'c) (a : 'c area) dst colour mask n =
+  inside a dst n; inside a mask n; row_mask_ dst colour mask n
+let row_mix (_ : 'c) (a : 'c area) dst table mask n =
+  inside a dst n; inside a mask n; inside a table 1024;
   row_mix_ dst table mask n
-let glyphs (_ : 'c) (_ : 'c area) dst width colour font s n =
-  glyphs_ dst width colour font s n
-let glyphs_mixed (_ : 'c) (_ : 'c area) dst width table font s n =
+let glyphs_inside (a : 'c area) dst width font n =
+  inside a dst ((15 * width) + (8 * n));
+  inside a font ((15 * 1024) + (8 * 128))
+let glyphs (_ : 'c) (a : 'c area) dst width colour font s n =
+  glyphs_inside a dst width font n; glyphs_ dst width colour font s n
+let glyphs_mixed (_ : 'c) (a : 'c area) dst width table font s n =
+  glyphs_inside a dst width font n; inside a table 1024;
   glyphs_mixed_ dst width table font s n
-let mix_table (_ : 'c) (_ : 'c area) at ink palette = mix_table_ at ink palette
-let row_bytes (_ : 'c) (_ : 'c area) s off dst n = row_bytes_ s off dst n
-let row_string (_ : 'c) (_ : 'c area) a n = row_string_ a n
+let mix_table (_ : 'c) (a : 'c area) at ink palette =
+  inside a at 1024; inside a palette 768; mix_table_ at ink palette
+let row_bytes (_ : 'c) (a : 'c area) s off dst n =
+  inside a dst n; row_bytes_ s off dst n
+let row_string (_ : 'c) (a : 'c area) at n =
+  inside a at n; row_string_ at n
 
 (* the screen, w by h, as a PPM: the bytes tiny-machine -screen writes,
  * a byte's colour the machine's *)

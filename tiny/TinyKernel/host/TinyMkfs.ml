@@ -22,8 +22,9 @@ disk to the machine, where the kernel shows it at /, with the image's files.
 |}
 
 (* where a file's bytes are put in the machine's memory for the file
- * system to write them, a piece at a time (the file system's own
- * buffers are at 10 MB) *)
+ * system to write them, a piece at a time: in the image's area, which
+ * the kernel's file system writes from too (its own buffers, the fs
+ * area, are at 10 MB) *)
 let scratch = 0x100000
 let piece = 0x10000
 
@@ -78,7 +79,7 @@ let add kcaps fs (path : string) (contents : contents) : KFS.inode =
         if off < String.length s then begin
           let k = min piece (String.length s - off) in
           Bytes.blit_string s off KRaw.mem scratch k;
-          KFS.fs_write_at kcaps fs n off KRaw.fs_area scratch k;
+          KFS.fs_write_at kcaps fs n off KRaw.image_area scratch k;
           write s (off + k)
         end in
       (match contents with Bytes s -> write s 0 | _ -> ());

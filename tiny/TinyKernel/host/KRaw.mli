@@ -28,9 +28,15 @@
  *     0xd00000   screen_area      the images and the screen
  *    0x2000000   user_area        the processes' memory (Kcap.user)
  *
- * An address is still an int: an area says which region a function
- * means, not that the address is in it (a check of its bounds at each
- * access would make it so, at a cost not yet measured).
+ * An address is still an int. Here, on the host, every access checks
+ * that its bytes are inside the area, and fails otherwise (KFS's test
+ * and tiny-mkfs wrote their files' bytes in fs_area's name at 1 MB, in
+ * the image's region: they name image_area now). On tiny-machine an
+ * area says which region a function means, not that the address is in
+ * it: the same checks there, the bytes' in kruntime.c, cost the kernel
+ * 13% to 17% more instructions (KernelSpeed_test.sh, 2026-12-08;
+ * 24% to 32% with the check a function of C, 66% to 90% in ML),
+ * mostly KFS's, which reads its blocks a byte at a time.
  *
  * On tiny-machine an area is a type alone, as a cap is, and tiny-ml
  * erases both (plan_tiny_ml_erasure.md): the accesses below are the

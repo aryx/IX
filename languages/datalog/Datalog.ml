@@ -41,7 +41,12 @@ exception Error of string * string
 let create () : t =
   { symbols = Hashtbl.create 1021; terms = Array.make 256 P.nil; nsymbols = 0; relations = Hashtbl.create 61; rule_list = []; queries = []; sorted = [] }
 
-let ops : P.ops = P.default_ops ()
+(* Prolog's operators, and not, a keyword here: not path(X, Y) reads as
+ * \+ path(X, Y), Prolog's negation, which the rules may write too *)
+let ops : P.ops =
+  let ops = P.default_ops () in
+  P.add_op ops 900 P.Fy "not";
+  ops
 let text_of (t : P.term) : string = P.to_string ops ~quoted:true t
 
 let symbol (p : t) (t : P.term) : int =

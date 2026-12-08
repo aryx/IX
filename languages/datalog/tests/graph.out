@@ -1,3 +1,4 @@
+acyclic(d).
 apart(d,a).
 apart(d,b).
 apart(d,c).

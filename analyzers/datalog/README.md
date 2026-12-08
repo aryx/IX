@@ -22,7 +22,7 @@ Datalog each for what it is best at, and read by students.
 | `bugs/stack.dl` | ML's recursions the stack may not hold: a loop through a `try`, a frame a list's element (`-bugs`) |
 | `bugs/raises.dl` | an ML external's `[@@raise E]` against what its primitive's C raises: C's facts and ML's in one program (`-bugs`: an ML program's manifest gives its runtime's C; `tests/check.sh ix -bugs`) |
 | `bugs/swallowed.dl` | ML's errors of the system arriving at a `try` whose case answers a constant (`-bugs`, over `exceptions.dl`) |
-| a program's `analyze.dl` | its own rules, beside its units, not here: what its `rule_broken(Where, Why)` holds `-bugs` reports as `rule:` (`tiny/TinyKernel/analyze.dl`: no external of raw memory outside KRaw and KMachine; `analyzers/tests/bugs/own_rule/`). A `kernel.dl` there is loaded the same way, a table for `bugs/kernel.dl` |
+| a program's `analyze.dl` | its own rules, beside its units, not here: what its `rule_broken(Where, Why)` holds `-bugs` reports as `rule:` (`tiny/TinyKernel/analyze.dl`: no external of raw memory outside KRaw and KMachine; `analyzers/tests/bugs/own_rule/`). A `kernel.dl` there is loaded the same way, a table for `bugs/kernel.dl`. These files are a program's, for its author to write: their negation is `not`, the keyword, where the analyses' own rules here write Prolog's `\+` |
 | `dead.dl` | dead functions, globals, fields, constructors and statements, by `points_to/`'s call graph (`mini-analyze -dead`) |
 | `capabilities_types.dl` | OCaml's check of the capabilities again: a test of the analysis, and a teaching one |
 | `capabilities.dl` | whether ML's functions hold the capabilities they need, and no others (`mini-analyze -caps`) |

@@ -27,7 +27,7 @@ tuples that match, as facts, sorted. With no query, nothing is printed but by
 -all: every tuple of every relation that has a rule.
 A rule whose head is in its own body is no loop here, where it is one in
 Prolog: path above is found whole, by any order of its rules and its atoms.
-\+ p(...) (or not(p(...))) holds when no tuple matches; a relation is
+\+ p(...) (or not p(...)) holds when no tuple matches; a relation is
 computed whole before another negates it, and a negation through a recursion
 is refused. = \= < > =< >= compare two values (numbers, then atoms).
 -naive: every rule on every tuple each round (the definition; the default runs

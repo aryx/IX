@@ -25,4 +25,4 @@ may_declare_raw('KMachine.k_string'). may_declare_raw('KMachine.k_blit').
 may_declare_raw('KMachine.k_copy'). may_declare_raw('KMachine.k_zero').
 
 rule_broken(F, 'an external of raw memory outside KRaw and KMachine') :-
-  external_prim(F, P), raw_prim(P), \+ may_declare_raw(F).
+  external_prim(F, P), raw_prim(P), not may_declare_raw(F).

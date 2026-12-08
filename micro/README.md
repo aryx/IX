@@ -49,8 +49,12 @@ the work adds to it what it taught.
 
 ## Status
 
-Stage 1 started (2026-12-08): its trial is in `trial/`. The plan, with the
-budget per part, the stages and the author's decisions, is
+Stages 1 and 2 done, stage 3 half done (2026-12-08): the language
+(`docs/language.md`, its trial in `trial/`, its corpus in
+`tests/corpus/`), the machine (`machine/`, `docs/machine.md`), and the
+compiler without its type checker (`compiler/`, its library in
+`lib/`). The plan, with the budget per part, the stages and the
+author's decisions, is
 [`docs/plans/plan_micro_ix.md`](docs/plans/plan_micro_ix.md).
 
 ## Reading it, once it is written

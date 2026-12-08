@@ -194,15 +194,18 @@ and types, so that a program runs the same under OCaml:
   `print_int`, `print_newline`, `print_endline`, `string_of_int`,
   `int_of_string`, `exit`; the exceptions `Not_found`, `Failure`,
   `Invalid_argument`, `Exit`, `Division_by_zero`, `Match_failure`.
-- **List**, **String**, **Bytes**, **Array**, **Char**, **Buffer**:
+- **List**, **String**, **Bytes**, **Array**, **Char**, **Buffer**, **Hashtbl**:
   the functions the corpus and the compiler use, each documented in
   its `.mli`.
 
 A primitive of the machine is declared by `external`, as OCaml's
 library declares its own:
 
-    external string_length : string -> int = "string_length"
+    external ( + ) : int -> int -> int = "add"
 
 The compiler turns a call of it into the machine's instruction. OCaml
 type-checks such a file, which is how `micro/lib/` is checked on the
-host.
+host (`micro/lib/ocaml_check.sh`, without OCaml's own Stdlib); only
+the machine runs it. The names ending in `_` (`field_`, `byte_`) are
+the library's own access to any value, for String, Array and the
+others; a program does not use them.

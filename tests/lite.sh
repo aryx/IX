@@ -289,13 +289,14 @@ END
 }
 job -after-tix "t-ix built in tiny-kernel: cc, as, ml, lk, a part" tiny_self
 
-# u-IX (micro/): its corpus, its trial, and later its compiler and machine
+# u-IX (micro/): its corpus, its trial, its machine and its compiler
 group u-ix
 family "u-IX" test
 job "u-IX's corpus: each program OCaml's, its output the recorded one" micro/tests/corpus.sh ocaml
-job "u-IX's corpus and trial in tiny-ml's language too (compiled; the trial run under tiny-cpu)" sh_ "micro/tests/corpus.sh tiny-ml && micro/trial/tiny_ml_check.sh"
+job "u-IX's corpus, trial and micro-ml in tiny-ml's language too (compiled; the trial run under tiny-cpu)" sh_ "micro/tests/corpus.sh tiny-ml && micro/trial/tiny_ml_check.sh"
 job "u-IX's trial: the collector, the disk's cache, the commands" _build/default/micro/trial/Trial_test.exe
 job "micro-machine: programs written by hand in its text (calls, tail calls, exceptions, blocks)" micro/tests/machine.sh
+job "micro-ml: the corpus and the trial compiled to micro-machine, their outputs OCaml's; its library type-checked by OCaml" sh_ "micro/tests/corpus.sh micro && micro/trial/micro_ml_check.sh && micro/lib/ocaml_check.sh"
 
 group m-ix
 family "each program's unit tests"

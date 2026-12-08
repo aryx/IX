@@ -1,0 +1,7 @@
+; micro-ml, u-ML's compiler (micro/docs/language.md), for the host:
+; built by OCaml, its sources u-ML
+(executable
+ (name MicroML)
+ (public_name micro-ml)
+ (package ix)
+ (libraries micro_opcode))

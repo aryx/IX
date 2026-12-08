@@ -5,7 +5,8 @@
 # Stage 1's trial compiled by tiny-ml instead of OCaml: the files whole,
 # linked with tiny-ml's runtime (as tiny/tests/TinyML_test.sh does) and
 # run under tiny-cpu, a 32-bit machine whose ints have 31 bits. Prints
-# Trial_test's lines. The tools are ix's bin/ (dune build first).
+# Trial_test's lines. micro-ml's own modules too, u-ML as well, are
+# compiled (not run). The tools are ix's bin/ (dune build first).
 #   micro/trial/tiny_ml_check.sh
 set -e
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -33,6 +34,9 @@ T=$ROOT/micro/trial
 $TML -L $W/lib -o $W/trial.o $T/Mem.ml $T/Cap.ml $T/Device.ml $T/Heap.ml \
   $T/Disk.ml $T/Env.ml $T/Files.ml $T/Texts.ml $T/Viewers.ml $T/Edit.ml \
   $T/Trial_test.ml
+C=$ROOT/micro/compiler
+$TML -L $W/lib -o $W/compiler.o $ROOT/micro/machine/Opcode.ml $C/Lexer.ml \
+  $C/Tree.ml $C/Parser.ml $C/Compile.ml
 link_tm $W/trial $ROOT/tiny/runtime/c/start.s $ROOT/tiny/runtime/c/udivmod.s \
   $W/exit.s $W/trial.o $W/main.o $LIB_O
 timeout 120 $ROOT/bin/tiny-cpu -m 2 $W/trial

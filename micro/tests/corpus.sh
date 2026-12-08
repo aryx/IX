@@ -18,6 +18,8 @@
 #   micro/tests/corpus.sh micro fact lists
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 C=$ROOT/micro/tests/corpus
+ML=${ML:-$ROOT/_build/default/micro/compiler/MicroML.exe}
+MM=${MM:-$ROOT/_build/default/micro/machine/MicroMachine.exe}
 mode=${1:-ocaml}; shift
 W=$(mktemp -d)
 trap 'rm -rf $W' EXIT
@@ -48,8 +50,8 @@ run() {
       $ROOT/bin/tiny-ml -L $W/lib -o $W/$1.o $(files $1 | grep '\.ml$') &&
       cat $C/$1.out ;;
     micro)
-      $ROOT/bin/micro-ml -o $W/$1.img $(files $1 | grep '\.ml$') &&
-      timeout 60 $ROOT/bin/micro-machine $W/$1.img ;;
+      $ML -L $ROOT/micro/lib -o $W/$1.img $(files $1 | grep '\.ml$') &&
+      timeout 60 $MM -m 64 $W/$1.img ;;
     *) echo "usage: corpus.sh ocaml|tiny-ml|micro [program...]"; exit 2 ;;
   esac
 }

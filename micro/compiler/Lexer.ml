@@ -1,0 +1,199 @@
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * See Lexer.mli
+ *)
+
+type token =
+  | Int of int
+  | Char of int
+  | String of string
+  | Lid of string
+  | Uid of string
+  | Tvar of string
+  | Kw of string
+  | Eof
+
+type t = { tok : token; tline : int }
+
+exception Error of string * int * string
+
+let keywords : string list =
+  [ "let"; "rec"; "and"; "in"; "fun"; "function"; "match"; "with"; "try";
+    "if"; "then"; "else"; "type"; "of"; "exception"; "external"; "mutable";
+    "when"; "begin"; "end"; "while"; "do"; "done"; "for"; "to"; "downto";
+    "true"; "false"; "mod"; "land"; "lor"; "lxor"; "lsl"; "lsr"; "asr";
+    "val"; "open" ]
+
+(* The symbols of two characters, tried before those of one. *)
+let symbols2 : string list =
+  [ "->"; "::"; ":="; "<-"; "<="; ">="; "<>"; "=="; "!="; "&&"; "||"; "~-" ]
+
+let symbols1 : string = "()[]{},;:=<>+-*/^@!|._"
+
+let show (t : token) : string =
+  match t with
+  | Int n -> string_of_int n
+  | Char c -> "'" ^ String.make 1 (Char.chr c) ^ "'"
+  | String s -> "\"" ^ s ^ "\""
+  | Lid s -> s
+  | Uid s -> s
+  | Kw s -> s
+  | Tvar s -> "'" ^ s
+  | Eof -> "the end"
+
+let is_digit (c : char) : bool = c >= '0' && c <= '9'
+let is_lower (c : char) : bool = (c >= 'a' && c <= 'z') || c = '_'
+let is_upper (c : char) : bool = c >= 'A' && c <= 'Z'
+
+let is_ident (c : char) : bool =
+  is_lower c || is_upper c || is_digit c || c = '\''
+
+let hex (c : char) : int =
+  if is_digit c then Char.code c - 48
+  else if c >= 'a' && c <= 'f' then Char.code c - 87
+  else if c >= 'A' && c <= 'F' then Char.code c - 55
+  else -1
+
+(* The lexer's state: the text, where it is, its line. *)
+type state = {
+  file : string;
+  text : string;
+  mutable pos : int;
+  mutable line : int;
+}
+
+let error (st : state) (msg : string) : 'a =
+  raise (Error (st.file, st.line, msg))
+
+let peek (st : state) (k : int) : char =
+  if st.pos + k < String.length st.text then st.text.[st.pos + k] else '\000'
+
+let rec comment (st : state) (depth : int) : unit =
+  if st.pos >= String.length st.text then error st "a comment not closed";
+  let c = peek st 0 in
+  if c = '\n' then st.line <- st.line + 1;
+  if c = '(' && peek st 1 = '*' then begin
+    st.pos <- st.pos + 2;
+    comment st (depth + 1)
+  end
+  else if c = '*' && peek st 1 = ')' then begin
+    st.pos <- st.pos + 2;
+    if depth > 1 then comment st (depth - 1)
+  end
+  else begin
+    st.pos <- st.pos + 1;
+    comment st depth
+  end
+
+(* A char of a string or a char literal, its escapes read. *)
+let char_in (st : state) : int =
+  let c = peek st 0 in
+  st.pos <- st.pos + 1;
+  if c <> '\\' then Char.code c
+  else begin
+    let e = peek st 0 in
+    st.pos <- st.pos + 1;
+    match e with
+    | 'n' -> 10
+    | 't' -> 9
+    | 'r' -> 13
+    | '\\' | '"' | '\'' -> Char.code e
+    | _ when is_digit e && is_digit (peek st 0) && is_digit (peek st 1) ->
+        let n = ((Char.code e - 48) * 100) + ((Char.code (peek st 0) - 48) * 10)
+                + (Char.code (peek st 1) - 48) in
+        st.pos <- st.pos + 2;
+        n
+    | _ -> error st ("an unknown escape \\" ^ String.make 1 e)
+  end
+
+let string_lit (st : state) : token =
+  let b = Buffer.create 16 in
+  while peek st 0 <> '"' do
+    if st.pos >= String.length st.text then error st "a string not closed";
+    if peek st 0 = '\n' then st.line <- st.line + 1;
+    Buffer.add_char b (Char.chr (char_in st))
+  done;
+  st.pos <- st.pos + 1;
+  String (Buffer.contents b)
+
+let number (st : state) : token =
+  let start = st.pos in
+  let base = if peek st 0 = '0' && peek st 1 = 'x' then 16 else 10 in
+  if base = 16 then st.pos <- st.pos + 2;
+  let n = ref 0 in
+  while hex (peek st 0) >= 0 && hex (peek st 0) < base || peek st 0 = '_' do
+    if peek st 0 <> '_' then n := (!n * base) + hex (peek st 0);
+    st.pos <- st.pos + 1
+  done;
+  if st.pos = start then error st "a number expected";
+  Int !n
+
+let ident (st : state) : string =
+  let start = st.pos in
+  while is_ident (peek st 0) do st.pos <- st.pos + 1 done;
+  String.sub st.text start (st.pos - start)
+
+let symbol (st : state) : token =
+  let two =
+    String.sub st.text st.pos (min 2 (String.length st.text - st.pos))
+  in
+  if List.mem two symbols2 then begin
+    st.pos <- st.pos + 2;
+    Kw two
+  end
+  else if String.contains symbols1 (peek st 0) then begin
+    st.pos <- st.pos + 1;
+    Kw (String.make 1 (peek st (-1)))
+  end
+  else error st ("an unexpected character " ^ String.make 1 (peek st 0))
+
+(* The next token, the blanks and comments before it skipped. *)
+let rec next (st : state) : token =
+  let c = peek st 0 in
+  if st.pos >= String.length st.text then Eof
+  else if c = '\n' then begin
+    st.line <- st.line + 1;
+    st.pos <- st.pos + 1;
+    next st
+  end
+  else if c = ' ' || c = '\t' || c = '\r' then begin
+    st.pos <- st.pos + 1;
+    next st
+  end
+  else if c = '(' && peek st 1 = '*' then begin
+    st.pos <- st.pos + 2;
+    comment st 1;
+    next st
+  end
+  else if is_digit c then number st
+  else if c = '"' then begin
+    st.pos <- st.pos + 1;
+    string_lit st
+  end
+  else if c = '\'' && (peek st 2 = '\'' || peek st 1 = '\\') then begin
+    st.pos <- st.pos + 1;
+    let n = char_in st in
+    if peek st 0 <> '\'' then error st "a char not closed";
+    st.pos <- st.pos + 1;
+    Char n
+  end
+  else if c = '\'' then begin
+    st.pos <- st.pos + 1;
+    Tvar (ident st)
+  end
+  else if is_upper c then Uid (ident st)
+  else if is_lower c && not (c = '_' && not (is_ident (peek st 1))) then begin
+    let s = ident st in
+    if List.mem s keywords then Kw s else Lid s
+  end
+  else symbol st
+
+let tokens (file : string) (text : string) : t array =
+  let st = { file; text; pos = 0; line = 1 } in
+  let rec loop (acc : t list) : t list =
+    let tok = next st in
+    let t = { tok; tline = st.line } in
+    if tok = Eof then List.rev (t :: acc) else loop (t :: acc)
+  in
+  Array.of_list (loop [])

@@ -1,0 +1,168 @@
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * See Stdlib.mli
+ *)
+
+type 'a option = None | Some of 'a
+
+type 'a ref = { mutable contents : 'a }
+
+exception Not_found
+exception Failure of string
+exception Invalid_argument of string
+exception Exit
+exception Division_by_zero
+exception Match_failure of (string * int * int)
+
+(* The machine's instructions, by the names Compile knows. *)
+external ( + ) : int -> int -> int = "add"
+external ( - ) : int -> int -> int = "sub"
+external ( * ) : int -> int -> int = "mul"
+external ( ~- ) : int -> int = "neg"
+external ( land ) : int -> int -> int = "land"
+external ( lor ) : int -> int -> int = "lor"
+external ( lxor ) : int -> int -> int = "lxor"
+external ( lsl ) : int -> int -> int = "lsl"
+external ( lsr ) : int -> int -> int = "lsr"
+external ( asr ) : int -> int -> int = "asr"
+external ( == ) : 'a -> 'a -> bool = "eq"
+external ( != ) : 'a -> 'a -> bool = "ne"
+external not : bool -> bool = "not"
+external ( ! ) : 'a ref -> 'a = "field0"
+external ( := ) : 'a ref -> 'a -> unit = "setfield0"
+external ref : 'a -> 'a ref = "makeref"
+external raise : exn -> 'a = "raise"
+external ignore : 'a -> unit = "identity"
+(* For OCaml, which checks this library: micro-ml's parser makes them
+ * an if before any name is looked up. *)
+external ( && ) : bool -> bool -> bool = "%sequand"
+external ( || ) : bool -> bool -> bool = "%sequor"
+
+(* What the library alone uses: on ints as words, on blocks. *)
+external div_ : int -> int -> int = "div"
+external mod_ : int -> int -> int = "mod"
+external lt_ : 'a -> 'a -> bool = "lt"
+external is_int_ : 'a -> bool = "isint"
+external tag_ : 'a -> int = "tag"
+external size_ : 'a -> int = "size"
+external field_ : 'a -> int -> 'b = "getidx"
+external byte_ : string -> int -> int = "getbyte"
+external make_string_ : int -> string = "makestr"
+external set_byte_ : string -> int -> int -> unit = "setbyte"
+external io_ : int -> int -> int -> int -> int = "io"
+external magic_ : 'a -> 'b = "identity"
+
+let ( / ) (a : int) (b : int) : int =
+  if b == 0 then raise Division_by_zero else div_ a b
+
+let ( mod ) (a : int) (b : int) : int =
+  if b == 0 then raise Division_by_zero else mod_ a b
+
+let failwith (s : string) : 'a = raise (Failure s)
+let invalid_arg (s : string) : 'a = raise (Invalid_argument s)
+
+(*****************************************************************************)
+(* Comparisons *)
+(*****************************************************************************)
+
+let rec compare_bytes (a : string) (b : string) (i : int) : int =
+  let la = field_ a 0 and lb = field_ b 0 in
+  if i == la then (if i == lb then 0 else -1)
+  else if i == lb then 1
+  else if lt_ (byte_ a i) (byte_ b i) then -1
+  else if lt_ (byte_ b i) (byte_ a i) then 1
+  else compare_bytes a b (i + 1)
+
+(* OCaml's order: the ints first, by value; then the blocks, by tag,
+ * then by size, then field by field; strings by their bytes. *)
+let rec compare (a : 'a) (b : 'a) : int =
+  if a == b then 0
+  else if is_int_ a then (if is_int_ b then (if lt_ a b then -1 else 1) else -1)
+  else if is_int_ b then 1
+  else if tag_ a == 252 && tag_ b == 252 then
+    compare_bytes (magic_ a) (magic_ b) 0
+  else if tag_ a == 247 then invalid_arg "compare: functional value"
+  else if not (tag_ a == tag_ b) then (if lt_ (tag_ a) (tag_ b) then -1 else 1)
+  else if not (size_ a == size_ b) then
+    (if lt_ (size_ a) (size_ b) then -1 else 1)
+  else compare_fields a b 0
+
+and compare_fields (a : 'a) (b : 'a) (i : int) : int =
+  if i == size_ a then 0
+  else
+    let c = compare (field_ a i) (field_ b i) in
+    if c == 0 then compare_fields a b (i + 1) else c
+
+let ( = ) (a : 'a) (b : 'a) : bool = compare a b == 0
+let ( <> ) (a : 'a) (b : 'a) : bool = not (compare a b == 0)
+let ( < ) (a : 'a) (b : 'a) : bool = lt_ (compare a b) 0
+let ( > ) (a : 'a) (b : 'a) : bool = lt_ 0 (compare a b)
+let ( <= ) (a : 'a) (b : 'a) : bool = not (lt_ 0 (compare a b))
+let ( >= ) (a : 'a) (b : 'a) : bool = not (lt_ (compare a b) 0)
+let min (a : 'a) (b : 'a) : 'a = if a <= b then a else b
+let max (a : 'a) (b : 'a) : 'a = if a >= b then a else b
+let abs (n : int) : int = if lt_ n 0 then -n else n
+
+(*****************************************************************************)
+(* The rest *)
+(*****************************************************************************)
+
+let fst ((a, _) : 'a * 'b) : 'a = a
+let snd ((_, b) : 'a * 'b) : 'b = b
+let incr (r : int ref) : unit = r := !r + 1
+let decr (r : int ref) : unit = r := !r - 1
+
+let ( ^ ) (a : string) (b : string) : string =
+  let la = field_ a 0 and lb = field_ b 0 in
+  let s = make_string_ (la + lb) in
+  for i = 0 to la - 1 do set_byte_ s i (byte_ a i) done;
+  for i = 0 to lb - 1 do set_byte_ s (la + i) (byte_ b i) done;
+  s
+
+let rec ( @ ) (a : 'a list) (b : 'a list) : 'a list =
+  match a with [] -> b | x :: rest -> x :: (rest @ b)
+
+let string_of_int (n : int) : string =
+  let digits = make_string_ 12 in
+  let i = ref 12 and m = ref (abs n) in
+  if !m == 0 then begin
+    decr i;
+    set_byte_ digits !i 48
+  end;
+  while lt_ 0 !m do
+    decr i;
+    set_byte_ digits !i (48 + mod_ !m 10);
+    m := div_ !m 10
+  done;
+  if lt_ n 0 then begin
+    decr i;
+    set_byte_ digits !i 45
+  end;
+  let s = make_string_ (12 - !i) in
+  for k = 0 to 11 - !i do set_byte_ s k (byte_ digits (!i + k)) done;
+  s
+
+let int_of_string (s : string) : int =
+  let n = field_ s 0 in
+  let neg = lt_ 0 n && byte_ s 0 == 45 in
+  let start = if neg then 1 else 0 in
+  if start == n then failwith "int_of_string";
+  let v = ref 0 in
+  for i = start to n - 1 do
+    let c = byte_ s i in
+    if lt_ c 48 || lt_ 57 c then failwith "int_of_string";
+    v := (!v * 10) + c - 48
+  done;
+  if neg then - !v else !v
+
+let print_char (c : char) : unit = ignore (io_ 0 1 (magic_ c) 0)
+
+let print_string (s : string) : unit =
+  for i = 0 to field_ s 0 - 1 do ignore (io_ 0 1 (byte_ s i) 0) done
+
+let print_int (n : int) : unit = print_string (string_of_int n)
+let print_newline () : unit = print_char '\n'
+let print_endline (s : string) : unit = print_string s; print_newline ()
+
+let exit (n : int) : 'a = magic_ (io_ 0 0 n 0)

@@ -29,7 +29,7 @@ smaller than t-IX: **about 7,300 lines, comments included, or about
 5,100 lines of code**. It is written in **u-ML, a subset of OCaml**,
 so that whoever reads t-IX reads u-IX.
 
-**Status: stages 1 and 2 done** (2026-12-08). The author's decisions
+**Status: stages 1 and 2 done, stage 3 half done** (2026-12-08). The author's decisions
 are in "Decisions" at the end. `micro/README.md` and `micro/docs/layers.md`
 are written. Stage 1's trial is done (`micro/trial/`): it does not
 reopen the language, and its findings for stages 2 to 4 are in
@@ -37,7 +37,18 @@ reopen the language, and its findings for stages 2 to 4 are in
 is `micro/docs/language.md`, the corpus `micro/tests/corpus/`. Stage 2
 is done: `micro-machine` (`micro/docs/machine.md`) runs its tests,
 `micro/tests/machine.sh`, in 507 lines for a budget of 500 (the disk
-and the screen still to come). The line counts of t-IX are `make loc`
+and the screen still to come). Stage 3's first half is done:
+`micro-ml` (`micro/compiler/`) compiles the corpus and the trial,
+with the library `micro/lib/`, and they run on `micro-machine` with
+OCaml's outputs. It has no type checker yet: a field and a constructor
+are found by their names (Compile's header). Its size is the warning:
+1,854 lines (Lexer 223, Parser 671, Compile 901, Tree 66, the
+driver 73) before the types, for a budget of 1,700 with them. The
+parser is a recursive descent with backtracking, not a PEG library:
+u-ML has no operators of its own (`<|>`, `>>=`), so combinators read
+worse than the descent they replace (`notes_language_choice.md`,
+section 9). What to remove is the next decision, with the type
+checker's size in hand. The line counts of t-IX are `make loc`
 in tiny/ on 2026-12-08. The budgets are estimates until a stage
 measures them.
 

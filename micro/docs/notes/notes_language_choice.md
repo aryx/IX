@@ -247,3 +247,49 @@ which the abbreviations above fix.
 
 **Next:** the rest of stage 1, the grammar of u-ML and the list of what
 it leaves out, then the corpus of small programs.
+
+## 9. What the compiler's first half found (2026-12-08)
+
+`micro-ml` without its type checker (stage 3, first half) compiles the
+corpus and the trial; they print on `micro-machine` what they print
+under OCaml.
+
+**No PEG library.** The plan wanted the parser written as PEG
+combinators, after OMeta. In OCaml they read well because of
+operators of one's own (`p <|> q`, `p >>= f`); u-ML has none, so a
+grammar rule becomes `alt [ seq [ ...; ... ]; ... ]` with a closure
+for each action, longer and harder to read than the recursive descent
+it would replace. Parser.ml is that descent, with backtracking where
+u-ML needs it (a pattern or an expression after `let`); its helpers
+(`accept`, `expect`, `sep_by`) are the PEG's primitives without the
+combinators. Whether the other grammars of u-IX (the markup, the file
+formats) share them is for stage 6.
+
+**Names are not enough for fields.** Without types a field is found
+by its name, the current module's first. The trial has two records
+with a field `contents` (Files.t and Texts.t), and `f.contents` in
+Texts, f a Files.t, took Texts' index: three checks failed. Until the
+type checker, Compile reads the annotation of a parameter (`(f :
+Files.t)`) for the module whose fields `f.x` means. The signature on
+every toplevel definition (section 5) is what makes this enough.
+
+**Or-patterns bind nothing**, as language.md says. micro-ml now
+refuses one with variables, as tiny-ml does; micro-ml's own sources
+had five, written out case by case.
+
+**tiny-ml and qualified fields.** tiny-ml refuses `{ Tree.cpat = p;
+cguard = None; cbody = e }` ("no record has the fields Tree.cpat,
+..."): it compares the labels as written with its records' plain
+names. `let c : Tree.case = { cpat = p; ... }` passes both OCaml and
+tiny-ml, so u-ML writes that.
+
+**Memory before the collector.** The machine allocates without
+collecting until stage 4, so the corpus's tail calls (a million
+iterations, each allocating) need `-m 64`: 64 MiB of a heap that never
+frees. The collector is what brings it back to 4 MiB.
+
+**Evaluation order.** micro-ml pushes a call's arguments the last
+first, so it evaluates them right to left, as OCaml does; the corpus
+does not depend on it (ix's rule), but the same order removes one
+source of differences.
+

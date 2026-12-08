@@ -1,0 +1,45 @@
+(* The code generator: a module's items to the machine's instructions,
+ * whole program (the modules one after the other, the library's first,
+ * in one state), then the image. No type is needed: a constructor and
+ * a field are found by their names (Compile.lookup()).
+ *
+ * The scheme, with micro/docs/machine.md:
+ * - a local is a slot of the frame, found by the words the frame has
+ *   pushed (env's depth); a let pushes its value and, the body done,
+ *   slides the result into its slot (SETLOCAL);
+ * - a function of one argument is a closure: its code's label, then
+ *   its free variables; fun a b -> e is two;
+ * - a toplevel function is a static closure in the image; any other
+ *   toplevel value is a slot that the module's code fills;
+ * - a call pushes the arguments, the last first, then the function,
+ *   then one CALL an argument; TAILCALL in tail position;
+ * - a match keeps the value in a slot and tries the cases in order,
+ *   each pattern tests then loads its names; none: Match_failure;
+ * - a primitive (an external) is its instructions, inline.
+ *)
+
+type operand = Num of int | Lab of string
+
+type item =
+  | Label of string
+  | Ins of Opcode.t * operand
+  | Word of operand
+
+type state
+
+(* An error: the file, what is wrong. *)
+exception Error of string * string
+
+val create : unit -> state
+
+(* compile_module st file name items *)
+val compile_module : state -> string -> string -> Tree.item list -> unit
+
+(* The whole program's items: its code (main first), then its data. *)
+val finish : state -> item list
+
+(* The image's words, micro/docs/machine.md's. *)
+val assemble : item list -> int list
+
+(* The items as micro-machine's text. *)
+val text : item list -> string

@@ -12,6 +12,8 @@
  *                      4 right)
  *     k text           keys typed: text's bytes, \n, \\ and \ddd
  *                      escaped (the window types one key a line)
+ *     t n              a file's only: n waits that time out, time
+ *                      passing for a game, the same at each run
  *
  * In both, the last screen shown can be written to a PPM at the end.
  *)

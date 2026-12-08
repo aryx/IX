@@ -12,7 +12,10 @@
  *               let go
  *
  * The arrows up and down (a step of the wheel, in tiny-machine-window)
- * scroll the viewer with the caret. After an event, only the viewers it
+ * scroll the viewer with the caret. An application's viewer
+ * (Viewers.handler) is given the keys when it has the focus, the left
+ * button's clicks, and a tick every tenth of a second while it is
+ * open. After an event, only the viewers it
  * touched are drawn again, all of them when one was opened or closed:
  * a whole screen takes most of a second of the machine's.
  *

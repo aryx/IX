@@ -18,10 +18,20 @@
  * commands act on (Edit.store env stores its text).
  *)
 
+(* An application's viewer: its body drawn, clicked, typed in and given
+ * the time by the application. *)
+type handler = {
+  draw : Graphics.bitmap -> Font.t -> Graphics.rect -> unit;
+  click : Graphics.rect -> int -> int -> unit;  (* the left button at x y *)
+  key : char -> unit;
+  tick : unit -> bool;  (* a tenth of a second passed: draw again? *)
+}
+
 type viewer = {
   name : string;
   menu : Frames.t;
-  body : Frames.t;
+  body : Frames.t;  (* an application's: no text, its rect the area *)
+  handler : handler option;
   track : int;
   mutable top : int;
   mutable bottom : int;
@@ -33,6 +43,13 @@ val init : int -> int -> unit
 (* open_ name text track: a new viewer of text in the track (0 the
  * user's, 1 the system's), made current. *)
 val open_ : string -> Texts.t -> int -> viewer
+
+(* open_app name h track: a new viewer of an application, made
+ * current. *)
+val open_app : string -> handler -> int -> viewer
+
+(* The applications' viewers. *)
+val apps : unit -> viewer list
 
 (* The viewer, and its frame, at x y. *)
 val at : int -> int -> (viewer * Frames.t) option

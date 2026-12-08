@@ -28,7 +28,7 @@ for m in Mem Cap Disk Files Screen Input Command; do echo $K/$m.ml; done \
 for f in $(cat micro/graphics/order); do echo micro/graphics/$f.ml; done \
   >> $W/base
 status=0
-for x in ${*:-hello system}; do
+for x in ${*:-hello system apps}; do
   T=micro/tests/screen/$x
   { cat $W/base; for f in $(cat $T/modules); do echo $f; done; } > $W/init
   extra=$(cat $T/files 2> /dev/null)

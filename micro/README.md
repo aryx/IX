@@ -61,8 +61,12 @@ the disk, the files (`kernel/Files.ml`) on it, and loads the modules
 from there (`tests/boot.sh`); micro-ml compiles itself from the
 disk (`tests/self.sh`). Stage 6 is under way: u-IX boots to its
 viewers, and a phrase clicked in any text is run by the toplevel, its
-value in the log (`ui/`, `tests/screen.sh`, `tests/screen/system/screen.png`). The plan, with the budget per part, the stages and the
-author's decisions, is
+value in the log (`ui/`, `tests/screen.sh`,
+`tests/screen/system/screen.png`); only the kernel goes around the
+types (`kernel/analyze.dl`, `tests/analyze.sh`). Stage 7 is under way:
+a calculator and a game in viewers (`apps/`,
+`tests/screen/apps/screen.png`). The plan, with the budget per part,
+the stages and the author's decisions, is
 [`docs/plans/plan_micro_ix.md`](docs/plans/plan_micro_ix.md).
 
 ## Reading it, once it is written

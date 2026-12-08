@@ -67,21 +67,24 @@ let touch (v : Viewers.viewer) : unit = touched := v :: !touched
 let typed (c : char) : unit =
   match !focus with
   | None -> ()
-  | Some (v, f) ->
+  | Some (v, f) -> (
       touch v;
       let k = Char.code c in
-      if k = 128 || k = 129 then Frames.scroll f (if k = 128 then -1 else 1)
-      else if f.caret >= 0 then
-        if k = 8 || k = 127 then begin
-          if f.caret > 0 then begin
-            Texts.delete f.text (f.caret - 1) f.caret;
-            f.caret <- f.caret - 1
-          end
-        end
-        else if k < 128 then begin
-          Texts.insert f.text f.caret (String.make 1 c);
-          f.caret <- f.caret + 1
-        end
+      match v.handler with
+      | Some h -> h.key c
+      | None ->
+          if k = 128 || k = 129 then Frames.scroll f (if k = 128 then -1 else 1)
+          else if f.caret >= 0 then
+            if k = 8 || k = 127 then begin
+              if f.caret > 0 then begin
+                Texts.delete f.text (f.caret - 1) f.caret;
+                f.caret <- f.caret - 1
+              end
+            end
+            else if k < 128 then begin
+              Texts.insert f.text f.caret (String.make 1 c);
+              f.caret <- f.caret + 1
+            end)
 
 let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
   match Viewers.at x y with
@@ -97,9 +100,12 @@ let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
          | None -> ());
         focus := Some (v, f);
         Viewers.set_current v;
-        f.caret <- i;
-        f.sel <- (0, 0);
-        touch v
+        touch v;
+        match v.handler with
+        | Some h when f == v.body -> h.click f.rect x y
+        | _ ->
+            f.caret <- i;
+            f.sel <- (0, 0)
       end
       else if pressed 2 then begin
         run v f i;
@@ -120,15 +126,26 @@ let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
 let redraw () : unit =
   let t = !touched in
   touched := [];
-  if t <> [] || Viewers.moved () then begin
+  if (match t with [] -> false | _ -> true) || Viewers.moved () then begin
     Viewers.draw screen font t;
     Screen.show caps.screen screen.pixels
   end
 
+(* A tenth of a second passed: the applications told. *)
+let ticked () : unit =
+  List.iter
+    (fun (v : Viewers.viewer) ->
+      match v.handler with Some h -> if h.tick () then touch v | None -> ())
+    (Viewers.apps ())
+
 let rec loop (before : int) : unit =
-  match Input.wait caps.input 0 with
+  let wait = match Viewers.apps () with [] -> 0 | _ -> 100 in
+  match Input.wait caps.input wait with
   | Input.End -> ()
-  | Input.Timeout -> loop before
+  | Input.Timeout ->
+      ticked ();
+      redraw ();
+      loop before
   | Input.Key c ->
       typed c;
       redraw ();

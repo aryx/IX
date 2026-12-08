@@ -12,7 +12,7 @@ set -e
 D=$(cd "$(dirname "$0")/.." && pwd)
 W=$(mktemp -d)
 trap 'rm -rf $W' EXIT
-for d in lib kernel graphics ui; do
+for d in lib kernel graphics ui apps; do
   cp $D/$d/*.ml $D/$d/*.mli $W/
   for m in $(cat $D/$d/order); do
     if [ $m = Stdlib ]; then flags=""; else flags="-open Stdlib"; fi

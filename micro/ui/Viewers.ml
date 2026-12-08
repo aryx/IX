@@ -4,10 +4,20 @@
  * See Viewers.mli
  *)
 
+(* An application's viewer: its body drawn, clicked, typed in and given
+ * the time by the application. *)
+type handler = {
+  draw : Graphics.bitmap -> Font.t -> Graphics.rect -> unit;
+  click : Graphics.rect -> int -> int -> unit;  (* the left button at x y *)
+  key : char -> unit;
+  tick : unit -> bool;  (* a tenth of a second passed: draw again? *)
+}
+
 type viewer = {
   name : string;
   menu : Frames.t;
-  body : Frames.t;
+  body : Frames.t;  (* an application's: no text, its rect the area *)
+  handler : handler option;
   track : int;
   mutable top : int;
   mutable bottom : int;
@@ -40,7 +50,8 @@ let place (v : viewer) : unit =
   v.menu.rect <- { left = l; top = v.top; right = r; bottom = mid };
   v.body.rect <- { left = l; top = mid; right = r; bottom = v.bottom }
 
-let open_ (name : string) (text : Texts.t) (k : int) : viewer =
+let open_with (name : string) (text : Texts.t) (h : handler option)
+    (k : int) : viewer =
   let mine = List.filter (fun v -> v.track = k) !viewers in
   let tallest (a : viewer) (b : viewer) : viewer =
     if b.bottom - b.top > a.bottom - a.top then b else a
@@ -59,14 +70,20 @@ let open_ (name : string) (text : Texts.t) (k : int) : viewer =
   let menu = Texts.create (name ^ " | Edit.store env | Viewers.close env") in
   let v =
     { name; menu = Frames.create menu (Graphics.rgb 170 204 255);
-      body = Frames.create text (Graphics.rgb 255 255 234); track = k; top;
-      bottom }
+      body = Frames.create text (Graphics.rgb 255 255 234); handler = h;
+      track = k; top; bottom }
   in
   place v;
   viewers := v :: !viewers;
   current_ := Some v;
   moved_ := true;
   v
+
+let open_ (name : string) (text : Texts.t) (k : int) : viewer =
+  open_with name text None k
+
+let open_app (name : string) (h : handler) (k : int) : viewer =
+  open_with name (Texts.create "") (Some h) k
 
 let at (x : int) (y : int) : (viewer * Frames.t) option =
   let inside (r : Graphics.rect) : bool =
@@ -103,10 +120,17 @@ let close (_ : Cap.t) : unit =
 
 let draw_viewer (b : Graphics.bitmap) (font : Font.t) (v : viewer) : unit =
   Frames.draw b font v.menu;
-  Frames.draw b font v.body;
+  (match v.handler with
+   | Some h -> h.draw b font v.body.rect
+   | None -> Frames.draw b font v.body);
   let l, r = track v.track in
   Graphics.draw b (Graphics.whole b) (Color Graphics.black)
     (Frame { left = l; top = v.top; right = r; bottom = v.bottom })
+
+let apps () : viewer list =
+  List.filter
+    (fun v -> match v.handler with Some _ -> true | None -> false)
+    !viewers
 
 let draw (b : Graphics.bitmap) (font : Font.t) (touched : viewer list) : unit =
   if !moved_ then begin

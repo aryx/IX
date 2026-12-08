@@ -3,3 +3,5 @@ Edit.open_ env "micro/tests/corpus/hello.ml"
 1 + 2
 List.length (Files.list env.disk)
 Files.exists env.disk "notes"
+Calc.open_ env
+Snake.open_ env

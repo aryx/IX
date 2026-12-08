@@ -35,6 +35,7 @@ let parse (line : string) : Machine.event list =
   match String.split_on_char ' ' line with
   | [ "m"; x; y; b ] ->
       [ Machine.Mouse (int_of_string x, int_of_string y, int_of_string b) ]
+  | [ "t"; n ] -> List.init (int_of_string n) (fun _ -> Machine.Timeout)
   | "k" :: _ ->
       List.map (fun k -> Machine.Key k)
         (keys (String.sub line 2 (String.length line - 2)) 0)

@@ -90,9 +90,16 @@ of the machine's: a span is now filled by one instruction (`FILL`,
 step draws only the viewers that changed (done). The check that only
 the kernel goes around the types is four Datalog rules,
 `micro/kernel/analyze.dl`, run by ix's mini-analyze -bugs
-(`micro/tests/analyze.sh`). Measured: the machine 844,
-the kernel 872 of 850 (Toplevel and Command 121 of them), the
-graphics 186, the interface 497 of 1,000. Proposed, after stage 6:
+(`micro/tests/analyze.sh`). Stage 7 is under way: an application is
+a viewer whose body its module draws (`Viewers.handler`: draw, click,
+key, tick), given the keys, the left button's clicks, and a tick each
+tenth of a second while it is open (time in a test's events is a line
+`t n`). The calculator (`micro/apps/Calc`) and the game, a snake
+(`micro/apps/Snake`), opened from the Tool (`micro/tests/screen.sh`'s
+scenario apps). The VCS's form is still to decide. Measured: the
+machine 847, the kernel 874 of 850 (Toplevel and Command 121 of
+them), the graphics 186, the interface 623 of 1,000, the applications
+274 of 1,700; 6,333 lines in all. Proposed, after stage 6:
 micro-machine as a classic machine that knows words, not ML
 (`plan_classic_machine.md`, `../notes/notes_machine.md`, which
 compares it with Wirth's Lilith, Ceres and RISC5).

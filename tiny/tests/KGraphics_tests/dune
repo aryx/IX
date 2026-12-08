@@ -2,4 +2,4 @@
 (executable
  (name Host)
  (modules Host Picture)
- (libraries tiny_kernel_graphics tiny_lib_draw))
+ (libraries tiny_kernel_graphics tiny_lib_draw tiny_kernel_caps))

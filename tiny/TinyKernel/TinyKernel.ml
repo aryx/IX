@@ -100,7 +100,7 @@ let () = Kcap.main (fun caps ->
    * connection) and the mouse its 4: a window system gives a window's
    * programs the same five, so a program draws in what it was given
    * and does not ask where *)
-  let screen = KGraphics.connect KDevices.screen KDevices.font in
+  let screen = KGraphics.connect KDevices.screen (KDevices.font ()) in
   let fds : (int * KFiles.file) list =
     [ 0, Console; 1, Console; 2, Console;
       3, Draw { conn = screen; refs = 1 }; 4, Peek KDevices.mouse ] in

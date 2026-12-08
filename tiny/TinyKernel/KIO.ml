@@ -267,7 +267,7 @@ let write caps f a n =
       | _ -> Some (-1))
   (* messages, whole; a bad one is said on the console, the write -1 *)
   | Draw d ->
-      (try KGraphics.messages d.conn (KMachine.k_string a n); Some n
+      (try KGraphics.messages caps d.conn (KMachine.k_string a n); Some n
        with KGraphics.Graphics why ->
          KMachine.puts caps ("draw: " ^ why ^ "\n"); Some (-1))
   | Post b -> b.last <- KMachine.k_string a n; b.fresh <- true; Some n

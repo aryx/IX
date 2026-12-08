@@ -54,7 +54,8 @@ val kill :
 (* [call caps p n] runs system call n. A tracer that asked to stop at calls is
  * told before and after. *)
 val call :
-  < Kcap.device; Kcap.user; Kcap.frames; Kcap.fs; Kcap.sound; .. > ->
+  < Kcap.device; Kcap.user; Kcap.frames; Kcap.fs; Kcap.screen; Kcap.sound;
+    .. > ->
   KProcs.proc -> int -> unit
 
 (* [waited p] is for a traced process whose waiting call just ended. It

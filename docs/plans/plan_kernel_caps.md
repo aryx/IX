@@ -405,6 +405,20 @@ sessions as the previous kernel's (debug as recorded). Next:
 `screen` (KGraphics, and its host callers), then KMemory's tables
 (`user`) and windows (`switch`).
 
+**`screen`: done (2026-12-08).** The screen's pixels and the images'
+memory: KGraphics's `draw`, `font_mask` and `messages` take it (its
+lines, ellipses and texts are `messages`' own; `rect`, `connect`,
+`arena`, `alloc` and `free` only keep lists). The 'd' message goes
+through `draw` with the cap, the others by `draw_mixed`. KDevices made
+the font when the module was loaded, before any cap: `init`, the
+boot's, now makes it, and `font ()` gives it (-exn's escape of
+Division_by_zero from KDevices's toplevel went with it). Held by KIO's
+`write` (/dev/draw), so KCalls's `call`, and the boot. On the host the
+SDL TinyLibSystem keeps `< Kcap.screen; Kcap.sound >` as `kcaps`; the
+four tests that draw a screen and KGraphics's picture take theirs in
+their main (on tiny-machine too: KGraphics_test.sh links Kcap.ml).
+Checked: make test; the sessions as the previous kernel's.
+
 ## What it does not do
 
 - **How a part fails**: a driver may still raise, loop, take all the

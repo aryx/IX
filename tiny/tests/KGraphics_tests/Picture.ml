@@ -22,11 +22,11 @@ let text_ dst src x y s = D.d_text dst src (x, y) s
 
 (* the font's size bytes are at [bits]; the screen at its address, the
  * images' memory after it, to the last page *)
-let picture bits size =
+let picture (caps : < Kcap.screen; .. >) bits size =
   arena 0xfc0000 0x3f000;
   let screen = { r = rect 0 0 1024 768; at = 0xf00000; repl = false } in
-  let c = connect screen (font_mask bits size (alloc 16384)) in
-  let send s = messages c s in
+  let c = connect screen (font_mask caps bits size (alloc 16384)) in
+  let send s = messages caps c s in
   let grey = 1 and blue = 2 and white = 3 and black = 4 and red = 5
   and yellow = 6 and green = 7 in
   send (colour grey 0xaa ^ colour blue 0x36 ^ colour white 255 ^

@@ -13,6 +13,7 @@ let sin = P.sin
 let cos = P.cos
 
 let () =
+  Kcap.main @@ fun kcaps ->
   (* the stub's capabilities, the caps library's *)
   Cap.main @@ fun caps ->
   (* the dates: the first day, a leap day (2000 is a leap year, being
@@ -74,8 +75,8 @@ let () =
                  at = 0xf00000; repl = false } in
   let c =
     KGraphics.connect screen
-      (KGraphics.font_mask 0x1000 (String.length font)
+      (KGraphics.font_mask kcaps 0x1000 (String.length font)
          (KGraphics.alloc 16384)) in
-  KGraphics.messages c (Buffer.contents TinySystemTest.drawn);
+  KGraphics.messages kcaps c (Buffer.contents TinySystemTest.drawn);
   Out_channel.with_open_bin Sys.argv.(2) (fun oc ->
     output_string oc (KRaw.ppm 640 480))

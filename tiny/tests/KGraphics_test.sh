@@ -39,7 +39,7 @@ $TC -o $W/kruntime.o $T/TinyKernel/kruntime.c || fail "machine: tiny-cc kruntime
 sed -e 's/; exit 0$//' $T/tests/KGraphics_tests/machine.ml > $W/machine.ml
 [ "${1:-}" = -window ] || cp $T/tests/KGraphics_tests/machine.ml $W/machine.ml
 ml_lib $W/lib || fail "the library: tiny-ml"
-$TML -L $W/lib -o $W/picture.o $T/TinyKernel/KRaw.ml $T/TinyKernel/KGraphics.ml $T/TinyLibDraw.ml $T/tests/KGraphics_tests/Picture.ml $W/machine.ml || fail "machine: tiny-ml"
+$TML -L $W/lib -o $W/picture.o $T/TinyKernel/Kcap.ml $T/TinyKernel/KRaw.ml $T/TinyKernel/KGraphics.ml $T/TinyLibDraw.ml $T/tests/KGraphics_tests/Picture.ml $W/machine.ml || fail "machine: tiny-ml"
 
 # [picture name font]: the picture with that font, on the host and on
 # the machine, against name.expected and name.cksum

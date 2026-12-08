@@ -94,7 +94,8 @@ let draw_mixed mix (dst : image) (r : rect) (src : image) (mask : image option)
     done
   end
 
-let draw dst r src mask px py = draw_mixed 0 dst r src mask px py
+let draw (_ : < Kcap.screen; .. >) dst r src mask px py =
+  draw_mixed 0 dst r src mask px py
 
 (* a line from (xa, ya) to (xb, yb), both drawn, a pixel thick:
  * Bresenham's, each of its points a draw (clipped there) *)
@@ -102,13 +103,14 @@ let line (dst : image) xa ya xb yb (src : image) =
   (* (a level or an upright line is a rectangle, one draw: a link's
    * underline was a draw a pixel) *)
   if ya = yb || xa = xb then
-    draw dst (rect (min xa xb) (min ya yb) (max xa xb + 1) (max ya yb + 1))
+    draw_mixed 0 dst
+      (rect (min xa xb) (min ya yb) (max xa xb + 1) (max ya yb + 1))
       src None (min xa xb) (min ya yb)
   else
   let dx = abs (xb - xa) and dy = abs (yb - ya) in
   let sx = if xa < xb then 1 else -1 and sy = if ya < yb then 1 else -1 in
   let rec from x y err =
-    draw dst (rect x y (x + 1) (y + 1)) src None x y;
+    draw_mixed 0 dst (rect x y (x + 1) (y + 1)) src None x y;
     if x <> xb || y <> yb then begin
       let across = 2 * err + dy > 0 and down = 2 * err < dx in
       from (if across then x + sx else x) (if down then y + sy else y)
@@ -140,7 +142,7 @@ let half_width a b y =
 
 (* row y's pixels from x0 to x1, both drawn *)
 let span (dst : image) y x0 x1 (src : image) =
-  draw dst (rect x0 y (x1 + 1) (y + 1)) src None x0 y
+  draw_mixed 0 dst (rect x0 y (x1 + 1) (y + 1)) src None x0 y
 
 (* [ellipse_rows dst cy a b row] calls [row y w w_out] for each row of
  * the ellipse that is inside dst, where w is the row's half width and
@@ -363,7 +365,7 @@ let depth = ref 1
 (* [font_mask bits size at]: the font of size bytes at bits, its first
  * face made a mask at at (16 KB), the others' place kept for styled; a
  * font of 40,960 bytes has levels (grey.font, twice tiny.font's) *)
-let font_mask bits size at =
+let font_mask (_ : < Kcap.screen; .. >) bits size at =
   depth := if size = 40960 then 2 else 1;
   faces := if size > 2048 then bits + (2048 * !depth) else 0;
   mask bits !depth 8 16 at
@@ -515,7 +517,7 @@ let styled (dst : image) x y (src : image) (font : image) style s =
       (fw * if c > 127 then 63 else c) 0
   done;
   if style land 4 <> 0 then
-    draw dst
+    draw_mixed 0 dst
       (rect x (y + height f - (2 * scale)) (x + (cw * n)) (y + height f - scale))
       src None 0 0
 
@@ -547,7 +549,7 @@ let cursor_hook = ref (fun (_ : int) -> ())
 
 (* the message at s.[i], its numbers by arg: whole, its size
  * checked by messages *)
-let message (c : conn) s i arg =
+let message (caps : < Kcap.screen; .. >) (c : conn) s i arg =
   let len k =
     if arg k < 0 then raise (Graphics "a negative length") else arg k in
   match s.[i] with
@@ -566,7 +568,7 @@ let message (c : conn) s i arg =
   | 'c' -> !cursor_hook (arg 0)
   | 'd' ->
       let mask = if arg 2 < 0 then None else Some (find c (arg 2)) in
-      draw (find c (arg 0)) (rect (arg 3) (arg 4) (arg 5) (arg 6))
+      draw caps (find c (arg 0)) (rect (arg 3) (arg 4) (arg 5) (arg 6))
         (find c (arg 1)) mask (arg 7) (arg 8)
   | 'l' ->
       line (find c (arg 0)) (arg 2) (arg 3) (arg 4) (arg 5) (find c (arg 1))
@@ -594,7 +596,7 @@ let message (c : conn) s i arg =
  * them: where the next starts is not known. A bad one does not stop the
  * write, else a page's picture with no room left would lose the texts
  * after it *)
-let messages (c : conn) s =
+let messages (caps : < Kcap.screen; .. >) (c : conn) s =
   let n = String.length s in
   let first = ref "" in
   let rec next i =
@@ -614,7 +616,7 @@ let messages (c : conn) s =
         | _ -> raise (Graphics "an unknown message")
       in
       if i + size > n then raise (Graphics "a message cut short");
-      (try message c s i arg
+      (try message caps c s i arg
        with Graphics why -> if !first = "" then first := why);
       next (i + size)
     end

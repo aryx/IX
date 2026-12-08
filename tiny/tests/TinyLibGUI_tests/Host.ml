@@ -60,6 +60,7 @@ let convert script =
     script m.c m.f (List.length (TinyLibGUI.over (boxes t m) ms))
 
 let () =
+  Kcap.main @@ fun kcaps ->
   (* the stub's capabilities, the caps library's *)
   Cap.main @@ fun caps ->
   List.iter (fun s -> Printf.printf "keys %-16s %s\n" s (text (typed s)))
@@ -136,8 +137,8 @@ let () =
                  at = 0xf00000; repl = false } in
   let c =
     KGraphics.connect screen
-      (KGraphics.font_mask 0x1000 (String.length font)
+      (KGraphics.font_mask kcaps 0x1000 (String.length font)
          (KGraphics.alloc 16384)) in
-  KGraphics.messages c (Buffer.contents TinySystemTest.drawn);
+  KGraphics.messages kcaps c (Buffer.contents TinySystemTest.drawn);
   Out_channel.with_open_bin Sys.argv.(2) (fun oc ->
     output_string oc (KRaw.ppm 640 480))

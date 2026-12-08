@@ -27,12 +27,12 @@
  * be opened by one process only, from memory).
  *)
 
-(* The font's image is a mask made at boot. [init caps] gives the
- * mouse's look a program asks for (KGraphics.cursor_hook) to the
- * machine's mouse word, at boot. *)
-val init : < Kcap.device; .. > -> unit
+(* [init caps], at boot, gives the mouse's look a program asks for
+ * (KGraphics.cursor_hook) to the machine's mouse word, and makes the
+ * font's image, a mask, which [font] then gives. *)
+val init : < Kcap.device; Kcap.screen; .. > -> unit
 val screen : KGraphics.image
-val font : KGraphics.image
+val font : unit -> KGraphics.image
 
 (* The kernel writes x, y and the buttons (a word each) to this box when
  * the machine's mouse word changes. *)

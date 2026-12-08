@@ -19,7 +19,7 @@
  (name tiny_kernel_graphics)
  (wrapped false)
  (modules KGraphics)
- (libraries tiny_host_memory))
+ (libraries tiny_host_memory tiny_kernel_caps))
 
 ; KAudio.ml, tiny-kernel's part that makes the sounds (tiny-ml
 ; compiles it there), here for the host: its test, and the window's

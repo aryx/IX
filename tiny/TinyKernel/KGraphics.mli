@@ -191,7 +191,9 @@ val rect : int -> int -> int -> int -> rect
 (* [draw dst r src mask px py] is the one operation. The rectangle r of
  * dst takes the pixels of src from point (px, py), wherever the mask is
  * set (or everywhere when there is no mask). *)
-val draw : image -> rect -> image -> image option -> int -> int -> unit
+val draw :
+  < Kcap.screen; .. > -> image -> rect -> image -> image option -> int ->
+  int -> unit
 
 (* This is the memory for the images that programs make, outside the
  * collected heap. [arena at size] sets the whole area; [blocks] is the
@@ -205,7 +207,7 @@ val blocks : (int * int) list ref
  * at address at; its other faces stay for styled texts. The font is
  * font1.bin, tiny.font or grey.font (with grey levels; see
  * fonts/README.md). *)
-val font_mask : int -> int -> int -> image
+val font_mask : < Kcap.screen; .. > -> int -> int -> int -> image
 
 (* A conn holds a program's images, by its own numbers; 0 is the one it
  * draws on.
@@ -214,7 +216,7 @@ val font_mask : int -> int -> int -> image
 type conn
 val connect : image -> image -> conn
 val disconnect : conn -> unit
-val messages : conn -> string -> unit
+val messages : < Kcap.screen; .. > -> conn -> string -> unit
 (* This hook runs for the 'c' message, which sets the cursor's look.
  * The kernel sets it to write the machine's mouse word; on the host it
  * does nothing. *)

@@ -148,6 +148,11 @@ let () =
 (* The screen *)
 (*****************************************************************************)
 
+(* the screen and the sound's ring are this system's memory, as the
+ * kernel's: the caps from Kcap.main() once, as the kernel's boot has
+ * them, those two alone kept *)
+let kcaps = Kcap.main (fun caps -> (caps :> < Kcap.screen; Kcap.sound >))
+
 let width = 1024
 let height = 768
 let screen_at = 0xf00000
@@ -183,7 +188,7 @@ let conn () : G.conn =
         { r = G.rect 0 0 width height; at = screen_at; repl = false } in
       let c =
         G.connect screen
-          (G.font_mask 0x1000 (String.length font)
+          (G.font_mask kcaps 0x1000 (String.length font)
              (G.alloc 16384)) in
       made_conn := Some c;
       c
@@ -229,7 +234,7 @@ let show () =
  * program goes on, as after tiny-kernel's write of /dev/draw, which
  * returns -1 there. *)
 let draw s =
-  match G.messages (conn ()) s with
+  match G.messages kcaps (conn ()) s with
   | () -> dirty := true
   | exception KGraphics.Graphics why ->
       prerr_string ("draw: " ^ why ^ "\n"); dirty := true
@@ -269,11 +274,6 @@ let feed () =
         (display ()).play (Bytes.unsafe_to_string b)
       end
 
-(* the sound's ring is this system's memory, as the kernel's: the caps
- * from Kcap.main() once, as the kernel's boot has them, sound alone
- * kept *)
-let sound_caps = Kcap.main (fun caps -> (caps :> < Kcap.sound >))
-
 let speak (ahead : int ref) s =
   match Audio.sounds s with
   | sounds ->
@@ -288,7 +288,7 @@ let speak (ahead : int ref) s =
         room ();
         List.iter
           (fun snd ->
-            Audio.mix_sound sound_caps ring_at ring !ahead snd;
+            Audio.mix_sound kcaps ring_at ring !ahead snd;
             ahead := !ahead + Audio.sound_length snd)
           sounds
       end

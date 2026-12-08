@@ -54,7 +54,8 @@ val stop : < Kcap.frames; .. > -> KProcs.proc -> string -> unit
  * console, a packet and the speaker are devices, a trace's command
  * reads and writes the traced process's memory. *)
 val write :
-  < Kcap.device; Kcap.user; Kcap.frames; Kcap.fs; Kcap.sound; .. > ->
+  < Kcap.device; Kcap.user; Kcap.frames; Kcap.fs; Kcap.screen; Kcap.sound;
+    .. > ->
   KFiles.file -> int -> int -> int option
 
 (* [readable f] says whether a read of the file would not wait. *)

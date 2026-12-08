@@ -371,7 +371,9 @@ let sys_open caps p =
   result caps p (fdalloc p (match node with
     | Tty -> Console
     | Screen ->
-        Draw { conn = KGraphics.connect KDevices.screen KDevices.font; refs = 1 }
+        Draw
+          { conn = KGraphics.connect KDevices.screen (KDevices.font ());
+            refs = 1 }
     | Pointer -> Peek KDevices.mouse
     | Speaker ->
         Voice { ahead = (KDevices.played caps + KDevices.lead) land 0x3fffffff }

@@ -9,7 +9,6 @@
 # constant: plan_bug_analyses.md's A16 is to tell them apart).
 # TinyShell.Interrupted (2026-12-05): raised by stop() only at the
 # prompt, where interactive() catches it; the rules see no such guard.
-TinyKernel/kernel: KDevices.ml: the toplevel may let Division_by_zero escape
 TinyKernel/kernel: KMachine.ml: the toplevel may let Division_by_zero escape
 TinyKernel/kernel: KMemory.ml: the toplevel may let Division_by_zero escape
 TinyKernel/kernel: TinyKernel.ml: the toplevel may let Division_by_zero escape

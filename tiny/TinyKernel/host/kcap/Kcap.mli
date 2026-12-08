@@ -27,6 +27,9 @@
  *   (KFS.fs_mount(), fs_read_at()...), and the boot image's files
  *   (KFiles.load(), contents()): KCalls, KIO, the boot, KMachine's
  *   halt (its sync);
+ * - screen: the screen's pixels and the images' (KGraphics.draw(),
+ *   font_mask(), messages()): KIO (a write of /dev/draw), KDevices
+ *   (the font, made in its init);
  * - sound: the sound's ring (KAudio.mix(), mix_sound()): KDevices. *)
 
 type switch_power
@@ -34,6 +37,7 @@ type device_power
 type user_power
 type frames_power
 type fs_power
+type screen_power
 type sound_power
 
 type switch = < switch : switch_power >
@@ -41,10 +45,11 @@ type device = < device : device_power >
 type user = < user : user_power >
 type frames = < frames : frames_power >
 type fs = < fs : fs_power >
+type screen = < screen : screen_power >
 type sound = < sound : sound_power >
 
 (* [main f] calls f with all the caps; a second call fails *)
 (* all the caps, the boot's, the scheduler's *)
-type all = < switch; device; user; frames; fs; sound >
+type all = < switch; device; user; frames; fs; screen; sound >
 
 val main : (all -> 'a) -> 'a

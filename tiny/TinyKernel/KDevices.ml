@@ -20,17 +20,22 @@
  * messages; no pixel is in its partition. *)
 let screen : KGraphics.image =
   { r = KGraphics.rect 0 0 1024 768; at = 0xf00000; repl = false }
+(* the font, made by init, which has the caps (old: when the module was
+ * loaded, before any cap) *)
+let made_font : KGraphics.image option ref = ref None
+let font () = Option.get !made_font
 (* the mouse's look a program asks for (www, over a link) is written to
  * the machine's mouse word, which the host shows *)
-let init (caps : < Kcap.device; .. >) =
+let init (caps : < Kcap.device; Kcap.screen; .. >) =
   KGraphics.cursor_hook :=
-    (fun kind -> KMachine.dev_set caps KMachine.mouse_dev 0 kind)
-let font =
+    (fun kind -> KMachine.dev_set caps KMachine.mouse_dev 0 kind);
   KGraphics.arena 0xd00000 0x200000;
   (* old: 0xf4b000 0xb4000, after 640 by 480 *)
   KGraphics.free 0xfc0000 0x3f000;
-  KGraphics.font_mask (KMachine.k_font ()) (KMachine.k_font_size ())
-    (KGraphics.alloc 16384)
+  made_font :=
+    Some
+      (KGraphics.font_mask caps (KMachine.k_font ()) (KMachine.k_font_size ())
+         (KGraphics.alloc 16384))
 
 (* the mouse: a box the kernel writes (x, y, the buttons, a word each)
  * when the machine's word changed; the clock: the timer's interrupts

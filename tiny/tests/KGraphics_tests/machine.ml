@@ -9,4 +9,5 @@ open Picture
 
 external font_bits : unit -> int = "font_bits"
 external font_size : unit -> int = "font_size"
-let () = picture (font_bits ()) (font_size ()); exit 0
+let () =
+  Kcap.main (fun caps -> picture caps (font_bits ()) (font_size ())); exit 0

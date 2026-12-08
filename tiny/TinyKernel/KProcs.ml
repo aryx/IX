@@ -37,9 +37,9 @@ let () =
         (p.memory / 1024) p.cmd) !procs))
 
 (* a register of its frame (r1..r15, the pc as 16), as kentry.s saved it *)
-let reg (_ : < Kcap.frames; .. >) p k =
+let reg (_ : < Kcap.trapframes; .. >) p k =
   KMachine.peek (KMachine.frame p.slot + (4 * k))
-let set_reg (_ : < Kcap.frames; .. >) p k v =
+let set_reg (_ : < Kcap.trapframes; .. >) p k v =
   KMachine.poke (KMachine.frame p.slot + (4 * k)) v
 
 (* a user's address, n bytes long, as the kernel reaches it; Bad if it

@@ -429,6 +429,11 @@ so those lost it. Every kernel cap stays a token, one consistent set;
 host/kcap/Kcap.mli's design: says so, with abstract types (data, not
 effects) beside them.
 
+**`frames` renamed `trapframes` (2026-12-08).** The author: "dunno
+also if frames is an intuitive name for the reader", and `registers`
+was "vague". A process's user registers saved at a trap are xv6's
+struct trapframe; KMemory's frames are pages, another thing.
+
 ## What it does not do
 
 - **How a part fails**: a driver may still raise, loop, take all the

@@ -21,8 +21,9 @@
  * negative addresses, a process's above 32 MB); the next ones are each
  * a region of the kernel's own memory, which its module alone reaches
  * by peek and poke, named by what it holds:
- * - frames: a process's registers, where kentry.s saves them
- *   (KProcs.reg(), set_reg()): KCalls, KIO, KScheduler;
+ * - trapframes: a process's registers, where kentry.s saves them at a
+ *   trap, as xv6's struct trapframe (KProcs.reg(), set_reg()): KCalls,
+ *   KIO, KScheduler;
  * - fs: the file system's buffers, superblocks and maps
  *   (KFS.fs_mount(), fs_read_at()...), and the boot image's files
  *   (KFiles.load(), contents()): KCalls, KIO, the boot, KMachine's
@@ -59,7 +60,7 @@
 type switch_power
 type device_power
 type user_power
-type frames_power
+type trapframes_power
 type fs_power
 type screen_power
 type sound_power
@@ -67,13 +68,13 @@ type sound_power
 type switch = < switch : switch_power >
 type device = < device : device_power >
 type user = < user : user_power >
-type frames = < frames : frames_power >
+type trapframes = < trapframes : trapframes_power >
 type fs = < fs : fs_power >
 type screen = < screen : screen_power >
 type sound = < sound : sound_power >
 
 (* [main f] calls f with all the caps; a second call fails *)
 (* all the caps, the boot's, the scheduler's *)
-type all = < switch; device; user; frames; fs; screen; sound >
+type all = < switch; device; user; trapframes; fs; screen; sound >
 
 val main : (all -> 'a) -> 'a

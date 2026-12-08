@@ -52,6 +52,7 @@ let init (caps : < Kcap.screen; .. >) pa w h =
   screen_ := Memimage.alloc_on data (0, 0, w, h) rgb16;
   Machine.Imag.screen data.Memimage.bytes;
   Memimage.framebuffer := (pa, Machine.fb_pitch ());
+  Kphys.screen caps pa (Machine.fb_pitch () * h);
   Memimage.to_screen := Kphys.write_sub caps Kphys.screen_area;
   font := Some (Memfont.default ());
   true

@@ -11,10 +11,10 @@
  * and its behaviour is the same.
  *
  * The physical memory, named by what is reached in it, as tiny-kernel's
- * areas are (Kphys.mli): a process's pages ([user]), the file system's
- * cache ([fs]), the screen ([screen]), the speaker's buffers ([sound]),
- * the SD card's DMA ([disk]), USB's ([usb]), the boot image's files
- * ([image]). A device's registers are its driver's cap's too (Kio.mli):
+ * areas are (Kphys.mli): a process's pages ([user]), the screen
+ * ([screen]), the SD card's DMA ([disk]), USB's ([usb]), the boot
+ * image's files ([image]); the pages a driver allocates are Kpage's,
+ * by the file system's cap ([fs]) or the speaker's ([sound]). A device's registers are its driver's cap's too (Kio.mli):
  * the SD controller's [disk], the USB controller's [usb], the PWM's
  * [sound], and the generator's [random]. The process table's walks and
  * slots are [procs]'s (Proc.mli). One power of all the memory would be

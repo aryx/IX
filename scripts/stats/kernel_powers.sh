@@ -23,8 +23,12 @@ power() { # name pattern files
 }
 power "physical memory" 'Machine\.Phys\.' "$K"
 # (by Kphys's areas, the caps of plan_kernel_caps.md's C2)
-for a in user fs screen sound disk usb image; do
+for a in user screen disk usb image; do
   power "  Kphys, $a" "Kphys\.${a}_area" "$K"
+done
+# (the pages a driver allocates, C3)
+for o in fs sound; do
+  power "  Kpage, $o" "Kpage\.$o\b" "$K"
 done
 power "a device's registers" 'Machine\.io_' "$K"
 # (by Kio's devices, C4)
@@ -37,7 +41,8 @@ power "graphics memory" 'Machine\.Imag\.' "$K"
 power "trap frames" 'Machine\.tf_' "$K"
 power "address spaces, switch" \
   'Machine\.mmu_switch\|Machine\.swtch\|Machine\.proc_' "$K"
-power "the process table" 'Proc\.procs' "$K"
+# (Proc.procs hidden since C6: its walks and slots by Kcap.procs)
+power "the process table" 'Proc\.\(all\|find\|install\) caps' "$K"
 power "user memory" 'Usermem\.\|Fault\.validaddr' "$K"
 echo "tiny-kernel: $(echo "$T" | wc -l) modules"
 power "peek, poke" 'KMachine\.peek\|KMachine\.poke' "$T"

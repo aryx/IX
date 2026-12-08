@@ -34,7 +34,8 @@ trusted is a core that can be named and counted: today 21 of mini-9pi's
 67 modules hold some raw power, and 10 may write any byte of the
 machine.**
 
-**Status: C0, C1, C8, C2, C4, C5, C6 and C7 done; C3 not started. C0 and C1
+**Status: C0 to C8 done for mini-9pi (C3 but a process's pages, C7
+but -caps). C0 and C1
 (2026-12-07): the survey (`scripts/stats/kernel_powers.sh`), and OCaml
 typechecks mini-9pi in make test (`kernels/9pi/checked/`); tiny-kernel
 had it already. C8, tiny-kernel's caps, the author's choice before
@@ -53,8 +54,9 @@ type), rules for Mmu's user accessors and Kcap.main; -caps on Kcap not
 done. C4 (2026-12-08): each device's registers in Kio, typed by its
 driver's cap (a new one, random), bounds checked. C6's table
 (2026-12-08): Proc.procs hidden, its walks and slots by Kcap.procs;
-its switch Proc's, Fault's and Exec's, by a rule. Next, if wanted: C3,
-which changes more.**
+its switch Proc's, Fault's and Exec's, by a rule. C3 (2026-12-08):
+the drivers' own pages Kpage's, checked values; the fixed buffers
+ranges in Kphys.**
 
 
 ## Why a kernel, and why it is easier than it looks
@@ -248,7 +250,34 @@ that checks a user's address may page memory in (Fault.validaddr()).
   mini-ml a cap and an area are () each, two arguments more a call; the
   boot's and make self-quick-mix's times not measured.
 
-### C3. A page as a right
+### C3. A page as a right (done, but a process's pages)
+
+Done (2026-12-08, the author: "let's commit and move forward", then of
+three scopes the drivers' pages typed, Fault's addresses kept):
+
+- `Kpage` (`memory/Kpage.mli`): a page a driver allocates for itself
+  is a value, `Kpage.t`, not an address. Only `Kpage.alloc caps owner`
+  needs the cap (`Kpage.fs`, `Kpage.sound`); the page is then the right
+  to its own 4 KB: read, write, write_sub and set32 are checked within
+  it, Error out of it, and a freed page is no right any more.
+  `Kpage.pa` gives the address where one must be had: the speaker's
+  DMA control blocks. Kfs's cache pieces and Devaudio's ring and
+  blocks are Kpage's.
+- Kphys loses fs_area and sound_area. Its fixed buffers are ranges,
+  each access checked: disk_area the two DMA pages
+  (Machine.dma_pages()), usb_area usb.c's two pages of transfers,
+  screen_area the framebuffer (Kphys.screen(), from Kdraw.init()).
+  user_area and image_area stay kinds of memory at any address: a
+  process's pages are in Fault's tables as addresses (the scope chosen:
+  the plan's handles everywhere changed Types.segment, Fault, Sysseg
+  and Exec).
+- Kfs's flush, failing and dir_of need no cap any more: what they
+  reached was the cache's pages, now its own values.
+- `kernels/9pi/analyze.dl`: Mmu.kalloc() and kfree() outside Kpage,
+  Fault and Mmu reported (checked by a call put in Devroot for a run);
+  Kpage may reach Machine.Phys, as Kphys.
+
+The plan as it was written:
 
 (lib_machine has a `Page` module already: this one needs another name,
 `Kpage`, or Page extended.)

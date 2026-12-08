@@ -9,7 +9,7 @@
 % kernels share: a call of it needs no cap, so no type stops one in
 % another module of mini-9pi; this rule does. lib_machine's own units
 % (its pages and its boot screen) are below the caps.
-may_reach_phys('Kphys').
+may_reach_phys('Kphys'). may_reach_phys('Kpage').
 may_reach_phys('Machine'). may_reach_phys('Mmu'). may_reach_phys('Page').
 may_reach_phys('Screen'). may_reach_phys('Arch'). may_reach_phys('Usbhost').
 
@@ -79,3 +79,14 @@ rule_broken(F, 'the switch outside Proc, Fault and Exec') :-
 rule_broken(F, 'a trap frame outside Ureg and Devproc') :-
   external_arg(_, F, P, 1, _), frame_prim(P),
   closure(F, U, _), not may_frame(U), not may_reach_devices(U).
+
+% A page as a right (C3): the pages a driver keeps for itself are
+% Kpage's (Kfs's cache, the speaker's blocks); Mmu.kalloc() and kfree()
+% elsewhere than in Kpage and Fault (a process's pages, in its tables)
+% would make a page no type follows. Kdraw's images (kalloc_run) are
+% lib_machine's Imag memory.
+allocates('Mmu.kalloc'). allocates('Mmu.kfree').
+may_allocate('Kpage'). may_allocate('Fault'). may_allocate('Mmu').
+rule_broken(F, 'Mmu.kalloc outside Kpage and Fault') :-
+  target(I, G), allocates(G), in_function(I, F),
+  closure(F, U, _), not may_allocate(U).

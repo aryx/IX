@@ -80,8 +80,11 @@ let total = npages * page_frames
 let lead = 256
 let guard = page_frames
 
-let pages = Array.make npages 0
-let blocks = ref 0
+(* the ring's pages, and the page of its control blocks (Kpage's: the
+ * speaker's own memory) *)
+let pages : Kpage.t array ref = ref [||]
+let blocks : Kpage.t option ref = ref None
+let blocks_pa () = match !blocks with Some p -> Kpage.pa p | None -> 0
 let started = ref false
 
 (* the next pair written; the DMA's place at the last look; the pairs
@@ -134,8 +137,7 @@ let rec silence caps at n =
   if n > 0 then begin
     let off = at mod page_frames in
     let k = min n (page_frames - off) in
-    Kphys.write_sub caps Kphys.sound_area
-      (pages.(at / page_frames) + (off * 8)) !silent 0 (k * 8);
+    Kpage.write_sub !pages.(at / page_frames) (off * 8) !silent 0 (k * 8);
     silence caps ((at + k) mod total) (n - k)
   end
 
@@ -150,10 +152,10 @@ let position caps =
     let s = word dma_source in
     if word dma_conblk <> b then (if tries = 0 then None else go (tries - 1))
     else begin
-      let i = (b - !blocks) / 32 in
+      let i = (b - blocks_pa ()) / 32 in
       if i < 0 || i >= npages then None
       else begin
-        let off = s - pages.(i) in
+        let off = s - Kpage.pa !pages.(i) in
         if off < 0 || off > 4096 then (if tries = 0 then None else go (tries - 1))
         else Some (((i * page_frames) + (off / 8)) mod total)
       end
@@ -216,10 +218,13 @@ let start caps =
     set caps (pwm + 0x04) 0 0;
     if lo caps (pwm + 0x04) land 2 = 0 then raise (Error "no audio device (an emulator without the PWM)")
   end;
-  for i = 0 to npages - 1 do
-    pages.(i) <- (match Mmu.kalloc () with Some pa -> pa | None -> raise (Error enovmem))
-  done;
-  blocks := (match Mmu.kalloc () with Some pa -> pa | None -> raise (Error enovmem));
+  let page () =
+    match Kpage.alloc caps Kpage.sound with
+    | Some p -> p
+    | None -> raise (Error enovmem) in
+  pages := Array.init npages (fun _ -> page ());
+  let bl = page () in
+  blocks := Some bl;
   left_first := first_boards (Machine.board_rev ());
   make_silent ();
   silence caps 0 total;
@@ -228,9 +233,10 @@ let start caps =
    * DMA reads the memory, not the processor's cache: Phys.write) *)
   let b = Buffer.create 1024 in
   for i = 0 to npages - 1 do
-    let next = !blocks + (32 * ((i + 1) mod npages)) in
+    let next = Kpage.pa bl + (32 * ((i + 1) mod npages)) in
     Buffer.add_string b (le32 ti_hi ti_lo);
-    Buffer.add_string b (le32 (bus_hi pages.(i)) (pages.(i) land 0xffff));
+    let pa = Kpage.pa !pages.(i) in
+    Buffer.add_string b (le32 (bus_hi pa) (pa land 0xffff));
     Buffer.add_string b (le32 fif1_hi fif1_lo);
     Buffer.add_string b (le32 0 4096);
     Buffer.add_string b (le32 0 0);
@@ -238,7 +244,7 @@ let start caps =
     Buffer.add_string b (le32 0 0);
     Buffer.add_string b (le32 0 0)
   done;
-  Kphys.write caps Kphys.sound_area !blocks (Buffer.contents b);
+  Kpage.write bl 0 (Buffer.contents b);
   (* the two pins to the PWM (their function 4, alt0: bits 0 to 2 for
    * the pin 40, 15 to 17 for the pin 45) *)
   let h = hi caps gpfsel4 and l = lo caps gpfsel4 in
@@ -265,7 +271,7 @@ let start caps =
   microdelay 1000;
   set caps dma_cs 0x8000 0;
   microdelay 1000;
-  set caps dma_conblk (bus_hi !blocks) (!blocks land 0xffff);
+  set caps dma_conblk (bus_hi (blocks_pa ())) (blocks_pa () land 0xffff);
   set caps dma_cs 0x10f1 1;
   wr := lead; seen := 0; filled := lead; dirty := false;
   started := true
@@ -282,12 +288,13 @@ let s16 (s : string) o =
  * (a call of Phys.set32 a word, which also writes it through the
  * cache: the simple way; a function in C for the whole run is the
  * faster one, if a measure asks) *)
-let put caps (s : string) i n =
+let put (s : string) i n =
   for j = i to i + n - 1 do
     let l = duty (s16 s (4 * j)) and r = duty (s16 s ((4 * j) + 2)) in
-    let pa = pages.(!wr lsr page_shift) + ((!wr land (page_frames - 1)) * 8) in
-    Kphys.set32 caps Kphys.sound_area pa (if !left_first then l else r);
-    Kphys.set32 caps Kphys.sound_area (pa + 4) (if !left_first then r else l);
+    let p = !pages.(!wr lsr page_shift)
+    and off = (!wr land (page_frames - 1)) * 8 in
+    Kpage.set32 p off (if !left_first then l else r);
+    Kpage.set32 p (off + 4) (if !left_first then r else l);
     wr := (!wr + 1) land (total - 1)
   done;
   filled := !filled + n;
@@ -307,7 +314,7 @@ let write caps (s : string) =
       (* (a page at most between two looks at the DMA: a write of a
        * megabyte does not go on behind it) *)
       let k = min page_frames (min free (n - !i)) in
-      put caps s !i k;
+      put s !i k;
       i := !i + k
     end
   done;

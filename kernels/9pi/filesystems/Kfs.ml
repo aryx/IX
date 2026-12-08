@@ -71,14 +71,14 @@ let piece = 4096
  * when full: flush (), every page given back, the table cleared *)
 let max_pieces = 32768
 let low_pages = 16384
-(* Each piece in a page of the processes' memory (Mmu.kalloc), with
+(* Each piece in a page of the processes' memory (Kpage.alloc()), with
  * its length (the device's last is shorter), not a string of the
  * kernel's heap: the kernel's malloc never takes back what it gave
  * (libc.c), and a cache of 32 MB of strings, made and dropped as the
  * card is read and written, took its heap from 15 MB to its 96 in
  * twenty minutes of a build, the kernel then stopped (out of memory).
  * old: let pieces : (int, string) Hashtbl.t = Hashtbl.create 512 *)
-type entry = { pa : int; len : int; slot : int }
+type entry = { page : Kpage.t; len : int; slot : int }
 let pieces : (int, entry) Hashtbl.t = Hashtbl.create max_pieces
 (* how many (ocaml-light's Hashtbl.length counts them, its buckets
  * all looked at) *)
@@ -94,10 +94,10 @@ let ndirty = ref 0
  * 167 s with the kernel's lock held (BSD's cluster_write, Linux's
  * merged requests).
  * old: List.iter (fun (k, write) -> write (k * piece) (its bytes)) (List.rev !dirty) *)
-let flush caps =
+let flush () =
   let bytes k =
     let e = Hashtbl.find pieces k in
-    Kphys.read caps Kphys.fs_area e.pa e.len in
+    Kpage.read e.page 0 e.len in
   let rec go l =
     match l with
     | [] -> ()
@@ -144,7 +144,7 @@ let evict () =
       else if used.(s) then begin used.(s) <- false; go (tries - 1) end
       else if List.mem_assoc k !dirty then go (tries - 1)
       else begin
-        Mmu.kfree (Hashtbl.find pieces k).pa;
+        Kpage.free (Hashtbl.find pieces k).page;
         Hashtbl.remove pieces k;
         decr npieces;
         slots.(s) <- -1;
@@ -165,15 +165,19 @@ let () =
 let add caps k bytes =
   if !npieces >= max_pieces || Mmu.nfree () < low_pages then evict ();
   (* (all changed, none given back: written, and one again) *)
-  if !npieces >= max_pieces then begin flush caps; evict () end;
-  let pa = match Mmu.kalloc () with
-    | Some pa -> pa
-    | None -> flush caps; evict (); (match Mmu.kalloc () with Some pa -> pa | None -> raise (Error enovmem)) in
-  Kphys.write caps Kphys.fs_area pa bytes;
+  if !npieces >= max_pieces then begin flush (); evict () end;
+  let page = match Kpage.alloc caps Kpage.fs with
+    | Some p -> p
+    | None ->
+        flush (); evict ();
+        (match Kpage.alloc caps Kpage.fs with
+         | Some p -> p
+         | None -> raise (Error enovmem)) in
+  Kpage.write page 0 bytes;
   let s = take_slot () in
   slots.(s) <- k;
   used.(s) <- true;
-  let e = { pa = pa; len = String.length bytes; slot = s } in
+  let e = { page; len = String.length bytes; slot = s } in
   Hashtbl.replace pieces k e;
   incr npieces;
   e
@@ -211,13 +215,13 @@ let cache_read caps (device : int -> int -> string) at n =
       let pos = at + Buffer.length b in
       let k = pos / piece in
       let e = piece_of caps device k in
-      let pa = e.pa and len = e.len in
+      let page = e.page and len = e.len in
       let o = pos - (k * piece) in
       (* (the device's end: a piece shorter than asked) *)
       if o >= len then Buffer.add_string b (String.make (n - Buffer.length b) '\000')
       else begin
         let m = min (len - o) (n - Buffer.length b) in
-        Buffer.add_string b (Kphys.read caps Kphys.fs_area (pa + o) m)
+        Buffer.add_string b (Kpage.read page o m)
       end
     done;
     Buffer.contents b
@@ -252,12 +256,12 @@ let cache_write caps (device : int -> int -> string)
   else
     for k = at / piece to (at + String.length s - 1) / piece do
       let e = piece_to_write caps device unused k at (String.length s) in
-      let pa = e.pa and len = e.len in
+      let page = e.page and len = e.len in
       (* the part of s in this piece, and where *)
       let from = max at (k * piece)
       and upto = min (at + String.length s) ((k * piece) + len) in
       if upto > from then
-        Kphys.write_sub caps Kphys.fs_area (pa + from - (k * piece)) s (from - at) (upto - from);
+        Kpage.write_sub page (from - (k * piece)) s (from - at) (upto - from);
       if not (List.mem_assoc k !dirty) then begin
         dirty := (k, write) :: !dirty;
         incr ndirty
@@ -283,11 +287,11 @@ let cache_write caps (device : int -> int -> string)
  * (3,500 such opens in lib_core's build on mini-9pi,
  * plan_9pi_self_speed.md).
  * old: with Failure m -> flush (); raise (Error m) | e -> flush (); raise e *)
-let failing caps f =
+let failing f =
   let before = !written in
-  let wrote () = if !written <> before then flush caps in
+  let wrote () = if !written <> before then flush () in
   let x = try f () with Failure m -> wrote (); raise (Error m) | e -> wrote (); raise e in
-  if !ndirty >= 256 then flush caps;
+  if !ndirty >= 256 then flush ();
   x
 
 (* the writer: a process of the kernel's own, the pieces waiting
@@ -299,14 +303,14 @@ let start_writer caps =
     Kproc.start caps (Proc.myproc ()) "kfs" (fun () ->
       while true do
         (try Proc.tsleep 1000 with Error _ -> ());
-        (try if !dirty <> [] then Proc.with_qlock Emmc.storage (fun () -> flush caps) with Error _ | Failure _ -> ())
+        (try if !dirty <> [] then Proc.with_qlock Emmc.storage (fun () -> flush ()) with Error _ | Failure _ -> ())
       done)
   end
 
 (* (a file of mini-mkfs's has no time: the kernel's date, as a device's) *)
-let dir_of caps (c : chan) i name =
+let dir_of (c : chan) i name =
   let fs = fs_of c in
-  failing caps (fun () ->
+  failing (fun () ->
     let d = Dev.mkdir c name (qid_of c fs i) (if is_dir fs i then 0 else Xv6fs.size fs i) (perm_of fs i) in
     match Xv6fs.mtime fs i with 0 -> d | secs -> { d with d_mtime = secs })
 
@@ -334,7 +338,7 @@ let fs caps part =
      * not read) *)
     let fs = ref None in
     let unused at n = match !fs with Some f -> Xv6fs.unused f at n | None -> false in
-    let f = failing caps (fun () ->
+    let f = failing (fun () ->
       Xv6fs.make (cache_read caps read)
         (Some (cache_write caps read write unused))) in
     fs := Some f;
@@ -355,39 +359,39 @@ let init (caps : < Kcap.fs; .. >) =
       c);
     Dev.walk = (fun c _ name ->
       let fs = fs_of c in
-      failing caps (fun () ->
+      failing (fun () ->
         if not (is_dir fs c.qid.path) then raise (Error enotdir);
         match Xv6fs.lookup fs c.qid.path name with
         | Some i -> if name <> ".." && name <> "." then Hashtbl.replace seen (c.devno, i) (name, c.qid.path); qid_of c fs i
         | None -> raise (Error enonexist)));
-    Dev.stat = (fun c -> dir_of caps c c.qid.path (try fst (Hashtbl.find seen (c.devno, c.qid.path)) with Not_found -> "/"));
+    Dev.stat = (fun c -> dir_of c c.qid.path (try fst (Hashtbl.find seen (c.devno, c.qid.path)) with Not_found -> "/"));
     Dev.dirs = (fun c ->
-      let l = failing caps (fun () -> Xv6fs.entries (fs_of c) c.qid.path) in
-      List.map (fun (name, i) -> Hashtbl.replace seen (c.devno, i) (name, c.qid.path); dir_of caps c i name) l);
+      let l = failing (fun () -> Xv6fs.entries (fs_of c) c.qid.path) in
+      List.map (fun (name, i) -> Hashtbl.replace seen (c.devno, i) (name, c.qid.path); dir_of c i name) l);
     Dev.open_ = (fun c m ->
       let fs = fs_of c in
-      failing caps (fun () ->
+      failing (fun () ->
         if is_dir fs c.qid.path && (m.access <> Oread || m.trunc) then raise (Error eperm);
         if m.trunc then begin Xv6fs.truncate fs c.qid.path; Xv6fs.set_mtime fs c.qid.path (now ()); changed c c.qid.path end);
       c);
-    Dev.read = (fun c n off -> failing caps (fun () -> Xv6fs.read (fs_of c) c.qid.path off n));
+    Dev.read = (fun c n off -> failing (fun () -> Xv6fs.read (fs_of c) c.qid.path off n));
     Dev.write = (fun c s off ->
-      failing caps (fun () -> Xv6fs.write (fs_of c) c.qid.path off s; Xv6fs.set_mtime (fs_of c) c.qid.path (now ()));
+      failing (fun () -> Xv6fs.write (fs_of c) c.qid.path off s; Xv6fs.set_mtime (fs_of c) c.qid.path (now ()));
       changed c c.qid.path;
       String.length s);
     (* the directory's channel becomes the new file's *)
     (* (a directory: DMDIR, the permissions' sign: Systab's perm_arg) *)
     Dev.create = (fun c name _ perm ->
       let fs = fs_of c in
-      let i = failing caps (fun () -> Xv6fs.create fs c.qid.path name (if perm < 0 then Xv6fs.Dir else Xv6fs.File)) in
-      failing caps (fun () ->
+      let i = failing (fun () -> Xv6fs.create fs c.qid.path name (if perm < 0 then Xv6fs.Dir else Xv6fs.File)) in
+      failing (fun () ->
         Xv6fs.set_mtime fs i (now ()); Xv6fs.set_perm fs i (perm land 0o777));
       Hashtbl.replace seen (c.devno, i) (name, c.qid.path);
       changed c i;
       c.qid <- qid_of c fs i);
     Dev.remove = (fun c ->
       let name, parent = try Hashtbl.find seen (c.devno, c.qid.path) with Not_found -> raise (Error eperm) in
-      failing caps (fun () -> Xv6fs.remove (fs_of c) parent name);
+      failing (fun () -> Xv6fs.remove (fs_of c) parent name);
       changed c c.qid.path;
       Hashtbl.remove seen (c.devno, c.qid.path));
     (* what of an entry may change (-1, "": unchanged): the name, in its
@@ -395,12 +399,12 @@ let init (caps : < Kcap.fs; .. >) =
     Dev.wstat = (fun c d ->
       let fs = fs_of c in
       if d.d_perm <> -1 then
-        failing caps (fun () -> Xv6fs.set_perm fs c.qid.path d.d_perm);
-      if d.d_mtime <> -1 then failing caps (fun () -> Xv6fs.set_mtime fs c.qid.path d.d_mtime);
+        failing (fun () -> Xv6fs.set_perm fs c.qid.path d.d_perm);
+      if d.d_mtime <> -1 then failing (fun () -> Xv6fs.set_mtime fs c.qid.path d.d_mtime);
       let name, parent = try Hashtbl.find seen (c.devno, c.qid.path) with Not_found -> "/", 0 in
       if d.d_name <> "" && d.d_name <> name then begin
         if parent = 0 then raise (Error eperm);
-        failing caps (fun () -> Xv6fs.rename fs parent name d.d_name);
+        failing (fun () -> Xv6fs.rename fs parent name d.d_name);
         Hashtbl.replace seen (c.devno, c.qid.path) (d.d_name, parent)
       end);
     Dev.close = (fun _ -> ());

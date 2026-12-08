@@ -2,36 +2,37 @@
  * Machine.Phys, each access naming an area whose type says the cap it
  * needs, as tiny-kernel's KRaw does (plan_kernel_caps.md, C2):
  *
- *     Kphys.read caps Kphys.fs_area pa n     types only if caps has
- *                                            Kcap.fs
+ *     Kphys.read caps Kphys.disk_area pa n   types only if caps has
+ *                                            Kcap.disk
  *
- * An area is a kind of memory, not a range: a process's pages, the file
- * system's cache, the DMA buffers are pages allocated anywhere
- * (Mmu.kalloc()), so the address is not checked against it; the area
- * says which memory a function means, and its cap who may mean it.
+ * An area says which memory a function means, and its cap who may mean
+ * it. The buffers at fixed addresses are ranges too (C3), each access
+ * checked within them, Error raised out of them; a process's pages and
+ * the boot image are kinds of memory, at any address (Fault's tables
+ * hold the pages' addresses). The pages a driver allocates for itself
+ * (Kfs's cache, the speaker's blocks) are Kpage's, not areas.
  *
  *     user_area    a process's pages (Fault, Usermem, Main)   Kcap.user
- *     fs_area      Kfs's cache                                Kcap.fs
- *     screen_area  the screen (Kdraw's to_screen)             Kcap.screen
- *     sound_area   the speaker's DMA blocks (Devaudio)        Kcap.sound
- *     disk_area    the SD card's DMA (Emmc)                   Kcap.disk
- *     usb_area     USB's buffers (Usbdwc)                     Kcap.usb
+ *     screen_area  the framebuffer (Kdraw's to_screen)        Kcap.screen
+ *     disk_area    the SD card's two DMA pages (Emmc)         Kcap.disk
+ *     usb_area     USB's two pages of transfers (Usbdwc)      Kcap.usb
  *     image_area   the boot image's files (Devroot)           Kcap.image
  *
  * Machine.Phys stays lib_machine's, for lib_machine itself and the
  * other kernels; in mini-9pi only this module names it (analyze.dl).
- * An area is (), and a cap too under mini-ml: what a call costs more is
- * its two arguments.
+ * A cap is () under mini-ml: what a call costs more is its two arguments
+ * and, in a range's area, the check.
  *)
 
 type 'c area
 val user_area : < Kcap.user; .. > area
-val fs_area : < Kcap.fs; .. > area
 val screen_area : < Kcap.screen; .. > area
-val sound_area : < Kcap.sound; .. > area
 val disk_area : < Kcap.disk; .. > area
 val usb_area : < Kcap.usb; .. > area
 val image_area : < Kcap.image; .. > area
+
+(* [screen caps pa n]: the framebuffer, n bytes at pa (Kdraw.init()) *)
+val screen : < Kcap.screen; .. > -> int -> int -> unit
 
 (* [read caps a pa n]: n bytes at pa; [write caps a pa s];
  * [write_sub caps a pa s off n], s's n bytes from off *)

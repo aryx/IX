@@ -23,22 +23,28 @@
  * by peek and poke, named by what it holds:
  * - frames: a process's registers, where kentry.s saves them
  *   (KProcs.reg(), set_reg()): KCalls, KIO, KScheduler;
+ * - fs: the file system's buffers, superblocks and maps
+ *   (KFS.fs_mount(), fs_read_at()...), and the boot image's files
+ *   (KFiles.load(), contents()): KCalls, KIO, the boot, KMachine's
+ *   halt (its sync);
  * - sound: the sound's ring (KAudio.mix(), mix_sound()): KDevices. *)
 
 type switch_power
 type device_power
 type user_power
 type frames_power
+type fs_power
 type sound_power
 
 type switch = < switch : switch_power >
 type device = < device : device_power >
 type user = < user : user_power >
 type frames = < frames : frames_power >
+type fs = < fs : fs_power >
 type sound = < sound : sound_power >
 
 (* [main f] calls f with all the caps; a second call fails *)
 (* all the caps, the boot's, the scheduler's *)
-type all = < switch; device; user; frames; sound >
+type all = < switch; device; user; frames; fs; sound >
 
 val main : (all -> 'a) -> 'a

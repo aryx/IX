@@ -32,20 +32,22 @@ type spec = File of string * Fpath.t | Dir of string
 (* [spec arg]: name=file or name/; Failure otherwise *)
 val spec : string -> spec
 
-(* [make caps megabytes specs]: the bytes of a disk of that size, with
+(* [make caps kcaps megabytes specs]: the bytes of a disk of that size, with
  * the files and directories of specs. The disk is mounted blank by
  * KFS and each file written by it, the dates 0, so that the same files
  * make the same disk. Host files that are one (hard links, as
  * install's ln makes) are one on the disk, by a link. Raises
  * KFS.Disk_full, and Failure on a name given twice or a file where a
  * directory goes. *)
-val make : < Cap.open_in; .. > -> int -> spec list -> Common.blob
+val make :
+  < Cap.open_in; .. > -> < Kcap.fs; .. > -> int -> spec list -> Common.blob
 
-(* [files disk]: a disk read back, each file's path and size and each
+(* [files kcaps disk]: a disk read back, each file's path and size and each
  * directory's path and a /, a line each (tiny-mkfs -l) *)
-val files : Common.blob -> string list
+val files : < Kcap.fs; .. > -> Common.blob -> string list
 
-(* [main caps argv] runs tiny-mkfs's command line. *)
+(* [main kcaps caps argv] runs tiny-mkfs's command line. *)
 val main :
+  < Kcap.fs; .. > ->
   < Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr; .. > ->
   string array -> Exit.t

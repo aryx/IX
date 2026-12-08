@@ -11,13 +11,14 @@
 open Common
 
 let () =
+  Kcap.main @@ fun caps ->
   match Sys.argv with
   | [| _; file; path |] ->
       let disk =
         Bytes.of_string (In_channel.with_open_bin file In_channel.input_all)
       in
       let fs =
-        KFS.fs_mount (fun b a io ->
+        KFS.fs_mount caps (fun b a io ->
             match io with
             | KFS.Disk_read -> Bytes.blit disk (b * 1024) KRaw.mem a 1024
             | Disk_write -> Bytes.blit KRaw.mem a disk (b * 1024) 1024)
@@ -25,9 +26,9 @@ let () =
       let inode =
         List.fold_left (fun d name ->
             if d = 0 || name = "" then d
-            else KFS.fs_lookup fs 0 d name ||| 0)
+            else KFS.fs_lookup caps fs 0 d name ||| 0)
           1 (String.split_on_char '/' path) in
 
       if inode = 0 then (prerr_endline (path ^ ": not on the disk"); exit 1);
-      print_string (KFS.fs_contents fs 0 inode)
+      print_string (KFS.fs_contents caps fs 0 inode)
   | _ -> prerr_endline "usage: Cat.exe disk path"; exit 2

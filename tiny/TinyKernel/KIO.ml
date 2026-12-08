@@ -25,7 +25,7 @@ let raw_on () =
 let catcher = ref 0
 let noted = ref false
 
-let read f a n =
+let read (caps : < Kcap.fs; .. >) f a n =
   match f with
   | KFiles.Link l ->
       (match l.heard with
@@ -92,12 +92,12 @@ let read f a n =
       match o.node with
       | Rom (at, size) ->
           let k = max 0 (min n (size - o.off)) in
-          KRaw.row_copy a (at + o.off) k;
+          KFiles.rom_copy caps a (at + o.off) k;
           o.off <- o.off + k;
           Some k
       (* a disk's file, from its blocks to the program's memory *)
-      | Disk (fs, r, i) when not (KFS.fs_is_dir fs r i) ->
-          let k = KFS.fs_read_at fs r i o.off a n in
+      | Disk (fs, r, i) when not (KFS.fs_is_dir caps fs r i) ->
+          let k = KFS.fs_read_at caps fs r i o.off a n in
           o.off <- o.off + k;
           Some k
       | Data d ->
@@ -112,7 +112,10 @@ let read f a n =
           let s =
             match o.listing with
             | Some s when o.off > 0 -> s
-            | _ -> let s = KFiles.contents o.node in o.listing <- Some s; s in
+            | _ ->
+                let s = KFiles.contents caps o.node in
+                o.listing <- Some s;
+                s in
           let k = max 0 (min n (String.length s - o.off)) in
           KMachine.k_blit s o.off a k;
           o.off <- o.off + k;
@@ -259,7 +262,7 @@ let write caps f a n =
           o.off <- at + n;
           Some n
       | Disk (fs, 0, i) when o.writes ->
-          (try KFS.fs_write_at fs i o.off a n; o.off <- o.off + n; Some n
+          (try KFS.fs_write_at caps fs i o.off a n; o.off <- o.off + n; Some n
            with KFS.Disk_full -> Some (-1))
       | _ -> Some (-1))
   (* messages, whole; a bad one is said on the console, the write -1 *)

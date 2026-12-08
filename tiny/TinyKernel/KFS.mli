@@ -5,7 +5,9 @@
  *
  * It needs two things from the machine: KRaw's bytes, and a way to
  * move a block between the disk and memory (the io function given to
- * [fs_mount]).
+ * [fs_mount]). Its buffers, superblocks and maps are a region of the
+ * kernel's memory, from 10 MB up, that it alone peeks and pokes: a
+ * function that reaches them takes the cap fs, < Kcap.fs; .. >.
  *
  * {b The classic layout.} The disk is made of blocks of 1 KB. A file is
  * an inode: its type, its size, its number of links, the date of its
@@ -162,20 +164,21 @@ exception Disk_full
  * blank disk is formatted, and the last boot's tree becomes a snapshot.
  * A disk grown past its file system (disk.img by truncate -s) is used
  * whole. *)
-val fs_mount : (int -> int -> disk_io -> unit) -> int -> int -> fs
+val fs_mount :
+  < Kcap.fs; .. > -> (int -> int -> disk_io -> unit) -> int -> int -> fs
 
 (* [fs_commit] writes the changes since the last commit as a whole, if
  * any. [fs_sync] commits every disk, like Unix's sync. *)
-val fs_commit : fs -> unit
-val fs_sync : unit -> unit
+val fs_commit : < Kcap.fs; .. > -> fs -> unit
+val fs_sync : < Kcap.fs; .. > -> unit
 
 (* [fs_snapshots] gives each snapshot's tree number and the boot that
  * left it. *)
-val fs_snapshots : fs -> (tree * int) list
+val fs_snapshots : < Kcap.fs; .. > -> fs -> (tree * int) list
 
 (* [fs_free] is the number of free blocks, as counted by the last
  * collection. *)
-val fs_free : fs -> int
+val fs_free : < Kcap.fs; .. > -> fs -> int
 
 (* A file is an inode's number in a tree: tree 0 is the live one, which
  * can be changed, and trees 1 to 14 are the snapshots. Inode 1 is the root
@@ -184,30 +187,32 @@ val fs_free : fs -> int
 (* [fs_kind] gives the type, size and number of links. [fs_date] is the
  * last write, in seconds since 2000, taken from [fs_clock], which the
  * kernel sets. *)
-val fs_kind : fs -> tree -> inode -> file_kind * int * int
-val fs_date : fs -> tree -> inode -> int
+val fs_kind : < Kcap.fs; .. > -> fs -> tree -> inode -> file_kind * int * int
+val fs_date : < Kcap.fs; .. > -> fs -> tree -> inode -> int
 val fs_clock : (unit -> int) ref
-val fs_is_dir : fs -> tree -> inode -> bool
+val fs_is_dir : < Kcap.fs; .. > -> fs -> tree -> inode -> bool
 
-val fs_lookup : fs -> tree -> inode -> string -> inode option
+val fs_lookup : < Kcap.fs; .. > -> fs -> tree -> inode -> string -> inode option
 
 (* [fs_entries] lists a directory in the order its names were made. *)
-val fs_entries : fs -> tree -> inode -> (string * inode) list
+val fs_entries : < Kcap.fs; .. > -> fs -> tree -> inode -> (string * inode) list
 
 (* [fs_read_at r n off a len] reads up to len bytes from offset off to
  * memory at a, and returns the count. [fs_read_string] reads into a
  * string, one block at most. *)
-val fs_read_at : fs -> tree -> inode -> int -> int -> int -> int
-val fs_read_string : fs -> tree -> inode -> int -> int -> string
-val fs_contents : fs -> tree -> inode -> string
+val fs_read_at :
+  < Kcap.fs; .. > -> fs -> tree -> inode -> int -> int -> int -> int
+val fs_read_string :
+  < Kcap.fs; .. > -> fs -> tree -> inode -> int -> int -> string
+val fs_contents : < Kcap.fs; .. > -> fs -> tree -> inode -> string
 
 (* [fs_write_at n off a len] writes len bytes from memory at a to the
  * live file n at offset off, or raises Disk_full. *)
-val fs_write_at : fs -> inode -> int -> int -> int -> unit
-val fs_truncate : fs -> inode -> unit
-val fs_create : fs -> inode -> string -> file_kind -> inode
+val fs_write_at : < Kcap.fs; .. > -> fs -> inode -> int -> int -> int -> unit
+val fs_truncate : < Kcap.fs; .. > -> fs -> inode -> unit
+val fs_create : < Kcap.fs; .. > -> fs -> inode -> string -> file_kind -> inode
 
 (* [fs_link d name n] gives n another name in d. [fs_unlink] frees the
  * inode with its last name. *)
-val fs_link : fs -> inode -> string -> inode -> unit
-val fs_unlink : fs -> inode -> string -> unit
+val fs_link : < Kcap.fs; .. > -> fs -> inode -> string -> inode -> unit
+val fs_unlink : < Kcap.fs; .. > -> fs -> inode -> string -> unit

@@ -37,7 +37,7 @@ val catcher : int ref
 val noted : bool ref
 
 (* [read f a n] reads up to n bytes to the kernel's address a. *)
-val read : KFiles.file -> int -> int -> int option
+val read : < Kcap.fs; .. > -> KFiles.file -> int -> int -> int option
 
 (* [net_command caps n cmd] gives the network device a command on n
  * bytes in the buffer: cmd 1 sends them, and cmd 2 takes them. *)
@@ -54,7 +54,7 @@ val stop : < Kcap.frames; .. > -> KProcs.proc -> string -> unit
  * console, a packet and the speaker are devices, a trace's command
  * reads and writes the traced process's memory. *)
 val write :
-  < Kcap.device; Kcap.user; Kcap.frames; Kcap.sound; .. > ->
+  < Kcap.device; Kcap.user; Kcap.frames; Kcap.fs; Kcap.sound; .. > ->
   KFiles.file -> int -> int -> int option
 
 (* [readable f] says whether a read of the file would not wait. *)

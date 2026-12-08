@@ -22,7 +22,7 @@ let () = Kcap.main (fun caps ->
   if KMachine.cores > 1 then KMachine.k_ie caps 27;
   KDevices.counted := KMachine.k_clock ();
   KMachine.k_timer caps KMachine.tick;
-  KFiles.load (KMachine.k_end ());
+  KFiles.load caps (KMachine.k_end ());
   (match KFiles.root with
    | Dir d ->
        let devs : (string * KFiles.node) list =
@@ -35,9 +35,9 @@ let () = Kcap.main (fun caps ->
   (* how the processes get memory: the image's memory (/boot/memory
    * with a disk), which the Makefile's MEMORY=segments puts there;
    * partitions otherwise *)
-  (match KFiles.walk KFiles.root [ "memory" ] with
+  (match KFiles.walk caps KFiles.root [ "memory" ] with
    | Some node ->
-       let s = KFiles.contents node in
+       let s = KFiles.contents caps node in
        let says w =
          String.length s >= String.length w
          && String.sub s 0 (String.length w) = w in
@@ -67,22 +67,22 @@ let () = Kcap.main (fun caps ->
   KFS.fs_clock := (fun () -> KDevices.date caps);
   let blocks = KMachine.dev_get caps KMachine.disk_dev 0 in
   if blocks > 0 then begin
-    let fs = KFS.fs_mount (disk_io KMachine.disk_dev) 0 blocks in
+    let fs = KFS.fs_mount caps (disk_io KMachine.disk_dev) 0 blocks in
     let made d name =
-      match KFS.fs_lookup fs 0 d name with
-      | None -> KFS.fs_create fs d name Fs_dir
+      match KFS.fs_lookup caps fs 0 d name with
+      | None -> KFS.fs_create caps fs d name Fs_dir
       | Some j -> j in
     ignore (made 1 "bin");
     ignore (made (made 1 "usr") "glenda");
-    KFS.fs_commit fs;
+    KFS.fs_commit caps fs;
     let dumps =
       List.map (fun (r, boot) -> string_of_int boot, KFiles.Disk (fs, r, 1))
-        (KFS.fs_snapshots fs) in
+        (KFS.fs_snapshots caps fs) in
     let blocks2 = KMachine.dev_get caps KMachine.disk2_dev 0 in
     let src : (string * KFiles.node) list =
       if blocks2 = 0 then []
       else
-        let fs2 = KFS.fs_mount (disk_io KMachine.disk2_dev) 1 blocks2 in
+        let fs2 = KFS.fs_mount caps (disk_io KMachine.disk2_dev) 1 blocks2 in
         [ "src", Disk (fs2, 0, 1) ] in
     let more : (string * KFiles.node) list =
       [ "boot", KFiles.root; "dump", Dir (ref dumps) ] @ src in
@@ -113,7 +113,7 @@ let () = Kcap.main (fun caps ->
   incr next_pid;
   procs := [ p ];
   (try
-     KCalls.load_prog caps p (KFiles.walk !KFiles.top [ "bin"; "sh" ])
+     KCalls.load_prog caps p (KFiles.walk caps !KFiles.top [ "bin"; "sh" ])
        [ "sh" ]
    with Bad | KMemory.No_room ->
      KMachine.puts caps "no /bin/sh\n"; KMachine.halt caps 1);

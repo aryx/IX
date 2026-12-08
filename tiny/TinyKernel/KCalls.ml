@@ -177,21 +177,21 @@ let load_prog (caps : < Kcap.user; .. >) p (node : KFiles.node option) argv =
     match node with
     | Some (Rom (at, _)) -> Printf.sprintf "rom %d" at, ""
     | Some (Disk (fs, r, i)) ->
-        disk_key fs r i, string_of_int (KFS.fs_date fs r i)
+        disk_key fs r i, string_of_int (KFS.fs_date caps fs r i)
     | _ -> "", "" in
   let n =
     match node with
     | Some (Data d) -> d.dsize
     | Some (Rom (_, n)) -> n
-    | Some (Disk (fs, r, i)) when not (KFS.fs_is_dir fs r i) ->
-        let _, size, _ = KFS.fs_kind fs r i in
+    | Some (Disk (fs, r, i)) when not (KFS.fs_is_dir caps fs r i) ->
+        let _, size, _ = KFS.fs_kind caps fs r i in
         size
     | _ -> raise Bad in
   let first =
     match node with
     | Some (Data d) -> Bytes.sub_string d.dbytes 0 (min n 16)
-    | Some (Rom (at, _)) -> KMachine.k_string at (min n 16)
-    | Some (Disk (fs, r, i)) -> KFS.fs_read_string fs r i 0 (min n 16)
+    | Some (Rom (at, _)) -> KFiles.rom_string caps at (min n 16)
+    | Some (Disk (fs, r, i)) -> KFS.fs_read_string caps fs r i 0 (min n 16)
     | _ -> "" in
   let skip, size, memory, tsize = match header first with
     | Some (h, size, memory, tsize)
@@ -231,7 +231,7 @@ let load_prog (caps : < Kcap.user; .. >) p (node : KFiles.node option) argv =
          | Some l -> l
          | None -> [] in
        ignore (List.fold_left (fun off (a, k) ->
-           ignore (KFS.fs_read_at fs r i (skip + from + off)
+           ignore (KFS.fs_read_at caps fs r i (skip + from + off)
                      (KMemory.device_address caps a) k);
            off + k) 0 pieces)
    | _ -> ());
@@ -257,7 +257,8 @@ let load_prog (caps : < Kcap.user; .. >) p (node : KFiles.node option) argv =
  * (64 at most: a linker's line names its objects; old: 16) *)
 let program (caps : < Kcap.user; .. >) p =
   let node =
-    KFiles.walk !KFiles.top (KFiles.names p.cwd (ustr caps p (reg caps p 1)))
+    KFiles.walk caps !KFiles.top
+      (KFiles.names p.cwd (ustr caps p (reg caps p 1)))
   in
   let rec args i acc =
     if i >= 64 then raise Bad
@@ -325,7 +326,7 @@ let sys_open caps p =
   and mode = reg caps p 2 in
   let writes = mode land 3 <> 0 in
   let node =
-    match KFiles.walk !KFiles.top ns, KFiles.dir_of ns with
+    match KFiles.walk caps !KFiles.top ns, KFiles.dir_of caps ns with
     | Some n, _ -> n
     | None, Some (Dir d, last)
       when mode land o_create <> 0 && String.length last <= 64 ->
@@ -334,19 +335,19 @@ let sys_open caps p =
         n
     | None, Some (Disk (fs, 0, i), last)
       when mode land o_create <> 0 && String.length last <= 64 ->
-        Disk (fs, 0, KFS.fs_create fs i last Fs_file)
+        Disk (fs, 0, KFS.fs_create caps fs i last Fs_file)
     | _ -> raise Bad in
   (* (a file of the image opened to be written is in memory from now on;
    * or a file of the disk, when its directory is there too: /bin's) *)
   let node : KFiles.node =
-    match node, KFiles.dir_of ns with
+    match node, KFiles.dir_of caps ns with
     | Rom (at, n), Some (Disk (fs, 0, i), last) when writes ->
-        let j = KFS.fs_create fs i last Fs_file in
-        if mode land o_trunc = 0 then KFS.fs_write_at fs j 0 at n;
+        let j = KFS.fs_create caps fs i last Fs_file in
+        if mode land o_trunc = 0 then KFS.fs_write_at caps fs j 0 at n;
         Disk (fs, 0, j)
     | Rom (at, n), Some (Dir d, last) when writes ->
         let kept =
-          if mode land o_trunc <> 0 then "" else KMachine.k_string at n in
+          if mode land o_trunc <> 0 then "" else KFiles.rom_string caps at n in
         let made =
           KFiles.Data { (KFiles.data kept) with dtime = KDevices.date caps } in
         d := List.map (fun (name, old) ->
@@ -360,11 +361,12 @@ let sys_open caps p =
   (* (a snapshot is read only) *)
   (match node with
    | Dir _ when writes -> raise Bad
-   | Disk (fs, r, i) when writes && (r <> 0 || KFS.fs_is_dir fs r i) -> raise Bad
+   | Disk (fs, r, i) when writes && (r <> 0 || KFS.fs_is_dir caps fs r i) ->
+       raise Bad
    | Data d when mode land o_trunc <> 0 ->
        d.dbytes <- Bytes.make 0 ' '; d.dsize <- 0; d.dtime <- KDevices.date caps
    | Disk (fs, _, i) when writes && mode land o_trunc <> 0 ->
-       KFS.fs_truncate fs i
+       KFS.fs_truncate caps fs i
    | _ -> ());
   result caps p (fdalloc p (match node with
     | Tty -> Console
@@ -459,19 +461,22 @@ let sys_dup caps p =
  * first directory, not in the whole union: so the disk's /bin, removed,
  * is made again though the image's shows through, and a utility's link
  * too (build install's rm -f /bin/ls; ln /bin/utils /bin/ls) *)
-let fresh dir last = String.length last <= 64 && KFiles.walk dir [ last ] = None
+let fresh caps dir last =
+  String.length last <= 64 && KFiles.walk caps dir [ last ] = None
 
 let sys_mkdir (caps : < Kcap.user; .. >) p =
-  match KFiles.dir_of (KFiles.names p.cwd (ustr caps p (reg caps p 1))) with
-  | Some ((Dir d as dir), last) when fresh dir last ->
+  let ns = KFiles.names p.cwd (ustr caps p (reg caps p 1)) in
+  match KFiles.dir_of caps ns with
+  | Some ((Dir d as dir), last) when fresh caps dir last ->
       d := !d @ [ last, KFiles.Dir (ref []) ]; result caps p 0
-  | Some ((Disk (fs, 0, i) as dir), last) when fresh dir last ->
-      ignore (KFS.fs_create fs i last Fs_dir); result caps p 0
+  | Some ((Disk (fs, 0, i) as dir), last) when fresh caps dir last ->
+      ignore (KFS.fs_create caps fs i last Fs_dir); result caps p 0
   | _ -> raise Bad
 
 (* a name removed; a directory only if empty *)
 let sys_unlink (caps : < Kcap.user; .. >) p =
-  match KFiles.dir_of (KFiles.names p.cwd (ustr caps p (reg caps p 1))) with
+  let ns = KFiles.names p.cwd (ustr caps p (reg caps p 1)) in
+  match KFiles.dir_of caps ns with
   | Some (Dir d, last) ->
       (match List.assoc_opt last !d with
        | Some (Dir e) when !e <> [] -> raise Bad
@@ -480,11 +485,12 @@ let sys_unlink (caps : < Kcap.user; .. >) p =
            d := List.filter (fun (n, _) -> n <> last) !d; result caps p 0
        | None -> raise Bad)
   | Some (Disk (fs, 0, i), last) ->
-      (match KFS.fs_lookup fs 0 i last with
+      (match KFS.fs_lookup caps fs 0 i last with
        | None -> raise Bad
-       | Some j when KFS.fs_is_dir fs 0 j && KFS.fs_entries fs 0 j <> [] ->
+       | Some j
+         when KFS.fs_is_dir caps fs 0 j && KFS.fs_entries caps fs 0 j <> [] ->
            raise Bad
-       | _ -> KFS.fs_unlink fs i last; result caps p 0)
+       | _ -> KFS.fs_unlink caps fs i last; result caps p 0)
   | _ -> raise Bad
 
 (* link(old, new): a second name for a file, in the directory new is in:
@@ -494,15 +500,16 @@ let sys_unlink (caps : < Kcap.user; .. >) p =
  * Unix: a directory with two parents would make the tree a graph *)
 let sys_link (caps : < Kcap.user; .. >) p =
   let old =
-    KFiles.walk !KFiles.top (KFiles.names p.cwd (ustr caps p (reg caps p 1)))
+    KFiles.walk caps !KFiles.top
+      (KFiles.names p.cwd (ustr caps p (reg caps p 1)))
   and ns = KFiles.names p.cwd (ustr caps p (reg caps p 2)) in
-  match old, KFiles.dir_of ns with
-  | Some n, _ when KFiles.is_dir n -> raise Bad
+  match old, KFiles.dir_of caps ns with
+  | Some n, _ when KFiles.is_dir caps n -> raise Bad
   | Some (Disk (fs, 0, j)), Some ((Disk (dfs, 0, i) as dir), last)
-    when KFS.fs_disk fs = KFS.fs_disk dfs && fresh dir last ->
-      KFS.fs_link fs i last j; result caps p 0
+    when KFS.fs_disk fs = KFS.fs_disk dfs && fresh caps dir last ->
+      KFS.fs_link caps fs i last j; result caps p 0
   | Some (Disk _), _ -> raise Bad
-  | Some node, Some ((Dir d as dir), last) when fresh dir last ->
+  | Some node, Some ((Dir d as dir), last) when fresh caps dir last ->
       d := !d @ [ last, node ]; result caps p 0
   | _ -> raise Bad
 
@@ -626,8 +633,8 @@ let sys_seek caps p =
         match o.node with
         | Rom (_, n) -> n
         | Data d -> d.dsize
-        | Disk (fs, r, i) -> let _, n, _ = KFS.fs_kind fs r i in n
-        | n -> String.length (KFiles.contents n) in
+        | Disk (fs, r, i) -> let _, n, _ = KFS.fs_kind caps fs r i in n
+        | n -> String.length (KFiles.contents caps n) in
       let off =
         reg caps p 2
         + (match reg caps p 3 with
@@ -644,18 +651,18 @@ let sys_seek caps p =
  * user.h's dirent), at buf: 0, or -1 when it is not there *)
 let sys_stat (caps : < Kcap.user; .. >) p =
   let ns = KFiles.names p.cwd (ustr caps p (reg caps p 1)) in
-  match KFiles.walk !KFiles.top ns with
+  match KFiles.walk caps !KFiles.top ns with
   | Some node ->
       let name = match List.rev ns with n :: _ -> n | [] -> "/" in
-      let e = KFiles.entry name node in
+      let e = KFiles.entry caps name node in
       user_write caps p (reg caps p 2) e;
       result caps p 0
   | None -> raise Bad
 
 let sys_chdir (caps : < Kcap.user; .. >) p =
   let ns = KFiles.names p.cwd (ustr caps p (reg caps p 1)) in
-  match KFiles.walk !KFiles.top ns with
-  | Some n when KFiles.is_dir n -> p.cwd <- ns; result caps p 0
+  match KFiles.walk caps !KFiles.top ns with
+  | Some n when KFiles.is_dir caps n -> p.cwd <- ns; result caps p 0
   | _ -> raise Bad
 
 (* ready(fds, n, until): the first of n descriptors (32 at most) that a
@@ -691,7 +698,7 @@ let syscall caps p n =
     match n with
     | 0 -> exit_proc caps p (reg caps p 1)
     | 1 -> sys_rw caps p (KIO.write caps) false
-    | 2 -> sys_rw caps p KIO.read true
+    | 2 -> sys_rw caps p (KIO.read caps) true
     | 3 -> sys_fork caps p
     | 4 -> sys_exec caps p
     | 5 -> sys_wait caps p
@@ -725,7 +732,7 @@ let syscall caps p n =
     | 29 -> sys_interrupted caps p
     | _ -> result caps p (-1)
   with Bad | KMemory.No_room | KFS.Disk_full -> result caps p (-1));
-  if n <> 1 then KFS.fs_sync ()
+  if n <> 1 then KFS.fs_sync caps
 
 (* A traced process that stops at its calls (trace) stops before each,
  * its tracer told the call's number and its first three registers,

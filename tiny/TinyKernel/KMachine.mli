@@ -98,4 +98,4 @@ val tick : int
 
 (* [halt status] commits the disk's changes, then stops the machine. *)
 val puts : < Kcap.device; .. > -> string -> unit
-val halt : < Kcap.device; .. > -> int -> unit
+val halt : < Kcap.device; Kcap.fs; .. > -> int -> unit

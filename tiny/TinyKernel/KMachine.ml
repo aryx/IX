@@ -113,5 +113,5 @@ let tick = let r = k_rate () in if r < 400 then 20000 else r / 400
 let puts (_ : < Kcap.device; .. >) s =
   for i = 0 to String.length s - 1 do KRaw.pokeb cons_out (Char.code s.[i]) done
 (* (what the disk has not been told yet is told first) *)
-let halt (caps : < Kcap.device; .. >) status =
-  KFS.fs_sync (); dev_set caps halt_dev 0 status
+let halt (caps : < Kcap.device; Kcap.fs; .. >) status =
+  KFS.fs_sync caps; dev_set caps halt_dev 0 status

@@ -385,6 +385,26 @@ frames, fs, screen, sound. What the regions share, a part of the
 kernel's memory that its module alone peeks and pokes, host/Kcap.mli
 says once.
 
+**`fs`: done (2026-12-08).** The file system's buffers, superblocks
+and maps, from 10 MB up, and the boot image's files after the kernel.
+KFS's exported functions take `< Kcap.fs; .. >`, all but `fs_disk`
+and `fs_clock` (a field and a ref); KFS's own peeks under them stay
+its own, as KProcs's under `frames`. KFiles carries it in `is_dir`,
+`walk`, `dir_of`, `entry`, `contents` and `load`, and gains
+`rom_string` and `rom_copy`, an image file's bytes, which KCalls and
+KIO's `read` used to take by KMachine.k_string() and KRaw.row_copy()
+at the Rom's address. Held by KCalls, KIO (`read` now takes it),
+KMachine's `halt` (its sync) and the boot. On the host, tiny-mkfs
+takes Kcap.main() around TinyLibSystem.main(), a second caps object
+`kcaps` beside xix's; KFS's test keeps `< Kcap.fs >` from Kcap.main()
+for its helpers, Cat takes it in its main. OCaml's Kcap moved to
+host/kcap/: mini-ml finds a unit in a file's own directory first, and
+tiny-mkfs, which mini-ml compiles, found host/Kcap.mli, which it
+cannot parse, before the erased one. Checked: make test; the
+sessions as the previous kernel's (debug as recorded). Next:
+`screen` (KGraphics, and its host callers), then KMemory's tables
+(`user`) and windows (`switch`).
+
 ## What it does not do
 
 - **How a part fails**: a driver may still raise, loop, take all the

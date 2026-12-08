@@ -3,4 +3,4 @@
 (executables
  (names Host Cat)
  (modules Host Cat)
- (libraries tiny_kernel_fs tiny_host_memory))
+ (libraries tiny_kernel_fs tiny_host_memory tiny_kernel_caps))

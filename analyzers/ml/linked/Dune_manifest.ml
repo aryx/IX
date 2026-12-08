@@ -165,7 +165,8 @@ let links (rules : sexp list) : (string * string list) list =
 (* a unit OCaml alone reads, and the twin mini-ml reads in its place, as
  * lib_core's Cap for xix's caps (opam's, not read): tiny-kernel's Kcap,
  * whose types are objects' methods *)
-let twins = [ ("tiny/TinyKernel/host/Kcap.ml", "tiny/TinyKernel/Kcap.ml") ]
+let twins =
+  [ ("tiny/TinyKernel/host/kcap/Kcap.ml", "tiny/TinyKernel/Kcap.ml") ]
 
 let source (caps : < Cap.open_in; .. >) (w : where) (p : string) : string =
   let r = rel w p in

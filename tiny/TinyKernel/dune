@@ -36,7 +36,7 @@
  (name tiny_kernel_fs)
  (wrapped false)
  (modules KFS)
- (libraries tiny_host_memory))
+ (libraries tiny_host_memory tiny_kernel_caps))
 
 ; The kernel's other units, which OCaml only checks: no program here
 ; links them (their externals are kentry.s's and kdraw.s's), but OCaml

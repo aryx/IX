@@ -258,15 +258,16 @@ let fs_new fs typ =
 (*****************************************************************************)
 
 (* the type, the size and the links of inode n of tree r; its date *)
-let fs_kind fs (r : tree) (n : inode) : file_kind * int * int =
+let fs_kind (_ : < Kcap.fs; .. >) fs (r : tree) (n : inode) :
+    file_kind * int * int =
   fs_load fs r n;
   (if fs_word 0 = 1 then Fs_dir else Fs_file), fs_word 1, fs_word 2
-let fs_date fs r n = fs_load fs r n; fs_word 3
-let fs_is_dir fs r n = fs_load fs r n; fs_word 0 = 1
+let fs_date (_ : < Kcap.fs; .. >) fs r n = fs_load fs r n; fs_word 3
+let fs_is_dir (_ : < Kcap.fs; .. >) fs r n = fs_load fs r n; fs_word 0 = 1
 
 (* Up to len bytes of inode n of tree r, from off, to memory at a; how
  * many there were. A hole reads as zeros. *)
-let fs_read_at fs r n off a len =
+let fs_read_at (_ : < Kcap.fs; .. >) fs r n off a len =
   fs_load fs r n;
   let len = max 0 (min len (fs_word 1 - off)) in
   let rec go d =
@@ -298,7 +299,7 @@ let fs_write_in fs n off a len =
   fs_setw 3 (!fs_clock ());
   fs_save fs n
 
-let fs_write_at fs n off a len =
+let fs_write_at (_ : < Kcap.fs; .. >) fs n off a len =
   fs_room fs ((len / fs_bsize) + 6); fs_write_in fs n off a len
 
 (* a string written to inode n at off, a block at a time *)
@@ -313,7 +314,7 @@ let fs_write_string fs n off s =
   go 0
 
 (* its size 0; its blocks are left to the collection *)
-let fs_truncate fs n =
+let fs_truncate (_ : < Kcap.fs; .. >) fs n =
   fs_load fs 0 n;
   fs_setw 1 0;
   fs_setw 3 (!fs_clock ());
@@ -321,15 +322,16 @@ let fs_truncate fs n =
   fs_save fs n
 
 (* the whole of inode n of tree r, as a string *)
-let fs_read_string fs r n off len =
-  KRaw.row_string (fs_buf 6) (fs_read_at fs r n off (fs_buf 6) (min len fs_bsize))
+let fs_read_string (caps : < Kcap.fs; .. >) fs r n off len =
+  KRaw.row_string (fs_buf 6)
+    (fs_read_at caps fs r n off (fs_buf 6) (min len fs_bsize))
 
-let fs_contents fs r n =
+let fs_contents (caps : < Kcap.fs; .. >) fs r n =
   let size = (fs_load fs r n; fs_word 1) in
   let rec go at acc =
     if at >= size then String.concat "" (List.rev acc)
     else (
-      let k = fs_read_at fs r n at (fs_buf 6) fs_bsize in
+      let k = fs_read_at caps fs r n at (fs_buf 6) fs_bsize in
       go (at + k) (KRaw.row_string (fs_buf 6) k :: acc)) in
   go 0 []
 
@@ -347,8 +349,8 @@ let fs_bytes n =
 let fs_entry name n =
   name ^ String.make (64 - String.length name) '\000' ^ fs_bytes n
 
-let fs_entries fs r d =
-  let s = fs_contents fs r d in
+let fs_entries (caps : < Kcap.fs; .. >) fs r d =
+  let s = fs_contents caps fs r d in
   let rec go i acc =
     if i + 68 > String.length s then List.rev acc
     else begin
@@ -376,7 +378,8 @@ let fs_entries fs r d =
  * old:
  *   List.assoc_opt name (fs_entries fs r d)
  *)
-let fs_lookup fs (r : tree) (d : inode) name : inode option =
+let fs_lookup (_ : < Kcap.fs; .. >) fs (r : tree) (d : inode) name :
+    inode option =
   let size = (fs_load fs r d; fs_word 1) in
   let a = fs_buf 3 in
   let cur = ref (-1) in
@@ -401,23 +404,24 @@ let fs_lookup fs (r : tree) (d : inode) name : inode option =
   go 0
 
 (* one more name for inode n, in directory d *)
-let fs_link fs d name n =
+let fs_link (_ : < Kcap.fs; .. >) fs d name n =
   fs_write_string fs d (fs_load fs 0 d; fs_word 1) (fs_entry name n);
   fs_load fs 0 n;
   fs_setw 2 (fs_word 2 + 1);
   fs_save fs n
 
 (* a new file or directory under a name in d *)
-let fs_create fs (d : inode) name (k : file_kind) : inode =
-  let n = fs_new fs (kind_code k) in fs_link fs d name n; n
+let fs_create (caps : < Kcap.fs; .. >) fs (d : inode) name (k : file_kind) :
+    inode =
+  let n = fs_new fs (kind_code k) in fs_link caps fs d name n; n
 
 (* A name removed from d, the directory written again without it. The
  * inode is freed with its last name. (A program that still has it open
  * reads what is there next: Unix keeps it until the last close.) *)
-let fs_unlink fs d name =
-  let l = fs_entries fs 0 d in
-  let n = fs_lookup fs 0 d name in
-  fs_truncate fs d;
+let fs_unlink (caps : < Kcap.fs; .. >) fs d name =
+  let l = fs_entries caps fs 0 d in
+  let n = fs_lookup caps fs 0 d name in
+  fs_truncate caps fs d;
   fs_write_string fs d 0
     (String.concat ""
        (List.map (fun (m, k) -> fs_entry m k)
@@ -437,7 +441,7 @@ let fs_unlink fs d name =
 (* The commit: the superblock written, in one block. Before it the disk
  * has the last commit's tree whole, after it the new one. The fresh
  * blocks are now the commit's: a change copies them again. *)
-let fs_commit fs =
+let fs_commit (_ : < Kcap.fs; .. >) fs =
   if fs.changed then begin
     fs_write fs 0 fs.sb;
     List.iter (fun b -> KRaw.pokeb (fs.map + b) 1) fs.fresh;
@@ -477,7 +481,7 @@ let fs_same fs r q =
  * and its transfers, io; mounted again, a reboot of the tests, it is
  * the same k. *)
 let fs_mounted : (int * fs) list ref = ref []
-let fs_mount io k n =
+let fs_mount (caps : < Kcap.fs; .. >) io k n =
   let n = min n fs_max in
   let sb = fs_buf 15 + (k * 0x20000) in
   let fs = { disk = k; io = io; sb = sb; map = sb + fs_bsize; blocks = 0; nfree = 0;
@@ -506,17 +510,18 @@ let fs_mount io k n =
   fs_set (fs.sb + 8) (fs_get (fs.sb + 8) + 1);
   fs_set (fs_root fs 0 + 8) (fs_get (fs.sb + 8));
   fs.changed <- true;
-  fs_commit fs;
+  fs_commit caps fs;
   fs
 
 (* every disk mounted committed: the kernel's after each call and at
  * its halt, as Unix's sync *)
-let fs_sync () = List.iter (fun (_, fs) -> fs_commit fs) !fs_mounted
+let fs_sync (caps : < Kcap.fs; .. >) =
+  List.iter (fun (_, fs) -> fs_commit caps fs) !fs_mounted
 
 (* the snapshots: each its root and the boot it was the live tree of *)
-let fs_snapshots fs =
+let fs_snapshots (_ : < Kcap.fs; .. >) fs =
   List.init (fs_nsnaps fs) (fun i -> i + 1, fs_get (fs_root fs (i + 1) + 8))
 
 
 (* the free blocks, counted after a collection: tests/KFS_tests' *)
-let fs_free fs = fs_gc fs; fs.nfree [@@for_testing]
+let fs_free (_ : < Kcap.fs; .. >) fs = fs_gc fs; fs.nfree [@@for_testing]

@@ -126,26 +126,31 @@ val top : node ref
  * 9's cleanname does. *)
 val names : string list -> string -> string list
 
-val is_dir : node -> bool
+val is_dir : < Kcap.fs; .. > -> node -> bool
 
-val walk : node -> string list -> node option
+val walk : < Kcap.fs; .. > -> node -> string list -> node option
 
 (* The directory where a path's last name is (or would be made). *)
-val dir_of : string list -> (node * string) option
+val dir_of : < Kcap.fs; .. > -> string list -> (node * string) option
 
 (* An int as 4 bytes, little-endian, as in a directory's entries. *)
 val word : int -> string
 
 (* The 80-byte entry that ls reads: the name, type, links, size and
  * date. *)
-val entry : string -> node -> string
+val entry : < Kcap.fs; .. > -> string -> node -> string
 
 (* Set by KProcs, it gives a line per process with its pid, parent,
  * state, KB and command. *)
 val ps_hook : (unit -> string) ref
 
 (* The entries of a directory. *)
-val contents : node -> string
+(* [rom_string at n] is an image's file's n bytes at at; [rom_copy a
+ * at k] copies k of them to the memory at a. *)
+val rom_string : < Kcap.fs; .. > -> int -> int -> string
+val rom_copy : < Kcap.fs; .. > -> int -> int -> int -> unit
+
+val contents : < Kcap.fs; .. > -> node -> string
 
 (* [load a] reads the files the image carries after the kernel, at a. *)
-val load : int -> unit
+val load : < Kcap.fs; .. > -> int -> unit

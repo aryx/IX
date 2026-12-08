@@ -82655,3 +82655,963 @@ Claude implemented `exported` facts in Ml_front and a `dead/exports` toy, and re
 **Yoann:**
 
 > good call to use a separate flag for it.  Let's commit.
+
+------------------------------------------------------------------------
+
+## 2026-12-07 20:18
+
+**Yoann:**
+
+> What's next?
+
+**Claude (summary):**
+
+Claude laid out four remaining steps after committing `-exports` as 4ceef350, in priority order.
+Claude recommended making `-dead` count every program that links a file, not just the owning program.
+This would stop false `Pcode.*` reports and matter more once `-exports` is in use, so it's first.
+Claude also proposed counting values passed through `Marshal`/`output_value` as read, removing `Asm.instr.args` and `TinyLibMachine.place` false positives.
+
+------------------------------------------------------------------------
+
+## 2026-12-07 20:20
+
+**Yoann:**
+
+> ok those items make sense; let's save them in the mini analyze plan document and let's go back to Kcap
+
+------------------------------------------------------------------------
+
+## 2026-12-07 20:25
+
+**Yoann:**
+
+> let's focus actually on tiny-kernel first
+
+**Claude (summary):**
+
+Claude proposed splitting tiny-kernel's raw access into four capability types: `switch`, `device`, `user`, and `kernel`.
+Claude recommended starting with `switch` and `device`, since they are small and reveal the most about which modules touch the scheduler and disk.
+Claude noted that KRaw, KGraphics, KAudio, and KFS are also built for the host, so their host versions would need to accept the caps argument too.
+Claude estimated about 30 call sites in tests and TinyLibSystem's SDL version would need a caps value passed.
+Claude asked for approval before writing code.
+
+------------------------------------------------------------------------
+
+## 2026-12-07 20:46
+
+**Yoann:**
+
+> ok let's possibly update the plan tiny kernel caps document and then move forward
+
+**Claude (summary):**
+
+Claude recommended adding the first tiny-kernel capability step: `switch` and `device` caps threaded through KMachine, KDevices, KIO, KCalls, KScheduler and boot.
+Claude wrote the design into the plan's C8 section and reported make test passing with 206 jobs and no failures.
+The cursor hook moved into a new `KDevices.init caps` call from boot, and KScheduler uses a closed object type for `back_hook`.
+Claude added a parser rule to languages/ml/Parser.mly to accept the `< switch : switch_power >` method, and nothing is committed yet.
+Claude also found five tiny-kernel recorded sessions already failing (officekeys, tracedebug, debug, paint, orrery), not investigated.
+
+------------------------------------------------------------------------
+
+## 2026-12-07 21:17
+
+**Yoann:**
+
+> let's use Kcap.switch, to be consistent with Cap, so we don't even need to extend languages/ml/Parser.mly
+
+------------------------------------------------------------------------
+
+## 2026-12-07 21:18
+
+**Yoann:**
+
+> or maybe I misunderstodo something
+
+------------------------------------------------------------------------
+
+## 2026-12-07 21:25
+
+**Yoann:**
+
+> also the spirit of the cap system is that you can't create them out of the blue, so I'm not a fan of this Kmachine.caps () that anybody can call ... in theory only main can get the initial set of caps, and only main can then distribute them around; dunno if it's possible for a kernel though
+
+------------------------------------------------------------------------
+
+## 2026-12-07 21:25
+
+**Yoann:**
+
+> they are usually abstract types so only Kcap can create them, and only in one place
+
+**Claude (summary):**
+
+Claude confirmed that abstract `switch_power` and `device_power` types let only Kcap create caps.
+Claude added `tiny/TinyKernel/host/Kcap.ml` with its `.mli`, defining `switch` and `device` object types plus `main`.
+Claude made `Kcap.main` the single place caps are created, so a second call fails, as in xix's `Cap.main`.
+Claude removed `KMachine.caps`, using `Obj.magic` on the OCaml side and an identity external in the kernel.
+Claude reverted the mini-ml grammar rule, stopped `-caps` counting `Kcap.*`, and left the work uncommitted.
+
+------------------------------------------------------------------------
+
+## 2026-12-07 22:11
+
+**Yoann:**
+
+> yes. and let's move forward.
+
+**Claude (summary):**
+
+Claude's `user` cap work is done but not committed, so it was passed to the user for approval first. Claude tested it by running `make test` (206 jobs, 0 failures) and comparing the kernel's 61 recorded sessions against HEAD. The `user` cap gates KMemory, KProcs, KCalls, KIO and KScheduler memory access, while bookkeeping functions stay uncapped. Claude proposed a limitation: a kernel address made from a user address is a plain int, so raw `peek` bypasses the cap. Claude recommended typed addresses (C5) next, since it closes that leak and is smaller than window-based caps.
+
+------------------------------------------------------------------------
+
+## 2026-12-07 22:49
+
+**Yoann:**
+
+> yes, commit and do C5
+
+**Claude (summary):**
+
+Claude committed the user capability as 468663f2 and left C5 uncommitted, pending Yoann's confirmation.
+Claude named the kernel cap as the next remaining C8 step, ahead of the other options.
+The window idea from C3 and C4 and mini-9pi's C2 were offered as the alternatives to the kernel cap.
+Claude's answer gave no design for the kernel cap, only its place in the C8 sequence.
+Claude finished C5 in tiny-kernel: `KMemory.uaddr` is abstract, and `make test` passes with 206 jobs and 0 failures.
+
+------------------------------------------------------------------------
+
+## 2026-12-07 23:12
+
+**Yoann:**
+
+> let's commit and do the kernel cap
+
+------------------------------------------------------------------------
+
+## 2026-12-07 23:28
+
+**Yoann:**
+
+> maybe those new cap that are related to kernel memory should share a prefix, so we know they are all related?
+
+**Claude (summary):**
+
+Claude renamed the kernel-memory cap to `Kcap.mem_frames`, following Yoann's suggested shared prefix.
+Claude threaded `mem_frames` through KProcs, KCalls, KIO and KScheduler, rewrapping 13 lines that ran past 80 columns.
+Claude's `make test` passed with 206 jobs and 0 failures, and tiny-kernel matched the earlier kernel's output.
+Claude left `mem_frames` uncommitted, because the earlier commit request covered only C5, so it stopped there.
+Claude planned `mem_sound`, `mem_fs` and `mem_screen` as the remaining kernel-memory renames once `mem_frames` is committed.
+
+------------------------------------------------------------------------
+
+## 2026-12-07 23:35
+
+**Yoann:**
+
+> ok let's commit and move forward
+
+------------------------------------------------------------------------
+
+## 2026-12-07 23:43
+
+**Yoann:**
+
+> on this last line you could use ||| r
+
+------------------------------------------------------------------------
+
+## 2026-12-07 23:45
+
+**Yoann:**
+
+> avoid local open in general
+
+------------------------------------------------------------------------
+
+## 2026-12-07 23:46
+
+**Yoann:**
+
+> and especially for Common, it's fine to do open Common at the top (we also usually prefer to avoid open, but for Common this is fine)
+
+**Claude (summary):**
+
+Claude finished the mem_sound region, which covers the sound ring reached through KAudio's mix and mix_sound.
+Claude kept only mem_sound from Kcap.main in the SDL TinyLibSystem and gave KAudio's test its caps.
+Claude left mem_sound uncommitted, with make test passing at 206 jobs and no failures, awaiting Yoann's go-ahead.
+Claude also added Kcap.all, a Dune_manifest twins table, and saved the no-local-opens preference to memory.
+Claude planned mem_fs next, covering KFS and the boot image files in KFiles and KIO, then mem_screen.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 06:56
+
+**Yoann:**
+
+> let's commit and move forward
+
+------------------------------------------------------------------------
+
+## 2026-12-08 06:57
+
+**Yoann:**
+
+> in the end all capabilities are a form of memory restriction since even user is about access to user process, so maybe it's stupid to have this mem_ prefix?
+
+------------------------------------------------------------------------
+
+## 2026-12-08 06:57
+
+**Yoann:**
+
+> what do you think?
+
+**Claude (summary):**
+
+Claude recommended dropping the mem_ prefix, since every tiny-machine cap already guards memory.
+Claude proposed renaming the regions to frames, fs, screen, and sound, matching xix's Cap naming style.
+Claude said the rename touches the committed mem_frames (about 51 uses) and mem_sound, plus Kcap and the plan.
+Claude noted mem_fs is not written yet, so it could be added directly under the new name.
+Claude asked whether to make the rename its own commit first, then build fs under the new name.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 06:58
+
+**Yoann:**
+
+> yes, rename first, then do fs
+
+**Claude (summary):**
+
+Claude finished the fs work, left it uncommitted, and asked permission to commit it.
+Claude passed a Kcap.fs capability through KFS, KFiles, KCalls, KIO, KMachine's halt and the boot.
+Claude moved OCaml's Kcap from host/ to host/kcap/ so mini-ml stopped picking the wrong file.
+Claude verified make test passed with 206 jobs and no failures, and mini-ml compiled all 110 tiny files.
+Claude had already committed the rename separately as 935c88d1, with the fs work still pending.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 07:18
+
+**Yoann:**
+
+> yes
+
+------------------------------------------------------------------------
+
+## 2026-12-08 07:22
+
+**Yoann:**
+
+> anything else worth adding as a kernel capability? I can see the few one we have correspond to some files, KAudio KFS KGraphics KSCheduler ... I wonder if we should add more, or on the opposite whether we just reproduce what should be done by the module system and interfaca and abstract types
+
+------------------------------------------------------------------------
+
+## 2026-12-08 07:24
+
+**Yoann:**
+
+> (even though the capabilities themselves are abstract types of course, but maybe restricting access to audio should be done by a KAudio.t that only the Kaudio module can call; but maybe the capability system is a nice complementary way. Not sure anymore.)
+
+**Claude (summary):**
+
+Claude had finished the screen cap, with make test passing, but had not committed it yet.
+Claude argued abstract types suit values like KFS.fs, while Kcap tokens suit fixed addresses like the sound ring.
+Claude noted tokens show the caller chain, and recommended splitting device into console, disk, network and mouse.
+Claude proposed that the fs value alone guard most calls, keeping Kcap.fs only on fs_mount and fs_sync.
+Claude flagged KRaw.peekb and pokeb as the real hole, open to every kernel module.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 07:45
+
+**Yoann:**
+
+> Let's commit. let's split device, and let's add the discussion about token vs cap vs abstract type in KCap.mli maybe. For fs, if somthing is passed around already as a resource, then yes no need for the capability because the caller will also have the fs type in their signature. What I really like indeed in capability is that you see the chain of callers that need to have the resource/capability. Also it would be good to close the hole and forbid call to peekb and pokeb
+
+------------------------------------------------------------------------
+
+## 2026-12-08 07:46
+
+**Yoann:**
+
+> maybe this should be a "mega" capability
+
+------------------------------------------------------------------------
+
+## 2026-12-08 07:46
+
+**Yoann:**
+
+> and should be passed only a few core modules
+
+------------------------------------------------------------------------
+
+## 2026-12-08 07:47
+
+**Yoann:**
+
+> it's true it's also nice to have a consistent system (the kcap), so fs is also a cap, so we have the device caps, memory cap, user process memory, and fs cap ... or maybe not
+
+**Claude (summary):**
+
+Claude recommended keeping Kcap.fs as a token everywhere, not a resource, since KFiles.node hides the disk.
+Claude found that walk, dir_of, entry, and sys_open would lose visible disk access in their types.
+Claude proposed keeping KFS.fs as a value naming the disk, and undoing the uncommitted resource change.
+Claude argued a resource only substitutes for a cap when it appears in the signature, as KMemory.uaddr does.
+Claude also outlined splitting device and adding a raw memory cap, then asked which fs version to keep.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 07:50
+
+**Yoann:**
+
+> dunno also if frames is an intuitive name for the reader. and yes let's keep fs then, and let's commit the progress
+
+**Claude (summary):**
+
+Claude proposed renaming the `frames` capability to `registers`, since it guards the saved register state.
+Claude also proposed splitting the devices into per-device caps (console, mouse, network, disk, speaker, clock, random), with `ipi_dev` and `halt_dev` moved under `switch`.
+Claude suggested a phantom type on each device address so `dev_get` only type-checks when the matching cap is present.
+Claude asked whether to go ahead with `frames` → `registers` and the device split.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 07:55
+
+**Yoann:**
+
+> not a fan of registers; it's vague
+
+**Claude (summary):**
+
+Claude renamed the `frames` capability to `trapframes` across KProcs, KCalls, KIO, and Kcap, since KMemory already uses "frames".
+Claude updated Kcap.mli to describe it as xv6's struct trapframe, saving a process's registers at a trap.
+Claude's plan records why `registers` and `frames` were dropped, and the build and `make test` passed with 206 jobs.
+Claude left the rename uncommitted and proposed committing it first, then starting the device split.
+Claude's planned split: console, mouse, network, disk, speaker, clock, random, with core-to-core interrupt and halt under `switch`.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 08:00
+
+**Yoann:**
+
+> yes, commit and do the device split
+
+**Claude (summary):**
+
+Claude replaced `Kcap.device` with seven capabilities: console, mouse, network, disk, speaker, clock, and random.
+Claude added a phantom `'c dev` type so each device's type names the capability it needs.
+Claude inferred each interface's capabilities from OCaml's types after dune errors, not from guesses, so disk now reaches only boot.
+Claude offered to commit, then survey every peek, poke, and KRaw use before placing the raw-memory capability.
+Claude reported 206 jobs passing in make test, with the four earlier session failures unchanged.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 08:15
+
+**Yoann:**
+
+> yes let's commit and move forward
+
+**Claude (summary):**
+
+Claude committed the work as 0713fda7 and then surveyed direct memory access across the kernel.
+Claude recommended having each owning module's init store the raw-memory cap in a private ref.
+That design touches about 150 call sites and could slow the byte-poke loops in KFS and KGraphics.
+Claude proposed moving outside memory uses into their owners, such as KCalls's trapframe copies into KProcs.
+Claude also proposed a make test check forbidding external peek or poke declarations outside KRaw and KMachine.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 09:11
+
+**Yoann:**
+
+> I'd rather not have module using ref to caps if possible. Also yes we should forbid external decl for peek; I wonder if we could make it possible for mini-analyze to also take adhoc set of rules written in datalog that some program can write, like one for tiny-kernel really specific to tiny-kernel like forbidding those peek external decl (except in a few whitelisted places)
+
+------------------------------------------------------------------------
+
+## 2026-12-08 09:11
+
+**Yoann:**
+
+> I'll review your proposals for both
+
+**Claude (summary):**
+
+Claude recommended doing the Datalog rule first, as the smaller step before the capability work.
+Claude proposed a per-program analyze.dl, loaded beside kernel.dl, that reports rule_broken(Where, Why) facts.
+Its example rule flags raw memory externals outside KRaw and KMachine, using a may_declare whitelist.
+Make test would check it against bugs_tiny.txt, where KMemory's peek and poke show up until removed.
+The other half replaces refs with per-region caps such as fs_area, touching about 150 call sites.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 09:15
+
+**Yoann:**
+
+> ok let's move forward. I like the plan
+
+**Claude (summary):**
+
+Claude finished the first half: mini-analyze now also loads each program's own analyze.dl rules.
+Those rules' rule_broken(Where, Why) results appear as rule: bugs in make test.
+Tiny-kernel's rule flagged KMemory's own externals, which Claude recorded in bugs_tiny.txt rather than fixing.
+Claude added a toy test, a README row and plan paragraphs, and make test passed with 0 failures.
+Claude asked whether to commit this uncommitted work before the areas step, since both edit the plan and bugs_tiny.txt.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 09:45
+
+**Yoann:**
+
+> let's commit
+
+**Claude (summary):**
+
+Claude committed the work as 896cf220, leaving the working tree clean.
+Claude made `mini-analyze -bugs` load an `analyze.dl` rule file from each program's directories.
+Claude wrote a tiny-kernel rule allowing raw-memory externals only in KRaw and KMachine.
+Claude recorded KMemory's peek, poke, k_copy and k_zero reports as known for now.
+Claude proposed an areas step: KMachine defines each region once as a `'c area`, with accesses requiring its cap.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 09:46
+
+**Yoann:**
+
+> this \+ is a biy cryptic, I wonder if a proper 'not' would be better
+
+------------------------------------------------------------------------
+
+## 2026-12-08 09:46
+
+**Yoann:**
+
+> wonder if it could be a keyword, so no need parenthesis around
+
+------------------------------------------------------------------------
+
+## 2026-12-08 09:46
+
+**Yoann:**
+
+> and reads smooth like \+ xxx()
+
+**Claude (summary):**
+
+Claude recommended reading not as a prefix keyword in mini-datalog, like \+, so rules read smoothly.
+Claude added not to mini-datalog's operator table in Datalog.ml, leaving the Prolog interpreter itself unchanged.
+Claude switched the two analyze.dl files, tiny-kernel's and the toy test's, plus the help text, over to not.
+Claude added an acyclic(X) rule to mini-datalog's graph.dl test and verified make test passes with 206 jobs.
+Claude left the remaining 186 \+ uses across 35 .dl files untouched for a separate change.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 09:52
+
+**Yoann:**
+
+> yes commit, and let's keep the other for now as \+. Let's put the "user facing" one using not, like kernel.dl and analyze.dl, so it's also clearer those are meant to be less internal and more user oriented
+
+**Claude (summary):**
+
+Claude committed the change as 9da056e0 in the ix repository.
+Claude switched the tiny-kernel analyze.dl rule and the toy test rule over to `not`.
+Claude documented in the datalog README that program-authored files like analyze.dl and kernel.dl use `not`.
+Claude kept analyzers/datalog/bugs/kernel.dl on `\+`, since it holds the analyses' shared rules.
+Claude noted the next areas step would drop four KMemory raw-memory reports.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 09:56
+
+**Yoann:**
+
+> let's move forward with the areas
+
+------------------------------------------------------------------------
+
+## 2026-12-08 10:20
+
+**Yoann:**
+
+> I don't understand why it has a perf penaly; tiny-ml and mini-ml already consider this argument empty, and types in ml do not have runtime cost; they are erased, so why the 8% ???
+
+------------------------------------------------------------------------
+
+## 2026-12-08 10:20
+
+**Yoann:**
+
+> (also glad we have those tests to catch those regressions)
+
+**Claude (summary):**
+
+Claude noted the tests caught the slowdown only indirectly, through shifted screens, while profiling gave the real numbers.
+Claude recommended a direct perf test that records kernel instruction counts for tetris and toolchain sessions via -prof.
+Claude proposed failing that check once the count drifts a few percent past its recorded baseline.
+Claude argued such a failure would name the slowdown directly, like "kernel 9.7% slower," in a single run.
+Claude left open whether tiny-ml should erase cap and area arguments at compile time to recover performance.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 10:22
+
+**Yoann:**
+
+> ok let's try to design some perf tests that would have caught this regression first. Then I still don't understand that user programs using caps do not pay for those caps, but the kernel part does, why? In any case if it has a cost, tiny-ml should erase the cap to restore the perfmance
+
+------------------------------------------------------------------------
+
+## 2026-12-08 10:32
+
+**Yoann:**
+
+> we definitely do want to catch such important speed regression
+
+------------------------------------------------------------------------
+
+## 2026-12-08 10:32
+
+**Yoann:**
+
+> when we change what seems very little (adding caps arguments)
+
+**Claude (summary):**
+
+Claude proposed a speed test, `tiny/tests/KernelSpeed_test.sh`, that compares kernel instruction counts against a recording. It fails on the areas work: grep, pipes, and tetris each show 7–9% more kernel instructions. Claude attributed the cost to caps being real arguments, which tiny-ml cannot erase because it treats object types as a fresh variable. Claude laid out four erasure requirements: caps as their own type, erasure by callee's declared type, wrappers for functions passed as values, and phantom areas. Claude proposed writing a plan in `docs/plans/` first, then implementing erasure alone and checking the counts return to the recording.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 10:52
+
+**Yoann:**
+
+> yes, write the plan then implement erasure
+
+**Claude (summary):**
+
+Claude reported that nothing was committed, so the tiny-ml erasure work remains uncommitted in the working tree.
+Claude listed the untracked files that need `git add`: KernelSpeed_test.sh, speed.counts, host/KRaw.mli, and the plan file.
+Claude reported that make test passed with 207 jobs and 0 failures, and that make self-quick also passed.
+Claude moved plan_tiny_ml_erasure.md to docs/plans/done/ and marked the areas done in plan_kernel_caps.md.
+Claude also covered the erasure design, the kernel speedups, and the re-recorded sessions and tests.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 14:04
+
+**Yoann:**
+
+> let's commit. What do you think, worth it?
+
+**Claude (summary):**
+
+Claude recommended committing, since capability erasure gives per-region authority at no run-time cost.
+Claude split the work into be36f1cd for tiny-ml's erasure, parsing, recordings, and the plan.
+Claude made 93d1a80e for tiny-kernel's memory areas, host/KRaw.mli, and the make test speed check.
+Claude ran make test, make self-quick, and the tiny-kernel sessions on the final tree, which is 93d1a80e.
+Claude did not run make test on be36f1cd alone, only checked its pieces, and left prompt-history.md out.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 14:14
+
+**Yoann:**
+
+> what's next?
+
+**Claude (summary):**
+
+Claude recommended a speed check for m-ix's kernel first, since its 9pi capability costs are unmeasured.
+Claude suggested that erasing capability checks in mini-ml should wait until measurements show a real cost.
+Claude proposed adding a fast subset of session checks, like console-only rc, sh, tracedebug and pipes, to make test.
+Claude also listed per-address bounds checks, smaller leftovers, and recommended doing items 1 then 2.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 14:16
+
+**Yoann:**
+
+> if possible, it would be nice to move optimization code out of the main tinyML/ module in a separate module, maybe Opti.ml (look at other compilers under IX how they do it), so the simple code remains readable and the (optional) opti are gathered in one place
+
+**Claude (summary):**
+
+Claude proposed moving tiny-ml's optimizations into a new tiny/TinyML/Opti.ml with a matching .mli and a named switch list.
+Claude's plan keeps optimizations on by default, with -O0 selecting the simple path and -O<name> enabling one alone.
+Erasure's erasable and erased_params would move from Types into Opti, and Compile would keep only a few call points.
+Claude expected roughly 150–200 lines to leave Compile, Machine, Types and Parser, with Compile shrinking from 739 to about 600.
+Claude checked that the default t-IX build stays byte-identical and that TinyML_test.sh still passes under -O0.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 14:18
+
+**Yoann:**
+
+> yes, go ahead
+
+------------------------------------------------------------------------
+
+## 2026-12-08 14:19
+
+**Yoann:**
+
+> we can also add -O3 to the tiny/ Buildfile
+
+------------------------------------------------------------------------
+
+## 2026-12-08 14:19
+
+**Yoann:**
+
+> so it's explicit we run with opti on
+
+------------------------------------------------------------------------
+
+## 2026-12-08 14:19
+
+**Yoann:**
+
+> it does not have to be the default
+
+------------------------------------------------------------------------
+
+## 2026-12-08 14:19
+
+**Yoann:**
+
+> it's free spirit so in theory we could find better name than -O0 -O3 but it's also pretty standard (and convenient) so not sure it's worth changing
+
+**Claude (summary):**
+
+Claude moved tiny-ml's optimizations into a new tiny/TinyML/Opti.ml module, with the simple compiler as the default.
+Claude adopted mini-ml's flag scheme: -O3 turns everything on, -O<name> enables one optimization, and -O0 disables all.
+Claude moved six optimizations (funs, known, static, erase, alloc, index) into Opti.ml from Parser, Compile, Types, and Machine.
+Claude kept three guards in Compile, for known and static, since they need codegen-time state a later pass lacks.
+Claude left the work uncommitted, with Opti.ml and Opti.mli needing git add, along with the test and measurement changes.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 14:59
+
+**Yoann:**
+
+> let's commit. The transformation of some division in shift_left was a big opti that had a great speedup on the ml benchmark, so maybe this too should be in Opti.ml?
+
+**Claude (summary):**
+
+Claude said the division-by-power-of-two shift belongs to tiny-cc, not tiny-ml, under TinyC/Machine.ml's `immediate` (T22).
+Claude explained that unsigned `/` and `%` previously called `__udivmod`, and the shift or `and` form cut CompCert times from 3.62 to 1.99 times gcc -O3.
+Claude proposed a `TinyC/Opti.ml` for tiny-cc, with `-O3` in the Buildfiles and a byte-identical clean-build check.
+Claude also noted the ML benchmark win was T23 (inline `a.(i)`), which is already in tiny-ml's Opti.ml as `index`.
+Claude asked whether to start that tiny-cc optimization separation.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 15:04
+
+**Yoann:**
+
+> yes, do the same for tiny-cc
+
+**Claude (summary):**
+
+Claude moved tiny-cc's optimizations into a new tiny/TinyC/Opti.ml, mirroring what it had done for tiny-ml.
+Claude split them into six switches (unused, regs, alias, imm, udiv, fuse), with -O3 enabling all and -O0 as the default.
+Claude set CCOPT to -O3 in three Buildfiles and made TinyC_test.sh take an OPT variable, defaulting to -O3.
+Claude verified the C objects and kernel were byte-identical, and TinyC_test.sh passed at -O3, at -O0, and with each switch alone.
+Claude left everything uncommitted, excluding micro/, and offered to commit by pathspec.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 15:19
+
+**Yoann:**
+
+> ok let's commit. What's next? What were we doing before those Opti.ml?
+
+**Claude (summary):**
+
+Claude committed the work as 8617eac9, leaving out the other session's `micro/` and prompt-history.md. Claude recommended finishing C8 by checking each access against its area's size, raising an error past the end. Claude suggested the check could become a switch if its cost proved noticeable on KernelSpeed_test.sh. Claude also proposed updating the Status line in docs/plans/plan_kernel_caps.md, since switch, device, user, screen and areas are done. Claude then listed C2 on mini-9pi (Kcap, physical memory) as the larger follow-up.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 15:23
+
+**Yoann:**
+
+> ok let's do 1.
+
+**Claude (summary):**
+
+Claude recommended option A: committing the host-side bounds checks now, with the machine kernel left unchecked.
+Claude proposed option B as a follow-up: KFS reads each block with one checked bulk call, not bytes.
+Claude noted B could speed KFS up and make the checks cheap, though it changes KFS's code.
+Claude had measured the inline per-access check at 13% to 17% more kernel instructions on tiny-machine.
+Earlier, the host checks caught a misuse, fixed by naming image_area; nothing is committed yet.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 19:37
+
+**Yoann:**
+
+> let's do A and B indeed.
+
+**Claude (summary):**
+
+Claude committed the area checks-free change A as 229a3abb, then measured B, the KFS word and block work. Claude recommended committing B with the area checks kept host-only, since that makes the kernel 7.5% to 23% faster. Claude's tables showed the checks on tiny-machine would make tetris 6.5% slower, so Claude suggested deferring them. Claude noted that KAudio's per-sample peekb/pokeb and the per-row checks in drawing were the main remaining costs. Claude left B uncommitted and asked whether to commit it.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 20:01
+
+**Yoann:**
+
+> let's do 1. I wonder if we could have variants of the peek like unsafe_peek that does not do the check, so for the few places where it really matters performance wise, we use the unsafe unchecked version, or via some form of annotations
+
+**Claude (summary):**
+
+Claude recommended adding `unsafe_peekb` and `unsafe_pokeb` to KRaw, skipping the bounds check but keeping area capabilities.
+Claude proposed a `KRaw.inside` check on the whole ring once per sound, before KAudio's per-sample loop.
+Claude suggested allowing only `KAudio.mix` and `KAudio.add_samples` to use unchecked access, declared with `may_be_unchecked` in analyze.dl.
+Claude expected tetris near today's check count, and grep and pipes 10% to 17% faster, then planned to measure before keeping it.
+Claude warned that an unchecked access isn't confined to its area, so the allowed list must stay short.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 20:03
+
+**Yoann:**
+
+> yes
+
+------------------------------------------------------------------------
+
+## 2026-12-08 20:03
+
+**Yoann:**
+
+> hopefully we can fix the speed regression with those few unchecked calls
+
+**Claude (summary):**
+
+Claude reported that the unchecked KRaw accessors, KAudio `inner` checks, and KGraphics row checks fixed the speed regression, with kernel instruction counts down 16.6% on grep, 10.2% on pipes, and 2.7% on tetris versus before the KFS change.
+Claude explained that the `may_be_unchecked` list in analyze.dl, with the `inner` facts mapping curried bodies back to top-level names, enforces where unchecked access is allowed, and it verified the rule fires by temporarily removing KGraphics.
+Claude noted that `make test` passed for every t-IX job, with two m-ix failures in mini-lex and mini-yacc that passed on rerun because the other session was writing files.
+Claude left the uncommitted `tests/lite.sh` change, which belongs to the other session (micro), out of its commit.
+Claude asked whether to commit the work, which Yoann then approved.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 20:18
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude committed the tiny-kernel memory-access checks in three commits, with the tiny-machine checks in 42162b07 and the unrelated changes left out.
+Claude reported the kernel is now fully checked and still faster than this morning: 16.6% on grep, 10.2% on pipes, 2.7% on tetris.
+Claude said the next step is C2, Kcap on mini-9pi with physical memory behind it, applying what tiny-kernel showed.
+Claude noted the plan's Status line still reads "kernel next, then C2" and needs a small update before starting C2.
+Claude asked whether to make that Status edit and then start on C2.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 20:20
+
+**Yoann:**
+
+> let's do the updating first
+
+**Claude (summary):**
+
+Claude updated the plan to mark C0, C1 and C8 done, then committed it as 272d077c.
+Claude noted C8 changed the design: one cap per region or device, with caps erased as tokens.
+Claude said the existing C2 section predates C8 and would need revising before any mini-9pi code.
+Claude proposed listing mini-9pi's 21 raw-power modules by what they reach, and checking mini-ml erasure.
+Claude asked whether to draft that C2 revision next.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 20:21
+
+**Yoann:**
+
+> let's skip mini-9pi for now. Are we done then on the kernel caps side? What's next?
+
+**Claude (summary):**
+
+Claude said the tiny-kernel caps work was finished and noted mini-9pi's C2 to C7 as set aside in the plan's Status.
+Claude advised revising C2 first with C8's lessons, using one cap per region instead of a single phys cap.
+Claude also proposed caps as compiler-erased tokens, so the revised C2 would carry that design.
+The Status edit recording the set-aside was left uncommitted, and Claude offered to commit it on request.
+Claude then recommended outlining tIX.nw by system layer and listed the open tiny plans, asking first before drafting.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 20:33
+
+**Yoann:**
+
+> ok let's do 2, and for plan tiny fundamentals, can we also move it to done/ ?  What remains. And maybe let's do C2 to C7 if the cap work on mini-9pi is mostly straitghtforward and just add types mostly and no semantic changes
+
+**Claude (summary):**
+
+Claude reported that the host driver and fundamentals plan moves to done/, plus a kernel-caps Status edit, were uncommitted.
+Claude asked whether to commit those moves first, then start the C2 kcap step.
+Claude flagged that object types would likely break the ocaml-light build, which remains untested.
+Claude recommended C2, C5 and C7 as type-only steps, one commit each, with C3, C4 and C6 left for later.
+Claude listed what remains of plan_tiny_fundamentals.md, grouping C2 to C7 into type-only and behaviour-changing steps.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 21:13
+
+**Yoann:**
+
+> let's commit the plan moves
+
+**Claude (summary):**
+
+Claude committed both plans to `tiny/docs/plans/done/` as 906d27e1, fixing the fundamentals plan's link.
+Claude's same commit set plan_kernel_caps.md's Status to say mini-9pi's C2 to C7 are set aside.
+That Status line conflicts with Claude's proposal to put the type-only part on mini-9pi.
+Claude offered to change the Status when starting C2, beginning with the survey's numbers first.
+Claude left the other session's files out of the commit and suggested tIX.nw outline as the alternative next step.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 21:15
+
+**Yoann:**
+
+> let's use Kcap in mini-9pi while it's fresh, I guess starting with C2
+
+**Claude (summary):**
+
+Claude fixed the failed "mini-ml compiles kernels" job by skipping checked/Kcap.ml in languages/ml/tests/compile_ix.sh.
+Main had failed too, because mini-ml found checked/Kcap.mli before core/kcap/Kcap.mli, so Claude dropped kernels/9pi/checked from the include directories.
+Claude reran make test in full after those fixes, and it passed: 216 jobs, 0 failures, 1 skipped.
+Claude confirmed that run included mini-9pi's Pi 1 boot and the previously failing kernel-compile job.
+Claude left make self-quick-mix unrun and the work uncommitted, with speed unmeasured.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 21:56
+
+**Yoann:**
+
+> what's new?
+
+**Claude (summary):**
+
+Claude finished C2, giving mini-9pi physical-memory capabilities, with make test passing and nothing committed.
+Claude proposed C5 and C7 next, since they mostly add types rather than rework code.
+Claude described C5 as giving a user's address its own type, used across the syscall modules.
+Claude described C7 as enforcing rules such as only Main calling Kcap.main.
+Claude offered to commit C2 on approval, leaving C3, C4 and C6 for later, more invasive work.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 21:58
+
+**Yoann:**
+
+> let's commit. Let's do C5 and C7 mostly types things.
+
+**Claude (summary):**
+
+Claude reported that make test passed with 216 jobs, 0 failures, and 1 skipped.
+Claude proposed committing the kernel files Kchan, Sysfile, Exec, Main, Fault, Usermem, Syssema, Sysproc, plus analyze.dl and kernel.dl.
+Claude proposed adding the bugs_ix.txt recording, with Exec's report now naming kernel_open.
+Claude proposed including plan_kernel_caps.md with C5 and C7 marked done, plus the docs/plans/bugs/ix.md entry.
+Claude then stopped to ask for approval, since C5 and C7 were written but not yet committed.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 22:12
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude reported that `make self-quick-mix`, a six-minute run, had not been executed for this commit.
+Claude said the same gap applies to C2's commit, so no speed check covers either change.
+Claude therefore could not vouch for performance, so no regression claim is supported yet.
+Claude committed C5 and C7 as 5b336e50, with the C2 bugs-table fix included.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 22:15
+
+**Yoann:**
+
+> are we good perf-wise? No speed regression until now?
+
+**Claude (summary):**
+
+Claude said the mini-9pi performance check was not measured yet, so it compared kernel instruction counts before and after C2 to C7 under mini-qemu.
+Boot runs showed no measurable regression: before C2 averaged about 92,144 profile samples and now about 91,347, within noise.
+Claude noted the boot barely exercises system calls and page faults, so the costly paths are not covered yet.
+It proposed `make self-quick-mix` as the real workload, about 12 minutes for a before-and-after comparison, and asked whether to run it.
+Claude also reported tiny-kernel's earlier C8 measurement, 2.7% to 16.6% faster, with scripts in the scratchpad perf directory.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 22:20
+
+**Yoann:**
+
+> ok what's next?
+
+**Claude (summary):**
+
+Claude recommended checking speed first by running make self-quick-mix on the pre-C2 and current kernels.
+Claude recommended doing C4 next, giving each device its own abstract register window built from a cap.
+Claude explained the window would stop Emmc touching audio registers, mostly as types with one bounds check.
+Claude pointed to the 33 Machine.io_ calls in Usbdwc, Devaudio, Emmc and Rng as the code C4 would change.
+Claude listed C6, C3 and C7's -caps as the remaining steps after these two.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 22:21
+
+**Yoann:**
+
+> ok let's do 1 and 2
+
+**Claude (summary):**
+
+Claude found no Pi 2 self-quick slowdown and built C4 as a new Kio register module.
+Claude proposed committing the new Kio.ml and Kio.mli files plus the new random cap in checked/Kcap.ml.
+The commit would also hold the four drivers Emmc, Usbdwc, Devaudio and Rng, plus their callers.
+It would also include the mkfile and Makefile build lists, analyze.dl, kernel_powers.sh and plan_kernel_caps.md.
+Claude asked Yoann for approval before committing, since nothing was committed yet.
+
+------------------------------------------------------------------------
+
+## 2026-12-08 22:31
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude reported committing C4 as 3bb1922b, with two checks still unrun: the speed comparison predates Kio's range checks, and the audio registers haven't been exercised on a real board. Claude then said the kernel caps plan for mini-9pi now covers C2, C4, C5 and C7 (minus C7's -caps part), leaving C3 and C6.

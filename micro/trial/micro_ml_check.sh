@@ -4,7 +4,8 @@
 #
 # Stage 1's trial compiled by micro-ml and run under micro-machine.
 # Prints Trial_test's lines; fails as it does. The tools are dune's
-# (ML, MM to give others).
+# (ML, MM to give others). Without micro/kernel/: the trial has its own
+# Mem and Heap, their first drafts, so nothing is collected.
 #   micro/trial/micro_ml_check.sh
 set -e
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)

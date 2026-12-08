@@ -7,11 +7,11 @@
  *)
 
 let help : string =
-  "usage: micro-ml [-S] [-L dir] [-o out] file.ml...\n\
+  "usage: micro-ml [-S] -L dir... [-o out] file.ml...\n\
    Compiles a u-ML program (micro/docs/language.md), its modules in the\n\
-   order given, after the library's (-L: its directory, micro/lib, with\n\
-   its order file), to an image for micro-machine: out (a.img), or its\n\
-   text on stdout with -S.\n"
+   order given, after the libraries' (-L: a directory with its order\n\
+   file, micro/lib, then micro/kernel for the collector), to an image\n\
+   for micro-machine: out (a.img), or its text on stdout with -S.\n"
 
 let read_file (file : string) : string =
   let ic = open_in_bin file in
@@ -28,12 +28,12 @@ let write_image (file : string) (image : string) : unit =
   close_out oc
 
 let () =
-  let text = ref false and lib = ref "" in
+  let text = ref false and libs = ref [] in
   let out = ref "a.img" and files = ref [] in
   let rec args (l : string list) : unit =
     match l with
     | "-S" :: rest -> text := true; args rest
-    | "-L" :: d :: rest -> lib := d; args rest
+    | "-L" :: d :: rest -> libs := d :: !libs; args rest
     | "-o" :: f :: rest -> out := f; args rest
     | f :: rest when Filename.check_suffix f ".ml" ->
         files := f :: !files;
@@ -42,12 +42,15 @@ let () =
     | _ -> print_string help; exit 1
   in
   args (List.tl (Array.to_list Sys.argv));
-  if !files = [] || !lib = "" then begin print_string help; exit 1 end;
+  if !files = [] || !libs = [] then begin print_string help; exit 1 end;
   let lib_files =
-    let order = read_file (Filename.concat !lib "order") in
-    List.map
-      (fun m -> Filename.concat !lib (m ^ ".ml"))
-      (String.split_on_char ' ' (String.trim order))
+    List.concat_map
+      (fun lib ->
+        let order = read_file (Filename.concat lib "order") in
+        List.map
+          (fun m -> Filename.concat lib (m ^ ".ml"))
+          (String.split_on_char ' ' (String.trim order)))
+      (List.rev !libs)
   in
   let ts = Types.create () and st = Compile.create () in
   try

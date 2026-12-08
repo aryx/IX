@@ -341,3 +341,44 @@ and u-ML on its machine:
 
 tiny-ml does not compile Self.ml: TinyLibCore has no `read_line`.
 
+## 11. What the collector found (stage 4, 2026-12-08)
+
+The collector is `kernel/Heap.ml`, mark and sweep after the trial's,
+with one change of design: the machine allocates by itself, a bump of
+hp up to hl, and calls the collector only when a block does not fit.
+The collector then hands it the next free block as a new range, or
+collects. So allocation stays one instruction, and the free list is
+the collector's alone. The roots are the image's globals, now
+between two labels, and the stack.
+
+- **A collector in u-ML must not allocate, and u-ML allocates where
+  it does not say so.** A local ref, a tuple, and above all a call
+  with two arguments: `f a b` is `(f a) b`, and `f a` is a closure
+  made on the way. So Heap's functions take one argument, and its
+  loops are `while` over toplevel refs. The machine stops if the
+  collector allocates, which caught at once a hook that pointed at the
+  wrong function. A compiler
+  that called a known function with all its arguments at once would
+  lift that rule, and make every program faster (it is the first
+  thing the profile shows: CALL, RET, CONST and GLOBAL).
+- **The stack is precise enough to need no map.** A frame's words
+  are values, or words outside the heap (return addresses, frame
+  pointers, a handler's), and only pushed words are on the stack. The
+  trial's worry about stale slots (section 8) does not arise.
+- **Its cost is the machine's.** The first version made micro-ml
+  compiling itself in 64 MiB take 242 s (36 s with a heap that never
+  frees). The emulator was the first lever: 2x from inlining and from
+  not checking an address twice. Then the collector's own loops: no
+  call where an instruction does, the fields of a block scanned last
+  first (a list's cell then keeps one entry on the mark stack instead
+  of all its heads), and a block too small for the request dropped
+  from the free list instead of walked past again. 64 s now, still the
+  slowest test, in `make test-long`.
+- **31-bit ints again.** The corpus's new `garbage.ml` overflowed 31
+  bits in a sum that OCaml's 63 hold: the corpus has to stay within
+  u-ML's ints, as the trial found for constants.
+
+Mem and Heap are not compiled by tiny-ml: their externals are
+micro-machine's instructions. OCaml type-checks them with the library
+(`lib/ocaml_check.sh`).
+

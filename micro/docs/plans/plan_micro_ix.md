@@ -48,9 +48,12 @@ The rule for the budget stopped the work there, and the author
 accepted the size (decision 9): stage 4 is under way. micro-ml compiles
 itself on micro-machine to the same image as on the host
 (`micro/tests/self.sh`, notes section 10), in a heap that never frees;
-the collector, the loader and the boot are next. That check takes 36 s,
-too long for `make test` (stage 4's goal is a test under a minute), so
-it is in `make test-long` until micro-ml runs faster on its machine. The
+then with the collector (`micro/kernel/`, notes section 11), which
+runs the corpus in the machine's 4 MiB. Compiling itself takes 64 s in
+64 MiB, too long for `make test` (a stage's test is under a minute), so
+it is in `make test-long` until micro-ml runs faster on its machine.
+The loader and the boot are next. Measured: the machine 567 lines for
+500 (13% over), the kernel so far 323 (Mem 61, Heap 262) of 850. The
 line counts of t-IX are `make loc` in tiny/ on 2026-12-08. The
 budgets are estimates until a stage measures them.
 
@@ -386,6 +389,7 @@ it, counted by a script; the author decides then, with the full view
 | `let rec ... and` | about 20 | mutual recursion through a ref |
 | the `.mli` files | about 200 | the `val` lines repeat the `.ml`'s signatures; the headers would move to the `.ml`; no abstract types, so `Cap` protects nothing |
 | micro-ml's type checker | about 600 | option 3 above |
+| the mark stack's overflow in Heap | about 15 | marking recurses, or a collection fails on a structure too wide |
 
 ## What u-IX taught
 

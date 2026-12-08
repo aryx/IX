@@ -106,7 +106,7 @@ test-long: host
 	./version_control/tests/session.py 10
 	./tiny/tests/TinyVCS_test.sh 10
 	./tiny/tests/TinyCPU_test.sh
-	./micro/tests/self.sh 512
+	./micro/tests/self.sh
 	mkdir -p $(TINY_W)/c && ./tiny/tests/TinyC_fuzz.py --32 $(TINY_W)/c 30 && RECORD=1 ./tiny/tests/TinyC_test.sh $(TINY_W)/c/*.c
 	mkdir -p $(TINY_W)/ml && ./tiny/tests/TinyML_fuzz.py --31 $(TINY_W)/ml 30 && RECORD=1 ./tiny/tests/TinyML_test.sh $(TINY_W)/ml/*.ml
 	$(MAKE) -C tiny/TinyKernel/steps clean all

@@ -1,0 +1,43 @@
+(* The machine's memory, word by word and byte by byte, and its heap's
+ * registers: the one module through which u-IX reads and writes memory
+ * without the types' help. Only the kernel's modules use it: the
+ * collector (Heap), later the loader and the drivers.
+ *
+ * peek, poke, peek_byte, poke_byte and sp are the machine's
+ * instructions (Stdlib.mli says what an external is); the heap's
+ * registers are read and set by IO's device 1 (micro/docs/machine.md).
+ * Each of those functions takes one argument, so that the collector
+ * can call them without allocating (Heap.mli).
+ *
+ * A word has 32 bits and an int 31 (one bit is the int's tag). So
+ * peek() gives the word's low 31 bits, read as a signed int, and
+ * poke() writes an int sign-extended to 32 bits. That is enough for the
+ * collector: an address is under 1 GiB, a header fits in 30 bits, and
+ * of a word that is not an address only bit 0 is looked at.
+ *
+ * Stage 1's trial wrote the same module for the host, its memory a
+ * Bytes (micro/trial/Mem.ml).
+ *)
+
+(* peek a: the word at the address a, a multiple of 4. *)
+external peek : int -> int = "peek"
+
+(* poke a w: w written at a. *)
+external poke : int -> int -> unit = "poke"
+
+external peek_byte : int -> int = "peekb"
+external poke_byte : int -> int -> unit = "pokeb"
+
+(* The stack pointer: the stack's words are from there to size(). *)
+external sp : unit -> int = "sp"
+
+(* The memory's size in bytes. *)
+val size : unit -> int
+
+(* The heap's registers: the machine allocates at hp, up to hl; limit
+ * is the end of the range the heap may use, and the stack's bottom. *)
+val hp : unit -> int
+val hl : unit -> int
+val limit : unit -> int
+val set_hp : int -> unit
+val set_hl : int -> unit

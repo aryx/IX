@@ -23,14 +23,16 @@ L=micro/lib
 S=micro/compiler
 files="micro/machine/Opcode.ml $S/Lexer.ml $S/Tree.ml $S/Parser.ml
   $S/Types.ml $S/Compile.ml $S/Self.ml"
+K=micro/kernel
 for f in $(cat $L/order); do lib="$lib $L/$f.ml"; done
+for f in $(cat $K/order); do lib="$lib $K/$f.ml"; done
 for f in $lib $files; do
   echo $f
   wc -l < $f
   cat $f
 done > $W/input
 echo >> $W/input
-$ML -L $L -o $W/c1.img $files
+$ML -L $L -L $K -o $W/c1.img $files
 timeout 600 $MM -m $MEGS $W/c1.img < $W/input > $W/c2.img ||
   { echo "FAIL  c1 did not compile itself"; head -c 300 $W/c2.img; exit 1; }
 cmp $W/c1.img $W/c2.img || { echo "FAIL  c2.img differs from c1.img"; exit 1; }

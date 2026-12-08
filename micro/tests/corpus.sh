@@ -12,7 +12,8 @@
 #   tiny-ml tiny-ml compiles each one (not run: a check that the
 #           corpus stays in tiny-ml's language too), except the files
 #           that say "not tiny-ml"
-#   micro   micro-ml, then micro-machine (from stage 3 on)
+#   micro   micro-ml, then micro-machine (from stage 3 on), with the
+#           collector (micro/kernel/) in the machine's 4 MiB
 # Further arguments: the programs to run (by name), all by default.
 #   micro/tests/corpus.sh ocaml
 #   micro/tests/corpus.sh micro fact lists
@@ -50,8 +51,9 @@ run() {
       $ROOT/bin/tiny-ml -L $W/lib -o $W/$1.o $(files $1 | grep '\.ml$') &&
       cat $C/$1.out ;;
     micro)
-      $ML -L $ROOT/micro/lib -o $W/$1.img $(files $1 | grep '\.ml$') &&
-      timeout 60 $MM -m 64 $W/$1.img ;;
+      $ML -L $ROOT/micro/lib -L $ROOT/micro/kernel -o $W/$1.img \
+        $(files $1 | grep '\.ml$') &&
+      timeout 60 $MM $W/$1.img ;;
     *) echo "usage: corpus.sh ocaml|tiny-ml|micro [program...]"; exit 2 ;;
   esac
 }

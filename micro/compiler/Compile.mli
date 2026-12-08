@@ -38,7 +38,9 @@ val create : unit -> state
 (* compile_module st file name items *)
 val compile_module : state -> string -> string -> Tree.item list -> unit
 
-(* The whole program's items: its code (main first), then its data. *)
+(* The whole program's items: its code (main first), then its data,
+ * then its globals' slots, between the labels globals and
+ * globals_end: the collector's roots. *)
 val finish : state -> item list
 
 (* The image's bytes, micro/docs/machine.md's words. *)

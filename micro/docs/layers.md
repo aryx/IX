@@ -206,6 +206,15 @@ ints and of its strings' bytes. t-IX met the same in tiny-ml (an int beyond 31 b
 self-hosting is the test that the language a compiler is written in
 is the one it compiles, not the host's.
 
+**A collector in the language it collects** (stage 4). t-IX's
+collector is C, in the runtime; u-IX's is u-ML, 260 lines with its
+interface, and the language itself made it harder: u-ML allocates
+where it does not say so (a call with two arguments makes a closure),
+and the collector must not allocate, so it is written with one
+argument per function and loops over globals, like C without its
+locals. That is what t-IX's second language buys: code below the
+allocator written in a language that does not allocate.
+
 **To take back into t-IX:** `type t = bytes` in TinyLibCore's Bytes
 (tiny-ml refuses `Bytes.t`), and the stdlib names tiny-ml lacks that
 u-ML's code reached for (`List.split`, `Bytes.fill`,

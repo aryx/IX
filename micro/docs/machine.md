@@ -15,8 +15,9 @@ stack, not lists or closures' meaning, and the collector is not in it.
 - **sp**: the stack's top; the stack grows down from the memory's end;
 - **fp**: the current function's frame (below);
 - **trap**: the innermost exception handler's frame, 0 when none;
-- **hp**, **hl**: where the next block is allocated, and the limit;
-  from the image's end to the stack's bottom (a fourth of the memory).
+- **hp**, **hl**: where the next block is allocated, and the end of
+  the range it is allocated in; at first from the image's end to
+  **limit**, the stack's bottom (a fourth of the memory up).
 
 ## An image
 
@@ -26,7 +27,9 @@ A program is an image: words loaded at address 0.
 |---|---|
 | 0 | the image's size in bytes: hp starts there |
 | 1 | the address where pc starts |
-| 2... | code and data, in the order the compiler wrote them |
+| 2 | the hook: the address of the slot that holds the collector's closure, 0 if none |
+| 3, 4 | where the globals' slots start and end: the collector's roots |
+| 5... | code and data, in the order the compiler wrote them |
 
 An instruction is two words: its opcode, then its operand (0 when it
 has none). The opcodes are `micro/machine/Opcode.ml`'s, a module of
@@ -34,7 +37,22 @@ u-ML that micro-ml and micro-machine share.
 
 `micro-machine x.s` reads an image written as text instead: a line is
 a label (`name:`), an instruction (`CONST 7`, `JUMP loop`) or a word
-(`.word 12`, `.word name`). micro-ml prints that text with `-S`.
+(`.word 12`, `.word name`); the labels `main`, `hook`, `globals` and
+`globals_end` give the header's words. micro-ml prints that text with
+`-S`.
+
+## Allocation and the collector
+
+ALLOC, MAKE and MAKESTR allocate a block at hp, which moves up. When
+the block does not fit under hl, the machine calls the hook, a
+function of u-ML (`Heap.refill`, `micro/kernel/`), with the words
+wanted, its header included. It calls it as CALL does, the values the
+block will hold still on the stack, and runs it to its RET; the hook
+collects, or moves hp and hl to a free range, and the machine
+allocates there. If the block still does not fit, or if there is no
+hook, the machine stops: out of memory. While the hook runs, no
+handler of the program's catches what it raises, and if it allocates
+the machine stops: the collector must not allocate.
 
 ## Values
 
@@ -119,4 +137,10 @@ exits with status 2.
 
 IO's device 0 is the console: operation 0 exits with the status a,
 1 writes the byte a to the output, 2 reads a byte from the input (-1
-at its end). Disk and screen come with stages 5 and 6.
+at its end).
+
+Device 1 is the memory, for the collector (`Mem`): operation 0 gives
+hp, 1 hl, 2 limit, 3 the memory's size; 4 sets hp to a, 5 sets hl to
+a.
+
+Disk and screen come with stages 5 and 6.

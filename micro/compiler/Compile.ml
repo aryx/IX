@@ -38,6 +38,7 @@ type state = {
   mutable code : item list;  (* the current function's, reversed *)
   mutable funs : item list;  (* the functions done, reversed *)
   mutable data : item list;  (* reversed *)
+  mutable globals : item list;  (* the slots, reversed *)
   mutable nlabel : int;
   mutable values : (string * value) list;
   mutable constrs : (string * cinfo) list;
@@ -702,7 +703,11 @@ let static_fun (st : state) (x : string) (f : Tree.expr) : unit =
       let clo = block st 247 [ Lab code ] in
       let slot = List.assoc (st.modname ^ "." ^ x) st.values in
       (match slot with
-       | Gslot l -> st.data <- Word (Lab clo) :: Label l :: st.data
+       | Gslot l ->
+           (* The collector's entry, that the machine calls. *)
+           if st.modname ^ "." ^ x = "Heap.refill" then
+             st.globals <- Label "hook" :: st.globals;
+           st.globals <- Word (Lab clo) :: Label l :: st.globals
        | Gprim _ -> ());
       lambda st "" [] a body code
   | _ -> ()
@@ -730,7 +735,7 @@ let item (st : state) (it : Tree.item) : unit =
           if x = "_" then emit st Opcode.Pop 1
           else begin
             let l = new_label st in
-            st.data <- Word (Num unit_word) :: Label l :: st.data;
+            st.globals <- Word (Num unit_word) :: Label l :: st.globals;
             emit_lab st Opcode.Setglobal l;
             st.values <- (st.modname ^ "." ^ x, Gslot l) :: st.values
           end)
@@ -738,7 +743,7 @@ let item (st : state) (it : Tree.item) : unit =
 
 let create () : state =
   { modname = ""; file = ""; code = [ Label "main" ]; funs = []; data = [];
-    nlabel = 0; values = []; constrs = []; fields = [] }
+    globals = []; nlabel = 0; values = []; constrs = []; fields = [] }
 
 let compile_module (st : state) (file : string) (modname : string)
     (items : Tree.item list) : unit =
@@ -750,6 +755,7 @@ let finish (st : state) : item list =
   emit_int st Opcode.Const 0;
   emit st Opcode.Halt 0;
   List.rev st.code @ List.rev st.funs @ List.rev st.data
+  @ (Label "globals" :: List.rev st.globals) @ [ Label "globals_end" ]
 
 (*****************************************************************************)
 (* The image *)
@@ -766,11 +772,12 @@ let add_byte (b : Buffer.t) (n : int) : unit =
 let add_word (b : Buffer.t) (w : int) : unit =
   for k = 0 to 3 do add_byte b (w asr (8 * k)) done
 
-(* The image's bytes: its size, where it starts, then its items, their
- * labels replaced by their addresses. *)
+(* The image's bytes: its header (its size, where it starts, the
+ * collector's hook or 0, where its globals start and end), then its
+ * items, their labels replaced by their addresses. *)
 let assemble (items : item list) : string =
   let addrs = Hashtbl.create 1024 in
-  let at = ref 8 in
+  let at = ref 20 in
   List.iter
     (fun i ->
       (match i with Label l -> Hashtbl.replace addrs l !at | _ -> ());
@@ -790,7 +797,9 @@ let assemble (items : item list) : string =
         done
   in
   add_word b !at;
-  add_word b (Hashtbl.find addrs "main");
+  List.iter
+    (fun l -> add_word b (try Hashtbl.find addrs l with Not_found -> 0))
+    [ "main"; "hook"; "globals"; "globals_end" ];
   List.iter
     (fun i ->
       match i with

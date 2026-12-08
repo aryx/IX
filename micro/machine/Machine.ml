@@ -11,7 +11,10 @@ type t = {
   mutable fp : int;
   mutable trap : int;
   mutable hp : int;
-  hl : int;
+  mutable hl : int;
+  limit : int;
+  hook : int;
+  mutable in_hook : bool;
   ops : Opcode.t array;
   trace : bool;
 }
@@ -50,7 +53,7 @@ let of_bool (b : bool) : int = if b then of_int 1 else false_
 
 let push (m : t) (w : int) : unit =
   m.sp <- m.sp - 4;
-  if m.sp < m.hl then fail m "stack overflow";
+  if m.sp < m.limit then fail m "stack overflow";
   set m m.sp w
 
 let pop (m : t) : int =
@@ -66,10 +69,40 @@ let pop_int (m : t) : int = to_int (pop m)
 
 let header (size : int) (tag : int) : int = (size lsl 10) lor tag
 
-let alloc (m : t) (size : int) (tag : int) : int =
+(* f, the closure at the address a, called with the int n as by CALL,
+ * and run to its return; its result dropped. The return address 1 is
+ * no instruction's: RET to it ends the run. No handler of the caller's
+ * catches what f raises. *)
+let callback (m : t) (step : t -> unit) (a : int) (n : int) : unit =
+  let pc = m.pc and trap = m.trap in
+  m.trap <- 0;
+  push m (of_int n);
+  push m (get m a);
+  push m 1;
+  push m m.fp;
+  m.fp <- m.sp;
+  m.pc <- get m (get m a);
+  while m.pc <> 1 do step m done;
+  m.sp <- m.sp + 4;
+  m.pc <- pc;
+  m.trap <- trap
+
+(* A block of size fields after its header, at hp. When it does not fit
+ * under hl, the collector's refill (the image's hook) is called with
+ * the words wanted; it collects or moves hp and hl to a free range. The
+ * values the block will hold are still on the stack then, so the
+ * collector sees them. The collector itself must not allocate. *)
+let alloc (m : t) (step : t -> unit) (size : int) (tag : int) : int =
+  let words = size + 1 in
+  if m.in_hook then fail m "the collector allocated";
+  if m.hp + (4 * words) > m.hl && m.hook <> 0 then begin
+    m.in_hook <- true;
+    callback m step m.hook words;
+    m.in_hook <- false
+  end;
+  if m.hp + (4 * words) > m.hl then fail m "out of memory";
   let b = m.hp in
-  m.hp <- m.hp + (4 * (size + 1));
-  if m.hp > m.hl then fail m "out of memory";
+  m.hp <- m.hp + (4 * words);
   set m b (header size tag);
   b + 4
 
@@ -90,6 +123,16 @@ let io (m : t) (dev : int) (op : int) (a : int) (_b : int) : int =
       print_char (Char.chr (a land 0xff));
       0
   | 0, 2 -> (try Char.code (input_char stdin) with End_of_file -> -1)
+  | 1, 0 -> m.hp
+  | 1, 1 -> m.hl
+  | 1, 2 -> m.limit
+  | 1, 3 -> Bytes.length m.mem
+  | 1, 4 ->
+      m.hp <- a;
+      0
+  | 1, 5 ->
+      m.hl <- a;
+      0
   | _ -> fail m ("no device " ^ string_of_int dev ^ ", " ^ string_of_int op)
 
 (*****************************************************************************)
@@ -125,7 +168,7 @@ let raise_ (m : t) (e : int) : unit =
   m.pc <- pop m;
   push m e
 
-let step (m : t) : unit =
+let rec step (m : t) : unit =
   let pc = m.pc in
   let w = get m pc in
   if w < 0 || w >= Array.length m.ops then fail m "bad opcode";
@@ -172,20 +215,22 @@ let step (m : t) : unit =
       Bytes.set m.mem (s + 4 + i) (Char.chr (c land 0xff))
   | Opcode.Alloc ->
       let n = x lsr 8 in
-      let b = alloc m n (x land 0xff) in
+      let b = alloc m step n (x land 0xff) in
       for i = n - 1 downto 0 do set m (b + (4 * i)) (pop m) done;
       push m b
   | Opcode.Make ->
-      let v = pop m in
-      let n = pop_int m in
+      let n = to_int (get m (m.sp + 4)) in
       if n < 0 then fail m "a block of negative size";
-      let b = alloc m n x in
+      let b = alloc m step n x in
+      let v = pop m in
+      ignore (pop m);
       for i = 0 to n - 1 do set m (b + (4 * i)) v done;
       push m b
   | Opcode.Makestr ->
-      let n = pop_int m in
+      let n = to_int (get m m.sp) in
       if n < 0 then fail m "a string of negative length";
-      let b = alloc m (1 + ((n + 3) / 4)) 252 in
+      let b = alloc m step (1 + ((n + 3) / 4)) 252 in
+      ignore (pop m);
       set m b (of_int n);
       Bytes.fill m.mem (b + 4) (4 * ((n + 3) / 4)) '\000';
       push m b
@@ -266,8 +311,9 @@ let create (megs : int) (image : int list) (trace : bool) : t =
   let mem = Bytes.make size '\000' in
   List.iteri (fun i w -> Bytes.set_int32_le mem (4 * i) (Int32.of_int w)) image;
   let get0 a = Int32.to_int (Bytes.get_int32_le mem a) in
+  let limit = size - (size / 4) in
   { mem; pc = get0 4; sp = size; fp = size; trap = 0; hp = get0 0;
-    hl = size - (size / 4); trace;
+    hl = limit; limit; hook = get0 8; in_hook = false; trace;
     ops = Array.of_list (List.map fst Opcode.all) }
 
 let run (m : t) : int =

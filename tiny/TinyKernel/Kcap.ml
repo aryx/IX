@@ -5,9 +5,11 @@
 
 (* the one place a value of the caps is made, by "%identity": the
  * kernel has no Obj *)
-external caps_ : unit -> < > = "%identity"
+type all = < >
+
+external caps_ : unit -> all = "%identity"
 let main_called = ref false
-let main (f : < > -> 'a) : 'a =
+let main (f : all -> 'a) : 'a =
   if !main_called then failwith "Kcap.main() already called";
   main_called := true;
   f (caps_ ())

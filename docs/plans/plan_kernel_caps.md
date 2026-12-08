@@ -360,6 +360,18 @@ windows (`switch`); the host's callers of KFS, KGraphics and KAudio
 (tiny-mkfs, TinyLibSystem's sdl and teststub, the tests) get theirs
 from Kcap.main().
 
+**`mem_sound`: done (2026-12-08).** The sound's ring: KAudio's `mix`
+and `mix_sound` take it (`sounds` and `sound_length` only read a
+message), held by KDevices's `speak`, and so KIO's `write`. On the
+host, the SDL TinyLibSystem is the kernel's stand-in: it takes the
+caps from Kcap.main() once and keeps `< Kcap.mem_sound >` alone (a
+coercion); KAudio's test takes them in its main. `Kcap.all` names the
+whole set (`< >` in the erased Kcap), the scheduler's and the boot's,
+so a new region no longer edits their types. The analyses read dune's
+programs, which now link host/Kcap: Dune_manifest reads its erased
+twin, TinyKernel/Kcap.ml, in its place (`twins`), as lib_core's Cap
+stands for xix's.
+
 ## What it does not do
 
 - **How a part fails**: a driver may still raise, loop, take all the

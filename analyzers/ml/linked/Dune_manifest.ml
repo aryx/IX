@@ -3,6 +3,7 @@
 
 (* See Dune_manifest.mli *)
 
+open Common
 module M = Tiny_manifest
 
 (*****************************************************************************)
@@ -161,8 +162,14 @@ let links (rules : sexp list) : (string * string list) list =
 (* the project's file, else the one its build made (a lexer, lib_core's
  * Parallel chosen by OCaml's version): _build's, which dune build makes,
  * else the build context's of describe (dune --build-dir's, not built) *)
+(* a unit OCaml alone reads, and the twin mini-ml reads in its place, as
+ * lib_core's Cap for xix's caps (opam's, not read): tiny-kernel's Kcap,
+ * whose types are objects' methods *)
+let twins = [ ("tiny/TinyKernel/host/Kcap.ml", "tiny/TinyKernel/Kcap.ml") ]
+
 let source (caps : < Cap.open_in; .. >) (w : where) (p : string) : string =
   let r = rel w p in
+  let r = List.assoc_opt r twins ||| r in
   let read (x : string) = FS.read_opt caps (Fpath.v (Filename.concat w.root x)) in
   let built = Filename.concat "_build/default" r in
   (* (a copy dune made, copy_files#'s: its first line says the file it

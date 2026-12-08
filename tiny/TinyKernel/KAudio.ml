@@ -25,7 +25,7 @@ type tone =
   { t_wave : wave; t_hz : int; t_to_hz : int; t_samples : int;
     t_volume : int }
 
-let mix ring size at (t : tone) =
+let mix (_ : < Kcap.mem_sound; .. >) ring size at (t : tone) =
   let n = max 1 t.t_samples and wave = t.t_wave and hz = t.t_hz
   and to_hz = t.t_to_hz and volume = t.t_volume in
   let step0 = hz * 8192 / 1000 * 256 in
@@ -73,9 +73,9 @@ let add_samples ring size at s =
       ((if y > 127 then 127 else if y < -128 then -128 else y) land 255)
   done
 
-let mix_sound ring size at snd =
+let mix_sound (caps : < Kcap.mem_sound; .. >) ring size at snd =
   match snd with
-  | Tone t -> mix ring size at t
+  | Tone t -> mix caps ring size at t
   | Samples s -> add_samples ring size at s
 
 exception Bad_sound

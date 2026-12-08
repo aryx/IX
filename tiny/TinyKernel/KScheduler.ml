@@ -67,9 +67,8 @@ let count_ticks caps =
  * (below), its caps the scheduler's whole set: a ref holds one type *)
 let on = Array.make KMachine.cores None
 let back_hook =
-  ref (fun (_ : < Kcap.switch; Kcap.device; Kcap.user; Kcap.mem_frames >)
-           (_ : int) (_ : proc)
-           (_ : KMachine.cause) (_ : int) -> ())
+  ref (fun (_ : Kcap.all) (_ : int) (_ : proc) (_ : KMachine.cause)
+           (_ : int) -> ())
 
 let interrupts caps sources =
   (* the cores' traps, each from the core that raised the interrupt *)

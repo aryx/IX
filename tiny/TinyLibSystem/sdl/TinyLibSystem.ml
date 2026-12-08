@@ -269,6 +269,11 @@ let feed () =
         (display ()).play (Bytes.unsafe_to_string b)
       end
 
+(* the sound's ring is this system's memory, as the kernel's: the caps
+ * from Kcap.main() once, as the kernel's boot has them, mem_sound
+ * alone kept *)
+let sound_caps = Kcap.main (fun caps -> (caps :> < Kcap.mem_sound >))
+
 let speak (ahead : int ref) s =
   match Audio.sounds s with
   | sounds ->
@@ -283,7 +288,7 @@ let speak (ahead : int ref) s =
         room ();
         List.iter
           (fun snd ->
-            Audio.mix_sound ring_at ring !ahead snd;
+            Audio.mix_sound sound_caps ring_at ring !ahead snd;
             ahead := !ahead + Audio.sound_length snd)
           sounds
       end

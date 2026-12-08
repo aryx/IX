@@ -28,7 +28,7 @@
  (name tiny_kernel_audio)
  (wrapped false)
  (modules KAudio)
- (libraries tiny_host_memory))
+ (libraries tiny_host_memory tiny_kernel_caps))
 
 ; KFS.ml, tiny-kernel's file system on the disk (tiny-ml
 ; compiles it there), here for the host: its test

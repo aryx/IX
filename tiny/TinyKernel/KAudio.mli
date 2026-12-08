@@ -83,17 +83,17 @@ type tone =
   { t_wave : wave; t_hz : int; t_to_hz : int; t_samples : int;
     t_volume : int }
 
-(* [mix ring size at tone] adds tone to the ring at address [ring], of
+(* [mix caps ring size at tone] adds tone to the ring at address [ring], of
  * [size] samples (a power of two), from sample [at] (at modulo size).
  * Each sum is clamped to -128..127. *)
-val mix : int -> int -> int -> tone -> unit
+val mix : < Kcap.mem_sound; .. > -> int -> int -> int -> tone -> unit
 
 (* A sound that is not a recipe, such as a file's, is sent as samples:
  * `p n` then n bytes, like a row of /dev/draw. The samples are signed
  * bytes. *)
 type sound = Tone of tone | Samples of string
 val sound_length : sound -> int
-val mix_sound : int -> int -> int -> sound -> unit
+val mix_sound : < Kcap.mem_sound; .. > -> int -> int -> int -> sound -> unit
 
 (* [sounds s] decodes messages `s wave hz to_hz ms volume` or `p n`.
  * Bad_sound is raised when a message is incomplete or has a value out

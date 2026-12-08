@@ -35,33 +35,34 @@ let tone w hz to_hz n volume : KAudio.tone =
 let wave_number (w : KAudio.wave) =
   match w with Square -> 0 | Triangle -> 1 | Sawtooth -> 2 | Noise -> 3
 
-let () =
+(* the sound's memory, the ring, as the kernel's boot gives it *)
+let () = Kcap.main @@ fun caps ->
   (* a square of 1,000 Hz for 10 ms: 80 samples, two crossings a period *)
   clear ();
-  KAudio.mix ring size 0 (tone 0 1000 1000 80 100);
+  KAudio.mix caps ring size 0 (tone 0 1000 1000 80 100);
   say "square 1000 Hz" 0 80;
   (* sliding from 500 to 1,500 Hz: more crossings in its second half *)
   clear ();
-  KAudio.mix ring size 0 (tone 0 500 1500 800 100);
+  KAudio.mix caps ring size 0 (tone 0 500 1500 800 100);
   say "slide, first half" 0 400;
   say "slide, second half" 400 400;
   (* the other waves *)
   clear ();
-  KAudio.mix ring size 0 (tone 1 440 440 800 100);
+  KAudio.mix caps ring size 0 (tone 1 440 440 800 100);
   say "triangle 440 Hz" 0 800;
   clear ();
-  KAudio.mix ring size 0 (tone 2 440 440 800 100);
+  KAudio.mix caps ring size 0 (tone 2 440 440 800 100);
   say "sawtooth 440 Hz" 0 800;
   clear ();
-  KAudio.mix ring size 0 (tone 3 2000 2000 800 100);
+  KAudio.mix caps ring size 0 (tone 3 2000 2000 800 100);
   say "noise" 0 800;
   (* two sounds at the same place add up, and stop at 127 *)
   clear ();
-  KAudio.mix ring size 0 (tone 0 1000 1000 80 100);
-  KAudio.mix ring size 0 (tone 0 1000 1000 80 100);
+  KAudio.mix caps ring size 0 (tone 0 1000 1000 80 100);
+  KAudio.mix caps ring size 0 (tone 0 1000 1000 80 100);
   say "twice the square" 0 80;
   (* the ring goes round: from its last two samples to its first six *)
-  clear (); KAudio.mix ring size (size - 2) (tone 0 1000 1000 8 100);
+  clear (); KAudio.mix caps ring size (size - 2) (tone 0 1000 1000 8 100);
   Printf.printf "round the ring: %s\n"
     (String.concat " "
        (List.map (fun i -> string_of_int (sample i))
@@ -85,7 +86,7 @@ let () =
   clear ();
   KRaw.pokeb ring 100;
   KRaw.pokeb (ring + 1) 255;
-  KAudio.mix_sound ring size 0 (KAudio.Samples "\100\001");
+  KAudio.mix_sound caps ring size 0 (KAudio.Samples "\100\001");
   Printf.printf "samples added: %d %d\n" (sample 0) (sample 1);
   List.iter (fun (name, m) ->
     Printf.printf "%s: %s\n" name

@@ -4,4 +4,7 @@
  * whatever it names: < Kcap.switch; .. > is read without Kcap.switch. *)
 
 (* [main f] calls f with all the caps; a second call fails *)
-val main : (< > -> 'a) -> 'a
+(* all the caps, the boot's, the scheduler's *)
+type all = < >
+
+val main : (all -> 'a) -> 'a

@@ -20,17 +20,23 @@
  * The mem_ ones are each a region of the kernel's own memory, which
  * its module alone reaches by peek and poke:
  * - mem_frames: a process's registers, where kentry.s saves them
- *   (KProcs.reg(), set_reg()): KCalls, KIO, KScheduler. *)
+ *   (KProcs.reg(), set_reg()): KCalls, KIO, KScheduler;
+ * - mem_sound: the sound's ring (KAudio.mix(), mix_sound()): KDevices. *)
 
 type switch_power
 type device_power
 type user_power
 type mem_frames_power
+type mem_sound_power
 
 type switch = < switch : switch_power >
 type device = < device : device_power >
 type user = < user : user_power >
 type mem_frames = < mem_frames : mem_frames_power >
+type mem_sound = < mem_sound : mem_sound_power >
 
 (* [main f] calls f with all the caps; a second call fails *)
-val main : (< switch; device; user; mem_frames > -> 'a) -> 'a
+(* all the caps, the boot's, the scheduler's *)
+type all = < switch; device; user; mem_frames; mem_sound >
+
+val main : (all -> 'a) -> 'a

@@ -10,7 +10,8 @@
  (implements tiny_lib_system)
  (modules TinyLibSystem TinyLibSystemUnix TinyFont)
  (libraries ix_core fpath unix caps tiny_kernel_graphics tiny_kernel_audio
-  tiny_host_memory tiny_machine_sdl tiny_machine_devices tiny_machine_peer))
+  tiny_host_memory tiny_machine_sdl tiny_machine_devices tiny_machine_peer
+  tiny_kernel_caps))
 
 (rule
  (copy ../unix/TinyLibSystem.ml TinyLibSystemUnix.ml))

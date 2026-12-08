@@ -55,4 +55,6 @@ val played : < Kcap.device; .. > -> int
 (* [speak caps v sounds] mixes sounds after v's last one and returns 0 if
  * they fit within a second ahead of the speaker. Otherwise it returns
  * the samples missing, and the write waits for the speaker to play them. *)
-val speak : < Kcap.device; .. > -> KFiles.voice -> KAudio.sound list -> int
+val speak :
+  < Kcap.device; Kcap.mem_sound; .. > -> KFiles.voice -> KAudio.sound list ->
+  int

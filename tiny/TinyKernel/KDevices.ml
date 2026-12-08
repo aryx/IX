@@ -70,7 +70,7 @@ let speak caps (v : KFiles.voice) sounds =
   if missing > 0 then missing
   else begin
     List.iter (fun snd ->
-      KAudio.mix_sound KMachine.ring_at ring v.ahead snd;
+      KAudio.mix_sound caps KMachine.ring_at ring v.ahead snd;
       v.ahead <- (v.ahead + KAudio.sound_length snd) land 0x3fffffff) sounds;
     0
   end

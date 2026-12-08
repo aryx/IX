@@ -286,7 +286,7 @@ So the caps are by what is reached, KMachine's, a dozen lines:
 | `switch` | `k_init`, `k_run`, `k_step`, `k_tval`, `k_timer`, `k_ie`: running a process, the timer, the interrupts | KScheduler, TinyKernel's boot |
 | `device` | a device's words, `dev_get caps d off` and `dev_set`, a device an abstract `KMachine.dev` (`peek cons_in` a type error); `k_console`, `k_font` | KDevices, KCalls, KIO, KScheduler, TinyKernel |
 | `user` | a process's memory, above 32 MB: copied in and out | KCalls, KIO, KScheduler, TinyKernel |
-| `mem_frames`, `mem_fs`, `mem_screen`, `mem_sound` | the kernel's own memory, a region each (the author's choice over one `kernel` cap, which most modules would hold): a process's registers, the file system's cache and the boot image's files, the screen, the sound; `KRaw` and `peek`/`poke` stay its module's | KCalls, KIO, KScheduler (frames); the others below |
+| `frames`, `fs`, `screen`, `sound` | the kernel's own memory, a region each (the author's choice over one `kernel` cap, which most modules would hold; first named `mem_` something, see below): a process's registers, the file system's cache and the boot image's files, the screen, the sound; `KRaw` and `peek`/`poke` stay its module's | KCalls, KIO, KScheduler (frames); the others below |
 
 - `Kcap.main f` gives f, TinyKernel's boot, all the caps, once; the
   boot hands each module what it needs, as a parameter (see below:
@@ -347,7 +347,7 @@ three. What it does not stop: an address once made is an int, which
 address). Checked as before: make test; the 61 sessions the same as
 HEAD's kernel.
 
-**`mem_frames`: done (2026-12-08).** The kernel's own memory by
+**`frames` (first `mem_frames`): done (2026-12-08).** The kernel's own memory by
 regions, each cap `mem_` something (the author: "maybe those new cap
 that are related to kernel memory should share a prefix, so we know
 they are all related?"). `mem_frames` is a process's saved registers:
@@ -360,17 +360,30 @@ windows (`switch`); the host's callers of KFS, KGraphics and KAudio
 (tiny-mkfs, TinyLibSystem's sdl and teststub, the tests) get theirs
 from Kcap.main().
 
-**`mem_sound`: done (2026-12-08).** The sound's ring: KAudio's `mix`
+**`sound` (first `mem_sound`): done (2026-12-08).** The sound's ring: KAudio's `mix`
 and `mix_sound` take it (`sounds` and `sound_length` only read a
 message), held by KDevices's `speak`, and so KIO's `write`. On the
 host, the SDL TinyLibSystem is the kernel's stand-in: it takes the
-caps from Kcap.main() once and keeps `< Kcap.mem_sound >` alone (a
+caps from Kcap.main() once and keeps `< Kcap.sound >` alone (a
 coercion); KAudio's test takes them in its main. `Kcap.all` names the
 whole set (`< >` in the erased Kcap), the scheduler's and the boot's,
 so a new region no longer edits their types. The analyses read dune's
 programs, which now link host/Kcap: Dune_manifest reads its erased
 twin, TinyKernel/Kcap.ml, in its place (`twins`), as lib_core's Cap
 stands for xix's.
+
+**The `mem_` prefix dropped (2026-12-08).** The author: "in the end
+all capabilities are a form of memory restriction since even user is
+about access to user process, so maybe it's stupid to have this mem_
+prefix?" On tiny-machine every cap guards memory: `device` the words
+at negative addresses, `user` those above 32 MB, `switch` the frame
+and the timer's. The prefix set nothing apart, and xix's caps are
+named by what they reach (`Cap.stdout`, not by its descriptor). So
+`mem_frames` and `mem_sound` became `frames` and `sound`, and the next
+ones are `fs` and `screen`: one flat list, switch, device, user,
+frames, fs, screen, sound. What the regions share, a part of the
+kernel's memory that its module alone peeks and pokes, host/Kcap.mli
+says once.
 
 ## What it does not do
 

@@ -48,13 +48,13 @@ val net_send : < Kcap.device; .. > -> string -> unit
  * also gives p's pc. *)
 val traced : KProcs.proc -> bool
 val pause : KProcs.proc -> string -> unit
-val stop : < Kcap.mem_frames; .. > -> KProcs.proc -> string -> unit
+val stop : < Kcap.frames; .. > -> KProcs.proc -> string -> unit
 
 (* [write caps f a n] writes the n bytes at the kernel's address a: the
  * console, a packet and the speaker are devices, a trace's command
  * reads and writes the traced process's memory. *)
 val write :
-  < Kcap.device; Kcap.user; Kcap.mem_frames; Kcap.mem_sound; .. > ->
+  < Kcap.device; Kcap.user; Kcap.frames; Kcap.sound; .. > ->
   KFiles.file -> int -> int -> int option
 
 (* [readable f] says whether a read of the file would not wait. *)

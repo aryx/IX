@@ -270,9 +270,9 @@ let feed () =
       end
 
 (* the sound's ring is this system's memory, as the kernel's: the caps
- * from Kcap.main() once, as the kernel's boot has them, mem_sound
- * alone kept *)
-let sound_caps = Kcap.main (fun caps -> (caps :> < Kcap.mem_sound >))
+ * from Kcap.main() once, as the kernel's boot has them, sound alone
+ * kept *)
+let sound_caps = Kcap.main (fun caps -> (caps :> < Kcap.sound >))
 
 let speak (ahead : int ref) s =
   match Audio.sounds s with

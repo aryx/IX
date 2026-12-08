@@ -17,26 +17,28 @@
  * - user: a process's memory, its bytes read and written
  *   (KProcs.user(), ustr(), KMemory.mem_fetch(), mem_store()...):
  *   KCalls, KIO, KScheduler and the boot.
- * The mem_ ones are each a region of the kernel's own memory, which
- * its module alone reaches by peek and poke:
- * - mem_frames: a process's registers, where kentry.s saves them
+ * On tiny-machine every cap guards memory (a device's words are at
+ * negative addresses, a process's above 32 MB); the next ones are each
+ * a region of the kernel's own memory, which its module alone reaches
+ * by peek and poke, named by what it holds:
+ * - frames: a process's registers, where kentry.s saves them
  *   (KProcs.reg(), set_reg()): KCalls, KIO, KScheduler;
- * - mem_sound: the sound's ring (KAudio.mix(), mix_sound()): KDevices. *)
+ * - sound: the sound's ring (KAudio.mix(), mix_sound()): KDevices. *)
 
 type switch_power
 type device_power
 type user_power
-type mem_frames_power
-type mem_sound_power
+type frames_power
+type sound_power
 
 type switch = < switch : switch_power >
 type device = < device : device_power >
 type user = < user : user_power >
-type mem_frames = < mem_frames : mem_frames_power >
-type mem_sound = < mem_sound : mem_sound_power >
+type frames = < frames : frames_power >
+type sound = < sound : sound_power >
 
 (* [main f] calls f with all the caps; a second call fails *)
 (* all the caps, the boot's, the scheduler's *)
-type all = < switch; device; user; mem_frames; mem_sound >
+type all = < switch; device; user; frames; sound >
 
 val main : (all -> 'a) -> 'a

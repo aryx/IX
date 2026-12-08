@@ -48,12 +48,15 @@ The rule for the budget stopped the work there, and the author
 accepted the size (decision 9): stage 4 is under way. micro-ml compiles
 itself on micro-machine to the same image as on the host
 (`micro/tests/self.sh`, notes section 10), in a heap that never frees;
-then with the collector (`micro/kernel/`, notes section 11), which
-runs the corpus in the machine's 4 MiB. Compiling itself takes 64 s in
-64 MiB, too long for `make test` (a stage's test is under a minute), so
-it is in `make test-long` until micro-ml runs faster on its machine.
-The loader and the boot are next. Measured: the machine 567 lines for
-500 (13% over), the kernel so far 323 (Mem 61, Heap 262) of 850. The
+then with the collector (`micro/kernel/Heap.ml`, a copying collector,
+notes section 11), which runs the corpus in the machine's 4 MiB, and
+the loader (`micro/kernel/Load.ml`), which compiles and links each
+module it loads against those before it (`micro/tests/load.sh`).
+Compiling itself takes 30 s in 64 MiB, too long for `make test` (a
+stage's test is under a minute), so it is in `make test-long`. What
+remains of stage 4: the boot from the disk, with stage 5. Measured:
+the machine 580 lines for 500 (16% over), the kernel 395 of 850 (Mem
+74, Heap 243, Load 53, Boot 25). The
 line counts of t-IX are `make loc` in tiny/ on 2026-12-08. The
 budgets are estimates until a stage measures them.
 
@@ -178,11 +181,14 @@ includes TinyMachine/. So a new machine of about 500 lines
 
 ## The system
 
-**Kernel.** The loader reads a compiled module from the disk,
-resolves its references to other modules by name, and runs its
-initialization. Then there is the collector (mark and sweep, from the
-roots: the modules' globals and the stack), and a file system, flat or
-with one level of directories. No B-tree: Oberon's FileDir alone is
+**Kernel.** The loader compiles a module's source, resolves its
+references to the modules loaded before by name, writes its code
+outside the heap and runs its initialization: it is micro-ml kept
+running, without object files (stage 4 chose it, notes section 11;
+object files can come with the disk, as what the loader writes, saved
+with its tables). Then there is the collector (copying, from the
+roots: the modules' globals and the stack; mark and sweep fragmented),
+and a file system, flat or with one level of directories. No B-tree: Oberon's FileDir alone is
 352 lines.
 
 **Capabilities.** One address space has no protection but the
@@ -389,7 +395,6 @@ it, counted by a script; the author decides then, with the full view
 | `let rec ... and` | about 20 | mutual recursion through a ref |
 | the `.mli` files | about 200 | the `val` lines repeat the `.ml`'s signatures; the headers would move to the `.ml`; no abstract types, so `Cap` protects nothing |
 | micro-ml's type checker | about 600 | option 3 above |
-| the mark stack's overflow in Heap | about 15 | marking recurses, or a collection fails on a structure too wide |
 
 ## What u-IX taught
 

@@ -15,6 +15,7 @@ type t =
   | Eq | Ne | Lt | Le | Gt | Ge
   | Jump | Jumpf | Jumpt | Call | Tailcall | Ret
   | Pushtrap | Poptrap | Raise | Io | Peek | Poke | Peekb | Pokeb | Sp
+  | Obj | Addr | Blit
 
 val all : (t * string) list
 

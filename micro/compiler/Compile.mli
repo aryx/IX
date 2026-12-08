@@ -46,5 +46,20 @@ val finish : state -> item list
 (* The image's bytes, micro/docs/machine.md's words. *)
 val assemble : item list -> string
 
+(* Separate loading, for the loader (Load): link st gives the items
+ * compiled since the last link, as a module to load: its code, its
+ * initialization a function of unit whose closure is at the first
+ * label returned, then its globals' slots, between the two others.
+ * place st at items: their bytes, to be written at the address at, the
+ * labels of the modules placed before resolved. *)
+val link : state -> item list * string * string * string
+val place : state -> int -> item list -> string
+
+(* The items' size in bytes. *)
+val size : item list -> int
+
+(* A label's address, once placed. *)
+val address : state -> string -> int
+
 (* The items as micro-machine's text. *)
 val text : item list -> string

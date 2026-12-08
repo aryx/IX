@@ -1,8 +1,8 @@
-(* The collector (micro/kernel/Heap.ml) at work: a tree and an array of
- * pairs stay live while trees of garbage are made and dropped, in
- * micro-machine's 4 MiB. Scanning the array pushes its 20000 pairs at
- * once, more than the mark stack holds, so the heap is walked again for
- * what was not scanned. *)
+(* The collector (micro/kernel/Heap.ml) at work: a tree, an array of
+ * pairs and the biggest int stay live while trees of garbage are made
+ * and dropped, in micro-machine's 4 MiB. The collector copies what
+ * lives: the pairs keep their strings' bytes, and the int its bit 31
+ * (its word is 0x7fffffff). *)
 
 type tree = Leaf | Node of tree * int * tree
 
@@ -12,6 +12,8 @@ let rec build (depth : int) (k : int) : tree =
 
 let rec sum (t : tree) : int =
   match t with Leaf -> 0 | Node (l, k, r) -> sum l + k + sum r
+
+let biggest : int ref = ref 1073741823
 
 let keep : (int * string) array = Array.make 20000 (0, "")
 
@@ -30,4 +32,6 @@ let () =
   print_newline ();
   print_int (sum t);
   print_newline ();
-  print_endline (if check 0 then "kept" else "lost")
+  print_endline (if check 0 then "kept" else "lost");
+  print_int !biggest;
+  print_newline ()

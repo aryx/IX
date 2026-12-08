@@ -100,7 +100,8 @@ let alloc (m : t) (step : t -> unit) (size : int) (tag : int) : int =
     callback m step m.hook words;
     m.in_hook <- false
   end;
-  if m.hp + (4 * words) > m.hl then fail m "out of memory";
+  if m.hp + (4 * words) > m.hl then
+    fail m ("out of memory, for " ^ string_of_int words ^ " words");
   let b = m.hp in
   m.hp <- m.hp + (4 * words);
   set m b (header size tag);
@@ -301,6 +302,15 @@ let rec step (m : t) : unit =
       let b = pop_int m in
       Bytes.set m.mem (pop_int m) (Char.chr (b land 0xff))
   | Opcode.Sp -> push m (of_int m.sp)
+  | Opcode.Obj -> push m (pop_int m)
+  | Opcode.Addr -> push m (of_int (pop m))
+  | Opcode.Blit ->
+      let n = pop_int m in
+      let dst = pop_int m in
+      let src = pop_int m in
+      if src < 0 || dst < 0 || n < 0 || 4 * n > Bytes.length m.mem - max src dst
+      then fail m "bad address";
+      Bytes.blit m.mem src m.mem dst (4 * n)
 
 (*****************************************************************************)
 (* An image, and its run *)

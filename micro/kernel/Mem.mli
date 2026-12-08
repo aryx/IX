@@ -1,13 +1,13 @@
 (* The machine's memory, word by word and byte by byte, and its heap's
  * registers: the one module through which u-IX reads and writes memory
  * without the types' help. Only the kernel's modules use it: the
- * collector (Heap), later the loader and the drivers.
+ * collector (Heap), the loader (Load), later the drivers.
  *
- * peek, poke, peek_byte, poke_byte and sp are the machine's
- * instructions (Stdlib.mli says what an external is); the heap's
- * registers are read and set by IO's device 1 (micro/docs/machine.md).
- * Each of those functions takes one argument, so that the collector
- * can call them without allocating (Heap.mli).
+ * peek, poke, peek_byte, poke_byte, sp, obj, addr and blit are the
+ * machine's instructions (Stdlib.mli says what an external is); the
+ * heap's registers are read and set by IO's device 1
+ * (micro/docs/machine.md). Each of those functions takes one argument,
+ * so that the collector can call them without allocating (Heap.mli).
  *
  * A word has 32 bits and an int 31 (one bit is the int's tag). So
  * peek() gives the word's low 31 bits, read as a signed int, and
@@ -30,6 +30,16 @@ external poke_byte : int -> int -> unit = "pokeb"
 
 (* The stack pointer: the stack's words are from there to size(). *)
 external sp : unit -> int = "sp"
+
+(* obj a: the value at the address a, a block's first field; addr v:
+ * the address of the block v. The loader calls a module it has just
+ * written by obj; nothing checks that a block is there. *)
+external obj : int -> 'a = "obj"
+external addr : 'a -> int = "addr"
+
+(* blit a b n: the n words at a copied to b, whole: a copy by peek
+ * and poke would lose each word's bit 31. *)
+external blit : int -> int -> int -> unit = "blit"
 
 (* The memory's size in bytes. *)
 val size : unit -> int

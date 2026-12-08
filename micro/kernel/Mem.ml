@@ -9,6 +9,9 @@ external poke : int -> int -> unit = "poke"
 external peek_byte : int -> int = "peekb"
 external poke_byte : int -> int -> unit = "pokeb"
 external sp : unit -> int = "sp"
+external obj : int -> 'a = "obj"
+external addr : 'a -> int = "addr"
+external blit : int -> int -> int -> unit = "blit"
 
 let hp () : int = io_ 1 0 0 0
 let hl () : int = io_ 1 1 0 0

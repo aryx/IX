@@ -1,8 +1,7 @@
-(* The collector: mark and sweep, written in u-ML over Mem, with no C
- * under it. The machine allocates by itself, a bump of hp up to hl
- * (micro/docs/machine.md); when a block does not fit, it calls refill()
- * below, the image's hook. refill gives the machine the next free
- * range, and collects when there is none left.
+(* The collector: Cheney's copying collector, written in u-ML over Mem,
+ * with no C under it. The machine allocates by itself, a bump of hp up
+ * to hl (micro/docs/machine.md); when a block does not fit, it calls
+ * refill() below, the image's hook, which collects.
  *
  * A value is a word. An int has its bit 0 set (n is 2n+1); any other
  * word is the address of a block's first field, its header one word
@@ -18,43 +17,64 @@
  * A block whose tag is no_scan or more (a string) holds no values, and
  * the collector does not look inside it.
  *
- * The heap is [lo, hi): from the image's end to the mark stack, below
- * the stack. Its blocks are one after the other, live, dead or free (a
- * free one is blue), so that the sweep can walk them; only the range
- * the machine is filling, [hp, hl), has none yet, and refill makes it
- * one free block first. A word outside [lo, hi) is no block of the
- * heap: the image's code and static data, the stack's own words (a
- * return address, a frame's), so they need no special case.
+ * The heap is two halves, from the image's end to the code area. The
+ * machine allocates in one, from; a collection copies the blocks that
+ * the roots reach into the other, to, one after the other, then the
+ * halves swap and the machine allocates after the copies. So the free
+ * space is always one range, however the live blocks were spread, and
+ * a collection costs what is live, not the heap's size. The price is
+ * half the heap, and that a block moves: an address that Mem.addr()
+ * gives holds until the next allocation only.
  *
- * The roots are the image's globals, the slots between the labels
- * globals and globals_end (Compile.finish()), and the stack from
- * Mem.sp() to its top. The stack holds only words that were pushed, so
- * no stale word points into a block since freed. Marking pushes on a
- * mark stack, a fixed range of the memory; when it overflows, the heap
- * is walked again for the marked blocks not yet scanned. So marking
- * never recurses.
+ *     from:  [ a | dead | b | dead dead | c |  ...  ]  hp
+ *     to:    [ a | b | c ]  next                         after a collection
+ *
+ * A block copied keeps its old header marked (its color bits set) and
+ * the copy's address in its field 0, so the other words that point to
+ * it are given the same copy. The copies are scanned in turn, their
+ * fields copied, until the scan reaches next: to is its own queue, and
+ * nothing recurses.
+ *
+ * A word outside from is no block of the heap: the image's code and
+ * static data, the code area, the stack's own words (a return address,
+ * a frame's), so they need no special case. The roots are the image's
+ * globals, the slots between the labels globals and globals_end
+ * (Compile.finish()), the loaded modules' globals (add_roots()), and
+ * the stack from Mem.sp() to its top. The stack holds only words that
+ * were pushed, values or words outside the heap, so the roots are
+ * exact, which a collector that moves blocks needs.
  *
  * The collector must not allocate: the machine stops if it does. In
  * u-ML that rules out what allocates without saying so: a local ref,
  * a tuple, and a call with two arguments, f a b being (f a) b, the
  * closure of f a made on the way. So its functions take one argument,
- * its loops are while loops over toplevel refs, and Mem's are
- * instructions or one-argument functions. Its refs are allocated
- * before any collection, as the module starts, and reached from its
- * globals.
+ * and its loops are while and for loops. Nor can its variables be
+ * refs: a ref is a block of the heap, which a collection moves while
+ * the collector writes it. They are words at the start of the code
+ * area, read and written by Mem.
  *)
 
 (* The tag from which a block holds no values. *)
 val no_scan : int
 
 (* refill words: called by the machine when a block of words words, its
- * header included, does not fit under hl. Gives the machine a free
- * range of at least that many words, collecting if needed; when even
- * that fails, it leaves hp at hl, and the machine stops, out of
- * memory. *)
+ * header included, does not fit under hl. Collects; when the block
+ * still does not fit, the machine stops, out of memory. *)
 val refill : int -> unit
 
 val collect : unit -> unit
 
 (* The collections so far. *)
-val collections : int ref
+val collections : unit -> int
+
+(* The code area: where the loader writes the modules it loads, out of
+ * the heap, since a code address is no block. A module, once loaded,
+ * stays. code n: the address of n bytes of it. Code_full also when
+ * there are more modules than add_roots() keeps. *)
+exception Code_full
+
+val code : int -> int
+
+(* add_roots a b: the words from a to b are roots, a loaded module's
+ * globals. *)
+val add_roots : int -> int -> unit

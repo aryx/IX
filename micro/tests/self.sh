@@ -22,7 +22,7 @@ cd $ROOT
 L=micro/lib
 S=micro/compiler
 files="micro/machine/Opcode.ml $S/Lexer.ml $S/Tree.ml $S/Parser.ml
-  $S/Types.ml $S/Compile.ml $S/Self.ml"
+  $S/Types.ml $S/Compile.ml $S/Sources.ml $S/Self.ml"
 K=micro/kernel
 for f in $(cat $L/order); do lib="$lib $L/$f.ml"; done
 for f in $(cat $K/order); do lib="$lib $K/$f.ml"; done
@@ -36,4 +36,5 @@ $ML -L $L -L $K -o $W/c1.img $files
 timeout 600 $MM -m $MEGS $W/c1.img < $W/input > $W/c2.img ||
   { echo "FAIL  c1 did not compile itself"; head -c 300 $W/c2.img; exit 1; }
 cmp $W/c1.img $W/c2.img || { echo "FAIL  c2.img differs from c1.img"; exit 1; }
-echo "ok    micro-ml compiled itself: the same image, $(wc -c < $W/c1.img) bytes"
+bytes=$(wc -c < $W/c1.img)
+echo "ok    micro-ml compiled itself: the same image, $bytes bytes"

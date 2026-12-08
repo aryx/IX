@@ -341,44 +341,61 @@ and u-ML on its machine:
 
 tiny-ml does not compile Self.ml: TinyLibCore has no `read_line`.
 
-## 11. What the collector found (stage 4, 2026-12-08)
+## 11. What the collector and the loader found (stage 4, 2026-12-08)
 
-The collector is `kernel/Heap.ml`, mark and sweep after the trial's,
-with one change of design: the machine allocates by itself, a bump of
-hp up to hl, and calls the collector only when a block does not fit.
-The collector then hands it the next free block as a new range, or
-collects. So allocation stays one instruction, and the free list is
-the collector's alone. The roots are the image's globals, now
-between two labels, and the stack.
+The collector is `kernel/Heap.ml`. The machine allocates by itself, a
+bump of hp up to hl, and calls the collector only when a block does
+not fit; the roots are the image's globals (now between two labels),
+the loaded modules' globals, and the stack.
 
+- **Mark and sweep first, then copying.** The first collector was the
+  trial's mark and sweep, adapted. It worked, but micro-ml compiling
+  itself ran out of memory in 64 MiB: its output, one string of 216
+  KB, found no free block that big, the compiler's long-lived data
+  having been allocated all over the heap. A collector that does not
+  move blocks fragments; Cheney's copying collector replaced it, and
+  is shorter (no free list, no sweep, no mark stack), costs what is
+  live rather than the heap's size, and keeps the machine's bump
+  allocation whole. The price: half the heap, and blocks that move.
+  micro-ml compiling itself went from 64 s to 30 s, the corpus's tail
+  calls from 2.8 s to 0.6 s.
 - **A collector in u-ML must not allocate, and u-ML allocates where
   it does not say so.** A local ref, a tuple, and above all a call
   with two arguments: `f a b` is `(f a) b`, and `f a` is a closure
-  made on the way. So Heap's functions take one argument, and its
-  loops are `while` over toplevel refs. The machine stops if the
-  collector allocates, which caught at once a hook that pointed at the
-  wrong function. A compiler
-  that called a known function with all its arguments at once would
-  lift that rule, and make every program faster (it is the first
-  thing the profile shows: CALL, RET, CONST and GLOBAL).
+  made on the way. So Heap's functions take one argument. The machine
+  stops if the collector allocates, which caught at once a hook that
+  pointed at the wrong function. A compiler that called a known
+  function with all its arguments at once would lift that rule, and
+  make every program faster (it is the first thing the profile shows:
+  CALL, RET, CONST and GLOBAL).
+- **Nor can the collector's variables be refs** once blocks move: a
+  ref is a block the collection copies while the collector writes it.
+  They are words at the code area's start, read and written by Mem,
+  as the trial foresaw (section 8, "memory before the heap exists").
+- **31 bits, twice more.** Mem.peek() gives a word's low 31 bits, so
+  a copy by peek and poke changed bit 31 of strings' bytes and of big
+  ints. A block is now copied by `BLIT`, the block copy the trial
+  asked for, and only an address is written back to a root. The
+  corpus's `garbage.ml` keeps `max_int` live to check it.
 - **The stack is precise enough to need no map.** A frame's words
   are values, or words outside the heap (return addresses, frame
-  pointers, a handler's), and only pushed words are on the stack. The
-  trial's worry about stale slots (section 8) does not arise.
-- **Its cost is the machine's.** The first version made micro-ml
-  compiling itself in 64 MiB take 242 s (36 s with a heap that never
-  frees). The emulator was the first lever: 2x from inlining and from
-  not checking an address twice. Then the collector's own loops: no
-  call where an instruction does, the fields of a block scanned last
-  first (a list's cell then keeps one entry on the mark stack instead
-  of all its heads), and a block too small for the request dropped
-  from the free list instead of walked past again. 64 s now, still the
-  slowest test, in `make test-long`.
-- **31-bit ints again.** The corpus's new `garbage.ml` overflowed 31
-  bits in a sum that OCaml's 63 hold: the corpus has to stay within
-  u-ML's ints, as the trial found for constants.
+  pointers, a handler's), and only pushed words are on the stack, so
+  even a collector that moves blocks finds its roots exactly.
+- **The emulator was the first lever on speed**: 2x from inlining and
+  from not checking an address twice.
 
-Mem and Heap are not compiled by tiny-ml: their externals are
-micro-machine's instructions. OCaml type-checks them with the library
-(`lib/ocaml_check.sh`).
+The loader, `kernel/Load.ml`, has no object files: there is no disk
+yet, and the toplevel as the shell will compile what it is given
+anyway. It is micro-ml kept running: its tables are those of the
+modules loaded, a module's names are resolved against them, its code
+goes to a code area outside the heap (so a code address is never
+taken for a block) and its globals become roots. `kernel/Boot.ml`
+loads the library and the corpus's programs from the console
+(`tests/load.sh`): they run as they do under OCaml, `partial.ml`'s
+uncaught `Match_failure` included. Two instructions came with it,
+`OBJ` and `ADDR`, between an address held as an int and a value.
 
+OCaml type-checks Mem, Heap, the compiler and the loader against
+u-ML's own library (`lib/ocaml_check.sh`); tiny-ml does not compile
+them, their externals being micro-machine's instructions and
+`read_line` missing from its library.

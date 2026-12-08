@@ -128,6 +128,9 @@ on top.
 | PEEK POKE | | Mem.peek and Mem.poke |
 | PEEKB POKEB | | Mem.peek_byte and Mem.poke_byte |
 | SP | | pushes sp, as an int |
+| OBJ | | pops an int a, pushes the word a: the value at that address (Mem.obj) |
+| ADDR | | pops a value, pushes its word as an int: a block's address (Mem.addr) |
+| BLIT | | pops a, b and n, ints, copies the n words at a to b, whole (Mem.blit) |
 
 An exception that no handler catches stops the machine: it prints
 `uncaught exception X`, X the name in the exception's identity, and

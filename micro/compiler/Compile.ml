@@ -43,6 +43,7 @@ type state = {
   mutable values : (string * value) list;
   mutable constrs : (string * cinfo) list;
   mutable fields : (string * finfo) list;
+  addrs : (string, int) Hashtbl.t;  (* the labels placed, by place() *)
 }
 
 (* A local name: a slot of the frame, the argument, a free variable (its
@@ -336,6 +337,11 @@ let prim (st : state) (p : string) : unit =
   | "sp" ->
       emit st Opcode.Pop 1;
       i Opcode.Sp
+  | "obj" -> i Opcode.Obj
+  | "addr" -> i Opcode.Addr
+  | "blit" ->
+      i Opcode.Blit;
+      emit st Opcode.Const unit_word
   | _ -> error st ("no primitive " ^ p)
 
 let rec arity (t : Tree.ty) : int =
@@ -743,7 +749,8 @@ let item (st : state) (it : Tree.item) : unit =
 
 let create () : state =
   { modname = ""; file = ""; code = [ Label "main" ]; funs = []; data = [];
-    globals = []; nlabel = 0; values = []; constrs = []; fields = [] }
+    globals = []; nlabel = 0; values = []; constrs = []; fields = [];
+    addrs = Hashtbl.create 1024 }
 
 let compile_module (st : state) (file : string) (modname : string)
     (items : Tree.item list) : unit =
@@ -756,6 +763,21 @@ let finish (st : state) : item list =
   emit st Opcode.Halt 0;
   List.rev st.code @ List.rev st.funs @ List.rev st.data
   @ (Label "globals" :: List.rev st.globals) @ [ Label "globals_end" ]
+
+let link (st : state) : item list * string * string * string =
+  let init = new_label st and gl = new_label st and gl_end = new_label st in
+  emit_int st Opcode.Const 0;
+  emit st Opcode.Ret 0;
+  let clo = block st 247 [ Lab init ] in
+  let items =
+    (Label init :: List.rev st.code) @ List.rev st.funs @ List.rev st.data
+    @ (Label gl :: List.rev st.globals) @ [ Label gl_end ]
+  in
+  st.code <- [];
+  st.funs <- [];
+  st.data <- [];
+  st.globals <- [];
+  (items, clo, gl, gl_end)
 
 (*****************************************************************************)
 (* The image *)
@@ -772,18 +794,19 @@ let add_byte (b : Buffer.t) (n : int) : unit =
 let add_word (b : Buffer.t) (w : int) : unit =
   for k = 0 to 3 do add_byte b (w asr (8 * k)) done
 
-(* The image's bytes: its header (its size, where it starts, the
- * collector's hook or 0, where its globals start and end), then its
- * items, their labels replaced by their addresses. *)
-let assemble (items : item list) : string =
-  let addrs = Hashtbl.create 1024 in
-  let at = ref 20 in
-  List.iter
-    (fun i ->
-      (match i with Label l -> Hashtbl.replace addrs l !at | _ -> ());
-      at := !at + size_of i)
-    items;
-  let b = Buffer.create !at in
+(* The labels of items placed from the address at, in addrs; the
+ * address after them. *)
+let place_labels (addrs : (string, int) Hashtbl.t) (at : int)
+    (items : item list) : int =
+  List.fold_left
+    (fun at i ->
+      (match i with Label l -> Hashtbl.replace addrs l at | _ -> ());
+      at + size_of i)
+    at items
+
+(* The items' bytes, their labels' addresses in addrs. *)
+let write (addrs : (string, int) Hashtbl.t) (b : Buffer.t) (items : item list)
+    : unit =
   let operand (o : operand) : unit =
     match o with
     | Num n -> add_word b n
@@ -796,17 +819,37 @@ let assemble (items : item list) : string =
           add_byte b (if k < String.length s then Char.code s.[k] else 0)
         done
   in
-  add_word b !at;
-  List.iter
-    (fun l -> add_word b (try Hashtbl.find addrs l with Not_found -> 0))
-    [ "main"; "hook"; "globals"; "globals_end" ];
   List.iter
     (fun i ->
       match i with
       | Label _ -> ()
       | Ins (op, o) -> add_word b (Opcode.code op); operand o
       | Word o -> operand o)
-    items;
+    items
+
+(* The image's bytes: its header (its size, where it starts, the
+ * collector's hook or 0, where its globals start and end), then its
+ * items, their labels replaced by their addresses. *)
+let assemble (items : item list) : string =
+  let addrs = Hashtbl.create 1024 in
+  let size = place_labels addrs 20 items in
+  let b = Buffer.create size in
+  add_word b size;
+  List.iter
+    (fun l -> add_word b (try Hashtbl.find addrs l with Not_found -> 0))
+    [ "main"; "hook"; "globals"; "globals_end" ];
+  write addrs b items;
+  Buffer.contents b
+
+let size (items : item list) : int =
+  List.fold_left (fun n i -> n + size_of i) 0 items
+
+let address (st : state) (l : string) : int = Hashtbl.find st.addrs l
+
+let place (st : state) (at : int) (items : item list) : string =
+  ignore (place_labels st.addrs at items);
+  let b = Buffer.create 4096 in
+  write st.addrs b items;
   Buffer.contents b
 
 (* Four bytes as a number: only the host prints the text, its ints

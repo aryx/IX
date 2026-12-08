@@ -62,7 +62,7 @@ come on the console, and loads what its file `init` lists
 disk alone). The disk is made by u-IX itself from the start, not by
 the host first: the file system's format is written once, in u-ML.
 Measured: the machine 627 lines for 500 (25.4% over, the disk 47 of
-them: past the rule's 25%, for the author to decide), the kernel 688
+them: past the rule's 25%, accepted, decision 11), the kernel 688
 of 850 (Mem 74, Heap 243, Cap 23, Disk 46, Files 192, Load 60, Boot
 50). The
 line counts of t-IX are `make loc` in tiny/ on 2026-12-08. The
@@ -396,7 +396,13 @@ it, counted by a script; the author decides then, with the full view
 
 | candidate | lines saved | what it costs |
 |---|---:|---|
-| `for` and `while` | about 60 | recursion instead; but the collector loops with `while` over toplevel refs, the one way that does not allocate (stage 4) |
+| `for`, `while`, `to`, `downto`, `do`, `done` | about 60 (parser 16, types 8, code 35) | recursion instead; the collector's loops become toplevel recursive functions of one argument, which allocate nothing either (a local one would: its closure) |
+| `downto` alone | about 4 | `for` counts up only; one use today |
+| `fun` | about 10 (parser; a lambda stays, for local functions) | a local `let f x = ... in` before the call: `List.map (fun x -> ...) l` gets a name; 85 uses today |
+| `function` | about 4 | `fun x -> match x with`, or `match` alone if `fun` goes too |
+| or-patterns `p \| q` | about 15 (types 5, code 10) | the case written once per alternative |
+| `begin ... end` | about 4 | parentheses |
+| the machine's text form (`MicroMachine`) | about 60 | the machine's tests written in u-ML, or as words; `micro-ml -S` read but not run |
 | `{ r with ... }` | about 30 | records written out |
 | guards, `when` | about 25 | an `if` in the case |
 | string patterns | about 15 | `if s = "..."` chains |
@@ -472,3 +478,7 @@ the candidates cuts as we go. Let's move forward".
     2026-12-08: micro-ml checks them (each `val` defined, as general;
     abstract types hidden), so that `Cap` protects on u-IX itself;
     the check is a candidate cut like the rest.
+11. The machine at 627 lines for 500 (25.4%, past the rule's 25%) is
+    accepted, as micro-ml's size was (decision 9), and more candidate
+    cuts are listed instead (2026-12-08): the author's `fun`,
+    `function` and the loops' keywords, and the machine's text form.

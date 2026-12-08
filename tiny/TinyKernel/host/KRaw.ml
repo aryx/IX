@@ -143,6 +143,14 @@ let inside (a : 'c area) at n =
 (* (A text's glyphs reach 16 rows of the image from dst, and of the font,
  * 1024 wide, from font.) *)
 let peekb (_ : 'c) (a : 'c area) at = inside a at 1; peekb_ at
+(* not checked: for a range checked once by inside (analyze.dl lists
+ * where) *)
+let unsafe_peekb (_ : 'c) (_ : 'c area) at = peekb_ at
+let unsafe_pokeb (_ : 'c) (_ : 'c area) at v = pokeb_ at v
+let unsafe_row_copy (_ : 'c) (_ : 'c area) dst (_ : 'c area) src n =
+  row_copy_ dst src n
+let unsafe_row_fill (_ : 'c) (_ : 'c area) dst colour n =
+  row_fill_ dst colour n
 let pokeb (_ : 'c) (a : 'c area) at v = inside a at 1; pokeb_ at v
 (* a word at a multiple of 4, as tiny-machine's, which reads the word
  * its address is in *)

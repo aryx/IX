@@ -15,6 +15,7 @@ row_copy:
 	sari	r2, r2, 1
 	ldw	r3, 8(sp)
 	sari	r3, r3, 1
+row_copy0:
 	add	r3, r1, r3
 	xor	r4, r1, r2
 	andi	r4, r4, 3
@@ -71,6 +72,7 @@ row_fill:
 	andi	r2, r2, 255
 	ldw	r3, 8(sp)
 	sari	r3, r3, 1
+row_fill0:
 	add	r3, r1, r3
 	shli	r4, r2, 8
 	or	r4, r4, r2
@@ -445,3 +447,25 @@ mix_table9:
 	bne	r5, zero, mix_table1
 	li	r13, 1
 	ret
+
+; unsafe_row_copy(area, dst, area, src, n) and unsafe_row_fill(area,
+; dst, colour, n): row_copy and row_fill, their areas not checked
+; (KRaw.ml's, for rows whose span their function checked once:
+; analyze.dl lists where), the arguments past the areas
+unsafe_row_copy:
+	ldw	r1, 4(sp)
+	sari	r1, r1, 1
+	ldw	r2, 12(sp)
+	sari	r2, r2, 1
+	ldw	r3, 16(sp)
+	sari	r3, r3, 1
+	j	row_copy0
+unsafe_row_fill:
+	ldw	r1, 4(sp)
+	sari	r1, r1, 1
+	ldw	r2, 8(sp)
+	sari	r2, r2, 1
+	andi	r2, r2, 255
+	ldw	r3, 12(sp)
+	sari	r3, r3, 1
+	j	row_fill0

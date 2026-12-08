@@ -70,14 +70,18 @@ let draw_mixed caps mix (dst : image) (r : rect) (src : image)
   if n > 0 && r.y1 > r.y0 then begin
     let d0 = pixel dst r.x0 r.y0 and dw = width dst in
     let s0 = if src.repl then 0 else pixel src (r.x0 + dx) (r.y0 + dy)
-    and sw = width src in
-    for k = 0 to r.y1 - r.y0 - 1 do
+    and sw = width src and h = r.y1 - r.y0 in
+    (* the rows' span checked once, d0's and s0's: each row's fill or
+     * copy is then not (analyze.dl) *)
+    KRaw.inside KRaw.screen_area d0 (((h - 1) * dw) + n);
+    if not src.repl then KRaw.inside KRaw.screen_area s0 (((h - 1) * sw) + n);
+    for k = 0 to h - 1 do
       let k = if backwards then r.y1 - r.y0 - 1 - k else k in
       let y = r.y0 + k and d = d0 + (k * dw) in
       match mask with
-      | None when colour -> KRaw.row_fill caps KRaw.screen_area d ink n
+      | None when colour -> KRaw.unsafe_row_fill caps KRaw.screen_area d ink n
       | None when not src.repl && not (backwards && dy = 0) ->
-          KRaw.row_copy caps KRaw.screen_area d
+          KRaw.unsafe_row_copy caps KRaw.screen_area d
             KRaw.screen_area (s0 + (k * sw)) n
       | Some m when colour && not m.repl && mix <> 0 ->
           KRaw.row_mix caps KRaw.screen_area d mix

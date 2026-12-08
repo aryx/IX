@@ -12,18 +12,46 @@ raw_prim('k_string'). raw_prim('k_blit'). raw_prim('k_copy').
 raw_prim('k_zero'). raw_prim('row_copy'). raw_prim('row_fill').
 raw_prim('row_mask'). raw_prim('row_mix'). raw_prim('glyphs').
 raw_prim('glyphs_mixed'). raw_prim('mix_table').
+raw_prim('area_peek'). raw_prim('area_poke'). raw_prim('area_peekb').
+raw_prim('area_pokeb'). raw_prim('unsafe_peekb'). raw_prim('unsafe_pokeb').
+raw_prim('unsafe_row_copy'). raw_prim('unsafe_row_fill').
 
-% the two modules that may declare them
+% the two modules that may declare them: KRaw's byte and word accesses,
+% which check their area in C, and the externals under its other
+% accesses, which check theirs in ML
 may_declare_raw('KRaw.peekb'). may_declare_raw('KRaw.pokeb').
 may_declare_raw('KRaw.peek'). may_declare_raw('KRaw.poke').
-may_declare_raw('KRaw.copy'). may_declare_raw('KRaw.zero').
-may_declare_raw('KRaw.row_copy'). may_declare_raw('KRaw.row_fill').
-may_declare_raw('KRaw.row_mask'). may_declare_raw('KRaw.row_mix').
-may_declare_raw('KRaw.glyphs'). may_declare_raw('KRaw.glyphs_mixed').
-may_declare_raw('KRaw.mix_table'). may_declare_raw('KRaw.row_bytes').
-may_declare_raw('KRaw.row_string').
+may_declare_raw('KRaw.copy_'). may_declare_raw('KRaw.zero_').
+may_declare_raw('KRaw.row_copy_'). may_declare_raw('KRaw.row_fill_').
+may_declare_raw('KRaw.row_mask_'). may_declare_raw('KRaw.row_mix_').
+may_declare_raw('KRaw.glyphs_'). may_declare_raw('KRaw.glyphs_mixed_').
+may_declare_raw('KRaw.mix_table_'). may_declare_raw('KRaw.row_bytes_').
+may_declare_raw('KRaw.row_string_').
+may_declare_raw('KRaw.unsafe_peekb'). may_declare_raw('KRaw.unsafe_pokeb').
+may_declare_raw('KRaw.unsafe_row_copy'). may_declare_raw('KRaw.unsafe_row_fill').
 may_declare_raw('KMachine.peek_'). may_declare_raw('KMachine.poke_').
 may_declare_raw('KMachine.pokeb_').
 
 rule_broken(F, 'an external of raw memory outside KRaw and KMachine') :-
   external_prim(F, P), raw_prim(P), not may_declare_raw(F).
+
+% The unchecked accesses (KRaw.mli's unsafe_): a cap and an area, but an
+% address that could be anywhere. Only in these functions, each of which
+% checks its range once by KRaw.inside(), its loop then going without:
+% - KAudio's mix and add_samples: each sample at ring + (at + i) land
+%   (size - 1), within the ring's size bytes;
+% - KGraphics's draw_mixed: each row at the first's and k widths, within
+%   the rows' span.
+unchecked_prim('unsafe_peekb'). unchecked_prim('unsafe_pokeb').
+unchecked_prim('unsafe_row_copy'). unchecked_prim('unsafe_row_fill').
+may_be_unchecked('KAudio.mix'). may_be_unchecked('KAudio.add_samples').
+may_be_unchecked('KGraphics.draw_mixed').
+
+% (a call is in the innermost of a curried function's functions,
+% KAudio.mix'''' for mix's five parameters: inner leads it to mix)
+unchecked_in(F) :- external_arg(_, F, P, 1, _), unchecked_prim(P).
+outer(F, F) :- unchecked_in(F).
+outer(F, G) :- outer(F, H), inner(H, G).
+allowed_unchecked(F) :- outer(F, G), may_be_unchecked(G).
+rule_broken(F, 'an unchecked access outside the functions allowed') :-
+  unchecked_in(F), not allowed_unchecked(F).

@@ -51,7 +51,8 @@ kmain(void)
 	ml_run((value*)VSTACK, (value*)HEAP0, (value*)HEAP1, HALF, HALF);
 }
 
-// memory by word and by byte, at a physical address
+// memory by word and by byte, at a physical address (KMachine's
+// devices)
 value
 peek(value a)
 {
@@ -74,6 +75,63 @@ peekb(value a)
 value
 pokeb(value a, value v)
 {
+	*(uchar*)(a >> 1) = v >> 1;
+	return 1;
+}
+
+// the same inside an area
+// (KRaw.ml's: its first two fields, lo and hi, the bounds; integers
+// compared as values, 2n+1, keep their order), or the kernel stops
+// (written in each: a call of a function costs more than the check,
+// its arguments in memory; tiny-cc has no macro with arguments)
+static char outside[] = "KRaw: an access outside its area\n";
+
+value
+area_peek(value *area, value a)
+{
+	if(a < area[0] || a > area[1] - 8)
+		fatal(outside);
+	return *(int*)(a >> 1) * 2 + 1;
+}
+
+value
+area_poke(value *area, value a, value v)
+{
+	if(a < area[0] || a > area[1] - 8)
+		fatal(outside);
+	*(int*)(a >> 1) = v >> 1;
+	return 1;
+}
+
+value
+area_peekb(value *area, value a)
+{
+	if(a < area[0] || a > area[1] - 2)
+		fatal(outside);
+	return (*(uchar*)(a >> 1)) * 2 + 1;
+}
+
+// a byte's, not checked: KRaw.ml's unsafe_peekb and unsafe_pokeb,
+// for a loop whose range its function checked once (analyze.dl lists
+// those functions)
+value
+unsafe_peekb(value *area, value a)
+{
+	return (*(uchar*)(a >> 1)) * 2 + 1;
+}
+
+value
+unsafe_pokeb(value *area, value a, value v)
+{
+	*(uchar*)(a >> 1) = v >> 1;
+	return 1;
+}
+
+value
+area_pokeb(value *area, value a, value v)
+{
+	if(a < area[0] || a > area[1] - 2)
+		fatal(outside);
 	*(uchar*)(a >> 1) = v >> 1;
 	return 1;
 }

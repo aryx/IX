@@ -516,6 +516,29 @@ KAudio adding each sample to the speaker's ring by peekb and pokeb,
 and the rows of its drawing checked in ML. speed.counts recorded with
 KFS by blocks alone.
 
+**The checks on tiny-machine, a few loops unchecked (2026-12-08).** The
+author: "variants of the peek like unsafe_peek that does not do the
+check, so for the few places where it really matters performance wise,
+we use the unsafe unchecked version". KRaw's unsafe_peekb,
+unsafe_pokeb, unsafe_row_copy and unsafe_row_fill have the checked
+ones' types (a cap and an area) and no check; a function checks its
+range once by KRaw.inside() and loops unchecked. Where is said in
+analyze.dl, not in the code (an attribute would need both MLs and the
+analyzer to read it): may_be_unchecked lists KAudio's mix and
+add_samples (each sample at ring + (at + i) land (size - 1)) and
+KGraphics's draw_mixed (each row the first's and k widths), and a use
+elsewhere is a `rule:` report (its curried bodies, mix'''', led back to
+mix by `inner`). Against the kernel before KFS by blocks:
+
+| | grep | pipes | tetris |
+|-|------|-------|--------|
+| every access checked | -16.6% | -10.2% | +6.5% |
+| KAudio's samples checked once a sound | -16.6% | -10.2% | +2.5% |
+| and draw_mixed's rows once a rectangle | -16.6% | -10.2% | -2.7% |
+
+The checks cost 5% to 9% over KFS by blocks alone; kept, the kernel
+still faster than before this step. speed.counts recorded with them.
+
 ## What it does not do
 
 - **How a part fails**: a driver may still raise, loop, take all the

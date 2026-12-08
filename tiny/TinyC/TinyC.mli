@@ -26,6 +26,8 @@
  *     Tree.mli      the typed tree: [expr], [stmt], [def]
  *     Lower.mli     the stack machine: [ir], and lower_function
  *     Parser.mli    declaration: from tokens to a declaration's [def]s
+ *     Opti.mli      the optimizations, -O3: a pass on [ir], and the
+ *                        choices machine asks for
  *     Machine.mli   machine and global: from [ir] and data to assembly,
  *                        TinyLibMachine.line#
  *
@@ -53,7 +55,10 @@
  * loading it; a register is already an int, so only a char or a short
  * is extended. The cost is visible too: nine instructions, where an
  * optimizing compiler with both arguments in registers would need only
- * one, an add with a shifted second operand.
+ * one, an add with a shifted second operand. That is -O0's code, the
+ * default. -O3 (Opti.mli) reads a and b into registers once, and the
+ * body is li r3, 2; mul r2, r4, r3; add r1, r5, r2 (TinyCPU's mul
+ * takes no immediate).
  *
  * twin:
  * mini-cc (languages/c/), ix's full-size compiler, is a faithful

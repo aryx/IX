@@ -204,7 +204,8 @@ job "tiny-browser: pages" tiny/tests/TinyBrowser_test.sh
 job "tiny-office: pages, by OCaml and on tiny-cpu" tiny/tests/TinyOffice_test.sh
 job "tiny-troff: printed, by OCaml and on tiny-cpu" tiny/tests/TinyTroff_test.sh
 job "tiny-profiler: profiles" tiny/tests/TinyProfiler_test.sh
-job "tiny-cc: programs against cc" tiny/tests/TinyC_test.sh
+job "tiny-cc -O3: programs against cc, its errors" tiny/tests/TinyC_test.sh
+job "tiny-cc -O0, the simple compiler: programs against cc" env OPT=-O0 tiny/tests/TinyC_test.sh
 job "tiny-ml -O3: programs against OCaml, units linked, its errors" tiny/tests/TinyML_test.sh
 job "tiny-ml -O0, the simple compiler: programs against OCaml" env OPT=-O0 tiny/tests/TinyML_test.sh
 job "tiny-arm64: programs translated, run as on tiny-cpu" tiny/tests/TinyMachineArm64_test.sh 30

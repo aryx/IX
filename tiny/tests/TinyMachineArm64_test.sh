@@ -51,7 +51,7 @@ for s in $ROOT/tiny/tests/TinyCPU_tests/*.s; do
 done
 
 # tiny-cc's programs (TinyC_test.sh's), with its runtime
-TC=$B/TinyC/TinyC.exe RT=$ROOT/tiny/runtime/c
+TC="$B/TinyC/TinyC.exe -O3" RT=$ROOT/tiny/runtime/c
 mkdir -p $W/c
 (cd $RT && $TC -o $W/c/libc.o libc.c) || fail "tiny-cc libc.c"
 for c in $ROOT/tiny/tests/TinyC_tests/*.c; do

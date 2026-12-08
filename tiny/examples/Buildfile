@@ -33,8 +33,10 @@ CC = ${TINY}cc
 AS = ${TINY}as
 LK = ${TINY}lk
 ML = ${TINY}ml
-# ml's optimizations, all of them (ml -h); MLOPT= the simple compiler
+# ml's and cc's optimizations, all of them (ml -h, cc -h); MLOPT= or
+# CCOPT= the simple compiler
 MLOPT = -O3
+CCOPT = -O3
 LIB = /lib
 
 CRT = ${LIB}/c/start.o ${LIB}/c/udivmod.o ${LIB}/c/libc.o ${LIB}/c/sys.o
@@ -64,24 +66,24 @@ hello: hello.o square.o
 	$LK -map -o $target $CRT $prereq
 
 hello.o: hello.c ${INC}/user.h
-	$CC -I $INC -o $target hello.c
+	$CC $CCOPT -I $INC -o $target hello.c
 square.o: square.s
 	$AS -o $target square.s
 
 shapes: $DRAW shapes.o
 	$LK -map -o $target $CRT $prereq
 shapes.o: shapes.c ${INC}/user.h ${INC}/draw.h
-	$CC -I $INC -o $target shapes.c
+	$CC $CCOPT -I $INC -o $target shapes.c
 
 fetch: $NET fetch.o
 	$LK -map -o $target $CRT $prereq
 fetch.o: fetch.c ${INC}/user.h
-	$CC -I $INC -o $target fetch.c
+	$CC $CCOPT -I $INC -o $target fetch.c
 
 procs: procs.o
 	$LK -map -o $target $CRT $prereq
 procs.o: procs.c ${INC}/user.h
-	$CC -I $INC -o $target procs.c
+	$CC $CCOPT -I $INC -o $target procs.c
 
 helloml: helloml.o
 	$LK -map -o $target $CRT $MLRT $prereq $STDLIB $MLEND

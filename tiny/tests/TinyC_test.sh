@@ -11,10 +11,12 @@
 # 32-bit machine, made the host's), what TinyC_fuzz.py's programs need
 # (make test-vs-ocaml-light). A program with long long is refused (TinyCPU is 32
 # bits), and said so. Then the errors: the file and the line.
+# All compiled with OPT, -O3 as tiny/'s Buildfiles, or OPT=-O0: the
+# simple compiler (TinyC/Opti.mli).
 # usage: TinyC_test.sh [prog.c...]
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-TC=${TC:-$ROOT/_build/default/tiny/TinyC/TinyC.exe}
+TC="${TC:-$ROOT/_build/default/tiny/TinyC/TinyC.exe} ${OPT:--O3}"
 TCPU=${TCPU:-$ROOT/_build/default/tiny/TinyCPU.exe}
 . $ROOT/tiny/tests/link.sh
 CC=${CC:-cc}

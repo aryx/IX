@@ -131,9 +131,11 @@ TinyLibSystem/tinykernel/&.o: TinyLibSystem/tinykernel/&.ml $STDLIB
 # C is compiled by tiny-cc, which finds the #includes beside the file,
 # then in runtime/c/ (libc.h, which user.h includes). Assembly written
 # by hand is assembled by tiny-as (the compilers write their objects
-# themselves).
+# themselves). CCOPT: cc's optimizations, all of them (TinyC/Opti.mli);
+# CCOPT= the simple compiler.
+CCOPT = -O3
 %.o: %.c
-	$CC -I runtime/c -o $target $stem.c
+	$CC $CCOPT -I runtime/c -o $target $stem.c
 %.o: %.s
 	$AS -o $target $stem.s
 
@@ -282,7 +284,7 @@ ar.texe: $CRT $MLRT ar.start.o $STDLIB $AR_UNITS $MLEND
 
 CC_INCLUDES = -I TinyC
 CC_UNITS = $SYS $MACH $EXEC TinyC/Types.o TinyC/Lexer.o TinyC/Tree.o \
-    TinyC/Lower.o TinyC/Parser.o TinyC/Machine.o TinyC/TinyC.o
+    TinyC/Lower.o TinyC/Parser.o TinyC/Opti.o TinyC/Machine.o TinyC/TinyC.o
 TinyC/&.o: TinyC/&.ml $STDLIB
 	$MLC $CC_INCLUDES -o $target TinyC/$stem.ml
 cc.start.o: $STDLIB $CC_UNITS

@@ -32,8 +32,10 @@ LK = ${TINY}lk
 UTILITIES = ${TINY}utils
 
 STDLIB = ../TinyLibCore/stdlib.a
-# ml's optimizations, all of them (TinyML/Opti.mli); MLOPT= none
+# ml's and cc's optimizations, all of them (TinyML/Opti.mli,
+# TinyC/Opti.mli); MLOPT= or CCOPT= none
 MLOPT = -O3
+CCOPT = -O3
 
 all: kernel.img
 
@@ -46,7 +48,7 @@ all: kernel.img
 %.start.o:
 	$ML $MLOPT -o $target $prereq
 %.o: %.c
-	$CC -o $target $stem.c
+	$CC $CCOPT -o $target $stem.c
 %.o: %.s
 	$AS -o $target $stem.s
 

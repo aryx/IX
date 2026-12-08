@@ -8,7 +8,7 @@ module M = TinyLibMachine
 module E = TinyLibExecutable
 module TSys = TinyLibSystem
 
-let usage = "usage: tiny-cc [-S | -ir] [-I dir]... [-o out.o] file.c"
+let usage = "usage: tiny-cc [-S | -ir] [-O3] [-I dir]... [-o out.o] file.c"
 
 (* -h: how, by examples, each one as it runs *)
 let help = usage ^ {|
@@ -24,6 +24,9 @@ tiny/runtime/c/libc.h and prints fact(10):
   tiny-cpu fact                            fact 10 = 3628800
   tiny-cc -S fact.c                        fact: addi sp, sp, -8 ...
   tiny-cc -ir fact.c                       fact: param 0, load 4, imm 0, ...
+-O3: the optimizations (TinyC/Opti.mli; tiny/'s Buildfiles' CCOPT): unused,
+regs, alias, imm, udiv, fuse, each one alone by -O<name> (-Oregs); -O0, the
+default: none, the simple compiler (the -S above).
 An error names the file and the line: fact.c: line 3: expected ;
 |}
 
@@ -40,15 +43,23 @@ An error names the file and the line: fact.c: line 3: expected ;
  *        | defs: a function's tree, a global's data
  *     Lower.lower_function  the tree to the stack machine
  *        | ir list
+ *     Opti.unused           (-O3, as the others of Opti.mli, in Machine)
+ *        | ir list
  *     Machine.machine       TinyCPU's assembly (Machine.global: data)
  *)
+
+(* a function's stack machine's code (Opti's unused on it), and its
+ * variables that registers may keep *)
+let lowered body =
+  let code, vars = Lower.lower_function body in
+  Opti.unused code, vars
 
 (* [compile d]: d's assembly, the code of a function or the data of a
  * global *)
 let compile (d : Tree.def) : M.line list * M.line list =
   match d with
   | Tree.Function (f, locals, body) ->
-      Machine.machine f locals (Lower.lower_function body), []
+      Machine.machine f locals (lowered body), []
   | Tree.Data (g, n, ds) -> [], Machine.global g n ds
 
 (* -ir: a function's stack machine's code, as text; a global's nothing *)
@@ -58,7 +69,7 @@ let show_ir (d : Tree.def) : string =
       String.concat ""
         ((f ^ ":\n")
          :: List.map (fun i -> "\t" ^ Lower.show i ^ "\n")
-              (fst (Lower.lower_function body)))
+              (fst (lowered body)))
   | Tree.Data _ -> ""
 
 (*****************************************************************************)
@@ -71,8 +82,12 @@ exception File_error of string
 let main (caps : < Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr; .. >)
     (argv : string array) : Exit.t =
   let output = ref None and file = ref None and ir_only = ref false
-  and text = ref false and incl = ref [] in
+  and text = ref false and incl = ref [] and unknown = ref None in
   let rec args l = match l with
+    | o :: r when String.length o > 2 && String.sub o 0 2 = "-O" ->
+        if not (Opti.select (String.sub o 2 (String.length o - 2))) then
+          unknown := Some o;
+        args r
     | "-ir" :: r -> ir_only := true; args r
     | "-S" :: r -> text := true; args r
     | "-o" :: o :: r -> output := Some (Fpath.v o); args r
@@ -86,6 +101,10 @@ let main (caps : < Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr; .. >)
   else begin
     args argl;
     match !file with
+    | _ when !unknown <> None ->
+        TSys.eprint caps
+          ("tiny-cc: no optimization " ^ Option.get !unknown ^ " (-h)\n");
+        Exit.Code 2
     | None ->
         TSys.eprint caps (usage ^ "   (-h: how)\n"); Exit.Code 2
     | Some file ->

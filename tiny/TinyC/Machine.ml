@@ -4,9 +4,11 @@
 (* See Machine.mli *)
 module M = TinyLibMachine
 
-(* opti: a loop, compiled better, step by step (plan_tiny_self_speed.md,
- * step 3, 2026-11-14). The runtime's and the kernel's C are made of
- * loops like this one, which copies bytes:
+(* A loop, compiled better, step by step (plan_tiny_self_speed.md,
+ * step 3, 2026-11-14): Opti's regs, alias, imm and fuse, and Opti's
+ * unused in Lower's code (tiny-cc -O3; -O0 is stage 1). The runtime's
+ * and the kernel's C are made of loops like this one, which copies
+ * bytes:
  *
  *   void copy(char *d, char *s, int n) {
  *     int i;
@@ -182,50 +184,14 @@ let store st (t : Types.ty) =
    | _ -> ins st (M.Store (M.W, sv, sa, 0)));
   if sv <> v then st.malias.(a) <- sv else emit st (M.Mov (a, v))
 
-(* When b is a constant that fits the immediate of o's instruction: the
- * instruction, and the immediate. A subtraction adds the negation, and
- * == and != compare by an addition of the negation too. *)
-let immediate st (o : Tree.binop) u b =
-  if st.malias.(b) <> constant then None
-  else begin
-    let c = st.mconst.(b) in
-    let within lo hi =
-      Int32.compare c (Int32.of_int lo) >= 0
-      && Int32.compare c (Int32.of_int hi) < 0 in
-    let signed op = if within (-0x8000) 0x8000 then Some (op, Int32.to_int c) else None
-    and negated op = if within (-0x7fff) 0x8001 then Some (op, - (Int32.to_int c)) else None
-    and unsigned op = if within 0 0x10000 then Some (op, Int32.to_int c) else None
-    and shift op = if within 0 32 then Some (op, Int32.to_int c) else None in
-    (* opti: an unsigned / or % by a power of two up to 65536 (the
-     * and's immediate), a shift or an and, not a call of __udivmod
-     * (nsievebits' i / 32 and i % 32: 60 times gcc -O3's time before,
-     * languages/c/tests/speed.sh) *)
-    let n = Int32.to_int c in
-    let rec log2 n = if n = 1 then 0 else 1 + log2 (n / 2) in
-    let power = within 1 0x10001 && n land (n - 1) = 0 in
-    match o with
-    | Tree.A Tree.Div when u && power -> Some (M.Shr, log2 n)
-    | Tree.A Tree.Mod when u && power -> Some (M.And, n - 1)
-    | Tree.A Tree.Add -> signed M.Add
-    | Tree.A Tree.Sub -> negated M.Add
-    | Tree.A Tree.And -> unsigned M.And
-    | Tree.A Tree.Or -> unsigned M.Or
-    | Tree.A Tree.Xor -> unsigned M.Xor
-    | Tree.A Tree.Shl -> shift M.Shl
-    | Tree.A Tree.Shr -> shift (if u then M.Shr else M.Sar)
-    | Tree.R Tree.Lt -> signed (if u then M.Sltu else M.Slt)
-    | Tree.R Tree.Eq -> negated M.Add
-    | Tree.R Tree.Ne -> negated M.Add
-    | _ -> None
-  end
-
 (* C's operation, TinyCPU's: / and % on unsigned values by the runtime;
  * a relation of slt and its friends, 1 or 0 *)
 let op st (o : Tree.binop) (t : Types.ty) =
   let b = st.msp in
   pop st;
   let a = st.msp and u = Types.unsigned t in
-  match immediate st o u b with
+  let c = if st.malias.(b) = constant then Some st.mconst.(b) else None in
+  match Opti.immediate o u c with
   | Some (op, v) ->
       let sa = own st a in
       (match o with
@@ -330,16 +296,25 @@ let instruction (st : state) (i : Lower.ir) =
       st.mdead <- false;
       emit st (M.label (lab l))
   | _ when st.mdead -> ()
+  (* (Opti's imm: a constant not loaded until an operation takes it as
+   * its immediate, or another use loads it) *)
   | Lower.Imm v ->
       let a = push st in
-      st.malias.(a) <- constant;
-      st.mconst.(a) <- Int64.to_int32 v
+      if Opti.on "imm" then begin
+        st.malias.(a) <- constant;
+        st.mconst.(a) <- Int64.to_int32 v
+      end
+      else emit st (M.Li (a, Int64.to_int32 v))
   | Lower.Place p -> address st p (push st)
   (* a variable without a register is read and written in memory, as
    * Place with Load or Store would *)
   | Lower.Get (p, t) ->
       (match List.assoc_opt p st.mregs with
-       | Some (r, _) -> let a = push st in st.malias.(a) <- r
+       | Some (r, _) ->
+           (* (Opti's alias: the slot reads the variable's register) *)
+           let a = push st in
+           if Opti.on "alias" then st.malias.(a) <- r
+           else emit st (M.Mov (a, r))
        | None -> address st p (push st); load st t)
   | Lower.Set (p, t) ->
       let v = st.msp in
@@ -347,16 +322,12 @@ let instruction (st : state) (i : Lower.ir) =
        | Some (r, _) ->
            let aliased = ref false in
            for a = 1 to st.msp do if st.malias.(a) = r then aliased := true done;
-           (match st.mlast, Types.size t with
-            (* the value just computed in v by an instruction: it now
-             * writes r instead, and v has its value there *)
-            | Some (M.Instr (M.Alu (op, d, x, y))), 4 when d = v && not !aliased ->
-                replace_last st (M.Instr (M.Alu (op, r, x, y)));
-                st.malias.(v) <- r
-            | Some (M.Instr (M.Alui (op, d, x, k))), 4 when d = v && not !aliased ->
-                replace_last st (M.Instr (M.Alui (op, r, x, k)));
-                st.malias.(v) <- r
-            | _ ->
+           (* the value just computed in v by an instruction: it now
+            * writes r instead, and v has its value there (Opti's fuse) *)
+           (match if !aliased then None
+                  else Opti.fused st.mlast v r (Types.size t) with
+            | Some l -> replace_last st l; st.malias.(v) <- r
+            | None ->
                 (* the slots that have the variable's old value keep it *)
                 for a = 1 to st.msp do if st.malias.(a) = r then fix st a done;
                 if st.malias.(v) = constant then emit st (M.Li (r, st.mconst.(v)))
@@ -389,10 +360,8 @@ let instruction (st : state) (i : Lower.ir) =
       if st.malias.(a) <> a then st.malias.(d) <- st.malias.(a)
       else emit st (M.Mov (d, a))
   | Lower.Drop ->
-      (* a copy into the slot dropped was for nothing *)
-      (match st.mlast with
-       | Some (M.Mov (d, _)) when d = st.msp -> drop_last st
-       | _ -> ());
+      (* a copy into the slot dropped was for nothing (Opti's fuse) *)
+      if Opti.dropped_copy st.mlast st.msp then drop_last st;
       pop st
   | Lower.Call (f, k, res) -> call st f k res
   | Lower.Jmp l ->
@@ -419,24 +388,13 @@ let run name locals regs body =
   if not st.mdead then epilogue st;
   st
 
-(* The stack's registers that the function's code never reaches keep its
- * variables, the heaviest first: a first run, with every variable in
- * memory, tells how deep the stack goes (a variable in a register only
- * makes it shallower), and the second run gives the variables the
- * registers above that depth, up to r12.
- *
- * opti: every variable used to live in its frame's slot, a read being
- * its address and a load, a write its address and a store (the
- * comment at the top of this file: the loop of its stages 1 and 2).
- *
- * old: a single run, with no registers: [run name locals [] body]. *)
+(* A function's code: its variables in the registers Opti.registers()
+ * gives, after a first run with every variable in memory (Opti's regs) *)
 let machine (name : Types.sym) locals
     ((body, vars) : Lower.ir list * (Tree.place * (Types.ty * int)) list)
     : M.line list =
-  let deepest = (run name locals [] body).mdeepest in
   let regs =
-    List.filteri (fun i _ -> deepest + 1 + i <= 12) vars
-    |> List.mapi (fun i (p, (t, _)) -> p, (deepest + 1 + i, t)) in
+    Opti.registers (fun () -> (run name locals [] body).mdeepest) vars in
   let st = run name locals regs body in
   let frame = Types.round (st.moutgoing + 4 + (4 * st.msaves) + locals) 8 in
   [ M.label name;

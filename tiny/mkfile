@@ -41,7 +41,8 @@ $D/Formats.$O: $D/Tree.$O
 $D/Parser.$O: $D/Formats.$O
 $D/Types.$O: $D/Parser.$O
 $D/Machine.$O: $D/Types.$O $D/TinyLibMachine.$O
-$D/Compile.$O: $D/Machine.$O
+$D/Opti.$O: $D/Machine.$O
+$D/Compile.$O: $D/Opti.$O
 $D/Link.$O: $D/Compile.$O
 $D/TinyML.$O: $D/Link.$O
 
@@ -50,13 +51,14 @@ $D/TinyML.$O: $D/Link.$O
 # tiny-ml's passes of the same names, Lexer..., are in $D. TinyC.ml's
 # object goes there too, so that, for tests/depend_edges.sh, its
 # Lexer... are those of $D/cc)
-CCP=Types Lexer Tree Lower Parser Machine
+CCP=Types Lexer Tree Lower Parser Opti Machine
 CCPO=$D/TinyLibMachine.$O $D/TinyLibExecutable.$O ${CCP:%=$D/cc/%.$O}
 $D/cc/Lexer.$O: $D/cc/Types.$O
 $D/cc/Tree.$O: $D/cc/Lexer.$O
 $D/cc/Lower.$O: $D/cc/Tree.$O
 $D/cc/Parser.$O: $D/cc/Lower.$O
-$D/cc/Machine.$O: $D/cc/Parser.$O $D/TinyLibMachine.$O
+$D/cc/Opti.$O: $D/cc/Parser.$O $D/TinyLibMachine.$O
+$D/cc/Machine.$O: $D/cc/Opti.$O
 $D/TinyAssembler.$O: $D/TinyLibMachine.$O
 $D/cc/TinyC.$O: $D/cc/Machine.$O
 $D/TinyMachine.$O: TinyMachine/TinyMachineDevices.ml TinyKernel/KNetwork.ml TinyMachine/TinyMachinePeer.ml $D/Parallel.$O

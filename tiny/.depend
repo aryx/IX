@@ -43,9 +43,10 @@ user/windows.o: TinyLibSystem/tinykernel/TinyLibSystem.tmi TinyWindows.tmi
 user/www.o: TinyLibSystem/tinykernel/TinyLibSystem.tmi
 TinyC/Lexer.o: TinyC/Lexer.mli
 TinyC/Lower.o: TinyC/Tree.tmi TinyC/Types.tmi TinyC/Lower.mli
-TinyC/Machine.o: TinyC/Lower.tmi TinyLibMachine.tmi TinyC/Tree.tmi TinyC/Types.tmi TinyC/Machine.mli
+TinyC/Machine.o: TinyC/Lower.tmi TinyC/Opti.tmi TinyLibMachine.tmi TinyC/Tree.tmi TinyC/Types.tmi TinyC/Machine.mli
+TinyC/Opti.o: TinyC/Lower.tmi TinyLibMachine.tmi TinyC/Tree.tmi TinyC/Types.tmi TinyC/Opti.mli
 TinyC/Parser.o: TinyC/Lexer.tmi TinyC/Tree.tmi TinyC/Types.tmi TinyC/Parser.mli
-TinyC/TinyC.o: TinyC/Lexer.tmi TinyC/Lower.tmi TinyC/Machine.tmi TinyC/Parser.tmi TinyLibExecutable.tmi TinyLibMachine.tmi TinyLibSystem/tinykernel/TinyLibSystem.tmi TinyC/Tree.tmi TinyC/Types.tmi TinyC/TinyC.mli
+TinyC/TinyC.o: TinyC/Lexer.tmi TinyC/Lower.tmi TinyC/Machine.tmi TinyC/Opti.tmi TinyC/Parser.tmi TinyLibExecutable.tmi TinyLibMachine.tmi TinyLibSystem/tinykernel/TinyLibSystem.tmi TinyC/Tree.tmi TinyC/Types.tmi TinyC/TinyC.mli
 TinyC/Tree.o: TinyC/Types.tmi TinyC/Tree.mli
 TinyC/Types.o: TinyC/Types.mli
 TinyML/Compile.o: TinyML/Lexer.tmi TinyML/Machine.tmi TinyML/Opti.tmi TinyML/Tree.tmi TinyML/Types.tmi TinyML/Compile.mli

@@ -27,7 +27,7 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 TML=${TML:-$ROOT/_build/default/tiny/TinyML/TinyML.exe}
 OPT=${OPT:--O3}
 TML="$TML $OPT"
-TC=${TC:-$ROOT/_build/default/tiny/TinyC/TinyC.exe}
+TC="${TC:-$ROOT/_build/default/tiny/TinyC/TinyC.exe} -O3"
 CPU=${CPU:-$ROOT/_build/default/tiny/TinyCPU.exe}
 . $ROOT/tiny/tests/link.sh
 W=${W:-$(mktemp -d)}; mkdir -p $W

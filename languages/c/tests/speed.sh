@@ -73,7 +73,7 @@ build_mini() {   # compiler flags
   done
 }
 build_tiny() {
-  local d=$W/tiny-cc b RT=$ROOT/tiny/runtime TC=$IX/tiny/TinyC/TinyC.exe
+  local d=$W/tiny-cc b RT=$ROOT/tiny/runtime TC="$IX/tiny/TinyC/TinyC.exe -O3"
   local A64=$IX/tiny/TinyMachine/compat/TinyMachineArm64.exe
   pp() { cpp -P -nostdinc -undef -Dregister= -I$B -I$RT/c "$@"; }
   . $ROOT/tiny/tests/link.sh

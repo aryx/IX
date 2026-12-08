@@ -381,6 +381,12 @@ let own_text caps (p : proc) va =
       if p == Proc.myproc () then Machine.mmu_switch p.pgdir
   | _ -> ()
 
+let flush (p : proc) = Machine.mmu_switch p.pgdir
+
+let release_exiting (p : proc) =
+  Machine.mmu_switch 0;
+  release p.pgdir p.segs
+
 let shrink (p : proc) s newtop =
   if s.sref > 1 then raise (Error einuse);
   let gone = ref [] in

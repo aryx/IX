@@ -106,7 +106,13 @@ val current : unit -> proc option
  * interrupt, Main's alarms). Proc's own walks (the sleepers' wakeups)
  * are below the cap. *)
 val all : < Kcap.procs; .. > -> proc list
-val install : < Kcap.procs; .. > -> int -> proc -> unit
+(* [install caps slot p frame] also makes the slot's context, its
+ * kernel stack fresh and its trap frame: Fresh, zeros (the first
+ * process, a kernel process), or Copied, the running process's (rfork's
+ * child), so that the switch (Machine.swtch, proc_*, tf_init, tf_copy)
+ * is Proc's alone *)
+type frame = Fresh | Copied
+val install : < Kcap.procs; .. > -> int -> proc -> frame -> unit
 
 (* [kproc name] spends a pid, as 9pi's kernel process of that name
  * takes one (kgenrandom, alarm, kpager, rxmitproc; mini-9pi has none of

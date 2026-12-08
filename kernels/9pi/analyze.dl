@@ -60,3 +60,22 @@ may_reach_devices('Arch'). may_reach_devices('Usbhost').
 rule_broken(F, 'Machine.io_ outside Kio and lib_machine') :-
   external_arg(_, F, P, 1, _), device_prim(P),
   closure(F, U, _), not may_reach_devices(U).
+
+% The switch (C6): a slot's context and frame made, the MMU's table
+% switched, by Proc (Proc.install(), the scheduler), Fault and Exec
+% only; the trap frames read and written by Ureg and Devproc (a
+% debugger's registers) only.
+switch_prim('k_swtch'). switch_prim('mmu_switch').
+switch_prim('proc_context'). switch_prim('proc_free').
+switch_prim('tf_init'). switch_prim('tf_copy').
+may_switch('Proc'). may_switch('Fault'). may_switch('Exec').
+frame_prim('tf_get'). frame_prim('tf_set'). frame_prim('tf_bytes').
+frame_prim('tf_set_bytes'). frame_prim('tf_slot_bytes').
+frame_prim('tf_slot_set_bytes').
+may_frame('Ureg'). may_frame('Devproc').
+rule_broken(F, 'the switch outside Proc, Fault and Exec') :-
+  external_arg(_, F, P, 1, _), switch_prim(P),
+  closure(F, U, _), not may_switch(U), not may_reach_devices(U).
+rule_broken(F, 'a trap frame outside Ureg and Devproc') :-
+  external_arg(_, F, P, 1, _), frame_prim(P),
+  closure(F, U, _), not may_frame(U), not may_reach_devices(U).

@@ -134,6 +134,12 @@ val dup : < Kcap.user; .. > -> segment -> int -> int -> bool -> segment
  * are freed. *)
 val release : int -> segment list -> unit
 
+(* [flush p] flushes the TLB of p's table (after dup); [release_exiting
+ * p] releases an exiting process's segments and table, the table out
+ * of the MMU first *)
+val flush : proc -> unit
+val release_exiting : proc -> unit
+
 (* [shrink p s newtop] frees the pages from newtop up (brk; Error
  * einuse when s is shared) *)
 val shrink : proc -> segment -> int -> unit

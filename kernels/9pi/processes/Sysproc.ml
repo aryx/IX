@@ -28,8 +28,7 @@ let exits (caps : < Kcap.procs; .. >) (p : proc) status =
      | None -> ());
   (* a debugger waiting for it to stop (Devproc's waitstop) told *)
   Proc.wakeup (Stop_wait p.pid);
-  Machine.mmu_switch 0;
-  Fault.release p.pgdir p.segs;
+  Fault.release_exiting p;
   p.pgdir <- 0;
   p.segs <- [];
   p.alarm <- 0;
@@ -102,7 +101,7 @@ let sysrfork (caps : < Kcap.user; Kcap.procs; .. >) (p : proc) flag =
       | None -> None
       | Some l -> (try Some (Fault.dup caps s p.pgdir pgdir (share s) :: l) with Error _ -> Fault.release pgdir l; None)) (Some []) p.segs in
     (* (the parent's pages now to be read only: its TLB said otherwise) *)
-    Machine.mmu_switch p.pgdir;
+    Fault.flush p;
     let segs = match segs with Some l -> List.rev l | None -> raise (Error enovmem) in
     let fg, pg, eg = groups p flag in
     let pid = !Proc.nextpid in
@@ -120,9 +119,7 @@ let sysrfork (caps : < Kcap.user; Kcap.procs; .. >) (p : proc) flag =
       since = Machine.timer_now (); utime = 0; uus = 0; stime = 0; sus = 0; cutime = 0; cstime = 0 } in
     if flag land rfnowait = 0 then p.nchild <- p.nchild + 1;
     ignore (Mmu.write pgdir (Exec.ustktop - Exec.tos_size + 52) (Machine.le32 pid));
-    Machine.tf_copy slot;
-    Machine.proc_context slot;
-    Proc.install caps slot child;
+    Proc.install caps slot child Proc.Copied;
     Proc.ready child;
     Proc.yield ();
     pid

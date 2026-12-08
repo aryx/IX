@@ -34,7 +34,14 @@ let live () =
     (Array.to_list procs) []
 let all (_ : < Kcap.procs; .. >) : proc list = live ()
 
-let install (_ : < Kcap.procs; .. >) slot (p : proc) = procs.(slot) <- Some p
+type frame = Fresh | Copied
+
+let install (_ : < Kcap.procs; .. >) slot (p : proc) frame =
+  (match frame with
+   | Fresh -> Machine.tf_init slot
+   | Copied -> Machine.tf_copy slot);
+  Machine.proc_context slot;
+  procs.(slot) <- Some p
 
 let free_slot () =
   let rec go i = if i = nproc then None else match procs.(i) with None -> Some i | Some _ -> go (i + 1) in

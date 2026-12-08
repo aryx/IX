@@ -34,8 +34,7 @@ trusted is a core that can be named and counted: today 21 of mini-9pi's
 67 modules hold some raw power, and 10 may write any byte of the
 machine.**
 
-**Status: C0, C1, C8, C2, C4, C5 and C7 done; C6's table done, its switch
-not; C3 not started. C0 and C1
+**Status: C0, C1, C8, C2, C4, C5, C6 and C7 done; C3 not started. C0 and C1
 (2026-12-07): the survey (`scripts/stats/kernel_powers.sh`), and OCaml
 typechecks mini-9pi in make test (`kernels/9pi/checked/`); tiny-kernel
 had it already. C8, tiny-kernel's caps, the author's choice before
@@ -53,8 +52,9 @@ C5 and C7 (2026-12-08): Fault.uaddr, Kchan.opening (K3's check a
 type), rules for Mmu's user accessors and Kcap.main; -caps on Kcap not
 done. C4 (2026-12-08): each device's registers in Kio, typed by its
 driver's cap (a new one, random), bounds checked. C6's table
-(2026-12-08): Proc.procs hidden, its walks and slots by Kcap.procs.
-Next: C6's switch, then C3, which changes more.**
+(2026-12-08): Proc.procs hidden, its walks and slots by Kcap.procs;
+its switch Proc's, Fault's and Exec's, by a rule. Next, if wanted: C3,
+which changes more.**
 
 
 ## Why a kernel, and why it is easier than it looks
@@ -353,7 +353,7 @@ tick later (ping's `t = ticks()` in r7 and r13, 0x1abd to 0x1abe: the
 accessors are calls), re-recorded; its recording differed already with
 HEAD's kernel, for a reason not known.
 
-### C6. The process table and the switch (the table done)
+### C6. The process table and the switch (done)
 
 The table done (2026-12-08, the author: "let's do it", after "what's
 the less intrusive?"): `Proc.procs` is out of Proc.mli. Proc.all(),
@@ -369,7 +369,22 @@ holders:
 
 Emmc charges a DMA's time by Proc.current(), no cap. Proc's own walks
 (the sleepers' wakeups, the exits' slot freed) stay below the cap.
-Not done: the switch (below).
+
+The switch (2026-12-08, a second commit): a rule, not a cap, as the
+plan said "to Proc, Kproc, Fault and Exec only".
+
+- Proc.install() makes the slot's context too, its frame `Fresh`
+  (Main's first process, Kproc's) or `Copied` (rfork's child): the
+  four tf_init/tf_copy/proc_context calls of Main, Kproc and Sysproc
+  are Proc's. Kproc needs none of the switch.
+- Sysproc's two mmu_switch are Fault.flush() (rfork, after dup) and
+  Fault.release_exiting() (exits).
+- `kernels/9pi/analyze.dl`: the switch's externals (k_swtch,
+  mmu_switch, proc_context, proc_free, tf_init, tf_copy) outside Proc,
+  Fault and Exec, and the trap frames' (tf_get, tf_set, tf_bytes,
+  tf_slot_bytes...) outside Ureg and Devproc, reported (checked by
+  calls put in Devroot for a run). The facts name an external by its
+  C name (k_swtch, not swtch).
 
 The plan as it was written: `Proc.procs` hidden: walking, killing and posting a note through
 `Kcap.procs` (Devcons's ^C, Devproc, Kproc, Sysproc). Emmc's use is

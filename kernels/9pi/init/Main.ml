@@ -313,7 +313,6 @@ let boot (caps : Kcap.all) =
   Machine.uart_rx_enable ();
   let slash = (Dev.find '/').Dev.attach "" in
   slash.cname <- "/";
-  Machine.tf_init 0;
   let first =
     { pid = 1; slot = 0; state = Runnable; parent = 0; nchild = 0; waitq = []; pgdir = 0; segs = [];
            fgrp = Kchan.fgrp_new (); pgrp = { mnt = []; noattach = false }; egrp = { vars = boot_env; last_path = List.length boot_env; version = 0 };
@@ -322,13 +321,12 @@ let boot (caps : Kcap.all) =
            notes = []; notepending = false; notified = false; ureg = 0; lastnote = ("", Nuser); alarm = 0; procctl = Pc_none; hang = false; traptype = 0;
            rgrp = { rend = [] }; rendtag = 0; rendval = 0;
       since = Machine.timer_now (); utime = 0; uus = 0; stime = 0; sus = 0; cutime = 0; cstime = 0 } in
-  Proc.install caps 0 first;
+  Proc.install caps 0 first Proc.Fresh;
   Proc.nextpid := 2;
   (* (the generator started now: its first words, thrown away, are long gone at the first read) *)
   Rng.start caps;
   Proc.kproc "kgenrandom";
   Proc.kproc "alarm";
-  Machine.proc_context 0;
   Proc.ready first;
   (* the other cores to their scheduler: on a board; under an emulator
    * (no speed measured) only when the kernel was built to (SMP=1),

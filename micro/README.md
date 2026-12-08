@@ -1,0 +1,60 @@
+# micro/
+
+This directory will hold u-IX, the third and smallest of ix's systems:
+
+| system | directory | size | what it is |
+|---|---|---:|---|
+| m-IX | the rest of ix | about 175,000 lines | faithful twins of Plan 9's programs, and more |
+| t-IX | `tiny/`, inside ix | 36,741 lines | a free variant of m-IX: each program's idea, without compatibility |
+| u-IX | `micro/`, beside t-IX | about 7,300 lines (aimed at) | a free variant of t-IX: whole layers removed |
+
+u-IX is derived from t-IX but shares none of its code, so it has its
+own directory beside `tiny/`, not inside it. Nor does it follow t-IX's
+conventions for files (a program in one `TinyXxx.ml` of up to 1,000
+lines): its unit is the module, with a short name.
+
+From m-IX to t-IX, each program was made smaller and the architecture
+stayed: a kernel and user programs, two languages, an assembler, a
+linker, a shell. u-IX cannot get five times smaller the same way,
+because each of those parts has a size it cannot go below. So u-IX
+removes whole layers instead, as Wirth and Gutknecht's Oberon did. It
+also takes some ideas from Kay's STEPS:
+
+- **one language, u-ML**, a subset of OCaml: every file of `micro/`
+  also compiles with OCaml and with tiny-ml, so whoever reads t-IX
+  reads u-IX;
+- **one address space**, no processes, no system calls: the kernel is
+  a loader, a collector and a file system, all in u-ML;
+- **protection by the language**: a device is reached only through a
+  capability, a value of an abstract type that the boot hands out;
+- **no assembler, no linker, no build system**: the compiler writes a
+  module, and the loader links it by name when it loads it;
+- **the u-ML toplevel is the shell**: a command is an expression, such
+  as `Files.ls ()`, selected in any text and run;
+- **texts in viewers** (Oberon), **one document model** for every text
+  (STEPS' Frank), **one parsing library** for every grammar (STEPS'
+  OMeta), **graphics as a short pipeline** (STEPS' Nile);
+- **a stack machine** made for u-ML, emulated by `micro-machine`.
+
+The name says size, as mini and tiny do (u for the Greek mu). It does
+not mean a microkernel: u-IX has no separate kernel at all.
+
+## Why write it
+
+To see the whole system at once: one person can read all of it in a
+week. And to look back at t-IX and m-IX: each layer u-IX removes
+shows what that layer costs and what it buys. `docs/layers.md` keeps
+that account. It starts from t-IX's measured sizes, and each stage of
+the work adds to it what it taught.
+
+## Status
+
+Not started (2026-12-08). There is no code yet. The plan, with the
+budget per part, the stages and the author's decisions, is
+[`docs/plans/plan_micro_ix.md`](docs/plans/plan_micro_ix.md).
+
+## Reading it, once it is written
+
+Start with `docs/layers.md`, then the `.mli` files layer by layer:
+the machine, `Mem` and the collector, the loader, the files, the
+compiler, then the screen's modules and the toplevel.

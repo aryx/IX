@@ -1,0 +1,329 @@
+# Plan: u-IX, a whole system in about 7,000 lines (`micro/`)
+
+The author (2026-12-08): "in IX we have m-IX, in about 175000 LOC, and
+t-IX in 35000 LOC. Is it possible to have a full system in less? If I
+want to keep the same proportion difference between m-IX and t-IX,
+that would mean something u-IX (micro? IX) how many LOC would it be?
+Would that be possible?" Then: "would it be possible to have a u-IX
+but using another language than oberon and using a free spirit again,
+so taking possibly inspiration from oberon but being free to be
+something else; I also remember the STEPS project by Alan Kay [...].
+Actually could the language of this u-IX be something similar to ML
+(so it would still be readable easily by people familiar with ocaml,
+and so people familiar with m-IX and t-IX". Then: "yes let's write a
+plan document", and: "it's an interesting exercise I think to try to
+write u-IX, which might help make you appreciate t-IX and m-IX".
+
+So u-IX is also an exercise that looks back at t-IX and m-IX. Each
+layer it removes shows what that layer was buying them: what
+processes, a linker or a second language cost in lines, and what they
+give in return. Each stage therefore ends with a note on what it
+taught about t-IX or m-IX, collected in "What u-IX taught" at the end
+of this plan.
+
+u-IX is to t-IX what t-IX is to m-IX: a free variant, written after
+it and from what it taught. It is a whole system: a machine, a
+language and its compiler, a collector, a file system, a screen with
+texts and commands, and a few applications. It is about five times
+smaller than t-IX: **about 7,300 lines, comments included, or about
+5,100 lines of code**. It is written in **u-ML, a subset of OCaml**,
+so that whoever reads t-IX reads u-IX.
+
+**Status: not started** (2026-12-08). The author's decisions are in
+"Decisions" at the end. `micro/README.md` and
+`micro/docs/layers.md` are written; no code yet. The line counts of
+t-IX are `make loc` in tiny/ on 2026-12-08. The budgets are estimates
+until a stage measures them.
+
+## Why 7,300 lines, and why it is possible
+
+t-IX on 2026-12-08 (`scripts/stats/loc.py -t`):
+
+    36,741 lines:  25,609 code, 7,814 comments, 3,318 blank
+
+The ratio m-IX/t-IX is about 5 (175k/35k), so u-IX aims at 36,741/5,
+about 7,300 lines. This has been done once. Project Oberon 2013,
+measured for ix's `docs/plans/done/plan_system_oberon.md`, is a whole
+system that compiles itself:
+
+| part of Project Oberon 2013 | lines |
+|---|---:|
+| the system: kernel, files, loader, display, viewers, texts, editor, commands | 4,598 |
+| its compiler (ORS, ORB, ORG, ORP, ORTool) | 3,124 |
+| **total** | **7,722** |
+
+STEPS (Kay's group at VPRI) aimed at a whole personal computer in
+about 20,000 lines, as I remember the proposal's number. Its counts
+were of programs that ran on top of a host (Squeak's VM and an OS
+underneath), so it never had a whole self-hosted system at that size
+(ix's `docs/plans/plan_dsl.md`, "t-ix's size, a second look"). Its
+lesson for u-IX is its other lever, the one that plan excluded for
+t-IX: to redefine a feature instead of porting it. Nile is not Cairo
+made smaller. It is rendering redefined as a few stages over streams of pixels.
+
+## Removing layers, not shrinking each part
+
+From m-IX to t-IX, the parts were mostly cut down and the architecture
+was kept. At 7,000 lines that does not work, because each part has a
+size it cannot go below:
+
+| t-IX group | lines | divided by 5 |
+|---|---:|---:|
+| machine: TinyCPU, TinyMachine/, TinyLibMachine | 3.4k | 700 |
+| toolchain: TinyML/ 4.7k, TinyC/ 2.2k, as, lk, exe, ar, build, debugger, profiler, tracer | 10.6k | 2.1k |
+| kernel, runtime/ in C, user/, TinyLibSystem | 10.8k | 2.2k |
+| libraries: core, draw, GUI, regex, playground | 3.4k | 700 |
+| apps: shell, editors, utilities, troff, VCS, DB, windows, browser | 8.3k | 1.7k |
+
+A toolchain of 2,100 lines cannot hold two compilers, an assembler and
+a linker. So u-IX removes whole layers:
+
+| t-IX has | u-IX has instead |
+|---|---|
+| ML and C, a runtime in C | u-ML alone; its collector and loader in u-ML |
+| an assembler, a linker, an archiver, a build system | a compiler that writes a module the loader loads |
+| processes, system calls, user and kernel modes, an MMU | one address space, one thread, a central loop |
+| protection by the MMU | protection by the language: capabilities as abstract types |
+| a shell language (tiny-rc) | the u-ML toplevel: a command is an expression |
+| an editor, a shell, a window system, utilities | texts in viewers; any text can be run |
+| a CPU decoded like ARM's, with devices | a stack machine designed for u-ML |
+
+What u-IX gives up teaching: processes and their isolation, C, how
+objects are linked, `make`. t-IX and m-IX already teach those. What
+it teaches instead is the whole system at once: one person can read
+all of it in a week.
+
+## The language: u-ML
+
+**Every u-ML file is also an OCaml file and a tiny-ml file.** OCaml
+4.14 builds u-IX's modules on the host for their tests. Because tiny-ml
+compiles them too, u-ML's compiler could also run on t-IX. This is
+the rule t-IX already follows with tiny-ml (`plan_dsl.md`: "a file of
+tiny/ is also OCaml's").
+
+Kept:
+- `let`, `let rec`, `fun`, `function`, `match`, `if`, `while`, `for`
+- variants, records with mutable fields, tuples, lists, `ref`,
+  arrays, strings, chars, ints
+- exceptions, `try`
+- one module per file, with its `.mli`; `M.x` names another module
+- types inferred by Hindley-Milner, with the signatures in the `.mli`
+  (annotate over type checker: an error says what to annotate)
+
+Left out: functors, nested modules, objects, labels, optional
+arguments, polymorphic variants, GADTs, floats, `printf` and its
+formats, or-patterns that bind names, `open` except `open Common`,
+and the check that a `match` covers every case (decision 4).
+
+**Primitives for the machine.** One module, `Mem`, has `peek`,
+`poke`, `addr_of` and `obj_of`. The collector, the loader and the
+drivers use them, so u-IX needs no C and no assembler. In u-IX the
+compiler turns `Mem.peek` into one instruction. On the host, `Mem` is
+an OCaml file over a `Bytes` that plays the memory, so the collector
+and the loader can be tested there too. One `.mli` and two `.ml`
+files, as TinyLibSystem has its `unix/` version.
+
+**Values** are represented as in OCaml: an int has its low bit set, and
+a block has a header word with its tag and size. The collector and the
+compiler agree on that representation and on nothing else.
+
+## The machine
+
+A stack machine of 32-bit words, emulated by `micro-machine` on the
+host. Its instructions are chosen for u-ML:
+- push, pop, and load or store at a frame slot
+- load and store at an address (`Mem`)
+- arithmetic and comparisons on tagged ints
+- jumps, call and return, a tail call
+- one instruction to allocate, which calls the collector in u-ML when
+  the heap is full
+- one instruction to the host for the devices: the screen, keys and
+  mouse, the disk, the clock
+
+It is low-level on purpose. If the emulator did the allocation or
+the collection, the collector would be in the host's OCaml and would
+not belong to u-IX. A stack machine makes the compiler's back end
+short: no register allocation, and its code reads like the expression
+it came from.
+
+Why not t-IX's CPU (TinyMachineCPU, already written and tested)? Its
+instructions are ARM-like, so the compiler's back end would be longer,
+and u-IX's line count must include its machine anyway, just as t-IX's
+includes TinyMachine/. So a new machine of about 500 lines
+(decision 2).
+
+## The system
+
+**Kernel.** The loader reads a compiled module from the disk,
+resolves its references to other modules by name, and runs its
+initialization. Then there is the collector (mark and sweep, from the
+roots: the modules' globals and the stack), and a file system, flat or
+with one level of directories. No B-tree: Oberon's FileDir alone is
+352 lines.
+
+**Capabilities.** One address space has no protection but the
+language's. u-IX makes that protection real: a device is reached only
+through a value of an abstract type (`Cap.screen`, `Cap.disk`...). The
+boot creates these values and passes them to who needs them. They cost
+nothing at run time, as in tiny-ml since be36f1cd. Only `Mem` gets
+around them, and only the kernel's modules use `Mem`. A check, written
+later, verifies that.
+
+**Texts and viewers** come from Oberon. The screen is cut into
+viewers, and each viewer shows a document. One document model serves
+as the editor's buffer, the transcript of commands, the help pages and
+a small word processor. That last idea is from STEPS' Frank.
+
+**The toplevel is the shell.** In any text, selecting `Files.ls ()`
+or `Edit.open "notes"` and clicking compiles the expression, loads it
+and runs it. Its result is printed in the transcript. There is no
+other command language. This is what Lisp machines and Smalltalk's
+workspaces did, and it is where u-IX differs most from Oberon, whose
+commands are procedures without arguments that read the text after
+their name.
+
+**One parsing library**, after STEPS' OMeta. A PEG of combinators in
+u-ML parses u-ML itself, the document markup, the file formats, and
+maybe network packets later. This is the one place where ix's "ocamlyacc
+for real grammars" rule cannot hold: u-IX has no room for a parser
+generator. `plan_dsl.md` warns that combinators make a closure per
+call in tiny-ml, so stage 3 measures the compiler compiling itself.
+
+**Graphics as a pipeline**, after STEPS' Nile. Shapes become spans of
+pixels, and the spans are composed onto the screen. Lines, glyphs and
+viewers all go through the same few stages instead of each having its
+own drawing code. Fonts stay bitmaps.
+
+**Applications:** a game, a calculator, a small version control
+system.
+
+**Room for the network, later** (decision 5). It is not in the budget,
+but nothing should have to change for it:
+- the machine's instruction to the host names a device by a number,
+  so a network device (a packet in, a packet out) is one more number;
+- the central loop runs a list of tasks, as Oberon's does, so a
+  network handler is one more task, with no threads;
+- a `Cap.net` is one more capability made by the boot;
+- the PEG library can read packet layouts, as STEPS did for TCP/IP.
+
+## The budget
+
+| part | lines |
+|---|---:|
+| machine: the stack VM, the screen, keys, disk, clock | 500 |
+| u-ML compiler: lexer, grammar, types, code | 1,700 |
+| kernel in u-ML: allocation and collection, loader, files, boot | 850 |
+| libraries: Common, PEG, document model, graphics and fonts | 1,500 |
+| interface: viewers, text frames, the toplevel as shell | 1,000 |
+| applications | 800 |
+| **total** | **about 6,350** |
+
+That leaves about 1,000 lines of slack under 7,300. Lines count as in
+`make loc`, comments included: u-IX's comments are its teaching, as
+t-IX's are. `loc.py` gets a `-u` for `micro/`.
+
+**The rule for the budget:** a stage that ends more than 25% over its
+part's budget stops, and what to remove is decided before the next
+stage starts.
+
+## Where it lives
+
+`micro/`, beside `tiny/` (decision 7). u-IX shares no code with t-IX,
+and tiny/'s tools treat everything under tiny/ as t-IX (`loc.py -t`,
+the files copied into `src.img`, `make test`'s jobs), so inside it
+each would need an exclusion. t-IX's rules for its files do not apply
+in `micro/`: a tiny program is one `TinyXxx.ml` of up to 1,000 lines,
+while u-IX's unit is the module. The modules have short names without
+a prefix (`Files`, `Texts`, `Viewers`, `Compiler`), because in one
+address space the module is the unit, as in Oberon. The host programs
+are `micro-machine` and `micro-ml` (the compiler, built by OCaml for
+stage 0). `micro/README.md` says how to read it: the `.mli` files
+first, in layer order.
+
+Names without a prefix have one catch: for the host build, a `List`
+or `String` in `micro/` would shadow OCaml's Stdlib modules. Common's
+nested `List_` style avoids that.
+
+## Stages
+
+Each stage ends with a fast test (under a minute) in `make test`, and
+its line count compared with the budget.
+
+1. **u-ML, written down.** The grammar and the list of what is left
+   out, in `micro/docs/`. A corpus of small programs that OCaml and
+   tiny-ml compile, and that are the compiler's tests.
+2. **The machine.** `micro-machine`: its instructions, with the
+   screen, keys, disk and clock. Tests are programs written by hand in
+   its assembly text (the emulator reads that text, so no assembler).
+3. **The compiler on the host.** The PEG library, the grammar, the
+   types, the code generator. Built by OCaml, it compiles the corpus,
+   and the programs run on `micro-machine` with an allocator that never
+   collects. The measure: its size against 1,700, and the PEG's speed.
+4. **The kernel and self-hosting.** The collector, the loader and the
+   boot, in u-ML. Then the compiler compiles itself on `micro-machine`,
+   and does it again with what it produced: the two must be the same
+   bytes (the fixpoint). From then on, u-IX builds itself.
+5. **Files and the disk.** A disk image made by the host, then by
+   u-IX itself.
+6. **The screen.** The graphics pipeline, fonts, viewers, the document
+   model, the toplevel as shell. u-IX boots to its screen.
+7. **Applications.** The game, the calculator, the VCS.
+8. **Under t-IX** (optional). `micro-machine` and the compiler built by
+   tiny-ml and run on tiny-kernel: one system shown running inside the
+   other.
+
+## Risks
+
+- **The compiler's budget is the tightest.** TinyML/'s core is about
+  2,800 lines (Lexer 183, Parser 821, Types 584, Compile 733, Machine
+  452). Reaching 1,700 depends on the PEG grammar replacing the lexer
+  and parser, and on the stack machine shortening the back end.
+  The check that a `match` covers every case, about 150 lines, is
+  already left out (decision 4).
+- **PEG speed.** If the compiler compiling itself is too slow on
+  `micro-machine`, the expressions go to a Pratt loop, as `plan_dsl.md`
+  proposed for TinyML.
+- **Staying a subset of OCaml** rules out syntax that would save
+  lines, and the shell's expressions must type-check. That is the
+  price of readability, accepted.
+- **No protection between applications.** A bug in one breaks them
+  all, as in Oberon. The capabilities protect devices, not memory
+  from a module that uses `Mem` badly.
+- **A machine counted twice.** If the stack machine turns out close
+  to t-IX's CPU after all, stage 2 says so, and reusing TinyMachineCPU
+  is asked again.
+
+## What u-IX taught
+
+Kept in `micro/docs/layers.md`, not here: each stage adds what it
+showed about t-IX or m-IX there, where it stays after this plan is done.
+
+## Decisions
+
+The author (2026-12-08): "1: yes I think the names are good. [...] For
+the rest I agree with your recommendation. For 4 yes let's skip the
+exhaustive check. let's skip network for now (but possibly design
+things so it can be added later). maybe we can have a a micro/docs/
+and a micro/README.md with this discussions about those layer price
+and what micro skip and so on."
+
+1. The names: u-IX, `micro/`, `micro-machine`, `micro-ml`.
+2. A new stack machine, not t-IX's CPU.
+3. The PEG library also parses u-ML in the compiler.
+4. No check that a `match` covers every case. A case that is missing
+   fails at run time, with an exception that names the file and line.
+5. No network for now, but room is left for it (see "Room for the
+   network, later").
+6. `micro/README.md` says what u-IX is and how to read it.
+   `micro/docs/layers.md` says what each layer costs t-IX, what it
+   buys, and what u-IX does without it.
+
+The author, after: "we could even move the micro plan document to
+micro/docs/plans/", then: "or maybe it sould be under tiny/ ? like t-ix
+is under m-ix? do a tiny/micro/... ? What do you think?"
+
+The author, after the arguments for each: "ok let's do a top-level
+micro/".
+
+7. u-IX lives in a top-level `micro/`, and this plan in
+   `micro/docs/plans/`.

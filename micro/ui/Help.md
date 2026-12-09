@@ -14,3 +14,6 @@ Select with the right button, then click a look with the middle one:
 A file whose name ends in *.md* keeps its looks as Markdown's marks:
 `Edit.store env` writes them, `Utils.cat env "micro/ui/Help.md"`
 shows them.
+
+On a trackpad, Option-click is the middle button, Command-click
+the right one.

@@ -1,6 +1,6 @@
 - : unit = ()
 - : unit = ()
-- : int = 572
+- : int = 652
 - : string = "# u-IX
 The mouse: **left** puts the *caret*, **middle** runs the phrase under
 it, the line or the selection, **right** selects. A phrase is u-ML,
@@ -17,4 +17,7 @@ Select with the right button, then click a look with the middle one:
 A file whose name ends in *.md* keeps its looks as Markdown's marks:
 `Edit.store env` writes them, `Utils.cat env "micro/ui/Help.md"`
 shows them.
+
+On a trackpad, Option-click is the middle button, Command-click
+the right one.
 "

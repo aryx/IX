@@ -7,11 +7,12 @@
 # main. On micro-machine with an empty disk, it makes the file system
 # and writes to it the files that come on the console: the library,
 # the files of the kernel that programs use, programs of the corpus,
-# boot/Notes.ml, boot/Shell.ml, and init, which lists them. Then it loads what init
-# lists, each module compiled, linked and run as it comes. A second
-# run, with nothing on the console, boots from the disk alone; Notes
-# shows the file it wrote in the first one kept, and Shell runs
-# phrases through the toplevel.
+# boot/Notes.ml, apps/Utils.ml, boot/Shell.ml, and init, which lists
+# them. Then it loads what init lists, each module compiled, linked and
+# run as it comes. A second run, with nothing on the console, boots
+# from the disk alone; Notes shows the file it wrote in the first one
+# kept, and Shell runs phrases through the toplevel, the utilities
+# among them.
 #   micro/tests/boot.sh [program...]
 set -e
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -38,6 +39,7 @@ for p in $programs; do
   cat $C/$p.out >> $W/expected
 done
 echo micro/tests/boot/Notes.ml >> $W/files
+echo micro/apps/Utils.ml >> $W/files
 echo micro/tests/boot/Shell.ml >> $W/files
 for f in $(cat $W/files); do
   for g in $f ${f}i; do

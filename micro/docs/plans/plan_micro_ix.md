@@ -96,10 +96,14 @@ key, tick), given the keys, the left button's clicks, and a tick each
 tenth of a second while it is open (time in a test's events is a line
 `t n`). The calculator (`micro/apps/Calc`) and the game, a snake
 (`micro/apps/Snake`), opened from the Tool (`micro/tests/screen.sh`'s
-scenario apps). The VCS's form is still to decide. Measured: the
-machine 847, the kernel 874 of 850 (Toplevel and Command 121 of
-them), the graphics 186, the interface 623 of 1,000, the applications
-274 of 1,700; 6,333 lines in all. Proposed, after stage 6:
+scenario apps). The utilities are functions applied at the
+toplevel (`micro/apps/Utils`: ls, cat, cp, rm, wc, grep, head, sort;
+`micro/tests/boot/Shell.ml`), and `../layers.md` now lists each of
+t-IX's programs with what u-IX has in its place. Next, the document
+model; the VCS's form is still to decide. Measured: the machine 847,
+the kernel 874 of 850 (Toplevel and Command 121 of them), the library
+716, the graphics 186, the interface 623 of 1,000, the applications
+358 of 1,700; 6,425 lines in all. Proposed, after stage 6:
 micro-machine as a classic machine that knows words, not ML
 (`plan_classic_machine.md`, `../notes/notes_machine.md`, which
 compares it with Wirth's Lilith, Ceres and RISC5).

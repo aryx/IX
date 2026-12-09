@@ -34,6 +34,32 @@ spends differently (u-IX's collector is still a collector). So they
 are not meant to add up exactly to the difference between 36,741 and
 7,300.
 
+## Program by program
+
+The same account from the other side: each of t-IX's programs (its
+`.texe` files, which m-IX's programs have a twin of), and what u-IX
+has in its place. Most are gone with a layer, the section that says
+so given; few are ported.
+
+| t-IX program | u-IX | where |
+|---|---|---|
+| ml | micro-ml | `compiler/` |
+| cc | nothing: no C | a second language |
+| as, lk, ar, build | modules the loader links | separate compilation |
+| rc, sh | the u-ML toplevel | a shell language |
+| utils: cat, ls, wc... | functions applied at the toplevel | `apps/Utils` |
+| windows | viewers | a window system |
+| debug, prof, trace | values inspected from the toplevel | debugging |
+| emacs, ed | the text viewers, edited where they are shown | `ui/Edit` |
+| troff, office | one document model | a program for each use of text |
+| calc | the calculator | `apps/Calc` |
+| tetris | a snake | `apps/Snake` |
+| vcs | to decide | |
+| paint | nothing yet | |
+| play, orrery | nothing: no sound device; no float | |
+| db, www, get, put, httpd, ping | nothing | a browser; the network |
+| bigmem, mltests, square, temp | t-IX's tests: `tests/` | |
+
 ## Processes, system calls, memory protection
 
 **t-IX:** TinyKernel's KCalls, KScheduler, KProcs and KMemory (1,765

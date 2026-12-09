@@ -42,6 +42,13 @@ let contains (s : string) (c : char) : bool =
 
 let equal (a : string) (b : string) : bool = a = b
 
+let split_on_char (c : char) (s : string) : string list =
+  let rec go (i : int) : string list =
+    let j = try index_from s i c with Not_found -> -1 in
+    if j < 0 then [ sub s i (length s - i) ] else sub s i (j - i) :: go (j + 1)
+  in
+  go 0
+
 let concat (sep : string) (l : string list) : string =
   match l with
   | [] -> ""

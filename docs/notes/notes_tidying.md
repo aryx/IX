@@ -156,6 +156,47 @@ only moves code, after the pass in place. tiny-ml exports every
 top-level name whatever the .mli says: after a split, check that no part
 hides a name another part also defines.
 
+Before a split, a program a little past the limit can often come back
+under it by removing what it says twice. On 2026-12-07 TinyShell
+(1,016 lines by `make loc`), TinyUtilities (1,040) and TinyVCS (1,036)
+came back to 998, 997 and 999 this way, with no feature lost, and the
+author found the code clearer, not only shorter ("I like for instance
+this then_ helper in TinyShell"). What worked:
+
+- **A condition written several times becomes a named helper.**
+  TinyShell's lexer tested "the character after this one is c" three
+  times, each over two lines; then_ lx c says it once, and each use
+  fits in its clause's guard.
+- **Two clauses that differ by one thing become one function with that
+  thing as a parameter.** run() and child() each built a simple
+  command's words, logged them and ran them, one Waited and one
+  In_place; simple() takes the exec_mode.
+- **A type or a comment the .mli already has** is written once:
+  `type caps = [%mli]`, and the .ml's comment above a function that
+  the .mli explains is dropped, or cut to what the .mli does not say.
+- **An existing helper defined too late is moved up**, rather than
+  its body written again before it (TinyVCS's tree_of_commit(), which
+  snapshot() and clean() now use).
+- **Index loops over a string become list operations** when the
+  input is already whole: tail's last lines by String.split_on_char
+  and List.filteri (10 lines for 22), mkdir -p by a recursion on
+  Filename.dirname (each parent made first, up to one that exists),
+  TinyVCS's headers by one `[%s h ^ "\n\n" ^ r]`. Check the corner
+  cases against the old code: the empty text, no final newline, a
+  count of 0.
+- **A chain of ifs over names becomes a table**: test's -eq ... -le
+  as an association list of the operators, matched by
+  `[%view comparison (Some cmp)]`. Use List.assoc_opt, not a
+  List.mem_assoc guard before List.assoc: `mini-analyze -exn` cannot
+  see the guard and reports Not_found escaping.
+- **Compare values, not their hashes made again**: TinyVCS's clean()
+  compares the work tree's entries with the tip's, instead of putting
+  an empty tree to get a hash.
+
+What is not cut: a usage string, which every program has (the author
+kept TinyVCS's: "to be consistent with the other files"), the -h help,
+and opti: and old: comments.
+
 ## 7. Comments
 
 - Plain sentences with verbs, not the clipped style ("the lines that
@@ -211,8 +252,10 @@ out of the commit and left alone.
 
 ## 10. Where the pass stands
 
-As of 2026-12-07:
-- Tidied: the modules of the introduction, then TinyVCS (996 lines).
+As of 2026-12-09:
+- Tidied: the modules of the introduction, then TinyVCS. TinyShell,
+  TinyUtilities and TinyVCS, past 1,000 lines after later changes,
+  came back under it (section 6).
   The tidied programs also use [%s], [%view] and let* where these
   read better (TinyVCS, TinyAssembler, TinyLinker, TinyBuildSystem,
   TinyUtilities, TinyShell).

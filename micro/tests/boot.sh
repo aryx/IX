@@ -12,7 +12,8 @@
 # run as it comes. A second run, with nothing on the console, boots
 # from the disk alone; Notes shows the file it wrote in the first one
 # kept, and Shell runs phrases through the toplevel, the utilities
-# among them.
+# among them. A third, on an empty disk, loads boot/Raises.ml, whose
+# initialization raises: the boot names its file.
 #   micro/tests/boot.sh [program...]
 set -e
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -51,5 +52,13 @@ check() { # the run's number, the console's input
 }
 check 1 $W/input
 check 2 /dev/null
+# A third, on an empty disk: a module whose start raises, named.
+init="$(ordered micro/lib) micro/tests/boot/Raises.ml"
+{ files $init; list init $init; echo; } > $W/input3
+rm -f $W/disk
+timeout 600 $MM -m 64 -d $W/disk $W/boot.img < $W/input3 > $W/got3 2>&1 || true
+said="micro/tests/boot/Raises.ml: exception Not_found at its start"
+[ "$(cat $W/got3)" = "$said" ] ||
+  { echo "FAIL  the boot's run 3"; cat $W/got3; exit 1; }
 n=$(echo $programs | wc -w | tr -d " ")
-echo "ok    the boot made the disk, ran $n programs from it twice, a file kept"
+echo "ok    the boot made the disk, ran $n programs from it twice, a file kept; a module's exception named"

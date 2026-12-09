@@ -18,10 +18,20 @@ let rec install (d : Cap.disk) : unit =
       Files.write d file text;
       install d
 
+(* A module's error said with its file: the compiler's, a file missing,
+ * and an exception its initialization raised. That one is the loaded
+ * modules', not the image's (Load.mli): only a catch-all sees it, named
+ * by its first field, as the toplevel names a phrase's. *)
 let load_file (l : Load.t) (d : Cap.disk) (file : string) : unit =
-  Load.load l file (Files.read d file);
-  let mli = file ^ "i" in
-  if Files.exists d mli then Load.load l mli (Files.read d mli)
+  try
+    Load.load l file (Files.read d file);
+    let mli = file ^ "i" in
+    if Files.exists d mli then Load.load l mli (Files.read d mli)
+  with
+  | Lexer.Error (f, n, m) -> raise (Lexer.Error (f, n, m))
+  | Compile.Error (f, m) -> raise (Compile.Error (f, m))
+  | Not_found -> raise (Compile.Error (file, "not on the disk"))
+  | e -> raise (Compile.Error (file, "exception " ^ field_ e 0 ^ " at its start"))
 
 let () =
   let caps : Cap.t = Cap.boot () in
@@ -41,5 +51,5 @@ let () =
       print_string (f ^ ": " ^ m ^ "\n");
       exit 1
   | Not_found ->
-      print_string "boot: a file of init, or init, not on the disk\n";
+      print_string "boot: init not on the disk\n";
       exit 1

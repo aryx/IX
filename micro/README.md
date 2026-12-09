@@ -6,7 +6,7 @@ This directory will hold u-IX, the third and smallest of ix's systems:
 |---|---|---:|---|
 | m-IX | the rest of ix | about 175,000 lines | faithful twins of Plan 9's programs, and more |
 | t-IX | `tiny/`, inside ix | 36,741 lines | a free variant of m-IX: each program's idea, without compatibility |
-| u-IX | `micro/`, beside t-IX | about 7,300 lines (aimed at) | a free variant of t-IX: whole layers removed |
+| u-IX | `micro/`, beside t-IX | 7,000 lines (its budget) | a free variant of t-IX: whole layers removed |
 
 u-IX is derived from t-IX but shares none of its code, so it has its
 own directory beside `tiny/`, not inside it. Nor does it follow t-IX's

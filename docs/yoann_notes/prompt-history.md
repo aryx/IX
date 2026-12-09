@@ -83877,3 +83877,19 @@ Claude offered to fix the `debug` test by breaking on a function ping calls befo
 Claude noted the `debug` test is the one check left that breaks on the next speed change, since its screen shows ping's clock reading (r7).
 Claude also proposed running test-long with `make -k` or showing the end of `long.log`, so all five hidden red checks would surface in one CI run.
 Claude asked Yoann which of those two to start with, since the choice of this session's content in 54fee8649 is his.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 09:16
+
+**Yoann:**
+
+> let's do 1; let's skip 2 and 4 for now.
+
+**Claude (summary):**
+
+Claude followed Yoann's pick, keeping header comments out of the u-ix line count in docs/loc.md.
+Claude added a u-ix column to the docs/loc.md table, placed after t-ix and before "what moved".
+Claude checked that all 21 rows share the same 8 cells, so the new column slots in cleanly.
+Claude updated the -l line to end with u-ix, using the new hash after another session's commit.
+Claude also revised the prose and plan sentences on u-IX counting, then began make test before committing.

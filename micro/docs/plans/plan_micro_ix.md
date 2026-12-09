@@ -25,9 +25,9 @@ u-IX is to t-IX what t-IX is to m-IX: a free variant, written after
 it and from what it taught. It is a whole system: a machine, a
 language and its compiler, a collector, a file system, a screen with
 texts and commands, and a few applications. It is about five times
-smaller than t-IX: **about 7,300 lines, comments included, or about
-5,100 lines of code**. It is written in **u-ML, a subset of OCaml**,
-so that whoever reads t-IX reads u-IX.
+smaller than t-IX: **about 7,000 lines, comments included but the
+header comments, or about 4,900 lines of code**. It is written in
+**u-ML, a subset of OCaml**, so that whoever reads t-IX reads u-IX.
 
 **Status: stages 1 to 3 done, 4 to 6 under way, 7 started**
 (2026-12-09; to take the work up again, "Resuming the work" below). The author's decisions are in "Decisions" at the end.
@@ -117,14 +117,16 @@ of 850 (Mem 74, Heap 243, Cap 23, Disk 46, Files 192, Load 60, Boot
 line counts of t-IX are `make loc` in tiny/ on 2026-12-08. The
 budgets are estimates until a stage measures them.
 
-## Why 7,300 lines, and why it is possible
+## Why 7,000 lines, and why it is possible
 
 t-IX on 2026-12-08 (`scripts/stats/loc.py -t`):
 
     36,741 lines:  25,609 code, 7,814 comments, 3,318 blank
 
-The ratio m-IX/t-IX is about 5 (175k/35k), so u-IX aims at 36,741/5,
-about 7,300 lines. This has been done once. Project Oberon 2013,
+The ratio m-IX/t-IX is about 5 (175k/35k), so u-IX aimed at 36,741/5,
+about 7,300 lines. On 2026-12-09 the author set the budgets at 175,000,
+35,000 and 7,000: u-IX's is t-IX's budget over 5, not its measured
+size, so 7,000 lines. This has been done once. Project Oberon 2013,
 measured for ix's `docs/plans/done/plan_system_oberon.md`, is a whole
 system that compiles itself:
 
@@ -305,7 +307,8 @@ but nothing should have to change for it:
 | applications | 800 |
 | **total** | **about 6,350** |
 
-That leaves about 1,000 lines of slack under 7,300. Lines count as in
+That leaves about 650 lines of slack under 7,000 (1,000 under the
+7,300 of before 2026-12-09). Lines count as in
 `make loc`, whose u-ix row and line are this budget's (a row for each
 directory of `micro/`, its tests not counted), comments included but
 the header comments, as for m-IX and t-IX: they are the teaching, and
@@ -419,7 +422,9 @@ The choices, each with what it saves:
 
 1. **Accept about 2,500.** The total goes from 6,350 to about 7,150,
    which takes almost all of the 1,000 lines of slack under 7,300.
-   Nothing else may then go over.
+   Nothing else may then go over. (Under the 7,000 of 2026-12-09, that
+   estimate is 150 over: the other parts must end under their
+   budgets.)
 2. **Leave out language.** Each is a few dozen lines across Parser,
    Types and Compile: `for` and `while` (recursion instead, about
    60), `{ r with ... }` (about 30), guards (`when`, about 25),
@@ -533,7 +538,7 @@ line `u-ix: micro`.
 
 ## Candidate cuts
 
-What could go if the whole of u-IX ends over 7,300. Each comes with
+What could go if the whole of u-IX ends over 7,000. Each comes with
 its estimated lines and, at the end of stage 7, how often u-IX uses
 it, counted by a script; the author decides then, with the full view
 (decision 10). Kept up to date as the stages go:

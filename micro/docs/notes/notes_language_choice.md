@@ -5,7 +5,7 @@ author asked to keep it. ix's own `docs/notes/notes_language_choice.md`
 (2026-10-07) asked the same question for ix as a whole and answered:
 stay with ML. This note asks it again for u-IX, whose needs are not
 ix's: one address space, no MMU, everything in one language, and a
-budget of about 7,300 lines in which the compiler is the largest part.
+budget of about 7,000 lines in which the compiler is the largest part.
 
 The author: "but before are we sure a micro-ML would be the right
 language for micro-IX like OS?", then, on the analysis: "regarding

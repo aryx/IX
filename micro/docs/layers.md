@@ -32,7 +32,7 @@ part's `.ml` files alone, and the row says so. t-IX in all:
 These rows overlap a little, and some of what t-IX spends here u-IX
 spends differently (u-IX's collector is still a collector). So they
 are not meant to add up exactly to the difference between 36,741 and
-7,300.
+7,000.
 
 ## Program by program
 

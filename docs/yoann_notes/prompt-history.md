@@ -84467,3 +84467,33 @@ u-IX is at 6,493 of its 7,000 lines, and stage 7 (applications) is done. What's 
 **Yoann:**
 
 > retry
+
+------------------------------------------------------------------------
+
+## 2026-12-09 14:25
+
+**Yoann:**
+
+> resume
+
+**Claude (summary):**
+
+Claude ran `make test`, and it passed with 186 jobs and 0 failures.
+Claude noted the run took 40 minutes instead of about 3 because the machine was heavily loaded.
+Claude then started committing the changes.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 14:34
+
+**Yoann:**
+
+> What is the need for those new 'made' fields?
+
+**Claude (summary):**
+
+Claude explained that the `made` field exists because closures can't be read back, so `Doc.write` needs the creating phrase.
+Claude pointed out that `made` is redundant, since `Edit.insert` and `Doc.read` always overwrite it with `{ e with made = phrase }`.
+Claude recommended moving the phrase out of the element and into Texts via `Texts.insert_element t at phrase e`.
+Under that design, `Doc.write` would fetch the phrase from Texts, and `Texts.element` would drop the field.
+Calc and Snake would no longer mention `made`, and the `{ e with … }` copies would go away.

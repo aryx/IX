@@ -109,7 +109,6 @@ let open_ (_ : Cap.t) : unit =
 
 let element () : Texts.element =
   let c = create () in
-  { made = "Calc.element ()";
-    size = ((2 * pad) + (4 * side), 36 + (4 * side) + pad);
+  { size = ((2 * pad) + (4 * side), 36 + (4 * side) + pad);
     paint = draw c; press = click c; on_key = typed c;
     on_tick = (fun () -> false) }

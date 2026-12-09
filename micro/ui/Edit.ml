@@ -22,7 +22,7 @@ let insert (phrase : string) : unit =
   | None -> failwith "Edit.insert: no selection"
   | Some f ->
       let e : Texts.element = Command.value phrase "Texts.element" in
-      Texts.insert_element f.text (fst f.sel) { e with made = phrase }
+      Texts.insert_element f.text (fst f.sel) phrase e
 
 let store (env : Cap.t) : int =
   match Viewers.current () with

@@ -7,7 +7,6 @@
 type look = Plain | Heading | Strong | Emphasis | Code
 
 type element = {
-  made : string;
   size : int * int;  (* its box's width and height *)
   paint : Graphics.bitmap -> Font.t -> Graphics.rect -> unit;
   press : Graphics.rect -> int -> int -> unit;
@@ -22,7 +21,7 @@ type element = {
 type t = {
   mutable s : string;
   mutable looks : string;
-  mutable elements : element list;
+  mutable elements : (string * element) list;  (* with their phrase *)
 }
 
 let code (l : look) : char =
@@ -81,19 +80,24 @@ let delete (t : t) (a : int) (b : int) : unit =
   let before, after = cut t.looks a b in
   t.looks <- before ^ after
 
-let insert_element (t : t) (at : int) (e : element) : unit =
+let insert_element (t : t) (at : int) (phrase : string) (e : element) : unit =
   let k = before t at in
   t.elements <-
     List.filteri (fun j _ -> j < k) t.elements
-    @ (e :: List.filteri (fun j _ -> j >= k) t.elements);
+    @ ((phrase, e) :: List.filteri (fun j _ -> j >= k) t.elements);
   insert t at "\001"
 
 let element (t : t) (at : int) : element option =
   if at < length t && t.s.[at] = '\001' then
-    Some (List.nth t.elements (before t at))
+    Some (snd (List.nth t.elements (before t at)))
   else None
 
-let elements (t : t) : element list = t.elements
+let phrase (t : t) (at : int) : string =
+  if at < length t && t.s.[at] = '\001' then
+    fst (List.nth t.elements (before t at))
+  else raise Not_found
+
+let elements (t : t) : element list = List.map snd t.elements
 
 let line (t : t) (at : int) : int * int =
   let rec back (i : int) : int =

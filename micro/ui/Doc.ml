@@ -103,7 +103,7 @@ let read (s : string) : Texts.t =
       Texts.delete t at (at + 1);
       try
         let e : Texts.element = Command.value phrase "Texts.element" in
-        Texts.insert_element t at { e with made = phrase }
+        Texts.insert_element t at phrase e
       with _ -> Texts.insert t at ("{{" ^ phrase ^ "}}"))
     r.elements;
   t
@@ -119,10 +119,7 @@ let write (t : Texts.t) : string =
     let c = Texts.get t i in
     let l = Texts.look t i in
     let line_start = i = 0 || Texts.get t (i - 1) = '\n' in
-    if c = '\001' then (
-      match Texts.element t i with
-      | Some e -> Buffer.add_string out ("{{" ^ e.made ^ "}}")
-      | None -> ())
+    if c = '\001' then Buffer.add_string out ("{{" ^ Texts.phrase t i ^ "}}")
     else if c = '\n' then begin close (); Buffer.add_char out c end
     else if line_start && l = Texts.Heading then begin
       Buffer.add_string out "# ";

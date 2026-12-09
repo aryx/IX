@@ -84687,3 +84687,35 @@ Claude committed the changes as 3ac6027be.
 Claude tested your hunch about the release profile by measuring instead of guessing.
 Claude built into `_build_release`, the directory the Makefile already uses.
 Claude's answer cut off before reporting the timings, so the results aren't shown.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 20:40
+
+**Yoann:**
+
+> ok
+
+**Claude (summary):**
+
+Claude started the arrow-key work by explaining how keystrokes reach the editor.
+Claude said it would first determine which escape codes the host sends for each arrow key.
+Claude's plan treated those host-sent codes as the input the editor has to decode.
+Claude outlined these steps without writing any code yet.
+Claude also noted that u-ML needs parentheses around an `if` used as an operand.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 21:14
+
+**Yoann:**
+
+> ok let's do the t-IX host
+
+**Claude (summary):**
+
+Claude built the t-IX host step by step: studied the t-IX library, Buildfiles, and disk tooling.
+Claude found micro-machine faulted on t-IX at 8 MB because a block header overflows a signed 32-bit word.
+Claude chose `-m 6` for the boot and made MicroMachineTiny refuse 8 MB or more with a clear message.
+Claude added a `micro/tests/tiny.sh` script, reading program output back from the disk image since t-IX has no `/tmp`.
+Claude confirmed all three corpus programs match their expected output on t-IX in about 10 seconds.

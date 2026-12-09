@@ -1,0 +1,47 @@
+# Claude Code, Copyright (C) 2026 Yoann Padioleau, LGPL (see TinyBuildSystem.ml)
+#
+# This file builds micro-machine for t-IX, micro-machine.texe, with
+# tiny-build, from the machine shared with the Unix host (Opcode.ml,
+# Machine.ml) and t-IX's own pieces (tiny/: Word.ml, MicroMachineTiny.ml).
+# dune builds the Unix host (dune). On the host:
+#
+#     tiny-build TINY=tiny-        in micro/machine
+#
+# with t-IX's library and runtimes already built beside tiny/'s sources
+# (make -C tiny images). A recipe is the one of tiny/Buildfile's
+# programs: a unit compiled by ml, the program's start by ml, the whole
+# linked by lk.
+
+TINY =
+ML = ${TINY}ml
+LK = ${TINY}lk
+
+# t-IX's sources, where its library and runtimes were built
+T = ../../tiny
+STDLIB = $T/TinyLibCore/stdlib.a
+MLC = $ML -c -O3 -L $T/TinyLibCore -I . -I tiny -I $T/TinyLibSystem/tinykernel
+
+all: micro-machine.texe
+
+&.o: &.ml $STDLIB
+	$MLC -o $target $stem.ml
+tiny/&.o: tiny/&.ml $STDLIB
+	$MLC -o $target tiny/$stem.ml
+
+CRT = $T/runtime/c/start.o $T/runtime/c/udivmod.o $T/runtime/c/libc.o \
+    $T/runtime/c/sys.o
+MLRT = $T/runtime/ml/mlsys.o
+MLEND = $T/runtime/ml/end.o
+SYS = $T/TinyLibSystem/tinykernel/TinyLibSystem.o
+
+# The units in their order: a unit after those it names
+UNITS = $SYS Opcode.o tiny/Word.o Machine.o tiny/MicroMachineTiny.o
+Machine.o: Opcode.o tiny/Word.o
+tiny/MicroMachineTiny.o: Machine.o
+
+micro-machine.start.o: $STDLIB $UNITS
+	$ML -O3 -o $target $prereq
+# -a 32: the program's heap holds u-IX's memory (-m 6) and its disk
+# (2 MB), twice, since tiny-ml's collector copies (runtime/ml/ml.c)
+micro-machine.texe: $CRT $MLRT micro-machine.start.o $STDLIB $UNITS $MLEND
+	$LK -map -a 32 -o $target $prereq

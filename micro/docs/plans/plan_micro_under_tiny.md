@@ -221,6 +221,18 @@ Each is general, and helps more than u-IX:
    reading words byte by byte is what costs, the word primitive of
    "Making it faster" (in TinyLibCore and tiny-ml, asked of the author
    first, as it extends t-IX's tools).
+   Done (2026-12-09), with these differences: the Buildfile is
+   `micro/machine/Buildfile`, beside the sources it builds, and not run
+   from `tiny/Buildfile`, so that t-IX's own build stays u-IX's
+   stranger; on the host, `tiny-build TINY=tiny-` in `micro/machine`
+   after tiny/'s `make images`. It asks `tiny-lk -a 32`: tiny-ml's
+   collector copies, so the heap holds u-IX's memory and its disk
+   twice. And u-IX's memory is under 8 MB on t-IX (`-m 6`): a tiny-ml
+   block has under 2^21 words (`runtime/ml/ml.c`, the header `n << 10`
+   in a signed word); u-IX boots in 4 MB too, the collector at work.
+   `micro/tests/tiny.sh`, a job of `make test` after its t-IX build,
+   runs `hello`, `fact` and `closures` of the corpus on tiny-kernel,
+   their outputs the corpus's (13 s).
 4. **The window.** u-IX's screen size becomes the machine's choice (the
    screen device tells u-IX its width and height, `Screen.width`, and
    the viewers already follow them): 640 by 480 in a t-IX window.

@@ -1,0 +1,121 @@
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * See Doc.mli
+ *)
+
+let is_doc (file : string) : bool =
+  let n = String.length file in
+  n > 3 && String.sub file (n - 3) 3 = ".md"
+
+let mark (l : Texts.look) : string =
+  match l with
+  | Texts.Strong | Texts.Heading -> "**"
+  | Texts.Emphasis -> "*"
+  | Texts.Code -> "`"
+  | Texts.Plain -> ""
+
+(* The characters without their marks, and the runs of looks, (from,
+ * to, look), the last first. *)
+type reading = {
+  s : string;
+  out : Buffer.t;
+  mutable runs : (int * int * Texts.look) list;
+  mutable look : Texts.look;  (* the current run's *)
+  mutable start : int;
+}
+
+let switch (r : reading) (l : Texts.look) : unit =
+  let here = Buffer.length r.out in
+  r.runs <- (r.start, here, r.look) :: r.runs;
+  r.start <- here;
+  r.look <- l
+
+let at (r : reading) (i : int) (m : string) : bool =
+  let n = String.length m in
+  i + n <= String.length r.s && String.sub r.s i n = m
+
+(* Whether m is again on the line after i. *)
+let rec closed (r : reading) (i : int) (m : string) : bool =
+  i < String.length r.s && r.s.[i] <> '\n' && (at r i m || closed r (i + 1) m)
+
+(* The mark at i, toggled: the characters it takes. A mark opens only
+ * if it closes on its line. *)
+let toggle (r : reading) (i : int) : int =
+  let is (m : string) (l : Texts.look) : bool =
+    at r i m
+    && (r.look = l
+       || (r.look = Texts.Plain && closed r (i + String.length m) m))
+  in
+  let flip (l : Texts.look) : unit =
+    switch r (if r.look = l then Texts.Plain else l)
+  in
+  if r.look = Texts.Heading then 0
+  else if r.look = Texts.Code then
+    if at r i "`" then begin flip Texts.Code; 1 end else 0
+  else if is "**" Texts.Strong then begin flip Texts.Strong; 2 end
+  else if is "*" Texts.Emphasis && not (at r i "**") then begin flip Texts.Emphasis; 1 end
+  else if is "`" Texts.Code then begin flip Texts.Code; 1 end
+  else 0
+
+let read (s : string) : Texts.t =
+  let r =
+    { s; out = Buffer.create (String.length s); runs = []; look = Texts.Plain;
+      start = 0 }
+  in
+  let i = ref 0 in
+  let line_start = ref true in
+  while !i < String.length s do
+    if !line_start && r.look = Texts.Plain && at r !i "# " then begin
+      switch r Texts.Heading;
+      i := !i + 2
+    end;
+    line_start := false;
+    let c = s.[!i] in
+    if c = '\n' then begin
+      if r.look = Texts.Heading then switch r Texts.Plain;
+      Buffer.add_char r.out c;
+      line_start := true;
+      i := !i + 1
+    end
+    else begin
+      let k = toggle r !i in
+      if k = 0 then begin Buffer.add_char r.out c; i := !i + 1 end
+      else i := !i + k
+    end
+  done;
+  switch r Texts.Plain;
+  let t = Texts.create (Buffer.contents r.out) in
+  List.iter (fun (a, b, l) -> Texts.set_look t a b l) r.runs;
+  t
+
+let write (t : Texts.t) : string =
+  let out = Buffer.create (Texts.length t) in
+  let opened = ref Texts.Plain in
+  let close () : unit =
+    if !opened <> Texts.Heading then Buffer.add_string out (mark !opened);
+    opened := Texts.Plain
+  in
+  for i = 0 to Texts.length t - 1 do
+    let c = Texts.get t i in
+    let l = Texts.look t i in
+    let line_start = i = 0 || Texts.get t (i - 1) = '\n' in
+    if c = '\n' then begin close (); Buffer.add_char out c end
+    else if line_start && l = Texts.Heading then begin
+      Buffer.add_string out "# ";
+      opened := Texts.Heading;
+      Buffer.add_char out c
+    end
+    else begin
+      (* a heading's look inside a line is written as strong *)
+      let l = if l = Texts.Heading then Texts.Strong else l in
+      if l <> !opened && !opened <> Texts.Heading then begin
+        close ();
+        Buffer.add_string out (mark l);
+        opened := l
+      end;
+      Buffer.add_char out c
+    end
+  done;
+  close ();
+  Buffer.contents out

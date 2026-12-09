@@ -100,10 +100,12 @@ scenario apps). The utilities are functions applied at the
 toplevel (`micro/apps/Utils`: ls, cat, cp, rm, wc, grep, head, sort;
 `micro/tests/boot/Shell.ml`), and `../layers.md` now lists each of
 t-IX's programs with what u-IX has in its place. Next, the document
-model; the VCS's form is still to decide. Measured: the machine 847,
-the kernel 874 of 850 (Toplevel and Command 121 of them), the library
-716, the graphics 186, the interface 623 of 1,000, the applications
-358 of 1,700; 6,425 lines in all. Proposed, after stage 6:
+model ("Stage 7: the document model" below; its steps 1 and 2 done,
+239 lines, more than half of the 400 the four were given); the VCS's
+form is still to decide. Measured: the machine 847, the kernel 874 of
+850 (Toplevel and Command 121 of them), the library 716, the graphics
+186, the interface 862 of 1,000, the applications 358 of 1,700; 6,664
+lines in all. Proposed, after stage 6:
 micro-machine as a classic machine that knows words, not ML
 (`plan_classic_machine.md`, `../notes/notes_machine.md`, which
 compares it with Wirth's Lilith, Ceres and RISC5).
@@ -432,6 +434,43 @@ The author chose 1 (below, decision 9). My recommendation was 1 with
 ML (and gave a 3x speedup on the corpus's loops, its comparisons of
 ints being instructions), and the language left out in 2 saves little
 for what it costs the reader.
+
+## Stage 7: the document model
+
+STEPS' Frank made one kind of document do the work of a word
+processor, a mail reader, slides and web pages: a page of text with
+looks, holding live objects, edited where it is shown. Oberon's Texts
+did the same with fewer words: a text is characters with attributes,
+and an element (Write's elements, Szyperski) is a character that
+stands for an object that draws itself. u-IX takes both, in place of
+t-IX's troff, office and help: every text is one model, so the
+editor, the Log, the Tool and a page of notes are edited by the same
+commands, and a document holds what applications hold.
+
+1. **Looks** (done). Each character has a look: plain, heading,
+   strong, emphasis or code (`Texts.look`), kept by insert and delete
+   (typed text takes the look of the character before it). Frames
+   draws them with the one bitmap font: a colour, strong by drawing
+   twice a pixel apart, a heading underlined, code on grey. The
+   commands set the look of the last selection, wherever it is
+   (`Edit.look Texts.Strong`), as Oberon's commands act on the last
+   selection, not on the viewer clicked.
+2. **The file's format** (done; `micro/ui/Help.md` the first page,
+   `micro/tests/screen.sh`'s scenario doc). A document is stored as Markdown's few marks
+   (`# `, `**`, `*`, `` ` ``) and read back into looks (`ui/Doc`):
+   the editor opens a `.md` file as a document, any other as plain
+   text. The marks are written by u-IX, so they come back the same;
+   a `*` meant as a star is read as a mark, as in Markdown.
+3. **Elements.** A character that stands for an object drawn by a
+   handler, as an application's viewer is (`Viewers.handler`): a
+   calculator inside a page, a picture. Its box takes room in the
+   line, so lines get their own heights.
+4. **Pages.** The help: a page per layer of u-IX, with its commands to
+   click; the notes, the plan's status. What the office and troff did
+   in t-IX, without a second program or a second format.
+
+The measure: the four steps in about 400 lines, the interface and the
+applications together under their 2,700.
 
 ## Candidate cuts
 

@@ -6,13 +6,22 @@
 
 let open_ (env : Cap.t) (file : string) : unit =
   let s = try Files.read env.disk file with Not_found -> "" in
-  ignore (Viewers.open_ file (Texts.create s) 0)
+  let t = if Doc.is_doc file then Doc.read s else Texts.create s in
+  ignore (Viewers.open_ file t 0)
+
+let look (l : Texts.look) : unit =
+  match !Frames.selection with
+  | None -> failwith "Edit.look: no selection"
+  | Some f ->
+      let a, z = f.sel in
+      Texts.set_look f.text a z l
 
 let store (env : Cap.t) : int =
   match Viewers.current () with
   | None -> failwith "Edit.store: no viewer"
   | Some { handler = Some _; _ } -> failwith "Edit.store: an application"
   | Some v ->
-      let s = Texts.contents v.body.text in
+      let t = v.body.text in
+      let s = if Doc.is_doc v.name then Doc.write t else Texts.contents t in
       Files.write env.disk v.name s;
       String.length s

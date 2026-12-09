@@ -110,10 +110,16 @@ let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
       else if pressed 2 then begin
         run v f i;
         touch v;
+        (* the command may have changed the last selection's text *)
+        (match !Frames.selection with
+         | Some g -> (
+             match Viewers.of_frame g with Some w -> touch w | None -> ())
+         | None -> ());
         match !log_viewer with Some l -> touch l | None -> ()
       end
       else if pressed 4 then begin
         anchor := i;
+        Frames.selection := Some f;
         f.sel <- (i, i);
         touch v
       end

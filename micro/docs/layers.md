@@ -51,7 +51,7 @@ so given; few are ported.
 | windows | viewers | a window system |
 | debug, prof, trace | values inspected from the toplevel | debugging |
 | emacs, ed | the text viewers, edited where they are shown | `ui/Edit` |
-| troff, office | one document model | a program for each use of text |
+| troff, office | one document model | `ui/Doc`; a program for each use of text |
 | calc | the calculator | `apps/Calc` |
 | tetris | a snake | `apps/Snake` |
 | vcs | to decide | |

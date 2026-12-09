@@ -5,3 +5,4 @@ List.length (Files.list env.disk)
 Files.exists env.disk "notes"
 Calc.open_ env
 Snake.open_ env
+Edit.open_ env "micro/ui/Help.md"

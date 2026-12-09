@@ -19,6 +19,8 @@ let create (text : Texts.t) (paper : int) : t =
   { text; rect = { left = 0; top = 0; right = 0; bottom = 0 }; org = 0;
     caret = -1; sel = (0, 0); paper }
 
+let selection : t option ref = ref None
+
 (* Each position from the origin, the text's end included, with the
  * place of its character, while it is within the frame: each i x y. *)
 let layout (f : t) (each : int -> int -> int -> unit) : unit =
@@ -37,23 +39,43 @@ let layout (f : t) (each : int -> int -> int -> unit) : unit =
   in
   go f.org (r.left + margin) (r.top + margin)
 
+let ink (l : Texts.look) : int =
+  match l with
+  | Texts.Heading -> Graphics.rgb 0 0 160
+  | Texts.Emphasis -> Graphics.rgb 160 0 0
+  | Texts.Code -> Graphics.rgb 0 96 0
+  | _ -> Graphics.black
+
+(* The character i at x y, in its look. *)
+let glyph (b : Graphics.bitmap) (font : Font.t) (f : t) (i : int) (x : int)
+    (y : int) : unit =
+  let r = f.rect in
+  let l = Texts.look f.text i in
+  let c = String.make 1 (Texts.get f.text i) in
+  let cell : Graphics.rect =
+    { left = x; top = y; right = x + Font.width; bottom = y + Font.height }
+  in
+  Graphics.draw b r (Color (ink l)) (Text (font, x, y, c));
+  if l = Texts.Strong || l = Texts.Heading then
+    Graphics.draw b r (Color (ink l)) (Text (font, x + 1, y, c));
+  if l = Texts.Heading then
+    Graphics.draw b r (Color (ink l))
+      (Box { cell with top = y + Font.height - 1 })
+
 let draw (b : Graphics.bitmap) (font : Font.t) (f : t) : unit =
   let r = f.rect in
   Graphics.draw b r (Color f.paper) (Box r);
   let a, z = f.sel in
   let n = Texts.length f.text in
   layout f (fun i x y ->
-      if i < n && Texts.get f.text i <> '\n' then
-        Graphics.draw b r (Color Graphics.black)
-          (Text (font, x, y, String.make 1 (Texts.get f.text i)));
+      if i < n && Texts.get f.text i <> '\n' then glyph b font f i x y;
       let cell : Graphics.rect =
         { left = x; top = y; right = x + Font.width; bottom = y + Font.height }
       in
       if i >= a && i < z then Graphics.draw b r Invert (Box cell);
       if i = f.caret then
         Graphics.draw b r Invert
-          (Box
-             { left = x - 1; top = y; right = x + 1; bottom = y + Font.height }))
+          (Box { cell with left = x - 1; right = x + 1 }))
 
 (* The last position of the line at y whose place is left of x, or the
  * line's first. *)

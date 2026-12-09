@@ -7,8 +7,13 @@
  *     Edit.store env              - : int = 1834
  *)
 
-(* open_ env file: a viewer of the file, empty when there is none. *)
+(* open_ env file: a viewer of the file, empty when there is none; a
+ * document (Doc) when its name ends in .md. *)
 val open_ : Cap.t -> string -> unit
+
+(* look l: the last selection given the look l, wherever it is:
+ *     Edit.look Texts.Strong *)
+val look : Texts.look -> unit
 
 (* store env: the current viewer's text written to its file; the bytes
  * written. *)

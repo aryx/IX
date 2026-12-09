@@ -127,6 +127,11 @@ let draw_viewer (b : Graphics.bitmap) (font : Font.t) (v : viewer) : unit =
   Graphics.draw b (Graphics.whole b) (Color Graphics.black)
     (Frame { left = l; top = v.top; right = r; bottom = v.bottom })
 
+let of_frame (f : Frames.t) : viewer option =
+  match List.filter (fun v -> v.menu == f || v.body == f) !viewers with
+  | v :: _ -> Some v
+  | [] -> None
+
 let apps () : viewer list =
   List.filter
     (fun v -> match v.handler with Some _ -> true | None -> false)

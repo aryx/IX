@@ -48,6 +48,9 @@ val open_ : string -> Texts.t -> int -> viewer
  * current. *)
 val open_app : string -> handler -> int -> viewer
 
+(* The viewer the frame is in, if it is still open. *)
+val of_frame : Frames.t -> viewer option
+
 (* The applications' viewers. *)
 val apps : unit -> viewer list
 

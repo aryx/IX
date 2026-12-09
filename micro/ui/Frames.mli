@@ -15,8 +15,13 @@ type t = {
 
 val create : Texts.t -> int -> t
 
+(* The frame of the last selection, which commands act on wherever
+ * they are clicked, as in Oberon. *)
+val selection : t option ref
+
 (* draw b font f: the frame's paper, its text, its selection inverted,
- * its caret a bar. *)
+ * its caret a bar. A look shows by its colour; strong is drawn twice,
+ * a pixel apart, a heading is strong and underlined. *)
 val draw : Graphics.bitmap -> Font.t -> t -> unit
 
 (* The position of the character at x y, or the text's end. *)

@@ -1,0 +1,16 @@
+# u-IX
+The mouse: **left** puts the caret, **middle** runs the phrase under
+it, the line or the selection, **right** selects. A phrase is u-ML,
+run by the toplevel with `env`, the capabilities; its value goes to
+the Log.
+
+# Looks
+Select with the right button, then click a look with the middle one:
+`Edit.look Texts.Heading`
+`Edit.look Texts.Strong`
+`Edit.look Texts.Emphasis`
+`Edit.look Texts.Code`
+`Edit.look Texts.Plain`
+A file whose name ends in *.md* keeps its looks as Markdown's marks:
+`Edit.store env` writes them, `Utils.cat env "micro/ui/Help.md"`
+shows them.

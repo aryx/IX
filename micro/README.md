@@ -73,9 +73,9 @@ the stages and the author's decisions, is
 
 From `micro/`, `make` builds the host's micro-ml and micro-machine,
 `make run` runs u-IX with its toplevel on the console, `make
-run-window` in a window, `make test` runs u-IX's tests, `make
-test-long` has micro-ml compile itself on u-IX, `make check` checks
-its rules and its types, and `make loc` counts its lines; the
+run-window` in a window, `make test` runs u-IX's tests (micro-ml
+compiling itself on u-IX among them), `make check` checks its rules
+and its types, and `make loc` counts its lines; the
 `Makefile` says more.
 
 ## Reading it, once it is written

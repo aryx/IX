@@ -296,6 +296,7 @@ job "u-IX's corpus: each program OCaml's, its output the recorded one" micro/tes
 job "u-IX's corpus and micro-ml in tiny-ml's language too (compiled)" micro/tests/corpus.sh tiny-ml
 job "micro-machine: programs written by hand in its text (calls, tail calls, exceptions, blocks)" micro/tests/machine.sh
 job "micro-ml: the corpus compiled to micro-machine, its outputs OCaml's, with the collector in 4 MiB; its library, kernel, compiler and loader type-checked by OCaml against it" sh_ "micro/tests/corpus.sh micro && micro/lib/ocaml_check.sh"
+job "micro-ml compiles itself on u-IX, from the disk: the image the host's, byte for byte (the fixpoint)" micro/tests/self.sh
 job "micro-ml refuses each program of micro/tests/errors/ with its message (types, signatures, u-ML's rules, an .mli not kept)" micro/tests/errors.sh
 job "u-IX's boot on micro-machine: an empty disk made, the library and 15 programs of the corpus written to it, compiled, linked and run from it twice, their outputs OCaml's, a file kept from one boot to the next" micro/tests/boot.sh
 job "u-IX's screen, from keys and clicks of a file: a program drawn by the graphics pipeline, and the viewers with phrases clicked, run by the toplevel and logged; the console and the last screen the recorded ones (micro/tests/screen/*/screen.png)" micro/tests/screen.sh hello system

@@ -52,9 +52,9 @@ itself on micro-machine to the same image as on the host
 then with the collector (`micro/kernel/Heap.ml`, a copying collector,
 notes section 11), which runs the corpus in the machine's 4 MiB, and
 the loader (`micro/kernel/Load.ml`), which compiles and links each
-module it loads against those before it. Compiling itself takes 30 s
-in 64 MiB, too long for `make test` (a stage's test is under a
-minute), so it is in `make test-long`. micro-ml checks the `.mli`
+module it loads against those before it. Compiling itself took 30 s
+in 64 MiB, too long for `make test` then; at 14 s (2026-12-09) it is
+one of `make test`'s jobs. micro-ml checks the `.mli`
 files (decision 10). Stage 5 is under way: the machine has a disk
 (device 2), the kernel a driver (`Disk`) and a flat file system
 (`Files`), and the boot makes the disk, writes to it the files that
@@ -64,7 +64,7 @@ disk alone). The disk is made by u-IX itself from the start, not by
 the host first: the file system's format is written once, in u-ML.
 micro-ml compiles itself from the disk: the boot loads it as a
 program, it reads its sources from the disk and writes its image
-there, the same bytes as the host's (`micro/tests/self.sh`, 59 s:
+there, the same bytes as the host's (`micro/tests/self.sh`, 59 s then, 14 s on 2026-12-09:
 the compiler is compiled twice, by the boot, then by itself). What
 remains of stage 5: the check that refuses `Cap.boot` and `external`
 outside the kernel, with the toplevel of stage 6 that hands the
@@ -522,8 +522,7 @@ program" in `../layers.md`, steps 1 and 2 of the document model
 - `micro/tests/boot.sh` (the toplevel's phrases in
   `tests/boot/Shell.ml`, outputs in `Shell.out`),
   `micro/tests/analyze.sh` (the Datalog rules), `micro/tests/self.sh`
-  (the fixpoint, 58 s, in test-long: run it after a change to
-  `lib/` or `compiler/`), `micro/lib/ocaml_check.sh` (every directory
+  (the fixpoint, 14 s, in make test), `micro/lib/ocaml_check.sh` (every directory
   under OCaml). `make test` before each commit.
 - A private build while another session holds dune's lock:
   `dune build --build-dir <dir> micro`, then `ML=<dir>/default/micro/

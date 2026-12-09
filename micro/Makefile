@@ -21,11 +21,8 @@
 #                (ui/System)
 #   make test    runs the shared jobs of make test-lite and u-IX's own
 #                (../tests/lite.sh uix: the corpus, the machine, the
-#                compiler, the boot, the screens, u-IX's rules)
-#   make test-long  has micro-ml compile itself on u-IX, from the disk,
-#                and checks that the image is the host's, byte for byte
-#                (tests/self.sh, 15 s on the author's Mac; ../Makefile's
-#                test-long runs it)
+#                compiler and its fixpoint, the boot, the screens, u-IX's
+#                rules)
 #   make check   checks u-IX's code: its own rules by mini-analyze -bugs
 #                (kernel/analyze.dl, tests/analyze.sh), and every
 #                directory type-checked by OCaml against its .mli files
@@ -49,9 +46,6 @@ run-window: all
 test:
 	../tests/lite.sh uix
 
-test-long: all
-	./tests/self.sh
-
 check: all
 	dune build ../analyzers/Main.exe
 	./tests/analyze.sh
@@ -60,4 +54,4 @@ check: all
 loc:
 	cd .. && scripts/stats/loc.py -u
 
-.PHONY: all run run-window test test-long check loc
+.PHONY: all run run-window test check loc

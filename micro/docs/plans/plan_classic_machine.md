@@ -23,9 +23,9 @@ RISC5, is decided after it, option 1 being its first half.
 ## Rules
 
 - **Each step keeps everything passing**: the corpus under OCaml and
-  micro-ml, the trial, the errors, the boot, the screen's scenarios
-  (their screens unchanged), and the fixpoint (`tests/self.sh`, in
-  `make test-long`). A step that breaks the fixpoint is not done.
+  micro-ml, the errors, the boot, the screen's scenarios (their
+  screens unchanged), and the fixpoint (`tests/self.sh`, in `make
+  test`). A step that breaks the fixpoint is not done.
 - **Old and new side by side within a step**: a new instruction comes
   in, the compiler moves to it, then the old one goes, in the same
   step and commit.

@@ -13,7 +13,7 @@ What is left before the collector runs:
 `Mem.limit () - Mem.hp ()`
 
 # Its screen
-`Screen.width env.screen`
-`Screen.height env.screen`
+`Screen.width`
+`Screen.height`
 
-`Edit.open_ env "micro/ui/Help.md"`
+`Edit.open_ "micro/ui/Help.md"`

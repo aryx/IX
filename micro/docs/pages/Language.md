@@ -13,7 +13,7 @@ The toplevel itself, as a function:
 `Command.run "1 + 2"`
 
 # The library
-`Edit.open_ env "micro/lib/List.mli"`
-`Edit.open_ env "micro/lib/String.mli"`
+`Edit.open_ "micro/lib/List.mli"`
+`Edit.open_ "micro/lib/String.mli"`
 
-`Edit.open_ env "micro/ui/Help.md"`
+`Edit.open_ "micro/ui/Help.md"`

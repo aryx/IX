@@ -357,6 +357,16 @@ let is_word (st : state) (t : ty) : bool =
   | Tcon ("int", []) | Tcon ("char", []) | Tcon ("bool", []) -> true
   | _ -> false
 
+(* The capability a phrase gives for t from its env, the toplevel's
+ * (Toplevel.mli): the record, or one of its fields. *)
+let capability (st : state) (t : ty) : Tree.expr option =
+  match head st t with
+  | Tcon ("Cap.t", []) -> Some (Tree.Var "env")
+  | Tcon ("Cap.disk", []) -> Some (Tree.Field (Tree.Var "env", "disk"))
+  | Tcon ("Cap.screen", []) -> Some (Tree.Field (Tree.Var "env", "screen"))
+  | Tcon ("Cap.input", []) -> Some (Tree.Field (Tree.Var "env", "input"))
+  | _ -> None
+
 (* e's type, and e with its global names qualified; env: the locals. *)
 let rec expr (st : state) (env : (string * ty) list) (e : Tree.expr)
     : ty * Tree.expr =
@@ -364,18 +374,19 @@ let rec expr (st : state) (env : (string * ty) list) (e : Tree.expr)
   | Tree.Int _ -> (int_t, e)
   | Tree.Char _ -> (con "char", e)
   | Tree.String _ -> (con "string", e)
-  | Tree.Var x -> (
-      match find x env with
-      | Some t -> (t, e)
-      | None ->
-          let q, t = resolve st st.values x "value" false in
-          (instantiate st t, Tree.Var q))
+  | Tree.Var x -> var st env x true
   | Tree.Constr (c, es) ->
       let q, targs, tres = constr st c in
       let es = args_for st c (List.length targs) es (fun es -> Tree.Tuple es) in
       (tres, Tree.Constr (q, List.map2 (check st env) es targs))
   | Tree.Apply (f, args) ->
-      let tf, f = expr st env f in
+      let tf, f =
+        match (f, args) with
+        | Tree.Var x, a :: _ when st.phrase ->
+            (* a capability given already: none added *)
+            var st env x (capability st (fst (expr st env a)) = None)
+        | _ -> expr st env f
+      in
       let tr, args =
         List.fold_left
           (fun (tf, done_) a ->
@@ -453,6 +464,24 @@ let rec expr (st : state) (env : (string * ty) list) (e : Tree.expr)
   | Tree.Annot (e, ann) ->
       let t = of_tree st ann in
       (t, Tree.Annot (check st env e t, ann))
+
+(* The name x: a local, or a global qualified. In a phrase, a global
+ * whose first parameter is a capability is given it when give, so that
+ * a command is written as Oberon's, Edit.store for Edit.store env,
+ * Files.list for Files.list env.disk. *)
+and var (st : state) (env : (string * ty) list) (x : string) (give : bool)
+    : ty * Tree.expr =
+  match find x env with
+  | Some t -> (t, Tree.Var x)
+  | None -> (
+      let q, t = resolve st st.values x "value" false in
+      let t = instantiate st t in
+      match head st t with
+      | Tcon ("->", [ a; r ]) when give && st.phrase -> (
+          match capability st a with
+          | Some c -> (r, Tree.Apply (Tree.Var q, [ snd (expr st env c) ]))
+          | None -> (t, Tree.Var q))
+      | _ -> (t, Tree.Var q))
 
 and check (st : state) (env : (string * ty) list) (e : Tree.expr) (t : ty)
     : Tree.expr =

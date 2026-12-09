@@ -1,8 +1,8 @@
-Edit.open_ env "notes"
-Edit.open_ env "micro/tests/corpus/hello.ml"
+Edit.open_ "notes"
+Edit.open_ "micro/tests/corpus/hello.ml"
 1 + 2
-List.length (Files.list env.disk)
-Files.exists env.disk "notes"
-Calc.open_ env
-Snake.open_ env
-Edit.open_ env "micro/ui/Help.md"
+List.length Files.list
+Files.exists "notes"
+Calc.open_
+Snake.open_
+Edit.open_ "micro/ui/Help.md"

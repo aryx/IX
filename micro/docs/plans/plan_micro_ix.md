@@ -512,7 +512,10 @@ highlighting in the editor (`ui/Syntax`, 89 lines with Frames' part,
 the classes scanned at each draw, about 25 ms for 5 KB) and the VCS
 as snapshots (`apps/Vcs`, 117 lines; the author's choice of the three
 forms, 2026-12-09): u-IX at 6,464, the interface at 977 of 1,000, the
-applications at 443 of 1,700.
+applications at 443 of 1,700. Then a phrase's function is given the
+capability it wants when the phrase does not give it (`Types.var`,
+the author's request): `Edit.store`, `Files.list`, the menus as
+Oberon's, no global added.
 
 **Next, in order:**
 1. The end of stage 7: the candidate cuts decided with the whole

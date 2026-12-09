@@ -1,11 +1,11 @@
 - : unit = ()
 - : unit = ()
-- : int = 1097
+- : int = 1135
 - : string = "# u-IX
 The mouse: **left** puts the *caret*, **middle** runs the phrase under
 it, the line or the selection, **right** selects. A phrase is u-ML,
-run by the toplevel with `env`, the capabilities; its value goes to
-the Log.
+run by the toplevel, its value in the Log; a function is given the
+capability it wants, the toplevel's env: `Edit.store` for `Edit.store env`.
 
 # Looks
 Select with the right button, then click a look with the middle one:
@@ -15,7 +15,7 @@ Select with the right button, then click a look with the middle one:
 `Edit.look Texts.Code`
 `Edit.look Texts.Plain`
 A file whose name ends in *.md* keeps its looks as Markdown's marks:
-`Edit.store env` writes them, `Utils.cat env "micro/ui/Help.md"`
+`Edit.store` writes them, `Utils.cat "micro/ui/Help.md"`
 shows them.
 
 On a trackpad, Option-click is the middle button, Command-click
@@ -28,11 +28,11 @@ A calculator in the page; Edit.store does not keep it.
 
 # Pages
 A page for each layer of u-IX, its commands to click:
-`Edit.open_ env "micro/docs/pages/Machine.md"`
-`Edit.open_ env "micro/docs/pages/Kernel.md"`
-`Edit.open_ env "micro/docs/pages/Language.md"`
-`Edit.open_ env "micro/docs/pages/Graphics.md"`
-`Edit.open_ env "micro/docs/pages/Apps.md"`
+`Edit.open_ "micro/docs/pages/Machine.md"`
+`Edit.open_ "micro/docs/pages/Kernel.md"`
+`Edit.open_ "micro/docs/pages/Language.md"`
+`Edit.open_ "micro/docs/pages/Graphics.md"`
+`Edit.open_ "micro/docs/pages/Apps.md"`
 "
 - : unit = ()
 - : unit = ()

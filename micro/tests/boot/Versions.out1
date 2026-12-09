@@ -1,11 +1,11 @@
-Vcs.commit env "a boot"   - : int = 1
-Vcs.log env   - : string list = ["1 a boot"]
-Vcs.changed env 1   - : string list = []
-Files.write env.disk "x" "1"   - : unit = ()
-Vcs.changed env 1   - : string list = ["new x"]
-Vcs.get env 1 "notes"   - : string = "a line
+Vcs.commit "a boot"   - : int = 1
+Vcs.log   - : string list = ["1 a boot"]
+Vcs.changed 1   - : string list = []
+Files.write "x" "1"   - : unit = ()
+Vcs.changed 1   - : string list = ["new x"]
+Vcs.get 1 "notes"   - : string = "a line
 "
-Vcs.get env 1 "none"   exception Not_found
-Vcs.restore env 1 "notes"   - : unit = ()
-Utils.cat env "notes"   - : string = "a line
+Vcs.get 1 "none"   exception Not_found
+Vcs.restore 1 "notes"   - : unit = ()
+Utils.cat "notes"   - : string = "a line
 "

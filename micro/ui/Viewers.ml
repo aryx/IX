@@ -67,7 +67,7 @@ let open_with (name : string) (text : Texts.t) (h : handler option)
         place v;
         (mid, b)
   in
-  let menu = Texts.create (name ^ " | Edit.store env | Viewers.close env") in
+  let menu = Texts.create (name ^ " | Edit.store | Viewers.close") in
   let v =
     { name; menu = Frames.create menu (Graphics.rgb 170 204 255);
       body = Frames.create text (Graphics.rgb 255 255 234); handler = h;

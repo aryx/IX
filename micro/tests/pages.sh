@@ -5,7 +5,7 @@
 # The help's pages (micro/ui/Help.md, micro/docs/pages/), kept true to the
 # interfaces they click: a line that is only a phrase in code is run by
 # u-IX's console, which must give each a value, no error; a phrase
-# opening a file, Edit.open_ env "f", wants f among the files run.sh
+# opening a file, Edit.open_ "f", wants f among the files run.sh
 # puts on the disk. The phrases that need a viewer or a selection
 # (Edit's others, the applications' open_) are left to screen.sh.
 #   micro/tests/pages.sh
@@ -28,13 +28,13 @@ init="$(ordered micro/lib)
 grep -h '^`.*`$' $pages | sed 's/^`//; s/`$//' > $W/all
 status=0
 disk=" $(echo $init $pages micro/ui/Tool.txt micro/tests/corpus/hello.ml) "
-for f in $(sed -n 's/^Edit.open_ env "\(.*\)"$/\1/p' $W/all); do
+for f in $(sed -n 's/^Edit.open_ "\(.*\)"$/\1/p' $W/all); do
   case "$disk" in
     *" $f "* | *" ${f%i} "*) ;;
     *) echo "FAIL  pages: $f opened, not on run.sh's disk"; status=1 ;;
   esac
 done
-grep -v -e '^Edit\.' -e '\.open_ env$' $W/all > $W/phrases
+grep -v -e '^Edit\.' -e '\.open_$' $W/all > $W/phrases
 { files $init micro/fonts/plan9.hex micro/ui/Tool.txt; list init $init
   echo; cat $W/phrases; } > $W/input
 rm -f $W/disk

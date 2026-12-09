@@ -84365,3 +84365,58 @@ The answer ends at that point, so the `make test` result is not shown.
 **Yoann:**
 
 > so one can visualize hello.ml in color? and also for .md ?
+
+------------------------------------------------------------------------
+
+## 2026-12-09 12:49
+
+**Yoann:**
+
+> easy
+
+**Claude (summary):**
+
+Claude found that `check.sh` is the only script calling `compare`, and it always sets `$system`.
+Claude added a fake line to `micro/tests/checks/exn.txt` to force a failure and confirm the check catches it.
+Claude verified that the suggested re-record command now includes the system, so the recorded output stays consistent.
+Claude restored `micro/tests/checks/exn.txt` afterward and ran `make test` before committing.
+Claude also explained the setup, but that part was minor compared with the check.sh change.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 12:53
+
+**Yoann:**
+
+> how much LOC it would be?
+
+**Claude (summary):**
+
+Claude reported that the VCS works, with snapshots 2 and 3 taking only 1.5 KB each because unchanged files are stored as `=`.
+Claude changed Shell's boot-test phrase to check for a known file name instead of counting disk files, since the Vcs files made the count differ between boots.
+Claude added a `ui/Syntax` scanner that classes each character, and Frames colours `.ml` frames by it: keywords blue and bold, comments green, strings brown.
+Claude scanned a 5 KB file in about 25 ms, fast enough to redraw on each key, then ran `make test`, which passed, and committed.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 13:05
+
+**Yoann:**
+
+> great. It's a bit annoying to have those env argument everywhere, especially in "menu". Would it be possible to change the command interpreter to recognize a missing one and adding it automatically?
+
+------------------------------------------------------------------------
+
+## 2026-12-09 13:06
+
+**Yoann:**
+
+> in Oberon, those "menu" were shorter because they were not qualified and didn't have this env argument
+
+------------------------------------------------------------------------
+
+## 2026-12-09 13:08
+
+**Yoann:**
+
+> what is env in the first place? micro-ml does not support globals anyway?

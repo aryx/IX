@@ -4,7 +4,8 @@
 #
 # mini-analyze FLAG on a system's programs, each read as its build links
 # it (its manifest), by one mini-analyze call; its reports once, sorted,
-# against its recording (FLAG_SYSTEM.txt: caps_ix.txt, dead_tiny.txt...),
+# against its recording (the system's tests/checks/FLAG.txt: tests/checks/caps.txt
+# for ix, tiny/tests/checks/dead.txt, micro/tests/checks/exn.txt...),
 # without line numbers (an edit above a function moves it); -exn's by
 # program, lib_core's exceptions every program may raise left out
 # (compare.sh's exn_lines). The reports are known ones, read
@@ -45,7 +46,8 @@ verbose=; [ "${1:-}" = -v ] && { verbose=1; shift; }
 flag=$1; out=$2; check=; show=
 case $system in tiny|ix|micro) ;; *) echo "$usage"; exit 2;; esac
 case $flag in -caps|-dead|-bugs|-exn|-comments) ;; *) echo "$usage"; exit 2;; esac
-expected=analyzers/datalog/tests/${flag#-}_$system.txt
+case $system in ix) checks=tests/checks;; *) checks=$system/tests/checks;; esac
+expected=$checks/${flag#-}.txt
 # (no analyzer, being rebuilt say: every program would say nothing)
 [ -x "${ANALYZE%% *}" ] || { echo "no analyzer: $ANALYZE"; exit 2; }
 W=$(mktemp -d); trap 'rm -rf $W; [ -n "$verbose" ] && echo "check.sh: removed $W" >&2' EXIT

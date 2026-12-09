@@ -84222,3 +84222,67 @@ Claude listed stage 7 step 4 (help pages), the VCS form choice, and the loader's
 Claude flagged that `screen.sh` needs ImageMagick's `convert`, which isn't installed, and suggested `pnmtopng` instead.
 Claude noted t-ix is 2,007 lines over its 35,000 budget and m-ix is 1,238 over 175,000.
 Claude suggested doing the small `screen.sh` fix first, then stage 7 step 3.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 12:27
+
+**Yoann:**
+
+> currently the bug lists are deeply nested under analyzers/datalog/tests/... those are important data that should probably lifted up no? not sure where
+
+**Claude (summary):**
+
+Claude recommended moving each system's bug lists into a directory beside that system's code.
+Claude proposed a per-system layout: checks/ for ix, tiny/checks/ for t-IX, and micro/checks/ for u-IX.
+Claude suggested renaming dead_micro.txt to micro/checks/dead.txt, since its paths already work from the root.
+Claude outlined the move: git mv the 13 files, update check.sh line 48, and refresh the README.
+Claude warned the dead_micro.txt changes were uncommitted, and Claude asked which directory name to use.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 12:31
+
+**Yoann:**
+
+> let's do the move (dead_micro.txt is committed now)
+
+------------------------------------------------------------------------
+
+## 2026-12-09 12:32
+
+**Yoann:**
+
+> or should it be tests/checks/ ? what is better?
+
+------------------------------------------------------------------------
+
+## 2026-12-09 12:32
+
+**Yoann:**
+
+> I think I might prefer slightly checks/ to give more exposure
+
+------------------------------------------------------------------------
+
+## 2026-12-09 12:33
+
+**Yoann:**
+
+> but at the same time it's yet another toplevel directory; we already have examples/ docs/ tests/
+
+------------------------------------------------------------------------
+
+## 2026-12-09 11:53
+
+**Yoann:**
+
+> hello.ml content is now shown! Great. What was the bugfix? Let'd do 1 (stage 7) and 4 and 5
+
+**Claude (summary):**
+
+Claude committed all three requested items after `make test` passed before each, with 185 jobs and 0 failures.
+Claude fixed the hello.ml problem in 8b3230526 by having run.sh copy the file onto u-IX's disk.
+Claude made `RECORD=1` in screen.sh write its png with pnmtopng instead of ImageMagick, in commit 5ed4d321a.
+Claude made u-IX report each failing module by file name, such as its exception at start, in b1844cf33.
+Claude added stage 7 step 3 elements in 78631821c, a clickable calculator box, costing 110 lines.

@@ -668,17 +668,17 @@ job -after-ix "each unit compiled after those it inlines (else builds differ)" e
 # here, two under make test's load); not -exn: mini-ml's alone a minute, 6 GB
 group t-ix
 family "ix's code by its analyses: no new report" check
-job -after-tix "mini-analyze -caps on tiny/'s programs dune links: no report but the recorded ones (caps_tiny.txt)" env TIX=$X/src analyzers/datalog/tests/check.sh tiny -caps -check
+job -after-tix "mini-analyze -caps on tiny/'s programs dune links: no report but the recorded ones (tiny/tests/checks/caps.txt)" env TIX=$X/src analyzers/datalog/tests/check.sh tiny -caps -check
 # (-comments: a name a comment gives that the code no longer has, M.f(),
 # M.t#, See X.mli, a .mli's header; a second, any OCaml)
-job -after-tix "mini-analyze -comments on tiny/'s programs: no stale comment but the recorded (comments_tiny.txt)" env TIX=$X/src analyzers/datalog/tests/check.sh tiny -comments -check
+job -after-tix "mini-analyze -comments on tiny/'s programs: no stale comment but the recorded (tiny/tests/checks/comments.txt)" env TIX=$X/src analyzers/datalog/tests/check.sh tiny -comments -check
 # -dead, -bugs and -exn are recorded on OCaml 5's build: on 4.14's, dune
 # links Parallel's single.ml.in, whose spawn calls nothing, and
 # mini-analyze, reading it, finds tiny-machine's cores' loop dead (on
 # OCaml 5 Parallel is read by its interface alone: mini-ml has no Domain)
-t_dead="mini-analyze -dead on tiny/'s programs as t-IX and dune link them: no dead code but the recorded (dead_tiny.txt)"
-t_bugs="mini-analyze -bugs on tiny/'s programs as t-IX and dune link them: no bug report but the recorded (bugs_tiny.txt)"
-t_exn="mini-analyze -exn on tiny/'s programs as t-IX and dune link them: no exception escaping a toplevel but the recorded (exn_tiny.txt)"
+t_dead="mini-analyze -dead on tiny/'s programs as t-IX and dune link them: no dead code but the recorded (tiny/tests/checks/dead.txt)"
+t_bugs="mini-analyze -bugs on tiny/'s programs as t-IX and dune link them: no bug report but the recorded (tiny/tests/checks/bugs.txt)"
+t_exn="mini-analyze -exn on tiny/'s programs as t-IX and dune link them: no exception escaping a toplevel but the recorded (tiny/tests/checks/exn.txt)"
 case $(ocamlc -version) in
   5.*) job -after-tix "$t_dead" env TIX=$X/src analyzers/datalog/tests/check.sh tiny -dead -check
        job -after-tix "$t_bugs" env TIX=$X/src analyzers/datalog/tests/check.sh tiny -bugs -check
@@ -690,8 +690,8 @@ group m-ix
 # (check.sh ix reads ix's build as mini-ld linked it, its manifests: the
 # one above, the programs it has; make check's, all of _mk/7. old: the
 # 44 programs read from their mkfiles)
-job -after-ix "mini-analyze -caps on m-ix's programs as ix links them: no report but the recorded ones (caps_ix.txt)" env MK=$K analyzers/datalog/tests/check.sh ix -caps -check
-job -after-ix "mini-analyze -comments on m-ix's programs as ix links them: no stale comment but the recorded (comments_ix.txt)" env MK=$K analyzers/datalog/tests/check.sh ix -comments -check
+job -after-ix "mini-analyze -caps on m-ix's programs as ix links them: no report but the recorded ones (tests/checks/caps.txt)" env MK=$K analyzers/datalog/tests/check.sh ix -caps -check
+job -after-ix "mini-analyze -comments on m-ix's programs as ix links them: no stale comment but the recorded (tests/checks/comments.txt)" env MK=$K analyzers/datalog/tests/check.sh ix -comments -check
 
 # The report, a tree: a line a group (shared, t-ix, m-ix), and under it
 # a line a family, each with its bar, its jobs ended and its failures,

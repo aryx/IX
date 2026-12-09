@@ -48,7 +48,7 @@ In this order; 1 and 2 are behind most of the false reports.
    `output_value` is read and matched by the program that reads the
    file: `Asm.instr.args` (mini-cc to mini-ld),
    `TinyLibMachine.place.Abs`/`Pc` (TinyAssembler to the tiny linker,
-   in dead_tiny.txt). Closure_facts' `marshal` already finds the calls.
+   in tiny/tests/checks/dead.txt). Closure_facts' `marshal` already finds the calls.
 3. mini-ml's runtime raises `Sys_error` on a short write (flush_chan),
    with `[@@raise Sys_error]` on flush, the outputs and close_out so
    -exn sees it. A fix, not an analysis: when the author asks.

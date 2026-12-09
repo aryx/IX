@@ -49,7 +49,7 @@
  *                         (66 s, 5.7 GB: call1_rec.dl's held objects)
  *
  * mini-cc's -exn read for the first time in the sweep's 180 s (its 6
- * exceptions; analyzers/datalog/tests/exn_ix.txt). Each model's share, on
+ * exceptions; tests/checks/exn.txt). Each model's share, on
  * mini-cc's Andersen alone (mini-datalog, its facts): 70.7 million
  * firings; Hashtbl's 64.4; and List's 13.7. On mini-ml, List and Hashtbl
  * without @ were slower than none, 134 s against 70: the lists made by @

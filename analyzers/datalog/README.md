@@ -117,9 +117,9 @@ with no body, in ML's `ext`, or named by `-root` (`dead.dl`'s header).
 
 (Its scripts, `sweep.sh`, `triage.sh` and `mk_units.sh`, are gone since
 2026-11-25: `tests/check.sh ix` reads ix's build by its manifests, mini-ld
-`-map`'s, 163 programs as linked, and `dead_ix.txt` (`dead_all_ix.txt` then)
+`-map`'s, 163 programs as linked, and `tests/checks/dead.txt` (`dead_all_ix.txt` then)
 is what is dead in ix, every program that links the file saying it; the
-grep's list below, the `dead_ix.txt` of that time, went with them. The numbers here are of that time.)
+grep's list below, the `tests/checks/dead.txt` of that time, went with them. The numbers here are of that time.)
 
 Every program with a mkfile's `SRC`, by its own units and `-I`'s (`mk_units.sh`:
 LIBI's, INCLUDES', LIBDIRS', a library's DIRS, the units made first): all 44
@@ -132,7 +132,7 @@ a program partly read, as on a unit with no file (mini-squeak read without two:
 | found in those 44 | |
 |---|---:|
 | dead functions, in the program that was read | 1,145 |
-| of them, a name no other file writes (as `Unit.f` or by an alias, `module W = Unit`'s `W.f`), nor its own past its definition (`tests/dead_ix.txt`) | 43 |
+| of them, a name no other file writes (as `Unit.f` or by an alias, `module W = Unit`'s `W.f`), nor its own past its definition (`tests/checks/dead.txt`) | 43 |
 | of them, a printer of `[@@deriving show]` no one calls (`Ast.pp_expr`): not written by hand, not in the list | 60 |
 | named by another file of the same program, though "nothing names it": false by that test | 6, a type's name, a string's or a comment's (`Vt.cell`, `Index.first`, `Arm32.take`) |
 | dead globals, fields, constructors, in the program | 106, 130, 108 |
@@ -141,7 +141,7 @@ Dead in a program is not dead in ix: a library's function another program uses
 is dead in this one, so most of the 1,145 are to be read, not deleted (mini-emacs's
 two builds and mini-csc's alone 480, by the libraries they share). Fields are
 noisier: what a program writes by `Marshal` (`Asm`'s `s_items`) another reads.
-That `dead_ix.txt` was a list to read, not to delete by: its grep saw no `open`, and
+That `tests/checks/dead.txt` was a list to read, not to delete by: its grep saw no `open`, and
 tests and other programs not read may use what it lists. The aliases, since
 2026-11-02, took out four (`St_interp.resume`, which `St_debug` calls as `I.resume`).
 
@@ -219,7 +219,7 @@ function of lib_core's two `Unix` that makes one is in a group (`unclassified`).
 `Cap.draw`, `keyboard`, `mouse` allow `Unix.openfile`, a device being a file.
 
 `sweep.sh` with `FLAG=-caps` (2026-11, gone since), on the 44 programs: 149 functions
-(`tests/caps_ix.txt`; 173 when the clock, pipes and the pid first needed a
+(`tests/checks/caps.txt`; 173 when the clock, pipes and the pid first needed a
 capability, their 32 callers then given it; 151 before, 172 before a record's
 capabilities were held, 149 on the 35 read on 11-02, 40 on the 23 before them).
 
@@ -301,13 +301,13 @@ m-ix's too, and their callers' types would change.
 In make test (2026-11-04, the author: "at least we detect when new code
 introduce new one and prevent that"): a family of kind check, `-caps`,
 `-dead`, `-bugs` and `-exn` of tiny/'s host programs (`tests/check.sh tiny`,
-the 17 at once, seconds: `caps_tiny.txt` 1, `dead_tiny.txt` 75,
-`bugs_tiny.txt` 65, `exn_tiny.txt` 3), and `-caps` of the 44 programs
-(`tests/check.sh ix`: `caps_ix.txt` 149); all eight are make check's
+the 17 at once, seconds: `tiny/tests/checks/caps.txt` 1, `tiny/tests/checks/dead.txt` 75,
+`tiny/tests/checks/bugs.txt` 65, `tiny/tests/checks/exn.txt` 3), and `-caps` of the 44 programs
+(`tests/check.sh ix`: `tests/checks/caps.txt` 149); all eight are make check's
 (check-tix, check-mix; 4 minutes), which
 prints the new reports whole and those gone, the recording the baseline;
 m-ix's `-dead` and `-bugs` not in make test: a minute each, two
-under make test's load (`dead_ix.txt` 399, `bugs_ix.txt` 213 with
+under make test's load (`tests/checks/dead.txt` 399, `tests/checks/bugs.txt` 213 with
 mini-9pi's kernel). Each against its recording, made by HEAD's analyzer
 and rules: a new report fails; one gone fails too, until recorded again.
 Compared without line numbers, the reports' own too. `-dead`'s is what
@@ -320,7 +320,7 @@ missing is read wrong (its `Ast` found elsewhere: two false `link`
 reports). A program not read, and a generated file not made, are left out
 of both sides. `-exn` (2026-11-04, the author: "let's add -exn"): m-ix's
 in make check only, mini-ml's alone a minute and 6 GB, the 44 in 90
-seconds here (`exn_ix.txt` 54, its triage notes, `#` lines, kept by a
+seconds here (`tests/checks/exn.txt` 54, its triage notes, `#` lines, kept by a
 recording again); a line a program's exception from a toplevel, not where
 it is raised (that list moves with every edit), nor lib_core's that most
 programs may raise (`Invalid_argument`, `Failure`, `Not_found`, ...).
@@ -331,7 +331,7 @@ against what the code has, `M.f()` a function, `M.t#` a type, `M.t#x` a
 field, `See X.mli`, a `.mli`'s `[f x y]` header over its val
 (`comments.dl`, over `Comment_facts`' scan, no code's facts: a second for
 all of tiny's programs). In make test and make check, tiny's and m-ix's
-(`comments_tiny.txt` none, `comments_ix.txt` 7; the stale comments found
+(`tiny/tests/checks/comments.txt` none, `tests/checks/comments.txt` 7; the stale comments found
 the first day fixed).
 
 A capability in a record's field is held (2026-11-03, the author: "yes a record

@@ -81,11 +81,11 @@ check in tiny/ returns 0 issue for the -comments analysis").
 Checked: `analyzers/tests/comments/kinds` (each report and what is left
 alone: strings, chars, nested comments, the stdlib's doc under its val, a
 group, a quoted argument), FACTS.md's section, `check.sh tiny -comments
--check` against `comments_tiny.txt`.
+-check` against `tiny/tests/checks/comments.txt`.
 
 ## Step 2: in make test, ix recorded (done)
 
-- `comments_ix.txt` from a full `_mk/7` (make check's check-mix), 9
+- `tests/checks/comments.txt` from a full `_mk/7` (make check's check-mix), 9
   lines, their notes the triage above;
 - make test's jobs, tiny's beside its `-caps`, m-ix's on make test's part
   of ix: a second each, on any OCaml (no linking's semantics, unlike

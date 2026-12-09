@@ -52,7 +52,7 @@ default.
 ## Step 2 (done): `[@@allow "what: why"]`
 
 An analysis's report accepted beside the code, with its reason, instead of
-a line in a recording (`analyzers/datalog/tests/bugs_ix.txt` and the
+a line in a recording (`tests/checks/bugs.txt` and the
 others):
 
 ```ocaml

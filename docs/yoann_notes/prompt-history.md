@@ -84015,3 +84015,35 @@ Claude deferred the test-long fix to another session and said this session could
 **Yoann:**
 
 > let's do 2
+
+------------------------------------------------------------------------
+
+## 2026-12-09 10:12
+
+**Yoann:**
+
+> hmm can we also run micr-window without -window? In that case maybe let's do a make run and make run-window like for tiny
+
+**Claude (summary):**
+
+Claude checked whether u-IX could run without a window, finding that the toplevel can read phrases from the console.
+Claude wrote `ui/Console.ml` and its `.mli`, a console toplevel that replaces System when `run.sh` runs without `-window`.
+Phrases typed on the console now run and print their types, and type errors are reported.
+Claude added the Makefile targets, and `make check` passes with Console in `ui/order`.
+Console adds 15 lines to u-IX, bringing it to 6,141, and Claude ran `make test` before committing.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 10:19
+
+**Yoann:**
+
+> what's next?
+
+**Claude (summary):**
+
+Claude recommended doing three quick follow-ups first: sharing the console-input loop, moving tests/self.sh into make test, and adding u-IX to check.sh.
+Claude proposed a shared script to replace the duplicated input-building in run.sh, tests/boot.sh, tests/screen.sh and tests/self.sh.
+Claude noted tests/self.sh ran in 14 s against the plan's 58 s, so it could move from test-long into make test.
+Claude pointed out that adding u-IX to check.sh would give micro/ the same datalog coverage as t-ix, including -dead.
+Claude deferred the stage 7 items, elements, help pages and the VCS form choice, to after these follow-ups.

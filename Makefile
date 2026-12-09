@@ -98,30 +98,36 @@ TINY_W = /tmp/ix-tiny
 # their full counts, tiny-cc's and tiny-ml's fuzzers, tiny-kernel's
 # steps and its whole check (26 sessions, with their screens and
 # sounds), micro-ml compiling itself on micro-machine, the decoders on random words and on their system
-# instructions (docs/plans/done/plan_tests.md), and make check.
+# instructions (docs/plans/done/plan_tests.md), and make check. A step
+# that fails does not stop the others: their failures are listed at the
+# end, where test-all shows a suite's last FAIL lines.
 test: test-lite
+LONG = \
+	'./tiny/tests/TinyDatabase_test.sh 20' \
+	'./version_control/tests/query.py 10' \
+	'./version_control/tests/session.py 10' \
+	'./tiny/tests/TinyVCS_test.sh 10' \
+	'./tiny/tests/TinyCPU_test.sh' \
+	'./micro/tests/self.sh' \
+	'mkdir -p $(TINY_W)/c && ./tiny/tests/TinyC_fuzz.py --32 $(TINY_W)/c 30 && RECORD=1 ./tiny/tests/TinyC_test.sh $(TINY_W)/c/*.c' \
+	'mkdir -p $(TINY_W)/ml && ./tiny/tests/TinyML_fuzz.py --31 $(TINY_W)/ml 30 && RECORD=1 ./tiny/tests/TinyML_test.sh $(TINY_W)/ml/*.ml' \
+	'$(MAKE) -C tiny/TinyKernel/steps clean all' \
+	'$(MAKE) -C tiny/TinyKernel/steps/t6 check' \
+	'$(MAKE) -C tiny/tests/TinyKernel_tests check' \
+	'./machine/tests/decode_check.py --random 5000' \
+	'./machine/tests/decode_check.py -64 --random 5000' \
+	'./machine/tests/decode_check.py -64fp --random 5000' \
+	'./machine/tests/decode_check.py machine/tests/words_arm_system.txt' \
+	'./machine/tests/decode_check.py -64 machine/tests/words_arm64_system.txt' \
+	'./machine/tests/random_blocks.py 3000 30' \
+	'./machine/tests/random_blocks.py -64 3000 30' \
+	'./machine/tests/random_blocks.py -vfp 1000 30' \
+	'./machine/tests/random_blocks.py -64fp 1000 30' \
+	'$(MAKE) check'
 test-long: host
-	./tiny/tests/TinyDatabase_test.sh 20
-	./version_control/tests/query.py 10
-	./version_control/tests/session.py 10
-	./tiny/tests/TinyVCS_test.sh 10
-	./tiny/tests/TinyCPU_test.sh
-	./micro/tests/self.sh
-	mkdir -p $(TINY_W)/c && ./tiny/tests/TinyC_fuzz.py --32 $(TINY_W)/c 30 && RECORD=1 ./tiny/tests/TinyC_test.sh $(TINY_W)/c/*.c
-	mkdir -p $(TINY_W)/ml && ./tiny/tests/TinyML_fuzz.py --31 $(TINY_W)/ml 30 && RECORD=1 ./tiny/tests/TinyML_test.sh $(TINY_W)/ml/*.ml
-	$(MAKE) -C tiny/TinyKernel/steps clean all
-	$(MAKE) -C tiny/TinyKernel/steps/t6 check
-	$(MAKE) -C tiny/tests/TinyKernel_tests check
-	./machine/tests/decode_check.py --random 5000
-	./machine/tests/decode_check.py -64 --random 5000
-	./machine/tests/decode_check.py -64fp --random 5000
-	./machine/tests/decode_check.py machine/tests/words_arm_system.txt
-	./machine/tests/decode_check.py -64 machine/tests/words_arm64_system.txt
-	./machine/tests/random_blocks.py 3000 30
-	./machine/tests/random_blocks.py -64 3000 30
-	./machine/tests/random_blocks.py -vfp 1000 30
-	./machine/tests/random_blocks.py -64fp 1000 30
-	$(MAKE) check
+	@f=$$(mktemp); for c in $(LONG); do echo "$$c"; \
+	  sh -c "$$c" || echo "FAIL test-long: $$c" >> $$f; done; \
+	cat $$f; n=$$(grep -c . $$f); rm -f $$f; echo "test-long: $$n failure(s)"; [ $$n = 0 ]
 
 # make check runs ix's analyses over its code
 # (analyzers/datalog/README.md): mini-analyze -caps, -dead, -bugs and

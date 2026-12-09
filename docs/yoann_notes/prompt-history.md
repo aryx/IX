@@ -84047,3 +84047,27 @@ Claude proposed a shared script to replace the duplicated input-building in run.
 Claude noted tests/self.sh ran in 14 s against the plan's 58 s, so it could move from test-long into make test.
 Claude pointed out that adding u-IX to check.sh would give micro/ the same datalog coverage as t-ix, including -dead.
 Claude deferred the stage 7 items, elements, help pages and the VCS form choice, to after these follow-ups.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 10:15
+
+**Yoann:**
+
+> unless it complicates the test infra and scripts
+
+**Claude (summary):**
+
+Claude proposed moving the `make test-long` steps into a `LONG` variable with a three-line loop that runs every step and collects failures.
+Claude tested the loop with a stand-in step list: two failing steps were both run and listed, and make failed.
+With only a passing step, the loop printed `test-long: 0 failure(s)` and make succeeded.
+Claude left `tests/all.sh` unchanged, since it already shows a suite's last `FAIL` lines.
+Claude then began checking whether the two failures came from the Mac's make 3.81 `PATH` problem, and confirmed `make test` passed.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 10:21
+
+**Yoann:**
+
+> let's do 1, 2, and 3

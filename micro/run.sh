@@ -22,33 +22,24 @@ MM=${MM:-$ROOT/_build/default/micro/machine/MicroMachine.exe}
 O=${O:-$ROOT/micro/_make}
 mkdir -p $O
 cd $ROOT
-S=micro/compiler
-K=micro/kernel
-$ML -L micro/lib -L $K -o $O/boot.img micro/machine/Opcode.ml $S/Lexer.ml \
-  $S/Tree.ml $S/Parser.ml $S/Types.ml $S/Compile.ml $S/Sources.ml \
-  $K/Load.ml $K/Toplevel.ml $K/Boot.ml
+. micro/host.sh
+boot_image $O/boot.img
 # The modules the boot loads, in order: the library, the kernel's
 # drivers, the graphics, the interface and the applications; System or
 # Console last, since its loop does not return.
 if [ "$1" = -window ]; then last=System; else last=Console; fi
+init="$(ordered micro/lib)
+  $(for m in Mem Cap Disk Files Screen Input Command; do
+    echo micro/kernel/$m.ml; done)
+  $(ordered micro/graphics)
+  $(ordered micro/ui | grep -v -e System -e Console)
+  $(ordered micro/apps)
+  micro/ui/$last.ml"
 {
-  for f in $(cat micro/lib/order); do echo micro/lib/$f.ml; done
-  for m in Mem Cap Disk Files Screen Input Command; do echo $K/$m.ml; done
-  for f in $(cat micro/graphics/order); do echo micro/graphics/$f.ml; done
-  for f in $(cat micro/ui/order); do
-    [ $f = System ] || [ $f = Console ] || echo micro/ui/$f.ml; done
-  for f in $(cat micro/apps/order); do echo micro/apps/$f.ml; done
-  echo micro/ui/$last.ml
-} > $O/init
-# The console's input: each file (and its .mli) as its name, its number
-# of lines and its lines, then init, the list above.
-for f in $(cat $O/init) micro/fonts/plan9.hex micro/ui/Tool.txt \
-    micro/ui/Help.md; do
-  for g in $f ${f}i; do
-    [ -f $g ] && { echo $g; echo $(wc -l < $g); cat $g; }
-  done
-done > $O/input
-{ echo init; echo $(wc -l < $O/init); cat $O/init; echo; } >> $O/input
+  files $init micro/fonts/plan9.hex micro/ui/Tool.txt micro/ui/Help.md
+  list init $init
+  echo
+} > $O/input
 # (on the console, the terminal's lines after the files)
 if [ "$1" = -window ]; then
   $MM -m 64 -d $O/disk -window $O/boot.img < $O/input

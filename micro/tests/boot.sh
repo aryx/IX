@@ -22,16 +22,14 @@ W=$(mktemp -d)
 trap 'rm -rf $W' EXIT
 cd $ROOT
 C=micro/tests/corpus
-S=micro/compiler
-K=micro/kernel
 programs=${*:-hello fact lists closures exceptions variants records strings
   matching compare arrays buffers loops garbage modules}
-$ML -L micro/lib -L $K -o $W/boot.img micro/machine/Opcode.ml $S/Lexer.ml \
-  $S/Tree.ml $S/Parser.ml $S/Types.ml $S/Compile.ml $S/Sources.ml \
-  $K/Load.ml $K/Toplevel.ml $K/Boot.ml
+. micro/host.sh
+boot_image $W/boot.img
 # Heap is not loaded again: the image's collector is the one.
-for f in $(cat micro/lib/order) ; do echo micro/lib/$f.ml; done > $W/files
-for m in Mem Cap Disk Files Command; do echo $K/$m.ml; done >> $W/files
+ordered micro/lib > $W/files
+for m in Mem Cap Disk Files Command; do echo micro/kernel/$m.ml; done \
+  >> $W/files
 for p in $programs; do
   if [ -d $C/$p ]; then
     for m in $(cat $C/$p/order); do echo $C/$p/$m.ml; done >> $W/files
@@ -41,15 +39,7 @@ done
 echo micro/tests/boot/Notes.ml >> $W/files
 echo micro/apps/Utils.ml >> $W/files
 echo micro/tests/boot/Shell.ml >> $W/files
-for f in $(cat $W/files); do
-  for g in $f ${f}i; do
-    [ -f $g ] && { echo $g; echo $(wc -l < $g); cat $g; }
-  done
-done > $W/input
-echo init >> $W/input
-echo $(wc -l < $W/files) >> $W/input
-cat $W/files >> $W/input
-echo >> $W/input
+{ files $(cat $W/files); list init $(cat $W/files); echo; } > $W/input
 check() { # the run's number, the console's input
   cat $W/expected micro/tests/boot/Notes.out$1 micro/tests/boot/Shell.out \
     > $W/expected$1

@@ -22,25 +22,18 @@ W=${KEEP:-$(mktemp -d)}
 # The same names for both compilers: they are in the image's
 # Match_failure.
 cd $ROOT
+. micro/host.sh
 L=micro/lib
-S=micro/compiler
 K=micro/kernel
-compiler="micro/machine/Opcode.ml $S/Lexer.ml $S/Tree.ml $S/Parser.ml
-  $S/Types.ml $S/Compile.ml $S/Sources.ml"
-$ML -L $L -L $K -o $W/boot.img $compiler $K/Load.ml $K/Toplevel.ml $K/Boot.ml
-$ML -L $L -L $K -o $W/c1.img $compiler $S/Self.ml
-for f in $(cat $L/order); do lib="$lib $L/$f.ml"; done
-for f in $(cat $K/order); do kernel="$kernel $K/$f.ml"; done
+boot_image $W/boot.img
+$ML -L $L -L $K -o $W/c1.img $COMPILER micro/compiler/Self.ml
+lib=$(ordered $L)
+kernel=$(ordered $K)
 # Heap is not loaded: the image's collector is the one.
-init="$lib $K/Mem.ml $K/Cap.ml $K/Disk.ml $K/Files.ml $compiler $S/Self.ml"
-build="$lib $kernel $compiler $S/Self.ml"
-list() { echo $1; echo $(echo $2 | wc -w); for f in $2; do echo $f; done; }
-for f in $lib $kernel $compiler $S/Self.ml; do
-  for g in $f ${f}i; do
-    [ -f $g ] && { echo $g; echo $(wc -l < $g); cat $g; }
-  done
-done > $W/input
-{ list init "$init"; list build "$build"; echo; } >> $W/input
+init="$lib $K/Mem.ml $K/Cap.ml $K/Disk.ml $K/Files.ml $COMPILER
+  micro/compiler/Self.ml"
+build="$lib $kernel $COMPILER micro/compiler/Self.ml"
+{ files $build; list init $init; list build $build; echo; } > $W/input
 rm -f $W/disk
 timeout 600 $MM -m $MEGS -d $W/disk $W/boot.img < $W/input > $W/c2.img ||
   { echo "FAIL  c1 did not compile itself"; head -c 300 $W/c2.img; exit 1; }

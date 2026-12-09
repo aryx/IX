@@ -28,17 +28,9 @@ boot_image $O/boot.img
 # drivers, the graphics, the interface and the applications; System or
 # Console last, since its loop does not return.
 if [ "$1" = -window ]; then last=System; else last=Console; fi
-init="$(ordered micro/lib)
-  $(for m in Mem Cap Disk Files Screen Input Command; do
-    echo micro/kernel/$m.ml; done)
-  $(ordered micro/graphics)
-  $(ordered micro/ui | grep -v -e System -e Console)
-  $(ordered micro/apps)
-  micro/ui/$last.ml"
+init=$(system $last)
 {
-  # (and the file the Tool's second line opens)
-  files $init micro/fonts/plan9.hex micro/ui/Tool.txt micro/ui/Help.md \
-    micro/docs/pages/*.md micro/tests/corpus/hello.ml
+  files $init $SYSTEM_FILES
   list init $init
   echo
 } > $O/input

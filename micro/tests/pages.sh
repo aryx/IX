@@ -6,7 +6,7 @@
 # interfaces they click: a line that is only a phrase in code is run by
 # u-IX's console, which must give each a value, no error; a phrase
 # opening a file, Edit.open_ "f", wants f among the files run.sh
-# puts on the disk. The phrases that need a viewer or a selection
+# puts on the disk (host.sh's system and SYSTEM_FILES). The phrases that need a viewer or a selection
 # (Edit's others, the applications' open_) are left to screen.sh.
 #   micro/tests/pages.sh
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -18,16 +18,10 @@ cd $ROOT
 . micro/host.sh
 boot_image $W/boot.img || exit 1
 pages="micro/ui/Help.md $(ls micro/docs/pages/*.md)"
-init="$(ordered micro/lib)
-  $(for m in Mem Cap Disk Files Screen Input Command; do
-    echo micro/kernel/$m.ml; done)
-  $(ordered micro/graphics)
-  $(ordered micro/ui | grep -v -e System -e Console)
-  $(ordered micro/apps)
-  micro/ui/Console.ml"
+init=$(system Console)
 grep -h '^`.*`$' $pages | sed 's/^`//; s/`$//' > $W/all
 status=0
-disk=" $(echo $init $pages micro/ui/Tool.txt micro/tests/corpus/hello.ml) "
+disk=" $(echo $init $SYSTEM_FILES) "
 for f in $(sed -n 's/^Edit.open_ "\(.*\)"$/\1/p' $W/all); do
   case "$disk" in
     *" $f "* | *" ${f%i} "*) ;;
@@ -35,7 +29,7 @@ for f in $(sed -n 's/^Edit.open_ "\(.*\)"$/\1/p' $W/all); do
   esac
 done
 grep -v -e '^Edit\.' -e '\.open_$' $W/all > $W/phrases
-{ files $init micro/fonts/plan9.hex micro/ui/Tool.txt; list init $init
+{ files $init $SYSTEM_FILES; list init $init
   echo; cat $W/phrases; } > $W/input
 rm -f $W/disk
 timeout 300 $MM -m 64 -d $W/disk $W/boot.img < $W/input |

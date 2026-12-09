@@ -15,6 +15,10 @@
 #                   name, its number of lines and its lines (Sources)
 #   list name f...  the same for one file of the disk, name, that lists
 #                   the files f, one a line: the boot's init
+#   system last     the system's modules, init's (run.sh), with last
+#                   (System or Console) last
+#   SYSTEM_FILES    the other files the system's disk has: the font, the
+#                   Tool, the help and its pages, the Tool's hello.ml
 # The console's input ends with an empty line.
 
 COMPILER="micro/machine/Opcode.ml micro/compiler/Lexer.ml
@@ -37,6 +41,20 @@ files() {
     done
   done
 }
+
+system() {
+  ordered micro/lib
+  for m in Mem Cap Disk Files Screen Input Command; do
+    echo micro/kernel/$m.ml
+  done
+  ordered micro/graphics
+  ordered micro/ui | grep -v -e System -e Console
+  ordered micro/apps
+  echo micro/ui/$1.ml
+}
+
+SYSTEM_FILES="micro/fonts/plan9.hex micro/ui/Tool.txt micro/ui/Help.md
+  $(ls micro/docs/pages/*.md) micro/tests/corpus/hello.ml"
 
 list() {
   echo $1; shift

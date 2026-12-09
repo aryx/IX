@@ -372,7 +372,8 @@ its line count compared with the budget.
 7. **Applications.** The game, the calculator, the VCS.
 8. **Under t-IX** (optional). `micro-machine` and the compiler built by
    tiny-ml and run on tiny-kernel: one system shown running inside the
-   other.
+   other. Its plan: `plan_micro_under_tiny.md`, with the next step,
+   t-IX under m-IX, in `tiny/docs/plans/plan_tiny_under_mini.md`.
 
 ## Risks
 
@@ -528,7 +529,8 @@ cuts).
 1. The end of stage 7: the candidate cuts decided with the whole
    system's count (decision 10); the interface is 28 lines over its
    1,000.
-2. Stage 8, under t-IX (the author likes it).
+2. Stage 8, under t-IX (the author likes it): `plan_micro_under_tiny.md`,
+   its decisions D1 to D4 first.
 3. Not to start unless asked: `plan_classic_machine.md`.
 
 **How to test** (from the repo's top):

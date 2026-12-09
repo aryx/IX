@@ -1,0 +1,160 @@
+# t-IX under m-IX
+
+The goal: tiny-machine, built by mini-ml, runs on mini-9pi as an m-IX
+program, and tiny-kernel boots inside it, first on mini-9pi's console,
+then in a rio window. With `micro/docs/plans/plan_micro_under_tiny.md`
+(u-IX under t-IX), this gives the whole stack the author asked for on
+2026-12-09: u-IX inside t-IX, inside m-IX, inside Linux or macOS:
+
+    Linux or macOS
+      mini-qemu (raspberry/), a Raspberry Pi in OCaml
+        mini-9pi (kernels/9pi/), m-IX's Plan 9 kernel
+          tiny-machine, built by mini-ml for Plan 9
+            tiny-kernel, t-IX
+              micro-machine, built by tiny-ml
+                u-IX
+
+Each level can also stand on a faster one: QEMU or a real Pi 2 or Pi 4
+in place of mini-qemu, the host's tiny-machine in place of the one under
+mini-9pi.
+
+The facts below come from the sources as of that date, with the file
+and line they were read from. No document of ix mentions running one
+emulator under another before this one.
+
+## Where it stands
+
+- **tiny-machine is already built by mini-ml**, for arm64 Linux: it is
+  in `tiny/mkfile`'s programs (line 21), and `_mk/7/tiny/tiny-machine`
+  exists. There is no Plan 9 build: `mini-mk O=5 OS=plan9` makes
+  mini-9pi's programs (`mkfiles/mkconfig:45`).
+- **Its parts**: `tiny/TinyMachine/`, 4,928 lines with the `.mli`
+  files. `TinyMachineCPU.ml` (229) and `TinyMachineDevices.ml` (850)
+  hold no host code; `TinyMachine.ml` (845) is the console program,
+  with the host's I/O and the options; the window is a second process,
+  `tiny-machine-window`, over two pipes (`TinyMachine.ml:186-197`),
+  and the browser has its own front end, `TinyMachineWeb.ml` (694).
+- **mini-9pi has what a window needs**: `/dev/draw`, the mouse and
+  keyboard devices and rio, and an OCaml client library, `lib_graphics/`.
+  A program that does what tiny-machine's window does already runs
+  there: the Smalltalk machine's `languages/smalltalk/hosts/draw/
+  Window.ml` loads a frame buffer into a draw image, eight rows a
+  message, and polls the mouse and the keys every 20 ms, in a rio
+  window (`docs/plans/done/plan_system_squeak.md:647-720`).
+
+## What stops it
+
+1. **A block of mini-ml is at most 16 MB on 32-bit ARM**
+   (`languages/ml/runtime/mlvalues.h:39-41`), and mini-9pi runs 32-bit
+   programs, on the Pi 4 too. tiny-machine's memory is one `Bytes` of
+   256 MB (`TinyMachineDevices.ml:56`), and its disks, files read whole
+   into `Bytes`, are 64 MB each when it runs tiny-kernel. This is known
+   already: "the emulators built by mini-ml do not run: on arm their
+   memory, one Bytes, is past a 32-bit block's size (tiny-machine,
+   mini-5i: Bytes.create)" (`docs/plans/plan_ml_speed.md:542-544`).
+   Large blocks are also disabled in the runtime on Plan 9
+   (`gc.c:14-46`).
+2. **Plan 9's `Unix` of mini-ml has no `select` and no
+   `set_nonblock`** (`lib_core/system/plan9/Unix.ml`, 532 lines;
+   sockets raise ENOSYS). tiny-machine waits on its console, its window
+   and its network peers with `Unix.select` (`TinyMachine.ml:116, 237,
+   300, 669`).
+3. **The speed.** mini-qemu runs about 20 million ARM instructions a
+   second (`docs/plans/plan_mini_qemu_speed.md:48-57`), about twenty
+   times slower than a Pi 1 (`docs/notes/notes_audio.md:75`), while
+   tiny-kernel expects its machine at 8 to 20 million tiny-cpu
+   instructions a second. With a tiny-cpu instruction costing tens to a
+   hundred ARM ones, tiny-machine under mini-qemu would run well under
+   a million: tiny-kernel would boot, slowly, and its window would be
+   a slide show. The Smalltalk machine under QEMU's Pi 1 took twenty
+   seconds to draw its first screen (`plan_system_squeak.md:647-652`).
+
+## The decisions to take first
+
+**D1. The 16 MB blocks.** Three ways, the first the general one:
+
+- **The runtime: large `Bytes` on 32-bit** (recommended, as the cause is
+  there). A block past the header's 22 bits of size is allocated
+  outside the collected heap, as a large block already is on other
+  targets, with its size kept in a word before it. mini-5i gains the
+  same, and any program with a large buffer. Bounded by mini-9pi's 512
+  MB of address space a process and 352 MB of user pages on the Pi 1
+  under mini-qemu (`kernels/9pi/processes/Exec.ml:12-14`,
+  `kernels/lib_machine/pi1/Arch.ml:26-35`).
+- **tiny-machine's memory in pieces**: an array of 1 MB `Bytes`, the
+  address split into a piece and an offset. Simple, but an extra load
+  on every access of the machine, on every host, unless the piece size
+  is the host's choice.
+- **A smaller tiny-machine**: memory and disks under 16 MB each. Only
+  if tiny-kernel's layout allows it; its processes are placed from
+  `0x2000000` to `0x7ff0000` (`tiny/docs/manuals/t-ix.md:631`), which
+  wants 128 MB of memory, so this changes tiny-kernel too.
+
+**D2. Waiting without `select`.** tiny-machine needs to wait for the
+first of: a key on the console, an event of the window, a timer. On
+Plan 9 the idiom is a process (or a mini-ml thread) per source, and a
+channel; `lib_graphics`' `Event.select` does this for the mouse and the
+keyboard. Two ways: a front end of its own for Plan 9 (recommended,
+beside `TinyMachineWeb.ml`, which also has no `select`), or a `select`
+in lib_core's Plan 9 Unix built on processes, which every program could
+use but which is harder to make right. The network is left out under
+mini-9pi.
+
+**D3. Where it runs.** mini-qemu keeps all of the stack IX's own;
+QEMU's raspi2 is many times faster; a real Pi 2 or Pi 4 faster again.
+The plan aims at all three, and the speed decides which one the
+demonstration and the tests use.
+
+## Steps
+
+0. **Measure**, before any change: tiny-machine built by mini-ml for
+   arm32 Linux, run under mini-5i or QEMU user mode, boots tiny-kernel
+   (if D1 allows) and its rate is measured, in tiny-cpu instructions a
+   second; the same for the arm64 build that exists. This gives the
+   cost of a tiny instruction in ARM ones, hence the speed to expect
+   under mini-qemu, QEMU and a Pi.
+1. **D1** (the runtime's large blocks, or the pieces), with
+   `tests/lite.sh`'s jobs for mini-ml and a test of a 64 MB `Bytes` on
+   arm32.
+2. **The Plan 9 front end**: `TinyMachinePlan9.ml`, using
+   `TinyMachineCPU` and `TinyMachineDevices` as the other front ends
+   do. The console through `/dev/cons`; the disks as files read whole
+   and written back by blocks; the screen as a draw image in a rio
+   window, its rows loaded as Window.ml does for Smalltalk; the mouse
+   and the keys through `Event`; the ticks from a timer thread. About
+   300 lines, between `TinyMachine.ml`'s console part and
+   `TinyMachineWeb.ml`.
+3. **The card.** tiny-machine for Plan 9 (`mini-mk O=5 OS=plan9`), and
+   t-IX's boot image and two disks, on mini-9pi's card (its `CARD_*`
+   lists, `kernels/9pi/Makefile:1125-1170`). Smaller disks than the
+   host's 64 MB ones, copies of `disk.img` (12 MB) and `src.img` (8
+   MB), so the card's 256 MB holds them. Then: `./mini-pi mini-9pi`,
+   and at its prompt, `tiny-machine boot.img`.
+4. **The window**: `tiny-machine -window` in rio, then tiny-windows
+   inside it.
+5. **The whole stack**, with the other plan's micro-machine.texe on
+   t-IX's disk: u-IX's console, then its screen, in a tiny-windows
+   window, in a rio window.
+
+## How it is tested
+
+- Step 1: the existing tests of mini-ml, and a program allocating a 64
+  MB `Bytes` run under mini-9pi.
+- Step 3: a long test (`make test-long`): mini-9pi under mini-qemu (or
+  QEMU when present) runs tiny-machine to tiny-kernel's prompt, then
+  `echo` and `ls`; the console's output is compared with the host's
+  tiny-machine. Too slow for the lite tests, in all likelihood.
+- The host's front ends and the browser's are unchanged; their tests
+  prove it.
+
+## What to expect of the whole stack
+
+Estimates, until steps 0 of both plans measure. Each level of
+interpretation costs tens of times: under mini-qemu, tiny-machine runs
+well under a million tiny-cpu instructions a second, and micro-machine
+under it a few thousand of its own. A u-IX phrase compiled and run
+would take minutes, a boot from source days. So the whole stack is a
+demonstration of the console, on a saved u-IX image (the other plan's
+D4), and on QEMU or a real Pi rather than mini-qemu, where the same
+stack would be some tens of times faster. On the host's tiny-machine,
+u-IX under t-IX is usable; under m-IX, it shows that it works.

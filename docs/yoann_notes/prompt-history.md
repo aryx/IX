@@ -84497,3 +84497,32 @@ Claude pointed out that `made` is redundant, since `Edit.insert` and `Doc.read` 
 Claude recommended moving the phrase out of the element and into Texts via `Texts.insert_element t at phrase e`.
 Under that design, `Doc.write` would fetch the phrase from Texts, and `Texts.element` would drop the field.
 Calc and Snake would no longer mention `made`, and the `{ e with … }` copies would go away.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 14:37
+
+**Yoann:**
+
+> yes let's do that
+
+**Claude (summary):**
+
+Claude proposed a behaviour-preserving change and verified that every screen matches its recording.
+Claude corrected itself: the change is four lines longer than claimed, with one code line removed and comments added for the new `Texts.phrase`.
+Claude checked the docs for the old field, finding the plan's wording "kept as the phrase that made it" still accurate.
+Claude ran `make test` and committed the change.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 14:46
+
+**Yoann:**
+
+> let's write a plan for stage 8. Actually would be good to also have a plan for running t-IX inside m-IX so one could run u-IX inside t-IX running itself under m-IX running under Linux :)
+
+**Claude (summary):**
+
+Claude said it was surveying what each layer already runs on before writing anything.
+Claude wanted the stage 8 plan, including running t-IX inside m-IX, to start from those surveyed facts.
+Claude's reply ended there, with no findings, plan text, or files written yet.

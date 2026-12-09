@@ -27,7 +27,7 @@ let half : int = (((code_lo - lo) lsr 1) lsr 2) lsl 2
  * - next: where the next copy goes; scanned: the next copy to scan;
  * - at, stop: a loop's range (a local ref would allocate, Heap.mli);
  * - code_top: the code area's next free byte;
- * - collections; nroots, then the roots' ranges, two words each. *)
+ * - nroots, then the roots' ranges, two words each. *)
 let v : int = code_lo
 let from_lo : int = 0
 let from_hi : int = 4
@@ -38,9 +38,8 @@ let scanned : int = 20
 let at : int = 24
 let stop : int = 28
 let code_top : int = 32
-let ncollections : int = 36
-let nroots : int = 40
-let roots : int = 44
+let nroots : int = 36
+let roots : int = 40
 let max_roots : int = 256
 
 let get (var : int) : int = Mem.peek (v + var)
@@ -122,12 +121,9 @@ let collect () : unit =
   Mem.poke (v + to_lo) old_lo;
   Mem.poke (v + to_hi) old_hi;
   Mem.set_hp (get next);
-  Mem.set_hl (get from_hi);
-  Mem.poke (v + ncollections) (get ncollections + 1)
+  Mem.set_hl (get from_hi)
 
 let refill (words : int) : unit = if words > 0 then collect ()
-
-let collections () : int = get ncollections
 
 (*****************************************************************************)
 (* The code area *)
@@ -156,7 +152,6 @@ let init () : unit =
   Mem.poke (v + to_lo) (lo + half);
   Mem.poke (v + to_hi) (lo + half + half);
   Mem.poke (v + code_top) (v + roots + (8 * max_roots));
-  Mem.poke (v + ncollections) 0;
   Mem.poke (v + nroots) 0;
   Mem.set_hl (get from_hi)
 

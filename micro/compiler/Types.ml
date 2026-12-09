@@ -14,7 +14,9 @@
 type ty = Tvar of tvar | Tcon of string * ty list | Tgen of int
 and tvar = { mutable tlink : ty option; tid : int }
 
-type kind = Dabstract | Dalias of ty | Dvariant | Drecord
+(* (a variant's kind is Dabstract: the checker asks only whether a type
+ * is an alias, to expand, or a record, to find its fields) *)
+type kind = Dabstract | Dalias of ty | Drecord
 
 (* A constructor: its type's name and parameters, its arguments. *)
 type cdecl = { ctype : string; cparams : int; cargs : ty list }
@@ -519,7 +521,7 @@ let declare (st : state) (ds : Tree.tydef list) : unit =
                 let cd = { ctype = name; cparams = n; cargs = args } in
                 st.cdecls <- (st.modname ^ "." ^ c, cd) :: st.cdecls)
               cs;
-            Dvariant
+            Dabstract
         | Tree.Recordty fs ->
             List.iter
               (fun (f, m, t) ->

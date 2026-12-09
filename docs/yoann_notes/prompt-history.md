@@ -84158,3 +84158,35 @@ Claude said that if anything failed, it would name the failing job and investiga
 **Yoann:**
 
 > yes let's add them
+
+------------------------------------------------------------------------
+
+## 2026-12-09 10:49
+
+**Yoann:**
+
+> when selecting the line to edit hello.ml, the displayed content is empty
+
+**Claude (summary):**
+
+Claude confirmed `Heap.collections` is a true report, since only its `.mli` names it.
+Claude added the roots to the micro case in `check.sh`, along with `Self.ml` and the machine's hook.
+The check now reports 18 items, and Claude verified that an unused helper is caught.
+Claude annotated the recordings to mark which reports are known false and which are true.
+Claude ran `make check-uix`, which passed, then started `make test` before committing step 3 and the hello.ml fix.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 11:40
+
+**Yoann:**
+
+> ok what's next?
+
+**Claude (summary):**
+
+Claude listed three quick follow-ups from today's checks: better boot errors, dead-code removal, and a help-page note.
+Claude proposed the boot errors fix: catch `Failure` and `Not_found` in `kernel/Boot.ml` and `compiler/Self.ml`, naming the failing module.
+It also suggested removing `Heap.collections` and deciding whether `Dvariant` should go or be distinguished from `Dabstract`.
+For the help page, Claude suggested mentioning Option-click in `ui/Help.md`, which means redoing the `doc` screen recording.
+Claude recommended doing these three before the stage 7 element work, and asked which to take on next.

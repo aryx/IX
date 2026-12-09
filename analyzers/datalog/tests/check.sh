@@ -21,8 +21,9 @@
 # - micro: u-IX's modules, given by their files (it has no linker, so no
 #   manifest): those the boot loads, as micro/run.sh gives them, and
 #   those of the boot image (the compiler, Load, Toplevel, Boot, Heap)
-#   and of micro-ml run by u-IX (Self); the library by -L, each
-#   directory u-IX's own. -dead's roots: every value of a loaded
+#   and of micro-ml run by u-IX (Self); the library by -L, read
+#   (-no-models: the models are lib_core's List and Hashtbl, whose
+#   Not_found is not micro/lib's), each directory u-IX's own. -dead's roots: every value of a loaded
 #   module's .mli, which a phrase of the toplevel may call (the image's
 #   modules are out of the phrases' reach), and Heap.refill, which
 #   micro-machine calls when the heap is full.
@@ -70,7 +71,7 @@ case $system in
         [ $m = Heap ] || echo micro/kernel/$m; done)
       $(for d in graphics ui apps; do
         for m in $(cat micro/$d/order); do echo micro/$d/$m; done; done)"
-    programs="-L micro/lib $(for d in kernel graphics ui apps compiler machine; do
+    programs="-no-models -L micro/lib $(for d in kernel graphics ui apps compiler machine; do
         echo -own micro/$d; done)
       $(for f in $loaded; do echo $f.ml; done) micro/kernel/Heap.ml
       micro/machine/Opcode.ml $(for m in Lexer Tree Parser Types Compile Sources Self; do

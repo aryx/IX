@@ -64,9 +64,6 @@ val refill : int -> unit
 
 val collect : unit -> unit
 
-(* The collections so far. *)
-val collections : unit -> int
-
 (* The code area: where the loader writes the modules it loads, out of
  * the heap, since a code address is no block. A module, once loaded,
  * stays. code n: the address of n bytes of it. Code_full also when

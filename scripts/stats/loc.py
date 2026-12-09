@@ -3,10 +3,11 @@
 # Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
 #
 # Lines of code across ix, grouped as ix is: the mini programs, the
-# faithful twins (m-ix: assembler/, languages/c/, ..., kernels/), the
-# tiny programs (t-ix: tiny/, one line per file, since a file is a
-# program), the shared libraries (lib_*/), and apart from all of them
-# the tests (every tests/ or X_tests/ directory, and the top tests/).
+# faithful twins, with the libraries they share (m-ix: assembler/,
+# languages/c/, ..., kernels/, lib_*/), the tiny programs (t-ix: tiny/,
+# one line per file, since a file is a program), u-ix (micro/, a line
+# per directory), and apart from all of them the tests (every tests/
+# or X_tests/ directory, and the top tests/).
 # OCaml (.ml, .mli, .mll, .mly), C (.c, .h) and assembly (.s): the
 # runtimes, the kernels' starts, lib_core/libc/. Each line is counted
 # once, as code (it has some code, maybe a comment too), comment (only
@@ -60,9 +61,9 @@
 # it. Then the same by kind of file: .ml, .mli, .mll and .mly, .c, .h,
 # .s, without the tests. Last, the numbers to keep small, what there
 # is to read for an operating system and its tools: m-ix (the mini
-# programs and the libraries) and t-ix (the tiny programs), without
-# the tests, then both with their header comments, and the lines of
-# m-ix's under each tag; and under m-ix, said not counted in it, what
+# programs and the libraries), t-ix (the tiny programs) and u-ix
+# (micro/), without the tests, then each with its header comments,
+# and the lines of m-ix's under each tag; and under m-ix, said not counted in it, what
 # is apart:
 # its sum, then each entry's lines, those of kernels/ and of languages/
 # together (-v: each entry of APART with why it is apart). A row with
@@ -333,17 +334,26 @@ GROUPS = [
               # (the author, 2026-10-29: "let's count this new debuggers/
               # as well as profilers/ in make loc as part of the budget
               # (not in other/)")
-              "debuggers", "profilers"]),
+              "debuggers", "profilers",
+              # the libraries, in the same group: m-ix's budget is their
+              # sum (the author, 2026-12-09: "for m-ix, let's group the
+              # libraries with the programs, in the listing, instead of
+              # separate, and let's print their total for the mini line")
+              "lib_core", "lib_compression", "lib_crypto", "lib_executable",
+              "lib_code", "lib_mime", "lib_networking", "lib_graphics",
+              "lib_audio", "lib_gui", "lib_playground"]),
     ("tiny", ["tiny"]),
-    # (the author, 2026-10-09, apps/ counted with mini-office: "yes lib_gui
+    # u-ix, a row for each directory of micro/ (the author, 2026-12-09:
+    # "let's adjust make loc to also display the u-IX loc")
+    ("micro", ["micro"]),
+    # (the libraries were a group of their own until 2026-12-09; the
+    # author, 2026-10-09, apps/ counted with mini-office: "yes lib_gui
     # and lib_playground should also count now for make loc I think")
     # (and, 2026-10-11, lib_audio: "let's count lib_audio as part of make
     # loc; audio like graphics is pretty important for the user; it is a
     # core part of the OS experience of m-ix")
     # (and, 2026-10-29, lib_code: "we can also now count lib_code/
     # instead of in other for the libraries section")
-    ("libraries", ["lib_core", "lib_compression", "lib_crypto", "lib_executable", "lib_code", "lib_mime", "lib_networking",
-                   "lib_graphics", "lib_audio", "lib_gui", "lib_playground"]),
 ]
 
 
@@ -359,8 +369,9 @@ def classify(path, verbose):
     verbose the directory under the top one (kernels/xv6/), or the tests
     directory itself."""
     parts = path.split("/")
-    # languages/ and generators/ hold a program per directory (languages/c/)
-    top = 2 if parts[0] in ("languages", "generators") and len(parts) > 2 else 1
+    # languages/ and generators/ hold a program per directory
+    # (languages/c/), micro/ a part of u-ix (micro/compiler/)
+    top = 2 if parts[0] in ("languages", "generators", "micro") and len(parts) > 2 else 1
     prog = "/".join(parts[:top]) + "/"
     # tests/, and tiny/'s TinyC_tests/; and teststub/, the system calls
     # the tiny programs' tests run on, tiny/TinyLibSystem/'s (the author,
@@ -518,6 +529,8 @@ APART = [
      lambda dirs, path: path.startswith("games/")),
     ("tiny/'s apps and games", "TinyOffice, TinyPlay, TinyAppCalculator, TinyAppTemperature, TinyAppTetris, TinyAppOrrery: apps/'s twins",
      lambda dirs, path: path.startswith(("tiny/TinyOffice", "tiny/TinyPlay.", "tiny/TinyApp"))),
+    ("micro/trial/", "stage 1's trial of u-ML (micro/README.md): the first kernel and viewers, before the ones of micro/kernel/ and micro/ui/",
+     lambda dirs, path: path.startswith("micro/trial/")),
     ("examples/, lib_gui/examples/", "the small programs to try on mini-9pi, in C and ML; the playground's examples: the 7GUIs, two worlds (plan_gui.md)",
      lambda dirs, path: path.startswith(("examples/", "lib_gui/examples/"))),
     # (the author, 2026-10-09, of t-ix's 17,880 lines, 5,302 of them
@@ -843,8 +856,8 @@ def main():
             s["lines"] += code + comment + blank
             starred.add((group, sub))
             continue
-        if h and group in ("mini", "libraries", "tiny"):
-            which = "tiny" if group == "tiny" else "mix"
+        if h and group in ("mini", "tiny", "micro"):
+            which = "mix" if group == "mini" else group
             taught[which] += th
             headers[which] += 1
             if which == "mix":
@@ -856,7 +869,7 @@ def main():
         also = []
         if group != "tests":
             also.append(kinds[KIND[ext]])
-        if group in ("mini", "libraries"):
+        if group == "mini":
             also.append(mix)
         for s in [stats[group][sub]] + also:
             s["files"] += 1
@@ -943,14 +956,18 @@ def main():
     # the numbers to keep small
     print()
     tiny = total(stats.get("tiny", {}).values())
-    row("m-ix: mini + libraries", mix)
+    micro = total(stats.get("micro", {}).values())
+    row("m-ix: mini", mix)
     row("t-ix: tiny", tiny)
-    # those two are the numbers to keep small, docs/loc.md's; and with
-    # their header comments, which teach (docs/tags.md)
+    row("u-ix: micro", micro)
+    # those three are the numbers to keep small (m-ix's and t-ix's are
+    # docs/loc.md's); and with their header comments, which teach
+    # (docs/tags.md)
     print()
     print("with the header comments (the idea, the history, the references: docs/tags.md):")
     print(f"{mix['lines'] + taught['mix']:>7,}  m-ix, plus {taught['mix']:,} lines in {headers['mix']:,} header comments")
     print(f"{tiny['lines'] + taught['tiny']:>7,}  t-ix, plus {taught['tiny']:,} lines in {headers['tiny']:,}")
+    print(f"{micro['lines'] + taught['micro']:>7,}  u-ix, plus {taught['micro']:,} lines in {headers['micro']:,}")
     if themes:
         # a tag's lines, and in parentheses its paragraphs
         said = [f"{t} {themes[t]:,} ({paragraphs[t]})" for t in TAGS if themes[t]]

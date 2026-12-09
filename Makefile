@@ -468,8 +468,9 @@ build-docker-test-all:
 # Developer targets
 ###############################################################################
 
-# Lines of OCaml, C and assembly, for each mini program, tiny program
-# and library (scripts/stats/loc.py; -v shows each subdirectory, each
+# Lines of OCaml, C and assembly, for each mini program and library
+# (m-ix), tiny program (t-ix) and directory of micro/ (u-ix), with the
+# three totals to keep under their budgets (scripts/stats/loc.py; -v shows each subdirectory, each
 # tests/, ...). Its last lines show what is not counted, the
 # alternatives and the optional parts (compat/, opti/, the kernel's
 # steps and reference build, the systems of kernels/ other than

@@ -83727,3 +83727,51 @@ Claude saved one lesson to memory/private-ix-builds.md: build private Pi 2 kerne
 Claude warned that running from the top of the tree lets mini-mk silently relink the old kernel.
 Claude pointed to the plan in docs/plans/done/plan_kernel_caps.md and the rules in kernels/9pi/analyze.dl.
 Claude noted the commit messages already record your decisions and what was checked or left unchecked.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 08:34
+
+**Yoann:**
+
+> make test is locally failing, and it seems it also fails in CI
+
+------------------------------------------------------------------------
+
+## 2026-12-09 08:51
+
+**Yoann:**
+
+> if the mac make is too old, an alternative is that I install a newer one via homebrew if it simplifies things for IX
+
+------------------------------------------------------------------------
+
+## 2026-12-09 08:51
+
+**Yoann:**
+
+> I'd rather not have lots of ugly hacks just to adapt to some old make
+
+------------------------------------------------------------------------
+
+## 2026-12-09 08:52
+
+**Yoann:**
+
+> also in theory we should not use too advanced make features because ideally we'd rather rely on mini-mk or tiny-build for things
+
+------------------------------------------------------------------------
+
+## 2026-12-09 08:47
+
+**Yoann:**
+
+> let's adjust make loc to also display the u-IX loc, and for m-ix, let's group the libraries with the programs, in the listing, instead of separate, and let's print their total for the mini line, so we have the line count that matter for the budget (175 000 mini, 35000 tiny, 7000 micro)
+
+**Claude (summary):**
+
+Claude reviewed `scripts/stats/loc.py` and regrouped the listing so each mini program's libraries sit with it, then checked the output.
+Claude moved `micro/trial/` (stage 1 prototype) into its own separate section so it is not counted with the rest.
+The duplicate lines in the output were traced to overlapping `sed` ranges in Claude's own check, not to the script.
+Claude updated the top comment in the script and the Makefile comment to describe the new grouping and totals.
+Claude left the other modified files alone, since they belong to another session.

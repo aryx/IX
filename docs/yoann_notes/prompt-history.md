@@ -84526,3 +84526,42 @@ Claude ran `make test` and committed the change.
 Claude said it was surveying what each layer already runs on before writing anything.
 Claude wanted the stage 8 plan, including running t-IX inside m-IX, to start from those surveyed facts.
 Claude's reply ended there, with no findings, plan text, or files written yet.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 14:49
+
+**Yoann:**
+
+> build u-IX under t-IX I guess we will need a micro/Buildfile ?
+
+**Claude (summary):**
+
+Claude recommended a `micro/Buildfile` following t-IX's pattern, built with tiny-ml into `micro-machine.texe` and optionally `micro-ml.texe`.
+Claude flagged that inside t-IX, `micro/` must be mounted on a disk, since `tiny/` is mounted as `/src` on the second disk.
+Claude noted the dependency direction is fine: micro/ uses t-IX's tools, and tiny/ never depends on micro/.
+Claude said tiny-machine would likely need its own mkfile for the m-IX matching step, pending the m-IX agent's report.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 15:02
+
+**Yoann:**
+
+> D1: ok. D2: ok. D3: count aprt. D4: ok
+
+------------------------------------------------------------------------
+
+## 2026-12-09 15:02
+
+**Yoann:**
+
+> let's focus on u-IX under t-IX for now.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 15:03
+
+**Yoann:**
+
+> (we can do t-IX under m-IX later)

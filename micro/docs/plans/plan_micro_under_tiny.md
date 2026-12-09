@@ -51,7 +51,16 @@ What does not change: u-IX itself. Its boot image, its disk and its
 programs are the same bytes on both hosts, which is how the tests will
 check this stage (below).
 
-## The decisions to take first
+## The author's decisions (2026-12-09)
+
+"D1: ok. D2: ok. D3: count apart. D4: ok", and: "let's focus on u-IX
+under t-IX for now [...] (we can do t-IX under m-IX later)", "let's
+write just the plan and measure for now; no code yet".
+
+So: u-ML's int becomes 30 bits (D1); the host's boot image first, then
+micro-ml.texe (D2); each host's front end counted apart from u-IX's
+7,000 (D3); a saved image (D4). The decisions as they were proposed:
+
 
 **D1. The width of a word (the one that matters).** Two ways:
 
@@ -101,13 +110,79 @@ stack of the other plan, useful here. Proposed as step 5, with the
 author's agreement: it is a new feature of the machine (about 30
 lines), not only a port.
 
+## Step 0: measured (2026-12-09)
+
+On the author's Mac (Apple silicon), with a counter added to
+micro-machine's run loop for the measure and taken out after (no code
+kept, as asked):
+
+| what u-IX does | micro-machine instructions | native time |
+|---|---:|---:|
+| boot to the console (the library, the kernel's drivers, graphics, interface, applications, compiled from source) | 411 M | 3.2 s |
+| the phrase `1 + 2` at the console | 0.44 M | 3.5 ms |
+| boot to the screen (System, Tool and Log drawn) | 452 M | 3.6 s |
+| one click opening Help.md in a viewer | 23 M | 0.18 s |
+
+So micro-machine runs about 127 million instructions a second natively.
+The same boot and phrase give the same counts with `-m 8` as with `-m
+64`: u-IX's boot does not fill 8 MB, and the collector never runs. A
+`tiny-lk -a 12` is enough for micro-machine.texe (8 MB of u-IX's memory,
+the 2 MB disk, the machine's own data).
+
+tiny-machine's rate, by the benchmark closest to micro-machine
+(`languages/ml/tests/bench/interp.ml`, an interpreter's loop, built by
+tiny-ml as `languages/ml/tests/speed.sh` does and run by `tiny-cpu -m
+16 -s`): 193 million tiny-cpu instructions in 2.96 s, so 65 million a
+second when tiny-cpu runs alone. tiny-kernel's tiny-machine paces it at
+8 million a second, 20 with a window, unless `-rate` raises it
+(`TinyMachine.ml:389`). (The native build of the same benchmark runs in
+under 3 ms, process start included, too short for a ratio.)
+
+The cost of one micro-machine instruction in tiny-cpu ones, from what
+`Machine.step` does (`Machine.ml:248`): two words read to fetch the
+opcode and its operand, and two or three more for the operands and the
+stack; plus the dispatch. A word read byte by byte in tiny-ml (four
+`Bytes.get`s with their checks, the shifts and the sign) costs some 25
+to 30 tiny-cpu instructions, so a step about 150 to 200. With a word
+read as one load (a primitive of tiny-ml's, see "Making it faster"),
+about 50.
+
+## What to expect
+
+At tiny-cpu's full rate (65 million a second, `-rate` raised):
+
+| | words read byte by byte (~170 a step) | a word in one load (~50 a step) |
+|---|---:|---:|
+| micro-machine's rate | 0.4 M a second | 1.3 M a second |
+| boot to the console from source | 18 minutes | 5 minutes |
+| `1 + 2` | 1.1 s | 0.3 s |
+| boot to the screen | 19 minutes | 6 minutes |
+| a click opening a page | 60 s | 18 s |
+
+At tiny-machine's paced rate (8 or 20 million), three to eight times
+slower. The console is usable once booted; the boot needs the saved
+image (D4); the window is a demonstration, not a place to work, unless
+the machine gets faster.
+
+## Making it faster
+
+Each is general, and helps more than u-IX:
+
+- **A word of a Bytes in one load**: tiny-ml has no `Bytes.get_int32_le`;
+  a primitive reading 4 bytes as a 31-bit int (tiny-cpu loads words)
+  in TinyLibCore and tiny-ml, used by micro-machine, and by any t-IX
+  program that reads a binary format (tiny-machine's own disks,
+  tiny-ar, tiny-lk). About three times faster here.
+- **The saved image** (D4): the boot's 411 M instructions once, on the
+  host, not at each start.
+- **Fewer redraws in u-IX**: a click redraws whole viewers; 23 M
+  instructions is mostly drawing. Worth measuring natively first.
+- **tiny-arm64** (`tiny/TinyMachine/compat/`) already runs tiny-ml's
+  images on the host at about 1.7 arm64 instructions per tiny-cpu one,
+  but outside tiny-kernel: a measure of the code, not this demonstration.
+
 ## Steps
 
-0. **Measure first.** Add an instruction count to micro-machine (it
-   may exist as `-t`'s trace) and measure, natively: the instructions
-   of a boot to the console, of a boot to the screen, of the phrase
-   `1 + 2`, and the machine's rate. These numbers turn the estimates
-   below into predictions.
 1. **Split the machine from its host**, as tiny-machine is split
    (`TinyMachineCPU`, `TinyMachineDevices`, and the host's
    `TinyMachine`). `Machine.ml` keeps the instructions and the memory
@@ -127,11 +202,15 @@ lines), not only a port.
    back by sectors (2 MB, far under KFS's 64 MB a file), the options
    from t-IX's command line. A `micro/Buildfile`, run from
    `tiny/Buildfile` as `TinyLibCore/`'s and `TinyKernel/`'s are,
-   links `micro-machine.texe` (its memory asked with `tiny-lk -a`: u-IX
-   at `-m 16` plus the machine, so about 24 MB of the 96 a process may
-   have, `t-ix.md:631`). On tiny-kernel: `micro-machine -m 16 -d
+   links `micro-machine.texe` (its memory asked with `tiny-lk -a 12`:
+   u-IX at `-m 8` plus the disk and the machine, of the 96 MB a process
+   may have, `t-ix.md:631`). On tiny-kernel: `micro-machine -m 8 -d
    /micro/disk /micro/boot.img < /micro/input`, the files put on the
    source disk by the Makefile.
+   Then the rate measured under t-IX, against the table above; if
+   reading words byte by byte is what costs, the word primitive of
+   "Making it faster" (in TinyLibCore and tiny-ml, asked of the author
+   first, as it extends t-IX's tools).
 4. **The window.** u-IX's screen size becomes the machine's choice (the
    screen device tells u-IX its width and height, `Screen.width`, and
    the viewers already follow them): 640 by 480 in a t-IX window.
@@ -155,20 +234,6 @@ lines), not only a port.
   time decides whether it is a lite job or a long one.
 - Step 4: the doc scenario's events replayed under t-IX at 640 by 480
   give the same screen as the host's machine at that size (its md5).
-
-## What to expect of the speed
-
-These are estimates, to be replaced by step 0's numbers. tiny-ml's code
-is 1.6 to 6 times slower than mini-ml's in instructions
-(`plan_tiny_ml_benchmarks.md:42-63`), and tiny-machine runs 40 to 170
-million of its instructions a second on the Mac
-(`plan_tiny_self_speed.md:84,442-446`), while its window paces it at
-20 million unless `-rate` says otherwise (`TinyMachine.ml:389`). An
-interpreter's instruction costing some tens of tiny-cpu instructions,
-micro-machine under t-IX would run around a million of its own
-instructions a second: phrases in a second or so, a screen's redraw in
-several, and the boot from source in tens of minutes, which is why D4
-matters.
 
 ## Lines
 

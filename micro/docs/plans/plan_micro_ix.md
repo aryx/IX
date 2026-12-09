@@ -530,7 +530,8 @@ cuts).
    system's count (decision 10); the interface is 28 lines over its
    1,000.
 2. Stage 8, under t-IX (the author likes it): `plan_micro_under_tiny.md`,
-   its decisions D1 to D4 first.
+   its decisions taken and its step 0 measured (2026-12-09); no code
+   yet, by the author's word.
 3. Not to start unless asked: `plan_classic_machine.md`.
 
 **How to test** (from the repo's top):

@@ -36,7 +36,9 @@ init="$(ordered micro/lib)
   $(ordered micro/apps)
   micro/ui/$last.ml"
 {
-  files $init micro/fonts/plan9.hex micro/ui/Tool.txt micro/ui/Help.md
+  # (and the file the Tool's second line opens)
+  files $init micro/fonts/plan9.hex micro/ui/Tool.txt micro/ui/Help.md \
+    micro/tests/corpus/hello.ml
   list init $init
   echo
 } > $O/input

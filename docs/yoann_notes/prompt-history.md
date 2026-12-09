@@ -84135,3 +84135,26 @@ Claude noted that CI had not yet confirmed the fixes, with two runs still in pro
 Claude named the two runs, "micro: make run, u-IX in a window" and "debug.events: ping stopped at dial".
 Claude expected both to pass, with test-long green through `make check` covering all of today's fixes.
 Claude advised pasting the name of any failing job into a new session, since test-long lists all failures at the end.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 10:38
+
+**Yoann:**
+
+> watch CI and tell me when it's green
+
+**Claude (summary):**
+
+Claude started watching CI run 48282417033 to track its progress.
+Claude estimated that these CI runs take about 25 minutes to finish.
+Claude said it would report back as soon as the run finished.
+Claude said that if anything failed, it would name the failing job and investigate.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 10:38
+
+**Yoann:**
+
+> yes let's add them

@@ -34,10 +34,10 @@ for f in $(cat $K/order); do kernel="$kernel $K/$f.ml"; done
 # Heap is not loaded: the image's collector is the one.
 init="$lib $K/Mem.ml $K/Cap.ml $K/Disk.ml $K/Files.ml $compiler $S/Self.ml"
 build="$lib $kernel $compiler $S/Self.ml"
-list() { echo $1; echo $2 | wc -w; for f in $2; do echo $f; done; }
+list() { echo $1; echo $(echo $2 | wc -w); for f in $2; do echo $f; done; }
 for f in $lib $kernel $compiler $S/Self.ml; do
   for g in $f ${f}i; do
-    [ -f $g ] && { echo $g; wc -l < $g; cat $g; }
+    [ -f $g ] && { echo $g; echo $(wc -l < $g); cat $g; }
   done
 done > $W/input
 { list init "$init"; list build "$build"; echo; } >> $W/input
@@ -45,5 +45,5 @@ rm -f $W/disk
 timeout 600 $MM -m $MEGS -d $W/disk $W/boot.img < $W/input > $W/c2.img ||
   { echo "FAIL  c1 did not compile itself"; head -c 300 $W/c2.img; exit 1; }
 cmp $W/c1.img $W/c2.img || { echo "FAIL  c2.img differs from c1.img"; exit 1; }
-bytes=$(wc -c < $W/c1.img)
+bytes=$(wc -c < $W/c1.img | tr -d " ")
 echo "ok    micro-ml compiled itself from the disk: the same image, $bytes bytes"

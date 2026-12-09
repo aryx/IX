@@ -34,10 +34,10 @@ for x in ${*:-hello system apps doc}; do
   extra=$(cat $T/files 2> /dev/null)
   for f in $(cat $W/init) micro/fonts/plan9.hex $extra; do
     for g in $f ${f}i; do
-      [ -f $g ] && { echo $g; wc -l < $g; cat $g; }
+      [ -f $g ] && { echo $g; echo $(wc -l < $g); cat $g; }
     done
   done > $W/input
-  { echo init; wc -l < $W/init; cat $W/init; echo; } >> $W/input
+  { echo init; echo $(wc -l < $W/init); cat $W/init; echo; } >> $W/input
   rm -f $W/disk $W/s.ppm
   timeout 300 $MM -m 64 -d $W/disk -events $T/events -screen $W/s.ppm \
     $W/boot.img < $W/input > $W/got 2>&1

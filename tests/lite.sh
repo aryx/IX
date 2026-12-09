@@ -264,7 +264,7 @@ tiny_self() {
   timeout 120 $m -d $o/self.img -d $o/selfsrc.img $X/boot.img > $o/self.out <<'END'
 rc
 mkdir q; cd /src
-cc -I runtime/c -o /usr/glenda/q/ping.o user/ping.c
+cc -O3 -I runtime/c -o /usr/glenda/q/ping.o user/ping.c
 cd /usr/glenda/q
 ml -c -O3 -o Stdlib.o /src/TinyLibCore/Stdlib.ml
 cmp Stdlib.tmi /lib/ml/Stdlib.tmi && echo Stdlib.tmi: the host

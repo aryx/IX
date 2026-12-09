@@ -34,10 +34,10 @@ $IX/assembler/Main.exe -m 7 -o $W/t.7 $W/t.s && $IX/linker/Main.exe -m 7 -H7 -no
   echo "FAIL pool_case: not built"; exit 1; }
 
 # the table: the words after BR R17 (0xd61f0220)
-words=$(od -A n -v -t x4 -w4 $W/t.exe | tr -d ' ')
+words=$(od -A n -v -t x4 $W/t.exe | tr -s ' ' '\n' | grep .)
 table=$(echo "$words" | grep -A $N -m1 '^d61f0220$' | tail -$N)
 bad=$(echo "$table" | grep -c '^14')
-if [ "$(echo "$table" | wc -l)" != $N ] || [ $bad != 0 ]; then
+if [ $(echo "$table" | wc -l) != $N ] || [ $bad != 0 ]; then
   echo "FAIL pool_case: a B among the table's $N entries ($bad)"; exit 1
 fi
 if [ "$(uname -s)-$(uname -m)" = Linux-aarch64 ]; then

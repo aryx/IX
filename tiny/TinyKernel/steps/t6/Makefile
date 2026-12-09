@@ -21,7 +21,8 @@
 
 export PATH := $(abspath ../../../../bin):$(PATH)
 
-TC = tiny-cc
+# -O3: all of tiny-cc's optimizations, as tiny/'s Buildfile (CCOPT)
+TC = tiny-cc -O3
 AS = tiny-as
 LK = tiny-lk
 MACHINE = tiny-machine

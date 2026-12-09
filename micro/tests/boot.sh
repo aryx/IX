@@ -43,11 +43,11 @@ echo micro/apps/Utils.ml >> $W/files
 echo micro/tests/boot/Shell.ml >> $W/files
 for f in $(cat $W/files); do
   for g in $f ${f}i; do
-    [ -f $g ] && { echo $g; wc -l < $g; cat $g; }
+    [ -f $g ] && { echo $g; echo $(wc -l < $g); cat $g; }
   done
 done > $W/input
 echo init >> $W/input
-wc -l < $W/files >> $W/input
+echo $(wc -l < $W/files) >> $W/input
 cat $W/files >> $W/input
 echo >> $W/input
 check() { # the run's number, the console's input
@@ -61,5 +61,5 @@ check() { # the run's number, the console's input
 }
 check 1 $W/input
 check 2 /dev/null
-n=$(echo $programs | wc -w)
+n=$(echo $programs | wc -w | tr -d " ")
 echo "ok    the boot made the disk, ran $n programs from it twice, a file kept"

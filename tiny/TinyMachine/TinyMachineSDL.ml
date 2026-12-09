@@ -127,8 +127,21 @@ let create ~title =
       draw ()
     end in
   let e = Sdl.Event.create () in
-  let button b =
-    if b = Sdl.Button.left then 1
+  (* plan9port's, for a Mac's trackpad, which has no middle button:
+   * Option-click is the middle button, Command-click the right one. Its
+   * release is the button its press was, whatever the keys then. *)
+  let left_as = ref 1 in
+  let button b down =
+    if b = Sdl.Button.left then begin
+      if down then begin
+        let m = Sdl.get_mod_state () in
+        left_as :=
+          if m land Sdl.Kmod.alt <> 0 then 2
+          else if m land Sdl.Kmod.gui <> 0 then 4
+          else 1
+      end;
+      !left_as
+    end
     else if b = Sdl.Button.middle then 2
     else if b = Sdl.Button.right then 4
     else 0 in
@@ -149,8 +162,9 @@ let create ~title =
         add (Key (Sdl.Event.(get e keyboard_scancode), is Sdl.Event.key_down))
       else if is Sdl.Event.mouse_button_down || is Sdl.Event.mouse_button_up
       then begin
-        let b = button Sdl.Event.(get e mouse_button_button) in
-        if b <> 0 then add (Button (b, is Sdl.Event.mouse_button_down))
+        let down = is Sdl.Event.mouse_button_down in
+        let b = button Sdl.Event.(get e mouse_button_button) down in
+        if b <> 0 then add (Button (b, down))
       end
       else if is Sdl.Event.mouse_motion then
         add (At (Sdl.Event.(get e mouse_motion_x),

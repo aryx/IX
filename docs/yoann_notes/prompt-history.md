@@ -84103,3 +84103,35 @@ The reason: no register at the `write` breakpoint holds `ticks()` yet, so the va
 Claude then looked for the session's description, finding that the worktree lacks the disk image.
 The image is created by the check Makefile's `images` target, which Claude had not yet run.
 Claude did not run anything else, so the breakpoint change is still unverified.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 10:33
+
+**Yoann:**
+
+> Ok, but single click and right click should work as is with the macbook trackpad no? (I use two finger click to emulate right click usually)
+
+**Claude (summary):**
+
+Claude recommended mapping Option-click to the middle button and Command-click to the right button.
+Claude noted that the trackpad has no middle click, so tiny-machine-window cannot run phrases yet.
+Claude estimated the SDL host change at about 5 lines in TinyMachineSDL.ml, which make loc does not count.
+Claude said the same mapping would also fix the missing middle click in t-IX's windows.
+Claude also committed the make run flush fix and micro/host.sh, with steps 2 and 3 still pending.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 10:34
+
+**Yoann:**
+
+> ok so I can close?
+
+**Claude (summary):**
+
+Claude said the session could be closed, since everything is pushed and nothing is left uncommitted locally.
+Claude noted that CI had not yet confirmed the fixes, with two runs still in progress.
+Claude named the two runs, "micro: make run, u-IX in a window" and "debug.events: ping stopped at dial".
+Claude expected both to pass, with test-long green through `make check` covering all of today's fixes.
+Claude advised pasting the name of any failing job into a new session, since test-long lists all failures at the end.

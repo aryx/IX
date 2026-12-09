@@ -27,7 +27,9 @@
 type event =
   | Quit
   | At of int * int (* in the frame's pixels *)
-  | Button of int * bool (* 1 left, 2 middle, 4 right, as in Plan 9 *)
+  | Button of int * bool
+      (* 1 left, 2 middle, 4 right, as in Plan 9; and as in plan9port,
+       * a left click is the middle with Option, the right with Command *)
   | Key of int * bool (* the USB HID usage, also SDL's scancode *)
   | Wheel of int (* a step, negative going up *)
 

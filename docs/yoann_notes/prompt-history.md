@@ -84079,3 +84079,27 @@ Claude then began checking whether the two failures came from the Mac's make 3.8
 **Yoann:**
 
 > make run seems to take a long time, is it normal?
+
+------------------------------------------------------------------------
+
+## 2026-12-09 10:30
+
+**Yoann:**
+
+> how is the UI working? I try to click on right click but nothing happens
+
+------------------------------------------------------------------------
+
+## 2026-12-09 10:26
+
+**Yoann:**
+
+> let's do 1
+
+**Claude (summary):**
+
+Claude recommended breaking on `dial` instead of `write` in `debug.events`, since ping calls `dial` before reading the clock.
+The reason: no register at the `write` breakpoint holds `ticks()` yet, so the value can't be inspected there.
+Claude then looked for the session's description, finding that the worktree lacks the disk image.
+The image is created by the check Makefile's `images` target, which Claude had not yet run.
+Claude did not run anything else, so the breakpoint change is still unverified.

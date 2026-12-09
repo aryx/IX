@@ -178,7 +178,10 @@ let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
   | 0, 1 ->
       print_char (Char.chr (a land 0xff));
       0
-  | 0, 2 -> (try Char.code (input_char stdin) with End_of_file -> -1)
+  | 0, 2 ->
+      (* what was printed shown before the read waits: a prompt *)
+      flush stdout;
+      (try Char.code (input_char stdin) with End_of_file -> -1)
   | 1, 0 -> m.hp
   | 1, 1 -> m.hl
   | 1, 2 -> m.limit

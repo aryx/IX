@@ -13,5 +13,8 @@ document model; the commands act on the last selection.
 `Edit.open_ env "micro/ui/Texts.mli"`
 `Edit.open_ env "micro/ui/Viewers.mli"`
 `Edit.open_ env "micro/ui/Edit.mli"`
+A file whose name ends in *.ml* or *.mli* is shown in OCaml's
+colours, its keywords, comments, strings and capitalized names:
+`Edit.open_ env "micro/ui/Syntax.ml"`
 
 `Edit.open_ env "micro/ui/Help.md"`

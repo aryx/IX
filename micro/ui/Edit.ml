@@ -7,7 +7,8 @@
 let open_ (env : Cap.t) (file : string) : unit =
   let s = try Files.read env.disk file with Not_found -> "" in
   let t = if Doc.is_doc file then Doc.read s else Texts.create s in
-  ignore (Viewers.open_ file t 0)
+  let v = Viewers.open_ file t 0 in
+  v.body.ocaml <- Syntax.is_ocaml file
 
 let look (l : Texts.look) : unit =
   match !Frames.selection with

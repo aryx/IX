@@ -54,7 +54,7 @@ so given; few are ported.
 | troff, office | one document model | `ui/Doc`; a program for each use of text |
 | calc | the calculator | `apps/Calc` |
 | tetris | a snake | `apps/Snake` |
-| vcs | to decide | |
+| vcs | snapshots of the disk's files, the unchanged kept once | `apps/Vcs`; hashes, branches, merges, diffs of lines |
 | paint | nothing yet | |
 | play, orrery | nothing: no sound device; no float | |
 | db, www, get, put, httpd, ping | nothing | a browser; the network |

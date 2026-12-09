@@ -11,6 +11,7 @@ type t = {
   mutable caret : int;  (* -1: none *)
   mutable sel : int * int;  (* from, to; empty when from = to *)
   paper : int;
+  mutable ocaml : bool;  (* highlighted as OCaml (Syntax) *)
 }
 
 val create : Texts.t -> int -> t

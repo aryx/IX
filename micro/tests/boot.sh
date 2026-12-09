@@ -7,7 +7,8 @@
 # main. On micro-machine with an empty disk, it makes the file system
 # and writes to it the files that come on the console: the library,
 # the files of the kernel that programs use, programs of the corpus,
-# boot/Notes.ml, apps/Utils.ml, boot/Shell.ml, and init, which lists
+# boot/Notes.ml, apps/Utils.ml, boot/Shell.ml, apps/Vcs.ml,
+# boot/Versions.ml, and init, which lists
 # them. Then it loads what init lists, each module compiled, linked and
 # run as it comes. A second run, with nothing on the console, boots
 # from the disk alone; Notes shows the file it wrote in the first one
@@ -40,10 +41,12 @@ done
 echo micro/tests/boot/Notes.ml >> $W/files
 echo micro/apps/Utils.ml >> $W/files
 echo micro/tests/boot/Shell.ml >> $W/files
+echo micro/apps/Vcs.ml >> $W/files
+echo micro/tests/boot/Versions.ml >> $W/files
 { files $(cat $W/files); list init $(cat $W/files); echo; } > $W/input
 check() { # the run's number, the console's input
   cat $W/expected micro/tests/boot/Notes.out$1 micro/tests/boot/Shell.out \
-    > $W/expected$1
+    micro/tests/boot/Versions.out$1 > $W/expected$1
   timeout 600 $MM -m 64 -d $W/disk $W/boot.img < $2 > $W/got$1 2>&1 || true
   if ! cmp -s $W/expected$1 $W/got$1; then
     echo "FAIL  the boot's run $1"; diff $W/expected$1 $W/got$1 | head -20

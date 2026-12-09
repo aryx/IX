@@ -69,7 +69,9 @@ a calculator and a game in viewers (`apps/`,
 document model: every text has looks, a page is stored as Markdown
 (`ui/Doc`, `ui/Help.md`, `tests/screen/doc/screen.png`) and holds
 elements, a calculator in a page; the help has a page per layer with
-its commands to click (`docs/pages/`, `tests/pages.sh`). The plan,
+its commands to click (`docs/pages/`, `tests/pages.sh`); an OCaml
+file is shown in colours (`ui/Syntax`); the disk's files are kept by
+snapshots (`apps/Vcs`, `tests/boot/Versions.ml`). The plan,
 with the budget per part,
 the stages and the author's decisions, is
 [`docs/plans/plan_micro_ix.md`](docs/plans/plan_micro_ix.md).

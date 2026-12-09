@@ -11,13 +11,14 @@ type t = {
   mutable caret : int;
   mutable sel : int * int;
   paper : int;
+  mutable ocaml : bool;  (* highlighted as OCaml (Syntax) *)
 }
 
 let margin : int = 4
 
 let create (text : Texts.t) (paper : int) : t =
   { text; rect = { left = 0; top = 0; right = 0; bottom = 0 }; org = 0;
-    caret = -1; sel = (0, 0); paper }
+    caret = -1; sel = (0, 0); paper; ocaml = false }
 
 let selection : t option ref = ref None
 
@@ -58,18 +59,31 @@ let ink (l : Texts.look) : int =
   | Texts.Code -> Graphics.rgb 0 96 0
   | _ -> Graphics.black
 
-(* The character i at x y, in its look. *)
+(* A class of Syntax's: its colour, and whether it is strong. *)
+let syntax (k : char) : int * bool =
+  match k with
+  | 'k' -> (Graphics.rgb 0 0 160, true)
+  | 'c' -> (Graphics.rgb 0 112 0, false)
+  | 's' -> (Graphics.rgb 160 64 0, false)
+  | 'u' -> (Graphics.rgb 128 0 128, false)
+  | _ -> (Graphics.black, false)
+
+(* The character i at x y, in its look, or in its class k of Syntax's
+ * when the frame is OCaml's. *)
 let glyph (b : Graphics.bitmap) (font : Font.t) (f : t) (i : int) (x : int)
-    (y : int) : unit =
+    (y : int) (k : char) : unit =
   let r = f.rect in
   let l = Texts.look f.text i in
   let c = String.make 1 (Texts.get f.text i) in
   let cell : Graphics.rect =
     { left = x; top = y; right = x + Font.width; bottom = y + Font.height }
   in
-  Graphics.draw b r (Color (ink l)) (Text (font, x, y, c));
-  if l = Texts.Strong || l = Texts.Heading then
-    Graphics.draw b r (Color (ink l)) (Text (font, x + 1, y, c));
+  let color, strong =
+    if f.ocaml then syntax k
+    else (ink l, l = Texts.Strong || l = Texts.Heading)
+  in
+  Graphics.draw b r (Color color) (Text (font, x, y, c));
+  if strong then Graphics.draw b r (Color color) (Text (font, x + 1, y, c));
   if l = Texts.Heading then
     Graphics.draw b r (Color (ink l))
       (Box { cell with top = y + Font.height - 1 })
@@ -79,6 +93,7 @@ let draw (b : Graphics.bitmap) (font : Font.t) (f : t) : unit =
   Graphics.draw b r (Color f.paper) (Box r);
   let a, z = f.sel in
   let n = Texts.length f.text in
+  let classes = if f.ocaml then Syntax.classes (Texts.sub f.text 0 n) else "" in
   layout f (fun i x y ->
       let w, h = size f i in
       let cell : Graphics.rect =
@@ -87,7 +102,8 @@ let draw (b : Graphics.bitmap) (font : Font.t) (f : t) : unit =
       (match Texts.element f.text i with
        | Some e -> e.paint b font cell
        | None ->
-           if i < n && Texts.get f.text i <> '\n' then glyph b font f i x y);
+           if i < n && Texts.get f.text i <> '\n' then
+             glyph b font f i x y (if f.ocaml then classes.[i] else ' '));
       if i >= a && i < z then Graphics.draw b r Invert (Box cell);
       if i = f.caret then
         Graphics.draw b r Invert

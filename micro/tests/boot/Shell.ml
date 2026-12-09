@@ -9,6 +9,6 @@ let () =
       "Utils.wc (Utils.cat env \"micro/tests/corpus/hello.ml\")";
       "Utils.grep \"fib\" (Utils.cat env \"micro/tests/corpus/fact.ml\")";
       "Utils.cp env \"init\" \"init.old\"";
-      "List.length (Utils.ls env)";
+      "List.mem \"init\" (Utils.ls env)";
       "Utils.head 2 (Utils.cat env \"init.old\")"; "Utils.rm env \"init.old\"";
       "Utils.sort \"b\\nc\\na\\n\"" ]

@@ -507,12 +507,16 @@ program" in `../layers.md`, steps 1 and 2 of the document model
 (`Texts.look`, `Frames.selection`, `Edit.look`, `ui/Doc`,
 `ui/Help.md`), step 3, elements (`Texts.element`, `Edit.insert`,
 `Calc.element`), and step 4, the help's pages (`docs/pages/`,
-`tests/pages.sh`): the document model is done.
+`tests/pages.sh`): the document model is done. Then OCaml's
+highlighting in the editor (`ui/Syntax`, 89 lines with Frames' part,
+the classes scanned at each draw, about 25 ms for 5 KB) and the VCS
+as snapshots (`apps/Vcs`, 117 lines; the author's choice of the three
+forms, 2026-12-09): u-IX at 6,464, the interface at 977 of 1,000, the
+applications at 443 of 1,700.
 
 **Next, in order:**
-1. The VCS: proposed forms are snapshots (~100 lines), content-
-   addressed like a tiny git (~180, the one proposed), or that plus
-   a line diff (~250). The author has not chosen.
+1. The end of stage 7: the candidate cuts decided with the whole
+   system's count (decision 10); the interface has 23 lines left.
 2. Not to start unless asked: `plan_classic_machine.md`.
 
 **How to test** (from the repo's top):

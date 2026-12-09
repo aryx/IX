@@ -3,6 +3,7 @@
 # 2026-12-07: never set, a mutable field read and never set by live code (dead.dl's never_set): 19, read by grep, none set elsewhere but by tests or dead setters
 # 2026-12-07: constructors by their type: never matched, built and never told apart by a pattern or a comparison (23); never built, a constant one matched (15). Read: Dbmfile.expected, Page.align, Usbhost.result, ocamlyacc's tokens the lexer never makes real; TinyLibMachine.place (tiny-lk reads it in the object file) and Pcode.vtype (mini-turbopascal) another program's
 # 2026-12-07: never raised, an exception caught or declared that nothing live raises (17). Read: Sys_error's handlers (ed, dc, bc, Stats) real, mini-ml's runtime never raises it (docs/plans/bugs/ix.md); Parser.Error mini-yacc's parsers declare as menhir's and never raise (Parsing.Parse_error), caught for dune's build
+# 2026-12-09: 3 new, hidden until now behind test-long's earlier failures. Js_eval.t.budget and seconds are set by set_budget and set_seconds, which Browser_script calls at a page's start, the same case as Script_types.t.measure's line; Kphys.set32 lost its users to Kpage.set32 in bc8f0062f (C3), left to the mini-9pi caps work
 _mk/7/database/Parser.ml:122: never built: Parser.token.BYTE, matched in Parser.__number
 _mk/7/database/Parser.ml:122: never built: Parser.token.CONSTRAINT, matched in Parser.__number
 _mk/7/database/Parser.ml:122: never built: Parser.token.CROSS, matched in Parser.__number
@@ -214,6 +215,8 @@ browsers/html/Html_lexer.ml:270: dead: Html_lexer.to_string, nothing names it
 browsers/html/Line_mode.ml:176: dead field: Line_mode.t.lines stored in Line_mode.render, nothing live reads it
 browsers/html/Line_mode.ml:176: dead field: Line_mode.t.links stored in Line_mode.render, nothing live reads it
 browsers/javascript/eval/Js_eval.ml: dead global: Js_eval.items, nothing live names it
+browsers/javascript/eval/Js_eval.ml:1032: never set: Js_eval.t.budget, mutable, built in Js_eval.create_with, nothing live sets it
+browsers/javascript/eval/Js_eval.ml:1032: never set: Js_eval.t.seconds, mutable, built in Js_eval.create_with, nothing live sets it
 browsers/javascript/eval/Js_eval.ml:1099: dead: Js_eval.create, nothing names it
 browsers/javascript/eval/Js_eval.ml:1168: dead: Js_eval.page_program, in init but no call goes through the pointer
 browsers/javascript/eval/Js_eval.ml:1171: dead: Js_eval.eval_page, nothing names it
@@ -362,6 +365,7 @@ kernels/9pi/files/P9_wire.ml:25: never built: Flush.0, matched in P9_wire.encode
 kernels/9pi/lib_graphics/lib_memdraw/Memchan.ml:12: dead field: Memchan.t.cmap stored in Memchan.make, nothing live reads it
 kernels/9pi/lib_graphics/lib_memdraw/Memfont.ml:16: dead field: Memfont.t.ascent stored in Memfont.default, nothing live reads it
 kernels/9pi/lib_graphics/ocaml/Kdraw.ml:10: dead: Kdraw:fun at line 10, nothing names it
+kernels/9pi/memory/Kphys.ml:60: dead: Kphys.set32, nothing names it
 kernels/9pi/network/ip/Ip.ml: never set: Ip.ifc.mtu, mutable, built in init, nothing live sets it
 kernels/9pi/network/ip/Ip.ml:206: dead field: Ip.conv.proto stored in Ip.newconv, nothing live reads it
 kernels/9pi/processes/Kproc.ml:11: never matched: Types.procctl.Pc_none, built in Kproc.start, no pattern tells it apart

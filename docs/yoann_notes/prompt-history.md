@@ -83893,3 +83893,40 @@ Claude added a u-ix column to the docs/loc.md table, placed after t-ix and befor
 Claude checked that all 21 rows share the same 8 cells, so the new column slots in cleanly.
 Claude updated the -l line to end with u-ix, using the new hash after another session's commit.
 Claude also revised the prose and plan sentences on u-IX counting, then began make test before committing.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 09:41
+
+**Yoann:**
+
+> make test is now passing locally?
+
+**Claude (summary):**
+
+Claude confirmed that make test passes locally, with 184 jobs and 0 failures on HEAD.
+Claude reported that make check still fails in the check-mix target on the Mac.
+Claude traced that failure to a known name clash between squeak/host.c and Host.ml.
+Claude pointed out that the Mac's case-insensitive disk makes those two file names collide.
+Claude did not run make self-quick, since its edits touched only tests and test Makefiles.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 09:47
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude said it would run `make test` on the docs-only change, then commit only its own edits.
+Yoann's reply focuses on that commit step, so the summary centers on it. Claude's answer is a single line, so there is little else to summarize.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 09:55
+
+**Yoann:**
+
+> let's add a micro/README with a few targets like make, make loc, make test, make check that are just for micro

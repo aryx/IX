@@ -164,18 +164,22 @@ toplevel definition annotated, compiled by OCaml and by tiny-ml:
 - a disk driver with a cache of sectors, behind a capability;
 - a command that opens a text in a viewer, typed at the toplevel.
 
-The code is in `micro/trial/`. What it found is below.
+The code was in `micro/trial/`. What it found is below. It was
+removed on 2026-12-09, after commit `c0d716d07`, which still has it:
+by then `micro/kernel/` and `micro/ui/` had grown from it, with a
+copying collector in place of its mark-and-sweep, and its checks
+tested code that u-IX no longer ran.
 
 ## 8. What the trial found (2026-12-08)
 
-The code is in `micro/trial/`, 804 lines with the stand-ins and the
+The code was in `micro/trial/`, 804 lines with the stand-ins and the
 test: Heap (the collector, 190 lines and its 59-line `.mli`), Disk
 (the driver, 78 and 30), Edit (the commands, 26 and 21), Mem and
 Device as the host plays them, and small stand-ins for Files, Texts
-and Viewers. `dune test micro` runs Trial_test's 14 checks on the host;
-`micro/trial/tiny_ml_check.sh` compiles the same files by tiny-ml and
-runs the checks under tiny-cpu, a 32-bit machine with 31-bit ints. All
-14 pass under both.
+and Viewers. `dune test micro` ran Trial_test's 14 checks on the host;
+`micro/trial/tiny_ml_check.sh` compiled the same files by tiny-ml and
+ran the checks under tiny-cpu, a 32-bit machine with 31-bit ints. All
+14 passed under both.
 
 **Neither risk reopens the choice of language.**
 

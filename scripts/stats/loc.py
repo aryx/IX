@@ -529,8 +529,6 @@ APART = [
      lambda dirs, path: path.startswith("games/")),
     ("tiny/'s apps and games", "TinyOffice, TinyPlay, TinyAppCalculator, TinyAppTemperature, TinyAppTetris, TinyAppOrrery: apps/'s twins",
      lambda dirs, path: path.startswith(("tiny/TinyOffice", "tiny/TinyPlay.", "tiny/TinyApp"))),
-    ("micro/trial/", "stage 1's trial of u-ML (micro/README.md): the first kernel and viewers, before the ones of micro/kernel/ and micro/ui/",
-     lambda dirs, path: path.startswith("micro/trial/")),
     ("examples/, lib_gui/examples/", "the small programs to try on mini-9pi, in C and ML; the playground's examples: the 7GUIs, two worlds (plan_gui.md)",
      lambda dirs, path: path.startswith(("examples/", "lib_gui/examples/"))),
     # (the author, 2026-10-09, of t-ix's 17,880 lines, 5,302 of them
@@ -781,11 +779,11 @@ def readme_tables():
 FIELDS = ["files", "ocaml", "c", "asm", "code", "comment", "blank", "lines"]
 # the lines first, right beside the name they count, the rest after it
 REST = [f for f in FIELDS if f != "lines"]
-# 80 columns: the lines (7), 2 spaces, the name, then each cell a
-# space wider than its title or its numbers ("48,813"), whichever is
-# the longer
+# 83 columns: the lines (7), 2 spaces, the name, then each cell a
+# space wider than its title or its numbers ("161,374", m-ix's ocaml),
+# whichever is the longer
 WIDTH = 25  # of the name column: "  tiny/TinyBuildSystem.ml" with -v
-CELL = {"files": 5, "ocaml": 7, "c": 7, "asm": 6, "code": 7,
+CELL = {"files": 6, "ocaml": 8, "c": 7, "asm": 6, "code": 8,
         "comment": 7, "blank": 7}
 TITLE = {"comment": "comm."}
 # a file's language, and its kind for the last table

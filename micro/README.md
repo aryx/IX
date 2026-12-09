@@ -50,7 +50,7 @@ the work adds to it what it taught.
 ## Status
 
 Stages 1 to 3 done (2026-12-08): the language (`docs/language.md`,
-its trial in `trial/`, its corpus in `tests/corpus/`), the machine
+its trial in `docs/notes/notes_language_choice.md`, its corpus in `tests/corpus/`), the machine
 (`machine/`, `docs/machine.md`), and the compiler (`compiler/`, its
 library in `lib/`). The compiler's size, 46% over its budget, was
 accepted. Stage 4 is under way: micro-ml compiles itself on the

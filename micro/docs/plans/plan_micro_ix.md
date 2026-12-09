@@ -32,7 +32,8 @@ so that whoever reads t-IX reads u-IX.
 **Status: stages 1 to 3 done, 4 to 6 under way, 7 started**
 (2026-12-09; to take the work up again, "Resuming the work" below). The author's decisions are in "Decisions" at the end.
 `micro/README.md` and `micro/docs/layers.md` are written. Stage 1's
-trial is done (`micro/trial/`): it does not reopen the language, and
+trial is done (`micro/trial/`, removed on 2026-12-09 once
+`micro/kernel/` and `micro/ui/` had replaced it): it does not reopen the language, and
 its findings for stages 2 to 4 are in
 `micro/docs/notes/notes_language_choice.md`, section 8. The grammar
 is `micro/docs/language.md`, the corpus `micro/tests/corpus/`. Stage 2

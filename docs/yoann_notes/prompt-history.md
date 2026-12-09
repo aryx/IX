@@ -83775,3 +83775,43 @@ Claude moved `micro/trial/` (stage 1 prototype) into its own separate section so
 The duplicate lines in the output were traced to overlapping `sed` ranges in Claude's own check, not to the script.
 Claude updated the top comment in the script and the Makefile comment to describe the new grouping and totals.
 Claude left the other modified files alone, since they belong to another session.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 08:55
+
+**Yoann:**
+
+> let's commit. also can we remove micro/trial/ now? Does it still serve a purpose given lots of the files in the trial/ seems to have taken shape now under micro/
+
+------------------------------------------------------------------------
+
+## 2026-12-09 09:02
+
+**Yoann:**
+
+> also since we now list the libs after the programs in make loc, we should be consistent and do it also for tiny/ and micro/ and put those TinyLibXx after the Tiny progs?
+
+------------------------------------------------------------------------
+
+## 2026-12-09 09:03
+
+**Yoann:**
+
+> also I dunno what is the current order of the listed programs; looks like toolchain then machine then kernel then tools, etc. maybe we could be consistent here too
+
+------------------------------------------------------------------------
+
+## 2026-12-09 09:03
+
+**Yoann:**
+
+> maybe take the same order than the list of books on the principia website
+
+------------------------------------------------------------------------
+
+## 2026-12-09 09:04
+
+**Yoann:**
+
+> but let's commit first the make loc fix

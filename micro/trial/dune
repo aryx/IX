@@ -1,6 +1,0 @@
-; Stage 1's trial (micro/docs/notes/notes_language_choice.md): the
-; collector, the disk's driver and the editor's commands in u-ML, built
-; by OCaml on the host and checked by Trial_test (dune test micro). Mem,
-; Device and the stand-ins Files, Texts, Viewers are the host's.
-(test
- (name Trial_test))

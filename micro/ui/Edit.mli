@@ -1,5 +1,5 @@
-(* The editor's commands, as one clicks them in any text (the trial's
- * Edit): a command takes the capabilities first, env, which the
+(* The editor's commands, as one clicks them in any text: a command
+ * takes the capabilities first, env, which the
  * toplevel binds (Toplevel.mli). It prints nothing; it returns a
  * value, which the toplevel prints with its type in the log.
  *

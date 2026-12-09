@@ -28,8 +28,6 @@ type filter = < Cap.open_in; Cap.stdin; Cap.stdout; Cap.stderr >
 
 type status = [%mli]
 
-(* Raised by a utility given arguments it does not take. The driver then
- * prints the utility's usage. *)
 exception Usage
 
 (*****************************************************************************)
@@ -60,9 +58,6 @@ let quote (name : string) : string =
   then name
   else "'" ^ String.concat "''" (String.split_on_char '\'' name) ^ "'"
 
-(* [options letters args] returns the letters of the options in front of
- * args, each of which must be one of letters, and the arguments after
- * them. "--" ends the options, and "-" alone is an argument. *)
 let options (letters : string) (args : string list) : char list * string list =
   let rec go acc args =
     match args with
@@ -110,11 +105,8 @@ let lines (c : Chan.i) (f : string -> bool -> unit) : unit =
  * message. *)
 let named name g = try g () with Failure m -> failwith (name ^ ": " ^ m)
 
-(* [each_input caps tool files f] calls f on each file's channel, or on
- * the standard input's when no file is named. A file that fails is
- * reported as "name: reason" (an open's failure already names its
- * file), and the status is then 1. A channel says where it reads, by
- * name_of(). *)
+(* A failure is reported as "name: reason" (an open's failure already
+ * names its file). *)
 let each_input caps tool (files : Fpath.t list) (f : Chan.i -> unit)
     : status =
   let one status run =
@@ -168,9 +160,7 @@ let wc (caps : < filter; .. >) args =
       List.filter (fun (letter, _) -> List.mem letter asked)
         [ 'l', c.lines; 'w', c.words; 'c', c.bytes ] in
     let columns = List.map (fun (_, n) -> Printf.sprintf "%7d" n) columns in
-    print caps
-      (String.concat " " (columns @ Option.to_list name)
-       ^ "\n") in
+    print caps (String.concat " " (columns @ Option.to_list name) ^ "\n") in
   let total = counts () and files_counted = ref 0 in
   let status =
     each_input caps "wc" (paths_of files) (fun chan ->
@@ -192,27 +182,15 @@ let wc (caps : < filter; .. >) args =
  * (+n). tail is the one filter that reads all its input first: until
  * the end, it cannot know which lines are the last. *)
 let lines_of from_end n s =
-  let len = String.length s in
-  let start =
-    if from_end then begin
-      (* Goes back from the end over n newlines, not counting the one
-       * that ends the text. *)
-      let rec back i k =
-        if i < 0 then 0
-        else if s.[i] = '\n' then
-          (if k = n then i + 1 else back (i - 1) (k + 1))
-        else back (i - 1) k in
-      if n = 0 then len
-      else back (if len > 0 && s.[len - 1] = '\n' then len - 2 else len - 1) 1
-    end
-    else begin
-      let rec skip i k =
-        if k <= 1 || i >= len then i
-        else if s.[i] = '\n' then skip (i + 1) (k - 1)
-        else skip (i + 1) k in
-      skip 0 n
-    end in
-  String.sub s start (len - start)
+  (* The newline that ends the text starts no line. *)
+  let nl = s <> "" && s.[String.length s - 1] = '\n' in
+  let all =
+    String.split_on_char '\n'
+      (if nl then String.sub s 0 (String.length s - 1) else s) in
+  let skip = if from_end then List.length all - n else n - 1 in
+  match List.filteri (fun i _ -> i >= skip) all with
+  | [] -> ""
+  | kept -> String.concat "\n" kept ^ (if nl then "\n" else "")
 
 let tail (caps : < filter; .. >) args =
   let from_end, n, files =
@@ -536,18 +514,11 @@ let mkdir (caps : < Cap.stderr; Cap.readdir; Cap.open_out; .. >) args =
   if dirs = [] then raise Usage;
   each_path caps "mkdir" (paths_of dirs) (fun dir ->
     if List.mem 'p' flags then begin
-      (* It makes each part of the path up to a slash, then the whole. *)
-      let dir = !!dir in
-      let rec make i =
-        if i <= String.length dir then begin
-          if i = String.length dir || dir.[i] = '/' then begin
-            let d = String.sub dir 0 i in
-            if not (TSys.is_directory caps (path d)) then
-              TSys.mkdir caps (path d)
-          end;
-          make (i + 1)
-        end in
-      make 1
+      (* It makes the directory above first, up to one that is there. *)
+      let rec make d =
+        if Filename.dirname d <> d && not (TSys.is_directory caps (path d))
+        then begin make (Filename.dirname d); TSys.mkdir caps (path d) end in
+      make !!dir
     end
     else TSys.mkdir caps dir)
 
@@ -745,6 +716,8 @@ let date (caps : < Cap.stdout; Cap.clock; .. >) args =
   end;
   0
 
+let number s = match int_of_string_opt s with Some n -> n | None -> raise Usage
+
 (* test: a question about files, strings or numbers, answered by the
  * status alone. Its arguments are an expression, read by recursive
  * descent, -o binding less than -a, which binds less than !:
@@ -761,21 +734,20 @@ let test (caps : < Cap.open_in; .. >) args =
   let rest = ref args in
   let peek () = match !rest with a :: _ -> Some a | [] -> None in
   let next () = match !rest with a :: l -> rest := l; a | [] -> raise Usage in
-  let file f : TSys.stat option =
-    try Some (TSys.stat caps (path f)) with Failure _ -> None in
-  let number s =
-    match int_of_string_opt s with Some n -> n | None -> raise Usage in
+  (* whether the file is there and p of its stat is true *)
+  let file (p : TSys.stat -> bool) f =
+    try p (TSys.stat caps (path f)) with Failure _ -> false in
+  let comparison op =
+    List.assoc_opt op [ "-eq", ( = ); "-ne", ( <> ); "-gt", ( > );
+                        "-lt", ( < ); "-ge", ( >= ); "-le", ( <= ) ] in
+  (* (q is parsed even when p decides, so that the words are read) *)
   let rec either () =
     let p = both () in
-    if peek () = Some "-o" then begin
-      ignore (next ()); let q = either () in p || q
-    end
+    if peek () = Some "-o" then (ignore (next ()); let q = either () in p || q)
     else p
   and both () =
     let p = negation () in
-    if peek () = Some "-a" then begin
-      ignore (next ()); let q = both () in p && q
-    end
+    if peek () = Some "-a" then (ignore (next ()); let q = both () in p && q)
     else p
   and negation () =
     if peek () = Some "!" then begin ignore (next ()); not (negation ()) end
@@ -783,31 +755,20 @@ let test (caps : < Cap.open_in; .. >) args =
   and primary () =
     match next () with
     | "(" -> let p = either () in if next () <> ")" then raise Usage; p
-    | "-e" -> file (next ()) <> None
-    | "-f" ->
-        (match file (next ()) with
-         | Some st -> not st.st_dir
-         | None -> false)
-    | "-d" ->
-        (match file (next ()) with Some st -> st.st_dir | None -> false)
-    | "-s" ->
-        (match file (next ()) with Some st -> st.st_size > 0 | None -> false)
+    | "-e" -> file (fun _ -> true) (next ())
+    | "-f" -> file (fun st -> not st.st_dir) (next ())
+    | "-d" -> file (fun st -> st.st_dir) (next ())
+    | "-s" -> file (fun st -> st.st_size > 0) (next ())
     | "-n" -> next () <> ""
     | "-z" -> next () = ""
     | a -> begin
         match peek () with
         | Some "=" -> ignore (next ()); a = next ()
         | Some "!=" -> ignore (next ()); a <> next ()
-        | Some op
-          when List.mem op [ "-eq"; "-ne"; "-gt"; "-lt"; "-ge"; "-le" ] ->
+        | Some [%view comparison (Some cmp)] ->
             ignore (next ());
             let m = number a and n = number (next ()) in
-            if op = "-eq" then m = n
-            else if op = "-ne" then m <> n
-            else if op = "-gt" then m > n
-            else if op = "-lt" then m < n
-            else if op = "-ge" then m >= n
-            else m <= n
+            cmp m n
         | _ -> a <> ""
       end in
   if args = [] then 1
@@ -830,11 +791,8 @@ let echo (caps : < Cap.stdout; .. >) args =
   0
 
 let seq (caps : < Cap.stdout; .. >) args =
-  let numbers =
-    List.map (fun a ->
-      match int_of_string_opt a with Some n -> n | None -> raise Usage) args in
   let first, step, last =
-    match numbers with
+    match List.map number args with
     | [ l ] -> 1, 1, l
     | [ f; l ] -> f, 1, l
     | [ f; s; l ] -> f, s, l
@@ -909,8 +867,7 @@ let cmp (caps : < Cap.stdout; Cap.stderr; Cap.open_in; .. >) args =
           match r with
           | Same_bytes -> 0
           | Differ_at i ->
-              say (!!f1 ^ " " ^ !!f2 ^ " differ: char "
-                   ^ string_of_int (i + 1));
+              say (Printf.sprintf "%s %s differ: char %d" !!f1 !!f2 (i + 1));
               1
           | Ends_first (f, n) ->
               say ("EOF on " ^ f ^ " after " ^ string_of_int n ^ " bytes"); 1

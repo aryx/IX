@@ -36,7 +36,6 @@ let usage =
   ^ "  |switch b|merge b|ops|undo|clone src dst|pull src|push dst\n"
   ^ "  |show path"
 
-
 (*****************************************************************************)
 (* Object types *)
 (*****************************************************************************)
@@ -119,19 +118,9 @@ let encode = function
 
 (* The "key value" lines of s up to a blank line, and the rest of s. *)
 let headers s =
-  let rec go pos acc =
-    match String.index_from_opt s pos '\n' with
-    | Some i when i = pos ->
-        List.rev acc, String.sub s (i + 1) (String.length s - i - 1)
-    | Some i -> let l = String.sub s pos (i - pos) in go (i + 1) (l :: acc)
-    | None ->
-        List.rev
-          (if pos < String.length s then
-             String.sub s pos (String.length s - pos) :: acc
-           else acc),
-        "" in
-  let lines, rest = go 0 [] in
-  List.map (function [%s k ^ " " ^ v] -> k, v | l -> l, "") lines, rest
+  let lines, rest = match s with [%s h ^ "\n\n" ^ r] -> h, r | _ -> s, "" in
+  List.map (function [%s k ^ " " ^ v] -> k, v | l -> l, "")
+    (String.split_on_char '\n' lines), rest
 
 let decode s =
   let kind, body =
@@ -189,11 +178,7 @@ let decode s =
  * compressed: Zlib would be 300 lines more for tiny-ml to compile and
  * tiny-kernel to load. *)
 
-(* The capabilities a command needs. A repository keeps them to access
- * its files, and output is printed with them. *)
-type caps =
-  < Cap.open_in; Cap.open_out; Cap.stdout; Cap.env; Cap.cwd; Cap.readdir;
-    Cap.clock >
+type caps = [%mli]
 
 type repo = {
   caps : caps;
@@ -212,14 +197,11 @@ type repo = {
 let dir r = r.root / ".tvcs"
 let path r f = dir r / f
 
-let read_file = TSys.read_file
-let write_file = TSys.write_file
-
 let load (caps : < caps; .. >) (root : Fpath.t) : repo =
   let r =
     { caps = (caps :> caps); root; index = Hashtbl.create 1024; fresh = [] }
   in
-  let s = try read_file caps (path r "objects") with Failure _ -> "" in
+  let s = try TSys.read_file caps (path r "objects") with Failure _ -> "" in
   let rec go pos =
     if pos < String.length s then
       let nl = String.index_from s pos '\n' in
@@ -230,8 +212,6 @@ let load (caps : < caps; .. >) (root : Fpath.t) : repo =
       | _ -> error "corrupt store" in
   go 0;
   r
-
-let hash_of s = Sha1.string s
 
 let get (r : repo) (h : hash) : obj =
   match Hashtbl.find_opt r.index h with
@@ -245,7 +225,7 @@ let add (r : repo) (h : hash) (s : string) : unit =
 
 let put (r : repo) (o : obj) : hash =
   let s = encode o in
-  let h = hash_of s in
+  let h = Sha1.string s in
   if not (Hashtbl.mem r.index h) then add r h s;
   h
 
@@ -267,15 +247,14 @@ let save r (o : op) : unit =
       Out_channel.output_string c.oc
         (r.fresh |> List.rev |> List.map (fun (h, z) ->
            hex h ^ " " ^ string_of_int (String.length z) ^ "\n" ^ z)
-           |> String.concat ""))
-    ;
+           |> String.concat ""));
   r.fresh <- [];
   let tmp = path r "head.tmp" in
-  write_file r.caps tmp (hex h ^ "\n");
+  TSys.write_file r.caps tmp (hex h ^ "\n");
   TSys.rename r.caps tmp (path r "head")
 
 let head (r : repo) : hash =
-  Sha1.of_hex (String.trim (read_file r.caps (path r "head")))
+  Sha1.of_hex (String.trim (TSys.read_file r.caps (path r "head")))
 
 let state (r : repo) : op = op_at r (head r)
 
@@ -299,6 +278,8 @@ let record r what branches = record_at r (state r).current what branches
 let tip (r : repo) : hash option =
   let s = state r in List.assoc_opt s.current s.branches
 
+let tree_of_commit r = function Some c -> tree r (commit r c).tree | None -> []
+
 (*****************************************************************************)
 (* The work tree *)
 (*****************************************************************************)
@@ -308,7 +289,7 @@ let ignored caps (root : Fpath.t) : (string -> bool) =
     try
       List.filter (( <> ) "")
         (String.split_on_char '\n'
-           (read_file caps (root / ".tvcsignore")))
+           (TSys.read_file caps (root / ".tvcsignore")))
     with Failure _ -> []
   in
   fun name ->
@@ -320,19 +301,14 @@ let ignored caps (root : Fpath.t) : (string -> bool) =
 (* A conflicted file whose text still has the markers stays a conflict. *)
 let snapshot (r : repo) : hash =
   let ign = ignored r.caps r.root in
-  let old = match tip r with Some c -> Some (commit r c).tree | None -> None in
   let rec go dir (prev : tree) =
     let names = List.sort compare (TSys.readdir r.caps dir) in
-    let es = names |> List.filter_map (fun name ->
+    names |> List.filter_map (fun name ->
       if ign name then None
       else
         let p = dir / name in
-        match
-          (try
-             let (st : TSys.stat) = TSys.stat r.caps p in
-             Some st.st_dir
-           with Failure _ -> None)
-        with
+        let is_dir (st : TSys.stat) = Some st.st_dir in
+        match (try is_dir (TSys.stat r.caps p) with Failure _ -> None) with
         | Some true ->
             let sub =
               match List.assoc_opt name prev with
@@ -343,13 +319,12 @@ let snapshot (r : repo) : hash =
              | [] -> None
              | es -> Some (name, Dir (put r (Tree es))))
         | Some false ->
-            let h = put r (Blob (read_file r.caps p)) in
+            let h = put r (Blob (TSys.read_file r.caps p)) in
             Some (name, match List.assoc_opt name prev with
               | Some (Conflict c) when c.text = h -> Conflict c
               | _ -> if TSys.is_executable r.caps p then Exec h else File h)
         | None -> None) in
-    es in
-  put r (Tree (go r.root (match old with Some t -> tree r t | None -> [])))
+  put r (Tree (go r.root (tree_of_commit r (tip r))))
 
 let checkout r (old : hash option) (nw : hash) : unit =
   let rec rm_rf p =
@@ -361,7 +336,7 @@ let checkout r (old : hash option) (nw : hash) : unit =
    * not read. *)
   let write p h x =
     if TSys.exists r.caps p && TSys.is_directory r.caps p then rm_rf p;
-    write_file r.caps p (blob r h);
+    TSys.write_file r.caps p (blob r h);
     TSys.set_executable r.caps p x in
   let rec go dir (old : tree) (nw : tree) =
     List.iter (fun (name, _) ->
@@ -415,8 +390,6 @@ let rec changes r prefix (a : tree) (b : tree) =
     | x, Some (Dir y) ->
         (if x = None then [] else [ p, x, None ]) @ changes r p [] (tree r y)
     | x, y -> [ p, x, y ]) names
-
-let tree_of_commit r = function Some c -> tree r (commit r c).tree | None -> []
 
 (*****************************************************************************)
 (* Diff and merge *)
@@ -623,11 +596,8 @@ let lca r a b =
     List.iter (fun p ->
       Hashtbl.iter (fun x () -> Hashtbl.replace below x ()) (ancestors r p))
       (commit r h).parents) common;
-  match
-    List.sort compare (List.filter (fun h -> not (Hashtbl.mem below h)) common)
-  with
-  | h :: _ -> Some h
-  | [] -> None
+  let best = List.filter (fun h -> not (Hashtbl.mem below h)) common in
+  List.nth_opt (List.sort compare best) 0
 
 (* Three trees merged entry by entry, and the paths of the conflicts. *)
 let rec merge_trees r base ours theirs prefix =
@@ -657,17 +627,14 @@ let rec merge_trees r base ours theirs prefix =
           let merged, conflict =
             merge3 (text_of r b) (text_of r o) (text_of r t)
           in
-          let exec =
-            (match o with Some (Exec _) -> true | _ -> false)
-            || (match t with Some (Exec _) -> true | _ -> false)
-          in
+          let exec = function Some (Exec _) -> true | _ -> false in
           let h = put r (Blob merged) in
           if conflict || o = None || t = None then begin
             conflicts := !conflicts @ [ p ];
             Some (name, Conflict { text = h; base = content b;
                                    ours = content o; theirs = content t })
           end
-          else Some (name, if exec then Exec h else File h)) in
+          else Some (name, if exec o || exec t then Exec h else File h)) in
   es, !conflicts
 
 (*****************************************************************************)
@@ -725,11 +692,8 @@ let say r s = TSys.print r.caps s
 
 (* The work tree must be the tip's before a switch, a merge or a pull. *)
 let clean r =
-  let snap = snapshot r in
-  let tipt =
-    match tip r with Some c -> (commit r c).tree | None -> put r (Tree [])
-  in
-  if snap <> tipt then error "uncommitted changes: commit first"
+  if tree r (snapshot r) <> tree_of_commit r (tip r) then
+    error "uncommitted changes: commit first"
 
 (*****************************************************************************)
 (* The commands *)
@@ -985,8 +949,7 @@ let run (caps : < caps; .. >) (args : string list) : unit =
       | "pull", [ src ] -> pull r s src
       | "push", [ dst ] -> push r s dst
       | "show", [ path ] -> show r path
-      | _ ->
-          error usage)
+      | _ -> error usage)
   | [] -> error "usage: tiny-vcs CMD   (-h: how)"
 
 let main (caps : < caps; .. >) (argv : string array) : Exit.t =

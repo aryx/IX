@@ -77,9 +77,7 @@ and redir = fd * mode * word
 and mode = Read | Write | Append
 [@@deriving show { with_path = false }]
 
-(* rc's one kind of value, for a variable, a word, $* and a command's
- * output: a list of strings, never split again *)
-type value = string list
+type value = [%mli]
 
 (* (not Exit: that is the standard library's, and tiny-ml has one space of
  * names) *)
@@ -88,11 +86,8 @@ exception Exits of string
 (* ^C at the prompt: what runs is given up, back to the prompt *)
 exception Interrupted
 
-(* What running a command asks for. The functions that need more say
- * so after it: < caps; Cap.stdin; .. >. *)
-type caps =
-  < Cap.forkew; Cap.chdir; Cap.open_in; Cap.open_out; Cap.pipe;
-    Cap.readdir; Cap.stdout; Cap.stderr; Cap.exit >
+(* (the functions that need more say so after it: < caps; Cap.stdin; .. >) *)
+type caps = [%mli]
 
 (*****************************************************************************)
 (* Lexing *)
@@ -115,6 +110,9 @@ let idchr c =
   || ('0' <= c && c <= '9')
 let while_ lx p =
   while (match peekc lx with Some c -> p c | None -> false) do skipc lx done
+(* whether the character after the current one is c *)
+let then_ lx c =
+  lx.pos + 1 < String.length lx.text && lx.text.[lx.pos + 1] = c
 
 (* lexer entry point *)
 let rec token (lx : lexer) : token =
@@ -124,8 +122,7 @@ let rec token (lx : lexer) : token =
   | None -> EOF
   | Some (' ' | '\t') -> skipc lx; token lx
   | Some '#' -> while_ lx (( <> ) '\n'); token lx
-  | Some '\\'
-    when lx.pos + 1 < String.length lx.text && lx.text.[lx.pos + 1] = '\n' ->
+  | Some '\\' when then_ lx '\n' ->
       lx.pos <- lx.pos + 2; token lx   (* a line continued *)
   | Some '\n' -> op NL
   | Some ';' -> op SEMI | Some '`' -> op BACKQ
@@ -136,9 +133,7 @@ let rec token (lx : lexer) : token =
   | Some '|' -> two '|' PIPE OROR
   | Some '<' -> skipc lx; redir lx 0 Read
   (* 2>file, as in sh: a token that starts with 2> (not rc's >[2]file) *)
-  | Some '2'
-    when lx.pos + 1 < String.length lx.text && lx.text.[lx.pos + 1] = '>' ->
-      lx.pos <- lx.pos + 2; redir lx 2 Write
+  | Some '2' when then_ lx '>' -> lx.pos <- lx.pos + 2; redir lx 2 Write
   | Some '>' ->
       skipc lx;
       if peekc lx = Some '>' then (skipc lx; redir lx 1 Append)
@@ -180,9 +175,7 @@ and word lx : word =
       let var = if count then Count (from start) else Var (from start) in
       var :: more lx
   (* (a ^ before a `{...} ends the word; the parser joins the two) *)
-  | Some '^'
-    when lx.pos + 1 < String.length lx.text && lx.text.[lx.pos + 1] = '`' ->
-      []
+  | Some '^' when then_ lx '`' -> []
   | Some '^' -> skipc lx; more lx
   | _ ->
       let start = lx.pos in
@@ -447,10 +440,6 @@ let join (a : value) (b : value) : value =
   | l, [ y ] -> List.map (fun x -> x ^ y) l
   | l1, l2 when List.length l1 = List.length l2 -> List.map2 ( ^ ) l1 l2
   | _ -> error "mismatched list lengths in concatenation"
-
-(* a value as one string, its words separated by spaces (what rc
- * writes as a $ and a double quote before the name) *)
-let flat (v : value) : string = String.concat " " v
 
 (* A value in the environment, which holds strings, has its words
  * separated by \001, as rc does (a word may hold a space); of_env()
@@ -722,13 +711,7 @@ type exec_mode = Waited | In_place
 let rec run (caps : < caps; .. >) (e : bool) (c : cmd) : unit =
   let run = run caps e and cond = run caps false and words = words caps in
   match c with
-  | Simple (ws, rs) ->
-      (* remember that a value is a string list *)
-      let argv : value = words ws in
-      (* -v: prints its words as it runs (rc's -x) *)
-      Logs.info (fun m -> m "run %s" (flat argv));
-      with_fds caps (redirs caps rs) (fun () -> command caps Waited argv);
-      check e
+  | Simple (ws, rs) -> simple caps Waited ws rs; check e
   | Empty -> ()
   | Seq (a, b) -> run a; stop (); run b
   | Async c ->
@@ -755,13 +738,11 @@ let rec run (caps : < caps; .. >) (e : bool) (c : cmd) : unit =
   | Match args ->
       (* ~ subject pattern ...: the words are taken as they are, NOT
        * GLOBBED; there is no redirection, since ~ writes nothing *)
-      (match List.concat_map (word caps) args with
-       | subject :: pats ->
-           set_status
-             (if List.exists (fun p -> matches p (unescape subject)) pats
-              then ""
-              else "no match")
-       | [] -> set_status "no match")
+      let found =
+        match List.concat_map (word caps) args with
+        | s :: pats -> List.exists (fun p -> matches p (unescape s)) pats
+        | [] -> false in
+      set_status (if found then "" else "no match")
 
 (* [pipeline caps e c] runs a pipe and returns its stages' statuses,
  * left to right. The shell forks each stage but the last, which it runs
@@ -773,8 +754,7 @@ and pipeline (caps : < caps; .. >) (e : bool) (c : cmd)
     : TSys.status list =
   (* a|b|c's stages, left to right: the tree is Pipe (Pipe (a, b), c) *)
   let rec stages (c : cmd) (acc : cmd list) : cmd list =
-    match c with Pipe (a, b) -> stages a (b :: acc) | c -> c :: acc
-  in
+    match c with Pipe (a, b) -> stages a (b :: acc) | c -> c :: acc in
   let saved = Option.get (TSys.save 0) in
   let pids = ref [] in
   let rec go = function
@@ -798,16 +778,18 @@ and pipeline (caps : < caps; .. >) (e : bool) (c : cmd)
   let last = status () in
   List.map (wait caps) (List.rev !pids) @ [ last ]
 
-(* [child caps e c] runs c in a forked shell, as the last thing it does.
- * A program is then exec'd in place, as rc does, instead of in yet
- * another child that this one would only wait for *)
+(* [child caps e c] runs c in a forked shell, as the last thing it does:
+ * a program is exec'd in place (In_place) *)
 and child (caps : < caps; .. >) (e : bool) (c : cmd) : unit =
   match c with
-  | Simple (ws, rs) ->
-      let argv = words caps ws in
-      Logs.info (fun m -> m "run %s" (flat argv));
-      with_fds caps (redirs caps rs) (fun () -> command caps In_place argv)
+  | Simple (ws, rs) -> simple caps In_place ws rs
   | c -> run caps e c
+
+(* a simple command: its words, printed with -v as it runs (rc's -x) *)
+and simple (caps : < caps; .. >) (mode : exec_mode) ws rs : unit =
+  let argv : value = words caps ws in
+  Logs.info (fun m -> m "run %s" (String.concat " " argv));
+  with_fds caps (redirs caps rs) (fun () -> command caps mode argv)
 
 (* [command caps mode argv] runs a function, a builtin or a program *)
 and command (caps : < caps; .. >) (mode : exec_mode) (argv : string list)

@@ -83930,3 +83930,18 @@ Yoann's reply focuses on that commit step, so the summary centers on it. Claude'
 **Yoann:**
 
 > let's add a micro/README with a few targets like make, make loc, make test, make check that are just for micro
+
+------------------------------------------------------------------------
+
+## 2026-12-09 09:55
+
+**Yoann:**
+
+> like we did for tiny/Makefile
+
+**Claude (summary):**
+
+Claude confirmed it would write a Makefile modeled on `tiny/Makefile` for u-IX.
+Claude found the datalog `check.sh` only covers `tiny` and `ix`, so `make check` runs u-IX's own static checks instead.
+Claude verified `make`, `make loc`, `make check`, and `make test` all work, with the test jobs taking 28 seconds.
+Claude also said it would run `make test-long` and add a Makefile note to the README.

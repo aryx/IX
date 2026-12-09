@@ -139,7 +139,9 @@ $D/crossl.$O: cross_$ARCH.s
 # bytes are its entry.
 $D/sipl.$O: lib/start_$ARCH.s
 	$AS -o $target lib/start_$ARCH.s
-$D/sip.$O: lib/sip.c
+# sip_c, not sip: Sip.ml's object is Sip.$O, the same file on a file
+# system that ignores case (the Mac's)
+$D/sip_c.$O: lib/sip.c
 	$CC $CINC -I$RT -o $target lib/sip.c
 
 # (The kernel uses this malloc too, because the C library's has 64 MB
@@ -176,7 +178,7 @@ $D/prt.$O: lib/prt.c $RTSRC
 $D/pstart.$O: mkfile $TOP/mkfiles/mkconfig
 	$ML -start $STD Contract Sip $CONTRACTS Given Main Std_exit -o $target
 PMLI=-I lib -I contracts -I $D ${LIBDIRS:%=-I $TOP/lib_core/%}
-POBJS=$D/sipl.$O $D/sip.$O $D/malloc.$O $D/pstart.$O $STDOBJS $D/Contract.$O $D/Sip.$O ${CONTRACTS:%=$D/%.$O}
+POBJS=$D/sipl.$O $D/sip_c.$O $D/malloc.$O $D/pstart.$O $STDOBJS $D/Contract.$O $D/Sip.$O ${CONTRACTS:%=$D/%.$O}
 PEND=$L/std_exit.$O $D/prt.$O $L/libc.a
 # (A program's own code is checked first, so that nothing in it could
 # reach another program's memory. lib/ and the contracts are not its

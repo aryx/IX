@@ -306,8 +306,12 @@ but nothing should have to change for it:
 | **total** | **about 6,350** |
 
 That leaves about 1,000 lines of slack under 7,300. Lines count as in
-`make loc`, comments included: u-IX's comments are its teaching, as
-t-IX's are. `loc.py` gets a `-u` for `micro/`.
+`make loc`, whose u-ix row and line are this budget's (a row for each
+directory of `micro/`, its tests not counted), comments included but
+the header comments, as for m-IX and t-IX: they are the teaching, and
+must not cost budget (the author, 2026-12-09, who also gave u-IX's
+budget as 7,000 that day). Until then this plan counted the header
+comments too.
 
 **The rule for the budget:** a stage that ends more than 25% over its
 part's budget stops, and what to remove is decided before the next
@@ -524,7 +528,8 @@ program" in `../layers.md`, steps 1 and 2 of the document model
 **What u-ML refused this time**, which OCaml accepts: `let a = ...
 and b = ...` (two lets instead), `s ^ if ...` (parentheses around the
 if), `List.find_opt` (not in `lib/`), `match ... with exception` (a
-`try`). Lines are counted by `cat dir/*.ml dir/*.mli | wc -l`.
+`try`). Lines are counted by `make loc`, its rows `micro/x/` and its
+line `u-ix: micro`.
 
 ## Candidate cuts
 

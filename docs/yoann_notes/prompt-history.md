@@ -83861,3 +83861,19 @@ Claude bisected the failing checks to commit 42162b07f, "tiny-kernel: an area's 
 Claude found that its new unchecked stubs, `unsafe_row_copy` and `unsafe_row_fill` in `kdraw.s`, changed how the area is passed, and that timing was not the cause.
 Claude scaled the events files by 1.5 and reran both kernels, which fixed `officekeys` but left `orrery` and `debug` differing.
 Claude then recorded the `TinyKernel_tests` checks as passing, and committed exactly its 13 files after confirming every hunk was its own.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 09:17
+
+**Yoann:**
+
+> I've pushed. What's next?
+
+**Claude (summary):**
+
+Claude recommended two next steps: making the `debug` test independent of kernel speed, or making test-long report every failure.
+Claude offered to fix the `debug` test by breaking on a function ping calls before it reads the clock, such as `dial`, or by debugging a program that doesn't read the clock.
+Claude noted the `debug` test is the one check left that breaks on the next speed change, since its screen shows ping's clock reading (r7).
+Claude also proposed running test-long with `make -k` or showing the end of `long.log`, so all five hidden red checks would surface in one CI run.
+Claude asked Yoann which of those two to start with, since the choice of this session's content in 54fee8649 is his.

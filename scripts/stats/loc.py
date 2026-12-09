@@ -914,7 +914,8 @@ def main():
         # docs/loc.md's: the date, the commit, m-ix, what is apart (compat/,
         # opti/ and ssa/, then the kernel's: the steps, the reference
         # build and the pixels in C, as one number; not the software
-        # platform, nor the other systems of kernels/, SYSTEMS), t-ix.
+        # platform, nor the other systems of kernels/, SYSTEMS), t-ix,
+        # u-ix (since 2026-12-09).
         # old: APART[2:5], which since web/ came (2026-10-10) was web/,
         # the steps and the reference build, not the pixels in C
         KERNEL_APART = ["kernels/steps/", "the reference kernels", "lib_graphics/c/"]
@@ -924,9 +925,10 @@ def main():
         def whole(*names):
             return sum(extra[n]["lines"] + extra[n]["taught"] for n in names)
         tiny = sum(s["lines"] for s in stats.get("tiny", {}).values())
+        micro = sum(s["lines"] for s in stats.get("micro", {}).values())
         print(f"| {git('log', '-1', '--format=%ad', '--date=short')} | `{git('log', '-1', '--format=%h')}` "
               f"| {mix['lines']:,} | {whole('compat/'):,} | {whole('opti/', 'ssa/'):,} "
-              f"| {whole(*KERNEL_APART):,} | {tiny:,} | |")
+              f"| {whole(*KERNEL_APART):,} | {tiny:,} | {micro:,} | |")
         return
 
     def total(subs):

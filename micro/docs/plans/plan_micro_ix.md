@@ -510,7 +510,7 @@ program" in `../layers.md`, steps 1 and 2 of the document model
 - `micro/tests/screen.sh [hello system apps doc]`: scenarios in
   `micro/tests/screen/x/` (modules, files, events, out, md5,
   screen.png). `RECORD=1` records md5 and screen.png;
-  `KEEP=dir` keeps `dir/x.ppm` to look at (`convert x.ppm x.png`).
+  `KEEP=dir` keeps `dir/x.ppm` to look at (`pnmtopng x.ppm > x.png`).
   Events: `m x y buttons` (1 left, 2 middle, 4 right; a press then a
   release), `k text`, `t n` (n ticks). The Tool's lines are 16
   pixels apart from y 36 (a long one wraps); a character is 8 wide

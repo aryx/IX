@@ -84190,3 +84190,35 @@ Claude proposed the boot errors fix: catch `Failure` and `Not_found` in `kernel/
 It also suggested removing `Heap.collections` and deciding whether `Dvariant` should go or be distinguished from `Dabstract`.
 For the help page, Claude suggested mentioning Option-click in `ui/Help.md`, which means redoing the `doc` screen recording.
 Claude recommended doing these three before the stage 7 element work, and asked which to take on next.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 11:41
+
+**Yoann:**
+
+> let's do 1, 2, and 3
+
+**Claude (summary):**
+
+Claude dropped the three `-exn` reports after reading the library and moved the test module into `micro/_make/`.
+Claude removed `Heap.collections` and `Dvariant`, since only the removed counter read the former and the checker treats the latter like `Dabstract`.
+Claude added a new paragraph to Help.md, then updated the doc screen test's expected output to match the longer file.
+Claude generated screen.png with pnmtopng after finding ImageMagick's convert missing, then rewrote the notes from scratch.
+Claude confirmed make check-uix passes with no true reports left, and was running make test before committing.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 11:51
+
+**Yoann:**
+
+> ok what's next?
+
+**Claude (summary):**
+
+Claude recommended stage 7, step 3 (elements in the document model) as the next item, after measuring its fit.
+Claude listed stage 7 step 4 (help pages), the VCS form choice, and the loader's named-module failure as remaining work.
+Claude flagged that `screen.sh` needs ImageMagick's `convert`, which isn't installed, and suggested `pnmtopng` instead.
+Claude noted t-ix is 2,007 lines over its 35,000 budget and m-ix is 1,238 over 175,000.
+Claude suggested doing the small `screen.sh` fix first, then stage 7 step 3.

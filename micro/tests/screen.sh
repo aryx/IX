@@ -39,7 +39,7 @@ for x in ${*:-hello system apps doc}; do
     echo "FAIL  $x: the console"; head -20 $W/diff; status=1
   elif [ -n "$RECORD" ]; then
     echo $sum > $T/md5
-    convert $W/s.ppm $T/screen.png
+    pnmtopng $W/s.ppm > $T/screen.png
     echo "recorded $T/md5, $T/screen.png"
   elif [ "$sum" != "$(cat $T/md5)" ]; then
     echo "FAIL  $x: the screen is not the recorded one"; status=1

@@ -327,21 +327,25 @@ def misplaced(text):
 # (group, its top directories), in the order printed; the rest is
 # "other" (tiny-os's, docs/'s, ...)
 GROUPS = [
-    ("mini", ["assembler", "linker", "languages", "generators", "machine",
-              "raspberry", "kernels", "builder", "shell", "editors",
-              "database", "version_control", "utilities", "windows", "networking", "browsers",
-              "typesetting",
+    # (the rows in the order of Principia Softwarica's books, the
+    # author, 2026-12-09: "maybe take the same order than the list of
+    # books on the principia website": the core system, the toolchain,
+    # the developer tools, the graphics, the networking, the rest; the
+    # programs first, then the libraries in the same order)
+    ("mini", ["kernels", "shell", "languages", "assembler", "linker",
+              "generators", "editors", "builder", "version_control",
               # (the author, 2026-10-29: "let's count this new debuggers/
               # as well as profilers/ in make loc as part of the budget
               # (not in other/)")
-              "debuggers", "profilers",
+              "debuggers", "profilers", "windows", "networking", "browsers",
+              "utilities", "typesetting", "database", "machine", "raspberry",
               # the libraries, in the same group: m-ix's budget is their
               # sum (the author, 2026-12-09: "for m-ix, let's group the
               # libraries with the programs, in the listing, instead of
               # separate, and let's print their total for the mini line")
-              "lib_core", "lib_compression", "lib_crypto", "lib_executable",
-              "lib_code", "lib_mime", "lib_networking", "lib_graphics",
-              "lib_audio", "lib_gui", "lib_playground"]),
+              "lib_core", "lib_executable", "lib_code", "lib_graphics",
+              "lib_gui", "lib_networking", "lib_crypto", "lib_compression",
+              "lib_mime", "lib_audio", "lib_playground"]),
     ("tiny", ["tiny"]),
     # u-ix, a row for each directory of micro/ (the author, 2026-12-09:
     # "let's adjust make loc to also display the u-IX loc")
@@ -355,6 +359,35 @@ GROUPS = [
     # (and, 2026-10-29, lib_code: "we can also now count lib_code/
     # instead of in other for the libraries section")
 ]
+
+# The same order for t-ix's and u-ix's rows, by their name in tiny/
+# (TinyShell for tiny/TinyShell+ or tiny/TinyShell.ml) and in micro/;
+# a name not here comes last
+ORDER = {
+    "tiny": ["TinyKernel", "user", "TinyShell", "TinyC", "TinyML",
+             "TinyAssembler", "TinyLinker", "TinyArchiver", "TinyEditorScreen",
+             "TinyEditorLine", "TinyBuildSystem", "TinyVCS", "TinyDebugger",
+             "TinyTracer", "TinyProfiler", "TinyWindows", "TinyBrowser",
+             "TinyUtilities", "TinyTroff", "TinyDatabase", "TinyCPU",
+             "TinyMachine",
+             "runtime", "TinyLibCore", "TinyLibSystem", "TinyLibRegex",
+             "TinyLibExecutable", "TinyLibMachine", "TinyLibDraw",
+             "TinyLibGUI", "TinyLibPlayground"],
+    "micro": ["kernel", "compiler", "ui", "apps", "machine",
+              "lib", "graphics"],
+}
+
+
+def rank(group, sub):
+    """the place of a row in its group: GROUPS' order of the top
+    directories, ORDER's in tiny/ and micro/"""
+    parts = sub.split("/")
+    if group in ORDER:
+        name = parts[1].split(".")[0].rstrip("+") if len(parts) > 1 else ""
+        names = ORDER[group]
+    else:
+        name, names = parts[0], dict(GROUPS).get(group, [])
+    return (names.index(name) if name in names else len(names), sub)
 
 
 def is_tests(d):
@@ -910,7 +943,7 @@ def main():
         subs = stats.get("tiny", {})
         tiny = total(subs.values())
         row("t-ix: tiny", tiny)
-        for sub in sorted(subs):
+        for sub in sorted(subs, key=lambda k: rank("tiny", k)):
             row(sub + ("*" if ("tiny", sub) in starred else ""), subs[sub], 2)
         print()
         print(f"{tiny['lines'] + taught['tiny']:>7,}  t-ix with its {headers['tiny']:,} "
@@ -934,12 +967,8 @@ def main():
         # the tests: their total alone, unless -v
         if group == "tests" and not verbose:
             continue
-        # in the order of GROUPS (the toolchain, the machines, the
-        # kernel, the programs), not alphabetical
-        tops = dict(GROUPS).get(group, [])
-        rank = {t: i for i, t in enumerate(tops)}
-        for sub in sorted(subs, key=lambda k: (rank.get(k.split("/")[0],
-                                                        len(tops)), k)):
+        # in the order of the books (GROUPS, ORDER), not alphabetical
+        for sub in sorted(subs, key=lambda k: rank(group, k)):
             row(sub + ("*" if (group, sub) in starred else ""), subs[sub], 2)
     print()
     row("total", total(s for g in stats.values() for s in g.values()))

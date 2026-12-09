@@ -72,7 +72,7 @@ the stages and the author's decisions, is
 [`docs/plans/plan_micro_ix.md`](docs/plans/plan_micro_ix.md).
 
 From `micro/`, `make` builds the host's micro-ml and micro-machine,
-`make test` runs u-IX's tests, `make test-long` has micro-ml compile
+`make run` runs u-IX in a window, `make test` runs u-IX's tests, `make test-long` has micro-ml compile
 itself on u-IX, `make check` checks its rules and its types, and
 `make loc` counts its lines; the `Makefile` says more.
 

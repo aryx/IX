@@ -81,7 +81,16 @@ let typed (c : char) : unit =
       | Some h, _ -> h.key c
       | None, Some e -> e.on_key c
       | None, None ->
+          (* the arrows as Acme's: up and down scroll (the wheel gives
+           * the same keys), left and right move the caret *)
           if k = 128 || k = 129 then Frames.scroll f (if k = 128 then -1 else 1)
+          else if k = 130 || k = 131 then begin
+            if f.caret >= 0 then begin
+              let c = f.caret + (if k = 130 then -1 else 1) in
+              f.caret <- max 0 (min (Texts.length f.text) c);
+              Frames.reveal f f.caret
+            end
+          end
           else if f.caret >= 0 then
             if k = 8 || k = 127 then begin
               if f.caret > 0 then begin

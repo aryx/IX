@@ -84672,3 +84672,18 @@ Claude said it would read that file to see how the classic machine bears on stag
 Claude reported that all tests pass, then added a test for the new lexer error in the errors directory.
 Claude confirmed that the new error-directory test passes.
 Claude marked step 2 done in the plan, covering the `Word` split and its native cost.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 18:03
+
+**Yoann:**
+
+> let's commit; hopefully when using the release profile things are faster
+
+**Claude (summary):**
+
+Claude committed the changes as 3ac6027be.
+Claude tested your hunch about the release profile by measuring instead of guessing.
+Claude built into `_build_release`, the directory the Makefile already uses.
+Claude's answer cut off before reporting the timings, so the results aren't shown.

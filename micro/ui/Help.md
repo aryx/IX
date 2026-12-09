@@ -22,3 +22,11 @@ the right one.
 Select a place with the right button, then click:
 `Edit.insert (Calc.element ())`
 A calculator in the page; Edit.store does not keep it.
+
+# Pages
+A page for each layer of u-IX, its commands to click:
+`Edit.open_ env "micro/docs/pages/Machine.md"`
+`Edit.open_ env "micro/docs/pages/Kernel.md"`
+`Edit.open_ env "micro/docs/pages/Language.md"`
+`Edit.open_ env "micro/docs/pages/Graphics.md"`
+`Edit.open_ env "micro/docs/pages/Apps.md"`

@@ -481,9 +481,16 @@ commands, and a document holds what applications hold.
    The author's choices: not kept by `Edit.store` yet (an element
    would be stored as the phrase that made it, the toplevel then
    giving Doc a value), and clicks only, no keys nor ticks.
-4. **Pages.** The help: a page per layer of u-IX, with its commands to
-   click; the notes, the plan's status. What the office and troff did
-   in t-IX, without a second program or a second format.
+4. **Pages** (done, 2026-12-09, no line of code). The help: a page
+   per layer of u-IX (`micro/docs/pages/`: the machine, the kernel,
+   the language, graphics and the interface, the applications), each
+   with its commands to click, linked from `ui/Help.md` by
+   `Edit.open_` phrases, as Oberon's tool texts. What the office and
+   troff did in t-IX, without a second program or a second format.
+   `tests/pages.sh` runs every page's phrase on u-IX and checks each
+   file a page opens is on `run.sh`'s disk, so a page stays true to
+   the interfaces. Not done: the plan's status as a page (it would be
+   a copy of this file, out of date).
 
 The measure: the four steps in about 400 lines, the interface and the
 applications together under their 2,700.
@@ -498,16 +505,15 @@ before them 781dc11b, the Datalog rules): applications in viewers
 `apps/Calc`, `apps/Snake`, `apps/Utils`, the table "Program by
 program" in `../layers.md`, steps 1 and 2 of the document model
 (`Texts.look`, `Frames.selection`, `Edit.look`, `ui/Doc`,
-`ui/Help.md`), and step 3, elements (`Texts.element`,
-`Edit.insert`, `Calc.element`).
+`ui/Help.md`), step 3, elements (`Texts.element`, `Edit.insert`,
+`Calc.element`), and step 4, the help's pages (`docs/pages/`,
+`tests/pages.sh`): the document model is done.
 
 **Next, in order:**
-1. Step 4, pages: help pages per layer, with commands to click. The
-   interface is at 888 of its 1,000 lines after step 3 (make loc).
-2. The VCS: proposed forms are snapshots (~100 lines), content-
+1. The VCS: proposed forms are snapshots (~100 lines), content-
    addressed like a tiny git (~180, the one proposed), or that plus
    a line diff (~250). The author has not chosen.
-3. Not to start unless asked: `plan_classic_machine.md`.
+2. Not to start unless asked: `plan_classic_machine.md`.
 
 **How to test** (from the repo's top):
 - `micro/tests/screen.sh [hello system apps doc]`: scenarios in

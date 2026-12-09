@@ -84286,3 +84286,26 @@ Claude fixed the hello.ml problem in 8b3230526 by having run.sh copy the file on
 Claude made `RECORD=1` in screen.sh write its png with pnmtopng instead of ImageMagick, in commit 5ed4d321a.
 Claude made u-IX report each failing module by file name, such as its exception at start, in b1844cf33.
 Claude added stage 7 step 3 elements in 78631821c, a clickable calculator box, costing 110 lines.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 12:40
+
+**Yoann:**
+
+> ok let's move forward
+
+------------------------------------------------------------------------
+
+## 2026-12-09 12:33
+
+**Yoann:**
+
+> not sure what is best
+
+**Claude (summary):**
+
+Claude said a sed edit had corrupted the `$checks/` paths in `check.sh`, so it fixed those lines by hand.
+Claude confirmed no doubled paths remained and that nothing globbed over `tiny/tests` or `micro/tests` to pick up the new `checks/` folder.
+Claude re-ran all 13 checks and then `make test`, which passed with 185 jobs, 0 failures, and 5 skipped.
+Claude then committed the fix.

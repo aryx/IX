@@ -61,8 +61,10 @@ is a block's address, its header the word before:
 
     size (20 bits) | color (2 bits) | tag (8 bits)
 
-The machine's arithmetic takes and gives such ints, its results kept
-to 31 bits.
+A word is 31 bits, sign-extended to 32 in memory (bit 31 a copy of
+bit 30), so that it is an int of every host, tiny-ml's included. The
+machine's arithmetic takes and gives such ints, its results kept to
+30 bits.
 
 ## A frame
 

@@ -84642,3 +84642,33 @@ Claude said it would read that file to see how the classic machine bears on stag
 **Yoann:**
 
 > ok let's do step 2 first, then the classic machine
+
+------------------------------------------------------------------------
+
+## 2026-12-09 17:28
+
+**Yoann:**
+
+> btw many phrases in Help.md returns error when middle clicked
+
+------------------------------------------------------------------------
+
+## 2026-12-09 17:34
+
+**Yoann:**
+
+> also would be good to be able to move with the arrow keys in the editor
+
+------------------------------------------------------------------------
+
+## 2026-12-09 17:46
+
+**Yoann:**
+
+> we can always optimize later
+
+**Claude (summary):**
+
+Claude reported that all tests pass, then added a test for the new lexer error in the errors directory.
+Claude confirmed that the new error-directory test passes.
+Claude marked step 2 done in the plan, covering the `Word` split and its native cost.

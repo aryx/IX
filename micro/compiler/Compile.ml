@@ -11,7 +11,7 @@
 (* A word of the image: a number, an int (its word is 2n+1), up to four
  * bytes of a string, or a label's address. The int and the bytes are
  * kept apart from Num because on micro-machine micro-ml's own ints have
- * 31 bits: 2n+1 or four bytes may need 32, so they are written to the
+ * 30 bits: 2n+1 needs 31 and four bytes 32, so they are written to the
  * image byte by byte (assemble()). *)
 type operand = Num of int | Int of int | Chars of string | Lab of string
 
@@ -792,7 +792,7 @@ let size_of (i : item) : int =
 let add_byte (b : Buffer.t) (n : int) : unit =
   Buffer.add_char b (Char.chr (n land 0xff))
 
-(* A word w, its low byte first; w a 31-bit int sign-extended on
+(* A word w, its low byte first; w a 30-bit int sign-extended on
  * micro-machine, so asr, not lsr, gives its top byte. *)
 let add_word (b : Buffer.t) (w : int) : unit =
   for k = 0 to 3 do add_byte b (w asr (8 * k)) done

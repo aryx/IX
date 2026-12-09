@@ -45,22 +45,17 @@ let fail (m : t) (msg : string) : 'a =
 (* Words, ints and the stack *)
 (*****************************************************************************)
 
-(* A word, without Bytes' own check of the address: get and set make
- * theirs, and this one twice made the machine 20% slower. Little-endian,
- * as the hosts ix runs on. *)
-external get32 : bytes -> int -> int32 = "%caml_bytes_get32u"
-external set32 : bytes -> int -> int32 -> unit = "%caml_bytes_set32u"
-
+(* A word, its address checked (Word does not). *)
 let get (m : t) (a : int) : int =
   if a < 0 || a + 4 > Bytes.length m.mem then fail m "bad address";
-  Int32.to_int (get32 m.mem a)
+  Word.load m.mem a
 
 let set (m : t) (a : int) (w : int) : unit =
   if a < 0 || a + 4 > Bytes.length m.mem then fail m "bad address";
-  set32 m.mem a (Int32.of_int w)
+  Word.store m.mem a w
 
-(* The word of the int n, kept to 31 bits (a word of 32, sign-extended). *)
-let of_int (n : int) : int = Int32.to_int (Int32.of_int ((n lsl 1) lor 1))
+(* The word of the int n, n kept to 30 bits. *)
+let of_int (n : int) : int = Word.word ((n lsl 1) lor 1)
 
 let to_int (w : int) : int = w asr 1
 
@@ -277,7 +272,9 @@ let rec step (m : t) : unit =
       let n = pop_int m in
       let i = pop_int m in
       let s = pop m in
-      Bytes.fill m.mem (s + 4 + i) n (Char.chr (c land 0xff))
+      for k = s + 4 + i to s + 3 + i + n do
+        Bytes.set m.mem k (Char.chr (c land 0xff))
+      done (* tiny-ml's Bytes has no fill *)
   | Opcode.Setbyte ->
       let c = pop_int m in
       let i = pop_int m in
@@ -302,7 +299,9 @@ let rec step (m : t) : unit =
       let b = alloc m step (1 + ((n + 3) / 4)) 252 in
       ignore (pop m);
       set m b (of_int n);
-      Bytes.fill m.mem (b + 4) (4 * ((n + 3) / 4)) '\000';
+      for k = b + 4 to b + 3 + (4 * ((n + 3) / 4)) do
+        Bytes.set m.mem k '\000'
+      done;
       push m b
   | Opcode.Tag -> push m (of_int (tag_of m (pop m)))
   | Opcode.Size -> push m (of_int (size_of m (pop m)))
@@ -319,7 +318,7 @@ let rec step (m : t) : unit =
   | Opcode.Or -> arith m ( lor )
   | Opcode.Xor -> arith m ( lxor )
   | Opcode.Lsl -> arith m (fun a b -> a lsl b)
-  | Opcode.Lsr -> arith m (fun a b -> (a land 0x7fffffff) lsr b)
+  | Opcode.Lsr -> arith m (fun a b -> (a land 0x3fffffff) lsr b)
   | Opcode.Asr -> arith m (fun a b -> a asr b)
   | Opcode.Eq -> push m (of_bool (pop m = pop m))
   | Opcode.Ne -> push m (of_bool (pop m <> pop m))
@@ -385,15 +384,15 @@ let rec step (m : t) : unit =
 (* An image, and its run *)
 (*****************************************************************************)
 
-let create (megs : int) (image : int list) (trace : bool) : t =
+let create (megs : int) (image : string) (trace : bool) : t =
   let size = megs * 1024 * 1024 in
   let mem = Bytes.make size '\000' in
-  List.iteri (fun i w -> Bytes.set_int32_le mem (4 * i) (Int32.of_int w)) image;
-  let get0 a = Int32.to_int (Bytes.get_int32_le mem a) in
+  Bytes.blit_string image 0 mem 0 (String.length image);
+  let get0 a = Word.load mem a in
   let limit = size - (size / 4) in
   { mem; pc = get0 4; sp = size; fp = size; trap = 0; hp = get0 0;
     hl = limit; limit; hook = get0 8; in_hook = false; trace;
-    ops = Array.of_list (List.map fst Opcode.all); disk = Bytes.empty;
+    ops = Array.of_list (List.map fst Opcode.all); disk = Bytes.make 0 '\000';
     put = (fun _ -> ()); get = (fun () -> -1); say = (fun _ -> ());
     written = (fun _ -> ()); show = (fun _ -> ()); wait = (fun _ -> End);
     event = End; entry = 0 }

@@ -45,10 +45,10 @@ type t = {
   mutable entry : int;  (* the kernel's entry: a word the kernel sets *)
 }
 
-(* create megs image trace: a machine of megs MiB, the image's words at
+(* create megs image trace: a machine of megs MiB, the image's bytes at
  * address 0, pc where the image says; trace: each instruction said as
  * it runs. The host's fields do nothing until the host sets them. *)
-val create : int -> int list -> bool -> t
+val create : int -> string -> bool -> t
 
 (* The disk's sectors, in bytes. *)
 val sector_size : int

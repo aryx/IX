@@ -76,7 +76,7 @@ let copy (x : int) : int =
 
 (* The words from a to the variable stop, each replaced by its copy.
  * Only a block's address is written back: Mem.peek() gives an int's
- * word without its bit 31, and Mem.poke() would not give it back. *)
+ * word without its bit 30, and Mem.poke() would not give it back. *)
 let copy_range (a : int) : unit =
   Mem.poke (v + at) a;
   while get at < get stop do

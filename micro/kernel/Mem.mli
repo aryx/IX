@@ -9,11 +9,12 @@
  * (micro/docs/machine.md). Each of those functions takes one argument,
  * so that the collector can call them without allocating (Heap.mli).
  *
- * A word has 32 bits and an int 31 (one bit is the int's tag). So
- * peek() gives the word's low 31 bits, read as a signed int, and
- * poke() writes an int sign-extended to 32 bits. That is enough for the
- * collector: an address is under 1 GiB, a header fits in 30 bits, and
- * of a word that is not an address only bit 0 is looked at.
+ * A word has 31 bits and an int 30 (one bit is the int's tag). So
+ * peek() gives the word's low 30 bits, read as a signed int, and
+ * poke() writes an int sign-extended. That is enough for the collector:
+ * an address is under 512 MiB, a header's 30 bits are read with lsr
+ * and land, and of a word that is not an address only bit 0 is looked
+ * at.
  *
  * Stage 1's trial wrote the same module for the host, its memory a
  * Bytes (micro/trial/Mem.ml).
@@ -38,7 +39,7 @@ external obj : int -> 'a = "obj"
 external addr : 'a -> int = "addr"
 
 (* blit a b n: the n words at a copied to b, whole: a copy by peek
- * and poke would lose each word's bit 31. *)
+ * and poke would lose each word's bit 30. *)
 external blit : int -> int -> int -> unit = "blit"
 
 (* The memory's size in bytes. *)

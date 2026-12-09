@@ -123,7 +123,11 @@ let number (st : state) : token =
   if base = 16 then st.pos <- st.pos + 2;
   let n = ref 0 in
   while hex (peek st 0) >= 0 && hex (peek st 0) < base || peek st 0 = '_' do
-    if peek st 0 <> '_' then n := (!n * base) + hex (peek st 0);
+    let d = hex (peek st 0) in
+    (* u-ML's ints are 30 bits: 536870911 at most *)
+    if peek st 0 <> '_' && !n > (0x1fffffff - d) / base then
+      error st "an integer beyond 30 bits";
+    if peek st 0 <> '_' then n := (!n * base) + d;
     st.pos <- st.pos + 1
   done;
   if st.pos = start then error st "a number expected";

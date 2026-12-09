@@ -11,6 +11,6 @@
  (name MicroMachine)
  (public_name micro-machine)
  (package ix)
- (modules Machine Display MicroMachine)
+ (modules Word Machine Display MicroMachine)
  (ocamlopt_flags (:standard -inline 200))
  (libraries micro_opcode unix))

@@ -107,7 +107,7 @@ The binary operators, from the loosest to the tightest, as in OCaml:
 Comments are `(* ... *)`, nested, as in OCaml. A string has the
 escapes `\n`, `\t`, `\\`, `\"`, `\'` and `\ddd` (a byte in decimal); a
 char the same. An integer is decimal, or hexadecimal after `0x`, and
-fits in 31 bits.
+fits in 30 bits (536870911 at most, else an error).
 
 An interface, `X.mli`, has `val LIDENT : type`, `type` and `exception`
 declarations; a type there may have no `=` (abstract).
@@ -148,8 +148,9 @@ declarations; a type there may have no `=` (abstract).
    The corpus's `partial.ml` is the one program with a case missed.
 7. **The order of evaluation is not specified**: code must not depend
    on it (in an application, a tuple, a record).
-8. **No floats.** An `int` has 31 bits: from -1073741824 to
-   1073741823, its arithmetic modulo 2^31.
+8. **No floats.** An `int` has 30 bits: from -536870912 to
+   536870911, its arithmetic modulo 2^30, so that a word is an int of
+   tiny-ml's too (31 bits), and u-IX can run on t-IX.
 
 ## What is left out
 

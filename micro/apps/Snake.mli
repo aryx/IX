@@ -5,7 +5,7 @@
  *     Snake.open_ env
  *
  * The food's places come from a generator of numbers that stay under
- * 31 bits (the ZX81's, x' = (75 x + 74) mod 65537), so that a game is
+ * 30 bits (the ZX81's, x' = (75 x + 74) mod 65537), so that a game is
  * the same on micro-machine and under OCaml, and a recorded one the
  * same at each run (micro/tests/screen/apps/).
  *)

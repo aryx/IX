@@ -197,6 +197,16 @@ Each is general, and helps more than u-IX:
    the or-pattern written twice, a list in place of `Queue`. Checked by
    building it with tiny-ml on the host (`tiny-ml` is a host program
    too), before anything runs on t-IX.
+   Done (2026-12-09): u-ML's int is 30 bits, a word 31 (micro-ml's
+   lexer refuses a wider literal; `Hashtbl`'s mask and `garbage.ml`'s
+   biggest int follow). A word's load and store are each host's:
+   `micro/machine/Word.ml` with OCaml's primitives, `tiny/Word.ml` byte
+   by byte; Machine.ml and Opcode.ml build with tiny-ml. The labels,
+   the or-pattern and `Queue` are in MicroMachine.ml and Display.ml,
+   the Unix host, which the t-IX host replaces (step 3). The cost: in
+   dune's dev profile (`-opaque`) Word is not inlined into the machine,
+   whose boot to the console takes 5.0 s natively instead of 3.25; the
+   author: "we can always optimize later".
 3. **The t-IX host, console first.** `MicroMachineTiny.ml`: the console
    through `TinyLibSystem`, the disk as a file read whole and written
    back by sectors (2 MB, far under KFS's 64 MB a file), the options

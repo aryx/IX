@@ -8,7 +8,7 @@
 type ('a, 'b) t = { buckets : ('a * 'b) list array }
 
 let rec hash_value (x : 'a) (depth : int) : int =
-  if is_int_ x then magic_ x land 0x3fffffff
+  if is_int_ x then magic_ x land 0x1fffffff
   else if tag_ x == 252 then begin
     let h = ref 0 in
     for i = 0 to field_ x 0 - 1 do

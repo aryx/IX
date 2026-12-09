@@ -128,13 +128,15 @@ let attach (m : Machine.t) (file : string) : unit =
       output o m.disk d Machine.sector_size;
       flush o)
 
-let image_of (file : string) : int list =
+let image_of (file : string) : string =
   let s = read_file file in
-  if Filename.check_suffix file ".s" then
-    assemble (String.split_on_char '\n' s)
-  else
-    List.init (String.length s / 4) (fun i ->
-        Int32.to_int (String.get_int32_le s (4 * i)))
+  if Filename.check_suffix file ".s" then begin
+    let words = assemble (String.split_on_char '\n' s) in
+    let b = Bytes.create (4 * List.length words) in
+    List.iteri (fun i w -> Word.store b (4 * i) w) words;
+    Bytes.to_string b
+  end
+  else s
 
 let () =
   let megs = ref 4 and trace = ref false and file = ref "" in

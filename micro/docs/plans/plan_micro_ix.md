@@ -29,8 +29,8 @@ smaller than t-IX: **about 7,300 lines, comments included, or about
 5,100 lines of code**. It is written in **u-ML, a subset of OCaml**,
 so that whoever reads t-IX reads u-IX.
 
-**Status: stages 1 to 3 done, stage 4 under way**
-(2026-12-08). The author's decisions are in "Decisions" at the end.
+**Status: stages 1 to 3 done, 4 to 6 under way, 7 started**
+(2026-12-09; to take the work up again, "Resuming the work" below). The author's decisions are in "Decisions" at the end.
 `micro/README.md` and `micro/docs/layers.md` are written. Stage 1's
 trial is done (`micro/trial/`): it does not reopen the language, and
 its findings for stages 2 to 4 are in
@@ -471,6 +471,59 @@ commands, and a document holds what applications hold.
 
 The measure: the four steps in about 400 lines, the interface and the
 applications together under their 2,700.
+
+## Resuming the work (2026-12-09)
+
+Where a session stopped, for the next one, on any machine.
+
+**Done in stage 7 so far** (commits b96b4dc8, d564d2e6, 5e8a6cb8;
+before them 781dc11b, the Datalog rules): applications in viewers
+(`Viewers.handler`, `open_app`; ticks each 100 ms while one is open),
+`apps/Calc`, `apps/Snake`, `apps/Utils`, the table "Program by
+program" in `../layers.md`, steps 1 and 2 of the document model
+(`Texts.look`, `Frames.selection`, `Edit.look`, `ui/Doc`,
+`ui/Help.md`).
+
+**Next, in order:**
+1. Step 3 of the document model, elements: a character standing for
+   an object drawn by a `Viewers.handler` (a calculator in a page).
+   Frames' `layout` assumes one line height, `Font.height`: lines
+   must get their own. Budget: the interface is at 862 of 1,000, so
+   step 3 may need the applications' room or a cut (decision 10).
+2. Step 4, pages: help pages per layer, with commands to click.
+3. The VCS: proposed forms are snapshots (~100 lines), content-
+   addressed like a tiny git (~180, the one proposed), or that plus
+   a line diff (~250). The author has not chosen.
+4. Not to start unless asked: `plan_classic_machine.md`.
+
+**How to test** (from the repo's top):
+- `micro/tests/screen.sh [hello system apps doc]`: scenarios in
+  `micro/tests/screen/x/` (modules, files, events, out, md5,
+  screen.png). `RECORD=1` records md5 and screen.png;
+  `KEEP=dir` keeps `dir/x.ppm` to look at (`convert x.ppm x.png`).
+  Events: `m x y buttons` (1 left, 2 middle, 4 right; a press then a
+  release), `k text`, `t n` (n ticks). The Tool's lines are 16
+  pixels apart from y 36 (a long one wraps); a character is 8 wide
+  from x 4 in a frame. Get coordinates from a KEEP screen, not by
+  counting.
+- Adding a line to `ui/Tool.txt` changes the system and apps screens:
+  re-record them and check that only the Tool differs. RECORD also
+  rewrites hello's png with the same md5: restore it.
+- `micro/tests/boot.sh` (the toplevel's phrases in
+  `tests/boot/Shell.ml`, outputs in `Shell.out`),
+  `micro/tests/analyze.sh` (the Datalog rules), `micro/tests/self.sh`
+  (the fixpoint, 58 s, in test-long: run it after a change to
+  `lib/` or `compiler/`), `micro/lib/ocaml_check.sh` (every directory
+  under OCaml). `make test` before each commit.
+- A private build while another session holds dune's lock:
+  `dune build --build-dir <dir> micro`, then `ML=<dir>/default/micro/
+  compiler/MicroML.exe MM=<dir>/default/micro/machine/
+  MicroMachine.exe micro/tests/screen.sh`.
+
+**What u-ML refused this time**, which OCaml accepts: `let a = ...
+and b = ...` (two lets instead), `s ^ if ...` (parentheses around the
+if), `List.find_opt` (not in `lib/`), `match ... with exception` (a
+`try`). Lines are counted by `cat dir/*.ml dir/*.mli | wc -l`.
 
 ## Candidate cuts
 

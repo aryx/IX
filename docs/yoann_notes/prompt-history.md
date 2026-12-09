@@ -84071,3 +84071,11 @@ Claude then began checking whether the two failures came from the Mac's make 3.8
 **Yoann:**
 
 > let's do 1, 2, and 3
+
+------------------------------------------------------------------------
+
+## 2026-12-09 10:27
+
+**Yoann:**
+
+> make run seems to take a long time, is it normal?

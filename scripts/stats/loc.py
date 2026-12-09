@@ -44,7 +44,7 @@
 # rather than the module's own has a tag before it (docs/tags.md:
 # cs-history:, modern:, ...): counted by tag.
 #
-# Usage: scripts/stats/loc.py [-v | -l | -t | -r]
+# Usage: scripts/stats/loc.py [-v | -l | -t | -u | -r]
 #   -v: every subdirectory (kernels/xv6/, lib_core/libc/, ...) and every
 #       tests/ directory rather than one line per program (without -v,
 #       the tests are their total alone, with no line per program)
@@ -52,6 +52,8 @@
 #   -t: only t-ix: tiny/'s rows (a program's .ml, .mli and directory
 #       in one), its total with the header comments, and what of tiny/
 #       is not counted (tiny/'s make loc)
+#   -u: only u-ix: micro/'s rows, its total with the header comments,
+#       and its tests' lines (micro/'s make loc)
 #   -r: only the lines of each row of the tables in README.md and
 #       tiny/README.md, to update them (make loc-readme)
 #
@@ -955,6 +957,20 @@ def main():
         for name in dict(LINES)["tiny/"] + ["tiny/'s apps and games"]:
             if name in extra:
                 row(name, extra[name], 2)
+        return
+    if "-u" in sys.argv[1:]:
+        # u-ix alone: the same rows and numbers as below, micro/'s only
+        subs = stats.get("micro", {})
+        micro = total(subs.values())
+        row("u-ix: micro", micro)
+        for sub in sorted(subs, key=lambda k: rank("micro", k)):
+            row(sub, subs[sub], 2)
+        print()
+        print(f"{micro['lines'] + taught['micro']:>7,}  u-ix with its {headers['micro']:,} "
+              f"header comments ({taught['micro']:,} lines)")
+        tests = total(t for sub, t in stats.get("tests", {}).items()
+                      if sub.startswith("micro/"))
+        print(f"{tests['lines']:>7,}  its tests, not counted")
         return
     order = [g for g, _ in GROUPS] + ["tests", "other"]
     first = True

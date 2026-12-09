@@ -39,7 +39,7 @@ let layout (f : t) (each : int -> int -> int -> unit) : unit =
   (* h: the line's height so far *)
   let rec go (i : int) (x : int) (y : int) (h : int) : unit =
     let w, hi = size f i in
-    if y + Font.height <= r.bottom && i <= n then
+    if y + hi <= r.bottom && i <= n then
       if x + w > r.right - margin && x > left then
         go i left (y + h) Font.height
       else begin

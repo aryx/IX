@@ -478,9 +478,11 @@ commands, and a document holds what applications hold.
    `size`, `paint` and `press`; `Calc.element`), put at the last
    selection by `Edit.insert (Calc.element ())`. Its box takes room in
    the line: a line is as tall as its tallest box (`Frames.layout`).
-   The author's choices: not kept by `Edit.store` yet (an element
-   would be stored as the phrase that made it, the toplevel then
-   giving Doc a value), and clicks only, no keys nor ticks.
+   Then (the author's request, 52 and 34 lines) an element is kept as
+   the phrase that made it, `{{Calc.element ()}}`, which `Doc.read`
+   runs again (`Command.value`, the toplevel giving a value of a type
+   checked by name), and an element takes the keys after a click and
+   the ticks (`on_key`, `on_tick`; `Snake.element`).
 4. **Pages** (done, 2026-12-09, no line of code). The help: a page
    per layer of u-IX (`micro/docs/pages/`: the machine, the kernel,
    the language, graphics and the interface, the applications), each
@@ -515,12 +517,19 @@ forms, 2026-12-09): u-IX at 6,464, the interface at 977 of 1,000, the
 applications at 443 of 1,700. Then a phrase's function is given the
 capability it wants when the phrase does not give it (`Types.var`,
 the author's request): `Edit.store`, `Files.list`, the menus as
-Oberon's, no global added.
+Oberon's, no global added. Then elements kept in their document as
+their phrase, and given keys and ticks (86 lines), with two fixes
+found on the way: a viewer closed gave its room to both neighbours,
+and an element taller than the room left was drawn past its frame. u-IX
+at 6,579; the interface at 1,028, over its 1,000 (to weigh with the
+cuts).
 
 **Next, in order:**
 1. The end of stage 7: the candidate cuts decided with the whole
-   system's count (decision 10); the interface has 23 lines left.
-2. Not to start unless asked: `plan_classic_machine.md`.
+   system's count (decision 10); the interface is 28 lines over its
+   1,000.
+2. Stage 8, under t-IX (the author likes it).
+3. Not to start unless asked: `plan_classic_machine.md`.
 
 **How to test** (from the repo's top):
 - `micro/tests/screen.sh [hello system apps doc]`: scenarios in

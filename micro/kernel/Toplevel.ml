@@ -29,7 +29,8 @@ let rec show (ts : Types.state) (ty : Types.ty) (v : 'a) : string =
 and elements (ts : Types.state) (a : Types.ty) (v : 'a) : string list =
   if is_int_ v then [] else show ts a (field_ v 0) :: elements ts a (field_ v 1)
 
-let eval (t : t) (phrase : string) : string =
+(* The phrase compiled and run: its value and its type. *)
+let run (t : t) (phrase : string) : 'a * Types.ty =
   t.n <- t.n + 1;
   let m = "Phrase" ^ string_of_int t.n in
   let text = "let it = fun (env : Cap.t) -> (" ^ phrase ^ "\n)\n" in
@@ -41,20 +42,29 @@ let eval (t : t) (phrase : string) : string =
     let f : Cap.t -> 'a = Mem.obj (Mem.peek slot) in
     let v = f t.env in
     match Types.head ts ty with
-    | Types.Tcon ("->", [ _; r ]) ->
-        "- : " ^ Types.show_type r ^ " = " ^ show ts r v
-    | _ -> "?"
+    | Types.Tcon ("->", [ _; r ]) -> (v, r)
+    | _ -> failwith "Toplevel.run"
+  with Compile.Error (file, msg) ->
+    (* what was compiled of the phrase, dropped *)
+    ignore (Compile.link t.load.code);
+    raise (Compile.Error (file, msg))
+
+let eval (t : t) (phrase : string) : string =
+  try
+    let v, r = run t phrase in
+    "- : " ^ Types.show_type r ^ " = " ^ show t.load.types r v
   with
   | Lexer.Error (_, _, msg) -> msg
-  | Compile.Error (_, msg) ->
-      (* what was compiled of the phrase, dropped *)
-      ignore (Compile.link t.load.code);
-      msg
+  | Compile.Error (_, msg) -> msg
   | e -> "exception " ^ field_ e 0
+
+let value (t : t) (phrase : string) (ty : string) : 'a =
+  let v, r = run t phrase in
+  if Types.show_type r = ty then v else failwith (phrase ^ ": not a " ^ ty)
 
 let serve (t : t) : unit =
   let a = Heap.code 4 in
-  let f : string -> string = eval t in
+  let f : (string -> string) * (string -> string -> 'a) = (eval t, value t) in
   Mem.poke a (Mem.addr f);
   Heap.add_roots a (a + 4);
   Mem.set_entry a

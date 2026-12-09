@@ -107,6 +107,12 @@ let draw (s : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
   in
   Graphics.draw b r (Color Graphics.white) (Text (font, left, r.top + 6, says))
 
+let element () : Texts.element =
+  let s = create () in
+  { made = "Snake.element ()"; size = (16 + (cols * size), 36 + (rows * size));
+    paint = draw s; press = (fun _ _ _ -> ()); on_key = turn s;
+    on_tick = (fun () -> tick s) }
+
 let open_ (_ : Cap.t) : unit =
   let s = create () in
   ignore

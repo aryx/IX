@@ -23,6 +23,7 @@ type reading = {
   mutable runs : (int * int * Texts.look) list;
   mutable look : Texts.look;  (* the current run's *)
   mutable start : int;
+  mutable elements : (int * string) list;  (* {{phrase}}: its place *)
 }
 
 let switch (r : reading) (l : Texts.look) : unit =
@@ -61,7 +62,7 @@ let toggle (r : reading) (i : int) : int =
 let read (s : string) : Texts.t =
   let r =
     { s; out = Buffer.create (String.length s); runs = []; look = Texts.Plain;
-      start = 0 }
+      start = 0; elements = [] }
   in
   let i = ref 0 in
   let line_start = ref true in
@@ -78,6 +79,14 @@ let read (s : string) : Texts.t =
       line_start := true;
       i := !i + 1
     end
+    else if at r !i "{{" && closed r !i "}}" then begin
+      let e = ref (!i + 2) in
+      while not (at r !e "}}") do e := !e + 1 done;
+      r.elements <- (Buffer.length r.out, String.sub s (!i + 2) (!e - !i - 2))
+                    :: r.elements;
+      Buffer.add_char r.out ' ';
+      i := !e + 2
+    end
     else begin
       let k = toggle r !i in
       if k = 0 then begin Buffer.add_char r.out c; i := !i + 1 end
@@ -87,6 +96,16 @@ let read (s : string) : Texts.t =
   switch r Texts.Plain;
   let t = Texts.create (Buffer.contents r.out) in
   List.iter (fun (a, b, l) -> Texts.set_look t a b l) r.runs;
+  (* each element made, its place a space until then; the last first,
+   * so the places before stay *)
+  List.iter
+    (fun ((at, phrase) : int * string) ->
+      Texts.delete t at (at + 1);
+      try
+        let e : Texts.element = Command.value phrase "Texts.element" in
+        Texts.insert_element t at { e with made = phrase }
+      with _ -> Texts.insert t at ("{{" ^ phrase ^ "}}"))
+    r.elements;
   t
 
 let write (t : Texts.t) : string =
@@ -100,7 +119,10 @@ let write (t : Texts.t) : string =
     let c = Texts.get t i in
     let l = Texts.look t i in
     let line_start = i = 0 || Texts.get t (i - 1) = '\n' in
-    if c = '\001' then () (* an element: not kept *)
+    if c = '\001' then (
+      match Texts.element t i with
+      | Some e -> Buffer.add_string out ("{{" ^ e.made ^ "}}")
+      | None -> ())
     else if c = '\n' then begin close (); Buffer.add_char out c end
     else if line_start && l = Texts.Heading then begin
       Buffer.add_string out "# ";

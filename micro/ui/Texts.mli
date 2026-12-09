@@ -10,11 +10,15 @@ type look = Plain | Heading | Strong | Emphasis | Code
 
 (* An element (Oberon's, after Szyperski's Write): a character, '\001',
  * that stands for an object drawn in its box of the line, and clicked
- * there: a calculator in a page. A file does not keep it yet. *)
+ * there: a calculator in a page. A document keeps the phrase that made
+ * it, and makes it again when read (Doc). *)
 type element = {
+  made : string;  (* the phrase: "Calc.element ()" *)
   size : int * int;  (* its box's width and height *)
   paint : Graphics.bitmap -> Font.t -> Graphics.rect -> unit;
   press : Graphics.rect -> int -> int -> unit;  (* the left button at x y *)
+  on_key : char -> unit;  (* a key, after a click on it *)
+  on_tick : unit -> bool;  (* a tenth of a second passed: draw again? *)
 }
 
 type t
@@ -49,6 +53,8 @@ val insert_element : t -> int -> element -> unit
 
 (* The element the character at stands for, if it is one. *)
 val element : t -> int -> element option
+
+val elements : t -> element list
 
 (* The line around at: from the character after the '\n' before it to
  * the '\n' after it, excluded. *)

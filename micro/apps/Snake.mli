@@ -25,3 +25,7 @@ val score : t -> int
 
 (* open_ env: the game's viewer. *)
 val open_ : Cap.t -> unit
+
+(* The game in a page: Edit.insert "Snake.element ()"; click it, then
+ * the keys steer. *)
+val element : unit -> Texts.element

@@ -4,8 +4,10 @@
  * See Command.mli
  *)
 
-let run (phrase : string) : string =
+let toplevel () : (string -> string) * (string -> string -> 'a) =
   let a = Mem.entry () in
-  if a = 0 then failwith "Command.run: no toplevel";
-  let eval : string -> string = Mem.obj (Mem.peek a) in
-  eval phrase
+  if a = 0 then failwith "Command: no toplevel";
+  Mem.obj (Mem.peek a)
+
+let run (phrase : string) : string = fst (toplevel ()) phrase
+let value (phrase : string) (ty : string) : 'a = snd (toplevel ()) phrase ty

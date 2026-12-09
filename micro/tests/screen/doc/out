@@ -1,6 +1,6 @@
 - : unit = ()
 - : unit = ()
-- : int = 1135
+- : int = 1132
 - : string = "# u-IX
 The mouse: **left** puts the *caret*, **middle** runs the phrase under
 it, the line or the selection, **right** selects. A phrase is u-ML,
@@ -23,8 +23,8 @@ the right one.
 
 # Elements
 Select a place with the right button, then click:
-`Edit.insert (Calc.element ())`
-A calculator in the page; Edit.store does not keep it.
+`Edit.insert "Calc.element ()"`
+A calculator in the page, which `Edit.store` keeps.
 
 # Pages
 A page for each layer of u-IX, its commands to click:
@@ -37,3 +37,7 @@ A page for each layer of u-IX, its commands to click:
 - : unit = ()
 - : unit = ()
 - : string list = ["val formatted : Cap.disk -> bool"; "val format : Cap.disk -> unit"; "val read : Cap.disk -> string -> string"; "val write : Cap.disk -> string -> string -> unit"; "val exists : Cap.disk -> string -> bool"; "val remove : Cap.disk -> string -> unit"; "val list : Cap.disk -> string list"]
+- : int = 1151
+- : unit = ()
+- : unit = ()
+- : unit = ()

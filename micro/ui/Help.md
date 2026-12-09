@@ -20,8 +20,8 @@ the right one.
 
 # Elements
 Select a place with the right button, then click:
-`Edit.insert (Calc.element ())`
-A calculator in the page; Edit.store does not keep it.
+`Edit.insert "Calc.element ()"`
+A calculator in the page, which `Edit.store` keeps.
 
 # Pages
 A page for each layer of u-IX, its commands to click:

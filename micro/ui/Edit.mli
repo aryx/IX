@@ -19,6 +19,7 @@ val look : Texts.look -> unit
  * written. *)
 val store : Cap.t -> int
 
-(* insert e: the element e put at the last selection's start, as
- * Edit.insert (Calc.element ()). *)
-val insert : Texts.element -> unit
+(* insert phrase: the element the phrase makes put at the last
+ * selection's start, and kept as the phrase in its document:
+ * Edit.insert "Calc.element ()". *)
+val insert : string -> unit

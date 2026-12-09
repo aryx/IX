@@ -110,13 +110,14 @@ let close (_ : Cap.t) : unit =
       viewers := List.filter (fun w -> w != v) !viewers;
       current_ := None;
       moved_ := true;
-      List.iter
-        (fun w ->
-          if w.track = v.track && w.bottom = v.top then begin
-            w.bottom <- v.bottom; place w end
-          else if w.track = v.track && w.top = v.bottom then begin
-            w.top <- v.top; place w end)
-        !viewers
+      (* its room to the viewer above it, or else below *)
+      let next (w : viewer) : bool = w.track = v.track && w.top = v.bottom in
+      match List.filter (fun w -> w.track = v.track && w.bottom = v.top) !viewers with
+      | w :: _ -> w.bottom <- v.bottom; place w
+      | [] -> (
+          match List.filter next !viewers with
+          | w :: _ -> w.top <- v.top; place w
+          | [] -> ())
 
 let draw_viewer (b : Graphics.bitmap) (font : Font.t) (v : viewer) : unit =
   Frames.draw b font v.menu;
@@ -132,9 +133,12 @@ let of_frame (f : Frames.t) : viewer option =
   | v :: _ -> Some v
   | [] -> None
 
-let apps () : viewer list =
+let live () : viewer list =
   List.filter
-    (fun v -> match v.handler with Some _ -> true | None -> false)
+    (fun v ->
+      match (v.handler, Texts.elements v.body.text) with
+      | None, [] -> false
+      | _ -> true)
     !viewers
 
 let draw (b : Graphics.bitmap) (font : Font.t) (touched : viewer list) : unit =

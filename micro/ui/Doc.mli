@@ -10,6 +10,10 @@
  * close on its line as a character. A pair of * meant as stars is read
  * as marks, as in Markdown; inside code, nothing is a mark but `. What
  * write() writes, read() reads back the same.
+ *
+ * An element is written as the phrase that made it, {{Calc.element ()}},
+ * not Markdown's; read() runs it again through the toplevel (Command),
+ * and keeps it as text when it fails.
  *)
 
 (* Whether the file is a document: its name ends in .md. *)

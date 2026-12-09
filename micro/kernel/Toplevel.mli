@@ -29,5 +29,10 @@ val create : Load.t -> Cap.t -> t
 (* eval t phrase: what it printed, or the error or the exception. *)
 val eval : t -> string -> string
 
-(* serve t: eval t at the kernel's entry, for Command.run(). *)
+(* value t phrase ty: the phrase's value, its type ty as printed
+ * ("Texts.element"); Failure when it is another, the error or the
+ * exception raised when there is one. *)
+val value : t -> string -> string -> 'a
+
+(* serve t: eval t and value t at the kernel's entry, for Command. *)
 val serve : t -> unit

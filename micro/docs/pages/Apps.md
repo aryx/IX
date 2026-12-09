@@ -5,6 +5,9 @@ program.
 `Calc.open_`
 `Snake.open_`
 `Edit.open_ "micro/apps/Calc.ml"`
+Or in a page, as an element: select a place with the right button,
+click the phrase, then click the game and steer it with the arrows:
+`Edit.insert "Snake.element ()"`
 
 # The utilities
 Functions in place of commands, their values in the Log:

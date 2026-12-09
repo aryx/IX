@@ -7,9 +7,12 @@
 type look = Plain | Heading | Strong | Emphasis | Code
 
 type element = {
+  made : string;
   size : int * int;  (* its box's width and height *)
   paint : Graphics.bitmap -> Font.t -> Graphics.rect -> unit;
   press : Graphics.rect -> int -> int -> unit;
+  on_key : char -> unit;
+  on_tick : unit -> bool;
 }
 
 (* The characters in one string, made anew at each edit: a text of u-IX
@@ -89,6 +92,8 @@ let element (t : t) (at : int) : element option =
   if at < length t && t.s.[at] = '\001' then
     Some (List.nth t.elements (before t at))
   else None
+
+let elements (t : t) : element list = t.elements
 
 let line (t : t) (at : int) : int * int =
   let rec back (i : int) : int =

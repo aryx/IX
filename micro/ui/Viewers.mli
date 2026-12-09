@@ -51,8 +51,9 @@ val open_app : string -> handler -> int -> viewer
 (* The viewer the frame is in, if it is still open. *)
 val of_frame : Frames.t -> viewer option
 
-(* The applications' viewers. *)
-val apps : unit -> viewer list
+(* The viewers given the time: the applications', and those whose text
+ * holds elements. *)
+val live : unit -> viewer list
 
 (* The viewer, and its frame, at x y. *)
 val at : int -> int -> (viewer * Frames.t) option

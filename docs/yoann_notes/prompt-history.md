@@ -84420,3 +84420,50 @@ Claude scanned a 5 KB file in about 25 ms, fast enough to redraw on each key, th
 **Yoann:**
 
 > what is env in the first place? micro-ml does not support globals anyway?
+
+------------------------------------------------------------------------
+
+## 2026-12-09 13:08
+
+**Yoann:**
+
+> (I'd rather not use globals when possible, just asknig)
+
+**Claude (summary):**
+
+Claude fixed the doc scenario by shifting the Tool clicks off the now-empty line at y=164.
+Claude changed micro-ml's checker, the code that make test's fixpoint check exercises.
+Claude ran make test, which includes the fixpoint check, and reported that it passed.
+Claude added a line to the plan describing the fix before committing.
+Claude committed the change, so the fix and plan update are recorded together.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 13:20
+
+**Yoann:**
+
+> excellent. What's next?
+
+**Claude (summary):**
+
+(summary generation failed - raw answer follows)
+u-IX is at 6,493 of its 7,000 lines, and stage 7 (applications) is done. What's left, as I see it:
+1. **Make capabilities really protect (I recommend this first).** Right now `Cap.boot` is public, so any module can take every capability itself, and "protection by the language" holds only by convention. The fix: only the boot makes the capabilities, and it hands them to the modules that need them, for example by calling a `start : Cap.t -> unit` that a module exports. That covers System, Console and the boot test's Notes. It's about 15 to 25 lines, plus test updates. It also matters for option 2, since two of the candidate cuts are about how `.mli` files protect `Cap`.
+2. **Close stage 7: decide the cuts.** The plan says to decide the candidate cuts once stage 7 is done, using the whole system's count and a script that counts how often u-IX uses each feature. The total fits under 7,000, so the likely outcome is to keep everything and record why. The pressure is in the parts: the inter
+
+------------------------------------------------------------------------
+
+## 2026-12-09 13:26
+
+**Yoann:**
+
+> ok let's do 1 if it's small and 3. I also like 4.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 13:34
+
+**Yoann:**
+
+> retry

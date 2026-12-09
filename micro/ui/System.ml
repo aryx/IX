@@ -17,6 +17,9 @@ let log : Texts.t = Texts.create ""
 let focus : (Viewers.viewer * Frames.t) option ref = ref None
 let anchor : int ref = ref 0
 
+(* The element clicked last, in the focus's frame: it takes the keys. *)
+let keyed : Texts.element option ref = ref None
+
 let rec trim_left (s : string) : string =
   if s <> "" && (s.[0] = ' ' || s.[0] = '\n') then
     trim_left (String.sub s 1 (String.length s - 1))
@@ -70,9 +73,10 @@ let typed (c : char) : unit =
   | Some (v, f) -> (
       touch v;
       let k = Char.code c in
-      match v.handler with
-      | Some h -> h.key c
-      | None ->
+      match (v.handler, !keyed) with
+      | Some h, _ -> h.key c
+      | None, Some e -> e.on_key c
+      | None, None ->
           if k = 128 || k = 129 then Frames.scroll f (if k = 128 then -1 else 1)
           else if f.caret >= 0 then
             if k = 8 || k = 127 then begin
@@ -104,8 +108,11 @@ let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
         match v.handler with
         | Some h when f == v.body -> h.click f.rect x y
         | _ -> (
+            keyed := None;
             match Frames.hit f x y with
-            | Some (e, r) -> e.press r x y
+            | Some (e, r) ->
+                keyed := Some e;
+                e.press r x y
             | None ->
                 f.caret <- i;
                 f.sel <- (0, 0))
@@ -140,15 +147,18 @@ let redraw () : unit =
     Screen.show caps.screen screen.pixels
   end
 
-(* A tenth of a second passed: the applications told. *)
+(* A tenth of a second passed: the applications and the elements told. *)
 let ticked () : unit =
   List.iter
     (fun (v : Viewers.viewer) ->
-      match v.handler with Some h -> if h.tick () then touch v | None -> ())
-    (Viewers.apps ())
+      (match v.handler with Some h -> if h.tick () then touch v | None -> ());
+      List.iter
+        (fun (e : Texts.element) -> if e.on_tick () then touch v)
+        (Texts.elements v.body.text))
+    (Viewers.live ())
 
 let rec loop (before : int) : unit =
-  let wait = match Viewers.apps () with [] -> 0 | _ -> 100 in
+  let wait = match Viewers.live () with [] -> 0 | _ -> 100 in
   match Input.wait caps.input wait with
   | Input.End -> ()
   | Input.Timeout ->

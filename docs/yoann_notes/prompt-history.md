@@ -84309,3 +84309,27 @@ Claude said a sed edit had corrupted the `$checks/` paths in `check.sh`, so it f
 Claude confirmed no doubled paths remained and that nothing globbed over `tiny/tests` or `micro/tests` to pick up the new `checks/` folder.
 Claude re-ran all 13 checks and then `make test`, which passed with 185 jobs, 0 failures, and 5 skipped.
 Claude then committed the fix.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 12:48
+
+**Yoann:**
+
+> good, what's next? Can I close this session?
+
+**Claude (summary):**
+
+Claude said the session can be closed because the move is committed and `make test` passes with nothing left uncommitted.
+Claude also spotted a bug where `compare.sh` line 92 prints a re-record command that drops the system argument.
+The corrected command should be `check.sh ix -dead tests/checks/dead.txt`, while the broken one only prints usage.
+Claude left the bug unfixed because it predates the move, and offered a one-line fix whenever wanted.
+Yoann chose to fix it now, so Claude is expected to correct line 92 in `compare.sh`.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 12:49
+
+**Yoann:**
+
+> let's fix it if it's east

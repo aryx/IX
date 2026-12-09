@@ -89,6 +89,6 @@ compare() { # what answer recording unknown-file
   paste -d '\t' <(bare_line < $t/was) $t/was | sort -t$'\t' -k1,1 |
     join -t$'\t' $t/gone.b - | cut -f2- | sed 's/^/  gone: /'
   echo "  (a new one: fix it, or read it and record; one gone: record:"
-  echo "   ${0#./} ${flag:-} $expected)"
+  echo "   ${0#./} ${system:-} ${flag:-} $expected)"
   rm -rf $t; return 1
 }

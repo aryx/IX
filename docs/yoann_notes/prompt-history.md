@@ -83945,3 +83945,73 @@ Claude confirmed it would write a Makefile modeled on `tiny/Makefile` for u-IX.
 Claude found the datalog `check.sh` only covers `tiny` and `ix`, so `make check` runs u-IX's own static checks instead.
 Claude verified `make`, `make loc`, `make check`, and `make test` all work, with the test jobs taking 28 seconds.
 Claude also said it would run `make test-long` and add a Makefile note to the README.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 10:03
+
+**Yoann:**
+
+> maybe we should also add a make run (no need make run-window; I think it only makes sense to run u-IX with graphic mode, so make run should run in graphic mode I think).
+
+**Claude (summary):**
+
+Claude verified the micro-machine window booted cleanly, then closed it and confirmed a second boot from the kept disk.
+Claude planned to add a make run entry to the README paragraph for launching u-IX in graphic mode.
+Claude intended to run make test and commit the README change once that entry was in place.
+Claude's answer did not mention a Makefile target, so make run-window was not addressed.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 09:52
+
+**Yoann:**
+
+> let's fix make check then
+
+**Claude (summary):**
+
+Claude confirmed `make test` passed with 184 jobs and 0 failures, then committed `dead_ix.txt` and `prompt-history.md`.
+Claude fixed squeak's clash by deleting `host.7`, a build output shared by a `foo.c` and a `Foo.ml` object.
+Claude then scanned the tree for other `foo.c`/`Foo.ml` collisions, finding only `sip` in step0 and examples.
+Claude applied the same mkfile fix to singularity's `Sip` clash and committed both mkfiles with `prompt-history.md`.
+Claude left the `micro/` changes uncommitted since another session owns them, and planned a squeak memory update.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 10:13
+
+**Yoann:**
+
+> what's next? Can we close this session?
+
+**Claude (summary):**
+
+Claude recommended closing the session, since both commits are on origin/main and CI is queued.
+Claude noted the "misc" CI failure predates its dead_ix.txt fix, and the uncommitted micro/ changes belong to another session.
+Claude listed three follow-ups, starting with the debug test, which depends on kernel speed through the ping clock in register r7.
+Claude proposed making test-long run every check and report all failures, not stop at the first, so one CI run surfaces everything.
+Claude also flagged a stale manifest in the scratchpad directory that can simply be deleted.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 10:15
+
+**Yoann:**
+
+> let's do 3
+
+**Claude (summary):**
+
+Claude deleted the stale kernel.img.manifest from tiny/TinyKernel/, and it stayed absent afterward.
+Claude listed test-long stopping at its first failure as the second open item, still unfixed.
+Claude kept that test-long issue separate from the debug test's kernel-speed dependence, which also remains open.
+Claude deferred the test-long fix to another session and said this session could be closed.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 10:15
+
+**Yoann:**
+
+> let's do 2

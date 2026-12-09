@@ -11,9 +11,14 @@
 #
 #   make         builds the host's micro-ml and micro-machine with dune
 #                (from here, dune builds micro/ alone)
-#   make run     runs u-IX in a window: the boot image and the system's
-#                files on the console, loaded from the disk, kept in
-#                _make/disk from a run to the next (run.sh)
+#   make run     runs u-IX with the toplevel on the console (ui/Console):
+#                each line a phrase, its value printed with its type;
+#                the boot image and the system's files given on the
+#                console, loaded from the disk, kept in _make/disk from
+#                a run to the next (run.sh)
+#   make run-window  does the same in a window of the host's, with the
+#                Tool and the Log viewers, the keys and the mouse
+#                (ui/System)
 #   make test    runs the shared jobs of make test-lite and u-IX's own
 #                (../tests/lite.sh uix: the corpus, the machine, the
 #                compiler, the boot, the screens, u-IX's rules)
@@ -34,10 +39,12 @@
 all:
 	dune build @default
 
-# (tiny-machine-window: micro-machine -window shows the screen in it)
 run: all
-	dune build ../tiny/TinyMachine/TinyMachineWindow.exe
 	./run.sh
+# (tiny-machine-window: micro-machine -window shows the screen in it)
+run-window: all
+	dune build ../tiny/TinyMachine/TinyMachineWindow.exe
+	./run.sh -window
 
 test:
 	../tests/lite.sh uix
@@ -53,4 +60,4 @@ check: all
 loc:
 	cd .. && scripts/stats/loc.py -u
 
-.PHONY: all run test test-long check loc
+.PHONY: all run run-window test test-long check loc

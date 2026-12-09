@@ -84565,3 +84565,27 @@ Claude said tiny-machine would likely need its own mkfile for the m-IX matching 
 **Yoann:**
 
 > (we can do t-IX under m-IX later)
+
+------------------------------------------------------------------------
+
+## 2026-12-09 15:03
+
+**Yoann:**
+
+> but let's write just the plan and measure for now; no code yet
+
+**Claude (summary):**
+
+Claude ran the `interp` benchmark as the closest micro-machine workload to compare native OCaml against tiny-ml.
+The tiny-ml build produced the right answer: 193 million tiny-cpu instructions in 2.96 s on tiny-machine.
+The same program built natively finishes in about 10 ms, too short to time reliably.
+Claude then started timing 50 native runs to get a usable measurement, as Yoann asked for the plan and measurements first.
+Yoann approved step 1, the measurement step, which Claude treated as good practice before writing any code.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 16:46
+
+**Yoann:**
+
+> yes let's do step1 which anyway is good practice

@@ -183,7 +183,7 @@ Each is general, and helps more than u-IX:
 
 ## Steps
 
-1. **Split the machine from its host**, as tiny-machine is split
+1. **Split the machine from its host** (done, 2026-12-09), as tiny-machine is split
    (`TinyMachineCPU`, `TinyMachineDevices`, and the host's
    `TinyMachine`). `Machine.ml` keeps the instructions and the memory
    and calls the host through a record of functions it is given (the

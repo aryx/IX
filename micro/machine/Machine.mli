@@ -33,22 +33,25 @@ type t = {
   ops : Opcode.t array;
   trace : bool;
   mutable disk : bytes;  (* its sectors, empty when none *)
-  mutable disk_file : out_channel option;  (* where a write goes too *)
-  mutable show : string -> unit;  (* a screen's pixels to the host *)
+  (* The host, which the machine reaches only through these, so that
+   * any host can run it (MicroMachine.ml, Display.ml): *)
+  mutable put : char -> unit;  (* a byte to the console *)
+  mutable get : unit -> int;  (* the console's next byte, -1 at its end *)
+  mutable say : string -> unit;  (* the machine's own messages *)
+  mutable written : int -> unit;  (* the disk's sector at that offset *)
+  mutable show : string -> unit;  (* a screen's pixels *)
   mutable wait : int -> event;  (* the next event, in ms at most *)
   mutable event : event;  (* the last one *)
   mutable entry : int;  (* the kernel's entry: a word the kernel sets *)
 }
 
 (* create megs image trace: a machine of megs MiB, the image's words at
- * address 0, pc where the image says; trace: each instruction printed
- * on stderr as it runs. *)
+ * address 0, pc where the image says; trace: each instruction said as
+ * it runs. The host's fields do nothing until the host sets them. *)
 val create : int -> int list -> bool -> t
 
-(* attach m file: the disk of m is file's sectors of 1024 bytes, a new
- * file of 2 MiB if there is none; each sector written goes to the file
- * at once. *)
-val attach : t -> string -> unit
+(* The disk's sectors, in bytes. *)
+val sector_size : int
 
 (* The screen: width by height pixels, a byte each, red, green and
  * blue in 3, 3 and 2 bits. *)
@@ -58,5 +61,5 @@ val height : int
 val step : t -> unit
 
 (* run m: the instructions until HALT, the console's exit, an uncaught
- * exception (status 2) or a fault (3, said on stderr); the status. *)
+ * exception (status 2) or a fault (3, said); the status. *)
 val run : t -> int

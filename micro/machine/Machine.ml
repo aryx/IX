@@ -23,8 +23,13 @@ type t = {
   ops : Opcode.t array;
   trace : bool;
   mutable disk : bytes;  (* its sectors, empty when none *)
-  mutable disk_file : out_channel option;  (* where a write goes too *)
-  mutable show : string -> unit;  (* a screen's pixels to the host *)
+  (* The host, which the machine reaches only through these, so that
+   * any host can run it (MicroMachine.ml, Display.ml): *)
+  mutable put : char -> unit;  (* a byte to the console *)
+  mutable get : unit -> int;  (* the console's next byte, -1 at its end *)
+  mutable say : string -> unit;  (* the machine's own messages *)
+  mutable written : int -> unit;  (* the disk's sector at that offset *)
+  mutable show : string -> unit;  (* a screen's pixels *)
   mutable wait : int -> event;  (* the next event, in ms at most *)
   mutable event : event;  (* the last one *)
   mutable entry : int;  (* the kernel's entry: a word the kernel sets *)
@@ -33,7 +38,7 @@ type t = {
 exception Stop of int
 
 let fail (m : t) (msg : string) : 'a =
-  prerr_string ("micro-machine: " ^ msg ^ " at pc " ^ string_of_int m.pc ^ "\n");
+  m.say ("micro-machine: " ^ msg ^ " at pc " ^ string_of_int m.pc ^ "\n");
   raise (Stop 3)
 
 (*****************************************************************************)
@@ -129,18 +134,6 @@ let string_of (m : t) (s : int) : string =
 (*****************************************************************************)
 
 let sector_size : int = 1024
-let new_disk : int = 2048
-
-let attach (m : t) (file : string) : unit =
-  if not (Sys.file_exists file) then begin
-    let o = open_out_bin file in
-    output_string o (String.make (new_disk * sector_size) '\000');
-    close_out o
-  end;
-  let i = open_in_bin file in
-  m.disk <- Bytes.of_string (really_input_string i (in_channel_length i));
-  close_in i;
-  m.disk_file <- Some (open_out_gen [ Open_wronly; Open_binary ] 0 file)
 
 let width : int = 1024
 let height : int = 768
@@ -165,9 +158,7 @@ let sector (m : t) (s : int) (a : int) (write : bool) : int =
   let d = s * sector_size in
   if write then begin
     Bytes.blit m.mem a m.disk d sector_size;
-    match m.disk_file with
-    | Some o -> seek_out o d; output o m.disk d sector_size; flush o
-    | None -> ()
+    m.written d
   end
   else Bytes.blit m.disk d m.mem a sector_size;
   0
@@ -176,12 +167,9 @@ let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
   match (dev, op) with
   | 0, 0 -> raise (Stop a)
   | 0, 1 ->
-      print_char (Char.chr (a land 0xff));
+      m.put (Char.chr (a land 0xff));
       0
-  | 0, 2 ->
-      (* what was printed shown before the read waits: a prompt *)
-      flush stdout;
-      (try Char.code (input_char stdin) with End_of_file -> -1)
+  | 0, 2 -> m.get ()
   | 1, 0 -> m.hp
   | 1, 1 -> m.hl
   | 1, 2 -> m.limit
@@ -235,8 +223,7 @@ let call (m : t) : unit =
 
 let raise_ (m : t) (e : int) : unit =
   if m.trap = 0 then begin
-    flush stdout;
-    prerr_string ("uncaught exception " ^ string_of m (get m e) ^ "\n");
+    m.say ("uncaught exception " ^ string_of m (get m e) ^ "\n");
     raise (Stop 2)
   end;
   m.sp <- m.trap;
@@ -252,7 +239,7 @@ let rec step (m : t) : unit =
   let op = m.ops.(w) in
   let x = get m (pc + 4) in
   if m.trace then
-    prerr_string
+    m.say
       (string_of_int pc ^ " " ^ Opcode.name op ^ " " ^ string_of_int x ^ "\n");
   m.pc <- pc + 8;
   match op with
@@ -407,7 +394,8 @@ let create (megs : int) (image : int list) (trace : bool) : t =
   { mem; pc = get0 4; sp = size; fp = size; trap = 0; hp = get0 0;
     hl = limit; limit; hook = get0 8; in_hook = false; trace;
     ops = Array.of_list (List.map fst Opcode.all); disk = Bytes.empty;
-    disk_file = None; show = (fun _ -> ()); wait = (fun _ -> End);
+    put = (fun _ -> ()); get = (fun () -> -1); say = (fun _ -> ());
+    written = (fun _ -> ()); show = (fun _ -> ()); wait = (fun _ -> End);
     event = End; entry = 0 }
 
 let run (m : t) : int =
@@ -415,9 +403,5 @@ let run (m : t) : int =
     while true do step m done;
     0
   with
-  | Stop n ->
-      flush stdout;
-      n
-  | Invalid_argument _ ->
-      flush stdout;
-      (try fail m "bad address" with Stop n -> n)
+  | Stop n -> n
+  | Invalid_argument _ -> (try fail m "bad address" with Stop n -> n)

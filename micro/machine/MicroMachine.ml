@@ -98,6 +98,36 @@ let read_file (file : string) : string =
   close_in ic;
   s
 
+(*****************************************************************************)
+(* The host: Unix's *)
+(*****************************************************************************)
+
+(* The console on stdin and stdout, the machine's messages on stderr,
+ * after what was printed (a prompt shown before the read waits). *)
+let console (m : Machine.t) : unit =
+  m.put <- print_char;
+  m.get <-
+    (fun () ->
+      flush stdout;
+      try Char.code (input_char stdin) with End_of_file -> -1);
+  m.say <- (fun s -> flush stdout; prerr_string s)
+
+(* The disk: the file's sectors, a new file of 2 MiB if there is none;
+ * each sector written goes to the file at once. *)
+let attach (m : Machine.t) (file : string) : unit =
+  if not (Sys.file_exists file) then begin
+    let o = open_out_bin file in
+    output_string o (String.make (2048 * Machine.sector_size) '\000');
+    close_out o
+  end;
+  m.disk <- Bytes.of_string (read_file file);
+  let o = open_out_gen [ Open_wronly; Open_binary ] 0 file in
+  m.written <-
+    (fun d ->
+      seek_out o d;
+      output o m.disk d Machine.sector_size;
+      flush o)
+
 let image_of (file : string) : int list =
   let s = read_file file in
   if Filename.check_suffix file ".s" then
@@ -129,13 +159,15 @@ let () =
       exit 1
   in
   let m = Machine.create !megs image !trace in
-  if !disk <> "" then Machine.attach m !disk;
+  console m;
+  if !disk <> "" then attach m !disk;
   let d =
     if !window then Some (Display.window m)
     else if !events <> "" then Some (Display.events m (read_file !events))
     else None
   in
   let status = Machine.run m in
+  flush stdout;
   (match d with
    | Some d when !screen <> "" ->
        let o = open_out_bin !screen in

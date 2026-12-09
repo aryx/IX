@@ -27,6 +27,9 @@ val draw : Graphics.bitmap -> Font.t -> t -> unit
 (* The position of the character at x y, or the text's end. *)
 val locate : t -> int -> int -> int
 
+(* The element at x y, if there is one, and its box. *)
+val hit : t -> int -> int -> (Texts.element * Graphics.rect) option
+
 (* reveal f at: the origin moved down, a line at a time, until at is
  * shown. *)
 val reveal : t -> int -> unit

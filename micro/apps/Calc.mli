@@ -23,3 +23,6 @@ val create : unit -> t
 
 (* open_ env: a calculator's viewer. *)
 val open_ : Cap.t -> unit
+
+(* A calculator in a page: Edit.insert (Calc.element ()). *)
+val element : unit -> Texts.element

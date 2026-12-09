@@ -16,6 +16,11 @@ let look (l : Texts.look) : unit =
       let a, z = f.sel in
       Texts.set_look f.text a z l
 
+let insert (e : Texts.element) : unit =
+  match !Frames.selection with
+  | None -> failwith "Edit.insert: no selection"
+  | Some f -> Texts.insert_element f.text (fst f.sel) e
+
 let store (env : Cap.t) : int =
   match Viewers.current () with
   | None -> failwith "Edit.store: no viewer"

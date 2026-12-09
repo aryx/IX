@@ -103,9 +103,12 @@ let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
         touch v;
         match v.handler with
         | Some h when f == v.body -> h.click f.rect x y
-        | _ ->
-            f.caret <- i;
-            f.sel <- (0, 0)
+        | _ -> (
+            match Frames.hit f x y with
+            | Some (e, r) -> e.press r x y
+            | None ->
+                f.caret <- i;
+                f.sel <- (0, 0))
       end
       else if pressed 2 then begin
         run v f i;

@@ -8,10 +8,21 @@
 
 type look = Plain | Heading | Strong | Emphasis | Code
 
+(* An element (Oberon's, after Szyperski's Write): a character, '\001',
+ * that stands for an object drawn in its box of the line, and clicked
+ * there: a calculator in a page. A file does not keep it yet. *)
+type element = {
+  size : int * int;  (* its box's width and height *)
+  paint : Graphics.bitmap -> Font.t -> Graphics.rect -> unit;
+  press : Graphics.rect -> int -> int -> unit;  (* the left button at x y *)
+}
+
 type t
 
 (* A text of plain characters. *)
 val create : string -> t
+
+(* The characters, without the elements'. *)
 val contents : t -> string
 val length : t -> int
 val get : t -> int -> char
@@ -29,8 +40,15 @@ val set_look : t -> int -> int -> look -> unit
  * the character before it, as typing goes on in the same look. *)
 val insert : t -> int -> string -> unit
 
-(* delete t from to: the characters from from to to removed. *)
+(* delete t from to: the characters from from to to removed, the
+ * elements among them too. *)
 val delete : t -> int -> int -> unit
+
+(* insert_element t at e: e's character inserted before at. *)
+val insert_element : t -> int -> element -> unit
+
+(* The element the character at stands for, if it is one. *)
+val element : t -> int -> element option
 
 (* The line around at: from the character after the '\n' before it to
  * the '\n' after it, excluded. *)

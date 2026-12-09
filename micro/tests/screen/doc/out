@@ -1,6 +1,6 @@
 - : unit = ()
 - : unit = ()
-- : int = 652
+- : int = 801
 - : string = "# u-IX
 The mouse: **left** puts the *caret*, **middle** runs the phrase under
 it, the line or the selection, **right** selects. A phrase is u-ML,
@@ -20,4 +20,10 @@ shows them.
 
 On a trackpad, Option-click is the middle button, Command-click
 the right one.
+
+# Elements
+Select a place with the right button, then click:
+`Edit.insert (Calc.element ())`
+A calculator in the page; Edit.store does not keep it.
 "
+- : unit = ()

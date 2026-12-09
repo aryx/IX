@@ -6,10 +6,21 @@
 
 type look = Plain | Heading | Strong | Emphasis | Code
 
+type element = {
+  size : int * int;  (* its box's width and height *)
+  paint : Graphics.bitmap -> Font.t -> Graphics.rect -> unit;
+  press : Graphics.rect -> int -> int -> unit;
+}
+
 (* The characters in one string, made anew at each edit: a text of u-IX
  * is a page or two, and a string is the simplest model. The looks are
- * a second string, a byte a character. *)
-type t = { mutable s : string; mutable looks : string }
+ * a second string, a byte a character; the elements a list, in the
+ * order of their characters. *)
+type t = {
+  mutable s : string;
+  mutable looks : string;
+  mutable elements : element list;
+}
 
 let code (l : look) : char =
   match l with
@@ -19,8 +30,11 @@ let code (l : look) : char =
   | Emphasis -> 'e'
   | Code -> 'c'
 
-let create (s : string) : t = { s; looks = String.make (String.length s) 'p' }
-let contents (t : t) : string = t.s
+let create (s : string) : t =
+  { s; looks = String.make (String.length s) 'p'; elements = [] }
+
+let contents (t : t) : string =
+  String.concat "" (String.split_on_char '\001' t.s)
 let length (t : t) : int = String.length t.s
 let get (t : t) (i : int) : char = t.s.[i]
 let sub (t : t) (a : int) (b : int) : string = String.sub t.s a (b - a)
@@ -47,11 +61,34 @@ let insert (t : t) (at : int) (s : string) : unit =
   let before, after = cut t.looks at at in
   t.looks <- before ^ String.make (String.length s) l ^ after
 
+(* The elements before the character at. *)
+let before (t : t) (at : int) : int =
+  let n = ref 0 in
+  for i = 0 to at - 1 do
+    if t.s.[i] = '\001' then n := !n + 1
+  done;
+  !n
+
 let delete (t : t) (a : int) (b : int) : unit =
+  let ka = before t a in
+  let kb = before t b in
+  t.elements <- List.filteri (fun k _ -> k < ka || k >= kb) t.elements;
   let before, after = cut t.s a b in
   t.s <- before ^ after;
   let before, after = cut t.looks a b in
   t.looks <- before ^ after
+
+let insert_element (t : t) (at : int) (e : element) : unit =
+  let k = before t at in
+  t.elements <-
+    List.filteri (fun j _ -> j < k) t.elements
+    @ (e :: List.filteri (fun j _ -> j >= k) t.elements);
+  insert t at "\001"
+
+let element (t : t) (at : int) : element option =
+  if at < length t && t.s.[at] = '\001' then
+    Some (List.nth t.elements (before t at))
+  else None
 
 let line (t : t) (at : int) : int * int =
   let rec back (i : int) : int =

@@ -100,7 +100,8 @@ let write (t : Texts.t) : string =
     let c = Texts.get t i in
     let l = Texts.look t i in
     let line_start = i = 0 || Texts.get t (i - 1) = '\n' in
-    if c = '\n' then begin close (); Buffer.add_char out c end
+    if c = '\001' then () (* an element: not kept *)
+    else if c = '\n' then begin close (); Buffer.add_char out c end
     else if line_start && l = Texts.Heading then begin
       Buffer.add_string out "# ";
       opened := Texts.Heading;

@@ -471,10 +471,16 @@ commands, and a document holds what applications hold.
    the editor opens a `.md` file as a document, any other as plain
    text. The marks are written by u-IX, so they come back the same;
    a `*` meant as a star is read as a mark, as in Markdown.
-3. **Elements.** A character that stands for an object drawn by a
-   handler, as an application's viewer is (`Viewers.handler`): a
-   calculator inside a page, a picture. Its box takes room in the
-   line, so lines get their own heights.
+3. **Elements** (done, 2026-12-09, 110 lines; the doc scenario puts
+   a calculator in Help.md and computes 7 + 8 in it). A character,
+   `'\001'`, stands for an object that paints itself in its box and
+   takes the left button's clicks there (`Texts.element`, its
+   `size`, `paint` and `press`; `Calc.element`), put at the last
+   selection by `Edit.insert (Calc.element ())`. Its box takes room in
+   the line: a line is as tall as its tallest box (`Frames.layout`).
+   The author's choices: not kept by `Edit.store` yet (an element
+   would be stored as the phrase that made it, the toplevel then
+   giving Doc a value), and clicks only, no keys nor ticks.
 4. **Pages.** The help: a page per layer of u-IX, with its commands to
    click; the notes, the plan's status. What the office and troff did
    in t-IX, without a second program or a second format.
@@ -492,19 +498,16 @@ before them 781dc11b, the Datalog rules): applications in viewers
 `apps/Calc`, `apps/Snake`, `apps/Utils`, the table "Program by
 program" in `../layers.md`, steps 1 and 2 of the document model
 (`Texts.look`, `Frames.selection`, `Edit.look`, `ui/Doc`,
-`ui/Help.md`).
+`ui/Help.md`), and step 3, elements (`Texts.element`,
+`Edit.insert`, `Calc.element`).
 
 **Next, in order:**
-1. Step 3 of the document model, elements: a character standing for
-   an object drawn by a `Viewers.handler` (a calculator in a page).
-   Frames' `layout` assumes one line height, `Font.height`: lines
-   must get their own. Budget: the interface is at 862 of 1,000, so
-   step 3 may need the applications' room or a cut (decision 10).
-2. Step 4, pages: help pages per layer, with commands to click.
-3. The VCS: proposed forms are snapshots (~100 lines), content-
+1. Step 4, pages: help pages per layer, with commands to click. The
+   interface is at 888 of its 1,000 lines after step 3 (make loc).
+2. The VCS: proposed forms are snapshots (~100 lines), content-
    addressed like a tiny git (~180, the one proposed), or that plus
    a line diff (~250). The author has not chosen.
-4. Not to start unless asked: `plan_classic_machine.md`.
+3. Not to start unless asked: `plan_classic_machine.md`.
 
 **How to test** (from the repo's top):
 - `micro/tests/screen.sh [hello system apps doc]`: scenarios in

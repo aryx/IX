@@ -97,11 +97,17 @@ let typed (c : t) (k : char) : unit =
   else if k = 'c' then press c 'C'
   else if String.contains "0123456789+-*/=" k then press c k
 
+let click (c : t) (r : Graphics.rect) (x : int) (y : int) : unit =
+  match at r x y with Some k -> press c k | None -> ()
+
 let open_ (_ : Cap.t) : unit =
   let c = create () in
-  let click (r : Graphics.rect) (x : int) (y : int) : unit =
-    match at r x y with Some k -> press c k | None -> ()
-  in
   ignore
     (Viewers.open_app "Calc"
-       { draw = draw c; click; key = typed c; tick = (fun () -> false) } 0)
+       { draw = draw c; click = click c; key = typed c;
+         tick = (fun () -> false) } 0)
+
+let element () : Texts.element =
+  let c = create () in
+  { size = ((2 * pad) + (4 * side), 36 + (4 * side) + pad);
+    paint = draw c; press = click c }

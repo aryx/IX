@@ -1,10 +1,8 @@
 # u-IX's modules (check.sh micro -dead), 2026-12-09; the roots: every value of a loaded module's .mli, which a phrase may call, and Heap.refill, micro-machine's hook. All known false:
-# Calc's and Snake's functions given to a viewer's handler (Viewers.handler's fields) and called through it, which the analysis does not follow; Opcode's of_code, name, find, of_name and Compile's text, chars_word, show_operand, used by the host's micro-machine and micro-ml (-text), not given; Division_by_zero, Failure and End_of_file, raised by micro-machine's primitives (division, int_of_string, read_line); Types.kind.Drecord, told apart by = (find n st.kinds = Some Drecord), not by a pattern.
-micro/apps/Calc.ml:102: dead: click, in Calc.open_ but no call goes through the pointer
-micro/apps/Calc.ml:107: dead: Calc:fun at line 107, nothing names it
+# Snake's functions given to its viewer's handler (Viewers.handler's fields) and called through it, which the analysis does not follow; Opcode's of_code, name, find, of_name and Compile's text, chars_word, show_operand, used by the host's micro-machine and micro-ml (-text), not given; Division_by_zero, Failure and End_of_file, raised by micro-machine's primitives (division, int_of_string, read_line); Types.kind.Drecord, told apart by = (find n st.kinds = Some Drecord), not by a pattern.
+micro/apps/Calc.ml:108: dead: Calc:fun at line 108, nothing names it
 micro/apps/Calc.ml:25: never raised: Stdlib.Division_by_zero, caught in Calc.press, nothing live raises it
 micro/apps/Calc.ml:25: never raised: Stdlib.Failure, caught in Calc.press, nothing live raises it
-micro/apps/Calc.ml:83: dead: Calc.at, in init but no call goes through the pointer
 micro/apps/Snake.ml:114: dead: Snake:fun at line 114, nothing names it
 micro/apps/Snake.ml:115: dead: Snake:fun at line 115, nothing names it
 micro/compiler/Compile.ml:860: dead: Compile.chars_word, in init but no call goes through the pointer

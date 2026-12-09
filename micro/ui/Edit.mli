@@ -18,3 +18,7 @@ val look : Texts.look -> unit
 (* store env: the current viewer's text written to its file; the bytes
  * written. *)
 val store : Cap.t -> int
+
+(* insert e: the element e put at the last selection's start, as
+ * Edit.insert (Calc.element ()). *)
+val insert : Texts.element -> unit

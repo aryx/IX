@@ -17,3 +17,8 @@ shows them.
 
 On a trackpad, Option-click is the middle button, Command-click
 the right one.
+
+# Elements
+Select a place with the right button, then click:
+`Edit.insert (Calc.element ())`
+A calculator in the page; Edit.store does not keep it.

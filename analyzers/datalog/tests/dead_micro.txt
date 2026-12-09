@@ -1,0 +1,22 @@
+# u-IX's modules (check.sh micro -dead), 2026-12-09; its roots every value of a loaded module's .mli, which a phrase may call, and Heap.refill, micro-machine's hook.
+# Known false: Calc's and Snake's functions given to a viewer's handler (Viewers.handler's fields), called through it, which the analysis does not follow; Opcode's of_code, name, find, of_name and Compile's text, chars_word, show_operand, the host's micro-machine and micro-ml's (-text), not given; Division_by_zero, Failure and End_of_file raised by micro-machine's primitives (division, int_of_string, read_line); Types.kind.Drecord, told apart by = (find n st.kinds = Some Drecord), not by a pattern.
+# True: Types.kind.Dvariant, built but never told apart from Dabstract; Heap.collections, which nothing calls.
+# u-IX's modules (check.sh micro -dead, with -library), 2026-12-09. Known false: Division_by_zero, Failure and End_of_file are raised by micro-machine's primitives (division, int_of_string, read_line), which the analysis does not see; Types.kind.Drecord is told apart by = (Types.ml, find n st.kinds = Some Drecord), not by a pattern. True: Types.kind.Dvariant, built but never told apart from Dabstract.
+micro/apps/Calc.ml:102: dead: click, in Calc.open_ but no call goes through the pointer
+micro/apps/Calc.ml:107: dead: Calc:fun at line 107, nothing names it
+micro/apps/Calc.ml:25: never raised: Stdlib.Division_by_zero, caught in Calc.press, nothing live raises it
+micro/apps/Calc.ml:25: never raised: Stdlib.Failure, caught in Calc.press, nothing live raises it
+micro/apps/Calc.ml:83: dead: Calc.at, in init but no call goes through the pointer
+micro/apps/Snake.ml:114: dead: Snake:fun at line 114, nothing names it
+micro/apps/Snake.ml:115: dead: Snake:fun at line 115, nothing names it
+micro/compiler/Compile.ml:860: dead: Compile.chars_word, in init but no call goes through the pointer
+micro/compiler/Compile.ml:866: dead: Compile.show_operand, in init but no call goes through the pointer
+micro/compiler/Compile.ml:874: dead: Compile.text, nothing names it
+micro/compiler/Types.ml:262: never matched: Types.kind.Drecord, built in Types.field, no pattern tells it apart
+micro/compiler/Types.ml:507: never matched: Types.kind.Dvariant, built in Types:fun at line 507, no pattern tells it apart
+micro/kernel/Heap.ml:130: dead: Heap.collections, nothing names it
+micro/machine/Opcode.ml:43: dead: Opcode.of_code, nothing names it
+micro/machine/Opcode.ml:45: dead: Opcode.name, in init but no call goes through the pointer
+micro/machine/Opcode.ml:47: dead: Opcode.find, in init but no call goes through the pointer
+micro/machine/Opcode.ml:52: dead: Opcode.of_name, nothing names it
+micro/ui/Console.ml:7: never raised: Stdlib.End_of_file, caught in Console.loop, nothing live raises it

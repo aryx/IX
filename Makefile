@@ -142,7 +142,7 @@ test-long: host
 # directory (FS=/dev/null), not bootable: its link and manifest are the
 # same as with ix's programs in it (make ix's, which mini-mk O=5
 # OS=plan9 builds), the analyses' needs.
-check: check-tix check-mix
+check: check-tix check-mix check-uix
 # (a system's analyses side by side, as make test's jobs, each one's
 # output printed whole, in order, once all are done: check-mix's four
 # 135 s, its -exn's, against 250 s one after the other; 10.5 GB at
@@ -162,6 +162,11 @@ check-tix:
 	  *) fs="-caps -comments"; \
 	  echo "check-tix: -dead, -bugs, -exn skipped (OCaml 4)";; esac; \
 	$(call checks,tiny,$$fs)
+# u-IX's modules (check.sh's micro: no build to read, its files given;
+# -caps is t-IX's and m-IX's capabilities, -bugs tests/analyze.sh's)
+check-uix:
+	dune build ./analyzers/Main.exe
+	@$(call checks,micro,-dead -exn -comments)
 check-mix: ix host
 	@(cd kernels/9pi && $(IXPATH) mini-mk FS=/dev/null > /dev/null) || exit 1; \
 	for d in kernels/oberon languages/smalltalk kernels/squeak \
@@ -498,7 +503,7 @@ visual-all:
 	codemap -screen_size 3                 -efuns_client efuns_client -emacs_client /dev/null .
 
 PHONY = all host stage0 tix mix host-install website website-mini website-mini-js test \
-  check check-tix check-mix test-vs-mk test-vs-goken test-vs-ocaml-light \
+  check check-tix check-mix check-uix test-vs-mk test-vs-goken test-vs-ocaml-light \
   test-vs-chidb test-vs-qemu clean loc loc-v loc-readme build-docker \
   build-docker-ocaml5 build-docker-test-all test-vs-ocaml ix ix-arm \
   kernels-ix test-ix test-ix-fixpoint test-ix-arm test-ix-fixpoint-arm \

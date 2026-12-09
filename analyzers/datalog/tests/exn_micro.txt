@@ -1,0 +1,5 @@
+# The toplevels of Boot and of Self (check.sh micro -exn), 2026-12-09: a module micro-ml cannot compile (Failure, Not_found in the compiler) ends u-IX with an uncaught exception, at the boot or in micro-ml run by u-IX; a phrase's is caught by the toplevel (Toplevel.eval). Invalid_argument left out, as always.
+# Boot's toplevel (check.sh micro -exn), 2026-12-09: a module that micro-ml cannot compile at the boot (Failure, Not_found in the compiler) ends u-IX with an uncaught exception; a phrase's error is caught by the toplevel. Invalid_argument left out, as always.
+Boot.ml: the toplevel may let Failure escape, raised in Compile.expr, Types.subst
+Boot.ml: the toplevel may let Not_found escape, raised in Compile.lookup, Compile.static_fun, operand, Compile.address, gen, Types.of_tree, Types.expr, Types:fun at line 406, Types.show, inst
+Self.ml: the toplevel may let Not_found escape, raised in Compile.lookup, Compile.static_fun, operand, Compile:fun at line 842, gen, Types.of_tree, Types.expr, Types:fun at line 406, Types.show, inst

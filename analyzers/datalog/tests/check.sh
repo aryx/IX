@@ -18,11 +18,19 @@
 #   place in _mk/7, wherever MK is. A build of a part (make test's): a
 #   recorded line of a file no manifest names, of a program not built,
 #   or not given by it, not known there; a new line fails all the same.
+# - micro: u-IX's modules, given by their files (it has no linker, so no
+#   manifest): those the boot loads, as micro/run.sh gives them, and
+#   those of the boot image (the compiler, Load, Toplevel, Boot, Heap)
+#   and of micro-ml run by u-IX (Self); the library by -L, each
+#   directory u-IX's own. -dead's roots: every value of a loaded
+#   module's .mli, which a phrase of the toplevel may call (the image's
+#   modules are out of the phrases' reach), and Heap.refill, which
+#   micro-machine calls when the heap is full.
 # With no out-file, the reports on the standard output; -v: what is
 # read, the directory made and removed.
 # (old: tiny_check.sh and ix_check.sh, one each; before the manifests, a
 # table of tiny's programs and the mkfiles read by mk_units.sh, sweep.sh)
-# usage: analyzers/datalog/tests/check.sh tiny|ix [-v] -caps|-dead|-bugs|-exn|-comments [out-file|-check]
+# usage: analyzers/datalog/tests/check.sh tiny|ix|micro [-v] -caps|-dead|-bugs|-exn|-comments [out-file|-check]
 #   (dune build first) ANALYZE: the analyzer, if not dune's; TIX: t-IX's
 #   build; MK: ix's build. Neither is built here: each says what makes it.
 cd "$(dirname "$0")/../../.."
@@ -30,11 +38,11 @@ export LC_ALL=C
 ANALYZE=${ANALYZE:-_build/default/analyzers/Main.exe}
 TIX=${TIX:-tiny}
 MK=${MK:-_mk/7}
-usage="usage: check.sh tiny|ix [-v] -caps|-dead|-bugs|-exn|-comments [out-file|-check]"
+usage="usage: check.sh tiny|ix|micro [-v] -caps|-dead|-bugs|-exn|-comments [out-file|-check]"
 system=$1; shift
 verbose=; [ "${1:-}" = -v ] && { verbose=1; shift; }
 flag=$1; out=$2; check=; show=
-case $system in tiny|ix) ;; *) echo "$usage"; exit 2;; esac
+case $system in tiny|ix|micro) ;; *) echo "$usage"; exit 2;; esac
 case $flag in -caps|-dead|-bugs|-exn|-comments) ;; *) echo "$usage"; exit 2;; esac
 expected=analyzers/datalog/tests/${flag#-}_$system.txt
 # (no analyzer, being rebuilt say: every program would say nothing)
@@ -56,15 +64,35 @@ case $system in
     [ -n "$(find $MK -name '*.manifest' 2> /dev/null | head -1)" ] ||
       { echo "check.sh: no ix build in $MK (make ix)"; exit 2; }
     programs=$MK;;
+  micro)
+    what="u-IX's modules"
+    loaded="$(for m in $(cat micro/kernel/order); do
+        [ $m = Heap ] || echo micro/kernel/$m; done)
+      $(for d in graphics ui apps; do
+        for m in $(cat micro/$d/order); do echo micro/$d/$m; done; done)"
+    programs="-L micro/lib $(for d in kernel graphics ui apps compiler machine; do
+        echo -own micro/$d; done)
+      $(for f in $loaded; do echo $f.ml; done) micro/kernel/Heap.ml
+      micro/machine/Opcode.ml $(for m in Lexer Tree Parser Types Compile Sources Self; do
+        echo micro/compiler/$m.ml; done)
+      micro/kernel/Load.ml micro/kernel/Toplevel.ml micro/kernel/Boot.ml"
+    if [ $flag = -dead ]; then
+      programs="-root Heap.refill $(for f in $loaded; do
+          [ -f $f.mli ] && sed -n "s/^val \([a-z_A-Z0-9']*\).*/-root ${f##*/}.\1/p" $f.mli
+        done) $programs"
+    fi;;
 esac
 [ -n "$verbose" ] && echo "check.sh: mini-analyze $flag $programs" >&2
 $ANALYZE $flag $programs > $W/answer 2> $W/err ||
   { grep -v WARNING $W/err | tail -5; echo "FAIL mini-analyze $flag on $what: not all read"; exit 1; }
-# (the reports, not the programs' list under them; ix's generated files
-# by their place in _mk/7)
+# (the reports, not the programs' list under them, nor micro's one
+# program's count, the only line that starts with a digit; ix's
+# generated files by their place in _mk/7)
 gen() { if [ $system = ix ]; then sed "s|^$(cd $MK && pwd)/|_mk/7/|; s|^${MK%/}/|_mk/7/|"; else cat; fi; }
 sed '/^[0-9]* reports, over the/,$d' $W/answer | gen |
-  if [ $flag = -exn ]; then exn_lines by; else cat; fi | sort -u > $out
+  if [ $system = micro ]; then grep -v '^[0-9]'; else cat; fi |
+  if [ $flag = -exn ]; then exn_lines $([ $system = micro ] || echo by); else cat; fi |
+  sort -u > $out
 if [ -n "$show" ]; then cat $out; exit 0; fi
 if [ -z "$check" ]; then
   keep_notes "$notes" $out; echo "$(grep -vc '^#' $out) reports: $out"; exit 0

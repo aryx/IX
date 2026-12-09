@@ -23,12 +23,11 @@
 #                (../tests/lite.sh uix: the corpus, the machine, the
 #                compiler and its fixpoint, the boot, the screens, u-IX's
 #                rules)
-#   make check   checks u-IX's code: its own rules by mini-analyze -bugs
-#                (kernel/analyze.dl, tests/analyze.sh), and every
-#                directory type-checked by OCaml against its .mli files
-#                (lib/ocaml_check.sh). make test runs both too; the
-#                checks of tiny/'s make check (-caps, -dead, -exn...) do
-#                not know micro/ yet
+#   make check   checks u-IX's code with mini-analyze -dead, -exn and
+#                -comments, each against its recording (../Makefile's
+#                check-uix; analyzers/datalog/tests/check.sh micro). u-IX's
+#                own rules by -bugs (tests/analyze.sh) and OCaml's types
+#                (lib/ocaml_check.sh) are make test's
 #   make loc     counts u-IX's lines alone (../scripts/stats/loc.py -u:
 #                the files git knows, without the header comments, as
 #                the budget counts them)
@@ -46,10 +45,8 @@ run-window: all
 test:
 	../tests/lite.sh uix
 
-check: all
-	dune build ../analyzers/Main.exe
-	./tests/analyze.sh
-	./lib/ocaml_check.sh
+check:
+	$(MAKE) -C .. check-uix
 
 loc:
 	cd .. && scripts/stats/loc.py -u

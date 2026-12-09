@@ -31,14 +31,18 @@ let rec trim (s : string) : string =
     trim (String.sub s 0 (n - 1))
   else trim_left s
 
-(* The phrase at: the selection around it, or between the separators. *)
+(* The phrase at: the selection around it; the code around it, when it
+ * is code in a document, so that a line of prose runs only its code;
+ * else what is between the separators. *)
 let phrase (f : Frames.t) (at : int) : string =
   let a, z = f.sel in
   if a < z && at >= a && at < z then Texts.sub f.text a z
   else begin
     let t = f.text in
+    let code = at < Texts.length t && Texts.look t at = Texts.Code in
     let stop (i : int) : bool =
-      Texts.get t i = '\n' || Texts.get t i = '|'
+      Texts.get t i = '\n' || (code && Texts.look t i <> Texts.Code)
+      || ((not code) && Texts.get t i = '|')
     in
     let rec back (i : int) : int =
       if i > 0 && not (stop (i - 1)) then back (i - 1) else i

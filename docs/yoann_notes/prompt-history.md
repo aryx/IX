@@ -84589,3 +84589,56 @@ Yoann approved step 1, the measurement step, which Claude treated as good practi
 **Yoann:**
 
 > yes let's do step1 which anyway is good practice
+
+------------------------------------------------------------------------
+
+## 2026-12-09 16:47
+
+**Yoann:**
+
+> I'll review
+
+**Claude (summary):**
+
+Claude agreed to make the change and leave it uncommitted for Yoann's review.
+Claude did not commit, leaving the decision on what to ship to Yoann.
+Claude treated the uncommitted working-tree edit as the handoff point, so Yoann could inspect it first.
+Claude kept the edit tested before review, so the code under review had already been checked.
+Claude confirmed the build, unchanged 3.2 s boot, `make test` passing with 186 jobs and zero failures, and stderr tracing.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 16:57
+
+**Yoann:**
+
+> let's commit
+
+**Claude (summary):**
+
+Claude reported that step 1 was committed as d8fe955b8 and the plan marked it done.
+Claude said step 2 (making u-ML's int 30 bits and reading words without Int32) was next, pending Yoann's go-ahead.
+Yoann's reply raised a point Claude had not addressed: the plan also calls for reshaping the micro machine to look more like a real machine instead of a Zinc machine.
+Claude's answer did not cover that micro machine change, so it is the part Yoann is steering toward.
+Yoann wants that micro machine redesign considered before step 2 begins.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 17:07
+
+**Yoann:**
+
+> before step 2, there is also in the plan the idea of changing micro machine to look more like a real machine rather than what looks right now like a Zinc machine.
+
+**Claude (summary):**
+
+Claude pointed out that `plan_classic_machine.md` is a separate plan the main plan says not to start without asking.
+Claude said it would read that file to see how the classic machine bears on stage 8.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 17:26
+
+**Yoann:**
+
+> ok let's do step 2 first, then the classic machine

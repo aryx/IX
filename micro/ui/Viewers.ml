@@ -102,6 +102,7 @@ let at (x : int) (y : int) : (viewer * Frames.t) option =
 let current () : viewer option = !current_
 let moved () : bool = !moved_
 let set_current (v : viewer) : unit = current_ := Some v
+let repaint () : unit = moved_ := true
 
 let close (_ : Cap.t) : unit =
   match !current_ with

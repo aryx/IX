@@ -84756,3 +84756,66 @@ Claude then took a quick look at the boot still running on t-IX.
 **Yoann:**
 
 > what remains of stages 7 and 8?
+
+------------------------------------------------------------------------
+
+## 2026-12-09 22:20
+
+**Yoann:**
+
+> is kernels/oberon/ relevant now? should we delete it given micro/ is a kind of oberon; Analyze and report; what are the diff between kernels/oberon and micro/ ?
+
+**Claude (summary):**
+
+Claude recommended keeping kernels/oberon, since it belongs with xv6, 9pi, squeak and Singularity.
+Claude noted it is the only graphical bare-metal system among them that runs Oberon's own interaction model.
+Claude contrasted it with micro/, where mini-oberon uses fixed M.P commands and u-IX compiles any phrase.
+Claude listed what deleting it would cost: about 4,250 OCaml lines, 35 check lines and part of make check-mix.
+Claude also profiled u-IX under t-IX and saved its image (D4), with the stage 8 window still not started.
+
+------------------------------------------------------------------------
+
+## 2026-12-10 09:47
+
+**Yoann:**
+
+> ok let's keep kernels/oberon. Otherwise would be nice to have a right click menu or something that allows to run the Log and a few other things, othewise once you closed all the windows with Viewers.close, there is nothing you can do no? all the click do nothing then.
+
+------------------------------------------------------------------------
+
+## 2026-12-10 09:47
+
+**Yoann:**
+
+> but how much LOC would be this right click menu?
+
+**Claude (summary):**
+
+Claude estimated a full right-click pop-up menu at about 40 lines and a plain fallback at about 10, and wrote neither yet.
+Claude explained that `System.clicked` ignores background clicks once no viewer is under the mouse, so closing every window leaves the screen stuck until u-IX restarts.
+Claude recommended option 2: a middle click on the empty background reopens the closed Tool or Log, which removes the dead end for about 10 lines.
+Claude noted the interface is about 30 lines over its 1,000-line budget, so option 2 adds about 1% and the full pop-up menu about 4%.
+Claude suggested adding the pop-up menu later only if wanted, and asked Yoann which option to pick.
+
+------------------------------------------------------------------------
+
+## 2026-12-10 09:48
+
+**Yoann:**
+
+> maybe it would be too much and we must accept to not close all the windows otherwise you're stucked
+
+**Claude (summary):**
+
+Claude suggested a third option: about 3 lines in `Viewers.close` that refuse to close the last viewer.
+Claude explained this keeps the Tool reachable, and closing the last viewer would simply do nothing, like a background click.
+Claude offered to leave it as is, or to add a Help.md sentence warning that closing every viewer leaves nothing to click.
+Claude noted the Help.md warning would require re-recording the doc scenario's screen, since that screen shows Help.md.
+
+------------------------------------------------------------------------
+
+## 2026-12-10 09:50
+
+**Yoann:**
+
+> I think the right click menu is the best option

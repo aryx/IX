@@ -11,6 +11,8 @@ let screen : Graphics.bitmap =
   Graphics.create (Screen.width caps.screen) (Screen.height caps.screen)
 
 let log : Texts.t = Texts.create ""
+let tool : Texts.t =
+  Texts.create (try Files.read caps.disk "micro/ui/Tool.txt" with Not_found -> "")
 
 (* The frame the keys go to, and its viewer; where the right button
  * was pressed. *)
@@ -54,6 +56,43 @@ let phrase (f : Frames.t) (at : int) : string =
   end
 
 let log_viewer : Viewers.viewer option ref = ref None
+let open_tool () : unit = ignore (Viewers.open_ "Tool" tool 1)
+let open_log () : unit = log_viewer := Some (Viewers.open_ "Log" log 1)
+
+(* The background's menu, as rio's: shown while the right button is held
+ * where no viewer is, the item under the mouse selected, run when the
+ * button is let go. So that closing every viewer leaves a way back. *)
+let items : (string * (unit -> unit)) list =
+  [ ("Tool", open_tool); ("Log", open_log);
+    ("Help", (fun () -> Edit.open_ caps "micro/ui/Help.md"));
+    ("Notes", (fun () -> Edit.open_ caps "notes")) ]
+
+let popup : Frames.t =
+  Frames.create (Texts.create (String.concat "\n" (List.map fst items)))
+    (Graphics.rgb 255 255 234)
+
+let shown : bool ref = ref false
+
+let show_menu (x : int) (y : int) : unit =
+  let w = (6 * Font.width) + 8 and h = (List.length items * Font.height) + 8 in
+  let x = min x (screen.width - w) and y = min y (screen.height - h) in
+  popup.rect <- { left = x; top = y; right = x + w; bottom = y + h };
+  popup.sel <- (0, 0);
+  shown := true
+
+(* the item under the mouse selected; when the button is up, run *)
+let menu_moved (x : int) (y : int) (buttons : int) : unit =
+  let r = popup.rect in
+  popup.sel <-
+    (if x >= r.left && x < r.right && y >= r.top && y < r.bottom then
+       Texts.line popup.text (Frames.locate popup x y)
+     else (0, 0));
+  if buttons land 4 = 0 then begin
+    shown := false;
+    Viewers.repaint ();
+    let a, z = popup.sel in
+    if a < z then List.assoc (Texts.sub popup.text a z) items ()
+  end
 
 let run (v : Viewers.viewer) (f : Frames.t) (at : int) : unit =
   let p = trim (phrase f at) in
@@ -105,7 +144,8 @@ let typed (c : char) : unit =
 
 let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
   match Viewers.at x y with
-  | None -> ()
+  | _ when !shown -> menu_moved x y buttons
+  | None -> if buttons land 4 <> 0 && before land 4 = 0 then show_menu x y
   | Some (v, f) ->
       let i = Frames.locate f x y in
       let pressed (k : int) : bool =
@@ -155,8 +195,14 @@ let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
 let redraw () : unit =
   let t = !touched in
   touched := [];
-  if (match t with [] -> false | _ -> true) || Viewers.moved () then begin
+  if (match t with [] -> false | _ -> true) || Viewers.moved () || !shown
+  then begin
     Viewers.draw screen font t;
+    if !shown then begin
+      Frames.draw screen font popup;
+      Graphics.draw screen (Graphics.whole screen) (Color Graphics.black)
+        (Frame popup.rect)
+    end;
     Screen.show caps.screen screen.pixels
   end
 
@@ -189,10 +235,7 @@ let rec loop (before : int) : unit =
 
 let () =
   Viewers.init screen.width screen.height;
-  let tool =
-    try Files.read caps.disk "micro/ui/Tool.txt" with Not_found -> ""
-  in
-  ignore (Viewers.open_ "Tool" (Texts.create tool) 1);
-  log_viewer := Some (Viewers.open_ "Log" log 1);
+  open_tool ();
+  open_log ();
   redraw ();
   loop 0

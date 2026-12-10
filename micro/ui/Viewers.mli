@@ -64,6 +64,10 @@ val current : unit -> viewer option
 val moved : unit -> bool
 val set_current : viewer -> unit
 
+(* Everything drawn again at the next draw: what covered the viewers
+ * (System's menu) gone. *)
+val repaint : unit -> unit
+
 (* close env: the current viewer closed. *)
 val close : Cap.t -> unit
 

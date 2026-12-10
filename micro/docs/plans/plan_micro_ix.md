@@ -144,6 +144,9 @@ underneath), so it never had a whole self-hosted system at that size
 lesson for u-IX is its other lever, the one that plan excluded for
 t-IX: to redefine a feature instead of porting it. Nile is not Cairo
 made smaller. It is rendering redefined as a few stages over streams of pixels.
+Why u-IX ended up close to Oberon all the same, what of it the budget
+forced and what was chosen, and two alternatives that would change
+what the system is: `micro/docs/notes/notes_design_choices.md`.
 
 ## Removing layers, not shrinking each part
 

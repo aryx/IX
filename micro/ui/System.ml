@@ -94,21 +94,46 @@ let menu_moved (x : int) (y : int) (buttons : int) : unit =
     if a < z then List.assoc (Texts.sub popup.text a z) items ()
   end
 
+(* The viewers to draw again after the event. *)
+let touched : Viewers.viewer list ref = ref []
+let touch (v : Viewers.viewer) : unit = touched := v :: !touched
+
+(* The keys to the frame f of w, and to its element e if any. *)
+let give_keys (w : Viewers.viewer) (f : Frames.t) (e : Texts.element option)
+    : unit =
+  (match !focus with Some (o, g) -> g.caret <- -1; touch o | None -> ());
+  focus := Some (w, f);
+  keyed := e;
+  touch w
+
 let run (v : Viewers.viewer) (f : Frames.t) (at : int) : unit =
   let p = trim (phrase f at) in
   if p <> "" then begin
     Viewers.set_current v;
+    let sel = !Frames.selection in
+    let count (g : Frames.t) : int = List.length (Texts.elements g.text) in
+    let n = match sel with Some g -> count g | None -> 0 in
     let result = Command.run p in
+    (* what the phrase opened or put in a page takes the keys: an
+     * application's viewer, an element *)
+    let app (w : Viewers.viewer) : bool =
+      w != v && (match w.handler with Some _ -> true | None -> false)
+    in
+    (match Viewers.current () with
+     | Some w when app w -> give_keys w w.body None
+     | _ -> (
+         match sel with
+         | Some g when count g > n -> (
+             match (Viewers.of_frame g, Texts.element g.text (fst g.sel)) with
+             | Some w, Some e -> give_keys w g (Some e)
+             | _ -> ())
+         | _ -> ()));
     print_endline result;
     Texts.insert log (Texts.length log) (p ^ "\n  " ^ result ^ "\n");
     match !log_viewer with
     | Some l -> Frames.reveal l.body (Texts.length log)
     | None -> ()
   end
-
-(* The viewers to draw again after the event. *)
-let touched : Viewers.viewer list ref = ref []
-let touch (v : Viewers.viewer) : unit = touched := v :: !touched
 
 let typed (c : char) : unit =
   match !focus with

@@ -84843,3 +84843,18 @@ Claude also fixed u-ML parentheses around a tuple fun, and grew the interface by
 **Yoann:**
 
 > yes add it to Help.md. Let's commit
+
+------------------------------------------------------------------------
+
+## 2026-12-10 13:04
+
+**Yoann:**
+
+> can we add the arrow keys also to the snake game?
+
+**Claude (summary):**
+
+Claude checked the snake game's on-screen output and found the only visible difference was the size shown in the Log.
+Claude confirmed the Log reads 1324, as expected from the change.
+Claude said it would record that result in the notes.
+Claude then planned to run `make test` and commit the change.

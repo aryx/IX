@@ -47,8 +47,6 @@ m 700 300 0
 k Edit.insert "Snake.element ()"
 m 720 164 2
 m 720 164 0
-m 100 500 1
-m 100 500 0
 t 5
 k \129
 t 3

@@ -9,7 +9,7 @@
  * The lines are tiny-machine-window's:
  *
  *     m x y buttons    the mouse at x y, its buttons (1 left, 2 middle,
- *                      4 right)
+ *                      4 right; the wheel 8 up, 16 down, run with -wheel)
  *     k text           keys typed: text's bytes, \n, \\ and \ddd
  *                      escaped (the window types one key a line)
  *     t n              a file's only: n waits that time out, time

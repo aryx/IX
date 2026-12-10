@@ -84874,3 +84874,96 @@ Claude checked run and Edit.insert, since an inserted element lands at the selec
 Claude moved touched above run so the old focus's caret gets redrawn, and rewrote a u-ML as-pattern without `as`.
 Claude dropped the apps scenario's extra clicks, then confirmed the test fails on the previous System.ml.
 Claude ran make test, then committed the change to the repository.
+
+------------------------------------------------------------------------
+
+## 2026-12-10 13:17
+
+**Yoann:**
+
+> the arrow up/down are not working as intented in the editor; they should move the caret but right now instead scroll
+
+**Claude (summary):**
+
+Claude explained that the window sends mouse wheel input as the same key codes as the arrow keys.
+Claude therefore made up and down scroll, so the arrow keys scrolled instead of moving the caret.
+Claude then began checking how the window encodes wheel and arrow events, and whether they differ.
+Claude's Help.md doc scenario passes now, and make test runs in the background before committing.
+
+------------------------------------------------------------------------
+
+## 2026-12-10 13:35
+
+**Yoann:**
+
+> no for the wheel I do want to scroll actually
+
+------------------------------------------------------------------------
+
+## 2026-12-10 13:40
+
+**Yoann:**
+
+> scrolling with the wheel seems to be slower than before
+
+------------------------------------------------------------------------
+
+## 2026-12-10 13:40
+
+**Yoann:**
+
+> and so is moving the caret with the arrows
+
+------------------------------------------------------------------------
+
+## 2026-12-10 13:40
+
+**Yoann:**
+
+> pretty slowish
+
+**Claude (summary):**
+
+Claude changed `Display` to skip stale frames when more events are queued, sending only the latest screen.
+Claude replaced the per-byte closure call and division in screen conversion with a 768-byte lookup table and a plain loop.
+Claude pointed `make run` and `make run-window` at the release build, cutting the scenario run from 27 s to 19 s.
+Claude estimated a wheel step now costs about 11 ms, but could not drive a real window to check.
+Claude kept the mini-analyze line-37 entry unchanged and left the work uncommitted while `make test` reran.
+
+------------------------------------------------------------------------
+
+## 2026-12-10 15:00
+
+**Yoann:**
+
+> it still feels slower than it used to like yesterday
+
+------------------------------------------------------------------------
+
+## 2026-12-10 15:00
+
+**Yoann:**
+
+> like even clicking takes at least half a second to move the caret
+
+------------------------------------------------------------------------
+
+## 2026-12-10 15:00
+
+**Yoann:**
+
+> I can feel the slowness
+
+**Claude (summary):**
+
+Claude said the click timings are noisy because a background `make test` shares the CPU.
+Claude also noted that mouse movement with no button held redraws nothing, so the delay must come from the click.
+Claude planned to profile a single click once `make test` finishes, to find where the time goes.
+
+------------------------------------------------------------------------
+
+## 2026-12-10 15:02
+
+**Yoann:**
+
+> but again, yesterday I didn't feel this slowness; even scrolling felt ok yesterday

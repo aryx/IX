@@ -6,20 +6,33 @@
 
 type t = { mutable shown : string; queue : Machine.event Queue.t }
 
-let ppm (pixels : string) : string =
-  let w = Machine.width and h = Machine.height in
+(* A 3-3-2 pixel's red, green and blue bytes, at 3 times its value *)
+let rgb_of : string =
   let level (v : int) (bits : int) : char =
     Char.chr (v * 255 / ((1 lsl bits) - 1))
   in
-  let rgb =
-    String.init (w * h * 3) (fun i ->
-        let p = Char.code pixels.[i / 3] in
-        match i mod 3 with
-        | 0 -> level (p lsr 5) 3
-        | 1 -> level ((p lsr 2) land 7) 3
-        | _ -> level (p land 3) 2)
-  in
-  Printf.sprintf "P6\n%d %d\n255\n" w h ^ rgb
+  String.init (256 * 3) (fun i ->
+      let p = i / 3 in
+      match i mod 3 with
+      | 0 -> level (p lsr 5) 3
+      | 1 -> level ((p lsr 2) land 7) 3
+      | _ -> level (p land 3) 2)
+
+(* opti: a table and a loop, not String.init's closure for each of the
+ * 2.4 M bytes, then a copy by ^: a window's frame each event *)
+let ppm (pixels : string) : string =
+  let w = Machine.width and h = Machine.height in
+  let head = Printf.sprintf "P6\n%d %d\n255\n" w h in
+  let n = String.length head in
+  let b = Bytes.create (n + (w * h * 3)) in
+  Bytes.blit_string head 0 b 0 n;
+  for i = 0 to (w * h) - 1 do
+    let p = 3 * Char.code pixels.[i] and o = n + (3 * i) in
+    Bytes.set b o rgb_of.[p];
+    Bytes.set b (o + 1) rgb_of.[p + 1];
+    Bytes.set b (o + 2) rgb_of.[p + 2]
+  done;
+  Bytes.to_string b
 
 (* The bytes of a "k" line's text. *)
 let rec keys (s : string) (i : int) : int list =
@@ -66,21 +79,33 @@ let window (m : Machine.t) : t =
   let screen_r, to_w = Unix.pipe ~cloexec:true () in
   let from_w, events_w = Unix.pipe ~cloexec:true () in
   let prog = window_program () in
-  ignore (Unix.create_process prog [| prog |] screen_r events_w Unix.stderr);
+  (* -wheel: the wheel as the buttons 8 and 16, not the arrows *)
+  ignore
+    (Unix.create_process prog [| prog; "-wheel" |] screen_r events_w
+       Unix.stderr);
   Unix.close screen_r;
   Unix.close events_w;
   let out = Unix.out_channel_of_descr to_w in
   let partial = ref "" in
+  (* A screen is sent when no event waits, so that a turn of the wheel
+   * or a key held is a frame of the window's, not one for each step:
+   * else it is kept, and the last one sent before the next wait. *)
+  let unsent = ref false in
+  let send () : unit =
+    output_string out (ppm d.shown);
+    flush out;
+    unsent := false
+  in
   m.show <-
     (fun pixels ->
       d.shown <- pixels;
-      output_string out (ppm pixels);
-      flush out);
+      if Queue.is_empty d.queue then send () else unsent := true);
   (* Reads what the window wrote, when it wrote something in the time
    * (0: forever). Its end, the window closed, is the input's. *)
   let rec wait (ms : int) : Machine.event =
     if not (Queue.is_empty d.queue) then Queue.pop d.queue
     else
+      let () = if !unsent then send () in
       let t = if ms = 0 then -1.0 else float_of_int ms /. 1000. in
       match Unix.select [ from_w ] [] [] t with
       | [], _, _ -> Machine.Timeout

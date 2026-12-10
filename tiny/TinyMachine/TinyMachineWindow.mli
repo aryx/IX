@@ -9,7 +9,10 @@
  *     m x y buttons    the mouse's position and its buttons (1 left,
  *                      2 middle, 4 right, as in Plan 9)
  *     k \ddd           a key typed, as its byte (a step of the wheel
- *                      becomes an arrow key, up or down)
+ *                      becomes an arrow key, up or down; with -wheel, the
+ *                      mouse's button 8, up, or 16, down, pressed and let
+ *                      go, as in Plan 9, for micro-machine, whose arrows
+ *                      move a caret)
  *
  * Between two pictures, the input may also contain:
  * - a line "C n", which sets the mouse cursor: 0 is the arrow, and 1

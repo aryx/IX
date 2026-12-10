@@ -157,7 +157,7 @@ let typed (c : char) : unit =
       | None, Some e -> e.on_key c
       | None, None ->
           (* the arrows move the caret; up and down scroll where there
-           * is none: the window gives the wheel as the same keys *)
+           * is none *)
           if (k = 128 || k = 129) && f.caret < 0 then
             Frames.scroll f (if k = 128 then -1 else 1)
           else if k >= 128 && k <= 131 then begin
@@ -188,7 +188,12 @@ let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
       let pressed (k : int) : bool =
         buttons land k <> 0 && before land k = 0
       in
-      if pressed 1 then begin
+      (* the wheel (Display's window, as Plan 9's buttons 8 and 16) *)
+      if pressed 8 || pressed 16 then begin
+        Frames.scroll f (if pressed 8 then -1 else 1);
+        touch v
+      end
+      else if pressed 1 then begin
         (match !focus with
          | Some (w, g) -> g.caret <- -1; touch w
          | None -> ());

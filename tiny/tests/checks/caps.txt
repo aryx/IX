@@ -39,10 +39,10 @@ tiny/TinyLibSystem/tinykernel/TinyLibSystem.ml:242: said: no capability, needs C
 tiny/TinyLibSystem/tinykernel/TinyLibSystem.ml:488: TinyLibSystem.waits: no capability, needs Cap.wait (u_waits)
 tiny/TinyLibSystem/unix/TinyLibSystem.ml:112: TinyLibSystem.interrupted: has < Cap.signal >, may not need Cap.signal
 tiny/TinyLibSystem/unix/TinyLibSystem.ml:309: TinyLibSystem.spawn: has < Cap.exec; Cap.fork >, may not need Cap.exec, Cap.fork
-tiny/TinyMachine/TinyMachineWindow.ml: init: no capability, needs Cap.clock (Unix.gettimeofday), Cap.stdin (Stdlib.stdin, Unix.stdin), Cap.stdout (Printf.printf, Stdlib.stdout)
+tiny/TinyMachine/TinyMachineWindow.ml: init: no capability, needs Cap.argv (Sys.argv), Cap.clock (Unix.gettimeofday), Cap.stdin (Stdlib.stdin, Unix.stdin), Cap.stdout (Printf.printf, Stdlib.stdout)
 tiny/TinyMachine/TinyMachineWindow.ml:32: key: no capability, needs Cap.stdout (Printf.printf)
 tiny/TinyMachine/TinyMachineWindow.ml:37: TinyMachineWindow:fun at line 37: no capability, needs Cap.exit (Stdlib.exit), Cap.stdin (Stdlib.stdin)
-tiny/TinyMachine/TinyMachineWindow.ml:48: TinyMachineWindow:fun at line 48: no capability, needs Cap.exit (Stdlib.exit)
+tiny/TinyMachine/TinyMachineWindow.ml:49: TinyMachineWindow:fun at line 49: no capability, needs Cap.exit (Stdlib.exit), Cap.stdout (Printf.printf)
 tiny/TinyShell.ml:581: TinyShell.spawn: has < Cap.exec; Cap.fork; Cap.open_in; Cap.stderr; Cap.stdout >, may not need Cap.exec, Cap.fork
 tiny/TinyShell.ml:581: TinyShell.spawn: has < Cap.exec; Cap.fork; Cap.open_in; Cap.stderr; Cap.stdout >, may not need Cap.stderr
 tiny/TinyShell.ml:871: TinyShell.interactive: has < Cap.chdir; Cap.exit; Cap.forkew; Cap.open_in; Cap.open_out; Cap.pipe; Cap.readdir; Cap.signal; Cap.stderr; Cap.stdin; Cap.stdout >, may not need Cap.signal

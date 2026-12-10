@@ -426,10 +426,24 @@ let resume (s : string) (trace : bool) : t =
   { m with pc = reg 0; sp = reg 1; fp = reg 2; trap = reg 3; hp = reg 4;
     hl = reg 5; entry = reg 6; hook = Word.load m.mem 8 }
 
-let run (m : t) : int =
+let finish (m : t) (loop : unit -> unit) : int =
   try
-    while true do step m done;
+    loop ();
     0
   with
   | Stop n -> n
   | Invalid_argument _ -> (try fail m "bad address" with Stop n -> n)
+
+let run (m : t) : int = finish m (fun () -> while true do step m done)
+
+(* A loop of its own, so that run pays nothing for the count *)
+let counted (m : t) : int * int =
+  let n = ref 0 in
+  let status =
+    finish m (fun () ->
+        while true do
+          step m;
+          incr n
+        done)
+  in
+  (status, !n)

@@ -84967,3 +84967,43 @@ Claude planned to profile a single click once `make test` finishes, to find wher
 **Yoann:**
 
 > but again, yesterday I didn't feel this slowness; even scrolling felt ok yesterday
+
+------------------------------------------------------------------------
+
+## 2026-12-10 15:02
+
+**Yoann:**
+
+> (once we find out the regression, we should definitely write a test to catch such regression)
+
+**Claude (summary):**
+
+Claude timed the window program alone with 20 frames, finding 1.13 s wall time but only 0.12 s CPU.
+Claude concluded the window program waits about 50 ms per frame doing nothing, which is the slowdown's source.
+Claude confirmed the window program itself was unchanged since yesterday and that run.sh and host.sh were unchanged too.
+Claude then planned a longer 200-click session to check whether the cost per click grows as the heap fills.
+Claude also ran a 100 ms tick scenario with Help.md opened, comparing old against new builds.
+
+------------------------------------------------------------------------
+
+## 2026-12-10 17:07
+
+**Yoann:**
+
+> yes it feels a bit faster now. Acceptable I think. Let's add a regression test to make sure we don't go down the current speed state. Let's commit
+
+------------------------------------------------------------------------
+
+## 2026-12-10 21:41
+
+**Yoann:**
+
+> resume
+
+**Claude (summary):**
+
+Claude corrected its earlier 35 ms click figure: Help.md clicks took 0.27 s yesterday and 0.53 s today.
+Claude traced the dev-build slowdown to the uninlined Word module, which makes the machine 1.65 times slower.
+Claude pointed out that the release build recovers most of that, bringing a click to 0.37 s.
+Claude attributed the rest to 18% more instructions per click, mostly from Help.md growing in commit fbe5b9a0d.
+Claude added a speed.sh instruction-count regression test and named per-click full-viewer redraws as the real target.

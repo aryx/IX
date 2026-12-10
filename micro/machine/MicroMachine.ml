@@ -13,7 +13,7 @@
 
 let help : string =
   "usage: micro-machine [-m megs] [-t] [-d disk] [-window | -events file]\n\
-   [-screen ppm] [-save state] [-resume] image\n\
+   [-screen ppm] [-save state] [-resume] [-count] image\n\
    Runs an image of u-IX's machine (micro/docs/machine.md): image.s as\n\
    text, any other file as words of 32 bits. -m: the memory in MiB (4);\n\
    -t: each instruction on stderr as it runs; -d: the disk's file, made\n\
@@ -24,6 +24,7 @@ let help : string =
    the console's input, the machine's registers and memory written to the\n\
    file (a booted u-IX, say), and the machine stopped; -resume: image is\n\
    such a state, the machine goes on from there (with the disk it had).\n\
+   -count: the instructions run, said on stderr at the end.\n\
    The exit status is the program's; 2 for an uncaught exception, 3 for a\n\
    fault.\n"
 
@@ -147,6 +148,7 @@ let () =
   let megs = ref 4 and trace = ref false and file = ref "" in
   let disk = ref "" and window = ref false and events = ref "" in
   let screen = ref "" and save = ref "" and resume = ref false in
+  let count = ref false in
   let rec args (l : string list) : unit =
     match l with
     | "-m" :: n :: rest -> megs := int_of_string n; args rest
@@ -157,6 +159,7 @@ let () =
     | "-screen" :: f :: rest -> screen := f; args rest
     | "-save" :: f :: rest -> save := f; args rest
     | "-resume" :: rest -> resume := true; args rest
+    | "-count" :: rest -> count := true; args rest
     | [ f ] when f <> "-h" -> file := f
     | _ -> print_string help; exit 1
   in
@@ -179,7 +182,13 @@ let () =
     else None
   in
   let status =
-    try Machine.run m
+    try
+      if not !count then Machine.run m
+      else begin
+        let status, n = Machine.counted m in
+        prerr_endline ("micro-machine: " ^ string_of_int n ^ " instructions");
+        status
+      end
     with Machine.Pause ->
       let o = open_out_bin !save in
       output_string o (Machine.state m);

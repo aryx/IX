@@ -72,3 +72,8 @@ val resume : string -> bool -> t
 (* run m: the instructions until HALT, the console's exit, an uncaught
  * exception (status 2) or a fault (3, said); the status. *)
 val run : t -> int
+
+(* counted m: run, and the instructions it ran (the one that stopped it
+ * not counted). A run is the same each time, to the instruction, when
+ * its input is (micro/tests/speed.sh). *)
+val counted : t -> int * int

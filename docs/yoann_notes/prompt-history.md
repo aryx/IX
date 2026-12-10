@@ -84719,3 +84719,40 @@ Claude found micro-machine faulted on t-IX at 8 MB because a block header overfl
 Claude chose `-m 6` for the boot and made MicroMachineTiny refuse 8 MB or more with a clear message.
 Claude added a `micro/tests/tiny.sh` script, reading program output back from the disk image since t-IX has no `/tmp`.
 Claude confirmed all three corpus programs match their expected output on t-IX in about 10 seconds.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 22:07
+
+**Yoann:**
+
+> let's commit the progress. What's next?
+
+**Claude (summary):**
+
+Claude committed the current progress as commit f2681dfb6.
+Claude then took a quick look at the boot still running on t-IX.
+
+------------------------------------------------------------------------
+
+## 2026-12-09 22:10
+
+**Yoann:**
+
+> ok let's do 1 then 2
+
+------------------------------------------------------------------------
+
+## 2026-12-09 22:14
+
+**Yoann:**
+
+> should we move some micro plans to done/ ?
+
+------------------------------------------------------------------------
+
+## 2026-12-09 22:15
+
+**Yoann:**
+
+> what remains of stages 7 and 8?

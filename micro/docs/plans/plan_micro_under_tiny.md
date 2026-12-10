@@ -243,6 +243,30 @@ Each is general, and helps more than u-IX:
    timeout. tiny-windows then shows u-IX in a window beside t-IX's own.
 5. **D4, the saved image**, if agreed, and the console demonstration
    without the boot's wait.
+   Done (2026-12-10). First the measure (step 3's "rate measured"):
+   tiny-machine's profile of `fact.img` on tiny-kernel, 264,566 u-IX
+   instructions in 491 M of tiny-cpu's, about 1,850 each, not the
+   170 estimated, and tiny-machine at some 19 M a second: u-IX runs
+   about 10,000 instructions a second on t-IX, its boot from source
+   (411 M) about 11 hours (a run stopped at 58 minutes). Where they go:
+   the words read and written byte by byte, 60% (`load`, `store`,
+   `get`, `set`, `word`, and each `Bytes.get`'s check, a call of the
+   runtime's `ml_string_get`, `length`, `wosize`); `step` itself, 360
+   a u-IX instruction, its `match` over 60 opcodes compiled by tiny-ml
+   as a chain of tests. Both are tiny-ml's, general: a switch's jump
+   table and an inlined `Bytes.get`, or the word primitive, to ask the
+   author.
+   Then D4: `Machine.Pause`, raised by the host in the console's read
+   at its input's end (`-save f`), stops the machine before its IO
+   instruction (its operands still above sp, pc back on it);
+   `Machine.state` writes the 7 registers and the memory, and
+   `Machine.resume` (`-resume`) goes on from there, the IO run again
+   on the new input; the disk is the host's file, as it was. Both
+   hosts have them. u-IX booted natively (8 s) and resumed on t-IX
+   answers a phrase in about 15 s. `tiny-lk -a 48` (the state read,
+   6 MB, beside the memory). `micro/tests/tiny.sh` does it: the boot
+   saved natively, resumed on t-IX with a phrase that reads u-IX's
+   disk, its answer the native resume's.
 6. **micro-ml.texe** (D2's second half): u-IX's image made inside t-IX.
 
 ## How it is tested

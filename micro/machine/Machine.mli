@@ -60,6 +60,15 @@ val height : int
 
 val step : t -> unit
 
+(* Pause: raised by the host in a device's call (the console's read),
+ * the machine stops before the instruction that called it, which runs
+ * again when the machine resumes: run raises it. state m: its registers
+ * and memory, as a file; resume s trace: the machine of such a state,
+ * as it was (the disk apart, the host's: the same file as then). *)
+exception Pause
+val state : t -> string
+val resume : string -> bool -> t
+
 (* run m: the instructions until HALT, the console's exit, an uncaught
  * exception (status 2) or a fault (3, said); the status. *)
 val run : t -> int

@@ -13,15 +13,19 @@
 
 let help : string =
   "usage: micro-machine [-m megs] [-t] [-d disk] [-window | -events file]\n\
-   [-screen ppm] image\n\
+   [-screen ppm] [-save state] [-resume] image\n\
    Runs an image of u-IX's machine (micro/docs/machine.md): image.s as\n\
    text, any other file as words of 32 bits. -m: the memory in MiB (4);\n\
    -t: each instruction on stderr as it runs; -d: the disk's file, made\n\
    empty (2 MiB) if there is none; -window: the screen in a window\n\
    (tiny-machine-window), the keys and the mouse from there; -events: from\n\
    the file's lines instead (Display.mli), the screen in no window;\n\
-   -screen: the last screen shown, written at the end. The exit status is the\n\
-   program's; 2 for an uncaught exception, 3 for a fault.\n"
+   -screen: the last screen shown, written at the end. -save: at the end of\n\
+   the console's input, the machine's registers and memory written to the\n\
+   file (a booted u-IX, say), and the machine stopped; -resume: image is\n\
+   such a state, the machine goes on from there (with the disk it had).\n\
+   The exit status is the program's; 2 for an uncaught exception, 3 for a\n\
+   fault.\n"
 
 (*****************************************************************************)
 (* The text form *)
@@ -104,12 +108,13 @@ let read_file (file : string) : string =
 
 (* The console on stdin and stdout, the machine's messages on stderr,
  * after what was printed (a prompt shown before the read waits). *)
-let console (m : Machine.t) : unit =
+let console (m : Machine.t) (save : bool) : unit =
   m.put <- print_char;
   m.get <-
     (fun () ->
       flush stdout;
-      try Char.code (input_char stdin) with End_of_file -> -1);
+      try Char.code (input_char stdin)
+      with End_of_file -> if save then raise Machine.Pause else -1);
   m.say <- (fun s -> flush stdout; prerr_string s)
 
 (* The disk: the file's sectors, a new file of 2 MiB if there is none;
@@ -141,7 +146,7 @@ let image_of (file : string) : string =
 let () =
   let megs = ref 4 and trace = ref false and file = ref "" in
   let disk = ref "" and window = ref false and events = ref "" in
-  let screen = ref "" in
+  let screen = ref "" and save = ref "" and resume = ref false in
   let rec args (l : string list) : unit =
     match l with
     | "-m" :: n :: rest -> megs := int_of_string n; args rest
@@ -150,25 +155,37 @@ let () =
     | "-window" :: rest -> window := true; args rest
     | "-events" :: f :: rest -> events := f; args rest
     | "-screen" :: f :: rest -> screen := f; args rest
+    | "-save" :: f :: rest -> save := f; args rest
+    | "-resume" :: rest -> resume := true; args rest
     | [ f ] when f <> "-h" -> file := f
     | _ -> print_string help; exit 1
   in
   args (List.tl (Array.to_list Sys.argv));
   let image =
-    try image_of !file
+    try if !resume then read_file !file else image_of !file
     with Failure m | Sys_error m ->
       prerr_endline m;
       exit 1
   in
-  let m = Machine.create !megs image !trace in
-  console m;
+  let m =
+    if !resume then Machine.resume image !trace
+    else Machine.create !megs image !trace
+  in
+  console m (!save <> "");
   if !disk <> "" then attach m !disk;
   let d =
     if !window then Some (Display.window m)
     else if !events <> "" then Some (Display.events m (read_file !events))
     else None
   in
-  let status = Machine.run m in
+  let status =
+    try Machine.run m
+    with Machine.Pause ->
+      let o = open_out_bin !save in
+      output_string o (Machine.state m);
+      close_out o;
+      0
+  in
   flush stdout;
   (match d with
    | Some d when !screen <> "" ->

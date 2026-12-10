@@ -36,6 +36,7 @@ type t = {
 }
 
 exception Stop of int
+exception Pause
 
 let fail (m : t) (msg : string) : 'a =
   m.say ("micro-machine: " ^ msg ^ " at pc " ^ string_of_int m.pc ^ "\n");
@@ -360,7 +361,16 @@ let rec step (m : t) : unit =
       let a = pop_int m in
       let op = pop_int m in
       let dev = pop_int m in
-      push m (of_int (io m dev op a b))
+      let r =
+        try io m dev op a b
+        with Pause ->
+          (* back to before this instruction: its operands are still
+           * there, above sp *)
+          m.sp <- m.sp - 16;
+          m.pc <- pc;
+          raise Pause
+      in
+      push m (of_int r)
   | Opcode.Peek -> push m (of_int (get m (pop_int m)))
   | Opcode.Poke ->
       let w = pop_int m in
@@ -396,6 +406,25 @@ let create (megs : int) (image : string) (trace : bool) : t =
     put = (fun _ -> ()); get = (fun () -> -1); say = (fun _ -> ());
     written = (fun _ -> ()); show = (fun _ -> ()); wait = (fun _ -> End);
     event = End; entry = 0 }
+
+(* A state: the 7 registers, then the memory. *)
+let registers : int = 7
+
+let state (m : t) : string =
+  let r = Bytes.make (4 * registers) '\000' in
+  List.iteri (fun i w -> Word.store r (4 * i) w)
+    [ m.pc; m.sp; m.fp; m.trap; m.hp; m.hl; m.entry ];
+  Bytes.to_string r ^ Bytes.to_string m.mem
+
+let resume (s : string) (trace : bool) : t =
+  let n = 4 * registers in
+  let r = Bytes.make n '\000' in
+  Bytes.blit_string s 0 r 0 n;
+  let reg i = Word.load r (4 * i) in
+  let m = create ((String.length s - n) / (1024 * 1024)) "" trace in
+  Bytes.blit_string s n m.mem 0 (String.length s - n);
+  { m with pc = reg 0; sp = reg 1; fp = reg 2; trap = reg 3; hp = reg 4;
+    hl = reg 5; entry = reg 6; hook = Word.load m.mem 8 }
 
 let run (m : t) : int =
   try

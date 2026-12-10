@@ -41,7 +41,8 @@ tiny/MicroMachineTiny.o: Machine.o
 
 micro-machine.start.o: $STDLIB $UNITS
 	$ML -O3 -o $target $prereq
-# -a 32: the program's heap holds u-IX's memory (-m 6) and its disk
-# (2 MB), twice, since tiny-ml's collector copies (runtime/ml/ml.c)
+# -a 48: the program's heap holds u-IX's memory (-m 6), its disk (2 MB)
+# and, on -resume, the state read (6 MB), twice, since tiny-ml's
+# collector copies (runtime/ml/ml.c)
 micro-machine.texe: $CRT $MLRT micro-machine.start.o $STDLIB $UNITS $MLEND
-	$LK -map -a 32 -o $target $prereq
+	$LK -map -a 48 -o $target $prereq

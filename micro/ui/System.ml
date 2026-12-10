@@ -135,6 +135,17 @@ let run (v : Viewers.viewer) (f : Frames.t) (at : int) : unit =
     | None -> ()
   end
 
+(* Where the arrow k (128 to 131: up, down, left, right) moves the
+ * caret at i: up and down to the same column of the line before or
+ * after, or its end when shorter. *)
+let arrow (t : Texts.t) (i : int) (k : int) : int =
+  let s, e = Texts.line t i in
+  let column (l : int * int) : int = min (fst l + i - s) (snd l) in
+  if k = 128 then (if s > 0 then column (Texts.line t (s - 1)) else i)
+  else if k = 129 then
+    (if e < Texts.length t then column (Texts.line t (e + 1)) else i)
+  else max 0 (min (Texts.length t) (i + (if k = 130 then -1 else 1)))
+
 let typed (c : char) : unit =
   match !focus with
   | None -> ()
@@ -145,14 +156,15 @@ let typed (c : char) : unit =
       | Some h, _ -> h.key c
       | None, Some e -> e.on_key c
       | None, None ->
-          (* the arrows as Acme's: up and down scroll (the wheel gives
-           * the same keys), left and right move the caret *)
-          if k = 128 || k = 129 then Frames.scroll f (if k = 128 then -1 else 1)
-          else if k = 130 || k = 131 then begin
+          (* the arrows move the caret; up and down scroll where there
+           * is none: the window gives the wheel as the same keys *)
+          if (k = 128 || k = 129) && f.caret < 0 then
+            Frames.scroll f (if k = 128 then -1 else 1)
+          else if k >= 128 && k <= 131 then begin
             if f.caret >= 0 then begin
-              let c = f.caret + (if k = 130 then -1 else 1) in
-              f.caret <- max 0 (min (Texts.length f.text) c);
-              Frames.reveal f f.caret
+              f.caret <- arrow f.text f.caret k;
+              if f.caret < f.org then Frames.scroll f (-1)
+              else Frames.reveal f f.caret
             end
           end
           else if f.caret >= 0 then

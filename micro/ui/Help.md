@@ -33,5 +33,5 @@ A page for each layer of u-IX, its commands to click:
 
 # Viewers
 With every viewer closed, the right button on the background shows
-a menu: Tool, Log, Help, Notes. The arrows: left and right move the
-caret, up and down scroll.
+a menu: Tool, Log, Help, Notes. The arrows move the caret; up and
+down scroll where there is none (the wheel gives the same keys).

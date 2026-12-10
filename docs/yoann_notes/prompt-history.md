@@ -84858,3 +84858,19 @@ Claude checked the snake game's on-screen output and found the only visible diff
 Claude confirmed the Log reads 1324, as expected from the change.
 Claude said it would record that result in the notes.
 Claude then planned to run `make test` and commit the change.
+
+------------------------------------------------------------------------
+
+## 2026-12-10 13:10
+
+**Yoann:**
+
+> yes maybe that's a good idea
+
+**Claude (summary):**
+
+Claude gave the keys to a new application or inserted element after a phrase, in System.run.
+Claude checked run and Edit.insert, since an inserted element lands at the selection start for Texts.element.
+Claude moved touched above run so the old focus's caret gets redrawn, and rewrote a u-ML as-pattern without `as`.
+Claude dropped the apps scenario's extra clicks, then confirmed the test fails on the previous System.ml.
+Claude ran make test, then committed the change to the repository.

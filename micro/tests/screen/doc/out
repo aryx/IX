@@ -1,6 +1,6 @@
 - : unit = ()
 - : unit = ()
-- : int = 1132
+- : int = 1305
 - : string = "# u-IX
 The mouse: **left** puts the *caret*, **middle** runs the phrase under
 it, the line or the selection, **right** selects. A phrase is u-ML,
@@ -33,12 +33,17 @@ A page for each layer of u-IX, its commands to click:
 `Edit.open_ "micro/docs/pages/Language.md"`
 `Edit.open_ "micro/docs/pages/Graphics.md"`
 `Edit.open_ "micro/docs/pages/Apps.md"`
+
+# Viewers
+With every viewer closed, the right button on the background shows
+a menu: Tool, Log, Help, Notes. The arrows: left and right move the
+caret, up and down scroll.
 "
 - : unit = ()
 - : unit = ()
 - : string list = ["val formatted : Cap.disk -> bool"; "val format : Cap.disk -> unit"; "val read : Cap.disk -> string -> string"; "val write : Cap.disk -> string -> string -> unit"; "val exists : Cap.disk -> string -> bool"; "val remove : Cap.disk -> string -> unit"; "val list : Cap.disk -> string list"]
-- : int = 1151
+- : int = 1324
 - : unit = ()
 - : unit = ()
 - : unit = ()
-- : int = 1151
+- : int = 1324

@@ -30,3 +30,8 @@ A page for each layer of u-IX, its commands to click:
 `Edit.open_ "micro/docs/pages/Language.md"`
 `Edit.open_ "micro/docs/pages/Graphics.md"`
 `Edit.open_ "micro/docs/pages/Apps.md"`
+
+# Viewers
+With every viewer closed, the right button on the background shows
+a menu: Tool, Log, Help, Notes. The arrows: left and right move the
+caret, up and down scroll.

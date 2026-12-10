@@ -84819,3 +84819,27 @@ Claude noted the Help.md warning would require re-recording the doc scenario's s
 **Yoann:**
 
 > I think the right click menu is the best option
+
+------------------------------------------------------------------------
+
+## 2026-12-10 09:50
+
+**Yoann:**
+
+> What does oberon do?
+
+**Claude (summary):**
+
+Claude explained that Oberon's menu lives in ix's reconstruction of the book's Viewers module.
+Claude added Viewers.repaint, forcing the next draw to cover everything when the menu disappears from over viewers.
+Claude put the menu in System, then named it in the system scenario line of lite.sh.
+Claude recorded four Viewers.close results in the console scenario, with md5 and screen checks.
+Claude also fixed u-ML parentheses around a tuple fun, and grew the interface by about 44 lines.
+
+------------------------------------------------------------------------
+
+## 2026-12-10 13:03
+
+**Yoann:**
+
+> yes add it to Help.md. Let's commit

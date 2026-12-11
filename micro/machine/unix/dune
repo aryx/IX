@@ -1,0 +1,28 @@
+; micro-machine on Unix, the machine u-IX runs on (micro/docs/machine.md):
+; the shared machine (../Machine.ml) with this host's pieces
+
+; Machine.ml made of Word.ml and ../Machine.ml, Word a module in it: in
+; dune's dev profile (-opaque) no function is inlined across units, and
+; load and store out of Machine.step made the machine 1.65 times slower
+(rule
+ (deps Word.ml ../Machine.ml)
+ (action
+  (with-stdout-to
+   Machine.ml
+   (progn
+    (echo "module Word = struct\n# 1 \"micro/machine/unix/Word.ml\"\n")
+    (cat Word.ml)
+    (echo "end\n# 1 \"micro/machine/Machine.ml\"\n")
+    (cat ../Machine.ml)))))
+
+(copy_files# ../Machine.mli)
+
+; -inline: get, set, push and pop inlined into step, the machine runs
+; 40% faster
+(executable
+ (name MicroMachine)
+ (public_name micro-machine)
+ (package ix)
+ (modules Word Machine Display MicroMachine)
+ (ocamlopt_flags (:standard -inline 200))
+ (libraries micro_opcode unix))

@@ -3,7 +3,7 @@
  *)
 
 (* The machine's words in its memory, which each host reads its own
- * way: this Word.ml with OCaml's primitives, tiny/Word.ml byte by byte
+ * way: this Word.ml with OCaml's primitives, ../tiny/Word.ml byte by byte
  * for tiny-ml, whose ints have 31 bits and which has none.
  *
  * A word is 31 bits, sign-extended, so that it is an int of every host;

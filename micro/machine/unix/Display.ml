@@ -71,7 +71,7 @@ let events (m : Machine.t) (text : string) : t =
 let window_program () : string =
   let dir = Filename.dirname Sys.executable_name in
   if Filename.check_suffix Sys.executable_name ".exe" then
-    Filename.concat dir "../../tiny/TinyMachine/TinyMachineWindow.exe"
+    Filename.concat dir "../../../tiny/TinyMachine/TinyMachineWindow.exe"
   else Filename.concat dir "tiny-machine-window"
 
 let window (m : Machine.t) : t =

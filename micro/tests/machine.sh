@@ -9,7 +9,7 @@
 #   micro/tests/machine.sh
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 T=$ROOT/micro/machine/tests
-MM=${MM:-$ROOT/_build/default/micro/machine/MicroMachine.exe}
+MM=${MM:-$ROOT/_build/default/micro/machine/unix/MicroMachine.exe}
 W=$(mktemp -d)
 trap 'rm -rf $W' EXIT
 names=("$@")

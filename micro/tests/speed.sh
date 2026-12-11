@@ -22,7 +22,7 @@
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 ML=$ROOT/_build/default/micro/compiler/MicroML.exe
-MM=${MM:-$ROOT/_build/default/micro/machine/MicroMachine.exe}
+MM=${MM:-$ROOT/_build/default/micro/machine/unix/MicroMachine.exe}
 T=$ROOT/micro/tests/speed
 W=$(mktemp -d)
 trap 'rm -rf $W' EXIT

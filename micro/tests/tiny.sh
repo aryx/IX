@@ -25,7 +25,7 @@ M="$ROOT/bin/tiny-machine -date 820540800 -seed 1"
 W=$(mktemp -d)
 trap 'rm -rf $W' EXIT
 PROGS="hello fact"
-MM=$ROOT/_build/default/micro/machine/MicroMachine.exe
+MM=$ROOT/_build/default/micro/machine/unix/MicroMachine.exe
 # (one phrase, from the disk: each takes about 15 s on t-IX)
 PHRASES='Utils.wc (Utils.cat "micro/tests/corpus/hello.ml")'
 

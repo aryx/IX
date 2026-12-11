@@ -15,7 +15,7 @@
 set -e
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 ML=${ML:-$ROOT/_build/default/micro/compiler/MicroML.exe}
-MM=${MM:-$ROOT/_build/default/micro/machine/MicroMachine.exe}
+MM=${MM:-$ROOT/_build/default/micro/machine/unix/MicroMachine.exe}
 MEGS=${1:-64}
 W=${KEEP:-$(mktemp -d)}
 [ -n "$KEEP" ] || trap "rm -rf $W" EXIT

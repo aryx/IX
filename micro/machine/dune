@@ -1,16 +1,6 @@
-; micro-machine, the machine u-IX runs on (micro/docs/machine.md), and
-; Opcode, the instructions' table it shares with micro-ml
+; Opcode, the instructions' table micro-machine (unix/, tiny/) shares
+; with micro-ml
 (library
  (name micro_opcode)
  (wrapped false)
  (modules Opcode))
-
-; -inline: get, set, push and pop inlined into step, the machine runs
-; 40% faster
-(executable
- (name MicroMachine)
- (public_name micro-machine)
- (package ix)
- (modules Word Machine Display MicroMachine)
- (ocamlopt_flags (:standard -inline 200))
- (libraries micro_opcode unix))

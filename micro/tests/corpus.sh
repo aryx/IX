@@ -20,7 +20,7 @@
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 C=$ROOT/micro/tests/corpus
 ML=${ML:-$ROOT/_build/default/micro/compiler/MicroML.exe}
-MM=${MM:-$ROOT/_build/default/micro/machine/MicroMachine.exe}
+MM=${MM:-$ROOT/_build/default/micro/machine/unix/MicroMachine.exe}
 mode=${1:-ocaml}; shift
 W=$(mktemp -d)
 trap 'rm -rf $W' EXIT

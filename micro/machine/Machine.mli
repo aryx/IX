@@ -34,7 +34,7 @@ type t = {
   trace : bool;
   mutable disk : bytes;  (* its sectors, empty when none *)
   (* The host, which the machine reaches only through these, so that
-   * any host can run it (MicroMachine.ml, Display.ml): *)
+   * any host can run it (unix/, tiny/): *)
   mutable put : char -> unit;  (* a byte to the console *)
   mutable get : unit -> int;  (* the console's next byte, -1 at its end *)
   mutable say : string -> unit;  (* the machine's own messages *)

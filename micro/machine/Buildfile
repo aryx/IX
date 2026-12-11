@@ -3,7 +3,7 @@
 # This file builds micro-machine for t-IX, micro-machine.texe, with
 # tiny-build, from the machine shared with the Unix host (Opcode.ml,
 # Machine.ml) and t-IX's own pieces (tiny/: Word.ml, MicroMachineTiny.ml).
-# dune builds the Unix host (dune). On the host:
+# dune builds the Unix host (unix/dune). On the host:
 #
 #     tiny-build TINY=tiny-        in micro/machine
 #

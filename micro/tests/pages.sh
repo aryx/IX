@@ -11,7 +11,7 @@
 #   micro/tests/pages.sh
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 ML=${ML:-$ROOT/_build/default/micro/compiler/MicroML.exe}
-MM=${MM:-$ROOT/_build/default/micro/machine/MicroMachine.exe}
+MM=${MM:-$ROOT/_build/default/micro/machine/unix/MicroMachine.exe}
 W=$(mktemp -d)
 trap 'rm -rf $W' EXIT
 cd $ROOT

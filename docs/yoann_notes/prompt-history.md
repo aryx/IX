@@ -85007,3 +85007,41 @@ Claude traced the dev-build slowdown to the uninlined Word module, which makes t
 Claude pointed out that the release build recovers most of that, bringing a click to 0.37 s.
 Claude attributed the rest to 18% more instructions per click, mostly from Help.md growing in commit fbe5b9a0d.
 Claude added a speed.sh instruction-count regression test and named per-click full-viewer redraws as the real target.
+
+------------------------------------------------------------------------
+
+## 2026-12-10 21:44
+
+**Yoann:**
+
+> so anything to do to restore the speed?
+
+**Claude (summary):**
+
+Claude said dune may be passing `-opaque` in the dev build, so it set out to check that first.
+Claude reported the tests passing, with 188 jobs and 0 failures.
+Claude committed the speed test to the repository, as Yoann had asked, before going further.
+
+------------------------------------------------------------------------
+
+## 2026-12-11 06:17
+
+**Yoann:**
+
+> let's do 1 now
+
+------------------------------------------------------------------------
+
+## 2026-12-11 06:18
+
+**Yoann:**
+
+> resume
+
+**Claude (summary):**
+
+Claude held off committing until `make test` and `make check-uix` finished running.
+Claude had already passed the screen tests, `speed.sh`, and `make run`, leaving only those two checks.
+Claude's commit would bundle the moved unix host files, the new `unix/dune`, and the updated paths.
+The shared `Machine.ml`, `Opcode.ml`, and Buildfile stayed put, so t-IX's build was unchanged.
+Earlier, Claude moved the Unix host into `micro/machine/unix/`, dropping a Help.md click to 0.38 s.

@@ -7,10 +7,9 @@
 let word (w : int) : int = (w land 0x3fffffff) - (w land (1 lsl 30))
 
 (* Without Bytes' check of the address: twice, it made the machine 20%
- * slower. Read byte by byte, as tiny/Word.ml does, 2.3 times slower.
- * In dune's dev profile (-opaque) load and store are not inlined into
- * Machine.step: the machine is 1.5 times slower than with them in
- * Machine.ml, the price of one Machine.ml for both hosts. *)
+ * slower. Read byte by byte, as ../tiny/Word.ml does, 2.3 times slower.
+ * dune puts this file in this host's Machine.ml (dune), so that load
+ * and store are inlined into Machine.step in the dev profile too. *)
 external get32 : bytes -> int -> int32 = "%caml_bytes_get32u"
 external set32 : bytes -> int -> int32 -> unit = "%caml_bytes_set32u"
 

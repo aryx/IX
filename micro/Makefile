@@ -35,20 +35,12 @@
 all:
 	dune build @default
 
-# The runs use micro-machine built by dune's release profile, 1.4 times
-# faster: the dev profile's -opaque keeps Word's load and store out of
-# the machine's loop (machine/Word.ml); its own build directory, as
-# tiny/'s runs have, so that dune build does not build all again
-RELEASE = cd .. && dune build --profile release --build-dir _build_release
-MM = $(abspath ../_build_release/default/micro/machine/MicroMachine.exe)
 run: all
-	$(RELEASE) ./micro/machine/MicroMachine.exe
-	MM=$(MM) ./run.sh
+	./run.sh
 # (tiny-machine-window: micro-machine -window shows the screen in it)
 run-window: all
-	$(RELEASE) ./micro/machine/MicroMachine.exe \
-	  ./tiny/TinyMachine/TinyMachineWindow.exe
-	MM=$(MM) ./run.sh -window
+	dune build ../tiny/TinyMachine/TinyMachineWindow.exe
+	./run.sh -window
 
 test:
 	../tests/lite.sh uix

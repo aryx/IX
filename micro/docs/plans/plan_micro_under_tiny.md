@@ -206,7 +206,12 @@ Each is general, and helps more than u-IX:
    the Unix host, which the t-IX host replaces (step 3). The cost: in
    dune's dev profile (`-opaque`) Word is not inlined into the machine,
    whose boot to the console takes 5.0 s natively instead of 3.25; the
-   author: "we can always optimize later".
+   author: "we can always optimize later". Done (2026-12-11), after
+   the author felt clicks slower: the Unix host moved to
+   `micro/machine/unix/`, whose `dune` makes its `Machine.ml` of
+   `Word.ml` and the shared `Machine.ml`, Word a module in it, inlined
+   again; a click in Help.md 0.53 s to 0.38 s in the dev profile, as in
+   the release one (`make run` no longer uses it).
 3. **The t-IX host, console first.** `MicroMachineTiny.ml`: the console
    through `TinyLibSystem`, the disk as a file read whole and written
    back by sectors (2 MB, far under KFS's 64 MB a file), the options

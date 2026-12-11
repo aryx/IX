@@ -18,7 +18,7 @@
 set -e
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 ML=${ML:-$ROOT/_build/default/micro/compiler/MicroML.exe}
-MM=${MM:-$ROOT/_build/default/micro/machine/MicroMachine.exe}
+MM=${MM:-$ROOT/_build/default/micro/machine/unix/MicroMachine.exe}
 O=${O:-$ROOT/micro/_make}
 mkdir -p $O
 cd $ROOT

@@ -13,7 +13,7 @@ type t =
   | Alloc | Make | Makestr | Tag | Size | Isint
   | Add | Sub | Mul | Div | Mod | Neg | And | Or | Xor | Lsl | Lsr | Asr
   | Eq | Ne | Lt | Le | Gt | Ge
-  | Jump | Jumpf | Jumpt | Call | Tailcall | Ret
+  | Jump | Jumpz | Jumpnz | Call | Tailcall | Ret
   | Pushtrap | Poptrap | Raise | Io | Peek | Poke | Peekb | Pokeb | Sp
   | Obj | Addr | Blit | Fill
 

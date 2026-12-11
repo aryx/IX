@@ -66,6 +66,30 @@ RISC5, is decided after it, option 1 being its first half.
    - 1`, `(a - 1) * (b asr 1) + 1`...) and compares words directly
    (tagging keeps the order). CONST takes a word. JUMPF tests the
    word of false. The largest change in instructions run; measured.
+   Done (2026-12-11). The machine's ADD ... ASR, NEG and the
+   comparisons are on words, a comparison giving the word 1 or 0, and
+   JUMPF and JUMPT are JUMPZ and JUMPNZ, tests of 0: the machine has
+   no more false. ISINT gives the low bit, as step 2 has it. micro-ml
+   makes each argument the word the instruction wants once pushed
+   (`Compile.untag`: n by an asr, 2n by a sub), then tags the result:
+   a + b is A + (B - 1), a * b is (A - 1) * (B asr 1) lor 1. A
+   condition (`Compile.cond`: if, while, a guard) jumps on a
+   comparison's 0 or 1, through not, && and || (the parser's ifs of
+   true and false), so a bool is made only as a value; JUMPF's 75 M
+   became JUMPZ's 65 M and JUMPNZ's 18 M. The measures:
+
+   | | before | after | |
+   |---|---:|---:|---:|
+   | Machine.ml, Compile.ml | 460, 887 | 461, 982 | +96 lines |
+   | the corpus | 42.6 M | 51.5 M | +21% |
+   | the boot | 535.7 M | 570.8 M | +6.5% |
+   | the speed session | 612.4 M | 695.3 M | +13.5% |
+   | self.sh | 17 s | 19 s | |
+   | micro-ml's image | 239,264 bytes | 256,996 | +7.4% |
+
+   The corpus pays most (garbage.ml and tailcalls.ml count in loops).
+   micro-ml has taken 96 of the plan's 250 lines, the machine none
+   of its -120 yet: steps 2 to 6 remove instructions from it.
 2. **Blocks' headers.** TAG, SIZE, ISINT become a load of the header
    (FIELD -1), a mask and a shift, and `land 1`. GETIDX, SETIDX,
    GETBYTE, SETBYTE take a raw index, computed by the compiler.

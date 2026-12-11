@@ -10,12 +10,12 @@ loop:
   ARG
   CONST $0
   EQ
-  JUMPF again
+  JUMPZ again
   CONST $7
   RET
 again:
   ARG
-  CONST $1
+  CONST 2        # the int n is the word 2n+1: n - 1 is the word less 2
   SUB
   CLO
   TAILCALL

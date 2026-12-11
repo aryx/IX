@@ -63,8 +63,8 @@ let of_int (n : int) : int = Word.word ((n lsl 1) lor 1)
 
 let to_int (w : int) : int = w asr 1
 
-let false_ : int = of_int 0
-let of_bool (b : bool) : int = if b then of_int 1 else false_
+(* A comparison's result: the word 1 or 0. *)
+let of_bool (b : bool) : int = if b then 1 else 0
 
 let push (m : t) (w : int) : unit =
   m.sp <- m.sp - 4;
@@ -201,14 +201,15 @@ let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
 (* An instruction *)
 (*****************************************************************************)
 
+(* Words, not ints: micro-ml tags and untags (machine.md). *)
 let arith (m : t) (f : int -> int -> int) : unit =
-  let b = pop_int m in
-  let a = pop_int m in
-  push m (of_int (f a b))
+  let b = pop m in
+  let a = pop m in
+  push m (Word.word (f a b))
 
-let compare_ints (m : t) (f : int -> int -> bool) : unit =
-  let b = pop_int m in
-  let a = pop_int m in
+let compare_words (m : t) (f : int -> int -> bool) : unit =
+  let b = pop m in
+  let a = pop m in
   push m (of_bool (f a b))
 
 let call (m : t) : unit =
@@ -307,7 +308,7 @@ let rec step (m : t) : unit =
       push m b
   | Opcode.Tag -> push m (of_int (tag_of m (pop m)))
   | Opcode.Size -> push m (of_int (size_of m (pop m)))
-  | Opcode.Isint -> push m (of_bool (pop m land 1 = 1))
+  | Opcode.Isint -> push m (pop m land 1)
   | Opcode.Add -> arith m ( + )
   | Opcode.Sub -> arith m ( - )
   | Opcode.Mul -> arith m ( * )
@@ -315,22 +316,24 @@ let rec step (m : t) : unit =
       arith m (fun a b -> if b = 0 then fail m "division by zero" else a / b)
   | Opcode.Mod ->
       arith m (fun a b -> if b = 0 then fail m "division by zero" else a mod b)
-  | Opcode.Neg -> push m (of_int (-pop_int m))
+  | Opcode.Neg -> push m (Word.word (-pop m))
   | Opcode.And -> arith m ( land )
   | Opcode.Or -> arith m ( lor )
   | Opcode.Xor -> arith m ( lxor )
   | Opcode.Lsl -> arith m (fun a b -> a lsl b)
-  | Opcode.Lsr -> arith m (fun a b -> (a land 0x3fffffff) lsr b)
+  | Opcode.Lsr ->
+      (* a's 31 bits, unsigned: 1 lsl 30, as Word.word, is a host's int *)
+      arith m (fun a b -> ((a land 0x3fffffff) lor (a land (1 lsl 30))) lsr b)
   | Opcode.Asr -> arith m (fun a b -> a asr b)
   | Opcode.Eq -> push m (of_bool (pop m = pop m))
   | Opcode.Ne -> push m (of_bool (pop m <> pop m))
-  | Opcode.Lt -> compare_ints m ( < )
-  | Opcode.Le -> compare_ints m ( <= )
-  | Opcode.Gt -> compare_ints m ( > )
-  | Opcode.Ge -> compare_ints m ( >= )
+  | Opcode.Lt -> compare_words m ( < )
+  | Opcode.Le -> compare_words m ( <= )
+  | Opcode.Gt -> compare_words m ( > )
+  | Opcode.Ge -> compare_words m ( >= )
   | Opcode.Jump -> m.pc <- x
-  | Opcode.Jumpf -> if pop m = false_ then m.pc <- x
-  | Opcode.Jumpt -> if pop m <> false_ then m.pc <- x
+  | Opcode.Jumpz -> if pop m = 0 then m.pc <- x
+  | Opcode.Jumpnz -> if pop m <> 0 then m.pc <- x
   | Opcode.Call -> call m
   | Opcode.Tailcall ->
       let clo = pop m in

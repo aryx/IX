@@ -206,7 +206,9 @@ let rec test (st : state) (p : Tree.pat) (a : access) (fail : string) : unit =
       emit_lab st Opcode.Global (global_slot st "Stdlib.=");
       emit st Opcode.Call 0;
       emit st Opcode.Call 0;
-      emit_lab st Opcode.Jumpf fail
+      emit st Opcode.Const 1;
+      emit st Opcode.Asr 0;
+      emit_lab st Opcode.Jumpz fail
   | Tree.Pconstr (c, ps) ->
       let ci = constr st c in
       if ci.cexn <> "" then begin
@@ -214,19 +216,19 @@ let rec test (st : state) (p : Tree.pat) (a : access) (fail : string) : unit =
         emit st Opcode.Field 0;
         emit_lab st Opcode.Const ci.cexn;
         emit st Opcode.Eq 0;
-        emit_lab st Opcode.Jumpf fail;
+        emit_lab st Opcode.Jumpz fail;
         test_args st ps a 1 fail
       end
       else if ci.carity = 0 then compare_to st a ci.ctag fail
       else begin
         load st a;
         emit st Opcode.Isint 0;
-        emit_lab st Opcode.Jumpt fail;
+        emit_lab st Opcode.Jumpnz fail;
         load st a;
         emit st Opcode.Tag 0;
         emit_int st Opcode.Const ci.ctag;
         emit st Opcode.Eq 0;
-        emit_lab st Opcode.Jumpf fail;
+        emit_lab st Opcode.Jumpz fail;
         test_args st ps a 0 fail
       end
   | Tree.Ptuple ps -> List.iteri (fun i p -> test st p (sub a i) fail) ps
@@ -244,7 +246,7 @@ and compare_to (st : state) (a : access) (n : int) (fail : string) : unit =
   load st a;
   emit_int st Opcode.Const n;
   emit st Opcode.Eq 0;
-  emit_lab st Opcode.Jumpf fail
+  emit_lab st Opcode.Jumpz fail
 
 and test_args (st : state) (ps : Tree.pat list) (a : access)
     (first : int) (fail : string) : unit =
@@ -279,73 +281,123 @@ let rec bindings (st : state) (p : Tree.pat) (a : access)
 (* The primitives *)
 (*****************************************************************************)
 
+(* The machine's arithmetic is on words; an int n is the word 2n+1,
+ * and micro-ml tags and untags around it. Each argument of a primitive
+ * is first made the word its instruction wants (the argument i, once
+ * pushed): n, by an asr, or 2n, by a sub. Then the instruction, then
+ * its result made an int again. So a + b is A + (B - 1), and a * b is
+ * (A - 1) * (B asr 1) + 1: (2a)(b) is 2ab, its tag an or. *)
+let untag (st : state) (p : string) (i : int) : unit =
+  let by (op : Opcode.t) : unit =
+    emit st Opcode.Const 1;
+    emit st op 0
+  in
+  match (p, i) with
+  | ("add" | "sub"), 1 -> by Opcode.Sub
+  | ("mul" | "lsl"), 0 -> by Opcode.Sub
+  | "mod", _ -> by Opcode.Sub
+  | ("mul" | "lsl" | "lsr" | "asr"), 1 -> by Opcode.Asr
+  | "div", _ -> by Opcode.Asr
+  | _ -> ()
+
+(* The word n made the int n, 2n+1: a comparison's 0 or 1 is then false
+ * or true. *)
+let tag (st : state) : unit =
+  emit st Opcode.Const 1;
+  emit st Opcode.Lsl 0;
+  emit st Opcode.Const 1;
+  emit st Opcode.Or 0
+
+(* The primitives that give the machine's 0 or 1. *)
+let comparison (p : string) : Opcode.t option =
+  match p with
+  | "eq" -> Some Opcode.Eq
+  | "ne" -> Some Opcode.Ne
+  | "lt" -> Some Opcode.Lt
+  | "le" -> Some Opcode.Le
+  | "gt" -> Some Opcode.Gt
+  | "ge" -> Some Opcode.Ge
+  | "isint" -> Some Opcode.Isint
+  | _ -> None
+
 (* The instructions of a primitive, its arguments pushed, the first
- * deepest; the result left on the stack. *)
+ * deepest, each untagged; the result left on the stack. *)
 let prim (st : state) (p : string) : unit =
   let i (op : Opcode.t) : unit = emit st op 0 in
-  match p with
-  | "add" -> i Opcode.Add
-  | "sub" -> i Opcode.Sub
-  | "mul" -> i Opcode.Mul
-  | "div" -> i Opcode.Div
-  | "mod" -> i Opcode.Mod
-  | "neg" -> i Opcode.Neg
-  | "land" -> i Opcode.And
-  | "lor" -> i Opcode.Or
-  | "lxor" -> i Opcode.Xor
-  | "lsl" -> i Opcode.Lsl
-  | "lsr" -> i Opcode.Lsr
-  | "asr" -> i Opcode.Asr
-  | "eq" -> i Opcode.Eq
-  | "ne" -> i Opcode.Ne
-  | "lt" -> i Opcode.Lt
-  | "le" -> i Opcode.Le
-  | "gt" -> i Opcode.Gt
-  | "ge" -> i Opcode.Ge
-  | "not" ->
-      emit st Opcode.Const 1;
-      i Opcode.Eq
-  | "identity" -> ()
-  | "field0" -> emit st Opcode.Field 0
-  | "setfield0" ->
-      emit st Opcode.Setfield 0;
-      emit st Opcode.Const unit_word
-  | "makeref" -> emit st Opcode.Alloc 256
-  | "getidx" -> i Opcode.Getidx
-  | "setidx" ->
-      i Opcode.Setidx;
-      emit st Opcode.Const unit_word
-  | "getbyte" -> i Opcode.Getbyte
-  | "setbyte" ->
-      i Opcode.Setbyte;
-      emit st Opcode.Const unit_word
-  | "fill" ->
-      i Opcode.Fill;
-      emit st Opcode.Const unit_word
-  | "make" -> emit st Opcode.Make 0
-  | "makestr" -> i Opcode.Makestr
-  | "tag" -> i Opcode.Tag
-  | "size" -> i Opcode.Size
-  | "isint" -> i Opcode.Isint
-  | "raise" -> i Opcode.Raise
-  | "io" -> i Opcode.Io
-  | "peek" -> i Opcode.Peek
-  | "poke" ->
-      i Opcode.Poke;
-      emit st Opcode.Const unit_word
-  | "peekb" -> i Opcode.Peekb
-  | "pokeb" ->
-      i Opcode.Pokeb;
-      emit st Opcode.Const unit_word
-  | "sp" ->
-      emit st Opcode.Pop 1;
-      i Opcode.Sp
-  | "obj" -> i Opcode.Obj
-  | "addr" -> i Opcode.Addr
-  | "blit" ->
-      i Opcode.Blit;
-      emit st Opcode.Const unit_word
-  | _ -> error st ("no primitive " ^ p)
+  let or1 (op : Opcode.t) : unit =
+    i op;
+    emit st Opcode.Const 1;
+    i Opcode.Or
+  in
+  match comparison p with
+  | Some op ->
+      i op;
+      tag st
+  | None -> (
+    match p with
+    | "add" -> i Opcode.Add
+    | "sub" -> i Opcode.Sub
+    | "mul" -> or1 Opcode.Mul
+    | "mod" -> or1 Opcode.Mod
+    | "lsl" -> or1 Opcode.Lsl
+    | "lsr" -> or1 Opcode.Lsr
+    | "asr" -> or1 Opcode.Asr
+    | "lxor" -> or1 Opcode.Xor
+    | "div" ->
+        i Opcode.Div;
+        tag st
+    | "neg" ->
+        (* -(2n+1) + 2 *)
+        i Opcode.Neg;
+        emit st Opcode.Const 2;
+        i Opcode.Add
+    | "land" -> i Opcode.And
+    | "lor" -> i Opcode.Or
+    | "not" ->
+        (* 4 - 3 is 1, 4 - 1 is 3 *)
+        i Opcode.Neg;
+        emit st Opcode.Const 4;
+        i Opcode.Add
+    | "identity" -> ()
+    | "field0" -> emit st Opcode.Field 0
+    | "setfield0" ->
+        emit st Opcode.Setfield 0;
+        emit st Opcode.Const unit_word
+    | "makeref" -> emit st Opcode.Alloc 256
+    | "getidx" -> i Opcode.Getidx
+    | "setidx" ->
+        i Opcode.Setidx;
+        emit st Opcode.Const unit_word
+    | "getbyte" -> i Opcode.Getbyte
+    | "setbyte" ->
+        i Opcode.Setbyte;
+        emit st Opcode.Const unit_word
+    | "fill" ->
+        i Opcode.Fill;
+        emit st Opcode.Const unit_word
+    | "make" -> emit st Opcode.Make 0
+    | "makestr" -> i Opcode.Makestr
+    | "tag" -> i Opcode.Tag
+    | "size" -> i Opcode.Size
+    | "raise" -> i Opcode.Raise
+    | "io" -> i Opcode.Io
+    | "peek" -> i Opcode.Peek
+    | "poke" ->
+        i Opcode.Poke;
+        emit st Opcode.Const unit_word
+    | "peekb" -> i Opcode.Peekb
+    | "pokeb" ->
+        i Opcode.Pokeb;
+        emit st Opcode.Const unit_word
+    | "sp" ->
+        emit st Opcode.Pop 1;
+        i Opcode.Sp
+    | "obj" -> i Opcode.Obj
+    | "addr" -> i Opcode.Addr
+    | "blit" ->
+        i Opcode.Blit;
+        emit st Opcode.Const unit_word
+    | _ -> error st ("no primitive " ^ p))
 
 let rec arity (t : Tree.ty) : int =
   match t with Tree.Tyarrow (_, r) -> 1 + arity r | _ -> 0
@@ -412,8 +464,7 @@ let rec expr (st : state) (env : env) (e : Tree.expr) (tail : bool) : unit =
       label st fin
   | Tree.If (c, a, b) ->
       let other = new_label st and fin = new_label st in
-      expr st env c false;
-      emit_lab st Opcode.Jumpf other;
+      cond st env c false other;
       expr st env a tail;
       emit_lab st Opcode.Jump fin;
       label st other;
@@ -462,8 +513,7 @@ let rec expr (st : state) (env : env) (e : Tree.expr) (tail : bool) : unit =
   | Tree.While (c, body) ->
       let loop = new_label st and fin = new_label st in
       label st loop;
-      expr st env c false;
-      emit_lab st Opcode.Jumpf fin;
+      cond st env c false fin;
       expr st env body false;
       emit st Opcode.Pop 1;
       emit_lab st Opcode.Jump loop;
@@ -478,12 +528,12 @@ let rec expr (st : state) (env : env) (e : Tree.expr) (tail : bool) : unit =
       emit st Opcode.Local d;
       emit st Opcode.Local (d + 1);
       emit st (if up then Opcode.Gt else Opcode.Lt) 0;
-      emit_lab st Opcode.Jumpt fin;
+      emit_lab st Opcode.Jumpnz fin;
       let vars = (x, Vlocal d) :: env.vars in
       expr st { vars; depth = d + 2 } body false;
       emit st Opcode.Pop 1;
       emit st Opcode.Local d;
-      emit_int st Opcode.Const 1;
+      emit st Opcode.Const 2;
       emit st (if up then Opcode.Add else Opcode.Sub) 0;
       emit st Opcode.Setlocal d;
       emit_lab st Opcode.Jump loop;
@@ -536,13 +586,13 @@ and apply (st : state) (env : env) (f : Tree.expr) (args : Tree.expr list)
       let now = List.filteri (fun i _ -> i < n) args in
       let later = List.filteri (fun i _ -> i >= n) args in
       if later = [] then begin
-        push_all st env now;
+        push_prim st env p now;
         prim st p
       end
       else begin
         push_all st env (List.rev later);
         let env = pushn env (List.length later) in
-        push_all st env now;
+        push_prim st env p now;
         prim st p;
         calls st (List.length later) tail
       end
@@ -550,6 +600,54 @@ and apply (st : state) (env : env) (f : Tree.expr) (args : Tree.expr list)
       push_all st env (List.rev args);
       expr st (pushn env (List.length args)) f false;
       calls st (List.length args) tail
+
+(* A primitive's arguments pushed, each made the word it wants. *)
+and push_prim (st : state) (env : env) (p : string) (es : Tree.expr list)
+    : unit =
+  List.iteri
+    (fun i e ->
+      expr st (pushn env i) e false;
+      untag st p i)
+    es
+
+(* The code that jumps to l when c is on (true or false), else goes on.
+ * A comparison jumps on the machine's 0 or 1, never made a bool; so do
+ * not, and an if of them, && and || (the parser's ifs of true and
+ * false). Any other bool is made the word 0 or 1. *)
+and cond (st : state) (env : env) (c : Tree.expr) (on : bool) (l : string)
+    : unit =
+  let jump () : unit =
+    emit_lab st (if on then Opcode.Jumpnz else Opcode.Jumpz) l
+  in
+  let p =
+    match strip c with
+    | Tree.Apply (Tree.Var x, args) -> (
+        match prim_of st env x with
+        | Some (p, n) when n = List.length args -> p
+        | _ -> "")
+    | _ -> ""
+  in
+  match (strip c, comparison p) with
+  | Tree.Apply (_, es), Some op ->
+      push_all st env es;
+      emit st op 0;
+      jump ()
+  | Tree.Apply (_, [ e ]), None when p = "not" -> cond st env e (not on) l
+  | Tree.Constr (b, []), _ when b = "true" || b = "false" ->
+      if (b = "true") = on then emit_lab st Opcode.Jump l
+  | Tree.If (a, b, e), _ ->
+      let other = new_label st and fin = new_label st in
+      cond st env a false other;
+      cond st env b on l;
+      emit_lab st Opcode.Jump fin;
+      label st other;
+      cond st env e on l;
+      label st fin
+  | _ ->
+      expr st env c false;
+      emit st Opcode.Const 1;
+      emit st Opcode.Asr 0;
+      jump ()
 
 and calls (st : state) (n : int) (tail : bool) : unit =
   for i = 1 to n do
@@ -640,11 +738,8 @@ and cases (st : state) (env : env) (s : int) (cs : Tree.case list) (tail : bool)
       let cenv = { vars; depth = s + 1 + k } in
       (match c.cguard with
        | Some g ->
-           let gfail = new_label st and ok = new_label st in
-           expr st cenv g false;
-           emit_lab st Opcode.Jumpf gfail;
-           emit_lab st Opcode.Jump ok;
-           label st gfail;
+           let ok = new_label st in
+           cond st cenv g true ok;
            if k > 0 then emit st Opcode.Pop k;
            emit_lab st Opcode.Jump next;
            label st ok

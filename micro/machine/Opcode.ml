@@ -10,7 +10,7 @@ type t =
   | Alloc | Make | Makestr | Tag | Size | Isint
   | Add | Sub | Mul | Div | Mod | Neg | And | Or | Xor | Lsl | Lsr | Asr
   | Eq | Ne | Lt | Le | Gt | Ge
-  | Jump | Jumpf | Jumpt | Call | Tailcall | Ret
+  | Jump | Jumpz | Jumpnz | Call | Tailcall | Ret
   | Pushtrap | Poptrap | Raise | Io | Peek | Poke | Peekb | Pokeb | Sp
   | Obj | Addr | Blit | Fill
 
@@ -26,8 +26,8 @@ let all : (t * string) list =
     (Add, "ADD"); (Sub, "SUB"); (Mul, "MUL"); (Div, "DIV"); (Mod, "MOD");
     (Neg, "NEG"); (And, "AND"); (Or, "OR"); (Xor, "XOR"); (Lsl, "LSL");
     (Lsr, "LSR"); (Asr, "ASR"); (Eq, "EQ"); (Ne, "NE"); (Lt, "LT");
-    (Le, "LE"); (Gt, "GT"); (Ge, "GE"); (Jump, "JUMP"); (Jumpf, "JUMPF");
-    (Jumpt, "JUMPT"); (Call, "CALL"); (Tailcall, "TAILCALL"); (Ret, "RET");
+    (Le, "LE"); (Gt, "GT"); (Ge, "GE"); (Jump, "JUMP"); (Jumpz, "JUMPZ");
+    (Jumpnz, "JUMPNZ"); (Call, "CALL"); (Tailcall, "TAILCALL"); (Ret, "RET");
     (Pushtrap, "PUSHTRAP"); (Poptrap, "POPTRAP"); (Raise, "RAISE");
     (Io, "IO"); (Peek, "PEEK"); (Poke, "POKE"); (Peekb, "PEEKB");
     (Pokeb, "POKEB"); (Sp, "SP"); (Obj, "OBJ"); (Addr, "ADDR");

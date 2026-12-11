@@ -11,16 +11,16 @@ main:
   FIELD 1
   CONST $4
   EQ
-  JUMPF fail1
+  JUMPZ fail1
   DUP
   TAG
   CONST $8
   EQ
-  JUMPF fail2
+  JUMPZ fail2
   SIZE
   CONST $2
   EQ
-  JUMPF fail3
+  JUMPZ fail3
   CONST $5
   CONST $7
   MAKE 0         # [| 7; 7; 7; 7; 7 |]
@@ -32,7 +32,7 @@ main:
   GETIDX
   CONST $9
   EQ
-  JUMPF fail4
+  JUMPZ fail4
   CONST $2
   MAKESTR
   DUP
@@ -68,7 +68,7 @@ main:
   POP 1
   CONST $5
   ISINT
-  JUMPF fail5
+  JUMPZ fail5
   CONST $0
   HALT
 fail1:

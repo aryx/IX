@@ -14,7 +14,7 @@ handler:
   FIELD 0
   CONST boom_id
   EQ
-  JUMPF wrong
+  JUMPZ wrong
   CONST $0
   CONST $1
   CONST $99

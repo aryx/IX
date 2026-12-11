@@ -63,8 +63,12 @@ is a block's address, its header the word before:
 
 A word is 31 bits, sign-extended to 32 in memory (bit 31 a copy of
 bit 30), so that it is an int of every host, tiny-ml's included. The
-machine's arithmetic takes and gives such ints, its results kept to
-30 bits.
+machine's arithmetic and comparisons take and give words, not ints,
+its results kept to 31 bits, and a comparison gives the word 1 or 0:
+micro-ml tags and untags around them (an int's a + b is A + (B - 1),
+`Compile.untag`), as a compiler for a real machine does.
+(`plan_classic_machine.md`: the other instructions that know ints go
+next.)
 
 ## A frame
 
@@ -111,16 +115,16 @@ on top.
 | MAKESTR | | pops a length n, pushes a string of n bytes 0 |
 | TAG | | pops a block, pushes its tag |
 | SIZE | | pops a block, pushes its size in words |
-| ISINT | | pops a value, pushes whether it is an int |
-| ADD SUB MUL DIV MOD | | pops a, b, pushes a op b (DIV and MOD truncate, as OCaml's) |
+| ISINT | | pops a word, pushes its low bit: 1 for an int |
+| ADD SUB MUL DIV MOD | | pops words a, b, pushes a op b (DIV and MOD truncate, as OCaml's) |
 | NEG | | pops a, pushes -a |
-| AND OR XOR | | bitwise, on ints |
-| LSL LSR ASR | | shifts, on ints |
-| EQ NE | | pops two words, pushes whether they are the same word |
-| LT LE GT GE | | pops two ints, compares them |
+| AND OR XOR | | bitwise, on words |
+| LSL LSR ASR | | pops a and b, shifts a by b (LSR's a its 31 bits) |
+| EQ NE | | pops two words, pushes 1 if they are the same word (NE: not), else 0 |
+| LT LE GT GE | | pops two words, pushes 1 if the comparison holds, else 0 |
 | JUMP | a | pc := a |
-| JUMPF | a | pops a value; pc := a if it is false (the int 0) |
-| JUMPT | a | pops a value; pc := a if it is not false |
+| JUMPZ | a | pops a word; pc := a if it is 0 |
+| JUMPNZ | a | pops a word; pc := a if it is not 0 |
 | CALL | | pops a closure (above its argument); calls it |
 | TAILCALL | | as CALL, the current frame replaced |
 | RET | | pops the result, removes the frame, its closure and argument, pushes the result |

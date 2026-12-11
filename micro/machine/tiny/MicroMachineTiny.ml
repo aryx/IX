@@ -2,24 +2,30 @@
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
  * micro-machine on t-IX: the machine (Machine.ml) given t-IX's console
- * and files, as MicroMachine.ml gives it Unix's. The console only, so
- * far: no window, and an image in its binary form alone (micro-ml's
- * output), not the text that MicroMachine.ml assembles.
+ * and files, as MicroMachine.ml gives it Unix's: the console, and with
+ * -window the screen in t-IX's window (tiny-kernel's screen, or one of
+ * tiny-windows'), the keys and the mouse from there. An image in its
+ * binary form alone (micro-ml's output), not the text that
+ * MicroMachine.ml assembles.
  *)
 module TSys = TinyLibSystem
+module D = TinyLibDraw
 
 let help : string =
-  "usage: micro-machine [-m megs] [-d disk] [-save state] [-resume] image\n\
+  "usage: micro-machine [-m megs] [-d disk] [-window] [-size WxH]\n\
+   [-save state] [-resume] image\n\
    Runs an image of u-IX's machine (micro/docs/machine.md) at the\n\
    console. -m: the memory in MiB (4, under 8); -d: the disk's file, made empty\n\
-   (2 MiB) if there is none; -save: at the end of the console's input,\n\
+   (2 MiB) if there is none; -window: the screen in t-IX's window, the\n\
+   keys and the mouse from there; -size: the screen's (1024x768);\n\
+   -save: at the end of the console's input,\n\
    the machine's registers and memory written to the file, the machine\n\
    stopped; -resume: image is such a state (MicroMachine.ml's too), the\n\
    machine goes on from there, with the disk it had. The exit status is\n\
    the program's; 2 for an uncaught exception, 3 for a fault.\n"
 
 type caps = < Cap.open_in; Cap.open_out; Cap.stdin; Cap.stdout; Cap.stderr;
-              Cap.keyboard >
+              Cap.keyboard; Cap.draw; Cap.mouse; Cap.clock >
 
 (*****************************************************************************)
 (* The host: t-IX's *)
@@ -56,6 +62,79 @@ let attach (caps : caps) (m : Machine.t) (file : Fpath.t) : unit =
       TSys.seek fd d;
       TSys.write fd (Bytes.sub_string m.disk d Machine.sector_size))
 
+(* A 3-3-2 pixel's colour in Plan 9's table (t-IX's pixels): the
+ * nearest of its 256 (tiny/TinyMachine/TinyMachineDevices.ml's colour,
+ * libmemdraw's cmap.c), by the squares of the differences. *)
+let plan9 : string =
+  let colour (i : int) : int * int * int =
+    let r = i lsr 6 and v = (i lsr 4) land 3 in
+    let j = (i - v + r) land 15 in
+    let g = j lsr 2 and b = j land 3 in
+    let den = max r (max g b) in
+    if den = 0 then (17 * v, 17 * v, 17 * v)
+    else
+      let num = 17 * ((4 * den) + v) in
+      (r * num / den, g * num / den, b * num / den)
+  in
+  let colours = Array.init 256 colour in
+  let nearest (p : int) : char =
+    let level (v : int) (bits : int) : int = v * 255 / ((1 lsl bits) - 1) in
+    let r = level (p lsr 5) 3 and g = level ((p lsr 2) land 7) 3 in
+    let b = level (p land 3) 2 in
+    let d (k : int) : int =
+      let r2, g2, b2 = colours.(k) in
+      ((r - r2) * (r - r2)) + ((g - g2) * (g - g2)) + ((b - b2) * (b - b2))
+    in
+    let rec go (k : int) (best : int) : int =
+      if k = 256 then best else go (k + 1) (if d k < d best then k else best)
+    in
+    Char.chr (go 1 0)
+  in
+  String.init 256 nearest
+
+(* The screen in t-IX's window, its rows sent when they changed; the
+ * keys (raw, an arrow a byte, 128 to 131, as u-IX's) and the mouse
+ * from the window's descriptors, waited for with ready. *)
+let window (caps : caps) (m : Machine.t) : unit =
+  let draw = TSys.fd_draw caps and mouse = TSys.fd_mouse caps in
+  let keys = TSys.fd_stdin caps in
+  let shown = ref "" and typed = ref [] in
+  TSys.raw_console caps true;
+  m.show <-
+    (fun pixels ->
+      let w = m.width in
+      let b = Buffer.create 4096 in
+      for y = 0 to m.height - 1 do
+        let row = String.sub pixels (y * w) w in
+        if !shown = "" || String.sub !shown (y * w) w <> row then
+          Buffer.add_string b
+            (D.d_pixels 0 (0, y)
+               (String.map (fun c -> plan9.[Char.code c]) row))
+      done;
+      shown := pixels;
+      TSys.write draw (Buffer.contents b));
+  let rec wait (ms : int) : Machine.event =
+    match !typed with
+    | k :: rest -> typed := rest; Machine.Key k
+    | [] -> (
+        let until = if ms = 0 then None else Some (TSys.millis caps + ms) in
+        match TSys.ready [ keys; mouse ] until with
+        | None -> Machine.Timeout
+        | Some fd when fd = mouse -> (
+            match D.mouse_event (TSys.read mouse 16) with
+            | Some e when e.mo_buttons >= 0 ->
+                Machine.Mouse (e.mo_x, e.mo_y, e.mo_buttons)
+            | _ -> wait ms)
+        | Some _ ->
+            let s = TSys.read keys 64 in
+            if s = "" then Machine.End
+            else begin
+              typed := List.init (String.length s) (fun i -> Char.code s.[i]);
+              wait ms
+            end)
+  in
+  m.wait <- wait
+
 (*****************************************************************************)
 (* Entry point *)
 (*****************************************************************************)
@@ -63,12 +142,15 @@ let attach (caps : caps) (m : Machine.t) (file : Fpath.t) : unit =
 let main (caps : caps) (argv : string array) : Exit.t =
   let megs = ref 4 and disk = ref "" and file = ref "" in
   let save = ref "" and resume = ref false in
+  let win = ref false and size = ref "" in
   let rec args (l : string list) : bool =
     match l with
     | "-m" :: n :: rest -> megs := int_of_string n; args rest
     | "-d" :: d :: rest -> disk := d; args rest
     | "-save" :: f :: rest -> save := f; args rest
     | "-resume" :: rest -> resume := true; args rest
+    | "-window" :: rest -> win := true; args rest
+    | "-size" :: s :: rest -> size := s; args rest
     | [ f ] when f <> "-h" -> file := f; true
     | _ -> false
   in
@@ -84,7 +166,16 @@ let main (caps : caps) (argv : string array) : Exit.t =
         if !resume then Machine.resume image false
         else Machine.create !megs image false
       in
+      (match String.split_on_char 'x' !size with
+       | [ w; h ] ->
+           m.width <- int_of_string w;
+           m.height <- int_of_string h
+       | _ -> ());
       console caps m (!save <> "");
+      if !win then begin
+        window caps m;
+        if Machine.shown m <> "" then m.show (Machine.shown m)
+      end;
       if !disk <> "" then attach caps m (Fpath.v !disk);
       let status =
         try Machine.run m

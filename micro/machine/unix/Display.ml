@@ -4,7 +4,11 @@
  * See Display.mli
  *)
 
-type t = { mutable shown : string; queue : Machine.event Queue.t }
+type t = {
+  m : Machine.t;
+  mutable shown : string;
+  queue : Machine.event Queue.t;
+}
 
 (* A 3-3-2 pixel's red, green and blue bytes, at 3 times its value *)
 let rgb_of : string =
@@ -20,8 +24,8 @@ let rgb_of : string =
 
 (* opti: a table and a loop, not String.init's closure for each of the
  * 2.4 M bytes, then a copy by ^: a window's frame each event *)
-let ppm (pixels : string) : string =
-  let w = Machine.width and h = Machine.height in
+let ppm (d : t) (pixels : string) : string =
+  let w = d.m.width and h = d.m.height in
   let head = Printf.sprintf "P6\n%d %d\n255\n" w h in
   let n = String.length head in
   let b = Bytes.create (n + (w * h * 3)) in
@@ -54,16 +58,19 @@ let parse (line : string) : Machine.event list =
         (keys (String.sub line 2 (String.length line - 2)) 0)
   | _ -> []
 
-let last (d : t) : string = if d.shown = "" then "" else ppm d.shown
+let last (d : t) : string = if d.shown = "" then "" else ppm d d.shown
 
 let push (d : t) (lines : string list) : unit =
   List.iter (fun l -> List.iter (fun e -> Queue.add e d.queue) (parse l)) lines
 
-let events (m : Machine.t) (text : string) : t =
-  let d = { shown = ""; queue = Queue.create () } in
+let events (m : Machine.t) (text : string) (save : bool) : t =
+  let d = { m; shown = ""; queue = Queue.create () } in
   push d (String.split_on_char '\n' text);
   m.show <- (fun pixels -> d.shown <- pixels);
-  m.wait <- (fun _ -> try Queue.pop d.queue with Queue.Empty -> Machine.End);
+  m.wait <-
+    (fun _ ->
+      try Queue.pop d.queue
+      with Queue.Empty -> if save then raise Machine.Pause else Machine.End);
   d
 
 (* tiny-machine-window, beside this program: by dune's name in its
@@ -75,7 +82,7 @@ let window_program () : string =
   else Filename.concat dir "tiny-machine-window"
 
 let window (m : Machine.t) : t =
-  let d = { shown = ""; queue = Queue.create () } in
+  let d = { m; shown = ""; queue = Queue.create () } in
   let screen_r, to_w = Unix.pipe ~cloexec:true () in
   let from_w, events_w = Unix.pipe ~cloexec:true () in
   let prog = window_program () in
@@ -92,7 +99,7 @@ let window (m : Machine.t) : t =
    * else it is kept, and the last one sent before the next wait. *)
   let unsent = ref false in
   let send () : unit =
-    output_string out (ppm d.shown);
+    output_string out (ppm d d.shown);
     flush out;
     unsent := false
   in

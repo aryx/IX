@@ -19,7 +19,8 @@ LK = ${TINY}lk
 # t-IX's sources, where its library and runtimes were built
 T = ../../tiny
 STDLIB = $T/TinyLibCore/stdlib.a
-MLC = $ML -c -O3 -L $T/TinyLibCore -I . -I tiny -I $T/TinyLibSystem/tinykernel
+MLC = $ML -c -O3 -L $T/TinyLibCore -I . -I tiny -I $T/TinyLibSystem/tinykernel \
+    -I $T
 
 all: micro-machine.texe
 
@@ -33,9 +34,11 @@ CRT = $T/runtime/c/start.o $T/runtime/c/udivmod.o $T/runtime/c/libc.o \
 MLRT = $T/runtime/ml/mlsys.o
 MLEND = $T/runtime/ml/end.o
 SYS = $T/TinyLibSystem/tinykernel/TinyLibSystem.o
+# (t-IX's drawing messages, built beside its sources)
+DRAW = $T/TinyLibDraw.o
 
 # The units in their order: a unit after those it names
-UNITS = $SYS Opcode.o tiny/Word.o Machine.o tiny/MicroMachineTiny.o
+UNITS = $SYS $DRAW Opcode.o tiny/Word.o Machine.o tiny/MicroMachineTiny.o
 Machine.o: Opcode.o tiny/Word.o
 tiny/MicroMachineTiny.o: Machine.o
 

@@ -85269,3 +85269,19 @@ Claude noted tiny-ml speedups (32-bit word primitive, match jump tables) need Yo
 **Yoann:**
 
 > we have a usable, self documented, and explorable system I think now. Let's do stage 8; I have another session optimizing tiny-ml.
+
+------------------------------------------------------------------------
+
+## 2026-12-11 15:09
+
+**Yoann:**
+
+> resume
+
+**Claude (summary):**
+
+Claude finished stage 8's step 6 and committed it as d6dbb1f0c, so micro-ml now builds u-IX's boot image on t-IX.
+Claude recommended step 4 next: a 640 by 480 u-IX window in a t-IX window, with 3-3-2 colours converted to Plan 9's palette.
+Claude noted that mouse and keyboard would come from t-IX's files, but at about 10,000 instructions a second, clicks would take minutes.
+Claude suggested keeping the window to a short demo, like the console's, unless tiny-ml speeds things up a lot.
+Claude also reported one unrelated mini-acid failure (PID 822 not masked), which it judged intermittent.

@@ -156,7 +156,8 @@ the memory at b to the sector a, 2 gives the number of sectors. b is
 an address the kernel takes from a string (`Disk`, `Mem.addr`): it
 holds since IO does not allocate.
 
-Device 3 is the screen, 1024 by 768 pixels of a byte (red, green and
+Device 3 is the screen, of a size the host chooses (1024 by 768, 640
+by 480 with `-size`), pixels of a byte (red, green and
 blue in 3, 3 and 2 bits): operation 0 gives its width, 1 its height,
 2 shows the pixels at a (`Screen.show`, a bytes' address, as the
 disk's). Device 4 is the keys and the mouse: operation 0 waits for

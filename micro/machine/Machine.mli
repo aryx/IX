@@ -43,6 +43,9 @@ type t = {
   mutable wait : int -> event;  (* the next event, in ms at most *)
   mutable event : event;  (* the last one *)
   mutable entry : int;  (* the kernel's entry: a word the kernel sets *)
+  mutable width : int;  (* the screen's, the host's choice (1024 by 768) *)
+  mutable height : int;
+  mutable screen : int;  (* the address last shown, 0 if none *)
 }
 
 (* create megs image trace: a machine of megs MiB, the image's bytes at
@@ -53,21 +56,21 @@ val create : int -> string -> bool -> t
 (* The disk's sectors, in bytes. *)
 val sector_size : int
 
-(* The screen: width by height pixels, a byte each, red, green and
- * blue in 3, 3 and 2 bits. *)
-val width : int
-val height : int
-
 val step : t -> unit
 
-(* Pause: raised by the host in a device's call (the console's read),
+(* Pause: raised by the host in a device's call (the console's read,
+ * the events' wait),
  * the machine stops before the instruction that called it, which runs
- * again when the machine resumes: run raises it. state m: its registers
- * and memory, as a file; resume s trace: the machine of such a state,
+ * again when the machine resumes: run raises it. state m: its registers,
+ * its screen's size and memory, as a file; resume s trace: the machine of such a state,
  * as it was (the disk apart, the host's: the same file as then). *)
 exception Pause
 val state : t -> string
 val resume : string -> bool -> t
+
+(* shown m: the pixels at the address last shown, "" if none: what a
+ * host shows on resuming, the screen of then. *)
+val shown : t -> string
 
 (* run m: the instructions until HALT, the console's exit, an uncaught
  * exception (status 2) or a fault (3, said); the status. *)

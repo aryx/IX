@@ -246,6 +246,24 @@ Each is general, and helps more than u-IX:
    pixel rows (`d_pixels`, `TinyLibDraw.mli:107`); the mouse and keys
    come from the draw and mouse files, the ticks from `ready` with a
    timeout. tiny-windows then shows u-IX in a window beside t-IX's own.
+   Done (2026-12-11), the author: "yes" to it as a demonstration, u-IX
+   at 10,000 instructions a second on t-IX (a click some 30 M: close to
+   an hour). The screen's size is a machine's field, set by the host
+   (`-size 640x480`, 1024x768 by default), and the state saves it with
+   the address of the screen last shown, so that a host resuming shows
+   that screen at once (`Machine.shown`). The native boot replays an
+   empty `-events` file and, with `-save`, is saved at its end: u-IX
+   booted to its screen, waiting for the first event. On t-IX,
+   `micro-machine -window -resume` draws the changed rows with
+   `TinyLibDraw.d_pixels`, through a table of the 256 pixels to Plan
+   9's nearest colours, made at the start; the keys (raw: an arrow a
+   byte, 128 to 131, as u-IX's) and the mouse come by `ready`, its
+   timeout the wait's. `micro/tests/tiny.sh` resumes it on tiny-kernel's
+   screen, from a session's events, and compares the screen's md5 with
+   the recorded one (`micro/tests/tiny/window.png`); 28 s. Not done:
+   tiny-windows does not tell a program its window's size at its start
+   but by an ENQ (`TinyLibGUI.window_size`); u-IX's size is the
+   state's, so a window must be 640 by 480 to show it whole.
 5. **D4, the saved image**, if agreed, and the console demonstration
    without the boot's wait.
    Done (2026-12-10). First the measure (step 3's "rate measured"):

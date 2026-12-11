@@ -13,17 +13,19 @@
 
 let help : string =
   "usage: micro-machine [-m megs] [-t] [-d disk] [-window | -events file]\n\
-   [-screen ppm] [-save state] [-resume] [-count] image\n\
+   [-size WxH] [-screen ppm] [-save state] [-resume] [-count] image\n\
    Runs an image of u-IX's machine (micro/docs/machine.md): image.s as\n\
    text, any other file as words of 32 bits. -m: the memory in MiB (4);\n\
    -t: each instruction on stderr as it runs; -d: the disk's file, made\n\
    empty (2 MiB) if there is none; -window: the screen in a window\n\
    (tiny-machine-window), the keys and the mouse from there; -events: from\n\
    the file's lines instead (Display.mli), the screen in no window;\n\
-   -screen: the last screen shown, written at the end. -save: at the end of\n\
-   the console's input, the machine's registers and memory written to the\n\
+   -size: the screen's, 1024x768 by default; -screen: the last screen\n\
+   shown, written at the end. -save: at the end of the console's input,\n\
+   or of -events', the machine's registers and memory written to the\n\
    file (a booted u-IX, say), and the machine stopped; -resume: image is\n\
-   such a state, the machine goes on from there (with the disk it had).\n\
+   such a state, the machine goes on from there (with the disk and the\n\
+   screen's size it had).\n\
    -count: the instructions run, said on stderr at the end.\n\
    The exit status is the program's; 2 for an uncaught exception, 3 for a\n\
    fault.\n"
@@ -148,7 +150,7 @@ let () =
   let megs = ref 4 and trace = ref false and file = ref "" in
   let disk = ref "" and window = ref false and events = ref "" in
   let screen = ref "" and save = ref "" and resume = ref false in
-  let count = ref false in
+  let count = ref false and size = ref "" in
   let rec args (l : string list) : unit =
     match l with
     | "-m" :: n :: rest -> megs := int_of_string n; args rest
@@ -160,6 +162,7 @@ let () =
     | "-save" :: f :: rest -> save := f; args rest
     | "-resume" :: rest -> resume := true; args rest
     | "-count" :: rest -> count := true; args rest
+    | "-size" :: s :: rest -> size := s; args rest
     | [ f ] when f <> "-h" -> file := f
     | _ -> print_string help; exit 1
   in
@@ -174,13 +177,19 @@ let () =
     if !resume then Machine.resume image !trace
     else Machine.create !megs image !trace
   in
+  (match String.split_on_char 'x' !size with
+   | [ w; h ] ->
+       m.width <- int_of_string w;
+       m.height <- int_of_string h
+   | _ -> ());
   console m (!save <> "");
   if !disk <> "" then attach m !disk;
   let d =
     if !window then Some (Display.window m)
-    else if !events <> "" then Some (Display.events m (read_file !events))
+    else if !events <> "" then Some (Display.events m (read_file !events) (!save <> ""))
     else None
   in
+  if d <> None && Machine.shown m <> "" then m.show (Machine.shown m);
   let status =
     try
       if not !count then Machine.run m

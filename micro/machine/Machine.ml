@@ -33,6 +33,9 @@ type t = {
   mutable wait : int -> event;  (* the next event, in ms at most *)
   mutable event : event;  (* the last one *)
   mutable entry : int;  (* the kernel's entry: a word the kernel sets *)
+  mutable width : int;  (* the screen's, the host's choice (1024 by 768) *)
+  mutable height : int;
+  mutable screen : int;  (* the address last shown, 0 if none *)
 }
 
 exception Stop of int
@@ -131,9 +134,6 @@ let string_of (m : t) (s : int) : string =
 
 let sector_size : int = 1024
 
-let width : int = 1024
-let height : int = 768
-
 (* The event's kind for IO, and its numbers. *)
 let kind (e : event) : int =
   match e with Timeout -> 0 | Key _ -> 1 | Mouse _ -> 2 | End -> -1
@@ -183,12 +183,13 @@ let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
   | 2, 0 -> sector m a b false
   | 2, 1 -> sector m a b true
   | 2, 2 -> Bytes.length m.disk / sector_size
-  | 3, 0 -> width
-  | 3, 1 -> height
+  | 3, 0 -> m.width
+  | 3, 1 -> m.height
   | 3, 2 ->
-      if a < 0 || a + (width * height) > Bytes.length m.mem then
+      if a < 0 || a + (m.width * m.height) > Bytes.length m.mem then
         fail m "bad address";
-      m.show (Bytes.sub_string m.mem a (width * height));
+      m.screen <- a;
+      m.show (Bytes.sub_string m.mem a (m.width * m.height));
       0
   | 4, 0 ->
       m.event <- m.wait a;
@@ -405,15 +406,18 @@ let create (megs : int) (image : string) (trace : bool) : t =
     ops = Array.of_list (List.map fst Opcode.all); disk = Bytes.make 0 '\000';
     put = (fun _ -> ()); get = (fun () -> -1); say = (fun _ -> ());
     written = (fun _ -> ()); show = (fun _ -> ()); wait = (fun _ -> End);
-    event = End; entry = 0 }
+    event = End; entry = 0; width = 1024; height = 768;
+    screen = 0 }
 
-(* A state: the 7 registers, then the memory. *)
-let registers : int = 7
+(* A state: the 7 registers and the screen's (its size, its address),
+ * then the memory. *)
+let registers : int = 10
 
 let state (m : t) : string =
   let r = Bytes.make (4 * registers) '\000' in
   List.iteri (fun i w -> Word.store r (4 * i) w)
-    [ m.pc; m.sp; m.fp; m.trap; m.hp; m.hl; m.entry ];
+    [ m.pc; m.sp; m.fp; m.trap; m.hp; m.hl; m.entry; m.width; m.height;
+      m.screen ];
   Bytes.to_string r ^ Bytes.to_string m.mem
 
 let resume (s : string) (trace : bool) : t =
@@ -424,7 +428,13 @@ let resume (s : string) (trace : bool) : t =
   let m = create ((String.length s - n) / (1024 * 1024)) "" trace in
   Bytes.blit_string s n m.mem 0 (String.length s - n);
   { m with pc = reg 0; sp = reg 1; fp = reg 2; trap = reg 3; hp = reg 4;
-    hl = reg 5; entry = reg 6; hook = Word.load m.mem 8 }
+    hl = reg 5; entry = reg 6; width = reg 7; height = reg 8;
+    screen = reg 9;
+    hook = Word.load m.mem 8 }
+
+let shown (m : t) : string =
+  if m.screen = 0 then ""
+  else Bytes.sub_string m.mem m.screen (m.width * m.height)
 
 let finish (m : t) (loop : unit -> unit) : int =
   try

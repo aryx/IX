@@ -23,8 +23,10 @@ type t
 (* window m: m's screen in a window, its events from there. *)
 val window : Machine.t -> t
 
-(* events m text: m's events from the lines of text, no window. *)
-val events : Machine.t -> string -> t
+(* events m text save: m's events from the lines of text, no window;
+ * at their end, the machine paused if save (Machine.Pause), else the
+ * input's end. *)
+val events : Machine.t -> string -> bool -> t
 
 (* The last screen shown, a PPM (P6); "" if none was. *)
 val last : t -> string

@@ -14,6 +14,11 @@
 # be the native resume's. And micro-ml.texe, the compiler built by
 # tiny-ml (micro/compiler/Buildfile), makes u-IX's boot image on t-IX
 # from u-IX's sources, put in /ix: the host's image, byte for byte.
+# Last, u-IX's window: booted natively at 640 by 480 to its screen,
+# saved, and resumed on t-IX with -window, its screen drawn on
+# tiny-kernel's in Plan 9's colours; that screen's md5 must be the
+# recorded one (tiny/window.md5; RECORD=1 records it, and
+# tiny/window.png to see it).
 # It reads a build: the two texes, t-IX's (its boot.img and system/,
 # as tiny/Makefile's images make them), micro-ml and KFS_tests' Cat.
 #   micro/tests/tiny.sh micro-machine.texe micro-ml.texe tix-directory
@@ -54,6 +59,13 @@ init=$(system Console)
 $MM -m 6 -d $W/root/micro/disk -save $W/root/micro/state $W/boot.img \
   < $W/input > /dev/null || { echo "FAIL  the native boot"; exit 1; }
 cp $W/root/micro/disk $W/disk.native
+# and to its screen, saved at its first wait for an event
+init=$(system System)
+{ files $init $SYSTEM_FILES; list init $init; echo; } > $W/input.window
+: > $W/none
+$MM -m 6 -d $W/disk.window -size 640x480 -events $W/none -save $W/state.window \
+  $W/boot.img < $W/input.window > /dev/null ||
+  { echo "FAIL  the native boot to the screen"; exit 1; }
 echo "$PHRASES" > $W/root/micro/phrases
 $MM -d $W/disk.native -resume $W/root/micro/state < $W/root/micro/phrases \
   > $W/console.expected
@@ -93,6 +105,34 @@ if cmp -s $W/console.out $W/console.expected; then
   echo "ok    u-IX booted natively, resumed on t-IX: its phrase answered as natively"
 else
   echo "FAIL  u-IX resumed:"; diff $W/console.out $W/console.expected | head -10
+  fails=$((fails + 1))
+fi
+
+# The window: a session of its own, its keys the events'
+mkdir -p $W/root2/micro
+cp -R $X/system/. $W/root2/
+cp $TEXE $W/root2/bin/micro-machine
+cp $W/state.window $W/root2/micro/state
+cp $W/disk.window $W/root2/micro/disk
+(cd $W/root2 && $ROOT/bin/tiny-mkfs -m 32 $W/disk2.img \
+   $(find . -type f | sed 's|^\./||' | LC_ALL=C sort | sed 's|.*|&=&|')) ||
+  exit 1
+truncate -s 64M $W/disk2.img
+# (at 20 M instructions, the kernel's shell up)
+echo '20000000 k micro-machine -d /micro/disk -window -resume /micro/state\n' \
+  > $W/window.events
+timeout 600 $M -d $W/disk2.img -events $W/window.events -screen $W/window.ppm \
+  $X/boot.img > /dev/null
+T=$ROOT/micro/tests/tiny
+sum=$(md5sum < $W/window.ppm | cut -c1-32)
+if [ -n "$RECORD" ]; then
+  echo $sum > $T/window.md5
+  pnmtopng $W/window.ppm > $T/window.png
+  echo "recorded $T/window.md5, $T/window.png"
+elif [ "$sum" = "$(cat $T/window.md5)" ]; then
+  echo "ok    u-IX's window, resumed on t-IX: the screen recorded"
+else
+  echo "FAIL  u-IX's window on t-IX: the screen is not the recorded one"
   fails=$((fails + 1))
 fi
 exit $fails

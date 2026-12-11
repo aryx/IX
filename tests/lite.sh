@@ -323,7 +323,7 @@ micro_tix() {
   micro/tests/tiny.sh $o/machine/micro-machine.texe \
     $o/compiler/micro-ml.texe $X
 }
-job -after-tix "micro-machine and micro-ml on t-IX: built by tiny-ml and tiny-lk, u-IX's programs run on tiny-kernel, their outputs the corpus's; u-IX's boot image made there by micro-ml, the host's byte for byte" micro_tix
+job -after-tix "micro-machine and micro-ml on t-IX: built by tiny-ml and tiny-lk, u-IX's programs run on tiny-kernel, their outputs the corpus's; u-IX's boot image made there by micro-ml, the host's byte for byte; u-IX's window resumed there, its screen the recorded one" micro_tix
 
 group m-ix
 family "each program's unit tests"

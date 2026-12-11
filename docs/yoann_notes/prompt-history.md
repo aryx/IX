@@ -85100,3 +85100,18 @@ Claude ran make test and committed the change after reading micro/run.sh and the
 **Yoann:**
 
 > I think for micro-machine, tiny-machine, and mini-pi it might makes sense to have a default that does the right convenient thing, like for micro-machine without any argument it would run u-IX in a window; same for tiny-machine to run in a window tiny-kernel, and mini-pi to run mini-9pi maybe under qemu (instead of mini-qemu). Then each could first print on the console that more info is available via -h
+
+------------------------------------------------------------------------
+
+## 2026-12-11 07:11
+
+**Yoann:**
+
+> resume
+
+**Claude (summary):**
+
+Claude changed the three bare scripts so they run their system in a window by default.
+Claude made mini-pi boot mini-9pi under QEMU, falling back to slower mini-qemu when QEMU is missing.
+Claude set tiny-machine to open tiny-kernel and micro-machine to open u-ix, each printing its chosen command first.
+Claude ran each default, then committed d654a4646 after make test passed with 188 jobs and no failures.

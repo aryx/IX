@@ -123,3 +123,59 @@ only one known at this size. If u-IX is to have an identity of its own
 rather than Oberon's, the cheapest lever is the interface of stage 6,
 and the most promising is live documents, built on what stage 7
 already made. Nothing is decided here.
+
+## 6. Ideas from the alternatives, and the author's verdict
+
+Asked which ideas of the alternatives could go into the present
+design, the list was: the saved image, live documents (cells recomputed
+by running the whole page again, which needs no graph of dependencies
+and so perhaps 100 to 150 lines), buttons as elements (HyperCard's),
+and replacing a module while it runs (the image systems'). The author
+(2026-12-10): "I don't see something fundamental missing from u-IX
+from the list above". Each of them adds to what u-IX does rather than
+fills a gap: what u-IX lacks are the layers it removed on purpose
+(processes, protection between applications, several users), and the
+network, left for later.
+
+**The saved image** was partly done the same day, for another reason:
+stage 8's D4 (`../plans/plan_micro_under_tiny.md`) lets micro-machine
+stop at the console's end of input, write its registers and memory,
+and resume from them, so that t-IX skips the boot's compiling. A
+`System.save ()` in u-IX itself would be about 30 lines: a console
+operation that writes the state and returns like `fork` (0 after the
+save, 1 after a resume, or the resume would save again), a call to it
+behind a capability, and the command. It was judged not worth it now:
+a session's work is already in files, kept by `Vcs.commit`; the native
+boot takes a few seconds; and a state resumed against a disk changed
+since would no longer match it. Oberon's way to the same comfort is
+cheaper: a text naming what to open at boot.
+
+## 7. From STEPS: Worlds
+
+Asked for more of STEPS (its ideas and what u-IX took of them are in
+`notes_lineage.md`), one idea stood out as fitting u-IX better than it
+fitted STEPS: Warth and Kay's Worlds, first-class scopes of side
+effects. A world is sprouted, code runs in it, and its changes are
+then committed to the world it came from or dropped.
+
+In u-IX a world would be a second disk capability whose writes go to
+an overlay of sectors in memory: a read looks in the overlay first,
+then the disk; `World.commit` writes the overlay to the disk and
+`World.discard` drops it. Any phrase can then run in a world (a
+`Vcs.restore`, an application under test, a phrase that removes
+files) and its changes be looked at before they are kept. No module
+that takes a `Cap.disk` needs to know, and `Files` needs no change,
+since it keeps nothing in memory between two calls: it reads the
+directory from the disk each time (`kernel/Files.mli`).
+
+The cost is the one change to the capabilities: today a capability is
+the int 0, and a world's must carry its overlay, so `Cap.disk` becomes
+a small value that `Disk.read` and `Disk.write` look at. About 40 to
+60 lines in `Cap`, `Disk`, a `World` module and a command. It is the
+idea that uses u-IX's own design most: Oberon could not have it,
+having no capabilities, and STEPS needed its language changed for it.
+It is also, on the fly, what `Vcs` does by snapshots. Not decided.
+
+OMeta, STEPS' other candidate, is not one: `notes_language_choice.md`,
+section 9, already found that u-ML's combinators, without operators of
+their own, read worse than the recursive descent they would replace.

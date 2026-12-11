@@ -147,6 +147,8 @@ made smaller. It is rendering redefined as a few stages over streams of pixels.
 Why u-IX ended up close to Oberon all the same, what of it the budget
 forced and what was chosen, and two alternatives that would change
 what the system is: `micro/docs/notes/notes_design_choices.md`.
+What u-IX takes from Oberon, STEPS and its other ancestors, and what
+it changes or leaves out: `micro/docs/notes/notes_lineage.md`.
 
 ## Removing layers, not shrinking each part
 

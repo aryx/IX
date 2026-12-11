@@ -36,6 +36,9 @@ also takes some ideas from Kay's STEPS:
   OMeta), **graphics as a short pipeline** (STEPS' Nile);
 - **a stack machine** made for u-ML, emulated by `micro-machine`.
 
+What comes from Oberon, from STEPS and from u-IX's other ancestors is
+in `docs/notes/notes_lineage.md`.
+
 The name says size, as mini and tiny do (u for the Greek mu). It does
 not mean a microkernel: u-IX has no separate kernel at all.
 

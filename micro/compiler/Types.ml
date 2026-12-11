@@ -79,11 +79,21 @@ let rec show (names : (int * string) list ref) (t : ty) : string =
         names := (v.tid, a) :: !names;
         a)
   | Tgen i -> "'" ^ string_of_int i
-  | Tcon ("->", [ a; b ]) -> "(" ^ show names a ^ " -> " ^ show names b ^ ")"
-  | Tcon ("*", ts) -> "(" ^ show_all " * " ts ^ ")"
+  | Tcon ("->", [ a; b ]) ->
+      (match repr a with
+       | Tcon ("->", _) -> "(" ^ show names a ^ ")"
+       | _ -> show names a)
+      ^ " -> " ^ show names b
+  | Tcon ("*", ts) -> String.concat " * " (List.map (atom names) ts)
   | Tcon (n, []) -> n
-  | Tcon (n, [ t ]) -> show names t ^ " " ^ n
+  | Tcon (n, [ t ]) -> atom names t ^ " " ^ n
   | Tcon (n, ts) -> "(" ^ show_all ", " ts ^ ") " ^ n
+
+(* t, in parentheses if an arrow or a tuple, as OCaml prints it. *)
+and atom (names : (int * string) list ref) (t : ty) : string =
+  match repr t with
+  | Tcon ("->", _) | Tcon ("*", _) -> "(" ^ show names t ^ ")"
+  | _ -> show names t
 
 (* t, its parameters replaced by args *)
 let rec subst (args : ty list) (t : ty) : ty =
@@ -626,6 +636,7 @@ let check_phrase (st : state) (modname : string) (items : Tree.item list)
   (items, List.assoc (modname ^ ".it") st.values)
 
 let show_type (t : ty) : string = show (ref []) t
+let values (st : state) : (string * ty) list = st.values
 
 (*****************************************************************************)
 (* Interfaces *)

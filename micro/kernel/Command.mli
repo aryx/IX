@@ -18,3 +18,10 @@ val run : string -> string
  * the phrase is wrong. As Mem.obj, the caller says the type it wants:
  * ty is checked, the result's type is the caller's word. *)
 val value : string -> string -> 'a
+
+(* answer phrase: run, the value as a shell prints it (Toplevel.answer). *)
+val answer : string -> string
+
+(* names prefix: the values loaded whose name starts with prefix, with
+ * their types (Toplevel.names). *)
+val names : string -> (string * string) list

@@ -32,6 +32,7 @@ type viewer = {
   menu : Frames.t;
   body : Frames.t;  (* an application's: no text, its rect the area *)
   handler : handler option;
+  enter : (string -> string) option;  (* a shell's: its line's answer *)
   track : int;
   mutable top : int;
   mutable bottom : int;
@@ -47,6 +48,11 @@ val open_ : string -> Texts.t -> int -> viewer
 (* open_app name h track: a new viewer of an application, made
  * current. *)
 val open_app : string -> handler -> int -> viewer
+
+(* open_shell name text enter: a new viewer of text in the user's track,
+ * made current, whose Return at the end of its text gives its last line
+ * to enter and appends the answer (System.typed; Shell). *)
+val open_shell : string -> Texts.t -> (string -> string) -> viewer
 
 (* The viewer the frame is in, if it is still open. *)
 val of_frame : Frames.t -> viewer option

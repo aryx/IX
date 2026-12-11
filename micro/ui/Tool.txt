@@ -6,3 +6,4 @@ Files.exists "notes"
 Calc.open_
 Snake.open_
 Edit.open_ "micro/ui/Help.md"
+Shell.open_

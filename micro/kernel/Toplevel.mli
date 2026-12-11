@@ -34,5 +34,15 @@ val eval : t -> string -> string
  * exception raised when there is one. *)
 val value : t -> string -> string -> 'a
 
-(* serve t: eval t and value t at the kernel's entry, for Command. *)
+(* answer t phrase: as eval, the value printed as a shell prints it, a
+ * string as it is, a string list a line each, unit as nothing, any
+ * other value as eval does, without its type (Shell). *)
+val answer : t -> string -> string
+
+(* names t prefix: the values loaded whose name starts with prefix,
+ * "Utils." say, without it, sorted, each with its type as printed. *)
+val names : t -> string -> (string * string) list
+
+(* serve t: eval t, value t, answer t and names t at the kernel's entry,
+ * for Command. *)
 val serve : t -> unit

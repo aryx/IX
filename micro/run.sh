@@ -5,7 +5,7 @@
 # u-IX on the console (make run) or in a window (make run-window): the
 # host's micro-ml compiles the boot image, and the boot writes the
 # system's files to the disk, then loads them. On the console, Console
-# last, whose loop reads phrases from the terminal, until its end
+# last, whose loop reads commands from the terminal, until its end
 # (Ctrl-D); with -window, System last, whose loop shows the Tool and
 # the Log viewers and takes the keys and the mouse from the window,
 # until it is closed.

@@ -1,0 +1,15 @@
+help
+cat micro/tests/corpus/hello.ml | head 1
+cat micro/tests/corpus/hello.ml | wc
+cat micro/tests/corpus/hello.ml | grep print
+cp micro/tests/corpus/hello.ml copy
+
+ls | List.length
+List.mem "copy" (Utils.ls env)
+rm copy
+help Files
+1 + 2
+fun (x : int) -> (x, [ x ])
+cat nosuch
+nosuch 1
+ls | grep x

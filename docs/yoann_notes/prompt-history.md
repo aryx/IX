@@ -85115,3 +85115,48 @@ Claude changed the three bare scripts so they run their system in a window by de
 Claude made mini-pi boot mini-9pi under QEMU, falling back to slower mini-qemu when QEMU is missing.
 Claude set tiny-machine to open tiny-kernel and micro-machine to open u-ix, each printing its chosen command first.
 Claude ran each default, then committed d654a4646 after make test passed with 188 jobs and no failures.
+
+------------------------------------------------------------------------
+
+## 2026-12-11 07:18
+
+**Yoann:**
+
+> excellent.
+
+**Claude (summary):**
+
+Claude explained that each click redraws the whole viewer, costing about 30 million instructions.
+Claude noted that a click now takes 0.38 seconds, up from 0.27 seconds yesterday.
+Claude proposed first measuring whether text layout or glyph drawing accounts for those instructions.
+Claude recommended redrawing only changed lines, weighed against the interface's line budget, with speed.sh measuring gains.
+Claude then asked whether to start on that speed work now.
+
+------------------------------------------------------------------------
+
+## 2026-12-11 07:23
+
+**Yoann:**
+
+> ok but first, I would love to have a micro shell where one can type commands that then get translated in OCaml phrase; Right now it's hard to explore u-IX from the Oberon interface, it's hard to know the commands available like one can do ls /bin on unix in an interactive window. I wonder if we could do something similar in u-IX, like not the Log, and not the Tool where you have to use the mouse caret and middle click to get an answer; no, a window again but where you can type interactively and return send the command, and where one can type just 'ls RET' and get listing of the disk, and possible of the possible commands, and this 'ls' get translated maybe in Utils.ls env   or something. What do you think?
+
+**Claude (summary):**
+
+Claude said it would first survey u-IX's existing modules, `Utils`, and how the toplevel runs phrases.
+Claude gave no recommendation on the typed shell idea; the answer stopped after that preamble.
+
+------------------------------------------------------------------------
+
+## 2026-12-11 10:23
+
+**Yoann:**
+
+> let's raise the budget to 7500 for now; we can always try to save LOC later. and yes let's make the console be the shell. maybe we can extend some plan document with this new micro shell/toplevel mix
+
+**Claude (summary):**
+
+Claude added a shell section to the plan document, before "Resuming the work", and raised the budget to 7,500.
+Claude corrected two table rows, since `Utils.head` and `Utils.grep` take text rather than file names, and used `cat notes | head 5` as the pipe example.
+Claude built `apps/Shell.ml` and made the u-IX console run each typed line through the shell, with Shell added to the background menu.
+Claude updated the phrase-opening path in `System` and `Viewers` so that a shell viewer takes the keys like an application's viewer does.
+Claude then updated the system scenario, the Help.md marks, and the speed counts, and was checking `make test` and `make check-uix` at the end.

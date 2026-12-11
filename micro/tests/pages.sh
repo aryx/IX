@@ -33,7 +33,7 @@ grep -v -e '^Edit\.' -e '\.open_$' $W/all > $W/phrases
   echo; cat $W/phrases; } > $W/input
 rm -f $W/disk
 timeout 300 $MM -m 64 -d $W/disk $W/boot.img < $W/input |
-  grep '^# .' | sed 's/^# //' > $W/got
+  grep '^% .' | sed 's/^% //' > $W/got
 paste -d '|' $W/phrases $W/got | grep -v '|- : ' > $W/bad
 if [ -s $W/bad ] || [ $(wc -l < $W/got) -ne $(wc -l < $W/phrases) ]; then
   echo "FAIL  pages: a phrase without a value"; cat $W/bad; status=1

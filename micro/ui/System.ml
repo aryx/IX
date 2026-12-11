@@ -64,6 +64,7 @@ let open_log () : unit = log_viewer := Some (Viewers.open_ "Log" log 1)
  * button is let go. So that closing every viewer leaves a way back. *)
 let items : (string * (unit -> unit)) list =
   [ ("Tool", open_tool); ("Log", open_log);
+    ("Shell", (fun () -> Shell.open_ caps));
     ("Help", (fun () -> Edit.open_ caps "micro/ui/Help.md"));
     ("Notes", (fun () -> Edit.open_ caps "notes")) ]
 
@@ -106,6 +107,20 @@ let give_keys (w : Viewers.viewer) (f : Frames.t) (e : Texts.element option)
   keyed := e;
   touch w
 
+(* What a phrase or the menu opened takes the keys: an application's
+ * viewer, or a shell's, its caret at its end. *)
+let opened (before : Viewers.viewer option) : bool =
+  match Viewers.current () with
+  | Some w when (match before with Some b -> w != b | None -> true) -> (
+      match (w.handler, w.enter) with
+      | Some _, _ -> give_keys w w.body None; true
+      | None, Some _ ->
+          give_keys w w.body None;
+          w.body.caret <- Texts.length w.body.text;
+          true
+      | None, None -> false)
+  | _ -> false
+
 let run (v : Viewers.viewer) (f : Frames.t) (at : int) : unit =
   let p = trim (phrase f at) in
   if p <> "" then begin
@@ -114,20 +129,15 @@ let run (v : Viewers.viewer) (f : Frames.t) (at : int) : unit =
     let count (g : Frames.t) : int = List.length (Texts.elements g.text) in
     let n = match sel with Some g -> count g | None -> 0 in
     let result = Command.run p in
-    (* what the phrase opened or put in a page takes the keys: an
-     * application's viewer, an element *)
-    let app (w : Viewers.viewer) : bool =
-      w != v && (match w.handler with Some _ -> true | None -> false)
-    in
-    (match Viewers.current () with
-     | Some w when app w -> give_keys w w.body None
-     | _ -> (
-         match sel with
-         | Some g when count g > n -> (
-             match (Viewers.of_frame g, Texts.element g.text (fst g.sel)) with
-             | Some w, Some e -> give_keys w g (Some e)
-             | _ -> ())
-         | _ -> ()));
+    (* what the phrase opened or put in a page takes the keys: a
+     * viewer, an element *)
+    (if not (opened (Some v)) then
+       match sel with
+       | Some g when count g > n -> (
+           match (Viewers.of_frame g, Texts.element g.text (fst g.sel)) with
+           | Some w, Some e -> give_keys w g (Some e)
+           | _ -> ())
+       | _ -> ());
     print_endline result;
     Texts.insert log (Texts.length log) (p ^ "\n  " ^ result ^ "\n");
     match !log_viewer with
@@ -146,6 +156,21 @@ let arrow (t : Texts.t) (i : int) (k : int) : int =
     (if e < Texts.length t then column (Texts.line t (e + 1)) else i)
   else max 0 (min (Texts.length t) (i + (if k = 130 then -1 else 1)))
 
+(* Whether the caret is at the end of a shell's text. *)
+let at_end (v : Viewers.viewer) (f : Frames.t) : bool =
+  f == v.body && f.caret = Texts.length f.text
+  && (match v.enter with Some _ -> true | None -> false)
+
+(* Return there: the last line given to the shell, its answer appended. *)
+let enter (v : Viewers.viewer) (f : Frames.t) : unit =
+  match v.enter with
+  | Some answer ->
+      let s, e = Texts.line f.text f.caret in
+      Texts.insert f.text e (answer (Texts.sub f.text s e));
+      f.caret <- Texts.length f.text;
+      Frames.reveal f f.caret
+  | None -> ()
+
 let typed (c : char) : unit =
   match !focus with
   | None -> ()
@@ -155,6 +180,7 @@ let typed (c : char) : unit =
       match (v.handler, !keyed) with
       | Some h, _ -> h.key c
       | None, Some e -> e.on_key c
+      | None, None when k = 10 && at_end v f -> enter v f
       | None, None ->
           (* the arrows move the caret; up and down scroll where there
            * is none *)
@@ -181,7 +207,10 @@ let typed (c : char) : unit =
 
 let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
   match Viewers.at x y with
-  | _ when !shown -> menu_moved x y buttons
+  | _ when !shown ->
+      let before = Viewers.current () in
+      menu_moved x y buttons;
+      ignore (opened before)
   | None -> if buttons land 4 <> 0 && before land 4 = 0 then show_menu x y
   | Some (v, f) ->
       let i = Frames.locate f x y in

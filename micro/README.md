@@ -30,7 +30,9 @@ also takes some ideas from Kay's STEPS:
 - **no assembler, no linker, no build system**: the compiler writes a
   module, and the loader links it by name when it loads it;
 - **the u-ML toplevel is the shell**: a command is an expression, such
-  as `Files.ls ()`, selected in any text and run;
+  as `Utils.ls env`, selected in any text and run; and a shell of
+  Unix's form, `ls` or `cat notes | head 5` typed, is translated to
+  such a phrase (`apps/Shell`), on the console and in a viewer;
 - **texts in viewers** (Oberon), **one document model** for every text
   (STEPS' Frank), **one parsing library** for every grammar (STEPS'
   OMeta), **graphics as a short pipeline** (STEPS' Nile);
@@ -80,7 +82,7 @@ the stages and the author's decisions, is
 [`docs/plans/plan_micro_ix.md`](docs/plans/plan_micro_ix.md).
 
 From `micro/`, `make` builds the host's micro-ml and micro-machine,
-`make run` runs u-IX with its toplevel on the console, `make
+`make run` runs u-IX with its shell on the console, `make
 run-window` in a window, `make test` runs u-IX's tests (micro-ml
 compiling itself on u-IX among them), `make check` checks its rules
 and its types, and `make loc` counts its lines; the

@@ -1,1 +1,1 @@
-micro/ui/Texts.ml micro/ui/Syntax.ml micro/ui/Frames.ml micro/ui/Doc.ml micro/ui/Viewers.ml micro/ui/Edit.ml micro/apps/Calc.ml micro/apps/Snake.ml micro/ui/System.ml
+micro/ui/Texts.ml micro/ui/Syntax.ml micro/ui/Frames.ml micro/ui/Doc.ml micro/ui/Viewers.ml micro/ui/Edit.ml micro/apps/Utils.ml micro/apps/Shell.ml micro/apps/Calc.ml micro/apps/Snake.ml micro/ui/System.ml

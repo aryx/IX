@@ -12,13 +12,20 @@ set -e
 D=$(cd "$(dirname "$0")/.." && pwd)
 W=$(mktemp -d)
 trap 'rm -rf $W' EXIT
-for d in lib kernel graphics ui apps; do
-  cp $D/$d/*.ml $D/$d/*.mli $W/
-  for m in $(cat $D/$d/order); do
+# (System and Console last, after the applications, as the boot loads
+# them: host.sh's system)
+for d in lib kernel graphics ui apps last; do
+  if [ $d = last ]; then order="System Console"
+  else
+    cp $D/$d/*.ml $D/$d/*.mli $W/
+    order=$(cat $D/$d/order | sed 's/ *System//; s/ *Console//')
+  fi
+  for m in $order; do
     if [ $m = Stdlib ]; then flags=""; else flags="-open Stdlib"; fi
     (cd $W && ocamlfind ocamlc -nopervasives -nostdlib $flags -c $m.mli $m.ml)
   done
-  echo "ok    micro/$d: $(cat $D/$d/order)"
+  if [ $d = last ]; then echo "ok    micro/ui: $order (after the applications)"
+  else echo "ok    micro/$d: $order"; fi
 done
 cp $D/machine/Opcode.ml* $D/compiler/*.ml* $D/kernel/Load.ml* $D/kernel/Toplevel.ml* $D/kernel/Boot.ml $W/
 for m in Opcode Lexer Tree Parser Types Compile Sources Load Toplevel Boot Self; do

@@ -18,6 +18,7 @@ type viewer = {
   menu : Frames.t;
   body : Frames.t;  (* an application's: no text, its rect the area *)
   handler : handler option;
+  enter : (string -> string) option;  (* a shell's: its line's answer *)
   track : int;
   mutable top : int;
   mutable bottom : int;
@@ -51,7 +52,7 @@ let place (v : viewer) : unit =
   v.body.rect <- { left = l; top = mid; right = r; bottom = v.bottom }
 
 let open_with (name : string) (text : Texts.t) (h : handler option)
-    (k : int) : viewer =
+    (enter : (string -> string) option) (k : int) : viewer =
   let mine = List.filter (fun v -> v.track = k) !viewers in
   let tallest (a : viewer) (b : viewer) : viewer =
     if b.bottom - b.top > a.bottom - a.top then b else a
@@ -71,7 +72,7 @@ let open_with (name : string) (text : Texts.t) (h : handler option)
   let v =
     { name; menu = Frames.create menu (Graphics.rgb 170 204 255);
       body = Frames.create text (Graphics.rgb 255 255 234); handler = h;
-      track = k; top; bottom }
+      enter; track = k; top; bottom }
   in
   place v;
   viewers := v :: !viewers;
@@ -80,10 +81,14 @@ let open_with (name : string) (text : Texts.t) (h : handler option)
   v
 
 let open_ (name : string) (text : Texts.t) (k : int) : viewer =
-  open_with name text None k
+  open_with name text None None k
 
 let open_app (name : string) (h : handler) (k : int) : viewer =
-  open_with name (Texts.create "") (Some h) k
+  open_with name (Texts.create "") (Some h) None k
+
+let open_shell (name : string) (text : Texts.t) (enter : string -> string)
+    : viewer =
+  open_with name text None (Some enter) 0
 
 let at (x : int) (y : int) : (viewer * Frames.t) option =
   let inside (r : Graphics.rect) : bool =

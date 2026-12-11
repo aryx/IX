@@ -321,6 +321,11 @@ must not cost budget (the author, 2026-12-09, who also gave u-IX's
 budget as 7,000 that day). Until then this plan counted the header
 comments too.
 
+**Raised to 7,500 (2026-12-11)**, for the shell (below), u-IX then
+at 6,959: "let's raise the budget to 7500 for now; we can always try
+to save LOC later" (the author). The candidate cuts stay the way back
+under 7,000.
+
 **The rule for the budget:** a stage that ends more than 25% over its
 part's budget stops, and what to remove is decided before the next
 stage starts.
@@ -502,6 +507,74 @@ commands, and a document holds what applications hold.
 
 The measure: the four steps in about 400 lines, the interface and the
 applications together under their 2,700.
+
+## The shell: commands typed, translated to phrases (2026-12-11)
+
+The author: "it's hard to explore u-IX from the Oberon interface, it's
+hard to know the commands available like one can do ls /bin on unix in
+an interactive window [...] a window again but where you can type
+interactively and return send the command, and where one can type just
+'ls RET' and get listing of the disk, and possible of the possible
+commands, and this 'ls' get translated maybe in Utils.ls env". Then:
+"yes let's make the console be the shell".
+
+Oberon's interface runs a command you already know (a phrase clicked
+with the middle button); it does not tell you what there is. Unix's
+shell does both, with one idea: a command is a file in `/bin`, so `ls
+/bin` lists them. u-IX's commands are the functions of `Utils`, and the
+toplevel knows each one's type: that is u-IX's `/bin`.
+
+**A line typed, translated** (`apps/Shell`), then run by the toplevel:
+
+| typed | run |
+|---|---|
+| `ls` | `Utils.ls` (the toplevel gives `env`: `Types.capability`) |
+| `cat notes` | `Utils.cat "notes"`: a word is a string |
+| `cat notes \| head 5` | `Utils.head 5 (Utils.cat "notes")`: a number is an int; a stage's value is the next one's last argument |
+| `1 + 2`, `List.length (Utils.ls env)` | as typed: a line whose first word is not a command is u-ML |
+
+A command is a value of `Utils`: adding one is adding a function
+there, as a program in `/bin` on Unix.
+
+**A command's answer as a shell's:** a string as it is, a string list
+a line each, unit nothing, any other value as the toplevel shows it,
+without its type (`Toplevel.answer`). A phrase's answer as the
+toplevel's, its type with it, `- : int = 3`: the shell and the
+toplevel mixed, each line saying which it was. Errors as the toplevel
+says them.
+
+**What there is:** `help` lists the commands, `Utils`' values with
+their types; `help M` a module's values; `help` also names the modules
+(`Toplevel.names`, the type checker's table of the values loaded).
+
+**Where it runs:**
+- in a viewer, `Shell.open_` (the Tool, the background's menu): a
+  text viewer whose Return, at the end of its text, runs the last line
+  after its prompt `% ` and appends the answer and a new prompt
+  (`Viewers.open_shell`, the viewer's `enter`). The rest is a text
+  viewer's: a line above can be clicked with the middle button, edited,
+  copied;
+- on the console (`ui/Console`, `./micro-machine u-ix`): each line is
+  a command, the same translation, in place of a phrase. A phrase is
+  still a command, as above.
+
+**What it is not:** no quoting beyond a word (an argument with a space
+is a phrase's string: `Utils.cat "my file"`), no redirection, no
+variables, no jobs, and a pipe joins only what types allow: `cat f
+| grep x` is a string list, which `wc`, taking a text, refuses. The toplevel is the language, and the shell only
+spares the dots, the quotes and the parentheses of the common case.
+A shell of OCaml values, as Plan 9's `rc` is a shell of files: what
+flows is a value, typed, not bytes.
+
+**Its budget:** estimated at about 100 lines, measured at 218: the
+applications +94 (Shell and its interface), the kernel +69 (Toplevel's
+answer and names, Command's two more functions), the interface +40
+(Viewers' enter, System's Return and the menu's item), the compiler
++15 (types printed as OCaml does, `int -> int` and not `(int ->
+int)`, for help). u-IX at 7,177 of the 7,500 it was raised to for it.
+Its speed: a click in Help.md costs as much more as Help.md is longer
+(its section, 11% of the text, +9% to `speed.sh`'s session): a click
+lays out the whole text, the next thing to make faster.
 
 ## Resuming the work (2026-12-09)
 

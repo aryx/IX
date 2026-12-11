@@ -5,13 +5,13 @@
  *)
 
 let rec loop () : unit =
-  print_string "# ";
+  print_string Shell.prompt;
   let line = try Some (read_line ()) with End_of_file -> None in
   match line with
   | None -> print_string "\n"
-  | Some "" -> loop ()
-  | Some phrase ->
-      print_string (Command.run phrase ^ "\n");
+  | Some l ->
+      let a = Shell.run l in
+      if a <> "" then print_string (a ^ "\n");
       loop ()
 
 let () = loop ()

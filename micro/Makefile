@@ -11,8 +11,8 @@
 #
 #   make         builds the host's micro-ml and micro-machine with dune
 #                (from here, dune builds micro/ alone)
-#   make run     runs u-IX with the toplevel on the console (ui/Console):
-#                each line a phrase, its value printed with its type;
+#   make run     runs u-IX with the shell on the console (ui/Console):
+#                each line a command or a phrase, its answer printed;
 #                the boot image and the system's files given on the
 #                console, loaded from the disk, kept in _make/disk from
 #                a run to the next (run.sh)

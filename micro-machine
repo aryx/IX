@@ -7,8 +7,8 @@
 # of ix's checkout.
 #
 #   ./micro-machine             the default: ./micro-machine -window u-ix
-#   ./micro-machine u-ix        u-IX at the console: its toplevel, the
-#                               phrases typed in this terminal (Ctrl-D
+#   ./micro-machine u-ix        u-IX at the console: its shell, the
+#                               commands typed in this terminal (Ctrl-D
 #                               ends it); with -window its screen, the
 #                               Tool, the Log and Help.md, whose phrases
 #                               the middle button runs

@@ -24,6 +24,10 @@ type state
 
 val create : unit -> state
 
+(* The values checked so far, each by its qualified name ("Utils.ls"),
+ * the latest first (Toplevel.names). *)
+val values : state -> (string * ty) list
+
 (* check_module st file name items: the items with their names
  * qualified. *)
 val check_module : state -> string -> string -> Tree.item list -> Tree.item list

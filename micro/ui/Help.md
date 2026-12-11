@@ -33,5 +33,11 @@ A page for each layer of u-IX, its commands to click:
 
 # Viewers
 With every viewer closed, the right button on the background shows
-a menu: Tool, Log, Help, Notes. The arrows move the caret; up and
-down scroll where there is none, and the wheel where the mouse is.
+a menu: Tool, Log, Shell, Help, Notes. The arrows move the caret;
+up and down scroll where there is none, and the wheel where the mouse
+is.
+
+# Shell
+Commands typed, as Unix's, then Return: *help* lists them, *ls*,
+*cat notes | head 5*; a line that is no command is a phrase.
+`Shell.open_`

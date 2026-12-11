@@ -29,3 +29,7 @@ m 310 326 4
 m 310 326 0
 m 100 500 4
 m 110 542 4
+m 110 542 0
+k ls | List.length\n
+k cat micro/tests/corpus/hello.ml | head 1\n
+k help Files\n

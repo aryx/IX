@@ -1,0 +1,9 @@
+# what Buildfile makes beside the sources (tiny-build clean removes
+# them): objects, interfaces, the program's map and manifest, its stamps,
+# the program
+*.o
+*.tmi
+*.map
+*.manifest
+.tiny-build
+*.texe

@@ -310,14 +310,20 @@ job "u-IX's own rules by mini-analyze -bugs (micro/kernel/analyze.dl): the machi
 # beside micro/machine's), then u-IX's programs run on tiny-kernel
 micro_tix() {
   local o=$W/micro-tix
-  mkdir -p $o/tiny
-  cp micro/machine/Buildfile micro/machine/*.ml micro/machine/*.mli $o/ &&
-    cp micro/machine/tiny/*.ml $o/tiny/ &&
-    (cd $o && tiny-build TINY=tiny- T=$X/src > build.log 2>&1) ||
+  mkdir -p $o/machine/tiny $o/compiler/tiny
+  cp micro/machine/Buildfile micro/machine/*.ml micro/machine/*.mli \
+      $o/machine/ &&
+    cp micro/machine/tiny/*.ml $o/machine/tiny/ &&
+    cp micro/compiler/Buildfile micro/compiler/*.ml micro/compiler/*.mli \
+      $o/compiler/ &&
+    cp micro/compiler/tiny/*.ml $o/compiler/tiny/ &&
+    (cd $o/machine && tiny-build TINY=tiny- T=$X/src > ../build.log 2>&1) &&
+    (cd $o/compiler && tiny-build TINY=tiny- T=$X/src >> ../build.log 2>&1) ||
     { cat $o/build.log; return 1; }
-  micro/tests/tiny.sh $o/micro-machine.texe $X
+  micro/tests/tiny.sh $o/machine/micro-machine.texe \
+    $o/compiler/micro-ml.texe $X
 }
-job -after-tix "micro-machine on t-IX: built by tiny-ml and tiny-lk, u-IX's programs run on tiny-kernel, their outputs the corpus's" micro_tix
+job -after-tix "micro-machine and micro-ml on t-IX: built by tiny-ml and tiny-lk, u-IX's programs run on tiny-kernel, their outputs the corpus's; u-IX's boot image made there by micro-ml, the host's byte for byte" micro_tix
 
 group m-ix
 family "each program's unit tests"

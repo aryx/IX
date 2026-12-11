@@ -273,6 +273,19 @@ Each is general, and helps more than u-IX:
    saved natively, resumed on t-IX with a phrase that reads u-IX's
    disk, its answer the native resume's.
 6. **micro-ml.texe** (D2's second half): u-IX's image made inside t-IX.
+   Done (2026-12-11), the author: "Let's do stage 8". The compiler
+   (Lexer, Tree, Parser, Types, Compile, and the machine's Opcode) is
+   already u-ML, so tiny-ml builds it unchanged; only the command line
+   is each host's: `micro/compiler/MicroML.ml` Unix's, and
+   `micro/compiler/tiny/MicroMLTiny.ml` (60 lines) t-IX's, through
+   `TinyLibSystem` (no `-S`: the image only). `micro/compiler/Buildfile`
+   builds `micro-ml.texe` as the machine's does, Opcode.ml compiled
+   from `../machine`. On tiny-kernel, from u-IX's sources copied to
+   `/ix`: `micro-ml -L micro/lib -L micro/kernel -o /micro/boot.img`
+   and the compiler's and kernel's files, as `host.sh`'s `boot_image`;
+   the image is the host's, byte for byte (`micro/tests/tiny.sh`, the
+   whole job now 73 s). So u-IX is made and run on t-IX, only its boot
+   (11 hours there) still the host's, saved (step 5).
 
 ## How it is tested
 

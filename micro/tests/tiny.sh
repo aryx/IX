@@ -11,14 +11,17 @@
 # host and compared to the corpus's. u-IX's boot itself takes hours
 # there: it is made natively, saved (-save) at the console's first
 # read, and resumed on t-IX (-resume) with phrases, whose answers must
-# be the native resume's.
-# It reads a build: the texe, t-IX's (its boot.img and system/, as
-# tiny/Makefile's images make them), micro-ml and KFS_tests' Cat.
-#   micro/tests/tiny.sh micro-machine.texe tix-directory
+# be the native resume's. And micro-ml.texe, the compiler built by
+# tiny-ml (micro/compiler/Buildfile), makes u-IX's boot image on t-IX
+# from u-IX's sources, put in /ix: the host's image, byte for byte.
+# It reads a build: the two texes, t-IX's (its boot.img and system/,
+# as tiny/Makefile's images make them), micro-ml and KFS_tests' Cat.
+#   micro/tests/tiny.sh micro-machine.texe micro-ml.texe tix-directory
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 TEXE=$1
-X=$2
+MLTEXE=$2
+X=$3
 ML=$ROOT/_build/default/micro/compiler/MicroML.exe
 CAT=$ROOT/_build/default/tiny/tests/KFS_tests/Cat.exe
 M="$ROOT/bin/tiny-machine -date 820540800 -seed 1"
@@ -33,6 +36,12 @@ cd $ROOT
 mkdir -p $W/root/micro
 cp -R $X/system/. $W/root/
 cp $TEXE $W/root/bin/micro-machine
+cp $MLTEXE $W/root/bin/micro-ml
+# u-IX's sources, for micro-ml on t-IX, by the paths the host's has
+mkdir -p $W/root/ix/micro/machine $W/root/ix/micro/compiler
+cp -R micro/lib micro/kernel $W/root/ix/micro/
+cp micro/compiler/*.ml micro/compiler/*.mli $W/root/ix/micro/compiler/
+cp micro/machine/Opcode.ml micro/machine/Opcode.mli $W/root/ix/micro/machine/
 for p in $PROGS; do
   $ML -L micro/lib -L micro/kernel -o $W/root/micro/$p.img \
     micro/tests/corpus/$p.ml || exit 1
@@ -53,6 +62,9 @@ $MM -d $W/disk.native -resume $W/root/micro/state < $W/root/micro/phrases \
   exit 1
 truncate -s 64M $W/disk.img
 { echo rc
+  echo "cd /ix"
+  echo "micro-ml -L micro/lib -L micro/kernel -o /micro/boot.img" $COMPILER \
+    micro/kernel/Load.ml micro/kernel/Toplevel.ml micro/kernel/Boot.ml
   for p in $PROGS; do echo "micro-machine /micro/$p.img > /micro/$p.out"; done
   echo "micro-machine -d /micro/disk -resume /micro/state < /micro/phrases > /micro/console.out"
   echo exit
@@ -69,6 +81,13 @@ for p in $PROGS; do
     fails=$((fails + 1))
   fi
 done
+$CAT $W/disk.img micro/boot.img > $W/boot.tix 2>&1
+if cmp -s $W/boot.tix $W/boot.img; then
+  echo "ok    u-IX's boot image made on t-IX by micro-ml.texe: the host's"
+else
+  echo "FAIL  the boot image made on t-IX:"; head -c 300 $W/boot.tix
+  fails=$((fails + 1))
+fi
 $CAT $W/disk.img micro/console.out > $W/console.out 2>&1
 if cmp -s $W/console.out $W/console.expected; then
   echo "ok    u-IX booted natively, resumed on t-IX: its phrase answered as natively"

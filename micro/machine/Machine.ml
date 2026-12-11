@@ -447,13 +447,14 @@ let finish (m : t) (loop : unit -> unit) : int =
 let run (m : t) : int = finish m (fun () -> while true do step m done)
 
 (* A loop of its own, so that run pays nothing for the count *)
-let counted (m : t) : int * int =
-  let n = ref 0 in
+let counted (m : t) : int * int array =
+  let n = Array.make (Array.length m.ops) 0 in
   let status =
     finish m (fun () ->
         while true do
+          let w = get m m.pc in
           step m;
-          incr n
+          n.(w) <- n.(w) + 1
         done)
   in
-  (status, !n)
+  (status, n)

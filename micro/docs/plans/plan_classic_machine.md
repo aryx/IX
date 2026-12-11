@@ -1,6 +1,6 @@
 # Plan: micro-machine as a classic machine (`micro/machine/`)
 
-Status: proposed, 2026-12-09; nothing done. To start after stage 6 of
+Status: proposed, 2026-12-09; started 2026-12-11 (step 0). To start after stage 6 of
 `plan_micro_ix.md` and before stage 7's applications.
 
 The author (2026-12-09): "for the machine, the opcodes looks very
@@ -44,6 +44,23 @@ RISC5, is decided after it, option 1 being its first half.
    opcode (micro-machine `-count`, a few lines), the corpus's total,
    the times of self.sh and of the scenario system, the lines. The
    baseline is recorded in this plan.
+   Done (2026-12-11), the author: "I'm tempted to do 3; the opcodes
+   are too close to a Zinc", and "I accept slower click for a while".
+   `-count` now says each opcode's count too (`Machine.counted`).
+   The baseline:
+
+   | | |
+   |---|---:|
+   | Machine.ml, Compile.ml | 460, 887 lines |
+   | the corpus (16 programs) | 42,575,845 instructions |
+   | the boot to the screen | 535,712,055 |
+   | the speed session (speed.sh) | 612,355,736 |
+   | self.sh (micro-ml compiling itself in u-IX) | 17 s |
+
+   The most run, boot and session: ENV 183 M, ARG 146 M, CONST 144 M,
+   CALL and RET 86 M each, JUMPF 75 M, LOCAL 68 M, ALLOC 61 M, GLOBAL
+   50 M, EQ 39 M, LT 29 M, FIELD 21 M, ADD 19 M: calls and their
+   frames, more than arithmetic.
 1. **Ints untagged by the machine.** ADD, SUB, MUL, DIV, MOD, NEG and
    the comparisons work on words; micro-ml emits the tagging (`a + b
    - 1`, `(a - 1) * (b asr 1) + 1`...) and compares words directly

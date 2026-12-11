@@ -77,6 +77,7 @@ val shown : t -> string
 val run : t -> int
 
 (* counted m: run, and the instructions it ran (the one that stopped it
- * not counted). A run is the same each time, to the instruction, when
- * its input is (micro/tests/speed.sh). *)
-val counted : t -> int * int
+ * not counted), by opcode (Opcode.code's index). A run is the same each
+ * time, to the instruction, when its input is (micro/tests/speed.sh,
+ * micro/tests/measure.sh). *)
+val counted : t -> int * int array

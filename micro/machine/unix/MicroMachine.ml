@@ -26,7 +26,8 @@ let help : string =
    file (a booted u-IX, say), and the machine stopped; -resume: image is\n\
    such a state, the machine goes on from there (with the disk and the\n\
    screen's size it had).\n\
-   -count: the instructions run, said on stderr at the end.\n\
+   -count: the instructions run, said on stderr at the end, then each\n\
+   opcode's, the most run first.\n\
    The exit status is the program's; 2 for an uncaught exception, 3 for a\n\
    fault.\n"
 
@@ -195,7 +196,12 @@ let () =
       if not !count then Machine.run m
       else begin
         let status, n = Machine.counted m in
-        prerr_endline ("micro-machine: " ^ string_of_int n ^ " instructions");
+        let total = Array.fold_left ( + ) 0 n in
+        prerr_endline ("micro-machine: " ^ string_of_int total ^ " instructions");
+        let ops = List.mapi (fun i (op, _) -> (n.(i), Opcode.name op)) Opcode.all in
+        List.iter
+          (fun (k, name) -> if k > 0 then Printf.eprintf "%10d %s\n" k name)
+          (List.sort (fun a b -> compare b a) ops);
         status
       end
     with Machine.Pause ->

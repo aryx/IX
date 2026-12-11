@@ -85285,3 +85285,51 @@ Claude recommended step 4 next: a 640 by 480 u-IX window in a t-IX window, with 
 Claude noted that mouse and keyboard would come from t-IX's files, but at about 10,000 instructions a second, clicks would take minutes.
 Claude suggested keeping the window to a short demo, like the console's, unless tiny-ml speeds things up a lot.
 Claude also reported one unrelated mini-acid failure (PID 822 not masked), which it judged intermittent.
+
+------------------------------------------------------------------------
+
+## 2026-12-11 15:21
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude ran u-IX natively at 640 by 480 and saved its state once the window was waiting.
+Claude added `micro-machine -window -resume` for t-IX, drawing only changed rows in Plan 9's 256 colours.
+Claude wrote `micro/tests/tiny.sh` to resume u-IX on tiny-kernel and compare the screen's md5 with the recorded one.
+Claude committed the work as df196bd0f, and `make test` and `make check-uix` both pass.
+Claude left the other session's tiny-ml edits and bytes_set tests uncommitted in the checkout.
+
+------------------------------------------------------------------------
+
+## 2026-12-11 20:52
+
+**Yoann:**
+
+> so what's next?
+
+**Claude (summary):**
+
+Yoann's reply points at option 3, the classic machine. He's tempted to pick it because the current opcodes look too close to a Zinc design.
+Claude listed four next steps for the ix stage 8 work, most useful first.
+Claude's first option was running u-IX under m-IX, which needs porting the machine to m-IX's library.
+Claude's second option was cutting u-IX back toward its 7,000-line target, currently at 7,252 against a 7,500 budget.
+Claude recommended option 2 now, since it is short and frees lines, with option 1 as the natural sequel.
+
+------------------------------------------------------------------------
+
+## 2026-12-11 21:06
+
+**Yoann:**
+
+> I'm temptes to do 3; the opcodes are too close to a Zinc
+
+**Claude (summary):**
+
+Claude laid out a 9-step plan to move ML-specific work out of the machine, cutting it from 60 opcodes to about 25.
+Claude flagged that the plan's expected 2–3x instruction slowdown would bring clicks back to about 1 s, and suggested doing the redraw speedup first.
+Claude recommended keeping `Blit` and `Fill` as a memory-copy device rather than compiling them as u-ML loops, since that would make drawing much slower.
+Claude estimated the line budget would land at about 7,380 for u-IX, under the 7,500 limit.
+Claude proposed starting with steps 0 and 1, since untagging ints is the biggest instruction-count change and will show the speed cost early.

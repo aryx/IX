@@ -29,9 +29,9 @@ kernel_unit('Toplevel'). kernel_unit('Boot').
 driver('Stdlib'). driver('Mem'). driver('Disk'). driver('Screen').
 driver('Input').
 
-% Who may call Cap.boot: the image's boot, and System, the loaded
-% system's, which hands the capabilities on as env.
-boots('Boot'). boots('System').
+% Who may call Cap.boot: the image's boot, and System or Console, the
+% loaded system's last module, which hands the capabilities on as env.
+boots('Boot'). boots('System'). boots('Console').
 
 % A function's unit: its closure's, an inner function's outer's, a
 % unit's start's.

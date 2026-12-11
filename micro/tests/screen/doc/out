@@ -1,6 +1,6 @@
 - : unit = ()
 - : unit = ()
-- : int = 1499
+- : int = 1575
 - : string = "# u-IX
 The mouse: **left** puts the *caret*, **middle** runs the phrase under
 it, the line or the selection, **right** selects. A phrase is u-ML,
@@ -42,14 +42,16 @@ is.
 
 # Shell
 Commands typed, as Unix's, then Return: *help* lists them, *ls*,
-*cat notes | head 5*; a line that is no command is a phrase.
+*cd micro/ui*, *cat Tool.txt | head 5*; *ls /bin* the commands,
+*ls /mod/List* a module's values. A line that is no command is a
+phrase.
 `Shell.open_`
 "
 - : unit = ()
 - : unit = ()
 - : string list = ["val formatted : Cap.disk -> bool"; "val format : Cap.disk -> unit"; "val read : Cap.disk -> string -> string"; "val write : Cap.disk -> string -> string -> unit"; "val exists : Cap.disk -> string -> bool"; "val remove : Cap.disk -> string -> unit"; "val list : Cap.disk -> string list"]
-- : int = 1518
+- : int = 1594
 - : unit = ()
 - : unit = ()
 - : unit = ()
-- : int = 1518
+- : int = 1594

@@ -5,7 +5,7 @@
  * space. They cost nothing at run time: a capability is the int 0.
  *
  * Only the boot calls boot() and hands the capabilities to who needs
- * them (System, as env). Mem gets around all of this, and so would an
+ * them (System and Console, as env). Mem gets around all of this, and so would an
  * external of one's own or Stdlib's io_: micro/kernel/analyze.dl's
  * rules, checked by mini-analyze (micro/tests/analyze.sh), keep each to
  * the kernel.

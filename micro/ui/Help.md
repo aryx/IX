@@ -39,5 +39,7 @@ is.
 
 # Shell
 Commands typed, as Unix's, then Return: *help* lists them, *ls*,
-*cat notes | head 5*; a line that is no command is a phrase.
+*cd micro/ui*, *cat Tool.txt | head 5*; *ls /bin* the commands,
+*ls /mod/List* a module's values. A line that is no command is a
+phrase.
 `Shell.open_`

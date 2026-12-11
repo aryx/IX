@@ -1,15 +1,28 @@
 help
-cat micro/tests/corpus/hello.ml | head 1
-cat micro/tests/corpus/hello.ml | wc
-cat micro/tests/corpus/hello.ml | grep print
-cp micro/tests/corpus/hello.ml copy
-
+ls
+cd micro/tests
+pwd
+ls
+cat corpus/hello.ml | head 1
+cat corpus/hello.ml | wc
+cd ../ui
+cat Tool.txt | grep Edit
+cp Tool.txt /copy
+cd /
 ls | List.length
 List.mem "copy" (Utils.ls env)
 rm copy
-help Files
+cd /bin
+ls
+cd /mod
+ls | List.length
+ls Files
+cd ..
+cd nosuch
+ls nosuch
+pwd
+
 1 + 2
 fun (x : int) -> (x, [ x ])
 cat nosuch
 nosuch 1
-ls | grep x

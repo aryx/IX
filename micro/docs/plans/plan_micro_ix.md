@@ -558,6 +558,26 @@ their types; `help M` a module's values; `help` also names the modules
   a command, the same translation, in place of a phrase. A phrase is
   still a command, as above.
 
+**Directories, and /bin and /mod (2026-12-11)**, the author: "could
+we extend the shell with a 'cd' builtin? could ls list the top
+directory instead of all files?", then for "a kind of virtual /bin
+directory that when listed would list all the possible commands", and
+of `/mod`, every module a directory: "nice, I like this /mod too".
+`Files` has no directories, one flat list of names; the shell makes
+them of the names' `/`, as Plan 9's archives are read: `ls` lists the
+current directory, a subdirectory once with its `/` (`micro/`), `cd`
+and `pwd` change and print it (the shell's, one for the console and
+every viewer). A disk command's words (its type starts with `Cap.t`:
+`cat`, `cp`, `rm`) are files from the current directory, a filter's
+(`grep`, `head`) are not: the types tell them apart, so no list of
+commands is kept. Two directories are made of the toplevel's values,
+as Plan 9's `/proc` is of its processes: `/bin`, `Utils`' values with
+their types, the commands and the filters together as Unix's `/bin`
+holds `cat` and `grep`; `/mod/M`, any module's. `ls`, in a pipe, is a
+list: `ls /mod | List.length`. `Files` and `Vcs` see the same flat
+names as before. Its cost: 75 lines (estimated 60 to 70), u-IX at
+7,252.
+
 **What it is not:** no quoting beyond a word (an argument with a space
 is a phrase's string: `Utils.cat "my file"`), no redirection, no
 variables, no jobs, and a pipe joins only what types allow: `cat f

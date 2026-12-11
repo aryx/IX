@@ -85160,3 +85160,57 @@ Claude corrected two table rows, since `Utils.head` and `Utils.grep` take text r
 Claude built `apps/Shell.ml` and made the u-IX console run each typed line through the shell, with Shell added to the background menu.
 Claude updated the phrase-opening path in `System` and `Viewers` so that a shell viewer takes the keys like an application's viewer does.
 Claude then updated the system scenario, the Help.md marks, and the speed counts, and was checking `make test` and `make check-uix` at the end.
+
+------------------------------------------------------------------------
+
+## 2026-12-11 10:39
+
+**Yoann:**
+
+> great work; I think this shell was mandatory for an easier experience
+
+**Claude (summary):**
+
+Claude found that the OCaml check compiled `ui/` before `apps/`, so `System` could not see `Shell`.
+Claude reordered the check to compile `System` and `Console` last, matching the order u-IX's boot loads them.
+Claude said the ordering matters because u-IX's boot loads `System` and `Console` after the applications.
+Claude also fixed the `micro/last` label, got 189 passing jobs from `make test`, and planned a commit.
+
+------------------------------------------------------------------------
+
+## 2026-12-11 11:05
+
+**Yoann:**
+
+> but before, could we extend the shell with a 'cd' builtin? could ls list the top directory instead of all files? Does u-IX actually have a concept of directory? also I see vcs/1 vcs/2 what are those? How do I use it?
+
+------------------------------------------------------------------------
+
+## 2026-12-11 11:05
+
+**Yoann:**
+
+> just asking
+
+**Claude (summary):**
+
+Claude explained that u-IX has no directories, since `Files` is one flat list of names that may contain `/`.
+Claude proposed a shell-only `ls`, `cd`, and `pwd` that compute directories from the names, about 40 lines, leaving `Files.list` unchanged.
+Claude said relative names would resolve only for commands whose type starts with `Cap.t`, such as `cat`, `cp`, and `rm`, not for `grep` or `head`.
+Claude described `vcs/1` and `vcs/2` as snapshots written by `apps/Vcs`, and listed the `Vcs.commit`, `log`, `changed`, `get`, and `restore` commands.
+
+------------------------------------------------------------------------
+
+## 2026-12-11 11:14
+
+**Yoann:**
+
+> ok maybe we can implement this directory thing and cd and pwd. I wonder if could also a kind of virtual /bin directory that when listed would list all the possible commands (not sure how to detect whether something is a command; maybe if it takes a Cap.t ? but we also want to list filters like grep and sort and wc. wonder if could also list them elsewhere in another virtual dir. What do you think?
+
+**Claude (summary):**
+
+Claude proposed a virtual /mod directory that lists the loaded modules, with cd and ls to explore them.
+Claude said ls /mod/Files would show that module's values with their types, and /bin would just be /mod/Utils.
+Claude noted /mod matches Plan 9's /proc idea for values, computed from Toplevel.names on each listing.
+Claude suggested keeping help as the short form, with help M equal to ls /mod/M.
+Claude estimated 60 to 70 lines in Shell and asked whether to build /mod or /bin alone.

@@ -7,23 +7,42 @@ ls : Cap.t -> string list
 rm : Cap.t -> string -> unit
 sort : string -> string list
 wc : string -> int * int * int
-(help M: the values of the module M, one of Array Buffer Bytes Calc Cap Char Command Console Disk Doc Edit Files Font Frames Graphics Hashtbl Input List Mem Screen Shell Snake Stdlib String Syntax Texts Utils Vcs Viewers)
+(ls /bin: these; ls /mod/M: the values of the module M, one of Array Buffer Bytes Calc Cap Char Command Console Disk Doc Edit Files Font Frames Graphics Hashtbl Input List Mem Screen Shell Snake Stdlib String Syntax Texts Utils Vcs Viewers; cd, pwd)
+% bin/
+mod/
+init
+micro/
+% % /micro/tests
+% corpus/
 % (* The smallest program: a string printed. *)
 % (2, 14, 84)
-% (* The smallest program: a string printed. *)
-let () = print_string "hello, u-IX\n"
-% % % 69
+% % Edit.open_ "notes"
+Edit.open_ "micro/tests/corpus/hello.ml"
+Edit.open_ "micro/ui/Help.md"
+% % % 5
 % - : bool = true
-% % exists : Cap.disk -> string -> bool
+% % % cat : Cap.t -> string -> string
+cp : Cap.t -> string -> string -> unit
+grep : string -> string -> string list
+head : int -> string -> string list
+lines : string -> string list
+ls : Cap.t -> string list
+rm : Cap.t -> string -> unit
+sort : string -> string list
+wc : string -> int * int * int
+% % 29
+% exists : Cap.disk -> string -> bool
 format : Cap.disk -> unit
 formatted : Cap.disk -> bool
 list : Cap.disk -> string list
 read : Cap.disk -> string -> string
 remove : Cap.disk -> string -> unit
 write : Cap.disk -> string -> string -> unit
-% - : int = 3
+% % cd: no directory /nosuch
+% ls: no directory /nosuch
+% /
+% % - : int = 3
 % - : int -> int * int list = <fun>
 % exception Not_found
 % unbound value nosuch
-% a type string list where string is wanted
 % 

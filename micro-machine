@@ -1,0 +1,60 @@
+#!/bin/bash
+# Claude Code
+# Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+#
+# micro-machine: u-IX on its machine (micro/), as tiny-machine boots
+# tiny-kernel and mini-pi the Pi's kernels; built first, with the tools
+# of ix's checkout.
+#
+#   ./micro-machine u-ix        u-IX at the console: its toplevel, the
+#                               phrases typed in this terminal (Ctrl-D
+#                               ends it); with -window its screen, the
+#                               Tool, the Log and Help.md, whose phrases
+#                               the middle button runs
+#   ./micro-machine prog.ml     a program of yours, in u-ML with u-IX's
+#                               library: micro-ml compiles it, the
+#                               machine runs it (micro/tests/corpus/)
+#   ./micro-machine prog.s      a program in the machine's text
+#                               (micro/machine/tests/)
+#
+# Options:
+#   -window  u-ix: its screen in a window (tiny-machine-window).
+#
+# u-IX's disk is kept, micro/_make/disk: the files written in a
+# session are there in the next one (micro/run.sh says more). make run
+# and make run-window in micro/ do the same as u-ix.
+
+set -e
+ROOT=$(dirname "$(readlink -f "$0")")
+usage() { sed -n '/^# micro-machine:/,/^# Options:/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; exit 2; }
+
+window=
+[ "$1" = -window ] && { window=-window; shift; }
+[ $# = 1 ] || usage
+say() { echo "micro-machine: $*" >&2; }
+
+(cd $ROOT && dune build ./micro/compiler/MicroML.exe ./micro/machine/unix/MicroMachine.exe 2>&1) || exit 1
+# (the window is a program apart: the one that links SDL)
+[ -z "$window" ] || (cd $ROOT && dune build ./tiny/TinyMachine/TinyMachineWindow.exe 2>&1) || exit 1
+ML=$ROOT/_build/default/micro/compiler/MicroML.exe
+MM=$ROOT/_build/default/micro/machine/unix/MicroMachine.exe
+
+case $1 in
+  u-ix)
+    say "u-IX: the boot compiles the system's modules from its disk (a few seconds)"
+    exec $ROOT/micro/run.sh $window
+    ;;
+  -*) usage;;
+esac
+[ -z "$window" ] || usage
+[ -f "$1" ] || { say "no $1 (u-ix, or a program's .ml or .s)"; exit 1; }
+case $1 in
+  *.ml)
+    mkdir -p $ROOT/micro/_make
+    image=$ROOT/micro/_make/$(basename ${1%.ml}).img
+    $ML -L $ROOT/micro/lib -L $ROOT/micro/kernel -o $image "$1" || exit 1
+    exec $MM $image
+    ;;
+  *.s) exec $MM "$1";;
+  *) usage;;
+esac

@@ -18,7 +18,8 @@
 #                a run to the next (run.sh)
 #   make run-window  does the same in a window of the host's, with the
 #                Tool and the Log viewers, the keys and the mouse
-#                (ui/System)
+#                (ui/System); ../micro-machine [-window] u-ix does the
+#                same from the root, as ../tiny-machine for t-IX
 #   make test    runs the shared jobs of make test-lite and u-IX's own
 #                (../tests/lite.sh uix: the corpus, the machine, the
 #                compiler and its fixpoint, the boot, the screens, u-IX's

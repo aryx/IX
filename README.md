@@ -210,6 +210,7 @@ make test
 ./mini-pi mini-9pi          # boot mini-9pi on mini-qemu, with ix's own programs (mini-rc...)
 ./mini-pi mini-9pi-principia -g   # with principia's programs and SD card: type rio
 ./tiny-machine -window tiny-kernel   # tiny-kernel and its screen: type windows, then tetris in a window
+./micro-machine -window u-ix         # u-IX and its viewers: click its phrases with the middle button
 ```
 
 `./configure` needs OCaml, opam and make. For any other tool that is

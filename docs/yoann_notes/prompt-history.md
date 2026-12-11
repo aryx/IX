@@ -85045,3 +85045,34 @@ Claude had already passed the screen tests, `speed.sh`, and `make run`, leaving 
 Claude's commit would bundle the moved unix host files, the new `unix/dune`, and the updated paths.
 The shared `Machine.ml`, `Opcode.ml`, and Buildfile stayed put, so t-IX's build was unchanged.
 Earlier, Claude moved the Unix host into `micro/machine/unix/`, dropping a Help.md click to 0.38 s.
+
+------------------------------------------------------------------------
+
+## 2026-12-11 06:25
+
+**Yoann:**
+
+> let's commit
+
+**Claude (summary):**
+
+Claude waited for `make test` and `make check-uix` to finish before committing anything.
+Claude reported that `make test` was still running at first, with partial output shown.
+Claude then confirmed that both `make test` and `make check-uix` passed, and started the commit.
+Claude's answer ends at "Committing:", so it gave no commit hash or confirmation that the commit succeeded.
+
+------------------------------------------------------------------------
+
+## 2026-12-11 06:26
+
+**Yoann:**
+
+> should we have a micro-machine script at the root like we have tiny-machine and mini-pi?
+
+**Claude (summary):**
+
+Claude recommended adding a `micro-machine` script at the root, about 30 lines, wrapping `micro/run.sh`.
+Claude proposed modes: `./micro-machine` lists boots, `u-ix` runs at console, `-window u-ix` opens the window, and a program path compiles via micro-ml.
+Claude noted the script would build first with dune, mirroring `tiny-machine`, and shares the name of the existing `bin/micro-machine`, following that precedent.
+Claude flagged two decisions: the `u-ix` naming and whether to keep `make run` and `make run-window` in `micro/Makefile`.
+Claude recommended keeping the Makefile targets, since they are one line each, and asked whether to write the script.

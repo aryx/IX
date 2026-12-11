@@ -187,6 +187,25 @@ let string_get (st : Machine.state) =
   Machine.call_c st "ml_string_get" 2;
   emit st (M.label (lab done_))
 
+(* Bytes.set b i c as s.[i]: b on top, i below it, c below i, and ()
+ * in c's register. The call of ml_bytes_set, with length and wosize,
+ * was four for each word micro-machine stores on t-IX
+ * (micro/docs/plans/plan_micro_under_tiny.md, D4). *)
+let bytes_set (st : Machine.state) =
+  let s = st.msp and i = st.msp - 1 and c = st.msp - 2 in
+  let slow = label () and done_ = label () in
+  length_of st s;
+  ins st (M.Alui (M.Sar, lr, i, 1));
+  emit st (M.Branch_to (M.Geu, lr, r13, lab slow));
+  ins st (M.Alu (M.Add, lr, s, lr));
+  ins st (M.Alui (M.Sar, c, c, 1));
+  ins st (M.Store (M.B, c, lr, 0));
+  emit st (M.Li (c, Int32.one));
+  emit st (M.Jump (lab done_));
+  emit st (M.label (lab slow));
+  Machine.call_c st "ml_bytes_set" 3;
+  emit st (M.label (lab done_))
+
 (* a.(i) and a.(i) <- v inline too, the index checked against the
  * block's size in its header (runtime/ml/ml.c's index): the calls of
  * ml_array_get and ml_array_set, with index and wosize, were half of
@@ -235,6 +254,7 @@ let instruction (st : Machine.state) (i : Machine.ir) =
       alloc st tag n; Machine.blanked st n
   | Machine.CallC ("ml_string_length", 1) when on "index" -> string_length st
   | Machine.CallC ("ml_string_get", 2) when on "index" -> string_get st
+  | Machine.CallC ("ml_bytes_set", 3) when on "index" -> bytes_set st
   | Machine.CallC ("ml_array_get", 2) when on "index" -> array_get st
   | Machine.CallC ("ml_array_set", 3) when on "index" -> array_set st
   | _ -> Machine.instruction st i

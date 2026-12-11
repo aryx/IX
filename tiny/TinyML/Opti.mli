@@ -32,9 +32,9 @@
  * - alloc: a block taken from the heap inline, the runtime's ml_alloc
  *   called only to collect (old: always, 14% of make self's
  *   instructions, plan_tiny_self_speed.md).
- * - index: String.length, s.[i], a.(i) and a.(i) <- v inline, the
- *   index checked against the block's header, the runtime called only
- *   for the error (a call for each byte was a quarter of the time a
+ * - index: String.length, s.[i], Bytes.set, a.(i) and a.(i) <- v
+ *   inline, the index checked against the block's header, the runtime
+ *   called only for the error (a call for each byte was a quarter of the time a
  *   browser took to read a page, plan_tiny_browser.md; the array's
  *   calls half of quicksort's instructions).
  *

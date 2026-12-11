@@ -85076,3 +85076,27 @@ Claude proposed modes: `./micro-machine` lists boots, `u-ix` runs at console, `-
 Claude noted the script would build first with dune, mirroring `tiny-machine`, and shares the name of the existing `bin/micro-machine`, following that precedent.
 Claude flagged two decisions: the `u-ix` naming and whether to keep `make run` and `make run-window` in `micro/Makefile`.
 Claude recommended keeping the Makefile targets, since they are one line each, and asked whether to write the script.
+
+------------------------------------------------------------------------
+
+## 2026-12-11 06:31
+
+**Yoann:**
+
+> let's write it, and let's keep also the Makefile
+
+**Claude (summary):**
+
+Claude checked whether lite.sh already tests the root tiny-machine and mini-pi scripts.
+Claude found that neither root script has a test, so it chose not to add one for them.
+Claude kept them untested to match the existing coverage, which is what the answer gave as its reason.
+Claude added one line to the micro/Makefile header pointing at the new script.
+Claude ran make test and committed the change after reading micro/run.sh and the README's "try it" section.
+
+------------------------------------------------------------------------
+
+## 2026-12-11 06:45
+
+**Yoann:**
+
+> I think for micro-machine, tiny-machine, and mini-pi it might makes sense to have a default that does the right convenient thing, like for micro-machine without any argument it would run u-IX in a window; same for tiny-machine to run in a window tiny-kernel, and mini-pi to run mini-9pi maybe under qemu (instead of mini-qemu). Then each could first print on the console that more info is available via -h

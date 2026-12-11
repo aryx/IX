@@ -4,6 +4,10 @@
 #
 # mini-pi: build and boot a Raspberry Pi kernel under mini-qemu (or qemu with -q)
 #
+#   ./mini-pi           the default: ./mini-pi -q -g mini-9pi (rio typed in
+#                       its window), or -g mini-9pi where QEMU is not
+#                       installed: under mini-qemu, slower
+#
 # ix's kernels, each built first, on the Pi1; a 4 after the name
 # (mini-9pi4, mini-oberon4...) is the same on the Pi4 (arm64, one core);
 # mini-9pi2 is mini-9pi on the Pi2 (docs/plans/done/plan_pi2.md: its four
@@ -104,11 +108,13 @@ step() {
     "$@" > /dev/null
   fi
 }
-# alone, the kernels; --help, the options too
-kernels() { sed -n '/^# mini-pi:/,/^# Options:/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; echo "(./mini-pi --help: the options, and where the kernels are)"; exit 2; }
 usage() { sed -n '/^# mini-pi:/,/^# mini-9pi in ix/p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 
-[ $# = 0 ] && kernels
+if [ $# = 0 ]; then
+  if command -v qemu-system-arm > /dev/null; then set -- -q -g mini-9pi
+  else set -- -g mini-9pi; fi
+  say "./mini-pi $*, the default (./mini-pi -h: the other kernels and the options)"
+fi
 [ "$1" = --help ] && usage
 while getopts gwqdnvPc:p:h o; do
   case $o in

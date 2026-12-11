@@ -48,8 +48,9 @@ Options:
 | `-c N` | xv6-pi4: N cores |
 | `-P` | mini-9pi2: the Pi 2's four cores each on a core of the host's (mini-qemu's `-cores-parallel`, by the mini-qemu OCaml 5 builds, in `_build5`) |
 
-`./mini-pi` alone lists the kernels; `./mini-pi --help` prints the
-full usage, including the options. Quit with Ctrl-A then x, or
+`./mini-pi` alone boots mini-9pi in a window, under QEMU when it is
+installed (`-q -g mini-9pi`), else under mini-qemu; `./mini-pi -h`
+prints the full usage: the kernels and the options. Quit with Ctrl-A then x, or
 close the window.
 
 ## 2. The command line

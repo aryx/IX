@@ -6,6 +6,7 @@
 # as mini-pi boots the Pi's kernels on mini-qemu; built first, with the
 # tools of ix's checkout.
 #
+#   ./tiny-machine             the default: ./tiny-machine -window tiny-kernel
 #   ./tiny-machine tiny-kernel tiny/TinyKernel/TinyKernel.ml: a kernel in ML (fork
 #                              and exec, round robin, blocking by
 #                              closures), its disk the root (a file
@@ -58,6 +59,10 @@ kernels() { sed -n '/^# tiny-machine:/,/^# Options:/p' "$0" | sed '$d' | sed 's/
 usage() { sed -n '/^# tiny-machine:/,/^# image (tiny-as/p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 
 [ "$1" = --help ] && usage
+if [ $# = 0 ]; then
+  set -- -window tiny-kernel
+  echo "tiny-machine: ./tiny-machine $*, the default (./tiny-machine -h: the other kernels and the options)" >&2
+fi
 window=; rate=; web=
 while :; do
   case $1 in

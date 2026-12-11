@@ -6,6 +6,7 @@
 # tiny-kernel and mini-pi the Pi's kernels; built first, with the tools
 # of ix's checkout.
 #
+#   ./micro-machine             the default: ./micro-machine -window u-ix
 #   ./micro-machine u-ix        u-IX at the console: its toplevel, the
 #                               phrases typed in this terminal (Ctrl-D
 #                               ends it); with -window its screen, the
@@ -28,10 +29,14 @@ set -e
 ROOT=$(dirname "$(readlink -f "$0")")
 usage() { sed -n '/^# micro-machine:/,/^# Options:/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; exit 2; }
 
+say() { echo "micro-machine: $*" >&2; }
+if [ $# = 0 ]; then
+  set -- -window u-ix
+  say "./micro-machine $*, the default (./micro-machine -h: the other choices)"
+fi
 window=
 [ "$1" = -window ] && { window=-window; shift; }
 [ $# = 1 ] || usage
-say() { echo "micro-machine: $*" >&2; }
 
 (cd $ROOT && dune build ./micro/compiler/MicroML.exe ./micro/machine/unix/MicroMachine.exe 2>&1) || exit 1
 # (the window is a program apart: the one that links SDL)

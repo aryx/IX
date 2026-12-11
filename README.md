@@ -207,10 +207,11 @@ header comments (`make loc`, 2026-11-18). t-IX's budget is 35,000.
 make          # builds everything; the executables are then in bin/
 make test
 ./bin/mini-mk -h            # every program has -h, with examples
+./mini-pi                   # m-IX: mini-9pi under QEMU (mini-qemu without it), in a window: type rio
+./tiny-machine              # t-IX: tiny-kernel in a window: type windows
+./micro-machine             # u-IX in a window: click its phrases with the middle button
 ./mini-pi mini-9pi          # boot mini-9pi on mini-qemu, with ix's own programs (mini-rc...)
 ./mini-pi mini-9pi-principia -g   # with principia's programs and SD card: type rio
-./tiny-machine -window tiny-kernel   # tiny-kernel and its screen: type windows, then tetris in a window
-./micro-machine -window u-ix         # u-IX and its viewers: click its phrases with the middle button
 ```
 
 `./configure` needs OCaml, opam and make. For any other tool that is

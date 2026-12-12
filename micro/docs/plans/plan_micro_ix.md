@@ -54,8 +54,8 @@ notes section 11), which runs the corpus in the machine's 4 MiB, and
 the loader (`micro/kernel/Load.ml`), which compiles and links each
 module it loads against those before it. Compiling itself took 30 s
 in 64 MiB, too long for `make test` then; at 14 s (2026-12-09) it is
-one of `make test`'s jobs. micro-ml checks the `.mli`
-files (decision 10). Stage 5 is under way: the machine has a disk
+one of `make test`'s jobs. micro-ml checked the `.mli`
+files (decision 10) until they went (2026-12-12). Stage 5 is under way: the machine has a disk
 (device 2), the kernel a driver (`Disk`) and a flat file system
 (`Files`), and the boot makes the disk, writes to it the files that
 come on the console, and loads what its file `init` lists
@@ -195,11 +195,12 @@ Kept:
 - variants, records with mutable fields, tuples, lists, `ref`,
   arrays, strings, chars, ints
 - exceptions, `try`
-- one module per file, with its `.mli`; `M.x` names another module
+- one module per file, with no `.mli` since 2026-12-12; `M.x` names
+  another module
 - types inferred by Hindley-Milner inside the bodies; a signature
-  written on every toplevel definition of the `.ml`, as in its `.mli`,
-  which removes generalization (decision 8; annotate over type
-  checker: an error says what to annotate)
+  written on every toplevel definition, which removes generalization
+  (decision 8; annotate over type checker: an error says what to
+  annotate)
 
 Left out: functors, nested modules, objects, labels, optional
 arguments, polymorphic variants, GADTs, floats, `printf` and its
@@ -341,8 +342,8 @@ while u-IX's unit is the module. The modules have short names without
 a prefix (`Files`, `Texts`, `Viewers`, `Compiler`), because in one
 address space the module is the unit, as in Oberon. The host programs
 are `micro-machine` and `micro-ml` (the compiler, built by OCaml for
-stage 0). `micro/README.md` says how to read it: the `.mli` files
-first, in layer order.
+stage 0). `micro/README.md` says how to read it: module by
+module, in layer order.
 
 Names without a prefix have one catch: for the host build, a `List`
 or `String` in `micro/` would shadow OCaml's Stdlib modules. Common's
@@ -684,8 +685,8 @@ it, counted by a script; the author decides then, with the full view
 | guards, `when` | about 25 | an `if` in the case |
 | string patterns | about 15 | `if s = "..."` chains |
 | `let rec ... and` | about 20 | mutual recursion through a ref |
-| the `.mli` files | about 540 (200 when first listed; `plan_smaller_micro_ml.md`, part D) | the `val` lines repeat the `.ml`'s signatures; the headers would move to the `.ml`; no abstract types, so `Cap` protects nothing |
-| micro-ml's check of the `.mli` | about 80 | with the files above, or alone: the `.mli` stay documentation checked by OCaml on the host, and `Cap` is protected there only |
+| the `.mli` files | about 540 (200 when first listed; `plan_smaller_micro_ml.md`, part D) | the `val` lines repeat the `.ml`'s signatures; done 2026-12-12 with the next row, -680 lines: the headers are in the `.ml`, and `Cap` protects by a constructor of its own |
+| micro-ml's check of the `.mli` | about 80 | done with the files above |
 | micro-ml's type checker | about 600 | option 3 above |
 
 ## What u-IX taught
@@ -753,7 +754,9 @@ the candidates cuts as we go. Let's move forward".
     OCaml on the host; whether micro-ml checks them is decided at the
     end of stage 4, before the drivers rely on `Cap`. Decided
     2026-12-08: micro-ml checks them (each `val` defined, as general;
-    abstract types hidden), so that `Cap` protects on u-IX itself;
+    abstract types hidden), so that `Cap` protects on u-IX itself
+    (2026-12-12: the files gone, by a constructor whose name ends in
+    `_`, `plan_smaller_micro_ml.md`, part D);
     the check is a candidate cut like the rest.
 11. The machine at 627 lines for 500 (25.4%, past the rule's 25%) is
     accepted, as micro-ml's size was (decision 9), and more candidate

@@ -11,8 +11,8 @@
 #   ordered dir     dir's modules in the order of its file order, a
 #                   path a line (dir/Mem.ml)
 #   files f...      the console's input that writes the files f to the
-#                   disk: each one, and its .mli when it has one, as its
-#                   name, its number of lines and its lines (Sources)
+#                   disk: each one as its name, its number of lines and
+#                   its lines (Sources)
 #   list name f...  the same for one file of the disk, name, that lists
 #                   the files f, one a line: the boot's init
 #   system last     the system's modules, init's (run.sh), with last
@@ -35,11 +35,7 @@ ordered() {
 }
 
 files() {
-  for f in "$@"; do
-    for g in $f ${f}i; do
-      if [ -f $g ]; then echo $g; echo $(wc -l < $g); cat $g; fi
-    done
-  done
+  for f in "$@"; do echo $f; echo $(wc -l < $f); cat $f; done
 }
 
 system() {

@@ -2,11 +2,10 @@
 # Claude Code
 # Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
 #
-# Programs micro-ml must refuse, each errors/x.ml (with its x.mli if
-# any), or a directory errors/x/ whose modules are listed in x/order,
-# with its message, errors/x.err: a type error, a missing signature, a
-# rule of u-ML (language.md), an interface not kept. Prints a line per
-# program; exits 1 if one differs.
+# Programs micro-ml must refuse, each errors/x.ml, or a directory
+# errors/x/ whose modules are listed in x/order, with its message,
+# errors/x.err: a type error, a missing signature, a rule of u-ML
+# (language.md). Prints a line per program; exits 1 if one differs.
 #   micro/tests/errors.sh
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 ML=${ML:-$ROOT/_build/default/micro/compiler/MicroML.exe}

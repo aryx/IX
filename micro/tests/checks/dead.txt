@@ -1,18 +1,20 @@
-# u-IX's modules (check.sh micro -dead), 2026-12-09; the roots: every value of a loaded module's .mli, which a phrase may call, and Heap.refill, micro-machine's hook. All known false:
-# Snake's functions given to its viewer's handler (Viewers.handler's fields) and called through it, which the analysis does not follow; Opcode's of_code, name, find, of_name and Compile's text, chars_word, show_operand, used by the host's micro-machine and micro-ml (-text), not given; Division_by_zero, Failure and End_of_file, raised by micro-machine's primitives (division, int_of_string, read_line).
-micro/apps/Calc.ml:108: dead: Calc:fun at line 108, nothing names it
-micro/apps/Calc.ml:114: dead: Calc:fun at line 114, nothing names it
-micro/apps/Calc.ml:25: never raised: Stdlib.Division_by_zero, caught in Calc.press, nothing live raises it
-micro/apps/Calc.ml:25: never raised: Stdlib.Failure, caught in Calc.press, nothing live raises it
-micro/apps/Snake.ml:113: dead: Snake:fun at line 113, nothing names it
-micro/apps/Snake.ml:114: dead: Snake:fun at line 114, nothing names it
-micro/apps/Snake.ml:120: dead: Snake:fun at line 120, nothing names it
-micro/apps/Snake.ml:121: dead: Snake:fun at line 121, nothing names it
-micro/compiler/Compile.ml:1121: dead: Compile.chars_word, in init but no call goes through the pointer
-micro/compiler/Compile.ml:1127: dead: Compile.show_operand, in init but no call goes through the pointer
-micro/compiler/Compile.ml:1135: dead: Compile.text, nothing names it
+# u-IX's modules (check.sh micro -dead), 2026-12-12; the roots: every value of the applications and of Edit, Viewers.close and Files.exists, the commands one clicks, and Heap.refill, micro-machine's hook. All known false:
+# Snake's functions given to its viewer's handler (Viewers.handler's fields) and called through it, which the analysis does not follow; Opcode's of_code, name, find, of_name and Compile's text, chars_word, show_operand, used by the host's micro-machine and micro-ml (-text), not given; Cap's Disk_, Screen_ and Input_, each the one value of its type, made to be passed and not matched; Lexer.t's fields, read by Parser from the array that Array.of_list makes, which the analysis does not follow.
+micro/apps/Calc.ml:122: dead: Calc:fun at line 122, nothing names it
+micro/apps/Calc.ml:129: dead: Calc:fun at line 129, nothing names it
+micro/apps/Snake.ml:127: dead: Snake:fun at line 127, nothing names it
+micro/apps/Snake.ml:128: dead: Snake:fun at line 128, nothing names it
+micro/apps/Snake.ml:135: dead: Snake:fun at line 135, nothing names it
+micro/apps/Snake.ml:136: dead: Snake:fun at line 136, nothing names it
+micro/compiler/Compile.ml:1084: dead: Compile.chars_word, in init but no call goes through the pointer
+micro/compiler/Compile.ml:1090: dead: Compile.show_operand, in init but no call goes through the pointer
+micro/compiler/Compile.ml:1098: dead: Compile.text, nothing names it
+micro/compiler/Lexer.ml:216: dead field: Lexer.t.tline stored in loop, nothing live reads it
+micro/compiler/Lexer.ml:216: dead field: Lexer.t.tok stored in loop, nothing live reads it
+micro/kernel/Cap.ml:24: never matched: Cap.disk.Disk_, built in Cap.boot, no pattern tells it apart
+micro/kernel/Cap.ml:24: never matched: Cap.input.Input_, built in Cap.boot, no pattern tells it apart
+micro/kernel/Cap.ml:24: never matched: Cap.screen.Screen_, built in Cap.boot, no pattern tells it apart
 micro/machine/Opcode.ml:39: dead: Opcode.of_code, nothing names it
 micro/machine/Opcode.ml:41: dead: Opcode.name, in init but no call goes through the pointer
 micro/machine/Opcode.ml:43: dead: Opcode.find, in init but no call goes through the pointer
 micro/machine/Opcode.ml:48: dead: Opcode.of_name, nothing names it
-micro/ui/Console.ml:9: never raised: Stdlib.End_of_file, caught in Console.loop, nothing live raises it

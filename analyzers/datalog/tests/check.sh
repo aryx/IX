@@ -24,10 +24,10 @@
 #   those of the boot image (the compiler, Load, Toplevel, Boot, Heap)
 #   and of micro-ml run by u-IX (Self); the library by -L, read
 #   (-no-models: the models are lib_core's List and Hashtbl, whose
-#   Not_found is not micro/lib's), each directory u-IX's own. -dead's roots: every value of a loaded
-#   module's .mli, which a phrase of the toplevel may call (the image's
-#   modules are out of the phrases' reach), and Heap.refill, which
-#   micro-machine calls when the heap is full.
+#   Not_found is not micro/lib's), each directory u-IX's own. -dead's roots: every value of
+#   the applications and of Edit, Viewers.close and Files.exists, the
+#   commands one clicks (a phrase typed may call any other value, but
+#   that is no use of it), and Heap.refill, which micro-machine calls when the heap is full.
 # With no out-file, the reports on the standard output; -v: what is
 # read, the directory made and removed.
 # (old: tiny_check.sh and ix_check.sh, one each; before the manifests, a
@@ -80,8 +80,9 @@ case $system in
         echo micro/compiler/$m.ml; done)
       micro/kernel/Load.ml micro/kernel/Toplevel.ml micro/kernel/Boot.ml"
     if [ $flag = -dead ]; then
-      programs="-root Heap.refill $(for f in $loaded; do
-          [ -f $f.mli ] && sed -n "s/^val \([a-z_A-Z0-9']*\).*/-root ${f##*/}.\1/p" $f.mli
+      programs="-root Heap.refill -root Viewers.close -root Files.exists $(for f in micro/ui/Edit.ml micro/apps/*.ml; do
+          m=${f##*/}
+          sed -n "s/^let rec /let /; s/^let \([a-z][a-z_A-Z0-9']*\).*/-root ${m%.ml}.\1/p" $f
         done) $programs"
     fi;;
 esac

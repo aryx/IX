@@ -1,7 +1,14 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * See Parser.mli
+ * The parser of u-ML: a file's tokens to its items, following
+ * micro/docs/language.md's grammar. It is recursive descent with
+ * backtracking, a PEG written by hand: the helpers at the top (accept,
+ * expect, sep_by, items) are the PEG's primitives, and each rule of the
+ * grammar is a function. u-ML has no operators of its own, so a
+ * library of combinators would read worse than these functions
+ * (notes/notes_language_choice.md). The sugar the parser removes is
+ * listed in Tree. Errors raise Lexer.Error.
  *)
 type state = { toks : Lexer.t array; mutable p : int; pfile : string }
 
@@ -510,9 +517,9 @@ let tydef (st : state) : Tree.tydef =
     | _ -> []
   in
   let name = own_lid st in
+  expect st "=";
   let kind =
-    if not (accept st "=") then Tree.Abstract
-    else if accept st "{" then
+    if accept st "{" then
       Tree.Recordty
         (items st ";" "}" (fun st ->
              let m = accept st "mutable" in
@@ -557,14 +564,11 @@ let item (st : state) : Tree.item =
            advance st;
            Tree.Iext (x, t, s)
        | _ -> error st "a primitive's name expected")
-  | Lexer.Kw "val" ->
-      let x = value_name st in
-      expect st ":";
-      Tree.Ival (x, ty st, ln)
   | _ ->
       st.p <- st.p - 1;
       error st "a definition expected"
 
+(* parse file text *)
 let parse (file : string) (text : string) : Tree.item list =
   let st = { toks = Lexer.tokens file text; p = 0; pfile = file } in
   let rec loop () : Tree.item list =

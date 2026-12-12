@@ -1,7 +1,14 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * See Syntax.mli
+ * OCaml's highlighting, as basic as can be: the class of each
+ * character of a text, scanned anew at each draw, so it is right while
+ * the text is typed in and nothing of it is stored with the file. The
+ * classes, a byte a character: 'k' a keyword, 'c' a comment (nested),
+ * 's' a string or a character, 'u' a capitalized name (a module or a
+ * constructor), ' ' the rest. Not OCaml's lexer: a quote is a
+ * character's only when it closes two or three characters on (so 'a
+ * is a type variable), and a string's escapes are \ and the next.
  *)
 
 let keywords : string list =
@@ -15,13 +22,10 @@ let is_word (c : char) : bool =
   (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')
   || c = '_' || c = '\''
 
+(* Whether the file's name ends in .ml. *)
 let is_ocaml (file : string) : bool =
-  let ends (e : string) : bool =
-    let n = String.length file in
-    let m = String.length e in
-    n >= m && String.sub file (n - m) m = e
-  in
-  ends ".ml" || ends ".mli"
+  let n = String.length file in
+  n >= 3 && String.sub file (n - 3) 3 = ".ml"
 
 let classes (s : string) : string =
   let n = String.length s in

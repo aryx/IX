@@ -1,7 +1,18 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * See Vcs.mli
+ * Version control by snapshots: commit keeps the disk's files as they
+ * are, in one file vcs/n, and any snapshot's file can be read back.
+ * A snapshot keeps the bytes of the files changed since the one before
+ * it, and only the names of the others, as Plan 9's dump keeps a day's
+ * blocks once (Quinlan's Venti, without the hashes): what does not
+ * change costs nothing more. No branches, no merge, no diff of lines:
+ * t-IX's tiny-git in a page, for one person's disk.
+ *
+ *     vcs/n:  the message '\n'
+ *             then for each file:  its name '\n'
+ *                                  "=" '\n'  (the bytes of vcs/n-1)
+ *                               or its length '\n' its bytes
  *)
 
 let is_vcs (f : string) : bool =
@@ -59,6 +70,8 @@ let rec contents (env : Cap.t) (n : int) : (string * string) list =
       match b with Some b -> (f, b) | None -> (f, List.assoc f prev))
     l
 
+(* commit env message: the files (but vcs/'s) kept in a new snapshot;
+ * its number, from 1. The message is one line. *)
 let commit (env : Cap.t) (message : string) : int =
   let n = count env + 1 in
   let prev = if n > 1 then contents env (n - 1) else [] in
@@ -75,6 +88,7 @@ let commit (env : Cap.t) (message : string) : int =
   Files.write env.disk (name n) (Buffer.contents out);
   n
 
+(* The snapshots, "n message" each, the first first. *)
 let log (env : Cap.t) : string list =
   let rec from (n : int) : string list =
     if n > count env then []
@@ -82,6 +96,8 @@ let log (env : Cap.t) : string list =
   in
   from 1
 
+(* changed env n: how the files differ from snapshot n's, a line each:
+ * "new f", "changed f" or "gone f". *)
 let changed (env : Cap.t) (n : int) : string list =
   let old = contents env n in
   let now = files env in
@@ -95,8 +111,10 @@ let changed (env : Cap.t) (n : int) : string list =
       (fun ((f, _) : string * string) -> "gone " ^ f)
       (List.filter (fun ((f, _) : string * string) -> not (List.mem f now)) old)
 
+(* get env n f: f's bytes in snapshot n; Not_found if f was not in it. *)
 let get (env : Cap.t) (n : int) (f : string) : string =
   List.assoc f (contents env n)
 
+(* restore env n f: f written back as it was in snapshot n. *)
 let restore (env : Cap.t) (n : int) (f : string) : unit =
   Files.write env.disk f (get env n f)

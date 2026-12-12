@@ -90,6 +90,7 @@ and its types, and `make loc` counts its lines; the
 
 ## Reading it, once it is written
 
-Start with `docs/layers.md`, then the `.mli` files layer by layer:
+Start with `docs/layers.md`, then the modules layer by layer, each
+explained by the comment at its top:
 the machine, `Mem` and the collector, the loader, the files, the
 compiler, then the screen's modules and the toplevel.

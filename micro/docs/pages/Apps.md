@@ -25,4 +25,4 @@ only the files changed since the one before:
 `Vcs.log`
 `Vcs.changed 1`
 `Vcs.get 1 "micro/ui/Tool.txt"`
-`Edit.open_ "micro/apps/Vcs.mli"`
+`Edit.open_ "micro/apps/Vcs.ml"`

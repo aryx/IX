@@ -407,6 +407,12 @@ constructors and fields. About 80 lines, for what makes `Cap` a
 capability on u-IX itself and not only under OCaml on the host. The
 loader and Self take a module's `.mli` right after its `.ml`.
 
+Since 2026-12-12 there are no `.mli` files: 680 lines, most of which
+said the `.ml`'s signatures again. `Cap` needs one thing of them, that
+no other module makes a capability, and a rule of micro-ml gives it: a
+constructor whose name ends in `_` (`Disk_`) is its module's own.
+(`../plans/plan_smaller_micro_ml.md`, part D.)
+
 OCaml type-checks Mem, Heap, the compiler and the loader against
 u-ML's own library (`lib/ocaml_check.sh`); tiny-ml does not compile
 them, their externals being micro-machine's instructions and

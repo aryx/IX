@@ -1,1 +1,1 @@
-let forged : Cap.disk = 0
+let forged : Cap.disk = Cap.Disk_

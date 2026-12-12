@@ -1,21 +1,24 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * See Lexer.mli
+ * The lexer of u-ML: a file's text to its tokens, each with its line.
+ * The keywords and symbols are those of micro/docs/language.md's
+ * grammar; a keyword is a Kw, as a symbol is ("let", "->").
  *)
 
 type token =
   | Int of int
   | Char of int
   | String of string
-  | Lid of string
-  | Uid of string
-  | Tvar of string
+  | Lid of string  (* x, x', M.x *)
+  | Uid of string  (* X, M.X *)
+  | Tvar of string  (* 'a, without its quote *)
   | Kw of string
   | Eof
 
 type t = { tok : token; tline : int }
 
+(* An error: the file, its line, what is wrong. *)
 exception Error of string * int * string
 
 let keywords : string list =
@@ -207,6 +210,7 @@ let rec next (st : state) : token =
   end
   else symbol st
 
+(* tokens file text *)
 let tokens (file : string) (text : string) : t array =
   let st = { file; text; pos = 0; line = 1 } in
   let rec loop (acc : t list) : t list =

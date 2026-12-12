@@ -1,16 +1,35 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * See Graphics.mli
+ * Drawing, as a pipeline after STEPS' Nile: a shape becomes spans,
+ * pieces of rows of pixels; the spans are clipped to a rectangle; then
+ * each is painted onto a bitmap. A rectangle, a text and a frame all go
+ * through the same three stages, so a new shape is a new source of
+ * spans and nothing else, and a new way to paint (Invert, which shows
+ * the caret and the selection as Oberon does) serves every shape.
+ *
+ *     shape --spans--> (y, x0, x1) --clip--> (y, x0', x1') --paint--> bitmap
+ *
+ * A stage is a function given the next one: emit y x0 x1, x1 past the
+ * span's end. No span is kept: a call of emit makes its partial
+ * applications (u-ML's f a b is (f a) b), and nothing is made per
+ * pixel. Nile's own spans carry coverage, for edges smoothed; u-IX's
+ * fonts are bitmaps, and its spans are whole pixels.
+ *
+ * A pixel is a byte, red, green and blue in 3, 3 and 2 bits, as the
+ * machine's screen's (Screen).
  *)
 
 type bitmap = { width : int; height : int; pixels : bytes }
+
+(* A rectangle: from left to right and top to bottom, the last two
+ * excluded. *)
 type rect = { left : int; top : int; right : int; bottom : int }
 
 type shape =
   | Box of rect
-  | Frame of rect
-  | Text of Font.t * int * int * string
+  | Frame of rect  (* its four sides, a pixel wide *)
+  | Text of Font.t * int * int * string  (* its top left at x y *)
 
 type paint = Color of int | Invert
 
@@ -20,6 +39,7 @@ let create (w : int) (h : int) : bitmap =
 let whole (b : bitmap) : rect =
   { left = 0; top = 0; right = b.width; bottom = b.height }
 
+(* The pixel of a colour, r, g and b each from 0 to 255. *)
 let rgb (r : int) (g : int) (b : int) : int =
   ((r lsr 5) lsl 5) lor ((g lsr 5) lsl 2) lor (b lsr 6)
 
@@ -78,6 +98,7 @@ let paint (b : bitmap) (p : paint) (y : int) (x0 : int) (x1 : int) : unit =
         Bytes.set b.pixels (row + x) (Char.chr (255 - v))
       done
 
+(* The shape s painted with p onto b, within r. *)
 let draw (b : bitmap) (r : rect) (p : paint) (s : shape) : unit =
   let r =
     { left = max r.left 0; top = max r.top 0; right = min r.right b.width;
@@ -85,4 +106,5 @@ let draw (b : bitmap) (r : rect) (p : paint) (s : shape) : unit =
   in
   spans s (clip r (paint b p))
 
+(* In pixels. *)
 let text_width (s : string) : int = String.length s * Font.width

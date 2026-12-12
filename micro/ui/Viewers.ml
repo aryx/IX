@@ -1,7 +1,24 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * See Viewers.mli
+ * The viewers, after Oberon's: the screen is cut in two tracks, the
+ * user's on the left (two thirds) and the system's on the right, and a
+ * track into viewers one above the other. A viewer shows a text: its
+ * menu, a line with its name and commands, over its body. A new
+ * viewer takes the lower half of the tallest viewer of its track; a
+ * viewer closed gives its place to its neighbour.
+ *
+ *     +--------------------------+-------------+
+ *     | notes | Edit.store env   | Tool        |
+ *     | ...                      | 1 + 2 ...   |
+ *     +--------------------------+-------------+
+ *     | hello.ml | ...           | Log         |
+ *     | ...                      | - : int = 3 |
+ *     +--------------------------+-------------+
+ *
+ * There is one screen, so the viewers are this module's state. The
+ * current viewer is the one a command was run from, which the
+ * commands act on (Edit.store env stores its text).
  *)
 
 (* An application's viewer: its body drawn, clicked, typed in and given
@@ -32,6 +49,7 @@ let moved_ : bool ref = ref true  (* a viewer opened or closed *)
 
 let menu_height : int = Font.height + 8
 
+(* init width height: the screen's size, no viewer. *)
 let init (w : int) (h : int) : unit =
   width := w;
   height := h;
@@ -80,16 +98,24 @@ let open_with (name : string) (text : Texts.t) (h : handler option)
   moved_ := true;
   v
 
+(* open_ name text track: a new viewer of text in the track (0 the
+ * user's, 1 the system's), made current. *)
 let open_ (name : string) (text : Texts.t) (k : int) : viewer =
   open_with name text None None k
 
+(* open_app name h track: a new viewer of an application, made
+ * current. *)
 let open_app (name : string) (h : handler) (k : int) : viewer =
   open_with name (Texts.create "") (Some h) None k
 
+(* open_shell name text enter: a new viewer of text in the user's track,
+ * made current, whose Return at the end of its text gives its last line
+ * to enter and appends the answer (System.typed; Shell). *)
 let open_shell (name : string) (text : Texts.t) (enter : string -> string)
     : viewer =
   open_with name text None (Some enter) 0
 
+(* The viewer, and its frame, at x y. *)
 let at (x : int) (y : int) : (viewer * Frames.t) option =
   let inside (r : Graphics.rect) : bool =
     x >= r.left && x < r.right && y >= r.top && y < r.bottom
@@ -105,10 +131,16 @@ let at (x : int) (y : int) : (viewer * Frames.t) option =
   find !viewers
 
 let current () : viewer option = !current_
+
+(* Whether a viewer was opened or closed since the last draw. *)
 let moved () : bool = !moved_
 let set_current (v : viewer) : unit = current_ := Some v
+
+(* Everything drawn again at the next draw: what covered the viewers
+ * (System's menu) gone. *)
 let repaint () : unit = moved_ := true
 
+(* close env: the current viewer closed. *)
 let close (_ : Cap.t) : unit =
   match !current_ with
   | None -> ()
@@ -134,11 +166,14 @@ let draw_viewer (b : Graphics.bitmap) (font : Font.t) (v : viewer) : unit =
   Graphics.draw b (Graphics.whole b) (Color Graphics.black)
     (Frame { left = l; top = v.top; right = r; bottom = v.bottom })
 
+(* The viewer the frame is in, if it is still open. *)
 let of_frame (f : Frames.t) : viewer option =
   match List.filter (fun v -> v.menu == f || v.body == f) !viewers with
   | v :: _ -> Some v
   | [] -> None
 
+(* The viewers given the time: the applications', and those whose text
+ * holds elements. *)
 let live () : viewer list =
   List.filter
     (fun v ->
@@ -147,6 +182,9 @@ let live () : viewer list =
       | _ -> true)
     !viewers
 
+(* draw b font touched: the viewers touched drawn again, or the tracks
+ * and every viewer when one was opened or closed since the last
+ * draw. *)
 let draw (b : Graphics.bitmap) (font : Font.t) (touched : viewer list) : unit =
   if !moved_ then begin
     let all = Graphics.whole b in

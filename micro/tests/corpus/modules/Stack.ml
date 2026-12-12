@@ -1,3 +1,4 @@
+(* A stack of ints. *)
 type t = { mutable items : int list; mutable size : int }
 
 exception Empty

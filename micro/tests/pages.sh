@@ -3,7 +3,7 @@
 # Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
 #
 # The help's pages (micro/ui/Help.md, micro/docs/pages/), kept true to the
-# interfaces they click: a line that is only a phrase in code is run by
+# modules they click: a line that is only a phrase in code is run by
 # u-IX's console, which must give each a value, no error; a phrase
 # opening a file, Edit.open_ "f", wants f among the files run.sh
 # puts on the disk (host.sh's system and SYSTEM_FILES). The phrases that need a viewer or a selection
@@ -24,7 +24,7 @@ status=0
 disk=" $(echo $init $SYSTEM_FILES) "
 for f in $(sed -n 's/^Edit.open_ "\(.*\)"$/\1/p' $W/all); do
   case "$disk" in
-    *" $f "* | *" ${f%i} "*) ;;
+    *" $f "*) ;;
     *) echo "FAIL  pages: $f opened, not on run.sh's disk"; status=1 ;;
   esac
 done

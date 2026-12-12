@@ -1,7 +1,16 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * See Snake.mli
+ * The game: a snake that the arrows turn, one cell a tick (a tenth of
+ * a second, System's), longer by one each time it eats, the game over
+ * when it hits a wall or itself; r starts again.
+ *
+ *     Snake.open_ env
+ *
+ * The food's places come from a generator of numbers that stay under
+ * 30 bits (the ZX81's, x' = (75 x + 74) mod 65537), so that a game is
+ * the same on micro-machine and under OCaml, and a recorded one the
+ * same at each run (micro/tests/screen/apps/).
  *)
 
 let cols : int = 32
@@ -45,6 +54,7 @@ let score (s : t) : int = s.score
 let rec all_but_last (l : (int * int) list) : (int * int) list =
   match l with [] | [ _ ] -> [] | x :: rest -> x :: all_but_last rest
 
+(* tick s: a cell moved; false when the game is over. *)
 let tick (s : t) : bool =
   if s.over then false
   else begin
@@ -63,6 +73,8 @@ let tick (s : t) : bool =
     true
   end
 
+(* turn s k: the arrows, 128 to 131 (up, down, left, right, as
+ * tiny-machine-window types them), and r. *)
 let turn (s : t) (k : char) : unit =
   let dx, dy = s.dir in
   let go (d : int * int) : unit =
@@ -107,12 +119,15 @@ let draw (s : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
   in
   Graphics.draw b r (Color Graphics.white) (Text (font, left, r.top + 6, says))
 
+(* The game in a page: Edit.insert "Snake.element ()"; click it, then
+ * the keys steer. *)
 let element () : Texts.element =
   let s = create () in
   { size = (16 + (cols * size), 36 + (rows * size));
     paint = draw s; press = (fun _ _ _ -> ()); on_key = turn s;
     on_tick = (fun () -> tick s) }
 
+(* open_ env: the game's viewer. *)
 let open_ (_ : Cap.t) : unit =
   let s = create () in
   ignore

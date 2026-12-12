@@ -1,11 +1,32 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * See Toplevel.mli
+ * The toplevel, which is u-IX's shell: a phrase, an expression of u-ML
+ * selected or clicked in any text, compiled against every module
+ * loaded, run, and its value printed with its type, as OCaml's
+ * toplevel prints it:
+ *
+ *     Files.list env.disk       - : string list = ["init"; ...]
+ *     1 + 2                     - : int = 3
+ *
+ * A phrase is a module of its own, Phrase1, Phrase2..., whose one
+ * value is it = fun (env : Cap.t) -> phrase: env is how a command gets
+ * the capabilities, and what it may touch is in its type (the trial's
+ * Env). A function whose first parameter is a capability is given it
+ * from env when the phrase does not (Types.var), as Oberon's commands
+ * take no argument: Edit.store is Edit.store env, Files.list is
+ * Files.list env.disk. The value is printed by walking it with its type: ints,
+ * strings, chars, bools, lists, tuples and options; a function is
+ * <fun>, any other value <abstr>.
+ *
+ * The toplevel is the image's, since only the image's loader knows the
+ * loaded modules; they call it through Command, for which serve()
+ * leaves it at the kernel's entry.
  *)
 
 type t = { load : Load.t; env : Cap.t; mutable n : int }
 
+(* create l env: the toplevel of the loader l, its phrases given env. *)
 let create (l : Load.t) (env : Cap.t) : t = { load = l; env; n = 0 }
 
 (* The value v of type ty, as OCaml's toplevel prints it. *)
@@ -61,6 +82,7 @@ let attempt (t : t) (phrase : string) (out : Types.ty -> 'a -> string)
   | Compile.Error (_, msg) -> msg
   | e -> "exception " ^ field_ e 0
 
+(* eval t phrase: what it printed, or the error or the exception. *)
 let eval (t : t) (phrase : string) : string =
   attempt t phrase (fun (r : Types.ty) (v : 'a) ->
       "- : " ^ Types.show_type r ^ " = " ^ show t.load.types r v)
@@ -78,9 +100,14 @@ let plain (ts : Types.state) (ty : Types.ty) (v : 'a) : string =
   | Types.Tcon ("list", [ a ]) when is_string a -> String.concat "\n" (strings v)
   | _ -> if is_string ty then magic_ v else show ts ty v
 
+(* answer t phrase: as eval, the value printed as a shell prints it, a
+ * string as it is, a string list a line each, unit as nothing, any
+ * other value as eval does, without its type (Shell). *)
 let answer (t : t) (phrase : string) : string =
   attempt t phrase (plain t.load.types)
 
+(* names t prefix: the values loaded whose name starts with prefix,
+ * "Utils." say, without it, sorted, each with its type as printed. *)
 let names (t : t) (prefix : string) : (string * string) list =
   let n = String.length prefix in
   let mine ((q, _) : string * Types.ty) : bool =
@@ -91,10 +118,15 @@ let names (t : t) (prefix : string) : (string * string) list =
   in
   List.sort compare (List.map name (List.filter mine (Types.values t.load.types)))
 
+(* value t phrase ty: the phrase's value, its type ty as printed
+ * ("Texts.element"); Failure when it is another, the error or the
+ * exception raised when there is one. *)
 let value (t : t) (phrase : string) (ty : string) : 'a =
   let v, r = run t phrase in
   if Types.show_type r = ty then v else failwith (phrase ^ ": not a " ^ ty)
 
+(* serve t: eval t, value t, answer t and names t at the kernel's entry,
+ * for Command. *)
 let serve (t : t) : unit =
   let a = Heap.code 4 in
   let f

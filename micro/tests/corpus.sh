@@ -32,10 +32,7 @@ if [ ${#names[@]} = 0 ]; then
 fi
 files() {
   if [ -d $C/$1 ]; then
-    for m in $(cat $C/$1/order); do
-      [ -f $C/$1/$m.mli ] && echo $C/$1/$m.mli
-      echo $C/$1/$m.ml
-    done
+    for m in $(cat $C/$1/order); do echo $C/$1/$m.ml; done
   else echo $C/$1.ml; fi
 }
 run() {
@@ -48,11 +45,11 @@ run() {
       grep -q "not tiny-ml" $(files $1) && { cat $C/$1.out; return; }
       . $ROOT/tiny/tests/link.sh
       [ -d $W/lib ] || TML=$ROOT/bin/tiny-ml ml_lib $W/lib > /dev/null
-      $ROOT/bin/tiny-ml -L $W/lib -o $W/$1.o $(files $1 | grep '\.ml$') &&
+      $ROOT/bin/tiny-ml -L $W/lib -o $W/$1.o $(files $1) &&
       cat $C/$1.out ;;
     micro)
       $ML -L $ROOT/micro/lib -L $ROOT/micro/kernel -o $W/$1.img \
-        $(files $1 | grep '\.ml$') &&
+        $(files $1) &&
       timeout 60 $MM $W/$1.img ;;
     *) echo "usage: corpus.sh ocaml|tiny-ml|micro [program...]"; exit 2 ;;
   esac

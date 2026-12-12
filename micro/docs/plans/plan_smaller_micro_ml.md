@@ -1,9 +1,9 @@
 # Plan: a smaller micro-ml (`micro/compiler/`)
 
-Status: started 2026-12-12, agreed by the author that day ("Decided", at
-the end). Step 1 was tried in a scratch copy and measured first; every
-other number of lines is an estimate made by reading the code, until its
-step says what it saved.
+Status: done 2026-12-12, agreed by the author that day ("Decided", at
+the end). u-IX went from 7,117 lines to 6,147 and micro-ml from 3,188 to
+2,709. The numbers of lines are the estimates made by reading the code;
+each step says what it saved.
 
 The author (2026-12-12): "find opportunity to simplify the code of the
 u-ML compiler; make loc shows the part taken by u-ML in all of u-IX is
@@ -41,9 +41,10 @@ from 460 to 348.
 | part B, three restrictions (step 9) | -65 | -65 |
 | part C, known calls removed (step 10) | -35 | -35 |
 | part D, no `.mli` (steps 11 to 13) | about -600 | about -150 |
-| **after** | **about 6,130** | **about 2,650** |
+| **after, estimated** | **about 6,130** | **about 2,650** |
+| **measured** | **6,147** | **2,709** |
 
-micro-ml would still be some 43% of u-IX. The lexer, the parser and the
+micro-ml is still 44% of u-IX. The lexer, the parser and the
 checker are the price of ML's syntax and types (`../layers.md`, "The
 front of an ML compiler does not shrink"); this plan does not change
 that.
@@ -114,8 +115,8 @@ that.
    from 384,744 bytes to 336,296, each match having been a raise of its
    own.
 8. **One function that compiles a file** (about -10), in place of the
-   same few lines in `Self`, `Load` and `MicroML`. It waits for part D:
-   without interfaces these lines are a single expression.
+   same few lines in `Self`, `Load` and `MicroML`. Done by
+   part D: without interfaces these lines are a single expression.
 
 ## Part B: three restrictions of the language
 
@@ -242,6 +243,27 @@ not counted there either.
   its recording says so for each.
 - **The reader.** In t-IX the `.mli` tells a program's story. In u-IX the
   header of the `.ml` has to, and step 11 is there to see it.
+
+**Done** (2026-12-12), once the author agreed to go on from
+step 11's trial: u-IX -680
+lines, micro-ml -175 of them. What differs from the text above:
+
+- **The rule of `_` is for constructors only.** `Edit.open_`,
+  `Calc.open_` and `Viewers.open_` end in `_` since `open` is a keyword,
+  and they are for every module. A capability needs no more: to make one
+  takes its constructor. So no other name can be hidden, in u-IX, from
+  another module; the test `hidden` went with `interface` and `missing`.
+- **The shell lists every value of a module**: `ls /mod/Files` shows 25
+  names for 7. `/bin` is `Utils`' values, so its helpers became local
+  functions.
+- **The signatures' check** found nothing to change in u-IX.
+- **`-dead`'s roots** are the values of the applications and of `Edit`,
+  with `Viewers.close` and `Files.exists`, which the menus and the Tool
+  show. mini-analyze had to learn that a library or a unit may have no
+  `.mli` (`Ml_front.flat`, `Comment_facts`).
+- **The speed**: the boot runs 1.0% more instructions and the session
+  2.0%, `Types` searching its values in a list that holds them all. The
+  table proposed above was not needed.
 
 ## Considered and not proposed
 

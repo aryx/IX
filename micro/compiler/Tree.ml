@@ -53,7 +53,6 @@ type expr =
 and case = { cpat : pat; cguard : expr option; cbody : expr }
 
 type tydef_kind =
-  | Abstract
   | Alias of ty
   | Variant of (string * ty list) list  (* C of a * b: two arguments *)
   | Recordty of (string * bool * ty) list  (* a field, mutable, its type *)
@@ -65,4 +64,3 @@ type item =
   | Itype of tydef list
   | Iexn of string * ty list
   | Iext of string * ty * string
-  | Ival of string * ty * int  (* an interface's, its line *)

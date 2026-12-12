@@ -1,7 +1,33 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * See Stdlib.mli
+ * The names every u-ML module uses without Stdlib.: the operators, the
+ * references, the exceptions, the comparisons, the printing. The same
+ * names and types as OCaml's Stdlib, so that a u-ML program runs the
+ * same under OCaml.
+ *
+ * Most operators are the machine's instructions, declared by external.
+ * u-IX has one language, and an external brings in no code from
+ * another one: there is no C under u-ML and no runtime written apart.
+ * The string after = names an instruction of micro-machine
+ * (docs/machine.md), and Compile.prim() turns a call into that
+ * instruction, inline: "add" is ADD, "field0" is LOAD 0, "io" is the
+ * IO to the devices. Below the instructions there is only the machine,
+ * which micro-machine emulates on the host as TinyMachine does t-IX's
+ * CPU. OCaml reads these declarations too, but only to type-check this
+ * library (ocaml_check.sh): it never links them, "add" being no C
+ * symbol. An external used without all its arguments, (+) given to
+ * List.fold_left, becomes a small function around the instruction.
+ *
+ * The comparisons are not instructions: = and < are compare's, which
+ * walks two values as OCaml's does (the ints first, then the blocks by
+ * tag, size and fields, the strings by their bytes). When the checker
+ * finds that both sides are ints, chars or bools, it calls the ==, !=,
+ * lt_, gt_, le_ or ge_ below instead, which are instructions.
+ *
+ * The names ending in _ are the library's own: the machine's ops on
+ * any value (a field, a tag, a byte), for String, Bytes, Array and the
+ * others. A program should not use them.
  *)
 
 type 'a option = None | Some of 'a
@@ -16,9 +42,6 @@ exception Division_by_zero
 exception Match_failure of (string * int * int)
 exception End_of_file
 
-(* The machine's instructions, by the names Compile.prim() knows: each
- * call becomes the instruction itself (Stdlib.mli says why there is no
- * other language under these). *)
 external ( + ) : int -> int -> int = "add"
 external ( - ) : int -> int -> int = "sub"
 external ( * ) : int -> int -> int = "mul"
@@ -54,6 +77,9 @@ external tag_ : 'a -> int = "tag"
 external size_ : 'a -> int = "size"
 external field_ : 'a -> int -> 'b = "getidx"
 external byte_ : string -> int -> int = "getbyte"
+(* alloc_ bytes header: a block of these bytes, its header's included,
+ * its fields not set: set them before anything else allocates, since
+ * the collector would read them. *)
 external alloc_ : int -> int -> 'a = "alloc"
 external set_field_ : 'a -> int -> 'b -> unit = "setidx"
 external set_byte_ : string -> int -> int -> unit = "setbyte"
@@ -65,6 +91,7 @@ external magic_ : 'a -> 'b = "identity"
 let match_failure_ (file : string) (line : int) : 'a =
   raise (Match_failure (file, line, 0))
 
+(* A string of n bytes 0: its length's word, then its bytes. *)
 let make_string_ (n : int) : string =
   let w = (n + 3) lsr 2 in
   let s = alloc_ (4 * (w + 2)) (((w + 1) lsl 10) lor 252) in
@@ -192,18 +219,26 @@ let rec read_bytes_ (acc : int list) (n : int) : int list * int =
 let rec fill_ (s : string) (i : int) (cs : int list) : string =
   match cs with [] -> s | c :: rest -> set_byte_ s i c; fill_ s (i - 1) rest
 
+(* A line of the input, without its newline; End_of_file at its end. *)
 let read_line () : string =
   let c = io_ 0 2 0 0 in
   if c == -1 then raise End_of_file;
   let cs, n = if c == 10 then ([], 0) else read_bytes_ [ c ] 1 in
   fill_ (make_string_ n) (n - 1) cs
 
+(* The machine stops, its status n. *)
 let exit (n : int) : 'a = magic_ (io_ 0 0 n 0)
 
+(* The collector of last resort, which micro-ml's image installs until
+ * the kernel's: a block of these bytes does not fit, the machine
+ * stops with the status 3. *)
 let out_of_memory_ (_ : int) : unit =
   print_string "out of memory\n";
   exit 3
 
+(* The handler of last resort, which micro-ml's image installs
+ * (Compile.finish): says the exception no handler caught, by the name
+ * in its identity, and exits with the status 2. *)
 let uncaught_ (e : exn) : unit =
   print_string ("uncaught exception " ^ field_ e 0 ^ "\n");
   exit 2

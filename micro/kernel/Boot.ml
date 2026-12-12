@@ -5,9 +5,8 @@
  * makes a file system; the files that come on the console's input
  * (Sources: the host's way in, the only one before the screen) are
  * written to it, replacing those of the same name. Then it loads the
- * modules that the disk's file init lists, one per line, each X.ml
- * followed by its X.mli when there is one, each run as it is loaded:
- * the library's first, then the programs. With the screen (stage 6),
+ * modules that the disk's file init lists, one per line, each run as it
+ * is loaded: the library's first, then the programs. With the screen (stage 6),
  * the last one loaded will be the toplevel.
  *)
 
@@ -20,14 +19,10 @@ let rec install (d : Cap.disk) : unit =
 
 (* A module's error said with its file: the compiler's, a file missing,
  * and an exception its initialization raised. That one is the loaded
- * modules', not the image's (Load.mli): only a catch-all sees it, named
+ * modules', not the image's (Load): only a catch-all sees it, named
  * by its first field, as the toplevel names a phrase's. *)
 let load_file (l : Load.t) (d : Cap.disk) (file : string) : unit =
-  try
-    Load.load l file (Files.read d file);
-    let mli = file ^ "i" in
-    if Files.exists d mli then Load.load l mli (Files.read d mli)
-  with
+  try Load.load l file (Files.read d file) with
   | Lexer.Error (f, n, m) -> raise (Lexer.Error (f, n, m))
   | Compile.Error (f, m) -> raise (Compile.Error (f, m))
   | Not_found -> raise (Compile.Error (file, "not on the disk"))

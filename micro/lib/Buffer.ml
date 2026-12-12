@@ -1,5 +1,7 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * Buffers: OCaml's Buffer, the functions u-IX uses.
  *)
 
 (* The bytes written so far, in a string twice as long as needed when

@@ -1,7 +1,25 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * See Compile.mli
+ * The code generator: a module's items to the machine's instructions,
+ * whole program (the modules one after the other, the library's first,
+ * in one state), then the image. It reads the items Types checked: no
+ * type is needed, every global name, constructor and field being
+ * qualified.
+ *
+ * The scheme, with micro/docs/machine.md:
+ * - a local is a slot of the frame, found by the words the frame has
+ *   pushed (env's depth); a let pushes its value and, the body done,
+ *   slides the result into its slot (SETLOCAL);
+ * - a function of one argument is a closure: its code's label, then
+ *   its free variables; fun a b -> e is two;
+ * - a toplevel function is a static closure in the image; any other
+ *   toplevel value is a slot that the module's code fills;
+ * - a call pushes the arguments, the last first, then the function,
+ *   then one CALL an argument; in tail position, a jump;
+ * - a match keeps the value in a slot and tries the cases in order,
+ *   each pattern tests then loads its names; none: Match_failure;
+ * - a primitive (an external) is its instructions, inline.
  *)
 
 (*****************************************************************************)
@@ -61,6 +79,7 @@ type env = {
   depth : int;
 }
 
+(* An error: the file, what is wrong. *)
 exception Error of string * string
 
 let error (st : state) (msg : string) : 'a = raise (Error (st.file, msg))
@@ -431,7 +450,7 @@ let prim_row (st : state) (p : string)
 let prim (st : state) (d : int) (p : string) : unit =
   match p with
   | "makeref" -> alloc st d 1 0
-  (* alloc bytes header: a block, its fields not set (Stdlib.mli). The
+  (* alloc bytes header: a block, its fields not set (Stdlib). The
    * header is untagged only after bump, which may call the collector. *)
   | "alloc" ->
       emit st Opcode.Local d;
@@ -832,7 +851,7 @@ let register_type (st : state) (d : Tree.tydef) : unit =
           st.fields <-
             (st.modname ^ "." ^ f, { findex = i; fsize = n }) :: st.fields)
         fs
-  | Tree.Abstract | Tree.Alias _ -> ()
+  | Tree.Alias _ -> ()
 
 let register_exn (st : state) (c : string) (args : Tree.ty list) : unit =
   let name = if st.modname = "Stdlib" then c else st.modname ^ "." ^ c in
@@ -872,7 +891,6 @@ let item (st : state) (it : Tree.item) : unit =
   | Tree.Iexn (c, args) -> register_exn st c args
   | Tree.Iext (x, t, p) ->
       Hashtbl.replace st.values (st.modname ^ "." ^ x) (Gprim (p, arity t))
-  | Tree.Ival _ -> ()
   | Tree.Ilet (_, bs, _) when List.for_all (fun (_, e) -> is_fun e) bs ->
       List.iter (fun (x, _) -> ignore (new_slot st x)) bs;
       List.iter (fun (x, f) -> static_fun st x f) bs
@@ -894,15 +912,18 @@ let create () : state =
     globals = []; nlabel = 0; values = Hashtbl.create 1024; constrs = []; fields = [];
     addrs = Hashtbl.create 1024 }
 
+(* compile_module st file name items *)
 let compile_module (st : state) (file : string) (modname : string)
     (items : Tree.item list) : unit =
   st.file <- file;
   st.modname <- modname;
   List.iter (item st) items
 
-(* The program, under a handler of last resort: an exception no
- * handler of the program catches is said by Stdlib.uncaught_, which
- * exits. Its fp is the handler's own sp, so that the program's local 0
+(* The whole program's items: its code (main first), then its data,
+ * then its globals' slots, between the labels globals and globals_end:
+ * the collector's roots. It runs under a handler of last resort: an
+ * exception no handler of the program catches is said by
+ * Stdlib.uncaught_, which exits. Its fp is the handler's own sp, so that the program's local 0
  * is right above it. *)
 let finish (st : state) : item list =
   let uncaught = new_label st in
@@ -926,6 +947,12 @@ let finish (st : state) : item list =
   List.rev st.code @ code @ List.rev st.funs @ List.rev st.data
   @ (Label "globals" :: List.rev st.globals) @ [ Label "globals_end" ]
 
+(* Separate loading, for the loader (Load): link st gives the items
+ * compiled since the last link, as a module to load: its code, its
+ * initialization a function of unit whose closure is at the first
+ * label returned, then its globals' slots, between the two others.
+ * place st at items: their bytes, to be written at the address at, the
+ * labels of the modules placed before resolved. *)
 let link (st : state) : item list * string * string * string =
   let init = new_label st and gl = new_label st and gl_end = new_label st in
   emit_int st Opcode.Const 0;
@@ -1039,9 +1066,11 @@ let assemble (items : item list) : string =
   write addrs b items;
   Buffer.contents b
 
+(* The items' size in bytes. *)
 let size (items : item list) : int =
   List.fold_left (fun n i -> n + size_of i) 0 items
 
+(* A label's address, once placed. *)
 let address (st : state) (l : string) : int = Hashtbl.find st.addrs l
 
 let place (st : state) (at : int) (items : item list) : string =
@@ -1076,6 +1105,8 @@ let text (items : item list) : string =
          | Word o -> "  .word " ^ show_operand o ^ "\n")
        items)
 
+(* global st name: the address of the slot of the toplevel name
+ * (qualified, "M.x"), once placed. *)
 let global (st : state) (name : string) : int =
   match Hashtbl.find st.values name with
   | Gslot l -> address st l

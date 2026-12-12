@@ -1,7 +1,23 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * See Files.mli
+ * The files: a flat directory of names, where a name may hold '/'
+ * ("lib/List.ml"), which gives directories without their code, as
+ * Plan 9's archives and Oberon's first file system did. A file is its
+ * bytes in sectors one after the other, so it is read and written
+ * whole, by sectors, and its place is found first fit.
+ *
+ *     sector 0       the magic "uIX1"
+ *     sectors 1-16   the directory: 256 entries of 64 bytes,
+ *                    a name (56 bytes, NUL padded), the first sector,
+ *                    the length in bytes (little-endian words)
+ *     sectors 17-    the files' bytes
+ *
+ * No B-tree, no sector table, no cache: the directory is read from the
+ * disk at each call, so two modules using Files at once (the image's
+ * and a loaded one) see the same files. A file rewritten bigger moves,
+ * and the holes it leaves are filled by the next files that fit; a
+ * disk full of holes would want them moved together, not done.
  *)
 
 exception Disk_full
@@ -91,6 +107,7 @@ let place (d : Cap.disk) (dir : bytes) (k : int) : int =
 (* Entry points *)
 (*****************************************************************************)
 
+(* Whether the disk has a file system; format() makes an empty one. *)
 let formatted (d : Cap.disk) : bool =
   let b = Bytes.make size '\000' in
   Disk.read d 0 b 0;
@@ -102,6 +119,7 @@ let format (d : Cap.disk) : unit =
   Disk.write d 0 b 0;
   save d (Bytes.make (dir_sectors * size) '\000')
 
+(* read d name: the file's bytes; Not_found when there is none. *)
 let read (d : Cap.disk) (s : string) : string =
   let dir = directory d in
   match find dir s with
@@ -114,6 +132,9 @@ let read (d : Cap.disk) (s : string) : string =
       done;
       String.sub (Bytes.to_string b) 0 n
 
+(* write d name text: the file name made or replaced. Bad_name when
+ * the name is empty or longer than 56 bytes; Disk_full when no room is
+ * left, for its bytes or in the directory. *)
 let write (d : Cap.disk) (s : string) (text : string) : unit =
   if s = "" || String.length s > name_max then raise (Bad_name s);
   let dir = directory d in
@@ -143,6 +164,7 @@ let remove (d : Cap.disk) (s : string) : unit =
   | None -> raise Not_found
   | Some e -> set_name dir e ""; save d dir
 
+(* The files' names, in the directory's order. *)
 let list (d : Cap.disk) : string list =
   let dir = directory d in
   let rec loop (e : int) : string list =

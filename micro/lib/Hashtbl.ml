@@ -1,5 +1,7 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * Hash tables: OCaml's Hashtbl, the functions u-IX uses.
  *)
 
 (* Buckets of (key, value) lists, keys hashed by their contents (an int

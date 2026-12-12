@@ -1,7 +1,21 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * See Types.mli
+ * The type checker: Hindley-Milner, as OCaml's without its modules,
+ * objects and labels. Every toplevel definition says its type (its
+ * parameters' and its result's, language.md), so a toplevel is checked
+ * against its signature and is the only one generalized: a local let
+ * is monomorphic, as in the corpus.
+ *
+ * It also rewrites the tree so that Compile needs no types: every
+ * global name qualified (map in List is List.map, Some is
+ * Stdlib.Some), each field by its record's type (f.contents is
+ * Files.contents when f is a Files.t), = < on ints, chars and bools the
+ * machine's instruction instead of compare's call, and the annotations
+ * removed.
+ *
+ * The errors are Lexer.Error's, at the line of the toplevel
+ * definition.
  *)
 
 (*****************************************************************************)
@@ -14,9 +28,9 @@
 type ty = Tvar of tvar | Tcon of string * ty list | Tgen of int
 and tvar = { mutable tlink : ty option; tid : int }
 
-(* (a variant's kind is Dabstract: the checker asks only whether a type
- * is an alias, to expand, or a record, to find its fields) *)
-type kind = Dabstract | Dalias of ty | Drecord
+(* (the checker asks only whether a type is an alias, to expand, or a
+ * record, to find its fields) *)
+type kind = Dvariant | Dalias of ty | Drecord
 
 (* A constructor: its type's name and parameters, its arguments. *)
 type cdecl = { ctype : string; cparams : int; cargs : ty list }
@@ -253,6 +267,9 @@ let unit_t : ty = con "unit"
  * its result's type. *)
 let constr (st : state) (c : string) : string * ty list * ty =
   let q, d = resolve st st.cdecls c "constructor" true in
+  (* what makes a capability one (Cap) *)
+  if q.[String.length q - 1] = '_' && module_of q <> st.modname then
+    error st (q ^ " is its module's own");
   let params = fresh_n st d.cparams in
   (q, List.map (subst params) d.cargs, Tcon (d.ctype, params))
 
@@ -344,7 +361,7 @@ let is_word (st : state) (t : ty) : bool =
   | _ -> false
 
 (* The capability a phrase gives for t from its env, the toplevel's
- * (Toplevel.mli): the record, or one of its fields. *)
+ * (Toplevel): the record, or one of its fields. *)
 let capability (st : state) (t : ty) : Tree.expr option =
   match head st t with
   | Tcon ("Cap.t", []) -> Some (Tree.Var "env")
@@ -512,13 +529,24 @@ let rec signed (e : Tree.expr) : bool =
   | Tree.Match (Tree.Var _, [ c ], _) -> signed c.cbody (* a pattern *)
   | _ -> false
 
+(* Each 'a of a signature must still be any type, when the definition is
+ * checked: a variable, and not another one's. *)
+let rec check_general (st : state) (vars : (string * ty) list) : unit =
+  match vars with
+  | [] -> ()
+  | (a, t) :: rest -> (
+      match repr t with
+      | Tvar _ when not (List.exists (fun (_, u) -> repr u == repr t) rest) ->
+          check_general st rest
+      | t -> error st ("the signature's '" ^ a ^ " is a " ^ show (ref []) t))
+
 let define (st : state) (x : string) (t : ty) : unit =
   st.values <- (st.modname ^ "." ^ x, t) :: st.values
 
 let declare (st : state) (ds : Tree.tydef list) : unit =
   (* the names first, for the types that refer to each other *)
   List.iter (fun (d : Tree.tydef) ->
-      st.kinds <- (st.modname ^ "." ^ d.tname, Dabstract) :: st.kinds) ds;
+      st.kinds <- (st.modname ^ "." ^ d.tname, Dvariant) :: st.kinds) ds;
   List.iter
     (fun (d : Tree.tydef) ->
       let name = st.modname ^ "." ^ d.tname in
@@ -526,7 +554,6 @@ let declare (st : state) (ds : Tree.tydef list) : unit =
       st.tyvars <- List.mapi (fun i a -> (a, Tgen i)) d.tparams;
       let kind =
         match d.tkind with
-        | Tree.Abstract -> Dabstract
         | Tree.Alias t -> Dalias (of_tree st t)
         | Tree.Variant cs ->
             List.iter
@@ -535,7 +562,7 @@ let declare (st : state) (ds : Tree.tydef list) : unit =
                 let cd = { ctype = name; cparams = n; cargs = args } in
                 st.cdecls <- (st.modname ^ "." ^ c, cd) :: st.cdecls)
               cs;
-            Dabstract
+            Dvariant
         | Tree.Recordty fs ->
             List.iter
               (fun (f, m, t) ->
@@ -558,7 +585,6 @@ let item (st : state) (it : Tree.item) : Tree.item =
       st.cdecls <- (st.modname ^ "." ^ c, cd) :: st.cdecls;
       it
   | Tree.Iext (x, t, _) -> define st x (generalize (of_tree st t)); it
-  | Tree.Ival _ -> it
   | Tree.Ilet (r, bs, line) ->
       st.line <- line;
       List.iter
@@ -572,6 +598,7 @@ let item (st : state) (it : Tree.item) : Tree.item =
       let ts = List.map (fun _ -> fresh st) bs in
       if r then List.iter2 (define st) (List.map fst bs) ts;
       let bs = List.map2 (fun (x, e) t -> (x, check st [] e t)) bs ts in
+      check_general st st.tyvars;
       List.iter2
         (fun (x, _) t -> if x <> "_" then define st x (generalize t))
         bs ts;
@@ -591,6 +618,8 @@ let create () : state =
         builtin "::" "list" 1 [ v; Tcon ("list", [ v ]) ] ];
     fdecls = []; phrase = false }
 
+(* check_module st file name items: the items with their names
+ * qualified. *)
 let check_module (st : state) (file : string) (modname : string)
     (items : Tree.item list) : Tree.item list =
   st.file <- file;
@@ -611,75 +640,7 @@ let check_phrase (st : state) (modname : string) (items : Tree.item list)
   (items, List.assoc (modname ^ ".it") st.values)
 
 let show_type (t : ty) : string = show (ref []) t
+
+(* The values checked so far, each by its qualified name ("Utils.ls"),
+ * the latest first (Toplevel.names). *)
 let values (st : state) : (string * ty) list = st.values
-
-(*****************************************************************************)
-(* Interfaces *)
-(*****************************************************************************)
-
-(* t with its variables made rigid: each a type of its own, that
- * unifies with nothing else. *)
-let rigid (t : ty) : ty =
-  map_vars
-    (fun t ->
-      match t with
-      | Tvar v -> Tcon ("'" ^ string_of_int v.tid, [])
-      | _ -> t)
-    t
-
-(* The value x that the interface says is a t: the module's type must
- * be at least as general (its instance unifies with t, t's variables
- * rigid). Its name and its type for the next modules, the
- * interface's. *)
-let check_val (st : state) (x : string) (t : Tree.ty) (line : int)
-    : string * ty =
-  st.line <- line;
-  st.tyvars <- [];
-  let want = of_tree st t in
-  let q = st.modname ^ "." ^ x in
-  match List.assoc_opt q st.values with
-  | None -> error st (x ^ " is in the interface, not in the module")
-  | Some s ->
-      let given = instantiate st s in
-      (try unify st given (rigid want)
-       with Lexer.Error _ ->
-         let names = ref [] in
-         let w = show names want in
-         error st
-           (x ^ " is a " ^ show names (instantiate st s)
-            ^ " in the module, a " ^ w ^ " in the interface"));
-      (q, generalize want)
-
-(* An abstract type of the interface: its definition, its constructors
- * and its fields hidden from the next modules. *)
-let hide_type (st : state) (d : Tree.tydef) : unit =
-  match d.tkind with
-  | Tree.Abstract ->
-      let name = st.modname ^ "." ^ d.tname in
-      st.kinds <- (name, Dabstract) :: st.kinds;
-      st.cdecls <- List.filter (fun (_, c) -> c.ctype <> name) st.cdecls;
-      st.fdecls <- List.filter (fun (_, f) -> f.ftype <> name) st.fdecls
-  | _ -> ()
-
-let check_interface (st : state) (file : string) (modname : string)
-    (items : Tree.item list) : unit =
-  st.file <- file;
-  st.modname <- modname;
-  let exported =
-    List.fold_left
-      (fun acc (it : Tree.item) ->
-        match it with
-        | Tree.Ival (x, t, line) -> check_val st x t line :: acc
-        | Tree.Iext (x, _, _) -> (
-            let q = modname ^ "." ^ x in
-            match List.assoc_opt q st.values with
-            | Some t -> (q, t) :: acc
-            | None -> error st (x ^ " is in the interface, not in the module"))
-        | Tree.Itype ds -> List.iter (hide_type st) ds; acc
-        | _ -> acc)
-      [] items
-  in
-  let others =
-    List.filter (fun (q, _) -> module_of q <> modname) st.values
-  in
-  st.values <- exported @ others

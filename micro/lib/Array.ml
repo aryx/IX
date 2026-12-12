@@ -1,5 +1,8 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * Arrays: OCaml's Array, the functions u-IX uses. get and set check
+ * their bounds (a.(i) is Array.get a i).
  *)
 
 (* An array is a block of tag 0, its elements its fields. *)

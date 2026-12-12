@@ -1,15 +1,18 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * See Frames.mli
+ * A text frame: a text shown in a rectangle, from its origin, its
+ * lines broken at '\n' and where they reach the right side; with a
+ * caret and a selection, both positions in the text. The viewers are
+ * made of them, a frame for the menu and one for the body.
  *)
 
 type t = {
   text : Texts.t;
   mutable rect : Graphics.rect;
-  mutable org : int;
-  mutable caret : int;
-  mutable sel : int * int;
+  mutable org : int;  (* the first character shown *)
+  mutable caret : int;  (* -1: none *)
+  mutable sel : int * int;  (* from, to; empty when from = to *)
   paper : int;
   mutable ocaml : bool;  (* highlighted as OCaml (Syntax) *)
 }
@@ -20,6 +23,8 @@ let create (text : Texts.t) (paper : int) : t =
   { text; rect = { left = 0; top = 0; right = 0; bottom = 0 }; org = 0;
     caret = -1; sel = (0, 0); paper; ocaml = false }
 
+(* The frame of the last selection, which commands act on wherever
+ * they are clicked, as in Oberon. *)
 let selection : t option ref = ref None
 
 (* The box of the character at: an element's, or the font's cell. *)
@@ -88,6 +93,9 @@ let glyph (b : Graphics.bitmap) (font : Font.t) (f : t) (i : int) (x : int)
     Graphics.draw b r (Color (ink l))
       (Box { cell with top = y + Font.height - 1 })
 
+(* draw b font f: the frame's paper, its text, its selection inverted,
+ * its caret a bar. A look shows by its colour; strong is drawn twice,
+ * a pixel apart, a heading is strong and underlined. *)
 let draw (b : Graphics.bitmap) (font : Font.t) (f : t) : unit =
   let r = f.rect in
   Graphics.draw b r (Color f.paper) (Box r);
@@ -118,6 +126,7 @@ let locate (f : t) (x : int) (y : int) : int =
         found := i);
   if !found < 0 then Texts.length f.text else !found
 
+(* The element at x y, if there is one, and its box. *)
 let hit (f : t) (x : int) (y : int) : (Texts.element * Graphics.rect) option =
   let found = ref None in
   layout f (fun i px py ->
@@ -132,6 +141,8 @@ let hit (f : t) (x : int) (y : int) : (Texts.element * Graphics.rect) option =
       | None -> ());
   !found
 
+(* reveal f at: the origin moved down, a line at a time, until at is
+ * shown. *)
 let reveal (f : t) (at : int) : unit =
   let shown () : bool =
     let s = ref false in
@@ -143,6 +154,8 @@ let reveal (f : t) (at : int) : unit =
     f.org <- min (e + 1) at
   done
 
+(* scroll f n: the origin n lines ('\n') down, or up when n is
+ * negative. *)
 let rec scroll (f : t) (n : int) : unit =
   if n > 0 then begin
     let _, e = Texts.line f.text f.org in

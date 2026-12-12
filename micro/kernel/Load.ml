@@ -1,7 +1,20 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * See Load.mli
+ * The loader: a module's source compiled, linked to the modules loaded
+ * before it by their names, written in the code area, and run. The
+ * plan's loader read compiled modules from the disk; u-IX has no disk
+ * yet (stage 5), and the toplevel, which is the shell (stage 6), must
+ * compile what it is given anyway. So the loader is micro-ml kept
+ * running: its checker's and its compiler's tables are those of the
+ * modules loaded, a module's names are resolved against them, and its
+ * code goes to the address the code area gives (Heap.code()), with its
+ * globals made roots of the collector.
+ *
+ * The modules the loader loads are apart from those of the image that
+ * runs it: a loaded List is not the image's List, and the image's
+ * modules are not seen by the loaded ones. The image is the kernel and
+ * micro-ml; the system is what it loads.
  *)
 
 type t = { types : Types.state; code : Compile.state }
@@ -13,6 +26,9 @@ let write (a : int) (bytes : string) : unit =
     Mem.poke_byte (a + i) (Char.code bytes.[i])
   done
 
+(* run_checked t file m items: the module m's items, checked already
+ * (the toplevel's phrases are, by Types.check_phrase()), compiled,
+ * loaded and run. *)
 let run_checked (t : t) (file : string) (m : string)
     (items : Tree.item list) : unit =
   Compile.compile_module t.code file m items;
@@ -25,12 +41,11 @@ let run_checked (t : t) (file : string) (m : string)
   let run : unit -> unit = Mem.obj (Compile.address t.code init) in
   run ()
 
-let load_module (t : t) (file : string) (m : string) (items : Tree.item list)
-    : unit =
-  run_checked t file m (Types.check_module t.types file m items)
-
+(* load t file text: the module of file (Sources.module_name()), its
+ * text compiled and loaded, then its initialization run. Raises what the
+ * compiler raises (Lexer.Error, Compile.Error), Heap.Code_full, and
+ * what the initialization raises. *)
 let load (t : t) (file : string) (text : string) : unit =
   let m = Sources.module_name file in
   let items = Parser.parse file text in
-  if Sources.is_interface file then Types.check_interface t.types file m items
-  else load_module t file m items
+  run_checked t file m (Types.check_module t.types file m items)

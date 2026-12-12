@@ -1,5 +1,7 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * Bytes: strings that may be written, the same blocks as strings.
  *)
 
 (* Bytes are strings that may be written: the same blocks. *)
@@ -13,6 +15,7 @@ let set (b : bytes) (i : int) (c : char) : unit =
   if lt_ i 0 || not (lt_ i (length b)) then invalid_arg "index out of bounds"
   else set_byte_ (magic_ b) i (magic_ c)
 
+(* The n bytes from at become c. *)
 let fill (b : bytes) (at : int) (n : int) (c : char) : unit =
   if lt_ at 0 || lt_ n 0 || gt_ (at + n) (length b) then
     invalid_arg "Bytes.fill"

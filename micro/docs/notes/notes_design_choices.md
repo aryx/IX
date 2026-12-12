@@ -80,7 +80,7 @@ u-IX already departs from Oberon where it chose differently:
   Lisp machines; Oberon's commands are procedures without arguments
   that read the text after their name;
 - **protection** by capabilities that are abstract types
-  (`kernel/Cap.mli`); Oberon has none;
+  (`kernel/Cap.ml`); Oberon has none;
 - **documents** stored as Markdown and holding live elements, after
   STEPS' Frank (`ui/Doc`, `Texts.element`);
 - **graphics** as a short pipeline of spans, after STEPS' Nile;
@@ -166,7 +166,7 @@ then the disk; `World.commit` writes the overlay to the disk and
 files) and its changes be looked at before they are kept. No module
 that takes a `Cap.disk` needs to know, and `Files` needs no change,
 since it keeps nothing in memory between two calls: it reads the
-directory from the disk each time (`kernel/Files.mli`).
+directory from the disk each time (`kernel/Files.ml`).
 
 The cost is the one change to the capabilities: today a capability is
 the int 0, and a world's must carry its overlay, so `Cap.disk` becomes

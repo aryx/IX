@@ -11,8 +11,7 @@ let help : string =
   "usage: micro-ml -L dir... [-o out] file.ml...\n\
    Compiles a u-ML program (micro/docs/language.md), its modules in the\n\
    order given, after the libraries' (-L: a directory with its order\n\
-   file), to an image for micro-machine, out (a.img). A module's X.mli,\n\
-   next to its X.ml, is checked and is what the next modules see.\n"
+   file), to an image for micro-machine, out (a.img).\n"
 
 type caps = < Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr >
 
@@ -49,10 +48,7 @@ let main (caps : caps) (argv : string array) : Exit.t =
         (fun f ->
           let m = module_name f in
           let items = Parser.parse f (read f) in
-          Compile.compile_module st f m (Types.check_module ts f m items);
-          let mli = f ^ "i" in
-          if TSys.exists caps (Fpath.v mli) then
-            Types.check_interface ts mli m (Parser.parse mli (read mli)))
+          Compile.compile_module st f m (Types.check_module ts f m items))
         (lib_files @ List.rev !files);
       TSys.write_file caps (Fpath.v !out)
         (Compile.assemble (Compile.finish st));

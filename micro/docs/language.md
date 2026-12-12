@@ -10,9 +10,8 @@ library.
 
 ## A program
 
-A file `X.ml` is the module `X`; its interface, `X.mli`, says what
-other modules may use. A name of another module is written `X.name`;
-`open` is not in u-ML. A program is its modules in an order where each
+A file `X.ml` is the module `X`; there are no interfaces. A name of
+another module is written `X.name`; `open` is not in u-ML. A program is its modules in an order where each
 one uses only the ones before it, and its effect is their toplevel
 definitions run in that order.
 
@@ -34,7 +33,7 @@ between choices; quoted words are keywords and symbols.
                  | pattern "=" expr
     param      ::= LIDENT | "_" | "(" ")" | "(" pattern [ ":" type ] ")"
 
-    typedef    ::= [ tparams ] LIDENT [ "=" tbody ]
+    typedef    ::= [ tparams ] LIDENT "=" tbody
     tparams    ::= TVAR | "(" TVAR { "," TVAR } ")"
     tbody      ::= type
                  | [ "|" ] constr { "|" constr }
@@ -108,9 +107,6 @@ escapes `\n`, `\t`, `\\`, `\"`, `\'` and `\ddd` (a byte in decimal); a
 char the same. An integer is decimal, or hexadecimal after `0x`, and
 fits in 30 bits (536870911 at most, else an error).
 
-An interface, `X.mli`, has `val LIDENT : type`, `type` and `exception`
-declarations; a type there may have no `=` (abstract).
-
 ## The rules beyond the grammar
 
 1. **Every toplevel definition of a `.ml` has its type written**: each
@@ -121,15 +117,8 @@ declarations; a type there may have no `=` (abstract).
        let () = main ()
 
    A parameter `()` says its type. Inside a body, types are inferred.
-   As in OCaml, `'a` in a signature is a variable the checker may
-   bind: `let f (x : 'a) : 'a = x + 1` passes, as int -> int; the
-   `.mli` says the type meant. micro-ml checks a module's `.mli`
-   against its `.ml`: each `val` must be defined, with a type at
-   least as general (`'a` there is any type). The next modules see
-   only the `.mli`'s values, with its types, and a type the `.mli`
-   leaves abstract has, outside its module, no definition,
-   constructors or fields: what makes a capability one
-   (`tests/errors/abstract/`).
+   `'a` in a signature is any type: `let f (x : 'a) : 'a = x + 1` is
+   refused, where OCaml takes it as int -> int.
 2. **A local `let` is not polymorphic.** `let id x = x in (id 1, id
    "a")` is refused; a polymorphic function is a toplevel one.
 3. **`let rec` defines functions only.**
@@ -147,13 +136,20 @@ declarations; a type there may have no `=` (abstract).
    The corpus's `partial.ml` is the one program with a case missed.
 7. **The order of evaluation is not specified**: code must not depend
    on it (in an application, a tuple, a record).
-8. **No floats.** An `int` has 30 bits: from -536870912 to
+8. **A constructor whose name ends in `_` is its module's own**: no
+   other module can name it, so none can make or take apart its value
+   but by the module's functions. This is what makes a capability one
+   (`type disk = Disk_` in `kernel/Cap.ml`, `tests/errors/abstract/`).
+   OCaml and tiny-ml do not know the rule: only micro-ml checks it.
+   There is no other way to hide a name: u-ML has no interfaces, no
+   `X.mli`, and a module's comments say what others should use.
+9. **No floats.** An `int` has 30 bits: from -536870912 to
    536870911, its arithmetic modulo 2^30, so that a word is an int of
    tiny-ml's too (31 bits), and u-IX can run on t-IX.
 
 ## What is left out
 
-Functors, nested modules, `open` and `include`, objects and classes,
+Interfaces, functors, nested modules, `open` and `include`, objects and classes,
 labels and optional arguments, polymorphic variants, GADTs, first-class
 modules, floats, `printf` and its formats, lazy values, `assert`,
 `as` in patterns, or-patterns that bind names, character ranges in
@@ -205,7 +201,7 @@ and types, so that a program runs the same under OCaml:
   `Invalid_argument`, `Exit`, `Division_by_zero`, `Match_failure`.
 - **List**, **String**, **Bytes**, **Array**, **Char**, **Buffer**, **Hashtbl**:
   the functions the corpus and the compiler use, each documented in
-  its `.mli`.
+  its `.ml`.
 
 A primitive of the machine is declared by `external`, as OCaml's
 library declares its own:

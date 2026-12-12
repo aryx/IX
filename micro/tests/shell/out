@@ -31,12 +31,30 @@ rm : Cap.t -> string -> unit
 sort : string -> string list
 wc : string -> int * int * int
 % % 29
-% exists : Cap.disk -> string -> bool
+% dir_sectors : int
+directory : Cap.disk -> bytes
+entries : int
+entry : int
+exists : Cap.disk -> string -> bool
+find : bytes -> string -> int Stdlib.option
 format : Cap.disk -> unit
 formatted : Cap.disk -> bool
+get_word : bytes -> int -> int
+length : bytes -> int -> int
 list : Cap.disk -> string list
+magic : string
+name : bytes -> int -> string
+name_max : int
+named : bytes -> int -> string -> bool
+place : Cap.disk -> bytes -> int -> int
 read : Cap.disk -> string -> string
 remove : Cap.disk -> string -> unit
+save : Cap.disk -> bytes -> unit
+sectors_of : int -> int
+set_name : bytes -> int -> string -> unit
+set_word : bytes -> int -> int -> unit
+size : int
+start : bytes -> int -> int
 write : Cap.disk -> string -> string -> unit
 % % cd: no directory /nosuch
 % ls: no directory /nosuch

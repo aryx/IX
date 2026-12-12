@@ -49,7 +49,7 @@ phrase.
 "
 - : unit = ()
 - : unit = ()
-- : string list = ["val formatted : Cap.disk -> bool"; "val format : Cap.disk -> unit"; "val read : Cap.disk -> string -> string"; "val write : Cap.disk -> string -> string -> unit"; "val exists : Cap.disk -> string -> bool"; "val remove : Cap.disk -> string -> unit"; "val list : Cap.disk -> string list"]
+- : string list = ["let read (d : Cap.disk) (s : string) : string ="]
 - : int = 1594
 - : unit = ()
 - : unit = ()

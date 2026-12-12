@@ -1,5 +1,7 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * Lists: OCaml's List, the functions u-IX uses. sort is stable.
  *)
 
 let rec length_from (l : 'a list) (n : int) : int =

@@ -1,5 +1,8 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * Strings: OCaml's String, the functions u-IX uses. get and sub check
+ * their bounds.
  *)
 
 (* A string is a block of tag 252: its length (an int), then its bytes. *)

@@ -1,6 +1,6 @@
 % u-IX's own rules for mini-analyze -bugs (a program's analyze.dl, over the
 % facts of analyzers/datalog/FACTS.md): what makes its capabilities ones.
-% u-IX has one address space; the types are its only protection (Cap.mli),
+% u-IX has one address space; the types are its only protection (Cap),
 % and three things go around the types, which these rules forbid outside
 % the kernel. micro/tests/analyze.sh runs them on the system the boot
 % loads, and on tests/analyze/, a module breaking each.
@@ -10,7 +10,7 @@
 % has no user apart from its kernel.)
 
 % The machine's instructions that read or write memory by address, or
-% make a value of an int: Mem's externals (Mem.mli).
+% make a value of an int: Mem's externals (Mem).
 machine_prim('peek'). machine_prim('poke'). machine_prim('peekb').
 machine_prim('pokeb'). machine_prim('sp'). machine_prim('obj').
 machine_prim('addr'). machine_prim('blit').

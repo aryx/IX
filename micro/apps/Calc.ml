@@ -1,7 +1,16 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * See Calc.mli
+ * The calculator: a viewer of keys to click, or to type, on ints
+ * (u-ML has no floats), as a pocket calculator computes: each operator
+ * applies the one before it, left to right, = the last.
+ *
+ *     Calc.open_ env
+ *
+ * An application is a module with a command that opens its viewer
+ * (Viewers.open_app), given what draws it and what it does with a
+ * click or a key: the whole interface between u-IX and an
+ * application.
  *)
 
 type t = {
@@ -12,6 +21,8 @@ type t = {
 }
 
 let create () : t = { shown = "0"; acc = 0; op = ' '; fresh = true }
+
+(* What the display shows. *)
 let shown (c : t) : string = c.shown
 
 let apply (a : int) (op : char) (b : int) : int =
@@ -22,6 +33,8 @@ let apply (a : int) (op : char) (b : int) : int =
   | '/' -> a / b
   | _ -> b
 
+(* press c k: the key k pressed, '0'..'9', '+', '-', '*', '/', '=',
+ * 'C'. *)
 let press (c : t) (k : char) : unit =
   if k >= '0' && k <= '9' then begin
     let before = if c.fresh || c.shown = "0" then "" else c.shown in
@@ -100,6 +113,7 @@ let typed (c : t) (k : char) : unit =
 let click (c : t) (r : Graphics.rect) (x : int) (y : int) : unit =
   match at r x y with Some k -> press c k | None -> ()
 
+(* open_ env: a calculator's viewer. *)
 let open_ (_ : Cap.t) : unit =
   let c = create () in
   ignore
@@ -107,6 +121,7 @@ let open_ (_ : Cap.t) : unit =
        { draw = draw c; click = click c; key = typed c;
          tick = (fun () -> false) } 0)
 
+(* A calculator in a page: Edit.insert "Calc.element ()". *)
 let element () : Texts.element =
   let c = create () in
   { size = ((2 * pad) + (4 * side), 36 + (4 * side) + pad);

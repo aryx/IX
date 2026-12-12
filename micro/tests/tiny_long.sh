@@ -39,8 +39,8 @@ cp $MLTEXE $W/root/bin/micro-ml
 # u-IX's sources, for micro-ml on t-IX, by the paths the host's has
 mkdir -p $W/root/ix/micro/machine $W/root/ix/micro/compiler
 cp -R micro/lib micro/kernel $W/root/ix/micro/
-cp micro/compiler/*.ml micro/compiler/*.mli $W/root/ix/micro/compiler/
-cp micro/machine/Opcode.ml micro/machine/Opcode.mli $W/root/ix/micro/machine/
+cp micro/compiler/*.ml $W/root/ix/micro/compiler/
+cp micro/machine/Opcode.ml $W/root/ix/micro/machine/
 # u-IX booted to its console, saved, with its disk
 ML=$ML . micro/host.sh
 boot_image $W/boot.img

@@ -1,7 +1,9 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * See Font.mli
+ * A font: 128 characters (ASCII's) of 8 by 16 pixels, one bit a pixel,
+ * read from a file of the disk (micro/fonts/README.md says its format:
+ * a line per character, its 16 rows in hexadecimal).
  *)
 
 type t = bytes
@@ -14,6 +16,8 @@ let digit (c : char) : int =
   else if c >= 'a' && c <= 'f' then Char.code c - 87
   else failwith "Font: not a hexadecimal digit"
 
+(* Not_found when there is no such file, Failure when it is not a
+ * font. *)
 let load (d : Cap.disk) (file : string) : t =
   let text = Files.read d file in
   let f = Bytes.make (128 * height) '\000' in
@@ -27,6 +31,8 @@ let load (d : Cap.disk) (file : string) : t =
   done;
   f
 
+(* The row y (0 the top) of the character c, its left pixel the low
+ * bit; a character past 127 is drawn as '?'. *)
 let row (f : t) (c : char) (y : int) : int =
   let c = if Char.code c > 127 then '?' else c in
   Char.code (Bytes.get f ((Char.code c * height) + y))

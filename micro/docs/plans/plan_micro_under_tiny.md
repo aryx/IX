@@ -181,6 +181,31 @@ Each is general, and helps more than u-IX:
   images on the host at about 1.7 arm64 instructions per tiny-cpu one,
   but outside tiny-kernel: a measure of the code, not this demonstration.
 
+Done (2026-12-11 and 12), each in tiny-ml or its runtime, so every t-IX
+program gains. The measure: u-IX's fact.img run by the same
+micro-machine (its sources of 2026-12-11, frozen, before the classic
+machine's steps) on tiny-kernel, `tiny-machine -prof`, in tiny-cpu
+instructions, the kernel's included:
+
+| change | where it saved | all instructions |
+|---|---|---:|
+| before | | 579.1 M |
+| `Bytes.set` inline, as `s.[i]` (Opti's index, 06fd3633d) | the stores of words, byte by byte | 494.9 M |
+| `Bytes.make` filling a word at a time (runtime's `ml_string_make`, c5f460127) | the 6 MB of u-IX's memory: 33.6 M to 8.4 M | 467.2 M |
+| a match on 4 or more constructors through a table (Opti's switch, a041d9206) | `Machine.step`: 96.0 M to 52.8 M; the kernel 59.7 M to 55.5 M | 420.0 M |
+
+Then the word primitive above, on the classic machine of step 2
+(5d5ec3e8f, whose untagged ints made the same run 509.0 M): tiny-ml's
+runtime's `ml_bytes_get_word` and `ml_bytes_set_word`, one load or
+store inline, declared as externals by `micro/machine/tiny/Word.ml`
+(not in `Bytes`, which stays OCaml's subset), so inline in `get` and
+`set`. `load`, `store` and `word`, 202.3 M, gone; `get` and `set` 87.8 M
+to 99.4 M: 509.0 M to 302.0 M.
+
+What is left, of micro-machine's 257 M: `get` and `set` 99 M, a word
+with its address checked twice, by the machine and by the load's
+bounds; `step` 66 M.
+
 ## Steps
 
 1. **Split the machine from its host** (done, 2026-12-09), as tiny-machine is split
@@ -314,6 +339,12 @@ Each is general, and helps more than u-IX:
   `tests/corpus/hello.ml`, or the Shell phrases of `tests/boot.sh`);
   the console's output must be the native run's, byte for byte. Its
   time decides whether it is a lite job or a long one.
+  Done (2026-12-12), split by their times: `micro/tests/tiny.sh`, a
+  lite job, runs the corpus's hello and fact on t-IX (6 s);
+  `micro/tests/tiny_long.sh`, in `make test-long` after `make -C micro
+  tix`, makes u-IX's boot image there by micro-ml, resumes u-IX's
+  saved console and its window (100 s, 230 s before the word
+  primitive, which in `make test` was most of its 400 s).
 - Step 4: the doc scenario's events replayed under t-IX at 640 by 480
   give the same screen as the host's machine at that size (its md5).
 

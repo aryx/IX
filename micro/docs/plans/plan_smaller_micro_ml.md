@@ -87,16 +87,15 @@ that.
    Steps 2 and 3 done together (2026-12-12), the table being made of
    these lists: `Compile.ml` from 1,244 lines to 1,173 (-71, for -100
    estimated: a row of the table is often more than a line).
-4. **A qualified name is one token** (about -35). The parser puts
-   `List.map` and `Shape.Circle` together in five places
-   (`constr_path`, `is_constr_path`, `tname`, `field_name`, `atom`). The
-   lexer reads them whole, as `Lid "List.map"` and `Uid
-   "Shape.Circle"`. No source of u-IX writes spaces around that dot.
-   The parser then refuses a qualified name where one is defined.
-5. **The parser's duplicates** (about -30). `cases_rest` is `sep_by`;
-   `value_name` is written again inside `binding`; a `take`, which
-   returns the token and moves past it, replaces many `advance st`
-   lines.
+4. **A qualified name is one token.** The parser put `List.map` and
+   `Shape.Circle` together in five places. The lexer reads them whole,
+   as `Lid "List.map"` and `Uid "Shape.Circle"`, and the parser refuses
+   one where a name is defined (`own_lid`).
+5. **The parser's duplicates.** `cases_rest` was `sep_by`, `value_name`
+   was written again inside `binding`, and the bodies of `begin`,
+   `while` and `for` are now one rule, `block`.
+   Steps 4 and 5 done together (2026-12-12): `Parser.ml` from 665
+   lines to 592, `Lexer.ml` from 203 to 217 (-59, for -65 estimated).
 6. **One map over types** (about -25). `subst`, `instantiate`,
    `generalize` and `rigid` are the same walk with a different action
    at the leaves. With them, one lookup that returns an option in place

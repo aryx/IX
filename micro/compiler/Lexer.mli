@@ -7,8 +7,8 @@ type token =
   | Int of int
   | Char of int
   | String of string
-  | Lid of string  (* x, x' *)
-  | Uid of string  (* X *)
+  | Lid of string  (* x, x', M.x *)
+  | Uid of string  (* X, M.X *)
   | Tvar of string  (* 'a, without its quote *)
   | Kw of string
   | Eof

@@ -138,6 +138,20 @@ let ident (st : state) : string =
   while is_ident (peek st 0) do st.pos <- st.pos + 1 done;
   String.sub st.text start (st.pos - start)
 
+(* x, X, or a path, M.x or M.X, one token. *)
+let rec name (st : state) : token =
+  let s = ident st in
+  let next = peek st 1 in
+  if is_lower s.[0] then Lid s
+  else if peek st 0 = '.' && (is_lower next || is_upper next) then begin
+    st.pos <- st.pos + 1;
+    match name st with
+    | Lid x -> Lid (s ^ "." ^ x)
+    | Uid x -> Uid (s ^ "." ^ x)
+    | t -> t
+  end
+  else Uid s
+
 let symbol (st : state) : token =
   let two =
     String.sub st.text st.pos (min 2 (String.length st.text - st.pos))
@@ -186,7 +200,7 @@ let rec next (st : state) : token =
     st.pos <- st.pos + 1;
     Tvar (ident st)
   end
-  else if is_upper c then Uid (ident st)
+  else if is_upper c then name st
   else if is_lower c && not (c = '_' && not (is_ident (peek st 1))) then begin
     let s = ident st in
     if List.mem s keywords then Kw s else Lid s

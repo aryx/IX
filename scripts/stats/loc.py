@@ -595,6 +595,10 @@ APART = [
     # tiny/'s make loc lists them)
     ("tiny/TinyMachineWeb.ml", "tiny-machine in a web page, its host there: as m-ix's web/",
      lambda dirs, path: path.startswith("tiny/TinyMachine/TinyMachineWeb.")),
+    # (the author, 2026-12-09, D3 of micro/docs/plans/
+    # plan_micro_under_tiny.md: "D3: count apart")
+    ("micro's hosts", "u-IX's machine and compiler on a host, Unix's (unix/) and t-IX's (tiny/): each host's front end, apart from u-IX's 7,000",
+     lambda dirs, path: path.startswith("micro/") and ("unix" in dirs or "tiny" in dirs)),
     ("tiny/TinyLibSystem/unix/", "the tiny programs' system calls on Linux, their host there: as sdl/ and tty/; t-ix's are tinykernel/'s",
      lambda dirs, path: path.startswith("tiny/TinyLibSystem/unix/")),
     ("tiny/examples/", "the small programs to try on tiny-kernel, in assembly, C and ML: as m-ix's examples/",
@@ -971,6 +975,9 @@ def main():
         tests = total(t for sub, t in stats.get("tests", {}).items()
                       if sub.startswith("micro/"))
         print(f"{tests['lines']:>7,}  its tests, not counted")
+        hosts = extra.get("micro's hosts")
+        if hosts:
+            print(f"{hosts['lines']:>7,}  its hosts' front ends, not counted (D3)")
         return
     order = [g for g, _ in GROUPS] + ["tests", "other"]
     first = True

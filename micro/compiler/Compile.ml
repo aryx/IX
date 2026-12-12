@@ -52,8 +52,16 @@ type state = {
  * field in the closure), or the function itself, its code's label. *)
 type var = Vlocal of int | Varg | Venv of int | Vself of string
 
-(* The names in scope, and how many words the frame has pushed. *)
-type env = { vars : (string * var) list; depth : int }
+(* The names in scope: the function's own (vars), then those of the
+ * functions around it (outer), of which the ones used so far are
+ * captured, each a field of the closure; and how many words the frame
+ * has pushed. *)
+type env = {
+  vars : (string * var) list;
+  outer : string list;
+  captured : (string * var) list ref;
+  depth : int;
+}
 
 exception Error of string * string
 
@@ -165,8 +173,6 @@ let string_block (st : state) (s : string) : string =
 (* Names *)
 (*****************************************************************************)
 
-let qualified (name : string) : bool = String.contains name '.'
-
 (* A global name, qualified by Types. *)
 let lookup (st : state) (l : (string * 'a) list) (name : string) (what : string)
     : 'a =
@@ -179,63 +185,6 @@ let constr (st : state) (c : string) : cinfo =
   | "true" -> { ctag = 1; carity = 0; cexn = ""; cvalue = "" }
   | "::" -> { ctag = 0; carity = 2; cexn = ""; cvalue = "" }
   | _ -> lookup st st.constrs c "constructor"
-
-(*****************************************************************************)
-(* Free variables *)
-(*****************************************************************************)
-
-let rec pat_vars (p : Tree.pat) : string list =
-  match p with
-  | Tree.Pvar x -> [ x ]
-  | Tree.Pconstr (_, ps) -> List.concat (List.map pat_vars ps)
-  | Tree.Ptuple ps -> List.concat (List.map pat_vars ps)
-  | Tree.Precord fs -> List.concat (List.map (fun (_, p) -> pat_vars p) fs)
-  | Tree.Ptyped (p, _) -> pat_vars p
-  | Tree.Por _ | Tree.Pany | Tree.Pint _ | Tree.Pchar _ | Tree.Pstring _ -> []
-
-(* The names e uses that bound does not bind, each once, unqualified
- * ones only (a qualified name is a global). *)
-let rec free (bound : string list) (e : Tree.expr) (acc : string list)
-    : string list =
-  match e with
-  | Tree.Int _ | Tree.Char _ | Tree.String _ -> acc
-  | Tree.Var x ->
-      if qualified x || List.mem x bound || List.mem x acc then acc
-      else x :: acc
-  | Tree.Constr (_, es) -> free_list bound es acc
-  | Tree.Tuple es -> free_list bound es acc
-  | Tree.Apply (f, es) -> free_list bound (f :: es) acc
-  | Tree.Fun (x, _, b) -> free (x :: bound) b acc
-  | Tree.Let (r, bs, b) ->
-      let names = List.map fst bs in
-      let inner = names @ bound in
-      let acc = free_list (if r then inner else bound) (List.map snd bs) acc in
-      free inner b acc
-  | Tree.Match (e, cs, _) -> free_cases bound cs (free bound e acc)
-  | Tree.Try (e, cs, _) -> free_cases bound cs (free bound e acc)
-  | Tree.If (a, b, c) -> free_list bound [ a; b; c ] acc
-  | Tree.Seq (a, b) -> free_list bound [ a; b ] acc
-  | Tree.While (a, b) -> free_list bound [ a; b ] acc
-  | Tree.Record fs -> free_list bound (List.map snd fs) acc
-  | Tree.With (r, fs) -> free_list bound (r :: List.map snd fs) acc
-  | Tree.Field (r, _) -> free bound r acc
-  | Tree.Annot (r, _) -> free bound r acc
-  | Tree.Setfield (r, _, v) -> free_list bound [ r; v ] acc
-  | Tree.For (i, a, _, b, body) ->
-      free (i :: bound) body (free_list bound [ a; b ] acc)
-
-and free_list (bound : string list) (es : Tree.expr list) (acc : string list)
-    : string list =
-  List.fold_left (fun acc e -> free bound e acc) acc es
-
-and free_cases (bound : string list) (cs : Tree.case list) (acc : string list)
-    : string list =
-  List.fold_left
-    (fun acc (c : Tree.case) ->
-      let bound = pat_vars c.cpat @ bound in
-      let acc = match c.cguard with Some g -> free bound g acc | None -> acc in
-      free bound c.cbody acc)
-    acc cs
 
 (*****************************************************************************)
 (* Patterns *)
@@ -565,14 +514,26 @@ let rec arity (t : Tree.ty) : int =
 (* Expressions *)
 (*****************************************************************************)
 
-let rec find_var (x : string) (vars : (string * var) list) : var option =
+let rec find (x : string) (vars : (string * var) list) : var option =
   match vars with
   | [] -> None
-  | (y, v) :: rest -> if x = y then Some v else find_var x rest
+  | (y, v) :: rest -> if x = y then Some v else find x rest
+
+(* The local x, None for a global. A name of a function around this one
+ * is captured the first time it is met: the closure's next field. So
+ * the closure's fields are known once its code is compiled, without a
+ * pass for the free variables (as Lua's compiler does). *)
+let find_var (x : string) (env : env) : var option =
+  match find x (env.vars @ !(env.captured)) with
+  | None when List.mem x env.outer ->
+      let v = Venv (List.length !(env.captured) + 1) in
+      env.captured := !(env.captured) @ [ (x, v) ];
+      Some v
+  | v -> v
 
 (* The primitive a name is, unless a local hides it. *)
 let prim_of (st : state) (env : env) (x : string) : (string * int) option =
-  match find_var x env.vars with
+  match find_var x env with
   | Some _ -> None
   | None -> (
       match lookup st st.values x "value" with
@@ -603,7 +564,7 @@ let rec expr (st : state) (env : env) (e : Tree.expr) (tail : bool) : unit =
       let vars = List.mapi (fun i (x, _) -> (x, Vlocal (d + i))) bs in
       let n = List.length bs in
       let vars = List.rev vars @ env.vars in
-      expr st { vars; depth = d + n } body tail;
+      expr st { env with vars; depth = d + n } body tail;
       slide st d (n - 1)
   | Tree.Let (true, bs, body) -> let_rec st env bs body tail
   | Tree.Match (e, cs, ln) ->
@@ -694,7 +655,7 @@ let rec expr (st : state) (env : env) (e : Tree.expr) (tail : bool) : unit =
       emit st (if up then Opcode.Gt else Opcode.Lt) 0;
       emit_lab st Opcode.Jumpnz fin;
       let vars = (x, Vlocal d) :: env.vars in
-      expr st { vars; depth = d + 2 } body false;
+      expr st { env with vars; depth = d + 2 } body false;
       emit st Opcode.Pop 1;
       emit st Opcode.Local d;
       emit st Opcode.Const 2;
@@ -716,7 +677,7 @@ and slide (st : state) (d : int) (n : int) : unit =
   if n > 0 then emit st Opcode.Pop n
 
 and var (st : state) (env : env) (x : string) : unit =
-  match find_var x env.vars with
+  match find_var x env with
   | Some (Vlocal k) -> emit st Opcode.Local k
   | Some Varg -> emit st Opcode.Local arg_slot
   | Some (Venv i) ->
@@ -802,7 +763,7 @@ and simple (st : state) (env : env) (e : Tree.expr) : bool =
   | Tree.Annot (e, _) -> simple st env e
   | Tree.Field (e, _) -> simple st env e
   | Tree.Var x -> (
-      match find_var x env.vars with
+      match find_var x env with
       | Some _ -> true
       | None -> (
           match lookup st st.values x "value" with
@@ -887,7 +848,7 @@ and callee (st : state) (env : env) (f : Tree.expr)
     : (string * int) option * string option =
   match f with
   | Tree.Var x -> (
-      match find_var x env.vars with
+      match find_var x env with
       | Some (Vself code) -> (None, Some code)
       | Some _ -> (None, None)
       | None -> (
@@ -912,13 +873,9 @@ and closure (st : state) (env : env) (self : string) (f : Tree.expr)
     | Tree.Fun (x, _, b) -> (x, b)
     | _ -> error st "let rec of a value"
   in
-  let fvs =
-    List.filter
-      (fun y -> y <> self && (find_var y env.vars <> None || List.mem y later))
-      (List.rev (free (if self = "" then [ x ] else [ x; self ]) body []))
-  in
   let code = new_label st in
-  lambda st self fvs x body code;
+  let outer = later @ List.map fst env.vars @ env.outer in
+  let fvs = lambda st self outer x body code in
   emit_lab st Opcode.Const code;
   List.iteri
     (fun i y ->
@@ -930,20 +887,20 @@ and closure (st : state) (env : env) (self : string) (f : Tree.expr)
     (List.mapi
        (fun i y -> if List.mem y later then [ (i + 1, y) ] else []) fvs)
 
-(* The code of a function, compiled apart, at the label code. *)
-and lambda (st : state) (self : string) (fvs : string list) (x : string)
-    (body : Tree.expr) (code : string) : unit =
+(* The code of a function, compiled apart, at the label code; the names
+ * it captured of those around it, outer, in their fields' order. *)
+and lambda (st : state) (self : string) (outer : string list) (x : string)
+    (body : Tree.expr) (code : string) : string list =
   let saved = st.code in
   st.code <- [ Label code ];
   emit st Opcode.Enter 0;
-  let vars =
-    ((x, Varg) :: List.mapi (fun i y -> (y, Venv (i + 1))) fvs)
-    @ (if self = "" then [] else [ (self, Vself code) ])
-  in
-  expr st { vars; depth = 0 } body true;
+  let vars = (x, Varg) :: (if self = "" then [] else [ (self, Vself code) ]) in
+  let captured = ref [] in
+  expr st { vars; outer; captured; depth = 0 } body true;
   return st 2;
   st.funs <- st.code @ st.funs;
-  st.code <- saved
+  st.code <- saved;
+  List.map fst !captured
 
 and let_rec (st : state) (env : env) (bs : (string * Tree.expr) list)
     (body : Tree.expr) (tail : bool) : unit =
@@ -954,7 +911,7 @@ and let_rec (st : state) (env : env) (bs : (string * Tree.expr) list)
     List.mapi (fun i (x, f) -> closure st (pushn env i) x f names) bs
   in
   let vars = List.mapi (fun i x -> (x, Vlocal (d + i))) names in
-  let env = { vars = List.rev vars @ env.vars; depth = d + n } in
+  let env = { env with vars = List.rev vars @ env.vars; depth = d + n } in
   List.iteri
     (fun i fields ->
       List.iter
@@ -981,7 +938,7 @@ and cases (st : state) (env : env) (s : int) (cs : Tree.case list) (tail : bool)
       let k = List.length bs in
       let vars = List.mapi (fun i (x, _) -> (x, Vlocal (s + 1 + i))) bs in
       let vars = List.rev vars @ env.vars in
-      let cenv = { vars; depth = s + 1 + k } in
+      let cenv = { env with vars; depth = s + 1 + k } in
       (match c.cguard with
        | Some g ->
            let ok = new_label st in
@@ -1058,7 +1015,7 @@ let static_fun (st : state) (x : string) (f : Tree.expr) : unit =
            Hashtbl.replace st.known l code;
            st.globals <- Word (Lab clo) :: Label l :: st.globals
        | Gprim _ -> ());
-      lambda st "" [] a body code
+      ignore (lambda st "" [] a body code)
   | _ -> ()
 
 let new_slot (st : state) (x : string) : string =
@@ -1067,7 +1024,7 @@ let new_slot (st : state) (x : string) : string =
   l
 
 let item (st : state) (it : Tree.item) : unit =
-  let env = { vars = []; depth = 0 } in
+  let env = { vars = []; outer = []; captured = ref []; depth = 0 } in
   match it with
   | Tree.Itype ds -> List.iter (register_type st) ds
   | Tree.Iexn (c, args) -> register_exn st c args

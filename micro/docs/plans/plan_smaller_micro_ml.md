@@ -63,18 +63,18 @@ that.
 
 ## Part A: the same language, simpler code
 
-1. **No pass for the free variables** (-46, measured). `pat_vars`,
-   `free`, `free_list` and `free_cases` walk every function's body to
-   find what its closure must hold, and an inner function's body is
-   walked again for each function around it. But a function's code is
-   already compiled before its closure's fields are pushed. So `env`
-   gets the names of the enclosing functions (`outer`) and the list of
-   those used so far (`captured`); `find_var` adds a name to that list
-   the first time it meets it, its field being its rank there. This is
-   how Lua's compiler finds its upvalues. The trial passed the corpus,
-   the errors and the fixpoint; micro-ml's image went from 375,596 to
-   367,572 bytes, the boot ran 0.4% fewer instructions, and the session
-   the same number.
+1. **No pass for the free variables.** `pat_vars`, `free`, `free_list`
+   and `free_cases` walked every function's body to find what its
+   closure must hold, and an inner function's body was walked again for
+   each function around it. But a function's code is already compiled
+   before its closure's fields are pushed. So `env` has the names of the
+   functions around this one (`outer`) and those used so far
+   (`captured`); `find_var` adds a name to that list the first time it
+   meets it, as the closure's next field. This is how Lua's compiler
+   finds its upvalues.
+   Done (2026-12-12): `Compile.ml` from 1,287 lines to 1,244 (-43).
+   micro-ml's image went from 375,596 to 367,636 bytes, the boot runs
+   0.4% fewer instructions, the session as many.
 2. **The primitives as a table** (about -60). What the compiler knows
    of a primitive is in three places: `untagging`, `comparison` and
    `prim`. A table has one row for each: how its arguments are

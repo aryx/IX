@@ -8,10 +8,9 @@
  * the hardware u-IX runs on, not a part of u-IX. Its only u-ML part is
  * Opcode, which micro-ml shares.
  *
- * Allocation is a bump of hp until hl. When a block does not fit, the
- * machine calls the collector, a function of u-ML that the image names
- * (its hook), which collects or gives a new range [hp, hl); without a
- * hook, nothing is ever freed.
+ * The machine knows words, not ML: no ints, blocks, closures,
+ * exceptions or allocation, which micro-ml's code makes of loads,
+ * stores and jumps (micro/docs/plans/plan_classic_machine.md).
  *)
 
 (* What the user does, as the host gives it: a key's byte, the mouse
@@ -24,11 +23,7 @@ type t = {
   mutable pc : int;
   mutable sp : int;
   mutable fp : int;
-  mutable hp : int;
-  mutable hl : int;
-  limit : int;  (* the heap's end, the stack's bottom *)
-  hook : int;  (* the slot of the collector's closure, 0 if none *)
-  mutable in_hook : bool;
+  limit : int;  (* the stack's bottom, a fourth of the memory up *)
   ops : Opcode.t array;
   trace : bool;
   mutable disk : bytes;  (* its sectors, empty when none *)

@@ -71,7 +71,13 @@ external tag_ : 'a -> int = "tag"
 external size_ : 'a -> int = "size"
 external field_ : 'a -> int -> 'b = "getidx"
 external byte_ : string -> int -> int = "getbyte"
-external make_string_ : int -> string = "makestr"
+(* alloc_ bytes header: a block of these bytes, its header's included,
+ * its fields not set: set them before anything else allocates, since
+ * the collector would read them. *)
+external alloc_ : int -> int -> 'a = "alloc"
+
+(* A string of n bytes 0: its length's word, then its bytes. *)
+val make_string_ : int -> string
 external set_byte_ : string -> int -> int -> unit = "setbyte"
 external fill_bytes_ : string -> int -> int -> int -> unit = "fill"
 external io_ : int -> int -> int -> int -> int = "io"
@@ -116,6 +122,11 @@ val read_line : unit -> string
 
 (* exit n: the machine stops, its status n. *)
 val exit : int -> 'a
+
+(* The collector of last resort, which micro-ml's image installs until
+ * the kernel's: a block of these bytes does not fit, the machine
+ * stops with the status 3. *)
+val out_of_memory_ : int -> unit
 
 (* The handler of last resort, which micro-ml's image installs
  * (Compile.finish): says the exception no handler caught, by the name

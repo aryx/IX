@@ -1,11 +1,12 @@
 # The machine of u-IX
 
 `micro-machine` emulates the machine u-IX runs on: a stack machine
-made for u-ML (`language.md`). Its instructions are those a u-ML
-compiler wants to emit, so that micro-ml's back end needs no register
-allocation and its code reads like the expression it came from. It
-stays low-level all the same: it knows words, blocks of words and a
-stack, not lists or closures' meaning, and the collector is not in it.
+with loads, stores and jumps, as Lilith's or a Forth chip's, and its
+devices. It knows words and a stack, not u-ML (`language.md`): ints,
+blocks, closures, exceptions and allocation are micro-ml's code, of
+these instructions (`plan_classic_machine.md`, which took ML out of
+it). Its back end needs no register allocation, and its code reads
+like the expression it came from.
 
 ## State
 
@@ -14,9 +15,8 @@ stack, not lists or closures' meaning, and the collector is not in it.
 - **pc**: the address of the instruction to run;
 - **sp**: the stack's top; the stack grows down from the memory's end;
 - **fp**: the current function's frame (below);
-- **hp**, **hl**: where the next block is allocated, and the end of
-  the range it is allocated in; at first from the image's end to
-  **limit**, the stack's bottom (a fourth of the memory up).
+- **limit**, fixed: the stack's bottom, a fourth of the memory up; the
+  heap is below it.
 
 ## An image
 
@@ -24,12 +24,17 @@ A program is an image: words loaded at address 0.
 
 | word | holds |
 |---|---|
-| 0 | the image's size in bytes: hp starts there |
+| 0 | the image's size in bytes |
 | 1 | the address where pc starts |
-| 2 | the hook: the address of the slot that holds the collector's closure, 0 if none |
+| 2 | the collector (below), a closure set by the image's code |
 | 3, 4 | where the globals' slots start and end: the collector's roots |
 | 5, 6 | micro-ml's exception handlers (below): sp at the innermost, 0 if none; the exception raised |
-| 7... | code and data, in the order the compiler wrote them |
+| 7, 8 | hp and hl (below): the image's end, and 0 until the image's code sets it |
+| 9 | the address of allocate (below) |
+| 10... | code and data, in the order the compiler wrote them |
+
+Only micro-ml's code reads the words 2 to 9: the machine reads the
+words 0 and 1.
 
 An instruction is two words: its opcode, then its operand (0 when it
 has none). The opcodes are `micro/machine/Opcode.ml`'s, a module of
@@ -37,22 +42,26 @@ u-ML that micro-ml and micro-machine share.
 
 `micro-machine x.s` reads an image written as text instead: a line is
 a label (`name:`), an instruction (`CONST 7`, `JUMP loop`) or a word
-(`.word 12`, `.word name`); the labels `main`, `hook`, `globals` and
-`globals_end` give the header's words, 5 and 6 being 0. micro-ml
-prints that text with `-S`.
+(`.word 12`, `.word name`); the labels `main`, `globals`,
+`globals_end` and `allocate` give the header's words, hp is the
+image's end, and the others are 0. micro-ml prints that text with
+`-S`.
 
 ## Allocation and the collector
 
-ALLOC, MAKE and MAKESTR allocate a block at hp, which moves up. When
-the block does not fit under hl, the machine calls the hook, a
-function of u-ML (`Heap.refill`, `micro/kernel/`), with the words
-wanted, its header included. It calls it as micro-ml's code calls a
-closure, the values the block will hold still on the stack, and runs
-it to its RET; the hook collects, or moves hp and hl to a free
-range, and the machine allocates there. If the block still does not
-fit, or if there is no hook, the machine stops: out of memory. The
-hook must not raise, and if it allocates the machine stops: the
-collector must not allocate.
+The machine knows no allocation. micro-ml's code makes a block by
+calling allocate, code of the image's own (`Compile.allocate`), with
+the block's bytes, its header's included: allocate moves hp past them
+and returns the old hp, where the code stores the header and the
+fields, the values pushed before. When the bytes pass hl, allocate
+first calls the collector, a closure of u-ML of the bytes:
+`Heap.refill` (`micro/kernel/`) once the kernel set it, which
+collects, moves hp and hl to the free range, and stops the machine if
+the block still does not fit; until then `Stdlib.out_of_memory_`. The
+values the block will hold are on the stack, so the collector sees
+them. The image's code sets hl to limit at its start (device 1). The
+collector must not raise, nor allocate: `Heap.refill` stops the
+machine when called again before it returns.
 
 ## Values
 
@@ -73,8 +82,6 @@ its FIELD -1 and 255, its size that word's LSR 10, and an int is a
 word whose AND 1 is 1. Mem's functions are the same loads and stores
 on addresses (Mem.peek a is FIELD 0 of a, Mem.poke_byte a b SETBYTE 0
 of 0, a and b), Mem.obj and Mem.addr only an untag and a tag.
-(`plan_classic_machine.md`: the allocation, the calls and the
-exceptions still know blocks.)
 
 ## A frame
 
@@ -105,7 +112,7 @@ on top.
 
 | opcode | operand | does |
 |---|---|---|
-| HALT | | stops; s0 (an int) is the exit status |
+| HALT | | stops; s0 is the exit status |
 | CONST | w | pushes the word w |
 | LOCAL | k | pushes the word at fp - 4(k + 1): local k, or for k < 0 the frame's words above fp |
 | SETLOCAL | k | pops into that word |
@@ -120,9 +127,6 @@ on top.
 | GETBYTE | k | pops an address b and a word i, pushes the byte at b + i + k, as a word (unchecked) |
 | SETBYTE | k | pops b, i and a word, stores its low byte at b + i + k |
 | FILL | k | pops b, i, n and a word: the n bytes from b + i + k become its low byte (unchecked; `Bytes.fill`) |
-| ALLOC | n * 256 + tag | pops n values (the first deepest), pushes a new block of them |
-| MAKE | tag | pops a size n and a value, pushes a block of n fields, each the value |
-| MAKESTR | | pops a length n, pushes a string of n bytes 0 |
 | ADD SUB MUL DIV MOD | | pops words a, b, pushes a op b (DIV and MOD truncate, as OCaml's) |
 | NEG | | pops a, pushes -a |
 | AND OR XOR | | bitwise, on words |
@@ -156,10 +160,10 @@ IO's device 0 is the console: operation 0 exits with the status a,
 1 writes the byte a to the output, 2 reads a byte from the input (-1
 at its end).
 
-Device 1 is the memory, for the collector (`Mem`): operation 0 gives
-hp, 1 hl, 2 limit, 3 the memory's size; 4 sets hp to a, 5 sets hl to
-a; 6 gives the kernel's entry, a word the machine keeps for the
-kernel, and 7 sets it to a (`Command`).
+Device 1 is the memory (`Mem`): operation 2 gives limit, 3 the
+memory's size; 6 gives the kernel's entry, a word the machine keeps
+for the kernel, and 7 sets it to a (`Command`); 0, 1, 4 and 5 are
+none.
 
 Device 2 is the disk (micro-machine's `-d`), of sectors of 1024
 bytes: operation 0 reads the sector a to the memory at b, 1 writes

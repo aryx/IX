@@ -1,12 +1,12 @@
 (* The machine's memory, word by word and byte by byte, and its heap's
- * registers: the one module through which u-IX reads and writes memory
+ * words: the one module through which u-IX reads and writes memory
  * without the types' help. Only the kernel's modules use it: the
  * collector (Heap), the loader (Load), later the drivers.
  *
  * peek, poke, peek_byte, poke_byte, sp, obj, addr and blit are
  * primitives micro-ml compiles to the machine's loads and stores, its
- * SP and BLIT (Stdlib.mli says what an external is); the
- * heap's registers are read and set by IO's device 1
+ * SP and BLIT (Stdlib.mli says what an external is). The heap's words
+ * are the image's header's, its limit IO's device 1
  * (micro/docs/machine.md). Each of those functions takes one argument,
  * so that the collector can call them without allocating (Heap.mli).
  *
@@ -46,13 +46,16 @@ external blit : int -> int -> int -> unit = "blit"
 (* The memory's size in bytes. *)
 val size : unit -> int
 
-(* The heap's registers: the machine allocates at hp, up to hl; limit
- * is the end of the range the heap may use, and the stack's bottom. *)
+(* The heap's words, in the image's header: micro-ml's code allocates
+ * at hp, up to hl, and past hl calls the collector, a closure of the
+ * bytes wanted (micro/docs/machine.md). limit, the machine's, is the
+ * end of the range the heap may use, and the stack's bottom. *)
 val hp : unit -> int
 val hl : unit -> int
 val limit : unit -> int
 val set_hp : int -> unit
 val set_hl : int -> unit
+val set_collector : (int -> unit) -> unit
 
 (* The kernel's entry: a word the machine keeps for the kernel, the
  * address where the boot left what the modules it loads must reach,

@@ -14,11 +14,7 @@ type t = {
   mutable pc : int;
   mutable sp : int;
   mutable fp : int;
-  mutable hp : int;
-  mutable hl : int;
   limit : int;
-  hook : int;
-  mutable in_hook : bool;
   ops : Opcode.t array;
   trace : bool;
   mutable disk : bytes;  (* its sectors, empty when none *)
@@ -57,11 +53,6 @@ let set (m : t) (a : int) (w : int) : unit =
   if a < 0 || a + 4 > Bytes.length m.mem then fail m "bad address";
   Word.store m.mem a w
 
-(* The word of the int n, n kept to 30 bits. *)
-let of_int (n : int) : int = Word.word ((n lsl 1) lor 1)
-
-let to_int (w : int) : int = w asr 1
-
 (* A comparison's result: the word 1 or 0. *)
 let of_bool (b : bool) : int = if b then 1 else 0
 
@@ -74,50 +65,6 @@ let pop (m : t) : int =
   let w = get m m.sp in
   m.sp <- m.sp + 4;
   w
-
-let pop_int (m : t) : int = to_int (pop m)
-
-(*****************************************************************************)
-(* Blocks *)
-(*****************************************************************************)
-
-let header (size : int) (tag : int) : int = (size lsl 10) lor tag
-
-(* f, the closure at the address a, called with the int n as micro-ml
- * calls, and run to its return; its result dropped. The return address
- * 1 is no instruction's: RET to it ends the run. f must not raise: the
- * machine knows no handlers. *)
-let callback (m : t) (step : t -> unit) (a : int) (n : int) : unit =
-  let pc = m.pc in
-  push m (of_int n);
-  push m (get m a);
-  push m 1;
-  push m m.fp;
-  m.fp <- m.sp;
-  m.pc <- get m (get m a);
-  while m.pc <> 1 do step m done;
-  m.sp <- m.sp + 4;
-  m.pc <- pc
-
-(* A block of size fields after its header, at hp. When it does not fit
- * under hl, the collector's refill (the image's hook) is called with
- * the words wanted; it collects or moves hp and hl to a free range. The
- * values the block will hold are still on the stack then, so the
- * collector sees them. The collector itself must not allocate. *)
-let alloc (m : t) (step : t -> unit) (size : int) (tag : int) : int =
-  let words = size + 1 in
-  if m.in_hook then fail m "the collector allocated";
-  if m.hp + (4 * words) > m.hl && m.hook <> 0 then begin
-    m.in_hook <- true;
-    callback m step m.hook words;
-    m.in_hook <- false
-  end;
-  if m.hp + (4 * words) > m.hl then
-    fail m ("out of memory, for " ^ string_of_int words ^ " words");
-  let b = m.hp in
-  m.hp <- m.hp + (4 * words);
-  set m b (header size tag);
-  b + 4
 
 (*****************************************************************************)
 (* The devices *)
@@ -157,16 +104,8 @@ let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
       m.put (Char.chr (a land 0xff));
       0
   | 0, 2 -> m.get ()
-  | 1, 0 -> m.hp
-  | 1, 1 -> m.hl
   | 1, 2 -> m.limit
   | 1, 3 -> Bytes.length m.mem
-  | 1, 4 ->
-      m.hp <- a;
-      0
-  | 1, 5 ->
-      m.hl <- a;
-      0
   | 1, 6 -> m.entry
   | 1, 7 ->
       m.entry <- a;
@@ -210,7 +149,7 @@ let call (m : t) : unit =
   m.fp <- m.sp;
   m.pc <- a
 
-let rec step (m : t) : unit =
+let step (m : t) : unit =
   let pc = m.pc in
   let w = get m pc in
   if w < 0 || w >= Array.length m.ops then fail m "bad opcode";
@@ -221,7 +160,7 @@ let rec step (m : t) : unit =
       (string_of_int pc ^ " " ^ Opcode.name op ^ " " ^ string_of_int x ^ "\n");
   m.pc <- pc + 8;
   match op with
-  | Opcode.Halt -> raise (Stop (pop_int m))
+  | Opcode.Halt -> raise (Stop (pop m))
   | Opcode.Const -> push m x
   | Opcode.Local -> push m (get m (m.fp - (4 * (x + 1))))
   | Opcode.Setlocal -> set m (m.fp - (4 * (x + 1))) (pop m)
@@ -262,29 +201,6 @@ let rec step (m : t) : unit =
       let i = pop m in
       let s = pop m in
       Bytes.set m.mem (s + i + x) (Char.chr (c land 0xff))
-  | Opcode.Alloc ->
-      let n = x lsr 8 in
-      let b = alloc m step n (x land 0xff) in
-      for i = n - 1 downto 0 do set m (b + (4 * i)) (pop m) done;
-      push m b
-  | Opcode.Make ->
-      let n = to_int (get m (m.sp + 4)) in
-      if n < 0 then fail m "a block of negative size";
-      let b = alloc m step n x in
-      let v = pop m in
-      ignore (pop m);
-      for i = 0 to n - 1 do set m (b + (4 * i)) v done;
-      push m b
-  | Opcode.Makestr ->
-      let n = to_int (get m m.sp) in
-      if n < 0 then fail m "a string of negative length";
-      let b = alloc m step (1 + ((n + 3) / 4)) 252 in
-      ignore (pop m);
-      set m b (of_int n);
-      for k = b + 4 to b + 3 + (4 * ((n + 3) / 4)) do
-        Bytes.set m.mem k '\000'
-      done;
-      push m b
   | Opcode.Add -> arith m ( + )
   | Opcode.Sub -> arith m ( - )
   | Opcode.Mul -> arith m ( * )
@@ -356,23 +272,21 @@ let create (megs : int) (image : string) (trace : bool) : t =
   Bytes.blit_string image 0 mem 0 (String.length image);
   let get0 a = Word.load mem a in
   let limit = size - (size / 4) in
-  { mem; pc = get0 4; sp = size; fp = size; hp = get0 0;
-    hl = limit; limit; hook = get0 8; in_hook = false; trace;
+  { mem; pc = get0 4; sp = size; fp = size; limit; trace;
     ops = Array.of_list (List.map fst Opcode.all); disk = Bytes.make 0 '\000';
     put = (fun _ -> ()); get = (fun () -> -1); say = (fun _ -> ());
     written = (fun _ -> ()); show = (fun _ -> ()); wait = (fun _ -> End);
     event = End; entry = 0; width = 1024; height = 768;
     screen = 0 }
 
-(* A state: the 6 registers and the screen's (its size, its address),
+(* A state: the 4 registers and the screen's (its size, its address),
  * then the memory. *)
-let registers : int = 9
+let registers : int = 7
 
 let state (m : t) : string =
   let r = Bytes.make (4 * registers) '\000' in
   List.iteri (fun i w -> Word.store r (4 * i) w)
-    [ m.pc; m.sp; m.fp; m.hp; m.hl; m.entry; m.width; m.height;
-      m.screen ];
+    [ m.pc; m.sp; m.fp; m.entry; m.width; m.height; m.screen ];
   Bytes.to_string r ^ Bytes.to_string m.mem
 
 let resume (s : string) (trace : bool) : t =
@@ -382,9 +296,8 @@ let resume (s : string) (trace : bool) : t =
   let reg i = Word.load r (4 * i) in
   let m = create ((String.length s - n) / (1024 * 1024)) "" trace in
   Bytes.blit_string s n m.mem 0 (String.length s - n);
-  { m with pc = reg 0; sp = reg 1; fp = reg 2; hp = reg 3; hl = reg 4;
-    entry = reg 5; width = reg 6; height = reg 7; screen = reg 8;
-    hook = Word.load m.mem 8 }
+  { m with pc = reg 0; sp = reg 1; fp = reg 2; entry = reg 3;
+    width = reg 4; height = reg 5; screen = reg 6 }
 
 let shown (m : t) : string =
   if m.screen = 0 then ""

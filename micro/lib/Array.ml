@@ -3,8 +3,12 @@
  *)
 
 (* An array is a block of tag 0, its elements its fields. *)
-external make_ : int -> 'a -> 'a array = "make"
 external set_ : 'a array -> int -> 'a -> unit = "setidx"
+
+let make_ (n : int) (x : 'a) : 'a array =
+  let a = alloc_ (4 * (n + 1)) (n lsl 10) in
+  for i = 0 to n - 1 do set_ a i x done;
+  a
 
 let length (a : 'a array) : int = size_ a
 

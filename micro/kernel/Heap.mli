@@ -1,7 +1,7 @@
 (* The collector: Cheney's copying collector, written in u-ML over Mem,
- * with no C under it. The machine allocates by itself, a bump of hp up
- * to hl (micro/docs/machine.md); when a block does not fit, it calls
- * refill() below, the image's hook, which collects.
+ * with no C under it. micro-ml's code allocates by itself, a bump of hp
+ * up to hl (micro/docs/machine.md); when a block does not fit, it calls
+ * refill() below, which init() made the collector, and which collects.
  *
  * A value is a word. An int has its bit 0 set (n is 2n+1); any other
  * word is the address of a block's first field, its header one word
@@ -44,7 +44,9 @@
  * were pushed, values or words outside the heap, so the roots are
  * exact, which a collector that moves blocks needs.
  *
- * The collector must not allocate: the machine stops if it does. In
+ * The collector must not allocate: refill() stops the machine when it
+ * is called again before it returns, which an allocation of the
+ * collector's would do once past hl. In
  * u-ML that rules out what allocates without saying so: a local ref,
  * a tuple, and a call with two arguments, f a b being (f a) b, the
  * closure of f a made on the way. So its functions take one argument,
@@ -57,8 +59,8 @@
 (* The tag from which a block holds no values. *)
 val no_scan : int
 
-(* refill words: called by the machine when a block of words words, its
- * header included, does not fit under hl. Collects; when the block
+(* refill bytes: called by micro-ml's code when a block of these bytes,
+ * its header included, does not fit under hl. Collects; when the block
  * still does not fit, the machine stops, out of memory. *)
 val refill : int -> unit
 

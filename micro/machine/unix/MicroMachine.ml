@@ -6,10 +6,11 @@
  * micro-ml -S's). The text: a line is a label "name:", an instruction
  * "OPCODE [operand]" or a word ".word x", where an operand or x is a
  * number, a label, or $n, the int n (the word 2n+1); "#" starts a
- * comment. The header's seven words are added: the image's size, where
- * pc starts (the label main, else just after the header), then the
- * labels hook, globals and globals_end, 0 for those not there, then the
- * words of the handlers' chain and of the exception raised, 0.
+ * comment. The header's ten words are added (micro/docs/machine.md):
+ * the image's size, where pc starts (the label main, else just after
+ * the header), 0 for the collector, the labels globals and globals_end
+ * (0 for those not there), 0 for the handlers' chain and the exception
+ * raised, hp, the image's end, hl, 0, and the label allocate.
  *)
 
 let help : string =
@@ -56,7 +57,7 @@ let assemble (lines : string list) : int list =
     | ".word" :: _ -> 4
     | _ -> 8
   in
-  let at = ref 28 in
+  let at = ref 40 in
   List.iter
     (fun line ->
       let ws = words_of line in
@@ -94,8 +95,9 @@ let assemble (lines : string list) : int list =
   let label (l : string) (default : int) : int =
     try Hashtbl.find labels l with Not_found -> default
   in
-  !at :: label "main" 28 :: label "hook" 0 :: label "globals" 0
-  :: label "globals_end" 0 :: 0 :: 0 :: code
+  !at :: label "main" 40 :: 0 :: label "globals" 0
+  :: label "globals_end" 0 :: 0 :: 0 :: !at :: 0 :: label "allocate" 0
+  :: code
 
 (*****************************************************************************)
 (* main *)

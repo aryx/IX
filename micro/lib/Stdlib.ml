@@ -54,11 +54,19 @@ external tag_ : 'a -> int = "tag"
 external size_ : 'a -> int = "size"
 external field_ : 'a -> int -> 'b = "getidx"
 external byte_ : string -> int -> int = "getbyte"
-external make_string_ : int -> string = "makestr"
+external alloc_ : int -> int -> 'a = "alloc"
+external set_field_ : 'a -> int -> 'b -> unit = "setidx"
 external set_byte_ : string -> int -> int -> unit = "setbyte"
 external fill_bytes_ : string -> int -> int -> int -> unit = "fill"
 external io_ : int -> int -> int -> int -> int = "io"
 external magic_ : 'a -> 'b = "identity"
+
+let make_string_ (n : int) : string =
+  let w = (n + 3) lsr 2 in
+  let s = alloc_ (4 * (w + 2)) (((w + 1) lsl 10) lor 252) in
+  set_field_ s 0 n;
+  fill_bytes_ s 0 (4 * w) 0;
+  s
 
 let ( / ) (a : int) (b : int) : int =
   if b == 0 then raise Division_by_zero else div_ a b
@@ -187,6 +195,10 @@ let read_line () : string =
   fill_ (make_string_ n) (n - 1) cs
 
 let exit (n : int) : 'a = magic_ (io_ 0 0 n 0)
+
+let out_of_memory_ (_ : int) : unit =
+  print_string "out of memory\n";
+  exit 3
 
 let uncaught_ (e : exn) : unit =
   print_string ("uncaught exception " ^ field_ e 0 ^ "\n");

@@ -6,6 +6,8 @@ main:
   DUP
   FIELD 0        # its code
   CALL
+  CONST 1
+  ASR            # HALT takes a word
   HALT
 
 loop:

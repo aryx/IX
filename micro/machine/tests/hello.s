@@ -19,5 +19,5 @@ main:
   CONST 0
   IO
   POP 1
-  CONST $0
+  CONST 0
   HALT

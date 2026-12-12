@@ -14,7 +14,7 @@ main:
   DUP
   FIELD 0        # its code
   CALL
-  CONST $1       # not reached
+  CONST 1        # not reached
   HALT
 handler:
   GLOBAL 24
@@ -34,10 +34,10 @@ handler:
   CONST 0
   IO
   POP 1
-  CONST $2
+  CONST 2
   HALT
 wrong:
-  CONST $4
+  CONST 4
   HALT
 
 deep:

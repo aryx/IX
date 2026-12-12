@@ -212,6 +212,43 @@ RISC5, is decided after it, option 1 being its first half.
    `in_hook` go; the image's header loses its hook. The collector's
    rule that it never allocates stays, checked by a test rather than
    by the machine.
+   Done (2026-12-12). ALLOC, MAKE and MAKESTR are gone, and with them
+   hp, hl, the hook, `callback` and `in_hook`; HALT takes a word, so no
+   instruction knows ints. hp and hl are the header's words 7 and 8,
+   the collector a closure in word 2, and word 9 the address of
+   allocate, code the image holds once (`Compile.allocate`): called
+   with a block's bytes, it moves hp past them, calling the collector
+   first past hl, and returns the old hp, where micro-ml's code stores
+   the header and the fields from their slots (`Compile.alloc`). The
+   image's code sets hl to the machine's limit and the collector to
+   `Stdlib.out_of_memory_` at its start; Heap's init makes it
+   `Heap.refill`, an ordinary function, which stops the machine when
+   the block still does not fit, or when called again before it
+   returns: the collector's rule, checked in u-ML. Array.make and the
+   strings are u-ML over a primitive alloc of a block's bytes and
+   header (`Stdlib.alloc_`).
+
+   The step showed that the measures until now left out the collector:
+   the machine ran it by `callback`, outside `-count`'s loop. garbage.ml
+   ran 283 M instructions at step 5, not the 39.5 M counted. Step 5
+   counted again with every instruction (a machine changed for it):
+
+   | | step 5, all | step 6 | |
+   |---|---:|---:|---:|
+   | Machine.ml, Compile.ml | 414, 1125 | 327, 1203 | -9 lines |
+   | the corpus | 314.6 M | 371.3 M | +18% |
+   | the boot | 1,055.8 M | 1,994.7 M | +89% |
+   | the speed session | 1,274.2 M | 2,644.5 M | +108% |
+   | self.sh's run | 4,608 M | 9,001 M | +95% |
+   | micro-ml's image | 384,976 bytes | 634,696 | +65% |
+
+   An allocation of n fields was one instruction and is 26 + 3n now:
+   the call of allocate and its 16, the header's store, each field's
+   DUP, LOCAL and SETFIELD, the slide. Inlined, as compilers for real
+   machines inline the bump and call out only past hl, it would be some
+   8 fewer and the image larger (the first try, all inline, made it
+   986 KB). The machine is 327 lines from 460, past its -120; micro-ml
+   has taken 316 lines, past the 250, short of the 375 of the rule.
 7. **The instruction's word.** Optional: an opcode and its operand in
    one word (8 bits and 24), as real instruction sets encode, instead
    of two words; the text form unchanged.

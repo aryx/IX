@@ -372,9 +372,72 @@ let comparison (p : string) : (Opcode.t * int) list =
   | "isint" -> [ (Opcode.Const, 1); (Opcode.And, 0) ]
   | _ -> []
 
-(* The instructions of a primitive, its arguments pushed, the first
- * deepest, each untagged; the result left on the stack. *)
-let prim (st : state) (p : string) : unit =
+(* Four more words of the header (assemble, finish): the collector, a
+ * closure of an int (the bytes wanted), set by the kernel's Heap; hp,
+ * where the next block goes, and hl, the end of the range it goes in;
+ * the address of allocate's code. *)
+let collector_word : int = 8
+let hp_word : int = 28
+let hl_word : int = 32
+let allocate_word : int = 36
+
+(* The code that allocates, one for the image, called with the bytes of
+ * a block (an int, so that the collector sees no other word): hp
+ * moved past them, the block's header's address returned. When they
+ * pass hl, the collector is called first, which makes room or stops
+ * the machine. The values the block will hold are on the stack, so the
+ * collector sees them. *)
+let allocate (st : state) : unit =
+  let ok = new_label st in
+  let hp_plus_bytes () : unit =
+    emit st Opcode.Global hp_word;
+    emit st Opcode.Local clo_slot;
+    emit st Opcode.Const 1;
+    emit st Opcode.Asr 0;
+    emit st Opcode.Add 0
+  in
+  (* called by CALL, not as a closure: the bytes are fp + 8 *)
+  label st "allocate";
+  hp_plus_bytes ();
+  emit st Opcode.Global hl_word;
+  emit st Opcode.Gt 0;
+  emit_lab st Opcode.Jumpz ok;
+  emit st Opcode.Local clo_slot;
+  emit st Opcode.Global collector_word;
+  call st;
+  emit st Opcode.Pop 1;
+  label st ok;
+  emit st Opcode.Global hp_word;
+  hp_plus_bytes ();
+  emit st Opcode.Setglobal hp_word;
+  emit st Opcode.Ret 1
+
+(* A call of allocate, the int pushed by bytes. *)
+let bump (st : state) (bytes : unit -> unit) : unit =
+  bytes ();
+  emit st Opcode.Global allocate_word;
+  emit st Opcode.Call 0
+
+(* A block of the n values in the slots from d, the first its field 0;
+ * the block left in slot d. *)
+let alloc (st : state) (d : int) (n : int) (tag : int) : unit =
+  bump st (fun () -> emit_int st Opcode.Const (4 * (n + 1)));
+  emit st Opcode.Dup 0;
+  emit st Opcode.Const (header n tag);
+  emit st Opcode.Setfield 0;
+  for i = 0 to n - 1 do
+    emit st Opcode.Dup 0;
+    emit st Opcode.Local (d + i);
+    emit st Opcode.Setfield (i + 1)
+  done;
+  emit st Opcode.Const 4;
+  emit st Opcode.Add 0;
+  if n > 0 then emit st Opcode.Setlocal d;
+  if n > 1 then emit st Opcode.Pop (n - 1)
+
+(* The instructions of a primitive, its arguments pushed from the slot
+ * d, the first deepest, each untagged; the result left on the stack. *)
+let prim (st : state) (d : int) (p : string) : unit =
   let i (op : Opcode.t) : unit = emit st op 0 in
   let or1 (op : Opcode.t) : unit =
     i op;
@@ -416,7 +479,7 @@ let prim (st : state) (p : string) : unit =
     | "setfield0" ->
         emit st Opcode.Setfield 0;
         emit st Opcode.Const unit_word
-    | "makeref" -> emit st Opcode.Alloc 256
+    | "makeref" -> alloc st d 1 0
     | "getidx" -> i Opcode.Getidx
     | "setidx" ->
         i Opcode.Setidx;
@@ -431,8 +494,17 @@ let prim (st : state) (p : string) : unit =
     | "fill" ->
         emit st Opcode.Fill 4;
         emit st Opcode.Const unit_word
-    | "make" -> emit st Opcode.Make 0
-    | "makestr" -> i Opcode.Makestr
+    (* alloc bytes header: a block, its fields not set (Stdlib.mli) *)
+    | "alloc" ->
+        bump st (fun () -> emit st Opcode.Local d);
+        i Opcode.Dup;
+        emit st Opcode.Local (d + 1);
+        untag st Opcode.Asr;
+        emit st Opcode.Setfield 0;
+        emit st Opcode.Const 4;
+        i Opcode.Add;
+        emit st Opcode.Setlocal d;
+        emit st Opcode.Pop 1
     | "tag" ->
         header_tag st;
         tag st
@@ -520,7 +592,8 @@ let rec expr (st : state) (env : env) (e : Tree.expr) (tail : bool) : unit =
   | Tree.Let (true, bs, body) -> let_rec st env bs body tail
   | Tree.Match (e, cs, ln) ->
       expr st env e false;
-      cases st (push env) env.depth cs tail (fun () -> match_failure st ln)
+      cases st (push env) env.depth cs tail (fun () ->
+          match_failure st (env.depth + 1) ln)
   | Tree.Try (e, cs, _) ->
       let handler = new_label st and fin = new_label st in
       let d = env.depth in
@@ -551,7 +624,7 @@ let rec expr (st : state) (env : env) (e : Tree.expr) (tail : bool) : unit =
       expr st env b tail
   | Tree.Tuple es ->
       push_all st env es;
-      emit st Opcode.Alloc (List.length es * 256)
+      alloc st env.depth (List.length es) 0
   | Tree.Record fs ->
       let size = (field_of st (fst (List.hd fs))).fsize in
       let sorted =
@@ -562,7 +635,7 @@ let rec expr (st : state) (env : env) (e : Tree.expr) (tail : bool) : unit =
       in
       if List.length fs <> size then error st "a record with fields missing";
       push_all st env (List.map snd sorted);
-      emit st Opcode.Alloc (size * 256)
+      alloc st env.depth size 0
   | Tree.With (r, fs) ->
       let size = (field_of st (fst (List.hd fs))).fsize in
       let t = env.depth in
@@ -575,7 +648,7 @@ let rec expr (st : state) (env : env) (e : Tree.expr) (tail : bool) : unit =
             emit st Opcode.Local t;
             emit st Opcode.Field i
       done;
-      emit st Opcode.Alloc (size * 256);
+      alloc st (t + 1) size 0;
       emit st Opcode.Setlocal t
   | Tree.Field (r, f) ->
       expr st env r false;
@@ -647,12 +720,12 @@ and construct (st : state) (env : env) (c : string) (es : Tree.expr list)
     else begin
       emit_lab st Opcode.Const ci.cexn;
       push_all st (push env) es;
-      emit st Opcode.Alloc ((ci.carity + 1) * 256)
+      alloc st env.depth (ci.carity + 1) 0
     end
   else if ci.carity = 0 then emit_int st Opcode.Const ci.ctag
   else begin
     push_all st env es;
-    emit st Opcode.Alloc ((ci.carity * 256) + ci.ctag)
+    alloc st env.depth ci.carity ci.ctag
   end
 
 and apply (st : state) (env : env) (f : Tree.expr) (args : Tree.expr list)
@@ -664,12 +737,12 @@ and apply (st : state) (env : env) (f : Tree.expr) (args : Tree.expr list)
       let later = List.filteri (fun i _ -> i >= n) args in
       if later = [] then begin
         push_prim st env p now;
-        prim st p
+        prim st env.depth p
       end
       else begin
         push_all st env (List.rev later);
         push_prim st (pushn env (List.length later)) p now;
-        prim st p;
+        prim st (env.depth + List.length later) p;
         calls st env.depth (List.length later) tail
       end
   | _ ->
@@ -804,7 +877,7 @@ and closure (st : state) (env : env) (self : string) (f : Tree.expr)
       let env = pushn env (i + 1) in
       if List.mem y later then emit st Opcode.Const unit_word else var st env y)
     fvs;
-  emit st Opcode.Alloc (((List.length fvs + 1) * 256) + 247);
+  alloc st env.depth (List.length fvs + 1) 247;
   List.concat
     (List.mapi
        (fun i y -> if List.mem y later then [ (i + 1, y) ] else []) fvs)
@@ -876,13 +949,14 @@ and cases (st : state) (env : env) (s : int) (cs : Tree.case list) (tail : bool)
   failure ();
   label st fin
 
-and match_failure (st : state) (ln : int) : unit =
+(* Match_failure raised, d the stack's depth. *)
+and match_failure (st : state) (d : int) (ln : int) : unit =
   emit_lab st Opcode.Const (constr st "Stdlib.Match_failure").cexn;
   emit_lab st Opcode.Const (string_block st st.file);
   emit_int st Opcode.Const ln;
   emit_int st Opcode.Const 0;
-  emit st Opcode.Alloc 768;
-  emit st Opcode.Alloc 512;
+  alloc st (d + 1) 3 0;
+  alloc st d 2 0;
   raise_ st
 
 (*****************************************************************************)
@@ -932,9 +1006,6 @@ let static_fun (st : state) (x : string) (f : Tree.expr) : unit =
       let slot = List.assoc (st.modname ^ "." ^ x) st.values in
       (match slot with
        | Gslot l ->
-           (* The collector's entry, that the machine calls. *)
-           if st.modname ^ "." ^ x = "Heap.refill" then
-             st.globals <- Label "hook" :: st.globals;
            st.globals <- Word (Lab clo) :: Label l :: st.globals
        | Gprim _ -> ());
       lambda st "" [] a body code
@@ -986,16 +1057,24 @@ let compile_module (st : state) (file : string) (modname : string)
  * is right above it. *)
 let finish (st : state) : item list =
   let uncaught = new_label st in
-  emit_int st Opcode.Const 0;
+  emit st Opcode.Const 0;
   emit st Opcode.Halt 0;
   label st uncaught;
   emit st Opcode.Global exn_word;
   emit_lab st Opcode.Global (global_slot st "Stdlib.uncaught_");
   call st;
-  emit_int st Opcode.Const 2;
+  emit st Opcode.Const 2;
   emit st Opcode.Halt 0;
+  allocate st;
   let code = List.rev st.code in
   st.code <- [ Label "main" ];
+  (* hl is the machine's limit, and the collector, until the kernel's,
+   * says the memory is out *)
+  List.iter (fun x -> emit st Opcode.Const x) [ 1; 2; 0; 0 ];
+  emit st Opcode.Io 0;
+  emit st Opcode.Setglobal hl_word;
+  emit_lab st Opcode.Global (global_slot st "Stdlib.out_of_memory_");
+  emit st Opcode.Setglobal collector_word;
   push_trap st uncaught;
   emit st Opcode.Sp 0;
   emit st Opcode.Setfp 0;
@@ -1065,20 +1144,19 @@ let write (addrs : (string, int) Hashtbl.t) (b : Buffer.t) (items : item list)
       | Word o -> operand o)
     items
 
-(* The image's bytes: its header (its size, where it starts, the
- * collector's hook or 0, where its globals start and end, then the
- * words trap_word and exn_word), then its items, their labels replaced
- * by their addresses. *)
+(* The image's bytes: its header (micro/docs/machine.md: its size,
+ * where it starts, collector_word, where its globals start and end,
+ * trap_word, exn_word, hp_word, the image's end, hl_word, set by
+ * finish's code, and allocate_word), then its items, their labels
+ * replaced by their addresses. *)
 let assemble (items : item list) : string =
   let addrs = Hashtbl.create 1024 in
-  let size = place_labels addrs 28 items in
+  let size = place_labels addrs 40 items in
   let b = Buffer.create size in
-  add_word b size;
-  List.iter
-    (fun l -> add_word b (try Hashtbl.find addrs l with Not_found -> 0))
-    [ "main"; "hook"; "globals"; "globals_end" ];
-  add_word b 0;
-  add_word b 0;
+  let label (l : string) : int = try Hashtbl.find addrs l with Not_found -> 0 in
+  List.iter (add_word b)
+    [ size; label "main"; 0; label "globals"; label "globals_end"; 0; 0;
+      size; 0; label "allocate" ];
   write addrs b items;
   Buffer.contents b
 

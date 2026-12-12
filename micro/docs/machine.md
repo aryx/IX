@@ -46,13 +46,14 @@ a label (`name:`), an instruction (`CONST 7`, `JUMP loop`) or a word
 ALLOC, MAKE and MAKESTR allocate a block at hp, which moves up. When
 the block does not fit under hl, the machine calls the hook, a
 function of u-ML (`Heap.refill`, `micro/kernel/`), with the words
-wanted, its header included. It calls it as CALL does, the values the
-block will hold still on the stack, and runs it to its RET; the hook
-collects, or moves hp and hl to a free range, and the machine
-allocates there. If the block still does not fit, or if there is no
-hook, the machine stops: out of memory. While the hook runs, no
-handler of the program's catches what it raises, and if it allocates
-the machine stops: the collector must not allocate.
+wanted, its header included. It calls it as micro-ml's code calls a
+closure, the values the block will hold still on the stack, and runs
+it to its RET; the hook collects, or moves hp and hl to a free
+range, and the machine allocates there. If the block still does not
+fit, or if there is no hook, the machine stops: out of memory. While
+the hook runs, no handler of the program's catches what it raises,
+and if it allocates the machine stops: the collector must not
+allocate.
 
 ## Values
 
@@ -78,18 +79,25 @@ exceptions still know blocks.)
 
 ## A frame
 
-A call pushes its argument and its closure, then CALL pushes the
-return address and the caller's fp, and fp is the new top:
+micro-ml's code pushes the argument and the closure, then the
+closure's code address, its field 0 (`DUP; FIELD 0`); CALL pops that
+address, pushes the return address and the caller's fp, and fp is the
+new top. The machine knows only the two words it pushed: the argument
+and the closure are LOCAL -4 and LOCAL -3 to the callee, a free
+variable its closure's FIELD.
 
-    fp + 12   the argument
-    fp + 8    the closure: its field 0 the code's address,
+    fp + 12   the argument (LOCAL -4)
+    fp + 8    the closure (LOCAL -3): its field 0 the code's address,
               then the free variables
     fp + 4    the return address
     fp + 0    the caller's fp
     fp - 4    local 0
     fp - 8    local 1 ...  (pushed and popped as the code goes)
 
-Every function takes one argument; `f a b` is `(f a) b`, two calls.
+Every function takes one argument; `f a b` is `(f a) b`, two calls. A
+tail call reuses the frame: the new argument and closure stored in
+LOCAL -4 and -3, the locals popped, and a JUMPI to the code; fp and the
+return address stay (`Compile.calls`).
 
 ## The instructions
 
@@ -100,11 +108,8 @@ on top.
 |---|---|---|
 | HALT | | stops; s0 (an int) is the exit status |
 | CONST | w | pushes the word w |
-| LOCAL | k | pushes local k |
-| SETLOCAL | k | pops into local k |
-| ARG | | pushes the argument |
-| CLO | | pushes the closure |
-| ENV | k | pushes the closure's field k (1 is the first free variable) |
+| LOCAL | k | pushes the word at fp - 4(k + 1): local k, or for k < 0 the frame's words above fp |
+| SETLOCAL | k | pops into that word |
 | GLOBAL | a | pushes the word at the address a |
 | SETGLOBAL | a | pops into the word at a |
 | POP | n | drops n words |
@@ -128,9 +133,9 @@ on top.
 | JUMP | a | pc := a |
 | JUMPZ | a | pops a word; pc := a if it is 0 |
 | JUMPNZ | a | pops a word; pc := a if it is not 0 |
-| CALL | | pops a closure (above its argument); calls it |
-| TAILCALL | | as CALL, the current frame replaced |
-| RET | | pops the result, removes the frame, its closure and argument, pushes the result |
+| JUMPI | | pops an address a; pc := a |
+| CALL | | pops an address a; pushes pc and fp, fp := sp, pc := a |
+| RET | n | pops the result; sp := fp, pops fp and pc, drops n words (the argument and the closure), pushes the result |
 | PUSHTRAP | a | pushes a handler: a, fp, trap; trap := sp |
 | POPTRAP | | pops the result, removes the handler, pushes the result |
 | RAISE | | pops an exception; goes to the innermost handler with it pushed |

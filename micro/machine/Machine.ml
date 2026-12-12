@@ -210,11 +210,11 @@ let compare_words (m : t) (f : int -> int -> bool) : unit =
   push m (of_bool (f a b))
 
 let call (m : t) : unit =
-  let clo = get m m.sp in
+  let a = pop m in
   push m m.pc;
   push m m.fp;
   m.fp <- m.sp;
-  m.pc <- get m clo
+  m.pc <- a
 
 let raise_ (m : t) (e : int) : unit =
   if m.trap = 0 then begin
@@ -242,9 +242,6 @@ let rec step (m : t) : unit =
   | Opcode.Const -> push m x
   | Opcode.Local -> push m (get m (m.fp - (4 * (x + 1))))
   | Opcode.Setlocal -> set m (m.fp - (4 * (x + 1))) (pop m)
-  | Opcode.Arg -> push m (get m (m.fp + 12))
-  | Opcode.Clo -> push m (get m (m.fp + 8))
-  | Opcode.Env -> push m (get m (get m (m.fp + 8) + (4 * x)))
   | Opcode.Global -> push m (get m x)
   | Opcode.Setglobal -> set m x (pop m)
   | Opcode.Pop -> m.sp <- m.sp + (4 * x)
@@ -330,20 +327,14 @@ let rec step (m : t) : unit =
   | Opcode.Jump -> m.pc <- x
   | Opcode.Jumpz -> if pop m = 0 then m.pc <- x
   | Opcode.Jumpnz -> if pop m <> 0 then m.pc <- x
+  | Opcode.Jumpi -> m.pc <- pop m
   | Opcode.Call -> call m
-  | Opcode.Tailcall ->
-      let clo = pop m in
-      let arg = pop m in
-      set m (m.fp + 12) arg;
-      set m (m.fp + 8) clo;
-      m.sp <- m.fp;
-      m.pc <- get m clo
   | Opcode.Ret ->
       let r = pop m in
       m.sp <- m.fp;
       m.fp <- pop m;
       m.pc <- pop m;
-      m.sp <- m.sp + 8;
+      m.sp <- m.sp + (4 * x);
       push m r
   | Opcode.Pushtrap ->
       push m x;

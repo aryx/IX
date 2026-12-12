@@ -5,6 +5,8 @@ main:
   PUSHTRAP handler
   CONST $0
   CONST deep_clo
+  DUP
+  FIELD 0        # its code
   CALL
   POPTRAP
   CONST $1
@@ -35,8 +37,10 @@ wrong:
 deep:
   CONST $0
   CONST deeper_clo
+  DUP
+  FIELD 0
   CALL
-  RET
+  RET 2
 deeper:
   CONST boom
   RAISE

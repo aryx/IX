@@ -74,6 +74,18 @@ let new_label (st : state) : string =
 
 let unit_word : int = 1
 
+(* A frame's words above fp, as LOCAL's slots (machine.md): the
+ * argument and the closure, which the caller pushed. *)
+let arg_slot : int = -4
+let clo_slot : int = -3
+
+(* The call of the closure on top, its argument under it: CALL jumps
+ * to the closure's code, its field 0. *)
+let call (st : state) : unit =
+  emit st Opcode.Dup 0;
+  emit st Opcode.Field 0;
+  emit st Opcode.Call 0
+
 (* A block's tag, the word under it masked: blocks are laid out as
  * machine.md says, and the machine itself knows nothing of them. *)
 let header_tag (st : state) : unit =
@@ -211,8 +223,8 @@ let rec test (st : state) (p : Tree.pat) (a : access) (fail : string) : unit =
       emit_lab st Opcode.Const (string_block st s);
       load st a;
       emit_lab st Opcode.Global (global_slot st "Stdlib.=");
-      emit st Opcode.Call 0;
-      emit st Opcode.Call 0;
+      call st;
+      call st;
       emit st Opcode.Const 1;
       emit st Opcode.Asr 0;
       emit_lab st Opcode.Jumpz fail
@@ -587,9 +599,11 @@ and slide (st : state) (d : int) (n : int) : unit =
 and var (st : state) (env : env) (x : string) : unit =
   match find_var x env.vars with
   | Some (Vlocal k) -> emit st Opcode.Local k
-  | Some Varg -> emit st Opcode.Arg 0
-  | Some (Venv i) -> emit st Opcode.Env i
-  | Some Vself -> emit st Opcode.Clo 0
+  | Some Varg -> emit st Opcode.Local arg_slot
+  | Some (Venv i) ->
+      emit st Opcode.Local clo_slot;
+      emit st Opcode.Field i
+  | Some Vself -> emit st Opcode.Local clo_slot
   | None -> (
       match lookup st st.values x "value" with
       | Gslot l -> emit_lab st Opcode.Global l
@@ -624,15 +638,14 @@ and apply (st : state) (env : env) (f : Tree.expr) (args : Tree.expr list)
       end
       else begin
         push_all st env (List.rev later);
-        let env = pushn env (List.length later) in
-        push_prim st env p now;
+        push_prim st (pushn env (List.length later)) p now;
         prim st p;
-        calls st (List.length later) tail
+        calls st env.depth (List.length later) tail
       end
   | _ ->
       push_all st env (List.rev args);
       expr st (pushn env (List.length args)) f false;
-      calls st (List.length args) tail
+      calls st env.depth (List.length args) tail
 
 (* A primitive's arguments pushed, each made the word it wants. *)
 and push_prim (st : state) (env : env) (p : string) (es : Tree.expr list)
@@ -718,9 +731,21 @@ and cond (st : state) (env : env) (c : Tree.expr) (on : bool) (l : string)
       emit st Opcode.Asr 0;
       jump ()
 
-and calls (st : state) (n : int) (tail : bool) : unit =
+(* n calls, the last a tail call if tail: the callee takes the frame,
+ * its argument and closure in their slots, the d words of the
+ * caller's locals dropped, and the code jumped to; fp and the return
+ * address stay. *)
+and calls (st : state) (d : int) (n : int) (tail : bool) : unit =
   for i = 1 to n do
-    emit st (if tail && i = n then Opcode.Tailcall else Opcode.Call) 0
+    if tail && i = n then begin
+      emit st Opcode.Setlocal clo_slot;
+      emit st Opcode.Setlocal arg_slot;
+      if d > 0 then emit st Opcode.Pop d;
+      emit st Opcode.Local clo_slot;
+      emit st Opcode.Field 0;
+      emit st Opcode.Jumpi 0
+    end
+    else call st
   done
 
 and strip (e : Tree.expr) : Tree.expr =
@@ -764,7 +789,7 @@ and lambda (st : state) (self : string) (fvs : string list) (x : string)
     @ (if self = "" then [] else [ (self, Vself) ])
   in
   expr st { vars; depth = 0 } body true;
-  emit st Opcode.Ret 0;
+  emit st Opcode.Ret 2;
   st.funs <- st.code @ st.funs;
   st.code <- saved
 
@@ -934,7 +959,7 @@ let finish (st : state) : item list =
 let link (st : state) : item list * string * string * string =
   let init = new_label st and gl = new_label st and gl_end = new_label st in
   emit_int st Opcode.Const 0;
-  emit st Opcode.Ret 0;
+  emit st Opcode.Ret 2;
   let clo = block st 247 [ Lab init ] in
   let items =
     (Label init :: List.rev st.code) @ List.rev st.funs @ List.rev st.data

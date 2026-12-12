@@ -147,6 +147,33 @@ RISC5, is decided after it, option 1 being its first half.
    closure and the argument in the frame itself (ARG, CLO, ENV become
    LOCAL and FIELD), and TAILCALL becomes the frame's words moved then
    a jump. RET pops to the return address.
+   Done (2026-12-12). ARG, CLO, ENV and TAILCALL are gone, JUMPI (pop
+   an address, jump there) is new. CALL pops a code address, pushes
+   the return address and fp, and jumps: micro-ml calls a closure by
+   `DUP; FIELD 0; CALL` (`Compile.call`). The callee reads its argument
+   and closure as LOCAL -4 and -3, a free variable as LOCAL -3, FIELD
+   k. A tail call stores the new argument and closure in those slots,
+   pops the caller's locals (micro-ml knows how many: the env's depth),
+   and jumps by `LOCAL -3; FIELD 0; JUMPI`. RET 2 drops the argument
+   and the closure; the hook's callback still makes a frame itself
+   (step 6). The measures:
+
+   | | step 3 | step 4 | |
+   |---|---:|---:|---:|
+   | Machine.ml, Compile.ml | 449, 1051 | 440, 1076 | +16 lines |
+   | the corpus | 58.2 M | 70.7 M | +21% |
+   | the boot | 743.7 M | 942.4 M | +27% |
+   | the speed session | 728.0 M | 996.6 M | +37% |
+   | self.sh's run | 1,969 M | 2,529 M | +28% |
+   | micro-ml's image | 279,256 bytes | 368,184 | +32% |
+
+   The dearest step yet: each call is three instructions where it was
+   one, a free variable two, a tail call six. From the baseline, the
+   boot is 1.76 times, the session 1.63. A mitigation for later, in the
+   compiler: a call of a known function (a toplevel's, a let rec's)
+   to its code's label, without the FIELD 0, as compilers for real
+   machines do. micro-ml has taken 189 of its 250 lines, the machine
+   30 of its -120 back.
 5. **Exceptions.** The innermost handler's address in a global word
    (`trap`, as the machine's register is now); PUSHTRAP and POPTRAP
    compiled as pushes and stores; RAISE as the handler's sp and fp

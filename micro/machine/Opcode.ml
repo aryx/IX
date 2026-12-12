@@ -5,18 +5,18 @@
  *)
 
 type t =
-  | Halt | Const | Local | Setlocal | Arg | Clo | Env | Global | Setglobal
+  | Halt | Const | Local | Setlocal | Global | Setglobal
   | Pop | Dup | Field | Setfield | Getidx | Setidx | Getbyte | Setbyte
   | Alloc | Make | Makestr
   | Add | Sub | Mul | Div | Mod | Neg | And | Or | Xor | Lsl | Lsr | Asr
   | Eq | Ne | Lt | Le | Gt | Ge
-  | Jump | Jumpz | Jumpnz | Call | Tailcall | Ret
+  | Jump | Jumpz | Jumpnz | Jumpi | Call | Ret
   | Pushtrap | Poptrap | Raise | Io | Sp | Blit | Fill
 
 (* In the order of the type: an opcode's number is its rank here. *)
 let all : (t * string) list =
   [ (Halt, "HALT"); (Const, "CONST"); (Local, "LOCAL");
-    (Setlocal, "SETLOCAL"); (Arg, "ARG"); (Clo, "CLO"); (Env, "ENV");
+    (Setlocal, "SETLOCAL");
     (Global, "GLOBAL"); (Setglobal, "SETGLOBAL"); (Pop, "POP");
     (Dup, "DUP"); (Field, "FIELD"); (Setfield, "SETFIELD");
     (Getidx, "GETIDX"); (Setidx, "SETIDX"); (Getbyte, "GETBYTE");
@@ -26,7 +26,7 @@ let all : (t * string) list =
     (Neg, "NEG"); (And, "AND"); (Or, "OR"); (Xor, "XOR"); (Lsl, "LSL");
     (Lsr, "LSR"); (Asr, "ASR"); (Eq, "EQ"); (Ne, "NE"); (Lt, "LT");
     (Le, "LE"); (Gt, "GT"); (Ge, "GE"); (Jump, "JUMP"); (Jumpz, "JUMPZ");
-    (Jumpnz, "JUMPNZ"); (Call, "CALL"); (Tailcall, "TAILCALL"); (Ret, "RET");
+    (Jumpnz, "JUMPNZ"); (Jumpi, "JUMPI"); (Call, "CALL"); (Ret, "RET");
     (Pushtrap, "PUSHTRAP"); (Poptrap, "POPTRAP"); (Raise, "RAISE");
     (Io, "IO"); (Sp, "SP"); (Blit, "BLIT"); (Fill, "FILL") ]
 

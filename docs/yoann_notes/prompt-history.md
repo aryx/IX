@@ -85398,3 +85398,19 @@ Claude reported the machine tests and fixpoint passing, added a step 3 plan entr
 Claude reported that `make test` was still running in the worktree with no failures so far.
 Claude said it would commit step 3 once the test run passes.
 Yoann's reply, "make test should finish in 2min," points at that wait, so the focus is the pending commit.
+
+------------------------------------------------------------------------
+
+## 2026-12-12 14:32
+
+**Yoann:**
+
+> make test should finish in 2min
+
+**Claude (summary):**
+
+Claude committed step 3 as ae6a327c1 after `make test` and `make check-uix` both passed.
+Claude proposed step 4 next, where `CALL` jumps to an address and each frame holds the closure and argument.
+Claude planned to turn `ARG`, `CLO` and `ENV` into `LOCAL` and `FIELD` reads of that frame.
+Claude warned that step 4 changes frame layout, so it is riskier than steps 2 and 3.
+Claude had not started step 4 in that reply and was waiting for the user's go-ahead.

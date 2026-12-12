@@ -13,7 +13,7 @@
  * - a toplevel function is a static closure in the image; any other
  *   toplevel value is a slot that the module's code fills;
  * - a call pushes the arguments, the last first, then the function,
- *   then one CALL an argument; TAILCALL in tail position;
+ *   then one CALL an argument; in tail position, a jump;
  * - a match keeps the value in a slot and tries the cases in order,
  *   each pattern tests then loads its names; none: Match_failure;
  * - a primitive (an external) is its instructions, inline.

@@ -114,7 +114,8 @@ that.
    from 384,744 bytes to 336,296, each match having been a raise of its
    own.
 8. **One function that compiles a file** (about -10), in place of the
-   same few lines in `Self`, `Load` and `MicroML`.
+   same few lines in `Self`, `Load` and `MicroML`. It waits for part D:
+   without interfaces these lines are a single expression.
 
 ## Part B: three restrictions of the language
 
@@ -142,13 +143,14 @@ that.
 
 ## Part C: the generated code
 
-10. **No known calls** (about -35). `callee`'s labels, `Vself`'s code,
-    the table `known` and the `code` argument of `calls` make a call of
-    a known function jump to its label instead of reading the closure.
-    They were measured at 1 to 2% of the instructions
-    (`done/plan_classic_machine.md`, after step 6). The speed is
-    measured again before the commit, since ENTER and LEAVE came after
-    that measure; past 3%, they stay.
+10. **No known calls.** `callee`'s labels, the table `known` and the
+    `code` argument of `calls` made a call of a known function jump to
+    its label instead of reading the closure.
+    Done (2026-12-12): `Compile.ml` from 1,120 lines to 1,075 (-45).
+    It costs 0.4% more instructions at the boot and 0.3% in the session,
+    far under the 3% allowed. A primitive given more arguments than it
+    takes is no longer a case of its own in `apply`: it is called as any
+    function.
 
 `micro-ml -S` (about 30 lines) stays: no test uses it, but it is how one
 reads the code micro-ml makes, and steps 2, 3 and 10 will want it.

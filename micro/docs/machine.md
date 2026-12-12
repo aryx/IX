@@ -115,10 +115,7 @@ Every function takes one argument; `f a b` is `(f a) b`, two calls. A
 tail call takes the caller's place: the new argument and closure
 stored in LOCAL -4 and -3, LEAVE, then a jump to the closure's code,
 the closure under the return address (`SP; LOAD 4; LOAD 0; JUMPI`);
-the callee's ENTER makes its frame there (`Compile.calls`). A known function, the function
-itself or a toplevel one of the module (`Compile.callee`), is called
-at its code's label: `CONST code; CALL`, or `JUMP code` for a tail
-call.
+the callee's ENTER makes its frame there (`Compile.calls`).
 
 ## The instructions
 

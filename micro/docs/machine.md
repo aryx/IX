@@ -83,20 +83,20 @@ its results kept to 31 bits, and a comparison gives the word 1 or 0:
 micro-ml tags and untags around them (an int's a + b is A + (B - 1),
 `Compile.untag`), as a compiler for a real machine does. An index
 is a word too, and a byte: micro-ml adds a string's length word (s.[i]
-is GETBYTE 4). The machine knows no header either: a block's tag is
-its FIELD -1 and 255, its size that word's LSR 10, and an int is a
+is LOADB 4). The machine knows no header either: a block's tag is
+its LOAD -4 and 255, its size that word's LSR 10, and an int is a
 word whose AND 1 is 1. Mem's functions are the same loads and stores
-on addresses (Mem.peek a is FIELD 0 of a, Mem.poke_byte a b SETBYTE 0
+on addresses (Mem.peek a is LOAD 0 of a, Mem.poke_byte a b STOREB 0
 of 0, a and b), Mem.obj and Mem.addr only an untag and a tag.
 
 ## A frame
 
 micro-ml's code pushes the argument and the closure, then the
-closure's code address, its field 0 (`DUP; FIELD 0`); CALL pops that
+closure's code address, its field 0 (`DUP; LOAD 0`); CALL pops that
 address, pushes the return address and the caller's fp, and fp is the
 new top. The machine knows only the two words it pushed: the argument
 and the closure are LOCAL -4 and LOCAL -3 to the callee, a free
-variable its closure's FIELD.
+variable a LOAD from its closure.
 
     fp + 12   the argument (LOCAL -4)
     fp + 8    the closure (LOCAL -3): its field 0 the code's address,
@@ -129,12 +129,12 @@ on top.
 | SETGLOBAL | a | pops into the word at a |
 | POP | n | drops n words |
 | DUP | | pushes s0 again |
-| FIELD | k | pops a block, pushes its field k |
-| SETFIELD | k | pops a block and a value, stores the value in field k |
-| GETIDX | k | pops a block's address b and a word i, pushes the word at b + 4(i + k) (unchecked) |
-| SETIDX | k | pops b, i and a value, stores the value there |
-| GETBYTE | k | pops an address b and a word i, pushes the byte at b + i + k, as a word (unchecked) |
-| SETBYTE | k | pops b, i and a word, stores its low byte at b + i + k |
+| LOAD | k | pops an address a, pushes the word at a + k (k in bytes: a block's field i is LOAD 4i) |
+| STORE | k | pops a and a word, stores the word at a + k |
+| LOADX | k | pops an address b and a word i, pushes the word at b + 4i + k (unchecked), as x86's scaled index |
+| STOREX | k | pops b, i and a word, stores the word there |
+| LOADB | k | pops an address b and a word i, pushes the byte at b + i + k, as a word (unchecked) |
+| STOREB | k | pops b, i and a word, stores its low byte at b + i + k |
 | FILL | k | pops b, i, n and a word: the n bytes from b + i + k become its low byte (unchecked; `Bytes.fill`) |
 | ADD SUB MUL DIV MOD | | pops words a, b, pushes a op b (DIV and MOD truncate, as OCaml's) |
 | NEG | | pops a, pushes -a |

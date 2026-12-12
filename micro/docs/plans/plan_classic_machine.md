@@ -294,6 +294,13 @@ RISC5, is decided after it, option 1 being its first half.
    cheaper. The machine is 346 lines (+19), micro-ml 1,270 (+383 from
    the baseline): past the 375, and the author raised the budget
    ("commit, raise budget").
+
+   Then (2026-12-12) the memory instructions renamed as a real
+   machine's loads and stores: FIELD k is LOAD 4k, an offset in bytes
+   as RISC5's LDW has, SETFIELD STORE; GETIDX and SETIDX are LOADX and
+   STOREX, a base + 4 index + offset as x86 addresses; GETBYTE and
+   SETBYTE LOADB and STOREB. The same instructions run; Compile.field
+   and setfield keep micro-ml's words.
 8. **Decision: registers?** With the numbers of steps 1 to 7, the
    author decides whether to go on to option 2 (RISC5's registers as
    an expression stack) or to stop at a stack processor. Its own plan

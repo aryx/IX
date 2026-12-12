@@ -186,23 +186,24 @@ let step (m : t) : unit =
   | Opcode.Setglobal -> set m x (pop m)
   | Opcode.Pop -> m.sp <- m.sp + (4 * x)
   | Opcode.Dup -> push m (get m m.sp)
-  | Opcode.Field -> push m (get m (pop m + (4 * x)))
-  | Opcode.Setfield ->
+  | Opcode.Load -> push m (get m (pop m + x))
+  | Opcode.Store ->
       let v = pop m in
       let b = pop m in
-      set m (b + (4 * x)) v
-  (* The address of a word or a byte: a base, an index and x, all
-   * words (machine.md). *)
-  | Opcode.Getidx ->
+      set m (b + x) v
+  (* The address of a word or a byte: a base, an index, scaled by 4 for
+   * a word, and the offset x, in bytes, as an x86's base + 4 index +
+   * offset (machine.md). *)
+  | Opcode.Loadx ->
       let i = pop m in
       let b = pop m in
-      push m (get m (b + (4 * (i + x))))
-  | Opcode.Setidx ->
+      push m (get m (b + (4 * i) + x))
+  | Opcode.Storex ->
       let v = pop m in
       let i = pop m in
       let b = pop m in
-      set m (b + (4 * (i + x))) v
-  | Opcode.Getbyte ->
+      set m (b + (4 * i) + x) v
+  | Opcode.Loadb ->
       let i = pop m in
       let s = pop m in
       push m (Char.code (Bytes.get m.mem (s + i + x)))
@@ -215,7 +216,7 @@ let step (m : t) : unit =
         Bytes.set m.mem k (Char.chr (c land 0xff))
       done (* tiny-ml's Bytes has no fill *)
   | Opcode.Ext -> fail m "an EXT after an EXT"
-  | Opcode.Setbyte ->
+  | Opcode.Storeb ->
       let c = pop m in
       let i = pop m in
       let s = pop m in

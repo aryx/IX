@@ -12,13 +12,13 @@ main:
   CONST $0
   CONST deep_clo
   DUP
-  FIELD 0        # its code
+  LOAD 0        # its code
   CALL
   CONST 1        # not reached
   HALT
 handler:
   GLOBAL 24
-  FIELD 0
+  LOAD 0
   CONST boom_id
   EQ
   JUMPZ wrong
@@ -44,7 +44,7 @@ deep:
   CONST $0
   CONST deeper_clo
   DUP
-  FIELD 0
+  LOAD 0
   CALL
   RET 2
 deeper:

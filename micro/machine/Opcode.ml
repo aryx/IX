@@ -6,7 +6,7 @@
 
 type t =
   | Halt | Const | Local | Setlocal | Global | Setglobal
-  | Pop | Dup | Field | Setfield | Getidx | Setidx | Getbyte | Setbyte
+  | Pop | Dup | Load | Store | Loadx | Storex | Loadb | Storeb
   | Add | Sub | Mul | Div | Mod | Neg | And | Or | Xor | Lsl | Lsr | Asr
   | Eq | Ne | Lt | Le | Gt | Ge
   | Jump | Jumpz | Jumpnz | Jumpi | Call | Ret
@@ -17,9 +17,9 @@ let all : (t * string) list =
   [ (Halt, "HALT"); (Const, "CONST"); (Local, "LOCAL");
     (Setlocal, "SETLOCAL");
     (Global, "GLOBAL"); (Setglobal, "SETGLOBAL"); (Pop, "POP");
-    (Dup, "DUP"); (Field, "FIELD"); (Setfield, "SETFIELD");
-    (Getidx, "GETIDX"); (Setidx, "SETIDX"); (Getbyte, "GETBYTE");
-    (Setbyte, "SETBYTE");
+    (Dup, "DUP"); (Load, "LOAD"); (Store, "STORE");
+    (Loadx, "LOADX"); (Storex, "STOREX"); (Loadb, "LOADB");
+    (Storeb, "STOREB");
     (Add, "ADD"); (Sub, "SUB"); (Mul, "MUL"); (Div, "DIV"); (Mod, "MOD");
     (Neg, "NEG"); (And, "AND"); (Or, "OR"); (Xor, "XOR"); (Lsl, "LSL");
     (Lsr, "LSR"); (Asr, "ASR"); (Eq, "EQ"); (Ne, "NE"); (Lt, "LT");

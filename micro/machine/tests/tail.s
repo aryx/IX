@@ -4,7 +4,7 @@ main:
   CONST $1000000
   CONST loop_clo
   DUP
-  FIELD 0        # its code
+  LOAD 0        # its code
   CALL
   CONST 1
   ASR            # HALT takes a word
@@ -25,7 +25,7 @@ again:
   SETLOCAL -3    # a tail call: the frame's argument and closure replaced
   SETLOCAL -4
   LOCAL -3
-  FIELD 0
+  LOAD 0
   JUMPI
 
   .word 1271

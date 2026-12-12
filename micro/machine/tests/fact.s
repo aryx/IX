@@ -6,7 +6,7 @@ main:
   CONST $5
   CONST fact_clo
   DUP
-  FIELD 0        # its code
+  LOAD 0        # its code
   CALL
   CONST 1
   ASR            # HALT takes a word
@@ -28,7 +28,7 @@ rec:
   SUB            # the int n - 1
   LOCAL -3       # the closure
   DUP
-  FIELD 0
+  LOAD 0
   CALL
   CONST 1
   ASR            # fact (n - 1), untagged

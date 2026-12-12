@@ -62,6 +62,10 @@ let error (st : state) (msg : string) : 'a = raise (Error (st.file, msg))
 let emit (st : state) (op : Opcode.t) (x : int) : unit =
   st.code <- Ins (op, Num x) :: st.code
 
+(* A block's word k, its byte offset 4k (k = -1, its header). *)
+let field (st : state) (k : int) : unit = emit st Opcode.Load (4 * k)
+let setfield (st : state) (k : int) : unit = emit st Opcode.Store (4 * k)
+
 let emit_int (st : state) (op : Opcode.t) (n : int) : unit =
   st.code <- Ins (op, Int n) :: st.code
 
@@ -85,7 +89,7 @@ let clo_slot : int = -3
  * to the closure's code, its field 0. *)
 let call (st : state) : unit =
   emit st Opcode.Dup 0;
-  emit st Opcode.Field 0;
+  field st 0;
   emit st Opcode.Call 0
 
 (* Two words of the image's header (assemble): sp at the innermost
@@ -117,7 +121,7 @@ let raise_ (st : state) : unit =
 (* A block's tag, the word under it masked: blocks are laid out as
  * machine.md says, and the machine itself knows nothing of them. *)
 let header_tag (st : state) : unit =
-  emit st Opcode.Field (-1);
+  field st (-1);
   emit st Opcode.Const 0xff;
   emit st Opcode.And 0
 
@@ -233,7 +237,7 @@ type access = { aslot : int; apath : int list }
 
 let load (st : state) (a : access) : unit =
   emit st Opcode.Local a.aslot;
-  List.iter (fun i -> emit st Opcode.Field i) a.apath
+  List.iter (fun i -> field st i) a.apath
 
 let sub (a : access) (i : int) : access = { a with apath = a.apath @ [ i ] }
 
@@ -260,7 +264,7 @@ let rec test (st : state) (p : Tree.pat) (a : access) (fail : string) : unit =
       let ci = constr st c in
       if ci.cexn <> "" then begin
         load st a;
-        emit st Opcode.Field 0;
+        field st 0;
         emit_lab st Opcode.Const ci.cexn;
         emit st Opcode.Eq 0;
         emit_lab st Opcode.Jumpz fail;
@@ -426,11 +430,11 @@ let alloc (st : state) (d : int) (n : int) (tag : int) : unit =
   bump st (fun () -> emit_int st Opcode.Const (4 * (n + 1)));
   emit st Opcode.Dup 0;
   emit st Opcode.Const (header n tag);
-  emit st Opcode.Setfield 0;
+  setfield st 0;
   for i = 0 to n - 1 do
     emit st Opcode.Dup 0;
     emit st Opcode.Local (d + i);
-    emit st Opcode.Setfield (i + 1)
+    setfield st (i + 1)
   done;
   emit st Opcode.Const 4;
   emit st Opcode.Add 0;
@@ -477,21 +481,21 @@ let prim (st : state) (d : int) (p : string) : unit =
         emit st Opcode.Const 4;
         i Opcode.Add
     | "identity" -> ()
-    | "field0" -> emit st Opcode.Field 0
+    | "field0" -> field st 0
     | "setfield0" ->
-        emit st Opcode.Setfield 0;
+        setfield st 0;
         emit st Opcode.Const unit_word
     | "makeref" -> alloc st d 1 0
-    | "getidx" -> i Opcode.Getidx
+    | "getidx" -> i Opcode.Loadx
     | "setidx" ->
-        i Opcode.Setidx;
+        i Opcode.Storex;
         emit st Opcode.Const unit_word
     (* A string's bytes are after its length's word. *)
     | "getbyte" ->
-        emit st Opcode.Getbyte 4;
+        emit st Opcode.Loadb 4;
         tag st
     | "setbyte" ->
-        emit st Opcode.Setbyte 4;
+        emit st Opcode.Storeb 4;
         emit st Opcode.Const unit_word
     | "fill" ->
         emit st Opcode.Fill 4;
@@ -502,7 +506,7 @@ let prim (st : state) (d : int) (p : string) : unit =
         i Opcode.Dup;
         emit st Opcode.Local (d + 1);
         untag st Opcode.Asr;
-        emit st Opcode.Setfield 0;
+        setfield st 0;
         emit st Opcode.Const 4;
         i Opcode.Add;
         emit st Opcode.Setlocal d;
@@ -511,7 +515,7 @@ let prim (st : state) (d : int) (p : string) : unit =
         header_tag st;
         tag st
     | "size" ->
-        emit st Opcode.Field (-1);
+        field st (-1);
         emit st Opcode.Const 10;
         i Opcode.Lsr;
         tag st
@@ -522,16 +526,16 @@ let prim (st : state) (d : int) (p : string) : unit =
         i Opcode.Io;
         tag st
     | "peek" ->
-        emit st Opcode.Field 0;
+        field st 0;
         tag st
     | "poke" ->
-        emit st Opcode.Setfield 0;
+        setfield st 0;
         emit st Opcode.Const unit_word
     | "peekb" ->
-        emit st Opcode.Getbyte 0;
+        emit st Opcode.Loadb 0;
         tag st
     | "pokeb" ->
-        emit st Opcode.Setbyte 0;
+        emit st Opcode.Storeb 0;
         emit st Opcode.Const unit_word
     | "sp" ->
         emit st Opcode.Pop 1;
@@ -648,17 +652,17 @@ let rec expr (st : state) (env : env) (e : Tree.expr) (tail : bool) : unit =
         | (_, e) :: _ -> expr st env e false
         | [] ->
             emit st Opcode.Local t;
-            emit st Opcode.Field i
+            field st i
       done;
       alloc st (t + 1) size 0;
       emit st Opcode.Setlocal t
   | Tree.Field (r, f) ->
       expr st env r false;
-      emit st Opcode.Field (field_of st f).findex
+      field st (field_of st f).findex
   | Tree.Setfield (r, f, v) ->
       expr st env r false;
       expr st (push env) v false;
-      emit st Opcode.Setfield (field_of st f).findex;
+      setfield st (field_of st f).findex;
       emit st Opcode.Const unit_word
   | Tree.While (c, body) ->
       let loop = new_label st and fin = new_label st in
@@ -707,7 +711,7 @@ and var (st : state) (env : env) (x : string) : unit =
   | Some Varg -> emit st Opcode.Local arg_slot
   | Some (Venv i) ->
       emit st Opcode.Local clo_slot;
-      emit st Opcode.Field i
+      field st i
   | Some (Vself _) -> emit st Opcode.Local clo_slot
   | None -> (
       match lookup st st.values x "value" with
@@ -852,7 +856,7 @@ and calls (st : state) (d : int) (n : int) (tail : bool)
       | Some l -> emit_lab st Opcode.Jump l
       | None ->
           emit st Opcode.Local clo_slot;
-          emit st Opcode.Field 0;
+          field st 0;
           emit st Opcode.Jumpi 0
     end
     else
@@ -945,7 +949,7 @@ and let_rec (st : state) (env : env) (bs : (string * Tree.expr) list)
         (fun (k, y) ->
           emit st Opcode.Local (d + i);
           var st (push env) y;
-          emit st Opcode.Setfield k)
+          setfield st k)
         fields)
     patches;
   expr st env body tail;

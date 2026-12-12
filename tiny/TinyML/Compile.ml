@@ -665,6 +665,12 @@ and bind env (r : Tree.rec_flag) bs =
       | Tree.PAnnot (Tree.PVar x, _), Tree.Var (y, _) when erased_name env y ->
           [ x, Loc (Erased, None) ]
       | Tree.PAnnot (Tree.PAny, _), Tree.Var (y, _) when erased_name env y -> []
+      (* (an annotated parameter, (m : t), the let Parser makes of it
+       * and its %p: the parameter's own slot, no copy in another one,
+       * which Machine.get on t-IX paid at each word) *)
+      | Tree.PAnnot (Tree.PVar x, _), Tree.Var (y, _)
+        when String.length y > 2 && String.sub y 0 2 = "%p" ->
+          [ x, lookup env y ]
       | Tree.PAny, _ -> value env e; emit Machine.Drop; []
       | _ ->
           value env e; let s = slot () in emit (Machine.Set s); irrefutably s p)

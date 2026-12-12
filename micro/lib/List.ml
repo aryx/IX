@@ -87,6 +87,11 @@ let rec assoc (x : 'a) (l : ('a * 'b) list) : 'b =
   | [] -> raise Not_found
   | (k, v) :: rest -> if k = x then v else assoc x rest
 
+let rec assoc_opt (x : 'a) (l : ('a * 'b) list) : 'b option =
+  match l with
+  | [] -> None
+  | (k, v) :: rest -> if k = x then Some v else assoc_opt x rest
+
 let rec mem_assoc (x : 'a) (l : ('a * 'b) list) : bool =
   match l with [] -> false | (k, _) :: rest -> k = x || mem_assoc x rest
 

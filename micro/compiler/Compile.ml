@@ -197,12 +197,23 @@ let sub (a : access) (i : int) : access = { a with apath = a.apath @ [ i ] }
 
 let field_of (st : state) (f : string) : finfo = lookup st st.fields f "field"
 
+(* The parts of the value that p's own patterns match, each with its
+ * field's index: an exception's arguments come after its identity. *)
+let parts (st : state) (p : Tree.pat) : (int * Tree.pat) list =
+  match p with
+  | Tree.Pconstr (c, ps) ->
+      let first = if (constr st c).cexn <> "" then 1 else 0 in
+      List.mapi (fun i p -> (first + i, p)) ps
+  | Tree.Ptuple ps -> List.mapi (fun i p -> (i, p)) ps
+  | Tree.Precord fs -> List.map (fun (f, p) -> ((field_of st f).findex, p)) fs
+  | _ -> []
+
 (* The code that goes to fail unless the value at a matches p; it binds
  * nothing (bindings: below). *)
 let rec test (st : state) (p : Tree.pat) (a : access) (fail : string) : unit =
-  match p with
-  | Tree.Pany | Tree.Pvar _ -> ()
-  | Tree.Ptyped (p, _) -> test st p a fail
+  (match p with
+  | Tree.Pany | Tree.Pvar _ | Tree.Ptuple _ | Tree.Precord _ | Tree.Ptyped _ ->
+      ()
   | Tree.Pint n -> compare_to st a n fail
   | Tree.Pchar n -> compare_to st a n fail
   | Tree.Pstring s ->
@@ -213,15 +224,14 @@ let rec test (st : state) (p : Tree.pat) (a : access) (fail : string) : unit =
       call st;
       emits st [ (Opcode.Const, 1); (Opcode.Asr, 0) ];
       emit_lab st Opcode.Jumpz fail
-  | Tree.Pconstr (c, ps) ->
+  | Tree.Pconstr (c, _) ->
       let ci = constr st c in
       if ci.cexn <> "" then begin
         load st a;
         field st 0;
         emit_lab st Opcode.Const ci.cexn;
         emit st Opcode.Eq 0;
-        emit_lab st Opcode.Jumpz fail;
-        test_args st ps a 1 fail
+        emit_lab st Opcode.Jumpz fail
       end
       else if ci.carity = 0 then compare_to st a ci.ctag fail
       else begin
@@ -232,29 +242,22 @@ let rec test (st : state) (p : Tree.pat) (a : access) (fail : string) : unit =
         emits st header_tag;
         emit st Opcode.Const ci.ctag;
         emit st Opcode.Eq 0;
-        emit_lab st Opcode.Jumpz fail;
-        test_args st ps a 0 fail
+        emit_lab st Opcode.Jumpz fail
       end
-  | Tree.Ptuple ps -> List.iteri (fun i p -> test st p (sub a i) fail) ps
-  | Tree.Precord fs ->
-      List.iter (fun (f, p) -> test st p (sub a (field_of st f).findex) fail) fs
   | Tree.Por (p1, p2) ->
       let alt = new_label st and ok = new_label st in
       test st p1 a alt;
       emit_lab st Opcode.Jump ok;
       label st alt;
       test st p2 a fail;
-      label st ok
+      label st ok);
+  List.iter (fun (i, p) -> test st p (sub a i) fail) (parts st p)
 
 and compare_to (st : state) (a : access) (n : int) (fail : string) : unit =
   load st a;
   emit_int st Opcode.Const n;
   emit st Opcode.Eq 0;
   emit_lab st Opcode.Jumpz fail
-
-and test_args (st : state) (ps : Tree.pat list) (a : access)
-    (first : int) (fail : string) : unit =
-  List.iteri (fun i p -> test st p (sub a (first + i)) fail) ps
 
 and global_slot (st : state) (name : string) : string =
   match lookup st st.values name "value" with
@@ -266,20 +269,9 @@ let rec bindings (st : state) (p : Tree.pat) (a : access)
     : (string * access) list =
   match p with
   | Tree.Pvar x -> [ (x, a) ]
-  | Tree.Ptyped (p, _) -> bindings st p a
-  | Tree.Pconstr (c, ps) ->
-      let ci = constr st c in
-      let first = if ci.cexn <> "" then 1 else 0 in
+  | _ ->
       List.concat
-        (List.mapi
-           (fun i p -> bindings st p (sub a (first + i))) ps)
-  | Tree.Ptuple ps ->
-      List.concat (List.mapi (fun i p -> bindings st p (sub a i)) ps)
-  | Tree.Precord fs ->
-      List.concat
-        (List.map
-           (fun (f, p) -> bindings st p (sub a (field_of st f).findex)) fs)
-  | Tree.Por _ | Tree.Pany | Tree.Pint _ | Tree.Pchar _ | Tree.Pstring _ -> []
+        (List.map (fun (i, p) -> bindings st p (sub a i)) (parts st p))
 
 (*****************************************************************************)
 (* The primitives *)
@@ -458,17 +450,12 @@ let rec arity (t : Tree.ty) : int =
 (* Expressions *)
 (*****************************************************************************)
 
-let rec find (x : string) (vars : (string * var) list) : var option =
-  match vars with
-  | [] -> None
-  | (y, v) :: rest -> if x = y then Some v else find x rest
-
 (* The local x, None for a global. A name of a function around this one
  * is captured the first time it is met: the closure's next field. So
  * the closure's fields are known once its code is compiled, without a
  * pass for the free variables (as Lua's compiler does). *)
 let find_var (x : string) (env : env) : var option =
-  match find x (env.vars @ !(env.captured)) with
+  match List.assoc_opt x (env.vars @ !(env.captured)) with
   | None when List.mem x env.outer ->
       let v = Venv (List.length !(env.captured) + 1) in
       env.captured := !(env.captured) @ [ (x, v) ];
@@ -502,7 +489,7 @@ let rec expr (st : state) (env : env) (e : Tree.expr) (tail : bool) : unit =
   | Tree.Constr (c, es) -> construct st env c es
   | Tree.Apply (f, args) -> apply st env f args tail
   | Tree.Fun _ -> ignore (closure st env "" e [])
-  | Tree.Annot (e, _) -> expr st env e tail
+  | Tree.Annot (e, _) -> expr st env e tail  (* none: Types removed them *)
   | Tree.Let (false, bs, body) ->
       let d = env.depth in
       push_all st env (List.map snd bs);
@@ -515,7 +502,9 @@ let rec expr (st : state) (env : env) (e : Tree.expr) (tail : bool) : unit =
   | Tree.Match (e, cs, ln) ->
       expr st env e false;
       cases st (push env) env.depth cs tail (fun () ->
-          match_failure st (env.depth + 1) ln)
+          let raise_it = Tree.Var "Stdlib.match_failure_" in
+          let where = [ Tree.String st.file; Tree.Int ln ] in
+          expr st (push env) (Tree.Apply (raise_it, where)) false)
   | Tree.Try (e, cs, _) ->
       let handler = new_label st and fin = new_label st in
       let d = env.depth in
@@ -700,7 +689,6 @@ and push_prim (st : state) (env : env) (p : string) (es : Tree.expr list)
 and simple (st : state) (env : env) (e : Tree.expr) : bool =
   match e with
   | Tree.Int _ | Tree.Char _ -> true
-  | Tree.Annot (e, _) -> simple st env e
   | Tree.Field (e, _) -> simple st env e
   | Tree.Var x -> (
       match find_var x env with
@@ -720,7 +708,7 @@ and cond (st : state) (env : env) (c : Tree.expr) (on : bool) (l : string)
   let jump () : unit =
     emit_lab st (if on then Opcode.Jumpnz else Opcode.Jumpz) l
   in
-  match strip c with
+  match c with
   | Tree.Constr (b, []) when b = "true" || b = "false" ->
       if (b = "true") = on then emit_lab st Opcode.Jump l
   | Tree.If (a, b, e) ->
@@ -793,16 +781,13 @@ and callee (st : state) (env : env) (f : Tree.expr)
               else (None, None)))
   | _ -> (None, None)
 
-and strip (e : Tree.expr) : Tree.expr =
-  match e with Tree.Annot (e, _) -> strip e | _ -> e
-
 (* A closure of f (a Fun) pushed; self, its own name, if it is
  * recursive. Its free variables named in later are not defined yet: a
  * placeholder for each, and their fields returned, to be set. *)
 and closure (st : state) (env : env) (self : string) (f : Tree.expr)
     (later : string list) : (int * string) list =
   let x, body =
-    match strip f with
+    match f with
     | Tree.Fun (x, _, b) -> (x, b)
     | _ -> error st "let rec of a value"
   in
@@ -888,16 +873,6 @@ and cases (st : state) (env : env) (s : int) (cs : Tree.case list) (tail : bool)
   failure ();
   label st fin
 
-(* Match_failure raised, d the stack's depth. *)
-and match_failure (st : state) (d : int) (ln : int) : unit =
-  emit_lab st Opcode.Const (constr st "Stdlib.Match_failure").cexn;
-  emit_lab st Opcode.Const (string_block st st.file);
-  emit_int st Opcode.Const ln;
-  emit_int st Opcode.Const 0;
-  alloc st (d + 1) 3 0;
-  alloc st d 2 0;
-  emits st raise_
-
 (*****************************************************************************)
 (* Toplevel *)
 (*****************************************************************************)
@@ -933,12 +908,12 @@ let register_exn (st : state) (c : string) (args : Tree.ty list) : unit =
       { ctag = 0; carity = List.length args; cexn = id; cvalue = value } )
     :: st.constrs
 
-let rec is_fun (e : Tree.expr) : bool =
-  match e with Tree.Fun _ -> true | Tree.Annot (e, _) -> is_fun e | _ -> false
+let is_fun (e : Tree.expr) : bool =
+  match e with Tree.Fun _ -> true | _ -> false
 
 (* A toplevel function: a static closure, its slot holding it. *)
 let static_fun (st : state) (x : string) (f : Tree.expr) : unit =
-  match strip f with
+  match f with
   | Tree.Fun (a, _, body) ->
       let code = new_label st in
       let clo = block st 247 [ Lab code ] in

@@ -61,6 +61,10 @@ external fill_bytes_ : string -> int -> int -> int -> unit = "fill"
 external io_ : int -> int -> int -> int -> int = "io"
 external magic_ : 'a -> 'b = "identity"
 
+(* What the code of a match calls when no case matches. *)
+let match_failure_ (file : string) (line : int) : 'a =
+  raise (Match_failure (file, line, 0))
+
 let make_string_ (n : int) : string =
   let w = (n + 3) lsr 2 in
   let s = alloc_ (4 * (w + 2)) (((w + 1) lsl 10) lor 252) in

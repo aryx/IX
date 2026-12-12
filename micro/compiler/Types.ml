@@ -52,11 +52,6 @@ let fresh (st : state) : ty =
 let rec fresh_n (st : state) (n : int) : ty list =
   if n = 0 then [] else fresh st :: fresh_n st (n - 1)
 
-let rec find (n : string) (l : (string * 'a) list) : 'a option =
-  match l with
-  | [] -> None
-  | (m, x) :: rest -> if m = n then Some x else find n rest
-
 let unzip (l : ('a * 'b) list) : 'a list * 'b list =
   (List.map fst l, List.map snd l)
 
@@ -65,6 +60,21 @@ let rec repr (t : ty) : ty =
   | Tvar v -> ( match v.tlink with Some u -> repr u | None -> t)
   | _ -> t
 
+(* t, each of its variables and parameters replaced by f's type. *)
+let rec map_vars (f : ty -> ty) (t : ty) : ty =
+  match repr t with
+  | Tcon (n, ts) -> Tcon (n, List.map (map_vars f) ts)
+  | t -> f t
+
+(* What make gave for the key k the first time, kept in made. *)
+let once (made : (int * 'a) list ref) (k : int) (make : unit -> 'a) : 'a =
+  match List.assoc_opt k !made with
+  | Some x -> x
+  | None ->
+      let x = make () in
+      made := (k, x) :: !made;
+      x
+
 (* A type for a message; its variables 'a, 'b in the order they come,
  * names shared by the types of one message. *)
 let rec show (names : (int * string) list ref) (t : ty) : string =
@@ -72,12 +82,9 @@ let rec show (names : (int * string) list ref) (t : ty) : string =
     String.concat sep (List.map (show names) ts)
   in
   match repr t with
-  | Tvar v -> (
-      try List.assoc v.tid !names
-      with Not_found ->
-        let a = "'" ^ String.make 1 (Char.chr (97 + List.length !names)) in
-        names := (v.tid, a) :: !names;
-        a)
+  | Tvar v ->
+      once names v.tid (fun () ->
+          "'" ^ String.make 1 (Char.chr (97 + List.length !names)))
   | Tgen i -> "'" ^ string_of_int i
   | Tcon ("->", [ a; b ]) ->
       (match repr a with
@@ -96,42 +103,25 @@ and atom (names : (int * string) list ref) (t : ty) : string =
   | _ -> show names t
 
 (* t, its parameters replaced by args *)
-let rec subst (args : ty list) (t : ty) : ty =
-  match repr t with
-  | Tgen i -> List.nth args i
-  | Tcon (n, ts) -> Tcon (n, List.map (subst args) ts)
-  | t -> t
+let subst (args : ty list) (t : ty) : ty =
+  map_vars (fun t -> match t with Tgen i -> List.nth args i | _ -> t) t
 
 let instantiate (st : state) (t : ty) : ty =
   let vars = ref [] in
-  let rec inst (t : ty) : ty =
-    match repr t with
-    | Tgen i -> (
-        try List.assoc i !vars
-        with Not_found ->
-          let v = fresh st in
-          vars := (i, v) :: !vars;
-          v)
-    | Tcon (n, ts) -> Tcon (n, List.map inst ts)
-    | t -> t
-  in
-  inst t
+  map_vars
+    (fun t ->
+      match t with Tgen i -> once vars i (fun () -> fresh st) | _ -> t)
+    t
 
 (* A toplevel's type: its variables become parameters. *)
 let generalize (t : ty) : ty =
   let vars = ref [] in
-  let rec gen (t : ty) : ty =
-    match repr t with
-    | Tvar v -> (
-        try List.assoc v.tid !vars
-        with Not_found ->
-          let g = Tgen (List.length !vars) in
-          vars := (v.tid, g) :: !vars;
-          g)
-    | Tcon (n, ts) -> Tcon (n, List.map gen ts)
-    | t -> t
-  in
-  gen t
+  map_vars
+    (fun t ->
+      match t with
+      | Tvar v -> once vars v.tid (fun () -> Tgen (List.length !vars))
+      | _ -> t)
+    t
 
 (*****************************************************************************)
 (* Unification *)
@@ -141,7 +131,7 @@ let generalize (t : ty) : ty =
 let expand (st : state) (t : ty) : ty option =
   match t with
   | Tcon (n, args) -> (
-      match find n st.kinds with
+      match List.assoc_opt n st.kinds with
       | Some (Dalias body) -> Some (subst args body)
       | _ -> None)
   | _ -> None
@@ -199,7 +189,7 @@ let module_of (name : string) : string =
   if i < 0 then "" else String.sub name 0 i
 
 let assoc (n : string) (l : (string * 'a) list) : (string * 'a) option =
-  match find n l with Some x -> Some (n, x) | None -> None
+  match List.assoc_opt n l with Some x -> Some (n, x) | None -> None
 
 (* A name as written to its qualified name: itself (a built-in, or
  * qualified), the module's own, Stdlib's; a constructor or a field
@@ -273,9 +263,9 @@ let constr (st : state) (c : string) : string * ty list * ty =
  * declaration, the record's type parameters. *)
 let field (st : state) (t : ty) (f : string) : string * fdecl * ty list =
   match head st t with
-  | Tcon (n, args) when find n st.kinds = Some Drecord -> (
+  | Tcon (n, args) when List.assoc_opt n st.kinds = Some Drecord -> (
       let q = module_of n ^ "." ^ base f in
-      match find q st.fdecls with
+      match List.assoc_opt q st.fdecls with
       | Some d when d.ftype = n -> (q, d, args)
       | _ -> error st ("the type " ^ n ^ " has no field " ^ f))
   | _ ->
@@ -473,7 +463,7 @@ let rec expr (st : state) (env : (string * ty) list) (e : Tree.expr)
       (unit_t, Tree.For (i, a, up, b, body))
   | Tree.Annot (e, ann) ->
       let t = of_tree st ann in
-      (t, Tree.Annot (check st env e t, ann))
+      (t, check st env e t)
 
 (* The name x: a local, or a global qualified. In a phrase, a global
  * whose first parameter is a capability is given it when give, so that
@@ -481,7 +471,7 @@ let rec expr (st : state) (env : (string * ty) list) (e : Tree.expr)
  * Files.list for Files.list env.disk. *)
 and var (st : state) (env : (string * ty) list) (x : string) (give : bool)
     : ty * Tree.expr =
-  match find x env with
+  match List.assoc_opt x env with
   | Some t -> (t, Tree.Var x)
   | None -> (
       let q, t = resolve st st.values x "value" false in
@@ -644,11 +634,13 @@ let values (st : state) : (string * ty) list = st.values
 
 (* t with its variables made rigid: each a type of its own, that
  * unifies with nothing else. *)
-let rec rigid (t : ty) : ty =
-  match repr t with
-  | Tvar v -> Tcon ("'" ^ string_of_int v.tid, [])
-  | Tcon (n, ts) -> Tcon (n, List.map rigid ts)
-  | t -> t
+let rigid (t : ty) : ty =
+  map_vars
+    (fun t ->
+      match t with
+      | Tvar v -> Tcon ("'" ^ string_of_int v.tid, [])
+      | _ -> t)
+    t
 
 (* The value x that the interface says is a t: the module's type must
  * be at least as general (its instance unifies with t, t's variables
@@ -660,7 +652,7 @@ let check_val (st : state) (x : string) (t : Tree.ty) (line : int)
   st.tyvars <- [];
   let want = of_tree st t in
   let q = st.modname ^ "." ^ x in
-  match find q st.values with
+  match List.assoc_opt q st.values with
   | None -> error st (x ^ " is in the interface, not in the module")
   | Some s ->
       let given = instantiate st s in
@@ -695,7 +687,7 @@ let check_interface (st : state) (file : string) (modname : string)
         | Tree.Ival (x, t, line) -> check_val st x t line :: acc
         | Tree.Iext (x, _, _) -> (
             let q = modname ^ "." ^ x in
-            match find q st.values with
+            match List.assoc_opt q st.values with
             | Some t -> (q, t) :: acc
             | None -> error st (x ^ " is in the interface, not in the module"))
         | Tree.Itype ds -> List.iter (hide_type st) ds; acc

@@ -96,17 +96,23 @@ that.
    `while` and `for` are now one rule, `block`.
    Steps 4 and 5 done together (2026-12-12): `Parser.ml` from 665
    lines to 592, `Lexer.ml` from 203 to 217 (-59, for -65 estimated).
-6. **One map over types** (about -25). `subst`, `instantiate`,
-   `generalize` and `rigid` are the same walk with a different action
-   at the leaves. With them, one lookup that returns an option in place
-   of `Types.find`, `Compile.find_var`'s loop and the `try List.assoc`.
-7. **The patterns and the annotations in Compile** (about -38).
-   - One function gives a pattern's parts with their fields' indexes,
-     for both `test` and `bindings` (-20).
+6. **One map over types**, `map_vars`, for `subst`, `instantiate`,
+   `generalize` and `rigid`, and `once` for the variables that each use
+   makes once. `List.assoc_opt`, new in `lib/`, replaces the lookups of
+   Types and Compile.
+7. **The patterns and the annotations in Compile.**
+   - `parts` gives a pattern's parts with their fields' indexes, for
+     both `test` and `bindings`.
    - Types returns the tree without its annotations, which it has
-     checked, so that Compile has no `strip`, `Annot` or `Ptyped` (-10).
-   - `Match_failure` is raised by a function of Stdlib, as `uncaught_`
-     is, its call made as any other (-8).
+     checked, so that `strip` goes.
+   - `Match_failure` is raised by a function of Stdlib,
+     `match_failure_`, its call made as any other.
+   Steps 6 and 7 done together (2026-12-12): `Compile.ml` from 1,173
+   lines to 1,148, `Types.ml` from 708 to 700, `lib/` 14 more (-19,
+   for -63 estimated: OCaml's `fun t -> match t with ...` around each
+   action took back most of what the map saves). micro-ml's image went
+   from 384,744 bytes to 336,296, each match having been a raise of its
+   own.
 8. **One function that compiles a file** (about -10), in place of the
    same few lines in `Self`, `Load` and `MicroML`.
 

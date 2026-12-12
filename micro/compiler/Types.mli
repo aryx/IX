@@ -9,8 +9,9 @@
  * It also rewrites the tree so that Compile needs no types: every
  * global name qualified (map in List is List.map, Some is
  * Stdlib.Some), each field by its record's type (f.contents is
- * Files.contents when f is a Files.t), and = < on ints, chars and
- * bools the machine's instruction instead of compare's call.
+ * Files.contents when f is a Files.t), = < on ints, chars and bools the
+ * machine's instruction instead of compare's call, and the annotations
+ * removed.
  *
  * The errors are Lexer.Error's, at the line of the toplevel
  * definition. *)

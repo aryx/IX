@@ -19,6 +19,7 @@ val exists : ('a -> bool) -> 'a list -> bool
 val for_all : ('a -> bool) -> 'a list -> bool
 val mem : 'a -> 'a list -> bool
 val assoc : 'a -> ('a * 'b) list -> 'b
+val assoc_opt : 'a -> ('a * 'b) list -> 'b option
 val mem_assoc : 'a -> ('a * 'b) list -> bool
 val remove_assoc : 'a -> ('a * 'b) list -> ('a * 'b) list
 val concat : 'a list list -> 'a list

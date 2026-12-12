@@ -132,3 +132,7 @@ val out_of_memory_ : int -> unit
  * (Compile.finish): says the exception no handler caught, by the name
  * in its identity, and exits with the status 2. *)
 val uncaught_ : exn -> unit
+
+(* match_failure_ file line: what the code of a match calls when no case
+ * matches: it raises Match_failure. *)
+val match_failure_ : string -> int -> 'a

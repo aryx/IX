@@ -85430,3 +85430,23 @@ Claude shipped step 4 as commit 3c42dee62, removing `ARG`, `CLO`, `ENV` and `TAI
 Claude measured the cost: boot rose 27%, the session 37%, and micro-ml's image from 279 KB to 368 KB.
 Claude reported `make test` passing (189 jobs, 0 failures) and `make check-uix` passing.
 Claude noted the line budget: micro-ml used 189 of 250 extra lines, and the machine lost 30 of 120.
+
+------------------------------------------------------------------------
+
+## 2026-12-12 15:31
+
+**Yoann:**
+
+> let's move forward and get u-IX machine closer to a regular machine and less like an ml-specific vm like the zinc
+
+**Claude (summary):**
+
+Claude's answer covered the step 5 and step 6 commits, the measurement corrections, and the line budget, but Yoann's reply picks up the two proposed speed fixes. Claude proposed inlining the allocation fast path in micro-ml, which would save about 8 instructions per allocation at the cost of a larger image. It also proposed calling known functions directly at their code address, which would skip the `DUP; FIELD 0` on most calls. Claude had asked whether Yoann wanted either fix first.
+
+------------------------------------------------------------------------
+
+## 2026-12-12 17:15
+
+**Yoann:**
+
+> let's do those two fixes!

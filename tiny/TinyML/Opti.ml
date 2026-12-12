@@ -267,6 +267,14 @@ let index (st : Machine.state) a i slow =
   ins st (M.Alui (M.Shl, lr, lr, 2));
   ins st (M.Alu (M.Add, lr, a, lr))
 
+(* Array.length a, its header's size, as the runtime's wosize (a call of
+ * ml_array_length was 15 instructions of micro-machine's step) *)
+let array_length (st : Machine.state) =
+  let a = st.msp in
+  ins st (M.Load (M.W, a, a, -4));
+  ins st (M.Alui (M.Shr, a, a, 10));
+  Machine.tag_int st a
+
 let array_get (st : Machine.state) =
   let a = st.msp and i = st.msp - 1 in
   let slow = label () and done_ = label () in
@@ -333,6 +341,7 @@ let instruction (st : Machine.state) (i : Machine.ir) =
       get_word st false
   | Machine.CallC ("ml_bytes_unsafe_set_word", 3) when on "index" ->
       set_word st false
+  | Machine.CallC ("ml_array_length", 1) when on "index" -> array_length st
   | Machine.CallC ("ml_array_get", 2) when on "index" -> array_get st
   | Machine.CallC ("ml_array_set", 3) when on "index" -> array_set st
   | _ -> Machine.instruction st i

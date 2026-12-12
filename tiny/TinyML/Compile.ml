@@ -27,20 +27,28 @@ type binding = Loc of loc * known option | Ext of string * int * bool list
 let globals : (string, binding) Hashtbl.t = Hashtbl.create 1024
 
 type fn =
-  { mutable code : Machine.ir list; mutable nslots : int; mutable ntries : int }
+  { mutable code : Machine.ir list; mutable nslots : int; mutable next : int;
+    mutable ntries : int }
 
 (* The function being compiled: its code (emit's), its slots and its
  * handlers so far. One at a time, from start_fun to finish_fun: a
  * closure's own function is queued (dequeue), compiled after, so cur
  * is module state rather than a parameter of every function below *)
-let cur = ref { code = []; nslots = 1; ntries = 0 }
+let cur = ref { code = []; nslots = 1; next = 1; ntries = 0 }
 let emit i = (!cur).code <- i :: (!cur).code
-let slot () : Machine.slot = let s = (!cur).nslots in (!cur).nslots <- s + 1; s
+(* the next slot free, the frame as many as were ever taken at once: a
+ * match's clauses take theirs from the same place (match_cases), as
+ * only one of them runs *)
+let slot () : Machine.slot =
+  let s = (!cur).next in
+  (!cur).next <- s + 1;
+  (!cur).nslots <- max (!cur).nslots (s + 1);
+  s
 
 (* a function's code begun, its frame of that many slots and handlers
  * so far; then made, its label and parameters' count *)
 let start_fun nslots ntries =
-  cur := { code = []; nslots = nslots; ntries = ntries }
+  cur := { code = []; nslots = nslots; next = nslots; ntries = ntries }
 let finish_fun (lab : Machine.sym) nparams =
   Machine.add_text
     (Machine.machine Opti.instruction lab nparams (!cur).nslots
@@ -576,6 +584,10 @@ and match_cases env s cases tl on_fail =
   let rec go i = function
     | [] -> if switched then emit (Machine.Label nomatch); on_fail ()
     | (p, g, body) :: rest ->
+        (* (the clause's slots, its pattern's and its body's, free again
+         * after it: a stale value left in one was a value, which the
+         * collector scans as the frame's other slots) *)
+        let mark = (!cur).next in
         let fail = Machine.label () in
         let env =
           match p with
@@ -589,6 +601,7 @@ and match_cases env s cases tl on_fail =
         in
         Option.iter (fun g -> jump_when env g false fail) g;
         if tl then tail env body else (value env body; emit (Machine.Jmp out));
+        (!cur).next <- mark;
         if refutable p || g <> None then (emit (Machine.Label fail); go (i + 1) rest)
   in
   go 0 cases;

@@ -721,15 +721,15 @@ and app env f args tl =
  * tail calls are tail calls.
  * opti: a parameter whose argument is a name of the caller is that
  * name, nothing stored, as a name never changes while the body runs:
- * u-IX's fact on t-IX 5% fewer instructions.
+ * u-IX's fact on t-IX 5% fewer instructions. A primitive's name too,
+ * so that the body's calls of it are the primitive, inline, not a
+ * closure called one argument at a time, which allocates
+ * (micro-machine's arith m ( + ), at each addition).
  * old: every argument evaluated into a slot *)
 and inline env lab er args tl =
   let xs, b, benv = Hashtbl.find inlines lab in
   let named (a : Tree.expr) =
-    match a with
-    | Tree.Var (y, _) -> (
-        match lookup env y with Loc (l, k) -> Some (Loc (l, k)) | _ -> None)
-    | _ -> None in
+    match a with Tree.Var (y, _) -> Some (lookup env y) | _ -> None in
   let ps = List.mapi (fun i (x, a) ->
       x, a, (if er <> [] && List.nth er i then Some (Loc (Erased, None))
              else named a))

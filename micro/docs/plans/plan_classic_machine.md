@@ -93,6 +93,30 @@ RISC5, is decided after it, option 1 being its first half.
 2. **Blocks' headers.** TAG, SIZE, ISINT become a load of the header
    (FIELD -1), a mask and a shift, and `land 1`. GETIDX, SETIDX,
    GETBYTE, SETBYTE take a raw index, computed by the compiler.
+   Done (2026-12-12). TAG, SIZE and ISINT are gone: micro-ml reads a
+   tag as FIELD -1, AND 255, a size as FIELD -1, LSR 10, and tests an
+   int by AND 1. GETIDX, SETIDX, GETBYTE, SETBYTE and FILL take a
+   base, an index and their operand, all words: the address b + 4(i +
+   k), or b + i + k for a byte, s.[i] being GETBYTE 4 (the string's
+   length word), its byte then tagged. The rule of exact roots also
+   showed a hole left by step 1: an argument untagged under a later
+   one that calls (`f x * g y`'s 2f(x) while g runs) could be taken
+   for a block's address. micro-ml untags such an argument in its slot
+   once all are pushed (`Compile.push_prim`, `Compile.simple`). The
+   measures:
+
+   | | step 1 | step 2 | |
+   |---|---:|---:|---:|
+   | Machine.ml, Compile.ml | 461, 982 | 459, 1033 | +49 lines |
+   | the corpus | 51.5 M | 58.2 M | +13% |
+   | the boot | 570.8 M | 738.7 M | +29% |
+   | the speed session | 695.3 M | 728.0 M | +4.7% |
+   | self.sh | 19 s | 24 s | |
+   | micro-ml's image | 256,996 bytes | 273,740 | +6.5% |
+
+   The boot pays for its lexing: GETBYTE's 17 M each untag the index
+   and tag the byte (6 instructions more), and a constructor's test
+   reads the header (3 more). micro-ml has taken 146 of its 250 lines.
 3. **Mem as loads and stores.** PEEK, POKE, PEEKB, POKEB are the
    machine's loads and stores of step 2; OBJ and ADDR vanish (the
    compiler emits nothing); SP becomes the register's read.

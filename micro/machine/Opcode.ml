@@ -7,7 +7,7 @@
 type t =
   | Halt | Const | Local | Setlocal | Arg | Clo | Env | Global | Setglobal
   | Pop | Dup | Field | Setfield | Getidx | Setidx | Getbyte | Setbyte
-  | Alloc | Make | Makestr | Tag | Size | Isint
+  | Alloc | Make | Makestr
   | Add | Sub | Mul | Div | Mod | Neg | And | Or | Xor | Lsl | Lsr | Asr
   | Eq | Ne | Lt | Le | Gt | Ge
   | Jump | Jumpz | Jumpnz | Call | Tailcall | Ret
@@ -22,7 +22,7 @@ let all : (t * string) list =
     (Dup, "DUP"); (Field, "FIELD"); (Setfield, "SETFIELD");
     (Getidx, "GETIDX"); (Setidx, "SETIDX"); (Getbyte, "GETBYTE");
     (Setbyte, "SETBYTE"); (Alloc, "ALLOC"); (Make, "MAKE");
-    (Makestr, "MAKESTR"); (Tag, "TAG"); (Size, "SIZE"); (Isint, "ISINT");
+    (Makestr, "MAKESTR");
     (Add, "ADD"); (Sub, "SUB"); (Mul, "MUL"); (Div, "DIV"); (Mod, "MOD");
     (Neg, "NEG"); (And, "AND"); (Or, "OR"); (Xor, "XOR"); (Lsl, "LSL");
     (Lsr, "LSR"); (Asr, "ASR"); (Eq, "EQ"); (Ne, "NE"); (Lt, "LT");

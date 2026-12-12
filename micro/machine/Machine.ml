@@ -122,9 +122,6 @@ let alloc (m : t) (step : t -> unit) (size : int) (tag : int) : int =
   set m b (header size tag);
   b + 4
 
-let size_of (m : t) (v : int) : int = (get m (v - 4) lsr 10) land 0xfffff
-let tag_of (m : t) (v : int) : int = get m (v - 4) land 0xff
-
 let string_of (m : t) (s : int) : string =
   String.init (to_int (get m s)) (fun i -> Bytes.get m.mem (s + 4 + i))
 
@@ -257,32 +254,34 @@ let rec step (m : t) : unit =
       let v = pop m in
       let b = pop m in
       set m (b + (4 * x)) v
+  (* The address of a word or a byte: a base, an index and x, all
+   * words (machine.md). *)
   | Opcode.Getidx ->
-      let i = pop_int m in
+      let i = pop m in
       let b = pop m in
-      push m (get m (b + (4 * i)))
+      push m (get m (b + (4 * (i + x))))
   | Opcode.Setidx ->
       let v = pop m in
-      let i = pop_int m in
+      let i = pop m in
       let b = pop m in
-      set m (b + (4 * i)) v
+      set m (b + (4 * (i + x))) v
   | Opcode.Getbyte ->
-      let i = pop_int m in
+      let i = pop m in
       let s = pop m in
-      push m (of_int (Char.code (Bytes.get m.mem (s + 4 + i))))
+      push m (Char.code (Bytes.get m.mem (s + i + x)))
   | Opcode.Fill ->
-      let c = pop_int m in
-      let n = pop_int m in
-      let i = pop_int m in
+      let c = pop m in
+      let n = pop m in
+      let i = pop m in
       let s = pop m in
-      for k = s + 4 + i to s + 3 + i + n do
+      for k = s + i + x to s + i + x + n - 1 do
         Bytes.set m.mem k (Char.chr (c land 0xff))
       done (* tiny-ml's Bytes has no fill *)
   | Opcode.Setbyte ->
-      let c = pop_int m in
-      let i = pop_int m in
+      let c = pop m in
+      let i = pop m in
       let s = pop m in
-      Bytes.set m.mem (s + 4 + i) (Char.chr (c land 0xff))
+      Bytes.set m.mem (s + i + x) (Char.chr (c land 0xff))
   | Opcode.Alloc ->
       let n = x lsr 8 in
       let b = alloc m step n (x land 0xff) in
@@ -306,9 +305,6 @@ let rec step (m : t) : unit =
         Bytes.set m.mem k '\000'
       done;
       push m b
-  | Opcode.Tag -> push m (of_int (tag_of m (pop m)))
-  | Opcode.Size -> push m (of_int (size_of m (pop m)))
-  | Opcode.Isint -> push m (pop m land 1)
   | Opcode.Add -> arith m ( + )
   | Opcode.Sub -> arith m ( - )
   | Opcode.Mul -> arith m ( * )

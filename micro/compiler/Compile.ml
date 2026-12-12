@@ -74,6 +74,13 @@ let new_label (st : state) : string =
 
 let unit_word : int = 1
 
+(* A block's tag, the word under it masked: blocks are laid out as
+ * machine.md says, and the machine itself knows nothing of them. *)
+let header_tag (st : state) : unit =
+  emit st Opcode.Field (-1);
+  emit st Opcode.Const 0xff;
+  emit st Opcode.And 0
+
 let push (env : env) : env = { env with depth = env.depth + 1 }
 let pushn (env : env) (n : int) : env = { env with depth = env.depth + n }
 
@@ -222,11 +229,12 @@ let rec test (st : state) (p : Tree.pat) (a : access) (fail : string) : unit =
       else if ci.carity = 0 then compare_to st a ci.ctag fail
       else begin
         load st a;
-        emit st Opcode.Isint 0;
+        emit st Opcode.Const 1;
+        emit st Opcode.And 0;
         emit_lab st Opcode.Jumpnz fail;
         load st a;
-        emit st Opcode.Tag 0;
-        emit_int st Opcode.Const ci.ctag;
+        header_tag st;
+        emit st Opcode.Const ci.ctag;
         emit st Opcode.Eq 0;
         emit_lab st Opcode.Jumpz fail;
         test_args st ps a 0 fail
@@ -286,19 +294,22 @@ let rec bindings (st : state) (p : Tree.pat) (a : access)
  * is first made the word its instruction wants (the argument i, once
  * pushed): n, by an asr, or 2n, by a sub. Then the instruction, then
  * its result made an int again. So a + b is A + (B - 1), and a * b is
- * (A - 1) * (B asr 1) + 1: (2a)(b) is 2ab, its tag an or. *)
-let untag (st : state) (p : string) (i : int) : unit =
-  let by (op : Opcode.t) : unit =
-    emit st Opcode.Const 1;
-    emit st op 0
-  in
+ * (A - 1) * (B asr 1) + 1: (2a)(b) is 2ab, its tag an or. An index
+ * is the word n too, as is a byte. *)
+let untagging (p : string) (i : int) : Opcode.t option =
   match (p, i) with
-  | ("add" | "sub"), 1 -> by Opcode.Sub
-  | ("mul" | "lsl"), 0 -> by Opcode.Sub
-  | "mod", _ -> by Opcode.Sub
-  | ("mul" | "lsl" | "lsr" | "asr"), 1 -> by Opcode.Asr
-  | "div", _ -> by Opcode.Asr
-  | _ -> ()
+  | ("add" | "sub"), 1 -> Some Opcode.Sub
+  | ("mul" | "lsl"), 0 -> Some Opcode.Sub
+  | "mod", _ -> Some Opcode.Sub
+  | ("mul" | "lsl" | "lsr" | "asr"), 1 -> Some Opcode.Asr
+  | "div", _ -> Some Opcode.Asr
+  | ("getidx" | "setidx" | "getbyte"), 1 -> Some Opcode.Asr
+  | ("setbyte" | "fill"), _ when i > 0 -> Some Opcode.Asr
+  | _ -> None
+
+let untag (st : state) (op : Opcode.t) : unit =
+  emit st Opcode.Const 1;
+  emit st op 0
 
 (* The word n made the int n, 2n+1: a comparison's 0 or 1 is then false
  * or true. *)
@@ -308,17 +319,18 @@ let tag (st : state) : unit =
   emit st Opcode.Const 1;
   emit st Opcode.Or 0
 
-(* The primitives that give the machine's 0 or 1. *)
-let comparison (p : string) : Opcode.t option =
+(* The instructions of the primitives that give the machine's 0 or 1;
+ * none for the others. An int's low bit is 1, a block's 0. *)
+let comparison (p : string) : (Opcode.t * int) list =
   match p with
-  | "eq" -> Some Opcode.Eq
-  | "ne" -> Some Opcode.Ne
-  | "lt" -> Some Opcode.Lt
-  | "le" -> Some Opcode.Le
-  | "gt" -> Some Opcode.Gt
-  | "ge" -> Some Opcode.Ge
-  | "isint" -> Some Opcode.Isint
-  | _ -> None
+  | "eq" -> [ (Opcode.Eq, 0) ]
+  | "ne" -> [ (Opcode.Ne, 0) ]
+  | "lt" -> [ (Opcode.Lt, 0) ]
+  | "le" -> [ (Opcode.Le, 0) ]
+  | "gt" -> [ (Opcode.Gt, 0) ]
+  | "ge" -> [ (Opcode.Ge, 0) ]
+  | "isint" -> [ (Opcode.Const, 1); (Opcode.And, 0) ]
+  | _ -> []
 
 (* The instructions of a primitive, its arguments pushed, the first
  * deepest, each untagged; the result left on the stack. *)
@@ -329,11 +341,12 @@ let prim (st : state) (p : string) : unit =
     emit st Opcode.Const 1;
     i Opcode.Or
   in
-  match comparison p with
-  | Some op ->
-      i op;
-      tag st
-  | None -> (
+  let ops = comparison p in
+  if ops <> [] then begin
+    List.iter (fun (op, x) -> emit st op x) ops;
+    tag st
+  end
+  else
     match p with
     | "add" -> i Opcode.Add
     | "sub" -> i Opcode.Sub
@@ -368,17 +381,26 @@ let prim (st : state) (p : string) : unit =
     | "setidx" ->
         i Opcode.Setidx;
         emit st Opcode.Const unit_word
-    | "getbyte" -> i Opcode.Getbyte
+    (* A string's bytes are after its length's word. *)
+    | "getbyte" ->
+        emit st Opcode.Getbyte 4;
+        tag st
     | "setbyte" ->
-        i Opcode.Setbyte;
+        emit st Opcode.Setbyte 4;
         emit st Opcode.Const unit_word
     | "fill" ->
-        i Opcode.Fill;
+        emit st Opcode.Fill 4;
         emit st Opcode.Const unit_word
     | "make" -> emit st Opcode.Make 0
     | "makestr" -> i Opcode.Makestr
-    | "tag" -> i Opcode.Tag
-    | "size" -> i Opcode.Size
+    | "tag" ->
+        header_tag st;
+        tag st
+    | "size" ->
+        emit st Opcode.Field (-1);
+        emit st Opcode.Const 10;
+        i Opcode.Lsr;
+        tag st
     | "raise" -> i Opcode.Raise
     | "io" -> i Opcode.Io
     | "peek" -> i Opcode.Peek
@@ -397,7 +419,7 @@ let prim (st : state) (p : string) : unit =
     | "blit" ->
         i Opcode.Blit;
         emit st Opcode.Const unit_word
-    | _ -> error st ("no primitive " ^ p))
+    | _ -> error st ("no primitive " ^ p)
 
 let rec arity (t : Tree.ty) : int =
   match t with Tree.Tyarrow (_, r) -> 1 + arity r | _ -> 0
@@ -604,11 +626,39 @@ and apply (st : state) (env : env) (f : Tree.expr) (args : Tree.expr list)
 (* A primitive's arguments pushed, each made the word it wants. *)
 and push_prim (st : state) (env : env) (p : string) (es : Tree.expr list)
     : unit =
+  let later = ref [] in
   List.iteri
     (fun i e ->
       expr st (pushn env i) e false;
-      untag st p i)
-    es
+      let rest = List.filteri (fun j _ -> j > i) es in
+      match untagging p i with
+      | Some op when List.for_all (simple st env) rest -> untag st op
+      | Some op -> later := (i, op) :: !later
+      | None -> ())
+    es;
+  (* An argument under a later one that may call is untagged in its
+   * slot once all are pushed: the collector must see only values. *)
+  List.iter
+    (fun (i, op) ->
+      emit st Opcode.Local (env.depth + i);
+      untag st op;
+      emit st Opcode.Setlocal (env.depth + i))
+    !later
+
+(* An expression that neither calls nor allocates. *)
+and simple (st : state) (env : env) (e : Tree.expr) : bool =
+  match e with
+  | Tree.Int _ | Tree.Char _ -> true
+  | Tree.Annot (e, _) -> simple st env e
+  | Tree.Field (e, _) -> simple st env e
+  | Tree.Var x -> (
+      match find_var x env.vars with
+      | Some _ -> true
+      | None -> (
+          match lookup st st.values x "value" with
+          | Gslot _ -> true
+          | Gprim _ -> false))
+  | _ -> false
 
 (* The code that jumps to l when c is on (true or false), else goes on.
  * A comparison jumps on the machine's 0 or 1, never made a bool; so do
@@ -627,12 +677,13 @@ and cond (st : state) (env : env) (c : Tree.expr) (on : bool) (l : string)
         | _ -> "")
     | _ -> ""
   in
-  match (strip c, comparison p) with
-  | Tree.Apply (_, es), Some op ->
+  let ops = comparison p in
+  match (strip c, ops) with
+  | Tree.Apply (_, es), _ :: _ ->
       push_all st env es;
-      emit st op 0;
+      List.iter (fun (op, x) -> emit st op x) ops;
       jump ()
-  | Tree.Apply (_, [ e ]), None when p = "not" -> cond st env e (not on) l
+  | Tree.Apply (_, [ e ]), [] when p = "not" -> cond st env e (not on) l
   | Tree.Constr (b, []), _ when b = "true" || b = "false" ->
       if (b = "true") = on then emit_lab st Opcode.Jump l
   | Tree.If (a, b, e), _ ->

@@ -66,9 +66,12 @@ bit 30), so that it is an int of every host, tiny-ml's included. The
 machine's arithmetic and comparisons take and give words, not ints,
 its results kept to 31 bits, and a comparison gives the word 1 or 0:
 micro-ml tags and untags around them (an int's a + b is A + (B - 1),
-`Compile.untag`), as a compiler for a real machine does.
-(`plan_classic_machine.md`: the other instructions that know ints go
-next.)
+`Compile.untag`), as a compiler for a real machine does. An index
+is a word too, and a byte: micro-ml adds a string's length word (s.[i]
+is GETBYTE 4). The machine knows no header either: a block's tag is
+its FIELD -1 and 255, its size that word's LSR 10, and an int is a
+word whose AND 1 is 1. (`plan_classic_machine.md`: the allocation, the
+calls and the exceptions still know blocks.)
 
 ## A frame
 
@@ -105,17 +108,14 @@ on top.
 | DUP | | pushes s0 again |
 | FIELD | k | pops a block, pushes its field k |
 | SETFIELD | k | pops a block and a value, stores the value in field k |
-| GETIDX | | pops a block and an int i, pushes field i (unchecked) |
-| SETIDX | | pops a block, i, a value, stores it in field i |
-| GETBYTE | | pops a string and i, pushes its byte i as an int (unchecked) |
-| SETBYTE | | pops a string, i and an int, stores its low byte |
-| FILL | | pops a string, i, n and an int: its n bytes from i become the int's low byte (unchecked; `Bytes.fill`) |
+| GETIDX | k | pops a block's address b and a word i, pushes the word at b + 4(i + k) (unchecked) |
+| SETIDX | k | pops b, i and a value, stores the value there |
+| GETBYTE | k | pops an address b and a word i, pushes the byte at b + i + k, as a word (unchecked) |
+| SETBYTE | k | pops b, i and a word, stores its low byte at b + i + k |
+| FILL | k | pops b, i, n and a word: the n bytes from b + i + k become its low byte (unchecked; `Bytes.fill`) |
 | ALLOC | n * 256 + tag | pops n values (the first deepest), pushes a new block of them |
 | MAKE | tag | pops a size n and a value, pushes a block of n fields, each the value |
 | MAKESTR | | pops a length n, pushes a string of n bytes 0 |
-| TAG | | pops a block, pushes its tag |
-| SIZE | | pops a block, pushes its size in words |
-| ISINT | | pops a word, pushes its low bit: 1 for an int |
 | ADD SUB MUL DIV MOD | | pops words a, b, pushes a op b (DIV and MOD truncate, as OCaml's) |
 | NEG | | pops a, pushes -a |
 | AND OR XOR | | bitwise, on words |

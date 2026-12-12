@@ -44,11 +44,13 @@ type state = {
   mutable constrs : (string * cinfo) list;
   mutable fields : (string * finfo) list;
   addrs : (string, int) Hashtbl.t;  (* the labels placed, by place() *)
+  known : (string, string) Hashtbl.t;
+      (* a toplevel function's slot, and its code's label *)
 }
 
 (* A local name: a slot of the frame, the argument, a free variable (its
- * field in the closure), or the function itself. *)
-type var = Vlocal of int | Varg | Venv of int | Vself
+ * field in the closure), or the function itself, its code's label. *)
+type var = Vlocal of int | Varg | Venv of int | Vself of string
 
 (* The names in scope, and how many words the frame has pushed. *)
 type env = { vars : (string * var) list; depth : int }
@@ -706,7 +708,7 @@ and var (st : state) (env : env) (x : string) : unit =
   | Some (Venv i) ->
       emit st Opcode.Local clo_slot;
       emit st Opcode.Field i
-  | Some Vself -> emit st Opcode.Local clo_slot
+  | Some (Vself _) -> emit st Opcode.Local clo_slot
   | None -> (
       match lookup st st.values x "value" with
       | Gslot l -> emit_lab st Opcode.Global l
@@ -730,7 +732,7 @@ and construct (st : state) (env : env) (c : string) (es : Tree.expr list)
 
 and apply (st : state) (env : env) (f : Tree.expr) (args : Tree.expr list)
     (tail : bool) : unit =
-  let p = match f with Tree.Var x -> prim_of st env x | _ -> None in
+  let p, code = callee st env f in
   match p with
   | Some (p, n) when List.length args >= n ->
       let now = List.filteri (fun i _ -> i < n) args in
@@ -743,12 +745,12 @@ and apply (st : state) (env : env) (f : Tree.expr) (args : Tree.expr list)
         push_all st env (List.rev later);
         push_prim st (pushn env (List.length later)) p now;
         prim st (env.depth + List.length later) p;
-        calls st env.depth (List.length later) tail
+        calls st env.depth (List.length later) tail None
       end
   | _ ->
       push_all st env (List.rev args);
       expr st (pushn env (List.length args)) f false;
-      calls st env.depth (List.length args) tail
+      calls st env.depth (List.length args) tail code
 
 (* A primitive's arguments pushed, each made the word it wants. *)
 and push_prim (st : state) (env : env) (p : string) (es : Tree.expr list)
@@ -838,18 +840,49 @@ and cond (st : state) (env : env) (c : Tree.expr) (on : bool) (l : string)
  * its argument and closure in their slots, the d words of the
  * caller's locals dropped, and the code jumped to; fp and the return
  * address stay. *)
-and calls (st : state) (d : int) (n : int) (tail : bool) : unit =
+and calls (st : state) (d : int) (n : int) (tail : bool)
+    (code : string option) : unit =
   for i = 1 to n do
+    let code = if i = 1 then code else None in
     if tail && i = n then begin
       emit st Opcode.Setlocal clo_slot;
       emit st Opcode.Setlocal arg_slot;
       if d > 0 then emit st Opcode.Pop d;
-      emit st Opcode.Local clo_slot;
-      emit st Opcode.Field 0;
-      emit st Opcode.Jumpi 0
+      match code with
+      | Some l -> emit_lab st Opcode.Jump l
+      | None ->
+          emit st Opcode.Local clo_slot;
+          emit st Opcode.Field 0;
+          emit st Opcode.Jumpi 0
     end
-    else call st
+    else
+      match code with
+      | Some l ->
+          emit_lab st Opcode.Const l;
+          emit st Opcode.Call 0
+      | None -> call st
   done
+
+(* What f names: a primitive, with its arity, or a known function's
+ * code's label: the function itself, or a toplevel function compiled
+ * here, whose slot keeps its static closure. A call of a known
+ * function jumps there, not through the closure's field 0, as
+ * compilers for real machines call one. *)
+and callee (st : state) (env : env) (f : Tree.expr)
+    : (string * int) option * string option =
+  match f with
+  | Tree.Var x -> (
+      match find_var x env.vars with
+      | Some (Vself code) -> (None, Some code)
+      | Some _ -> (None, None)
+      | None -> (
+          match lookup st st.values x "value" with
+          | Gprim (p, n) -> (Some (p, n), None)
+          | Gslot l ->
+              if Hashtbl.mem st.known l then
+                (None, Some (Hashtbl.find st.known l))
+              else (None, None)))
+  | _ -> (None, None)
 
 and strip (e : Tree.expr) : Tree.expr =
   match e with Tree.Annot (e, _) -> strip e | _ -> e
@@ -889,7 +922,7 @@ and lambda (st : state) (self : string) (fvs : string list) (x : string)
   st.code <- [ Label code ];
   let vars =
     ((x, Varg) :: List.mapi (fun i y -> (y, Venv (i + 1))) fvs)
-    @ (if self = "" then [] else [ (self, Vself) ])
+    @ (if self = "" then [] else [ (self, Vself code) ])
   in
   expr st { vars; depth = 0 } body true;
   emit st Opcode.Ret 2;
@@ -1006,6 +1039,7 @@ let static_fun (st : state) (x : string) (f : Tree.expr) : unit =
       let slot = List.assoc (st.modname ^ "." ^ x) st.values in
       (match slot with
        | Gslot l ->
+           Hashtbl.replace st.known l code;
            st.globals <- Word (Lab clo) :: Label l :: st.globals
        | Gprim _ -> ());
       lambda st "" [] a body code
@@ -1043,7 +1077,7 @@ let item (st : state) (it : Tree.item) : unit =
 let create () : state =
   { modname = ""; file = ""; code = []; funs = []; data = [];
     globals = []; nlabel = 0; values = []; constrs = []; fields = [];
-    addrs = Hashtbl.create 1024 }
+    addrs = Hashtbl.create 1024; known = Hashtbl.create 256 }
 
 let compile_module (st : state) (file : string) (modname : string)
     (items : Tree.item list) : unit =

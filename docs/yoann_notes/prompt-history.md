@@ -85450,3 +85450,11 @@ Claude's answer covered the step 5 and step 6 commits, the measurement correctio
 **Yoann:**
 
 > let's do those two fixes!
+
+------------------------------------------------------------------------
+
+## 2026-12-12 17:55
+
+**Yoann:**
+
+> resume

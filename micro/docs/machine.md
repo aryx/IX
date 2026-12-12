@@ -103,7 +103,10 @@ variable its closure's FIELD.
 Every function takes one argument; `f a b` is `(f a) b`, two calls. A
 tail call reuses the frame: the new argument and closure stored in
 LOCAL -4 and -3, the locals popped, and a JUMPI to the code; fp and the
-return address stay (`Compile.calls`).
+return address stay (`Compile.calls`). A known function, the function
+itself or a toplevel one of the module (`Compile.callee`), is called
+at its code's label: `CONST code; CALL`, or `JUMP code` for a tail
+call.
 
 ## The instructions
 

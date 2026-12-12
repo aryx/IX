@@ -249,6 +249,29 @@ RISC5, is decided after it, option 1 being its first half.
    8 fewer and the image larger (the first try, all inline, made it
    986 KB). The machine is 327 lines from 460, past its -120; micro-ml
    has taken 316 lines, past the 250, short of the 375 of the rule.
+
+   After step 6, the author: "let's do those two fixes", the two
+   mitigations above, in micro-ml alone. Both were measured:
+
+   | | step 6 | known calls | and allocation inline |
+   |---|---:|---:|---:|
+   | the corpus | 371.3 M | 363.1 M (-2%) | 348.8 M (-6%) |
+   | the boot | 1,994.7 M | 1,968.5 M (-1%) | 2,108.1 M (+6%) |
+   | the speed session | 2,644.5 M | 2,626.4 M (-1%) | 2,362.6 M (-11%) |
+   | self.sh's run | 9,001 M | 8,857 M (-2%) | 10,991 M (+22%) |
+   | micro-ml's image | 634,696 bytes | 625,352 | 842,864 |
+
+   Known calls (done, 2026-12-12): a call of the function itself or
+   of a toplevel function of the module, whose slot keeps its static
+   closure, is `CONST code; CALL`, a tail call `JUMP code`
+   (`Compile.callee`), one instruction fewer, two for a tail call: a
+   small gain everywhere, +34 lines. The allocation inline (hp's test
+   and bump at each block, the collector called past hl) is not kept:
+   the programs run faster (the session -11%), but the code is a third
+   larger, and micro-ml, which compiles the boot and itself, keeps
+   that much more in its heap, its collections dearer: the boot +6%,
+   self.sh +22%. The author's choice, between the screen's speed and
+   the compiler's. micro-ml has taken 350 lines, close to the 375.
 7. **The instruction's word.** Optional: an opcode and its operand in
    one word (8 bits and 24), as real instruction sets encode, instead
    of two words; the text form unchanged.

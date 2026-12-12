@@ -14,7 +14,7 @@ type t =
   | Add | Sub | Mul | Div | Mod | Neg | And | Or | Xor | Lsl | Lsr | Asr
   | Eq | Ne | Lt | Le | Gt | Ge
   | Jump | Jumpz | Jumpnz | Jumpi | Call | Ret
-  | Pushtrap | Poptrap | Raise | Io | Sp | Blit | Fill
+  | Io | Sp | Setsp | Fp | Setfp | Blit | Fill
 
 val all : (t * string) list
 

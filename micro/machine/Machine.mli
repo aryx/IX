@@ -24,7 +24,6 @@ type t = {
   mutable pc : int;
   mutable sp : int;
   mutable fp : int;
-  mutable trap : int;
   mutable hp : int;
   mutable hl : int;
   limit : int;  (* the heap's end, the stack's bottom *)
@@ -72,8 +71,9 @@ val resume : string -> bool -> t
  * host shows on resuming, the screen of then. *)
 val shown : t -> string
 
-(* run m: the instructions until HALT, the console's exit, an uncaught
- * exception (status 2) or a fault (3, said); the status. *)
+(* run m: the instructions until HALT or the console's exit (the
+ * program's status: micro-ml's images exit with 2 on an uncaught
+ * exception), or a fault (3, said); the status. *)
 val run : t -> int
 
 (* counted m: run, and the instructions it ran (the one that stopped it

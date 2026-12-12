@@ -85414,3 +85414,19 @@ Claude proposed step 4 next, where `CALL` jumps to an address and each frame hol
 Claude planned to turn `ARG`, `CLO` and `ENV` into `LOCAL` and `FIELD` reads of that frame.
 Claude warned that step 4 changes frame layout, so it is riskier than steps 2 and 3.
 Claude had not started step 4 in that reply and was waiting for the user's go-ahead.
+
+------------------------------------------------------------------------
+
+## 2026-12-12 14:41
+
+**Yoann:**
+
+> let's do it
+
+**Claude (summary):**
+
+Claude designed step 4 of the micro-ml plan: `CALL` pops a code address, pushes the return address and fp, and jumps.
+Claude shipped step 4 as commit 3c42dee62, removing `ARG`, `CLO`, `ENV` and `TAILCALL` and adding `JUMPI`.
+Claude measured the cost: boot rose 27%, the session 37%, and micro-ml's image from 279 KB to 368 KB.
+Claude reported `make test` passing (189 jobs, 0 failures) and `make check-uix` passing.
+Claude noted the line budget: micro-ml used 189 of 250 extra lines, and the machine lost 30 of 120.

@@ -187,3 +187,7 @@ let read_line () : string =
   fill_ (make_string_ n) (n - 1) cs
 
 let exit (n : int) : 'a = magic_ (io_ 0 0 n 0)
+
+let uncaught_ (e : exn) : unit =
+  print_string ("uncaught exception " ^ field_ e 0 ^ "\n");
+  exit 2

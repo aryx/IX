@@ -1,18 +1,23 @@
 # An exception raised two calls deep and caught by main's handler, which
-# finds it is Boom by its identity; then raised again, uncaught: the
-# machine says so, with the exit status 2.
+# finds it is Boom by its identity, prints "c" and exits with 2. The
+# machine knows no handlers: micro-ml's code keeps their chain in the
+# header's word 20 (sp at the innermost, 0 if none) and the exception
+# raised in its word 24.
 main:
-  PUSHTRAP handler
+  CONST handler  # the handler pushed: its code, fp, the chain's last
+  FP
+  GLOBAL 20
+  SP
+  SETGLOBAL 20
   CONST $0
   CONST deep_clo
   DUP
   FIELD 0        # its code
   CALL
-  POPTRAP
-  CONST $1
+  CONST $1       # not reached
   HALT
 handler:
-  DUP
+  GLOBAL 24
   FIELD 0
   CONST boom_id
   EQ
@@ -29,7 +34,8 @@ handler:
   CONST 0
   IO
   POP 1
-  RAISE
+  CONST $2
+  HALT
 wrong:
   CONST $4
   HALT
@@ -42,8 +48,13 @@ deep:
   CALL
   RET 2
 deeper:
-  CONST boom
-  RAISE
+  CONST boom     # raise Boom: the stack cut back to the handler,
+  SETGLOBAL 24   # which is popped, its fp restored, its code jumped to
+  GLOBAL 20
+  SETSP
+  SETGLOBAL 20
+  SETFP
+  JUMPI
 
   .word 1271
 deep_clo:

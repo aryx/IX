@@ -180,6 +180,31 @@ RISC5, is decided after it, option 1 being its first half.
    restored, then a jump: a few instructions emitted, or a function of
    u-ML's runtime called. An uncaught exception: the runtime prints it
    and halts, as the machine does now.
+   Done (2026-12-12). PUSHTRAP, POPTRAP and RAISE are gone, and the
+   trap register with them (a state has 9 registers); FP, SETFP and
+   SETSP are new, a real machine's moves of its registers. The chain's
+   word and the exception raised are the header's words 5 and 6, at
+   fixed addresses, so that a module compiled in u-IX reaches them as
+   the image does. micro-ml pushes a handler by `CONST h; FP; GLOBAL
+   20; SP; SETGLOBAL 20`, pops it by reloading the chain's word and a
+   slide, and raises by `SETGLOBAL 24; GLOBAL 20; SETSP; SETGLOBAL 20;
+   SETFP; JUMPI` (`Compile.push_trap`, `Compile.raise_`), the handler
+   then pushing `GLOBAL 24`. An image's code runs under a handler of
+   last resort, `Stdlib.uncaught_`, which prints the name and exits
+   with 2, as the machine did; the collector's hook must not raise. The
+   measures:
+
+   | | step 4 | step 5 | |
+   |---|---:|---:|---:|
+   | Machine.ml, Compile.ml | 440, 1076 | 414, 1125 | +23 lines |
+   | the corpus | 70.7 M | 70.7 M | |
+   | the boot | 942.4 M | 951.6 M | +1.0% |
+   | the speed session | 996.6 M | 996.6 M | |
+   | self.sh's run | 2,529 M | 2,591 M | +2.5% |
+   | micro-ml's image | 368,184 bytes | 384,976 | +4.6% |
+
+   micro-ml has taken 238 of its 250 lines, the machine 56 of its
+   -120 back. Step 6 will pass the 250, not the 375 of the rule.
 6. **Allocation.** hp and hl in global words of the image (or
    registers read and set, decided in the step); the compiler emits
    the bump and the test, and past hl a call of Heap.refill, now an

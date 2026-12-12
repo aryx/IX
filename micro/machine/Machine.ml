@@ -14,7 +14,6 @@ type t = {
   mutable pc : int;
   mutable sp : int;
   mutable fp : int;
-  mutable trap : int;
   mutable hp : int;
   mutable hl : int;
   limit : int;
@@ -84,13 +83,12 @@ let pop_int (m : t) : int = to_int (pop m)
 
 let header (size : int) (tag : int) : int = (size lsl 10) lor tag
 
-(* f, the closure at the address a, called with the int n as by CALL,
- * and run to its return; its result dropped. The return address 1 is
- * no instruction's: RET to it ends the run. No handler of the caller's
- * catches what f raises. *)
+(* f, the closure at the address a, called with the int n as micro-ml
+ * calls, and run to its return; its result dropped. The return address
+ * 1 is no instruction's: RET to it ends the run. f must not raise: the
+ * machine knows no handlers. *)
 let callback (m : t) (step : t -> unit) (a : int) (n : int) : unit =
-  let pc = m.pc and trap = m.trap in
-  m.trap <- 0;
+  let pc = m.pc in
   push m (of_int n);
   push m (get m a);
   push m 1;
@@ -99,8 +97,7 @@ let callback (m : t) (step : t -> unit) (a : int) (n : int) : unit =
   m.pc <- get m (get m a);
   while m.pc <> 1 do step m done;
   m.sp <- m.sp + 4;
-  m.pc <- pc;
-  m.trap <- trap
+  m.pc <- pc
 
 (* A block of size fields after its header, at hp. When it does not fit
  * under hl, the collector's refill (the image's hook) is called with
@@ -121,9 +118,6 @@ let alloc (m : t) (step : t -> unit) (size : int) (tag : int) : int =
   m.hp <- m.hp + (4 * words);
   set m b (header size tag);
   b + 4
-
-let string_of (m : t) (s : int) : string =
-  String.init (to_int (get m s)) (fun i -> Bytes.get m.mem (s + 4 + i))
 
 (*****************************************************************************)
 (* The devices *)
@@ -215,17 +209,6 @@ let call (m : t) : unit =
   push m m.fp;
   m.fp <- m.sp;
   m.pc <- a
-
-let raise_ (m : t) (e : int) : unit =
-  if m.trap = 0 then begin
-    m.say ("uncaught exception " ^ string_of m (get m e) ^ "\n");
-    raise (Stop 2)
-  end;
-  m.sp <- m.trap;
-  m.trap <- pop m;
-  m.fp <- pop m;
-  m.pc <- pop m;
-  push m e
 
 let rec step (m : t) : unit =
   let pc = m.pc in
@@ -336,17 +319,6 @@ let rec step (m : t) : unit =
       m.pc <- pop m;
       m.sp <- m.sp + (4 * x);
       push m r
-  | Opcode.Pushtrap ->
-      push m x;
-      push m m.fp;
-      push m m.trap;
-      m.trap <- m.sp
-  | Opcode.Poptrap ->
-      let r = pop m in
-      m.trap <- pop m;
-      m.sp <- m.sp + 8;
-      push m r
-  | Opcode.Raise -> raise_ m (pop m)
   | Opcode.Io ->
       let b = pop m in
       let a = pop m in
@@ -363,6 +335,9 @@ let rec step (m : t) : unit =
       in
       push m (Word.word r)
   | Opcode.Sp -> push m m.sp
+  | Opcode.Setsp -> m.sp <- pop m
+  | Opcode.Fp -> push m m.fp
+  | Opcode.Setfp -> m.fp <- pop m
   | Opcode.Blit ->
       let n = pop m in
       let dst = pop m in
@@ -381,7 +356,7 @@ let create (megs : int) (image : string) (trace : bool) : t =
   Bytes.blit_string image 0 mem 0 (String.length image);
   let get0 a = Word.load mem a in
   let limit = size - (size / 4) in
-  { mem; pc = get0 4; sp = size; fp = size; trap = 0; hp = get0 0;
+  { mem; pc = get0 4; sp = size; fp = size; hp = get0 0;
     hl = limit; limit; hook = get0 8; in_hook = false; trace;
     ops = Array.of_list (List.map fst Opcode.all); disk = Bytes.make 0 '\000';
     put = (fun _ -> ()); get = (fun () -> -1); say = (fun _ -> ());
@@ -389,14 +364,14 @@ let create (megs : int) (image : string) (trace : bool) : t =
     event = End; entry = 0; width = 1024; height = 768;
     screen = 0 }
 
-(* A state: the 7 registers and the screen's (its size, its address),
+(* A state: the 6 registers and the screen's (its size, its address),
  * then the memory. *)
-let registers : int = 10
+let registers : int = 9
 
 let state (m : t) : string =
   let r = Bytes.make (4 * registers) '\000' in
   List.iteri (fun i w -> Word.store r (4 * i) w)
-    [ m.pc; m.sp; m.fp; m.trap; m.hp; m.hl; m.entry; m.width; m.height;
+    [ m.pc; m.sp; m.fp; m.hp; m.hl; m.entry; m.width; m.height;
       m.screen ];
   Bytes.to_string r ^ Bytes.to_string m.mem
 
@@ -407,9 +382,8 @@ let resume (s : string) (trace : bool) : t =
   let reg i = Word.load r (4 * i) in
   let m = create ((String.length s - n) / (1024 * 1024)) "" trace in
   Bytes.blit_string s n m.mem 0 (String.length s - n);
-  { m with pc = reg 0; sp = reg 1; fp = reg 2; trap = reg 3; hp = reg 4;
-    hl = reg 5; entry = reg 6; width = reg 7; height = reg 8;
-    screen = reg 9;
+  { m with pc = reg 0; sp = reg 1; fp = reg 2; hp = reg 3; hl = reg 4;
+    entry = reg 5; width = reg 6; height = reg 7; screen = reg 8;
     hook = Word.load m.mem 8 }
 
 let shown (m : t) : string =

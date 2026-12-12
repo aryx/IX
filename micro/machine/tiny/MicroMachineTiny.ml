@@ -157,7 +157,7 @@ let main (caps : caps) (argv : string array) : Exit.t =
   if not (args (List.tl (Array.to_list argv))) then Exit.Err help
   else begin
     let image = TSys.read_file caps (Fpath.v !file) in
-    (* a state's memory, its size less the registers' 28 bytes *)
+    (* a state's memory, its size less the registers' few bytes *)
     if !resume then megs := String.length image / (1024 * 1024);
     (* a tiny-ml block's size is under 2^21 words (runtime/ml/ml.c) *)
     if !megs >= 8 then Exit.Err "the memory: under 8 MiB on t-IX"

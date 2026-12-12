@@ -14,7 +14,6 @@ stack, not lists or closures' meaning, and the collector is not in it.
 - **pc**: the address of the instruction to run;
 - **sp**: the stack's top; the stack grows down from the memory's end;
 - **fp**: the current function's frame (below);
-- **trap**: the innermost exception handler's frame, 0 when none;
 - **hp**, **hl**: where the next block is allocated, and the end of
   the range it is allocated in; at first from the image's end to
   **limit**, the stack's bottom (a fourth of the memory up).
@@ -29,7 +28,8 @@ A program is an image: words loaded at address 0.
 | 1 | the address where pc starts |
 | 2 | the hook: the address of the slot that holds the collector's closure, 0 if none |
 | 3, 4 | where the globals' slots start and end: the collector's roots |
-| 5... | code and data, in the order the compiler wrote them |
+| 5, 6 | micro-ml's exception handlers (below): sp at the innermost, 0 if none; the exception raised |
+| 7... | code and data, in the order the compiler wrote them |
 
 An instruction is two words: its opcode, then its operand (0 when it
 has none). The opcodes are `micro/machine/Opcode.ml`'s, a module of
@@ -38,8 +38,8 @@ u-ML that micro-ml and micro-machine share.
 `micro-machine x.s` reads an image written as text instead: a line is
 a label (`name:`), an instruction (`CONST 7`, `JUMP loop`) or a word
 (`.word 12`, `.word name`); the labels `main`, `hook`, `globals` and
-`globals_end` give the header's words. micro-ml prints that text with
-`-S`.
+`globals_end` give the header's words, 5 and 6 being 0. micro-ml
+prints that text with `-S`.
 
 ## Allocation and the collector
 
@@ -50,10 +50,9 @@ wanted, its header included. It calls it as micro-ml's code calls a
 closure, the values the block will hold still on the stack, and runs
 it to its RET; the hook collects, or moves hp and hl to a free
 range, and the machine allocates there. If the block still does not
-fit, or if there is no hook, the machine stops: out of memory. While
-the hook runs, no handler of the program's catches what it raises,
-and if it allocates the machine stops: the collector must not
-allocate.
+fit, or if there is no hook, the machine stops: out of memory. The
+hook must not raise, and if it allocates the machine stops: the
+collector must not allocate.
 
 ## Values
 
@@ -136,16 +135,20 @@ on top.
 | JUMPI | | pops an address a; pc := a |
 | CALL | | pops an address a; pushes pc and fp, fp := sp, pc := a |
 | RET | n | pops the result; sp := fp, pops fp and pc, drops n words (the argument and the closure), pushes the result |
-| PUSHTRAP | a | pushes a handler: a, fp, trap; trap := sp |
-| POPTRAP | | pops the result, removes the handler, pushes the result |
-| RAISE | | pops an exception; goes to the innermost handler with it pushed |
 | IO | | pops a device, an operation, a, b, words; pushes the result's word |
-| SP | | pushes sp |
+| SP FP | | pushes sp, fp |
+| SETSP SETFP | | pops a word into sp, fp |
 | BLIT | | pops words a, b and n, copies the n words at a to b, whole (Mem.blit) |
 
-An exception that no handler catches stops the machine: it prints
-`uncaught exception X`, X the name in the exception's identity, and
-exits with status 2.
+The machine knows no exceptions: micro-ml's code makes them of these
+instructions (`Compile.push_trap`, `Compile.raise_`). A handler is
+three words on the stack, its code's address, fp, and the handler
+under it; the header's word 5 holds sp at the innermost. A raise
+stores the exception in word 6, sets sp from word 5, pops the handler
+under it into word 5 and fp, then JUMPI to its code, which pushes the
+exception. An image's code runs under a handler of last resort,
+`Stdlib.uncaught_`: it prints `uncaught exception X`, X the name in
+the exception's identity, and exits with status 2.
 
 ## The devices
 

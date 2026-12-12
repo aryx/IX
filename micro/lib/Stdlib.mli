@@ -116,3 +116,8 @@ val read_line : unit -> string
 
 (* exit n: the machine stops, its status n. *)
 val exit : int -> 'a
+
+(* The handler of last resort, which micro-ml's image installs
+ * (Compile.finish): says the exception no handler caught, by the name
+ * in its identity, and exits with the status 2. *)
+val uncaught_ : exn -> unit

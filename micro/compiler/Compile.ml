@@ -86,6 +86,32 @@ let call (st : state) : unit =
   emit st Opcode.Field 0;
   emit st Opcode.Call 0
 
+(* Two words of the image's header (assemble): sp at the innermost
+ * handler, 0 if none, and the exception raised, until its handler
+ * pushes it. At fixed addresses, so that a module compiled in u-IX
+ * reaches them as the image does. *)
+let trap_word : int = 20
+let exn_word : int = 24
+
+(* A handler pushed: its code's address, fp, and the handler under it;
+ * it is the innermost, three words at the top. *)
+let push_trap (st : state) (handler : string) : unit =
+  emit_lab st Opcode.Const handler;
+  emit st Opcode.Fp 0;
+  emit st Opcode.Global trap_word;
+  emit st Opcode.Sp 0;
+  emit st Opcode.Setglobal trap_word
+
+(* The exception on top raised: the stack cut back to the innermost
+ * handler, which is popped, its fp restored, and its code jumped to. *)
+let raise_ (st : state) : unit =
+  emit st Opcode.Setglobal exn_word;
+  emit st Opcode.Global trap_word;
+  emit st Opcode.Setsp 0;
+  emit st Opcode.Setglobal trap_word;
+  emit st Opcode.Setfp 0;
+  emit st Opcode.Jumpi 0
+
 (* A block's tag, the word under it masked: blocks are laid out as
  * machine.md says, and the machine itself knows nothing of them. *)
 let header_tag (st : state) : unit =
@@ -415,7 +441,7 @@ let prim (st : state) (p : string) : unit =
         emit st Opcode.Const 10;
         i Opcode.Lsr;
         tag st
-    | "raise" -> i Opcode.Raise
+    | "raise" -> raise_ st
     (* Mem's: an address, a word and a byte are words; a byte's
      * address is an index from 0 (push_prim). *)
     | "io" ->
@@ -498,14 +524,18 @@ let rec expr (st : state) (env : env) (e : Tree.expr) (tail : bool) : unit =
   | Tree.Try (e, cs, _) ->
       let handler = new_label st and fin = new_label st in
       let d = env.depth in
-      emit_lab st Opcode.Pushtrap handler;
+      push_trap st handler;
       expr st (pushn env 3) e false;
-      emit st Opcode.Poptrap 0;
+      (* the handler popped, the result in its first slot *)
+      emit st Opcode.Local (d + 2);
+      emit st Opcode.Setglobal trap_word;
+      slide st d 2;
       emit_lab st Opcode.Jump fin;
       label st handler;
+      emit st Opcode.Global exn_word;
       cases st (push env) d cs tail (fun () ->
           emit st Opcode.Local d;
-          emit st Opcode.Raise 0);
+          raise_ st);
       label st fin
   | Tree.If (c, a, b) ->
       let other = new_label st and fin = new_label st in
@@ -853,7 +883,7 @@ and match_failure (st : state) (ln : int) : unit =
   emit_int st Opcode.Const 0;
   emit st Opcode.Alloc 768;
   emit st Opcode.Alloc 512;
-  emit st Opcode.Raise 0
+  raise_ st
 
 (*****************************************************************************)
 (* Toplevel *)
@@ -940,7 +970,7 @@ let item (st : state) (it : Tree.item) : unit =
         bs
 
 let create () : state =
-  { modname = ""; file = ""; code = [ Label "main" ]; funs = []; data = [];
+  { modname = ""; file = ""; code = []; funs = []; data = [];
     globals = []; nlabel = 0; values = []; constrs = []; fields = [];
     addrs = Hashtbl.create 1024 }
 
@@ -950,10 +980,26 @@ let compile_module (st : state) (file : string) (modname : string)
   st.modname <- modname;
   List.iter (item st) items
 
+(* The program, under a handler of last resort: an exception no
+ * handler of the program catches is said by Stdlib.uncaught_, which
+ * exits. Its fp is the handler's own sp, so that the program's local 0
+ * is right above it. *)
 let finish (st : state) : item list =
+  let uncaught = new_label st in
   emit_int st Opcode.Const 0;
   emit st Opcode.Halt 0;
-  List.rev st.code @ List.rev st.funs @ List.rev st.data
+  label st uncaught;
+  emit st Opcode.Global exn_word;
+  emit_lab st Opcode.Global (global_slot st "Stdlib.uncaught_");
+  call st;
+  emit_int st Opcode.Const 2;
+  emit st Opcode.Halt 0;
+  let code = List.rev st.code in
+  st.code <- [ Label "main" ];
+  push_trap st uncaught;
+  emit st Opcode.Sp 0;
+  emit st Opcode.Setfp 0;
+  List.rev st.code @ code @ List.rev st.funs @ List.rev st.data
   @ (Label "globals" :: List.rev st.globals) @ [ Label "globals_end" ]
 
 let link (st : state) : item list * string * string * string =
@@ -1020,16 +1066,19 @@ let write (addrs : (string, int) Hashtbl.t) (b : Buffer.t) (items : item list)
     items
 
 (* The image's bytes: its header (its size, where it starts, the
- * collector's hook or 0, where its globals start and end), then its
- * items, their labels replaced by their addresses. *)
+ * collector's hook or 0, where its globals start and end, then the
+ * words trap_word and exn_word), then its items, their labels replaced
+ * by their addresses. *)
 let assemble (items : item list) : string =
   let addrs = Hashtbl.create 1024 in
-  let size = place_labels addrs 20 items in
+  let size = place_labels addrs 28 items in
   let b = Buffer.create size in
   add_word b size;
   List.iter
     (fun l -> add_word b (try Hashtbl.find addrs l with Not_found -> 0))
     [ "main"; "hook"; "globals"; "globals_end" ];
+  add_word b 0;
+  add_word b 0;
   write addrs b items;
   Buffer.contents b
 

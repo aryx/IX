@@ -85458,3 +85458,19 @@ Claude's answer covered the step 5 and step 6 commits, the measurement correctio
 **Yoann:**
 
 > resume
+
+------------------------------------------------------------------------
+
+## 2026-12-12 18:37
+
+**Yoann:**
+
+> resume
+
+**Claude (summary):**
+
+Claude committed the known-function calls as dbcd91da8, with `make test` and `make check-uix` passing.
+Claude left inline allocation out of the commit because it sped sessions up 11% but slowed compiling by up to 22%.
+Claude flagged that micro-ml's Compile.ml reached 1,239 lines, close to the plan's 375-line stop.
+Claude framed step 8 as the open choice: stay a stack processor, or move to registers as in RISC5.
+Claude left that register decision to Yoann, since it would make the micro machine closer to a real machine.

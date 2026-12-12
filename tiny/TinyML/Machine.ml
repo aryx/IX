@@ -192,14 +192,40 @@ let alloc_c (st : state) tag n =
   reload st
 
 (* a call of ML: the closure in r13, the arguments in r1..rn *)
+(* registers moved at once, (d, s) pairs, d a different register each:
+ * first a move whose d no other move reads; when each d is read, a
+ * cycle, one d kept in lr and read there *)
+let rec moves (st : state) (ms : (int * int) list) =
+  match List.filter (fun (d, s) -> d <> s) ms with
+  | [] -> ()
+  | ms -> (
+      match
+        List.find_opt
+          (fun (d, _) -> not (List.exists (fun (_, s) -> s = d) ms)) ms
+      with
+      | Some (d, s) ->
+          emit st (M.Mov (d, s));
+          moves st (List.filter (fun (d', _) -> d' <> d) ms)
+      | None ->
+          let d, _ = List.hd ms in
+          emit st (M.Mov (lr, d));
+          moves st (List.map (fun (d', s) -> (d', if s = d then lr else s)) ms))
+
+(* The closure is on top and the arguments below it, in registers
+ * already.
+ * opti: only the values below them, which the call keeps, spilled, and
+ * the closure and the arguments moved to r13 and r1..rn, not stored
+ * and loaded again: two memory accesses less for each.
+ * old: spill st; get st (spill_slot st st.msp) r13;
+ *   for k = 1 to n do get st (spill_slot st (st.msp - k)) k done *)
 let call (st : state) t n tail =
   if n > 10 then
     Lexer.error
       (st.mname ^ ": " ^ string_of_int n
        ^ " arguments (tiny-machine passes 10 at most)");
-  spill st;
-  get st (spill_slot st st.msp) r13;
-  for k = 1 to n do get st (spill_slot st (st.msp - k)) k done;
+  for r = 1 to st.msp - n - 1 do put st r (spill_slot st r) done;
+  emit st (M.Mov (r13, st.msp));
+  moves st (List.init n (fun i -> (i + 1, st.msp - (i + 1))));
   st.msp <- st.msp - n - 1;
   (* the code's address in r, then a jump to it, with the link in d *)
   let go r d =

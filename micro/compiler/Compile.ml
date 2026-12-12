@@ -70,6 +70,9 @@ let error (st : state) (msg : string) : 'a = raise (Error (st.file, msg))
 let emit (st : state) (op : Opcode.t) (x : int) : unit =
   st.code <- Ins (op, Num x) :: st.code
 
+let emits (st : state) (ops : (Opcode.t * int) list) : unit =
+  List.iter (fun (op, x) -> emit st op x) ops
+
 (* A block's word k, its byte offset 4k (k = -1, its header). *)
 let field (st : state) (k : int) : unit = emit st Opcode.Load (4 * k)
 let setfield (st : state) (k : int) : unit = emit st Opcode.Store (4 * k)
@@ -98,9 +101,7 @@ let clo_slot : int = -3
  * the argument), the result on top: it takes the last one's slot,
  * the frame and the others are dropped. *)
 let return (st : state) (n : int) : unit =
-  emit st Opcode.Setlocal (-2 - n);
-  emit st Opcode.Leave 0;
-  emit st Opcode.Ret (n - 1)
+  emits st [ (Opcode.Setlocal, -2 - n); (Opcode.Leave, 0); (Opcode.Ret, n - 1) ]
 
 (* The call of the closure on top, its argument under it: CALL jumps
  * to the closure's code, its field 0. *)
@@ -120,27 +121,22 @@ let exn_word : int = 24
  * it is the innermost, three words at the top. *)
 let push_trap (st : state) (handler : string) : unit =
   emit_lab st Opcode.Const handler;
-  emit st Opcode.Fp 0;
-  emit st Opcode.Global trap_word;
-  emit st Opcode.Sp 0;
-  emit st Opcode.Setglobal trap_word
+  emits st
+    [ (Opcode.Fp, 0); (Opcode.Global, trap_word); (Opcode.Sp, 0);
+      (Opcode.Setglobal, trap_word) ]
 
 (* The exception on top raised: the stack cut back to the innermost
  * handler, which is popped, its fp restored, and its code jumped to. *)
-let raise_ (st : state) : unit =
-  emit st Opcode.Setglobal exn_word;
-  emit st Opcode.Global trap_word;
-  emit st Opcode.Setsp 0;
-  emit st Opcode.Setglobal trap_word;
-  emit st Opcode.Setfp 0;
-  emit st Opcode.Jumpi 0
+let raise_ : (Opcode.t * int) list =
+  [ (Opcode.Setglobal, exn_word); (Opcode.Global, trap_word);
+    (Opcode.Setsp, 0); (Opcode.Setglobal, trap_word); (Opcode.Setfp, 0);
+    (Opcode.Jumpi, 0) ]
 
-(* A block's tag, the word under it masked: blocks are laid out as
- * machine.md says, and the machine itself knows nothing of them. *)
-let header_tag (st : state) : unit =
-  field st (-1);
-  emit st Opcode.Const 0xff;
-  emit st Opcode.And 0
+(* A block's tag, from its address: the low byte of the word under it.
+ * Blocks are laid out as machine.md says, and the machine itself knows
+ * nothing of them. *)
+let header_tag : (Opcode.t * int) list =
+  [ (Opcode.Load, -4); (Opcode.Const, 0xff); (Opcode.And, 0) ]
 
 let push (env : env) : env = { env with depth = env.depth + 1 }
 let pushn (env : env) (n : int) : env = { env with depth = env.depth + n }
@@ -215,8 +211,7 @@ let rec test (st : state) (p : Tree.pat) (a : access) (fail : string) : unit =
       emit_lab st Opcode.Global (global_slot st "Stdlib.=");
       call st;
       call st;
-      emit st Opcode.Const 1;
-      emit st Opcode.Asr 0;
+      emits st [ (Opcode.Const, 1); (Opcode.Asr, 0) ];
       emit_lab st Opcode.Jumpz fail
   | Tree.Pconstr (c, ps) ->
       let ci = constr st c in
@@ -231,11 +226,10 @@ let rec test (st : state) (p : Tree.pat) (a : access) (fail : string) : unit =
       else if ci.carity = 0 then compare_to st a ci.ctag fail
       else begin
         load st a;
-        emit st Opcode.Const 1;
-        emit st Opcode.And 0;
+        emits st [ (Opcode.Const, 1); (Opcode.And, 0) ];
         emit_lab st Opcode.Jumpnz fail;
         load st a;
-        header_tag st;
+        emits st header_tag;
         emit st Opcode.Const ci.ctag;
         emit st Opcode.Eq 0;
         emit_lab st Opcode.Jumpz fail;
@@ -291,50 +285,91 @@ let rec bindings (st : state) (p : Tree.pat) (a : access)
 (* The primitives *)
 (*****************************************************************************)
 
-(* The machine's arithmetic is on words; an int n is the word 2n+1,
- * and micro-ml tags and untags around it. Each argument of a primitive
- * is first made the word its instruction wants (the argument i, once
- * pushed): n, by an asr, or 2n, by a sub. Then the instruction, then
- * its result made an int again. So a + b is A + (B - 1), and a * b is
- * (A - 1) * (B asr 1) + 1: (2a)(b) is 2ab, its tag an or. An index
- * is the word n too, as is a byte. *)
-let untagging (p : string) (i : int) : Opcode.t option =
-  match (p, i) with
-  | ("add" | "sub"), 1 -> Some Opcode.Sub
-  | ("mul" | "lsl"), 0 -> Some Opcode.Sub
-  | "mod", _ -> Some Opcode.Sub
-  | ("mul" | "lsl" | "lsr" | "asr"), 1 -> Some Opcode.Asr
-  | "div", _ -> Some Opcode.Asr
-  | ("getidx" | "setidx" | "getbyte"), 1 -> Some Opcode.Asr
-  | ("setbyte" | "fill"), _ when i > 0 -> Some Opcode.Asr
-  | ("peek" | "peekb" | "obj"), 0 -> Some Opcode.Asr
-  | ("poke" | "pokeb" | "blit" | "io"), _ -> Some Opcode.Asr
-  | _ -> None
+(* What a word on the stack is to u-ML: a value (a block's address, or
+ * an int n as 2n+1), or what the machine computes with, n itself or
+ * 2n; Nothing for an instruction that pushes no word. *)
+type word = Value | N | N2 | Nothing
 
-let untag (st : state) (op : Opcode.t) : unit =
-  emit st Opcode.Const 1;
-  emit st op 0
+(* The primitives: the words their instructions want as arguments (a
+ * Value is untagged to them, untag()), the instructions, the word these
+ * leave (made a value again, tag()). So a + b is A + 2b, and a * b is
+ * 2a * b with its low bit set. A comparison leaves the machine's 0 or
+ * 1, which cond() jumps on.
+ *
+ * makeref and alloc have no instructions here: prim() makes them. *)
+let prims : (string * (word list * (Opcode.t * int) list * word)) list =
+  [ ("add", ([ Value; N2 ], [ (Opcode.Add, 0) ], Value));
+    ("sub", ([ Value; N2 ], [ (Opcode.Sub, 0) ], Value));
+    ("mul", ([ N2; N ], [ (Opcode.Mul, 0) ], N2));
+    ("div", ([ N; N ], [ (Opcode.Div, 0) ], N));
+    ("mod", ([ N2; N2 ], [ (Opcode.Mod, 0) ], N2));
+    (* -(2n+1) + 2 *)
+    ("neg",
+     ([ Value ], [ (Opcode.Neg, 0); (Opcode.Const, 2); (Opcode.Add, 0) ],
+      Value));
+    ("land", ([ Value; Value ], [ (Opcode.And, 0) ], Value));
+    ("lor", ([ Value; Value ], [ (Opcode.Or, 0) ], Value));
+    ("lxor", ([ Value; Value ], [ (Opcode.Xor, 0) ], N2));
+    ("lsl", ([ N2; N ], [ (Opcode.Lsl, 0) ], N2));
+    (* (the low bit is one of n's, or the tag: set in any case) *)
+    ("lsr", ([ Value; N ], [ (Opcode.Lsr, 0) ], N2));
+    ("asr", ([ Value; N ], [ (Opcode.Asr, 0) ], N2));
+    ("eq", ([ Value; Value ], [ (Opcode.Eq, 0) ], N));
+    ("ne", ([ Value; Value ], [ (Opcode.Ne, 0) ], N));
+    ("lt", ([ Value; Value ], [ (Opcode.Lt, 0) ], N));
+    ("le", ([ Value; Value ], [ (Opcode.Le, 0) ], N));
+    ("gt", ([ Value; Value ], [ (Opcode.Gt, 0) ], N));
+    ("ge", ([ Value; Value ], [ (Opcode.Ge, 0) ], N));
+    (* 4 - 3 is 1, 4 - 1 is 3 *)
+    ("not",
+     ([ Value ], [ (Opcode.Neg, 0); (Opcode.Const, 4); (Opcode.Add, 0) ],
+      Value));
+    ("identity", ([ Value ], [], Value));
+    ("raise", ([ Value ], raise_, Value));
+    (* blocks; a string's bytes are after its length's word *)
+    ("makeref", ([ Value ], [], Value));
+    ("alloc", ([ Value; Value ], [], Value));
+    ("isint", ([ Value ], [ (Opcode.Const, 1); (Opcode.And, 0) ], N));
+    ("tag", ([ Value ], header_tag, N));
+    ("size",
+     ([ Value ], [ (Opcode.Load, -4); (Opcode.Const, 10); (Opcode.Lsr, 0) ],
+      N));
+    ("field0", ([ Value ], [ (Opcode.Load, 0) ], Value));
+    ("setfield0", ([ Value; Value ], [ (Opcode.Store, 0) ], Nothing));
+    ("getidx", ([ Value; N ], [ (Opcode.Loadx, 0) ], Value));
+    ("setidx", ([ Value; N; Value ], [ (Opcode.Storex, 0) ], Nothing));
+    ("getbyte", ([ Value; N ], [ (Opcode.Loadb, 4) ], N));
+    ("setbyte", ([ Value; N; N ], [ (Opcode.Storeb, 4) ], Nothing));
+    ("fill", ([ Value; N; N; N ], [ (Opcode.Fill, 4) ], Nothing));
+    (* Mem's, on addresses; pokeb's byte is at an index from 0, which
+     * push_prim() pushes first *)
+    ("peek", ([ N ], [ (Opcode.Load, 0) ], N));
+    ("poke", ([ N; N ], [ (Opcode.Store, 0) ], Nothing));
+    ("peekb", ([ N ], [ (Opcode.Const, 0); (Opcode.Loadb, 0) ], N));
+    ("pokeb", ([ N; N ], [ (Opcode.Storeb, 0) ], Nothing));
+    ("blit", ([ N; N; N ], [ (Opcode.Blit, 0) ], Nothing));
+    ("obj", ([ N ], [], Value));
+    ("addr", ([ Value ], [], N));
+    ("sp", ([ Value ], [ (Opcode.Pop, 1); (Opcode.Sp, 0) ], N));
+    ("io", ([ N; N; N; N ], [ (Opcode.Io, 0) ], N)) ]
 
-(* The word n made the int n, 2n+1: a comparison's 0 or 1 is then false
- * or true. *)
-let tag (st : state) : unit =
-  emit st Opcode.Const 1;
-  emit st Opcode.Lsl 0;
-  emit st Opcode.Const 1;
-  emit st Opcode.Or 0
+(* A value on top made the word w. *)
+let untag (st : state) (w : word) : unit =
+  match w with
+  | N -> emits st [ (Opcode.Const, 1); (Opcode.Asr, 0) ]
+  | N2 -> emits st [ (Opcode.Const, 1); (Opcode.Sub, 0) ]
+  | Value | Nothing -> ()
 
-(* The instructions of the primitives that give the machine's 0 or 1;
- * none for the others. An int's low bit is 1, a block's 0. *)
-let comparison (p : string) : (Opcode.t * int) list =
-  match p with
-  | "eq" -> [ (Opcode.Eq, 0) ]
-  | "ne" -> [ (Opcode.Ne, 0) ]
-  | "lt" -> [ (Opcode.Lt, 0) ]
-  | "le" -> [ (Opcode.Le, 0) ]
-  | "gt" -> [ (Opcode.Gt, 0) ]
-  | "ge" -> [ (Opcode.Ge, 0) ]
-  | "isint" -> [ (Opcode.Const, 1); (Opcode.And, 0) ]
-  | _ -> []
+(* The word w on top made a value; Nothing, () pushed. *)
+let tag (st : state) (w : word) : unit =
+  match w with
+  | N ->
+      emits st
+        [ (Opcode.Const, 1); (Opcode.Lsl, 0); (Opcode.Const, 1);
+          (Opcode.Or, 0) ]
+  | N2 -> emits st [ (Opcode.Const, 1); (Opcode.Or, 0) ]
+  | Value -> ()
+  | Nothing -> emit st Opcode.Const unit_word
 
 (* Four more words of the header (assemble, finish): the collector, a
  * closure of an int (the bytes wanted), set by the kernel's Heap; hp,
@@ -353,159 +388,68 @@ let allocate_word : int = 36
  * collector sees them. *)
 let allocate (st : state) : unit =
   let ok = new_label st in
-  let hp_plus_bytes () : unit =
-    emit st Opcode.Global hp_word;
-    emit st Opcode.Local clo_slot;
-    emit st Opcode.Const 1;
-    emit st Opcode.Asr 0;
-    emit st Opcode.Add 0
-  in
   (* called by CALL, not as a closure: the bytes are fp + 8 *)
+  let hp_plus_bytes : (Opcode.t * int) list =
+    [ (Opcode.Global, hp_word); (Opcode.Local, clo_slot); (Opcode.Const, 1);
+      (Opcode.Asr, 0); (Opcode.Add, 0) ]
+  in
   label st "allocate";
   emit st Opcode.Enter 0;
-  hp_plus_bytes ();
-  emit st Opcode.Global hl_word;
-  emit st Opcode.Gt 0;
+  emits st hp_plus_bytes;
+  emits st [ (Opcode.Global, hl_word); (Opcode.Gt, 0) ];
   emit_lab st Opcode.Jumpz ok;
-  emit st Opcode.Local clo_slot;
-  emit st Opcode.Global collector_word;
+  emits st [ (Opcode.Local, clo_slot); (Opcode.Global, collector_word) ];
   call st;
   emit st Opcode.Pop 1;
   label st ok;
   emit st Opcode.Global hp_word;
-  hp_plus_bytes ();
+  emits st hp_plus_bytes;
   emit st Opcode.Setglobal hp_word;
   return st 1
 
-(* A call of allocate, the int pushed by bytes. *)
-let bump (st : state) (bytes : unit -> unit) : unit =
-  bytes ();
-  emit st Opcode.Global allocate_word;
-  emit st Opcode.Call 0
+(* The call of allocate, the block's bytes, an int, on top. *)
+let bump : (Opcode.t * int) list =
+  [ (Opcode.Global, allocate_word); (Opcode.Call, 0) ]
 
 (* A block of the n values in the slots from d, the first its field 0;
  * the block left in slot d. *)
 let alloc (st : state) (d : int) (n : int) (tag : int) : unit =
-  bump st (fun () -> emit_int st Opcode.Const (4 * (n + 1)));
-  emit st Opcode.Dup 0;
-  emit st Opcode.Const (header n tag);
-  setfield st 0;
+  emit_int st Opcode.Const (4 * (n + 1));
+  emits st bump;
+  emits st
+    [ (Opcode.Dup, 0); (Opcode.Const, header n tag); (Opcode.Store, 0) ];
   for i = 0 to n - 1 do
-    emit st Opcode.Dup 0;
-    emit st Opcode.Local (d + i);
-    setfield st (i + 1)
+    emits st
+      [ (Opcode.Dup, 0); (Opcode.Local, d + i); (Opcode.Store, 4 * (i + 1)) ]
   done;
-  emit st Opcode.Const 4;
-  emit st Opcode.Add 0;
+  emits st [ (Opcode.Const, 4); (Opcode.Add, 0) ];
   if n > 0 then emit st Opcode.Setlocal d;
   if n > 1 then emit st Opcode.Pop (n - 1)
 
-(* The instructions of a primitive, its arguments pushed from the slot
- * d, the first deepest, each untagged; the result left on the stack. *)
+(* A primitive's row in prims. *)
+let prim_row (st : state) (p : string)
+    : word list * (Opcode.t * int) list * word =
+  try List.assoc p prims with Not_found -> error st ("no primitive " ^ p)
+
+(* The primitive p, its arguments pushed from the slot d, the first
+ * deepest, each the word it wants; its value left on the stack. *)
 let prim (st : state) (d : int) (p : string) : unit =
-  let i (op : Opcode.t) : unit = emit st op 0 in
-  let or1 (op : Opcode.t) : unit =
-    i op;
-    emit st Opcode.Const 1;
-    i Opcode.Or
-  in
-  let ops = comparison p in
-  if ops <> [] then begin
-    List.iter (fun (op, x) -> emit st op x) ops;
-    tag st
-  end
-  else
-    match p with
-    | "add" -> i Opcode.Add
-    | "sub" -> i Opcode.Sub
-    | "mul" -> or1 Opcode.Mul
-    | "mod" -> or1 Opcode.Mod
-    | "lsl" -> or1 Opcode.Lsl
-    | "lsr" -> or1 Opcode.Lsr
-    | "asr" -> or1 Opcode.Asr
-    | "lxor" -> or1 Opcode.Xor
-    | "div" ->
-        i Opcode.Div;
-        tag st
-    | "neg" ->
-        (* -(2n+1) + 2 *)
-        i Opcode.Neg;
-        emit st Opcode.Const 2;
-        i Opcode.Add
-    | "land" -> i Opcode.And
-    | "lor" -> i Opcode.Or
-    | "not" ->
-        (* 4 - 3 is 1, 4 - 1 is 3 *)
-        i Opcode.Neg;
-        emit st Opcode.Const 4;
-        i Opcode.Add
-    | "identity" -> ()
-    | "field0" -> field st 0
-    | "setfield0" ->
-        setfield st 0;
-        emit st Opcode.Const unit_word
-    | "makeref" -> alloc st d 1 0
-    | "getidx" -> i Opcode.Loadx
-    | "setidx" ->
-        i Opcode.Storex;
-        emit st Opcode.Const unit_word
-    (* A string's bytes are after its length's word. *)
-    | "getbyte" ->
-        emit st Opcode.Loadb 4;
-        tag st
-    | "setbyte" ->
-        emit st Opcode.Storeb 4;
-        emit st Opcode.Const unit_word
-    | "fill" ->
-        emit st Opcode.Fill 4;
-        emit st Opcode.Const unit_word
-    (* alloc bytes header: a block, its fields not set (Stdlib.mli) *)
-    | "alloc" ->
-        bump st (fun () -> emit st Opcode.Local d);
-        i Opcode.Dup;
-        emit st Opcode.Local (d + 1);
-        untag st Opcode.Asr;
-        setfield st 0;
-        emit st Opcode.Const 4;
-        i Opcode.Add;
-        emit st Opcode.Setlocal d;
-        emit st Opcode.Pop 1
-    | "tag" ->
-        header_tag st;
-        tag st
-    | "size" ->
-        field st (-1);
-        emit st Opcode.Const 10;
-        i Opcode.Lsr;
-        tag st
-    | "raise" -> raise_ st
-    (* Mem's: an address, a word and a byte are words; a byte's
-     * address is an index from 0 (push_prim). *)
-    | "io" ->
-        i Opcode.Io;
-        tag st
-    | "peek" ->
-        field st 0;
-        tag st
-    | "poke" ->
-        setfield st 0;
-        emit st Opcode.Const unit_word
-    | "peekb" ->
-        emit st Opcode.Loadb 0;
-        tag st
-    | "pokeb" ->
-        emit st Opcode.Storeb 0;
-        emit st Opcode.Const unit_word
-    | "sp" ->
-        emit st Opcode.Pop 1;
-        i Opcode.Sp;
-        tag st
-    | "obj" -> ()
-    | "addr" -> tag st
-    | "blit" ->
-        i Opcode.Blit;
-        emit st Opcode.Const unit_word
-    | _ -> error st ("no primitive " ^ p)
+  match p with
+  | "makeref" -> alloc st d 1 0
+  (* alloc bytes header: a block, its fields not set (Stdlib.mli). The
+   * header is untagged only after bump, which may call the collector. *)
+  | "alloc" ->
+      emit st Opcode.Local d;
+      emits st bump;
+      emits st [ (Opcode.Dup, 0); (Opcode.Local, d + 1) ];
+      untag st N;
+      emits st
+        [ (Opcode.Store, 0); (Opcode.Const, 4); (Opcode.Add, 0);
+          (Opcode.Setlocal, d); (Opcode.Pop, 1) ]
+  | _ ->
+      let _, ops, result = prim_row st p in
+      emits st ops;
+      tag st result
 
 let rec arity (t : Tree.ty) : int =
   match t with Tree.Tyarrow (_, r) -> 1 + arity r | _ -> 0
@@ -531,14 +475,15 @@ let find_var (x : string) (env : env) : var option =
       Some v
   | v -> v
 
-(* The primitive a name is, unless a local hides it. *)
-let prim_of (st : state) (env : env) (x : string) : (string * int) option =
-  match find_var x env with
-  | Some _ -> None
-  | None -> (
+(* The primitive e calls with all its arguments, and these. *)
+let full_prim (st : state) (env : env) (e : Tree.expr)
+    : (string * Tree.expr list) option =
+  match e with
+  | Tree.Apply (Tree.Var x, es) when find_var x env = None -> (
       match lookup st st.values x "value" with
-      | Gprim (p, n) -> Some (p, n)
-      | Gslot _ -> None)
+      | Gprim (p, n) when n = List.length es -> Some (p, es)
+      | _ -> None)
+  | _ -> None
 
 (* fun _e1 ... _en -> p _e1 ... _en: a primitive as a value *)
 let rec eta (x : string) (n : int) (i : int) (args : Tree.expr list)
@@ -577,15 +522,14 @@ let rec expr (st : state) (env : env) (e : Tree.expr) (tail : bool) : unit =
       push_trap st handler;
       expr st (pushn env 3) e false;
       (* the handler popped, the result in its first slot *)
-      emit st Opcode.Local (d + 2);
-      emit st Opcode.Setglobal trap_word;
+      emits st [ (Opcode.Local, d + 2); (Opcode.Setglobal, trap_word) ];
       slide st d 2;
       emit_lab st Opcode.Jump fin;
       label st handler;
       emit st Opcode.Global exn_word;
       cases st (push env) d cs tail (fun () ->
           emit st Opcode.Local d;
-          raise_ st);
+          emits st raise_);
       label st fin
   | Tree.If (c, a, b) ->
       let other = new_label st and fin = new_label st in
@@ -650,21 +594,17 @@ let rec expr (st : state) (env : env) (e : Tree.expr) (tail : bool) : unit =
       expr st env a false;
       expr st (push env) b false;
       label st loop;
-      emit st Opcode.Local d;
-      emit st Opcode.Local (d + 1);
+      emits st [ (Opcode.Local, d); (Opcode.Local, d + 1) ];
       emit st (if up then Opcode.Gt else Opcode.Lt) 0;
       emit_lab st Opcode.Jumpnz fin;
       let vars = (x, Vlocal d) :: env.vars in
       expr st { env with vars; depth = d + 2 } body false;
-      emit st Opcode.Pop 1;
-      emit st Opcode.Local d;
-      emit st Opcode.Const 2;
+      emits st [ (Opcode.Pop, 1); (Opcode.Local, d); (Opcode.Const, 2) ];
       emit st (if up then Opcode.Add else Opcode.Sub) 0;
       emit st Opcode.Setlocal d;
       emit_lab st Opcode.Jump loop;
       label st fin;
-      emit st Opcode.Pop 2;
-      emit st Opcode.Const unit_word
+      emits st [ (Opcode.Pop, 2); (Opcode.Const, unit_word) ]
 
 (* The values of es pushed, each a word deeper. *)
 and push_all (st : state) (env : env) (es : Tree.expr list) : unit =
@@ -731,28 +671,28 @@ and apply (st : state) (env : env) (f : Tree.expr) (args : Tree.expr list)
 and push_prim (st : state) (env : env) (p : string) (es : Tree.expr list)
     : unit =
   let env =
-    if p = "peekb" || p = "pokeb" then begin
+    if p = "pokeb" then begin
       emit st Opcode.Const 0;
       push env
     end
     else env
   in
+  let words, _, _ = prim_row st p in
   let later = ref [] in
   List.iteri
     (fun i e ->
       expr st (pushn env i) e false;
       let rest = List.filteri (fun j _ -> j > i) es in
-      match untagging p i with
-      | Some op when List.for_all (simple st env) rest -> untag st op
-      | Some op -> later := (i, op) :: !later
-      | None -> ())
+      let w = List.nth words i in
+      if List.for_all (simple st env) rest then untag st w
+      else if w <> Value then later := (i, w) :: !later)
     es;
   (* An argument under a later one that may call is untagged in its
    * slot once all are pushed: the collector must see only values. *)
   List.iter
-    (fun (i, op) ->
+    (fun (i, w) ->
       emit st Opcode.Local (env.depth + i);
-      untag st op;
+      untag st w;
       emit st Opcode.Setlocal (env.depth + i))
     !later
 
@@ -780,24 +720,10 @@ and cond (st : state) (env : env) (c : Tree.expr) (on : bool) (l : string)
   let jump () : unit =
     emit_lab st (if on then Opcode.Jumpnz else Opcode.Jumpz) l
   in
-  let p =
-    match strip c with
-    | Tree.Apply (Tree.Var x, args) -> (
-        match prim_of st env x with
-        | Some (p, n) when n = List.length args -> p
-        | _ -> "")
-    | _ -> ""
-  in
-  let ops = comparison p in
-  match (strip c, ops) with
-  | Tree.Apply (_, es), _ :: _ ->
-      push_all st env es;
-      List.iter (fun (op, x) -> emit st op x) ops;
-      jump ()
-  | Tree.Apply (_, [ e ]), [] when p = "not" -> cond st env e (not on) l
-  | Tree.Constr (b, []), _ when b = "true" || b = "false" ->
+  match strip c with
+  | Tree.Constr (b, []) when b = "true" || b = "false" ->
       if (b = "true") = on then emit_lab st Opcode.Jump l
-  | Tree.If (a, b, e), _ ->
+  | Tree.If (a, b, e) ->
       let other = new_label st and fin = new_label st in
       cond st env a false other;
       cond st env b on l;
@@ -805,11 +731,19 @@ and cond (st : state) (env : env) (c : Tree.expr) (on : bool) (l : string)
       label st other;
       cond st env e on l;
       label st fin
-  | _ ->
-      expr st env c false;
-      emit st Opcode.Const 1;
-      emit st Opcode.Asr 0;
-      jump ()
+  | c -> (
+      match full_prim st env c with
+      | Some ("not", es) -> cond st env (List.hd es) (not on) l
+      | Some (p, es) ->
+          let _, ops, w = prim_row st p in
+          push_prim st env p es;
+          emits st ops;
+          if w = Value then untag st N;
+          jump ()
+      | None ->
+          expr st env c false;
+          untag st N;
+          jump ())
 
 (* n calls, the last a tail call if tail: the callee takes the
  * caller's place, its argument and closure in their slots, the frame
@@ -826,8 +760,7 @@ and calls (st : state) (n : int) (tail : bool) (code : string option)
       match code with
       | Some l -> emit_lab st Opcode.Jump l
       | None ->
-          emit st Opcode.Sp 0;
-          emit st Opcode.Load 4;
+          emits st [ (Opcode.Sp, 0); (Opcode.Load, 4) ];
           field st 0;
           emit st Opcode.Jumpi 0
     end
@@ -963,7 +896,7 @@ and match_failure (st : state) (d : int) (ln : int) : unit =
   emit_int st Opcode.Const 0;
   alloc st (d + 1) 3 0;
   alloc st d 2 0;
-  raise_ st
+  emits st raise_
 
 (*****************************************************************************)
 (* Toplevel *)
@@ -1064,27 +997,23 @@ let compile_module (st : state) (file : string) (modname : string)
  * is right above it. *)
 let finish (st : state) : item list =
   let uncaught = new_label st in
-  emit st Opcode.Const 0;
-  emit st Opcode.Halt 0;
+  emits st [ (Opcode.Const, 0); (Opcode.Halt, 0) ];
   label st uncaught;
   emit st Opcode.Global exn_word;
   emit_lab st Opcode.Global (global_slot st "Stdlib.uncaught_");
   call st;
-  emit st Opcode.Const 2;
-  emit st Opcode.Halt 0;
+  emits st [ (Opcode.Const, 2); (Opcode.Halt, 0) ];
   allocate st;
   let code = List.rev st.code in
   st.code <- [ Label "main" ];
   (* hl is the machine's limit, and the collector, until the kernel's,
    * says the memory is out *)
   List.iter (fun x -> emit st Opcode.Const x) [ 1; 2; 0; 0 ];
-  emit st Opcode.Io 0;
-  emit st Opcode.Setglobal hl_word;
+  emits st [ (Opcode.Io, 0); (Opcode.Setglobal, hl_word) ];
   emit_lab st Opcode.Global (global_slot st "Stdlib.out_of_memory_");
   emit st Opcode.Setglobal collector_word;
   push_trap st uncaught;
-  emit st Opcode.Sp 0;
-  emit st Opcode.Setfp 0;
+  emits st [ (Opcode.Sp, 0); (Opcode.Setfp, 0) ];
   List.rev st.code @ code @ List.rev st.funs @ List.rev st.data
   @ (Label "globals" :: List.rev st.globals) @ [ Label "globals_end" ]
 

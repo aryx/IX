@@ -75,16 +75,18 @@ that.
    Done (2026-12-12): `Compile.ml` from 1,287 lines to 1,244 (-43).
    micro-ml's image went from 375,596 to 367,636 bytes, the boot runs
    0.4% fewer instructions, the session as many.
-2. **The primitives as a table** (about -60). What the compiler knows
-   of a primitive is in three places: `untagging`, `comparison` and
-   `prim`. A table has one row for each: how its arguments are
-   untagged, its instructions, and what is done with the result
-   (nothing, an int's tag, the low bit set, or unit). `makeref`,
-   `alloc`, `raise` and `sp` stay code.
-3. **Runs of instructions as lists** (about -40). `raise_`,
-   `push_trap`, `allocate`, `finish` and the loops are columns of `emit
-   st Opcode.X 0`. An `emits st [ ... ]` of pairs lets them read as the
-   assembly they are, as step 2's table already writes them.
+2. **The primitives as a table.** What the compiler knew of a primitive
+   was in three places: `untagging`, `comparison` and `prim`. The table
+   `prims` has one row for each: the words its instructions want, the
+   instructions, the word they leave (a value, n, 2n or none).
+   `makeref` and `alloc` stay code. `alloc`'s header is untagged only
+   after the call that may collect: an untagged word on the stack could
+   pass for an address.
+3. **Runs of instructions as lists**, by `emits`, so that `raise_`,
+   `push_trap`, `allocate` and the loops read as the assembly they are.
+   Steps 2 and 3 done together (2026-12-12), the table being made of
+   these lists: `Compile.ml` from 1,244 lines to 1,173 (-71, for -100
+   estimated: a row of the table is often more than a line).
 4. **A qualified name is one token** (about -35). The parser puts
    `List.map` and `Shape.Circle` together in five places
    (`constr_path`, `is_constr_path`, `tname`, `field_name`, `atom`). The

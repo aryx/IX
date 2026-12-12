@@ -301,6 +301,26 @@ RISC5, is decided after it, option 1 being its first half.
    STOREX, a base + 4 index + offset as x86 addresses; GETBYTE and
    SETBYTE LOADB and STOREB. The same instructions run; Compile.field
    and setfield keep micro-ml's words.
+
+   Then (2026-12-12, the author: "let's do the call convention") the
+   call as x86's: CALL pushes only the return address; the callee's
+   ENTER pushes fp and sets it, LEAVE drops the frame, RET n pops the
+   return address and n words. The result, which x86 keeps in a
+   register, is stored in the argument's slot before LEAVE
+   (Compile.return); a tail call is LEAVE then a jump, the closure
+   read under the return address. The frame's slots are unchanged.
+   A call costs 3 instructions more (ENTER, SETLOCAL, LEAVE):
+
+   | | loads and stores | x86's call |
+   |---|---:|---:|
+   | the corpus | 363.5 M | 399.1 M (+10%) |
+   | the boot | 1,923.3 M | 2,173.7 M (+13%) |
+   | the speed session | 2,616.6 M | 2,950.6 M (+13%) |
+   | self.sh's run | 8,639 M | 9,931 M (+15%) |
+   | micro-ml's image | 362,180 bytes | 375,596 |
+
+   The machine knows no closure now, nor what a frame holds. The
+   machine is 348 lines, micro-ml 1,287 (+400).
 8. **Decision: registers?** With the numbers of steps 1 to 7, the
    author decides whether to go on to option 2 (RISC5's registers as
    an expression stack) or to stop at a stack processor. Its own plan

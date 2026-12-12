@@ -81,9 +81,18 @@ let new_label (st : state) : string =
 let unit_word : int = 1
 
 (* A frame's words above fp, as LOCAL's slots (machine.md): the
- * argument and the closure, which the caller pushed. *)
+ * argument and the closure, which the caller pushed, CALL's return
+ * address and ENTER's fp. *)
 let arg_slot : int = -4
 let clo_slot : int = -3
+
+(* The return of a function of n words (from the top: the closure,
+ * the argument), the result on top: it takes the last one's slot,
+ * the frame and the others are dropped. *)
+let return (st : state) (n : int) : unit =
+  emit st Opcode.Setlocal (-2 - n);
+  emit st Opcode.Leave 0;
+  emit st Opcode.Ret (n - 1)
 
 (* The call of the closure on top, its argument under it: CALL jumps
  * to the closure's code, its field 0. *)
@@ -404,6 +413,7 @@ let allocate (st : state) : unit =
   in
   (* called by CALL, not as a closure: the bytes are fp + 8 *)
   label st "allocate";
+  emit st Opcode.Enter 0;
   hp_plus_bytes ();
   emit st Opcode.Global hl_word;
   emit st Opcode.Gt 0;
@@ -416,7 +426,7 @@ let allocate (st : state) : unit =
   emit st Opcode.Global hp_word;
   hp_plus_bytes ();
   emit st Opcode.Setglobal hp_word;
-  emit st Opcode.Ret 1
+  return st 1
 
 (* A call of allocate, the int pushed by bytes. *)
 let bump (st : state) (bytes : unit -> unit) : unit =
@@ -749,12 +759,12 @@ and apply (st : state) (env : env) (f : Tree.expr) (args : Tree.expr list)
         push_all st env (List.rev later);
         push_prim st (pushn env (List.length later)) p now;
         prim st (env.depth + List.length later) p;
-        calls st env.depth (List.length later) tail None
+        calls st (List.length later) tail None
       end
   | _ ->
       push_all st env (List.rev args);
       expr st (pushn env (List.length args)) f false;
-      calls st env.depth (List.length args) tail code
+      calls st (List.length args) tail code
 
 (* A primitive's arguments pushed, each made the word it wants. *)
 and push_prim (st : state) (env : env) (p : string) (es : Tree.expr list)
@@ -840,22 +850,23 @@ and cond (st : state) (env : env) (c : Tree.expr) (on : bool) (l : string)
       emit st Opcode.Asr 0;
       jump ()
 
-(* n calls, the last a tail call if tail: the callee takes the frame,
- * its argument and closure in their slots, the d words of the
- * caller's locals dropped, and the code jumped to; fp and the return
- * address stay. *)
-and calls (st : state) (d : int) (n : int) (tail : bool)
-    (code : string option) : unit =
+(* n calls, the last a tail call if tail: the callee takes the
+ * caller's place, its argument and closure in their slots, the frame
+ * dropped by LEAVE, and the code jumped to with the return address
+ * on top, the closure under it (SP; LOAD 4). *)
+and calls (st : state) (n : int) (tail : bool) (code : string option)
+    : unit =
   for i = 1 to n do
     let code = if i = 1 then code else None in
     if tail && i = n then begin
       emit st Opcode.Setlocal clo_slot;
       emit st Opcode.Setlocal arg_slot;
-      if d > 0 then emit st Opcode.Pop d;
+      emit st Opcode.Leave 0;
       match code with
       | Some l -> emit_lab st Opcode.Jump l
       | None ->
-          emit st Opcode.Local clo_slot;
+          emit st Opcode.Sp 0;
+          emit st Opcode.Load 4;
           field st 0;
           emit st Opcode.Jumpi 0
     end
@@ -924,12 +935,13 @@ and lambda (st : state) (self : string) (fvs : string list) (x : string)
     (body : Tree.expr) (code : string) : unit =
   let saved = st.code in
   st.code <- [ Label code ];
+  emit st Opcode.Enter 0;
   let vars =
     ((x, Varg) :: List.mapi (fun i y -> (y, Venv (i + 1))) fvs)
     @ (if self = "" then [] else [ (self, Vself code) ])
   in
   expr st { vars; depth = 0 } body true;
-  emit st Opcode.Ret 2;
+  return st 2;
   st.funs <- st.code @ st.funs;
   st.code <- saved
 
@@ -1122,10 +1134,11 @@ let finish (st : state) : item list =
 let link (st : state) : item list * string * string * string =
   let init = new_label st and gl = new_label st and gl_end = new_label st in
   emit_int st Opcode.Const 0;
-  emit st Opcode.Ret 2;
+  return st 2;
   let clo = block st 247 [ Lab init ] in
   let items =
-    (Label init :: List.rev st.code) @ List.rev st.funs @ List.rev st.data
+    (Label init :: Ins (Opcode.Enter, Num 0) :: List.rev st.code)
+    @ List.rev st.funs @ List.rev st.data
     @ (Label gl :: List.rev st.globals) @ [ Label gl_end ]
   in
   st.code <- [];

@@ -91,12 +91,17 @@ of 0, a and b), Mem.obj and Mem.addr only an untag and a tag.
 
 ## A frame
 
-micro-ml's code pushes the argument and the closure, then the
-closure's code address, its field 0 (`DUP; LOAD 0`); CALL pops that
-address, pushes the return address and the caller's fp, and fp is the
-new top. The machine knows only the two words it pushed: the argument
-and the closure are LOCAL -4 and LOCAL -3 to the callee, a free
-variable a LOAD from its closure.
+A call is x86's. micro-ml's code pushes the argument and the
+closure, then the closure's code address, its field 0 (`DUP; LOAD
+0`); CALL pops that address and pushes the return address. The
+callee's first instruction, ENTER, pushes the caller's fp and makes
+fp the new top. The machine knows nothing of the words under the
+return address: to micro-ml's code, the argument and the closure are
+LOCAL -4 and LOCAL -3, a free variable a LOAD from its closure. The
+result, on top at the end, is stored in the argument's slot; LEAVE
+drops the frame and pops the caller's fp, and RET 1 pops the return
+address and the closure (`Compile.return`). x86 returns its result in
+a register; this machine has none.
 
     fp + 12   the argument (LOCAL -4)
     fp + 8    the closure (LOCAL -3): its field 0 the code's address,
@@ -107,9 +112,10 @@ variable a LOAD from its closure.
     fp - 8    local 1 ...  (pushed and popped as the code goes)
 
 Every function takes one argument; `f a b` is `(f a) b`, two calls. A
-tail call reuses the frame: the new argument and closure stored in
-LOCAL -4 and -3, the locals popped, and a JUMPI to the code; fp and the
-return address stay (`Compile.calls`). A known function, the function
+tail call takes the caller's place: the new argument and closure
+stored in LOCAL -4 and -3, LEAVE, then a jump to the closure's code,
+the closure under the return address (`SP; LOAD 4; LOAD 0; JUMPI`);
+the callee's ENTER makes its frame there (`Compile.calls`). A known function, the function
 itself or a toplevel one of the module (`Compile.callee`), is called
 at its code's label: `CONST code; CALL`, or `JUMP code` for a tail
 call.
@@ -146,8 +152,10 @@ on top.
 | JUMPZ | a | pops a word; pc := a if it is 0 |
 | JUMPNZ | a | pops a word; pc := a if it is not 0 |
 | JUMPI | | pops an address a; pc := a |
-| CALL | | pops an address a; pushes pc and fp, fp := sp, pc := a |
-| RET | n | pops the result; sp := fp, pops fp and pc, drops n words (the argument and the closure), pushes the result |
+| CALL | | pops an address a; pushes pc, pc := a |
+| ENTER | | pushes fp, fp := sp |
+| LEAVE | | sp := fp, pops fp |
+| RET | n | pops pc, drops n words |
 | IO | | pops a device, an operation, a, b, words; pushes the result's word |
 | SP FP | | pushes sp, fp |
 | SETSP SETFP | | pops a word into sp, fp |

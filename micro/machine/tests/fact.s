@@ -1,5 +1,6 @@
-# fact 5 by a recursive closure: CALL of its code, its argument and
-# closure as LOCAL -4 and -3, RET 2 (dropping them); the exit status
+# fact 5 by a recursive closure: CALL of its code, ENTER, its argument
+# and closure as LOCAL -4 and -3, the result in the argument's slot,
+# LEAVE and RET 1 (dropping the closure); the exit status
 # is 120. The machine's arithmetic is on words, an int n the word 2n+1:
 # n * f is (2n) * (f asr 1), then the tag.
 main:
@@ -13,12 +14,15 @@ main:
   HALT
 
 fact:
+  ENTER
   LOCAL -4       # the argument
   CONST $0
   EQ
   JUMPZ rec
   CONST $1
-  RET 2
+  SETLOCAL -4
+  LEAVE
+  RET 1
 rec:
   LOCAL -4
   CONST 1
@@ -35,7 +39,9 @@ rec:
   MUL
   CONST 1
   OR
-  RET 2
+  SETLOCAL -4
+  LEAVE
+  RET 1
 
 # the closure, a static block: its header (size 1, tag 247), its code
   .word 1271

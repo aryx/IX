@@ -142,13 +142,6 @@ let compare_words (m : t) (f : int -> int -> bool) : unit =
   let a = pop m in
   push m (of_bool (f a b))
 
-let call (m : t) : unit =
-  let a = pop m in
-  push m m.pc;
-  push m m.fp;
-  m.fp <- m.sp;
-  m.pc <- a
-
 let ext : int = Opcode.code Opcode.Ext
 
 (* The opcode of the instruction at pc, after its EXT if it has one. *)
@@ -247,14 +240,22 @@ let step (m : t) : unit =
   | Opcode.Jumpz -> if pop m = 0 then m.pc <- x
   | Opcode.Jumpnz -> if pop m <> 0 then m.pc <- x
   | Opcode.Jumpi -> m.pc <- pop m
-  | Opcode.Call -> call m
-  | Opcode.Ret ->
-      let r = pop m in
+  (* A call as x86's: CALL pushes the return address, the callee's
+   * ENTER and LEAVE make and drop its frame, RET n drops the n words
+   * under the return address (machine.md). *)
+  | Opcode.Call ->
+      let a = pop m in
+      push m m.pc;
+      m.pc <- a
+  | Opcode.Enter ->
+      push m m.fp;
+      m.fp <- m.sp
+  | Opcode.Leave ->
       m.sp <- m.fp;
-      m.fp <- pop m;
+      m.fp <- pop m
+  | Opcode.Ret ->
       m.pc <- pop m;
-      m.sp <- m.sp + (4 * x);
-      push m r
+      m.sp <- m.sp + (4 * x)
   | Opcode.Io ->
       let b = pop m in
       let a = pop m in

@@ -11,20 +11,25 @@ main:
   HALT
 
 loop:
+  ENTER
   LOCAL -4       # the argument
   CONST $0
   EQ
   JUMPZ again
   CONST $7
-  RET 2
+  SETLOCAL -4    # the result in the argument's slot
+  LEAVE
+  RET 1
 again:
   LOCAL -4
   CONST 2        # the int n is the word 2n+1: n - 1 is the word less 2
   SUB
   LOCAL -3       # the closure
-  SETLOCAL -3    # a tail call: the frame's argument and closure replaced
-  SETLOCAL -4
-  LOCAL -3
+  SETLOCAL -3    # a tail call: the frame's argument and closure replaced,
+  SETLOCAL -4    # the frame dropped, the closure's code jumped to
+  LEAVE
+  SP
+  LOAD 4         # the closure, under the return address
   LOAD 0
   JUMPI
 

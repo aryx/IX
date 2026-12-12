@@ -41,12 +41,15 @@ wrong:
   HALT
 
 deep:
+  ENTER
   CONST $0
   CONST deeper_clo
   DUP
   LOAD 0
   CALL
-  RET 2
+  SETLOCAL -4
+  LEAVE
+  RET 1
 deeper:
   CONST boom     # raise Boom: the stack cut back to the handler,
   SETGLOBAL 24   # which is popped, its fp restored, its code jumped to

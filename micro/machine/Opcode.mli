@@ -13,7 +13,7 @@ type t =
   | Add | Sub | Mul | Div | Mod | Neg | And | Or | Xor | Lsl | Lsr | Asr
   | Eq | Ne | Lt | Le | Gt | Ge
   | Jump | Jumpz | Jumpnz | Jumpi | Call | Ret
-  | Io | Sp | Setsp | Fp | Setfp | Blit | Fill | Ext
+  | Io | Sp | Setsp | Fp | Setfp | Blit | Fill | Ext | Enter | Leave
 
 val all : (t * string) list
 

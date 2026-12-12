@@ -10,7 +10,7 @@ type t =
   | Add | Sub | Mul | Div | Mod | Neg | And | Or | Xor | Lsl | Lsr | Asr
   | Eq | Ne | Lt | Le | Gt | Ge
   | Jump | Jumpz | Jumpnz | Jumpi | Call | Ret
-  | Io | Sp | Setsp | Fp | Setfp | Blit | Fill | Ext
+  | Io | Sp | Setsp | Fp | Setfp | Blit | Fill | Ext | Enter | Leave
 
 (* In the order of the type: an opcode's number is its rank here. *)
 let all : (t * string) list =
@@ -26,7 +26,8 @@ let all : (t * string) list =
     (Le, "LE"); (Gt, "GT"); (Ge, "GE"); (Jump, "JUMP"); (Jumpz, "JUMPZ");
     (Jumpnz, "JUMPNZ"); (Jumpi, "JUMPI"); (Call, "CALL"); (Ret, "RET");
     (Io, "IO"); (Sp, "SP"); (Setsp, "SETSP"); (Fp, "FP"); (Setfp, "SETFP");
-    (Blit, "BLIT"); (Fill, "FILL"); (Ext, "EXT") ]
+    (Blit, "BLIT"); (Fill, "FILL"); (Ext, "EXT");
+    (Enter, "ENTER"); (Leave, "LEAVE") ]
 
 let rec rank (op : t) (l : (t * string) list) (i : int) : int =
   match l with

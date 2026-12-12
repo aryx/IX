@@ -7,7 +7,17 @@ target. I wonder if it's possible to make the u-IX machine closer to a
 real machine (just analyze and report), while still not requiring an
 extra language". Then: "let's write down this analysis and comparison
 to lilith somewhere, maybe a notes, and start a plan document for the
-possible transition" (`../plans/plan_classic_machine.md`).
+possible transition" (`../plans/done/plan_classic_machine.md`).
+
+These notes describe the machine as it was then. The plan is done
+(2026-12-12): micro-machine now knows words, not ML. Its 48
+instructions are CONST, LOCAL, GLOBAL and their stores; LOAD and
+STORE at a byte offset, LOADX and STOREX (base + 4 index + offset),
+LOADB and STOREB; arithmetic and comparisons on words; JUMP, JUMPZ,
+JUMPNZ, JUMPI; x86's CALL, ENTER, LEAVE and RET; SP, FP and their
+stores; IO, BLIT, FILL, HALT; and EXT, the prefix of a big operand,
+an instruction being one word (`../machine.md`). Option 1 of section
+3 below, a stack processor, was taken; option 2, registers, was not.
 
 ## 1. What the machine is
 

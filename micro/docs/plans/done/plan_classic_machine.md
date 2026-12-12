@@ -1,7 +1,10 @@
 # Plan: micro-machine as a classic machine (`micro/machine/`)
 
-Status: proposed, 2026-12-09; started 2026-12-11 (step 0). To start after stage 6 of
-`plan_micro_ix.md` and before stage 7's applications.
+Status: proposed, 2026-12-09; started 2026-12-11 (step 0); done
+2026-12-12, steps 0 to 7, then loads and stores and x86's calls;
+registers not taken (step 8). What could come next is at the end. To
+start after stage 6 of `../plan_micro_ix.md` and before stage 7's
+applications.
 
 The author (2026-12-09): "for the machine, the opcodes looks very
 similar to the OCaml bytecode ... and quite different from what one
@@ -9,7 +12,7 @@ would expect from a machine. [...] I wonder if it's possible to make
 the u-IX machine closer to a real machine [...] while still not
 requiring an extra language". Then: "start a plan document for the
 possible transition". The analysis, and the comparison with Lilith,
-Ceres and RISC5, is `../notes/notes_machine.md`.
+Ceres and RISC5, is `../../notes/notes_machine.md`.
 
 ## The goal
 
@@ -326,6 +329,10 @@ RISC5, is decided after it, option 1 being its first half.
    an expression stack) or to stop at a stack processor. Its own plan
    if so.
 
+   Decided (2026-12-12), the author: "let's not move to registers but
+   we can add the possibility in the plan". The machine stays a stack
+   processor; registers are below, under what could come next.
+
 ## What is measured, and the budgets
 
 The machine is 844 lines now (decision 12 kept it); the estimate is
@@ -350,3 +357,63 @@ instruction set classic.
   Command and Toplevel rely on it; the screen's scenarios check them.
 - **Size.** If micro-ml grows past the estimate by more than half,
   the step stops and the author decides.
+
+## What could come next
+
+Not started; the author decides each. The machine now knows words,
+loads and stores, jumps and x86's calls; what is left of a host's
+convenience is its devices, and what is left to win is speed.
+
+1. **Memory-mapped devices.** IO pops a device, an operation and two
+   words and calls the host, and HALT stops it with a status: no real
+   processor has either. RISC5, ARM and MIPS reach their devices by
+   loads and stores at reserved addresses, the top of memory on
+   RISC5. IO and HALT would go, and the registers width, height and
+   screen become device words, leaving pc, sp and fp; Mem and
+   micro-ml's start code would LOAD and STORE there. The cost: a test
+   of the address in every load and store, one comparison at best.
+   The author (2026-12-12): "let's not do 1 for now".
+
+2. **Speed.** Since step 5 the boot went from 1,056 M instructions to
+   2,174 M, the speed session from 1,274 M to 2,951 M: ML out of the
+   machine, then x86's calls. A count of the boot and the session
+   (5,124 M instructions; each pc's count, a pair counted by its
+   first instruction when it does not jump) says where they go:
+
+   | | instructions | share |
+   |---|---:|---:|
+   | the allocate routine (65 M calls, 19 each) | 1,232 M | 24.1% |
+   | CONST n then ADD, ASR, OR, SUB, LSL, AND, EQ... | 504 M | 9.8% |
+   | of which CONST 1; ASR, an untag | 220 M | 4.3% |
+   | x86's calls: ENTER, SETLOCAL and LEAVE, 187 M calls | about 560 M | 11% |
+   | LOCAL -3; LOAD k, a free variable or allocate's bytes | 192 M | 3.7% |
+   | DUP; LOCAL k; STORE k, a block's field set | 184 M | 3.6% |
+
+   So, by gain:
+   - **The allocate routine.** It takes its bytes as an int, so it
+     untags them twice; its bytes as a word would do (a small number
+     is outside the heap, a root the collector skips), tagged only on
+     the way to the collector: 4 instructions of its 19. Inline, the
+     fast path saved the calls but grew micro-ml's code by a third
+     and its collections with it (the measures above, after step 6):
+     only for blocks of one or two fields, perhaps.
+   - **Immediate operands**, as RISC5's ADD r, r, imm: `CONST n; ADD`
+     becomes `ADD n`, each arithmetic instruction and comparison
+     taking its second operand from the instruction when the operand
+     is not 0 (or by a bit of the opcode). A peephole in
+     Compile.emit, which sees the CONST it follows (a label between
+     them stops it); some 10% of the instructions.
+   - **The calls**: a function that calls nothing and has no handler
+     needs no frame if its slots are read from sp (`SP; LOAD`), as
+     compilers for x86 omit the frame pointer; more lines in micro-ml
+     for a depth that moves with each push.
+   - The emulator's superinstructions (above, the budgets): the
+     machine unchanged, the emulator running a frequent sequence as
+     one step; no gain in instructions, only in the emulator's time.
+
+3. **Registers** (option 2 of `../../notes/notes_machine.md`, step 8):
+   RISC5's 16 registers used as an expression stack, as Wirth's
+   compiler does; values in registers, a call saving them. Closest to
+   t-IX's machine, a new code generator with register allocation, its
+   own plan; the author (2026-12-12) did not take it.
+

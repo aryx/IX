@@ -85505,3 +85505,34 @@ Claude recommended changing the call convention next, so `CALL` pushes only the 
 Each function would save fp itself with `FP; SP; SETFP`, matching how x86 `push ebp; mov ebp, esp` works.
 That would leave closure handling purely in micro-ml, so the machine itself would know nothing about closures.
 The cost is about one or two extra instructions per call, a few lines in micro-ml, and fewer in the machine.
+
+------------------------------------------------------------------------
+
+## 2026-12-12 19:53
+
+**Yoann:**
+
+> let's do the call convention
+
+**Claude (summary):**
+
+Claude implemented the new call convention: CALL pushes only the return address, with ENTER and LEAVE/RET handling the frame.
+Calls now cost about 3 more instructions each, so corpus rose 10% and self.sh's run rose 15%.
+Claude suggested a peephole pass or partial inline allocation in micro-ml to win back some of that cost.
+Claude committed 260b7b54b after `make test` passed with 189 jobs and 0 failures.
+Claude noted the 1,189 s test run was likely machine load, not this change, and offered to investigate if slow again.
+
+------------------------------------------------------------------------
+
+## 2026-12-12 20:29
+
+**Yoann:**
+
+> excellent. What's next?
+
+**Claude (summary):**
+
+Claude recommended memory-mapped devices as the next step, replacing `IO` and `HALT` with loads and stores at reserved addresses.
+Claude said the boot cost rose from about 1,060 M to 2,170 M instructions, so it proposed counting frequent instruction pairs first.
+Claude suggested that a peephole pass of a few dozen lines is worth it only if the counts show clear wins.
+Claude also flagged the stale instruction names in `docs/notes/notes_machine.md` and the step 8 closing note.

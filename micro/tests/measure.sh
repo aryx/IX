@@ -2,7 +2,7 @@
 # Claude Code
 # Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
 #
-# The measures of micro/docs/plans/plan_classic_machine.md, taken at
+# The measures of micro/docs/plans/done/plan_classic_machine.md, taken at
 # each of its steps: the lines of the machine and of micro-ml's code
 # generator, the instructions the corpus runs (each program's, and
 # their sum), and the boot's and the speed session's (speed.sh's

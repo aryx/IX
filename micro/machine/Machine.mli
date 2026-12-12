@@ -10,7 +10,7 @@
  *
  * The machine knows words, not ML: no ints, blocks, closures,
  * exceptions or allocation, which micro-ml's code makes of loads,
- * stores and jumps (micro/docs/plans/plan_classic_machine.md).
+ * stores and jumps (micro/docs/plans/done/plan_classic_machine.md).
  *)
 
 (* What the user does, as the host gives it: a key's byte, the mouse

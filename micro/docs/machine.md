@@ -4,8 +4,8 @@
 with loads, stores and jumps, as Lilith's or a Forth chip's, and its
 devices. It knows words and a stack, not u-ML (`language.md`): ints,
 blocks, closures, exceptions and allocation are micro-ml's code, of
-these instructions (`plan_classic_machine.md`, which took ML out of
-it). Its back end needs no register allocation, and its code reads
+these instructions (`plans/done/plan_classic_machine.md`, which took
+ML out of it). Its back end needs no register allocation, and its code reads
 like the expression it came from.
 
 ## State

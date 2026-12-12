@@ -106,9 +106,9 @@ model ("Stage 7: the document model" below; its steps 1 and 2 done,
 form is still to decide. Measured: the machine 847, the kernel 874 of
 850 (Toplevel and Command 121 of them), the library 716, the graphics
 186, the interface 862 of 1,000, the applications 358 of 1,700; 6,664
-lines in all. Proposed, after stage 6:
+lines in all. Done, after stage 6 (2026-12-12):
 micro-machine as a classic machine that knows words, not ML
-(`plan_classic_machine.md`, `../notes/notes_machine.md`, which
+(`done/plan_classic_machine.md`, `../notes/notes_machine.md`, which
 compares it with Wirth's Lilith, Ceres and RISC5).
 Measured: the machine 627 lines for 500 (25.4% over, the disk 47 of
 them: past the rule's 25%, accepted, decision 11), the kernel 688
@@ -630,7 +630,8 @@ cuts).
 2. Stage 8, under t-IX (the author likes it): `plan_micro_under_tiny.md`,
    its decisions taken and its step 0 measured (2026-12-09); no code
    yet, by the author's word.
-3. Not to start unless asked: `plan_classic_machine.md`.
+3. Done (2026-12-12): `done/plan_classic_machine.md`; what could
+   come next, at its end, waits for the author.
 
 **How to test** (from the repo's top):
 - `micro/tests/screen.sh [hello system apps doc]`: scenarios in

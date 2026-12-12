@@ -546,7 +546,9 @@ and control env e tl =
   | _ -> invalid_arg "control"
 
 (* the clauses in order, each tests then its body; after an irrefutable
- * one, nothing. A switch first, maybe, to a clause's start. *)
+ * one, nothing. A switch first, maybe, to a clause's start: after the
+ * test of its constructor, which the switch did, when the pattern is
+ * one; the clause before, when it fails, goes to the test. *)
 and match_cases env s cases tl on_fail =
   let out = Machine.label () in
   let starts = Array.init (List.length cases) (fun _ -> Machine.label ())
@@ -555,9 +557,17 @@ and match_cases env s cases tl on_fail =
   let rec go i = function
     | [] -> if switched then emit (Machine.Label nomatch); on_fail ()
     | (p, g, body) :: rest ->
-        if switched then emit (Machine.Label starts.(i));
         let fail = Machine.label () in
-        let env = test env s p fail in
+        let env =
+          match p with
+          | Tree.PCon (c, ps) when switched ->
+              ignore (test env s (Tree.PCon (c, List.map (fun _ -> Tree.PAny) ps)) fail);
+              emit (Machine.Label starts.(i));
+              test env s (Tree.PTuple ps) fail
+          | _ ->
+              if switched then emit (Machine.Label starts.(i));
+              test env s p fail
+        in
         Option.iter (fun g -> value env g; emit (Machine.Jz fail)) g;
         if tl then tail env body else (value env body; emit (Machine.Jmp out));
         if refutable p || g <> None then (emit (Machine.Label fail); go (i + 1) rest)

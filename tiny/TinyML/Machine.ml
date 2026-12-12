@@ -310,9 +310,13 @@ let switch st nconst ls =
 let instruction (st : state) (i : ir) =
   match i with
   | Label l ->
+      (* the depth of the jumps to l, when there were: the code before
+       * may be dead without a jump (st.mdead), or never reached, as a
+       * clause's test of its constructor after a failed clause no jump
+       * left (Compile's match_cases), its depth then a stale one *)
       (match Hashtbl.find_opt st.mdepth_at l with
-       | Some d when st.mdead -> st.msp <- d
-       | _ -> ());
+       | Some d -> st.msp <- d
+       | None -> ());
       st.mdead <- false;
       emit st (M.label (lab l))
   | Catch k ->

@@ -24,7 +24,6 @@ type pat =
   | Pstring of string
   | Pconstr of string * pat list  (* true, [], ::, Some, C (a, b) *)
   | Ptuple of pat list
-  | Precord of (string * pat) list
   | Por of pat * pat
   | Ptyped of pat * ty
 
@@ -36,7 +35,8 @@ type expr =
   | Constr of string * expr list
   | Apply of expr * expr list
   | Fun of string * ty option * expr
-  | Let of bool * (string * expr) list * expr
+  | Let of (string * expr) list * expr
+  | Letrec of string * expr * expr  (* f, a Fun, in *)
   | Match of expr * case list * int
   | Try of expr * case list * int
   | If of expr * expr * expr
@@ -47,7 +47,7 @@ type expr =
   | Field of expr * string
   | Setfield of expr * string * expr
   | While of expr * expr
-  | For of string * expr * bool * expr * expr  (* i, from, up, to, body *)
+  | For of string * expr * expr * expr  (* i, from, to, body *)
   | Annot of expr * ty
 
 and case = { cpat : pat; cguard : expr option; cbody : expr }

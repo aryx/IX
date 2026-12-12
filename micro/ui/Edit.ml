@@ -27,7 +27,7 @@ let insert (phrase : string) : unit =
 let store (env : Cap.t) : int =
   match Viewers.current () with
   | None -> failwith "Edit.store: no viewer"
-  | Some { handler = Some _; _ } -> failwith "Edit.store: an application"
+  | Some v when v.handler <> None -> failwith "Edit.store: an application"
   | Some v ->
       let t = v.body.text in
       let s = if Doc.is_doc v.name then Doc.write t else Texts.contents t in

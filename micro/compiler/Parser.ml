@@ -132,7 +132,7 @@ and papp (st : state) : Tree.pat =
   match peek st with
   | Lexer.Uid c ->
       advance st;
-      if starts st [ "_"; "("; "["; "{"; "true"; "false"; "-" ] then Tree.Pconstr (c, args_of (patom st))
+      if starts st [ "_"; "("; "["; "true"; "false"; "-" ] then Tree.Pconstr (c, args_of (patom st))
       else Tree.Pconstr (c, [])
   | _ -> patom st
 
@@ -166,27 +166,9 @@ and patom (st : state) : Tree.pat =
       List.fold_right
         (fun p l -> Tree.Pconstr ("::", [ p; l ]))
         (items st ";" "]" pattern) (Tree.Pconstr ("[]", []))
-  | Lexer.Kw "{" -> Tree.Precord (pfields st)
   | _ ->
       st.p <- st.p - 1;
       error st "a pattern expected"
-
-(* { x = p; y; _ }: the fields, y alone y = y, _ the others *)
-and pfields (st : state) : (string * Tree.pat) list =
-  if accept st "_" then begin
-    ignore (accept st ";");
-    expect st "}";
-    []
-  end
-  else begin
-    let f = lid st in
-    let p = if accept st "=" then pattern st else Tree.Pvar f in
-    if accept st ";" then (f, p) :: pfields st
-    else begin
-      expect st "}";
-      [ (f, p) ]
-    end
-  end
 
 (*****************************************************************************)
 (* Expressions *)
@@ -269,10 +251,6 @@ and exprnoseq (st : state) : Tree.expr =
       let params = fun_params st in
       expect st "->";
       lambda params (expr st) ln
-  | Lexer.Kw "function" ->
-      advance st;
-      let x = fresh_name () in
-      Tree.Fun (x, None, Tree.Match (Tree.Var x, cases st, ln))
   | Lexer.Kw "match" ->
       advance st;
       let e = expr st in
@@ -421,10 +399,10 @@ and atom (st : state) : Tree.expr =
       let i = own_lid st in
       expect st "=";
       let a = expr st in
-      let up = if accept st "to" then true else (expect st "downto"; false) in
+      expect st "to";
       let b = expr st in
       expect st "do";
-      Tree.For (i, a, up, b, block st "done")
+      Tree.For (i, a, b, block st "done")
   | _ ->
       st.p <- st.p - 1;
       error st "an expression expected"
@@ -464,13 +442,18 @@ and fun_params (st : state) : (Tree.pat * Tree.ty option) list =
     p :: fun_params st
   end
 
-(* let [rec] b and ... in e, after the let *)
+(* let b and ... in e, let rec f = ... in e or let p = e in e, after the
+ * let *)
 and let_in (st : state) (ln : int) : Tree.expr =
-  let recursive = accept st "rec" in
-  if binds_name st then begin
+  if accept st "rec" then begin
+    let f, e = binding st in
+    expect st "in";
+    Tree.Letrec (f, e, expr st)
+  end
+  else if binds_name st then begin
     let bs = sep_by st "and" binding in
     expect st "in";
-    Tree.Let (recursive, bs, expr st)
+    Tree.Let (bs, expr st)
   end
   else begin
     let p = pattern st in

@@ -205,15 +205,13 @@ let parts (st : state) (p : Tree.pat) : (int * Tree.pat) list =
       let first = if (constr st c).cexn <> "" then 1 else 0 in
       List.mapi (fun i p -> (first + i, p)) ps
   | Tree.Ptuple ps -> List.mapi (fun i p -> (i, p)) ps
-  | Tree.Precord fs -> List.map (fun (f, p) -> ((field_of st f).findex, p)) fs
   | _ -> []
 
 (* The code that goes to fail unless the value at a matches p; it binds
  * nothing (bindings: below). *)
 let rec test (st : state) (p : Tree.pat) (a : access) (fail : string) : unit =
   (match p with
-  | Tree.Pany | Tree.Pvar _ | Tree.Ptuple _ | Tree.Precord _ | Tree.Ptyped _ ->
-      ()
+  | Tree.Pany | Tree.Pvar _ | Tree.Ptuple _ | Tree.Ptyped _ -> ()
   | Tree.Pint n -> compare_to st a n fail
   | Tree.Pchar n -> compare_to st a n fail
   | Tree.Pstring s ->
@@ -488,9 +486,9 @@ let rec expr (st : state) (env : env) (e : Tree.expr) (tail : bool) : unit =
   | Tree.Var x -> var st env x
   | Tree.Constr (c, es) -> construct st env c es
   | Tree.Apply (f, args) -> apply st env f args tail
-  | Tree.Fun _ -> ignore (closure st env "" e [])
+  | Tree.Fun _ -> closure st env "" e
   | Tree.Annot (e, _) -> expr st env e tail  (* none: Types removed them *)
-  | Tree.Let (false, bs, body) ->
+  | Tree.Let (bs, body) ->
       let d = env.depth in
       push_all st env (List.map snd bs);
       let vars = List.mapi (fun i (x, _) -> (x, Vlocal (d + i))) bs in
@@ -498,7 +496,12 @@ let rec expr (st : state) (env : env) (e : Tree.expr) (tail : bool) : unit =
       let vars = List.rev vars @ env.vars in
       expr st { env with vars; depth = d + n } body tail;
       slide st d (n - 1)
-  | Tree.Let (true, bs, body) -> let_rec st env bs body tail
+  | Tree.Letrec (f, e, body) ->
+      let d = env.depth in
+      closure st env f e;
+      let vars = (f, Vlocal d) :: env.vars in
+      expr st { env with vars; depth = d + 1 } body tail;
+      slide st d 0
   | Tree.Match (e, cs, ln) ->
       expr st env e false;
       cases st (push env) env.depth cs tail (fun () ->
@@ -577,19 +580,19 @@ let rec expr (st : state) (env : env) (e : Tree.expr) (tail : bool) : unit =
       emit_lab st Opcode.Jump loop;
       label st fin;
       emit st Opcode.Const unit_word
-  | Tree.For (x, a, up, b, body) ->
+  | Tree.For (x, a, b, body) ->
       let loop = new_label st and fin = new_label st in
       let d = env.depth in
       expr st env a false;
       expr st (push env) b false;
       label st loop;
       emits st [ (Opcode.Local, d); (Opcode.Local, d + 1) ];
-      emit st (if up then Opcode.Gt else Opcode.Lt) 0;
+      emit st Opcode.Gt 0;
       emit_lab st Opcode.Jumpnz fin;
       let vars = (x, Vlocal d) :: env.vars in
       expr st { env with vars; depth = d + 2 } body false;
       emits st [ (Opcode.Pop, 1); (Opcode.Local, d); (Opcode.Const, 2) ];
-      emit st (if up then Opcode.Add else Opcode.Sub) 0;
+      emit st Opcode.Add 0;
       emit st Opcode.Setlocal d;
       emit_lab st Opcode.Jump loop;
       label st fin;
@@ -782,28 +785,19 @@ and callee (st : state) (env : env) (f : Tree.expr)
   | _ -> (None, None)
 
 (* A closure of f (a Fun) pushed; self, its own name, if it is
- * recursive. Its free variables named in later are not defined yet: a
- * placeholder for each, and their fields returned, to be set. *)
-and closure (st : state) (env : env) (self : string) (f : Tree.expr)
-    (later : string list) : (int * string) list =
+ * recursive. *)
+and closure (st : state) (env : env) (self : string) (f : Tree.expr) : unit =
   let x, body =
     match f with
     | Tree.Fun (x, _, b) -> (x, b)
     | _ -> error st "let rec of a value"
   in
   let code = new_label st in
-  let outer = later @ List.map fst env.vars @ env.outer in
+  let outer = List.map fst env.vars @ env.outer in
   let fvs = lambda st self outer x body code in
   emit_lab st Opcode.Const code;
-  List.iteri
-    (fun i y ->
-      let env = pushn env (i + 1) in
-      if List.mem y later then emit st Opcode.Const unit_word else var st env y)
-    fvs;
-  alloc st env.depth (List.length fvs + 1) 247;
-  List.concat
-    (List.mapi
-       (fun i y -> if List.mem y later then [ (i + 1, y) ] else []) fvs)
+  List.iteri (fun i y -> var st (pushn env (i + 1)) y) fvs;
+  alloc st env.depth (List.length fvs + 1) 247
 
 (* The code of a function, compiled apart, at the label code; the names
  * it captured of those around it, outer, in their fields' order. *)
@@ -819,28 +813,6 @@ and lambda (st : state) (self : string) (outer : string list) (x : string)
   st.funs <- st.code @ st.funs;
   st.code <- saved;
   List.map fst !captured
-
-and let_rec (st : state) (env : env) (bs : (string * Tree.expr) list)
-    (body : Tree.expr) (tail : bool) : unit =
-  let d = env.depth in
-  let n = List.length bs in
-  let names = List.map fst bs in
-  let patches =
-    List.mapi (fun i (x, f) -> closure st (pushn env i) x f names) bs
-  in
-  let vars = List.mapi (fun i x -> (x, Vlocal (d + i))) names in
-  let env = { env with vars = List.rev vars @ env.vars; depth = d + n } in
-  List.iteri
-    (fun i fields ->
-      List.iter
-        (fun (k, y) ->
-          emit st Opcode.Local (d + i);
-          var st (push env) y;
-          setfield st k)
-        fields)
-    patches;
-  expr st env body tail;
-  slide st d (n - 1)
 
 (* The cases of a match or a handler: the value in slot s, on top. *)
 and cases (st : state) (env : env) (s : int) (cs : Tree.case list) (tail : bool)

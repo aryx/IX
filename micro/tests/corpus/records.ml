@@ -1,5 +1,5 @@
 (* Records: fields read, mutable fields written, a copy with one field
- * changed, fields in patterns. *)
+ * changed. *)
 type point = { x : int; y : int }
 
 type account = { owner : string; mutable balance : int; history : int list }
@@ -12,7 +12,7 @@ let show (p : point) : string =
 let deposit (a : account) (n : int) : unit = a.balance <- a.balance + n
 
 let on_axis (p : point) : bool =
-  match p with { x = 0; _ } | { y = 0; _ } -> true | _ -> false
+  p.x = 0 || p.y = 0
 
 let () =
   let p = { x = 1; y = 2 } in
@@ -26,8 +26,7 @@ let () =
   print_string " ";
   print_int a.balance;
   print_newline ();
-  let { x; y } = q in
-  print_int (x * y);
+  print_int (q.x * q.y);
   print_newline ();
   List.iter
     (fun p -> print_string (if on_axis p then "axis " else "off "))

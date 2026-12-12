@@ -50,5 +50,5 @@ let of_list (l : 'a list) : 'a array =
 
 let to_list (a : 'a array) : 'a list =
   let l = ref [] in
-  for i = size_ a - 1 downto 0 do l := field_ a i :: !l done;
+  for i = 1 to size_ a do l := field_ a (size_ a - i) :: !l done;
   !l

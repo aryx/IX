@@ -50,9 +50,9 @@ between choices; quoted words are keywords and symbols.
     tname      ::= LIDENT | UIDENT "." LIDENT
 
     expr       ::= exprnoseq [ ";" [ expr ] ]
-    exprnoseq  ::= "let" [ "rec" ] binding { "and" binding } "in" expr
+    exprnoseq  ::= "let" binding { "and" binding } "in" expr
+                 | "let" "rec" binding "in" expr
                  | "fun" { param } "->" expr
-                 | "function" cases
                  | "match" expr "with" cases
                  | "try" expr "with" cases
                  | "if" expr "then" exprnoseq [ "else" exprnoseq ]
@@ -73,7 +73,7 @@ between choices; quoted words are keywords and symbols.
                  | "{" fieldexp { ";" fieldexp } [ ";" ] "}"
                  | "{" atom "with" fieldexp { ";" fieldexp } [ ";" ] "}"
                  | "while" expr "do" expr "done"
-                 | "for" LIDENT "=" expr ( "to" | "downto" ) expr "do" expr "done"
+                 | "for" LIDENT "=" expr "to" expr "do" expr "done"
     fieldexp   ::= LIDENT [ "=" exprnoseq ]       (x alone: x = x)
     UIDENT_PATH ::= UIDENT | UIDENT "." UIDENT    (a constructor)
 
@@ -89,7 +89,6 @@ between choices; quoted words are keywords and symbols.
                  | "true" | "false" | UIDENT_PATH
                  | "(" ")" | "(" pattern ")" | "(" pattern ":" type ")"
                  | "[" "]" | "[" pattern { ";" pattern } [ ";" ] "]"
-                 | "{" LIDENT [ "=" pattern ] { ";" ... } [ ";" "_" ] "}"
 
 The binary operators, from the loosest to the tightest, as in OCaml:
 
@@ -162,7 +161,9 @@ patterns, `let open`, array literals `[| |]` (Array.of_list instead:
 tiny-ml has none), local exceptions, `let*` and the other binding
 operators, attributes, user-defined operators, `or` and `&` (OCaml's
 old names of `||` and `&&`), records with polymorphic fields,
-recursive values that are not functions, the check that a `match`
+recursive values that are not functions, local functions that call each
+other (`let rec ... and` inside an expression: at the toplevel only),
+patterns of records, `function`, `downto`, the check that a `match`
 covers every case.
 
 ## Values

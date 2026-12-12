@@ -1,5 +1,5 @@
 (* Patterns: nested, on chars, strings, lists, constants in
- * alternatives, guards, function. *)
+ * alternatives, guards. *)
 type token = Int of int | Op of char | Name of string
 
 let describe (t : token) : string =
@@ -16,7 +16,8 @@ let describe (t : token) : string =
 let rec pairs (l : 'a list) : ('a * 'a) list =
   match l with x :: y :: rest -> (x, y) :: pairs rest | [ _ ] | [] -> []
 
-let first_two : int list -> int = function
+let first_two (l : int list) : int =
+  match l with
   | [] -> 0
   | [ x ] -> x
   | x :: y :: _ -> x + y

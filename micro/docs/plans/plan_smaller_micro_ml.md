@@ -118,10 +118,10 @@ that.
 
 ## Part B: three restrictions of the language
 
-9. **What u-IX hardly uses goes** (about -65). A restriction saves lines
-   only when few sources use the feature; the others would write longer
-   what the compiler no longer does. The uses were counted by a walk of
-   the trees that micro-ml's own parser makes of u-IX's sources:
+9. **What u-IX hardly uses goes.** A restriction saves lines only when
+   few sources use the feature; the others would write longer what the
+   compiler no longer does. The uses were counted by a walk of the
+   trees that micro-ml's own parser makes of u-IX's sources:
 
    | feature | uses in u-IX | in the corpus | lines saved |
    |---|---:|---:|---:|
@@ -130,9 +130,10 @@ that.
    | `function` | 0 | 1 | 4 |
    | `downto` | 1 (`lib/Array.ml`) | 1 | 4 |
 
-   At the toplevel, `let rec ... and` stays (12 uses). `language.md`'s
-   grammar and its "What is left out", and the corpus's programs, change
-   in the same commit.
+   At the toplevel, `let rec ... and` stays (12 uses).
+   Done (2026-12-12): -57 in the compiler (`Compile.ml` 1,120 lines,
+   `Parser.ml` 575, `Types.ml` 688). The tree has a `Letrec` of one
+   function instead of the `Let` of a bool.
 
    **Kept, by the same count**: `for` and `while` (51 uses), guards
    (32), or-patterns (51), patterns of strings (141), `fun` (135). `{ r

@@ -313,17 +313,6 @@ let rec pat (st : state) (p : Tree.pat) (t : ty)
       unify st t (Tcon ("*", ts));
       let ps, bs = pats st ps ts in
       (Tree.Ptuple ps, bs)
-  | Tree.Precord fs ->
-      let fs, bs =
-        unzip
-          (List.map
-             (fun (f, p) ->
-               let q, d, args = field st t f in
-               let p, bs = pat st p (subst args d.fty) in
-               ((q, p), bs))
-             fs)
-      in
-      (Tree.Precord fs, List.concat bs)
   | Tree.Por (a, b) ->
       let a, ba = pat st a t in
       let b, bb = pat st b t in
@@ -408,18 +397,17 @@ let rec expr (st : state) (env : (string * ty) list) (e : Tree.expr)
       let tx = match ann with Some t -> of_tree st t | None -> fresh st in
       let tb, body = expr st ((x, tx) :: env) body in
       (arrow tx tb, Tree.Fun (x, ann, body))
-  | Tree.Let (false, bs, body) ->
+  | Tree.Let (bs, body) ->
       let bs = List.map (fun (x, e) -> (x, expr st env e)) bs in
       let env = List.map (fun (x, (t, _)) -> (x, t)) bs @ env in
       let t, body = expr st env body in
-      (t, Tree.Let (false, List.map (fun (x, (_, e)) -> (x, e)) bs, body))
-  | Tree.Let (true, bs, body) ->
-      let env = List.map (fun (x, _) -> (x, fresh st)) bs @ env in
-      let bs =
-        List.map (fun (x, e) -> (x, check st env e (List.assoc x env))) bs
-      in
+      (t, Tree.Let (List.map (fun (x, (_, e)) -> (x, e)) bs, body))
+  | Tree.Letrec (f, e, body) ->
+      let tf = fresh st in
+      let env = (f, tf) :: env in
+      let e = check st env e tf in
       let t, body = expr st env body in
-      (t, Tree.Let (true, bs, body))
+      (t, Tree.Letrec (f, e, body))
   | Tree.Match (e, cs, ln) ->
       let te, e = expr st env e in
       let r = fresh st in
@@ -457,10 +445,10 @@ let rec expr (st : state) (env : (string * ty) list) (e : Tree.expr)
       let c = check st env c bool_t in
       let _, body = expr st env body in
       (unit_t, Tree.While (c, body))
-  | Tree.For (i, a, up, b, body) ->
+  | Tree.For (i, a, b, body) ->
       let a = check st env a int_t and b = check st env b int_t in
       let _, body = expr st ((i, int_t) :: env) body in
-      (unit_t, Tree.For (i, a, up, b, body))
+      (unit_t, Tree.For (i, a, b, body))
   | Tree.Annot (e, ann) ->
       let t = of_tree st ann in
       (t, check st env e t)

@@ -13,7 +13,7 @@ let () =
     print_char ' '
   done;
   print_newline ();
-  for i = 5 downto 1 do print_int i done;
+  for i = 1 to 5 do print_int (6 - i) done;
   print_newline ();
   let total = ref 0 in
   for i = 1 to 100 do total := !total + i done;

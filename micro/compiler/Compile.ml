@@ -40,7 +40,7 @@ type state = {
   mutable data : item list;  (* reversed *)
   mutable globals : item list;  (* the slots, reversed *)
   mutable nlabel : int;
-  mutable values : (string * value) list;
+  values : (string, value) Hashtbl.t;
   mutable constrs : (string * cinfo) list;
   mutable fields : (string * finfo) list;
   addrs : (string, int) Hashtbl.t;  (* the labels placed, by place() *)
@@ -173,6 +173,13 @@ let lookup (st : state) (l : (string * 'a) list) (name : string) (what : string)
   try List.assoc name l
   with Not_found -> error st ("unbound " ^ what ^ " " ^ name)
 
+(* opti: a table, not a list as the constructors: a module names hundreds
+ * of values, and Stdlib's, its operators among them, were the last of
+ * the list. The boot runs 22% fewer instructions. *)
+let global_value (st : state) (name : string) : value =
+  try Hashtbl.find st.values name
+  with Not_found -> error st ("unbound value " ^ name)
+
 let constr (st : state) (c : string) : cinfo =
   match c with
   | "false" | "()" | "[]" -> { ctag = 0; carity = 0; cexn = ""; cvalue = "" }
@@ -256,7 +263,7 @@ and compare_to (st : state) (a : access) (n : int) (fail : string) : unit =
   emit_lab st Opcode.Jumpz fail
 
 and global_slot (st : state) (name : string) : string =
-  match lookup st st.values name "value" with
+  match global_value st name with
   | Gslot l -> l
   | Gprim _ -> error st (name ^ " is a primitive")
 
@@ -463,7 +470,7 @@ let full_prim (st : state) (env : env) (e : Tree.expr)
     : (string * Tree.expr list) option =
   match e with
   | Tree.Apply (Tree.Var x, es) when find_var x env = None -> (
-      match lookup st st.values x "value" with
+      match global_value st x with
       | Gprim (p, n) when n = List.length es -> Some (p, es)
       | _ -> None)
   | _ -> None
@@ -615,7 +622,7 @@ and var (st : state) (env : env) (x : string) : unit =
       field st i
   | Some Vself -> emit st Opcode.Local clo_slot
   | None -> (
-      match lookup st st.values x "value" with
+      match global_value st x with
       | Gslot l -> emit_lab st Opcode.Global l
       | Gprim (_, n) -> expr st env (eta x n 1 []) false)
 
@@ -685,7 +692,7 @@ and simple (st : state) (env : env) (e : Tree.expr) : bool =
       match find_var x env with
       | Some _ -> true
       | None -> (
-          match lookup st st.values x "value" with
+          match global_value st x with
           | Gslot _ -> true
           | Gprim _ -> false))
   | _ -> false
@@ -845,7 +852,7 @@ let static_fun (st : state) (x : string) (f : Tree.expr) : unit =
   | Tree.Fun (a, _, body) ->
       let code = new_label st in
       let clo = block st 247 [ Lab code ] in
-      let slot = List.assoc (st.modname ^ "." ^ x) st.values in
+      let slot = global_value st (st.modname ^ "." ^ x) in
       (match slot with
        | Gslot l ->
            st.globals <- Word (Lab clo) :: Label l :: st.globals
@@ -855,7 +862,7 @@ let static_fun (st : state) (x : string) (f : Tree.expr) : unit =
 
 let new_slot (st : state) (x : string) : string =
   let l = new_label st in
-  st.values <- (st.modname ^ "." ^ x, Gslot l) :: st.values;
+  Hashtbl.replace st.values (st.modname ^ "." ^ x) (Gslot l);
   l
 
 let item (st : state) (it : Tree.item) : unit =
@@ -864,7 +871,7 @@ let item (st : state) (it : Tree.item) : unit =
   | Tree.Itype ds -> List.iter (register_type st) ds
   | Tree.Iexn (c, args) -> register_exn st c args
   | Tree.Iext (x, t, p) ->
-      st.values <- (st.modname ^ "." ^ x, Gprim (p, arity t)) :: st.values
+      Hashtbl.replace st.values (st.modname ^ "." ^ x) (Gprim (p, arity t))
   | Tree.Ival _ -> ()
   | Tree.Ilet (_, bs, _) when List.for_all (fun (_, e) -> is_fun e) bs ->
       List.iter (fun (x, _) -> ignore (new_slot st x)) bs;
@@ -878,13 +885,13 @@ let item (st : state) (it : Tree.item) : unit =
             let l = new_label st in
             st.globals <- Word (Num unit_word) :: Label l :: st.globals;
             emit_lab st Opcode.Setglobal l;
-            st.values <- (st.modname ^ "." ^ x, Gslot l) :: st.values
+            Hashtbl.replace st.values (st.modname ^ "." ^ x) (Gslot l)
           end)
         bs
 
 let create () : state =
   { modname = ""; file = ""; code = []; funs = []; data = [];
-    globals = []; nlabel = 0; values = []; constrs = []; fields = [];
+    globals = []; nlabel = 0; values = Hashtbl.create 1024; constrs = []; fields = [];
     addrs = Hashtbl.create 1024 }
 
 let compile_module (st : state) (file : string) (modname : string)
@@ -1070,6 +1077,6 @@ let text (items : item list) : string =
        items)
 
 let global (st : state) (name : string) : int =
-  match List.assoc name st.values with
+  match Hashtbl.find st.values name with
   | Gslot l -> address st l
   | Gprim _ -> raise Not_found

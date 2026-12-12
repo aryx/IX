@@ -188,11 +188,8 @@ let module_of (name : string) : string =
   let i = last_dot name (String.length name - 1) in
   if i < 0 then "" else String.sub name 0 i
 
-let assoc (n : string) (l : (string * 'a) list) : (string * 'a) option =
-  match List.assoc_opt n l with Some x -> Some (n, x) | None -> None
-
-(* A name as written to its qualified name: itself (a built-in, or
- * qualified), the module's own, Stdlib's; a constructor or a field
+(* A name as written to its qualified name: itself if it is qualified;
+ * else the module's own, Stdlib's, a built-in; a constructor or a field
  * (any) of another module, unqualified, if one module only has it, as
  * OCaml finds it by the type. *)
 let resolve (st : state) (l : (string * 'a) list) (name : string)
@@ -206,22 +203,22 @@ let resolve (st : state) (l : (string * 'a) list) (name : string)
     if any && not (qualified name) then List.filter (fun (n, _) -> ends n) l
     else []
   in
-  match assoc name l with
-  | Some x -> x
-  | None -> (
-      match assoc (st.modname ^ suffix) l with
-      | Some x when not (qualified name) -> x
-      | _ -> (
-          match assoc ("Stdlib" ^ suffix) l with
-          | Some x when not (qualified name) -> x
-          | _ -> (
-              match candidates () with
-              | [ x ] -> x
-              | [] -> error st ("unbound " ^ what ^ " " ^ name)
-              | _ ->
-                  error st
-                    ("the " ^ what ^ " " ^ name
-                     ^ " is of several modules: say which"))))
+  let rec first (names : string list) : string * 'a =
+    match names with
+    | n :: rest -> (
+        match List.assoc_opt n l with Some x -> (n, x) | None -> first rest)
+    | [] -> (
+        match candidates () with
+        | [ x ] -> x
+        | [] -> error st ("unbound " ^ what ^ " " ^ name)
+        | _ ->
+            error st
+              ("the " ^ what ^ " " ^ name
+               ^ " is of several modules: say which"))
+  in
+  first
+    (if qualified name then [ name ]
+     else [ st.modname ^ suffix; "Stdlib" ^ suffix; name ])
 
 let builtins : (string * int) list =
   [ ("int", 0); ("char", 0); ("string", 0); ("bytes", 0); ("bool", 0);

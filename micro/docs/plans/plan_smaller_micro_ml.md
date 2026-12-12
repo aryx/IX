@@ -152,8 +152,16 @@ that.
     takes is no longer a case of its own in `apply`: it is called as any
     function.
 
+Not in the plan at first: **the values in a table** (done 2026-12-12).
+Step 11's trial made the names more, and the boot slower, which showed
+that Compile searched all the values, a list, at each name, Stdlib's
+operators being at its end. `Compile.values` is a Hashtbl now, and
+`Types.resolve` tries a plain name in the module, then in Stdlib, then
+alone, instead of alone first. The boot runs 22% fewer instructions
+(1,690 M), the session as many, for 4 lines more in all.
+
 `micro-ml -S` (about 30 lines) stays: no test uses it, but it is how one
-reads the code micro-ml makes, and steps 2, 3 and 10 will want it.
+reads the code micro-ml makes.
 
 ## Part D: no `.mli`
 
@@ -206,6 +214,11 @@ not counted there either.
     whether a module reads as well without its interface. `Graphics` has
     a pipeline to explain and `List` only names. The author decides
     there whether the rest follows.
+    Tried (2026-12-12) in a scratch copy, not committed: the two
+    directories go from 877 lines to 669 (-208), their header comments
+    not counted. The corpus, the errors and the fixpoint pass, and OCaml
+    accepts the modules. The boot ran 2.5% more instructions and the
+    session 1.6%; with the values in a table (above), 1.5% and 1.2%.
 12. **The compiler and the kernel**: the rule of `_`, `Cap`, the check of
     the signatures, then the interfaces of `kernel/`, `compiler/`, `ui/`
     and `apps/`. The tests of `tests/errors/` change: `abstract` and

@@ -98,7 +98,9 @@ TINY_W = /tmp/ix-tiny
 # their full counts, tiny-cc's and tiny-ml's fuzzers, tiny-kernel's
 # steps and its whole check (26 sessions, with their screens and
 # sounds), the decoders on random words and on their system
-# instructions (docs/plans/done/plan_tests.md), and make check. A step
+# instructions (docs/plans/done/plan_tests.md), u-IX on t-IX at length
+# (micro-ml run there, u-IX resumed, its window: micro/tests/
+# tiny_long.sh, some 4 minutes), and make check. A step
 # that fails does not stop the others: their failures are listed at the
 # end, where test-all shows a suite's last FAIL lines.
 test: test-lite
@@ -122,6 +124,7 @@ LONG = \
 	'./machine/tests/random_blocks.py -64 3000 30' \
 	'./machine/tests/random_blocks.py -vfp 1000 30' \
 	'./machine/tests/random_blocks.py -64fp 1000 30' \
+	'$(MAKE) -C tiny images && $(MAKE) -C micro tix && ./micro/tests/tiny_long.sh micro/machine/micro-machine.texe micro/compiler/micro-ml.texe tiny/_make' \
 	'$(MAKE) check'
 test-long: host
 	@f=$$(mktemp); for c in $(LONG); do echo "$$c"; \

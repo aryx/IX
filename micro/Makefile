@@ -20,6 +20,10 @@
 #                Tool and the Log viewers, the keys and the mouse
 #                (ui/System); ../micro-machine [-window] u-ix does the
 #                same from the root, as ../tiny-machine for t-IX
+#   make tix     builds micro-machine.texe and micro-ml.texe, u-IX's
+#                machine and compiler for t-IX, with t-IX's tools beside
+#                their sources (machine/ and compiler/Buildfile), against
+#                t-IX's build (make -C ../tiny images)
 #   make test    runs the shared jobs of make test-lite and u-IX's own
 #                (../tests/lite.sh uix: the corpus, the machine, the
 #                compiler and its fixpoint, the boot, the screens, u-IX's
@@ -43,6 +47,11 @@ run-window: all
 	dune build ../tiny/TinyMachine/TinyMachineWindow.exe
 	./run.sh -window
 
+# (t-IX's tools are in ../bin)
+tix:
+	cd machine && PATH=$$(cd ../.. && pwd)/bin:$$PATH tiny-build TINY=tiny-
+	cd compiler && PATH=$$(cd ../.. && pwd)/bin:$$PATH tiny-build TINY=tiny-
+
 test:
 	../tests/lite.sh uix
 
@@ -52,4 +61,4 @@ check:
 loc:
 	cd .. && scripts/stats/loc.py -u
 
-.PHONY: all run run-window test check loc
+.PHONY: all run run-window tix test check loc

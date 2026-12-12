@@ -305,9 +305,11 @@ job "u-IX's speed: the instructions of its boot and of a session (Help.md clicke
 job "u-IX's applications and documents on its screen: the calculator and the snake clicked, typed and ticked; a page's looks set, stored as Markdown's marks, read back; a calculator put in the page and used, stored as its phrase, made again when the page is read and typed into; a snake put in the page, ticked and steered; a page of the help opened from Help.md, its phrase clicked; the console and the last screen the recorded ones" micro/tests/screen.sh apps doc
 job "u-IX's help pages (Help.md, micro/docs/pages/): every phrase of theirs runs on u-IX, every file they open is on run.sh's disk" micro/tests/pages.sh
 job "u-IX's own rules by mini-analyze -bugs (micro/kernel/analyze.dl): the machine's memory, the devices and Cap.boot reached by the kernel alone; a module breaking each reported" micro/tests/analyze.sh
-# micro-machine built by t-IX's tools (micro/machine/Buildfile) against
-# this run's t-IX, in a copy of its sources (the sessions' builds are
-# beside micro/machine's), then u-IX's programs run on tiny-kernel
+# micro-machine and micro-ml built by t-IX's tools (micro/machine/ and
+# micro/compiler/Buildfile) against this run's t-IX, in a copy of
+# their sources (the sessions' builds are beside micro/machine's), then
+# u-IX's programs run on tiny-kernel (micro-ml run there, u-IX resumed
+# and its window are make test-long's, micro/tests/tiny_long.sh)
 micro_tix() {
   local o=$W/micro-tix
   mkdir -p $o/machine/tiny $o/compiler/tiny
@@ -320,10 +322,9 @@ micro_tix() {
     (cd $o/machine && tiny-build TINY=tiny- T=$X/src > ../build.log 2>&1) &&
     (cd $o/compiler && tiny-build TINY=tiny- T=$X/src >> ../build.log 2>&1) ||
     { cat $o/build.log; return 1; }
-  micro/tests/tiny.sh $o/machine/micro-machine.texe \
-    $o/compiler/micro-ml.texe $X
+  micro/tests/tiny.sh $o/machine/micro-machine.texe $X
 }
-job -after-tix "micro-machine and micro-ml on t-IX: built by tiny-ml and tiny-lk, u-IX's programs run on tiny-kernel, their outputs the corpus's; u-IX's boot image made there by micro-ml, the host's byte for byte; u-IX's window resumed there, its screen the recorded one" micro_tix
+job -after-tix "micro-machine and micro-ml on t-IX: built by tiny-ml and tiny-lk, u-IX's programs run on tiny-kernel, their outputs the corpus's" micro_tix
 
 group m-ix
 family "each program's unit tests"

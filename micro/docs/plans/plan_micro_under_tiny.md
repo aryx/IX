@@ -162,7 +162,8 @@ At tiny-cpu's full rate (65 million a second, `-rate` raised):
 At tiny-machine's paced rate (8 or 20 million), three to eight times
 slower. The console is usable once booted; the boot needs the saved
 image (D4); the window is a demonstration, not a place to work, unless
-the machine gets faster.
+the machine gets faster. (Estimates of 2026-12-09; the times measured
+after tiny-ml's changes are at the end of "Making it faster".)
 
 ## Making it faster
 
@@ -202,9 +203,48 @@ store inline, declared as externals by `micro/machine/tiny/Word.ml`
 `set`. `load`, `store` and `word`, 202.3 M, gone; `get` and `set` 87.8 M
 to 99.4 M: 509.0 M to 302.0 M.
 
-What is left, of micro-machine's 257 M: `get` and `set` 99 M, a word
-with its address checked twice, by the machine and by the load's
-bounds; `step` 66 M.
+Then, the author: "lets do it" to tiny-ml's code made cheaper, on the
+same frozen machine and fact.img (2026-12-12):
+
+| change | where it saved | all instructions |
+|---|---|---:|
+| the word primitive (above) | `load`, `store`, `word` gone | 302.0 M |
+| a condition as jumps, a clause's constructor not tested again (Opti's branch, a11e7d23e, eadeedd21) | a bool made then tested, 5 instructions a comparison | 277.6 M |
+| an annotated parameter its own slot (4a7aeb18e) | a copy of `m` and `a` at each word | 261.4 M |
+| the load unchecked when the caller checked (ef1872624) | `get`'s second bounds check | 249.2 M |
+| a match's clauses sharing their slots, `Array.length` inline (a4facbc87) | `step`'s 59 slots zeroed at each call: 59.4 M to 43.0 M | 221.7 M |
+| a call's arguments moved, not spilled and loaded (678818fb0) | 6 memory accesses a call | 212.0 M |
+| small functions made where they are called (Opti's inline, e85970f62) | `get`, `set`, `push`, `pop` inside `step`; micro-machine.texe 230 KB to 281 KB | 164.9 M |
+| an inlined call's name arguments not stored (83fd8fd85) | a store and a load an argument | 157.3 M |
+
+From 509.0 M, 69% fewer, for about 420 lines of tiny-ml (4,715 to
+5,130) and 50 of its runtime. A u-IX instruction, 680 tiny-cpu ones
+in the morning, is about 340. t-IX gains too: tiny-kernel's recorded
+sessions 11% to 12% fewer instructions, tiny-ml's benchmarks (built
+by tiny-ml, `tiny-cpu -s`) interp 49% fewer, fib and tak 18%, sched
+12%, maps 9%, matrix 4%. Then the author stopped there: what is left
+in the code needs a register allocator (a computed argument still
+stored and loaded once, the bounds checks), against tiny-ml's budget.
+
+Measured after, on the machine of the classic-machine plan's end
+(aff4e97c0, not the frozen one), on tiny-kernel at tiny-machine's
+full rate (no window: about 20 M instructions a second on the
+author's Mac), the states saved natively as `tiny_long.sh` saves them:
+
+| session | u-IX instructions | tiny-cpu instructions | time |
+|---|---:|---:|---:|
+| tiny-kernel's shell, alone | | 18 M | 1 s |
+| the console resumed, `Utils.wc (Utils.cat "micro/tests/corpus/hello.ml")` answered | 12.8 M (0.1 s natively) | 6,575 M | 319 s |
+| the window resumed and drawn | | 1,368 M | 61 s |
+
+With a window, tiny-machine is paced at 20 M a second, so about as
+fast: the screen in a minute, a phrase of 13 M u-IX instructions in
+five. Of the console's 6,575 M: `step` 3,523 M (275 a u-IX
+instruction), tiny-ml's collector copying (`mlsys.copy`) 1,636 M, 25%,
+the kernel 535 M. The collector is the next thing to look at, and
+t-IX's own: it copies its live data at each collection, u-IX's 6 MB
+of memory with it; a block that big kept out of the copied heap, or
+fewer collections, would help any t-IX program with a big buffer.
 
 ## Steps
 

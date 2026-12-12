@@ -44,7 +44,7 @@ let start_fun nslots ntries =
 let finish_fun (lab : Machine.sym) nparams =
   Machine.add_text
     (Machine.machine Opti.instruction lab nparams (!cur).nslots
-       (List.rev (!cur).code))
+       (Opti.branches (List.rev (!cur).code)))
 (* the functions to compile, in their order: a queue as two lists, the
  * next ones and the ones added since, last first (TinyLibCore has no
  * Queue) *)
@@ -471,7 +471,7 @@ let rec value env e =
       emit (Machine.Label out)
   | Tree.While (c, b) ->
       let top = Machine.label () and out = Machine.label () in
-      emit (Machine.Label top); value env c; emit (Machine.Jz out); value env b;
+      emit (Machine.Label top); jump_when env c false out; value env b;
       emit Machine.Drop;
       emit (Machine.Jmp top); emit (Machine.Label out);
       emit (Machine.Imm (Machine.tagged 0))
@@ -523,14 +523,33 @@ and tail env e =
   | Tree.Let _ | Tree.Match _ | Tree.If _ | Tree.Seq _ -> control env e true
   | _ -> value env e; emit Machine.Ret
 
+(* [jump_when env c b l]: a jump to l when c is b, else on after it;
+ * x && y and x || y, which Parser makes Ifs, as jumps on x then on y,
+ * their bool never made (Opti's branch; without it, c's value then a
+ * jump on it) *)
+and jump_when env c b l =
+  match c with
+  | Tree.If (x, y, Tree.Con ("false", [])) when Opti.on "branch" ->
+      if b then (
+        let no = Machine.label () in
+        jump_when env x false no; jump_when env y true l;
+        emit (Machine.Label no))
+      else (jump_when env x false l; jump_when env y false l)
+  | Tree.If (x, Tree.Con ("true", []), y) when Opti.on "branch" ->
+      if b then (jump_when env x true l; jump_when env y true l)
+      else (
+        let yes = Machine.label () in
+        jump_when env x true yes; jump_when env y false l;
+        emit (Machine.Label yes))
+  | _ -> value env c; emit (if b then Machine.Jnz l else Machine.Jz l)
+
 and control env e tl =
   let k env e = if tl then tail env e else value env e in
   match e with
   | Tree.Seq (a, b) -> value env a; emit Machine.Drop; k env b
   | Tree.If (c, a, b) ->
       let other = Machine.label () in
-      value env c;
-      emit (Machine.Jz other);
+      jump_when env c false other;
       k env a;
       if tl then (emit (Machine.Label other); k env b)
       else (
@@ -568,7 +587,7 @@ and match_cases env s cases tl on_fail =
               if switched then emit (Machine.Label starts.(i));
               test env s p fail
         in
-        Option.iter (fun g -> value env g; emit (Machine.Jz fail)) g;
+        Option.iter (fun g -> jump_when env g false fail) g;
         if tl then tail env body else (value env body; emit (Machine.Jmp out));
         if refutable p || g <> None then (emit (Machine.Label fail); go (i + 1) rest)
   in

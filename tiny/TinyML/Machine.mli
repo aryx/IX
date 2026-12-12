@@ -51,6 +51,8 @@ type ir =
   | Label of label
   | Jmp of label
   | Jz of label                       (* false is 1, the tagged 0 *)
+  | Jrel of rel * label               (* pops a, then b: jumps when a r b,
+                                       * two integers or two addresses *)
   | Jnz of label
   | Switch of int * label list        (* nconst, a label per constructor:
                                        * pops a constructor's value, jumps

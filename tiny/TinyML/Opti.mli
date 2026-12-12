@@ -46,6 +46,12 @@
  *   testing each clause in turn (Compile's switch(), Machine's Switch).
  *   The clauses still test their patterns, so guards and clauses that
  *   fail fall through as before.
+ * - branch: the condition of an if, a while or a guard as jumps, not a
+ *   bool made then tested: a comparison of integers one branch
+ *   (Machine's Jrel, by branches() on the function's code), && and ||
+ *   jumps on each side (Compile's jump_when). A bool made and tested was
+ *   5 instructions more for each comparison, and micro-machine on t-IX
+ *   tests its addresses at each word.
  *
  * An external's parameters of type <> are never passed, with or
  * without erase: the machine's function does not take them (KRaw's
@@ -94,3 +100,7 @@ val erasing_entry : Machine.sym -> int -> bool list -> Machine.ir list
 (* alloc and index: an instruction lowered, inline when they are on,
  * else by Machine.instruction() *)
 val instruction : Machine.state -> Machine.ir -> unit
+
+(* branch: a function's code, each comparison then jump on its bool one
+ * Jrel, a jump on not b one on b; the code as is when branch is off *)
+val branches : Machine.ir list -> Machine.ir list

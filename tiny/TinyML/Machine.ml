@@ -252,6 +252,20 @@ let branch (st : state) c l =
   pop st; jump st l; emit st (M.Li (r13, Int32.one));
   emit st (M.Branch_to (c, r, r13, lab l))
 
+(* a jump if a r b, a the top and b below: one branch, a tagged
+ * integer's order being the integer's *)
+let branch_rel (st : state) r l =
+  let a = st.msp and b = st.msp - 1 in
+  pop st; pop st; jump st l;
+  emit st
+    (match r with
+     | Eq -> M.Branch_to (M.Eq, a, b, lab l)
+     | Ne -> M.Branch_to (M.Ne, a, b, lab l)
+     | Lt -> M.Branch_to (M.Lt, a, b, lab l)
+     | Ge -> M.Branch_to (M.Ge, a, b, lab l)
+     | Gt -> M.Branch_to (M.Lt, b, a, lab l)
+     | Le -> M.Branch_to (M.Ge, b, a, lab l))
+
 (* the handler's record: sp, r12, the handler's address (call's link:
  * the j after it), the previous record *)
 let try_enter (st : state) k handler =
@@ -353,6 +367,7 @@ let instruction (st : state) (i : ir) =
   | Jmp l -> jump st l; emit st (M.Jump (lab l)); st.mdead <- true
   | Jz l -> branch st M.Eq l
   | Jnz l -> branch st M.Ne l
+  | Jrel (r, l) -> branch_rel st r l
   | Switch (nconst, ls) -> switch st nconst ls
   | Drop -> pop st
   | Ret ->

@@ -8,7 +8,7 @@ module M = TinyLibMachine
 (* The switches *)
 (*****************************************************************************)
 
-let passes = [ "funs"; "known"; "static"; "erase"; "alloc"; "index"; "switch" ]
+let passes = [ "funs"; "known"; "static"; "erase"; "alloc"; "index"; "switch"; "branch" ]
 let enabled : string list ref = ref []
 let on (name : string) : bool = List.mem name !enabled
 
@@ -284,6 +284,35 @@ let array_set (st : Machine.state) =
   emit st (M.label (lab slow));
   Machine.call_c st "ml_array_set" 3;
   emit st (M.label (lab done_))
+
+(*****************************************************************************)
+(* branch: on a function's code *)
+(*****************************************************************************)
+
+let negate (r : Machine.rel) : Machine.rel =
+  match r with
+  | Machine.Eq -> Machine.Ne
+  | Machine.Ne -> Machine.Eq
+  | Machine.Lt -> Machine.Ge
+  | Machine.Ge -> Machine.Lt
+  | Machine.Gt -> Machine.Le
+  | Machine.Le -> Machine.Gt
+
+(* a comparison then a jump on its bool, one jump on the comparison; a
+ * jump on not b, one on b *)
+let branches (code : Machine.ir list) : Machine.ir list =
+  let rec go acc code =
+    match code with
+    | Machine.Op (Machine.Cmp r) :: Machine.Jz l :: rest ->
+        go (Machine.Jrel (negate r, l) :: acc) rest
+    | Machine.Op (Machine.Cmp r) :: Machine.Jnz l :: rest ->
+        go (Machine.Jrel (r, l) :: acc) rest
+    | Machine.Op Machine.Not :: Machine.Jz l :: rest -> go acc (Machine.Jnz l :: rest)
+    | Machine.Op Machine.Not :: Machine.Jnz l :: rest -> go acc (Machine.Jz l :: rest)
+    | i :: rest -> go (i :: acc) rest
+    | [] -> List.rev acc
+  in
+  if on "branch" then go [] code else code
 
 let instruction (st : Machine.state) (i : Machine.ir) =
   match i with

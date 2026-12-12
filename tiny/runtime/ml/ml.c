@@ -288,10 +288,25 @@ ml_string_make(value n, value c)
 {
 	value s;
 	value i;
+	value f;
+	value k;
 
 	n = n >> 1;
 	s = string_alloc(n);
-	for(i = 0; i < n; i++)
+	/* opti: a word at a time, the first word's bytes then copies of
+	 * that word, then the last bytes. micro-machine's memory, a
+	 * Bytes.make of 6 MB, took 34 M instructions byte by byte on t-IX.
+	 * The first word is there even for a string shorter than a word
+	 * (string_alloc), and k words leave the last one, which holds the
+	 * padding, alone.
+	 * old: for(i = 0; i < n; i++) ((uchar*)s)[i] = c >> 1; */
+	for(i = 0; i < n && i < (value)W; i++)
+		((uchar*)s)[i] = c >> 1;
+	f = ((value*)s)[0];
+	k = n / (value)W;
+	for(i = 1; i < k; i++)
+		((value*)s)[i] = f;
+	for(i = k * (value)W; i < n; i++)
 		((uchar*)s)[i] = c >> 1;
 	return s;
 }

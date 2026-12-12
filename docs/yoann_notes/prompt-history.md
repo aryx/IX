@@ -85333,3 +85333,19 @@ Claude flagged that the plan's expected 2–3x instruction slowdown would bring 
 Claude recommended keeping `Blit` and `Fill` as a memory-copy device rather than compiling them as u-ML loops, since that would make drawing much slower.
 Claude estimated the line budget would land at about 7,380 for u-IX, under the 7,500 limit.
 Claude proposed starting with steps 0 and 1, since untagging ints is the biggest instruction-count change and will show the speed cost early.
+
+------------------------------------------------------------------------
+
+## 2026-12-11 21:11
+
+**Yoann:**
+
+> I accept slower click for a while
+
+**Claude (summary):**
+
+Claude committed step 1 as d4a41a74f, with `make test` (189 jobs, 0 failures) and `make check-uix` passing.
+Claude moved the machine to plain-word arithmetic and comparisons, with micro-ml doing the tagging and `JUMPZ`/`JUMPNZ` replacing `JUMPF`/`JUMPT`.
+Conditions over comparisons now jump directly on the 0 or 1, so a bool is built only when used as a value.
+The cost: `Compile.ml` grew by 95 lines, boot runs 6.5% more instructions, and `self.sh` takes 19 s instead of 17 s.
+Claude proposed step 2 (block headers via masks and shifts) and asked whether to continue.

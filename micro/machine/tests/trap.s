@@ -15,16 +15,16 @@ handler:
   CONST boom_id
   EQ
   JUMPZ wrong
-  CONST $0
-  CONST $1
-  CONST $99
-  CONST $0
+  CONST 0
+  CONST 1
+  CONST 99
+  CONST 0
   IO
   POP 1
-  CONST $0
-  CONST $1
-  CONST $10
-  CONST $0
+  CONST 0
+  CONST 1
+  CONST 10
+  CONST 0
   IO
   POP 1
   RAISE

@@ -1,7 +1,8 @@
 # Blocks made and read: ALLOC and FIELD, MAKE with GETIDX and SETIDX,
 # MAKESTR with SETBYTE and GETBYTE, a header's tag and size (FIELD -1),
-# an int's low bit. An index and a byte are words. Prints "ok" when each
-# check passes; the exit status is the index of the first that fails.
+# an int's low bit. An index, a byte and IO's operands are words.
+# Prints "ok" when each check passes; the exit status is the index of
+# the first that fails.
 main:
   CONST $0       # local 0's place: main has no frame, fp is the memory's end
   CONST $3
@@ -48,34 +49,26 @@ main:
   CONST 107
   SETBYTE 4
   SETLOCAL 0
-  CONST $0
-  CONST $1
+  CONST 0
+  CONST 1
   LOCAL 0
   CONST 0
   GETBYTE 4
-  CONST 1
-  LSL
-  CONST 1
-  OR
-  CONST $0
+  CONST 0
   IO
   POP 1
-  CONST $0
-  CONST $1
+  CONST 0
+  CONST 1
   LOCAL 0
   CONST 1
   GETBYTE 4
-  CONST 1
-  LSL
-  CONST 1
-  OR
-  CONST $0
+  CONST 0
   IO
   POP 1
-  CONST $0
-  CONST $1
-  CONST $10
-  CONST $0
+  CONST 0
+  CONST 1
+  CONST 10
+  CONST 0
   IO
   POP 1
   CONST $5

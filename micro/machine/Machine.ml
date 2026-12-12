@@ -357,10 +357,10 @@ let rec step (m : t) : unit =
       push m r
   | Opcode.Raise -> raise_ m (pop m)
   | Opcode.Io ->
-      let b = pop_int m in
-      let a = pop_int m in
-      let op = pop_int m in
-      let dev = pop_int m in
+      let b = pop m in
+      let a = pop m in
+      let op = pop m in
+      let dev = pop m in
       let r =
         try io m dev op a b
         with Pause ->
@@ -370,22 +370,12 @@ let rec step (m : t) : unit =
           m.pc <- pc;
           raise Pause
       in
-      push m (of_int r)
-  | Opcode.Peek -> push m (of_int (get m (pop_int m)))
-  | Opcode.Poke ->
-      let w = pop_int m in
-      set m (pop_int m) w
-  | Opcode.Peekb -> push m (of_int (Char.code (Bytes.get m.mem (pop_int m))))
-  | Opcode.Pokeb ->
-      let b = pop_int m in
-      Bytes.set m.mem (pop_int m) (Char.chr (b land 0xff))
-  | Opcode.Sp -> push m (of_int m.sp)
-  | Opcode.Obj -> push m (pop_int m)
-  | Opcode.Addr -> push m (of_int (pop m))
+      push m (Word.word r)
+  | Opcode.Sp -> push m m.sp
   | Opcode.Blit ->
-      let n = pop_int m in
-      let dst = pop_int m in
-      let src = pop_int m in
+      let n = pop m in
+      let dst = pop m in
+      let src = pop m in
       if src < 0 || dst < 0 || n < 0 || 4 * n > Bytes.length m.mem - max src dst
       then fail m "bad address";
       Bytes.blit m.mem src m.mem dst (4 * n)

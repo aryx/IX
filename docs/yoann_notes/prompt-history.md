@@ -85349,3 +85349,52 @@ Claude moved the machine to plain-word arithmetic and comparisons, with micro-ml
 Conditions over comparisons now jump directly on the 0 or 1, so a bool is built only when used as a value.
 The cost: `Compile.ml` grew by 95 lines, boot runs 6.5% more instructions, and `self.sh` takes 19 s instead of 17 s.
 Claude proposed step 2 (block headers via masks and shifts) and asked whether to continue.
+
+------------------------------------------------------------------------
+
+## 2026-12-12 07:49
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude started step 2 of the ix plan, making micro-ml's block primitives read tags, sizes and indices as plain words. It removed `TAG`, `SIZE` and `ISINT` from the machine and fixed a collector bug from step 1. `make test` passed in a separate worktree, and step 2 was committed as 5d5ec3e8f. Compile.ml grew to 1033 lines, using 146 of the plan's 250 extra lines.
+
+------------------------------------------------------------------------
+
+## 2026-12-12 13:40
+
+**Yoann:**
+
+> let's do step 3
+
+------------------------------------------------------------------------
+
+## 2026-12-12 14:14
+
+**Yoann:**
+
+> resume
+
+**Claude (summary):**
+
+Claude confirmed `check-uix` passed and started `make test` in the worktree, deferring the commit until it finishes.
+Claude was re-timing step 2 against `self.sh`, which took 28.5 s versus 24 s with almost identical instruction counts.
+Claude was checking whether the 16% slowdown was real or noise, running both timings back to back.
+Claude reported the machine tests and fixpoint passing, added a step 3 plan entry, and left the other session's files alone.
+
+------------------------------------------------------------------------
+
+## 2026-12-12 14:31
+
+**Yoann:**
+
+> done?
+
+**Claude (summary):**
+
+Claude reported that `make test` was still running in the worktree with no failures so far.
+Claude said it would commit step 3 once the test run passes.
+Yoann's reply, "make test should finish in 2min," points at that wait, so the focus is the pending commit.

@@ -70,8 +70,11 @@ micro-ml tags and untags around them (an int's a + b is A + (B - 1),
 is a word too, and a byte: micro-ml adds a string's length word (s.[i]
 is GETBYTE 4). The machine knows no header either: a block's tag is
 its FIELD -1 and 255, its size that word's LSR 10, and an int is a
-word whose AND 1 is 1. (`plan_classic_machine.md`: the allocation, the
-calls and the exceptions still know blocks.)
+word whose AND 1 is 1. Mem's functions are the same loads and stores
+on addresses (Mem.peek a is FIELD 0 of a, Mem.poke_byte a b SETBYTE 0
+of 0, a and b), Mem.obj and Mem.addr only an untag and a tag.
+(`plan_classic_machine.md`: the allocation, the calls and the
+exceptions still know blocks.)
 
 ## A frame
 
@@ -131,13 +134,9 @@ on top.
 | PUSHTRAP | a | pushes a handler: a, fp, trap; trap := sp |
 | POPTRAP | | pops the result, removes the handler, pushes the result |
 | RAISE | | pops an exception; goes to the innermost handler with it pushed |
-| IO | | pops a device, an operation, a, b; pushes the result |
-| PEEK POKE | | Mem.peek and Mem.poke |
-| PEEKB POKEB | | Mem.peek_byte and Mem.poke_byte |
-| SP | | pushes sp, as an int |
-| OBJ | | pops an int a, pushes the word a: the value at that address (Mem.obj) |
-| ADDR | | pops a value, pushes its word as an int: a block's address (Mem.addr) |
-| BLIT | | pops a, b and n, ints, copies the n words at a to b, whole (Mem.blit) |
+| IO | | pops a device, an operation, a, b, words; pushes the result's word |
+| SP | | pushes sp |
+| BLIT | | pops words a, b and n, copies the n words at a to b, whole (Mem.blit) |
 
 An exception that no handler catches stops the machine: it prints
 `uncaught exception X`, X the name in the exception's identity, and

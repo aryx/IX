@@ -305,6 +305,8 @@ let untagging (p : string) (i : int) : Opcode.t option =
   | "div", _ -> Some Opcode.Asr
   | ("getidx" | "setidx" | "getbyte"), 1 -> Some Opcode.Asr
   | ("setbyte" | "fill"), _ when i > 0 -> Some Opcode.Asr
+  | ("peek" | "peekb" | "obj"), 0 -> Some Opcode.Asr
+  | ("poke" | "pokeb" | "blit" | "io"), _ -> Some Opcode.Asr
   | _ -> None
 
 let untag (st : state) (op : Opcode.t) : unit =
@@ -402,20 +404,29 @@ let prim (st : state) (p : string) : unit =
         i Opcode.Lsr;
         tag st
     | "raise" -> i Opcode.Raise
-    | "io" -> i Opcode.Io
-    | "peek" -> i Opcode.Peek
+    (* Mem's: an address, a word and a byte are words; a byte's
+     * address is an index from 0 (push_prim). *)
+    | "io" ->
+        i Opcode.Io;
+        tag st
+    | "peek" ->
+        emit st Opcode.Field 0;
+        tag st
     | "poke" ->
-        i Opcode.Poke;
+        emit st Opcode.Setfield 0;
         emit st Opcode.Const unit_word
-    | "peekb" -> i Opcode.Peekb
+    | "peekb" ->
+        emit st Opcode.Getbyte 0;
+        tag st
     | "pokeb" ->
-        i Opcode.Pokeb;
+        emit st Opcode.Setbyte 0;
         emit st Opcode.Const unit_word
     | "sp" ->
         emit st Opcode.Pop 1;
-        i Opcode.Sp
-    | "obj" -> i Opcode.Obj
-    | "addr" -> i Opcode.Addr
+        i Opcode.Sp;
+        tag st
+    | "obj" -> ()
+    | "addr" -> tag st
     | "blit" ->
         i Opcode.Blit;
         emit st Opcode.Const unit_word
@@ -626,6 +637,13 @@ and apply (st : state) (env : env) (f : Tree.expr) (args : Tree.expr list)
 (* A primitive's arguments pushed, each made the word it wants. *)
 and push_prim (st : state) (env : env) (p : string) (es : Tree.expr list)
     : unit =
+  let env =
+    if p = "peekb" || p = "pokeb" then begin
+      emit st Opcode.Const 0;
+      push env
+    end
+    else env
+  in
   let later = ref [] in
   List.iteri
     (fun i e ->

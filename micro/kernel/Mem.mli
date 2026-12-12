@@ -3,8 +3,9 @@
  * without the types' help. Only the kernel's modules use it: the
  * collector (Heap), the loader (Load), later the drivers.
  *
- * peek, poke, peek_byte, poke_byte, sp, obj, addr and blit are the
- * machine's instructions (Stdlib.mli says what an external is); the
+ * peek, poke, peek_byte, poke_byte, sp, obj, addr and blit are
+ * primitives micro-ml compiles to the machine's loads and stores, its
+ * SP and BLIT (Stdlib.mli says what an external is); the
  * heap's registers are read and set by IO's device 1
  * (micro/docs/machine.md). Each of those functions takes one argument,
  * so that the collector can call them without allocating (Heap.mli).

@@ -120,6 +120,28 @@ RISC5, is decided after it, option 1 being its first half.
 3. **Mem as loads and stores.** PEEK, POKE, PEEKB, POKEB are the
    machine's loads and stores of step 2; OBJ and ADDR vanish (the
    compiler emits nothing); SP becomes the register's read.
+   Done (2026-12-12). PEEK, POKE, PEEKB, POKEB, OBJ and ADDR are gone.
+   micro-ml untags Mem's addresses and words: Mem.peek a is FIELD 0
+   of a, Mem.poke SETFIELD 0, Mem.peek_byte and poke_byte GETBYTE 0
+   and SETBYTE 0 of the base 0 (pushed before the arguments), each
+   result tagged; Mem.obj is the untag alone, Mem.addr the tag. SP
+   pushes the register's word, and IO and BLIT take and give words
+   too, so that no instruction but HALT, MAKE and MAKESTR (step 6)
+   reads an int. The measures, with a new one: the instructions of
+   self.sh's run, since the host was too loaded to time it (24 to 34
+   s for the same build):
+
+   | | step 2 | step 3 | |
+   |---|---:|---:|---:|
+   | Machine.ml, Compile.ml | 459, 1033 | 449, 1051 | +8 lines |
+   | the corpus | 58.2 M | 58.2 M | |
+   | the boot | 738.7 M | 743.7 M | +0.7% |
+   | the speed session | 728.0 M | 728.0 M | |
+   | self.sh's run | 1,954 M | 1,969 M | +0.7% |
+   | micro-ml's image | 273,740 bytes | 279,256 | +2% |
+
+   micro-ml has taken 164 of its 250 lines, the machine 21 of its
+   -120 back.
 4. **Calls.** CALL jumps to an address and pushes the return address;
    the compiler reads a closure's code from its field 0, keeps the
    closure and the argument in the frame itself (ARG, CLO, ENV become

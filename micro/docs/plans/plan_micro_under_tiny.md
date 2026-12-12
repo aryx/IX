@@ -246,6 +246,28 @@ t-IX's own: it copies its live data at each collection, u-IX's 6 MB
 of memory with it; a block that big kept out of the copied heap, or
 fewer collections, would help any t-IX program with a big buffer.
 
+Then the author: "let's look at the collector copying u-IX's memory".
+The copies came from allocation natively absent: micro-machine
+allocates nothing in its loop under OCaml (1,920 minor words for the
+phrase), but under tiny-ml `arith m ( + )` called its closure one
+argument at a time, a partial closure made at each u-IX addition, and
+each collection copied some 14 MB (the memory, the disk, the state
+read). Three general changes, the console's phrase in tiny-cpu
+instructions:
+
+| change | all instructions |
+|---|---:|
+| before | 6,575 M |
+| an inlined call's primitive argument the primitive (c07651743): `arith`'s `f a b` an inline `a + b`; `step` 3,523 M to 857 M, the copying 1,636 M to 398 M | 1,864 M |
+| the runtime's strings copied a word at a time (205b86d88): reading the 6 MB state, 290 M to 57 M | 1,615 M |
+| a closure given all its arguments at once when its arity is theirs (Opti's apply, f4bb6014f), as OCaml's caml_applyN: no partial closures left; tiny-ml's benchmark sched 27% fewer | 1,506 M |
+
+The phrase in about 75 s at 20 M a second, the window's pace. What is
+left: `step` 839 M (65 a u-IX instruction), the collector's copying
+354 M (23%), the kernel 164 M. Fewer collections now, each still
+copying the 14 MB; keeping big strings out of the copied
+heap is the next step if it matters.
+
 ## Steps
 
 1. **Split the machine from its host** (done, 2026-12-09), as tiny-machine is split

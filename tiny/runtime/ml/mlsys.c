@@ -67,7 +67,7 @@ value
 u_read(value fd, value n)
 {
 	value s;
-	int k, i;
+	int k;
 
 	n = n >> 1;
 	if(n > sizeof u_buf)
@@ -76,8 +76,7 @@ u_read(value fd, value n)
 	if(k < 0)
 		k = 0;
 	s = string_alloc(k);
-	for(i = 0; i < k; i++)
-		((uchar*)s)[i] = u_buf[i];
+	copy_bytes((uchar*)s, (uchar*)u_buf, k);
 	return s;
 }
 

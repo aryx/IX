@@ -259,6 +259,37 @@ string_alloc(value len)
 	return s;
 }
 
+/* n bytes from s to d, the first first (as a byte loop: a copy within
+ * one string to a later place repeats what it copied).
+ * opti: when d and s are as far from a word's start, the bytes up to
+ * one, then words, then the last bytes. Reading micro-machine's state,
+ * 6 MB through 4 KB reads joined, took some 290 M instructions on t-IX
+ * byte by byte.
+ * old: for(i = 0; i < n; i++) d[i] = s[i]; */
+static void
+copy_bytes(uchar *d, uchar *s, value n)
+{
+	value i;
+	value m;
+
+	m = (value)W - 1;
+	i = 0;
+	if((((value)d ^ (value)s) & m) == 0){
+		while(i < n && (((value)d + i) & m) != 0){
+			d[i] = s[i];
+			i++;
+		}
+		while(i + m < n){
+			*(value*)(d + i) = *(value*)(s + i);
+			i += (value)W;
+		}
+	}
+	while(i < n){
+		d[i] = s[i];
+		i++;
+	}
+}
+
 static value
 length(value s)
 {
@@ -315,13 +346,11 @@ value
 ml_string_sub(value s, value ofs, value len)
 {
 	value r;
-	value i;
 
 	push(s);
 	r = string_alloc(len >> 1);
 	s = pop();
-	for(i = 0; i < len >> 1; i++)
-		((uchar*)r)[i] = ((uchar*)s)[(ofs >> 1) + i];
+	copy_bytes((uchar*)r, (uchar*)s + (ofs >> 1), len >> 1);
 	return r;
 }
 
@@ -395,15 +424,13 @@ ml_bytes_to_string(value s)
 value
 ml_bytes_blit_string(value src, value so, value dst, value d, value n)
 {
-	value i;
 
 	so = so >> 1;
 	d = d >> 1;
 	n = n >> 1;
 	if(n < 0 || so < 0 || so + n > length(src) || d < 0 || d + n > length(dst))
 		ml_bound_error();
-	for(i = 0; i < n; i++)
-		((uchar*)dst)[d + i] = ((uchar*)src)[so + i];
+	copy_bytes((uchar*)dst + d, (uchar*)src + so, n);
 	return 1;
 }
 
@@ -413,7 +440,6 @@ ml_concat(value a, value b)
 	value la;
 	value lb;
 	value s;
-	value i;
 
 	la = length(a);
 	lb = length(b);
@@ -422,10 +448,8 @@ ml_concat(value a, value b)
 	s = string_alloc(la + lb);
 	b = pop();
 	a = pop();
-	for(i = 0; i < la; i++)
-		((uchar*)s)[i] = ((uchar*)a)[i];
-	for(i = 0; i < lb; i++)
-		((uchar*)s)[la + i] = ((uchar*)b)[i];
+	copy_bytes((uchar*)s, (uchar*)a, la);
+	copy_bytes((uchar*)s + la, (uchar*)b, lb);
 	return s;
 }
 
@@ -460,8 +484,7 @@ ml_string_concat(value sep, value l)
 	for(c = l; (c & 1) == 0; c = ((value*)c)[1]){
 		s = ((value*)c)[0];
 		k = length(s);
-		for(i = 0; i < k; i++)
-			((uchar*)r)[pos + i] = ((uchar*)s)[i];
+		copy_bytes((uchar*)r + pos, (uchar*)s, k);
 		pos += k;
 		if((((value*)c)[1] & 1) == 0){
 			for(i = 0; i < ls; i++)

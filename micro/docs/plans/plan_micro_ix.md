@@ -626,7 +626,9 @@ cuts).
 **Next, in order:**
 1. The end of stage 7: the candidate cuts decided with the whole
    system's count (decision 10); the interface is 28 lines over its
-   1,000.
+   1,000. For micro-ml and the `.mli` files, the plan is
+   `plan_smaller_micro_ml.md` (2026-12-12), with each feature's uses
+   counted.
 2. Stage 8, under t-IX (the author likes it): `plan_micro_under_tiny.md`,
    its decisions taken and its step 0 measured (2026-12-09); no code
    yet, by the author's word.
@@ -682,7 +684,7 @@ it, counted by a script; the author decides then, with the full view
 | guards, `when` | about 25 | an `if` in the case |
 | string patterns | about 15 | `if s = "..."` chains |
 | `let rec ... and` | about 20 | mutual recursion through a ref |
-| the `.mli` files | about 200 | the `val` lines repeat the `.ml`'s signatures; the headers would move to the `.ml`; no abstract types, so `Cap` protects nothing |
+| the `.mli` files | about 540 (200 when first listed; `plan_smaller_micro_ml.md`, part D) | the `val` lines repeat the `.ml`'s signatures; the headers would move to the `.ml`; no abstract types, so `Cap` protects nothing |
 | micro-ml's check of the `.mli` | about 80 | with the files above, or alone: the `.mli` stay documentation checked by OCaml on the host, and `Cap` is protected there only |
 | micro-ml's type checker | about 600 | option 3 above |
 

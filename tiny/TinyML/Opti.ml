@@ -212,21 +212,24 @@ let bytes_set (st : Machine.state) =
  * low bits): i+3 in lr, which fails the first test when i is far
  * negative and the second when i is -1, -2 or -3. Else the runtime's
  * call, byte by byte, or the error. micro-machine's words, read and
- * written byte by byte, were 65% of its instructions on t-IX. *)
-let word_at (st : Machine.state) s i slow =
-  length_of st s;
+ * written byte by byte, were 65% of its instructions on t-IX. The
+ * unsafe ones, whose caller checked i (micro-machine's get and set,
+ * as OCaml's %caml_bytes_get32u), test only that i is a multiple of 4:
+ * the length was 13 of get's 55 instructions. *)
+let word_at (st : Machine.state) s i slow checked =
+  if checked then length_of st s;
   ins st (M.Alui (M.Sar, lr, i, 1));
   ins st (M.Alui (M.Add, lr, lr, 3));
-  emit st (M.Branch_to (M.Geu, lr, r13, lab slow));
+  if checked then emit st (M.Branch_to (M.Geu, lr, r13, lab slow));
   ins st (M.Alui (M.And, r13, lr, 3));
   ins st (M.Alui (M.Xor, r13, r13, 3));
   emit st (M.Branch_to (M.Ne, r13, 0, lab slow));
   ins st (M.Alu (M.Add, lr, s, lr))
 
-let get_word (st : Machine.state) =
+let get_word (st : Machine.state) checked =
   let s = st.msp and i = st.msp - 1 in
   let slow = label () and done_ = label () in
-  word_at st s i slow;
+  word_at st s i slow checked;
   ins st (M.Load (M.W, i, lr, -3));
   Machine.tag_int st i;
   emit st (M.Jump (lab done_));
@@ -234,10 +237,10 @@ let get_word (st : Machine.state) =
   Machine.call_c st "ml_bytes_get_word" 2;
   emit st (M.label (lab done_))
 
-let set_word (st : Machine.state) =
+let set_word (st : Machine.state) checked =
   let s = st.msp and i = st.msp - 1 and w = st.msp - 2 in
   let slow = label () and done_ = label () in
-  word_at st s i slow;
+  word_at st s i slow checked;
   ins st (M.Alui (M.Sar, w, w, 1));
   ins st (M.Store (M.W, w, lr, -3));
   emit st (M.Li (w, Int32.one));
@@ -324,8 +327,12 @@ let instruction (st : Machine.state) (i : Machine.ir) =
   | Machine.CallC ("ml_string_length", 1) when on "index" -> string_length st
   | Machine.CallC ("ml_string_get", 2) when on "index" -> string_get st
   | Machine.CallC ("ml_bytes_set", 3) when on "index" -> bytes_set st
-  | Machine.CallC ("ml_bytes_get_word", 2) when on "index" -> get_word st
-  | Machine.CallC ("ml_bytes_set_word", 3) when on "index" -> set_word st
+  | Machine.CallC ("ml_bytes_get_word", 2) when on "index" -> get_word st true
+  | Machine.CallC ("ml_bytes_set_word", 3) when on "index" -> set_word st true
+  | Machine.CallC ("ml_bytes_unsafe_get_word", 2) when on "index" ->
+      get_word st false
+  | Machine.CallC ("ml_bytes_unsafe_set_word", 3) when on "index" ->
+      set_word st false
   | Machine.CallC ("ml_array_get", 2) when on "index" -> array_get st
   | Machine.CallC ("ml_array_set", 3) when on "index" -> array_set st
   | _ -> Machine.instruction st i

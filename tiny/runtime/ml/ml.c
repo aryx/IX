@@ -372,6 +372,20 @@ ml_bytes_set_word(value s, value i, value w)
 	return 1;
 }
 
+// the unsafe ones, whose caller checked i: the same, checked again
+// (tiny-ml's Opti does their aligned ones without the check)
+value
+ml_bytes_unsafe_get_word(value s, value i)
+{
+	return ml_bytes_get_word(s, i);
+}
+
+value
+ml_bytes_unsafe_set_word(value s, value i, value w)
+{
+	return ml_bytes_set_word(s, i, w);
+}
+
 value
 ml_bytes_to_string(value s)
 {

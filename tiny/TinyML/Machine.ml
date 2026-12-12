@@ -94,14 +94,14 @@ let get st (i : slot) r =
 let put st r (i : slot) =
   framed st (fun f _ _ -> M.Instr (M.Store (M.W, r, vsp, 4 * (i - f))))
 (* where a register is spilled *)
-let spill_slot (st : state) r : slot = st.mslots + r - 1
+let spill_slot (st : state) r : slot = st.mslots + st.mbase + r - 1
 let push (st : state) =
   st.msp <- st.msp + 1;
   if st.msp > 11 then
     Lexer.error
       (st.mname
        ^ ": an expression too deep (tiny-machine has 11 registers for it)");
-  st.mmaxsp <- max st.mmaxsp st.msp;
+  st.mmaxsp <- max st.mmaxsp (st.mbase + st.msp);
   st.msp
 let pop (st : state) = st.msp <- st.msp - 1
 let spill (st : state) =
@@ -364,6 +364,20 @@ let instruction (st : state) (i : ir) =
       st.msp <- Hashtbl.find st.mcatch_at k;
       reload st;
       result st
+  (* (each held count undone even in dead code: a body may never return) *)
+  | Hold ->
+      if not st.mdead then spill st;
+      st.mheld <- st.msp :: st.mheld;
+      st.mbase <- st.mbase + st.msp;
+      st.msp <- 0
+  | Unhold ->
+      let k = List.hd st.mheld in
+      st.mheld <- List.tl st.mheld;
+      st.mbase <- st.mbase - k;
+      if not st.mdead && k > 0 then emit st (M.Mov (k + 1, 1));
+      st.msp <- k;
+      if not st.mdead then reload st;
+      ignore (push st)
   | _ when st.mdead -> ()
   | Imm v ->
       if low32 v <> v then
@@ -413,7 +427,8 @@ let machine (lower : state -> ir -> unit) (name : sym) nparams nslots
     (code : ir list) : M.line list =
   let st =
     { mname = name; mslots = nslots; mlines = [];
-      msp = 0; mmaxsp = 0; mtries = 0; mcargs = 0; mdead = false;
+      msp = 0; mmaxsp = 0; mbase = 0; mheld = []; mtries = 0; mcargs = 0;
+      mdead = false;
       mdepth_at = Hashtbl.create 16; mcatch_at = Hashtbl.create 4 } in
   List.iter (lower st) code;
   if nparams > 10 then

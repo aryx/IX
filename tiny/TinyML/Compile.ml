@@ -405,6 +405,56 @@ and pushed (es : Tree.expr list) : int =
       (0, 0) (List.rev es) in
   most
 
+(* Opti's inline: a function made where it is called. Its nodes, to keep
+ * only small ones; a function or a handler in it counts as too many. *)
+let rec size (e : Tree.expr) : int =
+  let sum l = List.fold_left (fun n e -> n + size e) 1 l in
+  let cases cs =
+    List.fold_left (fun n (_, g, b) ->
+      n + size b + (match g with Some g -> size g | None -> 0)) 0 cs in
+  match e with
+  | Tree.Const _ -> 1
+  | Tree.Var _ -> 1
+  | Tree.Con (_, l) -> sum l
+  | Tree.Tuple l -> sum l
+  | Tree.App (f, l) -> sum (f :: l)
+  | Tree.Let (_, bs, b) -> sum (b :: List.map snd bs)
+  | Tree.Match (e, cs) -> 1 + size e + cases cs
+  | Tree.If (a, b, c) -> sum [ a; b; c ]
+  | Tree.Seq (a, b) -> sum [ a; b ]
+  | Tree.While (a, b) -> sum [ a; b ]
+  | Tree.For (_, a, b, _, c) -> sum [ a; b; c ]
+  | Tree.Record (fs, _) -> sum (List.map snd fs)
+  | Tree.With (e, fs, _, _) -> sum (e :: List.map snd fs)
+  | Tree.Dot (e, _, _) -> sum [ e ]
+  | Tree.SetDot (e, _, _, v) -> sum [ e; v ]
+  | Tree.Annot (e, _) -> size e
+  | Tree.Fun _ -> 1000
+  | Tree.Try _ -> 1000
+
+(* the most nodes: micro-machine's get and set have 31 to 35 *)
+let inline_size = 35
+
+(* e ends by raising: an error's path, rarely run, which made where it
+ * is called would only make the callers bigger (micro-machine's fail,
+ * in each of its words' bounds checks, doubled its code) *)
+let rec raises (e : Tree.expr) : bool =
+  match e with
+  | Tree.App (Tree.Var (x, _), _) ->
+      List.mem x [ "raise"; "failwith"; "invalid_arg" ]
+  | Tree.Seq (_, b) -> raises b
+  | Tree.Let (_, _, b) -> raises b
+  | Tree.Annot (e, _) -> raises e
+  | _ -> false
+
+(* the functions that may be made where they are called, by their
+ * label: their parameters, their body and the names it sees where it is
+ * defined; and the ones being made, so that none is made in itself *)
+let inlines :
+    (Machine.sym, string list * Tree.expr * (string * binding) list) Hashtbl.t =
+  Hashtbl.create 64
+let inlining : Machine.sym list ref = ref []
+
 (* e's value pushed *)
 let rec value env e =
   match e with
@@ -651,6 +701,9 @@ and app env f args tl =
       match lookup env x with
       | Ext (p, n, er) when m >= n ->
           args_in n er; prim p (Types.passed n er) !ty; rest n
+      | Loc (_, Some (lab, n, er))
+        when m = n && Hashtbl.mem inlines lab && not (List.mem lab !inlining) ->
+          inline env lab er args tl
       | Loc (_, Some (lab, n, er)) when Opti.on "known" && m >= n ->
           args_in n er;
           var env x;
@@ -659,6 +712,46 @@ and app env f args tl =
           if m = n then tl else rest n
       | _ -> args_in m []; value env f; rest 0)
   | _ -> args_in m []; value env f; rest 0
+
+(* Opti's inline: f's body where f is called, its parameters slots of
+ * the caller holding the arguments (evaluated as a call's, the last
+ * first), its names as where f is defined; the slots free again after
+ * it, as a clause's. The values below held, as a call spills them, so
+ * that the body never needs more registers than a call. In a tail
+ * position, the body's own tail calls are tail calls. *)
+and inline env lab er args tl =
+  let xs, b, benv = Hashtbl.find inlines lab in
+  let ps = List.mapi (fun i (x, a) -> x, a, er <> [] && List.nth er i)
+      (List.combine xs args) in
+  let mark = (!cur).next in
+  (* an erased parameter's argument left out or dropped, as a call's *)
+  List.iter (fun (_, a, gone) ->
+      if not gone then value env a
+      else
+        match a with
+        | Tree.Var _ | Tree.Const _ | Tree.Con (_, []) -> ()
+        | _ -> value env a; emit Machine.Drop)
+    (List.rev ps);
+  let params =
+    List.fold_left (fun acc (x, _, gone) ->
+        if gone then (x, Loc (Erased, None)) :: acc
+        else begin
+          let s = slot () in
+          emit (Machine.Set s);
+          (x, Loc (Slot s, None)) :: acc
+        end)
+      [] ps
+  in
+  inlining := lab :: !inlining;
+  if tl then tail (params @ benv) b
+  else begin
+    emit Machine.Hold;
+    value (params @ benv) b;
+    emit Machine.Unhold
+  end;
+  inlining := List.tl !inlining;
+  (!cur).next <- mark;
+  tl
 
 (* let: the values in env, then their names *)
 and bind env (r : Tree.rec_flag) bs =
@@ -708,6 +801,9 @@ and closure env name xs b =
   let names = free [] (Tree.Fun (xs, b)) [] in
   let fvs = captured env names in
   let benv = body_env env names fvs in
+  if Opti.on "inline" && fvs = [] && size b <= inline_size && not (raises b)
+  then
+    Hashtbl.replace inlines lab (xs, b, benv);
   enqueue (fun () -> compile_fun lab xs er benv b);
   let entry = closure_entry lab n er in
   if fvs = [] && Opti.on "static" then
@@ -817,6 +913,7 @@ and bind_rec env bs =
 (* a function's code: its parameters but the erased ones in its slots,
  * the erased ones () *)
 and compile_fun lab xs er benv b =
+  inlining := [ lab ];
   let kept = List.filteri (fun i _ -> er = [] || not (List.nth er i)) xs in
   let gone = List.filteri (fun i _ -> er <> [] && List.nth er i) xs in
   start_fun (1 + List.length kept) 0;

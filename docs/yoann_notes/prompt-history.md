@@ -85474,3 +85474,34 @@ Claude left inline allocation out of the commit because it sped sessions up 11% 
 Claude flagged that micro-ml's Compile.ml reached 1,239 lines, close to the plan's 375-line stop.
 Claude framed step 8 as the open choice: stay a stack processor, or move to registers as in RISC5.
 Claude left that register decision to Yoann, since it would make the micro machine closer to a real machine.
+
+------------------------------------------------------------------------
+
+## 2026-12-12 18:51
+
+**Yoann:**
+
+> let's move forward and try to make the micro machine closer to a real machine, and less ocaml specific like a micro zinc
+
+**Claude (summary):**
+
+Claude made instructions one word each and renamed memory ops to LOAD, STORE, and LOADX.
+Claude flagged the call convention as still ML-shaped, passing the closure in a fixed frame slot.
+Claude noted that functions still return with RET 2, tied to the frame layout.
+Claude left step 8 to Yoann: stay a stack processor or switch to RISC5-style registers.
+Claude kept inline allocation open, saving that version as scratchpad Compile.inline for later.
+
+------------------------------------------------------------------------
+
+## 2026-12-12 19:47
+
+**Yoann:**
+
+> great. What's next?
+
+**Claude (summary):**
+
+Claude recommended changing the call convention next, so `CALL` pushes only the return address.
+Each function would save fp itself with `FP; SP; SETFP`, matching how x86 `push ebp; mov ebp, esp` works.
+That would leave closure handling purely in micro-ml, so the machine itself would know nothing about closures.
+The cost is about one or two extra instructions per call, a few lines in micro-ml, and fewer in the machine.

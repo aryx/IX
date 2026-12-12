@@ -52,6 +52,12 @@
  *   jumps on each side (Compile's jump_when). A bool made and tested was
  *   5 instructions more for each comparison, and micro-machine on t-IX
  *   tests its addresses at each word.
+ * - inline: a call of a known small function of its unit, with no free
+ *   variable, not recursive and not ending by raising, made as its body
+ *   (Compile's inline), the values below it held in the frame as a
+ *   call's (Machine's Hold). micro-machine's words read and written
+ *   (get, set, push, pop) were each a call with its frame; its step on
+ *   t-IX 22% fewer instructions, for 22% more code.
  *
  * An external's parameters of type <> are never passed, with or
  * without erase: the machine's function does not take them (KRaw's

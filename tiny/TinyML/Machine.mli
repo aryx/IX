@@ -66,6 +66,12 @@ type ir =
   | TryExit of int
   | Catch of int                      (* the handler's entry, with the
                                        * exception pushed *)
+  | Hold                              (* the stack's values kept in the
+                                       * frame, the stack then empty, as a
+                                       * call spills them: around a
+                                       * function's body made where it is
+                                       * called (Compile's inline) *)
+  | Unhold                            (* the top pushed back above them *)
 
 val label : unit -> label
 
@@ -81,13 +87,16 @@ type made =
  * stack machine's depth (its top register) and the deepest; the
  * handlers and the words of C's arguments, the most of a call; dead
  * after a jump, until a label; the depth at each label jumped to, and
- * at each handler. *)
+ * at each handler. The registers' spill slots start after those of the
+ * values held (mbase), and the number held by each Hold not undone. *)
 type state = {
   mname : sym;
   mslots : int;
   mutable mlines : made list;
   mutable msp : int;
   mutable mmaxsp : int;
+  mutable mbase : int;
+  mutable mheld : int list;
   mutable mtries : int;
   mutable mcargs : int;
   mutable mdead : bool;

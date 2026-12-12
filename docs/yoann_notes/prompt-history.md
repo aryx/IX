@@ -85536,3 +85536,34 @@ Claude recommended memory-mapped devices as the next step, replacing `IO` and `H
 Claude said the boot cost rose from about 1,060 M to 2,170 M instructions, so it proposed counting frequent instruction pairs first.
 Claude suggested that a peephole pass of a few dozen lines is worth it only if the counts show clear wins.
 Claude also flagged the stale instruction names in `docs/notes/notes_machine.md` and the step 8 closing note.
+
+------------------------------------------------------------------------
+
+## 2026-12-12 20:35
+
+**Yoann:**
+
+> ok let's do the count for the possible peephole pass. Let's not do 1 for now, but maybe adjust the plan for all the remaining things we could do, and maybe move the plan to done/ ? same for 3, let's not move to registers but we can add the possibility in the plan. and let's do 4.
+
+**Claude (summary):**
+
+Claude moved the classic-machine plan into `micro/docs/plans/done/` and marked it done.
+Claude recorded your decision not to move to registers in step 8 of that plan.
+Claude added a "What could come next" section offering memory-mapped devices, speed, and registers as options for later.
+Claude updated the links to the moved plan in `measure.sh`, `Machine.mli`, `machine.md`, `notes_machine.md`, and `plan_micro_ix.md`.
+Claude counted instructions for the speed analysis, then committed the doc changes as aff4e97c0 after `make test` passed.
+
+------------------------------------------------------------------------
+
+## 2026-12-12 20:51
+
+**Yoann:**
+
+> ok let's stop for now on the machine as a classic one. Can I close this session?
+
+**Claude (summary):**
+
+Claude confirmed Yoann can close the session, since all work is committed and the tree is clean.
+Claude listed the five commits this session made, from dbcd91da8 through aff4e97c0, with the plan moved to done.
+Claude removed its own leftover worktrees and left the one under 068695362630 alone, since another session owns it.
+Claude warned only the inline-allocation scratch copy would be lost, since its design is in the plan.

@@ -36,7 +36,11 @@
  *   inline, the index checked against the block's header, the runtime
  *   called only for the error (a call for each byte was a quarter of the time a
  *   browser took to read a page, plan_tiny_browser.md; the array's
- *   calls half of quicksort's instructions).
+ *   calls half of quicksort's instructions). The runtime's
+ *   ml_bytes_get_word and set_word too, a word of bytes, which a
+ *   program declares as externals: one load or store when the index is
+ *   a multiple of 4 (micro-machine's words were 65% of its
+ *   instructions on t-IX).
  * - switch: a match on the constructors of a type of 4 or more jumps
  *   through a table to the first clause that may match, instead of
  *   testing each clause in turn (Compile's switch(), Machine's Switch).

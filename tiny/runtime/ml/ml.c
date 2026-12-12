@@ -337,6 +337,41 @@ ml_bytes_set(value s, value i, value c)
 	return 1;
 }
 
+// A word of bytes: the 4 bytes at i, little-endian, as an int of 31
+// bits, bit 30 its sign (bit 31 is lost when tagged, as OCaml's
+// Int32.to_int on a 31-bit host). No function of Bytes, which is
+// OCaml's subset: a program declares them as externals
+// (micro/machine/tiny/Word.ml). Byte by byte, so i need not be a
+// multiple of 4; tiny-ml's Opti does an aligned one inline.
+value
+ml_bytes_get_word(value s, value i)
+{
+	uchar *p;
+
+	i = i >> 1;
+	if(i < 0 || i > length(s) - 4)
+		ml_bound_error();
+	p = (uchar*)s + i;
+	return ((p[0] | p[1] << 8 | p[2] << 16 | p[3] << 24) << 1) | 1;
+}
+
+value
+ml_bytes_set_word(value s, value i, value w)
+{
+	uchar *p;
+
+	i = i >> 1;
+	if(i < 0 || i > length(s) - 4)
+		ml_bound_error();
+	p = (uchar*)s + i;
+	w = w >> 1;
+	p[0] = w;
+	p[1] = w >> 8;
+	p[2] = w >> 16;
+	p[3] = w >> 24;
+	return 1;
+}
+
 value
 ml_bytes_to_string(value s)
 {

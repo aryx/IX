@@ -18,7 +18,9 @@ let flat_dir : string option ref = ref None
  * tiny/TinyLibCore *)
 let flat (caps : < Cap.open_in; .. >) (d : string) : bool =
   FS.read_opt caps (Fpath.v (Filename.concat d "units.txt")) = None
-  && FS.read_opt caps (Fpath.v (Filename.concat d "Stdlib.mli")) <> None
+  && List.exists
+       (fun (f : string) -> FS.read_opt caps (Fpath.v (Filename.concat d f)) <> None)
+       [ "Stdlib.mli"; "Stdlib.ml" ]
 
 let library (caps : < Cap.open_in; .. >) (d : string) : Fpath.t list =
   if flat caps d then begin

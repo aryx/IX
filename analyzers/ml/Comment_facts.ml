@@ -364,18 +364,14 @@ let facts (caps : < Cap.open_in; Cap.readdir; .. >) (dirs : Fpath.t list)
       let beside (f : string) : string option =
         let m = Filename.remove_extension f ^ ".ml" in
         if exists m then Some m else None in
-      let first (l : (unit -> string list) list) : string list =
-        List.fold_left
-          (fun (acc : string list) (f : unit -> string list) ->
-            if acc <> [] then acc else f ())
-          [] l in
+      (* (where the compiler looks before the whole tree, an .ml alone
+       * there too: u-IX has no .mli, and its Types is not tiny/'s) *)
       let pairs : (string option * string option) list =
-        match first [ (fun () -> in_dirs ".mli"); (fun () -> in_tree ".mli") ]
-        with
-        | _ :: _ as fs -> List.map (fun f -> (Some f, beside f)) fs
-        | [] ->
-          List.map (fun m -> (None, Some m))
-            (first [ (fun () -> in_dirs ".ml"); (fun () -> in_tree ".ml") ]) in
+        let pairs_in (found : string -> string list) =
+          match found ".mli" with
+          | _ :: _ as fs -> List.map (fun f -> (Some f, beside f)) fs
+          | [] -> List.map (fun m -> (None, Some m)) (found ".ml") in
+        match pairs_in in_dirs with [] -> pairs_in in_tree | l -> l in
       if List.exists (fun (mli, _) -> mli <> None) pairs then
         fact "has_interface" [ sym u ];
       let declare ((mli, ml) : string option * string option) : string option =

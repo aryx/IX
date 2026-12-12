@@ -1,0 +1,4 @@
+halt push pop add/sub add/sub mul jump 
+0 3 -1 12 12 
+A or D, B, negative C, C zero, C 9, A or D, E e, F 3, G, 
+exit 0

@@ -52,6 +52,11 @@ type ir =
   | Jmp of label
   | Jz of label                       (* false is 1, the tagged 0 *)
   | Jnz of label
+  | Switch of int * label list        (* nconst, a label per constructor:
+                                       * pops a constructor's value, jumps
+                                       * to the label of a constant one's
+                                       * number, or of nconst plus a
+                                       * block's tag *)
   | Drop
   | Ret
   | Raise                             (* raises the top *)

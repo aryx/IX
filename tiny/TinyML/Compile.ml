@@ -219,6 +219,63 @@ let rec test acc s p fail =
       emit (Machine.Label ok);
       acc
 
+(* A clause's head: the constructor it may match, of the type of ci, by
+ * their number in a switch (Machine's Switch), or every value, or none
+ * that a switch tells apart (a constant, an exception's). *)
+type head = All | Cons of Tree.cinfo * int list | Other
+
+let rec head p =
+  match p with
+  | Tree.PAny -> All
+  | Tree.PVar _ -> All
+  | Tree.PAlias (p, _) -> head p
+  | Tree.PAnnot (p, _) -> head p
+  | Tree.PCon (c, _) ->
+      let ci = Tree.find_con c in
+      (match ci.kind with
+       | Tree.KConst n -> Cons (ci, [ n ])
+       | Tree.KBlock t -> Cons (ci, [ ci.nconst + t ])
+       | Tree.KExn _ -> Other)
+  | Tree.POr (a, b) ->
+      (match (head a, head b) with
+       | Cons (ci, x), Cons (_, y) -> Cons (ci, x @ y)
+       | Other, _ -> Other
+       | _, Other -> Other
+       | _ -> All)
+  | _ -> Other
+
+(* [switch s cases starts nomatch]: when the clauses' heads are the
+ * constructors of a type of 4 or more (as mini-ml's Switch), a jump on
+ * the value in slot s to the first clause that may match it, starts.(k)
+ * clause k's label, or to nomatch, after the last clause. The clause
+ * still tests its pattern, and its guard, and goes on to the next one
+ * if they fail, as without a switch: the switch only skips the clauses
+ * whose head cannot match. *)
+let switch s cases (starts : Machine.label array) nomatch =
+  let heads = List.map (fun (p, _, _) -> head p) cases in
+  let ci =
+    List.fold_left
+      (fun acc h -> match h with Cons (ci, _) -> Some ci | _ -> acc)
+      None heads
+  in
+  match ci with
+  | Some (ci : Tree.cinfo)
+    when Opti.on "switch" && ci.nconst + ci.nblock >= 4
+         && not (List.exists (fun h -> match h with Other -> true | _ -> false) heads) ->
+      let rec first k i hs =
+        match hs with
+        | [] -> nomatch
+        | All :: _ -> starts.(i)
+        | Cons (_, ks) :: _ when List.mem k ks -> starts.(i)
+        | _ :: hs -> first k (i + 1) hs
+      in
+      emit (Machine.Get s);
+      emit
+        (Machine.Switch
+           (ci.nconst, List.init (ci.nconst + ci.nblock) (fun k -> first k 0 heads)));
+      true
+  | _ -> false
+
 let match_failure () = emit (Machine.Addr (Machine.exn_const "Stdlib" "Match_failure"));
 emit Machine.Raise
 
@@ -489,19 +546,23 @@ and control env e tl =
   | _ -> invalid_arg "control"
 
 (* the clauses in order, each tests then its body; after an irrefutable
- * one, nothing *)
+ * one, nothing. A switch first, maybe, to a clause's start. *)
 and match_cases env s cases tl on_fail =
   let out = Machine.label () in
-  let rec go = function
-    | [] -> on_fail ()
+  let starts = Array.init (List.length cases) (fun _ -> Machine.label ())
+  and nomatch = Machine.label () in
+  let switched = switch s cases starts nomatch in
+  let rec go i = function
+    | [] -> if switched then emit (Machine.Label nomatch); on_fail ()
     | (p, g, body) :: rest ->
+        if switched then emit (Machine.Label starts.(i));
         let fail = Machine.label () in
         let env = test env s p fail in
         Option.iter (fun g -> value env g; emit (Machine.Jz fail)) g;
         if tl then tail env body else (value env body; emit (Machine.Jmp out));
-        if refutable p || g <> None then (emit (Machine.Label fail); go rest)
+        if refutable p || g <> None then (emit (Machine.Label fail); go (i + 1) rest)
   in
-  go cases;
+  go 0 cases;
   if not tl then emit (Machine.Label out)
 
 and var env x =

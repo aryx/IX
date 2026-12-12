@@ -317,7 +317,6 @@
  * - fewer spills: at a call, spill only the registers below the
  *   arguments (the arguments are passed in registers and could stay
  *   there);
- * - a switch on constructor tags instead of one test per clause;
  * - the example of a value that no case matches, in the message of a
  *   match that misses one (the constructors of a type, listed);
  * - a -debug flag that prints the typed tree, with [@@deriving show]

@@ -276,6 +276,37 @@ let try_exit st k =
   emit st (M.La (lr, "ml_handler"));
   ins st (M.Store (M.W, r13, lr, 0))
 
+(* a switch on the value on top, through a table of its labels in .data:
+ * a constant constructor's number n, tagged 2n+1, is (2n+1-1)*2 bytes
+ * into the table, a block's tag t 4(nconst+t) *)
+let switch st nconst ls =
+  let a = st.msp and t = label () and block = label () and go = label () in
+  let nblock = List.length ls - nconst in
+  if nconst > 0 && nblock > 0 then (
+    ins st (M.Alui (M.And, r13, a, 1));
+    emit st (M.Branch_to (M.Eq, r13, 0, lab block)));
+  if nconst > 0 then (
+    ins st (M.Alui (M.Add, a, a, -1));
+    ins st (M.Alui (M.Shl, a, a, 1)));
+  if nconst > 0 && nblock > 0 then (
+    emit st (M.Jump (lab go));
+    emit st (M.label (lab block)));
+  if nblock > 0 then (
+    ins st (M.Load (M.B, a, a, -4));
+    ins st (M.Alui (M.Add, a, a, nconst));
+    ins st (M.Alui (M.Shl, a, a, 2)));
+  emit st (M.label (lab go));
+  emit st (M.La (lr, lab t));
+  ins st (M.Alu (M.Add, lr, lr, a));
+  ins st (M.Load (M.W, lr, lr, 0));
+  pop st;
+  List.iter (jump st) ls;
+  ins st (M.Jalr (0, lr, 0));
+  st.mdead <- true;
+  add_data
+    (M.Layout M.Piece :: M.label (lab t)
+     :: List.map (fun l -> M.Word_sym (lab l)) ls)
+
 let instruction (st : state) (i : ir) =
   match i with
   | Label l ->
@@ -318,6 +349,7 @@ let instruction (st : state) (i : ir) =
   | Jmp l -> jump st l; emit st (M.Jump (lab l)); st.mdead <- true
   | Jz l -> branch st M.Eq l
   | Jnz l -> branch st M.Ne l
+  | Switch (nconst, ls) -> switch st nconst ls
   | Drop -> pop st
   | Ret ->
       emit st (M.Mov (r13, st.msp));

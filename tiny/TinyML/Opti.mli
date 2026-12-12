@@ -5,7 +5,7 @@
  * as mini-ml's languages/ml/opti/ and mini-cc's languages/c/opti/, but
  * those are passes on their stack machine's code alone, while most of
  * tiny-ml's are choices made where the code is made: Compile asks
- * on() at the three places where one may make other code, the tree's
+ * on() at the four places where one may make other code, the tree's
  * pass and the lowering's instructions are here.
  *
  * - funs: fun x -> function ..., or fun x -> fun y -> e, is one
@@ -37,6 +37,11 @@
  *   called only for the error (a call for each byte was a quarter of the time a
  *   browser took to read a page, plan_tiny_browser.md; the array's
  *   calls half of quicksort's instructions).
+ * - switch: a match on the constructors of a type of 4 or more jumps
+ *   through a table to the first clause that may match, instead of
+ *   testing each clause in turn (Compile's switch(), Machine's Switch).
+ *   The clauses still test their patterns, so guards and clauses that
+ *   fail fall through as before.
  *
  * An external's parameters of type <> are never passed, with or
  * without erase: the machine's function does not take them (KRaw's

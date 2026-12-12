@@ -45,7 +45,7 @@ x is A.x in b, or x after open A. Or a module at a time, then the start:
   (linked: ... start.o L/stdlib.a a.o b.o; what nothing uses left out by
   tiny-lk)
 -O3: the optimizations (Opti.mli; tiny/'s Buildfiles' MLOPT): funs, known,
-static, erase, alloc, index, each one alone by -O<name> (-Oknown); -O0, the
+static, erase, alloc, index, switch, each one alone by -O<name> (-Oknown); -O0, the
 default: none, the simple compiler.
 An error names the file and the line: fact.ml: line 2: this has type int ...
 |}

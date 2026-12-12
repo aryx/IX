@@ -36,8 +36,14 @@ A program is an image: words loaded at address 0.
 Only micro-ml's code reads the words 2 to 9: the machine reads the
 words 0 and 1.
 
-An instruction is two words: its opcode, then its operand (0 when it
-has none). The opcodes are `micro/machine/Opcode.ml`'s, a module of
+An instruction is a word: its opcode in the low 8 bits, its operand,
+signed, in the 23 above (0 when it has none), as a real processor's
+instruction carries its immediate. An operand that does not fit, and a
+label (an address of the code, high in memory once u-IX loads a
+module), comes as two words: an EXT whose operand is the top 8 bits of
+the operand's 31, then the instruction with the low 23, as the
+Transputer's PFIX or MIPS's LUI prefix a constant; the two run as one
+instruction. The opcodes are `micro/machine/Opcode.ml`'s, a module of
 u-ML that micro-ml and micro-machine share.
 
 `micro-machine x.s` reads an image written as text instead: a line is
@@ -146,6 +152,7 @@ on top.
 | SP FP | | pushes sp, fp |
 | SETSP SETFP | | pops a word into sp, fp |
 | BLIT | | pops words a, b and n, copies the n words at a to b, whole (Mem.blit) |
+| EXT | h | the next instruction's operand is h's 8 bits above its own 23 |
 
 The machine knows no exceptions: micro-ml's code makes them of these
 instructions (`Compile.push_trap`, `Compile.raise_`). A handler is

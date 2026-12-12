@@ -1134,8 +1134,22 @@ let link (st : state) : item list * string * string * string =
 (* The image *)
 (*****************************************************************************)
 
+(* An instruction is a word: its opcode in the low 8 bits, its operand
+ * in the 23 above, signed. An operand that does not fit, and a label's
+ * (an address of the code area, high in memory), comes in an EXT's
+ * word first, its top 8 bits, the instruction's then its low 23
+ * (machine.md). Int n is the word 2n+1. *)
+let fits (o : operand) : bool =
+  match o with
+  | Num n -> n >= -0x400000 && n < 0x400000
+  | Int n -> n >= -0x200000 && n < 0x200000
+  | _ -> false
+
 let size_of (i : item) : int =
-  match i with Label _ -> 0 | Ins _ -> 8 | Word _ -> 4
+  match i with
+  | Label _ -> 0
+  | Ins (_, o) -> if fits o then 4 else 8
+  | Word _ -> 4
 
 let add_byte (b : Buffer.t) (n : int) : unit =
   Buffer.add_char b (Char.chr (n land 0xff))
@@ -1170,11 +1184,30 @@ let write (addrs : (string, int) Hashtbl.t) (b : Buffer.t) (items : item list)
           add_byte b (if k < String.length s then Char.code s.[k] else 0)
         done
   in
+  (* the word of an opcode and 23 bits *)
+  let ins (op : Opcode.t) (x : int) : unit =
+    add_byte b (Opcode.code op);
+    for k = 0 to 2 do add_byte b (x asr (8 * k)) done
+  in
   List.iter
     (fun i ->
       match i with
       | Label _ -> ()
-      | Ins (op, o) -> add_word b (Opcode.code op); operand o
+      | Ins (op, o) ->
+          (* the operand's top bits, and the word; an Int's 2n+1 has
+           * 31 bits, more than micro-machine's ints *)
+          let hi, n =
+            match o with
+            | Num n -> (n asr 23, n)
+            | Lab l -> (Hashtbl.find addrs l asr 23, Hashtbl.find addrs l)
+            | Int n -> (n asr 22, (n * 2) + 1)
+            | Chars _ -> failwith "Compile.write"
+          in
+          if fits o then ins op n
+          else begin
+            ins Opcode.Ext hi;
+            ins op (n land 0x7fffff)
+          end
       | Word o -> operand o)
     items
 

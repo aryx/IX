@@ -149,16 +149,34 @@ let call (m : t) : unit =
   m.fp <- m.sp;
   m.pc <- a
 
+let ext : int = Opcode.code Opcode.Ext
+
+(* The opcode of the instruction at pc, after its EXT if it has one. *)
+let opcode (m : t) (pc : int) : int =
+  let w = get m pc land 0xff in
+  if w = ext then get m (pc + 4) land 0xff else w
+
 let step (m : t) : unit =
   let pc = m.pc in
   let w = get m pc in
-  if w < 0 || w >= Array.length m.ops then fail m "bad opcode";
+  (* an instruction's word: its opcode in the low 8 bits, its operand,
+   * signed, in the 23 above; after an EXT, the EXT's operand is the
+   * operand's top bits (machine.md) *)
+  let w, x, next =
+    if w land 0xff <> ext then (w, w asr 8, pc + 4)
+    else begin
+      let w2 = get m (pc + 4) in
+      (w2, Word.word (((w asr 8) lsl 23) lor ((w2 asr 8) land 0x7fffff)),
+       pc + 8)
+    end
+  in
+  let w = w land 0xff in
+  if w >= Array.length m.ops then fail m "bad opcode";
   let op = m.ops.(w) in
-  let x = get m (pc + 4) in
   if m.trace then
     m.say
       (string_of_int pc ^ " " ^ Opcode.name op ^ " " ^ string_of_int x ^ "\n");
-  m.pc <- pc + 8;
+  m.pc <- next;
   match op with
   | Opcode.Halt -> raise (Stop (pop m))
   | Opcode.Const -> push m x
@@ -196,6 +214,7 @@ let step (m : t) : unit =
       for k = s + i + x to s + i + x + n - 1 do
         Bytes.set m.mem k (Char.chr (c land 0xff))
       done (* tiny-ml's Bytes has no fill *)
+  | Opcode.Ext -> fail m "an EXT after an EXT"
   | Opcode.Setbyte ->
       let c = pop m in
       let i = pop m in
@@ -319,7 +338,7 @@ let counted (m : t) : int * int array =
   let status =
     finish m (fun () ->
         while true do
-          let w = get m m.pc in
+          let w = opcode m m.pc in
           step m;
           n.(w) <- n.(w) + 1
         done)

@@ -275,6 +275,25 @@ RISC5, is decided after it, option 1 being its first half.
 7. **The instruction's word.** Optional: an opcode and its operand in
    one word (8 bits and 24), as real instruction sets encode, instead
    of two words; the text form unchanged.
+
+   Done (2026-12-12): 8 bits of opcode, 23 of signed operand; a label
+   or a bigger operand takes an EXT's word first, its top 8 bits
+   (machine.md). The text form is unchanged; micro-machine's assembler
+   sizes an instruction as micro-ml's (Compile.fits). Counted as one
+   instruction with its EXT:
+
+   | | known calls | step 7 |
+   |---|---:|---:|
+   | the corpus | 363.1 M | 363.5 M |
+   | the boot | 1,968.5 M | 1,929.6 M (-2%) |
+   | the speed session | 2,626.4 M | 2,616.6 M |
+   | self.sh's run | 8,857 M | 8,639 M (-2%) |
+   | micro-ml's image | 625,352 bytes | 362,080 (-42%) |
+
+   The smaller code makes micro-ml's heap smaller and its collections
+   cheaper. The machine is 346 lines (+19), micro-ml 1,270 (+383 from
+   the baseline): past the 375, and the author raised the budget
+   ("commit, raise budget").
 8. **Decision: registers?** With the numbers of steps 1 to 7, the
    author decides whether to go on to option 2 (RISC5's registers as
    an expression stack) or to stop at a stack processor. Its own plan

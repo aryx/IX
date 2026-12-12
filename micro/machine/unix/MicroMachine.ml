@@ -50,12 +50,28 @@ let words_of (line : string) : string list =
  * image's words: a first pass places the labels, a second one writes. *)
 let assemble (lines : string list) : int list =
   let labels = Hashtbl.create 16 in
+  (* a number, or $n, the int n *)
+  let number (x : string) : int option =
+    match int_of_string_opt x with
+    | Some n -> Some n
+    | None when x.[0] = '$' ->
+        Some ((2 * int_of_string (String.sub x 1 (String.length x - 1))) + 1)
+    | None -> None
+  in
+  (* an instruction is a word, with an EXT's before when its operand is
+   * a label or does not fit in 23 bits, as micro-ml's (Compile.fits) *)
+  let fits (x : string) : bool =
+    match number x with
+    | Some n -> n >= -0x400000 && n < 0x400000
+    | None -> false
+  in
   let size (ws : string list) : int =
     match ws with
     | [] -> 0
     | [ l ] when String.length l > 1 && l.[String.length l - 1] = ':' -> 0
     | ".word" :: _ -> 4
-    | _ -> 8
+    | [ _; x ] when not (fits x) -> 8
+    | _ -> 4
   in
   let at = ref 40 in
   List.iter
@@ -68,10 +84,8 @@ let assemble (lines : string list) : int list =
       at := !at + size ws)
     lines;
   let value (x : string) : int =
-    match int_of_string_opt x with
+    match number x with
     | Some n -> n
-    | None when x.[0] = '$' ->
-        (2 * int_of_string (String.sub x 1 (String.length x - 1))) + 1
     | None -> (
         try Hashtbl.find labels x
         with Not_found -> failwith ("micro-machine: no label " ^ x))
@@ -87,8 +101,12 @@ let assemble (lines : string list) : int list =
         | [] -> []
         | [ _ ] as ws when size ws = 0 -> []
         | [ ".word"; x ] -> [ value x ]
-        | [ op ] -> [ opcode op; 0 ]
-        | [ op; x ] -> [ opcode op; value x ]
+        | [ op ] -> [ opcode op ]
+        | [ op; x ] when fits x -> [ (value x lsl 8) lor opcode op ]
+        | [ op; x ] ->
+            let v = value x in
+            [ ((v asr 23) lsl 8) lor Opcode.code Opcode.Ext;
+              ((v land 0x7fffff) lsl 8) lor opcode op ]
         | _ -> failwith ("micro-machine: cannot read " ^ line))
       lines
   in

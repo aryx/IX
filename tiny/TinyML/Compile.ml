@@ -675,10 +675,16 @@ and var env x =
  * whether it ended in a tail call *)
 and app env f args tl =
   let m = List.length args in
+  (* the n = m - k arguments left, given to the closure on top (Opti's
+   * apply: all at once, the code of a closure of arity n called with
+   * them, nothing allocated; else one at a time, a partial closure
+   * made for each but the last) *)
   let rest k =
     let n = m - k in
-    for i = 1 to n do emit (Machine.Call (Machine.Indirect 0, 1, tl && i = n))
-      done;
+    if n >= 2 && Opti.on "apply" then emit (Machine.Call (Machine.Apply, n, tl))
+    else
+      for i = 1 to n do emit (Machine.Call (Machine.Indirect 0, 1, tl && i = n))
+        done;
     tl && n > 0
   in
   (* the k first arguments but the erased ones (a name or a constant

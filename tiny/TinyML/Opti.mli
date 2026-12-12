@@ -58,6 +58,11 @@
  *   call's (Machine's Hold). micro-machine's words read and written
  *   (get, set, push, pop) were each a call with its frame; its step on
  *   t-IX 22% fewer instructions, for 22% more code.
+ * - apply: a closure whose arity is not known given n arguments at
+ *   once, its code called with them when its arity is n (Machine's
+ *   Apply), as OCaml's caml_applyN; given one at a time, the closure
+ *   made a partial one for each but the last, allocated (List's
+ *   fold_left, a sort's comparison, at each element).
  *
  * An external's parameters of type <> are never passed, with or
  * without erase: the machine's function does not take them (KRaw's

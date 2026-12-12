@@ -22,8 +22,10 @@ type sym = string
 
 (* A function's n-ary code, or a field of the closure (Indirect, not
  * Code, which tiny-ml would take for Exit.Code: one name space for the
- * constructors). *)
-type target = Direct of sym | Indirect of int
+ * constructors), or a closure of an arity not known (Apply): its code
+ * given the n arguments at once when its arity is n, else each in
+ * turn. *)
+type target = Direct of sym | Indirect of int | Apply
 
 type label = int                      (* a place in a function's code *)
 (* Slot 0 of a frame is the closure, then the parameters and variables. *)

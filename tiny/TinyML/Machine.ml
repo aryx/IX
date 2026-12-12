@@ -211,13 +211,27 @@ let rec moves (st : state) (ms : (int * int) list) =
           emit st (M.Mov (lr, d));
           moves st (List.map (fun (d', s) -> (d', if s = d then lr else s)) ms))
 
+(* the curry functions an arity needs (the program's, its main's to
+ * make: each unit says the arities it needs) *)
+let arities = ref []
+let curry n k = Printf.sprintf "ml_curry%d_%d" n k
+let entry n lab =
+  if n = 1 then lab
+  else (
+    if not (List.mem n !arities) then arities := n :: !arities;
+    curry n 0)
+
 (* The closure is on top and the arguments below it, in registers
  * already.
  * opti: only the values below them, which the call keeps, spilled, and
  * the closure and the arguments moved to r13 and r1..rn, not stored
  * and loaded again: two memory accesses less for each.
  * old: spill st; get st (spill_slot st st.msp) r13;
- *   for k = 1 to n do get st (spill_slot st (st.msp - k)) k done *)
+ *   for k = 1 to n do get st (spill_slot st (st.msp - k)) k done
+ * Apply: a closure of arity n has ml_curry<n>_0 as its entry of one
+ * argument (field 0), its code of n in field 1. Another one is given
+ * the arguments in turn, those after the first kept in the spill slots
+ * above the stack's, each applied to what the one before made. *)
 let call (st : state) t n tail =
   if n > 10 then
     Lexer.error
@@ -228,18 +242,31 @@ let call (st : state) t n tail =
   moves st (List.init n (fun i -> (i + 1, st.msp - (i + 1))));
   st.msp <- st.msp - n - 1;
   (* the code's address in r, then a jump to it, with the link in d *)
-  let go r d =
+  let go t r d =
     (match t with
      | Direct f -> emit st (M.La (r, f))
-     | Indirect k -> ins st (M.Load (M.W, r, r13, 4 * k)));
+     | Indirect k -> ins st (M.Load (M.W, r, r13, 4 * k))
+     | Apply -> ins st (M.Load (M.W, r, r13, 4)));
     ins st (M.Jalr (d, r, 0)) in
-  if tail then begin
-    epilogue st;
-    go r11 0;
-    st.mdead <- true
-  end
+  let last t = if tail then (epilogue st; go t r11 0) else go t lr lr in
+  (match t with
+   | Apply ->
+       let other = label () and over = label () in
+       ins st (M.Load (M.W, lr, r13, 0));
+       emit st (M.La (r11, entry n ""));
+       emit st (M.Branch_to (M.Ne, lr, r11, lab other));
+       last Apply;
+       if not tail then emit st (M.Jump (lab over));
+       emit st (M.label (lab other));
+       for k = 2 to n do put st k (spill_slot st (st.msp + k)) done;
+       for k = 1 to n do
+         if k > 1 then get st (spill_slot st (st.msp + k)) 1;
+         if k < n then go (Indirect 0) lr lr else last (Indirect 0)
+       done;
+       emit st (M.label (lab over))
+   | _ -> last t);
+  if tail then st.mdead <- true
   else begin
-    go lr lr;
     reload st;
     result st
   end
@@ -516,15 +543,6 @@ let static_string s =
       Hashtbl.replace strings s sym;
       sym
 
-(* the curry functions an arity needs (the program's, its main's to
- * make: each unit says the arities it needs) *)
-let arities = ref []
-let curry n k = Printf.sprintf "ml_curry%d_%d" n k
-let entry n lab =
-  if n = 1 then lab
-  else (
-    if not (List.mem n !arities) then arities := n :: !arities;
-    curry n 0)
 let closure_sym lab = lab ^ ".c"
 let static_closure lab n =
   let sym = closure_sym lab in

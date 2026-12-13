@@ -205,7 +205,9 @@ let module_of (name : string) : string =
 (* A name as written to its qualified name: itself if it is qualified;
  * else the module's own, Stdlib's, a built-in; a constructor or a field
  * (any) of another module, unqualified, if one module only has it, as
- * OCaml finds it by the type. *)
+ * OCaml finds it by the type. A name that ends in _ is its module's own,
+ * which makes a capability one (Cap); but Stdlib's, such as magic_, are
+ * for who knows. *)
 let resolve (st : state) (l : (string * 'a) list) (name : string)
     (what : string) (any : bool) : string * 'a =
   let suffix = "." ^ name in
@@ -230,9 +232,15 @@ let resolve (st : state) (l : (string * 'a) list) (name : string)
               ("the " ^ what ^ " " ^ name
                ^ " is of several modules: say which"))
   in
-  first
-    (if qualified name then [ name ]
-     else [ st.modname ^ suffix; "Stdlib" ^ suffix; name ])
+  let q, x =
+    first
+      (if qualified name then [ name ]
+       else [ st.modname ^ suffix; "Stdlib" ^ suffix; name ])
+  in
+  if q.[String.length q - 1] = '_'
+     && not (List.mem (module_of q) [ st.modname; "Stdlib" ])
+  then error st (q ^ " is its module's own");
+  (q, x)
 
 let builtins : (string * int) list =
   [ ("int", 0); ("char", 0); ("string", 0); ("bytes", 0); ("bool", 0);
@@ -267,9 +275,6 @@ let unit_t : ty = con "unit"
  * its result's type. *)
 let constr (st : state) (c : string) : string * ty list * ty =
   let q, d = resolve st st.cdecls c "constructor" true in
-  (* what makes a capability one (Cap) *)
-  if q.[String.length q - 1] = '_' && module_of q <> st.modname then
-    error st (q ^ " is its module's own");
   let params = fresh_n st d.cparams in
   (q, List.map (subst params) d.cargs, Tcon (d.ctype, params))
 

@@ -5,7 +5,7 @@
  * (u-ML has no floats), as a pocket calculator computes: each operator
  * applies the one before it, left to right, = the last.
  *
- *     Calc.open_ env
+ *     Calc.view env
  *
  * An application is a module with a command that opens its viewer
  * (Viewers.open_app), given what draws it and what it does with a
@@ -113,8 +113,8 @@ let typed (c : t) (k : char) : unit =
 let click (c : t) (r : Graphics.rect) (x : int) (y : int) : unit =
   match at r x y with Some k -> press c k | None -> ()
 
-(* open_ env: a calculator's viewer. *)
-let open_ (_ : Cap.t) : unit =
+(* view env: a calculator's viewer. *)
+let view (_ : Cap.t) : unit =
   let c = create () in
   ignore
     (Viewers.open_app "Calc"

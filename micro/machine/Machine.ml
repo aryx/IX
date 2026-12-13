@@ -1,7 +1,19 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * See Machine.mli
+ * The machine of u-IX: its state, its instructions run one at a time,
+ * its console. What each instruction does, the layout of an image, of
+ * a frame and of a block are in micro/docs/machine.md, the file to
+ * read with this one.
+ *
+ * This module is the host's, written in OCaml for the host (it reads
+ * and writes words of 32 bits with Int32), like t-IX's TinyMachine:
+ * the hardware u-IX runs on, not a part of u-IX. Its only u-ML part is
+ * Opcode, which micro-ml shares.
+ *
+ * The machine knows words, not ML: no ints, blocks, closures,
+ * exceptions or allocation, which micro-ml's code makes of loads,
+ * stores and jumps (micro/docs/plans/done/plan_classic_machine.md).
  *)
 
 (* What the user does, as the host gives it: a key's byte, the mouse
@@ -14,7 +26,7 @@ type t = {
   mutable pc : int;
   mutable sp : int;
   mutable fp : int;
-  limit : int;
+  limit : int;  (* the stack's bottom, a fourth of the memory up *)
   ops : Opcode.t array;
   trace : bool;
   mutable disk : bytes;  (* its sectors, empty when none *)
@@ -34,6 +46,9 @@ type t = {
 }
 
 exception Stop of int
+(* Raised by the host in a device's call (the console's read, the
+ * events' wait): the machine stops before the instruction that called
+ * it, which runs again when the machine resumes. run raises it. *)
 exception Pause
 
 let fail (m : t) (msg : string) : 'a =
@@ -70,6 +85,7 @@ let pop (m : t) : int =
 (* The devices *)
 (*****************************************************************************)
 
+(* The disk's sectors, in bytes. *)
 let sector_size : int = 1024
 
 (* The event's kind for IO, and its numbers. *)
@@ -287,6 +303,9 @@ let step (m : t) : unit =
 (* An image, and its run *)
 (*****************************************************************************)
 
+(* create megs image trace: a machine of megs MiB, the image's bytes at
+ * address 0, pc where the image says; trace: each instruction said as
+ * it runs. The host's fields do nothing until the host sets them. *)
 let create (megs : int) (image : string) (trace : bool) : t =
   let size = megs * 1024 * 1024 in
   let mem = Bytes.make size '\000' in
@@ -300,8 +319,10 @@ let create (megs : int) (image : string) (trace : bool) : t =
     event = End; entry = 0; width = 1024; height = 768;
     screen = 0 }
 
-(* A state: the 4 registers and the screen's (its size, its address),
- * then the memory. *)
+(* The machine as a file, state m, and the machine of such a file, as it
+ * was, resume s trace: the 4 registers and the screen's (its size, its
+ * address), then the memory. The disk is apart, the host's: the same
+ * file as then. *)
 let registers : int = 7
 
 let state (m : t) : string =
@@ -320,6 +341,8 @@ let resume (s : string) (trace : bool) : t =
   { m with pc = reg 0; sp = reg 1; fp = reg 2; entry = reg 3;
     width = reg 4; height = reg 5; screen = reg 6 }
 
+(* shown m: the pixels at the address last shown, "" if none: what a
+ * host shows on resuming, the screen of then. *)
 let shown (m : t) : string =
   if m.screen = 0 then ""
   else Bytes.sub_string m.mem m.screen (m.width * m.height)
@@ -332,9 +355,16 @@ let finish (m : t) (loop : unit -> unit) : int =
   | Stop n -> n
   | Invalid_argument _ -> (try fail m "bad address" with Stop n -> n)
 
+(* run m: the instructions until HALT or the console's exit (the
+ * program's status: micro-ml's images exit with 2 on an uncaught
+ * exception), or a fault (3, said); the status. *)
 let run (m : t) : int = finish m (fun () -> while true do step m done)
 
-(* A loop of its own, so that run pays nothing for the count *)
+(* counted m: run, and the instructions it ran (the one that stopped it
+ * not counted), by opcode (Opcode.code's index). A run is the same each
+ * time, to the instruction, when its input is (micro/tests/speed.sh,
+ * micro/tests/measure.sh). A loop of its own, so that run pays nothing
+ * for the count. *)
 let counted (m : t) : int * int array =
   let n = Array.make (Array.length m.ops) 0 in
   let status =

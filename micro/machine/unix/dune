@@ -15,8 +15,6 @@
     (echo "end\n# 1 \"micro/machine/Machine.ml\"\n")
     (cat ../Machine.ml)))))
 
-(copy_files# ../Machine.mli)
-
 ; -inline: get, set, push and pop inlined into step, the machine runs
 ; 40% faster
 (executable

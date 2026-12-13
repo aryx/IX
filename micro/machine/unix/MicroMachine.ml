@@ -21,7 +21,7 @@ let help : string =
    -t: each instruction on stderr as it runs; -d: the disk's file, made\n\
    empty (2 MiB) if there is none; -window: the screen in a window\n\
    (tiny-machine-window), the keys and the mouse from there; -events: from\n\
-   the file's lines instead (Display.mli), the screen in no window;\n\
+   the file's lines instead (Display.ml), the screen in no window;\n\
    -size: the screen's, 1024x768 by default; -screen: the last screen\n\
    shown, written at the end. -save: at the end of the console's input,\n\
    or of -events', the machine's registers and memory written to the\n\

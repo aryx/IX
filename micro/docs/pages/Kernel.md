@@ -4,12 +4,12 @@ and a file system, in u-ML. A device is reached through a
 **capability**, a value that only Cap makes and the boot hands to the
 toplevel as env; a phrase's function is given the one it wants, so
 `Files.list` is `Files.list env.disk`:
-`Edit.open_ "micro/kernel/Cap.ml"`
+`Edit.view "micro/kernel/Cap.ml"`
 
 # The file system
 A flat list of names, on the machine's disk:
 `Files.list`
-`Edit.open_ "micro/kernel/Files.ml"`
+`Edit.view "micro/kernel/Files.ml"`
 `Utils.grep "let read" (Utils.cat "micro/kernel/Files.ml")`
 
 # The loader
@@ -19,4 +19,4 @@ module it names, as they come; the modules on the disk:
 The collector, the loader and the toplevel are in the image, with
 the compiler: their sources are not on this disk.
 
-`Edit.open_ "micro/ui/Help.md"`
+`Edit.view "micro/ui/Help.md"`

@@ -3,7 +3,7 @@
  *
  * The capabilities: one type per device. A module reaches a device only
  * if it was handed a value of the device's type, and it cannot make one:
- * a constructor whose name ends in _ is its module's own, which
+ * a name that ends in _, as Disk_, is its module's own, which
  * micro-ml checks (language.md). The types are the only protection in
  * u-IX's one address space. They cost nothing at run time: a capability
  * is the int 0.

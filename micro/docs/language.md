@@ -136,13 +136,15 @@ fits in 30 bits (536870911 at most, else an error).
    The corpus's `partial.ml` is the one program with a case missed.
 7. **The order of evaluation is not specified**: code must not depend
    on it (in an application, a tuple, a record).
-8. **A constructor whose name ends in `_` is its module's own**: no
-   other module can name it, so none can make or take apart its value
-   but by the module's functions. This is what makes a capability one
-   (`type disk = Disk_` in `kernel/Cap.ml`, `tests/errors/abstract/`).
-   OCaml and tiny-ml do not know the rule: only micro-ml checks it.
-   There is no other way to hide a name: u-ML has no interfaces, no
-   `X.mli`, and a module's comments say what others should use.
+8. **A name that ends in `_` is its module's own**: a value, a
+   constructor or a type that no other module can name, and that the
+   shell does not list (`tests/errors/hidden/`). It takes the
+   place of interfaces, which u-ML does not have (no `X.mli`). It is
+   what makes a capability one: `type disk = Disk_` in `kernel/Cap.ml`,
+   whose value no other module can make (`tests/errors/abstract/`).
+   Stdlib's are the exception, for the library and the kernel
+   (`magic_`, `io_`). OCaml and tiny-ml do not know the rule: only
+   micro-ml checks it.
 9. **No floats.** An `int` has 30 bits: from -536870912 to
    536870911, its arithmetic modulo 2^30, so that a word is an int of
    tiny-ml's too (31 bits), and u-IX can run on t-IX.

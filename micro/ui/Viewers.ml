@@ -98,9 +98,9 @@ let open_with (name : string) (text : Texts.t) (h : handler option)
   moved_ := true;
   v
 
-(* open_ name text track: a new viewer of text in the track (0 the
+(* open_text name text track: a new viewer of text in the track (0 the
  * user's, 1 the system's), made current. *)
-let open_ (name : string) (text : Texts.t) (k : int) : viewer =
+let open_text (name : string) (text : Texts.t) (k : int) : viewer =
   open_with name text None None k
 
 (* open_app name h track: a new viewer of an application, made

@@ -1,7 +1,24 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * See Display.mli
+ * The machine's screen and input on the host (micro/docs/machine.md's
+ * devices 3 and 4), in one of two ways:
+ * - a window: t-IX's tiny-machine-window, a program of its own that
+ *   links SDL, run on two pipes, so that micro-machine links no C. It
+ *   reads a PPM each time the screen is shown and writes the user's
+ *   events, a line each;
+ * - a file of such lines, for a test, which reads them one after the
+ *   other and ends with them, never waiting.
+ * The lines are tiny-machine-window's:
+ *
+ *     m x y buttons    the mouse at x y, its buttons (1 left, 2 middle,
+ *                      4 right; the wheel 8 up, 16 down, run with -wheel)
+ *     k text           keys typed: text's bytes, \n, \\ and \ddd
+ *                      escaped (the window types one key a line)
+ *     t n              a file's only: n waits that time out, time
+ *                      passing for a game, the same at each run
+ *
+ * In both, the last screen shown can be written to a PPM at the end.
  *)
 
 type t = {
@@ -48,6 +65,7 @@ let rec keys (s : string) (i : int) : int list =
     int_of_string (String.sub s (i + 1) 3) :: keys s (i + 4)
   else Char.code s.[i + 1] :: keys s (i + 2)
 
+(* The events of a line, for the tests too. *)
 let parse (line : string) : Machine.event list =
   match String.split_on_char ' ' line with
   | [ "m"; x; y; b ] ->
@@ -58,11 +76,15 @@ let parse (line : string) : Machine.event list =
         (keys (String.sub line 2 (String.length line - 2)) 0)
   | _ -> []
 
+(* The last screen shown, a PPM (P6); "" if none was. *)
 let last (d : t) : string = if d.shown = "" then "" else ppm d d.shown
 
 let push (d : t) (lines : string list) : unit =
   List.iter (fun l -> List.iter (fun e -> Queue.add e d.queue) (parse l)) lines
 
+(* events m text save: m's events from the lines of text, no window;
+ * at their end, the machine paused if save (Machine.Pause), else the
+ * input's end. *)
 let events (m : Machine.t) (text : string) (save : bool) : t =
   let d = { m; shown = ""; queue = Queue.create () } in
   push d (String.split_on_char '\n' text);
@@ -81,6 +103,7 @@ let window_program () : string =
     Filename.concat dir "../../../tiny/TinyMachine/TinyMachineWindow.exe"
   else Filename.concat dir "tiny-machine-window"
 
+(* window m: m's screen in a window, its events from there. *)
 let window (m : Machine.t) : t =
   let d = { m; shown = ""; queue = Queue.create () } in
   let screen_r, to_w = Unix.pipe ~cloexec:true () in

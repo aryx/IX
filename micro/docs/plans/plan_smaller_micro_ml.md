@@ -167,7 +167,7 @@ reads the code micro-ml makes.
 ## Part D: no `.mli`
 
 u-IX's interfaces, without the machine's (which is the host's OCaml and
-keeps its own), are 381 lines of code, 157 blank and 241 of comments,
+kept its own at first), are 381 lines of code, 157 blank and 241 of comments,
 not counting their headers. Most of the code says again a signature that
 the `.ml` already has, since u-ML wants one on every toplevel definition.
 The 200 lines of `plan_micro_ix.md`'s "Candidate cuts" date from a
@@ -248,11 +248,14 @@ not counted there either.
 step 11's trial: u-IX -680
 lines, micro-ml -175 of them. What differs from the text above:
 
-- **The rule of `_` is for constructors only.** `Edit.open_`,
-  `Calc.open_` and `Viewers.open_` end in `_` since `open` is a keyword,
-  and they are for every module. A capability needs no more: to make one
-  takes its constructor. So no other name can be hidden, in u-IX, from
-  another module; the test `hidden` went with `interface` and `missing`.
+- **The rule of `_`** was for constructors only at first, since
+  `Edit.open_`, `Calc.open_` and `Viewers.open_`, which are for every
+  module, ended in `_`, `open` being a keyword. They are `Edit.view`,
+  `Calc.view` and `Viewers.open_text` since 2026-12-13, and the rule is
+  for every name but Stdlib's, which the shell does not list either
+  (the author: "the _ suffix for private, I think it was a good idea").
+- **The machine's interfaces went too** (2026-12-13, the author: "OCaml
+  also accept code with just .ml"): 4 files, u-IX at 6,092 lines.
 - **The shell lists every value of a module**: `ls /mod/Files` shows 25
   names for 7. `/bin` is `Utils`' values, so its helpers became local
   functions.

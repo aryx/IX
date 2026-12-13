@@ -1,7 +1,13 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * See Opcode.mli
+ * The machine's instructions, shared by micro-ml, which emits them,
+ * and micro-machine, which runs them. What each one does is in
+ * micro/docs/machine.md.
+ *
+ * In an image an instruction is two words: its opcode's number, then
+ * its operand. The number is the opcode's rank in the type, which all
+ * lists in the same order, with its name in the assembly text.
  *)
 
 type t =
@@ -45,4 +51,6 @@ let rec find (s : string) (l : (t * string) list) : t =
   | [] -> raise Not_found
   | (o, n) :: rest -> if n = s then o else find s rest
 
+(* of_name s: the opcode named s in the assembly text; raises
+ * Not_found. *)
 let of_name (s : string) : t = find s all

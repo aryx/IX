@@ -499,7 +499,7 @@ commands, and a document holds what applications hold.
    per layer of u-IX (`micro/docs/pages/`: the machine, the kernel,
    the language, graphics and the interface, the applications), each
    with its commands to click, linked from `ui/Help.md` by
-   `Edit.open_` phrases, as Oberon's tool texts. What the office and
+   `Edit.view` phrases, as Oberon's tool texts. What the office and
    troff did in t-IX, without a second program or a second format.
    `tests/pages.sh` runs every page's phrase on u-IX and checks each
    file a page opens is on `run.sh`'s disk, so a page stays true to
@@ -549,7 +549,7 @@ their types; `help M` a module's values; `help` also names the modules
 (`Toplevel.names`, the type checker's table of the values loaded).
 
 **Where it runs:**
-- in a viewer, `Shell.open_` (the Tool, the background's menu): a
+- in a viewer, `Shell.view` (the Tool, the background's menu): a
   text viewer whose Return, at the end of its text, runs the last line
   after its prompt `% ` and appends the answer and a new prompt
   (`Viewers.open_shell`, the viewer's `enter`). The rest is a text

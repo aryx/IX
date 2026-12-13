@@ -313,8 +313,7 @@ job "u-IX's own rules by mini-analyze -bugs (micro/kernel/analyze.dl): the machi
 micro_tix() {
   local o=$W/micro-tix
   mkdir -p $o/machine/tiny $o/compiler/tiny
-  cp micro/machine/Buildfile micro/machine/*.ml micro/machine/*.mli \
-      $o/machine/ &&
+  cp micro/machine/Buildfile micro/machine/*.ml $o/machine/ &&
     cp micro/machine/tiny/*.ml $o/machine/tiny/ &&
     cp micro/compiler/Buildfile micro/compiler/*.ml $o/compiler/ &&
     cp micro/compiler/tiny/*.ml $o/compiler/tiny/ &&

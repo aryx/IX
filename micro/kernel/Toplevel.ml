@@ -107,11 +107,13 @@ let answer (t : t) (phrase : string) : string =
   attempt t phrase (plain t.load.types)
 
 (* names t prefix: the values loaded whose name starts with prefix,
- * "Utils." say, without it, sorted, each with its type as printed. *)
+ * "Utils." say, without it, sorted, each with its type as printed; but
+ * those that end in _, their modules' own (language.md). *)
 let names (t : t) (prefix : string) : (string * string) list =
   let n = String.length prefix in
   let mine ((q, _) : string * Types.ty) : bool =
     String.length q > n && String.sub q 0 n = prefix
+    && q.[String.length q - 1] <> '_'
   in
   let name ((q, ty) : string * Types.ty) : string * string =
     (String.sub q n (String.length q - n), Types.show_type ty)

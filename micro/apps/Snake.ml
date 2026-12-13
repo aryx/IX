@@ -5,7 +5,7 @@
  * a second, System's), longer by one each time it eats, the game over
  * when it hits a wall or itself; r starts again.
  *
- *     Snake.open_ env
+ *     Snake.view env
  *
  * The food's places come from a generator of numbers that stay under
  * 30 bits (the ZX81's, x' = (75 x + 74) mod 65537), so that a game is
@@ -127,8 +127,8 @@ let element () : Texts.element =
     paint = draw s; press = (fun _ _ _ -> ()); on_key = turn s;
     on_tick = (fun () -> tick s) }
 
-(* open_ env: the game's viewer. *)
-let open_ (_ : Cap.t) : unit =
+(* view env: the game's viewer. *)
+let view (_ : Cap.t) : unit =
   let s = create () in
   ignore
     (Viewers.open_app "Snake"

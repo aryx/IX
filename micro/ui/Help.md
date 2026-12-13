@@ -25,11 +25,11 @@ A calculator in the page, which `Edit.store` keeps.
 
 # Pages
 A page for each layer of u-IX, its commands to click:
-`Edit.open_ "micro/docs/pages/Machine.md"`
-`Edit.open_ "micro/docs/pages/Kernel.md"`
-`Edit.open_ "micro/docs/pages/Language.md"`
-`Edit.open_ "micro/docs/pages/Graphics.md"`
-`Edit.open_ "micro/docs/pages/Apps.md"`
+`Edit.view "micro/docs/pages/Machine.md"`
+`Edit.view "micro/docs/pages/Kernel.md"`
+`Edit.view "micro/docs/pages/Language.md"`
+`Edit.view "micro/docs/pages/Graphics.md"`
+`Edit.view "micro/docs/pages/Apps.md"`
 
 # Viewers
 With every viewer closed, the right button on the background shows
@@ -42,4 +42,4 @@ Commands typed, as Unix's, then Return: *help* lists them, *ls*,
 *cd micro/ui*, *cat Tool.txt | head 5*; *ls /bin* the commands,
 *ls /mod/List* a module's values. A line that is no command is a
 phrase.
-`Shell.open_`
+`Shell.view`

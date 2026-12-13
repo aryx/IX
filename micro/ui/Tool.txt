@@ -1,9 +1,9 @@
-Edit.open_ "notes"
-Edit.open_ "micro/tests/corpus/hello.ml"
+Edit.view "notes"
+Edit.view "micro/tests/corpus/hello.ml"
 1 + 2
 List.length Files.list
 Files.exists "notes"
-Calc.open_
-Snake.open_
-Edit.open_ "micro/ui/Help.md"
-Shell.open_
+Calc.view
+Snake.view
+Edit.view "micro/ui/Help.md"
+Shell.view

@@ -84,17 +84,17 @@ let phrase (f : Frames.t) (at : int) : string =
   end
 
 let log_viewer : Viewers.viewer option ref = ref None
-let open_tool () : unit = ignore (Viewers.open_ "Tool" tool 1)
-let open_log () : unit = log_viewer := Some (Viewers.open_ "Log" log 1)
+let open_tool () : unit = ignore (Viewers.open_text "Tool" tool 1)
+let open_log () : unit = log_viewer := Some (Viewers.open_text "Log" log 1)
 
 (* The background's menu, as rio's: shown while the right button is held
  * where no viewer is, the item under the mouse selected, run when the
  * button is let go. So that closing every viewer leaves a way back. *)
 let items : (string * (unit -> unit)) list =
   [ ("Tool", open_tool); ("Log", open_log);
-    ("Shell", (fun () -> Shell.open_ caps));
-    ("Help", (fun () -> Edit.open_ caps "micro/ui/Help.md"));
-    ("Notes", (fun () -> Edit.open_ caps "notes")) ]
+    ("Shell", (fun () -> Shell.view caps));
+    ("Help", (fun () -> Edit.view caps "micro/ui/Help.md"));
+    ("Notes", (fun () -> Edit.view caps "notes")) ]
 
 let popup : Frames.t =
   Frames.create (Texts.create (String.concat "\n" (List.map fst items)))

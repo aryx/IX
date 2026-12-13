@@ -14,7 +14,7 @@
  * ls | List.length. A command's answer is printed as a shell does: a
  * string as it is, a string list a line each (Toplevel.answer); a
  * phrase's as the toplevel does, with its type: - : int = 3. In a viewer
- * (open_), or on the console (Console), where each line is a command.
+ * (view), or on the console (Console), where each line is a command.
  *
  * The files' names make directories ("micro/ui/Help.md": micro/, then
  * ui/), though Files has none: ls lists the current directory, cd and
@@ -178,8 +178,8 @@ let enter (env : Cap.t) (line : string) : string =
   let a = run env typed in
   "\n" ^ (if a = "" then "" else a ^ "\n") ^ prompt
 
-(* open_ env: a viewer of the shell, in the user's track. *)
-let open_ (env : Cap.t) : unit =
+(* view env: a viewer of the shell, in the user's track. *)
+let view (env : Cap.t) : unit =
   let intro = "Commands, as Unix's: help lists them.\n" in
   ignore
     (Viewers.open_shell "Shell" (Texts.create (intro ^ prompt)) (enter env))

@@ -16,9 +16,9 @@ micro/
 % corpus/
 % (* The smallest program: a string printed. *)
 % (2, 14, 84)
-% % Edit.open_ "notes"
-Edit.open_ "micro/tests/corpus/hello.ml"
-Edit.open_ "micro/ui/Help.md"
+% % Edit.view "notes"
+Edit.view "micro/tests/corpus/hello.ml"
+Edit.view "micro/ui/Help.md"
 % % % 5
 % - : bool = true
 % % % cat : Cap.t -> string -> string

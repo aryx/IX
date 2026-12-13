@@ -16,4 +16,4 @@ What is left before the collector runs:
 `Screen.width`
 `Screen.height`
 
-`Edit.open_ "micro/ui/Help.md"`
+`Edit.view "micro/ui/Help.md"`

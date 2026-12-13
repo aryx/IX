@@ -6,16 +6,16 @@
  * toplevel binds (Toplevel). It prints nothing; it returns a
  * value, which the toplevel prints with its type in the log.
  *
- *     Edit.open_ env "notes"      - : unit = ()
+ *     Edit.view env "notes"       - : unit = ()
  *     Edit.store env              - : int = 1834
  *)
 
-(* open_ env file: a viewer of the file, empty when there is none; a
+(* view env file: a viewer of the file, empty when there is none; a
  * document (Doc) when its name ends in .md. *)
-let open_ (env : Cap.t) (file : string) : unit =
+let view (env : Cap.t) (file : string) : unit =
   let s = try Files.read env.disk file with Not_found -> "" in
   let t = if Doc.is_doc file then Doc.read s else Texts.create s in
-  let v = Viewers.open_ file t 0 in
+  let v = Viewers.open_text file t 0 in
   v.body.ocaml <- Syntax.is_ocaml file
 
 (* look l: the last selection given the look l, wherever it is:

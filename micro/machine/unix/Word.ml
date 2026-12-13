@@ -1,9 +1,16 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The machine's words in its memory, which each host reads its own way:
+ * this Word.ml with OCaml's primitives, ../tiny/Word.ml with tiny-ml's
+ * runtime's.
+ *
+ * A word is 31 bits, sign-extended, so that it is an int of every host;
+ * in memory, its 4 bytes, little-endian, the top bit a copy of bit 30.
  *)
 
-(* On a host of 31-bit ints, word w is w; on others, 1 lsl 30 is bit 30,
- * not min_int. *)
+(* word w: w kept to 31 bits. On a host of 31-bit ints it is w; on
+ * others, 1 lsl 30 is bit 30, not min_int. *)
 let word (w : int) : int = (w land 0x3fffffff) - (w land (1 lsl 30))
 
 (* Without Bytes' check of the address: twice, it made the machine 20%
@@ -13,5 +20,7 @@ let word (w : int) : int = (w land 0x3fffffff) - (w land (1 lsl 30))
 external get32 : bytes -> int -> int32 = "%caml_bytes_get32u"
 external set32 : bytes -> int -> int32 -> unit = "%caml_bytes_set32u"
 
+(* load mem a: the word at a; store mem a w: w's low 32 bits at a.
+ * Neither checks a: the machine does. *)
 let load (mem : bytes) (a : int) : int = word (Int32.to_int (get32 mem a))
 let store (mem : bytes) (a : int) (w : int) : unit = set32 mem a (Int32.of_int w)

@@ -181,11 +181,11 @@ and patom (st : state) : Tree.pat =
 (* Expressions *)
 (*****************************************************************************)
 
-let fresh : int ref = ref 0
+let fresh_ : int ref = ref 0
 
 let fresh_name () : string =
-  incr fresh;
-  "_p" ^ string_of_int !fresh
+  incr fresh_;
+  "_p" ^ string_of_int !fresh_
 
 let unit_expr : Tree.expr = Tree.Constr ("()", [])
 

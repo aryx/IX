@@ -31,7 +31,7 @@ let prompt : string = "% "
 
 (* The current directory: "" the top, no '/' at its ends. One for the
  * console and every shell's viewer. *)
-let dir : string ref = ref ""
+let dir_ : string ref = ref ""
 
 let words (s : string) : string list =
   List.filter (fun (w : string) -> w <> "") (String.split_on_char ' ' s)
@@ -44,7 +44,7 @@ let quote (s : string) : string = "\"" ^ s ^ "\""
 
 (* w against the current directory, its . and .. done. *)
 let path (w : string) : string =
-  let full = if w <> "" && String.get w 0 = '/' then w else !dir ^ "/" ^ w in
+  let full = if w <> "" && String.get w 0 = '/' then w else !dir_ ^ "/" ^ w in
   let step (up : string list) (x : string) : string list =
     if x = "" || x = "." then up
     else if x = ".." then (match up with _ :: rest -> rest | [] -> [])
@@ -108,7 +108,7 @@ let entries (env : Cap.t) (p : string) : string list option =
   end
 
 let target (args : string list) : string =
-  match args with w :: _ -> path w | [] -> !dir
+  match args with w :: _ -> path w | [] -> !dir_
 
 (* A stage of a pipe, then the stage before as its last argument: ls's
  * entries as a list, a command and its words (a disk command's words
@@ -150,11 +150,11 @@ let run (env : Cap.t) (line : string) : string =
   match words line with
   | [] -> ""
   | "help" :: args -> help args
-  | [ "pwd" ] -> "/" ^ !dir
+  | [ "pwd" ] -> "/" ^ !dir_
   | "cd" :: args -> (
       let p = match args with w :: _ -> path w | [] -> "" in
       match entries env p with
-      | Some _ -> dir := p; ""
+      | Some _ -> dir_ := p; ""
       | None -> "cd: no directory /" ^ p)
   | "ls" :: args when not (String.contains line '|') -> (
       match entries env (target args) with

@@ -41,9 +41,9 @@ type viewer = {
   mutable bottom : int;
 }
 
-let width : int ref = ref 0
-let height : int ref = ref 0
-let viewers : viewer list ref = ref []
+let width_ : int ref = ref 0
+let height_ : int ref = ref 0
+let viewers_ : viewer list ref = ref []
 let current_ : viewer option ref = ref None
 let moved_ : bool ref = ref true  (* a viewer opened or closed *)
 
@@ -51,16 +51,16 @@ let menu_height : int = Font.height + 8
 
 (* init width height: the screen's size, no viewer. *)
 let init (w : int) (h : int) : unit =
-  width := w;
-  height := h;
-  viewers := [];
+  width_ := w;
+  height_ := h;
+  viewers_ := [];
   current_ := None;
   moved_ := true
 
 (* The track's left and right. *)
 let track (k : int) : int * int =
-  let split = !width * 2 / 3 in
-  if k = 0 then (0, split) else (split, !width)
+  let split = !width_ * 2 / 3 in
+  if k = 0 then (0, split) else (split, !width_)
 
 (* The viewer's frames' rectangles, from its top and bottom. *)
 let place (v : viewer) : unit =
@@ -71,13 +71,13 @@ let place (v : viewer) : unit =
 
 let open_with (name : string) (text : Texts.t) (h : handler option)
     (enter : (string -> string) option) (k : int) : viewer =
-  let mine = List.filter (fun v -> v.track = k) !viewers in
+  let mine = List.filter (fun v -> v.track = k) !viewers_ in
   let tallest (a : viewer) (b : viewer) : viewer =
     if b.bottom - b.top > a.bottom - a.top then b else a
   in
   let top, bottom =
     match mine with
-    | [] -> (0, !height)
+    | [] -> (0, !height_)
     | v :: rest ->
         let v = List.fold_left tallest v rest in
         let mid = (v.top + v.bottom) / 2 in
@@ -93,7 +93,7 @@ let open_with (name : string) (text : Texts.t) (h : handler option)
       enter; track = k; top; bottom }
   in
   place v;
-  viewers := v :: !viewers;
+  viewers_ := v :: !viewers_;
   current_ := Some v;
   moved_ := true;
   v
@@ -128,7 +128,7 @@ let at (x : int) (y : int) : (viewer * Frames.t) option =
         else if inside v.body.rect then Some (v, v.body)
         else find rest
   in
-  find !viewers
+  find !viewers_
 
 let current () : viewer option = !current_
 
@@ -145,15 +145,16 @@ let close (_ : Cap.t) : unit =
   match !current_ with
   | None -> ()
   | Some v ->
-      viewers := List.filter (fun w -> w != v) !viewers;
+      viewers_ := List.filter (fun w -> w != v) !viewers_;
       current_ := None;
       moved_ := true;
       (* its room to the viewer above it, or else below *)
       let next (w : viewer) : bool = w.track = v.track && w.top = v.bottom in
-      match List.filter (fun w -> w.track = v.track && w.bottom = v.top) !viewers with
+      let above (w : viewer) : bool = w.track = v.track && w.bottom = v.top in
+      match List.filter above !viewers_ with
       | w :: _ -> w.bottom <- v.bottom; place w
       | [] -> (
-          match List.filter next !viewers with
+          match List.filter next !viewers_ with
           | w :: _ -> w.top <- v.top; place w
           | [] -> ())
 
@@ -168,7 +169,7 @@ let draw_viewer (b : Graphics.bitmap) (font : Font.t) (v : viewer) : unit =
 
 (* The viewer the frame is in, if it is still open. *)
 let of_frame (f : Frames.t) : viewer option =
-  match List.filter (fun v -> v.menu == f || v.body == f) !viewers with
+  match List.filter (fun v -> v.menu == f || v.body == f) !viewers_ with
   | v :: _ -> Some v
   | [] -> None
 
@@ -180,7 +181,7 @@ let live () : viewer list =
       match (v.handler, Texts.elements v.body.text) with
       | None, [] -> false
       | _ -> true)
-    !viewers
+    !viewers_
 
 (* draw b font touched: the viewers touched drawn again, or the tracks
  * and every viewer when one was opened or closed since the last
@@ -189,11 +190,11 @@ let draw (b : Graphics.bitmap) (font : Font.t) (touched : viewer list) : unit =
   if !moved_ then begin
     let all = Graphics.whole b in
     Graphics.draw b all (Color (Graphics.rgb 128 128 128)) (Box all);
-    List.iter (draw_viewer b font) !viewers;
+    List.iter (draw_viewer b font) !viewers_;
     moved_ := false
   end
   else
     List.iter
       (fun v ->
-        if List.exists (fun w -> w == v) !viewers then draw_viewer b font v)
+        if List.exists (fun w -> w == v) !viewers_ then draw_viewer b font v)
       touched

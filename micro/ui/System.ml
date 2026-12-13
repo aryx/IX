@@ -44,11 +44,11 @@ let tool : Texts.t =
 
 (* The frame the keys go to, and its viewer; where the right button
  * was pressed. *)
-let focus : (Viewers.viewer * Frames.t) option ref = ref None
-let anchor : int ref = ref 0
+let focus_ : (Viewers.viewer * Frames.t) option ref = ref None
+let anchor_ : int ref = ref 0
 
 (* The element clicked last, in the focus's frame: it takes the keys. *)
-let keyed : Texts.element option ref = ref None
+let keyed_ : Texts.element option ref = ref None
 
 let rec trim_left (s : string) : string =
   if s <> "" && (s.[0] = ' ' || s.[0] = '\n') then
@@ -83,9 +83,9 @@ let phrase (f : Frames.t) (at : int) : string =
     Texts.sub t (back at) (forth at)
   end
 
-let log_viewer : Viewers.viewer option ref = ref None
+let log_viewer_ : Viewers.viewer option ref = ref None
 let open_tool () : unit = ignore (Viewers.open_text "Tool" tool 1)
-let open_log () : unit = log_viewer := Some (Viewers.open_text "Log" log 1)
+let open_log () : unit = log_viewer_ := Some (Viewers.open_text "Log" log 1)
 
 (* The background's menu, as rio's: shown while the right button is held
  * where no viewer is, the item under the mouse selected, run when the
@@ -100,14 +100,14 @@ let popup : Frames.t =
   Frames.create (Texts.create (String.concat "\n" (List.map fst items)))
     (Graphics.rgb 255 255 234)
 
-let shown : bool ref = ref false
+let shown_ : bool ref = ref false
 
 let show_menu (x : int) (y : int) : unit =
   let w = (6 * Font.width) + 8 and h = (List.length items * Font.height) + 8 in
   let x = min x (screen.width - w) and y = min y (screen.height - h) in
   popup.rect <- { left = x; top = y; right = x + w; bottom = y + h };
   popup.sel <- (0, 0);
-  shown := true
+  shown_ := true
 
 (* the item under the mouse selected; when the button is up, run *)
 let menu_moved (x : int) (y : int) (buttons : int) : unit =
@@ -117,22 +117,22 @@ let menu_moved (x : int) (y : int) (buttons : int) : unit =
        Texts.line popup.text (Frames.locate popup x y)
      else (0, 0));
   if buttons land 4 = 0 then begin
-    shown := false;
+    shown_ := false;
     Viewers.repaint ();
     let a, z = popup.sel in
     if a < z then List.assoc (Texts.sub popup.text a z) items ()
   end
 
 (* The viewers to draw again after the event. *)
-let touched : Viewers.viewer list ref = ref []
-let touch (v : Viewers.viewer) : unit = touched := v :: !touched
+let touched_ : Viewers.viewer list ref = ref []
+let touch (v : Viewers.viewer) : unit = touched_ := v :: !touched_
 
 (* The keys to the frame f of w, and to its element e if any. *)
 let give_keys (w : Viewers.viewer) (f : Frames.t) (e : Texts.element option)
     : unit =
-  (match !focus with Some (o, g) -> g.caret <- -1; touch o | None -> ());
-  focus := Some (w, f);
-  keyed := e;
+  (match !focus_ with Some (o, g) -> g.caret <- -1; touch o | None -> ());
+  focus_ := Some (w, f);
+  keyed_ := e;
   touch w
 
 (* What a phrase or the menu opened takes the keys: an application's
@@ -169,7 +169,7 @@ let run (v : Viewers.viewer) (f : Frames.t) (at : int) : unit =
        | _ -> ());
     print_endline result;
     Texts.insert log (Texts.length log) (p ^ "\n  " ^ result ^ "\n");
-    match !log_viewer with
+    match !log_viewer_ with
     | Some l -> Frames.reveal l.body (Texts.length log)
     | None -> ()
   end
@@ -201,12 +201,12 @@ let enter (v : Viewers.viewer) (f : Frames.t) : unit =
   | None -> ()
 
 let typed (c : char) : unit =
-  match !focus with
+  match !focus_ with
   | None -> ()
   | Some (v, f) -> (
       touch v;
       let k = Char.code c in
-      match (v.handler, !keyed) with
+      match (v.handler, !keyed_) with
       | Some h, _ -> h.key c
       | None, Some e -> e.on_key c
       | None, None when k = 10 && at_end v f -> enter v f
@@ -236,7 +236,7 @@ let typed (c : char) : unit =
 
 let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
   match Viewers.at x y with
-  | _ when !shown ->
+  | _ when !shown_ ->
       let before = Viewers.current () in
       menu_moved x y buttons;
       ignore (opened before)
@@ -252,19 +252,19 @@ let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
         touch v
       end
       else if pressed 1 then begin
-        (match !focus with
+        (match !focus_ with
          | Some (w, g) -> g.caret <- -1; touch w
          | None -> ());
-        focus := Some (v, f);
+        focus_ := Some (v, f);
         Viewers.set_current v;
         touch v;
         match v.handler with
         | Some h when f == v.body -> h.click f.rect x y
         | _ -> (
-            keyed := None;
+            keyed_ := None;
             match Frames.hit f x y with
             | Some (e, r) ->
-                keyed := Some e;
+                keyed_ := Some e;
                 e.press r x y
             | None ->
                 f.caret <- i;
@@ -278,27 +278,27 @@ let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
          | Some g -> (
              match Viewers.of_frame g with Some w -> touch w | None -> ())
          | None -> ());
-        match !log_viewer with Some l -> touch l | None -> ()
+        match !log_viewer_ with Some l -> touch l | None -> ()
       end
       else if pressed 4 then begin
-        anchor := i;
+        anchor_ := i;
         Frames.selection := Some f;
         f.sel <- (i, i);
         touch v
       end
       else if buttons land 4 <> 0 then begin
-        f.sel <- (min !anchor i, max !anchor i);
+        f.sel <- (min !anchor_ i, max !anchor_ i);
         touch v
       end
 
 (* The screen drawn again and shown, when the event changed it. *)
 let redraw () : unit =
-  let t = !touched in
-  touched := [];
-  if (match t with [] -> false | _ -> true) || Viewers.moved () || !shown
+  let t = !touched_ in
+  touched_ := [];
+  if (match t with [] -> false | _ -> true) || Viewers.moved () || !shown_
   then begin
     Viewers.draw screen font t;
-    if !shown then begin
+    if !shown_ then begin
       Frames.draw screen font popup;
       Graphics.draw screen (Graphics.whole screen) (Color Graphics.black)
         (Frame popup.rect)

@@ -30,11 +30,12 @@ and runs it; the same by hand, in tiny/TinyKernel/steps/v0/, for example:
       its screen (1024 by 768, at 0xf00000) in a window, whose keys and mouse
       are its
   tiny-machine -window -rate 40 kernel.img
-      the machine at 40 million instructions a second (with a window, 20 by
-      default, as the web page; without one, 8, the speed the recorded
-      sessions use). tiny-kernel reads the rate, so its programs keep their
-      pace: a faster machine has more instructions in each of its ticks of
-      2.5 ms
+      the machine at 40 million instructions a second (with a window, by
+      default, a part of the host's speed, measured at the start and said
+      on stderr, as -rate 0 does without one; without one, 8, the speed
+      the recorded sessions use). tiny-kernel reads the rate, so its
+      programs keep their pace: a faster machine has more instructions in
+      each of its ticks of 2.5 ms
   tiny-machine -date 819000000 kernel.img
       the date at the boot, in seconds since 2000-01-01 (the host's clock
       otherwise): make check's, so its runs are the same
@@ -204,7 +205,8 @@ let window_open
 (* every [polled] instructions *)
 let polled = 0x10000
 (* the instructions of one sleep of core 0's, with a window and the
- * other cores on their domains: 0.8 ms at 20 million a second *)
+ * other cores on their domains: 0.8 ms at 20 million a second, less
+ * at a faster rate *)
 let dozed = 0x4000
 let window_poll w (m : TinyMachineCPU.machine)
     (ms : TinyMachineDevices.mouse) k =
@@ -383,10 +385,57 @@ let pcap_packet instructions packet =
   ^ le32 (String.length packet) ^ packet
 
 (* The speed with a window, in instructions per second, when -rate does
- * not say. A host that cannot keep up just runs as fast as it can: a
- * 2.2 GHz Neoverse ran the native machine at 22 million a second, an
- * M3 Pro at 50 to 66 (plan_tiny_web.md, tests/TinyMachine_bench.sh). *)
-let window_rate = 20_000_000
+ * not say: a part of the host's, measured at the start. The kernel reads
+ * the rate once, at its boot, and the machine then runs that many
+ * instructions a second, sleeping when it is ahead: its time stays the
+ * host's, and a game paced by ticks keeps its pace on any host. A host
+ * that cannot keep up just runs as fast as it can, its programs' time
+ * then slower than the host's, hence the margin: the CPU's loop alone
+ * (host_speed) ran some 93 million a second on an M3 Pro, the whole
+ * machine 72 on a session of u-IX's console, less with a window's
+ * frames to show (a 2.2 GHz Neoverse ran the native machine at 22
+ * million a second: plan_tiny_web.md, tests/TinyMachine_bench.sh). *)
+let window_share = 0.6
+
+(* The host's speed, in instructions a second: a loop of five (a load,
+ * an addition, a store, an addition, a branch) run by the CPU alone,
+ * the best of its slices of 20 ms in 150 ms (the first ones slower,
+ * while the host's processor speeds up). *)
+let host_speed (caps : < Cap.clock; .. >) : int =
+  let m : TinyMachineCPU.machine =
+    { r = Array.make 16 0; pc = 0; mem = Bytes.make 0x2000 '\000' } in
+  List.iteri (fun i ins ->
+      Bytes.set_int32_le m.mem (4 * i)
+        (Int32.of_int (TinyLibMachine.encode ins)))
+    [ TinyLibMachine.Load (TinyLibMachine.W, 1, 0, 0x1000);
+      TinyLibMachine.Alui (TinyLibMachine.Add, 1, 1, 1);
+      TinyLibMachine.Store (TinyLibMachine.W, 1, 0, 0x1000);
+      TinyLibMachine.Alui (TinyLibMachine.Add, 2, 2, 3);
+      TinyLibMachine.Branch (TinyLibMachine.Ne, 1, 0, -5) ];
+  let env = TinyMachineCPU.plain ~sys:(fun _ _ -> ()) in
+  let now = CapUnix.gettimeofday caps in
+  let start = now () and best = ref 0. in
+  while now () -. start < 0.15 do
+    let t0 = now () and n = ref 0 in
+    while now () -. t0 < 0.02 do
+      for _i = 1 to 10_000 do TinyMachineCPU.step env m done;
+      n := !n + 10_000
+    done;
+    let r = float_of_int !n /. (now () -. t0) in
+    if r > !best then best := r
+  done;
+  int_of_float !best
+
+(* -rate 0, and a window without -rate: window_share of the host's
+ * speed, in whole millions, said on stderr *)
+let measured_rate caps =
+  let s = host_speed caps in
+  let r = int_of_float (float_of_int s *. window_share) / 1_000_000 in
+  Console.eprint caps
+    (Printf.sprintf
+       "tiny-machine: %d million instructions a second (the host's %d)\n"
+       r (s / 1_000_000));
+  max 1 r * 1_000_000
 
 let run
     (caps : < Cap.stdin; Cap.stdout; Cap.stderr; Cap.open_in; Cap.open_out;
@@ -394,9 +443,11 @@ let run
               Cap.clock; Cap.exit; .. >) o image =
   TinyMachineDevices.rate :=
     (match o.rate with
+     | Some 0 -> measured_rate caps
      | Some r -> r
      | None ->
-         if o.window then window_rate else TinyMachineDevices.default_rate);
+         if o.window then measured_rate caps
+         else TinyMachineDevices.default_rate);
   (* (946684800: 2000-01-01 in Unix's seconds) *)
   TinyMachineDevices.date :=
     (match o.date with
@@ -791,7 +842,7 @@ let main (caps : < Cap.stdin; Cap.stdout; Cap.stderr; Cap.open_in;
           | "-window" :: rest -> options { o with window = true } rest
           | "-rate" :: n :: rest
             when (match int_of_string_opt n with
-                  | Some n -> n > 0 && n <= 1000
+                  | Some n -> n >= 0 && n <= 1000
                   | None -> false) ->
               options { o with rate = Some (int_of_string n * 1_000_000) } rest
           | "-date" :: n :: rest when int_of_string_opt n <> None ->

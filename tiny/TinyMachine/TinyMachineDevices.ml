@@ -551,7 +551,7 @@ let store mc m s a v =
 (* Waiting for an interrupt: wfi (0x37, the supervisor's).
  *
  * The machine's time is the count of the instructions it ran, and a
- * window holds that count to the host's clock (20 million a second);
+ * window holds that count to the host's clock (its rate a second);
  * a host that cannot run so many falls behind, and the speaker's
  * samples come in gaps. A kernel with nothing to run used to wait in
  * a jump to itself (k_idle1: j k_idle1) until the timer's interrupt:

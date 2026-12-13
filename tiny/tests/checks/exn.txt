@@ -44,6 +44,8 @@ tiny/TinyDatabase: TinyDatabase.ml: the toplevel may let Common.Error escape
 tiny/TinyDatabase: TinyDatabase.ml: the toplevel may let Not_found escape, raised in loop, comparison, TinyDatabase.show_access, TinyDatabase.rows, TinyDatabase:fun at line 636
 tiny/TinyML/TinyML: TinyML.ml: the toplevel may let Not_found escape, raised in Compile.prim, Compile.inline, Machine.instruction, TinyML:fun at line 191, Types:fun at line 396
 tiny/TinyMachine/TinyMachine: TinyMachine.ml: the toplevel may let Not_found escape, raised in TinyMachine.run
+tiny/TinyMachine/TinyMachine: TinyMachine.ml: the toplevel may let TinyMachineDevices.Halt escape
+tiny/TinyMachine/TinyMachine: TinyMachine.ml: the toplevel may let TinyMachineDevices.Trap escape
 tiny/TinyMachine/TinyMachine: TinyMachine.ml: the toplevel may let Unix.Unix_error escape, raised in TinyMachine.run
 tiny/TinyMachine/TinyMachineFetch: TinyMachineFetch.ml: the toplevel may let Zlib.Corrupt escape
 tiny/TinyMachine/TinyMachineWindow: TinyMachineWindow.ml: the toplevel may let Failure escape, raised in TinyMachineWindow:fun at line 9

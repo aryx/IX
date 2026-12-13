@@ -292,6 +292,8 @@ tiny/tiny-cc: Types.ml: the toplevel may let Failure escape, raised in init
 tiny/tiny-db: TinyDatabase.ml: the toplevel may let Common.Error escape
 tiny/tiny-db: TinyDatabase.ml: the toplevel may let Not_found escape, raised in loop, comparison, TinyDatabase.show_access, TinyDatabase.rows, TinyDatabase:fun at line 636
 tiny/tiny-ml: TinyML.ml: the toplevel may let Not_found escape, raised in Compile.prim, Compile.inline, Machine.instruction, TinyML:fun at line 191, Types:fun at line 396
+tiny/tiny-machine: TinyMachine.ml: the toplevel may let TinyMachineDevices.Halt escape
+tiny/tiny-machine: TinyMachine.ml: the toplevel may let TinyMachineDevices.Trap escape
 tiny/tiny-shell: TinyShell.ml: the toplevel may let Not_found escape, raised in TinyShell.pipeline, TinyShell:fun at line 819
 tiny/tiny-shell: TinyShell.ml: the toplevel may let TinyShell.Interrupted escape
 tiny/tiny-vcs: TinyVCS.ml: the toplevel may let Not_found escape, raised in TinyVCS.copy

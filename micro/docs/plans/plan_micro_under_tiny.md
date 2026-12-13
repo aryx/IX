@@ -234,7 +234,7 @@ author's Mac), the states saved natively as `tiny_long.sh` saves them:
 | session | u-IX instructions | tiny-cpu instructions | time |
 |---|---:|---:|---:|
 | tiny-kernel's shell, alone | | 18 M | 1 s |
-| the console resumed, `Utils.wc (Utils.cat "micro/tests/corpus/hello.ml")` answered | 12.8 M (0.1 s natively) | 6,575 M | 319 s |
+| the console resumed, `Utils.wc (Utils.cat "micro/tests/corpus/hello.ml")` answered | 12.8 M (0.1 s natively) | 6,575 M (the pipe's: see below) | 319 s |
 | the window resumed and drawn | | 1,368 M | 61 s |
 
 With a window, tiny-machine is paced at 20 M a second, so about as
@@ -247,26 +247,42 @@ of memory with it; a block that big kept out of the copied heap, or
 fewer collections, would help any t-IX program with a big buffer.
 
 Then the author: "let's look at the collector copying u-IX's memory".
-The copies came from allocation natively absent: micro-machine
-allocates nothing in its loop under OCaml (1,920 minor words for the
-phrase), but under tiny-ml `arith m ( + )` called its closure one
-argument at a time, a partial closure made at each u-IX addition, and
-each collection copied some 14 MB (the memory, the disk, the state
-read). Three general changes, the console's phrase in tiny-cpu
-instructions:
+First the measure, which was wrong: the console above was typed into
+tiny-kernel's shell through the host's pipe, so its length depended
+on the host's timing (the same run 858 M, then 4,578 M), and so did
+the 6,575 M. Typed from an events file at 20 M instructions instead,
+as the window's session is, it gives the same count every time. With
+the u-IX of 2026-12-13 (641471885's micro/) for all, and tiny/ at
+each step, the phrase in tiny-cpu instructions:
 
-| change | all instructions |
-|---|---:|
-| before | 6,575 M |
-| an inlined call's primitive argument the primitive (c07651743): `arith`'s `f a b` an inline `a + b`; `step` 3,523 M to 857 M, the copying 1,636 M to 398 M | 1,864 M |
-| the runtime's strings copied a word at a time (205b86d88): reading the 6 MB state, 290 M to 57 M | 1,615 M |
-| a closure given all its arguments at once when its arity is theirs (Opti's apply, f4bb6014f), as OCaml's caml_applyN: no partial closures left; tiny-ml's benchmark sched 27% fewer | 1,506 M |
+| tiny/ at | all | `step` | the collector's copying |
+|---|---:|---:|---:|
+| before these (83fd8fd85) | 1,799 M | 816 M | 398 M |
+| an inlined call's primitive argument the primitive (c07651743); the runtime's strings copied a word at a time (205b86d88: the 6 MB state's reading, some 260 M to 57 M); a closure given all its arguments at once when its arity is theirs (Opti's apply, f4bb6014f, as OCaml's caml_applyN: tiny-ml's benchmark sched 27% fewer) | 1,463 M | 813 M | 354 M |
+| big strings out of the copied heap (below) | 852 M | 586 M | 26 M |
 
-The phrase in about 75 s at 20 M a second, the window's pace. What is
-left: `step` 839 M (65 a u-IX instruction), the collector's copying
-354 M (23%), the kernel 164 M. Fewer collections now, each still
-copying the 14 MB; keeping big strings out of the copied
-heap is the next step if it matters.
+The first of the three mattered on the frozen machine, whose `arith m
+( + )` made a partial closure at each u-IX addition (natively it
+allocates nothing: 1,920 minor words for the phrase), but this u-IX's
+machine no longer gives it the work; its commit's figures were the
+pipe's. `step` is lower with the big strings because u-IX's run is
+shorter: it does less while waiting.
+
+Big strings: a collection copied all that was live, some 14 MB here
+(u-IX's memory, its disk, the state read), at each collection. Now a
+string of 64 KB or more is in its own area, never moved: marked when
+a collection reaches it (strings hold no values: nothing scanned),
+the others freed after, free chunks joined, the first that fits
+taken, a collection first when none does, the halves when still none
+(tiny-ml's runtime, `ml.c`'s BIG). The area is a third of a heap of
+4 MB or more (`mlsys.c`: a program linked with a big `tiny-lk -a`);
+a smaller heap keeps it all for its halves, so no program has less
+room than before; tiny-kernel's sessions 0.1% to 0.3% more, the
+size's test at each string made. `bigs.ml` tests both ways.
+
+The phrase in about 43 s at the window's 20 M a second. What is
+left: `step` 586 M (44 a u-IX instruction), the kernel 111 M, the
+state's reading 57 M.
 
 ## Steps
 

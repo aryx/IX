@@ -35,7 +35,8 @@ W=${W:-$(mktemp -d)}; mkdir -p $W
 progs=("$@")
 
 # the runtime: ml.c, its memory a main's (the heap from 4096 words,
-# or from 64), exit tiny-cpu's call. The value stack has its limit, as
+# or from 64, with an area of 256 KB for the big strings too, so that
+# bigs.ml has them both ways), exit tiny-cpu's call. The value stack has its limit, as
 # mlsys.c's, said at the next allocation past it. A program runs in 2 MB
 # (tiny-cpu -m 2), its machine stack above the image. (old: a value
 # stack of 32768 words, no limit, in 1 MB: exceptions.ml's deep 10000,
@@ -49,8 +50,10 @@ for h in 4096 64; do
 static value vstack[65536];
 static value space0[65536];
 static value space1[65536];
+$([ $h = 64 ] && echo 'static value big[65536];')
 void main(void) {
   ml_vlimit = vstack + 65536 - 1024;
+  $([ $h = 64 ] && echo 'ml_big(big, 65536);')
   ml_run(vstack, space0, space1, 65536, $h); flush(); exit(0);
 }
 EOC

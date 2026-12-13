@@ -111,6 +111,25 @@ static value *lo;             /* the collector's: the space collected, */
 static value *hi;
 static value *next;           /* and where the next copy goes */
 
+/* Big strings, of BIG words or more, out of the halves: never copied,
+ * which a collection did for each that was live (micro-machine on t-IX:
+ * u-IX's 6 MB memory, its disk and its state read, copied at each
+ * collection, 25% of its time). An area of chunks, big0 to big1, that
+ * the includer may give (ml_big; none by default). A chunk is a word,
+ * its size in words (that word included) << 2 | marked << 1 | free,
+ * then, when used, a string: its header and its words. A collection
+ * marks those it reaches (copy), then frees the others (big_sweep);
+ * strings hold no values, so none is scanned.
+ *
+ *     big0                                                       big1
+ *     +----+--------+--------+----+-------------+----+------------+
+ *     |size| header | string |size| (free)      |size| ...        |
+ *     +----+--------+--------+----+-------------+----+------------+
+ */
+#define BIG 16384
+static value *big0;
+static value *big1;
+
 static void
 fatal(char *msg)
 {
@@ -123,8 +142,8 @@ fatal(char *msg)
 }
 
 /* a value's copy in to-space: an integer or a pointer outside the space
- * collected (a static block) as is; a copied block's header is 0, its
- * first field the copy's address */
+ * collected (a static block) as is, a big string marked; a copied
+ * block's header is 0, its first field the copy's address */
 static value
 copy(value v)
 {
@@ -135,8 +154,13 @@ copy(value v)
 	value i;
 
 	p = (value*)v;
-	if((v & 1) != 0 || p < lo || p >= hi)
+	if((v & 1) != 0)
 		return v;
+	if(p < lo || p >= hi){
+		if(p >= big0 && p < big1)
+			p[-2] = p[-2] | 2;
+		return v;
+	}
 	h = p[-1];
 	if(h == 0)
 		return p[0];
@@ -151,8 +175,33 @@ copy(value v)
 	return (value)q;
 }
 
+/* the big strings not marked freed, the marks cleared; free chunks
+ * next to each other one */
+static void
+big_sweep(void)
+{
+	value *c;
+	value *f;
+	value s;
+
+	f = 0;
+	for(c = big0; c < big1; c = c + s){
+		s = c[0] >> 2;
+		if((c[0] & 3) == 2){
+			c[0] = s << 2;
+			f = 0;
+		}
+		else if(f != 0)
+			f[0] = (((f[0] >> 2) + s) << 2) | 1;
+		else {
+			c[0] = (s << 2) | 1;
+			f = c;
+		}
+	}
+}
+
 /* Cheney: the roots copied, then the copies scanned, breadth first,
- * scan chasing next; the halves swapped */
+ * scan chasing next; the halves swapped; the big strings swept */
 static void
 collect(void)
 {
@@ -181,6 +230,7 @@ collect(void)
 	other = from;
 	from = to;
 	hp = next;
+	big_sweep();
 }
 
 /* if less than half is free after, the heap grows: its halves are
@@ -197,6 +247,57 @@ gc(value need)
 	limit = from + size;
 	if(hp + need > limit)
 		fatal("Fatal error: out of memory\n");
+}
+
+/* the area of big strings, words long at base (mlsys.c's main) */
+void
+ml_big(value *base, value words)
+{
+	big0 = base;
+	big1 = base + words;
+	big0[0] = (words << 2) | 1;
+}
+
+/* the first free chunk of n words or more, the rest a free chunk of its
+ * own when it can hold a string; 0 if none */
+static value*
+big_find(value n)
+{
+	value *c;
+	value s;
+
+	for(c = big0; c < big1; c = c + s){
+		s = c[0] >> 2;
+		if((c[0] & 1) != 0 && s >= n){
+			if(s - n >= 3){
+				c[n] = ((s - n) << 2) | 1;
+				s = n;
+			}
+			c[0] = s << 2;
+			return c;
+		}
+	}
+	return 0;
+}
+
+/* a big string of w words (its header's tag tag), after a collection
+ * when none is free; 0 without the area, or when it is full */
+static value
+big_alloc(value w, value tag)
+{
+	value *c;
+
+	if(big0 == big1)
+		return 0;
+	c = big_find(w + 2);
+	if(c == 0){
+		gc(0);
+		c = big_find(w + 2);
+	}
+	if(c == 0)
+		return 0;
+	c[1] = (w << 10) | tag;
+	return (value)(c + 2);
 }
 
 value
@@ -253,7 +354,11 @@ string_alloc(value len)
 	 * signed only, so len / W was a call of __udivmod, some thousand
 	 * instructions for each string made) */
 	w = len / (value)W + 1;
-	s = ml_alloc(w, 252);
+	s = 0;
+	if(w >= BIG)
+		s = big_alloc(w, 252);
+	if(s == 0)
+		s = ml_alloc(w, 252);
 	((value*)s)[w - 1] = 0;
 	((uchar*)s)[w * W - 1] = w * W - 1 - len;
 	return s;

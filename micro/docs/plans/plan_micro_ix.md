@@ -630,9 +630,16 @@ are left are not made (below). Stage 8, under t-IX, is done too
 (`plan_micro_under_tiny.md`), and so is the classic machine
 (`done/plan_classic_machine.md`), whose end lists what could come next.
 
-**Next:** the interface's speed. A click or an arrow key costs about
-three times what it did before the classic machine's plan, which moved
-calls, exceptions and allocation from the machine to micro-ml's code.
+The interface is fast again (2026-12-14). The classic machine's plan,
+which moved calls, exceptions and allocation from the machine to
+micro-ml's code, had made a click or an arrow key cost three times what
+it did. Now a caret moved draws its bar alone, and a frame remembers the
+lines it has on the screen, moves them when it scrolls, and draws only
+those that differ (`Frames.draw`).
+
+**Next:** nothing is decided. What every program would gain from is
+micro-ml's own speed: the allocate routine, and small constants in the
+instructions (`done/plan_classic_machine.md`, "What could come next").
 
 **How to test** (from the repo's top):
 - `micro/tests/screen.sh [hello system apps doc]`: scenarios in

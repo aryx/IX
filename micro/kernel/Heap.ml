@@ -122,7 +122,7 @@ let copy (x : int) : int =
       let n = Mem.peek (v + next) in
       let c = n + 4 in
       Mem.poke n h;
-      Mem.blit x c (h lsr 10);
+      Mem.blit x c (4 * (h lsr 10));
       Mem.poke (v + next) (c + (4 * (h lsr 10)));
       if h lsr 10 > 0 then begin
         Mem.poke (x - 4) (h lor copied);

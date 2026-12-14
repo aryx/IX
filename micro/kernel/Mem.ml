@@ -41,8 +41,9 @@ external sp : unit -> int = "sp"
 external obj : int -> 'a = "obj"
 external addr : 'a -> int = "addr"
 
-(* blit a b n: the n words at a copied to b, whole: a copy by peek
- * and poke would lose each word's bit 30. *)
+(* blit a b n: the n bytes at a copied to b, where the two may overlap;
+ * words are copied whole: a copy by peek and poke would lose each
+ * word's bit 30. *)
 external blit : int -> int -> int -> unit = "blit"
 
 (* The heap's words, in the image's header (Compile.hp_word, hl_word,

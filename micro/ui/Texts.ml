@@ -55,6 +55,8 @@ let get (t : t) (i : int) : char = t.s.[i]
 (* sub t from to: the characters from from to to, to excluded. *)
 let sub (t : t) (a : int) (b : int) : string = String.sub t.s a (b - a)
 
+let sub_looks (t : t) (a : int) (b : int) : string = String.sub t.looks a (b - a)
+
 let look (t : t) (i : int) : look =
   match t.looks.[i] with
   | 'h' -> Heading

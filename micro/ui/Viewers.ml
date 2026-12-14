@@ -190,7 +190,12 @@ let draw (b : Graphics.bitmap) (font : Font.t) (touched : viewer list) : unit =
   if !moved_ then begin
     let all = Graphics.whole b in
     Graphics.draw b all (Color (Graphics.rgb 128 128 128)) (Box all);
-    List.iter (draw_viewer b font) !viewers_;
+    List.iter
+      (fun v ->
+        Frames.forget v.menu;
+        Frames.forget v.body;
+        draw_viewer b font v)
+      !viewers_;
     moved_ := false
   end
   else

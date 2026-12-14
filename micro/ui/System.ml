@@ -134,14 +134,13 @@ let flipped_ : bool ref = ref false
  * its viewer, which makes an arrow or a click 20 times faster. A closed
  * viewer's frame is no longer on the screen: nothing to draw. *)
 let move_caret (f : Frames.t) (i : int) : unit =
-  let flip () : unit =
-    match Viewers.of_frame f with
-    | Some _ -> Frames.flip screen f; flipped_ := true
-    | None -> ()
-  in
-  flip ();
   f.caret <- i;
-  flip ()
+  match Viewers.of_frame f with
+  | Some _ ->
+      Frames.hide_caret screen f;
+      Frames.show_caret screen f;
+      flipped_ := true
+  | None -> ()
 
 (* The keys to the frame f of w, and to its element e if any. *)
 let give_keys (w : Viewers.viewer) (f : Frames.t) (e : Texts.element option)
@@ -318,6 +317,7 @@ let redraw () : unit =
     flipped_ := false;
     Viewers.draw screen font t;
     if !shown_ then begin
+      Frames.forget popup;
       Frames.draw screen font popup;
       Graphics.draw screen (Graphics.whole screen) (Color Graphics.black)
         (Frame popup.rect)

@@ -156,7 +156,7 @@ on top.
 | IO | | pops a device, an operation, a, b, words; pushes the result's word |
 | SP FP | | pushes sp, fp |
 | SETSP SETFP | | pops a word into sp, fp |
-| BLIT | | pops words a, b and n, copies the n words at a to b, whole (Mem.blit) |
+| BLIT | | pops words a, b and n, copies the n bytes at a to b, as if through a third place when they overlap (Mem.blit) |
 | EXT | h | the next instruction's operand is h's 8 bits above its own 23 |
 
 The machine knows no exceptions: micro-ml's code makes them of these

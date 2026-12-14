@@ -21,5 +21,12 @@ let fill (b : bytes) (at : int) (n : int) (c : char) : unit =
     invalid_arg "Bytes.fill"
   else fill_bytes_ (magic_ b) at n (magic_ c)
 
+(* The n bytes of a from i copied to b from j; a may be b. *)
+let blit (a : bytes) (i : int) (b : bytes) (j : int) (n : int) : unit =
+  if lt_ i 0 || lt_ j 0 || lt_ n 0 || gt_ (i + n) (length a)
+     || gt_ (j + n) (length b)
+  then invalid_arg "Bytes.blit"
+  else blit_bytes_ (magic_ a) i (magic_ b) j n
+
 let to_string (b : bytes) : string = String.sub (magic_ b) 0 (length b)
 let of_string (s : string) : bytes = magic_ (String.sub s 0 (String.length s))

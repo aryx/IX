@@ -83,6 +83,8 @@ external byte_ : string -> int -> int = "getbyte"
 external alloc_ : int -> int -> 'a = "alloc"
 external set_field_ : 'a -> int -> 'b -> unit = "setidx"
 external set_byte_ : string -> int -> int -> unit = "setbyte"
+external addr_ : 'a -> int = "addr"
+external blit_ : int -> int -> int -> unit = "blit"
 external fill_bytes_ : string -> int -> int -> int -> unit = "fill"
 external io_ : int -> int -> int -> int -> int = "io"
 external magic_ : 'a -> 'b = "identity"
@@ -98,6 +100,10 @@ let make_string_ (n : int) : string =
   set_field_ s 0 n;
   fill_bytes_ s 0 (4 * w) 0;
   s
+
+(* blit_bytes_ a i b j n: the n bytes of a from i copied to b from j. *)
+let blit_bytes_ (a : string) (i : int) (b : string) (j : int) (n : int) : unit =
+  blit_ (addr_ a + 4 + i) (addr_ b + 4 + j) n
 
 let ( / ) (a : int) (b : int) : int =
   if b == 0 then raise Division_by_zero else div_ a b
@@ -162,8 +168,8 @@ let decr (r : int ref) : unit = r := !r - 1
 let ( ^ ) (a : string) (b : string) : string =
   let la = field_ a 0 and lb = field_ b 0 in
   let s = make_string_ (la + lb) in
-  for i = 0 to la - 1 do set_byte_ s i (byte_ a i) done;
-  for i = 0 to lb - 1 do set_byte_ s (la + i) (byte_ b i) done;
+  blit_bytes_ a 0 s 0 la;
+  blit_bytes_ b 0 s la lb;
   s
 
 let rec ( @ ) (a : 'a list) (b : 'a list) : 'a list =

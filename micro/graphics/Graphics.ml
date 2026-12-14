@@ -13,8 +13,9 @@
  * A stage is a function given the next one: emit y x0 x1, x1 past the
  * span's end. No span is kept. opti: emit y does a row's work once and
  * returns a function for the row's spans, since u-ML's f a b is (f a) b:
- * a call makes a closure for each argument but the last. Nile's own spans carry coverage, for edges smoothed; u-IX's
- * fonts are bitmaps, and its spans are whole pixels.
+ * a call makes a closure for each argument but the last. Nile's own
+ * spans carry coverage, for edges smoothed; u-IX's fonts are bitmaps,
+ * and its spans are whole pixels.
  *
  * A pixel is a byte, red, green and blue in 3, 3 and 2 bits, as the
  * machine's screen's (Screen).
@@ -115,6 +116,16 @@ let draw (b : bitmap) (r : rect) (p : paint) (s : shape) : unit =
       bottom = min r.bottom b.height }
   in
   spans s (clip r (paint b p))
+
+(* move b r dy: r's pixels copied dy rows lower, or higher when dy is
+ * negative; row by row, from the side where none is lost. *)
+let move (b : bitmap) (r : rect) (dy : int) : unit =
+  let row (y : int) : unit =
+    let at = (y * b.width) + r.left in
+    Bytes.blit b.pixels at b.pixels (at + (dy * b.width)) (r.right - r.left)
+  in
+  if dy < 0 then for y = r.top to r.bottom - 1 do row y done
+  else for k = 1 to r.bottom - r.top do row (r.bottom - k) done
 
 (* In pixels. *)
 let text_width (s : string) : int = String.length s * Font.width

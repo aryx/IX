@@ -7,6 +7,11 @@
  * made of them, a frame for the menu and one for the body.
  *)
 
+(* A line as it was drawn: its characters from from to til, til
+ * excluded, its rows from top to bottom, and in key all that its pixels
+ * come from (its characters, their looks, what is selected). *)
+type line = { from : int; til : int; top : int; bottom : int; key : string }
+
 type t = {
   text : Texts.t;
   mutable rect : Graphics.rect;
@@ -15,13 +20,16 @@ type t = {
   mutable sel : int * int;  (* from, to; empty when from = to *)
   paper : int;
   mutable ocaml : bool;  (* highlighted as OCaml (Syntax) *)
+  (* what the screen has of it *)
+  mutable shown : line list;  (* []: not known, all is to draw *)
+  mutable bar : Graphics.rect option;  (* the caret's *)
 }
 
 let margin : int = 4
 
 let create (text : Texts.t) (paper : int) : t =
   { text; rect = { left = 0; top = 0; right = 0; bottom = 0 }; org = 0;
-    caret = -1; sel = (0, 0); paper; ocaml = false }
+    caret = -1; sel = (0, 0); paper; ocaml = false; shown = []; bar = None }
 
 (* The frame of the last selection, which commands act on wherever
  * they are clicked, as in Oberon. *)
@@ -74,7 +82,8 @@ let syntax (k : char) : int * bool =
   | _ -> (Graphics.black, false)
 
 (* The character i at x y, in its look, or in its class k of Syntax's
- * when the frame is OCaml's. *)
+ * when the frame is OCaml's. A look shows by its colour; strong is drawn
+ * twice, a pixel apart, a heading is strong and underlined. *)
 let glyph (b : Graphics.bitmap) (font : Font.t) (f : t) (i : int) (x : int)
     (y : int) (k : char) : unit =
   let r = f.rect in
@@ -93,40 +102,143 @@ let glyph (b : Graphics.bitmap) (font : Font.t) (f : t) (i : int) (x : int)
     Graphics.draw b r (Color (ink l))
       (Box { cell with top = y + Font.height - 1 })
 
-(* flip b f: the caret's bar inverted, which shows it, or hides it when
- * it was shown. The frame's last row is left out: the viewer's border is
- * drawn there, over the bar, which a second flip would not restore. *)
-let flip (b : Graphics.bitmap) (f : t) : unit =
+(* The lines from the origin that the frame has room for, each from its
+ * top to the next one's; the last goes down to the frame's bottom. *)
+let lines (f : t) (classes : string) : line list =
+  let n = Texts.length f.text in
+  let a, z = f.sel in
+  let key (from : int) (til : int) : string =
+    let within (i : int) : int = max from (min i til) - from in
+    String.concat "\n"
+      [ Texts.sub f.text from til;
+        (if f.ocaml then String.sub classes from (til - from)
+         else Texts.sub_looks f.text from til);
+        string_of_int (within a); string_of_int (within z) ]
+  in
+  let line (from : int) (til : int) (top : int) (bottom : int) : line =
+    { from; til; top; bottom; key = key from til }
+  in
+  (* the line being laid, from and top, and the ones before it *)
+  let from = ref f.org and top = ref (f.rect.top + margin) in
+  let last = ref (f.org - 1) and before = ref [] in
+  layout f (fun i _ y ->
+      if y > !top then begin
+        before := line !from i !top y :: !before;
+        from := i;
+        top := y
+      end;
+      last := i);
+  List.rev (line !from (min n (!last + 1)) !top f.rect.bottom :: !before)
+
+(* The line l drawn: the paper, the text, the selection inverted. *)
+let draw_line (b : Graphics.bitmap) (font : Font.t) (f : t)
+    (classes : string) (l : line) : unit =
   let r = f.rect in
-  let within = { r with bottom = r.bottom - 1 } in
+  Graphics.draw b r (Color f.paper)
+    (Box { r with top = l.top; bottom = l.bottom });
+  let a, z = f.sel in
+  let x = ref (r.left + margin) in
+  for i = l.from to l.til - 1 do
+    let w, h = size f i in
+    let cell : Graphics.rect =
+      { left = !x; top = l.top; right = !x + w; bottom = l.top + h }
+    in
+    (match Texts.element f.text i with
+     | Some e -> e.paint b font cell
+     | None ->
+         if Texts.get f.text i <> '\n' then
+           glyph b font f i !x l.top (if f.ocaml then classes.[i] else ' '));
+    if i >= a && i < z then Graphics.draw b r Invert (Box cell);
+    x := !x + w
+  done
+
+(* The caret's bar inverted where it is shown, which hides it. *)
+let hide_caret (b : Graphics.bitmap) (f : t) : unit =
+  (match f.bar with
+   | Some bar -> Graphics.draw b f.rect Invert (Box bar)
+   | None -> ());
+  f.bar <- None
+
+(* The frame's last row is left out: the viewer's border is drawn there,
+ * over the bar, and inverting it again would not bring the paper
+ * back. *)
+let show_caret (b : Graphics.bitmap) (f : t) : unit =
   if f.caret >= 0 then
     layout f (fun i x y ->
-        if i = f.caret then
+        if i = f.caret then begin
           let _, h = size f i in
-          Graphics.draw b within Invert
-            (Box { left = x - 1; top = y; right = x + 1; bottom = y + h }))
+          f.bar <-
+            Some { left = x - 1; top = y; right = x + 1;
+                   bottom = min (y + h) (f.rect.bottom - 1) }
+        end);
+  match f.bar with
+  | Some bar -> Graphics.draw b f.rect Invert (Box bar)
+  | None -> ()
+
+(* What the screen has of the frame is no longer known: something else
+ * was drawn there, or the frame has another place. *)
+let forget (f : t) : unit =
+  f.shown <- [];
+  f.bar <- None
+
+(* The frame scrolled since it was drawn, when its first line now was
+ * shown lower, or the first line shown is now lower: the lines that
+ * stay are moved on the screen. The last line is not one of them: the
+ * viewer's border is in its rows. *)
+let scroll_shown (b : Graphics.bitmap) (f : t) (now : line list) : unit =
+  let top_of (from : int) (l : line list) : int =
+    match List.filter (fun l -> l.from = from) l with
+    | l :: _ -> l.top
+    | [] -> -1
+  in
+  match (f.shown, now) with
+  | o :: _, l :: _ -> (
+      let up = top_of l.from f.shown and down = top_of o.from now in
+      let dy =
+        if up >= 0 then l.top - up else if down >= 0 then down - o.top else 0
+      in
+      let stays (k : line) : bool =
+        k.top + dy >= o.top && k.bottom + dy < f.rect.bottom
+        && k.bottom < f.rect.bottom
+      in
+      if dy <> 0 then
+        match List.filter stays f.shown with
+        | [] -> f.shown <- []
+        | k :: rest ->
+            let l = k :: rest in
+            let bottom = List.fold_left (fun _ k -> k.bottom) 0 l in
+            let r = f.rect in
+            Graphics.move b { r with top = k.top; bottom } dy;
+            f.shown <-
+              List.map
+                (fun k -> { k with top = k.top + dy; bottom = k.bottom + dy })
+                l)
+  | _ -> ()
 
 (* draw b font f: the frame's paper, its text, its selection inverted,
- * its caret a bar. A look shows by its colour; strong is drawn twice,
- * a pixel apart, a heading is strong and underlined. *)
+ * its caret a bar. opti: only the lines that are not on the screen
+ * already are drawn, once those that only moved are moved; a key typed
+ * or a line scrolled is 4 times faster than with the whole frame drawn.
+ * An element draws what it wants, so its line is always drawn. *)
 let draw (b : Graphics.bitmap) (font : Font.t) (f : t) : unit =
-  let r = f.rect in
-  Graphics.draw b r (Color f.paper) (Box r);
-  let a, z = f.sel in
+  hide_caret b f;
   let n = Texts.length f.text in
   let classes = if f.ocaml then Syntax.classes (Texts.sub f.text 0 n) else "" in
-  layout f (fun i x y ->
-      let w, h = size f i in
-      let cell : Graphics.rect =
-        { left = x; top = y; right = x + w; bottom = y + h }
-      in
-      (match Texts.element f.text i with
-       | Some e -> e.paint b font cell
-       | None ->
-           if i < n && Texts.get f.text i <> '\n' then
-             glyph b font f i x y (if f.ocaml then classes.[i] else ' '));
-      if i >= a && i < z then Graphics.draw b r Invert (Box cell));
-  flip b f
+  let now = lines f classes in
+  scroll_shown b f now;
+  (match f.shown with
+   | [] -> Graphics.draw b f.rect (Color f.paper) (Box f.rect)
+   | _ -> ());
+  let same (l : line) (o : line) : bool =
+    l.top = o.top && l.bottom = o.bottom && l.key = o.key
+    && not (String.contains l.key '\001')
+  in
+  List.iter
+    (fun l ->
+      if not (List.exists (same l) f.shown) then draw_line b font f classes l)
+    now;
+  f.shown <- now;
+  show_caret b f
 
 (* The last position of the line at y whose place is left of x, or the
  * line's first. *)

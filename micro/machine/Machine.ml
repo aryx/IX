@@ -295,9 +295,9 @@ let step (m : t) : unit =
       let n = pop m in
       let dst = pop m in
       let src = pop m in
-      if src < 0 || dst < 0 || n < 0 || 4 * n > Bytes.length m.mem - max src dst
+      if src < 0 || dst < 0 || n < 0 || n > Bytes.length m.mem - max src dst
       then fail m "bad address";
-      Bytes.blit m.mem src m.mem dst (4 * n)
+      Bytes.blit m.mem src m.mem dst n
 
 (*****************************************************************************)
 (* An image, and its run *)

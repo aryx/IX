@@ -174,7 +174,9 @@ a small value that `Disk.read` and `Disk.write` look at. About 40 to
 60 lines in `Cap`, `Disk`, a `World` module and a command. It is the
 idea that uses u-IX's own design most: Oberon could not have it,
 having no capabilities, and STEPS needed its language changed for it.
-It is also, on the fly, what `Vcs` does by snapshots. Not decided.
+It is also, on the fly, what `Vcs` does by snapshots. Not taken: the
+author (2026-12-13), "I don't think Worlds is very important. I would
+discard the feature".
 
 OMeta, STEPS' other candidate, is not one: `notes_language_choice.md`,
 section 9, already found that u-ML's combinators, without operators of

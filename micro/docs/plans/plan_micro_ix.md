@@ -624,17 +624,15 @@ and an element taller than the room left was drawn past its frame. u-IX
 at 6,579; the interface at 1,028, over its 1,000 (to weigh with the
 cuts).
 
-**Next, in order:**
-1. The end of stage 7: the candidate cuts decided with the whole
-   system's count (decision 10); the interface is 28 lines over its
-   1,000. For micro-ml and the `.mli` files, the plan is
-   `plan_smaller_micro_ml.md` (2026-12-12), with each feature's uses
-   counted.
-2. Stage 8, under t-IX (the author likes it): `plan_micro_under_tiny.md`,
-   its decisions taken and its step 0 measured (2026-12-09); no code
-   yet, by the author's word.
-3. Done (2026-12-12): `done/plan_classic_machine.md`; what could
-   come next, at its end, waits for the author.
+**Stage 7 is closed** (2026-12-13). `plan_smaller_micro_ml.md` is done:
+u-IX is at about 6,100 lines of its 7,000, so the candidate cuts that
+are left are not made (below). Stage 8, under t-IX, is done too
+(`plan_micro_under_tiny.md`), and so is the classic machine
+(`done/plan_classic_machine.md`), whose end lists what could come next.
+
+**Next:** the interface's speed. A click or an arrow key costs about
+three times what it did before the classic machine's plan, which moved
+calls, exceptions and allocation from the machine to micro-ml's code.
 
 **How to test** (from the repo's top):
 - `micro/tests/screen.sh [hello system apps doc]`: scenarios in
@@ -667,17 +665,18 @@ line `u-ix: micro`.
 
 ## Candidate cuts
 
-What could go if the whole of u-IX ends over 7,000. Each comes with
-its estimated lines and, at the end of stage 7, how often u-IX uses
-it, counted by a script; the author decides then, with the full view
-(decision 10). Kept up to date as the stages go:
+What could go if the whole of u-IX ended over 7,000 (decision 10).
+Decided at the end of stage 7 (2026-12-13), with u-IX at about 6,100:
+what `plan_smaller_micro_ml.md` removed is marked done, and the rest
+stays, since each saves at most some 60 lines (the type checker aside)
+and makes the code that uses it worse to read.
 
 | candidate | lines saved | what it costs |
 |---|---:|---|
 | `for`, `while`, `to`, `downto`, `do`, `done` | about 60 (parser 16, types 8, code 35) | recursion instead; the collector's loops become toplevel recursive functions of one argument, which allocate nothing either (a local one would: its closure) |
-| `downto` alone | about 4 | `for` counts up only; one use today |
+| `downto` alone | about 4 | done 2026-12-12: `for` counts up only |
 | `fun` | about 10 (parser; a lambda stays, for local functions) | a local `let f x = ... in` before the call: `List.map (fun x -> ...) l` gets a name; 85 uses today |
-| `function` | about 4 | `fun x -> match x with`, or `match` alone if `fun` goes too |
+| `function` | about 4 | done 2026-12-12: `fun x -> match x with` |
 | or-patterns `p \| q` | about 15 (types 5, code 10) | the case written once per alternative |
 | `begin ... end` | about 4 | parentheses |
 | the machine's text form (`MicroMachine`) | about 60 | the machine's tests written in u-ML, or as words; `micro-ml -S` read but not run |

@@ -178,6 +178,11 @@ let op (st : state) o =
   | Not -> alui M.Xor a a 2
   | IsInt -> alui M.And a a 1; tagged a
   | Tag -> ins (M.Load (M.B, a, a, -4)); tagged a
+  (* 2x+1 shifted by k is 2(x shifted)+1 once its low bit is set; for
+   * Lsl, 2x shifted *)
+  | Shift (Lsl, k) -> alui M.Add a a (-1); alui M.Shl a a k; alui M.Or a a 1
+  | Shift (o, k) ->
+      alui (if o = Lsr then M.Shr else M.Sar) a a k; alui M.Or a a 1
 
 (* a block of n fields from the runtime, in r13, the stack's registers
  * kept (Opti's alloc: inline) *)

@@ -15,6 +15,8 @@ type op =
   | Neg | Lnot | Not
   | IsInt                             (* an integer, not a block *)
   | Tag                               (* a block's tag *)
+  | Shift of op * int                 (* Lsl, Lsr or Asr by a constant,
+                                       * 1 to 30 (Opti's shift) *)
 
 (* A label in the assembly: a function's code, a static block, a
  * string. *)

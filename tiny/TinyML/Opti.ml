@@ -9,7 +9,8 @@ module M = TinyLibMachine
 (*****************************************************************************)
 
 let passes = [ "funs"; "known"; "static"; "erase"; "alloc"; "index"; "switch"; "branch"; "inline";
-  "apply" ]
+  "apply"; "shift";
+  "tuple" ]
 let enabled : string list ref = ref []
 let on (name : string) : bool = List.mem name !enabled
 

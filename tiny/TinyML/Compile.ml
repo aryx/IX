@@ -284,6 +284,27 @@ let switch s cases (starts : Machine.label array) nomatch =
       true
   | _ -> false
 
+(* whether e ends in a tuple of n, on each of its branches: a let of a
+ * tuple's pattern then binds its parts, no block made (Opti's tuple;
+ * micro-machine's step, its instruction's word, operand and next pc) *)
+let rec tuple_tails n (e : Tree.expr) : bool =
+  match e with
+  | Tree.Tuple es -> List.length es = n
+  | Tree.If (_, a, b) -> tuple_tails n a && tuple_tails n b
+  | Tree.Seq (_, b) -> tuple_tails n b
+  | Tree.Let (_, _, b) -> tuple_tails n b
+  | _ -> false
+
+(* x lsl k, lsr k or asr k, k a constant from 1 to 30: one instruction
+ * (Opti's shift) *)
+let shift_by p (args : Tree.expr list) : Machine.op option =
+  match List.assoc_opt p
+          [ "%lsl", Machine.Lsl; "%lsr", Machine.Lsr; "%asr", Machine.Asr ],
+        args with
+  | Some o, [ _; Tree.Const (Tree.CInt k) ]
+    when Opti.on "shift" && k >= 1 && k <= 30 -> Some (Machine.Shift (o, k))
+  | _ -> None
+
 let match_failure () = emit (Machine.Addr (Machine.exn_const "Stdlib" "Match_failure"));
 emit Machine.Raise
 
@@ -626,6 +647,25 @@ and control env e tl =
  * one, nothing. A switch first, maybe, to a clause's start: after the
  * test of its constructor, which the switch did, when the pattern is
  * one; the clause before, when it fails, goes to the test. *)
+(* a tuple's parts each in its slot, from e's tuples (tuple_tails),
+ * right to left as a tuple is made *)
+and into env ss e =
+  match e with
+  | Tree.Tuple es ->
+      List.iter2 (fun s e -> value env e; emit (Machine.Set s))
+        (List.rev ss) (List.rev es)
+  | Tree.If (c, a, b) ->
+      let other = Machine.label () in
+      let out = Machine.label () in
+      jump_when env c false other;
+      into env ss a;
+      emit (Machine.Jmp out); emit (Machine.Label other);
+      into env ss b;
+      emit (Machine.Label out)
+  | Tree.Seq (a, b) -> value env a; emit Machine.Drop; into env ss b
+  | Tree.Let (r, bs, b) -> into (bind env r bs) ss b
+  | _ -> invalid_arg "into"
+
 and match_cases env s cases tl on_fail =
   let out = Machine.label () in
   let starts = Array.init (List.length cases) (fun _ -> Machine.label ())
@@ -705,6 +745,10 @@ and app env f args tl =
   match f with
   | Tree.Var (x, ty) -> (
       match lookup env x with
+      | Ext (p, 2, _) when m = 2 && shift_by p args <> None ->
+          value env (List.hd args);
+          emit (Machine.Op (Option.get (shift_by p args)));
+          rest 2
       | Ext (p, n, er) when m >= n ->
           args_in n er; prim p (Types.passed n er) !ty; rest n
       | Loc (_, Some (lab, n, er))
@@ -797,6 +841,16 @@ and bind env (r : Tree.rec_flag) bs =
         when String.length y > 2 && String.sub y 0 2 = "%p" ->
           [ x, lookup env y ]
       | Tree.PAny, _ -> value env e; emit Machine.Drop; []
+      | Tree.PTuple ps, _
+        when Opti.on "tuple" && not (refutable p)
+             && tuple_tails (List.length ps) e ->
+          (* (the slots taken in order, not by a map, whose order is
+           * the compiler's that compiled tiny-ml) *)
+          let ss = List.fold_left (fun ss _ -> ss @ [ slot () ]) [] ps in
+          into env ss e;
+          let bs = ref [] in
+          List.iter2 (fun s p -> bs := test !bs s p 0) ss ps;
+          !bs
       | _ ->
           value env e; let s = slot () in emit (Machine.Set s); irrefutably s p)
             bs

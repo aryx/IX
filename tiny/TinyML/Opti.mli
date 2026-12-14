@@ -63,6 +63,12 @@
  *   Apply), as OCaml's caml_applyN; given one at a time, the closure
  *   made a partial one for each but the last, allocated (List's
  *   fold_left, a sort's comparison, at each element).
+ * - shift: x lsl k, lsr k or asr k, k a constant, one instruction on the
+ *   tagged x and one to tag it again (Machine's Shift), not the count
+ *   loaded and untagged.
+ * - tuple: let (a, b) = e, e a tuple on each of its branches (if, ;,
+ *   let), its parts each in its slot, no block made and read back
+ *   (Compile's into).
  *
  * An external's parameters of type <> are never passed, with or
  * without erase: the machine's function does not take them (KRaw's

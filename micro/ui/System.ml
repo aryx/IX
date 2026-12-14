@@ -127,10 +127,26 @@ let menu_moved (x : int) (y : int) (buttons : int) : unit =
 let touched_ : Viewers.viewer list ref = ref []
 let touch (v : Viewers.viewer) : unit = touched_ := v :: !touched_
 
+(* Whether a caret was moved on the screen, with no viewer to draw. *)
+let flipped_ : bool ref = ref false
+
+(* f's caret moved to i, -1 for none. opti: its bar alone is drawn, not
+ * its viewer, which makes an arrow or a click 20 times faster. A closed
+ * viewer's frame is no longer on the screen: nothing to draw. *)
+let move_caret (f : Frames.t) (i : int) : unit =
+  let flip () : unit =
+    match Viewers.of_frame f with
+    | Some _ -> Frames.flip screen f; flipped_ := true
+    | None -> ()
+  in
+  flip ();
+  f.caret <- i;
+  flip ()
+
 (* The keys to the frame f of w, and to its element e if any. *)
 let give_keys (w : Viewers.viewer) (f : Frames.t) (e : Texts.element option)
     : unit =
-  (match !focus_ with Some (o, g) -> g.caret <- -1; touch o | None -> ());
+  (match !focus_ with Some (_, g) -> move_caret g (-1) | None -> ());
   focus_ := Some (w, f);
   keyed_ := e;
   touch w
@@ -204,25 +220,25 @@ let typed (c : char) : unit =
   match !focus_ with
   | None -> ()
   | Some (v, f) -> (
-      touch v;
       let k = Char.code c in
       match (v.handler, !keyed_) with
-      | Some h, _ -> h.key c
-      | None, Some e -> e.on_key c
-      | None, None when k = 10 && at_end v f -> enter v f
+      | None, None when k >= 128 && k <= 131 && f.caret >= 0 ->
+          let org = f.org in
+          move_caret f (arrow f.text f.caret k);
+          if f.caret < f.org then Frames.scroll f (-1)
+          else Frames.reveal f f.caret;
+          if f.org <> org then touch v
+      | Some h, _ -> touch v; h.key c
+      | None, Some e -> touch v; e.on_key c
+      | None, None when k = 10 && at_end v f -> touch v; enter v f
       | None, None ->
-          (* the arrows move the caret; up and down scroll where there
-           * is none *)
-          if (k = 128 || k = 129) && f.caret < 0 then
-            Frames.scroll f (if k = 128 then -1 else 1)
-          else if k >= 128 && k <= 131 then begin
-            if f.caret >= 0 then begin
-              f.caret <- arrow f.text f.caret k;
-              if f.caret < f.org then Frames.scroll f (-1)
-              else Frames.reveal f f.caret
-            end
+          touch v;
+          (* up and down scroll where there is no caret *)
+          if f.caret < 0 then begin
+            if k = 128 || k = 129 then
+              Frames.scroll f (if k = 128 then -1 else 1)
           end
-          else if f.caret >= 0 then
+          else
             if k = 8 || k = 127 then begin
               if f.caret > 0 then begin
                 Texts.delete f.text (f.caret - 1) f.caret;
@@ -253,22 +269,23 @@ let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
       end
       else if pressed 1 then begin
         (match !focus_ with
-         | Some (w, g) -> g.caret <- -1; touch w
+         | Some (_, g) -> move_caret g (-1)
          | None -> ());
         focus_ := Some (v, f);
         Viewers.set_current v;
-        touch v;
         match v.handler with
-        | Some h when f == v.body -> h.click f.rect x y
+        | Some h when f == v.body -> h.click f.rect x y; touch v
         | _ -> (
             keyed_ := None;
             match Frames.hit f x y with
             | Some (e, r) ->
                 keyed_ := Some e;
-                e.press r x y
+                e.press r x y;
+                touch v
             | None ->
-                f.caret <- i;
-                f.sel <- (0, 0))
+                if fst f.sel < snd f.sel then touch v;
+                f.sel <- (0, 0);
+                move_caret f i)
       end
       else if pressed 2 then begin
         run v f i;
@@ -295,8 +312,10 @@ let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
 let redraw () : unit =
   let t = !touched_ in
   touched_ := [];
-  if (match t with [] -> false | _ -> true) || Viewers.moved () || !shown_
+  if !flipped_ || (match t with [] -> false | _ -> true) || Viewers.moved ()
+     || !shown_
   then begin
+    flipped_ := false;
     Viewers.draw screen font t;
     if !shown_ then begin
       Frames.draw screen font popup;

@@ -11,9 +11,9 @@
  *     shape --spans--> (y, x0, x1) --clip--> (y, x0', x1') --paint--> bitmap
  *
  * A stage is a function given the next one: emit y x0 x1, x1 past the
- * span's end. No span is kept: a call of emit makes its partial
- * applications (u-ML's f a b is (f a) b), and nothing is made per
- * pixel. Nile's own spans carry coverage, for edges smoothed; u-IX's
+ * span's end. No span is kept. opti: emit y does a row's work once and
+ * returns a function for the row's spans, since u-ML's f a b is (f a) b:
+ * a call makes a closure for each argument but the last. Nile's own spans carry coverage, for edges smoothed; u-IX's
  * fonts are bitmaps, and its spans are whole pixels.
  *
  * A pixel is a byte, red, green and blue in 3, 3 and 2 bits, as the
@@ -51,18 +51,20 @@ let white : int = 255
 (*****************************************************************************)
 
 (* The runs of set bits of a font's row, from x. *)
-let rec runs (bits : int) (x : int) (y : int) (i : int)
-    (emit : int -> int -> int -> unit) : unit =
-  if i < Font.width then
-    if bits land (1 lsl i) = 0 then runs bits x y (i + 1) emit
-    else begin
-      let rec stop (j : int) : int =
-        if j < Font.width && bits land (1 lsl j) <> 0 then stop (j + 1) else j
-      in
-      let j = stop i in
-      emit y (x + i) (x + j);
-      runs bits x y j emit
-    end
+let runs (bits : int) (x : int) (emit : int -> int -> unit) : unit =
+  let rec stop (j : int) : int =
+    if (bits lsr j) land 1 = 0 then j else stop (j + 1)
+  in
+  let rec go (i : int) : unit =
+    if bits lsr i <> 0 then
+      if (bits lsr i) land 1 = 0 then go (i + 1)
+      else begin
+        let j = stop i in
+        emit (x + i) (x + j);
+        go j
+      end
+  in
+  go 0
 
 let spans (s : shape) (emit : int -> int -> int -> unit) : unit =
   match s with
@@ -75,28 +77,36 @@ let spans (s : shape) (emit : int -> int -> int -> unit) : unit =
       done;
       if r.bottom - 1 > r.top then emit (r.bottom - 1) r.left r.right
   | Text (f, x, y, s) ->
-      for i = 0 to String.length s - 1 do
-        for row = 0 to Font.height - 1 do
-          runs (Font.row f s.[i] row) (x + (i * Font.width)) (y + row) 0 emit
+      for row = 0 to Font.height - 1 do
+        let emit = emit (y + row) in
+        for i = 0 to String.length s - 1 do
+          runs (Font.row f s.[i] row) (x + (i * Font.width)) emit
         done
       done
 
-let clip (r : rect) (emit : int -> int -> int -> unit) (y : int) (x0 : int)
-    (x1 : int) : unit =
-  if y >= r.top && y < r.bottom then begin
-    let a = max x0 r.left and b = min x1 r.right in
-    if a < b then emit y a b
+let clip (r : rect) (emit : int -> int -> int -> unit) (y : int)
+    : int -> int -> unit =
+  if y < r.top || y >= r.bottom then fun _ _ -> ()
+  else begin
+    let emit = emit y in
+    fun x0 x1 ->
+      let a = if x0 < r.left then r.left else x0 in
+      let b = if x1 > r.right then r.right else x1 in
+      if a < b then emit a b
   end
 
-let paint (b : bitmap) (p : paint) (y : int) (x0 : int) (x1 : int) : unit =
+let paint (b : bitmap) (p : paint) (y : int) : int -> int -> unit =
   let row = y * b.width in
   match p with
-  | Color c -> Bytes.fill b.pixels (row + x0) (x1 - x0) (Char.chr c)
+  | Color c ->
+      let c = Char.chr c in
+      fun x0 x1 -> Bytes.fill b.pixels (row + x0) (x1 - x0) c
   | Invert ->
-      for x = x0 to x1 - 1 do
-        let v = Char.code (Bytes.get b.pixels (row + x)) in
-        Bytes.set b.pixels (row + x) (Char.chr (255 - v))
-      done
+      fun x0 x1 ->
+        for x = row + x0 to row + x1 - 1 do
+          let v = Char.code (Bytes.get b.pixels x) in
+          Bytes.set b.pixels x (Char.chr (255 - v))
+        done
 
 (* The shape s painted with p onto b, within r. *)
 let draw (b : bitmap) (r : rect) (p : paint) (s : shape) : unit =

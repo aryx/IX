@@ -93,6 +93,19 @@ let glyph (b : Graphics.bitmap) (font : Font.t) (f : t) (i : int) (x : int)
     Graphics.draw b r (Color (ink l))
       (Box { cell with top = y + Font.height - 1 })
 
+(* flip b f: the caret's bar inverted, which shows it, or hides it when
+ * it was shown. The frame's last row is left out: the viewer's border is
+ * drawn there, over the bar, which a second flip would not restore. *)
+let flip (b : Graphics.bitmap) (f : t) : unit =
+  let r = f.rect in
+  let within = { r with bottom = r.bottom - 1 } in
+  if f.caret >= 0 then
+    layout f (fun i x y ->
+        if i = f.caret then
+          let _, h = size f i in
+          Graphics.draw b within Invert
+            (Box { left = x - 1; top = y; right = x + 1; bottom = y + h }))
+
 (* draw b font f: the frame's paper, its text, its selection inverted,
  * its caret a bar. A look shows by its colour; strong is drawn twice,
  * a pixel apart, a heading is strong and underlined. *)
@@ -112,10 +125,8 @@ let draw (b : Graphics.bitmap) (font : Font.t) (f : t) : unit =
        | None ->
            if i < n && Texts.get f.text i <> '\n' then
              glyph b font f i x y (if f.ocaml then classes.[i] else ' '));
-      if i >= a && i < z then Graphics.draw b r Invert (Box cell);
-      if i = f.caret then
-        Graphics.draw b r Invert
-          (Box { cell with left = x - 1; right = x + 1 }))
+      if i >= a && i < z then Graphics.draw b r Invert (Box cell));
+  flip b f
 
 (* The last position of the line at y whose place is left of x, or the
  * line's first. *)

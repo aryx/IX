@@ -196,5 +196,5 @@ let draw (b : Graphics.bitmap) (font : Font.t) (touched : viewer list) : unit =
   else
     List.iter
       (fun v ->
-        if List.exists (fun w -> w == v) !viewers_ then draw_viewer b font v)
-      touched
+        if List.exists (fun w -> w == v) touched then draw_viewer b font v)
+      !viewers_

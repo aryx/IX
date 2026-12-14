@@ -147,14 +147,18 @@ let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
 (* An instruction *)
 (*****************************************************************************)
 
+(* The second operand: the instruction's own, x, or when x is 0 the
+ * word on top. *)
+let second (m : t) (x : int) : int = if x <> 0 then x else pop m
+
 (* Words, not ints: micro-ml tags and untags (machine.md). *)
-let arith (m : t) (f : int -> int -> int) : unit =
-  let b = pop m in
+let arith (m : t) (x : int) (f : int -> int -> int) : unit =
+  let b = second m x in
   let a = pop m in
   push m (Word.word (f a b))
 
-let compare_words (m : t) (f : int -> int -> bool) : unit =
-  let b = pop m in
+let compare_words (m : t) (x : int) (f : int -> int -> bool) : unit =
+  let b = second m x in
   let a = pop m in
   push m (of_bool (f a b))
 
@@ -230,28 +234,28 @@ let step (m : t) : unit =
       let i = pop m in
       let s = pop m in
       Bytes.set m.mem (s + i + x) (Char.chr (c land 0xff))
-  | Opcode.Add -> arith m ( + )
-  | Opcode.Sub -> arith m ( - )
-  | Opcode.Mul -> arith m ( * )
+  | Opcode.Add -> arith m x ( + )
+  | Opcode.Sub -> arith m x ( - )
+  | Opcode.Mul -> arith m x ( * )
   | Opcode.Div ->
-      arith m (fun a b -> if b = 0 then fail m "division by zero" else a / b)
+      arith m x (fun a b -> if b = 0 then fail m "division by zero" else a / b)
   | Opcode.Mod ->
-      arith m (fun a b -> if b = 0 then fail m "division by zero" else a mod b)
+      arith m x (fun a b -> if b = 0 then fail m "division by zero" else a mod b)
   | Opcode.Neg -> push m (Word.word (-pop m))
-  | Opcode.And -> arith m ( land )
-  | Opcode.Or -> arith m ( lor )
-  | Opcode.Xor -> arith m ( lxor )
-  | Opcode.Lsl -> arith m (fun a b -> a lsl b)
+  | Opcode.And -> arith m x ( land )
+  | Opcode.Or -> arith m x ( lor )
+  | Opcode.Xor -> arith m x ( lxor )
+  | Opcode.Lsl -> arith m x (fun a b -> a lsl b)
   | Opcode.Lsr ->
       (* a's 31 bits, unsigned: 1 lsl 30, as Word.word, is a host's int *)
-      arith m (fun a b -> ((a land 0x3fffffff) lor (a land (1 lsl 30))) lsr b)
-  | Opcode.Asr -> arith m (fun a b -> a asr b)
-  | Opcode.Eq -> push m (of_bool (pop m = pop m))
-  | Opcode.Ne -> push m (of_bool (pop m <> pop m))
-  | Opcode.Lt -> compare_words m ( < )
-  | Opcode.Le -> compare_words m ( <= )
-  | Opcode.Gt -> compare_words m ( > )
-  | Opcode.Ge -> compare_words m ( >= )
+      arith m x (fun a b -> ((a land 0x3fffffff) lor (a land (1 lsl 30))) lsr b)
+  | Opcode.Asr -> arith m x (fun a b -> a asr b)
+  | Opcode.Eq -> compare_words m x ( = )
+  | Opcode.Ne -> compare_words m x ( <> )
+  | Opcode.Lt -> compare_words m x ( < )
+  | Opcode.Le -> compare_words m x ( <= )
+  | Opcode.Gt -> compare_words m x ( > )
+  | Opcode.Ge -> compare_words m x ( >= )
   | Opcode.Jump -> m.pc <- x
   | Opcode.Jumpz -> if pop m = 0 then m.pc <- x
   | Opcode.Jumpnz -> if pop m <> 0 then m.pc <- x

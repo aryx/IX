@@ -57,9 +57,9 @@ image's end, and the others are 0. micro-ml prints that text with
 
 The machine knows no allocation. micro-ml's code makes a block by
 calling allocate, code of the image's own (`Compile.allocate`), with
-the block's bytes, its header's included: allocate moves hp past them
-and returns the old hp, where the code stores the header and the
-fields, the values pushed before. When the bytes pass hl, allocate
+the block's bytes, its header's included: allocate moves hp past them,
+and the code stores the header and the fields, the values pushed
+before, under the new hp. When this passes hl, allocate
 first calls the collector, a closure of u-ML of the bytes:
 `Heap.refill` (`micro/kernel/`) once the kernel set it, which
 collects, moves hp and hl to the free range, and stops the machine if
@@ -120,7 +120,9 @@ the callee's ENTER makes its frame there (`Compile.calls`).
 ## The instructions
 
 The stack's top is s0, the word under it s1. "Pops a, b" means b was
-on top.
+on top. Where the table gives an instruction of two words the operand
+b, b is popped only when the operand is 0; else it is the operand, as
+RISC5's immediate: `ADD 2` is `CONST 2; ADD`.
 
 | opcode | operand | does |
 |---|---|---|
@@ -139,12 +141,12 @@ on top.
 | LOADB | k | pops an address b and a word i, pushes the byte at b + i + k, as a word (unchecked) |
 | STOREB | k | pops b, i and a word, stores its low byte at b + i + k |
 | FILL | k | pops b, i, n and a word: the n bytes from b + i + k become its low byte (unchecked; `Bytes.fill`) |
-| ADD SUB MUL DIV MOD | | pops words a, b, pushes a op b (DIV and MOD truncate, as OCaml's) |
+| ADD SUB MUL DIV MOD | b | pops words a, b, pushes a op b (DIV and MOD truncate, as OCaml's) |
 | NEG | | pops a, pushes -a |
-| AND OR XOR | | bitwise, on words |
-| LSL LSR ASR | | pops a and b, shifts a by b (LSR's a its 31 bits) |
-| EQ NE | | pops two words, pushes 1 if they are the same word (NE: not), else 0 |
-| LT LE GT GE | | pops two words, pushes 1 if the comparison holds, else 0 |
+| AND OR XOR | b | bitwise, on words |
+| LSL LSR ASR | b | pops a and b, shifts a by b (LSR's a its 31 bits) |
+| EQ NE | b | pops two words, pushes 1 if they are the same word (NE: not), else 0 |
+| LT LE GT GE | b | pops two words, pushes 1 if the comparison holds, else 0 |
 | JUMP | a | pc := a |
 | JUMPZ | a | pops a word; pc := a if it is 0 |
 | JUMPNZ | a | pops a word; pc := a if it is not 0 |

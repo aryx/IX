@@ -84,8 +84,20 @@ exception Error of string * string
 
 let error (st : state) (msg : string) : 'a = raise (Error (st.file, msg))
 
+(* The instructions that take their second operand from the stack, or
+ * have it, when it is not 0 (machine.md). *)
+let binary : Opcode.t list =
+  [ Opcode.Add; Opcode.Sub; Opcode.Mul; Opcode.Div; Opcode.Mod; Opcode.And;
+    Opcode.Or; Opcode.Xor; Opcode.Lsl; Opcode.Lsr; Opcode.Asr; Opcode.Eq;
+    Opcode.Ne; Opcode.Lt; Opcode.Le; Opcode.Gt; Opcode.Ge ]
+
+(* opti: CONST n; ADD is ADD n, and so on: 10% fewer instructions. *)
 let emit (st : state) (op : Opcode.t) (x : int) : unit =
-  st.code <- Ins (op, Num x) :: st.code
+  match st.code with
+  | Ins (Opcode.Const, o) :: rest
+    when x = 0 && o <> Num 0 && List.mem op binary ->
+      st.code <- Ins (op, o) :: rest
+  | code -> st.code <- Ins (op, Num x) :: code
 
 let emits (st : state) (ops : (Opcode.t * int) list) : unit =
   List.iter (fun (op, x) -> emit st op x) ops
@@ -395,35 +407,33 @@ let hl_word : int = 32
 let allocate_word : int = 36
 
 (* The code that allocates, one for the image, called with the bytes of
- * a block (an int, so that the collector sees no other word): hp
- * moved past them, the block's header's address returned. When they
- * pass hl, the collector is called first, which makes room or stops
- * the machine. The values the block will hold are on the stack, so the
- * collector sees them. *)
+ * a block (an int, so that the collector sees no other word), which it
+ * drops: hp is moved past them, so the block ends at hp. When that
+ * passes hl, the collector is called, which makes room or stops the
+ * machine, and the bytes are asked again. The values the block will
+ * hold are on the stack, so the collector sees them. *)
 let allocate (st : state) : unit =
-  let ok = new_label st in
-  (* called by CALL, not as a closure: the bytes are fp + 8 *)
-  let hp_plus_bytes : (Opcode.t * int) list =
-    [ (Opcode.Global, hp_word); (Opcode.Local, clo_slot); (Opcode.Const, 1);
-      (Opcode.Asr, 0); (Opcode.Add, 0) ]
-  in
+  let full = new_label st in
   label st "allocate";
-  emit st Opcode.Enter 0;
-  emits st hp_plus_bytes;
-  emits st [ (Opcode.Global, hl_word); (Opcode.Gt, 0) ];
-  emit_lab st Opcode.Jumpz ok;
-  emits st [ (Opcode.Local, clo_slot); (Opcode.Global, collector_word) ];
+  (* the bytes are under CALL's return address, and hp *)
+  emits st
+    [ (Opcode.Global, hp_word); (Opcode.Sp, 0); (Opcode.Load, 8);
+      (Opcode.Asr, 1); (Opcode.Add, 0); (Opcode.Dup, 0);
+      (Opcode.Setglobal, hp_word); (Opcode.Global, hl_word); (Opcode.Gt, 0) ];
+  emit_lab st Opcode.Jumpnz full;
+  emit st Opcode.Ret 1;
+  label st full;
+  emits st
+    [ (Opcode.Sp, 0); (Opcode.Load, 4); (Opcode.Global, collector_word) ];
   call st;
   emit st Opcode.Pop 1;
-  label st ok;
-  emit st Opcode.Global hp_word;
-  emits st hp_plus_bytes;
-  emit st Opcode.Setglobal hp_word;
-  return st 1
+  emit_lab st Opcode.Jump "allocate"
 
-(* The call of allocate, the block's bytes, an int, on top. *)
+(* The call of allocate, the block's bytes, an int, on top; then the
+ * block's end. *)
 let bump : (Opcode.t * int) list =
-  [ (Opcode.Global, allocate_word); (Opcode.Call, 0) ]
+  [ (Opcode.Global, allocate_word); (Opcode.Call, 0);
+    (Opcode.Global, hp_word) ]
 
 (* A block of the n values in the slots from d, the first its field 0;
  * the block left in slot d. *)
@@ -431,13 +441,13 @@ let alloc (st : state) (d : int) (n : int) (tag : int) : unit =
   emit_int st Opcode.Const (4 * (n + 1));
   emits st bump;
   emits st
-    [ (Opcode.Dup, 0); (Opcode.Const, header n tag); (Opcode.Store, 0) ];
+    [ (Opcode.Dup, 0); (Opcode.Const, header n tag);
+      (Opcode.Store, -4 * (n + 1)) ];
   for i = 0 to n - 1 do
     emits st
-      [ (Opcode.Dup, 0); (Opcode.Local, d + i); (Opcode.Store, 4 * (i + 1)) ]
+      [ (Opcode.Dup, 0); (Opcode.Local, d + i); (Opcode.Store, 4 * (i - n)) ]
   done;
-  emits st [ (Opcode.Const, 4); (Opcode.Add, 0) ];
-  if n > 0 then emit st Opcode.Setlocal d;
+  if n > 0 then emits st [ (Opcode.Sub, 4 * n); (Opcode.Setlocal, d) ];
   if n > 1 then emit st Opcode.Pop (n - 1)
 
 (* A primitive's row in prims. *)
@@ -455,11 +465,13 @@ let prim (st : state) (d : int) (p : string) : unit =
   | "alloc" ->
       emit st Opcode.Local d;
       emits st bump;
-      emits st [ (Opcode.Dup, 0); (Opcode.Local, d + 1) ];
+      emit st Opcode.Local d;
+      untag st N;
+      emits st [ (Opcode.Sub, 0); (Opcode.Dup, 0); (Opcode.Local, d + 1) ];
       untag st N;
       emits st
-        [ (Opcode.Store, 0); (Opcode.Const, 4); (Opcode.Add, 0);
-          (Opcode.Setlocal, d); (Opcode.Pop, 1) ]
+        [ (Opcode.Store, 0); (Opcode.Add, 4); (Opcode.Setlocal, d);
+          (Opcode.Pop, 1) ]
   | _ ->
       let _, ops, result = prim_row st p in
       emits st ops;

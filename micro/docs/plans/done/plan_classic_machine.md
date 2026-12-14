@@ -389,7 +389,10 @@ convenience is its devices, and what is left to win is speed.
    | LOCAL -3; LOAD k, a free variable or allocate's bytes | 192 M | 3.7% |
    | DUP; LOCAL k; STORE k, a block's field set | 184 M | 3.6% |
 
-   So, by gain:
+   So, by gain (the first two done 2026-12-14, the boot from 1,796 M
+   instructions to 1,496 M: allocate makes no frame and untags its bytes
+   once, the caller reading the block's end at hp; and an instruction's
+   operand, when not 0, is its second one):
    - **The allocate routine.** It takes its bytes as an int, so it
      untags them twice; its bytes as a word would do (a small number
      is outside the heap, a root the collector skips), tagged only on

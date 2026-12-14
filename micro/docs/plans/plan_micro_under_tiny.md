@@ -280,9 +280,59 @@ a smaller heap keeps it all for its halves, so no program has less
 room than before; tiny-kernel's sessions 0.1% to 0.3% more, the
 size's test at each string made. `bigs.ml` tests both ways.
 
-The phrase in about 43 s at the window's 20 M a second. What is
-left: `step` 586 M (44 a u-IX instruction), the kernel 111 M, the
-state's reading 57 M.
+Then the window's pace: 20 M a second was the web page's, not the
+host's (unpaced, tiny-machine ran this session at about 72 M a second
+on an M3 Pro). Now, with a window and no `-rate`, tiny-machine
+measures its CPU alone for 150 ms at the start and runs 60% of that,
+said on stderr (a9e16660c: 36 to 56 M on the author's Mac, under
+load). Programs keep their pace: tiny-kernel reads the rate once, at
+its boot, and makes its tick 2.5 ms of it, and the machine sleeps when
+it is ahead, so its time stays the host's; a game counting frames
+falls as fast on any host. Recorded sessions keep their 8 M.
+
+Then `step`, profiled by address: it ran 2.19 M times in this session
+(not the 13 M u-IX instructions the earlier figure assumed), some 270
+tiny-cpu instructions each, 128 of them before its own case. The
+cost was tiny-ml's, not the machine's, and two passes of -O3 cut it
+(ca667c06b):
+
+- tuple: `let w, x, next = if ... then (...) else (...)` made no block
+  any more, its parts computed into their slots (35 instructions);
+- shift: `x asr 8` one shift-immediate and one tag, not the count
+  loaded and untagged.
+
+| tiny/ at | all | `step` |
+|---|---:|---:|
+| big strings out of the copied heap | 853 M | 587 M |
+| tuple and shift (ca667c06b) | 764 M | 518 M |
+
+tiny-kernel's tetris 2.6% faster with them. Over these days, then,
+the phrase from 1,799 M to 764 M instructions, and in a window from
+about 90 s (at 20 M a second) to about 17 s (at some 45 M).
+
+Stopped there, the gains getting small for tiny-ml's lines: what is
+left of `step`, some 237 instructions for a u-IX one, is mostly how
+tiny-ml compiles a function with many lets: each one stored in its
+slot and read back (registers for lets would be an allocator, beyond
+tiny-ml's budget), and the slots cleared at each call (24 stores in
+`step`: the collector scans them, and a slot not yet written could
+hold a dead frame's value from before the last collection). Next, if
+taken up again:
+
+1. The slots not cleared by a big frame: it records the stack's
+   deepest point (some 4 instructions), and a collection clears the
+   stack from its top to that point, then resets it; a small frame
+   still clears its own. About 25 to 30 lines in tiny-ml and `ml.c`,
+   some 10% of `step`, and any t-IX function with a big frame.
+2. `arith m ( + )`'s closures called at each operation
+   (`Machine.f37_fun`, 28 M, 3.7%): inlining with a known function
+   argument.
+3. `Word.word` called, not inlined (12 M and its calls): a small
+   function of another unit inlined, its body in its `.tmi`.
+
+Two levels of emulation stay: each tiny-cpu instruction is the
+host's work too. Much less than this would be a different design,
+u-IX's code compiled ahead of time to tiny-cpu, not more tuning.
 
 ## Steps
 

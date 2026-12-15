@@ -91,31 +91,39 @@ of 0, a and b), Mem.obj and Mem.addr only an untag and a tag.
 
 ## A frame
 
-A call is x86's. micro-ml's code pushes the argument and the
-closure, then the closure's code address, its field 0 (`DUP; LOAD
-0`); CALL pops that address and pushes the return address. The
-callee's first instruction, ENTER, pushes the caller's fp and makes
-fp the new top. The machine knows nothing of the words under the
-return address: to micro-ml's code, the argument and the closure are
-LOCAL -4 and LOCAL -3, a free variable a LOAD from its closure. The
-result, on top at the end, is stored in the argument's slot; LEAVE
-drops the frame and pops the caller's fp, and RET 1 pops the return
-address and the closure (`Compile.return`). x86 returns its result in
-a register; this machine has none.
+A call is x86's. micro-ml's code pushes the arguments, the last
+first, and the closure, then calls the function's code: CALL pushes
+the return address and jumps. The callee's first instruction, ENTER,
+pushes the caller's fp and makes fp the new top. The machine knows
+nothing of the words under the return address: to micro-ml's code, the
+argument i is LOCAL -4-i, the closure LOCAL -3, a free variable a LOAD
+from its closure. The result, on top at the end, is stored in the
+deepest argument's slot; LEAVE drops the frame and pops the caller's
+fp, and RET n pops the return address and the n words above it
+(`Compile.return`). x86 returns its result in a register; this machine
+has none.
 
-    fp + 12   the argument (LOCAL -4)
-    fp + 8    the closure (LOCAL -3): its field 0 the code's address,
+    fp + 16   argument 1 (LOCAL -5) ...
+    fp + 12   argument 0 (LOCAL -4)
+    fp + 8    the closure (LOCAL -3): its field 0 a code's address,
               then the free variables
     fp + 4    the return address
     fp + 0    the caller's fp
     fp - 4    local 0
     fp - 8    local 1 ...  (pushed and popped as the code goes)
 
-Every function takes one argument; `f a b` is `(f a) b`, two calls. A
-tail call takes the caller's place: the new argument and closure
-stored in LOCAL -4 and -3, LEAVE, then a jump to the closure's code,
-the closure under the return address (`SP; LOAD 4; LOAD 0; JUMPI`);
-the callee's ENTER makes its frame there (`Compile.calls`).
+A function of n parameters, `fun a b -> e` or `let f a b = e`, has
+code that takes its n arguments at once. When the compiler knows the
+function called, a toplevel one or a local one it named, and the call
+gives it all its arguments, the call is that code's address: `CALL f`.
+Otherwise `f a b` is `(f a) b`, a call an argument, each to the
+closure's field 0 (`DUP; LOAD 0; CALL`), and each but the last returns
+a closure; a function of n > 1 parameters has there a code that takes
+one argument and collects the others (`Compile.one_by_one`). A tail
+call takes the caller's place: the callee's words are stored over the
+caller's, LEAVE, then a jump to its code, with the return address on
+top (`Compile.replace_frame`); the callee's ENTER makes its frame
+there.
 
 ## The instructions
 
@@ -151,7 +159,7 @@ RISC5's immediate: `ADD 2` is `CONST 2; ADD`.
 | JUMPZ | a | pops a word; pc := a if it is 0 |
 | JUMPNZ | a | pops a word; pc := a if it is not 0 |
 | JUMPI | | pops an address a; pc := a |
-| CALL | | pops an address a; pushes pc, pc := a |
+| CALL | a | pushes pc, pc := a |
 | ENTER | | pushes fp, fp := sp |
 | LEAVE | | sp := fp, pops fp |
 | RET | n | pops pc, drops n words |

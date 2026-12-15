@@ -151,7 +151,9 @@ that.
     It costs 0.4% more instructions at the boot and 0.3% in the session,
     far under the 3% allowed. A primitive given more arguments than it
     takes is no longer a case of its own in `apply`: it is called as any
-    function.
+    function. Known calls came back on 2026-12-15 in another form, one
+    that makes no closure an argument, for 2.5 times the speed
+    (`done/plan_classic_machine.md`).
 
 Not in the plan at first: **the values in a table** (done 2026-12-12).
 Step 11's trial made the names more, and the boot slower, which showed

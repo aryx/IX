@@ -51,9 +51,10 @@
  * is called again before it returns, which an allocation of the
  * collector's would do once past hl. In
  * u-ML that rules out what allocates without saying so: a local ref,
- * a tuple, and a call with two arguments, f a b being (f a) b, the
- * closure of f a made on the way. So its functions take one argument,
- * and its loops are while and for loops. Nor can its variables be
+ * a tuple, and a call with two arguments of a function the compiler
+ * does not know, f a b being (f a) b, the closure of f a made on the
+ * way. Its functions take one argument all the same, which is safe
+ * whatever calls them, and its loops are while and for loops. Nor can its variables be
  * refs: a ref is a block of the heap, which a collection moves while
  * the collector writes it. They are words at the start of the code
  * area, read and written by Mem.

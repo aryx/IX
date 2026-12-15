@@ -235,7 +235,8 @@ is the one it compiles, not the host's.
 **A collector in the language it collects** (stage 4). t-IX's
 collector is C, in the runtime; u-IX's is u-ML, about 300 lines with
 its interface, and the language made it harder: u-ML allocates where
-it does not say so (a call with two arguments makes a closure), and
+it does not say so (a call with two arguments of a function not known
+makes a closure), and
 the collector must not allocate, nor keep its variables in the heap
 it moves. So it is written with one argument per function, loops, and
 words read and written by address, like C without its locals or its

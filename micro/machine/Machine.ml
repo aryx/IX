@@ -264,7 +264,7 @@ let step (m : t) : unit =
    * ENTER and LEAVE make and drop its frame, RET n drops the n words
    * under the return address (machine.md). *)
   | Opcode.Call ->
-      let a = pop m in
+      let a = second m x in
       push m m.pc;
       m.pc <- a
   | Opcode.Enter ->

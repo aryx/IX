@@ -637,9 +637,14 @@ it did. Now a caret moved draws its bar alone, and a frame remembers the
 lines it has on the screen, moves them when it scrolls, and draws only
 those that differ (`Frames.draw`).
 
-**Next:** nothing is decided. What every program would gain from is
-micro-ml's own speed: the allocate routine, and small constants in the
-instructions (`done/plan_classic_machine.md`, "What could come next").
+micro-ml is fast again too (2026-12-15): a cheaper allocate, small
+constants in the instructions, and above all a known function given
+all its arguments called at once, without a closure an argument. The
+boot and opening Help.md went from 12.7 s to 4.5 s (5.4 s on 12-11), a
+click from 57 ms to 18 ms (`done/plan_classic_machine.md`, "What could
+come next").
+
+**Next:** nothing is decided.
 
 **How to test** (from the repo's top):
 - `micro/tests/screen.sh [hello system apps doc]`: scenarios in

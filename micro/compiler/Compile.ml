@@ -11,12 +11,15 @@
  * - a local is a slot of the frame, found by the words the frame has
  *   pushed (env's depth); a let pushes its value and, the body done,
  *   slides the result into its slot (SETLOCAL);
- * - a function of one argument is a closure: its code's label, then
- *   its free variables; fun a b -> e is two;
+ * - a function is a closure: a code's label, then its free variables;
+ *   fun a b -> e has code that takes its two arguments at once, and at
+ *   the closure's field 0 code that takes one (one_by_one);
  * - a toplevel function is a static closure in the image; any other
  *   toplevel value is a slot that the module's code fills;
- * - a call pushes the arguments, the last first, then the function,
- *   then one CALL an argument; in tail position, a jump;
+ * - a call pushes the arguments, the last first, then the function;
+ *   then, if the function is known (a toplevel one, or a local one
+ *   named) and given all its arguments, CALL its code, else one CALL
+ *   an argument; in tail position, a jump;
  * - a match keeps the value in a slot and tries the cases in order,
  *   each pattern tests then loads its names; none: Match_failure;
  * - a primitive (an external) is its instructions, inline.
@@ -38,9 +41,13 @@ type item =
   | Ins of Opcode.t * operand
   | Word of operand
 
-(* What a global name is: a slot (its label), or a primitive of the
- * machine (its name, its arity). *)
-type value = Gslot of string | Gprim of string * int
+(* A function known where it is called: the label of its code and how
+ * many arguments this code takes at once (apply). *)
+type known = string * int
+
+(* What a global name is: a slot (its label), holding a known function
+ * or any value, or a primitive of the machine (its name, its arity). *)
+type value = Gslot of string * known option | Gprim of string * int
 
 (* A constructor: its tag (its rank among the constant ones, or among
  * those with arguments), its arity; for an exception, the label of its
@@ -64,19 +71,26 @@ type state = {
   addrs : (string, int) Hashtbl.t;  (* the labels placed, by place() *)
 }
 
-(* A local name: a slot of the frame, the argument, a free variable (its
- * field in the closure), or the function itself. *)
-type var = Vlocal of int | Varg | Venv of int | Vself
+(* A local name: a slot of the frame, the argument of this rank, a free
+ * variable (its field in the closure), or the function itself; and one
+ * of these that holds a known function. *)
+type var =
+  | Vlocal of int
+  | Varg of int
+  | Venv of int
+  | Vself
+  | Vknown of known * var
 
 (* The names in scope: the function's own (vars), then those of the
  * functions around it (outer), of which the ones used so far are
  * captured, each a field of the closure; and how many words the frame
- * has pushed. *)
+ * has pushed (depth). *)
 type env = {
   vars : (string * var) list;
-  outer : string list;
+  outer : (string * var) list;
   captured : (string * var) list ref;
   depth : int;
+  words : int;  (* what the caller pushed: the arguments, the closure *)
 }
 
 (* An error: the file, what is wrong. *)
@@ -89,7 +103,7 @@ let error (st : state) (msg : string) : 'a = raise (Error (st.file, msg))
 let binary : Opcode.t list =
   [ Opcode.Add; Opcode.Sub; Opcode.Mul; Opcode.Div; Opcode.Mod; Opcode.And;
     Opcode.Or; Opcode.Xor; Opcode.Lsl; Opcode.Lsr; Opcode.Asr; Opcode.Eq;
-    Opcode.Ne; Opcode.Lt; Opcode.Le; Opcode.Gt; Opcode.Ge ]
+    Opcode.Ne; Opcode.Lt; Opcode.Le; Opcode.Gt; Opcode.Ge; Opcode.Call ]
 
 (* opti: CONST n; ADD is ADD n, and so on: 10% fewer instructions. *)
 let emit (st : state) (op : Opcode.t) (x : int) : unit =
@@ -121,10 +135,12 @@ let new_label (st : state) : string =
 let unit_word : int = 1
 
 (* A frame's words above fp, as LOCAL's slots (machine.md): the
- * argument and the closure, which the caller pushed, CALL's return
- * address and ENTER's fp. *)
-let arg_slot : int = -4
+ * arguments, the last the deepest, and the closure, which the caller
+ * pushed, CALL's return address and ENTER's fp. *)
+let arg_slot (i : int) : int = -4 - i
 let clo_slot : int = -3
+let ret_slot : int = -2
+let fp_slot : int = -1
 
 (* The return of a function of n words (from the top: the closure,
  * the argument), the result on top: it takes the last one's slot,
@@ -166,6 +182,10 @@ let raise_ : (Opcode.t * int) list =
  * nothing of them. *)
 let header_tag : (Opcode.t * int) list =
   [ (Opcode.Load, -4); (Opcode.Const, 0xff); (Opcode.And, 0) ]
+
+(* The toplevel's. *)
+let nowhere () : env =
+  { vars = []; outer = []; captured = ref []; depth = 0; words = 2 }
 
 let push (env : env) : env = { env with depth = env.depth + 1 }
 let pushn (env : env) (n : int) : env = { env with depth = env.depth + n }
@@ -253,9 +273,7 @@ let rec test (st : state) (p : Tree.pat) (a : access) (fail : string) : unit =
   | Tree.Pstring s ->
       emit_lab st Opcode.Const (string_block st s);
       load st a;
-      emit_lab st Opcode.Global (global_slot st "Stdlib.=");
-      call st;
-      call st;
+      call_global st "Stdlib.=";
       emits st [ (Opcode.Const, 1); (Opcode.Asr, 0) ];
       emit_lab st Opcode.Jumpz fail
   | Tree.Pconstr (c, _) ->
@@ -293,10 +311,13 @@ and compare_to (st : state) (a : access) (n : int) (fail : string) : unit =
   emit st Opcode.Eq 0;
   emit_lab st Opcode.Jumpz fail
 
-and global_slot (st : state) (name : string) : string =
+(* The call of a toplevel function, its arguments pushed. *)
+and call_global (st : state) (name : string) : unit =
   match global_value st name with
-  | Gslot l -> l
-  | Gprim _ -> error st (name ^ " is a primitive")
+  | Gslot (l, Some (code, _)) ->
+      emit_lab st Opcode.Global l;
+      emit_lab st Opcode.Call code
+  | _ -> error st (name ^ " is not a function")
 
 (* The names p binds, each with where its value is. *)
 let rec bindings (st : state) (p : Tree.pat) (a : access)
@@ -490,11 +511,35 @@ let rec arity (t : Tree.ty) : int =
  * pass for the free variables (as Lua's compiler does). *)
 let find_var (x : string) (env : env) : var option =
   match List.assoc_opt x (env.vars @ !(env.captured)) with
-  | None when List.mem x env.outer ->
-      let v = Venv (List.length !(env.captured) + 1) in
+  | None when List.mem_assoc x env.outer ->
+      let field = Venv (List.length !(env.captured) + 1) in
+      let v =
+        match List.assoc x env.outer with
+        | Vknown (k, _) -> Vknown (k, field)
+        | _ -> field
+      in
       env.captured := !(env.captured) @ [ (x, v) ];
       Some v
   | v -> v
+
+(* The function e names, when it is known. *)
+let known (st : state) (env : env) (e : Tree.expr) : known option =
+  match e with
+  | Tree.Var x -> (
+      match find_var x env with
+      | Some (Vknown (k, _)) -> Some k
+      | Some _ -> None
+      | None -> (
+          match global_value st x with Gslot (_, k) -> k | Gprim _ -> None))
+  | _ -> None
+
+(* The parameters of the function e, all it has before its body. *)
+let rec params (e : Tree.expr) : string list * Tree.expr =
+  match e with
+  | Tree.Fun (x, _, b) ->
+      let xs, body = params b in
+      (x :: xs, body)
+  | _ -> ([], e)
 
 (* The primitive e calls with all its arguments, and these. *)
 let full_prim (st : state) (env : env) (e : Tree.expr)
@@ -522,20 +567,22 @@ let rec expr (st : state) (env : env) (e : Tree.expr) (tail : bool) : unit =
   | Tree.Var x -> var st env x
   | Tree.Constr (c, es) -> construct st env c es
   | Tree.Apply (f, args) -> apply st env f args tail
-  | Tree.Fun _ -> closure st env "" e
+  | Tree.Fun (x, _, b) ->
+      let code = new_label st in
+      make_closure st env code (lambda st env [] [ x ] b code)
   | Tree.Annot (e, _) -> expr st env e tail  (* none: Types removed them *)
   | Tree.Let (bs, body) ->
       let d = env.depth in
-      push_all st env (List.map snd bs);
-      let vars = List.mapi (fun i (x, _) -> (x, Vlocal (d + i))) bs in
+      let vars =
+        List.mapi (fun i (x, e) -> (x, bound st (pushn env i) "" e)) bs
+      in
       let n = List.length bs in
       let vars = List.rev vars @ env.vars in
       expr st { env with vars; depth = d + n } body tail;
       slide st d (n - 1)
   | Tree.Letrec (f, e, body) ->
       let d = env.depth in
-      closure st env f e;
-      let vars = (f, Vlocal d) :: env.vars in
+      let vars = (f, bound st env f e) :: env.vars in
       expr st { env with vars; depth = d + 1 } body tail;
       slide st d 0
   | Tree.Match (e, cs, ln) ->
@@ -645,16 +692,21 @@ and slide (st : state) (d : int) (n : int) : unit =
   if n > 0 then emit st Opcode.Pop n
 
 and var (st : state) (env : env) (x : string) : unit =
+  let rec load (v : var) : unit =
+    match v with
+    | Vlocal k -> emit st Opcode.Local k
+    | Varg i -> emit st Opcode.Local (arg_slot i)
+    | Venv i ->
+        emit st Opcode.Local clo_slot;
+        field st i
+    | Vself -> emit st Opcode.Local clo_slot
+    | Vknown (_, v) -> load v
+  in
   match find_var x env with
-  | Some (Vlocal k) -> emit st Opcode.Local k
-  | Some Varg -> emit st Opcode.Local arg_slot
-  | Some (Venv i) ->
-      emit st Opcode.Local clo_slot;
-      field st i
-  | Some Vself -> emit st Opcode.Local clo_slot
+  | Some v -> load v
   | None -> (
       match global_value st x with
-      | Gslot l -> emit_lab st Opcode.Global l
+      | Gslot (l, _) -> emit_lab st Opcode.Global l
       | Gprim (_, n) -> expr st env (eta x n 1 []) false)
 
 and construct (st : state) (env : env) (c : string) (es : Tree.expr list)
@@ -680,10 +732,17 @@ and apply (st : state) (env : env) (f : Tree.expr) (args : Tree.expr list)
   | Some (p, es) ->
       push_prim st env p es;
       prim st env.depth p
-  | None ->
+  | None -> (
       push_all st env (List.rev args);
       expr st (pushn env n) f false;
-      calls st n tail
+      match known st env f with
+      | Some (code, k) when k = n && tail ->
+          replace_frame st env (n + 1);
+          emit_lab st Opcode.Jump code
+      | Some (code, k) when k <= n ->
+          emit_lab st Opcode.Call code;
+          calls st (pushn env (n - k)) (n - k) tail
+      | _ -> calls st env n tail)
 
 (* A primitive's arguments pushed, each made the word it wants. *)
 and push_prim (st : state) (env : env) (p : string) (es : Tree.expr list)
@@ -762,48 +821,100 @@ and cond (st : state) (env : env) (c : Tree.expr) (on : bool) (l : string)
           untag st N;
           jump ())
 
-(* n calls, the last a tail call if tail: the callee takes the
- * caller's place, its argument and closure in their slots, the frame
- * dropped by LEAVE, and the code jumped to with the return address
- * on top, the closure under it (SP; LOAD 4). *)
-and calls (st : state) (n : int) (tail : bool) : unit =
+(* n calls of the closure on top, an argument each, the last a tail call
+ * if tail: the callee's code jumped to, its closure under the return
+ * address (SP; LOAD 4). *)
+and calls (st : state) (env : env) (n : int) (tail : bool) : unit =
   for i = 1 to n do
     if tail && i = n then begin
-      emits st
-        [ (Opcode.Setlocal, clo_slot); (Opcode.Setlocal, arg_slot);
-          (Opcode.Leave, 0); (Opcode.Sp, 0); (Opcode.Load, 4) ];
+      replace_frame st env 2;
+      emits st [ (Opcode.Sp, 0); (Opcode.Load, 4) ];
       field st 0;
       emit st Opcode.Jumpi 0
     end
     else call st
   done
 
-(* A closure of f (a Fun) pushed; self, its own name, if it is
- * recursive. *)
-and closure (st : state) (env : env) (self : string) (f : Tree.expr) : unit =
-  let x, body =
-    match f with
-    | Tree.Fun (x, _, b) -> (x, b)
-    | _ -> error st "let rec of a value"
-  in
-  let code = new_label st in
-  let outer = List.map fst env.vars @ env.outer in
-  let fvs = lambda st self outer x body code in
-  emit_lab st Opcode.Const code;
-  List.iteri (fun i y -> var st (pushn env (i + 1)) y) fvs;
-  alloc st env.depth (List.length fvs + 1) 247
+(* A tail call: the callee takes the caller's place. Its m words, on
+ * top, go where the caller's n were, the deepest in the deepest's slot,
+ * then the return address, on top; fp is the caller's caller's. *)
+and replace_frame (st : state) (env : env) (m : int) : unit =
+  let n = env.words in
+  let deepest = -2 - n in
+  if m <= n then begin
+    if m < n then
+      emits st
+        [ (Opcode.Local, ret_slot); (Opcode.Setlocal, deepest + m) ];
+    for i = 1 to m do emit st Opcode.Setlocal (deepest + m - i) done;
+    emit st Opcode.Leave 0;
+    if m < n then emit st Opcode.Pop (n - m)
+  end
+  else begin
+    (* they go over the return address and fp, kept first above them,
+     * with the new sp *)
+    emits st [ (Opcode.Local, ret_slot); (Opcode.Fp, 0) ];
+    if m - n > 1 then emit st Opcode.Sub (4 * (m - n - 1));
+    emit st Opcode.Local fp_slot;
+    for i = 0 to m do
+      emits st
+        [ (Opcode.Local, env.depth + i); (Opcode.Setlocal, deepest + i) ]
+    done;
+    emits st [ (Opcode.Setfp, 0); (Opcode.Setsp, 0) ]
+  end
 
-(* The code of a function, compiled apart, at the label code; the names
- * it captured of those around it, outer, in their fields' order. *)
-and lambda (st : state) (self : string) (outer : string list) (x : string)
-    (body : Tree.expr) (code : string) : string list =
+(* The value of e pushed, for a name: what the name is. self is the name
+ * itself when e, a function, is recursive. *)
+and bound (st : state) (env : env) (self : string) (e : Tree.expr) : var =
+  let slot = Vlocal env.depth in
+  match e with
+  | Tree.Fun _ ->
+      let xs, body = params e in
+      let k = (new_label st, List.length xs) in
+      let me = if self = "" then [] else [ (self, Vknown (k, Vself)) ] in
+      let free = lambda st env me xs body (fst k) in
+      make_closure st env (one_by_one st k "_f" [ ("_f", Vknown (k, Vself)) ])
+        free;
+      Vknown (k, slot)
+  | _ ->
+      expr st env e false;
+      slot
+
+(* The code at field 0 of a known function's closure, which takes one
+ * argument as any closure's: its own code, or when this takes more, fun
+ * _e1 ... _en -> f _e1 ... _en, f being the name of the function
+ * there. *)
+and one_by_one (st : state) ((code, n) : known) (f : string)
+    (me : (string * var) list) : string =
+  if n = 1 then code
+  else begin
+    let l = new_label st in
+    (match eta f n 1 [] with
+     | Tree.Fun (x, _, b) -> ignore (lambda st (nowhere ()) me [ x ] b l)
+     | _ -> ());
+    l
+  end
+
+(* A closure pushed: its code, then the variables free in it. *)
+and make_closure (st : state) (env : env) (code : string) (free : string list)
+    : unit =
+  emit_lab st Opcode.Const code;
+  List.iteri (fun i y -> var st (pushn env (i + 1)) y) free;
+  alloc st env.depth (List.length free + 1) 247
+
+(* The code of a function of the parameters xs, compiled apart, at the
+ * label code; me, its own name, if any. The names it captured of those
+ * around it, in their fields' order. *)
+and lambda (st : state) (around : env) (me : (string * var) list)
+    (xs : string list) (body : Tree.expr) (code : string) : string list =
   let saved = st.code in
   st.code <- [ Label code ];
   emit st Opcode.Enter 0;
-  let vars = (x, Varg) :: (if self = "" then [] else [ (self, Vself) ]) in
+  let vars = List.rev (List.mapi (fun i x -> (x, Varg i)) xs) @ me in
   let captured = ref [] in
-  expr st { vars; outer; captured; depth = 0 } body true;
-  return st 2;
+  let words = List.length xs + 1 in
+  let outer = around.vars @ around.outer in
+  expr st { vars; outer; captured; depth = 0; words } body true;
+  return st words;
   st.funs <- st.code @ st.funs;
   st.code <- saved;
   List.map fst !captured
@@ -879,32 +990,31 @@ let is_fun (e : Tree.expr) : bool =
 
 (* A toplevel function: a static closure, its slot holding it. *)
 let static_fun (st : state) (x : string) (f : Tree.expr) : unit =
-  match f with
-  | Tree.Fun (a, _, body) ->
-      let code = new_label st in
-      let clo = block st 247 [ Lab code ] in
-      let slot = global_value st (st.modname ^ "." ^ x) in
-      (match slot with
-       | Gslot l ->
-           st.globals <- Word (Lab clo) :: Label l :: st.globals
-       | Gprim _ -> ());
-      ignore (lambda st "" [] a body code)
+  let name = st.modname ^ "." ^ x in
+  match global_value st name with
+  | Gslot (l, Some k) ->
+      let xs, body = params f in
+      ignore (lambda st (nowhere ()) [] xs body (fst k));
+      let clo = block st 247 [ Lab (one_by_one st k name []) ] in
+      st.globals <- Word (Lab clo) :: Label l :: st.globals
   | _ -> ()
 
-let new_slot (st : state) (x : string) : string =
-  let l = new_label st in
-  Hashtbl.replace st.values (st.modname ^ "." ^ x) (Gslot l);
-  l
-
 let item (st : state) (it : Tree.item) : unit =
-  let env = { vars = []; outer = []; captured = ref []; depth = 0 } in
+  let env = nowhere () in
+  let define (x : string) (v : value) : unit =
+    Hashtbl.replace st.values (st.modname ^ "." ^ x) v
+  in
   match it with
   | Tree.Itype ds -> List.iter (register_type st) ds
   | Tree.Iexn (c, args) -> register_exn st c args
   | Tree.Iext (x, t, p) ->
-      Hashtbl.replace st.values (st.modname ^ "." ^ x) (Gprim (p, arity t))
+      define x (Gprim (p, arity t))
   | Tree.Ilet (_, bs, _) when List.for_all (fun (_, e) -> is_fun e) bs ->
-      List.iter (fun (x, _) -> ignore (new_slot st x)) bs;
+      List.iter
+        (fun (x, f) ->
+          let k = (new_label st, List.length (fst (params f))) in
+          define x (Gslot (new_label st, Some k)))
+        bs;
       List.iter (fun (x, f) -> static_fun st x f) bs
   | Tree.Ilet (_, bs, _) ->
       List.iter
@@ -915,7 +1025,7 @@ let item (st : state) (it : Tree.item) : unit =
             let l = new_label st in
             st.globals <- Word (Num unit_word) :: Label l :: st.globals;
             emit_lab st Opcode.Setglobal l;
-            Hashtbl.replace st.values (st.modname ^ "." ^ x) (Gslot l)
+            define x (Gslot (l, None))
           end)
         bs
 
@@ -942,8 +1052,7 @@ let finish (st : state) : item list =
   emits st [ (Opcode.Const, 0); (Opcode.Halt, 0) ];
   label st uncaught;
   emit st Opcode.Global exn_word;
-  emit_lab st Opcode.Global (global_slot st "Stdlib.uncaught_");
-  call st;
+  call_global st "Stdlib.uncaught_";
   emits st [ (Opcode.Const, 2); (Opcode.Halt, 0) ];
   allocate st;
   let code = List.rev st.code in
@@ -952,7 +1061,9 @@ let finish (st : state) : item list =
    * says the memory is out *)
   List.iter (fun x -> emit st Opcode.Const x) [ 1; 2; 0; 0 ];
   emits st [ (Opcode.Io, 0); (Opcode.Setglobal, hl_word) ];
-  emit_lab st Opcode.Global (global_slot st "Stdlib.out_of_memory_");
+  (match global_value st "Stdlib.out_of_memory_" with
+   | Gslot (l, _) -> emit_lab st Opcode.Global l
+   | Gprim _ -> ());
   emit st Opcode.Setglobal collector_word;
   push_trap st uncaught;
   emits st [ (Opcode.Sp, 0); (Opcode.Setfp, 0) ];
@@ -1121,5 +1232,5 @@ let text (items : item list) : string =
  * (qualified, "M.x"), once placed. *)
 let global (st : state) (name : string) : int =
   match Hashtbl.find st.values name with
-  | Gslot l -> address st l
+  | Gslot (l, _) -> address st l
   | Gprim _ -> raise Not_found

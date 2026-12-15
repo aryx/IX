@@ -406,6 +406,13 @@ convenience is its devices, and what is left to win is speed.
      is not 0 (or by a bit of the opcode). A peephole in
      Compile.emit, which sees the CONST it follows (a label between
      them stops it); some 10% of the instructions.
+   - **Known calls** (done 2026-12-15, not in the count above): `f a
+     b` made a closure for `f a`, 95% of the blocks the boot
+     allocated. A function of n parameters now has code that takes
+     them at once, called directly when the compiler knows the
+     function and the call gives all n (`Compile.apply`), as OCaml's
+     compiler does. The boot from 1,550 M instructions to 631 M, for
+     about 110 lines in Compile.ml.
    - **The calls**: a function that calls nothing and has no handler
      needs no frame if its slots are read from sp (`SP; LOAD`), as
      compilers for x86 omit the frame pointer; more lines in micro-ml

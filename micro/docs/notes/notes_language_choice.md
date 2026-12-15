@@ -141,9 +141,12 @@ proposed yet.
 
 Two choices of implementation, not of language, also simplify the
 compiler:
-- **Every function takes one argument**, and a function of two is a
-  function that returns a closure. Partial application then needs
-  nothing. It is slower; u-IX accepts that.
+- **A function called one argument at a time**, a function of two
+  being one that returns a closure, when the compiler does not know
+  which function it calls. Partial application then needs nothing. A
+  known function given all its arguments is called at once: without
+  this, 95% of the blocks allocated by u-IX's boot were such closures,
+  and it took 2.5 times as long.
 - **Evaluation order left to right** (ix's rule: the order is
   unspecified, and code must not depend on it).
 
@@ -368,10 +371,10 @@ the loaded modules' globals, and the stack.
   with two arguments: `f a b` is `(f a) b`, and `f a` is a closure
   made on the way. So Heap's functions take one argument. The machine
   stops if the collector allocates, which caught at once a hook that
-  pointed at the wrong function. A compiler that called a known
-  function with all its arguments at once would lift that rule, and
-  make every program faster (it is the first thing the profile shows:
-  CALL, RET, CONST and GLOBAL).
+  pointed at the wrong function. The compiler now calls a known
+  function with all its arguments at once, which makes every program
+  faster; Heap keeps its functions of one argument, safe whatever the
+  caller.
 - **Nor can the collector's variables be refs** once blocks move: a
   ref is a block the collection copies while the collector writes it.
   They are words at the code area's start, read and written by Mem,

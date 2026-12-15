@@ -326,7 +326,10 @@ taken up again:
    some 10% of `step`, and any t-IX function with a big frame.
 2. `arith m ( + )`'s closures called at each operation
    (`Machine.f37_fun`, 28 M, 3.7%): inlining with a known function
-   argument.
+   argument. Machine no longer makes these calls (2026-12-15:
+   `Machine.binary`, one match, the boot 5% faster natively too, where
+   OCaml without flambda called them through caml_apply2); the
+   inlining would still help any other code that passes a function.
 3. `Word.word` called, not inlined (12 M and its calls): a small
    function of another unit inlined, its body in its `.tmi`.
 

@@ -15,12 +15,17 @@
     (echo "end\n# 1 \"micro/machine/Machine.ml\"\n")
     (cat ../Machine.ml)))))
 
+; the network's other end: u-IX's own stack, and the peer both hosts
+; share
+(copy_files# ../../net/{Ip,Tcp}.ml)
+(copy_files# ../host/Peer.ml)
+
 ; -inline: get, set, push and pop inlined into step, the machine runs
 ; 40% faster
 (executable
  (name MicroMachine)
  (public_name micro-machine)
  (package ix)
- (modules Word Machine Display MicroMachine)
+ (modules Word Machine Display Ip Tcp Peer Network MicroMachine)
  (ocamlopt_flags (:standard -inline 200))
  (libraries micro_opcode unix))

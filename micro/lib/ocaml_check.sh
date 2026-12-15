@@ -2,7 +2,7 @@
 # Claude Code
 # Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
 #
-# micro/lib/, then micro/kernel/, type-checked by OCaml, without
+# micro/lib/, then micro/kernel/ and micro/net/, type-checked by OCaml, without
 # OCaml's own Stdlib: their names and types are OCaml's (language.md),
 # so OCaml must accept each module. Their externals
 # are micro-machine's, so nothing is linked. Then micro-ml's modules
@@ -14,7 +14,7 @@ W=$(mktemp -d)
 trap 'rm -rf $W' EXIT
 # (System and Console last, after the applications, as the boot loads
 # them: host.sh's system)
-for d in lib kernel graphics ui apps last; do
+for d in lib kernel net graphics ui apps last; do
   if [ $d = last ]; then order="System Console"
   else
     cp $D/$d/*.ml $W/

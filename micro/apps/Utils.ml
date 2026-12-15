@@ -68,3 +68,12 @@ let head (n : int) (text : string) : string list =
 
 (* The lines, sorted. *)
 let sort (text : string) : string list = List.sort compare (lines text)
+
+(* The page at a URL, as t-IX's get: "example.com/a.txt",
+ * "http://10.0.0.1/" or "https://...". *)
+let get (n : Cap.net) (url : string) : string = Http.get n url
+
+(* Whether the host (a name or an address) answers an echo. *)
+let ping (n : Cap.net) (host : string) : string =
+  if Net.ping n (Net.address n host) then host ^ " is alive"
+  else host ^ ": no answer"

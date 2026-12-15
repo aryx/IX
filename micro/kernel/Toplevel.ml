@@ -80,7 +80,11 @@ let attempt (t : t) (phrase : string) (out : Types.ty -> 'a -> string)
   with
   | Lexer.Error (_, _, msg) -> msg
   | Compile.Error (_, msg) -> msg
-  | e -> "exception " ^ field_ e 0
+  | e ->
+      (* the loaded modules' Failure is not the image's: seen by its name *)
+      let name : string = field_ e 0 in
+      "exception " ^ name
+      ^ (if name = "Failure" then " \"" ^ field_ e 1 ^ "\"" else "")
 
 (* eval t phrase: what it printed, or the error or the exception. *)
 let eval (t : t) (phrase : string) : string =

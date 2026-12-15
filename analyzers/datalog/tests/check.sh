@@ -71,9 +71,9 @@ case $system in
     what="u-IX's modules"
     loaded="$(for m in $(cat micro/kernel/order); do
         [ $m = Heap ] || echo micro/kernel/$m; done)
-      $(for d in graphics ui apps; do
+      $(for d in net graphics ui apps; do
         for m in $(cat micro/$d/order); do echo micro/$d/$m; done; done)"
-    programs="-no-models -L micro/lib $(for d in kernel graphics ui apps compiler machine; do
+    programs="-no-models -L micro/lib $(for d in kernel net graphics ui apps compiler machine; do
         echo -own micro/$d; done)
       $(for f in $loaded; do echo $f.ml; done) micro/kernel/Heap.ml
       micro/machine/Opcode.ml $(for m in Lexer Tree Parser Types Compile Sources Self; do

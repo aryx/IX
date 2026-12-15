@@ -208,3 +208,13 @@ y and buttons. On the host (`Display`), the screen is a window, t-IX's
 `tiny-machine-window` run on two pipes (`-window`), or the events come
 from a file and the last screen is written to a PPM (`-events`,
 `-screen`), for the tests.
+
+Device 5 is the network: IP's packets themselves, with no Ethernet
+under them. Operation 0 sends the b bytes at a, and 1 waits b
+milliseconds at most for the next packet, copies it to a (2048 bytes
+at most) and gives its length, or 0 when none came in the time
+(`Net`). The other end of the wire is the host's (`host/Peer.ml`): it
+answers u-IX's TCP and relays each connection to one of the host's
+(`-net-out`), or answers it from a directory of pages kept
+(`-net dir`). Without either, it answers ping and the name service
+alone.

@@ -12,7 +12,12 @@
 # 3. compiled by tiny-ml (not run): the files stay in its language;
 # 4. its packets (a ping, a conversation) as a capture that tcpdump
 #    reads, when there is one: code that is not ours says whether the
-#    checksums are right.
+#    checksums are right;
+# 5. u-IX booted on the console, the shell's lines of net/lines typed
+#    (ping, get), micro-machine the other end of the wire with -net
+#    net/www (pages kept, no Internet): the answers against
+#    net/session.expected (RECORD=1 records it too).
+# It reads a build: micro-ml and micro-machine.
 # usage: micro/tests/net.sh
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 T=$ROOT/micro/tests/net
@@ -56,4 +61,12 @@ if command -v tcpdump > /dev/null; then
     echo "ok    tcpdump: a ping and its echo, $n segments of TCP, every checksum correct"
   else fail "tcpdump"; cat $W/tcpdump.out | head -20; fi
 else echo "--    tcpdump: not here, not checked"; fi
+(cd $ROOT && . micro/host.sh && boot_image $W/boot.img) || fail "the boot image"
+init=$(cd $ROOT && . micro/host.sh && system Console)
+(cd $ROOT && . micro/host.sh && { files $init $SYSTEM_FILES; list init $init; echo; cat $T/lines; }) > $W/input
+(cd $ROOT && timeout 300 $MM -m 64 -d $W/disk -net $T/www $W/boot.img) < $W/input > $W/session 2>&1
+[ -n "${RECORD:-}" ] && cp $W/session $T/session.expected
+if cmp -s $W/session $T/session.expected; then
+  echo "ok    u-IX's shell with -net: $(wc -l < $T/lines | tr -d ' ') lines typed, the answers recorded"
+else fail "u-IX's shell with -net"; diff $T/session.expected $W/session | head -20; fi
 [ $fails = 0 ]

@@ -381,6 +381,7 @@ let capability (st : state) (t : ty) : Tree.expr option =
   | Tcon ("Cap.disk", []) -> Some (Tree.Field (Tree.Var "env", "disk"))
   | Tcon ("Cap.screen", []) -> Some (Tree.Field (Tree.Var "env", "screen"))
   | Tcon ("Cap.input", []) -> Some (Tree.Field (Tree.Var "env", "input"))
+  | Tcon ("Cap.net", []) -> Some (Tree.Field (Tree.Var "env", "net"))
   | _ -> None
 
 (* e's type, and e with its global names qualified; env: the locals. *)

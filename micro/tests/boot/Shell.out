@@ -5,7 +5,7 @@ List.map (fun x -> x * 2) [ 1; 2; 3 ]   - : int list = [2; 4; 6]
 Files.exists env.disk "init"   - : bool = true
 fun (x : int) -> x   - : int -> int = <fun>
 1 + "a"   a type string where int is wanted
-List.hd []   exception Failure
+List.hd []   exception Failure "hd"
 Utils.wc (Utils.cat env "micro/tests/corpus/hello.ml")   - : int * int * int = (2, 14, 84)
 Utils.grep "fib" (Utils.cat env "micro/tests/corpus/fact.ml")   - : string list = ["let rec fib (n : int) : int = if n < 2 then n else fib (n - 1) + fib (n - 2)"; "  print_string "fib 20 = ";"; "  print_int (fib 20);"]
 Utils.cp env "init" "init.old"   - : unit = ()

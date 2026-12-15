@@ -18,7 +18,9 @@
 type disk = Disk_
 type screen = Screen_
 type input = Input_  (* the keys and the mouse *)
+type net = Net_
 
-type t = { disk : disk; screen : screen; input : input }
+type t = { disk : disk; screen : screen; input : input; net : net }
 
-let boot () : t = { disk = Disk_; screen = Screen_; input = Input_ }
+let boot () : t =
+  { disk = Disk_; screen = Screen_; input = Input_; net = Net_ }

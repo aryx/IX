@@ -43,6 +43,7 @@ system() {
   for m in Mem Cap Disk Files Screen Input Command; do
     echo micro/kernel/$m.ml
   done
+  ordered micro/net
   ordered micro/graphics
   ordered micro/ui | grep -v -e System -e Console
   ordered micro/apps

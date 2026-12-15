@@ -19,7 +19,9 @@
  * Against t-IX's machine (TinyMachine, its CPU ARM-like): the
  * registers; the two modes, the traps and eret; the timer and its
  * interrupts, so a loop that never ends hangs u-IX; base and bound and
- * the pages; the cores; the network and the sound; and the front ends
+ * the pages; the cores; the sound; the network's card, the device
+ * carrying IP's packets themselves, to and from the host's end of the
+ * wire (host/Peer); and the front ends
  * in a browser and on a socket, u-IX's window being tiny-machine's
  * (Display).
  *)
@@ -46,6 +48,8 @@ type t = {
   mutable written : int -> unit;  (* the disk's sector at that offset *)
   mutable show : string -> unit;  (* a screen's pixels *)
   mutable wait : int -> event;  (* the next event, in ms at most *)
+  mutable send : string -> unit;  (* a packet to the network *)
+  mutable receive : int -> string;  (* the next one, in ms at most, or "" *)
   mutable event : event;  (* the last one *)
   mutable entry : int;  (* the kernel's entry: a word the kernel sets *)
   mutable width : int;  (* the screen's, the host's choice (1024 by 768) *)
@@ -95,6 +99,9 @@ let pop (m : t) : int =
 
 (* The disk's sectors, in bytes. *)
 let sector_size : int = 1024
+
+(* A packet's bytes at most, received. *)
+let packet_size : int = 2048
 
 (* The event's kind for IO, and its numbers. *)
 let kind (e : event) : int =
@@ -149,6 +156,16 @@ let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
       m.event <- m.wait a;
       kind m.event
   | 4, _ -> field m.event op
+  | 5, 0 ->
+      if a < 0 || b < 0 || a + b > Bytes.length m.mem then fail m "bad address";
+      m.send (Bytes.sub_string m.mem a b);
+      0
+  | 5, 1 ->
+      let p = m.receive b in
+      let n = min (String.length p) packet_size in
+      if a < 0 || a + n > Bytes.length m.mem then fail m "bad address";
+      Bytes.blit_string p 0 m.mem a n;
+      n
   | _ -> fail m ("no device " ^ string_of_int dev ^ ", " ^ string_of_int op)
 
 (*****************************************************************************)
@@ -330,6 +347,7 @@ let create (megs : int) (image : string) (trace : bool) : t =
     ops = Array.of_list (List.map fst Opcode.all); disk = Bytes.make 0 '\000';
     put = (fun _ -> ()); get = (fun () -> -1); say = (fun _ -> ());
     written = (fun _ -> ()); show = (fun _ -> ()); wait = (fun _ -> End);
+    send = (fun _ -> ()); receive = (fun _ -> "");
     event = End; entry = 0; width = 1024; height = 768;
     screen = 0 }
 

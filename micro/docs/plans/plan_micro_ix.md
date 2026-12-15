@@ -780,6 +780,37 @@ checksum correct. 20,000 bytes arrive in order with 2, 10 and 30
 packets lost in 100, for each of five seeds. `make check`'s analyses
 will see `net/` once the boot loads it (step 2).
 
+**Step 2, done (2026-12-15):** device 5 (`Machine.ml`, `machine.md`),
+`Cap.net`, `net/Net.ml` (the driver) and `net/Http.ml`, `Utils.get`
+and `Utils.ping`, and the host's end of the wire,
+`machine/host/Peer.ml`, which the Unix host runs
+(`unix/Network.ml`: `-net dir`, `-net-out`, `-net-trace`). It
+differs from the design above in three places:
+- No event of kind 3, and no task in the loop: a command that uses
+  the network drives it itself (`Net.poll`), as an Oberon command
+  blocks, since the console has no loop at all. Device 5's receive
+  waits a number of milliseconds, and an empty wait is TCP's tick.
+  A server, later, will need the loop's task after all.
+- The driver is in `net/`, beside what it drives, and is a kernel
+  unit and a driver by `analyze.dl`'s rules.
+- `get` and `ping` take `Cap.net`, not `Cap.t`. The toplevel gives a
+  command the capability its type asks for (one line more in
+  `Types.capability`), and the shell takes only a `Cap.t` command's
+  words for files, so a URL is not made a path. The toplevel now also
+  prints a `Failure`'s message.
+
+`tests/net.sh` boots u-IX on the console with `-net tests/net/www`:
+ping, get by a name, by an address, by https (the host's proxy),
+a 404, a pipe. By hand, with `-net-out`: `get http://example.com/` and
+`get https://example.com/` fetch the real page; `ping example.com`
+gets no answer, since only 10.0.0.1 answers echoes (the host cannot
+send ICMP without root). Its lines, counted as `make loc` does:
+`net/` 647, the machine +18, the kernel +6, `Utils` +9, the compiler
++1: about 680 for the 605 planned (+13%), u-IX at 7,085. The host's
+code, counted apart: `Peer.ml` 236, `Network.ml` 106. The boot runs
+31% more instructions (`tests/speed/counts`): it compiles the four
+modules at each boot, at what the others cost per byte.
+
 ### Later, if the slack allows
 
 - A server: `Tcp.listen` exists already for the peer, so a task that

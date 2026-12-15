@@ -22,12 +22,12 @@ may_declare('Mem.addr'). may_declare('Mem.blit').
 kernel_unit('Mem'). kernel_unit('Heap'). kernel_unit('Cap').
 kernel_unit('Disk'). kernel_unit('Files'). kernel_unit('Screen').
 kernel_unit('Input'). kernel_unit('Command'). kernel_unit('Load').
-kernel_unit('Toplevel'). kernel_unit('Boot').
+kernel_unit('Toplevel'). kernel_unit('Boot'). kernel_unit('Net').
 
 % The devices' drivers, which may use the instruction io (Stdlib's io_):
 % Stdlib for the console, Mem for the heap's registers.
 driver('Stdlib'). driver('Mem'). driver('Disk'). driver('Screen').
-driver('Input').
+driver('Input'). driver('Net').
 
 % Who may call Cap.boot: the image's boot, and System or Console, the
 % loaded system's last module, which hands the capabilities on as env.

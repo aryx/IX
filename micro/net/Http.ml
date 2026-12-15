@@ -1,0 +1,118 @@
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * HTTP's client, HTTP/1.0's (RFC 1945): one request on a connection,
+ * and the answer ends with it, so there are no chunks to undo and no
+ * length to trust:
+ *
+ *     GET /a/b.html HTTP/1.0          HTTP/1.0 200 OK
+ *     Host: example.com               Content-Type: text/html
+ *     User-Agent: u-IX                (more headers)
+ *     (an empty line)                 (an empty line)
+ *                                     the page, to the connection's end
+ *
+ * A redirection (301, 302, 303, 307, 308) is followed to its Location,
+ * five times at most. A URL of https is asked of the host's end
+ * instead, as a proxy's request, the whole URL after GET, on
+ * 10.0.0.1's port 80: the host speaks TLS (t-IX's tiny-machine-fetch),
+ * which u-IX does not.
+ *
+ * dropped:
+ * Against t-IX's TinyBrowser/Http and Url: nothing but the language.
+ * Against HTTP/1.1: connections kept for more requests, chunks,
+ * compression, cookies, the methods but GET.
+ *)
+
+type url = { scheme : string; host : string; port : int; path : string }
+
+let starts (prefix : string) (s : string) : bool =
+  String.length s >= String.length prefix
+  && String.sub s 0 (String.length prefix) = prefix
+
+let drop (n : int) (s : string) : string = String.sub s n (String.length s - n)
+
+(* "example.com/a", "http://example.com:8080/a" or "https://..." *)
+let parse (u : string) : url =
+  let scheme = if starts "https://" u then "https" else "http" in
+  let rest = if starts "https://" u then drop 8 u
+    else if starts "http://" u then drop 7 u else u in
+  let slash = try String.index rest '/' with Not_found -> String.length rest in
+  let hostport = String.sub rest 0 slash in
+  let path = if slash = String.length rest then "/" else drop slash rest in
+  match String.split_on_char ':' hostport with
+  | [ h; p ] -> { scheme = scheme; host = h; port = int_of_string p; path = path }
+  | _ -> { scheme = scheme; host = hostport; port = 80; path = path }
+
+let show (u : url) : string =
+  u.scheme ^ "://" ^ u.host
+  ^ (if u.port = 80 then "" else ":" ^ string_of_int u.port) ^ u.path
+
+(* A link's URL, against the page's. *)
+let resolve (base : url) (link : string) : url =
+  if starts "http://" link || starts "https://" link then parse link
+  else if starts "/" link then { base with path = link }
+  else begin
+    let p = base.path and i = ref (String.length base.path - 1) in
+    while !i > 0 && String.get p !i <> '/' do decr i done;
+    { base with path = String.sub p 0 (!i + 1) ^ link }
+  end
+
+(* The answer to u's request, whole. *)
+let fetch (n : Cap.net) (u : url) : string =
+  let proxy = u.scheme = "https" in
+  let c = if proxy then Net.dial n Net.host 80
+    else Net.dial n (Net.address n u.host) u.port in
+  Tcp.write c ("GET " ^ (if proxy then show u else u.path) ^ " HTTP/1.0\r\nHost: "
+               ^ u.host ^ "\r\nUser-Agent: u-IX\r\n\r\n");
+  let b = Buffer.create 4096 and s = ref "x" in
+  while !s <> "" do
+    s := Net.read n c;
+    Buffer.add_string b !s
+  done;
+  Tcp.close c;
+  Buffer.contents b
+
+(* Where the head ends: the first empty line's end, or the length. *)
+let head_end (a : string) : int =
+  let n = String.length a and i = ref 0 and found = ref (-1) in
+  while !found < 0 && !i + 3 < n do
+    if String.sub a !i 4 = "\r\n\r\n" then found := !i + 4;
+    incr i
+  done;
+  if !found < 0 then n else !found
+
+(* A header's value in the head, its spaces removed, "" when there is
+ * none; its name in lower case. *)
+let header (head : string) (name : string) : string =
+  let lower (ch : char) : char =
+    if ch >= 'A' && ch <= 'Z' then Char.chr (Char.code ch + 32) else ch in
+  let value = ref "" in
+  List.iter
+    (fun (line : string) ->
+      let line = String.map (fun (ch : char) -> if ch = '\r' then ' ' else ch) line in
+      let k = String.length name + 1 in
+      if String.length line > k && String.map lower (String.sub line 0 k) = name ^ ":"
+      then value := String.concat "" (String.split_on_char ' ' (drop k line)))
+    (String.split_on_char '\n' head);
+  !value
+
+(* The answer to u, its redirections followed: its status, its body,
+ * the URL it came from. *)
+let rec answer (n : Cap.net) (u : url) (hops : int) : int * string * url =
+  let a = fetch n u in
+  let e = head_end a in
+  let head = String.sub a 0 e in
+  let status = try int_of_string (String.sub head 9 3) with Failure _ -> 0 | Invalid_argument _ -> 0 in
+  let location = header head "location" in
+  if List.mem status [ 301; 302; 303; 307; 308 ] && location <> "" && hops < 5
+  then answer n (resolve u location) (hops + 1)
+  else (status, drop e a, u)
+
+(* The page at the URL; Failure when it is not there. *)
+let get (n : Cap.net) (url : string) : string =
+  let r = answer n (parse url) 0 in
+  let status, body, _ = r in
+  if status <> 200 then
+    failwith (url ^ (if status = 0 then ": no answer"
+                     else ": HTTP's status " ^ string_of_int status));
+  body

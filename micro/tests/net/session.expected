@@ -1,0 +1,14 @@
+% 10.0.0.1 is alive
+% 10.0.0.9: no answer
+% hello from the host's end of the wire
+
+% <html><head><title>u-IX's kept page</title></head>
+<body><h1>A page kept</h1>
+<p>Served by <b>micro-machine -net</b>, from <a href="hello.txt">a file</a>.</p>
+</body></html>
+
+% hello from the host's end of the wire
+
+% exception Failure "example.com/nothing.txt: HTTP's status 404"
+% (1, 8, 38)
+% 

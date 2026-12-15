@@ -1,0 +1,93 @@
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The network's driver: u-IX's stack (Tcp), at the address 10.0.0.2,
+ * over the machine's device 5 (micro/docs/machine.md), to the host's
+ * end of the wire, 10.0.0.1. A kernel's module, as Disk, though it
+ * lives beside the layers it drives: analyze.dl's rules let it reach
+ * the device and the memory.
+ *
+ * u-IX has no threads and no interrupts, so a program that waits for
+ * the network runs it meanwhile: poll() waits a tenth of a second at
+ * most for a packet and hands it to the stack, or, when none came,
+ * gives the stack a tick of its clock (what was not acknowledged is
+ * sent again). dial, read, address and ping all poll until they have
+ * their answer: a command that uses the network blocks, as an Oberon
+ * command does, and nobody answers a packet while none runs.
+ *
+ * A name's address is asked of the host's end, as t-IX's reach() does:
+ * the name written to 10.0.0.1's port 53, the address read back as
+ * text. The host asks its own resolver.
+ *
+ * dropped:
+ * Against t-IX's driver (KNetwork's side in tiny-kernel): listen, so
+ * u-IX only dials, and serves nothing; dial's descriptor of messages, a
+ * connection here being Tcp's value, handed to the command that dialed;
+ * and the stack run by the kernel's timer while a process waits and the
+ * others run, here only while a command polls.
+ *)
+
+let me : string = Ip.address "10.0.0.2"
+let host : string = Ip.address "10.0.0.1"
+
+let buffer_ : bytes = Bytes.make 2048 '\000'
+
+(* The packet's address is a string's, which holds since IO does not
+ * allocate (as Disk's). *)
+let stack_ : Tcp.stack =
+  Tcp.create me (fun (p : string) ->
+      ignore (io_ 5 0 (Mem.addr p + 4) (String.length p)))
+
+let poll (_ : Cap.net) : unit =
+  let n = io_ 5 1 (Mem.addr buffer_ + 4) 100 in
+  if n > 0 then Tcp.receive stack_ (String.sub (Bytes.to_string buffer_) 0 n)
+  else Tcp.ticks stack_
+
+(* A connection to the address (its 4 bytes) and port, opened; Failure
+ * when the other end refuses or never answers. *)
+let dial (n : Cap.net) (addr : string) (port : int) : Tcp.conn =
+  let c = Tcp.connect stack_ addr port in
+  while c.state <> Tcp.Open && not c.failed do poll n done;
+  if c.failed then
+    failwith ("cannot reach " ^ Ip.dotted addr ^ ":" ^ string_of_int port);
+  c
+
+(* What comes next on c, "" at its end; Failure after a minute with
+ * nothing. *)
+let read (n : Cap.net) (c : Tcp.conn) : string =
+  let s = ref (Tcp.read c) and idle = ref 0 in
+  while !s = "" && not (Tcp.at_end c) do
+    incr idle;
+    if !idle > 600 then failwith "no answer for a minute";
+    poll n;
+    s := Tcp.read c
+  done;
+  !s
+
+(* A name's address, or a dotted address's own. *)
+let address (n : Cap.net) (name : string) : string =
+  let dotted = ref true in
+  String.iter (fun (ch : char) -> if (ch < '0' || ch > '9') && ch <> '.' then dotted := false) name;
+  if !dotted then Ip.address name
+  else begin
+    let c = dial n host 53 in
+    Tcp.write c name;
+    let a = read n c in
+    Tcp.close c;
+    if a = "" then failwith ("no address for " ^ name);
+    Ip.address a
+  end
+
+let pings_ : int ref = ref 0
+
+(* Whether the address answers an echo within a second. *)
+let ping (n : Cap.net) (addr : string) : bool =
+  incr pings_;
+  let seq = !pings_ in
+  Tcp.ping stack_ addr 1 seq;
+  let tries = ref 0 in
+  while !tries < 10 && not (List.mem (1, seq) stack_.echoes) do
+    incr tries;
+    poll n
+  done;
+  List.mem (1, seq) stack_.echoes

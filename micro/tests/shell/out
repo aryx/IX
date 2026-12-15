@@ -1,13 +1,15 @@
 % cat : Cap.t -> string -> string
 cp : Cap.t -> string -> string -> unit
+get : Cap.net -> string -> string
 grep : string -> string -> string list
 head : int -> string -> string list
 lines : string -> string list
 ls : Cap.t -> string list
+ping : Cap.net -> string -> string
 rm : Cap.t -> string -> unit
 sort : string -> string list
 wc : string -> int * int * int
-(ls /bin: these; ls /mod/M: the values of the module M, one of Array Buffer Bytes Calc Cap Char Command Console Disk Doc Edit Files Font Frames Graphics Hashtbl Input List Mem Screen Shell Snake Stdlib String Syntax Texts Utils Vcs Viewers; cd, pwd)
+(ls /bin: these; ls /mod/M: the values of the module M, one of Array Buffer Bytes Calc Cap Char Command Console Disk Doc Edit Files Font Frames Graphics Hashtbl Http Input Ip List Mem Net Screen Shell Snake Stdlib String Syntax Tcp Texts Utils Vcs Viewers; cd, pwd)
 % bin/
 mod/
 init
@@ -23,14 +25,16 @@ Edit.view "micro/ui/Help.md"
 % - : bool = true
 % % % cat : Cap.t -> string -> string
 cp : Cap.t -> string -> string -> unit
+get : Cap.net -> string -> string
 grep : string -> string -> string list
 head : int -> string -> string list
 lines : string -> string list
 ls : Cap.t -> string list
+ping : Cap.net -> string -> string
 rm : Cap.t -> string -> unit
 sort : string -> string list
 wc : string -> int * int * int
-% % 29
+% % 33
 % dir_sectors : int
 directory : Cap.disk -> bytes
 entries : int

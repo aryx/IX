@@ -15,7 +15,8 @@
 
 let help : string =
   "usage: micro-machine [-m megs] [-t] [-d disk] [-window | -events file]\n\
-   [-size WxH] [-screen ppm] [-save state] [-resume] [-count] image\n\
+   [-size WxH] [-screen ppm] [-save state] [-resume] [-count]\n\
+   [-net dir] [-net-out] [-net-trace] image\n\
    Runs an image of u-IX's machine (micro/docs/machine.md): image.s as\n\
    text, any other file as words of 32 bits. -m: the memory in MiB (4);\n\
    -t: each instruction on stderr as it runs; -d: the disk's file, made\n\
@@ -30,6 +31,9 @@ let help : string =
    screen's size it had).\n\
    -count: the instructions run, said on stderr at the end, then each\n\
    opcode's, the most run first.\n\
+   The network (device 5), this host the other end of the wire: -net dir:\n\
+   a request to a port 80 answered by dir's files; -net-out: u-IX's\n\
+   connections relayed to this host's; -net-trace: each packet on stderr.\n\
    The exit status is the program's; 2 for an uncaught exception, 3 for a\n\
    fault.\n"
 
@@ -173,6 +177,7 @@ let () =
   let disk = ref "" and window = ref false and events = ref "" in
   let screen = ref "" and save = ref "" and resume = ref false in
   let count = ref false and size = ref "" in
+  let net = ref "" and net_out = ref false and net_trace = ref false in
   let rec args (l : string list) : unit =
     match l with
     | "-m" :: n :: rest -> megs := int_of_string n; args rest
@@ -185,6 +190,9 @@ let () =
     | "-resume" :: rest -> resume := true; args rest
     | "-count" :: rest -> count := true; args rest
     | "-size" :: s :: rest -> size := s; args rest
+    | "-net" :: d :: rest -> net := d; args rest
+    | "-net-out" :: rest -> net_out := true; args rest
+    | "-net-trace" :: rest -> net_trace := true; args rest
     | [ f ] when f <> "-h" -> file := f
     | _ -> print_string help; exit 1
   in
@@ -206,6 +214,7 @@ let () =
    | _ -> ());
   console m (!save <> "");
   if !disk <> "" then attach m !disk;
+  Network.attach m !net !net_out !net_trace;
   let d =
     if !window then Some (Display.window m)
     else if !events <> "" then Some (Display.events m (read_file !events) (!save <> ""))

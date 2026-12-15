@@ -15,11 +15,12 @@ trap 'rm -rf $W' EXIT
 cd $ROOT/micro
 files="$(for m in Mem Cap Disk Files Screen Input Command; do
   echo kernel/$m.ml; done)
+  $(for f in $(cat net/order); do echo net/$f.ml; done)
   $(for f in $(cat graphics/order); do echo graphics/$f.ml; done)
   $(for f in $(cat ui/order); do echo ui/$f.ml; done)
   $(for f in $(cat apps/order); do echo apps/$f.ml; done)"
 run() {
-  $A -bugs -L lib -own kernel -own graphics -own ui -own apps "$@" 2>&1
+  $A -bugs -L lib -own kernel -own net -own graphics -own ui -own apps "$@" 2>&1
 }
 run $files > $W/system
 if [ "$(tail -1 $W/system)" != "0 bugs?" ]; then

@@ -1,0 +1,7 @@
+ping 10.0.0.1
+ping 10.0.0.9
+get example.com/hello.txt
+get http://10.0.0.1/
+get https://example.com/hello.txt
+get example.com/nothing.txt
+get example.com/hello.txt | wc

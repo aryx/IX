@@ -293,7 +293,8 @@ own drawing code. Fonts stay bitmaps.
 system.
 
 **Room for the network, later** (decision 5). It is not in the budget,
-but nothing should have to change for it:
+but nothing should have to change for it (now planned, with a budget of
+its own: "The network: TCP/IP and a web reader", below):
 - the machine's instruction to the host names a device by a number,
   so a network device (a packet in, a packet out) is one more number;
 - the central loop runs a list of tasks, as Oberon's does, so a
@@ -385,6 +386,9 @@ its line count compared with the budget.
    tiny-ml and run on tiny-kernel: one system shown running inside the
    other. Its plan: `plan_micro_under_tiny.md`, with the next step,
    t-IX under m-IX, in `tiny/docs/plans/plan_tiny_under_mini.md`.
+9. **The network** (2026-12-15). IP and TCP in u-IX, a web page fetched
+   and shown as a document, on both hosts: "The network: TCP/IP and a
+   web reader", below.
 
 ## Risks
 
@@ -597,6 +601,210 @@ Its speed: a click in Help.md costs as much more as Help.md is longer
 (its section, 11% of the text, +9% to `speed.sh`'s session): a click
 lays out the whole text, the next thing to make faster.
 
+## The network: TCP/IP and a web reader (2026-12-15)
+
+The author: "one thing that is missing for u-IX is networking; Is
+there any way we could add some form of useful networking?", then
+"not sure if we can take inspiration from Oberon, Steps, and other
+'micro OS' for networking", then: "Ideally I would get a mini TCP/IP
+library in u-IX, and some commands that can fetch web page (and even
+better rendered a bit like we render the .md). no need for https, this
+could be emulated from the host, but http would be good; in any case
+it needs to run for tiny-machine when running on the host and when
+running under t-IX. we have a budget of 1000 LOC".
+
+This section replaces decision 5 ("no network for now") and fills the
+room that "Room for the network, later" left.
+
+### What the other small systems did
+
+| system | its network | what u-IX takes |
+|---|---|---|
+| Project Oberon (2013) | `Net.Mod`, a few hundred lines: a protocol of its own over a radio link, between Oberon machines only; a server task in the central loop; commands clicked in a text (`Net.SendFiles`) | the server as a task of the loop, and the commands as phrases to click |
+| Oberon System 3, A2 | a full TCP/IP, with mail, FTP and a browser, in thousands of lines; on Unix, the host's sockets | nothing: too big |
+| STEPS | TCP/IP in under 200 lines: the headers are the RFCs' ASCII diagrams, which the OMeta grammar turns into code | the RFCs' diagrams as the documentation of the headers (decision N2) |
+| uIP (Dunkels, Contiki) | TCP/IP for 8-bit machines: one packet buffer, no buffer of what was sent, the program asked to write again what was lost | a small, fixed window and no reordering: a segment that comes early is dropped and sent again |
+| Squeak, Pharo | sockets in a plugin of the VM; HTTP and the rest in Smalltalk | nothing: u-IX makes its own packets, as asked |
+| QEMU's user mode (slirp) | the emulator itself is the other end of the guest's TCP and relays each connection to a socket of the host | the shape of the host's end (below) |
+| t-IX | KNetwork, 515 lines: IP, ICMP, Plan 9's IL; `tiny-machine` is the wire's other end and relays to the host's TCP (`-net-out`), and fetches https itself with ix's TLS | the wire's other end in the host, its addresses (10.0.0.1 and 10.0.0.2), its name service on port 53, its way of fetching https |
+
+### The design
+
+u-IX makes real IPv4 and TCP packets, which tcpdump reads. The wire
+stops at the host, as with QEMU's user mode: the host's end answers u-IX's
+TCP and relays each connection's bytes to a connection of its own.
+
+    u-IX, 10.0.0.2                         the host's end, 10.0.0.1
+    Web.open "http://example.com/"
+      Http: GET / HTTP/1.0
+      Tcp: segments, acks, sent again      Tcp (the same file): the other end
+      Ip: the envelope, the checksum       Ip
+      Net: device 5, a packet out  ======>  micro-machine's peer
+                                 <======      relays the bytes to
+                                              Unix: a socket to example.com:80
+                                              t-IX: TinyLibSystem.dial, IL to
+                                                tiny-machine, which relays to
+                                                its host (-net-out)
+
+Under t-IX, a connection crosses three ends: u-IX's TCP to
+`MicroMachineTiny`, then t-IX's IL to `tiny-machine`, then the host's
+TCP. Each relay knows only the next one, so the same u-IX image runs
+on both hosts unchanged.
+
+**The machine: device 5, the network** (`Machine.ml`, `machine.md`).
+Operation 0 sends the packet of b bytes at a. Operation 1 copies the
+next packet that has arrived to a, at most b bytes, and returns its
+length, or 0 when none has. A packet that arrives is also an event of
+device 4, of kind 3, so that the loop's wait returns for it as it does
+for a key. The host keeps the packets in a queue. There is no clock
+device: the loop's wait of 100 ms at most is the clock, and TCP counts
+the ticks.
+
+**The kernel: `Net`** (`kernel/Net.ml`). The driver: `Cap.net`, made
+by the boot as `Cap.disk` is; `send` and `receive`, with the same
+`Mem.addr` as `Disk`; and the task that the central loop (`System.loop`)
+runs on each event of kind 3 and on each tick: it reads the packets
+and hands them to `Ip`.
+
+**The library: `micro/net/`**, a new directory, a layer of its own (and
+a line in `scripts/stats/loc.py`'s list of u-IX's directories). The
+files hold no state of the machine: a packet in is a string, a packet
+out is a function's argument. So OCaml and tiny-ml compile them for
+the hosts too, and the host's end of the wire is the same code as
+u-IX's (as t-IX's `TinyMachinePeer` reuses KNetwork):
+- `Ip`: a 16-bit number read and written, the Internet checksum (RFC
+  1071), the IPv4 header read and made, ICMP's echo (for `ping`);
+- `Tcp`: a connection's states, its opening by three packets,
+  actively (`connect`) and passively (`listen`, for the host's end and
+  for a server); sequence numbers kept relative to the first one, as
+  Wireshark shows them, because u-ML's int has 30 bits and TCP's
+  numbers 32: only the header's reading and writing add the first
+  number back, in two halves of 16 bits; a fixed window of a few
+  segments; a segment sent again after some ticks without its ack
+  (go-back-n); a segment that comes early is dropped (uIP); FIN in
+  each direction, RST for a port nobody listens on. A connection is
+  read and written as a stream: `Tcp.write`, `Tcp.read`, `Tcp.close`.
+  The blocking read runs the loop's network task until bytes come or
+  the connection ends;
+- `Http`: a URL split in its parts, a relative one resolved against
+  the page's; `GET` in HTTP/1.0, so the answer ends with the
+  connection, with no chunks to decode; the status and the headers;
+  a redirection (301, 302) followed, five times at most. A name is
+  turned into an address as t-IX does (`reach`): it is written to the
+  host's end on port 53 and the address is read back, as text. An
+  https URL is asked of the host's end as a proxy's request, `GET
+  https://... HTTP/1.0` on 10.0.0.1's port 80; the host fetches it.
+  That is what `tiny-machine` already answers;
+- `Html`: a page to a document, `Texts.t` with its looks, as `Doc`
+  makes one from Markdown. The tags as tokens, their attributes
+  read only for `href`; `h1` to `h6` a heading; `p`, `div`, `br`
+  and `li` new lines (an item starting with "- "); `b`, `strong`
+  strong; `i`, `em` emphasis; `code`, `tt` code; `pre` keeping its
+  spaces; `script`, `style` and `head` skipped; the spaces collapsed;
+  the common entities (`&amp;`, `&lt;`, `&gt;`, `&quot;`, `&nbsp;`,
+  `&#n;`); UTF-8's letters outside the fonts as `?`. A link is shown
+  as Oberon would show it: its text followed by `[3]`, and the page's
+  end lists `[3] Web.open "http://..."`, a phrase to click. So
+  following a link needs no code in the viewers.
+
+**The commands: `apps/Web`**, and their words in `Shell`:
+
+| typed | run | what it does |
+|---|---|---|
+| `www example.com` | `Web.open "http://example.com/"` | the page rendered in a new viewer |
+| `get example.com/a.txt` | `Web.get "..."` | the body as text, for a pipe |
+| `ping 10.0.0.1` | `Web.ping "10.0.0.1"` | an echo, there and back |
+
+**The hosts.** Their files are counted apart (D3 of
+`plan_micro_under_tiny.md`), as is the peer that both share:
+- the peer: from u-IX's packets to connections of the host. It is
+  `Tcp`'s `listen` for any address and port (slirp's way), and the
+  relay. 10.0.0.1's port 53 is answered by the host (a name's address);
+  its port 80 takes proxy requests (https). Every other address is
+  dialed. There are also `-net dir` (pages kept in a directory answer
+  instead, for tests without the Internet, as `tiny-machine -net`),
+  `-net-trace` (each packet said on the standard error) and `-net-pcap`
+  (the packets written for tcpdump);
+- Unix (`MicroMachine.ml`): `Unix.socket` and `connect`; the wait made
+  with `Unix.select` on the window's pipes and the connections; https
+  fetched by t-IX's helper `tiny-machine-fetch`, which links ix's TLS
+  and HTTP;
+- t-IX (`MicroMachineTiny.ml`): `TinyLibSystem.dial` for every
+  connection, 10.0.0.1's ports 53 and 80 included, which `tiny-machine`
+  answers; the wait made with `TinyLibSystem.ready` on the window and
+  the connections. t-IX's `Cap.network` is added to its capabilities.
+  `tiny-machine` must run with `-net-out` to reach the Internet, or
+  with `-net dir`.
+
+### Its budget: 1,000 lines
+
+| part | lines |
+|---|---:|
+| the machine: device 5, the event of kind 3 | 25 |
+| the kernel: `Net`, `Cap.net`, the boot, the loop's task | 50 |
+| `Ip`: bytes, checksum, header, echo | 100 |
+| `Tcp` | 320 |
+| `Http`: URL, request, answer, redirection, names | 110 |
+| `Html`: tokens, tags to looks, entities, links | 220 |
+| `apps/Web` and the shell's words | 70 |
+| **total** | **about 900** |
+
+The 100 lines left are the slack for what the stage teaches, or for a
+server (below). The rule for the budget holds: past 1,250, the stage
+stops and what to remove is decided.
+
+### The steps, each with its test in `make test`
+
+1. `Ip` and `Tcp` on the host, with no machine (`tests/net/`): two ends
+   over a wire in memory that loses 0, 10 and 30 packets in a hundred,
+   by several seeds; every byte arrives once and in order, as t-IX's
+   KNetwork test. The packets written as a capture, which tcpdump reads
+   with no checksum called bad.
+2. Device 5, `Net` and the peer: `ping 10.0.0.1`, then `get` of a
+   page kept with `-net dir`, on the Unix host (`tests/net.sh`).
+3. `Html` and `Web.open`: a kept page rendered, its screen compared
+   (`tests/screen/web/screen.png`), and a link followed by its phrase.
+4. Under t-IX: the same `get` in `MicroMachineTiny` on tiny-kernel,
+   `tiny-machine -net dir` answering (`plan_micro_under_tiny.md`'s
+   tests).
+5. By hand, not in `make test`: a real page over the Internet, http and
+   https, on both hosts.
+
+### Later, if the slack allows
+
+- A server: `Tcp.listen` exists already for the peer, so a task that
+  answers `GET` with the disk's files (`Web.serve`), or a remote
+  toplevel that reads a phrase and writes back its value, is about 40
+  lines. The host forwards a port of its own to it, as `tiny-machine
+  -net-forward` does.
+- UDP and a real DNS, instead of the host's port 53: about 80 lines.
+
+### Decisions
+
+- N1. Does the network's 1,000 come on top of the 7,500 (u-IX then at
+  8,500), or must cuts make room for it?
+- N2. The headers: written as functions that read and write their
+  fields, with each RFC's ASCII diagram in the header comment (not
+  counted). Or STEPS' way, the diagrams themselves read by a grammar,
+  which spends lines on a reader of diagrams (about 60 more) for the
+  idea that the RFC is the program. The first is proposed.
+- N3. The peer counted apart with the hosts (D3), as proposed, or
+  counted in u-IX's 1,000 because it is the same `Tcp` code.
+
+The author (2026-12-15): "1: we can go above the budget for now, but
+not too much; 2: whatever leads to less code in total; for sure you can
+add the ASCII diagram in the header comment as it does not count for
+the budget. 3: host code can be counted apart".
+
+- N1, decided: the network's lines come on top of u-IX's 7,500 for
+  now, without going far past it. Its own 1,000 and the rule for the
+  budget still hold. The candidate cuts remain the way back.
+- N2, decided: whatever is shorter in all. This means functions that
+  read and write the fields, with each RFC's ASCII diagram in the
+  header comment of `Ip` and `Tcp`, since header comments are not counted.
+- N3, decided: the peer and the rest of the hosts' code are counted
+  apart (D3); `micro/net/` is counted in u-IX's lines.
+
 ## Resuming the work (2026-12-09)
 
 Where a session stopped, for the next one, on any machine.
@@ -719,7 +927,9 @@ and what micro skip and so on."
 3. The PEG library also parses u-ML in the compiler.
 4. No check that a `match` covers every case. A case that is missing
    fails at run time, with an exception that names the file and line.
-5. No network for now, but room is left for it (see "Room for the
+5. (Replaced on 2026-12-15 by "The network: TCP/IP and a web reader",
+   with its own decisions N1 to N3.) No network for now, but room is
+   left for it (see "Room for the
    network, later").
 6. `micro/README.md` says what u-IX is and how to read it.
    `micro/docs/layers.md` says what each layer costs t-IX, what it

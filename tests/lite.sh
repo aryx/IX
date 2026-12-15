@@ -126,6 +126,10 @@ job() {
   wanted || return 0
   local after=; case $1 in -after-ix|-after-tix) after=${1#-after-}; shift;; esac
   local name=$1; shift
+  # its build not in this run (lite.sh uix has no t-IX build): a skip,
+  # where it would wait for the build's .done forever
+  if [ -n "$after" ] && [[ "$built" != *" $after "* ]]; then
+    skip "$name" "$after's build is not in this run"; return 0; fi
   names+=("$name"); groups+=($G); families+=("$F"); kinds+=("$KD")
   local k=$W/job${#names[@]}
   ( if [ -n "$after" ]; then
@@ -145,6 +149,8 @@ job() {
 sh_() { bash -c "$1"; }
 # what is left out here, and why
 skips=()
+# the builds in this run (tix, ix), that a -after- job waits for
+built=" "
 skip() { wanted && skips+=("$(printf '%-8s' "[$G]") skip           $1 ($2)"); }
 # does this machine run arm64's programs?
 runs7=1
@@ -224,6 +230,7 @@ tix_build() {
   then echo ok > $W/tix.done; else echo FAIL > $W/tix.done; return 1; fi
 }
 job "t-IX built by its own tools: its images" tix_build
+wanted && built+="tix "
 job -after-tix "tiny-kernel: its network" env IMAGE=$X/boot.img DISK=$X/disk.img tiny/tests/KNetwork_test.sh
 job -after-tix "tiny-kernel: as fast as recorded, its instructions in three sessions" env IMAGE=$X/boot.img DISK=$X/disk.img tiny/tests/KernelSpeed_test.sh
 job "tiny-kernel: its sound" tiny/tests/KAudio_test.sh
@@ -650,6 +657,7 @@ if [ -f $HOME/xv6/forks/arm64-pi4/fs.img ]; then xv6=kernels/xv6
 else skip "mini-xv6 built by ix and booted" "no xv6 disk image: ~/xv6/forks/arm64-pi4/fs.img"; fi
 family "ix built by its own tools" build
 job "ix built by ix" ix_build
+wanted && built+="ix "
 if [ -n "$runs7" ]; then
   a=-after-ix
   job $a "the toolchain built by ix: dune's bytes" same

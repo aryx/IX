@@ -770,6 +770,16 @@ stops and what to remove is decided.
 5. By hand, not in `make test`: a real page over the Internet, http and
    https, on both hosts.
 
+**Step 1, done (2026-12-15):** `net/Ip.ml` and `net/Tcp.ml`, 482 lines
+against the 420 planned for them (+15%). `tests/net.sh` runs
+`tests/net/Laws.ml` (16 laws) with OCaml and on micro-machine; the two
+outputs are the same bytes, packets included, so the 30-bit ints hold
+TCP's 32-bit numbers. tiny-ml compiles the files. tcpdump reads the
+capture: the handshake with its MSS option, the data, both FINs, every
+checksum correct. 20,000 bytes arrive in order with 2, 10 and 30
+packets lost in 100, for each of five seeds. `make check`'s analyses
+will see `net/` once the boot loads it (step 2).
+
 ### Later, if the slack allows
 
 - A server: `Tcp.listen` exists already for the peer, so a task that

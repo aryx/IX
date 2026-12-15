@@ -1,0 +1,16 @@
+ok   an address read and written back
+ok   a wrong address refused
+ok   RFC 1071's sum
+ok   a packet made and read back
+ok   a damaged packet refused
+ok   a cut packet refused
+ok   32 bits: past 0xffff, then past 2^32
+ok   32 bits: the difference, ahead and behind
+ok   a ping answered by the other end
+ok   nothing lost: 3000 bytes, both ends closed, in 6 steps
+ok   2 lost in 100: 20000 bytes in order, by 5 seeds of 5
+ok   10 lost in 100: 20000 bytes in order, by 5 seeds of 5
+ok   30 lost in 100: 20000 bytes in order, by 5 seeds of 5
+ok   60 lost in 100: the bytes right, or the connection failed
+ok   a port nobody listens on: a reset
+ok   nobody there: given up after 245 ticks, 9 SYNs

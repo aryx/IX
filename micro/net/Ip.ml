@@ -1,0 +1,172 @@
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * IP, the envelope of every packet, and ICMP's echo, for ping
+ * (RFC 791, 792, 1071). A packet is a string, as the wire gives it.
+ * An address is a string of its four bytes, because u-ML's int has 30
+ * bits and an address 32, and nothing is computed on one.
+ *
+ * IP's header, 20 bytes (no options: a header that has some is read,
+ * its options skipped; none is written):
+ *
+ *     0                   1                   2                   3
+ *     0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+ *    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ *    |Version|  IHL  |Type of Service|          Total Length         |
+ *    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ *    |         Identification        |Flags|      Fragment Offset    |
+ *    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ *    |  Time to Live |    Protocol   |         Header Checksum       |
+ *    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ *    |                       Source Address                          |
+ *    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ *    |                    Destination Address                        |
+ *    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ *
+ * written as 45 00 | length | 00 00 40 00 (don't fragment) | 40 (64
+ * hops) | protocol | checksum | source | destination. A fragment is
+ * dropped: TCP sends segments small enough not to be cut.
+ *
+ * ICMP's echo, after IP's header (type 8 a request, 0 its reply):
+ *
+ *    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ *    |     Type      |     Code      |          Checksum             |
+ *    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ *    |           Identifier          |        Sequence Number        |
+ *    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ *    |     Data ...
+ *
+ * The checksum (RFC 1071): the bytes taken as numbers of 16 bits and
+ * added, what goes past 16 bits added back in, the bits of the result
+ * turned over. Written in the place it covers, left 0 while adding,
+ * it makes the whole add up to 0xffff, which is the check.
+ *
+ * dropped:
+ * Against t-IX's KNetwork: nothing but the language; its IL is TCP
+ * here (Tcp). Against a real stack: fragments, options, routing (the
+ * one wire is the route), ARP (no Ethernet: the device carries IP's
+ * packets themselves), and ICMP's other messages.
+ *)
+
+type packet = { src : string; dst : string; proto : int; data : string }
+
+let icmp : int = 1
+let tcp : int = 6
+
+(*****************************************************************************)
+(* Bytes and addresses *)
+(*****************************************************************************)
+
+let get16 (s : string) (i : int) : int =
+  (Char.code (String.get s i) lsl 8) lor Char.code (String.get s (i + 1))
+
+let add16 (b : Buffer.t) (v : int) : unit =
+  Buffer.add_char b (Char.chr ((v lsr 8) land 255));
+  Buffer.add_char b (Char.chr (v land 255))
+
+(* The sum of s's bytes from i, n of them, before it is turned over:
+ * start is a sum to go on from (TCP's pseudo-header's). *)
+let sum (start : int) (s : string) (i : int) (n : int) : int =
+  let acc = ref start in
+  for k = 0 to (n / 2) - 1 do acc := !acc + get16 s (i + (2 * k)) done;
+  if n land 1 = 1 then acc := !acc + (Char.code (String.get s (i + n - 1)) lsl 8);
+  while !acc > 0xffff do acc := (!acc land 0xffff) + (!acc lsr 16) done;
+  !acc
+
+let checksum (start : int) (s : string) (i : int) (n : int) : int =
+  0xffff - sum start s i n
+
+(* s with the 16 bits at i set to v. *)
+let set16 (s : string) (i : int) (v : int) : string =
+  let b = Bytes.of_string s in
+  Bytes.set b i (Char.chr ((v lsr 8) land 255));
+  Bytes.set b (i + 1) (Char.chr (v land 255));
+  Bytes.to_string b
+
+(* "10.0.0.2" to its four bytes; Failure when it is not an address. *)
+let address (text : string) : string =
+  let parts = String.split_on_char '.' text in
+  if List.length parts <> 4 then failwith ("not an address: " ^ text);
+  String.concat ""
+    (List.map
+       (fun p ->
+         let v = int_of_string p in
+         if v < 0 || v > 255 then failwith ("not an address: " ^ text);
+         String.make 1 (Char.chr v))
+       parts)
+
+let dotted (a : string) : string =
+  String.concat "."
+    (List.map (fun i -> string_of_int (Char.code (String.get a i))) [ 0; 1; 2; 3 ])
+
+(*****************************************************************************)
+(* The envelope *)
+(*****************************************************************************)
+
+(* The packet that carries data from src to dst. *)
+let make (src : string) (dst : string) (proto : int) (data : string) : string =
+  let b = Buffer.create (20 + String.length data) in
+  add16 b 0x4500;
+  add16 b (20 + String.length data);
+  add16 b 0;
+  add16 b 0x4000;
+  add16 b ((64 lsl 8) lor proto);
+  add16 b 0;
+  Buffer.add_string b src;
+  Buffer.add_string b dst;
+  let h = Buffer.contents b in
+  set16 h 10 (checksum 0 h 0 20) ^ data
+
+(* The packet in s, or None when it is not one of IPv4's, is damaged,
+ * cut, or a fragment. *)
+let read (s : string) : packet option =
+  let n = String.length s in
+  if n < 20 || Char.code (String.get s 0) lsr 4 <> 4 then None
+  else begin
+    let hl = (Char.code (String.get s 0) land 15) * 4 in
+    let total = get16 s 2 in
+    if hl < 20 || total < hl || total > n || sum 0 s 0 hl <> 0xffff
+       || get16 s 6 land 0x3fff <> 0
+    then None
+    else
+      Some { src = String.sub s 12 4; dst = String.sub s 16 4;
+             proto = Char.code (String.get s 9);
+             data = String.sub s hl (total - hl) }
+  end
+
+(*****************************************************************************)
+(* ICMP's echo *)
+(*****************************************************************************)
+
+(* An echo's message: its type (8 or 0), whose (id) and which (seq). *)
+let echo (kind : int) (id : int) (seq : int) (data : string) : string =
+  let b = Buffer.create (8 + String.length data) in
+  add16 b (kind lsl 8);
+  add16 b 0;
+  add16 b id;
+  add16 b seq;
+  Buffer.add_string b data;
+  let m = Buffer.contents b in
+  set16 m 2 (checksum 0 m 0 (String.length m))
+
+let ping (src : string) (dst : string) (id : int) (seq : int) (data : string)
+    : string =
+  make src dst icmp (echo 8 id seq data)
+
+(* The answer to p when it is an echo's request for me: the same
+ * message, as a reply, back to its sender. *)
+let answer (me : string) (p : packet) : string option =
+  let m = p.data in
+  if p.proto <> icmp || p.dst <> me || String.length m < 8
+     || Char.code (String.get m 0) <> 8 || sum 0 m 0 (String.length m) <> 0xffff
+  then None
+  else
+    Some (make me p.src icmp
+            (echo 0 (get16 m 4) (get16 m 6) (String.sub m 8 (String.length m - 8))))
+
+(* (id, seq) when p is an echo's reply. *)
+let reply (p : packet) : (int * int) option =
+  let m = p.data in
+  if p.proto <> icmp || String.length m < 8 || Char.code (String.get m 0) <> 0
+  then None
+  else Some (get16 m 4, get16 m 6)

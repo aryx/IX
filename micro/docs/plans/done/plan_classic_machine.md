@@ -413,6 +413,21 @@ convenience is its devices, and what is left to win is speed.
      function and the call gives all n (`Compile.apply`), as OCaml's
      compiler does. The boot from 1,550 M instructions to 631 M, for
      about 110 lines in Compile.ml.
+
+     What is left of it, counted after (the boot and Help.md opened,
+     631 M instructions): 1.7 M blocks allocated, of which 346 k (20%)
+     are closures that a call returns at once, `f a` on the way to `f
+     a b` when f is not known, and 206 k other closures; 12.8 M calls
+     are direct, 0.67 M through a closure. In the source, 39 partial
+     applications of a known function, about 140 known functions
+     passed as values, 32 calls of 2 arguments or more of a function
+     not known (16 in List), 289 anonymous `fun a b ->`, which stay
+     curried. So OCaml's caml_applyN, the closure keeping its
+     function's arity and a call of n arguments checking it, would
+     save some 14 M instructions (2%), for 20 to 40 lines; forbidding
+     partial application, about as many lines and no speed. Neither
+     was done. What the boot runs now is mostly the frame: LOCAL 163 M
+     (26%), SETLOCAL 51 M, and ENTER, LEAVE and RET for each call.
    - **The calls**: a function that calls nothing and has no handler
      needs no frame if its slots are read from sp (`SP; LOAD`), as
      compilers for x86 omit the frame pointer; more lines in micro-ml

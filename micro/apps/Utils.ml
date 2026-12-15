@@ -12,10 +12,17 @@
  * first function starts, where cat prints each piece as it is read. What
  * is won: a result keeps its type (wc's three ints, grep's lines, a
  * list to give List.length), not text that each program parses again.
- * Patterns are substrings, not regular expressions.
  *
  * The shell takes every value of this module for a command (Shell), so a
  * helper is local to the function it helps.
+ *
+ * dropped:
+ * Of t-IX's utils, only ls, cat, cp, rm, wc, grep, head and sort are
+ * here, and with no option: not mv, tail, tee, xd, cmp, seq, echo, date,
+ * test, du, find and the others, nor ls -l (a file has only its name and
+ * its bytes), nor utils' fold over a tree of directories, which Files
+ * does not have. grep's patterns are substrings, not regular
+ * expressions.
  *)
 
 (* The files, in the order of the directory. *)

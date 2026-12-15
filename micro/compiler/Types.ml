@@ -16,6 +16,14 @@
  *
  * The errors are Lexer.Error's, at the line of the toplevel
  * definition.
+ *
+ * dropped:
+ * Against tiny-ml's checker (TinyML's Types): the check that a match
+ * covers every case and uses each (Maranget's usefulness), which
+ * tiny-ml still does for u-IX's sources on the host; a local let
+ * generalized (Remy's levels); a toplevel's type inferred, where here it
+ * is written; and the compiled interfaces (.tmi), the loader keeping the
+ * tables in memory instead (Load).
  *)
 
 (*****************************************************************************)

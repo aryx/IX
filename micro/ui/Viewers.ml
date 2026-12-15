@@ -19,6 +19,14 @@
  * There is one screen, so the viewers are this module's state. The
  * current viewer is the one a command was run from, which the
  * commands act on (Edit.store env stores its text).
+ *
+ * dropped:
+ * Against t-IX's windows (TinyWindows): windows that overlap, swept,
+ * moved and resized with the mouse, a viewer here taking its place in a
+ * track; the window system as a program of its own, whose windows'
+ * programs think they have the screen, a viewer here being the one
+ * program's data; a window's image apart, composed back to front; and a
+ * window system run in one of its windows.
  *)
 
 (* An application's viewer: its body drawn, clicked, typed in and given

@@ -8,6 +8,13 @@
  *
  *     Edit.view env "notes"       - : unit = ()
  *     Edit.store env              - : int = 1834
+ *
+ * dropped:
+ * Against t-IX's editors, emacs (TinyEditorScreen) and ed
+ * (TinyEditorLine): Emacs's keys, the kill and the yank, undo, the
+ * search, macros and M-x; and sam's language of commands. A text is
+ * typed in where the caret is, moved in with the arrows and the mouse,
+ * and changed by a command clicked.
  *)
 
 (* view env file: a viewer of the file, empty when there is none; a

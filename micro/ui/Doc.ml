@@ -17,6 +17,13 @@
  * An element is written as the phrase that made it, {{Calc.element ()}},
  * not Markdown's; read() runs it again through the toplevel (Command),
  * and keeps it as text when it fails.
+ *
+ * dropped:
+ * Against t-IX's office (TinyOffice) and troff (TinyTroff): the boxes
+ * placed on a page, an element here being in a line of the text; the
+ * sheet and the drawing; the pages and \newpage; the office's undo, and
+ * its marks beyond Markdown's (\u{}, \large{}); and troff's PDF and
+ * HTML, a page here being read in its viewer, never printed.
  *)
 
 (* Whether the file is a document: its name ends in .md. *)

@@ -11,6 +11,12 @@
  * (Viewers.open_app), given what draws it and what it does with a
  * click or a key: the whole interface between u-IX and an
  * application.
+ *
+ * dropped:
+ * Against t-IX's calc (TinyAppCalculator): its check of overflow, so a
+ * number past 30 bits wraps around, where calc shows "error" past nine
+ * digits; and q to quit, a viewer being closed from its menu. What calc
+ * leaves out (a sign key, a memory, priorities) is left out here too.
  *)
 
 type t = {

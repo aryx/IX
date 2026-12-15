@@ -11,6 +11,12 @@
  * 30 bits (the ZX81's, x' = (75 x + 74) mod 65537), so that a game is
  * the same on micro-machine and under OCaml, and a recorded one the
  * same at each run (micro/tests/screen/apps/).
+ *
+ * dropped:
+ * It takes the place of t-IX's tetris (TinyAppTetris), and leaves out
+ * the pieces and their rotations, the next piece shown, the levels that
+ * go faster, and the sounds and the music: u-IX's machine has no sound
+ * device.
  *)
 
 let cols : int = 32

@@ -6,13 +6,21 @@
  * A snapshot keeps the bytes of the files changed since the one before
  * it, and only the names of the others, as Plan 9's dump keeps a day's
  * blocks once (Quinlan's Venti, without the hashes): what does not
- * change costs nothing more. No branches, no merge, no diff of lines:
- * t-IX's tiny-git in a page, for one person's disk.
+ * change costs nothing more: t-IX's vcs in a page, for one person's
+ * disk.
  *
  *     vcs/n:  the message '\n'
  *             then for each file:  its name '\n'
  *                                  "=" '\n'  (the bytes of vcs/n-1)
  *                               or its length '\n' its bytes
+ *
+ * dropped:
+ * Against t-IX's vcs (TinyVCS): the hashes that name its objects, so a
+ * file unchanged is found by comparing its bytes with the snapshot
+ * before's; the trees, the branches and the merges, the history being a
+ * line of snapshots; diff (changed names the files, not their lines);
+ * the log of operations and undo; remotes; and .tvcsignore, vcs/'s own
+ * files being the only ones left out.
  *)
 
 let is_vcs (f : string) : bool =

@@ -14,6 +14,14 @@
  * The machine knows words, not ML: no ints, blocks, closures,
  * exceptions or allocation, which micro-ml's code makes of loads,
  * stores and jumps (micro/docs/plans/done/plan_classic_machine.md).
+ *
+ * dropped:
+ * Against t-IX's machine (TinyMachine, its CPU ARM-like): the
+ * registers; the two modes, the traps and eret; the timer and its
+ * interrupts, so a loop that never ends hangs u-IX; base and bound and
+ * the pages; the cores; the network and the sound; and the front ends
+ * in a browser and on a socket, u-IX's window being tiny-machine's
+ * (Display).
  *)
 
 (* What the user does, as the host gives it: a key's byte, the mouse

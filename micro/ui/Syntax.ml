@@ -9,6 +9,10 @@
  * constructor), ' ' the rest. Not OCaml's lexer: a quote is a
  * character's only when it closes two or three characters on (so 'a
  * is a type variable), and a string's escapes are \ and the next.
+ *
+ * dropped:
+ * Against t-IX's emacs' colours (TinyEditorScreen's faces): C, and the
+ * cache that keeps a line's colours while the line is the same string.
  *)
 
 let keywords : string list =

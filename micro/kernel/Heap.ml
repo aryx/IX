@@ -58,6 +58,13 @@
  * refs: a ref is a block of the heap, which a collection moves while
  * the collector writes it. They are words at the start of the code
  * area, read and written by Mem.
+ *
+ * dropped:
+ * Against tiny-ml's collector (runtime/ml/ml.c, Cheney's too, in C): a
+ * heap that grows, ml.c doubling it when a collection leaves less than
+ * half free, where the halves here are fixed at the boot; and the area
+ * of big strings, marked and swept rather than copied, so a big string
+ * here is copied at every collection.
  *)
 
 (* The tag from which a block holds no values. *)

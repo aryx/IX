@@ -23,6 +23,14 @@
  * - a match keeps the value in a slot and tries the cases in order,
  *   each pattern tests then loads its names; none: Match_failure;
  * - a primitive (an external) is its instructions, inline.
+ *
+ * dropped:
+ * Against tiny-ml's back end (TinyML's Compile, Machine, Opti and
+ * Link): the registers, which hold the top of tiny-ml's stack, and the
+ * shadow stack of values beside the machine's; Opti's other
+ * optimizations, such as erase, a capability here being passed as the
+ * int 0; and separate compilation, a unit and its .tmi then tiny-lk's
+ * link.
  *)
 
 (*****************************************************************************)

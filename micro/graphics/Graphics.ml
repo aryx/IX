@@ -19,6 +19,15 @@
  *
  * A pixel is a byte, red, green and blue in 3, 3 and 2 bits, as the
  * machine's screen's (Screen).
+ *
+ * dropped:
+ * Against t-IX's graphics (KGraphics in tiny-kernel, TinyLibDraw a
+ * program's side): the images other than the one bitmap, named by
+ * numbers, and the messages by which a program draws on them; draw's
+ * source and mask, a paint being a colour or Invert, so nothing is drawn
+ * from another image but the bitmap's own rows moved (move); a
+ * character mixed by its mask's levels, a font being bits here; Plan
+ * 9's table of colours; and the loops over a row in assembly.
  *)
 
 type bitmap = { width : int; height : int; pixels : bytes }

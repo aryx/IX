@@ -18,6 +18,15 @@
  * and a loaded one) see the same files. A file rewritten bigger moves,
  * and the holes it leaves are filled by the next files that fit; a
  * disk full of holes would want them moved together, not done.
+ *
+ * dropped:
+ * Against t-IX's file system (KFS, in tiny-kernel): the inodes and
+ * their direct and indirect blocks, a file here being one run of
+ * sectors; directories, links and dates; writing nothing in place, so a
+ * machine stopped in the middle of a write can leave the directory and
+ * the bytes apart, where KFS commits by one block; the collector of
+ * free blocks, first fit finding them here; and the snapshots of
+ * /dump, which Vcs keeps instead, as files.
  *)
 
 exception Disk_full

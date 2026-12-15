@@ -24,6 +24,14 @@
  * 9's /proc is of its processes: /bin, Utils', the commands, and
  * /mod/M, the module M's, each with its type.
  * micro/docs/plans/plan_micro_ix.md, "The shell", says why.
+ *
+ * dropped:
+ * Against t-IX's rc (TinyShell), the whole language: variables and
+ * their lists, quotes (a word is what spaces separate), globbing,
+ * redirections, if, for, while, && and ||, functions, `{} and $status.
+ * A phrase of u-ML does what they did. And the processes: a stage of a
+ * pipe is a function applied, run whole before the next, not a program
+ * beside the others; there is no &, and no script but a u-ML file.
  *)
 
 (* The console's and the viewer's prompt. *)

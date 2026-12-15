@@ -9,6 +9,11 @@
  * library of combinators would read worse than these functions
  * (notes/notes_language_choice.md). The sugar the parser removes is
  * listed in Tree. Errors raise Lexer.Error.
+ *
+ * dropped:
+ * Of tiny-ml's language (TinyML's Parser): interfaces, an .mli beside
+ * the .ml (a name ending in _ is its module's own instead, language.md);
+ * open and module aliases; function, as and downto; array literals.
  *)
 type state = { toks : Lexer.t array; mutable p : int; pfile : string }
 

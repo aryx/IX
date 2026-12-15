@@ -15,6 +15,13 @@
  * runs it: a loaded List is not the image's List, and the image's
  * modules are not seen by the loaded ones. The image is the kernel and
  * micro-ml; the system is what it loads.
+ *
+ * dropped:
+ * Against t-IX's way from a source to a running program (tiny-ml -c,
+ * tiny-as, tiny-lk, tiny-ar, tiny-build, then the kernel's exec): the
+ * object files and their relocations, the archives, the executable and
+ * its file, the build file, and a process to run it in. A module loaded
+ * runs in the one address space, and is never unloaded.
  *)
 
 type t = { types : Types.state; code : Compile.state }

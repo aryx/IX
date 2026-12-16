@@ -204,10 +204,11 @@ async def session(port, debug):
         await p.wait("the page read", f"{body} > 3000")
         before = await p.js(f"[{menu}, {body}]")
         await p.click(LINK_X, LINK_Y, 2)
-        await p.wait("the link followed", f"{menu} != {before[0]}")
+        await p.wait("the link followed", f"{menu} != {before[0]} && {body} > 3000 && {body} != {before[1]}")
+        t = time.time()
         await p.click(BACK_X, 12, 2)
         await p.wait("back", f"{menu} == {before[0]} && {body} == {before[1]}")
-        print("ok a link followed by a click on [2], in its viewer, then Web.back")
+        print(f"ok a link followed by a click on [2], in its viewer, then Web.back ({time.time() - t:.1f} s: the page kept)")
         if not offline:
             t = time.time()
             assert await p.js(titled(388)) == 0, "a second viewer at the screen's left already"

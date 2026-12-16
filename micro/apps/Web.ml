@@ -24,6 +24,9 @@ type page = {
   view : Viewers.viewer;
   mutable shown : string list;
   mutable loads : int;  (* a load's thread writes only if it is the last *)
+  (* the last pages read, as documents: Web.back, or a link to a page
+   * seen, shows one at once, without fetching and reading it again *)
+  mutable read : (string * Texts.t) list;
 }
 
 let pages_ : page list ref = ref []
@@ -42,7 +45,8 @@ let current_ () : page option =
  * the page comes, and the command returns at once. The viewer says
  * what is being done, the page then replacing its text: a page that
  * came seconds after the command, in a viewer opened then, was a
- * surprise. *)
+ * surprise. A page the viewer read before is shown at once, from
+ * p.read. *)
 let load_ (n : Cap.net) (p : page) (url : string) : unit =
   let name = Http.show (Http.parse url) in
   let v = p.view in
@@ -65,14 +69,20 @@ let load_ (n : Cap.net) (p : page) (url : string) : unit =
     show t;
     ignore (Thread.wait (fun (_ : int) -> false) 100)
   in
-  show (Texts.create ("fetching " ^ name ^ " ..."));
-  Thread.spawn (fun () ->
-      try
-        let body, u = Http.page n url in
-        say (Texts.create ("reading " ^ name ^ ": "
-                           ^ string_of_int (String.length body / 1024) ^ " KB ..."));
-        show (Doc.read (Html.markdown u body))
-      with Failure m -> show (Texts.create m))
+  match List.assoc_opt url p.read with
+  | Some d -> show d
+  | None ->
+      show (Texts.create ("fetching " ^ name ^ " ..."));
+      Thread.spawn (fun () ->
+          try
+            let body, u = Http.page n url in
+            say (Texts.create ("reading " ^ name ^ ": "
+                               ^ string_of_int (String.length body / 1024) ^ " KB ..."));
+            let d = Doc.read (Html.markdown u body) in
+            (* eight kept, a wp page's document being some 100 KB *)
+            p.read <- List.filteri (fun i (_ : string * Texts.t) -> i < 8) ((url, d) :: p.read);
+            show d
+          with Failure m -> show (Texts.create m))
 
 (* The page at a URL: in the viewer of pages the command was run from
  * (a link clicked, Html), as a browser follows a link, Web.back going
@@ -84,7 +94,7 @@ let www (n : Cap.net) (url : string) : unit =
       load_ n p url
   | None ->
       let v = Viewers.open_text (Http.show (Http.parse url)) (Texts.create "") 0 in
-      let p = { view = v; shown = [ url ]; loads = 0 } in
+      let p = { view = v; shown = [ url ]; loads = 0; read = [] } in
       pages_ := p :: !pages_;
       load_ n p url
 

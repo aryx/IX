@@ -1087,6 +1087,17 @@ let rec raises (e : Tree.expr) : bool =
   | Tree.Annot (e, _) -> raises e
   | _ -> false
 
+(* A body's nodes for inline(): a check that raises, if c then raise ...
+ * else e, counts as e alone, so that String.get, Bytes.set and
+ * Array.get are inlined. opti: Web.wp "OCaml" 2.9% fewer instructions,
+ * speed.sh's session 1.2%; the boot image 1.4% bigger, the boot 0.7%
+ * slower. The call was not most of String.get's cost: its check is. *)
+let cost (e : Tree.expr) : int =
+  match e with
+  | Tree.If (_, a, b) when raises a -> nodes b
+  | Tree.If (_, a, b) when raises b -> nodes a
+  | _ -> nodes e
+
 let item (st : state) (it : Tree.item) : unit =
   let env = nowhere () in
   (* A name defined again: a body inlined from then on would call the
@@ -1126,7 +1137,7 @@ let item (st : state) (it : Tree.item) : unit =
       List.iter
         (fun (x, f) ->
           let xs, body = params f in
-          if fresh && not r && nodes body <= 8 && not (raises body) then
+          if fresh && not r && cost body <= 8 && not (raises body) then
             Hashtbl.replace st.inlines (st.modname ^ "." ^ x) (xs, body))
         bs
   | Tree.Ilet (_, bs, _) ->

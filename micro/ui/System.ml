@@ -50,27 +50,61 @@ let anchor_ : int ref = ref 0
 (* The element clicked last, in the focus's frame: it takes the keys. *)
 let keyed_ : Texts.element option ref = ref None
 
-(* The phrase at: the selection around it; the code around it, when it
- * is code in a document, so that a line of prose runs only its code;
- * else what is between the separators. *)
+(* The reference at, [3], as a footnote's: the rest of the line that
+ * starts with it, "[3] ", if the text has one. A web page's links are
+ * such footnotes (Html), whose lines give the phrase that follows each.
+ * Markdown's references, [3]: url, are the same idea. *)
+let reference (t : Texts.t) (at : int) : string option =
+  let n = Texts.length t in
+  let digit (i : int) : bool =
+    i >= 0 && i < n && Texts.get t i >= '0' && Texts.get t i <= '9' in
+  let rec back (i : int) : int = if digit (i - 1) then back (i - 1) else i in
+  let rec forth (i : int) : int = if digit i then forth (i + 1) else i in
+  let a = back (if at < n && Texts.get t at = '[' then at + 1 else at) in
+  let z = forth a in
+  if z > a && a > 0 && Texts.get t (a - 1) = '[' && z < n && Texts.get t z = ']'
+  then begin
+    let s = Texts.sub t 0 n in
+    let mark = String.sub s (a - 1) (z - a + 2) ^ " " in
+    let m = String.length mark in
+    let rec starts (i : int) (k : int) : bool =
+      k = m || (i + k < n && s.[i + k] = mark.[k] && starts i (k + 1)) in
+    let line_end (i : int) : int =
+      try String.index_from s i '\n' with Not_found -> n in
+    (* the lines from the one at i, until one starts with mark *)
+    let rec find (i : int) : string option =
+      if i >= n then None
+      else if starts i 0 then Some (String.sub s (i + m) (line_end i - i - m))
+      else find (line_end i + 1)
+    in
+    find 0
+  end
+  else None
+
+(* The phrase at: the selection around it; the phrase of a reference,
+ * [3]; the code around it, when it is code in a document, so that a
+ * line of prose runs only its code; else what is between the
+ * separators. *)
 let phrase (f : Frames.t) (at : int) : string =
   let a, z = f.sel in
   if a < z && at >= a && at < z then Texts.sub f.text a z
-  else begin
-    let t = f.text in
-    let code = at < Texts.length t && Texts.look t at = Texts.Code in
-    let stop (i : int) : bool =
-      Texts.get t i = '\n' || (code && Texts.look t i <> Texts.Code)
-      || ((not code) && Texts.get t i = '|')
-    in
-    let rec back (i : int) : int =
-      if i > 0 && not (stop (i - 1)) then back (i - 1) else i
-    in
-    let rec forth (i : int) : int =
-      if i < Texts.length t && not (stop i) then forth (i + 1) else i
-    in
-    Texts.sub t (back at) (forth at)
-  end
+  else
+    match reference f.text at with
+    | Some p -> p
+    | None ->
+        let t = f.text in
+        let code = at < Texts.length t && Texts.look t at = Texts.Code in
+        let stop (i : int) : bool =
+          Texts.get t i = '\n' || (code && Texts.look t i <> Texts.Code)
+          || ((not code) && Texts.get t i = '|')
+        in
+        let rec back (i : int) : int =
+          if i > 0 && not (stop (i - 1)) then back (i - 1) else i
+        in
+        let rec forth (i : int) : int =
+          if i < Texts.length t && not (stop i) then forth (i + 1) else i
+        in
+        Texts.sub t (back at) (forth at)
 
 let log_viewer_ : Viewers.viewer option ref = ref None
 let open_tool () : unit = ignore (Viewers.open_text "Tool" tool 1)

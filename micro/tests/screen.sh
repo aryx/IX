@@ -11,7 +11,7 @@
 # last module draws, given the events. RECORD=1 records md5, and
 # screen.png then shows the screen; KEEP=dir keeps it in dir/x.ppm.
 # The network's pages are tests/net/www's (micro-machine -net): web
-# opens one and follows its link.
+# opens one, follows its link in its viewer, then goes back (Web.back).
 #   micro/tests/screen.sh [scenario...]
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 ML=${ML:-$ROOT/_build/default/micro/compiler/MicroML.exe}

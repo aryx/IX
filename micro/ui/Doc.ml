@@ -106,7 +106,7 @@ let read (s : string) : Texts.t =
       line_start := true;
       i := !i + 1
     end
-    else if at r !i "{{" && closed r !i "}}" then begin
+    else if c = '{' && at r !i "{{" && closed r !i "}}" then begin
       let e = ref (!i + 2) in
       while not (at r !e "}}") do e := !e + 1 done;
       r.elements <- (Buffer.length r.out, String.sub s (!i + 2) (!e - !i - 2))
@@ -115,7 +115,9 @@ let read (s : string) : Texts.t =
       i := !e + 2
     end
     else begin
-      let k = toggle r !i in
+      (* opti: the marks tested only where one can start, not at each
+       * character, which was a sixth of wp OCaml's instructions *)
+      let k = if c = '*' || c = '`' then toggle r !i else 0 in
       if k = 0 then begin Buffer.add_char r.out c; i := !i + 1 end
       else i := !i + k
     end

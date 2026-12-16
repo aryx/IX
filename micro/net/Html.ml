@@ -13,8 +13,9 @@
  *
  * A link is shown as Oberon shows one: its text and a number, and the
  * page's end lists the numbers with the phrase that opens each link,
- * code that a click runs. So following a link needs nothing of the
- * viewers.
+ * code that a click runs; a click on the number in the text runs it
+ * too, as a footnote's (System's reference). So following a link needs
+ * nothing of the viewers.
  *
  * A paragraph is one line, which the frame breaks between its words.
  * The spaces are collapsed but in pre; script, style, head and sup
@@ -42,6 +43,7 @@ type page = {
   mutable href : string;  (* the link open, or "" *)
   mutable since : int;  (* out's length at the link's start *)
   mutable links : string list;  (* the last first *)
+  mutable nlinks : int;  (* links' length *)
 }
 
 let add (p : page) (s : string) : unit =
@@ -76,14 +78,20 @@ let newline (p : page) (blank : bool) : unit =
 
 (* From i, where c is next in s, or s's length; with quotes, c is
  * looked for out of them only (a > in an attribute's value). *)
+let rec scan (s : string) (i : int) (c : char) (quotes : bool) (q : char) : int =
+  if i >= String.length s then i
+  else
+    let d = s.[i] in
+    if d = c && q = ' ' then i
+    else if quotes && (d = '"' || d = '\'') then
+      scan s (i + 1) c quotes (if q = ' ' then d else if q = d then ' ' else q)
+    else scan s (i + 1) c quotes q
+
+(* opti: a tail call a character, where a loop's two refs were read and
+ * written: the tags' scan, most of a page's bytes, a fifth faster.
+ * old: a while over refs i and q *)
 let upto (s : string) (i : int) (c : char) (quotes : bool) : int =
-  let i = ref i and q = ref ' ' in
-  while !i < String.length s && (String.get s !i <> c || !q <> ' ') do
-    let d = String.get s !i in
-    if quotes && (d = '"' || d = '\'') then q := (if !q = ' ' then d else if !q = d then ' ' else !q);
-    incr i
-  done;
-  !i
+  scan s i c quotes ' '
 
 let entity (e : string) : string =
   match e with
@@ -97,6 +105,42 @@ let entity (e : string) : string =
       let n = try int_of_string (Http.drop 1 e) with Failure _ -> 0 in
       if n > 31 && n < 127 then String.make 1 (Char.chr n) else "?"
 
+(* What a tag does, by its name. *)
+type kind =
+  | Skip  (* left out until its end *)
+  | Heading
+  | Block  (* on lines of its own, after an empty one *)
+  | Line  (* on a line of its own *)
+  | Item
+  | Pre
+  | Cell
+  | Look of string  (* its mark *)
+  | Anchor
+
+(* opti: a table, where each tag's name was compared with up to 35
+ * names (a <span>, Wikipedia's commonest, with all of them) *)
+let kinds : (string, kind) Hashtbl.t =
+  let t = Hashtbl.create 64 in
+  let add (k : kind) (l : string list) : unit =
+    List.iter (fun (n : string) -> Hashtbl.replace t n k) l in
+  add Skip [ "script"; "style"; "head"; "sup" ];
+  add Heading [ "h1"; "h2"; "h3"; "h4"; "h5"; "h6" ];
+  add Block [ "p"; "table"; "ul"; "ol"; "blockquote"; "dl" ];
+  add Line [ "div"; "br"; "tr"; "dt"; "dd"; "section"; "figcaption" ];
+  add Item [ "li" ];
+  add Pre [ "pre" ];
+  add Cell [ "td"; "th" ];
+  add (Look "**") [ "b"; "strong" ];
+  add (Look "*") [ "i"; "em" ];
+  add (Look "`") [ "code"; "tt"; "kbd" ];
+  add Anchor [ "a" ];
+  t
+
+(* m's characters are s's from i *)
+let rec at (s : string) (i : int) (m : string) (k : int) : bool =
+  k = String.length m
+  || (i + k < String.length s && s.[i + k] = m.[k] && at s i m (k + 1))
+
 (* A tag: its text between < and >. *)
 let tag (p : page) (t : string) : unit =
   let closing = t <> "" && String.get t 0 = '/' in
@@ -105,38 +149,37 @@ let tag (p : page) (t : string) : unit =
   while !e < String.length t && String.get t !e <> ' ' && String.get t !e <> '/'
         && String.get t !e <> '\n' do incr e done;
   let name = String.sub t 0 !e in
-  let is (l : string list) : bool = List.mem name l in
   let look (m : string) : unit = mark p (if closing then "" else m) in
   if p.skip <> "" then (if closing && name = p.skip then p.skip <- "")
-  else if is [ "script"; "style"; "head"; "sup" ] then
-    (if not closing then p.skip <- name)
-  else if is [ "h1"; "h2"; "h3"; "h4"; "h5"; "h6" ] then begin
-    newline p true;
-    if not closing then begin add p "# "; p.heading <- true end
-  end
-  else if is [ "p"; "table"; "ul"; "ol"; "blockquote"; "dl" ] then newline p true
-  else if is [ "div"; "br"; "tr"; "dt"; "dd"; "section"; "figcaption" ] then
-    newline p false
-  else if name = "li" then begin newline p false; if not closing then put p "- " end
-  else if name = "pre" then begin newline p true; p.pre <- not closing end
-  else if is [ "td"; "th" ] then p.space <- true
-  else if is [ "b"; "strong" ] then look "**"
-  else if is [ "i"; "em" ] then look "*"
-  else if is [ "code"; "tt"; "kbd" ] then look "`"
-  else if name = "a" && closing && p.href <> "" && Buffer.length p.out = p.since then
-    p.href <- ""  (* a picture's *)
-  else if name = "a" && closing && p.href <> "" then begin
-    p.links <- Http.show (Http.resolve p.base p.href) :: p.links;
-    p.href <- "";
-    put p ("[" ^ string_of_int (List.length p.links) ^ "]")
-  end
-  else if name = "a" then begin
-    let h = ref 0 in
-    while !h + 6 < String.length t && String.sub t !h 6 <> "href=\"" do incr h done;
-    let v = if !h + 6 < String.length t then Http.drop (!h + 6) t else "#" in
-    if String.get v 0 <> '#' then p.href <- String.sub v 0 (upto v 0 '"' false);
-    p.since <- Buffer.length p.out
-  end
+  else
+    match Hashtbl.find_opt kinds name with
+    | None -> ()
+    | Some Skip -> if not closing then p.skip <- name
+    | Some Heading ->
+        newline p true;
+        if not closing then begin add p "# "; p.heading <- true end
+    | Some Block -> newline p true
+    | Some Line -> newline p false
+    | Some Item -> newline p false; if not closing then put p "- "
+    | Some Pre -> newline p true; p.pre <- not closing
+    | Some Cell -> p.space <- true
+    | Some (Look m) -> look m
+    | Some Anchor ->
+        if closing && p.href <> "" && Buffer.length p.out = p.since then
+          p.href <- ""  (* a picture's *)
+        else if closing && p.href <> "" then begin
+          p.links <- Http.show (Http.resolve p.base p.href) :: p.links;
+          p.nlinks <- p.nlinks + 1;
+          p.href <- "";
+          put p ("[" ^ string_of_int p.nlinks ^ "]")
+        end
+        else if not closing then begin
+          let h = ref 0 in
+          while !h + 6 < String.length t && not (at t !h "href=\"" 0) do incr h done;
+          let v = if !h + 6 < String.length t then Http.drop (!h + 6) t else "#" in
+          if String.get v 0 <> '#' then p.href <- String.sub v 0 (upto v 0 '"' false);
+          p.since <- Buffer.length p.out
+        end
 
 (* The character c of a text. *)
 let text (p : page) (c : char) : unit =
@@ -144,7 +187,15 @@ let text (p : page) (c : char) : unit =
   else if p.pre && c = '\n' then begin mark p ""; add p "\n" end
   else if (c = ' ' || c = '\n' || c = '\t' || c = '\r') && not p.pre then
     p.space <- true
-  else put p (String.make 1 (if c = '`' then '\'' else c))
+  else begin
+    (* opti: put's work for one character, without a string made for it *)
+    if p.space && p.last <> '\n' && p.last <> ' ' then add p " ";
+    p.space <- false;
+    let c = if c = '`' then '\'' else c in
+    Buffer.add_char p.out c;
+    p.prev <- p.last;
+    p.last <- c
+  end
 
 (* The UTF-8 letter at i of s, as ASCII: what it is, its length. *)
 let utf8 (s : string) (i : int) : string * int =
@@ -164,7 +215,7 @@ let markdown (base : Http.url) (s : string) : string =
   let p =
     { base; out = Buffer.create (String.length s / 2); last = '\n'; prev = '\n'; look = "";
       space = false; skip = ""; heading = false; pre = false; href = ""; since = 0;
-      links = [] } in
+      links = []; nlinks = 0 } in
   let n = String.length s and i = ref 0 in
   while !i < n do
     let c = String.get s !i in

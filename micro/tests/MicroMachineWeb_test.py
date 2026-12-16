@@ -17,7 +17,8 @@
 #   the page: Utils.ping "10.0.0.1" and "10.0.0.9" (alive, no answer),
 #   Utils.get "example.com/hello.txt" (www/'s kept copy, over u-IX's
 #   TCP), Web.www "example.com" (a page in a new viewer: the screen
-#   changes), and, unless -offline, Web.wp "OCaml" (its viewer at once,
+#   changes; its link [2] clicked, read in the same viewer, then its
+#   menu's Web.back), and, unless -offline, Web.wp "OCaml" (its viewer at once,
 #   saying it fetches, then reads, then Wikipedia's article in it,
 #   fetched by the browser);
 # - a file written, there again when the page is loaded again (the
@@ -78,6 +79,11 @@ def inked(y, h):
 # is typed, on a line of its own, and run.
 TOOL_X = 700
 ONE_PLUS_TWO = 68
+# www example.com's viewer, at the top left: its [2] at the end of its
+# third line's "OCaml's page[2]"; Web.back in its menu once the menu
+# names http://example.com/OCaml (8 pixels a character)
+LINK_X, LINK_Y = 4 + 8 * len("Served by micro-machine -net, from a file[1] & OCaml's page[") + 4, 68
+BACK_X = 4 + 8 * len("http://example.com/OCaml | ") + 16
 BELOW = 350
 
 def free_port():
@@ -191,6 +197,17 @@ async def session(port, debug):
         await p.run('Web.www "example.com"')
         await p.wait("www's viewer, at the top left", f"{titled(4)} > 3000")
         print("ok www example.com: www/index.html in a new viewer")
+        # a link followed in the same viewer by a middle click on its
+        # number, [2] (OCaml's kept page), its menu then naming it; then
+        # its menu's Web.back, the page before again
+        menu, body = inked(4, 12), inked(28, 250)
+        await p.wait("the page read", f"{body} > 3000")
+        before = await p.js(f"[{menu}, {body}]")
+        await p.click(LINK_X, LINK_Y, 2)
+        await p.wait("the link followed", f"{menu} != {before[0]}")
+        await p.click(BACK_X, 12, 2)
+        await p.wait("back", f"{menu} == {before[0]} && {body} == {before[1]}")
+        print("ok a link followed by a click on [2], in its viewer, then Web.back")
         if not offline:
             t = time.time()
             assert await p.js(titled(388)) == 0, "a second viewer at the screen's left already"

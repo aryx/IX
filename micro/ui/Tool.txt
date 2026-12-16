@@ -7,3 +7,5 @@ Calc.view
 Snake.view
 Edit.view "micro/ui/Help.md"
 Shell.view
+Web.wp "OCaml"
+Web.www "example.com"

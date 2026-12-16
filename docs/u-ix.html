@@ -76,6 +76,7 @@ go there.
 <li><code>Edit.view "micro/ui/Help.md"</code> &mdash; the help: a page of text with looks, its phrases to click, and a page for each layer of u-IX.</li>
 <li><code>Shell.view</code> &mdash; a shell of Unix's form, each line translated to a phrase: <code>ls</code>, <code>cat micro/ui/Tool.txt | head 5</code>, <code>ls /bin</code>.</li>
 <li><code>Edit.view "notes"</code> &mdash; a new text: type in it, then <code>Edit.store</code> in its title bar writes it to the disk.</li>
+<li><code>Web.wp "OCaml"</code> &mdash; Wikipedia's article on OCaml, read as a document in a new viewer. A middle click on a link's number, <code>[3]</code>, reads its page in the same viewer; <code>Web.back</code> in the viewer's title bar goes back. <code>Web.www "example.com"</code> is a small page of its own.</li>
 </ul>
 <p>
 And the network, typed in the shell's viewer (<code>Shell.view</code>), then Return:
@@ -84,7 +85,7 @@ And the network, typed in the shell's viewer (<code>Shell.view</code>), then Ret
 <li><code>ping 10.0.0.1</code> &mdash; "10.0.0.1 is alive"; <code>ping 10.0.0.9</code>, nobody there, says so after its wait.</li>
 <li><code>get example.com/hello.txt</code> &mdash; a text, over u-IX's own TCP.</li>
 <li><code>www example.com</code> &mdash; a web page read as a document, in a new viewer: its links listed at its end, each a phrase to click.</li>
-<li><code>wp OCaml</code>, or another word &mdash; Wikipedia's article on it. Be patient: its 260 KB take u-IX some twenty seconds here, to receive and to make a document of.</li>
+<li><code>wp OCaml</code>, or another word &mdash; Wikipedia's article on it. Its 260 KB take u-IX some ten seconds here, to receive and to make a document of; the viewer says what it is doing meanwhile.</li>
 </ul>
 <p>
 What is honest to say: in a page, the other end of the machine's wire

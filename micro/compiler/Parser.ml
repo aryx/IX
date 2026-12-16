@@ -42,12 +42,17 @@ let accept (st : state) (k : string) : bool =
 let expect (st : state) (k : string) : unit =
   if not (accept st k) then error st (k ^ " expected")
 
-let lid (st : state) : string =
-  match peek st with
-  | Lexer.Lid s ->
-      advance st;
-      s
-  | _ -> error st "a name expected"
+(* take st f what: the value f finds in the token, which is passed;
+ * else what expected. *)
+let take (st : state) (f : Lexer.token -> 'a option) (what : string) : 'a =
+  match f (peek st) with
+  | Some x -> advance st; x
+  | None -> error st (what ^ " expected")
+
+let lid_of (t : Lexer.token) : string option =
+  match t with Lexer.Lid s -> Some s | _ -> None
+
+let lid (st : state) : string = take st lid_of "a name"
 
 (* The name of a definition: not another module's, M.x. *)
 let own_lid (st : state) : string =
@@ -115,12 +120,7 @@ and tsuffix (st : state) (t : Tree.ty) : Tree.ty =
   | Lexer.Lid _ -> tsuffix st (Tree.Tycon (tname st, [ t ]))
   | _ -> t
 
-and tname (st : state) : string =
-  match peek st with
-  | Lexer.Lid s ->
-      advance st;
-      s
-  | _ -> error st "a type expected"
+and tname (st : state) : string = take st lid_of "a type"
 
 (*****************************************************************************)
 (* Patterns *)
@@ -506,11 +506,8 @@ let constructor (st : state) : string * Tree.ty list =
   | _ -> error st "a constructor expected"
 
 let tvar (st : state) : string =
-  match peek st with
-  | Lexer.Tvar v ->
-      advance st;
-      v
-  | _ -> error st "a type variable expected"
+  take st (fun (t : Lexer.token) -> match t with Lexer.Tvar v -> Some v | _ -> None)
+    "a type variable"
 
 let tydef (st : state) : Tree.tydef =
   let params =

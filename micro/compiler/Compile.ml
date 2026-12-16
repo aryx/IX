@@ -118,18 +118,19 @@ let error (st : state) (msg : string) : 'a = raise (Error (st.file, msg))
 
 (* The instructions that take their second operand from the stack, or
  * have it, when it is not 0 (machine.md). *)
-let binary : Opcode.t list =
-  [ Opcode.Add; Opcode.Sub; Opcode.Mul; Opcode.Div; Opcode.Mod; Opcode.And;
-    Opcode.Or; Opcode.Xor; Opcode.Lsl; Opcode.Lsr; Opcode.Asr; Opcode.Eq;
-    Opcode.Ne; Opcode.Lt; Opcode.Le; Opcode.Gt; Opcode.Ge; Opcode.Call ]
-let binary_ : (Opcode.t, unit) Hashtbl.t = Hashtbl.create 32
-let () = List.iter (fun (op : Opcode.t) -> Hashtbl.replace binary_ op ()) binary
+let binary (op : Opcode.t) : bool =
+  match op with
+  | Opcode.Add | Opcode.Sub | Opcode.Mul | Opcode.Div | Opcode.Mod | Opcode.And
+  | Opcode.Or | Opcode.Xor | Opcode.Lsl | Opcode.Lsr | Opcode.Asr | Opcode.Eq
+  | Opcode.Ne | Opcode.Lt | Opcode.Le | Opcode.Gt | Opcode.Ge | Opcode.Call ->
+      true
+  | _ -> false
 
 (* opti: CONST n; ADD is ADD n, and so on: 10% fewer instructions. *)
 let emit (st : state) (op : Opcode.t) (x : int) : unit =
   match st.code with
   | Ins (Opcode.Const, o) :: rest
-    when x = 0 && o <> Num 0 && Hashtbl.mem binary_ op ->
+    when x = 0 && o <> Num 0 && binary op ->
       st.code <- Ins (op, o) :: rest
   | code -> st.code <- Ins (op, Num x) :: code
 
@@ -238,19 +239,17 @@ let string_block (st : state) (s : string) : string =
 (* Names *)
 (*****************************************************************************)
 
-(* A global name, qualified by Types. *)
+(* A global name, qualified by Types.
+ * opti: tables, not lists: a module names hundreds of values, and
+ * Stdlib's, its operators among them, were the last of the list. The
+ * boot runs 22% fewer instructions. *)
 let lookup (st : state) (l : (string, 'a) Hashtbl.t) (name : string)
     (what : string) : 'a =
   try Hashtbl.find l name
   with Not_found -> error st ("unbound " ^ what ^ " " ^ name)
 
-(* opti: a table, not a list: a module names hundreds of values, and
- * Stdlib's, its operators among them, were the last of the list. The
- * boot runs 22% fewer instructions. The constructors and the fields
- * are in tables too, as Types' names. *)
 let global_value (st : state) (name : string) : value =
-  try Hashtbl.find st.values name
-  with Not_found -> error st ("unbound value " ^ name)
+  lookup st st.values name "value"
 
 let constr (st : state) (c : string) : cinfo =
   match c with

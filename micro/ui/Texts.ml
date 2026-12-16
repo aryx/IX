@@ -46,6 +46,13 @@ let code (l : look) : char =
 let create (s : string) : t =
   { s; looks = String.make (String.length s) 'p'; elements = [] }
 
+(* replace t u: t's characters, looks and elements made u's, so that a
+ * frame showing t shows u (a page that came, Web.www) *)
+let replace (t : t) (u : t) : unit =
+  t.s <- u.s;
+  t.looks <- u.looks;
+  t.elements <- u.elements
+
 (* The characters, without the elements'. *)
 let contents (t : t) : string =
   String.concat "" (String.split_on_char '\001' t.s)

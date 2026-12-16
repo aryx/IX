@@ -17,8 +17,9 @@
 #   the page: Utils.ping "10.0.0.1" and "10.0.0.9" (alive, no answer),
 #   Utils.get "example.com/hello.txt" (www/'s kept copy, over u-IX's
 #   TCP), Web.www "example.com" (a page in a new viewer: the screen
-#   changes), and, unless -offline, Web.wp "OCaml" (Wikipedia's
-#   article, fetched by the browser);
+#   changes), and, unless -offline, Web.wp "OCaml" (its viewer at once,
+#   saying it fetches, then reads, then Wikipedia's article in it,
+#   fetched by the browser);
 # - a file written, there again when the page is loaded again (the
 #   disk kept by the browser), gone after ?reset=1;
 # - the status line's speed is printed.
@@ -66,6 +67,10 @@ def titled(y):
     r, g, b = TITLE
     return f"""(c => {{ const d = c.getContext('2d').getImageData(0, {y}, 680, 10).data; let n = 0;
   for (let i = 0; i < d.length; i += 4) if (d[i] == {r} && d[i+1] == {g} && d[i+2] == {b}) n++; return n; }})(document.getElementById('screen'))"""
+# the dark pixels, a text's, in the screen's left from y, h high
+def inked(y, h):
+    return f"""(c => {{ const d = c.getContext('2d').getImageData(0, {y}, 680, {h}).data; let n = 0;
+  for (let i = 0; i < d.length; i += 4) if (d[i] < 64 && d[i+1] < 64 && d[i+2] < 64) n++; return n; }})(document.getElementById('screen'))"""
 
 # The Tool's lines, 16 pixels each from y = 36 (its first, under its
 # title), at the screen's right (x from 683): 1 + 2 its third. A click
@@ -190,8 +195,12 @@ async def session(port, debug):
             t = time.time()
             assert await p.js(titled(388)) == 0, "a second viewer at the screen's left already"
             await p.run('Web.wp "OCaml"')
-            await p.wait("wp's viewer, under www's", f"{titled(388)} > 3000", 120)
-            print(f"ok wp OCaml: Wikipedia's article, fetched by the browser, in a viewer ({time.time() - t:.0f} s)")
+            # the viewer at once, saying it fetches; the article later
+            await p.wait("wp's viewer, under www's", f"{titled(388)} > 3000", 5)
+            opened, saying = time.time() - t, await p.js(inked(410, 350))
+            await p.wait("wp's article in its viewer", f"{inked(410, 350)} > 4 * {saying}", 120)
+            print(f"ok wp OCaml: its viewer at once ({opened:.1f} s), Wikipedia's article, "
+                  f"fetched by the browser, in it ({time.time() - t:.0f} s; ink {saying} -> {await p.js(inked(410, 350))})")
         print("   status:", await p.js(STATUS))
         if png:
             data = await p.js(SCREEN)

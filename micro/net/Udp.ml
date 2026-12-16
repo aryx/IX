@@ -31,29 +31,19 @@
 
 type datagram = { src : string; dst : string; sport : int; dport : int; data : string }
 
-let pseudo (src : string) (dst : string) (n : int) : int =
-  Ip.sum (Ip.udp + n) (src ^ dst) 0 8
-
 (* The packet that carries data from src's port sport to dst's dport. *)
 let make (src : string) (dst : string) (sport : int) (dport : int) (data : string)
     : string =
   let n = 8 + String.length data in
-  let b = Buffer.create n in
-  Ip.add16 b sport;
-  Ip.add16 b dport;
-  Ip.add16 b n;
-  Ip.add16 b 0;
-  Buffer.add_string b data;
-  let d = Buffer.contents b in
-  let c = Ip.checksum (pseudo src dst n) d 0 n in
-  Ip.make src dst Ip.udp (Ip.set16 d 6 (if c = 0 then 0xffff else c))
+  let d = Ip.words [ sport; dport; n; 0 ] data in
+  Ip.make src dst Ip.udp (Ip.seal (Ip.pseudo Ip.udp src dst n) d 6)
 
 (* The datagram in p, None when it is cut or damaged. *)
 let read (p : Ip.packet) : datagram option =
   let d = p.data in
   let n = if String.length d < 8 then 0 else Ip.get16 d 4 in
   if n < 8 || n > String.length d
-     || (Ip.get16 d 6 <> 0 && Ip.sum (pseudo p.src p.dst n) d 0 n <> 0xffff)
+     || (Ip.get16 d 6 <> 0 && Ip.sum (Ip.pseudo Ip.udp p.src p.dst n) d 0 n <> 0xffff)
   then None
   else
     Some { src = p.src; dst = p.dst; sport = Ip.get16 d 0; dport = Ip.get16 d 2;

@@ -157,36 +157,24 @@ let diff32 (n : int * int) (base : int * int) : int =
 (* Segments *)
 (*****************************************************************************)
 
-let pseudo (src : string) (dst : string) (n : int) : int =
-  Ip.sum (Ip.tcp + n) (src ^ dst) 0 8
-
 let window (c : conn) : int = max 0 (capacity - String.length c.inbox)
 
 (* The packet of a segment of c's: its flags, its sequence number
  * (relative) and its data. Every segment but the first SYN acks. *)
 let segment (c : conn) (flags : int) (seq : int) (data : string) : string =
-  let b = Buffer.create (24 + String.length data) in
   let flags = if c.state = Syn_sent then flags else flags lor ack in
   let s = add32 c.iss seq and a = add32 c.irs c.rcv in
-  Ip.add16 b c.mport;
-  Ip.add16 b c.pport;
-  Ip.add16 b (fst s);
-  Ip.add16 b (snd s);
-  Ip.add16 b (fst a);
-  Ip.add16 b (snd a);
-  Ip.add16 b ((if flags land syn <> 0 then 0x6000 else 0x5000) lor flags);
-  Ip.add16 b (window c);
-  Ip.add16 b 0;
-  Ip.add16 b 0;
-  if flags land syn <> 0 then begin
-    Ip.add16 b 0x0204;
-    Ip.add16 b mss
-  end;
-  Buffer.add_string b data;
-  let t = Buffer.contents b in
-  let n = String.length t in
+  (* a SYN says the most it takes, an option of a word more *)
+  let opts = if flags land syn <> 0 then [ 0x0204; mss ] else [] in
+  let t =
+    Ip.words
+      ([ c.mport; c.pport; fst s; snd s; fst a; snd a;
+         (if opts = [] then 0x5000 else 0x6000) lor flags; window c; 0; 0 ]
+       @ opts)
+      data
+  in
   Ip.make c.me c.peer Ip.tcp
-    (Ip.set16 t 16 (Ip.checksum (pseudo c.me c.peer n) t 0 n))
+    (Ip.seal (Ip.pseudo Ip.tcp c.me c.peer (String.length t)) t 16)
 
 let put (c : conn) (flags : int) (seq : int) (data : string) : unit =
   c.out (segment c flags seq data);
@@ -321,7 +309,7 @@ let segment_in (st : stack) (p : Ip.packet) : unit =
   let d = p.data in
   let n = String.length d in
   let off = if n < 20 then 0 else (Char.code (String.get d 12) lsr 4) * 4 in
-  if off >= 20 && off <= n && Ip.sum (pseudo p.src p.dst n) d 0 n = 0xffff then begin
+  if off >= 20 && off <= n && Ip.sum (Ip.pseudo Ip.tcp p.src p.dst n) d 0 n = 0xffff then begin
     let s = { flags = Char.code (String.get d 13) land 0x3f;
               seq = (Ip.get16 d 4, Ip.get16 d 6);
               ackn = (Ip.get16 d 8, Ip.get16 d 10);
@@ -425,4 +413,4 @@ let close (c : conn) : unit =
 let at_end (c : conn) : bool = c.inbox = "" && (c.got_fin || c.failed)
 
 let ping (st : stack) (dst : string) (id : int) (seq : int) : unit =
-  st.send (Ip.ping st.addr dst id seq "u-IX")
+  st.send (Ip.make st.addr dst Ip.icmp (Ip.echo 8 id seq "u-IX"))

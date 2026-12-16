@@ -84,6 +84,25 @@ let set16 (s : string) (i : int) (v : int) : string =
   Bytes.set b (i + 1) (Char.chr (v land 255));
   Bytes.to_string b
 
+(* The bytes of the numbers of 16 bits ws, then data: a header. *)
+let words (ws : int list) (data : string) : string =
+  let b = Buffer.create ((2 * List.length ws) + String.length data) in
+  List.iter (fun (v : int) -> add16 b v) ws;
+  Buffer.add_string b data;
+  Buffer.contents b
+
+(* s with its checksum, its sum from start, written at i. A computed 0
+ * is written 0xffff, the same to the sum, as UDP's must be (its 0 says
+ * there is none). *)
+let seal (start : int) (s : string) (i : int) : string =
+  let c = checksum start s 0 (String.length s) in
+  set16 s i (if c = 0 then 0xffff else c)
+
+(* The sum of the pseudo-header TCP's and UDP's checksums cover: IP's
+ * two addresses, the protocol, the segment's n bytes. *)
+let pseudo (proto : int) (src : string) (dst : string) (n : int) : int =
+  sum (proto + n) (src ^ dst) 0 8
+
 (* "10.0.0.2" to its four bytes; Failure when it is not an address. *)
 let address (text : string) : string =
   let parts = String.split_on_char '.' text in
@@ -106,17 +125,9 @@ let dotted (a : string) : string =
 
 (* The packet that carries data from src to dst. *)
 let make (src : string) (dst : string) (proto : int) (data : string) : string =
-  let b = Buffer.create (20 + String.length data) in
-  add16 b 0x4500;
-  add16 b (20 + String.length data);
-  add16 b 0;
-  add16 b 0x4000;
-  add16 b ((64 lsl 8) lor proto);
-  add16 b 0;
-  Buffer.add_string b src;
-  Buffer.add_string b dst;
-  let h = Buffer.contents b in
-  set16 h 10 (checksum 0 h 0 20) ^ data
+  let n = 20 + String.length data in
+  seal 0 (words [ 0x4500; n; 0; 0x4000; (64 lsl 8) lor proto; 0 ] (src ^ dst)) 10
+  ^ data
 
 (* The packet in s, or None when it is not one of IPv4's, is damaged,
  * cut, or a fragment. *)
@@ -141,18 +152,7 @@ let read (s : string) : packet option =
 
 (* An echo's message: its type (8 or 0), whose (id) and which (seq). *)
 let echo (kind : int) (id : int) (seq : int) (data : string) : string =
-  let b = Buffer.create (8 + String.length data) in
-  add16 b (kind lsl 8);
-  add16 b 0;
-  add16 b id;
-  add16 b seq;
-  Buffer.add_string b data;
-  let m = Buffer.contents b in
-  set16 m 2 (checksum 0 m 0 (String.length m))
-
-let ping (src : string) (dst : string) (id : int) (seq : int) (data : string)
-    : string =
-  make src dst icmp (echo 8 id seq data)
+  seal 0 (words [ kind lsl 8; 0; id; seq ] data) 2
 
 (* The answer to p when it is an echo's request for me: the same
  * message, as a reply, back to its sender. *)

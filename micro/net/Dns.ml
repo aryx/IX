@@ -38,17 +38,11 @@
 
 (* The query for name's address, its ID id; recursion desired. *)
 let query (id : int) (name : string) : string =
-  let b = Buffer.create 64 in
-  List.iter (fun (v : int) -> Ip.add16 b v) [ id; 0x0100; 1; 0; 0; 0 ];
-  List.iter
-    (fun (l : string) ->
-      Buffer.add_char b (Char.chr (String.length l));
-      Buffer.add_string b l)
-    (String.split_on_char '.' name);
-  Buffer.add_char b '\000';
-  Ip.add16 b 1;
-  Ip.add16 b 1;
-  Buffer.contents b
+  let label (l : string) : string = String.make 1 (Char.chr (String.length l)) ^ l in
+  (* the name's labels, the root's empty one, then type A and class IN *)
+  Ip.words [ id; 0x0100; 1; 0; 0; 0 ]
+    (String.concat "" (List.map label (String.split_on_char '.' name))
+     ^ "\000\000\001\000\001")
 
 (* The index after the name at i. *)
 let rec skip (s : string) (i : int) : int =

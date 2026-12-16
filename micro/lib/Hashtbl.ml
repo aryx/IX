@@ -40,3 +40,15 @@ let mem (t : ('a, 'b) t) (k : 'a) : bool =
 let replace (t : ('a, 'b) t) (k : 'a) (v : 'b) : unit =
   let i = bucket t k in
   t.buckets.(i) <- (k, v) :: List.remove_assoc k t.buckets.(i)
+
+let find_opt (t : ('a, 'b) t) (k : 'a) : 'b option =
+  List.assoc_opt k t.buckets.(bucket t k)
+
+(* fold f t init: f k v on each binding, in no order. *)
+let fold (f : 'a -> 'b -> 'c -> 'c) (t : ('a, 'b) t) (init : 'c) : 'c =
+  let acc = ref init in
+  Array.iter
+    (fun (b : ('a * 'b) list) ->
+      List.iter (fun (kv : 'a * 'b) -> acc := f (fst kv) (snd kv) !acc) b)
+    t.buckets;
+  !acc

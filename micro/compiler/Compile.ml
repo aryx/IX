@@ -74,8 +74,8 @@ type state = {
   mutable globals : item list;  (* the slots, reversed *)
   mutable nlabel : int;
   values : (string, value) Hashtbl.t;
-  mutable constrs : (string * cinfo) list;
-  mutable fields : (string * finfo) list;
+  constrs : (string, cinfo) Hashtbl.t;
+  fields : (string, finfo) Hashtbl.t;
   addrs : (string, int) Hashtbl.t;  (* the labels placed, by place() *)
   (* For a profile (micro-machine -profile): each function's label with
    * the toplevel name it is part of, M.f, the one being compiled
@@ -122,12 +122,14 @@ let binary : Opcode.t list =
   [ Opcode.Add; Opcode.Sub; Opcode.Mul; Opcode.Div; Opcode.Mod; Opcode.And;
     Opcode.Or; Opcode.Xor; Opcode.Lsl; Opcode.Lsr; Opcode.Asr; Opcode.Eq;
     Opcode.Ne; Opcode.Lt; Opcode.Le; Opcode.Gt; Opcode.Ge; Opcode.Call ]
+let binary_ : (Opcode.t, unit) Hashtbl.t = Hashtbl.create 32
+let () = List.iter (fun (op : Opcode.t) -> Hashtbl.replace binary_ op ()) binary
 
 (* opti: CONST n; ADD is ADD n, and so on: 10% fewer instructions. *)
 let emit (st : state) (op : Opcode.t) (x : int) : unit =
   match st.code with
   | Ins (Opcode.Const, o) :: rest
-    when x = 0 && o <> Num 0 && List.mem op binary ->
+    when x = 0 && o <> Num 0 && Hashtbl.mem binary_ op ->
       st.code <- Ins (op, o) :: rest
   | code -> st.code <- Ins (op, Num x) :: code
 
@@ -237,14 +239,15 @@ let string_block (st : state) (s : string) : string =
 (*****************************************************************************)
 
 (* A global name, qualified by Types. *)
-let lookup (st : state) (l : (string * 'a) list) (name : string) (what : string)
-    : 'a =
-  try List.assoc name l
+let lookup (st : state) (l : (string, 'a) Hashtbl.t) (name : string)
+    (what : string) : 'a =
+  try Hashtbl.find l name
   with Not_found -> error st ("unbound " ^ what ^ " " ^ name)
 
-(* opti: a table, not a list as the constructors: a module names hundreds
- * of values, and Stdlib's, its operators among them, were the last of
- * the list. The boot runs 22% fewer instructions. *)
+(* opti: a table, not a list: a module names hundreds of values, and
+ * Stdlib's, its operators among them, were the last of the list. The
+ * boot runs 22% fewer instructions. The constructors and the fields
+ * are in tables too, as Types' names. *)
 let global_value (st : state) (name : string) : value =
   try Hashtbl.find st.values name
   with Not_found -> error st ("unbound value " ^ name)
@@ -540,7 +543,12 @@ let rec arity (t : Tree.ty) : int =
  * the closure's fields are known once its code is compiled, without a
  * pass for the free variables (as Lua's compiler does). *)
 let find_var (x : string) (env : env) : var option =
-  match List.assoc_opt x (env.vars @ !(env.captured)) with
+  let v =
+    match List.assoc_opt x env.vars with
+    | None -> List.assoc_opt x !(env.captured)
+    | v -> v
+  in
+  match v with
   | None when List.mem_assoc x env.outer ->
       let field = Venv (List.length !(env.captured) + 1) in
       let v =
@@ -1013,10 +1021,8 @@ let register_type (st : state) (d : Tree.tydef) : unit =
       let consts = List.filter (fun (_, args) -> args = []) cs in
       let blocks = List.filter (fun (_, args) -> args <> []) cs in
       let add (i : int) ((c, args) : string * Tree.ty list) : unit =
-        st.constrs <-
-          ( st.modname ^ "." ^ c,
-            { ctag = i; carity = List.length args; cexn = ""; cvalue = "" } )
-          :: st.constrs
+        Hashtbl.replace st.constrs (st.modname ^ "." ^ c)
+          { ctag = i; carity = List.length args; cexn = ""; cvalue = "" }
       in
       List.iteri add consts;
       List.iteri add blocks
@@ -1024,8 +1030,8 @@ let register_type (st : state) (d : Tree.tydef) : unit =
       let n = List.length fs in
       List.iteri
         (fun i (f, _, _) ->
-          st.fields <-
-            (st.modname ^ "." ^ f, { findex = i; fsize = n }) :: st.fields)
+          Hashtbl.replace st.fields (st.modname ^ "." ^ f)
+            { findex = i; fsize = n })
         fs
   | Tree.Alias _ -> ()
 
@@ -1033,10 +1039,8 @@ let register_exn (st : state) (c : string) (args : Tree.ty list) : unit =
   let name = if st.modname = "Stdlib" then c else st.modname ^ "." ^ c in
   let id = string_block st name in
   let value = if args = [] then block st 0 [ Lab id ] else "" in
-  st.constrs <-
-    ( st.modname ^ "." ^ c,
-      { ctag = 0; carity = List.length args; cexn = id; cvalue = value } )
-    :: st.constrs
+  Hashtbl.replace st.constrs (st.modname ^ "." ^ c)
+    { ctag = 0; carity = List.length args; cexn = id; cvalue = value }
 
 let is_fun (e : Tree.expr) : bool =
   match e with Tree.Fun _ -> true | _ -> false
@@ -1156,7 +1160,8 @@ let item (st : state) (it : Tree.item) : unit =
 
 let create () : state =
   { modname = ""; file = ""; code = []; funs = []; data = [];
-    globals = []; nlabel = 0; values = Hashtbl.create 1024; constrs = []; fields = [];
+    globals = []; nlabel = 0; values = Hashtbl.create 1024; constrs = Hashtbl.create 1024;
+    fields = Hashtbl.create 1024;
     addrs = Hashtbl.create 1024; current = ""; names = [];
     inlines = Hashtbl.create 256; inlining = [] }
 

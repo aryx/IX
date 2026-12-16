@@ -35,12 +35,14 @@ let all : (t * string) list =
     (Blit, "BLIT"); (Fill, "FILL"); (Ext, "EXT");
     (Enter, "ENTER"); (Leave, "LEAVE") ]
 
-let rec rank (op : t) (l : (t * string) list) (i : int) : int =
-  match l with
-  | [] -> failwith "Opcode.code"
-  | (o, _) :: rest -> if o = op then i else rank op rest (i + 1)
+(* opti: a table, made once: the compiler asks once an instruction, and
+ * a walk down all compared 9% of the boot's instructions.
+ * old: let rec rank op l i = match l with [] -> failwith "Opcode.code"
+ *      | (o, _) :: rest -> if o = op then i else rank op rest (i + 1) *)
+let codes_ : (t, int) Hashtbl.t = Hashtbl.create 64
+let () = List.iteri (fun (i : int) (p : t * string) -> Hashtbl.replace codes_ (fst p) i) all
 
-let code (op : t) : int = rank op all 0
+let code (op : t) : int = Hashtbl.find codes_ op
 
 let of_code (n : int) : t = fst (List.nth all n)
 

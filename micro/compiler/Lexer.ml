@@ -27,6 +27,8 @@ let keywords : string list =
     "when"; "begin"; "end"; "while"; "do"; "done"; "for"; "to"; "downto";
     "true"; "false"; "mod"; "land"; "lor"; "lxor"; "lsl"; "lsr"; "asr";
     "val"; "open" ]
+let keywords_ : (string, unit) Hashtbl.t = Hashtbl.create 64
+let () = List.iter (fun (k : string) -> Hashtbl.replace keywords_ k ()) keywords
 
 (* The symbols of two characters, tried before those of one. *)
 let symbols2 : string list =
@@ -206,7 +208,7 @@ let rec next (st : state) : token =
   else if is_upper c then name st
   else if is_lower c && not (c = '_' && not (is_ident (peek st 1))) then begin
     let s = ident st in
-    if List.mem s keywords then Kw s else Lid s
+    if Hashtbl.mem keywords_ s then Kw s else Lid s
   end
   else symbol st
 

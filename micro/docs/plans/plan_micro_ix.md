@@ -1168,6 +1168,19 @@ boot and opening Help.md went from 12.7 s to 4.5 s (5.4 s on 12-11), a
 click from 57 ms to 18 ms (`done/plan_classic_machine.md`, "What could
 come next").
 
+micro-ml's names in tables (2026-12-16): Types' values, types,
+constructors and fields, Compile's constructors and fields, the
+lexer's keywords and the opcodes' numbers were lists, walked with the
+polymorphic compare, whose cost grew with every module loaded (Thread
+and Chan had made the boot 8% slower). Now hash tables (`Hashtbl`
+gained `find_opt` and `fold`, OCaml's). The boot went from 888 M
+instructions to 467 M (-47%), 6.1 s to 3.3 s on the Mac; micro-ml
+compiling itself (`tests/self.sh`) from 12.9 s to 6.8 s, its image the
+same. What is left on top of the profile is string equality itself
+(`Stdlib.compare_bytes`, 15%, a call a byte): an instruction of the
+machine to compare bytes, as `Blit` copies them, would be the next
+step.
+
 **Next:** nothing is decided.
 
 **How to test** (from the repo's top):

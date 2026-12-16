@@ -54,10 +54,10 @@ type state = {
   mutable line : int;
   mutable nvar : int;
   mutable tyvars : (string * ty) list;
-  mutable values : (string * ty) list;
-  mutable kinds : (string * kind) list;
-  mutable cdecls : (string * cdecl) list;
-  mutable fdecls : (string * fdecl) list;
+  values : (string, ty) Hashtbl.t;
+  kinds : (string, kind) Hashtbl.t;
+  cdecls : (string, cdecl) Hashtbl.t;
+  fdecls : (string, fdecl) Hashtbl.t;
   mutable phrase : bool;  (* a toplevel's phrase: no signature wanted *)
 }
 
@@ -153,7 +153,7 @@ let generalize (t : ty) : ty =
 let expand (st : state) (t : ty) : ty option =
   match t with
   | Tcon (n, args) -> (
-      match List.assoc_opt n st.kinds with
+      match Hashtbl.find_opt st.kinds n with
       | Some (Dalias body) -> Some (subst args body)
       | _ -> None)
   | _ -> None
@@ -216,7 +216,7 @@ let module_of (name : string) : string =
  * OCaml finds it by the type. A name that ends in _ is its module's own,
  * which makes a capability one (Cap); but Stdlib's, such as magic_, are
  * for who knows. *)
-let resolve (st : state) (l : (string * 'a) list) (name : string)
+let resolve (st : state) (l : (string, 'a) Hashtbl.t) (name : string)
     (what : string) (any : bool) : string * 'a =
   let suffix = "." ^ name in
   let ends (n : string) : bool =
@@ -224,13 +224,17 @@ let resolve (st : state) (l : (string * 'a) list) (name : string)
     k > 0 && String.sub n k (String.length suffix) = suffix
   in
   let candidates () : (string * 'a) list =
-    if any && not (qualified name) then List.filter (fun (n, _) -> ends n) l
+    if any && not (qualified name) then
+      Hashtbl.fold
+        (fun (n : string) (x : 'a) (acc : (string * 'a) list) ->
+          if ends n then (n, x) :: acc else acc)
+        l []
     else []
   in
   let rec first (names : string list) : string * 'a =
     match names with
     | n :: rest -> (
-        match List.assoc_opt n l with Some x -> (n, x) | None -> first rest)
+        match Hashtbl.find_opt l n with Some x -> (n, x) | None -> first rest)
     | [] -> (
         match candidates () with
         | [ x ] -> x
@@ -290,9 +294,9 @@ let constr (st : state) (c : string) : string * ty list * ty =
  * declaration, the record's type parameters. *)
 let field (st : state) (t : ty) (f : string) : string * fdecl * ty list =
   match head st t with
-  | Tcon (n, args) when List.assoc_opt n st.kinds = Some Drecord -> (
+  | Tcon (n, args) when Hashtbl.find_opt st.kinds n = Some Drecord -> (
       let q = module_of n ^ "." ^ base f in
-      match List.assoc_opt q st.fdecls with
+      match Hashtbl.find_opt st.fdecls q with
       | Some d when d.ftype = n -> (q, d, args)
       | _ -> error st ("the type " ^ n ^ " has no field " ^ f))
   | _ ->
@@ -555,12 +559,12 @@ let rec check_general (st : state) (vars : (string * ty) list) : unit =
       | t -> error st ("the signature's '" ^ a ^ " is a " ^ show (ref []) t))
 
 let define (st : state) (x : string) (t : ty) : unit =
-  st.values <- (st.modname ^ "." ^ x, t) :: st.values
+  Hashtbl.replace st.values (st.modname ^ "." ^ x) t
 
 let declare (st : state) (ds : Tree.tydef list) : unit =
   (* the names first, for the types that refer to each other *)
   List.iter (fun (d : Tree.tydef) ->
-      st.kinds <- (st.modname ^ "." ^ d.tname, Dvariant) :: st.kinds) ds;
+      Hashtbl.replace st.kinds (st.modname ^ "." ^ d.tname) Dvariant) ds;
   List.iter
     (fun (d : Tree.tydef) ->
       let name = st.modname ^ "." ^ d.tname in
@@ -574,7 +578,7 @@ let declare (st : state) (ds : Tree.tydef list) : unit =
               (fun (c, args) ->
                 let args = List.map (of_tree st) args in
                 let cd = { ctype = name; cparams = n; cargs = args } in
-                st.cdecls <- (st.modname ^ "." ^ c, cd) :: st.cdecls)
+                Hashtbl.replace st.cdecls (st.modname ^ "." ^ c) cd)
               cs;
             Dvariant
         | Tree.Recordty fs ->
@@ -582,11 +586,11 @@ let declare (st : state) (ds : Tree.tydef list) : unit =
               (fun (f, m, t) ->
                 let t = of_tree st t in
                 let fd = { ftype = name; fparams = n; fty = t; fmut = m } in
-                st.fdecls <- (st.modname ^ "." ^ f, fd) :: st.fdecls)
+                Hashtbl.replace st.fdecls (st.modname ^ "." ^ f) fd)
               fs;
             Drecord
       in
-      st.kinds <- (name, kind) :: st.kinds)
+      Hashtbl.replace st.kinds name kind)
     ds
 
 let item (st : state) (it : Tree.item) : Tree.item =
@@ -596,7 +600,7 @@ let item (st : state) (it : Tree.item) : Tree.item =
   | Tree.Iexn (c, args) ->
       let args = List.map (of_tree st) args in
       let cd = { ctype = "exn"; cparams = 0; cargs = args } in
-      st.cdecls <- (st.modname ^ "." ^ c, cd) :: st.cdecls;
+      Hashtbl.replace st.cdecls (st.modname ^ "." ^ c) cd;
       it
   | Tree.Iext (x, t, _) -> define st x (generalize (of_tree st t)); it
   | Tree.Ilet (r, bs, line) ->
@@ -620,17 +624,18 @@ let item (st : state) (it : Tree.item) : Tree.item =
 
 let create () : state =
   let v = Tgen 0 in
-  let builtin (c : string) (ty : string) (n : int) (args : ty list)
-      : string * cdecl =
-    (c, { ctype = ty; cparams = n; cargs = args })
+  let cdecls = Hashtbl.create 1024 in
+  let builtin (c : string) (ty : string) (n : int) (args : ty list) : unit =
+    Hashtbl.replace cdecls c { ctype = ty; cparams = n; cargs = args }
   in
-  { modname = ""; file = ""; line = 0; nvar = 0; tyvars = []; values = [];
-    kinds = [];
-    cdecls =
-      [ builtin "true" "bool" 0 []; builtin "false" "bool" 0 [];
-        builtin "()" "unit" 0 []; builtin "[]" "list" 1 [];
-        builtin "::" "list" 1 [ v; Tcon ("list", [ v ]) ] ];
-    fdecls = []; phrase = false }
+  builtin "true" "bool" 0 [];
+  builtin "false" "bool" 0 [];
+  builtin "()" "unit" 0 [];
+  builtin "[]" "list" 1 [];
+  builtin "::" "list" 1 [ v; Tcon ("list", [ v ]) ];
+  { modname = ""; file = ""; line = 0; nvar = 0; tyvars = [];
+    values = Hashtbl.create 4096; kinds = Hashtbl.create 1024; cdecls;
+    fdecls = Hashtbl.create 1024; phrase = false }
 
 (* check_module st file name items: the items with their names
  * qualified. *)
@@ -651,10 +656,13 @@ let check_phrase (st : state) (modname : string) (items : Tree.item list)
     with e -> st.phrase <- false; raise e
   in
   st.phrase <- false;
-  (items, List.assoc (modname ^ ".it") st.values)
+  (items, Hashtbl.find st.values (modname ^ ".it"))
 
 let show_type (t : ty) : string = show (ref []) t
 
 (* The values checked so far, each by its qualified name ("Utils.ls"),
- * the latest first (Toplevel.names). *)
-let values (st : state) : (string * ty) list = st.values
+ * in no order (Toplevel.names sorts them). *)
+let values (st : state) : (string * ty) list =
+  Hashtbl.fold
+    (fun (x : string) (t : ty) (acc : (string * ty) list) -> (x, t) :: acc)
+    st.values []

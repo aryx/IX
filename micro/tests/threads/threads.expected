@@ -7,3 +7,8 @@ ok   an exception uncaught ends its thread, the others go on
 ok   40 threads in turn, their slots used again
 ok   the limit: 15 threads and the first
 ok   and their functions ran
+ok   in order, each send done once received: r1s1r2s2r3s3
+ok   two senders, one receiver: 9 16
+ok   a receive no thread can answer fails
+ok   a wait of 100 ms beside a thread: ten polls of 10, the thread between
+ok   alone: one poll of the whole time

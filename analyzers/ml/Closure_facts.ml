@@ -288,9 +288,10 @@ let prim_body (name : string) (arity : int) (res : ty) ~(arg : int -> string)
       fact1 "argument" i x;
       if ret <> junk () then fact "call_ret" [ i; ret ]
   (* (tiny-ml's names too, TinyLibCore's externals: %ref, ml_array_get,
-   * ml_array_set, ml_array_make; unknown, a ref or an array was an
-   * object of nothing, what went through it lost: Logs' reporter, said
-   * dead) *)
+   * ml_array_set, ml_array_make; and u-ML's, getidx and setidx, a
+   * block's field by its index (micro/lib/Array.ml); unknown, a ref or
+   * an array was an object of nothing, what went through it lost: Logs'
+   * reporter, said dead, and u-IX's threads' functions) *)
   | "%makemutable" | "%ref" ->
       (* (its type's head by its type, Stdlib.ref: old, "ref", that no
        * variable's was, and every ref's content was lost) *)
@@ -304,8 +305,8 @@ let prim_body (name : string) (arity : int) (res : ty) ~(arg : int -> string)
       fact "assign_store_field" [ arg 1; "fld:contents"; arg 2 ];
       fact "store_in" [ arg 1; "fld:contents"; arg 2; inside 2 ];
       fact "store_site" [ site ]
-  | "%array_safe_get" | "%array_unsafe_get" | "ml_array_get" -> fact "assign_load_field" [ ret; arg 1; elt ]
-  | "%array_safe_set" | "%array_unsafe_set" | "ml_array_set" ->
+  | "%array_safe_get" | "%array_unsafe_get" | "ml_array_get" | "getidx" -> fact "assign_load_field" [ ret; arg 1; elt ]
+  | "%array_safe_set" | "%array_unsafe_set" | "ml_array_set" | "setidx" ->
       fact "assign_store_field" [ arg 1; elt; arg 3 ];
       fact "store_in" [ arg 1; elt; arg 3; inside 3 ];
       fact "store_site" [ site ]

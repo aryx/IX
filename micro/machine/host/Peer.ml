@@ -68,6 +68,7 @@ type t = {
   stack : Tcp.stack;
   queue : string list ref;  (* to the machine, the first first *)
   mutable relays : relay list;
+  mutable waited : int;  (* ms waited with nothing since the last tick *)
 }
 
 let me : string = Ip.address "10.0.0.1"
@@ -100,7 +101,7 @@ let create (h : host) : t =
   let to_machine (s : string) : unit =
     h.trace ("<- " ^ describe s);
     queue := !queue @ [ s ] in
-  let p = { host = h; stack = Tcp.create "" to_machine; queue; relays = [] } in
+  let p = { host = h; stack = Tcp.create "" to_machine; queue; relays = []; waited = 0 } in
   Tcp.listen p.stack (-1);
   p
 
@@ -284,7 +285,11 @@ let receive (p : t) (ms : int) : string =
   if !(p.queue) = [] then begin
     p.host.wait ms;
     pump p;
-    if !(p.queue) = [] then begin
+    (* the stack's tick each 100 ms waited, as the machine's own
+     * (Net), which waits 10 ms at a time when it has threads *)
+    p.waited <- p.waited + ms;
+    if !(p.queue) = [] && p.waited >= 100 then begin
+      p.waited <- 0;
       Tcp.ticks p.stack;
       pump p
     end

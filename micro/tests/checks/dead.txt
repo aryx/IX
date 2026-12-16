@@ -1,5 +1,5 @@
 # u-IX's modules (check.sh micro -dead), 2026-12-12; the roots: every value of the applications and of Edit, Viewers.close and Files.exists, the commands one clicks, and Heap.refill, micro-machine's hook. All known false:
-# Snake's functions given to its viewer's handler (Viewers.handler's fields) and called through it, which the analysis does not follow; Opcode's of_code, name, find, of_name and Compile's text, chars_word, show_operand, used by the host's micro-machine and micro-ml (-text), not given; Cap's Disk_, Screen_, Input_ and Net_, each the one value of its type, made to be passed and not matched, and Cap.t.net, read by the phrases the toplevel gives env.net (Utils.get, Utils.ping); Tcp.state's constructors, told apart by = and not by a pattern; Tcp.listen and accept, and so Tcp.stack.ports, used by the host's end of the wire (machine/host/Peer.ml) and by tests/net/Laws.ml; Udp.datagram.dst, read by the host's end, which answers a query from the address it was sent to;  Thread and Heap's table of stacks, which only tests/threads/ uses until the network and the window run as threads (plan_micro_ix.md, "Names and threads", step 3); Lexer.t's fields, read by Parser from the array that Array.of_list makes, which the analysis does not follow.
+# Snake's functions given to its viewer's handler (Viewers.handler's fields) and called through it, which the analysis does not follow; Opcode's of_code, name, find, of_name and Compile's text, chars_word, show_operand, used by the host's micro-machine and micro-ml (-text), not given; Cap's Disk_, Screen_, Input_ and Net_, each the one value of its type, made to be passed and not matched, and Cap.t.net, read by the phrases the toplevel gives env.net (Utils.get, Utils.ping); Tcp.state's constructors, told apart by = and not by a pattern; Tcp.listen and accept, and so Tcp.stack.ports, used by the host's end of the wire (machine/host/Peer.ml) and by tests/net/Laws.ml; Udp.datagram.dst, read by the host's end, which answers a query from the address it was sent to; Chan, the threads' channels, for the programs, which no part of the system uses yet (tests/threads/ does); Lexer.t's fields, read by Parser from the array that Array.of_list makes, which the analysis does not follow.
 micro/apps/Calc.ml:128: dead: Calc:fun at line 128, nothing names it
 micro/apps/Calc.ml:135: dead: Calc:fun at line 135, nothing names it
 micro/apps/Snake.ml:133: dead: Snake:fun at line 133, nothing names it
@@ -16,26 +16,15 @@ micro/kernel/Cap.ml:25: never matched: Cap.disk.Disk_, built in Cap.boot, no pat
 micro/kernel/Cap.ml:25: never matched: Cap.input.Input_, built in Cap.boot, no pattern tells it apart
 micro/kernel/Cap.ml:25: never matched: Cap.net.Net_, built in Cap.boot, no pattern tells it apart
 micro/kernel/Cap.ml:25: never matched: Cap.screen.Screen_, built in Cap.boot, no pattern tells it apart
-micro/kernel/Heap.ml:252: dead: Heap.stack_sp, in init but no call goes through the pointer
-micro/kernel/Heap.ml:253: dead: Heap.stack_top, in init but no call goes through the pointer
-micro/kernel/Heap.ml:254: dead: Heap.set_stack, in init but no call goes through the pointer
-micro/kernel/Heap.ml:257: dead: Heap.running, in init but no call goes through the pointer
-micro/kernel/Heap.ml:258: dead: Heap.set_running, in init but no call goes through the pointer
-micro/kernel/Thread.ml: dead global: Thread.prev_, nothing live names it
-micro/kernel/Thread.ml:103: dead: Thread.spawn, nothing names it
-micro/kernel/Thread.ml:115: dead: Thread.count, nothing names it
-micro/kernel/Thread.ml:43: dead: Thread:fun at line 43, nothing names it
-micro/kernel/Thread.ml:51: dead: Thread.top_, in init but no call goes through the pointer
-micro/kernel/Thread.ml:59: dead: Thread.after_, in init but no call goes through the pointer
-micro/kernel/Thread.ml:64: dead: Thread.next_, in init but no call goes through the pointer
-micro/kernel/Thread.ml:71: dead: Thread.go_, in init but no call goes through the pointer
-micro/kernel/Thread.ml:82: dead: Thread.start_, nothing names it
-micro/kernel/Thread.ml:94: dead: Thread.yield, nothing names it
+micro/kernel/Chan.ml:29: dead: Chan.create, nothing names it
+micro/kernel/Chan.ml:31: dead: Chan.wait_, in init but no call goes through the pointer
+micro/kernel/Chan.ml:36: dead: Chan.send, nothing names it
+micro/kernel/Chan.ml:49: dead: Chan.recv, nothing names it
 micro/machine/Opcode.ml:45: dead: Opcode.of_code, nothing names it
 micro/machine/Opcode.ml:47: dead: Opcode.name, in init but no call goes through the pointer
 micro/machine/Opcode.ml:49: dead: Opcode.find, in init but no call goes through the pointer
 micro/machine/Opcode.ml:56: dead: Opcode.of_name, nothing names it
-micro/net/Net.ml:48: never matched: Tcp.state.Open, built in Net.dial, no pattern tells it apart
+micro/net/Net.ml:52: never matched: Tcp.state.Open, built in Net.dial, no pattern tells it apart
 micro/net/Tcp.ml:231: never matched: Tcp.state.Closed, built in Tcp.fail, no pattern tells it apart
 micro/net/Tcp.ml:235: never matched: Tcp.state.Syn_received, built in Tcp.input, no pattern tells it apart
 micro/net/Tcp.ml:305: never set: Tcp.stack.ports, mutable, built in Tcp.create, nothing live sets it

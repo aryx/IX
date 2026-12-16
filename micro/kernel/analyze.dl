@@ -10,16 +10,17 @@
 % has no user apart from its kernel.)
 
 % The machine's instructions that read or write memory by address, or
-% make a value of an int: Mem's externals (Mem).
+% make a value of an int, or take a stack at an address: Mem's
+% externals (Mem).
 machine_prim('peek'). machine_prim('poke'). machine_prim('peekb').
 machine_prim('pokeb'). machine_prim('sp'). machine_prim('obj').
-machine_prim('addr'). machine_prim('blit').
+machine_prim('addr'). machine_prim('blit'). machine_prim('switch').
 
 may_declare('Mem.peek'). may_declare('Mem.poke'). may_declare('Mem.peek_byte').
 may_declare('Mem.poke_byte'). may_declare('Mem.sp'). may_declare('Mem.obj').
-may_declare('Mem.addr'). may_declare('Mem.blit').
+may_declare('Mem.addr'). may_declare('Mem.blit'). may_declare('Mem.switch').
 
-kernel_unit('Mem'). kernel_unit('Heap'). kernel_unit('Cap').
+kernel_unit('Mem'). kernel_unit('Heap'). kernel_unit('Thread'). kernel_unit('Cap').
 kernel_unit('Disk'). kernel_unit('Files'). kernel_unit('Screen').
 kernel_unit('Input'). kernel_unit('Command'). kernel_unit('Load').
 kernel_unit('Toplevel'). kernel_unit('Boot'). kernel_unit('Net').

@@ -86,3 +86,18 @@ let set_entry (a : int) : unit = ignore (io_ 1 7 a 0)
  * for micro-machine -profile. 0 until set. *)
 let names () : int = io_ 1 8 0 0
 let set_names (a : int) : unit = ignore (io_ 1 9 a 0)
+
+(* The threads' table (Thread), which the collector (Heap) reads to
+ * scan each stack: at the stack's area's bottom, under the threads'
+ * stacks, where the image's modules and the loaded ones, which do not
+ * see each other, both find it. Two words a slot, its sp while it
+ * sleeps and its top (0: the slot is free), then the slot that runs.
+ * Slot 0 is the first thread, on the machine's own stack. *)
+let max_threads : int = 16
+let stack_sp (i : int) : int = peek (limit () + (8 * i))
+let stack_top (i : int) : int = peek (limit () + (8 * i) + 4)
+let set_stack (i : int) (sp : int) (top : int) : unit =
+  poke (limit () + (8 * i)) sp;
+  poke (limit () + (8 * i) + 4) top
+let running () : int = peek (limit () + (8 * max_threads))
+let set_running (i : int) : unit = poke (limit () + (8 * max_threads)) i

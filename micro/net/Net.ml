@@ -7,13 +7,16 @@
  * lives beside the layers it drives: analyze.dl's rules let it reach
  * the device and the memory.
  *
- * u-IX has no threads and no interrupts, so a program that waits for
- * the network runs it meanwhile: poll() waits a tenth of a second at
- * most for a packet and hands it to the stack, or, when none came,
- * gives the stack a tick of its clock (what was not acknowledged is
- * sent again). dial, read, address and ping all poll until they have
- * their answer: a command that uses the network blocks, as an Oberon
- * command does, and nobody answers a packet while none runs.
+ * u-IX has no interrupts, so a thread that waits for the network runs
+ * it meanwhile: poll() waits a tenth of a second at most for a packet
+ * and hands it to the stack, or, when none came, gives the stack a
+ * tick of its clock (what was not acknowledged is sent again); the
+ * other threads run during the wait (Thread.wait). dial, read, address
+ * and ping all poll until they have their answer: a command that uses
+ * the network blocks its thread, and nobody answers a packet while no
+ * thread waits for one. Two threads that ask a name at once may take
+ * each other's answer: the other's query, sent again a second later,
+ * gets its own.
  *
  * A name's address is asked of the host's end by DNS (Dns), in a
  * datagram to 10.0.0.1's port 53, from port 1053; the host asks its own
@@ -23,8 +26,8 @@
  * Against t-IX's driver (KNetwork's side in tiny-kernel): listen, so
  * u-IX only dials, and serves nothing; dial's descriptor of messages, a
  * connection here being Tcp's value, handed to the command that dialed;
- * and the stack run by the kernel's timer while a process waits and the
- * others run, here only while a command polls.
+ * and the stack run by the kernel's timer, here only while a thread
+ * polls.
  *)
 
 let me : string = Ip.address "10.0.0.2"
@@ -39,8 +42,9 @@ let stack_ : Tcp.stack =
       ignore (io_ 5 0 (Mem.addr p + 4) (String.length p)))
 
 let poll (_ : Cap.net) : unit =
-  let n = io_ 5 1 (Mem.addr buffer_ + 4) 100 in
-  if n > 0 then Tcp.receive stack_ (String.sub (Bytes.to_string buffer_) 0 n)
+  let n = ref 0 in
+  if Thread.wait (fun (t : int) -> n := io_ 5 1 (Mem.addr buffer_ + 4) t; !n > 0) 100
+  then Tcp.receive stack_ (String.sub (Bytes.to_string buffer_) 0 !n)
   else Tcp.ticks stack_
 
 (* A connection to the address (its 4 bytes) and port, opened; Failure

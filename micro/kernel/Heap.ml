@@ -92,11 +92,7 @@ let half : int = (((code_lo - lo) lsr 1) lsr 2) lsl 2
  * - at, stop: a loop's range (a local ref would allocate, above);
  * - code_top: the code area's next free byte;
  * - busy: 1 while refill() runs;
- * - current: the slot of the thread that runs (Thread);
- * - nroots, then the roots' ranges, two words each;
- * - threads: the threads' stacks, two words a slot, its sp when it
- *   sleeps and its top, 0 for a free slot; slot 0 is the first
- *   thread's, the machine's own stack. *)
+ * - nroots, then the roots' ranges, two words each. *)
 let v : int = code_lo
 let from_lo : int = 0
 let from_hi : int = 4
@@ -108,12 +104,9 @@ let at : int = 24
 let stop : int = 28
 let code_top : int = 32
 let busy : int = 36
-let current : int = 40
-let nroots : int = 44
-let roots : int = 48
+let nroots : int = 40
+let roots : int = 44
 let max_roots : int = 256
-let threads : int = roots + (8 * max_roots)
-let max_threads : int = 16
 
 let get (var : int) : int = Mem.peek (v + var)
 
@@ -178,16 +171,16 @@ let copy_roots () : unit =
     copy_range (Mem.peek (v + roots + (8 * i)))
   done
 
-(* The threads' stacks, each from its sp to its top: the current
- * one's from the machine's sp, a sleeping one's from where its
- * switch left it (Mem.switch). *)
+(* The threads' stacks (Mem's table), each from its sp to its top:
+ * the one that runs from the machine's sp, a sleeping one's from where
+ * its switch left it (Mem.switch). *)
 let copy_stacks () : unit =
-  for i = 0 to max_threads - 1 do
-    let top = Mem.peek (v + threads + (8 * i) + 4) in
+  for i = 0 to Mem.max_threads - 1 do
+    let top = Mem.stack_top i in
     if top <> 0 then begin
       Mem.poke (v + stop) top;
-      if i = get current then copy_range (Mem.sp ())
-      else copy_range (Mem.peek (v + threads + (8 * i)))
+      if i = Mem.running () then copy_range (Mem.sp ())
+      else copy_range (Mem.stack_sp i)
     end
   done
 
@@ -247,16 +240,6 @@ let add_roots (a : int) (b : int) : unit =
   Mem.poke (v + roots + (8 * n) + 4) b;
   Mem.poke (v + nroots) (n + 1)
 
-(* The threads' stacks, for Thread: slot i's sp, as its last switch
- * left it, and its top (0: the slot is free); the slot that runs. *)
-let stack_sp (i : int) : int = Mem.peek (v + threads + (8 * i))
-let stack_top (i : int) : int = Mem.peek (v + threads + (8 * i) + 4)
-let set_stack (i : int) (sp : int) (top : int) : unit =
-  Mem.poke (v + threads + (8 * i)) sp;
-  Mem.poke (v + threads + (8 * i) + 4) top
-let running () : int = get current
-let set_running (i : int) : unit = Mem.poke (v + current) i
-
 (* What was allocated before, the module's toplevel values above among
  * them, is in the first half. *)
 let init () : unit =
@@ -264,11 +247,11 @@ let init () : unit =
   Mem.poke (v + from_hi) (lo + half);
   Mem.poke (v + to_lo) (lo + half);
   Mem.poke (v + to_hi) (lo + half + half);
-  Mem.poke (v + code_top) (v + threads + (8 * max_threads));
+  Mem.poke (v + code_top) (v + roots + (8 * max_roots));
   Mem.poke (v + nroots) 0;
-  for i = 0 to max_threads - 1 do Mem.poke (v + threads + (8 * i) + 4) 0 done;
-  Mem.poke (v + threads + 4) (Mem.size ());
-  Mem.poke (v + current) 0;
+  for i = 1 to Mem.max_threads - 1 do Mem.set_stack i 0 0 done;
+  Mem.set_stack 0 0 (Mem.size ());
+  Mem.set_running 0;
   Mem.poke (v + busy) 0;
   Mem.set_hl (get from_hi);
   Mem.set_collector refill

@@ -1067,6 +1067,50 @@ u-IX would be at about 7,550, a little past the 7,500.
    yields, `System`'s loop is a thread, `Web.wp` runs in its own. The
    screen test clicks in the window while a page comes.
 
+   **Done (2026-12-16):** one wait for all, `Thread.wait poll ms`: a
+   device's wait (Input's, Net's) lasts 10 ms at most when there are
+   other threads, which run between two, and the whole time when there
+   are none, as before. The machine has no clock, so `Thread` keeps
+   one: the sum of the waits that ended with nothing, which come one
+   after the other; it follows the time while u-IX waits more than it
+   computes, and goes as the events go under `-events`, so the tests
+   stay the same to the instruction. `Net.poll` and `Input.wait` wait
+   through it, and nothing else in `Net` or in `System`'s loop
+   changed: a read with nothing yet lets the window run, and the loop
+   waits a tenth of a second rather than for ever when another thread
+   may open a viewer. The peer ticks its stack each 100 ms waited, not
+   each empty poll. T2, as decided: a command asks for its thread;
+   `Web.www` (so `Web.wp`, and a link's click) gets its page in one,
+   and a page that fails says why in its viewer. `kernel/Chan.ml`:
+   `create`, `send`, `recv`, unbuffered; a wait yields until the other
+   end comes, and fails when no other thread is left (a deadlock, where
+   Plan 9's would hang). No part of the system needs a channel yet,
+   so Chan is recorded as dead, the programs' to use.
+
+   The boot loads the kernel's modules again, but not Heap (its
+   initialization would reset the collector), so a loaded Thread could
+   not reach Heap's table: the table moved to Mem, at the stack's
+   area's bottom, under the threads' stacks, where the image's Heap and
+   the loaded Thread both find it. The analyzer learned u-ML's
+   `getidx` and `setidx` (a block's field by its index, as tiny-ml's
+   `ml_array_get`): without them a function kept in an array (Thread's
+   bodies) was lost, and `Web.www`'s page code reported dead. Its rules
+   count `Mem.switch` among the machine's primitives, and Thread among
+   the kernel's units.
+
+   Tests: `tests/threads.sh` has 13 laws (channels: order, a send done
+   once received, two senders, a deadlock; `Thread.wait`: ten polls of
+   10 ms beside a thread, one whole alone). `tests/screen/web/` types
+   in the Tool between `Web.wp`'s click and its page, then waits
+   (`t 30`); its screen shows both. The boot's count went from 822 M
+   instructions to 888 M (+8%, recorded): compiling Thread (24 M) and
+   Chan (15 M), and each module compiled after them a little slower,
+   evenly over the profile (`Stdlib.compare_bytes`, `List.assoc_opt`:
+   the compiler's names in lists, a cost each module adds; a table
+   would be the general fix). The session's count moved less than 2%.
+   About 120 lines (Thread 30 more, Chan 55, Mem 15, Input, Net, Web
+   and System a few each, Heap 25 fewer).
+
 ### Decisions
 
 - T1. The thread's stack size: fixed (64 KB, say, at most 16 threads

@@ -335,8 +335,12 @@ let ticked () : unit =
         (Texts.elements v.body.text))
     (Viewers.live ())
 
+(* A tenth of a second at most when a viewer wants the time, or when
+ * another thread may open one (Web.www); else as long as it takes. *)
 let rec loop (before : int) : unit =
-  let wait = match Viewers.live () with [] -> 0 | _ -> 100 in
+  let wait =
+    match Viewers.live () with [] when Thread.count () = 1 -> 0 | _ -> 100
+  in
   match Input.wait caps.input wait with
   | Input.End -> ()
   | Input.Timeout ->

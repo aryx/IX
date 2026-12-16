@@ -40,7 +40,7 @@ files() {
 
 system() {
   ordered micro/lib
-  for m in Mem Cap Disk Files Screen Input Command; do
+  for m in Mem Thread Chan Cap Disk Files Screen Input Command; do
     echo micro/kernel/$m.ml
   done
   ordered micro/net

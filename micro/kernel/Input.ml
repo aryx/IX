@@ -11,10 +11,14 @@
 type event = Key of char | Mouse of int * int * int | Timeout | End
 
 (* wait i ms: the next event, waited for ms milliseconds at most (0:
- * as long as it takes). *)
+ * as long as it takes), the other threads running meanwhile
+ * (Thread.wait). *)
 let wait (_ : Cap.input) (ms : int) : event =
-  match io_ 4 0 ms 0 with
-  | 0 -> Timeout
-  | 1 -> Key (Char.chr (io_ 4 1 0 0))
-  | 2 -> Mouse (io_ 4 2 0 0, io_ 4 3 0 0, io_ 4 4 0 0)
-  | _ -> End
+  let kind = ref 0 in
+  if not (Thread.wait (fun (t : int) -> kind := io_ 4 0 t 0; !kind <> 0) ms)
+  then Timeout
+  else
+    match !kind with
+    | 1 -> Key (Char.chr (io_ 4 1 0 0))
+    | 2 -> Mouse (io_ 4 2 0 0, io_ 4 3 0 0, io_ 4 4 0 0)
+    | _ -> End

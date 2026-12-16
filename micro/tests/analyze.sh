@@ -13,7 +13,7 @@ A=${A:-$ROOT/_build/default/analyzers/Main.exe}
 W=$(mktemp -d)
 trap 'rm -rf $W' EXIT
 cd $ROOT/micro
-files="$(for m in Mem Cap Disk Files Screen Input Command; do
+files="$(for m in Mem Thread Chan Cap Disk Files Screen Input Command; do
   echo kernel/$m.ml; done)
   $(for f in $(cat net/order); do echo net/$f.ml; done)
   $(for f in $(cat graphics/order); do echo graphics/$f.ml; done)

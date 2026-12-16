@@ -28,7 +28,7 @@ A program is an image: words loaded at address 0.
 | 1 | the address where pc starts |
 | 2 | the collector (below), a closure set by the image's code |
 | 3, 4 | where the globals' slots start and end: the collector's roots |
-| 5, 6 | micro-ml's exception handlers (below): sp at the innermost, 0 if none; the exception raised |
+| 5, 6 | micro-ml's exception handlers (below): sp at the innermost, 0 if none; the exception raised (and `Mem.switch`'s scratch, a thread's stack changed, when no exception is on its way) |
 | 7, 8 | hp and hl (below): the image's end, and 0 until the image's code sets it |
 | 9 | the address of allocate (below) |
 | 10... | code and data, in the order the compiler wrote them |

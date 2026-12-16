@@ -43,9 +43,9 @@
  * a frame's), so they need no special case. The roots are the image's
  * globals, the slots between the labels globals and globals_end
  * (Compile.finish()), the loaded modules' globals (add_roots()), and
- * the stack from Mem.sp() to its top. The stack holds only words that
- * were pushed, values or words outside the heap, so the roots are
- * exact, which a collector that moves blocks needs.
+ * the stacks, each thread's (Thread) from its sp to its top. A stack
+ * holds only words that were pushed, values or words outside the heap,
+ * so the roots are exact, which a collector that moves blocks needs.
  *
  * The collector must not allocate: refill() stops the machine when it
  * is called again before it returns, which an allocation of the
@@ -92,7 +92,11 @@ let half : int = (((code_lo - lo) lsr 1) lsr 2) lsl 2
  * - at, stop: a loop's range (a local ref would allocate, above);
  * - code_top: the code area's next free byte;
  * - busy: 1 while refill() runs;
- * - nroots, then the roots' ranges, two words each. *)
+ * - current: the slot of the thread that runs (Thread);
+ * - nroots, then the roots' ranges, two words each;
+ * - threads: the threads' stacks, two words a slot, its sp when it
+ *   sleeps and its top, 0 for a free slot; slot 0 is the first
+ *   thread's, the machine's own stack. *)
 let v : int = code_lo
 let from_lo : int = 0
 let from_hi : int = 4
@@ -104,9 +108,12 @@ let at : int = 24
 let stop : int = 28
 let code_top : int = 32
 let busy : int = 36
-let nroots : int = 40
-let roots : int = 44
+let current : int = 40
+let nroots : int = 44
+let roots : int = 48
 let max_roots : int = 256
+let threads : int = roots + (8 * max_roots)
+let max_threads : int = 16
 
 let get (var : int) : int = Mem.peek (v + var)
 
@@ -171,13 +178,25 @@ let copy_roots () : unit =
     copy_range (Mem.peek (v + roots + (8 * i)))
   done
 
+(* The threads' stacks, each from its sp to its top: the current
+ * one's from the machine's sp, a sleeping one's from where its
+ * switch left it (Mem.switch). *)
+let copy_stacks () : unit =
+  for i = 0 to max_threads - 1 do
+    let top = Mem.peek (v + threads + (8 * i) + 4) in
+    if top <> 0 then begin
+      Mem.poke (v + stop) top;
+      if i = get current then copy_range (Mem.sp ())
+      else copy_range (Mem.peek (v + threads + (8 * i)))
+    end
+  done
+
 let collect () : unit =
   Mem.poke (v + next) (get to_lo);
   Mem.poke (v + stop) (Mem.peek 16);
   copy_range (Mem.peek 12);
   copy_roots ();
-  Mem.poke (v + stop) (Mem.size ());
-  copy_range (Mem.sp ());
+  copy_stacks ();
   scan ();
   (* The halves swap: the machine allocates after the copies. *)
   let old_lo = get from_lo in
@@ -228,6 +247,16 @@ let add_roots (a : int) (b : int) : unit =
   Mem.poke (v + roots + (8 * n) + 4) b;
   Mem.poke (v + nroots) (n + 1)
 
+(* The threads' stacks, for Thread: slot i's sp, as its last switch
+ * left it, and its top (0: the slot is free); the slot that runs. *)
+let stack_sp (i : int) : int = Mem.peek (v + threads + (8 * i))
+let stack_top (i : int) : int = Mem.peek (v + threads + (8 * i) + 4)
+let set_stack (i : int) (sp : int) (top : int) : unit =
+  Mem.poke (v + threads + (8 * i)) sp;
+  Mem.poke (v + threads + (8 * i) + 4) top
+let running () : int = get current
+let set_running (i : int) : unit = Mem.poke (v + current) i
+
 (* What was allocated before, the module's toplevel values above among
  * them, is in the first half. *)
 let init () : unit =
@@ -235,8 +264,11 @@ let init () : unit =
   Mem.poke (v + from_hi) (lo + half);
   Mem.poke (v + to_lo) (lo + half);
   Mem.poke (v + to_hi) (lo + half + half);
-  Mem.poke (v + code_top) (v + roots + (8 * max_roots));
+  Mem.poke (v + code_top) (v + threads + (8 * max_threads));
   Mem.poke (v + nroots) 0;
+  for i = 0 to max_threads - 1 do Mem.poke (v + threads + (8 * i) + 4) 0 done;
+  Mem.poke (v + threads + 4) (Mem.size ());
+  Mem.poke (v + current) 0;
   Mem.poke (v + busy) 0;
   Mem.set_hl (get from_hi);
   Mem.set_collector refill

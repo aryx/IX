@@ -1040,6 +1040,29 @@ u-IX would be at about 7,550, a little past the 7,500.
    `nosuchhost.invalid` gives "no address".
 2. Threads in u-IX: `Thread`, the collector's stacks, a test program
    whose threads print in turn.
+
+   **Done (2026-12-16):** the machine has nothing new. micro-ml has
+   one external more, `Mem.switch sp` (`Compile`'s "switch", eleven
+   instructions): fp and the innermost handler pushed on the stack
+   left, its sp kept in the header's word 6 (the exception raised,
+   which is free when no exception is on its way), sp taken from the
+   argument, the other stack's handler and fp popped, the old sp the
+   result. A stack never run is made as a switch would leave it, and
+   `Thread.go_`, the code after the switch, sees the slot is fresh and
+   runs the thread's function. `Heap` keeps a table of the stacks (each
+   thread's sp while it sleeps, and its top) and scans each from its sp
+   to its top. T1, as decided: the first thread keeps the upper half
+   of the stack's area, the 15 others share the lower half (34 KB each
+   in 4 MiB, 546 KB in run.sh's 64 MiB); a stack that overflows into
+   the next is not caught. `kernel/Thread.ml`: `spawn`, `yield`,
+   `count`; an exception a thread lets out is said and ends it alone.
+   About 70 lines (Thread 55, Heap 15, the external a line). Test:
+   `tests/threads.sh`, eight laws, among them lists built by three
+   threads while the first allocates two heaps' worth at each turn;
+   with the sleeping stacks not scanned, that law fails
+   (Match_failure in two threads), checked by hand. `Thread` is not
+   in the system yet, so its functions are recorded as dead until
+   step 3.
 3. Channels, and the network and the window on threads: `Net`'s read
    yields, `System`'s loop is a thread, `Web.wp` runs in its own. The
    screen test clicks in the window while a page comes.

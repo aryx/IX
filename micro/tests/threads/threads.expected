@@ -1,0 +1,9 @@
+ok   in turn: mabmabma
+ok   the threads ended
+ok   three lists built at once, the collector between: their sums
+ok   each its own handler: m=main x=x y=y 
+a thread's uncaught exception Not_found
+ok   an exception uncaught ends its thread, the others go on
+ok   40 threads in turn, their slots used again
+ok   the limit: 15 threads and the first
+ok   and their functions ran

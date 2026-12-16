@@ -416,6 +416,18 @@ let prims : (string * (word list * (Opcode.t * int) list * word)) list =
     ("obj", ([ N ], [], Value));
     ("addr", ([ Value ], [], N));
     ("sp", ([ Value ], [ (Opcode.Pop, 1); (Opcode.Sp, 0) ], N));
+    (* Mem.switch: the stack left for the one at its sp, the argument,
+     * which the same switch left: fp and the innermost handler kept on
+     * the stack left, the word of the exception raised the scratch (no
+     * exception is on its way here); the result is the stack left's sp,
+     * on the stack taken *)
+    ("switch",
+     ([ N ],
+      [ (Opcode.Fp, 0); (Opcode.Global, trap_word); (Opcode.Sp, 0);
+        (Opcode.Setglobal, exn_word); (Opcode.Sp, 0); (Opcode.Load, 8);
+        (Opcode.Setsp, 0); (Opcode.Setglobal, trap_word); (Opcode.Setfp, 0);
+        (Opcode.Pop, 1); (Opcode.Global, exn_word) ],
+      N));
     ("io", ([ N; N; N; N ], [ (Opcode.Io, 0) ], N)) ]
 
 (* A value on top made the word w. *)

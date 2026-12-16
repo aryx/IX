@@ -35,6 +35,21 @@ external poke_byte : int -> int -> unit = "pokeb"
 (* The stack pointer: the stack's words are from there to size(). *)
 external sp : unit -> int = "sp"
 
+(* switch sp: the machine goes on with the stack whose sp is the
+ * argument, where a switch() left it (Thread), and returns the sp of
+ * the stack it left, which a switch to it later resumes: that switch()
+ * returns there. Each stack keeps its fp and its innermost exception
+ * handler (Compile's switch, a few instructions):
+ *
+ *     the stack left            the stack taken
+ *     | ...         |           | ...         |
+ *     | sp taken    |           | (its sp)    |
+ *     | fp          |           | fp          |  -> fp
+ *     | handler     | <- sp     | handler     |  -> the innermost handler
+ *       returned                  sp, the argument
+ *)
+external switch : int -> int = "switch"
+
 (* obj a: the value at the address a, a block's first field; addr v:
  * the address of the block v. The loader calls a module it has just
  * written by obj; nothing checks that a block is there. *)

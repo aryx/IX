@@ -328,6 +328,15 @@ at 6,959: "let's raise the budget to 7500 for now; we can always try
 to save LOC later" (the author). The candidate cuts stay the way back
 under 7,000.
 
+**Raised to 7,800 (2026-12-16)**, for the threads, UDP and DNS, and the
+web pages' links, u-IX then at 7,741 after factoring ui/, apps/, net/,
+kernel/ and lib/ (from 7,834) and moving micro-ml's host command line
+to compiler/unix/: "let's commit and raise to 7800 then" (the author).
+The cuts left were each a feature that earns its lines (the inliner,
+`{ r with }`, guards, or-patterns); merging Compile's tables of
+constructors and fields into Types' was looked at and left, as it
+would tie the code generator to the type checker for about 12 lines.
+
 **The rule for the budget:** a stage that ends more than 25% over its
 part's budget stops, and what to remove is decided before the next
 stage starts.

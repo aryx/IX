@@ -599,7 +599,7 @@ APART = [
     # plan_micro_under_tiny.md: "D3: count apart")
     # (and a web page's, web/, as t-IX's TinyMachineWeb: the author,
     # 2026-12-16, "let's not count this code in make loc")
-    ("micro's hosts", "u-IX's machine and compiler on a host, Unix's (unix/), t-IX's (tiny/) and a web page's (web/): each host's front end, and the other end of the network's wire that unix/ and tiny/ share (host/), apart from u-IX's 7,000",
+    ("micro's hosts", "u-IX's machine and compiler on a host, Unix's (unix/), t-IX's (tiny/) and a web page's (web/): each host's front end, and the other end of the network's wire that unix/ and tiny/ share (host/), apart from u-IX's 7,800",
      lambda dirs, path: path.startswith("micro/") and ("unix" in dirs or "tiny" in dirs or "host" in dirs or "web" in dirs)),
     ("tiny/TinyLibSystem/unix/", "the tiny programs' system calls on Linux, their host there: as sdl/ and tty/; t-ix's are tinykernel/'s",
      lambda dirs, path: path.startswith("tiny/TinyLibSystem/unix/")),

@@ -12,6 +12,8 @@
  * or on its phrase, Web.www "...", in the list at the page's end
  * (Html; System's phrase finds the one from the other). It is read in
  * the same viewer, whose menu's Web.back goes back to the page before.
+ * Its Web.copy opens a second viewer of the page, to follow a link in
+ * one and keep the page in the other.
  *
  * dropped:
  * Against t-IX's browser (TinyBrowser): the address bar, forward, a
@@ -47,11 +49,23 @@ let current_ () : page option =
  * came seconds after the command, in a viewer opened then, was a
  * surprise. A page the viewer read before is shown at once, from
  * p.read. *)
+(* A page's name in its menu: its URL, a long one's middle left out, so
+ * that the menu's commands stay in sight: Wikipedia's are some 60
+ * characters, the viewer some 80 wide. *)
+let name_ (url : string) : string =
+  let u : Http.url = Http.parse url in
+  let s = Http.show u in
+  if String.length s <= 40 then s
+  else
+    match List.rev (String.split_on_char '/' u.path) with
+    | last :: _ :: _ -> u.host ^ "/.../" ^ last
+    | _ -> s
+
 let load_ (n : Cap.net) (p : page) (url : string) : unit =
-  let name = Http.show (Http.parse url) in
+  let name = name_ url in
   let v = p.view in
   Texts.replace v.menu.text
-    (Texts.create (name ^ " | Web.back | Viewers.close"));
+    (Texts.create (name ^ " | Web.back | Web.copy | Viewers.close"));
   v.body.org <- 0;
   v.body.sel <- (0, 0);
   if v.body.caret > 0 then v.body.caret <- 0;
@@ -93,10 +107,26 @@ let www (n : Cap.net) (url : string) : unit =
       p.shown <- url :: p.shown;
       load_ n p url
   | None ->
-      let v = Viewers.open_text (Http.show (Http.parse url)) (Texts.create "") 0 in
+      let v = Viewers.open_text (name_ url) (Texts.create "") 0 in
       let p = { view = v; shown = [ url ]; loads = 0; read = [] } in
       pages_ := p :: !pages_;
       load_ n p url
+
+(* A second viewer of the page, as Oberon's System.Copy: a link then
+ * followed in one, the other keeps the page. The copy has the pages
+ * read and shown, so it shows the page at once, and goes back the
+ * same way. *)
+let copy (n : Cap.net) : unit =
+  match current_ () with
+  | Some p -> (
+      match p.shown with
+      | url :: _ ->
+          let v = Viewers.open_text (name_ url) (Texts.create "") 0 in
+          let q = { view = v; shown = p.shown; loads = 0; read = p.read } in
+          pages_ := q :: !pages_;
+          load_ n q url
+      | [] -> ())
+  | None -> failwith "Web.copy: not a page's viewer"
 
 (* The page shown before in the viewer, as a browser's back. *)
 let back (n : Cap.net) : unit =

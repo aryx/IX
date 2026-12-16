@@ -10,6 +10,7 @@ rm : Cap.t -> string -> unit
 sort : string -> string list
 wc : string -> int * int * int
 back : Cap.net -> unit
+copy : Cap.net -> unit
 wp : Cap.net -> string -> unit
 www : Cap.net -> string -> unit
 (ls /bin: these; ls /mod/M: the values of the module M, one of Array Buffer Bytes Calc Cap Char Command Console Disk Dns Doc Edit Files Font Frames Graphics Hashtbl Html Http Input Ip List Mem Net Screen Shell Snake Stdlib String Syntax Tcp Texts Thread Udp Utils Vcs Viewers Web; cd, pwd)
@@ -24,6 +25,7 @@ micro/
 % % Edit.view "notes"
 Edit.view "micro/tests/corpus/hello.ml"
 Edit.view "micro/ui/Help.md"
+Edit.view "micro/ui/System.ml"
 % % % 5
 % - : bool = true
 % % % cat : Cap.t -> string -> string
@@ -38,6 +40,7 @@ rm : Cap.t -> string -> unit
 sort : string -> string list
 wc : string -> int * int * int
 back : Cap.net -> unit
+copy : Cap.net -> unit
 wp : Cap.net -> string -> unit
 www : Cap.net -> string -> unit
 % % 38

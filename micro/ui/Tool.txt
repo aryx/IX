@@ -9,3 +9,4 @@ Edit.view "micro/ui/Help.md"
 Shell.view
 Web.wp "OCaml"
 Web.www "example.com"
+Edit.view "micro/ui/System.ml"

@@ -1,30 +1,24 @@
 # u-IX's modules (check.sh micro -dead), 2026-12-12; the roots: every value of the applications and of Edit, Viewers.close and Files.exists, the commands one clicks, and Heap.refill, micro-machine's hook. All known false:
-# Snake's functions given to its viewer's handler (Viewers.handler's fields) and called through it, which the analysis does not follow; Opcode's of_code, name, find, of_name and Compile's text, chars_word, show_operand, used by the host's micro-machine and micro-ml (-text), not given; Cap's Disk_, Screen_, Input_ and Net_, each the one value of its type, made to be passed and not matched, and Cap.t.net, read by the phrases the toplevel gives env.net (Utils.get, Utils.ping); Tcp.state's constructors, told apart by = and not by a pattern; Tcp.listen and accept, and so Tcp.stack.ports, used by the host's end of the wire (machine/host/Peer.ml) and by tests/net/Laws.ml; Udp.datagram.dst, read by the host's end, which answers a query from the address it was sent to; Lexer.t's fields, read by Parser from the array that Array.of_list makes, which the analysis does not follow.
-micro/apps/Calc.ml:128: dead: Calc:fun at line 128, nothing names it
-micro/apps/Calc.ml:135: dead: Calc:fun at line 135, nothing names it
-micro/apps/Snake.ml:133: dead: Snake:fun at line 133, nothing names it
-micro/apps/Snake.ml:134: dead: Snake:fun at line 134, nothing names it
-micro/apps/Snake.ml:141: dead: Snake:fun at line 141, nothing names it
-micro/apps/Snake.ml:142: dead: Snake:fun at line 142, nothing names it
-micro/compiler/Compile.ml:1332: dead: Compile.chars_word, in init but no call goes through the pointer
-micro/compiler/Compile.ml:1338: dead: Compile.show_operand, in init but no call goes through the pointer
-micro/compiler/Compile.ml:1346: dead: Compile.text, nothing names it
-micro/compiler/Lexer.ml:216: dead field: Lexer.t.tline stored in loop, nothing live reads it
-micro/compiler/Lexer.ml:216: dead field: Lexer.t.tok stored in loop, nothing live reads it
+# Calc's and Snake's functions given to their element (Texts.element's fields) and called through it, which the analysis does not follow; Opcode's of_code, name, find and of_name, used by the hosts' micro-machine and micro-ml (-S), not given; Cap's Disk_, Screen_, Input_ and Net_, each the one value of its type, made to be passed and not matched, and Cap.t.net, read by the phrases the toplevel gives env.net (Utils.get, Utils.ping); Tcp.state's constructors, told apart by = and not by a pattern; Tcp.listen and accept, and so Tcp.stack.ports, used by the host's end of the wire (machine/host/Peer.ml) and by tests/net/Laws.ml; Udp.datagram.dst, read by the host's end, which answers a query from the address it was sent to; Lexer.t's fields, read by Parser from the array that Array.of_list makes, which the analysis does not follow.
+micro/apps/Calc.ml:122: dead: Calc:fun at line 122, nothing names it
+micro/apps/Snake.ml:131: dead: Snake:fun at line 131, nothing names it
+micro/apps/Snake.ml:132: dead: Snake:fun at line 132, nothing names it
+micro/compiler/Lexer.ml:218: dead field: Lexer.t.tline stored in loop, nothing live reads it
+micro/compiler/Lexer.ml:218: dead field: Lexer.t.tok stored in loop, nothing live reads it
 micro/kernel/Cap.ml:25: dead field: Cap.t.net stored in Cap.boot, nothing live reads it
 micro/kernel/Cap.ml:25: never matched: Cap.disk.Disk_, built in Cap.boot, no pattern tells it apart
 micro/kernel/Cap.ml:25: never matched: Cap.input.Input_, built in Cap.boot, no pattern tells it apart
 micro/kernel/Cap.ml:25: never matched: Cap.net.Net_, built in Cap.boot, no pattern tells it apart
 micro/kernel/Cap.ml:25: never matched: Cap.screen.Screen_, built in Cap.boot, no pattern tells it apart
-micro/machine/Opcode.ml:45: dead: Opcode.of_code, nothing names it
-micro/machine/Opcode.ml:47: dead: Opcode.name, in init but no call goes through the pointer
-micro/machine/Opcode.ml:49: dead: Opcode.find, in init but no call goes through the pointer
-micro/machine/Opcode.ml:56: dead: Opcode.of_name, nothing names it
+micro/machine/Opcode.ml:47: dead: Opcode.of_code, nothing names it
+micro/machine/Opcode.ml:49: dead: Opcode.name, nothing names it
+micro/machine/Opcode.ml:51: dead: Opcode.find, in init but no call goes through the pointer
+micro/machine/Opcode.ml:58: dead: Opcode.of_name, nothing names it
 micro/net/Net.ml:52: never matched: Tcp.state.Open, built in Net.dial, no pattern tells it apart
-micro/net/Tcp.ml:231: never matched: Tcp.state.Closed, built in Tcp.fail, no pattern tells it apart
-micro/net/Tcp.ml:235: never matched: Tcp.state.Syn_received, built in Tcp.input, no pattern tells it apart
-micro/net/Tcp.ml:305: never set: Tcp.stack.ports, mutable, built in Tcp.create, nothing live sets it
-micro/net/Tcp.ml:388: dead: Tcp.listen, nothing names it
-micro/net/Tcp.ml:390: dead: Tcp.accept, nothing names it
-micro/net/Tcp.ml:397: never matched: Tcp.state.Syn_sent, built in Tcp.connect, no pattern tells it apart
-micro/net/Udp.ml:52: dead field: Udp.datagram.dst stored in Udp.read, nothing live reads it
+micro/net/Tcp.ml:211: never matched: Tcp.state.Closed, built in Tcp.fail, no pattern tells it apart
+micro/net/Tcp.ml:215: never matched: Tcp.state.Syn_received, built in Tcp.input, no pattern tells it apart
+micro/net/Tcp.ml:285: never set: Tcp.stack.ports, mutable, built in Tcp.create, nothing live sets it
+micro/net/Tcp.ml:368: dead: Tcp.listen, nothing names it
+micro/net/Tcp.ml:370: dead: Tcp.accept, nothing names it
+micro/net/Tcp.ml:377: never matched: Tcp.state.Syn_sent, built in Tcp.connect, no pattern tells it apart
+micro/net/Udp.ml:42: dead field: Udp.datagram.dst stored in Udp.read, nothing live reads it

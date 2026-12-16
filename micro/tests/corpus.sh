@@ -19,7 +19,7 @@
 #   micro/tests/corpus.sh micro fact lists
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 C=$ROOT/micro/tests/corpus
-ML=${ML:-$ROOT/_build/default/micro/compiler/MicroML.exe}
+ML=${ML:-$ROOT/_build/default/micro/compiler/unix/MicroML.exe}
 MM=${MM:-$ROOT/_build/default/micro/machine/unix/MicroMachine.exe}
 mode=${1:-ocaml}; shift
 W=$(mktemp -d)

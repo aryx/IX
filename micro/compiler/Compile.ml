@@ -1343,32 +1343,6 @@ let placed_names (st : state) : (int * string) list =
   st.names <- [];
   List.map (fun (lab, n) -> (Hashtbl.find st.addrs lab, n)) placed
 
-(* Four bytes as a number: only the host prints the text, its ints
- * holding 32 bits. *)
-let rec chars_word (s : string) (k : int) : int =
-  if k < 0 then 0
-  else
-    chars_word s (k - 1)
-    + ((if k < String.length s then Char.code s.[k] else 0) lsl (8 * k))
-
-let show_operand (o : operand) : string =
-  match o with
-  | Num n -> string_of_int n
-  | Int n -> "$" ^ string_of_int n
-  | Chars s -> string_of_int (chars_word s 3)
-  | Lab l -> l
-
-(* The items as micro-machine's text. *)
-let text (items : item list) : string =
-  String.concat ""
-    (List.map
-       (fun i ->
-         match i with
-         | Label l -> l ^ ":\n"
-         | Ins (op, o) -> "  " ^ Opcode.name op ^ " " ^ show_operand o ^ "\n"
-         | Word o -> "  .word " ^ show_operand o ^ "\n")
-       items)
-
 (* global st name: the address of the slot of the toplevel name
  * (qualified, "M.x"), once placed. *)
 let global (st : state) (name : string) : int =

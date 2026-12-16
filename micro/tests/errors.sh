@@ -8,7 +8,7 @@
 # (language.md). Prints a line per program; exits 1 if one differs.
 #   micro/tests/errors.sh
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-ML=${ML:-$ROOT/_build/default/micro/compiler/MicroML.exe}
+ML=${ML:-$ROOT/_build/default/micro/compiler/unix/MicroML.exe}
 W=$(mktemp -d)
 trap 'rm -rf $W' EXIT
 status=0

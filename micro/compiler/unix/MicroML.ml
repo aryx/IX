@@ -15,6 +15,32 @@ let help : string =
    -map: the image's functions written to file, the address of each one's\n\
    code and its name a line, for micro-machine -profile.\n"
 
+(* Four bytes as a number: the host prints the text, its ints holding
+ * 32 bits. *)
+let rec chars_word (s : string) (k : int) : int =
+  if k < 0 then 0
+  else
+    chars_word s (k - 1)
+    + ((if k < String.length s then Char.code s.[k] else 0) lsl (8 * k))
+
+let show_operand (o : Compile.operand) : string =
+  match o with
+  | Compile.Num n -> string_of_int n
+  | Int n -> "$" ^ string_of_int n
+  | Chars s -> string_of_int (chars_word s 3)
+  | Lab l -> l
+
+(* The items as micro-machine's text. *)
+let listing (items : Compile.item list) : string =
+  String.concat ""
+    (List.map
+       (fun i ->
+         match i with
+         | Compile.Label l -> l ^ ":\n"
+         | Ins (op, o) -> "  " ^ Opcode.name op ^ " " ^ show_operand o ^ "\n"
+         | Word o -> "  .word " ^ show_operand o ^ "\n")
+       items)
+
 let read_file (file : string) : string =
   let ic = open_in_bin file in
   let s = really_input_string ic (in_channel_length ic) in
@@ -77,7 +103,7 @@ let () =
         (String.concat ""
            (List.map (fun (a, n) -> string_of_int a ^ " " ^ n ^ "\n")
               (image_names st items)));
-    if !text then print_string (Compile.text items)
+    if !text then print_string (listing items)
     else write_image !out (Compile.assemble items)
   with
   | Lexer.Error (f, l, m) ->

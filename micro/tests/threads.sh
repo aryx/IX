@@ -12,7 +12,7 @@
 #   micro/tests/threads.sh
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 T=$ROOT/micro/tests/threads
-ML=${ML:-$ROOT/_build/default/micro/compiler/MicroML.exe}
+ML=${ML:-$ROOT/_build/default/micro/compiler/unix/MicroML.exe}
 MM=${MM:-$ROOT/_build/default/micro/machine/unix/MicroMachine.exe}
 W=$(mktemp -d)
 trap 'rm -rf $W' EXIT

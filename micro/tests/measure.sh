@@ -12,7 +12,7 @@
 #   micro/tests/measure.sh
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-ML=$ROOT/_build/default/micro/compiler/MicroML.exe
+ML=$ROOT/_build/default/micro/compiler/unix/MicroML.exe
 MM=$ROOT/_build/default/micro/machine/unix/MicroMachine.exe
 C=$ROOT/micro/tests/corpus
 W=$(mktemp -d)

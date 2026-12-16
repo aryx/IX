@@ -43,10 +43,10 @@ window= web=
 [ "$1" = -web ] && { [ $# -ge 2 ] || usage; web=$2; shift 2; }
 [ $# = 1 ] || usage
 
-(cd $ROOT && dune build ./micro/compiler/MicroML.exe ./micro/machine/unix/MicroMachine.exe 2>&1) || exit 1
+(cd $ROOT && dune build ./micro/compiler/unix/MicroML.exe ./micro/machine/unix/MicroMachine.exe 2>&1) || exit 1
 # (the window is a program apart: the one that links SDL)
 [ -z "$window" ] || (cd $ROOT && dune build ./tiny/TinyMachine/TinyMachineWindow.exe 2>&1) || exit 1
-ML=$ROOT/_build/default/micro/compiler/MicroML.exe
+ML=$ROOT/_build/default/micro/compiler/unix/MicroML.exe
 MM=$ROOT/_build/default/micro/machine/unix/MicroMachine.exe
 
 # the page's directory: the page resumes u-IX booted, not its boot (840

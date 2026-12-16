@@ -450,7 +450,7 @@ u-IX's code compiled ahead of time to tiny-cpu, not more tuning.
    Done (2026-12-11), the author: "Let's do stage 8". The compiler
    (Lexer, Tree, Parser, Types, Compile, and the machine's Opcode) is
    already u-ML, so tiny-ml builds it unchanged; only the command line
-   is each host's: `micro/compiler/MicroML.ml` Unix's, and
+   is each host's: `micro/compiler/unix/MicroML.ml` Unix's, and
    `micro/compiler/tiny/MicroMLTiny.ml` (60 lines) t-IX's, through
    `TinyLibSystem` (no `-S`: the image only). `micro/compiler/Buildfile`
    builds `micro-ml.texe` as the machine's does, Opcode.ml compiled

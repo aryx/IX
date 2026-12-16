@@ -19,7 +19,7 @@
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 TEXE=$1
 X=$2
-ML=$ROOT/_build/default/micro/compiler/MicroML.exe
+ML=$ROOT/_build/default/micro/compiler/unix/MicroML.exe
 CAT=$ROOT/_build/default/tiny/tests/KFS_tests/Cat.exe
 M="$ROOT/bin/tiny-machine -date 820540800 -seed 1"
 W=$(mktemp -d)

@@ -1210,7 +1210,7 @@ step.
   under OCaml). `make test` before each commit.
 - A private build while another session holds dune's lock:
   `dune build --build-dir <dir> micro`, then `ML=<dir>/default/micro/
-  compiler/MicroML.exe MM=<dir>/default/micro/machine/
+  compiler/unix/MicroML.exe MM=<dir>/default/micro/machine/
   MicroMachine.exe micro/tests/screen.sh`.
 
 **What u-ML refused this time**, which OCaml accepts: `let a = ...

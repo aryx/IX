@@ -14,7 +14,7 @@
 # opens one, follows its link in its viewer, then goes back (Web.back).
 #   micro/tests/screen.sh [scenario...]
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-ML=${ML:-$ROOT/_build/default/micro/compiler/MicroML.exe}
+ML=${ML:-$ROOT/_build/default/micro/compiler/unix/MicroML.exe}
 MM=${MM:-$ROOT/_build/default/micro/machine/unix/MicroMachine.exe}
 W=$(mktemp -d)
 trap 'rm -rf $W' EXIT

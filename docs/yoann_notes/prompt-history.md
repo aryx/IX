@@ -85589,3 +85589,33 @@ Claude warned only the inline-allocation scratch copy would be lost, since its d
 Claude said it was checking which of the October cameltry speed fixes had been applied since then.
 Claude also said it was confirming what changed in the physics and fill code since the October measurements.
 Claude gave no Mips figure, no list of fixes, and no answer on cross-layer optimization.
+
+------------------------------------------------------------------------
+
+## 2026-12-16 21:32
+
+**Yoann:**
+
+> why only 18 Mips? can't we optimize things across layers like we might have done for t-IX web page?
+
+**Claude (summary):**
+
+Claude's answer was only a stub: it said it was reading the translator's interface to see what each ARM instruction costs once turned into JavaScript.
+Claude did not yet report any finding, recommendation, or file change about the 18 MIPS figure.
+Yoann's follow-up reframed the question as optimizing m-ix.html so that cameltry or Doom can run in the browser.
+
+------------------------------------------------------------------------
+
+## 2026-12-16 21:40
+
+**Yoann:**
+
+> sorry I mean how to optimize m-ix.html so we can run cameltry from the browser (or doom)
+
+**Claude (summary):**
+
+Claude laid out what the page runs now: about 18M ARM instructions a second, far short of cameltry's roughly 400M.
+Claude proposed six levers, from drawing fewer pixels and caching cameltry's hitboxes to better JIT code.
+Claude judged the big gain to be translating to WebAssembly instead of JavaScript, estimated at 3–6×, taking weeks.
+Claude estimated levers 1–4 together give 4–8× in days, reaching roughly 5–10 frames a second for doom.
+Claude asked whether to write the plan section in `docs/plans/plan_web.md` with a Chrome baseline, or start the smaller picture and JIT changes.

@@ -21,7 +21,7 @@
 #   [RECORD=1] micro/tests/speed.sh
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-ML=$ROOT/_build/default/micro/compiler/MicroML.exe
+ML=$ROOT/_build/default/micro/compiler/unix/MicroML.exe
 MM=${MM:-$ROOT/_build/default/micro/machine/unix/MicroMachine.exe}
 T=$ROOT/micro/tests/speed
 W=$(mktemp -d)

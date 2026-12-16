@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
  * micro-ml on t-IX: the compiler (Lexer, Parser, Types, Compile, built
- * by tiny-ml) given t-IX's files and command line, as MicroML.ml gives
+ * by tiny-ml) given t-IX's files and command line, as unix/MicroML.ml gives
  * it Unix's; the same image, byte for byte (micro/tests/tiny.sh).
  *)
 module TSys = TinyLibSystem

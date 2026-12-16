@@ -72,8 +72,12 @@ let look (t : t) (i : int) : look =
   | 'c' -> Code
   | _ -> Plain
 
-let cut (s : string) (a : int) (b : int) : string * string =
-  (String.sub s 0 a, String.sub s b (String.length s - b))
+(* splice t a b s l: the characters from a to b, b excluded, replaced
+ * by s, their looks by l. *)
+let splice (t : t) (a : int) (b : int) (s : string) (l : string) : unit =
+  let n = length t in
+  t.s <- String.sub t.s 0 a ^ s ^ String.sub t.s b (n - b);
+  t.looks <- String.sub t.looks 0 a ^ l ^ String.sub t.looks b (n - b)
 
 (* set_looks t runs: each run (from, to, l), the characters from from to
  * to, to excluded, given the look l. All in one copy of the looks: a
@@ -89,10 +93,7 @@ let set_looks (t : t) (runs : (int * int * look) list) : unit =
  * the character before it, as typing goes on in the same look. *)
 let insert (t : t) (at : int) (s : string) : unit =
   let l = if at > 0 then t.looks.[at - 1] else 'p' in
-  let before, after = cut t.s at at in
-  t.s <- before ^ s ^ after;
-  let before, after = cut t.looks at at in
-  t.looks <- before ^ String.make (String.length s) l ^ after
+  splice t at at s (String.make (String.length s) l)
 
 (* The elements before the character at. *)
 let before (t : t) (at : int) : int =
@@ -108,10 +109,7 @@ let delete (t : t) (a : int) (b : int) : unit =
   let ka = before t a in
   let kb = before t b in
   t.elements <- List.filteri (fun k _ -> k < ka || k >= kb) t.elements;
-  let before, after = cut t.s a b in
-  t.s <- before ^ after;
-  let before, after = cut t.looks a b in
-  t.looks <- before ^ after
+  splice t a b "" ""
 
 (* insert_element t at phrase e: e's character inserted before at, e
  * made by phrase ("Calc.element ()"). *)
@@ -128,11 +126,8 @@ let element (t : t) (at : int) : element option =
     Some (snd (List.nth t.elements (before t at)))
   else None
 
-(* The phrase that made the element at; Not_found if none is there. *)
-let phrase (t : t) (at : int) : string =
-  if at < length t && t.s.[at] = '\001' then
-    fst (List.nth t.elements (before t at))
-  else raise Not_found
+(* The phrase that made the element at, a '\001'. *)
+let phrase (t : t) (at : int) : string = fst (List.nth t.elements (before t at))
 
 let elements (t : t) : element list = List.map snd t.elements
 

@@ -23,26 +23,28 @@ let view (env : Cap.t) (file : string) : unit =
   let s = try Files.read env.disk file with Not_found -> "" in
   let t = if Doc.is_doc file then Doc.read s else Texts.create s in
   let v = Viewers.open_text file t 0 in
-  v.body.ocaml <- Syntax.is_ocaml file
+  v.body.ocaml <- String.ends_with ".ml" file
+
+(* The last selection's frame; Failure, said by who, when there is none. *)
+let selected (who : string) : Frames.t =
+  match !Frames.selection with
+  | Some f -> f
+  | None -> failwith (who ^ ": no selection")
 
 (* look l: the last selection given the look l, wherever it is:
  *     Edit.look Texts.Strong *)
 let look (l : Texts.look) : unit =
-  match !Frames.selection with
-  | None -> failwith "Edit.look: no selection"
-  | Some f ->
-      let a, z = f.sel in
-      Texts.set_looks f.text [ (a, z, l) ]
+  let f = selected "Edit.look" in
+  let a, z = f.sel in
+  Texts.set_looks f.text [ (a, z, l) ]
 
 (* insert phrase: the element the phrase makes put at the last
  * selection's start, and kept as the phrase in its document:
  * Edit.insert "Calc.element ()". *)
 let insert (phrase : string) : unit =
-  match !Frames.selection with
-  | None -> failwith "Edit.insert: no selection"
-  | Some f ->
-      let e : Texts.element = Command.value phrase "Texts.element" in
-      Texts.insert_element f.text (fst f.sel) phrase e
+  let f = selected "Edit.insert" in
+  let e : Texts.element = Command.value phrase "Texts.element" in
+  Texts.insert_element f.text (fst f.sel) phrase e
 
 (* store env: the current viewer's text written to its file; the bytes
  * written. *)

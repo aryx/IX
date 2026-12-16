@@ -23,8 +23,7 @@
  * files being the only ones left out.
  *)
 
-let is_vcs (f : string) : bool =
-  String.length f > 4 && String.sub f 0 4 = "vcs/"
+let is_vcs (f : string) : bool = String.starts_with "vcs/" f
 
 let name (n : int) : string = "vcs/" ^ string_of_int n
 
@@ -40,10 +39,9 @@ let read (env : Cap.t) (n : int) : string * (string * string option) list =
   let s = Files.read env.disk (name n) in
   let pos = ref 0 in
   let line () : string =
-    let i = ref !pos in
-    while s.[!i] <> '\n' do i := !i + 1 done;
-    let l = String.sub s !pos (!i - !pos) in
-    pos := !i + 1;
+    let i = String.index_from s !pos '\n' in
+    let l = String.sub s !pos (i - !pos) in
+    pos := i + 1;
     l
   in
   let message = line () in

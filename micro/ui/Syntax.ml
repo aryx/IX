@@ -26,11 +26,6 @@ let is_word (c : char) : bool =
   (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')
   || c = '_' || c = '\''
 
-(* Whether the file's name ends in .ml. *)
-let is_ocaml (file : string) : bool =
-  let n = String.length file in
-  n >= 3 && String.sub file (n - 3) 3 = ".ml"
-
 let classes (s : string) : string =
   let n = String.length s in
   let out = Bytes.make n ' ' in

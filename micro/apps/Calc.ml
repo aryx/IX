@@ -74,6 +74,13 @@ let key_rect (r : Graphics.rect) (row : int) (col : int) : Graphics.rect =
   let y = r.top + 40 + (row * side) in
   { left = x; top = y; right = x + side - 4; bottom = y + side - 4 }
 
+(* f on each key's rect and character. *)
+let each_key (r : Graphics.rect) (f : Graphics.rect -> char -> unit) : unit =
+  List.iteri
+    (fun row (line : string) ->
+      for col = 0 to 3 do f (key_rect r row col) line.[col] done)
+    keys
+
 let draw (c : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
     : unit =
   Graphics.draw b r (Color (Graphics.rgb 224 224 224)) (Box r);
@@ -86,29 +93,17 @@ let draw (c : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
   let x = screen.right - 4 - Graphics.text_width c.shown in
   Graphics.draw b r (Color Graphics.black)
     (Text (font, x, screen.top + 4, c.shown));
-  List.iteri
-    (fun row (line : string) ->
-      for col = 0 to 3 do
-        let k = key_rect r row col in
-        Graphics.draw b r (Color (Graphics.rgb 255 255 234)) (Box k);
-        Graphics.draw b r (Color Graphics.black) (Frame k);
-        let label = String.make 1 line.[col] in
-        Graphics.draw b r (Color Graphics.black)
-          (Text (font, k.left + 18, k.top + 12, label))
-      done)
-    keys
+  each_key r (fun (k : Graphics.rect) (key : char) ->
+      Graphics.draw b r (Color (Graphics.rgb 255 255 234)) (Box k);
+      Graphics.draw b r (Color Graphics.black) (Frame k);
+      Graphics.draw b r (Color Graphics.black)
+        (Text (font, k.left + 18, k.top + 12, String.make 1 key)))
 
 (* The key at x y, if any. *)
 let at (r : Graphics.rect) (x : int) (y : int) : char option =
   let found = ref None in
-  List.iteri
-    (fun row (line : string) ->
-      for col = 0 to 3 do
-        let k = key_rect r row col in
-        if x >= k.left && x < k.right && y >= k.top && y < k.bottom then
-          found := Some line.[col]
-      done)
-    keys;
+  each_key r (fun (k : Graphics.rect) (key : char) ->
+      if Graphics.inside k x y then found := Some key);
   !found
 
 let typed (c : t) (k : char) : unit =
@@ -119,17 +114,12 @@ let typed (c : t) (k : char) : unit =
 let click (c : t) (r : Graphics.rect) (x : int) (y : int) : unit =
   match at r x y with Some k -> press c k | None -> ()
 
-(* view env: a calculator's viewer. *)
-let view (_ : Cap.t) : unit =
-  let c = create () in
-  ignore
-    (Viewers.open_app "Calc"
-       { draw = draw c; click = click c; key = typed c;
-         tick = (fun () -> false) } 0)
-
 (* A calculator in a page: Edit.insert "Calc.element ()". *)
 let element () : Texts.element =
   let c = create () in
   { size = ((2 * pad) + (4 * side), 36 + (4 * side) + pad);
     paint = draw c; press = click c; on_key = typed c;
     on_tick = (fun () -> false) }
+
+(* view env: a calculator's viewer. *)
+let view (_ : Cap.t) : unit = ignore (Viewers.open_app "Calc" (element ()) 0)

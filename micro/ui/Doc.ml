@@ -27,9 +27,7 @@
  *)
 
 (* Whether the file is a document: its name ends in .md. *)
-let is_doc (file : string) : bool =
-  let n = String.length file in
-  n > 3 && String.sub file (n - 3) 3 = ".md"
+let is_doc (file : string) : bool = String.ends_with ".md" file
 
 let mark (l : Texts.look) : string =
   match l with

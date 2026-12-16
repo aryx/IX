@@ -61,10 +61,6 @@ let path (w : string) : string =
   String.concat "/"
     (List.rev (List.fold_left step [] (String.split_on_char '/' full)))
 
-let starts (p : string) (s : string) : bool =
-  String.length s >= String.length p
-  && String.sub s 0 (String.length p) = p
-
 let commands () : (string * string) list =
   Command.names "Utils." @ Command.names "Web."
 
@@ -79,7 +75,7 @@ let modules () : string list =
     String.sub q 0 (String.index q '.')
   in
   List.filter
-    (fun (m : string) -> not (starts "Phrase" m))
+    (fun (m : string) -> not (String.starts_with "Phrase" m))
     (unique (List.map name (Command.names "")))
 
 let typed (l : (string * string) list) : string list =
@@ -92,7 +88,7 @@ let entries (env : Cap.t) (p : string) : string list option =
   if p = "bin" then Some (typed (commands ()))
   else if p = "mod" then
     Some (List.map (fun (m : string) -> m ^ "/") (modules ()))
-  else if starts "mod/" p then begin
+  else if String.starts_with "mod/" p then begin
     let m = String.sub p 4 (String.length p - 4) in
     if List.mem m (modules ()) then Some (typed (Command.names (m ^ ".")))
     else None
@@ -108,7 +104,7 @@ let entries (env : Cap.t) (p : string) : string list option =
     in
     let under =
       List.filter
-        (fun (f : string) -> String.length f > n && starts prefix f)
+        (fun (f : string) -> String.length f > n && String.starts_with prefix f)
         (Files.list env.disk)
     in
     let l = unique (List.sort compare (List.map entry under)) in
@@ -130,7 +126,7 @@ let stage (env : Cap.t) (before : string) (s : string) : string =
         let l = match entries env (target args) with Some l -> l | None -> [] in
         "[" ^ String.concat "; " (List.map quote l) ^ "]"
     | c :: args when List.mem_assoc c (commands ()) ->
-        let disk = starts "Cap.t " (List.assoc c (commands ())) in
+        let disk = String.starts_with "Cap.t " (List.assoc c (commands ())) in
         let arg (a : string) : string =
           if a <> "" && digits a 0 then " " ^ a
           else " " ^ quote (if disk then path a else a)
@@ -181,7 +177,7 @@ let run (env : Cap.t) (line : string) : string =
 let enter (env : Cap.t) (line : string) : string =
   let n = String.length prompt in
   let typed =
-    if String.length line >= n && String.sub line 0 n = prompt then
+    if String.starts_with prompt line then
       String.sub line n (String.length line - n)
     else line
   in

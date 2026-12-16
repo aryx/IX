@@ -169,11 +169,14 @@ let draw_line (b : Graphics.bitmap) (font : Font.t) (f : t)
     x := !x + w
   done
 
-(* The caret's bar inverted where it is shown, which hides it. *)
+(* The caret's bar inverted, if shown: drawn, or hidden. *)
+let flip_bar (b : Graphics.bitmap) (f : t) : unit =
+  match f.bar with
+  | Some bar -> Graphics.draw b f.rect Invert (Box bar)
+  | None -> ()
+
 let hide_caret (b : Graphics.bitmap) (f : t) : unit =
-  (match f.bar with
-   | Some bar -> Graphics.draw b f.rect Invert (Box bar)
-   | None -> ());
+  flip_bar b f;
   f.bar <- None
 
 (* The frame's last row is left out: the viewer's border is drawn there,
@@ -188,9 +191,7 @@ let show_caret (b : Graphics.bitmap) (f : t) : unit =
             Some { left = x - 1; top = y; right = x + 1;
                    bottom = min (y + h) (f.rect.bottom - 1) }
         end);
-  match f.bar with
-  | Some bar -> Graphics.draw b f.rect Invert (Box bar)
-  | None -> ()
+  flip_bar b f
 
 (* What the screen has of the frame is no longer known: something else
  * was drawn there, or the frame has another place. *)
@@ -276,7 +277,7 @@ let hit (f : t) (x : int) (y : int) : (Texts.element * Graphics.rect) option =
           let box : Graphics.rect =
             { left = px; top = py; right = px + w; bottom = py + h }
           in
-          if x >= px && x < box.right && y >= py && y < box.bottom then
+          if Graphics.inside box x y then
             found := Some (e, box)
       | None -> ());
   !found

@@ -57,17 +57,15 @@ let create () : t =
 
 let score (s : t) : int = s.score
 
-let rec all_but_last (l : (int * int) list) : (int * int) list =
-  match l with [] | [ _ ] -> [] | x :: rest -> x :: all_but_last rest
-
 (* tick s: a cell moved; false when the game is over. *)
 let tick (s : t) : bool =
   if s.over then false
   else begin
     let x, y = List.hd s.body in
     let dx, dy = s.dir in
-    let head = (x + dx, y + dy) in
-    let hx, hy = head in
+    let hx = x + dx in
+    let hy = y + dy in
+    let head = (hx, hy) in
     if hx < 0 || hy < 0 || hx >= cols || hy >= rows || List.mem head s.body
     then s.over <- true
     else if head = s.food then begin
@@ -75,7 +73,7 @@ let tick (s : t) : bool =
       s.score <- s.score + 1;
       place_food s
     end
-    else s.body <- head :: all_but_last s.body;
+    else s.body <- head :: List.rev (List.tl (List.rev s.body));
     true
   end
 
@@ -134,9 +132,4 @@ let element () : Texts.element =
     on_tick = (fun () -> tick s) }
 
 (* view env: the game's viewer. *)
-let view (_ : Cap.t) : unit =
-  let s = create () in
-  ignore
-    (Viewers.open_app "Snake"
-       { draw = draw s; click = (fun _ _ _ -> ()); key = turn s;
-         tick = (fun () -> tick s) } 0)
+let view (_ : Cap.t) : unit = ignore (Viewers.open_app "Snake" (element ()) 0)

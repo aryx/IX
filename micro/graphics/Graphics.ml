@@ -49,6 +49,10 @@ let create (w : int) (h : int) : bitmap =
 let whole (b : bitmap) : rect =
   { left = 0; top = 0; right = b.width; bottom = b.height }
 
+(* Whether the point x y is in r. *)
+let inside (r : rect) (x : int) (y : int) : bool =
+  x >= r.left && x < r.right && y >= r.top && y < r.bottom
+
 (* The pixel of a colour, r, g and b each from 0 to 255. *)
 let rgb (r : int) (g : int) (b : int) : int =
   ((r lsr 5) lsl 5) lor ((g lsr 5) lsl 2) lor (b lsr 6)

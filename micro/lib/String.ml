@@ -49,6 +49,22 @@ let contains (s : string) (c : char) : bool =
 
 let equal (a : string) (b : string) : bool = a = b
 
+(* OCaml's, without its labels (~prefix, ~suffix), which u-ML has not. *)
+let starts_with (prefix : string) (s : string) : bool =
+  length s >= length prefix && sub s 0 (length prefix) = prefix
+let ends_with (suffix : string) (s : string) : bool =
+  let n = length s - length suffix in
+  n >= 0 && sub s n (length suffix) = suffix
+
+(* s without the blanks at its ends. *)
+let trim (s : string) : string =
+  let blank (c : char) : bool = c = ' ' || c = '\n' || c = '\t' || c = '\r' in
+  let a = ref 0 in
+  let b = ref (length s) in
+  while !a < !b && blank (get s !a) do incr a done;
+  while !b > !a && blank (get s (!b - 1)) do decr b done;
+  sub s !a (!b - !a)
+
 let split_on_char (c : char) (s : string) : string list =
   let rec go (i : int) : string list =
     let j = try index_from s i c with Not_found -> -1 in

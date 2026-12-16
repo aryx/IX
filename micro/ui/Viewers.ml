@@ -29,20 +29,13 @@
  * window system run in one of its windows.
  *)
 
-(* An application's viewer: its body drawn, clicked, typed in and given
- * the time by the application. *)
-type handler = {
-  draw : Graphics.bitmap -> Font.t -> Graphics.rect -> unit;
-  click : Graphics.rect -> int -> int -> unit;  (* the left button at x y *)
-  key : char -> unit;
-  tick : unit -> bool;  (* a tenth of a second passed: draw again? *)
-}
-
 type viewer = {
   name : string;
   menu : Frames.t;
   body : Frames.t;  (* an application's: no text, its rect the area *)
-  handler : handler option;
+  (* an application's: its body drawn, clicked, typed in and given the
+   * time by an element as a page's, its size the viewer's *)
+  handler : Texts.element option;
   enter : (string -> string) option;  (* a shell's: its line's answer *)
   track : int;
   mutable top : int;
@@ -77,7 +70,7 @@ let place (v : viewer) : unit =
   v.menu.rect <- { left = l; top = v.top; right = r; bottom = mid };
   v.body.rect <- { left = l; top = mid; right = r; bottom = v.bottom }
 
-let open_with (name : string) (text : Texts.t) (h : handler option)
+let open_with (name : string) (text : Texts.t) (h : Texts.element option)
     (enter : (string -> string) option) (k : int) : viewer =
   let mine = List.filter (fun v -> v.track = k) !viewers_ in
   let tallest (a : viewer) (b : viewer) : viewer =
@@ -113,7 +106,7 @@ let open_text (name : string) (text : Texts.t) (k : int) : viewer =
 
 (* open_app name h track: a new viewer of an application, made
  * current. *)
-let open_app (name : string) (h : handler) (k : int) : viewer =
+let open_app (name : string) (h : Texts.element) (k : int) : viewer =
   open_with name (Texts.create "") (Some h) None k
 
 (* open_shell name text enter: a new viewer of text in the user's track,
@@ -125,15 +118,12 @@ let open_shell (name : string) (text : Texts.t) (enter : string -> string)
 
 (* The viewer, and its frame, at x y. *)
 let at (x : int) (y : int) : (viewer * Frames.t) option =
-  let inside (r : Graphics.rect) : bool =
-    x >= r.left && x < r.right && y >= r.top && y < r.bottom
-  in
   let rec find (l : viewer list) : (viewer * Frames.t) option =
     match l with
     | [] -> None
     | v :: rest ->
-        if inside v.menu.rect then Some (v, v.menu)
-        else if inside v.body.rect then Some (v, v.body)
+        if Graphics.inside v.menu.rect x y then Some (v, v.menu)
+        else if Graphics.inside v.body.rect x y then Some (v, v.body)
         else find rest
   in
   find !viewers_
@@ -159,17 +149,15 @@ let close (_ : Cap.t) : unit =
       (* its room to the viewer above it, or else below *)
       let next (w : viewer) : bool = w.track = v.track && w.top = v.bottom in
       let above (w : viewer) : bool = w.track = v.track && w.bottom = v.top in
-      match List.filter above !viewers_ with
-      | w :: _ -> w.bottom <- v.bottom; place w
-      | [] -> (
-          match List.filter next !viewers_ with
-          | w :: _ -> w.top <- v.top; place w
-          | [] -> ())
+      match (List.filter above !viewers_, List.filter next !viewers_) with
+      | w :: _, _ -> w.bottom <- v.bottom; place w
+      | [], w :: _ -> w.top <- v.top; place w
+      | [], [] -> ()
 
 let draw_viewer (b : Graphics.bitmap) (font : Font.t) (v : viewer) : unit =
   Frames.draw b font v.menu;
   (match v.handler with
-   | Some h -> h.draw b font v.body.rect
+   | Some h -> h.paint b font v.body.rect
    | None -> Frames.draw b font v.body);
   let l, r = track v.track in
   Graphics.draw b (Graphics.whole b) (Color Graphics.black)

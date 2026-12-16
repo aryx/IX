@@ -50,17 +50,6 @@ let anchor_ : int ref = ref 0
 (* The element clicked last, in the focus's frame: it takes the keys. *)
 let keyed_ : Texts.element option ref = ref None
 
-let rec trim_left (s : string) : string =
-  if s <> "" && (s.[0] = ' ' || s.[0] = '\n') then
-    trim_left (String.sub s 1 (String.length s - 1))
-  else s
-
-let rec trim (s : string) : string =
-  let n = String.length s in
-  if n > 0 && (s.[n - 1] = ' ' || s.[n - 1] = '\n') then
-    trim (String.sub s 0 (n - 1))
-  else trim_left s
-
 (* The phrase at: the selection around it; the code around it, when it
  * is code in a document, so that a line of prose runs only its code;
  * else what is between the separators. *)
@@ -113,7 +102,7 @@ let show_menu (x : int) (y : int) : unit =
 let menu_moved (x : int) (y : int) (buttons : int) : unit =
   let r = popup.rect in
   popup.sel <-
-    (if x >= r.left && x < r.right && y >= r.top && y < r.bottom then
+    (if Graphics.inside r x y then
        Texts.line popup.text (Frames.locate popup x y)
      else (0, 0));
   if buttons land 4 = 0 then begin
@@ -156,17 +145,16 @@ let opened (before : Viewers.viewer option) : bool =
   match Viewers.current () with
   | Some w when (match before with Some b -> w != b | None -> true) -> (
       match (w.handler, w.enter) with
-      | Some _, _ -> give_keys w w.body None; true
-      | None, Some _ ->
+      | None, None -> false
+      | _ ->
           give_keys w w.body None;
           w.body.caret <- Texts.length w.body.text;
-          true
-      | None, None -> false)
+          true)
   | _ -> false
 
 (* run v f at: the phrase at in the frame f of v run, in the log. *)
 let run (v : Viewers.viewer) (f : Frames.t) (at : int) : unit =
-  let p = trim (phrase f at) in
+  let p = String.trim (phrase f at) in
   if p <> "" then begin
     Viewers.set_current v;
     let sel = !Frames.selection in
@@ -227,7 +215,7 @@ let typed (c : char) : unit =
           if f.caret < f.org then Frames.scroll f (-1)
           else Frames.reveal f f.caret;
           if f.org <> org then touch v
-      | Some h, _ -> touch v; h.key c
+      | Some h, _ -> touch v; h.on_key c
       | None, Some e -> touch v; e.on_key c
       | None, None when k = 10 && at_end v f -> touch v; enter v f
       | None, None ->
@@ -273,7 +261,7 @@ let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
         focus_ := Some (v, f);
         Viewers.set_current v;
         match v.handler with
-        | Some h when f == v.body -> h.click f.rect x y; touch v
+        | Some h when f == v.body -> h.press f.rect x y; touch v
         | _ -> (
             keyed_ := None;
             match Frames.hit f x y with
@@ -329,7 +317,7 @@ let redraw () : unit =
 let ticked () : unit =
   List.iter
     (fun (v : Viewers.viewer) ->
-      (match v.handler with Some h -> if h.tick () then touch v | None -> ());
+      (match v.handler with Some h -> if h.on_tick () then touch v | None -> ());
       List.iter
         (fun (e : Texts.element) -> if e.on_tick () then touch v)
         (Texts.elements v.body.text))

@@ -25,17 +25,13 @@
 
 type url = { scheme : string; host : string; port : int; path : string }
 
-let starts (prefix : string) (s : string) : bool =
-  String.length s >= String.length prefix
-  && String.sub s 0 (String.length prefix) = prefix
-
 let drop (n : int) (s : string) : string = String.sub s n (String.length s - n)
 
 (* "example.com/a", "http://example.com:8080/a" or "https://..." *)
 let parse (u : string) : url =
-  let scheme = if starts "https://" u then "https" else "http" in
-  let rest = if starts "https://" u then drop 8 u
-    else if starts "http://" u then drop 7 u else u in
+  let scheme = if String.starts_with "https://" u then "https" else "http" in
+  let rest = if String.starts_with "https://" u then drop 8 u
+    else if String.starts_with "http://" u then drop 7 u else u in
   let slash = try String.index rest '/' with Not_found -> String.length rest in
   let hostport = String.sub rest 0 slash in
   let path = if slash = String.length rest then "/" else drop slash rest in
@@ -49,9 +45,10 @@ let show (u : url) : string =
 
 (* A link's URL, against the page's. *)
 let rec resolve (base : url) (link : string) : url =
-  if starts "http://" link || starts "https://" link then parse link
-  else if starts "/" link then { base with path = link }
-  else if starts "./" link then resolve base (drop 2 link)
+  if String.starts_with "http://" link || String.starts_with "https://" link
+  then parse link
+  else if String.starts_with "/" link then { base with path = link }
+  else if String.starts_with "./" link then resolve base (drop 2 link)
   else begin
     let p = base.path and i = ref (String.length base.path - 1) in
     while !i > 0 && String.get p !i <> '/' do decr i done;

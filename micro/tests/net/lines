@@ -5,3 +5,4 @@ get http://10.0.0.1/
 get https://example.com/hello.txt
 get example.com/nothing.txt
 get example.com/hello.txt | wc
+get http://10.0.0.1/ | Html.markdown (Http.parse "http://10.0.0.1/")

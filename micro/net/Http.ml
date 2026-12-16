@@ -48,9 +48,10 @@ let show (u : url) : string =
   ^ (if u.port = 80 then "" else ":" ^ string_of_int u.port) ^ u.path
 
 (* A link's URL, against the page's. *)
-let resolve (base : url) (link : string) : url =
+let rec resolve (base : url) (link : string) : url =
   if starts "http://" link || starts "https://" link then parse link
   else if starts "/" link then { base with path = link }
+  else if starts "./" link then resolve base (drop 2 link)
   else begin
     let p = base.path and i = ref (String.length base.path - 1) in
     while !i > 0 && String.get p !i <> '/' do decr i done;
@@ -108,11 +109,14 @@ let rec answer (n : Cap.net) (u : url) (hops : int) : int * string * url =
   then answer n (resolve u location) (hops + 1)
   else (status, drop e a, u)
 
-(* The page at the URL; Failure when it is not there. *)
-let get (n : Cap.net) (url : string) : string =
+(* The page at the URL, and the URL it came from; Failure when it is
+ * not there. *)
+let page (n : Cap.net) (url : string) : string * url =
   let r = answer n (parse url) 0 in
-  let status, body, _ = r in
+  let status, body, u = r in
   if status <> 200 then
     failwith (url ^ (if status = 0 then ": no answer"
                      else ": HTTP's status " ^ string_of_int status));
-  body
+  (body, u)
+
+let get (n : Cap.net) (url : string) : string = fst (page n url)

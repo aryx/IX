@@ -811,6 +811,39 @@ code, counted apart: `Peer.ml` 236, `Network.ml` 106. The boot runs
 31% more instructions (`tests/speed/counts`): it compiles the four
 modules at each boot, at what the others cost per byte.
 
+**Step 3, done (2026-12-16):** `net/Html.ml` and `apps/Web.ml`, with
+`wp`, which the author asked for: "a command like wikipedia (or wp)
+that given a word (e.g., OCaml) fetch its wikipedia page and render it
+like we render markdown". It differs from the design above in four
+places:
+- `Html` makes Markdown, not a `Texts.t`: `Doc.read` gives the looks,
+  so no second way of setting them is written, and `Html` is a
+  function from string to string, tested as such by OCaml and on the
+  console (`tests/net/lines`). A heading is one level, Doc's.
+- The commands are `Web.www` and `Web.wp`, `open` being a keyword.
+  They are in `Web`, not `Utils`, because they open a viewer and
+  `Utils` is loaded by systems without a screen (`tests/boot.sh`).
+  The shell takes `Web`'s values as commands too (two lines).
+- `wp` asks for Wikipedia's REST HTML
+  (`/api/rest_v1/page/html/OCaml`), as t-IX's browser does: the
+  article without the site's menus. Its links are `./ML`, so they stay
+  in that API; `<base>` is not read.
+- A paragraph is one line, and `Frames` now breaks a line between
+  words. It measures a word only when it starts in the last 24
+  columns: measuring every word cost 16% of the session's
+  instructions, against 2% this way.
+
+`tests/screen/web/` opens a kept page by `Web.wp "OCaml"` and follows
+its link by a click on its phrase (`screen.sh` runs every scenario
+with `-net tests/net/www`). By hand, with `-net-out`: Wikipedia's
+page on OCaml (263 KB) is fetched in 1.3 s, made Markdown in 2 s (82
+KB, 564 links) and read by `Doc` in 1.2 s. The letters beyond ASCII
+are a `?`, the font having none. Lines: `Html` 170 counted, `Web` 11,
+`Frames` +17, `Http` +4, `Shell` +2, about 210 for the 290 planned;
+the network at about 890, u-IX at 7,295. The boot runs 8% more
+instructions, and the session 2% (the words measured), then 3% more
+for Help.md's new section, which the session reads.
+
 ### Later, if the slack allows
 
 - A server: `Tcp.listen` exists already for the peer, so a task that

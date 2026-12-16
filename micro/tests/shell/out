@@ -9,7 +9,9 @@ ping : Cap.net -> string -> string
 rm : Cap.t -> string -> unit
 sort : string -> string list
 wc : string -> int * int * int
-(ls /bin: these; ls /mod/M: the values of the module M, one of Array Buffer Bytes Calc Cap Char Command Console Disk Doc Edit Files Font Frames Graphics Hashtbl Http Input Ip List Mem Net Screen Shell Snake Stdlib String Syntax Tcp Texts Utils Vcs Viewers; cd, pwd)
+wp : Cap.net -> string -> unit
+www : Cap.net -> string -> unit
+(ls /bin: these; ls /mod/M: the values of the module M, one of Array Buffer Bytes Calc Cap Char Command Console Disk Doc Edit Files Font Frames Graphics Hashtbl Html Http Input Ip List Mem Net Screen Shell Snake Stdlib String Syntax Tcp Texts Utils Vcs Viewers Web; cd, pwd)
 % bin/
 mod/
 init
@@ -34,7 +36,9 @@ ping : Cap.net -> string -> string
 rm : Cap.t -> string -> unit
 sort : string -> string list
 wc : string -> int * int * int
-% % 33
+wp : Cap.net -> string -> unit
+www : Cap.net -> string -> unit
+% % 35
 % dir_sectors : int
 directory : Cap.disk -> bytes
 entries : int

@@ -2,9 +2,9 @@
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
  * A text frame: a text shown in a rectangle, from its origin, its
- * lines broken at '\n' and where they reach the right side; with a
- * caret and a selection, both positions in the text. The viewers are
- * made of them, a frame for the menu and one for the body.
+ * lines broken at '\n' and before a word that would pass the right
+ * side; with a caret and a selection, both positions in the text. The
+ * viewers are made of them, a frame for the menu and one for the body.
  *)
 
 (* A line as it was drawn: its characters from from to til, til
@@ -49,11 +49,28 @@ let layout (f : t) (each : int -> int -> int -> unit) : unit =
   let r = f.rect in
   let n = Texts.length f.text in
   let left = r.left + margin in
+  (* the width of the word from i, up to the line's width; an element
+   * ends a word *)
+  let word (i : int) : int =
+    let j = ref i in
+    while !j < n && (!j - i) * Font.width < r.right - left
+          && not (String.contains " \n\001" (Texts.get f.text !j)) do
+      incr j
+    done;
+    (!j - i) * Font.width
+  in
   (* h: the line's height so far *)
   let rec go (i : int) (x : int) (y : int) (h : int) : unit =
     let w, hi = size f i in
+    (* a word that does not fit starts the next line; measured only
+     * when it starts in the last 24 columns, the layout being most of
+     * a session's time: a longer one is broken at the side *)
+    let need =
+      if x + (24 * Font.width) > r.right - margin && i > 0 && i < n
+         && Texts.get f.text (i - 1) = ' ' then word i
+      else w in
     if y + hi <= r.bottom && i <= n then
-      if x + w > r.right - margin && x > left then
+      if x + need > r.right - margin && x > left then
         go i left (y + h) Font.height
       else begin
         each i x y;

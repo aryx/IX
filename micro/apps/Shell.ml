@@ -2,8 +2,8 @@
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
  * The shell: a line of commands, as Unix's, translated to a phrase and
- * run by the toplevel. A command is a value of Utils, which the
- * toplevel knows with its type:
+ * run by the toplevel. A command is a value of Utils (or of Web), which
+ * the toplevel knows with its type:
  *
  *     cat notes                Utils.cat "notes"
  *     cat notes | head 5       Utils.head 5 (Utils.cat "notes")
@@ -21,8 +21,8 @@
  * pwd change and print it, and a disk command's words (its type starts
  * with Cap.t: cat, cp, rm) are files from it; a filter's (grep, head)
  * are not. Two directories are made of the toplevel's values, as Plan
- * 9's /proc is of its processes: /bin, Utils', the commands, and
- * /mod/M, the module M's, each with its type.
+ * 9's /proc is of its processes: /bin, Utils' and Web's, the
+ * commands, and /mod/M, the module M's, each with its type.
  * micro/docs/plans/plan_micro_ix.md, "The shell", says why.
  *
  * dropped:
@@ -65,7 +65,8 @@ let starts (p : string) (s : string) : bool =
   String.length s >= String.length p
   && String.sub s 0 (String.length p) = p
 
-let commands () : (string * string) list = Command.names "Utils."
+let commands () : (string * string) list =
+  Command.names "Utils." @ Command.names "Web."
 
 let rec unique (l : string list) : string list =
   match l with
@@ -86,7 +87,7 @@ let typed (l : (string * string) list) : string list =
 
 (* The entries of the directory p, a subdirectory's with a '/' after;
  * None if there is none. /bin and /mod are made of the toplevel's
- * values: /bin Utils', /mod/M the module M's. *)
+ * values: /bin Utils' and Web's, /mod/M the module M's. *)
 let entries (env : Cap.t) (p : string) : string list option =
   if p = "bin" then Some (typed (commands ()))
   else if p = "mod" then
@@ -134,7 +135,8 @@ let stage (env : Cap.t) (before : string) (s : string) : string =
           if a <> "" && digits a 0 then " " ^ a
           else " " ^ quote (if disk then path a else a)
         in
-        "Utils." ^ c ^ String.concat "" (List.map arg args)
+        (if List.mem_assoc c (Command.names "Web.") then "Web." else "Utils.")
+        ^ c ^ String.concat "" (List.map arg args)
     | _ -> s
   in
   if before = "" then f else f ^ " (" ^ before ^ ")"

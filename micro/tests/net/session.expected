@@ -2,13 +2,33 @@
 % 10.0.0.9: no answer
 % hello from the host's end of the wire
 
-% <html><head><title>u-IX's kept page</title></head>
+% <html><head><title>u-IX's kept page</title><style>p { color: red }</style></head>
 <body><h1>A page kept</h1>
-<p>Served by <b>micro-machine -net</b>, from <a href="hello.txt">a file</a>.</p>
+<p>Served by <b>micro-machine -net</b>, from <a href="hello.txt">a file</a>
+&amp; <a href="./OCaml">OCaml's page</a>, with <i>emphasis</i>, <code>code</code>
+and a <a href="#top">place</a> of this page.</p>
+<ul><li>one</li><li>two &lt;3&gt; &#65;&nbsp;B</li></ul>
+<pre>let x =
+  1</pre>
+<!-- a comment <b>not shown</b> -->
 </body></html>
 
 % hello from the host's end of the wire
 
 % exception Failure "example.com/nothing.txt: HTTP's status 404"
 % (1, 8, 38)
+% # A page kept
+
+Served by **micro-machine -net**, from a file[1] & OCaml's page[2], with *emphasis*, `code` and a place of this page.
+
+- one
+- two <3> A B
+
+let x =
+  1
+
+# Links
+[1] `Web.www "http://10.0.0.1/hello.txt"`
+[2] `Web.www "http://10.0.0.1/OCaml"`
+
 % 

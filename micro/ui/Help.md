@@ -43,3 +43,9 @@ Commands typed, as Unix's, then Return: *help* lists them, *ls*,
 *ls /mod/List* a module's values. A line that is no command is a
 phrase.
 `Shell.view`
+
+# Web
+A page read as a document, its links listed at its end, each a
+phrase to click; the network is micro-machine's -net-out:
+`Web.www "example.com"`
+`Web.wp "OCaml"`, Wikipedia's page. In a shell, *www* and *wp*.

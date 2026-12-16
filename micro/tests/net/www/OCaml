@@ -1,0 +1,14 @@
+<html><head><meta charset="utf-8"><title>OCaml</title>
+<style>.x { display: none }</style><script>var x = "<p>";</script></head>
+<body><section><p><b>OCaml</b> is a programming language of the
+<a href="./ML" title="ML">ML</a> family, made at
+<a href="./Inria">Inria</a> in 1996<sup><a href="#cite_note-1">[1]</a></sup>.
+Its types are <i>inferred</i> – a function’s type is found from its code:</p>
+<pre>let twice f x = f (f x)
+val twice : ('a -&gt; 'a) -&gt; 'a -&gt; 'a</pre>
+<h2 id="Features">Features</h2>
+<ul><li>A <a href="./Garbage_collection">garbage collector</a></li>
+<li>Modules, functors and <code>objects</code></li></ul>
+<table><tr><th>Typing</th><td>static, strong</td></tr>
+<tr><th>Licence</th><td>LGPL</td></tr></table>
+</section></body></html>

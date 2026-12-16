@@ -10,6 +10,8 @@
 # writes them all to an empty disk, with the font, and loads them; the
 # last module draws, given the events. RECORD=1 records md5, and
 # screen.png then shows the screen; KEEP=dir keeps it in dir/x.ppm.
+# The network's pages are tests/net/www's (micro-machine -net): web
+# opens one and follows its link.
 #   micro/tests/screen.sh [scenario...]
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 ML=${ML:-$ROOT/_build/default/micro/compiler/MicroML.exe}
@@ -25,14 +27,15 @@ base="$(ordered micro/lib)
   $(ordered micro/net)
   $(ordered micro/graphics)"
 status=0
-for x in ${*:-hello system apps doc}; do
+for x in ${*:-hello system apps doc web}; do
   T=micro/tests/screen/$x
   init="$base $(cat $T/modules)"
   extra=$(cat $T/files 2> /dev/null)
   { files $init micro/fonts/plan9.hex $extra; list init $init; echo; } \
     > $W/input
   rm -f $W/disk $W/s.ppm
-  timeout 300 $MM -m 64 -d $W/disk -events $T/events -screen $W/s.ppm \
+  timeout 300 $MM -m 64 -d $W/disk -net micro/tests/net/www \
+    -events $T/events -screen $W/s.ppm \
     $W/boot.img < $W/input > $W/got 2>&1
   [ -n "$KEEP" ] && cp $W/s.ppm $KEEP/$x.ppm
   sum=$(md5sum < $W/s.ppm | cut -c1-32)

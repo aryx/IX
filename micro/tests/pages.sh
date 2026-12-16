@@ -8,6 +8,7 @@
 # opening a file, Edit.view "f", wants f among the files run.sh
 # puts on the disk (host.sh's system and SYSTEM_FILES). The phrases that need a viewer or a selection
 # (Edit's others, the applications' view) are left to screen.sh.
+# The network is tests/net/www's pages (micro-machine -net).
 #   micro/tests/pages.sh
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 ML=${ML:-$ROOT/_build/default/micro/compiler/MicroML.exe}
@@ -32,7 +33,7 @@ grep -v -e '^Edit\.' -e '\.view$' $W/all > $W/phrases
 { files $init $SYSTEM_FILES; list init $init
   echo; cat $W/phrases; } > $W/input
 rm -f $W/disk
-timeout 300 $MM -m 64 -d $W/disk $W/boot.img < $W/input |
+timeout 300 $MM -m 64 -d $W/disk -net micro/tests/net/www $W/boot.img < $W/input |
   grep '^% .' | sed 's/^% //' > $W/got
 paste -d '|' $W/phrases $W/got | grep -v '|- : ' > $W/bad
 if [ -s $W/bad ] || [ $(wc -l < $W/got) -ne $(wc -l < $W/phrases) ]; then

@@ -1,6 +1,6 @@
 - : unit = ()
 - : unit = ()
-- : int = 1569
+- : int = 1785
 - : string = "# u-IX
 The mouse: **left** puts the *caret*, **middle** runs the phrase under
 it, the line or the selection, **right** selects. A phrase is u-ML,
@@ -46,12 +46,18 @@ Commands typed, as Unix's, then Return: *help* lists them, *ls*,
 *ls /mod/List* a module's values. A line that is no command is a
 phrase.
 `Shell.view`
+
+# Web
+A page read as a document, its links listed at its end, each a
+phrase to click; the network is micro-machine's -net-out:
+`Web.www "example.com"`
+`Web.wp "OCaml"`, Wikipedia's page. In a shell, *www* and *wp*.
 "
 - : unit = ()
 - : unit = ()
 - : string list = ["let read (d : Cap.disk) (s : string) : string ="]
-- : int = 1588
+- : int = 1804
 - : unit = ()
 - : unit = ()
 - : unit = ()
-- : int = 1588
+- : int = 1804

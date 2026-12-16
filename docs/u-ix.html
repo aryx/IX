@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>u-IX &mdash; The Micro System, Running in This Page</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+  /* the screen is wider than the text's column: centred on it, and no
+     wider than the window */
+  #screen { border: 1px solid #444; background: black; display: block; height: auto;
+            max-width: calc(100vw - 2em); margin-left: 50%; transform: translateX(-50%); }
+  #screen:focus { outline: 3px solid #0055aa; }
+  #console { height: 8em; overflow-y: scroll; background: #fff; border: 1px solid #444; margin: 0.5em 0;
+             padding: 0.3em; white-space: pre-wrap; font: 13px monospace; line-height: 1.2; }
+  #status { color: #555; font-size: 90%; font-family: sans-serif; }
+</style>
+</head>
+<body>
+
+<div class="github-ribbon"><a href="https://github.com/aryx/IX">Clone me on GitHub</a></div>
+
+<h1><span class="ix"><span class="mt"><sub>u</sub></span>IX</span></h1>
+<p><em>The micro system, running in this page</em></p>
+
+<p><small>
+<a href="index.html">IX</a> &middot;
+<a href="#machine">The machine</a> &middot;
+<a href="#try">What to try</a> &middot;
+<a href="#how">How it is in a page</a> &middot;
+<a href="t-ix.html">t-IX, the tiny system</a> &middot;
+<a href="m-ix.html">m-IX, the mini system</a>
+</small></p>
+
+<p>
+u-IX is the third and smallest of <a href="index.html">IX</a>'s
+systems, a free variant of <a href="t-ix.html">t-IX</a> with whole
+layers removed, as Wirth and Gutknecht's Oberon did: one language,
+u-ML, a subset of OCaml; one address space, with no processes and no
+system calls, the language's types protecting the devices; no
+assembler, no linker, no build system, since the compiler writes a
+module and the loader links it by name; and the u-ML toplevel as the
+shell. Below, it runs on its machine, a stack machine made for u-ML:
+the OCaml program, compiled to JavaScript. Everything on it, the
+kernel, the compiler, the viewers, is u-IX's own code, compiled by its
+own compiler.
+</p>
+
+<hr>
+
+<h2 id="machine">The machine</h2>
+
+<canvas id="screen" width="1024" height="768" tabindex="0"></canvas>
+<pre id="console"></pre>
+<div id="status">The machine needs JavaScript.</div>
+
+<h2 id="try">What to try</h2>
+
+<p>
+The screen is Oberon's: texts in viewers, the Tool at the top right
+and the Log under it. Any text is a command line. The mouse's three
+buttons do three things: the <strong>left</strong> one puts the caret,
+the <strong>middle</strong> one runs the phrase under it (the line, or
+the selection), and the <strong>right</strong> one selects. A phrase
+is u-ML, run by the toplevel; its value is written in the Log. On a
+trackpad, Option-click is the middle button and Command-click the
+right one. To type, click the screen first: a blue frame says the keys
+go there.
+</p>
+<ul>
+<li><code>1 + 2</code>, in the Tool, with the middle button &mdash; <code>- : int = 3</code> in the Log.</li>
+<li><code>Calc.view</code> &mdash; a calculator in a viewer; <code>Snake.view</code>, a game: the arrows turn the snake, <code>r</code> starts again.</li>
+<li><code>Edit.view "micro/ui/Help.md"</code> &mdash; the help: a page of text with looks, its phrases to click, and a page for each layer of u-IX.</li>
+<li><code>Shell.view</code> &mdash; a shell of Unix's form, each line translated to a phrase: <code>ls</code>, <code>cat micro/ui/Tool.txt | head 5</code>, <code>ls /bin</code>.</li>
+<li><code>Edit.view "notes"</code> &mdash; a new text: type in it, then <code>Edit.store</code> in its title bar writes it to the disk.</li>
+</ul>
+<p>
+The network is not there yet: in a page, nothing is at the other end
+of the machine's wire.
+</p>
+
+<h2 id="how">How it is in a page</h2>
+
+<p>
+micro-machine is a stack machine of 48 instructions, with a
+console, a disk, a screen of 1024 by 768 bytes, the keys and the
+mouse. It is one file of OCaml,
+<a href="codemap.html?focus=micro/machine/Machine.ml"><code>Machine.ml</code></a>,
+which every host shares, and this page's part,
+<a href="codemap.html?focus=micro/machine/web/MicroMachineWeb.ml"><code>MicroMachineWeb.ml</code></a>:
+the screen on a canvas, the keys, the mouse, a slice of instructions
+at each frame.
+</p>
+<p>
+The page does not boot u-IX: the boot compiles every module of the
+system from its disk, 840 million instructions, a few seconds on a
+computer's processor but most of a minute here. It resumes u-IX
+already booted instead: the machine's memory saved at the end of the
+boot, 7 MB compressed, and its disk. From a checkout,
+<code>./micro-machine -window u-ix</code> boots it in a window of your
+own machine, and <code>./micro-machine -web dir u-ix</code> makes this
+page's files.
+</p>
+
+<hr>
+
+<p><small><a href="index.html">Back to IX</a></small></p>
+
+<script>
+  // the machine's files are in the assets' repository, served beside
+  // this site; micro/machine/web/MicroMachineWeb.ml reads this variable
+  var assets = "https://aryx.github.io/assets/";
+  var micro_machine = { state: assets + "ix/u-ix/state.gz", disk: assets + "ix/u-ix/disk.gz" };
+</script>
+<!-- ?v=: a number to change when the program does (make website-micro),
+     so that a browser does not keep the one it has -->
+<script src="https://aryx.github.io/assets/js/ix/MicroMachineWeb.bc.js?v=1"></script>
+</body>
+</html>

@@ -199,6 +199,7 @@ website:
 	mkdir -p $(ASSETS)/ix/tiny-kernel/www; install -m 644 $$d/tiny-kernel/www/* $(ASSETS)/ix/tiny-kernel/www/; \
 	install -m 644 $$d/t6/kernel.img $$d/t6/fs.img $(ASSETS)/ix/t6/
 	$(MAKE) website-mini
+	$(MAKE) website-micro
 	@echo "website: $(ASSETS)/js/ix and $(ASSETS)/ix written (git -C $(ASSETS) status)"
 
 # m-IX's page (docs/m-ix.html; plan_web.md, stage 1). make website-mini
@@ -222,6 +223,18 @@ website-mini: website-mini-js
 	mkdir -p $(ASSETS)/ix/mini-9pi
 	gzip -9 -n -c kernels/9pi/kernel-pi1-web.img > $(ASSETS)/ix/mini-9pi/kernel.img.gz
 	gzip -9 -n -c _make/9pi/card.img > $(ASSETS)/ix/mini-9pi/card.img.gz
+
+# u-IX's page (docs/u-ix.html). make website-micro compiles
+# micro-machine to JavaScript and boots u-IX on the host, saved once
+# booted with its disk, both compressed (./micro-machine -web): the page
+# resumes it, as the boot takes most of a minute in a browser. Then
+# change ?v= in docs/u-ix.html, as after website.
+website-micro:
+	set -e; d=$$(mktemp -d); trap "rm -rf $$d" EXIT; \
+	./micro-machine -web $$d u-ix; \
+	mkdir -p $(ASSETS)/js/ix $(ASSETS)/ix/u-ix; \
+	install -m 644 $$d/MicroMachineWeb.js $(ASSETS)/js/ix/MicroMachineWeb.bc.js; \
+	install -m 644 $$d/state.gz $$d/disk.gz $(ASSETS)/ix/u-ix/
 
 ###############################################################################
 # Tests against the references
@@ -505,7 +518,7 @@ visual:
 visual-all:
 	codemap -screen_size 3                 -efuns_client efuns_client -emacs_client /dev/null .
 
-PHONY = all host stage0 tix mix host-install website website-mini website-mini-js test \
+PHONY = all host stage0 tix mix host-install website website-mini website-mini-js website-micro test \
   check check-tix check-mix check-uix test-vs-mk test-vs-goken test-vs-ocaml-light \
   test-vs-chidb test-vs-qemu clean loc loc-v loc-readme build-docker \
   build-docker-ocaml5 build-docker-test-all test-vs-ocaml ix ix-arm \

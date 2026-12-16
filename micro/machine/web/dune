@@ -1,0 +1,23 @@
+; micro-machine in a web page (MicroMachineWeb.ml), by js_of_ocaml:
+; built only where it is installed. ../../../micro-machine -web dir
+; puts it in a directory with its page and a booted u-IX.
+
+; Machine.ml made of ../unix/Word.ml and ../Machine.ml, as unix/dune
+; makes it: OCaml's words, which js_of_ocaml has too
+(rule
+ (deps ../unix/Word.ml ../Machine.ml)
+ (action
+  (with-stdout-to
+   Machine.ml
+   (progn
+    (echo "module Word = struct\n# 1 \"micro/machine/unix/Word.ml\"\n")
+    (cat ../unix/Word.ml)
+    (echo "end\n# 1 \"micro/machine/Machine.ml\"\n")
+    (cat ../Machine.ml)))))
+
+(executable
+ (name MicroMachineWeb)
+ (modules Machine MicroMachineWeb)
+ (modes js)
+ (optional)
+ (libraries micro_opcode js_of_ocaml))

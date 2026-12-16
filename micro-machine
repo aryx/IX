@@ -20,6 +20,9 @@
 #
 # Options:
 #   -window  u-ix: its screen in a window (tiny-machine-window).
+#   -web dir u-ix: the machine in a web page, in dir: index.html,
+#            MicroMachineWeb.js (by js_of_ocaml) and u-IX booted,
+#            state.gz and disk.gz (micro/machine/web/MicroMachineWeb.ml)
 #
 # u-IX's disk is kept, micro/_make/disk: the files written in a
 # session are there in the next one (micro/run.sh says more). make run
@@ -34,8 +37,9 @@ if [ $# = 0 ]; then
   set -- -window u-ix
   say "./micro-machine $*, the default (./micro-machine -h: the other choices)"
 fi
-window=
+window= web=
 [ "$1" = -window ] && { window=-window; shift; }
+[ "$1" = -web ] && { [ $# -ge 2 ] || usage; web=$2; shift 2; }
 [ $# = 1 ] || usage
 
 (cd $ROOT && dune build ./micro/compiler/MicroML.exe ./micro/machine/unix/MicroMachine.exe 2>&1) || exit 1
@@ -44,14 +48,42 @@ window=
 ML=$ROOT/_build/default/micro/compiler/MicroML.exe
 MM=$ROOT/_build/default/micro/machine/unix/MicroMachine.exe
 
+# the page's directory: the page resumes u-IX booted, not its boot (840
+# million instructions, most of a minute in a browser): the boot
+# here, the system's (run.sh -window's), saved at its input's end with
+# the disk it wrote, both compressed (-n: no date in them, the same
+# files give the same bytes)
+page() {
+  (cd $ROOT && dune build --profile release ./micro/machine/web/MicroMachineWeb.bc.js 2>/dev/null) || { say "MicroMachineWeb does not build (dune build ./micro/machine/web/MicroMachineWeb.bc.js says why; it needs the library js_of_ocaml)"; exit 1; }
+  local w=$(mktemp -d)
+  (cd $ROOT
+   . micro/host.sh
+   boot_image $w/boot.img
+   init=$(system System)
+   { files $init $SYSTEM_FILES; list init $init; echo; } > $w/input
+   : > $w/events
+   $MM -m 64 -d $w/disk -events $w/events -save $w/state $w/boot.img < $w/input > /dev/null) || { rm -rf $w; exit 1; }
+  mkdir -p "$web"
+  cp $ROOT/_build/default/micro/machine/web/MicroMachineWeb.bc.js "$web/MicroMachineWeb.js"
+  cp $ROOT/micro/machine/web/MicroMachineWeb.html "$web/index.html"
+  gzip -9 -n -c $w/state > "$web/state.gz"
+  gzip -9 -n -c $w/disk > "$web/disk.gz"
+  rm -rf $w
+  chmod -R u+w "$web"
+  say "page:  $web ($(du -sh "$web" | cut -f1): index.html, MicroMachineWeb.js, state.gz, disk.gz)"
+  say "serve: python3 -m http.server -d $web 8000, then http://localhost:8000/"
+  exit 0
+}
+
 case $1 in
   u-ix)
+    [ -z "$web" ] || page
     say "u-IX: the boot compiles the system's modules from its disk (a few seconds)"
     exec $ROOT/micro/run.sh $window
     ;;
   -*) usage;;
 esac
-[ -z "$window" ] || usage
+[ -z "$window$web" ] || usage
 [ -f "$1" ] || { say "no $1 (u-ix, or a program's .ml or .s)"; exit 1; }
 case $1 in
   *.ml)

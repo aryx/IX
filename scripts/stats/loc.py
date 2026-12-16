@@ -505,7 +505,7 @@ APART = [
     # (the author, 2026-10-10: "maybe we should also skip code under
     # web/ for make loc?")
     ("web/", "m-ix in a web page (plan_web.md): mini-qemu's host there, the kernel's requests to it",
-     lambda dirs, path: "web" in dirs),
+     lambda dirs, path: "web" in dirs and not path.startswith("micro/")),
     ("kernels/steps/", "the steps mini-xv6 was built up by: each a small kernel of its own",
      lambda dirs, path: path.startswith("kernels/steps/")),
     ("the reference kernels", "by ocaml-light, gcc and GNU's as and ld (the Makefiles): their start and C library",
@@ -597,8 +597,10 @@ APART = [
      lambda dirs, path: path.startswith("tiny/TinyMachine/TinyMachineWeb.")),
     # (the author, 2026-12-09, D3 of micro/docs/plans/
     # plan_micro_under_tiny.md: "D3: count apart")
-    ("micro's hosts", "u-IX's machine and compiler on a host, Unix's (unix/) and t-IX's (tiny/): each host's front end, and the other end of the network's wire that both share (host/), apart from u-IX's 7,000",
-     lambda dirs, path: path.startswith("micro/") and ("unix" in dirs or "tiny" in dirs or "host" in dirs)),
+    # (and a web page's, web/, as t-IX's TinyMachineWeb: the author,
+    # 2026-12-16, "let's not count this code in make loc")
+    ("micro's hosts", "u-IX's machine and compiler on a host, Unix's (unix/), t-IX's (tiny/) and a web page's (web/): each host's front end, and the other end of the network's wire that unix/ and tiny/ share (host/), apart from u-IX's 7,000",
+     lambda dirs, path: path.startswith("micro/") and ("unix" in dirs or "tiny" in dirs or "host" in dirs or "web" in dirs)),
     ("tiny/TinyLibSystem/unix/", "the tiny programs' system calls on Linux, their host there: as sdl/ and tty/; t-ix's are tinykernel/'s",
      lambda dirs, path: path.startswith("tiny/TinyLibSystem/unix/")),
     ("tiny/examples/", "the small programs to try on tiny-kernel, in assembly, C and ML: as m-ix's examples/",

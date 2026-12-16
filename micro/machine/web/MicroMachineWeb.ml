@@ -1,0 +1,347 @@
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * micro-machine in a web page: the shared machine (../Machine.ml),
+ * compiled to JavaScript by js_of_ocaml, with this host's pieces, as
+ * t-IX's TinyMachineWeb is tiny-machine's. The page (docs/u-ix.html,
+ * or MicroMachineWeb.html, which ../../../micro-machine -web dir puts
+ * in a directory) has a canvas, id screen, and may have a pre, console,
+ * and a line, status.
+ *
+ * The page does not boot u-IX: the boot compiles the system's modules,
+ * 840 million instructions, seconds on a host and most of a minute
+ * here. It resumes a booted u-IX instead, the state micro-machine -save
+ * wrote at the end of the boot's input (Machine.state), with the disk
+ * as it was then: the page's variable, micro_machine = { state: ...,
+ * disk: ... }, or the address's (?state=state.gz&disk=disk.gz), else
+ * state.gz and disk.gz beside the page. A name that ends in .gz (before
+ * a ?v=1, if any) is undone by the browser (DecompressionStream). The
+ * disk stays in memory: what is written to it lasts as long as the
+ * page.
+ *
+ * The machine runs in slices, one a frame of the browser's, while it
+ * has work; when it waits for an event, Display's wait, its device
+ * raises Machine.Pause, which takes it back to before the instruction
+ * that asked, and the next frame asks again: an event of the page's,
+ * or the time asked for passed, lets it go on.
+ *
+ * The keys go to the machine once the screen has the focus (a click on
+ * it). The mouse's buttons are the machine's, 1 left, 2 middle, 4
+ * right, as Plan 9's; a browser's are 1 left, 2 right, 4 middle. As in
+ * tiny-machine-window on a Mac, an Option-click is the middle button,
+ * which runs a phrase, and a Command-click the right one. A step of the
+ * wheel is the button 8 (up) or 16 (down) pressed and let go.
+ *
+ * dropped: against the Unix host (../unix/), the network (device 5:
+ * nothing answers), -t, -count, -save and the text form of an image.
+ *)
+
+module Js = Js_of_ocaml.Js
+module U = Js_of_ocaml.Js.Unsafe
+
+let call o name args = U.meth_call o name args
+let str s = U.inject (Js.string s)
+let get o name = U.get o (Js.string name)
+let document = get U.global "document"
+let element id = call document "getElementById" [| str id |]
+let present e = Js.Opt.test (Obj.magic e : U.any Js.opt)
+let listen o name f =
+  ignore
+    (call o "addEventListener" [| str name; U.inject (Js.wrap_callback f) |])
+let now () : float =
+  Js.float_of_number (call (get U.global "performance") "now" [||])
+
+let status (s : string) : unit =
+  let e = element "status" in
+  if present e then U.set e (Js.string "textContent") (Js.string s)
+
+(*****************************************************************************)
+(* The console: the machine's bytes, the system's log among them *)
+(*****************************************************************************)
+
+(* the last [kept] bytes *)
+let kept : int = 20000
+let text = Buffer.create 1024
+let text_changed = ref false
+
+let put (c : char) : unit =
+  if c <> '\r' then Buffer.add_char text c;
+  if Buffer.length text > 2 * kept then begin
+    let last = Buffer.sub text (Buffer.length text - kept) kept in
+    Buffer.clear text;
+    Buffer.add_string text last
+  end;
+  text_changed := true
+
+let show_text () : unit =
+  let e = element "console" in
+  if !text_changed && present e then begin
+    text_changed := false;
+    U.set e (Js.string "textContent") (Js.bytestring (Buffer.contents text));
+    U.set e (Js.string "scrollTop") (get e "scrollHeight")
+  end
+
+(*****************************************************************************)
+(* The screen: a canvas *)
+(*****************************************************************************)
+
+(* A canvas's pixel is four bytes, red, green, blue and how opaque: as
+ * one word of 32 bits (the browsers' machines being little-endian), a
+ * byte of the machine's screen, 3-3-2 (Display.rgb_of), is one store *)
+let palette : int array =
+  let level (v : int) (bits : int) : int = v * 255 / ((1 lsl bits) - 1) in
+  Array.init 256 (fun p ->
+      (255 lsl 24)
+      lor (level (p land 3) 2 lsl 16)
+      lor (level ((p lsr 2) land 7) 3 lsl 8)
+      lor level (p lsr 5) 3)
+
+type screen = {
+  context : U.any;
+  picture : U.any;
+  words : U.any;
+  mutable pixels : string;  (* the last shown, "" when drawn *)
+}
+
+let screen_open (canvas : U.any) (m : Machine.t) : screen =
+  U.set canvas (Js.string "width") m.width;
+  U.set canvas (Js.string "height") m.height;
+  let context = call canvas "getContext" [| str "2d" |] in
+  let picture =
+    call context "createImageData" [| U.inject m.width; U.inject m.height |]
+  in
+  let words =
+    U.new_obj (get U.global "Uint32Array")
+      [| U.inject (get (get picture "data") "buffer") |]
+  in
+  { context; picture; words; pixels = Machine.shown m }
+
+let screen_draw (s : screen) : unit =
+  if s.pixels <> "" then begin
+    for i = 0 to String.length s.pixels - 1 do
+      U.set s.words i palette.(Char.code (String.unsafe_get s.pixels i))
+    done;
+    s.pixels <- "";
+    ignore
+      (call s.context "putImageData"
+         [| U.inject s.picture; U.inject 0; U.inject 0 |])
+  end
+
+(*****************************************************************************)
+(* The keys and the mouse: the machine's events *)
+(*****************************************************************************)
+
+let queue : Machine.event Queue.t = Queue.create ()
+
+(* when the wait asked for ends, while the machine waits *)
+let deadline : float option ref = ref None
+
+(* The machine's wait, which a page cannot do: an event queued, the
+ * time out when it is past, else a pause until a frame after. *)
+let wait (ms : int) : Machine.event =
+  if not (Queue.is_empty queue) then begin
+    deadline := None;
+    Queue.pop queue
+  end
+  else
+    match !deadline with
+    | Some t when now () >= t ->
+        deadline := None;
+        Machine.Timeout
+    | Some _ -> raise Machine.Pause
+    | None ->
+        deadline := Some (if ms = 0 then infinity else now () +. float_of_int ms);
+        raise Machine.Pause
+
+(* a key's byte: the arrows 128 to 131 (up, down, left, right), as
+ * u-IX's System reads them; control with a letter its control
+ * character *)
+let key_byte (e : U.any) : int option =
+  let key = Js.to_string (get e "key") in
+  match key with
+  | "Enter" -> Some 10
+  | "Backspace" -> Some 8
+  | "Tab" -> Some 9
+  | "Escape" -> Some 27
+  | "Delete" -> Some 127
+  | "ArrowUp" -> Some 128
+  | "ArrowDown" -> Some 129
+  | "ArrowLeft" -> Some 130
+  | "ArrowRight" -> Some 131
+  | _ when String.length key = 1 && Char.code key.[0] < 127 ->
+      let c = Char.code key.[0] in
+      if Js.to_bool (get e "metaKey") then None
+      else if Js.to_bool (get e "ctrlKey") then Some (c land 31)
+      else Some c
+  | _ -> None
+
+let listen_input (canvas : U.any) (m : Machine.t) : unit =
+  listen canvas "keydown" (fun e ->
+      match key_byte e with
+      | Some b ->
+          Queue.add (Machine.Key b) queue;
+          ignore (call e "preventDefault" [||])
+      | None -> ());
+  let int_of o name : int = truncate (Js.float_of_number (get o name)) in
+  (* the place in the canvas's own pixels, which the page may show
+   * smaller; the buttons last given, for the wheel's *)
+  let x = ref 0 and y = ref 0 and buttons = ref 0 in
+  let moved e =
+    let scaled v shown full = if shown > 0 then v * full / shown else v in
+    x := scaled (int_of e "offsetX") (int_of canvas "clientWidth") m.width;
+    y := scaled (int_of e "offsetY") (int_of canvas "clientHeight") m.height;
+    let b = int_of e "buttons" in
+    let b =
+      (b land 1) lor (if b land 2 <> 0 then 4 else 0)
+      lor if b land 4 <> 0 then 2 else 0
+    in
+    let b =
+      if b = 1 && Js.to_bool (get e "altKey") then 2
+      else if b = 1 && Js.to_bool (get e "metaKey") then 4
+      else b
+    in
+    buttons := b;
+    Queue.add (Machine.Mouse (!x, !y, b)) queue;
+    ignore (call e "preventDefault" [||])
+  in
+  List.iter (fun name -> listen canvas name moved)
+    [ "mousemove"; "mousedown"; "mouseup" ];
+  (* a trackpad gives many small moves: added up, a step each 40
+   * pixels, or each line when the browser counts in lines *)
+  let wheel = ref 0. in
+  listen canvas "wheel" (fun e ->
+      let dy = Js.float_of_number (get e "deltaY") in
+      wheel := !wheel +. if int_of e "deltaMode" = 0 then dy /. 40. else dy;
+      let steps = truncate !wheel in
+      wheel := !wheel -. float_of_int steps;
+      let button = if steps < 0 then 8 else 16 in
+      for _i = 1 to min 8 (abs steps) do
+        Queue.add (Machine.Mouse (!x, !y, !buttons lor button)) queue;
+        Queue.add (Machine.Mouse (!x, !y, !buttons)) queue
+      done;
+      ignore (call e "preventDefault" [||]));
+  listen canvas "mousedown" (fun _ -> ignore (call canvas "focus" [||]));
+  listen canvas "contextmenu" (fun e -> ignore (call e "preventDefault" [||]))
+
+(*****************************************************************************)
+(* The run, a slice a frame *)
+(*****************************************************************************)
+
+(* the most a frame gives the machine, in ms *)
+let budget : float = 12.
+
+let run (m : Machine.t) (canvas : U.any) : unit =
+  let s = screen_open canvas m in
+  m.put <- put;
+  m.say <- (fun msg -> String.iter put msg);
+  m.show <- (fun pixels -> s.pixels <- pixels);
+  m.wait <- wait;
+  listen_input canvas m;
+  ignore (call canvas "focus" [||]);
+  status "Running. Click the screen to type in it.";
+  (* the instructions run in the last second and the time they took,
+   * for the status: its speed when it works, not its waits *)
+  let count = ref 0 and busy = ref 0. and since = ref (now ()) in
+  let rec frame _ =
+    let start = now () in
+    let running =
+      try
+        while now () -. start < budget do
+          for _i = 1 to 10000 do Machine.step m done;
+          count := !count + 10000
+        done;
+        true
+      with
+      | Machine.Pause -> true
+      | Machine.Stop n ->
+          status (Printf.sprintf "u-IX stopped (%d); reload the page to start it again" n);
+          false
+      | Invalid_argument _ ->
+          status "micro-machine: bad address; reload the page to start it again";
+          false
+    in
+    busy := !busy +. (now () -. start);
+    screen_draw s;
+    show_text ();
+    if running then begin
+      if start -. !since > 1000. then begin
+        if !count >= 1_000_000 then
+          status
+            (Printf.sprintf "Running at %.0f million instructions a second."
+               (float_of_int !count /. !busy /. 1000.));
+        count := 0;
+        busy := 0.;
+        since := start
+      end;
+      ignore
+        (call U.global "requestAnimationFrame"
+           [| U.inject (Js.wrap_callback frame) |])
+    end
+  in
+  frame ()
+
+(*****************************************************************************)
+(* The page's files *)
+(*****************************************************************************)
+
+(* a file's bytes, uncompressed when its name ends in .gz; k with None
+ * if it cannot be had *)
+let fetch (name : string) (k : string option -> unit) : unit =
+  let failed _ = k None in
+  let gz =
+    Filename.check_suffix (List.hd (String.split_on_char '?' name)) ".gz"
+  in
+  let got response =
+    if not (Js.to_bool (get response "ok")) then k None
+    else begin
+      let response =
+        if gz then
+          U.new_obj (get U.global "Response")
+            [| U.inject
+                 (call (get response "body") "pipeThrough"
+                    [| U.inject
+                         (U.new_obj (get U.global "DecompressionStream")
+                            [| str "gzip" |]) |]) |]
+        else response
+      in
+      let bytes b = k (Some (Js_of_ocaml.Typed_array.String.of_arrayBuffer b)) in
+      ignore
+        (call (call response "arrayBuffer" [||]) "then"
+           [| U.inject (Js.wrap_callback bytes);
+              U.inject (Js.wrap_callback failed) |])
+    end
+  in
+  ignore
+    (call (call U.global "fetch" [| str name |]) "then"
+       [| U.inject (Js.wrap_callback got); U.inject (Js.wrap_callback failed) |])
+
+let () =
+  let search =
+    U.new_obj (get U.global "URLSearchParams")
+      [| U.inject (get (get U.global "location") "search") |]
+  in
+  let text v =
+    Js.Opt.to_option
+      (Js.Opt.map (Js.Opt.option (Js.Optdef.to_option v)) Js.to_string)
+  in
+  let page = Js.Optdef.to_option (get U.global "micro_machine") in
+  let param name =
+    match page with
+    | Some o -> text (get o name)
+    | None ->
+        Js.Opt.to_option
+          (Js.Opt.map (call search "get" [| str name |]) Js.to_string)
+  in
+  let state = Option.value (param "state") ~default:"state.gz" in
+  let disk = Option.value (param "disk") ~default:"disk.gz" in
+  let missing name = status ("micro-machine: " ^ name ^ " could not be fetched") in
+  status ("loading u-IX, booted: " ^ state);
+  fetch state (function
+    | None -> missing state
+    | Some st ->
+        fetch disk (function
+          | None -> missing disk
+          | Some d ->
+              let m = Machine.resume st false in
+              m.disk <- Bytes.of_string d;
+              run m (element "screen")))

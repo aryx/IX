@@ -6,7 +6,7 @@
  * proc. A thread runs until it gives the machine to the next, by
  * yield(), or ends; nothing takes the machine from it (there is no
  * clock's interrupt), so a loop that never yields still holds u-IX, as
- * in Oberon. What a thread is waiting for (the network, a channel) it
+ * in Oberon. What a thread is waiting for (the network, another thread) it
  * waits for by yielding until it comes; a device's wait (wait()) lasts
  * 10 ms at most, the others running in between.
  *
@@ -31,10 +31,11 @@
  * only the area's bottom.
  *
  * dropped:
- * Against libthread: procs (one here), and the channels, Chan, over
- * yield; against Oberon's tasks, called by the central loop, a thread
- * keeps its place in a function, so a protocol need not be written as
- * a state machine.
+ * Against libthread: procs (one here), and the channels, which no
+ * part of u-IX needed: threads share the heap, and the one that waits
+ * yields until its value is there; against Oberon's tasks, called by
+ * the central loop, a thread keeps its place in a function, so a
+ * protocol need not be written as a state machine.
  *)
 
 (* An exception's field: its name is field 0, as

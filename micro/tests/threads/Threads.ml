@@ -7,9 +7,7 @@
  * thread's exception caught by its own handler, though the others
  * entered theirs in between; an exception no handler of a thread
  * catches, which ends that thread alone; slots used again; the
- * threads' limit; channels (Chan): values in order, a send that waits
- * until its value is received, a wait no thread can end; a device's
- * wait, the others running meanwhile. Run by micro-machine alone (tests/threads.sh): OCaml
+ * threads' limit; a device's wait, the others running meanwhile. Run by micro-machine alone (tests/threads.sh): OCaml
  * has no Mem.switch.
  *)
 
@@ -119,29 +117,6 @@ let slots () : unit =
   drain ();
   law "and their functions ran" (!n = 55)
 
-let channels () : unit =
-  let c : int Chan.t = Chan.create () in
-  said := "";
-  Thread.spawn (fun () ->
-      for k = 1 to 3 do
-        Chan.send c k;
-        said := !said ^ "s" ^ string_of_int k
-      done);
-  for k = 1 to 3 do said := !said ^ "r" ^ string_of_int (Chan.recv c) done;
-  drain ();
-  law ("in order, each send done once received: " ^ !said)
-    (!said = "r1s1r2s2r3s3");
-  let replies : string Chan.t = Chan.create () in
-  let squares (n : int) : unit -> unit =
-    fun () -> Chan.send replies (string_of_int (n * n)) in
-  Thread.spawn (squares 3);
-  Thread.spawn (squares 4);
-  let a = Chan.recv replies in
-  let b = Chan.recv replies in
-  law ("two senders, one receiver: " ^ a ^ " " ^ b) (a ^ b = "916");
-  law "a receive no thread can answer fails"
-    (try ignore (Chan.recv c); false with Failure _ -> true)
-
 let waits () : unit =
   let polls = ref [] and turns = ref 0 and stop = ref false in
   Thread.spawn (fun () ->
@@ -161,5 +136,4 @@ let () =
   garbage ();
   exceptions ();
   slots ();
-  channels ();
   waits ()

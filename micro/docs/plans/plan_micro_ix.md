@@ -1087,6 +1087,13 @@ u-IX would be at about 7,550, a little past the 7,500.
    Plan 9's would hang). No part of the system needs a channel yet,
    so Chan is recorded as dead, the programs' to use.
 
+   **Chan removed (2026-12-16)**, u-IX at 7,834 lines, over its 7,500:
+   nothing sent on a channel. The network and the window went on
+   threads through `Thread.wait`, and the page's thread opens its
+   viewer itself, the threads sharing the heap. It comes back (55
+   lines, git's 2345c7538) with the first program that has two threads
+   to pass values between, a server's connections, say.
+
    The boot loads the kernel's modules again, but not Heap (its
    initialization would reset the collector), so a loaded Thread could
    not reach Heap's table: the table moved to Mem, at the stack's

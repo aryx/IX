@@ -293,7 +293,7 @@ loads the kernel's modules again but not the collector. With no clock
 on the machine, the time is the sum of the threads' waits that ended
 with nothing: they come one after the other, so it follows the time
 while u-IX waits, and is exact under recorded events. Plan 9's
-libthread, in small, is about 200 lines with channels, against t-IX's
+libthread, in small, is about 150 lines without its channels, against t-IX's
 processes and scheduler (1,765 lines with the system calls): what the
 processes buy that threads do not is a protection, which u-IX has from
 its types.

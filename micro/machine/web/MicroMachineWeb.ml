@@ -377,6 +377,31 @@ let run (m : Machine.t) (canvas : U.any) : unit =
 (* The page's files *)
 (*****************************************************************************)
 
+(* a response's body, its bytes counted in the status line as they come
+ * (the state is 7.6 MB, seconds on a slow line): of the total when the
+ * server says it (Content-Length) *)
+let counted (name : string) response =
+  let total =
+    Js.Opt.to_option
+      (call (get response "headers") "get" [| str "content-length" |])
+  in
+  let mb (n : int) = Printf.sprintf "%.1f" (float n /. 1e6) in
+  let n = ref 0 in
+  let transform chunk controller =
+    n := !n + get chunk "byteLength";
+    status
+      (match total with
+       | Some t ->
+           Printf.sprintf "loading %s: %s of %s MB" name (mb !n)
+             (mb (int_of_string (Js.to_string t)))
+       | None -> Printf.sprintf "loading %s: %s MB" name (mb !n));
+    ignore (call controller "enqueue" [| U.inject chunk |])
+  in
+  call (get response "body") "pipeThrough"
+    [| U.inject
+         (U.new_obj (get U.global "TransformStream")
+            [| U.inject (U.obj [| ("transform", U.inject (Js.wrap_callback transform)) |]) |]) |]
+
 (* a file's bytes, uncompressed when its name ends in .gz; k with None
  * if it cannot be had *)
 let fetch (name : string) (k : string option -> unit) : unit =
@@ -387,16 +412,15 @@ let fetch (name : string) (k : string option -> unit) : unit =
   let got response =
     if not (Js.to_bool (get response "ok")) then k None
     else begin
-      let response =
+      let body = counted (Filename.basename name) response in
+      let body =
         if gz then
-          U.new_obj (get U.global "Response")
+          call body "pipeThrough"
             [| U.inject
-                 (call (get response "body") "pipeThrough"
-                    [| U.inject
-                         (U.new_obj (get U.global "DecompressionStream")
-                            [| str "gzip" |]) |]) |]
-        else response
+                 (U.new_obj (get U.global "DecompressionStream") [| str "gzip" |]) |]
+        else body
       in
+      let response = U.new_obj (get U.global "Response") [| U.inject body |] in
       let bytes b = k (Some (Js_of_ocaml.Typed_array.String.of_arrayBuffer b)) in
       ignore
         (call (call response "arrayBuffer" [||]) "then"

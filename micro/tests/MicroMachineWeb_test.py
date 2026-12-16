@@ -8,7 +8,8 @@
 # directory is built (./micro-machine -web dir u-ix), served, opened;
 # then the mouse and the keys are used as a person would:
 #
-# - the booted u-IX resumed: the screen drawn, the Tool and the Log;
+# - the booted u-IX resumed: the screen drawn, the Tool and the Log,
+#   after the status line counted state.gz's bytes as they came;
 # - 1 + 2 in the Tool, run by the middle button: - : int = 3 in the
 #   Log, which the console says too;
 # - phrases typed on an empty line of the Tool (a left click there),
@@ -133,11 +134,21 @@ async def session(port, debug):
     else: raise Exception("the browser's debugging port does not answer")
     async with websockets.connect(tab["webSocketDebuggerUrl"], max_size=None) as ws:
         p = Page(ws)
+        await p.send("Page.enable")
+        # the status line's texts, kept from the page's start
+        await p.send("Page.addScriptToEvaluateOnNewDocument", source=
+            "window.statuses = []; document.addEventListener('DOMContentLoaded', () =>"
+            " new MutationObserver(() => window.statuses.push("
+            "document.getElementById('status').textContent)).observe("
+            "document.getElementById('status'), {childList: true, subtree: true}))")
         start = time.time()
         await p.send("Page.navigate", url=url or f"http://127.0.0.1:{port}/")
         await p.wait("the machine running", f"{STATUS}.startsWith('Running')", 60)
         await p.wait("the screen drawn", f"{LIT} > 100000")
         print(f"ok u-IX resumed: the screen drawn ({time.time() - start:.1f} s from the page's start)")
+        loading = await p.js("window.statuses.filter(s => /^loading state.gz: [0-9.]+ of [0-9.]+ MB$/.test(s))")
+        if not loading: raise Exception(f"no loading's progress in the status: {await p.js('window.statuses')}")
+        print(f"ok the loading's progress: {len(loading)} statuses, the last {loading[-1]!r}")
         await p.click(TOOL_X, ONE_PLUS_TWO, 2)
         await p.answer("1 + 2's value", "- : int = 3")
         print("ok 1 + 2 run by the middle button: - : int = 3")

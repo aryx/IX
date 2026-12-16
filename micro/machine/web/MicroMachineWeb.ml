@@ -16,8 +16,10 @@
  * disk: ... }, or the address's (?state=state.gz&disk=disk.gz), else
  * state.gz and disk.gz beside the page. A name that ends in .gz (before
  * a ?v=1, if any) is undone by the browser (DecompressionStream). The
- * disk stays in memory: what is written to it lasts as long as the
- * page.
+ * disk is kept by the browser (IndexedDB): what is written to it is
+ * there at the next visit, unless the page's disk changed since, a new
+ * u-IX (the kept disk below). The resumed state can take a disk it did
+ * not boot with: u-IX's Files keeps nothing of the disk in memory.
  *
  * The machine runs in slices, one a frame of the browser's, while it
  * has work; when it waits for an event, Display's wait, its device
@@ -374,6 +376,83 @@ let run (m : Machine.t) (canvas : U.any) : unit =
   frame ()
 
 (*****************************************************************************)
+(* The kept disk *)
+(*****************************************************************************)
+
+(* The browser's IndexedDB keeps the disk, under the page's disk's name,
+ * with the digest of the page's disk it grew from: a disk kept from
+ * another u-IX (a new one published since) is not taken, its system's
+ * files not the state's. Written, it is kept again within 2 s, and when
+ * the page is left. *)
+
+let set o name v = U.set o (Js.string name) v
+let wrap f = U.inject (Js.wrap_callback f)
+let store = "disks"
+
+(* the database; None when the browser keeps nothing (a private window) *)
+let kept_open (k : U.any option -> unit) : unit =
+  match Js.Optdef.to_option (get U.global "indexedDB" : U.any Js.Optdef.t) with
+  | None -> k None
+  | Some idb ->
+      let r = call idb "open" [| str "micro-machine"; U.inject 1 |] in
+      set r "onupgradeneeded"
+        (wrap (fun _ -> ignore (call (get r "result") "createObjectStore" [| str store |])));
+      set r "onsuccess" (wrap (fun _ -> k (Some (get r "result"))));
+      set r "onerror" (wrap (fun _ -> k None))
+
+let kept_store db (mode : string) =
+  call (call db "transaction" [| str store; str mode |]) "objectStore" [| str store |]
+
+(* the kept disk under key: the digest it grew from, its bytes *)
+let kept_get db (key : string) (k : (string * string) option -> unit) : unit =
+  let r = call (kept_store db "readonly") "get" [| str key |] in
+  set r "onsuccess"
+    (wrap (fun _ ->
+         match Js.Optdef.to_option (get r "result" : U.any Js.Optdef.t) with
+         | None -> k None
+         | Some v ->
+             k (Some (Js.to_string (get v "digest"),
+                      Js_of_ocaml.Typed_array.String.of_uint8Array (get v "disk")))));
+  set r "onerror" (wrap (fun _ -> k None))
+
+(* m's disk: the kept one if it grew from the page's disk d (reset: d,
+ * the kept one dropped), then kept as it is written; k told whether it
+ * is the kept one *)
+let keep (m : Machine.t) (key : string) (d : string) (reset : bool)
+    (k : bool -> unit) : unit =
+  let digest = Digest.to_hex (Digest.string d) in
+  m.disk <- Bytes.of_string d;
+  kept_open (function
+    | None -> k false
+    | Some db ->
+        kept_get db key (fun kept ->
+            let taken =
+              match kept with
+              | Some (from, disk) when from = digest && not reset ->
+                  m.disk <- Bytes.of_string disk;
+                  true
+              | _ -> false
+            in
+            let dirty = ref reset in
+            m.written <- (fun _ -> dirty := true);
+            (* the put copies the bytes at once (structured clone) *)
+            let save _ =
+              if !dirty then begin
+                dirty := false;
+                let v =
+                  U.obj
+                    [| ("digest", str digest);
+                       ("disk", U.inject (Js_of_ocaml.Typed_array.Bytes.to_uint8Array m.disk)) |]
+                in
+                ignore (call (kept_store db "readwrite") "put" [| U.inject v; str key |])
+              end
+            in
+            save ();
+            ignore (call U.global "setInterval" [| wrap save; U.inject 2000 |]);
+            listen document "visibilitychange" save;
+            k taken))
+
+(*****************************************************************************)
 (* The page's files *)
 (*****************************************************************************)
 
@@ -469,6 +548,13 @@ let () =
           | None -> missing disk
           | Some d ->
               let m = Machine.resume st false in
-              m.disk <- Bytes.of_string d;
-              attach_network m www;
-              run m (element "screen")))
+              let key = List.hd (String.split_on_char '?' disk) in
+              let reset =
+                Js.Opt.test (call search "get" [| str "reset" |] : Js.js_string Js.t Js.opt)
+              in
+              keep m key d reset (fun taken ->
+                  attach_network m www;
+                  run m (element "screen");
+                  if taken then
+                    status "Running, on your disk as you left it (?reset=1: the page's \
+                            own). Click the screen to type in it.")))

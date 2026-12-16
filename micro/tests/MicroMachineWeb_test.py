@@ -19,6 +19,8 @@
 #   TCP), Web.www "example.com" (a page in a new viewer: the screen
 #   changes), and, unless -offline, Web.wp "OCaml" (Wikipedia's
 #   article, fetched by the browser);
+# - a file written, there again when the page is loaded again (the
+#   disk kept by the browser), gone after ?reset=1;
 # - the status line's speed is printed.
 #
 # The screen is not compared with a recorded one: the page's time is
@@ -152,6 +154,24 @@ async def session(port, debug):
         await p.click(TOOL_X, ONE_PLUS_TWO, 2)
         await p.answer("1 + 2's value", "- : int = 3")
         print("ok 1 + 2 run by the middle button: - : int = 3")
+        # the kept disk: a file written, the page loaded again, the file
+        # read; then ?reset=1, the page's own disk, without the file (here,
+        # before a viewer covers the Tool)
+        page = url or f"http://127.0.0.1:{port}/"
+        async def reload(address, status):
+            await p.send("Page.navigate", url=address)
+            await p.wait(f"the status {status!r}", f"{STATUS}.startsWith({json.dumps(status)})", 60)
+            await p.wait("the screen drawn again", f"{LIT} > 100000")
+        await p.run('Files.write env.disk "kept.txt" "kept 42"; "written"')
+        await p.answer("the file written", '- : string = "written"')
+        await asyncio.sleep(3)  # the disk kept every 2 s
+        await reload(page, "Running, on your disk")
+        await p.run('Utils.cat env "kept.txt"')
+        await p.answer("the kept file", '- : string = "kept 42"')
+        await reload(page + ("&" if "?" in page else "?") + "reset=1", "Running. Click")
+        await p.run('Utils.cat env "kept.txt"')
+        await p.answer("no kept file", "exception")
+        print("ok the disk kept: kept.txt written, there after a reload, gone after ?reset=1")
         await p.run('Utils.ping "10.0.0.1"')
         await p.answer("the ping's answer", "10.0.0.1 is alive")
         await p.run('Utils.ping "10.0.0.9"')

@@ -187,8 +187,11 @@ at its end).
 
 Device 1 is the memory (`Mem`): operation 2 gives limit, 3 the
 memory's size; 6 gives the kernel's entry, a word the machine keeps
-for the kernel, and 7 sets it to a (`Command`); 0, 1, 4 and 5 are
-none.
+for the kernel, and 7 sets it to a (`Command`); 8 gives the loader's
+table of names, another such word, and 9 sets it (`Load`: the
+functions of the modules loaded, by address, which micro-machine
+`-profile` reads); 0, 1, 4 and 5 are none. Both words are in a state
+that `-save` writes.
 
 Device 2 is the disk (micro-machine's `-d`), of sectors of 1024
 bytes: operation 0 reads the sector a to the memory at b, 1 writes

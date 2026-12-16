@@ -52,6 +52,7 @@ type t = {
   mutable receive : int -> string;  (* the next one, in ms at most, or "" *)
   mutable event : event;  (* the last one *)
   mutable entry : int;  (* the kernel's entry: a word the kernel sets *)
+  mutable names : int;  (* the loader's table of names, for a profile *)
   mutable width : int;  (* the screen's, the host's choice (1024 by 768) *)
   mutable height : int;
   mutable screen : int;  (* the address last shown, 0 if none *)
@@ -140,6 +141,10 @@ let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
   | 1, 6 -> m.entry
   | 1, 7 ->
       m.entry <- a;
+      0
+  | 1, 8 -> m.names
+  | 1, 9 ->
+      m.names <- a;
       0
   | 2, 0 -> sector m a b false
   | 2, 1 -> sector m a b true
@@ -348,19 +353,19 @@ let create (megs : int) (image : string) (trace : bool) : t =
     put = (fun _ -> ()); get = (fun () -> -1); say = (fun _ -> ());
     written = (fun _ -> ()); show = (fun _ -> ()); wait = (fun _ -> End);
     send = (fun _ -> ()); receive = (fun _ -> "");
-    event = End; entry = 0; width = 1024; height = 768;
+    event = End; entry = 0; names = 0; width = 1024; height = 768;
     screen = 0 }
 
 (* The machine as a file, state m, and the machine of such a file, as it
  * was, resume s trace: the 4 registers and the screen's (its size, its
- * address), then the memory. The disk is apart, the host's: the same
- * file as then. *)
-let registers : int = 7
+ * address), the table of names, then the memory. The disk is apart, the
+ * host's: the same file as then. *)
+let registers : int = 8
 
 let state (m : t) : string =
   let r = Bytes.make (4 * registers) '\000' in
   List.iteri (fun i w -> Word.store r (4 * i) w)
-    [ m.pc; m.sp; m.fp; m.entry; m.width; m.height; m.screen ];
+    [ m.pc; m.sp; m.fp; m.entry; m.width; m.height; m.screen; m.names ];
   Bytes.to_string r ^ Bytes.to_string m.mem
 
 let resume (s : string) (trace : bool) : t =
@@ -371,7 +376,7 @@ let resume (s : string) (trace : bool) : t =
   let m = create ((String.length s - n) / (1024 * 1024)) "" trace in
   Bytes.blit_string s n m.mem 0 (String.length s - n);
   { m with pc = reg 0; sp = reg 1; fp = reg 2; entry = reg 3;
-    width = reg 4; height = reg 5; screen = reg 6 }
+    width = reg 4; height = reg 5; screen = reg 6; names = reg 7 }
 
 (* shown m: the pixels at the address last shown, "" if none: what a
  * host shows on resuming, the screen of then. *)

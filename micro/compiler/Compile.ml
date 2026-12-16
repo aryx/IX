@@ -77,6 +77,11 @@ type state = {
   mutable constrs : (string * cinfo) list;
   mutable fields : (string * finfo) list;
   addrs : (string, int) Hashtbl.t;  (* the labels placed, by place() *)
+  (* For a profile (micro-machine -profile): each function's label with
+   * the toplevel name it is part of, M.f, the one being compiled
+   * (current); an inner function counts as its toplevel's. *)
+  mutable current : string;
+  mutable names : (string * string) list;
 }
 
 (* A local name: a slot of the frame, the argument of this rank, a free
@@ -916,6 +921,7 @@ and lambda (st : state) (around : env) (me : (string * var) list)
     (xs : string list) (body : Tree.expr) (code : string) : string list =
   let saved = st.code in
   st.code <- [ Label code ];
+  st.names <- (code, st.current) :: st.names;
   emit st Opcode.Enter 0;
   let vars = List.rev (List.mapi (fun i x -> (x, Varg i)) xs) @ me in
   let captured = ref [] in
@@ -999,6 +1005,7 @@ let is_fun (e : Tree.expr) : bool =
 (* A toplevel function: a static closure, its slot holding it. *)
 let static_fun (st : state) (x : string) (f : Tree.expr) : unit =
   let name = st.modname ^ "." ^ x in
+  st.current <- name;
   match global_value st name with
   | Gslot (l, Some k) ->
       let xs, body = params f in
@@ -1027,6 +1034,7 @@ let item (st : state) (it : Tree.item) : unit =
   | Tree.Ilet (_, bs, _) ->
       List.iter
         (fun (x, e) ->
+          st.current <- st.modname ^ "." ^ x;
           expr st env e false;
           if x = "_" then emit st Opcode.Pop 1
           else begin
@@ -1040,7 +1048,7 @@ let item (st : state) (it : Tree.item) : unit =
 let create () : state =
   { modname = ""; file = ""; code = []; funs = []; data = [];
     globals = []; nlabel = 0; values = Hashtbl.create 1024; constrs = []; fields = [];
-    addrs = Hashtbl.create 1024 }
+    addrs = Hashtbl.create 1024; current = ""; names = [] }
 
 (* compile_module st file name items *)
 let compile_module (st : state) (file : string) (modname : string)
@@ -1089,6 +1097,7 @@ let link (st : state) : item list * string * string * string =
   emit_int st Opcode.Const 0;
   return st 2;
   let clo = block st 247 [ Lab init ] in
+  st.names <- (init, st.modname ^ ".(init)") :: st.names;
   let items =
     (Label init :: Ins (Opcode.Enter, Num 0) :: List.rev st.code)
     @ List.rev st.funs @ List.rev st.data
@@ -1209,6 +1218,15 @@ let place (st : state) (at : int) (items : item list) : string =
   let b = Buffer.create 4096 in
   write st.addrs b items;
   Buffer.contents b
+
+(* The functions placed since the last call, each with its code's
+ * address, for a profile (the loader's; micro-ml -map has an image's).
+ * A label not placed, of a module whose compilation failed, is left
+ * out. *)
+let placed_names (st : state) : (int * string) list =
+  let placed = List.filter (fun (lab, _) -> Hashtbl.mem st.addrs lab) st.names in
+  st.names <- [];
+  List.map (fun (lab, n) -> (Hashtbl.find st.addrs lab, n)) placed
 
 (* Four bytes as a number: only the host prints the text, its ints
  * holding 32 bits. *)

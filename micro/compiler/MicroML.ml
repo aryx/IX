@@ -7,11 +7,13 @@
  *)
 
 let help : string =
-  "usage: micro-ml [-S] -L dir... [-o out] file.ml...\n\
+  "usage: micro-ml [-S] -L dir... [-o out] [-map file] file.ml...\n\
    Compiles a u-ML program (micro/docs/language.md), its modules in the\n\
    order given, after the libraries' (-L: a directory with its order\n\
    file, micro/lib, then micro/kernel for the collector), to an image\n\
-   for micro-machine: out (a.img), or its text on stdout with -S.\n"
+   for micro-machine: out (a.img), or its text on stdout with -S.\n\
+   -map: the image's functions written to file, the address of each one's\n\
+   code and its name a line, for micro-machine -profile.\n"
 
 let read_file (file : string) : string =
   let ic = open_in_bin file in
@@ -22,6 +24,14 @@ let read_file (file : string) : string =
 let module_name (file : string) : string =
   String.capitalize_ascii (Filename.remove_extension (Filename.basename file))
 
+(* The image's functions, each with its code's address, as the image
+ * places them: main and the modules' initializations, which follow it,
+ * as (main). *)
+let image_names (st : Compile.state) (items : Compile.item list) : (int * string) list =
+  let addrs = Hashtbl.create 1024 in
+  ignore (Compile.place_labels addrs 40 items);
+  List.map (fun (lab, n) -> (Hashtbl.find addrs lab, n)) (("main", "(main)") :: st.names)
+
 let write_image (file : string) (image : string) : unit =
   let oc = open_out_bin file in
   output_string oc image;
@@ -29,10 +39,11 @@ let write_image (file : string) (image : string) : unit =
 
 let () =
   let text = ref false and libs = ref [] in
-  let out = ref "a.img" and files = ref [] in
+  let out = ref "a.img" and files = ref [] and map = ref "" in
   let rec args (l : string list) : unit =
     match l with
     | "-S" :: rest -> text := true; args rest
+    | "-map" :: f :: rest -> map := f; args rest
     | "-L" :: d :: rest -> libs := d :: !libs; args rest
     | "-o" :: f :: rest -> out := f; args rest
     | f :: rest when Filename.check_suffix f ".ml" ->
@@ -61,6 +72,11 @@ let () =
         Compile.compile_module st f m (Types.check_module ts f m items))
       (lib_files @ List.rev !files);
     let items = Compile.finish st in
+    if !map <> "" then
+      write_image !map
+        (String.concat ""
+           (List.map (fun (a, n) -> string_of_int a ^ " " ^ n ^ "\n")
+              (image_names st items)));
     if !text then print_string (Compile.text items)
     else write_image !out (Compile.assemble items)
   with

@@ -66,3 +66,8 @@ let size () : int = io_ 1 3 0 0
  * since they do not see the image's (Command). 0 until set. *)
 let entry () : int = io_ 1 6 0 0
 let set_entry (a : int) : unit = ignore (io_ 1 7 a 0)
+
+(* The loader's table of names (Load), another word the machine keeps,
+ * for micro-machine -profile. 0 until set. *)
+let names () : int = io_ 1 8 0 0
+let set_names (a : int) : unit = ignore (io_ 1 9 a 0)

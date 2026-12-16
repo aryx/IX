@@ -16,6 +16,7 @@
 let help : string =
   "usage: micro-machine [-m megs] [-t] [-d disk] [-window | -events file]\n\
    [-size WxH] [-screen ppm] [-save state] [-resume] [-count]\n\
+   [-profile [-map file]]\n\
    [-net dir] [-net-out] [-net-trace] image\n\
    Runs an image of u-IX's machine (micro/docs/machine.md): image.s as\n\
    text, any other file as words of 32 bits. -m: the memory in MiB (4);\n\
@@ -30,7 +31,9 @@ let help : string =
    such a state, the machine goes on from there (with the disk and the\n\
    screen's size it had).\n\
    -count: the instructions run, said on stderr at the end, then each\n\
-   opcode's, the most run first.\n\
+   opcode's, the most run first. -profile: instead, each function's, the\n\
+   most run first: the modules' names from the loader's table, the\n\
+   image's from -map's file (micro-ml -map).\n\
    The network (device 5), this host the other end of the wire: -net dir:\n\
    a request to a port 80 answered by dir's files; -net-out: u-IX's\n\
    connections relayed to this host's; -net-trace: each packet on stderr.\n\
@@ -132,6 +135,79 @@ let read_file (file : string) : string =
   s
 
 (*****************************************************************************)
+(* The profile *)
+(*****************************************************************************)
+
+(* run m, and the instructions it ran counted by address, a word's
+ * counter each. A loop of its own, as Machine.counted. *)
+let profiled (m : Machine.t) : int * int array =
+  let n = Array.make (Bytes.length m.mem / 4) 0 in
+  let status =
+    Machine.finish m (fun () ->
+        while true do
+          let pc = m.pc lsr 2 in
+          Machine.step m;
+          n.(pc) <- n.(pc) + 1
+        done)
+  in
+  (status, n)
+
+(* The functions' names by address, sorted: the image's from map (the
+ * lines of micro-ml -map, "" for none), the modules' from the loader's
+ * table in memory (Mem.names(), kernel/Load.ml). *)
+let names (m : Machine.t) (map : string) : (int * string) array =
+  let of_line (l : string) : (int * string) option =
+    match String.index_opt l ' ' with
+    | Some i -> Some (int_of_string (String.sub l 0 i), String.sub l (i + 1) (String.length l - i - 1))
+    | None -> None
+  in
+  let image =
+    if map = "" then [] else List.filter_map of_line (String.split_on_char '\n' (read_file map))
+  in
+  let rec loaded (r : int) (acc : (int * string) list) : (int * string) list =
+    if r = 0 then acc
+    else
+      let s = Bytes.sub_string m.mem (r + 12) (Word.load m.mem (r + 8)) in
+      loaded (Word.load m.mem r) ((Word.load m.mem (r + 4), s) :: acc)
+  in
+  let a = Array.of_list (image @ loaded m.names []) in
+  Array.sort compare a;
+  a
+
+(* The counts by function, said on stderr, the most first: an address's
+ * function is the last one whose code starts at it or before. *)
+let report (m : Machine.t) (map : string) (n : int array) : unit =
+  let ns = names m map in
+  let rec find (a : int) (lo : int) (hi : int) : int =
+    (* the last index under hi whose address is a or below, lo's at least *)
+    if hi - lo <= 1 then lo
+    else
+      let mid = (lo + hi) / 2 in
+      if fst ns.(mid) <= a then find a mid hi else find a lo mid
+  in
+  let by = Hashtbl.create 1024 in
+  let total = ref 0 in
+  Array.iteri
+    (fun i k ->
+      if k > 0 then begin
+        total := !total + k;
+        let name =
+          if Array.length ns = 0 || fst ns.(0) > 4 * i then "(no name)"
+          else snd ns.(find (4 * i) 0 (Array.length ns))
+        in
+        Hashtbl.replace by name (k + try Hashtbl.find by name with Not_found -> 0)
+      end)
+    n;
+  Printf.eprintf "micro-machine: %d instructions, by function (%d names)\n" !total
+    (Array.length ns);
+  let l = List.sort (fun (_, a) (_, b) -> compare b a) (List.of_seq (Hashtbl.to_seq by)) in
+  List.iteri
+    (fun i (name, k) ->
+      if i < 60 then
+        Printf.eprintf "%10d %5.1f%% %s\n" k (100. *. float k /. float !total) name)
+    l
+
+(*****************************************************************************)
 (* The host: Unix's *)
 (*****************************************************************************)
 
@@ -177,6 +253,7 @@ let () =
   let disk = ref "" and window = ref false and events = ref "" in
   let screen = ref "" and save = ref "" and resume = ref false in
   let count = ref false and size = ref "" in
+  let profile = ref false and map = ref "" in
   let net = ref "" and net_out = ref false and net_trace = ref false in
   let rec args (l : string list) : unit =
     match l with
@@ -189,6 +266,8 @@ let () =
     | "-save" :: f :: rest -> save := f; args rest
     | "-resume" :: rest -> resume := true; args rest
     | "-count" :: rest -> count := true; args rest
+    | "-profile" :: rest -> profile := true; args rest
+    | "-map" :: f :: rest -> map := f; args rest
     | "-size" :: s :: rest -> size := s; args rest
     | "-net" :: d :: rest -> net := d; args rest
     | "-net-out" :: rest -> net_out := true; args rest
@@ -223,7 +302,12 @@ let () =
   if d <> None && Machine.shown m <> "" then m.show (Machine.shown m);
   let status =
     try
-      if not !count then Machine.run m
+      if !profile then begin
+        let status, n = profiled m in
+        report m !map n;
+        status
+      end
+      else if not !count then Machine.run m
       else begin
         let status, n = Machine.counted m in
         let total = Array.fold_left ( + ) 0 n in

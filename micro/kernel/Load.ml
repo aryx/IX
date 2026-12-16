@@ -33,6 +33,19 @@ let write (a : int) (bytes : string) : unit =
     Mem.poke_byte (a + i) (Char.code bytes.[i])
   done
 
+(* The functions just placed named, for micro-machine -profile: each a
+ * record of the code area, which does not move and is in a state
+ * saved, linked to the records before it (Mem.names()): the next
+ * record's address (0: none), the code's, the name's length, then its
+ * bytes. *)
+let name (at : int) (s : string) : unit =
+  let r = Heap.code (12 + String.length s) in
+  Mem.poke r (Mem.names ());
+  Mem.poke (r + 4) at;
+  Mem.poke (r + 8) (String.length s);
+  write (r + 12) s;
+  Mem.set_names r
+
 (* run_checked t file m items: the module m's items, checked already
  * (the toplevel's phrases are, by Types.check_phrase()), compiled,
  * loaded and run. *)
@@ -42,6 +55,7 @@ let run_checked (t : t) (file : string) (m : string)
   let items, init, globals, globals_end = Compile.link t.code in
   let a = Heap.code (Compile.size items) in
   write a (Compile.place t.code a items);
+  List.iter (fun (at, s) -> name at s) (Compile.placed_names t.code);
   Heap.add_roots
     (Compile.address t.code globals)
     (Compile.address t.code globals_end);

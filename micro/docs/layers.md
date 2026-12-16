@@ -26,7 +26,7 @@ part's `.ml` files alone, and the row says so. t-IX in all:
 | debugging from outside a process | 1,159 | values inspected from the toplevel |
 | a machine like a real one | 3,302 | a stack machine made for u-ML |
 | a program for each use of text | 1,487 and more | one document model |
-| the network | about 550 | nothing for now; room is left |
+| the network | about 550 | IP, TCP, UDP and DNS in u-ML (`net/`), a device of packets |
 | a browser, a database | 3,171 | nothing |
 
 These rows overlap a little, and some of what t-IX spends here u-IX
@@ -72,8 +72,9 @@ take the others down; programs in C and in ML share one machine
 without trusting each other; a program is a file one runs, waits for
 and kills; pipes join them.
 
-**u-IX instead:** modules in one address space, one thread, a central
-loop. A command that raises an exception is stopped by the toplevel's
+**u-IX instead:** modules in one address space, a central loop, and
+threads that take turns (`kernel/Thread.ml`): a thread runs until it
+yields or waits for a device, and nothing takes the machine from it. A command that raises an exception is stopped by the toplevel's
 `try`, as an Oberon command that traps is abandoned. Memory is
 protected by the types, and devices by capabilities: a module reaches
 the disk only if it was handed a `Cap.disk`. Only the kernel's
@@ -182,9 +183,24 @@ small word processor.
 
 **t-IX:** KNetwork (515 lines of `.ml`) and `runtime/c/net.c` (30).
 
-**u-IX:** nothing for now. But nothing has to change to add it: one
-more device number on the machine, one more task in the central loop,
-one more capability, and packets read by the parsing library.
+**What it buys:** t-IX's programs dial other machines (IL, ICMP's
+echo, UDP, names asked by DNS), the kernel runs the stack from its
+timer while a process waits, and the protocol lives in one place for
+the C and the ML programs.
+
+**u-IX instead:** the whole stack in u-ML, in `net/` (932 lines by
+`make loc`): IP, TCP with its retransmissions, UDP, DNS, HTTP and a
+reader of HTML into the document model; one device of the machine
+that sends and receives IP packets, with no Ethernet under them; and
+the host's end of the wire (`machine/host/Peer.ml`, not counted) that
+relays TCP to the host's own connections. A thread that waits for a
+packet runs the stack meanwhile, so `Web.wp` gets its page while the
+window goes on.
+
+**What it costs u-IX:** more than t-IX's KNetwork, since TCP and HTTP
+are the price of reaching today's Internet, where t-IX speaks IL to
+its own server. u-IX dials but serves nothing (`Tcp.listen` is the
+peer's).
 
 ## A browser, a database
 
@@ -253,3 +269,31 @@ object files; Lisp machines and Smalltalk did what u-IX does.
 (tiny-ml refuses `Bytes.t`), and the stdlib names tiny-ml lacks that
 u-ML's code reached for (`List.split`, `Bytes.fill`,
 `Array.fold_left`, `read_line`).
+
+**The network is the protocols, not the kernel** (the network,
+2026-12-15). Of u-IX's 932 lines of network, TCP is 428 and IP 173,
+and the part that is a kernel's, the driver (`Net`), is about 100:
+a device that moves packets, and a loop that polls it. t-IX's
+KNetwork spends its lines on the kernel's side instead (descriptors,
+the timer, a process woken), and speaks IL to its own server, a
+protocol simpler than TCP. Reaching the real Internet is what
+costs, whichever the system: a TCP worth the name, then HTTP, then
+HTML. Asking names by DNS over UDP rather than by a question to the
+host's own service cost about 100 lines (UDP 70, DNS 75, the host's
+side apart), and made the stack the one a real machine has.
+
+**Threads need no machine of their own** (threads, 2026-12-16). A
+thread is a stack, and a switch is sp, fp and the innermost exception
+handler changed: micro-ml gives it as one external of eleven
+instructions (`Mem.switch`), with nothing new in the machine. The
+collector scans each thread's stack from its sp, which only it knew
+how to find; and the table of the stacks had to live where both the
+image's collector and the loaded Thread could reach it, since the boot
+loads the kernel's modules again but not the collector. With no clock
+on the machine, the time is the sum of the threads' waits that ended
+with nothing: they come one after the other, so it follows the time
+while u-IX waits, and is exact under recorded events. Plan 9's
+libthread, in small, is about 200 lines with channels, against t-IX's
+processes and scheduler (1,765 lines with the system calls): what the
+processes buy that threads do not is a protection, which u-IX has from
+its types.

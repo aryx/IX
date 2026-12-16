@@ -30,3 +30,8 @@ let blit (a : bytes) (i : int) (b : bytes) (j : int) (n : int) : unit =
 
 let to_string (b : bytes) : string = String.sub (magic_ b) 0 (length b)
 let of_string (s : string) : bytes = magic_ (String.sub s 0 (String.length s))
+
+let blit_string (a : string) (i : int) (b : bytes) (j : int) (n : int) : unit =
+  blit (magic_ a) i b j n
+
+let sub_string (b : bytes) (i : int) (n : int) : string = String.sub (magic_ b) i n

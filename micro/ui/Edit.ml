@@ -32,7 +32,7 @@ let look (l : Texts.look) : unit =
   | None -> failwith "Edit.look: no selection"
   | Some f ->
       let a, z = f.sel in
-      Texts.set_look f.text a z l
+      Texts.set_looks f.text [ (a, z, l) ]
 
 (* insert phrase: the element the phrase makes put at the last
  * selection's start, and kept as the phrase in its document:

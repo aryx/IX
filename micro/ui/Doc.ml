@@ -118,7 +118,7 @@ let read (s : string) : Texts.t =
   done;
   switch r Texts.Plain;
   let t = Texts.create (Buffer.contents r.out) in
-  List.iter (fun (a, b, l) -> Texts.set_look t a b l) r.runs;
+  Texts.set_looks t r.runs;
   (* each element made, its place a space until then; the last first,
    * so the places before stay *)
   List.iter

@@ -82,6 +82,11 @@ type state = {
    * (current); an inner function counts as its toplevel's. *)
   mutable current : string;
   mutable names : (string * string) list;
+  (* opti: the small functions made where they are called (inline()),
+   * by qualified name, and the ones being made, so that none is made in
+   * itself *)
+  mutable inlines : (string, string list * Tree.expr) Hashtbl.t;
+  mutable inlining : string list;
 }
 
 (* A local name: a slot of the frame, the argument of this rank, a free
@@ -741,6 +746,28 @@ and construct (st : state) (env : env) (c : string) (es : Tree.expr list)
 and apply (st : state) (env : env) (f : Tree.expr) (args : Tree.expr list)
     (tail : bool) : unit =
   let n = List.length args in
+  match f with
+  | Tree.Var x
+    when Hashtbl.mem st.inlines x && not (List.mem x st.inlining)
+         && List.length (fst (Hashtbl.find st.inlines x)) = n ->
+      inline st env x args tail
+  | _ -> called st env f args tail
+
+(* opti: a small function made where it is called, as tiny-ml's inline:
+ * its body under a let of its parameters, bound to the arguments the
+ * last first, as a call evaluates them. Its names are its parameters
+ * and globals, qualified, so the caller's locals cannot take them.
+ * Web.wp "OCaml" ran 282 M instructions, 262 M with it. *)
+and inline (st : state) (env : env) (x : string) (args : Tree.expr list)
+    (tail : bool) : unit =
+  let xs, body = Hashtbl.find st.inlines x in
+  st.inlining <- x :: st.inlining;
+  expr st env (Tree.Let (List.rev (List.map2 (fun p a -> (p, a)) xs args), body)) tail;
+  st.inlining <- List.tl st.inlining
+
+and called (st : state) (env : env) (f : Tree.expr) (args : Tree.expr list)
+    (tail : bool) : unit =
+  let n = List.length args in
   match full_prim st env (Tree.Apply (f, args)) with
   | Some (p, es) ->
       push_prim st env p es;
@@ -1003,20 +1030,59 @@ let is_fun (e : Tree.expr) : bool =
   match e with Tree.Fun _ -> true | _ -> false
 
 (* A toplevel function: a static closure, its slot holding it. *)
-let static_fun (st : state) (x : string) (f : Tree.expr) : unit =
+let static_fun (st : state) (x : string) (f : Tree.expr) (l : string)
+    (k : known) : unit =
   let name = st.modname ^ "." ^ x in
   st.current <- name;
-  match global_value st name with
-  | Gslot (l, Some k) ->
-      let xs, body = params f in
-      ignore (lambda st (nowhere ()) [] xs body (fst k));
-      let clo = block st 247 [ Lab (one_by_one st k name []) ] in
-      st.globals <- Word (Lab clo) :: Label l :: st.globals
-  | _ -> ()
+  let xs, body = params f in
+  ignore (lambda st (nowhere ()) [] xs body (fst k));
+  let clo = block st 247 [ Lab (one_by_one st k name []) ] in
+  st.globals <- Word (Lab clo) :: Label l :: st.globals
+
+(* opti: inline()'s functions, as tiny-ml's but smaller: a body of 8
+ * nodes at most (Heap.get, String.length, incr). tiny-ml's 35 made the
+ * boot image 45% bigger and the boot 18% slower, compiling all that
+ * code; 8 makes it 4% bigger and 2% faster. A function, a match or a
+ * handler in a body counts as too many (a match's failure would say
+ * the caller's file). *)
+let rec nodes (e : Tree.expr) : int =
+  let sum (l : Tree.expr list) : int = List.fold_left (fun n e -> n + nodes e) 1 l in
+  match e with
+  | Tree.Int _ | Tree.Char _ | Tree.String _ | Tree.Var _ -> 1
+  | Tree.Constr (_, es) -> sum es
+  | Tree.Tuple es -> sum es
+  | Tree.Apply (f, es) -> sum (f :: es)
+  | Tree.Let (bs, b) -> sum (b :: List.map snd bs)
+  | Tree.If (a, b, c) -> sum [ a; b; c ]
+  | Tree.Seq (a, b) -> sum [ a; b ]
+  | Tree.While (a, b) -> sum [ a; b ]
+  | Tree.For (_, a, b, c) -> sum [ a; b; c ]
+  | Tree.Record fs -> sum (List.map snd fs)
+  | Tree.With (e, fs) -> sum (e :: List.map snd fs)
+  | Tree.Field (e, _) -> sum [ e ]
+  | Tree.Setfield (e, _, v) -> sum [ e; v ]
+  | Tree.Annot (e, _) -> nodes e
+  | _ -> 1000
+
+(* e ends by raising: an error's path, rarely run, which made where it
+ * is called would only make the callers bigger (tiny-ml's raises) *)
+let rec raises (e : Tree.expr) : bool =
+  match e with
+  | Tree.Apply (Tree.Var f, _) ->
+      List.mem f [ "Stdlib.raise"; "Stdlib.failwith"; "Stdlib.invalid_arg" ]
+  | Tree.Seq (_, b) -> raises b
+  | Tree.Let (_, b) -> raises b
+  | Tree.Annot (e, _) -> raises e
+  | _ -> false
 
 let item (st : state) (it : Tree.item) : unit =
   let env = nowhere () in
+  (* A name defined again: a body inlined from then on would call the
+   * new one where its function calls the old, so none is inlined any
+   * more (the toplevel's phrases; the system's modules define each
+   * name once). *)
   let define (x : string) (v : value) : unit =
+    if Hashtbl.mem st.values (st.modname ^ "." ^ x) then st.inlines <- Hashtbl.create 16;
     Hashtbl.replace st.values (st.modname ^ "." ^ x) v
   in
   match it with
@@ -1024,13 +1090,33 @@ let item (st : state) (it : Tree.item) : unit =
   | Tree.Iexn (c, args) -> register_exn st c args
   | Tree.Iext (x, t, p) ->
       define x (Gprim (p, arity t))
-  | Tree.Ilet (_, bs, _) when List.for_all (fun (_, e) -> is_fun e) bs ->
+  | Tree.Ilet (r, bs, _) when List.for_all (fun (_, e) -> is_fun e) bs ->
+      let fresh =
+        List.for_all (fun (x, _) -> not (Hashtbl.mem st.values (st.modname ^ "." ^ x))) bs
+      in
+      let slots =
+        List.map
+          (fun (x, f) ->
+            let k = (new_label st, List.length (fst (params f))) in
+            (x, f, new_label st, k))
+          bs
+      in
+      (* without rec, a body sees the name as defined before, if it was
+       * (let h x = h x * 2); a new name is defined first, for the
+       * calls the compiler makes (Stdlib.match_failure_ in Stdlib) *)
+      let early (x, _, _, _) =
+        r || not (Hashtbl.mem st.values (st.modname ^ "." ^ x)) in
+      let late = List.filter (fun s -> not (early s)) slots in
+      List.iter (fun (x, _, l, k) -> define x (Gslot (l, Some k)))
+        (List.filter early slots);
+      List.iter (fun (x, f, l, k) -> static_fun st x f l k) slots;
+      List.iter (fun (x, _, l, k) -> define x (Gslot (l, Some k))) late;
       List.iter
         (fun (x, f) ->
-          let k = (new_label st, List.length (fst (params f))) in
-          define x (Gslot (new_label st, Some k)))
-        bs;
-      List.iter (fun (x, f) -> static_fun st x f) bs
+          let xs, body = params f in
+          if fresh && not r && nodes body <= 8 && not (raises body) then
+            Hashtbl.replace st.inlines (st.modname ^ "." ^ x) (xs, body))
+        bs
   | Tree.Ilet (_, bs, _) ->
       List.iter
         (fun (x, e) ->
@@ -1048,7 +1134,8 @@ let item (st : state) (it : Tree.item) : unit =
 let create () : state =
   { modname = ""; file = ""; code = []; funs = []; data = [];
     globals = []; nlabel = 0; values = Hashtbl.create 1024; constrs = []; fields = [];
-    addrs = Hashtbl.create 1024; current = ""; names = [] }
+    addrs = Hashtbl.create 1024; current = ""; names = [];
+    inlines = Hashtbl.create 256; inlining = [] }
 
 (* compile_module st file name items *)
 let compile_module (st : state) (file : string) (modname : string)

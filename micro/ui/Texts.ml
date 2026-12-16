@@ -68,11 +68,15 @@ let look (t : t) (i : int) : look =
 let cut (s : string) (a : int) (b : int) : string * string =
   (String.sub s 0 a, String.sub s b (String.length s - b))
 
-(* set_look t from to l: the characters from from to to, to excluded,
- * given the look l. *)
-let set_look (t : t) (a : int) (b : int) (l : look) : unit =
-  let before, after = cut t.looks a b in
-  t.looks <- before ^ String.make (b - a) (code l) ^ after
+(* set_looks t runs: each run (from, to, l), the characters from from to
+ * to, to excluded, given the look l. All in one copy of the looks: a
+ * page's thousands of runs (Doc.read) were each a copy of the whole,
+ * and wp OCaml's 81 KB page ran 547 M instructions, 305 M with one,
+ * most of the difference the collector's. *)
+let set_looks (t : t) (runs : (int * int * look) list) : unit =
+  let b = Bytes.of_string t.looks in
+  List.iter (fun ((a, z, l) : int * int * look) -> Bytes.fill b a (z - a) (code l)) runs;
+  t.looks <- Bytes.to_string b
 
 (* insert t at s: s inserted before the character at, with the look of
  * the character before it, as typing goes on in the same look. *)

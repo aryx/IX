@@ -13,7 +13,8 @@
 # in the next one, and the system's files are written again over their
 # old copies (rm $O/disk for an empty disk). It reads the build of
 # micro-ml, micro-machine and tiny-machine-window: make run and make
-# run-window make it.
+# run-window make it. The network goes out to the Internet (-net-out):
+# Web.wp "OCaml" fetches the page and shows it.
 #   micro/run.sh [-window]
 set -e
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -36,7 +37,7 @@ init=$(system $last)
 } > $O/input
 # (on the console, the terminal's lines after the files)
 if [ "$1" = -window ]; then
-  $MM -m 64 -d $O/disk -window $O/boot.img < $O/input
+  $MM -m 64 -d $O/disk -net-out -window $O/boot.img < $O/input
 else
-  cat $O/input - | $MM -m 64 -d $O/disk $O/boot.img
+  cat $O/input - | $MM -m 64 -d $O/disk -net-out $O/boot.img
 fi

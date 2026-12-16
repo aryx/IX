@@ -870,6 +870,12 @@ checksums' shifts and ors), and each costs some 300 of tiny-cpu's in
 micro-machine.texe. Wikipedia's page on OCaml (263 KB), got and made
 Markdown, takes 13.6 minutes. On Unix, the same 96 KB take 0.3 s.
 
+**Step 5, done (2026-12-16):** the by-hand runs above are its checks.
+`make run` and `make run-window` now start micro-machine with
+`-net-out`, so `get http://example.com/` on the console and
+`Web.wp "OCaml"` in the window reach the Internet with no option to
+add.
+
 ### Later, if the slack allows
 
 - A server: `Tcp.listen` exists already for the peer, so a task that

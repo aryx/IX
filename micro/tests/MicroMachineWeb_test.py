@@ -1,0 +1,192 @@
+#!/usr/bin/env python3
+# Claude Code
+# Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+#
+# micro-machine's page (micro/machine/web/MicroMachineWeb.ml) in a
+# browser without a screen: Chrome, driven by its debugging protocol,
+# as tiny/tests/TinyMachineWeb_test.py drives t-IX's. The page's
+# directory is built (./micro-machine -web dir u-ix), served, opened;
+# then the mouse and the keys are used as a person would:
+#
+# - the booted u-IX resumed: the screen drawn, the Tool and the Log;
+# - 1 + 2 in the Tool, run by the middle button: - : int = 3 in the
+#   Log, which the console says too;
+# - phrases typed on an empty line of the Tool (a left click there),
+#   then run by the middle button, for the network, whose other end is
+#   the page: Utils.ping "10.0.0.1" and "10.0.0.9" (alive, no answer),
+#   Utils.get "example.com/hello.txt" (www/'s kept copy, over u-IX's
+#   TCP), Web.www "example.com" (a page in a new viewer: the screen
+#   changes), and, unless -offline, Web.wp "OCaml" (Wikipedia's
+#   article, fetched by the browser);
+# - the status line's speed is printed.
+#
+# The screen is not compared with a recorded one: the page's time is
+# the browser's clock, not the machine's instructions (micro/tests/
+# screen.sh records u-IX's screens, by micro-machine -events).
+#
+# With -url, a page already served (https://aryx.github.io/IX/u-ix.html),
+# nothing built. -o png: the screen at the end.
+#
+# Usage: MicroMachineWeb_test.py [-offline] [-url page] [-o screen.png] [-chrome program]
+# Needs: google-chrome or chromium, python3's websockets; not in make
+# test (a browser, and a minute). On macOS, as TinyMachineWeb_test.py
+# says: websockets in a virtual environment (python3 -m venv v;
+# v/bin/pip install websockets; v/bin/python this file), and Chrome
+# found in /Applications.
+
+import asyncio, base64, functools, http.server, json, os, shutil, socket, subprocess, sys, tempfile, threading, time, urllib.request
+import websockets
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../..")
+MAC_CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+args = sys.argv[1:]
+png = args[args.index("-o") + 1] if "-o" in args else None
+url = args[args.index("-url") + 1] if "-url" in args else None
+offline = "-offline" in args
+chrome = (args[args.index("-chrome") + 1] if "-chrome" in args else
+          shutil.which("google-chrome") or shutil.which("chromium") or
+          (MAC_CHROME if os.path.exists(MAC_CHROME) else None))
+if not chrome:
+    sys.exit("MicroMachineWeb_test: no google-chrome or chromium")
+
+STATUS = "document.getElementById('status').textContent"
+CONSOLE = "document.getElementById('console').textContent"
+SCREEN = "document.getElementById('screen').toDataURL('image/png')"
+# the canvas's pixels that are not black
+LIT = """(c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0;
+  for (let i = 0; i < d.length; i += 4) if (d[i] | d[i+1] | d[i+2]) n++; return n; })(document.getElementById('screen'))"""
+# the pixels of a viewer's title bar, light blue, in a strip 10 high at
+# y across the screen's left, where viewers open beside the Tool and the
+# Log: the first at the top, the next under it from y 384
+TITLE = (182, 218, 255)
+def titled(y):
+    r, g, b = TITLE
+    return f"""(c => {{ const d = c.getContext('2d').getImageData(0, {y}, 680, 10).data; let n = 0;
+  for (let i = 0; i < d.length; i += 4) if (d[i] == {r} && d[i+1] == {g} && d[i+2] == {b}) n++; return n; }})(document.getElementById('screen'))"""
+
+# The Tool's lines, 16 pixels each from y = 36 (its first, under its
+# title), at the screen's right (x from 683): 1 + 2 its third. A click
+# under its text is at the text's end, its last line: where a phrase
+# is typed, on a line of its own, and run.
+TOOL_X = 700
+ONE_PLUS_TWO = 68
+BELOW = 350
+
+def free_port():
+    s = socket.socket(); s.bind(("127.0.0.1", 0)); p = s.getsockname()[1]; s.close(); return p
+
+class Page:
+    def __init__(self, ws): self.ws = ws; self.n = 0; self.buttons = 0
+    async def send(self, method, **params):
+        self.n += 1
+        await self.ws.send(json.dumps({"id": self.n, "method": method, "params": params}))
+        while True:
+            m = json.loads(await self.ws.recv())
+            if m.get("id") == self.n:
+                if "error" in m: raise Exception(f"{method}: {m['error']}")
+                return m["result"]
+    async def js(self, expr):
+        r = await self.send("Runtime.evaluate", expression=expr, returnByValue=True)
+        return r["result"].get("value")
+    async def type(self, text):
+        for ch in text:
+            key = "Enter" if ch == "\n" else ch
+            await self.send("Input.dispatchKeyEvent", type="keyDown", key=key)
+            await self.send("Input.dispatchKeyEvent", type="keyUp", key=key)
+            await asyncio.sleep(0.03)
+    # the machine's buttons (1 left, 2 middle, 4 right) at a place of
+    # the machine's screen, which the page may show smaller; the
+    # protocol's are the browser's (1 left, 2 right, 4 middle)
+    async def mouse(self, x, y, buttons):
+        box = await self.js("(c => { const r = c.getBoundingClientRect(); return [r.left + c.clientLeft, r.top + c.clientTop, c.clientWidth / c.width]; })(document.getElementById('screen'))")
+        b = (buttons & 1) | (2 if buttons & 4 else 0) | (4 if buttons & 2 else 0)
+        name = lambda b: "left" if b & 1 else "right" if b & 2 else "middle" if b & 4 else "none"
+        was = self.buttons; self.buttons = b
+        kind = "mousePressed" if b & ~was else "mouseReleased" if was & ~b else "mouseMoved"
+        change = (b & ~was) or (was & ~b)
+        await self.send("Input.dispatchMouseEvent", type=kind, x=box[0] + x * box[2], y=box[1] + y * box[2], buttons=b,
+                        button=name(change if change else b), clickCount=1 if change else 0)
+        await asyncio.sleep(0.1)
+    async def click(self, x, y, button):
+        await self.mouse(x, y, 0); await self.mouse(x, y, button); await self.mouse(x, y, 0)
+    # a phrase typed on a new last line of the Tool, then run
+    async def run(self, phrase):
+        await self.click(TOOL_X, BELOW, 1)
+        await self.type("\n" + phrase)
+        await asyncio.sleep(0.5)
+        await self.click(TOOL_X, BELOW, 2)
+    async def wait(self, what, expr, seconds=30):
+        end = time.time() + seconds
+        while time.time() < end:
+            if await self.js(expr): return
+            await asyncio.sleep(0.2)
+        raise Exception(f"not seen in {seconds} s: {what}; status: {await self.js(STATUS)}; console: {await self.js(CONSOLE)!r}")
+    async def answer(self, what, text, seconds=30):
+        await self.wait(what, f"{CONSOLE}.includes({json.dumps(text)})", seconds)
+
+async def session(port, debug):
+    for _ in range(100):
+        try:
+            tabs = json.load(urllib.request.urlopen(f"http://127.0.0.1:{debug}/json"))
+            tab = next(t for t in tabs if t["type"] == "page"); break
+        except Exception: await asyncio.sleep(0.1)
+    else: raise Exception("the browser's debugging port does not answer")
+    async with websockets.connect(tab["webSocketDebuggerUrl"], max_size=None) as ws:
+        p = Page(ws)
+        start = time.time()
+        await p.send("Page.navigate", url=url or f"http://127.0.0.1:{port}/")
+        await p.wait("the machine running", f"{STATUS}.startsWith('Running')", 60)
+        await p.wait("the screen drawn", f"{LIT} > 100000")
+        print(f"ok u-IX resumed: the screen drawn ({time.time() - start:.1f} s from the page's start)")
+        await p.click(TOOL_X, ONE_PLUS_TWO, 2)
+        await p.answer("1 + 2's value", "- : int = 3")
+        print("ok 1 + 2 run by the middle button: - : int = 3")
+        await p.run('Utils.ping "10.0.0.1"')
+        await p.answer("the ping's answer", "10.0.0.1 is alive")
+        await p.run('Utils.ping "10.0.0.9"')
+        await p.answer("no answer", "10.0.0.9: no answer")
+        print("ok ping: 10.0.0.1, the page's end of the wire, alive; 10.0.0.9 no answer")
+        await p.run('Utils.get "example.com/hello.txt"')
+        await p.answer("get's text", "hello from the host's end of the wire")
+        print("ok get: www/hello.txt over u-IX's TCP")
+        # (the console says a phrase's value before the screen shows it:
+        # a new viewer is waited for by its title bar, where it opens)
+        assert await p.js(titled(4)) == 0, "a viewer at the screen's left already"
+        await p.run('Web.www "example.com"')
+        await p.wait("www's viewer, at the top left", f"{titled(4)} > 3000")
+        print("ok www example.com: www/index.html in a new viewer")
+        if not offline:
+            t = time.time()
+            assert await p.js(titled(388)) == 0, "a second viewer at the screen's left already"
+            await p.run('Web.wp "OCaml"')
+            await p.wait("wp's viewer, under www's", f"{titled(388)} > 3000", 120)
+            print(f"ok wp OCaml: Wikipedia's article, fetched by the browser, in a viewer ({time.time() - t:.0f} s)")
+        print("   status:", await p.js(STATUS))
+        if png:
+            data = await p.js(SCREEN)
+            open(png, "wb").write(base64.b64decode(data.split(",")[1]))
+            print("   screen:", png)
+
+def main():
+    web = tempfile.mkdtemp()
+    profile = tempfile.mkdtemp()
+    browser = None
+    try:
+        if not url: subprocess.run([os.path.join(ROOT, "micro-machine"), "-web", web, "u-ix"], check=True, stderr=subprocess.DEVNULL)
+        class Quiet(http.server.SimpleHTTPRequestHandler):
+            def log_message(self, *a): pass
+        handler = functools.partial(Quiet, directory=web)
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        debug = free_port()
+        browser = subprocess.Popen([chrome, "--headless=new", "--no-sandbox", "--disable-gpu", f"--remote-debugging-port={debug}", "--remote-allow-origins=*",
+                                    f"--user-data-dir={profile}", "--window-size=1200,1000", "about:blank"],
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        asyncio.run(session(server.server_address[1], debug))
+    finally:
+        if browser: browser.kill(); browser.wait()
+        shutil.rmtree(web, ignore_errors=True)
+        shutil.rmtree(profile, ignore_errors=True)
+
+if __name__ == "__main__":
+    main()

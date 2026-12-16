@@ -1,0 +1,4 @@
+# what micro/machine/Buildfile makes beside these sources for t-IX
+# (Ip, Tcp): objects and interfaces
+*.o
+*.tmi

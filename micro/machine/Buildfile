@@ -2,7 +2,9 @@
 #
 # This file builds micro-machine for t-IX, micro-machine.texe, with
 # tiny-build, from the machine shared with the Unix host (Opcode.ml,
-# Machine.ml) and t-IX's own pieces (tiny/: Word.ml, MicroMachineTiny.ml).
+# Machine.ml), the network's other end shared too (../net/: Ip.ml,
+# Tcp.ml; host/Peer.ml) and t-IX's own pieces (tiny/: Word.ml,
+# MicroMachineTiny.ml).
 # dune builds the Unix host (unix/dune). On the host:
 #
 #     tiny-build TINY=tiny-        in micro/machine
@@ -19,7 +21,8 @@ LK = ${TINY}lk
 # t-IX's sources, where its library and runtimes were built
 T = ../../tiny
 STDLIB = $T/TinyLibCore/stdlib.a
-MLC = $ML -c -O3 -L $T/TinyLibCore -I . -I tiny -I $T/TinyLibSystem/tinykernel \
+MLC = $ML -c -O3 -L $T/TinyLibCore -I . -I tiny -I ../net -I host \
+    -I $T/TinyLibSystem/tinykernel \
     -I $T
 
 all: micro-machine.texe
@@ -28,6 +31,10 @@ all: micro-machine.texe
 	$MLC -o $target $stem.ml
 tiny/&.o: tiny/&.ml $STDLIB
 	$MLC -o $target tiny/$stem.ml
+../net/&.o: ../net/&.ml $STDLIB
+	$MLC -o $target ../net/$stem.ml
+host/&.o: host/&.ml $STDLIB
+	$MLC -o $target host/$stem.ml
 
 CRT = $T/runtime/c/start.o $T/runtime/c/udivmod.o $T/runtime/c/libc.o \
     $T/runtime/c/sys.o
@@ -38,9 +45,12 @@ SYS = $T/TinyLibSystem/tinykernel/TinyLibSystem.o
 DRAW = $T/TinyLibDraw.o
 
 # The units in their order: a unit after those it names
-UNITS = $SYS $DRAW Opcode.o tiny/Word.o Machine.o tiny/MicroMachineTiny.o
+UNITS = $SYS $DRAW Opcode.o tiny/Word.o Machine.o ../net/Ip.o ../net/Tcp.o \
+    host/Peer.o tiny/MicroMachineTiny.o
 Machine.o: Opcode.o tiny/Word.o
-tiny/MicroMachineTiny.o: Machine.o
+../net/Tcp.o: ../net/Ip.o
+host/Peer.o: ../net/Tcp.o
+tiny/MicroMachineTiny.o: Machine.o host/Peer.o
 
 micro-machine.start.o: $STDLIB $UNITS
 	$ML -O3 -o $target $prereq

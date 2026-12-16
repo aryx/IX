@@ -476,6 +476,10 @@ u-IX's code compiled ahead of time to tiny-cpu, not more tuning.
   tix`, makes u-IX's boot image there by micro-ml, resumes u-IX's
   saved console and its window (100 s, 230 s before the word
   primitive, which in `make test` was most of its 400 s).
+- The network (`plan_micro_ix.md`, its step 4): `micro/tests/tiny.sh`
+  also runs `micro/tests/net/Get.ml` with `micro-machine -net`, its
+  pages tiny-machine's `-net micro/tests/net/www`; the output is the
+  host's (`tests/net/get.expected`).
 - Step 4: the doc scenario's events replayed under t-IX at 640 by 480
   give the same screen as the host's machine at that size (its md5).
 

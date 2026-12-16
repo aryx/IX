@@ -45,6 +45,17 @@ type host = {
   trace : string -> unit;  (* -net-trace's line *)
 }
 
+(* The records made by functions, for tiny-ml, which does not take a
+ * record of another module's written out (tiny/MicroMachineTiny.ml). *)
+let link (write : string -> unit) (read : unit -> string) (ended : unit -> bool)
+    (shut : unit -> unit) (close : unit -> unit) : link =
+  { write; read; ended; shut; close }
+
+let host (dial : string -> int -> link option) (name : string -> string)
+    (fetch : string -> string) (wait : int -> unit) (keeps : bool)
+    (kept : string -> string option) (out : bool) (trace : string -> unit) : host =
+  { dial; name; fetch; wait; keeps; kept; out; trace }
+
 (* What answers a connection: a host's link, or the peer itself, which
  * answers the request once it has all of it. *)
 type service = Link of link | Names | Kept | Proxy

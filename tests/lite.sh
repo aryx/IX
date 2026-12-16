@@ -320,9 +320,11 @@ job "u-IX's own rules by mini-analyze -bugs (micro/kernel/analyze.dl): the machi
 # and its window are make test-long's, micro/tests/tiny_long.sh)
 micro_tix() {
   local o=$W/micro-tix
-  mkdir -p $o/machine/tiny $o/compiler/tiny
+  mkdir -p $o/machine/tiny $o/machine/host $o/net $o/compiler/tiny
   cp micro/machine/Buildfile micro/machine/*.ml $o/machine/ &&
     cp micro/machine/tiny/*.ml $o/machine/tiny/ &&
+    cp micro/machine/host/*.ml $o/machine/host/ &&
+    cp micro/net/Ip.ml micro/net/Tcp.ml $o/net/ &&
     cp micro/compiler/Buildfile micro/compiler/*.ml $o/compiler/ &&
     cp micro/compiler/tiny/*.ml $o/compiler/tiny/ &&
     (cd $o/machine && tiny-build TINY=tiny- T=$X/src > ../build.log 2>&1) &&
@@ -330,7 +332,7 @@ micro_tix() {
     { cat $o/build.log; return 1; }
   micro/tests/tiny.sh $o/machine/micro-machine.texe $X
 }
-job -after-tix "micro-machine and micro-ml on t-IX: built by tiny-ml and tiny-lk, u-IX's programs run on tiny-kernel, their outputs the corpus's" micro_tix
+job -after-tix "micro-machine and micro-ml on t-IX: built by tiny-ml and tiny-lk, u-IX's programs run on tiny-kernel, their outputs the corpus's; pages got over u-IX's TCP, tiny-machine -net answering" micro_tix
 
 group m-ix
 family "each program's unit tests"

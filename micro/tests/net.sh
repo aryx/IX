@@ -16,7 +16,9 @@
 # 5. u-IX booted on the console, the shell's lines of net/lines typed
 #    (ping, get), micro-machine the other end of the wire with -net
 #    net/www (pages kept, no Internet): the answers against
-#    net/session.expected (RECORD=1 records it too).
+#    net/session.expected (RECORD=1 records it too);
+# 6. net/Get.ml, a program alone with -net, against net/get.expected,
+#    which tiny.sh compares t-IX's run with.
 # It reads a build: micro-ml and micro-machine.
 # usage: micro/tests/net.sh
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -69,4 +71,10 @@ init=$(cd $ROOT && . micro/host.sh && system Console)
 if cmp -s $W/session $T/session.expected; then
   echo "ok    u-IX's shell with -net: $(wc -l < $T/lines | tr -d ' ') lines typed, the answers recorded"
 else fail "u-IX's shell with -net"; diff $T/session.expected $W/session | head -20; fi
+# a program alone, which tiny.sh runs on t-IX too, its output the same
+$ML -L $ROOT/micro/lib -L $ROOT/micro/kernel -L $ROOT/micro/net -o $W/get.img \
+  $T/Get.ml && $MM -net $T/www $W/get.img > $W/get.out 2>&1
+if cmp -s $W/get.out $T/get.expected; then
+  echo "ok    a program's pages with -net (tests/net/Get.ml), as on t-IX"
+else fail "Get.ml"; diff $T/get.expected $W/get.out | head -10; fi
 [ $fails = 0 ]

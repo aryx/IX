@@ -6,18 +6,22 @@
  * -window the screen in t-IX's window (tiny-kernel's screen, or one of
  * tiny-windows'), the keys and the mouse from there. An image in its
  * binary form alone (micro-ml's output), not the text that
- * MicroMachine.ml assembles.
+ * MicroMachine.ml assembles. With -net or -net-out, the network
+ * (device 5) through tiny-machine's.
  *)
 module TSys = TinyLibSystem
 module D = TinyLibDraw
 
 let help : string =
   "usage: micro-machine [-m megs] [-d disk] [-window] [-size WxH]\n\
-   [-save state] [-resume] image\n\
+   [-net | -net-out] [-save state] [-resume] image\n\
    Runs an image of u-IX's machine (micro/docs/machine.md) at the\n\
    console. -m: the memory in MiB (4, under 8); -d: the disk's file, made empty\n\
    (2 MiB) if there is none; -window: the screen in t-IX's window, the\n\
    keys and the mouse from there; -size: the screen's (1024x768);\n\
+   -net: the network's pages tiny-machine's -net dir, every name\n\
+   10.0.0.1; -net-out: u-IX's connections relayed by tiny-machine\n\
+   (which runs with -net-out too);\n\
    -save: at the end of the console's input,\n\
    the machine's registers and memory written to the file, the machine\n\
    stopped; -resume: image is such a state (MicroMachine.ml's too), the\n\
@@ -25,7 +29,7 @@ let help : string =
    the program's; 2 for an uncaught exception, 3 for a fault.\n"
 
 type caps = < Cap.open_in; Cap.open_out; Cap.stdin; Cap.stdout; Cap.stderr;
-              Cap.keyboard; Cap.draw; Cap.mouse; Cap.clock >
+              Cap.keyboard; Cap.draw; Cap.mouse; Cap.clock; Cap.network >
 
 (*****************************************************************************)
 (* The host: t-IX's *)
@@ -136,6 +140,91 @@ let window (caps : caps) (m : Machine.t) : unit =
   m.wait <- wait
 
 (*****************************************************************************)
+(* The network: tiny-machine's *)
+(*****************************************************************************)
+
+(* The host's end of the wire (../host/Peer.ml), given t-IX's means:
+ * a connection is a dial of tiny-kernel's, which tiny-machine relays
+ * with -net-out; a name, a URL and a page kept are asked of
+ * tiny-machine itself, at 10.0.0.1, as t-IX's programs ask: its port
+ * 53 answers a name's address, its port 70 a URL's whole answer
+ * ("GET url HTTP/1.0") or the file of its -net dir by its name. *)
+
+(* The connections relayed, and those of them that ready said have
+ * bytes, which their read then takes. *)
+let links_ : TSys.fd list ref = ref []
+let ready_ : TSys.fd list ref = ref []
+
+let link (fd : TSys.fd) : Peer.link =
+  let ended = ref false in
+  links_ := fd :: !links_;
+  Peer.link
+    (fun s -> try TSys.write fd s with Failure _ -> ended := true)
+    (fun () ->
+      if !ended || not (List.mem fd !ready_) then ""
+      else begin
+        ready_ := List.filter (fun d -> d <> fd) !ready_;
+        let s = TSys.read fd 4096 in
+        if s = "" then ended := true;
+        s
+      end)
+    (fun () -> !ended)
+    (* tiny-kernel's connections have no half of them closed *)
+    (fun () -> ())
+    (fun () ->
+      if List.mem fd !links_ then begin
+        links_ := List.filter (fun d -> d <> fd) !links_;
+        ready_ := List.filter (fun d -> d <> fd) !ready_;
+        TSys.close fd
+      end)
+
+(* What tiny-machine's port answers to the line, to its end; "" when
+ * nothing does. *)
+let ask (caps : caps) (port : int) (line : string) : string =
+  try
+    let fd = TSys.dial caps "10.0.0.1" port in
+    TSys.write fd line;
+    let b = Buffer.create 4096 in
+    let rec go () =
+      let s = TSys.read fd 4096 in
+      if s <> "" then begin Buffer.add_string b s; go () end
+    in
+    go ();
+    TSys.close fd;
+    Buffer.contents b
+  with Failure _ -> ""
+
+(* m's device 5: kept (-net), the pages of tiny-machine's -net dir for
+ * every port 80 and 10.0.0.1 for every name; out (-net-out), the
+ * connections relayed. *)
+let network (caps : caps) (m : Machine.t) (kept : bool) (out : bool) : unit =
+  let wait (ms : int) : unit =
+    let fds = List.filter (fun d -> not (List.mem d !ready_)) !links_ in
+    if fds = [] then TSys.sleep caps ms
+    else
+      match TSys.ready fds (Some (TSys.millis caps + ms)) with
+      | Some fd -> ready_ := fd :: !ready_
+      | None -> ()
+  in
+  let file (name : string) : string option =
+    let a = ask caps 70 name in
+    let no = "get: no " in
+    let n = String.length no in
+    if a = "" || (String.length a >= n && String.sub a 0 n = no) then None
+    else Some a
+  in
+  let p =
+    Peer.create
+      (Peer.host
+         (fun a port -> try Some (link (TSys.dial caps a port)) with Failure _ -> None)
+         (fun n -> if kept then "10.0.0.1" else String.trim (ask caps 53 n))
+         (fun url -> ask caps 70 ("GET " ^ url ^ " HTTP/1.0\r\n\r\n"))
+         wait kept file out (fun _ -> ()))
+  in
+  m.send <- Peer.send p;
+  m.receive <- Peer.receive p
+
+(*****************************************************************************)
 (* Entry point *)
 (*****************************************************************************)
 
@@ -143,6 +232,7 @@ let main (caps : caps) (argv : string array) : Exit.t =
   let megs = ref 4 and disk = ref "" and file = ref "" in
   let save = ref "" and resume = ref false in
   let win = ref false and size = ref "" in
+  let kept = ref false and out = ref false in
   let rec args (l : string list) : bool =
     match l with
     | "-m" :: n :: rest -> megs := int_of_string n; args rest
@@ -151,6 +241,8 @@ let main (caps : caps) (argv : string array) : Exit.t =
     | "-resume" :: rest -> resume := true; args rest
     | "-window" :: rest -> win := true; args rest
     | "-size" :: s :: rest -> size := s; args rest
+    | "-net" :: rest -> kept := true; args rest
+    | "-net-out" :: rest -> out := true; args rest
     | [ f ] when f <> "-h" -> file := f; true
     | _ -> false
   in
@@ -177,6 +269,7 @@ let main (caps : caps) (argv : string array) : Exit.t =
         if Machine.shown m <> "" then m.show (Machine.shown m)
       end;
       if !disk <> "" then attach caps m (Fpath.v !disk);
+      if !kept || !out then network caps m !kept !out;
       let status =
         try Machine.run m
         with Machine.Pause ->

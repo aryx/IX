@@ -844,6 +844,32 @@ the network at about 890, u-IX at 7,295. The boot runs 8% more
 instructions, and the session 2% (the words measured), then 3% more
 for Help.md's new section, which the session reads.
 
+**Step 4, done (2026-12-16):** micro-machine on t-IX has the network,
+`-net` and `-net-out`, as on Unix (`tiny/MicroMachineTiny.ml`, +95
+lines of the host's, counted apart). The peer is the same,
+`host/Peer.ml`, which the Buildfile compiles with `net/Ip.ml` and
+`net/Tcp.ml`; t-IX gives it its means: a connection is a dial of
+tiny-kernel's, which tiny-machine relays with its own `-net-out`; a
+name is asked of tiny-machine's port 53, and a URL's answer and a kept
+page of its port 70, as t-IX's programs ask them. tiny-kernel's
+connections are messages, and have no half closed: u-IX's FIN is not
+passed on, which HTTP/1.0 does not need. tiny-ml takes no record of
+another module written out, so `Peer.link` and `Peer.host` are
+functions. `tests/tiny.sh` runs `tests/net/Get.ml` on t-IX: two pages
+got (http and https) and one made Markdown, tiny-machine `-net
+tests/net/www` answering, the same output as on Unix
+(`tests/net/get.expected`).
+
+By hand, with `-net-out` on both machines: `http://example.com/` and
+`https://example.com/` in 6 s, boot of tiny-kernel included. A big
+page is slow: 96 KB take 110 s, as fast from a kept copy as from the
+Internet, and as fast with tiny-machine's `-rate 0` (its host's speed)
+as without: the emulator runs flat out either way. u-IX's code takes
+25 million instructions for those 96 KB (about 260 a byte, mostly the
+checksums' shifts and ors), and each costs some 300 of tiny-cpu's in
+micro-machine.texe. Wikipedia's page on OCaml (263 KB), got and made
+Markdown, takes 13.6 minutes. On Unix, the same 96 KB take 0.3 s.
+
 ### Later, if the slack allows
 
 - A server: `Tcp.listen` exists already for the peer, so a task that

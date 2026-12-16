@@ -883,7 +883,12 @@ add.
   toplevel that reads a phrase and writes back its value, is about 40
   lines. The host forwards a port of its own to it, as `tiny-machine
   -net-forward` does.
-- UDP and a real DNS, instead of the host's port 53: about 80 lines.
+- UDP and a real DNS, instead of the host's port 53: planned in the
+  next section.
+
+The author (2026-12-16), on these: "I don't think we need the small
+server, but it could be nice to extend the kernel and programming model
+to allow some form of concurrent programming."
 
 ### Decisions
 
@@ -910,6 +915,159 @@ the budget. 3: host code can be counted apart".
   header comment of `Ip` and `Tcp`, since header comments are not counted.
 - N3, decided: the peer and the rest of the hosts' code are counted
   apart (D3); `micro/net/` is counted in u-IX's lines.
+
+## Names and threads: UDP, DNS, and concurrency (2026-12-16)
+
+The author (2026-12-16): "I like the idea of looking up names ourselves
+over DNS, and UDP, makes the network stack more real; hopefully not too
+many LOC. Wonder also if t-IX kernel was implementing also UDP and DNS
+lookup." Then, on the proposal: "yes write the plan, DNS/UDP first, and
+maybe add it also to tiny-kernel".
+
+### Where things stand
+
+- **u-IX** asks a name of the host's port 53 over TCP: the name
+  written as text, the address read as text (`Net.address`). The peer
+  answers it from its `name` function: the host's resolver on Unix,
+  tiny-machine's own port 53 on t-IX, 10.0.0.1 for a kept page.
+- **t-IX** does the same over IL: `runtime/c/net.c`'s `reach` dials
+  10.0.0.1:53 and writes the name, and `TinyMachinePeer` answers.
+  `KNetwork` knows IP, ICMP and IL, and no UDP. Its plan
+  (`plan_tiny_network.md`) left UDP and DNS to m-IX, which has them
+  (`Udp`, 56 lines, and DNS in `lib_networking/`).
+- **Concurrency.** u-IX has one thread and a central loop; the network
+  plan's task in that loop was never needed, so it was not written.
+  A command that waits on the network freezes the window: `Web.wp
+  "OCaml"` for about 4 s on Unix, minutes under t-IX. t-IX has
+  processes (`fork`, `spawn`, `wait`, `pipe`, `box`) and `ready`, a
+  select of one descriptor that its windows' loops wait with. Its
+  interface says why: Plan 9 and m-IX use threads and channels, and
+  t-IX has neither.
+
+### UDP and DNS in u-IX
+
+```
+    u-IX, 10.0.0.2                              the peer, 10.0.0.1
+
+    Net.address "example.com"
+      Dns.query: id, one question,
+        the name as labels, type A
+      Udp.make: ports 1053 -> 53       ====>    Udp.read, port 53
+      Ip.make: protocol 17                        Dns: the question's name
+                                                  host.name: the address
+    Dns.answer: the id checked,        <====      the query sent back with
+      the answers' names skipped                  one answer, the name a
+      (a pointer, c0 0c, or labels),              pointer to the question's
+      the first A's four bytes                    (c0 0c), type A, 4 bytes
+```
+
+- `net/Udp.ml`, about 30 lines: the 8-byte header written and read,
+  its checksum over the pseudo-header with `Ip.sum`, and the
+  datagram's ports and data.
+- `net/Dns.ml`, about 60 lines: a query for a name's A record, and its
+  answer read. The answer's names are only skipped, never read: a
+  pointer is two bytes, labels end at a zero. A CNAME before the A
+  record (Wikipedia's names have one) is skipped as any other record
+  whose type is not A.
+- `Net`: packets of protocol 17 go to `Udp`, and `Net.address` sends
+  the query and waits for its answer, sending it again after a second,
+  three times, before it fails. The TCP code to port 53 goes.
+- The peer (host code, counted apart), about 40 lines: it answers a
+  query on UDP port 53 itself, with the `name` it has now. It does not
+  relay to a real server: the tests with kept pages must answer with
+  no Internet, and t-IX's kernel has no UDP to relay with yet. The
+  host still resolves the name; what is real is that u-IX speaks DNS
+  over UDP.
+
+Budget: about 100 lines in `micro/net/`, less the 15 of the TCP
+question; the header diagrams of UDP and DNS in the comments.
+
+Test: `tests/net/lines` asks names, `Net.address "example.com"` with
+the kept pages giving 10.0.0.1, and a name that has no address;
+`tests/net/Get.ml` gets pages by name on both machines, as now.
+
+### UDP and DNS in t-IX
+
+t-IX stays self-contained: nothing is shared with u-IX's code.
+
+- `KNetwork`: UDP's packets, made and read, and a connected datagram
+  descriptor: Plan 9's way, where a UDP connection is dialed like any
+  other, each write sends a datagram to the dialed port and each read
+  returns one. A system call to dial it, or `dial`'s kind (to settle
+  when writing it, by what `KCalls` makes shorter). About 60 lines.
+- `TinyMachinePeer`: answers DNS on UDP port 53, as u-IX's peer
+  does; the IL port 53 goes. About 40 lines.
+- `runtime/c/net.c`'s `reach`: a query sent on a UDP descriptor, the
+  answer read (about 40 lines of C), and `TinyLibSystem`'s ML side if
+  an ML program dials by name.
+- micro-machine on t-IX (`MicroMachineTiny`) asks names with it,
+  instead of tiny-machine's IL port 53.
+- tiny/ must build with mini-ml and tiny-ml (no optional arguments,
+  no or-patterns with variables), and `.depend` gets the new unit's
+  lines.
+
+Test: `tiny/tests/` runs `get` with a name, tiny-machine answering
+from its kept pages; `-net-trace` shows the UDP exchange.
+
+### Threads and channels in u-IX
+
+Plan 9's libthread, in small: cooperative threads in the one address
+space, and channels to pass values between them.
+
+- **The machine needs nothing new.** It has `SETSP` and `SETFP`, and
+  the innermost exception handler is a word of the image's header
+  (word 5, `docs/machine.md`). A thread's state is then three words:
+  sp, fp and that word. A switch saves them and loads the next
+  thread's, then returns, now on the other thread's stack.
+- `kernel/Thread.ml`, about 80 lines: `spawn f` gives f a stack of
+  its own (taken from the area under the main stack, at the size the
+  kernel chooses), puts it on the run queue, and returns; `yield ()`
+  moves to the next thread; a thread whose function returns, or
+  raises, is removed. The main thread is the first.
+- Channels, about 40 lines: `chan ()`, `send c v` and `recv c`, which
+  wait when no thread is at the other end, as Plan 9's unbuffered
+  channels. A thread that waits is off the run queue; when no thread
+  can run, the loop waits on the machine's events.
+- `Heap`: the collector scans every thread's stack, from its saved sp
+  to its top, and not the main one only. About 10 lines.
+- `Net`: a read with no bytes yet yields instead of polling in a loop,
+  and the device's packets are taken by whichever thread runs.
+- `System`'s loop is a thread like the others: it yields when it has
+  no event, so a command run in a thread of its own (`Web.wp`) leaves
+  the window working while the page comes.
+
+There is no clock interrupt: a thread that never yields (a loop that
+does not end) still hangs u-IX, as in Oberon. Oberon's tasks, called
+by the central loop, would take about 20 lines, but each protocol would
+then have to be written as a state machine; with threads, `Tcp.read`
+stays a plain function that waits.
+
+Budget: about 150 lines, of which the kernel's 130. With UDP and DNS,
+u-IX would be at about 7,550, a little past the 7,500.
+
+### The steps, each with its test in `make test`
+
+1. UDP and DNS in u-IX: `Udp`, `Dns`, `Net.address` by DNS, the
+   peer's DNS answer on both hosts.
+2. UDP and DNS in t-IX: `KNetwork`'s UDP and its descriptor,
+   `TinyMachinePeer`'s DNS answer, `reach` by DNS, micro-machine on
+   t-IX by it. `make self-quick-tix` and `make check` too, since the
+   kernel changes.
+3. Threads in u-IX: `Thread`, the collector's stacks, a test program
+   whose threads print in turn.
+4. Channels, and the network and the window on threads: `Net`'s read
+   yields, `System`'s loop is a thread, `Web.wp` runs in its own. The
+   screen test clicks in the window while a page comes.
+
+### Decisions
+
+- T1. The thread's stack size: fixed (64 KB, say, at most 16 threads
+  in the area under the main stack), or given to `spawn`. Fixed is
+  proposed.
+- T2. A command run from the window: in a thread of its own always,
+  or only when the command asks it (`Web.wp` spawning itself). Always
+  is more general; it changes what the Log shows when a command
+  fails, which then comes from another thread.
 
 ## Resuming the work (2026-12-09)
 

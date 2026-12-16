@@ -507,7 +507,9 @@ Other plans' matter, none begun:
   once): `ping 10.0.0.2` from a shell.
 - Names as a table in the peer: step 6 did another thing, the peer's
   port 53 asking the host; a table would give names to the page, and
-  to a second machine.
+  to a second machine. (2026-12-16: names are now asked by DNS over
+  UDP, `plan_tiny_udp_dns.md`; on a wire alone, the page's too, every
+  name is the peer's.)
 
 ## Not in this plan
 

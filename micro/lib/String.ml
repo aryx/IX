@@ -47,8 +47,6 @@ let index (s : string) (c : char) : int = index_from s 0 c
 let contains (s : string) (c : char) : bool =
   try ignore (index s c); true with Not_found -> false
 
-let equal (a : string) (b : string) : bool = a = b
-
 (* OCaml's, without its labels (~prefix, ~suffix), which u-ML has not. *)
 let starts_with (prefix : string) (s : string) : bool =
   length s >= length prefix && sub s 0 (length prefix) = prefix

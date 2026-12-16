@@ -39,16 +39,13 @@ let rec show (ts : Types.state) (ty : Types.ty) (v : 'a) : string =
   | Types.Tcon ("unit", []) -> "()"
   | Types.Tcon ("->", _) -> "<fun>"
   | Types.Tcon ("list", [ a ]) ->
-      "[" ^ String.concat "; " (elements ts a v) ^ "]"
+      "[" ^ String.concat "; " (List.map (show ts a) (magic_ v)) ^ "]"
   | Types.Tcon ("*", tys) ->
       let fields = List.mapi (fun i t -> show ts t (field_ v i)) tys in
       "(" ^ String.concat ", " fields ^ ")"
   | Types.Tcon ("Stdlib.option", [ a ]) ->
       if is_int_ v then "None" else "Some " ^ show ts a (field_ v 0)
   | _ -> "<abstr>"
-
-and elements (ts : Types.state) (a : Types.ty) (v : 'a) : string list =
-  if is_int_ v then [] else show ts a (field_ v 0) :: elements ts a (field_ v 1)
 
 (* The phrase compiled and run: its value and its type. *)
 let run (t : t) (phrase : string) : 'a * Types.ty =
@@ -91,9 +88,6 @@ let eval (t : t) (phrase : string) : string =
   attempt t phrase (fun (r : Types.ty) (v : 'a) ->
       "- : " ^ Types.show_type r ^ " = " ^ show t.load.types r v)
 
-let rec strings (v : 'a) : string list =
-  if is_int_ v then [] else magic_ (field_ v 0) :: strings (field_ v 1)
-
 (* As a shell prints v: a string as it is, a string list a line each. *)
 let plain (ts : Types.state) (ty : Types.ty) (v : 'a) : string =
   let is_string (a : Types.ty) : bool =
@@ -101,7 +95,7 @@ let plain (ts : Types.state) (ty : Types.ty) (v : 'a) : string =
   in
   match Types.head ts ty with
   | Types.Tcon ("unit", []) -> ""
-  | Types.Tcon ("list", [ a ]) when is_string a -> String.concat "\n" (strings v)
+  | Types.Tcon ("list", [ a ]) when is_string a -> String.concat "\n" (magic_ v)
   | _ -> if is_string ty then magic_ v else show ts ty v
 
 (* answer t phrase: as eval, the value printed as a shell prints it, a

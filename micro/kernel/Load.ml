@@ -29,9 +29,7 @@ type t = { types : Types.state; code : Compile.state }
 let create () : t = { types = Types.create (); code = Compile.create () }
 
 let write (a : int) (bytes : string) : unit =
-  for i = 0 to String.length bytes - 1 do
-    Mem.poke_byte (a + i) (Char.code bytes.[i])
-  done
+  Mem.blit (Mem.addr bytes + 4) a (String.length bytes)
 
 (* The functions just placed named, for micro-machine -profile: each a
  * record of the code area, which does not move and is in a state

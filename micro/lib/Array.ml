@@ -40,9 +40,6 @@ let init (n : int) (f : int -> 'a) : 'a array =
 let iter (f : 'a -> unit) (a : 'a array) : unit =
   for i = 0 to size_ a - 1 do f (field_ a i) done
 
-let map (f : 'a -> 'b) (a : 'a array) : 'b array =
-  init (size_ a) (fun i -> f (field_ a i))
-
 let of_list (l : 'a list) : 'a array =
   match l with
   | [] -> make_ 0 (magic_ 0)

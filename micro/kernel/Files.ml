@@ -53,13 +53,22 @@ let set_word (b : bytes) (off : int) (w : int) : unit =
     Bytes.set b (off + i) (Char.chr ((w lsr (8 * i)) land 255))
   done
 
+(* The sectors from s that b holds, read into b, or written from it. *)
+let get_sectors_ (d : Cap.disk) (s : int) (b : bytes) : unit =
+  for i = 0 to (Bytes.length b / size) - 1 do
+    Disk.read d (s + i) b (i * size)
+  done
+let put_sectors_ (d : Cap.disk) (s : int) (b : bytes) : unit =
+  for i = 0 to (Bytes.length b / size) - 1 do
+    Disk.write d (s + i) b (i * size)
+  done
+
 let directory (d : Cap.disk) : bytes =
   let dir = Bytes.make (dir_sectors * size) '\000' in
-  for i = 0 to dir_sectors - 1 do Disk.read d (1 + i) dir (i * size) done;
+  get_sectors_ d 1 dir;
   dir
 
-let save (d : Cap.disk) (dir : bytes) : unit =
-  for i = 0 to dir_sectors - 1 do Disk.write d (1 + i) dir (i * size) done
+let save (d : Cap.disk) (dir : bytes) : unit = put_sectors_ d 1 dir
 
 (* The name of the entry e, "" when the entry is free. *)
 let name (dir : bytes) (e : int) : string =
@@ -70,10 +79,8 @@ let name (dir : bytes) (e : int) : string =
   String.init (len 0) (fun i -> Bytes.get dir ((e * entry) + i))
 
 let set_name (dir : bytes) (e : int) (s : string) : unit =
-  for i = 0 to name_max - 1 do
-    let c = if i < String.length s then s.[i] else '\000' in
-    Bytes.set dir ((e * entry) + i) c
-  done
+  Bytes.fill dir (e * entry) name_max '\000';
+  Bytes.blit_string s 0 dir (e * entry) (String.length s)
 
 let start (dir : bytes) (e : int) : int = get_word dir ((e * entry) + 56)
 let length (dir : bytes) (e : int) : int = get_word dir ((e * entry) + 60)
@@ -97,20 +104,22 @@ let find (dir : bytes) (s : string) : int option =
 
 let sectors_of (n : int) : int = (n + size - 1) / size
 
+(* The entries in use, from e. *)
+let rec taken_ (dir : bytes) (e : int) : int list =
+  if e = entries then []
+  else if named dir e "" then taken_ dir (e + 1)
+  else e :: taken_ dir (e + 1)
+
 (* The first sector of k free ones: after the directory, in the first
  * hole between the files (sorted by their first sector) that fits. *)
 let place (d : Cap.disk) (dir : bytes) (k : int) : int =
-  let rec used (e : int) : (int * int) list =
-    if e = entries then []
-    else if named dir e "" then used (e + 1)
-    else (start dir e, sectors_of (length dir e)) :: used (e + 1)
-  in
   let rec fit (at : int) (l : (int * int) list) : int =
     match l with
     | [] -> if at + k <= Disk.sectors d then at else raise Disk_full
     | (s, n) :: rest -> if at + k <= s then at else fit (max at (s + n)) rest
   in
-  fit (1 + dir_sectors) (List.sort compare (used 0))
+  let used (e : int) : int * int = (start dir e, sectors_of (length dir e)) in
+  fit (1 + dir_sectors) (List.sort compare (List.map used (taken_ dir 0)))
 
 (*****************************************************************************)
 (* Entry points *)
@@ -136,9 +145,7 @@ let read (d : Cap.disk) (s : string) : string =
   | Some e ->
       let n = length dir e in
       let b = Bytes.make (sectors_of n * size) '\000' in
-      for i = 0 to sectors_of n - 1 do
-        Disk.read d (start dir e + i) b (i * size)
-      done;
+      get_sectors_ d (start dir e) b;
       String.sub (Bytes.to_string b) 0 n
 
 (* write d name text: the file name made or replaced. Bad_name when
@@ -158,8 +165,8 @@ let write (d : Cap.disk) (s : string) (text : string) : unit =
   let n = String.length text in
   let at = place d dir (sectors_of n) in
   let b = Bytes.make (sectors_of n * size) '\000' in
-  for i = 0 to n - 1 do Bytes.set b i text.[i] done;
-  for i = 0 to sectors_of n - 1 do Disk.write d (at + i) b (i * size) done;
+  Bytes.blit_string text 0 b 0 n;
+  put_sectors_ d at b;
   set_name dir e s;
   set_word dir ((e * entry) + 56) at;
   set_word dir ((e * entry) + 60) n;
@@ -176,9 +183,4 @@ let remove (d : Cap.disk) (s : string) : unit =
 (* The files' names, in the directory's order. *)
 let list (d : Cap.disk) : string list =
   let dir = directory d in
-  let rec loop (e : int) : string list =
-    if e = entries then []
-    else if named dir e "" then loop (e + 1)
-    else name dir e :: loop (e + 1)
-  in
-  loop 0
+  List.map (name dir) (taken_ dir 0)

@@ -176,37 +176,29 @@ let segment (c : conn) (flags : int) (seq : int) (data : string) : string =
   Ip.make c.me c.peer Ip.tcp
     (Ip.seal (Ip.pseudo Ip.tcp c.me c.peer (String.length t)) t 16)
 
+(* put c flags seq data: the segment sent, the next to send after it;
+ * it acks what came, so no ack is due any more. *)
 let put (c : conn) (flags : int) (seq : int) (data : string) : unit =
   c.out (segment c flags seq data);
   let n = String.length data + (if flags land (syn lor fin) <> 0 then 1 else 0) in
+  c.nxt <- seq + n;
+  c.ack_now <- false;
   c.high <- max c.high (seq + n)
 
 (* What c has to send: its SYN, its data up to the window, its FIN, or
  * at least an ack when one is due. *)
 let output (c : conn) : unit =
   let before = c.high in
-  let sent = ref false in
-  if c.state = Syn_sent || c.state = Syn_received then begin
-    if c.nxt = 0 then begin
-      put c syn 0 "";
-      c.nxt <- 1;
-      sent := true
-    end
-  end
+  if (c.state = Syn_sent || c.state = Syn_received) && c.nxt = 0 then
+    put c syn 0 ""
   else if c.state = Open then begin
     let limit = c.una + max 1 (min c.wnd (4 * c.pmss)) in
     while c.nxt <= c.total && c.nxt < limit do
       let n = min (min c.pmss (c.total + 1 - c.nxt)) (limit - c.nxt) in
-      put c psh c.nxt (String.sub c.pending (c.nxt - max c.una 1) n);
-      c.nxt <- c.nxt + n;
-      sent := true
+      put c psh c.nxt (String.sub c.pending (c.nxt - max c.una 1) n)
     done;
-    if c.closing && c.nxt = c.total + 1 then begin
-      put c fin c.nxt "";
-      c.nxt <- c.nxt + 1;
-      sent := true
-    end;
-    if c.ack_now && not !sent then put c 0 c.nxt "";
+    if c.closing && c.nxt = c.total + 1 then put c fin c.nxt "";
+    if c.ack_now then put c 0 c.nxt "";
     if c.got_fin && c.closing && c.una = c.total + 2 then c.state <- Closed
   end;
   c.ack_now <- false;

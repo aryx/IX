@@ -56,27 +56,25 @@ let dial (n : Cap.net) (addr : string) (port : int) : Tcp.conn =
     failwith ("cannot reach " ^ Ip.dotted addr ^ ":" ^ string_of_int port);
   c
 
+(* f () once true, or after k polls. *)
+let until_ (n : Cap.net) (k : int) (f : unit -> bool) : bool =
+  let tries = ref 0 in
+  while not (f ()) && !tries < k do incr tries; poll n done;
+  f ()
+
 (* What comes next on c, "" at its end; Failure after a minute with
  * nothing. *)
 let read (n : Cap.net) (c : Tcp.conn) : string =
-  let s = ref (Tcp.read c) and idle = ref 0 in
-  while !s = "" && not (Tcp.at_end c) do
-    incr idle;
-    if !idle > 600 then failwith "no answer for a minute";
-    poll n;
-    s := Tcp.read c
-  done;
-  !s
+  if not (until_ n 600 (fun () -> c.inbox <> "" || Tcp.at_end c)) then
+    failwith "no answer for a minute";
+  Tcp.read c
 
 let queries_ : int ref = ref 0
 
-(* A name's address, or a dotted address's own: a query sent again
- * each second, three times. *)
+(* A dotted address's own bytes, or a name's address: a query sent
+ * again each second, three times. *)
 let address (n : Cap.net) (name : string) : string =
-  let dotted = ref true in
-  String.iter (fun (ch : char) -> if (ch < '0' || ch > '9') && ch <> '.' then dotted := false) name;
-  if !dotted then Ip.address name
-  else begin
+  try Ip.address name with Failure _ ->
     incr queries_;
     let id = !queries_ land 0xffff in
     let q = Udp.make me host 1053 53 (Dns.query id name) in
@@ -95,7 +93,6 @@ let address (n : Cap.net) (name : string) : string =
     | None -> failwith ("no answer for " ^ name)
     | Some "" -> failwith ("no address for " ^ name)
     | Some a -> a
-  end
 
 let pings_ : int ref = ref 0
 
@@ -104,9 +101,4 @@ let ping (n : Cap.net) (addr : string) : bool =
   incr pings_;
   let seq = !pings_ in
   Tcp.ping stack_ addr 1 seq;
-  let tries = ref 0 in
-  while !tries < 10 && not (List.mem (1, seq) stack_.echoes) do
-    incr tries;
-    poll n
-  done;
-  List.mem (1, seq) stack_.echoes
+  until_ n 10 (fun () -> List.mem (1, seq) stack_.echoes)

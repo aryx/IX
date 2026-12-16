@@ -38,10 +38,6 @@
  * protocol need not be written as a state machine.
  *)
 
-(* An exception's field: its name is field 0, as
- * Stdlib's handler of last resort reads it. *)
-external field_ : 'a -> int -> 'b = "getidx"
-
 (* The slots' functions, and whether each has started. *)
 let bodies_ : (unit -> unit) array = Array.make Mem.max_threads (fun () -> ())
 let fresh_ : bool array = Array.make Mem.max_threads false
@@ -88,6 +84,7 @@ and start_ () : unit =
   fresh_.(i) <- false;
   (try bodies_.(i) ()
    with e ->
+     (* its name, field 0, as Stdlib's handler of last resort reads it *)
      print_string ("a thread's uncaught exception " ^ field_ e 0 ^ "\n"));
   bodies_.(i) <- (fun () -> ());
   let j = next_ i in

@@ -85567,3 +85567,25 @@ Claude confirmed Yoann can close the session, since all work is committed and th
 Claude listed the five commits this session made, from dbcd91da8 through aff4e97c0, with the plan moved to done.
 Claude removed its own leftover worktrees and left the one under 068695362630 alone, since another session owns it.
 Claude warned only the inline-allocation scratch copy would be lost, since its design is in the plan.
+
+------------------------------------------------------------------------
+
+## 2026-12-16 21:23
+
+**Yoann:**
+
+> any thing we can do make cameltry under windows in m-ix.html web version faster?
+
+------------------------------------------------------------------------
+
+## 2026-12-16 21:24
+
+**Yoann:**
+
+> analyze and report
+
+**Claude (summary):**
+
+Claude said it was checking which of the October cameltry speed fixes had been applied since then.
+Claude also said it was confirming what changed in the physics and fill code since the October measurements.
+Claude gave no Mips figure, no list of fixes, and no answer on cross-layer optimization.

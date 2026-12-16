@@ -28,14 +28,9 @@ let create (n : int) : ('a, 'b) t = { buckets = Array.make (max n 16) [] }
 
 let bucket (t : ('a, 'b) t) (k : 'a) : int = hash k mod Array.length t.buckets
 
-let add (t : ('a, 'b) t) (k : 'a) (v : 'b) : unit =
-  let i = bucket t k in
-  t.buckets.(i) <- (k, v) :: t.buckets.(i)
-
 let find (t : ('a, 'b) t) (k : 'a) : 'b = List.assoc k t.buckets.(bucket t k)
 
-let mem (t : ('a, 'b) t) (k : 'a) : bool =
-  List.exists (fun (k2, _) -> k2 = k) t.buckets.(bucket t k)
+let mem (t : ('a, 'b) t) (k : 'a) : bool = List.mem_assoc k t.buckets.(bucket t k)
 
 let replace (t : ('a, 'b) t) (k : 'a) (v : 'b) : unit =
   let i = bucket t k in

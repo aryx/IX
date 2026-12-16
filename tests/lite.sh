@@ -324,7 +324,7 @@ micro_tix() {
   cp micro/machine/Buildfile micro/machine/*.ml $o/machine/ &&
     cp micro/machine/tiny/*.ml $o/machine/tiny/ &&
     cp micro/machine/host/*.ml $o/machine/host/ &&
-    cp micro/net/Ip.ml micro/net/Tcp.ml $o/net/ &&
+    cp micro/net/Ip.ml micro/net/Tcp.ml micro/net/Udp.ml $o/net/ &&
     cp micro/compiler/Buildfile micro/compiler/*.ml $o/compiler/ &&
     cp micro/compiler/tiny/*.ml $o/compiler/tiny/ &&
     (cd $o/machine && tiny-build TINY=tiny- T=$X/src > ../build.log 2>&1) &&

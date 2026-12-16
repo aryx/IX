@@ -17,7 +17,7 @@
 
 ; the network's other end: u-IX's own stack, and the peer both hosts
 ; share
-(copy_files# ../../net/{Ip,Tcp}.ml)
+(copy_files# ../../net/{Ip,Tcp,Udp}.ml)
 (copy_files# ../host/Peer.ml)
 
 ; -inline: get, set, push and pop inlined into step, the machine runs
@@ -26,6 +26,6 @@
  (name MicroMachine)
  (public_name micro-machine)
  (package ix)
- (modules Word Machine Display Ip Tcp Peer Network MicroMachine)
+ (modules Word Machine Display Ip Tcp Udp Peer Network MicroMachine)
  (ocamlopt_flags (:standard -inline 200))
  (libraries micro_opcode unix))

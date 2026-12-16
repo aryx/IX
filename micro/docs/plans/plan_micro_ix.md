@@ -1049,6 +1049,22 @@ u-IX would be at about 7,550, a little past the 7,500.
 
 1. UDP and DNS in u-IX: `Udp`, `Dns`, `Net.address` by DNS, the
    peer's DNS answer on both hosts.
+
+   **Done (2026-12-16):** `net/Udp.ml` and `net/Dns.ml`; the stack
+   (`Tcp.stack`) keeps the datagrams that come, and `Udp.take` hands a
+   port's to its reader. `Net.address` sends the query from port 1053
+   and takes only an answer from 10.0.0.1's port 53 (RFC 5452's first
+   check). The peer answers a query to any address's port 53 from its
+   host's `name`, and the TCP question of port 53 is gone. `micro/net/`
+   went from 824 lines to 931 (+107). Tests: `tests/net/Laws.ml` has
+   four laws more (a datagram made and read, one with no checksum, one
+   damaged; a query's bytes; an answer with an alias first, as
+   Wikipedia's; another query's, a cut one, no such name), and tcpdump
+   reads the query and the answer (`A? en.wikipedia.org`, its CNAME
+   and A), their UDP checksums right. `get example.com/...` in the
+   shell and `tests/net/Get.ml` on t-IX now ask by DNS. By hand, with
+   `-net-out`: Wikipedia's name (an alias) resolved, and
+   `nosuchhost.invalid` gives "no address".
 2. UDP and DNS in t-IX: `KNetwork`'s UDP and its descriptor,
    `TinyMachinePeer`'s DNS answer, `reach` by DNS, micro-machine on
    t-IX by it. `make self-quick-tix` and `make check` too, since the
@@ -1068,6 +1084,15 @@ u-IX would be at about 7,550, a little past the 7,500.
   or only when the command asks it (`Web.wp` spawning itself). Always
   is more general; it changes what the Log shows when a command
   fails, which then comes from another thread.
+- T3. Threads in t-IX too. The author (2026-12-16): "at this point if
+  we add threads to u-ix, maybe we should add it to t-ix too?" t-IX
+  has preemptive processes, pipes and `ready` already, so it has
+  concurrency between programs, not inside one. Two ways: a library's
+  threads and channels in TinyLibSystem, the stacks switched in the
+  runtime as u-IX's are (the kernel unchanged); or the kernel's own
+  threads, processes that share one address space (Plan 9's rfork),
+  which touches the scheduler and the memory. Proposed: decided after
+  step 4, with u-IX's threads as the measure of the first way's cost.
 
 ## Resuming the work (2026-12-09)
 

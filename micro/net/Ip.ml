@@ -52,6 +52,7 @@ type packet = { src : string; dst : string; proto : int; data : string }
 
 let icmp : int = 1
 let tcp : int = 6
+let udp : int = 17
 
 (*****************************************************************************)
 (* Bytes and addresses *)

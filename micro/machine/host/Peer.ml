@@ -9,7 +9,6 @@
  *
  *     u-IX's Tcp  ==packets==>  Peer's Tcp: a connection accepted,
  *     10.0.0.2                    to any address and port:
- *                                 10.0.0.1:53    a name, its address
  *                                 port 80, -net dir: a page kept there
  *                                 10.0.0.1:80    a proxy's request (https):
  *                                                the host fetches the URL
@@ -17,6 +16,8 @@
  *                                                byte, to a connection
  *                                                of the host's (dial)
  *                                 other: closed at once
+ *     u-IX's Udp  ==datagrams==> port 53 of any address: a DNS query,
+ *                                 answered by the host's resolver
  *
  * The host gives the means (host): Unix's (unix/MicroMachine.ml) or
  * t-IX's (tiny/MicroMachineTiny.ml). This file is neither's, so it uses
@@ -58,7 +59,7 @@ let host (dial : string -> int -> link option) (name : string -> string)
 
 (* What answers a connection: a host's link, or the peer itself, which
  * answers the request once it has all of it. *)
-type service = Link of link | Names | Kept | Proxy
+type service = Link of link | Kept | Proxy
 
 type relay = { conn : Tcp.conn; service : service; asked : Buffer.t }
 
@@ -78,9 +79,10 @@ let describe (s : string) : string =
   | None -> "a damaged packet"
   | Some ip ->
       let port (i : int) : string =
-        if ip.proto = Ip.tcp then ":" ^ string_of_int (Ip.get16 ip.data i) else "" in
+        if ip.proto <> Ip.icmp then ":" ^ string_of_int (Ip.get16 ip.data i) else "" in
       let flags =
-        if ip.proto <> Ip.tcp then " icmp"
+        if ip.proto = Ip.udp then " udp"
+        else if ip.proto <> Ip.tcp then " icmp"
         else
           let f = Char.code ip.data.[13] in
           " "
@@ -140,11 +142,6 @@ let answer (p : t) (r : relay) : string =
   let a = Buffer.contents r.asked in
   let whole = index_of a "\r\n\r\n" >= 0 in
   match r.service with
-  | Names ->
-      if a = "" then ""
-      else
-        let d = p.host.name (String.trim a) in
-        if d = "" then "no address" else d
   | Kept -> if whole then kept p.host a else ""
   | Proxy ->
       if not whole then ""
@@ -156,8 +153,7 @@ let answer (p : t) (r : relay) : string =
 
 (* The service for a connection just accepted. *)
 let service (p : t) (c : Tcp.conn) : service option =
-  if c.me = me && c.mport = 53 then Some Names
-  else if c.mport = 80 && p.host.keeps then Some Kept
+  if c.mport = 80 && p.host.keeps then Some Kept
   else if c.me = me && c.mport = 80 then Some Proxy
   else if not p.host.out then None
   else
@@ -213,6 +209,54 @@ let pump (p : t) : unit =
       p.relays
 
 (*****************************************************************************)
+(* Names *)
+(*****************************************************************************)
+
+(* The question's name in a DNS query (Dns.ml), its labels from byte
+ * 12; "" when the query is cut or is not one. *)
+let question (q : string) : string =
+  let rec labels (i : int) (acc : string list) : string =
+    let n = Char.code q.[i] in
+    if n = 0 then String.concat "." (List.rev acc)
+    else if n >= 0x40 then ""
+    else labels (i + 1 + n) (String.sub q (i + 1) n :: acc)
+  in
+  if String.length q < 17 || Char.code q.[2] land 0x80 <> 0 then ""
+  else try labels 12 [] with Invalid_argument _ -> ""
+
+(* The answer to a query: the query itself, its flags those of an
+ * answer, with one answer, the question's name pointed to (c0 0c), an
+ * A record that lives a minute; with none, and "no such name" (3), when
+ * the host has no address. *)
+let reply (q : string) (dotted : string) : string =
+  let b = Buffer.create 64 in
+  let head = String.sub q 0 2 and qd = String.sub q 12 (String.length q - 12) in
+  Buffer.add_string b head;
+  if dotted = "" then begin
+    List.iter (fun (v : int) -> Ip.add16 b v) [ 0x8183; 1; 0; 0; 0 ];
+    Buffer.add_string b qd
+  end
+  else begin
+    List.iter (fun (v : int) -> Ip.add16 b v) [ 0x8180; 1; 1; 0; 0 ];
+    Buffer.add_string b qd;
+    List.iter (fun (v : int) -> Ip.add16 b v) [ 0xc00c; 1; 1; 0; 60; 4 ];
+    Buffer.add_string b (Ip.address dotted)
+  end;
+  Buffer.contents b
+
+(* The queries come, answered. *)
+let names (p : t) : unit =
+  List.iter
+    (fun (g : Udp.datagram) ->
+      let n = question g.data in
+      if n <> "" then begin
+        p.host.trace ("name " ^ n);
+        p.stack.send (Udp.make g.dst g.src 53 g.sport (reply g.data (p.host.name n)))
+      end)
+    (Udp.take p.stack 53);
+  p.stack.datagrams <- []
+
+(*****************************************************************************)
 (* The machine's device *)
 (*****************************************************************************)
 
@@ -223,6 +267,7 @@ let send (p : t) (s : string) : unit =
   | Some ip when ip.proto = Ip.icmp && ip.dst <> me -> ()
   | _ ->
       Tcp.receive p.stack s;
+      names p;
       pump p
 
 (* The next packet for the machine, waited for ms at most: the host's

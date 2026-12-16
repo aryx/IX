@@ -4,7 +4,8 @@
  * TCP (RFC 793, 9293), small: a stream of bytes each way, each byte
  * arriving once and in order, over a wire that loses packets. And the
  * stack around it: the connections of an address, the packets that
- * come in handed to theirs, ping's echo answered. The host's end of
+ * come in handed to theirs, ping's echo answered, UDP's datagrams kept
+ * for their reader (Udp, which has no state of its own). The host's end of
  * the wire is this same file (micro/docs/plans/plan_micro_ix.md, "The
  * network"), which listens on every address and port.
  *
@@ -131,6 +132,7 @@ type stack = {
   mutable ports : int list;  (* where it listens; -1: every port *)
   mutable serial : int;  (* for a port and an ISS of one's own *)
   mutable echoes : (int * int) list;  (* the echoes' replies heard *)
+  mutable datagrams : Ip.packet list;  (* UDP's, for Udp.read, the first first *)
 }
 
 (*****************************************************************************)
@@ -302,7 +304,7 @@ let tick (c : conn) : unit =
 
 let create (addr : string) (send : string -> unit) : stack =
   { addr = addr; send = send; conns = []; fresh = []; ports = [];
-    serial = 0; echoes = [] }
+    serial = 0; echoes = []; datagrams = [] }
 
 let conn (st : stack) (me : string) (mport : int) (peer : string)
     (pport : int) (state : state) : conn =
@@ -363,6 +365,7 @@ let receive (st : stack) (raw : string) : unit =
   | Some p ->
       if st.addr = "" || p.dst = st.addr then begin
         if p.proto = Ip.tcp then segment_in st p
+        else if p.proto = Ip.udp then st.datagrams <- st.datagrams @ [ p ]
         else begin
           (match Ip.answer p.dst p with Some r -> st.send r | None -> ());
           match Ip.reply p with

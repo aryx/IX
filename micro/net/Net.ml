@@ -15,9 +15,9 @@
  * their answer: a command that uses the network blocks, as an Oberon
  * command does, and nobody answers a packet while none runs.
  *
- * A name's address is asked of the host's end, as t-IX's reach() does:
- * the name written to 10.0.0.1's port 53, the address read back as
- * text. The host asks its own resolver.
+ * A name's address is asked of the host's end by DNS (Dns), in a
+ * datagram to 10.0.0.1's port 53, from port 1053; the host asks its own
+ * resolver.
  *
  * dropped:
  * Against t-IX's driver (KNetwork's side in tiny-kernel): listen, so
@@ -64,18 +64,33 @@ let read (n : Cap.net) (c : Tcp.conn) : string =
   done;
   !s
 
-(* A name's address, or a dotted address's own. *)
+let queries_ : int ref = ref 0
+
+(* A name's address, or a dotted address's own: a query sent again
+ * each second, three times. *)
 let address (n : Cap.net) (name : string) : string =
   let dotted = ref true in
   String.iter (fun (ch : char) -> if (ch < '0' || ch > '9') && ch <> '.' then dotted := false) name;
   if !dotted then Ip.address name
   else begin
-    let c = dial n host 53 in
-    Tcp.write c name;
-    let a = read n c in
-    Tcp.close c;
-    if a = "" then failwith ("no address for " ^ name);
-    Ip.address a
+    incr queries_;
+    let id = !queries_ land 0xffff in
+    let q = Udp.make me host 1053 53 (Dns.query id name) in
+    let r = ref None and tries = ref 0 in
+    while !r = None && !tries < 30 do
+      if !tries mod 10 = 0 then stack_.send q;
+      incr tries;
+      poll n;
+      List.iter
+        (fun (g : Udp.datagram) ->
+          if g.src = host && g.sport = 53 then
+            match Dns.answer id g.data with Some a -> r := Some a | None -> ())
+        (Udp.take stack_ 1053)
+    done;
+    match !r with
+    | None -> failwith ("no answer for " ^ name)
+    | Some "" -> failwith ("no address for " ^ name)
+    | Some a -> a
   end
 
 let pings_ : int ref = ref 0

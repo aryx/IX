@@ -10,9 +10,10 @@
 # 2. compiled by micro-ml and run by micro-machine: the same lines and
 #    the same packets as OCaml's, with the machine's ints of 30 bits;
 # 3. compiled by tiny-ml (not run): the files stay in its language;
-# 4. its packets (a ping, a conversation) as a capture that tcpdump
-#    reads, when there is one: code that is not ours says whether the
-#    checksums are right;
+# 4. its packets (a ping, a conversation, a DNS query and its answer)
+#    as a capture that tcpdump reads, when there is one: code that is
+#    not ours says whether the checksums are right, and reads the DNS
+#    messages;
 # 5. u-IX booted on the console, the shell's lines of net/lines typed
 #    (ping, get), micro-machine the other end of the wire with -net
 #    net/www (pages kept, no Internet): the answers against
@@ -30,10 +31,10 @@ W=$(mktemp -d)
 trap 'rm -rf $W' EXIT
 fails=0
 fail() { echo "FAIL  $1"; fails=$((fails + 1)); }
-FILES="$ROOT/micro/net/Ip.ml $ROOT/micro/net/Tcp.ml $T/Laws.ml"
+FILES="$ROOT/micro/net/Ip.ml $ROOT/micro/net/Tcp.ml $ROOT/micro/net/Udp.ml $ROOT/micro/net/Dns.ml $T/Laws.ml"
 
 cp $FILES $T/Pcap.ml $W/
-(cd $W && ocamlfind ocamlopt -o laws Ip.ml Tcp.ml Laws.ml &&
+(cd $W && ocamlfind ocamlopt -o laws Ip.ml Tcp.ml Udp.ml Dns.ml Laws.ml &&
    ocamlfind ocamlopt -o pcap Pcap.ml) > $W/build.out 2>&1 ||
   { cat $W/build.out; fail "OCaml: the build"; }
 $W/laws > $W/ocaml.out 2>&1 || fail "OCaml: the run"
@@ -56,11 +57,14 @@ else fail "tiny-ml"; fi
 
 if command -v tcpdump > /dev/null; then
   $W/pcap $W/cap.pcap < $W/ocaml.out
-  tcpdump -vnr $W/cap.pcap > $W/tcpdump.out 2>&1
+  tcpdump -vvnr $W/cap.pcap > $W/tcpdump.out 2>&1
   n=$(grep -c 'cksum .* (correct)' $W/tcpdump.out)
   if [ "$(grep -c 'ICMP echo' $W/tcpdump.out)" = 2 ] && [ $n -gt 10 ] &&
+     [ "$(grep -c 'udp sum ok' $W/tcpdump.out)" = 2 ] &&
+     grep -q 'A? en.wikipedia.org' $W/tcpdump.out &&
+     grep -q 'CNAME dyna.wikimedia.org., dyna.wikimedia.org. A 198.35.26.96' $W/tcpdump.out &&
      ! grep -qi 'incorrect\|bad\|truncated' $W/tcpdump.out; then
-    echo "ok    tcpdump: a ping and its echo, $n segments of TCP, every checksum correct"
+    echo "ok    tcpdump: a ping and its echo, $n segments of TCP, a DNS query and its answer, every checksum correct"
   else fail "tcpdump"; cat $W/tcpdump.out | head -20; fi
 else echo "--    tcpdump: not here, not checked"; fi
 (cd $ROOT && . micro/host.sh && boot_image $W/boot.img) || fail "the boot image"

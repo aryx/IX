@@ -1,0 +1,73 @@
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * UDP (RFC 768): a datagram, sent once, which arrives whole or not at
+ * all, and maybe twice or out of order; its reader asks again when it
+ * hears nothing (Dns's queries, Net.address). The stack keeps the
+ * datagrams that came (Tcp's datagrams), and take() hands them to the
+ * reader of their port.
+ *
+ * A datagram, after IP's header:
+ *
+ *     0                   1                   2                   3
+ *     0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+ *    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ *    |          Source Port          |       Destination Port        |
+ *    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ *    |            Length             |           Checksum            |
+ *    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ *    |                             data                              |
+ *
+ * The length counts the header's 8 bytes. The checksum covers the
+ * pseudo-header as TCP's does, with 17; 0 means none was computed, so
+ * a computed 0 is written as 0xffff, which is the same number to the
+ * sum.
+ *
+ * dropped:
+ * Against m-IX's Udp: the conversations of Plan 9's devip (a port
+ * announced, its datagrams queued for a descriptor); here the reader
+ * looks among the stack's datagrams for its port.
+ *)
+
+type datagram = { src : string; dst : string; sport : int; dport : int; data : string }
+
+let pseudo (src : string) (dst : string) (n : int) : int =
+  Ip.sum (Ip.udp + n) (src ^ dst) 0 8
+
+(* The packet that carries data from src's port sport to dst's dport. *)
+let make (src : string) (dst : string) (sport : int) (dport : int) (data : string)
+    : string =
+  let n = 8 + String.length data in
+  let b = Buffer.create n in
+  Ip.add16 b sport;
+  Ip.add16 b dport;
+  Ip.add16 b n;
+  Ip.add16 b 0;
+  Buffer.add_string b data;
+  let d = Buffer.contents b in
+  let c = Ip.checksum (pseudo src dst n) d 0 n in
+  Ip.make src dst Ip.udp (Ip.set16 d 6 (if c = 0 then 0xffff else c))
+
+(* The datagram in p, None when it is cut or damaged. *)
+let read (p : Ip.packet) : datagram option =
+  let d = p.data in
+  let n = if String.length d < 8 then 0 else Ip.get16 d 4 in
+  if n < 8 || n > String.length d
+     || (Ip.get16 d 6 <> 0 && Ip.sum (pseudo p.src p.dst n) d 0 n <> 0xffff)
+  then None
+  else
+    Some { src = p.src; dst = p.dst; sport = Ip.get16 d 0; dport = Ip.get16 d 2;
+           data = String.sub d 8 (n - 8) }
+
+(* The datagrams that came for port, taken from the stack; the others
+ * stay, and the damaged go. *)
+let take (st : Tcp.stack) (port : int) : datagram list =
+  let mine = ref [] and rest = ref [] in
+  List.iter
+    (fun (p : Ip.packet) ->
+      match read p with
+      | Some g -> if g.dport = port then mine := g :: !mine else rest := p :: !rest
+      | None -> ())
+    st.datagrams;
+  st.datagrams <- List.rev !rest;
+  List.rev !mine

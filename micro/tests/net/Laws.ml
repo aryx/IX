@@ -1,13 +1,15 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * The laws of micro/net/ (Ip, Tcp), with no machine and no host: two
- * stacks over a wire in memory, which loses packets as a seeded
- * generator says. A u-ML program, run by OCaml and by micro-machine
- * (micro/tests/net.sh): only the machine's ints have 30 bits, as TCP's
- * numbers of 32 need checking against. Prints a line per law, then
- * the packets of a ping and of a conversation with nothing lost, a
- * line "packet <hex>" each, for tcpdump.
+ * The laws of micro/net/ (Ip, Tcp, Udp, Dns), with no machine and no
+ * host: two stacks over a wire in memory, which loses packets as a
+ * seeded generator says; a DNS query, and an answer written as a
+ * resolver writes it. A u-ML program, run by OCaml and by
+ * micro-machine (micro/tests/net.sh): only the machine's ints have 30
+ * bits, as TCP's numbers of 32 need checking against. Prints a line
+ * per law, then the packets of a ping, of a conversation with nothing
+ * lost and of the DNS exchange, a line "packet <hex>" each, for
+ * tcpdump.
  *)
 
 let law (what : string) (ok : bool) : unit =
@@ -177,9 +179,57 @@ let tcp_laws () : unit =
        ^ string_of_int w.count ^ " SYNs")
     (c.failed && w.count = 9)
 
+(*****************************************************************************)
+(* Udp and Dns *)
+(*****************************************************************************)
+
+(* An answer as a resolver gives it for en.wikipedia.org: an alias (a
+ * CNAME, dyna.wikimedia.org) and then its address, whose name points
+ * to the alias's (offset 46). *)
+let wikipedia (id : int) : string =
+  let b = Buffer.create 100 in
+  let name (labels : string list) : unit =
+    List.iter
+      (fun (l : string) ->
+        Buffer.add_char b (Char.chr (String.length l));
+        Buffer.add_string b l)
+      labels;
+    Buffer.add_char b '\000' in
+  List.iter (fun (v : int) -> Ip.add16 b v) [ id; 0x8180; 1; 2; 0; 0 ];
+  name [ "en"; "wikipedia"; "org" ];
+  List.iter (fun (v : int) -> Ip.add16 b v) [ 1; 1; 0xc00c; 5; 1; 0; 300; 20 ];
+  name [ "dyna"; "wikimedia"; "org" ];
+  List.iter (fun (v : int) -> Ip.add16 b v) [ 0xc02e; 1; 1; 0; 300; 4 ];
+  Buffer.add_string b (Ip.address "198.35.26.96");
+  Buffer.contents b
+
+let udp_laws () : unit =
+  let a = Ip.address "10.0.0.2" and h = Ip.address "10.0.0.1" in
+  let q = Dns.query 7 "en.wikipedia.org" in
+  let p = Udp.make a h 1053 53 q in
+  let r = Udp.make h a 53 1053 (wikipedia 7) in
+  capture := r :: p :: !capture;
+  let st = Tcp.create a (fun (_ : string) -> ()) in
+  Tcp.receive st r;
+  Tcp.receive st (Ip.set16 r 26 0);
+  Tcp.receive st (Ip.set16 r 30 0x1234);
+  let got = Udp.take st 1053 in
+  law "a datagram made and read back; one without a checksum taken, a damaged one not"
+    (List.length got = 2 && st.datagrams = []
+     && List.for_all (fun (g : Udp.datagram) -> g.sport = 53 && g.data = wikipedia 7) got);
+  law "a query: its name's labels, type A"
+    (String.sub q 12 (String.length q - 12) = "\002en\009wikipedia\003org\000\000\001\000\001");
+  law "an answer: the alias skipped, the address read"
+    (Dns.answer 7 (wikipedia 7) = Some (Ip.address "198.35.26.96"));
+  law "another query's answer, a cut one, no such name"
+    (Dns.answer 8 (wikipedia 7) = None
+     && Dns.answer 7 (String.sub (wikipedia 7) 0 60) = Some ""
+     && Dns.answer 7 (Ip.set16 (Ip.set16 (wikipedia 7) 2 0x8183) 6 0) = Some "")
+
 let () =
   ip_laws ();
   number_laws ();
   tcp_laws ();
+  udp_laws ();
   List.iter (fun (p : string) -> print_string ("packet " ^ hex p ^ "\n"))
     (List.rev !capture)

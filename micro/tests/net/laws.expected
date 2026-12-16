@@ -14,3 +14,7 @@ ok   30 lost in 100: 20000 bytes in order, by 5 seeds of 5
 ok   60 lost in 100: the bytes right, or the connection failed
 ok   a port nobody listens on: a reset
 ok   nobody there: given up after 245 ticks, 9 SYNs
+ok   a datagram made and read back; one without a checksum taken, a damaged one not
+ok   a query: its name's labels, type A
+ok   an answer: the alias skipped, the address read
+ok   another query's answer, a cut one, no such name

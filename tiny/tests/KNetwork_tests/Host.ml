@@ -3,10 +3,9 @@
 
 (* KNetwork.ml on the host, with no machine: its laws, a line each
  * (KNetwork_test.sh compares them with host.expected), and, given a
- * file's name, a ping's two packets and a conversation of IL's written
- * there as a capture (pcap,
- * the packets raw IP), for tcpdump to check with code that is not
- * ours. *)
+ * file's name, a ping's two packets, a conversation of IL's and a DNS
+ * query and its answer written there as a capture (pcap, the packets
+ * raw IP), for tcpdump to check with code that is not ours. *)
 
 open KNetwork
 
@@ -273,6 +272,42 @@ let il_laws () =
     [ 0; 2; 10; 30; 50 ];
   List.map snd trace
 
+(* UDP and a name asked by DNS: a's query to b's port 53, kept by b's
+ * stack, answered by the peer's DNS, kept by a's; the two packets *)
+let udp_laws () =
+  let a = net_machine and b = net_peer in
+  let sa = net_stack a 1000 and sb = net_stack b 5000 in
+  let query =
+    "\x12\x34\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00"
+    ^ "\x07example\x03com\x00\x00\x01\x00\x01" in
+  let asked = udp_packet a b 16385 53 query in
+  ignore (net_input sb 0 asked);
+  check "a datagram kept by whom it is for: who, to whom, its ports, its bytes"
+    (sb.ns_datagrams
+     = [ { u_from = a; u_to = b; u_sport = 16385; u_dport = 53; u_data = query } ]);
+  sb.ns_datagrams <- [];
+  ignore (net_input sb 0 (damaged asked 30));
+  ignore (net_input sa 0 asked);
+  check "a byte damaged, or for another: not kept"
+    (sb.ns_datagrams = [] && sa.ns_datagrams = []);
+  let unsummed = String.sub asked 0 26 ^ "\x00\x00" ^ String.sub asked 28 (String.length asked - 28) in
+  ignore (net_input sb 0 unsummed);
+  check "no checksum (0): kept" (List.length sb.ns_datagrams = 1);
+  check "a query's name" (TinyMachinePeer.dns_question query = "example.com"
+                          && TinyMachinePeer.dns_question (String.sub query 0 20) = "");
+  let reply = TinyMachinePeer.dns_answer query b in
+  let answered = udp_packet b a 53 16385 reply in
+  ignore (net_input sa 0 answered);
+  check "the answer: the query's ID and question, the address last"
+    (match sa.ns_datagrams with
+     | [ d ] -> d.u_sport = 53 && String.sub d.u_data 0 2 = "\x12\x34"
+                && String.sub d.u_data (String.length d.u_data - 4) 4 = b
+     | _ -> false);
+  check "no address: no such name"
+    (Char.code (TinyMachinePeer.dns_answer query "").[3] land 15 = 3);
+  print_endline (TinyMachinePeer.net_describe asked);
+  [ asked; answered ]
+
 let () =
   let a = net_machine and b = net_peer in
   check "an address read and said"
@@ -336,8 +371,9 @@ let () =
   print_endline (TinyMachinePeer.net_describe (ip_packet 40 a b "hello"));
   print_endline (TinyMachinePeer.net_describe "junk");
   let il = il_laws () in
+  let udp = udp_laws () in
   if Array.length Sys.argv > 1 then begin
     let out = open_out_bin Sys.argv.(1) in
-    output_string out (pcap ([ question; answer ] @ il));
+    output_string out (pcap ([ question; answer ] @ il @ udp));
     close_out out
   end

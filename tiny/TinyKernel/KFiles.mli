@@ -72,11 +72,15 @@ and drawing = { conn : KGraphics.conn; mutable refs : int }
  * mouse; a window system's boxes are its windows' mice. *)
 and box = { mutable last : string; mutable fresh : bool; mutable posters : int }
 
-(* A link to an echo server (plan_tiny_network.md). A write sends a
- * question, a read gives one whole answer, in the order they came.
- * Questions carry lid, and answers bring it back. *)
+(* A link to an echo server (plan_tiny_network.md), or to a port by
+ * UDP. A write sends a question (a datagram), a read gives one whole
+ * answer, in the order they came. Questions carry lid, and answers
+ * bring it back: an echo's id, or UDP's port on this side, 16384 +
+ * lid mod 16384. port is UDP's port on the other side, 0 for the
+ * echo. *)
 and link = {
   peer : string;
+  port : int;
   lid : int;
   mutable asked : int;
   mutable heard : string list;

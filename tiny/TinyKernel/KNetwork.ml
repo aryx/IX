@@ -114,6 +114,39 @@ let icmp_read b =
           net_get16 b 4, net_get16 b 6, String.sub b 8 (String.length b - 8))
 
 (*****************************************************************************)
+(* UDP: a datagram *)
+(*****************************************************************************)
+
+let ip_udp = 17
+
+type udp = [%mli]
+
+(* the checksum covers a pseudo-header too: the two addresses, the
+ * protocol and the length; a computed 0 is written 0xffff, since 0
+ * says there is none *)
+let udp_packet src dst sport dport data =
+  let n = 8 + String.length data in
+  let rest = net16 n ^ net16 0 ^ data in
+  let ports = net16 sport ^ net16 dport in
+  let sum = net_sum (src ^ dst ^ net16 ip_udp ^ net16 n ^ ports ^ rest) in
+  ip_packet ip_udp src dst
+    (ports ^ net16 n ^ net16 (if sum = 0 then 0xffff else sum) ^ data)
+
+(* from and to_ are the packet's addresses; None when the datagram is
+ * cut or damaged (its checksum 0: none to check) *)
+let udp_read from to_ b =
+  let n = if String.length b < 8 then 0 else net_get16 b 4 in
+  if n < 8 || n > String.length b then None
+  else begin
+    let d = String.sub b 0 n in
+    if net_get16 d 6 <> 0
+       && net_sum (from ^ to_ ^ net16 ip_udp ^ net16 n ^ d) <> 0 then None
+    else
+      Some { u_from = from; u_to = to_; u_sport = net_get16 d 0;
+             u_dport = net_get16 d 2; u_data = String.sub d 8 (n - 8) }
+  end
+
+(*****************************************************************************)
 (* IL: its packets *)
 (*****************************************************************************)
 
@@ -426,7 +459,7 @@ type net_stack = [%mli]
 
 let net_stack me start =
   { ns_me = me; ns_conns = []; ns_ports = []; ns_fresh = []; ns_start = start;
-    ns_port = 5000; ns_gate = false; ns_others = [] }
+    ns_port = 5000; ns_gate = false; ns_others = []; ns_datagrams = [] }
 
 let net_conn s me peer lport rport at now =
   let c = il_new me peer lport rport s.ns_start at now in
@@ -495,13 +528,19 @@ let net_il s now from to_ body =
  * question is answered here, by whoever has the address: the kernel,
  * and the host's end of the wire, which is this same function. What
  * IL's packets change is in the connections: their messages, their
- * state, [ns_fresh]. *)
+ * state, [ns_fresh]; a datagram is kept in [ns_datagrams]. *)
 let net_input s now packet =
   match ip_read (if s.ns_gate then "" else s.ns_me) packet with
   | None -> [], None
   | Some (proto, from, body) ->
       let to_ = String.sub packet 16 4 in
       if proto = ip_il then net_il s now from to_ body, None
+      else if proto = ip_udp then begin
+        (match udp_read from to_ body with
+         | Some d -> s.ns_datagrams <- s.ns_datagrams @ [ d ]
+         | None -> ());
+        [], None
+      end
       else if proto <> ip_icmp || to_ <> s.ns_me then [], None
       else (
         match icmp_read body with

@@ -92,13 +92,14 @@ int box(int *fds);
 // descriptor, -1 without a network or when nothing answers there; a
 // write is a message, a read gives one, 0 at the other end's end. Port
 // 0 is the echo: a write is a question sent there, a read an answer's
-// bytes
+// bytes. An address "udp!10.0.0.1" is UDP's, as Plan 9's: a write is a
+// datagram sent to the port, a read one that came back from it
 int dial(char *address, int port);
 // the next connection another machine makes to a port of this one: a
 // descriptor (a server calls it in a loop)
 int listen(int port);
-// net.c: dial, by an address or by a name (asked of the wire's other
-// end, its port 53)
+// net.c: dial, by an address or by a name (asked by DNS of the wire's
+// other end, its port 53)
 int reach(char *host, int port);
 
 // what a program is given beside 0, 1 and 2: where it draws (draw.h's

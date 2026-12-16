@@ -96,3 +96,10 @@ ok 50% lost, seed 2: given up at 0, 0; 48 packets, 29 lost, 9166 ticks
 ok 50% lost, seed 3: given up at 9, 0; 109 packets, 65 lost, 20000 ticks
 ok 50% lost, seed 4: given up at 6, 0; 89 packets, 43 lost, 19458 ticks
 ok 50% lost, seed 5: given up at 5, 0; 62 packets, 36 lost, 20000 ticks
+ok a datagram kept by whom it is for: who, to whom, its ports, its bytes
+ok a byte damaged, or for another: not kept
+ok no checksum (0): kept
+ok a query's name
+ok the answer: the query's ID and question, the address last
+ok no address: no such name
+udp 16385 > 53, 29 bytes, from 10.0.0.2 to 10.0.0.1

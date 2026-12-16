@@ -13,8 +13,9 @@ open KProcs
  * every process but the shell (the first: no background here), the
  * mouse's word read, the network's packets taken, each given to
  * KNetwork.ml (what it says to send back sent, an echo's answer
- * kept for the link that asked; a connection's messages are in it,
- * where its descriptor's read finds them); whether the timer's *)
+ * kept for the link that asked, a datagram for the link of its ports;
+ * a connection's messages are in it, where its descriptor's read
+ * finds them); whether the timer's *)
 let net_news = ref false
 
 (* whether a program has messages it has not read; the tick at which
@@ -38,9 +39,15 @@ let net_take caps =
          (match answer with
           | Some (from, id, _, data) ->
               List.iter (fun (l : KFiles.link) ->
-                if l.lid = id && l.peer = from then
+                if l.port = 0 && l.lid = id && l.peer = from then
                   l.heard <- l.heard @ [ data ]) !links
-          | None -> ()))
+          | None -> ()));
+    List.iter (fun (d : KNetwork.udp) ->
+      List.iter (fun (l : KFiles.link) ->
+        if l.port = d.u_sport && l.peer = d.u_from
+           && 16384 + (l.lid land 0x3fff) = d.u_dport then
+          l.heard <- l.heard @ [ d.u_data ]) !links) net.ns_datagrams;
+    net.ns_datagrams <- []
     (* (one packet a call: the interrupt stays while another waits, and
      * the timer's is seen between two, so a burst does not stop the
      * clock, nor the acknowledgements, which go at its ticks. old: a

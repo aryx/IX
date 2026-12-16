@@ -36,6 +36,12 @@ let net_describe p =
              | Il_close -> "close")
             ^ " id " ^ string_of_int h.ih_id ^ " ack " ^ string_of_int h.ih_ack
             ^ (if data = "" then "" else ", " ^ bytes data))
+      else if Char.code p.[9] = KNetwork.ip_udp then (
+        match KNetwork.udp_read (String.sub p 12 4) (String.sub p 16 4) body with
+        | None -> "udp, damaged"
+        | Some d ->
+            "udp " ^ string_of_int d.u_sport ^ " > " ^ string_of_int d.u_dport
+            ^ ", " ^ bytes d.u_data)
       else if Char.code p.[9] <> KNetwork.ip_icmp then
         "protocol " ^ string_of_int (Char.code p.[9]) ^ ", " ^ bytes body
       else (
@@ -101,7 +107,7 @@ type t = {
 let create ~give ~said ~document ~store ~outside =
   let stack =
     KNetwork.net_stack KNetwork.net_peer 5000 in
-  stack.ns_ports <- [ 70; 53 ];
+  stack.ns_ports <- [ 70 ];
   stack.ns_gate <- outside <> None;
   { stack = stack; give = give; said = said; document = document;
     store = store; outside = outside; now = 0; awake = false;
@@ -250,6 +256,53 @@ let gate p packet =
       | _ -> ())
   | _ -> ()
 
+(*****************************************************************************)
+(* Names: DNS *)
+(*****************************************************************************)
+
+(* A DNS query's name (RFC 1035): the labels from byte 12, each its
+ * length then its bytes, up to a 0; "" when the query is cut or is an
+ * answer. *)
+let dns_question q =
+  let rec labels i acc =
+    let n = Char.code q.[i] in
+    if n = 0 then String.concat "." (List.rev acc)
+    else if n >= 0x40 then ""
+    else labels (i + 1 + n) (String.sub q (i + 1) n :: acc) in
+  if String.length q < 17 || Char.code q.[2] land 0x80 <> 0 then ""
+  else try labels 12 [] with Invalid_argument _ -> ""
+
+(* The answer: the query sent back as an answer (0x8180), with one A
+ * record whose name points to the question's (c0 0c) and which lives a
+ * minute; with none and "no such name" (0x8183) when there is no
+ * address. *)
+let dns_answer q address =
+  let qd = String.sub q 12 (String.length q - 12) in
+  if address = "" then
+    String.sub q 0 2 ^ KNetwork.net16 0x8183 ^ KNetwork.net16 1
+    ^ KNetwork.net16 0 ^ KNetwork.net16 0 ^ KNetwork.net16 0 ^ qd
+  else
+    String.sub q 0 2 ^ KNetwork.net16 0x8180 ^ KNetwork.net16 1
+    ^ KNetwork.net16 1 ^ KNetwork.net16 0 ^ KNetwork.net16 0 ^ qd
+    ^ KNetwork.net16 0xc00c ^ KNetwork.net16 1 ^ KNetwork.net16 1
+    ^ KNetwork.net16 0 ^ KNetwork.net16 60 ^ KNetwork.net16 4 ^ address
+
+(* The queries to port 53 answered, from the address they were sent
+ * to: by the outside's resolver, or, on a wire alone, every name is
+ * the peer's (its documents are all there is). The other datagrams
+ * are dropped: nothing else here listens to UDP. *)
+let names p =
+  List.iter (fun (d : KNetwork.udp) ->
+    let name = if d.u_dport = 53 then dns_question d.u_data else "" in
+    if name <> "" then begin
+      let dotted = match p.outside with
+        | Some o -> o.name name
+        | None -> "10.0.0.1" in
+      out p [ KNetwork.udp_packet d.u_to d.u_from 53 d.u_sport
+                (dns_answer d.u_data (KNetwork.net_address dotted)) ]
+    end) p.stack.ns_datagrams;
+  p.stack.ns_datagrams <- []
+
 (* The outside's bytes are read 4 KB ahead at most, and cut in messages
  * while the connection has room; its end is passed on once all of them
  * are sent. *)
@@ -272,7 +325,7 @@ let relay_turn p (r : relaying) =
   if r.ended && r.coming = "" then KNetwork.il_done r.rconn
 
 (* A new connection to another address goes to its relay; one to port
- * 53 asks a name's address, one to port 70 a document. An answer's
+ * 70 asks a document. An answer's
  * messages are sent while the connection has room, then its end. *)
 let serve p =
   p.stack.ns_fresh |> List.iter (fun (conn : KNetwork.il) ->
@@ -284,12 +337,8 @@ let serve p =
           { rconn = conn; relay = relay; coming = ""; ended = false }
           :: p.relays
     | None ->
-        let name line answer = match p.outside with
-          | Some o -> (match o.name line with "" -> answer [] | a -> answer [ a ])
-          | None -> answer [] in
         p.serving <-
-          { conn = conn;
-            ask = (if conn.il_lport = 53 then name else p.document);
+          { conn = conn; ask = p.document;
             todo = None; asked = false; taking = None }
           :: p.serving);
   p.stack.ns_fresh <- [];
@@ -354,7 +403,8 @@ let send p packet =
   else (
     p.said ">" packet;
     gate p packet;
-    out p (fst (KNetwork.net_input p.stack p.now packet)));
+    out p (fst (KNetwork.net_input p.stack p.now packet));
+    names p);
   poll p
 
 let dial p port relay =

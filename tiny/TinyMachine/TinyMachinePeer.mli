@@ -55,8 +55,8 @@ type t
  * is a gateway: a connection to any other address goes to [connect]
  * (None when nothing answers), and the bytes coming back are cut into
  * messages wherever they arrived, so a program must not take a message
- * for a line. Port 53 of the peer answers a name with [name]'s address;
- * that is all there is of DNS. *)
+ * for a line. A DNS query, in a datagram to port 53, is answered with
+ * [name]'s address; on a wire alone, every name is the peer's. *)
 type relay = {
   take : unit -> string option; (* "" when nothing came, None at the end *)
   put : string -> unit;
@@ -140,3 +140,10 @@ val tick : unit -> int
 (* for -net-trace and the page's wire view *)
 val net_dotted : KNetwork.ip_addr -> string
 val net_describe : string -> string
+
+(* DNS (RFC 1035), the peer's side: [dns_question q] is the name a
+ * query asks for, "" when q is cut or is not a query; [dns_answer q
+ * addr] answers q with the address (4 bytes), or with "no such name"
+ * for "". *)
+val dns_question : string -> string
+val dns_answer : string -> KNetwork.ip_addr -> string

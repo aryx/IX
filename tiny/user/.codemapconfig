@@ -160,7 +160,7 @@ local wrapper(file, prog, role) = {
       name: 'get: a name to a port, the answer to stdout',
       bones: [
         { at: 'get.c:def:main', role: 'name, host, port' },
-        { at: '../runtime/c/net.c:def:reach', role: 'an address, or a name asked of port 53' },
+        { at: '../runtime/c/net.c:def:reach', role: 'an address, or a name asked by DNS (UDP, port 53)' },
         { at: '../runtime/c/user.h:def:dial', role: 'the connection: a descriptor' },
       ],
       joints: [

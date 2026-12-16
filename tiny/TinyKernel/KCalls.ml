@@ -410,16 +410,22 @@ let sys_box (caps : < Kcap.user; .. >) p =
 (* dial(address, port): a descriptor on a connection to the program
  * that listens on that port of the machine at that address
  * ("10.0.0.1"), when it has agreed; -1 when nothing does or nothing
- * answers. Port 0 is the echo: a link, made at once *)
+ * answers. Port 0 is the echo, and an address "udp!10.0.0.1" UDP:
+ * both a link, made at once *)
 let sys_dial caps p =
-  let to_ = KNetwork.net_address (ustr caps p (reg caps p 1))
+  let text = ustr caps p (reg caps p 1) in
+  let udp = String.length text > 4 && String.sub text 0 4 = "udp!" in
+  let to_ =
+    KNetwork.net_address
+      (if udp then String.sub text 4 (String.length text - 4) else text)
   and port = reg caps p 2 in
-  if to_ = "" || port < 0 || port > 0xffff
+  if to_ = "" || port < 0 || port > 0xffff || (udp && port = 0)
      || KMachine.dev_get caps KMachine.net_dev 12 = 0 then
     raise Bad;
-  if port = 0 then begin
+  if port = 0 || udp then begin
     let l : KFiles.link =
-      { peer = to_; lid = !next_link; asked = 0; heard = []; holders = 1 } in
+      { peer = to_; port = port; lid = !next_link; asked = 0; heard = [];
+        holders = 1 } in
     incr next_link;
     links := l :: !links;
     result caps p (fdalloc p (Link l))

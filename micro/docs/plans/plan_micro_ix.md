@@ -1069,6 +1069,34 @@ u-IX would be at about 7,550, a little past the 7,500.
    `TinyMachinePeer`'s DNS answer, `reach` by DNS, micro-machine on
    t-IX by it. `make self-quick-tix` and `make check` too, since the
    kernel changes.
+
+   **Done (2026-12-16):** `KNetwork` reads and makes UDP's packets
+   (`udp_packet`, `udp_read`) and keeps the datagrams that come in the
+   stack (`ns_datagrams`), as u-IX's `Tcp.stack` does. A program dials
+   UDP with Plan 9's dial string, `dial("udp!10.0.0.1", 53)`: no new
+   system call. The descriptor is the echo's `Link`, which gets the
+   port (0 for the echo); its port on this side is 16384 plus its
+   number, and the scheduler hands each datagram to the link of its
+   ports. `TinyMachinePeer` answers a DNS query on port 53 with
+   `-net-out`'s resolver, and on a wire alone gives every name
+   10.0.0.1, as micro-machine's `-net dir` does; the IL port 53 is
+   gone. `reach()` (`runtime/c/net.c`) asks by DNS, again each second,
+   three times, with `ready()`; micro-machine on t-IX asks with u-IX's
+   `Dns` over the same UDP, and its own "every name 10.0.0.1" went,
+   tiny-machine giving it. About 60 lines in the kernel, 50 in the
+   peer, 80 of C. Tests: `KNetwork_tests/Host.ml` has six laws more
+   (a datagram kept, not when damaged or for another, kept with no
+   checksum; a query's name; the answer; no such name), tcpdump reads
+   their query and answer with their UDP checksums right; tiny-kernel's
+   `get` session ends with `get hello.txt example.com`; `tiny.sh`'s
+   `Get.ml` asks by DNS through both stacks. The Linux test of
+   `-net-out` (`linux.py`, which runs on the Mac too) still resolves
+   `localhost` and fails `no-such-name.invalid`. `make self-quick-tix`
+   is the host's. The kernel's sessions pass but three: `bigmem`
+   (out of memory), which fails the same with main's kernel, after
+   tiny-ml's 6506b3062 of the same day ("big strings out of the copied
+   heap"); `tracedebug` and `examples`, whose ML stack frames differ,
+   which tiny-ml's inlining of the same day changes.
 3. Threads in u-IX: `Thread`, the collector's stacks, a test program
    whose threads print in turn.
 4. Channels, and the network and the window on threads: `Net`'s read

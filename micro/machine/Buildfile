@@ -3,7 +3,7 @@
 # This file builds micro-machine for t-IX, micro-machine.texe, with
 # tiny-build, from the machine shared with the Unix host (Opcode.ml,
 # Machine.ml), the network's other end shared too (../net/: Ip.ml,
-# Tcp.ml, Udp.ml; host/Peer.ml) and t-IX's own pieces (tiny/: Word.ml,
+# Tcp.ml, Udp.ml, Dns.ml; host/Peer.ml) and t-IX's own pieces (tiny/: Word.ml,
 # MicroMachineTiny.ml).
 # dune builds the Unix host (unix/dune). On the host:
 #
@@ -45,13 +45,14 @@ SYS = $T/TinyLibSystem/tinykernel/TinyLibSystem.o
 DRAW = $T/TinyLibDraw.o
 
 # The units in their order: a unit after those it names
-UNITS = $SYS $DRAW Opcode.o tiny/Word.o Machine.o ../net/Ip.o ../net/Tcp.o ../net/Udp.o \
+UNITS = $SYS $DRAW Opcode.o tiny/Word.o Machine.o ../net/Ip.o ../net/Tcp.o ../net/Udp.o ../net/Dns.o \
     host/Peer.o tiny/MicroMachineTiny.o
 Machine.o: Opcode.o tiny/Word.o
 ../net/Tcp.o: ../net/Ip.o
 ../net/Udp.o: ../net/Tcp.o
+../net/Dns.o: ../net/Ip.o
 host/Peer.o: ../net/Udp.o
-tiny/MicroMachineTiny.o: Machine.o host/Peer.o
+tiny/MicroMachineTiny.o: Machine.o host/Peer.o ../net/Dns.o
 
 micro-machine.start.o: $STDLIB $UNITS
 	$ML -O3 -o $target $prereq

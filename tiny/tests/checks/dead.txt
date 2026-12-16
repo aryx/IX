@@ -13,9 +13,9 @@ tiny/TinyKernel/host/KRaw.ml: dead global: KRaw.trapframes_area, nothing live na
 tiny/TinyKernel/host/KRaw.ml: dead global: KRaw.trapframes_at, nothing live names it
 tiny/TinyKernel/host/KRaw.ml: dead global: KRaw.user_area, nothing live names it
 tiny/TinyKernel/host/KRaw.ml:100: dead: KRaw.zero_, in init but no call goes through the pointer
-tiny/TinyKernel/host/KRaw.ml:151: dead: KRaw.poke, nothing names it
-tiny/TinyKernel/host/KRaw.ml:153: dead: KRaw.copy, nothing names it
-tiny/TinyKernel/host/KRaw.ml:155: dead: KRaw.zero, nothing names it
+tiny/TinyKernel/host/KRaw.ml:159: dead: KRaw.poke, nothing names it
+tiny/TinyKernel/host/KRaw.ml:161: dead: KRaw.copy, nothing names it
+tiny/TinyKernel/host/KRaw.ml:163: dead: KRaw.zero, nothing names it
 tiny/TinyKernel/host/KRaw.ml:21: dead: KRaw.poke_, in init but no call goes through the pointer
 tiny/TinyKernel/host/KRaw.ml:99: dead: KRaw.copy_, in init but no call goes through the pointer
 tiny/TinyLibGUI.ml:446: never built: Disc.1, matched in TinyLibGUI.area_of
@@ -24,5 +24,4 @@ tiny/runtime/c/draw.c:102: dead: d_pixels, nothing names it
 tiny/runtime/c/draw.c:74: dead: d_ellipse, nothing names it
 tiny/runtime/c/draw.c:81: dead: d_fillellipse, nothing names it
 tiny/runtime/c/libc.c: dead: free, nothing names it
-tiny/runtime/c/libc.c:126: dead: memset, nothing names it
 tiny/runtime/c/libc.c:160: dead: malloc, nothing names it

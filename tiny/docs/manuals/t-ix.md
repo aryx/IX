@@ -480,8 +480,9 @@ without being root. With `-net-out` the other end is a gateway: when
 tiny-kernel asks for a connection to any other address, the host
 makes it over TCP, and the messages pass both ways. A message to the
 world is sent as its bytes; the bytes from the world are cut into
-messages wherever they happened to arrive. The gateway's port 53
-answers a name with its address, so a host may be given by name:
+messages wherever they happened to arrive. The gateway answers a DNS
+query, a UDP datagram to port 53, with the host's address for the
+name, so a host may be given by name:
 `get / gopher.floodgap.com` is Gopher, and `get / example.com 80` is
 the web as it was in 1996 (no https). With `-net-forward 8080:80` a
 connection to the host's port 8080 goes to the machine's port 80. Run

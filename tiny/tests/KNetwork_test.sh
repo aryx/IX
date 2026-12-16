@@ -10,12 +10,15 @@
 #    lost, a port nobody listens on, nobody there; and two machines
 #    over a wire that loses 0, 2, 10, 30 and 50 packets in a hundred,
 #    by five seeds: every message once and in order, all of them up to
-#    10, as many as arrived before one end gave up beyond), against
-#    host.expected; RECORD=1 records it;
-# 2. a ping's two packets and IL's conversation as a capture, read by
-#    tcpdump when there is one: code that is not ours says whether
-#    IP's checksums are right, and the echo's (it has no word on IL's:
-#    "ip-proto-40");
+#    10, as many as arrived before one end gave up beyond; UDP: a
+#    datagram kept by whom it is for, not when damaged, a DNS query's
+#    name and the peer's answer), against host.expected; RECORD=1
+#    records it;
+# 2. a ping's two packets, IL's conversation and a DNS query and its
+#    answer as a capture, read by tcpdump when there is one: code that
+#    is not ours says whether IP's checksums are right, the echo's and
+#    UDP's (it has no word on IL's: "ip-proto-40"), and reads the DNS
+#    messages;
 # 3. on tiny-machine, in tiny-kernel (tiny-ml's build of the same
 #    file): ping and get answered by tiny-machine's end of the wire
 #    (-net tests/www), a packet lost (-net-lose), the packets as
@@ -38,9 +41,10 @@ if grep -q '^FAIL' $W/host.out; then fail "host: $(grep -c '^FAIL' $W/host.out) 
 if cmp -s $W/host.out $E; then echo "ok host: $(grep -c '^ok' $W/host.out) laws, its lines"; else fail "host: its lines"; diff $E $W/host.out | head -10; fi
 
 if command -v tcpdump > /dev/null; then
-  tcpdump -vnr $W/ping.pcap > $W/tcpdump.out 2>&1
-  if [ "$(grep -c 'ICMP echo' $W/tcpdump.out)" = 2 ] && ! grep -qi 'bad\|wrong\|truncated' $W/tcpdump.out; then
-    echo "ok tcpdump: a question, an answer and $(grep -c 'ip-proto-40' $W/tcpdump.out) packets of IL's, no checksum called bad"
+  tcpdump -vvnr $W/ping.pcap > $W/tcpdump.out 2>&1
+  if [ "$(grep -c 'ICMP echo' $W/tcpdump.out)" = 2 ] && ! grep -qi 'bad\|wrong\|truncated' $W/tcpdump.out &&
+     [ "$(grep -c 'udp sum ok' $W/tcpdump.out)" = 2 ] && grep -q 'A? example.com. 1/0/0 example.com. A 10.0.0.1' $W/tcpdump.out; then
+    echo "ok tcpdump: a question, an answer, $(grep -c 'ip-proto-40' $W/tcpdump.out) packets of IL's and a DNS query and its answer, no checksum called bad"
   else fail "tcpdump: $(cat $W/tcpdump.out)"; fi
 else echo "-- tcpdump: not here, not checked"; fi
 

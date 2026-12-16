@@ -5,4 +5,6 @@ from the other end of the wire.
 $      44     374    2013
 $ get: no nothing
 $ get: nothing answers at 10.0.0.9
+$ Hello,
+from the other end of the wire.
 $ the wire: a packet lost

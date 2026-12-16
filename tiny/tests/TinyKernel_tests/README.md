@@ -51,7 +51,9 @@ same each time (tiny-vcs's commits, the files' dates).
   boots (put.keys, then put-2.keys; the Makefile's rule).
 - ping: ping, against tiny-machine's end of the wire.
 - get: get, with a packet lost and the file whole anyway (the
-  Makefile's rule checks that one was lost).
+  Makefile's rule checks that one was lost); the last by a name,
+  asked by DNS over UDP of tiny-machine, which has every name on a
+  wire alone.
 - getwww: get of ../www's pages, the OCaml article and others.
 - disk: the root (KFS.ml) on a blank disk, three boots (disk.keys,
   disk-2.keys, disk-3.keys), with the image's repair kit alone in

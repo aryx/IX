@@ -8,8 +8,9 @@
  *     ./tiny-machine -net tiny/tests/www -net-trace tiny-kernel
  *         then: ping, get il.txt
  *
- * There are two things here. The first is IP and ICMP, shown by a
- * ping going there and back:
+ * There are two things here, and UDP's datagrams beside them (a name
+ * asked by DNS). The first is IP and ICMP, shown by a ping going there
+ * and back:
  *
  *     tiny-kernel, 10.0.0.2                      the host, 10.0.0.1
  *
@@ -139,11 +140,13 @@
  * routes, UDP for name lookups and the time, and TCP (the twin of
  * principia's tcp.c, a stream of bytes; it has no IL). A program
  * reaches it through Plan 9's files, /net/tcp/clone with its ctl and
- * data files, which libc's dial writes. Here there is only IL, since a
- * request, a disk block or a drawing message is already a message. A
- * program reaches it by two of TinyKernel's system calls,
- * dial(address, port) and listen(port), each giving a descriptor of
- * messages; port 0 is the echo (ping). The world, which speaks TCP, is
+ * data files, which libc's dial writes. Here the connections are IL's
+ * only, since a request, a disk block or a drawing message is already
+ * a message; UDP is there for names (DNS, whose question and answer
+ * each fit a datagram). A program reaches it by two of TinyKernel's
+ * system calls, dial(address, port) and listen(port), each giving a
+ * descriptor of messages; port 0 is the echo (ping), and an address
+ * "udp!10.0.0.1" dials UDP, Plan 9's way. The world, which speaks TCP, is
  * reached through the wire's other end (TinyMachinePeer, which
  * translates).
  *
@@ -223,6 +226,19 @@ type icmp_kind = Echo_ask | Echo_answer | Icmp_other of int
 val icmp_message : icmp_kind -> int -> int -> string -> string
 val icmp_read : string -> (icmp_kind * int * int * string) option
 
+(* UDP is IP's protocol 17: a datagram from a port to a port, which
+ * arrives whole or not at all, maybe twice or out of order (RFC 768).
+ * [udp_packet src dst sport dport data] is the whole packet, IP's
+ * envelope included; [udp_read from to_ b] reads what a packet from
+ * [from] to [to_] carries (its checksum covers the two addresses),
+ * None when it is cut or damaged. *)
+val ip_udp : int
+type udp =
+  { u_from : ip_addr; u_to : ip_addr; u_sport : int; u_dport : int;
+    u_data : string }
+val udp_packet : ip_addr -> ip_addr -> int -> int -> string -> string
+val udp_read : ip_addr -> ip_addr -> string -> udp option
+
 (* IL is IP's protocol 40. ih_ack is the last number received in order.
  * [il_read] is None for a packet cut short, damaged, or numbered over
  * 2^30. *)
@@ -294,7 +310,9 @@ val il_over : il -> bool
 val il_done : il -> unit
 
 (* A net_stack is the network state of one address. [ns_ports] is set by
- * listeners; [ns_fresh] holds connections not accepted yet; [ns_port]
+ * listeners; [ns_fresh] holds connections not accepted yet;
+ * [ns_datagrams] the datagrams that came, for their readers to take
+ * (UDP has no connection: whoever has a port looks there); [ns_port]
  * is the next connection's port on this side. In
  * [net_stack addr start], the first connection's messages are numbered
  * from start, and each next connection's start is 1,000 further. A
@@ -307,6 +325,7 @@ type net_stack = {
   mutable ns_fresh : il list; mutable ns_start : int;
   mutable ns_port : int; mutable ns_gate : bool;
   mutable ns_others : (ip_addr * int) list;
+  mutable ns_datagrams : udp list;
 }
 
 val net_stack : ip_addr -> int -> net_stack

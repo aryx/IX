@@ -2,3 +2,4 @@ get hello.txt
 get il.txt | wc
 get nothing
 get hello.txt 10.0.0.9
+get hello.txt example.com

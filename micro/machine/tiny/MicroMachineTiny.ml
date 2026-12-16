@@ -19,8 +19,9 @@ let help : string =
    console. -m: the memory in MiB (4, under 8); -d: the disk's file, made empty\n\
    (2 MiB) if there is none; -window: the screen in t-IX's window, the\n\
    keys and the mouse from there; -size: the screen's (1024x768);\n\
-   -net: the network's pages tiny-machine's -net dir, every name\n\
-   10.0.0.1; -net-out: u-IX's connections relayed by tiny-machine\n\
+   -net: the network's pages tiny-machine's -net dir, the names\n\
+   tiny-machine's (every one 10.0.0.1 without its -net-out);\n\
+   -net-out: u-IX's connections relayed by tiny-machine\n\
    (which runs with -net-out too);\n\
    -save: at the end of the console's input,\n\
    the machine's registers and memory written to the file, the machine\n\
@@ -146,9 +147,10 @@ let window (caps : caps) (m : Machine.t) : unit =
 (* The host's end of the wire (../host/Peer.ml), given t-IX's means:
  * a connection is a dial of tiny-kernel's, which tiny-machine relays
  * with -net-out; a name, a URL and a page kept are asked of
- * tiny-machine itself, at 10.0.0.1, as t-IX's programs ask: its port
- * 53 answers a name's address, its port 70 a URL's whole answer
- * ("GET url HTTP/1.0") or the file of its -net dir by its name. *)
+ * tiny-machine itself, at 10.0.0.1, as t-IX's programs ask: by DNS
+ * (u-IX's Dns, over tiny-kernel's UDP) a name's address, and of its
+ * port 70 a URL's whole answer ("GET url HTTP/1.0") or the file of its
+ * -net dir by its name. *)
 
 (* The connections relayed, and those of them that ready said have
  * bytes, which their read then takes. *)
@@ -194,9 +196,31 @@ let ask (caps : caps) (port : int) (line : string) : string =
     Buffer.contents b
   with Failure _ -> ""
 
+(* A name's address asked of tiny-machine by DNS, as t-IX's reach()
+ * asks it: the query sent again each second, three times; "" when the
+ * name has none or nothing answers. *)
+let name (caps : caps) (n : string) : string =
+  try
+    let fd = TSys.dial caps "udp!10.0.0.1" 53 in
+    let r = ref None and tries = ref 0 in
+    while !r = None && !tries < 3 do
+      incr tries;
+      TSys.write fd (Dns.query 1 n);
+      let until = TSys.millis caps + 1000 in
+      while !r = None && TSys.ready [ fd ] (Some until) <> None do
+        r := Dns.answer 1 (TSys.read fd 512)
+      done
+    done;
+    TSys.close fd;
+    match !r with
+    | Some a -> if a = "" then "" else Ip.dotted a
+    | None -> ""
+  with Failure _ -> ""
+
 (* m's device 5: kept (-net), the pages of tiny-machine's -net dir for
- * every port 80 and 10.0.0.1 for every name; out (-net-out), the
- * connections relayed. *)
+ * every port 80; out (-net-out), the connections relayed. The names
+ * are tiny-machine's either way: with no way out, every one is
+ * 10.0.0.1. *)
 let network (caps : caps) (m : Machine.t) (kept : bool) (out : bool) : unit =
   let wait (ms : int) : unit =
     let fds = List.filter (fun d -> not (List.mem d !ready_)) !links_ in
@@ -217,7 +241,7 @@ let network (caps : caps) (m : Machine.t) (kept : bool) (out : bool) : unit =
     Peer.create
       (Peer.host
          (fun a port -> try Some (link (TSys.dial caps a port)) with Failure _ -> None)
-         (fun n -> if kept then "10.0.0.1" else String.trim (ask caps 53 n))
+         (name caps)
          (fun url -> ask caps 70 ("GET " ^ url ^ " HTTP/1.0\r\n\r\n"))
          wait kept file out (fun _ -> ()))
   in

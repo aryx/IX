@@ -223,6 +223,13 @@ let write caps f area a n =
   match f with
   | KFiles.Link l ->
       if n > 1024 then Some (-1)
+      else if l.port > 0 then begin
+        net_send caps
+          (KNetwork.udp_packet KNetwork.net_machine l.peer
+             (16384 + (l.lid land 0x3fff)) l.port
+             (KRaw.row_string caps area a n));
+        Some n
+      end
       else begin
         l.asked <- l.asked + 1;
         let echo =

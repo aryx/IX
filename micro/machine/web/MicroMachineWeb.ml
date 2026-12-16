@@ -32,8 +32,20 @@
  * which runs a phrase, and a Command-click the right one. A step of the
  * wheel is the button 8 (up) or 16 (down) pressed and let go.
  *
- * dropped: against the Unix host (../unix/), the network (device 5:
- * nothing answers), -t, -count, -save and the text form of an image.
+ * The network's other end is the page: the peer both hosts share
+ * (../host/Peer.ml), given what a page can do, which is no socket.
+ * Every name is 10.0.0.1, as with micro-machine -net dir, so every
+ * request is the peer's proxy's, which the host fetches: an https URL
+ * by the browser, from the sites that allow a page to (Wikipedia's
+ * REST API does: wp OCaml); an http one, whose target is a path, from
+ * the files of www/ beside the state (?www= or the page's www:), the
+ * copies kept that -net dir answers with in the tests. The peer wants
+ * its answer at once, so the fetch is XMLHttpRequest's synchronous
+ * one, the page still while it lasts. The wait for a packet is a pause,
+ * as the events' wait is.
+ *
+ * dropped: against the Unix host (../unix/), the connections relayed
+ * (-net-out), -t, -count, -save and the text form of an image.
  *)
 
 module Js = Js_of_ocaml.Js
@@ -224,6 +236,87 @@ let listen_input (canvas : U.any) (m : Machine.t) : unit =
   listen canvas "contextmenu" (fun e -> ignore (call e "preventDefault" [||]))
 
 (*****************************************************************************)
+(* The network: the wire's other end is the page *)
+(*****************************************************************************)
+
+(* A URL's answer as HTTP's, its status and its Content-Type before its
+ * bytes; "" if it cannot be had (no network, or a site that does not
+ * allow a page to read it, CORS). x-user-defined gives the bytes as
+ * they are, each the character 0xF700 + the byte above 127. *)
+let http_get (url : string) : string =
+  let x = U.new_obj (get U.global "XMLHttpRequest") [||] in
+  try
+    ignore (call x "open" [| str "GET"; str url; U.inject Js._false |]);
+    ignore (call x "overrideMimeType" [| str "text/plain; charset=x-user-defined" |]);
+    ignore (call x "send" [||]);
+    let code : int = get x "status" in
+    if code = 0 then ""
+    else begin
+      let t = get x "responseText" in
+      let n : int = get t "length" in
+      let body =
+        String.init n (fun i ->
+            Char.chr ((call t "charCodeAt" [| U.inject i |] : int) land 0xff))
+      in
+      let kind : Js.js_string Js.t Js.opt =
+        call x "getResponseHeader" [| str "content-type" |]
+      in
+      Printf.sprintf "HTTP/1.0 %d %s\r\n" code (Js.to_string (get x "statusText"))
+      ^ Js.Opt.case kind (fun () -> "")
+          (fun k -> "Content-Type: " ^ Js.to_string k ^ "\r\n")
+      ^ "\r\n" ^ body
+    end
+  with _ -> ""
+
+(* The peer's fetch: an absolute URL by the browser; a path, the target
+ * of an http request, from www's copies, by its last part, as Peer's
+ * kept does (index.html for a directory's) *)
+let fetch_for (www : string) (target : string) : string =
+  if String.length target > 0 && target.[0] = '/' then begin
+    let t = List.hd (String.split_on_char '?' target) in
+    let parts = String.split_on_char '/' t in
+    let name = List.nth parts (List.length parts - 1) in
+    http_get (www ^ if name = "" then "index.html" else name)
+  end
+  else http_get target
+
+(* when the wait for a packet ends, while the machine waits *)
+let net_deadline : float option ref = ref None
+
+let attach_network (m : Machine.t) (www : string) : unit =
+  let p =
+    Peer.create
+      (Peer.host
+         (fun _ _ -> None)
+         (fun _ -> "10.0.0.1")
+         (fetch_for www)
+         (fun _ -> ())
+         false
+         (fun _ -> None)
+         false
+         (fun _ -> ()))
+  in
+  m.send <- Peer.send p;
+  (* the packet, or, when none came, a pause until the time asked for
+   * has passed; then none *)
+  m.receive <-
+    (fun ms ->
+      let s = Peer.receive p 0 in
+      if s <> "" || ms = 0 then begin
+        net_deadline := None;
+        s
+      end
+      else
+        match !net_deadline with
+        | Some t when now () >= t ->
+            net_deadline := None;
+            ""
+        | Some _ -> raise Machine.Pause
+        | None ->
+            net_deadline := Some (now () +. float_of_int ms);
+            raise Machine.Pause)
+
+(*****************************************************************************)
 (* The run, a slice a frame *)
 (*****************************************************************************)
 
@@ -334,6 +427,15 @@ let () =
   in
   let state = Option.value (param "state") ~default:"state.gz" in
   let disk = Option.value (param "disk") ~default:"disk.gz" in
+  (* the copies of www/, beside the state unless the page says *)
+  let www =
+    match param "www" with
+    | Some w -> w
+    | None -> (
+        match String.rindex_opt state '/' with
+        | Some i -> String.sub state 0 (i + 1) ^ "www/"
+        | None -> "www/")
+  in
   let missing name = status ("micro-machine: " ^ name ^ " could not be fetched") in
   status ("loading u-IX, booted: " ^ state);
   fetch state (function
@@ -344,4 +446,5 @@ let () =
           | Some d ->
               let m = Machine.resume st false in
               m.disk <- Bytes.of_string d;
+              attach_network m www;
               run m (element "screen")))

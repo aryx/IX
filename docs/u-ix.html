@@ -78,8 +78,24 @@ go there.
 <li><code>Edit.view "notes"</code> &mdash; a new text: type in it, then <code>Edit.store</code> in its title bar writes it to the disk.</li>
 </ul>
 <p>
-The network is not there yet: in a page, nothing is at the other end
-of the machine's wire.
+And the network, typed in the shell's viewer (<code>Shell.view</code>), then Return:
+</p>
+<ul>
+<li><code>ping 10.0.0.1</code> &mdash; "10.0.0.1 is alive"; <code>ping 10.0.0.9</code>, nobody there, says so after its wait.</li>
+<li><code>get example.com/hello.txt</code> &mdash; a text, over u-IX's own TCP.</li>
+<li><code>www example.com</code> &mdash; a web page read as a document, in a new viewer: its links listed at its end, each a phrase to click.</li>
+<li><code>wp OCaml</code>, or another word &mdash; Wikipedia's article on it. Be patient: its 260 KB take u-IX some twenty seconds here, to receive and to make a document of.</li>
+</ul>
+<p>
+What is honest to say: in a page, the other end of the machine's wire
+is the page itself, which speaks TCP with u-IX, by u-IX's own stack
+compiled to JavaScript. A page cannot open a connection anywhere,
+nor ask a name's address, so every name is the page's, and the page
+answers each request: one of https, as Wikipedia's, it fetches as a
+page may, from the sites that allow it; one of plain http, as
+example.com's, from copies kept beside the page (<code>hello.txt</code>,
+<code>index.html</code>, <code>OCaml</code>). TLS is the browser's; u-IX
+has none.
 </p>
 
 <h2 id="how">How it is in a page</h2>
@@ -117,6 +133,6 @@ page's files.
 </script>
 <!-- ?v=: a number to change when the program does (make website-micro),
      so that a browser does not keep the one it has -->
-<script src="https://aryx.github.io/assets/js/ix/MicroMachineWeb.bc.js?v=1"></script>
+<script src="https://aryx.github.io/assets/js/ix/MicroMachineWeb.bc.js?v=2"></script>
 </body>
 </html>

@@ -234,7 +234,8 @@ website-micro:
 	./micro-machine -web $$d u-ix; \
 	mkdir -p $(ASSETS)/js/ix $(ASSETS)/ix/u-ix; \
 	install -m 644 $$d/MicroMachineWeb.js $(ASSETS)/js/ix/MicroMachineWeb.bc.js; \
-	install -m 644 $$d/state.gz $$d/disk.gz $(ASSETS)/ix/u-ix/
+	install -m 644 $$d/state.gz $$d/disk.gz $(ASSETS)/ix/u-ix/; \
+	mkdir -p $(ASSETS)/ix/u-ix/www; install -m 644 $$d/www/* $(ASSETS)/ix/u-ix/www/
 
 ###############################################################################
 # Tests against the references

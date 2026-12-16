@@ -22,7 +22,8 @@
 #   -window  u-ix: its screen in a window (tiny-machine-window).
 #   -web dir u-ix: the machine in a web page, in dir: index.html,
 #            MicroMachineWeb.js (by js_of_ocaml) and u-IX booted,
-#            state.gz and disk.gz (micro/machine/web/MicroMachineWeb.ml)
+#            state.gz and disk.gz, and www/, the pages kept that answer
+#            its http requests (micro/machine/web/MicroMachineWeb.ml)
 #
 # u-IX's disk is kept, micro/_make/disk: the files written in a
 # session are there in the next one (micro/run.sh says more). make run
@@ -68,9 +69,10 @@ page() {
   cp $ROOT/micro/machine/web/MicroMachineWeb.html "$web/index.html"
   gzip -9 -n -c $w/state > "$web/state.gz"
   gzip -9 -n -c $w/disk > "$web/disk.gz"
+  mkdir -p "$web/www"; cp $ROOT/micro/tests/net/www/* "$web/www/"
   rm -rf $w
   chmod -R u+w "$web"
-  say "page:  $web ($(du -sh "$web" | cut -f1): index.html, MicroMachineWeb.js, state.gz, disk.gz)"
+  say "page:  $web ($(du -sh "$web" | cut -f1): index.html, MicroMachineWeb.js, state.gz, disk.gz, www/)"
   say "serve: python3 -m http.server -d $web 8000, then http://localhost:8000/"
   exit 0
 }

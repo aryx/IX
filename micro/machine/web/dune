@@ -15,9 +15,14 @@
     (echo "end\n# 1 \"micro/machine/Machine.ml\"\n")
     (cat ../Machine.ml)))))
 
+; the network's other end: u-IX's own stack, and the peer the hosts
+; share
+(copy_files# ../../net/{Ip,Tcp}.ml)
+(copy_files# ../host/Peer.ml)
+
 (executable
  (name MicroMachineWeb)
- (modules Machine MicroMachineWeb)
+ (modules Machine Ip Tcp Peer MicroMachineWeb)
  (modes js)
  (optional)
  (libraries micro_opcode js_of_ocaml))

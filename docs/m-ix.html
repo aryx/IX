@@ -47,7 +47,7 @@ code, compiled for ARM by its own compilers.
 
 <p>
 <strong>This is an early version</strong>: it takes some ten
-seconds to the shell's prompt, after 45 MB fetched, and the board is a
+seconds to the shell's prompt, after 37 MB fetched, and the board is a
 slow one, of thirty to sixty million instructions a second. The tiny
 system's page, <a href="t-ix.html">t-IX</a>, starts at once.
 </p>
@@ -141,7 +141,7 @@ first comment has them all.
 <p>
 <a href="https://ocsigen.org/js_of_ocaml/">js_of_ocaml</a> compiles
 them to 200 KB of JavaScript. The page fetches that, the kernel's
-image (2.8 MB compressed) and the card's (42 MB compressed, 256 MB on
+image (2.8 MB compressed) and the card's (34 MB compressed, 256 MB on
 the board): no server runs anything. On the board,
 <a href="codemap.html?focus=kernels/9pi"><code>mini-9pi</code></a> is
 the kernel, and the card's programs are IX's
@@ -162,7 +162,7 @@ faster, and <code>./mini-pi -g -q mini-9pi</code> under QEMU.
   // the board's files are in the assets' repository, served beside
   // this site; raspberry/web/MiniQemuWeb.ml reads this variable
   var assets = "https://aryx.github.io/assets/";
-  var mini_qemu = { kernel: assets + "ix/mini-9pi/kernel.img.gz?v=4", card: assets + "ix/mini-9pi/card.img.gz?v=2" };
+  var mini_qemu = { kernel: assets + "ix/mini-9pi/kernel.img.gz?v=4", card: assets + "ix/mini-9pi/card.img.gz?v=3" };
 </script>
 <!-- ?v=: a number to change when the files do (make website), so that
      a browser does not keep the ones it has -->

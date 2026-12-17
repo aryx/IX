@@ -965,7 +965,6 @@ card: ix
 	@$(if $(filter card,$(MAKECMDGOALS)),$(cardhelp))
 # The web page's card (WEB_CARD, below).
 card-web: ix
-	$(MAKE) BOARD=pi2 ix
 	$(MAKE) WEB_CARD=1 $(BUILD)/card-web.img
 # The card to build ix on (docs/plans/done/plan_self_hosting.md). It has the
 # same programs, ix's sources in /src (the repository except docs/:
@@ -1242,15 +1241,23 @@ CARD_toolchain += lex=$(IX9)/generators/lex/mini-lex yacc=$(IX9)/generators/yacc
 IX_FILES = git ls-files -co --exclude-standard 2>/dev/null || tests/ix_files.sh
 CARD_IX := $(foreach f,$(shell cd ../.. && { $(IX_FILES); } | grep -v '^docs/\|^_' | while read f; do [ -f "$$f" ] && echo "$$f"; done),src/$(f)=../../$(f))
 endif
+# The kernels on the card's FAT, which the firmware loads, each its
+# own board's.
+CARD_KERNELS = mini9pi1.img=kernel-pi1-ix.img mini9pi2.img=kernel-pi2-ix.img
 # The card of the web page (docs/m-ix.html, make website-mini): the
-# everyday card without quake and its data, which a visitor would fetch
-# (4.7 MB of the 47 compressed) for a game that draws less than a frame
-# a second there (docs/plans/plan_web_games.md).
+# everyday card without what a visitor would fetch for nothing
+# (docs/plans/plan_web_games.md; 47 MB compressed down to 34). No
+# kernels on its FAT (5.5 MB), since the page boots its own; no quake
+# and its data (5.4 MB) nor virtua (0.6 MB), which draw less than a
+# frame a second there; no Principia's book (2 MB), which is on the
+# card only when the clone is on the machine that builds it.
 ifdef WEB_CARD
 CARD = $(BUILD)/card-web.img
 CARD_FS = $(BUILD)/card-web-fs.img
-CARD_games := $(filter-out quake=%,$(CARD_games))
+CARD_KERNELS =
+CARD_games := $(filter-out quake=% virtua=%,$(CARD_games))
 CARD_QUAKE =
+CARD_BOOK =
 endif
 # The binds that make /bin out of these directories, one for each: the
 # card's /lib/namespace, lines of rc that boot.rc reads. (Plan 9's file
@@ -1284,10 +1291,10 @@ $(CARD_FS): Makefile $(MKFS) $(CARD_NS) tests/card-motd.txt ../../utilities/proc
 # rule ran, which is when the kernel, a program, the firmware or
 # config.txt last changed.
 CARD_VERSION = $(BUILD)/card-version.txt
-$(CARD): $(MKCARD) $(CARD_FS) conf/config.txt kernel-pi1-ix.img kernel-pi2-ix.img $(wildcard $(FIRMWARE)/*)
+$(CARD): $(MKCARD) $(CARD_FS) conf/config.txt $(foreach p,$(CARD_KERNELS),$(lastword $(subst =, ,$(p)))) $(wildcard $(FIRMWARE)/*)
 	echo "mini-9pi $$(sed -n 's/^\* \([0-9.]*\) .*/\1/p' ../../changes.txt | head -1) ($$(git rev-parse --short=8 HEAD 2>/dev/null || echo no git)$$(git diff --quiet HEAD 2>/dev/null; [ $$? = 1 ] && echo +)), card of $$(date '+%Y-%m-%d %H:%M')" > $(CARD_VERSION)
 	$(MKCARD) -m $(CARD_MB) -date $(KERNDATE_IX) -fs $(CARD_FS) $@ bootcode.bin=$(FIRMWARE)/bootcode.bin start_cd.elf=$(FIRMWARE)/start_cd.elf \
-	  fixup_cd.dat=$(FIRMWARE)/fixup_cd.dat config.txt=conf/config.txt version.txt=$(CARD_VERSION) mini9pi1.img=kernel-pi1-ix.img mini9pi2.img=kernel-pi2-ix.img
+	  fixup_cd.dat=$(FIRMWARE)/fixup_cd.dat config.txt=conf/config.txt version.txt=$(CARD_VERSION) $(CARD_KERNELS)
 IMAGE_CARD = $(basename $(IMAGE))-card$(suffix $(IMAGE))
 ifneq ($(findstring -card.,$(IMAGE)),-card.)
 $(IMAGE_CARD): FORCE

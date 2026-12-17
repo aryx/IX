@@ -240,6 +240,22 @@ it. With the registers in its locals and a function per region,
 perhaps 3 to 6 times stage 6's speed. Weeks, not days; to decide after
 stage 6's numbers.
 
+### 9. A smaller download: the card's copies (medium)
+
+The card's programs repeat the same libraries (see the Status: 42 MB
+with gzip, 15.5 with xz). Two ways, which add up:
+
+- the page uncompresses a format with a long window: an LZMA (xz)
+  decoder in OCaml, compiled by js_of_ocaml beside the board (the
+  browser's DecompressionStream has gzip and deflate only). About
+  15 MB to fetch, and as much added to the assets' history by each
+  card, instead of 34.
+- smaller programs: the linker takes only the units a program uses,
+  if it takes a library whole today (the Makefile's comment of
+  2026-10-07 says so; to check in the link maps first). That is for
+  every card, the Pi's flashing and the self-hosted build too, not
+  only the page.
+
 ## What to expect
 
 Stages 2 to 4 cut doom's frame perhaps in half; stage 6 doubles the
@@ -298,7 +314,16 @@ run stage 0"; "let's switch to mini-ml for the web too"):
 - The page's own card, `make card-web` (2026-12-17): the everyday card
   without quake and its data, which draws less than a frame a second
   in a page. 42 MB compressed; `make website-mini` publishes it, and
-  `MiniQemuWeb_test.py` boots it (110 programs in /bin, rio).
+  `MiniQemuWeb_test.py` boots it (110 programs in /bin, rio). Then
+  without virtua (0.6 MB), the kernels on its FAT (5.5 MB: the page
+  boots its own) and Principia's book (2 MB, on the card only when the
+  clone is on the machine that builds it): 34 MB, 109 programs.
+- What is left is mostly the same code many times: each program has
+  its own copy of the libraries and the runtime (`sleep` is 400 KB,
+  115 compressed; the 38 small utilities 5.4 MB compressed). gzip sees
+  32 KB back, so it does not find a copy in the program before; with a
+  long window the same 42 MB card is 17.8 MB (zstd -19 --long) or 15.5
+  (xz -9e). Stage 9.
 - In headless Chrome with them: cameltry in a window 55 frames a second
   with the maze still and **15 with it turning** (the board saturated
   at 60 million a second); doom 3.

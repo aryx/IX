@@ -207,9 +207,9 @@ website:
 # mode, where the whole program is compiled at once). It builds
 # mini-9pi's kernel for a page (ix-web, which has mini-usbd in it; the
 # emulator moves its bytes) and its SD card (card-web: the everyday
-# card without quake), and compresses both with gzip; the page
-# uncompresses them. gzip's -n puts no date in them, so
-# the same files give the same bytes, since every new card adds 42 MB
+# card less what a page has no use for), and compresses both with
+# gzip; the page uncompresses them. gzip's -n puts no date in them, so
+# the same files give the same bytes, since every new card adds 34 MB
 # to the assets' history. Then do the same by hand as after website:
 # change ?v= in docs/m-ix.html.
 # (website-mini-js makes the board's JavaScript alone, for when only

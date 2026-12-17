@@ -13,5 +13,17 @@
  * -DTRACING */
 #define MAXHEAP 4194304
 #define STACK 131072
+/* The kernel for a web page (mkkernel's WEB=1), because on an emulator
+ * an instruction costs and memory does not: a young generation of 2M
+ * words, 8 MB, where the Pi's is 256k (gc.c's MAXHEAP / 16), so fewer
+ * minor collections, each copying about as much; and a half at its
+ * whole size from the start, where the Pi's starts at 1 MB and doubles
+ * after the collections that find it too full. The halves are this
+ * image's arrays whatever their size in use, so it costs no memory.
+ * The ocaml-light kernel's CAMLRUNPARAM s=2M,o=400 did the same. */
+#ifdef WEB
+#define YOUNG 2097152
+#define HEAPSTART MAXHEAP
+#endif
 #define TRACING
 #include "../../languages/ml/runtime/runtime.c"

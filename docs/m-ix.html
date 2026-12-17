@@ -46,9 +46,9 @@ code, compiled for ARM by its own compilers.
 </p>
 
 <p>
-<strong>This is an early version</strong>: it takes some twenty
-seconds to the shell's prompt, after 16 MB fetched, and the board is a
-slow one, of ten to twenty million instructions a second. The tiny
+<strong>This is an early version</strong>: it takes some ten
+seconds to the shell's prompt, after 45 MB fetched, and the board is a
+slow one, of thirty to sixty million instructions a second. The tiny
 system's page, <a href="t-ix.html">t-IX</a>, starts at once.
 </p>
 
@@ -78,7 +78,8 @@ kernel prints its boot on both, then the shell's prompt,
 <li><code>ps</code>, <code>free</code>, <code>cat /dev/swap</code> &mdash; the processes and the memory; <code>ls /lib /src /usr/pad</code>.</li>
 <li><code>echo hello | tr a-z A-Z</code>, <code>seq 10 | sort -r</code>, <code>hoc</code>, <code>awk</code>, <code>grep</code>, <code>sed</code>: the shell is <code>mini-rc</code>, Plan 9's rc.</li>
 <li><code>rio</code>, typed with the screen clicked &mdash; the window system. The right button gives its menu: <em>New</em>, then sweep a rectangle with the right button held, and a shell runs in the window.</li>
-<li><code>cameltry</code>, <code>tetris</code>, <code>wolfenstein</code>, typed in a window &mdash; the games: the arrows, the space.</li>
+<li><code>cameltry</code>, <code>tetris</code>, <code>wolfenstein</code>, typed in a window &mdash; the games: the arrows, the space. <code>doom</code> too, though at a few frames a second here.</li>
+<li><code>netscape</code> &mdash; the web browser, on its home page: the board in a page has no network, so it reaches no site.</li>
 <li><code>emacs /src/hello.ml</code>, <code>office</code>, <code>page /lib/pdf/shapes.pdf</code>, <code>drscheme</code> &mdash; in a window or on the bare screen. They take a few seconds to start: the card is read as a Pi reads one.</li>
 </ul>
 
@@ -140,7 +141,7 @@ first comment has them all.
 <p>
 <a href="https://ocsigen.org/js_of_ocaml/">js_of_ocaml</a> compiles
 them to 200 KB of JavaScript. The page fetches that, the kernel's
-image (2.3 MB compressed) and the card's (13 MB compressed, 128 MB on
+image (2.8 MB compressed) and the card's (42 MB compressed, 256 MB on
 the board): no server runs anything. On the board,
 <a href="codemap.html?focus=kernels/9pi"><code>mini-9pi</code></a> is
 the kernel, and the card's programs are IX's
@@ -161,10 +162,10 @@ faster, and <code>./mini-pi -g -q mini-9pi</code> under QEMU.
   // the board's files are in the assets' repository, served beside
   // this site; raspberry/web/MiniQemuWeb.ml reads this variable
   var assets = "https://aryx.github.io/assets/";
-  var mini_qemu = { kernel: assets + "ix/mini-9pi/kernel.img.gz?v=3", card: assets + "ix/mini-9pi/card.img.gz?v=1" };
+  var mini_qemu = { kernel: assets + "ix/mini-9pi/kernel.img.gz?v=4", card: assets + "ix/mini-9pi/card.img.gz?v=2" };
 </script>
 <!-- ?v=: a number to change when the files do (make website), so that
      a browser does not keep the ones it has -->
-<script src="https://aryx.github.io/assets/js/ix/MiniQemuWeb.bc.js?v=4"></script>
+<script src="https://aryx.github.io/assets/js/ix/MiniQemuWeb.bc.js?v=5"></script>
 </body>
 </html>

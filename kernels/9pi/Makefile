@@ -573,14 +573,17 @@ check-audio-play: ix card
 # generation is 2M words (8 MB) where the Pi's is 256k, and the old
 # one's work is done at 400% of what lives, because on an emulator an
 # instruction costs and memory does not. Reaching rc's prompt under
-# mini-qemu takes 386 million instructions with ix-usb, 244 with
-# WEB=1's moves, and 125 with these settings too
-# (raspberry/tests/boot_bench.sh).
+# mini-qemu took 386 million instructions with ix-usb, 244 with
+# WEB=1's moves, and 125 with these settings too, by ocaml-light
+# (raspberry/tests/boot_bench.sh). It is built by ix's tools as the
+# other kernels are (mkkernel's WEB=1: web/l.s, shim.c's memmove and
+# memset, the young generation's size); WEB_GC is for make ix-web
+# COMPILER=light, ocaml-light's, where the old generation's 400% is
+# also said. (old: COMPILER=light always, when mkkernel had no WEB.)
 WEB_GC = s=2M,o=400
-# (It is built by ocaml-light, because mkkernel has no WEB.)
 IMAGE_WEB = $(basename $(IMAGE))-web$(suffix $(IMAGE))
 ix-web: ix
-	$(MAKE) COMPILER=light WEB=1 CAMLRUNPARAM=$(WEB_GC) B=$(BUILD)/$(BOARD)$(PIX)-web IMAGE=$(IMAGE_WEB) BOOTDIR="$(BOOTDIR_IX) usbd=$(IX9)/kernels/9pi/buses/user/usbd/mini-usbd" KERNDATE=$(KERNDATE_IX) $(IMAGE_WEB)
+	$(MAKE) WEB=1 CAMLRUNPARAM=$(WEB_GC) B=$(BUILD)/$(BOARD)$(PIX)-web IMAGE=$(IMAGE_WEB) BOOTDIR="$(BOOTDIR_IX) usbd=$(IX9)/kernels/9pi/buses/user/usbd/mini-usbd" KERNDATE=$(KERNDATE_IX) $(IMAGE_WEB)
 # An image with neither usbd nor dossrv in its bootdir, so that the
 # kernel itself handles the keyboard, the mouse and the card's FAT
 # (Kusb and Kdos, which boot.rc falls back to). It is for check-card's
@@ -924,7 +927,7 @@ check-windows: ix-usb card ; $(call gcheck,draw $(GSESSIONS))
 # kernel's own USB (Kusb).
 check-windows-kernel: ix card ; $(MAKE) --no-print-directory KUSB=1 GJOBS=$(GJOBS) gcheck-all
 gcheck-all: ; $(call gcheck,$(GSESSIONS))
-.PHONY: check-drscheme check-office check-turbopascal check-quick check-windows expected-windows cmp-draw run-draw-mini run-draw-qemu
+.PHONY: card-web check-drscheme check-office check-turbopascal check-quick check-windows expected-windows cmp-draw run-draw-mini run-draw-qemu
 
 # The SD card (plan_rio.md, stage 3). make card makes $(BUILD)/card.img
 # with mini-mkcard (../tools). The card has an MBR, a FAT16 with the
@@ -960,6 +963,10 @@ card: ix
 	$(MAKE) BOARD=pi2 ix
 	$(MAKE) $(CARD)
 	@$(if $(filter card,$(MAKECMDGOALS)),$(cardhelp))
+# The web page's card (WEB_CARD, below).
+card-web: ix
+	$(MAKE) BOARD=pi2 ix
+	$(MAKE) WEB_CARD=1 $(BUILD)/card-web.img
 # The card to build ix on (docs/plans/done/plan_self_hosting.md). It has the
 # same programs, ix's sources in /src (the repository except docs/:
 # 4,900 files, 18 MB), the whole toolchain in /progs/toolchain, and room
@@ -1186,7 +1193,8 @@ CARD_MAN = $(foreach f,$(filter-out %/turbopascal-tty.md,$(wildcard ../../docs/m
 # them its monsters were neither drawn nor heard. (Its music, in
 # Vorbis, is off on Plan 9.)
 QUAKE_DATA = ../../games/fps/quake/data
-CARD_QUAKE = $(foreach f,$(wildcard $(QUAKE_DATA)/progs/*.mdl $(QUAKE_DATA)/sound/*/*.wav),lib/quake/$(f:$(QUAKE_DATA)/%=%)=$(f))
+CARD_QUAKE = lib/quake/e0m1.bsp=$(QUAKE_DATA)/e0m1.bsp lib/quake/palette.lmp=$(QUAKE_DATA)/palette.lmp lib/quake/colormap.lmp=$(QUAKE_DATA)/colormap.lmp \
+  $(foreach f,$(wildcard $(QUAKE_DATA)/progs/*.mdl $(QUAKE_DATA)/sound/*/*.wav),lib/quake/$(f:$(QUAKE_DATA)/%=%)=$(f))
 CARD_LIB = lib/desktop/apps=../../windows/desktop/apps.table lib/desktop/desk=../../windows/desktop/desk.table $(foreach f,$(wildcard ../../windows/desktop/icons/*.txt),lib/desktop/icons/$(notdir $(f))=$(f)) rc/bin/window=../../windows/rio/window.rc rc/bin/desktop=../../windows/desktop/desktop.rc lib/desktop/start=../../windows/desktop/start.rc \
   lib/scheme/queens.scm=../../languages/scheme/tests/queens.scm lib/pascal/types.pas=../../languages/pascal/tests/types.pas \
   lib/prolog/classics.pl=../../languages/prolog/tests/classics.pl \
@@ -1201,8 +1209,7 @@ CARD_LIB = lib/desktop/apps=../../windows/desktop/apps.table lib/desktop/desk=..
   lib/sounds/mono.mp3=../../lib_audio/tests/data/lsf_mono.mp3 lib/sounds/stereo.mp3=../../lib_audio/tests/data/lame_encoded.mp3 lib/sounds/bell.mp2=../../lib_audio/tests/data/bell.mp2 \
   lib/tls/ca.pem=$(CA_PEM) \
   lib/doom/freedoom.wad=../../games/fps/doom/data/freedoom.wad \
-  lib/quake/e0m1.bsp=../../games/fps/quake/data/e0m1.bsp lib/quake/palette.lmp=../../games/fps/quake/data/palette.lmp \
-  lib/quake/colormap.lmp=../../games/fps/quake/data/colormap.lmp $(CARD_QUAKE) \
+  $(CARD_QUAKE) \
   usr/pad/lib/documents/shapes.png=../../lib_graphics/pdf/tests/data/shapes-1.png usr/pad/lib/documents/aldrin.jpg=../../apps/office/pictures/aldrin.jpg
 # /lib/c and /lib/ml: what a program built on the card links, the C
 # library with its headers and each library of ML's with its units'
@@ -1234,6 +1241,16 @@ CARD_toolchain += lex=$(IX9)/generators/lex/mini-lex yacc=$(IX9)/generators/yacc
 # tests/ix_files.sh finds.)
 IX_FILES = git ls-files -co --exclude-standard 2>/dev/null || tests/ix_files.sh
 CARD_IX := $(foreach f,$(shell cd ../.. && { $(IX_FILES); } | grep -v '^docs/\|^_' | while read f; do [ -f "$$f" ] && echo "$$f"; done),src/$(f)=../../$(f))
+endif
+# The card of the web page (docs/m-ix.html, make website-mini): the
+# everyday card without quake and its data, which a visitor would fetch
+# (4.7 MB of the 47 compressed) for a game that draws less than a frame
+# a second there (docs/plans/plan_web_games.md).
+ifdef WEB_CARD
+CARD = $(BUILD)/card-web.img
+CARD_FS = $(BUILD)/card-web-fs.img
+CARD_games := $(filter-out quake=%,$(CARD_games))
+CARD_QUAKE =
 endif
 # The binds that make /bin out of these directories, one for each: the
 # card's /lib/namespace, lines of rc that boot.rc reads. (Plan 9's file

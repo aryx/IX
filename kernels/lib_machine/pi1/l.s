@@ -156,6 +156,25 @@ TEXT high+0(SB), $-4
 	MOVW	$edata(SB), R1
 	MOVW	$end(SB), R2
 	MOVW	$0, R3
+// opti: eight words a turn, then a word at a time for the last few.
+// The bss of a kernel built by ix's tools is large (116 MB on the Pi 1:
+// libc's malloc arena of 64 MB, mini-ml's two halves of 16 MB and its
+// young generation), and the loop below alone took about 116 million
+// instructions of the boot, 4 a word; this takes about 15.
+// old: only the loop below.
+	MOVW	$0, R4
+	MOVW	$0, R5
+	MOVW	$0, R6
+	MOVW	$0, R7
+	MOVW	$0, R8
+	MOVW	$0, R9
+	MOVW	$0, R10
+	SUB	$32, R2, R0
+clear32:
+	CMP	R0, R1
+	BHI	clear
+	MOVM.IA.W	[R3-R10], (R1)
+	B	clear32
 clear:
 	CMP	R2, R1
 	BHS	cleared

@@ -33,7 +33,7 @@
 #   -query  more of the page's address (ips=30&jit=0: the board's pace,
 #         no translation to JavaScript)
 # Needs: google-chrome or chromium, python3's websockets; mini-9pi built
-# (./mini-pi -g -n mini-9pi's files: make -C kernels/9pi ix-web card).
+# (./mini-pi -g -n mini-9pi's files: make -C kernels/9pi ix-web card-web).
 # Not in make test: a browser, and minutes.
 
 import asyncio, base64, functools, gzip, http.server, json, os, shutil, socket, subprocess, sys, tempfile, threading, time, urllib.request
@@ -248,7 +248,7 @@ def main():
             shutil.copy(built, os.path.join(web, "MiniQemuWeb.js"))
             shutil.copy(os.path.join(ROOT, "raspberry/web/MiniQemuWeb.html"), os.path.join(web, "index.html"))
             shutil.copy(kernel or os.path.join(k, "kernel-pi1-web.img"), os.path.join(web, "kernel.img"))
-            with open(os.path.join(k, "../../_make/9pi/card.img"), "rb") as f, gzip.open(os.path.join(web, "card.img.gz"), "wb", compresslevel=1) as g:
+            with open(os.path.join(k, "../../_make/9pi/card-web.img"), "rb") as f, gzip.open(os.path.join(web, "card.img.gz"), "wb", compresslevel=1) as g:
                 shutil.copyfileobj(f, g)
         class Quiet(http.server.SimpleHTTPRequestHandler):
             def log_message(self, *a): pass

@@ -308,7 +308,7 @@ IXB ?= $(IXTOP)/_mk/$(IXO)
 IXIMAGE = $(IXB)/$(IXDIR)/$(if $(filter pi4,$(BOARD)),kernel8.img,kernel.img)
 $(IMAGE): $(B)/fs.img FORCE
 	cd $(IXTOP)/lib_core && PATH=$(IXTOP)/bin:$$PATH mini-mk O=$(IXO) B=$(IXB) > /dev/null
-	PATH=$(IXTOP)/bin:$$PATH mini-mk O=$(IXO) B=$(IXB) DIR=$(IXDIR) FS=$(abspath $(B)/fs.img) $(if $(filter pi2,$(BOARD)),PI2=1) $(if $(SMP),SMP=1)
+	PATH=$(IXTOP)/bin:$$PATH mini-mk O=$(IXO) B=$(IXB) DIR=$(IXDIR) FS=$(abspath $(B)/fs.img) $(if $(filter pi2,$(BOARD)),PI2=1) $(if $(SMP),SMP=1) $(if $(WEB),WEB=1)
 	cmp -s $(IXIMAGE) $@ || cp $(IXIMAGE) $@
 else
 ifneq ($(ARM32),)

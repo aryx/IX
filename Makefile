@@ -206,9 +206,10 @@ website:
 # compiles mini-qemu's board to JavaScript (raspberry/web, in release
 # mode, where the whole program is compiled at once). It builds
 # mini-9pi's kernel for a page (ix-web, which has mini-usbd in it; the
-# emulator moves its bytes) and its SD card, and compresses both with
-# gzip; the page uncompresses them. gzip's -n puts no date in them, so
-# the same files give the same bytes, since every new card adds 13 MB
+# emulator moves its bytes) and its SD card (card-web: the everyday
+# card without quake), and compresses both with gzip; the page
+# uncompresses them. gzip's -n puts no date in them, so
+# the same files give the same bytes, since every new card adds 42 MB
 # to the assets' history. Then do the same by hand as after website:
 # change ?v= in docs/m-ix.html.
 # (website-mini-js makes the board's JavaScript alone, for when only
@@ -218,11 +219,10 @@ website-mini-js:
 	mkdir -p $(ASSETS)/js/ix
 	install -m 644 _build/default/raspberry/web/MiniQemuWeb.bc.js $(ASSETS)/js/ix/
 website-mini: website-mini-js
-	kernels/ocaml-light.sh arm > /dev/null
-	$(MAKE) -C kernels/9pi BOARD=pi1 ix-web card > /dev/null
+	$(MAKE) -C kernels/9pi BOARD=pi1 ix-web card-web > /dev/null
 	mkdir -p $(ASSETS)/ix/mini-9pi
 	gzip -9 -n -c kernels/9pi/kernel-pi1-web.img > $(ASSETS)/ix/mini-9pi/kernel.img.gz
-	gzip -9 -n -c _make/9pi/card.img > $(ASSETS)/ix/mini-9pi/card.img.gz
+	gzip -9 -n -c _make/9pi/card-web.img > $(ASSETS)/ix/mini-9pi/card.img.gz
 
 # u-IX's page (docs/u-ix.html). make website-micro compiles
 # micro-machine to JavaScript and boots u-IX on the host, saved once

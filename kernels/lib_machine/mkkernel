@@ -42,7 +42,14 @@ RT=$TOP/languages/ml/runtime
 BFLAGS=`{if(~ $O^$"PI2 51) echo -DPI2}
 LS=`{if(~ $O^$"PI2 5) echo l1.s; if not if(~ $O^$"PI2 51) echo l2.s; if not echo l.s}
 SFLAGS=`{if(~ $"SMP 1) echo -DCORES_TEST}
-KINC=$CINC -I$RT -I$BD $BFLAGS $SFLAGS
+# WEB=1: the Pi 1's kernel for a web page (kernel.mk's WEB=1, which the
+# Makefile's ix-web gives): the C asks mini-qemu's board for what it
+# does better itself (web/l.s), and the young generation is larger
+# (rt.c). It is not for a Raspberry Pi, where its
+# requests are undefined instructions.
+WFLAGS=`{if(~ $"WEB 1) echo -DWEB}
+WOBJS=`{if(~ $"WEB 1) echo $B/$DIR/host.$O}
+KINC=$CINC -I$RT -I$BD $BFLAGS $SFLAGS $WFLAGS
 # The image's name (the one each board's firmware loads), its text's
 # address, its entry (the Pi 4's vectors are its first bytes), and the
 # size in bytes of a word of its data.
@@ -92,7 +99,7 @@ COPT=-O3
 # old: $CC $COPT $CINC $HEAP -DTRACING -o $target $RT/runtime.c,
 # HEAP='-DMAXHEAP=4194304' '-DSTACK=131072'
 $D/rt.$O: $KLIB/rt.c $RTSRC
-	$CC $COPT $CINC -I$RT -o $target $KLIB/rt.c
+	$CC $COPT $CINC -I$RT $WFLAGS -o $target $KLIB/rt.c
 KH=$RT/mlvalues.h $RT/callback.h $RT/memory.h $RT/alloc.h $BD/board.h
 $D/kruntime.$O: $KLIB/runtime.c $KH
 	$CC $COPT $KINC $KFLAGS -o $target $KLIB/runtime.c
@@ -104,6 +111,8 @@ $D/shim.$O: $KLIB/shim.c $BD/board.h
 	$CC $COPT $KINC -o $target $KLIB/shim.c
 $D/l.$O: $BD/$LS $BD/l.s
 	$AS -o $target $BD/$LS
+$D/host.$O: $KLIB/web/l.s
+	$AS -o $target $KLIB/web/l.s
 
 # The disk image and the font inside the kernel. Each file's bytes are
 # one DATA, by mini-asm -data, and the image's size is a line of text.
@@ -120,7 +129,7 @@ $D/images.$O: $FS $KLIB/font1.bin
 # (With -g, on arm, the linker also writes the image as an a.out with
 # its tables, kernel.img.aout, which mini-where uses to name a panic's
 # addresses.)
-OBJS=$D/l.$O $D/shim.$O $D/machine_c.$O $D/kruntime.$O $D/usb_c.$O $D/images.$O $D/start.$O $STDOBJS ${ALL_ML:%=$D/%.$O} $L/std_exit.$O $D/rt.$O $L/libc.a
+OBJS=$D/l.$O $D/shim.$O $D/machine_c.$O $D/kruntime.$O $D/usb_c.$O $D/images.$O $D/start.$O $STDOBJS ${ALL_ML:%=$D/%.$O} $L/std_exit.$O $D/rt.$O $WOBJS $L/libc.a
 $IMAGE: $OBJS $D/stamp.$O
 	$LD -g -H0 -T $KTEXT -E $ENTRY -nofollow -o $target $OBJS $D/stamp.$O
 

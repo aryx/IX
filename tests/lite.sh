@@ -726,7 +726,7 @@ group m-ix
 job -after-ix "mini-analyze -caps on m-ix's programs as ix links them: no report but the recorded ones (tests/checks/caps.txt)" env MK=$K analyzers/datalog/tests/check.sh ix -caps -check
 job -after-ix "mini-analyze -comments on m-ix's programs as ix links them: no stale comment but the recorded (tests/checks/comments.txt)" env MK=$K analyzers/datalog/tests/check.sh ix -comments -check
 
-# The report, a tree: a line a group (shared, t-ix, m-ix), and under it
+# The report, a tree: a line a group (shared, u-ix, t-ix, m-ix: by size), and under it
 # a line a family, each with its bar, its jobs ended and its failures,
 # then its time when done, or its longest running job. On a terminal it
 # is drawn again as jobs end, a failure said above it at once (its job,
@@ -824,7 +824,7 @@ tree() {
   nw=$(( 30 + c - 80 )); [ $nw -gt $maxname ] && nw=$maxname
   lw=$(( 14 + c - 80 - (nw - 30) ))
   t=$(now)
-  for g in shared t-ix u-ix m-ix; do
+  for g in shared u-ix t-ix m-ix; do
     nskip=0
     for x in "${skips[@]}"; do [[ "$x" == "[$g]"* ]] && nskip=$((nskip + 1)); done
     [ -n "${g_jobs[$g]}" ] || [ $nskip != 0 ] || continue

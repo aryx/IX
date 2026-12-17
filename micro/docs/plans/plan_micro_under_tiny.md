@@ -275,10 +275,11 @@ a collection reaches it (strings hold no values: nothing scanned),
 the others freed after, free chunks joined, the first that fits
 taken, a collection first when none does, the halves when still none
 (tiny-ml's runtime, `ml.c`'s BIG). The area is a third of a heap of
-4 MB or more (`mlsys.c`: a program linked with a big `tiny-lk -a`);
-a smaller heap keeps it all for its halves, so no program has less
-room than before; tiny-kernel's sessions 0.1% to 0.3% more, the
-size's test at each string made. `bigs.ml` tests both ways.
+4 MB or more (`mlsys.c`: a program linked with a big `tiny-lk -a`),
+taken from the halves at the first big string, so a program that
+makes none, or whose heap is smaller, has as much room as before;
+tiny-kernel's sessions 0.1% to 0.3% more, the size's test at each
+string made. `bigs.ml` tests both ways.
 
 Then the window's pace: 20 M a second was the web page's, not the
 host's (unpaced, tiny-machine ran this session at about 72 M a second

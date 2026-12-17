@@ -114,8 +114,10 @@ static value *next;           /* and where the next copy goes */
 /* Big strings, of BIG words or more, out of the halves: never copied,
  * which a collection did for each that was live (micro-machine on t-IX:
  * u-IX's 6 MB memory, its disk and its state read, copied at each
- * collection, 25% of its time). An area of chunks, big0 to big1, that
- * the includer may give (ml_big; none by default). A chunk is a word,
+ * collection, 25% of its time). An area of chunks, big0 to big1, of
+ * ml_bigs words, which the includer may ask for (none by default). It
+ * is taken from the halves at the first big string (big_start): a
+ * program that makes none keeps all its heap. A chunk is a word,
  * its size in words (that word included) << 2 | marked << 1 | free,
  * then, when used, a string: its header and its words. A collection
  * marks those it reaches (copy), then frees the others (big_sweep);
@@ -127,6 +129,7 @@ static value *next;           /* and where the next copy goes */
  *     +----+--------+--------+----+-------------+----+------------+
  */
 #define BIG 16384
+value ml_bigs;
 static value *big0;
 static value *big1;
 
@@ -249,12 +252,36 @@ gc(value need)
 		fatal("Fatal error: out of memory\n");
 }
 
-/* the area of big strings, words long at base (mlsys.c's main) */
-void
-ml_big(value *base, value words)
+/* the area of big strings, taken from the halves, which are next to each
+ * other when the includer sets ml_bigs: what is live goes to the lower
+ * one, and both get shorter.
+ *
+ *     | half             | half             |
+ *     | half       | half       | big0  big1 |
+ *
+ * When what is live would fill more than half of a shorter one, there
+ * is no area, then or later: the big strings are in the halves. */
+static void
+big_start(void)
 {
-	big0 = base;
-	big1 = base + words;
+	value words;
+	value half;
+
+	words = ml_bigs;
+	ml_bigs = 0;
+	half = (maxheap * 2 - words) / 2;
+	gc(0);
+	if(other < from)
+		gc(0);
+	if((hp - from) * 2 > half)
+		return;
+	maxheap = half;
+	if(size > maxheap)
+		size = maxheap;
+	limit = from + size;
+	other = from + half;
+	big0 = other + half;
+	big1 = big0 + words;
 	big0[0] = (words << 2) | 1;
 }
 
@@ -287,6 +314,8 @@ big_alloc(value w, value tag)
 {
 	value *c;
 
+	if(ml_bigs > 0)
+		big_start();
 	if(big0 == big1)
 		return 0;
 	c = big_find(w + 2);

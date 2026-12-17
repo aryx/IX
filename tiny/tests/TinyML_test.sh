@@ -34,11 +34,13 @@ W=${W:-$(mktemp -d)}; mkdir -p $W
 [ -n "${KEEP:-}" ] || trap 'rm -rf $W' EXIT
 progs=("$@")
 
-# the runtime: ml.c, its memory a main's (the heap from 4096 words,
-# or from 64, with an area of 256 KB for the big strings too, so that
-# bigs.ml has them both ways), exit tiny-cpu's call. The value stack has its limit, as
-# mlsys.c's, said at the next allocation past it. A program runs in 2 MB
-# (tiny-cpu -m 2), its machine stack above the image. (old: a value
+# the runtime: ml.c, its memory a main's (the heap from 64 words,
+# or from 4096, with an area of 160 KB for the big strings too, taken
+# from its halves: bigs.ml has them both ways, and with 4096 nothing is
+# collected before bigs_live.ml's, which moves what is live twice), exit
+# tiny-cpu's call. The value stack has its limit, as mlsys.c's, said at
+# the next allocation past it. A program runs in 2 MB (tiny-cpu -m 2),
+# its machine stack above the image. (old: a value
 # stack of 32768 words, no limit, in 1 MB: exceptions.ml's deep 10000,
 # 50000 words and 160 KB of the machine stack, wrote over the heap's
 # first blocks and the image's strings, unseen while -O3's code did not
@@ -48,13 +50,11 @@ for h in 4096 64; do
   cat > $W/main$h.c <<EOC
 #include "$ROOT/tiny/runtime/ml/ml.c"
 static value vstack[65536];
-static value space0[65536];
-static value space1[65536];
-$([ $h = 64 ] && echo 'static value big[65536];')
+static value space[131072];
 void main(void) {
   ml_vlimit = vstack + 65536 - 1024;
-  $([ $h = 64 ] && echo 'ml_big(big, 65536);')
-  ml_run(vstack, space0, space1, 65536, $h); flush(); exit(0);
+  $([ $h = 4096 ] && echo 'ml_bigs = 40000;')
+  ml_run(vstack, space, space + 65536, 65536, $h); flush(); exit(0);
 }
 EOC
   $TC -o $W/main$h.o $W/main$h.c || { echo "FAIL the runtime: tiny-cc"; exit 1; }

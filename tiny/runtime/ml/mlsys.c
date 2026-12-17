@@ -15,8 +15,8 @@
 // that asks for more memory (tiny-lk -a) gets bigger halves, and deeper
 // stacks (cc's recursions over a file's tokens: 1 MB of its 16; as's
 // over kernel.s's 70,000 lines), and, with a heap of 4 MB or more, a
-// third of it after the halves for its big strings, which are never
-// copied (ml.c's BIG). The heap uses the whole half from
+// third of it for its big strings, which are never copied, once it
+// makes one (ml.c's BIG). The heap uses the whole half from
 // the start: starting small and growing made it collect often while it
 // grew, a quarter of the browser's time (plan_tiny_browser.md).
 //
@@ -38,7 +38,7 @@ char **u_args;
 void
 main(int argc, char **argv)
 {
-	long top, vstack, vsize, heap0, heap, half, big;
+	long top, vstack, vsize, heap0, heap, half;
 
 	u_nargs = argc;
 	u_args = argv;
@@ -58,13 +58,10 @@ main(int argc, char **argv)
 	heap = top - heap0 - vsize;
 	// a heap of 4 MB or more (a program linked with tiny-lk -a, for its
 	// big buffers): a third of it for the big strings, never copied,
-	// after the halves (ml.c's BIG); a smaller one all for its halves
-	big = 0;
+	// from the first one made (ml.c's BIG)
 	if(heap >= 0x400000)
-		big = heap / 3 / 4;			// in words
-	half = (heap - big * 4) / 2 / 4;		// in words
-	if(big > 0)
-		ml_big((value*)(heap0 + half * 8), big);
+		ml_bigs = heap / 3 / 4;			// in words
+	half = heap / 2 / 4;				// in words
 	ml_run((value*)vstack, (value*)heap0, (value*)(heap0 + half * 4),
 		half, half);
 	flush();

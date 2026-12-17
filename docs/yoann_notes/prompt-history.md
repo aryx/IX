@@ -85815,3 +85815,75 @@ Claude intended to commit by naming the explicit file paths rather than staging 
 **Claude (summary):**
 
 Claude said it would check the open plans first, so the answer rested on what was actually pending.
+
+------------------------------------------------------------------------
+
+## 2026-12-17 14:20
+
+**Yoann:**
+
+> yes, rerun those three sessions and fix bigmem
+
+**Claude (summary):**
+
+Claude cleared the stale outputs from the failed 12-16 run and fixed an off-by-one area bug.
+Claude verified the bug loses 1,500 live words, and that keeping 6,000 numbers overwrites them.
+With the fix, the "before: lost" check now catches the bug, and the data survives.
+Claude flagged that both file halves share one frame and one small heap, which is the remaining gap.
+Claude proposed giving that shared-frame case its own check file, separate from the existing test.
+
+------------------------------------------------------------------------
+
+## 2026-12-17 12:45
+
+**Yoann:**
+
+> what's next?
+
+**Claude (summary):**
+
+Claude recommended doing stages 1 and 2 of docs/plans/plan_web_games.md first, since both are small.
+Claude proposed a decimal frame counter and a doom profiling script to measure where frame time goes.
+Claude suggested skipping sound mixing when the board has no audio, since the mixer cost about a quarter of doom's frame.
+Claude laid out later stages by game, with the translator as the largest change, and noted stage 9 is independent.
+Claude asked whether to start stage 1 now.
+
+------------------------------------------------------------------------
+
+## 2026-12-17 15:13
+
+**Yoann:**
+
+> yes. What's next?
+
+------------------------------------------------------------------------
+
+## 2026-12-17 15:13
+
+**Yoann:**
+
+> can I close this session?
+
+**Claude (summary):**
+
+Claude said the session could not close yet, because the bigmem fix was still uncommitted.
+Claude said the final make test run usually takes three to six minutes on this Mac.
+Claude started make test in the background and planned to commit once it passed.
+Claude warned that closing now would likely kill the test and leave the commit undone.
+Claude listed the uncommitted files and follow-ups, including adding bigmem to make test.
+
+------------------------------------------------------------------------
+
+## 2026-12-17 15:13
+
+**Yoann:**
+
+> can I close this session?
+
+**Claude (summary):**
+
+Claude said the session can be closed because ix commit 666c26a5e and assets commit 45c7483 are pushed.
+Claude noted the page serves the 34 MB card and no background jobs are still running.
+Claude pointed to stages 1 to 9 in docs/plans/plan_web_games.md as the written next steps.
+Claude said the scratchpad files are only temporary and need no cleanup.
+Claude then said it would save one non-obvious lesson from a confusing failed run earlier today.

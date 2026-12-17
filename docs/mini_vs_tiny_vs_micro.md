@@ -56,6 +56,38 @@ something that a larger one lacks, and
 | **sound** | None: the machine has no sound device. | [KAudio](../tiny/TinyKernel/KAudio.ml): a program sends a recipe of five numbers (wave, pitch, slide, length, volume), and the kernel makes and mixes the samples. 8,000 samples a second, 8 bits. | [lib_audio](../lib_audio/), 8,600 lines: a synthesizer with filters, envelopes and effects. The kernel takes samples only: 44,100 a second, 16 bits, two channels. |
 | ↳ files played | None. | WAV, decoded as it plays. | MOD, MIDI, MP3, ABC and WAV, and films. |
 
+## Doing several things at once
+
+Each size answers this question differently, and each answer follows
+from what the size keeps.
+
+| | micro | tiny | mini |
+|---|---|---|---|
+| between programs | Nothing: there is one program. | Processes, preempted by the timer, and pipes. | The same, with Plan 9's `rfork`, notes and `/proc`. |
+| inside a program | Threads that take turns by yielding ([Thread](../micro/kernel/Thread.ml), 150 lines). A device's wait yields to the others. | Nothing: one loop, which waits for all its sources at once with the kernel's call `ready`. | Threads that take turns, and channels ([lib_core/concurrency](../lib_core/concurrency/)), as Plan 9's libthread inside one process. |
+| waiting for several sources | Each thread polls its own device and yields. | `ready`: the mouse, the keys and any pipes, in one call. | One process per source, each blocked in its read and writing to a pipe; the threads receive on channels. Plan 9 has no `select`. |
+| the window system | Viewers inside the one program, drawn by its loop. | [tiny-windows](../tiny/TinyWindows.mli): one loop over `ready`. | [mini-rio](../windows/rio/): a thread for each window, as rio has. |
+
+**u-IX needs threads because it has no processes.** Everything runs in
+one address space, so a thread is the only way to fetch a web page
+while the viewers stay live. Its threads are what its processes would
+have been, and they cost 150 lines.
+
+**t-IX has no threads, by choice.** It keeps Plan 9's idea that
+programs are what run at the same time, and connects them with pipes.
+Inside a program it drops rio's threads and channels for one loop over
+`ready`, a small `select` that its kernel provides. Threads in t-IX
+would be a second way to do what processes already do, and no t-IX
+program needs them: the window system, the browser and the network
+tools are each one such loop. So t-IX would add them only if a program
+showed the need (`tiny/docs/plans/plan_tiny_udp_dns.md`, "Later:
+threads in t-IX").
+
+**m-IX has both, because Plan 9 has both.** Its programs keep their
+originals' structure, so mini-rio is written as rio is: a thread per
+window, talking on channels, with processes waiting in the system for
+it.
+
 ## The languages and the toolchain
 
 | program | micro | tiny adds | mini adds |
@@ -147,6 +179,10 @@ sometimes ahead of a larger one:
 - **u-IX speaks TCP and t-IX does not.** t-IX only talks to its own
   server, so Plan 9's simpler IL is enough for it. u-IX connects to
   today's web servers itself.
+- **u-IX has threads inside a program, and t-IX does not.** t-IX does
+  without them: it has processes, and one loop over `ready` in each
+  program. u-IX has neither, so it needs threads
+  ([above](#doing-several-things-at-once)).
 - **In u-IX, every text is live.** A phrase in a file, in the help or in
   the log can be run where it is, and its result keeps its type. In the
   two others, a command's output is only characters.

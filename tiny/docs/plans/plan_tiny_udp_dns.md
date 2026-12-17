@@ -85,3 +85,13 @@ one address space (Plan 9's rfork), which touches the scheduler and
 the memory. Proposed: decided once u-IX's threads and channels are
 done (plan_micro_ix.md), with them as the measure of the first way's
 cost.
+
+Decided (2026-12-17): not in t-IX, unless a program shows the need.
+u-IX's threads (150 lines, without channels) are what its missing
+processes would have been. t-IX has processes, and inside a program
+one loop over `ready` (TinyWindows.mli, TinyLibSystem.mli), where rio
+has a thread per window; its window system, browser and network tools
+are each such a loop, so threads would be a second way to do the same
+thing. The author asked whether threads are "in the tiny spirit"; the
+comparison of the three sizes is in `docs/mini_vs_tiny_vs_micro.md`,
+"Doing several things at once".

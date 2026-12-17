@@ -85995,3 +85995,51 @@ Claude said the new logo is live at aryx.github.io/IX, and it was waiting on a `
 **Claude (summary):**
 
 Claude's final answer asked whether to commit and push the scrolling fix, then rebuild and publish u-IX's page. Claude had shown that all checks now pass, and that going live meant committing, rebuilding the assets, and bumping `?v=7` to `?v=8`. Claude also warned that the new disk would replace visitors' saved notes in their browser copy.
+
+------------------------------------------------------------------------
+
+## 2026-12-17 22:10
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude set `?v=8` and built u-IX's page into the assets repository, then committed and pushed. Claude committed the main repository first so the assets commit could reference it. Both repositories were pushed after the assets build completed. Claude said it would check the live page with the swipe timing once both sites deployed.
+
+------------------------------------------------------------------------
+
+## 2026-12-17 22:19
+
+**Yoann:**
+
+> I tried m-ix.html and then running netscape and trying to follow the links from about:home such as ocaml wikipedia page and HN but it does not work; netscape says it can't resolve news.ycombinator.com; I'm surprised make test also didn't catch such regression in one of its jobs
+
+**Claude (summary):**
+
+Claude said it would look into how m-IX's page gives Netscape its network access, and what the tests check.
+Yoann's follow-up asks whether the same trick used for t-IX and u-IX could work in a webpage.
+
+------------------------------------------------------------------------
+
+## 2026-12-17 22:22
+
+**Yoann:**
+
+> cant I use the same trick than for t-ix and u-ix in a webpage, with some intermediate thing to help ?
+
+**Claude (summary):**
+
+Claude recommended the page itself act as the Pi's gateway, with no server needed, for m-IX.
+Claude proposed adding a proxy mode to netscape so https requests go to a proxy address, as u-IX does.
+Claude described a relay for sites like HN, which only Yoann can host, and deferred it.
+Yoann asked to start on pieces 1 and 2 so Wikipedia works for netscape under m-ix.html.
+
+------------------------------------------------------------------------
+
+## 2026-12-17 22:25
+
+**Yoann:**
+
+> yes let's try to get at least wikipedia working for netscape under m-ix.html

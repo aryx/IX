@@ -85757,3 +85757,33 @@ Claude then asked whether to make the three cuts and republish the card.
 **Yoann:**
 
 > yes
+
+------------------------------------------------------------------------
+
+## 2026-12-17 11:46
+
+**Yoann:**
+
+> it would be great to create a docs/mini_vs_tiny_vs_micro.md document with maybe a giant table where each row is a program and the columns the mini, tiny, micro and we relate the same program and how each one add things compare to the previous one. Maybe some programs can also have subrows, like for graphics I can see for example a row for fonts where micro has only 1 fixed 8x16 font, then tiny explain what it adds (multiple fonts, multiple size?) and then mini finally that add many fonts (truetype? etc.). Same for the compiler where one subrow can be important opti like inlining, to what extent, etc.
+
+**Claude (summary):**
+
+Claude read the `.mli` headers to see what each mini, tiny, and micro program keeps or drops from its twin.
+Claude found a conflict: the tiny README says "base and bound" for memory, but the tiny-kernel header mentions pages.
+Claude planned to settle that memory-model conflict in the code, along with three smaller facts, before writing the table.
+Claude then said it had enough to write docs/mini_vs_tiny_vs_micro.md, but the answer ends before any file or commit is confirmed.
+
+------------------------------------------------------------------------
+
+## 2026-12-17 11:45
+
+**Yoann:**
+
+> resume
+
+**Claude (summary):**
+
+Claude's answer was that the earlier failure was the display sleeping, and the new card passed after 11 seconds with 109 programs in /bin.
+Claude updated the page, plan, and comment for the new size, then ran `make test` and confirmed the everyday card still had both kernels.
+Claude reran the test three times, all passing, and concluded the first failure was a flake.
+Claude committed the change and published it.

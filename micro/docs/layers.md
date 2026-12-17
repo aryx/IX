@@ -27,7 +27,7 @@ part's `.ml` files alone, and the row says so. t-IX in all:
 | a machine like a real one | 3,302 | a stack machine made for u-ML |
 | a program for each use of text | 1,487 and more | one document model |
 | the network | about 550 | IP, TCP, UDP and DNS in u-ML (`net/`), a device of packets |
-| a browser, a database | 3,171 | nothing |
+| a browser, a database | 3,171 | a page read as a document (`apps/Web`, `net/Html`); no database |
 
 These rows overlap a little, and some of what t-IX spends here u-IX
 spends differently (u-IX's collector is still a collector). So they
@@ -57,7 +57,9 @@ so given; few are ported.
 | vcs | snapshots of the disk's files, the unchanged kept once | `apps/Vcs`; hashes, branches, merges, diffs of lines |
 | paint | nothing yet | |
 | play, orrery | nothing: no sound device; no float | |
-| db, www, get, put, httpd, ping | nothing | a browser; the network |
+| www | pages read as documents | `apps/Web`; a browser |
+| get, ping | functions applied at the toplevel | `apps/Utils`; the network |
+| db, put, httpd | nothing | a database; the network |
 | bigmem, mltests, square, temp | t-IX's tests: `tests/` | |
 
 ## Processes, system calls, memory protection
@@ -105,9 +107,9 @@ instruction each.
 Hashtbl, compare) and `runtime/ml/mlsys.c` (354). ix's
 `docs/plans/plan_dsl.md` explains why they are in C: speed.
 
-**u-IX instead:** a mark-and-sweep collector of about 250 lines in
-u-ML. `compare` and hashing are in u-ML too; there is no Marshal.
-Slower, which u-IX accepts.
+**u-IX instead:** a copying collector, Cheney's as t-IX's, of about 190
+lines in u-ML (`kernel/Heap.ml`). `compare` and hashing are in u-ML
+too; there is no Marshal. Slower, which u-IX accepts.
 
 ## Separate compilation and linking
 
@@ -206,7 +208,16 @@ peer's).
 
 **t-IX:** TinyBrowser/ (2,332), TinyDatabase (839).
 
-**u-IX:** neither.
+**What it buys:** a page drawn as it arrives, with its pictures and its
+tables in columns; and data kept in tables, with indexes and queries.
+
+**u-IX instead:** a page is turned into the document model's Markdown
+(`net/Html`, 221 lines) and shown in a viewer as any text
+(`apps/Web`, 124). A link is a phrase to click, so following one needs
+nothing of the viewers.
+
+**What it costs u-IX:** no pictures, no columns, no address bar, and
+nothing shown before the whole page is read. There is no database.
 
 ## What u-IX keeps, made different
 

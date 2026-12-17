@@ -29,6 +29,10 @@ How the projects relate (the mini and tiny programs and the micro
 system, the real and our own machines, the kernels, the code that is
 not OCaml): [projects.md](projects.md).
 
+What each size adds to the one below it, program by program (the
+fonts, the compilers' optimizations, the shell...):
+[mini_vs_tiny_vs_micro.md](mini_vs_tiny_vs_micro.md).
+
 The manuals (`manuals/`): [m-ix.md](manuals/m-ix.md), the switches of
 m-ix's programs; [t-ix.md](../tiny/docs/manuals/t-ix.md), in
 `tiny/docs/`, the tiny machine and what runs on it; [mini-qemu.md](manuals/mini-qemu.md); and

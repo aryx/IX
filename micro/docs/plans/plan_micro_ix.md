@@ -1197,6 +1197,11 @@ same. What is left on top of the profile is string equality itself
 machine to compare bytes, as `Blit` copies them, would be the next
 step.
 
+That instruction (2026-12-17): `CMP k`, memcmp on the machine's bytes;
+`Stdlib.compare_bytes` compares the common bytes by it, then the
+lengths. The boot went from 441 M instructions to 392 M (-11%), the
+session from 145 M to 143 M.
+
 **Next:** nothing is decided.
 
 **How to test** (from the repo's top):

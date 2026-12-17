@@ -85787,3 +85787,31 @@ Claude's answer was that the earlier failure was the display sleeping, and the n
 Claude updated the page, plan, and comment for the new size, then ran `make test` and confirmed the everyday card still had both kernels.
 Claude reran the test three times, all passing, and concluded the first failure was a flake.
 Claude committed the change and published it.
+
+------------------------------------------------------------------------
+
+## 2026-12-17 12:44
+
+**Yoann:**
+
+> yes fix those two files, then commit
+
+**Claude (summary):**
+
+Claude found that micro/apps/Utils.ml also defines get and ping, which layers.md and the table had missed.
+Claude corrected all three files so they list get and ping, checking before editing.
+Claude ran the tests afterwards, and 191 jobs passed with 0 failures and 5 skipped.
+Claude planned to rewrap one overlong line in layers.md and review the exact contents before committing.
+Claude intended to commit by naming the explicit file paths rather than staging everything.
+
+------------------------------------------------------------------------
+
+## 2026-12-17 14:18
+
+**Yoann:**
+
+> excellent. What's next?
+
+**Claude (summary):**
+
+Claude said it would check the open plans first, so the answer rested on what was actually pending.

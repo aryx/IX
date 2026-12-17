@@ -149,6 +149,7 @@ RISC5's immediate: `ADD 2` is `CONST 2; ADD`.
 | LOADB | k | pops an address b and a word i, pushes the byte at b + i + k, as a word (unchecked) |
 | STOREB | k | pops b, i and a word, stores its low byte at b + i + k |
 | FILL | k | pops b, i, n and a word: the n bytes from b + i + k become its low byte (unchecked; `Bytes.fill`) |
+| CMP | k | pops a, b and n: compares the n bytes from a + k and from b + k, as memcmp; pushes the word -1, 0 or 1 (unchecked; `Stdlib.compare_bytes`, its strings by their common bytes then their lengths) |
 | ADD SUB MUL DIV MOD | b | pops words a, b, pushes a op b (DIV and MOD truncate, as OCaml's) |
 | NEG | | pops a, pushes -a |
 | AND OR XOR | b | bitwise, on words |

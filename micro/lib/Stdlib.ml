@@ -86,6 +86,7 @@ external set_byte_ : string -> int -> int -> unit = "setbyte"
 external addr_ : 'a -> int = "addr"
 external blit_ : int -> int -> int -> unit = "blit"
 external fill_bytes_ : string -> int -> int -> int -> unit = "fill"
+external cmp_ : string -> string -> int -> int = "cmp"
 external io_ : int -> int -> int -> int -> int = "io"
 external magic_ : 'a -> 'b = "identity"
 
@@ -118,13 +119,21 @@ let invalid_arg (s : string) : 'a = raise (Invalid_argument s)
 (* Comparisons *)
 (*****************************************************************************)
 
-let rec compare_bytes (a : string) (b : string) (i : int) : int =
+(* opti: the common bytes compared by one instruction, CMP; the byte
+ * at a time was 15% of the boot's instructions.
+ * old: let rec compare_bytes a b i = (* from 0 *)
+ *        let la = field_ a 0 and lb = field_ b 0 in
+ *        if i == la then (if i == lb then 0 else -1) else if i == lb then 1
+ *        else if lt_ (byte_ a i) (byte_ b i) then -1
+ *        else if lt_ (byte_ b i) (byte_ a i) then 1
+ *        else compare_bytes a b (i + 1) *)
+let compare_bytes (a : string) (b : string) : int =
   let la = field_ a 0 and lb = field_ b 0 in
-  if i == la then (if i == lb then 0 else -1)
-  else if i == lb then 1
-  else if lt_ (byte_ a i) (byte_ b i) then -1
-  else if lt_ (byte_ b i) (byte_ a i) then 1
-  else compare_bytes a b (i + 1)
+  let c = cmp_ a b (if lt_ la lb then la else lb) in
+  if not (c == 0) then c
+  else if la == lb then 0
+  else if lt_ la lb then -1
+  else 1
 
 (* OCaml's order: the ints first, by value; then the blocks, by tag,
  * then by size, then field by field; strings by their bytes. *)
@@ -133,7 +142,7 @@ let rec compare (a : 'a) (b : 'a) : int =
   else if is_int_ a then (if is_int_ b then (if lt_ a b then -1 else 1) else -1)
   else if is_int_ b then 1
   else if tag_ a == 252 && tag_ b == 252 then
-    compare_bytes (magic_ a) (magic_ b) 0
+    compare_bytes (magic_ a) (magic_ b)
   else if tag_ a == 247 then invalid_arg "compare: functional value"
   else if not (tag_ a == tag_ b) then (if lt_ (tag_ a) (tag_ b) then -1 else 1)
   else if not (size_ a == size_ b) then

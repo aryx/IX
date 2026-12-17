@@ -408,6 +408,7 @@ let prims : (string * (word list * (Opcode.t * int) list * word)) list =
     ("getbyte", ([ Value; N ], [ (Opcode.Loadb, 4) ], N));
     ("setbyte", ([ Value; N; N ], [ (Opcode.Storeb, 4) ], Nothing));
     ("fill", ([ Value; N; N; N ], [ (Opcode.Fill, 4) ], Nothing));
+    ("cmp", ([ Value; Value; N ], [ (Opcode.Cmp, 4) ], N));
     (* Mem's, on addresses; pokeb's byte is at an index from 0, which
      * push_prim() pushes first *)
     ("peek", ([ N ], [ (Opcode.Load, 0) ], N));

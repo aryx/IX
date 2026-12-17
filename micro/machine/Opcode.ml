@@ -16,7 +16,7 @@ type t =
   | Add | Sub | Mul | Div | Mod | Neg | And | Or | Xor | Lsl | Lsr | Asr
   | Eq | Ne | Lt | Le | Gt | Ge
   | Jump | Jumpz | Jumpnz | Jumpi | Call | Ret
-  | Io | Sp | Setsp | Fp | Setfp | Blit | Fill | Ext | Enter | Leave
+  | Io | Sp | Setsp | Fp | Setfp | Blit | Fill | Ext | Enter | Leave | Cmp
 
 (* In the order of the type: an opcode's number is its rank here. *)
 let all : (t * string) list =
@@ -33,7 +33,7 @@ let all : (t * string) list =
     (Jumpnz, "JUMPNZ"); (Jumpi, "JUMPI"); (Call, "CALL"); (Ret, "RET");
     (Io, "IO"); (Sp, "SP"); (Setsp, "SETSP"); (Fp, "FP"); (Setfp, "SETFP");
     (Blit, "BLIT"); (Fill, "FILL"); (Ext, "EXT");
-    (Enter, "ENTER"); (Leave, "LEAVE") ]
+    (Enter, "ENTER"); (Leave, "LEAVE"); (Cmp, "CMP") ]
 
 (* opti: a table, made once: the compiler asks once an instruction, and
  * a walk down all compared 9% of the boot's instructions.

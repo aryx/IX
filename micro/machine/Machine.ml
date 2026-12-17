@@ -210,6 +210,17 @@ let binary (m : t) (op : Opcode.t) (x : int) : unit =
      | Opcode.Gt -> of_bool (a > b)
      | _ -> of_bool (a >= b))
 
+(* CMP's: the n bytes at a and at b, as memcmp, the word -1, 0 or 1;
+ * unchecked, as FILL. *)
+let rec compare_bytes (m : t) (a : int) (b : int) (n : int) : int =
+  if n = 0 then 0
+  else
+    let ca = Char.code (Bytes.get m.mem a) in
+    let cb = Char.code (Bytes.get m.mem b) in
+    if ca < cb then -1
+    else if ca > cb then 1
+    else compare_bytes m (a + 1) (b + 1) (n - 1)
+
 let ext : int = Opcode.code Opcode.Ext
 
 (* The opcode of the instruction at pc, after its EXT if it has one. *)
@@ -276,6 +287,11 @@ let step (m : t) : unit =
       for k = s + i + x to s + i + x + n - 1 do
         Bytes.set m.mem k (Char.chr (c land 0xff))
       done (* tiny-ml's Bytes has no fill *)
+  | Opcode.Cmp ->
+      let n = pop m in
+      let b = pop m in
+      let a = pop m in
+      push m (compare_bytes m (a + x) (b + x) n)
   | Opcode.Ext -> fail m "an EXT after an EXT"
   | Opcode.Storeb ->
       let c = pop m in

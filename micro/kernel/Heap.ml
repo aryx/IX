@@ -75,11 +75,12 @@ let no_scan : int = 251
 let copied : int = 0x300
 
 (* The range the machine gave, from the image's end up: the heap's two
- * halves, then the code area (a sixteenth: the library and the corpus
- * take a few hundred KB). Ints, not refs: computed once. *)
+ * halves, then the code area (an eighth: the whole interface
+ * takes some 350 KB, more than a sixteenth of 7 MiB, the most t-IX's
+ * micro-machine has). Ints, not refs: computed once. *)
 let lo : int = Mem.peek 0
 let code_hi : int = Mem.limit ()
-let code_lo : int = code_hi - ((((code_hi - lo) lsr 4) lsr 2) lsl 2)
+let code_lo : int = code_hi - ((((code_hi - lo) lsr 3) lsr 2) lsl 2)
 let half : int = (((code_lo - lo) lsr 1) lsr 2) lsl 2
 
 (* The collector's variables are words at the code area's start, read

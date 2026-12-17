@@ -1137,7 +1137,7 @@ u-IX would be at about 7,550, a little past the 7,500.
   is more general; it changes what the Log shows when a command
   fails, which then comes from another thread.
 
-## Resuming the work (2026-12-09)
+## Resuming the work (2026-12-09, updated 2026-12-17)
 
 Where a session stopped, for the next one, on any machine.
 
@@ -1202,7 +1202,22 @@ That instruction (2026-12-17): `CMP k`, memcmp on the machine's bytes;
 lengths. The boot went from 441 M instructions to 392 M (-11%), the
 session from 145 M to 143 M.
 
-**Next:** nothing is decided.
+**Where things stand** (2026-12-17). u-IX is at 7,806 lines (`make
+loc`) of its 7,800, raised from 7,000 on 2026-12-16 (its budget,
+above): the network (`net/`: IP, TCP, UDP, DNS, a web reader), threads
+(`kernel/Thread.ml`; the web reader fetches in one), then a pass that
+factored the interface, the applications, the network's headers, the
+kernel and the compiler's parser, some 150 lines less, and micro-ml's
+command line moved to `compiler/unix/`, a host's front end like
+micro-machine's. The code area is an eighth of the memory (`Heap`),
+no longer a sixteenth: the whole interface's code, some 350 KB, did
+not fit in 7 MiB, the most micro-machine has on t-IX, which broke
+`tests/tiny_long.sh` (u-IX booted natively, resumed on t-IX).
+
+**Next:** nothing is decided. Candidates: the boot's profile again,
+now that string equality is one instruction; the 6 lines over the
+budget; threads in t-IX, which would be planned in t-IX's own plans
+(`tiny/docs/plans/`), not here.
 
 **How to test** (from the repo's top):
 - `micro/tests/screen.sh [hello system apps doc]`: scenarios in
@@ -1221,11 +1236,14 @@ session from 145 M to 143 M.
   `tests/boot/Shell.ml`, outputs in `Shell.out`),
   `micro/tests/analyze.sh` (the Datalog rules), `micro/tests/self.sh`
   (the fixpoint, 14 s, in make test), `micro/lib/ocaml_check.sh` (every directory
-  under OCaml). `make test` before each commit.
+  under OCaml), `micro/tests/tiny.sh` (u-IX's programs on t-IX, in make
+  test) and `micro/tests/tiny_long.sh` (its boot, micro-ml and its window
+  on t-IX, some 3 minutes, in make test-long). `make test` before each
+  commit.
 - A private build while another session holds dune's lock:
   `dune build --build-dir <dir> micro`, then `ML=<dir>/default/micro/
   compiler/unix/MicroML.exe MM=<dir>/default/micro/machine/
-  MicroMachine.exe micro/tests/screen.sh`.
+  unix/MicroMachine.exe micro/tests/screen.sh`.
 
 **What u-ML refused this time**, which OCaml accepts: `let a = ...
 and b = ...` (two lets instead), `s ^ if ...` (parentheses around the

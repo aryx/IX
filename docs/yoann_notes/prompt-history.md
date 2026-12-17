@@ -85887,3 +85887,57 @@ Claude noted the page serves the 34 MB card and no background jobs are still run
 Claude pointed to stages 1 to 9 in docs/plans/plan_web_games.md as the written next steps.
 Claude said the scratchpad files are only temporary and need no cleanup.
 Claude then said it would save one non-obvious lesson from a confusing failed run earlier today.
+
+------------------------------------------------------------------------
+
+## 2026-12-17 15:15
+
+**Yoann:**
+
+> make test should take less than 2 min in theory; not sure why it recently went passed its budget of 2min
+
+**Claude (summary):**
+
+Claude found the 2-minute budget was set on a 64-core machine, while this Mac has 12 cores.
+Claude traced the slowdown to lite.sh running only six jobs at once since commit 385a877d6.
+Claude found that overlapping runs, including another checkout at /Users/pad/ix, caused false timeouts.
+Claude recommended trying JOBS=9 or 12 on a quiet Mac, serializing runs, and shortening the longest jobs.
+Claude's make test passed with 191 jobs and no failures, and it committed the bigmem fix.
+
+------------------------------------------------------------------------
+
+## 2026-12-17 15:22
+
+**Yoann:**
+
+> why make test is now well above 2min? It was its original budget
+
+**Claude (summary):**
+
+Claude said the machine is nearly idle, so it would time a full `make test` run.
+Claude planned a second timing run with the u-IX group excluded to isolate its cost.
+Claude's answer was only a one-line statement of intent, with no measurements or diagnosis yet.
+
+------------------------------------------------------------------------
+
+## 2026-12-17 16:31
+
+**Yoann:**
+
+> looks like test-all is failing in CI
+
+------------------------------------------------------------------------
+
+## 2026-12-17 16:32
+
+**Yoann:**
+
+> also in make test, in the visual display I would put shared, then u-ix, then t-ix, then m-ix, so it goes with the size order
+
+**Claude (summary):**
+
+Claude confirmed the CI failure cause: `head -m 6` dies with Heap.Code_full, which the pending edit fixes.
+Claude found the display loop at line 827 of the make test script, where the order is set.
+Claude noted the script is read whole before it runs, so editing it is safe.
+Claude saw another session's make test and tiny_long.sh still running, which had caused false timeouts before.
+Claude decided to queue its own make test run to start after those runs finish.

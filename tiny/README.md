@@ -11,6 +11,13 @@ on tiny-kernel, where it is in `/bin` under a short name (`build`,
 `rc`...), and on the host as `tiny-build`, `tiny-shell`... for its
 tests.
 
+t-IX is in turn the source of a smaller system, u-IX
+([`../micro/`](../micro/)): the whole system again, about five times
+smaller, in one language (u-ML, a subset of OCaml), in one address
+space, with the toplevel as the shell. t-IX builds u-IX's compiler and
+machine for itself (`micro-ml.texe` and `micro-machine.texe`, with
+tiny-build and tiny-ml), so u-IX runs on tiny-machine too.
+
 ## Reading a program
 
 A program is a file `TinyXxx.ml`, and its `.mli` is where to start

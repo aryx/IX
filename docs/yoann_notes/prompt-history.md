@@ -85718,3 +85718,42 @@ Claude reported that the new card holds 163 MB of files, with /lib/ml the larges
 Claude explained that the October card's format is unreadable by today's xv6fs reader, so it dated additions from the Makefile history instead.
 Claude was counting programs on the October card against today's card to see what was added since.
 Claude then planned to total the differences and report back to Yoann.
+
+------------------------------------------------------------------------
+
+## 2026-12-17 09:16
+
+**Yoann:**
+
+> let's keep examples and so on, even if 50 MIPS. For quake though yes let's not put it in the card for now. Let's add indeed a card-web target and publish
+
+**Claude (summary):**
+
+Claude shrank the web card to 42 MB compressed and confirmed quake was removed from it.
+Claude tested the page in headless Chrome and confirmed the web card provides 110 programs in /bin, with rio running.
+Claude ran `make test` (191 jobs, 0 failures), removed a stray empty `build/` directory, and committed the assets.
+Claude pushed both repos and began checking that GitHub Pages serves the new card.
+
+------------------------------------------------------------------------
+
+## 2026-12-17 09:30
+
+**Yoann:**
+
+> What would be the effect of removing a few games that definitely could not run on the web, like virtua racing maybe; is there low hanging fruit? big programs that is fine to not put on the web card, or other data not worth adding on the web card
+
+**Claude (summary):**
+
+Claude recommended cutting three items from the web card: the two FAT kernels, kernel.pdf, and virtua, saving about 8 MB.
+Claude explained that most of the 42 MB is repeated library code across programs, not big programs or data.
+Claude measured that compressors with a long look-back shrink the card to 15–18 MB, versus 42 MB with gzip.
+Claude proposed writing an LZMA decoder in OCaml for the page, plus adding that option as a stage in plan_web_games.md.
+Claude then asked whether to make the three cuts and republish the card.
+
+------------------------------------------------------------------------
+
+## 2026-12-17 09:36
+
+**Yoann:**
+
+> yes

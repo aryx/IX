@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 1010" width="1280" height="1010" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1588 1010" width="1588" height="1010" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#57606a"/></marker></defs>
-<rect width="1280" height="1010" fill="#ffffff"/>
+<rect width="1588" height="1010" fill="#ffffff"/>
 <text x="30" y="40" font-size="24" font-weight="600" fill="#1f2328" text-anchor="start" xml:space="preserve">What a program of ix stands on</text>
-<text x="30" y="64" font-size="13" font-weight="normal" fill="#57606a" text-anchor="start" xml:space="preserve">The runtime and the libraries, in four cases. A box needs the one under it (the arrow); the same name in two columns is the same file.</text>
+<text x="30" y="64" font-size="13" font-weight="normal" fill="#57606a" text-anchor="start" xml:space="preserve">The runtime and the libraries, in five cases. A box needs the one under it (the arrow); the same name in two columns is the same file.</text>
 <rect x="30" y="86" width="296" height="50" rx="8" fill="#ddf4ff" stroke="#218bff" stroke-width="1.5"/>
 <text x="44" y="108" font-size="16" font-weight="600" fill="#1f2328" text-anchor="start" xml:space="preserve">A program of m-ix</text>
 <text x="44" y="126" font-size="12" font-weight="normal" fill="#57606a" text-anchor="start" xml:space="preserve">mini-rc, mini-git, mini-ml itself...  (mini-mk)</text>
@@ -155,5 +155,33 @@
 <line x1="1102" y1="368" x2="1102" y2="386" stroke="#57606a" stroke-width="2" marker-end="url(#a)"/>
 <line x1="1102" y1="528" x2="1102" y2="674" stroke="#57606a" stroke-width="2" marker-end="url(#a)"/>
 <line x1="1102" y1="860" x2="1102" y2="878" stroke="#57606a" stroke-width="2" marker-end="url(#a)"/>
-<text x="30" y="986" font-size="12" font-weight="normal" fill="#57606a" text-anchor="start" xml:space="preserve">Blue: m-ix&#x27;s own. Grey: outside ix, or under it. Orange: t-ix. lib_core/libc/ is there for mini-ml&#x27;s runtime: nothing else of ix is written in C over it (mini-9pi&#x27;s pixels in C, an option, apart).</text>
+<text x="30" y="986" font-size="12" font-weight="normal" fill="#57606a" text-anchor="start" xml:space="preserve">Blue: m-ix&#x27;s own. Grey: outside ix, or under it. Orange: t-ix. Purple: u-ix. lib_core/libc/ is there for mini-ml&#x27;s runtime: nothing else of ix is written in C over it (mini-9pi&#x27;s pixels in C, an option, apart).</text>
+<rect x="1262" y="86" width="296" height="50" rx="8" fill="#fbefff" stroke="#8250df" stroke-width="1.5"/>
+<text x="1276" y="108" font-size="16" font-weight="600" fill="#1f2328" text-anchor="start" xml:space="preserve">A program of u-ix</text>
+<text x="1276" y="126" font-size="12" font-weight="normal" fill="#57606a" text-anchor="start" xml:space="preserve">by micro-ml, for micro-machine</text>
+<rect x="1262" y="150" width="296" height="76" rx="8" fill="#ffffff" stroke="#8250df" stroke-width="1.5"/>
+<text x="1276" y="173" font-size="14" font-weight="600" fill="#1f2328" text-anchor="start" xml:space="preserve">The program</text>
+<text x="1276" y="194" font-size="12" font-weight="normal" fill="#1f2328" text-anchor="start" xml:space="preserve">u-ML, a subset of OCaml, compiled by</text>
+<text x="1276" y="211" font-size="12" font-weight="normal" fill="#1f2328" text-anchor="start" xml:space="preserve">micro-ml and linked by name when loaded</text>
+<line x1="1410" y1="226" x2="1410" y2="244" stroke="#57606a" stroke-width="2" marker-end="url(#a)"/>
+<rect x="1262" y="246" width="296" height="122" rx="8" fill="#fbefff" stroke="#8250df" stroke-width="1.5"/>
+<text x="1276" y="269" font-size="14" font-weight="600" fill="#1f2328" text-anchor="start" xml:space="preserve">The standard library</text>
+<text x="1276" y="290" font-size="12" font-weight="normal" fill="#1f2328" text-anchor="start" xml:space="preserve">micro/lib/: OCaml&#x27;s names (List, String,</text>
+<text x="1276" y="307" font-size="12" font-weight="normal" fill="#1f2328" text-anchor="start" xml:space="preserve">Hashtbl...), in u-ML too</text>
+<line x1="1410" y1="368" x2="1410" y2="386" stroke="#57606a" stroke-width="2" marker-end="url(#a)"/>
+<rect x="1262" y="388" width="296" height="140" rx="8" fill="#fbefff" stroke="#8250df" stroke-width="1.5"/>
+<text x="1276" y="411" font-size="14" font-weight="600" fill="#1f2328" text-anchor="start" xml:space="preserve">The kernel, its runtime</text>
+<text x="1276" y="432" font-size="12" font-weight="normal" fill="#1f2328" text-anchor="start" xml:space="preserve">micro/kernel/: Mem and the collector, the</text>
+<text x="1276" y="449" font-size="12" font-weight="normal" fill="#1f2328" text-anchor="start" xml:space="preserve">loader, the files, the threads, the</text>
+<text x="1276" y="466" font-size="12" font-weight="normal" fill="#1f2328" text-anchor="start" xml:space="preserve">toplevel: all in u-ML, in the same image</text>
+<text x="1276" y="483" font-size="12" font-weight="normal" fill="#1f2328" text-anchor="start" xml:space="preserve">as the program</text>
+<line x1="1410" y1="528" x2="1410" y2="878" stroke="#57606a" stroke-width="2" marker-end="url(#a)"/>
+<text x="1424" y="580" font-size="12" font-weight="normal" fill="#57606a" text-anchor="start" font-style="italic" xml:space="preserve">(no C and no assembly:</text>
+<text x="1424" y="597" font-size="12" font-weight="normal" fill="#57606a" text-anchor="start" font-style="italic" xml:space="preserve">under Mem are the</text>
+<text x="1424" y="614" font-size="12" font-weight="normal" fill="#57606a" text-anchor="start" font-style="italic" xml:space="preserve">machine&#x27;s words and</text>
+<text x="1424" y="631" font-size="12" font-weight="normal" fill="#57606a" text-anchor="start" font-style="italic" xml:space="preserve">its devices)</text>
+<rect x="1262" y="880" width="296" height="72" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.5"/>
+<text x="1276" y="903" font-size="14" font-weight="600" fill="#1f2328" text-anchor="start" xml:space="preserve">The machine</text>
+<text x="1276" y="924" font-size="12" font-weight="normal" fill="#1f2328" text-anchor="start" xml:space="preserve">micro-machine, a stack machine for u-ML:</text>
+<text x="1276" y="941" font-size="12" font-weight="normal" fill="#1f2328" text-anchor="start" xml:space="preserve">on Unix, in a browser, or on tiny-machine</text>
 </svg>

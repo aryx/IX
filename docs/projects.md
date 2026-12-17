@@ -12,7 +12,7 @@ Names in italics are planned.
 
 Three toolchains build ix, and each has its scope:
 
-![Who builds what in ix: OCaml and dune build everything; the m-ix toolchain rebuilds itself and t-ix's tools; the t-ix toolchain builds what runs on the tiny machine](pics/toolchains.svg)
+![Who builds what in ix: OCaml and dune build everything; the m-ix toolchain rebuilds itself and t-ix's tools; the t-ix toolchain builds what runs on the tiny machine, u-ix's tools among them; u-ix's micro-ml compiles itself and all of u-ix to an image of micro-machine](pics/toolchains.svg)
 
 - **OCaml and dune**, from outside ix, build every OCaml program of
   ix the first time, and are the only ones to build mini-qemu and
@@ -47,7 +47,7 @@ A program compiled by mini-ml is not alone in its executable: under it
 are the standard library, mini-ml's runtime and a C library, each
 needing the next:
 
-![What a program of ix stands on: the program, the standard library, mini-ml's runtime, the C library and the system, for a program of m-ix, a kernel built by ix, the same kernel by the reference build, and a program of t-ix](pics/layers.svg)
+![What a program of ix stands on: the program, the standard library, mini-ml's runtime, the C library and the system, for a program of m-ix, a kernel built by ix, the same kernel by the reference build, a program of t-ix, and a program of u-ix](pics/layers.svg)
 
 - **The standard library** (`lib_core/`'s OCaml: `core/`, `base/`,
   `collections/`, `printing/`, `parsing/`, `TinyLibSystem/`, `commons/`):

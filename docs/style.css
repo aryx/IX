@@ -151,8 +151,9 @@ body > p:last-child {
  * an italic u (for u-ix, micro) before IX, as in logo.svg and
  * favicon.svg. Bold in the title, plain in the text. Without this
  * stylesheet the <sup>m</sup><sub>t</sub><sub>u</sub> still read about
- * right. The three letters are 14/38 of IX and 13/38 apart, as in
- * logo.svg, the u on IX's baseline and the m at IX's top.
+ * right. The three letters are 14/38 of IX and 10/38 apart, as in
+ * logo.svg, the u on IX's baseline and the m's top at IX's: higher, a
+ * line of text with the logo would be taller than the others.
  */
 .ix {
   font-family: Georgia, "Times New Roman", serif;
@@ -170,7 +171,7 @@ body > p:last-child {
   font-size: 0.37em;
   font-style: italic;
   font-weight: bold;
-  line-height: 0.925;
+  line-height: 0.7;
   vertical-align: baseline;
 }
 /* claude: in the title only, and in logo.svg, a tiny italic ai at the

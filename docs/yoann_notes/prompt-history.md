@@ -85941,3 +85941,18 @@ Claude found the display loop at line 827 of the make test script, where the ord
 Claude noted the script is read whole before it runs, so editing it is safe.
 Claude saw another session's make test and tiny_long.sh still running, which had caused false timeouts before.
 Claude decided to queue its own make test run to start after those runs finish.
+
+------------------------------------------------------------------------
+
+## 2026-12-17 16:41
+
+**Yoann:**
+
+> for the website, would be better if in the logo the m t u are closer to each other because right now it then requires larger inter-line space
+
+**Claude (summary):**
+
+Claude explained the logo's letters sit 0.34em apart, so the m rises above the top of IX.
+Claude proposed tightening the spacing to 0.7, so the logo lines match other line spacing.
+Claude said the m's top would then meet the top of IX, and planned to render current and tighter spacing side by side.
+Claude intended to apply the change to the stylesheet and logo.svg, then check the real page.

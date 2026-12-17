@@ -5,8 +5,8 @@
     .mtu { font-size: 14px; font-style: italic; }
     .ai { font-size: 12px; font-style: italic; }
   </style>
-  <text class="mtu" x="11" y="12" text-anchor="middle">m</text>
-  <text class="mtu" x="11" y="25" text-anchor="middle">t</text>
+  <text class="mtu" x="11" y="18" text-anchor="middle">m</text>
+  <text class="mtu" x="11" y="28" text-anchor="middle">t</text>
   <text class="mtu" x="11" y="38" text-anchor="middle">u</text>
   <text x="22" y="38" font-size="38">IX</text>
   <text class="ai" x="72" y="38">ai</text>

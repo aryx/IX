@@ -31,8 +31,10 @@
  * it). The mouse's buttons are the machine's, 1 left, 2 middle, 4
  * right, as Plan 9's; a browser's are 1 left, 2 right, 4 middle. As in
  * tiny-machine-window on a Mac, an Option-click is the middle button,
- * which runs a phrase, and a Command-click the right one. A step of the
- * wheel is the button 8 (up) or 16 (down) pressed and let go.
+ * which runs a phrase, and a Command-click the right one. The wheel is
+ * the button 8 (up) or 16 (down) pressed and let go, its steps added up
+ * until the machine asks for an event: however far the swipe, u-IX
+ * draws once, and not a screen for each line.
  *
  * The network's other end is the page: the peer both hosts share
  * (../host/Peer.ml), given what a page can do, which is no socket.
@@ -147,12 +149,30 @@ let screen_draw (s : screen) : unit =
 
 let queue : Machine.event Queue.t = Queue.create ()
 
+(* The mouse as last given: its place, its buttons; and how far the
+ * wheel turned since, in lines, down or (negative) up *)
+let x = ref 0 and y = ref 0 and buttons = ref 0
+let wheel = ref 0.
+
+(* The wheel's whole lines made an event, and its release: 8 or 16,
+ * and 32 for each line after the first (u-IX's Input) *)
+let turn_wheel () : unit =
+  let lines = truncate !wheel in
+  if lines <> 0 then begin
+    wheel := !wheel -. float_of_int lines;
+    let button = if lines < 0 then 8 else 16 in
+    let more = 32 * (abs lines - 1) in
+    Queue.add (Machine.Mouse (!x, !y, !buttons lor button lor more)) queue;
+    Queue.add (Machine.Mouse (!x, !y, !buttons)) queue
+  end
+
 (* when the wait asked for ends, while the machine waits *)
 let deadline : float option ref = ref None
 
 (* The machine's wait, which a page cannot do: an event queued, the
  * time out when it is past, else a pause until a frame after. *)
 let wait (ms : int) : Machine.event =
+  if Queue.is_empty queue then turn_wheel ();
   if not (Queue.is_empty queue) then begin
     deadline := None;
     Queue.pop queue
@@ -198,8 +218,7 @@ let listen_input (canvas : U.any) (m : Machine.t) : unit =
       | None -> ());
   let int_of o name : int = truncate (Js.float_of_number (get o name)) in
   (* the place in the canvas's own pixels, which the page may show
-   * smaller; the buttons last given, for the wheel's *)
-  let x = ref 0 and y = ref 0 and buttons = ref 0 in
+   * smaller *)
   let moved e =
     let scaled v shown full = if shown > 0 then v * full / shown else v in
     x := scaled (int_of e "offsetX") (int_of canvas "clientWidth") m.width;
@@ -220,19 +239,12 @@ let listen_input (canvas : U.any) (m : Machine.t) : unit =
   in
   List.iter (fun name -> listen canvas name moved)
     [ "mousemove"; "mousedown"; "mouseup" ];
-  (* a trackpad gives many small moves: added up, a step each 40
-   * pixels, or each line when the browser counts in lines *)
-  let wheel = ref 0. in
+  (* a trackpad gives many small moves: a line each 16 pixels, a line's
+   * height, so that the text follows the fingers; or each line when the
+   * browser counts in lines *)
   listen canvas "wheel" (fun e ->
       let dy = Js.float_of_number (get e "deltaY") in
-      wheel := !wheel +. if int_of e "deltaMode" = 0 then dy /. 40. else dy;
-      let steps = truncate !wheel in
-      wheel := !wheel -. float_of_int steps;
-      let button = if steps < 0 then 8 else 16 in
-      for _i = 1 to min 8 (abs steps) do
-        Queue.add (Machine.Mouse (!x, !y, !buttons lor button)) queue;
-        Queue.add (Machine.Mouse (!x, !y, !buttons)) queue
-      done;
+      wheel := !wheel +. if int_of e "deltaMode" = 0 then dy /. 16. else dy;
       ignore (call e "preventDefault" [||]));
   listen canvas "mousedown" (fun _ -> ignore (call canvas "focus" [||]));
   listen canvas "contextmenu" (fun e -> ignore (call e "preventDefault" [||]))

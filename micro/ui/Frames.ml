@@ -20,6 +20,7 @@ type t = {
   mutable sel : int * int;  (* from, to; empty when from = to *)
   paper : int;
   mutable ocaml : bool;  (* highlighted as OCaml (Syntax) *)
+  mutable colored : string * string;  (* a text, and its Syntax.classes *)
   (* what the screen has of it *)
   mutable shown : line list;  (* []: not known, all is to draw *)
   mutable bar : Graphics.rect option;  (* the caret's *)
@@ -29,7 +30,8 @@ let margin : int = 4
 
 let create (text : Texts.t) (paper : int) : t =
   { text; rect = { left = 0; top = 0; right = 0; bottom = 0 }; org = 0;
-    caret = -1; sel = (0, 0); paper; ocaml = false; shown = []; bar = None }
+    caret = -1; sel = (0, 0); paper; ocaml = false; colored = ("", "");
+    shown = []; bar = None }
 
 (* The frame of the last selection, which commands act on wherever
  * they are clicked, as in Oberon. *)
@@ -233,6 +235,17 @@ let scroll_shown (b : Graphics.bitmap) (f : t) (now : line list) : unit =
                 l)
   | _ -> ()
 
+(* The classes of f's characters. opti: kept while the text is the same
+ * string, which each edit makes anew (Texts): they were 8 M of the 12 M
+ * instructions of a line scrolled in System.ml. *)
+let classes (f : t) : string =
+  let s = f.text.s in
+  if not f.ocaml then ""
+  else begin
+    if fst f.colored != s then f.colored <- (s, Syntax.classes s);
+    snd f.colored
+  end
+
 (* draw b font f: the frame's paper, its text, its selection inverted,
  * its caret a bar. opti: only the lines that are not on the screen
  * already are drawn, once those that only moved are moved; a key typed
@@ -240,8 +253,7 @@ let scroll_shown (b : Graphics.bitmap) (f : t) (now : line list) : unit =
  * An element draws what it wants, so its line is always drawn. *)
 let draw (b : Graphics.bitmap) (font : Font.t) (f : t) : unit =
   hide_caret b f;
-  let n = Texts.length f.text in
-  let classes = if f.ocaml then Syntax.classes (Texts.sub f.text 0 n) else "" in
+  let classes = classes f in
   let now = lines f classes in
   scroll_shown b f now;
   (match f.shown with

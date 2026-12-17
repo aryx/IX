@@ -85956,3 +85956,42 @@ Claude explained the logo's letters sit 0.34em apart, so the m rises above the t
 Claude proposed tightening the spacing to 0.7, so the logo lines match other line spacing.
 Claude said the m's top would then meet the top of IX, and planned to render current and tighter spacing side by side.
 Claude intended to apply the change to the stylesheet and logo.svg, then check the real page.
+
+------------------------------------------------------------------------
+
+## 2026-12-17 16:43
+
+**Yoann:**
+
+> let's commit and push so I can see the updated website
+
+**Claude (summary):**
+
+Claude started `make test`, which took about six minutes on the last run.
+Claude planned two commits if tests passed: one for the logo and one for the display order.
+Claude noted that the push would also include the other session's commit `ee6442837`, the `test-all` CI fix.
+Claude would push `main` only after `make test` passed, so you could check the updated website.
+
+------------------------------------------------------------------------
+
+## 2026-12-17 20:53
+
+**Yoann:**
+
+> what's next?
+
+**Claude (summary):**
+
+Claude said the new logo is live at aryx.github.io/IX, and it was waiting on a `test-all` CI run and a nightly `self` run. Claude recommended getting `make test` back toward 2 minutes, starting with timing `JOBS=6`, `9` and `12` on the quiet Mac. Claude also named the slowest jobs to shorten: `tiny-ml -O0`, mini-ml on `games/racing`, `tiny/`, and `mini-analyze -caps`. Claude suggested making `tiny_long.sh` print the last lines on failure so boot failures show their cause. Claude asked whether to start with the `JOBS` timings once the Mac was quiet.
+
+------------------------------------------------------------------------
+
+## 2026-12-17 21:12
+
+**Yoann:**
+
+> on the u-ix.html website, opening System.ml and then scrolling is extremely slow; it looks also like it scroll one line at a time; If I do on my trackbar a big scroll swipe, then I have to wait a long time for the scroll to finish because it looks like it scrolls one line at a time
+
+**Claude (summary):**
+
+Claude's final answer asked whether to commit and push the scrolling fix, then rebuild and publish u-IX's page. Claude had shown that all checks now pass, and that going live meant committing, rebuilding the assets, and bumping `?v=7` to `?v=8`. Claude also warned that the new disk would replace visitors' saved notes in their browser copy.

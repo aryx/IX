@@ -279,13 +279,17 @@ let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
       ignore (opened before)
   | None -> if buttons land 4 <> 0 && before land 4 = 0 then show_menu x y
   | Some (v, f) ->
-      let i = Frames.locate f x y in
+      (* opti: looked for only when a button wants it: a layout of the
+       * frame, at each move of the mouse *)
+      let here () : int = Frames.locate f x y in
       let pressed (k : int) : bool =
         buttons land k <> 0 && before land k = 0
       in
-      (* the wheel (Display's window, as Plan 9's buttons 8 and 16) *)
+      (* the wheel (as Plan 9's buttons 8 and 16), by as many lines as
+       * the event has steps (Input.event) *)
       if pressed 8 || pressed 16 then begin
-        Frames.scroll f (if pressed 8 then -1 else 1);
+        let n = 1 + (buttons lsr 5) in
+        Frames.scroll f (if pressed 8 then -n else n);
         touch v
       end
       else if pressed 1 then begin
@@ -306,10 +310,10 @@ let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
             | None ->
                 if fst f.sel < snd f.sel then touch v;
                 f.sel <- (0, 0);
-                move_caret f i)
+                move_caret f (here ()))
       end
       else if pressed 2 then begin
-        run v f i;
+        run v f (here ());
         touch v;
         (* the command may have changed the last selection's text *)
         (match !Frames.selection with
@@ -319,12 +323,14 @@ let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
         match !log_viewer_ with Some l -> touch l | None -> ()
       end
       else if pressed 4 then begin
+        let i = here () in
         anchor_ := i;
         Frames.selection := Some f;
         f.sel <- (i, i);
         touch v
       end
       else if buttons land 4 <> 0 then begin
+        let i = here () in
         f.sel <- (min !anchor_ i, max !anchor_ i);
         touch v
       end

@@ -17,9 +17,17 @@ plans (`plan_tiny_*.md`) and its notes (`notes_tiny_*.md`, the tiny
 programs' spirit among them). Its web page, [t-ix.html](t-ix.html),
 stays here, with the website.
 
-How the projects relate (the mini and tiny programs, the real and our
-own machines, the kernels, the code that is not OCaml):
-[projects.md](projects.md).
+u-IX's documents are with its code too, in
+[`micro/docs/`](../micro/docs/): its language, u-ML
+([language.md](../micro/docs/language.md)), its machine
+([machine.md](../micro/docs/machine.md)), what each layer it removes
+from t-IX costs and buys ([layers.md](../micro/docs/layers.md)), its
+plan and its notes. Its web page, [u-ix.html](u-ix.html), stays here
+too.
+
+How the projects relate (the mini and tiny programs and the micro
+system, the real and our own machines, the kernels, the code that is
+not OCaml): [projects.md](projects.md).
 
 The manuals (`manuals/`): [m-ix.md](manuals/m-ix.md), the switches of
 m-ix's programs; [t-ix.md](../tiny/docs/manuals/t-ix.md), in

@@ -1,7 +1,8 @@
 # The projects inside ix
 
 ix is several projects in one repository, and they cross two ways: by
-**size** (a faithful mini program or a free tiny one) and by
+**size** (a faithful mini program, a free tiny one, or the micro
+system, u-IX, in `micro/`) and by
 **machine** (real ARM, or a machine of our own). Most of ix is OCaml
 that runs on the host; some of it is code that runs *inside* an
 emulated machine, in assembly or C. This page says which is which.
@@ -31,6 +32,14 @@ Three toolchains build ix, and each has its scope:
 
 [manuals/t-ix.md](../tiny/docs/manuals/t-ix.md), section 2, has the details of the
 tiny side.
+
+u-IX has one tool of its own, **micro-ml**, its compiler, written in
+u-ML: dune builds it for the host, and tiny-build with tiny-ml for
+t-IX (`micro/compiler/Buildfile`). It compiles u-IX's modules to an
+image of micro-machine, u-IX's own stack machine, and compiles itself
+on that machine to the same image (`micro/tests/self.sh`). u-IX needs
+no assembler, linker nor build system: its loader links a module by
+name when it loads it.
 
 ## What a program stands on
 

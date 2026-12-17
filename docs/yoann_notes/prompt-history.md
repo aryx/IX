@@ -85619,3 +85619,102 @@ Claude proposed six levers, from drawing fewer pixels and caching cameltry's hit
 Claude judged the big gain to be translating to WebAssembly instead of JavaScript, estimated at 3–6×, taking weeks.
 Claude estimated levers 1–4 together give 4–8× in days, reaching roughly 5–10 frames a second for doom.
 Claude asked whether to write the plan section in `docs/plans/plan_web.md` with a Chrome baseline, or start the smaller picture and JIT changes.
+
+------------------------------------------------------------------------
+
+## 2026-12-16 21:46
+
+**Yoann:**
+
+> how is it that doom was running fine in 1995 on a very slow PC and we can't run it emulated on this big machine of 2025 ? Something intrinsically is wrong
+
+**Claude (summary):**
+
+Claude recommended fixing the emulator's translator first, since it is the largest single cost factor.
+Claude estimated the emulator spends about 100–200 host instructions per guest instruction, versus roughly 5–10 for QEMU-class translators.
+Claude proposed keeping registers in host locals, computing flags lazily, linking blocks directly, and keying blocks across process switches.
+Claude also flagged mini-ml's code quality as a 4–5× factor and the page's frame copies as a page-only cost.
+Claude asked whether to measure host instructions per guest instruction on a doom frame first.
+
+------------------------------------------------------------------------
+
+## 2026-12-16 22:06
+
+**Yoann:**
+
+> yes, measure the emulator on a doom frame, and let's write a plan document to optimize both doom and cameltry on the web
+
+------------------------------------------------------------------------
+
+## 2026-12-16 22:13
+
+**Yoann:**
+
+> independently, why can't I run netscape from m-IX ? there is a browsers/netscape/
+
+------------------------------------------------------------------------
+
+## 2026-12-16 22:16
+
+**Yoann:**
+
+> I can't access /progs/net/ on m-ix.html
+
+**Claude (summary):**
+
+Claude found the published card predates `/progs/net`, so netscape and doom are missing there.
+Claude wrote the doom measurements and an eight-stage plan to `docs/plans/plan_web_games.md`, left uncommitted.
+Claude's plan numbered its stages 1 to 8, with stage 1 adding a decimal frame meter and a doom profiling script.
+Claude said the per-function kernel breakdown needed ocaml-light to rebuild the web kernel with symbols, which this machine lacked.
+Claude then asked whether to run `make website-mini` first or start on the plan's first stage.
+
+------------------------------------------------------------------------
+
+## 2026-12-16 22:19
+
+**Yoann:**
+
+> let's run stage 0; also why do we need ocaml-light? I thought we were now compiling the mini kernel with mini-ml itself
+
+------------------------------------------------------------------------
+
+## 2026-12-16 22:20
+
+**Yoann:**
+
+> let's update m-ix.html
+
+**Claude (summary):**
+
+Claude said it would update m-ix.html, the stage 0 page, after checking whether ocaml-light can still build the kernel. It noted another session is working in `micro/`, so it left that alone. Claude started `make website-mini` in the background to build the ocaml-light setup, web kernel, and card. Claude also added the web kernel's move to mini-ml to the plan.
+
+------------------------------------------------------------------------
+
+## 2026-12-16 22:21
+
+**Yoann:**
+
+> let's switch to mini-ml for the web too
+
+**Claude (summary):**
+
+Claude reported that the card now holds 256 MB and compresses to 47 MB, up from 13 MB in October, without saying why.
+Claude warned that visitors would download about 50 MB before boot, and each republish adds that much to the assets repo history.
+Claude noted the card sits close to GitHub's 50 MB single-file warning, so Yoann needs to decide before anything is pushed.
+Claude proposed a smaller web card without the toolchain and larger apps to avoid all three costs.
+Claude also finished the mini-ml web kernel, updated `docs/m-ix.html`, and left the work uncommitted while `make self-quick-mix` ran.
+
+------------------------------------------------------------------------
+
+## 2026-12-17 09:05
+
+**Yoann:**
+
+> why did it grow so much? what happened?
+
+**Claude (summary):**
+
+Claude reported that the new card holds 163 MB of files, with /lib/ml the largest at 50 MB.
+Claude explained that the October card's format is unreadable by today's xv6fs reader, so it dated additions from the Makefile history instead.
+Claude was counting programs on the October card against today's card to see what was added since.
+Claude then planned to total the differences and report back to Yoann.

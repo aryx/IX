@@ -10,7 +10,7 @@ afford, and on its own emulator.
 Website: **[aryx.github.io/IX](https://aryx.github.io/IX/)**, with a
 [code map](https://aryx.github.io/IX/codemap.html) of the whole
 repository to explore in the browser ([below](#the-code-map)), and
-the system itself [running in a page](#two-sizes-of-each-program-m-ix-and-t-ix).
+the system itself [running in a page](#three-sizes-m-ix-t-ix-and-u-ix).
 
 IX is a way to learn how a computer system works, end to end, by
 reading its code. Each part of the system is a separate program, and
@@ -55,9 +55,10 @@ or by asking the AI, in a way that person can still follow.
 
 **Smaller programs, bigger understanding.**
 
-## Two sizes of each program: m-IX and t-IX
+## Three sizes: m-IX, t-IX and u-IX
 
-Each program in IX comes in two versions:
+Each program in IX comes in two versions, and the whole system comes
+a third time, smaller still:
 
 - **mini** (`mini-mk`, `mini-rc`, `mini-cc`, ...): a faithful
   reimplementation of the Plan 9 program, only smaller. It is named
@@ -71,6 +72,17 @@ Each program in IX comes in two versions:
   what it does, not after the original. It keeps the idea of the
   original and redesigns the rest, now that compatibility no longer
   matters. Together, the tiny programs are **t-IX**.
+- **micro** ([`micro/`](micro/)): not a version of each program but
+  the whole system again, in about 7,800 lines, written in one
+  language, u-ML, a subset of OCaml. It is **u-IX** (u for the Greek
+  mu). It derives from t-IX but removes whole layers, as Wirth and
+  Gutknecht's Oberon did: one address space and no processes,
+  protection by the language's types, no assembler nor linker, and
+  the u-ML toplevel as the shell, a command being an expression
+  clicked in any text.
+
+Each size is about five times smaller than the one above it: m-IX
+has about 175,000 lines, t-IX about 35,000 and u-IX about 7,800.
 
 For example, `mini-mk` reads real Plan 9 mkfiles and builds all of
 xix from them, and all of Principia Softwarica's Plan 9, kernel
@@ -82,12 +94,15 @@ what is essential to a build system and what is history.
 m-IX's kernel, mini-9pi, boots from an SD card on a real Raspberry Pi
 (a Pi 1 and a Pi 2 so far), under QEMU, and under mini-qemu, IX's own
 Pi emulator. t-IX's kernel boots on tiny-machine, a machine of IX's
-own design that is only a program. Both also run in your browser:
+own design that is only a program, and u-IX on micro-machine, a
+stack machine made for u-ML. All three also run in your browser:
 **[m-IX](https://aryx.github.io/IX/m-ix.html)** is mini-qemu compiled
 to JavaScript, booting mini-9pi from its SD card (a first version,
 slow), and **[t-IX](https://aryx.github.io/IX/t-ix.html)** is
 tiny-machine compiled to JavaScript, booting tiny-kernel, its window
-system and tetris. And most programs of both sizes also run natively
+system and tetris, and **[u-IX](https://aryx.github.io/IX/u-ix.html)**
+is micro-machine compiled to JavaScript, booting u-IX to its viewers.
+And most mini and tiny programs also run natively
 on Linux or macOS (the shell, the editors, the compilers, the browser,
 the games...). A program talks to its system through a single
 interface, which has an implementation for each system, so the same
@@ -200,6 +215,32 @@ runtimes, and tiny-kernel's programs written in C) and tiny-machine's
 assembly, the tiny programs are **about 34,100 lines** without the
 header comments (`make loc`, 2026-11-18). t-IX's budget is 35,000.
 
+## u-IX: the micro system
+
+u-IX is in [`micro/`](micro/), beside `tiny/`, and shares none of its
+code. Every file compiles with OCaml, with tiny-ml and with u-IX's own
+compiler, micro-ml, which compiles itself on u-IX's machine
+([map](https://aryx.github.io/IX/codemap.html?focus=micro)).
+[micro/README.md](micro/README.md) says what u-IX takes from Oberon
+and from Kay's STEPS, and
+[micro/docs/layers.md](micro/docs/layers.md) what each layer it
+removes from t-IX costs and buys.
+
+| | parts | lines |
+|---|---|---:|
+| **the machine**, what the rest runs on | micro-machine: a stack machine, its screen, keys, disk, clock ([run it in your browser](https://aryx.github.io/IX/u-ix.html)) | 440 |
+| **the compiler** | micro-ml: lexer, parser, types, code | 2,880 |
+| **the kernel**, in u-ML | the collector, the loader, the files, the threads, capabilities, the boot | 870 |
+| **the network**, in u-ML | IP, TCP, UDP, DNS, HTTP, HTML | 940 |
+| **the interface** | Oberon's viewers, texts with looks, the toplevel as the shell | 1,240 |
+| **the applications** | a shell, a calculator, a game, version control, the web | 670 |
+| **the libraries** | the standard library, graphics, a font | 750 |
+
+The parts are **about 7,800 lines** without the header comments
+(`make loc`, 2026-12-16), u-IX's budget. Each host's front end
+(`unix/`, `web/`, `tiny/` under `machine/` and `compiler/`) is
+counted apart.
+
 ## Build and run
 
 ```bash
@@ -236,6 +277,7 @@ make test-lite      # before each commit, two minutes on all the cores: unit tes
                     # mini-ml on IX, IX built by IX from nothing, kernels booted
 make test-tix       # the same for t-IX alone (tiny/, tiny-kernel), about a minute
 make test-mix       # and for m-IX alone
+make test-uix       # and for u-IX alone (micro/)
 make test-all       # every test suite, one after the other, with a summary: half an
                     # hour (tests/all.sh -l lists them)
 ```
@@ -326,6 +368,8 @@ and Nand2Tetris's Hack are, because what they teach is the design of an
 instruction set: the choices a real one made for history's reasons,
 made again with hindsight. tiny-cpu stands next to mini-5i, the
 same program for real ARM, so that the two roads can be compared.
+u-IX's micro-machine goes further down that road: a stack machine
+made for one language, u-ML, as Pascal's P-machine was for Pascal.
 
 ## Who wrote it
 
@@ -348,7 +392,9 @@ day.
 IX is 9 in roman numerals (Plan 9), and ix is xix with a letter
 removed: a smaller xix. It is also the "-ix" of Unix, Minix and Linux
 with nothing in front, and it has two letters, like `rc`, `mk`, `ed`,
-and "ai", which writes most of it.
+and "ai", which writes most of it. The italic m, t and u stacked
+before IX in its logo are its three sizes: mini, tiny and micro (u
+for the Greek mu).
 
 ## License
 

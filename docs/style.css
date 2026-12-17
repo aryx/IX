@@ -147,9 +147,12 @@ body > p:last-child {
 }
 
 /* The ix logo, typeset specially each time, as TeX is: an italic m
- * (for m-ix, the minis) over an italic t (for t-ix, the tinies) before
- * IX, as in favicon.svg. Bold in the title, plain in the text. Without
- * this stylesheet the <sup>m</sup><sub>t</sub> still read about right.
+ * (for m-ix, the minis) over an italic t (for t-ix, the tinies) over
+ * an italic u (for u-ix, micro) before IX, as in logo.svg and
+ * favicon.svg. Bold in the title, plain in the text. Without this
+ * stylesheet the <sup>m</sup><sub>t</sub><sub>u</sub> still read about
+ * right. The three letters are 14/38 of IX and 13/38 apart, as in
+ * logo.svg, the u on IX's baseline and the m at IX's top.
  */
 .ix {
   font-family: Georgia, "Times New Roman", serif;
@@ -164,14 +167,14 @@ body > p:last-child {
 .ix .mt sup,
 .ix .mt sub {
   display: block;
-  font-size: 0.5em;
+  font-size: 0.37em;
   font-style: italic;
   font-weight: bold;
-  line-height: 1.15;
+  line-height: 0.925;
   vertical-align: baseline;
 }
 /* claude: in the title only, and in logo.svg, a tiny italic ai at the
- * bottom right of IX, balancing the m and t: ix is mostly written by
+ * bottom right of IX, balancing the m, t and u: ix is mostly written by
  * Claude. Not in favicon.svg, where it would be a smudge.
  */
 .ix .ai {

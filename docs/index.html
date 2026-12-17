@@ -11,7 +11,7 @@
 
 <div class="github-ribbon"><a href="https://github.com/aryx/IX">Clone me on GitHub</a></div>
 
-<h1><span class="ix"><span class="mt"><sup>m</sup><sub>t</sub></span>IX<sub class="ai">ai</sub></span></h1>
+<h1><span class="ix"><span class="mt"><sup>m</sup><sub>t</sub><sub>u</sub></span>IX<sub class="ai">ai</sub></span></h1>
 <p><em>A whole computer system in small, readable OCaml programs</em></p>
 
 <p><small>
@@ -23,7 +23,7 @@
 </small></p>
 
 <p>
-<span class="ix"><span class="mt"><sup>m</sup><sub>t</sub></span>IX</span> is a kernel, a shell, C and ML compilers, an assembler
+<span class="ix"><span class="mt"><sup>m</sup><sub>t</sub><sub>u</sub></span>IX</span> is a kernel, a shell, C and ML compilers, an assembler
 and a linker, an editor, a windowing system, a web browser, a build
 system, a database, version control, and more, each a separate program written in
 <a href="https://ocaml.org/">OCaml</a>, small enough to read in a few
@@ -34,9 +34,13 @@ It boots on real hardware: the
 anyone can afford, and on its own emulator.
 Each program comes in two sizes: <a href="m-ix.html"><em>mini</em></a>, the Plan 9 original
 reimplemented faithfully, and <a href="t-ix.html"><em>tiny</em></a>, a free variant in one
-file. All the minis together are about 175,000 lines (OCaml mostly,
+file. And the whole system comes a third time, <a href="u-ix.html"><em>micro</em></a>,
+smaller still: one language, a subset of OCaml, one address space, and
+the toplevel as the shell, after Wirth and Gutknecht's Oberon.
+All the minis together are about 175,000 lines (OCaml mostly,
 with their libraries and the C under them), all the tinies about
-35,000: two whole systems, each small enough to read.
+35,000, and micro about 7,800: three whole systems, each about five
+times smaller than the one before, and each small enough to read.
 </p>
 
 <p>
@@ -49,16 +53,17 @@ that one person can understand (<a href="#goal">the goal</a>).
 <h2 id="news">What's New</h2>
 
 <ul>
+<li><strong>December 16, 2026</strong> &mdash; <a href="u-ix.html">u-IX runs in your browser</a>: the micro system, a third and smallest IX of about 7,800 lines in one language, u-ML, after Oberon and Kay's STEPS. Its compiler compiles itself on its own stack machine, and its viewers, shell, calculator, game, version control and web browser are all in u-ML.</li>
 <li><strong>November 30, 2026</strong> &mdash; mini-9pi runs on the Raspberry Pi 2's four cores, and m-IX builds itself on them in 42 minutes under QEMU, where it took 176 in October.</li>
-<li><strong>November 1, 2026</strong> &mdash; <code>mini-analyze</code>, static analyses of <span class="ix"><span class="mt"><sup>m</sup><sub>t</sub></span>IX</span>'s own code in OCaml and Datalog: the dead code and the capabilities of each program, then the exceptions that escape and the rules a kernel must keep.</li>
-<li><strong>October 23, 2026</strong> &mdash; <span class="ix"><span class="mt"><sup>m</sup><sub>t</sub></span>IX</span> builds itself inside its own system, no longer on Linux: its tools, running on mini-9pi, build m-IX from the sources on its SD card, each file the same, byte for byte, as Linux's build of it.</li>
+<li><strong>November 1, 2026</strong> &mdash; <code>mini-analyze</code>, static analyses of <span class="ix"><span class="mt"><sup>m</sup><sub>t</sub><sub>u</sub></span>IX</span>'s own code in OCaml and Datalog: the dead code and the capabilities of each program, then the exceptions that escape and the rules a kernel must keep.</li>
+<li><strong>October 23, 2026</strong> &mdash; <span class="ix"><span class="mt"><sup>m</sup><sub>t</sub><sub>u</sub></span>IX</span> builds itself inside its own system, no longer on Linux: its tools, running on mini-9pi, build m-IX from the sources on its SD card, each file the same, byte for byte, as Linux's build of it.</li>
 <li><strong>October 22, 2026</strong> &mdash; mini-doom and mini-quake: id Software's renderers rewritten in OCaml, on Freedoom's and LibreQuake's levels; Doom runs on mini-9pi.</li>
 <li><strong>October 10, 2026</strong> &mdash; <a href="m-ix.html">m-IX boots in your browser</a>: mini-qemu, the Raspberry Pi emulator, compiled to JavaScript, boots mini-9pi from its SD card, with the shell, rio and the card's programs.</li>
 <li><strong>October 10, 2026</strong> &mdash; <a href="t-ix.html">t-IX runs in your browser</a>: tiny-machine, a machine of our own design in OCaml, compiled to JavaScript, boots tiny-kernel, its window system and tetris in a page.</li>
 <li><strong>October 8, 2026</strong> &mdash; mini-9pi boots on a real Raspberry Pi 1 (the author's Model B): its SD card, the USB keyboard and mouse, rio.</li>
 <li><strong>October 3, 2026</strong> &mdash; The website is online, with a <a href="#source">code map</a> of the whole repository.<br><a href="codemap.html"><img src="pics/codemap.png" alt="IX's code map: every folder a region, every file a block" width="240"></a></li>
-<li><strong>October 3, 2026</strong> &mdash; A first screenshot: mini-9pi, Plan 9's kernel in OCaml, running Plan 9's own <code>rio</code> under mini-qemu, <span class="ix"><span class="mt"><sup>m</sup><sub>t</sub></span>IX</span>'s Raspberry Pi emulator.<br><a href="pics/mini-9pi.png"><img src="pics/mini-9pi.png" alt="mini-9pi under mini-qemu: a rio window, with echo, date, ls and ps typed in it" width="320"></a></li>
-<li><strong>October 2, 2026</strong> &mdash; <span class="ix"><span class="mt"><sup>m</sup><sub>t</sub></span>IX</span> is bootstrapped: it builds itself. A first build needs OCaml 4.14 and gcc; after that <code>mini-mk</code> rebuilds it with its own tools only, <code>mini-ml</code>, <code>mini-cc</code>, <code>mini-asm</code> and <code>mini-ld</code>, and that build, building itself again, gives the same files byte for byte (see <a href="https://github.com/aryx/IX/blob/main/changes.txt">the changes</a>).</li>
+<li><strong>October 3, 2026</strong> &mdash; A first screenshot: mini-9pi, Plan 9's kernel in OCaml, running Plan 9's own <code>rio</code> under mini-qemu, <span class="ix"><span class="mt"><sup>m</sup><sub>t</sub><sub>u</sub></span>IX</span>'s Raspberry Pi emulator.<br><a href="pics/mini-9pi.png"><img src="pics/mini-9pi.png" alt="mini-9pi under mini-qemu: a rio window, with echo, date, ls and ps typed in it" width="320"></a></li>
+<li><strong>October 2, 2026</strong> &mdash; <span class="ix"><span class="mt"><sup>m</sup><sub>t</sub><sub>u</sub></span>IX</span> is bootstrapped: it builds itself. A first build needs OCaml 4.14 and gcc; after that <code>mini-mk</code> rebuilds it with its own tools only, <code>mini-ml</code>, <code>mini-cc</code>, <code>mini-asm</code> and <code>mini-ld</code>, and that build, building itself again, gives the same files byte for byte (see <a href="https://github.com/aryx/IX/blob/main/changes.txt">the changes</a>).</li>
 <li><strong>September 21, 2026</strong> &mdash; Project started (see <a href="https://github.com/aryx/IX/blob/main/docs/history.md">its history</a>).</li>
 </ul>
 
@@ -71,14 +76,14 @@ Most software cannot be understood by one person. A kernel, a compiler or a brow
 today is millions of lines and grows every year, until no single
 person understands it, its own authors included. The exceptions are
 few. <a href="https://en.wikipedia.org/wiki/Plan_9_from_Bell_Labs">Plan 9</a>
-is the one <span class="ix"><span class="mt"><sup>m</sup><sub>t</sub></span>IX</span> follows: a complete system in which every program
+is the one <span class="ix"><span class="mt"><sup>m</sup><sub>t</sub><sub>u</sub></span>IX</span> follows: a complete system in which every program
 can still be read by one person, which is what the
 <a href="https://aryx.github.io/principia-softwarica/">Principia Softwarica</a>
 books do.
 </p>
 
 <p>
-Most of <span class="ix"><span class="mt"><sup>m</sup><sub>t</sub></span>IX</span>'s code is written by an AI, but it does not start from
+Most of <span class="ix"><span class="mt"><sup>m</sup><sub>t</sub><sub>u</sub></span>IX</span>'s code is written by an AI, but it does not start from
 nothing.
 It starts from designs made by people (<a href="#ai">named below</a>), and it is directed to write the
 smallest and most readable code that does the job. That code is then
@@ -93,7 +98,7 @@ The trend these days is to use AI to write more and more code, faster
 than anyone can read it, until only the AI can add a feature to the
 program. This was already partly true before AI: many programs had
 grown so big that they were very hard to change.
-<span class="ix"><span class="mt"><sup>m</sup><sub>t</sub></span>IX</span> uses AI the other way. Here it rewrites giant programs in far
+<span class="ix"><span class="mt"><sup>m</sup><sub>t</sub><sub>u</sub></span>IX</span> uses AI the other way. Here it rewrites giant programs in far
 <strong>less</strong> code, until a whole system is small enough for a
 person to understand again, and to extend: by hand, or by asking the
 AI, but in a way that person can still follow. AI can help people take
@@ -108,11 +113,11 @@ back control of the programs they use.
 
 <p>
 The source code is on GitHub, and its README tells everything about
-<span class="ix"><span class="mt"><sup>m</sup><sub>t</sub></span>IX</span>: the programs, how to build and run them, the design,
+<span class="ix"><span class="mt"><sup>m</sup><sub>t</sub><sub>u</sub></span>IX</span>: the programs, how to build and run them, the design,
 who wrote it.
 </p>
 <ul>
-<li><a href="https://github.com/aryx/IX">github.com/aryx/IX</a> &mdash; the programs, mini and tiny, and their tests</li>
+<li><a href="https://github.com/aryx/IX">github.com/aryx/IX</a> &mdash; the programs, mini and tiny, the micro system, and their tests</li>
 <li><a href="https://github.com/aryx/IX#readme">its README</a></li>
 </ul>
 
@@ -121,7 +126,7 @@ The code can also be explored in the browser:
 </p>
 
 <p>
-<a href="codemap.html"><span class="ix"><span class="mt"><sup>m</sup><sub>t</sub></span>IX</span>'s code map</a> shows the whole repository as
+<a href="codemap.html"><span class="ix"><span class="mt"><sup>m</sup><sub>t</sub><sub>u</sub></span>IX</span>'s code map</a> shows the whole repository as
 a map: each folder a region, each file a block the size of its code,
 each block the code itself once you zoom in. Every folder and file
 carries a one-line summary, and the X-ray (<code>x</code>) shows each
@@ -148,7 +153,7 @@ It is tinybox's code map, from
 <a href="https://github.com/aryx/ocaml-elm-playground">ocaml-elm-playground</a>,
 after the author's <a href="https://github.com/aryx/codemap">codemap</a>.
 What it says of each part comes from the <code>.codemapconfig</code>
-files in each directory of <span class="ix"><span class="mt"><sup>m</sup><sub>t</sub></span>IX</span>.
+files in each directory of <span class="ix"><span class="mt"><sup>m</sup><sub>t</sub><sub>u</sub></span>IX</span>.
 </p>
 
 <hr>
@@ -158,7 +163,7 @@ files in each directory of <span class="ix"><span class="mt"><sup>m</sup><sub>t<
 <p>
 Unlike <a href="https://aryx.github.io/xix/">xix</a> and
 <a href="https://aryx.github.io/principia-softwarica/">Principia Softwarica</a>,
-<span class="ix"><span class="mt"><sup>m</sup><sub>t</sub></span>IX</span> is mostly written by AI: by Claude, Anthropic's model, in Claude
+<span class="ix"><span class="mt"><sup>m</sup><sub>t</sub><sub>u</sub></span>IX</span> is mostly written by AI: by Claude, Anthropic's model, in Claude
 Code. Every line of its code was added in a commit co-authored by
 Claude (697 of its 739 commits, for the 182,000 lines of OCaml, C and
 assembly it has today, tests included; the other commits are my own edits to the
@@ -166,7 +171,7 @@ README and the notes). The same goes for this website and the code
 map's <code>.codemapconfig</code> files.
 
 <p>
-What I (Yoann Padioleau) do is direct the work: I choose what <span class="ix"><span class="mt"><sup>m</sup><sub>t</sub></span>IX</span> is,
+What I (Yoann Padioleau) do is direct the work: I choose what <span class="ix"><span class="mt"><sup>m</sup><sub>t</sub><sub>u</sub></span>IX</span> is,
 its design, which programs to write and at what size, and I review
 the code. The designs themselves come from humans: Plan 9's programs
 (Ken Thompson, Rob Pike and the other Plan 9 authors), xv6 (Russ Cox,
@@ -175,14 +180,14 @@ Frans Kaashoek, Robert Morris) and my own
 
 <p>
 <a href="https://github.com/aryx/IX/blob/main/docs/yoann_notes/prompt-history.md">docs/yoann_notes/prompt-history.md</a>
-keeps every prompt I wrote to Claude to build <span class="ix"><span class="mt"><sup>m</sup><sub>t</sub></span>IX</span>, verbatim, each with a
+keeps every prompt I wrote to Claude to build <span class="ix"><span class="mt"><sup>m</sup><sub>t</sub><sub>u</sub></span>IX</span>, verbatim, each with a
 summary of the answer, and the README's
 <a href="https://github.com/aryx/IX#who-wrote-it">Who wrote it</a>
 says more.
 
 <hr>
 <p><small>
-<span class="ix"><span class="mt"><sup>m</sup><sub>t</sub></span>IX</span> is by Yoann Padioleau, mostly written by Claude
+<span class="ix"><span class="mt"><sup>m</sup><sub>t</sub><sub>u</sub></span>IX</span> is by Yoann Padioleau, mostly written by Claude
 (<a href="#ai">AI disclaimer</a>), and a companion to
 <a href="https://aryx.github.io/xix/">xix</a> and
 <a href="https://aryx.github.io/principia-softwarica/">Principia Softwarica</a>.

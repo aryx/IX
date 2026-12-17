@@ -4,7 +4,7 @@
 # from the compiler shared with the Unix host (Lexer.ml ... Compile.ml,
 # and ../machine/Opcode.ml) and t-IX's own command line
 # (tiny/MicroMLTiny.ml), as ../machine/Buildfile builds micro-machine.
-# dune builds the Unix host (dune). On the host:
+# dune builds the Unix host (unix/dune). On the host:
 #
 #     tiny-build TINY=tiny-        in micro/compiler
 #

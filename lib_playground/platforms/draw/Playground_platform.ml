@@ -615,6 +615,28 @@ let letter_image (win : window) (m : Affine.t) (l : Playground.letters) (s : str
       image
 
 let letters (win : window) (m : Affine.t) (l : Playground.letters) (src : Display.image) : unit =
+  (* opti: a run of letters far from the box drawn again (show_boxes) is
+   * passed over whole, its box (two sizes around its letters' places,
+   * more than a letter takes) not touching it: each letter was looked
+   * for in win.letters first, a hash of its string and six floats, then
+   * found outside. A page scrolled in mini-netscape draws its few boxes
+   * again (Redraw.moved), and the page's 2,000 letters looked up for
+   * each box were most of the time.
+   * old: every letter's image looked up, then its rectangle shown or not *)
+  let near =
+    match l.at with
+    | [] -> false
+    | (x, _) :: rest ->
+        win.inside = None
+        || begin
+             let lo, hi = List.fold_left (fun ((lo, hi) : float * float) ((x, _) : float * string) -> ((if x < lo then x else lo), (if x > hi then x else hi))) (x, x) rest in
+             let e = 2. *. l.size in
+             shown_points win
+               (List.map (fun (p : float * float) -> pt (Affine.apply m p))
+                  [ (lo -. e, l.baseline -. e); (hi +. e, l.baseline -. e); (lo -. e, l.baseline +. e); (hi +. e, l.baseline +. e) ])
+               1
+           end in
+  if near then
   List.iter
     (fun ((x, s) : float * string) ->
       match letter_image win m l s with
@@ -713,7 +735,8 @@ let bounds (win : window) (m : Affine.t) (s : Playground.shape) : (int * int * i
  * by the mouse in a page of mini-netscape's is its few letters, where
  * it was the page's 450 and the picture copied whole.
  * (old, the flag redraw=all: each frame the whole picture, below) *)
-let show_boxes (display : Display.t) (win : window) (m : Affine.t) (shapes : Playground.shape list) (boxes : (int * int * int * int) list) : bool =
+let show_boxes (display : Display.t) (win : window) (m : Affine.t) (shapes : Playground.shape list) (boxes : (int * int * int * int) list)
+    (moved : (int * int * int * int) list) : bool =
   let white = ink win (255, 255, 255) 1. in
   List.iter
     (fun ((x0, y0, x1, y1) : int * int * int * int) ->
@@ -730,7 +753,7 @@ let show_boxes (display : Display.t) (win : window) (m : Affine.t) (shapes : Pla
     (fun ((x0, y0, x1, y1) : int * int * int * int) ->
       let r = Rectangle.add (Rectangle.v x0 y0 x1 y1) win.at.min in
       Draw.draw win.view r win.back None (Point.v x0 y0))
-    boxes;
+    (moved @ boxes);
   part display 2;
   Display.flush display;
   if !stats then meter (List.length shapes);
@@ -786,7 +809,19 @@ let show (display : Display.t) (win : window) (shapes : Playground.shape list) (
     let middle = Affine.translate (float win.width /. 2.) (float win.height /. 2.) in
     let m = Affine.compose (Affine.compose middle (Affine.scale 1. (-1.))) (Affine.scale win.scale win.scale) in
     match Redraw.changed win.redraw (bounds win m) shapes with
-    | Some boxes -> show_boxes display win m shapes boxes
+    | Some boxes -> show_boxes display win m shapes boxes []
+    | None ->
+    match Redraw.moved win.redraw (bounds win m) shapes with
+    | Some ((x0, y0, x1, y1), dy, boxes) ->
+        (* opti: a page scrolled, its pixels moved in the picture and
+         * only the boxes drawn again (Redraw.moved): an arrow key in
+         * mini-netscape on Wikipedia's OCaml article was the whole
+         * window drawn again, some 54 million instructions on
+         * mini-9pi (the page's letters, a pixel at a time).
+         * old: all of the picture, below, as Redraw.changed says *)
+        let dst = if dy < 0 then Rectangle.v x0 y0 x1 (y1 + dy) else Rectangle.v x0 (y0 + dy) x1 y1 in
+        Draw.draw win.back dst win.back None (Point.v x0 (if dy < 0 then y0 - dy else y0));
+        show_boxes display win m shapes boxes [ (x0, y0, x1, y1) ]
     | None ->
     (* OPTIMIZATION: the picture is not made white where the first
      * shapes cover it. A game's first shapes are its background, a

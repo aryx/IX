@@ -47,8 +47,9 @@ val enabled : bool ref
  * groups too, and two groups at the same place by their members *)
 val groups : bool ref
 
-(* a platform's redraw= flag: "all" draws each frame whole, and "top"
- * compares the shapes at the top only *)
+(* a platform's redraw= flag: "all" draws each frame whole, "top"
+ * compares the shapes at the top only, and "nomove" moves no pixels
+ * ([moved] always None) *)
 val choose : string option -> unit
 
 type t
@@ -71,6 +72,23 @@ val frame : t -> Playground.shape list -> ((int * int * int * int) * Framebuffer
  * means all of the picture (the first frame, or a frame where most of
  * it changed), and Some [] means nothing. *)
 val changed : t -> (Playground.shape -> (int * int * int * int) option) -> Playground.shape list -> (int * int * int * int) list option
+
+(* [moved t bounds shapes], when [changed] said None (all of the
+ * picture) for these shapes: is this frame the one before with one
+ * group moved up or down, a page scrolled? Some (band, dy, boxes): the
+ * band's pixels go dy rows down (up when dy < 0), then the boxes are
+ * drawn again as [changed]'s are, which is the picture this frame
+ * makes. None: all of the picture, as [changed] said.
+ * The group is a pair of groups in the two frames that differ by
+ * their y alone, its members compared; the shapes under the band are
+ * none or a rectangle that covers it (a page's background), so its
+ * pixels moved are right; what is over it, what changed elsewhere and
+ * the band's side uncovered are among the boxes. For a platform that
+ * keeps its picture and can copy a part of it to another place (the
+ * draw device's draw of an image on itself).
+ * reframe: a window system's scroll (Plan 9's frame library, X's
+ * XCopyArea): the lines still seen are moved, the new ones drawn. *)
+val moved : t -> (Playground.shape -> (int * int * int * int) option) -> Playground.shape list -> ((int * int * int * int) * int * (int * int * int * int) list) option
 
 (* copies the parts where they go in a picture of the whole (for a
  * platform that keeps one, to write the frame to a file) *)

@@ -86426,3 +86426,51 @@ Yoann's reply picks up the first option, scrolling by copying pixels, and says t
 **Yoann:**
 
 > hopefully this will also speedup m-ix in native mode
+
+------------------------------------------------------------------------
+
+## 2026-12-18 19:19
+
+**Yoann:**
+
+> let's compile && and || as jumps in mini-ml
+
+**Claude (summary):**
+
+Claude implemented `&&` and `||` as jumps in mini-ml, adding a `jump` function after `control`.
+Claude checked tiny-ml's naming for the same mechanism so the comment cites it correctly.
+Claude confirmed the arm32 output without SSA is correct, with `&&` now two tests and no join.
+`make test` passed with 191 jobs and 0 failures, and Claude started `make self-quick-mix`.
+Claude also planned a tiny-machine instruction-count comparison against the previous 14.14 G build.
+
+------------------------------------------------------------------------
+
+## 2026-12-18 19:37
+
+**Yoann:**
+
+> let's commit. What's next?
+
+**Claude (summary):**
+
+Claude confirmed its change was already committed as b744fe1d4, leaving nothing of its own uncommitted.
+Claude reported that the small fixes each cut about 2%, taking tiny-machine from 428 to 408 instructions.
+Claude found that the main remaining cost is values kept in stack slots, per the step 0 profile.
+Claude recommended profiling ticks and tiny-cpu's step under mini-5i -prof to sort slot traffic by cause.
+Claude listed smaller gaps and the plan's next step, D1, then asked whether to start the slots investigation.
+
+------------------------------------------------------------------------
+
+## 2026-12-18 19:38
+
+**Yoann:**
+
+> maybe we can close this session
+
+**Claude (summary):**
+
+Claude confirmed the session could close, since all of its work was already committed.
+Claude named the last commit as b744fe1d4, which made && and || compile to jumps.
+Claude removed the build directories it had created, so no temporary files remain from its work.
+Claude left the uncommitted lib_playground files alone, since another session owns them.
+Claude pointed the next session to plan_tiny_under_mini.md, with the stack slots as the lead.

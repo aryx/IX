@@ -32,9 +32,19 @@ let create ~(width : int) ~(height : int) ~(scale : float) (options : Shape_rend
  * 640 by 400 picture: 0.56 ms a hash, four in a frame that changed
  * it). Two pictures at the same place and size have the same hash;
  * [compare] tells them apart, at their first pixel that differs.
- * old: the table's keys the shapes, hashed by Hashtbl.hash *)
-let hash (s : Playground.shape) : int =
-  match s.form with Bitmap (w, h, _) | Pixels (w, h, _) -> Hashtbl.hash (s.x, s.y, w, h) | _ -> Hashtbl.hash s
+ * old: the table's keys the shapes, hashed by Hashtbl.hash
+ * And a run of letters by its line and its first letters, a group by
+ * its place and its first shape's hash: Hashtbl.hash's ten were a
+ * shape's place, turn, scale and alpha, then its first shape's (or a
+ * run's colour and size), all the same for the groups of a page's
+ * boxes at 0, 0 (mini-netscape's, each placed inside): the page's 56
+ * in one bucket, compared one by one at each frame *)
+let rec hash (s : Playground.shape) : int =
+  match s.form with
+  | Bitmap (w, h, _) | Pixels (w, h, _) -> Hashtbl.hash (s.x, s.y, w, h)
+  | Letters (_, l) -> Hashtbl.hash (s.x, s.y, l.baseline, l.size, l.at)
+  | Group (first :: _) -> Hashtbl.hash (s.x, s.y, s.scale, hash first)
+  | _ -> Hashtbl.hash s
 
 (* The shapes of one list that are not in the other, each as many times
  * as it is there more: the others' shapes counted in a table, by what

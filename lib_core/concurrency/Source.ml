@@ -115,7 +115,13 @@ let timer (caps : < Cap.fork; Cap.clock; .. >) d =
   source caps [] (fun () -> CapUnix.sleepf caps d; Bytes.make 1 '.') (fun _ -> ())
 
 (* (its process reads what it is asked from a pipe of its own: a time,
- * 16 characters; sleeps that long; says so) *)
+ * 16 characters; sleeps that long; says so)
+ * opti: the time in whole milliseconds, Plan 9's sleep's: a float
+ * printed then read was the C library's exact conversion, a big
+ * number divided digit by digit, on a Pi 1 with no divide instruction;
+ * 7% of an arrow key in mini-netscape on m-IX, and at rest at each of
+ * its four frames a second.
+ * old: Printf.sprintf "%16.6f" d, then float_of_string *)
 let alarm (caps : < Cap.fork; Cap.clock; .. >) =
   let asked, ask = Unix.pipe ~cloexec:false () in
   let b = Bytes.create 16 in
@@ -123,6 +129,9 @@ let alarm (caps : < Cap.fork; Cap.clock; .. >) =
     source caps [ asked ]
       (fun () ->
         if Unix.read asked b 0 16 < 16 then Bytes.empty
-        else begin CapUnix.sleepf caps (float_of_string (String.trim (Bytes.to_string b))); Bytes.make 1 '.' end)
+        else begin CapUnix.sleepf caps (float_of_int (int_of_string (String.trim (Bytes.to_string b))) /. 1000.); Bytes.make 1 '.' end)
       (fun _ -> ()) in
-  ((fun (d : float) -> ignore (Unix.write_substring ask (Printf.sprintf "%16.6f" d) 0 16)), ch)
+  (* (cut, as Plan 9's Unix.sleepf does; a day at most: an int of 31
+   * bits is some 12 days of milliseconds) *)
+  let ms (d : float) : int = int_of_float (1000. *. Float.min 86400. (Float.max 0. d)) in
+  ((fun (d : float) -> ignore (Unix.write_substring ask (Printf.sprintf "%16d" (ms d)) 0 16)), ch)

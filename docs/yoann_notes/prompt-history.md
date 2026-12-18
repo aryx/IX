@@ -86474,3 +86474,19 @@ Claude named the last commit as b744fe1d4, which made && and || compile to jumps
 Claude removed the build directories it had created, so no temporary files remain from its work.
 Claude left the uncommitted lib_playground files alone, since another session owns them.
 Claude pointed the next session to plan_tiny_under_mini.md, with the stack slots as the lead.
+
+------------------------------------------------------------------------
+
+## 2026-12-18 19:29
+
+**Yoann:**
+
+> for 1 and 3
+
+**Claude (summary):**
+
+Claude rewrote the draw platform to try `moved` first, copying the band within the off-screen image.
+Claude changed the interface description and platform order so `changed` is checked first and `moved` only when it covers the whole picture.
+Claude reran the move/nomove comparison, and the two screens stayed identical throughout.
+Claude then cut the per-press cost from 67M to about 47M by profiling and refining the redraw.
+Claude also worked around a mini-ml record-pattern limit, then ran `make test` (191 jobs, 0 failures) and committed.

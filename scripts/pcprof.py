@@ -32,6 +32,7 @@ else:
 addrs = [a for a, _ in syms]
 count, total = collections.Counter(), 0
 for l in open(samples):
+    if l.startswith("call "): continue  # the arcs (mini-prof -callers)
     # (a line of # is a comment: qemupcs.py's modes)
     if l.startswith("#"): print(l.rstrip()); continue
     pc, n = l.split(); pc, n = int(pc, 16) & MASK, int(n); total += n

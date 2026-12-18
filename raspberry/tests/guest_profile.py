@@ -25,6 +25,7 @@ for i in range(len(us)):
 ua = [a for a, _ in us]; ka = [a for a, _ in ks]
 f = collections.Counter(); m = collections.Counter()
 for l in open(sys.argv[3]):
+    if l.startswith('call '): continue  # the arcs (mini-prof -callers)
     a, n = l.split(); a = int(a, 16); n = int(n)
     if a >= 0x80000000:
         i = bisect.bisect_right(ka, a) - 1; name = ks[i][1]

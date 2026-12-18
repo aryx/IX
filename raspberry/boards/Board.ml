@@ -888,6 +888,11 @@ let turn t (c : core) ~batch =
           c.ccp.ifar <- va; c.ccp.ifsr <- fsr land 0x40f;
           Arm32.take st Arm32_isa.Prefetch_abort ~ret:(pc + 4)
       | i ->
+          (if !Prof.on && (first || not t.par) then
+             match i with
+             | Arm32_isa.Branch { link = true; _ } | Arm32_isa.Bx { link = true; _ } -> Prof.call pc ~through:(-1)
+             | Arm32_isa.Dp { rd = 14; rn = 15; _ } -> Prof.call pc ~through:(pc + 4)
+             | _ -> ());
           (* (old: Arm32.execute st ~addr:pc ~svc i; Arm32_fast.on, a switch) *)
           (try (if !Arm32_fast.on then Arm32_fast.execute st ~addr:pc ~svc i else Arm32.execute st ~addr:pc ~svc i) with
            | Arm32.Abort (va, fsr) ->

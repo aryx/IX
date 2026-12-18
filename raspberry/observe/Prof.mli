@@ -27,4 +27,18 @@
 val on : bool ref
 val start : every:int -> unit
 val tick : int -> unit
+
+(* [call site ~through]: the instruction at site, about to run, is a
+ * call (Board's turn, an ARMv6 core's): BL or BLX (through = -1), or
+ * 5l's call through a register, ADD LR, PC, #0 at site then the jump
+ * at through (site + 4), a closure's call or mini-ml's call of another
+ * unit's function. The next [tick] that is not the jump's nor a return
+ * to the site's next instruction is where it went: an arc. All calls
+ * are counted, not one in [every]: who calls a function sampled often
+ * (mini-prof -callers), compare's or division's callers for instance.
+ * Calls from all processes are mixed, as the samples are. *)
+val call : int -> through:int -> unit
+
+(* lines "pc count", then the arcs, "call site target count" (mini-5i
+ * -prof's) *)
 val contents : unit -> string

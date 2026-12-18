@@ -171,6 +171,7 @@ hash_univ_param(value count, value limit, value obj)
 	value queue[HASH_QUEUE];
 	value v, i, n, rd, wr, num, sz;
 	uvalue acc;
+	double d;
 
 	acc = 0;
 	num = Long_val(count);
@@ -195,9 +196,17 @@ hash_univ_param(value count, value limit, value obj)
 				acc = acc * Alpha + Bytes(v)[i];
 			break;
 		case Double_tag:
+			/* all its bytes, -0.0 as 0.0 (compare's equal).
+			 * old: its first W, the low half of a float on a 32-bit
+			 * board, zero for 1.0, 0.5 or 120.0: mini-netscape's
+			 * shapes, records of such floats, were most in one bucket
+			 * of Redraw's table, 36 compared at each look */
 			num--;
-			for(i = W - 1; i >= 0; i--)
-				acc = acc * Alpha + Bytes(v)[i];
+			d = Double_val(v);
+			if(d == 0.0)
+				d = 0.0;
+			for(i = sizeof(double) - 1; i >= 0; i--)
+				acc = acc * Alpha + ((unsigned char*)&d)[i];
 			break;
 		case Int32_tag:
 		case Int64_tag:

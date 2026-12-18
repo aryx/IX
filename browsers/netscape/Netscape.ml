@@ -1009,7 +1009,13 @@ let () =
       (* heap=modest: pages are kept, tens of megabytes (Plan9_loop: a
        * game's heap is eight times what is alive, a browser's halves
        * then at their largest at once; mini-page's and mini-office's) *)
-      (try Playground_platform.run_app caps ((("heap", "modest") :: asked) @ flags) (app caps flags profile (kept, cookies, places))
+      (* idle=wait: a page at rest looked at 4 times a second and not 60
+       * (Plan9_loop), as mini-files. A page being loaded is not at rest:
+       * the throbber turns while the tab is busy ([phase]), and a
+       * script that changes the page changes the picture. On m-IX's
+       * page, netscape at rest on an article took all the processor,
+       * some 11 frames a second of update, view and comparison. *)
+      (try Playground_platform.run_app caps ((("heap", "modest") :: ("idle", "wait") :: asked) @ flags) (app caps flags profile (kept, cookies, places))
       with Failure msg ->
         Console.eprint caps (msg ^ "\n");
         CapStdlib.exit caps 1);

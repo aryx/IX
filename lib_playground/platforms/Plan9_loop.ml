@@ -373,9 +373,10 @@ let run_app (w : 'w window)
      * program's time still the clock's. Its fps meter is left out, which
      * would change, and say nothing a person wants. The flag idle=spin on
      * the command line: as other programs, to compare. Not for a program
-     * with work under a still picture done a slice a tick: mini-netscape's
-     * page being loaded and mini-maps' tiles, where there is no second
-     * domain (Plan 9), would go at 4 slices a second. *)
+     * with work under a still picture done a slice a tick: mini-maps'
+     * tiles, where there is no second domain (Plan 9), would go at 4
+     * slices a second. mini-netscape's page being loaded is such work,
+     * but its picture is not still then: its throbber turns. *)
     let calm =
       audio = None
       && List.assoc_opt "idle" (Playground.flags_of_strings cli.args @ flags) = Some "wait" in

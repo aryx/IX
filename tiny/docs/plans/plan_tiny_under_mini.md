@@ -113,6 +113,9 @@ demonstration and the tests use.
    second; the same for the arm64 build that exists. This gives the
    cost of a tiny instruction in ARM ones, hence the speed to expect
    under mini-qemu, QEMU and a Pi.
+   Done (2026-12-18), see "Step 0: measured" below: D1 stops the arm32
+   tiny-machine, so arm32 was measured on tiny-cpu alone, and QEMU was
+   not measured (it is not installed on the author's Mac).
 1. **D1** (the runtime's large blocks, or the pieces), with
    `tests/lite.sh`'s jobs for mini-ml and a test of a 64 MB `Bytes` on
    arm32.
@@ -136,6 +139,75 @@ demonstration and the tests use.
    t-IX's disk: u-IX's console, then its screen, in a tiny-windows
    window, in a rio window.
 
+## Step 0: measured (2026-12-18)
+
+On the author's Mac (M3 Pro). tiny-machine and tiny-cpu were built by
+mini-ml (`mini-mk O=7` and `O=5`, `-O3`) and run in two ways: under
+mini-5i, which counts their ARM instructions, and in a Linux arm64
+container (Docker), which times them on the Mac's own cores. The
+session is tiny-kernel's `grep.keys` (`KernelSpeed_test.sh`'s: the
+kernel booted, then six command lines), 33.9 million tiny-cpu
+instructions. The benchmark is tiny-ml's `interp.ml`, run by `tiny-cpu
+-m 8 -s`, 178 million. Both builds give the host's output.
+
+| what runs | tiny-cpu instr. | ARM instr. | ARM a tiny-cpu one | time on the M3 |
+|---|---:|---:|---:|---:|
+| tiny-machine, the session, arm64 | 33.9 M | 14.5 G | 428 | 0.99 s (host's OCaml: 0.52 s) |
+| tiny-cpu, interp, arm64 | 178 M | 66.5 G | 373 | 4.3 s (host's OCaml: 2.88 s) |
+| tiny-cpu, interp, arm32 | 178 M | 70.4 G | 395 | (no arm32 on the M3) |
+
+A tiny-cpu instruction costs about 430 ARM ones, not the "tens to a
+hundred" estimated above. On the M3 this hardly shows: it retires some
+four instructions a cycle, and mini-ml's tiny-machine runs 34 million
+tiny-cpu instructions a second, half the speed of OCaml's build. An
+emulator pays for every instruction, so under mini-qemu the count is
+what matters. arm32 costs 6% more than arm64 on tiny-cpu; the arm32
+tiny-machine, once D1 allows it, should be about 450.
+
+Where the 428 go (`mini-5i -prof`, then `mini-prof`):
+
+| function | ARM instr. a tiny-cpu one | % |
+|---|---:|---:|
+| `TinyMachineCPU.step_in` | 123 | 29 |
+| `TinyMachineDevices.ticks`, the loop around `step_in` | 85 | 20 |
+| `load` (1.25 a step) | 73 | 17 |
+| `inside`, the access's window (1.5 a step) | 51 | 12 |
+| `decode_kept` | 47 | 11 |
+| `store`, `alu`, the rest | 49 | 11 |
+
+Start-up (the 256 MB memory filled, the disk read) is under 2%. The
+cost is mostly mini-ml's code. In the loop of `ticks`, one iteration
+is 81 instructions for `pc := m.pc`, `c.(time) <- m32 (c.(time) + 1)`,
+`decr k`, the test of `mc.touched` and the call. Every ref and value
+lives in a stack slot, loaded and stored again, and its seven
+arguments are each loaded from one; each `c.(time)` checks its bounds
+twice. And `step_in`, a function of another unit, is called through
+its closure: its global loaded, its first field compared with the
+curry function of 7 (`calls_whole`, `languages/ml/simple/Lower.ml`),
+then its code called indirectly, some 8 instructions where a direct
+call is one. mini-ml calls a known function directly only in its own
+unit (`tick`, called by `ticks`, is a `bl`); of another unit's, it
+inlines the small ones (`Lower.ml`, "inline, across units") and calls
+the others as unknown. tiny-ml does more here: its `known`
+(`tiny/TinyML/Opti.mli`) calls another unit's function directly, by
+its interface. Registers for locals, bounds checks hoisted and direct
+calls across units are general targets for mini-ml
+(`docs/plans/plan_mini_toolchain_optimization.md`), and every m-IX
+program would gain from them, not only tiny-machine; the slots are by
+far the biggest part.
+
+What it gives under mini-qemu (about 20 million ARM instructions a
+second, `docs/plans/plan_mini_qemu_speed.md`; mini-9pi's own time left
+out, the machine being busy computing): some 47,000 tiny-cpu
+instructions a second, 170 times slower than the 8 million the
+recorded sessions are paced at. The session above would take about 12
+minutes, and the u-IX phrase of `plan_micro_under_tiny.md` (764 M
+tiny-cpu instructions, u-IX resumed) about 4.5 hours. A Pi 1 is about
+twenty times faster than mini-qemu (`docs/notes/notes_audio.md:75`): a
+million tiny-cpu instructions a second, the phrase in a quarter of an
+hour. A Pi 2 or 4, or QEMU's raspi2, should be faster again; none was
+measured.
+
 ## How it is tested
 
 - Step 1: the existing tests of mini-ml, and a program allocating a 64
@@ -149,12 +221,13 @@ demonstration and the tests use.
 
 ## What to expect of the whole stack
 
-Estimates, until steps 0 of both plans measure. Each level of
-interpretation costs tens of times: under mini-qemu, tiny-machine runs
-well under a million tiny-cpu instructions a second, and micro-machine
-under it a few thousand of its own. A u-IX phrase compiled and run
-would take minutes, a boot from source days. So the whole stack is a
-demonstration of the console, on a saved u-IX image (the other plan's
-D4), and on QEMU or a real Pi rather than mini-qemu, where the same
-stack would be some tens of times faster. On the host's tiny-machine,
-u-IX under t-IX is usable; under m-IX, it shows that it works.
+Both steps 0 are now measured. Each level of interpretation costs
+hundreds of times: under mini-qemu, tiny-machine runs about 47,000
+tiny-cpu instructions a second, and micro-machine under it about 200
+of its own (some 240 tiny-cpu instructions each). A u-IX phrase would
+take hours, a boot from source (411 M u-IX instructions) weeks. So
+the whole stack is a demonstration of the console, on a saved u-IX
+image (the other plan's D4), and on QEMU or a real Pi rather than
+mini-qemu, where the same stack would be some tens of times faster.
+On the host's tiny-machine, u-IX under t-IX is usable; under m-IX, it
+shows that it works.

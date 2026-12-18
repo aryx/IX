@@ -86210,3 +86210,35 @@ Claude attributed the earlier problem to the browser caching the old m-ix.html p
 **Yoann:**
 
 > it rendered the page slowly, but not as slow as 185s; more like 20s when I tried
+
+------------------------------------------------------------------------
+
+## 2026-12-18 10:36
+
+**Yoann:**
+
+> buy why the pictures were rendered as grey boxes in m-ix.html? mini-netscape was working locally (natively) I think
+
+**Claude (summary):**
+
+Claude fixed the grey boxes by rendering about:home natively, so the pictures now show in m-IX.
+Claude restored frames.expected after RECORD=1 rewrote unrelated lines, changing only the home line's sum.
+Claude ran make test (191 jobs, 0 failures) and committed locally, using explicit paths.
+Claude rebuilt the page card and JavaScript assets to match the commit, since the kernel was unchanged.
+Claude stopped the local server it had started, leaving the local commit unpublished until approved.
+
+------------------------------------------------------------------------
+
+## 2026-12-18 09:27
+
+**Yoann:**
+
+> let's do step 0 then
+
+**Claude (summary):**
+
+Claude measured ARM instructions per tiny-cpu instruction under mini-5i for the step 0 measure.
+Claude found tiny-cpu's interp takes 373 ARM instructions per tiny-cpu instruction on arm64, and 395 on arm32.
+Claude found tiny-machine's grep session takes 1,086 ARM instructions per tiny-cpu instruction, boot included, which it still had to explain.
+Claude noted that a real M3 hides the 373 ratio, running about 41 M tiny-cpu instructions a second.
+Claude reflowed the last lines of the plan section it had edited, ready for Yoann to commit.

@@ -1,4 +1,4 @@
-netscape/Netscape|home|3 -fixed-time 1000 profile=off worker=wait|15deb696a6892272d279ceaaf7b5810b31641b129dd01580a70fdb61b6122e5e
+netscape/Netscape|home|3 -fixed-time 1000 profile=off worker=wait|aba4e8d308c9be7fe43c4d8c4f6d6bb6e25945cfd1e37a70186a4dfce46a99da
 netscape/Netscape|page|6 -fixed-time 1000 profile=off worker=wait url=browsers/netscape/tests/pages/menu.html|2fae84572fdabc72329ab80a0fac793561716ff2f2d04897e9a3684e5cd5e4c2
 netscape/Netscape|link|10 -fixed-time 1000 profile=off worker=wait url=browsers/netscape/tests/pages/menu.html -script 'at(-238;364):4-6,click:5,at(600;-600):7-10'|3b5744a76ff663adcdd15d3ceeef2769808c4c8885e6d8da4a2fe6a2400a5aae|a76943fe3ceecdfa0950a3d3927121d97c8001f995693cbf790b84e4fea998cc
 netscape/Netscape|back|14 -fixed-time 1000 profile=off worker=wait url=browsers/netscape/tests/pages/menu.html -script 'at(-238;364):4-6,click:5,at(-462;478):9-11,click:10,at(600;-600):12-14'|e7d3ce29061b739c8fc70aab91c359f3aa515d6a9a3f72de2810f21c5ff86658

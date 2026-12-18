@@ -86105,3 +86105,108 @@ Claude committed the pending files after `make test` and `self-quick-mix` both p
 Claude said nothing is pushed yet, so the published m-ix.html can't show the Netscape build.
 Claude offered to serve the new build locally so Yoann could try it himself.
 Claude's answer was short and did not cover anything else.
+
+------------------------------------------------------------------------
+
+## 2026-12-18 09:32
+
+**Yoann:**
+
+> ok let's push the assets and all so I can test it for real
+
+------------------------------------------------------------------------
+
+## 2026-12-18 09:37
+
+**Yoann:**
+
+> still can't access the web
+
+**Claude (summary):**
+
+Claude pushed both changes and checked the live site, where the new JavaScript was already being served.
+Claude reported that the ix site's GitHub Pages build was still running, so the live m-ix.html still showed the old `?v=` cache-busting numbers.
+Claude said it would wait for the Pages deployment to finish before confirming the page was up to date.
+
+------------------------------------------------------------------------
+
+## 2026-12-18 09:42
+
+**Yoann:**
+
+> still it can't resolve
+
+------------------------------------------------------------------------
+
+## 2026-12-18 09:42
+
+**Yoann:**
+
+> Tcp-connect: can't resolve "en.wikipedia.org"
+
+**Claude (summary):**
+
+Claude said the Wikipedia DNS failure was likely a proxy problem, since the console shell sets `https_proxy`.
+Claude was checking whether the live page kept an old card cached between visits.
+Claude noted it was comparing against what netscape showed for the same page.
+Yoann's reply that it "seems to work now" points to the proxy as the fix, though Claude did not confirm the cause.
+
+------------------------------------------------------------------------
+
+## 2026-12-18 09:46
+
+**Yoann:**
+
+> ok seems to work now
+
+**Claude (summary):**
+
+Claude attributed the earlier problem to the browser caching the old m-ix.html page, since `?v=` only changes the kernel, card and JavaScript URLs. Claude listed three open issues: grey boxes instead of Wikipedia pictures, slow layout of large netscape articles, and an idle cost of 2.2 million instructions per second with the network device versus 1.3 million without.
+
+------------------------------------------------------------------------
+
+## 2026-12-18 09:48
+
+**Yoann:**
+
+> fix the grey images. Also with two fingers on the trackpad to scroll the netscape page instead it scrolled the whole m-ix.html page
+
+------------------------------------------------------------------------
+
+## 2026-12-18 09:48
+
+**Yoann:**
+
+> the arrow keys seems to work, but it's very slow
+
+------------------------------------------------------------------------
+
+## 2026-12-18 09:49
+
+**Yoann:**
+
+> the browser in t-ix and u-ix are smoother; at least I can read the article and scroll easily (ok the layout is not as good as for m-ix netscape)
+
+------------------------------------------------------------------------
+
+## 2026-12-18 09:50
+
+**Yoann:**
+
+> also would be good on the about:home of netscape to have something like we did for ~/github/mini-chrome with things illustrating major features of the browser
+
+------------------------------------------------------------------------
+
+## 2026-12-18 09:50
+
+**Yoann:**
+
+> ideally we would also have such an about page for the web browser in u-ix and m-ix (not showing so many things given they don't support that many features)
+
+------------------------------------------------------------------------
+
+## 2026-12-18 09:57
+
+**Yoann:**
+
+> it rendered the page slowly, but not as slow as 185s; more like 20s when I tried

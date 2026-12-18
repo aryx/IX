@@ -427,13 +427,14 @@ let host_key usage down =
   Queue.add (Bytes.to_string b) host_events
 
 (* the mouse at (x, y) of the screen, its buttons (1 left, 2 middle, 4
- * right, as Plan 9's). A move is kept apart, the last one only, until
- * it is read or a button changes: a kernel slower than the hand reads
- * where the mouse is, not where it went through *)
+ * right, 8 and 16 a notch of the wheel up and down, as Plan 9's). A
+ * move is kept apart, the last one only, until it is read or a button
+ * changes: a kernel slower than the hand reads where the mouse is, not
+ * where it went through *)
 let host_buttons = ref 0
 let host_move = ref ""
 let host_pointer x y buttons =
-  let e = Printf.sprintf "\002%c%c%c%c%c" (Char.chr (buttons land 7)) (Char.chr (x land 0xff)) (Char.chr ((x lsr 8) land 0xff))
+  let e = Printf.sprintf "\002%c%c%c%c%c" (Char.chr (buttons land 31)) (Char.chr (x land 0xff)) (Char.chr ((x lsr 8) land 0xff))
       (Char.chr (y land 0xff)) (Char.chr ((y lsr 8) land 0xff)) in
   if buttons = !host_buttons then host_move := e
   else begin

@@ -404,10 +404,8 @@ let placed (m : Affine.t) (s : Playground.shape) : Affine.t =
  * the kernel's images to another, wherever the picture is moved. The
  * last few are kept (a page of mini-page's is megabytes).
  *
- * Only a picture that fills its box, upright or turned by quarters,
- * and has no transparent pixel: for another the device would need its
- * opacities too (a mask), which is not done; it is its box, grey, as
- * before.
+ * Only a picture that fills its box, upright or turned by quarters; a
+ * picture with transparent pixels is given with its opacities (below).
  *
  * The last few are kept, four at least, and more while they are small:
  * mini-maps' window is twenty tiles of 65,536 pixels, each given again at
@@ -428,15 +426,32 @@ let picture (win : window) (m : Affine.t) (w : float) (h : float) (img : Rgba_im
         if Bytes.get img.rgba ((4 * i) + 3) <> '\255' then opaque := false
       done;
       let image =
-        if not (fills && !opaque) then None
+        if not fills then None
         else begin
           (* its box's size, whatever its place: the transform without it *)
           let (x0, y0), (x1, y1) = (Affine.apply m (-.w /. 2., h /. 2.), Affine.apply m (w /. 2., -.h /. 2.)) in
           let bw = max 1 (round (Float.abs (x1 -. x0))) and bh = max 1 (round (Float.abs (y1 -. y0))) in
-          let fb = Framebuffer.create ~width:bw ~height:bh in
-          (* the picture's centre at the box's *)
-          Shape_render_software.draw_pixels fb { m with tx = float bw /. 2.; ty = float bh /. 2. } ~w ~h img ~alpha:1.;
-          let image = Display.alloc win.back.display (Rectangle.v 0 0 bw bh) "x8r8g8b8" ~repl:false Display.white in
+          (* the picture's centre at the box's, over black *)
+          let drawn (img : Rgba_image.t) : Framebuffer.t =
+            let fb = Framebuffer.create ~width:bw ~height:bh in
+            Framebuffer.clear fb ~rgb:0;
+            Shape_render_software.draw_pixels fb { m with tx = float bw /. 2.; ty = float bh /. 2. } ~w ~h img ~alpha:1.;
+            fb in
+          let fb = drawn img in
+          (* one with transparent pixels: its opacities given too, as
+           * Plan 9's alpha (a8r8g8b8), and the device draws it over
+           * what is there (src + dst (1 - alpha), Memdraw's); drawn
+           * over black its colours are already times its opacity, as
+           * the device's alpha wants, and the opacity itself is the
+           * picture drawn white over black. old: a grey box, as an
+           * Image's (a Wikipedia article's thumbnails, all of them) *)
+          if not !opaque then begin
+            let white = Bytes.copy img.rgba in
+            for i = 0 to (img.width * img.height) - 1 do Bytes.fill white (4 * i) 3 '\255' done;
+            let mask = drawn { img with rgba = white } in
+            for i = 0 to (bw * bh) - 1 do Bytes.set fb.pixels ((4 * i) + 3) (Bytes.get mask.pixels (4 * i)) done
+          end;
+          let image = Display.alloc win.back.display (Rectangle.v 0 0 bw bh) (if !opaque then "x8r8g8b8" else "a8r8g8b8") ~repl:false Display.white in
           Display.load_sub image image.r fb.pixels 0 (4 * bw * bh);
           Some image
         end

@@ -184,6 +184,9 @@ let moved_x = ref 0 and moved_y = ref 0
  * ([mouse_frame]) *)
 let at_x = ref 0 and at_y = ref 0 and at_buttons = ref 0 and at_moved = ref false
 
+(* the wheel's pixels not yet a notch *)
+let wheel = ref 0. and notch = 40.
+
 let mouse_at canvas e =
   let scale v shown real = if shown <= 0 then v else v * real / shown in
   at_x := scale (int_of e "offsetX") (int_of canvas "clientWidth") (int_of canvas "width");
@@ -208,7 +211,23 @@ let listen_mouse board canvas =
     if !usb then (try ignore (call canvas "requestPointerLock" [||]) with _ -> ());
     button true e);
   listen canvas "mouseup" (button false);
-  listen canvas "contextmenu" (fun e -> ignore (call e "preventDefault" [||]))
+  listen canvas "contextmenu" (fun e -> ignore (call e "preventDefault" [||]));
+  (* the wheel (a trackpad's two fingers): the board's, not the page's
+   * scroll; a notch every [notch] pixels, as Plan 9's buttons 8 (up)
+   * and 16 (down) pressed and let go, 4 notches at most an event *)
+  listen canvas "wheel" (fun e ->
+    ignore (call e "preventDefault" [||]);
+    if not !usb then begin
+      mouse_at canvas e;
+      let d = Js.float_of_number (get e "deltaY") in
+      wheel := !wheel +. (if int_of e "deltaMode" = 0 then d else d *. 40.);
+      let n = Float.to_int (!wheel /. notch) in
+      wheel := !wheel -. (Float.of_int n *. notch);
+      for _ = 1 to min 4 (abs n) do
+        Board.host_pointer !at_x !at_y (!at_buttons lor (if n > 0 then 16 else 8));
+        Board.host_pointer !at_x !at_y !at_buttons
+      done
+    end)
 
 (* The page's way: a move is given every [move_every] frames, 15 times
  * a second, and 30 while a button is down (a window swept, a menu): the

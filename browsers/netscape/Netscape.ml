@@ -184,19 +184,61 @@ module P = Playground
 
 type caps = < Cap.network; Cap.open_in; Cap.open_out; Cap.env; Cap.stderr; Cap.fork; Cap.exec; Cap.wait >
 
-(* the browser's own first page *)
+(* the browser's own first page: what it does, each shown by the page
+ * itself (as mini-chrome's about:netscape): a style sheet, a picture
+ * floated (an SVG, in a data: address: no file), a table, a form, a
+ * script that a click and a timer run *)
 let home =
   "<!doctype html><title>mini-netscape</title>
+<style>
+body { background: rgb(255,255,240); margin: 10px 24px }
+h1 { color: rgb(153,0,0); text-align: center; margin-bottom: 0 }
+.sub { text-align: center; color: rgb(100,100,100) }
+.box { background: white; border: 1px solid rgb(160,160,160); padding: 4px 12px; margin: 10px 0 }
+.right { float: right; margin: 4px 0 4px 12px }
+table { border-collapse: collapse }
+th { background: rgb(0,32,128); color: white }
+td, th { border: 1px solid rgb(160,160,160); padding: 2px 8px }
+</style>
 <h1>mini-netscape</h1>
-<p>A small browser of <b>ix</b>: HTML, style sheets, and the network over ix's own TLS 1.3.
-<p>Click in the Location field, type an address, press Enter. Some to try:
-<ul>
-<li><a href=\"https://en.wikipedia.org/wiki/OCaml\">en.wikipedia.org/wiki/OCaml</a>
-<li><a href=\"https://news.ycombinator.com/\">news.ycombinator.com</a>
-<li><a href=\"http://example.com/\">example.com</a>
-</ul>
-<p>The arrows, Page Up and Down, Space and the wheel scroll; Backspace goes back.
-<p>Ctrl+D keeps the page in the Bookmarks; Ctrl+T opens a tab, Ctrl+W closes it, Ctrl+Tab goes to the next, Ctrl and a click opens a link in one."
+<p class=sub>ix's web browser: all that this page needs, from the TLS to the pixels, is ix's own code
+<div class=box>
+<img class=right alt='[a picture]' src=\"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='96' height='72'><rect width='96' height='72' fill='rgb(0,32,128)'/><circle cx='30' cy='36' r='20' fill='rgb(255,200,0)'/><polygon points='52,60 72,14 92,60' fill='rgb(200,40,40)'/></svg>\">
+<p><b>The web.</b> HTTP/1.1 over ix's own TLS 1.3, gzip, cookies, a connection kept for the next file.
+Type an address in the Location field and press Enter, or try
+<a href='https://en.wikipedia.org/wiki/OCaml'>en.wikipedia.org/wiki/OCaml</a>,
+<a href='http://example.com/'>example.com</a>,
+<a href='https://news.ycombinator.com/'>news.ycombinator.com</a>.
+(In m-IX's web page, the page is the proxy, and only the sites that let a page read them come: Wikipedia does.)
+<p><b>Pictures.</b> GIF, PNG, JPEG and SVG; the one on the right is an SVG drawn by netscape, floated by the style sheet.
+</div>
+<div class=box>
+<p><b>What a page may use</b>, each shown here:
+<table>
+<tr><th>Part<th>What it does
+<tr><td>HTML<td>the tags read into a tree, as HTML5 says
+<tr><td>CSS<td>the cascade, colours, borders, floats, tables (this box)
+<tr><td>JavaScript<td>the DOM, events, timers, XMLHttpRequest (below)
+<tr><td>Forms<td>fields that take the keys, buttons
+</table>
+</div>
+<div class=box>
+<p><b>A script.</b> <button id=more>Click me</button> clicked <b id=n>0</b> times.
+Typed: <input id=field size=16> <span id=said></span>
+<p>The page's clock, ticked by a timer: <b id=clock>...</b>
+<script>
+var n = 0;
+document.getElementById('more').addEventListener('click', function () { n = n + 1; document.getElementById('n').textContent = n; });
+document.getElementById('field').addEventListener('input', function () { document.getElementById('said').textContent = this.value.length + ' letters'; });
+function two(v) { return (v < 10 ? '0' : '') + v; }
+setInterval(function () { var d = new Date(); document.getElementById('clock').textContent = two(d.getHours()) + ':' + two(d.getMinutes()) + ':' + two(d.getSeconds()); }, 1000);
+</script>
+</div>
+<div class=box>
+<p><b>Keys.</b> The arrows, Page Up and Down, Space and the wheel scroll; Backspace goes back.
+Ctrl+D keeps the page in the Bookmarks; Ctrl+T opens a tab, Ctrl+W closes it, Ctrl+Tab goes to the next, Ctrl and a click opens a link in one.
+Ctrl and + or - zoom the page, Ctrl+0 back to 100%.
+</div>"
 
 (* the history and the bookmarks as the window has them now, for their
  * pages (a tab asks for an about: page by its name alone) *)

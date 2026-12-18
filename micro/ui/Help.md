@@ -30,6 +30,7 @@ A page for each layer of u-IX, its commands to click:
 `Edit.view "micro/docs/pages/Language.md"`
 `Edit.view "micro/docs/pages/Graphics.md"`
 `Edit.view "micro/docs/pages/Apps.md"`
+`Edit.view "micro/docs/pages/Web.md"`
 
 # Viewers
 With every viewer closed, the right button on the background shows

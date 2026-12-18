@@ -37,7 +37,8 @@ let query s =
 
 let absolute typed =
   let s = String.trim typed in
-  if String.starts_with "http://" s || String.starts_with "https://" s then s
+  if String.starts_with "http://" s || String.starts_with "https://" s
+     || String.starts_with "about:" s then s
   else if String.length s > 1 && s.[0] = '?' then
     search_engine
     ^ query (String.trim (String_.drop_prefix s 1))

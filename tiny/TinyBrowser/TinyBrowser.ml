@@ -100,6 +100,35 @@ let body_end caps (sc : Screen.screen) =
     Html.feed sc.sc_page ("<p>" ^ media ^ ": " ^ what ^ ".</p>")
   | None -> ()
 
+(* The browser's own page, about:home, the first one when www is given
+ * no address: what www shows, each shown by the page itself, and where
+ * to go. *)
+let home =
+  "<h1>www</h1>
+<p>t-IX's web browser. A page is read once, as it comes, straight into
+the lines on the screen: no tree, no style sheet, no script. What is
+kept of a page is what is drawn.
+<h2>What a page may use</h2>
+<ul>
+<li><b>bold</b>, <i>italic</i>, <tt>monospace</tt> and <u>underlined</u> text, and headings
+<li>lists, as this one, and quotes:
+<blockquote>a quote, indented</blockquote>
+<li>tables, their columns as wide as their cells need:
+<table>
+<tr><th>Part<th>In www
+<tr><td>HTML<td>a table of tags, read as they come
+<tr><td>Pictures<td>asked of the machine's other end
+<tr><td>Characters<td>UTF-8 and entities made ASCII (caf&eacute;)
+</table>
+<li>links, followed by a click; Back, or the key b, goes back
+</ul>
+<h2>Where to go</h2>
+<ul>
+<li><a href=\"https://en.wikipedia.org/wiki/OCaml\">Wikipedia's OCaml article</a>
+<li>a word typed in the address field: its Wikipedia article (OCaml);
+an address with a dot: that site; ?words: a search
+</ul>"
+
 (* A refused connection or write is no reason for www to end. *)
 let dialed caps =
   try Some (TSys.dial caps "10.0.0.1" 70) with Failure _ -> None
@@ -140,7 +169,13 @@ let load caps (sc : Screen.screen) url =
   Screen.draw_bar sc;
   Screen.draw_tools sc;
   Screen.redraw sc;
-  (match dialed caps with
+  (match if address = "about:home" then None else dialed caps with
+   | None when address = "about:home" ->
+       Html.feed sc.sc_page home;
+       Html.finish sc.sc_page;
+       sc.sc_state <- Page_done;
+       Screen.show_new sc;
+       Screen.draw_bar sc
    | None ->
        sc.sc_state <-
          Page_none "www: no network (tiny-machine -net dir gives one)";
@@ -477,14 +512,10 @@ let browse caps typed =
 (* Entry point *)
 (*****************************************************************************)
 
-(* www address, or www words to search; user/www.ml calls it. *)
+(* www address, or www words to search, or www alone (about:home);
+ * user/www.ml calls it. *)
 let main caps argv =
-  if Array.length argv < 2 then begin
-    TinyLibSystem.eprint caps "usage: www address\n";
-    Exit.Code 1
-  end
-  else begin
-    browse caps
-      (String.concat " " (Array.to_list (Array.sub argv 1 (Array.length argv - 1))));
-    Exit.OK
-  end
+  browse caps
+    (if Array.length argv < 2 then "about:home"
+     else String.concat " " (Array.to_list (Array.sub argv 1 (Array.length argv - 1))));
+  Exit.OK

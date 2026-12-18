@@ -86242,3 +86242,31 @@ Claude found tiny-cpu's interp takes 373 ARM instructions per tiny-cpu instructi
 Claude found tiny-machine's grep session takes 1,086 ARM instructions per tiny-cpu instruction, boot included, which it still had to explain.
 Claude noted that a real M3 hides the 373 ratio, running about 41 M tiny-cpu instructions a second.
 Claude reflowed the last lines of the plan section it had edited, ready for Yoann to commit.
+
+------------------------------------------------------------------------
+
+## 2026-12-18 13:27
+
+**Yoann:**
+
+> yes let's commit. but mini-ml does not do the "calling known functions directly" ? I think tiny-ml and even micro-ml are doing this opti; surprising to see that mini-ml does not do it; it should do more things usually not less than tiny- and micro-ml
+
+**Claude (summary):**
+
+Claude said it would verify the claim that mini-ml lacks direct calls to known functions before committing. It checked the generated code and found that every call in `ticks`, including the call to `tick` in the same unit, goes through `blr`. Claude then showed the code around one call and its slow path. Yoann's next message accepts that finding and asks for mini-ml to be fixed so it handles known-function calls at least as well as tiny-ml and micro-ml.
+
+------------------------------------------------------------------------
+
+## 2026-12-18 13:33
+
+**Yoann:**
+
+> ok let's fix mini-ml to better handle calls to known function, to at least be as good as tiny- and micro-ml (and more)
+
+------------------------------------------------------------------------
+
+## 2026-12-18 13:34
+
+**Yoann:**
+
+> could be nice to look at the mini_vs_tiny_vs_micro document, its big table, and look also at the code and see more places where mini-xxx is behind tiny-xxx or micro-xxx

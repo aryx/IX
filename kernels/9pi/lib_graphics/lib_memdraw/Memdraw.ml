@@ -98,6 +98,13 @@ let fast_bits = ref true
  * general loop *)
 let fast_grey = ref true
 
+(* a smoothed character's draw: an opaque colour through a mask of a
+ * byte a pixel (below) *)
+let smoothed dst src mask op =
+  single src && mask.chan.Memchan.depth = 8 && mask.chan.Memchan.grey && not mask.chan.Memchan.alpha
+  && not mask.repl && op = o_soverd && mask.data != dst.data
+  && (let (x, y) = corner src in let (_, _, _, a) = read src x y in a = 255)
+
 (* its blends: a coverage's, over which pixel, of which colour *)
 let over = Array.make 256 (-1) and made = Array.make 256 0 and blended = ref (-1)
 
@@ -252,9 +259,7 @@ let faster dst r src sr mask mr op =
     done;
     true
   end
-  else if !fast_grey && single src && mask.chan.Memchan.depth = 8 && mask.chan.Memchan.grey && not mask.chan.Memchan.alpha
-          && not mask.repl && op = o_soverd && mask.data != dst.data
-          && (let (x, y) = corner src in let (_, _, _, a) = read src x y in a = 255) then begin
+  else if !fast_grey && smoothed dst src mask op then begin
     (* OPTIMIZATION: a smoothed character: an opaque colour through a
      * mask of a byte a pixel (k8), how much of the pixel the letter
      * covers (lib_playground's draw platform: a letter's mask made by
@@ -487,7 +492,14 @@ let draw dst r src sp mask mp op =
         if src.data.onscreen then !hwdraw sr;
         if mask.data.onscreen then !hwdraw mr;
         (* (old: ... then general dst r src sr mask mr op) *)
-        if not (!fast && faster dst r src sr mask mr op) then (if not (hosted dst r src sr mask mr op) then general dst r src sr mask mr op);
+        (* opti: a smoothed character drawn by the host first, when there
+         * is one (a kernel for a page): its general loop is the same
+         * pixels as [faster]'s, and the host's own instructions, not
+         * some 30 of the board's a pixel; a page of text in
+         * mini-netscape, its letters, was most of the kernel's time.
+         * old: faster, then hosted, as for any other draw *)
+        if not (!fast && ((!host && smoothed dst src mask op && hosted dst r src sr mask mr op) || faster dst r src sr mask mr op)) then
+          (if not (hosted dst r src sr mask mr op) then general dst r src sr mask mr op);
         flush dst r
 
 (* ix: a picture drawn k times larger, each pixel k by k (the draw

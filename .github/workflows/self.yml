@@ -53,7 +53,7 @@ jobs:
       matrix:
         system: [tix, mix]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: |
           set -o pipefail
           docker build --progress=plain --build-arg SELF=${{matrix.system}} . 2>&1 | tee build.log

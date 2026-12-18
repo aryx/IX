@@ -7,7 +7,7 @@
 # there: it is made natively, saved (-save) at the console's first
 # read, and resumed on t-IX (-resume) with phrases, whose answers must
 # be the native resume's. micro-ml.texe, the compiler built by tiny-ml
-# (micro/compiler/Buildfile), makes u-IX's boot image on t-IX from
+# (micro/Buildfile), makes u-IX's boot image on t-IX from
 # u-IX's sources, put in /ix: the host's image, byte for byte. Last,
 # u-IX's window: booted natively at 640 by 480 to its screen, saved,
 # and resumed on t-IX with -window, its screen drawn on tiny-kernel's

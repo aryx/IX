@@ -3,8 +3,8 @@
 # Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
 #
 # micro-machine on t-IX (micro/docs/plans/plan_micro_under_tiny.md):
-# micro-machine.texe, the machine built by tiny-ml (micro/machine/
-# Buildfile), runs programs of u-IX's corpus on tiny-kernel. The
+# micro-machine.texe, the machine built by tiny-ml (micro/Buildfile),
+# runs programs of u-IX's corpus on tiny-kernel. The
 # host's micro-ml compiles them; a copy of t-IX's system disk gets
 # them in /micro and the program in /bin/micro-machine; a session runs
 # each, its output in /micro/name.out, read back from the disk on the

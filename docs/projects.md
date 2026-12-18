@@ -35,7 +35,7 @@ tiny side.
 
 u-IX has one tool of its own, **micro-ml**, its compiler, written in
 u-ML: dune builds it for the host, and tiny-build with tiny-ml for
-t-IX (`micro/compiler/Buildfile`). It compiles u-IX's modules to an
+t-IX (`micro/Buildfile`). It compiles u-IX's modules to an
 image of micro-machine, u-IX's own stack machine, and compiles itself
 on that machine to the same image (`micro/tests/self.sh`). u-IX needs
 no assembler, linker nor build system: its loader links a module by

@@ -21,9 +21,9 @@
 #                (ui/System); ../micro-machine [-window] u-ix does the
 #                same from the root, as ../tiny-machine for t-IX
 #   make tix     builds micro-machine.texe and micro-ml.texe, u-IX's
-#                machine and compiler for t-IX, with t-IX's tools beside
-#                their sources (machine/ and compiler/Buildfile), against
-#                t-IX's build (make -C ../tiny images)
+#                machine and compiler for t-IX, here, with t-IX's tools
+#                beside their sources (the Buildfile), against t-IX's
+#                build (make -C ../tiny images)
 #   make test    runs the shared jobs of make test-lite and u-IX's own
 #                (../tests/lite.sh uix: the corpus, the machine, the
 #                compiler and its fixpoint, the boot, the screens, u-IX's
@@ -36,6 +36,15 @@
 #   make loc     counts u-IX's lines alone (../scripts/stats/loc.py -u:
 #                the files git knows, without the header comments, as
 #                the budget counts them)
+#   make clean   removes what make tix and make run wrote here: build
+#                clean's files and _make (u-IX's disk among them)
+
+# t-IX's tools by their names on the host, tiny-ml... (../bin is dune's),
+# tiny-shell running the recipes; tiny-build itself by its path, as
+# tiny/Makefile says why
+BIN = $(abspath ../bin)
+export PATH := $(BIN):$(PATH)
+BUILD = $(BIN)/tiny-build TINY=tiny-
 
 all:
 	dune build @default
@@ -47,10 +56,8 @@ run-window: all
 	dune build ../tiny/TinyMachine/TinyMachineWindow.exe
 	./run.sh -window
 
-# (t-IX's tools are in ../bin)
 tix:
-	cd machine && PATH=$$(cd ../.. && pwd)/bin:$$PATH tiny-build TINY=tiny-
-	cd compiler && PATH=$$(cd ../.. && pwd)/bin:$$PATH tiny-build TINY=tiny-
+	$(BUILD)
 
 test:
 	../tests/lite.sh uix
@@ -61,4 +68,8 @@ check:
 loc:
 	cd .. && scripts/stats/loc.py -u
 
-.PHONY: all run run-window tix test check loc
+clean:
+	$(BUILD) clean
+	rm -rf _make .tiny-build
+
+.PHONY: all run run-window tix test check loc clean

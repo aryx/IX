@@ -9,7 +9,10 @@ the host.sh helpers".
 scripts 176 lines removed, 130 added, most of the added ones
 `host.sh`'s comments; the consoles' inputs of the system's boots the
 same bytes as before. Step 2 done (2026-12-18): measure.sh's output and
-ocaml_check.sh's the same as before.**
+ocaml_check.sh's the same as before. Step 3 done (2026-12-18): one
+micro/Buildfile (98 lines against 113, half of them comments), one
+micro/.gitignore for the three, make clean; the two programs the same
+bytes as the two Buildfiles made, now in micro/.**
 
 ## Where u-IX starts from
 

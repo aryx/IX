@@ -1,0 +1,98 @@
+# Claude Code, Copyright (C) 2026 Yoann Padioleau, LGPL (see TinyBuildSystem.ml)
+#
+# This file builds u-IX's machine and compiler for t-IX with tiny-build,
+# from the sources they share with the Unix host, which dune builds
+# (machine/unix/dune, compiler/unix/dune):
+# - micro-machine.texe: the machine (machine/Opcode.ml, Machine.ml), the
+#   network's other end (net/: Ip.ml, Tcp.ml, Udp.ml, Dns.ml;
+#   machine/host/Peer.ml) and t-IX's own pieces (machine/tiny/: Word.ml,
+#   MicroMachineTiny.ml);
+# - micro-ml.texe: the compiler (compiler/: Lexer.ml ... Compile.ml, and
+#   machine/Opcode.ml, its table of instructions) and t-IX's command
+#   line (compiler/tiny/MicroMLTiny.ml).
+# On the host (make tix):
+#
+#     tiny-build TINY=tiny-        in micro/
+#
+# with t-IX's library and runtimes already built beside tiny/'s sources
+# (make -C ../tiny). A recipe is the one of tiny/Buildfile's programs: a
+# unit compiled by ml beside its source, by a rule for each directory,
+# the program's start by ml, the whole linked by lk.
+
+TINY =
+ML = ${TINY}ml
+LK = ${TINY}lk
+
+# t-IX's sources, where its library and runtimes were built
+T = ../tiny
+STDLIB = $T/TinyLibCore/stdlib.a
+MLC = $ML -c -O3 -L $T/TinyLibCore
+CRT = $T/runtime/c/start.o $T/runtime/c/udivmod.o $T/runtime/c/libc.o \
+    $T/runtime/c/sys.o
+MLRT = $T/runtime/ml/mlsys.o
+MLEND = $T/runtime/ml/end.o
+SYS = $T/TinyLibSystem/tinykernel/TinyLibSystem.o
+
+all: micro-machine.texe micro-ml.texe
+
+%.start.o:
+	$ML -O3 -o $target $prereq
+
+# micro-machine, with t-IX's drawing messages, built beside its sources
+MACHINE_INCLUDES = -I machine -I machine/tiny -I net -I machine/host \
+    -I $T/TinyLibSystem/tinykernel -I $T
+DRAW = $T/TinyLibDraw.o
+machine/&.o: machine/&.ml $STDLIB
+	$MLC $MACHINE_INCLUDES -o $target machine/$stem.ml
+machine/tiny/&.o: machine/tiny/&.ml $STDLIB
+	$MLC $MACHINE_INCLUDES -o $target machine/tiny/$stem.ml
+machine/host/&.o: machine/host/&.ml $STDLIB
+	$MLC $MACHINE_INCLUDES -o $target machine/host/$stem.ml
+net/&.o: net/&.ml $STDLIB
+	$MLC $MACHINE_INCLUDES -o $target net/$stem.ml
+
+# The units in their order: a unit after those it names
+MACHINE_UNITS = $SYS $DRAW machine/Opcode.o machine/tiny/Word.o \
+    machine/Machine.o net/Ip.o net/Tcp.o net/Udp.o net/Dns.o \
+    machine/host/Peer.o machine/tiny/MicroMachineTiny.o
+machine/Machine.o: machine/Opcode.o machine/tiny/Word.o
+net/Tcp.o: net/Ip.o
+net/Udp.o: net/Tcp.o
+net/Dns.o: net/Ip.o
+machine/host/Peer.o: net/Udp.o
+machine/tiny/MicroMachineTiny.o: machine/Machine.o machine/host/Peer.o \
+    net/Dns.o
+
+micro-machine.start.o: $STDLIB $MACHINE_UNITS
+# -a 48: the program's heap holds u-IX's memory (-m 6), its disk (2 MB)
+# and, on -resume, the state read (6 MB), twice, since tiny-ml's
+# collector copies (runtime/ml/ml.c)
+micro-machine.texe: $CRT $MLRT micro-machine.start.o $STDLIB $MACHINE_UNITS $MLEND
+	$LK -map -a 48 -o $target $prereq
+
+# micro-ml, its Opcode micro-machine's
+COMPILER_INCLUDES = -I compiler -I compiler/tiny -I machine \
+    -I $T/TinyLibSystem/tinykernel
+compiler/&.o: compiler/&.ml $STDLIB
+	$MLC $COMPILER_INCLUDES -o $target compiler/$stem.ml
+compiler/tiny/&.o: compiler/tiny/&.ml $STDLIB
+	$MLC $COMPILER_INCLUDES -o $target compiler/tiny/$stem.ml
+
+COMPILER_UNITS = $SYS machine/Opcode.o compiler/Lexer.o compiler/Tree.o \
+    compiler/Parser.o compiler/Types.o compiler/Compile.o \
+    compiler/tiny/MicroMLTiny.o
+compiler/Parser.o: compiler/Lexer.o compiler/Tree.o
+compiler/Types.o: compiler/Tree.o
+compiler/Compile.o: machine/Opcode.o compiler/Tree.o compiler/Types.o
+compiler/tiny/MicroMLTiny.o: compiler/Parser.o compiler/Types.o \
+    compiler/Compile.o
+
+micro-ml.start.o: $STDLIB $COMPILER_UNITS
+micro-ml.texe: $CRT $MLRT micro-ml.start.o $STDLIB $COMPILER_UNITS $MLEND
+	$LK -map -a 32 -o $target $prereq
+
+clean:
+	rm -f machine/*.o machine/*.tmi machine/tiny/*.o machine/tiny/*.tmi \
+	    machine/host/*.o machine/host/*.tmi net/*.o net/*.tmi \
+	    compiler/*.o compiler/*.tmi compiler/tiny/*.o compiler/tiny/*.tmi \
+	    *.o *.map *.manifest *.texe

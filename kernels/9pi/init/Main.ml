@@ -44,12 +44,7 @@ let devices caps =
     Kweb.clock ();
     Tcp.tick ();
     (* the sound played since the last tick, silence again *)
-    Devaudio.clock caps;
-    (* the alarms due (alarmkproc's) *)
-    List.iter (fun p ->
-      if p.alarm <> 0 && !Proc.ticks >= p.alarm && p.state <> Zombie then begin
-        p.alarm <- 0; ignore (Proc.postnote p "alarm" Nuser)
-      end) (Proc.all caps)
+    Devaudio.clock caps
   end;
   let rec uart () = let c = Machine.uart_getc () in if c >= 0 then begin Devcons.intr c; uart () end in
   uart ();

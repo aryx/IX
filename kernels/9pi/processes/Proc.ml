@@ -263,16 +263,6 @@ let with_qlock q f =
   qunlock q;
   x
 
-(* a tick's: those waiting for any tick (Syssema's), and those whose
- * tick has come (tsleep's) *)
-let wakeup_ticks () =
-  Array.iter (fun o -> match o with
-    | Some p -> (match p.state with
-        | Sleeping Ticks -> ready p
-        | Sleeping (Until t) when t <= !ticks -> ready p
-        | _ -> ())
-    | None -> ()) procs
-
 let yield () =
   ready (myproc ());
   sched ()
@@ -346,6 +336,32 @@ let postnote p msg flag =
    | Sleeping _ -> ready p
    | _ -> ());
   ok
+
+(* a tick's: those whose alarm has come (9pi's alarmkproc's note),
+ * those waiting for any tick (Syssema's), and those whose tick has come
+ * (tsleep's) *)
+(* opti: the table walked once, by a loop that calls no function for
+ * a slot: it is done 100 times a second, and an idle rio spent most of
+ * its 1.2 million instructions a second (m-IX's page, plan_web.md) in
+ * the two walks before, 7,000 instructions a tick. mini-ml's
+ * Array.iter is some 20 instructions a slot, and its function 22 more.
+ * old: Array.iter over procs here (the sleepers), then Main's
+ * List.iter over Proc.all (the alarms), which made a list of the 64
+ * slots and then of the processes *)
+let wakeup_ticks () =
+  for i = 0 to nproc - 1 do
+    match procs.(i) with
+    | Some p ->
+        if p.alarm <> 0 && !ticks >= p.alarm && p.state <> Zombie then begin
+          p.alarm <- 0;
+          ignore (postnote p "alarm" Nuser)
+        end;
+        (match p.state with
+         | Sleeping Ticks -> ready p
+         | Sleeping (Until t) when t <= !ticks -> ready p
+         | _ -> ())
+    | None -> ()
+  done
 
 let find (_ : < Kcap.procs; .. >) pid =
   try Some (List.find (fun p -> p.pid = pid && p.state <> Zombie) (live ()))

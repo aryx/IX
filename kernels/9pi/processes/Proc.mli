@@ -103,8 +103,8 @@ val current : unit -> proc option
 (* The table (plan_kernel_caps.md, C6): its processes, zombies
  * included, and a process put in its slot, by Kcap.procs's holders
  * only (Sysproc's fork, Kproc, Main's first process; Devproc, Devcons's
- * interrupt, Main's alarms). Proc's own walks (the sleepers' wakeups)
- * are below the cap. *)
+ * interrupt). Proc's own walks (the sleepers' wakeups, the alarms) are
+ * below the cap. *)
 val all : < Kcap.procs; .. > -> proc list
 (* [install caps slot p frame] also makes the slot's context, its
  * kernel stack fresh and its trap frame: Fresh, zeros (the first
@@ -201,8 +201,9 @@ val tsleep : int -> unit
  * Plan 9's Eintr); the note is delivered after it *)
 val eintr : string
 val wakeup : wait_chan -> unit
-(* the clock's wakeup, at each tick: it readies the sleepers on Ticks,
- * and those on Until t once the ticks reach t *)
+(* the clock's wakeup, at each tick: it posts "alarm" to the processes
+ * whose alarm has come, and readies the sleepers on Ticks, and those on
+ * Until t once the ticks reach t *)
 val wakeup_ticks : unit -> unit
 
 (* A lock held across sleeps (Plan 9's QLock): [qlock q] waits, asleep,

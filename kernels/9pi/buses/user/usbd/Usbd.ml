@@ -23,8 +23,12 @@
  *                 keyboard and the mouse it found are working
  *
  * It returns after it has looked at every port once. A process stays
- * and looks again four times a second, so a device plugged later is
- * found, and one unplugged is forgotten.
+ * and looks again each second, so a device plugged later is found, and
+ * one unplugged is forgotten. (Plan 9's usbd looks four times a second;
+ * here each port asked is two system calls and a control transfer,
+ * some 25,000 instructions: a hub's 8 ports, 4 times, were 0.9 million
+ * instructions a second of an idle rio in m-IX's page, which has a hub
+ * for its usb-net.)
  *
  * What is not here: usbd's other drivers (disks, serial lines, audio,
  * ethernet; the kernel has ethernet), and its file server for drivers
@@ -96,7 +100,7 @@ let main (caps : < caps; .. >) : Exit.t =
       (* the one that stays, and looks again *)
       if CapUnix.fork caps () = 0 then begin
         ignore (Sys_plan9.rfork caps Sys_plan9.rfnoteg);
-        while true do CapUnix.sleepf caps 0.25; ignore (Usbbus.look bus) done
+        while true do CapUnix.sleepf caps 1.; ignore (Usbbus.look bus) done
       end;
       Exit.OK
 

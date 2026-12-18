@@ -86490,3 +86490,18 @@ Claude changed the interface description and platform order so `changed` is chec
 Claude reran the move/nomove comparison, and the two screens stayed identical throughout.
 Claude then cut the per-press cost from 67M to about 47M by profiling and refining the redraw.
 Claude also worked around a mini-ml record-pattern limit, then ran `make test` (191 jobs, 0 failures) and committed.
+
+------------------------------------------------------------------------
+
+## 2026-12-18 20:09
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude profiled the m-IX scroll presses, cutting per-press instructions from about 46M to 40M.
+Claude changed the process-based lib_core concurrency variant to pass milliseconds directly instead of round-tripping through text.
+Claude matched Plan 9's sleepf truncation so frame timing stayed exactly as before.
+Claude ran both checks, saw them pass, and committed the timing change.

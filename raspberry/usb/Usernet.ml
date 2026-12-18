@@ -18,13 +18,55 @@ let clock : (unit -> float) ref = ref (fun () -> 0.)
 let show a = String.concat "." (List.init 4 (fun i -> string_of_int (Char.code a.[i])))
 let real a = if a = host then Unix.inet_addr_loopback else if a = dns then !resolver else Unix.inet_addr_of_string (show a)
 
+type link = { write : string -> unit; read : unit -> string option; shut : unit -> unit; close : unit -> unit }
+
+(* A socket of the host's as a link: made to addr's port, waited for, 10
+ * s at most, the board stopped meanwhile: its clock is the
+ * instructions' and jumps over an idle wait, so a connection left to
+ * be made while the board ran (tried) was "timed out" for the guest's
+ * kernel after 40 ms of the host's.
+ * old: Unix.connect to 127.0.0.1 alone, then set_nonblock *)
+let socket addr port =
+  let sock = Unix.socket Unix.PF_INET Unix.SOCK_STREAM 0 in
+  Unix.set_nonblock sock;
+  let made =
+    match Unix.connect sock (Unix.ADDR_INET (real addr, port)) with
+    | () -> true
+    | exception Unix.Unix_error (Unix.EINPROGRESS, _, _) ->
+        (* (made or not: asked by calling again, which says EISCONN
+         * of a connection made and its error of one that failed;
+         * lib_core's Unix has no getsockopt_error.
+         * old: Unix.getsockopt_error sock = None) *)
+        (match Unix.select [] [ sock ] [] 10. with
+         | _, [ _ ], _ ->
+             (match Unix.connect sock (Unix.ADDR_INET (real addr, port)) with
+              | () -> true
+              | exception Unix.Unix_error (Unix.EISCONN, _, _) -> true
+              | exception Unix.Unix_error _ -> false)
+         | _ -> false)
+    | exception (Unix.Unix_error _ | Failure _) -> false in
+  if not made then (Unix.close sock; None)
+  else
+    let buf = Bytes.create 1460 in
+    Some { write = (fun d -> try ignore (Unix.write_substring sock d 0 (String.length d)) with Unix.Unix_error _ -> ());
+           read = (fun () ->
+             match Unix.read sock buf 0 1460 with
+             | n -> Some (Bytes.sub_string buf 0 n)
+             | exception Unix.Unix_error ((Unix.EAGAIN | Unix.EWOULDBLOCK), _, _) -> None
+             | exception Unix.Unix_error _ -> Some "");
+           shut = (fun () -> try Unix.shutdown sock Unix.SHUTDOWN_SEND with Unix.Unix_error _ -> ());
+           close = (fun () -> try Unix.close sock with Unix.Unix_error _ -> ()) }
+
+let dial = ref socket
+let name_server : (string -> string) option ref = ref None
+
 (* a connection: the guest's address and port, the host's port; the
  * sequence numbers (ours next and first not acked, the guest's next
- * expected), the guest's window; the socket; the FINs *)
+ * expected), the guest's window; the host's end; the FINs *)
 type conn = {
   gaddr : string; gport : int; haddr : string; hport : int;
   mutable snd : int32; mutable una : int32; mutable rcv : int32;
-  mutable wnd : int; sock : Unix.file_descr;
+  mutable wnd : int; link : link;
   mutable hostfin : bool; mutable guestfin : bool;
 }
 
@@ -88,7 +130,7 @@ let icmp t pkt hl =
     ip t 1 (String.sub pkt 16 4) (String.sub pkt 12 4) (String.sub m 0 2 ^ put16 k ^ String.sub m 4 (String.length m - 4))
   end
 
-let close_conn t c = (try Unix.close c.sock with Unix.Unix_error _ -> ()); t.conns <- List.filter (fun x -> x != c) t.conns
+let close_conn t c = c.link.close (); t.conns <- List.filter (fun x -> x != c) t.conns
 
 let tcpin t pkt hl =
   let gaddr = String.sub pkt 12 4 and haddr = String.sub pkt 16 4 in
@@ -100,65 +142,55 @@ let tcpin t pkt hl =
   | None ->
       if flags land syn <> 0 && flags land ack = 0 then begin
         (* a new one: a connection of the host's to where the guest
-         * calls (10.0.2.2: this machine), else a RST. Waited for, 10 s
-         * at most, the board stopped meanwhile: its clock is the
-         * instructions' and jumps over an idle wait, so a connection
-         * left to be made while the board ran (tried) was "timed out"
-         * for the guest's kernel after 40 ms of the host's.
-         * old: Unix.connect to 127.0.0.1 alone, then set_nonblock *)
-        let sock = Unix.socket Unix.PF_INET Unix.SOCK_STREAM 0 in
-        let c = { gaddr; gport = sport; haddr; hport = dport; snd = 0x10000l; una = 0x10000l; rcv = Int32.add seq 1l; wnd = 65535;
-                  sock; hostfin = false; guestfin = false } in
-        Unix.set_nonblock sock;
-        let made =
-          match Unix.connect sock (Unix.ADDR_INET (real haddr, dport)) with
-          | () -> true
-          | exception Unix.Unix_error (Unix.EINPROGRESS, _, _) ->
-              (* (made or not: asked by calling again, which says EISCONN
-               * of a connection made and its error of one that failed;
-               * lib_core's Unix has no getsockopt_error.
-               * old: Unix.getsockopt_error sock = None) *)
-              (match Unix.select [] [ sock ] [] 10. with
-               | _, [ _ ], _ ->
-                   (match Unix.connect sock (Unix.ADDR_INET (real haddr, dport)) with
-                    | () -> true
-                    | exception Unix.Unix_error (Unix.EISCONN, _, _) -> true
-                    | exception Unix.Unix_error _ -> false)
-               | _ -> false)
-          | exception (Unix.Unix_error _ | Failure _) -> false in
-        if made then begin
+         * calls (10.0.2.2: this machine), else a RST *)
+        let c link = { gaddr; gport = sport; haddr; hport = dport; snd = 0x10000l; una = 0x10000l; rcv = Int32.add seq 1l; wnd = 65535;
+                       link; hostfin = false; guestfin = false } in
+        match !dial haddr dport with
+        | Some link ->
+          let c = c link in
           note t (Printf.sprintf "tcp %s:%d" (show haddr) dport);
           t.conns <- c :: t.conns;
           tcp t c (syn lor ack) "";
           c.snd <- Int32.add c.snd 1l
-        end
-        else begin note t (Printf.sprintf "refused %s:%d" (show haddr) dport); Unix.close sock; tcp t c (rst lor ack) "" end
+        | None ->
+          note t (Printf.sprintf "refused %s:%d" (show haddr) dport);
+          tcp t (c { write = ignore; read = (fun () -> None); shut = ignore; close = ignore }) (rst lor ack) ""
       end
   | Some c ->
       if flags land rst <> 0 then close_conn t c
       else begin
         if flags land ack <> 0 then begin c.una <- ackn; c.wnd <- get16 pkt (hl + 14) end;
         if String.length data > 0 && seq = c.rcv then begin
-          (try ignore (Unix.write_substring c.sock data 0 (String.length data)) with Unix.Unix_error _ -> ());
+          c.link.write data;
           c.rcv <- Int32.add c.rcv (Int32.of_int (String.length data));
           tcp t c ack ""
         end;
         if flags land fin <> 0 && not c.guestfin then begin
           c.guestfin <- true;
           c.rcv <- Int32.add c.rcv 1l;
-          (try Unix.shutdown c.sock Unix.SHUTDOWN_SEND with Unix.Unix_error _ -> ());
+          c.link.shut ();
           tcp t c ack ""
         end;
         if c.guestfin && c.hostfin && c.una = c.snd then close_conn t c
       end
 
+(* a datagram for the guest, from faddr's port *)
+let datagram t faddr fport gaddr gport data =
+  let d = put16 fport ^ put16 gport ^ put16 (8 + String.length data) ^ "\000\000" ^ data in
+  let k = cksum (faddr ^ gaddr ^ "\000\017" ^ put16 (String.length d) ^ d) in
+  ip t 17 faddr gaddr (String.sub d 0 6 ^ put16 (if k = 0 then 0xffff else k) ^ data)
+
 (* A datagram of the guest's: given to a socket of the host's connected
- * where it goes (10.0.2.3, the name server: the host's own), one for
- * each conversation; what comes back on it is [poll]'s. *)
+ * where it goes (10.0.2.3, the name server: the host's own, unless
+ * [name_server] answers it), one for each conversation; what comes
+ * back on it is [poll]'s. *)
 let udpin t pkt hl =
   let gaddr = String.sub pkt 12 4 and faddr = String.sub pkt 16 4 in
   let sport = get16 pkt hl and dport = get16 pkt (hl + 2) and len = get16 pkt (hl + 4) in
-  if len >= 8 && hl + len <= String.length pkt then begin
+  if len >= 8 && hl + len <= String.length pkt then
+    match !name_server with
+    | Some answer when faddr = dns && dport = 53 -> datagram t faddr dport gaddr sport (answer (String.sub pkt (hl + 8) (len - 8)))
+    | _ ->
     let now = !clock () in
     let flow =
       match List.find_opt (fun w -> w.fgport = sport && w.fport = dport && w.fgaddr = gaddr && w.faddr = faddr) t.flows with
@@ -177,7 +209,6 @@ let udpin t pkt hl =
     Option.iter (fun w ->
       w.used <- now;
       try ignore (Unix.write_substring w.fsock pkt (hl + 8) (len - 8)) with Unix.Unix_error _ -> ()) flow
-  end
 
 let input t f =
   t.from_guest <- t.from_guest + String.length f;
@@ -203,7 +234,6 @@ let input t f =
     | _ -> ()
   end
 
-let buf = Bytes.create 1460
 let ubuf = Bytes.create 2048
 
 (* the host's data, within the guest's window; its EOF a FIN *)
@@ -216,9 +246,7 @@ let poll t =
       match Unix.read w.fsock ubuf 0 (Bytes.length ubuf) with
       | n ->
           w.used <- now;
-          let d = put16 w.fport ^ put16 w.fgport ^ put16 (8 + n) ^ "\000\000" ^ Bytes.sub_string ubuf 0 n in
-          let k = cksum (w.faddr ^ w.fgaddr ^ "\000\017" ^ put16 (String.length d) ^ d) in
-          ip t 17 w.faddr w.fgaddr (String.sub d 0 6 ^ put16 (if k = 0 then 0xffff else k) ^ String.sub d 8 n);
+          datagram t w.faddr w.fport w.fgaddr w.fgport (Bytes.sub_string ubuf 0 n);
           take ()
       | exception Unix.Unix_error _ -> () in
     take ()) t.flows;
@@ -228,11 +256,10 @@ let poll t =
   List.iter (fun c ->
     let inflight = Int32.to_int (Int32.sub c.snd c.una) in
     if not c.hostfin && inflight + 1460 <= c.wnd then
-      match Unix.read c.sock buf 0 1460 with
-      | 0 -> c.hostfin <- true; tcp t c (fin lor ack) ""; c.snd <- Int32.add c.snd 1l
-      | n -> tcp t c (psh lor ack) (Bytes.sub_string buf 0 n); c.snd <- Int32.add c.snd (Int32.of_int n)
-      | exception Unix.Unix_error ((Unix.EAGAIN | Unix.EWOULDBLOCK), _, _) -> ()
-      | exception Unix.Unix_error _ -> c.hostfin <- true; tcp t c (fin lor ack) ""; c.snd <- Int32.add c.snd 1l) t.conns
+      match c.link.read () with
+      | Some "" -> c.hostfin <- true; tcp t c (fin lor ack) ""; c.snd <- Int32.add c.snd 1l
+      | Some d -> tcp t c (psh lor ack) d; c.snd <- Int32.add c.snd (Int32.of_int (String.length d))
+      | None -> ()) t.conns
 
 (* a usb-net and its network; every network's host side polled (the
  * main loop's) *)

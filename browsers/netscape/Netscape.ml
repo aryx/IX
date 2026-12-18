@@ -921,6 +921,10 @@ let app (caps : < caps; .. >) (flags : P.flags) (profile : string option) ((kept
   let bare = List.find_map (fun (n, v) -> if String.exists (fun c -> c = ':' || c = '/' || c = '.') n then Some (if v = "" then n else n ^ "=" ^ v) else None) flags in
   let address = match (List.assoc_opt "url" flags, bare) with Some a, _ | None, Some a -> a | None, None -> "about:home" in
   let jar = Cookie_jar.create ~now:(CapUnix.gettimeofday caps) cookies in
+  (* https_proxy=host:port, the requests' proxy (Http_client.proxy) *)
+  (match String.split_on_char ':' (try CapSys.getenv caps "https_proxy" with Not_found -> "") with
+   | [ h; p ] when int_of_string_opt p <> None -> Http_client.proxy := Some (h, int_of_string p)
+   | _ -> ());
   (* the helper programs: the profile's, ~/.mailcap's, the built-in
    * ones, those on the PATH; none with helpers=off (the tests: a
    * frame dumped starts no program) *)

@@ -68,6 +68,17 @@ val poll : t -> unit
 val usb : path:string -> Usb.device
 val poll_all : unit -> unit
 
+(* A TCP connection's other end, on the host: write the guest's bytes,
+ * read what came for it (1460 bytes at most; None when nothing has,
+ * Some "" at its end), shut the writing, close. [dial] makes one to an
+ * address (4 bytes) and port, None when refused: a socket of the
+ * host's, or what a host without sockets puts there (a web page's,
+ * raspberry/web). And [name_server], when set, answers each query to
+ * 10.0.2.3, the bytes of its DNS reply. *)
+type link = { write : string -> unit; read : unit -> string option; shut : unit -> unit; close : unit -> unit }
+val dial : (string -> int -> link option) ref
+val name_server : (string -> string) option ref
+
 (* the host's name server, which 10.0.2.3 stands for (127.0.0.1 until
  * set) *)
 val resolver : Unix.inet_addr ref

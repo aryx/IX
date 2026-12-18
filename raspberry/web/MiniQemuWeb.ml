@@ -359,6 +359,70 @@ let cursor_show canvas =
   end
 
 (*****************************************************************************)
+(* The network: the page is the gateway *)
+(*****************************************************************************)
+
+(* The board has a usb-net, and its network (Usernet) has the page for
+ * its host, which has no socket: the page is a proxy, at 10.0.2.2:80,
+ * as u-IX's page is its machine's other end (micro/machine/host/Peer.ml).
+ * mini-netscape asks it for every URL (Http_client.proxy: the card's
+ * proxy.txt, boot.rc's https_proxy), and the page fetches it as a page
+ * may: from the sites that allow it (CORS), Wikipedia's API for one,
+ * by XMLHttpRequest's synchronous call, the board stopped while it
+ * lasts. An article's URL is asked of the API (its links lead back to
+ * /wiki/, its <base>). No name is known (timesync's at the boot fails at
+ * once): the proxy needs none. *)
+
+(* x-user-defined: each byte as a character, 0xF700 + the byte above 127 *)
+let http_get url =
+  let x = U.new_obj (get U.global "XMLHttpRequest") [||] in
+  try
+    ignore (call x "open" [| str "GET"; str url; U.inject Js._false |]);
+    ignore (call x "overrideMimeType" [| str "text/plain; charset=x-user-defined" |]);
+    ignore (call x "send" [||]);
+    let t = get x "responseText" in
+    let body = String.init (int_of t "length") (fun i -> Char.chr ((call t "charCodeAt" [| U.inject i |] : int) land 0xff)) in
+    let kind : Js.js_string Js.t Js.opt = call x "getResponseHeader" [| str "content-type" |] in
+    Some (int_of x "status", Js.Opt.case kind (fun () -> "text/html") Js.to_string, body)
+  with _ -> None
+
+(* the URL of an article, X.wikipedia.org/wiki/T, the API's *)
+let fetched url =
+  let rec cut i = if i + 6 > String.length url then None else if String.sub url i 6 = "/wiki/" then Some i else cut (i + 1) in
+  match cut 0 with
+  | Some i when String.ends_with ~suffix:".wikipedia.org" (String.sub url 0 i) ->
+      String.sub url 0 i ^ "/api/rest_v1/page/html/" ^ String.sub url (i + 6) (String.length url - i - 6)
+  | _ -> url
+
+(* the answer to a request (GET url HTTP/1.1, the whole URL as a proxy
+ * is asked) *)
+let answer request =
+  let text code why = Printf.sprintf "HTTP/1.0 %d %s\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\n%s\n" code why why in
+  match String.split_on_char ' ' (List.hd (String.split_on_char '\r' request)) with
+  | [ "GET"; url; _ ] -> (
+      match http_get (fetched url) with
+      | Some (code, kind, body) when code > 0 ->
+          Printf.sprintf "HTTP/1.0 %d OK\r\nContent-Type: %s\r\nContent-Length: %d\r\nConnection: close\r\n\r\n%s"
+            code kind (String.length body) body
+      | _ -> text 502 (url ^ ": this site does not let a page read it (CORS); Wikipedia does"))
+  | _ -> text 501 "the page's proxy does GET only"
+
+(* a connection to the proxy: the request, then its answer *)
+let proxy () =
+  let asked = Buffer.create 256 and answered = ref None and at = ref 0 in
+  let whole () = let a = Buffer.contents asked in let n = String.length a in n >= 4 && String.sub a (n - 4) 4 = "\r\n\r\n" in
+  Usernet.{ write = (fun d -> Buffer.add_string asked d; if !answered = None && whole () then answered := Some (answer (Buffer.contents asked)));
+            read = (fun () -> match !answered with
+              | None -> None
+              | Some a -> let n = min 1460 (String.length a - !at) in at := !at + n; Some (String.sub a (!at - n) n));
+            shut = ignore; close = ignore }
+
+let attach_network () =
+  Usernet.dial := (fun addr port -> if addr = "\010\000\002\002" && port = 80 then Some (proxy ()) else None);
+  (* every name unknown: the query sent back, NXDOMAIN *)
+  Usernet.name_server := Some (fun q -> if String.length q < 12 then "" else String.sub q 0 2 ^ "\129\131" ^ String.sub q 4 8 ^ String.sub q 12 (String.length q - 12))
+
+(*****************************************************************************)
 (* The loop: a frame's instructions, then what is shown *)
 (*****************************************************************************)
 
@@ -393,9 +457,10 @@ let run ~ips kernel card =
   let sd = Option.map (fun (b : Bytes.t) : Sdhost.storage ->
     { read = (fun off len -> Bytes.sub_string b off len); write = (fun off data -> Bytes.blit_string data 0 b off (String.length data));
       size = Bytes.length b }) card in
-  let board = Board.create { pi2 = false; ram_size = 512 * 1024 * 1024; ips; log = ignore; usb_devices = (if !usb then [ "usb-kbd"; "usb-mouse" ] else []); sd;
+  let board = Board.create { pi2 = false; ram_size = 512 * 1024 * 1024; ips; log = ignore; usb_devices = (if !usb then [ "usb-kbd"; "usb-mouse"; "usb-net" ] else [ "usb-net" ]); sd;
                              serial0 = put; serial1 = ignore; console = 0 } in
   Board.load_raw board ~addr:0x8000 kernel;
+  attach_network ();
   (* the instructions run often translated to JavaScript (?jit=0: all by the interpreter) *)
   if !translated then Jit.attach board;
   let canvas = element "screen" in
@@ -430,6 +495,7 @@ let run ~ips kernel card =
     match
       while Board.now board - from < due && now () -. start < ms do
         Board.run board ~batch:4096;
+        Usernet.poll_all ();
         List.iter (fun (c : Status.cpu) -> ran := !ran + c.ran) (Board.where board)
       done;
       owed := !owed -. float_of_int (Board.now board - from);

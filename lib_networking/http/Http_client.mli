@@ -77,6 +77,14 @@ val once : < Cap.network; Cap.open_in; Cap.clock; .. > -> post:(string * string)
  * URL that is not http:// or https:// (the message says why). *)
 val prepare : post:(string * string) option -> Url.t -> (string * int * string, string) result
 
+(* A proxy, its host and port: when set, every request goes to it, in
+ * the clear, its target the whole URL (GET https://...), which the
+ * proxy gets. A web page's mini-9pi has one, the page itself
+ * (raspberry/web/MiniQemuWeb.ml), which a browser lets fetch the
+ * Internet where its board's sockets cannot; https_proxy says it to
+ * mini-netscape. *)
+val proxy : (string * int) option ref
+
 (* the same, with what a request says and does besides:
  * - [said] is more headers (a script's own, a page's cookies);
  * - [keep] keeps an https:// connection open for the next request to

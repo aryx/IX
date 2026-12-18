@@ -86043,3 +86043,27 @@ Yoann asked to start on pieces 1 and 2 so Wikipedia works for netscape under m-i
 **Yoann:**
 
 > yes let's try to get at least wikipedia working for netscape under m-ix.html
+
+------------------------------------------------------------------------
+
+## 2026-12-17 22:26
+
+**Yoann:**
+
+> hopefully without adding too many LOC
+
+**Claude (summary):**
+
+Claude measured idle rio at 2.2 million instructions a second with the network device, against 1.3 million without.
+Claude attributed the extra load to the kernel checking for incoming frames on every clock tick, rather than waiting for an interrupt.
+Claude recommended keeping the network always on and raising the browser test's idle limit from 2 million to 3 million.
+Claude called the kernel's empty-frame check the real fix, but said it would be a kernel change, so it did not make it.
+Claude also built the page, Usernet, and proxy, and `make test` passed with 191 jobs and no failures.
+
+------------------------------------------------------------------------
+
+## 2026-12-18 07:45
+
+**Yoann:**
+
+> let's commit the progress. For the idle I don't understand the issue. The kernel has all the facility to not let programs busy wait and be notified and wakeup and so on; why netscape now takes all the CPU when idle?

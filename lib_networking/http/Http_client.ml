@@ -21,6 +21,8 @@ type options = { said : Http.header list; keep : bool; jar : Cookie_jar.t option
 
 let defaults : options = { said = []; keep = false; jar = None }
 
+let proxy : (string * int) option ref = ref None
+
 let prepare_with (o : options) ~(post : (string * string) option) (url : Url.t) : (string * int * string, string) result =
   match (url.scheme, url.authority, Url.port url) with
   | Some ("http" | "https"), Some (a : Url.authority), Some port ->
@@ -30,7 +32,8 @@ let prepare_with (o : options) ~(post : (string * string) option) (url : Url.t) 
       let host =
         if String.starts_with ~prefix:"[" a.host then String.sub a.host 1 (String.length a.host - 2) else a.host
       in
-      let target = Url.request_target url in
+      (* (to a proxy, the whole URL: the request's absolute form) *)
+      let target = if !proxy = None then Url.request_target url else Url.to_string { url with fragment = None } in
       (* the cookies kept for that URL, said back *)
       let cookie = match Option.bind o.jar (fun jar -> Cookie_jar.header jar url) with Some c -> [ ("Cookie", c) ] | None -> [] in
       let kept (r : Http.request) = if o.keep && url.scheme = Some "https" then Http.keeping r else r in
@@ -47,8 +50,9 @@ let prepare_with (o : options) ~(post : (string * string) option) (url : Url.t) 
    https:// (Tls_client, our own TLS 1.3) *)
 let once_with (o : options) (caps : < Cap.network; Cap.open_in; .. >) ~(post : (string * string) option) (url : Url.t) : (Http.response, string) result =
   let* host, port, request = prepare_with o ~post url in
+  let host, port = match !proxy with Some p -> p | None -> (host, port) in
   let* (response : Http.response) =
-    if url.scheme = Some "https" then
+    if url.scheme = Some "https" && !proxy = None then
       let trust = Tls_client.system_roots caps in
       (* old: Tls_client.exchange alone, a connection and its handshake a
        * request; then Tls_client.exchange when not kept *)

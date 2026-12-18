@@ -1255,6 +1255,8 @@ ifdef WEB_CARD
 CARD = $(BUILD)/card-web.img
 CARD_FS = $(BUILD)/card-web-fs.img
 CARD_KERNELS =
+# (the page is the proxy: boot.rc's https_proxy, raspberry/web)
+CARD_PROXY = proxy.txt=conf/proxy.txt
 CARD_games := $(filter-out quake=% virtua=%,$(CARD_games))
 CARD_QUAKE =
 CARD_BOOK =
@@ -1294,7 +1296,7 @@ CARD_VERSION = $(BUILD)/card-version.txt
 $(CARD): $(MKCARD) $(CARD_FS) conf/config.txt $(foreach p,$(CARD_KERNELS),$(lastword $(subst =, ,$(p)))) $(wildcard $(FIRMWARE)/*)
 	echo "mini-9pi $$(sed -n 's/^\* \([0-9.]*\) .*/\1/p' ../../changes.txt | head -1) ($$(git rev-parse --short=8 HEAD 2>/dev/null || echo no git)$$(git diff --quiet HEAD 2>/dev/null; [ $$? = 1 ] && echo +)), card of $$(date '+%Y-%m-%d %H:%M')" > $(CARD_VERSION)
 	$(MKCARD) -m $(CARD_MB) -date $(KERNDATE_IX) -fs $(CARD_FS) $@ bootcode.bin=$(FIRMWARE)/bootcode.bin start_cd.elf=$(FIRMWARE)/start_cd.elf \
-	  fixup_cd.dat=$(FIRMWARE)/fixup_cd.dat config.txt=conf/config.txt version.txt=$(CARD_VERSION) $(CARD_KERNELS)
+	  fixup_cd.dat=$(FIRMWARE)/fixup_cd.dat config.txt=conf/config.txt version.txt=$(CARD_VERSION) $(CARD_KERNELS) $(CARD_PROXY)
 IMAGE_CARD = $(basename $(IMAGE))-card$(suffix $(IMAGE))
 ifneq ($(findstring -card.,$(IMAGE)),-card.)
 $(IMAGE_CARD): FORCE

@@ -1081,6 +1081,17 @@ instructions, the same screen.
 
 Left: Memdraw.faster's loop still in slots. Its calls are on branches
 a pixel rarely takes, but every block of a loop weighs the same here
-(8 to a loop's depth); a block's frequency estimated by its branches
-(each one half, a loop's exits giving back what entered it) would let
-those values win their registers.
+(8 to a loop's depth).
+
+Tried the same day, not kept: a block's frequency guessed from the
+graph (Dominators.frequencies: a branch's successors sharing evenly, a
+loop's header a whole turn, its exits giving back what entered it; a
+use, a load back and a live point each weighing its block's).
+Memdraw.faster's pixel index then had a register, pixels -2% and
+matrix -1.6%, but interp +2.6%: its stack machine's pc, used at the top
+of the loop and in each of 15 cases, weighs a fifteenth in each, and a
+case's temporaries, denser, fill the registers at one point, which is
+enough for Coloring.choose to leave pc out of the whole loop. m-IX's
+article load 0.2% less. Some 60 lines for that; it waits for a choice
+that can give a value up at one point and keep it elsewhere (splitting
+by region, or the rare cases' temporaries yielding).

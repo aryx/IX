@@ -86270,3 +86270,19 @@ Claude said it would verify the claim that mini-ml lacks direct calls to known f
 **Yoann:**
 
 > could be nice to look at the mini_vs_tiny_vs_micro document, its big table, and look also at the code and see more places where mini-xxx is behind tiny-xxx or micro-xxx
+
+------------------------------------------------------------------------
+
+## 2026-12-18 13:23
+
+**Yoann:**
+
+> yes publish it; I meant t-ix and u-ix
+
+**Claude (summary):**
+
+Claude proposed rebuilding the saved machine and disk images for t-IX and u-IX.
+Claude proposed pushing those rebuilt images to the assets repo, then bumping version numbers in t-ix.html and u-ix.html.
+Claude proposed pushing ix's main branch last, and asked before doing any of these steps.
+Claude had already pushed m-ix.html, added t-IX's `www` home page, and written u-IX's Web.md help page.
+Tests passed for t-IX and u-IX, while five m-IX jobs failed on another session's uncommitted changes.

@@ -86286,3 +86286,64 @@ Claude proposed pushing those rebuilt images to the assets repo, then bumping ve
 Claude proposed pushing ix's main branch last, and asked before doing any of these steps.
 Claude had already pushed m-ix.html, added t-IX's `www` home page, and written u-IX's Web.md help page.
 Tests passed for t-IX and u-IX, while five m-IX jobs failed on another session's uncommitted changes.
+
+------------------------------------------------------------------------
+
+## 2026-12-18 16:32
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude said it would run the t-IX part of `make website` by hand, skipping a rewrite of m-IX's 34 MB card, then run `make website-micro`.
+Claude rebuilt the t-IX and u-IX assets and was committing and pushing them.
+Claude was still working on the ix main program after the asset push.
+
+------------------------------------------------------------------------
+
+## 2026-12-18 17:03
+
+**Yoann:**
+
+> what's next? Can I close this session?
+
+**Claude (summary):**
+
+Claude said the session can be closed, since all ix and assets work is committed, pushed, and matches GitHub.
+Claude identified two open items: rio's idle cost on m-IX (2.2M vs 0.14M instructions/sec, about 0.9M unexplained, breaking the MiniQemuWeb_test.py "under 2 million" check) and slow netscape rendering (about 20 s per page, laggy scrolling).
+Claude suggested for the netscape slowdown a first step of profiling one scroll step under mini-qemu `-prof` to see whether time goes to layout, redrawing, or the emulator.
+Claude noted that the five m-IX make test failures come from another session's uncommitted compiler and debugger changes, which should run make test before committing.
+Claude's answer did not otherwise change anything; it was a status report with suggested next tasks.
+
+------------------------------------------------------------------------
+
+## 2026-12-18 13:34
+
+**Yoann:**
+
+> and feel free also to add more interesting rows in the big table
+
+**Claude (summary):**
+
+Claude renamed toplevel function code labels to `Unit.fN_name` form across Lower.ml, Lower.mli, Summary, and CLI.ml.
+Claude updated the profiler's `short` and Zero_alloc's message so they still parse the new labels correctly.
+Claude checked the analyzer tests, expected outputs, the acid breakpoint sessions, and FACTS.md, which needed only the renames.
+Claude ran `make test` (191 jobs, 0 failures) and `make self-quick-mix`, then committed only its own paths.
+
+------------------------------------------------------------------------
+
+## 2026-12-18 17:06
+
+**Yoann:**
+
+> commit it when make test passes
+
+**Claude (summary):**
+
+Claude reported that the mini-ml change was already committed as 652161367, with `make test` passing 191 jobs and 0 failures.
+Claude noted that `make self-quick-mix` also passed before that commit went in.
+Claude found that the only uncommitted change is `docs/yoann_notes/prompt-history.md`, adding 30 new lines.
+Claude pointed out that this file usually rides along with a code commit, so committing it alone would be a separate step.
+Claude asked whether Yoann wanted that prompt-history file committed on its own.

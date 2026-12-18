@@ -42,13 +42,6 @@ let current_ () : page option =
       | p :: _ -> Some p
       | [] -> None)
 
-(* load_ n p url: the page at url read in p's viewer, as a document; or
- * why not. In a thread of its own (Thread), so the window goes on while
- * the page comes, and the command returns at once. The viewer says
- * what is being done, the page then replacing its text: a page that
- * came seconds after the command, in a viewer opened then, was a
- * surprise. A page the viewer read before is shown at once, from
- * p.read. *)
 (* A page's name in its menu: its URL, a long one's middle left out, so
  * that the menu's commands stay in sight: Wikipedia's are some 60
  * characters, the viewer some 80 wide. *)
@@ -61,6 +54,13 @@ let name_ (url : string) : string =
     | last :: _ :: _ -> u.host ^ "/.../" ^ last
     | _ -> s
 
+(* load_ n p url: the page at url read in p's viewer, as a document; or
+ * why not. In a thread of its own (Thread), so the window goes on while
+ * the page comes, and the command returns at once. The viewer says
+ * what is being done, the page then replacing its text: a page that
+ * came seconds after the command, in a viewer opened then, was a
+ * surprise. A page the viewer read before is shown at once, from
+ * p.read. *)
 let load_ (n : Cap.net) (p : page) (url : string) : unit =
   let name = name_ url in
   let v = p.view in
@@ -98,6 +98,15 @@ let load_ (n : Cap.net) (p : page) (url : string) : unit =
             show d
           with Failure m -> show (Texts.create m))
 
+(* A new viewer of pages, with the pages shown and read, the first shown. *)
+let open_ (n : Cap.net) (shown : string list)
+    (read : (string * Texts.t) list) : unit =
+  let url = List.hd shown in
+  let v = Viewers.open_text (name_ url) (Texts.create "") 0 in
+  let p = { view = v; shown; loads = 0; read } in
+  pages_ := p :: !pages_;
+  load_ n p url
+
 (* The page at a URL: in the viewer of pages the command was run from
  * (a link clicked, Html), as a browser follows a link, Web.back going
  * back; else in a new viewer. *)
@@ -106,11 +115,7 @@ let www (n : Cap.net) (url : string) : unit =
   | Some p ->
       p.shown <- url :: p.shown;
       load_ n p url
-  | None ->
-      let v = Viewers.open_text (name_ url) (Texts.create "") 0 in
-      let p = { view = v; shown = [ url ]; loads = 0; read = [] } in
-      pages_ := p :: !pages_;
-      load_ n p url
+  | None -> open_ n [ url ] []
 
 (* A second viewer of the page, as Oberon's System.Copy: a link then
  * followed in one, the other keeps the page. The copy has the pages
@@ -118,26 +123,16 @@ let www (n : Cap.net) (url : string) : unit =
  * same way. *)
 let copy (n : Cap.net) : unit =
   match current_ () with
-  | Some p -> (
-      match p.shown with
-      | url :: _ ->
-          let v = Viewers.open_text (name_ url) (Texts.create "") 0 in
-          let q = { view = v; shown = p.shown; loads = 0; read = p.read } in
-          pages_ := q :: !pages_;
-          load_ n q url
-      | [] -> ())
+  | Some p -> open_ n p.shown p.read
   | None -> failwith "Web.copy: not a page's viewer"
 
 (* The page shown before in the viewer, as a browser's back. *)
 let back (n : Cap.net) : unit =
   match current_ () with
-  | Some p -> (
-      match p.shown with
-      | _ :: before :: rest ->
-          p.shown <- before :: rest;
-          load_ n p before
-      | _ -> failwith "Web.back: no page before")
-  | None -> failwith "Web.back: not a page's viewer"
+  | Some p when List.length p.shown > 1 ->
+      p.shown <- List.tl p.shown;
+      load_ n p (List.hd p.shown)
+  | _ -> failwith "Web.back: no page before"
 
 (* A word's page in Wikipedia: wp OCaml. Its REST API's HTML, the
  * article without the site's menus. *)

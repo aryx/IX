@@ -1202,7 +1202,7 @@ That instruction (2026-12-17): `CMP k`, memcmp on the machine's bytes;
 lengths. The boot went from 441 M instructions to 392 M (-11%), the
 session from 145 M to 143 M.
 
-**Where things stand** (2026-12-17). u-IX is at 7,806 lines (`make
+**Where things stand** (2026-12-18). u-IX is at 7,798 lines (`make
 loc`) of its 7,800, raised from 7,000 on 2026-12-16 (its budget,
 above): the network (`net/`: IP, TCP, UDP, DNS, a web reader), threads
 (`kernel/Thread.ml`; the web reader fetches in one), then a pass that
@@ -1212,11 +1212,14 @@ command line moved to `compiler/unix/`, a host's front end like
 micro-machine's. The code area is an eighth of the memory (`Heap`),
 no longer a sixteenth: the whole interface's code, some 350 KB, did
 not fit in 7 MiB, the most micro-machine has on t-IX, which broke
-`tests/tiny_long.sh` (u-IX booted natively, resumed on t-IX).
+`tests/tiny_long.sh` (u-IX booted natively, resumed on t-IX). The
+swipe's scrolling took u-IX 20 lines further over; a pass on the
+interface (`System`'s click giving the keys as a phrase does, and
+smaller ones in `Viewers`, `Frames`, `Web` and `Snake`) brought it
+back under.
 
 **Next:** nothing is decided. Candidates: the boot's profile again,
-now that string equality is one instruction; the 6 lines over the
-budget; threads in t-IX, which would be planned in t-IX's own plans
+now that string equality is one instruction; threads in t-IX, which would be planned in t-IX's own plans
 (`tiny/docs/plans/`), not here.
 
 **How to test** (from the repo's top):

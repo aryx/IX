@@ -170,8 +170,7 @@ let give_keys (w : Viewers.viewer) (f : Frames.t) (e : Texts.element option)
     : unit =
   (match !focus_ with Some (_, g) -> move_caret g (-1) | None -> ());
   focus_ := Some (w, f);
-  keyed_ := e;
-  touch w
+  keyed_ := e
 
 (* What a phrase or the menu opened takes the keys: an application's
  * viewer, or a shell's, its caret at its end. *)
@@ -182,6 +181,7 @@ let opened (before : Viewers.viewer option) : bool =
       | None, None -> false
       | _ ->
           give_keys w w.body None;
+          touch w;
           w.body.caret <- Texts.length w.body.text;
           true)
   | _ -> false
@@ -225,7 +225,7 @@ let arrow (t : Texts.t) (i : int) (k : int) : int =
 (* Whether the caret is at the end of a shell's text. *)
 let at_end (v : Viewers.viewer) (f : Frames.t) : bool =
   f == v.body && f.caret = Texts.length f.text
-  && (match v.enter with Some _ -> true | None -> false)
+  && v.enter <> None
 
 (* Return there: the last line given to the shell, its answer appended. *)
 let enter (v : Viewers.viewer) (f : Frames.t) : unit =
@@ -259,32 +259,29 @@ let typed (c : char) : unit =
             if k = 128 || k = 129 then
               Frames.scroll f (if k = 128 then -1 else 1)
           end
-          else
-            if k = 8 || k = 127 then begin
-              if f.caret > 0 then begin
-                Texts.delete f.text (f.caret - 1) f.caret;
-                f.caret <- f.caret - 1
-              end
+          else if k = 8 || k = 127 then begin
+            if f.caret > 0 then begin
+              Texts.delete f.text (f.caret - 1) f.caret;
+              f.caret <- f.caret - 1
             end
-            else if k < 128 then begin
-              Texts.insert f.text f.caret (String.make 1 c);
-              f.caret <- f.caret + 1
-            end)
+          end
+          else if k < 128 then begin
+            Texts.insert f.text f.caret (String.make 1 c);
+            f.caret <- f.caret + 1
+          end)
 
 let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
+  let pressed (k : int) : bool = buttons land k <> 0 && before land k = 0 in
   match Viewers.at x y with
   | _ when !shown_ ->
       let before = Viewers.current () in
       menu_moved x y buttons;
       ignore (opened before)
-  | None -> if buttons land 4 <> 0 && before land 4 = 0 then show_menu x y
+  | None -> if pressed 4 then show_menu x y
   | Some (v, f) ->
       (* opti: looked for only when a button wants it: a layout of the
        * frame, at each move of the mouse *)
       let here () : int = Frames.locate f x y in
-      let pressed (k : int) : bool =
-        buttons land k <> 0 && before land k = 0
-      in
       (* the wheel (as Plan 9's buttons 8 and 16), by as many lines as
        * the event has steps (Input.event) *)
       if pressed 8 || pressed 16 then begin
@@ -293,21 +290,15 @@ let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
         touch v
       end
       else if pressed 1 then begin
-        (match !focus_ with
-         | Some (_, g) -> move_caret g (-1)
-         | None -> ());
-        focus_ := Some (v, f);
         Viewers.set_current v;
         match v.handler with
-        | Some h when f == v.body -> h.press f.rect x y; touch v
+        | Some h when f == v.body ->
+            give_keys v f None; h.press f.rect x y; touch v
         | _ -> (
-            keyed_ := None;
             match Frames.hit f x y with
-            | Some (e, r) ->
-                keyed_ := Some e;
-                e.press r x y;
-                touch v
+            | Some (e, r) -> give_keys v f (Some e); e.press r x y; touch v
             | None ->
+                give_keys v f None;
                 if fst f.sel < snd f.sel then touch v;
                 f.sel <- (0, 0);
                 move_caret f (here ()))
@@ -339,9 +330,7 @@ let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
 let redraw () : unit =
   let t = !touched_ in
   touched_ := [];
-  if !flipped_ || (match t with [] -> false | _ -> true) || Viewers.moved ()
-     || !shown_
-  then begin
+  if !flipped_ || t <> [] || Viewers.moved () || !shown_ then begin
     flipped_ := false;
     Viewers.draw screen font t;
     if !shown_ then begin

@@ -63,8 +63,7 @@ let tick (s : t) : bool =
   else begin
     let x, y = List.hd s.body in
     let dx, dy = s.dir in
-    let hx = x + dx in
-    let hy = y + dy in
+    let hx = x + dx and hy = y + dy in
     let head = (hx, hy) in
     if hx < 0 || hy < 0 || hx >= cols || hy >= rows || List.mem head s.body
     then s.over <- true
@@ -81,16 +80,15 @@ let tick (s : t) : bool =
  * tiny-machine-window types them), and r. *)
 let turn (s : t) (k : char) : unit =
   let dx, dy = s.dir in
-  let go (d : int * int) : unit =
-    let nx, ny = d in
-    (* not back on itself *)
-    if nx <> -dx || ny <> -dy then s.dir <- d
+  (* not back on itself *)
+  let go (nx : int) (ny : int) : unit =
+    if nx <> -dx || ny <> -dy then s.dir <- (nx, ny)
   in
   match Char.code k with
-  | 128 -> go (0, -1)
-  | 129 -> go (0, 1)
-  | 130 -> go (-1, 0)
-  | 131 -> go (1, 0)
+  | 128 -> go 0 (-1)
+  | 129 -> go 0 1
+  | 130 -> go (-1) 0
+  | 131 -> go 1 0
   | _ -> if k = 'r' then start s
 
 (*****************************************************************************)
@@ -107,10 +105,8 @@ let draw (s : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
       bottom = top + (rows * size) + 1 }
   in
   Graphics.draw b r (Color Graphics.white) (Frame field);
-  let cell (p : int * int) (c : int) : unit =
-    let x, y = p in
-    let x = left + (x * size) in
-    let y = top + (y * size) in
+  let cell ((x, y) : int * int) (c : int) : unit =
+    let x = left + (x * size) and y = top + (y * size) in
     Graphics.draw b r (Color c)
       (Box { left = x + 1; top = y + 1; right = x + size - 1;
              bottom = y + size - 1 })

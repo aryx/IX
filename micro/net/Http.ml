@@ -109,8 +109,7 @@ let rec answer (n : Cap.net) (u : url) (hops : int) : int * string * url =
 (* The page at the URL, and the URL it came from; Failure when it is
  * not there. *)
 let page (n : Cap.net) (url : string) : string * url =
-  let r = answer n (parse url) 0 in
-  let status, body, u = r in
+  let status, body, u = answer n (parse url) 0 in
   if status <> 200 then
     failwith (url ^ (if status = 0 then ": no answer"
                      else ": HTTP's status " ^ string_of_int status));

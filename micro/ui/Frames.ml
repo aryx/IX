@@ -240,11 +240,8 @@ let scroll_shown (b : Graphics.bitmap) (f : t) (now : line list) : unit =
  * instructions of a line scrolled in System.ml. *)
 let classes (f : t) : string =
   let s = f.text.s in
-  if not f.ocaml then ""
-  else begin
-    if fst f.colored != s then f.colored <- (s, Syntax.classes s);
-    snd f.colored
-  end
+  if f.ocaml && fst f.colored != s then f.colored <- (s, Syntax.classes s);
+  if f.ocaml then snd f.colored else ""
 
 (* draw b font f: the frame's paper, its text, its selection inverted,
  * its caret a bar. opti: only the lines that are not on the screen

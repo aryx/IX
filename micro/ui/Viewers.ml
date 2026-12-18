@@ -172,11 +172,7 @@ let of_frame (f : Frames.t) : viewer option =
 (* The viewers given the time: the applications', and those whose text
  * holds elements. *)
 let live () : viewer list =
-  List.filter
-    (fun v ->
-      match (v.handler, Texts.elements v.body.text) with
-      | None, [] -> false
-      | _ -> true)
+  List.filter (fun v -> v.handler <> None || Texts.elements v.body.text <> [])
     !viewers_
 
 (* draw b font touched: the viewers touched drawn again, or the tracks

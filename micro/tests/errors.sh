@@ -7,16 +7,12 @@
 # errors/x.err: a type error, a missing signature, a rule of u-ML
 # (language.md). Prints a line per program; exits 1 if one differs.
 #   micro/tests/errors.sh
-ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-ML=${ML:-$ROOT/_build/default/micro/compiler/unix/MicroML.exe}
-W=$(mktemp -d)
-trap 'rm -rf $W' EXIT
+. "$(dirname "$0")/../host.sh"
+work
 status=0
-cd $ROOT/micro/tests/errors
+cd micro/tests/errors
 for f in *.ml */order; do
-  if [ ${f%/order} != $f ]; then
-    x=${f%/order}; files=$(for m in $(cat $f); do echo $x/$m.ml; done)
-  else x=${f%.ml}; files=$f; fi
+  x=${f%/order}; x=${x%.ml}; files=$(program $x)
   if $ML -L $ROOT/micro/lib -o $W/x.img $files 2> $W/err; then
     echo "FAIL  $x: compiled"; status=1
   elif diff $W/err $x.err > /dev/null; then

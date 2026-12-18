@@ -13,16 +13,12 @@
 # being c1, it would make c1 again.
 #   micro/tests/self.sh [megs]
 set -e
-ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-ML=${ML:-$ROOT/_build/default/micro/compiler/unix/MicroML.exe}
-MM=${MM:-$ROOT/_build/default/micro/machine/unix/MicroMachine.exe}
+. "$(dirname "$0")/../host.sh"
 MEGS=${1:-64}
-W=${KEEP:-$(mktemp -d)}
-[ -n "$KEEP" ] || trap "rm -rf $W" EXIT
+# (KEEP=dir: the run in dir, kept)
+if [ -n "$KEEP" ]; then W=$KEEP; else work; fi
 # The same names for both compilers: they are in the image's
 # Match_failure.
-cd $ROOT
-. micro/host.sh
 L=micro/lib
 K=micro/kernel
 boot_image $W/boot.img

@@ -18,25 +18,19 @@
 # initialization raises: the boot names its file.
 #   micro/tests/boot.sh [program...]
 set -e
-ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-ML=${ML:-$ROOT/_build/default/micro/compiler/unix/MicroML.exe}
-MM=${MM:-$ROOT/_build/default/micro/machine/unix/MicroMachine.exe}
-W=$(mktemp -d)
-trap 'rm -rf $W' EXIT
-cd $ROOT
+. "$(dirname "$0")/../host.sh"
+work
 C=micro/tests/corpus
 programs=${*:-hello fact lists closures exceptions variants records strings
   matching compare arrays buffers loops garbage modules}
-. micro/host.sh
 boot_image $W/boot.img
-# Heap is not loaded again: the image's collector is the one.
+# The drivers the programs use, not the screen's: Heap is not loaded
+# again, the image's collector is the one.
 ordered micro/lib > $W/files
 for m in Mem Thread Cap Disk Files Command; do echo micro/kernel/$m.ml; done \
   >> $W/files
 for p in $programs; do
-  if [ -d $C/$p ]; then
-    for m in $(cat $C/$p/order); do echo $C/$p/$m.ml; done >> $W/files
-  else echo $C/$p.ml >> $W/files; fi
+  program $C/$p >> $W/files
   cat $C/$p.out >> $W/expected
 done
 echo micro/tests/boot/Notes.ml >> $W/files
@@ -45,7 +39,7 @@ echo micro/apps/Utils.ml >> $W/files
 echo micro/tests/boot/Shell.ml >> $W/files
 echo micro/apps/Vcs.ml >> $W/files
 echo micro/tests/boot/Versions.ml >> $W/files
-{ files $(cat $W/files); list init $(cat $W/files); echo; } > $W/input
+boot_input "$(cat $W/files)" > $W/input
 check() { # the run's number, the console's input
   cat $W/expected micro/tests/boot/Notes.out$1 micro/tests/boot/Shell.out \
     micro/tests/boot/Versions.out$1 > $W/expected$1
@@ -58,8 +52,7 @@ check() { # the run's number, the console's input
 check 1 $W/input
 check 2 /dev/null
 # A third, on an empty disk: a module whose start raises, named.
-init="$(ordered micro/lib) micro/tests/boot/Raises.ml"
-{ files $init; list init $init; echo; } > $W/input3
+boot_input "$(ordered micro/lib) micro/tests/boot/Raises.ml" > $W/input3
 rm -f $W/disk
 timeout 600 $MM -m 64 -d $W/disk $W/boot.img < $W/input3 > $W/got3 2>&1 || true
 said="micro/tests/boot/Raises.ml: exception Not_found at its start"

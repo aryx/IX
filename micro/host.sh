@@ -1,25 +1,51 @@
 # Claude Code
 # Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
 #
-# What the host gives u-IX's boot (kernel/Boot.ml), for the scripts
-# that run it: run.sh, tests/boot.sh, tests/screen.sh, tests/self.sh.
-# They source this file from the repository's top, with ML set to the
-# host's micro-ml:
+# What the host gives u-IX's boot (kernel/Boot.ml), and what the
+# scripts that run it share: run.sh, the scripts of tests/ and
+# ../micro-machine. Each sources this file by its path, which sets
+# ROOT, the repository's top, and goes there; the paths below are from
+# it. ML and MM are the host's micro-ml and micro-machine, dune's
+# unless given.
+#   work            W, a directory of the script's own, removed when it
+#                   exits
 #   boot_image img  the boot image, by the host's micro-ml: micro-ml
 #                   (COMPILER), the loader, the toplevel, and Boot as
 #                   its main
 #   ordered dir     dir's modules in the order of its file order, a
 #                   path a line (dir/Mem.ml)
+#   program x       x's modules: x.ml, or those of the directory x, by
+#                   its order (the corpus's programs, errors/')
+#   kernel          the kernel's drivers, the boot image's Heap left
+#                   out: its collector is the one
+#   base            the library, the drivers, the network and the
+#                   graphics: what a program on the screen stands on
+#   system last     the system's modules, init's (run.sh): base, then
+#                   the interface and the applications, with last
+#                   (System or Console) last
+#   SYSTEM_FILES    the other files the system's disk has: the font, the
+#                   Tool, the help and its pages, the Tool's hello.ml
 #   files f...      the console's input that writes the files f to the
 #                   disk: each one as its name, its number of lines and
 #                   its lines (Sources)
 #   list name f...  the same for one file of the disk, name, that lists
 #                   the files f, one a line: the boot's init
-#   system last     the system's modules, init's (run.sh), with last
-#                   (System or Console) last
-#   SYSTEM_FILES    the other files the system's disk has: the font, the
-#                   Tool, the help and its pages, the Tool's hello.ml
+#   boot_input "init" f...  the console's input of a boot: the modules
+#                   of init and the files f written, then init listing
+#                   the modules
+#   system_input last  the same for the whole system: system last, and
+#                   SYSTEM_FILES
 # The console's input ends with an empty line.
+
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+ML=${ML:-$ROOT/_build/default/micro/compiler/unix/MicroML.exe}
+MM=${MM:-$ROOT/_build/default/micro/machine/unix/MicroMachine.exe}
+cd $ROOT
+
+work() {
+  W=$(mktemp -d)
+  trap 'rm -rf $W' EXIT
+}
 
 COMPILER="micro/machine/Opcode.ml micro/compiler/Lexer.ml
   micro/compiler/Tree.ml micro/compiler/Parser.ml micro/compiler/Types.ml
@@ -34,17 +60,23 @@ ordered() {
   for m in $(cat $1/order); do echo $1/$m.ml; done
 }
 
-files() {
-  for f in "$@"; do echo $f; echo $(wc -l < $f); cat $f; done
+program() {
+  if [ -d $1 ]; then ordered $1; else echo $1.ml; fi
+}
+
+kernel() {
+  ordered micro/kernel | grep -v /Heap.ml
+}
+
+base() {
+  ordered micro/lib
+  kernel
+  ordered micro/net
+  ordered micro/graphics
 }
 
 system() {
-  ordered micro/lib
-  for m in Mem Thread Cap Disk Files Screen Input Command; do
-    echo micro/kernel/$m.ml
-  done
-  ordered micro/net
-  ordered micro/graphics
+  base
   ordered micro/ui | grep -v -e System -e Console
   ordered micro/apps
   echo micro/ui/$1.ml
@@ -53,8 +85,23 @@ system() {
 SYSTEM_FILES="micro/fonts/plan9.hex micro/ui/Tool.txt micro/ui/Help.md
   $(ls micro/docs/pages/*.md) micro/tests/corpus/hello.ml"
 
+files() {
+  for f in "$@"; do echo $f; echo $(wc -l < $f); cat $f; done
+}
+
 list() {
   echo $1; shift
   echo $#
   for f in "$@"; do echo $f; done
+}
+
+boot_input() {
+  local init=$1; shift
+  files $init "$@"
+  list init $init
+  echo
+}
+
+system_input() {
+  boot_input "$(system $1)" $SYSTEM_FILES
 }

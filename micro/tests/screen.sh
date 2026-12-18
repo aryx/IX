@@ -14,26 +14,14 @@
 # opens one, follows its link in its viewer, goes back (Web.back), then
 # opens a second viewer of the page (Web.copy).
 #   micro/tests/screen.sh [scenario...]
-ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-ML=${ML:-$ROOT/_build/default/micro/compiler/unix/MicroML.exe}
-MM=${MM:-$ROOT/_build/default/micro/machine/unix/MicroMachine.exe}
-W=$(mktemp -d)
-trap 'rm -rf $W' EXIT
-cd $ROOT
-. micro/host.sh
+. "$(dirname "$0")/../host.sh"
+work
 boot_image $W/boot.img || exit 1
-base="$(ordered micro/lib)
-  $(for m in Mem Thread Cap Disk Files Screen Input Command; do
-    echo micro/kernel/$m.ml; done)
-  $(ordered micro/net)
-  $(ordered micro/graphics)"
 status=0
 for x in ${*:-hello system apps doc web}; do
   T=micro/tests/screen/$x
-  init="$base $(cat $T/modules)"
-  extra=$(cat $T/files 2> /dev/null)
-  { files $init micro/fonts/plan9.hex $extra; list init $init; echo; } \
-    > $W/input
+  boot_input "$(base) $(cat $T/modules)" micro/fonts/plan9.hex \
+    $(cat $T/files 2> /dev/null) > $W/input
   rm -f $W/disk $W/s.ppm
   timeout 300 $MM -m 64 -d $W/disk -net micro/tests/net/www \
     -events $T/events -screen $W/s.ppm \

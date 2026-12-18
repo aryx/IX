@@ -18,20 +18,16 @@
 # as tiny/Makefile's images make them), micro-ml and KFS_tests' Cat.
 #   micro/tests/tiny_long.sh micro-machine.texe micro-ml.texe tix-directory
 
-ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 TEXE=$1
 MLTEXE=$2
 X=$3
-ML=$ROOT/_build/default/micro/compiler/unix/MicroML.exe
+. "$(dirname "$0")/../host.sh"
+work
 CAT=$ROOT/_build/default/tiny/tests/KFS_tests/Cat.exe
 M="$ROOT/bin/tiny-machine -date 820540800 -seed 1"
-W=$(mktemp -d)
-trap 'rm -rf $W' EXIT
-MM=$ROOT/_build/default/micro/machine/unix/MicroMachine.exe
 # (one phrase, from the disk: each takes about 15 s on t-IX)
 PHRASES='Utils.wc (Utils.cat "micro/tests/corpus/hello.ml")'
 
-cd $ROOT
 mkdir -p $W/root/micro
 cp -R $X/system/. $W/root/
 cp $TEXE $W/root/bin/micro-machine
@@ -42,16 +38,13 @@ cp -R micro/lib micro/kernel $W/root/ix/micro/
 cp micro/compiler/*.ml $W/root/ix/micro/compiler/
 cp micro/machine/Opcode.ml $W/root/ix/micro/machine/
 # u-IX booted to its console, saved, with its disk
-ML=$ML . micro/host.sh
 boot_image $W/boot.img
-init=$(system Console)
-{ files $init $SYSTEM_FILES; list init $init; echo; } > $W/input
+system_input Console > $W/input
 $MM -m 6 -d $W/root/micro/disk -save $W/root/micro/state $W/boot.img \
   < $W/input > /dev/null || { echo "FAIL  the native boot"; exit 1; }
 cp $W/root/micro/disk $W/disk.native
 # and to its screen, saved at its first wait for an event
-init=$(system System)
-{ files $init $SYSTEM_FILES; list init $init; echo; } > $W/input.window
+system_input System > $W/input.window
 : > $W/none
 $MM -m 6 -d $W/disk.window -size 640x480 -events $W/none -save $W/state.window \
   $W/boot.img < $W/input.window > /dev/null ||

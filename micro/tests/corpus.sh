@@ -17,39 +17,31 @@
 # Further arguments: the programs to run (by name), all by default.
 #   micro/tests/corpus.sh ocaml
 #   micro/tests/corpus.sh micro fact lists
-ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+. "$(dirname "$0")/../host.sh"
+work
 C=$ROOT/micro/tests/corpus
-ML=${ML:-$ROOT/_build/default/micro/compiler/unix/MicroML.exe}
-MM=${MM:-$ROOT/_build/default/micro/machine/unix/MicroMachine.exe}
 mode=${1:-ocaml}; shift
-W=$(mktemp -d)
-trap 'rm -rf $W' EXIT
 names=("$@")
 if [ ${#names[@]} = 0 ]; then
   for f in $C/*.ml $C/*/order; do
     f=${f#$C/}; f=${f%.ml}; names+=(${f%/order})
   done
 fi
-files() {
-  if [ -d $C/$1 ]; then
-    for m in $(cat $C/$1/order); do echo $C/$1/$m.ml; done
-  else echo $C/$1.ml; fi
-}
 run() {
+  local files=$(program $C/$1)
   case $mode in
     ocaml)
-      mkdir -p $W/$1 && cp $(files $1) $W/$1/ &&
-      (cd $W/$1 && ocamlfind ocamlopt -w -a -o prog $(for f in $(files $1); do basename $f; done) 2>&1) &&
+      mkdir -p $W/$1 && cp $files $W/$1/ &&
+      (cd $W/$1 && ocamlfind ocamlopt -w -a -o prog $(for f in $files; do basename $f; done) 2>&1) &&
       $W/$1/prog ;;
     tiny-ml)
-      grep -q "not tiny-ml" $(files $1) && { cat $C/$1.out; return; }
+      grep -q "not tiny-ml" $files && { cat $C/$1.out; return; }
       . $ROOT/tiny/tests/link.sh
       [ -d $W/lib ] || TML=$ROOT/bin/tiny-ml ml_lib $W/lib > /dev/null
-      $ROOT/bin/tiny-ml -L $W/lib -o $W/$1.o $(files $1) &&
+      $ROOT/bin/tiny-ml -L $W/lib -o $W/$1.o $files &&
       cat $C/$1.out ;;
     micro)
-      $ML -L $ROOT/micro/lib -L $ROOT/micro/kernel -o $W/$1.img \
-        $(files $1) &&
+      $ML -L micro/lib -L micro/kernel -o $W/$1.img $files &&
       timeout 60 $MM $W/$1.img ;;
     *) echo "usage: corpus.sh ocaml|tiny-ml|micro [program...]"; exit 2 ;;
   esac

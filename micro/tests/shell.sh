@@ -9,19 +9,12 @@
 # It reads a build: micro-ml and micro-machine.
 #   [RECORD=1] micro/tests/shell.sh
 
-ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-ML=${ML:-$ROOT/_build/default/micro/compiler/unix/MicroML.exe}
-MM=${MM:-$ROOT/_build/default/micro/machine/unix/MicroMachine.exe}
+. "$(dirname "$0")/../host.sh"
+work
 T=$ROOT/micro/tests/shell
-W=$(mktemp -d)
-trap 'rm -rf $W' EXIT
 
-cd $ROOT
-. micro/host.sh
 boot_image $W/boot.img || exit 1
-init=$(system Console)
-{ files $init $SYSTEM_FILES; list init $init; echo; cat $T/lines; } \
-  > $W/input
+{ system_input Console; cat $T/lines; } > $W/input
 timeout 300 $MM -m 64 -d $W/disk $W/boot.img < $W/input > $W/out 2>&1
 if [ -n "${RECORD:-}" ]; then
   cp $W/out $T/out; echo "recorded $T/out"; exit 0

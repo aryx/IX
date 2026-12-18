@@ -20,18 +20,12 @@
 # It reads a build: micro-ml and micro-machine.
 #   [RECORD=1] micro/tests/speed.sh
 
-ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-ML=$ROOT/_build/default/micro/compiler/unix/MicroML.exe
-MM=${MM:-$ROOT/_build/default/micro/machine/unix/MicroMachine.exe}
+. "$(dirname "$0")/../host.sh"
+work
 T=$ROOT/micro/tests/speed
-W=$(mktemp -d)
-trap 'rm -rf $W' EXIT
 
-cd $ROOT
-. micro/host.sh
 boot_image $W/boot.img || exit 1
-init=$(system System)
-{ files $init $SYSTEM_FILES; list init $init; echo; } > $W/input
+system_input System > $W/input
 # the instructions of a run with the events of file $1, in $W/$2
 run() {
   timeout 300 $MM -m 64 -d $W/$2.disk -events $1 -count $W/boot.img \

@@ -8,17 +8,14 @@
 # analyze/Evil.ml, which breaks each, the reports must be
 # analyze/evil.out.
 #   micro/tests/analyze.sh
-ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+. "$(dirname "$0")/../host.sh"
+work
 A=${A:-$ROOT/_build/default/analyzers/Main.exe}
-W=$(mktemp -d)
-trap 'rm -rf $W' EXIT
-cd $ROOT/micro
-files="$(for m in Mem Thread Cap Disk Files Screen Input Command; do
-  echo kernel/$m.ml; done)
-  $(for f in $(cat net/order); do echo net/$f.ml; done)
-  $(for f in $(cat graphics/order); do echo graphics/$f.ml; done)
-  $(for f in $(cat ui/order); do echo ui/$f.ml; done)
-  $(for f in $(cat apps/order); do echo apps/$f.ml; done)"
+# (from micro/, the paths the recorded reports have; Heap is the boot
+# image's, as host.sh's kernel says)
+cd micro
+files=$(for d in kernel net graphics ui apps; do ordered $d; done |
+  grep -v /Heap.ml)
 run() {
   $A -bugs -L lib -own kernel -own net -own graphics -own ui -own apps "$@" 2>&1
 }

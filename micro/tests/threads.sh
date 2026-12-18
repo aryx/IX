@@ -10,13 +10,10 @@
 # micro-ml's.
 # It reads a build: micro-ml and micro-machine.
 #   micro/tests/threads.sh
-ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+. "$(dirname "$0")/../host.sh"
+work
 T=$ROOT/micro/tests/threads
-ML=${ML:-$ROOT/_build/default/micro/compiler/unix/MicroML.exe}
-MM=${MM:-$ROOT/_build/default/micro/machine/unix/MicroMachine.exe}
-W=$(mktemp -d)
-trap 'rm -rf $W' EXIT
-$ML -L $ROOT/micro/lib -L $ROOT/micro/kernel -o $W/threads.img $T/Threads.ml &&
+$ML -L micro/lib -L micro/kernel -o $W/threads.img $T/Threads.ml &&
   timeout 60 $MM $W/threads.img > $W/threads.out 2>&1
 [ -n "${RECORD:-}" ] && cp $W/threads.out $T/threads.expected
 if grep -q '^FAIL' $W/threads.out; then

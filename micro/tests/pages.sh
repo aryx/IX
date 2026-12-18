@@ -10,13 +10,8 @@
 # (Edit's others, the applications' view) are left to screen.sh.
 # The network is tests/net/www's pages (micro-machine -net).
 #   micro/tests/pages.sh
-ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-ML=${ML:-$ROOT/_build/default/micro/compiler/unix/MicroML.exe}
-MM=${MM:-$ROOT/_build/default/micro/machine/unix/MicroMachine.exe}
-W=$(mktemp -d)
-trap 'rm -rf $W' EXIT
-cd $ROOT
-. micro/host.sh
+. "$(dirname "$0")/../host.sh"
+work
 boot_image $W/boot.img || exit 1
 pages="micro/ui/Help.md $(ls micro/docs/pages/*.md)"
 init=$(system Console)
@@ -30,8 +25,7 @@ for f in $(sed -n 's/^Edit.view "\(.*\)"$/\1/p' $W/all); do
   esac
 done
 grep -v -e '^Edit\.' -e '\.view$' $W/all > $W/phrases
-{ files $init $SYSTEM_FILES; list init $init
-  echo; cat $W/phrases; } > $W/input
+{ system_input Console; cat $W/phrases; } > $W/input
 rm -f $W/disk
 timeout 300 $MM -m 64 -d $W/disk -net micro/tests/net/www $W/boot.img < $W/input |
   grep '^% .' | sed 's/^% //' > $W/got

@@ -17,24 +17,15 @@
 # Web.wp "OCaml" fetches the page and shows it.
 #   micro/run.sh [-window]
 set -e
-ROOT=$(cd "$(dirname "$0")/.." && pwd)
-ML=${ML:-$ROOT/_build/default/micro/compiler/unix/MicroML.exe}
-MM=${MM:-$ROOT/_build/default/micro/machine/unix/MicroMachine.exe}
+. "$(dirname "$0")/host.sh"
 O=${O:-$ROOT/micro/_make}
 mkdir -p $O
-cd $ROOT
-. micro/host.sh
 boot_image $O/boot.img
 # The modules the boot loads, in order: the library, the kernel's
 # drivers, the graphics, the interface and the applications; System or
 # Console last, since its loop does not return.
 if [ "$1" = -window ]; then last=System; else last=Console; fi
-init=$(system $last)
-{
-  files $init $SYSTEM_FILES
-  list init $init
-  echo
-} > $O/input
+system_input $last > $O/input
 # (on the console, the terminal's lines after the files)
 if [ "$1" = -window ]; then
   $MM -m 64 -d $O/disk -net-out -window $O/boot.img < $O/input

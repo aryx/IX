@@ -57,11 +57,9 @@ MM=$ROOT/_build/default/micro/machine/unix/MicroMachine.exe
 page() {
   (cd $ROOT && dune build --profile release ./micro/machine/web/MicroMachineWeb.bc.js 2>/dev/null) || { say "MicroMachineWeb does not build (dune build ./micro/machine/web/MicroMachineWeb.bc.js says why; it needs the library js_of_ocaml)"; exit 1; }
   local w=$(mktemp -d)
-  (cd $ROOT
-   . micro/host.sh
+  (. $ROOT/micro/host.sh
    boot_image $w/boot.img
-   init=$(system System)
-   { files $init $SYSTEM_FILES; list init $init; echo; } > $w/input
+   system_input System > $w/input
    : > $w/events
    $MM -m 64 -d $w/disk -events $w/events -save $w/state $w/boot.img < $w/input > /dev/null) || { rm -rf $w; exit 1; }
   mkdir -p "$web"

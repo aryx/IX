@@ -7,11 +7,9 @@
 # then its exit status) compared with its .out. RECORD=1: writes the
 # .out instead. Arguments: the programs (by name), all by default.
 #   micro/tests/machine.sh
-ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+. "$(dirname "$0")/../host.sh"
+work
 T=$ROOT/micro/machine/tests
-MM=${MM:-$ROOT/_build/default/micro/machine/unix/MicroMachine.exe}
-W=$(mktemp -d)
-trap 'rm -rf $W' EXIT
 names=("$@")
 [ ${#names[@]} = 0 ] && for f in $T/*.s; do f=${f#$T/}; names+=(${f%.s}); done
 run() {

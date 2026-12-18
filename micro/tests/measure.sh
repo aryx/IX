@@ -11,14 +11,10 @@
 # It reads a build: micro-ml and micro-machine.
 #   micro/tests/measure.sh
 
-ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-ML=$ROOT/_build/default/micro/compiler/unix/MicroML.exe
-MM=$ROOT/_build/default/micro/machine/unix/MicroMachine.exe
+. "$(dirname "$0")/../host.sh"
+work
 C=$ROOT/micro/tests/corpus
-W=$(mktemp -d)
-trap 'rm -rf $W' EXIT
 
-cd $ROOT
 echo "lines: machine $(cat micro/machine/Machine.ml | wc -l | tr -d ' ')," \
   "code generator $(cat micro/compiler/Compile.ml | wc -l | tr -d ' ')"
 
@@ -38,10 +34,8 @@ for f in $C/*.ml; do
 done
 echo "corpus: $total instructions"
 
-. micro/host.sh
 boot_image $W/boot.img || exit 1
-init=$(system System)
-{ files $init $SYSTEM_FILES; list init $init; echo; } > $W/input
+system_input System > $W/input
 : > $W/none
 timeout 300 $MM -m 64 -d $W/boot.disk -events $W/none -count $W/boot.img \
   < $W/input 2> $W/boot.err > /dev/null

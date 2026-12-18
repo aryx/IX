@@ -573,16 +573,16 @@ it one name, `zero` a slot never written. `phi(V, B)` and `phi_arg(V, Pred, X)` 
 SSA's: entered from `Pred`, `V` is `X`. `sum` in `Toy.ml`:
 
 ```
-function('f8_sum<>').
-entry('f8_sum<>:b0').
-block('f8_sum<>:b0', 'f8_sum<>').
-first('f8_sum<>:b0', 'f8_sum<>:v0').
-next('f8_sum<>:v0', 'f8_sum<>:v1').
-last('f8_sum<>:b0', 'f8_sum<>:t0').
-def('f8_sum<>:v4', 'f8_sum<>:v4').
-use('f8_sum<>:v1', 'f8_sum<>:v4').
-zero('f8_sum<>:v3').
-succ('f8_sum<>:b0', 'f8_sum<>:b1').
+function('Toy.f8_sum').
+entry('Toy.f8_sum:b0').
+block('Toy.f8_sum:b0', 'Toy.f8_sum').
+first('Toy.f8_sum:b0', 'Toy.f8_sum:v0').
+next('Toy.f8_sum:v0', 'Toy.f8_sum:v1').
+last('Toy.f8_sum:b0', 'Toy.f8_sum:t0').
+def('Toy.f8_sum:v4', 'Toy.f8_sum:v4').
+use('Toy.f8_sum:v1', 'Toy.f8_sum:v4').
+zero('Toy.f8_sum:v3').
+succ('Toy.f8_sum:b0', 'Toy.f8_sum:b1').
 ```
 
 A call is named by its application (`site`), as the facts above name their sites
@@ -590,9 +590,9 @@ A call is named by its application (`site`), as the facts above name their sites
 whether it takes both arguments (then one call), or one then the other:
 
 ```
-site('f21_take<>:v13', 'Toy:2324-2338').
-site('f21_take<>:v14', 'Toy:2324-2338').
-site('f21_take<>:v15', 'Toy:2324-2338').
+site('Toy.f21_take:v13', 'Toy:2324-2338').
+site('Toy.f21_take:v14', 'Toy:2324-2338').
+site('Toy.f21_take:v15', 'Toy:2324-2338').
 ```
 
 `mini-analyze -bugs` reads the program's own files so too, `ssa_` before each
@@ -708,17 +708,17 @@ close at v7, then `failwith` as a tail call, the block's end t1), b2 the other
 (the read at v11, the close at v13):
 
 ```
-site('f22_first_line<>:v3', 'Toy:2468-2475').
-succ('f22_first_line<>:b0', 'f22_first_line<>:b1').
-succ('f22_first_line<>:b0', 'f22_first_line<>:b2').
-first('f22_first_line<>:b1', 'f22_first_line<>:v6').
-next('f22_first_line<>:v6', 'f22_first_line<>:v7').
-site('f22_first_line<>:v7', 'Toy:2499-2507').
-site('f22_first_line<>:t1', 'Toy:2512-2520').
-first('f22_first_line<>:b2', 'f22_first_line<>:v10').
-next('f22_first_line<>:v10', 'f22_first_line<>:v11').
-site('f22_first_line<>:v11', 'Toy:2548-2558').
-site('f22_first_line<>:v13', 'Toy:2565-2573').
+site('Toy.f22_first_line:v3', 'Toy:2468-2475').
+succ('Toy.f22_first_line:b0', 'Toy.f22_first_line:b1').
+succ('Toy.f22_first_line:b0', 'Toy.f22_first_line:b2').
+first('Toy.f22_first_line:b1', 'Toy.f22_first_line:v6').
+next('Toy.f22_first_line:v6', 'Toy.f22_first_line:v7').
+site('Toy.f22_first_line:v7', 'Toy:2499-2507').
+site('Toy.f22_first_line:t1', 'Toy:2512-2520').
+first('Toy.f22_first_line:b2', 'Toy.f22_first_line:v10').
+next('Toy.f22_first_line:v10', 'Toy.f22_first_line:v11').
+site('Toy.f22_first_line:v11', 'Toy:2548-2558').
+site('Toy.f22_first_line:v13', 'Toy:2565-2573').
 ```
 
 `bugs/pairs.dl` joins them with points-to (`took`, `gave`: the channel `open_in`
@@ -729,8 +729,8 @@ read is, and it may raise `End_of_file` (`exceptions.dl`'s `at`), in no try: a
 leak, its close the one the raise skips:
 
 ```
-held('Toy:68:c66','f22_first_line<>:v6').
-held('Toy:68:c66','f22_first_line<>:v11').
+held('Toy:68:c66','Toy.f22_first_line:v6').
+held('Toy:68:c66','Toy.f22_first_line:v11').
 leak('Toy:68:c66','Toy:70:c70','Toy:70:c71',caml_exn_End_of_file).
 ```
 

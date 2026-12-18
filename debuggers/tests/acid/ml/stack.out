@@ -1,17 +1,17 @@
 ./target:arm plan 9 executable
 acid: PID: Mirq interrupt	_main	MOVW.W	R14,#-0x4(R13)
 PID: Prefetch Abort/Breakpoint	main+0x4	MOVW	R0,R1
-acid: acid: PID: Prefetch Abort/Breakpoint	f1_down	SUB	$#0x10,R13,R13
-acid: PID: Prefetch Abort/Breakpoint	f1_down+0x4	MOVW	R14,#0x0(R13)
-PID: Prefetch Abort/Breakpoint	f1_down	SUB	$#0x10,R13,R13
-acid: PID: Prefetch Abort/Breakpoint	f1_down+0x4	MOVW	R14,#0x0(R13)
-PID: Prefetch Abort/Breakpoint	f1_down	SUB	$#0x10,R13,R13
-acid: PID: Prefetch Abort/Breakpoint	f1_down+0x4	MOVW	R14,#0x0(R13)
-PID: Prefetch Abort/Breakpoint	f1_down	SUB	$#0x10,R13,R13
-acid: f1_down()+0x0 Down.ml:5
-f1_down()+0x3c Down.ml:5
-f1_down()+0x3c Down.ml:5
-f1_down()+0x3c Down.ml:5
+acid: acid: PID: Prefetch Abort/Breakpoint	Down.f1_down	SUB	$#0x10,R13,R13
+acid: PID: Prefetch Abort/Breakpoint	Down.f1_down+0x4	MOVW	R14,#0x0(R13)
+PID: Prefetch Abort/Breakpoint	Down.f1_down	SUB	$#0x10,R13,R13
+acid: PID: Prefetch Abort/Breakpoint	Down.f1_down+0x4	MOVW	R14,#0x0(R13)
+PID: Prefetch Abort/Breakpoint	Down.f1_down	SUB	$#0x10,R13,R13
+acid: PID: Prefetch Abort/Breakpoint	Down.f1_down+0x4	MOVW	R14,#0x0(R13)
+PID: Prefetch Abort/Breakpoint	Down.f1_down	SUB	$#0x10,R13,R13
+acid: Down.f1_down()+0x0 Down.ml:5
+Down.f1_down()+0x3c Down.ml:5
+Down.f1_down()+0x3c Down.ml:5
+Down.f1_down()+0x3c Down.ml:5
 Down.Init()+0x68 Down.ml:7
 ml_program()+0x26c ?file?:0
 main()+0x190 ../languages/ml/runtime/runtime.c:N

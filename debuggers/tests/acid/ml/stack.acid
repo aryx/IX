@@ -1,5 +1,5 @@
 new()
-bpset(f1_down)
+bpset(Down.f1_down)
 cont()
 cont()
 cont()

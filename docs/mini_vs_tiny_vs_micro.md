@@ -99,14 +99,17 @@ it.
 | ↳ what it writes | An image of the whole program, or a module placed straight in memory by the loader. | One object file per unit, and a compiled interface (`.tmi`), for tiny-machine. | Objects for arm and arm64, and .NET assemblies. |
 | ↳ where values live | On the machine's stack. | The top of the stack is kept in registers. | Registers are allocated from an SSA form (`-ssa`, part of `-O3`). A float can stay unboxed in one. |
 | ↳ inlining | Functions of at most 8 nodes, from any module, since the whole program is compiled together. The limit is small because the boot compiles everything: tiny-ml's limit made the boot 18% slower. | At most 35 nodes, within one unit. The function must have no free variable and not be recursive. | At most 24 nodes at `-O3`, also across the units of a directory through summary files (`X.inline`), or any size when marked `[@inline]`. Recursive functions are still refused. |
-| ↳ calls | A known function given all its arguments is called directly, and a tail call is a jump. | An unknown function given *n* arguments is also called at once. Capability arguments are erased. | A function calling itself in tail position jumps back into its body, with no prologue. |
-| ↳ other optimizations | Small constants inside the instructions, and integer comparisons without a call. | Inline allocation, inline array and string accesses, jump tables for a `match`, conditions compiled as branches, and tuples never built. | Constant folding across units, common subexpressions, loop invariants, untagged integers inside a function, and float arithmetic in place. |
+| ↳ what a unit knows of another | Everything: the whole program is compiled together. | Its compiled interface (`.tmi`): the types, and each function's code by its symbol (`Unit.f12_name`) with its arity. | A summary (`X.inline`) beside its object: the small functions' bodies, the constants, and the toplevel functions' code symbols and arities. A summary is read only when it is of the source as it is now. |
+| ↳ calls | A known function given all its arguments is called directly, and a tail call is a jump. | Another unit's function too, by its interface. An unknown function given *n* arguments is also called at once. | A function calling itself in tail position jumps back into its body, with no prologue. |
+| ↳ capabilities | A capability is a value of an abstract type, passed as any other value. | A parameter whose type is a capability is erased: it costs nothing when the program runs. | Not erased: a capability, an object such as `< Cap.open_in; .. >`, is passed in a register. |
+| ↳ other optimizations | Small constants inside the instructions, and integer comparisons without a call. | Inline allocation, inline array and string accesses, jump tables for a `match`, conditions with `&&`, `\|\|` and `not` compiled as jumps, and a tuple bound by `let (a, b) =` never built. | Constant folding across units, common subexpressions, loop invariants, untagged integers inside a function, and float arithmetic in place. But not tiny-ml's last two: `a && b` makes a boolean that is tested again, and the tuple is built. |
 | **the garbage collector** | [Heap](../micro/kernel/Heap.ml), 190 lines of u-ML: a copying collector of two halves | The same algorithm in C, in [ml.c](../tiny/runtime/ml/ml.c) | A young generation with a write barrier, and large blocks that are never copied ([gc.c](../languages/ml/runtime/gc.c)) |
 | **the standard library** | [micro/lib](../micro/lib/), 600 lines, 8 modules | [TinyLibCore](../tiny/TinyLibCore/), 1,600 lines: `Option`, `Seq`, `Int32`, `Int64`, `Marshal`, channels, `Fpath`, `Logs` and others | [lib_core](../lib_core/), 20,000 lines with a C library: floats, `Format`, `Unix`, threads, the parsers' runtime |
 | **the C compiler** | None: u-ML is the only language. | [tiny-cc](../tiny/TinyC/), 2,300 lines | [mini-cc](../languages/c/), 5,200 lines |
 | ↳ the language | — | Integers, pointers, arrays, structs, function pointers, every operator, `#include`, and `#define` of a name. | Floats, `long long`, unions, bitfields, structs by value, `goto`, macros with arguments, `#if`. |
 | ↳ optimizations | — | At `-O3`: variables in registers, constants inside instructions, divisions by a power of two as shifts. No inlining. | By default, the same instructions as Plan 9's `5c`. At `-O3`, values in registers from an SSA form. No inlining either. |
 | **the assembler and the linker** | None: the compiler writes the machine's words, and the [loader](../micro/kernel/Load.ml) links a module by name as it loads it. | [tiny-as](../tiny/TinyAssembler.ml) and [tiny-lk](../tiny/TinyLinker.ml), 970 lines, and tiny-ar. The executable has a header of four words. | [mini-asm](../assembler/) and [mini-ld](../linker/), 4,300 lines: arm and arm64, to ELF, Mach-O and Plan 9's a.out, the same bytes as Plan 9's linker. |
+| ↳ code that nothing calls | Loaded: a module comes whole. | Left out: tiny-lk drops each function and static block that nothing reaches. | Kept: mini-ld takes a library's member whole, as Plan 9's linker does, and each unit's table of globals names all its functions. |
 | **the build system** | None: the disk's file `init` lists the modules in their order, and the boot compiles them. | [tiny-build](../tiny/TinyBuildSystem.ml), 960 lines: rules, `%` patterns, parallel jobs, and targets out of date by content. | [mini-mk](../builder/), 2,100 lines: all of mk's language, with attributes, regular-expression rules, backquotes, and recipes with several targets. By time, as mk, or by content with `-H`. |
 | **lexer and parser generators** | None: the parsers are written by hand. | None, for the same reason. | [mini-lex and mini-yacc](../generators/), 1,100 lines |
 | **the debugger** | None: the toplevel shows any module's values. | [tiny-debug](../tiny/TinyDebugger.ml), 670 lines: breakpoints, single steps, registers, a backtrace, by machine instructions only. [tiny-trace](../tiny/TinyTracer.ml) prints system calls. | [mini-acid](../debuggers/acid/): a debugger that is a language, which one extends with functions. It knows source lines and C's types, and also works on Linux. |
@@ -146,7 +149,7 @@ it.
 | **documents** | [Doc](../micro/ui/Doc.ml), 140 lines: any text can have looks and hold live elements (a calculator, a game), stored as Markdown | [tiny-office](../tiny/TinyOffice/), 2,500 lines: pages of boxes | [mini-office](../apps/office/), 5,000 lines |
 | ↳ what a page holds | Text, and elements inside a line. | Text boxes, sheets, drawings, paints and bar charts, placed anywhere; undo. | Text that flows around objects, pictures from files, and export to PDF. |
 | ↳ the spreadsheet | None | Integers, the four operations and `sum`. | Floats, and `AVERAGE`, `COUNT`, `MIN` and `MAX` too. |
-| **the typesetter** | None: a page is read on the screen. | [tiny-troff](../tiny/TinyTroff.ml), 640 lines: the office's documents and Markdown, to text, HTML or PDF | [mini-troff](../typesetting/), 6,000 lines: troff's manual pages and papers, tables, figures, and simple LaTeX |
+| **the typesetter** | None: a page is read on the screen. | [tiny-troff](../tiny/TinyTroff.ml), 640 lines: the office's documents and Markdown, to text, HTML or PDF | [mini-troff](../typesetting/), 6,000 lines: troff's manual pages and papers, tables, figures, and simple LaTeX, to text, PDF or Markdown, but not HTML |
 | **the web browser** | [Web](../micro/apps/Web.ml), [Html](../micro/net/Html.ml) and [Http](../micro/net/Http.ml), 440 lines | [tiny-browser](../tiny/TinyBrowser/), 2,300 lines | [mini-netscape](../browsers/), 20,200 lines, with mini-lynx and mini-node |
 | ↳ how a page is read | Turned into Markdown, then shown as any document. | Read once as it arrives, straight into lines, with no tree. | A document tree, style sheets, and a layout engine (floats, flex, grid, tables). |
 | ↳ what is shown | Headings, bold, emphasis, code. A table's row is one line. | Tables in columns, and pictures. | Colours, fonts, forms, and SVG. |
@@ -196,9 +199,19 @@ sometimes ahead of a larger one:
 - **t-IX builds by content.** An edited recipe remakes its target, and a
   recipe that makes the same file again stops the rebuild there. mini-mk
   compares times by default, as mk does.
+- **tiny-ml compiles some code better than mini-ml.** A capability
+  parameter costs nothing in t-IX and a register in m-IX; a condition
+  `a && b` is two jumps in t-IX, a boolean computed and tested again in
+  m-IX; and `let (q, r) = if ... then (x, y) else (y, x)` builds no
+  tuple in t-IX.
+- **tiny-lk leaves out the code that nothing calls.** mini-ld keeps
+  Plan 9's linker's rule, a library's member whole.
+- **tiny-troff writes HTML**, which mini-troff does not.
 
-The reason is the same each time: a mini program keeps its original's
+The reason is mostly the same: a mini program keeps its original's
 decisions, and a tiny or a micro one is free to make them again.
+mini-ml's gaps are different: mini-ml has no original to follow there,
+and they are only work not done yet.
 
 ## To read more
 

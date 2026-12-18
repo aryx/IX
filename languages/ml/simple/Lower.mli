@@ -163,6 +163,18 @@ val imports : Summary.entry list -> unit
  * called, for its summary; called after unit_ *)
 val exports : Scope.item list -> Summary.entry list
 
+(* Toplevel functions called directly across units. A toplevel
+ * function's code is a symbol of the program (X.f12_name, not
+ * f12_name<>), and a unit calling another unit's with all its
+ * arguments calls that code, not its closure, as tiny-ml's known does.
+ * codes: this unit's, a global, its code's label and its arity, for
+ * its summary, called after unit_. import_codes: the other units',
+ * from their summaries, set before unit_ (and the table reset first by
+ * reset_codes). *)
+val codes : unit -> (string * string * int) list
+val import_codes : (string * string * int) list -> unit
+val reset_codes : unit -> unit
+
 (* the runtime's function for a relation between two values that are
  * not both integers *)
 val poly_function : Ir.rel -> string

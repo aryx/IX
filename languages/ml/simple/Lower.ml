@@ -111,6 +111,29 @@ let imported : (string, inline) Hashtbl.t = Hashtbl.create 64
 
 let nfuns = ref 0
 let fun_label x = incr nfuns; Printf.sprintf "f%d_%s<>" !nfuns (String.map (function ('a' .. 'z' | 'A' .. 'Z' | '0' .. '9' | '_') as c -> c | _ -> '_') x)
+
+(* OPTIMIZATION (known, across units): a toplevel function's code is a
+ * symbol of the program, X.f12_name, not one of its file's alone
+ * (f12_name<>), as tiny-ml names all its functions' codes. The unit's
+ * summary gives it with its arity (codes), and a unit calling the
+ * function with all its arguments calls that code, as it does its own
+ * known functions: no test of the closure's arity, no indirect call
+ * (calls_whole). tiny-machine's loop called TinyMachineCPU.step_in so,
+ * 8 instructions for a BL (plan_tiny_under_mini.md). A summary is read
+ * only when it is of the unit's text as it is (CLI.summaries), and the
+ * number is the unit's own: a code renamed by a change of its unit
+ * leaves the old name undefined, an error of the link, not a wrong call.
+ * toplevel: the variables of the toplevel binding being made, whose
+ * functions get these labels; unit_prefix: X, mangled *)
+let toplevel : (int, unit) Hashtbl.t = Hashtbl.create 16
+let unit_prefix = ref ""
+let var_label (x : Scope.var) =
+  let l = fun_label x.vname in
+  if Hashtbl.mem toplevel x.vid then !unit_prefix ^ "." ^ String.sub l 0 (String.length l - 2) else l
+
+(* other units' known functions, by their globals: their codes' labels
+ * and arities, from their summaries *)
+let imported_codes : (string, string * int) Hashtbl.t = Hashtbl.create 256
 (* (the curry functions are the program's, one of each in its start
  * object (curry_funcs): a call compares a closure's first field with
  * one, below (calls_whole).
@@ -672,6 +695,10 @@ let check_tail env (e : Scope.expr) (f : Scope.expr) ~tl ~made =
       error "line %d: %s [@@tailrec]: its call of itself %s" e.loc name (why ())
   | _ -> ()
 
+(* e without its annotations: let f : t = fun ... is a function, known
+ * as one written without its type (in bind and bind_rec) *)
+let rec bare (e : Scope.expr) : Scope.expr = match e.e with Econstraint (e, _) -> bare e | _ -> e
+
 let rec value env (e : Scope.expr) =
   match e.e with
   | Econst (Int n) -> emit (Int n)
@@ -711,7 +738,7 @@ let rec value env (e : Scope.expr) =
   | Eapply (f, args) ->
       check_tail env e f ~tl:false ~made:false;
       ignore (app env f args false)
-  | Efunction _ -> (match closure env "fun" e with Closure_static (sym, _, _) -> emit (Block sym) | Closure_pushed _ -> ())
+  | Efunction _ -> (match closure env "fun" (fun_label "fun") e with Closure_static (sym, _, _) -> emit (Block sym) | Closure_pushed _ -> ())
   | Elet _ | Ematch _ | Eif _ | Eseq _ -> control env e false
   | Etry (b, cases) ->
       let k = !cur.ntries in
@@ -894,19 +921,22 @@ and app env (f : Scope.expr) args tl =
   let known =
     match f.e with
     | Evar (Local x) -> (lookup env x).known
-    | Evar (Global g) -> Option.bind (Hashtbl.find_opt known_globals g.gsym) (fun b -> b.known)
+    | Evar (Global g) -> (
+        match Hashtbl.find_opt known_globals g.gsym with
+        | Some b -> b.known
+        | None -> Hashtbl.find_opt imported_codes g.gsym)
     | _ -> None
   in
   (* (inline: a copy in its own function, or one that captures
    * nothing; another unit's by its global) *)
   let copy =
     match known, f.e with
+    | _, Evar (Global g) when Hashtbl.mem imported g.gsym -> Hashtbl.find_opt imported g.gsym
     | Some (lab, _), _ -> (
         match Hashtbl.find_opt inlines lab with
         | Some ({ iframe = None; _ } as i) -> Some i
         | Some ({ iframe = Some fr; _ } as i) when fr == !cur -> Some i
         | _ -> None)
-    | None, Evar (Global g) -> Hashtbl.find_opt imported g.gsym
     | None, _ -> None
   in
   match f.e, known, args with
@@ -1018,9 +1048,10 @@ and bind env r bs =
   if r then bind_rec env bs
   else
     List.concat_map (fun ((p : Scope.pattern), (e : Scope.expr)) ->
+      let e = match p, (bare e).e with Pvar _, Efunction _ -> bare e | _ -> e in
       match p, e.e with
       | Pvar x, Efunction _ -> (
-          match closure env x.vname e with
+          match closure env x.vname (var_label x) e with
           | Closure_static (sym, lab, n) ->
               inline_candidate env None lab e;
               check_inline lab x.vname e ~recursive:false;
@@ -1053,8 +1084,7 @@ and irrefutably s p =
 
 (* a function: its code compiled later; its closure static without
  * free variables, else allocated *)
-and closure env name (e : Scope.expr) =
-  let lab = fun_label name in
+and closure env name lab (e : Scope.expr) =
   mark_zero_alloc lab name e;
   let ps, body = params e in
   let n = List.length ps in
@@ -1075,9 +1105,8 @@ and alloc_closure env lab n fvs =
  * their closures allocated, then those that name a later one patched *)
 and bind_rec env bs =
   (* let rec f : t = function ...: the function under its annotation *)
-  let rec bare (e : Scope.expr) : Scope.expr = match e.e with Econstraint (e, _) -> bare e | _ -> e in
   let fs = List.map (function (Scope.Pvar x, (e : Scope.expr)) -> (match (bare e).e with Efunction _ -> x, bare e | _ -> error "let rec %s: only functions" x.vname) | _ -> error "let rec: a name") bs in
-  let labs = List.map (fun ((x : Scope.var), e) -> fun_label x.vname, List.length (fst (params e))) fs in
+  let labs = List.map (fun ((x : Scope.var), e) -> var_label x, List.length (fst (params e))) fs in
   let statics = List.map2 (fun ((x : Scope.var), _) (lab, n) -> x.vid, { loc = Static ("c" ^ lab); known = Some (lab, n) }) fs labs @ env in
   (* a [@@tailrec] binding's body compiled with it the target *)
   let marked = List.map (fun (_, (e : Scope.expr)) -> Hashtbl.mem Annotations.tailrecs e.span) fs in
@@ -1207,6 +1236,19 @@ let exports (items : Scope.item list) : Summary.entry list =
           | None -> None) gs
     | _ -> []) items
 
+(* the unit's toplevel functions whose codes are the program's symbols
+ * (var_label), for its summary: a global, its code, its arity *)
+let codes () : (string * string * int) list =
+  Hashtbl.fold (fun g (b : binding) acc ->
+    match b.known with
+    | Some (lab, n) when not (String.ends_with ~suffix:"<>" lab) -> (g, lab, n) :: acc
+    | _ -> acc) known_globals []
+  |> List.sort compare
+
+let import_codes cs =
+  List.iter (fun (g, lab, n) -> Hashtbl.replace imported_codes g (lab, n)) cs
+let reset_codes () = Hashtbl.reset imported_codes
+
 (*****************************************************************************)
 (* A unit *)
 (*****************************************************************************)
@@ -1216,6 +1258,7 @@ let unit_ name (items : Scope.item list) =
   funcs := []; data := []; arities := []; Hashtbl.reset strings; Hashtbl.reset known_globals; Hashtbl.reset inlines;
   Hashtbl.reset zero_allocs; Hashtbl.reset unboxed_floats;
   cur_fun := mangle name ^ ".Init";
+  unit_prefix := mangle name;
   file := String.uncapitalize_ascii name ^ ".ml";
   let globals = ref [] in
   List.iter (fun (it : Scope.item) ->
@@ -1230,7 +1273,9 @@ let unit_ name (items : Scope.item list) =
         emit (SetG sym);
         data := Global (sym, None) :: !data
     | Ivalue (r, bs, gs) ->
+        List.iter (fun ((v : Scope.var), _) -> Hashtbl.replace toplevel v.vid ()) gs;
         let env = bind [] r bs in
+        Hashtbl.reset toplevel;
         List.iter (fun ((v : Scope.var), (g : Scope.global)) ->
           let sym = mangle g.gsym in
           globals := sym :: !globals;

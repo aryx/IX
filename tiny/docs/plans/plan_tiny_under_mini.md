@@ -114,8 +114,9 @@ demonstration and the tests use.
    cost of a tiny instruction in ARM ones, hence the speed to expect
    under mini-qemu, QEMU and a Pi.
    Done (2026-12-18), see "Step 0: measured" below: D1 stops the arm32
-   tiny-machine, so arm32 was measured on tiny-cpu alone, and QEMU was
-   not measured (it is not installed on the author's Mac).
+   tiny-machine, so arm32 was measured on tiny-cpu alone. QEMU's raspi2
+   (`qemu-system-arm`, which `make self-quick-mix` runs mini-9pi on) was
+   not measured; QEMU's user mode is not installed.
 1. **D1** (the runtime's large blocks, or the pieces), with
    `tests/lite.sh`'s jobs for mini-ml and a test of a 64 MB `Bytes` on
    arm32.
@@ -196,6 +197,14 @@ calls across units are general targets for mini-ml
 program would gain from them, not only tiny-machine; the slots are by
 far the biggest part.
 
+Done (2026-12-18), the author: "let's fix mini-ml to better handle
+calls to known function": a toplevel function's code is a symbol of the
+program (`TinyMachineCPU.f15_step_in`), given by its unit's summary with
+its arity, and called directly from another unit, as tiny-ml does
+(`Lower.ml`'s var_label and codes). The session: 14.48 G to 14.14 G
+ARM instructions (2.4% fewer), `ticks` 85 to 75 a tiny-cpu instruction,
+418 in all; on the M3, about 2% faster.
+
 What it gives under mini-qemu (about 20 million ARM instructions a
 second, `docs/plans/plan_mini_qemu_speed.md`; mini-9pi's own time left
 out, the machine being busy computing): some 47,000 tiny-cpu
@@ -205,8 +214,8 @@ minutes, and the u-IX phrase of `plan_micro_under_tiny.md` (764 M
 tiny-cpu instructions, u-IX resumed) about 4.5 hours. A Pi 1 is about
 twenty times faster than mini-qemu (`docs/notes/notes_audio.md:75`): a
 million tiny-cpu instructions a second, the phrase in a quarter of an
-hour. A Pi 2 or 4, or QEMU's raspi2, should be faster again; none was
-measured.
+hour. A Pi 2 or 4, or QEMU's raspi2 (installed: `make self-quick-mix`
+uses it), should be faster again; none was measured.
 
 ## How it is tested
 

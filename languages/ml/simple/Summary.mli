@@ -1,12 +1,16 @@
 (* A unit's summary, X.inline, which is beside its object. It holds
  * what another unit needs to inline X's small functions
- * (Lower.inline_most), as OCaml's .cmx does for ocamlopt. It is written
- * when X is compiled, and read when a unit that uses X is compiled and
- * its object goes beside X's. That unit is in the same build
- * directory, whose .depend orders them. A unit of another directory (a
- * library's, such as lib_core's) does not read it: no rule makes a
- * program's unit again when a library's source changes, so the copy
- * would be stale.
+ * (Lower.inline_most), as OCaml's .cmx does for ocamlopt, and to call
+ * its other toplevel functions directly (codes, Lower.codes). It is
+ * written when X is compiled, and read when a unit that uses X is
+ * compiled and its object goes beside X's. That unit is in the same
+ * build directory, whose .depend orders them. A unit of another
+ * directory (a library's, such as lib_core's) does not inline from it:
+ * no rule makes a program's unit again when a library's source
+ * changes, so the copy would be stale. It reads the constants and the
+ * codes alone (CLI.summaries): a constant is checked by -depend's
+ * lines, and a code that changed is a symbol no longer defined, an
+ * error of the link.
  *
  * A function's tree is Scope's, with its names resolved. A toplevel
  * function's body names only its parameters, globals and primitives,
@@ -49,6 +53,7 @@ type t = {
   floats : Ast.span list;
   min_max : (string * string) list;
   constants : (string * Scope.expr) list;   (* Fold's: a global's symbol, its constant *)
+  codes : (string * string * int) list;     (* Lower.codes: a global, its code's label, its arity *)
 }
 
 (* the tree without its types: those of the constructors, labels,

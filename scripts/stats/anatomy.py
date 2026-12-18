@@ -8,7 +8,8 @@
 # The pieces, in the order mini-ld -nofollow lays them:
 # - the start (mini-ml -start's object: ml_start, the curry functions);
 # - each unit of ML, the program's and the library's: from its
-#   Unit.Init, the functions f1_name<>, f2_name<>...;
+#   Unit.Init, the functions f1_name<>, f2_name<>... (Unit.f3_name for a
+#   toplevel one, a symbol of the program: mini-ml's var_label);
 # - mini-ml's runtime and the C library: a C or assembly function, by
 #   the file that defines it (languages/ml/runtime/*.c, the parts
 #   runtime.c includes; lib_core/libc/, the directory of the system
@@ -113,7 +114,7 @@ def measure(listing, out, libs, prog=""):
         size = (funs[i + 1][0] if i + 1 < len(funs) else last + 4) - addr
         if name.endswith(".Init"):
             unit = name[:-5]
-        if name.endswith(".Init") or (unit and re.match(r"f\d+_.*<>$", name)):
+        if name.endswith(".Init") or (unit and (re.match(r"f\d+_.*<>$", name) or name.startswith(unit + ".f"))):
             u = "std_exit" if unit == "Std_exit" else unit
             d = unit_dir.get(u)
             key = ("the library", "%s/%s.ml" % (d, u)) if d else ("the program", os.path.join(prog, u + ".ml"))

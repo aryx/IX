@@ -91,13 +91,19 @@ let name_at (funcs : (int * string * string) array) (pc : int) : string =
   match find funcs pc with Some i -> (let _, name, _ = funcs.(i) in name) | None -> "?"
 
 (* a mini-ml name without its unit's number and its <> (a function
- * local to its file): f1_to_rgba<>, to_rgba *)
+ * local to its file): f1_to_rgba<>, to_rgba; and a toplevel function's
+ * without its unit's name too (Lower's var_label): Draw.f1_to_rgba,
+ * to_rgba *)
 let short (name : string) : string =
   let n = if String.ends_with ~suffix:"<>" name then String.sub name 0 (String.length name - 2) else name in
-  match String.index_opt n '_' with
-  | Some i when i > 1 && n.[0] = 'f' && String.for_all (fun (c : char) -> c >= '0' && c <= '9') (String.sub n 1 (i - 1)) ->
-      String.sub n (i + 1) (String.length n - i - 1)
-  | _ -> n
+  let without_number n =
+    match String.index_opt n '_' with
+    | Some i when i > 1 && n.[0] = 'f' && String.for_all (fun (c : char) -> c >= '0' && c <= '9') (String.sub n 1 (i - 1)) ->
+        Some (String.sub n (i + 1) (String.length n - i - 1))
+    | _ -> None
+  in
+  let after_unit = match String.rindex_opt n '.' with Some i -> String.sub n (i + 1) (String.length n - i - 1) | None -> n in
+  match without_number after_unit with Some s -> s | None -> n
 
 (* a program's text: its word at an address, and how one is printed.
  * An ELF (Linux's): its segments, arm32 or arm64 by its machine; else

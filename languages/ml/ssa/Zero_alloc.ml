@@ -14,10 +14,13 @@ let c_without_alloc =
 let call = function
   | Ir.Direct lab when Hashtbl.mem Lower.zero_allocs lab -> None
   | Ir.Direct lab ->
-      (* a function of this unit's name, f12_name<> (Lower's fun_label) *)
+      (* a function's name: f12_name<> (Lower's fun_label), or
+       * X.f12_name, a toplevel function's (Lower's var_label) *)
       let name =
-        match String.index_opt lab '_', String.ends_with ~suffix:"<>" lab with
-        | Some i, true -> String.sub lab (i + 1) (String.length lab - i - 3)
+        let l = if String.ends_with ~suffix:"<>" lab then String.sub lab 0 (String.length lab - 2) else lab in
+        let l = match String.rindex_opt l '.' with Some i -> String.sub l (i + 1) (String.length l - i - 1) | None -> l in
+        match String.index_opt l '_' with
+        | Some i when l <> lab && l.[0] = 'f' -> String.sub l (i + 1) (String.length l - i - 1)
         | _ -> lab
       in
       Some (Printf.sprintf "calls %s, not [@@zero_alloc] in this unit" name)

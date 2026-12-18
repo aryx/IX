@@ -263,8 +263,9 @@ let preprocess (caps : < caps; .. >) dirs file text =
  * tiny-machine 0.93 but mini-ml compiling 1.03; Stdlib's few small
  * functions externals instead, plan_ml_speed.md's 4c.) A summary of
  * another directory, found in an -I's (mkconfig's STDSUM: lib_core's
- * build), its constants alone (Fold's), as ocamlopt's .cmx found by
- * -I; -depend's lines make the unit again when that one is made.
+ * build), its constants (Fold's) and codes (Lower.codes) alone, as
+ * ocamlopt's .cmx found by -I; -depend's lines make the unit again when
+ * that one is made.
  * old: another unit's .mli only *)
 let summary_file name = name ^ ".inline"
 let summaries (caps : < caps; .. >) objdir dirs name items =
@@ -277,7 +278,7 @@ let summaries (caps : < caps; .. >) objdir dirs name items =
     match Option.bind (find [ summary_file u ] [ objdir ]) Summary.of_string, source u with
     | None, Some src -> (
         match Option.bind (find [ summary_file u ] dirs) Summary.of_string with
-        | Some s when current s src -> Fold.import s.constants; []
+        | Some s when current s src -> Fold.import s.constants; Lower.import_codes s.codes; []
         | _ -> [])
     | Some s, Some src when current s src ->
         Logs.info (fun m -> m "unit %s: its summary, to inline" u);
@@ -290,6 +291,7 @@ let summaries (caps : < caps; .. >) objdir dirs name items =
         set Lower.float_cmps s.floats;
         List.iter (fun (g, base) -> Hashtbl.replace Lower.min_max_aliases g base) s.min_max;
         Fold.import s.constants;
+        Lower.import_codes s.codes;
         List.map (fun (e : Summary.entry) -> { e with body = Summary.respan sh e.body }) s.entries
     | _ -> [])
     (List.filter (fun u -> u <> name) (Summary.uses items))
@@ -302,6 +304,7 @@ let write_summary (caps : < caps; .. >) out file name items =
     immediates = Typing.immediates (); strings = Typing.strings (); floats = Typing.floats ();
     min_max = Typing.min_max_globals ();
     constants = Fold.exports ();
+    codes = Lower.codes ();
   } in
   let f = Fpath.(parent out / summary_file name) in
   Logs.info (fun m -> m "writing %s" (Fpath.to_string f));
@@ -317,6 +320,7 @@ let lower (caps : < caps; .. >) ~unsafe (arch : Asm.arch) objdir dirs name items
   Hashtbl.reset Lower.immediates;
   Hashtbl.reset Lower.string_eqs;
   Hashtbl.reset Lower.float_cmps;
+  Lower.reset_codes ();
   if not unsafe && !Lower.calls_whole then begin
     let set h = List.iter (fun sp -> Hashtbl.replace h sp ()) in
     set Lower.immediates (Typing.immediates ());

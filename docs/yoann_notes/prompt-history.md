@@ -86067,3 +86067,41 @@ Claude also built the page, Usernet, and proxy, and `make test` passed with 191 
 **Yoann:**
 
 > let's commit the progress. For the idle I don't understand the issue. The kernel has all the facility to not let programs busy wait and be notified and wakeup and so on; why netscape now takes all the CPU when idle?
+
+------------------------------------------------------------------------
+
+## 2026-12-18 07:53
+
+**Yoann:**
+
+> where are we about running u-ix under t-ix and t-ix under m-ix? is it fast enough? Does it work?
+
+**Claude (summary):**
+
+Claude said it was reading the two plans, u-IX under t-IX and t-IX under m-IX, to see where each stands.
+
+------------------------------------------------------------------------
+
+## 2026-12-18 09:24
+
+**Yoann:**
+
+> resume
+
+**Claude (summary):**
+
+Claude committed the pending files after `make test` and `self-quick-mix` both passed.
+
+------------------------------------------------------------------------
+
+## 2026-12-18 09:31
+
+**Yoann:**
+
+> can I use netscape in m-ix.html on wikipedia? Is it usable?
+
+**Claude (summary):**
+
+Claude said nothing is pushed yet, so the published m-ix.html can't show the Netscape build.
+Claude offered to serve the new build locally so Yoann could try it himself.
+Claude's answer was short and did not cover anything else.

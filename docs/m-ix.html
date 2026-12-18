@@ -79,7 +79,7 @@ kernel prints its boot on both, then the shell's prompt,
 <li><code>echo hello | tr a-z A-Z</code>, <code>seq 10 | sort -r</code>, <code>hoc</code>, <code>awk</code>, <code>grep</code>, <code>sed</code>: the shell is <code>mini-rc</code>, Plan 9's rc.</li>
 <li><code>rio</code>, typed with the screen clicked &mdash; the window system. The right button gives its menu: <em>New</em>, then sweep a rectangle with the right button held, and a shell runs in the window.</li>
 <li><code>cameltry</code>, <code>tetris</code>, <code>wolfenstein</code>, typed in a window &mdash; the games: the arrows, the space. <code>doom</code> too, though at a few frames a second here.</li>
-<li><code>netscape</code> &mdash; the web browser, on its home page: the board in a page has no network, so it reaches no site.</li>
+<li><code>netscape</code> &mdash; the web browser, on its home page: the page is its proxy, so it reads Wikipedia (<code>netscape https://en.wikipedia.org/wiki/OCaml</code>); most other sites do not let a page read them.</li>
 <li><code>emacs /src/hello.ml</code>, <code>office</code>, <code>page /lib/pdf/shapes.pdf</code>, <code>drscheme</code> &mdash; in a window or on the bare screen. They take a few seconds to start: the card is read as a Pi reads one.</li>
 </ul>
 
@@ -162,10 +162,10 @@ faster, and <code>./mini-pi -g -q mini-9pi</code> under QEMU.
   // the board's files are in the assets' repository, served beside
   // this site; raspberry/web/MiniQemuWeb.ml reads this variable
   var assets = "https://aryx.github.io/assets/";
-  var mini_qemu = { kernel: assets + "ix/mini-9pi/kernel.img.gz?v=4", card: assets + "ix/mini-9pi/card.img.gz?v=3" };
+  var mini_qemu = { kernel: assets + "ix/mini-9pi/kernel.img.gz?v=5", card: assets + "ix/mini-9pi/card.img.gz?v=4" };
 </script>
 <!-- ?v=: a number to change when the files do (make website), so that
      a browser does not keep the ones it has -->
-<script src="https://aryx.github.io/assets/js/ix/MiniQemuWeb.bc.js?v=5"></script>
+<script src="https://aryx.github.io/assets/js/ix/MiniQemuWeb.bc.js?v=6"></script>
 </body>
 </html>

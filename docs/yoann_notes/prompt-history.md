@@ -86347,3 +86347,19 @@ Claude noted that `make self-quick-mix` also passed before that commit went in.
 Claude found that the only uncommitted change is `docs/yoann_notes/prompt-history.md`, adding 30 new lines.
 Claude pointed out that this file usually rides along with a code commit, so committing it alone would be a separate step.
 Claude asked whether Yoann wanted that prompt-history file committed on its own.
+
+------------------------------------------------------------------------
+
+## 2026-12-18 17:04
+
+**Yoann:**
+
+> ok let's do 1 and 2
+
+**Claude (summary):**
+
+Claude traced the idle cost to the clock's wakeup_ticks walk, about 7,000 instructions per tick.
+Claude rewrote wakeup_ticks to sit after postnote and removed Main's alarm loop, cutting the per-tick walk to about 2,000 instructions.
+Claude updated Proc.mli's wakeup_ticks description and usbd's header comment about its re-look interval.
+Claude changed netscape's per-frame state built from offers m, affecting only the Plan 9 loop, and rebuilt its card.
+Claude ran make test (191 jobs, 0 failures) and make self-quick-mix, both passing, but the plug test stopped at its boot screen.

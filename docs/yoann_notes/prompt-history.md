@@ -86363,3 +86363,66 @@ Claude rewrote wakeup_ticks to sit after postnote and removed Main's alarm loop,
 Claude updated Proc.mli's wakeup_ticks description and usbd's header comment about its re-look interval.
 Claude changed netscape's per-frame state built from offers m, affecting only the Plan 9 loop, and rebuilt its card.
 Claude ran make test (191 jobs, 0 failures) and make self-quick-mix, both passing, but the plug test stopped at its boot screen.
+
+------------------------------------------------------------------------
+
+## 2026-12-18 18:49
+
+**Yoann:**
+
+> yes publish!
+
+**Claude (summary):**
+
+Claude said the card's version line reflected a different tree than b6df8598, so it checked what changed. Claude found only the prompt notes file differed, so the card's contents match b6df8598. Claude noted the JavaScript was unchanged, so only the kernel's and card's `?v=` cache-busting versions needed bumping.
+
+------------------------------------------------------------------------
+
+## 2026-12-18 18:59
+
+**Yoann:**
+
+> a bit sad that scrolling feels slow in mini-netscape in m-ix.html when the t-ix and u-ix browsers feels faster (they do less it's true)
+
+------------------------------------------------------------------------
+
+## 2026-12-18 17:22
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude committed `docs/yoann_notes/prompt-history.md` on its own as `4689540d4` after `make test` passed.
+Claude noted that `make test` suggested `make self-quick-mix` because the toolchain changed.
+The toolchain change was the mini-ml commit, and `make self-quick-mix` had already passed for it.
+Claude therefore did not rerun `make self-quick-mix`, since the earlier run covered that change.
+
+------------------------------------------------------------------------
+
+## 2026-12-18 18:59
+
+**Yoann:**
+
+> I tried on the OCaml wikipedia page
+
+**Claude (summary):**
+
+Yoann's reply picks up the first option, scrolling by copying pixels, and says to do the three options one by one. Claude recommended scrolling by copying pixels, estimated at 10–20× faster, by changing `Redraw` and the draw platform. The recommendation also covered letting the host draw smoothed letters in JavaScript as a smaller, partly guessed win. Claude also suggested making mini-ml keep loop variables in registers, but flagged it as compiler work that another session is touching.
+
+------------------------------------------------------------------------
+
+## 2026-12-18 19:27
+
+**Yoann:**
+
+> I like your plan and the 3 options. Let's do it one by one.
+
+------------------------------------------------------------------------
+
+## 2026-12-18 19:29
+
+**Yoann:**
+
+> hopefully this will also speedup m-ix in native mode

@@ -205,6 +205,13 @@ its arity, and called directly from another unit, as tiny-ml does
 ARM instructions (2.4% fewer), `ticks` 85 to 75 a tiny-cpu instruction,
 418 in all; on the M3, about 2% faster.
 
+Done (2026-12-18), the author: "let's compile && and || as jumps in
+mini-ml": a condition's `&&`, `||` and `not` are jumps (`Lower.ml`'s
+jump, tiny-ml's jump_when), in an `if`, a `while`, a guard and an
+`assert`, their boolean no longer made then tested again. The session:
+14.14 G to 13.84 G ARM instructions (2.1% fewer), 408 a tiny-cpu
+instruction.
+
 What it gives under mini-qemu (about 20 million ARM instructions a
 second, `docs/plans/plan_mini_qemu_speed.md`; mini-9pi's own time left
 out, the machine being busy computing): some 47,000 tiny-cpu

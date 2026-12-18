@@ -102,7 +102,7 @@ it.
 | ↳ what a unit knows of another | Everything: the whole program is compiled together. | Its compiled interface (`.tmi`): the types, and each function's code by its symbol (`Unit.f12_name`) with its arity. | A summary (`X.inline`) beside its object: the small functions' bodies, the constants, and the toplevel functions' code symbols and arities. A summary is read only when it is of the source as it is now. |
 | ↳ calls | A known function given all its arguments is called directly, and a tail call is a jump. | Another unit's function too, by its interface. An unknown function given *n* arguments is also called at once. | A function calling itself in tail position jumps back into its body, with no prologue. |
 | ↳ capabilities | A capability is a value of an abstract type, passed as any other value. | A parameter whose type is a capability is erased: it costs nothing when the program runs. | Not erased: a capability, an object such as `< Cap.open_in; .. >`, is passed in a register. |
-| ↳ other optimizations | Small constants inside the instructions, and integer comparisons without a call. | Inline allocation, inline array and string accesses, jump tables for a `match`, conditions with `&&`, `\|\|` and `not` compiled as jumps, and a tuple bound by `let (a, b) =` never built. | Constant folding across units, common subexpressions, loop invariants, untagged integers inside a function, and float arithmetic in place. But not tiny-ml's last two: `a && b` makes a boolean that is tested again, and the tuple is built. |
+| ↳ other optimizations | Small constants inside the instructions, and integer comparisons without a call. | Inline allocation, inline array and string accesses, jump tables for a `match`, conditions with `&&`, `\|\|` and `not` compiled as jumps, and a tuple bound by `let (a, b) =` never built. | Conditions with `&&`, `\|\|` and `not` as jumps, constant folding across units, common subexpressions, loop invariants, untagged integers inside a function, and float arithmetic in place. But not tiny-ml's last one: the tuple is built. |
 | **the garbage collector** | [Heap](../micro/kernel/Heap.ml), 190 lines of u-ML: a copying collector of two halves | The same algorithm in C, in [ml.c](../tiny/runtime/ml/ml.c) | A young generation with a write barrier, and large blocks that are never copied ([gc.c](../languages/ml/runtime/gc.c)) |
 | **the standard library** | [micro/lib](../micro/lib/), 600 lines, 8 modules | [TinyLibCore](../tiny/TinyLibCore/), 1,600 lines: `Option`, `Seq`, `Int32`, `Int64`, `Marshal`, channels, `Fpath`, `Logs` and others | [lib_core](../lib_core/), 20,000 lines with a C library: floats, `Format`, `Unix`, threads, the parsers' runtime |
 | **the C compiler** | None: u-ML is the only language. | [tiny-cc](../tiny/TinyC/), 2,300 lines | [mini-cc](../languages/c/), 5,200 lines |
@@ -200,10 +200,9 @@ sometimes ahead of a larger one:
   recipe that makes the same file again stops the rebuild there. mini-mk
   compares times by default, as mk does.
 - **tiny-ml compiles some code better than mini-ml.** A capability
-  parameter costs nothing in t-IX and a register in m-IX; a condition
-  `a && b` is two jumps in t-IX, a boolean computed and tested again in
-  m-IX; and `let (q, r) = if ... then (x, y) else (y, x)` builds no
-  tuple in t-IX.
+  parameter costs nothing in t-IX and a register in m-IX, and
+  `let (q, r) = if ... then (x, y) else (y, x)` builds no tuple in
+  t-IX.
 - **tiny-lk leaves out the code that nothing calls.** mini-ld keeps
   Plan 9's linker's rule, a library's member whole.
 - **tiny-troff writes HTML**, which mini-troff does not.

@@ -758,7 +758,7 @@ let rec value env (e : Scope.expr) =
       emit (Label out)
   | Ewhile (c, b) ->
       let top = label () and out = label () in
-      emit (Label top); at c; value env c; emit (Jz out);
+      emit (Label top); jump env c false out;
       at b; value env b; emit Drop; emit (Jmp top); emit (Label out); emit (Int 0)
   | Efor (v, a, b, dir, body) ->
       at a;
@@ -781,7 +781,7 @@ let rec value env (e : Scope.expr) =
   | Econstraint (e, _) -> value env e
   | Eassert c ->
       let ok = label () in
-      value env c; emit (Jnz ok); raise_failure "Assert_failure" e.loc; emit (Label ok); emit (Int 0)
+      jump env c true ok; raise_failure "Assert_failure" e.loc; emit (Label ok); emit (Int 0)
 
 (* a block of the fields' values, each pushed by its function, the last
  * first; a big one allocated empty then filled, so that the stack
@@ -835,9 +835,7 @@ and control env (e : Scope.expr) tl =
   | Eif (c, a, b) ->
       let b = match b with Some b -> b | None -> { e with e = Econs ({ cname = "()"; kind = Const 0; arity = 0; nconst = 1; nblock = 0; ctype = [], [], Resolve.unit_t; cinline = [] }, []) } in
       let other = label () in
-      at c;
-      value env c;
-      emit (Jz other);
+      jump env c false other;
       k env a;
       if tl then (emit (Label other); k env b)
       else (let out = label () in emit (Jmp out); emit (Label other); k env b; emit (Label out))
@@ -849,6 +847,21 @@ and control env (e : Scope.expr) tl =
       emit (Set s);
       match_cases env s cases tl e.loc (fun () -> raise_failure "Match_failure" e.loc)
   | _ -> assert false
+
+(* a condition: a jump to l when its value is sense, else on. && || and
+ * not are jumps, as tiny-ml's jump_when and OCaml's, their boolean never
+ * made then tested again (4 or 5 instructions each); any other, its
+ * value tested *)
+and jump env (c : Scope.expr) sense l =
+  match c.e with
+  | Econstraint (c, _) -> jump env c sense l
+  | Eapply ({ e = Evar (Prim ("%boolnot", _, _)); _ }, [ a ]) -> jump env a (not sense) l
+  | Eapply ({ e = Evar (Prim (("%sequand" | "%sequor") as p, _, _)); _ }, [ a; b ]) ->
+      (* a && b false when a is, a || b true when a is *)
+      let short = (p = "%sequor") in
+      if sense = short then (jump env a sense l; jump env b sense l)
+      else (let skip = label () in jump env a short skip; jump env b sense l; emit (Label skip))
+  | _ -> at c; value env c; emit (if sense then Jnz l else Jz l)
 
 (* the clauses in order, each tests then its body; after an irrefutable
  * one, nothing. With a jump table (switches), each constructor's
@@ -872,7 +885,7 @@ and match_cases env s cases tl loc on_fail =
               test env [] s fields fail
           | _ -> test env [] s p fail
         in
-        Option.iter (fun g -> at g; value env g; emit (Jz fail)) g;
+        Option.iter (fun g -> jump env g false fail) g;
         at body;
         if tl then tail env body else (value env body; emit (Jmp out));
         if refutable p || Option.is_some g then (emit (Label fail); go (i + 1) rest)

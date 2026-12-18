@@ -86505,3 +86505,19 @@ Claude profiled the m-IX scroll presses, cutting per-press instructions from abo
 Claude changed the process-based lib_core concurrency variant to pass milliseconds directly instead of round-tripping through text.
 Claude matched Plan 9's sleepf truncation so frame timing stayed exactly as before.
 Claude ran both checks, saw them pass, and committed the timing change.
+
+------------------------------------------------------------------------
+
+## 2026-12-18 20:42
+
+**Yoann:**
+
+> let's publish and move to option 2
+
+**Claude (summary):**
+
+Claude recommended publishing option 2, the host-first smoothed-letter path, and committing it locally as c54c30450.
+Claude pushed assets 5a7016f and ix 7502a6851, bumping the kernel to `?v=7` and JavaScript to `?v=8`.
+Claude measured the change: the article's first load dropped about 2%, and an arrow press saved only 1–2M of 37M instructions.
+Claude held the option 2 change off the page, suggesting it ship with the next upload rather than alone.
+Claude recommended option 3, register-kept loop variables in mini-ml, to target the remaining 72% of each press.

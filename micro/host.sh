@@ -35,6 +35,18 @@
 #                   the modules
 #   system_input last  the same for the whole system: system last, and
 #                   SYSTEM_FILES
+#   count err img option...  the instructions micro-machine runs for
+#                   img with the options (-count), the console's input
+#                   read from the standard input; what the machine wrote
+#                   to its standard error kept in err (after the count,
+#                   the opcodes run most)
+#   tix_root dir x texe  for micro-machine on t-IX (tests/tiny.sh,
+#                   tiny_long.sh): t-IX's system in dir, from the build
+#                   x (tiny/Makefile's images, x/system), texe as its
+#                   /bin/micro-machine, and an empty /micro
+#   tix_disk dir img  a disk of t-IX's file system holding dir's files,
+#                   by tiny-mkfs, grown to 64 MB as tiny/Makefile's run
+#                   grows its own
 # The console's input ends with an empty line.
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
@@ -104,4 +116,22 @@ boot_input() {
 
 system_input() {
   boot_input "$(system $1)" $SYSTEM_FILES
+}
+
+count() {
+  local err=$1 img=$2; shift 2
+  timeout 300 $MM "$@" -count $img 2> $err > /dev/null
+  sed -n 's/^micro-machine: \([0-9]*\) instructions$/\1/p' $err
+}
+
+tix_root() {
+  mkdir -p $1/micro
+  cp -R $2/system/. $1/
+  cp $3 $1/bin/micro-machine
+}
+
+tix_disk() {
+  (cd $1 && $ROOT/bin/tiny-mkfs -m 32 $2 \
+     $(find . -type f | sed 's|^\./||' | LC_ALL=C sort | sed 's|.*|&=&|')) &&
+    truncate -s 64M $2
 }

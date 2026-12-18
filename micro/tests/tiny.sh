@@ -24,19 +24,14 @@ CAT=$ROOT/_build/default/tiny/tests/KFS_tests/Cat.exe
 M="$ROOT/bin/tiny-machine -date 820540800 -seed 1"
 PROGS="hello fact"
 
-mkdir -p $W/root/micro
-cp -R $X/system/. $W/root/
-cp $TEXE $W/root/bin/micro-machine
+tix_root $W/root $X $TEXE
 for p in $PROGS; do
   $ML -L micro/lib -L micro/kernel -o $W/root/micro/$p.img \
     micro/tests/corpus/$p.ml || exit 1
 done
 $ML -L micro/lib -L micro/kernel -L micro/net -o $W/root/micro/get.img \
   micro/tests/net/Get.ml || exit 1
-(cd $W/root && $ROOT/bin/tiny-mkfs -m 32 $W/disk.img \
-   $(find . -type f | sed 's|^\./||' | LC_ALL=C sort | sed 's|.*|&=&|')) ||
-  exit 1
-truncate -s 64M $W/disk.img
+tix_disk $W/root $W/disk.img || exit 1
 { echo rc
   for p in $PROGS; do echo "micro-machine /micro/$p.img > /micro/$p.out"; done
   echo "micro-machine -net /micro/get.img > /micro/get.out"

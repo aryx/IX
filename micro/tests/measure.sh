@@ -18,17 +18,11 @@ C=$ROOT/micro/tests/corpus
 echo "lines: machine $(cat micro/machine/Machine.ml | wc -l | tr -d ' ')," \
   "code generator $(cat micro/compiler/Compile.ml | wc -l | tr -d ' ')"
 
-# the instructions of a run, its image $1 and its options after
-count() {
-  local img=$1; shift
-  timeout 300 $MM "$@" -count $img 2>&1 > /dev/null |
-    sed -n 's/^micro-machine: \([0-9]*\) instructions$/\1/p'
-}
 total=0
 for f in $C/*.ml; do
   n=$(basename $f .ml)
   $ML -L micro/lib -L micro/kernel -o $W/$n.img $f || exit 1
-  k=$(count $W/$n.img < /dev/null)
+  k=$(count $W/$n.err $W/$n.img < /dev/null)
   printf '  %-12s %10d\n' $n $k
   total=$((total + k))
 done
@@ -37,12 +31,10 @@ echo "corpus: $total instructions"
 boot_image $W/boot.img || exit 1
 system_input System > $W/input
 : > $W/none
-timeout 300 $MM -m 64 -d $W/boot.disk -events $W/none -count $W/boot.img \
-  < $W/input 2> $W/boot.err > /dev/null
-timeout 300 $MM -m 64 -d $W/all.disk -events micro/tests/speed/events \
-  -count $W/boot.img < $W/input 2> $W/all.err > /dev/null
-boot=$(sed -n 's/^micro-machine: \([0-9]*\) instructions$/\1/p' $W/boot.err)
-all=$(sed -n 's/^micro-machine: \([0-9]*\) instructions$/\1/p' $W/all.err)
+boot=$(count $W/boot.err $W/boot.img -m 64 -d $W/boot.disk -events $W/none \
+  < $W/input)
+all=$(count $W/all.err $W/boot.img -m 64 -d $W/all.disk \
+  -events micro/tests/speed/events < $W/input)
 echo "boot: $boot instructions; session: $((all - boot))"
 echo "the boot and the session's opcodes, the most run:"
 grep -v "^micro-machine" $W/all.err | head -15

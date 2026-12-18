@@ -302,7 +302,7 @@ family "u-IX" test
 job "u-IX's corpus: each program OCaml's, its output the recorded one" micro/tests/corpus.sh ocaml
 job "u-IX's corpus and micro-ml in tiny-ml's language too (compiled)" micro/tests/corpus.sh tiny-ml
 job "micro-machine: programs written by hand in its text (calls, tail calls, exceptions, blocks)" micro/tests/machine.sh
-job "micro-ml: the corpus compiled to micro-machine, its outputs OCaml's, with the collector in 4 MiB; its library, kernel, compiler and loader type-checked by OCaml against it" sh_ "micro/tests/corpus.sh micro && micro/lib/ocaml_check.sh"
+job "micro-ml: the corpus compiled to micro-machine, its outputs OCaml's, with the collector in 4 MiB; its library, kernel, compiler and loader type-checked by OCaml against it" sh_ "micro/tests/corpus.sh micro && micro/tests/ocaml_check.sh"
 job "micro-ml compiles itself on u-IX, from the disk: the image the host's, byte for byte (the fixpoint)" micro/tests/self.sh
 job "micro-ml refuses each program of micro/tests/errors/ with its message (types, signatures, u-ML's rules, another module's constructor)" micro/tests/errors.sh
 job "u-IX's boot on micro-machine: an empty disk made, the library and 15 programs of the corpus written to it, compiled, linked and run from it twice, their outputs OCaml's, a file kept from one boot to the next; a module whose start raises named by the boot; snapshots committed on one boot, read and restored on the next" micro/tests/boot.sh

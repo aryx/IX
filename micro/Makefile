@@ -32,7 +32,7 @@
 #                -comments, each against its recording (../Makefile's
 #                check-uix; analyzers/datalog/tests/check.sh micro). u-IX's
 #                own rules by -bugs (tests/analyze.sh) and OCaml's types
-#                (lib/ocaml_check.sh) are make test's
+#                (tests/ocaml_check.sh) are make test's
 #   make loc     counts u-IX's lines alone (../scripts/stats/loc.py -u:
 #                the files git knows, without the header comments, as
 #                the budget counts them)

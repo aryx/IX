@@ -218,7 +218,7 @@ string names an instruction of `docs/machine.md`, not a function
 written in another language. u-IX has no C under u-ML; below the
 instructions is the machine, emulated on the host. OCaml
 type-checks such a file, which is how `micro/lib/` is checked on the
-host (`micro/lib/ocaml_check.sh`, without OCaml's own Stdlib); only
+host (`micro/tests/ocaml_check.sh`, without OCaml's own Stdlib); only
 the machine runs it. The names ending in `_` (`field_`, `byte_`) are
 the library's own access to any value, for String, Array and the
 others; a program does not use them.

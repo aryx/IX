@@ -28,9 +28,7 @@ M="$ROOT/bin/tiny-machine -date 820540800 -seed 1"
 # (one phrase, from the disk: each takes about 15 s on t-IX)
 PHRASES='Utils.wc (Utils.cat "micro/tests/corpus/hello.ml")'
 
-mkdir -p $W/root/micro
-cp -R $X/system/. $W/root/
-cp $TEXE $W/root/bin/micro-machine
+tix_root $W/root $X $TEXE
 cp $MLTEXE $W/root/bin/micro-ml
 # u-IX's sources, for micro-ml on t-IX, by the paths the host's has
 mkdir -p $W/root/ix/micro/machine $W/root/ix/micro/compiler
@@ -52,10 +50,7 @@ $MM -m 6 -d $W/disk.window -size 640x480 -events $W/none -save $W/state.window \
 echo "$PHRASES" > $W/root/micro/phrases
 $MM -d $W/disk.native -resume $W/root/micro/state < $W/root/micro/phrases \
   > $W/console.expected
-(cd $W/root && $ROOT/bin/tiny-mkfs -m 32 $W/disk.img \
-   $(find . -type f | sed 's|^\./||' | LC_ALL=C sort | sed 's|.*|&=&|')) ||
-  exit 1
-truncate -s 64M $W/disk.img
+tix_disk $W/root $W/disk.img || exit 1
 { echo rc
   echo "cd /ix"
   echo "micro-ml -L micro/lib -L micro/kernel -o /micro/boot.img" $COMPILER \
@@ -82,15 +77,10 @@ else
 fi
 
 # The window: a session of its own, its keys the events'
-mkdir -p $W/root2/micro
-cp -R $X/system/. $W/root2/
-cp $TEXE $W/root2/bin/micro-machine
+tix_root $W/root2 $X $TEXE
 cp $W/state.window $W/root2/micro/state
 cp $W/disk.window $W/root2/micro/disk
-(cd $W/root2 && $ROOT/bin/tiny-mkfs -m 32 $W/disk2.img \
-   $(find . -type f | sed 's|^\./||' | LC_ALL=C sort | sed 's|.*|&=&|')) ||
-  exit 1
-truncate -s 64M $W/disk2.img
+tix_disk $W/root2 $W/disk2.img || exit 1
 # (at 20 M instructions, the kernel's shell up)
 echo '20000000 k micro-machine -d /micro/disk -window -resume /micro/state\n' \
   > $W/window.events

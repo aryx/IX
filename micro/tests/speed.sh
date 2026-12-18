@@ -26,16 +26,12 @@ T=$ROOT/micro/tests/speed
 
 boot_image $W/boot.img || exit 1
 system_input System > $W/input
-# the instructions of a run with the events of file $1, in $W/$2
-run() {
-  timeout 300 $MM -m 64 -d $W/$2.disk -events $1 -count $W/boot.img \
-    < $W/input 2> $W/$2.err > /dev/null
-  sed -n 's/^micro-machine: \([0-9]*\) instructions$/\1/p' $W/$2.err \
-    > $W/$2
-}
+# the boot with no events, and with the session's, side by side
 : > $W/none
-run $W/none boot &
-run $T/events all &
+count $W/boot.err $W/boot.img -m 64 -d $W/boot.disk -events $W/none \
+  < $W/input > $W/boot &
+count $W/all.err $W/boot.img -m 64 -d $W/all.disk -events $T/events \
+  < $W/input > $W/all &
 wait
 boot=$(cat $W/boot) all=$(cat $W/all)
 [ -n "$boot" ] && [ -n "$all" ] ||

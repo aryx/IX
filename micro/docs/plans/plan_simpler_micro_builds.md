@@ -8,7 +8,8 @@ the host.sh helpers".
 **Status: proposed (2026-12-18). Step 1 done (2026-12-18): the
 scripts 176 lines removed, 130 added, most of the added ones
 `host.sh`'s comments; the consoles' inputs of the system's boots the
-same bytes as before.**
+same bytes as before. Step 2 done (2026-12-18): measure.sh's output and
+ocaml_check.sh's the same as before.**
 
 ## Where u-IX starts from
 
@@ -60,10 +61,11 @@ t-IX jobs need `make test-tix`'s build, or `make test`).
 
 2. **The other repetitions.** `speed.sh` and `measure.sh` share a
    `count` (a run's instructions); `tiny.sh` and `tiny_long.sh` share
-   the t-IX disk made from a directory, in a file sourced as
-   `tiny/tests/link.sh` is. `lib/ocaml_check.sh` moves to `tests/`
-   beside the other scripts, and its pseudo-directory `last` goes: System
-   and Console are checked after the loop.
+   `tix_root` and `tix_disk` (t-IX's system with micro-machine in a
+   directory, and the disk made from it), all three in `host.sh`, which
+   both already source: no file of their own. `lib/ocaml_check.sh`
+   moves to `tests/` beside the other scripts, and its pseudo-directory
+   `last` goes: System and Console are checked after the loop.
 
 3. **One Buildfile for the two t-IX programs.** `machine/Buildfile` and
    `compiler/Buildfile` repeat the same variables (`TINY`, `T`, `STDLIB`,

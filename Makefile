@@ -124,7 +124,7 @@ LONG = \
 	'./machine/tests/random_blocks.py -64 3000 30' \
 	'./machine/tests/random_blocks.py -vfp 1000 30' \
 	'./machine/tests/random_blocks.py -64fp 1000 30' \
-	'$(MAKE) -C tiny images && $(MAKE) -C micro tix && ./micro/tests/tiny_long.sh micro/micro-machine.texe micro/micro-ml.texe tiny/_make' \
+	'$(MAKE) -C micro test-long' \
 	'$(MAKE) check'
 test-long: host
 	@f=$$(mktemp); for c in $(LONG); do echo "$$c"; \

@@ -315,22 +315,14 @@ job "u-IX's applications and documents on its screen: the calculator and the sna
 job "u-IX's help pages (Help.md, micro/docs/pages/): every phrase of theirs runs on u-IX, every file they open is on run.sh's disk" micro/tests/pages.sh
 job "u-IX's own rules by mini-analyze -bugs (micro/kernel/analyze.dl): the machine's memory, the devices and Cap.boot reached by the kernel alone; a module breaking each reported" micro/tests/analyze.sh
 # micro-machine and micro-ml built by t-IX's tools (micro/Buildfile)
-# against this run's t-IX, in a copy of their sources (the sessions'
-# builds are beside micro/'s), then u-IX's programs run on tiny-kernel
-# (micro-ml run there, u-IX resumed and its window are make
-# test-long's, micro/tests/tiny_long.sh)
+# against this run's t-IX, in a build of their own (O, as t-IX's
+# above: the sessions' builds are beside micro/'s sources), then u-IX's
+# programs run on tiny-kernel (micro-ml run there, u-IX resumed and its
+# window are make test-long's, micro/tests/tiny_long.sh)
 micro_tix() {
   local o=$W/micro-tix
-  mkdir -p $o/machine/tiny $o/machine/host $o/net $o/compiler/tiny
-  cp micro/Buildfile $o/ &&
-    cp micro/machine/*.ml $o/machine/ &&
-    cp micro/machine/tiny/*.ml $o/machine/tiny/ &&
-    cp micro/machine/host/*.ml $o/machine/host/ &&
-    cp micro/net/Ip.ml micro/net/Tcp.ml micro/net/Udp.ml micro/net/Dns.ml $o/net/ &&
-    cp micro/compiler/*.ml $o/compiler/ &&
-    cp micro/compiler/tiny/*.ml $o/compiler/tiny/ &&
-    (cd $o && tiny-build TINY=tiny- T=$X/src > build.log 2>&1) ||
-    { cat $o/build.log; return 1; }
+  make -s -C micro tix O=$o T=$X/src > $W/micro-tix.log 2>&1 ||
+    { cat $W/micro-tix.log; return 1; }
   micro/tests/tiny.sh $o/micro-machine.texe $X
 }
 job -after-tix "micro-machine and micro-ml on t-IX: built by tiny-ml and tiny-lk, u-IX's programs run on tiny-kernel, their outputs the corpus's; pages got over u-IX's TCP, tiny-machine -net answering" micro_tix

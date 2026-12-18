@@ -12,7 +12,14 @@ same bytes as before. Step 2 done (2026-12-18): measure.sh's output and
 ocaml_check.sh's the same as before. Step 3 done (2026-12-18): one
 micro/Buildfile (98 lines against 113, half of them comments), one
 micro/.gitignore for the three, make clean; the two programs the same
-bytes as the two Buildfiles made, now in micro/.**
+bytes as the two Buildfiles made, now in micro/. Step 4 done
+(2026-12-18): make tix O=dir T=dir, a copy of the Buildfile and the
+.ml of its directories (no git needed: the copy is found, not listed),
+which tests/lite.sh's micro_tix uses in one line; make tix runs make -C
+../tiny first, unless given another T; make test-long in micro/, which
+../Makefile's test-long runs; make clean keeps u-IX's disk (`_make/disk`,
+the files of its sessions) and removes the rest of what is remade.
+Step 5 waits for the author.**
 
 ## Where u-IX starts from
 

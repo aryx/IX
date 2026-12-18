@@ -22,8 +22,11 @@
 #                same from the root, as ../tiny-machine for t-IX
 #   make tix     builds micro-machine.texe and micro-ml.texe, u-IX's
 #                machine and compiler for t-IX, here, with t-IX's tools
-#                beside their sources (the Buildfile), against t-IX's
-#                build (make -C ../tiny images)
+#                beside their sources (the Buildfile), against t-IX
+#                built beside its own (make -C ../tiny, run first)
+#   make test-long  runs them on tiny-kernel at length: micro-ml there,
+#                u-IX resumed and its window (tests/tiny_long.sh, a few
+#                minutes; ../Makefile's test-long runs it)
 #   make test    runs the shared jobs of make test-lite and u-IX's own
 #                (../tests/lite.sh uix: the corpus, the machine, the
 #                compiler and its fixpoint, the boot, the screens, u-IX's
@@ -37,7 +40,16 @@
 #                the files git knows, without the header comments, as
 #                the budget counts them)
 #   make clean   removes what make tix and make run wrote here: build
-#                clean's files and _make (u-IX's disk among them)
+#                clean's files, and _make's images and input. Not
+#                _make/disk, u-IX's disk, which holds the files written
+#                in its sessions (rm it for an empty disk)
+#
+#   O=dir        make tix builds in dir rather than here, from a copy of
+#                the Buildfile and its sources (make test's, which runs
+#                beside the sessions' builds here)
+#   T=dir        make tix builds against the t-IX built beside the
+#                sources in dir (make test's own, in a copy) rather
+#                than ../tiny, which it then leaves as it is
 
 # t-IX's tools by their names on the host, tiny-ml... (../bin is dune's),
 # tiny-shell running the recipes; tiny-build itself by its path, as
@@ -56,8 +68,29 @@ run-window: all
 	dune build ../tiny/TinyMachine/TinyMachineWindow.exe
 	./run.sh -window
 
+# The copy for another O holds the .ml of the directories the Buildfile
+# builds, and none of the objects a build here made beside them
+# builds there. The Buildfile's T is ../tiny, which a build here keeps
+# (its lines shorter); elsewhere, or against another t-IX, it is given.
+O = .
+T = ../tiny
+ifeq ($(O) $(T),. ../tiny)
+TIX = $(BUILD)
+else
+TIX = $(BUILD) T=$(abspath $(T))
+endif
 tix:
-	$(BUILD)
+ifeq ($(T),../tiny)
+	$(MAKE) -C ../tiny
+endif
+	@if [ $(O) != . ]; then mkdir -p $(O) && \
+	  find Buildfile machine net compiler \( -name Buildfile -o -name '*.ml' \) | \
+	  tar -cf - -T - | tar -C $(O) -xf -; fi
+	cd $(O) && $(TIX)
+
+test-long: tix
+	$(MAKE) -C ../tiny images
+	./tests/tiny_long.sh $(abspath micro-machine.texe micro-ml.texe ../tiny/_make)
 
 test:
 	../tests/lite.sh uix
@@ -70,6 +103,6 @@ loc:
 
 clean:
 	$(BUILD) clean
-	rm -rf _make .tiny-build
+	rm -f .tiny-build _make/*.img _make/input
 
-.PHONY: all run run-window tix test check loc clean
+.PHONY: all run run-window tix test-long test check loc clean

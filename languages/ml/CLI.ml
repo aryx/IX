@@ -593,6 +593,7 @@ let main (caps : < caps; Cap.exec; Cap.env; .. >) (argv : string array) : int =
     "-tagged-ints", Arg.Clear Untag.on, " -ssa: every integer tagged, none untagged in a register (Untag)";
     "-no-cse", Arg.Clear Cse.on, " -ssa: a computation made twice made twice (Cse)";
     "-no-licm", Arg.Clear Licm.on, " -ssa: a loop's invariants made at each turn (Licm)";
+    "-no-split", Arg.Clear Alloc.split_on, " -ssa: a value live across a call in memory, not in a register loaded back after it (Alloc)";
     "-boxed-floats", Arg.Clear Unbox.on, " -ssa: every float a block, none a double in a register (Unbox)";
     "-ssa-stack", Arg.Set ssa_stack, " through the SSA form and back";
     "-dast", Arg.Set dast, " dump the tree";

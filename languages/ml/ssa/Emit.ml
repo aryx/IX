@@ -171,7 +171,7 @@ let func m out (fn : func) (lf : L.func) =
             | _ -> false) fn.defs false
   in
   let vregs = if m.arch = Arm && not calls_bl then m.vregs @ [ 14 ] else m.vregs in
-  let loc, frame, dframe = Alloc.alloc fn ~nregs:(List.length vregs) ~nfregs:(List.length m.fregs) ~base in
+  let loc, home, reload, frame, dframe = Alloc.alloc fn ~nregs:(List.length vregs) ~nfregs:(List.length m.fregs) ~base in
   (* OPTIMIZATION (frameless): no frame on the value stack when no value
    * lives in memory (none live across a safepoint, no handler) and the
    * parameters came in registers: the prologue's stores of every
@@ -182,7 +182,7 @@ let func m out (fn : func) (lf : L.func) =
    * old: a frame of nparams + 1 slots at least, always *)
   let frameless =
     !small_frames && not memory && fn.nparams <= m.nregs
-    && not (Hashtbl.fold (fun v _ acc -> acc || match loc v with Alloc.Mem _ -> true | _ -> false) fn.defs false)
+    && not (Hashtbl.fold (fun v _ acc -> acc || home v <> None || match loc v with Alloc.Mem _ -> true | _ -> false) fn.defs false)
   in
   let frame = if frameless then 0 else frame in
   let slot_ref f i =
@@ -219,6 +219,18 @@ let func m out (fn : func) (lf : L.func) =
   let finish v r = match loc v with Alloc.Reg c -> if vreg c <> r then ins "%s\tR%d, R%d" mov r (vreg c) | Mem i -> put_slot r i | Nil -> ()
     | Dmem k when raw v -> wput r k
     | Dmem _ -> failwith (fn.name ^ ": ssa: a word in a double's slot") in
+  (* a word with a register and a home (Alloc's split): stored there
+   * once defined, loaded back after a safepoint *)
+  let to_home v =
+    match loc v, home v with
+    | Alloc.Reg c, Some (Alloc.Mem i) -> put_slot (vreg c) i
+    | Alloc.Reg c, Some (Alloc.Dmem k) -> wput (vreg c) k
+    | _ -> () in
+  let from_home v =
+    match loc v, home v with
+    | Alloc.Reg c, Some (Alloc.Mem i) -> get_slot i (vreg c)
+    | Alloc.Reg c, Some (Alloc.Dmem k) -> wget k (vreg c)
+    | _ -> () in
   (* an operand of an untagged operation: its register, or its constant
    * untagged *)
   let rsrc v s = match Hashtbl.find fn.defs v with Const n -> ins "%s\t$%Ld, R%d" mov (untagged m n) s; s | _ -> src v s in
@@ -977,6 +989,7 @@ let func m out (fn : func) (lf : L.func) =
       | _ -> acc) fn.defs []));
   Array.iteri (fun i (b : block) ->
     lab (blabel b.id);
+    List.iter to_home b.phis;
     let fuse = fused b in
     fresh := [];
     List.iter (fun v ->
@@ -988,7 +1001,7 @@ let func m out (fn : func) (lf : L.func) =
            fresh := [ v ]
        | i when Alloc.safepoint i -> fresh := []
        | _ -> ());
-      if fuse <> None && Some v = (match b.term with Br (c, _, _) -> Some c | _ -> None) then () else
+      (if fuse <> None && Some v = (match b.term with Br (c, _, _) -> Some c | _ -> None) then () else
       match Hashtbl.find fn.defs v with
       | Zero | Param _ | Phi _ -> ()
       (* made where they are read (src) *)
@@ -1151,7 +1164,9 @@ let func m out (fn : func) (lf : L.func) =
           lab ok;
           finish v 0
       | Caught _ -> finish v 0
-      | TryExit k -> at k (3 * w) (fun o -> sprintf "%s\t%d(%s), R%d" mov o m.sp t); ins "%s\tR%d, ml_handler(SB)" mov t) b.body;
+      | TryExit k -> at k (3 * w) (fun o -> sprintf "%s\t%d(%s), R%d" mov o m.sp t); ins "%s\tR%d, ml_handler(SB)" mov t);
+      (match def v with Param _ -> () | _ -> to_home v);
+      List.iter from_home (reload v)) b.body;
     (* OPTIMIZATION: no jump to the block written next, and a branch to
      * it the other way round (the condition negated): a jump a loop's
      * turn in mini-doom's spans, which mini-ld leaves.

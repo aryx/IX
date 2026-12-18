@@ -15,8 +15,12 @@
  * below). Which values those are is chosen first: the most used, a use
  * in a loop 8 times one outside it, each while no point has more of
  * them live than there are registers; the others live in memory. A
- * constant lives nowhere: Emit makes it where it is read. No value in a register is live across a call, so
- * every register is the caller's to save, as simple's and C's are.
+ * constant lives nowhere: Emit makes it where it is read. Every
+ * register is the caller's to save, as simple's and C's are: a word
+ * live across a safepoint may still have one if its uses outweigh the
+ * loads that bring it back after the safepoints (its slot its home,
+ * the collector's root; split below), but an allocation's fields and
+ * what a handler reads stay in memory.
  * A double (Unbox) is a class of its own, colored the same way with
  * the floating-point registers: the collector never reads one, so it
  * goes to memory only across a call (clobbers), into a slot that is
@@ -71,14 +75,25 @@ val share_slots : bool ref
  * are live at (false: their weight alone, mini-ml -by-uses) *)
 val by_density : bool ref
 
+(* a word live across a safepoint may have a register, its slot its
+ * home, loaded back after the safepoints (false: in memory; mini-ml
+ * -no-split) *)
+val split_on : bool ref
+
 (* an instruction after which the collector may have run (an allocation,
  * a call) *)
 val safepoint : Ssa.ins -> bool
 
 (* nregs registers for the words and nfregs for the doubles (Unbox),
- * each numbered from 0; memory's slots from base; the frame's slots
- * then, and the doubles' slots *)
-val alloc : Ssa.func -> nregs:int -> nfregs:int -> base:int -> (Ssa.value -> loc) * int * int
+ * each numbered from 0; memory's slots from base. Its results: each
+ * value's place; a word's home, a slot, when it has a register but is
+ * live across a safepoint (stored there at its definition, but a
+ * parameter, whose home is its prologue's slot); the words to load
+ * back from their homes after an instruction, a safepoint; the frame's
+ * slots, and the doubles' slots *)
+val alloc :
+  Ssa.func -> nregs:int -> nfregs:int -> base:int ->
+  (Ssa.value -> loc) * (Ssa.value -> loc option) * (Ssa.value -> Ssa.value list) * int * int
 
 (* the liveness alone: for each block, the values live at its start
  * and at its end (mini-analyze -flow-answers prints it, for an analysis

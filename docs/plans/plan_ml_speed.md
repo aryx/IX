@@ -1053,3 +1053,34 @@ and parser 5%, Marshal's writer 5%), which emitting Asm's instructions
 with no text between would take away, a change of the back ends; hash
 tables 14% (833 thousand hash_univ_param), whose callers the flat
 profile does not say; the collector's scan 6%.
+
+## 2026-12-18, a value live across a call in a register (Alloc's split)
+
+The author, on mini-netscape's scrolling in m-ix.html: "let's improve
+mini-ml and option 3" (loop variables in registers). A word live
+across a safepoint was in memory its whole life, a load at each use:
+Memdraw.faster's pixel loop had every value in a slot for a closure's
+call in branches it rarely takes. Now such a word may have a register
+too, its slot its home: stored once at its definition (a parameter's
+home is its prologue slot), loaded back after a safepoint when read
+before the block's next one, or after the block's last. It gets one
+when its uses weigh more than its definition's store, those loads and
+its uses as a call's argument (loaded from memory as cheaply as moved);
+mini-ml -no-split: as before. The allocation's fields and what a
+handler reads stay in memory.
+
+tests/bench.sh 5 (mini-5i, instructions), before and after: pixels
+25.54 to 24.90 million, limbs 14.84 to 14.22, samples 4.80 to 4.73,
+floats 6.94 to 6.92, sha 6.82 to 6.79, fib 3.38 to 3.31, sched 13.68 to
+13.43; tak, maps, interp, matrix the same. Without the arguments' rule
+maps was 3.5% worse (List.map's f, a register loaded at the entry,
+moved into the call's); without the reloads by block, a curried call's
+chain was a reload per call. m-IX's web kernel and card: Wikipedia's
+OCaml article in mini-netscape from 3,213 to 3,180 million
+instructions, the same screen.
+
+Left: Memdraw.faster's loop still in slots. Its calls are on branches
+a pixel rarely takes, but every block of a loop weighs the same here
+(8 to a loop's depth); a block's frequency estimated by its branches
+(each one half, a loop's exits giving back what entered it) would let
+those values win their registers.

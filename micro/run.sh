@@ -3,24 +3,22 @@
 # Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
 #
 # u-IX on the console (make run) or in a window (make run-window): the
-# host's micro-ml compiles the boot image, and the boot writes the
-# system's files to the disk, then loads them. On the console, Console
+# boot image, which make built in micro/_make, writes the system's
+# files to the disk, then loads them. On the console, Console
 # last, whose loop reads commands from the terminal, until its end
 # (Ctrl-D); with -window, System last, whose loop shows the Tool and
 # the Log viewers and takes the keys and the mouse from the window,
 # until it is closed.
-# The disk is kept, $O/disk: the files written in a session are there
-# in the next one, and the system's files are written again over their
-# old copies (rm $O/disk for an empty disk). It reads the build of
-# micro-ml, micro-machine and tiny-machine-window: make run and make
-# run-window make it. The network goes out to the Internet (-net-out):
-# Web.wp "OCaml" fetches the page and shows it.
+# The disk is kept, _make/disk: the files written in a session are
+# there in the next one, and the system's files are written again over
+# their old copies (rm _make/disk for an empty disk). It reads a build,
+# the boot image, micro-machine and tiny-machine-window: make run and
+# make run-window make it. The network goes out to the Internet
+# (-net-out): Web.wp "OCaml" fetches the page and shows it.
 #   micro/run.sh [-window]
 set -e
 . "$(dirname "$0")/host.sh"
-O=${O:-$ROOT/micro/_make}
-mkdir -p $O
-boot_image $O/boot.img
+O=$ROOT/micro/_make
 # The modules the boot loads, in order: the library, the kernel's
 # drivers, the graphics, the interface and the applications; System or
 # Console last, since its loop does not return.

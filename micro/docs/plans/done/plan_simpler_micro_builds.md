@@ -5,7 +5,7 @@ simplifying Makefile, Buildfile, scripts, etc. Can we do the same in
 u-IX? analyze and report", then "write the plan doc, then start with
 the host.sh helpers".
 
-**Status: proposed (2026-12-18). Step 1 done (2026-12-18): the
+**Status: done (2026-12-18). Step 1 done (2026-12-18): the
 scripts 176 lines removed, 130 added, most of the added ones
 `host.sh`'s comments; the consoles' inputs of the system's boots the
 same bytes as before. Step 2 done (2026-12-18): measure.sh's output and
@@ -19,7 +19,11 @@ which tests/lite.sh's micro_tix uses in one line; make tix runs make -C
 ../tiny first, unless given another T; make test-long in micro/, which
 ../Makefile's test-long runs; make clean keeps u-IX's disk (`_make/disk`,
 the files of its sessions) and removes the rest of what is remade.
-Step 5 waits for the author.**
+Step 5 done (2026-12-18; the author: "let's do step 5", "seems like a
+good way to be consistent across mini/tiny/micro no?"): make stage0
+(dune), make (`_make/boot.img`, at each make: 0.06 s), make self; make
+run and ../micro-machine u-ix and -web read that image, run.sh no
+longer builds it. The plan is done.**
 
 ## Where u-IX starts from
 

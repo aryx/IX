@@ -1,16 +1,27 @@
 # Claude Code
 # Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
 #
-# Build, test and count u-IX from micro/ itself, as tiny/Makefile does
-# for t-IX. u-IX has no build of its own yet: the host's micro-ml (by
-# OCaml and dune) compiles the boot image, and the boot compiles the
-# rest from the disk. Each script of tests/ does both, in a directory
-# of its own.
+# Build, run, test and count u-IX from micro/ itself, as tiny/Makefile
+# does for t-IX. u-IX builds itself in three stages, as t-IX and m-IX
+# do:
+#
+#   stage 0  make stage0  the host's micro-ml and micro-machine, by
+#                       OCaml and dune
+#   stage 1  make       u-IX's boot image, _make/boot.img, by the host's
+#                       micro-ml: the compiler, the loader, the toplevel
+#                       and Boot. The rest is u-IX's own work: the boot
+#                       compiles each module of the system from the
+#                       disk as it loads it
+#   stage 2  make self  micro-ml compiles itself on u-IX, from the
+#                       disk: the image the host's, byte for byte
+#                       (tests/self.sh)
+#
+# The scripts of tests/ make their own boot images, in directories of
+# their own, as make test runs them beside the sessions' builds.
 #
 # Here are the targets:
 #
-#   make         builds the host's micro-ml and micro-machine with dune
-#                (from here, dune builds micro/ alone)
+#   make         builds u-IX's boot image (stage 1), after make stage0
 #   make run     runs u-IX with the shell on the console (ui/Console):
 #                each line a command or a phrase, its answer printed;
 #                the boot image and the system's files given on the
@@ -20,6 +31,11 @@
 #                Tool and the Log viewers, the keys and the mouse
 #                (ui/System); ../micro-machine [-window] u-ix does the
 #                same from the root, as ../tiny-machine for t-IX
+#   make self    has micro-ml compile itself on u-IX (stage 2, 8 s)
+#   make host    builds all of micro/'s programs for the host with dune
+#                (micro-ml, micro-machine and its web page's); a
+#                convenience
+#   make stage0  builds only the host's tools the targets here run
 #   make tix     builds micro-machine.texe and micro-ml.texe, u-IX's
 #                machine and compiler for t-IX, here, with t-IX's tools
 #                beside their sources (the Buildfile), against t-IX
@@ -58,8 +74,23 @@ BIN = $(abspath ../bin)
 export PATH := $(BIN):$(PATH)
 BUILD = $(BIN)/tiny-build TINY=tiny-
 
-all:
+# stage 1: the boot image, what host.sh's boot_image compiles, made at
+# each make (0.06 s), as tiny/'s images are, rather than by a list of
+# its sources here, which would repeat boot_image's
+all: stage0
+	@mkdir -p _make
+	bash -c '. ./host.sh && boot_image micro/_make/boot.img'
+
+# stage 0, from here (dune builds micro/ alone, 0.6 s when nothing
+# changed)
+stage0:
+	dune build ./compiler/unix/MicroML.exe ./machine/unix/MicroMachine.exe
+host:
 	dune build @default
+
+# stage 2
+self: stage0
+	./tests/self.sh
 
 run: all
 	./run.sh
@@ -105,4 +136,4 @@ clean:
 	$(BUILD) clean
 	rm -f .tiny-build _make/*.img _make/input
 
-.PHONY: all run run-window tix test-long test check loc clean
+.PHONY: all stage0 host self run run-window tix test-long test check loc clean

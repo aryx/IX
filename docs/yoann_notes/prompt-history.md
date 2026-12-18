@@ -86521,3 +86521,19 @@ Claude pushed assets 5a7016f and ix 7502a6851, bumping the kernel to `?v=7` and 
 Claude measured the change: the article's first load dropped about 2%, and an arrow press saved only 1–2M of 37M instructions.
 Claude held the option 2 change off the page, suggesting it ship with the next upload rather than alone.
 Claude recommended option 3, register-kept loop variables in mini-ml, to target the remaining 72% of each press.
+
+------------------------------------------------------------------------
+
+## 2026-12-18 21:01
+
+**Yoann:**
+
+> the other session is done with mini-ml, so let's improve mini-ml and option 3
+
+**Claude (summary):**
+
+Claude found that mini-ml's SSA backend already has a register allocator, but it has few registers on ARM.
+Claude read the register setup and Alloc's interface to see which registers it hands out.
+Claude confirmed that only mini-ml's Emit calls its Alloc, so the allocator's result type could change safely.
+The answer never states the actual register count or why only five are available.
+Claude also tried frequency-weighted spans, which helped pixels and matrix but made interp 2.6% slower.

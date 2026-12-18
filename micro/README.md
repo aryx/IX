@@ -81,12 +81,15 @@ with the budget per part,
 the stages and the author's decisions, is
 [`docs/plans/plan_micro_ix.md`](docs/plans/plan_micro_ix.md).
 
-From `micro/`, `make` builds the host's micro-ml and micro-machine,
-`make run` runs u-IX with its shell on the console, `make
-run-window` in a window, `make test` runs u-IX's tests (micro-ml
-compiling itself on u-IX among them), `make check` checks its rules
-and its types, and `make loc` counts its lines; the
-`Makefile` says more.
+u-IX builds itself in three stages, as t-IX and m-IX do. From
+`micro/`, `make stage0` builds the host's micro-ml and micro-machine
+(OCaml and dune), `make` builds u-IX's boot image with that micro-ml
+(the boot compiles the rest of the system from the disk), and `make
+self` has micro-ml compile itself on u-IX, to the same image. `make
+run` runs u-IX with its shell on the console, `make run-window` in a
+window, `make test` runs u-IX's tests, `make check` checks its rules
+and its types, and `make loc` counts its lines; the `Makefile` says
+more.
 
 ## Reading it, once it is written
 

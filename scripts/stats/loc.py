@@ -278,6 +278,21 @@ def header(path, text):
     return i, end
 
 
+# A section's banner, its rules (*****) or (*-----*) around its title
+# (the author, 2026-12-19: "maybe we should not count those sectionning
+# lines in make loc? especialy the (*****) or (*----*) one"): they draw
+# the module's plan, and a budget must not be a reason to leave them out,
+# as for the header comments. They are taken off as a header is, and
+# said apart with it; the title between them is counted.
+RULE = re.compile(r"^[ \t]*\(\*[*-]{8,}\*\)[ \t]*$", re.M)
+
+
+def rules(text, h):
+    """the rule lines of the banners, outside the header h"""
+    return sum(1 for m in RULE.finditer(text)
+               if not (h and h[0] <= m.start() < h[1]))
+
+
 # the theme tags of docs/tags.md: on a line of its own in a header
 # comment, before the paragraph it is about
 TAGS = ["cs-history", "modern", "others", "evolution", "design",
@@ -788,7 +803,7 @@ def readme_tables():
         lines = text.count("\n") + (1 if text and not text.endswith("\n") else 0)
         h = header(path, text)
         taught = text.count("\n", h[0], h[1]) + 1 if h else 0
-        sums[table][name][0] += lines - taught
+        sums[table][name][0] += lines - taught - rules(text, h)
         sums[table][name][1] += lines
 
     def table(title, rows, numbers):
@@ -857,6 +872,7 @@ def main():
     themes = defaultdict(int)
     paragraphs = defaultdict(int)
     headers = defaultdict(int)  # how many files have one
+    ruled = defaultdict(int)  # the banners' rule lines (rules, above)
     for path in files():
         try:
             with open(path, encoding="utf-8", errors="replace") as f:
@@ -882,11 +898,12 @@ def main():
         # numbers to keep small without them, at the end)
         h = header(path, text)
         th = text.count("\n", h[0], h[1]) + 1 if h else 0
-        comment -= th
+        rl = rules(text, h) if LANGUAGE[ext] == "ocaml" else 0
+        comment -= th + rl
         if apart(path):
             # only in its own row, at the end
             s = extra[apart(path)]
-            s["taught"] += th
+            s["taught"] += th + rl
             s["files"] += 1
             s[LANGUAGE[ext]] += code + comment + blank
             s["code"] += code
@@ -895,6 +912,8 @@ def main():
             s["lines"] += code + comment + blank
             starred.add((group, sub))
             continue
+        if group in ("mini", "tiny", "micro"):
+            ruled["mix" if group == "mini" else group] += rl
         if h and group in ("mini", "tiny", "micro"):
             which = "mix" if group == "mini" else group
             taught[which] += th
@@ -956,8 +975,9 @@ def main():
         for sub in sorted(subs, key=lambda k: rank("tiny", k)):
             row(sub + ("*" if ("tiny", sub) in starred else ""), subs[sub], 2)
         print()
-        print(f"{tiny['lines'] + taught['tiny']:>7,}  t-ix with its {headers['tiny']:,} "
-              f"header comments ({taught['tiny']:,} lines)")
+        print(f"{tiny['lines'] + taught['tiny'] + ruled['tiny']:>7,}  t-ix with its "
+              f"{headers['tiny']:,} header comments ({taught['tiny']:,} lines) "
+              f"and {ruled['tiny']:,} banner rules")
         print()
         print("not counted above, * a row with some (ix is the same without them):")
         for name in dict(LINES)["tiny/"] + ["tiny/'s apps and games"]:
@@ -972,8 +992,9 @@ def main():
         for sub in sorted(subs, key=lambda k: rank("micro", k)):
             row(sub, subs[sub], 2)
         print()
-        print(f"{micro['lines'] + taught['micro']:>7,}  u-ix with its {headers['micro']:,} "
-              f"header comments ({taught['micro']:,} lines)")
+        print(f"{micro['lines'] + taught['micro'] + ruled['micro']:>7,}  u-ix with its "
+              f"{headers['micro']:,} header comments ({taught['micro']:,} lines) "
+              f"and {ruled['micro']:,} banner rules")
         tests = total(t for sub, t in stats.get("tests", {}).items()
                       if sub.startswith("micro/"))
         print(f"{tests['lines']:>7,}  its tests, not counted")
@@ -1022,6 +1043,8 @@ def main():
     print(f"{mix['lines'] + taught['mix']:>7,}  m-ix, plus {taught['mix']:,} lines in {headers['mix']:,} header comments")
     print(f"{tiny['lines'] + taught['tiny']:>7,}  t-ix, plus {taught['tiny']:,} lines in {headers['tiny']:,}")
     print(f"{micro['lines'] + taught['micro']:>7,}  u-ix, plus {taught['micro']:,} lines in {headers['micro']:,}")
+    print(f"and the banners' rule lines, not counted either: m-ix {ruled['mix']:,}, "
+          f"t-ix {ruled['tiny']:,}, u-ix {ruled['micro']:,}")
     if themes:
         # a tag's lines, and in parentheses its paragraphs
         said = [f"{t} {themes[t]:,} ({paragraphs[t]})" for t in TAGS if themes[t]]

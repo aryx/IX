@@ -296,10 +296,13 @@ apps/Calc.ml, beside TinyAppCalculator, was the pilot.
   drop whole layers (which is also documented somewhere, but does not
   hurt to repeat in the relevant micro .ml file)"), not to repeat the
   twin's.
-- **The body may not grow.** Every line counts, comments and banners
-  included. A tidy step is taken when it costs no line, or pays for
-  itself in the same file. A banner costs three lines: a short module
-  keeps the one or two it has.
+- **The body may not grow.** Every line counts, comments included. A
+  tidy step is taken when it costs no line, or pays for itself in the
+  same file. A banner's two rule lines are not counted (`loc.py`'s
+  rules(), since 2026-12-19, in m-IX and t-IX too), so a section costs
+  its title and a blank line: Shell's four sections for its parts
+  (words and paths, the directories, a pipe made a phrase, running a
+  line) cost 8.
 - **Types that say it, at no cost**: an option over a sentinel (Calc's
   op, ' ' for none), the twin's name for the same thing (kept, not
   acc). u-ML has no record patterns, no `[%s]`, `[%view]` or `let*`

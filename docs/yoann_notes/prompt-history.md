@@ -86662,3 +86662,255 @@ Claude confirmed the session could be closed, since its fix, assets, and page `?
 Claude said the uncommitted `tiny/Makefile`, `TinyMachine.ml`, and `caps.txt` belong to another session and cause the two `-caps` test failures.
 Claude noted that `prompt-history.md` has changed since its commit, so it is not Claude's pending work.
 Claude flagged one loose end: `tiny/tests/TinyMachine_bench.sh` no longer links and needs `lib_core/commons/ix_common` added.
+
+------------------------------------------------------------------------
+
+## 2026-12-19 10:29
+
+**Yoann:**
+
+> I hesitate to move all m-IX stuff under a mini/ at the toplevel, for symetric with tiny/ and micro/ ... but I also don't like that one has to go one extra dir to go to some m-ix programs ... after all m-ix can be considered the serious os from the 3
+
+**Claude (summary):**
+
+Claude recommended keeping m-IX at the top level rather than moving it under a mini/ directory.
+Claude argued the asymmetry fits, since m-IX is the main system and tiny/ and micro/ are its smaller editions.
+Claude noted that shared code like lib_core, machine/, and mkfiles/ would look like m-IX's private code inside mini/.
+Claude suggested moving tiny-machine/ and micro-machine/ into tiny/machine/ and micro/machine/, since those are what break the symmetry.
+Claude proposed a README sentence as a zero-cost way to show the relationship, and made no file changes.
+
+------------------------------------------------------------------------
+
+## 2026-12-19 13:41
+
+**Yoann:**
+
+> or maybe we should move tiny/ and micro/ in their own separate repo? Could they be? Analyze and report
+
+**Claude (summary):**
+
+Claude had only reported that it was still mapping tiny/ and micro/ build dependencies and checking shared library usage.
+Yoann chose to drop ix_core, which the answer apparently did not spell out in detail.
+Yoann also liked option 2 and will review the proposals before anything proceeds.
+
+------------------------------------------------------------------------
+
+## 2026-12-19 13:49
+
+**Yoann:**
+
+> I agree with 1, let's try to get rid of ix_core. I like also 2. I'll review
+
+------------------------------------------------------------------------
+
+## 2026-12-19 13:49
+
+**Yoann:**
+
+> also I don't see any dropped: in tiny/TinyML/Pp.mli; like what features of mini-ml -pp are not supported by tiny-ml ?
+
+------------------------------------------------------------------------
+
+## 2026-12-19 14:06
+
+**Yoann:**
+
+> make build-docker seems to currently fail
+
+**Claude (summary):**
+
+Claude traced the arm64 `acid_linux` failure to commit 65216136, "mini-ml: another unit's toplevel function called directly".
+Claude found the breakpoint symbol `f2_down` was gone from the binary, so the program ran to completion unbroken.
+Claude confirmed the failure also reproduces on the host, so it is not specific to Docker.
+Claude checked CI history: green at 9e28162a, red from 36a52db5, with mini-ml commits between them.
+Claude looked up how that commit now names the function, and planned to apply the same fix to the Linux session.
+
+------------------------------------------------------------------------
+
+## 2026-12-19 14:18
+
+**Yoann:**
+
+> in the past we went through each tiny programs and "tidy up". Can you find the document describing this process?
+
+**Claude (summary):**
+
+Claude located the tidy-up process document at `docs/notes/notes_tidying.md` (276 lines), linked from `docs/README.md:11`.
+Claude said the pass ran module by module from 2026-12-01 to 2026-12-04, with TinyVCS following on 12-05 and 12-06.
+Claude described the pass order: write the .mli first, then the .ml in .mli order, then each implementation in its own commit.
+Claude noted a final split commit only when a module exceeds the size limit, and that split commit only moves code.
+Claude listed the modules still pending: TinyDatabase, TinyEditorLine, TinyEditorScreen, TinyDebugger, TinyTroff, and m-ix's.
+
+------------------------------------------------------------------------
+
+## 2026-12-19 14:16
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude committed the typed-file fix as ded71bea after `make test` passed with 225 jobs and 0 failures.
+Claude's commit touched only `typed.acid` and `typed.out`, the two files the fix covered.
+Claude did not rerun `make build-docker` or push, so CI's arm64 `test-all` job is still expected to fail.
+Claude said `mini-analyze -exn` on m-ix against `tests/checks/exn.txt` will still fail, since `make build-docker` does not run it.
+Claude also flagged that `ix-fixpoint-arm` will fail, with `tiny/Lexer.5`, `tiny-ml` and `mini-man` differing between builds.
+
+------------------------------------------------------------------------
+
+## 2026-12-19 14:20
+
+**Yoann:**
+
+> ok I would like to tidy up now micro/ but things are different there: no .mli, size constraint is even stronger, so we probably need to adapt it, but let's maybe start with a pilot like tidy up apps/Calc.ml maybe (and looking at what we did for tiny/TinyAppCalculator.ml maybe; I'll review
+
+**Claude (summary):**
+
+Claude tidied micro/apps/Calc.ml as the pilot, cutting it from 7,871 to 7,867 lines.
+Claude's header included a twist paragraph saying each key is its character and "error" is text int_of_string rejects.
+Claude's header also had a dropped paragraph listing differences from t-IX, including 12 * + giving 144.
+Claude's micro/ process said the header replaces the .mli, leaving history and exercises to the t-IX twin.
+Claude left the work uncommitted, with the full micro test still running when it reported.
+
+------------------------------------------------------------------------
+
+## 2026-12-19 14:26
+
+**Yoann:**
+
+> not sure we need a twist: for micro/, it's mostly dropped:, or we can use a twist: maybe when we drop whole layers (which is also documented somewhere, but does not hurt to repeat in the relevant micro .ml file). I don't think especially we need a twist: if we repeat mostly what t-IX twin file already said; same for the documentation of the app itself if it's mostly a copy; we can refer to the t-IX .mli for more info if needed for the reader
+
+**Claude (summary):**
+
+Claude said it would look up the matching rule in the notes, but gave no recommendation or result.
+
+------------------------------------------------------------------------
+
+## 2026-12-19 14:28
+
+**Yoann:**
+
+> ok let's commit
+
+**Claude (summary):**
+
+Claude committed `7244595a` with only `micro/apps/Calc.ml` and section 11 of `docs/notes/notes_tidying.md`.
+Claude left `docs/yoann_notes/prompt-history.md` staged and out of the commit, as it was before.
+Claude ran `make -C micro test` (0 failures, 2 skipped), plus the screens, type check, and `make -C micro check`, before committing.
+Claude did not run the repo-wide `make test`, since only micro/ code changed.
+Claude noted the next micro module can follow section 11 of the notes, with `12 * +` and a model banner still open.
+
+------------------------------------------------------------------------
+
+## 2026-12-19 14:29
+
+**Yoann:**
+
+> ok let's do Snake.ml now; I'll review again
+
+**Claude (summary):**
+
+Claude tidied micro/apps/Snake.ml the same way as Calc and left its header unchanged.
+Claude removed the unused score() function and inlined the single-use create() into element().
+Claude rewrote tick()'s comment to explain that it returns false once the game is over, and added comments on dir, seed, and random().
+Claude shortened the body by 3 lines, bringing micro/ to 7,864 lines, and left the go and cell helpers and layout numbers alone.
+Claude confirmed the type check, the apps and doc screens, and make -C micro check passed, but did not run the full test suite or commit.
+
+------------------------------------------------------------------------
+
+## 2026-12-19 14:31
+
+**Yoann:**
+
+> good. Let's commit
+
+------------------------------------------------------------------------
+
+## 2026-12-19 14:32
+
+**Yoann:**
+
+> For the random number, should it be a standard lib function of u-IX lib?
+
+**Claude (summary):**
+
+Claude recommended keeping the random generator out of the standard library for now.
+Claude noted Snake is the only u-IX user, and the generator is also duplicated in micro/tests/net/Laws.ml.
+Claude warned that a shared global Random would shift Snake's food and break the recorded test in micro/tests/screen/apps/.
+Claude suggested adding lib/Random.ml with OCaml names like Random.int once a second module needs randomness.
+Claude said the Snake commit would wait until its still-running test run finished.
+
+------------------------------------------------------------------------
+
+## 2026-12-19 14:34
+
+**Yoann:**
+
+> let's tidy up Utils.ml
+
+------------------------------------------------------------------------
+
+## 2026-12-19 14:36
+
+**Yoann:**
+
+> let's commit
+
+**Claude (summary):**
+
+Claude committed the Utils.ml comment tidy as `7b81907d`, changing only comments, with code and line count unchanged.
+Claude corrected the header: `head` and `uptime` belong to u-IX, while `get` and `ping` are t-IX's C programs.
+Claude also corrected `find` to `walk`, the name t-IX uses for it.
+Claude clarified the rule that helpers stay local, naming `lines()` as the exception since it is a command itself.
+Claude rewrote the comments as full sentences naming parameters, keeping each block at its original line count.
+
+------------------------------------------------------------------------
+
+## 2026-12-19 14:39
+
+**Yoann:**
+
+> let's do Shell.ml
+
+**Claude (summary):**
+
+Claude noted that the Shell.ml body had grown by one line, missing its target of zero growth.
+Claude planned to shorten the `path` comment to a single line to get back to zero.
+
+------------------------------------------------------------------------
+
+## 2026-12-19 14:42
+
+**Yoann:**
+
+> let's commit. maybe some sectionning comments could help for Shell.ml to better see the structure?
+
+**Claude (summary):**
+
+Claude committed the current work as `8c4cc971` and began adding sectioning comments to Shell.ml.
+Claude said the sectioning lines cost 3 lines each against the line budget.
+Claude planned to move the pipe banner below `target()`, since `target()` belongs with the directories.
+Yoann then asked whether the sectioning lines should be excluded from `make loc`, especially the `(*****)` and `(*----*)` ones.
+
+------------------------------------------------------------------------
+
+## 2026-12-19 14:43
+
+**Yoann:**
+
+> maybe we should not count those sectionning lines in make loc ? especialy the (*****) or (*----*) one
+
+**Claude (summary):**
+
+Claude proposed first checking what excluding sectioning lines would change, since `loc.py` counts m-IX, t-IX and u-IX identically.
+Yoann's follow-up, "yes, two commits", approves the plan and asks for it to land as two commits.
+Claude's concrete step was to examine how the `(*****)` and `(*----*)` banner lines affect the `make loc` totals.
+
+------------------------------------------------------------------------
+
+## 2026-12-19 16:44
+
+**Yoann:**
+
+> yes, two commits

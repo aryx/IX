@@ -404,19 +404,19 @@ let program (memsize : int) (image : string) : string =
 let main (caps : < Cap.stdout; Cap.stderr; Cap.open_in; Cap.open_out; .. >)
     (argv : string array) : Exit.t =
   let rec run mb = function
-    | ("-h" | "--help") :: _ -> Console.print caps help; Exit.OK
+    | ("-h" | "--help") :: _ -> TinyLibSystem.print caps help; Exit.OK
     | "-m" :: s :: rest -> (
         match int_of_string_opt s with
         | Some n when n >= 1 && n <= 1024 -> run n rest
         | _ -> raise Usage)
     | [ image; out ] ->
-        let text = FS.read caps (Fpath.v image) in
-        FS.write caps (Fpath.v out) (program (mb lsl 20) text);
+        let text = TinyLibSystem.read_file caps (Fpath.v image) in
+        TinyLibSystem.write_file caps (Fpath.v out) (program (mb lsl 20) text);
         Exit.OK
     | _ -> raise Usage
   in
   try run 1 (List.tl (Array.to_list argv)) with
-  | Usage -> Console.eprint caps (usage ^ "   (-h: how)\n"); Exit.Code 2
-  | TinyLibMachine.Error e | Sys_error e -> Exit.Err e
+  | Usage -> TinyLibSystem.eprint caps (usage ^ "   (-h: how)\n"); Exit.Code 2
+  | TinyLibMachine.Error e | Failure e -> Exit.Err e
 
 let () = TinyLibSystem.main "tiny-arm64" main

@@ -3,6 +3,9 @@
 
 (* See TinyMachineSocket.mli *)
 
+(* the terminal's and the fifos' descriptors *)
+module U = TinyMachineUnix
+
 let usage =
   "usage: tiny-machine-socket dial host port | listen port | name host"
 
@@ -56,7 +59,7 @@ let relay inp out fd =
   try go () with Exit | Unix.Unix_error _ -> ()
 
 let say (caps : < Cap.stdout; .. >) s =
-  ignore (Unix.write_substring (Console.stdout_fd caps) s 0 (String.length s))
+  ignore (Unix.write_substring (U.stdout_fd caps) s 0 (String.length s))
 
 (* Arms SIGALRM, which ends this program, in s seconds; 0. disarms it. *)
 let timer (caps : < Cap.signal; .. >) s =
@@ -96,18 +99,18 @@ let listen
       say caps "+\n";
       CapSys.set_signal caps Sys.sigchld Sys.Signal_ignore;
       let rec wait () =
-        let ready, _, _ = Unix.select [ Console.stdin_fd caps; l ] [] [] (-1.) in
-        if not (List.mem (Console.stdin_fd caps) ready) then begin
+        let ready, _, _ = Unix.select [ U.stdin_fd caps; l ] [] [] (-1.) in
+        if not (List.mem (U.stdin_fd caps) ready) then begin
           (match CapUnix.accept caps l with
            | fd, _ ->
                let inp = fifo caps and out = fifo caps in
                (match CapUnix.fork caps () with
                 | 0 ->
                     Unix.close l;
-                    Unix.close (Console.stdout_fd caps);
+                    Unix.close (U.stdout_fd caps);
                     timer caps 10.;
-                    let i = FS.open_in_fd caps inp in
-                    let o = FS.open_device_fd caps out in
+                    let i = U.open_in_fd caps inp in
+                    let o = U.open_out_fd caps out in
                     timer caps 0.;
                     CapSys.remove caps inp;
                     CapSys.remove caps out;
@@ -131,16 +134,16 @@ let main
   | [ "dial"; host; port ] when int_of_string_opt port <> None ->
       let fd = dial caps host (int_of_string port) in
       say caps (if fd = None then "-" else "+");
-      Option.iter (relay (Console.stdin_fd caps) (Console.stdout_fd caps)) fd;
+      Option.iter (relay (U.stdin_fd caps) (U.stdout_fd caps)) fd;
       Exit.OK
   | [ "listen"; port ] when int_of_string_opt port <> None ->
       listen caps (int_of_string port);
       Exit.OK
   | [ "name"; host ] ->
       Option.iter
-        (fun a -> Console.print caps (Unix.string_of_inet_addr a ^ "\n"))
+        (fun a -> TinyLibSystem.print caps (Unix.string_of_inet_addr a ^ "\n"))
         (address caps host);
       Exit.OK
-  | _ -> Console.eprint caps (usage ^ "\n"); Exit.Code 2
+  | _ -> TinyLibSystem.eprint caps (usage ^ "\n"); Exit.Code 2
 
 let () = TinyLibSystem.main "tiny-machine-socket" main

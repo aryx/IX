@@ -96,17 +96,17 @@ let list disk =
 
 let main (caps : < Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr; .. >)
     (argv : string array) : Exit.t =
-  let read f = FS.read caps (Fpath.v f) in
+  let read f = TinyLibSystem.read_file caps (Fpath.v f) in
   try
     match List.tl (Array.to_list argv) with
-    | ("-h" | "--help") :: _ -> Console.print caps help; Exit.OK
-    | [ "-l"; img ] -> Console.print caps (list (read img)); Exit.OK
+    | ("-h" | "--help") :: _ -> TinyLibSystem.print caps help; Exit.OK
+    | [ "-l"; img ] -> TinyLibSystem.print caps (list (read img)); Exit.OK
     | img :: files when img.[0] <> '-' ->
-        FS.write caps (Fpath.v img)
+        TinyLibSystem.write_file caps (Fpath.v img)
           (make (List.map (fun f -> Filename.basename f, read f) files));
         Exit.OK
-    | _ -> Console.eprint caps (usage ^ "   (-h: how)\n"); Exit.Code 2
+    | _ -> TinyLibSystem.eprint caps (usage ^ "   (-h: how)\n"); Exit.Code 2
   (* (a Failure too would be said so, by TinyLibSystem.main) *)
-  with Sys_error e -> Exit.Err e
+  with Failure e -> Exit.Err e
 
 let () = TinyLibSystem.main "tiny-mkfat" main

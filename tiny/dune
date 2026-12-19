@@ -37,7 +37,7 @@
  ; mlpp's [%s] and [%view]: the workspace's mini-ml first
  (preprocess (action (run %{bin:mini-ml} -pp %{input-file})))
  (preprocessor_deps (source_tree .))
- (libraries ix_core fpath caps tiny_lib_machine tiny_lib_system))
+ (libraries tiny_lib_core fpath caps tiny_lib_machine tiny_lib_system))
 
 ; tiny-cpu, the processor alone: an image run as a program, with three
 ; system calls, the host's
@@ -46,7 +46,7 @@
  (public_name tiny-cpu)
  (package ix)
  (modules TinyCPU)
- (libraries ix_core fpath caps tiny_machine_cpu tiny_lib_system))
+ (libraries tiny_lib_core fpath caps tiny_machine_cpu tiny_lib_system))
 
 ; (tiny-machine, the processor with a kernel's machine: TinyMachine/)
 
@@ -58,7 +58,7 @@
  (public_name tiny-prof)
  (package ix)
  (modules TinyProfiler)
- (libraries ix_core fpath unix caps tiny_lib_system tiny_lib_machine))
+ (libraries tiny_lib_core fpath unix caps tiny_lib_system tiny_lib_machine))
 
 ;*****************************************************************************
 ; The host's tools on TinyLibSystem
@@ -75,7 +75,7 @@
  ; mlpp's type t = [%mli]: the workspace's mini-ml first
  (preprocess (action (run %{bin:mini-ml} -pp %{input-file})))
  (preprocessor_deps (source_tree .))
- (libraries ix_core fpath unix caps ix_crypto tiny_lib_system))
+ (libraries tiny_lib_core fpath unix caps tiny_lib_system))
 
 ; the shell, the line editor and the utilities (with grep's and the
 ; editor's regular expressions)
@@ -88,14 +88,14 @@
  ; TinyUtilities's type t = [%mli] (the workspace's mini-ml first)
  (preprocess (action (run %{bin:mini-ml} -pp %{input-file})))
  (preprocessor_deps (source_tree .))
- (libraries ix_core fpath unix caps tiny_lib_system tiny_lib_regex))
+ (libraries tiny_lib_core fpath unix caps tiny_lib_system tiny_lib_regex))
 
 (executable
  (name TinyDatabase)
  (public_name tiny-db)
  (package ix)
  (modules TinyDatabase)
- (libraries ix_core fpath unix caps tiny_lib_system))
+ (libraries tiny_lib_core fpath unix caps tiny_lib_system))
 
 (executable
  (name TinyVCS)
@@ -105,7 +105,7 @@
  ; mlpp's [%s] patterns: the workspace's mini-ml first
  (preprocess (action (run %{bin:mini-ml} -pp %{input-file})))
  (preprocessor_deps (source_tree .))
- (libraries ix_core unix caps ix_crypto tiny_lib_system))
+ (libraries tiny_lib_core unix caps tiny_lib_system))
 
 ;*****************************************************************************
 ; The libraries
@@ -120,7 +120,7 @@
  (modules TinyLibSystem)
  (virtual_modules TinyLibSystem)
  (default_implementation tiny_lib_system_unix)
- (libraries ix_core fpath caps))
+ (libraries tiny_lib_core fpath caps))
 
 ; TinyLibRegex.ml, the regular expressions of grep and of tiny-editor
 ; (tiny-ml compiles it too, before TinyUtilities.ml and TinyEditorLine.ml)
@@ -139,7 +139,7 @@
  (name tiny_lib_machine)
  (wrapped false)
  (modules TinyLibMachine TinyLibExecutable)
- (libraries ix_common)
+ (libraries tiny_lib_core)
  ; mlpp: the objects' show_item, tiny-lk -debug's, [@@deriving show];
  ; type t = [%mli] (the workspace's mini-ml first)
  (preprocess (action (run %{bin:mini-ml} -pp %{input-file})))

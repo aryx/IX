@@ -5,6 +5,9 @@
  * tests/TinyMachine_test.sh, on v0's kernel and tests/TinyMachine_tests/
  *)
 
+(* the terminal's, the disks' and the helpers' descriptors *)
+module U = TinyMachineUnix
+
 let usage = {|usage: tiny-machine [-l | -d disk [-d disk] | -window | -rate n | -date n
          | -seed n | -prof file | -screen ppm | -audio wav | -events file
          | -net dir | -net-trace | -net-lose n | -net-out | -net-forward h:m
@@ -90,7 +93,7 @@ is the kernel's (tiny-kernel: the program running killed); ^\ quits.
 (* The console, a terminal *)
 (*****************************************************************************)
 
-let tty (caps : < Cap.stdin; .. >) = Unix.isatty (Console.stdin_fd caps)
+let tty (caps : < Cap.stdin; .. >) = Unix.isatty (U.stdin_fd caps)
 
 (* A ^C of the terminal's, not yet given to the machine. The handler
  * does not type it itself: coming while console_poll reads, it would be
@@ -102,7 +105,7 @@ let console_open (caps : < Cap.stdin; Cap.signal; .. >)
   if not k.opened then begin
     k.opened <- true;
     if not (tty caps) then (
-      k.queue <- Procs.read_all (Console.stdin_fd caps);
+      k.queue <- U.read_all (U.stdin_fd caps);
       k.eof <- true)
     else
       CapSys.set_signal caps Sys.sigint
@@ -114,11 +117,11 @@ let console_poll (caps : < Cap.stdin; .. >) (k : TinyMachineDevices.console) =
     interrupted := false;
     TinyMachineDevices.console_type k "\003");
   if k.opened && not k.eof && k.next >= String.length k.queue && tty caps then
-    match Unix.select [ Console.stdin_fd caps ] [] [] 0.0 with
+    match Unix.select [ U.stdin_fd caps ] [] [] 0.0 with
     | [], _, _ -> ()
     | _ ->
         let b = Bytes.create 256 in
-        let n = Unix.read (Console.stdin_fd caps) b 0 256 in
+        let n = Unix.read (U.stdin_fd caps) b 0 256 in
         if n = 0 then k.eof <- true
         else (k.queue <- Bytes.sub_string b 0 n; k.next <- 0)
     | exception Unix.Unix_error (Unix.EINTR, _, _) -> ()   (* a ^C meanwhile *)
@@ -184,7 +187,8 @@ type window = {
 }
 
 let window_open
-    (caps : < Cap.exec; Cap.pipe; Cap.signal; Cap.clock; .. >) =
+    (caps : < Cap.exec; Cap.pipe; Cap.signal; Cap.clock; Cap.stdout;
+             Cap.stderr; .. >) =
   let screen_r, to_w = CapUnix.pipe caps ~cloexec:true ()
   and from_w, events_w = CapUnix.pipe caps ~cloexec:true () in
   (* beside this program, by its installed name or by dune's *)
@@ -192,7 +196,7 @@ let window_open
     if Filename.check_suffix Sys.executable_name ".exe" then
       "TinyMachineWindow.exe"
     else "tiny-machine-window" in
-  ignore (Procs.spawn caps
+  ignore (U.spawn caps
     (Filename.concat (Filename.dirname Sys.executable_name) name) []
     ~stdin:screen_r ~stdout:events_w);
   Unix.close screen_r; Unix.close events_w;
@@ -223,15 +227,15 @@ let window_poll w (m : TinyMachineCPU.machine)
         (TinyMachineDevices.width * TinyMachineDevices.height) in
     if pixels <> w.shown then (
       w.shown <- pixels;
-      Procs.write_all w.to_w (ppm m));
+      U.write_all w.to_w (ppm m));
     if ms.cursor <> w.cursor then begin
       w.cursor <- ms.cursor;
-      Procs.write_all w.to_w (Printf.sprintf "C %d\n" ms.cursor)
+      U.write_all w.to_w (Printf.sprintf "C %d\n" ms.cursor)
     end;
     (* the speaker's samples since the last picture: a line "A n", then
      * the n bytes *)
     if Buffer.length w.heard > 0 then begin
-      Procs.write_all w.to_w
+      U.write_all w.to_w
         (Printf.sprintf "A %d\n%s" (Buffer.length w.heard)
            (Buffer.contents w.heard));
       Buffer.clear w.heard
@@ -275,7 +279,9 @@ type options = {
  * them. The ones that ended are waited for when the next one starts. *)
 let helpers = ref []
 
-let helper (caps : < Cap.exec; Cap.wait; Cap.pipe; Cap.signal; Cap.stderr; .. >)
+let helper
+    (caps : < Cap.exec; Cap.wait; Cap.pipe; Cap.signal; Cap.stdout;
+             Cap.stderr; .. >)
     args =
   helpers := List.filter (fun pid ->
       match CapUnix.waitpid caps [ Unix.WNOHANG ] pid with
@@ -292,10 +298,10 @@ let helper (caps : < Cap.exec; Cap.wait; Cap.pipe; Cap.signal; Cap.stderr; .. >)
    * read first, the connection or the name fails as when it is not
    * there. *)
   let path = Filename.concat (Filename.dirname Sys.executable_name) name in
-  (match Procs.spawn caps path args ~stdin:in_r ~stdout:out_w with
+  (match U.spawn caps path args ~stdin:in_r ~stdout:out_w with
    | pid -> helpers := pid :: !helpers
    | exception Unix.Unix_error (e, _, _) ->
-       Console.eprint caps
+       TinyLibSystem.eprint caps
          ("tiny-machine: " ^ path ^ ": " ^ Unix.error_message e ^ "\n"));
   Unix.close in_r; Unix.close out_w;
   CapSys.set_signal caps Sys.sigpipe Sys.Signal_ignore;
@@ -322,7 +328,7 @@ let helper_relay (to_, from) first : TinyMachinePeer.relay =
         | Some "" -> None
         | Some bytes -> Some bytes);
     put = (fun bytes ->
-      try Procs.write_all to_ bytes with Unix.Unix_error _ -> ());
+      try U.write_all to_ bytes with Unix.Unix_error _ -> ());
     shut = (fun () -> Unix.close to_; Unix.close from) }
 
 (* what the helper said first, if it has: a relay when it is +, its
@@ -339,7 +345,9 @@ let helper_said pipes wait =
  * links ix's TLS and HTTP, writes the answer, HTTP's response. The
  * machine waits meanwhile, which changes nothing of its time. When it
  * cannot fetch (no network, no such host), Error has a line saying why. *)
-let fetch (caps : < Cap.exec; Cap.wait; Cap.pipe; .. >) args =
+let fetch
+    (caps : < Cap.exec; Cap.wait; Cap.pipe; Cap.stdout; Cap.stderr; .. >)
+    args =
   let in_r, in_w = CapUnix.pipe caps ~cloexec:true ()
   and from, out_w = CapUnix.pipe caps ~cloexec:true () in
   let name =
@@ -347,13 +355,13 @@ let fetch (caps : < Cap.exec; Cap.wait; Cap.pipe; .. >) args =
       "TinyMachineFetch.exe"
     else "tiny-machine-fetch" in
   let path = Filename.concat (Filename.dirname Sys.executable_name) name in
-  match Procs.spawn caps path args ~stdin:in_r ~stdout:out_w with
+  match U.spawn caps path args ~stdin:in_r ~stdout:out_w with
   | exception Unix.Unix_error (e, _, _) ->
       List.iter Unix.close [ in_r; in_w; from; out_w ];
       Error (path ^ ": " ^ Unix.error_message e ^ "\n")
   | pid ->
       Unix.close in_r; Unix.close in_w; Unix.close out_w;
-      let out = Procs.read_all from in
+      let out = U.read_all from in
       Unix.close from;
       (match CapUnix.waitpid caps [] pid with
        | _, Unix.WEXITED 0 -> Ok out
@@ -437,7 +445,7 @@ let host_speed (caps : < Cap.clock; .. >) : int =
 let measured_rate caps =
   let s = host_speed caps in
   let r = int_of_float (float_of_int s *. window_share) / 1_000_000 in
-  Console.eprint caps
+  TinyLibSystem.eprint caps
     (Printf.sprintf
        "tiny-machine: %d million instructions a second (the host's %d)\n"
        r (s / 1_000_000));
@@ -466,14 +474,14 @@ let run
    * written to it at once *)
   let disks = List.map (fun f ->
       if CapSys.file_exists caps (Fpath.to_string f) then
-        Bytes.of_string (FS.read caps f)
+        Bytes.of_string (TinyLibSystem.read_file caps f)
       else begin
         let blank = Bytes.make (8 * 1024 * 1024) '\000' in
-        FS.write caps f (Bytes.to_string blank);
+        TinyLibSystem.write_file caps f (Bytes.to_string blank);
         blank
       end) o.disk_files in
   let disk_fds =
-    List.map (fun f -> FS.open_device_fd caps (Fpath.to_string f))
+    List.map (fun f -> U.open_out_fd caps (Fpath.to_string f))
       o.disk_files in
   (* a session's keys are the console's input: the host's is then not
    * read, and a session's last event is its end. A window's keys are
@@ -481,12 +489,12 @@ let run
    * console and not yet on the screen is typed at where it answers *)
   let events =
     Option.map (fun f ->
-        TinyMachineDevices.timed_events (FS.read caps f))
+        TinyMachineDevices.timed_events (TinyLibSystem.read_file caps f))
       o.events_file in
   let stdin_keys = events = None in
   let put ch =
-    Console.print caps (String.make 1 ch);
-    flush (Console.stdout caps) in
+    TinyLibSystem.print caps (String.make 1 ch);
+    TinyLibSystem.flush caps in
   (* the wire's other end: with -net-loop, the wire itself, coming back.
    * [send] is called by the machine it gives packets to: by a reference *)
   let machine = ref None in
@@ -497,7 +505,7 @@ let run
   let said dir packet =
     if o.net_trace then
       Option.iter (fun (mc : TinyMachineDevices.machine) ->
-        Console.eprint caps
+        TinyLibSystem.eprint caps
           (Printf.sprintf "%9.1f ms  %s %s\n"
              (float_of_int mc.csr.(TinyMachineDevices.time) *. 1000.
               /. float_of_int !TinyMachineDevices.rate)
@@ -508,7 +516,9 @@ let run
   let document (dir : Fpath.t) line messages =
     let file name =
       if name = "" || name.[0] = '.' || String.contains name '/' then None
-      else FS.read_opt caps (in_dir dir name) in
+      else
+        try Some (TinyLibSystem.read_file caps (in_dir dir name))
+        with Failure _ -> None in
     (* "GET address HTTP/1.0": a web page for tiny-kernel's browser. With
      * -net-out it is fetched; without, or when the fetch fails, a kept
      * copy in dir (OCaml.html) answers. *)
@@ -543,8 +553,12 @@ let run
       let decode source =
         match fetch caps [ "-picture"; string_of_int w;
                            string_of_int h; source ] with
-        | Ok pixels when String.length pixels = w * h ->
-            Some (TinyMachinePeer.picture "" w h pixels)
+        | Ok rgb when String.length rgb = 3 * w * h ->
+            (* the machine's colours of the helper's red, green, blue *)
+            let colour i =
+              let at k = Char.code rgb.[(3 * i) + k] in
+              Char.chr (TinyMachineDevices.nearest (at 0) (at 1) (at 2)) in
+            Some (TinyMachinePeer.picture "" w h (String.init (w * h) colour))
         | _ -> None in
       let kept () = match TinyMachinePeer.www_picture_kept url with
         | Some name
@@ -577,7 +591,7 @@ let run
     if name = "" || name.[0] = '.' || String.contains name '/' then
       "a name has no / and no . first"
     else
-      try FS.write caps (in_dir dir name) bytes; ""
+      try TinyLibSystem.write_file caps (in_dir dir name) bytes; ""
       with Sys_error why | Failure why -> why in
   (* -net-pcap: the packets that crossed, written at the halt *)
   let capture = Buffer.create 4096 in
@@ -621,12 +635,12 @@ let run
             | [ inp; out ] ->
                 (* (not given to a helper started later) *)
                 let kept fd = Unix.set_close_on_exec fd; fd in
-                let to_ = kept (FS.open_device_fd caps inp) in
-                let from = kept (FS.open_in_fd caps out) in
+                let to_ = kept (U.open_out_fd caps inp) in
+                let from = kept (U.open_in_fd caps out) in
                 TinyMachinePeer.dial peer port (helper_relay (to_, from) "");
                 lines more
             | _ ->
-                Console.eprint caps
+                TinyLibSystem.eprint caps
                   (Printf.sprintf "tiny-machine: -net-forward: %s %d\n"
                      "cannot listen on the host's port" host);
                 (helper_relay pipes "").shut ();
@@ -668,7 +682,8 @@ let run
     | None -> env
     | Some f ->
         at_exit (fun () ->
-          FS.write caps f (TinyMachineCPU.profile_lines profile));
+          TinyLibSystem.write_file caps f
+            (TinyMachineCPU.profile_lines profile));
         (* and when killed, as by timeout: what ran so far (tiny-ml on
          * tiny-kernel, a run of minutes) *)
         CapSys.set_signal caps Sys.sigterm
@@ -685,7 +700,7 @@ let run
       h, TinyMachineDevices.env h) in
   let parallel = o.parallel && others <> [] && Parallel.available in
   if o.parallel && not Parallel.available then
-    Console.eprint caps
+    TinyLibSystem.eprint caps
       "tiny-machine: -cores-parallel: no domains in this OCaml; in turns\n";
   let failed = Atomic.make None in
   (* A core on its own domain that sleeps until another core's interrupt
@@ -757,7 +772,7 @@ let run
     List.iteri (fun k (h : TinyMachineDevices.machine) ->
       let u = h.spent.(0) and s = h.spent.(1) and i = h.spent.(2) in
       let ran = max 1 (u + s) and all = max 1 (u + s + i) in
-      Console.eprint caps
+      TinyLibSystem.eprint caps
         (Printf.sprintf
            "tiny-machine: core %d: %.1f M instructions run: programs %d%%, \
             kernel %d%%; asleep %d%% of its time\n"
@@ -768,17 +783,18 @@ let run
     ignore (Atomic.compare_and_set failed None (Some Exit));
     if parallel then Array.iteri (fun k _ -> wake k) conds;
     if others <> [] then spent ();
-    Option.iter (fun f -> FS.write caps f (ppm m)) o.screen_file;
+    Option.iter (fun f -> TinyLibSystem.write_file caps f (ppm m))
+      o.screen_file;
     Option.iter (fun f ->
       TinyMachineDevices.speaker_hear mc;
       let sound = Buffer.contents recorded in
       let rec last i =
         if i > 0 && sound.[i - 1] = '\000' then last (i - 1) else i in
-      FS.write caps f
+      TinyLibSystem.write_file caps f
         (wav (String.sub sound 0 (last (String.length sound)))))
       o.audio_file;
     Option.iter (fun f ->
-        FS.write caps f (pcap_header ^ Buffer.contents capture))
+        TinyLibSystem.write_file caps f (pcap_header ^ Buffer.contents capture))
       o.net_pcap;
     (* (the helpers that wait for a connection: their input's end is
      * theirs) *)
@@ -824,13 +840,13 @@ let main (caps : < Cap.stdin; Cap.stdout; Cap.stderr; Cap.open_in;
   let image files =
     match files with
     | [ f ] when f.[0] <> '-' ->
-        TinyMachineCPU.image f (FS.read caps (Fpath.v f))
+        TinyMachineCPU.image f (TinyLibSystem.read_file caps (Fpath.v f))
     | _ -> raise Exit in
   try
     match args with
-    | ("-h" | "--help") :: _ -> Console.print caps help; Exit.OK
+    | ("-h" | "--help") :: _ -> TinyLibSystem.print caps help; Exit.OK
     | "-l" :: files ->
-        Console.print caps
+        TinyLibSystem.print caps
           (TinyMachineCPU.listing ~show:TinyMachineDevices.show ~origin:0
              (image files));
         Exit.OK
@@ -895,7 +911,7 @@ let main (caps : < Cap.stdin; Cap.stdout; Cap.stderr; Cap.open_in;
                   net_forward = []; net_pcap = None; prof = None; cores = 1;
                   parallel = false } args
   with
-  | Exit -> Console.eprint caps (usage ^ "   (-h: how)\n"); Exit.Code 2
+  | Exit -> TinyLibSystem.eprint caps (usage ^ "   (-h: how)\n"); Exit.Code 2
   | TinyLibMachine.Error e | Sys_error e -> Exit.Err e
 
 (* (TinyLibSystem.main sets the logs up, by the program's name) *)

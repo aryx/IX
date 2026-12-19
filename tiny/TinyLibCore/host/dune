@@ -1,0 +1,17 @@
+; TinyLibCore's units that OCaml's stdlib does not have (Common, Chan,
+; Exit, Fpath_, Sha1), for the tiny programs built by OCaml on the
+; host: the same files as tiny-ml's, copied from ../, but Sha1.ml, whose
+; digest is the C runtime's on tiny-machine and OCaml's here. With
+; them, and opam's fpath, caps and logs, tiny/ builds without m-ix's
+; lib_core (old: tiny_lib_core, tiny_lib_core and tiny_lib_core).
+(library
+ (name tiny_lib_core)
+ (wrapped false)
+ (modules Common Chan Exit Fpath_ Sha1)
+ ; mlpp's type t = [%mli]: the workspace's mini-ml first
+ (preprocess (action (run %{bin:mini-ml} -pp %{input-file})))
+ (preprocessor_deps Common.mli Chan.mli Exit.mli Fpath_.mli Sha1.mli)
+ (libraries fpath))
+
+(copy_files# (files ../{Common,Chan,Exit,Fpath_}.{ml,mli}))
+(copy_files# (files ../Sha1.mli))

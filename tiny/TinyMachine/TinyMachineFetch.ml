@@ -4,7 +4,7 @@
 (* See TinyMachineFetch.mli *)
 
 let reduce (img : Rgba_image.t) w h =
-  let out = Bytes.create (w * h) in
+  let out = Bytes.create (3 * w * h) in
   for y = 0 to h - 1 do
     let y0 = y * img.height / h
     and y1 = max ((y + 1) * img.height / h) ((y * img.height / h) + 1) in
@@ -22,9 +22,10 @@ let reduce (img : Rgba_image.t) w h =
           r := !r + over 0; g := !g + over 1; b := !b + over 2; incr n
         done
       done;
-      let n = max !n 1 in
-      Bytes.set out ((y * w) + x)
-        (Char.chr (TinyMachineDevices.nearest (!r / n) (!g / n) (!b / n)))
+      let n = max !n 1 and at = 3 * ((y * w) + x) in
+      Bytes.set out at (Char.chr (!r / n));
+      Bytes.set out (at + 1) (Char.chr (!g / n));
+      Bytes.set out (at + 2) (Char.chr (!b / n))
     done
   done;
   Bytes.to_string out
@@ -76,4 +77,10 @@ let main (caps : < Cap.network; Cap.open_in; Cap.readdir; Cap.stdout; .. >)
         "www: usage: tiny-machine-fetch url | -picture w h url-or-file\n";
       Exit.Code 2
 
-let () = TinyLibSystem.main "tiny-machine-fetch" main
+(* m-ix's main, as its tools have: lib_networking and lib_graphics are
+ * m-ix's, so this program is m-ix's too. A Failure is said as an error,
+ * as TinyLibSystem.main() did. *)
+let () =
+  Cap.main (fun caps ->
+    Exit.exit caps (Exit.catch (fun () ->
+      try main caps (CapSys.argv caps) with Failure m -> Exit.Err m)))

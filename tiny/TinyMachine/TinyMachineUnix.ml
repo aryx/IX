@@ -1,0 +1,41 @@
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt. *)
+
+(* See TinyMachineUnix.mli *)
+
+let stdin_fd (_ : < Cap.stdin; .. >) = Unix.stdin
+let stdout_fd (_ : < Cap.stdout; .. >) = Unix.stdout
+
+let open_in_fd (_ : < Cap.open_in; .. >) (file : string) =
+  Unix.openfile file [ Unix.O_RDONLY ] 0
+let open_out_fd (_ : < Cap.open_out; .. >) (file : string) =
+  Unix.openfile file [ Unix.O_WRONLY ] 0
+
+let write_all (fd : Unix.file_descr) (s : string) : unit =
+  let rec go off =
+    if off < String.length s then
+      match Unix.write_substring fd s off (String.length s - off) with
+      | k -> go (off + k)
+      | exception Unix.Unix_error (Unix.EINTR, _, _) -> go off
+  in
+  try go 0 with Unix.Unix_error (Unix.EPIPE, _, _) -> ()
+
+let read_all (fd : Unix.file_descr) : string =
+  let b = Buffer.create 1024 and chunk = Bytes.create 4096 in
+  let rec go () =
+    match Unix.read fd chunk 0 4096 with
+    | 0 -> Buffer.contents b
+    | k -> Buffer.add_subbytes b chunk 0 k; go ()
+    | exception Unix.Unix_error (Unix.EINTR, _, _) -> go ()
+  in
+  go ()
+
+(* (what is buffered written first, or the helper's lines would come
+ * before ours) *)
+let spawn (_ : < Cap.exec; Cap.stdout; Cap.stderr; .. >) (prog : string)
+    (args : string list)
+    ~(stdin : Unix.file_descr) ~(stdout : Unix.file_descr) : int =
+  Logs.info (fun m -> m "run %s" (String.concat " " (prog :: args)));
+  flush_all ();
+  Unix.create_process prog (Array.of_list (prog :: args)) stdin stdout
+    Unix.stderr

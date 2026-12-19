@@ -375,7 +375,13 @@ let main (caps : < caps; .. >) (argv : string array) : Exit.t =
         Console.eprint caps
           "usage: Mkfont.exe regular.ttf bold.ttf out.font   (-h: how)\n";
         Exit.Code 1
-  (* (a Failure too would be said so, by TinyLibSystem.main) *)
   with Sys_error m -> Exit.Err m
 
-let () = TinyLibSystem.main "Mkfont" main
+(* m-ix's main, as its tools have, not TinyLibSystem's: the reader and
+ * the filler are m-ix's, so this program is m-ix's too, and tiny/
+ * builds without it (its fonts are kept). A Failure is said as an
+ * error, as TinyLibSystem.main() did. *)
+let () =
+  Cap.main (fun caps ->
+    Exit.exit caps (Exit.catch (fun () ->
+      try main caps (CapSys.argv caps) with Failure m -> Exit.Err m)))

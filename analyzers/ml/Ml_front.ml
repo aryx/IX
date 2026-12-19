@@ -22,6 +22,14 @@ let flat (caps : < Cap.open_in; .. >) (d : string) : bool =
        (fun (f : string) -> FS.read_opt caps (Fpath.v (Filename.concat d f)) <> None)
        [ "Stdlib.mli"; "Stdlib.ml" ]
 
+(* another platform's standard library: a flat one that is not -L's, as
+ * TinyLibCore when dune links its Common, Chan... with OCaml's Stdlib
+ * (lib_core's here). Its units are the library's, not the program's,
+ * as in tiny-lk's links, and do not see their own directory's Stdlib *)
+let foreign_stdlib (caps : < Cap.open_in; .. >) (d : Fpath.t) : bool =
+  let d = FS.cleanname (Fpath.to_string d) in
+  flat caps d && !flat_dir <> Some d
+
 let library (caps : < Cap.open_in; .. >) (d : string) : Fpath.t list =
   if flat caps d then begin
     Logs.info (fun m -> m "library: %s (one directory, no units.txt)" d);
@@ -183,9 +191,11 @@ let loader (caps : < Cap.open_in; Cap.readdir; .. >) (look : look) (file : Fpath
   let exts = [ ".mli"; ".ml" ] in
   (* (the naming unit's own directory first; but a unit a manifest says
    * linked is the file linked: tiny/TinyKernel/KGraphics.ml's KRaw is
-   * host/KRaw.ml when dune links that, not the KRaw.ml beside it) *)
+   * host/KRaw.ml when dune links that, not the KRaw.ml beside it; nor
+   * in another platform's standard library, foreign_stdlib()) *)
   let found =
-    if Hashtbl.mem linked name then look (Fpath.to_string file) name exts
+    if Hashtbl.mem linked name || foreign_stdlib caps (Fpath.parent file)
+    then look (Fpath.to_string file) name exts
     else
       match find caps [ Fpath.parent file ] name exts with
       | Some x -> Some x
@@ -283,8 +293,11 @@ let program (caps : < Cap.open_in; Cap.readdir; Cap.cwd; .. >)
   let todo = Queue.create () in
   (* (a variable's type, for what is a capability) *)
   Typing.keep := true;
-  (* (each unit sees the program's directories, then the library's) *)
-  let program_dirs = List.sort_uniq compare (List.map Fpath.parent paths) in
+  (* (each unit sees the program's directories, then the library's; a
+   * foreign_stdlib() is not the program's: its units are found as linked) *)
+  let program_dirs =
+    List.filter (fun (d : Fpath.t) -> not (foreign_stdlib caps d))
+      (List.sort_uniq compare (List.map Fpath.parent paths)) in
   (* (a unit in none of the directories given: the project's, its
    * directory found by Module_finder and then searched after the others,
    * for what they do not have, its units the program's own) *)

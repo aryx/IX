@@ -16,5 +16,5 @@
  (public_name tiny-mkfs)
  (package ix)
  (modules TinyMkfs)
- (libraries ix_core fpath caps unix tiny_lib_system tiny_kernel_fs tiny_host_memory
+ (libraries tiny_lib_core fpath caps unix tiny_lib_system tiny_kernel_fs tiny_host_memory
    tiny_kernel_caps))

@@ -4,4 +4,4 @@
  (public_name tiny-mkfat)
  (package ix)
  (modules TinyMkfat)
- (libraries ix_core fpath caps tiny_lib_system))
+ (libraries tiny_lib_core fpath caps tiny_lib_system))

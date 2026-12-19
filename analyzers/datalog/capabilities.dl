@@ -470,8 +470,11 @@ all_caps(O, C) :- all_caps_holder(O), asks(O, C).
 %
 % A system unit is a program's own lib_core, whose functions are the ones
 % that take a capability and call the system: tiny's TinyLibSystem, the
-% host's half (its tiny-kernel half calls the kernel, not Unix).
+% host's half (its tiny-kernel half calls the kernel, not Unix); and
+% TinyMachineUnix, Unix's descriptors for tiny-machine and its socket
+% helper, which TinyLibSystem's numbers do not give.
 system_unit('TinyLibSystem').
+system_unit('TinyMachineUnix').
 in_system(O) :- closure(O, U, _), system_unit(U).
 in_system(O) :- unit_init(U, O), system_unit(U).
 % (the name written: a primitive, or the library's function that reaches

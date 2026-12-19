@@ -65,13 +65,24 @@ let of_manifest (caps : < Cap.open_in; Cap.readdir; Cap.cwd; .. >)
     List.filter_map (fun (f, t) ->
         match t with Archive_member _ -> Some f | Command_line -> None)
       ml in
+  (* (a library with its own Stdlib, TinyLibCore, is the link's standard
+   * library only when the link takes that Stdlib, as tiny-lk's do:
+   * dune's links of tiny/'s programs take TinyLibCore's Common, Chan...
+   * on OCaml's Stdlib, lib_core's for the analyzer) *)
+  let stdlib_of (f : string) : string option =
+    match standard_library caps (Filename.dirname f) with
+    | Some d
+      when FS.read_opt caps (Fpath.v (Filename.concat d "units.txt")) <> None
+           || List.exists (fun (g, _) ->
+                  unit_of g = "Stdlib" && Filename.dirname g = d) ml ->
+        Some d
+    | _ -> None in
   (* (from an archive's member, else from a unit given to the linker: a
    * kernel links lib_core's objects one by one, mkkernel's STDOBJS) *)
   let library =
-    match List.find_map (fun f -> standard_library caps (Filename.dirname f)) members with
+    match List.find_map stdlib_of members with
     | Some l -> Some l
-    | None ->
-        List.find_map (fun (f, _) -> standard_library caps (Filename.dirname f)) ml in
+    | None -> List.find_map (fun (f, _) -> stdlib_of f) ml in
   let under (d : string) (f : string) : bool =
     let d = d ^ "/" in
     String.length f > String.length d && String.sub f 0 (String.length d) = d in
@@ -103,9 +114,14 @@ let of_manifest (caps : < Cap.open_in; Cap.readdir; Cap.cwd; .. >)
     match given with
     | f :: _ -> Module_finder.part_dir caps f
     | [] -> None in
+  (* (nor a member of another platform's standard library, TinyLibCore's
+   * Common, Chan... in dune's links: the library's, as in tiny-lk's) *)
   let own_member (f : string) : bool =
     (match part with Some p -> under p f | None -> false)
-    && not (match library with Some l -> under l f | None -> false) in
+    && not (match library with Some l -> under l f | None -> false)
+    && (match standard_library caps (Filename.dirname f) with
+        | Some d -> Some d = library
+        | None -> true) in
   (* (the files another program of the build links: a library's) *)
   let shared = Hashtbl.create 64 in
   List.iter (fun (o : manifest) ->

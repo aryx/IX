@@ -5,4 +5,4 @@
  (public_name tiny-arm64)
  (package ix)
  (modules TinyMachineArm64)
- (libraries ix_core fpath caps tiny_machine_cpu tiny_lib_system))
+ (libraries tiny_lib_core fpath caps tiny_machine_cpu tiny_lib_system))

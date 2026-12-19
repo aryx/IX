@@ -87,11 +87,12 @@ for f in $(tests/ix_files.sh "$@" | grep -E '\.ml$' | grep -vE '/tests/|^lib_cor
   # (the tiny programs against lib_core, as tiny/mkfile; tiny-ml's prelude is a unit the
   # build makes, TinyMLPrelude.ml: dune's)
   # (tiny/ and TinyLibSystem/, the interfaces, then its unix/: tiny-shell's TinyLibSystem is the Unix one, TinyLibSystem/tinykernel/'s is tiny-ml's)
-  # (not TinyLibCore/: tiny-ml's standard library, whose List would be lib_core's)
+  # (not TinyLibCore/: tiny-ml's standard library, whose List would be lib_core's;
+  # nor its host/, dune's copies of its Exit, Chan..., which would hide lib_core's)
   # (nor the directories of parts by short names, TinyML/ TinyC/ TinyOffice/ TinyBrowser/:
   # each program's own, below, as tiny/Buildfile's X_INCLUDES; TinyBrowser/'s Http
   # would be lib_networking's for tiny-machine-fetch)
-  tiny/*) incs[$root]="-I tiny -I tiny/TinyLibSystem -I tiny/TinyLibSystem/unix $(dirs tiny | sed -E 's#-I [^ ]*tiny/(TinyLibCore|TinyML|TinyC|TinyOffice|TinyBrowser) ##g') -I _build/default/tiny";;
+  tiny/*) incs[$root]="-I tiny -I tiny/TinyLibSystem -I tiny/TinyLibSystem/unix $(dirs tiny | sed -E 's#-I [^ ]*tiny/(TinyLibCore(/host)?|TinyML|TinyC|TinyOffice|TinyBrowser) ##g') -I _build/default/tiny";;
   esac
   [ -z "${incs[$root]:-}" ] && incs[$root]=$(dirs $root)
   # (mini-9pi's checked/: OCaml's Kcap, not the kernel's, core/kcap/)

@@ -8,4 +8,4 @@
  ; mlpp's type t = [%mli] (Tree.ml): the workspace's mini-ml first
  (preprocess (action (run %{bin:mini-ml} -pp %{input-file})))
  (preprocessor_deps (source_tree .))
- (libraries ix_core fpath caps tiny_lib_system tiny_lib_machine))
+ (libraries tiny_lib_core fpath caps tiny_lib_system tiny_lib_machine))

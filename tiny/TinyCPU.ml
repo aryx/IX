@@ -46,12 +46,14 @@ let syscall (caps : < caps; .. >) (m : CPU.machine) (n : int) : unit =
   | 0 -> raise (Exited (r.(1) land 0xff))
   | 1 ->
       let s = String.init r.(3) (fun i -> Bytes.get m.mem (addr (r.(2) + i))) in
-      if r.(1) = 2 then Console.eprint caps s
-      else (Console.print caps s; flush (Console.stdout caps));
+      if r.(1) = 2 then TinyLibSystem.eprint caps s
+      else (TinyLibSystem.print caps s; TinyLibSystem.flush caps);
       r.(1) <- r.(3)
   | 2 ->
       let b = Bytes.create r.(3) in
-      let k = try input (Console.stdin caps) b 0 r.(3) with Sys_error _ -> 0 in
+      let k =
+        try input (TinyLibSystem.stdin caps).ic b 0 r.(3)
+        with Sys_error _ -> 0 in
       for i = 0 to k - 1 do
         Bytes.set m.mem (addr (r.(2) + i)) (Bytes.get b i)
       done;
@@ -99,20 +101,20 @@ let interpret caps (prof : CPU.profile option) (count : bool)
     with Exited status -> incr n; status
   in
   if count then
-    Console.eprint caps (Printf.sprintf "tiny-cpu: %d instructions\n" !n);
+    TinyLibSystem.eprint caps (Printf.sprintf "tiny-cpu: %d instructions\n" !n);
   status
 
 let main (caps : < caps; Cap.open_in; Cap.open_out; .. >)
     (argv : string array) : Exit.t =
   let args = List.tl (Array.to_list argv) in
-  let image f = CPU.image f (FS.read caps (Fpath.v f)) in
+  let image f = CPU.image f (TinyLibSystem.read_file caps (Fpath.v f)) in
   (* tiny-cpu exits with the program's status *)
   let exited n = if n = 0 then Exit.OK else Exit.Code n in
   try
     match args with
-    | ("-h" | "--help") :: _ -> Console.print caps help; Exit.OK
+    | ("-h" | "--help") :: _ -> TinyLibSystem.print caps help; Exit.OK
     | [ "-l"; f ] ->
-        Console.print caps
+        TinyLibSystem.print caps
           (CPU.listing ~show:(fun _ -> None) ~origin:0 (image f));
         Exit.OK
     | _ ->
@@ -132,14 +134,14 @@ let main (caps : < caps; Cap.open_in; Cap.open_out; .. >)
                 interpret caps p !count (image f) (f :: rest) in
               (match !prof, p with
                | Some out, Some p ->
-                   FS.write caps (Fpath.v out) (CPU.profile_lines p)
+                   TinyLibSystem.write_file caps (Fpath.v out) (CPU.profile_lines p)
                | _ -> ());
               exited status
           | _ -> raise Usage
         in
         run args
   with
-  | Usage -> Console.eprint caps (usage ^ "   (-h: how)\n"); Exit.Code 2
-  | M.Error e | Sys_error e -> Exit.Err e
+  | Usage -> TinyLibSystem.eprint caps (usage ^ "   (-h: how)\n"); Exit.Code 2
+  | M.Error e | Failure e -> Exit.Err e
 
 let () = TinyLibSystem.main "tiny-cpu" main

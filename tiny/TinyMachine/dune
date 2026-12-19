@@ -10,8 +10,16 @@
  (public_name tiny-machine)
  (package ix)
  (modules TinyMachine)
- (libraries ix_core fpath unix caps tiny_machine_cpu tiny_machine_devices tiny_kernel_network tiny_machine_peer ix_parallel
-  tiny_lib_system))
+ (libraries tiny_lib_core fpath unix caps tiny_machine_cpu tiny_machine_devices tiny_kernel_network tiny_machine_peer ix_parallel
+  tiny_lib_system tiny_machine_unix))
+
+; what tiny-machine and tiny-machine-socket do with Unix, by
+; capabilities: their system unit, beside TinyLibSystem
+(library
+ (name tiny_machine_unix)
+ (wrapped false)
+ (modules TinyMachineUnix)
+ (libraries caps unix logs))
 
 ; the CPU, on ../TinyLibMachine.ml's instructions (old: with them here,
 ; TinyMachineISA, and TinyMachineAsm, the toolchain's)
@@ -50,17 +58,21 @@
  (public_name tiny-machine-socket)
  (package ix)
  (modules TinyMachineSocket)
- (libraries ix_core caps unix tiny_lib_system))
+ (libraries tiny_lib_core caps unix tiny_lib_system tiny_machine_unix))
 
 ; tiny-machine's way to the web, for tiny-kernel's browser: a page's
-; bytes fetched by ix's own TLS and HTTP (TinyMachine's -net-out runs it)
+; bytes fetched by ix's own TLS and HTTP (TinyMachine's -net-out runs it).
+; An m-ix program (lib_core, lib_networking, lib_graphics): not in the
+; profile alone, tiny/ as a repository of its own (tests/standalone.sh),
+; where the browser then has no pictures and no Internet.
 (executable
  (name TinyMachineFetch)
  (public_name tiny-machine-fetch)
  (package ix)
  (modules TinyMachineFetch)
- (libraries tiny_machine_devices ix_graphics_images ix_http ix_tls ix_tcp ix_core caps unix
-  tiny_lib_system))
+ (enabled_if (<> %{profile} alone))
+ (libraries ix_graphics_images ix_http ix_tls ix_tcp ix_core fpath caps
+  unix))
 
 ; an SDL window (tsdl), the C library tiny programs link: tiny-machine's
 ; window, and the tiny programs on the host (../user/sdl/)

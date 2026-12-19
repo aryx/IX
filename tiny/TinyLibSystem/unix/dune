@@ -4,4 +4,4 @@
 (library
  (name tiny_lib_system_unix)
  (implements tiny_lib_system)
- (libraries ix_core fpath unix caps))
+ (libraries tiny_lib_core fpath unix caps logs logs.fmt))

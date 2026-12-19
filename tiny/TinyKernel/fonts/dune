@@ -1,8 +1,9 @@
 ; Mkfont: tiny.font and grey.font from a TrueType font, by ix's own
 ; reader and filler (lib_graphics); run by hand, its output kept in the
-; repository
+; repository. An m-ix program (lib_core, not TinyLibSystem): not in the
+; profile alone, tiny/ as a repository of its own (tests/standalone.sh).
 (executable
  (name Mkfont)
  (modules Mkfont)
- (libraries ix_graphics_fonts ix_graphics_software ix_core fpath caps
-  tiny_lib_system))
+ (enabled_if (<> %{profile} alone))
+ (libraries ix_graphics_fonts ix_graphics_software ix_core fpath caps))

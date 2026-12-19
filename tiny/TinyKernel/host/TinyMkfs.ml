@@ -123,7 +123,7 @@ let make (caps : < Cap.open_in; .. >) (kcaps : < Kcap.fs; .. >) (mb : int)
         (match Hashtbl.find_opt seen (st.st_dev, st.st_ino) with
          | Some n -> ignore (add kcaps fs name (Link n))
          | None ->
-             let n = add kcaps fs name (Bytes (FS.read caps file)) in
+             let n = add kcaps fs name (Bytes (TinyLibSystem.read_file caps file)) in
              if st.st_nlink > 1 then
                Hashtbl.add seen (st.st_dev, st.st_ino) n)
     | Dir name -> ignore (add kcaps fs name Directory));
@@ -141,7 +141,7 @@ let main (kcaps : < Kcap.fs; .. >)
     (argv : string array) : Exit.t =
   let make_to mb img args =
     let disk = make caps kcaps mb (List.map spec args) in
-    FS.write caps (Fpath.v img) disk;
+    TinyLibSystem.write_file caps (Fpath.v img) disk;
     Exit.OK in
   let megabytes s =
     match int_of_string_opt s with
@@ -149,15 +149,15 @@ let main (kcaps : < Kcap.fs; .. >)
     | _ -> None in
   try
     match List.tl (Array.to_list argv) with
-    | ("-h" | "--help") :: _ -> Console.print caps help; Exit.OK
+    | ("-h" | "--help") :: _ -> TinyLibSystem.print caps help; Exit.OK
     | [ "-l"; img ] ->
-        let disk = FS.read caps (Fpath.v img) in
-        Console.print caps (String.concat "" (files kcaps disk));
+        let disk = TinyLibSystem.read_file caps (Fpath.v img) in
+        TinyLibSystem.print caps (String.concat "" (files kcaps disk));
         Exit.OK
     | "-m" :: m :: img :: args when megabytes m <> None ->
         make_to (Option.get (megabytes m)) img args
     | img :: args when img <> "" && img.[0] <> '-' -> make_to 8 img args
-    | _ -> Console.eprint caps (usage ^ "   (-h: how)\n"); Exit.Code 2
+    | _ -> TinyLibSystem.eprint caps (usage ^ "   (-h: how)\n"); Exit.Code 2
   with
   | Sys_error e | Failure e -> Exit.Err e
   | Unix.Unix_error (e, _, f) -> Exit.Err (f ^ ": " ^ Unix.error_message e)

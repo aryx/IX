@@ -17,7 +17,7 @@
  ; mlpp's type t = [%mli]: the workspace's mini-ml first
  (preprocess (action (run %{bin:mini-ml} -pp %{input-file})))
  (preprocessor_deps (source_tree .))
- (libraries ix_common))
+ (libraries tiny_lib_core))
 
 ; its screen: what it shows, drawn by TinyLibGUI's and the
 ; kernel's drawing messages (apart from the parts above, which the wire's

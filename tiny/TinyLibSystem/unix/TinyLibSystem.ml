@@ -2,7 +2,10 @@
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt. *)
 
 (* See ../../TinyLibSystem.mli. This is the host's implementation, over
- * OCaml's Unix and lib_core. Its sections follow the .mli's. *)
+ * OCaml's Unix, with opam's caps and logs: not over m-ix's lib_core, so
+ * that tiny/ builds alone (old: lib_core's Console, FS, Procs and
+ * Logging, whose few lines used here are now in this file). Its
+ * sections follow the .mli's. *)
 
 (*****************************************************************************)
 (* System types *)
@@ -54,6 +57,36 @@ let write_all (n : fd) (s : string) : unit =
   in
   go 0
 
+(* Reads up to the end, again when a signal interrupts a read. *)
+let read_to_end (f : Unix.file_descr) : string =
+  let b = Buffer.create 1024 and chunk = Bytes.create 4096 in
+  let rec go () =
+    match Unix.read f chunk 0 4096 with
+    | 0 -> Buffer.contents b
+    | k -> Buffer.add_subbytes b chunk 0 k; go ()
+    | exception Unix.Unix_error (Unix.EINTR, _, _) -> go ()
+  in
+  go ()
+
+(* Prints on stderr at once, which a crash would not lose. *)
+let say_err (_ : < Cap.stderr; .. >) (s : string) : unit =
+  prerr_string s; Stdlib.flush stderr
+
+(* The messages' level from $IX_LOG (Warning by default), each message
+ * after the program's name and its level, as m-ix's programs say them:
+ * "tiny-build: [INFO] ..." *)
+let setup_logs (caps : < Cap.env; .. >) (name : string) : unit =
+  Logs.set_level
+    (match CapSys.getenv caps "IX_LOG" with
+     | s -> (match Logs.level_of_string s with
+             | Ok l -> l
+             | Error _ -> Some Logs.Warning)
+     | exception Not_found -> Some Logs.Warning);
+  let pp_header ppf (l, _) =
+    Format.fprintf ppf "%s: [%s] " name
+      (String.uppercase_ascii (Logs.level_to_string (Some l))) in
+  Logs.set_reporter (Logs_fmt.reporter ~pp_header ~dst:Format.err_formatter ())
+
 (*****************************************************************************)
 (* main() and the process *)
 (*****************************************************************************)
@@ -63,9 +96,8 @@ let write_all (n : fd) (s : string) : unit =
  * message too. *)
 let main (name : string) (f : Cap.all_caps -> string array -> Exit.t) : unit =
   Cap.main (fun caps ->
-    Logging.setup caps ~name;
-    let said m =
-      flush_all (); Console.eprint caps (name ^ ": " ^ m ^ "\n"); 1 in
+    setup_logs caps name;
+    let said m = flush_all (); say_err caps (name ^ ": " ^ m ^ "\n"); 1 in
     CapStdlib.exit caps
       (try
          match f caps (CapSys.argv caps) with
@@ -85,7 +117,8 @@ let logging args =
     | _ -> true) args
 
 let environment (caps : < Cap.env; .. >) =
-  Procs.split_env (CapUnix.environment caps ())
+  List.filter_map (Common.String_.cut '=')
+    (Array.to_list (CapUnix.environment caps ()))
 let getpid (caps : < Cap.env; .. >) = CapUnix.getpid caps ()
 
 let seed (_ : < Cap.random; .. >) : int = not_here "seed"
@@ -94,14 +127,14 @@ let seed (_ : < Cap.random; .. >) : int = not_here "seed"
 (* The terminal *)
 (*****************************************************************************)
 
-let print (caps : < Cap.stdout; .. >) s = Console.print caps s
-let eprint (caps : < Cap.stderr; .. >) s = Console.eprint caps s
+let print (_ : < Cap.stdout; .. >) s = print_string s
+let eprint (caps : < Cap.stderr; .. >) s = say_err caps s
 let flush (_ : < Cap.stdout; Cap.stderr; .. >) = flush_all ()
-let read_line (caps : < Cap.stdin; .. >) =
-  try Some (input_line (Console.stdin caps)) with End_of_file -> None
-let stdin (caps : < Cap.stdin; .. >) : Chan.i =
-  { ic = Console.stdin caps; origin = Stdin }
-let isatty (caps : < Cap.stdin; .. >) = Unix.isatty (Console.stdin_fd caps)
+let read_line (_ : < Cap.stdin; .. >) =
+  try Some (input_line Stdlib.stdin) with End_of_file -> None
+let stdin (_ : < Cap.stdin; .. >) : Chan.i =
+  { ic = Stdlib.stdin; origin = Stdin }
+let isatty (_ : < Cap.stdin; .. >) = Unix.isatty Unix.stdin
 
 (* A handler, unlike an ignored signal, is not inherited through exec:
  * the program run still gets the interrupt. *)
@@ -118,38 +151,57 @@ let raw_console (_ : < Cap.keyboard; .. >) (_ : bool) = not_here "raw_console"
 (* Files *)
 (*****************************************************************************)
 
-let open_in (caps : < Cap.open_in; .. >) (file : Fpath.t) =
-  reason (fun () -> number (FS.open_in_fd caps !!file))
-let open_out (caps : < Cap.open_out; .. >) (file : Fpath.t) =
-  reason (fun () -> number (FS.open_out_fd caps !!file 0o666))
-let open_append (caps : < Cap.open_out; .. >) (file : Fpath.t) =
-  reason (fun () -> number (FS.open_append_fd caps !!file 0o666))
+(* (Unix's descriptors, the system's reason when it cannot: Unix_error) *)
+let open_in (_ : < Cap.open_in; .. >) (file : Fpath.t) =
+  reason (fun () -> number (Unix.openfile !!file [ Unix.O_RDONLY ] 0))
+let open_out (_ : < Cap.open_out; .. >) (file : Fpath.t) =
+  reason (fun () -> number (Unix.openfile !!file
+    [ Unix.O_WRONLY; Unix.O_CREAT; Unix.O_TRUNC ] 0o666))
+let open_append (_ : < Cap.open_out; .. >) (file : Fpath.t) =
+  reason (fun () -> number (Unix.openfile !!file
+    [ Unix.O_WRONLY; Unix.O_CREAT; Unix.O_APPEND ] 0o666))
 let close n = reason (fun () -> Unix.close (fd n))
+
+(* a file made, which must not be there *)
+let create (_ : < Cap.open_out; .. >) (file : Fpath.t) : unit =
+  Unix.close
+    (Unix.openfile !!file [ Unix.O_RDONLY; Unix.O_CREAT; Unix.O_EXCL ] 0o666)
 
 let open_rw (caps : < Cap.open_in; Cap.open_out; .. >) (file : Fpath.t) =
   reason (fun () ->
-    if not (Sys.file_exists !!file) then
-      Unix.close (FS.create_fd caps !!file 0o666);
-    number (FS.open_rw_fd caps !!file))
+    if not (Sys.file_exists !!file) then create caps file;
+    number (Unix.openfile !!file [ Unix.O_RDWR ] 0))
 let seek n off = ignore (reason (fun () -> Unix.lseek (fd n) off Unix.SEEK_SET))
 let seek_end n = reason (fun () -> Unix.lseek (fd n) 0 Unix.SEEK_END)
 
-let read_file (caps : < Cap.open_in; .. >) (file : Fpath.t) =
-  reason (fun () -> FS.read caps file)
+let read_file (_ : < Cap.open_in; .. >) (file : Fpath.t) =
+  Logs.debug (fun m -> m "read %a" Fpath.pp file);
+  reason (fun () ->
+    let ic = Stdlib.open_in_bin !!file in
+    Fun.protect ~finally:(fun () -> close_in ic) (fun () ->
+      In_channel.input_all ic))
 let write_file (caps : < Cap.open_out; .. >) (file : Fpath.t) s =
   let fd = open_out caps file in
   write_all fd s;
   close fd
 
-let with_open_in (caps : < Cap.open_in; .. >) f (file : Fpath.t) =
-  reason (fun () -> FS.with_open_in caps f file)
-let with_open_out (caps : < Cap.open_out; .. >) f (file : Fpath.t) =
-  reason (fun () -> FS.with_open_out caps f file)
-let with_open_append (caps : < Cap.open_out; .. >) f (file : Fpath.t) =
-  (* A failed open names the file, as FS.with_open_in()'s Sys_error
-   * does. *)
+(* (a failed open says the file's name in Sys_error's message) *)
+let with_open_in (_ : < Cap.open_in; .. >) f (file : Fpath.t) =
+  reason (fun () ->
+    let ic = Stdlib.open_in !!file in
+    let chan : Chan.i = { ic; origin = File file } in
+    Fun.protect ~finally:(fun () -> close_in ic) (fun () -> f chan))
+let with_open_out (_ : < Cap.open_out; .. >) f (file : Fpath.t) =
+  reason (fun () ->
+    let oc = Stdlib.open_out !!file in
+    let chan : Chan.o = { oc; dest = OutFile file } in
+    Fun.protect ~finally:(fun () -> close_out oc) (fun () -> f chan))
+let with_open_append (_ : < Cap.open_out; .. >) f (file : Fpath.t) =
+  (* A failed open names the file, as with_open_in()'s Sys_error does. *)
   let fd =
-    try FS.open_append_fd caps !!file 0o666
+    try
+      Unix.openfile !!file [ Unix.O_WRONLY; Unix.O_CREAT; Unix.O_APPEND ]
+        0o666
     with Unix.Unix_error (e, _, _) ->
       failwith (!!file ^ ": " ^ Unix.error_message e) in
   let oc = Unix.out_channel_of_descr fd in
@@ -176,10 +228,14 @@ let links (_ : < Cap.open_in; .. >) (file : Fpath.t) =
 let mtime (_ : < Cap.open_in; .. >) (file : Fpath.t) =
   reason (fun () -> int_of_float (Unix.stat !!file).st_mtime - y2000)
 
-let mkdir (caps : < Cap.open_out; .. >) (dir : Fpath.t) =
-  reason (fun () -> FS.mkdir caps !!dir 0o777)
-let remove (caps : < Cap.open_out; .. >) (file : Fpath.t) =
-  reason (fun () -> FS.remove_any caps !!file)
+let mkdir (_ : < Cap.open_out; .. >) (dir : Fpath.t) =
+  reason (fun () -> Unix.mkdir !!dir 0o777)
+(* a file or an empty directory, Plan 9's remove (Unix has two calls) *)
+let remove (_ : < Cap.open_out; .. >) (file : Fpath.t) =
+  reason (fun () ->
+    try Unix.unlink !!file
+    with Unix.Unix_error ((Unix.EISDIR | Unix.EPERM), _, _) ->
+      Unix.rmdir !!file)
 let link (_caps : < Cap.open_out; .. >) (a : Fpath.t) (b : Fpath.t) =
   reason (fun () -> Unix.link !!a !!b)
 let rename (_caps : < Cap.open_out; .. >) (a : Fpath.t) (b : Fpath.t) =
@@ -195,7 +251,7 @@ let set_executable (_caps : < Cap.open_out; .. >) (file : Fpath.t) x =
 let touch (caps : < Cap.open_in; Cap.open_out; .. >) (file : Fpath.t) =
   reason (fun () ->
     if Sys.file_exists !!file then Unix.utimes !!file 0.0 0.0
-    else Unix.close (FS.create_fd caps !!file 0o666))
+    else create caps file)
 
 let getcwd (caps : < Cap.cwd; .. >) = Fpath.v (CapSys.getcwd caps ())
 
@@ -228,7 +284,7 @@ let read n max =
   let buf = Bytes.create max in
   let k = reason (fun () -> Unix.read (fd n) buf 0 max) in
   Bytes.sub_string buf 0 k
-let read_all n = reason (fun () -> Procs.read_all (fd n))
+let read_all n = reason (fun () -> read_to_end (fd n))
 let write = write_all
 
 let save n =
@@ -274,10 +330,17 @@ let status = function
     ^ if n < 0 && -n <= Array.length signals then signals.(-n - 1)
       else string_of_int n
 
-let wait (caps : < Cap.wait; .. >) pid =
-  status (reason (fun () -> Procs.waitpid caps pid))
-let wait_any (caps : < Cap.wait; .. >) =
-  Option.map (fun (pid, st) -> pid, status st) (Procs.wait_any caps)
+(* (each again when a signal interrupts it) *)
+let rec wait (caps : < Cap.wait; .. >) pid =
+  match CapUnix.waitpid caps [] pid with
+  | _, st -> status st
+  | exception Unix.Unix_error (Unix.EINTR, _, _) -> wait caps pid
+  | exception Unix.Unix_error (e, _, _) -> failwith (Unix.error_message e)
+let rec wait_any (caps : < Cap.wait; .. >) =
+  match CapUnix.wait caps () with
+  | pid, st -> Some (pid, status st)
+  | exception Unix.Unix_error (Unix.EINTR, _, _) -> wait_any caps
+  | exception Unix.Unix_error (Unix.ECHILD, _, _) -> None
 
 let shell
     (caps : < Cap.fork; Cap.exec; Cap.env; Cap.stdout; Cap.stderr; .. >)
@@ -318,7 +381,7 @@ let exit (caps : < Cap.exit; Cap.stderr; .. >) (e : Exit.t) =
   Unix._exit
     (match e with
      | Exit.OK -> 0
-     | Exit.Err m -> Console.eprint caps (m ^ "\n"); 1
+     | Exit.Err m -> say_err caps (m ^ "\n"); 1
      | Exit.Code n -> n)
 
 (*****************************************************************************)

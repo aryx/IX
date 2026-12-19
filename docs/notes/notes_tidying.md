@@ -296,24 +296,58 @@ apps/Calc.ml, beside TinyAppCalculator, was the pilot.
   drop whole layers (which is also documented somewhere, but does not
   hurt to repeat in the relevant micro .ml file)"), not to repeat the
   twin's.
-- **The body may not grow.** Every line counts, comments included. A
-  tidy step is taken when it costs no line, or pays for itself in the
-  same file. A banner's two rule lines are not counted (`loc.py`'s
+- **The body grows only for sections and what the code cannot say.**
+  Every line counts, comments included. A tidy step is taken when it
+  costs no line, or pays for itself in the same file; the exceptions
+  are a section's title and a comment that says what the code cannot
+  (Vcs: snapshot n is vcs/n, from 1, so count() is the last's number).
+- **Sections in every module**, even a short one (the author: "should
+  we add some sectioning comments for Calc.ml, Snake.ml, and
+  Utils.ml?"). A banner's two rule lines are not counted (`loc.py`'s
   rules(), since 2026-12-19, in m-IX and t-IX too), so a section costs
-  its title and a blank line: Shell's four sections for its parts
-  (words and paths, the directories, a pipe made a phrase, running a
-  line) cost 8.
+  its title and a blank line. An application has its model, then its
+  viewer (Calc, Snake); a module of commands groups them by the
+  capability they take, as their types in `ls /bin` show (Utils: files,
+  filters on text, the network, the clock); otherwise by the steps
+  (Shell: words and paths, the directories, a pipe made a phrase,
+  running a line; Vcs and Web: the data, then the commands).
 - **Types that say it, at no cost**: an option over a sentinel (Calc's
   op, ' ' for none), the twin's name for the same thing (kept, not
   acc). u-ML has no record patterns, no `[%s]`, `[%view]` or `let*`
   (docs/language.md), so section 4's extensions do not apply.
 - **No .mli to hide a name.** A value nothing names is removed (Calc's
-  shown()). A short function used once is inlined (create()). A name
-  in `_` is for capabilities and a module's state only, not for
-  helpers (language.md, rule 8).
+  shown(), Snake's score()). A short function used once is inlined
+  (create()). A name in `_` is for capabilities and a module's state
+  (language.md, rule 8), and for the helpers of a module whose every
+  value the shell lists as a command (Web's load_(), name_()); the
+  header says why. Utils instead keeps its helpers local to the
+  function they help.
+- **A lookup made once**: `List.assoc_opt f l = Some x`, or a match on
+  it, for a List.mem_assoc and then a List.assoc (Vcs's commit() and
+  changed()).
+- **Left as it is, because the change would cost lines**: nested
+  functions that share a few locals (Vcs's read(), Web's load_(), whose
+  thread needs them anyway), and List.hd and List.tl where a match
+  would need an `as` pattern, which u-ML has not (Web's back()).
 - **Comments** as section 7: plain sentences, `[f a b]` naming the
-  parameters.
+  parameters. A header's facts are checked against the twin: Utils'
+  dropped: listed head and uptime as t-IX's, which are u-IX's own.
 - **Checking**: `bash micro/tests/ocaml_check.sh` (OCaml's types),
   `bash micro/tests/screen.sh apps doc` (the screens, byte for byte),
   `make -C micro check` (-dead, -exn, -comments), `make loc` in micro/
   (the line count before and after), and `make -C micro test`.
+
+### Where the pass stands in micro/
+
+As of 2026-12-19:
+- Tidied: apps/, all six (Calc, Snake, Utils, Shell, Vcs, Web).
+- Next, in this order (the author: "I like your plan and the order"):
+  ui/ from the smallest module up (Console, Edit, Syntax, Texts, Doc,
+  Viewers, Frames, System), whose modules have no t-IX twin, so their
+  headers tell their own story; then lib/, graphics/ and kernel/; then
+  net/ along its chain (Ip, Udp, Tcp, Dns, Http, Html); compiler/ and
+  machine/ last. compiler/Compile.ml, at 1,351 lines, is past section
+  6's 700: a split would be a commit of its own that only moves code.
+- Open questions on apps/: Calc's 12 * + (keep it as a difference
+  from calc, or replace the operator as calc does), and the layout's
+  numbers in Calc's and Snake's draw(), left unnamed.

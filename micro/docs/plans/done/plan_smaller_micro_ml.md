@@ -29,7 +29,7 @@ a plan out of all those recommendations? I think I'm also ok in removing
 
 (The four files are counted whole, the total without header comments.)
 `Compile.ml` is the part that grew: the classic machine took it from
-887 lines to 1,287 (`done/plan_classic_machine.md`), and `Machine.ml`
+887 lines to 1,287 (`plan_classic_machine.md`), and `Machine.ml`
 from 460 to 348.
 
 ## The goal
@@ -45,7 +45,7 @@ from 460 to 348.
 | **measured** | **6,147** | **2,709** |
 
 micro-ml is still 44% of u-IX. The lexer, the parser and the
-checker are the price of ML's syntax and types (`../layers.md`, "The
+checker are the price of ML's syntax and types (`../../layers.md`, "The
 front of an ML compiler does not shrink"); this plan does not change
 that.
 
@@ -153,7 +153,7 @@ that.
     takes is no longer a case of its own in `apply`: it is called as any
     function. Known calls came back on 2026-12-15 in another form, one
     that makes no closure an argument, for 2.5 times the speed
-    (`done/plan_classic_machine.md`).
+    (`plan_classic_machine.md`).
 
 Not in the plan at first: **the values in a table** (done 2026-12-12).
 Step 11's trial made the names more, and the boot slower, which showed

@@ -2,7 +2,7 @@
 # Claude Code
 # Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
 #
-# micro-machine on t-IX (micro/docs/plans/plan_micro_under_tiny.md):
+# micro-machine on t-IX (micro/docs/plans/done/plan_micro_under_tiny.md):
 # micro-machine.texe, the machine built by tiny-ml (micro/Buildfile),
 # runs programs of u-IX's corpus on tiny-kernel. The
 # host's micro-ml compiles them; a copy of t-IX's system disk gets

@@ -2,7 +2,7 @@
 
 The goal: tiny-machine, built by mini-ml, runs on mini-9pi as an m-IX
 program, and tiny-kernel boots inside it, first on mini-9pi's console,
-then in a rio window. With `micro/docs/plans/plan_micro_under_tiny.md`
+then in a rio window. With `micro/docs/plans/done/plan_micro_under_tiny.md`
 (u-IX under t-IX), this gives the whole stack the author asked for on
 2026-12-09: u-IX inside t-IX, inside m-IX, inside Linux or macOS:
 

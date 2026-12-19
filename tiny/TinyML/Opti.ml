@@ -192,7 +192,7 @@ let string_get (st : Machine.state) =
 (* Bytes.set b i c as s.[i]: b on top, i below it, c below i, and ()
  * in c's register. The call of ml_bytes_set, with length and wosize,
  * was four for each word micro-machine stores on t-IX
- * (micro/docs/plans/plan_micro_under_tiny.md, D4). *)
+ * (micro/docs/plans/done/plan_micro_under_tiny.md, D4). *)
 let bytes_set (st : Machine.state) =
   let s = st.msp and i = st.msp - 1 and c = st.msp - 2 in
   let slow = label () and done_ = label () in

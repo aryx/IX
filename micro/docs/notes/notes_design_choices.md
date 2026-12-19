@@ -138,7 +138,7 @@ fills a gap: what u-IX lacks are the layers it removed on purpose
 network, left for later.
 
 **The saved image** was partly done the same day, for another reason:
-stage 8's D4 (`../plans/plan_micro_under_tiny.md`) lets micro-machine
+stage 8's D4 (`../plans/done/plan_micro_under_tiny.md`) lets micro-machine
 stop at the console's end of input, write its registers and memory,
 and resume from them, so that t-IX skips the boot's compiling. A
 `System.save ()` in u-IX itself would be about 30 lines: a console

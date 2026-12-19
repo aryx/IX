@@ -86584,3 +86584,35 @@ Claude listed three local commits not yet pushed: smoothed letters drawn by the 
 Claude noted all three passed `make test` and `make self-quick-mix`, and that the public page only changes with a new kernel and card.
 Claude flagged `make check-plug` as still broken, with usbd's drivers refusing keyboard and mouse devices, likely from commit 5b336e505.
 Claude asked whether to push the three commits now and hold off on publishing the page.
+
+------------------------------------------------------------------------
+
+## 2026-12-19 08:58
+
+**Yoann:**
+
+> commit and publish
+
+**Claude (summary):**
+
+Claude confirmed the three commits were already on origin/main, pushed by another session, so nothing was left to push.
+Claude rebuilt the page's kernel and card with the current compiler, and the page test passes.
+The new files are in assets 2a6b3bb, and ix commit 932072d1d makes m-ix.html load them at `?v=8`.
+Claude said to reload m-ix.html with the cache bypassed to pick up the new files.
+The `make check-plug` regression (usbd refusing keyboard and mouse devices, likely since 5b336e505) is left for another session.
+
+------------------------------------------------------------------------
+
+## 2026-12-19 09:02
+
+**Yoann:**
+
+> can I close this session then?
+
+**Claude (summary):**
+
+Claude confirmed the session could be closed, since everything was committed, pushed, and the page published.
+Claude pointed to `plan_ml_speed.md` as the record of the frequency experiment and why it was not kept.
+Claude flagged an unrecorded `make check-plug` regression: usbd's drivers refuse `#Ι/kbin` and `#m/mousein`, likely since commit 5b336e505.
+Claude noted the regression appears nowhere in the repo, so Yoann should write it down or raise it next session.
+Claude's answer otherwise only covered the clean state of the work.

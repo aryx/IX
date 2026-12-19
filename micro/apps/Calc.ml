@@ -24,6 +24,10 @@
  * out here too.
  *)
 
+(*****************************************************************************)
+(* The calculator *)
+(*****************************************************************************)
+
 type t = {
   mutable shown : string;  (* a number, or "error" *)
   mutable kept : int;  (* the first operand of op *)

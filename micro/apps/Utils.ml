@@ -27,6 +27,10 @@
  * those names in C (user/get.c, user/ping.c), here a function each.
  *)
 
+(*****************************************************************************)
+(* Files *)
+(*****************************************************************************)
+
 (* The files, in the order of the directory. *)
 let ls (r : Cap.read) : string list = Files.list r
 let cat (r : Cap.read) (file : string) : string = Files.read r file
@@ -36,6 +40,10 @@ let cp (d : Cap.disk) (from : string) (to_ : string) : unit =
   Files.write d to_ (Files.read (Cap.read d) from)
 
 let rm (d : Cap.disk) (file : string) : unit = Files.remove d file
+
+(*****************************************************************************)
+(* Filters on text *)
+(*****************************************************************************)
 
 (* [lines s] is the lines of s; a final newline starts no empty line. *)
 let lines (s : string) : string list =
@@ -71,6 +79,10 @@ let head (n : int) (text : string) : string list =
 (* [sort text] is the lines of text, sorted. *)
 let sort (text : string) : string list = List.sort compare (lines text)
 
+(*****************************************************************************)
+(* The network *)
+(*****************************************************************************)
+
 (* The page at a URL, as t-IX's get: "example.com/a.txt",
  * "http://10.0.0.1/" or "https://...". *)
 let get (n : Cap.net) (url : string) : string = Http.get n url
@@ -79,6 +91,10 @@ let get (n : Cap.net) (url : string) : string = Http.get n url
 let ping (n : Cap.net) (host : string) : string =
   if Net.ping n (Net.address n host) then host ^ " is alive"
   else host ^ ": no answer"
+
+(*****************************************************************************)
+(* The clock *)
+(*****************************************************************************)
 
 (* The date and the time now, in UTC (Clock). *)
 let date (c : Cap.clock) : string = Clock.show (Clock.now c)

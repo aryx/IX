@@ -86914,3 +86914,19 @@ Claude's concrete step was to examine how the `(*****)` and `(*----*)` banner li
 **Yoann:**
 
 > yes, two commits
+
+------------------------------------------------------------------------
+
+## 2026-12-19 16:46
+
+**Yoann:**
+
+> should we add some sectioning comments for Calc.ml, Snake.ml, and Utils.ml ?
+
+**Claude (summary):**
+
+Claude recommended adding sectioning banners to micro/Calc.ml, Snake.ml, and Utils.ml, about twelve lines total.
+Claude proposed "The calculator" and "The game" banners for Calc.ml and Snake.ml, giving each a model-then-viewer shape.
+Claude proposed grouping Utils.ml functions into Files, Filters on text, The network, and The clock sections by capability.
+Claude planned this as a third commit after the loc.py and Shell commits, once the running make test passes.
+Claude will not edit micro/ files while the u-IX jobs that read them are running.

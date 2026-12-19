@@ -1,13 +1,13 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * Version control by snapshots: commit keeps the disk's files as they
- * are, in one file vcs/n, and any snapshot's file can be read back.
- * A snapshot keeps the bytes of the files changed since the one before
- * it, and only the names of the others, as Plan 9's dump keeps a day's
- * blocks once (Quinlan's Venti, without the hashes): what does not
- * change costs nothing more: t-IX's vcs in a page, for one person's
- * disk.
+ * Version control by snapshots, t-IX's vcs in a page for one person's
+ * disk. commit keeps the disk's files as they are in one file, vcs/n,
+ * and any snapshot's file can be read back. A snapshot keeps the bytes
+ * of the files changed since the one before it, and only the names of
+ * the others, as Plan 9's dump keeps a day's blocks once (Quinlan's
+ * Venti, without the hashes). So a file that does not change costs
+ * nothing more than its name.
  *
  *     vcs/n:  the message '\n'
  *             then for each file:  its name '\n'
@@ -23,8 +23,13 @@
  * files being the only ones left out.
  *)
 
+(*****************************************************************************)
+(* The snapshots on the disk *)
+(*****************************************************************************)
+
 let is_vcs (f : string) : bool = String.starts_with "vcs/" f
 
+(* Snapshot n is the file vcs/n, from 1, so count() is the last's n. *)
 let name (n : int) : string = "vcs/" ^ string_of_int n
 
 let count (r : Cap.read) : int =
@@ -33,8 +38,8 @@ let count (r : Cap.read) : int =
 let files (r : Cap.read) : string list =
   List.filter (fun (f : string) -> not (is_vcs f)) (Files.list r)
 
-(* A snapshot as written: its message, each file's bytes or None when
- * they are the snapshot before's. *)
+(* [read r n] is snapshot n as it is written: its message, and each
+ * file's bytes, or None when they are the snapshot before's. *)
 let read (r : Cap.read) (n : int) : string * (string * string option) list =
   let s = Files.read r (name n) in
   let pos = ref 0 in
@@ -63,8 +68,8 @@ let read (r : Cap.read) (n : int) : string * (string * string option) list =
   in
   (message, entries ())
 
-(* Each file of snapshot n with its bytes, the snapshots before read
- * once each, back to the last that has them all. *)
+(* [contents r n] is each file of snapshot n with its bytes. It reads
+ * the snapshots before once each, back to one that has all its bytes. *)
 let rec contents (r : Cap.read) (n : int) : (string * string) list =
   let _, l = read r n in
   let prev =
@@ -76,8 +81,12 @@ let rec contents (r : Cap.read) (n : int) : (string * string) list =
       match b with Some b -> (f, b) | None -> (f, List.assoc f prev))
     l
 
-(* commit d message: the files (but vcs/'s) kept in a new snapshot;
- * its number, from 1. The message is one line. *)
+(*****************************************************************************)
+(* The commands *)
+(*****************************************************************************)
+
+(* [commit d message] keeps the files, but vcs/'s, in a new snapshot and
+ * gives its number. The message is one line. *)
 let commit (d : Cap.disk) (message : string) : int =
   let r = Cap.read d in
   let n = count r + 1 in
@@ -88,9 +97,9 @@ let commit (d : Cap.disk) (message : string) : int =
     (fun (f : string) ->
       let now = Files.read r f in
       Buffer.add_string out (f ^ "\n");
-      if List.mem_assoc f prev && List.assoc f prev = now then
-        Buffer.add_string out "=\n"
-      else Buffer.add_string out (string_of_int (String.length now) ^ "\n" ^ now))
+      if List.assoc_opt f prev = Some now then Buffer.add_string out "=\n"
+      else
+        Buffer.add_string out (string_of_int (String.length now) ^ "\n" ^ now))
     (files r);
   Files.write d (name n) (Buffer.contents out);
   n
@@ -103,25 +112,25 @@ let log (r : Cap.read) : string list =
   in
   from 1
 
-(* changed r n: how the files differ from snapshot n's, a line each:
- * "new f", "changed f" or "gone f". *)
+(* [changed r n] says how the files differ from snapshot n's, a line
+ * each: "new f", "changed f" or "gone f". *)
 let changed (r : Cap.read) (n : int) : string list =
   let old = contents r n in
   let now = files r in
   let each (f : string) : string list =
-    if not (List.mem_assoc f old) then [ "new " ^ f ]
-    else if List.assoc f old <> Files.read r f then [ "changed " ^ f ]
-    else []
+    match List.assoc_opt f old with
+    | None -> [ "new " ^ f ]
+    | Some b -> if b <> Files.read r f then [ "changed " ^ f ] else []
   in
   List.concat (List.map each now)
   @ List.map
       (fun ((f, _) : string * string) -> "gone " ^ f)
       (List.filter (fun ((f, _) : string * string) -> not (List.mem f now)) old)
 
-(* get r n f: f's bytes in snapshot n; Not_found if f was not in it. *)
+(* [get r n f] is f's bytes in snapshot n (Not_found if f was not in it). *)
 let get (r : Cap.read) (n : int) (f : string) : string =
   List.assoc f (contents r n)
 
-(* restore d n f: f written back as it was in snapshot n. *)
+(* [restore d n f] writes f back as it was in snapshot n. *)
 let restore (d : Cap.disk) (n : int) (f : string) : unit =
   Files.write d f (get (Cap.read d) n f)

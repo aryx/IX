@@ -86930,3 +86930,55 @@ Claude proposed "The calculator" and "The game" banners for Calc.ml and Snake.ml
 Claude proposed grouping Utils.ml functions into Files, Filters on text, The network, and The clock sections by capability.
 Claude planned this as a third commit after the loc.py and Shell commits, once the running make test passes.
 Claude will not edit micro/ files while the u-IX jobs that read them are running.
+
+------------------------------------------------------------------------
+
+## 2026-12-19 17:04
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude committed the finished sections as `1decc58a`, along with the latest `prompt-history.md` lines.
+Claude ran `make -C micro test` before committing, and it passed with 0 failures.
+Claude checked with `comments_only.sh` that only comments had changed.
+Two modules remain in micro/apps/: Web.ml and Vcs.ml.
+Yoann's reply, "ok let's do Vcs.ml", picks up the remaining modules, so Vcs.ml is the focus now.
+
+------------------------------------------------------------------------
+
+## 2026-12-19 13:50
+
+**Yoann:**
+
+> is pp a row in the mini vs tiny vs micro document?
+
+**Claude (summary):**
+
+Claude explained that tiny-ml's Pp lacks attribute handling, `[%bits]`, `[@@class]` and `[%using]`, unlike `mini-ml -pp`.
+Claude noted that `TinyML/Pp.mli` has no `dropped:` line and `docs/mini_vs_tiny_vs_micro.md` has no syntax-extensions row.
+Claude offered to add that `dropped:` line and a "↳ syntax extensions" row to the doc.
+Claude also said that tiny/ never uses the unsupported extensions, so the gap has no build impact.
+Claude's other work (the tiny/ dune changes, the standalone check, and the test results) was not part of this exchange's focus.
+
+------------------------------------------------------------------------
+
+## 2026-12-19 17:09
+
+**Yoann:**
+
+> let's add those syntax extensions row
+
+------------------------------------------------------------------------
+
+## 2026-12-19 17:06
+
+**Yoann:**
+
+> ok let's do Vcs.ml
+
+**Claude (summary):**
+
+Claude tidied Vcs.ml and reported that its checks pass.

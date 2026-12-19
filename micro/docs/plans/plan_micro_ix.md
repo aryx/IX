@@ -1374,3 +1374,16 @@ yes let's switch to Cap.disk if they only use the disk from Cap.t".
     the shell itself); who holds `Cap.disk` makes one with
     `Cap.read d`, as Plan 9 opens a file `OREAD`. `Cap.clock` reads
     u-IX's clock (`Thread.now`, `Utils.uptime`); waiting needs none.
+
+The author, asked what enforces that code using the disk holds
+`Cap.disk`, as mini-analyze's rules and OCaml's object types do in
+m-IX and t-IX: "yes let's do it, and maybe let's document this new
+capability "system" in the micro README".
+
+14. Two rules join `kernel/analyze.dl`'s four. Rule 5: a driver's
+    function that reaches its device takes a capability. Rule 6: a
+    function takes only the capabilities it uses (it reaches a
+    function of a device's unit that asks for it); `Cap.t` is not
+    checked. `tests/analyze/` breaks each (`Evil.peek_init`, and
+    `driver/Disk.ml` in place of the kernel's). `micro/README.md`,
+    "Capabilities", describes the whole system.

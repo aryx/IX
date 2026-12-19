@@ -1,9 +1,12 @@
 % u-IX's own rules for mini-analyze -bugs (a program's analyze.dl, over the
 % facts of analyzers/datalog/FACTS.md): what makes its capabilities ones.
 % u-IX has one address space; the types are its only protection (Cap),
-% and three things go around the types, which these rules forbid outside
-% the kernel. micro/tests/analyze.sh runs them on the system the boot
-% loads, and on tests/analyze/, a module breaking each.
+% and three things go around the types, which rules 1 to 4 forbid
+% outside the kernel. Rules 5 and 6 check how the capabilities are used:
+% a driver asks for one at each way to its device, and a function takes
+% no capability that it does not use. micro/tests/analyze.sh runs them
+% on the system the boot loads, and on tests/analyze/, modules that
+% break each.
 %
 % (No kernel.dl, the table of analyzers/datalog/bugs/kernel.dl: its rules
 % follow a user's values into a kernel through its system calls, and u-IX
@@ -60,3 +63,62 @@ rule_broken(F, 'a device reached outside its driver') :-
 % what the program reaches.
 rule_broken(F, 'Cap.boot named outside the boot') :-
   read_global('Cap.boot', F), fun_unit(F, U), not boots(U).
+
+% The capabilities as their types say them (Cap), Cap.t aside: it is
+% all of them, for who hands them on (System, Console), and the marker
+% of a command that needs no device but is run by a click (Calc.view).
+cap_type('Cap.disk', 'disk'). cap_type('Cap.read', 'read').
+cap_type('Cap.screen', 'screen'). cap_type('Cap.input', 'input').
+cap_type('Cap.net', 'net'). cap_type('Cap.clock', 'clock').
+
+% F takes the capability C, as a parameter of its type.
+holds(F, C) :- parameter(F, _, P), vtype(P, T), cap_type(T, C).
+
+% The units whose functions are a device's locks: the drivers that
+% have a capability (not Stdlib's console nor Mem's heap), and Thread
+% for the clock (Thread.now).
+locked_driver('Disk'). locked_driver('Screen'). locked_driver('Input').
+locked_driver('Net').
+cap_owner(U) :- locked_driver(U).
+cap_owner('Thread').
+
+% What F's body runs: a global function named by a call (the facts
+% call it through the global, which has the function's name), a call's
+% targets (only in code reached from the units' starts, which a
+% command clicked is not), F's next stage (a curried function's,
+% inner), and a lambda that F makes, run later or not.
+step(F, G) :- in_function(I, F), call_indirect(I, G), closure(G, _, _).
+step(F, G) :- in_function(I, F), target(I, G).
+step(F, G) :- inner(G, F).
+step(F, L) :- var_in(V, F), assign_address(V, L), closure(L, _, _).
+
+% 5. A driver's function that reaches its device's io, in its own unit,
+% takes the capability: the types protect the device only if each way
+% to it asks for one. A function of the unit that takes one stops the
+% search, since the types make its callers hold one too. Net's send, a
+% lambda its start gives the TCP stack, is reached through Net.poll
+% and Net.dial only, which take Cap.net.
+does_io(F) :- external_arg(_, F, 'io', 1, _).
+does_io(F) :- step(F, G), fun_unit(F, U), fun_unit(G, U), not holds(G, _),
+  does_io(G).
+toplevel_fun(F) :- global_var(F), closure(F, _, _).
+rule_broken(F, 'a device reached by a function that takes no capability') :-
+  toplevel_fun(F), fun_unit(F, U), locked_driver(U), does_io(F),
+  not holds(F, _).
+
+% 6. A function takes only the capabilities it uses: one that holds C
+% reaches a function of a device's unit that asks for C. (cat took Cap.t
+% where it only read the disk; Cap.read is what it needs.) Cap's own
+% read d, which makes Cap.read of a disk, is the exception.
+reaches(F, F) :- holds(F, _).
+reaches(F, H) :- reaches(F, G), step(G, H).
+needs(G, C) :- holds(G, C), fun_unit(G, U), cap_owner(U).
+uses(F, C) :- reaches(F, G), needs(G, C).
+unused_cap('disk', 'takes Cap.disk but never writes the disk: Cap.read is enough').
+unused_cap('read', 'takes Cap.read but never reads the disk').
+unused_cap('screen', 'takes Cap.screen but never uses it').
+unused_cap('input', 'takes Cap.input but never uses it').
+unused_cap('net', 'takes Cap.net but never uses it').
+unused_cap('clock', 'takes Cap.clock but never uses it').
+rule_broken(F, M) :-
+  holds(F, C), fun_unit(F, U), U \= 'Cap', not uses(F, C), unused_cap(C, M).

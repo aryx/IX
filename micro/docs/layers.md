@@ -80,7 +80,8 @@ yields or waits for a device, and nothing takes the machine from it. A command t
 `try`, as an Oberon command that traps is abandoned. Memory is
 protected by the types, and devices by capabilities: a module reaches
 the disk only if it was handed a `Cap.disk`, or a `Cap.read` to read it
-only. Only the kernel's modules use `Mem`, which gets around both.
+only (README.md, "Capabilities"). Only the kernel's modules use `Mem`,
+which gets around both.
 
 **What it costs u-IX:** a command that loops forever hangs the whole
 system, unless the machine gives a key to interrupt it. A module that

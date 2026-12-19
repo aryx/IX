@@ -313,7 +313,7 @@ job "u-IX's shell on its console: commands typed, help, pipes, phrases, errors, 
 job "u-IX's speed: the instructions of its boot and of a session (Help.md clicked, scrolled by the wheel and typed into, a phrase run, the calculator opened), within 2% of the recorded ones (micro/tests/speed/counts)" micro/tests/speed.sh
 job "u-IX's applications and documents on its screen: the calculator and the snake clicked, typed and ticked; a page's looks set, stored as Markdown's marks, read back; a calculator put in the page and used, stored as its phrase, made again when the page is read and typed into; a snake put in the page, ticked and steered; a page of the help opened from Help.md, its phrase clicked; a web page fetched from micro-machine -net, rendered as a document, its link clicked; the console and the last screen the recorded ones" micro/tests/screen.sh apps doc web
 job "u-IX's help pages (Help.md, micro/docs/pages/): every phrase of theirs runs on u-IX, every file they open is on run.sh's disk" micro/tests/pages.sh
-job "u-IX's own rules by mini-analyze -bugs (micro/kernel/analyze.dl): the machine's memory, the devices and Cap.boot reached by the kernel alone; a module breaking each reported" micro/tests/analyze.sh
+job "u-IX's own rules by mini-analyze -bugs (micro/kernel/analyze.dl): the machine's memory, the devices and Cap.boot reached by the kernel alone, a capability at each way to a device, none taken but used; a module breaking each reported" micro/tests/analyze.sh
 # micro-machine and micro-ml built by t-IX's tools (micro/Buildfile)
 # against this run's t-IX, in a build of their own (O, as t-IX's
 # above: the sessions' builds are beside micro/'s sources), then u-IX's

@@ -1,0 +1,2 @@
+bug? tests/analyze/driver/Disk.ml: rule: Disk.size, a device reached by a function that takes no capability
+1 bugs? (rule 1)

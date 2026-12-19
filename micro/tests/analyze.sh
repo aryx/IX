@@ -5,8 +5,9 @@
 # u-IX's own rules (micro/kernel/analyze.dl) by mini-analyze -bugs: the
 # system the boot loads (the kernel's modules, the graphics, the
 # interface, the applications, over micro/lib) breaks none; with
-# analyze/Evil.ml, which breaks each, the reports must be
-# analyze/evil.out.
+# analyze/Evil.ml, which breaks each but rule 5, the reports must be
+# analyze/evil.out; with analyze/driver/Disk.ml in place of the
+# kernel's, which breaks rule 5, analyze/driver.out.
 #   micro/tests/analyze.sh
 . "$(dirname "$0")/../host.sh"
 work
@@ -27,4 +28,12 @@ run $files tests/analyze/Evil.ml > $W/evil
 if ! diff tests/analyze/evil.out $W/evil > $W/diff; then
   echo "FAIL  Evil's reports"; cat $W/diff; exit 1
 fi
-echo "ok    u-IX's rules: none broken by the system, each by Evil"
+# Rule 5 is about the drivers: analyze/driver/Disk.ml, in kernel/'s
+# place, breaks it.
+run -own tests/analyze/driver \
+  $(echo "$files" | sed 's|^kernel/Disk.ml$|tests/analyze/driver/Disk.ml|') \
+  > $W/driver
+if ! diff tests/analyze/driver.out $W/driver > $W/diff; then
+  echo "FAIL  the driver's reports"; cat $W/diff; exit 1
+fi
+echo "ok    u-IX's rules: none broken by the system, each by Evil or the driver"

@@ -44,6 +44,72 @@ in `docs/notes/notes_lineage.md`.
 The name says size, as mini and tiny do (u for the Greek mu). It does
 not mean a microkernel: u-IX has no separate kernel at all.
 
+## Capabilities
+
+u-IX has one address space and no system calls, so nothing in the
+machine stops a module from touching a device. The language does it
+instead. Each device has a type in `kernel/Cap.ml`:
+
+| capability | lets you |
+|---|---|
+| `Cap.disk` | read and write the files |
+| `Cap.read` | read the files only |
+| `Cap.screen` | draw on the screen |
+| `Cap.input` | read the keys and the mouse |
+| `Cap.net` | send and receive packets |
+| `Cap.clock` | read u-IX's clock |
+
+Every function of a driver takes its device's capability: `Disk.write`
+takes a `Cap.disk`, `Disk.read` a `Cap.read`. So a function can reach
+a device only if a capability was handed to it, and its type says
+which: `ls /bin` in the shell shows `cat : Cap.read -> string ->
+string` and `rm : Cap.disk -> string -> unit`. A capability costs
+nothing at run time; its value is the int 0.
+
+Four things make this hold:
+
+- **Nobody can make a capability.** Each type has one constructor
+  whose name ends in `_` (`type disk = Disk_`), and micro-ml lets no
+  other module name such a value (`docs/language.md`, rule 8;
+  `tests/errors/abstract/`). Only `Cap.boot()` makes them.
+- **The boot hands them out.** Only Boot, System and Console may call
+  `Cap.boot()`. They give the capabilities on as `env`, a `Cap.t`
+  record with all of them. The toplevel gives a command the one its
+  type asks for (`Types.capability`): clicking `Edit.store` runs
+  `Edit.store env.disk`.
+- **A capability can be narrowed, not widened.** Who holds `Cap.disk`
+  gets a `Cap.read` with `Cap.read d`, as Plan 9 opens a file `OREAD`.
+  Nothing turns a `Cap.read` back into a `Cap.disk`.
+- **The ways around the types are checked.** `kernel/analyze.dl` has
+  rules that mini-analyze checks (`tests/analyze.sh`, in `make test`):
+  1. only `Mem` may declare the machine's memory primitives;
+  2. only the kernel may use `Mem`;
+  3. only a device's driver may use the IO instruction (`io_`);
+  4. only the boot may call `Cap.boot`;
+  5. a driver's function that reaches its device takes a capability,
+     so no way to a device is left open;
+  6. a function takes only the capabilities it uses: `cat` holding a
+     `Cap.disk` but only reading is reported, since `Cap.read` is
+     enough.
+
+  `tests/analyze/` has modules that break each rule, and the test
+  checks that each one is reported.
+
+t-IX and m-IX do this with OCaml's object types: a function asks for
+`< Cap.open_in; Cap.stdout; .. >`, any object with those methods, so
+one value carries several capabilities. Their `capabilities.dl`
+reports what a function holds but may not need
+(`tiny/tests/checks/caps.txt`). u-IX has six capabilities, so it needs
+no such types: a function that needs two capabilities takes two
+arguments.
+`Cap.t` is the exception. It holds all six, for the boot and for who
+hands them on (System, Console). A few clicked commands that use no
+device (`Calc.view`, `Viewers.close`) also take it, so that the
+toplevel runs them on a click. Rule 6 does not check `Cap.t`.
+
+The capabilities protect the devices, not the memory: `Mem` gets
+around them, which is why rules 1 and 2 keep it in the kernel.
+
 ## Why write it
 
 To see the whole system at once: one person can read all of it in a

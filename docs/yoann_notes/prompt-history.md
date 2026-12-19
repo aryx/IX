@@ -86537,3 +86537,50 @@ Claude read the register setup and Alloc's interface to see which registers it h
 Claude confirmed that only mini-ml's Emit calls its Alloc, so the allocator's result type could change safely.
 The answer never states the actual register count or why only five are available.
 Claude also tried frequency-weighted spans, which helped pixels and matrix but made interp 2.6% slower.
+
+------------------------------------------------------------------------
+
+## 2026-12-18 22:09
+
+**Yoann:**
+
+> why only 5 registers?
+
+**Claude (summary):**
+
+Claude explained that R0–R3 and R9–R15 have fixed jobs, leaving only R4–R8 for values.
+Claude ruled out freeing R12 or R11, since one needs linker changes and the other is needed there.
+Claude called R1–R3 the realistic option: Emit only needs scratch there when an operand comes from memory.
+Claude warned the change reworks Emit's operation sequences, mostly helping big functions like faster.
+Claude offered to build it next, expecting a few percent on loop-heavy code, but only after measuring.
+
+------------------------------------------------------------------------
+
+## 2026-12-18 22:22
+
+**Yoann:**
+
+> nah. ok what else, what was next?
+
+**Claude (summary):**
+
+Claude listed four open items, ranked with the broken check-plug path first, then the Netscape per-frame work.
+Claude described check-plug as failing at boot, with usbd getting "permission denied" on keyboard and mouse devices.
+Claude suspected Dec 8 commit 5b336e505 ("the open's check") as the regression, and noted it had left it alone earlier.
+Claude also flagged the flaky mini-acid `types/ix_print` test and the unpushed commits, then asked whether to start on check-plug.
+
+------------------------------------------------------------------------
+
+## 2026-12-18 22:35
+
+**Yoann:**
+
+> sounds like diminushing return; should I close here?
+
+**Claude (summary):**
+
+Claude judged the scrolling work had reached diminishing returns, with the press dropping from 67M to about 36M instructions.
+Claude listed three local commits not yet pushed: smoothed letters drawn by the host, mini-ml's register split, and the frequency-experiment plan note.
+Claude noted all three passed `make test` and `make self-quick-mix`, and that the public page only changes with a new kernel and card.
+Claude flagged `make check-plug` as still broken, with usbd's drivers refusing keyboard and mouse devices, likely from commit 5b336e505.
+Claude asked whether to push the three commits now and hold off on publishing the page.

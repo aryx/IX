@@ -25,13 +25,14 @@ let size : int = 12  (* a cell's, in pixels *)
 
 type t = {
   mutable body : (int * int) list;  (* the head first *)
-  mutable dir : int * int;
+  mutable dir : int * int;  (* the cells the head moves by, a tick *)
   mutable food : int * int;
-  mutable seed : int;
+  mutable seed : int;  (* random()'s last number *)
   mutable over : bool;
   mutable score : int;
 }
 
+(* [random s n] is a number from 0 to n - 1. *)
 let random (s : t) (n : int) : int =
   s.seed <- ((75 * s.seed) + 74) mod 65537;
   s.seed mod n
@@ -47,17 +48,8 @@ let start (s : t) : unit =
   s.score <- 0;
   place_food s
 
-let create () : t =
-  let s =
-    { body = []; dir = (1, 0); food = (0, 0); seed = 1; over = false;
-      score = 0 }
-  in
-  start s;
-  s
-
-let score (s : t) : int = s.score
-
-(* tick s: a cell moved; false when the game is over. *)
+(* [tick s] moves the snake by a cell, and says whether to draw again:
+ * false once the game is over. *)
 let tick (s : t) : bool =
   if s.over then false
   else begin
@@ -76,11 +68,12 @@ let tick (s : t) : bool =
     true
   end
 
-(* turn s k: the arrows, 128 to 131 (up, down, left, right, as
- * tiny-machine-window types them), and r. *)
+(* [turn s k] turns the snake by the arrow k, 128 to 131 (up, down,
+ * left and right, as tiny-machine-window types them), and r starts
+ * again. *)
 let turn (s : t) (k : char) : unit =
   let dx, dy = s.dir in
-  (* not back on itself *)
+  (* The snake cannot turn back on itself. *)
   let go (nx : int) (ny : int) : unit =
     if nx <> -dx || ny <> -dy then s.dir <- (nx, ny)
   in
@@ -119,13 +112,17 @@ let draw (s : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
   in
   Graphics.draw b r (Color Graphics.white) (Text (font, left, r.top + 6, says))
 
-(* The game in a page: Edit.insert "Snake.element ()"; click it, then
- * the keys steer. *)
+(* The game in a page is Edit.insert "Snake.element ()"; click it,
+ * then the keys steer. *)
 let element () : Texts.element =
-  let s = create () in
+  let s =
+    { body = []; dir = (1, 0); food = (0, 0); seed = 1; over = false;
+      score = 0 }
+  in
+  start s;
   { size = (16 + (cols * size), 36 + (rows * size));
     paint = draw s; press = (fun _ _ _ -> ()); on_key = turn s;
     on_tick = (fun () -> tick s) }
 
-(* view env: the game's viewer. *)
+(* [view env] opens the game's viewer. *)
 let view (_ : Cap.t) : unit = ignore (Viewers.open_app "Snake" (element ()) 0)

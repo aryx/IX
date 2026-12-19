@@ -17,8 +17,8 @@
  * helper is local to the function it helps.
  *
  * dropped:
- * Of t-IX's utils, only ls, cat, cp, rm, wc, grep, head, sort and uptime are
- * here, and with no option: not mv, tail, tee, xd, cmp, seq, echo, date,
+ * Of t-IX's utils, only ls, cat, cp, rm, wc, grep, head, sort, date and
+ * uptime are here, and with no option: not mv, tail, tee, xd, cmp, seq, echo,
  * test, du, find and the others, nor ls -l (a file has only its name and
  * its bytes), nor utils' fold over a tree of directories, which Files
  * does not have. grep's patterns are substrings, not regular
@@ -77,6 +77,9 @@ let get (n : Cap.net) (url : string) : string = Http.get n url
 let ping (n : Cap.net) (host : string) : string =
   if Net.ping n (Net.address n host) then host ^ " is alive"
   else host ^ ": no answer"
+
+(* The date and the time now, in UTC (Clock). *)
+let date (c : Cap.clock) : string = Clock.show (Clock.now c)
 
 (* The milliseconds on u-IX's clock (Thread.now). It is close to the
  * time since the boot only while u-IX waits more than it computes. *)

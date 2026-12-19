@@ -288,6 +288,7 @@ let main (caps : caps) (argv : string array) : Exit.t =
            m.height <- int_of_string h
        | _ -> ());
       console caps m (!save <> "");
+      m.time <- (fun () -> TSys.time caps);
       if !win then begin
         window caps m;
         if Machine.shown m <> "" then m.show (Machine.shown m)

@@ -57,7 +57,7 @@ instead. Each device has a type in `kernel/Cap.ml`:
 | `Cap.screen` | draw on the screen |
 | `Cap.input` | read the keys and the mouse |
 | `Cap.net` | send and receive packets |
-| `Cap.clock` | read u-IX's clock |
+| `Cap.clock` | read the date (`Clock`, device 6) and u-IX's own clock (`Thread.now`) |
 
 Every function of a driver takes its device's capability: `Disk.write`
 takes a `Cap.disk`, `Disk.read` a `Cap.read`. So a function can reach

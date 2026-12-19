@@ -292,6 +292,10 @@ let () =
        m.height <- int_of_string h
    | _ -> ());
   console m (!save <> "");
+  (* the clock: the host's, but still at 2000 for a test's -events,
+   * whose screens are compared *)
+  if !events = "" then
+    m.time <- (fun () -> int_of_float (Unix.time ()) - 946684800);
   if !disk <> "" then attach m !disk;
   Network.attach m !net !net_out !net_trace;
   let d =

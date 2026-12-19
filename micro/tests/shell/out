@@ -1,5 +1,6 @@
 % cat : Cap.read -> string -> string
 cp : Cap.disk -> string -> string -> unit
+date : Cap.clock -> string
 get : Cap.net -> string -> string
 grep : string -> string -> string list
 head : int -> string -> string list
@@ -14,7 +15,7 @@ back : Cap.net -> unit
 copy : Cap.net -> unit
 wp : Cap.net -> string -> unit
 www : Cap.net -> string -> unit
-(ls /bin: these; ls /mod/M: the values of the module M, one of Array Buffer Bytes Calc Cap Char Command Console Disk Dns Doc Edit Files Font Frames Graphics Hashtbl Html Http Input Ip List Mem Net Screen Shell Snake Stdlib String Syntax Tcp Texts Thread Udp Utils Vcs Viewers Web; cd, pwd)
+(ls /bin: these; ls /mod/M: the values of the module M, one of Array Buffer Bytes Calc Cap Char Clock Command Console Disk Dns Doc Edit Files Font Frames Graphics Hashtbl Html Http Input Ip List Mem Net Screen Shell Snake Stdlib String Syntax Tcp Texts Thread Udp Utils Vcs Viewers Web; cd, pwd)
 % bin/
 mod/
 init
@@ -31,6 +32,7 @@ Edit.view "micro/ui/System.ml"
 % - : bool = true
 % % % cat : Cap.read -> string -> string
 cp : Cap.disk -> string -> string -> unit
+date : Cap.clock -> string
 get : Cap.net -> string -> string
 grep : string -> string -> string list
 head : int -> string -> string list
@@ -45,7 +47,7 @@ back : Cap.net -> unit
 copy : Cap.net -> unit
 wp : Cap.net -> string -> unit
 www : Cap.net -> string -> unit
-% % 38
+% % 39
 % dir_sectors : int
 directory : Cap.read -> bytes
 entries : int

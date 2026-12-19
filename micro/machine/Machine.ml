@@ -50,6 +50,8 @@ type t = {
   mutable wait : int -> event;  (* the next event, in ms at most *)
   mutable send : string -> unit;  (* a packet to the network *)
   mutable receive : int -> string;  (* the next one, in ms at most, or "" *)
+  mutable time : unit -> int;  (* the seconds since 2000-01-01 UTC *)
+  mutable date : int * int;  (* the clock's last read: its days, seconds *)
   mutable event : event;  (* the last one *)
   mutable entry : int;  (* the kernel's entry: a word the kernel sets *)
   mutable names : int;  (* the loader's table of names, for a profile *)
@@ -171,6 +173,11 @@ let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
       if a < 0 || a + n > Bytes.length m.mem then fail m "bad address";
       Bytes.blit_string p 0 m.mem a n;
       n
+  | 6, 0 ->
+      let t = m.time () in
+      m.date <- (t / 86400, t mod 86400);
+      fst m.date
+  | 6, 1 -> snd m.date
   | _ -> fail m ("no device " ^ string_of_int dev ^ ", " ^ string_of_int op)
 
 (*****************************************************************************)
@@ -368,9 +375,9 @@ let create (megs : int) (image : string) (trace : bool) : t =
     ops = Array.of_list (List.map fst Opcode.all); disk = Bytes.make 0 '\000';
     put = (fun _ -> ()); get = (fun () -> -1); say = (fun _ -> ());
     written = (fun _ -> ()); show = (fun _ -> ()); wait = (fun _ -> End);
-    send = (fun _ -> ()); receive = (fun _ -> "");
-    event = End; entry = 0; names = 0; width = 1024; height = 768;
-    screen = 0 }
+    send = (fun _ -> ()); receive = (fun _ -> ""); time = (fun () -> 0);
+    date = (0, 0); event = End; entry = 0; names = 0; width = 1024;
+    height = 768; screen = 0 }
 
 (* The machine as a file, state m, and the machine of such a file, as it
  * was, resume s trace: the 4 registers and the screen's (its size, its

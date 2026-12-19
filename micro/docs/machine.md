@@ -222,3 +222,10 @@ answers u-IX's TCP and relays each connection to one of the host's
 (`-net-out`), or answers it from a directory of pages kept
 (`-net dir`). Without either, it answers ping and the name service
 alone.
+
+Device 6 is the clock: the host's date and time, in UTC. Operation 0
+reads the clock and gives the days since 2000-01-01, and 1 gives the
+seconds into that day, of the same read (`Clock`). A count of seconds
+would not fit in a word of 31 bits (an int of 30) past 2017. Under
+`-events` the clock stays at 2000-01-01 00:00:00, so that a test's
+screens do not change from one run to the next.

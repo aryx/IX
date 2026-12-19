@@ -301,8 +301,8 @@ instructions (`Mem.switch`), with nothing new in the machine. The
 collector scans each thread's stack from its sp, which only it knew
 how to find; and the table of the stacks had to live where both the
 image's collector and the loaded Thread could reach it, since the boot
-loads the kernel's modules again but not the collector. With no clock
-on the machine, the time is the sum of the threads' waits that ended
+loads the kernel's modules again but not the collector. With no timer
+on the machine (its clock, device 6, gives only the date), the time is the sum of the threads' waits that ended
 with nothing: they come one after the other, so it follows the time
 while u-IX waits, and is exact under recorded events. Plan 9's
 libthread, in small, is about 150 lines without its channels, against t-IX's

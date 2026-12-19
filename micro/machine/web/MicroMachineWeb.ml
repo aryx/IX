@@ -343,6 +343,11 @@ let run (m : Machine.t) (canvas : U.any) : unit =
   m.say <- (fun msg -> String.iter put msg);
   m.show <- (fun pixels -> s.pixels <- pixels);
   m.wait <- wait;
+  (* the clock: Date.now's ms since 1970, from 2000 *)
+  m.time <-
+    (fun () ->
+      let ms = Js.float_of_number (call (get U.global "Date") "now" [||]) in
+      int_of_float (ms /. 1000.) - 946684800);
   listen_input canvas m;
   ignore (call canvas "focus" [||]);
   status "Running. Click the screen to type in it.";

@@ -87045,3 +87045,50 @@ Claude added a `dropped:` section to the header comment of `tiny/TinyML/Pp.mli`,
 The list covers attributes like `[@@deriving show]`, mini-ml's `[%bits]` and type classes, and writing OCaml text.
 Claude left the change uncommitted and asked Yoann whether to commit it.
 Yoann confirmed, so the `dropped:` change is what he chose to act on.
+
+------------------------------------------------------------------------
+
+## 2026-12-19 18:28
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude committed the `dropped:` section in `tiny/TinyML/Pp.mli` along with Yoann's `prompt-history.md`, which had 63 new lines.
+Claude ran the t-IX tests before committing, and they passed: 44 jobs, 0 failures.
+Claude confirmed nothing of its own remains uncommitted, so the session could be closed.
+Claude noted that the stale build in the main checkout still causes the `make self-quick-tix` failure.
+Claude suggested running `make -C tiny clean` to fix that failure.
+
+------------------------------------------------------------------------
+
+## 2026-12-19 17:10
+
+**Yoann:**
+
+> ok let's commit and move forward
+
+**Claude (summary):**
+
+Claude committed the previous work as 563b6c1a, following Yoann's instruction to commit and move forward.
+Claude named Web.ml as the next file to tackle, the last one in apps/.
+Claude framed Web.ml as the final apps/ file, so that directory would be complete afterward.
+Claude's answer gave no details yet on Web.ml's scope or design, only its position.
+
+------------------------------------------------------------------------
+
+## 2026-12-19 19:01
+
+**Yoann:**
+
+> what's next?
+
+**Claude (summary):**
+
+Claude recommended committing Web.ml and the section 11 tidying-notes update, then starting the ui/ directory.
+Claude proposed ui/ go smallest-first: Console, Edit, Syntax, Texts, Doc, Viewers, Frames, then System.
+Its reasoning was that ui/ modules have no t-IX twin, so their headers must explain themselves, unlike the apps.
+Claude suggested net/ as a single chain (Ip, Udp, Tcp, Dns, Http, Html), with compiler/ and machine/ last.
+Compile.ml at 1,351 lines exceeds the 700-line split target, so splitting it would be its own code-moving commit.

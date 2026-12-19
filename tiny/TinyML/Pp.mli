@@ -32,7 +32,18 @@
  *   f called once, in the guard.
  *
  * An extension anywhere else (a let's pattern, a function's parameter)
- * is left in the tree, and the type checker refuses it. *)
+ * is left in the tree, and the type checker refuses it.
+ *
+ * dropped:
+ * - Attributes: the lexer skips them, so [@@deriving show] derives
+ *   nothing. A file that wants a printer for -debug defines its own
+ *   show_x before the type (TinyShell's show_cmd prints "NO DERIVING"),
+ *   and under mini-ml the derived one replaces it.
+ * - mini-ml's [%bits] and its type classes ([@@class], [%using: t]):
+ *   tiny/ uses none of them.
+ * - Writing the result as OCaml text, as mini-ml -pp does: the rewrite
+ *   happens on the tokens and trees inside tiny-ml. That is why dune
+ *   builds tiny/ by OCaml through mini-ml -pp. *)
 
 (* the tokens, each type t = [%mli] given t's right side in the .mli,
  * whose tokens the function gives (read only if one is asked for) *)

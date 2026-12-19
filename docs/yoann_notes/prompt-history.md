@@ -86982,3 +86982,66 @@ Claude's other work (the tiny/ dune changes, the standalone check, and the test 
 **Claude (summary):**
 
 Claude tidied Vcs.ml and reported that its checks pass.
+
+------------------------------------------------------------------------
+
+## 2026-12-19 17:09
+
+**Yoann:**
+
+> and commit
+
+**Claude (summary):**
+
+Claude confirmed `make test` passed with 226 jobs and 0 failures before committing.
+Claude committed only the syntax extensions row in `docs/mini_vs_tiny_vs_micro.md` as 16738e61.
+The row lists extensions per language: micro-ml none, tiny-ml `[%mli]`/`[%s …]`/`[%view f p]`, mini-ml adds `[%bits]`, derived printers, and type classes.
+Claude noted `docs/yoann_notes/prompt-history.md` was swept into another session's commit and is not part of this one.
+The ix_core removal from tiny/ and the standalone check remain uncommitted, pending the review Claude asked for.
+
+------------------------------------------------------------------------
+
+## 2026-12-19 17:13
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude committed a14249ce, building tiny/ with dune without m-IX's lib_core (ix_core, ix_common, ix_crypto).
+Claude committed 0c3ef235, making make test build tiny/ and micro/ standalone via new tests/standalone.sh and lite.sh.
+Claude checked that no one else had edited those files, and make test passed all 226 jobs.
+Claude traced the self-quick-tix failure to stale build state, not the change, and did not run mini-mk's link.
+
+------------------------------------------------------------------------
+
+## 2026-12-19 17:57
+
+**Yoann:**
+
+> ok, can we close this session? Are we done?
+
+**Claude (summary):**
+
+Claude confirmed the session was done, with three commits covering the syntax extensions row, tiny/ without ix_core, and the standalone check.
+Claude flagged `micro/apps/Web.ml` and `docs/yoann_notes/prompt-history.md` as uncommitted changes that weren't its own, so it left them alone.
+Claude suggested an optional `dropped:` line in `tiny/TinyML/Pp.mli` noting that attributes like `[@@deriving show]` are ignored.
+Claude also listed the remaining links from tiny/ to the rest of ix, including `lib_core/parallel`, `mini-ml -pp`, and the Regex test.
+Claude noted that the stale build in the main checkout breaks `make self-quick-tix`, and that mini-mk's final link was never run.
+
+------------------------------------------------------------------------
+
+## 2026-12-19 18:04
+
+**Yoann:**
+
+> let's add the dropped line.
+
+**Claude (summary):**
+
+Claude checked the claim that TinyShell's placeholder sits before its type, then ran t-IX's tests (44 jobs, 0 failures).
+Claude added a `dropped:` section to the header comment of `tiny/TinyML/Pp.mli`, listing what tiny-ml leaves out.
+The list covers attributes like `[@@deriving show]`, mini-ml's `[%bits]` and type classes, and writing OCaml text.
+Claude left the change uncommitted and asked Yoann whether to commit it.
+Yoann confirmed, so the `dropped:` change is what he chose to act on.

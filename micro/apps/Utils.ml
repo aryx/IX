@@ -14,34 +14,36 @@
  * list to give List.length), not text that each program parses again.
  *
  * The shell takes every value of this module for a command (Shell), so a
- * helper is local to the function it helps.
+ * helper is local to the function it helps, unless it is worth a
+ * command itself, as lines() is.
  *
  * dropped:
- * Of t-IX's utils, only ls, cat, cp, rm, wc, grep, head, sort, date and
- * uptime are here, and with no option: not mv, tail, tee, xd, cmp, seq, echo,
- * test, du, find and the others, nor ls -l (a file has only its name and
- * its bytes), nor utils' fold over a tree of directories, which Files
- * does not have. grep's patterns are substrings, not regular
- * expressions.
+ * Of t-IX's utils, only ls, cat, cp, rm, wc, grep, sort and date are
+ * here, and with no option: not mv, tail, tee, xd, cmp, seq, echo, test,
+ * du, walk and the others, nor ls -l (a file has only its name and its
+ * bytes), nor utils' fold over a tree of directories, which Files does
+ * not have. grep's patterns are substrings, not regular expressions.
+ * head and uptime are u-IX's own; get and ping are t-IX's programs of
+ * those names in C (user/get.c, user/ping.c), here a function each.
  *)
 
 (* The files, in the order of the directory. *)
 let ls (r : Cap.read) : string list = Files.list r
 let cat (r : Cap.read) (file : string) : string = Files.read r file
 
-(* cp d from to *)
+(* [cp d from to_] copies the file from to the file to_. *)
 let cp (d : Cap.disk) (from : string) (to_ : string) : unit =
   Files.write d to_ (Files.read (Cap.read d) from)
 
 let rm (d : Cap.disk) (file : string) : unit = Files.remove d file
 
-(* The text's lines; a last newline ends a line, not starts one. *)
+(* [lines s] is the lines of s; a final newline starts no empty line. *)
 let lines (s : string) : string list =
   match List.rev (String.split_on_char '\n' s) with
   | "" :: rest -> List.rev rest
   | l -> List.rev l
 
-(* Lines, words, bytes. *)
+(* [wc s] counts the lines, the words and the bytes of s. *)
 let wc (s : string) : int * int * int =
   let words = ref 0 in
   let inside = ref false in
@@ -53,7 +55,7 @@ let wc (s : string) : int * int * int =
     s;
   (List.length (lines s), !words, String.length s)
 
-(* grep pattern text: the lines where pattern is. *)
+(* [grep pattern text] is the lines of text where pattern is. *)
 let grep (pattern : string) (text : string) : string list =
   let n = String.length pattern in
   let rec found (l : string) (i : int) : bool =
@@ -62,18 +64,18 @@ let grep (pattern : string) (text : string) : string list =
   in
   List.filter (fun (l : string) -> found l 0) (lines text)
 
-(* head n text: its first n lines. *)
+(* [head n text] is the first n lines of text. *)
 let head (n : int) (text : string) : string list =
   List.filteri (fun (i : int) (_ : string) -> i < n) (lines text)
 
-(* The lines, sorted. *)
+(* [sort text] is the lines of text, sorted. *)
 let sort (text : string) : string list = List.sort compare (lines text)
 
 (* The page at a URL, as t-IX's get: "example.com/a.txt",
  * "http://10.0.0.1/" or "https://...". *)
 let get (n : Cap.net) (url : string) : string = Http.get n url
 
-(* Whether the host (a name or an address) answers an echo. *)
+(* [ping n host] says whether host, by name or address, answers an echo. *)
 let ping (n : Cap.net) (host : string) : string =
   if Net.ping n (Net.address n host) then host ^ " is alive"
   else host ^ ": no answer"

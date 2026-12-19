@@ -8,21 +8,22 @@ let bytes (l : int list) : string =
   String.concat "" (List.map (fun b -> String.make 1 (Char.chr b)) l)
 
 let check (name : string) (desc : int list) (report : int list)
-    (want : int * int * int) : bool =
+    (want : (int * int * int) list) : bool =
   match Hid.layout (bytes desc) with
   | None ->
       Printf.printf "FAIL %s: no layout\n" name;
       false
   | Some l -> (
       match Hid.moved (Hid.Report l) (bytes report) with
-      | Some got when got = want ->
+      | got when got = want ->
           Printf.printf "ok %s\n" name;
           true
-      | Some (x, y, b) ->
-          Printf.printf "FAIL %s: %d %d %d\n" name x y b;
-          false
-      | None ->
+      | [] ->
           Printf.printf "FAIL %s: not read\n" name;
+          false
+      | got ->
+          Printf.printf "FAIL %s:%s\n" name
+            (String.concat "," (List.map (fun (x, y, b) -> Printf.sprintf " %d %d %d" x y b) got));
           false)
 
 let () =
@@ -164,18 +165,21 @@ let () =
       (* the right button, 3 right, 2 up, the wheel a notch away *)
       check "qemu: right button, moved, wheel away" qemu
         [ 0x02; 0x03; 0xfe; 0x01 ]
-        (3, -2, 4 lor 8);
-      check "qemu: wheel towards you" qemu [ 0x00; 0x00; 0x00; 0xff ] (0, 0, 16);
+        [ (3, -2, 4 lor 8); (0, 0, 4) ];
+      check "qemu: wheel towards you" qemu [ 0x00; 0x00; 0x00; 0xff ] [ (0, 0, 16); (0, 0, 0) ];
+      (* a swipe on a trackpad: QEMU's 6 notches, 4 given *)
+      check "qemu: a swipe, 4 notches of 6" qemu [ 0x00; 0x00; 0x00; 0x06 ]
+        [ (0, 0, 8); (0, 0, 0); (0, 0, 8); (0, 0, 0); (0, 0, 8); (0, 0, 0); (0, 0, 8); (0, 0, 0) ];
       (* the left button, X -3 (0xffd), Y 5: fd, 5f, 00; the wheel -1 *)
       check "logitech: left button, 12-bit moves, wheel towards you" logitech
         [ 0x02; 0x01; 0x00; 0xfd; 0x5f; 0x00; 0xff; 0x00 ]
-        (-3, 5, 1 lor 16);
+        [ (-3, 5, 1 lor 16); (0, 0, 1) ];
       check "logitech: middle button" logitech
         [ 0x02; 0x04; 0x00; 0x00; 0x00; 0x00; 0x00; 0x00 ]
-        (0, 0, 2);
+        [ (0, 0, 2) ];
       (* another report's number: not the mouse's *)
       (match Hid.layout (bytes logitech) with
-      | Some l when Hid.moved (Hid.Report l) (bytes [ 0x03; 0x01 ]) = None ->
+      | Some l when Hid.moved (Hid.Report l) (bytes [ 0x03; 0x01 ]) = [] ->
           print_endline "ok logitech: another report's number";
           true
       | _ ->
@@ -184,7 +188,7 @@ let () =
       (* the boot protocol: a 4th byte's wheel by its sign *)
       (if
          Hid.moved Hid.Boot (bytes [ 0x01; 0x00; 0x00; 0x02 ])
-         = Some (0, 0, 1 lor 8)
+         = [ (0, 0, 1 lor 8); (0, 0, 1); (0, 0, 1 lor 8); (0, 0, 1) ]
        then (
          print_endline "ok boot: a wheel of 2 notches";
          true)

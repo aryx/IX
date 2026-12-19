@@ -90,7 +90,9 @@ val typed : keyboard -> string -> keyboard * string list
  * the buttons, how far right, how far down, and maybe the wheel;
  * otherwise by its layout). It returns how far the mouse moved, and
  * its buttons as Plan 9 numbers them (1 left, 2 middle, 4 right; 8 for
- * the wheel turned away, 16 for towards you). It returns None for a
- * report that is not the mouse's (too short, or with another report's
- * number). *)
-val moved : mouse -> string -> (int * int * int) option
+ * the wheel turned away, 16 for towards you), as the states to give
+ * the mouse one after the other: a report of several notches of the
+ * wheel (QEMU's, of a swipe on a trackpad) is a press and a release
+ * for each, 4 at most. It returns [] for a report that is not the
+ * mouse's (too short, or with another report's number). *)
+val moved : mouse -> string -> (int * int * int) list

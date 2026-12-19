@@ -236,6 +236,10 @@ let typed st report =
  * 0) 8, towards you 16 *)
 let wheel v = if v > 0 then 8 else if v < 0 then 16 else 0
 
+(* the most notches one report gives: a swipe on a trackpad comes as
+ * many reports, and Devmouse's queue holds 16 changes of the buttons *)
+let most_notches = 4
+
 (* a field's value: its bits, the lowest first, from after the byte
  * [skip] *)
 let get report skip f =
@@ -257,7 +261,9 @@ let get report skip f =
     v - (1 lsl f.bits)
   else v
 
-let moved mouse report =
+(* a report as how far the mouse moved, its buttons, and the wheel's
+ * notches *)
+let read mouse report =
   match mouse with
   | Boot ->
       if String.length report < 3 then None
@@ -270,12 +276,10 @@ let moved mouse report =
           b land 1
           lor ((b land 2) lsl 1)
           lor ((b land 4) lsr 1)
-          lor
-          if String.length report > 3 then wheel (signed (Char.code report.[3]))
-          else 0
         in
+        let notches = if String.length report > 3 then signed (Char.code report.[3]) else 0 in
         Some
-          (signed (Char.code report.[1]), signed (Char.code report.[2]), buttons)
+          (signed (Char.code report.[1]), signed (Char.code report.[2]), buttons, notches)
       end
   | Report l ->
       let skip = if l.id > 0 then 1 else 0 in
@@ -290,12 +294,19 @@ let moved mouse report =
               if get report skip f <> 0 then acc lor plan9 u else acc)
             0 l.buttons
         in
-        let buttons =
-          buttons
-          lor
-          match l.wheel with
-          | Some f -> wheel (get report skip f)
-          | None -> 0
-        in
-        Some (get report skip l.x, get report skip l.y, buttons)
+        let notches = match l.wheel with Some f -> get report skip f | None -> 0 in
+        Some (get report skip l.x, get report skip l.y, buttons, notches)
       end
+
+(* QEMU adds up the wheel's turns until the guest asks: a swipe of
+ * the trackpad is a report of several notches. Each notch is a press
+ * of the wheel's button and its release, as a program counts the
+ * presses; the move goes with the first *)
+let moved mouse report =
+  match read mouse report with
+  | None -> []
+  | Some (x, y, buttons, 0) -> [ (x, y, buttons) ]
+  | Some (x, y, buttons, notches) ->
+      let w = wheel notches in
+      let rec more n = if n = 0 then [] else (0, 0, buttons lor w) :: (0, 0, buttons) :: more (n - 1) in
+      (x, y, buttons lor w) :: (0, 0, buttons) :: more (min most_notches (abs notches) - 1)

@@ -49,7 +49,7 @@ let reports fd maxpkt (kind : Hid.kind) out =
       match kind with
       | Hid.Keyboard -> let keyboard, codes = Hid.typed keyboard report in List.iter write codes; loop keyboard
       | Hid.Mouse mouse ->
-          (match Hid.moved mouse report with Some (x, y, buttons) -> write (Printf.sprintf "m%11d %11d %11d" x y buttons) | None -> ());
+          List.iter (fun (x, y, buttons) -> write (Printf.sprintf "m%11d %11d %11d" x y buttons)) (Hid.moved mouse report);
           loop keyboard
     end in
   loop Hid.keyboard

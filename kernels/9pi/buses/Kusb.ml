@@ -86,7 +86,7 @@ let clock (caps : < Kcap.usb; .. >) =
                  d.keys <- keys;
                  List.iter (fun s -> for i = 0 to String.length s - 1 do Kbd.kbdputsc (Char.code s.[i]) done) codes
              | Hid.Mouse mouse ->
-                 (match Hid.moved mouse report with Some (x, y, buttons) -> Devmouse.track x y buttons | None -> ()));
+                 List.iter (fun (x, y, buttons) -> Devmouse.track x y buttons) (Hid.moved mouse report));
             if left > 1 then ask (left - 1) in
       ask most
     end) !devices

@@ -44,15 +44,15 @@ window: a line a second on standard error).
  * (its repeat starts after 160ms: "ls" gave "lsss"). QEMU keeps its
  * clock the host's too. Behind (a busy kernel), the board catches up
  * 30 ms at most ([late]): the time lost beyond is lost, as a slower
- * machine's. Without a
- * window (the tests, session.py's timed keys), it runs as fast as it
+ * machine's. The same with a network (-device usb-net). Without
+ * either (the tests, session.py's timed keys), it runs as fast as it
  * can, its time the instructions' only.
  *
  * [locked]: what touches the board or [out] between two runs is done
  * inside it, the board's cores going on meanwhile when each is on a
  * domain (Board.locked; else it is the call). Not inside: the wait
  * that paces, the window's picture. *)
-let loop caps ~out ~graphics ~qmp ~run ~now ~input ~frame ~key ~pointer ~qmp_poll ~status ~meters ~where ~(locked : (unit -> unit) -> unit) =
+let loop caps ~out ~graphics ~network ~qmp ~run ~now ~input ~frame ~key ~pointer ~qmp_poll ~status ~meters ~where ~(locked : (unit -> unit) -> unit) =
   let tty = Unix.isatty Unix.stdin in
   let saved = if tty then Some (Unix.tcgetattr Unix.stdin) else None in
   Option.iter (fun (a : Unix.terminal_io) ->
@@ -92,7 +92,10 @@ let loop caps ~out ~graphics ~qmp ~run ~now ~input ~frame ~key ~pointer ~qmp_pol
   let quit () = restore (); exit 0 in
   let last_frame = ref 0. and at_bol = ref true in
   let n = ref 0 in
-  let paced = display != Display.none in
+  (* (and with a network: a guest's wait for an answer, a name's from
+   * the name server, is a timeout of its own clock, which an idle
+   * kernel's jumps would end before the host's answer came) *)
+  let paced = display != Display.none || network in
   (* the host's time when the board's was 0 *)
   let base = ref (CapUnix.gettimeofday caps ()) in
   let late = 0.03 in
@@ -323,7 +326,7 @@ let main (caps : < Cap.argv; Cap.open_in; Cap.open_out; Cap.stdin; Cap.stdout; C
          * screendump; the USB keyboard and mouse on its DWC2 *)
         let machine = { Qmp.screen = (fun () -> Pi4.screen board); send_keys = Pi4.send_keys board;
                         key = Pi4.key board; pointer = Pi4.pointer board } in
-        loop caps ~out ~graphics:!graphics ~qmp:!qmp ~run:(fun () -> Pi4.run board ~batch:4096) ~now:(fun () -> Pi4.now board) ~input:(Pi4.input board)
+        loop caps ~out ~graphics:!graphics ~network:(List.mem "usb-net" !usb) ~qmp:!qmp ~run:(fun () -> Pi4.run board ~batch:4096) ~now:(fun () -> Pi4.now board) ~input:(Pi4.input board)
           ~frame:(fun () -> Pi4.frame board) ~key:(Pi4.key board) ~pointer:(Pi4.pointer board)
           ~qmp_poll:(fun q ~quit -> Qmp.poll q machine ~quit) ~status ~meters:!meters ~where:(fun () -> Pi4.where board) ~locked:(fun f -> f ())
       end
@@ -348,7 +351,7 @@ let main (caps : < Cap.argv; Cap.open_in; Cap.open_out; Cap.stdin; Cap.stdout; C
          | None, None -> ());
         if pi2 then List.iter (fun (n, addr) -> Board.start_core board n ~addr) !others;
         List.iter (fun (addr, v) -> Board.poke board ~addr v) !pokes;
-        loop caps ~out ~graphics:!graphics ~qmp:!qmp ~run:(fun () -> Board.run board ~batch:4096) ~now:(fun () -> Board.now board) ~input:(Board.input board)
+        loop caps ~out ~graphics:!graphics ~network:(List.mem "usb-net" !usb) ~qmp:!qmp ~run:(fun () -> Board.run board ~batch:4096) ~now:(fun () -> Board.now board) ~input:(Board.input board)
           ~frame:(fun () -> Board.frame board) ~key:(Board.key board) ~pointer:(Board.pointer board) ~qmp_poll:(fun q ~quit ->
             Qmp.poll q { Qmp.screen = (fun () -> Board.screen board); send_keys = Board.send_keys board;
                          key = Board.key board; pointer = Board.pointer board } ~quit)

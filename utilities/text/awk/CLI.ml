@@ -4,7 +4,7 @@
 (* See CLI.mli *)
 open Ast
 
-type caps = < Run.caps; Cap.argv >
+type caps = < Run.caps; Cap.argv; Cap.env >
 
 let usage = " [-F fieldsep] [-d] [-mf n] [-mr n] [-safe] [-v var=value] [-f programfile | 'program'] [file ...]\n"
 

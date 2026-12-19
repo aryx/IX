@@ -6,7 +6,7 @@ open Ast
 
 type caps =
   < Cap.open_in; Cap.open_out; Cap.stdin; Cap.stdout; Cap.stderr;
-    Cap.exec; Cap.wait; Cap.env; Cap.clock; Cap.pipe >
+    Cap.exec; Cap.wait; Cap.clock; Cap.pipe >
 
 type mode = Read | Write | Append | Command_in | Command_out
 

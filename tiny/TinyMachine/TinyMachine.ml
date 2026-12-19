@@ -275,7 +275,7 @@ type options = {
  * them. The ones that ended are waited for when the next one starts. *)
 let helpers = ref []
 
-let helper (caps : < Cap.exec; Cap.wait; Cap.pipe; Cap.signal; .. >)
+let helper (caps : < Cap.exec; Cap.wait; Cap.pipe; Cap.signal; Cap.stderr; .. >)
     args =
   helpers := List.filter (fun pid ->
       match CapUnix.waitpid caps [ Unix.WNOHANG ] pid with
@@ -288,11 +288,15 @@ let helper (caps : < Cap.exec; Cap.wait; Cap.pipe; Cap.signal; .. >)
     if Filename.check_suffix Sys.executable_name ".exe" then
       "TinyMachineSocket.exe"
     else "tiny-machine-socket" in
-  helpers :=
-    Procs.spawn caps
-      (Filename.concat (Filename.dirname Sys.executable_name) name) args
-      ~stdin:in_r ~stdout:out_w
-    :: !helpers;
+  (* A helper that cannot run is one that ended at once: its pipe's end
+   * read first, the connection or the name fails as when it is not
+   * there. *)
+  let path = Filename.concat (Filename.dirname Sys.executable_name) name in
+  (match Procs.spawn caps path args ~stdin:in_r ~stdout:out_w with
+   | pid -> helpers := pid :: !helpers
+   | exception Unix.Unix_error (e, _, _) ->
+       Console.eprint caps
+         ("tiny-machine: " ^ path ^ ": " ^ Unix.error_message e ^ "\n"));
   Unix.close in_r; Unix.close out_w;
   CapSys.set_signal caps Sys.sigpipe Sys.Signal_ignore;
   to_, from
@@ -342,16 +346,18 @@ let fetch (caps : < Cap.exec; Cap.wait; Cap.pipe; .. >) args =
     if Filename.check_suffix Sys.executable_name ".exe" then
       "TinyMachineFetch.exe"
     else "tiny-machine-fetch" in
-  let pid =
-    Procs.spawn caps
-      (Filename.concat (Filename.dirname Sys.executable_name) name) args
-      ~stdin:in_r ~stdout:out_w in
-  Unix.close in_r; Unix.close in_w; Unix.close out_w;
-  let out = Procs.read_all from in
-  Unix.close from;
-  match CapUnix.waitpid caps [] pid with
-  | _, Unix.WEXITED 0 -> Ok out
-  | _ -> Error out
+  let path = Filename.concat (Filename.dirname Sys.executable_name) name in
+  match Procs.spawn caps path args ~stdin:in_r ~stdout:out_w with
+  | exception Unix.Unix_error (e, _, _) ->
+      List.iter Unix.close [ in_r; in_w; from; out_w ];
+      Error (path ^ ": " ^ Unix.error_message e ^ "\n")
+  | pid ->
+      Unix.close in_r; Unix.close in_w; Unix.close out_w;
+      let out = Procs.read_all from in
+      Unix.close from;
+      (match CapUnix.waitpid caps [] pid with
+       | _, Unix.WEXITED 0 -> Ok out
+       | _ -> Error out)
 
 (* -net-out: a connection is tried for five seconds by the helper, while
  * the machine waits. *)

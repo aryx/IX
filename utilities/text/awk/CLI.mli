@@ -80,6 +80,6 @@
  * is reported of an error comes out at the program's end. And at END,
  * $0 is empty. *)
 
-type caps = < Run.caps; Cap.argv >
+type caps = < Run.caps; Cap.argv; Cap.env >
 
 val main : < caps; .. > -> string array -> Exit.t

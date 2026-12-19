@@ -227,10 +227,12 @@ MKBOOTDIR = ../../_build/default/kernels/tools/Mkbootdir.exe
 $(FS): $(MKBOOTDIR) $(foreach x,$(BOOTDIR),$(lastword $(subst =, ,$(x)))) | $(B)
 	$(MKBOOTDIR) $@ $(KERNDATE) $(BOOTDIR)
 
+# (with the network, $(NET): boot.rc gives it its address, and curl,
+# lynx and netscape reach the Internet)
 run: card
-	$(MINIQEMU) $(BOOT_IX) $(CARD_SD)
+	$(MINIQEMU) $(BOOT_IX) $(CARD_SD) $(NET)
 qemu: card
-	$(QEMU) $(QEMU_BOOT_IX) $(CARD_SD)
+	$(QEMU) $(QEMU_BOOT_IX) $(CARD_SD) $(NET)
 
 # principia's programs and card, for the checks that compare with
 # principia's 9pi: each target that needs them says so at once when
@@ -997,14 +999,15 @@ self-run:
 # /src and its tools, so that cd /src; mk self-quick is the build make
 # self-quick runs. In the terminal (Ctrl-A x quits), or with the
 # screen in a window and a USB keyboard and mouse, for rio. The card is
-# a snapshot: what is written is gone at the end. SMP=1 for the four
-# cores.
+# a snapshot: what is written is gone at the end. The network is
+# QEMU's user network ($(NET)): curl http://example.com/, lynx,
+# netscape. SMP=1 for the four cores.
 run-self run-self-window: card-self
 	$(MAKE) --no-print-directory BOARD=pi2 WINDOW=$(if $(filter %-window,$@),1) run-self-card
 .PHONY: run-self run-self-window run-self-card
 run-self-card:
 	$(QEMU) $(if $(WINDOW),$(subst -nographic,,$(QEMU_BOOT_IX)) -serial mon:stdio $(USB),$(QEMU_BOOT_IX)) \
-	  -drive file=$(BUILD)/card-self.img,if=sd,format=raw,snapshot=on
+	  -drive file=$(BUILD)/card-self.img,if=sd,format=raw,snapshot=on $(NET)
 # What make card says last (but not when card is another target's
 # prerequisite): where the image is and how to put it on a card. The
 # reader must find the device, because a wrong one means a disk erased.

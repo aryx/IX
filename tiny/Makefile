@@ -40,10 +40,12 @@
 #   make images  makes _make/'s boot.img, and the two disks, disk.img
 #                (the system) and src.img (the sources)
 #   make run     runs tiny-kernel on tiny-machine on the images, with sh
-#                on the console
+#                on the console, and the network: tests/www's pages, the
+#                Internet (get / example.com 80), and the host's port
+#                8080 to the machine's 80 (httpd)
 #   make run-window  does the same in a window of the host's, with the
 #                screen, the mouse and the speaker (tiny-windows, paint,
-#                tetris... from sh)
+#                tetris, www OCaml... from sh)
 #   make self-quick  has t-IX build a few of its own targets on
 #                tiny-kernel, and compares them with the host's (25 s)
 #   make self    has t-IX build itself on tiny-kernel, from /src, and

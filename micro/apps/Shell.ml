@@ -20,9 +20,10 @@
  * ui/), though Files has none: ls lists the current directory, cd and
  * pwd change and print it, and a disk command's words (its type starts
  * with Cap.read or Cap.disk: cat, cp, rm) are files from it; a
- * filter's (grep, head) are not. Two directories are made of the toplevel's values, as Plan
- * 9's /proc is of its processes: /bin, Utils' and Web's, the
- * commands, and /mod/M, the module M's, each with its type.
+ * filter's (grep, head) are not. Two directories are made of the
+ * toplevel's values, as Plan 9's /proc is of its processes: /bin,
+ * Utils' and Web's, the commands, and /mod/M, the module M's, each
+ * with its type.
  * micro/docs/plans/plan_micro_ix.md, "The shell", says why.
  *
  * dropped:
@@ -50,7 +51,7 @@ let rec digits (w : string) (i : int) : bool =
 
 let quote (s : string) : string = "\"" ^ s ^ "\""
 
-(* w against the current directory, its . and .. done. *)
+(* [path w] is w from the current directory, its . and .. resolved. *)
 let path (w : string) : string =
   let full = if w <> "" && String.get w 0 = '/' then w else !dir_ ^ "/" ^ w in
   let step (up : string list) (x : string) : string list =
@@ -64,12 +65,14 @@ let path (w : string) : string =
 let commands () : (string * string) list =
   Command.names "Utils." @ Command.names "Web."
 
+(* [unique l] is the sorted list l without its repeats. *)
 let rec unique (l : string list) : string list =
   match l with
-  | a :: rest -> (
-      match rest with b :: _ when a = b -> unique rest | _ -> a :: unique rest)
+  | a :: b :: rest when a = b -> unique (b :: rest)
+  | a :: rest -> a :: unique rest
   | [] -> []
 
+(* The modules loaded, but the toplevel's own: one per phrase run. *)
 let modules () : string list =
   let name ((q, _) : string * string) : string =
     String.sub q 0 (String.index q '.')
@@ -81,9 +84,8 @@ let modules () : string list =
 let typed (l : (string * string) list) : string list =
   List.map (fun ((n, t) : string * string) -> n ^ " : " ^ t) l
 
-(* The entries of the directory p, a subdirectory's with a '/' after;
- * None if there is none. /bin and /mod are made of the toplevel's
- * values: /bin Utils' and Web's, /mod/M the module M's. *)
+(* [entries r p] is the entries of the directory p, a subdirectory's
+ * name ending in '/', or None if there is no such directory. *)
 let entries (r : Cap.read) (p : string) : string list option =
   if p = "bin" then Some (typed (commands ()))
   else if p = "mod" then
@@ -115,10 +117,9 @@ let entries (r : Cap.read) (p : string) : string list option =
 let target (args : string list) : string =
   match args with w :: _ -> path w | [] -> !dir_
 
-(* A stage of a pipe, then the stage before as its last argument: ls's
- * entries as a list, a command and its words (a disk command's words
- * are files, from the current directory), or else a function as
- * typed. *)
+(* [stage r before s] is the phrase of the stage s of a pipe, the phrase
+ * before given as its last argument. ls gives its entries as a list, a
+ * command its words, and anything else is a function as typed. *)
 let stage (r : Cap.read) (before : string) (s : string) : string =
   let f =
     match words s with
@@ -153,8 +154,8 @@ let help (args : string list) : string =
       ^ "\n(ls /bin: these; ls /mod/M: the values of the module M, one of "
       ^ String.concat " " (modules ()) ^ "; cd, pwd)"
 
-(* run r line: its answer; help lists the commands, help M the values
- * of the module M. *)
+(* [run r line] is the answer to line. help lists the commands, and
+ * help M the values of the module M. *)
 let run (r : Cap.read) (line : string) : string =
   match words line with
   | [] -> ""
@@ -187,7 +188,7 @@ let enter (r : Cap.read) (line : string) : string =
   let a = run r typed in
   "\n" ^ (if a = "" then "" else a ^ "\n") ^ prompt
 
-(* view r: a viewer of the shell, in the user's track. *)
+(* [view r] opens a viewer of the shell, in the user's track. *)
 let view (r : Cap.read) : unit =
   let intro = "Commands, as Unix's: help lists them.\n" in
   ignore

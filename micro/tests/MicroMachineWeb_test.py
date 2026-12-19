@@ -177,10 +177,10 @@ async def session(port, debug):
         await p.answer("the file written", '- : string = "written"')
         await asyncio.sleep(3)  # the disk kept every 2 s
         await reload(page, "Running, on your disk")
-        await p.run('Utils.cat env "kept.txt"')
+        await p.run('Utils.cat env.read "kept.txt"')
         await p.answer("the kept file", '- : string = "kept 42"')
         await reload(page + ("&" if "?" in page else "?") + "reset=1", "Running. Click")
-        await p.run('Utils.cat env "kept.txt"')
+        await p.run('Utils.cat env.read "kept.txt"')
         await p.answer("no kept file", "exception")
         print("ok the disk kept: kept.txt written, there after a reload, gone after ?reset=1")
         await p.run('Utils.ping "10.0.0.1"')

@@ -27,7 +27,7 @@ boot_image $W/boot.img
 # The drivers the programs use, not the screen's: Heap is not loaded
 # again, the image's collector is the one.
 ordered micro/lib > $W/files
-for m in Mem Thread Cap Disk Files Command; do echo micro/kernel/$m.ml; done \
+for m in Mem Cap Thread Disk Files Command; do echo micro/kernel/$m.ml; done \
   >> $W/files
 for p in $programs; do
   program $C/$p >> $W/files

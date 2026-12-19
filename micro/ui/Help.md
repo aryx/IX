@@ -2,7 +2,7 @@
 The mouse: **left** puts the caret, **middle** runs the phrase under
 it, the line or the selection, **right** selects. A phrase is u-ML,
 run by the toplevel, its value in the Log; a function is given the
-capability it wants, the toplevel's env: `Edit.store` for `Edit.store env`.
+capability it wants, the toplevel's env: `Edit.store` for `Edit.store env.disk`.
 
 # Looks
 Select with the right button, then click a look with the middle one:

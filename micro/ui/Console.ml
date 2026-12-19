@@ -17,7 +17,7 @@ let rec loop () : unit =
   match line with
   | None -> print_string "\n"
   | Some l ->
-      let a = Shell.run caps l in
+      let a = Shell.run caps.read l in
       if a <> "" then print_string (a ^ "\n");
       loop ()
 

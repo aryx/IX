@@ -1,13 +1,14 @@
-% cat : Cap.t -> string -> string
-cp : Cap.t -> string -> string -> unit
+% cat : Cap.read -> string -> string
+cp : Cap.disk -> string -> string -> unit
 get : Cap.net -> string -> string
 grep : string -> string -> string list
 head : int -> string -> string list
 lines : string -> string list
-ls : Cap.t -> string list
+ls : Cap.read -> string list
 ping : Cap.net -> string -> string
-rm : Cap.t -> string -> unit
+rm : Cap.disk -> string -> unit
 sort : string -> string list
+uptime : Cap.clock -> int
 wc : string -> int * int * int
 back : Cap.net -> unit
 copy : Cap.net -> unit
@@ -28,16 +29,17 @@ Edit.view "micro/ui/Help.md"
 Edit.view "micro/ui/System.ml"
 % % % 5
 % - : bool = true
-% % % cat : Cap.t -> string -> string
-cp : Cap.t -> string -> string -> unit
+% % % cat : Cap.read -> string -> string
+cp : Cap.disk -> string -> string -> unit
 get : Cap.net -> string -> string
 grep : string -> string -> string list
 head : int -> string -> string list
 lines : string -> string list
-ls : Cap.t -> string list
+ls : Cap.read -> string list
 ping : Cap.net -> string -> string
-rm : Cap.t -> string -> unit
+rm : Cap.disk -> string -> unit
 sort : string -> string list
+uptime : Cap.clock -> int
 wc : string -> int * int * int
 back : Cap.net -> unit
 copy : Cap.net -> unit
@@ -45,22 +47,22 @@ wp : Cap.net -> string -> unit
 www : Cap.net -> string -> unit
 % % 38
 % dir_sectors : int
-directory : Cap.disk -> bytes
+directory : Cap.read -> bytes
 entries : int
 entry : int
-exists : Cap.disk -> string -> bool
+exists : Cap.read -> string -> bool
 find : bytes -> string -> int Stdlib.option
 format : Cap.disk -> unit
-formatted : Cap.disk -> bool
+formatted : Cap.read -> bool
 get_word : bytes -> int -> int
 length : bytes -> int -> int
-list : Cap.disk -> string list
+list : Cap.read -> string list
 magic : string
 name : bytes -> int -> string
 name_max : int
 named : bytes -> int -> string -> bool
-place : Cap.disk -> bytes -> int -> int
-read : Cap.disk -> string -> string
+place : Cap.read -> bytes -> int -> int
+read : Cap.read -> string -> string
 remove : Cap.disk -> string -> unit
 save : Cap.disk -> bytes -> unit
 sectors_of : int -> int

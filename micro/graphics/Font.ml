@@ -18,8 +18,8 @@ let digit (c : char) : int =
 
 (* Not_found when there is no such file, Failure when it is not a
  * font. *)
-let load (d : Cap.disk) (file : string) : t =
-  let text = Files.read d file in
+let load (r : Cap.read) (file : string) : t =
+  let text = Files.read r file in
   let f = Bytes.make (128 * height) '\000' in
   if String.length text < 128 * ((2 * height) + 1) then
     failwith ("Font: " ^ file ^ " is not a font");

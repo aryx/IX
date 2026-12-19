@@ -542,10 +542,10 @@ toplevel knows each one's type: that is u-IX's `/bin`.
 
 | typed | run |
 |---|---|
-| `ls` | `Utils.ls` (the toplevel gives `env`: `Types.capability`) |
+| `ls` | `Utils.ls` (the toplevel gives `env.read`: `Types.capability`) |
 | `cat notes` | `Utils.cat "notes"`: a word is a string |
 | `cat notes \| head 5` | `Utils.head 5 (Utils.cat "notes")`: a number is an int; a stage's value is the next one's last argument |
-| `1 + 2`, `List.length (Utils.ls env)` | as typed: a line whose first word is not a command is u-ML |
+| `1 + 2`, `List.length (Utils.ls env.read)` | as typed: a line whose first word is not a command is u-ML |
 
 A command is a value of `Utils`: adding one is adding a function
 there, as a program in `/bin` on Unix.
@@ -581,9 +581,9 @@ of `/mod`, every module a directory: "nice, I like this /mod too".
 them of the names' `/`, as Plan 9's archives are read: `ls` lists the
 current directory, a subdirectory once with its `/` (`micro/`), `cd`
 and `pwd` change and print it (the shell's, one for the console and
-every viewer). A disk command's words (its type starts with `Cap.t`:
-`cat`, `cp`, `rm`) are files from the current directory, a filter's
-(`grep`, `head`) are not: the types tell them apart, so no list of
+every viewer). A disk command's words (its type starts with `Cap.read`
+or `Cap.disk`: `cat`, `cp`, `rm`) are files from the current
+directory, a filter's (`grep`, `head`) are not: the types tell them apart, so no list of
 commands is kept. Two directories are made of the toplevel's values,
 as Plan 9's `/proc` is of its processes: `/bin`, `Utils`' values with
 their types, the commands and the filters together as Unix's `/bin`
@@ -1357,3 +1357,20 @@ the candidates cuts as we go. Let's move forward".
 12. The machine at 832 lines, with the screen and the keys (2026-12-08):
     kept as it is for now, its budget revisited with the whole
     system's count.
+
+The author (2026-12-19), on `ls /bin` showing `cat : Cap.t -> ...`
+where `www` shows `Cap.net`: "maybe instead of those Cap.t I should
+see Cap.disk [...] For t-ix and m-ix we use a complex object system
+where one can combine multiple caps together, but maybe for micro it's
+less needed", then: "I like the read only cap idea, and Cap.clock. And
+yes let's switch to Cap.disk if they only use the disk from Cap.t".
+
+13. A function takes the capabilities it uses, each its own argument,
+    not `Cap.t`, which stays for who hands them on (System, Console).
+    There is no object type that combines them, as t-IX's
+    `< Cap.open_in; Cap.stdout >`: u-IX has few devices, and a
+    function that needs two takes two arguments. Two capabilities are
+    new. `Cap.read` is the disk read only (`cat`, `ls`, `Edit.view`,
+    the shell itself); who holds `Cap.disk` makes one with
+    `Cap.read d`, as Plan 9 opens a file `OREAD`. `Cap.clock` reads
+    u-IX's clock (`Thread.now`, `Utils.uptime`); waiting needs none.

@@ -32,7 +32,7 @@
  *)
 
 let caps : Cap.t = Cap.boot ()
-let font : Font.t = Font.load caps.disk "micro/fonts/plan9.hex"
+let font : Font.t = Font.load caps.read "micro/fonts/plan9.hex"
 
 let screen : Graphics.bitmap =
   Graphics.create (Screen.width caps.screen) (Screen.height caps.screen)
@@ -40,7 +40,7 @@ let screen : Graphics.bitmap =
 (* The text of the log. *)
 let log : Texts.t = Texts.create ""
 let tool : Texts.t =
-  Texts.create (try Files.read caps.disk "micro/ui/Tool.txt" with Not_found -> "")
+  Texts.create (try Files.read caps.read "micro/ui/Tool.txt" with Not_found -> "")
 
 (* The frame the keys go to, and its viewer; where the right button
  * was pressed. *)
@@ -115,9 +115,9 @@ let open_log () : unit = log_viewer_ := Some (Viewers.open_text "Log" log 1)
  * button is let go. So that closing every viewer leaves a way back. *)
 let items : (string * (unit -> unit)) list =
   [ ("Tool", open_tool); ("Log", open_log);
-    ("Shell", (fun () -> Shell.view caps));
-    ("Help", (fun () -> Edit.view caps "micro/ui/Help.md"));
-    ("Notes", (fun () -> Edit.view caps "notes")) ]
+    ("Shell", (fun () -> Shell.view caps.read));
+    ("Help", (fun () -> Edit.view caps.read "micro/ui/Help.md"));
+    ("Notes", (fun () -> Edit.view caps.read "notes")) ]
 
 let popup : Frames.t =
   Frames.create (Texts.create (String.concat "\n" (List.map fst items)))

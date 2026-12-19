@@ -86632,3 +86632,33 @@ Claude proposed running the machine compiled to JS under node, using the bench s
 Claude planned an events file that types ls twice, to compare the native and node runs.
 Claude found the bench script's recipe had bit-rotted: outdated library names and a missing ix_common library.
 Claude was building the JS version of the machine, then fixing the indentation of a wrapped body.
+
+------------------------------------------------------------------------
+
+## 2026-12-19 09:14
+
+**Yoann:**
+
+> yes, and then publish
+
+**Claude (summary):**
+
+Claude ran `make test`, which showed two failures in the `-caps` checks in `Procs.ml` and `TinyMachine.ml`, not in its own file.
+Claude checked whether another session was modifying those files, then shortened the commit title while it was still at HEAD.
+Claude decided to publish only the tiny machine's JS instead of running `make website`, since images and the m-IX and u-IX pages were unchanged.
+Claude confirmed the assets checkout was clean, built and installed just the changed JS file, then committed and pushed the assets before the page.
+
+------------------------------------------------------------------------
+
+## 2026-12-19 09:26
+
+**Yoann:**
+
+> can I close this session?
+
+**Claude (summary):**
+
+Claude confirmed the session could be closed, since its fix, assets, and page `?v=15` were committed and pushed.
+Claude said the uncommitted `tiny/Makefile`, `TinyMachine.ml`, and `caps.txt` belong to another session and cause the two `-caps` test failures.
+Claude noted that `prompt-history.md` has changed since its commit, so it is not Claude's pending work.
+Claude flagged one loose end: `tiny/tests/TinyMachine_bench.sh` no longer links and needs `lib_core/commons/ix_common` added.

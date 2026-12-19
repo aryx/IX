@@ -6,7 +6,7 @@
  * a function from a string to a value, and a pipe is an application:
  *
  *     t-IX:  grep let Edit.ml | wc -l
- *     u-IX:  List.length (Utils.grep "let" (Utils.cat env "Edit.ml"))
+ *     u-IX:  List.length (Utils.grep "let" (Utils.cat env.read "Edit.ml"))
  *
  * What is lost is the stream: the whole text is in memory before the
  * first function starts, where cat prints each piece as it is read. What
@@ -17,7 +17,7 @@
  * helper is local to the function it helps.
  *
  * dropped:
- * Of t-IX's utils, only ls, cat, cp, rm, wc, grep, head and sort are
+ * Of t-IX's utils, only ls, cat, cp, rm, wc, grep, head, sort and uptime are
  * here, and with no option: not mv, tail, tee, xd, cmp, seq, echo, date,
  * test, du, find and the others, nor ls -l (a file has only its name and
  * its bytes), nor utils' fold over a tree of directories, which Files
@@ -26,14 +26,14 @@
  *)
 
 (* The files, in the order of the directory. *)
-let ls (env : Cap.t) : string list = Files.list env.disk
-let cat (env : Cap.t) (file : string) : string = Files.read env.disk file
+let ls (r : Cap.read) : string list = Files.list r
+let cat (r : Cap.read) (file : string) : string = Files.read r file
 
-(* cp env from to *)
-let cp (env : Cap.t) (from : string) (to_ : string) : unit =
-  Files.write env.disk to_ (Files.read env.disk from)
+(* cp d from to *)
+let cp (d : Cap.disk) (from : string) (to_ : string) : unit =
+  Files.write d to_ (Files.read (Cap.read d) from)
 
-let rm (env : Cap.t) (file : string) : unit = Files.remove env.disk file
+let rm (d : Cap.disk) (file : string) : unit = Files.remove d file
 
 (* The text's lines; a last newline ends a line, not starts one. *)
 let lines (s : string) : string list =
@@ -77,3 +77,7 @@ let get (n : Cap.net) (url : string) : string = Http.get n url
 let ping (n : Cap.net) (host : string) : string =
   if Net.ping n (Net.address n host) then host ^ " is alive"
   else host ^ ": no answer"
+
+(* The milliseconds on u-IX's clock (Thread.now). It is close to the
+ * time since the boot only while u-IX waits more than it computes. *)
+let uptime (c : Cap.clock) : int = Thread.now c

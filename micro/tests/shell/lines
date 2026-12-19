@@ -10,7 +10,7 @@ cat Tool.txt | grep Edit
 cp Tool.txt /copy
 cd /
 ls | List.length
-List.mem "copy" (Utils.ls env)
+List.mem "copy" (Utils.ls env.read)
 rm copy
 cd /bin
 ls

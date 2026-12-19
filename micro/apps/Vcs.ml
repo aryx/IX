@@ -27,16 +27,16 @@ let is_vcs (f : string) : bool = String.starts_with "vcs/" f
 
 let name (n : int) : string = "vcs/" ^ string_of_int n
 
-let count (env : Cap.t) : int =
-  List.length (List.filter is_vcs (Files.list env.disk))
+let count (r : Cap.read) : int =
+  List.length (List.filter is_vcs (Files.list r))
 
-let files (env : Cap.t) : string list =
-  List.filter (fun (f : string) -> not (is_vcs f)) (Files.list env.disk)
+let files (r : Cap.read) : string list =
+  List.filter (fun (f : string) -> not (is_vcs f)) (Files.list r)
 
 (* A snapshot as written: its message, each file's bytes or None when
  * they are the snapshot before's. *)
-let read (env : Cap.t) (n : int) : string * (string * string option) list =
-  let s = Files.read env.disk (name n) in
+let read (r : Cap.read) (n : int) : string * (string * string option) list =
+  let s = Files.read r (name n) in
   let pos = ref 0 in
   let line () : string =
     let i = String.index_from s !pos '\n' in
@@ -65,10 +65,10 @@ let read (env : Cap.t) (n : int) : string * (string * string option) list =
 
 (* Each file of snapshot n with its bytes, the snapshots before read
  * once each, back to the last that has them all. *)
-let rec contents (env : Cap.t) (n : int) : (string * string) list =
-  let _, l = read env n in
+let rec contents (r : Cap.read) (n : int) : (string * string) list =
+  let _, l = read r n in
   let prev =
-    if List.exists (fun (_, b) -> b = None) l then contents env (n - 1)
+    if List.exists (fun (_, b) -> b = None) l then contents r (n - 1)
     else []
   in
   List.map
@@ -76,40 +76,41 @@ let rec contents (env : Cap.t) (n : int) : (string * string) list =
       match b with Some b -> (f, b) | None -> (f, List.assoc f prev))
     l
 
-(* commit env message: the files (but vcs/'s) kept in a new snapshot;
+(* commit d message: the files (but vcs/'s) kept in a new snapshot;
  * its number, from 1. The message is one line. *)
-let commit (env : Cap.t) (message : string) : int =
-  let n = count env + 1 in
-  let prev = if n > 1 then contents env (n - 1) else [] in
+let commit (d : Cap.disk) (message : string) : int =
+  let r = Cap.read d in
+  let n = count r + 1 in
+  let prev = if n > 1 then contents r (n - 1) else [] in
   let out = Buffer.create 4096 in
   Buffer.add_string out (message ^ "\n");
   List.iter
     (fun (f : string) ->
-      let now = Files.read env.disk f in
+      let now = Files.read r f in
       Buffer.add_string out (f ^ "\n");
       if List.mem_assoc f prev && List.assoc f prev = now then
         Buffer.add_string out "=\n"
       else Buffer.add_string out (string_of_int (String.length now) ^ "\n" ^ now))
-    (files env);
-  Files.write env.disk (name n) (Buffer.contents out);
+    (files r);
+  Files.write d (name n) (Buffer.contents out);
   n
 
 (* The snapshots, "n message" each, the first first. *)
-let log (env : Cap.t) : string list =
+let log (r : Cap.read) : string list =
   let rec from (n : int) : string list =
-    if n > count env then []
-    else (string_of_int n ^ " " ^ fst (read env n)) :: from (n + 1)
+    if n > count r then []
+    else (string_of_int n ^ " " ^ fst (read r n)) :: from (n + 1)
   in
   from 1
 
-(* changed env n: how the files differ from snapshot n's, a line each:
+(* changed r n: how the files differ from snapshot n's, a line each:
  * "new f", "changed f" or "gone f". *)
-let changed (env : Cap.t) (n : int) : string list =
-  let old = contents env n in
-  let now = files env in
+let changed (r : Cap.read) (n : int) : string list =
+  let old = contents r n in
+  let now = files r in
   let each (f : string) : string list =
     if not (List.mem_assoc f old) then [ "new " ^ f ]
-    else if List.assoc f old <> Files.read env.disk f then [ "changed " ^ f ]
+    else if List.assoc f old <> Files.read r f then [ "changed " ^ f ]
     else []
   in
   List.concat (List.map each now)
@@ -117,10 +118,10 @@ let changed (env : Cap.t) (n : int) : string list =
       (fun ((f, _) : string * string) -> "gone " ^ f)
       (List.filter (fun ((f, _) : string * string) -> not (List.mem f now)) old)
 
-(* get env n f: f's bytes in snapshot n; Not_found if f was not in it. *)
-let get (env : Cap.t) (n : int) (f : string) : string =
-  List.assoc f (contents env n)
+(* get r n f: f's bytes in snapshot n; Not_found if f was not in it. *)
+let get (r : Cap.read) (n : int) (f : string) : string =
+  List.assoc f (contents r n)
 
-(* restore env n f: f written back as it was in snapshot n. *)
-let restore (env : Cap.t) (n : int) (f : string) : unit =
-  Files.write env.disk f (get env n f)
+(* restore d n f: f written back as it was in snapshot n. *)
+let restore (d : Cap.disk) (n : int) (f : string) : unit =
+  Files.write d f (get (Cap.read d) n f)

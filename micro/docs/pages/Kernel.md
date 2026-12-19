@@ -3,7 +3,7 @@ No processes and no system calls: the kernel is a loader, a collector
 and a file system, in u-ML. A device is reached through a
 **capability**, a value that only Cap makes and the boot hands to the
 toplevel as env; a phrase's function is given the one it wants, so
-`Files.list` is `Files.list env.disk`:
+`Files.list` is `Files.list env.read`:
 `Edit.view "micro/kernel/Cap.ml"`
 
 # The file system

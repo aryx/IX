@@ -19,8 +19,8 @@
  * The files' names make directories ("micro/ui/Help.md": micro/, then
  * ui/), though Files has none: ls lists the current directory, cd and
  * pwd change and print it, and a disk command's words (its type starts
- * with Cap.t: cat, cp, rm) are files from it; a filter's (grep, head)
- * are not. Two directories are made of the toplevel's values, as Plan
+ * with Cap.read or Cap.disk: cat, cp, rm) are files from it; a
+ * filter's (grep, head) are not. Two directories are made of the toplevel's values, as Plan
  * 9's /proc is of its processes: /bin, Utils' and Web's, the
  * commands, and /mod/M, the module M's, each with its type.
  * micro/docs/plans/plan_micro_ix.md, "The shell", says why.
@@ -84,7 +84,7 @@ let typed (l : (string * string) list) : string list =
 (* The entries of the directory p, a subdirectory's with a '/' after;
  * None if there is none. /bin and /mod are made of the toplevel's
  * values: /bin Utils' and Web's, /mod/M the module M's. *)
-let entries (env : Cap.t) (p : string) : string list option =
+let entries (r : Cap.read) (p : string) : string list option =
   if p = "bin" then Some (typed (commands ()))
   else if p = "mod" then
     Some (List.map (fun (m : string) -> m ^ "/") (modules ()))
@@ -105,7 +105,7 @@ let entries (env : Cap.t) (p : string) : string list option =
     let under =
       List.filter
         (fun (f : string) -> String.length f > n && String.starts_with prefix f)
-        (Files.list env.disk)
+        (Files.list r)
     in
     let l = unique (List.sort compare (List.map entry under)) in
     if p = "" then Some ("bin/" :: "mod/" :: l)
@@ -119,14 +119,17 @@ let target (args : string list) : string =
  * entries as a list, a command and its words (a disk command's words
  * are files, from the current directory), or else a function as
  * typed. *)
-let stage (env : Cap.t) (before : string) (s : string) : string =
+let stage (r : Cap.read) (before : string) (s : string) : string =
   let f =
     match words s with
     | "ls" :: args ->
-        let l = match entries env (target args) with Some l -> l | None -> [] in
+        let l = match entries r (target args) with Some l -> l | None -> [] in
         "[" ^ String.concat "; " (List.map quote l) ^ "]"
     | c :: args when List.mem_assoc c (commands ()) ->
-        let disk = String.starts_with "Cap.t " (List.assoc c (commands ())) in
+        let ty = List.assoc c (commands ()) in
+        let disk =
+          String.starts_with "Cap.read " ty || String.starts_with "Cap.disk " ty
+        in
         let arg (a : string) : string =
           if a <> "" && digits a 0 then " " ^ a
           else " " ^ quote (if disk then path a else a)
@@ -150,42 +153,42 @@ let help (args : string list) : string =
       ^ "\n(ls /bin: these; ls /mod/M: the values of the module M, one of "
       ^ String.concat " " (modules ()) ^ "; cd, pwd)"
 
-(* run env line: its answer; help lists the commands, help M the values
+(* run r line: its answer; help lists the commands, help M the values
  * of the module M. *)
-let run (env : Cap.t) (line : string) : string =
+let run (r : Cap.read) (line : string) : string =
   match words line with
   | [] -> ""
   | "help" :: args -> help args
   | [ "pwd" ] -> "/" ^ !dir_
   | "cd" :: args -> (
       let p = match args with w :: _ -> path w | [] -> "" in
-      match entries env p with
+      match entries r p with
       | Some _ -> dir_ := p; ""
       | None -> "cd: no directory /" ^ p)
   | "ls" :: args when not (String.contains line '|') -> (
-      match entries env (target args) with
+      match entries r (target args) with
       | Some l -> String.concat "\n" l
       | None -> "ls: no directory /" ^ target args)
   | _ ->
       if is_command line then
         Command.answer
-          (List.fold_left (stage env) "" (String.split_on_char '|' line))
+          (List.fold_left (stage r) "" (String.split_on_char '|' line))
       else Command.run line
 
 (* What a shell's viewer appends to its line, prompt included: the
  * answer, then a prompt. *)
-let enter (env : Cap.t) (line : string) : string =
+let enter (r : Cap.read) (line : string) : string =
   let n = String.length prompt in
   let typed =
     if String.starts_with prompt line then
       String.sub line n (String.length line - n)
     else line
   in
-  let a = run env typed in
+  let a = run r typed in
   "\n" ^ (if a = "" then "" else a ^ "\n") ^ prompt
 
-(* view env: a viewer of the shell, in the user's track. *)
-let view (env : Cap.t) : unit =
+(* view r: a viewer of the shell, in the user's track. *)
+let view (r : Cap.read) : unit =
   let intro = "Commands, as Unix's: help lists them.\n" in
   ignore
-    (Viewers.open_shell "Shell" (Texts.create (intro ^ prompt)) (enter env))
+    (Viewers.open_shell "Shell" (Texts.create (intro ^ prompt)) (enter r))

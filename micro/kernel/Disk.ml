@@ -15,7 +15,7 @@
 
 let sector_size : int = 1024
 
-let sectors (_ : Cap.disk) : int = io_ 2 2 0 0
+let sectors (_ : Cap.read) : int = io_ 2 2 0 0
 
 (* A string's bytes start one word after its address, after its
  * length (micro/docs/machine.md). *)
@@ -25,7 +25,7 @@ let check (b : bytes) (off : int) : unit =
 
 (* read d s b off: the sector s copied into b at off. Invalid_argument
  * when b has not sector_size bytes from off. *)
-let read (_ : Cap.disk) (s : int) (b : bytes) (off : int) : unit =
+let read (_ : Cap.read) (s : int) (b : bytes) (off : int) : unit =
   check b off;
   ignore (io_ 2 0 s (Mem.addr b + 4 + off))
 

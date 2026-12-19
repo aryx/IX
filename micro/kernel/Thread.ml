@@ -128,6 +128,10 @@ let count () : int =
  * events go under micro-machine -events, whose waits take no time. *)
 let clock_ : int ref = ref 0
 
+(* The clock read, by who holds its capability: the waits themselves
+ * need none, as a thread may always give the others its time. *)
+let now (_ : Cap.clock) : int = !clock_
+
 (* wait poll ms: poll t asks a device whether something came within t
  * ms (0: as long as it takes), until it does, or ms passed on the
  * clock (0: never). With other threads, poll waits 10 ms at most, and

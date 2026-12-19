@@ -1,11 +1,11 @@
 - : unit = ()
 - : unit = ()
-- : int = 1823
+- : int = 1828
 - : string = "# u-IX
 The mouse: **left** puts the *caret*, **middle** runs the phrase under
 it, the line or the selection, **right** selects. A phrase is u-ML,
 run by the toplevel, its value in the Log; a function is given the
-capability it wants, the toplevel's env: `Edit.store` for `Edit.store env`.
+capability it wants, the toplevel's env: `Edit.store` for `Edit.store env.disk`.
 
 # Looks
 Select with the right button, then click a look with the middle one:
@@ -56,9 +56,9 @@ phrase to click; the network is micro-machine's -net-out:
 "
 - : unit = ()
 - : unit = ()
-- : string list = ["let read (d : Cap.disk) (s : string) : string ="]
-- : int = 1842
+- : string list = ["let read (r : Cap.read) (s : string) : string ="]
+- : int = 1847
 - : unit = ()
 - : unit = ()
 - : unit = ()
-- : int = 1842
+- : int = 1847

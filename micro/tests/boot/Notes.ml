@@ -5,7 +5,7 @@
 let () =
   let caps : Cap.t = Cap.boot () in
   let d = caps.disk in
-  let old = try Files.read d "notes" with Not_found -> "" in
+  let old = try Files.read caps.read "notes" with Not_found -> "" in
   print_string ("notes had " ^ string_of_int (String.length old) ^ " bytes\n");
   Files.write d "notes" (old ^ "a line\n");
-  print_string (Files.read d "notes")
+  print_string (Files.read caps.read "notes")

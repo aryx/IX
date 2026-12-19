@@ -3,7 +3,7 @@
  * the mouse clicks. It calls Cap.boot() itself, as a test may. *)
 
 let caps : Cap.t = Cap.boot ()
-let font : Font.t = Font.load caps.disk "micro/fonts/plan9.hex"
+let font : Font.t = Font.load caps.read "micro/fonts/plan9.hex"
 
 let b : Graphics.bitmap =
   Graphics.create (Screen.width caps.screen) (Screen.height caps.screen)

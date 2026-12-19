@@ -13,14 +13,30 @@
  * so would an external of one's own or Stdlib's io_:
  * micro/kernel/analyze.dl's rules, checked by mini-analyze
  * (micro/tests/analyze.sh), keep each to the kernel.
+ *
+ * A capability can also be a part of a device: read is the disk's
+ * reading only, so a function that takes it, like cat or ls, cannot
+ * change a file, and its type says so. Who holds the disk makes one
+ * with read(), as Plan 9 opens a file OREAD. That is all the combining
+ * u-IX needs: a function that reaches two devices takes two
+ * capabilities, where t-IX gives one object with the methods of both.
+ * t, all of them, is for who hands them on (System, Console, the
+ * shell).
  *)
 
 type disk = Disk_
+type read = Read_
 type screen = Screen_
 type input = Input_  (* the keys and the mouse *)
 type net = Net_
+type clock = Clock_
 
-type t = { disk : disk; screen : screen; input : input; net : net }
+type t = {
+  disk : disk; read : read; screen : screen; input : input; net : net;
+  clock : clock }
+
+let read (_ : disk) : read = Read_
 
 let boot () : t =
-  { disk = Disk_; screen = Screen_; input = Input_; net = Net_ }
+  { disk = Disk_; read = Read_; screen = Screen_; input = Input_;
+    net = Net_; clock = Clock_ }

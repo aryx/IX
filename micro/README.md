@@ -30,7 +30,7 @@ also takes some ideas from Kay's STEPS:
 - **no assembler, no linker, no build system**: the compiler writes a
   module, and the loader links it by name when it loads it;
 - **the u-ML toplevel is the shell**: a command is an expression, such
-  as `Utils.ls env`, selected in any text and run; and a shell of
+  as `Utils.ls env.read`, selected in any text and run; and a shell of
   Unix's form, `ls` or `cat notes | head 5` typed, is translated to
   such a phrase (`apps/Shell`), on the console and in a viewer;
 - **texts in viewers** (Oberon), **one document model** for every text

@@ -383,9 +383,11 @@ let capability (st : state) (t : ty) : Tree.expr option =
   match head st t with
   | Tcon ("Cap.t", []) -> Some (Tree.Var "env")
   | Tcon ("Cap.disk", []) -> Some (Tree.Field (Tree.Var "env", "disk"))
+  | Tcon ("Cap.read", []) -> Some (Tree.Field (Tree.Var "env", "read"))
   | Tcon ("Cap.screen", []) -> Some (Tree.Field (Tree.Var "env", "screen"))
   | Tcon ("Cap.input", []) -> Some (Tree.Field (Tree.Var "env", "input"))
   | Tcon ("Cap.net", []) -> Some (Tree.Field (Tree.Var "env", "net"))
+  | Tcon ("Cap.clock", []) -> Some (Tree.Field (Tree.Var "env", "clock"))
   | _ -> None
 
 (* e's type, and e with its global names qualified; env: the locals. *)
@@ -487,8 +489,8 @@ let rec expr (st : state) (env : (string * ty) list) (e : Tree.expr)
 
 (* The name x: a local, or a global qualified. In a phrase, a global
  * whose first parameter is a capability is given it when give, so that
- * a command is written as Oberon's, Edit.store for Edit.store env,
- * Files.list for Files.list env.disk. *)
+ * a command is written as Oberon's, Edit.store for Edit.store env.disk,
+ * Files.list for Files.list env.read. *)
 and var (st : state) (env : (string * ty) list) (x : string) (give : bool)
     : ty * Tree.expr =
   match List.assoc_opt x env with

@@ -21,8 +21,8 @@ let rec install (d : Cap.disk) : unit =
  * and an exception its initialization raised. That one is the loaded
  * modules', not the image's (Load): only a catch-all sees it, named
  * by its first field, as the toplevel names a phrase's. *)
-let load_file (l : Load.t) (d : Cap.disk) (file : string) : unit =
-  try Load.load l file (Files.read d file) with
+let load_file (l : Load.t) (r : Cap.read) (file : string) : unit =
+  try Load.load l file (Files.read r file) with
   | Lexer.Error (f, n, m) -> raise (Lexer.Error (f, n, m))
   | Compile.Error (f, m) -> raise (Compile.Error (f, m))
   | Not_found -> raise (Compile.Error (file, "not on the disk"))
@@ -32,12 +32,12 @@ let () =
   let caps : Cap.t = Cap.boot () in
   let d = caps.disk in
   try
-    if not (Files.formatted d) then Files.format d;
+    if not (Files.formatted caps.read) then Files.format d;
     install d;
-    let init = Sources.lines (Files.read d "init") in
+    let init = Sources.lines (Files.read caps.read "init") in
     let l = Load.create () in
     Toplevel.serve (Toplevel.create l caps);
-    List.iter (load_file l d) init
+    List.iter (load_file l caps.read) init
   with
   | Lexer.Error (f, l, m) ->
       print_string (f ^ ":" ^ string_of_int l ^ ": " ^ m ^ "\n");

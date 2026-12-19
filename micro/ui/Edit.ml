@@ -2,12 +2,12 @@
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
  * The editor's commands, as one clicks them in any text: a command
- * takes the capabilities first, env, which the
+ * takes the capability it needs first, which the
  * toplevel binds (Toplevel). It prints nothing; it returns a
  * value, which the toplevel prints with its type in the log.
  *
- *     Edit.view env "notes"       - : unit = ()
- *     Edit.store env              - : int = 1834
+ *     Edit.view env.read "notes"  - : unit = ()
+ *     Edit.store env.disk         - : int = 1834
  *
  * dropped:
  * Against t-IX's editors, emacs (TinyEditorScreen) and ed
@@ -17,10 +17,10 @@
  * and changed by a command clicked.
  *)
 
-(* view env file: a viewer of the file, empty when there is none; a
+(* view r file: a viewer of the file, empty when there is none; a
  * document (Doc) when its name ends in .md. *)
-let view (env : Cap.t) (file : string) : unit =
-  let s = try Files.read env.disk file with Not_found -> "" in
+let view (r : Cap.read) (file : string) : unit =
+  let s = try Files.read r file with Not_found -> "" in
   let t = if Doc.is_doc file then Doc.read s else Texts.create s in
   let v = Viewers.open_text file t 0 in
   v.body.ocaml <- String.ends_with ".ml" file
@@ -46,14 +46,14 @@ let insert (phrase : string) : unit =
   let e : Texts.element = Command.value phrase "Texts.element" in
   Texts.insert_element f.text (fst f.sel) phrase e
 
-(* store env: the current viewer's text written to its file; the bytes
+(* store d: the current viewer's text written to its file; the bytes
  * written. *)
-let store (env : Cap.t) : int =
+let store (d : Cap.disk) : int =
   match Viewers.current () with
   | None -> failwith "Edit.store: no viewer"
   | Some v when v.handler <> None -> failwith "Edit.store: an application"
   | Some v ->
       let t = v.body.text in
       let s = if Doc.is_doc v.name then Doc.write t else Texts.contents t in
-      Files.write env.disk v.name s;
+      Files.write d v.name s;
       String.length s

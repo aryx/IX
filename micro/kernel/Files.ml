@@ -54,18 +54,18 @@ let set_word (b : bytes) (off : int) (w : int) : unit =
   done
 
 (* The sectors from s that b holds, read into b, or written from it. *)
-let get_sectors_ (d : Cap.disk) (s : int) (b : bytes) : unit =
+let get_sectors_ (r : Cap.read) (s : int) (b : bytes) : unit =
   for i = 0 to (Bytes.length b / size) - 1 do
-    Disk.read d (s + i) b (i * size)
+    Disk.read r (s + i) b (i * size)
   done
 let put_sectors_ (d : Cap.disk) (s : int) (b : bytes) : unit =
   for i = 0 to (Bytes.length b / size) - 1 do
     Disk.write d (s + i) b (i * size)
   done
 
-let directory (d : Cap.disk) : bytes =
+let directory (r : Cap.read) : bytes =
   let dir = Bytes.make (dir_sectors * size) '\000' in
-  get_sectors_ d 1 dir;
+  get_sectors_ r 1 dir;
   dir
 
 let save (d : Cap.disk) (dir : bytes) : unit = put_sectors_ d 1 dir
@@ -112,10 +112,10 @@ let rec taken_ (dir : bytes) (e : int) : int list =
 
 (* The first sector of k free ones: after the directory, in the first
  * hole between the files (sorted by their first sector) that fits. *)
-let place (d : Cap.disk) (dir : bytes) (k : int) : int =
+let place (r : Cap.read) (dir : bytes) (k : int) : int =
   let rec fit (at : int) (l : (int * int) list) : int =
     match l with
-    | [] -> if at + k <= Disk.sectors d then at else raise Disk_full
+    | [] -> if at + k <= Disk.sectors r then at else raise Disk_full
     | (s, n) :: rest -> if at + k <= s then at else fit (max at (s + n)) rest
   in
   let used (e : int) : int * int = (start dir e, sectors_of (length dir e)) in
@@ -126,9 +126,9 @@ let place (d : Cap.disk) (dir : bytes) (k : int) : int =
 (*****************************************************************************)
 
 (* Whether the disk has a file system; format() makes an empty one. *)
-let formatted (d : Cap.disk) : bool =
+let formatted (r : Cap.read) : bool =
   let b = Bytes.make size '\000' in
-  Disk.read d 0 b 0;
+  Disk.read r 0 b 0;
   String.sub (Bytes.to_string b) 0 4 = magic
 
 let format (d : Cap.disk) : unit =
@@ -137,15 +137,15 @@ let format (d : Cap.disk) : unit =
   Disk.write d 0 b 0;
   save d (Bytes.make (dir_sectors * size) '\000')
 
-(* read d name: the file's bytes; Not_found when there is none. *)
-let read (d : Cap.disk) (s : string) : string =
-  let dir = directory d in
+(* read r name: the file's bytes; Not_found when there is none. *)
+let read (r : Cap.read) (s : string) : string =
+  let dir = directory r in
   match find dir s with
   | None -> raise Not_found
   | Some e ->
       let n = length dir e in
       let b = Bytes.make (sectors_of n * size) '\000' in
-      get_sectors_ d (start dir e) b;
+      get_sectors_ r (start dir e) b;
       String.sub (Bytes.to_string b) 0 n
 
 (* write d name text: the file name made or replaced. Bad_name when
@@ -153,7 +153,7 @@ let read (d : Cap.disk) (s : string) : string =
  * left, for its bytes or in the directory. *)
 let write (d : Cap.disk) (s : string) (text : string) : unit =
   if s = "" || String.length s > name_max then raise (Bad_name s);
-  let dir = directory d in
+  let dir = directory (Cap.read d) in
   let e =
     match find dir s with
     | Some e -> e
@@ -163,7 +163,7 @@ let write (d : Cap.disk) (s : string) (text : string) : unit =
   (* its old sectors free, so that it may stay where it was *)
   set_name dir e "";
   let n = String.length text in
-  let at = place d dir (sectors_of n) in
+  let at = place (Cap.read d) dir (sectors_of n) in
   let b = Bytes.make (sectors_of n * size) '\000' in
   Bytes.blit_string text 0 b 0 n;
   put_sectors_ d at b;
@@ -172,15 +172,15 @@ let write (d : Cap.disk) (s : string) (text : string) : unit =
   set_word dir ((e * entry) + 60) n;
   save d dir
 
-let exists (d : Cap.disk) (s : string) : bool = find (directory d) s <> None
+let exists (r : Cap.read) (s : string) : bool = find (directory r) s <> None
 
 let remove (d : Cap.disk) (s : string) : unit =
-  let dir = directory d in
+  let dir = directory (Cap.read d) in
   match find dir s with
   | None -> raise Not_found
   | Some e -> set_name dir e ""; save d dir
 
 (* The files' names, in the directory's order. *)
-let list (d : Cap.disk) : string list =
-  let dir = directory d in
+let list (r : Cap.read) : string list =
+  let dir = directory r in
   List.map (name dir) (taken_ dir 0)

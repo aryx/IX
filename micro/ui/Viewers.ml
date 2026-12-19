@@ -9,7 +9,7 @@
  * viewer closed gives its place to its neighbour.
  *
  *     +--------------------------+-------------+
- *     | notes | Edit.store env   | Tool        |
+ *     | notes | Edit.store       | Tool        |
  *     | ...                      | 1 + 2 ...   |
  *     +--------------------------+-------------+
  *     | hello.ml | ...           | Log         |
@@ -18,7 +18,7 @@
  *
  * There is one screen, so the viewers are this module's state. The
  * current viewer is the one a command was run from, which the
- * commands act on (Edit.store env stores its text).
+ * commands act on (Edit.store stores its text).
  *
  * dropped:
  * Against t-IX's windows (TinyWindows): windows that overlap, swept,

@@ -8,7 +8,7 @@ open Common
 type direction = Upload | Receive
 type http = { post : string; service : string; mutable request : string option; mutable temps : string list }
 type transport = Local | Git | Ssh | Http of http
-type caps = < Cap.fork; Cap.exec; Cap.wait; Cap.pipe >
+type caps = < Cap.exec; Cap.wait; Cap.pipe >
 
 type conn = {
   caps : caps;

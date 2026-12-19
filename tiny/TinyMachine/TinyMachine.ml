@@ -184,7 +184,7 @@ type window = {
 }
 
 let window_open
-    (caps : < Cap.fork; Cap.exec; Cap.pipe; Cap.signal; Cap.clock; .. >) =
+    (caps : < Cap.exec; Cap.pipe; Cap.signal; Cap.clock; .. >) =
   let screen_r, to_w = CapUnix.pipe caps ~cloexec:true ()
   and from_w, events_w = CapUnix.pipe caps ~cloexec:true () in
   (* beside this program, by its installed name or by dune's *)
@@ -275,7 +275,7 @@ type options = {
  * them. The ones that ended are waited for when the next one starts. *)
 let helpers = ref []
 
-let helper (caps : < Cap.fork; Cap.exec; Cap.wait; Cap.pipe; Cap.signal; .. >)
+let helper (caps : < Cap.exec; Cap.wait; Cap.pipe; Cap.signal; .. >)
     args =
   helpers := List.filter (fun pid ->
       match CapUnix.waitpid caps [ Unix.WNOHANG ] pid with
@@ -335,7 +335,7 @@ let helper_said pipes wait =
  * links ix's TLS and HTTP, writes the answer, HTTP's response. The
  * machine waits meanwhile, which changes nothing of its time. When it
  * cannot fetch (no network, no such host), Error has a line saying why. *)
-let fetch (caps : < Cap.fork; Cap.exec; Cap.wait; Cap.pipe; .. >) args =
+let fetch (caps : < Cap.exec; Cap.wait; Cap.pipe; .. >) args =
   let in_r, in_w = CapUnix.pipe caps ~cloexec:true ()
   and from, out_w = CapUnix.pipe caps ~cloexec:true () in
   let name =
@@ -439,7 +439,7 @@ let measured_rate caps =
 
 let run
     (caps : < Cap.stdin; Cap.stdout; Cap.stderr; Cap.open_in; Cap.open_out;
-              Cap.readdir; Cap.fork; Cap.exec; Cap.wait; Cap.pipe; Cap.signal;
+              Cap.readdir; Cap.exec; Cap.wait; Cap.pipe; Cap.signal;
               Cap.clock; Cap.exit; .. >) o image =
   TinyMachineDevices.rate :=
     (match o.rate with
@@ -810,7 +810,7 @@ let run
   with TinyMachineDevices.Halt n -> halted n
 
 let main (caps : < Cap.stdin; Cap.stdout; Cap.stderr; Cap.open_in;
-                   Cap.open_out; Cap.readdir; Cap.fork; Cap.exec; Cap.wait;
+                   Cap.open_out; Cap.readdir; Cap.exec; Cap.wait;
                    Cap.pipe; Cap.signal; Cap.clock; Cap.exit; .. >)
     (argv : string array) : Exit.t =
   let args = List.tl (Array.to_list argv) in

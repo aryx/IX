@@ -3,8 +3,6 @@
 
 (* See Procs.mli *)
 
-open Common
-
 let write_all fd s =
   let n = String.length s in
   let rec go off =
@@ -47,28 +45,10 @@ let split_env env =
 let said prog args =
   Logs.info (fun m -> m "run %s" (String.concat " " (prog :: args)))
 
-let spawn caps prog args ~stdin ~stdout =
-  said prog args;
-  let candidates =
-    if String.contains prog '/' then [ prog ]
-    else
-      let path = Sys.getenv_opt "PATH" ||| "/bin:/usr/bin" in
-      List.map (fun d -> Filename.concat (if d = "" then "." else d) prog) (String.split_on_char ':' path) in
-  flush_all ();
-  match CapUnix.fork caps () with
-  | 0 ->
-      (* in the child, the descriptors put in place, then exec *)
-      if stdin <> Unix.stdin then Unix.dup2 stdin Unix.stdin;
-      if stdout <> Unix.stdout then Unix.dup2 stdout Unix.stdout;
-      List.iter (fun f -> try CapUnix.execv caps f (Array.of_list (prog :: args)) with Unix.Unix_error _ -> ()) candidates;
-      prerr_endline (prog ^ ": not found");
-      Unix._exit 127
-  | pid -> pid
-
-let create_process_stderr (_caps : < Cap.exec; .. >) prog args ~stdin ~stdout ~stderr =
+let spawn_stderr (_caps : < Cap.exec; .. >) prog args ~stdin ~stdout ~stderr =
   said prog args;
   flush_all ();
   Unix.create_process prog (Array.of_list (prog :: args)) stdin stdout stderr
 
-let create_process caps prog args ~stdin ~stdout =
-  create_process_stderr caps prog args ~stdin ~stdout ~stderr:Unix.stderr
+let spawn caps prog args ~stdin ~stdout =
+  spawn_stderr caps prog args ~stdin ~stdout ~stderr:Unix.stderr

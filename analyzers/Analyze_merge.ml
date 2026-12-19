@@ -153,7 +153,7 @@ let run_all (caps : < Analyze_flags.caps; .. >) (f : Analyze_flags.t) (w : strin
   let start (r : run) : unit =
     let out = FS.open_out_fd caps (file_of w r.name ".out") 0o644 in
     let pid =
-      Procs.create_process caps Sys.executable_name r.args ~stdin:Unix.stdin ~stdout:out in
+      Procs.spawn caps Sys.executable_name r.args ~stdin:Unix.stdin ~stdout:out in
     Unix.close out;
     Hashtbl.replace running pid r in
   let rec go (todo : run list) : unit =

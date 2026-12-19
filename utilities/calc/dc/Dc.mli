@@ -39,7 +39,7 @@
  *
  * References: dc(1), the commands; principia's dc.c. *)
 
-type caps = < Cap.stdin; Cap.stdout; Cap.open_in; Cap.fork; Cap.exec; Cap.wait >
+type caps = < Cap.stdin; Cap.stdout; Cap.open_in; Cap.exec; Cap.wait >
 
 (* dc's exit: the q command at the top level, or the end of its input *)
 exception Quit

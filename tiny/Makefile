@@ -264,8 +264,11 @@ run run-window self self-quick: | $(RELEASE_MACHINE)
 endif
 # -window runs another program, which tiny-machine looks for beside
 # itself (TinyMachine.ml's window_open), so in the same build directory;
-# run-window's variable is also its prerequisites'.
+# run-window's variable is also its prerequisites'. So do -net-out's
+# helpers, which make run and make run-window use, like ../tiny-machine.
 RELEASE_PROGRAMS = ./tiny/TinyMachine/TinyMachine.exe
+run run-window: RELEASE_PROGRAMS += ./tiny/TinyMachine/TinyMachineSocket.exe \
+  ./tiny/TinyMachine/TinyMachineFetch.exe
 run-window: RELEASE_PROGRAMS += ./tiny/TinyMachine/TinyMachineWindow.exe
 $(RELEASE_MACHINE): FORCE
 	cd .. && $(RELEASE_DUNE) --profile release $(RELEASE_PROGRAMS)
@@ -278,9 +281,13 @@ $(O)/run.img: $(O)/disk.img
 	$(call grown,$<,$@)
 $(O)/runsrc.img: $(O)/src.img
 	$(call grown,$<,$@)
+# The network, as ../tiny-machine gives it: tests/www's documents, the
+# way out to the Internet (get / example.com 80, www OCaml), and the
+# host's port 8080 to the machine's 80 (httpd)
+RUN_NET = -net tests/www -net-out -net-forward 8080:80
 run run-window: stage0
 	@$(MAKE) --no-print-directory $(O)/run.img $(O)/runsrc.img
-	$(MACHINE) $(SELF_CORES) $(if $(filter run-window,$@),-window) -d $(O)/run.img -d $(O)/runsrc.img $(O)/boot.img
+	$(MACHINE) $(SELF_CORES) $(if $(filter run-window,$@),-window) -d $(O)/run.img -d $(O)/runsrc.img $(RUN_NET) $(O)/boot.img
 
 # stage 2, tests/TinyKernel_tests/'s, with the release machine
 self self-quick: stage0

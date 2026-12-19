@@ -3,7 +3,7 @@
 
 (* See Dc.mli *)
 
-type caps = < Cap.stdin; Cap.stdout; Cap.open_in; Cap.fork; Cap.exec; Cap.wait >
+type caps = < Cap.stdin; Cap.stdout; Cap.open_in; Cap.exec; Cap.wait >
 
 exception Quit
 (* a fed text's end *)
@@ -358,8 +358,10 @@ let execute v =
 
 let shell (caps : < caps; .. >) line =
   Console.print caps (Buffer.contents out); flush stdout; Buffer.clear out;
-  let pid = Procs.spawn caps "/bin/rc" [ "-c"; line ] ~stdin:(Console.stdin_fd caps) ~stdout:(Console.stdout_fd caps) in
-  ignore (Procs.waitpid caps pid);
+  (* a system without /bin/rc (a host's) says so, and dc goes on *)
+  (match Procs.spawn caps "/bin/rc" [ "-c"; line ] ~stdin:(Console.stdin_fd caps) ~stdout:(Console.stdout_fd caps) with
+   | pid -> ignore (Procs.waitpid caps pid)
+   | exception Unix.Unix_error (e, _, _) -> print ("/bin/rc: " ^ Unix.error_message e ^ "\n"));
   print "!\n"
 
 (* a line of the standard input, as a macro; a ! at its start is a command *)

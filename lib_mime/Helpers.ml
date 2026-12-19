@@ -140,9 +140,7 @@ let run (caps : < Cap.exec; Cap.wait; Cap.open_out; .. >) (command : string list
     match command with
     | prog :: args ->
         Logs.info (fun m -> m "running %s" (String.concat " " command));
-        (* (not Procs.spawn: OCaml 5's Unix.fork fails once the tab's worker,
-         * a domain, was spawned: Worker_spawn) *)
-        (try running := Procs.create_process caps prog args ~stdin:Unix.stdin ~stdout:Unix.stdout :: !running
+        (try running := Procs.spawn caps prog args ~stdin:Unix.stdin ~stdout:Unix.stdout :: !running
          with Unix.Unix_error (e, _, _) -> Logs.warn (fun m -> m "%s: %s" prog (Unix.error_message e)))
     | [] -> ()
   end

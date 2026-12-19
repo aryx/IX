@@ -781,7 +781,7 @@ let () =
                 let open_url (url : string) =
                   try
                     ignore
-                      (Procs.create_process caps "mini-netscape" [ url ]
+                      (Procs.spawn caps "mini-netscape" [ url ]
                          ~stdin:Unix.stdin ~stdout:Unix.stdout)
                   with Unix.Unix_error (e, _, _) ->
                     Console.eprint caps

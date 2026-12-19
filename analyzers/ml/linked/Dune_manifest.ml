@@ -261,7 +261,7 @@ let ask (caps : < Cap.open_in; Cap.open_out; Cap.readdir; Cap.exec; Cap.wait; ..
   let err = Filename.temp_file "mini-analyze" ".err" in
   let out = FS.open_out_fd caps tmp 0o644 and errs = FS.open_out_fd caps err 0o644 in
   let pid =
-    Procs.create_process_stderr caps "dune" args ~stdin:Unix.stdin ~stdout:out
+    Procs.spawn_stderr caps "dune" args ~stdin:Unix.stdin ~stdout:out
       ~stderr:errs in
   Unix.close out;
   Unix.close errs;

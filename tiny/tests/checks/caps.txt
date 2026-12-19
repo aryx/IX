@@ -1,6 +1,7 @@
 # t-IX's programs read on tiny-kernel's calls, their capabilities capabilities.dl's (2026-11-25): TinyLibSystem/tinykernel's helpers of no capability (names, entry, waits, said, main), the tracer's and debugger's own u_trace, tiny-kernel's stubs (no signal, no environment, stderr unbuffered: may not need); unix's seed, box, raw_console stubs no longer said, the programs read on unix's TinyLibSystem before
 # tiny/TinyLibSystem/sdl/: the window's host side, read since the SDL programs come from dune's manifests (2026-11-24), the unix one no longer standing for it; its calls not yet given capabilities
-lib_core/commons/Procs.ml:50: Procs.spawn: takes a capability of no written type
+lib_core/commons/Procs.ml:53: Procs.spawn: takes a capability of no written type
+lib_core/commons/Procs.ml:48: Procs.spawn_stderr: has < Cap.exec >, needs Cap.stderr (Stdlib.flush_all), Cap.stdout (Stdlib.flush_all)
 lib_networking/http/Keep_alive.ml:87: Keep_alive.exchange: has < Cap.network; Cap.open_in >, needs Cap.clock (Keep_alive.take)
 tiny/TinyAppOrrery.ml:155: TinyAppOrrery.main: has < Cap.audio; Cap.clock; Cap.draw; Cap.keyboard; Cap.mouse; Cap.random >, may not need Cap.random
 tiny/TinyAppTetris.ml:299: TinyAppTetris.main: has < Cap.audio; Cap.clock; Cap.draw; Cap.keyboard; Cap.mouse; Cap.random >, may not need Cap.random

@@ -5,7 +5,7 @@
 open Ast
 
 type caps =
-  < Cap.open_in; Cap.open_out; Cap.stdin; Cap.stdout; Cap.stderr; Cap.fork;
+  < Cap.open_in; Cap.open_out; Cap.stdin; Cap.stdout; Cap.stderr;
     Cap.exec; Cap.wait; Cap.env; Cap.clock; Cap.pipe >
 
 type mode = Read | Write | Append | Command_in | Command_out
@@ -103,8 +103,11 @@ let close_all (caps : < caps; .. >) = List.iter (finish caps) !files; files := [
 
 let system (caps : < caps; .. >) cmd =
   flush stdout;
-  let pid = shell caps cmd ~stdin:Unix.stdin ~stdout:Unix.stdout in
-  match Procs.waitpid caps pid with Unix.WEXITED 0 -> 0 | _ -> 1
+  (* a shell that cannot run (no /bin/rc on a host) is a failed command *)
+  match shell caps cmd ~stdin:Unix.stdin ~stdout:Unix.stdout with
+  | pid -> (match Procs.waitpid caps pid with Unix.WEXITED 0 -> 0 | _ -> 1)
+  | exception Unix.Unix_error (e, _, _) ->
+      Console.eprint caps ("/bin/rc: " ^ Unix.error_message e ^ "\n"); 1
 
 let read_record s =
   Cell.remember_fs ();

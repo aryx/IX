@@ -58,7 +58,6 @@ type caps =
   ; Cap.stdin
   ; Cap.stdout
   ; Cap.stderr
-  ; Cap.fork
   ; Cap.exec
   ; Cap.wait
   ; Cap.clock >

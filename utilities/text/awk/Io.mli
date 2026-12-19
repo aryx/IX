@@ -4,7 +4,7 @@
  * close). *)
 
 type caps =
-  < Cap.open_in; Cap.open_out; Cap.stdin; Cap.stdout; Cap.stderr; Cap.fork;
+  < Cap.open_in; Cap.open_out; Cap.stdin; Cap.stdout; Cap.stderr;
     Cap.exec; Cap.wait; Cap.env; Cap.clock; Cap.pipe >
 
 (* how a name is used. One name is one stream until it is closed, so

@@ -1,5 +1,5 @@
 new()
-bpset(f2_down)
+bpset(Values.f2_down)
 cont()
 stk()
 ml(Values.shapes)

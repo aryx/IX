@@ -1,8 +1,8 @@
 ./target:arm64 linux executable
 acid: PID: Breakpoint/Trace trap	_main	WORD	$0xf81f0ffe
 PID: Breakpoint/Trace trap	main+0x4	MOV	R0, R1
-acid: acid: PID: Breakpoint/Trace trap	f2_down	SUB	$16, RSP, RSP
-acid: f2_down()+0x0 Values.ml:24
+acid: acid: PID: Breakpoint/Trace trap	Values.f2_down	SUB	$16, RSP, RSP
+acid: Values.f2_down()+0x0 Values.ml:24
 Values.Init()+0x850 Values.ml:26
 ml_program()+0x26c ?file?:0
 main+0x204 ../languages/ml/runtime/runtime.c:N
@@ -16,13 +16,13 @@ Values.l = [1; 2; 3]
 Values.p = {x = 1; y = 2; name = "origin"}
 Values.shapes = [Circle 1.5; Rect (3, 4); Empty]
 Values.pair = (7, "seven")
-Values.f = <fun f1_f>
+Values.f = <fun Values.f1_f>
 Values.arr = [|10; 20|]
 Values.opt = Some (-5)
 Values.tree = Node (Leaf, "b", Node (Leaf, "c", Leaf))
 Values.named = ("x", 1)
 Values.events = [Key {code = 65; shift = true}; Quit]
 Values.c = 'z'
-Values.down = <fun f2_down>
+Values.down = <fun Values.f2_down>
 acid: 
 kill PID

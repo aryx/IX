@@ -160,18 +160,25 @@ let listen_mouse (mc : TinyMachineDevices.machine) canvas =
   (* The wheel, and two fingers on a trackpad: an arrow key a step, up or
    * down, as tiny-machine's window sends them (TinyMachineWindow.ml). A
    * trackpad gives many small moves: they are added up, a step each 40
-   * pixels (or each line, when the browser counts in lines). *)
+   * pixels (or each line, when the browser counts in lines). Only when
+   * the keys are the screen's: before a program draws, the page's
+   * terminal edits the line, and an arrow given to the console would
+   * go unseen before the next line typed (ls a "not found" after the
+   * page was scrolled over the canvas); the wheel then scrolls the
+   * page. *)
   let wheel = ref 0. in
   listen canvas "wheel" (fun e ->
-    let dy = Js.float_of_number (get e "deltaY") in
-    wheel := !wheel +. (if int_of e "deltaMode" = 0 then dy /. 40. else dy);
-    let steps = truncate !wheel in
-    wheel := !wheel -. float_of_int steps;
-    for _i = 1 to min 8 (abs steps) do
-      TinyMachineDevices.console_type mc.cons
-        (String.make 1 (Char.chr (if steps < 0 then 128 else 129)))
-    done;
-    ignore (call e "preventDefault" [||]));
+    if screen_keys () then begin
+      let dy = Js.float_of_number (get e "deltaY") in
+      wheel := !wheel +. (if int_of e "deltaMode" = 0 then dy /. 40. else dy);
+      let steps = truncate !wheel in
+      wheel := !wheel -. float_of_int steps;
+      for _i = 1 to min 8 (abs steps) do
+        TinyMachineDevices.console_type mc.cons
+          (String.make 1 (Char.chr (if steps < 0 then 128 else 129)))
+      done;
+      ignore (call e "preventDefault" [||])
+    end);
   (* (the focus by hand: the default, prevented above, would give it) *)
   listen canvas "mousedown" (fun _ -> ignore (call canvas "focus" [||]));
   listen canvas "contextmenu" (fun e -> ignore (call e "preventDefault" [||]))

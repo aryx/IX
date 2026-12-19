@@ -86616,3 +86616,19 @@ Claude pointed to `plan_ml_speed.md` as the record of the frequency experiment a
 Claude flagged an unrecorded `make check-plug` regression: usbd's drivers refuse `#Ι/kbin` and `#m/mousein`, likely since commit 5b336e505.
 Claude noted the regression appears nowhere in the repo, so Yoann should write it down or raise it next session.
 Claude's answer otherwise only covered the clean state of the work.
+
+------------------------------------------------------------------------
+
+## 2026-12-19 09:06
+
+**Yoann:**
+
+> in t-ix.html, when I type 'ls' or other commands it says 'sh: ls: not found', but when I type the same command a second time it works
+
+**Claude (summary):**
+
+Claude traced the "not found" message to sh.c, where the kernel's exec fails on the first try, while native and asset runs both worked.
+Claude proposed running the machine compiled to JS under node, using the bench script's recipe.
+Claude planned an events file that types ls twice, to compare the native and node runs.
+Claude found the bench script's recipe had bit-rotted: outdated library names and a missing ix_common library.
+Claude was building the JS version of the machine, then fixing the indentation of a wrapped body.

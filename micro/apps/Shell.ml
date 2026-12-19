@@ -35,6 +35,10 @@
  * beside the others; there is no &, and no script but a u-ML file.
  *)
 
+(*****************************************************************************)
+(* Words and paths *)
+(*****************************************************************************)
+
 (* The console's and the viewer's prompt. *)
 let prompt : string = "% "
 
@@ -61,6 +65,10 @@ let path (w : string) : string =
   in
   String.concat "/"
     (List.rev (List.fold_left step [] (String.split_on_char '/' full)))
+
+(*****************************************************************************)
+(* The directories, files and values *)
+(*****************************************************************************)
 
 let commands () : (string * string) list =
   Command.names "Utils." @ Command.names "Web."
@@ -117,6 +125,10 @@ let entries (r : Cap.read) (p : string) : string list option =
 let target (args : string list) : string =
   match args with w :: _ -> path w | [] -> !dir_
 
+(*****************************************************************************)
+(* A pipe, made a phrase *)
+(*****************************************************************************)
+
 (* [stage r before s] is the phrase of the stage s of a pipe, the phrase
  * before given as its last argument. ls gives its entries as a list, a
  * command its words, and anything else is a function as typed. *)
@@ -145,6 +157,10 @@ let is_command (line : string) : bool =
   match words line with
   | c :: _ -> c = "ls" || List.mem_assoc c (commands ())
   | [] -> false
+
+(*****************************************************************************)
+(* Running a line *)
+(*****************************************************************************)
 
 let help (args : string list) : string =
   match args with

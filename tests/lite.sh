@@ -477,6 +477,11 @@ group t-ix
 family "mini-ml compiles tiny/" build
 compiles_parts tiny tiny/TinyKernel \
   "tiny/TinyML tiny/TinyOffice tiny/TinyBrowser tiny/TinyMachine tiny/TinyC"
+# tiny/ and micro/ copied alone, nothing else of ix but the ties
+# tests/standalone.sh names: they could be a repository of their own
+family "t-IX and u-IX alone" build
+job "tiny/ and micro/ build without m-IX's libraries (a repository of their own)" \
+  tests/standalone.sh $W/alone
 group m-ix
 family "mini-ml compiles m-ix" build
 compiles_parts "lib_compression lib_crypto lib_networking networking browsers" \

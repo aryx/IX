@@ -274,3 +274,43 @@ As of 2026-12-09:
 - Skipped as not worth it: TinyLibSystem's [%s] sites (a stanza for
   little gain), and let* in sdl (Common is not open there).
 - Next modules: TinyEditorLine or TinyDatabase.
+
+## 11. In micro/ (a pilot, Calc, 2026-12-19)
+
+The author (2026-12-19): "I would like to tidy up now micro/ but things
+are different there: no .mli, size constraint is even stronger, so we
+probably need to adapt it". u-IX is over its budget (7,867 lines for
+7,500), and u-ML has no interfaces, so the pass changes as follows.
+apps/Calc.ml, beside TinyAppCalculator, was the pilot.
+
+- **The header comment is the .mli,** and it does not count in the
+  budget (`make loc`). But a micro/ module is mostly its t-IX twin with
+  parts dropped, so the header says only what the twin's .mli does
+  not: what the program is, its usage phrase (`Calc.view env`), what
+  is u-IX's own (Calc's element() and Viewers.open_app()), and
+  dropped:. It refers the reader to the twin's .mli for the rest: the
+  model, the worked example, the history, the exercises. dropped: also
+  lists the twin's behaviors that differ (12 * + gives 144 in Calc,
+  where calc replaces the operator). twist: is only for a whole layer
+  dropped (the author, 2026-12-19: "we can use a twist: maybe when we
+  drop whole layers (which is also documented somewhere, but does not
+  hurt to repeat in the relevant micro .ml file)"), not to repeat the
+  twin's.
+- **The body may not grow.** Every line counts, comments and banners
+  included. A tidy step is taken when it costs no line, or pays for
+  itself in the same file. A banner costs three lines: a short module
+  keeps the one or two it has.
+- **Types that say it, at no cost**: an option over a sentinel (Calc's
+  op, ' ' for none), the twin's name for the same thing (kept, not
+  acc). u-ML has no record patterns, no `[%s]`, `[%view]` or `let*`
+  (docs/language.md), so section 4's extensions do not apply.
+- **No .mli to hide a name.** A value nothing names is removed (Calc's
+  shown()). A short function used once is inlined (create()). A name
+  in `_` is for capabilities and a module's state only, not for
+  helpers (language.md, rule 8).
+- **Comments** as section 7: plain sentences, `[f a b]` naming the
+  parameters.
+- **Checking**: `bash micro/tests/ocaml_check.sh` (OCaml's types),
+  `bash micro/tests/screen.sh apps doc` (the screens, byte for byte),
+  `make -C micro check` (-dead, -exn, -comments), `make loc` in micro/
+  (the line count before and after), and `make -C micro test`.

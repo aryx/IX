@@ -2,44 +2,44 @@
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
  * The calculator: a viewer of keys to click, or to type, on ints
- * (u-ML has no floats), as a pocket calculator computes: each operator
- * applies the one before it, left to right, = the last.
+ * (u-ML has no floats). It computes as t-IX's calc does: the
+ * TinyAppCalculator.mli header tells its model, a pocket calculator's,
+ * with an example, and its history.
  *
  *     Calc.view env
  *
  * An application is a module with a command that opens its viewer
  * (Viewers.open_app), given what draws it and what it does with a
  * click or a key: the whole interface between u-IX and an
- * application.
+ * application. element() makes that, so a calculator can also live in
+ * a page (Doc).
  *
  * dropped:
  * Against t-IX's calc (TinyAppCalculator): its check of overflow, so a
  * number past 30 bits wraps around, where calc shows "error" past nine
- * digits; and q to quit, a viewer being closed from its menu. What calc
- * leaves out (a sign key, a memory, priorities) is left out here too.
+ * digits; an operator typed right after another, which calc takes in
+ * its place, and which here applies the first to the number shown
+ * (12 * + gives 144); and q to quit, a viewer being closed from its
+ * menu. What calc leaves out (a sign key, a memory, priorities) is left
+ * out here too.
  *)
 
 type t = {
-  mutable shown : string;
-  mutable acc : int;  (* the value before the operator *)
-  mutable op : char;  (* ' ': none yet *)
-  mutable fresh : bool;  (* the next digit starts a number *)
+  mutable shown : string;  (* a number, or "error" *)
+  mutable kept : int;  (* the first operand of op *)
+  mutable op : char option;
+  mutable fresh : bool;  (* the next digit begins a new number *)
 }
 
-let create () : t = { shown = "0"; acc = 0; op = ' '; fresh = true }
-
-(* What the display shows. *)
-let shown (c : t) : string = c.shown
-
-let apply (a : int) (op : char) (b : int) : int =
+let apply (a : int) (op : char option) (b : int) : int =
   match op with
-  | '+' -> a + b
-  | '-' -> a - b
-  | '*' -> a * b
-  | '/' -> a / b
+  | Some '+' -> a + b
+  | Some '-' -> a - b
+  | Some '*' -> a * b
+  | Some '/' -> a / b
   | _ -> b
 
-(* press c k: the key k pressed, '0'..'9', '+', '-', '*', '/', '=',
+(* [press c k] presses the key k: '0'..'9', '+', '-', '*', '/', '=' or
  * 'C'. *)
 let press (c : t) (k : char) : unit =
   if k >= '0' && k <= '9' then begin
@@ -48,16 +48,16 @@ let press (c : t) (k : char) : unit =
     c.fresh <- false
   end
   else if k = 'C' then begin
-    c.shown <- "0"; c.acc <- 0; c.op <- ' '; c.fresh <- true
+    c.shown <- "0"; c.kept <- 0; c.op <- None; c.fresh <- true
   end
   else begin
     (try
-       c.acc <- apply c.acc c.op (int_of_string c.shown);
-       c.shown <- string_of_int c.acc
+       c.kept <- apply c.kept c.op (int_of_string c.shown);
+       c.shown <- string_of_int c.kept
      with Division_by_zero | Failure _ ->
-       c.acc <- 0;
+       c.kept <- 0;
        c.shown <- "error");
-    c.op <- (if k = '=' then ' ' else k);
+    c.op <- (if k = '=' then None else Some k);
     c.fresh <- true
   end
 
@@ -66,7 +66,7 @@ let press (c : t) (k : char) : unit =
 (*****************************************************************************)
 
 let keys : string list = [ "789/"; "456*"; "123-"; "C0=+" ]
-let side : int = 48  (* a key's *)
+let side : int = 48  (* a key's side, and the space to the next one *)
 let pad : int = 8
 
 let key_rect (r : Graphics.rect) (row : int) (col : int) : Graphics.rect =
@@ -74,7 +74,7 @@ let key_rect (r : Graphics.rect) (row : int) (col : int) : Graphics.rect =
   let y = r.top + 40 + (row * side) in
   { left = x; top = y; right = x + side - 4; bottom = y + side - 4 }
 
-(* f on each key's rect and character. *)
+(* [each_key r f] calls f with each key's rectangle and character. *)
 let each_key (r : Graphics.rect) (f : Graphics.rect -> char -> unit) : unit =
   List.iteri
     (fun row (line : string) ->
@@ -99,13 +99,14 @@ let draw (c : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
       Graphics.draw b r (Color Graphics.black)
         (Text (font, k.left + 18, k.top + 12, String.make 1 key)))
 
-(* The key at x y, if any. *)
+(* The key at x y, if there is one. *)
 let at (r : Graphics.rect) (x : int) (y : int) : char option =
   let found = ref None in
   each_key r (fun (k : Graphics.rect) (key : char) ->
       if Graphics.inside k x y then found := Some key);
   !found
 
+(* A key typed is the key of that character, Enter the = and c the C. *)
 let typed (c : t) (k : char) : unit =
   if k = '\n' then press c '='
   else if k = 'c' then press c 'C'
@@ -116,10 +117,10 @@ let click (c : t) (r : Graphics.rect) (x : int) (y : int) : unit =
 
 (* A calculator in a page: Edit.insert "Calc.element ()". *)
 let element () : Texts.element =
-  let c = create () in
+  let c = { shown = "0"; kept = 0; op = None; fresh = true } in
   { size = ((2 * pad) + (4 * side), 36 + (4 * side) + pad);
     paint = draw c; press = click c; on_key = typed c;
     on_tick = (fun () -> false) }
 
-(* view env: a calculator's viewer. *)
+(* [view env] opens a calculator's viewer. *)
 let view (_ : Cap.t) : unit = ignore (Viewers.open_app "Calc" (element ()) 0)

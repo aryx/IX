@@ -87757,3 +87757,18 @@ Claude asked whether to commit the D2 update together with `prompt-history.md`, 
 **Yoann:**
 
 > ideally we would like to run t-ix (and u-ix) from the Pi1 and Pi2 at good speed too
+
+------------------------------------------------------------------------
+
+## 2026-12-20 21:51
+
+**Yoann:**
+
+> but maybe we can't have it all
+
+**Claude (summary):**
+
+Claude recommended ARM32 as the first native JIT back end, since it serves the user's Pi 1 and Pi 2 goal.
+Claude laid out the tradeoffs: tiny-machine's JIT speeds up t-IX on every ARM32 target, while mini-qemu's JIT is limited to 32-bit Linux hosts.
+Claude proposed a four-step order: ARM32 back end, tiny-kernel device for micro-machine, tiny-cpu to JavaScript, then mini-qemu's arm64 or /dev/tinycpu for the Mac.
+Claude asked whether to write this into the plan as decision D3 and commit it with prompt-history.md.

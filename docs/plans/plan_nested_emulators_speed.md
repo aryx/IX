@@ -270,20 +270,35 @@ enough for u-IX: at least one of the factors of 400 must go, by a JIT
 
 ## Steps
 
-Each measured before it is begun, on a small workload first.
+Each measured before it is begun, on a small workload first. The
+order is D3's (below): t-IX and u-IX fast on the Pi 1 and the Pi 2
+first, then the page, then mini-qemu on the Mac.
+
+(old: 2, the shared framework with the closures' and JavaScript's back
+ends; 3, mini-qemu's arm64 back end, then ARM32 code for tiny-machine
+on mini-9pi; 4, a lower level runs the CPU. Reordered by D3.)
 
 1. **The cheap ones.** tiny-machine on Plan 9 sleeps when idle (6). A
    host profile of mini-qemu (perf with `perf_event_paranoid` lowered
    on the Linux machine, or the Mac's tools), then 4.
-2. **The shared framework** (2), its first front end tiny-cpu, the
-   easiest, with the closures' and JavaScript's back ends: t-IX
-   natively, in the page, and under mini-9pi gain.
-3. **mini-qemu's arm64 back end**, to QEMU's speed; then ARM32 code
-   for tiny-machine on mini-9pi.
-4. **A lower level runs the CPU** (1), taken by the author (D1): the only
-   way here to u-IX's window at a speed one can work with.
-5. **The compilers** (3), alongside: every m-IX and t-IX program gains.
-6. **The snapshot** (5), when the levels are used for demonstrations and
+2. **The shared framework** (2), its first front end tiny-cpu, and its
+   first back end ARM32 (ARMv6's instructions, for the Pi 1):
+   tiny-machine's JIT, so t-IX is fast on mini-9pi on the Pi 1, the
+   Pi 2, QEMU and mini-qemu. The code is made with `segattach` and
+   `segflush`, as mini-dotnet's JIT makes its own there, and the
+   generated code is tried natively on the Linux machine, which runs
+   ARM32 programs.
+3. **micro-machine run by tiny-machine** (1, one level up): a device of
+   tiny-kernel's through which micro-machine hands its steps to
+   tiny-machine, which runs micro-machine's code natively (ix's own
+   OCaml, built by mini-ml for ARM). u-IX fast on every target, the
+   Pis included, without a JIT of micro-machine's code.
+4. **The JavaScript back end** for tiny-cpu: t-ix.html faster; then
+   micro-machine's code to JavaScript for u-IX's page.
+5. **mini-qemu on the Mac**, as needed: `/dev/tinycpu` (1, D1), or the
+   arm64 back end (ARM32 guests to arm64 code), to QEMU's speed.
+6. **The compilers** (3), alongside: every m-IX and t-IX program gains.
+7. **The snapshot** (5), when the levels are used for demonstrations and
    tests.
 
 ## Decisions to take
@@ -305,6 +320,40 @@ Each measured before it is begun, on a small workload first.
   make loc, so it's ok". So tiny-machine's JIT is in
   `tiny/TinyMachine/jit/`, off unless asked, and `make loc` counts it
   apart from t-IX, as the other hosts' front ends are.
+- **D3.** Which machine-code back end first, ARM32 or arm64?
+  Decided (2026-12-20). The author: "given the Pi2 is an arm32, and
+  this machine is an arm64 that I think can also execute arm32
+  instructions, maybe we should aim to JIT for arm32 ?", "(dunno
+  though if it can help for the speed of the web versions)", "ideally
+  we would like to run t-ix (and u-ix) from the Pi1 and Pi2 at good
+  speed too", "but maybe we can't have it all"; then "yes let's write
+  this into the plan". ARM32 first, for these reasons:
+  - mini-9pi runs ARM32 programs on every target (the Pi 1, the Pi 2,
+    QEMU, mini-qemu), so an ARM32 back end makes tiny-machine's JIT
+    work on all of them. On a real Pi 1, t-IX would go from about 1
+    million tiny-cpu instructions a second to several tens of
+    millions (the Pi 1 about twenty times mini-qemu,
+    `docs/notes/notes_audio.md`; 10 to 15 ARM instructions a tiny-cpu
+    one), above the 8 million the recorded sessions are paced at.
+  - The Linux machine (Neoverse N1) runs ARM32 programs natively: a
+    static program of `arm-linux-gnueabihf-gcc` ran there, and no
+    `qemu-arm` is registered to run them. So the generated code is
+    tried without an emulator.
+  - It does not help mini-qemu itself on a host. A 64-bit process
+    cannot run 32-bit code, so mini-qemu would have to be a 32-bit
+    program (mini-ml's `O=5` for Linux), with `Arm32`'s registers kept
+    in 32 bits where mini-ml's ints have 31 (D4 of
+    `plan_tiny_under_mini.md` did that for tiny-machine), and only on
+    a Linux host whose processor keeps ARM32: not the Mac (Apple's
+    processors have none), nor many newer Arm cores. ARM32 code from
+    ARM32 is the easiest translation there is (most instructions are
+    copied), but the Mac needs the arm64 back end or `/dev/tinycpu`.
+  - It does not help the page: a browser runs JavaScript (or
+    WebAssembly), never ARM code. The page gains from the same front
+    ends with the JavaScript back end.
+  - u-IX on the Pis needs no JIT of its own: tiny-machine running
+    micro-machine's code natively, through a device of tiny-kernel's,
+    works on every target (step 3).
 
 ## Status
 
@@ -331,3 +380,10 @@ tiny-kernel's boot natively, from `tiny/_make`, on copies of its disks
 
     printf 'echo hello from t-IX\n' | $B/default/tiny/TinyMachine/unix/TinyMachine.exe -prof prof.txt -d disk-copy.img -d src-copy.img boot.img
     awk '{s += $NF} END {print s}' prof.txt
+
+Whether a Linux arm64 machine runs ARM32 programs natively (D3): it
+does when this prints 42 and no `qemu-arm` is in
+`/proc/sys/fs/binfmt_misc/`:
+
+    printf 'int main(void) { return 42; }\n' > r.c
+    arm-linux-gnueabihf-gcc -static -o r32 r.c; ./r32; echo $?

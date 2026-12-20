@@ -18,8 +18,10 @@ LINK=$LD $LDH -nofollow
 # (tiny-machine's units, as tiny/mkfile links them, the JIT's after the
 # machine's: its unit sets the hook before TinyMachine's main runs)
 MACHINE=TinyLibSystem TinyLibMachine TinyMachineCPU TinyMachineDevices
-FRONT=KNetwork Strings Url Http TinyMachinePeer Parallel TinyMachineUnix \
-	TinyMachine
+# (on Plan 9, mini-mk O=5 OS=plan9, tiny/mkfile's Plan 9 front end and
+# lib_graphics's units it compiled, for the window)
+GRAPHICS=Point Rectangle Display Draw Mouse Keyboard
+FRONT=`{if(~ $OS plan9) echo TinyMachineUnix graphics/^($GRAPHICS) TinyMachinePlan9Window TinyMachinePlan9; if not echo KNetwork Strings Url Http TinyMachinePeer Parallel TinyMachineUnix TinyMachine}
 MACHINEO=${MACHINE:%=$T/%.$O}
 FRONTO=${FRONT:%=$T/%.$O}
 

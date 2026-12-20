@@ -6,7 +6,7 @@
 module U = TinyMachineUnix
 
 let usage = {|usage: tiny-machine [-d disk [-d disk]] [-cores n] [-window]
-         [-rate n] image
+         [-rate n] [-jit | -jit-check] image
 |}
 
 (*****************************************************************************)
@@ -184,6 +184,13 @@ let main (caps : < Cap.stdin; Cap.stdout; Cap.stderr; Cap.open_in;
     (* (in millions of instructions a second, as the host's -rate) *)
     | "-rate" :: n :: rest when positive n ->
         TinyMachineDevices.rate := int_of_string n * 1_000_000;
+        options disks cores window rest
+    (* (tiny-machine-jit's, tiny/TinyMachine/jit/, as the host's -jit) *)
+    | ("-jit" | "-jit-check" as a) :: rest ->
+        (match !TinyMachineDevices.jit_attach with
+         | Some (attach : < Cap.open_in > -> checked:bool -> unit) ->
+             attach (caps :> < Cap.open_in >) ~checked:(a = "-jit-check")
+         | None -> failwith (a ^ ": not in this build (tiny-machine-jit's)"));
         options disks cores window rest
     | [ f ] when f.[0] <> '-' ->
         let image =

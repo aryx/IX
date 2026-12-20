@@ -1,6 +1,79 @@
 # -*- org -*-
 
-* 0.3 (Q4.2 2026) (in progress) (a desktop, C and Datalog on .NET, mini-analyze on both roads)
+* 0.4 (Q4.3 2026) (in progress) (u-IX, a whole system in 7,800 lines; capabilities inside the kernels; t-IX tidied; the web pages on the network)
+
+** u-ix (new)
+- micro/: u-IX, an Oberon-like whole system in about 7,800 lines:
+  u-ML and micro-ml (types, .mli checked, compiles itself, its fixpoint
+  in make test), micro-machine (a stack machine, then a classic one:
+  words, calls, allocation in micro-ml's code), a copying collector,
+  a loader, a disk and files
+- the interface as Oberon's: viewers, the toplevel as the shell,
+  phrases run by a middle click, a document model stored as Markdown,
+  elements (a calculator in a page), the help's pages, OCaml in
+  colours; a Unix-like shell translated to phrases
+- applications: Calc, Snake, Utils, Vcs (snapshots of the disk), Web
+- the network: IP, TCP, UDP, DNS, a web reader; threads, pages got in
+  one while the window goes on; a clock device; Cap.read and Cap.clock
+- u-IX under t-IX: micro-machine built by tiny-ml, at the console and
+  in a window, booted once and resumed from a saved state
+- u-IX in a web page (micro-machine by js_of_ocaml), on the network
+- micro-ml faster: known functions called directly, names in hash
+  tables, CMP, small functions inlined (the boot 12.7 s to 4.5 s,
+  then 47% fewer instructions)
+- the tidy pass begun: apps/ done (docs/notes/notes_tidying.md)
+
+** kernels
+- capabilities inside the kernels (plan_kernel_caps.md): tiny-kernel's
+  devices, memory areas and user addresses by caps (Kcap); mini-9pi's
+  physical memory, devices, process table, pages and user addresses,
+  typechecked by OCaml in make test
+- mini-9pi: rfork(RFNOMNT), a program's text read only, an open
+  checked against the file's permissions, IP/TCP/ICMP checked; the
+  Pi 4's kernel by mini-ml too
+- tiny-kernel: UDP and DNS; ^C stops a loop; KFS by words and blocks
+
+** analyses
+- the kernels' analyses K1 to K7 (bounds fooled by an overflow, a
+  user's address, check then act, sleep in an interrupt, lock order,
+  what a system call takes given back, the kernel's error alone)
+- -dead finds unset mutable fields, unmatched constructors, exceptions
+  never raised; -exports, an .mli's names used only by their unit
+- -comments: what comments name (M.f(), M.t#) checked
+- [@@no_raise] and [@@allow "what: why"]; a program's own rules,
+  analyze.dl; mini-datalog's not
+
+** t-ix
+- the tidy pass (docs/notes/notes_tidying.md): the toolchain, tiny-ar,
+  tiny-shell, tiny-build, tiny-vcs, tiny-utils, TinyLibRegex,
+  TinyLibSystem; each .mli tells the program's story; programs at
+  most 1,000 lines
+- tiny-ml: let*, mlpp's [%s], [%view] and [%mli], [@@deriving show];
+  a missing case and an unused one refused; a unit's .mli checked;
+  speed (inlining, jump tables, conditions as jumps); -O3's Opti
+- tiny-cc: prototypes checked, -O3's Opti; tiny-arm64 translates
+  tiny-machine images for real times
+- t-IX's linker named tiny-lk and lk; no floats, decided
+- tiny-emacs's undo; tiny/ built by dune without m-IX's lib_core
+- tiny-machine's memory a Bigarray, its registers Int32s, toward
+  t-IX under m-IX on 32-bit ARM
+
+** m-ix
+- mini-ml refuses a missing case, an unused case, an unused variable
+  (plan_fundamentals.md); mini-office, mini-pim and mini-netscape ask
+  before losing work or show an error page
+- mini-ml faster: another unit's functions called directly, && and ||
+  as jumps, values kept in a register across a call; Bigarray
+- benchmarks: ocaml-light's ML ones and CompCert's C ones, six ML
+  compilers and three C ones compared (speed.sh)
+- m-IX's web page: mini-netscape reads Wikipedia, the page its proxy;
+  an idle rio at 0.6M instructions a second; make run has the network
+
+** docs
+- mini_vs_tiny_vs_micro.md, what each size adds; u-IX in the READMEs,
+  the site, the logo and the diagrams; plan.md, what is next
+
+* 0.3 (Q4.2 2026) (a desktop, C and Datalog on .NET, mini-analyze's bug analyses, t-IX by its own build files and in 6 minutes, ix analyzed from its builds' manifests)
 
 ** dotnet
 - mini-cc -dotnet, a managed C; mini-datalog -dotnet, the rules
@@ -17,6 +90,19 @@
   functions dead in their program)
 - pointer analyses that keep apart what OCaml's types say cannot meet;
   lib_code/datalog/FACTS.md, every fact the front ends say
+- -exn, the exceptions a program's toplevels may let escape; [@@raise
+  E] on externals, checked against what their C raises
+- -bugs, analyses designed from ix's past bugs (plan_bug_analyses.md):
+  physeq, stack, swallowed, int31, order, sharing, init, race, leak,
+  evalorder, layout, a descriptor closed twice
+- the clock, pipes and every system call by a capability (Cap.*)
+- models and derived summaries of List and Hashtbl, 3 to 5 times
+  faster; analyzers/ in folders, the facts out of mini-ml and mini-cc
+- programs read from their builds' manifests (mini-ld and tiny-ld
+  -map), every analysis merged over several programs by Datalog;
+  make check and make test check -caps, -dead, -bugs, -exn of both
+  systems against their recordings
+- the tools say what they read and run: -v, -debug, -quiet
 
 ** windows
 - a desktop over mini-rio (windows/desktop/): rio scripted and in
@@ -25,10 +111,45 @@
 - idle=wait: mini-files, mini-office, mini-page asleep until used;
   mini-stats shows the memory, the disk and the network too
 
+** t-ix
+- types that say what the strings and ints are (plan_tiny_types.md):
+  Fpath.t, Chan.i and Chan.o, Exit.t, Sha1.t, variants and options for
+  -1 and bools; t-ix's keys a variant
+- one system interface, TinyLibSystem, for the console's and the
+  window's programs; TinyLibMachine, tiny-machine's libmach
+- t-IX built by tiny-build from its Buildfiles, on the host and on
+  tiny-kernel alike: tiny-ar and stdlib.a, tiny-ml -I and -depend,
+  the boot image and the system on a second disk, /examples
+- t-IX builds itself in 6 minutes, not 50 (plan_tiny_self_speed.md):
+  registers in tiny-cc, allocation inline in tiny-ml, four cores
+- ellipses from the kernel's pixels to tiny-office and tiny-troff;
+  tiny-orrery; tiny-office's shapes picked, moved, resized; a sheet's
+  ranges; tiny-windows resized by a border
+- tiny-ml refuses a match that misses a case; Int32; marshalled
+  objects; the same bytes whichever OCaml compiled the tools
+- t-IX's documents in tiny/docs/; its budget 35,000 lines
+
+** kernels
+- mini-9pi's self build faster (plan_9pi_self_speed.md): /dev/waits
+  and /dev/lockstat, Kfs's cache, clustered writes and reads ahead,
+  the card's DMA and transfers without the kernel's lock, fork as
+  Plan 9's; m-IX built in mini-9pi on four cores of the Pi 2
+- mini-9pi and its card nothing of ~/principia by default; mini-pim
+  on the card
+
+** build infra
+- simpler builds (plan_simpler_builds.md): a library per mkfile,
+  compiled once; make builds ix by ix, make host is dune's; each
+  object names its source by its project path
+- make test on half the cores, on the Mac in 2 minutes; CI's image
+  runs m-IX built in mini-9pi too
+
 ** misc
 - Bignum's limbs of 28 bits on arm: X25519, ECDSA and RSA 54% fewer
   instructions there
 - make's test targets named by category
+- the comments and user documentation in plain sentences, the clipped
+  style rewritten; README.md shortened, its tables counted by make loc
 
 * 0.2 (Q4.1 2026) (mini-9pi built by ix and on real Pi 1 and Pi 2 boards, mini-rio, a browser, an office, sound, IX in a web page, Doom and Quake, a PIM, a debugger, dotnet, ix built in its own system)
 

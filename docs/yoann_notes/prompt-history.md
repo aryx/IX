@@ -87254,3 +87254,65 @@ Yoann doubts the `notes/` location and suggests a top-level plan file instead, s
 **Claude (summary):**
 
 Claude's answer was only a mid-task note: it confirmed that all links resolve, and it said it would check the README link and the note's opening line next.
+
+------------------------------------------------------------------------
+
+## 2026-12-20 13:28
+
+**Yoann:**
+
+> let's commit
+
+**Claude (summary):**
+
+Claude planned to run `make test` before committing, since a memory note requires it.
+Claude marked decision D1 done and started D4: on arm32, tiny-machine's registers lose bit 31.
+Claude said it would update `plan.md` to record D4 before committing.
+Claude noted the two remaining long lines are 81 and 82 columns, within the 85-column limit.
+Claude then committed the changes, with the commit itself the last step of its answer.
+
+------------------------------------------------------------------------
+
+## 2026-12-20 13:34
+
+**Yoann:**
+
+> great. Can I close this session then?
+
+**Claude (summary):**
+
+Claude said it's safe to close the session: the commit is in and nothing is left running.
+Claude noted that uncommitted changes in the checkout belong to other sessions: TinyMachine files, debugger test outputs, and plan_tiny_under_mini.md for D4.
+Claude suggested that next time, the session should start from plan.md and refresh it against the plans it links to.
+
+------------------------------------------------------------------------
+
+## 2026-12-20 13:34
+
+**Yoann:**
+
+> should we update changes.txt? maybe add a Q4.3 too and complete Q4.2 ?
+
+**Claude (summary):**
+
+Claude confirmed Q4.1 was October, Q4.2 November, so the new section would be Q4.3 December.
+Claude noted the 0.3 section stops in early November, with about 1,270 commits after it unrecorded.
+Claude planned to read the log month by month, covering the rest of November for 0.3.
+Claude also planned a new 0.4 section for December, written in changes.txt's compact style.
+Claude then started editing changes.txt, adding the remaining November entries to the 0.3 sections.
+
+------------------------------------------------------------------------
+
+## 2026-12-20 13:13
+
+**Yoann:**
+
+> the attribute is supposed to be asserted during compilation that mini-ml actually really inline the code of those functions
+
+**Claude (summary):**
+
+Claude recommended step 2 option 1: CSRs as an `int32 array`, with `time` as a plain counter outside it.
+Claude explained `time` is written on every instruction, so making it an Int32 would allocate per instruction in native OCaml.
+The `time` counter would wrap to 32 bits only where read: `csrr`, the timer check, and events.
+That option is exact on 64-bit and in the browser, but exact on arm32 only until about 2³¹ instructions.
+Claude had already committed step 1 and two fixes, and was waiting on the step 2 choice.

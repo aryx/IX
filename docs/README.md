@@ -9,7 +9,8 @@ where it sits among the real systems). Besides them, **notes**
 profiling and speeding them up, the font, the frame, the sound, the
 keyboard, mini-9pi's one kernel lock, and how a module is tidied
 ([notes_tidying.md](notes/notes_tidying.md)). `yoann_notes/` is the
-author's.
+author's. What is next for each system, a dated snapshot of the open
+plans, is at the top of the repository: [plan.md](../plan.md).
 
 t-IX's own documents are with its code, in
 [`tiny/docs/`](../tiny/docs/), under the same names: its manual, its

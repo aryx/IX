@@ -64,11 +64,13 @@ let set (r : int32 array) d (v : int32) =
   if d <> 0 then r.(d) <- v [@@inline]
 let reg (m : machine) i = u m.r.(i)
 let set_reg (m : machine) d v = set m.r d (Int32.of_int v)
+let reg32 (m : machine) i = m.r.(i)
+let set_reg32 (m : machine) d v = set m.r d v
 
 type env = {
   fetch : machine -> int -> int;           (* the instruction's word at pc *)
-  load : machine -> size -> int -> int;
-  store : machine -> size -> int -> int -> unit;
+  load : machine -> size -> int -> int32;
+  store : machine -> size -> int -> int32 -> unit;
   sys : machine -> int -> unit;  (* the call's number, pc past the sys *)
   illegal : machine -> int -> unit;        (* the word, pc still on it *)
 }
@@ -117,7 +119,7 @@ let compare c (a : int32) (b : int32) =
 (* memory alone, and an unknown word an error *)
 let plain ~sys = {
   fetch = (fun m pc -> load m W pc);
-  load; store; sys;
+  load = load32; store = store32; sys;
   illegal = (fun m w -> error "illegal instruction %08x at 0x%x" w m.pc);
 }
 
@@ -197,12 +199,12 @@ let step_in env m lo hi off top =
            let va = u r.(a) + k in
            let p = inside lo hi off top va in
            set r d (if p >= 0 then load32 m s p
-                    else Int32.of_int (env.load m s va))
+                    else env.load m s va)
        | Store (s, d, a, k) ->
            let va = u r.(a) + k in
            let p = inside lo hi off top va in
            if p >= 0 then store32 m s p r.(d)
-           else env.store m s va (u r.(d))
+           else env.store m s va r.(d)
        | Branch (c, d, a, off) ->
            if compare c r.(d) r.(a) then
              m.pc <- addr (pc + 4 + (4 * off))

@@ -508,7 +508,7 @@ let run
       Option.iter (fun (mc : TinyMachineDevices.machine) ->
         TinyLibSystem.eprint caps
           (Printf.sprintf "%9.1f ms  %s %s\n"
-             (float_of_int mc.csr.(TinyMachineDevices.time) *. 1000.
+             (float_of_int mc.now *. 1000.
               /. float_of_int !TinyMachineDevices.rate)
              dir (TinyMachinePeer.net_describe packet))) !machine in
   (* -net dir: the peer's documents are the directory's files, by names
@@ -601,7 +601,7 @@ let run
     if o.net_pcap <> None && dir <> "x" then
       Option.iter (fun (mc : TinyMachineDevices.machine) ->
           Buffer.add_string capture
-            (pcap_packet mc.csr.(TinyMachineDevices.time) packet))
+            (pcap_packet mc.now packet))
         !machine in
   let peer = match o.net_loop, o.net with
     | None, Some dir ->
@@ -675,7 +675,7 @@ let run
     ignore (Unix.lseek fd (b * TinyMachineDevices.bsize) Unix.SEEK_SET);
     ignore (Unix.write fd disk (b * TinyMachineDevices.bsize)
               TinyMachineDevices.bsize))) (List.combine disk_fds disks);
-  let m = mc.cpu and c = mc.csr in
+  let m = mc.cpu in
   let env = TinyMachineDevices.env mc in
   (* -prof f: the profile is written into f at the end, for tiny-prof. *)
   let profile = TinyMachineCPU.profile () in
@@ -804,7 +804,7 @@ let run
   try
     while true do
       (* the hosts' turns, by the time this instruction will be *)
-      let t = c.(TinyMachineDevices.time) + 1 in
+      let t = mc.now + 1 in
       if stdin_keys && t land 1023 = 0 then console_poll caps mc.cons;
       if t land (polled - 1) = 0 && listening then
         TinyMachineDevices.speaker_hear mc;
@@ -822,7 +822,7 @@ let run
          * program drew a tick later showed a second later). *)
         if TinyMachineDevices.asleep mc then
           if window = None then doze 0.001
-          else if c.(TinyMachineDevices.time) land (dozed - 1) = 0 then
+          else if mc.now land (dozed - 1) = 0 then
             doze (float_of_int dozed /. float_of_int !TinyMachineDevices.rate)
       end
       else

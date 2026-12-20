@@ -139,7 +139,12 @@ type speaker = {
 }
 
 type machine = {
-  cpu : TinyMachineCPU.machine; csr : int array; cons : console;
+  cpu : TinyMachineCPU.machine;
+  (* the control registers, Int32s as the CPU's (the time's unused) *)
+  csr : int32 array;
+  (* the time, the instructions run (32 bits, gone round): csrr's time *)
+  mutable now : int;
+  cons : console;
   disks : disk array;
   mouse : mouse; net : net; speaker : speaker;
   mutable events : (int * string) list;

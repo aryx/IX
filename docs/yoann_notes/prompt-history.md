@@ -87316,3 +87316,49 @@ Claude explained `time` is written on every instruction, so making it an Int32 w
 The `time` counter would wrap to 32 bits only where read: `csrr`, the timer check, and events.
 That option is exact on 64-bit and in the browser, but exact on arm32 only until about 2³¹ instructions.
 Claude had already committed step 1 and two fixes, and was waiting on the step 2 choice.
+
+------------------------------------------------------------------------
+
+## 2026-12-20 13:43
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude committed changes.txt and docs/yoann_notes/prompt-history.md after make test passed.
+Claude reported make test ran 226 jobs with 0 failures and 1 skipped.
+Claude committed prompt-history.md at its full working-tree version, adding 62 new lines.
+Claude warned the commit may include prompts from other sessions, since the file went in whole.
+Claude said the self-quick-tix hint came from other sessions' toolchain and kernel changes, not these files.
+
+------------------------------------------------------------------------
+
+## 2026-12-20 13:53
+
+**Yoann:**
+
+> can I close this session now?
+
+**Claude (summary):**
+
+Claude said Yoann can close the session because both commits are in.
+Claude confirmed the `plan.md` commit and the `changes.txt` update are both committed.
+Claude reported nothing from the session is left uncommitted or still running.
+
+------------------------------------------------------------------------
+
+## 2026-12-20 13:44
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude reported that step 2 of D4 is done: mini-ml's arm32 build now runs tiny-kernel correctly under qemu-arm, with output and disk matching native.
+Claude switched the device CSRs to an `int32 array` and made time a plain `int` field, `now`, counted per instruction.
+Claude noted the cost: the OCaml native `grep.keys` run went from 2.08 s to 2.50 s, and mini-ml arm64 from 2.91 s to 3.18 s.
+Claude also listed what 31 bits still limit on arm32: `now` wraps at 2³¹ and two spots still assume wider ints.
+Claude asked whether to commit step 2, covering the CPU and devices files, the plan, `bugs.txt` and `prompt-history.md`.

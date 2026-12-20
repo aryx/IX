@@ -63,23 +63,17 @@ tiny/TinyML/TinyML.ml:403: evalorder: operands at 403:13 and 404:15, both with a
 tiny/TinyML/Types.ml:53: evalorder: operands at 53:12 and 53:21, both with an effect: their order the compiler's
 tiny/TinyMachine/TinyMachine.ml:392: int31: in TinyMachine's toplevel, 0xa1b2c3d4: not on the Pi 1's 31 bits
 tiny/TinyMachine/TinyMachineCPU.ml:13: int31: in TinyMachineCPU.m32, 0xffffffff: not on the Pi 1's 31 bits
-tiny/TinyMachine/TinyMachineCPU.ml:237: int31: in TinyMachineCPU:fun at line 236, 0xffffffff: not on the Pi 1's 31 bits
-tiny/TinyMachine/TinyMachineCPU.ml:263: int31: in TinyMachineCPU:fun at line 261, 0xffffffff; x lsl 32: not on the Pi 1's 31 bits
+tiny/TinyMachine/TinyMachineCPU.ml:239: int31: in TinyMachineCPU:fun at line 238, 0xffffffff: not on the Pi 1's 31 bits
+tiny/TinyMachine/TinyMachineCPU.ml:265: int31: in TinyMachineCPU:fun at line 263, 0xffffffff; x lsl 32: not on the Pi 1's 31 bits
 tiny/TinyMachine/TinyMachineCPU.ml:26: int31: in TinyMachineCPU.u, 0xffffffff: not on the Pi 1's 31 bits
-tiny/TinyMachine/TinyMachineCPU.ml:273: int31: in TinyMachineCPU:fun at line 272, x lsr 32; 0xffffffff; x lsr 33: not on the Pi 1's 31 bits
-tiny/TinyMachine/TinyMachineDevices.ml:120: int31: in TinyMachineDevices.console_read, 0xfffffffe; 0xffffffff: not on the Pi 1's 31 bits
-tiny/TinyMachine/TinyMachineDevices.ml:332: int31: in TinyMachineDevices.speaker_play, 0x40000000: not on the Pi 1's 31 bits
-tiny/TinyMachine/TinyMachineDevices.ml:411: int31: in TinyMachineDevices's toplevel, 0x40000000: not on the Pi 1's 31 bits
-tiny/TinyMachine/TinyMachineDevices.ml:432: int31: in TinyMachineDevices.tables, x lsl 12, 34 bits: not on the Pi 1's 31 bits
-tiny/TinyMachine/TinyMachineDevices.ml:464: int31: in TinyMachineDevices.translate, 0x80000000: not on the Pi 1's 31 bits
-tiny/TinyMachine/TinyMachineDevices.ml:488: int31: in TinyMachineDevices.idle_until_ipi, 0xffffffff: not on the Pi 1's 31 bits
-tiny/TinyMachine/TinyMachineDevices.ml:642: int31: in TinyMachineDevices.create, 0xffffffff: not on the Pi 1's 31 bits
-tiny/TinyMachine/TinyMachineDevices.ml:665: int31: in TinyMachineDevices.core, 0xffffffff: not on the Pi 1's 31 bits
-tiny/TinyMachine/TinyMachineDevices.ml:682: int31: in TinyMachineDevices.from_now, 0x40000000: not on the Pi 1's 31 bits
-tiny/TinyMachine/TinyMachineDevices.ml:689: stack: place calls itself, not a tail call, over a list
-tiny/TinyMachine/TinyMachineDevices.ml:769: int31: in until, 0x40000000: not on the Pi 1's 31 bits
-tiny/TinyMachine/TinyMachineDevices.ml:774: int31: in TinyMachineDevices.calm, 0x40000000: not on the Pi 1's 31 bits
-tiny/TinyMachine/TinyMachineDevices.ml:800: int31: in TinyMachineDevices.window, 0x80000000: not on the Pi 1's 31 bits
+tiny/TinyMachine/TinyMachineCPU.ml:275: int31: in TinyMachineCPU:fun at line 274, x lsr 32; 0xffffffff; x lsr 33: not on the Pi 1's 31 bits
+tiny/TinyMachine/TinyMachineDevices.ml:334: int31: in TinyMachineDevices.speaker_play, 0x40000000: not on the Pi 1's 31 bits
+tiny/TinyMachine/TinyMachineDevices.ml:426: int31: in TinyMachineDevices's toplevel, 0x40000000: not on the Pi 1's 31 bits
+tiny/TinyMachine/TinyMachineDevices.ml:447: int31: in TinyMachineDevices.tables, x lsl 12, 34 bits: not on the Pi 1's 31 bits
+tiny/TinyMachine/TinyMachineDevices.ml:707: int31: in TinyMachineDevices.from_now, 0x40000000: not on the Pi 1's 31 bits
+tiny/TinyMachine/TinyMachineDevices.ml:714: stack: place calls itself, not a tail call, over a list
+tiny/TinyMachine/TinyMachineDevices.ml:793: int31: in until, 0x40000000: not on the Pi 1's 31 bits
+tiny/TinyMachine/TinyMachineDevices.ml:798: int31: in TinyMachineDevices.calm, 0x40000000: not on the Pi 1's 31 bits
 tiny/TinyMachine/TinyMachineSocket.ml:59: swallowed: in TinyMachineSocket.relay, Unix.Unix_error silenced, a constant answered
 tiny/TinyMachine/compat/TinyMachineArm64.ml:377: int31: in word, 0xffffffff: not on the Pi 1's 31 bits
 tiny/TinyMachine/compat/TinyMachineArm64.ml:47: int31: in TinyMachineArm64.const, 0x80000000: not on the Pi 1's 31 bits

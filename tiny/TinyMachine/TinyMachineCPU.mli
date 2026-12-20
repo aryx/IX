@@ -219,9 +219,11 @@
  *    (PhD thesis, 2016): the compressed instructions
  *)
 
-(* [m32] keeps the low 32 bits; [ult] compares unsigned words *)
+(* [m32] keeps the low 32 bits; [ult] compares unsigned words; [u] is
+ * an Int32 word as an unsigned int *)
 val m32 : int -> int
 val ult : int -> int -> bool
+val u : int32 -> int
 
 (* The instructions, their encoding and the exception Error are
  * TinyLibMachine's. *)
@@ -252,23 +254,29 @@ val sub_string : memory -> int -> int -> string
 
 (* The registers are 16 Int32s: an int has only 31 bits where mini-ml
  * compiles for arm32. [reg] reads one as an unsigned int, [set_reg]
- * writes one (r0 stays 0). *)
+ * writes one (r0 stays 0); [reg32] and [set_reg32] as Int32s. *)
 type machine = { r : int32 array; mutable pc : int; mem : memory }
 val registers : unit -> int32 array
 val reg : machine -> int -> int
 val set_reg : machine -> int -> int -> unit
+val reg32 : machine -> int -> int32
+val set_reg32 : machine -> int -> int32 -> unit
 
 type env = {
   fetch : machine -> int -> int;
-  load : machine -> TinyLibMachine.size -> int -> int;
-  store : machine -> TinyLibMachine.size -> int -> int -> unit;
+  load : machine -> TinyLibMachine.size -> int -> int32;
+  store : machine -> TinyLibMachine.size -> int -> int32 -> unit;
   sys : machine -> int -> unit;
   illegal : machine -> int -> unit;
 }
 
-(* [plain] is the env of a program alone, on plain memory *)
+(* [plain] is the env of a program alone, on plain memory. [load] and
+ * [store] take a word as an unsigned int, [load32] and [store32] as
+ * the registers have it. *)
 val load : machine -> TinyLibMachine.size -> int -> int
 val store : machine -> TinyLibMachine.size -> int -> int -> unit
+val load32 : machine -> TinyLibMachine.size -> int -> int32
+val store32 : machine -> TinyLibMachine.size -> int -> int32 -> unit
 val plain : sys:(machine -> int -> unit) -> env
 
 (* [boot] puts the image at 0 and sp at the top of memory *)

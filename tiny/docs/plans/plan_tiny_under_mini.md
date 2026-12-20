@@ -334,6 +334,43 @@ bit 31 at `reg` and `u`. Step 2 of D4 is TinyMachineDevices' CSRs and
 `env`'s values as Int32s, addresses staying ints (all are under
 tiny-machine's 2^28 bytes, once translated).
 
+## D4, step 2: the devices' words (2026-12-20)
+
+The author chose the CSRs as an `int32 array` with the time taken out
+of it. TinyMachineDevices' `csr` is now an `int32 array`, read as an
+unsigned int by `csr` for the flags, small numbers and addresses, and
+tested as an Int32 where bit 31 matters: `paged` for `satp`'s top bit,
+and `timecmp` all ones for no timer. The time is the machine's
+`mutable now : int`, counted at each instruction as before, and csrr
+gives it as an Int32. `env`'s load and store pass Int32 words, so a
+word in memory reaches a register whole, and a device's value is an
+int converted once. The console's ends of input are -2 and -1, the
+words 0xfffffffe and 0xffffffff on every host.
+
+**On arm32, the session is the host's.** tiny-machine built by mini-ml
+for arm32 and run under qemu-arm (1 min 44 s) boots tiny-kernel, runs
+the `grep.keys` session, and gives the same output and the same disk,
+byte for byte, as OCaml's native tiny-machine (on the 12 MB disk; the
+64 MB one is still read whole into a Bytes).
+
+The cost against step 1: none. The session by OCaml native 2.50 s
+(step 1: 2.56), by mini-ml arm64 3.18 s (3.26); `TinyMachine_bench.sh
+tetris` 23.5 million instructions a second native (23.1) and 9.2 under
+node (9.2). Against HEAD before D4, the registers' Int32s still cost
+OCaml native 20% and mini-ml 9%; unboxing Int32s in mini-ml's ssa is
+what would win that back.
+
+What 31 bits still bound, from mini-analyze -bugs' int31 reports
+(tiny/tests/checks/bugs.txt):
+- `now` is an int: on arm32 it goes round at 2^31, not 2^32, and a
+  time's distance past 2^30 (`from_now`, `calm`'s `until`) is taken
+  for a time passed. A kernel that reads the time and sets `timecmp`
+  sees the difference after about 2^30 instructions, two minutes of
+  tiny-machine at 8 million a second.
+- The page tables' `lsl 12` and the profiler's key (`lsl 32`) assume
+  more than 31 bits; the physical pages are under 2^28 and the
+  profile is a host's tool.
+
 ## How it is tested
 
 - Step 1: the existing tests of mini-ml, and a program allocating a 64

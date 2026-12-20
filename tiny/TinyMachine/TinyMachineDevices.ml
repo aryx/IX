@@ -114,10 +114,12 @@ let console_type k s =
   k.queue <- String.sub k.queue k.next (String.length k.queue - k.next) ^ s;
   k.next <- 0
 
+(* (-2 and -1: the words 0xfffffffe and 0xffffffff, as an int of any
+ * width gives them) *)
 let console_read k =
   if k.next < String.length k.queue then
     (k.next <- k.next + 1; Char.code k.queue.[k.next - 1])
-  else if k.eof then (k.eof_read <- true; 0xfffffffe) else 0xffffffff
+  else if k.eof then (k.eof_read <- true; -2) else -1
 
 let console_waiting k =
   k.next < String.length k.queue || (k.eof && not k.eof_read)
@@ -345,14 +347,25 @@ let speaker_play (sp : speaker) (m : TinyMachineCPU.machine) time hear =
 
 type machine = [%mli]
 
+(* The control registers are Int32s, as the CPU's registers: satp's top
+ * bit turns the pages on and timecmp all ones is no timer, which an int
+ * of 31 bits (mini-ml's on arm32) cannot hold. [csr] reads one as an
+ * unsigned int, for the flags, small numbers and addresses most of them
+ * are; [set_csr] writes one. The time is not among them but [now], an
+ * int: it moves at each instruction, where an Int32 would be a block
+ * made each time; csrr reads it as an Int32. *)
+let csr mc k = TinyMachineCPU.u mc.csr.(k)
+let set_csr mc k v = mc.csr.(k) <- Int32.of_int v
+let paged mc = Int32.logand mc.csr.(satp) Int32.min_int <> 0l
+
 (* whether this core is core 0, which the devices are wired to *)
-let first mc = mc.csr.(core_csr) = 0
+let first mc = csr mc core_csr = 0
 
 (* the sources wanting an interrupt; another core than 0 has only its
  * timer and the cores' *)
 let pending mc =
-  (if not (TinyMachineCPU.ult mc.csr.(time) mc.csr.(timecmp)) then i_timer else 0)
-  lor (if Atomic.get mc.ipis.(mc.csr.(core_csr)) <> 0 then i_ipi else 0)
+  (if not (TinyMachineCPU.ult mc.now (csr mc timecmp)) then i_timer else 0)
+  lor (if Atomic.get mc.ipis.(csr mc core_csr) <> 0 then i_ipi else 0)
   lor (if not (first mc) then 0
        else
          (if console_waiting mc.cons then i_console else 0)
@@ -361,18 +374,18 @@ let pending mc =
          lor (if mc.mouse.moved then i_mouse else 0)
          lor (if mc.net.waiting <> [] then i_net else 0))
 
-let supervisor mc = mc.csr.(status) land supervisor_bit <> 0
-let window_base mc = mc.csr.(base)
+let supervisor mc = csr mc status land supervisor_bit <> 0
+let window_base mc = csr mc base
 
 let trap mc cause_v tval_v epc_v =
-  let c = mc.csr and st = mc.csr.(status) in
-  c.(epc) <- epc_v; c.(cause) <- cause_v; c.(tval) <- tval_v;
-  c.(status) <-
-    supervisor_bit
-    lor (if st land supervisor_bit <> 0 then ps else 0)
-    lor (if st land ie <> 0 then pie else 0)
-    lor (st land (relocate lor split));
-  mc.cpu.pc <- TinyMachineCPU.addr c.(tvec)
+  let st = csr mc status in
+  set_csr mc epc epc_v; set_csr mc cause cause_v; set_csr mc tval tval_v;
+  set_csr mc status
+    (supervisor_bit
+     lor (if st land supervisor_bit <> 0 then ps else 0)
+     lor (if st land ie <> 0 then pie else 0)
+     lor (st land (relocate lor split)));
+  mc.cpu.pc <- TinyMachineCPU.addr (csr mc tvec)
 
 (*****************************************************************************)
 (* The CPU's hooks: the window, the devices, the new instructions *)
@@ -384,21 +397,23 @@ type access = Read | Write | Exec
  * more, not the split's arithmetic, which cost 7% of the host's
  * instructions in tiny-kernel's toolchain session) *)
 let check mc access a =
-  let a = TinyMachineCPU.addr a and c = mc.csr in
+  let a = TinyMachineCPU.addr a in
   if supervisor mc then a
-  else if c.(status) land relocate <> 0 then (
-    if c.(status) land split = 0 then (
-      if not (TinyMachineCPU.ult a c.(bound)) then raise (Trap (c_fault, a));
-      TinyMachineCPU.addr (c.(base) + a))
-    else if TinyMachineCPU.ult a c.(tbound_csr) then (
+  else if csr mc status land relocate <> 0 then (
+    if csr mc status land split = 0 then (
+      if not (TinyMachineCPU.ult a (csr mc bound)) then
+        raise (Trap (c_fault, a));
+      TinyMachineCPU.addr (csr mc base + a))
+    else if TinyMachineCPU.ult a (csr mc tbound_csr) then (
       if access = Write then raise (Trap (c_fault, a));
-      TinyMachineCPU.addr (c.(tbase_csr) + a))
+      TinyMachineCPU.addr (csr mc tbase_csr + a))
     else (
-      let d = a - c.(tbound_csr) in
-      if not (TinyMachineCPU.ult d c.(bound)) then raise (Trap (c_fault, a));
-      TinyMachineCPU.addr (c.(base) + d)))
-  else if TinyMachineCPU.ult a mc.csr.(base)
-          || not (TinyMachineCPU.ult a mc.csr.(bound))
+      let d = a - csr mc tbound_csr in
+      if not (TinyMachineCPU.ult d (csr mc bound)) then
+        raise (Trap (c_fault, a));
+      TinyMachineCPU.addr (csr mc base + d)))
+  else if TinyMachineCPU.ult a (csr mc base)
+          || not (TinyMachineCPU.ult a (csr mc bound))
   then raise (Trap (c_fault, a))
   else a
 
@@ -434,7 +449,7 @@ let tables (m : TinyMachineCPU.machine) sat va =
   entry (((e1 lsr 10) lsl 12) + (4 * ((va lsr 12) land 0x3ff)))
 
 let walk mc m access va =
-  let sat = mc.csr.(satp) in
+  let sat = csr mc satp in
   if sat land user_only <> 0 && supervisor mc then check mc access va
   else begin
     let va = TinyMachineCPU.m32 va in
@@ -461,7 +476,7 @@ let walk mc m access va =
  * instructions for tiny-kernel's toolchain session with partitions,
  * 292.9 thousand million, against 301.2 with the walk inlined here. *)
 let translate mc m access va =
-  if mc.csr.(satp) land 0x80000000 = 0 then check mc access va
+  if not (paged mc) then check mc access va
   else walk mc m access va
 
 (* what wakes core k when it is given the cores' interrupt: nothing in
@@ -472,7 +487,7 @@ let ipi_wake : (int -> unit) ref = ref (fun _ -> ())
 (* the cores' interrupt: core k's raised, from this one *)
 let ipi_send mc k =
   if k >= 0 && k < Array.length mc.ipis then begin
-    let bit = 1 lsl mc.csr.(core_csr) in
+    let bit = 1 lsl csr mc core_csr in
     let rec set () =
       let v = Atomic.get mc.ipis.(k) in
       if not (Atomic.compare_and_set mc.ipis.(k) v (v lor bit)) then set () in
@@ -485,20 +500,18 @@ let ipi_send mc k =
  * slave sets it while it has no process), no interrupt pending. Its
  * domain can then wait instead of spinning, its clock left as it is *)
 let idle_until_ipi mc =
-  mc.waiting && mc.csr.(timecmp) = 0xffffffff && pending mc = 0
+  mc.waiting && mc.csr.(timecmp) = -1l && pending mc = 0
 
 (* whether core mc sleeps (wfi) with no interrupt it takes pending: its
  * next [ticks] would only move its clock to its timer *)
-let asleep mc = mc.waiting && pending mc land mc.csr.(ie_csr) = 0
+let asleep mc = mc.waiting && pending mc land csr mc ie_csr = 0
 
 (* a load and a store: the pages or the window, then memory or a device
  * (core 0's: another faults, but on the cores' word) *)
-let load mc m s a =
-  let a = translate mc m Read a in
-  match TinyMachineCPU.word a with
-  | w when w < devices -> TinyMachineCPU.load m s a
-  | w when (mc.touched <- true; w = ipi_dev) ->
-      Atomic.exchange mc.ipis.(mc.csr.(core_csr)) 0
+let device_load mc m a w =
+  match w with
+  | _ when (mc.touched <- true; w = ipi_dev) ->
+      Atomic.exchange mc.ipis.(csr mc core_csr) 0
   | _ when not (first mc) -> raise (Trap (c_fault, a))
   | w when w = console_in ->
       mc.on_open mc.cons; console_read mc.cons
@@ -512,17 +525,21 @@ let load mc m s a =
       (match mc.net.waiting with p :: _ -> String.length p | [] -> 0)
   | w when w = net_status -> if mc.net.wired then 1 else 0
   | w when w = speaker_dev ->
-      speaker_play mc.speaker m mc.csr.(time) mc.hear; mc.speaker.played
+      speaker_play mc.speaker m mc.now mc.hear; mc.speaker.played
   | w when w = date_dev -> !date
   | w when w = seed_dev -> !seed
-  | w when w >= devices -> 0
-  | _ -> TinyMachineCPU.load m s a
+  | _ -> 0
 
-let store mc m s a v =
-  let a = translate mc m Write a in
-  match TinyMachineCPU.word a with
-  | w when w < devices -> TinyMachineCPU.store m s a v
-  | w when (mc.touched <- true; w = ipi_dev) -> ipi_send mc v
+(* a word in memory as it is; a device's, an int *)
+let load mc m s a =
+  let a = translate mc m Read a in
+  let w = TinyMachineCPU.word a in
+  if w < devices then TinyMachineCPU.load32 m s a
+  else Int32.of_int (device_load mc m a w)
+
+let device_store mc m a w v =
+  match w with
+  | _ when (mc.touched <- true; w = ipi_dev) -> ipi_send mc v
   | _ when not (first mc) -> raise (Trap (c_fault, a))
   | w when w = console -> mc.put (Char.chr (v land 0xff))
   | w when w = halt -> raise (Halt (v land 0xff))
@@ -542,11 +559,16 @@ let store mc m s a v =
         TinyMachineCPU.error "speaker: a ring at 0x%x: out of the memory" v;
       mc.speaker.ring_at <- v;
       mc.speaker.played <- 0;
-      mc.speaker.since <- mc.csr.(time)
+      mc.speaker.since <- mc.now
   (* written, the mouse's word is its look: 0 the arrow, 1 a hand *)
   | w when w = mouse_dev -> mc.mouse.cursor <- v
-  | w when w >= devices -> ()
-  | _ -> TinyMachineCPU.store m s a v
+  | _ -> ()
+
+let store mc m s a v =
+  let a = translate mc m Write a in
+  let w = TinyMachineCPU.word a in
+  if w < devices then TinyMachineCPU.store32 m s a v
+  else device_store mc m a w (TinyMachineCPU.u v)
 
 (* Waiting for an interrupt: wfi (0x37, the supervisor's).
  *
@@ -585,37 +607,40 @@ let store mc m s a v =
 let extra mc (m : TinyMachineCPU.machine) w =
   let c = mc.csr and next () = m.pc <- TinyMachineCPU.addr (m.pc + 4) in
   let illegal () = raise (Trap (c_illegal, w)) in
-  let read k = if k = ip then pending mc else c.(k) in
+  let read k =
+    if k = ip then Int32.of_int (pending mc)
+    else if k = time then Int32.of_int mc.now
+    else c.(k) in
   mc.touched <- true;
   match TinyLibMachine.decode_machine w with
   | None -> illegal ()
   | Some (Amoswap (d, a, b)) ->
       let at = TinyMachineCPU.reg m b in
       let old = load mc m TinyLibMachine.W at in
-      store mc m TinyLibMachine.W at (TinyMachineCPU.reg m a);
-      TinyMachineCPU.set_reg m d old;
+      store mc m TinyLibMachine.W at (TinyMachineCPU.reg32 m a);
+      TinyMachineCPU.set_reg32 m d old;
       next ()
   | Some _ when not (supervisor mc) -> illegal ()
   | Some Wfi -> mc.waiting <- true; next ()
-  | Some (Csrr (d, k)) -> TinyMachineCPU.set_reg m d (read k); next ()
+  | Some (Csrr (d, k)) -> TinyMachineCPU.set_reg32 m d (read k); next ()
   | Some (Csrrw (d, k, a)) ->
-      let old = read k and v = TinyMachineCPU.reg m a in
+      let old = read k and v = TinyMachineCPU.reg32 m a in
       if not (read_only k) then c.(k) <- v;
       if k = satp then tlb_flush mc;
-      TinyMachineCPU.set_reg m d old;
+      TinyMachineCPU.set_reg32 m d old;
       next ()
   | Some (Csrw (k, a)) ->
-      if not (read_only k) then c.(k) <- TinyMachineCPU.reg m a;
+      if not (read_only k) then c.(k) <- TinyMachineCPU.reg32 m a;
       if k = satp then tlb_flush mc;
-      if k = ie_csr && c.(k) land i_console <> 0 then mc.on_open mc.cons;
+      if k = ie_csr && csr mc k land i_console <> 0 then mc.on_open mc.cons;
       next ()
   | Some Eret ->
-      let st = c.(status) in
-      c.(status) <-
-        (if st land ps <> 0 then supervisor_bit else 0)
-        lor (if st land pie <> 0 then ie else 0)
-        lor (st land (relocate lor split));
-      m.pc <- TinyMachineCPU.addr c.(epc)
+      let st = csr mc status in
+      set_csr mc status
+        ((if st land ps <> 0 then supervisor_bit else 0)
+         lor (if st land pie <> 0 then ie else 0)
+         lor (st land (relocate lor split)));
+      m.pc <- TinyMachineCPU.addr (csr mc epc)
 
 let env mc : TinyMachineCPU.env = {
   fetch =
@@ -637,13 +662,13 @@ let create ~put ~on_open ~send ~hear ~disks ~events image =
   TinyMachineCPU.memsize := memsize;
   let m : TinyMachineCPU.machine = TinyMachineCPU.boot image in
   TinyMachineCPU.set_reg m TinyLibMachine.sp devices;
-  let c = Array.make (Array.length csr_names) 0 in
-  c.(status) <- supervisor_bit;
-  c.(timecmp) <- 0xffffffff;
-  c.(ie_csr) <- i_timer;
-  c.(rate_csr) <- !rate;
-  c.(cores_csr) <- !cores;
-  { cpu = m; csr = c;
+  let c = Array.make (Array.length csr_names) 0l in
+  c.(status) <- Int32.of_int supervisor_bit;
+  c.(timecmp) <- -1l;
+  c.(ie_csr) <- Int32.of_int i_timer;
+  c.(rate_csr) <- Int32.of_int !rate;
+  c.(cores_csr) <- Int32.of_int !cores;
+  { cpu = m; csr = c; now = 0;
     cons = { queue = ""; next = 0; eof = events = Some [];
              opened = events <> None; eof_read = false };
     disks = Array.init ndisks (fun n ->
@@ -661,10 +686,10 @@ let create ~put ~on_open ~send ~hear ~disks ~events image =
 
 let core mc k =
   let c = Array.copy mc.csr in
-  c.(status) <- supervisor_bit;
-  c.(timecmp) <- 0xffffffff;
-  c.(ie_csr) <- i_timer;
-  c.(core_csr) <- k;
+  c.(status) <- Int32.of_int supervisor_bit;
+  c.(timecmp) <- -1l;
+  c.(ie_csr) <- Int32.of_int i_timer;
+  c.(core_csr) <- Int32.of_int k;
   let cpu = { TinyMachineCPU.r = TinyMachineCPU.registers (); pc = 0;
               mem = mc.cpu.mem } in
   TinyMachineCPU.set_reg cpu TinyLibMachine.sp devices;
@@ -672,18 +697,18 @@ let core mc k =
             touched = false; waiting = false; spent = [| 0; 0; 0 |];
             tlb_tag = Array.make tlb_size (-1); tlb_pte = Array.make tlb_size 0 }
 
-let speaker_hear mc = speaker_play mc.speaker mc.cpu mc.csr.(time) mc.hear
+let speaker_hear mc = speaker_play mc.speaker mc.cpu mc.now mc.hear
 
 (* a time's distance from now, in instructions: 0 when it is now or
  * passed (the differences are of 32 bits, an int's or not; more than
  * 2^30 is a time passed, the count having gone round) *)
 let from_now mc t =
-  let d = TinyMachineCPU.m32 (t - mc.csr.(time)) in
+  let d = TinyMachineCPU.m32 (t - mc.now) in
   if d <= 0 || d > 0x40000000 then 0 else d
 
 (* After 0 lands the packet at the next tick. *)
 let net_give mc ~after packet =
-  let t = TinyMachineCPU.m32 (mc.csr.(time) + max after 1) in
+  let t = TinyMachineCPU.m32 (mc.now + max after 1) in
   let rec place = function
     | (t', p) :: rest when from_now mc t' <= max after 1 ->
         (t', p) :: place rest
@@ -706,20 +731,20 @@ let rec landed mc =
 (* the time, a session's event that is due, a packet that lands, then
  * an interrupt or a step; Halt when the kernel halts the machine *)
 let tick mc (env : TinyMachineCPU.env) =
-  let m = mc.cpu and c = mc.csr in
+  let m = mc.cpu in
   let pc = m.pc in
-  c.(time) <- TinyMachineCPU.m32 (c.(time) + 1);
+  mc.now <- TinyMachineCPU.m32 (mc.now + 1);
   (match mc.events with
-   | (t, e) :: rest when not (TinyMachineCPU.ult c.(time) t) ->
+   | (t, e) :: rest when not (TinyMachineCPU.ult mc.now t) ->
        event mc.mouse mc.cons e;
        mc.events <- rest;
        if rest = [] then mc.cons.eof <- true
    | _ -> ());
   if mc.net.flying <> [] && first mc then landed mc;
   try
-    let wanted = pending mc land c.(ie_csr) in
+    let wanted = pending mc land csr mc ie_csr in
     if wanted <> 0 then mc.waiting <- false;
-    if c.(status) land ie <> 0 && wanted <> 0 then trap mc c_intr wanted pc
+    if csr mc status land ie <> 0 && wanted <> 0 then trap mc c_intr wanted pc
     else if not mc.waiting then TinyMachineCPU.step env m
   with Trap (cause_v, tval_v) ->
     trap mc cause_v tval_v
@@ -758,26 +783,25 @@ let batched = ref true
 (* how many instructions from now need no look: 0 if an interrupt would
  * be taken at the next *)
 let calm mc =
-  let c = mc.csr in
-  if c.(status) land ie <> 0 && pending mc land c.(ie_csr) <> 0 then 0
+  if csr mc status land ie <> 0 && pending mc land csr mc ie_csr <> 0 then 0
   else begin
     (* to a time t from now, less one: the tick at t must look; a t
      * already passed or more than 2^30 away is far (the differences
      * are of 32 bits, an int's or not) *)
     let until t =
-      let d = TinyMachineCPU.m32 (t - c.(time)) in
+      let d = TinyMachineCPU.m32 (t - mc.now) in
       if d <= 0 || d > 0x40000000 then 0x40000000 else d - 1 in
     (* (an event already due is the next tick's: a tick takes one) *)
     let event =
       match mc.events with
-      | (t, _) :: _ -> if TinyMachineCPU.ult c.(time) t then until t else 0
+      | (t, _) :: _ -> if TinyMachineCPU.ult mc.now t then until t else 0
       | [] -> 0x40000000 in
     (* a packet lands at its tick, which must look: one less, as [until] *)
     let packet =
       match mc.net.flying with
       | (t, _) :: _ when first mc -> max 0 (from_now mc t - 1)
       | _ -> 0x40000000 in
-    min packet (min event (until c.(timecmp)))
+    min packet (min event (until (csr mc timecmp)))
   end
 
 (* What the instructions from here are, for [spent]: a program's (user
@@ -796,14 +820,15 @@ let what mc =
  * the mode, the window or satp: that is a register of control written
  * ([touched]), a trap or an eret. *)
 let window mc =
-  let c = mc.csr in
-  let paged = c.(satp) land 0x80000000 <> 0 in
+  let paged = paged mc in
   if not !TinyMachineCPU.direct then (0, 0, 0)
   else if supervisor mc then
-    (if paged && c.(satp) land user_only = 0 then (0, 0, 0) else (0, memsize, 0))
+    (if paged && csr mc satp land user_only = 0 then (0, 0, 0)
+     else (0, memsize, 0))
   else if paged then (0, 0, 0)
-  else if c.(status) land relocate = 0 then (c.(base), c.(bound), 0)
-  else if c.(status) land split = 0 then (0, c.(bound), c.(base))
+  else if csr mc status land relocate = 0 then
+    (csr mc base, csr mc bound, 0)
+  else if csr mc status land split = 0 then (0, csr mc bound, csr mc base)
   else (0, 0, 0)
 
 let ticks mc (env : TinyMachineCPU.env) n =
@@ -813,7 +838,7 @@ let ticks mc (env : TinyMachineCPU.env) n =
       tick mc env; mc.spent.(w) <- mc.spent.(w) + 1
     done
   else begin
-    let m = mc.cpu and c = mc.csr in
+    let m = mc.cpu in
     let left = ref n in
     while !left > 0 do
       let w = what mc in
@@ -829,7 +854,7 @@ let ticks mc (env : TinyMachineCPU.env) n =
       (* asleep (wfi) until the next look: only the time moves, so it
        * moves at once *)
       if mc.waiting && !k > 0 then begin
-        c.(time) <- TinyMachineCPU.m32 (c.(time) + !k);
+        mc.now <- TinyMachineCPU.m32 (mc.now + !k);
         k := 0
       end;
       let pc = ref m.pc in
@@ -837,7 +862,7 @@ let ticks mc (env : TinyMachineCPU.env) n =
       (try
          while !k > 0 && not mc.touched do
            pc := m.pc;
-           c.(time) <- TinyMachineCPU.m32 (c.(time) + 1);
+           mc.now <- TinyMachineCPU.m32 (mc.now + 1);
            decr k;
            TinyMachineCPU.step_in env m lo hi off devices
          done

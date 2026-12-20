@@ -146,8 +146,8 @@ let disk_command d (m : TinyMachineCPU.machine) cmd =
       "disk: block %d, address 0x%x: out of the image or the memory"
       d.block d.addr;
   (match cmd with
-   | 1 -> Bytes.blit d.image off m.mem d.addr bsize
-   | 2 -> Bytes.blit m.mem d.addr d.image off bsize; d.wrote d.block
+   | 1 -> TinyMachineCPU.blit_bytes d.image off m.mem d.addr bsize
+   | 2 -> TinyMachineCPU.blit_to_bytes m.mem d.addr d.image off bsize; d.wrote d.block
    | _ -> TinyMachineCPU.error "disk: command %d" cmd);
   d.done_ <- true
 
@@ -196,13 +196,13 @@ let net_command n (m : TinyMachineCPU.machine) send cmd =
   | 1 ->
       room n.nlen;
       if n.wired && n.nlen > 0 then
-        send (Bytes.sub_string m.mem n.naddr n.nlen)
+        send (TinyMachineCPU.sub_string m.mem n.naddr n.nlen)
   | 2 ->
       (match n.waiting with
        | p :: rest ->
            let len = min n.nlen (String.length p) in
            room len;
-           Bytes.blit_string p 0 m.mem n.naddr len;
+           TinyMachineCPU.blit_string p 0 m.mem n.naddr len;
            n.waiting <- rest
        | [] -> ())
   | _ -> TinyMachineCPU.error "network: command %d" cmd
@@ -334,8 +334,8 @@ let speaker_play (sp : speaker) (m : TinyMachineCPU.machine) time hear =
       let b = Bytes.make n '\000' in
       for i = 0 to min n ring - 1 do
         let a = sp.ring_at + ((sp.played + i) land (ring - 1)) in
-        Bytes.set b i (Bytes.get m.mem a);
-        Bytes.set m.mem a '\000'
+        Bytes.set b i (Bigarray.Array1.get m.mem a);
+        Bigarray.Array1.set m.mem a '\000'
       done;
       hear (Bytes.unsafe_to_string b);
       sp.played <- (sp.played + n) land 0x3fffffff;

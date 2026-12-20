@@ -140,7 +140,7 @@ let ppm (m : TinyMachineCPU.machine) =
   Bytes.blit_string header 0 out 0 h;
   for i = 0 to (width * height) - 1 do
     Bytes.blit_string TinyMachineDevices.colours
-      (3 * Char.code (Bytes.get m.mem (TinyMachineDevices.screen + i)))
+      (3 * Char.code (Bigarray.Array1.get m.mem (TinyMachineDevices.screen + i)))
       out (h + (3 * i)) 3
   done;
   Bytes.to_string out
@@ -223,7 +223,7 @@ let window_poll w (m : TinyMachineCPU.machine)
   if now -. w.frame > 1. /. 30. then begin
     w.frame <- now;
     let pixels =
-      Bytes.sub_string m.mem TinyMachineDevices.screen
+      TinyMachineCPU.sub_string m.mem TinyMachineDevices.screen
         (TinyMachineDevices.width * TinyMachineDevices.height) in
     if pixels <> w.shown then (
       w.shown <- pixels;
@@ -417,9 +417,9 @@ let window_share = 0.6
  * while the host's processor speeds up). *)
 let host_speed (caps : < Cap.clock; .. >) : int =
   let m : TinyMachineCPU.machine =
-    { r = Array.make 16 0; pc = 0; mem = Bytes.make 0x2000 '\000' } in
+    { r = Array.make 16 0; pc = 0; mem = TinyMachineCPU.memory 0x2000 } in
   List.iteri (fun i ins ->
-      Bytes.set_int32_le m.mem (4 * i)
+      TinyMachineCPU.set32 m.mem (4 * i)
         (Int32.of_int (TinyLibMachine.encode ins)))
     [ TinyLibMachine.Load (TinyLibMachine.W, 1, 0, 0x1000);
       TinyLibMachine.Alui (TinyLibMachine.Add, 1, 1, 1);

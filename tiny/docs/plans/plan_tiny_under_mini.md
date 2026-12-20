@@ -224,6 +224,72 @@ million tiny-cpu instructions a second, the phrase in a quarter of an
 hour. A Pi 2 or 4, or QEMU's raspi2 (installed: `make self-quick-mix`
 uses it), should be faster again; none was measured.
 
+## D1: a Bigarray, prototyped (2026-12-20)
+
+The author asked how OCaml deals with the limit: it has the same one
+on 32 bits (`Sys.max_string_length` is 16 MB there), and its answer is
+`Bigarray`, a small block holding its length and a pointer to memory
+from malloc, read by ocamlopt's inline code (`%caml_bigstring_get32`,
+which Cstruct declares). So a fourth way for D1, taken over the three
+above: "yes, prototype Bigbytes and measure tiny-machine".
+
+- **mini-ml's stdlib**: `lib_core/base/Bigarray`, OCaml's names, an
+  `Array1` of chars only (create, dim, get, set, fill): a record of its
+  data and its length.
+- **The runtime**: `bigarray.c`. The data is a large block (gc.c's
+  `large_alloc`), its header's size the largest when the real one does
+  not fit, the real one in the word large blocks keep before it.
+- **The compiler**: Ir's `BigGet` and `BigSet` (1 or 4 bytes), for
+  `%caml_ba_ref_1`, `%caml_ba_set_1` and `%caml_bigstring_get32`/`set32`:
+  in ssa's code the same load or store as `BytesGet`, the index checked
+  against the record's field 1, the bytes those of its field 0; the
+  runtime's `ml_bigstring_get32`... in simple's code.
+- **tiny-machine**: `TinyMachineCPU.memory`, a Bigarray, with the
+  blits its devices need; OCaml, js_of_ocaml and mini-ml build the same
+  code.
+- **Tested**: `languages/ml/tests/runtime/bigstring.ml`, a 64 MB array
+  on arm64 and arm (qemu-arm), at -O3 and -O0, against OCaml's output;
+  `make test` passes.
+
+Measured on the Linux machine (Ampere Altra), the `grep.keys` session
+of step 0, both builds by the same mini-ml (the tree's, HEAD's
+tiny-machine in a copy), the output the same bytes as OCaml's:
+
+| | ARM instr. (mini-5i) | `load` a call | `store` a call | native time |
+|---|---:|---:|---:|---:|
+| Bytes (HEAD) | 15,542,887,537 | 57.9 | 58.8 | 3.22 s |
+| Bigarray | 15,551,220,560 (+0.05%) | 53.9 | 54.8 | 3.21 s |
+| OCaml's build, Bytes / Bigarray | | | | 2.06 / 2.08 s user |
+
+An access costs 4 instructions fewer than a Bytes': its length is a
+field, where a Bytes' is the header's words less the last byte's
+padding. What the accesses gain, the blits lose: `disk_command`'s copies
+are now loops of a byte (317 M instructions, 2%), where `Bytes.blit` was
+memcpy. A blit of the runtime's (memcpy between a Bigarray and a
+Bytes) would make the whole about 2% faster than HEAD; OCaml's stdlib
+has none, so it would be an external of ours on both sides.
+
+Not done: Plan 9 has no large blocks (`gc.c`, LARGE), so a Bigarray
+there is still a block in the half, at most 16 MB: the large blocks
+must come to Plan 9 (sbrk's memory, kept for the next one) before
+step 3.
+
+**What the arm32 build showed next.** tiny-machine built for arm runs
+under qemu-arm and boots tiny-kernel from its 256 MB Bigarray (a disk
+of 64 MB still fails: it is read whole into a Bytes; the 12 MB
+`disk.img` itself works). But the session goes wrong: the kernel's
+characters come out with their high bit set and it stops on an uncaught
+exception. Not the Bigarray: Bytes and Bigarray give the same words on
+arm. tiny-cpu's registers are OCaml ints holding 32-bit words (`m32 v =
+v land 0xffffffff`); on 64 bits they fit, under js_of_ocaml an int is
+exactly 32 bits and wraps the same, but mini-ml's int on arm has 31
+bits, and bit 31 is lost. Step 0's tiny-cpu on arm gave the host's
+output by luck (interp's values never reach bit 31). This is **D4**,
+to decide before step 2: the registers as Int32 (a block each on arm,
+unless mini-ml keeps them unboxed in a register), or a 32-bit word
+split in two ints, or 32-bit ints in mini-ml for arm. Any of them
+costs tiny-machine on arm; none was tried.
+
 ## How it is tested
 
 - Step 1: the existing tests of mini-ml, and a program allocating a 64

@@ -45,7 +45,7 @@ let syscall (caps : < caps; .. >) (m : CPU.machine) (n : int) : unit =
   match n with
   | 0 -> raise (Exited (r.(1) land 0xff))
   | 1 ->
-      let s = String.init r.(3) (fun i -> Bytes.get m.mem (addr (r.(2) + i))) in
+      let s = String.init r.(3) (fun i -> Bigarray.Array1.get m.mem (addr (r.(2) + i))) in
       if r.(1) = 2 then TinyLibSystem.eprint caps s
       else (TinyLibSystem.print caps s; TinyLibSystem.flush caps);
       r.(1) <- r.(3)
@@ -55,7 +55,7 @@ let syscall (caps : < caps; .. >) (m : CPU.machine) (n : int) : unit =
         try input (TinyLibSystem.stdin caps).ic b 0 r.(3)
         with Sys_error _ -> 0 in
       for i = 0 to k - 1 do
-        Bytes.set m.mem (addr (r.(2) + i)) (Bytes.get b i)
+        Bigarray.Array1.set m.mem (addr (r.(2) + i)) (Bytes.get b i)
       done;
       r.(1) <- k
   | n -> CPU.error "unknown system call %d" n
@@ -66,7 +66,7 @@ let syscall (caps : < caps; .. >) (m : CPU.machine) (n : int) : unit =
 let put_args (m : CPU.machine) (args : string list) : unit =
   let top, addrs = List.fold_left (fun (top, addrs) a ->
     let top = top - String.length a - 1 in
-    Bytes.blit_string (a ^ "\000") 0 m.mem top (String.length a + 1);
+    CPU.blit_string (a ^ "\000") 0 m.mem top (String.length a + 1);
     top, top :: addrs) (!CPU.memsize, []) args in
   let n = List.length args in
   let sp = (top - (4 * (n + 3))) land lnot 7 in

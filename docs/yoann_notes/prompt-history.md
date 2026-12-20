@@ -87100,3 +87100,65 @@ Compile.ml at 1,351 lines exceeds the 700-line split target, so splitting it wou
 **Yoann:**
 
 > what's next? Any major thing remaining to do?
+
+------------------------------------------------------------------------
+
+## 2026-12-20 09:06
+
+**Yoann:**
+
+> let's resume the tiny under mini plan
+
+**Claude (summary):**
+
+Claude resumed the tiny-under-mini plan, committed two mini-ml fixes, and left D1 undecided.
+Claude found that a block's 22-bit header size caps blocks at 16 MB, while tiny-machine needs 256 MB.
+Claude noted that bounds and size checks are inlined in simple/Gen.ml and ssa/Emit.ml, so runtime-only changes won't suffice.
+Claude recommended a header marker: oversized blocks store the largest size, with the real size in the preceding word.
+Claude offered two alternatives and asked whether to proceed with the header-marker option for D1.
+
+------------------------------------------------------------------------
+
+## 2026-12-20 09:27
+
+**Yoann:**
+
+> how does regular ocaml manage this issue? Is there limit on the size of allocated Bytes there?
+
+**Claude (summary):**
+
+Claude recommended option 4, a lib_core `Bigbytes` built on Bigarray, over option 1 for ix's tiny-machine memory.
+Claude explained that Bigarray data lives outside the OCaml heap, so the header's size limit does not apply.
+Claude proposed `Bigbytes` with create, length, get, set, get_int32_le and set_int32_le, backed by the `%caml_bigstring_*` primitives.
+Claude noted tiny-machine's memory accesses in TinyMachineCPU.ml:45–49 and TinyMachineDevices.ml:337–340 would need changing, with one possible extra load per access.
+Claude suggested measuring that overhead under mini-5i against the current 408 ARM instructions per tiny-cpu instruction.
+
+------------------------------------------------------------------------
+
+## 2026-12-20 09:39
+
+**Yoann:**
+
+> how does threading work in m-IX ?
+
+**Claude (summary):**
+
+Claude explained that m-IX threads are cooperative user-level threads inside one process, modelled on Plan 9's libthread.
+Claude walked through the scheduler in `lib_core/concurrency/Thread.ml`, the C primitives in `gc.c`, and the forked-helper `Source.ml` for blocking I/O.
+Claude also covered the users of threads (mini-rio, the JavaScript engine, mini-netscape) and the multicore plans not yet built.
+
+------------------------------------------------------------------------
+
+## 2026-12-20 09:30
+
+**Yoann:**
+
+> yes, prototype Bigbytes and measure tiny-machine
+
+**Claude (summary):**
+
+Claude wrote the Bigarray runtime, compiler ops and stdlib, then built tiny-machine and tiny-cpu with mini-ml.
+Claude hit a 16 MB cap on 32-bit arm when reading the 64 MB disk whole into Bytes.
+Claude recorded that cap in the plan as the 31-bit blocker, with the results from this session.
+Claude retried with the disk at its own 12 MB size, the smaller disk the plan expects under mini-9pi.
+Claude ran both mini-5i counts, about 14 G ARM instructions each on grep, against a HEAD baseline.

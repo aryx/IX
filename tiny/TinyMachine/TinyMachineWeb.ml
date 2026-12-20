@@ -222,7 +222,7 @@ let screen_open canvas =
 
 let screen_show s (m : TinyMachineCPU.machine) =
   let n = TinyMachineDevices.width * TinyMachineDevices.height in
-  let pixels = Bytes.sub_string m.mem TinyMachineDevices.screen n in
+  let pixels = TinyMachineCPU.sub_string m.mem TinyMachineDevices.screen n in
   if pixels <> s.shown then begin
     s.shown <- pixels;
     let any = ref 0 in

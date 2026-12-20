@@ -26,7 +26,29 @@ let ult a b = a lxor min_int < b lxor min_int
  * (TinyMachine's 16 MB), set before its boot *)
 let memsize = ref (1 lsl 20)
 
-type machine = { r : int array; mutable pc : int; mem : Bytes.t }
+type memory = (char, Bigarray.int8_unsigned_elt, Bigarray.c_layout) Bigarray.Array1.t
+
+external get32 : memory -> int -> int32 = "%caml_bigstring_get32"
+external set32 : memory -> int -> int32 -> unit = "%caml_bigstring_set32"
+
+let memory (n : int) : memory =
+  let a = Bigarray.Array1.create Bigarray.char Bigarray.c_layout n in
+  Bigarray.Array1.fill a '\000';
+  a
+
+let blit_string (s : string) (from : int) (a : memory) (at : int) (n : int) : unit =
+  for i = 0 to n - 1 do Bigarray.Array1.set a (at + i) s.[from + i] done
+
+let blit_bytes (b : Bytes.t) (from : int) (a : memory) (at : int) (n : int) : unit =
+  for i = 0 to n - 1 do Bigarray.Array1.set a (at + i) (Bytes.get b (from + i)) done
+
+let blit_to_bytes (a : memory) (from : int) (b : Bytes.t) (at : int) (n : int) : unit =
+  for i = 0 to n - 1 do Bytes.set b (at + i) (Bigarray.Array1.get a (from + i)) done
+
+let sub_string (a : memory) (from : int) (n : int) : string =
+  String.init n (fun i -> Bigarray.Array1.get a (from + i))
+
+type machine = { r : int array; mutable pc : int; mem : memory }
 
 type env = {
   fetch : machine -> int -> int;           (* the instruction's word at pc *)
@@ -42,11 +64,11 @@ let word a = addr a land lnot 3
  * the address made a closure at every load and fetch (under js_of_ocaml
  * 11% of the time, and the collector after it). *)
 let load m s a = match s with
-  | W -> Int32.to_int (Bytes.get_int32_le m.mem (word a)) land 0xffffffff
-  | B -> Char.code (Bytes.get m.mem (addr a))
+  | W -> Int32.to_int (get32 m.mem (word a)) land 0xffffffff
+  | B -> Char.code (Bigarray.Array1.get m.mem (addr a))
 let store m s a v = match s with
-  | W -> Bytes.set_int32_le m.mem (word a) (Int32.of_int (m32 v))
-  | B -> Bytes.set m.mem (addr a) (Char.chr (v land 0xff))
+  | W -> set32 m.mem (word a) (Int32.of_int (m32 v))
+  | B -> Bigarray.Array1.set m.mem (addr a) (Char.chr (v land 0xff))
 
 let alu op a b =
   let sa = signed a and sb = signed b in
@@ -170,8 +192,8 @@ let step_in env m lo hi off top =
 let step env m = step_in env m 0 0 0 0
 
 let boot image =
-  let m = { r = Array.make 16 0; pc = 0; mem = Bytes.make !memsize '\000' } in
-  Bytes.blit_string image 0 m.mem 0 (String.length image);
+  let m = { r = Array.make 16 0; pc = 0; mem = memory !memsize } in
+  blit_string image 0 m.mem 0 (String.length image);
   m.r.(sp) <- !memsize;
   m
 

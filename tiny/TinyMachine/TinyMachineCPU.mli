@@ -233,7 +233,24 @@ val memsize : int ref
 val addr : int -> int
 val word : int -> int
 
-type machine = { r : int array; mutable pc : int; mem : Bytes.t }
+(* The memory is a Bigarray, not a Bytes: tiny-machine's 256 MB are past
+ * a block's largest size on 32 bits (16 MB), which mini-ml's runtime
+ * keeps as OCaml's did. A Bigarray's bytes are outside the heap and its
+ * length is its own, as in OCaml. Its words are read and written by
+ * OCaml's primitives of a bigstring (Cstruct's), little-endian, as
+ * Bytes.get_int32_le. [memory n] is n bytes of zeros; the blits copy
+ * between it and a string or a Bytes. *)
+type memory = (char, Bigarray.int8_unsigned_elt, Bigarray.c_layout) Bigarray.Array1.t
+
+external get32 : memory -> int -> int32 = "%caml_bigstring_get32"
+external set32 : memory -> int -> int32 -> unit = "%caml_bigstring_set32"
+val memory : int -> memory
+val blit_string : string -> int -> memory -> int -> int -> unit
+val blit_bytes : Bytes.t -> int -> memory -> int -> int -> unit
+val blit_to_bytes : memory -> int -> Bytes.t -> int -> int -> unit
+val sub_string : memory -> int -> int -> string
+
+type machine = { r : int array; mutable pc : int; mem : memory }
 
 type env = {
   fetch : machine -> int -> int;

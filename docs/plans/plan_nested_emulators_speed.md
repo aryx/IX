@@ -1,0 +1,321 @@
+# Plan: emulators inside emulators fast enough, u-IX under t-IX under m-IX (`raspberry/`, `tiny/TinyMachine/`, `micro/machine/`, `kernels/9pi/`, `lib_code/`)
+
+The author (2026-12-20): "right now we can't really run u-ix and t-ix,
+and it's also very slow to run t-ix under m-ix (qemu or mini-qemu).
+mini-qemu seems 10x slower than qemu, so maybe we can improve mini-qemu
+by applying similar "JIT" tech used in qemu? to get at least a 5x
+speedup in mini-qemu hopefully, and maybe later we can do the same for
+tiny-machine, and later micro-machine, so maybe those speedup compound
+and we can hope to run u-IX under t-IX running itself under m-IX?".
+Then: "I'm asking for a holistic approach, to speedup mini-qemu,
+tiny-machine, and micro-machine, so that one can hope to run u-ix under
+t-ix under m-ix; any strategy to significantly speedup the current
+state is worth exploring! including radically new approach and
+cross-layer approaches (and hopefully this can also help when for the
+web target which use jsoo on the emulator code)". And, of this plan:
+"I like this plan".
+
+The levels, from `tiny/docs/plans/plan_tiny_under_mini.md`:
+
+    Linux or macOS
+      mini-qemu (raspberry/), a Raspberry Pi in OCaml
+        mini-9pi (kernels/9pi/), m-IX's Plan 9 kernel
+          tiny-machine, built by mini-ml for Plan 9
+            tiny-kernel, t-IX
+              micro-machine, built by tiny-ml
+                u-IX
+
+This plan is about the speed of all of it together. The existing plans
+keep their own parts: `plan_mini_qemu_speed.md` (mini-qemu and
+mini-9pi with rio and games), `tiny/docs/plans/plan_tiny_under_mini.md`
+(t-IX under m-IX working at all) and
+`micro/docs/plans/done/plan_micro_under_tiny.md` (u-IX under t-IX).
+
+## The problem: the costs multiply
+
+Each level interprets the one above it, so the cost of one u-IX
+instruction is the product of three costs:
+
+| level | runs | the cost of one of its instructions | from |
+|---|---|---|---|
+| mini-qemu | ARM on the host | about 150 host cycles: 14.7 million instructions a second (QEMU: about 80 million) | measured 2026-12-20, below |
+| tiny-machine, built by mini-ml | tiny-cpu on ARM | about 410 to 450 ARM instructions | `plan_tiny_under_mini.md`, step 0 and D4 |
+| micro-machine, built by tiny-ml | u-IX on tiny-cpu | about 390 tiny-cpu instructions (852 million for 2.19 million steps) | `plan_micro_under_tiny.md` |
+
+That is about 26 million host cycles for one u-IX instruction: **u-IX
+runs about 85 instructions a second** on the Linux machine (Ampere
+Altra, 2.2 GHz). Making each emulator a few times faster does not
+change that picture. What does is to bring the cost of some levels from
+hundreds down to a few, and there are two ways to do that: translating
+each level's code (a JIT at each level), and letting a lower level run
+an upper level's CPU itself (cross-layer).
+
+## What was measured (2026-12-20)
+
+On the Linux machine, mini-qemu built by `dune build --profile release`
+in a build directory of its own. The commands are in the appendix.
+
+| what runs | result |
+|---|---|
+| mini-qemu: mini-9pi (`kernel-pi1-ix.img`, `card.img`) booted to rc's prompt, by `Boot_bench` | 192 million instructions in 13.1 s: 14.7 million a second, about 150 host cycles each. `ls /bin \| wc` after it: 14.6 million a second |
+| QEMU's `raspi1ap`: the same kernel, card and command, by `session.py` | 3.0 s of wall time and 2.2 s of CPU, where mini-qemu takes 14.5 s of CPU: 6.5 times more |
+| QEMU, CPU-bound: tiny-kernel booting in tiny-machine on mini-9pi (87 to 94 s, commit 6036ca2d) | tiny-kernel's boot is about 16.7 million tiny-cpu instructions (counted natively with tiny-machine's `-prof`, the idle wait included). At 450 ARM instructions each, that is 7 to 8 thousand million ARM instructions: QEMU runs about 80 million a second, 5.5 times mini-qemu |
+
+So mini-qemu is 5 to 6.5 times slower than QEMU on these workloads,
+not quite 10. tiny-kernel's boot under mini-qemu was not run; by these
+numbers it takes 8 to 9 minutes.
+
+No host profile of mini-qemu could be taken on this machine: callgrind
+crashes on the OCaml 5.5 arm64 binary (a jump to an address with its
+top bits set), and perf is not allowed (`perf_event_paranoid` is 2).
+Read from the code instead (`Board.turn`), each guest instruction pays
+for a test of the profiler's switch, two calls to the interrupt
+controller (`Intc.fiq`, `Intc.irq`), the decode cache's lookup, a
+`try`, the match of `Arm32_fast.execute`, two masked stores (`r15` and
+`next`), and a call of the MMU's closure (`st.translate`) for each
+memory access.
+
+Two other findings:
+
+- **An idle t-IX keeps m-IX busy.** The loop of
+  `tiny/TinyMachine/plan9/TinyMachinePlan9.ml` (as of 6036ca2d) calls
+  `TinyMachineDevices.ticks` again and again. When the core sleeps
+  after a `wfi`, `ticks` only moves the time forward
+  (`TinyMachineDevices.ml`, `ticks`), and nothing waits on mini-9pi. So
+  an idle tiny-kernel takes all of mini-9pi's processor, and so all of
+  mini-qemu's, and each key typed competes with that loop. Its time is
+  also counted in instructions, without the pacing that the Unix front
+  end has, so t-IX's clock does not follow the real one.
+  micro-machine on t-IX does sleep (`MicroMachineTiny.ml`, `wait`).
+- **mini-qemu cannot save and resume a board**, where micro-machine
+  already has `-save` and `-resume`.
+
+## The ways, from the most radical
+
+### 1. A lower emulator runs an upper level's CPU itself (cross-layer)
+
+All three machines are ix's own OCaml, so mini-qemu can link
+`TinyMachineCPU` and run tiny-cpu's instructions at the host's speed.
+This is how Linux's KVM works, one level down:
+
+    tiny-machine (on mini-9pi)                    mini-qemu
+      registers --> /dev/tinycpu: run ---------->  TinyMachineCPU, natively,
+                                                   on tiny-machine's memory
+      a device's access, a trap, <--- the exit ---  until an event or N
+      N instructions: its own                       instructions
+      devices' code, as now
+
+- mini-9pi gets a device, say `/dev/tinycpu`. tiny-machine on Plan 9
+  writes its registers there and asks it to run, as a program calls
+  `ioctl(KVM_RUN)`. The device asks mini-qemu (a device of the board's)
+  to run tiny-cpu natively, until an access to a device, a trap, or a
+  batch of N instructions; then it returns, and tiny-machine's own
+  devices' code does the rest, as now.
+- To make the memory easy for mini-qemu to reach, tiny-machine's 256 MB
+  come from a segment that is contiguous in physical memory (Plan 9
+  already has physical segments).
+- The same can be done one level up: tiny-kernel gets a device that
+  hands micro-machine's steps to tiny-machine, which hands them down to
+  mini-qemu.
+
+What it gives: with one level, t-IX at the speed of the host's
+tiny-machine (about 21 million instructions a second on the Linux
+machine), so u-IX at about 50,000 a second. With both levels, u-IX
+close to the host's micro-machine, 127 million a second.
+
+The runs stay deterministic, with the same instruction counts, so the
+delegated path can be checked against the interpreted one, as
+`JIT_CHECK` checks the page's JIT. It works in the web page too, since
+the page's mini-qemu can link `TinyMachineCPU`.
+
+The catch: only mini-qemu has the device. QEMU and a real Pi do not,
+and keep interpreting. That is close to the "cheats" the author would
+rather avoid (`plan_mini_qemu_speed.md`: "ideally we do optimizations
+that benefit across all targets"), but it is the general mechanism of
+real nested virtualization (IBM's Turtles project, OSDI 2010, runs a
+nested guest on the lowest hypervisor), and the device would be a small
+lesson on KVM. About 300 to 500 lines over the three levels.
+
+### 2. A JIT at each level, from one shared framework
+
+Three JITs written apart would be three times the code. One framework
+in `lib_code/`, as QEMU's TCG, keeps it N + M instead of N times M:
+each guest's front end translates its blocks into a small common
+intermediate code, and each host's back end makes that code runnable.
+
+Where the code goes. The author: "ideally this new JIT code can be in a
+separate dir each time, so the regular code path is still clear and
+this is used as an optional opti one can run". So:
+
+- each machine's JIT is a directory of its own, beside its interpreter:
+  `raspberry/jit/` (and `raspberry/web/jit/` as now),
+  `tiny/TinyMachine/jit/`, `micro/machine/jit/`; the shared front ends'
+  common code and the back ends in `lib_code/jit/`;
+- the interpreter is untouched and stays the regular path, the one to
+  read first. It only offers a hook, as `Board.blocks` does today for
+  the page's JIT;
+- the JIT is an option one turns on (`-jit`, as mini-dotnet's), off by
+  default where it is not yet trusted, and a check runs each block's
+  first run again by the interpreter and compares (`JIT_CHECK`). A
+  build without the directory is the interpreter alone.
+
+The same holds for 1's device: mini-qemu's part in a directory of its
+own (`raspberry/accel/`), tiny-machine's use of it a front end's
+option.
+
+| guest's front end | for |
+|---|---|
+| ARM32 | mini-qemu; `raspberry/web/jit/Jit.ml` already does it for the page, as JavaScript text |
+| tiny-cpu | tiny-machine. No flags, RISC-V-like: the easiest front end in ix |
+| micro-machine's code | micro-machine. A stack machine of about 60 opcodes, also small |
+
+| host's back end | where | how the code gets to run |
+|---|---|---|
+| OCaml closures | everywhere: dune, mini-ml, CI's x86, js_of_ocaml | nothing needed |
+| JavaScript text | the web page | `Function`, as `Jit.ml` does now |
+| arm64 code | the Mac and the Linux machine | mini-ml's build: memfd, as mini-dotnet's `Code_memory`; dune's build: a small C stub (`mmap`; on macOS `MAP_JIT`, `pthread_jit_write_protect_np`, `sys_icache_invalidate`) |
+| ARM32 code | mini-9pi | `segattach` and `segflush`, as mini-dotnet's JIT does there |
+| tiny-cpu code | t-IX | missing: tiny-ml needs a call of code at an address. tiny-machine's decode cache keys on the instruction's word, so code written at run time is safe |
+
+What each level would cost after its JIT:
+
+- mini-qemu: about QEMU's speed (5 times) with arm64 code; only 2 to 3
+  times with closures, which still help CI and the page. ARM32 maps
+  well onto arm64: the same NZCV flags and carry convention, shifted
+  registers as operands, a condition as a branch or `csel`. The guest's
+  registers live in the host's inside a block, and the TLB's fast path
+  is inline (as `Jit.ml`'s `TR` and `L32` are in JavaScript).
+- tiny-machine: about 8 to 10 ARM instructions a tiny-cpu one, where
+  450: some 50 times.
+- micro-machine: about 10 to 20 tiny-cpu instructions a u-IX one,
+  where 390: some 25 times.
+
+The levels help each other: a JIT above makes straight code, which the
+JIT below translates best, where an interpreter, with an indirect jump
+at each of its instructions, is its worst case (`Jit.ml`'s blocks end
+at every `bx` and `pop {pc}`). So the lower JIT also needs a fast cache
+for indirect jumps, as QEMU's.
+
+The web gains most directly: a tiny-cpu to JavaScript back end speeds
+up t-ix.html, now about 9 million instructions a second under node.
+The page's ARM JIT gave 4 times; several times is to expect here too.
+
+About 4,000 to 5,000 lines in all, of which only the closures' back end
+runs everywhere. `tiny/docs/plans/done/plan_tiny_self_speed.md` records
+a JIT for tiny-machine as "not in t-IX's spirit": in the shared
+framework, outside t-IX's own code, that may no longer hold. It is the
+author's decision (below).
+
+### 3. Better compilers, for every program
+
+- mini-ml: locals in registers, not in stack slots (step 0 of
+  `plan_tiny_under_mini.md` found every ref and value in one), and
+  Int32s unboxed (since D4, the registers' Int32s cost tiny-machine 9
+  to 12%). Some 2 to 3 times for tiny-machine, and every m-IX program
+  gains.
+- tiny-ml: the same registers, and the word read as one load, which
+  `plan_micro_under_tiny.md` estimates at about 50 tiny-cpu instructions
+  a u-IX one.
+
+General, but they do not help what js_of_ocaml builds.
+
+### 4. Each interpreter's inner loop reshaped
+
+- mini-qemu: the interrupt controller asked when a device changes, a
+  flag in between, not at each instruction; no stores of `r15` and
+  `next` at each instruction; the memory's path without the MMU's
+  closure, once a profile says it costs.
+- tiny-machine: `ticks` costs 85 ARM instructions a tiny-cpu one and
+  the access's window 51 (step 0). A tight loop over a batch and a fast
+  path for memory would take most of that away.
+
+1.3 to 2 times each, and the page gains too.
+
+### 5. The boots skipped
+
+Every level is deterministic, so a snapshot of mini-qemu's board taken
+once all the levels has booted (mini-9pi, then t-IX, then u-IX
+resumed) starts each later demonstration or test in seconds. mini-qemu
+needs to save and resume its board: its RAM, its cores and its
+devices.
+
+### 6. Idle time and screens down to the bottom
+
+- tiny-machine on Plan 9 sleeps while its core sleeps after a `wfi`,
+  until its next timer or a key, and paces its clock (the finding
+  above).
+- A screen is copied at each level: u-IX's to t-IX's window, to
+  tiny-machine's frame buffer, to `/dev/draw`, to memdraw, to
+  mini-qemu's frame buffer, to SDL. The rows that changed, passed at
+  each step, keep each copy small.
+
+## What the combinations would give
+
+The Linux machine; the phrase is `1 + 2` at u-IX's console (0.44
+million u-IX instructions), the click opens Help.md (23 million).
+Estimates from the levels' costs above, not measured:
+
+| what is done | u-IX instructions a second | the phrase | the click |
+|---|---:|---:|---:|
+| today | 85 | 1.4 h | 3 days |
+| 3 and 4 only: the compilers and the loops | about 2,000 | about 4 min | about 3 h |
+| 2: arm64 code in mini-qemu and a JIT in tiny-machine | about 20,000 | about 20 s | about 20 min |
+| 2: the three JITs | about 500,000 | under 1 s | about 1 min |
+| 1: mini-qemu runs tiny-cpu | about 50,000 | about 8 s | about 7 min |
+| 1: at both levels | millions | at once | seconds |
+
+The second row is why the compilers and the loops alone are not
+enough for u-IX: at least one of the factors of 400 must go, by a JIT
+(2) or by a lower level running the CPU (1).
+
+## Steps
+
+Each measured before it is begun, on a small workload first.
+
+1. **The cheap ones.** tiny-machine on Plan 9 sleeps when idle (6). A
+   host profile of mini-qemu (perf with `perf_event_paranoid` lowered
+   on the Linux machine, or the Mac's tools), then 4.
+2. **The shared framework** (2), its first front end tiny-cpu, the
+   easiest, with the closures' and JavaScript's back ends: t-IX
+   natively, in the page, and under mini-9pi gain.
+3. **mini-qemu's arm64 back end**, to QEMU's speed; then ARM32 code
+   for tiny-machine on mini-9pi.
+4. **A lower level runs the CPU** (1), if the author takes it: the only
+   way here to u-IX's window at a speed one can work with.
+5. **The compilers** (3), alongside: every m-IX and t-IX program gains.
+6. **The snapshot** (5), when the levels are used for demonstrations and
+   tests.
+
+## Decisions to take
+
+- **D1.** Is 1, mini-qemu running tiny-cpu (and micro-machine's code)
+  itself, a device only mini-qemu has, on the table?
+- **D2.** Can a JIT for tiny-machine come in, against "not in t-IX's
+  spirit" (`plan_tiny_self_speed.md`), if it lives in the shared
+  framework?
+
+## Status
+
+2026-12-20: the plan, from the measures above. Nothing changed in the
+code.
+
+## Appendix: how the numbers were taken
+
+From the root, `B` a build directory outside the tree (mini-qemu and
+tiny-machine in dune's release profile):
+
+    dune build --profile release --build-dir $B ./raspberry/tests/Boot_bench.exe ./tiny/TinyMachine/unix/TinyMachine.exe
+
+mini-qemu, from `kernels/9pi` (the speeds on the standard output):
+
+    $B/default/raspberry/tests/Boot_bench.exe kernel-pi1-ix.img ../../_make/9pi/card.img -- "ls /bin | wc"
+
+QEMU, from `kernels/9pi` (`L` a file holding the line `ls /bin | wc`):
+
+    /usr/bin/time -f "%e s wall %U user" ../lib_machine/session.py --quiet 0.3 --prompt '% ' --timeout 300 --out q.txt --lines $L -- qemu-system-arm -M raspi1ap -device loader,file=kernel-pi1-ix.img,addr=0x8000,cpu-num=0,force-raw=on -nographic -drive file=../../_make/9pi/card.img,if=sd,format=raw,snapshot=on
+
+tiny-kernel's boot natively, from `tiny/_make`, on copies of its disks
+(the instructions are the sum of the profile's last column):
+
+    printf 'echo hello from t-IX\n' | $B/default/tiny/TinyMachine/unix/TinyMachine.exe -prof prof.txt -d disk-copy.img -d src-copy.img boot.img
+    awk '{s += $NF} END {print s}' prof.txt

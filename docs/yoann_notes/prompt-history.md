@@ -87581,3 +87581,83 @@ Claude recommended splitting `make loc` so each system counts one working target
 Claude committed the split as d008ed8f and updated tiny-machine, u-IX, and m-IX counts accordingly, with make test passing.
 Claude left the `make loc` change uncommitted, with docs/loc.md and micro's plan updated, and asked whether to commit.
 Claude also flagged that mini-qemu runs at least 25x slower than QEMU, so the Makefile comment needs correcting.
+
+------------------------------------------------------------------------
+
+## 2026-12-20 20:34
+
+**Yoann:**
+
+> yes commit, then continue with the Plan 9 window
+
+**Claude (summary):**
+
+Claude committed the step 4 work as 54cc9b18 and copied its files into plan9/, dropping plan9's dune file.
+Claude moved the GRAPHICS definitions in the plan9 mkfile to the top so the build now succeeds.
+Claude weighed a range check in TinyMachineCPU.step's store fast path to mark changed screen rows.
+Claude rejected that shared hot-path check because it would cost every host, not just Plan 9.
+Claude proposed timing each frame's comparison locally on Plan 9, and it is waiting on the QEMU result.
+
+------------------------------------------------------------------------
+
+## 2026-12-20 20:14
+
+**Yoann:**
+
+> analyze and report
+
+**Claude (summary):**
+
+Claude recommended a six-part plan for speeding up the ix stack so u-IX can run inside t-IX inside m-IX.
+Claude's key options were approach 1, where mini-qemu runs tiny-cpu natively through a `/dev/tinycpu` device, and approach 2, a shared JIT framework in `lib_code/`.
+Claude also listed the expected speedups per layer, from about 85 u-IX instructions a second today to millions with both levels delegated.
+Claude found that idle tiny-machine on Plan 9 spins the CPU in its main loop, and mini-qemu lacks board save and resume.
+Claude wrote no code and proposed a `docs/plans/` write-up, pending Yoann's decisions on approach 1 and the tiny-machine JIT.
+
+------------------------------------------------------------------------
+
+## 2026-12-20 21:11
+
+**Yoann:**
+
+> I like this plan. Let's commit it
+
+------------------------------------------------------------------------
+
+## 2026-12-20 21:12
+
+**Yoann:**
+
+> ideally this new JIT code can be in a separate dir each time, so the regular code path is still clear and this is used as an optional opti one can run
+
+------------------------------------------------------------------------
+
+## 2026-12-20 21:12
+
+**Yoann:**
+
+> not sure about the use of "stack" here in the filename
+
+------------------------------------------------------------------------
+
+## 2026-12-20 21:12
+
+**Yoann:**
+
+> maybe plan_mtu_ix_speed.md ?
+
+------------------------------------------------------------------------
+
+## 2026-12-20 21:04
+
+**Yoann:**
+
+> what's next?
+
+**Claude (summary):**
+
+Claude explained the first QEMU window run failed because raw console mode delivered Enter as `\r`, so t-IX never got a full line.
+Claude's next steps, once the background run ends, are checking the screendump for `square`, then tuning frame rate.
+Claude proposed timing each frame comparison and spacing frames so checking takes at most about a tenth of machine time.
+Claude also planned measuring speed in tiny-cpu instructions per second, then trying a rio window run.
+Claude would tidy up with `make test`, the step 4 plan section, the Makefile mini-qemu timing comment, and a possible window check card.

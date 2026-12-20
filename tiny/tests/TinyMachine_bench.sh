@@ -34,10 +34,11 @@ W=$(mktemp -d); trap 'rm -rf $W' EXIT
 cd $ROOT
 # tiny-machine's libraries in the order of its native link (dune rules
 # ./tiny/TinyMachine/TinyMachine.exe), as bytecode
-LIBS="lib_core/commons/ix_core tiny/tiny_lib_machine tiny/TinyMachine/tiny_machine_cpu
+LIBS="tiny/TinyLibCore/host/tiny_lib_core tiny/tiny_lib_machine tiny/TinyMachine/tiny_machine_cpu
   tiny/TinyMachine/tiny_machine_devices tiny/TinyKernel/tiny_kernel_network
   tiny/TinyBrowser/tiny_browser_parts tiny/TinyMachine/tiny_machine_peer
-  lib_core/parallel/ix_parallel tiny/TinyLibSystem/unix/tiny_lib_system_unix"
+  lib_core/parallel/ix_parallel tiny/TinyLibSystem/unix/tiny_lib_system_unix
+  tiny/TinyMachine/tiny_machine_unix"
 dune build ./tiny/TinyMachine/TinyMachine.exe $(for l in $LIBS; do echo ./$l.cma; done) \
   ./tiny/TinyMachine/.TinyMachine.eobjs/byte/dune__exe__TinyMachine.cmo
 ocamlfind ocamlc -g -package caps,fpath,unix,logs,logs.fmt,fmt,astring,ppx_deriving.runtime -linkpkg \

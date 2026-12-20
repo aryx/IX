@@ -486,7 +486,7 @@ def files():
 # we can have more of that": the other routes (gnu.h, the pixels in C)
 # with the variants, a tiny/ group. kernels/ and languages/ take every
 # entry under them, said without the directory, and those of GROUP_OF
-LINES = [("hosts", ["sdl/", "tty/", "web/"]),
+LINES = [("hosts", ["sdl/", "tty/", "web/", "Linux's system"]),
          ("variants", ["compat/", "opti/", "ssa/", "dotnet/", "runtime/gnu.h",
                        "lib_graphics/c/"]),
          ("tiny/", ["tiny/TinyKernel/steps/", "tiny-kernel's sh.c, mltests.c",
@@ -621,8 +621,21 @@ APART = [
     # plan_micro_under_tiny.md: "D3: count apart")
     # (and a web page's, web/, as t-IX's TinyMachineWeb: the author,
     # 2026-12-16, "let's not count this code in make loc")
-    ("micro's hosts", "u-IX's machine and compiler on a host, Unix's (unix/), t-IX's (tiny/) and a web page's (web/): each host's front end, and the other end of the network's wire that unix/ and tiny/ share (host/), apart from u-IX's 7,800",
-     lambda dirs, path: path.startswith("micro/") and ("unix" in dirs or "tiny" in dirs or "host" in dirs or "web" in dirs)),
+    # (the author, 2026-12-20, as for tiny-machine: "ideally we do the
+    # same thing for make loc for other part of ix", one target counted
+    # so that a working u-IX is: Unix's, unix/ with host/; old: all of
+    # them apart)
+    # (the author, 2026-12-20, the same rule for m-IX: one system
+    # counted, its target mini-9pi's, Plan 9; Linux's layer below
+    # lib_core and lib_networking apart, as the programs' sdl/ and tty/
+    # are. Their interfaces that Plan 9's share, Tcp.mli and Udp.mli,
+    # count.)
+    ("Linux's system", "m-ix's system layer for Linux, its other target: libc's os/linux/ and syscall/os/linux/, mini-ml's Unix (lib_core/system/Unix.ml, Plan 9's in plan9/), Tcp and Udp (lib_networking/tcp/, Plan 9's in plan9/)",
+     lambda dirs, path: path.startswith(("lib_core/libc/os/linux/", "lib_core/libc/syscall/os/linux/"))
+     or path in ("lib_core/system/Unix.ml", "lib_core/system/Unix.mli",
+                 "lib_networking/tcp/Tcp.ml", "lib_networking/tcp/Udp.ml")),
+    ("micro's hosts", "u-IX's machine and compiler on other targets than Unix's, which counts (unix/, with host/, the network's wire): t-IX's (tiny/) and a web page's (web/)",
+     lambda dirs, path: path.startswith("micro/") and ("tiny" in dirs or "web" in dirs)),
     ("tiny/TinyLibSystem/unix/", "the tiny programs' system calls on Linux, their host there: as sdl/ and tty/; t-ix's are tinykernel/'s",
      lambda dirs, path: path.startswith("tiny/TinyLibSystem/unix/")),
     ("tiny/examples/", "the small programs to try on tiny-kernel, in assembly, C and ML: as m-ix's examples/",
@@ -1006,7 +1019,7 @@ def main():
         print(f"{tests['lines']:>7,}  its tests, not counted")
         hosts = extra.get("micro's hosts")
         if hosts:
-            print(f"{hosts['lines']:>7,}  its hosts' front ends, not counted (D3)")
+            print(f"{hosts['lines']:>7,}  its front ends for other targets than Unix's, not counted")
         return
     order = [g for g, _ in GROUPS] + ["tests", "other"]
     first = True

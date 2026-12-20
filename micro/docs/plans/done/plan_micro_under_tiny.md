@@ -94,6 +94,9 @@ a port, as tiny-machine's `TinyMachineWeb.ml` is to the browser. My
 proposal: the machine's core is u-IX's and counts; each host's front
 end (Unix, t-IX) lives in its own file and counts apart, as `make loc`
 shows today for the machine's tests.
+(2026-12-20: changed with the rest of ix, one target counted for each
+system: Unix's front ends count, `unix/` and `host/`; t-IX's and the
+web page's stay apart. See docs/loc.md's row of that day.)
 
 **D4. A saved image, to skip the boot's compiling.** u-IX boots by
 compiling every module from source (the image holds only micro-ml, the

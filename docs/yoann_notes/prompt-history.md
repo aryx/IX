@@ -87550,3 +87550,34 @@ Claude ran make test (226 jobs, 0 failures) and left the split uncommitted, then
 **Yoann:**
 
 > yes let's commit; for make loc, for tiny-machine are we counting at least one target so that we count the code for a tiny-machine working on one target at least (and skip the variants for other targets)
+
+------------------------------------------------------------------------
+
+## 2026-12-20 20:18
+
+**Yoann:**
+
+> ideally we do the same thing for make loc for other part of ix (m-ix, t-ix, u-ix)
+
+------------------------------------------------------------------------
+
+## 2026-12-20 20:19
+
+**Yoann:**
+
+> for sure tiny-machine can be compiled for the host (linux), but also for the web, possibly for m-ix, etc. we should count at least one
+
+------------------------------------------------------------------------
+
+## 2026-12-20 20:20
+
+**Yoann:**
+
+> let's try to be consistent
+
+**Claude (summary):**
+
+Claude recommended splitting `make loc` so each system counts one working target, with the rest apart.
+Claude committed the split as d008ed8f and updated tiny-machine, u-IX, and m-IX counts accordingly, with make test passing.
+Claude left the `make loc` change uncommitted, with docs/loc.md and micro's plan updated, and asked whether to commit.
+Claude also flagged that mini-qemu runs at least 25x slower than QEMU, so the Makefile comment needs correcting.

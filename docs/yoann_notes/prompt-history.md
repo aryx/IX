@@ -87784,3 +87784,82 @@ Claude asked whether to write this into the plan as decision D3 and commit it wi
 **Claude (summary):**
 
 Claude proposed reordering the plan's steps and adding a step D3, then added an ARM32 check to the appendix so it can be rerun. Claude then ran `make test` and committed after Yoann approved the commit. A new failure, `mini-lex: ocamllex's tokens`, appeared, and Claude started checking whether another contributor's uncommitted work in the tree caused it.
+
+------------------------------------------------------------------------
+
+## 2026-12-20 21:14
+
+**Yoann:**
+
+> ok
+
+**Claude (summary):**
+
+Claude confirmed step 4's window works under QEMU, with make test passing 226 jobs and make self-quick matching Linux.
+Claude proposed one commit covering the new TinyMachinePlan9Window.ml and .mli plus TinyMachinePlan9.ml and .mli changes.
+Claude's proposed commit would also delete plan9/dune and include tiny/mkfile, exn.txt, the Makefile comment, plan, and prompt-history.md.
+Claude then asked whether to commit step 4's first part now with those listed files.
+
+------------------------------------------------------------------------
+
+## 2026-12-20 22:14
+
+**Yoann:**
+
+> excellent, let's start
+
+**Claude (summary):**
+
+Claude read the memories governing tiny-machine and checked whether another session was touching the Plan 9 front end.
+Claude found no 32-bit Linux build of tiny-machine, so it started one with mini-ml in a scratch directory.
+Claude kept the 12 MB disk as-is, since a 64 MB disk is still read whole into one Bytes on arm32.
+Claude began a scratch test: a copy of Code_memory with arm32 Linux added, plus a program running the two mapped instructions.
+Yoann replied "yes", approving the approach so Claude can continue to the next step.
+
+------------------------------------------------------------------------
+
+## 2026-12-20 22:24
+
+**Yoann:**
+
+> yes
+
+------------------------------------------------------------------------
+
+## 2026-12-20 22:24
+
+**Yoann:**
+
+> could also be in lib_executable/ maybe ?
+
+------------------------------------------------------------------------
+
+## 2026-12-20 22:22
+
+**Yoann:**
+
+> yes. But why TinyMachine.ml is under tiny/TinyMachine/unix/ ? Shouldn't it be under tiny/TinyMachine/ simply? it's not reused across a few targets?
+
+**Claude (summary):**
+
+Claude explained that `TinyMachine.ml` belongs under `unix/` because it is the Unix host's main program, not shared code.
+Claude argued the real misplacement is `TinyMachineUnix`, which the Plan 9 front end also links, and proposed moving it to `host/`.
+Claude recommended moving `TinyMachineUnix` from `unix/` to `host/` next to TinyMachinePeer and updating its header.
+Claude also noted the name `TinyMachine` is misleading, and suggested `TinyMachineHost.ml` or `TinyMachineMain.ml` as clearer alternatives.
+Claude had committed the earlier work as a5e16d35 before asking for approval on the move.
+
+------------------------------------------------------------------------
+
+## 2026-12-20 22:27
+
+**Yoann:**
+
+> yes, and maybe rename TinyMachine.ml to TinyMachineHost.ml ?
+
+**Claude (summary):**
+
+Claude recommended renaming `TinyMachine.ml` to `TinyMachineMain.ml` only after the JIT session's work is committed.
+Claude held off because another session was editing `tiny/TinyMachine/unix/TinyMachine.ml` with uncommitted `-jit` lines, and it put the file back.
+The rename would touch about 60 live references, while historical plans, loc.md rows, and bug records stay unchanged.
+Claude moved `TinyMachineUnix.ml/.mli` and its dune library from `unix/` to `host/` and committed that move as a5e16d35.
+Claude reported make test at 226 jobs with one failure, caused by the JIT session's unfinished `TinyMachineJit.ml`.

@@ -12,15 +12,6 @@
  (libraries tiny_lib_core fpath unix caps tiny_machine_cpu tiny_machine_devices tiny_kernel_network tiny_machine_peer ix_parallel
   tiny_lib_system tiny_machine_unix))
 
-; what tiny-machine and tiny-machine-socket do with Unix, by
-; capabilities: their system unit, beside TinyLibSystem (../plan9/'s
-; too)
-(library
- (name tiny_machine_unix)
- (wrapped false)
- (modules TinyMachineUnix)
- (libraries caps unix logs))
-
 ; tiny-machine's way out to other programs: a connection of the host's
 ; on its standard input and output (TinyMachine's -net-out and
 ; -net-forward run it, as its -window runs ../sdl/'s TinyMachineWindow)

@@ -89,8 +89,8 @@ $D/TinyCPU.$O: TinyCPU.ml
 	$ML $INCLUDES $MACHINE_INCLUDES -o $target TinyCPU.ml
 $D/TinyMachinePeer.$O: TinyMachine/host/TinyMachinePeer.ml
 	$ML $INCLUDES $MACHINE_INCLUDES -o $target TinyMachine/host/TinyMachinePeer.ml
-$D/TinyMachineUnix.$O: TinyMachine/unix/TinyMachineUnix.ml
-	$ML $INCLUDES $MACHINE_INCLUDES -o $target TinyMachine/unix/TinyMachineUnix.ml
+$D/TinyMachineUnix.$O: TinyMachine/host/TinyMachineUnix.ml
+	$ML $INCLUDES $MACHINE_INCLUDES -o $target TinyMachine/host/TinyMachineUnix.ml
 $D/TinyMachine.$O: TinyMachine/unix/TinyMachine.ml
 	$ML $INCLUDES $MACHINE_INCLUDES -o $target TinyMachine/unix/TinyMachine.ml
 $D/TinyMachinePlan9.$O: TinyMachine/plan9/TinyMachinePlan9.ml

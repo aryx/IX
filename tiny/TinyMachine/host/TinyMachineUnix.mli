@@ -1,7 +1,9 @@
 (* What tiny-machine and tiny-machine-socket do with Unix, each call by
  * the capability it needs. Both are Unix programs on the host: they
  * wait on descriptors (select), read and write the disks' files and
- * the helpers' pipes and fifos, and run the helpers. A tiny program
+ * the helpers' pipes and fifos, and run the helpers. Plan 9's
+ * tiny-machine (TinyMachinePlan9) uses it too, through mini-9pi's Unix
+ * library, for its disks' files and its console's reader. A tiny program
  * reaches its system through TinyLibSystem, whose descriptors are
  * numbers on both of its systems; these two need Unix's own, so they
  * have this unit, a system unit as TinyLibSystem is

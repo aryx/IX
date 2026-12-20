@@ -8,3 +8,13 @@
  (preprocess (action (run %{bin:mini-ml} -pp %{input-file})))
  (preprocessor_deps (source_tree .))
  (libraries tiny_kernel_network tiny_machine_devices tiny_browser_parts))
+
+; what tiny-machine and tiny-machine-socket do with Unix, by
+; capabilities: their system unit, beside TinyLibSystem; Plan 9's
+; tiny-machine links it too (../plan9/, by mini-mk), its Unix being
+; mini-9pi's library
+(library
+ (name tiny_machine_unix)
+ (wrapped false)
+ (modules TinyMachineUnix)
+ (libraries caps unix logs))

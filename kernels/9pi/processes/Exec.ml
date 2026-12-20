@@ -10,7 +10,14 @@ let pgsize = Mmu.pgsize
 let round n a = (n + a - 1) land lnot (a - 1)
 
 let utzero = 0x1000
-let ustktop = 0x20000000
+(* The stack's top, under 1 GB: the user's page tables map the
+ * addresses below it (TTBR0, lib_machine/pi1's Arch), and this kernel's
+ * ints have 31 bits, 2^30 a negative one. A program's addresses are
+ * free until a page is touched, so a mini-ml program's two halves (384
+ * MB of its bss) leave room for its large blocks, tiny-machine's
+ * memory of 256 MB among them (plan_tiny_under_mini.md).
+ * old: 0x20000000, 512 MB *)
+let ustktop = 0x3ff00000
 let ustksize = 8 * 1024 * 1024
 let tos_size = 72
 let hdr_size = 32

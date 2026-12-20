@@ -51,8 +51,15 @@ and i_net = 16 and i_ipi = 32
  * -12(r0); v6's in the 32 bytes below the top, the network's in the
  * 16 below those, the speaker's word below them, the date's, the
  * seed's, the cores' interrupt's, and the second disk's 16 bytes *)
-(* 256 MB: 128 MB did not fit four tiny-ml compilers at once, on four
- * cores, 32 MB each. *)
+(* 256 MB, for t-IX's self build with tiny-build -j 4 on four cores
+ * (plan_tiny_multicore.md). tiny-kernel keeps the first 32 MB, and
+ * each process gets a partition of what its texe's header asks for:
+ * tiny-ml 32 MB, tiny-lk 64, tiny-build 16, most programs 1. A build
+ * on one core holds about 85 MB of partitions and fits in 128 MB of
+ * memory, but four tiny-ml compilers at once, 128 MB alone, do not.
+ * The partitions are asked for, not touched: a host gives the pages
+ * that tiny-kernel writes (on mini-9pi, a Bigarray's data in a
+ * process's 1 GB of addresses, plan_tiny_under_mini.md). *)
 let memsize = 1 lsl 28
 let console = memsize - 16 and halt = memsize - 12 and devices = memsize - 80
 let console_in = memsize - 8

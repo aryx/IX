@@ -52,8 +52,9 @@ emulator under another before this one.
    already: "the emulators built by mini-ml do not run: on arm their
    memory, one Bytes, is past a 32-bit block's size (tiny-machine,
    mini-5i: Bytes.create)" (`docs/plans/plan_ml_speed.md:542-544`).
-   Large blocks are also disabled in the runtime on Plan 9
-   (`gc.c:14-46`).
+   Large blocks were also disabled in the runtime on Plan 9
+   (`gc.c:14-46`). Done: a Bigarray (D1), and its data a large block
+   on Plan 9 too (below).
 2. **Plan 9's `Unix` of mini-ml has no `select` and no
    `set_nonblock`** (`lib_core/system/plan9/Unix.ml`, 532 lines;
    sockets raise ENOSYS). tiny-machine waits on its console, its window
@@ -370,6 +371,37 @@ What 31 bits still bound, from mini-analyze -bugs' int31 reports
 - The page tables' `lsl 12` and the profiler's key (`lsl 32`) assume
   more than 31 bits; the physical pages are under 2^28 and the
   profile is a host's tool.
+
+## D1 on Plan 9: out-of-heap blocks (2026-12-20)
+
+On Plan 9 a Bigarray's data was a block in the heap's half, at most
+16 MB. Now it is a large block there too (`gc.c`'s `large_alloc`, from
+the break, a dead one kept on a free list to make the next in); a
+large `Bytes` still stays in the half (`LARGE_BYTES`, not defined on
+Plan 9), so mini-ld's doubling buffers, which ran out of memory on the
+card when large blocks were on, do not come back.
+
+The room: a mini-9pi process had 512 MB of addresses (`Exec.ustktop`
+0x20000000), and a mini-ml program's two halves are 384 MB of its bss,
+which left about 110 MB for tiny-machine's 256. The stack's top is now
+0x3ff00000, under 1 GB: the user's page tables map those addresses
+already, and 2^30 itself would be negative in the kernel's 31-bit
+ints. Addresses cost nothing until a page is touched.
+
+Why 256 MB and not 128: the self build with `tiny-build -j 4` on four
+cores (plan_tiny_multicore.md), four tiny-ml at 32 MB each; one core
+would fit in 128 (`TinyMachineDevices.ml`'s `memsize`). What it costs
+here is RAM, not addresses: `TinyMachineCPU.memory` fills the
+Bigarray with zeros, since OCaml's `Bigarray.Array1.create` does not
+clear it, and so touches all 256 MB, of the Pi 1's 350 or so for the
+processes. mini-ml's data is zeros already; skipping the fill there
+would leave only the pages tiny-kernel touches.
+
+Checked: make test; make self-quick-mix on the new kernel; the
+Bigarray tests as Plan 9 programs under mini-5i (`OS=plan9
+languages/ml/tests/run.sh 5`), also with `ML_HEAP=64`. Not yet:
+tiny-machine itself on mini-9pi (mini-5i's stack is at 2 GB, so it does
+not try the 1 GB layout).
 
 ## How it is tested
 

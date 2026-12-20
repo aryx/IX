@@ -16,9 +16,10 @@
  * a pointer to memory from malloc, and its dimensions.
  *
  * The data is a large block (gc.c's large_alloc: the system's memory,
- * not copied, freed when a major collection does not reach it). Where
- * there are no large blocks (Plan 9, a kernel) it is an ordinary block
- * in the half, so no larger than the header allows. */
+ * not copied, freed when a major collection does not reach it; on
+ * Plan 9 the break's, a dead one kept to make another in). In a
+ * kernel, which has no large blocks, it is an ordinary block in the
+ * half, so no larger than the header allows. */
 
 /* the data of n bytes, zeros */
 value

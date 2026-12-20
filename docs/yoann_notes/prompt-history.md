@@ -87362,3 +87362,63 @@ Claude switched the device CSRs to an `int32 array` and made time a plain `int` 
 Claude noted the cost: the OCaml native `grep.keys` run went from 2.08 s to 2.50 s, and mini-ml arm64 from 2.91 s to 3.18 s.
 Claude also listed what 31 bits still limit on arm32: `now` wraps at 2³¹ and two spots still assume wider ints.
 Claude asked whether to commit step 2, covering the CPU and devices files, the plan, `bugs.txt` and `prompt-history.md`.
+
+------------------------------------------------------------------------
+
+## 2026-12-20 14:03
+
+**Yoann:**
+
+> yes let's commit. How much we lost since the start of this work in perf?
+
+**Claude (summary):**
+
+Claude committed the work as 28083ba9 and measured performance against the start of the work (b1b6240e, before `Bigarray`). Claude found tiny-machine 9% to 21% slower on hosts, with identical output everywhere. Claude's table shows OCaml native `grep.keys` up 21% in time, and browser `tetris` down 11% in speed. Claude attributed the native loss mostly to the `int32 array` boxing on every register write, and the browser loss mostly to Bigarray memory access. Claude proposed unboxing Int32 values in mini-ml and a `memcpy` blit between Bigarray and `Bytes`, then asked whether to add the table to the plan.
+
+------------------------------------------------------------------------
+
+## 2026-12-20 14:10
+
+**Yoann:**
+
+> ok what's next? do we have t-IX running under m-IX ?
+
+**Claude (summary):**
+
+Claude recommended starting with the console-only path: a tiny-kernel prompt in mini-9pi under QEMU's raspi2.
+Claude identified three gaps: out-of-heap blocks on Plan 9, a Plan 9 front end `TinyMachinePlan9.ml`, and building with `mini-mk O=5 OS=plan9`.
+The first gap is that mini-ml's Plan 9 runtime disables out-of-heap blocks, capping `Bigarray` at 16 MB.
+Claude noted tiny-machine needs 256 MB, and that `bigarray.c` must allocate its data outside the heap on Plan 9 too.
+Claude proposed beginning with that runtime change, since it is small and testable on its own.
+
+------------------------------------------------------------------------
+
+## 2026-12-20 14:12
+
+**Yoann:**
+
+> yes, start with out-of-heap blocks on Plan 9
+
+**Claude (summary):**
+
+Claude recommended taking option 1: raising mini-9pi's stack top to `0x3ff00000` and enabling large blocks for Bigarray data only.
+Claude explained the real blocker is the 512 MB address space, since each mini-ml program reserves 384 MB for heap halves.
+Claude noted tiny-machine's 256 MB `TinyMachineCPU.memory` fill touches every page, while Plan 9's zeroed pages could let the fill be skipped.
+Claude proposed the 128 MB tiny-machine on Plan 9 as option 3, which would change tiny-kernel's layout the plan had set aside.
+Claude asked Yoann to confirm before proceeding with option 1.
+
+------------------------------------------------------------------------
+
+## 2026-12-20 14:26
+
+**Yoann:**
+
+> yes. We can maybe also have a smaller tiny-machine at 128MB? why we picked 256MB in the first place? Do we use all that memory for the programs we run under t-IX ?
+
+**Claude (summary):**
+
+Claude explained that 256 MB came from the multicore plan, commit 7c93ee01, which raised the earlier 128 MB.
+The goal was letting tiny-build -j 4 run on four harts, with 16 process slots and 223 MB for processes.
+Claude noted that the 256 MB is reserved address space, since each program gets a fixed block, not RAM actually used.
+Claude said 128 MB would suffice for one core but not for the parallel build, so it recommended keeping 256 MB.
+Claude also made the mini-9pi stack-top and Plan 9 large-block changes, with tests passing, and left them uncommitted.

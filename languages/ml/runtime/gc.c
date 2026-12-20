@@ -29,12 +29,15 @@
  * too deep, seen at the next collection (collect); a kernel's has none */
 #define GUARD STACK
 /* large blocks of no pointers outside the halves, the system's memory
- * (a kernel has none: they stay in the half; nor Plan 9, where the
- * halves are most of a process's 512 MB, the break only moves up, and
- * mini-ld linking mini-netscape on the card, its buffers doubling, went
- * past the stack: "out of memory", self-mix) */
-#ifndef plan9
+ * (a kernel has none: they stay in the half). On Plan 9 only a
+ * Bigarray's data (bigarray.c): the break only moves up, and mini-ld
+ * linking mini-netscape on the card, its buffers doubling as large
+ * Bytes, went past the stack: "out of memory", self-mix. A Bigarray is
+ * made once and kept (tiny-machine's memory), in the room above the
+ * halves that mini-9pi's 1 GB of addresses a process leaves. */
 #define LARGE
+#ifndef plan9
+#define LARGE_BYTES
 #endif
 #endif
 /* a half's words at the start (ML_HEAP says another); it doubles when
@@ -812,6 +815,9 @@ large_alloc(value n, value tag)
 		if((*l)[1] >= words){
 			b = *l;
 			*l = (value*)b[0];
+			/* (zeros, as the break's new pages are: the fields
+			 * only, the pages above n not touched) */
+			memset(b + 4, 0, n * sizeof(value));
 			break;
 		}
 #endif
@@ -843,7 +849,7 @@ ml_alloc(value n, value tag)
 	 * walks garbage; Array.make and Bytes.create raise before) */
 	if((uvalue)n > Max_wosize)
 		fatal("Fatal error: a block too large\n");
-#ifdef LARGE
+#ifdef LARGE_BYTES
 	if(tag >= 251 && n + 1 > YOUNG / 2)
 		return large_alloc(n, tag);
 #endif

@@ -1164,7 +1164,12 @@ CARD_toolchain = asm=$(IX9)/assembler/mini-asm ld=$(IX9)/linker/mini-ld ml=$(IX9
   mk=$(IX9)/builder/mini-mk ar=$(IX9)/linker/tools/mini-ar
 # the browsers and the network's programs (plan_browser.md, stage 10)
 CARD_net = netscape=$(IX9)/browsers/netscape/netscape maps=$(IX9)/apps/maps/mini-maps lynx=$(IX9)/browsers/lynx/mini-lynx curl=$(IX9)/networking/mini-curl timesync=$(IX9)/networking/mini-timesync
-CARD_PROGS = system apps devtools toolchain games net utilities/files utilities/text utilities/pipe utilities/process utilities/calc utilities/time utilities/archive utilities/misc typesetting examples
+# t-IX: tiny-machine, built for Plan 9, and in /usr/pad/tiny the boot
+# image and the two disks it runs (CARD_TINY, below;
+# tiny/docs/plans/plan_tiny_under_mini.md, step 3):
+#   cd /usr/pad/tiny; tiny-machine -d disk.img -d src.img boot.img
+CARD_tiny = tiny-machine=$(IX9)/tiny/tiny-machine
+CARD_PROGS = system apps devtools toolchain games net tiny utilities/files utilities/text utilities/pipe utilities/process utilities/calc utilities/time utilities/archive utilities/misc typesetting examples
 CARD_BIN = $(foreach d,$(CARD_PROGS),$(CARD_$(d)))
 card_progs = $(foreach d,$(CARD_PROGS),$(addprefix progs/$(d)/,$(CARD_$(d))))
 MKFS = ../../_build/default/kernels/tools/Mkfs.exe
@@ -1211,8 +1216,16 @@ CARD_LIB = lib/desktop/apps=../../windows/desktop/apps.table lib/desktop/desk=..
   lib/sounds/mono.mp3=../../lib_audio/tests/data/lsf_mono.mp3 lib/sounds/stereo.mp3=../../lib_audio/tests/data/lame_encoded.mp3 lib/sounds/bell.mp2=../../lib_audio/tests/data/bell.mp2 \
   lib/tls/ca.pem=$(CA_PEM) \
   lib/doom/freedoom.wad=../../games/fps/doom/data/freedoom.wad \
-  $(CARD_QUAKE) \
+  $(CARD_QUAKE) $(CARD_TINY) \
   usr/pad/lib/documents/shapes.png=../../lib_graphics/pdf/tests/data/shapes-1.png usr/pad/lib/documents/aldrin.jpg=../../apps/office/pictures/aldrin.jpg
+# t-IX's image and disks, as make in tiny/ made them (make images, which
+# make test's lite tests also run, so they follow tiny/'s sources): 22
+# MB, the disks at their smallest, 12 MB and 8. tiny-machine writes the
+# disks back, so they are in the user's directory, not in /lib.
+TINY_IMAGES = ../../tiny/_make
+CARD_TINY = $(foreach f,boot disk src,usr/pad/tiny/$(f).img=$(TINY_IMAGES)/$(f).img)
+$(TINY_IMAGES)/boot.img $(TINY_IMAGES)/disk.img $(TINY_IMAGES)/src.img:
+	$(MAKE) -C ../../tiny images
 # /lib/c and /lib/ml: what a program built on the card links, the C
 # library with its headers and each library of ML's with its units'
 # interfaces, as the top mkfile's install made them (mini-mk O=5
@@ -1253,7 +1266,9 @@ CARD_KERNELS = mini9pi1.img=kernel-pi1-ix.img mini9pi2.img=kernel-pi2-ix.img
 # kernels on its FAT (5.5 MB), since the page boots its own; no quake
 # and its data (5.4 MB) nor virtua (0.6 MB), which draw less than a
 # frame a second there; no Principia's book (2 MB), which is on the
-# card only when the clone is on the machine that builds it.
+# card only when the clone is on the machine that builds it; no t-IX
+# (22 MB), whose boot takes some 15 billion ARM instructions, 20
+# minutes at the page's 12 million a second.
 ifdef WEB_CARD
 CARD = $(BUILD)/card-web.img
 CARD_FS = $(BUILD)/card-web-fs.img
@@ -1263,6 +1278,7 @@ CARD_PROXY = proxy.txt=conf/proxy.txt
 CARD_games := $(filter-out quake=% virtua=%,$(CARD_games))
 CARD_QUAKE =
 CARD_BOOK =
+CARD_TINY =
 endif
 # The binds that make /bin out of these directories, one for each: the
 # card's /lib/namespace, lines of rc that boot.rc reads. (Plan 9's file
@@ -1347,6 +1363,20 @@ check-card: card $(if $(HAVE_PRINCIPIA),$(IMAGE_CARD))
 	done; done
 	$(call unwarned,$(B)/mini-card-ixk.txt) | diff - tests/session-card-ixk && echo "ok card: /root by the kernel's own FAT (no dossrv in the image: boot.rc's bind '#Fdos'), read and written, under mini-qemu"
 	$(call unwarned,$(B)/qemu-card-ixk.txt) | diff - tests/session-card-ixk && echo "ok card: the same under QEMU"
+
+# t-IX in m-IX (tiny/docs/plans/plan_tiny_under_mini.md, step 3): the
+# card's tiny-machine boots tiny-kernel from /usr/pad/tiny's image and
+# disks, and a line is typed at t-IX's prompt, "$ "
+# (tests/session-card-tiny.cmds). The console from tiny-machine's line
+# on must be as recorded (tests/session-card-tiny). Under QEMU only: it
+# takes a minute and a half there, on the Pi 1 as on the Pi 2, where
+# mini-qemu, at 20 million instructions a second, would take some 12
+# minutes.
+#   make check-card-tiny
+check-card-tiny: card
+	@mkdir -p $(B)
+	$(SESSION_PY) $(IXQUIET) --prompt '$$ ' --also '% ' --timeout 600 --out $(B)/qemu-card-tiny.txt --lines tests/session-card-tiny.cmds -- $(QEMU) $(QEMU_BOOT_IX) $(CARD_SD)
+	sed -n '/^% cd \/usr\/pad\/tiny/,$$p' $(B)/qemu-card-tiny.txt | diff - tests/session-card-tiny && echo "ok card: t-IX, tiny-machine on mini-9pi, booted and typed at, under QEMU"
 
 # The languages that are run, at the console (stage 2 of plan_scheme.md
 # and plan_pascal.md, stage 4 of plan_prolog.md). Each has a session,

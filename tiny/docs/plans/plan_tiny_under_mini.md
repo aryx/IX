@@ -132,7 +132,8 @@ demonstration and the tests use.
    Begun (2026-12-20): the console and the disks, see "Step 2: the
    console's front end" below; the window and the ticks' timer are
    step 4's.
-3. **The card.** tiny-machine for Plan 9 (`mini-mk O=5 OS=plan9`), and
+3. **The card.** Done (2026-12-20), see "Step 3: the card" below.
+   tiny-machine for Plan 9 (`mini-mk O=5 OS=plan9`), and
    t-IX's boot image and two disks, on mini-9pi's card (its `CARD_*`
    lists, `kernels/9pi/Makefile:1125-1170`). Smaller disks than the
    host's 64 MB ones, copies of `disk.img` (12 MB) and `src.img` (8
@@ -440,16 +441,41 @@ tiny-machine under mini-5i boots tiny-kernel with its two disks
 typed on its console, and halts: the same lines as the host's
 tiny-machine, in about 40 minutes at mini-5i's 6 million ARM
 instructions a second on this Linux machine.
-Not yet: the console's pipe on mini-9pi itself (step 3, the card).
+Not yet then: the console's pipe on mini-9pi itself (step 3, below).
+
+## Step 3: the card (2026-12-20)
+
+t-IX now runs in m-IX. The top mkfile builds tiny/ on Plan 9 too, where
+tiny/mkfile's `PROGS` is tiny-machine alone (7 s). mini-9pi's card has
+it in `/bin` (`CARD_tiny`), and t-IX's image and disks, as tiny/'s
+`make images` made them, in `/usr/pad/tiny` (`CARD_TINY`, 22 MB; the
+disks at their smallest, 12 MB and 8, written back there). The web
+page's card leaves them out. At the card's rc:
+
+    % cd /usr/pad/tiny
+    % tiny-machine -d disk.img -d src.img boot.img
+    tiny-kernel: TinyKernel.ml, 223 MB for 16 processes, 1 core
+    tiny-kernel: / on a disk of 12288 KB, 1 snapshots in /dump; /src on a disk of 8192 KB
+    $ echo hello from t-IX
+    hello from t-IX
+
+Under QEMU on this Linux machine, tiny-kernel's banner comes 87 s after
+QEMU starts on the Pi 2 (1 GB) and 94 s on the Pi 1 (512 MB, which is
+enough: the machine's 256 MB are touched only as tiny-kernel uses
+them). The keys typed at t-IX's prompt went through the reader process
+and the pipe, so Devpipe's length works on the real kernel.
+`make -C kernels/9pi check-card-tiny` runs that session under QEMU and
+compares the console with `kernels/9pi/tests/session-card-tiny`; make
+test-long runs it.
 
 ## How it is tested
 
 - Step 1: the existing tests of mini-ml, and a program allocating a 64
   MB `Bytes` run under mini-9pi.
-- Step 3: a long test (`make test-long`): mini-9pi under mini-qemu (or
-  QEMU when present) runs tiny-machine to tiny-kernel's prompt, then
-  `echo` and `ls`; the console's output is compared with the host's
-  tiny-machine. Too slow for the lite tests, in all likelihood.
+- Step 3: in `make test-long`, `make -C kernels/9pi check-card-tiny`:
+  mini-9pi under QEMU runs tiny-machine to tiny-kernel's prompt, then
+  `echo`; the console is compared with a recorded one. About 2 minutes,
+  too slow for the lite tests.
 - The host's front ends and the browser's are unchanged; their tests
   prove it.
 

@@ -19,7 +19,9 @@ INCLUDES=-I . -I TinyLibSystem/unix -I $D -I ../lib_crypto $STDI
 # (LDH: -H7, Linux's ELF; -H2, Plan 9's a.out with OS=plan9)
 LINK=$LD $LDH -nofollow
 LIBS=$STDOBJS $STDEND $TOP/mkfiles/mkconfig
-PROGS=tiny-build tiny-shell tiny-utils tiny-editor tiny-cc tiny-ml tiny-as tiny-lk tiny-ar tiny-db tiny-vcs tiny-cpu tiny-machine tiny-prof tiny-mkfat
+# (On Plan 9 only tiny-machine is built, the one mini-9pi's card has:
+# it runs t-IX there, tiny/docs/plans/plan_tiny_under_mini.md.)
+PROGS=`{if(~ $OS plan9) echo tiny-machine; if not echo tiny-build tiny-shell tiny-utils tiny-editor tiny-cc tiny-ml tiny-as tiny-lk tiny-ar tiny-db tiny-vcs tiny-cpu tiny-machine tiny-prof tiny-mkfat}
 
 all:V: ${PROGS:%=$D/%}
 

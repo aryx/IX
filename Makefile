@@ -100,7 +100,9 @@ TINY_W = /tmp/ix-tiny
 # sounds), the decoders on random words and on their system
 # instructions (docs/plans/done/plan_tests.md), u-IX on t-IX at length
 # (micro-ml run there, u-IX resumed, its window: micro/tests/
-# tiny_long.sh, some 4 minutes), and make check. A step
+# tiny_long.sh, some 4 minutes), t-IX in m-IX (tiny-machine booting
+# tiny-kernel on mini-9pi's card under QEMU, some 2 minutes), and make
+# check. A step
 # that fails does not stop the others: their failures are listed at the
 # end, where test-all shows a suite's last FAIL lines.
 test: test-lite
@@ -125,6 +127,7 @@ LONG = \
 	'./machine/tests/random_blocks.py -vfp 1000 30' \
 	'./machine/tests/random_blocks.py -64fp 1000 30' \
 	'$(MAKE) -C micro test-long' \
+	'$(MAKE) -C kernels/9pi check-card-tiny' \
 	'$(MAKE) check'
 test-long: host
 	@f=$$(mktemp); for c in $(LONG); do echo "$$c"; \

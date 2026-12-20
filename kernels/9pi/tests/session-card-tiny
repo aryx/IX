@@ -1,0 +1,7 @@
+% cd /usr/pad/tiny
+% tiny-machine -d disk.img -d src.img boot.img
+tiny-kernel: TinyKernel.ml, 223 MB for 16 processes, 1 core
+tiny-kernel: / on a disk of 12288 KB, 1 snapshots in /dump; /src on a disk of 8192 KB
+$ echo hello from t-IX
+hello from t-IX
+$ 

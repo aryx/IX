@@ -1,0 +1,3 @@
+cd /usr/pad/tiny
+tiny-machine -d disk.img -d src.img boot.img
+echo hello from t-IX

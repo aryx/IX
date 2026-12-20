@@ -87693,3 +87693,67 @@ Claude framed mini-qemu running tiny-cpu and the `/dev/tinycpu` device as one me
 Under QEMU or on a real Pi the device is absent, so tiny-machine falls back to its current interpretation.
 Claude flagged that another session has uncommitted changes in `TinyMachinePlan9.ml` and `tiny/mkfile`, so step 4 waits.
 D2, whether a JIT for tiny-machine is allowed despite the "not in t-IX's spirit" note, remains open.
+
+------------------------------------------------------------------------
+
+## 2026-12-20 21:34
+
+**Yoann:**
+
+> yes commit it
+
+**Claude (summary):**
+
+Claude ran `make test` first, which took about 2.5 minutes.
+Claude reported the same single failure as before, caused by the other session's uncommitted `TinyMachinePlan9.ml`.
+Claude then committed the work, after Yoann approved it with "yes commit it".
+Yoann's follow-up accepts the JIT as optional and suitable for quickly running t-IX under m-IX.
+That means it sits in a separate folder and can be skipped for `make loc`.
+
+------------------------------------------------------------------------
+
+## 2026-12-20 21:38
+
+**Yoann:**
+
+> yes it can; if the JIT is optional and here really just for allowing to quickly run t-IX under m-IX, then it will be in a separate folder anyway and can be skipped for make loc, so it's ok
+
+**Claude (summary):**
+
+Claude recorded the D2 decision in the plan, placing tiny-machine's JIT in `tiny/TinyMachine/jit/`, off by default.
+Claude noted that `make loc` counts this optional JIT folder separately from t-IX, as it already does for tiny-machine's other hosts.
+Claude saved the rule to memory: an optional JIT folder is counted separately by `make loc`.
+Claude said the D2 update is recorded but not yet committed, and both open decisions are now settled.
+Claude asked whether to commit the D2 update together with `prompt-history.md`, and Yoann answered yes.
+
+------------------------------------------------------------------------
+
+## 2026-12-20 21:48
+
+**Yoann:**
+
+> yes
+
+------------------------------------------------------------------------
+
+## 2026-12-20 21:49
+
+**Yoann:**
+
+> given the Pi2 is an arm32, and this machine is an arm64 that I think can also execute arm32 instructions, maybe we should aim to JIT for arm32 ?
+
+------------------------------------------------------------------------
+
+## 2026-12-20 21:49
+
+**Yoann:**
+
+> (dunno though if it can help for the speed of the web versions)
+
+------------------------------------------------------------------------
+
+## 2026-12-20 21:50
+
+**Yoann:**
+
+> ideally we would like to run t-ix (and u-ix) from the Pi1 and Pi2 at good speed too

@@ -299,6 +299,12 @@ Each measured before it is begun, on a small workload first.
 - **D2.** Can a JIT for tiny-machine come in, against "not in t-IX's
   spirit" (`plan_tiny_self_speed.md`), if it lives in the shared
   framework?
+  Decided (2026-12-20), the author: "yes it can; if the JIT is optional
+  and here really just for allowing to quickly run t-IX under m-IX,
+  then it will be in a separate folder anyway and can be skipped for
+  make loc, so it's ok". So tiny-machine's JIT is in
+  `tiny/TinyMachine/jit/`, off unless asked, and `make loc` counts it
+  apart from t-IX, as the other hosts' front ends are.
 
 ## Status
 

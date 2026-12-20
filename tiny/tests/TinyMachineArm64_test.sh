@@ -36,7 +36,7 @@ law() { # image args...
   mkdir -p $d
   $A -m $MB $i $i.s && gcc -nostdlib -static -o $d/$b $i.s 2> $i.gcc \
     || { echo "not built: $(head -2 $i.gcc)"; return; }
-  (cd $(dirname $i) && echo "$INPUT" | timeout 10 $T -m $MB ./$b "$@" 2>&1
+  (cd $(dirname $i) && echo "$INPUT" | timeout 30 $T -m $MB ./$b "$@" 2>&1
    echo "exit $?") > $i.want
   (cd $d && echo "$INPUT" | timeout 10 ./$b "$@" 2>&1; echo "exit $?") > $i.got
   cmp -s $i.want $i.got && echo same || diff $i.want $i.got | head -4

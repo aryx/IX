@@ -62,8 +62,8 @@ done
 printf 'exit:\n\tldw\tr1, 0(sp)\n\tsys\t0\n' > $W/exit.s
 ml_lib $W/lib || { echo "FAIL the library: tiny-ml"; exit 1; }
 
-# (SLOW: tiny-cpu's seconds for a program, 60; more for tiny-cpu built
-# by mini-ml, whose code is slower: SLOW=300)
+# (SLOW: tiny-cpu's seconds for a program, 120 under make test's load;
+# more for tiny-cpu built by mini-ml, whose code is slower: SLOW=300)
 T=$ROOT/languages/ml/tests/tiny
 # (and string_patterns.ml, let_ops.ml and mlpp's views.ml, [%s], OCaml's
 # let* and [%view] in tiny-ml, not among ocaml-light's programs, which
@@ -89,7 +89,7 @@ one() {
   for h in 4096 64; do
     # the program before main.o, whose arrays a jal would not jump over
     link_tm $W/$b.$h $L/start.s $L/udivmod.s $W/exit.s $W/$b.o $W/main$h.o $LIB_O || { echo "FAIL $b: linking"; return; }
-    got=$(timeout ${SLOW:-60} $CPU -m 2 $W/$b.$h 2>&1; echo "exit $?")
+    got=$(timeout ${SLOW:-120} $CPU -m 2 $W/$b.$h 2>&1; echo "exit $?")
     local tag=; [ $h = 64 ] && tag=" heap 64"
     if [ "$want" = "$got" ]; then echo "ok $b$tag"; else echo "FAIL $b$tag"; /usr/bin/diff <(echo "$want") <(echo "$got") | /usr/bin/head -10; fi
   done

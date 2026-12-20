@@ -417,7 +417,8 @@ let window_share = 0.6
  * while the host's processor speeds up). *)
 let host_speed (caps : < Cap.clock; .. >) : int =
   let m : TinyMachineCPU.machine =
-    { r = Array.make 16 0; pc = 0; mem = TinyMachineCPU.memory 0x2000 } in
+    { r = TinyMachineCPU.registers (); pc = 0;
+      mem = TinyMachineCPU.memory 0x2000 } in
   List.iteri (fun i ins ->
       TinyMachineCPU.set32 m.mem (4 * i)
         (Int32.of_int (TinyLibMachine.encode ins)))

@@ -290,6 +290,50 @@ unless mini-ml keeps them unboxed in a register), or a 32-bit word
 split in two ints, or 32-bit ints in mini-ml for arm. Any of them
 costs tiny-machine on arm; none was tried.
 
+## D4: the registers as Int32, step 1 (2026-12-20)
+
+The author: "shouldn't TinyMachineCPU use Int32 instead of int from the
+start?", then, of keeping the registers in 64 bytes read in place,
+"would be more elegant to use Int32.t array". The CPU's registers are
+now an `int32 array`, and `alu`, `compare` and the direct loads and
+stores work on Int32s (typed comparisons, which OCaml compiles as the
+processor's). Values that cross `env` (devices, CSRs) are converted to
+an unsigned int at the boundary, by `reg`/`set_reg` and `u`.
+
+Measured on the Linux machine. Three columns use tiny-kernel's
+`grep.keys` session (user seconds, best of 3 to 5). The two `tetris`
+columns use `TinyMachine_bench.sh tetris`, in millions of tiny-cpu
+instructions a second. Every run's output and screen were the recorded
+ones.
+
+| registers | OCaml native | native tetris | node tetris | mini-ml arm64 |
+|---|---:|---:|---:|---:|
+| `int array` (HEAD) | 2.08 s | 28.7 | 9.4 | 2.91 s |
+| 64 bytes, `Bytes.get_int32_le` | 2.34 s (+12.5%) | 26.0 (−9%) | 7.6 (−19%) | 3.26 s (+12%) |
+| `int32 array` | 2.56 s (+23%) | 23.1 (−20%) | 9.2 (−2%) | 3.26 s (+12%) |
+
+- **mini-ml:** both forms cost the same, 12%, because every Int32
+  result is a block of its own. Unboxing Int32s in ssa, as `Unbox`
+  does for floats, is the way to get this back (plan_ml_speed.md, 4a's
+  next step). With an array, each register write still makes a block.
+- **ocamlopt:** it unboxes Int32s inside a function, but not in an
+  array's element. So the array allocates at each register write.
+- **js_of_ocaml:** an Int32 is a plain number, so the array costs
+  almost nothing. Bytes are read a byte at a time, which costs 19%.
+- `TinyMachine_bench.sh` had not run since a14249ce, which took
+  `ix_core` out of tiny/'s libraries; its list is now `tiny_lib_core`,
+  and `tiny_machine_unix` was added.
+
+On arm32 (mini-ml, under qemu-arm), the session still goes wrong, now
+earlier: tiny-kernel stops on its own uncaught `Invalid_argument("option
+is None")` before printing anything. The CPU's words are right, but the
+devices still keep their words in ints. The CSRs (`satp`'s top bit
+turns the pages on, `time` and `timecmp` count to 2^32), the console's
+`0xffffffff`, and the values that `env`'s load and store pass all lose
+bit 31 at `reg` and `u`. Step 2 of D4 is TinyMachineDevices' CSRs and
+`env`'s values as Int32s, addresses staying ints (all are under
+tiny-machine's 2^28 bytes, once translated).
+
 ## How it is tested
 
 - Step 1: the existing tests of mini-ml, and a program allocating a 64

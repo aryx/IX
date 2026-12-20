@@ -11,12 +11,19 @@ open TinyLibMachine
 let error fmt = Printf.ksprintf (fun s -> raise (Error s)) fmt
 
 let m32 v = v land 0xffffffff
-let signed v = ((v land 0xffffffff) lxor 0x80000000) - 0x80000000
 (* a < b, both unsigned words. A word is 0 to 2^32-1 where an int has
  * 63 bits; where it has 32 (js_of_ocaml: TinyMachineWeb.ml) the same
- * bits are a signed int, m32 and signed change nothing, and a plain <
- * would be the signed one: the top bit turned first is right for both *)
+ * bits are a signed int, m32 changes nothing, and a plain < would be
+ * the signed one: the top bit turned first is right for both *)
 let ult a b = a lxor min_int < b lxor min_int
+
+(* The registers' words are Int32s, not ints: where an int has 31 bits
+ * (mini-ml on arm32, under mini-9pi) a word's top bit would be lost.
+ * The comparisons are typed, which OCaml compiles as the processor's.
+ * [u] is a word as an unsigned int, for an address or a device. *)
+let ult32 (a : int32) (b : int32) =
+  Int32.logxor a Int32.min_int < Int32.logxor b Int32.min_int [@@inline]
+let u (w : int32) = Int32.to_int w land 0xffffffff [@@inline]
 
 (*****************************************************************************)
 (* The machine: the interpreter *)
@@ -48,7 +55,15 @@ let blit_to_bytes (a : memory) (from : int) (b : Bytes.t) (at : int) (n : int) :
 let sub_string (a : memory) (from : int) (n : int) : string =
   String.init n (fun i -> Bigarray.Array1.get a (from + i))
 
-type machine = { r : int array; mutable pc : int; mem : memory }
+type machine = { r : int32 array; mutable pc : int; mem : memory }
+
+(* [set] is not a function inside step closing over r: js_of_ocaml
+ * would make that closure at every step. *)
+let registers () = Array.make 16 0l
+let set (r : int32 array) d (v : int32) =
+  if d <> 0 then r.(d) <- v [@@inline]
+let reg (m : machine) i = u m.r.(i)
+let set_reg (m : machine) d v = set m.r d (Int32.of_int v)
 
 type env = {
   fetch : machine -> int -> int;           (* the instruction's word at pc *)
@@ -63,33 +78,41 @@ let word a = addr a land lnot 3
 (* load takes the address with m and the size: returning a function of
  * the address made a closure at every load and fetch (under js_of_ocaml
  * 11% of the time, and the collector after it). *)
-let load m s a = match s with
-  | W -> Int32.to_int (get32 m.mem (word a)) land 0xffffffff
-  | B -> Char.code (Bigarray.Array1.get m.mem (addr a))
-let store m s a v = match s with
-  | W -> set32 m.mem (word a) (Int32.of_int (m32 v))
-  | B -> Bigarray.Array1.set m.mem (addr a) (Char.chr (v land 0xff))
+let load32 m s a : int32 = match s with
+  | W -> get32 m.mem (word a)
+  | B -> Int32.of_int (Char.code (Bigarray.Array1.get m.mem (addr a)))
+let store32 m s a (v : int32) = match s with
+  | W -> set32 m.mem (word a) v
+  | B -> Bigarray.Array1.set m.mem (addr a) (Char.chr (Int32.to_int v land 0xff))
+let load m s a = u (load32 m s a)
+let store m s a v = store32 m s a (Int32.of_int v)
 
-let alu op a b =
-  let sa = signed a and sb = signed b in
-  m32 (match op with
-    | Add -> a + b | Sub -> a - b | Mul -> a * b
-    | Div ->   (* truncated *)
-        if b = 0 then -1 else if sa = -0x80000000 && sb = -1 then sa
-        else Int.div sa sb
-    | Rem ->
-        if b = 0 then a else if sa = -0x80000000 && sb = -1 then 0
-        else Int.rem sa sb
-    | And -> a land b | Or -> a lor b | Xor -> a lxor b
-    | Shl -> a lsl (b land 31) | Shr -> a lsr (b land 31)
-    | Sar -> sa asr (b land 31)
-    | Slt -> if sa < sb then 1 else 0 | Sltu -> if ult a b then 1 else 0)
+(* the shifts take their amount modulo 32 *)
+let amount (b : int32) = Int32.to_int b land 31 [@@inline]
 
-let compare c a b =
+let alu op (a : int32) (b : int32) : int32 =
+  match op with
+  | Add -> Int32.add a b | Sub -> Int32.sub a b | Mul -> Int32.mul a b
+  | Div ->   (* truncated *)
+      if b = 0l then -1l else if a = Int32.min_int && b = -1l then a
+      else Int32.div a b
+  | Rem ->
+      if b = 0l then a else if a = Int32.min_int && b = -1l then 0l
+      else Int32.rem a b
+  | And -> Int32.logand a b | Or -> Int32.logor a b
+  | Xor -> Int32.logxor a b
+  | Shl -> Int32.shift_left a (amount b)
+  | Shr -> Int32.shift_right_logical a (amount b)
+  | Sar -> Int32.shift_right a (amount b)
+  | Slt -> if a < b then 1l else 0l | Sltu -> if ult32 a b then 1l else 0l
+[@@inline]
+
+let compare c (a : int32) (b : int32) =
   match c with
   | Eq -> a = b | Ne -> a <> b
-  | Lt -> signed a < signed b | Ge -> signed a >= signed b
-  | Ltu -> ult a b | Geu -> not (ult a b)
+  | Lt -> a < b | Ge -> a >= b
+  | Ltu -> ult32 a b | Geu -> not (ult32 a b)
+[@@inline]
 
 (* memory alone, and an unknown word an error *)
 let plain ~sys = {
@@ -132,10 +155,6 @@ let decode_kept w =
 (* The step *)
 (*****************************************************************************)
 
-(* Not a function inside step closing over r: js_of_ocaml would make
- * that closure at every step. *)
-let set (r : int array) d v = if d <> 0 then r.(d) <- m32 v
-
 (* Faster: memory reached directly.
  *
  * opti: env's fetch, load and store are closures, and a machine around
@@ -172,29 +191,34 @@ let step_in env m lo hi off top =
       m.pc <- addr (pc + 4);
       (match i with
        | Alu (op, d, a, b) -> set r d (alu op r.(a) r.(b))
-       | Alui (op, d, a, imm) -> set r d (alu op r.(a) (m32 imm))
-       | Lui (d, imm) -> set r d (imm lsl 16)
+       | Alui (op, d, a, imm) -> set r d (alu op r.(a) (Int32.of_int imm))
+       | Lui (d, imm) -> set r d (Int32.shift_left (Int32.of_int imm) 16)
        | Load (s, d, a, k) ->
-           let va = r.(a) + k in
+           let va = u r.(a) + k in
            let p = inside lo hi off top va in
-           set r d (if p >= 0 then load m s p else env.load m s va)
+           set r d (if p >= 0 then load32 m s p
+                    else Int32.of_int (env.load m s va))
        | Store (s, d, a, k) ->
-           let va = r.(a) + k in
+           let va = u r.(a) + k in
            let p = inside lo hi off top va in
-           if p >= 0 then store m s p r.(d) else env.store m s va r.(d)
+           if p >= 0 then store32 m s p r.(d)
+           else env.store m s va (u r.(d))
        | Branch (c, d, a, off) ->
-           if compare c r.(d) r.(a) then m.pc <- addr (pc + 4 + (4 * off))
-       | Jal (d, off) -> set r d (pc + 4); m.pc <- addr (pc + 4 + (4 * off))
+           if compare c r.(d) r.(a) then
+             m.pc <- addr (pc + 4 + (4 * off))
+       | Jal (d, off) ->
+           set r d (Int32.of_int (pc + 4)); m.pc <- addr (pc + 4 + (4 * off))
        | Jalr (d, a, off) ->
-           let t = word (r.(a) + off) in set r d (pc + 4); m.pc <- t
+           let t = word (u r.(a) + off) in
+           set r d (Int32.of_int (pc + 4)); m.pc <- t
        | Sys n -> env.sys m n)
 
 let step env m = step_in env m 0 0 0 0
 
 let boot image =
-  let m = { r = Array.make 16 0; pc = 0; mem = memory !memsize } in
+  let m = { r = registers (); pc = 0; mem = memory !memsize } in
   blit_string image 0 m.mem 0 (String.length image);
-  m.r.(sp) <- !memsize;
+  set_reg m sp !memsize;
   m
 
 (*****************************************************************************)

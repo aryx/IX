@@ -590,22 +590,22 @@ let extra mc (m : TinyMachineCPU.machine) w =
   match TinyLibMachine.decode_machine w with
   | None -> illegal ()
   | Some (Amoswap (d, a, b)) ->
-      let at = m.r.(b) in
+      let at = TinyMachineCPU.reg m b in
       let old = load mc m TinyLibMachine.W at in
-      store mc m TinyLibMachine.W at m.r.(a);
-      if d <> 0 then m.r.(d) <- old;
+      store mc m TinyLibMachine.W at (TinyMachineCPU.reg m a);
+      TinyMachineCPU.set_reg m d old;
       next ()
   | Some _ when not (supervisor mc) -> illegal ()
   | Some Wfi -> mc.waiting <- true; next ()
-  | Some (Csrr (d, k)) -> if d <> 0 then m.r.(d) <- read k; next ()
+  | Some (Csrr (d, k)) -> TinyMachineCPU.set_reg m d (read k); next ()
   | Some (Csrrw (d, k, a)) ->
-      let old = read k and v = m.r.(a) in
+      let old = read k and v = TinyMachineCPU.reg m a in
       if not (read_only k) then c.(k) <- v;
       if k = satp then tlb_flush mc;
-      if d <> 0 then m.r.(d) <- old;
+      TinyMachineCPU.set_reg m d old;
       next ()
   | Some (Csrw (k, a)) ->
-      if not (read_only k) then c.(k) <- m.r.(a);
+      if not (read_only k) then c.(k) <- TinyMachineCPU.reg m a;
       if k = satp then tlb_flush mc;
       if k = ie_csr && c.(k) land i_console <> 0 then mc.on_open mc.cons;
       next ()
@@ -636,7 +636,7 @@ let show w =
 let create ~put ~on_open ~send ~hear ~disks ~events image =
   TinyMachineCPU.memsize := memsize;
   let m : TinyMachineCPU.machine = TinyMachineCPU.boot image in
-  m.r.(TinyLibMachine.sp) <- devices;
+  TinyMachineCPU.set_reg m TinyLibMachine.sp devices;
   let c = Array.make (Array.length csr_names) 0 in
   c.(status) <- supervisor_bit;
   c.(timecmp) <- 0xffffffff;
@@ -665,9 +665,10 @@ let core mc k =
   c.(timecmp) <- 0xffffffff;
   c.(ie_csr) <- i_timer;
   c.(core_csr) <- k;
-  let r = Array.make 16 0 in
-  r.(TinyLibMachine.sp) <- devices;
-  { mc with cpu = { r; pc = 0; mem = mc.cpu.mem }; csr = c; events = [];
+  let cpu = { TinyMachineCPU.r = TinyMachineCPU.registers (); pc = 0;
+              mem = mc.cpu.mem } in
+  TinyMachineCPU.set_reg cpu TinyLibMachine.sp devices;
+  { mc with cpu; csr = c; events = [];
             touched = false; waiting = false; spent = [| 0; 0; 0 |];
             tlb_tag = Array.make tlb_size (-1); tlb_pte = Array.make tlb_size 0 }
 

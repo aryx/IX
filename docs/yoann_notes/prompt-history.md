@@ -87162,3 +87162,95 @@ Claude hit a 16 MB cap on 32-bit arm when reading the 64 MB disk whole into Byte
 Claude recorded that cap in the plan as the 31-bit blocker, with the results from this session.
 Claude retried with the disk at its own 12 MB size, the smaller disk the plan expects under mini-9pi.
 Claude ran both mini-5i counts, about 14 G ARM instructions each on grep, against a HEAD baseline.
+
+------------------------------------------------------------------------
+
+## 2026-12-20 12:21
+
+**Yoann:**
+
+> let's commit and move forward and work on D4; but shouldn't TinyMachineCPU use Int32 instead of int from the start? how did it work with using just int? Were we able to compile tiny-machine from tiny-machine?
+
+**Claude (summary):**
+
+Claude explained that tiny-machine stores 32-bit words in `int` masked with `m32`, which breaks only on 31-bit hosts like mini-ml on arm32.
+Claude recommended keeping `int` over `Int32`, since boxed Int32 values would allocate on most register writes and slow the interpreter several times.
+Claude said tiny-machine was never meant to compile itself, because tiny-ml's tagged 31-bit ints hit the same D4 wall first.
+Claude then wrote two commits, mini-ml's Bigarray and tiny-machine's Bigarray memory, and committed the first one after `make self-quick` finished.
+Claude noted a `stdlib.a` mismatch inside tiny-kernel that also occurs on HEAD, so it predates these changes.
+
+------------------------------------------------------------------------
+
+## 2026-12-20 12:46
+
+**Yoann:**
+
+> yes
+
+------------------------------------------------------------------------
+
+## 2026-12-20 12:49
+
+**Yoann:**
+
+> would be more elegant to use Int32.t array
+
+**Claude (summary):**
+
+Claude switched the CPU registers to an `int32 array`, as Yoann suggested, and measured the cost.
+Under OCaml native the array took 2.56 s against 2.08 s for the plain `int array`, about 23% slower.
+Under mini-ml both alternatives cost about 12%, and the browser cost was near zero, so Claude kept the array.
+The arm32 session still fails, now in tiny-kernel, because the devices keep their words in plain `int`s.
+Claude also fixed the stale library list in `TinyMachine_bench.sh` and added a D4 step 1 plan section, uncommitted.
+
+------------------------------------------------------------------------
+
+## 2026-12-20 13:10
+
+**Yoann:**
+
+> let's commit and move forward. But why those let[@inline] syntax? I thought we were using the [@@inline] annotations syntax, like for @@deriving and @@tailrec and so on, with the attribute after the whole definition
+
+------------------------------------------------------------------------
+
+## 2026-12-19 20:48
+
+**Yoann:**
+
+> for m-ix, t-ix, u-ox
+
+**Claude (summary):**
+
+Claude listed the remaining work for t-IX, m-IX, and u-IX, system by system.
+Claude listed t-IX's blocker: decision D1 stops the arm32 tiny-machine through mini-ml's 64 MB Bytes.
+Claude listed m-IX's make self speed plan, with the kernel lock held for 1,559 of 42 minutes.
+Claude listed u-IX's tidy pass in agreed order, starting at ui/Console, with only 2 lines of budget left.
+Claude also covered smaller plans, the t-IX tidy pass, and suggested starting with ui/Console, then tIX.nw.
+
+------------------------------------------------------------------------
+
+## 2026-12-20 13:23
+
+**Yoann:**
+
+> I like those plans and analysis; I wonder if we could save it in a document somewhere
+
+**Claude (summary):**
+
+Claude saved the plans and analysis as a dated snapshot, `docs/notes/notes_next.md`, linked from `docs/README.md`, uncommitted.
+Claude chose `docs/notes/` over `docs/plans/` because the note spans all three systems, t-IX, m-IX and u-IX.
+The note covers Yoann's 2026-12-06 direction, the empty literate books, per-system open items, and a suggested order.
+Claude proposed committing both files with `git commit -- paths` after `make test`, and asked for approval.
+Yoann doubts the `notes/` location and suggests a top-level plan file instead, such as `plan.md`.
+
+------------------------------------------------------------------------
+
+## 2026-12-20 13:27
+
+**Yoann:**
+
+> not sure it should be under notes/. maybe it should be at the toplevel, in a plan.md or something ?
+
+**Claude (summary):**
+
+Claude's answer was only a mid-task note: it confirmed that all links resolve, and it said it would check the README link and the note's opening line next.

@@ -41,23 +41,23 @@ exception Usage
  * (runtime/c/) makes them, so a program runs on tiny-cpu and on
  * tiny-kernel alike. *)
 let syscall (caps : < caps; .. >) (m : CPU.machine) (n : int) : unit =
-  let r = m.r and addr = CPU.addr in
+  let r = CPU.reg m and addr = CPU.addr in
   match n with
-  | 0 -> raise (Exited (r.(1) land 0xff))
+  | 0 -> raise (Exited (r 1 land 0xff))
   | 1 ->
-      let s = String.init r.(3) (fun i -> Bigarray.Array1.get m.mem (addr (r.(2) + i))) in
-      if r.(1) = 2 then TinyLibSystem.eprint caps s
+      let s = String.init (r 3) (fun i -> Bigarray.Array1.get m.mem (addr (r 2 + i))) in
+      if r 1 = 2 then TinyLibSystem.eprint caps s
       else (TinyLibSystem.print caps s; TinyLibSystem.flush caps);
-      r.(1) <- r.(3)
+      CPU.set_reg m 1 (r 3)
   | 2 ->
-      let b = Bytes.create r.(3) in
+      let b = Bytes.create (r 3) in
       let k =
-        try input (TinyLibSystem.stdin caps).ic b 0 r.(3)
+        try input (TinyLibSystem.stdin caps).ic b 0 (r 3)
         with Sys_error _ -> 0 in
       for i = 0 to k - 1 do
-        Bigarray.Array1.set m.mem (addr (r.(2) + i)) (Bytes.get b i)
+        Bigarray.Array1.set m.mem (addr (r 2 + i)) (Bytes.get b i)
       done;
-      r.(1) <- k
+      CPU.set_reg m 1 k
   | n -> CPU.error "unknown system call %d" n
 
 (* Puts the arguments where start.s expects them (TinyCPU.mli's picture):
@@ -75,7 +75,7 @@ let put_args (m : CPU.machine) (args : string list) : unit =
   put (sp + 4) (sp + 8);
   List.iteri (fun k s -> put (sp + 8 + (4 * k)) s) (List.rev addrs);
   put (sp + 8 + (4 * n)) 0;
-  m.r.(M.sp) <- sp
+  CPU.set_reg m M.sp sp
 
 (* With -prof, every instruction is counted as a user's at base 0:
  * there is no kernel and no window here. With -s, the instructions that

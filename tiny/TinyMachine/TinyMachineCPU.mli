@@ -250,7 +250,13 @@ val blit_bytes : Bytes.t -> int -> memory -> int -> int -> unit
 val blit_to_bytes : memory -> int -> Bytes.t -> int -> int -> unit
 val sub_string : memory -> int -> int -> string
 
-type machine = { r : int array; mutable pc : int; mem : memory }
+(* The registers are 16 Int32s: an int has only 31 bits where mini-ml
+ * compiles for arm32. [reg] reads one as an unsigned int, [set_reg]
+ * writes one (r0 stays 0). *)
+type machine = { r : int32 array; mutable pc : int; mem : memory }
+val registers : unit -> int32 array
+val reg : machine -> int -> int
+val set_reg : machine -> int -> int -> unit
 
 type env = {
   fetch : machine -> int -> int;

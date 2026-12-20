@@ -1,0 +1,46 @@
+; tiny-machine on Linux and macOS (TinyMachine.ml), and the programs it
+; runs beside it: its socket and its fetch (its window is ../sdl/'s)
+
+; tiny-machine, the processor with a kernel's machine: two modes, traps, a
+; timer, pages, a console, a disk, and (-window, -net) a screen, keys, a
+; speaker and a wire
+(executable
+ (name TinyMachine)
+ (public_name tiny-machine)
+ (package ix)
+ (modules TinyMachine)
+ (libraries tiny_lib_core fpath unix caps tiny_machine_cpu tiny_machine_devices tiny_kernel_network tiny_machine_peer ix_parallel
+  tiny_lib_system tiny_machine_unix))
+
+; what tiny-machine and tiny-machine-socket do with Unix, by
+; capabilities: their system unit, beside TinyLibSystem (../plan9/'s
+; too)
+(library
+ (name tiny_machine_unix)
+ (wrapped false)
+ (modules TinyMachineUnix)
+ (libraries caps unix logs))
+
+; tiny-machine's way out to other programs: a connection of the host's
+; on its standard input and output (TinyMachine's -net-out and
+; -net-forward run it, as its -window runs ../sdl/'s TinyMachineWindow)
+(executable
+ (name TinyMachineSocket)
+ (public_name tiny-machine-socket)
+ (package ix)
+ (modules TinyMachineSocket)
+ (libraries tiny_lib_core caps unix tiny_lib_system tiny_machine_unix))
+
+; tiny-machine's way to the web, for tiny-kernel's browser: a page's
+; bytes fetched by ix's own TLS and HTTP (TinyMachine's -net-out runs it).
+; An m-ix program (lib_core, lib_networking, lib_graphics): not in the
+; profile alone, tiny/ as a repository of its own (tests/standalone.sh),
+; where the browser then has no pictures and no Internet.
+(executable
+ (name TinyMachineFetch)
+ (public_name tiny-machine-fetch)
+ (package ix)
+ (modules TinyMachineFetch)
+ (enabled_if (<> %{profile} alone))
+ (libraries ix_graphics_images ix_http ix_tls ix_tcp ix_core fpath caps
+  unix))

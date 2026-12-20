@@ -29,7 +29,8 @@
 # examples/, tiny/TinyKernel/steps/ (t-ix's own exception: tiny/tiny-os/
 # before 2026-10-13; and from 2026-11-18 tiny/examples/, tiny-machine's
 # web page, TinyMachineWeb, and tiny/TinyLibSystem/unix/, the tiny
-# programs' host on Linux), and the sdl/ and
+# programs' host on Linux; from 2026-12-20 tiny-machine's hosts but
+# Unix's, tiny/TinyMachine/'s sdl/, plan9/ and web/), and the sdl/ and
 # tty/ directories, a program's hosts on Linux; apps/, games/ and tiny/'s
 # apps and games (2026-10-29: the user's programs, not the system).
 #
@@ -489,7 +490,7 @@ LINES = [("hosts", ["sdl/", "tty/", "web/"]),
          ("variants", ["compat/", "opti/", "ssa/", "dotnet/", "runtime/gnu.h",
                        "lib_graphics/c/"]),
          ("tiny/", ["tiny/TinyKernel/steps/", "tiny-kernel's sh.c, mltests.c",
-                    "tiny/TinyEditorLine.ml", "tiny/TinyMachineWeb.ml",
+                    "tiny/TinyEditorLine.ml", "tiny-machine's hosts",
                     "tiny/TinyLibSystem/unix/", "tiny/examples/"]),
          ("apps, games", ["apps/", "games/", "tiny/'s apps and games"]),
          ("kernels/", None), ("languages/", None)]
@@ -520,7 +521,7 @@ APART = [
     # (the author, 2026-10-10: "maybe we should also skip code under
     # web/ for make loc?")
     ("web/", "m-ix in a web page (plan_web.md): mini-qemu's host there, the kernel's requests to it",
-     lambda dirs, path: "web" in dirs and not path.startswith("micro/")),
+     lambda dirs, path: "web" in dirs and not path.startswith(("micro/", "tiny/TinyMachine/"))),
     ("kernels/steps/", "the steps mini-xv6 was built up by: each a small kernel of its own",
      lambda dirs, path: path.startswith("kernels/steps/")),
     ("the reference kernels", "by ocaml-light, gcc and GNU's as and ld (the Makefiles): their start and C library",
@@ -608,8 +609,14 @@ APART = [
     # not counting the web, unix/ examples variants". Each has its own
     # row, as tiny/'s others, rather than m-ix's web/ and examples/:
     # tiny/'s make loc lists them)
-    ("tiny/TinyMachineWeb.ml", "tiny-machine in a web page, its host there: as m-ix's web/",
-     lambda dirs, path: path.startswith("tiny/TinyMachine/TinyMachineWeb.")),
+    # (the author, 2026-12-20, tiny/TinyMachine/ split by host as
+    # micro/machine/ is: "for make loc, for tiny-machine are we counting
+    # at least one target so that we count the code for a tiny-machine
+    # working on one target at least (and skip the variants for other
+    # targets)": Unix's, unix/ with host/, counts; old: only its web
+    # page, TinyMachineWeb, and its window, by their files' names)
+    ("tiny-machine's hosts", "tiny-machine's front ends for other targets than Unix's, which counts (unix/, with host/, the wire's other end): its SDL window (sdl/), a web page's (web/), mini-9pi's (plan9/)",
+     lambda dirs, path: path.startswith("tiny/TinyMachine/") and any(d in dirs for d in ("sdl", "plan9", "web"))),
     # (the author, 2026-12-09, D3 of micro/docs/plans/
     # plan_micro_under_tiny.md: "D3: count apart")
     # (and a web page's, web/, as t-IX's TinyMachineWeb: the author,
@@ -625,8 +632,7 @@ APART = [
     # under mini-9pi"; last, so a program that is apart keeps its own in
     # its row)
     ("sdl/", "a program's host on Linux, a window of SDL's: what counts runs under mini-9pi",
-     lambda dirs, path: "sdl" in dirs or path.startswith(("tiny/TinyMachine/TinyMachineWindow.",
-                                                          "tiny/TinyMachine/TinyMachineSDL."))),
+     lambda dirs, path: "sdl" in dirs),
     ("tty/", "a program's host on Linux, a terminal: the same",
      lambda dirs, path: "tty" in dirs),
 ]

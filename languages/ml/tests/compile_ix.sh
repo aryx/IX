@@ -48,7 +48,7 @@ SINGML=$ROOT/_build/default/kernels/singularity/singml/Main.exe
 S=kernels/singularity
 mkdir -p $W/contracts
 for c in $S/contracts/*.contract; do $SINGML -o $W/contracts $c > /dev/null; done
-for f in $(tests/ix_files.sh "$@" | grep -E '\.ml$' | grep -vE '/tests/|^lib_core/(core|base|collections|printing|parsing|system)/|^raspberry/(video/Sdl_display|Main)\.ml$|^raspberry/web/|^tiny/TinyMachine/TinyMachine(Window|Web|SDL)\.ml$|^tiny/user/sdl/|^tiny/TinyLibSystem/sdl/|^tiny/TinyLibCore/|^tiny/TinyLibSystem/tinykernel/TinyLibSystem\.ml$|^tiny/user/emacs\.ml$|^languages/smalltalk/hosts/sdl/|^lib_playground/platforms/sdl/|^editors/turbopascal/hosts/sdl/|^lib_terminal/hosts/sdl/|^editors/emacs/sdl/|^browsers/netscape/spawn/domains\.ml$|^tiny/TinyKernel/host/kcap/|^kernels/9pi/checked/Kcap\.ml$'); do
+for f in $(tests/ix_files.sh "$@" | grep -E '\.ml$' | grep -vE '/tests/|^lib_core/(core|base|collections|printing|parsing|system)/|^raspberry/(video/Sdl_display|Main)\.ml$|^raspberry/web/|^tiny/TinyMachine/(sdl|web)/|^tiny/user/sdl/|^tiny/TinyLibSystem/sdl/|^tiny/TinyLibCore/|^tiny/TinyLibSystem/tinykernel/TinyLibSystem\.ml$|^tiny/user/emacs\.ml$|^languages/smalltalk/hosts/sdl/|^lib_playground/platforms/sdl/|^editors/turbopascal/hosts/sdl/|^lib_terminal/hosts/sdl/|^editors/emacs/sdl/|^browsers/netscape/spawn/domains\.ml$|^tiny/TinyKernel/host/kcap/|^kernels/9pi/checked/Kcap\.ml$'); do
   d=${f%%/*}; all[$d]=$((${all[$d]:-0} + 1))
   # the program's root: languages/c, languages/ml, or the top directory
   root=$d; [ $d = languages ] && root=$(echo $f | cut -d/ -f1-2)
@@ -128,7 +128,7 @@ for f in $(tests/ix_files.sh "$@" | grep -E '\.ml$' | grep -vE '/tests/|^lib_cor
   own=
   case $f in
   tiny/TinyTroff.ml|tiny/user/office.ml) own="-I tiny/TinyOffice";;
-  tiny/TinyMachine/TinyMachine.ml|tiny/TinyMachine/TinyMachinePeer.ml|tiny/user/www.ml) own="-I tiny/TinyBrowser";;
+  tiny/TinyMachine/unix/TinyMachine.ml|tiny/TinyMachine/host/TinyMachinePeer.ml|tiny/user/www.ml) own="-I tiny/TinyBrowser";;
   esac
   case $f in
   lib_core/dotnet/*) err=$($ML -dotnet -L lib_core -o $W/dotnet.dll $f 2>&1 >/dev/null | head -1);;

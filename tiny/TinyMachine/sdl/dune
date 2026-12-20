@@ -1,0 +1,15 @@
+; an SDL window (tsdl), the C library tiny programs link: tiny-machine's
+; window, and the tiny programs on the host (../../user/sdl/)
+(library
+ (name tiny_machine_sdl)
+ (wrapped false)
+ (modules TinyMachineSDL)
+ (libraries tsdl))
+
+; tiny-machine's window, which ../unix/'s TinyMachine runs beside it
+(executable
+ (name TinyMachineWindow)
+ (public_name tiny-machine-window)
+ (package ix)
+ (modules TinyMachineWindow)
+ (libraries tiny_machine_sdl unix))

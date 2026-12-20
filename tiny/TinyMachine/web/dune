@@ -1,0 +1,10 @@
+; tiny-machine in a web page (plan_web.md): the machine by js_of_ocaml,
+; TinyMachineWeb.html its page (./tiny-machine -web dir tiny-kernel);
+; optional: built where the library js_of_ocaml is installed
+(executable
+ (name TinyMachineWeb)
+ (modules TinyMachineWeb)
+ (modes js)
+ (optional)
+ (libraries tiny_machine_cpu tiny_machine_devices tiny_kernel_network tiny_machine_peer
+  tiny_browser_parts js_of_ocaml))

@@ -87454,3 +87454,99 @@ Claude estimated raspi2 would boot tiny-kernel in about a minute, versus roughly
 Claude listed the pending commit as TinyMachinePlan9.ml, mini-9pi's fstat-based pipe length, and the Sys.backend_type zero-fill skip.
 Claude noted the console reader and pipe-length check stay untested until mini-9pi runs on the card, which is why QEMU comes first.
 Earlier, the full tiny-kernel boot under mini-5i printed its banner and halted cleanly, and the new Unix calls passed.
+
+------------------------------------------------------------------------
+
+## 2026-12-20 18:49
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude built tiny/ for Plan 9 and put tiny-machine plus t-IX's images on the mini-9pi card.
+Claude added a `make check-card-tiny` target that runs the session under QEMU and diffs it against `tests/session-card-tiny`.
+Claude booted t-IX under QEMU's Pi 2, where tiny-kernel's banner took 87 seconds and typed commands reached the pipe.
+Claude asked whether to commit step 3 (mkfiles, card Makefile, session files, plan) before starting step 4, the window.
+Step 2 was already committed as 07ea8d5c, with make test passing 226 jobs and no failures.
+
+------------------------------------------------------------------------
+
+## 2026-12-20 19:50
+
+**Yoann:**
+
+> let's commit and move forward
+
+------------------------------------------------------------------------
+
+## 2026-12-20 19:52
+
+**Yoann:**
+
+> so qemu is 87s and mini-qemu would be 12minutes? so there is at least a 10x difference between mini-qemu and qemu?
+
+------------------------------------------------------------------------
+
+## 2026-12-20 19:54
+
+**Yoann:**
+
+> maybe we can split in subdirs tiny/TinyMachine/ like we did for the other? so plan9 code is in a subdir, sdl host too, etc. ?
+
+------------------------------------------------------------------------
+
+## 2026-12-20 19:54
+
+**Yoann:**
+
+> maybe web/ too
+
+------------------------------------------------------------------------
+
+## 2026-12-20 20:00
+
+**Yoann:**
+
+> right now we can't really run u-ix and t-ix, and it's also very slow to run t-ix under m-ix (qemu or mini-qemu). mini-qemu seems 10x slower than qemu, so maybe we can improve mini-qemu by applying similar "JIT" tech used in qemu? to get at least a 5x speedup in mini-qemu hopefully, and maybe later we can do the same for tiny-machine, and later micro-machine, so maybe those speedup coumpound and we can hope to run u-IX under t-IX running itself under m-IX? Analyze and report
+
+**Claude (summary):**
+
+Claude read mini-qemu's interpreter and its existing JIT to scope where a native JIT would fit.
+Claude measured mini-qemu at 14.7 million instructions per second on this machine.
+Claude then timed QEMU on the same boot and tried to get tiny-kernel's boot instruction count for comparison.
+Claude found that callgrind crashes on this OCaml 5.5 arm64 binary and perf is not allowed on this box.
+Claude switched to reading tiny-machine's inner loop to estimate per-instruction costs by hand.
+
+------------------------------------------------------------------------
+
+## 2026-12-20 20:13
+
+**Yoann:**
+
+> I'm asking for a holistic approach, to speedup mini-qemu, tiny-machine, and micro-machine, so that one can hope to run u-ix under t-ix under m-ix; any strategy to significantly speedup the current state is worth exploring! including radically new approach and cross-layer approaches (and hopefully this can also help when for the web target which use jsoo on the emulator code)
+
+------------------------------------------------------------------------
+
+## 2026-12-20 19:54
+
+**Yoann:**
+
+> so it's also not counted as part of make loc, like for the other?
+
+**Claude (summary):**
+
+Claude split tiny/TinyMachine/ into host folders (unix, sdl, plan9, web), with a shared host/ peer folder.
+Claude left all five host folders out of make loc, so only the machine's CPU and devices count.
+Claude added a loc.py row, "tiny-machine's hosts," counting 2,914 lines, replacing the old file-name rules.
+Claude set the tiny-machine row to 1,371 lines, so t-IX drops from 38,051 to 36,150 lines.
+Claude ran make test (226 jobs, 0 failures) and left the split uncommitted, then asked to commit.
+
+------------------------------------------------------------------------
+
+## 2026-12-20 20:17
+
+**Yoann:**
+
+> yes let's commit; for make loc, for tiny-machine are we counting at least one target so that we count the code for a tiny-machine working on one target at least (and skip the variants for other targets)

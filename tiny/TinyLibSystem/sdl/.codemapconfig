@@ -25,7 +25,7 @@
         { at: 'def:write', say: 'fd_draw the drawing, ENQ the window size', weight: 2 },
         { at: 'def:answer', say: "a dial to port 70: the peer's own answers", weight: 1 },
       ],
-      related: ['../../TinyLibSystem.mli', '../unix/TinyLibSystem.ml', '../teststub/TinyLibSystem.ml', '../../TinyMachine/TinyMachineSDL.ml', '../../user/'],
+      related: ['../../TinyLibSystem.mli', '../unix/TinyLibSystem.ml', '../teststub/TinyLibSystem.ml', '../../TinyMachine/sdl/TinyMachineSDL.ml', '../../user/'],
     },
   },
   skeletons: [
@@ -39,7 +39,7 @@
         { at: 'TinyLibSystem.ml:def:ready', role: 'what the program waits on' },
         { at: 'TinyLibSystem.ml:def:show', role: 'the screen to the window' },
         { at: 'TinyLibSystem.ml:def:pump', role: "the window's events" },
-        { at: '../../TinyMachine/TinyMachineSDL.ml:def:create', role: 'the SDL window' },
+        { at: '../../TinyMachine/sdl/TinyMachineSDL.ml:def:create', role: 'the SDL window' },
       ],
       joints: [
         { from: '../../user/office.ml', to: 'TinyLibSystem.ml:def:write', say: 'messages' },
@@ -48,7 +48,7 @@
         { from: '../../user/office.ml', to: 'TinyLibSystem.ml:def:ready', say: 'a key, the mouse' },
         { from: 'TinyLibSystem.ml:def:ready', to: 'TinyLibSystem.ml:def:show', say: 'if drawn' },
         { from: 'TinyLibSystem.ml:def:ready', to: 'TinyLibSystem.ml:def:pump', say: 'then' },
-        { from: 'TinyLibSystem.ml:def:show', to: '../../TinyMachine/TinyMachineSDL.ml:def:create', say: 'present' },
+        { from: 'TinyLibSystem.ml:def:show', to: '../../TinyMachine/sdl/TinyMachineSDL.ml:def:create', say: 'present' },
       ],
     },
   ],

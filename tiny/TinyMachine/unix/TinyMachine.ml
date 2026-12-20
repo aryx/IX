@@ -191,10 +191,11 @@ let window_open
              Cap.stderr; .. >) =
   let screen_r, to_w = CapUnix.pipe caps ~cloexec:true ()
   and from_w, events_w = CapUnix.pipe caps ~cloexec:true () in
-  (* beside this program, by its installed name or by dune's *)
+  (* beside this program, by its installed name, or by dune's in its
+   * build of ../sdl/ *)
   let name =
     if Filename.check_suffix Sys.executable_name ".exe" then
-      "TinyMachineWindow.exe"
+      "../sdl/TinyMachineWindow.exe"
     else "tiny-machine-window" in
   ignore (U.spawn caps
     (Filename.concat (Filename.dirname Sys.executable_name) name) []

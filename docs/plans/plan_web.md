@@ -245,7 +245,7 @@ wasm last.
 - which card: the full one (documents, pictures, ix's sources: 12.9 MB
   by gzip), or a smaller one for the page;
 - `raspberry/web/` for stage 1's directory, `tiny/web/` or one more
-  `tiny/TinyMachine/TinyMachineWeb.ml` for stage 0's;
+  `tiny/TinyMachine/web/TinyMachineWeb.ml` for stage 0's;
 - `TinyMachineCPU`'s few lines more for 32-bit ints, in a file whose
   lines are counted;
 - stage 3's board built by OCaml 5 only, if effects are what carries
@@ -258,7 +258,7 @@ numbers above; tiny-machine looked at (stage 0), its CPU found
 wrong by JavaScript's 32-bit ints.
 
 2026-10-10, **stage 0 works** (the author: "it's fine adding a few
-lines to TinyMachineCPU and we can have a tiny/TinyMachine/TinyMachineWeb.ml I
+lines to TinyMachineCPU and we can have a tiny/TinyMachine/web/TinyMachineWeb.ml I
 think"): tiny-kernel, tiny-windows, and tiny-os v6 and t6 with their
 disks, in a page.
 
@@ -271,7 +271,7 @@ disks, in a page.
   window, its loop). What a host gives: `put`, `on_open`; what it
   calls: `create`, `env`, `tick`, `console_type`, `mouse_set`.
   tiny/mkfile links it; mini-ml compiles it.
-- `tiny/TinyMachine/TinyMachineWeb.ml` (new, 193 lines) and `TinyMachineWeb.html`:
+- `tiny/TinyMachine/web/TinyMachineWeb.ml` (new, 193 lines) and `TinyMachineWeb.html`:
   a canvas (the screen's byte one store of 32 bits through the 256
   colours), the page's text for the console, its keys and mouse, a
   frame's instructions by requestAnimationFrame, the image fetched

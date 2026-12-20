@@ -2,7 +2,7 @@
 # Claude Code
 # Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
 #
-# tiny-machine's page (tiny/TinyMachine/TinyMachineWeb.ml, plan_web.md stage 0) in
+# tiny-machine's page (tiny/TinyMachine/web/TinyMachineWeb.ml, plan_web.md stage 0) in
 # a browser without a screen: Chrome, driven by its debugging protocol.
 # The page's directory is built (./tiny-machine -web), served, opened;
 # then keys are typed and the mouse moved as a person would:

@@ -999,7 +999,7 @@ tiny/TinyLibSystem/unix/TinyLibSystem.ml:204: dead: TinyLibSystem.box, nothing n
 tiny/TinyLibSystem/unix/TinyLibSystem.ml:285: dead: TinyLibSystem.dial, nothing names it
 tiny/TinyLibSystem/unix/TinyLibSystem.ml:30: never built: ExitCode.0, matched in TinyLibSystem:fun at line 30
 tiny/TinyLibSystem/unix/TinyLibSystem.ml:78: dead: TinyLibSystem.raw_console, nothing names it
-tiny/TinyMachine/TinyMachine.ml:681: dead: TinyMachine:fun at line 681, nothing names it
+tiny/TinyMachine/unix/TinyMachine.ml:681: dead: TinyMachine:fun at line 681, nothing names it
 tiny/TinyMachine/TinyMachineDevices.ml:252: dead: TinyMachineDevices.nearest, nothing names it
 tiny/TinyMachine/TinyMachineDevices.ml:519: dead: TinyMachineDevices.idle_until_ipi, in init but no call goes through the pointer
 typesetting/troff/latex/Bib.ml:46: dead field: Bib.entry.kind stored in entries, nothing live reads it

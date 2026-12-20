@@ -96,7 +96,7 @@ run: all
 	./run.sh
 # (tiny-machine-window: micro-machine -window shows the screen in it)
 run-window: all
-	dune build ../tiny/TinyMachine/TinyMachineWindow.exe
+	dune build ../tiny/TinyMachine/sdl/TinyMachineWindow.exe
 	./run.sh -window
 
 # The copy for another O holds the .ml of the directories the Buildfile

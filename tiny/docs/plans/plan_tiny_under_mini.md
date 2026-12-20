@@ -409,7 +409,7 @@ not try the 1 GB layout).
 
 ## Step 2: the console's front end (2026-12-20)
 
-`TinyMachine/TinyMachinePlan9.ml` (about 150 lines) is tiny-machine on
+`TinyMachine/plan9/TinyMachinePlan9.ml` (about 150 lines) is tiny-machine on
 Plan 9: `mini-mk O=5 OS=plan9` links it as `tiny-machine` (tiny/mkfile's
 `FRONT`; its link now takes `$LDH`, `-H2` there). It has the console,
 the disks (`-d`, read whole, each block written back) and `-cores` in

@@ -19,7 +19,7 @@ set -u
 D=$(realpath -m $1); shift
 cd "$(dirname "$0")/../.."
 B=_build/default/tiny
-dune build $B/tests/TinyBrowser_tests/Host.exe $B/TinyMachine/TinyMachineFetch.exe $B/user/sdl/www.exe || exit 1
+dune build $B/tests/TinyBrowser_tests/Host.exe $B/TinyMachine/unix/TinyMachineFetch.exe $B/user/sdl/www.exe || exit 1
 SITES=${*:-"https://en.wikipedia.org/wiki/OCaml https://en.wikipedia.org/wiki/Plan_9_from_Bell_Labs
   https://news.ycombinator.com https://ocaml.org https://lwn.net https://old.reddit.com
   https://docs.python.org/3/tutorial/index.html https://www.craigslist.org/about/sites ?ocaml"}
@@ -29,7 +29,7 @@ for u in $SITES; do
   # (www asks a Wikipedia article's REST HTML, a search DuckDuckGo's:
   # TinyMachinePeer.www_address)
   f=$(echo "$u" | sed -E 's#(wikipedia.org)/wiki/#\1/api/rest_v1/page/html/#; s#^\?#https://lite.duckduckgo.com/lite/?q=#')
-  ( timeout 60 $B/TinyMachine/TinyMachineFetch.exe "$f" > $D/$n.html
+  ( timeout 60 $B/TinyMachine/unix/TinyMachineFetch.exe "$f" > $D/$n.html
     $B/tests/TinyBrowser_tests/Host.exe 80 $D/$n.html > $D/$n.txt
     echo "$n: $(wc -c < $D/$n.html) bytes, $(grep -c . $D/$n.txt) lines"
     SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy TINY_SCREEN=$D/$n.ppm \

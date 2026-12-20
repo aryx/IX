@@ -11,7 +11,8 @@ module U = TinyMachineUnix
 let usage = {|usage: tiny-machine [-l | -d disk [-d disk] | -window | -rate n | -date n
          | -seed n | -prof file | -screen ppm | -audio wav | -events file
          | -net dir | -net-trace | -net-lose n | -net-out | -net-forward h:m
-         | -net-pcap f | -net-loop n | -cores n | -cores-parallel] image|}
+         | -net-pcap f | -net-loop n | -cores n | -cores-parallel
+         | -jit | -jit-check] image|}
 
 (* -h: how, by examples, each one as it runs *)
 let help = usage ^ {|
@@ -85,6 +86,11 @@ and runs it; the same by hand, in tiny/TinyKernel/steps/v0/, for example:
       host's cores, where OCaml has domains (5: tiny-machine built by it);
       at the halt, each core's instructions, how many were a program's,
       the kernel's and idle (on the standard error)
+  tiny-machine-jit -jit kernel.img
+      the machine's code translated to the host's, arm's, where it runs
+      often (tiny/TinyMachine/jit/), instruction for instruction what
+      the interpreter does: a build of mini-ml's that links the JIT;
+      -jit-check: each block's words also as mini-asm encodes them
 The console is this terminal; ^D ends t6's shell, and the machine; ^C
 is the kernel's (tiny-kernel: the program running killed); ^\ quits.
 |}
@@ -901,6 +907,12 @@ let main (caps : < Cap.stdin; Cap.stdout; Cap.stderr; Cap.open_in;
                   | None -> false) ->
               options { o with cores = int_of_string n } rest
           | "-cores-parallel" :: rest -> options { o with parallel = true } rest
+          | ("-jit" | "-jit-check" as a) :: rest ->
+              (match !TinyMachineDevices.jit_attach with
+               | Some (attach : < Cap.open_in > -> checked:bool -> unit) ->
+                   attach (caps :> < Cap.open_in >) ~checked:(a = "-jit-check")
+               | None -> failwith (a ^ ": not in this build (tiny-machine-jit's)"));
+              options o rest
           | files ->
               (* the kernel's halt code *)
               (match run caps o (image files) with

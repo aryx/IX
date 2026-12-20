@@ -192,6 +192,14 @@ val supervisor : machine -> bool
 val window_base : machine -> int
 val ticks : machine -> TinyMachineCPU.env -> int -> unit
 
+(* The JIT's hooks (tiny/TinyMachine/jit/, in the builds that link it):
+ * [jit_attach], set by the JIT when linked, which a front end's -jit
+ * calls; [jit mc lo hi off top k], set by that call, which [ticks] asks
+ * before each step: the instructions it ran from the pc in the
+ * stretch's window, k at most, or 0 for the interpreter's step. *)
+val jit_attach : (< Cap.open_in > -> checked:bool -> unit) option ref
+val jit : (machine -> int -> int -> int -> int -> int -> int) option ref
+
 (* For cores on domains of their own: [idle_until_ipi mc], whether the
  * core sleeps until another core's interrupt and nothing else, so that
  * its domain can wait; [ipi_wake], called with core k when k is sent

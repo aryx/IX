@@ -1,0 +1,658 @@
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt. *)
+
+(* See TinyMachineJit.mli *)
+
+module M = TinyLibMachine
+
+type memory = TinyMachineCPU.memory
+
+external get32 : memory -> int -> int32 = "%caml_bigstring_get32"
+external set32 : memory -> int -> int32 -> unit = "%caml_bigstring_set32"
+
+(*****************************************************************************)
+(* The area *)
+(*****************************************************************************)
+
+(* The context's words, by their offsets, then the table of the blocks:
+ * an entry of two words a slot, the block's physical address (-1: none)
+ * and its code's address. 8 MB, so that mini-ml makes it a large block,
+ * which the collector never moves (bigarray.c: past half the young
+ * generation, 2 MB on arm, 4 MB on arm64). *)
+let r_at i = 4 * i
+let pc_at = 64
+let budget_at = 68
+let lo_at = 72
+let size_at = 76
+let off_at = 80
+let top_at = 84
+let lr_at = 88
+let stale_at = 92
+let exit_at = 96
+let chain_at = 100
+let entry_at = 104
+
+let table = 4096
+let slots = 65536
+let area_size = 8 lsl 20
+
+(* after the table, each block's words as translated, which its code
+ * compares with memory's *)
+let copies = 1 lsl 20
+
+let slot p = (p lsr 2) land (slots - 1)
+
+(* a word as an int (its 31 bits where an int has 31: addresses fit),
+ * an int as a word *)
+let u (w : int32) = Int32.to_int w land 0xffffffff
+let w (i : int) = Int32.of_int i
+
+(*****************************************************************************)
+(* Arm's instructions *)
+(*****************************************************************************)
+
+(* The few forms the JIT writes, each one word: data processing (the
+ * second operand an immediate, a register, or one shifted), the
+ * multiply, a word or a byte loaded or stored at a register plus an
+ * offset, and the branches. Each has two outputs: its word, which the
+ * JIT runs, and Plan 9's text, which mini-asm and mini-ld encode too,
+ * for -jit-check. (mini-ld's Arm.op is its own; and a text read and
+ * linked costs 6 microseconds an instruction on the Altra, a block
+ * 1.7 ms, too slow to translate the 20,000 blocks of a session.) *)
+
+type cond = EQ | NE | HS | LO | GE | LT | AL
+
+type shift = Lsl | Lsr | Asr
+
+type op2 =
+  | Imm of int                  (* an immediate arm encodes (rotated) *)
+  | Reg of int
+  | Shift_imm of int * shift * int
+  | Shift_reg of int * shift * int
+
+type dop = And | Eor | Sub | Add | Cmp | Orr | Mov | Bic | Mvn
+
+type ins =
+  | Dp of cond * dop * int * int * op2   (* rd, rn (Mov, Mvn: none) *)
+  | Mul of int * int * int               (* rd = rn * rm *)
+  | Load of M.size * int * int * int     (* rd, off(rn) *)
+  | Store of M.size * int * int * int    (* rd to off(rn) *)
+  | Branch of cond * int                 (* to the label *)
+  | Jump of int                          (* to the register's address *)
+  | Label of int
+
+let cond_bits = function
+  | EQ -> 0 | NE -> 1 | HS -> 2 | LO -> 3 | GE -> 10 | LT -> 11 | AL -> 14
+let cond_name = function
+  | EQ -> "EQ" | NE -> "NE" | HS -> "HS" | LO -> "LO" | GE -> "GE"
+  | LT -> "LT" | AL -> ""
+let dop_bits = function
+  | And -> 0 | Eor -> 1 | Sub -> 2 | Add -> 4 | Cmp -> 10 | Orr -> 12
+  | Mov -> 13 | Bic -> 14 | Mvn -> 15
+let dop_name = function
+  | And -> "AND" | Eor -> "EOR" | Sub -> "SUB" | Add -> "ADD" | Cmp -> "CMP"
+  | Orr -> "ORR" | Mov -> "MOVW" | Bic -> "BIC" | Mvn -> "MVN"
+let shift_bits = function Lsl -> 0 | Lsr -> 1 | Asr -> 2
+let shift_name = function Lsl -> "<<" | Lsr -> ">>" | Asr -> "->"
+
+(* v as arm's immediate, 8 bits rotated right by an even amount: its 12
+ * bits, or -1 (in Int32: an int of 31 bits would lose the top bit of
+ * the rotation) *)
+let rotated (v : int) : int =
+  let v = Int32.of_int v in
+  let rec go r =
+    if r = 16 then -1
+    else
+      (* v rotated left by 2r: the 8 bits, when it fits *)
+      let x = Int32.logor (Int32.shift_left v (2 * r))
+                (Int32.shift_right_logical v (32 - (2 * r))) in
+      if x >= 0l && x < 256l then (r lsl 8) lor Int32.to_int x else go (r + 1) in
+  if v >= 0l && v < 256l then Int32.to_int v else go 1
+
+(* a word: the condition's 4 bits on top of the 28 others (no int of 31
+ * bits holds the word) *)
+let word c (low : int) : int32 =
+  Int32.logor (Int32.shift_left (Int32.of_int (cond_bits c)) 28)
+    (Int32.of_int low)
+
+let op2_bits = function
+  | Imm v ->
+      let r = rotated v in
+      if r < 0 then failwith (Printf.sprintf "jit: no immediate %d" v);
+      (1 lsl 25) lor r
+  | Reg r -> r
+  | Shift_imm (r, s, n) -> ((n land 31) lsl 7) lor (shift_bits s lsl 5) lor r
+  | Shift_reg (r, s, rs) -> (rs lsl 8) lor (shift_bits s lsl 5) lor 0x10 lor r
+
+(* the instruction at [here] (bytes), the labels at [at] *)
+let encode_ins (at : int array) here (i : ins) : int32 =
+  match i with
+  | Dp (c, op, rd, rn, o) ->
+      let s = if op = Cmp then 1 lsl 20 else 0 in
+      let rd = if op = Cmp then 0 else rd in
+      let rn = if op = Mov || op = Mvn then 0 else rn in
+      word c ((dop_bits op lsl 21) lor s lor (rn lsl 16) lor (rd lsl 12)
+              lor op2_bits o)
+  | Mul (rd, rn, rm) -> word AL ((rd lsl 16) lor (rm lsl 8) lor 0x90 lor rn)
+  | Load (sz, rd, rn, off) | Store (sz, rd, rn, off) ->
+      let l = match i with Load _ -> 1 lsl 20 | _ -> 0 in
+      let b = if sz = M.B then 1 lsl 22 else 0 in
+      let up = if off >= 0 then 1 lsl 23 else 0 in
+      word AL ((1 lsl 26) lor (1 lsl 24) lor up lor b lor l lor (rn lsl 16)
+               lor (rd lsl 12) lor abs off)
+  | Branch (c, l) ->
+      word c ((0xa lsl 24) lor (((at.(l) - here - 8) asr 2) land 0xffffff))
+  | Jump r -> (* (as mini-asm: pc = r + 0) *)
+      word AL ((1 lsl 25) lor (dop_bits Add lsl 21) lor (r lsl 16)
+               lor (15 lsl 12))
+  | Label _ -> assert false
+
+let reg r = "R" ^ string_of_int r
+
+let op2_text = function
+  | Imm v -> "$" ^ string_of_int v
+  | Reg r -> reg r
+  | Shift_imm (r, s, n) -> reg r ^ shift_name s ^ string_of_int n
+  | Shift_reg (r, s, rs) -> reg r ^ shift_name s ^ reg rs
+
+(* Plan 9's text: the operands from the source to the destination *)
+let text_ins (i : ins) : string =
+  let dot c = if c = AL then "" else "." ^ cond_name c in
+  match i with
+  | Dp (c, (Mov | Mvn as op), rd, _, o) ->
+      Printf.sprintf "\t%s%s\t%s, %s\n" (dop_name op) (dot c) (op2_text o)
+        (reg rd)
+  | Dp (c, Cmp, _, rn, o) ->
+      Printf.sprintf "\tCMP%s\t%s, %s\n" (dot c) (op2_text o) (reg rn)
+  | Dp (c, op, rd, rn, o) ->
+      Printf.sprintf "\t%s%s\t%s, %s, %s\n" (dop_name op) (dot c) (op2_text o)
+        (reg rn) (reg rd)
+  | Mul (rd, rn, rm) ->
+      Printf.sprintf "\tMUL\t%s, %s, %s\n" (reg rm) (reg rn) (reg rd)
+  | Load (sz, rd, rn, off) ->
+      Printf.sprintf "\t%s\t%d(%s), %s\n" (if sz = M.W then "MOVW" else "MOVBU")
+        off (reg rn) (reg rd)
+  | Store (sz, rd, rn, off) ->
+      Printf.sprintf "\t%s\t%s, %d(%s)\n" (if sz = M.W then "MOVW" else "MOVB")
+        (reg rd) off (reg rn)
+  | Branch (c, l) -> Printf.sprintf "\tB%s\tL%d\n" (cond_name c) l
+  | Jump r -> Printf.sprintf "\tB\t(%s)\n" (reg r)
+  | Label l -> Printf.sprintf "L%d:\n" l
+
+(* The instructions as bytes, little-endian, at an address of their own:
+ * a label's offset, then the words *)
+let assemble (code : ins list) : string =
+  let labels = List.fold_left (fun n i ->
+      match i with Label l -> max n (l + 1) | _ -> n) 0 code in
+  let at = Array.make labels 0 in
+  let n = List.fold_left (fun here i ->
+      match i with Label l -> at.(l) <- here; here | _ -> here + 4) 0 code in
+  let b = Bytes.create n in
+  ignore (List.fold_left (fun here i ->
+      match i with
+      | Label _ -> here
+      | _ -> Bytes.set_int32_le b here (encode_ins at here i); here + 4) 0 code);
+  Bytes.to_string b
+
+let text (name : string) (code : ins list) : string =
+  String.concat ""
+    (Printf.sprintf "\tTEXT\t%s(SB), $-4\n" name :: List.map text_ins code)
+
+(* the text read and encoded at 0 by mini-asm and mini-ld's (as
+ * mini-dotnet's Jit_run.encode_arm) *)
+let encode_text (caps : < Cap.open_in >) (text : string) : string =
+  (* (arm's rotations, as the words here: goken's misses some) *)
+  Arm.rotate := true;
+  let obj = Parser_asm.parse caps Asm.Arm (Fpath.v "jit.s") text in
+  let (t : Arm.op Program.t) = Link.create Asm.Arm ~text_start:0 in
+  Link.load_objects t ~decode:Arm.decode [ obj ];
+  Arm.prepare t;
+  Link.resolve t;
+  Link.layout_data t;
+  Link.drop_nops t;
+  Arm.rewrite t;
+  Arm.layout t;
+  Bytes.to_string (Arm.encode t)
+
+(* -jit-check: the words as mini-asm and mini-ld encode the text *)
+let check caps (name : string) (code : ins list) (bytes : string) =
+  let t = text name code in
+  let theirs = encode_text caps t in
+  (* (mini-ld's text ends at a multiple of 8 bytes, zeros after) *)
+  let n = String.length bytes in
+  let extra = String.length theirs - n in
+  let padded = extra >= 0 && extra <= 4 && String.sub theirs 0 n = bytes
+               && String.sub theirs n extra = String.make extra '\000' in
+  if not padded then begin
+    prerr_string t;
+    let n = min (String.length bytes) (String.length theirs) in
+    let rec first i =
+      if i < n && String.sub bytes i 4 = String.sub theirs i 4 then first (i + 4)
+      else i in
+    let i = first 0 in
+    let words s =
+      String.concat " " (List.init (String.length s / 4) (fun k ->
+        Printf.sprintf "%08lx" (String.get_int32_le s (4 * k)))) in
+    prerr_endline ("mine:  " ^ words bytes);
+    prerr_endline ("mini-asm's: " ^ words theirs);
+    let get s =
+      if i < String.length s then Printf.sprintf "%08lx" (String.get_int32_le s i)
+      else "none" in
+    failwith (Printf.sprintf
+      "-jit-check: %s: at %d, %s where mini-asm's is %s (%d bytes, %d)"
+      name i (get bytes) (get theirs) (String.length bytes) (String.length theirs))
+  end
+
+(*****************************************************************************)
+(* Tiny-cpu's instructions as arm's *)
+(*****************************************************************************)
+
+(* The registers of the code: R9 the area, R8 the memory, R7 the
+ * window's lo, R6 its size, R5 its off, R4 the budget; R0-R3 an
+ * instruction's work *)
+
+(* the address's bits, memory's size: an address taken modulo it, as
+ * TinyMachineCPU.addr, by two shifts (no immediate is its mask) *)
+let bits () =
+  let rec go n b = if n <= 1 then b else go (n lsr 1) (b + 1) in
+  go !TinyMachineCPU.memsize 0
+
+(* a block's code as it is written: the instructions backwards, the
+ * labels *)
+type gen = { mutable code : ins list; mutable labels : int }
+
+let emit (g : gen) (i : ins) = g.code <- i :: g.code
+let label (g : gen) = let l = g.labels in g.labels <- l + 1; l
+let dp g op rd rn o = emit g (Dp (AL, op, rd, rn, o))
+
+let mask (g : gen) r =
+  let s = 32 - bits () in
+  if s > 0 then begin
+    dp g Mov r 0 (Shift_imm (r, Lsl, s));
+    dp g Mov r 0 (Shift_imm (r, Lsr, s))
+  end
+
+(* R(r) = v, by arm's immediates: a byte at a time, or the complement's *)
+let const (g : gen) r (v : int) =
+  let bytes v =
+    let first = ref true in
+    List.iter (fun sh ->
+      let b = v land (0xff lsl sh) in
+      if b <> 0 || (sh = 24 && !first) then begin
+        if !first then dp g Mov r 0 (Imm b) else dp g Orr r r (Imm b);
+        first := false
+      end) [ 0; 8; 16; 24 ] in
+  if v >= 0 && rotated v >= 0 then dp g Mov r 0 (Imm v)
+  else if v < 0 then begin
+    bytes (lnot v);
+    dp g Mvn r 0 (Reg r)
+  end
+  else bytes v
+
+(* R(r) += k, R3 the constant's when no immediate is it *)
+let add_const (g : gen) r k =
+  if k = 0 then ()
+  else if k > 0 && rotated k >= 0 then dp g Add r r (Imm k)
+  else if k < 0 && rotated (-k) >= 0 then dp g Sub r r (Imm (-k))
+  else begin const g 3 k; dp g Add r r (Reg 3) end
+
+(* a register of the machine to R(r), and back *)
+let get (g : gen) i r =
+  if i = 0 then dp g Mov r 0 (Imm 0) else emit g (Load (M.W, r, 9, r_at i))
+let put (g : gen) i r = if i <> 0 then emit g (Store (M.W, r, 9, r_at i))
+
+(* the address in R0 to its place in memory, R1 (the host's), or to the
+ * label out: TinyMachineCPU.inside *)
+let place (g : gen) out (s : M.size) =
+  mask g 0;
+  dp g Sub 1 0 (Reg 7);
+  dp g Cmp 0 1 (Reg 6);
+  emit g (Branch (HS, out));
+  dp g Add 1 0 (Reg 5);
+  mask g 1;
+  emit g (Load (M.W, 2, 9, top_at));
+  dp g Cmp 0 1 (Reg 2);
+  emit g (Branch (HS, out));
+  if s = M.W then dp g Bic 1 1 (Imm 3);
+  dp g Add 1 1 (Reg 8)
+
+let cond = function
+  | M.Eq -> EQ | M.Ne -> NE | M.Lt -> LT | M.Ge -> GE | M.Ltu -> LO | M.Geu -> HS
+
+(* R2 = R0 op R1: what the interpreter's alu does, but div and rem *)
+let alu (g : gen) (op : M.alu) =
+  let by s = dp g And 1 1 (Imm 31); dp g Mov 2 0 (Shift_reg (0, s, 1)) in
+  match op with
+  | M.Add -> dp g Add 2 0 (Reg 1)
+  | M.Sub -> dp g Sub 2 0 (Reg 1)
+  | M.Mul -> emit g (Mul (2, 0, 1))
+  | M.And -> dp g And 2 0 (Reg 1)
+  | M.Or -> dp g Orr 2 0 (Reg 1)
+  | M.Xor -> dp g Eor 2 0 (Reg 1)
+  | M.Shl -> by Lsl
+  | M.Shr -> by Lsr
+  | M.Sar -> by Asr
+  | M.Slt | M.Sltu ->
+      dp g Cmp 0 0 (Reg 1);
+      dp g Mov 2 0 (Imm 0);
+      emit g (Dp ((if op = M.Slt then LT else LO), Mov, 2, 0, Imm 1))
+  | M.Div | M.Rem -> assert false
+
+(* what the code does (the others leave before them) *)
+let translated (i : M.instr) =
+  match i with
+  | M.Alu ((M.Div | M.Rem), _, _, _) | M.Alui ((M.Div | M.Rem), _, _, _)
+  | M.Sys _ -> false
+  | _ -> true
+
+(* the block's end: after a jal or a jalr *)
+let ends (i : M.instr) = match i with M.Jal _ | M.Jalr _ -> true | _ -> false
+
+(* the instructions of a block at physical p: those translated, up to
+ * an end, 64, or the memory's end before top (the words decoded as the
+ * interpreter's step decodes them) *)
+let block_of (mem : memory) p top : M.instr list =
+  let rec go k acc =
+    let a = p + (4 * k) in
+    if k >= 64 || a + 4 > top then List.rev acc
+    else
+      match M.decode (u (get32 mem a)) with
+      | Some i when translated i ->
+          if ends i then List.rev (i :: acc) else go (k + 1) (i :: acc)
+      | _ -> List.rev acc in
+  go 0 []
+
+(* R0 the next pc, k + 1 instructions run: to the chain *)
+let chain (g : gen) k =
+  mask g 0;
+  add_const g 4 (-(k + 1));
+  emit g (Load (M.W, 1, 9, chain_at));
+  emit g (Jump 1)
+
+(* the code of the block of [instrs] at physical p, its words' copy at
+ * [copy] in the area *)
+let block_code p copy (instrs : M.instr list) : ins list =
+  let g = { code = []; labels = 0 } in
+  let n = List.length instrs in
+  (* the outs used: before instruction k (its label); the branches
+   * taken (k, their delta from the block's pc, their label) *)
+  let outs = Array.make (n + 1) (-1) in
+  let out k = if outs.(k) < 0 then outs.(k) <- label g; outs.(k) in
+  let stale = label g in
+  let takens = ref [] in
+  (* the budget covers the block; its last instruction in the window *)
+  dp g Cmp 0 4 (Imm n);
+  emit g (Branch (LT, out 0));
+  emit g (Load (M.W, 0, 9, pc_at));
+  add_const g 0 (4 * (n - 1));
+  mask g 0;
+  dp g Sub 1 0 (Reg 7);
+  dp g Cmp 0 1 (Reg 6);
+  emit g (Branch (HS, out 0));
+  (* its words still in memory, as their copy *)
+  const g 0 p;
+  dp g Add 0 0 (Reg 8);
+  const g 2 copy;
+  dp g Add 2 2 (Reg 9);
+  List.iteri (fun k _ ->
+    emit g (Load (M.W, 1, 0, 4 * k));
+    emit g (Load (M.W, 3, 2, 4 * k));
+    dp g Cmp 0 1 (Reg 3);
+    emit g (Branch (NE, stale))) instrs;
+  List.iteri (fun k i ->
+    match i with
+    | M.Alu (op, d, a, b) -> get g a 0; get g b 1; alu g op; put g d 2
+    | M.Alui (op, d, a, imm) -> get g a 0; const g 1 imm; alu g op; put g d 2
+    | M.Lui (d, imm) ->
+        const g 0 imm; dp g Mov 0 0 (Shift_imm (0, Lsl, 16)); put g d 0
+    | M.Load (s, d, a, off) ->
+        get g a 0; add_const g 0 off; place g (out k) s;
+        emit g (Load (s, 0, 1, 0));
+        put g d 0
+    | M.Store (s, d, a, off) ->
+        get g a 0; add_const g 0 off; place g (out k) s;
+        get g d 0;
+        emit g (Store (s, 0, 1, 0))
+    | M.Branch (c, d, a, off) ->
+        get g d 0; get g a 1;
+        dp g Cmp 0 0 (Reg 1);
+        let l = label g in
+        takens := (k, (4 * k) + 4 + (4 * off), l) :: !takens;
+        emit g (Branch (cond c, l))
+    | M.Jal (d, off) ->
+        emit g (Load (M.W, 0, 9, pc_at));
+        if d <> 0 then begin
+          dp g Mov 1 0 (Reg 0); add_const g 1 ((4 * k) + 4); put g d 1
+        end;
+        add_const g 0 ((4 * k) + 4 + (4 * off));
+        chain g k
+    | M.Jalr (d, a, off) ->
+        (* the target before the link: d may be a *)
+        get g a 0; add_const g 0 off; dp g Bic 0 0 (Imm 3);
+        if d <> 0 then begin
+          emit g (Load (M.W, 1, 9, pc_at));
+          add_const g 1 ((4 * k) + 4); put g d 1
+        end;
+        chain g k
+    | M.Sys _ -> assert false) instrs;
+  (* the block run to its last instruction without an end: on *)
+  (match List.rev instrs with
+   | last :: _ when ends last -> ()
+   | _ ->
+       emit g (Load (M.W, 0, 9, pc_at));
+       add_const g 0 (4 * n);
+       chain g (n - 1));
+  List.iter (fun (k, delta, l) ->
+    emit g (Label l);
+    emit g (Load (M.W, 0, 9, pc_at));
+    add_const g 0 delta;
+    chain g k) (List.rev !takens);
+  emit g (Label stale);
+  const g 0 p;
+  emit g (Store (M.W, 0, 9, stale_at));
+  emit g (Branch (AL, out 0));
+  Array.iteri (fun k l ->
+    if l >= 0 then begin
+      emit g (Label l);
+      emit g (Load (M.W, 0, 9, pc_at));
+      add_const g 0 (4 * k);
+      mask g 0;
+      emit g (Store (M.W, 0, 9, pc_at));
+      add_const g 4 (-k);
+      emit g (Load (M.W, 1, 9, exit_at));
+      emit g (Jump 1)
+    end) outs;
+  List.rev g.code
+
+(* Entered as a closure of mini-ml's (R0 the closure, R1 its argument,
+ * the pair of the area and the memory, each a Bigarray: a record whose
+ * field 0 is its data): the registers of the code set, the first
+ * block's code jumped to. *)
+let enter_code () : ins list =
+  let g = { code = []; labels = 0 } in
+  emit g (Load (M.W, 2, 1, 0));
+  emit g (Load (M.W, 9, 2, 0));
+  emit g (Load (M.W, 3, 1, 4));
+  emit g (Load (M.W, 8, 3, 0));
+  emit g (Store (M.W, 14, 9, lr_at));
+  emit g (Load (M.W, 7, 9, lo_at));
+  emit g (Load (M.W, 6, 9, size_at));
+  emit g (Load (M.W, 5, 9, off_at));
+  emit g (Load (M.W, 4, 9, budget_at));
+  emit g (Load (M.W, 0, 9, entry_at));
+  emit g (Jump 0);
+  List.rev g.code
+
+(* The exit: the budget back, the return (unit, 1) *)
+let exit_code () : ins list =
+  let g = { code = []; labels = 0 } in
+  emit g (Store (M.W, 4, 9, budget_at));
+  emit g (Load (M.W, 14, 9, lr_at));
+  dp g Mov 0 0 (Imm 1);
+  emit g (Jump 14);
+  List.rev g.code
+
+(* The chain: R0 the next pc, written; its place in the window, its
+ * block in the table, jumped to, or the exit *)
+let chain_code () : ins list =
+  let g = { code = []; labels = 0 } in
+  let out = label g in
+  emit g (Store (M.W, 0, 9, pc_at));
+  dp g Sub 1 0 (Reg 7);
+  dp g Cmp 0 1 (Reg 6);
+  emit g (Branch (HS, out));
+  dp g Add 1 0 (Reg 5);
+  mask g 1;
+  emit g (Load (M.W, 2, 9, top_at));
+  dp g Cmp 0 1 (Reg 2);
+  emit g (Branch (HS, out));
+  (* the slot: (p lsr 2) land (slots - 1), 8 bytes an entry *)
+  dp g Mov 2 0 (Shift_imm (1, Lsr, 2));
+  dp g Mov 2 0 (Shift_imm (2, Lsl, 16));
+  dp g Mov 2 0 (Shift_imm (2, Lsr, 13));
+  dp g Add 2 2 (Reg 9);
+  dp g Add 2 2 (Imm table);
+  emit g (Load (M.W, 3, 2, 0));
+  dp g Cmp 0 3 (Reg 1);
+  emit g (Branch (NE, out));
+  emit g (Load (M.W, 0, 2, 4));
+  emit g (Jump 0);
+  emit g (Label out);
+  emit g (Load (M.W, 1, 9, exit_at));
+  emit g (Jump 1);
+  List.rev g.code
+
+(*****************************************************************************)
+(* The blocks *)
+(*****************************************************************************)
+
+type jit = {
+  caps : < Cap.open_in >;
+  checked : bool;               (* -jit-check *)
+  area : memory;
+  (* a direct-mapped count of the places the interpreter reaches: the
+   * slot's place (-1 none), how often *)
+  tags : int array;
+  counts : int array;
+  (* the blocks' code by physical address (-1: none, its first
+   * instruction the interpreter's); the area's table is their cache, a
+   * block a slot *)
+  codes : (int, int) Hashtbl.t;
+  mutable enter : memory * memory -> unit;
+  mutable next_copy : int;      (* where the next block's words go *)
+}
+
+let hot = 32
+let translated_n = ref 0
+let entered_n = ref 0
+let stale_n = ref 0
+let ran_n = ref 0
+let stats () = (!translated_n, !entered_n, !stale_n)
+
+(* the code loaded: its address *)
+let load (j : jit) (name : string) (code : ins list) : int =
+  let bytes = assemble code in
+  if j.checked then check j.caps name code bytes;
+  Code_memory.load bytes
+
+(* the slot's entry in the area's table *)
+let set_entry (j : jit) p code =
+  let s = slot p in
+  set32 j.area (table + (8 * s)) (w p);
+  set32 j.area (table + (8 * s) + 4) (w code)
+
+(* a block whose words changed: translated again when hot again *)
+let forget (j : jit) p =
+  Hashtbl.remove j.codes p;
+  if u (get32 j.area (table + (8 * slot p))) = p then set_entry j (-1) 0
+
+let translate (j : jit) (mem : memory) p top : int =
+  match block_of mem p top with
+  | [] -> -1
+  | instrs when j.next_copy + (4 * List.length instrs) > area_size -> -1
+  | instrs ->
+      let copy = j.next_copy in
+      List.iteri (fun k _ ->
+        set32 j.area (copy + (4 * k)) (get32 mem (p + (4 * k)))) instrs;
+      j.next_copy <- copy + (4 * List.length instrs);
+      incr translated_n;
+      load j (Printf.sprintf "b%x" p) (block_code p copy instrs)
+
+(* as TinyMachineCPU.inside: where address a is in memory, or -1 *)
+let inside lo hi off top a =
+  let a = TinyMachineCPU.addr a in
+  if TinyMachineCPU.ult a lo || not (TinyMachineCPU.ult a hi) then -1
+  else (let p = TinyMachineCPU.addr (a + off) in if p < top then p else -1)
+
+let enter (j : jit) (m : TinyMachineCPU.machine) lo hi off top k code =
+  let a = j.area in
+  incr entered_n;
+  for i = 1 to 15 do set32 a (r_at i) m.r.(i) done;
+  set32 a pc_at (w m.pc);
+  set32 a budget_at (w k);
+  set32 a lo_at (w lo);
+  set32 a size_at (w (hi - lo));
+  set32 a off_at (w off);
+  set32 a top_at (w top);
+  set32 a stale_at (-1l);
+  set32 a entry_at (w code);
+  j.enter (a, m.mem);
+  let ran = k - Int32.to_int (get32 a budget_at) in
+  let stale = get32 a stale_at in
+  if stale <> -1l then begin incr stale_n; forget j (u stale) end;
+  for i = 1 to 15 do m.r.(i) <- get32 a (r_at i) done;
+  m.pc <- u (get32 a pc_at);
+  ran_n := !ran_n + ran;
+  ran
+
+let run (j : jit) (mc : TinyMachineDevices.machine) lo hi off top k =
+  let m = mc.cpu in
+  if lo = hi then 0 else
+  let p = inside lo hi off top m.pc in
+  if p < 0 then 0 else
+  let s = slot p in
+  if j.tags.(s) <> p then begin j.tags.(s) <- p; j.counts.(s) <- 1; 0 end
+  else if j.counts.(s) < hot then begin j.counts.(s) <- j.counts.(s) + 1; 0 end
+  else begin
+    let code =
+      if u (get32 j.area (table + (8 * s))) = p then
+        u (get32 j.area (table + (8 * s) + 4))
+      else begin
+        let code = match Hashtbl.find_opt j.codes p with
+          | Some c -> c
+          | None ->
+              let c = translate j m.mem p top in
+              Hashtbl.replace j.codes p c; c in
+        if code > 0 then set_entry j p code;
+        code
+      end in
+    if code > 0 then enter j m lo hi off top k code
+    else begin
+      (* (not a block: counted again from 0, so that it is looked up
+       * once every [hot] times) *)
+      j.counts.(s) <- 0; 0
+    end
+  end
+
+let attach (caps : < Cap.open_in >) ~(checked : bool) =
+  if not Code_memory.available || Sys.word_size <> 32 then
+    prerr_endline ("tiny-machine: -jit: no JIT here (mini-ml's build for arm);"
+                   ^ " the interpreter alone")
+  else begin
+    let area = TinyMachineCPU.memory area_size in
+    for s = 0 to slots - 1 do set32 area (table + (8 * s)) (-1l) done;
+    let j = { caps; checked; area; tags = Array.make slots (-1);
+              counts = Array.make slots 0; codes = Hashtbl.create 4096;
+              enter = (fun _ -> ()); next_copy = copies } in
+    set32 area exit_at (w (load j "jit_exit" (exit_code ())));
+    set32 area chain_at (w (load j "jit_chain" (chain_code ())));
+    j.enter <- Obj.obj (Code_memory.closure (load j "jit_enter" (enter_code ())));
+    TinyMachineDevices.jit := Some (run j);
+    at_exit (fun () ->
+      let t, e, st = stats () in
+      prerr_endline (Printf.sprintf
+        "tiny-machine: -jit: %d blocks, %d entered, %d stale; %d instructions %s"
+        t e st !ran_n "run by them"))
+  end
+
+let () = TinyMachineDevices.jit_attach := Some attach

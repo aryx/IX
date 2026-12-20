@@ -21,4 +21,4 @@
  ; mlpp's type t = [%mli]: the workspace's mini-ml first
  (preprocess (action (run %{bin:mini-ml} -pp %{input-file})))
  (preprocessor_deps (source_tree .))
- (libraries tiny_machine_cpu))
+ (libraries tiny_machine_cpu caps))

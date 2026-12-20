@@ -794,6 +794,19 @@ let tick mc (env : TinyMachineCPU.env) =
  * 22.0.) *)
 let batched = ref true
 
+(* The JIT's hooks (tiny/TinyMachine/jit/, plan_nested_emulators_speed.md),
+ * in the builds that link it: [jit_attach] is set by it, and a front
+ * end's -jit calls it, which sets [jit]. [jit mc lo hi off top k] runs
+ * translated blocks from the pc, in the stretch's window (lo, hi, off,
+ * the devices from top), k instructions at most, and says how many it
+ * ran: 0, and the stretch's step is the interpreter's. It runs what the
+ * interpreter would, instruction for instruction: it stops before an
+ * access outside the window, a system call, an instruction of [extra],
+ * and before a block longer than what is left of k. *)
+let jit_attach : (< Cap.open_in > -> checked:bool -> unit) option ref = ref None
+let jit : (machine -> int -> int -> int -> int -> int -> int) option ref =
+  ref None
+
 (* how many instructions from now need no look: 0 if an interrupt would
  * be taken at the next *)
 let calm mc =
@@ -876,9 +889,17 @@ let ticks mc (env : TinyMachineCPU.env) n =
       (try
          while !k > 0 && not mc.touched do
            pc := m.pc;
-           mc.now <- TinyMachineCPU.m32 (mc.now + 1);
-           decr k;
-           TinyMachineCPU.step_in env m lo hi off devices
+           let ran = match !jit with
+             | None -> 0
+             | Some run -> run mc lo hi off devices !k in
+           if ran > 0 then begin
+             mc.now <- TinyMachineCPU.m32 (mc.now + ran);
+             k := !k - ran
+           end else begin
+             mc.now <- TinyMachineCPU.m32 (mc.now + 1);
+             decr k;
+             TinyMachineCPU.step_in env m lo hi off devices
+           end
          done
        with Trap (cause_v, tval_v) ->
          trap mc cause_v tval_v

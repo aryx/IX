@@ -1,0 +1,38 @@
+# Claude Code
+# Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+#
+# tiny-machine-jit: tiny-machine with its JIT (TinyMachineJit), which
+# runs tiny-cpu's code as arm's (plan_nested_emulators_speed.md, step
+# 2). An option, apart from tiny/'s programs: on arm (O=5), over what
+# mini-mk O=5 in tiny/ made (its units in $B/tiny) and the libraries at
+# the top (mini-mk O=5 libs there): mini-asm's parser and mini-ld's
+# encoder, for -jit-check, and lib_code/jit's Code_memory.
+TOP=../../..
+<$TOP/mkfiles/mkconfig
+T=$B/tiny
+LIBDIRS=assembler lib_executable linker lib_code/jit
+<$TOP/mkfiles/mklibs
+INCLUDES=-I . -I ../.. -I .. -I $T $LIBI $STDI
+LINK=$LD $LDH -nofollow
+
+# (tiny-machine's units, as tiny/mkfile links them, the JIT's after the
+# machine's: its unit sets the hook before TinyMachine's main runs)
+MACHINE=TinyLibSystem TinyLibMachine TinyMachineCPU TinyMachineDevices
+FRONT=KNetwork Strings Url Http TinyMachinePeer Parallel TinyMachineUnix \
+	TinyMachine
+MACHINEO=${MACHINE:%=$T/%.$O}
+FRONTO=${FRONT:%=$T/%.$O}
+
+all:V: $T/tiny-machine-jit
+
+JIT=$T/TinyMachineJit.$O
+
+$JIT: TinyMachineJit.ml TinyMachineJit.mli $T/TinyMachineDevices.$O $LIBA
+	$ML $INCLUDES -o $target TinyMachineJit.ml
+
+$T/tiny-machine-jit: $MACHINEO $LIBA $JIT $FRONTO $STDOBJS $STDEND
+	$ML -ld $LINK -- -o $target $STDOBJS $MACHINEO $LIBA $JIT $FRONTO $STDEND
+
+$T/%.$O:
+	echo 'tiny-machine-jit: '^$target^' not built: mini-mk O='^$O^' in tiny/' >[1=2]
+	exit 1

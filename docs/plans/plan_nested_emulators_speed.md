@@ -360,6 +360,46 @@ on mini-9pi; 4, a lower level runs the CPU. Reordered by D3.)
 2026-12-20: the plan, from the measures above. Nothing changed in the
 code.
 
+2026-12-20: step 2 begun, tiny-machine's JIT for ARM32, tried natively
+on the Linux arm64 machine (tiny/TinyMachine/jit/, tiny-machine-jit,
+`-jit`). On tiny-kernel's grep.keys session (33.8 million tiny-cpu
+instructions), by the arm32 tiny-machine built by mini-ml:
+
+| tiny-machine                      | seconds | the console |
+|-----------------------------------|--------:|-------------|
+| before (the interpreter, unbatched) | 12.37 | recorded    |
+| the interpreter, `far`            |   3.23  | the same    |
+| `-jit`                            |   1.82  | the same    |
+| `-jit-check`                      |  25.26  | the same    |
+
+- The first win was a bug, not the JIT: on arm32 0x40000000 is
+  min_int, so TinyMachineDevices's ticks never batched (`far`, 74%
+  less time). mini-analyze -bugs's int31 check had reported it.
+- With `-jit`, 9,991 blocks run 93% of the instructions (44% less time
+  than the interpreter). A block is translated after the interpreter
+  reaches its place 32 times; blocks chain through a table of the
+  physical addresses; each checks its words against memory when
+  entered (2,495 found stale: programs loaded where others were).
+- The code is arm's words written by the JIT itself, from a small type
+  of the forms it uses. The first version wrote Plan 9's text for
+  mini-asm's parser and mini-ld's encoder, as mini-dotnet's JIT does,
+  but that costs 6 microseconds an instruction here, 1.7 ms a block:
+  35 s of translation for the session. The text stays, for
+  `-jit-check`, which compares each block's words with mini-asm's (it
+  found a rotation that lost a bit on 31-bit ints).
+
+What is left for step 2:
+- Mini-9pi: Code_memory.load makes a segment for each block there;
+  one region written block by block (and flushed) is needed first.
+- Faster code: the machine's registers in arm's registers within a
+  block, no check of the words when a block is reached by the chain
+  from its own code, the copy of the 15 registers in and out of the
+  area at each entry (boxed Int32s on arm32).
+- The interpreter's steps between blocks: div and rem, sys, the
+  devices, the stretches with pages (programs under tiny-kernel's
+  pages have no window, so no blocks).
+- The Pi 1 and the Pi 2 themselves, under mini-9pi.
+
 ## Appendix: how the numbers were taken
 
 From the root, `B` a build directory outside the tree (mini-qemu and
@@ -380,6 +420,12 @@ tiny-kernel's boot natively, from `tiny/_make`, on copies of its disks
 
     printf 'echo hello from t-IX\n' | $B/default/tiny/TinyMachine/unix/TinyMachine.exe -prof prof.txt -d disk-copy.img -d src-copy.img boot.img
     awk '{s += $NF} END {print s}' prof.txt
+
+tiny-machine's JIT against its interpreter (the Status's table), on an
+arm host, from the top (`B` the build directory, `_mk/5` by default):
+
+    (cd tiny && mini-mk O=5); (cd tiny/TinyMachine/jit && mini-mk O=5)
+    tiny/TinyMachine/jit/tests/jit_test.sh grep
 
 Whether a Linux arm64 machine runs ARM32 programs natively (D3): it
 does when this prints 42 and no `qemu-arm` is in

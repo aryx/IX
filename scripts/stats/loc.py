@@ -617,6 +617,12 @@ APART = [
     # page, TinyMachineWeb, and its window, by their files' names)
     ("tiny-machine's hosts", "tiny-machine's front ends for other targets than Unix's, which counts (unix/, with host/, the wire's other end): its SDL window (sdl/), a web page's (web/), mini-9pi's (plan9/)",
      lambda dirs, path: path.startswith("tiny/TinyMachine/") and any(d in dirs for d in ("sdl", "plan9", "web"))),
+    # (the author, 2026-12-20, D2 of plan_nested_emulators_speed.md:
+    # "if the JIT is optional and here really just for allowing to
+    # quickly run t-IX under m-IX, then it will be in a separate folder
+    # anyway and can be skipped for make loc")
+    ("tiny-machine's JIT", "tiny-cpu's code run as arm's, an option of tiny-machine's (tiny/TinyMachine/jit/, tiny-machine-jit), to run t-IX fast under m-IX",
+     lambda dirs, path: path.startswith("tiny/TinyMachine/jit/")),
     # (the author, 2026-12-09, D3 of micro/docs/plans/
     # plan_micro_under_tiny.md: "D3: count apart")
     # (and a web page's, web/, as t-IX's TinyMachineWeb: the author,

@@ -415,6 +415,11 @@ Then:
   code. grep 1.25 s (2,510 of 9,934 blocks reused); toolchain 23.8 s
   (93,492 translations instead of 157,823; 81% less time than the
   interpreter).
+- A stale block (its words changed) was forgotten in the wrong slot of
+  the table, so it was entered again, to leave at once, until another
+  block took its slot: 2.2 million stale entries in toolchain. Now its
+  slot is cleared and the next look translates it again: 6,869 stale
+  entries, toolchain 22.1 s.
 - On Plan 9: tiny-machine-jit for mini-9pi (`mini-mk O=5 OS=plan9` in
   tiny/, then in tiny/TinyMachine/jit/), its front end's `-jit`, run by
   mini-5i on the Linux machine (Plan 9's segattach and segflush there):

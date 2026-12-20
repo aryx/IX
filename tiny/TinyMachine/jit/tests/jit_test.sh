@@ -42,7 +42,9 @@ for mode in $modes; do
   end=$(date +%s.%N)
   secs=$(echo "$end - $start" | bc)
   same=same
-  if [ $mode != none ] && ! cmp -s $w/none.out $w/$mode.out; then
+  if [ ! -f $w/none.out ]; then
+    same="(not compared: no none)"
+  elif [ $mode != none ] && ! cmp -s $w/none.out $w/$mode.out; then
     same="NOT THE SAME CONSOLE"; status=1
   fi
   counts=$(grep -- '-jit' $w/$mode.err | tail -1)

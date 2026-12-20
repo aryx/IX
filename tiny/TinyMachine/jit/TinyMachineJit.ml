@@ -626,16 +626,20 @@ let load (j : jit) (name : string) (code : ins list) : int =
   end
 
 (* the slot's entry in the area's table, and ML's *)
-let set_entry (j : jit) p (b : block) =
-  let s = slot p in
+(* the slot s's entry: the block b at p (p -1: none) *)
+let set_entry (j : jit) s p (b : block) =
   set32 j.area (table + (8 * s)) (w p);
   set32 j.area (table + (8 * s) + 4) (w b.code);
   j.slot_tag.(s) <- p; j.slot_code.(s) <- b.code; j.slot_len.(s) <- b.len
 
 (* a block whose words changed: translated again when hot again *)
+(* a block whose words changed; the next look at p translates it again
+ * (or finds the code of its new words), without being counted hot *)
 let forget (j : jit) p =
+  let s = slot p in
   Hashtbl.remove j.codes p;
-  if j.slot_tag.(slot p) = p then set_entry j (-1) none
+  if j.slot_tag.(s) = p then set_entry j s (-1) none;
+  j.tags.(s) <- p; j.counts.(s) <- hot
 
 (* every block forgotten, the region and the copies empty but for the
  * code of [attach] *)
@@ -721,7 +725,7 @@ let run (j : jit) (mc : TinyMachineDevices.machine) lo hi off top k =
           let b = translate j m.mem p top in
           Hashtbl.replace j.codes p b; b in
     if b.code > 0 then begin
-      set_entry j p b;
+      set_entry j s p b;
       if k >= b.len then enter j m lo hi off top k b.code else 0
     end else begin
       (* (not a block: counted again from 0, so that it is looked up

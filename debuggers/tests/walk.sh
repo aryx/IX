@@ -57,18 +57,18 @@ if [ -f $M/lib_core/lib_core.a ]; then
   }
   if ml Deep; then
     same "a fault in ML: mini-ml's frames, the runtime's C, to _main" \
-      "f2_down Deep.ml:5 < f2_down Deep.ml:5 < f2_down Deep.ml:5 < f2_down Deep.ml:5 < Deep.Init Deep.ml:7 < ml_program < main runtime.c < _main rt0.s:17" \
+      "Deep.f2_down Deep.ml:5 < Deep.f2_down Deep.ml:5 < Deep.f2_down Deep.ml:5 < Deep.f2_down Deep.ml:5 < Deep.Init Deep.ml:7 < ml_program < main runtime.c < _main rt0.s:17" \
       "$($IX/machine/Main.exe $W/deepml 2>&1 | grep trace: | sed 's/^mini-5i: trace: //; s/+0x[0-9a-f]*//g; s/runtime.c:[0-9]*/runtime.c/')"
   fi
   if ml Raise; then
     same "an uncaught exception in ML: its frames named by the runtime, to _main" \
       "Fatal error: uncaught exception Deep(7)
-raised at: f1_down Raise.ml:6 < f1_down Raise.ml:6 < f1_down Raise.ml:6 < f1_down Raise.ml:6 < Raise.Init Raise.ml:8 < ml_program < main runtime.c < _main rt0.s:17" \
+raised at: Raise.f1_down Raise.ml:6 < Raise.f1_down Raise.ml:6 < Raise.f1_down Raise.ml:6 < Raise.f1_down Raise.ml:6 < Raise.Init Raise.ml:8 < ml_program < main runtime.c < _main rt0.s:17" \
       "$($IX/machine/Main.exe $W/raiseml 2>&1 | sed 's/+0x[0-9a-f]*//g; s/runtime.c:[0-9]*/runtime.c/')"
   fi
   if ml Passed; then
     same "an exception passed on by a handler that does not match it: where it was raised" \
-      "raised at: f1_down Passed.ml:6 < f1_down Passed.ml:6 < f1_down Passed.ml:6 < f1_down Passed.ml:6 < f2_shallow Passed.ml:8 < Passed.Init Passed.ml:10 < ml_program < main runtime.c < _main rt0.s:17" \
+      "raised at: Passed.f1_down Passed.ml:6 < Passed.f1_down Passed.ml:6 < Passed.f1_down Passed.ml:6 < Passed.f1_down Passed.ml:6 < Passed.f2_shallow Passed.ml:8 < Passed.Init Passed.ml:10 < ml_program < main runtime.c < _main rt0.s:17" \
       "$($IX/machine/Main.exe $W/passedml 2>&1 | sed -n 2p | sed 's/+0x[0-9a-f]*//g; s/runtime.c:[0-9]*/runtime.c/')"
   fi
   if ml Typed -g; then

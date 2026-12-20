@@ -109,11 +109,17 @@ let rotated (v : int) : int =
       if x >= 0l && x < 256l then (r lsl 8) lor Int32.to_int x else go (r + 1) in
   if v >= 0l && v < 256l then Int32.to_int v else go 1
 
-(* a word: the condition's 4 bits on top of the 28 others (no int of 31
- * bits holds the word) *)
-let word c (low : int) : int32 =
-  Int32.logor (Int32.shift_left (Int32.of_int (cond_bits c)) 28)
-    (Int32.of_int low)
+(* A word is written as its 28 low bits and its condition's 4: no int of
+ * 31 bits holds the word (an Int32 is a block allocated for each). *)
+
+(* the condition of the instruction's word *)
+let ins_cond (i : ins) : cond =
+  match i with Dp (c, _, _, _, _) | Branch (c, _) -> c | _ -> AL
+
+(* the word of condition c and low bits at [here], little-endian *)
+let put_word (b : Bytes.t) here c low =
+  Bytes.set_uint16_le b here (low land 0xffff);
+  Bytes.set_uint16_le b (here + 2) ((low lsr 16) lor (cond_bits c lsl 12))
 
 let op2_bits = function
   | Imm v ->
@@ -124,27 +130,25 @@ let op2_bits = function
   | Shift_imm (r, s, n) -> ((n land 31) lsl 7) lor (shift_bits s lsl 5) lor r
   | Shift_reg (r, s, rs) -> (rs lsl 8) lor (shift_bits s lsl 5) lor 0x10 lor r
 
-(* the instruction at [here] (bytes), the labels at [at] *)
-let encode_ins (at : int array) here (i : ins) : int32 =
+(* the instruction at [here] (bytes), the labels at [at]: its word's low
+ * 28 bits *)
+let encode_ins (at : int array) here (i : ins) : int =
   match i with
-  | Dp (c, op, rd, rn, o) ->
+  | Dp (_, op, rd, rn, o) ->
       let s = if op = Cmp then 1 lsl 20 else 0 in
       let rd = if op = Cmp then 0 else rd in
       let rn = if op = Mov || op = Mvn then 0 else rn in
-      word c ((dop_bits op lsl 21) lor s lor (rn lsl 16) lor (rd lsl 12)
-              lor op2_bits o)
-  | Mul (rd, rn, rm) -> word AL ((rd lsl 16) lor (rm lsl 8) lor 0x90 lor rn)
+      (dop_bits op lsl 21) lor s lor (rn lsl 16) lor (rd lsl 12) lor op2_bits o
+  | Mul (rd, rn, rm) -> (rd lsl 16) lor (rm lsl 8) lor 0x90 lor rn
   | Load (sz, rd, rn, off) | Store (sz, rd, rn, off) ->
       let l = match i with Load _ -> 1 lsl 20 | _ -> 0 in
       let b = if sz = M.B then 1 lsl 22 else 0 in
       let up = if off >= 0 then 1 lsl 23 else 0 in
-      word AL ((1 lsl 26) lor (1 lsl 24) lor up lor b lor l lor (rn lsl 16)
-               lor (rd lsl 12) lor abs off)
-  | Branch (c, l) ->
-      word c ((0xa lsl 24) lor (((at.(l) - here - 8) asr 2) land 0xffffff))
+      (1 lsl 26) lor (1 lsl 24) lor up lor b lor l lor (rn lsl 16)
+      lor (rd lsl 12) lor abs off
+  | Branch (_, l) -> (0xa lsl 24) lor (((at.(l) - here - 8) asr 2) land 0xffffff)
   | Jump r -> (* (as mini-asm: pc = r + 0) *)
-      word AL ((1 lsl 25) lor (dop_bits Add lsl 21) lor (r lsl 16)
-               lor (15 lsl 12))
+      (1 lsl 25) lor (dop_bits Add lsl 21) lor (r lsl 16) lor (15 lsl 12)
   | Label _ -> assert false
 
 let reg r = "R" ^ string_of_int r
@@ -191,7 +195,8 @@ let assemble (code : ins list) : string =
   ignore (List.fold_left (fun here i ->
       match i with
       | Label _ -> here
-      | _ -> Bytes.set_int32_le b here (encode_ins at here i); here + 4) 0 code);
+      | _ -> put_word b here (ins_cond i) (encode_ins at here i); here + 4)
+    0 code);
   Bytes.to_string b
 
 let text (name : string) (code : ins list) : string =
@@ -338,6 +343,27 @@ let alu (g : gen) (op : M.alu) =
       emit g (Dp ((if op = M.Slt then LT else LO), Mov, 2, 0, Imm 1))
   | M.Div | M.Rem -> assert false
 
+(* R2 = R0 op imm, in one instruction when arm has the immediate (or
+ * its negation, for add and sub), else by R1 *)
+let alu_imm (g : gen) (op : M.alu) (imm : int) =
+  let fits v = rotated v >= 0 in
+  match op with
+  | (M.Add | M.Sub) when fits imm || fits (-imm) ->
+      let k = if op = M.Add then imm else -imm in
+      if k >= 0 && fits k then dp g Add 2 0 (Imm k) else dp g Sub 2 0 (Imm (-k))
+  | (M.And | M.Or | M.Xor) when imm >= 0 && fits imm ->
+      dp g (match op with M.And -> And | M.Or -> Orr | _ -> Eor) 2 0 (Imm imm)
+  (* (a shift by 0 is a move: arm's lsr and asr by 0 mean by 32) *)
+  | M.Shl | M.Shr | M.Sar ->
+      let n = imm land 31 in
+      let s = match op with M.Shl -> Lsl | M.Shr -> Lsr | _ -> Asr in
+      dp g Mov 2 0 (if n = 0 then Reg 0 else Shift_imm (0, s, n))
+  | (M.Slt | M.Sltu) when imm >= 0 && fits imm ->
+      dp g Cmp 0 0 (Imm imm);
+      dp g Mov 2 0 (Imm 0);
+      emit g (Dp ((if op = M.Slt then LT else LO), Mov, 2, 0, Imm 1))
+  | _ -> const g 1 imm; alu g op
+
 (* what the code does (the others leave before them) *)
 let translated (i : M.instr) =
   match i with
@@ -402,7 +428,7 @@ let block_code p copy (instrs : M.instr list) : ins list =
   List.iteri (fun k i ->
     match i with
     | M.Alu (op, d, a, b) -> get g a 0; get g b 1; alu g op; put g d 2
-    | M.Alui (op, d, a, imm) -> get g a 0; const g 1 imm; alu g op; put g d 2
+    | M.Alui (op, d, a, imm) -> get g a 0; alu_imm g op imm; put g d 2
     | M.Lui (d, imm) ->
         const g 0 imm; dp g Mov 0 0 (Shift_imm (0, Lsl, 16)); put g d 0
     | M.Load (s, d, a, off) ->
@@ -451,17 +477,22 @@ let block_code p copy (instrs : M.instr list) : ins list =
   const g 0 p;
   emit g (Store (M.W, 0, 9, stale_at));
   emit g (Branch (AL, out 0));
+  (* the outs: R3 the instructions run, then one tail *)
+  let tail = label g in
   Array.iteri (fun k l ->
     if l >= 0 then begin
       emit g (Label l);
-      emit g (Load (M.W, 0, 9, pc_at));
-      add_const g 0 (4 * k);
-      mask g 0;
-      emit g (Store (M.W, 0, 9, pc_at));
-      add_const g 4 (-k);
-      emit g (Load (M.W, 1, 9, exit_at));
-      emit g (Jump 1)
+      dp g Mov 3 0 (Imm k);
+      emit g (Branch (AL, tail))
     end) outs;
+  emit g (Label tail);
+  emit g (Load (M.W, 0, 9, pc_at));
+  dp g Add 0 0 (Shift_imm (3, Lsl, 2));
+  mask g 0;
+  emit g (Store (M.W, 0, 9, pc_at));
+  dp g Sub 4 4 (Reg 3);
+  emit g (Load (M.W, 1, 9, exit_at));
+  emit g (Jump 1);
   List.rev g.code
 
 (* Entered as a closure of mini-ml's (R0 the closure, R1 its argument,
@@ -526,6 +557,12 @@ let chain_code () : ins list =
 (* The blocks *)
 (*****************************************************************************)
 
+(* a block's code (-1: none, its first instruction the interpreter's),
+ * and how many instructions it has *)
+type block = { code : int; len : int }
+
+let none = { code = -1; len = 0 }
+
 type jit = {
   caps : < Cap.open_in >;
   checked : bool;               (* -jit-check *)
@@ -534,49 +571,89 @@ type jit = {
    * slot's place (-1 none), how often *)
   tags : int array;
   counts : int array;
-  (* the blocks' code by physical address (-1: none, its first
-   * instruction the interpreter's); the area's table is their cache, a
-   * block a slot *)
-  codes : (int, int) Hashtbl.t;
+  (* the blocks by physical address; the area's table is their cache, a
+   * block a slot, which the code reads, and these arrays the same for
+   * ML: the slot's block's place (-1 none), its code and length (no
+   * Int32 to read, and the length says whether the budget covers it) *)
+  codes : (int, block) Hashtbl.t;
+  slot_tag : int array;
+  slot_code : int array;
+  slot_len : int array;
   mutable enter : memory * memory -> unit;
   mutable next_copy : int;      (* where the next block's words go *)
+  (* the code's region (Code_memory.region): its address, its writer,
+   * where the next block's code goes *)
+  base : int;
+  put : int -> string -> unit;
+  mutable next_code : int;
 }
+
+(* the region's size: when full, every block is forgotten (as QEMU's
+ * tb_flush) and translated again when hot again *)
+let code_size = 16 lsl 20
 
 let hot = 32
 let translated_n = ref 0
 let entered_n = ref 0
 let stale_n = ref 0
-let ran_n = ref 0
+(* (a float: past 2^30 on arm32) *)
+let ran_n = ref 0.
 let stats () = (!translated_n, !entered_n, !stale_n)
 
-(* the code loaded: its address *)
+(* the code put in the region: its address, or -1 when full *)
 let load (j : jit) (name : string) (code : ins list) : int =
   let bytes = assemble code in
   if j.checked then check j.caps name code bytes;
-  Code_memory.load bytes
+  let n = String.length bytes in
+  if j.next_code + n > code_size then -1
+  else begin
+    let at = j.next_code in
+    j.put at bytes;
+    j.next_code <- at + ((n + 15) land lnot 15);
+    j.base + at
+  end
 
-(* the slot's entry in the area's table *)
-let set_entry (j : jit) p code =
+(* the slot's entry in the area's table, and ML's *)
+let set_entry (j : jit) p (b : block) =
   let s = slot p in
   set32 j.area (table + (8 * s)) (w p);
-  set32 j.area (table + (8 * s) + 4) (w code)
+  set32 j.area (table + (8 * s) + 4) (w b.code);
+  j.slot_tag.(s) <- p; j.slot_code.(s) <- b.code; j.slot_len.(s) <- b.len
 
 (* a block whose words changed: translated again when hot again *)
 let forget (j : jit) p =
   Hashtbl.remove j.codes p;
-  if u (get32 j.area (table + (8 * slot p))) = p then set_entry j (-1) 0
+  if j.slot_tag.(slot p) = p then set_entry j (-1) none
 
-let translate (j : jit) (mem : memory) p top : int =
+(* every block forgotten, the region and the copies empty but for the
+ * code of [attach] *)
+let flushes_n = ref 0
+let flush (j : jit) start =
+  incr flushes_n;
+  Hashtbl.reset j.codes;
+  for s = 0 to slots - 1 do set32 j.area (table + (8 * s)) (-1l) done;
+  Array.fill j.slot_tag 0 slots (-1);
+  j.next_code <- start;
+  j.next_copy <- copies
+
+let start_code = ref 0
+
+let rec translate (j : jit) (mem : memory) p top : block =
   match block_of mem p top with
-  | [] -> -1
-  | instrs when j.next_copy + (4 * List.length instrs) > area_size -> -1
+  | [] -> none
+  | instrs when j.next_copy + (4 * List.length instrs) > area_size
+               || j.next_code + (300 * List.length instrs) + 1024 > code_size ->
+      (* (a block's code is 100 words an instruction at most) *)
+      flush j !start_code;
+      translate j mem p top
   | instrs ->
       let copy = j.next_copy in
       List.iteri (fun k _ ->
         set32 j.area (copy + (4 * k)) (get32 mem (p + (4 * k)))) instrs;
       j.next_copy <- copy + (4 * List.length instrs);
       incr translated_n;
-      load j (Printf.sprintf "b%x" p) (block_code p copy instrs)
+      let code = load j (Printf.sprintf "b%x" p) (block_code p copy instrs) in
+      { code; len = List.length instrs }
 
 (* as TinyMachineCPU.inside: where address a is in memory, or -1 *)
 let inside lo hi off top a =
@@ -602,7 +679,7 @@ let enter (j : jit) (m : TinyMachineCPU.machine) lo hi off top k code =
   if stale <> -1l then begin incr stale_n; forget j (u stale) end;
   for i = 1 to 15 do m.r.(i) <- get32 a (r_at i) done;
   m.pc <- u (get32 a pc_at);
-  ran_n := !ran_n + ran;
+  ran_n := !ran_n +. float ran;
   ran
 
 let run (j : jit) (mc : TinyMachineDevices.machine) lo hi off top k =
@@ -611,23 +688,22 @@ let run (j : jit) (mc : TinyMachineDevices.machine) lo hi off top k =
   let p = inside lo hi off top m.pc in
   if p < 0 then 0 else
   let s = slot p in
-  if j.tags.(s) <> p then begin j.tags.(s) <- p; j.counts.(s) <- 1; 0 end
+  (* (a block longer than the budget is the interpreter's: its code
+   * would leave at once) *)
+  if j.slot_tag.(s) = p then
+    (if k >= j.slot_len.(s) then enter j m lo hi off top k j.slot_code.(s) else 0)
+  else if j.tags.(s) <> p then begin j.tags.(s) <- p; j.counts.(s) <- 1; 0 end
   else if j.counts.(s) < hot then begin j.counts.(s) <- j.counts.(s) + 1; 0 end
   else begin
-    let code =
-      if u (get32 j.area (table + (8 * s))) = p then
-        u (get32 j.area (table + (8 * s) + 4))
-      else begin
-        let code = match Hashtbl.find_opt j.codes p with
-          | Some c -> c
-          | None ->
-              let c = translate j m.mem p top in
-              Hashtbl.replace j.codes p c; c in
-        if code > 0 then set_entry j p code;
-        code
-      end in
-    if code > 0 then enter j m lo hi off top k code
-    else begin
+    let b = match Hashtbl.find_opt j.codes p with
+      | Some b -> b
+      | None ->
+          let b = translate j m.mem p top in
+          Hashtbl.replace j.codes p b; b in
+    if b.code > 0 then begin
+      set_entry j p b;
+      if k >= b.len then enter j m lo hi off top k b.code else 0
+    end else begin
       (* (not a block: counted again from 0, so that it is looked up
        * once every [hot] times) *)
       j.counts.(s) <- 0; 0
@@ -641,18 +717,23 @@ let attach (caps : < Cap.open_in >) ~(checked : bool) =
   else begin
     let area = TinyMachineCPU.memory area_size in
     for s = 0 to slots - 1 do set32 area (table + (8 * s)) (-1l) done;
+    let base, put = Code_memory.region code_size in
     let j = { caps; checked; area; tags = Array.make slots (-1);
               counts = Array.make slots 0; codes = Hashtbl.create 4096;
-              enter = (fun _ -> ()); next_copy = copies } in
+              slot_tag = Array.make slots (-1); slot_code = Array.make slots 0;
+              slot_len = Array.make slots 0;
+              enter = (fun _ -> ()); next_copy = copies; base; put;
+              next_code = 0 } in
     set32 area exit_at (w (load j "jit_exit" (exit_code ())));
     set32 area chain_at (w (load j "jit_chain" (chain_code ())));
     j.enter <- Obj.obj (Code_memory.closure (load j "jit_enter" (enter_code ())));
+    start_code := j.next_code;
     TinyMachineDevices.jit := Some (run j);
     at_exit (fun () ->
       let t, e, st = stats () in
       prerr_endline (Printf.sprintf
-        "tiny-machine: -jit: %d blocks, %d entered, %d stale; %d instructions %s"
-        t e st !ran_n "run by them"))
+        "tiny-machine: -jit: %d blocks, %d entered, %d stale, %d flushes; %s %.0f"
+        t e st !flushes_n "instructions run by them" !ran_n))
   end
 
 let () = TinyMachineDevices.jit_attach := Some attach

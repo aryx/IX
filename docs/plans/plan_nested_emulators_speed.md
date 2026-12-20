@@ -388,9 +388,29 @@ instructions), by the arm32 tiny-machine built by mini-ml:
   `-jit-check`, which compares each block's words with mini-asm's (it
   found a rotation that lost a bit on 31-bit ints).
 
+2026-12-21, the next round (the same sessions, and toolchain.keys,
+where cc, as, lk and ml run in t-IX: 1.3 billion instructions):
+
+| tiny-machine        | grep, s | toolchain, s | the console |
+|---------------------|--------:|-------------:|-------------|
+| the interpreter     |   3.24  |   125.7      | the same    |
+| `-jit` (above)      |   1.82  |    35.7      | the same    |
+| `-jit` now          |   1.33  |    25.5      | the same    |
+
+- One region of 16 MB for the code (Code_memory.region: on Plan 9 one
+  segment, not one a block; on Linux one memfd, pwrite64 and arm's
+  cacheflush), flushed whole when full (toolchain: 10 times).
+- The translation a third cheaper: no Int32 for each word (written as
+  two halves), one tail for a block's exits, immediates that arm
+  encodes used as they are.
+- A block is entered only when the budget covers it. The interpreter
+  asks at each step near a stretch's end, with a budget ever smaller,
+  and the block's code left at once: of toolchain's 23.1 million
+  entries, 19.2 million were these; 5.6 million entries now.
+
 What is left for step 2:
-- Mini-9pi: Code_memory.load makes a segment for each block there;
-  one region written block by block (and flushed) is needed first.
+- Mini-9pi: `-jit` on its front end, tried under mini-5i, then on
+  QEMU's raspi and the Pis.
 - Faster code: the machine's registers in arm's registers within a
   block, no check of the words when a block is reached by the chain
   from its own code, the copy of the 15 registers in and out of the

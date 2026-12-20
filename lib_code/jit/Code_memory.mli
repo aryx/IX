@@ -44,6 +44,14 @@ val available : bool
 (* the code's bytes made executable: their address *)
 val load : string -> int
 
+(* [region n]: n bytes of memory that runs, made once, and a writer
+ * of code into them (an offset, the bytes) for a JIT that adds its
+ * code a block at a time (tiny-machine's): on Plan 9 a segment for
+ * each [load] is too many. On Plan 9 the bytes go through the pipe,
+ * then segflush; on arm Linux through the file (pwrite64), then the
+ * kernel's cacheflush, the instruction cache told. Not on arm64 yet *)
+val region : int -> int * (int -> string -> unit)
+
 (* words the code reads and ML writes (the methods' cells): their
  * first values, their address, and a word's writer (its index, its
  * value). Mapped readable only, as the code: a word is written through

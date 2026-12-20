@@ -6,6 +6,7 @@
 
 let available = false
 let load (_ : string) : int = failwith "the JIT runs where mini-ml built mini-dotnet"
+let region (_ : int) : int * (int -> string -> unit) = failwith "the JIT runs where mini-ml built mini-dotnet"
 let cells (_ : int array) : int * (int -> int -> unit) = failwith "the JIT runs where mini-ml built mini-dotnet"
 let handler () : int = failwith "the JIT runs where mini-ml built mini-dotnet"
 let closure (_ : int) : Obj.t = failwith "the JIT runs where mini-ml built mini-dotnet"

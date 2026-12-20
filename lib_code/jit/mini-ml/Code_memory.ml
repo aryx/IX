@@ -20,6 +20,10 @@ let write = nr 64 4
 let mmap = nr 222 192
 let close = nr 57 6
 let pwrite64 = nr 68 181
+let ftruncate = nr 46 93
+(* arm's own call (__ARM_NR_cacheflush): the instruction cache made to
+ * see a range of memory *)
+let cacheflush = 0xf0002
 
 (* where arm's mappings go: below 1 GB, so that an address is an int of
  * mini-ml's (31 bits on arm), the next one after each; arm64's are the
@@ -97,6 +101,27 @@ let load (code : string) : int =
   let addr = check "mmap" (call mmap [ Obj.repr (at n); Obj.repr n; Obj.repr 5; Obj.repr 1; Obj.repr fd; Obj.repr 0 ]) in
   ignore (call close [ Obj.repr fd ]);
   addr
+
+(* one memfd of n bytes, mapped readable and executable once; the code
+ * written through the file at an offset (pwrite64, as [cells]), then
+ * the range flushed. On Plan 9 one segment, [poke] and segflush. *)
+let region (n : int) : int * (int -> string -> unit) =
+  if plan9 then begin
+    let addr = segment n in
+    (addr, fun off code ->
+        poke (addr + off) code;
+        ignore (check "segflush" (call 31 [ Obj.repr (addr + off); Obj.repr (String.length code) ])))
+  end else begin
+    if arm64 then failwith "the JIT's region: not on arm64 yet";
+    let fd = check "memfd_create" (call memfd_create [ Obj.repr "ix-jit-region"; Obj.repr 0 ]) in
+    ignore (check "ftruncate" (call ftruncate [ Obj.repr fd; Obj.repr n ]));
+    let addr = check "mmap" (call mmap [ Obj.repr (at n); Obj.repr n; Obj.repr 5; Obj.repr 1; Obj.repr fd; Obj.repr 0 ]) in
+    (addr, fun off code ->
+        let k = String.length code in
+        if check "pwrite64" (call pwrite64 [ Obj.repr fd; Obj.repr code; Obj.repr k; Obj.repr 0; Obj.repr off; Obj.repr 0 ]) <> k
+        then failwith "the JIT's region: a short write";
+        ignore (check "cacheflush" (call cacheflush [ Obj.repr (addr + off); Obj.repr (addr + off + k); Obj.repr 0 ])))
+  end
 
 (* the words as bytes, little-endian *)
 let words (a : int array) : string =

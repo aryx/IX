@@ -48,7 +48,9 @@
  *   budget, R0-R3 an instruction's work; R10 (mini-ml's value stack),
  *   R12 and R13 untouched.
  * - The code is a few forms of arm's instructions, encoded here, and
- *   made executable by lib_code/jit's Code_memory. Each is also Plan 9's
+ *   written into one region of 16 MB that runs (Code_memory.region: a
+ *   segment on Plan 9); when it is full every block is forgotten, as
+ *   QEMU's tb_flush does, and translated again. Each is also Plan 9's
  *   text, which -jit-check has mini-asm's parser and mini-ld's encoder
  *   (Parser_asm, Link, Arm) encode, as mini-dotnet's JIT does (Jit_run),
  *   and compares. The text through them costs 1.7 ms a block, the

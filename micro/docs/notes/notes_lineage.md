@@ -11,6 +11,15 @@ one place: what each ancestor was, what u-IX took from it and where,
 what it changed, and what it left out and why. `../layers.md` is the
 other side of the account: what u-IX removed from t-IX.
 
+The author (2026-12-20), after a comparison of u-IX with Oberon, STEPS
+and other small systems: "I wonder if the analysis above about related
+work should be also in a separate longer document, or maybe
+notes_lineage.md can be extended". It was extended: sections 2 and 3
+now also say where u-IX stands against each ancestor as a whole, and
+section 5 compares u-IX with its neighbours, small systems it took
+nothing from but that made some of the same choices. The sizes are
+those of 2026-12-20, when u-IX had 7,813 lines (`make loc`).
+
 ## 1. The ancestors at a glance
 
 | ancestor | what it was | what u-IX takes |
@@ -36,7 +45,8 @@ architecture is known to fit in them.
 |---|---|---|
 | one address space, no processes, the language the only protection | the same, with capabilities added (below) | `kernel/Cap.ml` |
 | modules linked by name when loaded (Modules) | the same, but from the source: the loader is micro-ml kept running | `kernel/Load.ml` |
-| the central loop, which runs each event and each task in turn, with no threads | the system's loop, an application ticked each tenth of a second | `ui/System.ml` |
+| the central loop, which runs each event and each task in turn, with no threads | the system's loop, an application ticked each tenth of a second; threads beside it (below) | `ui/System.ml` |
+| no preemption: a command runs until it returns | the same: a thread runs until it yields, so a loop that never yields holds u-IX | `kernel/Thread.ml` |
 | the screen cut into tracks of viewers, the user's track and the system's | the same, the user's on the left two thirds | `ui/Viewers.ml` |
 | the System.Tool text and the Log | the Tool and the Log viewers | `ui/Tool.txt`, `ui/System.ml` |
 | the three buttons: point, execute, select | the same, as plan9port maps them on a trackpad | `ui/System.ml` |
@@ -73,10 +83,28 @@ architecture is known to fit in them.
 - **The documents' format.** Oberon's texts are stored in a binary
   format of their own. u-IX's pages are Markdown, which `cat` shows and
   any editor edits (`ui/Doc.ml`).
+- **The language.** Oberon is an imperative language of Pascal's
+  family. u-ML infers types and has closures, variants, pattern
+  matching and exceptions, so its compiler is the bigger part of the
+  system: 2,843 lines, more than a third of u-IX, which is why it went
+  46% over its budget (`../plans/plan_micro_ix.md`).
+- **Threads, not tasks.** An Oberon task is a procedure the central
+  loop calls, which must return, so a protocol that waits is written as
+  a state machine. A u-IX thread has a stack of its own and keeps its
+  place in a function while it waits, as Plan 9's libthread's threads
+  do (`kernel/Thread.ml`). Neither system preempts: both trust their
+  code to give the machine back.
 - **The machine.** Project Oberon 2013 runs on RISC5, a real processor
   on an FPGA, and its compiler makes RISC5's instructions. u-IX runs on
-  a stack machine made for u-ML, emulated (`notes_machine.md` compares
-  it with Wirth's Lilith, Ceres and RISC5).
+  a stack machine made for u-ML, which exists only as an emulator, on
+  Unix, on t-IX and in a web page (`machine/`; `notes_machine.md`
+  compares it with Wirth's Lilith, Ceres and RISC5).
+- **What u-IX has that Project Oberon 2013 has not.** A network: IP,
+  UDP, TCP, DNS, HTTP, and HTML read in a viewer, in about 900 lines
+  (`net/`, `apps/Web.ml`). The disk's files kept by snapshots
+  (`apps/Vcs.ml`), OCaml shown in colours (`ui/Syntax.ml`), and a shell
+  of Unix's form translated to the toplevel's phrases (`apps/Shell.ml`).
+  Each is small, and they are paid for by what u-IX leaves out (below).
 
 ### What u-IX leaves out
 
@@ -118,9 +146,29 @@ u-ML, readable by whoever reads t-IX, was the plan's first decision.
 | **OMeta** (Warth and Piumarta) | parsing expression grammars, extended to match any data, for every grammar of the system | planned, then not done: without operators of its own, u-ML's combinators read worse than recursive descent (`notes_language_choice.md`, section 9); `compiler/Parser.ml`'s helpers are the PEG's primitives without its combinators |
 | **Worlds** (Warth, Ohshima, Kaehler and Kay) | first-class scopes of side effects: run code in a world, then commit its changes or drop them | not yet; a candidate (`notes_design_choices.md`, section 7) |
 | **KScript** (Ohshima) | reactive values for the user interface, recomputed when what they depend on changes | not yet: it is the live documents of `notes_design_choices.md`, section 4 |
-| **TCP/IP from the RFCs' diagrams** (Piumarta) | the packets' layouts, as the RFCs draw them in ASCII, parsed into the stack's code | room left for it, with the network (`../plans/plan_micro_ix.md`, decision 5) |
+| **TCP/IP from the RFCs' diagrams** (Piumarta) | the packets' layouts, as the RFCs draw them in ASCII, parsed into the stack's code | not taken: the network was written by hand; the RFCs' diagrams are in its comments, for the reader, not parsed (`net/Tcp.ml`) |
 | **Maru, COLA** (Piumarta) | a small self-describing Lisp whose compiler is extended from inside | left out: it means a language extended by its programs, against u-ML's fixed subset of OCaml |
 | **problem-oriented languages** | a small language per problem | left out for u-IX's programs; the one other language is the Datalog of `kernel/analyze.dl`, run on the host by mini-analyze, not part of u-IX |
+
+### Where u-IX stands against STEPS as a whole
+
+- **One language against many.** STEPS' lever was its small languages;
+  u-IX gave it up first, so that whoever reads t-IX reads u-IX. What
+  u-IX takes from STEPS is therefore ideas written in u-ML, not the
+  languages that expressed them.
+- **Self-hosted against hosted.** STEPS' programs ran on Squeak's
+  virtual machine and an operating system under it, and its counts left
+  those out. u-IX counts everything above its machine: it boots, loads
+  its modules from its own disk, and its compiler compiles itself
+  there (`../../README.md`, "Status").
+- **Static against late-bound.** STEPS comes from Smalltalk: objects,
+  messages, programs that extend their language as they run. u-IX's
+  types are fixed when a module is loaded, and its protection is in
+  them, which a late-bound system cannot do.
+- **Plain against rich.** STEPS' graphics had anti-aliasing,
+  compositing and real typography, its demonstrations rivalled
+  commercial programs. u-IX has one bitmap font and no coverage. Its
+  budget went to the compiler, which STEPS got from its host.
 
 ## 4. The other debts
 
@@ -135,15 +183,40 @@ u-ML, readable by whoever reads t-IX, was the plan's first decision.
 - **Plan 9.** The middle button runs, as in acme; a file's name may hold
   `/`, as in Plan 9's archives, so directories cost no code; the
   version control keeps a snapshot's unchanged files once, as the dump
-  keeps a day's blocks once (`apps/Vcs.ml`).
+  keeps a day's blocks once (`apps/Vcs.ml`); threads that each have a
+  stack and give the machine up themselves are libthread's
+  (`kernel/Thread.ml`).
 - **Markdown**, for the format of pages.
 
-## 5. What is u-IX's own
+## 5. Neighbours: what u-IX did not take from
+
+Other small systems made some of u-IX's choices without u-IX taking
+anything from them. They show which of its choices are common and
+which are rare.
+
+| system | close to u-IX in | apart from it in |
+|---|---|---|
+| **TempleOS** (Terry Davis, 2005 to 2017) | the nearest in spirit: one address space, the shell is the compiler's toplevel (HolyC, compiled when typed), and its documents (DolDoc) hold pictures and live objects in any text, source included | no protection at all, not even a typed language's; a C of its own; about ten times u-IX's size |
+| **Smalltalk-80, Squeak; Lisp machines (Genera), Mezzano** | the toplevel as the shell, the compiler always running, every object reachable from a command | an image: the system's memory saved and restored whole, where u-IX keeps its source in files and compiles it at each boot; dynamic types |
+| **Inferno** (Bell Labs, 1996) | Plan 9's lineage; one typed language with a collector (Limbo) on a virtual machine made for it (Dis); modules loaded by name | processes, a name space per process, Styx between them; much larger |
+| **Singularity** (Microsoft Research, 2003 to 2010) | protection by the language, not by the memory's hardware | each process isolated in its own heap, talking through channels with contracts, all checked when it is installed; u-IX shares one heap, and its kernel's Mem goes around the types |
+| **MirageOS** (OCaml unikernels) | an OCaml system in one address space, safe by its types | a library of services linked into one server's program, built on a host by OCaml's compiler; no screen, not self-hosted |
+| **xv6** (MIT) | a whole system for teaching, in about 10,000 lines | keeps exactly the layers u-IX removes: processes, system calls, protection by the hardware, C; t-IX is its kin, not u-IX |
+| **Forth systems (Collapse OS, Dusk OS); SectorLISP** | self-hosted and very small; the language is the shell | no types; no screen of viewers |
+
+Two of u-IX's choices are common among them: one address space, and
+the language's toplevel as the shell. Two are rare: protection by a
+statically typed language in one address space without processes
+(Singularity has processes; the others have no protection), and a
+system that compiles itself from its source at each boot instead of
+keeping an image or object files.
+
+## 6. What is u-IX's own
 
 Not much is new in u-IX's parts taken one by one; the combination is
 what no ancestor had:
 - a statically typed ML that compiles itself, on a machine made for it,
-  with its whole system, in 7,000 lines;
+  with its whole system, in about 7,800 lines;
 - capabilities that are abstract types, checked by that ML's compiler,
   as the only protection of one address space, and handed to commands
   by the toplevel;

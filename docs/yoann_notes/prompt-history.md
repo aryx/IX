@@ -87092,3 +87092,11 @@ Claude proposed ui/ go smallest-first: Console, Edit, Syntax, Texts, Doc, Viewer
 Its reasoning was that ui/ modules have no t-IX twin, so their headers must explain themselves, unlike the apps.
 Claude suggested net/ as a single chain (Ip, Udp, Tcp, Dns, Http, Html), with compiler/ and machine/ last.
 Compile.ml at 1,351 lines exceeds the 700-line split target, so splitting it would be its own code-moving commit.
+
+------------------------------------------------------------------------
+
+## 2026-12-19 20:48
+
+**Yoann:**
+
+> what's next? Any major thing remaining to do?

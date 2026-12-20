@@ -1369,9 +1369,10 @@ check-card: card $(if $(HAVE_PRINCIPIA),$(IMAGE_CARD))
 # disks, and a line is typed at t-IX's prompt, "$ "
 # (tests/session-card-tiny.cmds). The console from tiny-machine's line
 # on must be as recorded (tests/session-card-tiny). Under QEMU only: it
-# takes a minute and a half there, on the Pi 1 as on the Pi 2, where
-# mini-qemu, at 20 million instructions a second, would take some 12
-# minutes.
+# takes a minute and a half there, on the Pi 1 as on the Pi 2. Under
+# mini-qemu, on the Pi 1 on a Linux machine of the author's (Ampere
+# Altra, 2026-12-20), 40 minutes were not enough to get past
+# tiny-kernel's first line: at least 25 times as long.
 #   make check-card-tiny
 check-card-tiny: card
 	@mkdir -p $(B)

@@ -9,7 +9,11 @@ TOP=..
 <$TOP/mkfiles/mkconfig
 D=$B/tiny
 # (cc: tiny-cc's objects, below)
-MADE=`{mkdir -p $D $D/cc}
+MADE=`{mkdir -p $D $D/cc $D/graphics}
+# (the units of lib_graphics, m-IX's client of the draw device, that
+# tiny-machine's window on Plan 9 uses: below)
+GRAPHICS=Point Rectangle Display Draw Mouse Keyboard
+GRAPHICS_INCLUDES=-I ../lib_graphics -I $D/graphics
 LIBDIRS=lib_crypto
 <$TOP/mkfiles/mklibs
 # (tiny/, where TinyLibSystem.mli is, comes before its Unix
@@ -65,7 +69,8 @@ $D/cc/Machine.$O: $D/cc/Opti.$O
 $D/TinyAssembler.$O: $D/TinyLibMachine.$O
 $D/cc/TinyC.$O: $D/cc/Machine.$O
 $D/TinyMachine.$O: TinyMachine/TinyMachineDevices.ml TinyKernel/KNetwork.ml TinyMachine/host/TinyMachinePeer.ml $D/Parallel.$O $D/TinyMachineUnix.$O
-$D/TinyMachinePlan9.$O: TinyMachine/TinyMachineDevices.ml $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/TinyMachineUnix.$O
+$D/TinyMachinePlan9.$O: TinyMachine/TinyMachineDevices.ml $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/TinyMachineUnix.$O $D/TinyMachinePlan9Window.$O
+$D/TinyMachinePlan9Window.$O: TinyMachine/TinyMachineDevices.ml $D/TinyMachineCPU.$O ${GRAPHICS:%=$D/graphics/%.$O}
 
 # (The blank line above is needed: a # line right under a rule's head
 # is its recipe, and then TinyMachinePeer's object is never compiled.)
@@ -90,6 +95,17 @@ $D/TinyMachine.$O: TinyMachine/unix/TinyMachine.ml
 	$ML $INCLUDES $MACHINE_INCLUDES -o $target TinyMachine/unix/TinyMachine.ml
 $D/TinyMachinePlan9.$O: TinyMachine/plan9/TinyMachinePlan9.ml
 	$ML $INCLUDES $MACHINE_INCLUDES -o $target TinyMachine/plan9/TinyMachinePlan9.ml
+$D/TinyMachinePlan9Window.$O: TinyMachine/plan9/TinyMachinePlan9Window.ml
+	$ML $INCLUDES $MACHINE_INCLUDES $GRAPHICS_INCLUDES -o $target TinyMachine/plan9/TinyMachinePlan9Window.ml
+
+# (tiny-machine's window on Plan 9 draws by lib_graphics, GRAPHICS
+# above, compiled here into $D/graphics, as Smalltalk's window does for
+# its program, each after those it names)
+$D/graphics/%.$O: ../lib_graphics/%.ml
+	$ML $INCLUDES $GRAPHICS_INCLUDES -o $target ../lib_graphics/$stem.ml
+$D/graphics/Rectangle.$O $D/graphics/Mouse.$O: $D/graphics/Point.$O
+$D/graphics/Display.$O: $D/graphics/Rectangle.$O
+$D/graphics/Draw.$O: $D/graphics/Display.$O
 
 # (TinyBrowser's units that tiny-machine uses: its end of the wire reads
 # the addresses and the HTTP that www sends with www's own code)
@@ -156,8 +172,9 @@ $D/tiny-vcs: $LIBA $D/TinyLibSystem.$O $D/TinyVCS.$O $LIBS
 $D/tiny-cpu: $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/TinyCPU.$O $LIBS
 	$ML -ld $LINK -- -o $target $STDOBJS $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/TinyCPU.$O $STDEND
 # (on Plan 9, mini-mk O=5 OS=plan9, tiny-machine is TinyMachinePlan9:
-# its console without select, and no window or network yet)
-FRONT=`{if(~ $OS plan9) echo TinyMachineUnix TinyMachinePlan9; if not echo KNetwork Strings Url Http TinyMachinePeer Parallel TinyMachineUnix TinyMachine}
+# its console without select, its window by lib_graphics, and no network
+# yet)
+FRONT=`{if(~ $OS plan9) echo TinyMachineUnix graphics/^($GRAPHICS) TinyMachinePlan9Window TinyMachinePlan9; if not echo KNetwork Strings Url Http TinyMachinePeer Parallel TinyMachineUnix TinyMachine}
 FRONTO=${FRONT:%=$D/%.$O}
 $D/tiny-machine: $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/TinyMachineDevices.$O $FRONTO $LIBS
 	$ML -ld $LINK -- -o $target $STDOBJS $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/TinyMachineDevices.$O $FRONTO $STDEND

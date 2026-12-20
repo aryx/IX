@@ -44,7 +44,6 @@ tiny/TinyCPU: TinyCPU.ml: the toplevel may let Division_by_zero escape
 tiny/TinyDatabase: TinyDatabase.ml: the toplevel may let Common.Error escape
 tiny/TinyDatabase: TinyDatabase.ml: the toplevel may let Not_found escape, raised in loop, comparison, TinyDatabase.show_access, TinyDatabase.rows, TinyDatabase:fun at line 636
 tiny/TinyML/TinyML: TinyML.ml: the toplevel may let Not_found escape, raised in Compile.prim, Compile.inline, Machine.instruction, TinyML:fun at line 191, Types:fun at line 396
-tiny/TinyMachine/plan9/TinyMachinePlan9: TinyMachinePlan9.ml: the toplevel may let Division_by_zero escape
 tiny/TinyMachine/sdl/TinyMachineWindow: TinyMachineWindow.ml: the toplevel may let Failure escape, raised in TinyMachineWindow:fun at line 9
 tiny/TinyMachine/unix/TinyMachine: TinyMachine.ml: the toplevel may let Division_by_zero escape
 tiny/TinyMachine/unix/TinyMachine: TinyMachine.ml: the toplevel may let Not_found escape, raised in TinyMachine.run

@@ -141,6 +141,9 @@ demonstration and the tests use.
    and at its prompt, `tiny-machine boot.img`.
 4. **The window**: `tiny-machine -window` in rio, then tiny-windows
    inside it.
+   Begun (2026-12-20), see "Step 4: the window" below: square runs on
+   the screen under QEMU; a rio window, the mouse and tiny-windows
+   are not tried yet.
 5. **The whole stack**, with the other plan's micro-machine.texe on
    t-IX's disk: u-IX's console, then its screen, in a tiny-windows
    window, in a rio window.
@@ -467,6 +470,50 @@ and the pipe, so Devpipe's length works on the real kernel.
 `make -C kernels/9pi check-card-tiny` runs that session under QEMU and
 compares the console with `kernels/9pi/tests/session-card-tiny`; make
 test-long runs it.
+
+## Step 4: the window (2026-12-20)
+
+`tiny-machine -window` shows the machine's screen in m-IX
+(`TinyMachinePlan9Window`, by lib_graphics). Every 0.1 s it compares
+the machine's 1024x768 screen with what it last showed, in bands of 8
+rows. Each band that changed goes through the 256 colours into an
+r8g8b8 image, a `load_sub` for each band, and the image is then drawn
+in the window. The loop waits on the mouse, the keys and a 20 ms tick
+from `Source.timer`, because mini-ml's threads read the mouse and the
+keys only while the program waits. Between two waits the machine runs
+what its rate (`-rate`, millions a second) owes since the last one,
+with at most 0.25 s owed and at most 20 ms run. The window's keys are
+the console's: the arrows are bytes 128 to 131, as on the other hosts.
+Console output still goes to the console, and makes the next frame
+redraw all the bands.
+
+lib_graphics stands on m-IX's lib_core, while dune's tiny programs
+stand on tiny_lib_core, and both define the same modules (`Exit`...).
+So plan9/ has no dune file, and only mini-mk builds it (`mini-mk O=5
+OS=plan9`). tiny/mkfile compiles the six lib_graphics units it needs
+into `$D/graphics`, as Smalltalk's window does for its program. The
+Plan 9 tiny-machine went from 689,792 bytes to 821,040 (+19.0%).
+
+Under QEMU (Pi 2), on the card, `tiny-machine -window -d disk.img -d
+src.img boot.img` boots. `echo hi` typed through the serial line is
+answered on the console, and `square` draws its game at the screen's
+top left, with its clock running. Notes:
+
+- `square &` does not give the prompt back: t-IX's shell keeps the
+  program in the foreground, which a first try took for a hang.
+- mini-rio's attach has no "new" spec, so the screen is the current
+  window's (here the whole screen: no rio was running). A rio window,
+  where the console's text is written over the picture, is not tried
+  yet.
+- The mouse is not tried yet, nor the frame's cost: comparing 786 KB
+  in mini-ml code may be a large part of each 0.1 s under QEMU. If so,
+  frames should be spaced by what the comparison costs. A store's
+  range check in the CPU would avoid the comparison, but it would cost
+  every host on tiny-cpu's hot path.
+- There is no recorded check yet. It would be a QEMU session with a
+  screendump of square, like the screen sessions of
+  `kernels/9pi/Makefile`, but session.py writes the screendump only
+  when the session ends at a prompt.
 
 ## How it is tested
 

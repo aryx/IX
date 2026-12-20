@@ -87772,3 +87772,15 @@ Claude recommended ARM32 as the first native JIT back end, since it serves the u
 Claude laid out the tradeoffs: tiny-machine's JIT speeds up t-IX on every ARM32 target, while mini-qemu's JIT is limited to 32-bit Linux hosts.
 Claude proposed a four-step order: ARM32 back end, tiny-kernel device for micro-machine, tiny-cpu to JavaScript, then mini-qemu's arm64 or /dev/tinycpu for the Mac.
 Claude asked whether to write this into the plan as decision D3 and commit it with prompt-history.md.
+
+------------------------------------------------------------------------
+
+## 2026-12-20 22:07
+
+**Yoann:**
+
+> yes let's write this into the plan
+
+**Claude (summary):**
+
+Claude proposed reordering the plan's steps and adding a step D3, then added an ARM32 check to the appendix so it can be rerun. Claude then ran `make test` and committed after Yoann approved the commit. A new failure, `mini-lex: ocamllex's tokens`, appeared, and Claude started checking whether another contributor's uncommitted work in the tree caused it.

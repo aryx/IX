@@ -5,7 +5,8 @@
 
 module U = TinyMachineUnix
 
-let usage = {|usage: tiny-machine [-d disk [-d disk]] [-cores n] image
+let usage = {|usage: tiny-machine [-d disk [-d disk]] [-cores n] [-window]
+         [-rate n] image
 |}
 
 (*****************************************************************************)
@@ -23,10 +24,12 @@ type keys = { mutable reader : (Unix.file_descr * int) option }
 
 let console_open (caps : < Cap.stdin; Cap.signal; Cap.fork; Cap.pipe;
                            Cap.exit; .. >)
-    (keys : keys) (k : TinyMachineDevices.console) =
+    (keys : keys) (window : bool) (k : TinyMachineDevices.console) =
   if not k.opened then begin
     k.opened <- true;
-    if not (Unix.isatty (U.stdin_fd caps)) then (
+    (* (with a window, the keys are the window's) *)
+    if window then ()
+    else if not (Unix.isatty (U.stdin_fd caps)) then (
       k.queue <- U.read_all (U.stdin_fd caps);
       k.eof <- true)
     else begin
@@ -78,10 +81,19 @@ let console_poll (keys : keys) (k : TinyMachineDevices.console) =
  * each, so not every 1,024 as on Linux *)
 let polled = 0x4000
 
+(* With a window, the machine runs between two of its polls (a tick of
+ * 20 ms at most apart) the instructions due at its rate since the last
+ * slice, a quarter of a second's at most, and for 20 ms of the host's
+ * time at most: on a host slower than the rate, the machine's time is
+ * then slower than the host's, and the window still answers. *)
+let slice = 0.02
+
 let run (caps : < Cap.stdin; Cap.stdout; Cap.stderr; Cap.open_in;
                   Cap.open_out; Cap.readdir; Cap.signal; Cap.fork; Cap.pipe;
-                  Cap.kill; Cap.clock; Cap.exit; .. >)
-    (disk_files : Fpath.t list) (cores : int) (image : string) : int =
+                  Cap.kill; Cap.clock; Cap.exit; Cap.draw; Cap.mouse;
+                  Cap.keyboard; .. >)
+    (disk_files : Fpath.t list) (cores : int) (window : bool) (image : string)
+    : int =
   (* (946684800: 2000-01-01 in Unix's seconds) *)
   TinyMachineDevices.date :=
     int_of_float (CapUnix.time caps ()) - 946684800;
@@ -98,12 +110,14 @@ let run (caps : < Cap.stdin; Cap.stdout; Cap.stderr; Cap.open_in;
       end) disk_files in
   let disk_fds =
     List.map (fun f -> U.open_out_fd caps (Fpath.to_string f)) disk_files in
+  let w = if window then Some (TinyMachinePlan9Window.open_ caps) else None in
   let put ch =
     TinyLibSystem.print caps (String.make 1 ch);
-    TinyLibSystem.flush caps in
+    TinyLibSystem.flush caps;
+    Option.iter TinyMachinePlan9Window.redraw w in
   let keys = { reader = None } in
   let mc : TinyMachineDevices.machine =
-    TinyMachineDevices.create ~put ~on_open:(console_open caps keys)
+    TinyMachineDevices.create ~put ~on_open:(console_open caps keys window)
       ~send:None ~hear:(fun _ -> ()) ~disks ~events:None image in
   List.iteri (fun n (fd, disk) -> mc.disks.(n).wrote <- (fun b ->
     ignore (Unix.lseek fd (b * TinyMachineDevices.bsize) Unix.SEEK_SET);
@@ -119,39 +133,67 @@ let run (caps : < Cap.stdin; Cap.stdout; Cap.stderr; Cap.open_in;
     Option.iter (fun (_, pid) -> CapUnix.kill caps pid Sys.sigkill)
       keys.reader;
     n in
+  (* each core to the next 1,024th instruction of core 0's *)
+  let step () =
+    let t = mc.now + 1 in
+    TinyMachineDevices.ticks mc env (1024 - (t land 1023));
+    List.iter (fun (h, env) ->
+      TinyMachineDevices.ticks h env (1024 - (t land 1023))) others in
+  let now = CapUnix.gettimeofday caps in
   try
-    while true do
-      let t = mc.now + 1 in
-      if t land (polled - 1) = 0 then console_poll keys mc.cons;
-      TinyMachineDevices.ticks mc env (1024 - (t land 1023));
-      List.iter (fun (h, env) ->
-        TinyMachineDevices.ticks h env (1024 - (t land 1023))) others
-    done;
+    (match w with
+     | None ->
+         while true do
+           if (mc.now + 1) land (polled - 1) = 0 then
+             console_poll keys mc.cons;
+           step ()
+         done
+     | Some w ->
+         let last = ref (now ()) in
+         while true do
+           TinyMachinePlan9Window.poll w mc;
+           let start = now () in
+           let due =
+             truncate
+               (float_of_int !TinyMachineDevices.rate
+                *. Float.min 0.25 (start -. !last)) in
+           last := start;
+           let until = mc.now + due in
+           (* (the clock asked every 16 steps: a system call too) *)
+           while mc.now < until && now () -. start < slice do
+             for _i = 1 to 16 do if mc.now < until then step () done
+           done
+         done);
     0
   with TinyMachineDevices.Halt n -> halted n
 
 let main (caps : < Cap.stdin; Cap.stdout; Cap.stderr; Cap.open_in;
                    Cap.open_out; Cap.readdir; Cap.signal; Cap.fork; Cap.pipe;
-                   Cap.kill; Cap.clock; Cap.exit; .. >)
+                   Cap.kill; Cap.clock; Cap.exit; Cap.draw; Cap.mouse;
+                   Cap.keyboard; .. >)
     (argv : string array) : Exit.t =
   TinyMachineCPU.memsize := TinyMachineDevices.memsize;
-  let rec options disks cores = function
+  let positive n =
+    match int_of_string_opt n with Some n -> n >= 1 | None -> false in
+  let rec options disks cores window = function
     | ("-h" | "--help") :: _ -> TinyLibSystem.print caps usage; Exit.OK
-    | "-d" :: f :: rest -> options (disks @ [ Fpath.v f ]) cores rest
-    | "-cores" :: n :: rest
-      when (match int_of_string_opt n with
-            | Some n -> n >= 1 && n <= 16
-            | None -> false) ->
-        options disks (int_of_string n) rest
+    | "-d" :: f :: rest -> options (disks @ [ Fpath.v f ]) cores window rest
+    | "-cores" :: n :: rest when positive n && int_of_string n <= 16 ->
+        options disks (int_of_string n) window rest
+    | "-window" :: rest -> options disks cores true rest
+    (* (in millions of instructions a second, as the host's -rate) *)
+    | "-rate" :: n :: rest when positive n ->
+        TinyMachineDevices.rate := int_of_string n * 1_000_000;
+        options disks cores window rest
     | [ f ] when f.[0] <> '-' ->
         let image =
           TinyMachineCPU.image f (TinyLibSystem.read_file caps (Fpath.v f)) in
         (* the kernel's halt code *)
-        (match run caps disks cores image with
+        (match run caps disks cores window image with
          | 0 -> Exit.OK
          | n -> Exit.Code n)
     | _ -> TinyLibSystem.eprint caps usage; Exit.Code 2 in
-  try options [] 1 (List.tl (Array.to_list argv))
+  try options [] 1 false (List.tl (Array.to_list argv))
   with TinyLibMachine.Error e | Sys_error e -> Exit.Err e
 
 let () = TinyLibSystem.main "tiny-machine" main

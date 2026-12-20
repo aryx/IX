@@ -87661,3 +87661,35 @@ Claude's next steps, once the background run ends, are checking the screendump f
 Claude proposed timing each frame comparison and spacing frames so checking takes at most about a tenth of machine time.
 Claude also planned measuring speed in tiny-cpu instructions per second, then trying a rio window run.
 Claude would tidy up with `make test`, the step 4 plan section, the Makefile mini-qemu timing comment, and a possible window check card.
+
+------------------------------------------------------------------------
+
+## 2026-12-20 21:13
+
+**Yoann:**
+
+> or maybe your emulators speed was also nice
+
+**Claude (summary):**
+
+Claude renamed the plan to `plan_nested_emulators_speed.md` and committed it as 6cb597d5 with the prompt history.
+Claude restructured the JIT layout: each machine gets its own `jit/` directory, shared code goes in `lib_code/jit/`, and `raspberry/accel/` holds the cross-layer device.
+Claude recorded D1, whether a device that only mini-qemu has is acceptable, and D2, whether a tiny-machine JIT is allowed, as open decisions.
+Claude noted that `make test` had 1 failure out of 226 jobs, in another session's uncommitted `TinyMachinePlan9.ml` `-exn` check.
+Claude saved Yoann's rule about per-machine JIT directories behind a `-jit` switch to memory.
+
+------------------------------------------------------------------------
+
+## 2026-12-20 21:33
+
+**Yoann:**
+
+> D1: yes it's ok for mini-qemu to run tiny-cpu, and also this /dev/tinycpu device idea you mentioned before if it helps.
+
+**Claude (summary):**
+
+Claude recorded the D1 decision in `docs/plans/plan_nested_emulators_speed.md`, marking step 4 as taken by Yoann.
+Claude framed mini-qemu running tiny-cpu and the `/dev/tinycpu` device as one mechanism seen from two sides.
+Under QEMU or on a real Pi the device is absent, so tiny-machine falls back to its current interpretation.
+Claude flagged that another session has uncommitted changes in `TinyMachinePlan9.ml` and `tiny/mkfile`, so step 4 waits.
+D2, whether a JIT for tiny-machine is allowed despite the "not in t-IX's spirit" note, remains open.

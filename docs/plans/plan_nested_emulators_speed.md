@@ -280,7 +280,7 @@ Each measured before it is begun, on a small workload first.
    natively, in the page, and under mini-9pi gain.
 3. **mini-qemu's arm64 back end**, to QEMU's speed; then ARM32 code
    for tiny-machine on mini-9pi.
-4. **A lower level runs the CPU** (1), if the author takes it: the only
+4. **A lower level runs the CPU** (1), taken by the author (D1): the only
    way here to u-IX's window at a speed one can work with.
 5. **The compilers** (3), alongside: every m-IX and t-IX program gains.
 6. **The snapshot** (5), when the levels are used for demonstrations and
@@ -290,6 +290,12 @@ Each measured before it is begun, on a small workload first.
 
 - **D1.** Is 1, mini-qemu running tiny-cpu (and micro-machine's code)
   itself, a device only mini-qemu has, on the table?
+  Decided (2026-12-20), the author: "yes it's ok for mini-qemu to run
+  tiny-cpu, and also this /dev/tinycpu device idea you mentioned
+  before if it helps". The two are one mechanism seen from its two
+  ends: mini-qemu runs tiny-cpu natively, and `/dev/tinycpu` is how
+  tiny-machine on mini-9pi asks it to. Under QEMU or on a Pi the device
+  is absent, and tiny-machine interprets as now. Step 4 can begin.
 - **D2.** Can a JIT for tiny-machine come in, against "not in t-IX's
   spirit" (`plan_tiny_self_speed.md`), if it lives in the shared
   framework?

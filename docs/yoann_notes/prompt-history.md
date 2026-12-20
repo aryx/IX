@@ -87863,3 +87863,11 @@ Claude held off because another session was editing `tiny/TinyMachine/unix/TinyM
 The rename would touch about 60 live references, while historical plans, loc.md rows, and bug records stay unchanged.
 Claude moved `TinyMachineUnix.ml/.mli` and its dune library from `unix/` to `host/` and committed that move as a5e16d35.
 Claude reported make test at 226 jobs with one failure, caused by the JIT session's unfinished `TinyMachineJit.ml`.
+
+------------------------------------------------------------------------
+
+## 2026-12-20 22:24
+
+**Yoann:**
+
+> or maybe not

@@ -333,12 +333,19 @@ let ring = 8192 and hz = 8000
 
 type speaker = [%mli]
 
+(* Far in time: 2^30 instructions, less one so that it is an int where
+ * an int has 31 bits (mini-ml on arm32, under mini-9pi). There the
+ * times' differences are of 31 bits, positive up to this; 0x40000000
+ * would be min_int, and every distance near (the batched [ticks] then
+ * never batched). *)
+let far = 0x3fffffff
+
 (* the samples due since the last look, given to [hear] and made 0 *)
 let speaker_play (sp : speaker) (m : TinyMachineCPU.machine) time hear =
   if sp.ring_at <> 0 then begin
     let period = max 1 (!rate / hz) in
     let d = TinyMachineCPU.m32 (time - sp.since) in
-    let n = if d > 0x40000000 then 0 else d / period in
+    let n = if d > far then 0 else d / period in
     if n > 0 then begin
       let b = Bytes.make n '\000' in
       for i = 0 to min n ring - 1 do
@@ -711,7 +718,7 @@ let speaker_hear mc = speaker_play mc.speaker mc.cpu mc.now mc.hear
  * 2^30 is a time passed, the count having gone round) *)
 let from_now mc t =
   let d = TinyMachineCPU.m32 (t - mc.now) in
-  if d <= 0 || d > 0x40000000 then 0 else d
+  if d <= 0 || d > far then 0 else d
 
 (* After 0 lands the packet at the next tick. *)
 let net_give mc ~after packet =
@@ -794,20 +801,20 @@ let calm mc =
   else begin
     (* to a time t from now, less one: the tick at t must look; a t
      * already passed or more than 2^30 away is far (the differences
-     * are of 32 bits, an int's or not) *)
+     * are of 32 bits, or of 31 where an int has 31: [far]) *)
     let until t =
       let d = TinyMachineCPU.m32 (t - mc.now) in
-      if d <= 0 || d > 0x40000000 then 0x40000000 else d - 1 in
+      if d <= 0 || d > far then far else d - 1 in
     (* (an event already due is the next tick's: a tick takes one) *)
     let event =
       match mc.events with
       | (t, _) :: _ -> if TinyMachineCPU.ult mc.now t then until t else 0
-      | [] -> 0x40000000 in
+      | [] -> far in
     (* a packet lands at its tick, which must look: one less, as [until] *)
     let packet =
       match mc.net.flying with
       | (t, _) :: _ when first mc -> max 0 (from_now mc t - 1)
-      | _ -> 0x40000000 in
+      | _ -> far in
     min packet (min event (until (csr mc timecmp)))
   end
 

@@ -395,9 +395,17 @@ let chain (g : gen) k =
   emit g (Load (M.W, 1, 9, chain_at));
   emit g (Jump 1)
 
-(* the code of the block of [instrs] at physical p, its words' copy at
- * [copy] in the area *)
-let block_code p copy (instrs : M.instr list) : ins list =
+(* R0 the physical address of the block's pc: pc + off, as
+ * TinyMachineCPU.inside (the code is the same wherever its words are,
+ * so a program loaded again at another place reuses it) *)
+let physical (g : gen) =
+  emit g (Load (M.W, 0, 9, pc_at));
+  dp g Add 0 0 (Reg 5);
+  mask g 0
+
+(* the code of the block of [instrs], its words' copy at [copy] in the
+ * area *)
+let block_code copy (instrs : M.instr list) : ins list =
   let g = { code = []; labels = 0 } in
   let n = List.length instrs in
   (* the outs used: before instruction k (its label); the branches
@@ -416,7 +424,7 @@ let block_code p copy (instrs : M.instr list) : ins list =
   dp g Cmp 0 1 (Reg 6);
   emit g (Branch (HS, out 0));
   (* its words still in memory, as their copy *)
-  const g 0 p;
+  physical g;
   dp g Add 0 0 (Reg 8);
   const g 2 copy;
   dp g Add 2 2 (Reg 9);
@@ -474,7 +482,7 @@ let block_code p copy (instrs : M.instr list) : ins list =
     add_const g 0 delta;
     chain g k) (List.rev !takens);
   emit g (Label stale);
-  const g 0 p;
+  physical g;
   emit g (Store (M.W, 0, 9, stale_at));
   emit g (Branch (AL, out 0));
   (* the outs: R3 the instructions run, then one tail *)
@@ -576,6 +584,9 @@ type jit = {
    * ML: the slot's block's place (-1 none), its code and length (no
    * Int32 to read, and the length says whether the budget covers it) *)
   codes : (int, block) Hashtbl.t;
+  (* the blocks by their words: the same words elsewhere (a program
+   * loaded again, at another place) have the same code *)
+  by_words : (string, block) Hashtbl.t;
   slot_tag : int array;
   slot_code : int array;
   slot_len : int array;
@@ -595,6 +606,7 @@ let code_size = 16 lsl 20
 let hot = 32
 let translated_n = ref 0
 let entered_n = ref 0
+let reused_n = ref 0
 let stale_n = ref 0
 (* (a float: past 2^30 on arm32) *)
 let ran_n = ref 0.
@@ -631,6 +643,7 @@ let flushes_n = ref 0
 let flush (j : jit) start =
   incr flushes_n;
   Hashtbl.reset j.codes;
+  Hashtbl.reset j.by_words;
   for s = 0 to slots - 1 do set32 j.area (table + (8 * s)) (-1l) done;
   Array.fill j.slot_tag 0 slots (-1);
   j.next_code <- start;
@@ -647,13 +660,20 @@ let rec translate (j : jit) (mem : memory) p top : block =
       flush j !start_code;
       translate j mem p top
   | instrs ->
-      let copy = j.next_copy in
-      List.iteri (fun k _ ->
-        set32 j.area (copy + (4 * k)) (get32 mem (p + (4 * k)))) instrs;
-      j.next_copy <- copy + (4 * List.length instrs);
-      incr translated_n;
-      let code = load j (Printf.sprintf "b%x" p) (block_code p copy instrs) in
-      { code; len = List.length instrs }
+      let n = List.length instrs in
+      let words = String.init (4 * n) (fun i -> Bigarray.Array1.get mem (p + i)) in
+      match Hashtbl.find_opt j.by_words words with
+      | Some b -> incr reused_n; b
+      | None ->
+          let copy = j.next_copy in
+          List.iteri (fun k _ ->
+            set32 j.area (copy + (4 * k)) (get32 mem (p + (4 * k)))) instrs;
+          j.next_copy <- copy + (4 * n);
+          incr translated_n;
+          let code = load j (Printf.sprintf "b%x" p) (block_code copy instrs) in
+          let b = { code; len = n } in
+          Hashtbl.replace j.by_words words b;
+          b
 
 (* as TinyMachineCPU.inside: where address a is in memory, or -1 *)
 let inside lo hi off top a =
@@ -720,6 +740,7 @@ let attach (caps : < Cap.open_in >) ~(checked : bool) =
     let base, put = Code_memory.region code_size in
     let j = { caps; checked; area; tags = Array.make slots (-1);
               counts = Array.make slots 0; codes = Hashtbl.create 4096;
+              by_words = Hashtbl.create 4096;
               slot_tag = Array.make slots (-1); slot_code = Array.make slots 0;
               slot_len = Array.make slots 0;
               enter = (fun _ -> ()); next_copy = copies; base; put;
@@ -732,8 +753,8 @@ let attach (caps : < Cap.open_in >) ~(checked : bool) =
     at_exit (fun () ->
       let t, e, st = stats () in
       prerr_endline (Printf.sprintf
-        "tiny-machine: -jit: %d blocks, %d entered, %d stale, %d flushes; %s %.0f"
-        t e st !flushes_n "instructions run by them" !ran_n))
+        "tiny-machine: -jit: %d blocks (%d reused), %d entered, %d stale, %d flushes; %s %.0f"
+        t !reused_n e st !flushes_n "instructions run by them" !ran_n))
   end
 
 let () = TinyMachineDevices.jit_attach := Some attach

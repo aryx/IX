@@ -408,9 +408,30 @@ where cc, as, lk and ml run in t-IX: 1.3 billion instructions):
   and the block's code left at once: of toolchain's 23.1 million
   entries, 19.2 million were these; 5.6 million entries now.
 
+Then:
+- A block's code no longer names its physical address (its prologue
+  computes it from pc and the window's off), so blocks are also kept
+  by their words: a program loaded again at another place reuses its
+  code. grep 1.25 s (2,510 of 9,934 blocks reused); toolchain 23.8 s
+  (93,492 translations instead of 157,823; 81% less time than the
+  interpreter).
+- On Plan 9: tiny-machine-jit for mini-9pi (`mini-mk O=5 OS=plan9` in
+  tiny/, then in tiny/TinyMachine/jit/), its front end's `-jit`, run by
+  mini-5i on the Linux machine (Plan 9's segattach and segflush there):
+  tiny-kernel's boot and a line typed, the same console as the Plan 9
+  tiny-machine's, 193 s instead of 447 s under mini-5i.
+
+Tried and dropped (measured, then reverted): a block compares its
+words with memory once an epoch rather than at each entry, the epoch
+new at each entry from ML. With the code's stores to a page of blocks'
+words leaving for the interpreter: grep 2.88 s, 2.5 million entries
+(data shares pages with code). With those stores done and a new epoch
+instead: grep 1.47 s, toolchain 28.6 s. The compare at each entry
+(1.33 s, 25.5 s) is cheaper than a page check at each store.
+
 What is left for step 2:
-- Mini-9pi: `-jit` on its front end, tried under mini-5i, then on
-  QEMU's raspi and the Pis.
+- Mini-9pi itself: QEMU's raspi (kernels/9pi's check-card-tiny with
+  tiny-machine-jit on the card), then the Pis.
 - Faster code: the machine's registers in arm's registers within a
   block, no check of the words when a block is reached by the chain
   from its own code, the copy of the 15 registers in and out of the

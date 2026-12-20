@@ -23,6 +23,9 @@ external int_size : unit -> int = "%int_size"
 let argv = get_argv()
 let (os_type, _) = get_config()
 let word_size = word_size ()
+(* ix: OCaml's since 4.04, where js_of_ocaml's is Other "js_of_ocaml" *)
+type backend_type = Native | Bytecode | Other of string
+let backend_type = Other "mini-ml"
 let max_array_length = (1 lsl (word_size - 10)) - 1;;
 let max_string_length = word_size / 8 * max_array_length - 1;;
 

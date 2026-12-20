@@ -38,9 +38,15 @@ type memory = (char, Bigarray.int8_unsigned_elt, Bigarray.c_layout) Bigarray.Arr
 external get32 : memory -> int -> int32 = "%caml_bigstring_get32"
 external set32 : memory -> int -> int32 -> unit = "%caml_bigstring_set32"
 
+(* zeros. OCaml's bytes are left as they were, so they are filled;
+ * mini-ml's and js_of_ocaml's are zeros already, and a fill would touch
+ * every page: on mini-9pi, 256 MB of its RAM, where tiny-kernel itself
+ * touches only the pages it uses. *)
 let memory (n : int) : memory =
   let a = Bigarray.Array1.create Bigarray.char Bigarray.c_layout n in
-  Bigarray.Array1.fill a '\000';
+  (match Sys.backend_type with
+   | Sys.Native | Sys.Bytecode -> Bigarray.Array1.fill a '\000'
+   | Sys.Other _ -> ());
   a
 
 let blit_string (s : string) (from : int) (a : memory) (at : int) (n : int) : unit =

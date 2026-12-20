@@ -87422,3 +87422,35 @@ The goal was letting tiny-build -j 4 run on four harts, with 16 process slots an
 Claude noted that the 256 MB is reserved address space, since each program gets a fixed block, not RAM actually used.
 Claude said 128 MB would suffice for one core but not for the parallel build, so it recommended keeping 256 MB.
 Claude also made the mini-9pi stack-top and Plan 9 large-block changes, with tests passing, and left them uncommitted.
+
+------------------------------------------------------------------------
+
+## 2026-12-20 14:39
+
+**Yoann:**
+
+> ok worth adding somewhere why we use 256MB; I didn't remember but make sense given we want to support -j 4 self build. let's commit the progress. What's next?
+
+**Claude (summary):**
+
+Claude committed the progress as `a4d03c15` after `make test` passed with 226 jobs and no failures.
+Claude documented why 256 MB: four `tiny-ml` processes at 32 MB each fill 128 MB for `tiny-build -j 4`.
+That reasoning now lives in the `memsize` comment in `TinyMachineDevices.ml` and a new section of `plan_tiny_under_mini.md`.
+Claude proposed next steps: a console-only Plan 9 front end, `TinyMachinePlan9.ml`, then skipping the zero fill under mini-ml.
+Yoann approved, so Claude is starting on the console front end and the zero-fill change together.
+
+------------------------------------------------------------------------
+
+## 2026-12-20 15:03
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude asked whether to commit the uncommitted Plan 9 tiny-machine work, then start step 3, the card, under QEMU's raspi2.
+Claude estimated raspi2 would boot tiny-kernel in about a minute, versus roughly 15 minutes under mini-qemu on the Mac.
+Claude listed the pending commit as TinyMachinePlan9.ml, mini-9pi's fstat-based pipe length, and the Sys.backend_type zero-fill skip.
+Claude noted the console reader and pipe-length check stay untested until mini-9pi runs on the card, which is why QEMU comes first.
+Earlier, the full tiny-kernel boot under mini-5i printed its banner and halted cleanly, and the new Unix calls passed.

@@ -46,6 +46,12 @@ val os_type: string
 val word_size: int
         (* Size of one word on the machine currently executing the Caml
            program, in bits: 32 or 64. *)
+type backend_type = Native | Bytecode | Other of string
+val backend_type: backend_type
+        (* The compiler that made the program: Other "mini-ml" here,
+           OCaml's Native or Bytecode in dune's programs. A program may
+           tell by it what a backend gives that OCaml's does not, such
+           as a Bigarray's bytes made zeros. *)
 val max_string_length: int
         (* Maximum length of a string. *)
 val max_array_length: int

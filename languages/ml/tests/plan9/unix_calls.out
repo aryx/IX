@@ -6,4 +6,8 @@ child true exited 7
 ENOENT open /nonexistent/x: file does not exist
 no child
 true true
+chmod 600
+renamed false true
+EXDEV rename
+ENOSYS link
 exit 0

@@ -16,7 +16,8 @@ LIBDIRS=lib_crypto
 # implementation; the implementation in TinyLibSystem/tinykernel/ is
 # compiled by tiny-ml)
 INCLUDES=-I . -I TinyLibSystem/unix -I $D -I ../lib_crypto $STDI
-LINK=$LD -H7 -nofollow
+# (LDH: -H7, Linux's ELF; -H2, Plan 9's a.out with OS=plan9)
+LINK=$LD $LDH -nofollow
 LIBS=$STDOBJS $STDEND $TOP/mkfiles/mkconfig
 PROGS=tiny-build tiny-shell tiny-utils tiny-editor tiny-cc tiny-ml tiny-as tiny-lk tiny-ar tiny-db tiny-vcs tiny-cpu tiny-machine tiny-prof tiny-mkfat
 
@@ -62,6 +63,7 @@ $D/cc/Machine.$O: $D/cc/Opti.$O
 $D/TinyAssembler.$O: $D/TinyLibMachine.$O
 $D/cc/TinyC.$O: $D/cc/Machine.$O
 $D/TinyMachine.$O: TinyMachine/TinyMachineDevices.ml TinyKernel/KNetwork.ml TinyMachine/TinyMachinePeer.ml $D/Parallel.$O $D/TinyMachineUnix.$O
+$D/TinyMachinePlan9.$O: TinyMachine/TinyMachineDevices.ml $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/TinyMachineUnix.$O
 
 # (The blank line above is needed: a # line right under a rule's head
 # is its recipe, and then TinyMachinePeer's object is never compiled.)
@@ -142,8 +144,12 @@ $D/tiny-vcs: $LIBA $D/TinyLibSystem.$O $D/TinyVCS.$O $LIBS
 	$ML -ld $LINK -- -o $target $STDOBJS $LIBA $D/TinyLibSystem.$O $D/TinyVCS.$O $STDEND
 $D/tiny-cpu: $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/TinyCPU.$O $LIBS
 	$ML -ld $LINK -- -o $target $STDOBJS $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/TinyCPU.$O $STDEND
-$D/tiny-machine: $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/TinyMachineDevices.$O $D/KNetwork.$O $D/Strings.$O $D/Url.$O $D/Http.$O $D/TinyMachinePeer.$O $D/Parallel.$O $D/TinyMachineUnix.$O $D/TinyMachine.$O $LIBS
-	$ML -ld $LINK -- -o $target $STDOBJS $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/TinyMachineDevices.$O $D/KNetwork.$O $D/Strings.$O $D/Url.$O $D/Http.$O $D/TinyMachinePeer.$O $D/Parallel.$O $D/TinyMachineUnix.$O $D/TinyMachine.$O $STDEND
+# (on Plan 9, mini-mk O=5 OS=plan9, tiny-machine is TinyMachinePlan9:
+# its console without select, and no window or network yet)
+FRONT=`{if(~ $OS plan9) echo TinyMachineUnix TinyMachinePlan9; if not echo KNetwork Strings Url Http TinyMachinePeer Parallel TinyMachineUnix TinyMachine}
+FRONTO=${FRONT:%=$D/%.$O}
+$D/tiny-machine: $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/TinyMachineDevices.$O $FRONTO $LIBS
+	$ML -ld $LINK -- -o $target $STDOBJS $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/TinyMachineDevices.$O $FRONTO $STDEND
 
 # (Parallel runs on the host's cores where OCaml has domains, for
 # -cores-parallel. mini-ml has none, so this is lib_core/parallel's file

@@ -458,17 +458,48 @@ let gettimeofday () =
 
 let time () = floor (gettimeofday ())
 
-(* the time written set by a wstat (Sys_plan9's: every other field all
- * ones, unchanged; the strings empty), the seconds by their halves;
- * 0., 0.: now, as OCaml's. Plan 9 keeps no time read to set (the
- * first float is ignored). mini-mk's touch (mk -t). *)
+(* a wstat's entry: the fields given None all ones, which a wstat leaves
+ * unchanged, and the strings empty (Sys_plan9's); a word's bytes the
+ * low first, its halves of 16 bits so that 2^31 fits a 31-bit int *)
+let wstat fn path mode mtime name =
+  let b16 v = String.init 2 (fun k -> Char.chr ((v lsr (8 * k)) land 0xff)) in
+  let word = function
+    | None -> String.make 4 '\xff'
+    | Some (hi, lo) -> b16 lo ^ b16 hi in
+  let body =
+    String.make 19 '\xff' ^ word mode ^ String.make 4 '\xff' ^ word mtime
+    ^ String.make 8 '\xff' ^ b16 (String.length name) ^ name
+    ^ String.make 6 '\000' in
+  let b = b16 (String.length body) ^ body in
+  ignore (plan9_call fn path 18 [| s path; s b; i (String.length b); z; z; z |])
+
+(* the time written set by a wstat, the seconds by their halves; 0., 0.:
+ * now, as OCaml's. Plan 9 keeps no time read to set (the first float
+ * is ignored). mini-mk's touch (mk -t). *)
 let utimes path _atime mtime =
   let t = if mtime = 0.0 then time () else mtime in
-  let b16 v = String.init 2 (fun k -> Char.chr ((v lsr (8 * k)) land 0xff)) in
   let hi = Float.to_int (t /. 65536.0) in
-  let body = String.make 27 '\xff' ^ b16 (Float.to_int (t -. (float_of_int hi *. 65536.0))) ^ b16 hi ^ String.make 8 '\xff' ^ String.make 8 '\000' in
-  let b = b16 (String.length body) ^ body in
-  ignore (plan9_call "utimes" path 18 [| s path; s b; i (String.length b); z; z; z |])
+  wstat "utimes" path None
+    (Some (hi, Float.to_int (t -. (float_of_int hi *. 65536.0)))) ""
+
+(* the permissions by a wstat; a directory's mode keeps its bit
+ * (DMDIR, 2^31), which a wstat may not change *)
+let chmod path perm =
+  let dir = (stat path).st_kind = S_DIR in
+  wstat "chmod" path
+    (Some ((if dir then 0x8000 else 0) lor (perm lsr 16), perm land 0xffff))
+    None ""
+
+(* Plan 9 renames by a wstat of the name, in the same directory only
+ * (EXDEV elsewhere, as Unix's across file systems); a file already
+ * there is removed first, as Unix's rename replaces it *)
+let rename a b =
+  if Filename.dirname a <> Filename.dirname b then
+    raise (Unix_error (EXDEV, "rename", a))
+  else if Filename.basename a <> Filename.basename b then begin
+    (try unlink b with Unix_error (ENOENT, _, _) -> ());
+    wstat "rename" a None None (Filename.basename b)
+  end
 
 type tm = {
   tm_sec : int; tm_min : int; tm_hour : int; tm_mday : int; tm_mon : int; tm_year : int; tm_wday : int; tm_yday : int;
@@ -512,6 +543,7 @@ let setitimer (_which : interval_timer) (t : interval_timer_status) : interval_t
  * types OCaml's, for CapUnix, which both systems compile *)
 let unsupported fn = raise (Unix_error (ENOSYS, fn, ""))
 let mkfifo (_ : string) (_ : file_perm) : unit = unsupported "mkfifo"
+let link (_ : string) (_ : string) : unit = unsupported "link"
 type socket_domain = PF_UNIX | PF_INET | PF_INET6
 type socket_type = SOCK_STREAM | SOCK_DGRAM | SOCK_RAW | SOCK_SEQPACKET
 type inet_addr = string

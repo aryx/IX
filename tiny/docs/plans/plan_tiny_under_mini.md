@@ -129,6 +129,9 @@ demonstration and the tests use.
    and the keys through `Event`; the ticks from a timer thread. About
    300 lines, between `TinyMachine.ml`'s console part and
    `TinyMachineWeb.ml`.
+   Begun (2026-12-20): the console and the disks, see "Step 2: the
+   console's front end" below; the window and the ticks' timer are
+   step 4's.
 3. **The card.** tiny-machine for Plan 9 (`mini-mk O=5 OS=plan9`), and
    t-IX's boot image and two disks, on mini-9pi's card (its `CARD_*`
    lists, `kernels/9pi/Makefile:1125-1170`). Smaller disks than the
@@ -402,6 +405,42 @@ Bigarray tests as Plan 9 programs under mini-5i (`OS=plan9
 languages/ml/tests/run.sh 5`), also with `ML_HEAP=64`. Not yet:
 tiny-machine itself on mini-9pi (mini-5i's stack is at 2 GB, so it does
 not try the 1 GB layout).
+
+## Step 2: the console's front end (2026-12-20)
+
+`TinyMachine/TinyMachinePlan9.ml` (about 150 lines) is tiny-machine on
+Plan 9: `mini-mk O=5 OS=plan9` links it as `tiny-machine` (tiny/mkfile's
+`FRONT`; its link now takes `$LDH`, `-H2` there). It has the console,
+the disks (`-d`, read whole, each block written back) and `-cores` in
+turns; no window, speaker or network. D2 became a reader process: it
+waits on the console and copies the keys into a pipe, and the machine
+looks at the pipe's length every 16K instructions, reading only when
+it is not 0. Plan 9's pipestat gives the bytes waiting as an end's
+length; mini-9pi's Devpipe gave 0, and now gives them too.
+
+On the way:
+- lib_core's Plan 9 `Unix` lacked `chmod`, `rename` and `link`, which
+  TinyLibSystem names: the first two are a wstat now (rename within a
+  directory, EXDEV across, as Plan 9 renames), link fails with ENOSYS
+  as the sockets do (`languages/ml/tests/plan9/unix_calls.ml`).
+- The zero fill of the memory is skipped where the backend's
+  Bigarray starts as zeros: lib_core's `Sys` gains OCaml's
+  `backend_type`, `Other "mini-ml"` (js_of_ocaml's is `Other
+  "js_of_ocaml"`, its typed arrays zeros too). Under mini-5i the echo
+  test's machine starts in 0.7 s: its 256 MB are not touched.
+
+Checked: the Plan 9 tiny-machine under mini-5i runs
+`TinyMachine_tests/echo.s` with its input (the console read whole, the
+halt); the front end built by OCaml (dune's TinyMachinePlan9.exe) runs
+a tiny-kernel session with two disks as TinyMachine.exe does; the
+mini-ml arm64 tiny-machine, now without the fill, gives the same
+session and the same disks, byte for byte, as OCaml's. And the Plan 9
+tiny-machine under mini-5i boots tiny-kernel with its two disks
+(`boot.img`, `disk.img`, `src.img`), runs `echo hello from Plan 9`
+typed on its console, and halts: the same lines as the host's
+tiny-machine, in about 40 minutes at mini-5i's 6 million ARM
+instructions a second on this Linux machine.
+Not yet: the console's pipe on mini-9pi itself (step 3, the card).
 
 ## How it is tested
 

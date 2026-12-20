@@ -68,7 +68,13 @@ let init () =
                :: !pipes;
       Dev.attach '|' !npipes root);
     Dev.walk = Dev.tab_walk entries (fun _ -> root);
-    Dev.stat = Dev.tab_stat "#|" entries (fun _ -> root);
+    (* an end's length: the bytes waiting to be read there (pipestat's
+     * qlen), so that a program can look before a read that would wait,
+     * as tiny-machine does for its console (TinyMachinePlan9) *)
+    Dev.stat = (fun c ->
+      let d = Dev.tab_stat "#|" entries (fun _ -> root) c in
+      if c.qid.typ = Qt_dir then d
+      else { d with d_length = Buffer.length (get c).q.(side c) });
     Dev.dirs = Dev.tab_dirs entries;
     Dev.open_ = (fun c m ->
       if c.qid.typ <> Qt_dir then begin let p = get c in p.qref.(side c) <- p.qref.(side c) + 1 end;

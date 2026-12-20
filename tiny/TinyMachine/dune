@@ -13,6 +13,15 @@
  (libraries tiny_lib_core fpath unix caps tiny_machine_cpu tiny_machine_devices tiny_kernel_network tiny_machine_peer ix_parallel
   tiny_lib_system tiny_machine_unix))
 
+; tiny-machine for Plan 9 (TinyMachinePlan9.mli): mini-mk O=5 OS=plan9
+; links it as tiny-machine; here it is compiled by OCaml too, and runs
+; on Linux with input that is not a console
+(executable
+ (name TinyMachinePlan9)
+ (modules TinyMachinePlan9)
+ (libraries tiny_lib_core fpath unix caps tiny_machine_cpu tiny_machine_devices
+  tiny_lib_system tiny_machine_unix))
+
 ; what tiny-machine and tiny-machine-socket do with Unix, by
 ; capabilities: their system unit, beside TinyLibSystem
 (library

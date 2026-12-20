@@ -92,6 +92,11 @@ val mkdir : string -> file_perm -> unit
 val unlink : string -> unit
 val rmdir : string -> unit
 val getcwd : unit -> string
+(* chmod sets a file's permissions. rename renames a file within its
+ * directory, and fails with EXDEV for another one: Plan 9 renames by a
+ * wstat of the name. Both are a wstat that changes nothing else. *)
+val chmod : string -> file_perm -> unit
+val rename : string -> string -> unit
 
 (* processes *)
 
@@ -153,11 +158,12 @@ type interval_timer = ITIMER_REAL | ITIMER_VIRTUAL | ITIMER_PROF
 type interval_timer_status = { it_interval : float; it_value : float }
 val setitimer : interval_timer -> interval_timer_status -> interval_timer_status
 
-(* A named pipe, and the sockets. Plan 9 has neither (it dials through
- * /net). The types are OCaml's, so that a function written for both
+(* A named pipe, a hard link, and the sockets. Plan 9 has none of them
+ * (it dials through /net). The types are OCaml's, so that a function written for both
  * systems (in CapUnix) can name them. Each call fails with Unix_error
  * (ENOSYS), as OCaml's Unix does on Windows for what Windows lacks. *)
 val mkfifo : string -> file_perm -> unit
+val link : string -> string -> unit
 type socket_domain = PF_UNIX | PF_INET | PF_INET6
 type socket_type = SOCK_STREAM | SOCK_DGRAM | SOCK_RAW | SOCK_SEQPACKET
 type inet_addr

@@ -1,0 +1,18 @@
+# Claude Code
+# Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+#
+# lib_code/jit, a library of ix's tools (mkfiles/mklib): what the JITs
+# share (plan_nested_emulators_speed.md). Code_memory, code's bytes made
+# executable: mini-ml/'s version, by system calls (dune's, beside it,
+# has no JIT). mini-dotnet's JIT uses it, and tiny-machine's.
+TOP=../..
+<$TOP/mkfiles/mkconfig
+LIB=lib_code/jit
+DIRS=.
+NEEDS=
+UNITS=Code_memory
+<$TOP/mkfiles/mklib
+
+# mini-ml's version (Code_memory.ml here is dune's)
+$D/Code_memory.$O: mini-ml/Code_memory.ml
+	$ML $INCLUDES -o $target mini-ml/Code_memory.ml

@@ -1,0 +1,22 @@
+// lib_code/jit/: what the code map says of it (the code map is tinybox
+// codemap, in ~/github/ocaml-elm-playground; its guidelines:
+// docs/claude_notes/codemapconfig_guidelines.md there)
+{
+  generated: { by: 'claude-opus-5-5', on: '2026-12-20' },
+  summary: "What the JITs share: code's bytes made executable (mini-dotnet's JIT, tiny-machine's).",
+  files: {
+    'Code_memory.mli': { digest: '70981009c2e4',
+      summary: "The JIT's memory: bytes written then made executable, W^X, by memfd and mmap or Plan 9 segments.",
+      important: [
+        { at: 'comment:"Two files of the same interface"', say: "dune's has no JIT; mini-ml's has", weight: 3 },
+        { at: 'def:load', say: 'bytes to an executable address', weight: 2 },
+        { at: 'def:cells', weight: 1 },
+        { at: 'def:closure', say: 'an address called as an ML closure', weight: 1 },
+      ],
+    },
+    'Code_memory.ml': { digest: 'bfab24133ac7',
+      summary: "Dune's build: no JIT, each function fails; the real one is mini-ml/'s.",
+      related: ['mini-ml/Code_memory.ml'],
+    },
+  },
+}

@@ -14,8 +14,8 @@
 ;              Arith (the instructions' numbers), Machine (the IL run)
 ;   jit/       Verifier (each slot's type: the JIT's input), Jit (its
 ;              code as text), Jit_run (that code run: mini-asm's parser,
-;              mini-ld's encoders), Code_memory (here dune's, no JIT:
-;              jit/mini-ml/'s is the mkfile's)
+;              mini-ld's encoders); its memory is lib_code/jit's
+;              Code_memory
 ; CLI and Main here; csc/ and tests/ have their own stanzas.
 (include_subdirs unqualified)
 
@@ -23,7 +23,7 @@
  (name ix_dotnet)
  (wrapped false)
  (modules :standard \ CLI Main)
- (libraries ix_core ix_asm ix_ld fpath caps))
+ (libraries ix_core ix_asm ix_ld ix_code_jit fpath caps))
 
 ; the command
 (library

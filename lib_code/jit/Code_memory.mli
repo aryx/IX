@@ -1,11 +1,13 @@
 (* The JIT's memory: code written, then run (plan_dotnet.md, decision
- * 12). Two files of the same interface: this directory's, for dune's
- * build (ocamlopt's conventions are not mini-ml's: no JIT, the
- * interpreter alone), and mini-ml/'s, which the mkfile compiles.
+ * 12; mini-dotnet's JIT, and tiny-machine's of
+ * plan_nested_emulators_speed.md). Two files of the same interface:
+ * this directory's, for dune's build (ocamlopt's conventions are not
+ * mini-ml's: no JIT, the interpreter alone), and mini-ml/'s, which the
+ * mkfile compiles.
  *
- * On Linux, mini-ml's on arm64, by three system calls and no C: the
- * code written to a file of memory (memfd_create, write), the file
- * mapped readable and executable (mmap). So no page is ever both
+ * On Linux, mini-ml's on arm64 and arm, by three system calls and no
+ * C: the code written to a file of memory (memfd_create, write), the
+ * file mapped readable and executable (mmap). So no page is ever both
  * writable and executable (W^X), and the kernel makes the instruction
  * cache see the bytes as it maps them, which is the step a JIT on arm
  * must not forget:
@@ -35,7 +37,8 @@
  * heap and called segflush, as here. *)
 
 (* whether code can be run here: mini-ml's build, Linux on arm64 or
- * Plan 9 *)
+ * arm, or Plan 9. On arm the code is mapped below 1 GB, so that its
+ * address is an int of mini-ml's (31 bits there) *)
 val available : bool
 
 (* the code's bytes made executable: their address *)

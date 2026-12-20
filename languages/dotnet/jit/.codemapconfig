@@ -73,19 +73,6 @@ local skeletons = import '../../../skeletons.libsonnet';
         { at: 'def:to_word', weight: 1 },
       ],
     },
-    'Code_memory.mli': { digest: '70981009c2e4',
-      summary: "The JIT's memory: bytes written then made executable, W^X, by memfd and mmap or Plan 9 segments.",
-      important: [
-        { at: 'comment:"Two files of the same interface"', say: "dune's has no JIT; mini-ml's has", weight: 3 },
-        { at: 'def:load', say: 'bytes to an executable address', weight: 2 },
-        { at: 'def:cells', weight: 1 },
-        { at: 'def:closure', say: 'an address called as an ML closure', weight: 1 },
-      ],
-    },
-    'Code_memory.ml': { digest: 'bfab24133ac7',
-      summary: "Dune's build: no JIT, each function fails; the real one is mini-ml/'s.",
-      related: ['mini-ml/Code_memory.ml'],
-    },
   },
   skeletons: [
     skeletons.chain('A hot method compiled', [
@@ -96,7 +83,7 @@ local skeletons = import '../../../skeletons.libsonnet';
       ['Jit.ml:def:accept', 'verified', 'each method'],
       ['Jit.ml:def:method_text', 'templates', 'the stack typed'],
       ['Jit_run.ml:def:encode', 'text to bytes', 'assembly text'],
-      ['Code_memory.ml:def:load', 'executable', 'bytes'],
+      ['../../../lib_code/jit/Code_memory.ml:def:load', 'executable', 'bytes'],
     ]),
     skeletons.module('Verifier.ml', 'A method verified', [
       ['assembly', 'every method', ''],

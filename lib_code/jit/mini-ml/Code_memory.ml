@@ -2,14 +2,35 @@
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt. *)
 
 (* See Code_memory.mli: mini-ml's build (the mkfile's), Linux's system
- * calls by their numbers, arm64's; Plan 9's on arm *)
+ * calls by their numbers, arm64's and arm's; Plan 9's on arm *)
 
 (* the runtime's (unix.c), as lib_core's Unix declares it: a string's
  * argument its address, an int its value *)
 external syscall : int -> Obj.t array -> int = "unix_syscall"
 
 let plan9 = Sys.os_type = "Plan9"
-let available = (Sys.os_type = "Unix" && Sys.word_size = 64) || plan9
+let available = Sys.os_type = "Unix" || plan9
+
+(* Linux's numbers, arm64's then arm's (EABI): memfd_create, write,
+ * mmap (arm's mmap2, its offset in pages: 0 here), close, pwrite64 *)
+let arm64 = Sys.word_size = 64
+let nr (a64 : int) (a32 : int) : int = if arm64 then a64 else a32
+let memfd_create = nr 279 385
+let write = nr 64 4
+let mmap = nr 222 192
+let close = nr 57 6
+let pwrite64 = nr 68 181
+
+(* where arm's mappings go: below 1 GB, so that an address is an int of
+ * mini-ml's (31 bits on arm), the next one after each; arm64's are the
+ * kernel's choice (a hint of 0) *)
+let next_at = ref 0x30000000
+let at (n : int) : int =
+  if arm64 then 0 else begin
+    let a = !next_at in
+    next_at := a + ((n + 4095) / 4096 * 4096);
+    a
+  end
 
 let call (nr : int) (args : Obj.t list) : int =
   let a = Array.make 6 (Obj.repr 0) in
@@ -66,15 +87,15 @@ let load_plan9 (code : string) : int =
   ignore (check "segflush" (call 31 [ Obj.repr addr; Obj.repr n ]));
   addr
 
-(* memfd_create 279, write 64, mmap 222 (PROT_READ|PROT_EXEC 5,
- * MAP_SHARED 1), close 57 *)
+(* memfd_create, write, mmap (PROT_READ|PROT_EXEC 5, MAP_SHARED 1),
+ * close *)
 let load (code : string) : int =
   if plan9 then load_plan9 code else
-  let fd = check "memfd_create" (call 279 [ Obj.repr "mini-dotnet-jit"; Obj.repr 0 ]) in
+  let fd = check "memfd_create" (call memfd_create [ Obj.repr "ix-jit"; Obj.repr 0 ]) in
   let n = String.length code in
-  if check "write" (call 64 [ Obj.repr fd; Obj.repr code; Obj.repr n ]) <> n then failwith "the JIT's memory: a short write";
-  let addr = check "mmap" (call 222 [ Obj.repr 0; Obj.repr n; Obj.repr 5; Obj.repr 1; Obj.repr fd; Obj.repr 0 ]) in
-  ignore (call 57 [ Obj.repr fd ]);
+  if check "write" (call write [ Obj.repr fd; Obj.repr code; Obj.repr n ]) <> n then failwith "the JIT's memory: a short write";
+  let addr = check "mmap" (call mmap [ Obj.repr (at n); Obj.repr n; Obj.repr 5; Obj.repr 1; Obj.repr fd; Obj.repr 0 ]) in
+  ignore (call close [ Obj.repr fd ]);
   addr
 
 (* the words as bytes, little-endian *)
@@ -87,7 +108,9 @@ let words (a : int array) : string =
   Bytes.to_string b
 
 (* mapped readable (PROT_READ 1), the file kept open; a word written by
- * pwrite64 (68), which the mapping, MAP_SHARED, sees *)
+ * pwrite64, which the mapping, MAP_SHARED, sees (on arm its offset of
+ * 64 bits in an even pair of registers, a word of padding before it:
+ * the EABI's) *)
 let cells (init : int array) : int * (int -> int -> unit) =
   if plan9 then begin
     (* (a segment's words, written through the pipe) *)
@@ -95,13 +118,17 @@ let cells (init : int array) : int * (int -> int -> unit) =
     poke addr (words init);
     (addr, fun i x -> poke (addr + (4 * i)) (words [| x |]))
   end else
-  let fd = check "memfd_create" (call 279 [ Obj.repr "mini-dotnet-cells"; Obj.repr 0 ]) in
+  let fd = check "memfd_create" (call memfd_create [ Obj.repr "ix-jit-cells"; Obj.repr 0 ]) in
   let data = words init in
   let n = String.length data in
-  if check "write" (call 64 [ Obj.repr fd; Obj.repr data; Obj.repr n ]) <> n then failwith "the JIT's cells: a short write";
-  let addr = check "mmap" (call 222 [ Obj.repr 0; Obj.repr n; Obj.repr 1; Obj.repr 1; Obj.repr fd; Obj.repr 0 ]) in
+  if check "write" (call write [ Obj.repr fd; Obj.repr data; Obj.repr n ]) <> n then failwith "the JIT's cells: a short write";
+  let addr = check "mmap" (call mmap [ Obj.repr (at n); Obj.repr n; Obj.repr 1; Obj.repr 1; Obj.repr fd; Obj.repr 0 ]) in
+  let w = Sys.word_size / 8 in
   (addr, fun i x ->
-      if check "pwrite64" (call 68 [ Obj.repr fd; Obj.repr (words [| x |]); Obj.repr 8; Obj.repr (8 * i) ]) <> 8
+      let args =
+        if arm64 then [ Obj.repr fd; Obj.repr (words [| x |]); Obj.repr w; Obj.repr (w * i) ]
+        else [ Obj.repr fd; Obj.repr (words [| x |]); Obj.repr w; Obj.repr 0; Obj.repr (w * i); Obj.repr 0 ] in
+      if check "pwrite64" (call pwrite64 args) <> w
       then failwith "the JIT's cells: a short write")
 
 (* the runtime's (exceptions.c) *)

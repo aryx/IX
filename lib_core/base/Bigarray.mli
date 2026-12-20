@@ -1,0 +1,45 @@
+(* OCaml's Bigarray, written again small for mini-ml (dune's programs
+ * have OCaml's): a one-dimensional array of chars, the C layout, and
+ * nothing else. It is the way past a block's largest size: on 32 bits
+ * a block's header holds 4M words, so a Bytes is at most 16 MB, and
+ * tiny-machine's memory is 256 MB. An array's length is in its record,
+ * not in a header, and its bytes are the system's memory, outside the
+ * collected heap (the runtime's bigarray.c). OCaml did the same on 32
+ * bits: a bigarray's data comes from malloc, its dimensions are its
+ * block's.
+ *
+ * A program reads and writes its little-endian 32-bit integers by
+ * OCaml's primitives, declared by the program as Cstruct declares
+ * them:
+ *
+ *   external get32 : t -> int -> int32 = "%caml_bigstring_get32"
+ *
+ * dropped: the other kinds (floats, ints of other widths, complex),
+ * the Fortran layout, Genarray, Array0, Array2, Array3, sub, blit,
+ * slices, reshape, mapping a file. *)
+
+type int8_unsigned_elt
+
+(* an element's kind: OCaml's ('a, 'b) kind; only chars here *)
+type ('a, 'b) kind
+
+val char : (char, int8_unsigned_elt) kind
+
+type c_layout
+type 'a layout
+
+val c_layout : c_layout layout
+
+module Array1 : sig
+  type ('a, 'b, 'c) t
+
+  (* the array of n elements, zeros (OCaml's are left as they are) *)
+  val create : ('a, 'b) kind -> 'c layout -> int -> ('a, 'b, 'c) t
+  val dim : ('a, 'b, 'c) t -> int
+  external get : ('a, 'b, 'c) t -> int -> 'a = "%caml_ba_ref_1"
+  external set : ('a, 'b, 'c) t -> int -> 'a -> unit = "%caml_ba_set_1"
+  (* checked as well, here *)
+  external unsafe_get : ('a, 'b, 'c) t -> int -> 'a = "%caml_ba_unsafe_ref_1"
+  external unsafe_set : ('a, 'b, 'c) t -> int -> 'a -> unit = "%caml_ba_unsafe_set_1"
+  external fill : ('a, 'b, 'c) t -> 'a -> unit = "ml_bigarray_fill"
+end

@@ -822,7 +822,9 @@ large_alloc(value n, value tag)
 	b[0] = (value)large;
 	large = b;
 	b[2] = 0;
-	b[3] = (n << 10) | tag;
+	/* (a Bigarray's data may be past what a header holds: its size is
+	 * then the largest, its words in b[1]) */
+	b[3] = ((uvalue)n > Max_wosize ? Max_wosize : n) << 10 | tag;
 	large_words += b[1];
 	if(large_lo == nil || b + 4 < large_lo)
 		large_lo = b + 4;

@@ -41,6 +41,8 @@ let runtime_function (p : Ir.t) =
   | MulHigh -> "ml_mul_high"
   | BytesGet n -> Printf.sprintf "caml_bytes_get%d" (8 * n)
   | BytesSet n -> Printf.sprintf "caml_bytes_set%d" (8 * n)
+  | BigGet n -> Printf.sprintf "ml_bigstring_get%d" (8 * n)
+  | BigSet n -> Printf.sprintf "ml_bigstring_set%d" (8 * n)
   | _ -> failwith "runtime_function: not a primitive"
 
 let error fmt = Printf.ksprintf failwith fmt
@@ -637,6 +639,14 @@ let prim imm p n =
   | "%caml_bytes_set32" when !ints_in_place -> emit (BytesSet 4); emit (Int 0)
   | "%caml_bytes_get16" | "%caml_bytes_get32" | "%caml_bytes_set16" | "%caml_bytes_set32" ->
       emit (CallC (String_.drop_prefix p 1, n))
+  (* a Bigarray.Array1 of chars: its byte (Array1.get, OCaml's names),
+   * its little-endian int32 (OCaml's primitives of the bigstring that
+   * Cstruct declares, a program's own externals); the unsafe ones
+   * checked too *)
+  | "%caml_ba_ref_1" | "%caml_ba_unsafe_ref_1" -> emit (BigGet 1)
+  | "%caml_ba_set_1" | "%caml_ba_unsafe_set_1" -> emit (BigSet 1); emit (Int 0)
+  | "%caml_bigstring_get32" | "%caml_bigstring_get32u" -> emit (BigGet 4)
+  | "%caml_bigstring_set32" | "%caml_bigstring_set32u" -> emit (BigSet 4); emit (Int 0)
   | _ when !floats_in_place && List.mem_assoc p float_calls ->
       emit (FloatCall (p, List.assoc p float_calls, n))
   | _ when p.[0] = '%' -> error "unknown primitive %s" p

@@ -106,6 +106,7 @@ unsupported(char *what)
 #include "sys.c"         /* Sys: files, the arguments, commands, signals */
 #include "floats.c"      /* floats */
 #include "ints.c"        /* Int32 and Int64 */
+#include "bigarray.c"    /* Bigarray: bytes past a block's largest size */
 #include "md5.c"         /* Digest: MD5 */
 #include "source.c"      /* a trace's line of code, from /src */
 #include "unix.c"        /* Unix: a system call by its number */

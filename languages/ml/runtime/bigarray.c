@@ -1,0 +1,104 @@
+/* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt. */
+/* A part of mini-ml's runtime: runtime.c includes it. */
+
+/*****************************************************************************/
+/* Bigarray: bytes past a block's largest size */
+/*****************************************************************************/
+
+/* A Bigarray.Array1 of chars (lib_core's Bigarray, the only kind mini-ml
+ * has) is a record of two fields, its data and its length (an int).
+ * The data is a block of no pointers whose header does not hold its
+ * size: on 32 bits a header holds 4M words (16 MB), and tiny-machine's
+ * memory is 256 MB. The length is the record's, so the compiled code's
+ * bounds check reads the field, not the header (Ir's BigGet and
+ * BigSet). OCaml's bigarray is the same idea: a custom block holding
+ * a pointer to memory from malloc, and its dimensions.
+ *
+ * The data is a large block (gc.c's large_alloc: the system's memory,
+ * not copied, freed when a major collection does not reach it). Where
+ * there are no large blocks (Plan 9, a kernel) it is an ordinary block
+ * in the half, so no larger than the header allows. */
+
+/* the data of n bytes, zeros */
+value
+ml_bigarray_data(value n)
+{
+	value words, b;
+
+	if(Long_val(n) < 0)
+		ml_raise_c(bound_exn);
+	words = (Long_val(n) + W - 1) / W;
+	if(words == 0)
+		words = 1;
+#ifdef LARGE
+	if(words + 1 > YOUNG / 2)
+		return large_alloc(words, String_tag);
+#endif
+	if((uvalue)words > Max_wosize)
+		fatal("Fatal error: a Bigarray too large\n");
+	b = ml_alloc(words, String_tag);
+	memset((void*)b, 0, words * W);
+	return b;
+}
+
+#define Big_data(a) Bytes(Field(a, 0))
+#define Big_dim(a) Long_val(Field(a, 1))
+
+/* Array1.fill */
+value
+ml_bigarray_fill(value a, value c)
+{
+	memset(Big_data(a), Long_val(c), Big_dim(a));
+	return Val_unit;
+}
+
+/* the compiled code's when it is not in place (simple's, and ssa's
+ * when there is no room for an int32's block); i to i+n-1 checked */
+static uchar*
+big_at(value a, value i, int n)
+{
+	value k;
+
+	k = Long_val(i);
+	if(k < 0 || k + n > Big_dim(a))
+		ml_raise_c(bound_exn);
+	return Big_data(a) + k;
+}
+
+value
+ml_bigstring_get8(value a, value i)
+{
+	return Val_int(*big_at(a, i, 1));
+}
+
+value
+ml_bigstring_set8(value a, value i, value v)
+{
+	*big_at(a, i, 1) = Long_val(v);
+	return Val_unit;
+}
+
+value
+ml_bigstring_get32(value a, value i)
+{
+	uchar *p;
+
+	p = big_at(a, i, 4);
+	return copy_int32(p[0] | (p[1] << 8) | (p[2] << 16) | ((uint)p[3] << 24));
+}
+
+value
+ml_bigstring_set32(value a, value i, value v)
+{
+	uchar *p;
+	uint n;
+
+	p = big_at(a, i, 4);
+	n = Int32_val(v);
+	p[0] = n;
+	p[1] = n >> 8;
+	p[2] = n >> 16;
+	p[3] = n >> 24;
+	return Val_unit;
+}

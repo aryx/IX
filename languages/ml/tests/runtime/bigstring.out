@@ -1,0 +1,19 @@
+dim 67108864
+bytes a m z 0
+set32 4 305419896: 305419896
+set32 67108860 -1: -1
+set32 67108857 2147483647: 2147483647
+set32 17825793 -2147483648: -2147483648
+bytes of 67108857: 255 255 255 127
+after collections: 305419896 -2147483648 m 1000
+get -1: Invalid_argument
+get n-1: no exception
+get n: Invalid_argument
+set n: Invalid_argument
+get32 -1: Invalid_argument
+get32 n-4: no exception
+get32 n-3: Invalid_argument
+set32 n-3: Invalid_argument
+small get32 0: Invalid_argument
+small q 3
+exit 0

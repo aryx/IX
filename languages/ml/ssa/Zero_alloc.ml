@@ -34,7 +34,7 @@ let why = function
   | Box _ -> Some "boxes a float"
   | Prim ((Ir.Float2 _ | Float1 _ | FloatOfInt | FloatIndex _ | FloatRound _ | FloatCall _), _) ->
       Some "boxes a float"
-  | Prim ((Ir.Int32 _ | Int32OfInt | BytesGet 4), _) -> Some "makes an int32's block"
+  | Prim ((Ir.Int32 _ | Int32OfInt | BytesGet 4 | BigGet 4), _) -> Some "makes an int32's block"
   | Op (Ir.Poly _, _) -> Some "compares by compare, in C (give the type)"
   | CallC (g, _) when List.mem g c_without_alloc -> None
   | CallC (g, _) -> Some (Printf.sprintf "calls C's %s, which may allocate" g)

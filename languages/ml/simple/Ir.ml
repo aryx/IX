@@ -135,6 +135,12 @@ type t =
    * in simple's *)
   | BytesGet of int
   | BytesSet of int
+  (* the same in a Bigarray.Array1 of chars (lib_core's Bigarray), n 1
+   * (a char) or 4: the index checked against the record's length, its
+   * field 1, the bytes those of its field 0, a block whose header may
+   * not hold its size (the runtime's bigarray.c) *)
+  | BigGet of int
+  | BigSet of int
   | FloatSetIndex of bool             (* a float array, an index, a float *)
   | Alloc of int * int                (* a tag, n values by the block, the top its field 0 *)
   | Op of op

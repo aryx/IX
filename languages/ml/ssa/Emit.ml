@@ -598,19 +598,32 @@ let func m out (fn : func) (lf : L.func) =
      * word's load needs an address of 4: the Pi 1 traps or rotates),
      * on arm64 one load or store. The 16 bits an int, the 32 an int32's
      * block taken in place (the runtime's caml_bytes_get32 when there is
-     * no room) *)
-    | (BytesGet n | BytesSet n), s :: i :: _ when in_place ->
+     * no room). A Bigarray's (BigGet, BigSet: n 1 or 4) the same, but
+     * its length, in R0, is its record's field 1, and its bytes those
+     * of its field 0 *)
+    | (BytesGet n | BytesSet n | BigGet n | BigSet n), s :: i :: _ when in_place ->
         let a = src s r1 in let b = src i r2 in
         ins "%s\t$1, R%d, R%d" (shift Asr) b t;
-        byte_bound a;
-        ins "ADD\t$%d, R%d, R%d" (n - 1) t r3;
-        ins "CMP\tR0, R%d" r3;
-        ins "BLO\t2(PC)";
-        ins "BL\tcaml_array_bound_error(SB)";
-        ins "ADD\tR%d, R%d" a t;
-        let ld, st = match n with 2 -> "MOVHU", "MOVH" | _ -> "MOVWU", "MOVW" in
+        let big = match p with BigGet _ | BigSet _ -> true | _ -> false in
+        if big then begin
+          ins "%s\t%d(R%d), R0" mov w a;
+          ins "%s\t$1, R0" (shift Asr);
+          ins "CMP\tR0, R%d" t;
+          ins "BLO\t2(PC)";
+          ins "BL\tcaml_array_bound_error(SB)"
+        end else byte_bound a;
+        if n > 1 then begin
+          ins "ADD\t$%d, R%d, R%d" (n - 1) t r3;
+          ins "CMP\tR0, R%d" r3;
+          ins "BLO\t2(PC)";
+          ins "BL\tcaml_array_bound_error(SB)"
+        end;
+        if big then (ins "%s\t0(R%d), R0" mov a; ins "ADD\tR0, R%d" t)
+        else ins "ADD\tR%d, R%d" a t;
+        let ld, st =
+          match n with 1 -> "MOVBU", "MOVB" | 2 -> "MOVHU", "MOVH" | _ -> "MOVWU", "MOVW" in
         (match p, xs with
-         | BytesGet _, _ ->
+         | (BytesGet _ | BigGet _), _ ->
              (match m.arch with
               | Arm64 -> ins "%s\t0(R%d), R%d" ld t r3
               | Arm ->
@@ -619,7 +632,7 @@ let func m out (fn : func) (lf : L.func) =
                     ins "MOVBU\t%d(R%d), R%d" k t r2;
                     ins "ORR\tR%d<<%d, R%d" r2 (8 * k) r3
                   done);
-             if n = 2 then begin
+             if n <= 2 then begin
                let d = dst v r2 in
                ins "%s\t$1, R%d, R%d" (shift Lsl) r3 d;
                ins "ORR\t$1, R%d" d;
@@ -630,13 +643,13 @@ let func m out (fn : func) (lf : L.func) =
                ins "MOVW\tR%d, 0(R0)" r3;
                ins "B\t%s" ok;
                lab slow;
-               call_c "caml_bytes_get32" xs;
+               call_c (Lower.runtime_function p) xs;
                lab ok;
                finish v 0
              end
          | _, [ _; _; x ] ->
              let c = src x r3 in
-             if n = 2 then ins "%s\t$1, R%d, R%d" (shift Asr) c r3 else ins "MOVW\t0(R%d), R%d" c r3;
+             if n <= 2 then ins "%s\t$1, R%d, R%d" (shift Asr) c r3 else ins "MOVW\t0(R%d), R%d" c r3;
              (match m.arch with
               | Arm64 -> ins "%s\tR%d, 0(R%d)" st r3 t
               | Arm ->
@@ -750,11 +763,11 @@ let func m out (fn : func) (lf : L.func) =
          | Arm64 -> ins "MOV\t$3, R%d" d; ins "B%s\t2(PC)" c; ins "MOV\t$1, R%d" d);
         finish v d
     (* old: (and without in_place) the runtime's, as before *)
-    | (ByteSet _ | FloatSetIndex _ | BytesSet _), _ ->
+    | (ByteSet _ | FloatSetIndex _ | BytesSet _ | BigSet _), _ ->
         call_c (Lower.runtime_function p) xs
     | (ByteGet _ | StrLen | Float2 _ | Float1 _ | FloatOfInt | IntOfFloat
       | FloatIndex _ | FloatRound _ | FloatCall _ | Int32 _ | Int32OfInt
-      | Int32ToInt | BytesGet _ | MulHigh), _ ->
+      | Int32ToInt | BytesGet _ | BigGet _ | MulHigh), _ ->
         call_c (Lower.runtime_function p) xs; finish v 0
     | _ -> failwith (fn.name ^ ": ssa: a primitive's operands")
   in

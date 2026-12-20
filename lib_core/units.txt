@@ -11,6 +11,7 @@ base/Char
 base/Uchar
 base/String
 base/Bytes
+base/Bigarray
 collections/Array
 system/Sys
 collections/Hashtbl

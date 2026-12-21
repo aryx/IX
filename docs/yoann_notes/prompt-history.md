@@ -88997,3 +88997,35 @@ Claude recorded today's new reports in `dead.txt`, `bugs.txt` and `exn.txt`, wit
 Claude listed three items to fix later: the missing `[@@raise Invalid_argument]` on `Bigarray.Array1.make`, the leak in `TinyMachineMain.disk_in`, and the unused `TinyMachineUnix.stdout_fd`.
 Claude also proposed keeping the 37 `Jit_run.ml` reports out of future results by teaching the analysis that a write into a just-made block has no order to keep.
 Claude proposed two commits, one for the mini-ml fix in `Alloc.ml` with its recordings and the `Code_memory.ml` header, and one for the window check.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 20:10
+
+**Yoann:**
+
+> let's commit and push so CI can then pass to green
+
+**Claude (summary):**
+
+Claude committed the mini-ml fix and analysis recordings as 3e1abc30, then pushed it to main.
+Claude committed the window check's timing and arrow-key fixes as d1699646, then pushed it too.
+Claude's push also carried the JIT session's a097348d, which had been committed but not pushed.
+Claude verified with make test (226 jobs, 0 failures) and a fresh-copy window check passing in 4m22s.
+Claude noted CI's test-all was running on d1699646, while ix-fixpoint-arm stayed uninvestigated and self.yml runs tomorrow.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 20:00
+
+**Yoann:**
+
+> and displaying the console until a graphical program takes over the window
+
+**Claude (summary):**
+
+Claude made F1 toggle between t-IX's console text and its graphical screen inside TinyMachineMixWindow.
+Claude ran your sequence under QEMU on the Pi 2: t-ix -window, ls, windows, then F1 twice.
+Claude checked each step: the console at boot, ls output, the grey screen after windows, and the console after F1.
+Claude noted that F1 goes to tiny-machine and is not passed to t-IX, and reported the console commit as 5f9f6c4b.
+Claude also reported make test (226 jobs, 0 failures) and make self-quick-tix passing, and left plan_tiny_under_mini.md untouched.

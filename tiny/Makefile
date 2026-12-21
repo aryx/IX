@@ -49,7 +49,7 @@
 #   make run-window-jit  the same by tiny-machine with its JIT, several
 #                times faster, on an arm host that runs 32-bit arm
 #                programs (Linux on arm64), not the Mac (make run-jit:
-#                make run's; see below)
+#                make run's; make self-jit: make self's; see below)
 #   make self-quick  has t-IX build a few of its own targets on
 #                tiny-kernel, and compares them with the host's (25 s)
 #   make self    has t-IX build itself on tiny-kernel, from /src, and
@@ -307,23 +307,28 @@ run run-window: stage0
 # by their installed names). One core; at JIT_RATE million
 # instructions a second, as the rate tiny-machine measures at its
 # start is its interpreter's (8 on a 2.2 GHz Neoverse N1, where the
-# JIT runs window sessions at 110 to 130).
+# JIT runs window sessions at 110 to 130). make self-jit: make self by
+# it, on one core (9.6 minutes there, against about 30 natively on 4).
+# make jit builds it alone.
 JIT_DIR = $(abspath ../_mk/5/tiny)
 JIT_RATE = 60
 RELEASE_DIR = $(abspath $(dir $(RELEASE_MACHINE))..)
-run-jit run-window-jit: RELEASE_PROGRAMS += \
+jit: RELEASE_PROGRAMS += \
   ./tiny/TinyMachine/unix/TinyMachineSocket.exe \
   ./tiny/TinyMachine/unix/TinyMachineFetch.exe \
   ./tiny/TinyMachine/sdl/TinyMachineWindow.exe
-run-jit run-window-jit: stage0 $(RELEASE_MACHINE)
+jit: stage0 $(RELEASE_MACHINE)
 	cd .. && mini-mk MINI=mini- O=5 libs
 	mini-mk MINI=mini- O=5 ../_mk/5/tiny/tiny-machine
 	cd TinyMachine/jit && mini-mk MINI=mini- O=5
 	ln -sf $(RELEASE_DIR)/unix/TinyMachineSocket.exe $(JIT_DIR)/tiny-machine-socket
 	ln -sf $(RELEASE_DIR)/unix/TinyMachineFetch.exe $(JIT_DIR)/tiny-machine-fetch
 	ln -sf $(RELEASE_DIR)/sdl/TinyMachineWindow.exe $(JIT_DIR)/tiny-machine-window
+run-jit run-window-jit: jit
 	@$(MAKE) --no-print-directory $(O)/run.img $(O)/runsrc.img
 	$(JIT_DIR)/tiny-machine-jit -jit $(if $(filter run-window-jit,$@),-window) -rate $(JIT_RATE) -d $(O)/run.img -d $(O)/runsrc.img $(RUN_NET) $(O)/boot.img
+self-jit: jit
+	$(MAKE) -C tests/TinyKernel_tests self MACHINE="$(JIT_DIR)/tiny-machine-jit -jit" SELF_CORES= SELF_J=1
 
 # stage 2, tests/TinyKernel_tests/'s, with the release machine
 self self-quick: stage0
@@ -340,7 +345,7 @@ clean:
 	find . -name .tiny-build -type f -exec rm -f {} +
 
 PHONY = all host stage0 test check loc images run run-window self \
-  self-quick run-jit run-window-jit clean FORCE
+  self-quick jit run-jit run-window-jit self-jit clean FORCE
 FORCE:
 
 # Any other target given is the Buildfile's (make rc.texe, make

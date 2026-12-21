@@ -629,6 +629,9 @@ APART = [
     # anyway and can be skipped for make loc")
     ("tiny-machine's JIT", "tiny-cpu's code run as arm's, an option of tiny-machine's (tiny/TinyMachine/jit/, tiny-machine-jit), to run t-IX fast under m-IX",
      lambda dirs, path: path.startswith("tiny/TinyMachine/jit/")),
+    # (the author, 2026-12-21: "yes", to counting it apart as the JIT)
+    ("tiny-machine's micro-cpu", "u-IX's machine run by tiny-machine for tiny-kernel's microcpu call, an option of tiny-machine's (tiny/TinyMachine/micro/), to run u-IX fast under t-IX",
+     lambda dirs, path: path.startswith("tiny/TinyMachine/micro/")),
     # (the author, 2026-12-09, D3 of micro/docs/plans/
     # plan_micro_under_tiny.md: "D3: count apart")
     # (and a web page's, web/, as t-IX's TinyMachineWeb: the author,

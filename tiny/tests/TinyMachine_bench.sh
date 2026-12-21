@@ -36,13 +36,13 @@ cd $ROOT
 # ./tiny/TinyMachine/unix/TinyMachine.exe), as bytecode
 LIBS="tiny/TinyLibCore/host/tiny_lib_core tiny/tiny_lib_machine tiny/TinyMachine/tiny_machine_cpu
   tiny/TinyMachine/tiny_machine_devices tiny/TinyKernel/tiny_kernel_network
-  tiny/TinyBrowser/tiny_browser_parts tiny/TinyMachine/tiny_machine_peer
+  tiny/TinyBrowser/tiny_browser_parts tiny/TinyMachine/host/tiny_machine_peer
   lib_core/parallel/ix_parallel tiny/TinyLibSystem/unix/tiny_lib_system_unix
-  tiny/TinyMachine/tiny_machine_unix"
+  tiny/TinyMachine/host/tiny_machine_unix"
 dune build ./tiny/TinyMachine/unix/TinyMachine.exe $(for l in $LIBS; do echo ./$l.cma; done) \
-  ./tiny/TinyMachine/.TinyMachine.eobjs/byte/dune__exe__TinyMachine.cmo
+  ./tiny/TinyMachine/unix/.TinyMachine.eobjs/byte/dune__exe__TinyMachine.cmo
 ocamlfind ocamlc -g -package caps,fpath,unix,logs,logs.fmt,fmt,astring,ppx_deriving.runtime -linkpkg \
-  $(for l in $LIBS; do echo $B/$l.cma; done) $B/tiny/TinyMachine/.TinyMachine.eobjs/byte/dune__exe__TinyMachine.cmo -o $W/tm.bc
+  $(for l in $LIBS; do echo $B/$l.cma; done) $B/tiny/TinyMachine/unix/.TinyMachine.eobjs/byte/dune__exe__TinyMachine.cmo -o $W/tm.bc
 js_of_ocaml --opt 3 $([ $prof = 1 ] && echo --pretty --debug-info) $ROOT/machine/tests/bench_js_stubs.js $W/tm.bc -o $W/tm.js 2>/dev/null
 
 n=$(tail -1 $S/$s.events | cut -d' ' -f1)

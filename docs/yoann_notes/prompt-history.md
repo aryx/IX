@@ -87942,3 +87942,11 @@ Claude also noted that `window` returns an empty window under paging, so paged p
 **Yoann:**
 
 > so that tiny-machine would then also run faster natively on this machine
+
+------------------------------------------------------------------------
+
+## 2026-12-21 06:19
+
+**Yoann:**
+
+> I'll be back in 30min, feel free to commit as you go in the mean time

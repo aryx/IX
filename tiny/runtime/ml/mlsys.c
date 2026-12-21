@@ -88,6 +88,19 @@ u_read(value fd, value n)
 	return s;
 }
 
+// at most n bytes of fd read into s at off, by the kernel itself: the
+// count read, 0 at the end (TinyLibSystem's read_whole)
+value
+u_read_into(value fd, value s, value off, value n)
+{
+	int k;
+
+	k = read(fd >> 1, (char*)s + (off >> 1), n >> 1);
+	if(k < 0)
+		k = 0;
+	return k * 2 + 1;
+}
+
 // all of s, in pieces when fd is a pipe; -1 if it is refused
 value
 u_write(value fd, value s)

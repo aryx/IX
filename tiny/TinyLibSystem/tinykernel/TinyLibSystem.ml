@@ -58,6 +58,7 @@
 
 external u_write : int -> string -> int = "u_write"
 external u_read : int -> int -> string = "u_read"
+external u_read_into : int -> bytes -> int -> int -> int = "u_read_into"
 external u_ready : int array -> int -> int -> int = "u_ready"
 external u_rawcons : int -> int = "u_rawcons"
 external u_interrupted : unit -> int = "u_interrupted"
@@ -155,14 +156,25 @@ let hidden () =
   List.fold_left (fun m d -> if d <= 30 then m lor (1 lsl d) else m)
     0 !private_fds
 
-(* Reads fd to its end. The pieces are joined at the end (old: acc ^ s
- * at each piece, which copied the file again at each 4 KB). *)
+(* Reads fd to its end (a pipe's, or what is left of a file: read_file
+ * reads a whole file by its size).
+ * opti: into one buffer, doubled when full, which the kernel reads into
+ * as much as it can at a time, rather than 4 KB reads, each a new
+ * string kept by the collector until the end, then joined.
+ * old: let s = u_read fd 4096 in, the pieces' list joined at the end
+ * (and before: acc ^ s, the file copied again at each 4 KB) *)
 let read_whole fd =
-  let rec go acc =
-    let s = u_read fd 4096 in
-    if s = "" then String.concat "" (List.rev acc) else go (s :: acc)
+  let rec go b n =
+    if n = Bytes.length b then begin
+      let b2 = Bytes.make (2 * n) '\000' in
+      Bytes.blit b 0 b2 0 n;
+      go b2 n
+    end
+    else
+      let k = u_read_into fd b n (Bytes.length b - n) in
+      if k = 0 then Bytes.sub_string b 0 n else go b (n + k)
   in
-  go []
+  go (Bytes.make 4096 '\000') 0
 
 let write_or_fail fd s = if u_write fd s < 0 then failwith "cannot write"
 
@@ -331,9 +343,31 @@ let seek_end fd =
   let off = u_seek fd 0 from_end in
   if off < 0 then failwith "cannot seek" else off
 
+(* (a buffer read whole is the string: no copy) *)
+external string_of_bytes : bytes -> string = "%identity"
+
+(* A file read by its size: one string of that size, which the kernel
+ * reads into, and what a file grown meanwhile has more.
+ * opti: micro-machine resuming u-IX reads its state, 6 MB: by 4 KB
+ * reads joined, about 110 M of t-IX's instructions of the 214 M of a
+ * phrase resumed; and a buffer doubled as read_whole's, then copied,
+ * was more than micro-machine's heap keeps for big strings.
+ * old: read_whole fd, at its start *)
 let read_file caps file =
   let fd = open_in caps file in
-  let s = read_whole fd in
+  let size = u_seek fd 0 from_end in
+  let s =
+    if size < 0 || u_seek fd 0 from_start < 0 then read_whole fd
+    else begin
+      let b = Bytes.make size '\000' in
+      let rec fill n =
+        let k = if n < size then u_read_into fd b n (size - n) else 0 in
+        if k > 0 then fill (n + k) else n in
+      let n = fill 0 in
+      let rest = read_whole fd in
+      if n = size && rest = "" then string_of_bytes b
+      else Bytes.sub_string b 0 n ^ rest
+    end in
   close fd;
   s
 let write_file caps file s =

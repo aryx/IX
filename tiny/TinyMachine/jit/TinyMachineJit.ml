@@ -31,6 +31,9 @@ let stale_at = 92
 let exit_at = 96
 let chain_at = 100
 let entry_at = 104
+let divide_at = 108
+let a_at = 112
+let b_at = 116
 
 let table = 4096
 let slots = 65536
@@ -70,7 +73,7 @@ type op2 =
   | Shift_imm of int * shift * int
   | Shift_reg of int * shift * int
 
-type dop = And | Eor | Sub | Add | Cmp | Orr | Mov | Bic | Mvn
+type dop = And | Eor | Sub | Rsb | Add | Cmp | Orr | Mov | Bic | Mvn
 
 type ins =
   | Dp of cond * dop * int * int * op2   (* rd, rn (Mov, Mvn: none) *)
@@ -87,10 +90,10 @@ let cond_name = function
   | EQ -> "EQ" | NE -> "NE" | HS -> "HS" | LO -> "LO" | GE -> "GE"
   | LT -> "LT" | AL -> ""
 let dop_bits = function
-  | And -> 0 | Eor -> 1 | Sub -> 2 | Add -> 4 | Cmp -> 10 | Orr -> 12
+  | And -> 0 | Eor -> 1 | Sub -> 2 | Rsb -> 3 | Add -> 4 | Cmp -> 10 | Orr -> 12
   | Mov -> 13 | Bic -> 14 | Mvn -> 15
 let dop_name = function
-  | And -> "AND" | Eor -> "EOR" | Sub -> "SUB" | Add -> "ADD" | Cmp -> "CMP"
+  | And -> "AND" | Eor -> "EOR" | Sub -> "SUB" | Rsb -> "RSB" | Add -> "ADD" | Cmp -> "CMP"
   | Orr -> "ORR" | Mov -> "MOVW" | Bic -> "BIC" | Mvn -> "MVN"
 let shift_bits = function Lsl -> 0 | Lsr -> 1 | Asr -> 2
 let shift_name = function Lsl -> "<<" | Lsr -> ">>" | Asr -> "->"
@@ -257,7 +260,8 @@ let check caps (name : string) (code : ins list) (bytes : string) =
  * instruction's work *)
 
 (* the address's bits, memory's size: an address taken modulo it, as
- * TinyMachineCPU.addr, by two shifts (no immediate is its mask) *)
+ * TinyMachineCPU.addr, by clearing the bits above, or by two shifts
+ * (no immediate is its mask) *)
 let bits () =
   let rec go n b = if n <= 1 then b else go (n lsr 1) (b + 1) in
   go !TinyMachineCPU.memsize 0
@@ -272,7 +276,10 @@ let dp g op rd rn o = emit g (Dp (AL, op, rd, rn, o))
 
 let mask (g : gen) r =
   let s = 32 - bits () in
-  if s > 0 then begin
+  (* one bic when arm has the bits above as an immediate (2^28's) *)
+  if s > 0 && rotated (- !TinyMachineCPU.memsize) >= 0 then
+    dp g Bic r r (Imm (- !TinyMachineCPU.memsize))
+  else if s > 0 then begin
     dp g Mov r 0 (Shift_imm (r, Lsl, s));
     dp g Mov r 0 (Shift_imm (r, Lsr, s))
   end
@@ -325,6 +332,13 @@ let cond = function
   | M.Eq -> EQ | M.Ne -> NE | M.Lt -> LT | M.Ge -> GE | M.Ltu -> LO | M.Geu -> HS
 
 (* R2 = R0 op R1: what the interpreter's alu does, but div and rem *)
+(* R0 divided by R1, by divide_code: R2 the quotient, R0 the remainder
+ * (R14 the return, pc + 8 as arm reads it: after the jump) *)
+let divide (g : gen) =
+  emit g (Load (M.W, 3, 9, divide_at));
+  dp g Add 14 15 (Imm 0);
+  emit g (Jump 3)
+
 let alu (g : gen) (op : M.alu) =
   let by s = dp g And 1 1 (Imm 31); dp g Mov 2 0 (Shift_reg (0, s, 1)) in
   match op with
@@ -367,7 +381,6 @@ let alu_imm (g : gen) (op : M.alu) (imm : int) =
 (* what the code does (the others leave before them) *)
 let translated (i : M.instr) =
   match i with
-  | M.Alu ((M.Div | M.Rem), _, _, _) | M.Alui ((M.Div | M.Rem), _, _, _)
   | M.Sys _ -> false
   | _ -> true
 
@@ -435,6 +448,11 @@ let block_code copy (instrs : M.instr list) : ins list =
     emit g (Branch (NE, stale))) instrs;
   List.iteri (fun k i ->
     match i with
+    | M.Alu ((M.Div | M.Rem) as op, d, a, b) ->
+        get g a 0; get g b 1; divide g; put g d (if op = M.Div then 2 else 0)
+    | M.Alui ((M.Div | M.Rem) as op, d, a, imm) ->
+        get g a 0; const g 1 imm; divide g;
+        put g d (if op = M.Div then 2 else 0)
     | M.Alu (op, d, a, b) -> get g a 0; get g b 1; alu g op; put g d 2
     | M.Alui (op, d, a, imm) -> get g a 0; alu_imm g op imm; put g d 2
     | M.Lui (d, imm) ->
@@ -528,6 +546,46 @@ let exit_code () : ins list =
   emit g (Store (M.W, 4, 9, budget_at));
   emit g (Load (M.W, 14, 9, lr_at));
   dp g Mov 0 0 (Imm 1);
+  emit g (Jump 14);
+  List.rev g.code
+
+(* The division: R0 by R1, the quotient in R2 and the remainder in R0,
+ * truncated, as TinyMachineCPU.alu (by 0: -1, and the dividend);
+ * returning to R14. Their magnitudes divided as unsigned words, a bit
+ * at a time (arm1176, the Pi 1's, has no divide), then their signs:
+ * the remainder's the dividend's. (min_int by -1: min_int, 0, as the
+ * magnitudes give.) *)
+let divide_code () : ins list =
+  let g = { code = []; labels = 0 } in
+  let go = label g in
+  emit g (Store (M.W, 0, 9, a_at));
+  emit g (Store (M.W, 1, 9, b_at));
+  dp g Cmp 0 1 (Imm 0);
+  emit g (Branch (NE, go));
+  dp g Mvn 2 0 (Imm 0);
+  emit g (Jump 14);
+  emit g (Label go);
+  dp g Cmp 0 0 (Imm 0);
+  emit g (Dp (LT, Rsb, 0, 0, Imm 0));
+  dp g Cmp 0 1 (Imm 0);
+  emit g (Dp (LT, Rsb, 1, 1, Imm 0));
+  dp g Mov 2 0 (Reg 0);
+  dp g Mov 0 0 (Imm 0);
+  for _i = 1 to 32 do
+    dp g Mov 0 0 (Shift_imm (0, Lsl, 1));
+    dp g Orr 0 0 (Shift_imm (2, Lsr, 31));
+    dp g Mov 2 0 (Shift_imm (2, Lsl, 1));
+    dp g Cmp 0 0 (Reg 1);
+    emit g (Dp (HS, Sub, 0, 0, Reg 1));
+    emit g (Dp (HS, Orr, 2, 2, Imm 1))
+  done;
+  emit g (Load (M.W, 3, 9, a_at));
+  dp g Cmp 0 3 (Imm 0);
+  emit g (Dp (LT, Rsb, 0, 0, Imm 0));
+  emit g (Load (M.W, 1, 9, b_at));
+  dp g Eor 3 3 (Reg 1);
+  dp g Cmp 0 3 (Imm 0);
+  emit g (Dp (LT, Rsb, 2, 2, Imm 0));
   emit g (Jump 14);
   List.rev g.code
 
@@ -734,6 +792,32 @@ let run (j : jit) (mc : TinyMachineDevices.machine) lo hi off top k =
     end
   end
 
+(* -jit-check's: divide_code's results against the interpreter's, on
+ * the cases at the edges (by 0, the signs, min_int by -1), by a piece
+ * of code entered as a block: R0 and R1 from the area, R2 and R0 to *)
+let check_divide (j : jit) =
+  let g = { code = []; labels = 0 } in
+  emit g (Load (M.W, 0, 9, r_at 1));
+  emit g (Load (M.W, 1, 9, r_at 2));
+  divide g;
+  emit g (Store (M.W, 2, 9, r_at 1));
+  emit g (Store (M.W, 0, 9, r_at 2));
+  emit g (Load (M.W, 1, 9, exit_at));
+  emit g (Jump 1);
+  let code = load j "jit_check_divide" (List.rev g.code) in
+  let vs = [0l; 1l; -1l; 2l; -2l; 7l; -7l; 3l; -3l; 1000000007l;
+            -123456789l; Int32.min_int; Int32.max_int] in
+  List.iter (fun a -> List.iter (fun b ->
+      set32 j.area (r_at 1) a; set32 j.area (r_at 2) b;
+      set32 j.area entry_at (w code);
+      j.enter (j.area, j.area);
+      let q = get32 j.area (r_at 1) and r = get32 j.area (r_at 2) in
+      let q' = TinyMachineCPU.alu M.Div a b
+      and r' = TinyMachineCPU.alu M.Rem a b in
+      if q <> q' || r <> r' then
+        failwith (Printf.sprintf "jit: %ld / %ld: %ld rem %ld, not %ld rem %ld"
+                    a b q r q' r')) vs) vs
+
 let attach (caps : < Cap.open_in >) ~(checked : bool) =
   if not Code_memory.available || Sys.word_size <> 32 then
     prerr_endline ("tiny-machine: -jit: no JIT here (mini-ml's build for arm);"
@@ -751,7 +835,9 @@ let attach (caps : < Cap.open_in >) ~(checked : bool) =
               next_code = 0 } in
     set32 area exit_at (w (load j "jit_exit" (exit_code ())));
     set32 area chain_at (w (load j "jit_chain" (chain_code ())));
+    set32 area divide_at (w (load j "jit_divide" (divide_code ())));
     j.enter <- Obj.obj (Code_memory.closure (load j "jit_enter" (enter_code ())));
+    if checked then check_divide j;
     start_code := j.next_code;
     TinyMachineDevices.jit := Some (run j);
     at_exit (fun () ->

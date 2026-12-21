@@ -420,11 +420,21 @@ Then:
   block took its slot: 2.2 million stale entries in toolchain. Now its
   slot is cleared and the next look translates it again: 6,869 stale
   entries, toolchain 22.1 s.
+- Div and rem in the code: one routine for all blocks, shared like
+  the chain, dividing the magnitudes a bit at a time (the Pi 1's
+  arm1176 has no divide) and then fixing the signs; -jit-check also
+  compares it with TinyMachineCPU.alu at the edge cases. Entries
+  2.67 million instead of 4.47 million: toolchain 19.7 s, grep 1.20 s.
+  The address mask is one bic instead of two shifts.
 - On Plan 9: tiny-machine-jit for mini-9pi (`mini-mk O=5 OS=plan9` in
   tiny/, then in tiny/TinyMachine/jit/), its front end's `-jit`, run by
   mini-5i on the Linux machine (Plan 9's segattach and segflush there):
   tiny-kernel's boot and a line typed, the same console as the Plan 9
-  tiny-machine's, 193 s instead of 447 s under mini-5i.
+  tiny-machine's, 193 s instead of 447 s under mini-5i. On mini-9pi
+  itself, a card of kernels/9pi's make card with tiny-machine-jit as
+  its tiny-machine, session-card-tiny's lines with -jit: QEMU's
+  raspi1ap 28 s against 37 s, mini-qemu's (dune's release profile)
+  272 s against 620 s, mini-9pi's own boot included.
 
 Tried and dropped (measured, then reverted): a block compares its
 words with memory once an epoch rather than at each entry, the epoch
@@ -432,17 +442,22 @@ new at each entry from ML. With the code's stores to a page of blocks'
 words leaving for the interpreter: grep 2.88 s, 2.5 million entries
 (data shares pages with code). With those stores done and a new epoch
 instead: grep 1.47 s, toolchain 28.6 s. The compare at each entry
-(1.33 s, 25.5 s) is cheaper than a page check at each store.
+(1.33 s, 25.5 s) is cheaper than a page check at each store. Again
+after the stale fix, finer: the epoch in each slot of the table (so
+that blocks shared by their words compare at each address), a map of
+the 64-byte lines with blocks' words, a store to one of them a new
+epoch and out: grep 1.35 s against 1.25 s, toolchain 24.7 s against
+22.1 s (50,000 more entries on grep, from those stores).
 
 What is left for step 2:
-- Mini-9pi itself: QEMU's raspi (kernels/9pi's check-card-tiny with
-  tiny-machine-jit on the card), then the Pis.
+- Mini-9pi on the Pis themselves.
 - Faster code: the machine's registers in arm's registers within a
   block, no check of the words when a block is reached by the chain
   from its own code, the copy of the 15 registers in and out of the
   area at each entry (boxed Int32s on arm32).
-- The interpreter's steps between blocks: div and rem, sys, the
-  devices, the stretches with pages (programs under tiny-kernel's
+- The interpreter's steps between blocks: a block longer than the
+  budget left before a device's event (17.8 million steps in
+  toolchain), sys, the devices, the stretches with pages (programs under tiny-kernel's
   pages have no window, so no blocks).
 - The Pi 1 and the Pi 2 themselves, under mini-9pi.
 

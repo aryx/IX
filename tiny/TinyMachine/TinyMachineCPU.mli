@@ -225,6 +225,10 @@ val m32 : int -> int
 val ult : int -> int -> bool
 val u : int32 -> int
 
+(* an alu's result on two words: a division truncated, by 0 -1 (its
+ * remainder the dividend) *)
+val alu : TinyLibMachine.alu -> int32 -> int32 -> int32
+
 (* The instructions, their encoding and the exception Error are
  * TinyLibMachine's. *)
 val error : ('a, unit, string, 'b) format4 -> 'a

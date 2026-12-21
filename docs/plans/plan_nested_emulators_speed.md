@@ -432,6 +432,12 @@ Then:
   counted one: each instruction checks the budget and leaves before
   it when none is left, so that the count stays exact. Toolchain
   17.3 s; grep 1.20 s, as before.
+- The window the code sees is clipped by ML to the part that maps
+  below the devices without going around memory's end: a load or a
+  store checks lo and the size only, 4 instructions fewer (no load of
+  top, no second mask), and the chain too. Toolchain 15.8 s, grep
+  1.12 s. (Translation: 3.4 s of toolchain's, half generating the
+  code, half encoding it; a block's code is about 1.2 KB.)
 - On Plan 9: tiny-machine-jit for mini-9pi (`mini-mk O=5 OS=plan9` in
   tiny/, then in tiny/TinyMachine/jit/), its front end's `-jit`, run by
   mini-5i on the Linux machine (Plan 9's segattach and segflush there):

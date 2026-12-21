@@ -25,7 +25,6 @@ let budget_at = 68
 let lo_at = 72
 let size_at = 76
 let off_at = 80
-let top_at = 84
 let lr_at = 88
 let stale_at = 92
 let exit_at = 96
@@ -102,6 +101,17 @@ let shift_name = function Lsl -> "<<" | Lsr -> ">>" | Asr -> "->"
  * bits, or -1 (in Int32: an int of 31 bits would lose the top bit of
  * the rotation) *)
 let rotated (v : int) : int =
+  if v >= 0 && v < 256 then v
+  else if v > 0 && v < 0x40000000 then begin
+    (* (opti: without Int32, each a block allocated on arm32; v's bits
+     * are below the 31st, so its 8 are not around the word's end: they
+     * start at its lowest bit set, rounded down to even, the
+     * rotation's smallest, as Int32's loop below finds it: the
+     * encoding of toolchain.keys's blocks 1.86 s before, 1.69 s) *)
+    let rec low t = if (v lsr t) land 1 = 1 then t else low (t + 1) in
+    let e = low 0 land lnot 1 in
+    if v lsr e < 256 then (((32 - e) / 2) lsl 8) lor (v lsr e) else -1
+  end else
   let v = Int32.of_int v in
   let rec go r =
     if r = 16 then -1
@@ -314,17 +324,14 @@ let get (g : gen) i r =
 let put (g : gen) i r = if i <> 0 then emit g (Store (M.W, r, 9, r_at i))
 
 (* the address in R0 to its place in memory, R1 (the host's), or to the
- * label out: TinyMachineCPU.inside *)
+ * label out: TinyMachineCPU.inside, in the window [run] gives, where
+ * an address plus off is below top *)
 let place (g : gen) out (s : M.size) =
   mask g 0;
   dp g Sub 1 0 (Reg 7);
   dp g Cmp 0 1 (Reg 6);
   emit g (Branch (HS, out));
   dp g Add 1 0 (Reg 5);
-  mask g 1;
-  emit g (Load (M.W, 2, 9, top_at));
-  dp g Cmp 0 1 (Reg 2);
-  emit g (Branch (HS, out));
   if s = M.W then dp g Bic 1 1 (Imm 3);
   dp g Add 1 1 (Reg 8)
 
@@ -606,10 +613,6 @@ let chain_code () : ins list =
   dp g Cmp 0 1 (Reg 6);
   emit g (Branch (HS, out));
   dp g Add 1 0 (Reg 5);
-  mask g 1;
-  emit g (Load (M.W, 2, 9, top_at));
-  dp g Cmp 0 1 (Reg 2);
-  emit g (Branch (HS, out));
   (* the slot: (p lsr 2) land (slots - 1), 8 bytes an entry *)
   dp g Mov 2 0 (Shift_imm (1, Lsr, 2));
   dp g Mov 2 0 (Shift_imm (2, Lsl, 16));
@@ -756,7 +759,7 @@ let inside lo hi off top a =
   if TinyMachineCPU.ult a lo || not (TinyMachineCPU.ult a hi) then -1
   else (let p = TinyMachineCPU.addr (a + off) in if p < top then p else -1)
 
-let enter (j : jit) (m : TinyMachineCPU.machine) lo hi off top k code =
+let enter (j : jit) (m : TinyMachineCPU.machine) lo hi off k code =
   let a = j.area in
   incr entered_n;
   for i = 1 to 15 do set32 a (r_at i) m.r.(i) done;
@@ -765,7 +768,6 @@ let enter (j : jit) (m : TinyMachineCPU.machine) lo hi off top k code =
   set32 a lo_at (w lo);
   set32 a size_at (w (hi - lo));
   set32 a off_at (w off);
-  set32 a top_at (w top);
   set32 a stale_at (-1l);
   set32 a entry_at (w code);
   j.enter (a, m.mem);
@@ -781,7 +783,7 @@ let enter (j : jit) (m : TinyMachineCPU.machine) lo hi off top k code =
  * been met [hot] times so (its words as when translated, or its
  * prologue finds it stale), or the interpreter's step *)
 let short (j : jit) (m : TinyMachineCPU.machine) lo hi off top k p (b : block) =
-  if b.counted > 0 then enter j m lo hi off top k b.counted
+  if b.counted > 0 then enter j m lo hi off k b.counted
   else if b.counted = -1 && b.shorts < hot then begin
     b.shorts <- b.shorts + 1; 0 end
   else if b.counted = -1 then begin
@@ -791,11 +793,17 @@ let short (j : jit) (m : TinyMachineCPU.machine) lo hi off top k p (b : block) =
        b.counted <- load j (Printf.sprintf "c%x" p)
            (block_code ~counted:true b.copy instrs)
      else b.counted <- -2);
-    if b.counted > 0 then enter j m lo hi off top k b.counted else 0
+    if b.counted > 0 then enter j m lo hi off k b.counted else 0
   end else 0
 
 let run (j : jit) (mc : TinyMachineDevices.machine) lo hi off top k =
   let m = mc.cpu in
+  (* the window the code sees: the part of [lo, hi) whose addresses, off
+   * added, run below top without going around memory's end, so that
+   * the code checks only lo and the size (an access outside is the
+   * interpreter's, which takes the whole window) *)
+  let base = TinyMachineCPU.addr (lo + off) in
+  let hi = if base >= top then lo else min hi (lo + (top - base)) in
   if lo = hi then 0 else
   let p = inside lo hi off top m.pc in
   if p < 0 then 0 else
@@ -803,7 +811,7 @@ let run (j : jit) (mc : TinyMachineDevices.machine) lo hi off top k =
   (* (a block longer than the budget is the interpreter's: its code
    * would leave at once) *)
   if j.slot_tag.(s) = p then
-    (if k >= j.slot_len.(s) then enter j m lo hi off top k j.slot_code.(s)
+    (if k >= j.slot_len.(s) then enter j m lo hi off k j.slot_code.(s)
      else short j m lo hi off top k p j.slot_block.(s))
   else if j.tags.(s) <> p then begin j.tags.(s) <- p; j.counts.(s) <- 1; 0 end
   else if j.counts.(s) < hot then begin j.counts.(s) <- j.counts.(s) + 1; 0 end
@@ -815,7 +823,7 @@ let run (j : jit) (mc : TinyMachineDevices.machine) lo hi off top k =
           Hashtbl.replace j.codes p b; b in
     if b.code > 0 then begin
       set_entry j s p b;
-      if k >= b.len then enter j m lo hi off top k b.code else 0
+      if k >= b.len then enter j m lo hi off k b.code else 0
     end else begin
       (* (not a block: counted again from 0, so that it is looked up
        * once every [hot] times) *)

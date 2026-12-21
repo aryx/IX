@@ -418,7 +418,7 @@ let physical (g : gen) =
 
 (* the code of the block of [instrs], its words' copy at [copy] in the
  * area *)
-let block_code copy (instrs : M.instr list) : ins list =
+let block_code ~(counted : bool) copy (instrs : M.instr list) : ins list =
   let g = { code = []; labels = 0 } in
   let n = List.length instrs in
   (* the outs used: before instruction k (its label); the branches
@@ -427,9 +427,12 @@ let block_code copy (instrs : M.instr list) : ins list =
   let out k = if outs.(k) < 0 then outs.(k) <- label g; outs.(k) in
   let stale = label g in
   let takens = ref [] in
-  (* the budget covers the block; its last instruction in the window *)
-  dp g Cmp 0 4 (Imm n);
-  emit g (Branch (LT, out 0));
+  (* the budget covers the block (counted: each instruction checks
+   * it); its last instruction in the window *)
+  if not counted then begin
+    dp g Cmp 0 4 (Imm n);
+    emit g (Branch (LT, out 0))
+  end;
   emit g (Load (M.W, 0, 9, pc_at));
   add_const g 0 (4 * (n - 1));
   mask g 0;
@@ -447,6 +450,10 @@ let block_code copy (instrs : M.instr list) : ins list =
     dp g Cmp 0 1 (Reg 3);
     emit g (Branch (NE, stale))) instrs;
   List.iteri (fun k i ->
+    if counted then begin
+      dp g Cmp 0 4 (Imm (k + 1));
+      emit g (Branch (LT, out k))
+    end;
     match i with
     | M.Alu ((M.Div | M.Rem) as op, d, a, b) ->
         get g a 0; get g b 1; divide g; put g d (if op = M.Div then 2 else 0)
@@ -624,10 +631,13 @@ let chain_code () : ins list =
 (*****************************************************************************)
 
 (* a block's code (-1: none, its first instruction the interpreter's),
- * and how many instructions it has *)
-type block = { code : int; len : int }
+ * how many instructions it has, its words' copy; and its counted
+ * code, made when a budget shorter than the block often meets it (-1:
+ * none yet), with how many times that happened *)
+type block = { code : int; len : int; copy : int;
+               mutable counted : int; mutable shorts : int }
 
-let none = { code = -1; len = 0 }
+let none = { code = -1; len = 0; copy = 0; counted = -1; shorts = 0 }
 
 type jit = {
   caps : < Cap.open_in >;
@@ -648,6 +658,7 @@ type jit = {
   slot_tag : int array;
   slot_code : int array;
   slot_len : int array;
+  slot_block : block array;
   mutable enter : memory * memory -> unit;
   mutable next_copy : int;      (* where the next block's words go *)
   (* the code's region (Code_memory.region): its address, its writer,
@@ -688,7 +699,8 @@ let load (j : jit) (name : string) (code : ins list) : int =
 let set_entry (j : jit) s p (b : block) =
   set32 j.area (table + (8 * s)) (w p);
   set32 j.area (table + (8 * s) + 4) (w b.code);
-  j.slot_tag.(s) <- p; j.slot_code.(s) <- b.code; j.slot_len.(s) <- b.len
+  j.slot_tag.(s) <- p; j.slot_code.(s) <- b.code; j.slot_len.(s) <- b.len;
+  j.slot_block.(s) <- b
 
 (* a block whose words changed: translated again when hot again *)
 (* a block whose words changed; the next look at p translates it again
@@ -732,8 +744,9 @@ let rec translate (j : jit) (mem : memory) p top : block =
             set32 j.area (copy + (4 * k)) (get32 mem (p + (4 * k)))) instrs;
           j.next_copy <- copy + (4 * n);
           incr translated_n;
-          let code = load j (Printf.sprintf "b%x" p) (block_code copy instrs) in
-          let b = { code; len = n } in
+          let code = load j (Printf.sprintf "b%x" p)
+              (block_code ~counted:false copy instrs) in
+          let b = { code; len = n; copy; counted = -1; shorts = 0 } in
           Hashtbl.replace j.by_words words b;
           b
 
@@ -764,6 +777,23 @@ let enter (j : jit) (m : TinyMachineCPU.machine) lo hi off top k code =
   ran_n := !ran_n +. float ran;
   ran
 
+(* a block longer than the budget k: its counted code, made once it has
+ * been met [hot] times so (its words as when translated, or its
+ * prologue finds it stale), or the interpreter's step *)
+let short (j : jit) (m : TinyMachineCPU.machine) lo hi off top k p (b : block) =
+  if b.counted > 0 then enter j m lo hi off top k b.counted
+  else if b.counted = -1 && b.shorts < hot then begin
+    b.shorts <- b.shorts + 1; 0 end
+  else if b.counted = -1 then begin
+    let instrs = block_of m.mem p top in
+    (if List.length instrs = b.len
+     && j.next_code + (300 * b.len) + 1024 <= code_size then
+       b.counted <- load j (Printf.sprintf "c%x" p)
+           (block_code ~counted:true b.copy instrs)
+     else b.counted <- -2);
+    if b.counted > 0 then enter j m lo hi off top k b.counted else 0
+  end else 0
+
 let run (j : jit) (mc : TinyMachineDevices.machine) lo hi off top k =
   let m = mc.cpu in
   if lo = hi then 0 else
@@ -773,7 +803,8 @@ let run (j : jit) (mc : TinyMachineDevices.machine) lo hi off top k =
   (* (a block longer than the budget is the interpreter's: its code
    * would leave at once) *)
   if j.slot_tag.(s) = p then
-    (if k >= j.slot_len.(s) then enter j m lo hi off top k j.slot_code.(s) else 0)
+    (if k >= j.slot_len.(s) then enter j m lo hi off top k j.slot_code.(s)
+     else short j m lo hi off top k p j.slot_block.(s))
   else if j.tags.(s) <> p then begin j.tags.(s) <- p; j.counts.(s) <- 1; 0 end
   else if j.counts.(s) < hot then begin j.counts.(s) <- j.counts.(s) + 1; 0 end
   else begin
@@ -830,7 +861,7 @@ let attach (caps : < Cap.open_in >) ~(checked : bool) =
               counts = Array.make slots 0; codes = Hashtbl.create 4096;
               by_words = Hashtbl.create 4096;
               slot_tag = Array.make slots (-1); slot_code = Array.make slots 0;
-              slot_len = Array.make slots 0;
+              slot_len = Array.make slots 0; slot_block = Array.make slots none;
               enter = (fun _ -> ()); next_copy = copies; base; put;
               next_code = 0 } in
     set32 area exit_at (w (load j "jit_exit" (exit_code ())));

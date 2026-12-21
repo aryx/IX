@@ -426,6 +426,12 @@ Then:
   compares it with TinyMachineCPU.alu at the edge cases. Entries
   2.67 million instead of 4.47 million: toolchain 19.7 s, grep 1.20 s.
   The address mask is one bic instead of two shifts.
+- A block longer than the budget left before a device's event was
+  the interpreter's, step by step to the event (17.8 million steps in
+  toolchain). Such a block, met so 32 times, gets a second code, its
+  counted one: each instruction checks the budget and leaves before
+  it when none is left, so that the count stays exact. Toolchain
+  17.3 s; grep 1.20 s, as before.
 - On Plan 9: tiny-machine-jit for mini-9pi (`mini-mk O=5 OS=plan9` in
   tiny/, then in tiny/TinyMachine/jit/), its front end's `-jit`, run by
   mini-5i on the Linux machine (Plan 9's segattach and segflush there):
@@ -455,9 +461,7 @@ What is left for step 2:
   block, no check of the words when a block is reached by the chain
   from its own code, the copy of the 15 registers in and out of the
   area at each entry (boxed Int32s on arm32).
-- The interpreter's steps between blocks: a block longer than the
-  budget left before a device's event (17.8 million steps in
-  toolchain), sys, the devices, the stretches with pages (programs under tiny-kernel's
+- The interpreter's steps between blocks: sys, the devices, the stretches with pages (programs under tiny-kernel's
   pages have no window, so no blocks).
 - The Pi 1 and the Pi 2 themselves, under mini-9pi.
 

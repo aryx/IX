@@ -88784,3 +88784,130 @@ Claude noted the tiny/ `tix-disk` target only rebuilds the disk when it is missi
 Claude said both new targets are untested until the background from-scratch card build finishes and verifies `make run-window`'s card no longer calls tiny-ml.
 Claude planned to run both checks and commit once that build completes.
 Yoann's follow-up asks whether run-window-nested should use the JIT and whether it is usable as is.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 18:27
+
+**Yoann:**
+
+> run-window-nested should probably use the jit ? otherwise is it usable?
+
+**Claude (summary):**
+
+Yoann's follow-up focuses on the run-window-nested question, so the summary centers on that.
+Claude made `make run-window-nested` in tiny/ (72a15752), booting t-IX with u-IX on a disk copy.
+It uses `tiny-machine-jit -jit` on Linux arm64, about 1.2 s per phrase, and falls back to the interpreter on the Mac at about 6 s.
+Claude fed `make run-nested` the commands `rc u-ix` and `1 + 2`, getting `- : int = 3` on the JIT, but never opened the window version or tried the Mac fallback.
+Claude also decoupled run-window from tiny-ml, so the card builds t-IX images only with `NESTED=1` (aa5e1967).
+Claude asked whether to start the rio change for `t-ix -window`, which is still waiting for Yoann's go-ahead.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 18:42
+
+**Yoann:**
+
+> what's next?
+
+**Claude (summary):**
+
+Claude recommended starting with the rio window for `t-ix -window`, since it was the raised problem blocking the nested demo.
+Claude proposed that mini-rio learn Plan 9's `new` attach spec, so mounting `$wsys` with `new -label t-ix` creates a window.
+Claude planned for tiny-machine `-window` to mount that window for its screen, mouse and keys, while the console stays put.
+Claude said the window would close when tiny-machine exits, and would be checked under QEMU with `graphics.py` and `check-card-tiny-window`.
+Claude then listed follow-ups: mini-qemu speed, the `rc u-ix` disk copy, a silent `sh file` bug, and the CI failure.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 18:45
+
+**Yoann:**
+
+> yes go with the rio window. There is no other way currently for a program to create a new window ?
+
+------------------------------------------------------------------------
+
+## 2026-12-21 18:45
+
+**Yoann:**
+
+> seems like a strong limitation
+
+------------------------------------------------------------------------
+
+## 2026-12-21 18:45
+
+**Yoann:**
+
+> I thought code in the desktop/ was doing some of that
+
+**Claude (summary):**
+
+Claude recommended that the window stay in tiny-machine rather than a separate program, with the console in the typing window.
+Claude wrote mini-rio's `new [flags]` mount to create a process-less window that closes when its console exits.
+Claude made tiny-machine's `-window` mount a 640x480 top-right window under rio, falling back to mini-9pi's screen otherwise.
+Claude fixed `make card BUILD=...` leaking BUILD into tiny/ and micro/, and `make test` passed with 226 jobs.
+Two QEMU checks were still running when the summary ended, with nothing committed yet.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 19:11
+
+**Yoann:**
+
+> I just tried make run-window-nested, but after t-ix -window, I get a black window which is nice, but then running 'windows' in the t-ix prompt does not have the effect of changing the black window to a grey one
+
+**Claude (summary):**
+
+Claude said it was reproducing the `windows` black-window report under QEMU on the Pi 1 and Pi 2.
+Claude said the Pi 2 target is the one `make run-window` uses, and the Pi 1 is also covered.
+Claude said a check of the moved-region window was still running, and it would review the screens as they arrived.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 19:12
+
+**Yoann:**
+
+> I wonder if this "new" spec is too complicated and maybe we should have make something else, more following what we do with the desktop code
+
+**Claude (summary):**
+
+Claude recommended keeping the `new` window spec instead of desktop-style `new cmd` writes to `/dev/wctl`.
+Claude said it could not reproduce the black window under `make run-window`, where `windows` turned the window grey on Pi 1 and Pi 2.
+Claude suspected the black window was a separate problem, possibly from a card built before about 19:47 that still had the old rio behaviour.
+Claude asked where `windows` was typed, how long the wait was, and when the card was built, to find the difference.
+Claude was timing the grey-screen delay on Pi 2 and had not yet tested the nested `run-window-nested` setup.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 19:21
+
+**Yoann:**
+
+> I mean after make run-window-nested, and running t-ix -window from m-ix, and then in the t-ix prompt typing windows
+
+**Claude (summary):**
+
+Claude recommended reproducing the failing case: running `windows` at t-IX's `$` prompt on the Pi 2.
+Claude noted that `echo` worked in the console run, but a drawing program had not been tried yet.
+Claude said that if the screen stays grey, the card or the wait is the likely cause.
+Claude said that if it stays black, the cause is the console-window path, where lines come from tiny-machine's console.
+Claude suggested you rebuild after `make clean` and retry the same sequence.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 19:22
+
+**Yoann:**
+
+> let me try again, rebuilding after make clean
+
+**Claude (summary):**
+
+Claude explained that `t-ix -window` opens a new window at the top right and takes keyboard focus.
+Claude said lines typed in either window reach t-IX, but only the console window echoes them back.
+Claude advised clicking the console window before typing at t-IX's prompt, since the new window otherwise receives the keys.
+Claude noted that t-IX takes about 40 seconds under QEMU to show its prompt, and `windows` takes longer.
+Claude also said the rebuild would include uncommitted rio and tiny-machine changes from the working tree.

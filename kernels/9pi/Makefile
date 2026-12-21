@@ -1249,6 +1249,9 @@ CARD_NESTED = usr/pad/tiny/u-ix.img=$(TIX_DISK) \
 CARD_TIX = $(foreach f,boot disk src,usr/pad/tiny/$(f).img=$(TINY_IMAGES)/$(f).img) \
   $(foreach f,hello.txt il.txt,usr/pad/tiny/www/$(f)=../../tiny/tests/www/$(f))
 CARD_TINY = $(if $(NESTED),$(CARD_TIX) $(CARD_NESTED),$(if $(SELF),,$(CARD_TIX)))
+# (not given this make's command line, BUILD=... among it, which is the
+# tiny-build program there: GNU make's MAKEOVERRIDES)
+$(TINY_IMAGES)/boot.img $(TINY_IMAGES)/disk.img $(TINY_IMAGES)/src.img $(TIX_DISK): MAKEOVERRIDES =
 $(TINY_IMAGES)/boot.img $(TINY_IMAGES)/disk.img $(TINY_IMAGES)/src.img:
 	$(MAKE) -C ../../tiny images
 $(TIX_DISK):

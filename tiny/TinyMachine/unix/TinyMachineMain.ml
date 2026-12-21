@@ -417,9 +417,16 @@ let pcap_packet instructions packet =
  * frames to show (a 2.2 GHz Neoverse ran the native machine at 22
  * million a second: plan_tiny_web.md, tests/TinyMachine_bench.sh). *)
 let window_share = 0.6
+(* The same by the JIT (tiny-machine-jit -jit): its loop is much faster
+ * than its sessions, where loads, stores and the exits to the devices
+ * cost more: on a 2.2 GHz Neoverse N1, the loop 566 million a second,
+ * recorded window sessions (tetris, office, orrery) 146 to 191 without
+ * a window, so 0.2 keeps the interpreter's margin. *)
+let jit_window_share = 0.2
 
 (* The host's speed, in instructions a second: a loop of five (a load,
- * an addition, a store, an addition, a branch) run by the CPU alone,
+ * an addition, a store, an addition, a branch) run by the CPU alone (by
+ * the JIT, with -jit),
  * the best of its slices of 20 ms in 150 ms (the first ones slower,
  * while the host's processor speeds up). *)
 let host_speed (caps : < Cap.clock; .. >) : int =
@@ -440,8 +447,14 @@ let host_speed (caps : < Cap.clock; .. >) : int =
   while now () -. start < 0.15 do
     let t0 = now () and n = ref 0 in
     while now () -. t0 < 0.02 do
-      for _i = 1 to 10_000 do TinyMachineCPU.step env m done;
-      n := !n + 10_000
+      match !TinyMachineDevices.jit_alone with
+      | Some run ->
+          let ran = run m 10_000 in
+          if ran > 0 then n := !n + ran
+          else begin TinyMachineCPU.step env m; incr n end
+      | None ->
+          for _i = 1 to 10_000 do TinyMachineCPU.step env m done;
+          n := !n + 10_000
     done;
     let r = float_of_int !n /. (now () -. t0) in
     if r > !best then best := r
@@ -449,10 +462,14 @@ let host_speed (caps : < Cap.clock; .. >) : int =
   int_of_float !best
 
 (* -rate 0, and a window without -rate: window_share of the host's
- * speed, in whole millions, said on stderr *)
+ * speed (jit_window_share by the JIT), in whole millions, said on
+ * stderr *)
 let measured_rate caps =
   let s = host_speed caps in
-  let r = int_of_float (float_of_int s *. window_share) / 1_000_000 in
+  let share =
+    if !TinyMachineDevices.jit_alone <> None then jit_window_share
+    else window_share in
+  let r = int_of_float (float_of_int s *. share) / 1_000_000 in
   TinyLibSystem.eprint caps
     (Printf.sprintf
        "tiny-machine: %d million instructions a second (the host's %d)\n"

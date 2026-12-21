@@ -304,14 +304,12 @@ run run-window: stage0
 # (mini-mk O=5: the libraries, tiny-machine's units, the JIT's), in
 # ../_mk/5/tiny, its window and its network's helpers the release
 # build's native programs, linked beside it (it looks for them there,
-# by their installed names). One core; at JIT_RATE million
-# instructions a second, as the rate tiny-machine measures at its
-# start is its interpreter's (8 on a 2.2 GHz Neoverse N1, where the
-# JIT runs window sessions at 110 to 130). make self-jit: make self by
-# it, on one core (9.6 minutes there, against about 30 natively on 4).
-# make jit builds it alone.
+# by their installed names). One core; with a window, at the rate it
+# measures by its JIT (113 million instructions a second on a 2.2 GHz
+# Neoverse N1). make self-jit: make self by it, on one core (4.6
+# minutes there, against about 30 natively on 4). make jit builds it
+# alone.
 JIT_DIR = $(abspath ../_mk/5/tiny)
-JIT_RATE = 60
 RELEASE_DIR = $(abspath $(dir $(RELEASE_MACHINE))..)
 jit: RELEASE_PROGRAMS += \
   ./tiny/TinyMachine/unix/TinyMachineSocket.exe \
@@ -326,7 +324,7 @@ jit: stage0 $(RELEASE_MACHINE)
 	ln -sf $(RELEASE_DIR)/sdl/TinyMachineWindow.exe $(JIT_DIR)/tiny-machine-window
 run-jit run-window-jit: jit
 	@$(MAKE) --no-print-directory $(O)/run.img $(O)/runsrc.img
-	$(JIT_DIR)/tiny-machine-jit -jit $(if $(filter run-window-jit,$@),-window) -rate $(JIT_RATE) -d $(O)/run.img -d $(O)/runsrc.img $(RUN_NET) $(O)/boot.img
+	$(JIT_DIR)/tiny-machine-jit -jit $(if $(filter run-window-jit,$@),-window) -d $(O)/run.img -d $(O)/runsrc.img $(RUN_NET) $(O)/boot.img
 self-jit: jit
 	$(MAKE) -C tests/TinyKernel_tests self MACHINE="$(JIT_DIR)/tiny-machine-jit -jit" SELF_CORES= SELF_J=1
 

@@ -807,6 +807,10 @@ let batched = ref true
 let jit_attach : (< Cap.open_in > -> checked:bool -> unit) option ref = ref None
 let jit : (machine -> int -> int -> int -> int -> int -> int) option ref =
   ref None
+(* [jit_alone m k], set with [jit]: the CPU m alone, its whole memory its
+ * window, k instructions at most by the JIT, how many ran (0: none);
+ * for the host's speed, measured before the machine runs *)
+let jit_alone : (TinyMachineCPU.machine -> int -> int) option ref = ref None
 
 (* how many instructions from now need no look: 0 if an interrupt would
  * be taken at the next *)

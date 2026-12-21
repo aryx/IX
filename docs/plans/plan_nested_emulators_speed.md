@@ -511,6 +511,13 @@ What is left for step 2:
   interpreter 89.0 s to 78.6 s, mini-ml's arm32 interpreter 125.6 s
   to 127.3 s; the web page's machine under node (officedraw) 11.2 s
   to 12.0 s (a Bigarray of chars read by get32 gave 15.0 s).
+- (done, 2026-12-21) The window's rate: tiny-machine measured the
+  host's speed with its interpreter (8 million instructions a second
+  here), so make run-window-jit passed -rate 60. With -jit, the loop of
+  that measure is run by the JIT (566 million a second, the blocks
+  forgotten before the machine's first), and the rate is 0.2 of it,
+  113 here: the recorded window sessions run at 146 to 191 by the JIT
+  without a window.
 - The interpreter's steps between blocks: sys, the devices, the
   stretches with pages (programs under tiny-kernel's pages have no
   window, so no blocks).

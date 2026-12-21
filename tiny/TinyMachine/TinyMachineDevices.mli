@@ -201,6 +201,10 @@ val ticks : machine -> TinyMachineCPU.env -> int -> unit
  * stretch's window, k at most, or 0 for the interpreter's step. *)
 val jit_attach : (< Cap.open_in > -> checked:bool -> unit) option ref
 val jit : (machine -> int -> int -> int -> int -> int -> int) option ref
+(* [jit_alone m k], set with [jit]: the CPU m alone, its whole memory its
+ * window, k instructions at most by the JIT, or 0; for the host's speed
+ * with a window, measured by the JIT when there is one *)
+val jit_alone : (TinyMachineCPU.machine -> int -> int) option ref
 
 (* For cores on domains of their own: [idle_until_ipi mc], whether the
  * core sleeps until another core's interrupt and nothing else, so that

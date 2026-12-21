@@ -302,14 +302,18 @@ let emit (g : gen) (i : ins) = g.code <- i :: g.code
 let label (g : gen) = let l = g.labels in g.labels <- l + 1; l
 let dp g op rd rn o = emit g (Dp (AL, op, rd, rn, o))
 
-(* whether the bits above memory's size are an immediate of arm's (-1:
- * not known yet; memsize is set before the first block) *)
+(* whether the bits above memory's size are an immediate of arm's, for
+ * memory's size mask_size (the speed's measure runs before the machine
+ * sets its size) *)
 let mask_bic = ref (-1)
+let mask_size = ref 0
 
 let mask (g : gen) r =
   let s = 32 - bits () in
-  if !mask_bic < 0 then
-    mask_bic := (if rotated (- !TinyMachineCPU.memsize) >= 0 then 1 else 0);
+  if !mask_size <> !TinyMachineCPU.memsize then begin
+    mask_size := !TinyMachineCPU.memsize;
+    mask_bic := (if rotated (- !TinyMachineCPU.memsize) >= 0 then 1 else 0)
+  end;
   (* one bic when arm has the bits above as an immediate (2^28's) *)
   if s > 0 && !mask_bic = 1 then
     dp g Bic r r (Imm (- !TinyMachineCPU.memsize))
@@ -925,8 +929,11 @@ let short (j : jit) (m : TinyMachineCPU.machine) lo hi off k p (b : block) =
     if b.counted > 0 then enter j m lo hi off k p b.counted else 0
   end else 0
 
-let run (j : jit) (mc : TinyMachineDevices.machine) lo hi off top k =
-  let m = mc.cpu in
+(* the blocks of [alone]'s machine, forgotten before the first block of
+ * the machine's own *)
+let alone_used = ref false
+
+let run_cpu (j : jit) (m : TinyMachineCPU.machine) lo hi off top k =
   (* the window the code sees: the part of [lo, hi) whose addresses, off
    * added, run below top without going around memory's end, so that
    * the code checks only lo and the size (an access outside is the
@@ -959,6 +966,18 @@ let run (j : jit) (mc : TinyMachineDevices.machine) lo hi off top k =
       j.counts.(s) <- 0; 0
     end
   end
+
+let run (j : jit) (mc : TinyMachineDevices.machine) lo hi off top k =
+  if !alone_used then begin alone_used := false; flush j !start_code end;
+  run_cpu j mc.cpu lo hi off top k
+
+(* a CPU alone, no devices, its whole memory its window, k instructions
+ * at most: how many its blocks ran (0: the interpreter's step, as for
+ * its first [hot] looks at a place) *)
+let alone (j : jit) (m : TinyMachineCPU.machine) k =
+  alone_used := true;
+  let top = Bigarray.Array1.dim m.mem in
+  run_cpu j m 0 top 0 top k
 
 (* -jit-check's: divide_code's results against the interpreter's, on
  * the cases at the edges (by 0, the signs, min_int by -1), by a piece
@@ -1011,6 +1030,7 @@ let attach (caps : < Cap.open_in >) ~(checked : bool) =
      * instructions a call) *)
     TinyMachineDevices.jit :=
       Some (fun mc lo hi off top k -> run j mc lo hi off top k);
+    TinyMachineDevices.jit_alone := Some (fun m k -> alone j m k);
     at_exit (fun () ->
       let t, e, st = stats () in
       prerr_endline (Printf.sprintf

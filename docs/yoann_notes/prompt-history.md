@@ -88578,3 +88578,25 @@ Claude estimated 300 to 500 lines, mostly a device in tiny-kernel, micro-machine
 The design is a KVM-style "cheat": u-IX is run by the layer below, not interpreted by t-IX's own code.
 Claude expected tens of millions of instructions per second versus the current 0.75 million, a 30× or greater gain.
 Yoann approved this, and the next question is whether a similar cross-layer opportunity exists for t-IX under m-IX.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 14:15
+
+**Yoann:**
+
+> yes go with the /dev/microcpu device. Do we have a similar cross layer opportunity for t-ix under m-ix ?
+
+**Claude (summary):**
+
+Claude proposed adding `tiny/TinyMachine/micro/` to `make loc`'s excluded rows, next to the JIT's own row.
+Claude's answer otherwise covered the `/dev/microcpu` device, committed as d57c3583, with the t-IX-under-m-IX estimates.
+Claude's last question was whether to add that exclusion, and Yoann replied "yes, let's move forward".
+
+------------------------------------------------------------------------
+
+## 2026-12-21 14:50
+
+**Yoann:**
+
+> yes. Let's move forward

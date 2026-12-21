@@ -17,6 +17,8 @@
 # It reads a build: the two texes, t-IX's (its boot.img and system/,
 # as tiny/Makefile's images make them), micro-ml and KFS_tests' Cat.
 #   micro/tests/tiny_long.sh micro-machine.texe micro-ml.texe tix-directory
+# TM names another tiny-machine than bin/'s, as tiny-machine-jit:
+#   TM="_mk/5/tiny/tiny-machine-jit -jit" micro/tests/tiny_long.sh ...
 
 TEXE=$1
 MLTEXE=$2
@@ -24,7 +26,7 @@ X=$3
 . "$(dirname "$0")/../host.sh"
 work
 CAT=$ROOT/_build/default/tiny/tests/KFS_tests/Cat.exe
-M="$ROOT/bin/tiny-machine -date 820540800 -seed 1"
+M="${TM:-$ROOT/bin/tiny-machine} -date 820540800 -seed 1"
 # (one phrase, from the disk: each takes about 15 s on t-IX)
 PHRASES='Utils.wc (Utils.cat "micro/tests/corpus/hello.ml")'
 

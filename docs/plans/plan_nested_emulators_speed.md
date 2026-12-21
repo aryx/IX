@@ -31,6 +31,9 @@ mini-9pi with rio and games), `tiny/docs/plans/plan_tiny_under_mini.md`
 (t-IX under m-IX working at all) and
 `micro/docs/plans/done/plan_micro_under_tiny.md` (u-IX under t-IX).
 
+How the levels run today, and which optimization is in which build:
+[notes_nested_emulators.md](../notes/notes_nested_emulators.md).
+
 ## The problem: the costs multiply
 
 Each level interprets the one above it, so the cost of one u-IX

@@ -8,7 +8,9 @@ where it sits among the real systems). Besides them, **notes**
 (`notes/`) that cut across the programs: what was learnt debugging,
 profiling and speeding them up, the font, the frame, the sound, the
 keyboard, mini-9pi's one kernel lock, and how a module is tidied
-([notes_tidying.md](notes/notes_tidying.md)). `yoann_notes/` is the
+([notes_tidying.md](notes/notes_tidying.md)). How u-IX runs under t-IX
+under m-IX, and where each level is sped up:
+[notes_nested_emulators.md](notes/notes_nested_emulators.md). `yoann_notes/` is the
 author's. What is next for each system, a dated snapshot of the open
 plans, is at the top of the repository: [plan.md](../plan.md).
 

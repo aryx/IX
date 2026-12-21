@@ -1,0 +1,28 @@
+# Claude Code
+# Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+#
+# micro-cpu's units for a tiny-machine (MicroCPU.mli), built by
+# mini-ml: micro/'s Opcode, its Machine.ml made with Word.ml in it, as
+# dune makes it here, and MicroCPU. Included by tiny/mkfile and
+# TinyMachine/jit/mkfile, which set TOP and MT (their build's tiny
+# directory) and link $MICROO after TinyMachineDevices.
+MS=$TOP/tiny/TinyMachine/micro
+M=$MT/micro
+MICROO=$M/Opcode.$O $M/Machine.$O $M/MicroCPU.$O
+MICRO_INCLUDES=-I $M -I $TOP/micro/machine -I $TOP/tiny -I $TOP/tiny/TinyMachine -I $MT $STDI
+
+$M/Opcode.$O: $TOP/micro/machine/Opcode.ml
+	mkdir -p $M
+	$ML $MICRO_INCLUDES -o $target $prereq
+
+$M/Machine.ml: $MS/Word.ml $TOP/micro/machine/Machine.ml
+	mkdir -p $M
+	{ echo 'module Word = struct'; cat $MS/Word.ml; echo 'end'
+	  cat $TOP/micro/machine/Machine.ml } > $target
+
+$M/Machine.$O: $M/Machine.ml $M/Opcode.$O $MT/TinyMachineCPU.$O
+	$ML $MICRO_INCLUDES -o $target $M/Machine.ml
+
+$M/MicroCPU.$O: $MS/MicroCPU.ml $MS/MicroCPU.mli $M/Machine.$O \
+    $MT/TinyMachineDevices.$O
+	$ML $MICRO_INCLUDES -o $target $MS/MicroCPU.ml

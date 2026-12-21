@@ -43,7 +43,8 @@ LINUX=database languages/datalog languages/forth languages/dotnet/csc editors/tu
 PLAN9=kernels/9pi/tests/hello kernels/9pi/tests/hog kernels/9pi/tests/tone kernels/9pi/tests/threads \
  kernels/9pi/tests/self lib_core/commons/tests kernels/9pi/buses/user/usbd apps/media/play \
  apps/music/rebirth languages/smalltalk languages/smalltalk/hosts/draw apps/page \
- editors/turbopascal/hosts/draw editors/emacs/draw networking browsers/lynx browsers/netscape
+ editors/turbopascal/hosts/draw editors/emacs/draw networking browsers/lynx browsers/netscape \
+ tiny/TinyMachine/jit
 
 # (mkfiles/top.rc says DIRS, BOTH and the system's own; MORE, the games
 # built again on Plan 9 for its software platform; and the libraries'
@@ -71,6 +72,8 @@ editors/emacs/tty.dir editors/emacs/draw.dir:V: languages/ml.dir
 utilities/calc/bc.dir:V: utilities/calc/dc.dir
 editors/drscheme.dir lib_gui/examples.dir apps/office.dir:V: games.dir
 languages/smalltalk/hosts/draw.dir:V: languages/smalltalk.dir
+# (tiny-machine-jit, on the card for t-IX under m-IX: tiny/'s units)
+tiny/TinyMachine/jit.dir:V: tiny.dir
 
 # install copies what a program links, the C library with its headers
 # and each library of ML's with its units' interfaces, from where they

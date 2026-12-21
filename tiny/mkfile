@@ -178,8 +178,12 @@ $D/tiny-cpu: $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/Ti
 # network's peer with -net dir)
 FRONT=`{if(~ $OS plan9) echo KNetwork Strings Url Http TinyMachinePeer TinyMachineFiles TinyMachineUnix graphics/^($GRAPHICS) TinyMachineMixWindow TinyMachineMix; if not echo KNetwork Strings Url Http TinyMachinePeer TinyMachineFiles Parallel TinyMachineUnix TinyMachineMain}
 FRONTO=${FRONT:%=$D/%.$O}
-$D/tiny-machine: $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/TinyMachineDevices.$O $FRONTO $LIBS
-	$ML -ld $LINK -- -o $target $STDOBJS $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/TinyMachineDevices.$O $FRONTO $STDEND
+# (micro-cpu, for tiny-kernel's microcpu call: u-IX run by tiny-machine,
+# TinyMachine/micro/MicroCPU.mli)
+MT=$D
+<TinyMachine/micro/mkmicro
+$D/tiny-machine: $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/TinyMachineDevices.$O $MICROO $FRONTO $LIBS
+	$ML -ld $LINK -- -o $target $STDOBJS $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/TinyMachineDevices.$O $MICROO $FRONTO $STDEND
 
 # (Parallel runs on the host's cores where OCaml has domains, for
 # -cores-parallel. mini-ml has none, so this is lib_core/parallel's file

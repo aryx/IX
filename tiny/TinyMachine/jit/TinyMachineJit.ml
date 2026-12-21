@@ -34,7 +34,7 @@ let divide_at = 108
 let a_at = 112
 let b_at = 116
 
-let table = 4096
+let table = 256
 let slots = 65536
 let area_size = 8 lsl 20
 
@@ -613,16 +613,16 @@ let chain_code () : ins list =
   dp g Cmp 0 1 (Reg 6);
   emit g (Branch (HS, out));
   dp g Add 1 0 (Reg 5);
-  (* the slot: (p lsr 2) land (slots - 1), 8 bytes an entry *)
-  dp g Mov 2 0 (Shift_imm (1, Lsr, 2));
-  dp g Mov 2 0 (Shift_imm (2, Lsl, 16));
-  dp g Mov 2 0 (Shift_imm (2, Lsr, 13));
-  dp g Add 2 2 (Reg 9);
-  dp g Add 2 2 (Imm table);
-  emit g (Load (M.W, 3, 2, 0));
+  (* the slot: (p lsr 2) land (slots - 1), 8 bytes an entry, at
+   * (p land 0x3fffc) lsl 1 (p a multiple of 4, or not the tag; the
+   * shifts are for slots = 2^16; the table where a load's offset
+   * reaches it) *)
+  dp g Mov 2 0 (Shift_imm (1, Lsl, 14));
+  dp g Add 2 9 (Shift_imm (2, Lsr, 13));
+  emit g (Load (M.W, 3, 2, table));
   dp g Cmp 0 3 (Reg 1);
   emit g (Branch (NE, out));
-  emit g (Load (M.W, 0, 2, 4));
+  emit g (Load (M.W, 0, 2, table + 4));
   emit g (Jump 0);
   emit g (Label out);
   emit g (Load (M.W, 1, 9, exit_at));
@@ -680,8 +680,11 @@ let translated_n = ref 0
 let entered_n = ref 0
 let reused_n = ref 0
 let stale_n = ref 0
-(* (a float: past 2^30 on arm32) *)
-let ran_n = ref 0.
+(* the instructions run by the code: 2^24 times ran_m, plus ran_n (two
+ * ints: the count passes 2^30 on arm32, and a float, software's under
+ * mini-5i, cost 4,600 instructions an entry) *)
+let ran_n = ref 0
+let ran_m = ref 0
 let stats () = (!translated_n, !entered_n, !stale_n)
 
 (* the code put in the region: its address, or -1 when full *)
@@ -776,7 +779,9 @@ let enter (j : jit) (m : TinyMachineCPU.machine) lo hi off k code =
   if stale <> -1l then begin incr stale_n; forget j (u stale) end;
   for i = 1 to 15 do m.r.(i) <- get32 a (r_at i) done;
   m.pc <- u (get32 a pc_at);
-  ran_n := !ran_n +. float ran;
+  ran_n := !ran_n + ran;
+  if !ran_n >= 1 lsl 24 then begin
+    ran_m := !ran_m + 1; ran_n := !ran_n - (1 lsl 24) end;
   ran
 
 (* a block longer than the budget k: its counted code, made once it has
@@ -878,12 +883,17 @@ let attach (caps : < Cap.open_in >) ~(checked : bool) =
     j.enter <- Obj.obj (Code_memory.closure (load j "jit_enter" (enter_code ())));
     if checked then check_divide j;
     start_code := j.next_code;
-    TinyMachineDevices.jit := Some (run j);
+    (* (a closure of all the arguments: [run j] would be called
+     * through mini-ml's stubs of partial application, 200
+     * instructions a call) *)
+    TinyMachineDevices.jit :=
+      Some (fun mc lo hi off top k -> run j mc lo hi off top k);
     at_exit (fun () ->
       let t, e, st = stats () in
       prerr_endline (Printf.sprintf
         "tiny-machine: -jit: %d blocks (%d reused), %d entered, %d stale, %d flushes; %s %.0f"
-        t !reused_n e st !flushes_n "instructions run by them" !ran_n))
+        t !reused_n e st !flushes_n "instructions run by them"
+        (float !ran_m *. float (1 lsl 24) +. float !ran_n)))
   end
 
 let () = TinyMachineDevices.jit_attach := Some attach

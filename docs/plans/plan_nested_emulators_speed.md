@@ -438,6 +438,16 @@ Then:
   top, no second mask), and the chain too. Toolchain 15.8 s, grep
   1.12 s. (Translation: 3.4 s of toolchain's, half generating the
   code, half encoding it; a block's code is about 1.2 KB.)
+- Profiled under mini-5i (`-s -prof`, the Plan 9 build, tiny-kernel's
+  boot and a line typed; mini-prof charges the JIT's code to the
+  map's last symbol, `_modu`): the code ran 14.5 arm instructions a
+  tiny-cpu instruction; TinyMachineDevices called the hook, `run j`,
+  through mini-ml's stubs of partial application (200 instructions a
+  call), now a closure of all the arguments; the chain finds a slot in
+  2 instructions instead of 5; the count of instructions run is two
+  ints, not a float. 1.35 billion instructions under mini-5i before,
+  1.24 billion after the stubs alone; natively toolchain 14.7 s, grep
+  1.00 s.
 - On Plan 9: tiny-machine-jit for mini-9pi (`mini-mk O=5 OS=plan9` in
   tiny/, then in tiny/TinyMachine/jit/), its front end's `-jit`, run by
   mini-5i on the Linux machine (Plan 9's segattach and segflush there):

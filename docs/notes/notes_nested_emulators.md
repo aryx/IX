@@ -226,7 +226,7 @@ of its size (natively the phrase's session 11.7 s to 6.3 s, by the JIT
 | t-IX building itself, by the JIT | `make self-jit` in tiny/ |
 | u-IX under t-IX, checked | `make test-long` in micro/ (micro/tests/tiny_long.sh); `TM=` gives tiny-machine, for example `TM="_mk/5/tiny/tiny-machine-jit -jit"` |
 | t-IX under m-IX, under QEMU | `make -C kernels/9pi check-card-tiny`, or at the card's rc: `t-ix` (`tiny/TinyMachine/mix/t-ix.rc`) |
-| u-IX under t-IX under m-IX | `make run-window-nested` at the top (QEMU's Pi 2, the card to build ix on, with `t-ix` and t-IX's disk with u-IX ready on it; `make run-window` leaves them out), rio, a window: `t-ix -window`; at t-IX's prompt, `rc u-ix -window` (or, at the console, `t-ix`, then `rc u-ix`, then a phrase) |
+| u-IX under t-IX under m-IX | `make run-window-nested` at the top (QEMU's Pi 2, the card to build ix on, with `t-ix` and t-IX's disk with u-IX ready on it; `make run-window` leaves them out), rio, a window: `t-ix -window`; at t-IX's prompt, `rc u-ix -window` (or, at the console, `t-ix`, then `rc u-ix`, then a phrase); `t-ix -window`'s window shows t-IX's console until a program draws on t-IX's screen, and F1 switches between the two |
 
 ## What is next
 

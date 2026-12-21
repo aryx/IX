@@ -25,7 +25,26 @@ type t = {
   mutable given : int;
   mutable frame : float;
   now : unit -> float;
+  (* the console's view: its lines, the last first (at most [kept]),
+   * the one being written, and whether they changed since shown *)
+  font : Font.t;
+  paper : Display.image;
+  ink : Display.image;
+  mutable lines : string list;
+  line : Buffer.t;
+  mutable text_changed : bool;
+  (* F1's: the console asked for; whether the machine drew on its
+   * screen, looked at each [looked] frames *)
+  mutable on_console : bool;
+  mutable drawn : bool;
+  mutable frames : int;
 }
+
+let kept = 100
+let looked = 10
+
+(* F1, as Plan 9's keyboard gives it (its rune 0xF001, Kf+1) *)
+let f1 = "\xef\x80\x81"
 
 let open_ (caps : < caps; .. >) : t =
   let display = Display.init caps in
@@ -37,9 +56,35 @@ let open_ (caps : < caps; .. >) : t =
     mouse = Mouse.init caps; keyboard = Keyboard.init caps;
     tick = Event.receive (Source.timer caps 0.02);
     shown = Bytes.make (w * h) '\000'; band = Bytes.create (3 * w * rows);
-    all = true; given = 0; frame = 0.; now = CapUnix.gettimeofday caps }
+    all = true; given = 0; frame = 0.; now = CapUnix.gettimeofday caps;
+    font = Font.default display;
+    paper = Display.color display Display.white;
+    ink = Display.color display Display.black;
+    lines = []; line = Buffer.create 80; text_changed = true;
+    on_console = false; drawn = false; frames = 0 }
 
-let redraw (w : t) : unit = w.all <- true
+(* the first n of a list *)
+let rec first (n : int) (l : 'a list) : 'a list =
+  match l with
+  | x :: rest when n > 0 -> x :: first (n - 1) rest
+  | _ -> []
+
+(* the console's bytes into its lines: a line's end, a key that takes
+ * one back (backspace, delete), the others kept *)
+let text (w : t) (s : string) : unit =
+  String.iter (fun c ->
+      match c with
+      | '\n' ->
+          w.lines <- Buffer.contents w.line :: first (kept - 1) w.lines;
+          Buffer.clear w.line
+      | '\r' -> ()
+      | '\b' | '\127' ->
+          let n = Buffer.length w.line in
+          if n > 0 then Buffer.truncate w.line (n - 1)
+      | c -> Buffer.add_char w.line c) s;
+  w.text_changed <- true
+
+let console (w : t) (s : string) : unit = text w s; w.all <- true
 let given (w : t) : int = w.given
 
 (* a key's bytes for the machine: the arrows 128 to 131 (up, down, left,
@@ -73,7 +118,24 @@ let changed (w : t) (mem : TinyMachineCPU.memory) (y : int) (n : int) : bool =
  * 260-930 ms to 47-110 ms, most of it now the comparison (32 ms).
  * old: Draw.draw w.view (Rectangle.add (Rectangle.v 0 0 width height)
  *        w.view.r.min) w.picture None Point.zero *)
-let show (w : t) (mem : TinyMachineCPU.memory) : unit =
+(* the console's view: its last lines that fit in the window, from its
+ * top, black on white *)
+let show_console (w : t) : unit =
+  let r : Rectangle.t = w.view.r in
+  let h = Font.height w.font in
+  let fit = max 1 ((Rectangle.dy r - 8) / h) in
+  let all = List.rev (Buffer.contents w.line :: w.lines) in
+  let skip = max 0 (List.length all - fit) in
+  Draw.fill w.view r w.paper;
+  List.iteri (fun i s ->
+      if i >= skip then
+        ignore (Font.string w.view
+                  (Point.v (r.min.x + 4) (r.min.y + 4 + ((i - skip) * h)))
+                  w.ink w.font s)) all;
+  w.text_changed <- false;
+  Display.flush w.display
+
+let show_screen (w : t) (mem : TinyMachineCPU.memory) : unit =
   let width = TinyMachineDevices.width
   and height = TinyMachineDevices.height in
   let top = ref height and bottom = ref 0 in
@@ -108,18 +170,43 @@ let show (w : t) (mem : TinyMachineCPU.memory) : unit =
     Display.flush w.display
   end
 
+(* The console until the machine draws on its screen (looked at each
+ * [looked] frames: the whole screen compared with the black shown), then
+ * the screen; F1 switches. *)
+let show (w : t) (mem : TinyMachineCPU.memory) : unit =
+  w.frames <- w.frames + 1;
+  if (not w.drawn) && w.frames mod looked = 0
+     && changed w mem 0 TinyMachineDevices.height then begin
+    w.drawn <- true; w.on_console <- false; w.all <- true
+  end;
+  if w.on_console || not w.drawn then begin
+    if w.text_changed then show_console w
+  end
+  else show_screen w mem
+
 let poll (w : t) (mc : TinyMachineDevices.machine) : unit =
   let moved (m : Mouse.state) : unit =
     if m.resized then begin
-      w.view <- Display.screen w.display; w.all <- true
+      w.view <- Display.screen w.display; w.all <- true;
+      w.text_changed <- true
     end;
     (* (Plan 9's buttons are the machine's: 1 left, 2 middle, 4 right;
      * mouse_set keeps the place on the screen) *)
     TinyMachineDevices.mouse_set mc.mouse
       (m.pos.x - w.view.r.min.x) (m.pos.y - w.view.r.min.y) m.buttons in
   let typed (ks : string list) : unit =
+    if List.mem f1 ks then begin
+      w.on_console <- not w.on_console;
+      if w.on_console then w.text_changed <- true else w.all <- true
+    end;
     let b = String.concat "" (List.map key_bytes ks) in
     w.given <- w.given + String.length b;
+    (* (echoed in the console's view, as a terminal does: what is
+     * printable, a line's end, a key that takes one back) *)
+    text w (String.concat "" (List.map (fun c ->
+        if (c >= ' ' && c <= '~') || c = '\n' || c = '\b' || c = '\127'
+        then String.make 1 c else "")
+        (List.init (String.length b) (String.get b))));
     TinyMachineDevices.console_type mc.cons b in
   (* the mouse, the keys or the tick, whichever comes first: waited for,
    * since mini-ml's threads read the mouse and the keys only when the

@@ -191,7 +191,8 @@ let run (caps : < Cap.stdin; Cap.stdout; Cap.stderr; Cap.open_in;
   let put ch =
     TinyLibSystem.print caps (String.make 1 ch);
     TinyLibSystem.flush caps;
-    Option.iter TinyMachineMixWindow.redraw w in
+    Option.iter
+      (fun w -> TinyMachineMixWindow.console w (String.make 1 ch)) w in
   let keys = { reader = None } in
   (* -net dir: the wire's other end, its documents dir's files, as
    * TinyMachineMain's without -net-out: there is no helper to fetch a

@@ -11,6 +11,14 @@
  * The window's keys are the machine's console, as on the other hosts;
  * its mouse is the machine's.
  *
+ * The console's text is in the window too, since there is no terminal
+ * beside it as on the other hosts (what the machine writes goes to
+ * the window it was started in, the same one): its last lines, and the
+ * keys typed, which nothing else echoes. It is shown until the machine
+ * draws on its screen (a program such as windows takes the window),
+ * and F1 then switches between the screen and it, as a Linux's
+ * Ctrl-Alt-F1 its text console. F1 is not given to the machine.
+ *
  *     the machine's memory, screen at 0xf00000
  *         |  a band changed? its colours: r8g8b8
  *         v
@@ -40,9 +48,10 @@ val open_ : < caps; .. > -> t
  * wait. *)
 val poll : t -> TinyMachineDevices.machine -> unit
 
-(* all of the screen shown again at the next frame: the console's text
- * was written over it *)
-val redraw : t -> unit
+(* [console w s]: bytes the machine wrote on its console, kept for the
+ * console's view; the window is drawn again at the next frame, since
+ * they were also written over it, as rio's text *)
+val console : t -> string -> unit
 
 (* the key bytes the window gave the machine's console so far (the
  * arrows a byte each): what -keys reports *)

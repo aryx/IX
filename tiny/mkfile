@@ -12,7 +12,7 @@ D=$B/tiny
 MADE=`{mkdir -p $D $D/cc $D/graphics}
 # (the units of lib_graphics, m-IX's client of the draw device, that
 # tiny-machine's window on Plan 9 uses: below)
-GRAPHICS=Point Rectangle Display Draw Mouse Keyboard
+GRAPHICS=Point Rectangle Display Draw Mouse Keyboard Font_default Font
 GRAPHICS_INCLUDES=-I ../lib_graphics -I $D/graphics
 LIBDIRS=lib_crypto
 <$TOP/mkfiles/mklibs

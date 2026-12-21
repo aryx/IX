@@ -195,6 +195,15 @@ phrase; mini-9pi on QEMU's or mini-qemu's Pi 1, tiny-machine-jit
 | before micro-cpu | 84 s | 1,590 s |
 | micro-cpu | 29 s | 621 s |
 
+The card's commands, from mini-9pi's prompt on the Pi 1 (2026-12-21,
+the read_file below included):
+
+| | QEMU | mini-qemu |
+|---|---:|---:|
+| `t-ix`: t-IX booted | 43 s | 280 s |
+| `rc u-ix`: u-IX's disk copied, its message | 22 s | 285 s |
+| `1 + 2` typed: u-IX resumed, its answer | 16 s | 366 s |
+
 Most of what is left is t-IX's own work while micro-machine reads its
 6 MB state. TinyLibSystem.read_file now reads a file into one string
 of its size (natively the phrase's session 11.7 s to 6.3 s, by the JIT

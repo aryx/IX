@@ -1166,3 +1166,29 @@ Fixed: user_array names the fourth stage. A name of a curried stage
 in a table moves with each parameter added before it; a check that a
 table's names exist (each user_array a function of the facts) would
 have said it.
+
+## t-IX: make self out of memory linking ml.texe (2026-12-21, fixed)
+
+make self failed in CI from 2026-12-15 (68b8bcc8) on, every day since
+(issue #4): inside tiny-kernel, tiny-lk linking ml.texe (tiny-ml, the
+largest program) stopped at "Fatal error: out of memory", and with it
+the rest of /src's build ("self: not \"comment: compiled 1 linked 0\"").
+make self-quick does not link ml.texe, and passed.
+
+The cause: 6506b306 (2026-12-13, tiny-ml's runtime: big strings out of
+the copied heap) gives a heap of 4 MB or more a third of it for its big
+strings, after the halves, so each half went from a half of the heap
+to a third. lk.texe, linked with -a 64, had halves of 32 MB and then
+21; ml.texe's link needs more than 21. The last runs that passed were
+at e83fbd25 (2026-12-10). Not bisected: the halves given back their
+32 MB alone make it pass.
+
+Reproduce: make -C tiny/tests/TinyKernel_tests self at 6506b306 or
+later (9.6 minutes with tiny-machine-jit on the Linux arm64 machine,
+MACHINE="_mk/5/tiny/tiny-machine-jit -jit" SELF_CORES= SELF_J=1).
+
+Fixed: lk.texe linked with -a 96, halves of 32 MB again (the Buildfile
+says why); make self passes ("self ok, its image the host's"). A
+partition of 96 MB in tiny-kernel's 223 MB makes an exec wait for room
+under -j 4 at worst (KMemory's No_room), not fail. Alternative, not
+taken: the area of big strings taken from the halves only as it fills.

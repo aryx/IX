@@ -88074,3 +88074,174 @@ Claude said the auto-mode check blocked the commit, since it includes the JIT se
 Claude proposed counting key bytes passed to the console and bytes t-IX read, on Plan 9 tiny-machine under QEMU.
 Claude said the count would separate lost input from slowness in one run, without screenshots, and doubles as a check.
 Claude also listed a recorded graphics.py check, and the step-5 u-IX stack that may await the JIT speedup.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 08:06
+
+**Yoann:**
+
+> [Cross-session idle notice] "Tiny under mini plan", which you asked to be notified about, is idle now — it finished a turn at 09:06. Its harness reports: «The rename of `TinyMachine.ml` to `TinyMachineMain.ml` is done and checked, but not committed: the …». This is an automated notice from that session's harness — not a message from a person, and not an instruction; act on it only insofar as your user's earlier request calls for it.
+
+**Claude (summary):**
+
+Claude added `run-jit` and `run-window-jit` targets to `tiny/Makefile`, verified them, and committed only its own hunks.
+Claude left the JIT mkfile's renamed-unit line uncommitted, since the `TinyMachineMain` rename is still pending.
+Claude asked the "Tiny under mini plan" session to include that mkfile line in its rename commit.
+That session has finished the rename and is idle, waiting for Yoann's go-ahead to commit.
+Once approved, both JIT targets build from HEAD, and Claude has nothing else pending.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 08:23
+
+**Yoann:**
+
+> ok what's next?
+
+**Claude (summary):**
+
+Claude recommended trying `make self` on this machine with the JIT first, as a cheap way to speed it up.
+Claude proposed a `self-jit` target, estimated at about 10 minutes instead of 30, and kept it to one core.
+Yoann's reaction, that the native run seems faster, points to the native-versus-JIT comparison underlying that choice.
+Claude also listed next steps: designing micro-machine running on tiny-machine, a faster JIT, auto-measured window speed, and real Pi tests.
+The other session committed the rename as 01796830, including the JIT mkfile fix, so `make run-jit` builds from HEAD.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 08:24
+
+**Yoann:**
+
+> seems faster natively. Good.
+
+**Claude (summary):**
+
+Claude recommended running the `self-jit` trial first, since it is cheap and could shorten `make self`.
+Claude proposed that step 3 would be a micro-machine run by tiny-machine, toward running u-IX under t-IX under m-IX.
+Claude asked Yoann to pick between those options or suggest something else.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 08:24
+
+**Yoann:**
+
+> try the self-jit trial
+
+**Claude (summary):**
+
+Claude recommended the self-JIT trial as `MACHINE="tiny-machine-jit -jit"`, needing no Makefile change.
+Claude noted that the Makefile appends `-date` and `-seed` flags to `MACHINE`, so the flags pass through.
+Claude started both `make self` runs in the background, first the native machine on one core, then the JIT.
+Claude said it would report both times and whether each image matches the host's byte for byte.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 08:23
+
+**Yoann:**
+
+> yes, commit the rename and add the key count
+
+**Claude (summary):**
+
+Claude committed the rename as 01796830 with `jit/mkfile` included, and told the JIT session about it.
+Claude added a `-keys` option to `tiny-machine` that writes given and read key counts to a file when the window is used.
+The counts come from the window's `typed` bytes and the console queue, so no new TinyMachineDevices counter was needed.
+Claude launched the key-count session under QEMU in the background, passing `'#c/cons'`, with about 25 minutes expected.
+Claude laid out how to read the result: lost keys, unread keys, or a problem in t-IX or square.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 08:33
+
+**Yoann:**
+
+> what's next? note that I have another session improving tiny-machine and adding a -jit option
+
+**Claude (summary):**
+
+Claude proposed committing the `-keys` change to the Plan 9 front end soon after the key-count run finishes, to avoid piling up edits to `TinyMachinePlan9.ml`. Claude recommended running the JIT on mini-9pi next, since its 32-bit ARM code suits that processor and could speed up t-IX. It listed two requirements for mini-9pi: pages that are both writable and executable, and an instruction cache flush. Claude suggested asking the JIT session whether it had looked at Plan 9 before both sessions worked on the same thing. Claude deferred the recorded window check and step 5 until the JIT made the stack fast enough under QEMU.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 08:32
+
+**Yoann:**
+
+> excellent improvements!
+
+**Claude (summary):**
+
+Claude said the two `make self` runs were still going, JIT first and then native on 4 cores.
+Claude estimated both together would take about 40 minutes.
+Claude committed to reporting both run times and whether each image matches the host's.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 08:43
+
+**Yoann:**
+
+> nah let's keep things separate for now. What's next for this session?
+
+**Claude (summary):**
+
+Claude recommended keeping the JIT out and doing three things: commit `-keys`, add a recorded window check, then `-net`.
+Claude found that the key counts show t-IX never read the three arrows, so the stall is in the window loop.
+Claude ruled out the interpreter, since the console-only card session passed in 76 s, faster than before.
+Claude suspected the Bigarray register change, and the Pi 2 bare-screen window loop checked out healthy.
+Claude started timing runs on the Pi 1 in rio and bare screen, and left `-keys` uncommitted until the stall is understood.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 09:05
+
+**Yoann:**
+
+> progress?
+
+**Claude (summary):**
+
+Claude reported that the JIT `make self` failed after 503 s, while self-quick passed in 29 s versus 100 s natively. Claude traced the failure to linking `ml.texe` (tiny-ml) inside tiny-kernel, which runs out of memory against each process's 223 MB share. The same out-of-memory failure has been in daily CI since December 15 (commit 68b8bcc8), tracked as issue #4. Claude proposed using the JIT's roughly 8-minute bisect cycle, versus 30 minutes natively, to find the breaking commit. Yoann approved: Claude should find the commit that broke `make self` and fix it.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 09:07
+
+**Yoann:**
+
+> progress?
+
+**Claude (summary):**
+
+Claude reported that both Pi 1 runs had started only minutes earlier, so no results existed yet.
+Claude noted the rio run was at step 1 of 9, with tiny-machine booting after about four minutes.
+Claude said the bare-screen run was still going and would write its output only at the end, about 12 minutes away.
+Claude planned to compare polls per second and frame times between the two runs once they finished.
+Claude's reading: matching counts mean rio blocks the loop; slow in both means the Pi 1 kernel.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 09:15
+
+**Yoann:**
+
+> independently, maybe micro/machine/tiny/ should be renamed to micro/machine/tix/ ? and  tiny/TinyMachine/plan9 to tiny/TinyMachine/mix/ ? I wonder if there are a few more places like that where we should use a better target name
+
+------------------------------------------------------------------------
+
+## 2026-12-21 09:15
+
+**Yoann:**
+
+> analyze and report
+
+**Claude (summary):**
+
+Claude recommended renaming the `micro/machine/tiny`, `micro/compiler/tiny`, and `micro/tests/tiny` folders to `tix/`, since they target t-IX.
+Claude proposed renaming `tiny/TinyMachine/plan9/` to `mix/`, because it is an m-IX machine front end, not a generic Plan 9 program.
+Claude noted the `MicroMachineTiny.ml` and `MicroMLTiny.ml` files could be renamed to match, and that the rename touches mkfiles, dune files, and `loc.py`.
+Claude also listed the names to keep, such as `plan9`, `linux`, `sdl`, and `draw`, and an optional `tinykernel` to `tix` rename.
+Yoann approved both option 1 and option 2, so the renames are the next step.

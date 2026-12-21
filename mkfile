@@ -72,7 +72,11 @@ editors/emacs/tty.dir editors/emacs/draw.dir:V: languages/ml.dir
 utilities/calc/bc.dir:V: utilities/calc/dc.dir
 editors/drscheme.dir lib_gui/examples.dir apps/office.dir:V: games.dir
 languages/smalltalk/hosts/draw.dir:V: languages/smalltalk.dir
-# (tiny-machine-jit, on the card for t-IX under m-IX: tiny/'s units)
+
+# (tiny-machine-jit, on the card for t-IX under m-IX: tiny/'s units. A
+# comment right after a rule is its recipe, as in Plan 9's mk (its
+# rbody): here, right after languages/smalltalk/hosts/draw.dir's, it
+# made that directory never built.)
 tiny/TinyMachine/jit.dir:V: tiny.dir
 
 # install copies what a program links, the C library with its headers

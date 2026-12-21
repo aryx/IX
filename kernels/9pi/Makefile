@@ -1004,7 +1004,10 @@ self-run:
 # netscape. SMP=1 for the four cores.
 run-self run-self-window: card-self
 	$(MAKE) --no-print-directory BOARD=pi2 WINDOW=$(if $(filter %-window,$@),1) run-self-card
-.PHONY: run-self run-self-window run-self-card
+# The same with t-ix and u-IX on the card (NESTED=1, above).
+run-self-nested run-self-window-nested:
+	$(MAKE) NESTED=1 $(@:-nested=)
+.PHONY: run-self run-self-window run-self-card run-self-nested run-self-window-nested
 run-self-card:
 	$(QEMU) $(if $(WINDOW),$(subst -nographic,,$(QEMU_BOOT_IX)) -serial mon:stdio $(USB),$(QEMU_BOOT_IX)) \
 	  -drive file=$(BUILD)/card-self.img,if=sd,format=raw,snapshot=on $(NET)
@@ -1168,10 +1171,10 @@ CARD_net = netscape=$(IX9)/browsers/netscape/netscape maps=$(IX9)/apps/maps/mini
 # image and the two disks it runs (CARD_TINY, below;
 # tiny/docs/plans/plan_tiny_under_mini.md, step 3):
 #   cd /usr/pad/tiny; tiny-machine -d disk.img -d src.img boot.img
-# and tiny-machine-jit, whose JIT runs t-IX's code as arm's, which the
-# card's t-ix runs (docs/notes/notes_nested_emulators.md)
+# and with NESTED=1, tiny-machine-jit, whose JIT runs t-IX's code as
+# arm's, which the card's t-ix runs (CARD_NESTED, below)
 CARD_tiny = tiny-machine=$(IX9)/tiny/tiny-machine \
-  tiny-machine-jit=$(IX9)/tiny/tiny-machine-jit
+  $(if $(NESTED),tiny-machine-jit=$(IX9)/tiny/tiny-machine-jit)
 CARD_PROGS = system apps devtools toolchain games net tiny utilities/files utilities/text utilities/pipe utilities/process utilities/calc utilities/time utilities/archive utilities/misc typesetting examples
 CARD_BIN = $(foreach d,$(CARD_PROGS),$(CARD_$(d)))
 card_progs = $(foreach d,$(CARD_PROGS),$(addprefix progs/$(d)/,$(CARD_$(d))))
@@ -1228,15 +1231,22 @@ CARD_LIB = lib/desktop/apps=../../windows/desktop/apps.table lib/desktop/desk=..
 # /usr/pad/tiny/www, two texts of tiny/tests/www for tiny-machine -net
 # www, the documents of the wire's other end (get hello.txt at t-IX's
 # prompt).
-# And u-ix.img, t-IX's root disk with u-IX ready on it, as micro/'s make
-# tix-disk makes it (50 MB), and t-ix, which boots t-IX from it: u-IX
-# under t-IX under m-IX is t-ix at the card's rc, then rc u-ix at t-IX's
-# prompt (t-ix -window in rio, then rc u-ix -window).
+# NESTED=1 (the top Makefile's make run-nested, run-window-nested) adds
+# u-ix.img, t-IX's root disk with u-IX ready on it, as micro/'s make
+# tix-disk makes it (50 MB, and a few minutes: micro/'s host programs,
+# u-IX booted natively), and t-ix, which boots t-IX from it by
+# tiny-machine-jit: u-IX under t-IX under m-IX is t-ix at the card's rc,
+# then rc u-ix at t-IX's prompt (t-ix -window in rio, then rc u-ix
+# -window). They are not on the everyday card, so that make card and
+# make run-window build no more of t-IX and u-IX than these images
+# (docs/notes/notes_nested_emulators.md).
 TINY_IMAGES = ../../tiny/_make
 TIX_DISK = ../../micro/_make/tix-disk.img
+CARD_NESTED = usr/pad/tiny/u-ix.img=$(TIX_DISK) \
+  rc/bin/t-ix=../../tiny/TinyMachine/mix/t-ix.rc
 CARD_TINY = $(foreach f,boot disk src,usr/pad/tiny/$(f).img=$(TINY_IMAGES)/$(f).img) \
   $(foreach f,hello.txt il.txt,usr/pad/tiny/www/$(f)=../../tiny/tests/www/$(f)) \
-  usr/pad/tiny/u-ix.img=$(TIX_DISK) rc/bin/t-ix=../../tiny/TinyMachine/mix/t-ix.rc
+  $(if $(NESTED),$(CARD_NESTED))
 $(TINY_IMAGES)/boot.img $(TINY_IMAGES)/disk.img $(TINY_IMAGES)/src.img:
 	$(MAKE) -C ../../tiny images
 $(TIX_DISK):

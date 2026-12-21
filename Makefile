@@ -418,7 +418,12 @@ self-mix self-quick-mix: host
 # the network reaches the Internet (curl http://example.com/).
 # cd /src; mk self-quick is what make self-quick-mix runs. SMP=1 for
 # the four cores. (t-ix's: make -C tiny run, run-window.)
-run run-window: host
+# make run-nested and run-window-nested: the same, with t-ix and u-IX on
+# the card too (t-IX's root disk with u-IX ready on it, built first: a
+# few minutes more): t-ix at the card's rc, then rc u-ix at t-IX's
+# prompt; in rio, t-ix -window, then rc u-ix -window
+# (docs/notes/notes_nested_emulators.md).
+run run-window run-nested run-window-nested: host
 	$(MAKE) -C kernels/9pi $(patsubst run%,run-self%,$@)
 
 ###############################################################################
@@ -531,7 +536,7 @@ PHONY = all host stage0 tix mix host-install website website-mini website-mini-j
   kernels-ix test-ix test-ix-fixpoint test-ix-arm test-ix-fixpoint-arm \
   test-ix-kernels self self-quick self-tix self-quick-tix self-mix \
   self-quick-mix test-all test-lite test-tix test-mix test-uix hooks test-long \
-  test-speed test-vs-github visual visual-all run run-window
+  test-speed test-vs-github visual visual-all run run-window run-nested run-window-nested
 # Any other target given is the top mkfile's (make libs, make
 # lib_core.dir, make install: all, above), a rule for each, not
 # .DEFAULT, which a target named as a file, examples/, would not reach

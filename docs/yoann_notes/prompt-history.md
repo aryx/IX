@@ -88671,3 +88671,43 @@ Claude described the job handoff: tiny-kernel writes eight words at -112(r0), an
 If the device is missing, the call returns -1 and micro-machine falls back to interpreting u-IX, with timings of 29 s versus 84 s for `1 + 2`.
 Claude fixed the stale `/dev/microcpu` wording in the notes and committed it as 78459c64, with `make test` passing.
 Claude offered to add a read-only `/dev/microcpu` file exposing native-run counters, leaving the system call unchanged.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 17:48
+
+**Yoann:**
+
+> I see. I tried make run-window-jit under tiny/ and was surprised to see most of m-ix compiled; why t-ix now depends on m-ix like that?
+
+**Claude (summary):**
+
+Claude found that `make run-window-jit` built about 40 m-IX libraries, though `tiny-machine-jit` links only six.
+Claude changed `make jit` to build just lib_core, lib_crypto, assembler, lib_executable, linker and lib_code/jit, in commit a4e33928.
+The JIT must run as 32-bit arm code, which only mini-ml can produce, so m-IX is needed for this build alone.
+Claude verified the trimmed build: a clean build took 17 s, the three u-IX-on-t-IX tests pass, and `make test` passes.
+Claude also rebuilt the missing `_mk/5/tiny` and `tiny/_make` artifacts, so `make run-window-jit` should start faster.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 18:00
+
+**Yoann:**
+
+> excellent. One issue with running t-ix -window under m-ix is that it gets a black screen and you can't really see the prompt; under Linux, make run-window runs a separate black window but keep the terminal where one can enter prompt in t-ix
+
+------------------------------------------------------------------------
+
+## 2026-12-21 14:08
+
+**Yoann:**
+
+> where are we on the mini runs tiny runs micro plan?
+
+**Claude (summary):**
+
+Claude laid out the stack as u-IX under t-IX (done), t-IX under m-IX (steps 1 to 4 of 5 done), and the speed plan.
+Claude reported the JIT step 2 as well along: tiny-machine ARM32 JIT cut the natively timed session from 126 s to 6.5 s.
+Claude noted the JIT still needs real-Pi runs, fallback-rate measurement, and translation-speed measurement, with step 3 (native micro-machine code) not started.
+Claude suggested the first step-5 run as QEMU's Pi 1 with `tiny-machine-jit -jit`, running a corpus program from a saved u-IX state.
+Claude asked whether to do that run here with the JIT binary or in the other session.

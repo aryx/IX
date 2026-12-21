@@ -152,7 +152,7 @@ micro-machine has no JIT.
 | `tiny-machine-jit` (mini-ml, arm32, `make jit` in tiny/) | the Linux machine | yes (`-jit`) | yes |
 | tiny/mkfile's tiny-machine (mini-ml, Linux) | Linux | no | yes |
 | mini-9pi's card, `/bin/tiny-machine` (TinyMachineMix) | mini-9pi | no | yes |
-| mini-9pi's card, `/bin/tiny-machine-jit` (the top mkfile's Plan 9 build) | mini-9pi | yes (`-jit`) | yes |
+| mini-9pi's card with NESTED=1, `/bin/tiny-machine-jit` (the top mkfile's Plan 9 build) | mini-9pi | yes (`-jit`) | yes |
 | t-ix.html (js_of_ocaml) | a browser | no | no |
 
 The card's `t-ix` runs tiny-machine-jit with `-jit` (`t-ix -nojit`
@@ -160,7 +160,11 @@ runs the interpreter). It boots t-IX from `/usr/pad/tiny/u-ix.img`,
 t-IX's root disk with u-IX ready on it (`make tix-disk` in micro/,
 `micro/tix_disk.sh`): u-IX booted natively and saved at its console
 and at its screen, since its boot takes hours on t-IX, and `u-ix` in
-t-IX's home, an rc script that resumes one.
+t-IX's home, an rc script that resumes one. These three are on the
+card only with NESTED=1 (`make run-nested` or `make run-window-nested`
+at the top, `make card NESTED=1` in kernels/9pi), since u-ix.img takes
+a few minutes to make; the everyday card has t-IX's images and the
+plain tiny-machine.
 
 ## What it gives
 
@@ -219,7 +223,7 @@ of its size (natively the phrase's session 11.7 s to 6.3 s, by the JIT
 | t-IX building itself, by the JIT | `make self-jit` in tiny/ |
 | u-IX under t-IX, checked | `make test-long` in micro/ (micro/tests/tiny_long.sh); `TM=` gives tiny-machine, for example `TM="_mk/5/tiny/tiny-machine-jit -jit"` |
 | t-IX under m-IX, under QEMU | `make -C kernels/9pi check-card-tiny`, or at the card's rc: `t-ix` (`tiny/TinyMachine/mix/t-ix.rc`) |
-| u-IX under t-IX under m-IX | `make run-window` at the top (QEMU's Pi 2, the card to build ix on), rio, a window: `t-ix -window`; at t-IX's prompt, `rc u-ix -window` (or, at the console, `t-ix`, then `rc u-ix`, then a phrase) |
+| u-IX under t-IX under m-IX | `make run-window-nested` at the top (QEMU's Pi 2, the card to build ix on, with `t-ix` and t-IX's disk with u-IX ready on it; `make run-window` leaves them out), rio, a window: `t-ix -window`; at t-IX's prompt, `rc u-ix -window` (or, at the console, `t-ix`, then `rc u-ix`, then a phrase) |
 
 ## What is next
 

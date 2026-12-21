@@ -250,8 +250,33 @@ and idle caps =
   let alarm = !KDevices.alarm in
   if sources land 58 <> 0 || !net_news
      || (alarm > 0 && !KDevices.ticks >= alarm)
-  then (KDevices.alarm := 0; net_news := false; schedule caps)
-  else idle caps
+  then begin
+    KDevices.alarm := 0; net_news := false;
+    (* the ticks slept through counted, the timer at the next tick *)
+    count_ticks caps;
+    schedule caps
+  end
+  else (asleep caps alarm; idle caps)
+
+(* Asleep until the alarm, a second at most, or anything else: the timer
+ * set that far rather than at the next tick, when no connection needs
+ * the ticks and no other core runs a process. The ticks are counted by
+ * the clock when it rings, or by the wake.
+ * opti: an idle machine took a trap at each tick, 400 a second of its
+ * time, 583 instructions each, only to count it; under m-IX, each one
+ * also left tiny-machine's JIT several times, and an idle t-IX in a
+ * window took 60% of QEMU's processor. Linux's NO_HZ for its idle
+ * cores, 2007.
+ * old: idle caps again, the timer at the next tick *)
+and asleep caps alarm =
+  if net.ns_conns = []
+     && List.for_all (fun c -> c = None) (Array.to_list on) then begin
+    let ahead = if alarm > 0 then min 400 (alarm - !KDevices.ticks) else 400 in
+    let passed = (KMachine.k_clock () - !KDevices.counted) land 0x3fffffff in
+    (* (within the clock's 30 bits: its differences are taken there) *)
+    if ahead > 1 then
+      KMachine.k_timer caps (min 0x1fffffff ((ahead * KMachine.tick) - passed))
+  end
 
 (* (core 0's Some made once: run gives it at each trap) *)
 and run caps p =

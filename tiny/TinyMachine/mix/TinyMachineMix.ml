@@ -265,6 +265,19 @@ let run (caps : < Cap.stdin; Cap.stdout; Cap.stderr; Cap.open_in;
             * stopped the machine for good 134 s into its time, at
             * 8 million a second, under mini-ml on mini-9pi. *)
            let left = ref due in
+           (* opti: a core asleep (after a wfi, its timer far: an idle
+            * tiny-kernel's) has only its time to move, at once up to
+            * its next event, not 1,024 instructions a step; an idle t-IX
+            * took 45% of QEMU's processor under m-IX.
+            * old: the steps below alone *)
+           if others = [] && speaker = None && TinyMachineDevices.asleep mc
+           then begin
+             let k = min !left (TinyMachineDevices.calm mc) in
+             if k > 0 then begin
+               TinyMachineDevices.ticks mc env k;
+               left := !left - k
+             end
+           end;
            (* (the clock asked every 16 steps: a system call too) *)
            while !left > 0 && now () -. start < slice do
              for _i = 1 to 16 do

@@ -89116,3 +89116,43 @@ Claude estimated it would finish around 21:55 UTC, since the last run took about
 Both build jobs, OCaml 4.14.2 and 5.5.1, had already passed.
 Claude flagged an older run for the JIT session's 5f9f6c4b as likely to fail the tiny-kernel check again, since it lacks the fix.
 Claude noted the self.yml run for the mini-ml fix was scheduled for tomorrow morning.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 21:46
+
+**Yoann:**
+
+> ok continue with the idle sleep then /dev/tinycpu
+
+------------------------------------------------------------------------
+
+## 2026-12-21 21:49
+
+**Yoann:**
+
+> should we commit the unstaged changes?
+
+**Claude (summary):**
+
+Claude named the plan's open items: a recorded stack check, the real Pis, and the clock's wrap.
+Claude noted that step 5, the u-IX in t-IX in m-IX stack, is already marked done in the plan.
+Claude committed the two leftover files as ba834fc5, leaving the working tree clean.
+Claude held off pushing so it would not start a second CI run beside the one on 923a5ef8.
+Claude proposed pushing once that run ends, or bundled with the next code commit.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 22:20
+
+**Yoann:**
+
+> what's next?
+
+**Claude (summary):**
+
+Claude recommended running a recorded check of the whole stack, the "1" Yoann had picked earlier.
+The check runs a console session on the nested card: t-ix, then rc u-ix, then 1 + 2, comparing the answer.
+It takes about 80 seconds under QEMU, so Claude proposed putting it in test-long as check-card-nested in kernels/9pi/Makefile.
+Claude also listed deferred small fixes and the Pi 2 JIT work, but Yoann's reply picks the stack check.
+Claude had noted CI was green on 923a5ef8, with the tomorrow-morning self.yml run still pending.

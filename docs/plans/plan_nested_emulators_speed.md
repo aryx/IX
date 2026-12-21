@@ -557,6 +557,29 @@ its time is the screen's conversion and drawing.
 Next: /dev/tinycpu, the same for t-IX under m-IX on mini-qemu (1, D1),
 and the resume's copies.
 
+2026-12-21: the idle. The author: "ok let's do 1 and 2" (/dev/tinycpu,
+and tiny-machine on Plan 9 not busy while t-IX is idle). QEMU's share
+of a host core (the Pi 2, a NESTED card, 5 s samples): m-IX idle in
+rio, 7 to 8%; t-ix -window idle at its prompt, 60 to 64%; its grey
+screen idle after windows, 74%. The cause was t-IX's, not tiny-machine's:
+tiny-kernel's idle loop took the timer's trap at each tick (400 a
+second of the machine's time) only to count it, 583 instructions, and
+under the JIT each trap and device access is an exit to the
+interpreter. tiny-kernel's idle now sets its timer to the next alarm,
+a second at most, when no connection is open and no other core runs a
+process (KScheduler.asleep), as Linux's NO_HZ: the ticks were already
+counted by the clock. 4 s of `sleep` natively: 932,800 instructions
+before, 4,340 after; tetris -2.6%, grep and pipes +0.3% and +0.2%
+(the recount at each wake).
+Then tiny-machine's window loop (TinyMachineMix): a core asleep has
+its clock moved at once to its next event (TinyMachineDevices.calm),
+not 1,024 instructions a step. At t-IX's prompt, QEMU's share: 60 to
+64% before, 45 to 47% with the kernel's change, 38 to 40% with both
+(m-IX alone 6 to 7%). Left: the loop's own 50 wakes a second (its tick
+of 20 ms, a process of its own writing to a pipe) and the look at the
+screen once a second while it is still black; windows' grey screen
+still 74 to 76%, t-IX's window system's own work.
+
 ## Appendix: how the numbers were taken
 
 From the root, `B` a build directory outside the tree (mini-qemu and

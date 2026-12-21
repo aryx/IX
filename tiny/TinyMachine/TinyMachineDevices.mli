@@ -221,6 +221,9 @@ val idle_until_ipi : machine -> bool
 val ipi_wake : (int -> unit) ref
 (* [asleep mc]: mc sleeps (wfi) with no interrupt it takes pending *)
 val asleep : machine -> bool
+(* how many instructions from now need no look (no interrupt, event or
+ * packet due): 0 if an interrupt would be taken at the next *)
+val calm : machine -> int
 
 (* These are what a host does between two [ticks]. An empty packet does
  * not reach the kernel: at its time it comes back to [send], and so it

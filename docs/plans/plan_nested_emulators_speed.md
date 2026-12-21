@@ -484,12 +484,23 @@ epoch and out: grep 1.35 s against 1.25 s, toolchain 24.7 s against
 
 What is left for step 2:
 - Mini-9pi on the Pis themselves.
-- Faster code: the machine's registers in arm's registers within a
-  block, no check of the words when a block is reached by the chain
-  from its own code, the copy of the 15 registers in and out of the
-  area at each entry (boxed Int32s on arm32).
-- The interpreter's steps between blocks: sys, the devices, the stretches with pages (programs under tiny-kernel's
-  pages have no window, so no blocks).
+- Faster code. The code runs about 14 arm instructions a tiny-cpu
+  instruction: a block entered costs about 30 instructions (the exit,
+  the chain, the prologue) plus 4 a word compared with its copy; a
+  load or a store about 10; an alu instruction 4. The machine's
+  registers in arm's registers within a block would save some of the
+  4 (R10, R11 and R14 are free: C's handlers of signals and notes
+  read R12, SB, but not those, and the kernel saves them all); the
+  compare and the chain are the larger part.
+- The entry from ML: 1,900 instructions under mini-5i, most of them
+  the copy of the 15 registers in and out (an Int32 allocated for
+  each, and the write barrier). The interpreter's registers in a
+  Bigarray of Int32s (TinyMachineCPU's machine) would let the code
+  use them in place, with no copy; that is a change to the
+  interpreter, for the author to decide.
+- The interpreter's steps between blocks: sys, the devices, the
+  stretches with pages (programs under tiny-kernel's pages have no
+  window, so no blocks).
 - The Pi 1 and the Pi 2 themselves, under mini-9pi.
 
 ## Appendix: how the numbers were taken

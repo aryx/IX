@@ -89029,3 +89029,90 @@ Claude ran your sequence under QEMU on the Pi 2: t-ix -window, ls, windows, then
 Claude checked each step: the console at boot, ls output, the grey screen after windows, and the console after F1.
 Claude noted that F1 goes to tiny-machine and is not passed to t-IX, and reported the console commit as 5f9f6c4b.
 Claude also reported make test (226 jobs, 0 failures) and make self-quick-tix passing, and left plan_tiny_under_mini.md untouched.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 21:14
+
+**Yoann:**
+
+> commit it once the F1 session looks right
+
+**Claude (summary):**
+
+Claude reported that the change was already committed as 5f9f6c4b, local and not pushed.
+Claude committed only after the F1 session showed each step correct: console `ls`, grey window, console with `$ windows`, screen after second F1.
+Before committing, Claude ran `make check-card-tiny-window`, `make test` and `make self-quick-tix`, all passing.
+Claude noted the earlier push reached d1699646, including a097348d, but 5f9f6c4b came after it.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 21:33
+
+**Yoann:**
+
+> ok I was able to run u-ix -window inside t-ix -window inside m-ix running under qemu :) It's very slow, but I was able to middle click on 1+2 and get the result, so I would declare some victory here! a few days ago this was impossible and it would have taken hours instead of a few seconds
+
+**Claude (summary):**
+
+Claude opened by congratulating Yoann on the u-IX, t-IX, m-IX stack running under QEMU, answering a clicked phrase.
+Claude attributed the speedup to the JIT, the micro-cpu device (84 s to 29 s), and a faster file read in t-IX.
+Claude ranked the remaining slowness: mini-qemu runs 6 to 15 times slower than QEMU, with t-IX booting in 280 s against 43 s.
+Claude proposed fixing mini-qemu first with a `/dev/tinycpu` device so tiny-cpu runs natively, the micro-cpu idea one level down.
+Claude then suggested tiny-machine stop never sleeping when t-IX is idle, and that `rc u-ix` stop copying its 2 MB disk each run.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 21:11
+
+**Yoann:**
+
+> progress?
+
+**Claude (summary):**
+
+Claude reduced test-long failures from 4 to 1 and verified the whole tiny-kernel check passes with a recorded checksum.
+Claude found the last failure was a debugger session screen whose register values and code offsets had shifted, while its stepping through ping's `dial` was correct.
+Claude recorded the new checksum, confirmed `make test` passes with 226 jobs and 0 failures, and committed the fix as 923a5ef8.
+Claude reported CI test-all on d1699646 passed everything except tiny-kernel's debugger session, which that fix now addresses.
+Claude said the fully green test-all run on 923a5ef8 is still pending, expected in about 30 minutes.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 21:43
+
+**Yoann:**
+
+> ok let's do 1 and 2
+
+------------------------------------------------------------------------
+
+## 2026-12-21 21:45
+
+**Yoann:**
+
+> from which OSDI paper this /dev/microcpu and /dev/tincpu idea comes from? you mentioned one such paper before
+
+**Claude (summary):**
+
+Claude identified the OSDI 2010 paper "The Turtles Project" by Ben-Yehuda et al. as the source of the idea.
+Claude explained that Turtles has the lowest hypervisor run nested guests' CPUs natively rather than each level emulating the level above.
+Claude mapped this onto ix as `microcpu` for tiny-machine running u-IX's micro-cpu, and `/dev/tinycpu` for mini-qemu running t-IX's tiny-cpu.
+Claude noted the register-write-then-run interface copies KVM's `ioctl(KVM_RUN)`, which is from the Ottawa Linux Symposium 2007, not OSDI.
+Claude said it would finish the idle measurement, then do the idle sleep and start `/dev/tinycpu`.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 21:44
+
+**Yoann:**
+
+> progress?
+
+**Claude (summary):**
+
+Claude reported that CI's test-all run on commit 923a5ef8, carrying the tiny-kernel checksum fix, was still running 25 minutes in.
+Claude estimated it would finish around 21:55 UTC, since the last run took about 35 minutes.
+Both build jobs, OCaml 4.14.2 and 5.5.1, had already passed.
+Claude flagged an older run for the JIT session's 5f9f6c4b as likely to fail the tiny-kernel check again, since it lacks the fix.
+Claude noted the self.yml run for the mini-ml fix was scheduled for tomorrow morning.

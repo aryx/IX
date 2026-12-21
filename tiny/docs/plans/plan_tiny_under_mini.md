@@ -150,6 +150,8 @@ demonstration and the tests use.
 5. **The whole stack**, with the other plan's micro-machine.texe on
    t-IX's disk: u-IX's console, then its screen, in a tiny-windows
    window, in a rio window.
+   Done (2026-12-21), by plan_nested_emulators_speed.md's work: see
+   "Step 5: the whole stack" below. Not yet a recorded check.
 
 ## Step 0: measured (2026-12-18)
 
@@ -582,6 +584,42 @@ and not under QEMU (no PWM): there the machine plays to no one. So no
 check hears it: mini-qemu has the PWM and records a WAV, but runs
 tiny-machine some 25 times slower than QEMU. A real Pi 1 should.
 
+## Step 5: the whole stack (2026-12-21)
+
+u-IX runs inside t-IX inside m-IX, at the console and in rio. It was
+done by docs/plans/plan_nested_emulators_speed.md's session, whose
+note, docs/notes/notes_nested_emulators.md, is the map of the levels,
+their builds and their commands; this plan keeps only what it adds to
+the steps above.
+
+- The card (`make card NESTED=1` in kernels/9pi, or `make run-nested`
+  and `make run-window-nested` at the top) has tiny-machine-jit, `t-ix`
+  (tiny/TinyMachine/mix/t-ix.rc: t-IX booted by tiny-machine-jit -jit,
+  -nojit for the interpreter, its other options tiny-machine's) and
+  u-ix.img, t-IX's root disk with u-IX on it (micro/tix_disk.sh):
+  micro-machine.texe, u-IX booted natively and saved at its console
+  and at its screen, and `u-ix` in t-IX's home, which resumes one.
+  u-IX is not booted on t-IX: that takes hours there.
+- Two speed-ups make it usable, both of the other plan: tiny-machine's
+  JIT (tiny/TinyMachine/jit/), which runs tiny-cpu's code as arm's,
+  and micro-cpu (tiny/TinyMachine/micro/), tiny-kernel's microcpu
+  system call, by which tiny-machine runs u-IX's code itself with
+  micro's Machine.ml instead of micro-machine interpreting it on
+  tiny-cpu. A u-IX phrase on t-IX on mini-9pi under QEMU's Pi 1: 84 s
+  without micro-cpu, 29 s with it.
+- From mini-9pi's prompt on the Pi 1: `t-ix`, then `rc u-ix`, then
+  `1 + 2`: 43, 22 and 16 s under QEMU; 280, 285 and 366 s under
+  mini-qemu. In rio, `t-ix -window` and then `rc u-ix -window` draw
+  u-IX's screen in t-IX's, in a rio window: seen under QEMU, not
+  recorded.
+
+Not done yet:
+- A recorded check of it, as check-card-tiny-window is of step 4.
+- The real Pis (the other plan's step 2), and the JIT on the Pi 2's
+  card, the main target ("mix running under a pi2").
+- tiny-kernel's timer near the clock's 31-bit wrap (step 4's
+  "Settled" paragraph), for D4.
+
 ## How it is tested
 
 - Step 1: the existing tests of mini-ml, and a program allocating a 64
@@ -607,3 +645,8 @@ image (the other plan's D4), and on QEMU or a real Pi rather than
 mini-qemu, where the same stack would be some tens of times faster.
 On the host's tiny-machine, u-IX under t-IX is usable; under m-IX, it
 shows that it works.
+
+(2026-12-21: this was the estimate with every level interpreting the
+next. With tiny-machine's JIT and micro-cpu, a u-IX phrase on t-IX on
+m-IX takes 16 s under QEMU's Pi 1 and about 6 minutes under mini-qemu,
+on a saved u-IX: see "Step 5: the whole stack".)

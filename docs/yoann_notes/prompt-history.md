@@ -87950,3 +87950,51 @@ Claude also noted that `window` returns an empty window under paging, so paged p
 **Yoann:**
 
 > I'll be back in 30min, feel free to commit as you go in the mean time
+
+------------------------------------------------------------------------
+
+## 2026-12-21 06:35
+
+**Yoann:**
+
+> maybe add an old: int32 array;  for the registers in comment, so we can see the older simpler code
+
+**Claude (summary):**
+
+Claude recommended adding int32-kind Bigarrays to mini-ml, so the registers could be stored unboxed everywhere.
+In JavaScript that kind maps to an Int32Array, giving direct indexing, and natively it stays unboxed.
+Mini-ml only compiles char Bigarrays today, so the register change needs its generic get32 calls under js_of_ocaml.
+Claude offered two alternatives: accept the 33% web slowdown under node, or drop the register change.
+Claude also committed the 64 MB disk fix and the bench script repair, and the register change stays uncommitted.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 07:28
+
+**Yoann:**
+
+> what does it mean to addd int32 kind to mini-ml ?
+
+**Claude (summary):**
+
+Claude explained that mini-ml's Bigarray is char-only, so int32 arrays would silently read single bytes.
+Claude proposed adding an int32 kind to lib_core/base/Bigarray.ml, with 4-byte elements and a byte-based length for bounds checks.
+Claude planned for Typing to record int32 ref and set call sites by source position, as it already does for float comparisons.
+Claude planned for Lower to scale indices by 4 and emit the existing BigGet 4 and BigSet 4 instructions.
+Claude estimated 30–50 lines of changes, then asked whether to proceed, with tests and all four benchmark builds afterward.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 06:05
+
+**Yoann:**
+
+> ok let's move forward
+
+**Claude (summary):**
+
+Claude recommended committing the colour fix and the changed-rows drawing, with the arrow keys left open in the plan.
+Claude's answer flagged the colour swap, which was red and blue reversed in the window's pixel bytes, now fixed and verified.
+The changed-rows drawing cut square's frames from 260–930 ms to 47–110 ms, with comparison about 32 ms.
+The arrows reach tiny-machine with the right bytes, but square has not yet been seen moving.
+Claude proposed one longer run, 12 minutes before the arrows, or QEMU's Pi 2, before settling the arrow question.

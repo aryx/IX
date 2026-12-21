@@ -62,32 +62,44 @@ let changed (w : t) (mem : TinyMachineCPU.memory) (y : int) (n : int) : bool =
   go from
 
 (* the bands that changed (all of them after a [redraw]), each through
- * the 256 colours into the picture, then drawn in the window *)
+ * the 256 colours into the picture, then drawn in the window: the rows
+ * from the first band changed to the last.
+ * opti: only those rows drawn. The draw device converts each pixel
+ * drawn into the screen's format, about 2 s for the whole picture
+ * under QEMU (Pi 2); a frame where square's clock changed went from
+ * 260-930 ms to 47-110 ms, most of it now the comparison (32 ms).
+ * old: Draw.draw w.view (Rectangle.add (Rectangle.v 0 0 width height)
+ *        w.view.r.min) w.picture None Point.zero *)
 let show (w : t) (mem : TinyMachineCPU.memory) : unit =
   let width = TinyMachineDevices.width
   and height = TinyMachineDevices.height in
-  let any = ref false in
+  let top = ref height and bottom = ref 0 in
   let y = ref 0 in
   while !y < height do
     let n = min rows (height - !y) in
     if w.all || changed w mem !y n then begin
-      any := true;
+      top := min !top !y; bottom := !y + n;
       for i = 0 to (n * width) - 1 do
         let p = (!y * width) + i in
         let c = Bigarray.Array1.unsafe_get mem (TinyMachineDevices.screen + p) in
         Bytes.unsafe_set w.shown p c;
-        Bytes.blit_string TinyMachineDevices.colours (3 * Char.code c)
-          w.band (3 * i) 3
+        (* (r8g8b8 is a 24-bit word from its high byte down, so in memory
+         * its bytes are blue, green, red) *)
+        let k = 3 * Char.code c in
+        Bytes.unsafe_set w.band (3 * i) TinyMachineDevices.colours.[k + 2];
+        Bytes.unsafe_set w.band ((3 * i) + 1) TinyMachineDevices.colours.[k + 1];
+        Bytes.unsafe_set w.band ((3 * i) + 2) TinyMachineDevices.colours.[k]
       done;
       Display.load_sub w.picture (Rectangle.v 0 !y width (!y + n)) w.band 0
         (3 * n * width)
     end;
     y := !y + n
   done;
-  if !any then begin
+  if !top < !bottom then begin
     w.all <- false;
-    Draw.draw w.view (Rectangle.add (Rectangle.v 0 0 width height) w.view.r.min)
-      w.picture None Point.zero;
+    Draw.draw w.view
+      (Rectangle.add (Rectangle.v 0 !top width !bottom) w.view.r.min)
+      w.picture None (Point.v 0 !top);
     Display.flush w.display
   end
 

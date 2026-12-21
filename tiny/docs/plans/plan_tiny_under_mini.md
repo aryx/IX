@@ -142,8 +142,8 @@ demonstration and the tests use.
 4. **The window**: `tiny-machine -window` in rio, then tiny-windows
    inside it.
    Begun (2026-12-20), see "Step 4: the window" below: square runs on
-   the screen under QEMU; a rio window, the mouse and tiny-windows
-   are not tried yet.
+   the screen and in rio, tiny-windows and its mouse too, under QEMU;
+   the arrows are not seen to move square yet.
 5. **The whole stack**, with the other plan's micro-machine.texe on
    t-IX's disk: u-IX's console, then its screen, in a tiny-windows
    window, in a rio window.
@@ -502,14 +502,36 @@ top left, with its clock running. Notes:
 - `square &` does not give the prompt back: t-IX's shell keeps the
   program in the foreground, which a first try took for a hang.
 - mini-rio's attach has no "new" spec, so the screen is the current
-  window's (here the whole screen: no rio was running). A rio window,
-  where the console's text is written over the picture, is not tried
-  yet.
-- The mouse is not tried yet, nor the frame's cost: comparing 786 KB
-  in mini-ml code may be a large part of each 0.1 s under QEMU. If so,
-  frames should be spaced by what the comparison costs. A store's
-  range check in the CPU would avoid the comparison, but it would cost
-  every host on tiny-cpu's hot path.
+  window's (here the whole screen: no rio was running).
+
+2026-12-21, in rio (graphics.py's steps under QEMU, Pi 1): a window
+swept, tiny-machine run in it, then `windows` at t-IX's prompt, a
+tiny-windows window made with the mouse (its menu, a sweep), and
+square in it. The window works with rio's mouse and keys. Found and
+fixed on the way:
+
+- The colours: r8g8b8 is a 24-bit word from its high byte down, so a
+  pixel's bytes in memory are blue, green, red; red and blue were
+  swapped (square's blue bar showed red).
+- The frame's cost, measured: comparing the 786 KB takes about 32 ms;
+  a frame that changed took 260-930 ms, because the whole picture was
+  drawn, which the draw device converts pixel by pixel (about 2 s for
+  all of it). Only the rows from the first changed band to the last
+  are drawn now: 47-110 ms. A comparison by 32-bit words was 3 times
+  slower under mini-ml (95 ms: the int32s boxed), so it stays by
+  bytes. A store's range check in the CPU would avoid the comparison,
+  but it would cost every host on tiny-cpu's hot path.
+- Rio repaints a window's text when its program writes there, and the
+  picture then comes back only where it changes: tiny-machine's own
+  stderr must stay quiet with -window (the console's output already
+  redraws all).
+
+Not settled: square's arrows. Their bytes reach tiny-machine right
+(239,128,146 for right, 239,160,128 for down: lib_graphics' runes), but
+square was not seen to move. Under QEMU's Pi 1, square shows some 9
+minutes after tiny-machine starts, and the sessions' arrows came before
+it, or once in tiny-windows right after it. A longer session, QEMU's Pi
+2 or a real Pi should tell.
 - There is no recorded check yet. It would be a QEMU session with a
   screendump of square, like the screen sessions of
   `kernels/9pi/Makefile`, but session.py writes the screendump only

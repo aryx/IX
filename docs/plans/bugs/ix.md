@@ -1222,3 +1222,19 @@ land.
 
 Fixed: short decodes the block's copy (copied); make self-jit passes,
 jit_test.sh's grep and toolchain consoles are the interpreter's.
+
+## mini-usbd: no keyboard nor mouse since opens check permissions (2026-12-21, fixed)
+
+A kernel with mini-usbd (make ix-usb's image) built from 2026-12-06
+(7fbb885d, "an open checked against the file's permissions") on has no
+USB keyboard or mouse: at boot both of usbd's processes die with
+"Unix_error('#Ι/kbin' permission denied" and "('#m/mousein' permission
+denied". usbd opened them read and write (FS.open_rw_fd), and they are
+0200. No check saw it for two weeks: the rio sessions of
+kernels/9pi's make check-rio and the like ran with images built
+before, and make test has none. Found by make check-card-tiny-window,
+the first check to build kernel-pi1-ixu.img again.
+
+Fixed: usbd opens them written only (FS.open_device_fd), as Plan 9's
+usb/kb does. The kernel's own USB (Kusb, make check-windows-kernel)
+writes to the queues directly and was not affected.

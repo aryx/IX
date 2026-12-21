@@ -65,7 +65,9 @@ let drive (caps : < caps; .. >) (d : Usbdev.t) (kind : Hid.kind) (e : Usbdesc.en
     (* a note group of its own: the console's interrupt (Devcons) is
      * for its shell's programs, not for who reads the keyboard *)
     ignore (Sys_plan9.rfork caps Sys_plan9.rfnoteg);
-    reports (Option.get ep.data) e.maxpkt kind (FS.open_rw_fd caps (match kind with Hid.Keyboard -> "#Ι/kbin" | Hid.Mouse _ -> "#m/mousein"));
+    (* written only: kbin and mousein are 0200, and the kernel checks an
+     * open against them *)
+    reports (Option.get ep.data) e.maxpkt kind (FS.open_device_fd caps (match kind with Hid.Keyboard -> "#Ι/kbin" | Hid.Mouse _ -> "#m/mousein"));
     Unix._exit 0
   end;
   Usbdev.close ep

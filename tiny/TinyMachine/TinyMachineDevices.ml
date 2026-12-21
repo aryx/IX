@@ -148,15 +148,15 @@ type disk = [%mli]
 
 let disk_command d (m : TinyMachineCPU.machine) cmd =
   let off = d.block * bsize in
-  if d.block < 0 || d.block >= Bytes.length d.image / bsize
+  if d.block < 0 || d.block >= Bigarray.Array1.dim d.image / bsize
      || d.addr < 0 || d.addr > memsize - bsize
   then
     TinyMachineCPU.error
       "disk: block %d, address 0x%x: out of the image or the memory"
       d.block d.addr;
   (match cmd with
-   | 1 -> TinyMachineCPU.blit_bytes d.image off m.mem d.addr bsize
-   | 2 -> TinyMachineCPU.blit_to_bytes m.mem d.addr d.image off bsize; d.wrote d.block
+   | 1 -> TinyMachineCPU.blit d.image off m.mem d.addr bsize
+   | 2 -> TinyMachineCPU.blit m.mem d.addr d.image off bsize; d.wrote d.block
    | _ -> TinyMachineCPU.error "disk: command %d" cmd);
   d.done_ <- true
 
@@ -532,7 +532,7 @@ let device_load mc m a w =
   | w when disk_at w <> None ->
       (match disk_at w with
        | Some (n, 3) -> if mc.disks.(n).done_ then 1 else 0
-       | Some (n, 0) -> Bytes.length mc.disks.(n).image / bsize
+       | Some (n, 0) -> Bigarray.Array1.dim mc.disks.(n).image / bsize
        | _ -> 0)
   | w when w = mouse_dev -> mc.mouse.moved <- false; mc.mouse.at
   | w when w = net_len ->
@@ -686,7 +686,8 @@ let create ~put ~on_open ~send ~hear ~disks ~events image =
     cons = { queue = ""; next = 0; eof = events = Some [];
              opened = events <> None; eof_read = false };
     disks = Array.init ndisks (fun n ->
-      { image = (match List.nth_opt disks n with Some d -> d | None -> Bytes.empty);
+      { image = (match List.nth_opt disks n with
+                 | Some d -> d | None -> TinyMachineCPU.memory 0);
         block = 0; addr = 0; done_ = false; wrote = ignore });
     mouse = { at = 0; moved = false; cursor = 0 };
     events = (match events with Some l -> l | None -> []); put; on_open;

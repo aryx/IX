@@ -20,15 +20,26 @@ let write_all (fd : Unix.file_descr) (s : string) : unit =
   in
   try go 0 with Unix.Unix_error (Unix.EPIPE, _, _) -> ()
 
-let read_all (fd : Unix.file_descr) : string =
-  let b = Buffer.create 1024 and chunk = Bytes.create 4096 in
-  let rec go () =
-    match Unix.read fd chunk 0 4096 with
-    | 0 -> Buffer.contents b
-    | k -> Buffer.add_subbytes b chunk 0 k; go ()
-    | exception Unix.Unix_error (Unix.EINTR, _, _) -> go ()
+let read_pieces (fd : Unix.file_descr) (put : Bytes.t -> int -> int -> unit)
+    : unit =
+  let chunk = Bytes.create 65536 in
+  let rec go at =
+    match Unix.read fd chunk 0 65536 with
+    | 0 -> ()
+    | k -> put chunk at k; go (at + k)
+    | exception Unix.Unix_error (Unix.EINTR, _, _) -> go at
   in
-  go ()
+  go 0
+
+let read_all (fd : Unix.file_descr) : string =
+  let b = Buffer.create 1024 in
+  read_pieces fd (fun chunk _ k -> Buffer.add_subbytes b chunk 0 k);
+  Buffer.contents b
+
+let size (fd : Unix.file_descr) : int =
+  let n = Unix.lseek fd 0 Unix.SEEK_END in
+  ignore (Unix.lseek fd 0 Unix.SEEK_SET);
+  n
 
 (* (what is buffered written first, or the helper's lines would come
  * before ours) *)

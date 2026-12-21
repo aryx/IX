@@ -61,6 +61,11 @@ let blit_to_bytes (a : memory) (from : int) (b : Bytes.t) (at : int) (n : int) :
 let sub_string (a : memory) (from : int) (n : int) : string =
   String.init n (fun i -> Bigarray.Array1.get a (from + i))
 
+let blit (a : memory) (from : int) (b : memory) (at : int) (n : int) : unit =
+  for i = 0 to (n / 4) - 1 do
+    set32 b (at + (4 * i)) (get32 a (from + (4 * i)))
+  done
+
 type machine = { r : int32 array; mutable pc : int; mem : memory }
 
 (* [set] is not a function inside step closing over r: js_of_ocaml

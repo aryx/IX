@@ -564,8 +564,9 @@ let page_rate = 20_000_000
  * The bytes added are the browser's memory only. *)
 let disk_size = 64 * 1024 * 1024
 let grown disk =
-  let b = Bytes.make (max disk_size (String.length disk)) '\000' in
-  Bytes.blit_string disk 0 b 0 (String.length disk);
+  let n = String.length disk in
+  let b = TinyMachineCPU.memory (max disk_size n) in
+  TinyMachineCPU.blit_string disk 0 b 0 n;
   b
 
 let run image disks www =

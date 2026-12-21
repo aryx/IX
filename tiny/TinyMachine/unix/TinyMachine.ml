@@ -459,6 +459,23 @@ let measured_rate caps =
        r (s / 1_000_000));
   max 1 r * 1_000_000
 
+(* A disk's file read into its image, a piece at a time (64 MB is past
+ * a string's size on 32 bits); and a block the kernel wrote, written
+ * to the file *)
+let disk_in (caps : < Cap.open_in; .. >) (f : Fpath.t) : TinyMachineCPU.memory =
+  let fd = U.open_in_fd caps (Fpath.to_string f) in
+  let d = TinyMachineCPU.memory (U.size fd) in
+  U.read_pieces fd (fun chunk at k -> TinyMachineCPU.blit_bytes chunk 0 d at k);
+  Unix.close fd;
+  d
+
+let disk_out (fd : Unix.file_descr) (d : TinyMachineCPU.memory) (b : int) =
+  let n = TinyMachineDevices.bsize in
+  let block = Bytes.create n in
+  TinyMachineCPU.blit_to_bytes d (b * n) block 0 n;
+  ignore (Unix.lseek fd (b * n) Unix.SEEK_SET);
+  ignore (Unix.write fd block 0 n)
+
 let run
     (caps : < Cap.stdin; Cap.stdout; Cap.stderr; Cap.open_in; Cap.open_out;
               Cap.readdir; Cap.exec; Cap.wait; Cap.pipe; Cap.signal;
@@ -481,12 +498,11 @@ let run
    * of 8 MB when there is no such file; each block the kernel writes,
    * written to it at once *)
   let disks = List.map (fun f ->
-      if CapSys.file_exists caps (Fpath.to_string f) then
-        Bytes.of_string (TinyLibSystem.read_file caps f)
+      if CapSys.file_exists caps (Fpath.to_string f) then disk_in caps f
       else begin
-        let blank = Bytes.make (8 * 1024 * 1024) '\000' in
-        TinyLibSystem.write_file caps f (Bytes.to_string blank);
-        blank
+        let n = 8 * 1024 * 1024 in
+        TinyLibSystem.write_file caps f (String.make n '\000');
+        TinyMachineCPU.memory n
       end) o.disk_files in
   let disk_fds =
     List.map (fun f -> U.open_out_fd caps (Fpath.to_string f))
@@ -678,10 +694,8 @@ let run
     TinyMachineDevices.create ~put ~on_open:(console_open caps) ~send ~hear
       ~disks ~events image in
   machine := Some mc;
-  List.iteri (fun n (fd, disk) -> mc.disks.(n).wrote <- (fun b ->
-    ignore (Unix.lseek fd (b * TinyMachineDevices.bsize) Unix.SEEK_SET);
-    ignore (Unix.write fd disk (b * TinyMachineDevices.bsize)
-              TinyMachineDevices.bsize))) (List.combine disk_fds disks);
+  List.iteri (fun n (fd, disk) -> mc.disks.(n).wrote <- disk_out fd disk)
+    (List.combine disk_fds disks);
   let m = mc.cpu in
   let env = TinyMachineDevices.env mc in
   (* -prof f: the profile is written into f at the end, for tiny-prof. *)

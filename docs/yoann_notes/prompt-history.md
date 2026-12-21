@@ -87871,3 +87871,74 @@ Claude reported make test at 226 jobs with one failure, caused by the JIT sessio
 **Yoann:**
 
 > or maybe not
+
+------------------------------------------------------------------------
+
+## 2026-12-20 22:42
+
+**Yoann:**
+
+> let's commit
+
+**Claude (summary):**
+
+Claude committed 7f28b2de, moving TinyMachineUnix and its dune library into tiny/TinyMachine/host/ beside TinyMachinePeer.
+Claude left the rename of TinyMachine.ml to TinyMachineMain.ml pending, because the JIT session is still editing that file.
+Claude said the rename should follow once the JIT session commits its uncommitted -jit lines in unix/TinyMachine.ml.
+Claude listed the rest of step 4 as open: mouse input, a rio window, and tiny-windows running inside that window.
+Claude also left open how much of each 0.1 s budget goes to comparing the screen.
+
+------------------------------------------------------------------------
+
+## 2026-12-20 22:45
+
+**Yoann:**
+
+> ok I'll be back tomorrow morning. Go forward and commit as you go
+
+**Claude (summary):**
+
+Claude committed nine JIT speedups overnight, ending at f1081ea7, cutting toolchain from 25.5 s to 13.8 s.
+Claude proposed keeping the interpreter's registers in a Bigarray, which would remove roughly 1,900 instructions per entry under mini-5i.
+Claude left that core interpreter change to Yoann and noted it in the plan's remaining list.
+Claude noted that mini-9pi is untested on the real Pis and the full check-card-tiny run.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 06:13
+
+**Yoann:**
+
+> ok what's next?
+
+**Claude (summary):**
+
+Claude reported that the JIT gains only 2.3x under mini-qemu versus 9.1x natively, with register copying as the main cost.
+Claude recommended moving TinyMachineCPU's registers into a Bigarray of Int32s so generated code uses them in place.
+Claude proposed measuring the interpreter alone first, since every t-IX target would pay for any slowdown.
+Claude also listed step 3 (micro-machine under tiny-machine), smaller JIT work, and a Pi 1/Pi 2 measurement needing Yoann.
+Claude also noted that `window` returns an empty window under paging, so paged programs never get JIT code.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 06:17
+
+**Yoann:**
+
+> let's do the Bigarray registers work, measuring and so on. Also, does make run-window use the jit when running it from tiny/ ?
+
+------------------------------------------------------------------------
+
+## 2026-12-21 06:18
+
+**Yoann:**
+
+> but my arm64 can run natively arm32
+
+------------------------------------------------------------------------
+
+## 2026-12-21 06:19
+
+**Yoann:**
+
+> so that tiny-machine would then also run faster natively on this machine

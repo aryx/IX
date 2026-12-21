@@ -88,6 +88,22 @@ let polled = 0x4000
  * then slower than the host's, and the window still answers. *)
 let slice = 0.02
 
+(* A disk's file read into its image, a piece at a time, and a block the
+ * kernel wrote, written to the file, as TinyMachine's *)
+let disk_in (caps : < Cap.open_in; .. >) (f : Fpath.t) : TinyMachineCPU.memory =
+  let fd = U.open_in_fd caps (Fpath.to_string f) in
+  let d = TinyMachineCPU.memory (U.size fd) in
+  U.read_pieces fd (fun chunk at k -> TinyMachineCPU.blit_bytes chunk 0 d at k);
+  Unix.close fd;
+  d
+
+let disk_out (fd : Unix.file_descr) (d : TinyMachineCPU.memory) (b : int) =
+  let n = TinyMachineDevices.bsize in
+  let block = Bytes.create n in
+  TinyMachineCPU.blit_to_bytes d (b * n) block 0 n;
+  ignore (Unix.lseek fd (b * n) Unix.SEEK_SET);
+  ignore (Unix.write fd block 0 n)
+
 let run (caps : < Cap.stdin; Cap.stdout; Cap.stderr; Cap.open_in;
                   Cap.open_out; Cap.readdir; Cap.signal; Cap.fork; Cap.pipe;
                   Cap.kill; Cap.clock; Cap.exit; Cap.draw; Cap.mouse;
@@ -101,12 +117,11 @@ let run (caps : < Cap.stdin; Cap.stdout; Cap.stderr; Cap.open_in;
   (* the disks, each the file's, or a blank one of 8 MB; each block the
    * kernel writes, written to the file at once *)
   let disks = List.map (fun f ->
-      if CapSys.file_exists caps (Fpath.to_string f) then
-        Bytes.of_string (TinyLibSystem.read_file caps f)
+      if CapSys.file_exists caps (Fpath.to_string f) then disk_in caps f
       else begin
-        let blank = Bytes.make (8 * 1024 * 1024) '\000' in
-        TinyLibSystem.write_file caps f (Bytes.to_string blank);
-        blank
+        let n = 8 * 1024 * 1024 in
+        TinyLibSystem.write_file caps f (String.make n '\000');
+        TinyMachineCPU.memory n
       end) disk_files in
   let disk_fds =
     List.map (fun f -> U.open_out_fd caps (Fpath.to_string f)) disk_files in
@@ -119,10 +134,8 @@ let run (caps : < Cap.stdin; Cap.stdout; Cap.stderr; Cap.open_in;
   let mc : TinyMachineDevices.machine =
     TinyMachineDevices.create ~put ~on_open:(console_open caps keys window)
       ~send:None ~hear:(fun _ -> ()) ~disks ~events:None image in
-  List.iteri (fun n (fd, disk) -> mc.disks.(n).wrote <- (fun b ->
-    ignore (Unix.lseek fd (b * TinyMachineDevices.bsize) Unix.SEEK_SET);
-    ignore (Unix.write fd disk (b * TinyMachineDevices.bsize)
-              TinyMachineDevices.bsize))) (List.combine disk_fds disks);
+  List.iteri (fun n (fd, disk) -> mc.disks.(n).wrote <- disk_out fd disk)
+    (List.combine disk_fds disks);
   let env = TinyMachineDevices.env mc in
   (* the other cores, in turns: a slice of each after core 0's *)
   let others =

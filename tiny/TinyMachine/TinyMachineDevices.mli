@@ -121,10 +121,11 @@ type console = {
 }
 (* There are two disks of 1 KB blocks, with their registers at -32(r0)
  * and -80(r0). [wrote] is given each block that is written, so that the
- * host can save it. *)
+ * host can save it. An image is a memory (TinyMachineCPU.memory), as
+ * big as a run's 64 MB on 32 bits. *)
 val bsize : int
 type disk = {
-  image : Bytes.t; mutable block : int; mutable addr : int;
+  image : TinyMachineCPU.memory; mutable block : int; mutable addr : int;
   mutable done_ : bool; mutable wrote : int -> unit;
 }
 (* [cursor] is set by a program and shown by the host: 0 is the arrow,
@@ -170,7 +171,8 @@ type machine = {
 val create :
   put:(char -> unit) -> on_open:(console -> unit) ->
   send:(string -> unit) option -> hear:(string -> unit) ->
-  disks:Bytes.t list -> events:(int * string) list option -> string ->
+  disks:TinyMachineCPU.memory list ->
+  events:(int * string) list option -> string ->
   machine
 
 (* The speaker plays a ring of [ring] signed bytes, [hz] a second.

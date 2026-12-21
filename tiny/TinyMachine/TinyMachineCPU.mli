@@ -245,7 +245,10 @@ val word : int -> int
  * length is its own, as in OCaml. Its words are read and written by
  * OCaml's primitives of a bigstring (Cstruct's), little-endian, as
  * Bytes.get_int32_le. [memory n] is n bytes of zeros; the blits copy
- * between it and a string or a Bytes. *)
+ * between it and a string or a Bytes, and [blit] between two memories
+ * (a disk's image is one too, the 64 MB of make run's disks being past
+ * a Bytes' largest size), by words: their offsets and length are
+ * multiples of 4. *)
 type memory = (char, Bigarray.int8_unsigned_elt, Bigarray.c_layout) Bigarray.Array1.t
 
 external get32 : memory -> int -> int32 = "%caml_bigstring_get32"
@@ -255,6 +258,7 @@ val blit_string : string -> int -> memory -> int -> int -> unit
 val blit_bytes : Bytes.t -> int -> memory -> int -> int -> unit
 val blit_to_bytes : memory -> int -> Bytes.t -> int -> int -> unit
 val sub_string : memory -> int -> int -> string
+val blit : memory -> int -> memory -> int -> int -> unit
 
 (* The registers are 16 Int32s: an int has only 31 bits where mini-ml
  * compiles for arm32. [reg] reads one as an unsigned int, [set_reg]

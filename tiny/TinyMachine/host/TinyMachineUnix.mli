@@ -27,6 +27,12 @@ val write_all : Unix.file_descr -> string -> unit
 
 (* all read, up to the end *)
 val read_all : Unix.file_descr -> string
+(* [read_pieces fd put] reads all too, giving each piece to put with
+ * its offset in the file and its length: a file past a string's 16 MB
+ * on 32 bits (a disk of make run's) goes elsewhere, piece by piece.
+ * [size fd] is a file's size, read from its start after. *)
+val read_pieces : Unix.file_descr -> (Bytes.t -> int -> int -> unit) -> unit
+val size : Unix.file_descr -> int
 
 (* [spawn caps prog args ~stdin ~stdout] runs a helper on the
  * descriptors given, its errors on ours, and returns its pid; -v says

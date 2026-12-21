@@ -150,6 +150,11 @@ val immediates : unit -> Ast.span list
 val strings : unit -> Ast.span list
 (* the comparisons on floats: Lower's float_cmps *)
 val floats : unit -> Ast.span list
+(* the gets and sets of Bigarrays (lib_core's Bigarray.Array1) of chars,
+ * and of int32s: Lower's big_chars and big_int32s. Lower needs them:
+ * a get whose place is in neither calls the runtime *)
+val big_chars : unit -> Ast.span list
+val big_int32s : unit -> Ast.span list
 (* min and max (Stdlib's and Int's) and the unit's globals that are
  * one of them, each with the one it is: Lower's min_max_aliases *)
 val min_max_globals : unit -> (string * string) list

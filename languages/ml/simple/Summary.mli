@@ -51,6 +51,8 @@ type t = {
   immediates : Ast.span list;     (* Typing's answers, by place in X.ml *)
   strings : Ast.span list;
   floats : Ast.span list;
+  big_chars : Ast.span list;      (* Bigarrays' gets and sets, by kind *)
+  big_int32s : Ast.span list;
   min_max : (string * string) list;
   constants : (string * Scope.expr) list;   (* Fold's: a global's symbol, its constant *)
   codes : (string * string * int) list;     (* Lower.codes: a global, its code's label, its arity *)

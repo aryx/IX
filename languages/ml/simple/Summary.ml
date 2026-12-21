@@ -11,6 +11,8 @@ type t = {
   immediates : Ast.span list;
   strings : Ast.span list;
   floats : Ast.span list;
+  big_chars : Ast.span list;
+  big_int32s : Ast.span list;
   min_max : (string * string) list;
   constants : (string * Scope.expr) list;
   codes : (string * string * int) list;   (* Lower.codes: a global, its code, its arity *)
@@ -104,7 +106,7 @@ let uses (items : Scope.item list) : string list =
  * not taken for one) *)
 (* (2: with Fold's constants) *)
 (* old: 2, before an entry's forced; 3, before the codes *)
-let magic = "mini-ml summary 4\n"
+let magic = "mini-ml summary 5\n"
 
 (* No_sharing: the bytes the value's alone, not which of its parts are
  * one block, which depends on the compiler that built mini-ml (as

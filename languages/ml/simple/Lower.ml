@@ -490,6 +490,12 @@ let string_eqs : (Ast.span, unit) Hashtbl.t = Hashtbl.create 64
  * old: Poly r (simple's Gen tested for two floats at run time, ssa's
  * Emit called the runtime) *)
 let float_cmps : (Ast.span, unit) Hashtbl.t = Hashtbl.create 64
+(* the gets and sets of Bigarrays of chars, and of int32s (Typing's
+ * big_chars and big_int32s): a byte's access, or a word's at 4 times
+ * the index. Not an optimization: a get by neither calls the runtime
+ * (ml_bigarray_get), which reads the array's kind *)
+let big_chars : (Ast.span, unit) Hashtbl.t = Hashtbl.create 64
+let big_int32s : (Ast.span, unit) Hashtbl.t = Hashtbl.create 64
 (* OPTIMIZATION (constant): = and <> with a constant that is no block (an
  * integer, a character, a constructor without arguments: l <> [], o =
  * None, tok = Eol): the two words compared, as ==; a value is equal to
@@ -545,11 +551,15 @@ let int32_ops : (string * Ir.t) list =
     "ml_mul_high", MulHigh ]
 
 (* the operands are pushed, the first on top; imm: the value a store
- * writes is an immediate (Typing.immediates: no barrier) *)
-let prim imm p n =
+ * writes is an immediate (Typing.immediates: no barrier); span: the
+ * primitive's place in the text *)
+let prim imm span p n =
   let incr d =
     let t = slot () in
     emit (Set t); emit (Int d); emit (Get t); emit (Field 0); emit (Op Add); emit (Get t); emit (SetField (0, true)); emit (Int 0) in
+  let words () =
+    let t = slot () in
+    emit (Set t); emit (Int 4); emit (Op Mul); emit (Get t) in
   match p with
   | _ when List.mem_assoc p ops -> emit (Op (List.assoc p ops))
   | "%identity" -> ()
@@ -639,12 +649,20 @@ let prim imm p n =
   | "%caml_bytes_set32" when !ints_in_place -> emit (BytesSet 4); emit (Int 0)
   | "%caml_bytes_get16" | "%caml_bytes_get32" | "%caml_bytes_set16" | "%caml_bytes_set32" ->
       emit (CallC (String_.drop_prefix p 1, n))
-  (* a Bigarray.Array1 of chars: its byte (Array1.get, OCaml's names),
-   * its little-endian int32 (OCaml's primitives of the bigstring that
-   * Cstruct declares, a program's own externals); the unsafe ones
-   * checked too *)
-  | "%caml_ba_ref_1" | "%caml_ba_unsafe_ref_1" -> emit (BigGet 1)
-  | "%caml_ba_set_1" | "%caml_ba_unsafe_set_1" -> emit (BigSet 1); emit (Int 0)
+  (* a Bigarray.Array1's element (Array1.get, OCaml's names): of chars,
+   * its byte; of int32s, its word, the index (below the array) times 4;
+   * of a kind not known, the runtime's. A Bigarray of chars' little-
+   * endian int32 (OCaml's primitives of the bigstring that Cstruct
+   * declares, a program's own externals). The unsafe ones checked too *)
+  | "%caml_ba_ref_1" | "%caml_ba_unsafe_ref_1" ->
+      if Hashtbl.mem big_int32s span then (words (); emit (BigGet 4))
+      else if Hashtbl.mem big_chars span then emit (BigGet 1)
+      else emit (CallC ("ml_bigarray_get", 2))
+  | "%caml_ba_set_1" | "%caml_ba_unsafe_set_1" ->
+      if Hashtbl.mem big_int32s span then
+        (words (); emit (BigSet 4); emit (Int 0))
+      else if Hashtbl.mem big_chars span then (emit (BigSet 1); emit (Int 0))
+      else emit (CallC ("ml_bigarray_set", 3))
   | "%caml_bigstring_get32" | "%caml_bigstring_get32u" -> emit (BigGet 4)
   | "%caml_bigstring_set32" | "%caml_bigstring_set32u" -> emit (BigSet 4); emit (Int 0)
   | _ when !floats_in_place && List.mem_assoc p float_calls ->
@@ -1009,7 +1027,7 @@ and app env (f : Scope.expr) args tl =
        | _ ->
            (* (an external's CallC named, if it is one: an Op is none) *)
            if !sites then emit (Site (fst f.span, snd f.span));
-           prim (Hashtbl.mem immediates f.span) p n);
+           prim (Hashtbl.mem immediates f.span) f.span p n);
       rest ls
   | Evar _, _, _ when (match copy with Some i -> List.length i.iparams = m | None -> false) ->
       let i = Option.get copy in

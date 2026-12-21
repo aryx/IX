@@ -199,6 +199,11 @@ val string_eqs : (Ast.span, unit) Hashtbl.t
 (* the places of the comparisons on floats (Typing.floats), compiled
  * as Ir.FloatCmp; set before unit_ *)
 val float_cmps : (Ast.span, unit) Hashtbl.t
+(* the places of the gets and sets of Bigarrays of chars, and of int32s
+ * (Typing's big_chars and big_int32s): a byte's access, a word's; set
+ * before unit_, or each is the runtime's (ml_bigarray_get) *)
+val big_chars : (Ast.span, unit) Hashtbl.t
+val big_int32s : (Ast.span, unit) Hashtbl.t
 (* the functions min and max, inlined on ints or floats, with the
  * relation of their test (Typing records their places too) *)
 val min_max : (string * Ir.rel) list

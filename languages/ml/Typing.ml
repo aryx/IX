@@ -425,9 +425,12 @@ let rec pattern (p : Scope.pattern) : t * (int * t) list =
  * the runtime's generations); recorded with their type where they are
  * in the text (a field's store too, its argument 0: the type itself),
  * read once the unit is checked, its variables then linked *)
+(* (a Bigarray's get: 3, its result, as for set its value) *)
 let typed_prims =
   [ "%equal", 1; "%notequal", 1; "%lessthan", 1; "%lessequal", 1; "%greaterthan", 1;
-    "%greaterequal", 1; "%array_safe_set", 3; "%array_unsafe_set", 3; "%setfield0", 2 ]
+    "%greaterequal", 1; "%array_safe_set", 3; "%array_unsafe_set", 3; "%setfield0", 2;
+    "%caml_ba_ref_1", 3; "%caml_ba_unsafe_ref_1", 3; "%caml_ba_set_1", 3;
+    "%caml_ba_unsafe_set_1", 3 ]
 let typed : (Ast.span * t * int) list ref = ref []
 (* min and max, and the unit's globals that are them (let min =
  * Int.min, mini-doom's renderer's): each with the one it is *)
@@ -670,7 +673,8 @@ let checks (items : Scope.item list) =
   (try Exhaustive.unit_ items with Exhaustive.Error (l, m) -> raise (Error (l, m)));
   try Unused.unit_ items with Unused.Error (l, m) -> raise (Error (l, m))
 
-(* the places recorded whose type is one of [types]; a place seen at two
+(* the places recorded whose type is one of [types] (the nth argument's,
+ * or the result's when n is past the arguments); a place seen at two
  * types (an expression copied) is not one, unless both are *)
 let places types =
   let is t = List.exists (fun c ->
@@ -681,6 +685,7 @@ let places types =
     match expanded t with
     | Arrow (a, _) when n <= 1 -> Some a
     | Arrow (_, r) -> arg r (n - 1)
+    | t when n = 1 -> Some t
     | _ -> None in
   let h = Hashtbl.create 64 in
   List.iter (fun (span, t, n) ->
@@ -709,6 +714,16 @@ let min_max_globals () =
 (* OPTIMIZATION (floats): the comparisons of floats: the processor's
  * (Lower.float_cmps) *)
 let floats () = places [ float_t ]
+
+(* the gets and sets of a Bigarray of chars, and of int32s: a byte's
+ * access, or a word's (Lower.big_chars and big_int32s); where neither
+ * (the array's kind a variable), the runtime's, which reads the kind *)
+let big_chars () = places [ char_t ]
+let big_int32s () =
+  (* (no Int32 module where the unit is compiled: no int32 either) *)
+  match Resolve.boxed_int_type "Int32" with
+  | t -> places [ of_scope_const t ]
+  | exception Resolve.Error _ -> []
 
 (* a type as Scope's, its variables named a, b, ... (each its own) *)
 let to_scope t =

@@ -1,0 +1,15 @@
+dim 16, sum 112
+words -2147483648 -1 305419897 7 305419896
+sum -1536643772
+any 100 305419896
+any chars x y 8
+get -1: Invalid_argument
+get 15: no exception
+get 16: Invalid_argument
+set 16: Invalid_argument
+any get 16: Invalid_argument
+any set -1: Invalid_argument
+big 16777216: 1 2 -3 0, 1000
+big get n-1: no exception
+big get n: Invalid_argument
+exit 0

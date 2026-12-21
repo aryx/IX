@@ -6,8 +6,9 @@
 /* Bigarray: bytes past a block's largest size */
 /*****************************************************************************/
 
-/* A Bigarray.Array1 of chars (lib_core's Bigarray, the only kind mini-ml
- * has) is a record of two fields, its data and its length (an int).
+/* A Bigarray.Array1 of chars or of int32s (lib_core's Bigarray, the
+ * kinds mini-ml has) is a record of three fields, its data, its length
+ * in bytes and the size of an element (ints: 1 or 4).
  * The data is a block of no pointers whose header does not hold its
  * size: on 32 bits a header holds 4M words (16 MB), and tiny-machine's
  * memory is 256 MB. The length is the record's, so the compiled code's
@@ -45,6 +46,7 @@ ml_bigarray_data(value n)
 
 #define Big_data(a) Bytes(Field(a, 0))
 #define Big_dim(a) Long_val(Field(a, 1))
+#define Big_size(a) Long_val(Field(a, 2))
 
 /* Array1.fill */
 value
@@ -102,4 +104,23 @@ ml_bigstring_set32(value a, value i, value v)
 	p[2] = n >> 16;
 	p[3] = n >> 24;
 	return Val_unit;
+}
+
+/* Array1.get and set where the compiler did not know the element's
+ * kind (Lower, Typing.big_chars and big_int32s: a function on any
+ * Bigarray), by the size in the array: a char or an int32 */
+value
+ml_bigarray_get(value a, value i)
+{
+	if(Big_size(a) == 1)
+		return ml_bigstring_get8(a, i);
+	return ml_bigstring_get32(a, Val_long(Long_val(i) * 4));
+}
+
+value
+ml_bigarray_set(value a, value i, value v)
+{
+	if(Big_size(a) == 1)
+		return ml_bigstring_set8(a, i, v);
+	return ml_bigstring_set32(a, Val_long(Long_val(i) * 4), v);
 }

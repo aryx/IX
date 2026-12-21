@@ -289,6 +289,8 @@ let summaries (caps : < caps; .. >) objdir dirs name items =
         set Lower.immediates s.immediates;
         set Lower.string_eqs s.strings;
         set Lower.float_cmps s.floats;
+        set Lower.big_chars s.big_chars;
+        set Lower.big_int32s s.big_int32s;
         List.iter (fun (g, base) -> Hashtbl.replace Lower.min_max_aliases g base) s.min_max;
         Fold.import s.constants;
         Lower.import_codes s.codes;
@@ -302,6 +304,7 @@ let write_summary (caps : < caps; .. >) out file name items =
     digest = Digest.to_hex (Digest.string (FS.read caps file));
     entries = Lower.exports items;
     immediates = Typing.immediates (); strings = Typing.strings (); floats = Typing.floats ();
+    big_chars = Typing.big_chars (); big_int32s = Typing.big_int32s ();
     min_max = Typing.min_max_globals ();
     constants = Fold.exports ();
     codes = Lower.codes ();
@@ -320,9 +323,15 @@ let lower (caps : < caps; .. >) ~unsafe (arch : Asm.arch) objdir dirs name items
   Hashtbl.reset Lower.immediates;
   Hashtbl.reset Lower.string_eqs;
   Hashtbl.reset Lower.float_cmps;
+  Hashtbl.reset Lower.big_chars;
+  Hashtbl.reset Lower.big_int32s;
   Lower.reset_codes ();
+  let set h = List.iter (fun sp -> Hashtbl.replace h sp ()) in
+  if not unsafe then begin
+    set Lower.big_chars (Typing.big_chars ());
+    set Lower.big_int32s (Typing.big_int32s ())
+  end;
   if not unsafe && !Lower.calls_whole then begin
-    let set h = List.iter (fun sp -> Hashtbl.replace h sp ()) in
     set Lower.immediates (Typing.immediates ());
     set Lower.string_eqs (Typing.strings ());
     set Lower.float_cmps (Typing.floats ());

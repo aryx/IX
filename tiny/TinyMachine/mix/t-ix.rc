@@ -1,0 +1,21 @@
+#!/bin/rc
+# Claude Code
+# Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+#
+# t-ix: t-IX booted on m-IX, from the card's /usr/pad/tiny (its kernel's
+# image and its two disks): the root's disk with u-IX ready on it when
+# the card has it (u-ix.img, micro/tix_disk.sh: rc u-ix at t-IX's
+# prompt), by tiny-machine-jit, whose JIT runs t-IX's code as arm's.
+# -nojit runs the interpreter, tiny-machine; the other options are
+# tiny-machine's, -window in rio:
+#   t-ix [-nojit] [-window] [option...]
+cd /usr/pad/tiny
+m=(tiny-machine-jit -jit)
+if(~ $1 -nojit){
+	m=tiny-machine
+	shift
+}
+root=disk.img
+if(test -f u-ix.img)
+	root=u-ix.img
+exec $m -d $root -d src.img $* boot.img

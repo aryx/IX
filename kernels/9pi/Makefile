@@ -1168,7 +1168,10 @@ CARD_net = netscape=$(IX9)/browsers/netscape/netscape maps=$(IX9)/apps/maps/mini
 # image and the two disks it runs (CARD_TINY, below;
 # tiny/docs/plans/plan_tiny_under_mini.md, step 3):
 #   cd /usr/pad/tiny; tiny-machine -d disk.img -d src.img boot.img
-CARD_tiny = tiny-machine=$(IX9)/tiny/tiny-machine
+# and tiny-machine-jit, whose JIT runs t-IX's code as arm's, which the
+# card's t-ix runs (docs/notes/notes_nested_emulators.md)
+CARD_tiny = tiny-machine=$(IX9)/tiny/tiny-machine \
+  tiny-machine-jit=$(IX9)/tiny/tiny-machine-jit
 CARD_PROGS = system apps devtools toolchain games net tiny utilities/files utilities/text utilities/pipe utilities/process utilities/calc utilities/time utilities/archive utilities/misc typesetting examples
 CARD_BIN = $(foreach d,$(CARD_PROGS),$(CARD_$(d)))
 card_progs = $(foreach d,$(CARD_PROGS),$(addprefix progs/$(d)/,$(CARD_$(d))))
@@ -1225,11 +1228,19 @@ CARD_LIB = lib/desktop/apps=../../windows/desktop/apps.table lib/desktop/desk=..
 # /usr/pad/tiny/www, two texts of tiny/tests/www for tiny-machine -net
 # www, the documents of the wire's other end (get hello.txt at t-IX's
 # prompt).
+# And u-ix.img, t-IX's root disk with u-IX ready on it, as micro/'s make
+# tix-disk makes it (50 MB), and t-ix, which boots t-IX from it: u-IX
+# under t-IX under m-IX is t-ix at the card's rc, then rc u-ix at t-IX's
+# prompt (t-ix -window in rio, then rc u-ix -window).
 TINY_IMAGES = ../../tiny/_make
+TIX_DISK = ../../micro/_make/tix-disk.img
 CARD_TINY = $(foreach f,boot disk src,usr/pad/tiny/$(f).img=$(TINY_IMAGES)/$(f).img) \
-  $(foreach f,hello.txt il.txt,usr/pad/tiny/www/$(f)=../../tiny/tests/www/$(f))
+  $(foreach f,hello.txt il.txt,usr/pad/tiny/www/$(f)=../../tiny/tests/www/$(f)) \
+  usr/pad/tiny/u-ix.img=$(TIX_DISK) rc/bin/t-ix=../../tiny/TinyMachine/mix/t-ix.rc
 $(TINY_IMAGES)/boot.img $(TINY_IMAGES)/disk.img $(TINY_IMAGES)/src.img:
 	$(MAKE) -C ../../tiny images
+$(TIX_DISK):
+	$(MAKE) -C ../../micro tix-disk
 # /lib/c and /lib/ml: what a program built on the card links, the C
 # library with its headers and each library of ML's with its units'
 # interfaces, as the top mkfile's install made them (mini-mk O=5

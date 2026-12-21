@@ -88600,3 +88600,42 @@ Claude's last question was whether to add that exclusion, and Yoann replied "yes
 **Yoann:**
 
 > yes. Let's move forward
+
+------------------------------------------------------------------------
+
+## 2026-12-21 14:51
+
+**Yoann:**
+
+> maybe it's time to write some documentation about how this u-ix under t-ix under m-ix work, and where the optis are; I start to get confused
+
+**Claude (summary):**
+
+Claude wrote the overview note `docs/notes/notes_nested_emulators.md` and linked it from `docs/README.md` and the speed plan.
+Claude also made `make loc` count `tiny/TinyMachine/micro/` separately, and let `micro/tests/tiny_long.sh` take `TM=` to choose the tiny-machine.
+The note's key table shows which tiny-machine build has which speedup, since the mini-9pi card's tiny-machine has neither the JIT nor micro-cpu.
+Claude committed the changes as 01ce5086 and a second commit after `make test` passed with 226 jobs and 0 failures.
+Claude's plan is to put the JIT build `tiny-machine-jit` on the card first, then add the micro-cpu device to the plain build.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 14:55
+
+**Yoann:**
+
+> ok let's do it
+
+**Claude (summary):**
+
+Claude built a micro-cpu-enabled tiny-machine and u-IX disk, measuring the phrase at 29 s against 84 s without micro-cpu under QEMU.
+Claude moved the micro-cpu link rules into a shared `mkmicro` file included by `tiny/mkfile` and `jit/mkfile`, placed after `all:V:`.
+Claude confirmed both Plan 9 and Linux arm32 plain tiny-machines now link micro-cpu, and ran a 16 s arm64 interpreter-only session.
+Claude started mini-qemu release-build sessions in a private directory to compare the two cards, deferring `make test` until they finish.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 15:09
+
+**Yoann:**
+
+> ideally I would like to run 'make run-window' from the toplevel, to run m-ix, and then from under m-ix I would like to run a command to run tiny-machine with the tiny kernel and tiny disk already prepared, and from t-ix, do the same for u-ix, and hopefully it's fast enough

@@ -40,6 +40,11 @@
 #                machine and compiler for t-IX, here, with t-IX's tools
 #                beside their sources (the Buildfile), against t-IX
 #                built beside its own (make -C ../tiny, run first)
+#   make tix-disk  _make/tix-disk.img, t-IX's root disk with u-IX
+#                ready on it, saved at its console and at its screen
+#                (tix_disk.sh): mini-9pi's card has it, for u-IX under
+#                t-IX under m-IX (its t-ix, then rc u-ix at t-IX's
+#                prompt)
 #   make test-long  runs them on tiny-kernel at length: micro-ml there,
 #                u-IX resumed and its window (tests/tiny_long.sh, a few
 #                minutes; ../Makefile's test-long runs it)
@@ -119,6 +124,12 @@ endif
 	  tar -cf - -T - | tar -C $(O) -xf -; fi
 	cd $(O) && $(TIX)
 
+tix-disk: tix
+	$(MAKE) -C ../tiny images
+	dune build ../micro/compiler/unix/MicroML.exe ../micro/machine/unix/MicroMachine.exe
+	mkdir -p _make
+	./tix_disk.sh _make/tix-disk.img
+
 test-long: tix
 	$(MAKE) -C ../tiny images
 	./tests/tiny_long.sh $(abspath micro-machine.texe micro-ml.texe ../tiny/_make)
@@ -136,4 +147,4 @@ clean:
 	$(BUILD) clean
 	rm -f .tiny-build _make/*.img _make/input
 
-.PHONY: all stage0 host self run run-window tix test-long test check loc clean
+.PHONY: all stage0 host self run run-window tix tix-disk test-long test check loc clean

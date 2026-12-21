@@ -97,7 +97,7 @@ The plan's ideas for it, not started:
 | the window's rate | with `-jit`, the host's speed is measured by the JIT, so a window's clock runs at the JIT's pace | TinyMachineMain | `tiny-machine-jit` |
 | batched ticks | the main loop runs a stretch of instructions between looks at the devices; on arm32, 0x40000000 had made it run one at a time | TinyMachineDevices.ticks | all |
 | registers in a Bigarray of Int32 | no Int32 allocated per register access; the JIT's code reads them directly | TinyMachineCPU | all |
-| the `micro_dev` device | runs micro-cpu for micro-machine (below) | `tiny/TinyMachine/micro/` (MicroCPU) | `bin/tiny-machine` (dune) and `tiny-machine-jit` |
+| the `micro_dev` device | runs micro-cpu for micro-machine (below) | `tiny/TinyMachine/micro/` (MicroCPU) | all but the web page's |
 
 The JIT runs only where the host processor speaks ARM32: Linux on an
 arm64 that has the 32-bit mode (the Linux machine, not Apple's
@@ -137,7 +137,9 @@ the steps:
   both levels, and a run gives the same result either way.
 - MicroCPU sets TinyMachineDevices.microcpu when it is linked, as the
   JIT's unit sets its own hook. Nothing names it, so a tiny-machine
-  built without that folder has no micro-cpu.
+  built without that folder has no micro-cpu (the web page's). dune
+  links the folder's library; mini-mk's builds include its
+  `mkmicro`.
 
 micro-machine has no JIT.
 
@@ -147,14 +149,17 @@ micro-machine has no JIT.
 |---|---|---|---|
 | `bin/tiny-machine` (dune, OCaml) | Linux, macOS | no | yes |
 | `tiny-machine-jit` (mini-ml, arm32, `make jit` in tiny/) | the Linux machine | yes (`-jit`) | yes |
-| tiny/mkfile's tiny-machine (mini-ml, Linux) | Linux | no | no |
-| mini-9pi's card, `/bin/tiny-machine` (TinyMachineMix) | mini-9pi | no | no |
-| `tiny-machine-jit` for Plan 9 (`mini-mk O=5 OS=plan9`) | mini-9pi | yes (`-jit`) | linked, not yet tried |
+| tiny/mkfile's tiny-machine (mini-ml, Linux) | Linux | no | yes |
+| mini-9pi's card, `/bin/tiny-machine` (TinyMachineMix) | mini-9pi | no | yes |
+| mini-9pi's card, `/bin/tiny-machine-jit` (the top mkfile's Plan 9 build) | mini-9pi | yes (`-jit`) | yes |
 | t-ix.html (js_of_ocaml) | a browser | no | no |
 
-So today the whole stack on mini-9pi, with the card's tiny-machine,
-has none of these optimizations. With the card built with
-tiny-machine-jit, it has the JIT.
+The card's `t-ix` runs tiny-machine-jit with `-jit` (`t-ix -nojit`
+runs the interpreter). It boots t-IX from `/usr/pad/tiny/u-ix.img`,
+t-IX's root disk with u-IX ready on it (`make tix-disk` in micro/,
+`micro/tix_disk.sh`): u-IX booted natively and saved at its console
+and at its screen, since its boot takes hours on t-IX, and `u-ix` in
+t-IX's home, an rc script that resumes one.
 
 ## What it gives
 
@@ -180,6 +185,21 @@ t-IX alone:
 | tiny-kernel on mini-9pi, a session (`session-card-tiny`), QEMU's raspi1ap | 37 s | 28 s with tiny-machine-jit |
 | the same, mini-qemu | 620 s | 272 s with tiny-machine-jit |
 
+Three levels deep, the phrase `Utils.wc (Utils.cat ...)` resumed from
+a saved u-IX (a session's time, less the same session without the
+phrase; mini-9pi on QEMU's or mini-qemu's Pi 1, tiny-machine-jit
+`-jit`):
+
+| | QEMU | mini-qemu |
+|---|---:|---:|
+| before micro-cpu | 84 s | 1,590 s |
+| micro-cpu | 29 s | 621 s |
+
+Most of what is left is t-IX's own work while micro-machine reads its
+6 MB state. TinyLibSystem.read_file now reads a file into one string
+of its size (natively the phrase's session 11.7 s to 6.3 s, by the JIT
+1.9 s to 1.2 s).
+
 ## How to run each
 
 | what | command |
@@ -188,15 +208,15 @@ t-IX alone:
 | t-IX on the host, by the JIT (Linux arm64) | `make run-jit` or `make run-window-jit` in tiny/ |
 | t-IX building itself, by the JIT | `make self-jit` in tiny/ |
 | u-IX under t-IX, checked | `make test-long` in micro/ (micro/tests/tiny_long.sh); `TM=` gives tiny-machine, for example `TM="_mk/5/tiny/tiny-machine-jit -jit"` |
-| t-IX under m-IX, under QEMU | `make -C kernels/9pi check-card-tiny`, or at the card's rc: `cd /usr/pad/tiny; tiny-machine -d disk.img -d src.img boot.img` |
+| t-IX under m-IX, under QEMU | `make -C kernels/9pi check-card-tiny`, or at the card's rc: `t-ix` (`tiny/TinyMachine/mix/t-ix.rc`) |
+| u-IX under t-IX under m-IX | `make run-window` at the top (QEMU's Pi 2, the card to build ix on), rio, a window: `t-ix -window`; at t-IX's prompt, `rc u-ix -window` (or, at the console, `t-ix`, then `rc u-ix`, then a phrase) |
 
 ## What is next
 
-- The micro-cpu device on mini-9pi: link MicroCPU into the card's
-  tiny-machine and try it, so that u-IX under t-IX under m-IX gets it.
 - `/dev/tinycpu` in mini-9pi and mini-qemu, after measuring tiny-kernel's
   boot under mini-qemu and how often it leaves tiny-cpu for a device or
   a trap.
 - tiny-machine on Plan 9 sleeping while its core sleeps (`wfi`), so an
   idle t-IX does not keep m-IX busy.
-- The resume's copies in micro-machine on t-IX.
+- What is left of the resume's cost in micro-machine on t-IX, and the
+  phrase's time under mini-qemu since read_file was sped up.

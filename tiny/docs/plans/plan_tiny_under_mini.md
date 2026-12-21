@@ -143,7 +143,8 @@ demonstration and the tests use.
    inside it.
    Begun (2026-12-20), see "Step 4: the window" below: square runs on
    the screen and in rio, tiny-windows and its mouse too, under QEMU;
-   the arrows are not seen to move square yet.
+   the arrows move square (2026-12-21, once the clock's wrap was
+   fixed: see the step's "Settled" paragraph).
 5. **The whole stack**, with the other plan's micro-machine.texe on
    t-IX's disk: u-IX's console, then its screen, in a tiny-windows
    window, in a rio window.
@@ -532,6 +533,23 @@ square was not seen to move. Under QEMU's Pi 1, square shows some 9
 minutes after tiny-machine starts, and the sessions' arrows came before
 it, or once in tiny-windows right after it. A longer session, QEMU's Pi
 2 or a real Pi should tell.
+
+Settled (2026-12-21): the machine stopped for good 134 s into its own
+time. tiny-machine -keys file (with -window) writes the key bytes the
+window gave the console and those the machine read, once a second when
+they change; with -keys '#c/cons' they reach QEMU's serial line. In rio
+on QEMU's Pi 1, square's arrows were given and never read, and square's
+clock stood at 133 s. Under mini-ml on arm an int has 31 bits, so the
+machine's clock mc.now, a count of instructions, wraps at 2^30: 134 s at
+8 million a second. The window's loop ran the machine while
+mc.now < mc.now + due, which is false for good once mc.now + due
+wraps. It now counts down the instructions it is due, each step's
+measured by the clock's difference cut to 32 bits
+(TinyMachineMix.ml). The same session then read all 10 key bytes and
+the arrows moved square, its clock past 449 s. The console's loop
+compares no times and was not affected. tiny-kernel's timer, though,
+compares mc.now with its timecmp (TinyMachineDevices, ult): it may
+misfire at the wrap on 31 bits, for D4's Int32 work to settle.
 - There is no recorded check yet. It would be a QEMU session with a
   screendump of square, like the screen sessions of
   `kernels/9pi/Makefile`, but session.py writes the screendump only

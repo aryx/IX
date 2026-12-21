@@ -88261,3 +88261,103 @@ Claude renamed `tiny/TinyMachine/plan9/` to `mix/`, with the classes becoming `T
 Claude verified both renames: mini-mk built tiny, and make test passed 226 jobs with zero failures.
 Claude left both renames uncommitted in the working tree and proposed one commit or two, micro first.
 Claude also removed the frame-timing debug code, while the running rio and bare-screen debug sessions kept the earlier build.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 09:08
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude found that `make self` broke because commit 6506b306 shrank the GC halves that tiny-lk uses, so linking ml.texe ran out of room.
+Claude fixed it by linking tiny-lk with `-a 96` in tiny/Buildfile, restoring its 32 MB halves, with a comment explaining why.
+Claude checked the fix: `make self` on the JIT passes, along with `make test` (226 jobs, 0 failures) and `make self-quick-tix`.
+Claude wrote the bug and its fix up in docs/plans/bugs/ix.md, and the fix is committed.
+Claude asked whether to add a `make self-jit` target to tiny/Makefile, which would cut `make self` on this machine from about 30 minutes to about 10.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 09:33
+
+**Yoann:**
+
+> let's commit
+
+**Claude (summary):**
+
+Claude committed both renames and the `-keys` option as 1fc408b4, 27 files, after make test passed.
+Claude said it was waiting on two Pi 1 debug runs, one in rio and one in the bare screen.
+Claude said those runs should show why the machine barely runs between events in rio.
+Claude had a background test session running about 25 minutes to check the integer overflow fix.
+Claude expected square to keep running past 134 seconds, with the `-keys` counts showing arrow reads.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 09:51
+
+**Yoann:**
+
+> what's next? What are we waiting on?
+
+**Claude (summary):**
+
+Claude reported that the only thing running is a QEMU session checking the overflow fix, at step 7 of 13 with about 15 minutes left.
+Claude said the session tests whether square's clock keeps running past 134 s and whether the arrow-key counts end at 10 given, 10 read.
+Claude planned to commit the budget loop in TinyMachineMix.ml plus a plan note on the 134 s overflow and the related tiny-kernel timer risk.
+Claude's follow-ups after the commit were a recorded window check in test-long and then `-net` on m-IX, followed by the speaker.
+Yoann's reply, "commit when it passes," means Claude should hold the commit until the QEMU run confirms the fix.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 09:52
+
+**Yoann:**
+
+> ok, commit when it passes
+
+**Claude (summary):**
+
+Claude agreed to commit once the session showed the machine running past 134 s and the arrows reading correctly.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 09:52
+
+**Yoann:**
+
+> in the mean time, what does 'make loc' in micro/ count and what does it skip?
+
+**Claude (summary):**
+
+Claude reported what `make loc` in micro/ counts: 8,765 lines of micro's OCaml across eight directories, Unix target only for machine/ and compiler/.
+Claude listed what it skips: header comments (1,064 lines), tests (1,500 lines), and non-Unix front ends in tix/ and machine/web/ (873 lines).
+Claude also noted non-OCaml files such as kernel/analyze.dl (125 lines of Datalog), build scripts, and docs, which loc.py never reads.
+Claude raised two questionable cases: whether to count analyze.dl, and that micro has no .mli files because micro-ml has no interfaces.
+Yoann's follow-up asks whether the counts track recent target renames, and whether tix/ should replace unix/ for tiny-machine.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 09:55
+
+**Yoann:**
+
+> is make loc up tp date with the recent changes of target naming that we might want to skip for make loc?  and maybe for micro/ we should count for tiny machine the code of tix/ instead of unix/ ? especially of the tix code is shorter? but does it need also code under unix/ to run correctly?
+
+**Claude (summary):**
+
+Claude recommended keeping `unix/` in make loc's micro row rather than counting `tix/` instead.
+Claude found the t-IX build links no `unix/` file, but today's tests start from Unix tools, so u-IX could run on t-IX, just slowly.
+Counting `tix/` would drop micro's total from 746 to 388 lines, about 4% less, but mostly by moving code into t-IX.
+Claude said the choice is two words in loc.py's "micro's hosts" row if you want the t-IX story instead.
+Claude confirmed `make loc` already counts the renamed `mix/` and `tix/` folders in their own rows.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 09:57
+
+**Yoann:**
+
+> ideally make loc should count the code that is our main target, which is basically mix running under a pi2, then tiny maybe running under mix, and micro running under tix (if we manage to make it run fast enough).

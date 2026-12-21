@@ -198,10 +198,22 @@ let run (caps : < Cap.stdin; Cap.stdout; Cap.stderr; Cap.open_in;
                (float_of_int !TinyMachineDevices.rate
                 *. Float.min 0.25 (start -. !last)) in
            last := start;
-           let until = mc.now + due in
+           (* the instructions left of [due], each step's counted by the
+            * clock's difference in 32 bits: mc.now wraps (at 2^32, and
+            * at 2^30 with mini-ml's 31-bit ints on arm), so it is never
+            * compared with a time to come. mc.now < mc.now + due
+            * stopped the machine for good 134 s into its time, at
+            * 8 million a second, under mini-ml on mini-9pi. *)
+           let left = ref due in
            (* (the clock asked every 16 steps: a system call too) *)
-           while mc.now < until && now () -. start < slice do
-             for _i = 1 to 16 do if mc.now < until then step () done
+           while !left > 0 && now () -. start < slice do
+             for _i = 1 to 16 do
+               if !left > 0 then begin
+                 let before = mc.now in
+                 step ();
+                 left := !left - TinyMachineCPU.m32 (mc.now - before)
+               end
+             done
            done
          done);
     0

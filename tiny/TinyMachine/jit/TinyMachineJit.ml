@@ -100,7 +100,12 @@ let shift_name = function Lsl -> "<<" | Lsr -> ">>" | Asr -> "->"
 (* v as arm's immediate, 8 bits rotated right by an even amount: its 12
  * bits, or -1 (in Int32: an int of 31 bits would lose the top bit of
  * the rotation) *)
-let rotated (v : int) : int =
+(* (the others, by Int32's loop, remembered: they are few, the mask's
+ * and negative offsets, and the loop costs 660 instructions under
+ * mini-5i) *)
+let rotated_others : (int, int) Hashtbl.t = Hashtbl.create 64
+
+let rec rotated (v : int) : int =
   if v >= 0 && v < 256 then v
   else if v > 0 && v < 0x40000000 then begin
     (* (opti: without Int32, each a block allocated on arm32; v's bits
@@ -112,6 +117,11 @@ let rotated (v : int) : int =
     let e = low 0 land lnot 1 in
     if v lsr e < 256 then (((32 - e) / 2) lsl 8) lor (v lsr e) else -1
   end else
+  match Hashtbl.find_opt rotated_others v with
+  | Some r -> r
+  | None -> let r = rotated32 v in Hashtbl.replace rotated_others v r; r
+
+and rotated32 (v : int) : int =
   let v = Int32.of_int v in
   let rec go r =
     if r = 16 then -1
@@ -119,8 +129,12 @@ let rotated (v : int) : int =
       (* v rotated left by 2r: the 8 bits, when it fits *)
       let x = Int32.logor (Int32.shift_left v (2 * r))
                 (Int32.shift_right_logical v (32 - (2 * r))) in
-      if x >= 0l && x < 256l then (r lsl 8) lor Int32.to_int x else go (r + 1) in
-  if v >= 0l && v < 256l then Int32.to_int v else go 1
+      (* (ints compared: Int32s are compared by mini-ml's polymorphic
+       * compare) *)
+      if Int32.to_int (Int32.shift_right_logical x 8) = 0
+      then (r lsl 8) lor Int32.to_int x else go (r + 1) in
+  if Int32.to_int (Int32.shift_right_logical v 8) = 0 then Int32.to_int v
+  else go 1
 
 (* A word is written as its 28 low bits and its condition's 4: no int of
  * 31 bits holds the word (an Int32 is a block allocated for each). *)
@@ -284,10 +298,16 @@ let emit (g : gen) (i : ins) = g.code <- i :: g.code
 let label (g : gen) = let l = g.labels in g.labels <- l + 1; l
 let dp g op rd rn o = emit g (Dp (AL, op, rd, rn, o))
 
+(* whether the bits above memory's size are an immediate of arm's (-1:
+ * not known yet; memsize is set before the first block) *)
+let mask_bic = ref (-1)
+
 let mask (g : gen) r =
   let s = 32 - bits () in
+  if !mask_bic < 0 then
+    mask_bic := (if rotated (- !TinyMachineCPU.memsize) >= 0 then 1 else 0);
   (* one bic when arm has the bits above as an immediate (2^28's) *)
-  if s > 0 && rotated (- !TinyMachineCPU.memsize) >= 0 then
+  if s > 0 && !mask_bic = 1 then
     dp g Bic r r (Imm (- !TinyMachineCPU.memsize))
   else if s > 0 then begin
     dp g Mov r 0 (Shift_imm (r, Lsl, s));

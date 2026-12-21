@@ -447,7 +447,11 @@ Then:
   2 instructions instead of 5; the count of instructions run is two
   ints, not a float. 1.35 billion instructions under mini-5i before,
   1.24 billion after the stubs alone; natively toolchain 14.7 s, grep
-  1.00 s.
+  1.00 s. Then `rotated` without Int32's polymorphic compares, its
+  negative values (the mask's, negative offsets) remembered: 1.17
+  billion; toolchain 14.1 s, grep 0.96 s. (An array and loops in
+  `assemble` instead of folds was worse: mini-ml's write barrier on
+  each element of Array.of_list.)
 - On Plan 9: tiny-machine-jit for mini-9pi (`mini-mk O=5 OS=plan9` in
   tiny/, then in tiny/TinyMachine/jit/), its front end's `-jit`, run by
   mini-5i on the Linux machine (Plan 9's segattach and segflush there):

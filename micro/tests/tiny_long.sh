@@ -86,7 +86,7 @@ echo '20000000 k micro-machine -d /micro/disk -window -resume /micro/state\n' \
   > $W/window.events
 timeout 600 $M -d $W/disk2.img -events $W/window.events -screen $W/window.ppm \
   $X/boot.img > /dev/null
-T=$ROOT/micro/tests/tiny
+T=$ROOT/micro/tests/tix
 sum=$(md5sum < $W/window.ppm | cut -c1-32)
 if [ -n "$RECORD" ]; then
   echo $sum > $T/window.md5

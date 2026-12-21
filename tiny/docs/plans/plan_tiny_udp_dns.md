@@ -30,7 +30,7 @@ t-IX stays self-contained: nothing is shared with u-IX's code.
 - `runtime/c/net.c`'s `reach`: a query sent on a UDP descriptor, the
   answer read (about 40 lines of C), and `TinyLibSystem`'s ML side if
   an ML program dials by name.
-- micro-machine on t-IX (`micro/machine/tiny/MicroMachineTiny.ml`)
+- micro-machine on t-IX (`micro/machine/tix/MicroMachineTix.ml`)
   asks names with it, instead of tiny-machine's IL port 53.
 - tiny/ must build with mini-ml and tiny-ml (no optional arguments,
   no or-patterns with variables), and `.depend` gets the new unit's

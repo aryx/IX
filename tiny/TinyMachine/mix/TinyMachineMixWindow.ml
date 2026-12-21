@@ -1,7 +1,7 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt. *)
 
-(* See TinyMachinePlan9Window.mli *)
+(* See TinyMachineMixWindow.mli *)
 
 type caps = < Cap.draw; Cap.mouse; Cap.keyboard; Cap.fork; Cap.clock >
 
@@ -21,6 +21,8 @@ type t = {
   shown : Bytes.t;
   band : Bytes.t;
   mutable all : bool;
+  (* the key bytes given to the machine's console so far *)
+  mutable given : int;
   mutable frame : float;
   now : unit -> float;
 }
@@ -35,9 +37,10 @@ let open_ (caps : < caps; .. >) : t =
     mouse = Mouse.init caps; keyboard = Keyboard.init caps;
     tick = Event.receive (Source.timer caps 0.02);
     shown = Bytes.make (w * h) '\000'; band = Bytes.create (3 * w * rows);
-    all = true; frame = 0.; now = CapUnix.gettimeofday caps }
+    all = true; given = 0; frame = 0.; now = CapUnix.gettimeofday caps }
 
 let redraw (w : t) : unit = w.all <- true
+let given (w : t) : int = w.given
 
 (* a key's bytes for the machine: the arrows 128 to 131 (up, down, left,
  * right), as on the other hosts; others of more than a byte dropped *)
@@ -81,13 +84,15 @@ let show (w : t) (mem : TinyMachineCPU.memory) : unit =
       top := min !top !y; bottom := !y + n;
       for i = 0 to (n * width) - 1 do
         let p = (!y * width) + i in
-        let c = Bigarray.Array1.unsafe_get mem (TinyMachineDevices.screen + p) in
+        let c =
+          Bigarray.Array1.unsafe_get mem (TinyMachineDevices.screen + p) in
         Bytes.unsafe_set w.shown p c;
         (* (r8g8b8 is a 24-bit word from its high byte down, so in memory
          * its bytes are blue, green, red) *)
         let k = 3 * Char.code c in
         Bytes.unsafe_set w.band (3 * i) TinyMachineDevices.colours.[k + 2];
-        Bytes.unsafe_set w.band ((3 * i) + 1) TinyMachineDevices.colours.[k + 1];
+        Bytes.unsafe_set w.band ((3 * i) + 1)
+          TinyMachineDevices.colours.[k + 1];
         Bytes.unsafe_set w.band ((3 * i) + 2) TinyMachineDevices.colours.[k]
       done;
       Display.load_sub w.picture (Rectangle.v 0 !y width (!y + n)) w.band 0
@@ -113,8 +118,9 @@ let poll (w : t) (mc : TinyMachineDevices.machine) : unit =
     TinyMachineDevices.mouse_set mc.mouse
       (m.pos.x - w.view.r.min.x) (m.pos.y - w.view.r.min.y) m.buttons in
   let typed (ks : string list) : unit =
-    TinyMachineDevices.console_type mc.cons
-      (String.concat "" (List.map key_bytes ks)) in
+    let b = String.concat "" (List.map key_bytes ks) in
+    w.given <- w.given + String.length b;
+    TinyMachineDevices.console_type mc.cons b in
   (* the mouse, the keys or the tick, whichever comes first: waited for,
    * since mini-ml's threads read the mouse and the keys only when the
    * program waits; then what else is there already *)

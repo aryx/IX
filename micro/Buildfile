@@ -5,11 +5,11 @@
 # (machine/unix/dune, compiler/unix/dune):
 # - micro-machine.texe: the machine (machine/Opcode.ml, Machine.ml), the
 #   network's other end (net/: Ip.ml, Tcp.ml, Udp.ml, Dns.ml;
-#   machine/host/Peer.ml) and t-IX's own pieces (machine/tiny/: Word.ml,
-#   MicroMachineTiny.ml);
+#   machine/host/Peer.ml) and t-IX's own pieces (machine/tix/: Word.ml,
+#   MicroMachineTix.ml);
 # - micro-ml.texe: the compiler (compiler/: Lexer.ml ... Compile.ml, and
 #   machine/Opcode.ml, its table of instructions) and t-IX's command
-#   line (compiler/tiny/MicroMLTiny.ml).
+#   line (compiler/tix/MicroMLTix.ml).
 # On the host (make tix):
 #
 #     tiny-build TINY=tiny-        in micro/
@@ -39,28 +39,28 @@ all: micro-machine.texe micro-ml.texe
 	$ML -O3 -o $target $prereq
 
 # micro-machine, with t-IX's drawing messages, built beside its sources
-MACHINE_INCLUDES = -I machine -I machine/tiny -I net -I machine/host \
+MACHINE_INCLUDES = -I machine -I machine/tix -I net -I machine/host \
     -I $T/TinyLibSystem/tinykernel -I $T
 DRAW = $T/TinyLibDraw.o
 machine/&.o: machine/&.ml $STDLIB
 	$MLC $MACHINE_INCLUDES -o $target machine/$stem.ml
-machine/tiny/&.o: machine/tiny/&.ml $STDLIB
-	$MLC $MACHINE_INCLUDES -o $target machine/tiny/$stem.ml
+machine/tix/&.o: machine/tix/&.ml $STDLIB
+	$MLC $MACHINE_INCLUDES -o $target machine/tix/$stem.ml
 machine/host/&.o: machine/host/&.ml $STDLIB
 	$MLC $MACHINE_INCLUDES -o $target machine/host/$stem.ml
 net/&.o: net/&.ml $STDLIB
 	$MLC $MACHINE_INCLUDES -o $target net/$stem.ml
 
 # The units in their order: a unit after those it names
-MACHINE_UNITS = $SYS $DRAW machine/Opcode.o machine/tiny/Word.o \
+MACHINE_UNITS = $SYS $DRAW machine/Opcode.o machine/tix/Word.o \
     machine/Machine.o net/Ip.o net/Tcp.o net/Udp.o net/Dns.o \
-    machine/host/Peer.o machine/tiny/MicroMachineTiny.o
-machine/Machine.o: machine/Opcode.o machine/tiny/Word.o
+    machine/host/Peer.o machine/tix/MicroMachineTix.o
+machine/Machine.o: machine/Opcode.o machine/tix/Word.o
 net/Tcp.o: net/Ip.o
 net/Udp.o: net/Tcp.o
 net/Dns.o: net/Ip.o
 machine/host/Peer.o: net/Udp.o
-machine/tiny/MicroMachineTiny.o: machine/Machine.o machine/host/Peer.o \
+machine/tix/MicroMachineTix.o: machine/Machine.o machine/host/Peer.o \
     net/Dns.o
 
 micro-machine.start.o: $STDLIB $MACHINE_UNITS
@@ -71,20 +71,20 @@ micro-machine.texe: $CRT $MLRT micro-machine.start.o $STDLIB $MACHINE_UNITS $MLE
 	$LK -map -a 48 -o $target $prereq
 
 # micro-ml, its Opcode micro-machine's
-COMPILER_INCLUDES = -I compiler -I compiler/tiny -I machine \
+COMPILER_INCLUDES = -I compiler -I compiler/tix -I machine \
     -I $T/TinyLibSystem/tinykernel
 compiler/&.o: compiler/&.ml $STDLIB
 	$MLC $COMPILER_INCLUDES -o $target compiler/$stem.ml
-compiler/tiny/&.o: compiler/tiny/&.ml $STDLIB
-	$MLC $COMPILER_INCLUDES -o $target compiler/tiny/$stem.ml
+compiler/tix/&.o: compiler/tix/&.ml $STDLIB
+	$MLC $COMPILER_INCLUDES -o $target compiler/tix/$stem.ml
 
 COMPILER_UNITS = $SYS machine/Opcode.o compiler/Lexer.o compiler/Tree.o \
     compiler/Parser.o compiler/Types.o compiler/Compile.o \
-    compiler/tiny/MicroMLTiny.o
+    compiler/tix/MicroMLTix.o
 compiler/Parser.o: compiler/Lexer.o compiler/Tree.o
 compiler/Types.o: compiler/Tree.o
 compiler/Compile.o: machine/Opcode.o compiler/Tree.o compiler/Types.o
-compiler/tiny/MicroMLTiny.o: compiler/Parser.o compiler/Types.o \
+compiler/tix/MicroMLTix.o: compiler/Parser.o compiler/Types.o \
     compiler/Compile.o
 
 micro-ml.start.o: $STDLIB $COMPILER_UNITS
@@ -92,7 +92,7 @@ micro-ml.texe: $CRT $MLRT micro-ml.start.o $STDLIB $COMPILER_UNITS $MLEND
 	$LK -map -a 32 -o $target $prereq
 
 clean:
-	rm -f machine/*.o machine/*.tmi machine/tiny/*.o machine/tiny/*.tmi \
+	rm -f machine/*.o machine/*.tmi machine/tix/*.o machine/tix/*.tmi \
 	    machine/host/*.o machine/host/*.tmi net/*.o net/*.tmi \
-	    compiler/*.o compiler/*.tmi compiler/tiny/*.o compiler/tiny/*.tmi \
+	    compiler/*.o compiler/*.tmi compiler/tix/*.o compiler/tix/*.tmi \
 	    *.o *.map *.manifest *.texe

@@ -71,7 +71,7 @@ there and its parts beside it, each part a unit with its own `.mli`:
   tiny-machine that works, and not the other targets'): `unix/`,
   tiny-machine itself (`TinyMachineMain.ml`) with its socket and fetch;
   `sdl/`, its window; `web/`, its web page (`./tiny-machine -web dir
-  tiny-kernel`); `plan9/`, tiny-machine on mini-9pi; and `host/`, the
+  tiny-kernel`); `mix/`, tiny-machine on m-IX (mini-9pi); and `host/`, the
   other end of the network wire, which `unix/` and `web/` share.
 - `examples/` holds the same files as tiny-kernel's `/examples`: small
   programs in C and ML to read, build and run.

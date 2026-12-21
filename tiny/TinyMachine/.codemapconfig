@@ -6,7 +6,7 @@
 // the wire's other end (host/), and four programs beside it, each apart
 // so that tiny-machine links no C and no network (the window by SDL in
 // sdl/, the socket and the fetch by ix's TLS in unix/, the page by
-// js_of_ocaml in web/); plan9/ is tiny-machine on mini-9pi. Each .ml's
+// js_of_ocaml in web/); mix/ is tiny-machine on m-IX (mini-9pi). Each .ml's
 // header is in its .mli.
 local skeletons = import '../../skeletons.libsonnet';
 {

@@ -30,7 +30,7 @@ page is as large, or as close to what the author asked for.
    under way: on arm32 mini-ml's ints have 31 bits, so tiny-machine's
    registers lose bit 31, and Int32 registers are being tried. After
    it come the Plan 9 front end
-   (`TinyMachinePlan9.ml`, about 300 lines), t-IX on mini-9pi's card,
+   (`TinyMachineMix.ml`, about 300 lines), t-IX on mini-9pi's card,
    tiny-machine in a rio window, and last the whole stack, with u-IX
    inside t-IX inside m-IX.
 3. **The tidy pass** ([notes_tidying.md](docs/notes/notes_tidying.md), section 10,

@@ -121,7 +121,7 @@ demonstration and the tests use.
 1. **D1** (the runtime's large blocks, or the pieces), with
    `tests/lite.sh`'s jobs for mini-ml and a test of a 64 MB `Bytes` on
    arm32.
-2. **The Plan 9 front end**: `TinyMachinePlan9.ml`, using
+2. **The Plan 9 front end**: `TinyMachineMix.ml`, using
    `TinyMachineCPU` and `TinyMachineDevices` as the other front ends
    do. The console through `/dev/cons`; the disks as files read whole
    and written back by blocks; the screen as a draw image in a rio
@@ -412,7 +412,7 @@ not try the 1 GB layout).
 
 ## Step 2: the console's front end (2026-12-20)
 
-`TinyMachine/plan9/TinyMachinePlan9.ml` (about 150 lines) is tiny-machine on
+`TinyMachine/mix/TinyMachineMix.ml` (about 150 lines) is tiny-machine on
 Plan 9: `mini-mk O=5 OS=plan9` links it as `tiny-machine` (tiny/mkfile's
 `FRONT`; its link now takes `$LDH`, `-H2` there). It has the console,
 the disks (`-d`, read whole, each block written back) and `-cores` in
@@ -435,7 +435,7 @@ On the way:
 
 Checked: the Plan 9 tiny-machine under mini-5i runs
 `TinyMachine_tests/echo.s` with its input (the console read whole, the
-halt); the front end built by OCaml (dune's TinyMachinePlan9.exe) runs
+halt); the front end built by OCaml (dune's TinyMachineMix.exe) runs
 a tiny-kernel session with two disks as TinyMachineMain.exe does; the
 mini-ml arm64 tiny-machine, now without the fill, gives the same
 session and the same disks, byte for byte, as OCaml's. And the Plan 9
@@ -474,7 +474,7 @@ test-long runs it.
 ## Step 4: the window (2026-12-20)
 
 `tiny-machine -window` shows the machine's screen in m-IX
-(`TinyMachinePlan9Window`, by lib_graphics). Every 0.1 s it compares
+(`TinyMachineMixWindow`, by lib_graphics). Every 0.1 s it compares
 the machine's 1024x768 screen with what it last showed, in bands of 8
 rows. Each band that changed goes through the 256 colours into an
 r8g8b8 image, a `load_sub` for each band, and the image is then drawn

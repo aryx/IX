@@ -88245,3 +88245,19 @@ Claude proposed renaming `tiny/TinyMachine/plan9/` to `mix/`, because it is an m
 Claude noted the `MicroMachineTiny.ml` and `MicroMLTiny.ml` files could be renamed to match, and that the rename touches mkfiles, dune files, and `loc.py`.
 Claude also listed the names to keep, such as `plan9`, `linux`, `sdl`, and `draw`, and an optional `tinykernel` to `tix` rename.
 Yoann approved both option 1 and option 2, so the renames are the next step.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 09:21
+
+**Yoann:**
+
+> let's do 1 and 2 yes
+
+**Claude (summary):**
+
+Claude renamed micro's `tiny/` folders to `tix/` and updated the Buildfile, scripts, and loc.py row.
+Claude renamed `tiny/TinyMachine/plan9/` to `mix/`, with the classes becoming `TinyMachineMix` and `TinyMachineMixWindow`.
+Claude verified both renames: mini-mk built tiny, and make test passed 226 jobs with zero failures.
+Claude left both renames uncommitted in the working tree and proposed one commit or two, micro first.
+Claude also removed the frame-timing debug code, while the running rio and bare-screen debug sessions kept the earlier build.

@@ -1,12 +1,12 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt. *)
 
-(* See TinyMachinePlan9.mli *)
+(* See TinyMachineMix.mli *)
 
 module U = TinyMachineUnix
 
 let usage = {|usage: tiny-machine [-d disk [-d disk]] [-cores n] [-window]
-         [-rate n] [-jit | -jit-check] image
+         [-keys file] [-rate n] [-jit | -jit-check] image
 |}
 
 (*****************************************************************************)
@@ -88,6 +88,28 @@ let polled = 0x4000
  * then slower than the host's, and the window still answers. *)
 let slice = 0.02
 
+(* -keys: with a window, a line to the file when what it says changed,
+ * once a second at most: the key bytes the window gave the console, and
+ * those the machine read (the others still wait in the console's
+ * queue). It tells keys lost from keys not read yet when the machine is
+ * slow; a session under QEMU gives '#c/cons', the serial line. *)
+type keys_log = { fd : Unix.file_descr; mutable said : int * int;
+                  mutable at : float }
+
+let keys_report (log : keys_log) (w : TinyMachineMixWindow.t)
+    (k : TinyMachineDevices.console) (now : float) : unit =
+  if now -. log.at >= 1. then begin
+    log.at <- now;
+    let given = TinyMachineMixWindow.given w in
+    let counts = (given, given - (String.length k.queue - k.next)) in
+    if counts <> log.said then begin
+      log.said <- counts;
+      U.write_all log.fd
+        (Printf.sprintf "tiny-machine: keys: %d given, %d read\n" given
+           (snd counts))
+    end
+  end
+
 (* A disk's file read into its image, a piece at a time, and a block the
  * kernel wrote, written to the file, as TinyMachine's *)
 let disk_in (caps : < Cap.open_in; .. >) (f : Fpath.t) : TinyMachineCPU.memory =
@@ -108,7 +130,8 @@ let run (caps : < Cap.stdin; Cap.stdout; Cap.stderr; Cap.open_in;
                   Cap.open_out; Cap.readdir; Cap.signal; Cap.fork; Cap.pipe;
                   Cap.kill; Cap.clock; Cap.exit; Cap.draw; Cap.mouse;
                   Cap.keyboard; .. >)
-    (disk_files : Fpath.t list) (cores : int) (window : bool) (image : string)
+    (disk_files : Fpath.t list) (cores : int) (window : bool)
+    (keys_file : string option) (image : string)
     : int =
   (* (946684800: 2000-01-01 in Unix's seconds) *)
   TinyMachineDevices.date :=
@@ -125,11 +148,11 @@ let run (caps : < Cap.stdin; Cap.stdout; Cap.stderr; Cap.open_in;
       end) disk_files in
   let disk_fds =
     List.map (fun f -> U.open_out_fd caps (Fpath.to_string f)) disk_files in
-  let w = if window then Some (TinyMachinePlan9Window.open_ caps) else None in
+  let w = if window then Some (TinyMachineMixWindow.open_ caps) else None in
   let put ch =
     TinyLibSystem.print caps (String.make 1 ch);
     TinyLibSystem.flush caps;
-    Option.iter TinyMachinePlan9Window.redraw w in
+    Option.iter TinyMachineMixWindow.redraw w in
   let keys = { reader = None } in
   let mc : TinyMachineDevices.machine =
     TinyMachineDevices.create ~put ~on_open:(console_open caps keys window)
@@ -163,8 +186,12 @@ let run (caps : < Cap.stdin; Cap.stdout; Cap.stderr; Cap.open_in;
          done
      | Some w ->
          let last = ref (now ()) in
+         let log = Option.map (fun f ->
+             { fd = U.open_out_fd caps f; said = (-1, -1); at = 0. })
+             keys_file in
          while true do
-           TinyMachinePlan9Window.poll w mc;
+           TinyMachineMixWindow.poll w mc;
+           Option.iter (fun log -> keys_report log w mc.cons (now ())) log;
            let start = now () in
            let due =
              truncate
@@ -188,12 +215,16 @@ let main (caps : < Cap.stdin; Cap.stdout; Cap.stderr; Cap.open_in;
   TinyMachineCPU.memsize := TinyMachineDevices.memsize;
   let positive n =
     match int_of_string_opt n with Some n -> n >= 1 | None -> false in
+  let keys_file = ref None in
   let rec options disks cores window = function
     | ("-h" | "--help") :: _ -> TinyLibSystem.print caps usage; Exit.OK
     | "-d" :: f :: rest -> options (disks @ [ Fpath.v f ]) cores window rest
     | "-cores" :: n :: rest when positive n && int_of_string n <= 16 ->
         options disks (int_of_string n) window rest
     | "-window" :: rest -> options disks cores true rest
+    | "-keys" :: f :: rest ->
+        keys_file := Some f;
+        options disks cores window rest
     (* (in millions of instructions a second, as the host's -rate) *)
     | "-rate" :: n :: rest when positive n ->
         TinyMachineDevices.rate := int_of_string n * 1_000_000;
@@ -209,7 +240,7 @@ let main (caps : < Cap.stdin; Cap.stdout; Cap.stderr; Cap.open_in;
         let image =
           TinyMachineCPU.image f (TinyLibSystem.read_file caps (Fpath.v f)) in
         (* the kernel's halt code *)
-        (match run caps disks cores window image with
+        (match run caps disks cores window !keys_file image with
          | 0 -> Exit.OK
          | n -> Exit.Code n)
     | _ -> TinyLibSystem.eprint caps usage; Exit.Code 2 in

@@ -209,7 +209,7 @@ let bytes_set (st : Machine.state) =
   emit st (M.label (lab done_))
 
 (* ml_bytes_get_word and set_word, a word of bytes (runtime/ml/ml.c,
- * externals of micro/machine/tiny/Word.ml), as one load or store, when i+3 is below
+ * externals of micro/machine/tix/Word.ml), as one load or store, when i+3 is below
  * the length and i a multiple of 4 (tiny-cpu ignores a word address's
  * low bits): i+3 in lr, which fails the first test when i is far
  * negative and the second when i is -1, -2 or -3. Else the runtime's

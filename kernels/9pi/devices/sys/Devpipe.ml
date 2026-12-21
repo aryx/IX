@@ -70,7 +70,7 @@ let init () =
     Dev.walk = Dev.tab_walk entries (fun _ -> root);
     (* an end's length: the bytes waiting to be read there (pipestat's
      * qlen), so that a program can look before a read that would wait,
-     * as tiny-machine does for its console (TinyMachinePlan9) *)
+     * as tiny-machine does for its console (TinyMachineMix) *)
     Dev.stat = (fun c ->
       let d = Dev.tab_stat "#|" entries (fun _ -> root) c in
       if c.qid.typ = Qt_dir then d

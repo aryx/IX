@@ -78,7 +78,7 @@ memory access.
 Two other findings:
 
 - **An idle t-IX keeps m-IX busy.** The loop of
-  `tiny/TinyMachine/plan9/TinyMachinePlan9.ml` (as of 6036ca2d) calls
+  `tiny/TinyMachine/mix/TinyMachineMix.ml` (as of 6036ca2d) calls
   `TinyMachineDevices.ticks` again and again. When the core sleeps
   after a `wfi`, `ticks` only moves the time forward
   (`TinyMachineDevices.ml`, `ticks`), and nothing waits on mini-9pi. So
@@ -86,7 +86,7 @@ Two other findings:
   mini-qemu's, and each key typed competes with that loop. Its time is
   also counted in instructions, without the pacing that the Unix front
   end has, so t-IX's clock does not follow the real one.
-  micro-machine on t-IX does sleep (`MicroMachineTiny.ml`, `wait`).
+  micro-machine on t-IX does sleep (`MicroMachineTix.ml`, `wait`).
 - **mini-qemu cannot save and resume a board**, where micro-machine
   already has `-save` and `-resume`.
 

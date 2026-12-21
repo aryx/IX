@@ -1,8 +1,12 @@
-(* tiny-machine on Plan 9: mini-9pi's, built by mini-mk O=5 OS=plan9,
- * where it is tiny-machine (plan_tiny_under_mini.md, step 2). It runs
+(* tiny-machine on m-IX: a Plan 9 program for mini-9pi, built by
+ * mini-mk O=5 OS=plan9, where it is tiny-machine
+ * (plan_tiny_under_mini.md, step 2). The folder is named for the system
+ * that hosts the machine, as micro/machine/tix/ is u-IX's machine on
+ * t-IX: it needs mini-9pi's 1 GB of addresses a process (the machine's
+ * memory out of the heap) and m-IX's lib_core and lib_graphics. It runs
  * the same machine as TinyMachineMain.ml, TinyMachineCPU and
  * TinyMachineDevices, with a console and disks, and with -window its
- * screen in a window of mini-rio's (TinyMachinePlan9Window, step 4):
+ * screen in a window of mini-rio's (TinyMachineMixWindow, step 4):
  * no speaker and no network yet.
  *
  * Plan 9 has no select, so the console cannot be asked whether a key
@@ -30,13 +34,15 @@
  * processes or libthread's procs and channels (rio, acme). Unix's
  * select (4.2BSD, 1983) asks the kernel which descriptors are ready. *)
 
-(* [run caps disks cores window image]: the machine until it halts, its
- * code; with [window], its screen, mouse and keys are the window's *)
+(* [run caps disks cores window keys image]: the machine until it
+ * halts, its code; with [window], its screen, mouse and keys are the
+ * window's, and [keys] a file where the keys given and read are
+ * reported (-keys) *)
 val run :
   < Cap.stdin; Cap.stdout; Cap.stderr; Cap.open_in; Cap.open_out;
     Cap.readdir; Cap.signal; Cap.fork; Cap.pipe; Cap.kill; Cap.clock;
     Cap.exit; Cap.draw; Cap.mouse; Cap.keyboard; .. > ->
-  Fpath.t list -> int -> bool -> string -> int
+  Fpath.t list -> int -> bool -> string option -> string -> int
 
 val main :
   < Cap.stdin; Cap.stdout; Cap.stderr; Cap.open_in; Cap.open_out;

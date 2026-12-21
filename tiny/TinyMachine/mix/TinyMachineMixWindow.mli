@@ -1,6 +1,6 @@
 (* tiny-machine's screen in a window of mini-rio's, under mini-9pi (or
  * on all of mini-9pi's screen, with no window system): the window part
- * of TinyMachinePlan9 (tiny-machine -window), over lib_graphics, as the
+ * of TinyMachineMix (tiny-machine -window), over lib_graphics, as the
  * Smalltalk machine's languages/smalltalk/hosts/draw/Window.ml.
  *
  * The screen's 1024 by 768 bytes, each one of 256 colours, are turned
@@ -43,3 +43,7 @@ val poll : t -> TinyMachineDevices.machine -> unit
 (* all of the screen shown again at the next frame: the console's text
  * was written over it *)
 val redraw : t -> unit
+
+(* the key bytes the window gave the machine's console so far (the
+ * arrows a byte each): what -keys reports *)
+val given : t -> int

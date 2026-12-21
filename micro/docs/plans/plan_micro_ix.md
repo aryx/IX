@@ -656,7 +656,7 @@ TCP and relays each connection's bytes to a connection of its own.
                                                 its host (-net-out)
 
 Under t-IX, a connection crosses three ends: u-IX's TCP to
-`MicroMachineTiny`, then t-IX's IL to `tiny-machine`, then the host's
+`MicroMachineTix`, then t-IX's IL to `tiny-machine`, then the host's
 TCP. Each relay knows only the next one, so the same u-IX image runs
 on both hosts unchanged.
 
@@ -738,7 +738,7 @@ u-IX's (as t-IX's `TinyMachinePeer` reuses KNetwork):
   with `Unix.select` on the window's pipes and the connections; https
   fetched by t-IX's helper `tiny-machine-fetch`, which links ix's TLS
   and HTTP;
-- t-IX (`MicroMachineTiny.ml`): `TinyLibSystem.dial` for every
+- t-IX (`MicroMachineTix.ml`): `TinyLibSystem.dial` for every
   connection, 10.0.0.1's ports 53 and 80 included, which `tiny-machine`
   answers; the wait made with `TinyLibSystem.ready` on the window and
   the connections. t-IX's `Cap.network` is added to its capabilities.
@@ -773,7 +773,7 @@ stops and what to remove is decided.
    page kept with `-net dir`, on the Unix host (`tests/net.sh`).
 3. `Html` and `Web.open`: a kept page rendered, its screen compared
    (`tests/screen/web/screen.png`), and a link followed by its phrase.
-4. Under t-IX: the same `get` in `MicroMachineTiny` on tiny-kernel,
+4. Under t-IX: the same `get` in `MicroMachineTix` on tiny-kernel,
    `tiny-machine -net dir` answering (`done/plan_micro_under_tiny.md`'s
    tests).
 5. By hand, not in `make test`: a real page over the Internet, http and
@@ -854,7 +854,7 @@ instructions, and the session 2% (the words measured), then 3% more
 for Help.md's new section, which the session reads.
 
 **Step 4, done (2026-12-16):** micro-machine on t-IX has the network,
-`-net` and `-net-out`, as on Unix (`tiny/MicroMachineTiny.ml`, +95
+`-net` and `-net-out`, as on Unix (`tiny/MicroMachineTix.ml`, +95
 lines of the host's, counted apart). The peer is the same,
 `host/Peer.ml`, which the Buildfile compiles with `net/Ip.ml` and
 `net/Tcp.ml`; t-IX gives it its means: a connection is a dial of

@@ -69,8 +69,8 @@ $D/cc/Machine.$O: $D/cc/Opti.$O
 $D/TinyAssembler.$O: $D/TinyLibMachine.$O
 $D/cc/TinyC.$O: $D/cc/Machine.$O
 $D/TinyMachineMain.$O: TinyMachine/TinyMachineDevices.ml TinyKernel/KNetwork.ml TinyMachine/host/TinyMachinePeer.ml $D/Parallel.$O $D/TinyMachineUnix.$O
-$D/TinyMachinePlan9.$O: TinyMachine/TinyMachineDevices.ml $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/TinyMachineUnix.$O $D/TinyMachinePlan9Window.$O
-$D/TinyMachinePlan9Window.$O: TinyMachine/TinyMachineDevices.ml $D/TinyMachineCPU.$O ${GRAPHICS:%=$D/graphics/%.$O}
+$D/TinyMachineMix.$O: TinyMachine/TinyMachineDevices.ml $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/TinyMachineUnix.$O $D/TinyMachineMixWindow.$O
+$D/TinyMachineMixWindow.$O: TinyMachine/TinyMachineDevices.ml $D/TinyMachineCPU.$O ${GRAPHICS:%=$D/graphics/%.$O}
 
 # (The blank line above is needed: a # line right under a rule's head
 # is its recipe, and then TinyMachinePeer's object is never compiled.)
@@ -93,10 +93,10 @@ $D/TinyMachineUnix.$O: TinyMachine/host/TinyMachineUnix.ml
 	$ML $INCLUDES $MACHINE_INCLUDES -o $target TinyMachine/host/TinyMachineUnix.ml
 $D/TinyMachineMain.$O: TinyMachine/unix/TinyMachineMain.ml
 	$ML $INCLUDES $MACHINE_INCLUDES -o $target TinyMachine/unix/TinyMachineMain.ml
-$D/TinyMachinePlan9.$O: TinyMachine/plan9/TinyMachinePlan9.ml
-	$ML $INCLUDES $MACHINE_INCLUDES -o $target TinyMachine/plan9/TinyMachinePlan9.ml
-$D/TinyMachinePlan9Window.$O: TinyMachine/plan9/TinyMachinePlan9Window.ml
-	$ML $INCLUDES $MACHINE_INCLUDES $GRAPHICS_INCLUDES -o $target TinyMachine/plan9/TinyMachinePlan9Window.ml
+$D/TinyMachineMix.$O: TinyMachine/mix/TinyMachineMix.ml
+	$ML $INCLUDES $MACHINE_INCLUDES -o $target TinyMachine/mix/TinyMachineMix.ml
+$D/TinyMachineMixWindow.$O: TinyMachine/mix/TinyMachineMixWindow.ml
+	$ML $INCLUDES $MACHINE_INCLUDES $GRAPHICS_INCLUDES -o $target TinyMachine/mix/TinyMachineMixWindow.ml
 
 # (tiny-machine's window on Plan 9 draws by lib_graphics, GRAPHICS
 # above, compiled here into $D/graphics, as Smalltalk's window does for
@@ -171,10 +171,10 @@ $D/tiny-vcs: $LIBA $D/TinyLibSystem.$O $D/TinyVCS.$O $LIBS
 	$ML -ld $LINK -- -o $target $STDOBJS $LIBA $D/TinyLibSystem.$O $D/TinyVCS.$O $STDEND
 $D/tiny-cpu: $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/TinyCPU.$O $LIBS
 	$ML -ld $LINK -- -o $target $STDOBJS $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/TinyCPU.$O $STDEND
-# (on Plan 9, mini-mk O=5 OS=plan9, tiny-machine is TinyMachinePlan9:
+# (on Plan 9, mini-mk O=5 OS=plan9, tiny-machine is TinyMachineMix:
 # its console without select, its window by lib_graphics, and no network
 # yet)
-FRONT=`{if(~ $OS plan9) echo TinyMachineUnix graphics/^($GRAPHICS) TinyMachinePlan9Window TinyMachinePlan9; if not echo KNetwork Strings Url Http TinyMachinePeer Parallel TinyMachineUnix TinyMachineMain}
+FRONT=`{if(~ $OS plan9) echo TinyMachineUnix graphics/^($GRAPHICS) TinyMachineMixWindow TinyMachineMix; if not echo KNetwork Strings Url Http TinyMachinePeer Parallel TinyMachineUnix TinyMachineMain}
 FRONTO=${FRONT:%=$D/%.$O}
 $D/tiny-machine: $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/TinyMachineDevices.$O $FRONTO $LIBS
 	$ML -ld $LINK -- -o $target $STDOBJS $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/TinyMachineDevices.$O $FRONTO $STDEND
@@ -211,7 +211,7 @@ clean:V:
 # lines above.
 DEPOBJ=D
 # (tiny-machine's directories: its machine's, and each host's)
-DEPMACHINE=TinyMachine TinyMachine/host TinyMachine/unix TinyMachine/sdl TinyMachine/plan9 TinyMachine/web
+DEPMACHINE=TinyMachine TinyMachine/host TinyMachine/unix TinyMachine/sdl TinyMachine/mix TinyMachine/web
 DEPDIRS=. $DEPMACHINE TinyBrowser TinyML TinyKernel TinyKernel/host TinyLibSystem/unix TinyKernel/steps/t6 $D
 DEPBROWSER=TinyBrowser/Strings.ml TinyBrowser/Url.ml TinyBrowser/Http.ml
 DEPUNITS=`{ls *.ml $DEPMACHINE^/*.ml $DEPBROWSER TinyML/*.ml TinyKernel/KNetwork.ml TinyKernel/host/*.ml TinyLibSystem/unix/*.ml TinyKernel/steps/t6/TinyMkfat.ml | sed 's,.*/,,; s,\.ml$,,'}

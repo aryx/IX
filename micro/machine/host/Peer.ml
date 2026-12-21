@@ -20,7 +20,7 @@
  *                                 answered by the host's resolver
  *
  * The host gives the means (host): Unix's (unix/MicroMachine.ml) or
- * t-IX's (tiny/MicroMachineTiny.ml). This file is neither's, so it uses
+ * t-IX's (tix/MicroMachineTix.ml). This file is neither's, so it uses
  * no system call, and it is u-ML as much as OCaml, though the hosts'
  * code is counted apart from u-IX's (D3 of plan_micro_under_tiny.md).
  *)
@@ -47,7 +47,7 @@ type host = {
 }
 
 (* The records made by functions, for tiny-ml, which does not take a
- * record of another module's written out (tiny/MicroMachineTiny.ml). *)
+ * record of another module's written out (tix/MicroMachineTix.ml). *)
 let link (write : string -> unit) (read : unit -> string) (ended : unit -> bool)
     (shut : unit -> unit) (close : unit -> unit) : link =
   { write; read; ended; shut; close }

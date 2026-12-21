@@ -1221,9 +1221,13 @@ CARD_LIB = lib/desktop/apps=../../windows/desktop/apps.table lib/desktop/desk=..
 # t-IX's image and disks, as make in tiny/ made them (make images, which
 # make test's lite tests also run, so they follow tiny/'s sources): 22
 # MB, the disks at their smallest, 12 MB and 8. tiny-machine writes the
-# disks back, so they are in the user's directory, not in /lib.
+# disks back, so they are in the user's directory, not in /lib. And in
+# /usr/pad/tiny/www, two texts of tiny/tests/www for tiny-machine -net
+# www, the documents of the wire's other end (get hello.txt at t-IX's
+# prompt).
 TINY_IMAGES = ../../tiny/_make
-CARD_TINY = $(foreach f,boot disk src,usr/pad/tiny/$(f).img=$(TINY_IMAGES)/$(f).img)
+CARD_TINY = $(foreach f,boot disk src,usr/pad/tiny/$(f).img=$(TINY_IMAGES)/$(f).img) \
+  $(foreach f,hello.txt il.txt,usr/pad/tiny/www/$(f)=../../tiny/tests/www/$(f))
 $(TINY_IMAGES)/boot.img $(TINY_IMAGES)/disk.img $(TINY_IMAGES)/src.img:
 	$(MAKE) -C ../../tiny images
 # /lib/c and /lib/ml: what a program built on the card links, the C
@@ -1366,8 +1370,10 @@ check-card: card $(if $(HAVE_PRINCIPIA),$(IMAGE_CARD))
 
 # t-IX in m-IX (tiny/docs/plans/plan_tiny_under_mini.md, step 3): the
 # card's tiny-machine boots tiny-kernel from /usr/pad/tiny's image and
-# disks, and a line is typed at t-IX's prompt, "$ "
-# (tests/session-card-tiny.cmds). The console from tiny-machine's line
+# disks, and lines are typed at t-IX's prompt, "$ "
+# (tests/session-card-tiny.cmds): an echo, then two files got over the
+# network from the wire's other end, tiny-machine -net www's peer
+# (TinyMachinePeer), its documents /usr/pad/tiny/www's files. The console from tiny-machine's line
 # on must be as recorded (tests/session-card-tiny). Under QEMU only: it
 # takes a minute and a half there, on the Pi 1 as on the Pi 2. Under
 # mini-qemu, on the Pi 1 on a Linux machine of the author's (Ampere
@@ -1378,6 +1384,32 @@ check-card-tiny: card
 	@mkdir -p $(B)
 	$(SESSION_PY) $(IXQUIET) --prompt '$$ ' --also '% ' --timeout 600 --out $(B)/qemu-card-tiny.txt --lines tests/session-card-tiny.cmds -- $(QEMU) $(QEMU_BOOT_IX) $(CARD_SD)
 	sed -n '/^% cd \/usr\/pad\/tiny/,$$p' $(B)/qemu-card-tiny.txt | diff - tests/session-card-tiny && echo "ok card: t-IX, tiny-machine on mini-9pi, booted and typed at, under QEMU"
+
+# t-IX's screen in a rio window (plan_tiny_under_mini.md, step 4): rio
+# started, a window swept over the screen, tiny-machine -window run in
+# it, then square at t-IX's prompt and three arrows
+# (tests/card-tiny-window.steps). tiny-machine -keys '#c/cons' writes
+# the keys the window gave the console and those the machine read to
+# the serial line: the last such line must be "10 given, 10 read" (the
+# arrows are 3 bytes each in mini-9pi's runes). And square's window, but
+# its clock, on the last screen, must be as recorded
+# (tests/card-tiny-window.md5, by tests/region_md5.py): the square moved
+# right twice and down once. The rest of the screen is not compared:
+# square's clock and tiny-machine's lines in the rio window vary from a
+# run to the next. Under QEMU only, on the Pi 1: about 25 minutes, of
+# which square takes 9 minutes to show and the arrows are sent after a
+# 12-minute wait, for a machine slower than the author's.
+#   make check-card-tiny-window
+#   make expected-card-tiny-window   records the square's window again
+TINY_WINDOW = 24 44 344 236 $(B)/g-card-tiny-window/step13.ppm
+run-card-tiny-window: ix-usb card
+	rm -rf $(B)/g-card-tiny-window
+	$(GRAPHICS) --steps tests/card-tiny-window.steps $(B)/g-card-tiny-window -- $(QEMU_USB)
+check-card-tiny-window: run-card-tiny-window
+	grep 'tiny-machine: keys:' $(B)/g-card-tiny-window/console.txt | tail -1 | grep -q ' 10 given, 10 read' && echo "ok card: t-IX's screen in a rio window: the 10 key bytes typed read by t-IX"
+	tests/region_md5.py $(TINY_WINDOW) | diff - tests/card-tiny-window.md5 && echo "ok card: square moved by the arrows in t-IX's screen in a rio window, under QEMU"
+expected-card-tiny-window: run-card-tiny-window
+	tests/region_md5.py $(TINY_WINDOW) > tests/card-tiny-window.md5
 
 # The languages that are run, at the console (stage 2 of plan_scheme.md
 # and plan_pascal.md, stage 4 of plan_prolog.md). Each has a session,

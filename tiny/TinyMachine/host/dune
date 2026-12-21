@@ -13,6 +13,14 @@
 ; capabilities: their system unit, beside TinyLibSystem; Plan 9's
 ; tiny-machine links it too (../plan9/, by mini-mk), its Unix being
 ; mini-9pi's library
+; the peer's documents from a directory: Unix's front end and m-IX's
+(library
+ (name tiny_machine_files)
+ (wrapped false)
+ (modules TinyMachineFiles)
+ (libraries tiny_machine_peer tiny_machine_devices tiny_lib_system
+  tiny_lib_core fpath caps))
+
 (library
  (name tiny_machine_unix)
  (wrapped false)

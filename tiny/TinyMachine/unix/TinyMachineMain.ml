@@ -551,89 +551,6 @@ let run
              (float_of_int mc.now *. 1000.
               /. float_of_int !TinyMachineDevices.rate)
              dir (TinyMachinePeer.net_describe packet))) !machine in
-  (* -net dir: the peer's documents are the directory's files, by names
-   * with no / in them (a picture's is its address's last part). *)
-  let in_dir (dir : Fpath.t) name = Fpath.add_seg dir name in
-  let document (dir : Fpath.t) line messages =
-    let file name =
-      if name = "" || name.[0] = '.' || String.contains name '/' then None
-      else
-        try Some (TinyLibSystem.read_file caps (in_dir dir name))
-        with Failure _ -> None in
-    (* "GET address HTTP/1.0": a web page for tiny-kernel's browser. With
-     * -net-out it is fetched; without, or when the fetch fails, a kept
-     * copy in dir (OCaml.html) answers. *)
-    match TinyMachinePeer.www_request line with
-    | Some url ->
-      let kept () =
-        Option.bind (TinyMachinePeer.www_kept url) (fun name ->
-          Option.map (TinyMachinePeer.www_kept_response name) (file name)) in
-      let page =
-        if o.net_out then
-          match fetch caps [ url ] with
-          | Ok answer -> answer
-          | Error why ->
-              (match kept () with
-               | Some answer -> answer
-               | None -> TinyMachinePeer.www_failed why)
-        else
-          match kept () with
-          | Some answer -> answer
-          | None ->
-              TinyMachinePeer.www_failed
-                ("www: " ^ url ^ ":\nno copy kept in " ^ Fpath.to_string dir
-                 ^ " (with -net-out, tiny-machine fetches it)\n") in
-      messages (TinyMachinePeer.messages page)
-    | None ->
-    (* "img w h address": a picture of a page, w by h, in the machine's
-     * colours: the helper decodes it, the address's (with -net-out) or
-     * a kept copy in dir *)
-    match TinyMachinePeer.www_picture_request line with
-    | Some (w, h, url) ->
-      let none = TinyMachinePeer.picture "" 0 0 "" in
-      let decode source =
-        match fetch caps [ "-picture"; string_of_int w;
-                           string_of_int h; source ] with
-        | Ok rgb when String.length rgb = 3 * w * h ->
-            (* the machine's colours of the helper's red, green, blue *)
-            let colour i =
-              let at k = Char.code rgb.[(3 * i) + k] in
-              Char.chr (TinyMachineDevices.nearest (at 0) (at 1) (at 2)) in
-            Some (TinyMachinePeer.picture "" w h (String.init (w * h) colour))
-        | _ -> None in
-      let kept () = match TinyMachinePeer.www_picture_kept url with
-        | Some name
-          when CapSys.file_exists caps (Fpath.to_string (in_dir dir name)) ->
-            decode (Fpath.to_string (in_dir dir name))
-        | _ -> None in
-      messages
-        (if w = 0 then none
-         else match (if o.net_out then decode url else None) with
-           | Some l -> l
-           | None -> (match kept () with Some l -> l | None -> none))
-    | None ->
-    (* the empty line, Gopher's menu: dir's files, a name a line *)
-    if line = "" then
-      messages (TinyMachinePeer.messages
-        (String.concat "" (List.map (fun n -> n ^ "\n")
-          (List.filter (fun n ->
-               n.[0] <> '.'
-               && not
-                    (CapSys.is_directory caps (Fpath.to_string (in_dir dir n))))
-             (List.sort compare
-                (Array.to_list (CapSys.readdir caps (Fpath.to_string dir))))))))
-    else
-      messages (match file line with
-        | Some text -> TinyMachinePeer.messages text
-        | None -> [ "get: no " ^ line ^ "\n" ]) in
-  (* put: a file the machine keeps in dir, so that it outlives it; a
-   * name only, as get's *)
-  let store (dir : Fpath.t) name bytes =
-    if name = "" || name.[0] = '.' || String.contains name '/' then
-      "a name has no / and no . first"
-    else
-      try TinyLibSystem.write_file caps (in_dir dir name) bytes; ""
-      with Sys_error why | Failure why -> why in
   (* -net-pcap: the packets that crossed, written at the halt *)
   let capture = Buffer.create 4096 in
   let said dir packet =
@@ -646,8 +563,10 @@ let run
   let peer = match o.net_loop, o.net with
     | None, Some dir ->
         let peer =
-          TinyMachinePeer.create ~give ~said ~document:(document dir)
-            ~store:(store dir)
+          TinyMachinePeer.create ~give ~said
+            ~document:(TinyMachineFiles.document caps dir
+                         (Some (fetch caps)) o.net_out)
+            ~store:(TinyMachineFiles.store caps dir)
             ~outside:(if o.net_out then Some (outside caps) else None) in
         List.iter (TinyMachinePeer.lose peer) o.net_lose;
         Some peer

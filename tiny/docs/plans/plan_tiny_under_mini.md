@@ -144,7 +144,9 @@ demonstration and the tests use.
    Begun (2026-12-20), see "Step 4: the window" below: square runs on
    the screen and in rio, tiny-windows and its mouse too, under QEMU;
    the arrows move square (2026-12-21, once the clock's wrap was
-   fixed: see the step's "Settled" paragraph).
+   fixed: see the step's "Settled" paragraph). Recorded in test-long
+   (`check-card-tiny-window`), and the network and the speaker added
+   (see "Step 4's rest" below).
 5. **The whole stack**, with the other plan's micro-machine.texe on
    t-IX's disk: u-IX's console, then its screen, in a tiny-windows
    window, in a rio window.
@@ -550,19 +552,46 @@ the arrows moved square, its clock past 449 s. The console's loop
 compares no times and was not affected. tiny-kernel's timer, though,
 compares mc.now with its timecmp (TinyMachineDevices, ult): it may
 misfire at the wrap on 31 bits, for D4's Int32 work to settle.
-- There is no recorded check yet. It would be a QEMU session with a
-  screendump of square, like the screen sessions of
-  `kernels/9pi/Makefile`, but session.py writes the screendump only
-  when the session ends at a prompt.
+- The recorded check came later (2026-12-21, below).
+
+## Step 4's rest: the check, the network, the speaker (2026-12-21)
+
+The window's check, `make -C kernels/9pi check-card-tiny-window`, in
+test-long: graphics.py's session of rio, a window swept, tiny-machine
+-window -keys '#c/cons' in it, square and three arrows. It wants the
+last "keys:" line "10 given, 10 read", and square's window, but its
+clock, as recorded: an MD5 of that rectangle of the last screen only
+(kernels/9pi/tests/region_md5.py), since square's clock and
+tiny-machine's lines in the rio window change from run to run. About
+25 minutes under QEMU's Pi 1.
+
+-net dir: the wire's other end on m-IX, TinyMachinePeer with its
+documents dir's files, as on Unix. The code that answers from a
+directory (the files, Gopher's menu, kept pages, put's files) was in
+TinyMachineMain.ml's run; it is now host/TinyMachineFiles.ml, for both
+front ends. m-IX has no -net-out, -net-forward or pictures: their
+helper (tiny-machine-fetch, tiny-machine-socket) is a Unix program. The
+card has /usr/pad/tiny/www (hello.txt, il.txt of tiny/tests/www), and
+check-card-tiny runs tiny-machine -net www and gets both.
+
+The speaker: the machine's samples (a signed byte each, 8,000 a second)
+go to mini-9pi's /dev/audio (16 bits, two ears, 44,100 a second), each
+byte as 5 or 6 pairs. /dev/volume's speed could be 8,000 instead, but
+it is the board's, for every program. /dev/audio opens on the Pi 1 only,
+and not under QEMU (no PWM): there the machine plays to no one. So no
+check hears it: mini-qemu has the PWM and records a WAV, but runs
+tiny-machine some 25 times slower than QEMU. A real Pi 1 should.
 
 ## How it is tested
 
 - Step 1: the existing tests of mini-ml, and a program allocating a 64
   MB `Bytes` run under mini-9pi.
 - Step 3: in `make test-long`, `make -C kernels/9pi check-card-tiny`:
-  mini-9pi under QEMU runs tiny-machine to tiny-kernel's prompt, then
-  `echo`; the console is compared with a recorded one. About 2 minutes,
-  too slow for the lite tests.
+  mini-9pi under QEMU runs tiny-machine -net www to tiny-kernel's
+  prompt, then `echo` and two `get`s; the console is compared with a
+  recorded one. About 2 minutes, too slow for the lite tests.
+- Step 4: in `make test-long`, `check-card-tiny-window` (above), about
+  25 minutes. The speaker is not checked.
 - The host's front ends and the browser's are unchanged; their tests
   prove it.
 

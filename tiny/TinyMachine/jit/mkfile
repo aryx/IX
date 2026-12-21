@@ -21,7 +21,7 @@ MACHINE=TinyLibSystem TinyLibMachine TinyMachineCPU TinyMachineDevices
 # (on Plan 9, mini-mk O=5 OS=plan9, tiny/mkfile's Plan 9 front end and
 # lib_graphics's units it compiled, for the window)
 GRAPHICS=Point Rectangle Display Draw Mouse Keyboard
-FRONT=`{if(~ $OS plan9) echo TinyMachineUnix graphics/^($GRAPHICS) TinyMachineMixWindow TinyMachineMix; if not echo KNetwork Strings Url Http TinyMachinePeer Parallel TinyMachineUnix TinyMachineMain}
+FRONT=`{if(~ $OS plan9) echo KNetwork Strings Url Http TinyMachinePeer TinyMachineFiles TinyMachineUnix graphics/^($GRAPHICS) TinyMachineMixWindow TinyMachineMix; if not echo KNetwork Strings Url Http TinyMachinePeer TinyMachineFiles Parallel TinyMachineUnix TinyMachineMain}
 MACHINEO=${MACHINE:%=$T/%.$O}
 FRONTO=${FRONT:%=$T/%.$O}
 

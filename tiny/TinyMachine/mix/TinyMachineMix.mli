@@ -6,8 +6,11 @@
  * memory out of the heap) and m-IX's lib_core and lib_graphics. It runs
  * the same machine as TinyMachineMain.ml, TinyMachineCPU and
  * TinyMachineDevices, with a console and disks, and with -window its
- * screen in a window of mini-rio's (TinyMachineMixWindow, step 4):
- * no speaker and no network yet.
+ * screen in a window of mini-rio's (TinyMachineMixWindow, step 4),
+ * and with -net dir the wire's other end, its documents dir's files
+ * (TinyMachinePeer, TinyMachineFiles), but no -net-out, since the
+ * helper that fetches a page is a Unix program. The speaker plays to
+ * /dev/audio when it opens: on a Pi 1, not under QEMU.
  *
  * Plan 9 has no select, so the console cannot be asked whether a key
  * waits. A reader process waits for the keys instead and writes them to
@@ -34,15 +37,16 @@
  * processes or libthread's procs and channels (rio, acme). Unix's
  * select (4.2BSD, 1983) asks the kernel which descriptors are ready. *)
 
-(* [run caps disks cores window keys image]: the machine until it
+(* [run caps disks cores window keys net image]: the machine until it
  * halts, its code; with [window], its screen, mouse and keys are the
- * window's, and [keys] a file where the keys given and read are
- * reported (-keys) *)
+ * window's, [keys] a file where the keys given and read are reported
+ * (-keys), and [net] the peer's directory (-net) *)
 val run :
   < Cap.stdin; Cap.stdout; Cap.stderr; Cap.open_in; Cap.open_out;
     Cap.readdir; Cap.signal; Cap.fork; Cap.pipe; Cap.kill; Cap.clock;
     Cap.exit; Cap.draw; Cap.mouse; Cap.keyboard; .. > ->
-  Fpath.t list -> int -> bool -> string option -> string -> int
+  Fpath.t list -> int -> bool -> string option -> Fpath.t option ->
+  string -> int
 
 val main :
   < Cap.stdin; Cap.stdout; Cap.stderr; Cap.open_in; Cap.open_out;

@@ -88425,3 +88425,108 @@ Claude changed t-IX's count to 37,259 lines (2.0% less) and u-IX's to 8,439 line
 Claude edited loc.py's two rows, header comment, and micro/ output text, and it also updated `tiny/README.md`.
 Claude saved your rule about counting main targets to the memory note on host folders.
 Claude left the changes uncommitted, without running `make test`, and asked whether to commit.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 12:20
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude committed 344e4fe8, adding `scripts/stats/loc.py` and `tiny/README.md` plus `prompt-history.md`.
+Claude left out `TinyMachineJit.ml` because the JIT session is currently editing that file.
+Claude changed `make loc` to count each system's main target, with tiny-machine counting `mix/` and micro counting `tix/`.
+t-IX now reports 37,259 lines and u-IX 8,439, verified by running `make loc` and `make loc -u`.
+Claude did not run `make test`, since it does not exercise `loc.py`.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 12:28
+
+**Yoann:**
+
+> ok what's next? Can I close this session?
+
+**Claude (summary):**
+
+Claude confirmed the session can close, since all its work is committed through 344e4fe8 and nothing is running.
+Claude listed five next steps from the plan in `tiny/docs/plans/plan_tiny_under_mini.md`, in order of priority.
+Claude's first step is a recorded check of the rio window in test-long, about 25 minutes on QEMU's Pi 1.
+Claude's third and fourth steps are `-net` on m-IX via `host/TinyMachinePeer`, and the speaker on m-IX.
+Claude flagged the 31-bit timer wrap and the full-stack step as belonging to the JIT session.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 12:16
+
+**Yoann:**
+
+> let's try 2 first and 3, and then 1
+
+------------------------------------------------------------------------
+
+## 2026-12-21 12:42
+
+**Yoann:**
+
+> ok let's do 1 then. and then 3 and 4. I guess 2 and 5 should be done in my other session working on the JIT.
+
+**Claude (summary):**
+
+Claude added `make -C kernels/9pi check-card-tiny-window` to test-long, comparing square's window MD5 from a passing session.
+Claude moved the directory-serving code into host/TinyMachineFiles.ml and added m-IX's `-net dir` front end.
+Claude fixed usbd, which opened device files read-write and failed, by switching it to FS.open_device_fd.
+Claude planned step 4 as resampling 8,000 Hz samples to /dev/audio's 44,100 Hz, leaving /dev/volume alone.
+Claude ran the full make test, which passed 226 jobs with 0 failures; nothing is committed.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 12:44
+
+**Yoann:**
+
+> fantastic! so we went from 30min to ??
+
+**Claude (summary):**
+
+Claude reported that `make self` fell from about 30 minutes to 4 minutes 38 seconds.
+Claude measured the toolchain at 12.7 seconds, with 3.9 million returns to mini-ml as a cost.
+Claude cut that to 6.45 seconds with register caching and blocks ending at their first branch.
+Claude made the main loop poll only for terminals, windows, or multiple cores, and committed it as fe2f255a.
+Claude checked `make test`, `self-quick-tix` and `self-jit`, then began measuring window speed with the JIT.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 13:23
+
+**Yoann:**
+
+> progress? what's next? Can we commit?
+
+**Claude (summary):**
+
+Claude confirmed all its work was committed, listing fe2f255a (faster JIT, `make self` down to 4m38s), d88129d3 (`make self-jit`), 6454cc06 (JIT read-corruption fix), and 0b88d281 (`make self` OOM fix).
+Claude left other sessions' uncommitted changes alone: the TinyMachineFiles move and a mini-usbd fix in kernels/9pi.
+Claude recommended next doing option 3: timing the window's speed loop through the JIT instead of the interpreter, then dropping the fixed `JIT_RATE` from the Makefile.
+The JIT runs window sessions at 110 to 130 MIPS, versus about 8 MIPS for the interpreter, so `-rate 60` is currently a workaround.
+Claude estimated about an hour for option 3 and said it would start immediately, then measure u-IX under t-IX for option 1.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 13:23
+
+**Yoann:**
+
+> progress?
+
+**Claude (summary):**
+
+Yoann's reply "two commits is fine" picks up the commit-split suggestion, so the lines focus there.
+Claude reported the window check at step 7 of 13 and expects it to finish in about 15 minutes.
+Claude recommended splitting the work into two commits: the usbd fix alone, then the `-net` window check and speaker together.
+The split is needed because the last two share `kernels/9pi/Makefile` and the plan file.
+Claude found that since 12-06 mini-usbd failed at boot, opening write-only keyboard and mouse files read-write.
+Claude noted that the usbd fix is a one-line change, with the bug recorded in `docs/plans/bugs/ix.md`.

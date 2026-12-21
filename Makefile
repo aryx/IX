@@ -128,6 +128,7 @@ LONG = \
 	'./machine/tests/random_blocks.py -64fp 1000 30' \
 	'$(MAKE) -C micro test-long' \
 	'$(MAKE) -C kernels/9pi check-card-tiny' \
+	'$(MAKE) -C kernels/9pi check-card-tiny-window' \
 	'$(MAKE) check'
 test-long: host
 	@f=$$(mktemp); for c in $(LONG); do echo "$$c"; \

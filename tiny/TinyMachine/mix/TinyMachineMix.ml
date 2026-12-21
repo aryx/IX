@@ -6,7 +6,7 @@
 module U = TinyMachineUnix
 
 let usage = {|usage: tiny-machine [-d disk [-d disk]] [-cores n] [-window]
-         [-keys file] [-rate n] [-jit | -jit-check] image
+         [-keys file] [-net dir] [-rate n] [-jit | -jit-check] image
 |}
 
 (*****************************************************************************)
@@ -74,6 +74,45 @@ let console_poll (keys : keys) (k : TinyMachineDevices.console) =
   | _ -> ()
 
 (*****************************************************************************)
+(* The speaker *)
+(*****************************************************************************)
+
+(* The machine's speaker plays signed bytes, TinyMachineDevices.hz
+ * (8,000) a second; mini-9pi's /dev/audio takes pairs of 16-bit samples
+ * (the left ear, the right one), 44,100 pairs a second. Each byte
+ * becomes 5 or 6 pairs, so that 8,000 bytes make 44,100 pairs: the
+ * k-th byte's pairs end at the (k + 1) * 44,100 / 8,000-th, k counted
+ * from 0 to 7,999 and again (the same 44,100 pairs a second). The
+ * device's speed could be set to 8,000 instead (/dev/volume's
+ * "speed 8000"), but it is the board's: every other program's sound
+ * would change with it. *)
+type speaker = { fd : Unix.file_descr; mutable k : int }
+
+let device_hz = 44100
+
+(* [None] where /dev/audio does not open: under QEMU, which has no PWM,
+ * and on boards whose sound mini-9pi has not yet (Devaudio: the Pi 1's
+ * only); the machine then plays to no one *)
+let speaker_open (caps : < Cap.open_out; .. >) : speaker option =
+  match U.open_out_fd caps "/dev/audio" with
+  | fd -> Some { fd; k = 0 }
+  | exception Unix.Unix_error _ -> None
+
+let speaker_write (sp : speaker) (samples : string) : unit =
+  let hz = TinyMachineDevices.hz in
+  let b = Buffer.create (String.length samples * 24) in
+  String.iter (fun c ->
+    (* the signed byte as a 16-bit sample: its high byte, the low byte
+     * 0 and first; for both ears *)
+    let n = ((sp.k + 1) * device_hz / hz) - (sp.k * device_hz / hz) in
+    for _i = 1 to n do
+      Buffer.add_char b '\000'; Buffer.add_char b c;
+      Buffer.add_char b '\000'; Buffer.add_char b c
+    done;
+    sp.k <- (sp.k + 1) mod hz) samples;
+  U.write_all sp.fd (Buffer.contents b)
+
+(*****************************************************************************)
 (* The machine *)
 (*****************************************************************************)
 
@@ -131,7 +170,7 @@ let run (caps : < Cap.stdin; Cap.stdout; Cap.stderr; Cap.open_in;
                   Cap.kill; Cap.clock; Cap.exit; Cap.draw; Cap.mouse;
                   Cap.keyboard; .. >)
     (disk_files : Fpath.t list) (cores : int) (window : bool)
-    (keys_file : string option) (image : string)
+    (keys_file : string option) (net : Fpath.t option) (image : string)
     : int =
   (* (946684800: 2000-01-01 in Unix's seconds) *)
   TinyMachineDevices.date :=
@@ -154,9 +193,25 @@ let run (caps : < Cap.stdin; Cap.stdout; Cap.stderr; Cap.open_in;
     TinyLibSystem.flush caps;
     Option.iter TinyMachineMixWindow.redraw w in
   let keys = { reader = None } in
+  (* -net dir: the wire's other end, its documents dir's files, as
+   * TinyMachineMain's without -net-out: there is no helper to fetch a
+   * page or decode a picture on m-IX. [give] reaches the machine made
+   * below by a reference. *)
+  let machine = ref None in
+  let give after packet =
+    Option.iter (fun mc -> TinyMachineDevices.net_give mc ~after packet)
+      !machine in
+  let send = Option.map (fun dir ->
+      TinyMachinePeer.send
+        (TinyMachinePeer.create ~give ~said:(fun _ _ -> ())
+           ~document:(TinyMachineFiles.document caps dir None false)
+           ~store:(TinyMachineFiles.store caps dir) ~outside:None)) net in
+  let speaker = speaker_open caps in
+  let hear samples = Option.iter (fun sp -> speaker_write sp samples) speaker in
   let mc : TinyMachineDevices.machine =
     TinyMachineDevices.create ~put ~on_open:(console_open caps keys window)
-      ~send:None ~hear:(fun _ -> ()) ~disks ~events:None image in
+      ~send ~hear ~disks ~events:None image in
+  machine := Some mc;
   List.iteri (fun n (fd, disk) -> mc.disks.(n).wrote <- disk_out fd disk)
     (List.combine disk_fds disks);
   let env = TinyMachineDevices.env mc in
@@ -169,9 +224,13 @@ let run (caps : < Cap.stdin; Cap.stdout; Cap.stderr; Cap.open_in;
     Option.iter (fun (_, pid) -> CapUnix.kill caps pid Sys.sigkill)
       keys.reader;
     n in
-  (* each core to the next 1,024th instruction of core 0's *)
+  (* each core to the next 1,024th instruction of core 0's; the
+   * speaker's samples due every [polled] instructions (2 ms of the
+   * machine's), well within its ring's second *)
   let step () =
     let t = mc.now + 1 in
+    if speaker <> None && t land (polled - 1) = 0 then
+      TinyMachineDevices.speaker_hear mc;
     TinyMachineDevices.ticks mc env (1024 - (t land 1023));
     List.iter (fun (h, env) ->
       TinyMachineDevices.ticks h env (1024 - (t land 1023))) others in
@@ -228,6 +287,7 @@ let main (caps : < Cap.stdin; Cap.stdout; Cap.stderr; Cap.open_in;
   let positive n =
     match int_of_string_opt n with Some n -> n >= 1 | None -> false in
   let keys_file = ref None in
+  let net = ref None in
   let rec options disks cores window = function
     | ("-h" | "--help") :: _ -> TinyLibSystem.print caps usage; Exit.OK
     | "-d" :: f :: rest -> options (disks @ [ Fpath.v f ]) cores window rest
@@ -236,6 +296,9 @@ let main (caps : < Cap.stdin; Cap.stdout; Cap.stderr; Cap.open_in;
     | "-window" :: rest -> options disks cores true rest
     | "-keys" :: f :: rest ->
         keys_file := Some f;
+        options disks cores window rest
+    | "-net" :: dir :: rest ->
+        net := Some (Fpath.v dir);
         options disks cores window rest
     (* (in millions of instructions a second, as the host's -rate) *)
     | "-rate" :: n :: rest when positive n ->
@@ -252,7 +315,7 @@ let main (caps : < Cap.stdin; Cap.stdout; Cap.stderr; Cap.open_in;
         let image =
           TinyMachineCPU.image f (TinyLibSystem.read_file caps (Fpath.v f)) in
         (* the kernel's halt code *)
-        (match run caps disks cores window !keys_file image with
+        (match run caps disks cores window !keys_file !net image with
          | 0 -> Exit.OK
          | n -> Exit.Code n)
     | _ -> TinyLibSystem.eprint caps usage; Exit.Code 2 in

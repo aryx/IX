@@ -68,8 +68,8 @@ $D/cc/Opti.$O: $D/cc/Parser.$O $D/TinyLibMachine.$O
 $D/cc/Machine.$O: $D/cc/Opti.$O
 $D/TinyAssembler.$O: $D/TinyLibMachine.$O
 $D/cc/TinyC.$O: $D/cc/Machine.$O
-$D/TinyMachineMain.$O: TinyMachine/TinyMachineDevices.ml TinyKernel/KNetwork.ml TinyMachine/host/TinyMachinePeer.ml $D/Parallel.$O $D/TinyMachineUnix.$O
-$D/TinyMachineMix.$O: TinyMachine/TinyMachineDevices.ml $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/TinyMachineUnix.$O $D/TinyMachineMixWindow.$O
+$D/TinyMachineMain.$O: TinyMachine/TinyMachineDevices.ml TinyKernel/KNetwork.ml TinyMachine/host/TinyMachinePeer.ml TinyMachine/host/TinyMachineFiles.ml $D/Parallel.$O $D/TinyMachineUnix.$O
+$D/TinyMachineMix.$O: TinyMachine/TinyMachineDevices.ml TinyKernel/KNetwork.ml TinyMachine/host/TinyMachinePeer.ml TinyMachine/host/TinyMachineFiles.ml $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/TinyMachineUnix.$O $D/TinyMachineMixWindow.$O
 $D/TinyMachineMixWindow.$O: TinyMachine/TinyMachineDevices.ml $D/TinyMachineCPU.$O ${GRAPHICS:%=$D/graphics/%.$O}
 
 # (The blank line above is needed: a # line right under a rule's head
@@ -89,6 +89,8 @@ $D/TinyCPU.$O: TinyCPU.ml
 	$ML $INCLUDES $MACHINE_INCLUDES -o $target TinyCPU.ml
 $D/TinyMachinePeer.$O: TinyMachine/host/TinyMachinePeer.ml
 	$ML $INCLUDES $MACHINE_INCLUDES -o $target TinyMachine/host/TinyMachinePeer.ml
+$D/TinyMachineFiles.$O: TinyMachine/host/TinyMachineFiles.ml
+	$ML $INCLUDES $MACHINE_INCLUDES -o $target TinyMachine/host/TinyMachineFiles.ml
 $D/TinyMachineUnix.$O: TinyMachine/host/TinyMachineUnix.ml
 	$ML $INCLUDES $MACHINE_INCLUDES -o $target TinyMachine/host/TinyMachineUnix.ml
 $D/TinyMachineMain.$O: TinyMachine/unix/TinyMachineMain.ml
@@ -172,9 +174,9 @@ $D/tiny-vcs: $LIBA $D/TinyLibSystem.$O $D/TinyVCS.$O $LIBS
 $D/tiny-cpu: $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/TinyCPU.$O $LIBS
 	$ML -ld $LINK -- -o $target $STDOBJS $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/TinyCPU.$O $STDEND
 # (on Plan 9, mini-mk O=5 OS=plan9, tiny-machine is TinyMachineMix:
-# its console without select, its window by lib_graphics, and no network
-# yet)
-FRONT=`{if(~ $OS plan9) echo TinyMachineUnix graphics/^($GRAPHICS) TinyMachineMixWindow TinyMachineMix; if not echo KNetwork Strings Url Http TinyMachinePeer Parallel TinyMachineUnix TinyMachineMain}
+# its console without select, its window by lib_graphics, and the
+# network's peer with -net dir)
+FRONT=`{if(~ $OS plan9) echo KNetwork Strings Url Http TinyMachinePeer TinyMachineFiles TinyMachineUnix graphics/^($GRAPHICS) TinyMachineMixWindow TinyMachineMix; if not echo KNetwork Strings Url Http TinyMachinePeer TinyMachineFiles Parallel TinyMachineUnix TinyMachineMain}
 FRONTO=${FRONT:%=$D/%.$O}
 $D/tiny-machine: $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/TinyMachineDevices.$O $FRONTO $LIBS
 	$ML -ld $LINK -- -o $target $STDOBJS $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/TinyMachineDevices.$O $FRONTO $STDEND

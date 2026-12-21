@@ -1,0 +1,13 @@
+[('move', 20, 20),
+ ('type', 'rio'),
+ ('buttons', [('down', 'right')]),
+ ('buttons', [('up', 'right')]),
+ ('buttons', [('down', 'right'), ('move', 990, 740), ('up', 'right')]),
+ ('type', "cd /usr/pad/tiny; tiny-machine -window -keys '#c/cons' -d disk.img -d src.img boot.img"),
+ ('buttons', [('move', 0, 0)], 200),
+ ('type', 'square'),
+ ('buttons', [('move', 0, 0)], 720),
+ ('key', 'right'),
+ ('key', 'right'),
+ ('key', 'down'),
+ ('buttons', [('move', 0, 0)], 180)]

@@ -88639,3 +88639,35 @@ Claude started mini-qemu release-build sessions in a private directory to compar
 **Yoann:**
 
 > ideally I would like to run 'make run-window' from the toplevel, to run m-ix, and then from under m-ix I would like to run a command to run tiny-machine with the tiny kernel and tiny disk already prepared, and from t-ix, do the same for u-ix, and hopefully it's fast enough
+
+------------------------------------------------------------------------
+
+## 2026-12-21 15:09
+
+**Yoann:**
+
+> I'll be back in 1h; commit as you go
+
+**Claude (summary):**
+
+Claude built a 50 MB t-IX disk with u-IX ready on it, plus a `u-ix` script and a `t-ix` card command.
+Claude put `tiny-machine-jit` on the card and wired it into the Pi 1 and Pi 2 card builds through the kernels/9pi Makefile.
+Claude committed the three-level demo as cc5894b2, with the timings in notes_nested_emulators.md.
+Claude's answer kept the demo path tested: QEMU console, rio window under QEMU, and `make test` plus self-quick passing.
+Claude asked whether to drop the disk copy in `rc u-ix` to save time under mini-qemu.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 17:43
+
+**Yoann:**
+
+> excellent! It kinda works! impressive; It's slow but almost usable. Great work. But under t-ix I could not see any /dev/microcpu, is it normal?
+
+**Claude (summary):**
+
+Claude explained that t-IX's micro-cpu is a system call (number 30, `microcpu(regs, mem, n)`), not a `/dev` file, and that `/dev/microcpu` was a misleading name from the plan.
+Claude described the job handoff: tiny-kernel writes eight words at -112(r0), and tiny-machine's MicroCPU device in `tiny/TinyMachine/micro/` runs it natively.
+If the device is missing, the call returns -1 and micro-machine falls back to interpreting u-IX, with timings of 29 s versus 84 s for `1 + 2`.
+Claude fixed the stale `/dev/microcpu` wording in the notes and committed it as 78459c64, with `make test` passing.
+Claude offered to add a read-only `/dev/microcpu` file exposing native-run counters, leaving the system call unchanged.

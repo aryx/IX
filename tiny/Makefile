@@ -310,13 +310,17 @@ run run-window: stage0
 # minutes there, against about 30 natively on 4). make jit builds it
 # alone.
 JIT_DIR = $(abspath ../_mk/5/tiny)
+# The libraries it links, in their order: tiny/mkfile's (lib_core,
+# lib_crypto) and the JIT's (TinyMachine/jit/mkfile's LIBDIRS and what
+# they link), not all of m-IX's (old: mini-mk O=5 libs, about 40).
+JIT_LIBS = lib_core lib_crypto assembler lib_executable linker lib_code/jit
 RELEASE_DIR = $(abspath $(dir $(RELEASE_MACHINE))..)
 jit: RELEASE_PROGRAMS += \
   ./tiny/TinyMachine/unix/TinyMachineSocket.exe \
   ./tiny/TinyMachine/unix/TinyMachineFetch.exe \
   ./tiny/TinyMachine/sdl/TinyMachineWindow.exe
 jit: stage0 $(RELEASE_MACHINE)
-	cd .. && mini-mk MINI=mini- O=5 libs
+	cd .. && mini-mk MINI=mini- O=5 $(JIT_LIBS:%=%.dir)
 	mini-mk MINI=mini- O=5 ../_mk/5/tiny/tiny-machine
 	cd TinyMachine/jit && mini-mk MINI=mini- O=5
 	ln -sf $(RELEASE_DIR)/unix/TinyMachineSocket.exe $(JIT_DIR)/tiny-machine-socket

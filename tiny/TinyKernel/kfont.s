@@ -1,4 +1,4 @@
-; Claude Code, Copyright (C) 2026 Yoann Padioleau, LGPL (see TinyMachine.ml)
+; Claude Code, Copyright (C) 2026 Yoann Padioleau, LGPL (see TinyMachineMain.ml)
 ;
 ; The font's bytes, for KGraphics: k_font() says where they are, and
 ; k_font_size() how many there are (as ML integers, 2n+1). The bytes

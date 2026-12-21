@@ -30,14 +30,14 @@ PROGS=`{if(~ $OS plan9) echo tiny-machine; if not echo tiny-build tiny-shell tin
 all:V: ${PROGS:%=$D/%}
 
 # (each unit is compiled alone: none names another, except that TinyCPU
-# and TinyMachine name their libraries, and TinyMachine names KNetwork,
+# and TinyMachineMain name their libraries, and TinyMachineMain names KNetwork,
 # the other end of its wire)
 $D/%.$O: %.ml
 	$ML $INCLUDES -o $target $stem.ml
 
-$D/TinyMachineCPU.$O $D/TinyAssembler.$O $D/TinyLinker.$O $D/TinyArchiver.$O $D/TinyCPU.$O $D/TinyMachineDevices.$O $D/TinyMachine.$O: TinyLibMachine.ml
-$D/TinyCPU.$O $D/TinyMachineDevices.$O $D/TinyMachine.$O: TinyMachine/TinyMachineCPU.ml
-$D/TinyAssembler.$O $D/TinyLinker.$O $D/TinyArchiver.$O $D/cc/TinyC.$O $D/TinyML.$O $D/TinyCPU.$O $D/TinyMachine.$O $D/TinyMkfat.$O: $D/TinyLibSystem.$O
+$D/TinyMachineCPU.$O $D/TinyAssembler.$O $D/TinyLinker.$O $D/TinyArchiver.$O $D/TinyCPU.$O $D/TinyMachineDevices.$O $D/TinyMachineMain.$O: TinyLibMachine.ml
+$D/TinyCPU.$O $D/TinyMachineDevices.$O $D/TinyMachineMain.$O: TinyMachine/TinyMachineCPU.ml
+$D/TinyAssembler.$O $D/TinyLinker.$O $D/TinyArchiver.$O $D/cc/TinyC.$O $D/TinyML.$O $D/TinyCPU.$O $D/TinyMachineMain.$O $D/TinyMkfat.$O: $D/TinyLibSystem.$O
 
 # (tiny-ml's passes, in TinyML/: the lines below compile each one after
 # the ones before it, and after TinyLibMachine)
@@ -68,7 +68,7 @@ $D/cc/Opti.$O: $D/cc/Parser.$O $D/TinyLibMachine.$O
 $D/cc/Machine.$O: $D/cc/Opti.$O
 $D/TinyAssembler.$O: $D/TinyLibMachine.$O
 $D/cc/TinyC.$O: $D/cc/Machine.$O
-$D/TinyMachine.$O: TinyMachine/TinyMachineDevices.ml TinyKernel/KNetwork.ml TinyMachine/host/TinyMachinePeer.ml $D/Parallel.$O $D/TinyMachineUnix.$O
+$D/TinyMachineMain.$O: TinyMachine/TinyMachineDevices.ml TinyKernel/KNetwork.ml TinyMachine/host/TinyMachinePeer.ml $D/Parallel.$O $D/TinyMachineUnix.$O
 $D/TinyMachinePlan9.$O: TinyMachine/TinyMachineDevices.ml $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/TinyMachineUnix.$O $D/TinyMachinePlan9Window.$O
 $D/TinyMachinePlan9Window.$O: TinyMachine/TinyMachineDevices.ml $D/TinyMachineCPU.$O ${GRAPHICS:%=$D/graphics/%.$O}
 
@@ -91,8 +91,8 @@ $D/TinyMachinePeer.$O: TinyMachine/host/TinyMachinePeer.ml
 	$ML $INCLUDES $MACHINE_INCLUDES -o $target TinyMachine/host/TinyMachinePeer.ml
 $D/TinyMachineUnix.$O: TinyMachine/host/TinyMachineUnix.ml
 	$ML $INCLUDES $MACHINE_INCLUDES -o $target TinyMachine/host/TinyMachineUnix.ml
-$D/TinyMachine.$O: TinyMachine/unix/TinyMachine.ml
-	$ML $INCLUDES $MACHINE_INCLUDES -o $target TinyMachine/unix/TinyMachine.ml
+$D/TinyMachineMain.$O: TinyMachine/unix/TinyMachineMain.ml
+	$ML $INCLUDES $MACHINE_INCLUDES -o $target TinyMachine/unix/TinyMachineMain.ml
 $D/TinyMachinePlan9.$O: TinyMachine/plan9/TinyMachinePlan9.ml
 	$ML $INCLUDES $MACHINE_INCLUDES -o $target TinyMachine/plan9/TinyMachinePlan9.ml
 $D/TinyMachinePlan9Window.$O: TinyMachine/plan9/TinyMachinePlan9Window.ml
@@ -174,7 +174,7 @@ $D/tiny-cpu: $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/Ti
 # (on Plan 9, mini-mk O=5 OS=plan9, tiny-machine is TinyMachinePlan9:
 # its console without select, its window by lib_graphics, and no network
 # yet)
-FRONT=`{if(~ $OS plan9) echo TinyMachineUnix graphics/^($GRAPHICS) TinyMachinePlan9Window TinyMachinePlan9; if not echo KNetwork Strings Url Http TinyMachinePeer Parallel TinyMachineUnix TinyMachine}
+FRONT=`{if(~ $OS plan9) echo TinyMachineUnix graphics/^($GRAPHICS) TinyMachinePlan9Window TinyMachinePlan9; if not echo KNetwork Strings Url Http TinyMachinePeer Parallel TinyMachineUnix TinyMachineMain}
 FRONTO=${FRONT:%=$D/%.$O}
 $D/tiny-machine: $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/TinyMachineDevices.$O $FRONTO $LIBS
 	$ML -ld $LINK -- -o $target $STDOBJS $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/TinyMachineDevices.$O $FRONTO $STDEND

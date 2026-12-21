@@ -1,4 +1,4 @@
-; Claude Code, Copyright (C) 2026 Yoann Padioleau, LGPL (see TinyMachine.ml)
+; Claude Code, Copyright (C) 2026 Yoann Padioleau, LGPL (see TinyMachineMain.ml)
 ;
 ; TinyKernel.ml's assembly: what ML cannot say. Linked first (the
 ; machine starts at 0). The functions follow tiny-cc's convention

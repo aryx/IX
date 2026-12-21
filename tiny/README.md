@@ -69,7 +69,7 @@ there and its parts beside it, each part a unit with its own `.mli`:
   the devices, then a folder for each host's front end, as micro's
   machine has (`make loc` counts Unix's, `unix/` and `host/`, a
   tiny-machine that works, and not the other targets'): `unix/`,
-  tiny-machine itself (`TinyMachine.ml`) with its socket and fetch;
+  tiny-machine itself (`TinyMachineMain.ml`) with its socket and fetch;
   `sdl/`, its window; `web/`, its web page (`./tiny-machine -web dir
   tiny-kernel`); `plan9/`, tiny-machine on mini-9pi; and `host/`, the
   other end of the network wire, which `unix/` and `web/` share.
@@ -138,7 +138,7 @@ of those in the top README.md.
 | program | what it is | lines | mini twin | file |
 |---|---|---:|---|---|
 | **tiny-cpu** | a CPU of our own design, for teaching | 390 | mini-5i, Knuth's MIX | [`TinyCPU.ml`](TinyCPU.ml), [`TinyMachineCPU.ml`](TinyMachine/TinyMachineCPU.ml) ([map](https://aryx.github.io/IX/codemap.html?focus=tiny/TinyCPU.ml)) |
-| **tiny-machine** | tiny-cpu with what a kernel needs: two modes, traps, a timer, protection, a console, a disk, a screen and a mouse ([run it in your browser](https://aryx.github.io/IX/t-ix.html)) | 3,250 | mini-qemu | [`TinyMachine/`](TinyMachine/) ([map](https://aryx.github.io/IX/codemap.html?focus=tiny/TinyMachine/unix/TinyMachine.ml)) |
+| **tiny-machine** | tiny-cpu with what a kernel needs: two modes, traps, a timer, protection, a console, a disk, a screen and a mouse ([run it in your browser](https://aryx.github.io/IX/t-ix.html)) | 3,250 | mini-qemu | [`TinyMachine/`](TinyMachine/) ([map](https://aryx.github.io/IX/codemap.html?focus=tiny/TinyMachine/unix/TinyMachineMain.ml)) |
 
 **The kernel**, and what it is made of.
 
@@ -221,7 +221,7 @@ not have.
 | [tiny-as](TinyAssembler.ml) `as`, [tiny-lk](TinyLinker.ml) `lk`<br>mini-asm, mini-ld | sizes known before addresses, so the link never moves what it placed | ld's sweep leaves out what nothing reaches, so an archive is linked whole; `as -S`'s text reassembles to the same object, so the compilers write no text | `-data`, names private to a file, line tables, `-T` and `-E` |
 | [tiny-ar](TinyArchiver.ml) `ar`<br>mini-ar | objects in one library, in their order | — | all keys but `t`; the date, owner and mode, so a library made twice has the same bytes; the index |
 | [tiny-prof](TinyProfiler.ml) `prof`<br>mini-prof | each function's count, named by tiny-lk's maps; `-diff` | every instruction counted under a kernel, where mini-qemu samples; the kernel's counts and the program's apart | a function's instructions (mini-prof's `-a`), source files, the call graph |
-| [tiny-machine](TinyMachine/unix/TinyMachine.ml)<br>mini-qemu; Oberon, RISC-V | what a kernel needs: two modes, one trap and eret, a timer counting instructions, protection by base and bound | devices designed with the kernel, a few words each; a session replayed from `-events`, its screen a file | being a real board: other kernels (xv6, 9pi), real devices' protocols, a monitor |
+| [tiny-machine](TinyMachine/unix/TinyMachineMain.ml)<br>mini-qemu; Oberon, RISC-V | what a kernel needs: two modes, one trap and eret, a timer counting instructions, protection by base and bound | devices designed with the kernel, a few words each; a session replayed from `-events`, its screen a file | being a real board: other kernels (xv6, 9pi), real devices' protocols, a monitor |
 | [tiny-kernel](TinyKernel/TinyKernel.ml)<br>mini-9pi | modes, system calls, preemption, fork and exec, pipes, files | a waiting call a closure the scheduler retries: no kernel stack per process, no lost wakeup; the kernel on core 0 alone, the other cores running programs and posting their traps to it (master and slaves, as the first multiprocessor Unixes): no lock in the kernel | swapping, users and permissions, signals but kill |
 | [its files](TinyKernel/KFS.ml)<br>mini-9pi's Kfs; xv6's fs | xv6's inode, its direct then indirect blocks; a directory a file of (name, number) pairs | nothing written over: a commit is one block, free blocks found by a collector, snapshots in `/dump` | xv6's buffer cache and locks, `.` and `..` entries, device files |
 | [its graphics](TinyKernel/KGraphics.ml)<br>libdraw, libmemdraw | one operation, `draw dst r src mask p`; a colour an image of one pixel; a program sends messages | a text carries its characters and a style; the kernel makes bold, large and italic from one font | depths but a byte, alpha, arcs and thick lines, fonts but the machine's |

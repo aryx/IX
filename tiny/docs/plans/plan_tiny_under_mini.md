@@ -30,9 +30,9 @@ emulator under another before this one.
   mini-9pi's programs (`mkfiles/mkconfig:45`).
 - **Its parts**: `tiny/TinyMachine/`, 4,928 lines with the `.mli`
   files. `TinyMachineCPU.ml` (229) and `TinyMachineDevices.ml` (850)
-  hold no host code; `TinyMachine.ml` (845) is the console program,
+  hold no host code; `TinyMachineMain.ml` (845) is the console program,
   with the host's I/O and the options; the window is a second process,
-  `tiny-machine-window`, over two pipes (`TinyMachine.ml:186-197`),
+  `tiny-machine-window`, over two pipes (`TinyMachineMain.ml:186-197`),
   and the browser has its own front end, `TinyMachineWeb.ml` (694).
 - **mini-9pi has what a window needs**: `/dev/draw`, the mouse and
   keyboard devices and rio, and an OCaml client library, `lib_graphics/`.
@@ -58,7 +58,7 @@ emulator under another before this one.
 2. **Plan 9's `Unix` of mini-ml has no `select` and no
    `set_nonblock`** (`lib_core/system/plan9/Unix.ml`, 532 lines;
    sockets raise ENOSYS). tiny-machine waits on its console, its window
-   and its network peers with `Unix.select` (`TinyMachine.ml:116, 237,
+   and its network peers with `Unix.select` (`TinyMachineMain.ml:116, 237,
    300, 669`).
 3. **The speed.** mini-qemu runs about 20 million ARM instructions a
    second (`docs/plans/plan_mini_qemu_speed.md:48-57`), about twenty
@@ -127,7 +127,7 @@ demonstration and the tests use.
    and written back by blocks; the screen as a draw image in a rio
    window, its rows loaded as Window.ml does for Smalltalk; the mouse
    and the keys through `Event`; the ticks from a timer thread. About
-   300 lines, between `TinyMachine.ml`'s console part and
+   300 lines, between `TinyMachineMain.ml`'s console part and
    `TinyMachineWeb.ml`.
    Begun (2026-12-20): the console and the disks, see "Step 2: the
    console's front end" below; the window and the ticks' timer are
@@ -436,7 +436,7 @@ On the way:
 Checked: the Plan 9 tiny-machine under mini-5i runs
 `TinyMachine_tests/echo.s` with its input (the console read whole, the
 halt); the front end built by OCaml (dune's TinyMachinePlan9.exe) runs
-a tiny-kernel session with two disks as TinyMachine.exe does; the
+a tiny-kernel session with two disks as TinyMachineMain.exe does; the
 mini-ml arm64 tiny-machine, now without the fill, gives the same
 session and the same disks, byte for byte, as OCaml's. And the Plan 9
 tiny-machine under mini-5i boots tiny-kernel with its two disks

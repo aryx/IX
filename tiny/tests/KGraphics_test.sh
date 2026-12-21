@@ -24,7 +24,7 @@ B=$ROOT/_build/default/tiny
 # (-O3: optimized, as tiny/'s Buildfiles build the programs)
 TML="${TML:-$B/TinyML/TinyML.exe} -O3"
 TC="${TC:-$B/TinyC/TinyC.exe} -O3"
-MACHINE=${MACHINE:-$B/TinyMachine/unix/TinyMachine.exe}
+MACHINE=${MACHINE:-$B/TinyMachine/unix/TinyMachineMain.exe}
 . $ROOT/tiny/tests/link.sh
 HOST=${HOST:-$B/tests/KGraphics_tests/Host.exe}
 UTILS=${UTILS:-$B/TinyUtilities.exe}

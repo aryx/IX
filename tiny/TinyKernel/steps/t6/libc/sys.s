@@ -1,4 +1,4 @@
-; Claude Code, Copyright (C) 2026 Yoann Padioleau, LGPL (see TinyMachine.ml)
+; Claude Code, Copyright (C) 2026 Yoann Padioleau, LGPL (see TinyMachineMain.ml)
 ;
 ; t6's system calls for C: the arguments from tiny-cc's places to r1-r3,
 ; sys n, the answer from r1 (write is start.s's, sys 1, tiny-cpu's

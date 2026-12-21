@@ -22,7 +22,7 @@
  * others:
  * The host's window is a process of its own, tiny-machine-window over
  * SDL, given a PPM of the whole screen at each change through a pipe
- * (TinyMachine.ml). The web page's draws the screen into a canvas's
+ * (TinyMachineMain.ml). The web page's draws the screen into a canvas's
  * pixels, all of them at each frame (TinyMachineWeb.ml). *)
 
 type caps = < Cap.draw; Cap.mouse; Cap.keyboard; Cap.fork; Cap.clock >

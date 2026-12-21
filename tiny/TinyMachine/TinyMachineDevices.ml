@@ -494,7 +494,7 @@ let translate mc m access va =
   else walk mc m access va
 
 (* what wakes core k when it is given the cores' interrupt: nothing in
- * turns; a core asleep on its own domain (TinyMachine.ml's
+ * turns; a core asleep on its own domain (TinyMachineMain.ml's
  * -cores-parallel) waits for it *)
 let ipi_wake : (int -> unit) ref = ref (fun _ -> ())
 

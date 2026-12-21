@@ -87998,3 +87998,79 @@ Claude's answer flagged the colour swap, which was red and blue reversed in the 
 The changed-rows drawing cut square's frames from 260–930 ms to 47–110 ms, with comparison about 32 ms.
 The arrows reach tiny-machine with the right bytes, but square has not yet been seen moving.
 Claude proposed one longer run, 12 minutes before the arrows, or QEMU's Pi 2, before settling the arrow question.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 07:35
+
+**Yoann:**
+
+> yes, let's commit. What's next?
+
+**Claude (summary):**
+
+Claude committed its two files as 73be9b58: the colour fix, the changed-rows drawing, and plan step 4 notes. Claude reported that make test had one failure in u-IX's `-bugs` rules, "unbound module Int32", which came from another session's uncommitted mini-ml and Bigarray work. Claude recommended settling the arrows first with one QEMU run that waits about 12 minutes, or a real Pi 2 test of a few minutes. It suggested that if square still doesn't move, the bug is in t-IX's handling of keys held over before a program starts. Claude also listed a recorded graphics.py check for the window, the full u-IX-on-t-IX stack, and renaming `TinyMachine.ml` to `TinyMachineMain.ml` later.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 07:30
+
+**Yoann:**
+
+> yes go ahead, add int32 bigarrays to mini-ml. Looks like an important feature worth adding no?
+
+**Claude (summary):**
+
+Claude recommended int32 Bigarrays for mini-ml, since they keep 32-bit words unboxed, and built them in two commits.
+Commit 1 added an int32 kind to lib_core's Bigarray, with typed word accesses and a runtime fallback that reads the stored kind.
+Commit 2 moved tiny-machine's registers into an int32 Bigarray, so the arm32 JIT runs 9.4% faster (14.09 s to 12.76 s).
+Checks: make test and make self-quick passed; the web page under node is 7% slower but now above its 20 MIPS target.
+Still open: a Makefile target to run tiny-machine-jit on this machine, plus the window speed ignoring the JIT.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 07:56
+
+**Yoann:**
+
+> let's adjust the Makefile to offer a way to run the tiny-machine-jit, so I can locally check the improvement in speed here; maybe a new target since it will not work on my mac and work only here on this machine
+
+**Claude (summary):**
+
+Claude added `run-window-jit` and `run-jit` targets to `tiny/Makefile`, and committed only its own hunks.
+Claude measured the JIT at 113 to 131 M instructions/s against 31 to 72 M for the native machine, and set `-rate 60`.
+Claude checked that `make run-jit` boots and `make run-window-jit` runs with the window open, and `make test` passes.
+The JIT's mkfile names `TinyMachine`, which another session is renaming to `TinyMachineMain` uncommitted, so the link would break.
+Claude messaged that session to include the mkfile line in its rename commit, and that session has now finished its rename.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 07:54
+
+**Yoann:**
+
+> let's do 1 and 4
+
+**Claude (summary):**
+
+Claude recommended a rename of `TinyMachine.ml` to `TinyMachineMain.ml`, with about 60 references updated across the repo.
+Claude checked it with mini-mk builds for Linux arm64 and Plan 9, dune, make test (226 jobs, 0 failures), and make self-quick.
+Claude kept `jit/mkfile` in the rename's commit, since the JIT session needs the new name to link its build.
+Claude left the commit uncommitted because the auto-mode check blocked it, so it awaits Yoann's go-ahead.
+The arrow-key question stays open: the screenshots were identical, and QEMU's Pi 1 is too slow to tell lost from delayed.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 08:22
+
+**Yoann:**
+
+> what's next?
+
+**Claude (summary):**
+
+Claude recommended committing the `TinyMachine.ml` to `TinyMachineMain.ml` rename, which was verified on mini-mk, dune, and self-quick.
+Claude said the auto-mode check blocked the commit, since it includes the JIT session's `jit/mkfile` and the shared checkout.
+Claude proposed counting key bytes passed to the console and bytes t-IX read, on Plan 9 tiny-machine under QEMU.
+Claude said the count would separate lost input from slowness in one run, without screenshots, and doubles as a check.
+Claude also listed a recorded graphics.py check, and the step-5 u-IX stack that may await the JIT speedup.

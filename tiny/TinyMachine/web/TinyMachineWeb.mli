@@ -1,7 +1,7 @@
 (* tiny-machine in a web page (plan_web.md, stage 0). It is
  * TinyMachineDevices's machine compiled by js_of_ocaml: its screen is a
  * canvas, its console is the page's text, and its keys and its mouse
- * are the page's. TinyMachine.ml is the same machine in a terminal. It
+ * are the page's. TinyMachineMain.ml is the same machine in a terminal. It
  * is not built by t-ix's own tools, but by OCaml and js_of_ocaml
  * (./tiny-machine -web dir tiny-kernel builds the page's directory, and
  * TinyMachineWeb.html is the page).

@@ -1,4 +1,4 @@
-; Claude Code, Copyright (C) 2026 Yoann Padioleau, LGPL (see TinyMachine.ml)
+; Claude Code, Copyright (C) 2026 Yoann Padioleau, LGPL (see TinyMachineMain.ml)
 ;
 ; A program whose profile is known (spin.prof, prof's example; also
 ; TinyProfiler_test.sh's): main calls spin 100 times; spin loops 10

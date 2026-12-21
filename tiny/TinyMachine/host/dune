@@ -1,5 +1,5 @@
 ; the other end of tiny-machine's wire, KNetwork with a few lines on
-; top: unix/'s TinyMachine and web/'s TinyMachineWeb
+; top: unix/'s TinyMachineMain and web/'s TinyMachineWeb
 (library
  (name tiny_machine_peer)
  (wrapped false)

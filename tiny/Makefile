@@ -254,12 +254,12 @@ ifneq ($(filter run run-window self,$(MAKECMDGOALS)),)
 DOMAINS := $(shell command -v opam > /dev/null && opam switch list -s 2> /dev/null | grep -qx $(OCAML5) && echo yes)
 endif
 ifeq ($(DOMAINS),yes)
-RELEASE_MACHINE = $(abspath ../_build5/default/tiny/TinyMachine/unix/TinyMachine.exe)
+RELEASE_MACHINE = $(abspath ../_build5/default/tiny/TinyMachine/unix/TinyMachineMain.exe)
 RELEASE_DUNE = opam exec --switch=$(OCAML5) -- dune build --build-dir _build5
 SELF_CORES = -cores 4 -cores-parallel
 SELF_J = 4
 else
-RELEASE_MACHINE = $(abspath ../_build_release/default/tiny/TinyMachine/unix/TinyMachine.exe)
+RELEASE_MACHINE = $(abspath ../_build_release/default/tiny/TinyMachine/unix/TinyMachineMain.exe)
 RELEASE_DUNE = dune build --build-dir _build_release
 SELF_CORES =
 SELF_J = 1
@@ -269,10 +269,10 @@ run run-window self self-quick: MACHINE = $(RELEASE_MACHINE)
 run run-window self self-quick: | $(RELEASE_MACHINE)
 endif
 # -window runs another program, which tiny-machine looks for beside
-# itself (TinyMachine.ml's window_open), so in the same build directory;
+# itself (TinyMachineMain.ml's window_open), so in the same build directory;
 # run-window's variable is also its prerequisites'. So do -net-out's
 # helpers, which make run and make run-window use, like ../tiny-machine.
-RELEASE_PROGRAMS = ./tiny/TinyMachine/unix/TinyMachine.exe
+RELEASE_PROGRAMS = ./tiny/TinyMachine/unix/TinyMachineMain.exe
 run run-window: RELEASE_PROGRAMS += ./tiny/TinyMachine/unix/TinyMachineSocket.exe \
   ./tiny/TinyMachine/unix/TinyMachineFetch.exe
 run-window: RELEASE_PROGRAMS += ./tiny/TinyMachine/sdl/TinyMachineWindow.exe

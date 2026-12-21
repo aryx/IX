@@ -1,6 +1,6 @@
 (* tiny-machine on Plan 9: mini-9pi's, built by mini-mk O=5 OS=plan9,
  * where it is tiny-machine (plan_tiny_under_mini.md, step 2). It runs
- * the same machine as TinyMachine.ml, TinyMachineCPU and
+ * the same machine as TinyMachineMain.ml, TinyMachineCPU and
  * TinyMachineDevices, with a console and disks, and with -window its
  * screen in a window of mini-rio's (TinyMachinePlan9Window, step 4):
  * no speaker and no network yet.
@@ -18,7 +18,7 @@
  *                 machine: fstat, then read <-------+
  *
  * Input that is not a console (a file, a here document) is read whole
- * before the machine starts, as TinyMachine.ml does. With -window there
+ * before the machine starts, as TinyMachineMain.ml does. With -window there
  * is no reader: the window's keys are the console's.
  *
  * Only mini-mk builds it, not dune: its window is over lib_graphics,

@@ -3,7 +3,7 @@
  * programs use this library:
  * - TinyCPU.ml runs the CPU alone, and the host answers its system
  *   calls;
- * - TinyMachine.ml adds around the CPU what a kernel needs, and there a
+ * - TinyMachineMain.ml adds around the CPU what a kernel needs, and there a
  *   system call is a trap.
  * This follows Knuth's road with MIX and MMIX: when a machine is meant
  * for teaching, design it. mini-5i (machine/) emulates the machine that

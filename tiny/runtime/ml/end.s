@@ -1,4 +1,4 @@
-; Claude Code, Copyright (C) 2026 Yoann Padioleau, LGPL (see TinyMachine.ml)
+; Claude Code, Copyright (C) 2026 Yoann Padioleau, LGPL (see TinyMachineMain.ml)
 ;
 ; Linked last by an ML program: its end, where mlsys.c's stack of values
 ; starts when the program is past 384 KB (tiny-ml, 541 KB). In the

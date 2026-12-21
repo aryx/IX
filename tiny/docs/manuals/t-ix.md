@@ -5,7 +5,7 @@ its assembler, a C and an ML compiler for it, and kernels that run on
 it. This manual is the reference for someone writing a program or a
 kernel for that machine: its registers, its devices and their
 addresses, how a program is built and where it is loaded. It gathers what the
-programs' headers say (`TinyMachineCPU.ml`'s, `TinyMachine.ml`'s,
+programs' headers say (`TinyMachineCPU.ml`'s, `TinyMachineMain.ml`'s,
 `TinyKernel.ml`'s): they are the first source, and where this manual
 and a header differ, the header is right. Each
 program's header says how it works and why
@@ -119,7 +119,7 @@ tiny-mkfat):
 Inside `tiny/`, two libraries are shared. tiny-cpu and tiny-machine
 share `TinyMachineCPU.ml`. `TinyMachineDevices.ml` is tiny-machine's
 machine without a host, and two programs share it: the terminal's,
-`TinyMachine.ml`, and a web page's, `TinyMachineWeb.ml`. The web
+`TinyMachineMain.ml`, and a web page's, `TinyMachineWeb.ml`. The web
 page's is built only by OCaml and js_of_ocaml;
 `./tiny-machine -web dir tiny-kernel` makes the page's directory.
 
@@ -229,7 +229,7 @@ negative offset from `r0` is an address counted down from the top of
 memory. The devices are there (section 5), so any instruction reaches
 one without setting up a register: `stb r3, -16(r0)` prints a byte.
 
-## 4. The machine (`TinyMachine.ml`)
+## 4. The machine (`TinyMachineMain.ml`)
 
 The machine is the CPU plus what a kernel needs. It has 256 MB of
 memory (16 MB until 2026-10-15, 128 MB until 2026-10-23). It starts

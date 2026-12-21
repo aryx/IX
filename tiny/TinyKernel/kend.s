@@ -1,4 +1,4 @@
-; Claude Code, Copyright (C) 2026 Yoann Padioleau, LGPL (see TinyMachine.ml)
+; Claude Code, Copyright (C) 2026 Yoann Padioleau, LGPL (see TinyMachineMain.ml)
 ;
 ; Linked last: the kernel's end, where the files it carries start (the
 ; Buildfile's boot.img appends them; TinyKernel.ml's load reads them

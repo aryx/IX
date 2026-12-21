@@ -417,7 +417,7 @@ let main (caps : < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stdout;
       if String.length s > 2 && String.sub s 0 2 = "./"
       then String.sub s 2 (String.length s - 2) else s in
     (* a file tiny-ml cannot read (a host's program among the units,
-     * TinyMachine.ml and its floats: a Buildfile's *.ml takes it too)
+     * TinyMachineMain.ml and its floats: a Buildfile's *.ml takes it too)
      * said and left out *)
     let unread f m =
       TinyLibSystem.eprint caps

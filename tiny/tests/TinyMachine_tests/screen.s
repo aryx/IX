@@ -1,4 +1,4 @@
-; Claude Code, Copyright (C) 2026 Yoann Padioleau, LGPL (see TinyMachine.ml)
+; Claude Code, Copyright (C) 2026 Yoann Padioleau, LGPL (see TinyMachineMain.ml)
 ;
 ; The screen and the mouse: the screen made grey, a blue rectangle on
 ; it; then, by their interrupts, a square of 16 pixels where the mouse

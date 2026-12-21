@@ -1,11 +1,11 @@
 (* This is tiny-machine's machine, without a host. It is TinyMachineCPU's CPU
  * plus the control registers, the traps, the pages, the state of the
  * devices, and the passing of time, one instruction at a time
- * ([tick]). TinyMachine.mli's header describes the machine itself.
+ * ([tick]). TinyMachineMain.mli's header describes the machine itself.
  *
  * Two programs are built around this module, each with its own loop,
  * console and window:
- * - TinyMachine.ml runs in a terminal (and shows the window through a
+ * - TinyMachineMain.ml runs in a terminal (and shows the window through a
  *   separate program of the host);
  * - TinyMachineWeb.ml runs in a web page, drawing on a canvas, compiled
  *   by js_of_ocaml.
@@ -38,7 +38,7 @@
  * and the SDL or web display).
  *
  * The instructions that [extra] adds have abbreviated names, as the
- * CPU's do (TinyMachineCPU.mli says how those read). TinyMachine.mli
+ * CPU's do (TinyMachineCPU.mli says how those read). TinyMachineMain.mli
  * says what each one does to the machine; here is what the names stand
  * for:
  * - csrr and csrw are control and status register read and write: csrr

@@ -1,4 +1,4 @@
-; Claude Code, Copyright (C) 2026 Yoann Padioleau, LGPL (see TinyMachine.ml)
+; Claude Code, Copyright (C) 2026 Yoann Padioleau, LGPL (see TinyMachineMain.ml)
 ;
 ; amoswap, core and ip, one line each (TinyMachine_test.sh compares
 ; with amo.expected): the swap's old value and the word after it; the

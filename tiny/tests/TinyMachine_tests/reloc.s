@@ -1,4 +1,4 @@
-; Claude Code, Copyright (C) 2026 Yoann Padioleau, LGPL (see TinyMachine.ml)
+; Claude Code, Copyright (C) 2026 Yoann Padioleau, LGPL (see TinyMachineMain.ml)
 ;
 ; The relocating window (status's bit 16, t6's): the user's code copied
 ; to physical 0x100000 and run at 0, its window 4 KB. The user stores

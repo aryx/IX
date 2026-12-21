@@ -62,17 +62,17 @@ tiny/TinyML/TinyML.ml:401: evalorder: operands at 401:20 and 401:33, both with a
 tiny/TinyML/TinyML.ml:403: evalorder: operands at 403:13 and 404:15, both with an effect: their order the compiler's
 tiny/TinyML/Types.ml:53: evalorder: operands at 53:12 and 53:21, both with an effect: their order the compiler's
 tiny/TinyMachine/TinyMachineCPU.ml:13: int31: in TinyMachineCPU.m32, 0xffffffff: not on the Pi 1's 31 bits
-tiny/TinyMachine/TinyMachineCPU.ml:245: int31: in TinyMachineCPU:fun at line 244, 0xffffffff: not on the Pi 1's 31 bits
 tiny/TinyMachine/TinyMachineCPU.ml:26: int31: in TinyMachineCPU.u, 0xffffffff: not on the Pi 1's 31 bits
-tiny/TinyMachine/TinyMachineCPU.ml:271: int31: in TinyMachineCPU:fun at line 269, 0xffffffff; x lsl 32: not on the Pi 1's 31 bits
-tiny/TinyMachine/TinyMachineCPU.ml:281: int31: in TinyMachineCPU:fun at line 280, x lsr 32; 0xffffffff; x lsr 33: not on the Pi 1's 31 bits
-tiny/TinyMachine/TinyMachineDevices.ml:433: int31: in TinyMachineDevices's toplevel, 0x40000000: not on the Pi 1's 31 bits
-tiny/TinyMachine/TinyMachineDevices.ml:454: int31: in TinyMachineDevices.tables, x lsl 12, 34 bits: not on the Pi 1's 31 bits
-tiny/TinyMachine/TinyMachineDevices.ml:721: stack: place calls itself, not a tail call, over a list
+tiny/TinyMachine/TinyMachineCPU.ml:274: int31: in TinyMachineCPU:fun at line 273, 0xffffffff: not on the Pi 1's 31 bits
+tiny/TinyMachine/TinyMachineCPU.ml:300: int31: in TinyMachineCPU:fun at line 298, 0xffffffff; x lsl 32: not on the Pi 1's 31 bits
+tiny/TinyMachine/TinyMachineCPU.ml:310: int31: in TinyMachineCPU:fun at line 309, x lsr 32; 0xffffffff; x lsr 33: not on the Pi 1's 31 bits
+tiny/TinyMachine/TinyMachineDevices.ml:440: int31: in TinyMachineDevices's toplevel, 0x40000000: not on the Pi 1's 31 bits
+tiny/TinyMachine/TinyMachineDevices.ml:461: int31: in TinyMachineDevices.tables, x lsl 12, 34 bits: not on the Pi 1's 31 bits
+tiny/TinyMachine/TinyMachineDevices.ml:729: stack: place calls itself, not a tail call, over a list
 tiny/TinyMachine/compat/TinyMachineArm64.ml:377: int31: in word, 0xffffffff: not on the Pi 1's 31 bits
 tiny/TinyMachine/compat/TinyMachineArm64.ml:47: int31: in TinyMachineArm64.const, 0x80000000: not on the Pi 1's 31 bits
 tiny/TinyMachine/compat/TinyMachineArm64.ml:59: int31: in TinyMachineArm64.bitmask, 0xffffffff: not on the Pi 1's 31 bits
-tiny/TinyMachine/unix/TinyMachine.ml:393: int31: in TinyMachine's toplevel, 0xa1b2c3d4: not on the Pi 1's 31 bits
+tiny/TinyMachine/unix/TinyMachineMain.ml:399: int31: in TinyMachineMain's toplevel, 0xa1b2c3d4: not on the Pi 1's 31 bits
 tiny/TinyMachine/unix/TinyMachineSocket.ml:59: swallowed: in TinyMachineSocket.relay, Unix.Unix_error silenced, a constant answered
 tiny/TinyOffice/Drawing.ml:49: stack: take calls itself, not a tail call, over a list
 tiny/TinyOffice/File.ml:82: stack: any calls itself, not a tail call, over a list

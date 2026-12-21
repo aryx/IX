@@ -19,7 +19,7 @@ typedef unsigned int uint;
 #define DISK_CMD 0xffffffe8
 #define DISK_STATUS 0xffffffec
 
-// the registers of control's values (TinyMachine.ml)
+// the registers of control's values (TinyMachineMain.ml)
 #define C_SYS 1
 #define C_INTR 4
 #define I_TIMER 1

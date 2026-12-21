@@ -1,4 +1,4 @@
-; Claude Code, Copyright (C) 2026 Yoann Padioleau, LGPL (see TinyMachine.ml)
+; Claude Code, Copyright (C) 2026 Yoann Padioleau, LGPL (see TinyMachineMain.ml)
 ;
 ; TinyKernel.ml's loops over memory, in assembly, with kentry.s's
 ; convention (the arguments at 0(sp), 4(sp)..., ML's integers: n is

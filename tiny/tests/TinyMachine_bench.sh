@@ -33,13 +33,13 @@ W=$(mktemp -d); trap 'rm -rf $W' EXIT
 
 cd $ROOT
 # tiny-machine's libraries in the order of its native link (dune rules
-# ./tiny/TinyMachine/unix/TinyMachine.exe), as bytecode
+# ./tiny/TinyMachine/unix/TinyMachineMain.exe), as bytecode
 LIBS="tiny/TinyLibCore/host/tiny_lib_core tiny/tiny_lib_machine tiny/TinyMachine/tiny_machine_cpu
   tiny/TinyMachine/tiny_machine_devices tiny/TinyKernel/tiny_kernel_network
   tiny/TinyBrowser/tiny_browser_parts tiny/TinyMachine/host/tiny_machine_peer
   lib_core/parallel/ix_parallel tiny/TinyLibSystem/unix/tiny_lib_system_unix
   tiny/TinyMachine/host/tiny_machine_unix"
-dune build ./tiny/TinyMachine/unix/TinyMachine.exe $(for l in $LIBS; do echo ./$l.cma; done) \
+dune build ./tiny/TinyMachine/unix/TinyMachineMain.exe $(for l in $LIBS; do echo ./$l.cma; done) \
   ./tiny/TinyMachine/unix/.TinyMachine.eobjs/byte/dune__exe__TinyMachine.cmo
 ocamlfind ocamlc -g -package caps,fpath,unix,logs,logs.fmt,fmt,astring,ppx_deriving.runtime -linkpkg \
   $(for l in $LIBS; do echo $B/$l.cma; done) $B/tiny/TinyMachine/unix/.TinyMachine.eobjs/byte/dune__exe__TinyMachine.cmo -o $W/tm.bc
@@ -58,7 +58,7 @@ run() { # name command...
   local same=another; [ "$(cksum < $W/s.ppm)" = "$(cat $S/$s.cksum)" ] && same=recorded
   echo "$name $s.events: $(echo "$t1 $t0 $n" | awk '{ printf "%.1f s, %.1f million instructions a second", $1 - $2, $3 / ($1 - $2) / 1e6 }'), the screen the $same one"
 }
-run "native" $B/tiny/TinyMachine/unix/TinyMachine.exe
+run "native" $B/tiny/TinyMachine/unix/TinyMachineMain.exe
 run "node  " node $([ $prof = 1 ] && echo --cpu-prof --cpu-prof-dir=$W/prof) $W/tm.js
 if [ $prof = 1 ]; then
   python3 - $W/prof/*.cpuprofile <<'PY'

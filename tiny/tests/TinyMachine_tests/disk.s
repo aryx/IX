@@ -1,4 +1,4 @@
-; Claude Code, Copyright (C) 2026 Yoann Padioleau, LGPL (see TinyMachine.ml)
+; Claude Code, Copyright (C) 2026 Yoann Padioleau, LGPL (see TinyMachineMain.ml)
 ;
 ; The disk: block 1 read into memory and printed, then WRITTEN written
 ; to block 2; each transfer waited for by its interrupt, whose cause

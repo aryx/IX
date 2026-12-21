@@ -1,4 +1,4 @@
-; Claude Code, Copyright (C) 2026 Yoann Padioleau, LGPL (see TinyMachine.ml)
+; Claude Code, Copyright (C) 2026 Yoann Padioleau, LGPL (see TinyMachineMain.ml)
 ;
 ; square(n), hello.c's, by hand: tiny-cc passes the arguments on the
 ; stack, the first at 0(sp), and takes the answer from r13 (as

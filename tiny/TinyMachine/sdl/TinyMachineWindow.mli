@@ -1,5 +1,5 @@
 (* This is tiny-machine's window. tiny-machine -window runs it as a separate
- * program (TinyMachine.ml says why): this one links SDL, through
+ * program (TinyMachineMain.ml says why): this one links SDL, through
  * TinyMachineSDL, while tiny-machine links no C at all. The window
  * knows nothing of the machine. It shows the pictures it reads on its
  * standard input, each a PPM (P6: a header of three lines, then red,

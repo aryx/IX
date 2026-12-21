@@ -3,7 +3,7 @@
  * kernels/9pi/network/ip/, which is itself the twin of Plan 9's, and
  * lib_networking/ for the programs. This is not a program. It is the part of
  * the kernel that speaks to the network (plan_tiny_network.md), and
- * also the other end of the wire, in TinyMachine.ml:
+ * also the other end of the wire, in TinyMachineMain.ml:
  *
  *     ./tiny-machine -net tiny/tests/www -net-trace tiny-kernel
  *         then: ping, get il.txt
@@ -166,7 +166,7 @@
  * - the kernel's stack (the kernel takes the packets from the
  *   machine's device and gives them here);
  * - the host's test of it, with no machine;
- * - the wire's other end (TinyMachine.ml's -net): the host answers
+ * - the wire's other end (TinyMachineMain.ml's -net): the host answers
  *   with this very code, where mini-qemu needed a second stack
  *   (raspberry/Usernet).
  *

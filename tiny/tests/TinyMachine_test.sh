@@ -2,7 +2,7 @@
 # Claude Code
 # Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
 #
-# The tests of TinyMachine.ml, its laws, on TinyKernel/steps/v0/kernel.s linked
+# The tests of TinyMachineMain.ml, its laws, on TinyKernel/steps/v0/kernel.s linked
 # with its four user programs (v0/a.s to d.s: a and b print 20
 # letters each, c executes csrw, d stores into the kernel):
 #
@@ -32,7 +32,7 @@
 # Usage: TinyMachine_test.sh
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-T=${T:-$ROOT/_build/default/tiny/TinyMachine/unix/TinyMachine.exe}
+T=${T:-$ROOT/_build/default/tiny/TinyMachine/unix/TinyMachineMain.exe}
 . $ROOT/tiny/tests/link.sh
 K=$ROOT/tiny/TinyKernel/steps/v0/kernel.s
 P=$(ls $ROOT/tiny/TinyKernel/steps/v0/[abcd].s)

@@ -217,7 +217,7 @@ of our own, designed to teach, whose guest code ix writes itself:
 |                      | CPU, user mode                        | machine, with devices, for a kernel |
 |----------------------|---------------------------------------|-------------------------------------|
 | real ARM, faithful   | mini-5i (`machine/`: arm32, arm64)    | mini-qemu (`raspberry/`: the Pi1, the Pi2, the Pi4; `./mini-pi`) |
-| our own, free        | tiny-cpu (`TinyCPU.ml`, `TinyMachineCPU.ml`) | tiny-machine (`TinyMachine.ml`; `./tiny-machine tiny-kernel`, `t6`, `v0`) |
+| our own, free        | tiny-cpu (`TinyCPU.ml`, `TinyMachineCPU.ml`) | tiny-machine (`TinyMachineMain.ml`; `./tiny-machine tiny-kernel`, `t6`, `v0`) |
 
 Each machine, with what makes its guest code and what runs on it:
 

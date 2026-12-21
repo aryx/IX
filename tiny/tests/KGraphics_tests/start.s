@@ -1,4 +1,4 @@
-; Claude Code, Copyright (C) 2026 Yoann Padioleau, LGPL (see TinyMachine.ml)
+; Claude Code, Copyright (C) 2026 Yoann Padioleau, LGPL (see TinyMachineMain.ml)
 ;
 ; Picture.ml on tiny-machine, with no kernel: the machine starts here,
 ; and TinyKernel/kruntime.c's kmain gives the ML program its memory.

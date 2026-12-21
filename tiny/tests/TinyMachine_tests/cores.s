@@ -1,4 +1,4 @@
-; Claude Code, Copyright (C) 2026 Yoann Padioleau, LGPL (see TinyMachine.ml)
+; Claude Code, Copyright (C) 2026 Yoann Padioleau, LGPL (see TinyMachineMain.ml)
 ;
 ; Three cores (TinyMachine_test.sh runs it with -cores 3; cores.expected):
 ; each starts at 0 and goes by its core. Core 0 prints the cores

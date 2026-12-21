@@ -1,4 +1,4 @@
-; Claude Code, Copyright (C) 2026 Yoann Padioleau, LGPL (see TinyMachine.ml)
+; Claude Code, Copyright (C) 2026 Yoann Padioleau, LGPL (see TinyMachineMain.ml)
 ;
 ; KGraphics.ml's rows: the loops of bytes its draw is made of,
 ; in assembly (a screen is 307,200 of them), with kentry.s's convention

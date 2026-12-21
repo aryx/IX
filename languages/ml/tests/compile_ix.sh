@@ -128,7 +128,7 @@ for f in $(tests/ix_files.sh "$@" | grep -E '\.ml$' | grep -vE '/tests/|^lib_cor
   own=
   case $f in
   tiny/TinyTroff.ml|tiny/user/office.ml) own="-I tiny/TinyOffice";;
-  tiny/TinyMachine/unix/TinyMachine.ml|tiny/TinyMachine/host/TinyMachinePeer.ml|tiny/user/www.ml) own="-I tiny/TinyBrowser";;
+  tiny/TinyMachine/unix/TinyMachineMain.ml|tiny/TinyMachine/host/TinyMachinePeer.ml|tiny/user/www.ml) own="-I tiny/TinyBrowser";;
   # (tiny-machine's JIT: mini-asm's parser and mini-ld's encoder, for
   # -jit-check, and lib_code/jit's Code_memory)
   tiny/TinyMachine/jit/*) own="-I assembler -I linker -I lib_executable -I lib_code/jit";;

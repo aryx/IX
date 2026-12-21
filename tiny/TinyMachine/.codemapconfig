@@ -1,7 +1,7 @@
 // tiny/TinyMachine/: what the code map says of it (the code map:
 // tinybox codemap, ~/github/ocaml-elm-playground; its guidelines:
 // docs/claude_notes/codemapconfig_guidelines.md there). tiny-machine,
-// unix/TinyMachine.ml, and its parts (../TinyCPU.ml, in tiny/'s config,
+// unix/TinyMachineMain.ml, and its parts (../TinyCPU.ml, in tiny/'s config,
 // is the other program on them): the CPU and its words, the devices,
 // the wire's other end (host/), and four programs beside it, each apart
 // so that tiny-machine links no C and no network (the window by SDL in
@@ -11,9 +11,9 @@
 local skeletons = import '../../skeletons.libsonnet';
 {
   generated: { by: 'claude-opus-5-5', on: '2026-11-04' },
-  summary: "tiny-machine, TinyMachine.ml, and its parts: a CPU designed to teach, the devices a kernel needs, the wire's other end, its host programs.",
+  summary: "tiny-machine, TinyMachineMain.ml, and its parts: a CPU designed to teach, the devices a kernel needs, the wire's other end, its host programs.",
   files: {
-    'unix/TinyMachine.ml': { digest: '074f5aa7eaba',
+    'unix/TinyMachineMain.ml': { digest: '074f5aa7eaba',
       summary: "tiny-machine: the host around TinyMachineDevices' machine: console, window, disk file, net peer, cores.",
       capitals: [{ at: 'def:run', say: "the host's side: devices given, the machine ticked" }],
       important: [
@@ -27,7 +27,7 @@ local skeletons = import '../../skeletons.libsonnet';
       ],
       related: ['TinyMachineDevices.ml', '../TinyKernel/', '../TinyKernel/steps/', '../tests/TinyMachine_test.sh', '../../raspberry/'],
     },
-    'unix/TinyMachine.mli': { digest: '6b51c505baf2',
+    'unix/TinyMachineMain.mli': { digest: '6b51c505baf2',
       summary: 'What the machine adds to the CPU for a kernel: two modes, one trap, a timer, a window, pages, devices.',
       important: [{ at: 'comment:"One way in, one way out."', say: 'the trap: epc, cause, tval, tvec', weight: 3 }],
     },
@@ -45,7 +45,7 @@ local skeletons = import '../../skeletons.libsonnet';
         { at: 'type:env', weight: 2 },
         { at: 'def:step', weight: 3 },
       ],
-      related: ['../TinyCPU.ml', 'unix/TinyMachine.ml', '../../machine/'],
+      related: ['../TinyCPU.ml', 'unix/TinyMachineMain.ml', '../../machine/'],
     },
     'TinyMachineCPU.ml': { digest: '19f1b94e0d2f',
       summary: "The interpreter: a word fetched, decoded (a cache of decoded words), run; memory OCaml's bytes, every case defined.",
@@ -222,7 +222,7 @@ local skeletons = import '../../skeletons.libsonnet';
         { at: 'TinyMachineCPU.ml', role: 'the CPU: registers, memory, a step' },
         { at: 'TinyMachineDevices.ml', role: 'the machine: traps, window, pages, devices' },
         { at: 'host/TinyMachinePeer.ml', role: "the wire's other end" },
-        { at: 'unix/TinyMachine.ml', role: 'the host: a terminal' },
+        { at: 'unix/TinyMachineMain.ml', role: 'the host: a terminal' },
         { at: 'web/TinyMachineWeb.ml', role: 'the host: a page' },
         { at: 'sdl/TinyMachineWindow.ml', role: "the terminal host's window (SDL)" },
         { at: 'unix/TinyMachineSocket.ml', role: 'a connection to the world' },
@@ -231,13 +231,13 @@ local skeletons = import '../../skeletons.libsonnet';
       joints: [
         { from: 'TinyMachineCPU.ml', to: '../TinyLibMachine.ml', say: 'decodes' },
         { from: 'TinyMachineDevices.ml', to: 'TinyMachineCPU.ml', say: 'an env: the hooks' },
-        { from: 'unix/TinyMachine.ml', to: 'TinyMachineDevices.ml', say: 'put, on_open; ticks' },
+        { from: 'unix/TinyMachineMain.ml', to: 'TinyMachineDevices.ml', say: 'put, on_open; ticks' },
         { from: 'web/TinyMachineWeb.ml', to: 'TinyMachineDevices.ml', say: 'the same machine' },
-        { from: 'unix/TinyMachine.ml', to: 'host/TinyMachinePeer.ml', say: '-net' },
+        { from: 'unix/TinyMachineMain.ml', to: 'host/TinyMachinePeer.ml', say: '-net' },
         { from: 'web/TinyMachineWeb.ml', to: 'host/TinyMachinePeer.ml', say: 'the page is the peer' },
-        { from: 'unix/TinyMachine.ml', to: 'sdl/TinyMachineWindow.ml', say: 'PPM frames on a pipe' },
-        { from: 'unix/TinyMachine.ml', to: 'unix/TinyMachineSocket.ml', say: '-net-out: a connection' },
-        { from: 'unix/TinyMachine.ml', to: 'unix/TinyMachineFetch.ml', say: '-net-out: GET' },
+        { from: 'unix/TinyMachineMain.ml', to: 'sdl/TinyMachineWindow.ml', say: 'PPM frames on a pipe' },
+        { from: 'unix/TinyMachineMain.ml', to: 'unix/TinyMachineSocket.ml', say: '-net-out: a connection' },
+        { from: 'unix/TinyMachineMain.ml', to: 'unix/TinyMachineFetch.ml', say: '-net-out: GET' },
       ],
     },
     skeletons.module('TinyMachineCPU.ml', 'The CPU: a step, its hooks the machine', [
@@ -377,7 +377,7 @@ local skeletons = import '../../skeletons.libsonnet';
   ],
   views: [
     { name: 'The CPU: tiny-cpu, its words, its toolchain', files: ['TinyMachineCPU.ml', '../TinyLibMachine.ml', '../TinyCPU.ml', '../TinyAssembler.ml', '../TinyLinker.ml'] },
-    { name: 'The machine: tiny-machine and mini-qemu', files: ['TinyMachineDevices.ml', 'unix/TinyMachine.ml', '../../raspberry/'] },
+    { name: 'The machine: tiny-machine and mini-qemu', files: ['TinyMachineDevices.ml', 'unix/TinyMachineMain.ml', '../../raspberry/'] },
     { name: 'The wire: the peer and the kernel it mirrors', files: ['host/TinyMachinePeer.ml', '../TinyKernel/KNetwork.ml', 'unix/TinyMachineSocket.ml', 'unix/TinyMachineFetch.ml'] },
   ],
 }

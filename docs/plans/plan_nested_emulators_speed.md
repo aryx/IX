@@ -510,7 +510,7 @@ What is left for step 2:
 From the root, `B` a build directory outside the tree (mini-qemu and
 tiny-machine in dune's release profile):
 
-    dune build --profile release --build-dir $B ./raspberry/tests/Boot_bench.exe ./tiny/TinyMachine/unix/TinyMachine.exe
+    dune build --profile release --build-dir $B ./raspberry/tests/Boot_bench.exe ./tiny/TinyMachine/unix/TinyMachineMain.exe
 
 mini-qemu, from `kernels/9pi` (the speeds on the standard output):
 
@@ -523,7 +523,7 @@ QEMU, from `kernels/9pi` (`L` a file holding the line `ls /bin | wc`):
 tiny-kernel's boot natively, from `tiny/_make`, on copies of its disks
 (the instructions are the sum of the profile's last column):
 
-    printf 'echo hello from t-IX\n' | $B/default/tiny/TinyMachine/unix/TinyMachine.exe -prof prof.txt -d disk-copy.img -d src-copy.img boot.img
+    printf 'echo hello from t-IX\n' | $B/default/tiny/TinyMachine/unix/TinyMachineMain.exe -prof prof.txt -d disk-copy.img -d src-copy.img boot.img
     awk '{s += $NF} END {print s}' prof.txt
 
 tiny-machine's JIT against its interpreter (the Status's table), on an

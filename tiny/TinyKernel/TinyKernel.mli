@@ -1,4 +1,4 @@
-(* A tiny kernel, written in ML, for tiny-machine (TinyMachine.ml). It
+(* A tiny kernel, written in ML, for tiny-machine (TinyMachineMain.ml). It
  * contains the essentials of an operating system and borrows nothing
  * from an existing kernel except ideas. Its programs are in ML (most of
  * them) or in C (sh, mltests and the network's):

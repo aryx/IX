@@ -825,17 +825,29 @@ let enter (j : jit) (m : TinyMachineCPU.machine) lo hi off k p code =
     ran_m := !ran_m + 1; ran_n := !ran_n - (1 lsl 24) end;
   ran
 
+(* the instructions of block b, from its words' copy: the words at its
+ * place may have changed since, and b is also the code of every other
+ * place with its words (by_words) *)
+let copied (j : jit) (b : block) : M.instr list =
+  let rec go k acc =
+    if k < 0 then acc
+    else
+      match M.decode (u (get32 j.area (b.copy + (4 * k)))) with
+      | Some i -> go (k - 1) (i :: acc)
+      | None -> assert false in
+  go (b.len - 1) []
+
 (* a block longer than the budget k: its counted code, made once it has
- * been met [hot] times so (its words as when translated, or its
- * prologue finds it stale), or the interpreter's step *)
-let short (j : jit) (m : TinyMachineCPU.machine) lo hi off top k p (b : block) =
+ * been met [hot] times so, or the interpreter's step. The counted code
+ * is made from the words' copy, as the block's code was: the prologues
+ * of both compare the memory's words with that copy. *)
+let short (j : jit) (m : TinyMachineCPU.machine) lo hi off k p (b : block) =
   if b.counted > 0 then enter j m lo hi off k p b.counted
   else if b.counted = -1 && b.shorts < hot then begin
     b.shorts <- b.shorts + 1; 0 end
   else if b.counted = -1 then begin
-    let instrs = block_of m.mem p top in
-    (if List.length instrs = b.len
-     && j.next_code + (300 * b.len) + 1024 <= code_size then
+    let instrs = copied j b in
+    (if j.next_code + (300 * b.len) + 1024 <= code_size then
        b.counted <- load j (Printf.sprintf "c%x" p)
            (block_code ~counted:true b.copy instrs)
      else b.counted <- -2);
@@ -858,7 +870,7 @@ let run (j : jit) (mc : TinyMachineDevices.machine) lo hi off top k =
    * would leave at once) *)
   if j.slot_tag.(s) = p then
     (if k >= j.slot_len.(s) then enter j m lo hi off k p j.slot_code.(s)
-     else short j m lo hi off top k p j.slot_block.(s))
+     else short j m lo hi off k p j.slot_block.(s))
   else if j.tags.(s) <> p then begin j.tags.(s) <- p; j.counts.(s) <- 1; 0 end
   else if j.counts.(s) < hot then begin j.counts.(s) <- j.counts.(s) + 1; 0 end
   else begin

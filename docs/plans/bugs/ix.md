@@ -1192,3 +1192,33 @@ says why); make self passes ("self ok, its image the host's"). A
 partition of 96 MB in tiny-kernel's 223 MB makes an exec wait for room
 under -j 4 at worst (KMemory's No_room), not fail. Alternative, not
 taken: the area of big strings taken from the halves only as it fills.
+
+## tiny-machine's JIT: a block's counted code made from other words (2026-12-21, fixed)
+
+make self run by tiny-machine-jit -jit failed, in the same place each
+time: in t-IX, the third build of /src read its Buildfile as garbage
+("tiny-build: Buildfile:15: not a rule nor a variable"), though the
+file on the disk was the host's, byte for byte. The same session by
+tiny-machine passed (60 minutes on one core); by tiny-machine-jit, it
+failed in 9, with the JIT of before 2026-12-21's registers too. It
+needed the whole session's history: a shorter session on the failed
+run's disks passed.
+
+The cause: a block's code is shared by every place with its words
+(TinyMachineJit's by_words), and its prologue compares the memory's
+words with the copy it was translated from. short, which makes the
+counted code of a block met with a budget shorter than it, decoded the
+instructions at the block's place in memory, not its copy. When a
+program of the same block length had replaced the words there, the
+counted code was the new words' code behind the old words' check: a
+place later holding the old words, with a short budget, ran the other
+program's instructions. Not confirmed by a count of such blocks: the
+fix alone makes the failing session pass.
+
+Reproduce: the Buildfile of 0b88d281 with two lines of comment more
+(26,498 bytes), make -C tiny self-jit; the run before those two lines
+passed, as the failure depends on where programs and their blocks
+land.
+
+Fixed: short decodes the block's copy (copied); make self-jit passes,
+jit_test.sh's grep and toolchain consoles are the interpreter's.

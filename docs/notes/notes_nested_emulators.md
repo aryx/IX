@@ -84,8 +84,9 @@ interpreter, 5 to 6.5 times slower than QEMU.
 The plan's ideas for it, not started:
 - `/dev/tinycpu`: mini-9pi gets a device through which tiny-machine
   hands tiny-cpu's state to mini-qemu, which runs tiny-cpu natively,
-  in OCaml on the host. This is the same idea as `/dev/microcpu`
-  below, one level down. It helps only under mini-qemu: on QEMU or on
+  in OCaml on the host. This is the same idea as t-IX's `microcpu`
+  system call below, one level down (in t-IX it is a system call and
+  a device of tiny-machine, not a file in /dev). It helps only under mini-qemu: on QEMU or on
   a Pi there is no OCaml host below mini-9pi.
 - An arm64 back end, a JIT translating ARM32 to the host's code.
 

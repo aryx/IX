@@ -50,6 +50,10 @@
 #                times faster, on an arm host that runs 32-bit arm
 #                programs (Linux on arm64), not the Mac (make run-jit:
 #                make run's; make self-jit: make self's; see below)
+#   make run-window-nested  the same with u-IX ready on t-IX's root
+#                disk: rc u-ix -window at t-IX's prompt, u-IX under t-IX
+#                (make run-nested: make run's, rc u-ix, then 1 + 2); by
+#                the JIT on Linux arm64
 #   make self-quick  has t-IX build a few of its own targets on
 #                tiny-kernel, and compares them with the host's (25 s)
 #   make self    has t-IX build itself on tiny-kernel, from /src, and
@@ -265,17 +269,19 @@ SELF_CORES =
 SELF_J = 1
 endif
 ifneq ($(origin MACHINE),command line)
-run run-window self self-quick: MACHINE = $(RELEASE_MACHINE)
-run run-window self self-quick: | $(RELEASE_MACHINE)
+run run-window run-nested run-window-nested self self-quick: MACHINE = $(RELEASE_MACHINE)
+run run-window run-nested run-window-nested self self-quick: | $(RELEASE_MACHINE)
 endif
 # -window runs another program, which tiny-machine looks for beside
 # itself (TinyMachineMain.ml's window_open), so in the same build directory;
 # run-window's variable is also its prerequisites'. So do -net-out's
 # helpers, which make run and make run-window use, like ../tiny-machine.
 RELEASE_PROGRAMS = ./tiny/TinyMachine/unix/TinyMachineMain.exe
-run run-window: RELEASE_PROGRAMS += ./tiny/TinyMachine/unix/TinyMachineSocket.exe \
+run run-window run-nested run-window-nested: RELEASE_PROGRAMS += \
+  ./tiny/TinyMachine/unix/TinyMachineSocket.exe \
   ./tiny/TinyMachine/unix/TinyMachineFetch.exe
-run-window: RELEASE_PROGRAMS += ./tiny/TinyMachine/sdl/TinyMachineWindow.exe
+run-window run-window-nested: RELEASE_PROGRAMS += \
+  ./tiny/TinyMachine/sdl/TinyMachineWindow.exe
 $(RELEASE_MACHINE): FORCE
 	cd .. && $(RELEASE_DUNE) --profile release $(RELEASE_PROGRAMS)
 
@@ -294,6 +300,25 @@ RUN_NET = -net tests/www -net-out -net-forward 8080:80
 run run-window: stage0
 	@$(MAKE) --no-print-directory $(O)/run.img $(O)/runsrc.img
 	$(MACHINE) $(SELF_CORES) $(if $(filter run-window,$@),-window) -d $(O)/run.img -d $(O)/runsrc.img $(RUN_NET) $(O)/boot.img
+# make run-nested and make run-window-nested: the same, t-IX booted
+# from runnested.img, a copy of micro/'s t-IX root disk with u-IX ready
+# on it (micro/'s make tix-disk, a few minutes, made here when it is
+# missing; make -C ../micro tix-disk makes it again): rc u-ix at t-IX's
+# prompt, then a phrase (1 + 2), or rc u-ix -window, u-IX's screen in
+# t-IX's (../docs/notes/notes_nested_emulators.md). The copy is kept
+# from one run to the next, as run.img, until that disk is made again.
+# By tiny-machine-jit (make jit, below) where it runs, Linux on arm64:
+# u-IX's phrase there in 1.2 s, against 6 s by the interpreter, which
+# runs it elsewhere (the Mac).
+NESTED_JIT = $(filter Linux-aarch64,$(shell uname -s)-$(shell uname -m))
+TIX_DISK = ../micro/_make/tix-disk.img
+$(TIX_DISK):
+	$(MAKE) -C ../micro tix-disk
+$(O)/runnested.img: $(TIX_DISK)
+	cp $< $@
+run-nested run-window-nested: $(if $(NESTED_JIT),jit,stage0)
+	@$(MAKE) --no-print-directory $(O)/runnested.img $(O)/runsrc.img
+	$(if $(NESTED_JIT),$(JIT_DIR)/tiny-machine-jit -jit,$(MACHINE) $(SELF_CORES)) $(if $(filter run-window-nested,$@),-window) -d $(O)/runnested.img -d $(O)/runsrc.img $(RUN_NET) $(O)/boot.img
 
 # make run-jit and make run-window-jit: make run and make run-window by
 # tiny-machine-jit, tiny-machine with its JIT (TinyMachine/jit/,
@@ -315,7 +340,7 @@ JIT_DIR = $(abspath ../_mk/5/tiny)
 # they link), not all of m-IX's (old: mini-mk O=5 libs, about 40).
 JIT_LIBS = lib_core lib_crypto assembler lib_executable linker lib_code/jit
 RELEASE_DIR = $(abspath $(dir $(RELEASE_MACHINE))..)
-jit: RELEASE_PROGRAMS += \
+jit run-nested run-window-nested: RELEASE_PROGRAMS += \
   ./tiny/TinyMachine/unix/TinyMachineSocket.exe \
   ./tiny/TinyMachine/unix/TinyMachineFetch.exe \
   ./tiny/TinyMachine/sdl/TinyMachineWindow.exe
@@ -347,7 +372,8 @@ clean:
 	find . -name .tiny-build -type f -exec rm -f {} +
 
 PHONY = all host stage0 test check loc images run run-window self \
-  self-quick jit run-jit run-window-jit self-jit clean FORCE
+  self-quick jit run-jit run-window-jit self-jit run-nested \
+  run-window-nested clean FORCE
 FORCE:
 
 # Any other target given is the Buildfile's (make rc.texe, make

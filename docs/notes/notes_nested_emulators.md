@@ -222,6 +222,7 @@ of its size (natively the phrase's session 11.7 s to 6.3 s, by the JIT
 |---|---|
 | t-IX on the host | `make run` in tiny/ (`make run-window` for its window) |
 | t-IX on the host, by the JIT (Linux arm64) | `make run-jit` or `make run-window-jit` in tiny/ |
+| u-IX under t-IX on the host | `make run-window-nested` in tiny/ (`make run-nested` for the console), by the JIT on Linux arm64; at t-IX's prompt, `rc u-ix -window` (or `rc u-ix`, then a phrase) |
 | t-IX building itself, by the JIT | `make self-jit` in tiny/ |
 | u-IX under t-IX, checked | `make test-long` in micro/ (micro/tests/tiny_long.sh); `TM=` gives tiny-machine, for example `TM="_mk/5/tiny/tiny-machine-jit -jit"` |
 | t-IX under m-IX, under QEMU | `make -C kernels/9pi check-card-tiny`, or at the card's rc: `t-ix` (`tiny/TinyMachine/mix/t-ix.rc`) |

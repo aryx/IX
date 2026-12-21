@@ -61,6 +61,7 @@ external u_read : int -> int -> string = "u_read"
 external u_ready : int array -> int -> int -> int = "u_ready"
 external u_rawcons : int -> int = "u_rawcons"
 external u_interrupted : unit -> int = "u_interrupted"
+external u_microcpu : bytes -> bytes -> int = "u_microcpu"
 external u_flush : unit -> unit = "u_flush"
 external u_dup : int -> int = "u_dup"
 external u_pipe : unit -> int = "u_pipe"
@@ -296,6 +297,10 @@ let isatty _caps = true
 let catch_interrupt _caps = ignore (u_interrupted ())
 let interrupted _caps = u_interrupted () = 1
 let raw_console _caps raw = ignore (u_rawcons (if raw then 1 else 0))
+(* micro-cpu run by tiny-machine on mem, from the registers in regs
+ * (runtime/c/user.h's microcpu): false when there is none *)
+let microcpu _caps (regs : bytes) (mem : bytes) : bool =
+  u_microcpu regs mem = 0
 
 (*****************************************************************************)
 (* Files *)

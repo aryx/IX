@@ -32,6 +32,9 @@ CRT = $T/runtime/c/start.o $T/runtime/c/udivmod.o $T/runtime/c/libc.o \
 MLRT = $T/runtime/ml/mlsys.o
 MLEND = $T/runtime/ml/end.o
 SYS = $T/TinyLibSystem/tinykernel/TinyLibSystem.o
+# (tix/'s units, which name TinyLibSystem, are compiled again when it
+# is: a function added there renumbers its labels, and an old unit's
+# link failed, TinyLibSystem.f39_write_file.c undefined)
 
 all: micro-machine.texe micro-ml.texe
 
@@ -44,7 +47,7 @@ MACHINE_INCLUDES = -I machine -I machine/tix -I net -I machine/host \
 DRAW = $T/TinyLibDraw.o
 machine/&.o: machine/&.ml $STDLIB
 	$MLC $MACHINE_INCLUDES -o $target machine/$stem.ml
-machine/tix/&.o: machine/tix/&.ml $STDLIB
+machine/tix/&.o: machine/tix/&.ml $STDLIB $SYS
 	$MLC $MACHINE_INCLUDES -o $target machine/tix/$stem.ml
 machine/host/&.o: machine/host/&.ml $STDLIB
 	$MLC $MACHINE_INCLUDES -o $target machine/host/$stem.ml
@@ -75,7 +78,7 @@ COMPILER_INCLUDES = -I compiler -I compiler/tix -I machine \
     -I $T/TinyLibSystem/tinykernel
 compiler/&.o: compiler/&.ml $STDLIB
 	$MLC $COMPILER_INCLUDES -o $target compiler/$stem.ml
-compiler/tix/&.o: compiler/tix/&.ml $STDLIB
+compiler/tix/&.o: compiler/tix/&.ml $STDLIB $SYS
 	$MLC $COMPILER_INCLUDES -o $target compiler/tix/$stem.ml
 
 COMPILER_UNITS = $SYS machine/Opcode.o compiler/Lexer.o compiler/Tree.o \

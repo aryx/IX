@@ -24,3 +24,22 @@ external set32 : bytes -> int -> int32 -> unit = "%caml_bytes_set32u"
  * Neither checks a: the machine does. *)
 let load (mem : bytes) (a : int) : int = word (Int32.to_int (get32 mem a))
 let store (mem : bytes) (a : int) (w : int) : unit = set32 mem a (Int32.of_int w)
+
+(* The memory: the host's bytes (tiny-machine's microcpu has its own,
+ * tiny/TinyMachine/micro/Word.ml). Unchecked, as load and store. *)
+type mem = bytes
+let make (n : int) : mem = Bytes.make n '\000'
+let size (mem : mem) : int = Bytes.length mem
+let byte (mem : mem) (a : int) : int = Char.code (Bytes.get mem a)
+let set_byte (mem : mem) (a : int) (c : int) : unit =
+  Bytes.set mem a (Char.chr (c land 0xff))
+let blit (mem : mem) (src : int) (dst : int) (n : int) : unit =
+  Bytes.blit mem src mem dst n
+let sub (mem : mem) (a : int) (n : int) : string = Bytes.sub_string mem a n
+let of_string (s : string) (from : int) (mem : mem) (a : int) (n : int) :
+    unit =
+  Bytes.blit_string s from mem a n
+let to_bytes (mem : mem) (a : int) (b : bytes) (at : int) (n : int) : unit =
+  Bytes.blit mem a b at n
+let of_bytes (b : bytes) (at : int) (mem : mem) (a : int) (n : int) : unit =
+  Bytes.blit b at mem a n

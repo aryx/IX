@@ -73,6 +73,12 @@ int seek(int fd, int n, int whence);
 // the first of fds' n descriptors that a read would not wait on; -1
 // when the clock reaches until (0: no limit; n 0: a sleep)
 int ready(int *fds, int n, int until);
+// micro-cpu (u-IX's machine) run by tiny-machine on mem's n bytes, from
+// the registers at regs (pc, sp, fp, the stack's limit, then the most
+// instructions to run), up to one it leaves to its caller: regs's pc,
+// sp and fp after, and the instructions run in its fifth word. 0, or
+// -1 when the machine has no micro-cpu or mem is not in one piece
+int microcpu(char *regs, char *mem, int n);
 // the clock: the kernel's timer interrupts since the boot
 int ticks(void);
 // the date: seconds since 2000-01-01 (the machine's at the boot, then

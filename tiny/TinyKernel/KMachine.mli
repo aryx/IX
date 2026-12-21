@@ -78,6 +78,8 @@ val seed_dev : < Kcap.random; .. > dev
  * [mailbox k], core k's, is in KRaw.mailbox_area. *)
 val cores : int
 val ipi_dev : < Kcap.switch; .. > dev
+(* micro-cpu, u-IX's machine, run by this one: KCalls's microcpu *)
+val micro_dev : < Kcap.switch; .. > dev
 val mailbox : int -> int
 
 (* Chooses which interrupts are taken; with several cores, ipi is

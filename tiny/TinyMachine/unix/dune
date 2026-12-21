@@ -10,7 +10,7 @@
  (package ix)
  (modules TinyMachineMain)
  (libraries tiny_lib_core fpath unix caps tiny_machine_cpu tiny_machine_devices tiny_kernel_network tiny_machine_peer tiny_machine_files ix_parallel
-  tiny_lib_system tiny_machine_unix))
+  tiny_lib_system tiny_machine_unix tiny_machine_micro))
 
 ; tiny-machine's way out to other programs: a connection of the host's
 ; on its standard input and output (TinyMachineMain's -net-out and

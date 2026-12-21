@@ -206,6 +206,13 @@ val jit : (machine -> int -> int -> int -> int -> int -> int) option ref
  * with a window, measured by the JIT when there is one *)
 val jit_alone : (TinyMachineCPU.machine -> int -> int) option ref
 
+(* micro-cpu's hook (tiny/TinyMachine/micro/, in the builds that link
+ * it): [microcpu mem words] runs u-IX's machine on mem from the device's
+ * eight words (pc, sp, fp, the stack's limit, the memory's address and
+ * size, the most instructions to run; TinyMachineDevices.ml's
+ * micro_dev), and sets the first three and the count where it stopped *)
+val microcpu : (TinyMachineCPU.memory -> int array -> unit) option ref
+
 (* For cores on domains of their own: [idle_until_ipi mc], whether the
  * core sleeps until another core's interrupt and nothing else, so that
  * its domain can wait; [ipi_wake], called with core k when k is sent

@@ -1,0 +1,22 @@
+; micro-cpu run by tiny-machine, for tiny-kernel's microcpu call
+; (MicroCPU.mli): micro/machine/Machine.ml made with this host's Word.ml,
+; Word a module in it, as micro/machine/unix/dune makes micro-machine's
+(rule
+ (deps Word.ml ../../../micro/machine/Machine.ml)
+ (action
+  (with-stdout-to
+   Machine.ml
+   (progn
+    (echo "module Word = struct\n# 1 \"tiny/TinyMachine/micro/Word.ml\"\n")
+    (cat Word.ml)
+    (echo "end\n# 1 \"micro/machine/Machine.ml\"\n")
+    (cat ../../../micro/machine/Machine.ml)))))
+
+(library
+ (name tiny_machine_micro)
+ (wrapped false)
+ (modules Machine MicroCPU)
+ ; (MicroCPU sets TinyMachineDevices's hook when linked: nothing names it)
+ (library_flags (-linkall))
+ (ocamlopt_flags (:standard -inline 200))
+ (libraries micro_opcode tiny_machine_cpu tiny_machine_devices))

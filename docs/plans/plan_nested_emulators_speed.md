@@ -522,6 +522,38 @@ What is left for step 2:
   stretches with pages (programs under tiny-kernel's pages have no
   window, so no blocks).
 
+2026-12-21: step 3, micro-machine run by tiny-machine. micro-machine on
+t-IX hands u-IX's registers and memory (a string of its process) to
+tiny-kernel's microcpu call (30), which hands them to a device of
+tiny-machine's (eight words at -112(r0)); tiny-machine runs them by
+micro/machine/Machine.ml itself, compiled for it with a Word.ml over
+its own memory (tiny/TinyMachine/micro/, MicroCPU), up to an IO, a
+HALT or a fault, which micro-machine's Machine.step runs
+(Machine.run_by). Machine.ml's memory now goes through Word for that
+(Word.mem: bytes for micro/'s hosts). The unit sets its hook when
+linked, as the JIT's: dune's tiny-machine and tiny-machine-jit have
+it, mini-mk's tiny-machine and TinyMachineMix do not, and there
+micro-machine interprets alone (the call gives -1). On
+micro/tests/tiny_long.sh, its three checks the same:
+
+| tiny-machine      | the phrase | micro-ml, then the phrase | the window |
+|-------------------|-----------:|--------------------------:|-----------:|
+| native, before    |     37.7 s |                    88.0 s |     13.8 s |
+| native, microcpu  |     11.7 s |                   not run |     13.7 s |
+| `-jit`, before    |      2.9 s |                     6.4 s |      1.8 s |
+| `-jit`, microcpu  |      1.9 s |                     5.4 s |      1.8 s |
+
+The phrase's run went from 641 million tiny-cpu instructions to 214
+million: u-IX's own, 1.5 million run in 115 calls, cost almost
+nothing now. Of what is left (tiny-prof), half is the runtime's
+copies while micro-machine reads its 6 MB state (copy_bytes, and the
+collector's copy of what it read): a resume's fixed cost, apart from
+u-IX's speed. The window's run uses the device for 95 instructions:
+its time is the screen's conversion and drawing.
+
+Next: /dev/tinycpu, the same for t-IX under m-IX on mini-qemu (1, D1),
+and the resume's copies.
+
 ## Appendix: how the numbers were taken
 
 From the root, `B` a build directory outside the tree (mini-qemu and

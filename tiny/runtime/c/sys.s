@@ -213,6 +213,14 @@ interrupted:
 	mov	r13, r1
 	ret
 
+microcpu:
+	ldw	r1, 0(sp)
+	ldw	r2, 4(sp)
+	ldw	r3, 8(sp)
+	sys	30
+	mov	r13, r1
+	ret
+
 stat:
 	ldw	r1, 0(sp)
 	ldw	r2, 4(sp)

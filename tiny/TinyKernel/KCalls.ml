@@ -568,6 +568,30 @@ let sys_interrupted caps p =
   let r = !KIO.noted in
   KIO.noted := false; result caps p (if r then 1 else 0)
 
+(* microcpu(regs, mem, n): micro-cpu run by the machine on the n bytes
+ * at mem, one piece of the process's memory (with pages it may not be:
+ * -1, and micro-machine interprets them itself), from the five words at
+ * regs, which get where it stopped and the count run (runtime/c/user.h).
+ * The machine's device does it all, as a disk's command, and its time
+ * moves by the instructions run, so the timer's interrupt comes after
+ * the call as after as many of the process's own *)
+let sys_microcpu caps p =
+  let d = KMachine.micro_dev in
+  if KMachine.dev_get caps d 28 = 0 then raise Bad;
+  let regs = reg caps p 1 and n = reg caps p 3 in
+  let at i = user_out caps p (regs + (4 * i)) 4 in
+  let mem = user_out caps p (reg caps p 2) n in
+  let set i v = KMachine.dev_set caps d (4 * i) v in
+  List.iter (fun i -> set i (KMemory.upeek caps (at i))) [ 0; 1; 2; 3 ];
+  set 4 (KMemory.device_address caps mem);
+  set 5 n;
+  set 6 (KMemory.upeek caps (at 4));
+  set 7 1;
+  let get i = KMachine.dev_get caps d (4 * i) in
+  List.iter (fun i -> KMemory.upoke caps (at i) (get i)) [ 0; 1; 2 ];
+  KMemory.upoke caps (at 4) (get 6);
+  result caps p 0
+
 (* kill(pid): its process ended as a fault ends one, its status -1; on
  * another core, at its next trap, which the cores' interrupt makes
  * now (its partition is not another's before) *)
@@ -741,6 +765,7 @@ let syscall caps p n =
         result caps p (if seed = 0 then !KDevices.ticks else seed)
     | 28 -> sys_spawn caps p
     | 29 -> sys_interrupted caps p
+    | 30 -> sys_microcpu caps p
     | _ -> result caps p (-1)
   with Bad | KMemory.No_room | KFS.Disk_full -> result caps p (-1));
   if n <> 1 then KFS.fs_sync caps

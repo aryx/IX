@@ -55,6 +55,25 @@ let console (caps : caps) (m : Machine.t) (save : bool) : unit =
       end);
   m.say <- (fun s -> TSys.flush caps; TSys.eprint caps s)
 
+(* u-IX's instructions run by tiny-machine itself, through tiny-kernel's
+ * microcpu call (tiny/TinyMachine/micro/MicroCPU.mli), a million at a
+ * call: the instructions before the next IO or HALT, which Machine.step
+ * runs here. None when the machine has no micro-cpu (tiny-machine on
+ * the web, on m-IX), or the memory is not in one piece; and not for
+ * -trace, whose instructions step prints. *)
+let native (caps : caps) (m : Machine.t) : (Machine.t -> unit) option =
+  let regs = Bytes.make 20 '\000' in
+  let set i v = Word.store regs (4 * i) v in
+  let call (m : Machine.t) =
+    set 0 m.pc; set 1 m.sp; set 2 m.fp; set 3 m.limit; set 4 1_000_000;
+    if TSys.microcpu caps regs m.mem then begin
+      m.pc <- Word.load regs 0;
+      m.sp <- Word.load regs 4;
+      m.fp <- Word.load regs 8
+    end in
+  set 4 0;
+  if m.trace || not (TSys.microcpu caps regs m.mem) then None else Some call
+
 (* The disk: the file's sectors, a new file of 2 MiB if there is none;
  * each sector written goes to the file at once. *)
 let attach (caps : caps) (m : Machine.t) (file : Fpath.t) : unit =
@@ -296,7 +315,10 @@ let main (caps : caps) (argv : string array) : Exit.t =
       if !disk <> "" then attach caps m (Fpath.v !disk);
       if !kept || !out then network caps m !kept !out;
       let status =
-        try Machine.run m
+        try
+          match native caps m with
+          | Some call -> Machine.run_by m call
+          | None -> Machine.run m
         with Machine.Pause ->
           TSys.write_file caps (Fpath.v !save) (Machine.state m);
           0

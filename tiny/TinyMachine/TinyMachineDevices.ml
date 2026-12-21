@@ -50,7 +50,8 @@ and i_net = 16 and i_ipi = 32
  * negative offset from r0: the console's output -16(r0), the halt
  * -12(r0); v6's in the 32 bytes below the top, the network's in the
  * 16 below those, the speaker's word below them, the date's, the
- * seed's, the cores' interrupt's, and the second disk's 16 bytes *)
+ * seed's, the cores' interrupt's, the second disk's 16 bytes, and
+ * micro-cpu's 32 *)
 (* 256 MB, for t-IX's self build with tiny-build -j 4 on four cores
  * (plan_tiny_multicore.md). tiny-kernel keeps the first 32 MB, and
  * each process gets a partition of what its texe's header asks for:
@@ -61,7 +62,7 @@ and i_net = 16 and i_ipi = 32
  * that tiny-kernel writes (on mini-9pi, a Bigarray's data in a
  * process's 1 GB of addresses, plan_tiny_under_mini.md). *)
 let memsize = 1 lsl 28
-let console = memsize - 16 and halt = memsize - 12 and devices = memsize - 80
+let console = memsize - 16 and halt = memsize - 12 and devices = memsize - 112
 let console_in = memsize - 8
 let ndisks = 2
 let disk_base n = if n = 0 then memsize - 32 else memsize - 80
@@ -101,6 +102,20 @@ let seed = ref 0
  * domains). *)
 let cores = ref 1
 let ipi_dev = memsize - 64
+(* micro-cpu, u-IX's machine, run by this one for tiny-kernel's
+ * microcpu call (plan_nested_emulators_speed.md, step 3), as a CPU
+ * runs its guest for KVM_RUN: eight words, pc, sp, fp, the stack's
+ * limit, the memory's address and size (micro-machine's memory, a
+ * string in its process), the most instructions to run, then the
+ * command; storing 1 there runs it, up to an instruction it leaves to
+ * micro-machine (an IO, a HALT, one that faults), and sets the first
+ * three words and the count to where it stopped; read, it says whether
+ * this machine has one (0: its interpreter alone). The instructions
+ * run count as the machine's own, its time moved by them. *)
+let micro_dev = memsize - 112
+let micro_words = Array.make 8 0
+let microcpu : (TinyMachineCPU.memory -> int array -> unit) option ref =
+  ref None
 (* The screen, below the devices, in a megabyte no kernel's image
  * reaches. 1024 by 768, Plan 9's: 640 by 480 at three times in the
  * host's window was coarse beside mini-9pi's text at two. *)
@@ -542,6 +557,9 @@ let device_load mc m a w =
       speaker_play mc.speaker m mc.now mc.hear; mc.speaker.played
   | w when w = date_dev -> !date
   | w when w = seed_dev -> !seed
+  | w when w = micro_dev + 28 -> if !microcpu <> None then 1 else 0
+  | w when w >= micro_dev && w < micro_dev + 28 ->
+      micro_words.((w - micro_dev) / 4)
   | _ -> 0
 
 (* a word in memory as it is; a device's, an int *)
@@ -576,6 +594,14 @@ let device_store mc m a w v =
       mc.speaker.since <- mc.now
   (* written, the mouse's word is its look: 0 the arrow, 1 a hand *)
   | w when w = mouse_dev -> mc.mouse.cursor <- v
+  | w when w = micro_dev + 28 ->
+      (match !microcpu with
+       | Some run when v = 1 ->
+           run m.mem micro_words;
+           mc.now <- TinyMachineCPU.m32 (mc.now + micro_words.(6))
+       | _ -> ())
+  | w when w >= micro_dev && w < micro_dev + 28 ->
+      micro_words.((w - micro_dev) / 4) <- v
   | _ -> ()
 
 let store mc m s a v =

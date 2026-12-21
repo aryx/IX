@@ -81,6 +81,11 @@ let seed_dev : < Kcap.random; .. > dev = -60
  * this one's. *)
 let cores = k_cores ()
 let ipi_dev : < Kcap.switch; .. > dev = -64
+(* micro-cpu, u-IX's machine, run by this one (TinyMachineDevices's
+ * micro_dev): eight words, pc, sp, fp, the stack's limit, the memory's
+ * address and size, the most instructions to run, then the command (1
+ * runs it; read, whether the machine has one) *)
+let micro_dev : < Kcap.switch; .. > dev = -112
 let mailbox k = KRaw.mailbox_at + (64 * k)
 (* the interrupts taken, the cores' always when there are several *)
 let k_ie (_ : < Kcap.switch; .. >) sources =

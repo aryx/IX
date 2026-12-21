@@ -88530,3 +88530,51 @@ Claude recommended splitting the work into two commits: the usbd fix alone, then
 The split is needed because the last two share `kernels/9pi/Makefile` and the plan file.
 Claude found that since 12-06 mini-usbd failed at boot, opening write-only keyboard and mouse files read-write.
 Claude noted that the usbd fix is a one-line change, with the bug recorded in `docs/plans/bugs/ix.md`.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 13:26
+
+**Yoann:**
+
+> yes let's do it.
+
+**Claude (summary):**
+
+Claude measured the interpreter's `step` loop and set the window's speed rate from it, at 0.6 of the measurement.
+Claude wired the speed measurement to the JIT in `host_speed`, so the window now times its start-up loop on the JIT.
+The JIT measured 566 MIPS for the loop, and the window now runs at 0.2 of that, which is 113 MIPS.
+Claude picked 0.2 because headless recorded sessions (tetris, office, orrery, officedraw) ran at 146–191 MIPS with identical screens.
+Claude committed the change as e053f2ea, removed `JIT_RATE` and `-rate` from `tiny/Makefile`, and left heavy-drawing pace unchecked.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 13:32
+
+**Yoann:**
+
+> two commits is fine
+
+**Claude (summary):**
+
+Claude committed the usbd keyboard and mouse fix as af945b7e, after make test passed.
+Claude committed the second change as 7d79d5ad, after the window check passed from scratch.
+Claude confirmed check-card-tiny-window now runs in test-long, taking about 23 minutes on QEMU's Pi 1.
+Claude enabled -net dir on m-IX, so check-card-tiny types get hello.txt and get il.txt | wc.
+Claude left the speaker, the tiny-kernel timer wrap, and step 5 open for the JIT session.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 14:07
+
+**Yoann:**
+
+> ok let's do it
+
+**Claude (summary):**
+
+Claude laid out a step-3 plan: tiny-machine runs micro-cpu natively, fed by a new device in tiny-kernel.
+Claude estimated 300 to 500 lines, mostly a device in tiny-kernel, micro-machine's use of it, and tiny-machine linking micro-cpu.
+The design is a KVM-style "cheat": u-IX is run by the layer below, not interpreted by t-IX's own code.
+Claude expected tens of millions of instructions per second versus the current 0.75 million, a 30× or greater gain.
+Yoann approved this, and the next question is whether a similar cross-layer opportunity exists for t-IX under m-IX.

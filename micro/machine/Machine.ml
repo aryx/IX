@@ -32,7 +32,7 @@
 type event = Key of int | Mouse of int * int * int | Timeout | End
 
 type t = {
-  mem : bytes;
+  mem : Word.mem;  (* the host's: bytes, or tiny-machine's own memory *)
   mutable pc : int;
   mutable sp : int;
   mutable fp : int;
@@ -76,11 +76,11 @@ let fail (m : t) (msg : string) : 'a =
 
 (* A word, its address checked (Word does not). *)
 let get (m : t) (a : int) : int =
-  if a < 0 || a + 4 > Bytes.length m.mem then fail m "bad address";
+  if a < 0 || a + 4 > Word.size m.mem then fail m "bad address";
   Word.load m.mem a
 
 let set (m : t) (a : int) (w : int) : unit =
-  if a < 0 || a + 4 > Bytes.length m.mem then fail m "bad address";
+  if a < 0 || a + 4 > Word.size m.mem then fail m "bad address";
   Word.store m.mem a w
 
 (* A comparison's result: the word 1 or 0. *)
@@ -122,13 +122,13 @@ let field (e : event) (op : int) : int =
 let sector (m : t) (s : int) (a : int) (write : bool) : int =
   let n = Bytes.length m.disk / sector_size in
   if s < 0 || s >= n then fail m ("no sector " ^ string_of_int s);
-  if a < 0 || a + sector_size > Bytes.length m.mem then fail m "bad address";
+  if a < 0 || a + sector_size > Word.size m.mem then fail m "bad address";
   let d = s * sector_size in
   if write then begin
-    Bytes.blit m.mem a m.disk d sector_size;
+    Word.to_bytes m.mem a m.disk d sector_size;
     m.written d
   end
-  else Bytes.blit m.disk d m.mem a sector_size;
+  else Word.of_bytes m.disk d m.mem a sector_size;
   0
 
 let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
@@ -139,7 +139,7 @@ let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
       0
   | 0, 2 -> m.get ()
   | 1, 2 -> m.limit
-  | 1, 3 -> Bytes.length m.mem
+  | 1, 3 -> Word.size m.mem
   | 1, 6 -> m.entry
   | 1, 7 ->
       m.entry <- a;
@@ -154,24 +154,24 @@ let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
   | 3, 0 -> m.width
   | 3, 1 -> m.height
   | 3, 2 ->
-      if a < 0 || a + (m.width * m.height) > Bytes.length m.mem then
+      if a < 0 || a + (m.width * m.height) > Word.size m.mem then
         fail m "bad address";
       m.screen <- a;
-      m.show (Bytes.sub_string m.mem a (m.width * m.height));
+      m.show (Word.sub m.mem a (m.width * m.height));
       0
   | 4, 0 ->
       m.event <- m.wait a;
       kind m.event
   | 4, _ -> field m.event op
   | 5, 0 ->
-      if a < 0 || b < 0 || a + b > Bytes.length m.mem then fail m "bad address";
-      m.send (Bytes.sub_string m.mem a b);
+      if a < 0 || b < 0 || a + b > Word.size m.mem then fail m "bad address";
+      m.send (Word.sub m.mem a b);
       0
   | 5, 1 ->
       let p = m.receive b in
       let n = min (String.length p) packet_size in
-      if a < 0 || a + n > Bytes.length m.mem then fail m "bad address";
-      Bytes.blit_string p 0 m.mem a n;
+      if a < 0 || a + n > Word.size m.mem then fail m "bad address";
+      Word.of_string p 0 m.mem a n;
       n
   | 6, 0 ->
       let t = m.time () in
@@ -222,8 +222,8 @@ let binary (m : t) (op : Opcode.t) (x : int) : unit =
 let rec compare_bytes (m : t) (a : int) (b : int) (n : int) : int =
   if n = 0 then 0
   else
-    let ca = Char.code (Bytes.get m.mem a) in
-    let cb = Char.code (Bytes.get m.mem b) in
+    let ca = Word.byte m.mem a in
+    let cb = Word.byte m.mem b in
     if ca < cb then -1
     else if ca > cb then 1
     else compare_bytes m (a + 1) (b + 1) (n - 1)
@@ -285,14 +285,14 @@ let step (m : t) : unit =
   | Opcode.Loadb ->
       let i = pop m in
       let s = pop m in
-      push m (Char.code (Bytes.get m.mem (s + i + x)))
+      push m (Word.byte m.mem (s + i + x))
   | Opcode.Fill ->
       let c = pop m in
       let n = pop m in
       let i = pop m in
       let s = pop m in
       for k = s + i + x to s + i + x + n - 1 do
-        Bytes.set m.mem k (Char.chr (c land 0xff))
+        Word.set_byte m.mem k c
       done (* tiny-ml's Bytes has no fill *)
   | Opcode.Cmp ->
       let n = pop m in
@@ -304,7 +304,7 @@ let step (m : t) : unit =
       let c = pop m in
       let i = pop m in
       let s = pop m in
-      Bytes.set m.mem (s + i + x) (Char.chr (c land 0xff))
+      Word.set_byte m.mem (s + i + x) c
   | Opcode.Add | Opcode.Sub | Opcode.Mul | Opcode.Div | Opcode.Mod
   | Opcode.And | Opcode.Or | Opcode.Xor | Opcode.Lsl | Opcode.Lsr
   | Opcode.Asr | Opcode.Eq | Opcode.Ne | Opcode.Lt | Opcode.Le | Opcode.Gt
@@ -354,9 +354,9 @@ let step (m : t) : unit =
       let n = pop m in
       let dst = pop m in
       let src = pop m in
-      if src < 0 || dst < 0 || n < 0 || n > Bytes.length m.mem - max src dst
+      if src < 0 || dst < 0 || n < 0 || n > Word.size m.mem - max src dst
       then fail m "bad address";
-      Bytes.blit m.mem src m.mem dst n
+      Word.blit m.mem src dst n
 
 (*****************************************************************************)
 (* An image, and its run *)
@@ -367,8 +367,8 @@ let step (m : t) : unit =
  * it runs. The host's fields do nothing until the host sets them. *)
 let create (megs : int) (image : string) (trace : bool) : t =
   let size = megs * 1024 * 1024 in
-  let mem = Bytes.make size '\000' in
-  Bytes.blit_string image 0 mem 0 (String.length image);
+  let mem = Word.make size in
+  Word.of_string image 0 mem 0 (String.length image);
   let get0 a = Word.load mem a in
   let limit = size - (size / 4) in
   { mem; pc = get0 4; sp = size; fp = size; limit; trace;
@@ -386,18 +386,18 @@ let create (megs : int) (image : string) (trace : bool) : t =
 let registers : int = 8
 
 let state (m : t) : string =
-  let r = Bytes.make (4 * registers) '\000' in
+  let r = Word.make (4 * registers) in
   List.iteri (fun i w -> Word.store r (4 * i) w)
     [ m.pc; m.sp; m.fp; m.entry; m.width; m.height; m.screen; m.names ];
-  Bytes.to_string r ^ Bytes.to_string m.mem
+  Word.sub r 0 (4 * registers) ^ Word.sub m.mem 0 (Word.size m.mem)
 
 let resume (s : string) (trace : bool) : t =
   let n = 4 * registers in
-  let r = Bytes.make n '\000' in
-  Bytes.blit_string s 0 r 0 n;
+  let r = Word.make n in
+  Word.of_string s 0 r 0 n;
   let reg i = Word.load r (4 * i) in
   let m = create ((String.length s - n) / (1024 * 1024)) "" trace in
-  Bytes.blit_string s n m.mem 0 (String.length s - n);
+  Word.of_string s n m.mem 0 (String.length s - n);
   { m with pc = reg 0; sp = reg 1; fp = reg 2; entry = reg 3;
     width = reg 4; height = reg 5; screen = reg 6; names = reg 7 }
 
@@ -405,7 +405,7 @@ let resume (s : string) (trace : bool) : t =
  * host shows on resuming, the screen of then. *)
 let shown (m : t) : string =
   if m.screen = 0 then ""
-  else Bytes.sub_string m.mem m.screen (m.width * m.height)
+  else Word.sub m.mem m.screen (m.width * m.height)
 
 let finish (m : t) (loop : unit -> unit) : int =
   try
@@ -419,6 +419,13 @@ let finish (m : t) (loop : unit -> unit) : int =
  * program's status: micro-ml's images exit with 2 on an uncaught
  * exception), or a fault (3, said); the status. *)
 let run (m : t) : int = finish m (fun () -> while true do step m done)
+
+(* run_by m native: run, native first running from pc what it can: the
+ * same instructions, run by another (tiny-machine, through t-IX's
+ * microcpu call), up to one it leaves to step (an IO, a HALT, one that
+ * faults, or the end of its own count). *)
+let run_by (m : t) (native : t -> unit) : int =
+  finish m (fun () -> while true do native m; step m done)
 
 (* counted m: run, and the instructions it ran (the one that stopped it
  * not counted), by opcode (Opcode.code's index). A run is the same each

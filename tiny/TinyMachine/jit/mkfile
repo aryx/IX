@@ -24,6 +24,11 @@ GRAPHICS=Point Rectangle Display Draw Mouse Keyboard
 FRONT=`{if(~ $OS plan9) echo KNetwork Strings Url Http TinyMachinePeer TinyMachineFiles TinyMachineUnix graphics/^($GRAPHICS) TinyMachineMixWindow TinyMachineMix; if not echo KNetwork Strings Url Http TinyMachinePeer TinyMachineFiles Parallel TinyMachineUnix TinyMachineMain}
 MACHINEO=${MACHINE:%=$T/%.$O}
 FRONTO=${FRONT:%=$T/%.$O}
+# micro-cpu, for tiny-kernel's microcpu call (../micro/MicroCPU.mli):
+# micro/'s Opcode, its Machine.ml made with ../micro/Word.ml in it, as
+# ../micro/dune makes it, and MicroCPU, which sets its hook when linked
+M=$T/micro
+MICROO=$M/Opcode.$O $M/Machine.$O $M/MicroCPU.$O
 
 all:V: $T/tiny-machine-jit
 
@@ -32,8 +37,25 @@ JIT=$T/TinyMachineJit.$O
 $JIT: TinyMachineJit.ml TinyMachineJit.mli $T/TinyMachineDevices.$O $LIBA
 	$ML $INCLUDES -o $target TinyMachineJit.ml
 
-$T/tiny-machine-jit: $MACHINEO $LIBA $JIT $FRONTO $STDOBJS $STDEND
-	$ML -ld $LINK -- -o $target $STDOBJS $MACHINEO $LIBA $JIT $FRONTO $STDEND
+$M/Opcode.$O: $TOP/micro/machine/Opcode.ml
+	mkdir -p $M
+	$ML -I $M $STDI -o $target $prereq
+
+$M/Machine.ml: ../micro/Word.ml $TOP/micro/machine/Machine.ml
+	mkdir -p $M
+	{ echo 'module Word = struct'; cat ../micro/Word.ml; echo 'end'
+	  cat $TOP/micro/machine/Machine.ml } > $target
+
+$M/Machine.$O: $M/Machine.ml $M/Opcode.$O $T/TinyMachineCPU.$O
+	$ML -I $M -I $TOP/micro/machine $INCLUDES -o $target $M/Machine.ml
+
+$M/MicroCPU.$O: ../micro/MicroCPU.ml ../micro/MicroCPU.mli $M/Machine.$O \
+    $T/TinyMachineDevices.$O
+	$ML -I $M -I $TOP/micro/machine $INCLUDES -o $target ../micro/MicroCPU.ml
+
+$T/tiny-machine-jit: $MACHINEO $LIBA $JIT $MICROO $FRONTO $STDOBJS $STDEND
+	$ML -ld $LINK -- -o $target $STDOBJS $MACHINEO $LIBA $JIT $MICROO \
+	  $FRONTO $STDEND
 
 $T/%.$O:
 	echo 'tiny-machine-jit: '^$target^' not built: mini-mk O='^$O^' in tiny/' >[1=2]

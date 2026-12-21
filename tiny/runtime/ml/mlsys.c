@@ -298,6 +298,12 @@ u_interrupted(value unit)
 }
 
 value
+u_microcpu(value regs, value mem)
+{
+	return microcpu((char*)regs, (char*)mem, length(mem)) * 2 + 1;
+}
+
+value
 u_getpid(value unit)
 {
 	return getpid() * 2 + 1;

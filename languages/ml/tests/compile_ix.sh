@@ -132,6 +132,9 @@ for f in $(tests/ix_files.sh "$@" | grep -E '\.ml$' | grep -vE '/tests/|^lib_cor
   # (tiny-machine's JIT: mini-asm's parser and mini-ld's encoder, for
   # -jit-check, and lib_code/jit's Code_memory)
   tiny/TinyMachine/jit/*) own="-I assembler -I linker -I lib_executable -I lib_code/jit";;
+  # (micro-cpu in tiny-machine: micro/'s Opcode; its Machine is the one
+  # dune makes there, with tiny-machine's Word in it)
+  tiny/TinyMachine/micro/*) own="-I micro/machine";;
   esac
   case $f in
   lib_core/dotnet/*) err=$($ML -dotnet -L lib_core -o $W/dotnet.dll $f 2>&1 >/dev/null | head -1);;

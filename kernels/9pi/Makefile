@@ -1426,12 +1426,18 @@ check-card-tiny: card
 # (tests/card-tiny-window.md5, by tests/region_md5.py): the square moved
 # right twice and down once. The rest of the screen is not compared:
 # square's clock and tiny-machine's lines in the rio window vary from a
-# run to the next. Under QEMU only, on the Pi 1: about 25 minutes, of
-# which square takes 9 minutes to show and the arrows are sent after a
-# 12-minute wait, for a machine slower than the author's.
+# run to the next. Under QEMU only, on the Pi 1: about 5 minutes here,
+# the card built. The session waits for what it needs, not for
+# fixed times, since a slower runner (GitHub's x86 ones, two or three
+# times slower) took longer than the first steps' waits: square is typed
+# once tiny-machine's first "keys:" line says its window is open (typed
+# ahead, t-IX reads it later), and the arrows once square's window is
+# the recorded one (the steps' until-region, by its MD5; graphics.py).
 #   make check-card-tiny-window
 #   make expected-card-tiny-window   records the square's window again
-TINY_WINDOW = 24 44 344 236 $(B)/g-card-tiny-window/step13.ppm
+#                        (the last step's MD5, which the steps file
+#                        holds too, with the first one's: both by hand)
+TINY_WINDOW = 24 44 344 236 $(B)/g-card-tiny-window/step11.ppm
 run-card-tiny-window: ix-usb card
 	rm -rf $(B)/g-card-tiny-window
 	$(GRAPHICS) --steps tests/card-tiny-window.steps $(B)/g-card-tiny-window -- $(QEMU_USB)

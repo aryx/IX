@@ -4,10 +4,8 @@
  ('buttons', [('up', 'right')]),
  ('buttons', [('down', 'right'), ('move', 990, 740), ('up', 'right')]),
  ('type', "cd /usr/pad/tiny; tiny-machine -window -keys '#c/cons' -d disk.img -d src.img boot.img"),
- ('buttons', [('move', 0, 0)], 200),
+ ('until-console', 'tiny-machine: keys: 0 given', 900),
  ('type', 'square'),
- ('buttons', [('move', 0, 0)], 720),
- ('key', 'right'),
- ('key', 'right'),
- ('key', 'down'),
- ('buttons', [('move', 0, 0)], 180)]
+ ('until-region', [24, 44, 344, 236], '50e55d576818e9283b2bc9c95e6ab215', 3600),
+ ('keys', ['right', 'right', 'down']),
+ ('until-region', [24, 44, 344, 236], 'd0c0a5d71a82ff7d710346813c71cb64', 1200)]

@@ -23,6 +23,17 @@
 # element of a "buttons" step is its own pause, in seconds (a double
 # click: two presses within half a second).
 #
+# Two steps wait instead of acting, for a session whose times vary with
+# the machine running QEMU (make check-card-tiny-window: tiny-machine
+# inside mini-9pi takes minutes, more on a slower runner):
+# ("until-console", text, seconds) until the console's bytes hold text;
+# ("until-region", [x0, y0, x1, y1], md5, seconds) until that rectangle
+# of the screen has that MD5 (tests/region_md5.py's). Past the seconds,
+# the session stops, said. A step followed by an until step is not
+# waited on for a still screen (the until step waits), and ("keys",
+# ["right", "down"]) sends keys one after another, one step: a game's
+# screen is never still.
+#
 # --pause KEY,BUTTON: the seconds after a key and after a button's
 # change or a move in a "buttons" step (0.5 and 2 by default, the C
 # rio's check's; the guest must have seen one before the next comes: a
@@ -31,6 +42,7 @@
 #   graphics.py [--step SECONDS] [--steps FILE] [--pause KEY,BUTTON] [--expect MD5S] DIR -- EMULATOR ARGS...
 
 import ast, hashlib, os, shutil, subprocess, sys, tempfile, time
+from region_md5 import region
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../lib_machine"))
 from session import Qmp  # noqa: E402
@@ -108,17 +120,39 @@ def main():
                 hold = {"hold-time": s[2]} if len(s) > 2 else {}
                 m.cmd({"execute": "send-key", "arguments": dict({"keys": [{"type": "qcode", "data": k} for k in s[1].split("+")]}, **hold)})
                 time.sleep(key_pause + (s[2] / 1000 if len(s) > 2 else 0))
+            elif s[0] == "keys":
+                for k in s[1]:
+                    m.cmd({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": k}]}})
+                    time.sleep(key_pause)
             elif s[0] == "move":
                 move(s[1], s[2])
             elif s[0] == "unplug":      # a device taken out, by its id (-device usb-mouse,id=...)
                 m.cmd({"execute": "device_del", "arguments": {"id": s[1]}}); time.sleep(1)
             elif s[0] == "plug":        # ("plug", "usb-mouse", "its-id"): a device put in
                 m.cmd({"execute": "device_add", "arguments": {"driver": s[1], "id": s[2]}}); time.sleep(1)
+            # (an until step's screen is the one its wait ended on, not
+            # a still one: the screen may never stand still, a game's)
+            elif s[0] == "until-console":
+                t0, t = time.time(), os.path.join(d, "step%d.ppm" % (i + 1))
+                while s[1].encode() not in open(os.path.join(d, "console.txt"), "rb").read():
+                    if time.time() - t0 > s[2]: raise SystemExit("graphics.py: step %d: no %r on the console in %d s: stopped" % (i + 1, s[1], s[2]))
+                    time.sleep(2)
+                m.cmd({"execute": "screendump", "arguments": {"filename": os.path.abspath(t)}})
+                continue
+            elif s[0] == "until-region":
+                t0, t = time.time(), os.path.join(d, "step%d.ppm" % (i + 1))
+                while True:
+                    m.cmd({"execute": "screendump", "arguments": {"filename": os.path.abspath(t)}})
+                    if os.path.exists(t) and region(open(t, "rb").read(), *s[1]) == s[2]: break
+                    if time.time() - t0 > s[3]: raise SystemExit("graphics.py: step %d: the region %s not %s in %d s: stopped" % (i + 1, s[1], s[2], s[3]))
+                    time.sleep(5)
+                continue
             else:
                 for e in s[1]:
                     if e[0] == "move": move(e[1], e[2])
                     else: mouse([{"type": "btn", "data": {"down": e[0] == "down", "button": e[1]}}])
                     time.sleep(s[2] if len(s) > 2 else button_pause)
+            if i + 1 < len(STEPS) and STEPS[i + 1][0].startswith("until-"): continue
             still("step%d" % (i + 1))
         m.close()
     finally:

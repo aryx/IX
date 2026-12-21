@@ -484,14 +484,24 @@ epoch and out: grep 1.35 s against 1.25 s, toolchain 24.7 s against
 
 What is left for step 2:
 - Mini-9pi on the Pis themselves.
-- Faster code. The code runs about 14 arm instructions a tiny-cpu
-  instruction: a block entered costs about 30 instructions (the exit,
-  the chain, the prologue) plus 4 a word compared with its copy; a
-  load or a store about 10; an alu instruction 4. The machine's
-  registers in arm's registers within a block would save some of the
-  4 (R10, R11 and R14 are free: C's handlers of signals and notes
-  read R12, SB, but not those, and the kernel saves them all); the
-  compare and the chain are the larger part.
+- (done, 2026-12-21) Faster code, by where the time went (timers and
+  counts in the code, toolchain.keys, 12.7 s): the translation, 3 s
+  (60 microseconds a block: 13.5 arm words a tiny-cpu instruction,
+  blocks of 31 on average), and 3.9 million exits back to ML, one per
+  330 instructions: a third the ends of the main loop's stretches of
+  1,024 instructions (the terminal's look), a quarter at a block not
+  yet translated, a fifth at a load or a store outside the window.
+  Three changes: r12, r13, r1 and r2 kept in arm's R10, R11, R12 and
+  R14 from the entry to the exit (12.7 s to 11.7 s); a block ending at
+  its first branch, as QEMU's (10.2 s, 0.70 M instructions translated
+  instead of 1.65 M); the main loop's stretches as long as the
+  network's looks when no terminal, window or other core needs
+  1,024 (6.45 s, 1.5 million exits, 19,000 blocks instead of 57,000).
+  The consoles are the interpreter's. make self-jit (make self by the
+  JIT, one core): 574 s to 278 s; natively, on 4 cores, about 30
+  minutes. Left: the exits at blocks not yet translated (1 million)
+  and at accesses outside the window (0.4 million), and the
+  translation's own speed.
 - (done, 2026-12-21) The entry from ML: 1,900 instructions under
   mini-5i, most of them the copy of the 15 registers in and out (an
   Int32 allocated for each, and the write barrier). The interpreter's

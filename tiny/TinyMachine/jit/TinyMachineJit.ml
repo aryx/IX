@@ -35,6 +35,8 @@ let a_at = 112
 let b_at = 116
 let physical_at = 120
 let regs_at = 124
+let r10_at = 128
+let r12_at = 132
 
 let table = 256
 let slots = 65536
@@ -340,10 +342,47 @@ let add_const (g : gen) r k =
   else if k < 0 && rotated (-k) >= 0 then dp g Sub r r (Imm (-k))
   else begin const g 3 k; dp g Add r r (Reg 3) end
 
+(* The machine's registers the code keeps in arm's, from the entry to
+ * the exit, by their number (-1: in the area): tiny-ml's value stack
+ * (r12), its scratch and results (r13) and its first two expressions'
+ * (r1, r2), in R10, R11, R12 and R14. R11 is the linker's temporary,
+ * free; the entry saves mini-ml's R10 (its value stack), R12 (the
+ * data's base) and R14 (the return), the exit restores them. R13 stays
+ * the stack: a signal's handler would write below it.
+ * opti: no load or store of the area for them; toolchain.keys 12.7 s ->
+ * 11.7 s (with blocks ending at their branches, r12, r13, r1 and r2 as
+ * good as r13, r1, r2 and r3; better than with r14, sp, or r15, the
+ * link).
+ * old: every register in the area, [get] a load and [put] a store *)
+let hosts = [ 10; 11; 12; 14 ]
+let host = Array.make 16 (-1)
+let cached = ref []
+let () =
+  let guests = [ 12; 13; 1; 2 ] in
+  List.iteri (fun k i ->
+    let h = List.nth hosts k in
+    host.(i) <- h; cached := (i, h) :: !cached) guests
+
+(* the arm register holding the machine's register i: its own, or R(r)
+ * with i loaded in it *)
+let held (g : gen) i r =
+  if i = 0 then begin dp g Mov r 0 (Imm 0); r end
+  else if host.(i) >= 0 then host.(i)
+  else begin emit g (Load (M.W, r, 9, r_at i)); r end
+
 (* a register of the machine to R(r), and back *)
 let get (g : gen) i r =
-  if i = 0 then dp g Mov r 0 (Imm 0) else emit g (Load (M.W, r, 9, r_at i))
-let put (g : gen) i r = if i <> 0 then emit g (Store (M.W, r, 9, r_at i))
+  let h = held g i r in
+  if h <> r then dp g Mov r 0 (Reg h)
+let put (g : gen) i r =
+  if i = 0 then ()
+  else if host.(i) >= 0 then dp g Mov host.(i) 0 (Reg r)
+  else emit g (Store (M.W, r, 9, r_at i))
+
+(* where an instruction computes the machine's register d: its arm
+ * register, or R2, which [put] stores after *)
+let target d = if d <> 0 && host.(d) >= 0 then host.(d) else 2
+let finish (g : gen) d t = if t = 2 then put g d 2
 
 (* the address in R0 to its place in memory, R1 (the host's), or to the
  * label out: TinyMachineCPU.inside, in the window [run] gives, where
@@ -360,52 +399,59 @@ let place (g : gen) out (s : M.size) =
 let cond = function
   | M.Eq -> EQ | M.Ne -> NE | M.Lt -> LT | M.Ge -> GE | M.Ltu -> LO | M.Geu -> HS
 
-(* R2 = R0 op R1: what the interpreter's alu does, but div and rem *)
+(* R(d) = R(a) op R(b): what the interpreter's alu does, but div and
+ * rem; R1 is free (a is not R1) *)
 (* R0 divided by R1, by divide_code: R2 the quotient, R0 the remainder
  * (R14 the return, pc + 8 as arm reads it: after the jump) *)
+(* (the machine's register in R14 kept in the area meanwhile) *)
 let divide (g : gen) =
+  let saved = List.filter (fun (_, h) -> h = 14) !cached in
+  List.iter (fun (i, _) -> emit g (Store (M.W, 14, 9, r_at i))) saved;
   emit g (Load (M.W, 3, 9, divide_at));
   dp g Add 14 15 (Imm 0);
-  emit g (Jump 3)
+  emit g (Jump 3);
+  List.iter (fun (i, _) -> emit g (Load (M.W, 14, 9, r_at i))) saved
 
-let alu (g : gen) (op : M.alu) =
-  let by s = dp g And 1 1 (Imm 31); dp g Mov 2 0 (Shift_reg (0, s, 1)) in
+let alu (g : gen) (op : M.alu) d a b =
+  let by s = dp g And 1 b (Imm 31); dp g Mov d 0 (Shift_reg (a, s, 1)) in
   match op with
-  | M.Add -> dp g Add 2 0 (Reg 1)
-  | M.Sub -> dp g Sub 2 0 (Reg 1)
-  | M.Mul -> emit g (Mul (2, 0, 1))
-  | M.And -> dp g And 2 0 (Reg 1)
-  | M.Or -> dp g Orr 2 0 (Reg 1)
-  | M.Xor -> dp g Eor 2 0 (Reg 1)
+  | M.Add -> dp g Add d a (Reg b)
+  | M.Sub -> dp g Sub d a (Reg b)
+  (* (into R2, never a nor b: the Pi 1's arm wants the product's register
+   * apart from the first factor's) *)
+  | M.Mul -> emit g (Mul (2, a, b)); if d <> 2 then dp g Mov d 0 (Reg 2)
+  | M.And -> dp g And d a (Reg b)
+  | M.Or -> dp g Orr d a (Reg b)
+  | M.Xor -> dp g Eor d a (Reg b)
   | M.Shl -> by Lsl
   | M.Shr -> by Lsr
   | M.Sar -> by Asr
   | M.Slt | M.Sltu ->
-      dp g Cmp 0 0 (Reg 1);
-      dp g Mov 2 0 (Imm 0);
-      emit g (Dp ((if op = M.Slt then LT else LO), Mov, 2, 0, Imm 1))
+      dp g Cmp 0 a (Reg b);
+      dp g Mov d 0 (Imm 0);
+      emit g (Dp ((if op = M.Slt then LT else LO), Mov, d, 0, Imm 1))
   | M.Div | M.Rem -> assert false
 
-(* R2 = R0 op imm, in one instruction when arm has the immediate (or
+(* R(d) = R(a) op imm, in one instruction when arm has the immediate (or
  * its negation, for add and sub), else by R1 *)
-let alu_imm (g : gen) (op : M.alu) (imm : int) =
+let alu_imm (g : gen) (op : M.alu) d a (imm : int) =
   let fits v = rotated v >= 0 in
   match op with
   | (M.Add | M.Sub) when fits imm || fits (-imm) ->
       let k = if op = M.Add then imm else -imm in
-      if k >= 0 && fits k then dp g Add 2 0 (Imm k) else dp g Sub 2 0 (Imm (-k))
+      if k >= 0 && fits k then dp g Add d a (Imm k) else dp g Sub d a (Imm (-k))
   | (M.And | M.Or | M.Xor) when imm >= 0 && fits imm ->
-      dp g (match op with M.And -> And | M.Or -> Orr | _ -> Eor) 2 0 (Imm imm)
+      dp g (match op with M.And -> And | M.Or -> Orr | _ -> Eor) d a (Imm imm)
   (* (a shift by 0 is a move: arm's lsr and asr by 0 mean by 32) *)
   | M.Shl | M.Shr | M.Sar ->
       let n = imm land 31 in
       let s = match op with M.Shl -> Lsl | M.Shr -> Lsr | _ -> Asr in
-      dp g Mov 2 0 (if n = 0 then Reg 0 else Shift_imm (0, s, n))
+      dp g Mov d 0 (if n = 0 then Reg a else Shift_imm (a, s, n))
   | (M.Slt | M.Sltu) when imm >= 0 && fits imm ->
-      dp g Cmp 0 0 (Imm imm);
-      dp g Mov 2 0 (Imm 0);
-      emit g (Dp ((if op = M.Slt then LT else LO), Mov, 2, 0, Imm 1))
-  | _ -> const g 1 imm; alu g op
+      dp g Cmp 0 a (Imm imm);
+      dp g Mov d 0 (Imm 0);
+      emit g (Dp ((if op = M.Slt then LT else LO), Mov, d, 0, Imm 1))
+  | _ -> const g 1 imm; alu g op d a 1
 
 (* what the code does (the others leave before them) *)
 let translated (i : M.instr) =
@@ -413,8 +459,18 @@ let translated (i : M.instr) =
   | M.Sys _ -> false
   | _ -> true
 
-(* the block's end: after a jal or a jalr *)
+(* an instruction after which the block has no way on: a jal or a jalr *)
 let ends (i : M.instr) = match i with M.Jal _ | M.Jalr _ -> true | _ -> false
+
+(* the block's last instruction: a branch too, its way on the next
+ * block's (as QEMU's blocks).
+ * opti: a block is what usually runs whole: one going on past its
+ * branches was translated (and its words checked, at each entry) to
+ * its end, though a taken branch most often left it early.
+ * toolchain.keys 11.7 s -> 10.2 s (with the registers kept in arm's),
+ * the instructions translated 1.65 M -> 0.70 M.
+ * old: the block's end after a jal or a jalr, [ends] in [block_of] *)
+let stops (i : M.instr) = match i with M.Branch _ -> true | i -> ends i
 
 (* the instructions of a block at physical p: those translated, up to
  * an end, 64, or the memory's end before top (the words decoded as the
@@ -426,7 +482,7 @@ let block_of (mem : memory) p top : M.instr list =
     else
       match M.decode (u (get32 mem a)) with
       | Some i when translated i ->
-          if ends i then List.rev (i :: acc) else go (k + 1) (i :: acc)
+          if stops i then List.rev (i :: acc) else go (k + 1) (i :: acc)
       | _ -> List.rev acc in
   go 0 []
 
@@ -491,21 +547,30 @@ let block_code ~(counted : bool) copy (instrs : M.instr list) : ins list =
     | M.Alui ((M.Div | M.Rem) as op, d, a, imm) ->
         get g a 0; const g 1 imm; divide g;
         put g d (if op = M.Div then 2 else 0)
-    | M.Alu (op, d, a, b) -> get g a 0; get g b 1; alu g op; put g d 2
-    | M.Alui (op, d, a, imm) -> get g a 0; alu_imm g op imm; put g d 2
+    | M.Alu (op, d, a, b) ->
+        let ra = held g a 0 in
+        let rb = held g b 1 in
+        let t = target d in
+        alu g op t ra rb; finish g d t
+    | M.Alui (op, d, a, imm) ->
+        let ra = held g a 0 in
+        let t = target d in
+        alu_imm g op t ra imm; finish g d t
     | M.Lui (d, imm) ->
-        const g 0 imm; dp g Mov 0 0 (Shift_imm (0, Lsl, 16)); put g d 0
+        let t = target d in
+        const g t imm; dp g Mov t 0 (Shift_imm (t, Lsl, 16)); finish g d t
     | M.Load (s, d, a, off) ->
         get g a 0; add_const g 0 off; place g (out k) s;
-        emit g (Load (s, 0, 1, 0));
-        put g d 0
+        let t = target d in
+        emit g (Load (s, t, 1, 0));
+        finish g d t
     | M.Store (s, d, a, off) ->
         get g a 0; add_const g 0 off; place g (out k) s;
-        get g d 0;
-        emit g (Store (s, 0, 1, 0))
+        emit g (Store (s, held g d 0, 1, 0))
     | M.Branch (c, d, a, off) ->
-        get g d 0; get g a 1;
-        dp g Cmp 0 0 (Reg 1);
+        let rd = held g d 0 in
+        let ra = held g a 1 in
+        dp g Cmp 0 rd (Reg ra);
         let l = label g in
         takens := (k, (4 * k) + 4 + (4 * off), l) :: !takens;
         emit g (Branch (cond c, l))
@@ -580,6 +645,9 @@ let enter_code () : ins list =
     emit g (Load (M.W, 2, 3, r_at i)); emit g (Store (M.W, 2, 9, r_at i))
   done;
   emit g (Store (M.W, 14, 9, lr_at));
+  emit g (Store (M.W, 10, 9, r10_at));
+  emit g (Store (M.W, 12, 9, r12_at));
+  List.iter (fun (i, h) -> emit g (Load (M.W, h, 9, r_at i))) !cached;
   emit g (Load (M.W, 7, 9, lo_at));
   emit g (Load (M.W, 6, 9, size_at));
   emit g (Load (M.W, 5, 9, off_at));
@@ -590,11 +658,14 @@ let enter_code () : ins list =
   emit g (Jump 3);
   List.rev g.code
 
-(* The exit: the budget back, the machine's registers back from the
- * area, the return (unit, 1) *)
+(* The exit: the budget back, the machine's registers back from arm's
+ * and the area, mini-ml's registers restored, the return (unit, 1) *)
 let exit_code () : ins list =
   let g = { code = []; labels = 0 } in
   emit g (Store (M.W, 4, 9, budget_at));
+  List.iter (fun (i, h) -> emit g (Store (M.W, h, 9, r_at i))) !cached;
+  emit g (Load (M.W, 10, 9, r10_at));
+  emit g (Load (M.W, 12, 9, r12_at));
   emit g (Load (M.W, 3, 9, regs_at));
   for i = 1 to 15 do
     emit g (Load (M.W, 2, 9, r_at i)); emit g (Store (M.W, 2, 3, r_at i))
@@ -894,11 +965,9 @@ let run (j : jit) (mc : TinyMachineDevices.machine) lo hi off top k =
  * of code entered as a block: R0 and R1 from the area, R2 and R0 to *)
 let check_divide (j : jit) =
   let g = { code = []; labels = 0 } in
-  emit g (Load (M.W, 0, 9, r_at 1));
-  emit g (Load (M.W, 1, 9, r_at 2));
+  get g 1 0; get g 2 1;
   divide g;
-  emit g (Store (M.W, 2, 9, r_at 1));
-  emit g (Store (M.W, 0, 9, r_at 2));
+  put g 1 2; put g 2 0;
   emit g (Load (M.W, 1, 9, exit_at));
   emit g (Jump 1);
   let code = load j "jit_check_divide" (List.rev g.code) in

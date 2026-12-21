@@ -822,6 +822,19 @@ let run
      * theirs) *)
     List.iter (fun (_, _, pipes, _) -> (helper_relay pipes "").shut ()) !waiting;
     n in
+  (* the instructions between two looks at the hosts: 1,024 for the keys
+   * of a terminal, the cores' turns and a window; else [polled], as
+   * between the network's looks. A device's look is due only when
+   * TinyMachineDevices.calm says so, so the machine runs the same
+   * instructions either way, in fewer stretches.
+   * opti: under the JIT, a third of the code's exits were these
+   * stretches' ends, and their pcs split blocks; toolchain.keys 10.2 s
+   * -> 6.6 s, its console the same, the blocks translated 57,000 ->
+   * 19,000.
+   * old: TinyMachineDevices.ticks mc env (1024 - (t land 1023)) *)
+  let turn =
+    if (stdin_keys && tty caps) || others <> [] || window <> None then 1024
+    else polled in
   try
     while true do
       (* the hosts' turns, by the time this instruction will be *)
@@ -833,7 +846,7 @@ let run
         Option.iter (fun w -> window_poll w m mc.mouse mc.cons) window;
       if t land (polled - 1) = 0 && !waiting <> [] then
         Option.iter forwards peer;
-      TinyMachineDevices.ticks mc env (1024 - (t land 1023));
+      TinyMachineDevices.ticks mc env (turn - (t land (turn - 1)));
       if parallel then begin
         (match Atomic.get failed with Some e -> raise e | None -> ());
         (* With a window the machine's time is held to the host's, so

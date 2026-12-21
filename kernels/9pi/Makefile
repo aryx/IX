@@ -1237,16 +1237,18 @@ CARD_LIB = lib/desktop/apps=../../windows/desktop/apps.table lib/desktop/desk=..
 # u-IX booted natively), and t-ix, which boots t-IX from it by
 # tiny-machine-jit: u-IX under t-IX under m-IX is t-ix at the card's rc,
 # then rc u-ix at t-IX's prompt (t-ix -window in rio, then rc u-ix
-# -window). They are not on the everyday card, so that make card and
-# make run-window build no more of t-IX and u-IX than these images
-# (docs/notes/notes_nested_emulators.md).
+# -window) (docs/notes/notes_nested_emulators.md). make card NESTED=1
+# writes card-nested.img, not card.img. Without NESTED, the card to
+# build ix on (SELF, make run-window's) has none of t-IX's images
+# either: making them is tiny-ml's work, t-IX built, which m-IX's own
+# needs not wait for. The everyday card keeps them, for check-card-tiny.
 TINY_IMAGES = ../../tiny/_make
 TIX_DISK = ../../micro/_make/tix-disk.img
 CARD_NESTED = usr/pad/tiny/u-ix.img=$(TIX_DISK) \
   rc/bin/t-ix=../../tiny/TinyMachine/mix/t-ix.rc
-CARD_TINY = $(foreach f,boot disk src,usr/pad/tiny/$(f).img=$(TINY_IMAGES)/$(f).img) \
-  $(foreach f,hello.txt il.txt,usr/pad/tiny/www/$(f)=../../tiny/tests/www/$(f)) \
-  $(if $(NESTED),$(CARD_NESTED))
+CARD_TIX = $(foreach f,boot disk src,usr/pad/tiny/$(f).img=$(TINY_IMAGES)/$(f).img) \
+  $(foreach f,hello.txt il.txt,usr/pad/tiny/www/$(f)=../../tiny/tests/www/$(f))
+CARD_TINY = $(if $(NESTED),$(CARD_TIX) $(CARD_NESTED),$(if $(SELF),,$(CARD_TIX)))
 $(TINY_IMAGES)/boot.img $(TINY_IMAGES)/disk.img $(TINY_IMAGES)/src.img:
 	$(MAKE) -C ../../tiny images
 $(TIX_DISK):
@@ -1265,6 +1267,10 @@ CARD_INSTALLED := $(foreach f,$(shell cd $(IX9)/lib 2>/dev/null && find c ml -ty
 # /src is the card to build ix on's (below): the everyday card has
 # /examples for sources.
 CARD_SRC =
+ifdef NESTED
+CARD = $(BUILD)/card-nested.img
+CARD_FS = $(BUILD)/card-nested-fs.img
+endif
 ifdef SELF
 CARD = $(BUILD)/card-self.img
 CARD_FS = $(BUILD)/card-self-fs.img

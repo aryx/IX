@@ -88711,3 +88711,76 @@ Claude reported the JIT step 2 as well along: tiny-machine ARM32 JIT cut the nat
 Claude noted the JIT still needs real-Pi runs, fallback-rate measurement, and translation-speed measurement, with step 3 (native micro-machine code) not started.
 Claude suggested the first step-5 run as QEMU's Pi 1 with `tiny-machine-jit -jit`, running a corpus program from a saved u-IX state.
 Claude asked whether to do that run here with the JIT binary or in the other session.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 18:05
+
+**Yoann:**
+
+> another issue is that at the toplevel, make run-window now seems to also build t-ix and u-ix (and currently fails). but it might be better to have the original run-window that was fast and was not depending on t-ix and u-ix; maybe we can have a separate target for running m-ix with t-ix and u-ix included
+
+**Claude (summary):**
+
+Claude recommended that the card keep its old run-window, with t-IX's images and the plain tiny-machine, and no micro or u-IX build.
+Claude split out the nested variant as make run-window-nested (also make run-nested), which adds u-ix.img, t-ix and tiny-machine-jit.
+Claude traced the failure to its own comment placed after a rule in the top mkfile, which mini-mk read as that rule's recipe.
+That comment was moved apart, so every ordered directory builds again, and both changes were committed (abeba14d, 2dbd2291).
+Claude ran make test (226 jobs, 0 failures) and make self-quick-mix, and built both cards without starting either under QEMU.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 18:08
+
+**Yoann:**
+
+> ok the other session did lots of progress on the JIT. What is the up-to-date state then?
+
+**Claude (summary):**
+
+Claude reported that the JIT session's commits up to a4e33928 make the whole stack run, with u-IX inside t-IX inside m-IX.
+Claude gave timings on the Pi 1: `t-ix` takes 43 s under QEMU versus 280 s under mini-qemu, and `rc u-ix` takes 22 s versus 285 s.
+Claude noted that the plan's step 5 still says "not started", though the work is recorded in `docs/notes/notes_nested_emulators.md`.
+Claude proposed updating `plan_tiny_under_mini.md` to point at those notes, and adding a recorded rio check, `check-card-tiny-window`, which would take about 25 minutes under QEMU.
+Claude flagged that the JIT session has uncommitted changes in the top `Makefile`, `kernels/9pi/Makefile` and the notes file, so it should coordinate before touching `kernels/9pi/Makefile`.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 18:19
+
+**Yoann:**
+
+> make run-window is still invoking tiny-ml during the build when it should not really.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 18:22
+
+**Yoann:**
+
+> yes let's update the plan_tiny_under_mini.md plan. Otherwise what's next?
+
+**Claude (summary):**
+
+- Claude updated `plan_tiny_under_mini.md` (uncommitted), marking step 5 done and adding a "Step 5: the whole stack" section.
+- The new section records mini-9pi's nested-stack timings: 43 s, 22 s and 16 s under QEMU's Pi 1, with commands pointed to `notes_nested_emulators.md`.
+- Claude recommended a console check of the whole stack first: `t-ix`, then `rc u-ix`, then `1 + 2`, about 80 s under QEMU.
+- That check would be a recorded test in test-long, like check-card-tiny, with a rio version possibly later at about 25 minutes.
+- Claude flagged that the JIT session is editing `kernels/9pi/Makefile` and the nested card, so it would notify them before adding the target.
+- The other follow-ups were the Pi 2 measurements, tiny-machine idling under m-IX, and the tiny-kernel timer wrap at 134 s.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 18:23
+
+**Yoann:**
+
+> ideally we can also have a run-window-nested under tiny/ that runs t-ix with u-ix embedded inside it
+
+**Claude (summary):**
+
+Claude added `make run-nested` and `make run-window-nested` to tiny/, booting t-IX from a disk copy with u-IX on it.
+Claude noted the tiny/ `tix-disk` target only rebuilds the disk when it is missing, matching the card's behavior.
+Claude said both new targets are untested until the background from-scratch card build finishes and verifies `make run-window`'s card no longer calls tiny-ml.
+Claude planned to run both checks and commit once that build completes.
+Yoann's follow-up asks whether run-window-nested should use the JIT and whether it is usable as is.

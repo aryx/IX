@@ -162,9 +162,11 @@ t-IX's root disk with u-IX ready on it (`make tix-disk` in micro/,
 and at its screen, since its boot takes hours on t-IX, and `u-ix` in
 t-IX's home, an rc script that resumes one. These three are on the
 card only with NESTED=1 (`make run-nested` or `make run-window-nested`
-at the top, `make card NESTED=1` in kernels/9pi), since u-ix.img takes
-a few minutes to make; the everyday card has t-IX's images and the
-plain tiny-machine.
+at the top, `make card NESTED=1` in kernels/9pi, which writes
+card-nested.img), since u-ix.img takes a few minutes to make. Without
+it, `make run-window`'s card has no t-IX image at all (they are
+tiny-ml's work), and the everyday card (`make card`) has t-IX's images
+and the plain tiny-machine.
 
 ## What it gives
 

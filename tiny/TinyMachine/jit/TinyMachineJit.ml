@@ -33,6 +33,7 @@ let entry_at = 104
 let divide_at = 108
 let a_at = 112
 let b_at = 116
+let physical_at = 120
 
 let table = 256
 let slots = 65536
@@ -460,15 +461,17 @@ let block_code ~(counted : bool) copy (instrs : M.instr list) : ins list =
     dp g Cmp 0 4 (Imm n);
     emit g (Branch (LT, out 0))
   end;
-  emit g (Load (M.W, 0, 9, pc_at));
-  add_const g 0 (4 * (n - 1));
-  mask g 0;
-  dp g Sub 1 0 (Reg 7);
-  dp g Cmp 0 1 (Reg 6);
+  (* (R0 the pc, R1 its physical address, as the chain and the entry
+   * leave them) *)
+  if n > 1 then begin
+    dp g Add 2 0 (Imm (4 * (n - 1)));
+    mask g 2;
+    dp g Sub 2 2 (Reg 7)
+  end else dp g Sub 2 0 (Reg 7);
+  dp g Cmp 0 2 (Reg 6);
   emit g (Branch (HS, out 0));
   (* its words still in memory, as their copy *)
-  physical g;
-  dp g Add 0 0 (Reg 8);
+  dp g Add 0 1 (Reg 8);
   const g 2 copy;
   dp g Add 2 2 (Reg 9);
   List.iteri (fun k _ ->
@@ -558,7 +561,7 @@ let block_code ~(counted : bool) copy (instrs : M.instr list) : ins list =
 (* Entered as a closure of mini-ml's (R0 the closure, R1 its argument,
  * the pair of the area and the memory, each a Bigarray: a record whose
  * field 0 is its data): the registers of the code set, the first
- * block's code jumped to. *)
+ * block's code jumped to, with R0 and R1 as the chain leaves them. *)
 let enter_code () : ins list =
   let g = { code = []; labels = 0 } in
   emit g (Load (M.W, 2, 1, 0));
@@ -570,8 +573,10 @@ let enter_code () : ins list =
   emit g (Load (M.W, 6, 9, size_at));
   emit g (Load (M.W, 5, 9, off_at));
   emit g (Load (M.W, 4, 9, budget_at));
-  emit g (Load (M.W, 0, 9, entry_at));
-  emit g (Jump 0);
+  emit g (Load (M.W, 3, 9, entry_at));
+  emit g (Load (M.W, 0, 9, pc_at));
+  emit g (Load (M.W, 1, 9, physical_at));
+  emit g (Jump 3);
   List.rev g.code
 
 (* The exit: the budget back, the return (unit, 1) *)
@@ -624,7 +629,8 @@ let divide_code () : ins list =
   List.rev g.code
 
 (* The chain: R0 the next pc, written; its place in the window, its
- * block in the table, jumped to, or the exit *)
+ * block in the table, jumped to (R0 the pc, R1 its physical address,
+ * for the block's prologue), or the exit *)
 let chain_code () : ins list =
   let g = { code = []; labels = 0 } in
   let out = label g in
@@ -642,8 +648,8 @@ let chain_code () : ins list =
   emit g (Load (M.W, 3, 2, table));
   dp g Cmp 0 3 (Reg 1);
   emit g (Branch (NE, out));
-  emit g (Load (M.W, 0, 2, table + 4));
-  emit g (Jump 0);
+  emit g (Load (M.W, 3, 2, table + 4));
+  emit g (Jump 3);
   emit g (Label out);
   emit g (Load (M.W, 1, 9, exit_at));
   emit g (Jump 1);
@@ -782,8 +788,9 @@ let inside lo hi off top a =
   if TinyMachineCPU.ult a lo || not (TinyMachineCPU.ult a hi) then -1
   else (let p = TinyMachineCPU.addr (a + off) in if p < top then p else -1)
 
-let enter (j : jit) (m : TinyMachineCPU.machine) lo hi off k code =
+let enter (j : jit) (m : TinyMachineCPU.machine) lo hi off k p code =
   let a = j.area in
+  set32 a physical_at (w p);
   incr entered_n;
   for i = 1 to 15 do set32 a (r_at i) m.r.(i) done;
   set32 a pc_at (w m.pc);
@@ -808,7 +815,7 @@ let enter (j : jit) (m : TinyMachineCPU.machine) lo hi off k code =
  * been met [hot] times so (its words as when translated, or its
  * prologue finds it stale), or the interpreter's step *)
 let short (j : jit) (m : TinyMachineCPU.machine) lo hi off top k p (b : block) =
-  if b.counted > 0 then enter j m lo hi off k b.counted
+  if b.counted > 0 then enter j m lo hi off k p b.counted
   else if b.counted = -1 && b.shorts < hot then begin
     b.shorts <- b.shorts + 1; 0 end
   else if b.counted = -1 then begin
@@ -818,7 +825,7 @@ let short (j : jit) (m : TinyMachineCPU.machine) lo hi off top k p (b : block) =
        b.counted <- load j (Printf.sprintf "c%x" p)
            (block_code ~counted:true b.copy instrs)
      else b.counted <- -2);
-    if b.counted > 0 then enter j m lo hi off k b.counted else 0
+    if b.counted > 0 then enter j m lo hi off k p b.counted else 0
   end else 0
 
 let run (j : jit) (mc : TinyMachineDevices.machine) lo hi off top k =
@@ -836,7 +843,7 @@ let run (j : jit) (mc : TinyMachineDevices.machine) lo hi off top k =
   (* (a block longer than the budget is the interpreter's: its code
    * would leave at once) *)
   if j.slot_tag.(s) = p then
-    (if k >= j.slot_len.(s) then enter j m lo hi off k j.slot_code.(s)
+    (if k >= j.slot_len.(s) then enter j m lo hi off k p j.slot_code.(s)
      else short j m lo hi off top k p j.slot_block.(s))
   else if j.tags.(s) <> p then begin j.tags.(s) <- p; j.counts.(s) <- 1; 0 end
   else if j.counts.(s) < hot then begin j.counts.(s) <- j.counts.(s) + 1; 0 end
@@ -848,7 +855,7 @@ let run (j : jit) (mc : TinyMachineDevices.machine) lo hi off top k =
           Hashtbl.replace j.codes p b; b in
     if b.code > 0 then begin
       set_entry j s p b;
-      if k >= b.len then enter j m lo hi off k b.code else 0
+      if k >= b.len then enter j m lo hi off k p b.code else 0
     end else begin
       (* (not a block: counted again from 0, so that it is looked up
        * once every [hot] times) *)

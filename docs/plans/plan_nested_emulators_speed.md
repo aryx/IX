@@ -451,7 +451,14 @@ Then:
   negative values (the mask's, negative offsets) remembered: 1.17
   billion; toolchain 14.1 s, grep 0.96 s. (An array and loops in
   `assemble` instead of folds was worse: mini-ml's write barrier on
-  each element of Array.of_list.)
+  each element of Array.of_list.) Also tried and dropped: a jump
+  back to the block's own start, for a block that stores nothing,
+  going on past the prologue without the chain: 26 such jumps in
+  grep's 7,481 blocks, one in a block without a store; no change.
+- The chain and the entry leave the pc in R0 and its physical address
+  in R1, which the prologue used to compute again: 4 instructions
+  fewer a block entered. Toolchain 13.8 s, grep 0.95 s; under mini-5i
+  the JIT's code 157.0 million instructions before, 153.8 million.
 - On Plan 9: tiny-machine-jit for mini-9pi (`mini-mk O=5 OS=plan9` in
   tiny/, then in tiny/TinyMachine/jit/), its front end's `-jit`, run by
   mini-5i on the Linux machine (Plan 9's segattach and segflush there):

@@ -67,8 +67,8 @@ there and its parts beside it, each part a unit with its own `.mli`:
 - `TinyMachine/` is the machine, which runs on the host: the CPU
   (`TinyMachineCPU`, which `TinyCPU.ml`, tiny-cpu, also runs alone) and
   the devices, then a folder for each host's front end, as micro's
-  machine has (`make loc` counts Unix's, `unix/` and `host/`, a
-  tiny-machine that works, and not the other targets'): `unix/`,
+  machine has (`make loc` counts the main target's, m-IX's, `mix/` and
+  `host/`, and not the other targets'): `unix/`,
   tiny-machine itself (`TinyMachineMain.ml`) with its socket and fetch;
   `sdl/`, its window; `web/`, its web page (`./tiny-machine -web dir
   tiny-kernel`); `mix/`, tiny-machine on m-IX (mini-9pi); and `host/`, the

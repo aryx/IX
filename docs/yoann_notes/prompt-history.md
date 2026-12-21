@@ -88361,3 +88361,67 @@ Claude confirmed `make loc` already counts the renamed `mix/` and `tix/` folders
 **Yoann:**
 
 > ideally make loc should count the code that is our main target, which is basically mix running under a pi2, then tiny maybe running under mix, and micro running under tix (if we manage to make it run fast enough).
+
+------------------------------------------------------------------------
+
+## 2026-12-21 09:37
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude fixed a JIT bug that corrupted `/src/Buildfile` inside t-IX after a long self build.
+Cause: the `short` variant of a translated block was built from whatever instructions were in memory, not the block's saved copy.
+Claude's fix, committed as 6454cc06, has `short` build from the block's saved copy of its own instructions.
+`make self-jit` now passes in 574 s, where it failed three times before, and `make test` passes with 226 jobs and no failures.
+Claude also added a `make self-jit` target, and recorded the bug and the earlier out-of-memory fix in `docs/plans/bugs/ix.md`.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 12:14
+
+**Yoann:**
+
+> excellent. What's next?
+
+**Claude (summary):**
+
+Claude recommended doing the u-IX-under-t-IX step next, after measuring the JIT's console speed there.
+Claude proposed a faster JIT by caching the most-used guest registers in ARM registers, expecting 1.5–2× speedup.
+Claude suggested measuring the window rate with the JIT instead of the fixed `-rate 60` constant.
+Claude also listed real Pi 1 and Pi 2 runs, which may need ARMv6 checks for missing `movw` and division.
+Claude noted tomorrow's nightly `make self` run should pass with the memory fix, closing issue #4.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 09:57
+
+**Yoann:**
+
+> what do you think?
+
+**Claude (summary):**
+
+Claude recommended counting each system's front end on the system below it: m-IX stays as is, t-IX counts `mix/`, and u-IX counts `tix/`.
+Claude said `unix/` would go apart for t-IX and u-IX, dropping t-IX by roughly 1,100 lines and u-IX to about 8,400.
+Claude kept `host/TinyMachineUnix.ml` and `host/Peer` counted, since the new front ends link them, and kept the JIT apart until it is required.
+Claude proposed changing the two `make loc` rows in `scripts/stats/loc.py`, updating their comments and header, and saving the rule to memory.
+Claude had asked for confirmation before making these changes, and Yoann has now said yes.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 12:18
+
+**Yoann:**
+
+> yes, let's update make loc with the new principle
+
+**Claude (summary):**
+
+Claude updated `loc.py` so `make loc` counts each system's main target apart from its host folder.
+Claude changed t-IX's count to 37,259 lines (2.0% less) and u-IX's to 8,439 lines (3.7% less).
+Claude edited loc.py's two rows, header comment, and micro/ output text, and it also updated `tiny/README.md`.
+Claude saved your rule about counting main targets to the memory note on host folders.
+Claude left the changes uncommitted, without running `make test`, and asked whether to commit.

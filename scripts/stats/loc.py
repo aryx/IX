@@ -30,7 +30,8 @@
 # before 2026-10-13; and from 2026-11-18 tiny/examples/, tiny-machine's
 # web page, TinyMachineWeb, and tiny/TinyLibSystem/unix/, the tiny
 # programs' host on Linux; from 2026-12-20 tiny-machine's hosts but
-# Unix's, tiny/TinyMachine/'s sdl/, mix/ and web/), and the sdl/ and
+# the main target's, tiny/TinyMachine/'s sdl/, unix/ and web/), and the
+# sdl/ and
 # tty/ directories, a program's hosts on Linux; apps/, games/ and tiny/'s
 # apps and games (2026-10-29: the user's programs, not the system).
 #
@@ -613,10 +614,15 @@ APART = [
     # micro/machine/ is: "for make loc, for tiny-machine are we counting
     # at least one target so that we count the code for a tiny-machine
     # working on one target at least (and skip the variants for other
-    # targets)": Unix's, unix/ with host/, counts; old: only its web
+    # targets)": Unix's, unix/ with host/, counted; old: only its web
     # page, TinyMachineWeb, and its window, by their files' names)
-    ("tiny-machine's hosts", "tiny-machine's front ends for other targets than Unix's, which counts (unix/, with host/, the wire's other end): its SDL window (sdl/), a web page's (web/), m-IX's (mix/)",
-     lambda dirs, path: path.startswith("tiny/TinyMachine/") and any(d in dirs for d in ("sdl", "mix", "web"))),
+    # (the author, 2026-12-21, the target that counts is the main one:
+    # "make loc should count the code that is our main target, which is
+    # basically mix running under a pi2, then tiny maybe running under
+    # mix, and micro running under tix": m-IX's, mix/ with host/'s
+    # TinyMachineUnix, counts; Unix's, unix/, is apart)
+    ("tiny-machine's hosts", "tiny-machine's front ends for other targets than m-IX's, its main one, which counts (mix/, with host/): Unix's (unix/), its SDL window (sdl/), a web page's (web/)",
+     lambda dirs, path: path.startswith("tiny/TinyMachine/") and any(d in dirs for d in ("sdl", "unix", "web"))),
     # (the author, 2026-12-20, D2 of plan_nested_emulators_speed.md:
     # "if the JIT is optional and here really just for allowing to
     # quickly run t-IX under m-IX, then it will be in a separate folder
@@ -631,6 +637,8 @@ APART = [
     # same thing for make loc for other part of ix", one target counted
     # so that a working u-IX is: Unix's, unix/ with host/; old: all of
     # them apart)
+    # (the author, 2026-12-21, the main target counts, as for
+    # tiny-machine: u-IX on t-IX, tix/ with host/; Unix's, unix/, apart)
     # (the author, 2026-12-20, the same rule for m-IX: one system
     # counted, its target mini-9pi's, Plan 9; Linux's layer below
     # lib_core and lib_networking apart, as the programs' sdl/ and tty/
@@ -640,8 +648,8 @@ APART = [
      lambda dirs, path: path.startswith(("lib_core/libc/os/linux/", "lib_core/libc/syscall/os/linux/"))
      or path in ("lib_core/system/Unix.ml", "lib_core/system/Unix.mli",
                  "lib_networking/tcp/Tcp.ml", "lib_networking/tcp/Udp.ml")),
-    ("micro's hosts", "u-IX's machine and compiler on other targets than Unix's, which counts (unix/, with host/, the network's wire): t-IX's (tix/) and a web page's (web/)",
-     lambda dirs, path: path.startswith("micro/") and ("tix" in dirs or "web" in dirs)),
+    ("micro's hosts", "u-IX's machine and compiler on other targets than t-IX's, its main one, which counts (tix/, with host/, the network's wire): Unix's (unix/) and a web page's (web/)",
+     lambda dirs, path: path.startswith("micro/") and ("unix" in dirs or "web" in dirs)),
     ("tiny/TinyLibSystem/unix/", "the tiny programs' system calls on Linux, their host there: as sdl/ and tty/; t-ix's are tinykernel/'s",
      lambda dirs, path: path.startswith("tiny/TinyLibSystem/unix/")),
     ("tiny/examples/", "the small programs to try on tiny-kernel, in assembly, C and ML: as m-ix's examples/",
@@ -1025,7 +1033,7 @@ def main():
         print(f"{tests['lines']:>7,}  its tests, not counted")
         hosts = extra.get("micro's hosts")
         if hosts:
-            print(f"{hosts['lines']:>7,}  its front ends for other targets than Unix's, not counted")
+            print(f"{hosts['lines']:>7,}  its front ends for other targets than t-IX's, not counted")
         return
     order = [g for g, _ in GROUPS] + ["tests", "other"]
     first = True

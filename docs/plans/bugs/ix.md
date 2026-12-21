@@ -1238,3 +1238,28 @@ the first check to build kernel-pi1-ixu.img again.
 Fixed: usbd opens them written only (FS.open_device_fd), as Plan 9's
 usb/kb does. The kernel's own USB (Kusb, make check-windows-kernel)
 writes to the queues directly and was not affected.
+
+## mini-ml: the card's compiler chooses other registers than Linux's (2026-12-21, fixed)
+
+make self-mix has failed in CI since 2026-12-19 (self.yml's mix job:
+"FAIL self: 27 files not Linux's"): mini-ml, mini-asm, emacs,
+mini-dotnet, mini-man and troff's objects, compiled by the card's
+mini-ml (arm, 31-bit ints), were not those Linux's mini-ml (64 bits)
+made. Alloc's density, a value's weight times 1024 over the points it
+is live at, passes 2^30 for a value used a few times in a deep loop
+(2^18 a use at depth 6): it wrapped around on arm and not on Linux,
+and the registers went to other values. The product was there since
+2026-10-29 (75b2ba30); 91585914 (2026-12-18, a value live across a
+call may keep a register) gave such heavy values a register to win,
+and the first files differed. The arm64 machine's make self-mix
+passed, its card's compiler being 64 bits too.
+
+Reproduce: mini-mk O=5 languages/ml.dir, then a file's compile line
+from it run by the host's mini-ml and by qemu-arm
+_mk/5/languages/ml/mini-ml: Il_exprs.5 differ; with -by-uses or
+-no-split they do not.
+
+Fixed: a weight of 2^19 or more is divided first, its density at
+most 2^29, the same on every machine (Il_exprs, Lexer_asm and
+Latex_table are then the same by both). make self-mix in CI is the
+whole check.

@@ -1,7 +1,7 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt. *)
 
-(* See Code_memory.mli: mini-ml's build (the mkfile's), Linux's system
+(* See ../Code_memory.mli: mini-ml's build (the mkfile's), Linux's system
  * calls by their numbers, arm64's and arm's; Plan 9's on arm *)
 
 (* the runtime's (unix.c), as lib_core's Unix declares it: a string's

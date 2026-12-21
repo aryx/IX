@@ -88911,3 +88911,89 @@ Claude said lines typed in either window reach t-IX, but only the console window
 Claude advised clicking the console window before typing at t-IX's prompt, since the new window otherwise receives the keys.
 Claude noted that t-IX takes about 40 seconds under QEMU to show its prompt, and `windows` takes longer.
 Claude also said the rebuild would include uncommitted rio and tiny-machine changes from the working tree.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 18:25
+
+**Yoann:**
+
+> let's do 1. Also I think we first need to fix make test-all which might fail or fail in CI. the self.yml workflow seems also to fail in CI right now
+
+**Claude (summary):**
+
+Claude explained that the mini-ml fix, from `Alloc.ml`, was the cause of CI's self.yml mix failure.
+Claude traced it to weights like `w * 1024 / (1 + n)` overflowing a 31-bit arm int under qemu-arm, but not on 64-bit Linux.
+Claude logged the bug in `docs/plans/bugs/ix.md`, and `make test` passed with 226 jobs and 0 failures.
+Claude proposed two commits, mini-ml with its analysis recordings, then the window check's new waits, and asked whether to make them.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 19:29
+
+**Yoann:**
+
+> things don't work; in the t-ix prompt after t-ix -window I typed ls and get no answer at all; looks like some descriptor are lost; I think we might want to revert the 'new spec' thing that is complicated and maybe find another solution to the t-ix -window issue under m-ix
+
+**Claude (summary):**
+
+Claude reverted the rio spec to HEAD and committed the 9pi Makefile fix as a097348d.
+Claude recommended a key that switches the window between t-IX's screen and its console, like Ctrl-Alt-F1 on Linux.
+Claude proposed having tiny-machine keep the console's last lines and redraw them when F1 is pressed.
+Claude also suggested showing console text until t-IX first draws, possibly combined with the key switch.
+Claude asked Yoann whether to build the key switch, with or without console text, and which key.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 19:58
+
+**Yoann:**
+
+> what's next?
+
+**Claude (summary):**
+
+Claude recommended combining two options for the hidden console: a boot-time text view, then an F1 toggle after windows draws.
+Both go in TinyMachineMixWindow, about 50 lines, with no rio change and no new process or namespace.
+Claude suggested checking it under QEMU on the Pi 2 with the sequence t-ix -window, ls, windows, F1, ls.
+Ctrl-T was the fallback if mini-9pi does not pass function keys through to the window.
+Speed work under mini-qemu and the `rc u-ix` disk copy, plus the `sh file` bug note, were listed as follow-ups.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 19:59
+
+**Yoann:**
+
+> yes go with the console switch on F1
+
+------------------------------------------------------------------------
+
+## 2026-12-21 19:57
+
+**Yoann:**
+
+> why all those new bugs and dead and exn detected?
+
+**Claude (summary):**
+
+Claude explained the new reports come from recent JIT and micro-cpu changes, not new bugs.
+Claude recorded the reports as they stand rather than changing ix's code, following Yoann's rule.
+Claude flagged two real issues to fix later: Bigarray.Array1.make's missing [@@raise] note and a disk_in leak.
+Claude marked TinyMachineUnix.stdout_fd as deletable and the 37 Jit_run evalorder reports as false positives.
+Claude asked whether to fix those now or teach the analysis that fresh-block writes are harmless.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 20:01
+
+**Yoann:**
+
+> ok let's record for now and fix later
+
+**Claude (summary):**
+
+Claude recorded today's new reports in `dead.txt`, `bugs.txt` and `exn.txt`, with dated notes, and changed no code.
+Claude listed three items to fix later: the missing `[@@raise Invalid_argument]` on `Bigarray.Array1.make`, the leak in `TinyMachineMain.disk_in`, and the unused `TinyMachineUnix.stdout_fd`.
+Claude also proposed keeping the 37 `Jit_run.ml` reports out of future results by teaching the analysis that a write into a just-made block has no order to keep.
+Claude proposed two commits, one for the mini-ml fix in `Alloc.ml` with its recordings and the `Code_memory.ml` header, and one for the window check.

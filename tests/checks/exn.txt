@@ -68,6 +68,7 @@
 #     plan_kernel_analyses.md. check.sh had compared none of a program
 #     with a line gone: 9 lines other commits changed, recorded unread.
 #     The programs this build has not (mini-play, lynx...) kept as were
+# 2026-12-21: 4 new, 3 gone, recorded, to fix later (the author). mini-ml's Not_found line only moved (Alloc's lines); tiny-cpu's and tiny-machine's Division_by_zero and Opcode.code's Not_found come with micro-cpu; mini-bc's and mini-dc's Unix_error gone.
 apps/files/files: Files.ml: the toplevel may let Failure escape, raised in Files.came_from, Playground_platform.run_app, Shape_render_software.rgb_of_color
 apps/files/open: Open.ml: the toplevel may let Failure escape, raised in Open.main
 apps/maps/mini-maps: Maps.ml: the toplevel may let Failure escape, raised in Cookie:fun at line 48, Http.body, Map_window.initial, Playground_platform.run_app, Shape_render_software.rgb_of_color, Tls12.handshake, Tls13.handle13, Url.parse_authority
@@ -216,7 +217,7 @@ languages/forth/mini-forth: Main.ml: the toplevel may let Forth.Error escape
 languages/ml/mini-ml: Main.ml: the toplevel may let Division_by_zero escape
 languages/ml/mini-ml: Main.ml: the toplevel may let Failure escape, raised in n, Bits:fun at line 94, CLI:fun at line 642, Il_exprs.expr, Il_exprs:fun at line 624, Il_functions.level, Il_functions:fun at line 211, Il_patterns.pattern, Il_prims:fun at line 72, Il_printf.compile, Il_types.field_tok, go, Lexer_asm:fun at line 52, lines, Pp.bits_clause, Pp.viewer, Pp.directive_at, Resolve.add_instance, Resolve:fun at line 305, Resolve.label, Resolve.inline_label, Resolve.expr, Resolve:fun at line 958, Writer.set_body, Writer.max_stack
 languages/ml/mini-ml: Main.ml: the toplevel may let Il.Bad_il escape
-languages/ml/mini-ml: Main.ml: the toplevel may let Not_found escape, raised in body_ok, Alloc:fun at line 156, Alloc:fun at line 188, Alloc.def, Alloc:fun at line 83, CLI:fun at line 685, def, Emit:fun at line 982, Emit:fun at line 1211, src, rsrc, Emit:fun at line 858, Emit:fun at line 877, fused, small, Gas:fun at line 152, Gen:fun at line 210, at, Il_exprs.expr, Il_exprs.tail_expr, Il_exprs:fun at line 745, Il_types.cts, Il_types.constant, Il_types.case, Il_types.exn, Il_types:fun at line 774, Il_types.instance_tok, Licm:fun at line 67, Lower:fun at line 1234, Lower:fun at line 214, Lower.prim, Lower.app, alias, var, Parser_asm.unary, expr, Resolve.label, Resolve.cons_in, Resolve:fun at line 565, Resolve.rename, Ssa_build:fun at line 275, Ssa_build:fun at line 279, before, Ssa_build:fun at line 317, Ssa_build:fun at line 323, Ssa_build:fun at line 392, slot, Ssa_build:fun at line 431, Ssa_build:fun at line 445, Ssa_build:fun at line 477, Typing:fun at line 640, Typing:fun at line 645, Typing:fun at line 665, Typing:fun at line 726, Unbox:fun at line 207, Unbox:fun at line 215, Unbox:fun at line 218, operand, rule, Zero_alloc:fun at line 53
+languages/ml/mini-ml: Main.ml: the toplevel may let Not_found escape, raised in walk, body_ok, Alloc:fun at line 217, Alloc:fun at line 250, Alloc.def, Alloc:fun at line 92, CLI:fun at line 699, def, Emit:fun at line 1008, Emit:fun at line 1239, src, rsrc, Emit:fun at line 883, Emit:fun at line 902, fused, small, Gas:fun at line 152, Gen:fun at line 210, at, Il_exprs.expr, Il_exprs.tail_expr, Il_exprs:fun at line 745, Il_types.cts, Il_types.constant, Il_types.case, Il_types.exn, Il_types:fun at line 774, Il_types.instance_tok, Licm:fun at line 67, Lower.app, Lower:fun at line 1320, Lower:fun at line 239, Lower.prim, alias, var, Parser_asm.unary, expr, Resolve.label, Resolve.cons_in, Resolve:fun at line 568, Resolve.rename, Ssa_build:fun at line 275, Ssa_build:fun at line 279, before, Ssa_build:fun at line 317, Ssa_build:fun at line 323, Ssa_build:fun at line 394, slot, Ssa_build:fun at line 433, Ssa_build:fun at line 447, Ssa_build:fun at line 479, Typing:fun at line 645, Typing:fun at line 650, Typing:fun at line 670, Typing:fun at line 743, Unbox:fun at line 207, Unbox:fun at line 215, Unbox:fun at line 218, operand, rule, Zero_alloc:fun at line 56
 languages/ml/mini-ml: Main.ml: the toplevel may let Parser_asm.Error escape
 languages/ml/mini-ml: Main.ml: the toplevel may let Pp.Error escape
 languages/ml/mini-ml: Main.ml: the toplevel may let Resolve.Error escape
@@ -289,8 +290,11 @@ tiny/tiny-build: TinyBuildSystem.ml: the toplevel may let Not_found escape, rais
 tiny/tiny-cc: TinyC.ml: the toplevel may let Division_by_zero escape
 tiny/tiny-cc: TinyC.ml: the toplevel may let Not_found escape, raised in emit, go, Parser.assign_expr, loop, Parser.primary, Tree.binop_name
 tiny/tiny-cc: Types.ml: the toplevel may let Failure escape, raised in init
+tiny/tiny-cpu: TinyCPU.ml: the toplevel may let Division_by_zero escape
 tiny/tiny-db: TinyDatabase.ml: the toplevel may let Common.Error escape
 tiny/tiny-db: TinyDatabase.ml: the toplevel may let Not_found escape, raised in loop, comparison, TinyDatabase.show_access, TinyDatabase.rows, TinyDatabase:fun at line 636
+tiny/tiny-machine: Machine.ml: the toplevel may let Not_found escape, raised in Opcode.code
+tiny/tiny-machine: TinyMachineMain.ml: the toplevel may let Division_by_zero escape
 tiny/tiny-ml: TinyML.ml: the toplevel may let Not_found escape, raised in Compile.prim, Compile.inline, Machine.instruction, TinyML:fun at line 191, Types:fun at line 396
 tiny/tiny-machine: TinyMachineMain.ml: the toplevel may let TinyMachineDevices.Halt escape
 tiny/tiny-machine: TinyMachineMain.ml: the toplevel may let TinyMachineDevices.Trap escape
@@ -311,10 +315,8 @@ utilities/archive/mini-tar: Tar.ml: the toplevel may let Failure escape, raised 
 utilities/byte/mini-xd: Xd.ml: the toplevel may let Failure escape, raised in Xd.main
 utilities/calc/bc/mini-bc: Main.ml: the toplevel may let Division_by_zero escape
 utilities/calc/bc/mini-bc: Main.ml: the toplevel may let Failure escape, raised in CLI.main, Dc.commands
-utilities/calc/bc/mini-bc: Main.ml: the toplevel may let Unix.Unix_error escape, raised in Dc.commands
 utilities/calc/dc/mini-dc: Main.ml: the toplevel may let Division_by_zero escape
 utilities/calc/dc/mini-dc: Main.ml: the toplevel may let Failure escape, raised in CLI.main, Dc.commands
-utilities/calc/dc/mini-dc: Main.ml: the toplevel may let Unix.Unix_error escape, raised in Dc.commands
 utilities/calc/hoc/mini-hoc: Main.ml: the toplevel may let Eval.Returned escape
 utilities/calc/hoc/mini-hoc: Main.ml: the toplevel may let Failure escape, raised in CLI.main
 utilities/calc/hoc/mini-hoc: Main.ml: the toplevel may let Unix.Unix_error escape, raised in Eval.call

@@ -198,11 +198,17 @@ let alloc (fn : func) ~nregs ~nfregs ~base =
    * one stored and loaded, the registers its five loop values'
    * (plan_ml_annotations.md).
    * old: the weight alone (mini-ml -by-uses) *)
+  (* (within 30 bits, a mini-ml int's on arm: a loop's value weighs
+   * 2^18 a use, times 1024 past them, and a card's mini-ml wrapped
+   * around where Linux's did not, choosing other registers, make
+   * self's files not Linux's; a weight that large divided first, its
+   * density at most 2^29, the same on every machine) *)
   let density v w =
     if not !by_density then w
     else
       let n = match Hashtbl.find_opt at v with Some l -> List.length l | None -> 0 in
-      w * 1024 / (1 + n)
+      if w < 1 lsl 19 then w * 1024 / (1 + n)
+      else min (w / (1 + n)) (1 lsl 19) * 1024
   in
   let colors cls nregs excluded gain =
     let wanted =

@@ -4,6 +4,7 @@
 # 2026-12-07: constructors by their type: never matched, built and never told apart by a pattern or a comparison (23); never built, a constant one matched (15). Read: Dbmfile.expected, Page.align, Usbhost.result, ocamlyacc's tokens the lexer never makes real; TinyLibMachine.place (tiny-lk reads it in the object file) and Pcode.vtype (mini-turbopascal) another program's
 # 2026-12-07: never raised, an exception caught or declared that nothing live raises (17). Read: Sys_error's handlers (ed, dc, bc, Stats) real, mini-ml's runtime never raises it (docs/plans/bugs/ix.md); Parser.Error mini-yacc's parsers declare as menhir's and never raise (Parsing.Parse_error), caught for dune's build
 # 2026-12-09: 3 new, hidden until now behind test-long's earlier failures. Js_eval.t.budget and seconds are set by set_budget and set_seconds, which Browser_script calls at a page's start, the same case as Script_types.t.measure's line; Kphys.set32 lost its users to Kpage.set32 in bc8f0062f (C3), left to the mini-9pi caps work
+# 2026-12-21: 29 new, recorded, to fix later (the author). 25 of micro's Machine.ml and 3 of Opcode.ml: tiny-machine's micro-cpu links them for their instructions only, the rest micro-machine's, dead in tiny-machine alone. TinyMachineUnix.stdout_fd: unused since its move to host/, to remove.
 _mk/7/database/Parser.ml:122: never built: Parser.token.BYTE, matched in Parser.__number
 _mk/7/database/Parser.ml:122: never built: Parser.token.CONSTRAINT, matched in Parser.__number
 _mk/7/database/Parser.ml:122: never built: Parser.token.CROSS, matched in Parser.__number
@@ -60,6 +61,31 @@ _mk/7/languages/c/Parser.ml: never raised: Parser.Error, nothing live raises or 
 _mk/7/languages/tiger/Tiger_parser.ml: never raised: Tiger_parser.Error, nothing live raises or catches it
 _mk/7/tiny/Parallel.ml:20: dead: Parallel.wait, in init but no call goes through the pointer
 _mk/7/tiny/Parallel.ml:22: dead: Parallel.broadcast, nothing names it
+_mk/7/tiny/micro/Machine.ml: dead global: Machine.registers, nothing live names it
+_mk/7/tiny/micro/Machine.ml:175: never built: Machine.event.Timeout, matched in Machine.kind
+_mk/7/tiny/micro/Machine.ml:178: never built: Key.0, matched in Machine.field
+_mk/7/tiny/micro/Machine.ml:178: never built: Mouse.0, matched in Machine.field
+_mk/7/tiny/micro/Machine.ml:178: never built: Mouse.1, matched in Machine.field
+_mk/7/tiny/micro/Machine.ml:178: never built: Mouse.2, matched in Machine.field
+_mk/7/tiny/micro/Machine.ml:433: never set: Machine.t.disk, mutable, built in Machine.create, nothing live sets it
+_mk/7/tiny/micro/Machine.ml:433: never set: Machine.t.get, mutable, built in Machine.create, nothing live sets it
+_mk/7/tiny/micro/Machine.ml:433: never set: Machine.t.height, mutable, built in Machine.create, nothing live sets it
+_mk/7/tiny/micro/Machine.ml:433: never set: Machine.t.put, mutable, built in Machine.create, nothing live sets it
+_mk/7/tiny/micro/Machine.ml:433: never set: Machine.t.receive, mutable, built in Machine.create, nothing live sets it
+_mk/7/tiny/micro/Machine.ml:433: never set: Machine.t.say, mutable, built in Machine.create, nothing live sets it
+_mk/7/tiny/micro/Machine.ml:433: never set: Machine.t.send, mutable, built in Machine.create, nothing live sets it
+_mk/7/tiny/micro/Machine.ml:433: never set: Machine.t.show, mutable, built in Machine.create, nothing live sets it
+_mk/7/tiny/micro/Machine.ml:433: never set: Machine.t.time, mutable, built in Machine.create, nothing live sets it
+_mk/7/tiny/micro/Machine.ml:433: never set: Machine.t.wait, mutable, built in Machine.create, nothing live sets it
+_mk/7/tiny/micro/Machine.ml:433: never set: Machine.t.width, mutable, built in Machine.create, nothing live sets it
+_mk/7/tiny/micro/Machine.ml:433: never set: Machine.t.written, mutable, built in Machine.create, nothing live sets it
+_mk/7/tiny/micro/Machine.ml:453: dead: Machine.state, nothing names it
+_mk/7/tiny/micro/Machine.ml:459: dead: Machine.resume, nothing names it
+_mk/7/tiny/micro/Machine.ml:471: dead: Machine.shown, nothing names it
+_mk/7/tiny/micro/Machine.ml:475: dead: Machine.finish, in init but no call goes through the pointer
+_mk/7/tiny/micro/Machine.ml:486: dead: Machine.run, nothing names it
+_mk/7/tiny/micro/Machine.ml:492: dead: Machine.run_by, nothing names it
+_mk/7/tiny/micro/Machine.ml:500: dead: Machine.counted, nothing names it
 apps/maps/Roads.ml:203: dead: Roads.of_json, nothing names it
 apps/maps/Roads.ml:225: dead: Roads.nearest, nothing names it
 apps/maps/Tile_cache.ml:161: dead: Tile_cache.size, nothing names it
@@ -971,6 +997,9 @@ machine/core/Memory.ml:29: dead: Memory.map_bytes, nothing names it
 machine/core/Memory.ml:35: dead: Memory.map_device, nothing names it
 machine/process/Elf.ml:24: dead field: Elf.segment.paddr stored in Elf:fun at line 24, nothing live reads it
 machine/process/Elf.ml:35: dead: Elf.symbols, nothing names it
+micro/machine/Opcode.ml:47: dead: Opcode.of_code, nothing names it
+micro/machine/Opcode.ml:51: dead: Opcode.find, in init but no call goes through the pointer
+micro/machine/Opcode.ml:58: dead: Opcode.of_name, nothing names it
 profilers/misc/Stats.ml:61: never raised: Sys_error, caught in Stats.reader, nothing live raises it
 shell/Env.ml:41: dead: Env.vars, nothing names it
 shell/Process.ml:80: dead: Process.wait_any, nothing names it
@@ -999,6 +1028,7 @@ tiny/TinyLibSystem/unix/TinyLibSystem.ml:204: dead: TinyLibSystem.box, nothing n
 tiny/TinyLibSystem/unix/TinyLibSystem.ml:285: dead: TinyLibSystem.dial, nothing names it
 tiny/TinyLibSystem/unix/TinyLibSystem.ml:30: never built: ExitCode.0, matched in TinyLibSystem:fun at line 30
 tiny/TinyLibSystem/unix/TinyLibSystem.ml:78: dead: TinyLibSystem.raw_console, nothing names it
+tiny/TinyMachine/host/TinyMachineUnix.ml:7: dead: TinyMachineUnix.stdout_fd, nothing names it
 tiny/TinyMachine/unix/TinyMachineMain.ml:681: dead: TinyMachineMain:fun at line 681, nothing names it
 tiny/TinyMachine/TinyMachineDevices.ml:252: dead: TinyMachineDevices.nearest, nothing names it
 tiny/TinyMachine/TinyMachineDevices.ml:519: dead: TinyMachineDevices.idle_until_ipi, in init but no call goes through the pointer

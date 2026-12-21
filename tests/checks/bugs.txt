@@ -5,6 +5,7 @@
 # levels. Exhaustive.ml:54's evalorder: norm a and norm b each write
 # Hashtbl.replace infos k n, n made from the constructor alone: either
 # order writes the same table.
+# 2026-12-21: 40 new, recorded, to fix later (the author). Jit_run.ml:184-187's 37 evalorder: runtime's addr arguments, each Code_memory.address's write into a block it has just made, no order to keep: the analysis to learn it. Emit.ml:1181's layout: the match closed by the line before's ), a false one. Bigarray.Array1.make's [@@raise Invalid_argument] to say; TinyMachineMain.disk_in's leak to close.
 _mk/7/editors/emacs/draw/Parser.ml:59: stack: Parser.mklist calls itself, not a tail call, over a list
 _mk/7/editors/emacs/draw/Parser.ml:63: stack: Parser.mkpatlist calls itself, not a tail call, over a list
 _mk/7/editors/emacs/tty/Parser.ml:59: stack: Parser.mklist calls itself, not a tail call, over a list
@@ -423,6 +424,43 @@ languages/dotnet/csc/Csc_types.ml:189: stack: Csc_types.resolve calls itself, no
 languages/dotnet/csc/Csc_types.ml:73: stack: Csc_types.show calls itself, not a tail call, over a list
 languages/dotnet/csc/Csc_types.ml:76: stack: Csc_types.show calls itself, not a tail call, over a list
 languages/dotnet/interpreter/Machine.ml:493: evalorder: operands at 493:49 and 493:58, both with an effect: their order the compiler's
+languages/dotnet/jit/Jit_run.ml:184: evalorder: operands at 185:12 and 184:25, both with an effect: their order the compiler's
+languages/dotnet/jit/Jit_run.ml:184: evalorder: operands at 185:12 and 187:9, both with an effect: their order the compiler's
+languages/dotnet/jit/Jit_run.ml:184: evalorder: operands at 185:12 and 188:13, both with an effect: their order the compiler's
+languages/dotnet/jit/Jit_run.ml:184: evalorder: operands at 187:9 and 184:25, both with an effect: their order the compiler's
+languages/dotnet/jit/Jit_run.ml:184: evalorder: operands at 187:9 and 188:13, both with an effect: their order the compiler's
+languages/dotnet/jit/Jit_run.ml:184: evalorder: operands at 188:13 and 184:25, both with an effect: their order the compiler's
+languages/dotnet/jit/Jit_run.ml:185: evalorder: operands at 185:14 and 185:59, both with an effect: their order the compiler's
+languages/dotnet/jit/Jit_run.ml:185: evalorder: operands at 185:59 and 186:14, both with an effect: their order the compiler's
+languages/dotnet/jit/Jit_run.ml:186: evalorder: operands at 186:14 and 186:48, both with an effect: their order the compiler's
+languages/dotnet/jit/Jit_run.ml:187: evalorder: operands at 187:12 and 187:23, both with an effect: their order the compiler's
+languages/dotnet/jit/Jit_run.ml:187: evalorder: operands at 187:12 and 187:34, both with an effect: their order the compiler's
+languages/dotnet/jit/Jit_run.ml:187: evalorder: operands at 187:12 and 187:45, both with an effect: their order the compiler's
+languages/dotnet/jit/Jit_run.ml:187: evalorder: operands at 187:12 and 187:56, both with an effect: their order the compiler's
+languages/dotnet/jit/Jit_run.ml:187: evalorder: operands at 187:12 and 187:67, both with an effect: their order the compiler's
+languages/dotnet/jit/Jit_run.ml:187: evalorder: operands at 187:12 and 187:78, both with an effect: their order the compiler's
+languages/dotnet/jit/Jit_run.ml:187: evalorder: operands at 187:12 and 187:89, both with an effect: their order the compiler's
+languages/dotnet/jit/Jit_run.ml:187: evalorder: operands at 187:23 and 187:34, both with an effect: their order the compiler's
+languages/dotnet/jit/Jit_run.ml:187: evalorder: operands at 187:23 and 187:45, both with an effect: their order the compiler's
+languages/dotnet/jit/Jit_run.ml:187: evalorder: operands at 187:23 and 187:56, both with an effect: their order the compiler's
+languages/dotnet/jit/Jit_run.ml:187: evalorder: operands at 187:23 and 187:67, both with an effect: their order the compiler's
+languages/dotnet/jit/Jit_run.ml:187: evalorder: operands at 187:23 and 187:78, both with an effect: their order the compiler's
+languages/dotnet/jit/Jit_run.ml:187: evalorder: operands at 187:23 and 187:89, both with an effect: their order the compiler's
+languages/dotnet/jit/Jit_run.ml:187: evalorder: operands at 187:34 and 187:45, both with an effect: their order the compiler's
+languages/dotnet/jit/Jit_run.ml:187: evalorder: operands at 187:34 and 187:56, both with an effect: their order the compiler's
+languages/dotnet/jit/Jit_run.ml:187: evalorder: operands at 187:34 and 187:67, both with an effect: their order the compiler's
+languages/dotnet/jit/Jit_run.ml:187: evalorder: operands at 187:34 and 187:78, both with an effect: their order the compiler's
+languages/dotnet/jit/Jit_run.ml:187: evalorder: operands at 187:34 and 187:89, both with an effect: their order the compiler's
+languages/dotnet/jit/Jit_run.ml:187: evalorder: operands at 187:45 and 187:56, both with an effect: their order the compiler's
+languages/dotnet/jit/Jit_run.ml:187: evalorder: operands at 187:45 and 187:67, both with an effect: their order the compiler's
+languages/dotnet/jit/Jit_run.ml:187: evalorder: operands at 187:45 and 187:78, both with an effect: their order the compiler's
+languages/dotnet/jit/Jit_run.ml:187: evalorder: operands at 187:45 and 187:89, both with an effect: their order the compiler's
+languages/dotnet/jit/Jit_run.ml:187: evalorder: operands at 187:56 and 187:67, both with an effect: their order the compiler's
+languages/dotnet/jit/Jit_run.ml:187: evalorder: operands at 187:56 and 187:78, both with an effect: their order the compiler's
+languages/dotnet/jit/Jit_run.ml:187: evalorder: operands at 187:56 and 187:89, both with an effect: their order the compiler's
+languages/dotnet/jit/Jit_run.ml:187: evalorder: operands at 187:67 and 187:78, both with an effect: their order the compiler's
+languages/dotnet/jit/Jit_run.ml:187: evalorder: operands at 187:67 and 187:89, both with an effect: their order the compiler's
+languages/dotnet/jit/Jit_run.ml:187: evalorder: operands at 187:78 and 187:89, both with an effect: their order the compiler's
 languages/dotnet/jit/Verifier.ml:133: stack: Verifier.subst calls itself, not a tail call, over a list
 languages/dotnet/jit/Verifier.ml:134: stack: Verifier.subst calls itself, not a tail call, over a list
 languages/dotnet/runtime/Library.ml:357: int31: in Library:fun at line 355, -2147483648; 0x7fffffff: not on the Pi 1's 31 bits
@@ -496,6 +534,7 @@ languages/ml/pp/Pp.ml:236: stack: go calls itself, not a tail call, over a list
 languages/ml/pp/Pp.ml:402: stack: module_expr calls itself, not a tail call, over a list
 languages/ml/simple/Lower.ml:1013: stack: Lower.to_slot calls itself, not a tail call, over a list
 languages/ml/simple/Lower.ml:852: stack: Lower.match_cases calls itself, not a tail call, over a list
+languages/ml/ssa/Emit.ml:1181: layout: in the column of the if's branch above, not in it: run whatever the test
 languages/ml/ssa/Ssa_build.ml:246: evalorder: operands at 246:44 and 246:49, both with an effect: their order the compiler's
 languages/ml/ssa/Ssa_build.ml:247: evalorder: operands at 247:27 and 247:32, both with an effect: their order the compiler's
 languages/ml/ssa/Ssa_build.ml:248: evalorder: operands at 248:41 and 248:46, both with an effect: their order the compiler's
@@ -561,6 +600,7 @@ lib_audio/formats/vorbis/Vorbis.ml:296: evalorder: operands at 296:10 and 296:21
 lib_audio/formats/vorbis/Vorbis.ml:296: evalorder: operands at 296:10 and 296:32, both with an effect: their order the compiler's
 lib_audio/formats/vorbis/Vorbis.ml:296: evalorder: operands at 296:21 and 296:32, both with an effect: their order the compiler's
 lib_audio/formats/vorbis/Vorbis.ml:310: evalorder: operands at 310:16 and 310:27, both with an effect: their order the compiler's
+lib_core/base/Bigarray.ml: raises: Bigarray.Array1.make's C (ml_bigarray_data) may raise Invalid_argument, not said ([@@raise Invalid_argument])
 lib_core/system/Sys.ml: raises: Sys.get_argv's C (sys_get_argv) may raise Invalid_argument, not said ([@@raise Invalid_argument])
 lib_core/system/Sys.ml: raises: Sys.readdir's C (sys_read_directory) may raise Invalid_argument, not said ([@@raise Invalid_argument])
 lib_crypto/Bignum.ml:424: evalorder: operands at 424:72 and 424:86, both with an effect: their order the compiler's
@@ -703,6 +743,7 @@ tiny/TinyMachine/TinyMachineDevices.ml:741: stack: place calls itself, not a tai
 tiny/TinyMachine/TinyMachineDevices.ml:821: int31: in until, 0x40000000: not on the Pi 1's 31 bits
 tiny/TinyMachine/TinyMachineDevices.ml:826: int31: in TinyMachineDevices.calm, 0x40000000: not on the Pi 1's 31 bits
 tiny/TinyMachine/TinyMachineDevices.ml:852: int31: in TinyMachineDevices.window, 0x80000000: not on the Pi 1's 31 bits
+tiny/TinyMachine/unix/TinyMachineMain.ml:483: leak: in TinyMachineMain.disk_in, taken here, given back at tiny/TinyMachine/unix/TinyMachineMain.ml:486, not when tiny/TinyMachine/unix/TinyMachineMain.ml:484 raises Unix.Unix_error (and 1 more calls)
 tiny/TinyShell.ml:282: evalorder: operands at 282:8 and 282:19, both with an effect: their order the compiler's
 tiny/TinyShell.ml:343: stack: TinyShell.rest calls itself, not a tail call, over a list
 tiny/TinyVCS.ml:490: stack: groups calls itself, not a tail call, over a list

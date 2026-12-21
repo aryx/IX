@@ -260,11 +260,16 @@ val blit_to_bytes : memory -> int -> Bytes.t -> int -> int -> unit
 val sub_string : memory -> int -> int -> string
 val blit : memory -> int -> memory -> int -> int -> unit
 
-(* The registers are 16 Int32s: an int has only 31 bits where mini-ml
- * compiles for arm32. [reg] reads one as an unsigned int, [set_reg]
- * writes one (r0 stays 0); [reg32] and [set_reg32] as Int32s. *)
-type machine = { r : int32 array; mutable pc : int; mem : memory }
-val registers : unit -> int32 array
+(* The registers are 16 Int32s (an int has only 31 bits where mini-ml
+ * compiles for arm32) of a Bigarray, unboxed: written in place, with no
+ * Int32 kept and no write barrier, an Int32Array in js_of_ocaml, and
+ * copied by a JIT's own code (TinyMachineJit), r1 at offset 4 of their
+ * data. [reg] reads one as an unsigned int, [set_reg] writes one (r0
+ * stays 0); [reg32] and [set_reg32] as Int32s. *)
+type registers =
+  (int32, Bigarray.int32_elt, Bigarray.c_layout) Bigarray.Array1.t
+type machine = { r : registers; mutable pc : int; mem : memory }
+val registers : unit -> registers
 val reg : machine -> int -> int
 val set_reg : machine -> int -> int -> unit
 val reg32 : machine -> int -> int32

@@ -66,17 +66,40 @@ let blit (a : memory) (from : int) (b : memory) (at : int) (n : int) : unit =
     set32 b (at + (4 * i)) (get32 a (from + (4 * i)))
   done
 
-type machine = { r : int32 array; mutable pc : int; mem : memory }
+type registers =
+  (int32, Bigarray.int32_elt, Bigarray.c_layout) Bigarray.Array1.t
+type machine = { r : registers; mutable pc : int; mem : memory }
 
 (* [set] is not a function inside step closing over r: js_of_ocaml
  * would make that closure at every step. *)
-let registers () = Array.make 16 0l
-let set (r : int32 array) d (v : int32) =
-  if d <> 0 then r.(d) <- v [@@inline]
-let reg (m : machine) i = u m.r.(i)
+let registers () : registers =
+  let r = Bigarray.Array1.create Bigarray.int32 Bigarray.c_layout 16 in
+  Bigarray.Array1.fill r 0l;
+  r
+let get (r : registers) i = Bigarray.Array1.get r i [@@inline]
+let set (r : registers) d (v : int32) =
+  if d <> 0 then Bigarray.Array1.set r d v [@@inline]
+let reg (m : machine) i = u (get m.r i)
 let set_reg (m : machine) d v = set m.r d (Int32.of_int v)
-let reg32 (m : machine) i = m.r.(i)
+let reg32 (m : machine) i = get m.r i
 let set_reg32 (m : machine) d v = set m.r d v
+(* opti: the registers a Bigarray of Int32s, unboxed: a write keeps no
+ * Int32 and pays no write barrier, and the JIT's entry copies them in
+ * its own code (1,900 instructions an entry in ML under mini-5i). On
+ * tiny-kernel's toolchain session, native OCaml 11.7% faster, the
+ * arm32 JIT 9.4%; mini-ml's arm32 interpreter 1.3% slower, the web
+ * page's machine under node 7% slower (js_of_ocaml's generic
+ * caml_ba_get_1). A Bigarray of chars read by get32 was 33% slower
+ * there.
+ * old: the registers an array of Int32s, each write an Int32 kept and
+ * the write barrier, and a JIT's entry copying them one by one in ML:
+ *   type machine = { r : int32 array; mutable pc : int; mem : memory }
+ *   let registers () = Array.make 16 0l
+ *   let set (r : int32 array) d (v : int32) =
+ *     if d <> 0 then r.(d) <- v [@@inline]
+ *   let reg (m : machine) i = u m.r.(i)
+ *   let reg32 (m : machine) i = m.r.(i)
+ * and r.(a) for get r a in step_in. *)
 
 type env = {
   fetch : machine -> int -> int;           (* the instruction's word at pc *)
@@ -203,26 +226,27 @@ let step_in env m lo hi off top =
       let r = m.r in
       m.pc <- addr (pc + 4);
       (match i with
-       | Alu (op, d, a, b) -> set r d (alu op r.(a) r.(b))
-       | Alui (op, d, a, imm) -> set r d (alu op r.(a) (Int32.of_int imm))
+       | Alu (op, d, a, b) -> set r d (alu op (get r a) (get r b))
+       | Alui (op, d, a, imm) ->
+           set r d (alu op (get r a) (Int32.of_int imm))
        | Lui (d, imm) -> set r d (Int32.shift_left (Int32.of_int imm) 16)
        | Load (s, d, a, k) ->
-           let va = u r.(a) + k in
+           let va = u (get r a) + k in
            let p = inside lo hi off top va in
            set r d (if p >= 0 then load32 m s p
                     else env.load m s va)
        | Store (s, d, a, k) ->
-           let va = u r.(a) + k in
+           let va = u (get r a) + k in
            let p = inside lo hi off top va in
-           if p >= 0 then store32 m s p r.(d)
-           else env.store m s va r.(d)
+           if p >= 0 then store32 m s p (get r d)
+           else env.store m s va (get r d)
        | Branch (c, d, a, off) ->
-           if compare c r.(d) r.(a) then
+           if compare c (get r d) (get r a) then
              m.pc <- addr (pc + 4 + (4 * off))
        | Jal (d, off) ->
            set r d (Int32.of_int (pc + 4)); m.pc <- addr (pc + 4 + (4 * off))
        | Jalr (d, a, off) ->
-           let t = word (u r.(a) + off) in
+           let t = word (u (get r a) + off) in
            set r d (Int32.of_int (pc + 4)); m.pc <- t
        | Sys n -> env.sys m n)
 

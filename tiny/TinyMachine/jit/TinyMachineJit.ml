@@ -34,6 +34,7 @@ let divide_at = 108
 let a_at = 112
 let b_at = 116
 let physical_at = 120
+let regs_at = 124
 
 let table = 256
 let slots = 65536
@@ -559,15 +560,25 @@ let block_code ~(counted : bool) copy (instrs : M.instr list) : ins list =
   List.rev g.code
 
 (* Entered as a closure of mini-ml's (R0 the closure, R1 its argument,
- * the pair of the area and the memory, each a Bigarray: a record whose
- * field 0 is its data): the registers of the code set, the first
- * block's code jumped to, with R0 and R1 as the chain leaves them. *)
+ * the triple of the area, the memory and the machine's registers, each
+ * a Bigarray: a record whose field 0 is its data): the machine's
+ * registers copied to the area, where the code reads and writes them
+ * (their address taken at each entry: the collector may move a small
+ * Bigarray's data, but not while the code runs), the registers of the
+ * code set, the first block's code jumped to, with R0 and R1 as the
+ * chain leaves them. *)
 let enter_code () : ins list =
   let g = { code = []; labels = 0 } in
   emit g (Load (M.W, 2, 1, 0));
   emit g (Load (M.W, 9, 2, 0));
   emit g (Load (M.W, 3, 1, 4));
   emit g (Load (M.W, 8, 3, 0));
+  emit g (Load (M.W, 3, 1, 8));
+  emit g (Load (M.W, 3, 3, 0));
+  emit g (Store (M.W, 3, 9, regs_at));
+  for i = 1 to 15 do
+    emit g (Load (M.W, 2, 3, r_at i)); emit g (Store (M.W, 2, 9, r_at i))
+  done;
   emit g (Store (M.W, 14, 9, lr_at));
   emit g (Load (M.W, 7, 9, lo_at));
   emit g (Load (M.W, 6, 9, size_at));
@@ -579,10 +590,15 @@ let enter_code () : ins list =
   emit g (Jump 3);
   List.rev g.code
 
-(* The exit: the budget back, the return (unit, 1) *)
+(* The exit: the budget back, the machine's registers back from the
+ * area, the return (unit, 1) *)
 let exit_code () : ins list =
   let g = { code = []; labels = 0 } in
   emit g (Store (M.W, 4, 9, budget_at));
+  emit g (Load (M.W, 3, 9, regs_at));
+  for i = 1 to 15 do
+    emit g (Load (M.W, 2, 9, r_at i)); emit g (Store (M.W, 2, 3, r_at i))
+  done;
   emit g (Load (M.W, 14, 9, lr_at));
   dp g Mov 0 0 (Imm 1);
   emit g (Jump 14);
@@ -688,7 +704,7 @@ type jit = {
   slot_code : int array;
   slot_len : int array;
   slot_block : block array;
-  mutable enter : memory * memory -> unit;
+  mutable enter : memory * memory * TinyMachineCPU.registers -> unit;
   mutable next_copy : int;      (* where the next block's words go *)
   (* the code's region (Code_memory.region): its address, its writer,
    * where the next block's code goes *)
@@ -792,7 +808,6 @@ let enter (j : jit) (m : TinyMachineCPU.machine) lo hi off k p code =
   let a = j.area in
   set32 a physical_at (w p);
   incr entered_n;
-  for i = 1 to 15 do set32 a (r_at i) m.r.(i) done;
   set32 a pc_at (w m.pc);
   set32 a budget_at (w k);
   set32 a lo_at (w lo);
@@ -800,11 +815,10 @@ let enter (j : jit) (m : TinyMachineCPU.machine) lo hi off k p code =
   set32 a off_at (w off);
   set32 a stale_at (-1l);
   set32 a entry_at (w code);
-  j.enter (a, m.mem);
+  j.enter (a, m.mem, m.r);
   let ran = k - Int32.to_int (get32 a budget_at) in
   let stale = get32 a stale_at in
   if stale <> -1l then begin incr stale_n; forget j (u stale) end;
-  for i = 1 to 15 do m.r.(i) <- get32 a (r_at i) done;
   m.pc <- u (get32 a pc_at);
   ran_n := !ran_n + ran;
   if !ran_n >= 1 lsl 24 then begin
@@ -878,11 +892,12 @@ let check_divide (j : jit) =
   let code = load j "jit_check_divide" (List.rev g.code) in
   let vs = [0l; 1l; -1l; 2l; -2l; 7l; -7l; 3l; -3l; 1000000007l;
             -123456789l; Int32.min_int; Int32.max_int] in
+  let regs = TinyMachineCPU.registers () in
   List.iter (fun a -> List.iter (fun b ->
-      set32 j.area (r_at 1) a; set32 j.area (r_at 2) b;
+      Bigarray.Array1.set regs 1 a; Bigarray.Array1.set regs 2 b;
       set32 j.area entry_at (w code);
-      j.enter (j.area, j.area);
-      let q = get32 j.area (r_at 1) and r = get32 j.area (r_at 2) in
+      j.enter (j.area, j.area, regs);
+      let q = Bigarray.Array1.get regs 1 and r = Bigarray.Array1.get regs 2 in
       let q' = TinyMachineCPU.alu M.Div a b
       and r' = TinyMachineCPU.alu M.Rem a b in
       if q <> q' || r <> r' then

@@ -492,16 +492,18 @@ What is left for step 2:
   4 (R10, R11 and R14 are free: C's handlers of signals and notes
   read R12, SB, but not those, and the kernel saves them all); the
   compare and the chain are the larger part.
-- The entry from ML: 1,900 instructions under mini-5i, most of them
-  the copy of the 15 registers in and out (an Int32 allocated for
-  each, and the write barrier). The interpreter's registers in a
-  Bigarray of Int32s (TinyMachineCPU's machine) would let the code
-  use them in place, with no copy; that is a change to the
-  interpreter, for the author to decide.
+- (done, 2026-12-21) The entry from ML: 1,900 instructions under
+  mini-5i, most of them the copy of the 15 registers in and out (an
+  Int32 allocated for each, and the write barrier). The interpreter's
+  registers are now a Bigarray of Int32s, unboxed (mini-ml got int32
+  Bigarrays for it), copied by the entry's and the exit's own arm
+  code. toolchain.keys: the JIT 14.09 s to 12.76 s, native OCaml's
+  interpreter 89.0 s to 78.6 s, mini-ml's arm32 interpreter 125.6 s
+  to 127.3 s; the web page's machine under node (officedraw) 11.2 s
+  to 12.0 s (a Bigarray of chars read by get32 gave 15.0 s).
 - The interpreter's steps between blocks: sys, the devices, the
   stretches with pages (programs under tiny-kernel's pages have no
   window, so no blocks).
-- The Pi 1 and the Pi 2 themselves, under mini-9pi.
 
 ## Appendix: how the numbers were taken
 

@@ -8,7 +8,8 @@
  * (../jit/MicroMachineJitJs.mli), by the page's loop (slice, as
  * MicroMachineWeb's). At the end, the instructions run on stderr and
  * the last screen in a PPM, to compare with micro-machine's own.
- *   node MicroMachineBench.bc.js [-jit] [-m megs] [-d disk]
+ * -check is -jit with the interpreter alone run beside it (twin).
+ *   node MicroMachineBench.bc.js [-jit | -check] [-m megs] [-d disk]
  *     [-events file] [-input file] [-screen ppm] image *)
 
 let read_file (f : string) : string =
@@ -28,6 +29,7 @@ let count = ref 0
  * compared (at the first difference, the block's place said, and an
  * end) *)
 let twin : Machine.t option ref = ref None
+let checked = ref 0
 
 let compared (m : Machine.t) (pc : int) (ran : int) : unit =
   match !twin with
@@ -35,13 +37,16 @@ let compared (m : Machine.t) (pc : int) (ran : int) : unit =
   | Some t ->
       (try for _ = 1 to ran do Machine.step t done
        with e -> prerr_endline ("twin: " ^ Printexc.to_string e));
-      (* the memory where blocks write most: the stack's live words
-       * (and a little under), the globals at the image's start *)
+      (* the memory: the stack's live words (and a little under) after
+       * each block, the whole of it every 100,000 blocks *)
       let size = Bytes.length m.mem in
       let lo = max 0 (min m.sp t.sp - 256) in
       let same a n = Bytes.sub m.mem a n = Bytes.sub t.mem a n in
+      incr checked;
       if t.pc <> m.pc || t.sp <> m.sp || t.fp <> m.fp
-         || not (same lo (size - lo)) || not (same 0 4096) then begin
+         || not (same lo (size - lo))
+         || (!checked mod 100_000 = 0 && not (Bytes.equal m.mem t.mem))
+      then begin
         Printf.eprintf
           "check: the block at %d, %d instructions: pc %d sp %d fp %d, \
            the interpreter's pc %d sp %d fp %d\n"
@@ -52,7 +57,8 @@ let compared (m : Machine.t) (pc : int) (ran : int) : unit =
              if Bytes.get m.mem a <> Bytes.get t.mem a then begin
                Printf.eprintf "  the first byte that differs: %d, %d \
                                and the interpreter's %d\n" a
-                 (Char.code (Bytes.get m.mem a)) (Char.code (Bytes.get t.mem a));
+                 (Char.code (Bytes.get m.mem a))
+                 (Char.code (Bytes.get t.mem a));
                raise Exit
              end
            done
@@ -137,9 +143,15 @@ let () =
         while true do Machine.step m; incr count done) in
   print_string (Buffer.contents out);
   Printf.eprintf "micro-machine: %d instructions, status %d\n" !count status;
+  (match !twin with
+   | Some t ->
+       Printf.eprintf "check: %d blocks compared, the memories at the end %s\n"
+         !checked (if Bytes.equal m.mem t.mem then "the same" else "DIFFER")
+   | None -> ());
   if !jit then begin
     let b, e, st, r = MicroMachineJitJs.stats () in
-    Printf.eprintf "micro-machine: -jit: %d blocks, %d runs, %d stale; %.0f %s\n"
+    Printf.eprintf
+      "micro-machine: -jit: %d blocks, %d runs, %d stale; %.0f %s\n"
       b e st r "instructions run by them"
   end;
   (match d with

@@ -121,8 +121,16 @@ Checked:
   not taken (fewer dispatches) changed nothing measurable.
 - The words check at each entry costs about 6%.
 - The page's `page_rate` (20 million a second) was set for the
-  interpreter. With the JIT, a browser keeps up with more, so it could
-  be raised.
+  interpreter. With the JIT, a browser keeps up with more: step 5
+  measures it at the start.
+- A build in `/src`, in Chrome, reaches about half of step 5's rate
+  (8 to 24 million a second, where `www` and the windows keep full
+  speed): each program built is new code for the JIT. A profile in
+  Chrome during a build would say whether making blocks or the
+  dispatch costs it.
+- Without the JIT, the interpreter runs 2 to 3 million a second in
+  Chrome while busy, where node runs the same code at 22. Only `?jit=0`
+  shows it now, but the cause is not known.
 - The ARM32 JIT's slot function has the same collisions. To measure
   there.
 
@@ -172,9 +180,37 @@ is in [plan_web.md](plan_web.md) and
 [plan_mini_qemu_speed.md](plan_mini_qemu_speed.md). Measure the
 release build in a browser before choosing.
 
+### 5. Both pages: the browser's speed measured at the start: done
+
+The native `tiny-machine -window` already chose its rate from the
+host's speed (`host_speed`: a loop of five run by the CPU alone, the
+best 20 ms slice in 150 ms). It moved to TinyMachineDevices, so
+t-ix.html measures the same way; the page's JIT runs the CPU alone too
+(`jit_alone`). u-ix.html's `MicroMachineWeb.host_speed` is the same
+loop for the stack machine.
+
+- t-ix.html, with the JIT: the rate is 15% of the loop's speed
+  (`jit_share`; the native window takes 20%). Under node the loop runs
+  190 million a second and the recorded sessions 43 to 46; in Chrome
+  here the loop runs 183, so the rate is 27 million.
+- A rate too high costs no speed: the machine runs as fast as it can
+  and only its clock is slower than the browser's, which the status
+  line says. A rate too low makes it sleep. So the share leans high.
+- Without the JIT the page keeps 20 million: the interpreter's loop
+  under JavaScript says 7 million a second, where its sessions run 22.
+- u-ix.html needs no rate: its clock is the browser's and a frame runs
+  what fits in 12 ms. The measure is only said.
+- Both pages say the measure at the start ("This browser: the CPU's
+  loop alone at ... million instructions a second"); t-ix's status
+  line then keeps its rate.
+
+In Chrome: u-ix.html runs 49 million instructions a second with the
+JIT, 9 without (`MicroMachineWeb_test.py`, busy, `?jit=0`).
+
 ## Status
 
 2026-12-22: the plan; step 1 done (the JavaScript JIT of t-ix.html,
 and the change in `ticks` that helps both JITs); step 3 done, a first
-version (u-ix.html's JIT). Next: profiles of both, then step 4
-(m-ix.html in a browser, the release build).
+version (u-ix.html's JIT); step 5 done (the speed measured at the
+start), both pages published with it. Next: u-ix's stack in
+JavaScript locals within a block (step 3's profile), then step 4.

@@ -90070,3 +90070,35 @@ Claude made both pages measure browser speed at startup and show it, and t-ix.ht
 Claude moved the native host_speed measurement into TinyMachineDevices so the page and native window share code.
 Claude mirrored it as MicroMachineWeb.host_speed and added jit_alone so the JIT can run a bare CPU.
 Claude left all changes uncommitted in the working tree, and noted the live site needs make website and new ?v= numbers.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 17:43
+
+**Yoann:**
+
+> ok let's commit and push and push the assets so I can test the new version of t-ix.html and u-ix.html and their speedup
+
+**Claude (summary):**
+
+Claude committed and pushed the ix changes (481eaf84, a2ecbf21, 0a3445cc) and assets f02aaa3 to publish the new t-ix.html and u-ix.html.
+Claude checked the live pages with headless Chrome: t-ix reports 183 million instructions/sec via the JIT, against 27 million for t-IX.
+Claude found u-ix reports 101 million instructions/sec via the JIT, and a status line of about 49 against 9 million under `?jit=0`.
+Claude noted the new files took about a minute to appear after the push, so early loads may serve old JavaScript.
+Claude left m-ix.html unchanged, since rebuilding it would add a new 34 MB card to the assets history.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 18:07
+
+**Yoann:**
+
+> what's next?
+
+**Claude (summary):**
+
+Claude recommended doing the Mac test first, then recording today's work in `docs/plans/plan_web_speed.md`.
+Claude suggested the plan entry should cover the startup measure, Chrome numbers (27 M for t-ix, 49 versus 9 M for u-ix), and the half-rate `/src` build.
+Claude proposed u-ix step 3: keeping the JavaScript stack in locals within a block, since stack loads and stores are 20% of JIT time.
+Claude also flagged m-ix.html as possibly the slowest page, since its JIT has never been measured in release-mode Chrome.
+Small items noted: the ARM32 JIT has the same slot-collision bug fixed in the web JIT, and t-ix's Chrome interpreter is slow.

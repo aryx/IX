@@ -90102,3 +90102,19 @@ Claude suggested the plan entry should cover the startup measure, Chrome numbers
 Claude proposed u-ix step 3: keeping the JavaScript stack in locals within a block, since stack loads and stores are 20% of JIT time.
 Claude also flagged m-ix.html as possibly the slowest page, since its JIT has never been measured in release-mode Chrome.
 Small items noted: the ARM32 JIT has the same slot-collision bug fixed in the web JIT, and t-ix's Chrome interpreter is slow.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 18:10
+
+**Yoann:**
+
+> I'll do 1. Let's do 2 and 3. and let's do 5. and also 6.
+
+**Claude (summary):**
+
+Claude recommended a list of next steps and reported on several ix changes ahead of the user's decision.
+Claude committed the plan speed record e8fd4679 and the ARM32 JIT slot change ee10ea3d, both unpushed.
+Claude committed bbff9c39 fixing t-ix's Chrome slowdown, a per-frame screen string copy, which Yoann picked.
+Claude's u-ix JavaScript locals change cut the boot from 23.1 s to 19.7 s, but waits on the `-check` run.
+The m-ix page, its assets, and the push of ix and the assets are still pending confirmation.

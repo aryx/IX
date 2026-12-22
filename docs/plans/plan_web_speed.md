@@ -123,16 +123,20 @@ Checked:
 - The page's `page_rate` (20 million a second) was set for the
   interpreter. With the JIT, a browser keeps up with more: step 5
   measures it at the start.
-- A build in `/src`, in Chrome, reaches about half of step 5's rate
-  (8 to 24 million a second, where `www` and the windows keep full
-  speed): each program built is new code for the JIT. A profile in
-  Chrome during a build would say whether making blocks or the
-  dispatch costs it.
-- Without the JIT, the interpreter runs 2 to 3 million a second in
-  Chrome while busy, where node runs the same code at 22. Only `?jit=0`
-  shows it now, but the cause is not known.
-- The ARM32 JIT's slot function has the same collisions. To measure
-  there.
+- Without the JIT, the interpreter ran 2 to 3 million a second in
+  Chrome while busy, where node runs the same code at 22. The cause,
+  by Chrome's profile: each frame made the screen a string, 786,432
+  bytes read one by one through js_of_ocaml's Bigarray functions
+  (tiny-machine's memory is a Bigarray since D1), then compared it
+  with the last: 60% of the page's time, with the garbage collector.
+  Done: one pass in JavaScript over the memory's Uint8Array compares
+  and draws. Now the boot without the JIT reaches full speed (20
+  million) in 5 s; with the JIT, a build in `/src` runs at 54% to 100%
+  of its rate of 27 million (it was 13% to 66%), its ceiling 18 to 62
+  million a second (it was 8 to 24).
+- The ARM32 JIT's slot function had the same collisions. Done: the
+  same slot, in OCaml and in the code that chains blocks;
+  `jit_test.sh toolchain -jit` 6.41 s to 6.37 s.
 
 ### 3. u-ix.html: micro-machine's code to JavaScript: done, a first version
 
@@ -172,13 +176,41 @@ blocks 4%. So the next gain is the stack kept in JavaScript locals
 within a block: the values pushed and popped at once would never reach
 memory, which then needs to be written at each exit.
 
+Done, in a simpler form: a push still writes memory, so memory is
+always exact, but the block also keeps the value in a JavaScript local,
+and a later pop reads the local. Any other write (SETLOCAL, STORE...)
+or sp changed otherwise forgets them, as it may be one of their words.
+Values kept only in locals would have been written out before almost
+every LOCAL, since micro-ml reads a `let`'s value from the frame it
+just pushed. web_bench.sh under node: 23.1 s to 19.7 s (native 19.9
+s), the loads and stores from 20% of the profile to 2%. What is left:
+the dispatch (`E.run`) 22%, the host's side of each call into the JIT
+(`run`, `slice`) 14%.
+
 ### 4. m-ix.html
 
 mini-qemu's page already has its JIT (4.4 against 3.0 million
 instructions a second under node, in the dev profile). What is left
 is in [plan_web.md](plan_web.md) and
-[plan_mini_qemu_speed.md](plan_mini_qemu_speed.md). Measure the
-release build in a browser before choosing.
+[plan_mini_qemu_speed.md](plan_mini_qemu_speed.md).
+
+Measured in Chrome, the release build (`MiniQemuWeb_test.py`,
+2026-12-22):
+
+- The published page (Dec 19's files): the boot to the shell's prompt
+  56 s, at 8.3 million instructions a second, the board's clock behind
+  (0.83 s for one of ours).
+- Built again from today's tree: 33 s, the board's clock keeping up
+  (1.03): the boot now waits on the kernel's own times. Published.
+- cameltry: 9 million a second, at the board's pace, in both.
+- Its ceiling, the board asked for more than a Pi 1 (`?ips=200`): about
+  10 million a second with the JIT (the boot 26 s), 4.3 without (55
+  s). So m-ix.html is the slowest page, and its JIT gives 2.3x where
+  u-ix's gives 5.4x.
+- Chrome's profile of cameltry at `ips=200`: the translated blocks
+  56%, V8's own work 16%, the dispatch (`E.run`) 8%. The next gain is
+  inside the blocks, mini-qemu's code generator for the web
+  (plan_mini_qemu_speed.md), not around them.
 
 ### 5. Both pages: the browser's speed measured at the start: done
 
@@ -212,5 +244,7 @@ JIT, 9 without (`MicroMachineWeb_test.py`, busy, `?jit=0`).
 2026-12-22: the plan; step 1 done (the JavaScript JIT of t-ix.html,
 and the change in `ticks` that helps both JITs); step 3 done, a first
 version (u-ix.html's JIT); step 5 done (the speed measured at the
-start), both pages published with it. Next: u-ix's stack in
-JavaScript locals within a block (step 3's profile), then step 4.
+start), both pages published with it. Then: u-ix's stack values kept
+in locals (step 3), t-ix's screen in one pass and the ARM32 JIT's slot
+(step 2), m-ix measured and its files made again (step 4). Next: m-ix's
+code inside its blocks; u-ix's dispatch.

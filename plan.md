@@ -1,7 +1,6 @@
 # What is next, system by system
 
-This page was written on 2026-12-19 (t-IX under m-IX updated
-2026-12-22), from
+This page was written on 2026-12-19 (updated 2026-12-22), from
 the Status sections of the open plans and from where the tidy pass
 stands. It is a snapshot to choose from, not an order of work: each
 item points to the plan or note that holds its details, and those
@@ -23,18 +22,11 @@ page is as large, or as close to what the author asked for.
 ## t-IX (tiny/)
 
 1. **The literate book, `tIX.nw`** (above).
-2. **t-IX under m-IX: done** on 2026-12-22
-   ([plan_tiny_under_mini.md](tiny/docs/plans/done/plan_tiny_under_mini.md),
-   [plan_nested_emulators_speed.md](docs/plans/done/plan_nested_emulators_speed.md)).
-   u-IX runs inside t-IX inside m-IX, at the console and in rio, under
-   QEMU, under mini-qemu and on the author's real Pi 2, slowly. What
-   is left (the real Pi 1, rio's session as a check, the JavaScript
-   pages' speed) is listed in the two plans' Status.
-3. **The tidy pass** ([notes_tidying.md](docs/notes/notes_tidying.md), section 10,
+2. **The tidy pass** ([notes_tidying.md](docs/notes/notes_tidying.md), section 10,
    as of 2026-12-09). TinyUtilities' comment pass is still to do.
    TinyVCS has four candidates the author has not decided on yet. The
    next modules are TinyEditorLine or TinyDatabase.
-4. **Smaller open plans.**
+3. **Smaller open plans.**
    [plan_tiny_generalize.md](tiny/docs/plans/plan_tiny_generalize.md)
    has been started.
    [plan_tiny_twists.md](tiny/docs/plans/plan_tiny_twists.md) has
@@ -51,15 +43,12 @@ page is as large, or as close to what the author asked for.
    ([notes_kernel_lock.md](docs/notes/notes_kernel_lock.md)). Step 0's profile is
    done; the steps after it are proposed but none is made. The plan
    was last brought up to date on 2026-11-30.
-2. **The m-IX half of t-IX under m-IX: done** (above). A kernel fault
-   seen twice on the Pi 2's card is not found yet: the next one
-   should say where it is.
-3. **The analyses at scale**
+2. **The analyses at scale**
    ([plan_analysis_scale.md](docs/plans/plan_analysis_scale.md)). This
    has been paused since 2026-11-04. Step 3, the derived library
    summaries, is next: first the differences in `-bugs`, then the rest
    of lib_core.
-4. **Everything else** in `docs/plans/` is either a survey to choose
+3. **Everything else** in `docs/plans/` is either a survey to choose
    from (the gaps, the applications, the systems DOS, L4 and Xen,
    riscv, wifi, the kernel's swap) or on hold. None of it is urgent.
 
@@ -84,6 +73,14 @@ page is as large, or as close to what the author asked for.
    "Resuming the work"). The plan's candidates are a new profile of the
    boot, now that comparing strings is one instruction, and threads,
    which would belong to t-IX's plans.
+
+## The web pages
+
+**Their speed** ([plan_web_speed.md](docs/plans/plan_web_speed.md)).
+This is the other place where speed work is wanted. t-ix.html has had
+a JIT to JavaScript since 2026-12-22: tetris under node takes 5.9 s
+where it took 22.3 s. Next is u-ix.html: first measure it, then
+translate micro-machine's code to JavaScript.
 
 ## A suggested order
 

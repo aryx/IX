@@ -7,4 +7,4 @@
  (modes js)
  (optional)
  (libraries tiny_machine_cpu tiny_machine_devices tiny_kernel_network tiny_machine_peer
-  tiny_browser_parts js_of_ocaml))
+  tiny_browser_parts tiny_machine_jit_js js_of_ocaml))

@@ -1,0 +1,12 @@
+; tiny-machine's JIT for the web page (TinyMachineJitJs.mli): tiny-cpu's
+; code as JavaScript functions, for what js_of_ocaml compiles only
+; (TinyMachineWeb, tests/TinyMachine_bench.sh -jit); optional, as the page
+(library
+ (name tiny_machine_jit_js)
+ (wrapped false)
+ (optional)
+ (modules TinyMachineJitJs)
+ ; (linked for its effect: it sets TinyMachineDevices.jit_attach)
+ (library_flags (-linkall))
+ (libraries tiny_lib_machine tiny_machine_cpu tiny_machine_devices caps
+  js_of_ocaml))

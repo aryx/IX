@@ -823,12 +823,14 @@ let tick mc (env : TinyMachineCPU.env) =
  * 22.0.) *)
 let batched = ref true
 
-(* The JIT's hooks (tiny/TinyMachine/jit/, plan_nested_emulators_speed.md),
- * in the builds that link it: [jit_attach] is set by it, and a front
- * end's -jit calls it, which sets [jit]. [jit mc lo hi off top k] runs
+(* The JIT's hooks (tiny/TinyMachine/jit/, plan_nested_emulators_speed.md;
+ * the web page's, tiny/TinyMachine/web/jit/), in the builds that link
+ * it: [jit_attach] is set by it, and a front end's -jit calls it, which
+ * sets [jit]. [jit mc lo hi off top k] runs
  * translated blocks from the pc, in the stretch's window (lo, hi, off,
  * the devices from top), k instructions at most, and says how many it
- * ran: 0, and the stretch's step is the interpreter's. It runs what the
+ * ran: 0, and the stretch's step is the interpreter's (ticks asks it
+ * again only after a step that jumped). It runs what the
  * interpreter would, instruction for instruction: it stops before an
  * access outside the window, a system call, an instruction of [extra],
  * and before a block longer than what is left of k. *)
@@ -919,19 +921,33 @@ let ticks mc (env : TinyMachineCPU.env) n =
       end;
       let pc = ref m.pc in
       let lo, hi, off = window mc in
+      (* opti: the JIT is asked only at the stretch's start and after
+       * a step that jumped, so a block starts only where a jump lands.
+       * Before, each step of the code the interpreter runs (code not
+       * hot yet) called the JIT, which counted the place, and a place
+       * in the middle of straight code could start a block of its
+       * own. officedraw.events by the web page's JIT
+       * under node: 7.1 s to 6.2 s, 3,214 blocks made to 1,735;
+       * tiny-kernel's toolchain session by the arm32 JIT: 6.5 s to
+       * 6.4 s, 19,109 blocks translated to 7,184.
+       * old: the JIT asked at every step *)
+      let ask = ref true in
       (try
          while !k > 0 && not mc.touched do
            pc := m.pc;
-           let ran = match !jit with
-             | None -> 0
-             | Some run -> run mc lo hi off devices !k in
+           let ran =
+             if not !ask then 0
+             else match !jit with
+               | None -> 0
+               | Some run -> run mc lo hi off devices !k in
            if ran > 0 then begin
              mc.now <- TinyMachineCPU.m32 (mc.now + ran);
              k := !k - ran
            end else begin
              mc.now <- TinyMachineCPU.m32 (mc.now + 1);
              decr k;
-             TinyMachineCPU.step_in env m lo hi off devices
+             TinyMachineCPU.step_in env m lo hi off devices;
+             ask := m.pc <> TinyMachineCPU.addr (!pc + 4)
            end
          done
        with Trap (cause_v, tval_v) ->

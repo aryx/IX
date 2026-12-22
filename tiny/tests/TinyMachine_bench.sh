@@ -15,16 +15,17 @@
 # (TinyMachineWeb.ml) wants its page_rate, 20 million a second, of
 # what node gives less a frame's other work.
 #
-# Usage: TinyMachine_bench.sh [session, default paint] [-prof]
+# Usage: TinyMachine_bench.sh [session, default paint] [-prof] [-jit]
 #   -prof  node's profile too: the functions' own time, the first 15
+#   -jit   a third run, node with the page's JIT (web/jit/TinyMachineJitJs)
 # Needs: dune, ocamlfind, js_of_ocaml, node; tiny-kernel's boot.img and
 # disk.img built (make -C tiny images). Not a test of make test: its
 # numbers are the host's.
 
 set -e
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-s=paint; prof=0
-for a in "$@"; do case $a in -prof) prof=1;; *) s=$a;; esac; done
+s=paint; prof=0; jit=0
+for a in "$@"; do case $a in -prof) prof=1;; -jit) jit=1;; *) s=$a;; esac; done
 K=$ROOT/tiny
 S=$ROOT/tiny/tests/TinyKernel_tests
 B=$ROOT/_build/default
@@ -38,11 +39,13 @@ LIBS="tiny/TinyLibCore/host/tiny_lib_core tiny/tiny_lib_machine tiny/TinyMachine
   tiny/TinyMachine/tiny_machine_devices tiny/TinyKernel/tiny_kernel_network
   tiny/TinyBrowser/tiny_browser_parts tiny/TinyMachine/host/tiny_machine_peer
   lib_core/parallel/ix_parallel tiny/TinyLibSystem/unix/tiny_lib_system_unix
-  tiny/TinyMachine/host/tiny_machine_unix"
-dune build ./tiny/TinyMachine/unix/TinyMachineMain.exe $(for l in $LIBS; do echo ./$l.cma; done) \
-  ./tiny/TinyMachine/unix/.TinyMachine.eobjs/byte/dune__exe__TinyMachine.cmo
-ocamlfind ocamlc -g -package caps,fpath,unix,logs,logs.fmt,fmt,astring,ppx_deriving.runtime -linkpkg \
-  $(for l in $LIBS; do echo $B/$l.cma; done) $B/tiny/TinyMachine/unix/.TinyMachine.eobjs/byte/dune__exe__TinyMachine.cmo -o $W/tm.bc
+  tiny/TinyMachine/host/tiny_machine_files tiny/TinyMachine/host/tiny_machine_unix
+  micro/machine/micro_opcode tiny/TinyMachine/micro/tiny_machine_micro"
+[ $jit = 1 ] && LIBS="$LIBS tiny/TinyMachine/web/jit/tiny_machine_jit_js"
+MAIN=tiny/TinyMachine/unix/.TinyMachineMain.eobjs/byte/dune__exe__TinyMachineMain.cmo
+dune build ./tiny/TinyMachine/unix/TinyMachineMain.exe $(for l in $LIBS; do echo ./$l.cma; done) ./$MAIN
+ocamlfind ocamlc -g -package caps,fpath,unix,logs,logs.fmt,fmt,astring,ppx_deriving.runtime$([ $jit = 1 ] && echo ,js_of_ocaml) -linkpkg \
+  $(for l in $LIBS; do echo $B/$l.cma; done) $B/$MAIN -o $W/tm.bc
 js_of_ocaml --opt 3 $([ $prof = 1 ] && echo --pretty --debug-info) $ROOT/machine/tests/bench_js_stubs.js $W/tm.bc -o $W/tm.js 2>/dev/null
 
 n=$(tail -1 $S/$s.events | cut -d' ' -f1)
@@ -59,7 +62,10 @@ run() { # name command...
   echo "$name $s.events: $(echo "$t1 $t0 $n" | awk '{ printf "%.1f s, %.1f million instructions a second", $1 - $2, $3 / ($1 - $2) / 1e6 }'), the screen the $same one"
 }
 run "native" $B/tiny/TinyMachine/unix/TinyMachineMain.exe
-run "node  " node $([ $prof = 1 ] && echo --cpu-prof --cpu-prof-dir=$W/prof) $W/tm.js
+# (the profile is the last run's: -jit's when given)
+P="--cpu-prof --cpu-prof-dir=$W/prof"
+run "node  " node $([ $prof = 1 ] && [ $jit = 0 ] && echo $P) $W/tm.js
+[ $jit = 1 ] && run "node -jit" node $([ $prof = 1 ] && echo $P) $W/tm.js -jit
 if [ $prof = 1 ]; then
   python3 - $W/prof/*.cpuprofile <<'PY'
 import json, sys, collections

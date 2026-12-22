@@ -1,0 +1,147 @@
+# Plan: the web pages faster (m-ix.html, t-ix.html, u-ix.html)
+
+The author (2026-12-22): "what are the plans for making t-IX and u-IX
+faster in the browser pages? For the web we don't really want to nest
+the emulators, but would be good if m-ix.html and t-ix.html and
+u-ix.html are reasonably fast". Then, on this plan: "yes", and "let's
+start with the js JIT for tiny-machine, like we did for arm32
+recently".
+
+Each page runs one emulator compiled by js_of_ocaml, with nothing
+nested inside it:
+
+| page       | emulator                        | what it runs      |
+|------------|---------------------------------|-------------------|
+| m-ix.html  | mini-qemu (raspberry/web/)      | mini-9pi on a Pi 1 |
+| t-ix.html  | tiny-machine (tiny/TinyMachine/web/) | tiny-kernel  |
+| u-ix.html  | micro-machine (micro/machine/web/) | the u-IX system |
+
+The aim is the same for the three: translate the guest's code to
+JavaScript and let the browser's own JIT compile it, as mini-qemu's
+page has done since stage 2 of [plan_web.md](plan_web.md)
+(raspberry/web/jit/Jit.ml). The nested work
+([done/plan_nested_emulators_speed.md](done/plan_nested_emulators_speed.md))
+gave tiny-machine an ARM32 JIT with the same contract
+(`TinyMachineDevices.jit`), which the JavaScript one follows.
+
+## What was measured (2026-12-22, Linux on arm64, node 22)
+
+t-ix: `tiny/tests/TinyMachine_bench.sh` (the recorded sessions of
+tiny-kernel, natively and by js_of_ocaml under node). A session's time
+includes its idle time, the same for the three, and under node about
+0.6 s of reading the 64 MB disk.
+
+| session    | native | node  | node, before the JIT: share of the interpreter |
+|------------|--------|-------|------------------------------------------------|
+| paint      | 1.2 s  | 4.0 s |                                                |
+| officedraw | 3.7 s  | 11.0 s |                                               |
+| tetris     | 7.3 s  | 21.4 s | `step_in` 44%, about 85% with decode, loads, `ticks` |
+| emacs      | 2.1 s  | 6.4 s |                                                |
+
+So under node the machine runs about three times slower than
+natively, and the interpreter is most of it: a JIT replaces what is
+slow. On officedraw, only about 52 million of the session's 280
+million instructions are run (the rest is idle time, which costs
+nothing); the interpreter under node takes about 200 ns for one.
+
+m-ix: `raspberry/tests/boot_bench.sh` (mini-9pi booted to its prompt,
+then two commands; dune's default profile), and Boot_jit, the same with
+the page's JIT: 10.1 million instructions a second natively, 3.0 under
+node, 4.4 under node with the JIT (2,778 blocks made).
+
+u-ix: not measured yet. `micro/tests/speed.sh` counts the instructions
+of a session, not its time.
+
+## Steps
+
+### 1. tiny-machine's JavaScript JIT (t-ix.html): done, a first version
+
+`tiny/TinyMachine/web/jit/TinyMachineJitJs.ml` (new, 338 lines
+with comments). The ARM32 JIT's design with JavaScript text:
+
+- a block is straight code from a place reached 100 times to a jal or
+  jalr, a branch, a sys, or 64 instructions; a taken branch leaves it;
+- a block's function compares the memory's words with the words it
+  was made from (literals in its text), so a block is shared by every
+  place with the same words, and a program loaded again or written
+  over makes it stale;
+- an access outside the window leaves the block before it; a block
+  longer than the budget left is not entered;
+- the loop from block to block, the table of blocks and the counts are
+  JavaScript (`E.run`), one call from OCaml for a whole stretch.
+
+The page calls `TinyMachineJitJs.start ()` (`?jit=0` turns it off, to
+compare). The bench links it with `-jit` and adds a third run.
+
+Two findings along the way:
+
+- A function returned by a callback of `Js.wrap_callback`'s is wrapped
+  again as an OCaml closure: each call of a block went through
+  `caml_call_gen` and lost its length, so the budget was not checked.
+  The block is now left in `E.got`.
+- Slots by the place's word index alone made programs whose places are
+  256 KB apart share them and reset each other's counts. The high bits
+  are folded in now. The ARM32 JIT's `slot` is the same and has not been
+  changed.
+
+And one change in `TinyMachineDevices.ticks`, for both JITs: the JIT
+is asked only at a stretch's start and after a step that jumped, so a
+block starts only where a jump lands. Before, each step of cold code
+called the JIT, which counted the place. On officedraw with the web
+JIT, 7.1 s became 6.2 s and 3,214 blocks became 1,735. On the toolchain
+session with the ARM32 JIT, 6.5 s became 6.4 s and 19,109 blocks
+became 7,184.
+
+Results (TinyMachine_bench.sh -jit; every screen the recorded one):
+
+| session    | native | node   | node with the JIT |
+|------------|--------|--------|-------------------|
+| paint      | 1.3 s  | 4.1 s  | 2.8 s             |
+| officedraw | 3.8 s  | 11.2 s | 6.2 s             |
+| tetris     | 7.7 s  | 22.3 s | 5.9 s             |
+| emacs      | 2.1 s  | 6.6 s  | 4.0 s             |
+
+Checked:
+- 22 of tiny-kernel's recorded sessions, run under node with the JIT,
+  give their recorded screens. The www sessions need `Unix.pipe`, which
+  node's build lacks, with the JIT or without it.
+- `tiny/tests/TinyMachineWeb_test.py` passes in Chrome, for tiny-kernel
+  and for t6.
+- tiny-kernel's `make check` passes, natively.
+- The ARM32 JIT's `jit_test.sh toolchain` gives the same consoles.
+
+### 2. What is left on t-ix.html
+
+- On officedraw, the profile still has the interpreter at 20%: the
+  places run fewer than 100 times, and those left by a block mid-way.
+  Making a block costs about 0.3 ms (its text and `new Function`), so
+  `hot` was tried at 25, 50, 200 and 400: no better than 100.
+- `E.run`'s own time is about 14%. Letting blocks go on past a branch
+  not taken (fewer dispatches) changed nothing measurable.
+- The words check at each entry costs about 6%.
+- The page's `page_rate` (20 million a second) was set for the
+  interpreter. With the JIT, a browser keeps up with more, so it could
+  be raised.
+- The ARM32 JIT's slot function has the same collisions. To measure
+  there.
+
+### 3. u-ix.html: micro-machine's code to JavaScript
+
+micro-machine is a stack machine (micro/machine/). Its JIT would
+translate the bytecode of a hot procedure to a JavaScript function, the
+stack becoming locals. First measure the page as for t-ix (a session
+under node against native).
+
+### 4. m-ix.html
+
+mini-qemu's page already has its JIT (4.4 against 3.0 million
+instructions a second under node, in the dev profile). What is left
+is in [plan_web.md](plan_web.md) and
+[plan_mini_qemu_speed.md](plan_mini_qemu_speed.md). Measure the
+release build in a browser before choosing.
+
+## Status
+
+2026-12-22: the plan; step 1 done (the JavaScript JIT of t-ix.html,
+and the change in `ticks` that helps both JITs). Next: step 3, u-ix's
+measure, then its JIT.

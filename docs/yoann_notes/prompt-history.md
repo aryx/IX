@@ -89891,3 +89891,17 @@ Claude found the doc scenario shifted because Help.md grew, so its recorded clic
 Claude confirmed the only differences were hello.ml loaded by the click and the longer help page.
 Claude added those expected differences to the expected outputs, recorded the screens, and ran all u-IX tests in parallel.
 Claude then reviewed both screens, which looked right, and moved on to the rest of u-IX's tests.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 14:55
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude's answer was a single status line: every change under `micro/` is its own and unchanged since the last `make test`.
+Claude confirmed that the files it touched in `micro/` have not been modified since the last passing test run.
+Claude also noted that edits made by other sessions are excluded from that claim and left alone.

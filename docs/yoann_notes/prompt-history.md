@@ -89920,3 +89920,98 @@ Claude asked whether to rebuild TinyMachineWeb.bc.js into the assets repo and bu
 Claude noted that t-ix.html loads v=15 of TinyMachineWeb.bc.js from assets, so the JIT stays off until rebuilt.
 Claude had not touched the assets repo, so the live page still runs the interpreter-only build.
 Claude also built the web JIT under tiny/TinyMachine/web/jit/ and committed it as 22500fb8, with tests passing.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 15:19
+
+**Yoann:**
+
+> yes, update the assets and bump to v=16 and then do a similar JIT for u-ix.html. I'll be back in 1h; commit as you go
+
+**Claude (summary):**
+
+Claude recommended pushing the assets first, since both pages' new ?v= values point at files not yet online.
+Claude gave the command: git -C ~/github/assets push origin web-jit:main, which sends bd59165 and 4b1e71f to main.
+Claude noted the assets push was blocked by the permission check, so it was left for Yoann to run.
+Claude said the ix push comes after, to publish commits 29256e92, 3de32b92 and 1f61621d.
+Claude also reported that the full u-IX -check run finished with no difference across 51,583,306 blocks.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 16:42
+
+**Yoann:**
+
+> what's next?
+
+**Claude (summary):**
+
+Claude proposed a numbered plan, leading with pushing the assets repo's web-jit branch and then ix.
+Claude suggested running the TinyMachineWeb test against the live pages to confirm the published files work together.
+It then listed follow-ups for the two JITs in plan_web_speed.md, plus m-ix and literate-book work.
+Claude recommended starting with the push and verification step, then the u-ix stack-in-locals change.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 14:58
+
+**Yoann:**
+
+> let's stop here.
+
+**Claude (summary):**
+
+Claude reported that gaps 1, 5 and 7 are done and committed locally, with nothing pushed.
+Claude pointed to `micro/docs/plans/plan_micro_fundamentals.md` as the place where the remaining work is laid out.
+Claude suggested the order 10 with 13, then 8, then 6 once F2 is decided.
+Claude noted this order exists only in the conversation, since the plan's own "Order" section still has the original sequence.
+Claude confirmed that nothing of its own is left uncommitted in the working tree.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 16:44
+
+**Yoann:**
+
+> why use a web-jit branch for github/assets? Let's merge and push no?
+
+------------------------------------------------------------------------
+
+## 2026-12-22 16:47
+
+**Yoann:**
+
+> why I can see github/asserts/js/ix/ stuff for MiniQemu and TinyMachine but not for MicroMachine and u-IX?
+
+**Claude (summary):**
+
+Claude explained that Yoann's local `~/github/assets` checkout is about 25 commits behind GitHub, so u-IX files are missing.
+Claude found that `ix/mini-9pi/card.img.gz`, `ix/mini-9pi/kernel.img.gz` and `js/ix/MiniQemuWeb.bc.js` block a fast-forward pull, as they are old m-ix builds.
+Claude proposed discarding those three files and running `git pull --ff-only`, but did not run it because the files are not its own.
+Claude asked Yoann to confirm before discarding the three files and fast-forwarding `~/github/assets` to GitHub's `main`.
+Claude noted the live t-ix.html test passed and the u-ix.html test was still running.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 16:48
+
+**Yoann:**
+
+> I can't see either u-ix stuff under githib/assets/ix/
+
+**Claude (summary):**
+
+Claude found that `ix/u-ix/` and `js/ix/` were missing only because the local checkout hadn't pulled since November 4.
+Claude set aside three uncommitted m-ix files blocking the pull: `ix/mini-9pi/card.img.gz`, `kernel.img.gz`, and `js/ix/MiniQemuWeb.bc.js`.
+Those files were leftovers from an old `make website-mini`, with newer versions on GitHub, and copies went to the scratchpad `assets-local-mix/` folder.
+Claude then pulled, so `~/github/assets` now has `ix/u-ix/` (state.gz, disk.gz, www/) and `js/ix/MicroMachineWeb.bc.js`.
+Claude confirmed nothing was missing on GitHub; the live page had loaded these assets from there all along.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 17:03
+
+**Yoann:**
+
+> ok, what is the current status for the web pages? They are all up to date with the latest assets and latest JIT and so on? What are the perf difference with all this recent work?

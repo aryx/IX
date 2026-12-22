@@ -675,9 +675,12 @@ let () =
     (match Option.bind (param "rate") int_of_string_opt with
      | Some n when n > 0 -> n * 1_000_000
      | _ -> page_rate);
-  (* the JIT (jit/TinyMachineJitJs.mli), unless jit=0: the
+  (* the JIT (jit/TinyMachineJitJs.mli), unless the address says jit=0
+   * (the address's, even where the page's variable gives the rest): the
    * interpreter alone, to compare *)
-  if param "jit" <> Some "0" then TinyMachineJitJs.start ();
+  if Js.Opt.to_option (call search "get" [| str "jit" |])
+     |> Option.map Js.to_string <> Some "0"
+  then TinyMachineJitJs.start ();
   let missing name =
     status ("tiny-machine: " ^ name ^ " could not be fetched") in
   status ("loading " ^ image);

@@ -89215,3 +89215,35 @@ Claude committed `/dev/tinycpu` as b362d150; t-IX now boots and answers `ls` und
 **Claude (summary):**
 
 Claude's reply was the "/login" time-limit message, which Yoann then reacted to with a request for what's next.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 06:18
+
+**Yoann:**
+
+> ok continue, commit as you go
+
+**Claude (summary):**
+
+Claude committed the fixes as e1657763 (direct disk reads via `Unix.read_bigarray`) and 62638920 (lazy 64 KB disk reads on Plan 9).
+Claude's profiling showed the disk-copy loop was 35% of instructions, and the lazy reads cut total instructions a further 39%.
+Together these made t-IX start about 3x faster under mini-qemu on the Pi 2: 334 s to 105 s with `-tinycpu`, 429 s to 276 s with JIT alone.
+All of `make test`, `make self-quick`, `make self-quick-tix` and `check-card-nested` passed, and the side effect was a changed mini-analyze unit count (21 to 22).
+Claude left a mini-mk/mini-ml `-depend` gap unfixed and listed kernel-side Hashtbl division and GC as remaining costs.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 06:29
+
+**Yoann:**
+
+> excellent. What's next? Can I close this session?
+
+**Claude (summary):**
+
+Claude confirmed the session can close, with everything committed and pushed to origin/main at 3f7b94f1.
+Claude noted two modified files remain: prompt-history.md, which can go in with the next commit, and the JIT session's TinyMachineCPU.ml.
+Claude listed next steps: check tomorrow's self.yml run for the mini-ml register fix (3e1abc30) under qemu-arm.
+Claude recommended, as the main next step, running the same session in rio: t-ix -window, then rc u-ix -window, per step 5 of plan_tiny_under_mini.md.
+Claude also listed deferred cleanups in tests/checks/, which it picked as quick work between larger pieces.

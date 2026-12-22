@@ -156,9 +156,13 @@ console and the last screen; 97% of the instructions are run by the
 2,578 blocks. In Chrome, `MicroMachineWeb_test.py` passes and the page
 says 39 million instructions a second.
 
-Not done: a profile of what is left; the stack kept in JavaScript
-locals within a block (the values pushed and popped at once never
-reaching memory), which needs care at each exit.
+What is left, by node's profile of the JIT's run: the blocks 29%, the
+words of the stack loaded and stored (`L`, `W`) 20%, the dispatch
+(`E.run`) 18%, the host's loop and the call into JavaScript
+(`slice`, `run`) 12%, the interpreter (`step`) about 7%, making
+blocks 4%. So the next gain is the stack kept in JavaScript locals
+within a block: the values pushed and popped at once would never reach
+memory, which then needs to be written at each exit.
 
 ### 4. m-ix.html
 

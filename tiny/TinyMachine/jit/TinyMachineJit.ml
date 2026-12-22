@@ -46,7 +46,13 @@ let area_size = 8 lsl 20
  * compares with memory's *)
 let copies = 1 lsl 20
 
-let slot p = (p lsr 2) land (slots - 1)
+(* opti: the address's bits above 2^16 folded in, as the web page's JIT
+ * (TinyMachineJitJs): two programs 256 KB apart, whose blocks are at
+ * the same offsets, then share no slots. jit_test.sh toolchain -jit:
+ * 6.41 s to 6.37 s, 1.3% fewer entries (its programs seldom collide),
+ * for two instructions more at a chained block's end.
+ * old: let slot p = (p lsr 2) land (slots - 1) *)
+let slot p = ((p lsr 2) lxor (p lsr 16)) land (slots - 1)
 
 (* a word as an int (its 31 bits where an int has 31: addresses fit),
  * an int as a word *)
@@ -730,11 +736,14 @@ let chain_code () : ins list =
   dp g Cmp 0 1 (Reg 6);
   emit g (Branch (HS, out));
   dp g Add 1 0 (Reg 5);
-  (* the slot: (p lsr 2) land (slots - 1), 8 bytes an entry, at
-   * (p land 0x3fffc) lsl 1 (p a multiple of 4, or not the tag; the
+  (* the slot, [slot p]: q = p lxor ((p lsr 16) lsl 2), then
+   * (q lsr 2) land (slots - 1), 8 bytes an entry, at
+   * (q land 0x3fffc) lsl 1 (p a multiple of 4, or not the tag; the
    * shifts are for slots = 2^16; the table where a load's offset
    * reaches it) *)
-  dp g Mov 2 0 (Shift_imm (1, Lsl, 14));
+  dp g Mov 2 0 (Shift_imm (1, Lsr, 16));
+  dp g Eor 2 1 (Shift_imm (2, Lsl, 2));
+  dp g Mov 2 0 (Shift_imm (2, Lsl, 14));
   dp g Add 2 9 (Shift_imm (2, Lsr, 13));
   emit g (Load (M.W, 3, 2, table));
   dp g Cmp 0 3 (Reg 1);

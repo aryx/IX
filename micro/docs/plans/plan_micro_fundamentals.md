@@ -13,8 +13,8 @@ job, or something a person needs from a program that u-IX does have.
 The two earlier surveys are `docs/plans/done/plan_fundamentals.md`
 (m-IX) and `tiny/docs/plans/done/plan_tiny_fundamentals.md` (t-IX).
 
-**Status: under way (2026-12-22): gap 5 is fixed.** The survey was made
-by reading most of `micro/` and by running probes on u-IX's console.
+**Status: under way (2026-12-22): gaps 5 and 7 are fixed.** The survey
+was made by reading most of `micro/` and by running probes on u-IX's console.
 Each gap below says "run" when a probe showed it (the appendix has the
 probes) and "read" when it comes from the code alone. A gap that was
 only read is to be confirmed by a test before its fix. The numbers of
@@ -91,8 +91,8 @@ u-IX has no MMU and no modes: its types are its only protection.
    `Stdlib` ending in `_`, the module `Mem`, `Cap.boot` and `external`.
    `resolve` has the place for it: it exempts `Stdlib` today. How a
    module is known to be the kernel's is to be decided. About 15 lines.
-7. **A block of more than 2^19 words is corrupted by a collection**
-   (run). An array of 520,000 elements survives, and one of 530,000 has
+7. **(done)** **A block of more than 2^19 words is corrupted by a
+   collection** (run). An array of 520,000 elements survives, and one of 530,000 has
    the length 1,578,576 afterwards. `Mem.peek` gives a header's low 30
    bits as a signed int, so the largest sizes come back negative and
    `Heap.copy` writes them back wrong. `../language.md` promises 20
@@ -103,6 +103,12 @@ u-IX has no MMU and no modes: its types are its only protection.
    limit, as OCaml does past `Sys.max_string_length`. A negative length
    should be refused there too: `String.length (String.make (-1) 'c')`
    is -1 today. About 5 lines.
+   Done (2026-12-22; the author: "let's refuse them simply, if it does
+   not prevent anything from working"): `Stdlib.make_string_` and
+   `Array.make_` refuse both. u-IX's biggest block is its screen, 768 KB.
+   A `Buffer` that doubles stops at the limit, so that a text of 1.1 MB
+   still fits, and `Web` says why a page is too long. The collector is
+   as it was.
 
 ### One mistake ends the system
 
@@ -201,8 +207,9 @@ program, so what is lost is every text not stored.
 - `536870911 + 1` is printed `-`, since `string_of_int` does not handle
   the smallest int (run).
 - `let f ((x, x) : int * int)` is accepted, and OCaml refuses it (run).
-- `Web.load_`'s thread catches `Failure` only, so another exception
-  leaves the viewer at "fetching ..." (read).
+- `Web.load_`'s thread catches only `Failure` and, since gap 7,
+  `Invalid_argument`, so another exception leaves the viewer at
+  "fetching ..." (read).
 - `Net.read` gives "" for a connection reset, as for one closed, so
   `Http.fetch` takes a page cut short for a whole one (read).
 - `Calc` wraps around past 30 bits where t-IX's calc says "error"; its

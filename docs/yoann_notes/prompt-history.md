@@ -89751,3 +89751,80 @@ Claude listed the rio session recording as a remaining check, and the real Pi 1 
 Claude noted the kernel fault seen twice, which hasn't recurred since kfault showed the whole message.
 Claude also listed the keys that felt lost, and tiny-kernel's timer near the clock's 31-bit wrap.
 Claude committed everything as c7dbaa37 after `make test` passed, with 226 jobs and 0 failures, leaving `micro/` out.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 14:12
+
+**Yoann:**
+
+> what's next? Can we close this session?
+
+**Claude (summary):**
+
+Claude listed the open items from the session: the Pi 2 kernel fault, lost keys at `t-ix -window`, and missing `/dev/audio` errors in the playground.
+Claude also listed deferred plans: a rio session recording, the real Pi 1, mini-9pi costs under mini-qemu, and mini-ml's `-depend` gap.
+Claude said the largest remaining piece is the literate books `tIX.nw` and m-IX's, which are not started yet.
+Claude confirmed everything is committed and nothing is running, so the session can be closed.
+Claude's answer did not cover the browser-speed plan for `t-ix.html` and `u-ix.html` beyond naming it as a deferred item.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 14:13
+
+**Yoann:**
+
+> what are the plans for making t-IX and u-IX faster in the browser pages? For the web we don't really want to nest the emulators, but would be good if m-ix.html and t-ix.html and u-ix.html are reasonably fast
+
+**Claude (summary):**
+
+Claude found no plan covers the speed of all three pages, and reviewed each page's current state.
+Claude recommended a tiny-machine JavaScript JIT as the next step for t-ix.html, since its ARM JIT hook already does most of the work.
+Claude proposed writing docs/plans/plan_web_speed.md, starting with measurements of m-ix.html, t-ix.html and u-ix.html under node.
+Claude asked whether to write that plan and run the measuring step.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 14:10
+
+**Yoann:**
+
+> let's commit
+
+**Claude (summary):**
+
+Claude recommended fixing gap 7 by refusing oversized blocks and making the header read sign-aware.
+Claude proposed doing both in one commit, measuring the cost of the header read in the collector's hot path.
+The boot count is already 1.5% over its recording against a 2% allowance, which is the concern.
+Gap 5 was committed as `3f41bcfa` after `make test` passed with 226 jobs and no failures.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 14:18
+
+**Yoann:**
+
+> let's refuse them simply, if it does not prevent anything from working
+
+------------------------------------------------------------------------
+
+## 2026-12-22 14:16
+
+**Yoann:**
+
+> yes. Also for the toplevel plan.md, no need to mark as done some entries; just delete them. Also let's start with the js JIT for tiny-machine, like we did for arm32 recently
+
+------------------------------------------------------------------------
+
+## 2026-12-22 14:19
+
+**Yoann:**
+
+> resume without doing those complex commands which the harness refuses to run]
+
+**Claude (summary):**
+
+Claude recommended switching to small Edit-tool edits and single plain commands, avoiding `rm`, after the harness refused a complex command.
+Claude reported that the edits it had already made all pass their checks.
+Claude noted the shell test recorded into `/home/pad/ix`, not `/home/pad/github/ix`.
+Claude said it needed to check whether those two paths are actually the same directory.

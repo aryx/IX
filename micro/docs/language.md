@@ -184,6 +184,11 @@ All values are words of 32 bits, as in OCaml:
 
       size (20 bits) | color (2 bits) | tag (8 bits)
 
+  A block has at most 2^19 - 1 words, since the collector reads the
+  size's top bit as a sign. So an array has at most 524,287 elements and
+  a string 2,097,144 bytes: a longer one, or one of a negative length,
+  raises `Invalid_argument`.
+
 | value | tag | fields |
 |---|---|---|
 | a tuple, a record, an array, `ref` | 0 | the components |

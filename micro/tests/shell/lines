@@ -26,3 +26,9 @@ pwd
 fun (x : int) -> (x, [ x ])
 cat nosuch
 nosuch 1
+let s = Array.make 524287 7 in let n = ref 0 in (for i = 1 to 40 do n := !n + String.length (String.make 1000000 'b') done; (Array.length s, s.(524286)))
+Array.make 524288 0
+String.length (String.make 2097144 'a')
+String.make 2097145 'a'
+String.make (-1) 'a'
+let b = Buffer.create 10 in (for i = 1 to 11 do Buffer.add_string b (String.make 100000 'x') done; Buffer.length b)

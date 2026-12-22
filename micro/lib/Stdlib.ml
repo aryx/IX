@@ -94,8 +94,16 @@ external magic_ : 'a -> 'b = "identity"
 let match_failure_ (file : string) (line : int) : 'a =
   raise (Match_failure (file, line, 0))
 
+(* The most words a block has: past it, its header would not fit in the
+ * 30 bits, one of them the sign, that the collector reads (Mem.peek).
+ * And the most bytes a string has, its length a word of the block. *)
+let max_block_ : int = 0x7ffff
+let max_string_ : int = 2097144
+
 (* A string of n bytes 0: its length's word, then its bytes. *)
 let make_string_ (n : int) : string =
+  if lt_ n 0 || lt_ max_string_ n then
+    raise (Invalid_argument "a string's length");
   let w = (n + 3) lsr 2 in
   let s = alloc_ (4 * (w + 2)) (((w + 1) lsl 10) lor 252) in
   set_field_ s 0 n;

@@ -80,4 +80,10 @@ write : Cap.disk -> string -> string -> unit
 % - : int -> int * int list = <fun>
 % exception Not_found
 % unbound value nosuch
+% - : int * int = (524287, 7)
+% exception Invalid_argument
+% - : int = 2097144
+% exception Invalid_argument
+% exception Invalid_argument
+% - : int = 1100000
 % 

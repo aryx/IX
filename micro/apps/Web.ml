@@ -104,7 +104,10 @@ let load_ (n : Cap.net) (p : page) (url : string) : unit =
             p.read <- List.filteri (fun i (_ : string * Texts.t) -> i < 8)
                         ((url, d) :: p.read);
             show d
-          with Failure m -> show (Texts.create m))
+          with
+          | Failure m -> show (Texts.create m)
+          (* a page past a string's 2 MB *)
+          | Invalid_argument m -> show (Texts.create (name ^ ": " ^ m)))
 
 (* [open_ n shown read] opens a new viewer of pages, with those pages
  * shown and read, and shows the first. *)

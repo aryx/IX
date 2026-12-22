@@ -1218,7 +1218,8 @@ interface (`System`'s click giving the keys as a phrase does, and
 smaller ones in `Viewers`, `Frames`, `Web` and `Snake`) brought it
 back under.
 
-**Next:** nothing is decided. Candidates: the boot's profile again,
+**Next:** nothing is decided. Candidates: the fundamental features
+still missing (`plan_micro_fundamentals.md`); the boot's profile again,
 now that string equality is one instruction; threads in t-IX, which would be planned in t-IX's own plans
 (`tiny/docs/plans/`), not here.
 

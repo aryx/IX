@@ -1,0 +1,262 @@
+# Fundamental features missing from u-IX
+
+The author (2026-12-05), on m-IX and t-IX: "we should avoid skipping
+fundamental things for each program in m-ix and t-ix". Then, on
+2026-12-22: "for tiny and mini we wrote a plan_xxx_fundamentals.md for
+things that are pretty fundamental to have but were not implemented in
+previous iteration. Maybe we can have one for u-IX too?"
+
+u-IX removes whole layers on purpose, and `../layers.md` keeps that
+account. A layer removed is not a gap. A gap is one of two things:
+something u-IX says it has in a layer's place and that does not do the
+job, or something a person needs from a program that u-IX does have.
+The two earlier surveys are `docs/plans/done/plan_fundamentals.md`
+(m-IX) and `tiny/docs/plans/done/plan_tiny_fundamentals.md` (t-IX).
+
+**Status: proposed (2026-12-22). Nothing is fixed.** The survey was made
+by reading most of `micro/` and by running probes on u-IX's console.
+Each gap below says "run" when a probe showed it (the appendix has the
+probes) and "read" when it comes from the code alone. A gap that was
+only read is to be confirmed by a test before its fix. The numbers of
+lines are guesses.
+
+## Clearly fundamental
+
+### The language and the toplevel
+
+1. **A program written in u-IX cannot be loaded** (read). The toplevel
+   takes expressions only (`let x = 3` is refused: run), and `Command`
+   offers `run`, `value`, `answer` and `names`, but nothing that loads
+   a module. To run a program typed in the editor, you add it to `init`
+   and boot again. `../layers.md` says that a script is a u-ML file,
+   and no command runs one. Oberon's users compile a module and run its
+   commands in the same session.
+   Fix: `Load.load` given to `Command` as its other functions are, and
+   a command, say `Edit.load`, that loads the current viewer's text and
+   gives an error with its file and line. A module loaded a second time
+   replaces the first for the phrases that come after, while the
+   modules loaded before keep the old one, as Lisp's compiled callers
+   may. About 20 lines.
+2. **The toplevel stops working after some 216 phrases** (run).
+   `Load.run_checked` adds a range to the collector's roots for each
+   phrase, `Heap.max_roots` is 256, and the system's modules take the
+   first ones. After that every phrase and every shell command that
+   makes one answers `exception Heap.Code_full`, until a new boot.
+   Fix: a phrase's only global is `it`, which is not read again once
+   the phrase has run, so its root can probably be dropped then. The
+   case to check is a phrase that runs another one (`Command.value`,
+   `Shell`), whose root is then no longer the last. The phrase's code
+   must stay, since a viewer or a thread may hold a closure of it. The
+   code area therefore still fills, but much more slowly. About 10
+   lines.
+3. **The toplevel does not show most values** (run). A record, a
+   variant, an array and a ref are all printed `<abstr>`. The toplevel
+   is what u-IX has in place of a debugger, a profiler and a tracer
+   ("values inspected from the toplevel", `../layers.md`), so it must
+   show what a module holds.
+   Fix: `Toplevel.show` walks these values too. It needs the order of a
+   record's fields and a constructor's rank, which `Compile`'s tables
+   have. It also needs a limit on depth and length, since a viewer
+   holds a whole text and values may be cyclic. A capability stays
+   `<abstr>`. About 30 lines.
+4. **An exception loses what it says** (run). `match 3 with 1 -> 2`
+   answers `exception Match_failure`, without the file and the line.
+   Decision 4 of `plan_micro_ix.md` dropped the check of a match's
+   cases because the exception "names the file and line". The message
+   of `Invalid_argument` is lost as well: only `Failure`'s is printed.
+   Fix: with 3, the exception's arguments shown by their types. Alone,
+   about 5 lines.
+
+### The protection
+
+u-IX has no MMU and no modes: its types are its only protection.
+
+5. **The types are not sound** (run). `let r : 'a list ref = ref []` is
+   generalized, so `r` can be filled with ints and read as a list of
+   strings. The probe then printed the machine's memory. OCaml does not
+   generalize such a value (the value restriction).
+   Fix: a toplevel value that is not a function or a constant may not
+   have a type variable in its signature. This is a check in
+   `Types.item`, with a program in `tests/errors/`. About 10 lines.
+6. **The rules for capabilities do not hold on u-IX itself** (run). A
+   phrase can call `Cap.boot ()`, `Mem.peek 0` and `magic_ 3`, and a
+   module can declare an `external`. `kernel/analyze.dl` forbids all of
+   this, but it runs on the host, on u-IX's own sources. It matters
+   more once 1 is done, since a loaded module is then checked by
+   micro-ml alone.
+   Fix: micro-ml refuses, outside the kernel and the library, a name of
+   `Stdlib` ending in `_`, the module `Mem`, `Cap.boot` and `external`.
+   `resolve` has the place for it: it exempts `Stdlib` today. How a
+   module is known to be the kernel's is to be decided. About 15 lines.
+7. **A block of more than 2^19 words is corrupted by a collection**
+   (run). An array of 520,000 elements survives, and one of 530,000 has
+   the length 1,578,576 afterwards. `Mem.peek` gives a header's low 30
+   bits as a signed int, so the largest sizes come back negative and
+   `Heap.copy` writes them back wrong. `../language.md` promises 20
+   bits of size. For a string the limit is about 2 MB. A string of 3 MB
+   came back whole in its probe, but its header is as wrong.
+   Fix: either `Heap` reads the header without its sign, or
+   `make_string_` and `Array.make` raise `Invalid_argument` past the
+   limit, as OCaml does past `Sys.max_string_length`. A negative length
+   should be refused there too: `String.length (String.make (-1) 'c')`
+   is -1 today. About 5 lines.
+
+### One mistake ends the system
+
+`../layers.md` accepts that a command that loops forever hangs u-IX
+"unless the machine gives a key to interrupt it". There is only one
+program, so what is lost is every text not stored.
+
+8. **Nothing stops a loop, and a runaway recursion or a full heap stops
+   the machine** (run). `while true do () done` hangs. A recursion too
+   deep ends micro-machine with "stack overflow", and a list that grows
+   for ever ends it with "out of memory". t-IX's survey counted ^C among
+   its clearly fundamental gaps.
+   Fix: all three become an exception of the phrase that ran, which the
+   toplevel already catches. For memory, `Heap.refill` raises an
+   exception made in advance, once its collection is finished. For the
+   stack and ^C, the machine jumps to an address the kernel gave it,
+   where the exception is raised. This must wait while the collector
+   runs (`busy`), and the overflow needs some stack left to run its
+   handler. `../machine.md` says that the collector must not raise, so
+   that rule is to be looked at first. About 40 lines, the machine's
+   included.
+9. **An application's exception ends the window's loop** (read, not
+   confirmed). `System.typed`, `clicked` and `ticked` call a viewer's
+   handler with nothing around it, and `Viewers.draw` calls its
+   `paint`. An exception there seems to reach the boot, which exits.
+   m-IX had the same gap in mini-netscape, where one bad page took down
+   every tab. The test for it was not run.
+   Fix: the exception is said in the Log, and the viewer's handler is
+   not called again. About 10 lines.
+
+### The editor and the viewers
+
+10. **No cut, copy or paste** (read). Text can be selected, and the
+    selection can be run or given a look, but not deleted, copied or
+    moved. `Edit.insert` inserts elements only.
+    Fix: `Edit.cut`, `Edit.copy` and `Edit.paste` as commands, with the
+    looks and the elements kept. Oberon also has mouse chords for them.
+    About 25 lines.
+11. **No undo** (read). `Edit.ml` lists it as dropped. t-IX's survey put
+    tiny-emacs' undo among its four fundamentals. It is cheap here: a
+    text is an immutable string of characters, another of looks and a
+    list of elements, so an undo keeps the three from before the edit.
+    The memory it holds needs a bound. About 20 lines.
+12. **Unsaved text is thrown away without a question** (read).
+    `Viewers.close` closes the viewer whatever its text, and so does the
+    end of the window. m-IX fixed the same in mini-office.
+    Fix: the viewer knows whether its text changed since it was opened
+    or stored. A first `Viewers.close` says so in the Log, and a second
+    one closes. About 15 lines.
+13. **Typing past the bottom of a viewer leaves the caret out of sight**
+    (read). `System.typed` calls `Frames.reveal` after an arrow and after
+    a shell's Return, but not after a character. About 2 lines.
+14. **A viewer cannot be made taller or moved** (read). The author on
+    t-IX's windows (2026-11-18): "resizing a windows seems pretty
+    fundamental feature of windowing system, moving windows too". In
+    Oberon you drag a viewer's title bar, which moves the border it
+    shares with the viewer above. That one gesture covers resizing.
+    About 25 lines.
+15. **No search in a text** (read). A file of 400 lines can only be
+    scrolled. Fix: `Edit.find "word"` moves the caret of the current
+    viewer to the next match and reveals it. About 15 lines.
+
+### Version control
+
+16. **Removing a snapshot breaks the ones after it** (run). `Vcs.count`
+    is the number of files in `vcs/`, and a snapshot refers to the one
+    before it. After `rm vcs/1`, the next `Vcs.commit` and the reading
+    of the later snapshots that refer to it raise `Not_found`. Removing
+    the last snapshot is harmless.
+    Fix: at least, `Utils.rm` refuses a name in `vcs/`. About 3 lines.
+
+## Debatable
+
+- **The check that a `match` covers every case.** The author left it
+  out on 2026-12-08 (decision 4), three days after calling it a
+  "fundamental part of having ADTs" for mini-ml. tiny-ml makes the check
+  for u-IX's own sources, on the host. A program written on u-IX (gap
+  1) has no such check. About 150 lines.
+- **A thread's stack that overflows into the next one** is not caught,
+  as `kernel/Thread.ml` says. A word checked at each switch would catch
+  most cases.
+- **The shell:** no redirection (`Files.write` in a phrase does it), no
+  quotes and no history.
+- **The utilities:** no `mv`, and `ls` does not give a file's size.
+- **The file system:** a file written again may go over its old bytes
+  before the directory is saved, so a machine stopped in between can
+  lose both versions. `kernel/Files.ml` lists this as dropped. Placing
+  the new bytes elsewhere when there is room would be enough for the
+  file's bytes.
+- **Scrolling:** by the arrows and the wheel only, with no page down and
+  no sign of where one is in the text.
+
+## Small bugs found on the way
+
+- `int_of_string "99999999999"` gives 142010367 where OCaml fails (run).
+- `536870911 + 1` is printed `-`, since `string_of_int` does not handle
+  the smallest int (run).
+- `let f ((x, x) : int * int)` is accepted, and OCaml refuses it (run).
+- `Web.load_`'s thread catches `Failure` only, so another exception
+  leaves the viewer at "fetching ..." (read).
+- `Net.read` gives "" for a connection reset, as for one closed, so
+  `Http.fetch` takes a page cut short for a whole one (read).
+- `Calc` wraps around past 30 bits where t-IX's calc says "error"; its
+  header says so.
+
+## Order
+
+1. The wrong results first, as they are short: 5, 7, 2 and 16.
+2. Then losing work: 8, 9, 12 and 13.
+3. Then writing programs on u-IX: 1, with 6, 3 and 4.
+4. Then the editor and the viewers: 10, 11, 14 and 15.
+
+Each fix comes with its test in `micro/tests/` and its own commit.
+
+## Decisions
+
+- **F1. The budget.** `scripts/stats/loc.py -u` counts 8,487 lines on
+  2026-12-22, for a budget of 7,800. Part of the difference is the way
+  of counting, which changed on 2026-12-21. The guesses above add up to
+  about 250 lines. Either the budget is raised, or "Candidate cuts" in
+  `plan_micro_ix.md` is opened again. Which count the budget refers to
+  should be settled first.
+- **F2. The ways around the types** (gap 6). Are they refused in a
+  phrase as well as in a loaded module? Refusing both is simpler. But a
+  phrase already holds every capability, and `Mem.peek` in a phrase is
+  useful to look at the machine.
+- **F3. The check of a match's cases:** does decision 4 stand once
+  programs can be written and loaded on u-IX?
+
+## Appendix: the probes
+
+The console's probes were lines given to u-IX after its system's files:
+
+    . micro/host.sh
+    boot_image $D/boot.img
+    { system_input Console; cat probe; } |
+      $MM -m 64 -d $D/disk $D/boot.img
+
+with D a directory of one's own and a new disk for each probe.
+
+| gap | lines typed | answer |
+|---|---|---|
+| 1 | `let x = 3` | `in expected, at )` |
+| 2 | `1 + 0`, `2 + 0`... 300 times | from the 217th, `exception Heap.Code_full` |
+| 3 | `Texts.create "abc"`; `Array.of_list [1; 2]`; `let r = ref [] in (r := [1]; r)` | `<abstr>` for each |
+| 4 | `match 3 with 1 -> 2`; `invalid_arg "hello"` | `exception Match_failure`; `exception Invalid_argument` |
+| 6 | `Cap.boot ()`; `Mem.peek 0`; `magic_ 3 + 1` | a `Cap.t`; an int; 4 |
+| 7 | `let s = Array.make 530000 7 in let r = ref 0 in (for i = 1 to 40 do r := !r + String.length (String.make 1000000 'b') done; (Array.length s, s.(9)))` | `(1578576, 7)`; with 520000, the right length |
+| 8 | `while true do () done` | none in 10 s |
+| 8 | `let rec f n = if n = 0 then 0 else 1 + f (n - 1) in f 100000000`, inside a larger phrase | `stack overflow`, exit 3 |
+| 8 | `let rec f l = f (String.make 1000 (Char.chr 65) :: l) in f []` | `out of memory`, exit 3 |
+| 16 | `Vcs.commit "one"`, "two", "three", then `rm vcs/1`, `Vcs.commit "four"`, `Vcs.log` | `exception Not_found` for each of the last two |
+
+For gap 5, this module compiled by the host's micro-ml with `-L
+micro/lib`, then run:
+
+    let r : 'a list ref = ref []
+    let () = r := [ 1 ]
+    let s : string list = !r
+    let () = print_string (List.hd s)

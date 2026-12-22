@@ -89398,3 +89398,238 @@ Claude proposed moving `u-ix` to `/bin` as a `#!/bin/rc` script, written by `mic
 Claude said this would let `u-ix` run without `rc`, covering `exec` and `spawn` alike, so the shell and tiny-build benefit.
 Claude noted a kernel change needs `make test` and `make self-quick-tix` to verify it.
 Claude rejected the old Unix v6/v7 shell fallback and the no-code option as more awkward or not fixing the problem.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 08:21
+
+**Yoann:**
+
+> excellent! Let's commit
+
+**Claude (summary):**
+
+Claude said it would run `make test` before committing, as the saved memory instructs.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 11:46
+
+**Yoann:**
+
+> se,f
+
+**Claude (summary):**
+
+Claude said "se,f" looked like a typo and asked whether Yoann meant `make self`.
+Yoann's reply that self.yml passes points to the `make self` guess being right.
+Claude's question was the only substantive part of the answer, so the summary centers on it.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 11:46
+
+**Yoann:**
+
+> self.yml seems to pass!
+
+------------------------------------------------------------------------
+
+## 2026-12-22 11:46
+
+**Yoann:**
+
+> in IC
+
+**Claude (summary):**
+
+Claude said the change only touches `scripts/stats/loc.py`, which is not part of the self build.
+Claude took Yoann's word that the CI self build passed, since it did not inspect that run.
+Claude noted that the edit leaves the self build path untouched, so it does not depend on the CI result.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 11:46
+
+**Yoann:**
+
+> CI
+
+**Claude (summary):**
+
+Claude's answer was a one-line confirmation that it read Yoann's "CI" as meaning `self.yml` gets passed in CI.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 11:47
+
+**Yoann:**
+
+> what's next?
+
+**Claude (summary):**
+
+Claude recommended starting the literate documentation of t-ix and m-ix, since compiler speed was judged good enough after the 2026-12-06 benchmarks.
+Speed work was scoped to `make self` and the web mini-qemu, and the nested-emulators plan is now done.
+Claude listed open items: a `make self-quick` check (about 6 minutes), `docs/plans/` (30-odd plans), and three `tiny/docs/plans/` files.
+Claude flagged `plan_9pi_self_speed.md` and `plan_analysis_scale.md` (whose next step is the `-bugs` comparisons) as still relevant.
+Claude asked whether to begin with a t-ix program's `.mli` header comments or an m-ix book.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 11:49
+
+**Yoann:**
+
+> can I close this session then?
+
+**Claude (summary):**
+
+Claude confirmed the session can close: the `make loc` change is committed as 6c7dd31b.
+Claude reported that `make test` passed before that commit.
+Claude noted that nothing from this session remains uncommitted in the working tree.
+Claude explained the one untracked file at the start, `micro/.codemapignore`, was committed later as 21be7665.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 08:22
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude recommended that the `u-ix` script be moved to `/bin` on t-IX's `$PATH`, with a `#!/bin/rc` line.
+Claude added `#!` script support to tiny-kernel's `KCalls.ml`, so exec and spawn run the interpreter with the script's arguments.
+Claude refactored the file-header read so `load_prog` and the `#!` check share one function, then fixed a possible `List.hd` exception with a `match`.
+Claude rebuilt t-IX's images and u-IX's disk, and checked `u-ix` natively and under QEMU, committing it as b7711898.
+Claude re-recorded `check-card-nested` so its console shows `$ u-ix` instead of `$ rc u-ix`.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 11:51
+
+**Yoann:**
+
+> please make the card so I can test on my Pi2 the nested IXs
+
+**Claude (summary):**
+
+Claude reported that the nested-IX card image at _make/9pi/card-nested.img was already built and current.
+Claude gave a sudo dd command to write that image to the SD card, which overwrites the whole card.
+Claude listed Pi 2 test steps: t-ix then u-ix at rc, or t-ix -window then u-ix -window in rio.
+Claude suggested t-ix -nojit as a fallback that runs the interpreter instead of the JIT.
+Claude noted the Tinycpu line appears only in mini-qemu, since the Pi runs t-IX through the JIT.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 13:05
+
+**Yoann:**
+
+> I tried the card on my Pi2, but the kernel seems to crash after not very long; I get some kkkkk displayed on the screen, on a red background, scrolling, and I can't do anything
+
+------------------------------------------------------------------------
+
+## 2026-12-22 13:05
+
+**Yoann:**
+
+> I got the crash after playing cameltry
+
+------------------------------------------------------------------------
+
+## 2026-12-22 13:05
+
+**Yoann:**
+
+> and also in the t-ix prompt
+
+------------------------------------------------------------------------
+
+## 2026-12-22 13:06
+
+**Yoann:**
+
+> so not sure it's related to the kit
+
+------------------------------------------------------------------------
+
+## 2026-12-22 13:06
+
+**Yoann:**
+
+> jit
+
+------------------------------------------------------------------------
+
+## 2026-12-22 13:06
+
+**Yoann:**
+
+> it's a long time I didn't actually run the kernel on the pi 2
+
+------------------------------------------------------------------------
+
+## 2026-12-22 13:07
+
+**Yoann:**
+
+> I didn't get such crash when running under qemu
+
+------------------------------------------------------------------------
+
+## 2026-12-22 13:08
+
+**Yoann:**
+
+> I can reproduce pretty often the crash
+
+**Claude (summary):**
+
+Claude rebuilt the kernel and wrote a diagnostic card, `_make/9pi/card-nested.img`, which replaces the endless `k` loop with at most three fault lines.
+Claude attributed a likely trigger to `l.s`, where the fault entry called kfault without restoring R12, and now restores it first.
+Claude asked for the red `lr` and `far` values so it could map the faulting function in the kernel's symbol map.
+Claude reported that the card passed a QEMU boot check for Pi 1, while the Pi 2 kernel compiled but was not booted.
+Nothing was committed yet, and Claude planned to run `make test` before committing.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 13:10
+
+**Yoann:**
+
+> for tiny and mini we wrote a plan_xxx_fundamentals.md for things that are pretty fundamental to have but were not implemented in previous iteration. Maybe we can have one for u-IX too?
+
+------------------------------------------------------------------------
+
+## 2026-12-22 13:15
+
+**Yoann:**
+
+> so?
+
+**Claude (summary):**
+
+Claude recommended a plan for u-IX covering eleven gaps, six confirmed by running the system.
+Confirmed problems included session slots running out after 216 phrases, and a hung phrase killing the whole system.
+Claude also found unsound types, corrupted large blocks, a toplevel that cannot inspect values, and `rm vcs/1` breaking `Vcs`.
+Claude's biggest concern was that programs cannot be loaded without editing `init` and rebooting, so it would put that first.
+Yoann said yes, so Claude will write `micro/docs/plans/plan_micro_fundamentals.md` with item 11 marked untested.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 13:17
+
+**Yoann:**
+
+> yes write the plan
+
+**Claude (summary):**
+
+Claude wrote the fundamentals plan to `micro/docs/plans/plan_micro_fundamentals.md` and added a pointer under "Next" in `plan_micro_ix.md`.
+The plan lists 16 fundamental gaps, each with a proposed fix, a size estimate, and a run/read verification mark.
+Claude proposed four phases: wrong results first, then losing work, then writing programs on u-IX, then the editor and viewers.
+Claude flagged three decisions for Yoann: the 7,800-line budget (currently 8,487), refusing type bypasses in phrases, and the exhaustiveness check.
+Nothing was committed, and the first phase can start without waiting on those decisions.

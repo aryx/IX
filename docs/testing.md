@@ -5,7 +5,7 @@ so).
 
 | command | when | time |
 |---|---|---|
-| `make test` | before every commit (`tests/lite.sh`) | 2 min |
+| `make test` | before every commit (`tests/lite.sh`) | 3 min |
 | `make test-tix`, `test-mix` | a change in one system | 1-2 min |
 | `make self-quick` | a change to the toolchain, a kernel, an emulator | 6 min |
 | `make test-all` | CI on each push; by hand before a large change | 30 min |
@@ -45,10 +45,12 @@ test-lite: 135 jobs, 0 failure(s), 0 skipped, 117 s
   opam switch 5.5.1, no qemu-system-arm, no xv6 disk image, no arm64
   to run mini-ml's programs. Not a failure; CI skips the ones it has
   not. A developer's machine (arm64, with QEMU) skips none.
-- **Past the budget**: when the whole is over two minutes, it is said
-  at the end with the jobs over one, the first to make faster. Not a
+- **Past the budget**: when the whole is over three minutes, it is said
+  at the end with the jobs over 90 s, the first to make faster. Not a
   failure. (Under the run's load a job takes about three times its time
-  alone: a job over a minute alone is not worth a line.)
+  alone: a job over a minute alone is not worth a line. The budget was
+  two minutes and one until 2026-12-22, before u-IX and the tests
+  added since.)
 - **A job a core, half the cores**: half as many jobs at once as the
   machine has cores, all of them on 8 or fewer (`JOBS=n` another
   count), each build with `NPROC=8` (`NPROC=n`), the whole niced: the

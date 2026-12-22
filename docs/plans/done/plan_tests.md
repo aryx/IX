@@ -117,7 +117,7 @@ build can break is of two kinds:
 
 | tier | command | when | budget |
 |---|---|---|---|
-| gate | `make test` (`test-tix`, `test-mix`) | before every commit | 2 min |
+| gate | `make test` (`test-tix`, `test-mix`) | before every commit | 3 min (2 until 2026-12-22) |
 | touched | `make self-quick` | the toolchain, kernels, emulators changed | 5 min |
 | full | `make test-all` | CI, each push; by hand before a large change | 30 min |
 | night | `make self` | each night, CI's schedule or the author's machine | hours |
@@ -129,7 +129,8 @@ the README point to it.
 ### The gate
 
 - **Its budget checked**: `lite.sh` says when the whole took more than
-  120 s or a job more than 60 s (on the author's machine: a warning in
+  180 s or a job more than 90 s (120 and 60 until 2026-12-22, before
+  u-IX; on the author's machine: a warning in
   CI, whose runners are slower). A job past it goes to test-all, or is
   made shorter; the gate does not grow to 5 minutes by small steps.
 - **OCaml 5.5 in it**: a job `opam exec --switch=5.5.1 -- dune build

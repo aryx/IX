@@ -730,7 +730,9 @@ job -after-ix "mini-analyze -comments on m-ix's programs as ix links them: no st
 # its errors), colors (not with NO_COLOR); elsewhere (GitHub, a pipe)
 # each job's line as it ends, the tree at the end. Then the skips, the
 # failures again, the jobs past the budget when the whole is
-# (plan_tests.md: the whole 120 s, a job 60 s; said, not a failure).
+# (plan_tests.md: the whole 180 s, a job 90 s; said, not a failure;
+# old: 120 and 60, before u-ix and the tests since).
+budget_whole=180000; budget_job=90000
 # old: only each job's line, 143 of them, and a line a group
 tag() { printf '%-8s' "[$1]"; }
 pad='                       '
@@ -743,7 +745,7 @@ word() {
 }
 gtag() { case $1 in shared) paint 90 "$(tag $1)";; t-ix) paint '1;36' "$(tag $1)";; u-ix) paint '1;33' "$(tag $1)";; *) paint '1;35' "$(tag $1)";; esac; }
 # a family's name in its kind's color; a time in its budget's (green
-# within half, yellow within, red past: $2, a job's 60 s, the whole's 120)
+# within half, yellow within, red past: $2, a job's budget or the whole's)
 kpaint() {
   case $1 in build) paint '38;5;69' "$2";; system) paint '38;5;208' "$2";;
     reference) paint '38;5;139' "$2";; check) paint '38;5;37' "$2";;
@@ -755,7 +757,7 @@ tpaint() {
 }
 secs() { echo "$1 / 1000" | bc -l; }
 line() {
-  printf "%s %s %s  %s\n" "$(gtag $1)" "$(word $2)" "$(tpaint $3 60000 "$(printf '%5.1f s' $(secs $3))")" "$4"
+  printf "%s %s %s  %s\n" "$(gtag $1)" "$(word $2)" "$(tpaint $3 $budget_job "$(printf '%5.1f s' $(secs $3))")" "$4"
 }
 # a bar of width $1, $2 of $3, red with a failure ($4)
 bar() {
@@ -790,7 +792,7 @@ report() {
   [ -n "$st" ] && { [ -z "${f_start[$key]}" ] || [ $st -lt ${f_start[$key]} ]; } && f_start[$key]=$st
   f_done[$key]=$(( ${f_done[$key]:-0} + 1 )); f_end[$key]=$(now)
   [ $ms -gt ${f_max[$key]:-0} ] && f_max[$key]=$ms
-  [ $ms -gt 60000 ] &&
+  [ $ms -gt $budget_job ] &&
     slow+=("$(tag $g) $(printf '%5.1f' $(secs $ms)) s  $name")
   if [ $s = ok ]; then g_ok[$g]=$(( ${g_ok[$g]:-0} + 1 ))
   elif [ $s = skip ]; then
@@ -829,7 +831,7 @@ tree() {
     [ -n "${g_fail[$g]}" ] && printf "  %s %d" "$(word FAIL)" ${g_fail[$g]}
     [ $nskip != 0 ] && printf "  %d skipped" $nskip
     [ "${g_done[$g]:-0}" = "${g_jobs[$g]:-0}" ] &&
-      printf "  %s" "$(tpaint ${g_end[$g]:-0} 120000 "$(printf '%5.1f s' $(secs ${g_end[$g]:-0}))")"
+      printf "  %s" "$(tpaint ${g_end[$g]:-0} $budget_whole "$(printf '%5.1f s' $(secs ${g_end[$g]:-0}))")"
     echo
     for k in "${fkeys[@]}"; do
       [[ $k == $g/* ]] || continue
@@ -837,7 +839,7 @@ tree() {
       if [ "${f_done[$k]:-0}" = ${f_parts[$k]} ]; then
         if [ -n "${f_fail[$k]}" ]; then word FAIL; else word ok; fi
         # (its time, colored by its longest job's: the budget is a job's)
-        printf " %s" "$(tpaint ${f_max[$k]:-0} 60000 "$(printf '%5.1f s' $(secs $(( ${f_end[$k]} - ${f_start[$k]:-${f_end[$k]}} ))))")"
+        printf " %s" "$(tpaint ${f_max[$k]:-0} $budget_job "$(printf '%5.1f s' $(secs $(( ${f_end[$k]} - ${f_start[$k]:-${f_end[$k]}} ))))")"
       else
         # its longest running job, how long so far
         long=-1; longn=; run=0
@@ -848,7 +850,7 @@ tree() {
         done
         # (a family of one: its time alone)
         [ ${f_parts[$k]} = 1 ] && longn=
-        [ $run -gt 0 ] && printf "%s %.*s" "$(tpaint $long 60000 "$(printf '%3d s' $((long / 1000)))")" $lw "$longn"
+        [ $run -gt 0 ] && printf "%s %.*s" "$(tpaint $long $budget_job "$(printf '%3d s' $((long / 1000)))")" $lw "$longn"
       fi
       echo
     done
@@ -895,12 +897,12 @@ total=$(( $(now) - begun ))
 tree
 for k in "${skips[@]}"; do echo "$k"; done
 for k in "${failed[@]}"; do echo "$k"; done
-# (the jobs past 60 s said only when the whole is past 120 s: under the
+# (the jobs past their budget said only when the whole is past its: under the
 # run's load, 64 jobs at once, a job takes 3 times its time alone, and
 # the long one matters when it makes the whole long. old: said whenever
 # a job was, a list each run with the whole in its budget)
-if [ $total -gt 120000 ]; then
-  echo "past the budget (plan_tests.md: the whole $((total / 1000)) s for 120; the jobs over 60 s, the first to make faster):"
+if [ $total -gt $budget_whole ]; then
+  echo "past the budget (plan_tests.md: the whole $((total / 1000)) s for $((budget_whole / 1000)); the jobs over $((budget_job / 1000)) s, the first to make faster):"
   for k in "${slow[@]}"; do echo "  $k"; done
 fi
 printf "test-lite: %d jobs, %d failure(s), %d skipped, %.0f s\n" ${#names[@]} $failures ${#skips[@]} $(echo "$total / 1000" | bc -l)

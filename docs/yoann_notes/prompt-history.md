@@ -89247,3 +89247,33 @@ Claude noted two modified files remain: prompt-history.md, which can go in with 
 Claude listed next steps: check tomorrow's self.yml run for the mini-ml register fix (3e1abc30) under qemu-arm.
 Claude recommended, as the main next step, running the same session in rio: t-ix -window, then rc u-ix -window, per step 5 of plan_tiny_under_mini.md.
 Claude also listed deferred cleanups in tests/checks/, which it picked as quick work between larger pieces.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 07:38
+
+**Yoann:**
+
+> I think we reach diminishing return. Ok what is the current state of the nested emulators plan? Can we move it to done/ ? How does it perform on this machine vs on my macbook where the jit may not work
+
+**Claude (summary):**
+
+Claude laid out the state of the nested emulators plan, with steps 1, 2, 3 and 5 done and 4, 7 not started.
+Claude recommended moving the plan to `docs/plans/done/` after fixing the stale mini-qemu note in `notes_nested_emulators.md` and adding a Status closing summary with a "left" list.
+Claude's estimate for the Mac is that t-IX's interpreter there lands near this machine's JIT, since Apple chips lack 32-bit ARM mode.
+By its memory notes, tiny-machine runs about 3.8x faster on the Mac, so `t-ix` to `ls` might take about 30 s.
+Claude offered to update the notes and Status, move the plan, and fix links; Yoann said yes.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 07:56
+
+**Yoann:**
+
+> make test list lots of jobs as past the budget; maybe it's time to extend the budget ... after all we added many things (e.g., u-ix), many tests. maybe 3min is now the new norm?
+
+**Claude (summary):**
+
+Claude raised the `make test` budget to 180 s, and the suite ran 226 jobs with 0 failures in 148 s.
+Claude edited the script and the docs that state the budget, so the end-of-run over-budget list no longer appears.
+Claude said it would update the two memories that still mention a 2-minute budget.

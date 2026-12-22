@@ -1,5 +1,19 @@
 # Plan: the web pages faster (m-ix.html, t-ix.html, u-ix.html)
 
+**Status: done** (2026-12-22; the author: "Can we move the plan speed
+web to done/ ? What remains?"). t-ix.html and u-ix.html have their JIT
+to JavaScript, both pages measure the browser's speed at the start,
+and the three pages were published again. What is left, none of it
+begun:
+
+- m-ix.html's code inside its blocks: moved to
+  [plan_mini_qemu_speed.md](../plan_mini_qemu_speed.md), item 9.
+- u-ix.html: the dispatch between blocks (22% of node's profile) and
+  the host's side of each call into the JIT (14%).
+- t-ix.html: on officedraw the interpreter still has 20% (places run
+  fewer than 100 times, blocks left mid-way); the words check at each
+  entry 6%.
+
 The author (2026-12-22): "what are the plans for making t-IX and u-IX
 faster in the browser pages? For the web we don't really want to nest
 the emulators, but would be good if m-ix.html and t-ix.html and
@@ -18,9 +32,9 @@ nested inside it:
 
 The aim is the same for the three: translate the guest's code to
 JavaScript and let the browser's own JIT compile it, as mini-qemu's
-page has done since stage 2 of [plan_web.md](plan_web.md)
+page has done since stage 2 of [plan_web.md](../plan_web.md)
 (raspberry/web/jit/Jit.ml). The nested work
-([done/plan_nested_emulators_speed.md](done/plan_nested_emulators_speed.md))
+([done/plan_nested_emulators_speed.md](plan_nested_emulators_speed.md))
 gave tiny-machine an ARM32 JIT with the same contract
 (`TinyMachineDevices.jit`), which the JavaScript one follows.
 
@@ -191,8 +205,8 @@ the dispatch (`E.run`) 22%, the host's side of each call into the JIT
 
 mini-qemu's page already has its JIT (4.4 against 3.0 million
 instructions a second under node, in the dev profile). What is left
-is in [plan_web.md](plan_web.md) and
-[plan_mini_qemu_speed.md](plan_mini_qemu_speed.md).
+is in [plan_web.md](../plan_web.md) and
+[plan_mini_qemu_speed.md](../plan_mini_qemu_speed.md).
 
 Measured in Chrome, the release build (`MiniQemuWeb_test.py`,
 2026-12-22):

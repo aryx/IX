@@ -170,6 +170,17 @@ Global first; each to be measured before it is begun.
    how far this is: the same `window_lag.py` under
    `qemu-system-arm`, a game's frames a second on the three.
 
+9. **The page's blocks** (from
+   [done/plan_web_speed.md](done/plan_web_speed.md), step 4, 2026-12-22).
+   In Chrome the page's ceiling is about 10 million instructions a
+   second with its JIT, 4.3 without (`MiniQemuWeb_test.py -query
+   ips=200`): the slowest of the three pages, whose JIT gives 2.3x
+   where u-ix.html's gives 5.4x. Chrome's profile of cameltry at
+   `ips=200`: the translated blocks 56%, V8's own work 16%, the
+   dispatch 8%. So what to look at is the code `raspberry/web/jit`
+   makes inside a block (the flags, the MMU's checks, the loads and
+   stores), not the way between blocks.
+
 ## Not taken: the kernel built for its host
 
 The page's kernel runs under the native mini-qemu already

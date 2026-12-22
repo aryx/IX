@@ -1,4 +1,4 @@
-(* micro-machine's JIT for the web page (docs/plans/plan_web_speed.md,
+(* micro-machine's JIT for the web page (docs/plans/done/plan_web_speed.md,
  * step 3): runs of u-IX's instructions reached often become JavaScript
  * functions, which the browser's own JIT compiles to the host's code.
  * For micro-machine built by js_of_ocaml (MicroMachineWeb, the page;

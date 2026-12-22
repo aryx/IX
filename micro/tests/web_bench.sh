@@ -2,7 +2,7 @@
 # Claude Code
 # Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
 #
-# u-ix.html's speed without a browser (docs/plans/plan_web_speed.md,
+# u-ix.html's speed without a browser (docs/plans/done/plan_web_speed.md,
 # step 3): measure.sh's boot of the whole system and its speed session
 # (speed/events), run by micro-machine natively, then by
 # js_of_ocaml's build under node (machine/web/bench/MicroMachineBench),

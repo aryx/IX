@@ -1,4 +1,4 @@
-(* tiny-machine's JIT for the web page (docs/plans/plan_web_speed.md):
+(* tiny-machine's JIT for the web page (docs/plans/done/plan_web_speed.md):
  * runs of tiny-cpu's instructions reached often become JavaScript
  * functions, which the browser's own JIT compiles to the host's code.
  * For tiny-machine built by js_of_ocaml (TinyMachineWeb, the page; the

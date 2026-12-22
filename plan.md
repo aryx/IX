@@ -74,15 +74,6 @@ page is as large, or as close to what the author asked for.
    boot, now that comparing strings is one instruction, and threads,
    which would belong to t-IX's plans.
 
-## The web pages
-
-**Their speed** ([plan_web_speed.md](docs/plans/plan_web_speed.md)).
-This is the other place where speed work is wanted. t-ix.html has had
-a JIT to JavaScript since 2026-12-22: tetris under node takes 5.9 s
-where it took 22.3 s. u-ix.html has had one too: u-IX's boot and a
-session take 23.1 s under node, where they took 60.8 s. Next are
-profiles of both, then m-ix.html's release build in a browser.
-
 ## A suggested order
 
 First, carry on with u-IX's tidy pass at `ui/Console`, since its order

@@ -121,12 +121,16 @@ type console = {
 }
 (* There are two disks of 1 KB blocks, with their registers at -32(r0)
  * and -80(r0). [wrote] is given each block that is written, so that the
- * host can save it. An image is a memory (TinyMachineCPU.memory), as
- * big as a run's 64 MB on 32 bits. *)
+ * host can save it. [needs] is given each block before it is read or
+ * written, so that a host can fill the image from its file as the
+ * kernel uses it (TinyMachineMix's); the others read the whole file
+ * first and leave it [ignore]. An image is a memory
+ * (TinyMachineCPU.memory), as big as a run's 64 MB on 32 bits. *)
 val bsize : int
 type disk = {
   image : TinyMachineCPU.memory; mutable block : int; mutable addr : int;
   mutable done_ : bool; mutable wrote : int -> unit;
+  mutable needs : int -> unit;
 }
 (* [cursor] is set by a program and shown by the host: 0 is the arrow,
  * and 1 is a hand over a link. [moved] says that the word changed since

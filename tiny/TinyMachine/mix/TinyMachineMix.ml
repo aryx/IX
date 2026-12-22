@@ -149,27 +149,42 @@ let keys_report (log : keys_log) (w : TinyMachineMixWindow.t)
     end
   end
 
-(* A disk's file read into its image, and a block the kernel wrote,
- * written to the file, as TinyMachine's.
- * opti: read by the kernel straight into the image (Unix.read_bigarray),
- * a megabyte a call. From 64 KB pieces, each copied into the image a
- * byte at a time by OCaml's code, the copy was 35% of mini-qemu's
- * instructions from t-ix typed to t-IX's prompt (58 MB of disks).
+(* A disk's file read into its image as the kernel uses it, 64 KB at
+ * the first use of one of its blocks (the disk's [needs]), and a block
+ * the kernel wrote, written to the file, as TinyMachine's. The file
+ * stays open for the machine's life.
+ * opti: the 64 KB that the kernel uses only. t-IX's start touches a
+ * part of its 58 MB of disks, and m-IX's reads of them were most of
+ * that start under mini-qemu (cat of the 50 MB one alone, 38 s).
+ * old: the whole file at once, before the boot, by the same loop.
+ * opti: read by the kernel straight into the image (Unix.read_bigarray).
+ * From 64 KB pieces, each copied into the image a byte at a time by
+ * OCaml's code, the copy was 35% of mini-qemu's instructions from t-ix
+ * typed to t-IX's prompt.
  * old: U.read_pieces fd (fun chunk at k ->
  *        TinyMachineCPU.blit_bytes chunk 0 d at k) *)
-let disk_in (caps : < Cap.open_in; .. >) (f : Fpath.t) : TinyMachineCPU.memory =
+let chunk = 65536
+
+let disk_in (caps : < Cap.open_in; .. >) (f : Fpath.t)
+    : TinyMachineCPU.memory * (int -> unit) =
   let fd = U.open_in_fd caps (Fpath.to_string f) in
   let size = U.size fd in
   let d = TinyMachineCPU.memory size in
-  let rec go at =
-    if at < size then
-      match Unix.read_bigarray fd d at (min (1 lsl 20) (size - at)) with
+  let loaded = Bytes.make ((size + chunk - 1) / chunk) '\000' in
+  let rec go at upto =
+    if at < upto then
+      match Unix.read_bigarray fd d at (upto - at) with
       | 0 -> ()
-      | k -> go (at + k)
+      | k -> go (at + k) upto
   in
-  go 0;
-  Unix.close fd;
-  d
+  let needs b =
+    let c = b * TinyMachineDevices.bsize / chunk in
+    if Bytes.get loaded c = '\000' then begin
+      Bytes.set loaded c '\001';
+      ignore (Unix.lseek fd (c * chunk) Unix.SEEK_SET);
+      go (c * chunk) (min size ((c + 1) * chunk))
+    end in
+  d, needs
 
 let disk_out (fd : Unix.file_descr) (d : TinyMachineCPU.memory) (b : int) =
   let n = TinyMachineDevices.bsize in
@@ -196,7 +211,7 @@ let run (caps : < Cap.stdin; Cap.stdout; Cap.stderr; Cap.open_in;
       else begin
         let n = 8 * 1024 * 1024 in
         TinyLibSystem.write_file caps f (String.make n '\000');
-        TinyMachineCPU.memory n
+        TinyMachineCPU.memory n, ignore
       end) disk_files in
   let disk_fds =
     List.map (fun f -> U.open_out_fd caps (Fpath.to_string f)) disk_files in
@@ -224,9 +239,11 @@ let run (caps : < Cap.stdin; Cap.stdout; Cap.stderr; Cap.open_in;
   let hear samples = Option.iter (fun sp -> speaker_write sp samples) speaker in
   let mc : TinyMachineDevices.machine =
     TinyMachineDevices.create ~put ~on_open:(console_open caps keys window)
-      ~send ~hear ~disks ~events:None image in
+      ~send ~hear ~disks:(List.map fst disks) ~events:None image in
   machine := Some mc;
-  List.iteri (fun n (fd, disk) -> mc.disks.(n).wrote <- disk_out fd disk)
+  List.iteri (fun n (fd, (disk, needs)) ->
+      mc.disks.(n).wrote <- disk_out fd disk;
+      mc.disks.(n).needs <- needs)
     (List.combine disk_fds disks);
   let env = TinyMachineDevices.env mc in
   (* the other cores, in turns: a slice of each after core 0's *)

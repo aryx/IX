@@ -169,6 +169,7 @@ let disk_command d (m : TinyMachineCPU.machine) cmd =
     TinyMachineCPU.error
       "disk: block %d, address 0x%x: out of the image or the memory"
       d.block d.addr;
+  d.needs d.block;
   (match cmd with
    | 1 -> TinyMachineCPU.blit d.image off m.mem d.addr bsize
    | 2 -> TinyMachineCPU.blit m.mem d.addr d.image off bsize; d.wrote d.block
@@ -714,7 +715,8 @@ let create ~put ~on_open ~send ~hear ~disks ~events image =
     disks = Array.init ndisks (fun n ->
       { image = (match List.nth_opt disks n with
                  | Some d -> d | None -> TinyMachineCPU.memory 0);
-        block = 0; addr = 0; done_ = false; wrote = ignore });
+        block = 0; addr = 0; done_ = false; wrote = ignore;
+        needs = ignore });
     mouse = { at = 0; moved = false; cursor = 0 };
     events = (match events with Some l -> l | None -> []); put; on_open;
     net = { wired = send <> None; naddr = 0; nlen = 0; waiting = [];

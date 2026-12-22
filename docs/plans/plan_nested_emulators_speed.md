@@ -663,6 +663,16 @@ million samples); t-ix to ls's answer, about 186 s by Tinycpu (from
 the card's reads (memmove 12%, Emmc), its collector (scan_copies,
 copy, copy_roots: 13%), div (7%), phys_zero (6%).
 
+Then the disks read as the kernel uses them: the device calls the
+disk's [needs] with each block before it moves it, and TinyMachineMix
+reads the 64 KB around it at the first use (the file kept open). t-ix
+to ls's answer: about 105 s by Tinycpu (from 186), the instructions
+39% fewer again (1.96 to 1.19 million samples), 71% the kernel's still:
+the card's reads (memmove 7.5%), its collector (10%), div (4.7%: lib_core's
+Hashtbl takes a mod of its odd sizes, ocaml-light's 2n+1, and Xv6fs's
+get32), phys_zero (4.5%: likely the disks' images, which mini-ml's
+Bigarray.create zeros a word at a time, every page touched).
+
 ## Appendix: how the numbers were taken
 
 From the root, `B` a build directory outside the tree (mini-qemu and

@@ -553,11 +553,40 @@ value io_probe(value off)
 }
 
 /* a kernel's fault: the machine stops, saying which and where (the
- * kernel is whichever is built on this machine: mini-xv6, mini-9pi) */
+ * kernel is whichever is built on this machine: mini-xv6, mini-9pi).
+ * A fault while it says so (the screen's bytes, the UART, another
+ * core's fault meanwhile) comes back here: that second one is said on
+ * the screen alone, and a third stops at once, so that the screen keeps
+ * what was said. (The screen full of k, the message's first letter,
+ * was mini-cc's: Ssa_gen's post-index access kept puts_'s s from
+ * moving on.) */
+static unsigned kfaults;
+
+static void lw_hex(unsigned v)
+{
+  char hex[9];
+  int i;
+  for (i = 0; i < 8; i++) hex[i] = "0123456789abcdef"[(v >> (4 * (7 - i))) & 15];
+  hex[8] = 0;
+  lastwords(hex);
+}
+
 void kfault(int kind, unsigned lr)
 {
   static const char *names[] = { "", "undefined instruction", "prefetch abort", "data abort" };
   unsigned far = fault_address(0);
+  kfaults++;
+  if (kfaults > 2) exit(3);
+  if (kfaults == 2) {
+    lastwords("\nand a kernel fault while saying it: ");
+    lastwords(names[kind]);
+    lastwords(", lr ");
+    lw_hex(lr);
+    lastwords(", far ");
+    lw_hex(far);
+    lastwords("\n");
+    exit(3);
+  }
   puts_("kernel fault: in the kernel, ");
   puts_(names[kind]);
   puts_(", lr ");

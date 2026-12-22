@@ -344,8 +344,11 @@ TEXT undefined_entry+0(SB), $-4
 kernel_undefined:
 	MOVW	$1, R0
 	B	fault+0(SB)
-// kfault(which, the link: where), then the end
+// kfault(which, the link: where), then the end. The static base first,
+// as SAVE_USER's: the code that faulted may have had R12 as a register
+// of its own (kernel_data above), and kfault's C reaches its data by it
 TEXT fault+0(SB), $12
+	MOVW	$setR12(SB), R12
 	MOVW	R14, 8(R13)
 	BL	kfault+0(SB)
 	BL	halt+0(SB)

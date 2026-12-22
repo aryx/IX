@@ -394,7 +394,7 @@ its line count compared with the budget.
 8. **Under t-IX** (optional). `micro-machine` and the compiler built by
    tiny-ml and run on tiny-kernel: one system shown running inside the
    other. Its plan: `done/plan_micro_under_tiny.md`, with the next step,
-   t-IX under m-IX, in `tiny/docs/plans/plan_tiny_under_mini.md`.
+   t-IX under m-IX, in `tiny/docs/plans/done/plan_tiny_under_mini.md`.
 9. **The network** (2026-12-15). IP and TCP in u-IX, a web page fetched
    and shown as a document, on both hosts: "The network: TCP/IP and a
    web reader", below.

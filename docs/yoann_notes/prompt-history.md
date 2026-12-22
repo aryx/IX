@@ -89671,3 +89671,51 @@ Claude had asked for the red-band `lr` line from the Pi 2 to find the actual cra
 **Yoann:**
 
 > in t-ix -window under the pi2, I'm not able to type correctly some commands; some of the key press seems to get lost, and when I type finally windows and enter it says sh: windows: not found
+
+------------------------------------------------------------------------
+
+## 2026-12-22 13:27
+
+**Yoann:**
+
+> what's nexT?
+
+**Claude (summary):**
+
+Claude recommended four short fixes first, one commit each, about 30 lines total.
+Those fixes cover gap 5 (polymorphic toplevel refs in micro-ml), gap 7 (block corruption over 2^19 words), gap 2 (phrase root slot release), and gap 16 (`Utils.rm` refusing `vcs/1`).
+Gap 5 goes first because the types are u-IX's only protection, and Yoann's reply, "yes, and I'll review," picks it to start now.
+Claude then proposed ^C handling for runaway recursion and full memory (gap 8), then loading programs from the editor (gap 1).
+Claude also proposed raising the line budget from 7,800 to about 8,800 before the second batch, with the exhaustiveness check adding about 150 lines.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 13:32
+
+**Yoann:**
+
+> (no crash yet)
+
+**Claude (summary):**
+
+Claude committed the backspace fix as a97ac0a0 and reported that `make test` passed, though nobody has typed in `t-ix -window` with it yet.
+Claude built the card at `/home/pad/github/ix/_make/9pi/card-nested.img` with the backspace fix, mini-cc fix a041ee35, and kfault change 1460363c.
+Claude said backspace in `t-ix -window` should now pass the corrected line to the shell on the Pi 2.
+Claude asked Yoann whether the lost keys never appear or show up late in a burst, since the cause is still unfound.
+Claude said any future crash should show the full red-band "kernel fault" line so it can find the faulting function.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 13:47
+
+**Yoann:**
+
+> also it looks like sound is not working anymore; I ran doom but got no sound
+
+**Claude (summary):**
+
+Claude recommended three rc commands to check whether /dev/audio opens on the board.
+Claude found that check-audio passed under mini-qemu, so the kernel's audio path looked correct.
+Claude noted that the PWM only drives the 3.5 mm jack, not HDMI, so speakers must be plugged into that jack.
+Claude proposed making the playground print "no sound: <reason>" when /dev/audio fails to open, instead of dropping the error.
+Claude also checked the audio registers, DMA control blocks, and bus addresses by reading the code.

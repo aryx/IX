@@ -1,5 +1,22 @@
 # t-IX under m-IX
 
+**Status: done** (2026-12-22), and this file kept as its record. The
+whole stack runs on the author's real Raspberry Pi 2, the main target:
+"I also managed to run t-ix -window and then u-ix -window on the
+Pi2!! It is very slow, but still it works!". It ran under QEMU and
+mini-qemu before (step 5). The board found two bugs on the way: a
+kernel fault's message stuck on its first letter, a bug of mini-cc
+-O3 (docs/plans/bugs/ix.md, 2026-12-22), and backspaces given to
+t-IX's shell in t-ix -window, which TinyMachineMixWindow now keeps as
+a terminal does. Left, for plans of
+their own if they are wanted:
+- rio's session recorded as a check (step 5's "Not done yet");
+- the real Pi 1;
+- a kernel fault the author saw twice on the Pi 2's card, not seen
+  again since the fix that makes it say where it is;
+- keys the author felt lost at t-ix -window on the board, not found;
+- tiny-kernel's timer near the clock's 31-bit wrap (step 4).
+
 The goal: tiny-machine, built by mini-ml, runs on mini-9pi as an m-IX
 program, and tiny-kernel boots inside it, first on mini-9pi's console,
 then in a rio window. With `micro/docs/plans/done/plan_micro_under_tiny.md`

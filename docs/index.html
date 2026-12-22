@@ -53,6 +53,7 @@ that one person can understand (<a href="#goal">the goal</a>).
 <h2 id="news">What's New</h2>
 
 <ul>
+<li><strong>December 22, 2026</strong> &mdash; Three systems, one inside the other, on a real Raspberry Pi 2: mini-9pi (m-IX) runs tiny-machine, which boots tiny-kernel (t-IX) in a rio window, which runs micro-machine, which runs u-IX in a window of its own. Each is an emulator of the next, written in OCaml and compiled by IX's own compilers; tiny-machine translates t-IX's code to ARM as it runs, and hands u-IX's code to a machine of its own. Slow, but it works.</li>
 <li><strong>December 16, 2026</strong> &mdash; <a href="u-ix.html">u-IX runs in your browser</a>: the micro system, a third and smallest IX of about 7,800 lines in one language, u-ML, after Oberon and Kay's STEPS. Its compiler compiles itself on its own stack machine, and its viewers, shell, calculator, game, version control and web browser are all in u-ML.</li>
 <li><strong>November 30, 2026</strong> &mdash; mini-9pi runs on the Raspberry Pi 2's four cores, and m-IX builds itself on them in 42 minutes under QEMU, where it took 176 in October.</li>
 <li><strong>November 1, 2026</strong> &mdash; <code>mini-analyze</code>, static analyses of <span class="ix"><span class="mt"><sup>m</sup><sub>t</sub><sub>u</sub></span>IX</span>'s own code in OCaml and Datalog: the dead code and the capabilities of each program, then the exceptions that escape and the rules a kernel must keep.</li>

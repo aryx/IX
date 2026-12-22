@@ -5,7 +5,7 @@ boots inside it, on the console and then in a window of tiny-windows.
 One system is shown running inside the other. It is the first step of a
 longer stack, Linux, then mini-qemu, mini-9pi, tiny-machine, tiny-kernel,
 micro-machine and u-IX, whose second step, t-IX under m-IX, has its own
-plan: `tiny/docs/plans/plan_tiny_under_mini.md`. "Under t-IX" is stage
+plan: `tiny/docs/plans/done/plan_tiny_under_mini.md`. "Under t-IX" is stage
 8 of `plan_micro_ix.md`, optional there; the author asked for it on
 2026-12-09.
 

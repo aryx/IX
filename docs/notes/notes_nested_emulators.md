@@ -6,7 +6,7 @@ optimizations exist at which level, in which build. The plans hold the
 history and the measurements; this note is the map:
 [plan_nested_emulators_speed.md](../plans/done/plan_nested_emulators_speed.md)
 (the speed work),
-[plan_tiny_under_mini.md](../../tiny/docs/plans/plan_tiny_under_mini.md)
+[plan_tiny_under_mini.md](../../tiny/docs/plans/done/plan_tiny_under_mini.md)
 (t-IX on mini-9pi) and
 [plan_micro_under_tiny.md](../../micro/docs/plans/done/plan_micro_under_tiny.md)
 (u-IX on tiny-kernel).

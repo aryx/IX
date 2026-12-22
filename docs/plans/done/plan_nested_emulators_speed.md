@@ -15,7 +15,7 @@ cross-layer approaches (and hopefully this can also help when for the
 web target which use jsoo on the emulator code)". And, of this plan:
 "I like this plan".
 
-The levels, from `tiny/docs/plans/plan_tiny_under_mini.md`:
+The levels, from `tiny/docs/plans/done/plan_tiny_under_mini.md`:
 
     Linux or macOS
       mini-qemu (raspberry/), a Raspberry Pi in OCaml
@@ -27,7 +27,7 @@ The levels, from `tiny/docs/plans/plan_tiny_under_mini.md`:
 
 This plan is about the speed of all of it together. The existing plans
 keep their own parts: `plan_mini_qemu_speed.md` (mini-qemu and
-mini-9pi with rio and games), `tiny/docs/plans/plan_tiny_under_mini.md`
+mini-9pi with rio and games), `tiny/docs/plans/done/plan_tiny_under_mini.md`
 (t-IX under m-IX working at all) and
 `micro/docs/plans/done/plan_micro_under_tiny.md` (u-IX under t-IX).
 
@@ -50,7 +50,10 @@ their own if they are wanted:
 - step 4, the JavaScript back end for the pages (t-ix.html also does
   not link `microcpu`'s MicroCPU yet, a cheap step);
 - step 7, the boots' snapshot;
-- mini-9pi with tiny-machine-jit on the real Pi 1 and Pi 2;
+- mini-9pi with tiny-machine-jit on the real Pi 1 (the Pi 2's is
+  done: the author, 2026-12-22, "I also managed to run t-ix -window
+  and then u-ix -window on the Pi2!! It is very slow, but still it
+  works!");
 - under mini-qemu, the rest is mini-9pi's own (71%): the card's
   reads, its collector, the divisions of lib_core's Hashtbl (a mod of
   its odd sizes, ocaml-light's 2n+1);

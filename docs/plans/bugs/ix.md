@@ -1263,3 +1263,27 @@ Fixed: a weight of 2^19 or more is divided first, its density at
 most 2^29, the same on every machine (Il_exprs, Lexer_asm and
 Latex_table are then the same by both). make self-mix in CI is the
 whole check.
+
+## mini-cc -O3: a pointer moved by *p++ forgotten across a call (2026-12-22, fixed)
+
+The author's Pi 2, on the NESTED card, after cameltry or at t-IX's
+prompt: the screen filled with k on red, the kernel's last words, and
+nothing else to read. Under QEMU, a kernel's fault had always shown
+the same: an endless k, "kfault's first letter" (memory note).
+
+The k was not a fault coming back. puts_'s loop, while (*s) {
+lastwords_putc(*s); uart_putc(Val_long(*s++)); }, was compiled by
+Ssa_gen's post-index access: the load of *s and s + 1 became one
+MOVB.P 1(R1),R2, and the ADD was skipped. With the ADD went its put:
+s, live across the calls, was not stored to its slot again, and the
+next turn read the old s from the slot. lastwords had the same loop.
+Four lines reproduce it (a loop calling a then b(V(*s++))).
+
+Fixed: Ssa_gen's post stores the moved register as the ADD did (put w
+ra), for the fused loads and stores. Every C file of the kernels'
+lib_machine, the runtime and libc compiled again: those two functions
+were the only ones changed. kfault also guards against a fault while
+it speaks (said once more on the screen alone, then it stops), and
+l.s's fault entry sets R12 before calling it.
+
+The Pi 2's crash itself is still to be read on the board.

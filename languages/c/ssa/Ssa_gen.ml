@@ -157,6 +157,9 @@ let gen rg (fn : func) =
    * access that moves q on after it, as the scan by hand had MOVW.P 4(R0),R7:
    * *q++ = *p++ two instructions. Not a float's (vfp's loads have no
    * such form), nor a store of q itself; k as small as arm64's 9 bits.
+   * q + k's put still follows: live across a call it is stored to its
+   * slot (put's spill), which without it kept q's old value, and
+   * kfault's puts_ printed the k of "kernel fault" for ever.
    * old: the access, then the ADD *)
   let fused = Hashtbl.create 16 in
   let post v next =
@@ -173,7 +176,8 @@ let gen rg (fn : func) =
                    let q =
                      G.ins (G.load_op t) (Some (G.at ra (Int64.to_int k)))
                        (Some (r d)) in
-                   q.cond <- [ "P" ]; put v d; Hashtbl.replace fused w (); true
+                   q.cond <- [ "P" ]; put v d; put w ra;
+                   Hashtbl.replace fused w (); true
                  end else false
              | Store (_, _, _, x) ->
                  let rx = get x 2 in
@@ -181,7 +185,7 @@ let gen rg (fn : func) =
                    let q =
                      G.ins (G.store_op t) (Some (r rx))
                        (Some (G.at ra (Int64.to_int k))) in
-                   q.cond <- [ "P" ]; Hashtbl.replace fused w (); true
+                   q.cond <- [ "P" ]; put w ra; Hashtbl.replace fused w (); true
                  end else false
              | _ -> false)
         | _ -> false)

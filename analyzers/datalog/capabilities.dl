@@ -282,7 +282,7 @@ authority(S) :- requires(S, _), \+ descriptor_number(S, _).
 
 % ---- the rest of Unix: on a descriptor held, or computing only
 
-on_descriptor('Unix.close'). on_descriptor('Unix.read').
+on_descriptor('Unix.close'). on_descriptor('Unix.read'). on_descriptor('Unix.read_bigarray').
 on_descriptor('Unix.write'). on_descriptor('Unix.write_substring').
 on_descriptor('Unix.lseek'). on_descriptor('Unix.ftruncate').
 on_descriptor('Unix.fstat'). on_descriptor('Unix.fchmod').

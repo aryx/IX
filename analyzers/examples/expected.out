@@ -9,7 +9,7 @@ calc.c:9: dead: negate, nothing names it
 % mini-analyze analyzers/examples/Main.exe
 analyzers/examples/Main.ml:11: in Main:fun at line 11, through h: Main:fun at line 6, Main:fun at line 7
 never reached: Log.unused (analyzers/examples/Log.ml:3)
-21 units (2 the program's), 1 calls through a variable, 1 functions never reached
+22 units (2 the program's), 1 calls through a variable, 1 functions never reached
 % mini-analyze -dead analyzers/examples/Main.exe
 analyzers/examples/Log.ml:3: dead: Log.unused, nothing names it
 1 functions dead (1 nothing names), 0 only through a pointer; 0 globals, 0 fields, 0 never set, 0 constructors, 0 never matched, 0 exceptions, 0 statements
@@ -25,7 +25,7 @@ Main.ml: the toplevel may let Invalid_argument escape, raised at String.ml:153 (
 % mini-analyze Log.ml Main.ml
 Main.ml:11: in Main:fun at line 11, through h: Main:fun at line 6, Main:fun at line 7
 never reached: Log.unused (Log.ml:3)
-21 units (2 the program's), 1 calls through a variable, 1 functions never reached
+22 units (2 the program's), 1 calls through a variable, 1 functions never reached
 % mini-analyze -dead Log.ml Main.ml
 Log.ml:3: dead: Log.unused, nothing names it
 1 functions dead (1 nothing names), 0 only through a pointer; 0 globals, 0 fields, 0 never set, 0 constructors, 0 never matched, 0 exceptions, 0 statements

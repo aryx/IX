@@ -89203,3 +89203,15 @@ Natively, 4 s of idle fell from 932,800 instructions to 4,340, and tetris's reco
 Claude also added a tickless shortcut to tiny-machine's Plan 9 window loop, cutting idle QEMU load from 60–64% to 38–40% of a host core.
 Claude committed that idle work as 40f1b76a, then built `/dev/tinycpu` across mini-qemu, mini-9pi, mini-ml and tiny-machine.
 Claude committed `/dev/tinycpu` as b362d150; t-IX now boots and answers `ls` under mini-qemu, in about 334 s.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 06:16
+
+**Yoann:**
+
+> /login
+
+**Claude (summary):**
+
+Claude's reply was the "/login" time-limit message, which Yoann then reacted to with a request for what's next.

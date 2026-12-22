@@ -648,6 +648,21 @@ t-IX's processes under its pages, which have no window. Next: where the
 time goes (mini-qemu's -prof), then the copies by words, or by one
 call of the device's.
 
+2026-12-22, the profile (mini-qemu -prof, t-ix typed to ls's answer,
+every 1024th instruction; tiny-machine-jit's .map and the kernel's for
+the names): 58% in the kernel, 35% in one loop of tiny-machine's, the
+disks' 64 KB pieces copied into their images a byte at a time
+(TinyMachineCPU.blit_bytes, each byte's two bounds checked). By words
+it was no better: mini-ml makes an int32's block for each word, and on
+arm moves its bytes one at a time. So the copy is gone instead:
+TinyMachineMix's disk_in reads with Unix.read_bigarray (OCaml 5.2's,
+new in Plan 9's Unix; the runtime's ml_bigarray_address), the kernel
+copying into the image. The instructions fell by 62% (5.23 to 1.96
+million samples); t-ix to ls's answer, about 186 s by Tinycpu (from
+334) and 276 s by the JIT (from 429). What is left is 82% the kernel's:
+the card's reads (memmove 12%, Emmc), its collector (scan_copies,
+copy, copy_roots: 13%), div (7%), phys_zero (6%).
+
 ## Appendix: how the numbers were taken
 
 From the root, `B` a build directory outside the tree (mini-qemu and

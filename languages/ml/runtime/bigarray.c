@@ -54,6 +54,19 @@ ml_bigarray_at(value a)
 	return (value)Long_val(a);
 }
 
+/* and the other way: a Bigarray's data's address, for a system call
+ * that reads into it (Unix.read_bigarray). An int: on Plan 9 a
+ * program's addresses are below 1 GB, which 31 bits hold; on a 32-bit
+ * Linux one may not be */
+value
+ml_bigarray_address(value a)
+{
+	uvalue p = (uvalue)Field(a, 0);
+	if(p >> (8 * sizeof(value) - 2))
+		fatal("Fatal error: a Bigarray's address too large for an int\n");
+	return Val_long(p);
+}
+
 #define Big_data(a) Bytes(Field(a, 0))
 #define Big_dim(a) Long_val(Field(a, 1))
 #define Big_size(a) Long_val(Field(a, 2))

@@ -562,3 +562,19 @@ type getaddrinfo_option =
   | AI_PROTOCOL of int | AI_NUMERICHOST | AI_CANONNAME | AI_PASSIVE
 let getaddrinfo (_ : string) (_ : string) (_ : getaddrinfo_option list) : addr_info list =
   unsupported "getaddrinfo"
+
+(* OCaml 5.2's, for a Bigarray of chars: the kernel copies straight
+ * into its data (tiny-machine's disks, 58 MB on m-IX's card; copied
+ * from bytes a byte at a time, that was a third of its start). It is
+ * at the end because the objects of the programs that use Unix hold
+ * its functions' numbers (f27_isatty), and a change to Unix does not
+ * compile them again: a function added before them breaks their link *)
+external bigarray_address :
+  (char, Bigarray.int8_unsigned_elt, Bigarray.c_layout) Bigarray.Array1.t ->
+  int = "ml_bigarray_address"
+let read_bigarray fd buf ofs len =
+  if ofs < 0 || len < 0 || ofs > Bigarray.Array1.dim buf - len then
+    invalid_arg "Unix.read_bigarray";
+  check "read" ""
+    (sys pread (i fd) (i (bigarray_address buf + ofs)) (i len) (i (-1))
+       (i (-1)))

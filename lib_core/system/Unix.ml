@@ -574,3 +574,17 @@ let setitimer which (t : interval_timer_status) =
   unit "setitimer" "" (sys (104, 103) (i (match which with ITIMER_REAL -> 0 | ITIMER_VIRTUAL -> 1 | ITIMER_PROF -> 2)) (by b) (by old) z z z);
   let time o = Int64.to_float (get_long old o) +. (Int64.to_float (get_long old (o + long)) /. 1e6) in
   { it_interval = time 0; it_value = time (2 * long) }
+
+(* OCaml 5.2's, for a Bigarray of chars: the kernel copies straight
+ * into its data. It is at the end because the objects of the programs
+ * that use Unix hold its functions' numbers, and a change to Unix does
+ * not compile them again: a function added before them breaks their
+ * link *)
+external bigarray_address :
+  (char, Bigarray.int8_unsigned_elt, Bigarray.c_layout) Bigarray.Array1.t ->
+  int = "ml_bigarray_address"
+let read_bigarray fd buf ofs len =
+  if ofs < 0 || len < 0 || ofs > Bigarray.Array1.dim buf - len then
+    invalid_arg "Unix.read_bigarray";
+  check "read" ""
+    (sys (3, 63) (i fd) (i (bigarray_address buf + ofs)) (i len) z z z)

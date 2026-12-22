@@ -149,12 +149,25 @@ let keys_report (log : keys_log) (w : TinyMachineMixWindow.t)
     end
   end
 
-(* A disk's file read into its image, a piece at a time, and a block the
- * kernel wrote, written to the file, as TinyMachine's *)
+(* A disk's file read into its image, and a block the kernel wrote,
+ * written to the file, as TinyMachine's.
+ * opti: read by the kernel straight into the image (Unix.read_bigarray),
+ * a megabyte a call. From 64 KB pieces, each copied into the image a
+ * byte at a time by OCaml's code, the copy was 35% of mini-qemu's
+ * instructions from t-ix typed to t-IX's prompt (58 MB of disks).
+ * old: U.read_pieces fd (fun chunk at k ->
+ *        TinyMachineCPU.blit_bytes chunk 0 d at k) *)
 let disk_in (caps : < Cap.open_in; .. >) (f : Fpath.t) : TinyMachineCPU.memory =
   let fd = U.open_in_fd caps (Fpath.to_string f) in
-  let d = TinyMachineCPU.memory (U.size fd) in
-  U.read_pieces fd (fun chunk at k -> TinyMachineCPU.blit_bytes chunk 0 d at k);
+  let size = U.size fd in
+  let d = TinyMachineCPU.memory size in
+  let rec go at =
+    if at < size then
+      match Unix.read_bigarray fd d at (min (1 lsl 20) (size - at)) with
+      | 0 -> ()
+      | k -> go (at + k)
+  in
+  go 0;
   Unix.close fd;
   d
 

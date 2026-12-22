@@ -91,6 +91,12 @@ val close : file_descr -> unit
 (* read reads what is there, up to len bytes, into buf at ofs. write
  * writes all len bytes. *)
 val read : file_descr -> bytes -> int -> int -> int
+(* OCaml 5.2's, for chars only: the bytes read into the Bigarray's data
+ * by the kernel, no copy of the program's *)
+val read_bigarray :
+  file_descr ->
+  (char, Bigarray.int8_unsigned_elt, Bigarray.c_layout) Bigarray.Array1.t ->
+  int -> int -> int
 val write : file_descr -> bytes -> int -> int -> int
 val write_substring : file_descr -> string -> int -> int -> int
 

@@ -1,0 +1,5 @@
+# -*- sh -*-
+# gitignore-like file for Codemap (see https://github.com/aryx/codemap)
+
+_make/
+

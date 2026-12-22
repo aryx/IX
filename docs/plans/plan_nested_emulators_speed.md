@@ -670,8 +670,9 @@ to ls's answer: about 105 s by Tinycpu (from 186), the instructions
 39% fewer again (1.96 to 1.19 million samples), 71% the kernel's still:
 the card's reads (memmove 7.5%), its collector (10%), div (4.7%: lib_core's
 Hashtbl takes a mod of its odd sizes, ocaml-light's 2n+1, and Xv6fs's
-get32), phys_zero (4.5%: likely the disks' images, which mini-ml's
-Bigarray.create zeros a word at a time, every page touched).
+get32), phys_zero (4.5%: the pages of faults, not the disks' images,
+which a large block's zeros leave untouched: ml_bigarray_data does
+not clear what large_alloc gives).
 
 ## Appendix: how the numbers were taken
 

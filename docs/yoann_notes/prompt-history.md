@@ -89719,3 +89719,35 @@ Claude found that check-audio passed under mini-qemu, so the kernel's audio path
 Claude noted that the PWM only drives the 3.5 mm jack, not HDMI, so speakers must be plugged into that jack.
 Claude proposed making the playground print "no sound: <reason>" when /dev/audio fails to open, instead of dropping the error.
 Claude also checked the audio registers, DMA control blocks, and bus addresses by reading the code.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 13:46
+
+**Yoann:**
+
+> yes, and I'll review
+
+**Claude (summary):**
+
+Claude took gap 5 and left the change uncommitted in the working tree for Yoann's review.
+Claude found that notes_language_choice.md wrongly listed the value restriction as something signatures make unnecessary.
+Claude traced how toplevel patterns reach the checker and what `make test` records about them.
+Claude made the check refuse the restricted case while still accepting earlier polymorphic constants and functions.
+Claude planned to record the error message, correct the docs, and run u-IX's jobs side by side.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 13:57
+
+**Yoann:**
+
+> ok the sound is actually working. I also managed to run t-ix -window and then u-ix -window on the Pi2!! It is very slow, but still it works! Maybe we can move the plan to done/, update plan.md, and update the website to add a News entry for this important milestone (and maybe changes.txt too)
+
+**Claude (summary):**
+
+Claude recorded the leftover work in the moved plan's Status, in `tiny/docs/plans/done/plan_tiny_under_mini.md`.
+Claude listed the rio session recording as a remaining check, and the real Pi 1 as still untested.
+Claude noted the kernel fault seen twice, which hasn't recurred since kfault showed the whole message.
+Claude also listed the keys that felt lost, and tiny-kernel's timer near the clock's 31-bit wrap.
+Claude committed everything as c7dbaa37 after `make test` passed, with 226 jobs and 0 failures, leaving `micro/` out.

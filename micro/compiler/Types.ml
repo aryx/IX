@@ -560,6 +560,31 @@ let rec check_general (st : state) (vars : (string * ty) list) : unit =
           check_general st rest
       | t -> error st ("the signature's '" ^ a ^ " is a " ^ show (ref []) t))
 
+let rec has_var (t : ty) : bool =
+  match repr t with
+  | Tvar _ -> true
+  | Tcon (_, ts) -> List.exists has_var ts
+  | Tgen _ -> false
+
+(* Whether e is a value as written, a function or a constant, which
+ * computes nothing and so makes no ref. *)
+let rec is_value (e : Tree.expr) : bool =
+  match e with
+  | Tree.Int _ | Tree.Char _ | Tree.String _ | Tree.Var _ | Tree.Fun _ -> true
+  | Tree.Constr (_, es) -> List.for_all is_value es
+  | Tree.Tuple es -> List.for_all is_value es
+  | Tree.Annot (e, _) -> is_value e
+  | _ -> false
+
+(* OCaml's value restriction: only a value as written is of any type.
+ * let r : 'a list ref = ref [] is one ref for all its uses, which could
+ * be given ints and read as strings. *)
+let check_value (st : state) (x : string) (e : Tree.expr) (t : ty) : unit =
+  if has_var t && not (is_value e) then
+    error st
+      ("the toplevel " ^ x ^ " is computed: its type " ^ show (ref []) t
+       ^ " cannot have a variable")
+
 let define (st : state) (x : string) (t : ty) : unit =
   Hashtbl.replace st.values (st.modname ^ "." ^ x) t
 
@@ -620,7 +645,11 @@ let item (st : state) (it : Tree.item) : Tree.item =
       let bs = List.map2 (fun (x, e) t -> (x, check st [] e t)) bs ts in
       check_general st st.tyvars;
       List.iter2
-        (fun (x, _) t -> if x <> "_" then define st x (generalize t))
+        (fun (x, e) t ->
+          if x <> "_" then begin
+            check_value st x e t;
+            define st x (generalize t)
+          end)
         bs ts;
       Tree.Ilet (r, bs, line)
 

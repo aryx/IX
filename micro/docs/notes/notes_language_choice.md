@@ -93,8 +93,12 @@ What it simplifies, in what a checker of the Hindley-Milner kind does:
   local `let`s can be monomorphic (OCaml accepts a program that does
   not use their polymorphism). The levels, or the scan of the
   environment that a generalization needs, go.
-- **No value restriction.** `let count : int ref = ref 0` has its type
-  written; there are no weak type variables to explain.
+- **No weak type variables.** `let count : int ref = ref 0` has its
+  type written. The value restriction itself is still needed: until
+  2026-12-22 micro-ml did not have it, and took `let r : 'a list ref =
+  ref []`, which could be given ints and read as strings. It is now a
+  check of the signature: a value that is computed has no variable in
+  its type.
 - **Recursion and its order.** Every function's type is known before
   any body is checked, so a `let rec ... and ...` group, and a function
   used above its definition in the `.ml`'s order of checking, need no
@@ -129,7 +133,7 @@ proposed yet.
 
 | restriction | what it saves |
 |---|---|
-| a signature on every toplevel definition (section 5) | generalization, the value restriction, ordering of recursion |
+| a signature on every toplevel definition (section 5) | generalization, the weak type variables, ordering of recursion |
 | local `let`s monomorphic | the same, inside functions |
 | `let rec` only for functions | recursive values and their compilation |
 | a record's fields and a type's constructors unique within a module | the ambiguity rules that OCaml's type-directed disambiguation needs |

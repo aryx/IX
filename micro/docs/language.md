@@ -118,7 +118,11 @@ fits in 30 bits (536870911 at most, else an error).
 
    A parameter `()` says its type. Inside a body, types are inferred.
    `'a` in a signature is any type: `let f (x : 'a) : 'a = x + 1` is
-   refused, where OCaml takes it as int -> int.
+   refused, where OCaml takes it as int -> int. Only a value as
+   written, a function or a constant (`[]`, `None`, a tuple of them),
+   can be of any type: `let r : 'a list ref = ref []` is refused, since
+   its one ref could be given ints and read as strings (OCaml's value
+   restriction).
 2. **A local `let` is not polymorphic.** `let id x = x in (id 1, id
    "a")` is refused; a polymorphic function is a toplevel one.
 3. **`let rec` defines functions only.**

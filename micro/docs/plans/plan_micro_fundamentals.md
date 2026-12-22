@@ -13,7 +13,7 @@ job, or something a person needs from a program that u-IX does have.
 The two earlier surveys are `docs/plans/done/plan_fundamentals.md`
 (m-IX) and `tiny/docs/plans/done/plan_tiny_fundamentals.md` (t-IX).
 
-**Status: proposed (2026-12-22). Nothing is fixed.** The survey was made
+**Status: under way (2026-12-22): gap 5 is fixed.** The survey was made
 by reading most of `micro/` and by running probes on u-IX's console.
 Each gap below says "run" when a probe showed it (the appendix has the
 probes) and "read" when it comes from the code alone. A gap that was
@@ -71,13 +71,16 @@ lines are guesses.
 
 u-IX has no MMU and no modes: its types are its only protection.
 
-5. **The types are not sound** (run). `let r : 'a list ref = ref []` is
+5. **(done)** **The types are not sound** (run). `let r : 'a list ref = ref []` is
    generalized, so `r` can be filled with ints and read as a list of
    strings. The probe then printed the machine's memory. OCaml does not
    generalize such a value (the value restriction).
    Fix: a toplevel value that is not a function or a constant may not
    have a type variable in its signature. This is a check in
    `Types.item`, with a program in `tests/errors/`. About 10 lines.
+   Done (2026-12-22): `Types.check_value`, 29 lines with its comments,
+   and `tests/errors/restriction.ml`. No module of u-IX had such a
+   value.
 6. **The rules for capabilities do not hold on u-IX itself** (run). A
    phrase can call `Cap.boot ()`, `Mem.peek 0` and `magic_ 3`, and a
    module can declare an `external`. `kernel/analyze.dl` forbids all of

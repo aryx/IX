@@ -12,12 +12,14 @@
 let rec last (s : string) (c : char) (i : int) : int =
   if i < 0 || s.[i] = c then i else last s c (i - 1)
 
-(* lib/List.ml is the module List: micro/'s files have their module's
- * name. *)
+(* lib/List.ml is the module List, and hello.ml the module Hello, as
+ * OCaml names them. *)
 let module_name (file : string) : string =
   let start = last file '/' (String.length file - 1) + 1 in
   let stop = last file '.' (String.length file - 1) in
-  String.sub file start (stop - start)
+  let c = file.[start] in
+  let upper = if c >= 'a' && c <= 'z' then Char.chr (Char.code c - 32) else c in
+  String.make 1 upper ^ String.sub file (start + 1) (stop - start - 1)
 
 let rec read_lines (b : Buffer.t) (n : int) : unit =
   if n > 0 then begin

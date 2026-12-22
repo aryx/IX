@@ -67,6 +67,13 @@ let run (t : t) (phrase : string) : 'a * Types.ty =
     ignore (Compile.link t.load.code);
     raise (Compile.Error (file, msg))
 
+(* An exception of the loaded modules, whose Failure is not the image's:
+ * seen by its name. *)
+let raised (e : exn) : string =
+  let name : string = field_ e 0 in
+  "exception " ^ name
+  ^ (if name = "Failure" then " \"" ^ field_ e 1 ^ "\"" else "")
+
 (* The phrase run, its value given to out with its type; or what went
  * wrong. *)
 let attempt (t : t) (phrase : string) (out : Types.ty -> 'a -> string)
@@ -77,11 +84,7 @@ let attempt (t : t) (phrase : string) (out : Types.ty -> 'a -> string)
   with
   | Lexer.Error (_, _, msg) -> msg
   | Compile.Error (_, msg) -> msg
-  | e ->
-      (* the loaded modules' Failure is not the image's: seen by its name *)
-      let name : string = field_ e 0 in
-      "exception " ^ name
-      ^ (if name = "Failure" then " \"" ^ field_ e 1 ^ "\"" else "")
+  | e -> raised e
 
 (* eval t phrase: what it printed, or the error or the exception. *)
 let eval (t : t) (phrase : string) : string =
@@ -125,14 +128,28 @@ let value (t : t) (phrase : string) (ty : string) : 'a =
   let v, r = run t phrase in
   if Types.show_type r = ty then v else failwith (phrase ^ ": not a " ^ ty)
 
-(* serve t: eval t, value t, answer t and names t at the kernel's entry,
- * for Command. *)
+(* load t file text: the module of file loaded from its text, in place of
+ * the one of that name if there is one (Load.again). Its name, and "" or
+ * what went wrong, with the file and, for a type or the syntax, the
+ * line. *)
+let load (t : t) (file : string) (text : string) : string * string =
+  let error =
+    try Load.again t.load file text; "" with
+    | Lexer.Error (f, n, msg) -> f ^ ":" ^ string_of_int n ^ ": " ^ msg
+    | Compile.Error (f, msg) -> f ^ ": " ^ msg
+    | e -> file ^ ": " ^ raised e
+  in
+  (Sources.module_name file, error)
+
+(* serve t: eval t, value t, answer t, names t and load t at the kernel's
+ * entry, for Command. *)
 let serve (t : t) : unit =
   let a = Heap.code 4 in
   let f
       : (string -> string) * (string -> string -> 'a) * (string -> string)
-        * (string -> (string * string) list) =
-    (eval t, value t, answer t, names t)
+        * (string -> (string * string) list)
+        * (string -> string -> string * string) =
+    (eval t, value t, answer t, names t, load t)
   in
   Mem.poke a (Mem.addr f);
   Heap.add_roots a (a + 4);

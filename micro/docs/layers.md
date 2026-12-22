@@ -137,7 +137,7 @@ as the common format, scripts.
 
 **u-IX instead:** the u-ML toplevel. A command is an expression;
 functions are composed by applying one to the other's result, not by
-pipes. A script is a u-ML file. What is lost: commands as separate
+pipes. A script is a u-ML file, which `Utils.load` or `Edit.load` runs. What is lost: commands as separate
 programs that know nothing of each other.
 
 ## A window system as its own program

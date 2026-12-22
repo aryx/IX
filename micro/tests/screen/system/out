@@ -4,6 +4,8 @@
 - : int = 22
 - : bool = true
 - : unit = ()
+hello, u-IX
+- : string list = []
 - : unit = ()
 - : unit = ()
 - : unit = ()

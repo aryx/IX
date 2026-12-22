@@ -23,7 +23,7 @@
  * du, walk and the others, nor ls -l (a file has only its name and its
  * bytes), nor utils' fold over a tree of directories, which Files does
  * not have. grep's patterns are substrings, not regular expressions.
- * head and uptime are u-IX's own; get and ping are t-IX's programs of
+ * head, load and uptime are u-IX's own; get and ping are t-IX's programs of
  * those names in C (user/get.c, user/ping.c), here a function each.
  *)
 
@@ -40,6 +40,12 @@ let cp (d : Cap.disk) (from : string) (to_ : string) : unit =
   Files.write d to_ (Files.read (Cap.read d) from)
 
 let rm (d : Cap.disk) (file : string) : unit = Files.remove d file
+
+(* [load r file] compiles and runs the module of file, as Edit.load does
+ * a viewer's text, and gives its values: load prog.ml, then
+ * Prog.main (). *)
+let load (r : Cap.read) (file : string) : string list =
+  Command.load file (Files.read r file)
 
 (*****************************************************************************)
 (* Filters on text *)

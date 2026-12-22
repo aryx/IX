@@ -8,6 +8,7 @@
  *
  *     Edit.view env.read "notes"  - : unit = ()
  *     Edit.store env.disk         - : int = 1834
+ *     Edit.load env               - : string list = ["main : unit -> unit"]
  *
  * dropped:
  * Against t-IX's editors, emacs (TinyEditorScreen) and ed
@@ -23,7 +24,10 @@ let view (r : Cap.read) (file : string) : unit =
   let s = try Files.read r file with Not_found -> "" in
   let t = if Doc.is_doc file then Doc.read s else Texts.create s in
   let v = Viewers.open_text file t 0 in
-  v.body.ocaml <- String.ends_with ".ml" file
+  if String.ends_with ".ml" file then begin
+    v.body.ocaml <- true;
+    Texts.insert v.menu.text (String.length file) " | Edit.load"
+  end
 
 (* The last selection's frame; Failure, said by who, when there is none. *)
 let selected (who : string) : Frames.t =
@@ -46,14 +50,27 @@ let insert (phrase : string) : unit =
   let e : Texts.element = Command.value phrase "Texts.element" in
   Texts.insert_element f.text (fst f.sel) phrase e
 
+(* The current viewer, of a text; Failure, said by who, when it is not. *)
+let edited (who : string) : Viewers.viewer =
+  match Viewers.current () with
+  | None -> failwith (who ^ ": no viewer")
+  | Some v when v.handler <> None -> failwith (who ^ ": an application")
+  | Some v -> v
+
 (* store d: the current viewer's text written to its file; the bytes
  * written. *)
 let store (d : Cap.disk) : int =
-  match Viewers.current () with
-  | None -> failwith "Edit.store: no viewer"
-  | Some v when v.handler <> None -> failwith "Edit.store: an application"
-  | Some v ->
-      let t = v.body.text in
-      let s = if Doc.is_doc v.name then Doc.write t else Texts.contents t in
-      Files.write d v.name s;
-      String.length s
+  let v = edited "Edit.store" in
+  let t = v.body.text in
+  let s = if Doc.is_doc v.name then Doc.write t else Texts.contents t in
+  Files.write d v.name s;
+  String.length s
+
+(* load env: the current viewer's text, a module, compiled and run, stored
+ * or not; its values, which a phrase in any text can then use, as
+ * Oberon's user compiles a module and clicks its commands. Loaded again,
+ * it takes the place of the one before. Failure, saying the line, when it
+ * is wrong. *)
+let load (_ : Cap.t) : string list =
+  let v = edited "Edit.load" in
+  Command.load v.name (Texts.contents v.body.text)

@@ -5,6 +5,7 @@ get : Cap.net -> string -> string
 grep : string -> string -> string list
 head : int -> string -> string list
 lines : string -> string list
+load : Cap.read -> string -> string list
 ls : Cap.read -> string list
 ping : Cap.net -> string -> string
 rm : Cap.disk -> string -> unit
@@ -37,6 +38,7 @@ get : Cap.net -> string -> string
 grep : string -> string -> string list
 head : int -> string -> string list
 lines : string -> string list
+load : Cap.read -> string -> string list
 ls : Cap.read -> string list
 ping : Cap.net -> string -> string
 rm : Cap.disk -> string -> unit
@@ -86,4 +88,37 @@ write : Cap.disk -> string -> string -> unit
 % exception Invalid_argument
 % exception Invalid_argument
 % - : int = 1100000
+% - : unit = ()
+% get : Prog.t -> int
+make : int -> Prog.t
+% - : int = 3
+% - : unit = ()
+% exception Failure "prog.ml:3: a type Prog.t where int is wanted"
+% - : int = 4
+% - : unit = ()
+% get : Prog.t -> string
+make : string -> Prog.t
+% - : string = "five"
+% - : unit = ()
+% exception Failure "prog.ml: a record with fields missing"
+% - : string = "six"
+% - : unit = ()
+% exception Failure "prog.ml: exception Failure "at its start""
+% - : string = "seven"
+% - : unit = ()
+% one : Prog.t
+show : unit -> string
+% exception Failure "prog.ml: cannot be loaded again: User uses its types"
+% - : string = "one"
+% - : unit = ()
+% f : int -> int
+% - : unit = ()
+% g : int -> int
+% - : int = 2
+% - : unit = ()
+% f : string -> string
+% - : int * string = (2, "a!")
+% exception Failure "micro/kernel/Cap.ml: cannot be loaded again: Web uses its types"
+% exception Failure "micro/ui/Help.md: its name does not end in .ml"
+% unbound value Phrase1.it
 % 

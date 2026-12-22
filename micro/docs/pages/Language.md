@@ -12,6 +12,10 @@ A phrase is an expression; a definition is local, with *in*:
 The toplevel itself, as a function:
 `Command.run "1 + 2"`
 
+# Modules
+Definitions go in a file, *prog.ml*, each with its signature, loaded by
+`Edit.load` in its viewer's menu (*micro/ui/Help.md*).
+
 # The library
 `Edit.view "micro/lib/List.ml"`
 `Edit.view "micro/lib/String.ml"`

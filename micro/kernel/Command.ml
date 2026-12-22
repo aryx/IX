@@ -12,7 +12,8 @@
 
 let toplevel ()
     : (string -> string) * (string -> string -> 'a) * (string -> string)
-      * (string -> (string * string) list) =
+      * (string -> (string * string) list)
+      * (string -> string -> string * string) =
   let a = Mem.entry () in
   if a = 0 then failwith "Command: no toplevel";
   Mem.obj (Mem.peek a)
@@ -22,7 +23,7 @@ let toplevel ()
  * does: "- : int = 3"; or what went wrong. Failure when there is no
  * toplevel. *)
 let run (phrase : string) : string =
-  let f, _, _, _ = toplevel () in
+  let f, _, _, _, _ = toplevel () in
   f phrase
 
 (* value phrase ty: the phrase's value, when its type is ty, as the
@@ -30,16 +31,32 @@ let run (phrase : string) : string =
  * the phrase is wrong. As Mem.obj, the caller says the type it wants:
  * ty is checked, the result's type is the caller's word. *)
 let value (phrase : string) (ty : string) : 'a =
-  let _, f, _, _ = toplevel () in
+  let _, f, _, _, _ = toplevel () in
   f phrase ty
 
 (* answer phrase: run, the value as a shell prints it (Toplevel.answer). *)
 let answer (phrase : string) : string =
-  let _, _, f, _ = toplevel () in
+  let _, _, f, _, _ = toplevel () in
   f phrase
 
 (* names prefix: the values loaded whose name starts with prefix, with
  * their types (Toplevel.names). *)
 let names (prefix : string) : (string * string) list =
-  let _, _, _, f = toplevel () in
+  let _, _, _, f, _ = toplevel () in
   f prefix
+
+(* Names with their types, a line each: "head : int -> ...". *)
+let typed (l : (string * string) list) : string list =
+  List.map (fun ((n, t) : string * string) -> n ^ " : " ^ t) l
+
+(* load file text: the module of file, prog.ml's Prog, compiled from its
+ * text and run, for the phrases that come after (Load.again); its
+ * values with their types. Failure, saying the file and the line, when
+ * it is wrong. *)
+let load (file : string) (text : string) : string list =
+  if not (String.ends_with ".ml" file) then
+    failwith (file ^ ": its name does not end in .ml");
+  let _, _, _, _, f = toplevel () in
+  let m, error = f file text in
+  if error <> "" then failwith error;
+  typed (names (m ^ "."))

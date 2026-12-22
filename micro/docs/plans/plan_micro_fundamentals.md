@@ -13,7 +13,7 @@ job, or something a person needs from a program that u-IX does have.
 The two earlier surveys are `docs/plans/done/plan_fundamentals.md`
 (m-IX) and `tiny/docs/plans/done/plan_tiny_fundamentals.md` (t-IX).
 
-**Status: under way (2026-12-22): gaps 5 and 7 are fixed.** The survey
+**Status: under way (2026-12-22): gaps 1, 5 and 7 are fixed.** The survey
 was made by reading most of `micro/` and by running probes on u-IX's console.
 Each gap below says "run" when a probe showed it (the appendix has the
 probes) and "read" when it comes from the code alone. A gap that was
@@ -37,18 +37,16 @@ lines are guesses.
    replaces the first for the phrases that come after, while the
    modules loaded before keep the old one, as Lisp's compiled callers
    may. About 20 lines.
-2. **The toplevel stops working after some 216 phrases** (run).
-   `Load.run_checked` adds a range to the collector's roots for each
-   phrase, `Heap.max_roots` is 256, and the system's modules take the
-   first ones. After that every phrase and every shell command that
-   makes one answers `exception Heap.Code_full`, until a new boot.
-   Fix: a phrase's only global is `it`, which is not read again once
-   the phrase has run, so its root can probably be dropped then. The
-   case to check is a phrase that runs another one (`Command.value`,
-   `Shell`), whose root is then no longer the last. The phrase's code
-   must stay, since a viewer or a thread may hold a closure of it. The
-   code area therefore still fills, but much more slowly. About 10
-   lines.
+   **Done (2026-12-22).** `Edit.load`, in the menu of a `.ml` file's
+   viewer, and `Utils.load` from a shell (`Load.again`). A module is
+   not loaded again when another one's types are made of its own: that
+   module would still give values of the old types, taken for the new.
+   When a load fails, the module of before stays. Two limits are left:
+   the errors that `Compile` finds (a record with fields missing) give
+   the file without a line, and each load takes a root and code that are
+   never given back (gap 2).
+2. **The toplevel stops working after some 216 phrases** (run). Moved to
+   "Debatable".
 3. **The toplevel does not show most values** (run). A record, a
    variant, an array and a ref are all printed `<abstr>`. The toplevel
    is what u-IX has in place of a debugger, a profiler and a tracer
@@ -182,6 +180,19 @@ program, so what is lost is every text not stored.
 
 ## Debatable
 
+- **The toplevel stops working after some 216 phrases** (run, gap 2).
+  The author (2026-12-22): "seems less useful and less fundamental".
+  `Load.run_checked` adds a range to the collector's roots for each
+  phrase, `Heap.max_roots` is 256, and the system's modules take the
+  first ones. After that every phrase and every shell command that
+  makes one answers `exception Heap.Code_full`, until a new boot.
+  Fix: a phrase's only global is `it`, which is not read again once
+  the phrase has run, so its root can probably be dropped then. The
+  case to check is a phrase that runs another one (`Command.value`,
+  `Shell`), whose root is then no longer the last. The phrase's code
+  must stay, since a viewer or a thread may hold a closure of it. The
+  code area therefore still fills, but much more slowly. About 10
+  lines.
 - **The check that a `match` covers every case.** The author left it
   out on 2026-12-08 (decision 4), three days after calling it a
   "fundamental part of having ADTs" for mini-ml. tiny-ml makes the check
@@ -217,7 +228,7 @@ program, so what is lost is every text not stored.
 
 ## Order
 
-1. The wrong results first, as they are short: 5, 7, 2 and 16.
+1. The wrong results first, as they are short: 5, 7 and 16.
 2. Then losing work: 8, 9, 12 and 13.
 3. Then writing programs on u-IX: 1, with 6, 3 and 4.
 4. Then the editor and the viewers: 10, 11, 14 and 15.

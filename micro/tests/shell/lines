@@ -32,3 +32,33 @@ String.length (String.make 2097144 'a')
 String.make 2097145 'a'
 String.make (-1) 'a'
 let b = Buffer.create 10 in (for i = 1 to 11 do Buffer.add_string b (String.make 100000 'x') done; Buffer.length b)
+Files.write env.disk "prog.ml" "type t = { a : int }\nlet make (n : int) : t = { a = n }\nlet get (x : t) : int = x.a\n"
+load prog.ml
+Prog.get (Prog.make 3)
+Files.write env.disk "prog.ml" "type t = { b : string }\nlet make (n : string) : t = { b = n }\nlet get (x : t) : int = x\n"
+load prog.ml
+Prog.get (Prog.make 4)
+Files.write env.disk "prog.ml" "type t = { b : string }\nlet make (n : string) : t = { b = n }\nlet get (x : t) : string = x.b\n"
+load prog.ml
+Prog.get (Prog.make "five")
+Files.write env.disk "prog.ml" "type t = { b : string; c : int }\nlet get (x : t) : string = x.b\nlet y : t = { b = \"no c\" }\n"
+load prog.ml
+Prog.get (Prog.make "six")
+Files.write env.disk "prog.ml" "let get (x : int) : int = x\nlet () = failwith \"at its start\"\n"
+load prog.ml
+Prog.get (Prog.make "seven")
+Files.write env.disk "user.ml" "let one : Prog.t = Prog.make \"one\"\nlet show (() : unit) : string = Prog.get one\n"
+load user.ml
+load prog.ml
+User.show ()
+Files.write env.disk "small.ml" "let f (x : int) : int = x + 1\n"
+load small.ml
+Files.write env.disk "caller.ml" "let g (x : int) : int = Small.f x\n"
+load caller.ml
+Caller.g 1
+Files.write env.disk "small.ml" "let f (x : string) : string = x ^ \"!\"\n"
+load small.ml
+(Caller.g 1, Small.f "a")
+load micro/kernel/Cap.ml
+load micro/ui/Help.md
+Phrase1.it

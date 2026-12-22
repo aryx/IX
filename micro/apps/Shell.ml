@@ -80,27 +80,22 @@ let rec unique (l : string list) : string list =
   | a :: rest -> a :: unique rest
   | [] -> []
 
-(* The modules loaded, but the toplevel's own: one per phrase run. *)
+(* The modules loaded. *)
 let modules () : string list =
   let name ((q, _) : string * string) : string =
     String.sub q 0 (String.index q '.')
   in
-  List.filter
-    (fun (m : string) -> not (String.starts_with "Phrase" m))
-    (unique (List.map name (Command.names "")))
-
-let typed (l : (string * string) list) : string list =
-  List.map (fun ((n, t) : string * string) -> n ^ " : " ^ t) l
+  unique (List.map name (Command.names ""))
 
 (* [entries r p] is the entries of the directory p, a subdirectory's
  * name ending in '/', or None if there is no such directory. *)
 let entries (r : Cap.read) (p : string) : string list option =
-  if p = "bin" then Some (typed (commands ()))
+  if p = "bin" then Some (Command.typed (commands ()))
   else if p = "mod" then
     Some (List.map (fun (m : string) -> m ^ "/") (modules ()))
   else if String.starts_with "mod/" p then begin
     let m = String.sub p 4 (String.length p - 4) in
-    if List.mem m (modules ()) then Some (typed (Command.names (m ^ ".")))
+    if List.mem m (modules ()) then Some (Command.typed (Command.names (m ^ ".")))
     else None
   end
   else begin
@@ -164,9 +159,9 @@ let is_command (line : string) : bool =
 
 let help (args : string list) : string =
   match args with
-  | m :: _ -> String.concat "\n" (typed (Command.names (m ^ ".")))
+  | m :: _ -> String.concat "\n" (Command.typed (Command.names (m ^ ".")))
   | [] ->
-      String.concat "\n" (typed (commands ()))
+      String.concat "\n" (Command.typed (commands ()))
       ^ "\n(ls /bin: these; ls /mod/M: the values of the module M, one of "
       ^ String.concat " " (modules ()) ^ "; cd, pwd)"
 

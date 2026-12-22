@@ -24,7 +24,7 @@
  * runs in the one address space, and is never unloaded.
  *)
 
-type t = { types : Types.state; code : Compile.state }
+type t = { mutable types : Types.state; mutable code : Compile.state }
 
 let create () : t = { types = Types.create (); code = Compile.create () }
 
@@ -68,3 +68,25 @@ let load (t : t) (file : string) (text : string) : unit =
   let m = Sources.module_name file in
   let items = Parser.parse file text in
   run_checked t file m (Types.check_module t.types file m items)
+
+(* again t file text: load, in a session: the module may be loaded
+ * already, and the new one then takes its name. The modules loaded
+ * before keep the old one, whose code stays, so it is refused when their
+ * types are made of its own (Types.user), as Oberon does not free a
+ * module that another imports. When it fails, by an error or by what
+ * its initialization raises, the tables are the ones of before, the old
+ * module still there. *)
+let again (t : t) (file : string) (text : string) : unit =
+  let m = Sources.module_name file in
+  let types = t.types and code = t.code in
+  let user = Types.user types m in
+  if user <> "" then
+    raise
+      (Compile.Error (file, "cannot be loaded again: " ^ user ^ " uses its types"));
+  t.types <- Types.without types m;
+  t.code <- Compile.without code m;
+  try load t file text
+  with e ->
+    t.types <- types;
+    t.code <- code;
+    raise e

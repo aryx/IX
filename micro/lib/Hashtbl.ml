@@ -36,6 +36,10 @@ let replace (t : ('a, 'b) t) (k : 'a) (v : 'b) : unit =
   let i = bucket t k in
   t.buckets.(i) <- (k, v) :: List.remove_assoc k t.buckets.(i)
 
+let remove (t : ('a, 'b) t) (k : 'a) : unit =
+  let i = bucket t k in
+  t.buckets.(i) <- List.remove_assoc k t.buckets.(i)
+
 let find_opt (t : ('a, 'b) t) (k : 'a) : 'b option =
   List.assoc_opt k t.buckets.(bucket t k)
 

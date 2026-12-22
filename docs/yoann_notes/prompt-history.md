@@ -89828,3 +89828,66 @@ Claude recommended switching to small Edit-tool edits and single plain commands,
 Claude reported that the edits it had already made all pass their checks.
 Claude noted the shell test recorded into `/home/pad/ix`, not `/home/pad/github/ix`.
 Claude said it needed to check whether those two paths are actually the same directory.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 14:29
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude recommended gap 2 next: giving a phrase's root back after it runs, so the toplevel stops failing after 216 phrases.
+Claude proposed testing the phrase-runs-phrase and thread cases alongside 300 phrases in a row, since those are the tricky parts.
+Claude noted the change touches the collector's root list, so it would also run `make self` in `micro/`.
+Claude committed gap 7 as `a6e10b17` after `make test` passed with 226 jobs and no failures, unpushed.
+Claude left `plan.md`, `TinyMachine_bench.sh`, and `tiny/TinyMachine/web/jit/` alone, since they weren't its changes.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 14:33
+
+**Yoann:**
+
+> nah, seems less useful and less fundamental. What else?
+
+**Claude (summary):**
+
+Claude recommended loading user-written u-IX programs via an `Edit.load` command, estimated at about 20 lines.
+Claude pointed out that the compiler is in memory but programs typed in the editor only run after adding them to `init` and rebooting.
+Claude listed cut/copy/paste (gap 10), stopping runaway commands (gap 8), undo (gap 11), and resizing viewers (gap 14) as the other strong candidates.
+Claude proposed doing gap 1 first, then gaps 10 with 13, then gap 8, and moving gap 2 to the debatable list.
+
+------------------------------------------------------------------------
+
+## 2026-12-19 19:29
+
+**Yoann:**
+
+> I like your plan and the order. Yes let's commit
+
+**Claude (summary):**
+
+Claude committed two changes: `f0d04d83` tidying the micro Web app, after `make -C micro test` passed with 0 failures.
+Claude also committed `710ccdfe`, adding section 11 to notes_tidying.md with lessons from the six apps.
+Those lessons cover section titles, `_`-suffixed helpers hidden from the shell, and single `List.assoc_opt` lookups.
+Claude recorded the approved order in a "Where the pass stands in micro/" list: ui/ from Console to System, then lib/, graphics/, kernel/, net/, compiler/, machine/.
+Claude also noted the open Calc questions about `12 * +` and the unnamed layout numbers.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 14:35
+
+**Yoann:**
+
+> let's do gap1 which indeed seems pretty fundamental
+
+**Claude (summary):**
+
+Claude fixed a stray space, then recorded the shell's answers and two screens for review.
+Claude found the doc scenario shifted because Help.md grew, so its recorded clicks moved.
+Claude confirmed the only differences were hello.ml loaded by the click and the longer help page.
+Claude added those expected differences to the expected outputs, recorded the screens, and ran all u-IX tests in parallel.
+Claude then reviewed both screens, which looked right, and moved on to the rest of u-IX's tests.

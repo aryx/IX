@@ -1,6 +1,6 @@
 - : unit = ()
 - : unit = ()
-- : int = 1828
+- : int = 2109
 - : string = "# u-IX
 The mouse: **left** puts the *caret*, **middle** runs the phrase under
 it, the line or the selection, **right** selects. A phrase is u-ML,
@@ -53,12 +53,18 @@ A page read as a document, its links listed at its end, each a
 phrase to click; the network is micro-machine's -net-out:
 `Web.www "example.com"`
 `Web.wp "OCaml"`, Wikipedia's page. In a shell, *www* and *wp*.
+
+# Programs
+A file whose name ends in *.ml* is a module, *prog.ml* the module Prog.
+`Edit.load` in its viewer's menu compiles and runs it; its functions are
+then phrases, `Prog.main ()` in any text. Changed and loaded again, it
+replaces the one before. In a shell, *load prog.ml*.
 "
 - : unit = ()
 - : unit = ()
 - : string list = ["let read (r : Cap.read) (s : string) : string ="]
-- : int = 1847
+- : int = 2128
 - : unit = ()
 - : unit = ()
 - : unit = ()
-- : int = 1847
+- : int = 2128

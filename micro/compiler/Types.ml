@@ -677,8 +677,57 @@ let check_module (st : state) (file : string) (modname : string)
   st.line <- 0;
   List.map (item st) items
 
+(*****************************************************************************)
+(* A module loaded again *)
+(*****************************************************************************)
+
+(* A copy of the table l, without the names of the module m. *)
+let drop (m : string) (l : (string, 'a) Hashtbl.t) : (string, 'a) Hashtbl.t =
+  let kept = Hashtbl.create 4096 in
+  Hashtbl.fold
+    (fun (n : string) (x : 'a) (() : unit) ->
+      if module_of n <> m then Hashtbl.replace kept n x)
+    l ();
+  kept
+
+(* A state apart from st, which stays as it is, without the module m. *)
+let without (st : state) (m : string) : state =
+  { st with values = drop m st.values; kinds = drop m st.kinds;
+    cdecls = drop m st.cdecls; fdecls = drop m st.fdecls }
+
+(* A module but m with a name in l that uses says uses m's types, or
+ * found. *)
+let user_in (m : string) (l : (string, 'a) Hashtbl.t) (uses : 'a -> bool)
+    (found : string) : string =
+  Hashtbl.fold
+    (fun (n : string) (x : 'a) (found : string) ->
+      if module_of n <> m && uses x then module_of n else found)
+    l found
+
+(* A module whose types are made of m's, "" if none. If m came back with
+ * its types changed, that module would still give values of the old
+ * ones, taken for the new. *)
+let user (st : state) (m : string) : string =
+  let rec uses (t : ty) : bool =
+    match repr t with
+    | Tcon (n, ts) -> module_of n = m || List.exists uses ts
+    | _ -> false
+  in
+  let alias (k : kind) : bool =
+    match k with Dalias t -> uses t | _ -> false
+  in
+  user_in m st.values uses
+    (user_in m st.kinds alias
+       (user_in m st.cdecls (fun (d : cdecl) -> List.exists uses d.cargs)
+          (user_in m st.fdecls (fun (d : fdecl) -> uses d.fty) "")))
+
+(*****************************************************************************)
+(* The toplevel's phrases *)
+(*****************************************************************************)
+
 (* A phrase of the toplevel, the module modname's items, without the
- * rule of signatures; the type of its value it. *)
+ * rule of signatures; the type of its value it, a name which no other
+ * phrase can use. *)
 let check_phrase (st : state) (modname : string) (items : Tree.item list)
     : Tree.item list * ty =
   st.phrase <- true;
@@ -687,7 +736,9 @@ let check_phrase (st : state) (modname : string) (items : Tree.item list)
     with e -> st.phrase <- false; raise e
   in
   st.phrase <- false;
-  (items, Hashtbl.find st.values (modname ^ ".it"))
+  let t = Hashtbl.find st.values (modname ^ ".it") in
+  Hashtbl.remove st.values (modname ^ ".it");
+  (items, t)
 
 let show_type (t : ty) : string = show (ref []) t
 

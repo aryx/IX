@@ -1165,6 +1165,13 @@ let create () : state =
     addrs = Hashtbl.create 1024; current = ""; names = [];
     inlines = Hashtbl.create 256; inlining = [] }
 
+(* A state apart from st, which stays as it is, without the module m, to
+ * load it again. No function is inlined any more: another module's body
+ * would call the new m where its function calls the old. *)
+let without (st : state) (m : string) : state =
+  { st with values = Types.drop m st.values; constrs = Types.drop m st.constrs;
+    fields = Types.drop m st.fields; inlines = Hashtbl.create 256 }
+
 (* compile_module st file name items *)
 let compile_module (st : state) (file : string) (modname : string)
     (items : Tree.item list) : unit =

@@ -50,3 +50,9 @@ A page read as a document, its links listed at its end, each a
 phrase to click; the network is micro-machine's -net-out:
 `Web.www "example.com"`
 `Web.wp "OCaml"`, Wikipedia's page. In a shell, *www* and *wp*.
+
+# Programs
+A file whose name ends in *.ml* is a module, *prog.ml* the module Prog.
+`Edit.load` in its viewer's menu compiles and runs it; its functions are
+then phrases, `Prog.main ()` in any text. Changed and loaded again, it
+replaces the one before. In a shell, *load prog.ml*.

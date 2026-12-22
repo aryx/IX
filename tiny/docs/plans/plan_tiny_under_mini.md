@@ -588,7 +588,7 @@ tiny-machine some 25 times slower than QEMU. A real Pi 1 should.
 ## Step 5: the whole stack (2026-12-21)
 
 u-IX runs inside t-IX inside m-IX, at the console and in rio. It was
-done by docs/plans/plan_nested_emulators_speed.md's session, whose
+done by docs/plans/done/plan_nested_emulators_speed.md's session, whose
 note, docs/notes/notes_nested_emulators.md, is the map of the levels,
 their builds and their commands; this plan keeps only what it adds to
 the steps above.

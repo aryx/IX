@@ -89277,3 +89277,33 @@ Claude offered to update the notes and Status, move the plan, and fix links; Yoa
 Claude raised the `make test` budget to 180 s, and the suite ran 226 jobs with 0 failures in 148 s.
 Claude edited the script and the docs that state the budget, so the end-of-run over-budget list no longer appears.
 Claude said it would update the two memories that still mention a 2-minute budget.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 08:02
+
+**Yoann:**
+
+> excellent, let's commit
+
+**Claude (summary):**
+
+Claude checked that its three files held only its own edits, since other sessions had changes in the tree.
+Claude confirmed the counts matched its edits, and included prompt-history.md, per a memory note of Yoann's.
+Claude then ran the commit of those files.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 08:03
+
+**Yoann:**
+
+> can I close this session then?
+
+**Claude (summary):**
+
+Claude confirmed the session can be closed, since the budget change was committed as 2bc8ef89.
+Claude ran `make test` before that commit, and it passed.
+Claude updated the two memories that said `make test` takes about 2 minutes, now that the budget is 3.
+Uncommitted files remain in the tree from the nested emulators session: the plan's move to `done/`, `notes_nested_emulators.md`, and `plan_tiny_under_mini.md`.
+Claude noted that closing this session leaves those uncommitted files untouched.

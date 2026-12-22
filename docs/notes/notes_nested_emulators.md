@@ -4,7 +4,7 @@ ix's three systems can run one inside the other. This note explains how
 each level runs the one above it, what each level costs, and which
 optimizations exist at which level, in which build. The plans hold the
 history and the measurements; this note is the map:
-[plan_nested_emulators_speed.md](../plans/plan_nested_emulators_speed.md)
+[plan_nested_emulators_speed.md](../plans/done/plan_nested_emulators_speed.md)
 (the speed work),
 [plan_tiny_under_mini.md](../../tiny/docs/plans/plan_tiny_under_mini.md)
 (t-IX on mini-9pi) and
@@ -78,17 +78,31 @@ There are two ways out, and ix uses both:
 
 ### mini-qemu (m-IX's machine)
 
-Nothing of the speed plan is done there yet: mini-qemu is still an
-interpreter, 5 to 6.5 times slower than QEMU.
+mini-qemu is still an interpreter of ARM32, 5 to 6.5 times slower
+than QEMU, but it can run tiny-cpu itself for tiny-machine:
 
-The plan's ideas for it, not started:
-- `/dev/tinycpu`: mini-9pi gets a device through which tiny-machine
-  hands tiny-cpu's state to mini-qemu, which runs tiny-cpu natively,
-  in OCaml on the host. This is the same idea as t-IX's `microcpu`
-  system call below, one level down (in t-IX it is a system call and
-  a device of tiny-machine, not a file in /dev). It helps only under mini-qemu: on QEMU or on
-  a Pi there is no OCaml host below mini-9pi.
-- An arm64 back end, a JIT translating ARM32 to the host's code.
+- `/dev/tinycpu` (`mini-qemu -tinycpu`, `raspberry/accel/Tinycpu`): a
+  device of mini-qemu's, a control page then tiny-machine's 256 MB. A
+  store to its run word runs TinyMachineCPU natively, in OCaml on the
+  host, for k instructions in a stretch's window, through the same
+  hook as tiny-machine's JIT (TinyMachineDevices.jit). mini-9pi maps it
+  into tiny-machine's process as a segment of the class "tinycpu"
+  (Physical: its pages the device's), and tiny-machine on Plan 9
+  (TinyMachineMixCpu) uses it when the segment attaches: its memory
+  is the segment (a Bigarray over its address, Array1.at) and the
+  JIT's hook the device's run. Under QEMU or on a Pi the class is
+  refused and nothing changes. This is t-IX's `microcpu` idea one
+  level down (in t-IX a system call and a device of tiny-machine's).
+  With `-tinycpu` the Pi 2's RAM in mini-qemu is 257 MB smaller (m-IX
+  687 MB).
+- tiny-machine on Plan 9 reads its disks as tiny-kernel uses them, 64
+  KB at a time, straight into the images (Unix.read_bigarray), not
+  their 58 MB before the boot: that read was most of t-IX's start
+  under mini-qemu.
+
+t-ix typed to ls's answer under mini-qemu (the Pi 2, m-IX's boot
+apart): about 105 s with `-tinycpu`. Not done: an arm64 back end, a
+JIT translating ARM32 to the host's code.
 
 ### tiny-machine (t-IX's machine)
 

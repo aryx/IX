@@ -32,7 +32,32 @@ mini-9pi with rio and games), `tiny/docs/plans/plan_tiny_under_mini.md`
 `micro/docs/plans/done/plan_micro_under_tiny.md` (u-IX under t-IX).
 
 How the levels run today, and which optimization is in which build:
-[notes_nested_emulators.md](../notes/notes_nested_emulators.md).
+[notes_nested_emulators.md](../../notes/notes_nested_emulators.md).
+
+**Status: done** (2026-12-22; the author: "I think we reach diminishing
+return", then yes to moving it to done/), and this file kept as its
+record. u-IX runs under t-IX under m-IX, at the console and in rio
+(the author, 2026-12-21: "I was able to run u-ix -window inside t-ix
+-window inside m-ix running under qemu ... I was able to middle click
+on 1+2 and get the result"). Done: step 1's idle (tiny-kernel tickless
+when idle, tiny-machine's window loop skipping sleeps), step 2
+(tiny-machine's ARM32 JIT, also inside m-IX on any host, the Mac's
+QEMU included), step 3 (micro-machine run by tiny-machine, `microcpu`)
+and step 5's `/dev/tinycpu` (mini-qemu runs tiny-cpu; t-ix typed to
+ls's answer 334 s to 105 s with the disks' reads below). The Status
+below has the measures; the note above is the map. Left, for plans of
+their own if they are wanted:
+- step 4, the JavaScript back end for the pages (t-ix.html also does
+  not link `microcpu`'s MicroCPU yet, a cheap step);
+- step 7, the boots' snapshot;
+- mini-9pi with tiny-machine-jit on the real Pi 1 and Pi 2;
+- under mini-qemu, the rest is mini-9pi's own (71%): the card's
+  reads, its collector, the divisions of lib_core's Hashtbl (a mod of
+  its odd sizes, ocaml-light's 2n+1);
+- mini-ml -depend gives a unit's line on another directory's summary
+  only for its constants, not its codes (CLI.depend): a function
+  added before others in lib_core breaks the link of programs not
+  compiled again (Unix.read_bigarray is at the end of Unix.ml for it).
 
 ## The problem: the costs multiply
 

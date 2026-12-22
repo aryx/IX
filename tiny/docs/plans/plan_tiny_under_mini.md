@@ -151,7 +151,8 @@ demonstration and the tests use.
    t-IX's disk: u-IX's console, then its screen, in a tiny-windows
    window, in a rio window.
    Done (2026-12-21), by plan_nested_emulators_speed.md's work: see
-   "Step 5: the whole stack" below. Not yet a recorded check.
+   "Step 5: the whole stack" below; checked by make -C kernels/9pi
+   check-card-nested, in test-long.
 
 ## Step 0: measured (2026-12-18)
 
@@ -613,8 +614,15 @@ the steps above.
   u-IX's screen in t-IX's, in a rio window: seen under QEMU, not
   recorded.
 
+Checked by `make -C kernels/9pi check-card-nested` (test-long): on the
+NESTED card under QEMU's Pi 1, rc's `t-ix`, then `rc u-ix` at t-IX's
+prompt and `1 + 2` at u-IX's, the console as recorded
+(tests/session-card-nested), u-IX answering `- : int = 3`: about 2
+minutes once the card is built, 3 with its build.
+
 Not done yet:
-- A recorded check of it, as check-card-tiny-window is of step 4.
+- The same in rio (`t-ix -window`, `rc u-ix -window`), recorded as
+  check-card-tiny-window is of step 4.
 - The real Pis (the other plan's step 2), and the JIT on the Pi 2's
   card, the main target ("mix running under a pi2").
 - tiny-kernel's timer near the clock's 31-bit wrap (step 4's

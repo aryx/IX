@@ -129,6 +129,7 @@ LONG = \
 	'$(MAKE) -C micro test-long' \
 	'$(MAKE) -C kernels/9pi check-card-tiny' \
 	'$(MAKE) -C kernels/9pi check-card-tiny-window' \
+	'$(MAKE) -C kernels/9pi check-card-nested' \
 	'$(MAKE) check'
 test-long: host
 	@f=$$(mktemp); for c in $(LONG); do echo "$$c"; \

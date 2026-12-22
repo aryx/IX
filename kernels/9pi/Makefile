@@ -1415,6 +1415,27 @@ check-card-tiny: card
 	$(SESSION_PY) $(IXQUIET) --prompt '$$ ' --also '% ' --timeout 600 --out $(B)/qemu-card-tiny.txt --lines tests/session-card-tiny.cmds -- $(QEMU) $(QEMU_BOOT_IX) $(CARD_SD)
 	sed -n '/^% cd \/usr\/pad\/tiny/,$$p' $(B)/qemu-card-tiny.txt | diff - tests/session-card-tiny && echo "ok card: t-IX, tiny-machine on mini-9pi, booted and typed at, under QEMU"
 
+# The whole stack at the console (plan_tiny_under_mini.md, step 5):
+# on the NESTED card, mini-9pi's rc runs t-ix (t-IX booted by
+# tiny-machine-jit -jit), whose prompt runs rc u-ix (u-IX resumed at its
+# console, from u-ix.img) and u-IX answers 1 + 2; the session ends at
+# u-IX's next prompt, "% " as rc's (tests/session-card-nested.cmds).
+# The console from rc's t-ix on must be as recorded
+# (tests/session-card-nested). Under QEMU only: about 80 s there, once
+# the card is built (micro's tix-disk too: a few minutes).
+#   make check-card-nested
+#   make expected-card-nested   records the console again
+check-card-nested expected-card-nested:
+	$(MAKE) NESTED=1 $@-card
+run-card-nested-card: card
+	@mkdir -p $(B)
+	$(SESSION_PY) $(IXQUIET) --prompt '% ' --also '$$ ' --timeout 900 --out $(B)/qemu-card-nested.txt --lines tests/session-card-nested.cmds -- $(QEMU) $(QEMU_BOOT_IX) $(CARD_SD)
+check-card-nested-card: run-card-nested-card
+	sed -n '/^% t-ix/,$$p' $(B)/qemu-card-nested.txt | diff - tests/session-card-nested && echo "ok card: u-IX in t-IX in m-IX, 1 + 2 answered, under QEMU"
+expected-card-nested-card: run-card-nested-card
+	sed -n '/^% t-ix/,$$p' $(B)/qemu-card-nested.txt > tests/session-card-nested
+.PHONY: check-card-nested expected-card-nested run-card-nested-card check-card-nested-card expected-card-nested-card
+
 # t-IX's screen in a rio window (plan_tiny_under_mini.md, step 4): rio
 # started, a window swept over the screen, tiny-machine -window run in
 # it, then square at t-IX's prompt and three arrows

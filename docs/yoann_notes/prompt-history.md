@@ -89156,3 +89156,50 @@ The check runs a console session on the nested card: t-ix, then rc u-ix, then 1 
 It takes about 80 seconds under QEMU, so Claude proposed putting it in test-long as check-card-nested in kernels/9pi/Makefile.
 Claude also listed deferred small fixes and the Pi 2 JIT work, but Yoann's reply picks the stack check.
 Claude had noted CI was green on 923a5ef8, with the tomorrow-morning self.yml run still pending.
+
+------------------------------------------------------------------------
+
+## 2026-12-21 22:21
+
+**Yoann:**
+
+> let's do 1 indeed.
+
+**Claude (summary):**
+
+(summary generation failed - raw answer follows)
+I'm looking at how the existing card sessions are driven, to write the nested one the same way.
+Now a first run in my fresh copy, recording the console to look at it. It builds the nested card first:
+Let the JIT session know I'm adding this to its `kernels/9pi/Makefile` territory:
+I've started the whole-stack check, `make check-card-nested`, and its first run is going now in a fresh copy of HEAD. It builds the card with t-IX and u-IX on it first, which takes a few minutes, then records the console.
+The session goes like this:
+- At mini-9pi's rc prompt (`% `), it types `t-ix`, which boots t-IX.
+- At t-IX's prompt (`$ `), it types `rc u-ix`, which resumes u-IX at its console.
+- At u-IX's prompt (`% `), it types `1 + 2`.
+- It ends at u-IX's next prompt, and the console from `% t-ix` on must match the recording in `tests/session-card-nested`.
+The new files are:
+- **In `kernels/9pi/Makefile`:** the target, with `expected-card-nested` to record the console again. It runs with `NESTED=1`
+
+------------------------------------------------------------------------
+
+## 2026-12-22 06:15
+
+**Yoann:**
+
+> excellent, let's commit
+
+------------------------------------------------------------------------
+
+## 2026-12-21 21:50
+
+**Yoann:**
+
+> is our recent work on optimizing the nested IX has an effect on the web targets and m-ix.html, u-ix.html, etc. ?
+
+**Claude (summary):**
+
+Claude made tiny-kernel's idle tickless, so an idle t-IX no longer traps 400 times a second.
+Natively, 4 s of idle fell from 932,800 instructions to 4,340, and tetris's recorded count dropped 2.6%.
+Claude also added a tickless shortcut to tiny-machine's Plan 9 window loop, cutting idle QEMU load from 60–64% to 38–40% of a host core.
+Claude committed that idle work as 40f1b76a, then built `/dev/tinycpu` across mini-qemu, mini-9pi, mini-ml and tiny-machine.
+Claude committed `/dev/tinycpu` as b362d150; t-IX now boots and answers `ls` under mini-qemu, in about 334 s.

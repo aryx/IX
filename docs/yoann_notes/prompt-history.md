@@ -89905,3 +89905,18 @@ Claude then reviewed both screens, which looked right, and moved on to the rest 
 Claude's answer was a single status line: every change under `micro/` is its own and unchanged since the last `make test`.
 Claude confirmed that the files it touched in `micro/` have not been modified since the last passing test run.
 Claude also noted that edits made by other sessions are excluded from that claim and left alone.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 14:25
+
+**Yoann:**
+
+> we usually move web related stuff under a web/ so maybe it should go in TinyMachine/web/jit/ ?
+
+**Claude (summary):**
+
+Claude asked whether to rebuild TinyMachineWeb.bc.js into the assets repo and bump t-ix.html to v=16.
+Claude noted that t-ix.html loads v=15 of TinyMachineWeb.bc.js from assets, so the JIT stays off until rebuilt.
+Claude had not touched the assets repo, so the live page still runs the interpreter-only build.
+Claude also built the web JIT under tiny/TinyMachine/web/jit/ and committed it as 22500fb8, with tests passing.

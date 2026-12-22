@@ -1,7 +1,7 @@
 % t-ix
 tiny-kernel: TinyKernel.ml, 223 MB for 16 processes, 1 core
 tiny-kernel: / on a disk of 51200 KB, 1 snapshots in /dump; /src on a disk of 8192 KB
-$ rc u-ix
+$ u-ix
 u-IX resumed at its console: a phrase (1 + 2), or ctrl-d to leave
 % 1 + 2
 - : int = 3

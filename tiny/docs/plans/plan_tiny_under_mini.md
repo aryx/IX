@@ -608,20 +608,20 @@ the steps above.
   micro's Machine.ml instead of micro-machine interpreting it on
   tiny-cpu. A u-IX phrase on t-IX on mini-9pi under QEMU's Pi 1: 84 s
   without micro-cpu, 29 s with it.
-- From mini-9pi's prompt on the Pi 1: `t-ix`, then `rc u-ix`, then
+- From mini-9pi's prompt on the Pi 1: `t-ix`, then `u-ix`, then
   `1 + 2`: 43, 22 and 16 s under QEMU; 280, 285 and 366 s under
-  mini-qemu. In rio, `t-ix -window` and then `rc u-ix -window` draw
+  mini-qemu. In rio, `t-ix -window` and then `u-ix -window` draw
   u-IX's screen in t-IX's, in a rio window: seen under QEMU, not
   recorded.
 
 Checked by `make -C kernels/9pi check-card-nested` (test-long): on the
-NESTED card under QEMU's Pi 1, rc's `t-ix`, then `rc u-ix` at t-IX's
+NESTED card under QEMU's Pi 1, rc's `t-ix`, then `u-ix` at t-IX's
 prompt and `1 + 2` at u-IX's, the console as recorded
 (tests/session-card-nested), u-IX answering `- : int = 3`: about 2
 minutes once the card is built, 3 with its build.
 
 Not done yet:
-- The same in rio (`t-ix -window`, `rc u-ix -window`), recorded as
+- The same in rio (`t-ix -window`, `u-ix -window`), recorded as
   check-card-tiny-window is of step 4.
 - The real Pis (the other plan's step 2), and the JIT on the Pi 2's
   card, the main target ("mix running under a pi2").

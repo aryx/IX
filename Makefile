@@ -421,8 +421,8 @@ self-mix self-quick-mix: host
 # the four cores. (t-ix's: make -C tiny run, run-window.)
 # make run-nested and run-window-nested: the same, with t-ix and u-IX on
 # the card too (t-IX's root disk with u-IX ready on it, built first: a
-# few minutes more): t-ix at the card's rc, then rc u-ix at t-IX's
-# prompt; in rio, t-ix -window, then rc u-ix -window
+# few minutes more): t-ix at the card's rc, then u-ix at t-IX's
+# prompt; in rio, t-ix -window, then u-ix -window
 # (docs/notes/notes_nested_emulators.md).
 run run-window run-nested run-window-nested: host
 	$(MAKE) -C kernels/9pi $(patsubst run%,run-self%,$@)

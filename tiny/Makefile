@@ -51,8 +51,8 @@
 #                programs (Linux on arm64), not the Mac (make run-jit:
 #                make run's; make self-jit: make self's; see below)
 #   make run-window-nested  the same with u-IX ready on t-IX's root
-#                disk: rc u-ix -window at t-IX's prompt, u-IX under t-IX
-#                (make run-nested: make run's, rc u-ix, then 1 + 2); by
+#                disk: u-ix -window at t-IX's prompt, u-IX under t-IX
+#                (make run-nested: make run's, u-ix, then 1 + 2); by
 #                the JIT on Linux arm64
 #   make self-quick  has t-IX build a few of its own targets on
 #                tiny-kernel, and compares them with the host's (25 s)
@@ -303,8 +303,8 @@ run run-window: stage0
 # make run-nested and make run-window-nested: the same, t-IX booted
 # from runnested.img, a copy of micro/'s t-IX root disk with u-IX ready
 # on it (micro/'s make tix-disk, a few minutes, made here when it is
-# missing; make -C ../micro tix-disk makes it again): rc u-ix at t-IX's
-# prompt, then a phrase (1 + 2), or rc u-ix -window, u-IX's screen in
+# missing; make -C ../micro tix-disk makes it again): u-ix at t-IX's
+# prompt, then a phrase (1 + 2), or u-ix -window, u-IX's screen in
 # t-IX's (../docs/notes/notes_nested_emulators.md). The copy is kept
 # from one run to the next, as run.img, until that disk is made again.
 # By tiny-machine-jit (make jit, below) where it runs, Linux on arm64:

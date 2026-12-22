@@ -222,7 +222,7 @@ the read_file below included):
 | | QEMU | mini-qemu |
 |---|---:|---:|
 | `t-ix`: t-IX booted | 43 s | 280 s |
-| `rc u-ix`: u-IX's disk copied, its message | 22 s | 285 s |
+| `u-ix`: u-IX's disk copied, its message | 22 s | 285 s |
 | `1 + 2` typed: u-IX resumed, its answer | 16 s | 366 s |
 
 Most of what is left is t-IX's own work while micro-machine reads its
@@ -236,11 +236,11 @@ of its size (natively the phrase's session 11.7 s to 6.3 s, by the JIT
 |---|---|
 | t-IX on the host | `make run` in tiny/ (`make run-window` for its window) |
 | t-IX on the host, by the JIT (Linux arm64) | `make run-jit` or `make run-window-jit` in tiny/ |
-| u-IX under t-IX on the host | `make run-window-nested` in tiny/ (`make run-nested` for the console), by the JIT on Linux arm64; at t-IX's prompt, `rc u-ix -window` (or `rc u-ix`, then a phrase) |
+| u-IX under t-IX on the host | `make run-window-nested` in tiny/ (`make run-nested` for the console), by the JIT on Linux arm64; at t-IX's prompt, `u-ix -window` (or `u-ix`, then a phrase) |
 | t-IX building itself, by the JIT | `make self-jit` in tiny/ |
 | u-IX under t-IX, checked | `make test-long` in micro/ (micro/tests/tiny_long.sh); `TM=` gives tiny-machine, for example `TM="_mk/5/tiny/tiny-machine-jit -jit"` |
 | t-IX under m-IX, under QEMU | `make -C kernels/9pi check-card-tiny`, or at the card's rc: `t-ix` (`tiny/TinyMachine/mix/t-ix.rc`) |
-| u-IX under t-IX under m-IX | `make run-window-nested` at the top (QEMU's Pi 2, the card to build ix on, with `t-ix` and t-IX's disk with u-IX ready on it; `make run-window` leaves them out), rio, a window: `t-ix -window`; at t-IX's prompt, `rc u-ix -window` (or, at the console, `t-ix`, then `rc u-ix`, then a phrase); `t-ix -window`'s window shows t-IX's console until a program draws on t-IX's screen, and F1 switches between the two |
+| u-IX under t-IX under m-IX | `make run-window-nested` at the top (QEMU's Pi 2, the card to build ix on, with `t-ix` and t-IX's disk with u-IX ready on it; `make run-window` leaves them out), rio, a window: `t-ix -window`; at t-IX's prompt, `u-ix -window` (or, at the console, `t-ix`, then `u-ix`, then a phrase); `t-ix -window`'s window shows t-IX's console until a program draws on t-IX's screen, and F1 switches between the two |
 
 ## What is next
 

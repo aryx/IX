@@ -1236,7 +1236,7 @@ CARD_LIB = lib/desktop/apps=../../windows/desktop/apps.table lib/desktop/desk=..
 # tix-disk makes it (50 MB, and a few minutes: micro/'s host programs,
 # u-IX booted natively), and t-ix, which boots t-IX from it by
 # tiny-machine-jit: u-IX under t-IX under m-IX is t-ix at the card's rc,
-# then rc u-ix at t-IX's prompt (t-ix -window in rio, then rc u-ix
+# then u-ix at t-IX's prompt (t-ix -window in rio, then u-ix
 # -window) (docs/notes/notes_nested_emulators.md). make card NESTED=1
 # writes card-nested.img, not card.img. Without NESTED, the card to
 # build ix on (SELF, make run-window's) has none of t-IX's images
@@ -1417,7 +1417,7 @@ check-card-tiny: card
 
 # The whole stack at the console (plan_tiny_under_mini.md, step 5):
 # on the NESTED card, mini-9pi's rc runs t-ix (t-IX booted by
-# tiny-machine-jit -jit), whose prompt runs rc u-ix (u-IX resumed at its
+# tiny-machine-jit -jit), whose prompt runs u-ix (u-IX resumed at its
 # console, from u-ix.img) and u-IX answers 1 + 2; the session ends at
 # u-IX's next prompt, "% " as rc's (tests/session-card-nested.cmds).
 # The console from rc's t-ix on must be as recorded

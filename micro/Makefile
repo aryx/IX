@@ -43,7 +43,7 @@
 #   make tix-disk  _make/tix-disk.img, t-IX's root disk with u-IX
 #                ready on it, saved at its console and at its screen
 #                (tix_disk.sh): mini-9pi's card has it, for u-IX under
-#                t-IX under m-IX (its t-ix, then rc u-ix at t-IX's
+#                t-IX under m-IX (its t-ix, then u-ix at t-IX's
 #                prompt)
 #   make test-long  runs them on tiny-kernel at length: micro-ml there,
 #                u-IX resumed and its window (tests/tiny_long.sh, a few

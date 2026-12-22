@@ -4,7 +4,7 @@
 #
 # t-ix: t-IX booted on m-IX, from the card's /usr/pad/tiny (its kernel's
 # image and its two disks): the root's disk with u-IX ready on it when
-# the card has it (u-ix.img, micro/tix_disk.sh: rc u-ix at t-IX's
+# the card has it (u-ix.img, micro/tix_disk.sh: u-ix at t-IX's
 # prompt), by tiny-machine-jit, whose JIT runs t-IX's code as arm's.
 # -nojit runs the interpreter, tiny-machine; the other options are
 # tiny-machine's, -window in rio:

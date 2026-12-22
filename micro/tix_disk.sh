@@ -9,9 +9,8 @@
 # first read, and at its screen's first wait (640 by 480, in t-IX's
 # 1024 by 768). The disk holds t-IX's system, as tiny/Makefile's images
 # make it, micro-machine.texe as /bin/micro-machine, the two saved
-# states and u-IX's disks in /micro, and u-ix in /usr/glenda, the
-# home, the script that resumes
-# one (rc u-ix, or rc u-ix -window, at t-IX's prompt).
+# states and u-IX's disks in /micro, and /bin/u-ix, the script (#!/bin/rc)
+# that resumes one (u-ix, or u-ix -window, at t-IX's prompt).
 # It reads a build: micro-machine.texe (make tix), t-IX's system
 # (make -C ../tiny images), and micro-ml and micro-machine for the host
 # (make stage0).
@@ -31,10 +30,10 @@ $MM -m 6 -d $W/root/micro/disk.window -size 640x480 -events $W/none \
   -save $W/root/micro/state.window $W/boot.img < $W/input.window > /dev/null
 # (each run on a copy of the disk saved with the state: the state's
 # memory knows the disk as it was then)
-mkdir -p $W/root/usr/glenda
-cat > $W/root/usr/glenda/u-ix <<'EOF'
+cat > $W/root/bin/u-ix <<'EOF'
+#!/bin/rc
 # u-IX resumed where it was saved, at its console or, with -window,
-# at its screen (micro/tix_disk.sh): rc u-ix [-window]
+# at its screen (micro/tix_disk.sh): u-ix [-window]
 if(~ $1 -window) {
   cp /micro/disk.window /micro/disk.run
   micro-machine -d /micro/disk.run -window -resume /micro/state.window

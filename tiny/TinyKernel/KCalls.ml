@@ -161,6 +161,16 @@ let header bytes =
     Some (16, word 4, word 8, word 12)
   else None
 
+(* a file's first n bytes, or fewer; "" for a directory or no file *)
+let file_head (caps : < Kcap.user; .. >) (node : KFiles.node option) n =
+  match node with
+  | Some (Data d) -> Bytes.sub_string d.dbytes 0 (min n d.dsize)
+  | Some (Rom (at, size)) -> KFiles.rom_string caps at (min n size)
+  | Some (Disk (fs, r, i)) when not (KFS.fs_is_dir caps fs r i) ->
+      let _, size, _ = KFS.fs_kind caps fs r i in
+      KFS.fs_read_string caps fs r i 0 (min n size)
+  | _ -> ""
+
 (* a file of the disk as a program's, to share its text (KMemory's
  * key; its stamp is its date and size) *)
 let disk_key fs r i =
@@ -188,12 +198,7 @@ let load_prog (caps : < Kcap.user; .. >) p (node : KFiles.node option) argv =
         let _, size, _ = KFS.fs_kind caps fs r i in
         size
     | _ -> raise Bad in
-  let first =
-    match node with
-    | Some (Data d) -> Bytes.sub_string d.dbytes 0 (min n 16)
-    | Some (Rom (at, _)) -> KFiles.rom_string caps at (min n 16)
-    | Some (Disk (fs, r, i)) -> KFS.fs_read_string caps fs r i 0 (min n 16)
-    | _ -> "" in
+  let first = file_head caps node 16 in
   let skip, size, memory, tsize = match header first with
     | Some (h, size, memory, tsize)
       when size <= n - h && tsize <= size && tsize land 4095 = 0 ->
@@ -256,18 +261,36 @@ let load_prog (caps : < Kcap.user; .. >) p (node : KFiles.node option) argv =
   p.memory <- memory
 
 (* exec's and spawn's (path, argv): the program's file, its arguments
- * (64 at most: a linker's line names its objects; old: 16) *)
+ * (64 at most: a linker's line names its objects; old: 16). A script
+ * whose first line is "#!interpreter arg..." is its interpreter's
+ * program, with the arguments interpreter, arg..., the script's path,
+ * then the caller's but its argv[0]: "#!/bin/rc" runs it by rc, as
+ * Plan 9's exec and Unix's since 4.2BSD do. One level: the interpreter
+ * is not a script itself. *)
 let program (caps : < Kcap.user; .. >) p =
-  let node =
-    KFiles.walk caps !KFiles.top
-      (KFiles.names p.cwd (ustr caps p (reg caps p 1)))
-  in
+  let walk path = KFiles.walk caps !KFiles.top (KFiles.names p.cwd path) in
+  let path = ustr caps p (reg caps p 1) in
+  let node = walk path in
   let rec args i acc =
     if i >= 64 then raise Bad
     else
       let a = KMemory.upeek caps (user caps p (reg caps p 2 + (4 * i)) 4) in
       if a = 0 then List.rev acc else args (i + 1) (ustr caps p a :: acc) in
-  node, args 0 []
+  let argv = args 0 [] in
+  let head = file_head caps node 128 in
+  if String.length head > 2 && String.sub head 0 2 = "#!" then begin
+    let line =
+      match String.split_on_char '\n' head with l :: _ -> l | [] -> head in
+    let words =
+      List.filter (fun w -> w <> "")
+        (String.split_on_char ' ' (String.sub line 2 (String.length line - 2)))
+    in
+    match words with
+    | interp :: _ ->
+        walk interp, words @ (path :: (match argv with _ :: l -> l | [] -> []))
+    | [] -> raise Bad
+  end
+  else node, argv
 
 (* exec(path, argv): the program and its arguments are all read before
  * the partition is changed, so a failed exec returns. A traced process

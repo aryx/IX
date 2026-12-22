@@ -14,7 +14,10 @@
  * The console's text is in the window too, since there is no terminal
  * beside it as on the other hosts (what the machine writes goes to
  * the window it was started in, the same one): its last lines, and the
- * keys typed, which nothing else echoes. It is shown until the machine
+ * keys typed, which nothing else echoes. There the window is the
+ * terminal: it edits the line typed and gives it at its end, as the
+ * page's (TinyMachineWeb), since tiny-kernel's console keeps no line.
+ * It is shown until the machine
  * draws on its screen (a program such as windows takes the window),
  * and F1 then switches between the screen and it, as a Linux's
  * Ctrl-Alt-F1 its text console. F1 is not given to the machine.

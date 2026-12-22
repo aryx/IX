@@ -89633,3 +89633,41 @@ The plan lists 16 fundamental gaps, each with a proposed fix, a size estimate, a
 Claude proposed four phases: wrong results first, then losing work, then writing programs on u-IX, then the editor and viewers.
 Claude flagged three decisions for Yoann: the 7,800-line budget (currently 8,487), refusing type bypasses in phrases, and the exhaustiveness check.
 Nothing was committed, and the first phase can start without waiting on those decisions.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 13:19
+
+**Yoann:**
+
+> ok let's commit and stop here
+
+**Claude (summary):**
+
+Claude ran `make test` before committing, as the standing rule requires, and it takes about 2.5 minutes.
+Another session held the dune build lock, so Claude left it alone and retried until the lock was free.
+All 226 jobs passed, which Claude reported as the verified result of the test run.
+Claude left out the other sessions' kernel and `languages/c` changes, and noted `make self-quick-mix` as a suggestion.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 13:13
+
+**Yoann:**
+
+> it still crash and constantly print some kkkkkk on red background on the screen and stop after 30sec maybe but there is no debug info to read; just some kkkkkkkkkkkkkkkkkkk
+
+**Claude (summary):**
+
+Claude traced the red-screen `k` flood to a mini-cc -O3 bug, where `*s++` never stored the pointer back.
+Claude committed the compiler fix as a041ee35 and logged the bug in `docs/plans/bugs/ix.md`.
+Claude also committed 1460363c so a second kfault during printing prints one short line and stops.
+Claude had asked for the red-band `lr` line from the Pi 2 to find the actual crash, which is not yet located.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 13:32
+
+**Yoann:**
+
+> in t-ix -window under the pi2, I'm not able to type correctly some commands; some of the key press seems to get lost, and when I type finally windows and enter it says sh: windows: not found

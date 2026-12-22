@@ -38,6 +38,8 @@ type t = {
   mutable on_console : bool;
   mutable drawn : bool;
   mutable frames : int;
+  (* the line typed at the console, given to the machine at its end *)
+  typing : Buffer.t;
 }
 
 let kept = 100
@@ -61,7 +63,7 @@ let open_ (caps : < caps; .. >) : t =
     paper = Display.color display Display.white;
     ink = Display.color display Display.black;
     lines = []; line = Buffer.create 80; text_changed = true;
-    on_console = false; drawn = false; frames = 0 }
+    on_console = false; drawn = false; frames = 0; typing = Buffer.create 80 }
 
 (* the first n of a list *)
 let rec first (n : int) (l : 'a list) : 'a list =
@@ -96,6 +98,28 @@ let key_bytes (k : string) : string =
   else if k = Keyboard.right then "\131"
   else if String.length k = 1 && Char.code k.[0] < 128 then k
   else ""
+
+(* At the console, a terminal's key, as TinyMachineWeb's: the line
+ * edited and echoed, given at Enter; ^C at once (tiny-kernel kills the
+ * program running). tiny-kernel's console keeps no line of its own: a
+ * backspace given to it was in the shell's line, which the view showed
+ * erased (the author's Pi 2: "sh: windows: not found"). On the
+ * machine's screen, each key as it comes. *)
+let terminal_key (w : t) (mc : TinyMachineDevices.machine) (c : char) : unit =
+  match c with
+  | '\003' ->
+      Buffer.clear w.typing; text w "\n";
+      TinyMachineDevices.console_type mc.cons "\003"
+  | '\b' | '\127' ->
+      let n = Buffer.length w.typing in
+      if n > 0 then (Buffer.truncate w.typing (n - 1); text w "\b")
+  | '\n' ->
+      Buffer.add_char w.typing '\n'; text w "\n";
+      TinyMachineDevices.console_type mc.cons (Buffer.contents w.typing);
+      Buffer.clear w.typing
+  | c when c >= ' ' && c <= '~' ->
+      Buffer.add_char w.typing c; text w (String.make 1 c)
+  | _ -> ()
 
 (* the band of rows from y: whether the machine's screen differs from
  * what was shown there *)
@@ -201,13 +225,16 @@ let poll (w : t) (mc : TinyMachineDevices.machine) : unit =
     end;
     let b = String.concat "" (List.map key_bytes ks) in
     w.given <- w.given + String.length b;
-    (* (echoed in the console's view, as a terminal does: what is
-     * printable, a line's end, a key that takes one back) *)
-    text w (String.concat "" (List.map (fun c ->
-        if (c >= ' ' && c <= '~') || c = '\n' || c = '\b' || c = '\127'
-        then String.make 1 c else "")
-        (List.init (String.length b) (String.get b))));
-    TinyMachineDevices.console_type mc.cons b in
+    if w.on_console || not w.drawn then String.iter (terminal_key w mc) b
+    else begin
+      (* (echoed in the console's view all the same: what is printable,
+       * a line's end, a key that takes one back) *)
+      text w (String.concat "" (List.map (fun c ->
+          if (c >= ' ' && c <= '~') || c = '\n' || c = '\b' || c = '\127'
+          then String.make 1 c else "")
+          (List.init (String.length b) (String.get b))));
+      TinyMachineDevices.console_type mc.cons b
+    end in
   (* the mouse, the keys or the tick, whichever comes first: waited for,
    * since mini-ml's threads read the mouse and the keys only when the
    * program waits; then what else is there already *)

@@ -194,9 +194,38 @@ type screen = {
   context : U.any;
   picture : U.any;
   words : U.any;
-  palette : int array;
-  mutable shown : string;
+  (* the 256 colours as words, a Uint32Array *)
+  palette : U.any;
+  (* the screen's bytes last shown, a Uint8Array *)
+  shown : U.any;
+  mutable first : bool;
 }
+
+(* [update(memory, at, n, shown, words, palette, all)], in JavaScript:
+ * the screen's n bytes at [at] of the memory's Uint8Array compared with
+ * those shown, each one changed (all of them when [all]) kept and
+ * turned into its pixel; 0 if none changed, else 1, or 3 when a pixel
+ * is not black.
+ * opti: the memory a Bigarray (since TinyMachineCPU's D1), a byte read
+ * in OCaml is js_of_ocaml's caml_ba_get_1, and the screen a string
+ * made each frame cost 60% of a busy page without the JIT (2 to 3
+ * million instructions a second in Chrome; the interpreter's loop runs
+ * 12): this is one pass over typed arrays.
+ * old: let pixels = TinyMachineCPU.sub_string m.mem screen n in
+ *      if pixels <> s.shown then (s.shown <- pixels; for i ... done) *)
+let update : U.any =
+  U.js_expr
+    {|(function (m, at, n, shown, words, palette, all) {
+        var changed = 0, any = 0;
+        for (var i = 0; i < n; i++) {
+          var c = m[at + i];
+          if (all || c !== shown[i]) {
+            shown[i] = c; words[i] = palette[c]; changed = 1; }
+        }
+        if (!changed) return 0;
+        for (var i = 0; i < n; i++) any |= shown[i];
+        return any ? 3 : 1;
+      })|}
 
 let screen_open canvas =
   (* The canvas takes the machine's size, whatever the page gave it:
@@ -215,23 +244,28 @@ let screen_open canvas =
       [| U.inject (get (get picture "data") "buffer") |] in
   let c k = Char.code TinyMachineDevices.colours.[k] in
   let palette =
-    Array.init 256 (fun i ->
-      (255 lsl 24) lor (c ((3 * i) + 2) lsl 16) lor (c ((3 * i) + 1) lsl 8)
-      lor c (3 * i)) in
-  { context; picture; words; palette; shown = "" }
+    U.new_obj (get U.global "Uint32Array") [| U.inject 256 |] in
+  for i = 0 to 255 do
+    U.set palette i
+      ((255 lsl 24) lor (c ((3 * i) + 2) lsl 16) lor (c ((3 * i) + 1) lsl 8)
+       lor c (3 * i))
+  done;
+  let shown =
+    U.new_obj (get U.global "Uint8Array")
+      [| U.inject (TinyMachineDevices.width * TinyMachineDevices.height) |] in
+  { context; picture; words; palette; shown; first = true }
 
 let screen_show s (m : TinyMachineCPU.machine) =
   let n = TinyMachineDevices.width * TinyMachineDevices.height in
-  let pixels = TinyMachineCPU.sub_string m.mem TinyMachineDevices.screen n in
-  if pixels <> s.shown then begin
-    s.shown <- pixels;
-    let any = ref 0 in
-    for i = 0 to n - 1 do
-      let c = Char.code (String.unsafe_get pixels i) in
-      any := !any lor c;
-      U.set s.words i s.palette.(c)
-    done;
-    lit := !any <> 0;
+  (* (a Bigarray's typed array, js_of_ocaml's field data) *)
+  let bytes = get (Obj.magic m.mem) "data" in
+  let r : int =
+    U.fun_call update
+      [| bytes; U.inject TinyMachineDevices.screen; U.inject n; s.shown;
+         s.words; s.palette; U.inject (Js.bool s.first) |] in
+  s.first <- false;
+  if r <> 0 then begin
+    lit := r = 3;
     ignore
       (call s.context "putImageData"
          [| U.inject s.picture; U.inject 0; U.inject 0 |])

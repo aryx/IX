@@ -89307,3 +89307,94 @@ Claude ran `make test` before that commit, and it passed.
 Claude updated the two memories that said `make test` takes about 2 minutes, now that the budget is 3.
 Uncommitted files remain in the tree from the nested emulators session: the plan's move to `done/`, `notes_nested_emulators.md`, and `plan_tiny_under_mini.md`.
 Claude noted that closing this session leaves those uncommitted files untouched.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 08:10
+
+**Yoann:**
+
+> in micro/ in make loc, when saying that we skip some targets, we could list the one we skip in parenthesis with the dirs (e.g., web/)
+
+------------------------------------------------------------------------
+
+## 2026-12-22 08:10
+
+**Yoann:**
+
+> and maybe same for tiny/
+
+------------------------------------------------------------------------
+
+## 2026-12-22 08:01
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude moved the nested emulators plan into docs/plans/done/ and fixed its relative links.
+Claude marked the plan done, listing the finished work and the remaining open items.
+Claude updated the notes' mini-qemu section to describe /dev/tinycpu and the disk reads, with the 105 s figure.
+Claude committed the move as 59eaa99d after make test passed, with the links updated.
+Claude left the untracked micro/.codemapignore alone, since it was not part of this work.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 08:14
+
+**Yoann:**
+
+> excellent. Can I finally close this session?
+
+**Claude (summary):**
+
+Claude said the session can be closed, since nothing is running and everything is committed at 59eaa99d.
+Claude pointed out the only uncommitted leftovers are `micro/.codemapignore` and possibly the top `Makefile` change, neither of which is Claude's.
+Claude directed the remaining work to the Status section of the moved plan, `docs/plans/done/plan_nested_emulators_speed.md`.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 08:14
+
+**Yoann:**
+
+> maybe one thing I can do before is to try to run the nested under my Pi 2
+
+**Claude (summary):**
+
+Claude recommended building the Pi card with `make -C kernels/9pi card NESTED=1`, producing `card-nested.img` with the 50 MB u-IX root disk.
+Claude advised writing it with `dd` after checking the device name with `lsblk`, since `dd` replaces the whole disk.
+On the Pi 2, Claude suggested running `t-ix` then `rc u-ix`, or `t-ix -window` then `rc u-ix -window` in rio.
+Claude asked for timings and a photo or console log if it fails, since the JIT has never run on real hardware.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 08:10
+
+**Yoann:**
+
+> so we better know what is actually skipped
+
+**Claude (summary):**
+
+Claude recommended adding the skipped directories to the two "hosts" entries in `scripts/stats/loc.py`.
+The two entries are micro's and tiny-machine's, so the line counts reflect what is actually measured.
+Yoann's follow-up, "excellent! Let's commit", shows he accepted this change to the LOC script.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 08:17
+
+**Yoann:**
+
+> it is a bit annoying to have to run rc u-ix. How many LOC to extend tiny-kernel to support shebang? or is there something else in the tiny spirit we should do related to that?
+
+**Claude (summary):**
+
+Claude recommended adding `#!` support to tiny-kernel's `KCalls.program`, about 15 lines, following mini-9pi's `Exec.resolve`.
+Claude proposed moving `u-ix` to `/bin` as a `#!/bin/rc` script, written by `micro/tix_disk.sh` in two lines.
+Claude said this would let `u-ix` run without `rc`, covering `exec` and `spawn` alike, so the shell and tiny-build benefit.
+Claude noted a kernel change needs `make test` and `make self-quick-tix` to verify it.
+Claude rejected the old Unix v6/v7 shell fallback and the no-code option as more awkward or not fixing the problem.

@@ -500,6 +500,11 @@ GROUP_OF = {"the reference kernels": "kernels/",
             "editors/drscheme/, turbopascal/": "languages/"}
 SHORT = {"the reference kernels": "the reference ones",
          "tiny-kernel's sh.c, mltests.c": "user/sh.c, mltests.c"}
+# the directories an entry not named by its path skips, said after its
+# name (the author, 2026-12-22: "so we better know what is actually
+# skipped")
+DIRS = {"tiny-machine's hosts": "sdl/, unix/, web/",
+        "micro's hosts": "unix/, web/"}
 
 # What is not counted in m-ix, but said at the end, each with its
 # lines: alternatives and options, which ix builds and runs the same
@@ -1019,6 +1024,8 @@ def main():
         for name in dict(LINES)["tiny/"] + ["tiny/'s apps and games"]:
             if name in extra:
                 row(name, extra[name], 2)
+                if name in DIRS:
+                    print(f"{'':>13}({DIRS[name]} of tiny/TinyMachine/)")
         return
     if "-u" in sys.argv[1:]:
         # u-ix alone: the same rows and numbers as below, micro/'s only
@@ -1036,7 +1043,9 @@ def main():
         print(f"{tests['lines']:>7,}  its tests, not counted")
         hosts = extra.get("micro's hosts")
         if hosts:
-            print(f"{hosts['lines']:>7,}  its front ends for other targets than t-IX's, not counted")
+            dirs = DIRS["micro's hosts"]
+            print(f"{hosts['lines']:>7,}  its front ends for other targets than t-IX's "
+                  f"({dirs}), not counted")
         return
     order = [g for g, _ in GROUPS] + ["tests", "other"]
     first = True
@@ -1113,6 +1122,8 @@ def main():
             group = GROUP_OF.get(name) or next(
                 (g for g, names in LINES if (name in names if names else name.startswith(g))), "")
             short = SHORT.get(name) or (name[len(group):] if name.startswith(group) else name)
+            if name in DIRS:
+                short += f" ({DIRS[name]})"
             groups[group].append(f"{short} {extra[name]['lines']:,}")
             sums[group] += extra[name]["lines"]
         for group, items in groups.items():

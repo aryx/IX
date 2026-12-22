@@ -256,6 +256,7 @@ let flush_all t (k : core) =
  *   domain only; another core asks ([ask]).
  * Not safe there, and so the first core's only: Prof's counts. *)
 let cores_parallel = ref false
+let tinycpu = ref false
 
 (* with the lock, when the cores run at the same time *)
 let hold t f =
@@ -623,19 +624,34 @@ let create cfg =
   let uart = Pl011.create ~output:cfg.serial0 ~line:(fun on -> Intc.set intc 57 on) in
   let mini = Miniuart.create ~output:cfg.serial1 ~line:(fun on -> Intc.set intc 29 on) in
   (* (the Pi 2's GB less what the I/O space hides) *)
-  let ram = Bytes.make (min cfg.ram_size io) '\000' in
+  (* Tinycpu's address (-tinycpu), 0 for none: the Pi 1's after the I/O
+   * space, where nothing answers; the Pi 2's the last 257 MB before it,
+   * its RAM then ending there and the VideoCore's below (mini-9pi's
+   * physical addresses are ints of 31 bits on ARM, and the Pi 2's RAM
+   * goes up to the I/O space; the RAM's own fast path in Memory comes
+   * before a device mapped over it) *)
+  let tinycpu =
+    if not !tinycpu then 0
+    else if cfg.pi2 then io - Tinycpu.size
+    else io + 0x1000000 in
+  let ram_size = if tinycpu <> 0 && cfg.pi2 then tinycpu else cfg.ram_size in
+  let ram = Bytes.make (min ram_size io) '\000' in
   Memory.map_bytes mem ~base:0 "ram" ram;
   if par then Memory.map_bytes inner ~base:0 "ram" ram;
   (* the I/O space, where no device answers: zero, and a note *)
   let unassigned = Devices.unassigned ~log:(fun what off -> cfg.log (Printf.sprintf "unassigned %s at 0x%x" what (io + off))) in
   map ~base:io ~size:0x1000000 "io" unassigned;
   map ~base:0x40000000 ~size:0x40000000 "gpu" unassigned;
+  (* tiny-machine's processor, run here for tiny-machine on mini-9pi: a
+   * device no Pi has *)
+  if tinycpu <> 0 then
+    Tinycpu.create ~base:tinycpu ~map:(fun name base size d -> map ~base ~size name d);
   let local = ref unassigned in
   if cfg.pi2 then map ~base:0x40000000 ~size:0x100 "local" { Memory.read = (fun off n -> !local.read off n); write = (fun off n v -> !local.write off n v) };
   let dev base size name d = map ~base:(io + base) ~size name d in
   dev 0x3000 0x1c "systimer" (Systimer.device timer);
   dev 0xb200 0x28 "intc" (Intc.device intc);
-  dev 0xb880 0x40 "mailbox" (Devices.mailbox ~mem:inner ~ram_size:cfg.ram_size ~vc_base:(cfg.ram_size - vc_size) ~board_rev:(if cfg.pi2 then 0xa21041 else 0x900021) ~on_framebuffer:(Framebuffer.configure fb));
+  dev 0xb880 0x40 "mailbox" (Devices.mailbox ~mem:inner ~ram_size ~vc_base:(ram_size - vc_size) ~board_rev:(if cfg.pi2 then 0xa21041 else 0x900021) ~on_framebuffer:(Framebuffer.configure fb) ~tinycpu);
   dev 0x104000 0x10 "rng" (Devices.rng ~pi4:false);
   dev 0x200000 0xb4 "gpio" (Devices.regs ~fixed:[] ());
   dev 0x201000 0x1000 "uart0" (Pl011.device uart);

@@ -1,0 +1,16 @@
+; tiny-machine's processor for Tinycpu: tiny/'s TinyMachineCPU.ml, with
+; TinyLibMachine a module in it (by mini-ml -pp, as tiny/dune: its
+; type t = [%mli] and [@@deriving show]), compiled here (tiny/'s libraries have a
+; Common of their own, which a program of lib_core's cannot link), as
+; tiny/TinyMachine/micro/dune compiles micro/'s Machine.ml for tiny-machine
+(rule
+ (deps ../../tiny/TinyLibMachine.ml ../../tiny/TinyLibMachine.mli
+  ../../tiny/TinyMachine/TinyMachineCPU.ml)
+ (action
+  (with-stdout-to
+   TinyMachineCPU.ml
+   (progn
+    (echo "module TinyLibMachine = struct\n# 1 \"tiny/TinyLibMachine.ml\"\n")
+    (run %{bin:mini-ml} -pp ../../tiny/TinyLibMachine.ml)
+    (echo "end\n# 1 \"tiny/TinyMachine/TinyMachineCPU.ml\"\n")
+    (cat ../../tiny/TinyMachine/TinyMachineCPU.ml)))))

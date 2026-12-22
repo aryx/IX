@@ -252,8 +252,10 @@ let step_in env m lo hi off top =
 
 let step env m = step_in env m 0 0 0 0
 
+let made = ref memory
+
 let boot image =
-  let m = { r = registers (); pc = 0; mem = memory !memsize } in
+  let m = { r = registers (); pc = 0; mem = !made !memsize } in
   blit_string image 0 m.mem 0 (String.length image);
   set_reg m sp !memsize;
   m

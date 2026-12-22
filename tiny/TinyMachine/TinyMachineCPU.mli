@@ -303,6 +303,9 @@ val step : env -> machine -> unit
 val step_in : env -> machine -> int -> int -> int -> int -> unit
 val direct : bool ref
 val boot : Common.blob -> machine
+(* the memory [boot] makes: [memory], or a host's own (tiny-machine's on
+ * mini-9pi: mini-qemu's Tinycpu's) *)
+val made : (int -> memory) ref
 
 (* [image name bytes] checks that the bytes fit in the memory. [show]
  * lists the instructions a machine adds (TinyMachineDevices.show). *)

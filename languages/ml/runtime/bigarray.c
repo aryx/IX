@@ -44,6 +44,16 @@ ml_bigarray_data(value n)
 	return b;
 }
 
+/* the data at an address: memory that is not the collector's, which
+ * leaves a pointer outside its spaces as it is (gc.c's copy). A segment
+ * attached: tiny-machine's memory on mini-9pi, mini-qemu's Tinycpu's
+ * (Bigarray.Array1.at) */
+value
+ml_bigarray_at(value a)
+{
+	return (value)Long_val(a);
+}
+
 #define Big_data(a) Bytes(Field(a, 0))
 #define Big_dim(a) Long_val(Field(a, 1))
 #define Big_size(a) Long_val(Field(a, 2))

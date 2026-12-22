@@ -68,5 +68,7 @@ val unassigned : log:(string -> int -> unit) -> Memory.device
  * as in QEMU). As in QEMU, channel 0 is never answered. Buffers are
  * given by bus address (the top two bits are dropped). [board_rev] is
  * the board revision it gives (the Pi1's or the Pi4's). *)
-val mailbox : mem:Memory.t -> ram_size:int -> vc_base:int -> board_rev:int -> on_framebuffer:(Framebuffer.geometry -> unit) -> Memory.device
+(* [tinycpu]: Tinycpu's address, told by a tag of mini-qemu's own
+ * (0x0001f001), 0 for none *)
+val mailbox : tinycpu:int -> mem:Memory.t -> ram_size:int -> vc_base:int -> board_rev:int -> on_framebuffer:(Framebuffer.geometry -> unit) -> Memory.device
 

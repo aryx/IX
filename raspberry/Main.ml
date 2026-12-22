@@ -9,7 +9,7 @@
  * is the fastest. *)
 
 
-let usage = "usage: mini-qemu -M raspi1ap|raspi2b|raspi4b [-m size] [-smp n] [-nographic | -display none] (-kernel image | -device loader,file=F,addr=A | -bios F) [-drive file=F,if=sd] [-serial S]... [-audiodev wav,path=F] [-ips N] [-cores-parallel] [-d] [-trace N] [-prof F] [-status N] [-symbols ELF] [-meters [on|off]] [-qmp unix:path,server,nowait]"
+let usage = "usage: mini-qemu -M raspi1ap|raspi2b|raspi4b [-m size] [-smp n] [-nographic | -display none] (-kernel image | -device loader,file=F,addr=A | -bios F) [-drive file=F,if=sd] [-serial S]... [-audiodev wav,path=F] [-ips N] [-cores-parallel] [-tinycpu] [-d] [-trace N] [-prof F] [-status N] [-symbols ELF] [-meters [on|off]] [-qmp unix:path,server,nowait]"
 
 (* -h: how, by examples, each one as it runs *)
 let help = usage ^ {|
@@ -24,7 +24,9 @@ The UART is this terminal, raw. Accepted as QEMU's: -cpu -serial -monitor -appen
 in a window it is also played, by SDL.
 Its own: -ips N, instructions a simulated microsecond (30); -cores-parallel, the
 Pi 2's started cores each on a core of the host's (built by OCaml 5; else, and by
-default, they take turns: the same run each time); -d, unassigned I/O and
+default, they take turns: the same run each time); -tinycpu, a device of
+tiny-machine's processor, which tiny-machine on mini-9pi then runs natively here
+(the Pi 2's memory 257 MB less: raspberry/accel/Tinycpu.mli); -d, unassigned I/O and
 undefined instructions logged; -trace N, the Pi4's first N instructions (-N: every
 N-th); -prof F, every 1024th PC counted into F; -status N, where the guest is,
 every N seconds (-symbols ELF: its PCs named), all on standard error.
@@ -222,6 +224,7 @@ let main (caps : < Cap.argv; Cap.open_in; Cap.open_out; Cap.stdin; Cap.stdout; C
     | "-kernel" :: k :: rest -> kernel := Some k; parse rest
     | "-ips" :: n :: rest -> ips := int_of_string n; parse rest
     | "-cores-parallel" :: rest -> cores_parallel := true; parse rest
+    | "-tinycpu" :: rest -> Board.tinycpu := true; parse rest
     | "-d" :: rest -> debug := true; parse rest
     | "-trace" :: n :: rest -> trace := int_of_string n; parse rest
     | "-prof" :: f :: rest -> prof := Some f; parse rest

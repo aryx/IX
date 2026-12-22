@@ -31,6 +31,13 @@ module Array1 = struct
     let size = match k with Kind_char -> 1 | Kind_int32 -> 4 in
     { data = make (n * size); bytes = n * size; size }
 
+  external data_at : int -> data = "ml_bigarray_at"
+
+  let at (k : ('a, 'b) kind) (_ : 'c layout) (addr : int) (n : int) :
+      ('a, 'b, 'c) t =
+    let size = match k with Kind_char -> 1 | Kind_int32 -> 4 in
+    { data = data_at addr; bytes = n * size; size }
+
   let dim (a : ('a, 'b, 'c) t) : int = a.bytes / a.size
 
   external get : ('a, 'b, 'c) t -> int -> 'a = "%caml_ba_ref_1"

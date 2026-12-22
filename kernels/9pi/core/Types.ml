@@ -155,8 +155,11 @@ type fgrp = { fds : chan option array; mutable fref : int }
  * processes have it); the processes' tables map its pages as they
  * touch them. A segment attached (segattach: Sysseg) is zeros, shared
  * at a fork, its attributes Plan 9's (SG_RONLY: its pages mapped to be
- * read only). *)
-type seg_kind = Text | Data | Bss | Stack | Attached of int
+ * read only). A physical one is a device's memory, its pages the
+ * device's from the physical address given, none of them the kernel's
+ * to give or take (Plan 9's physseg: segattach's class "tinycpu",
+ * mini-qemu's Tinycpu). *)
+type seg_kind = Text | Data | Bss | Stack | Attached of int | Physical of int
 
 type segment = {
   kind : seg_kind;

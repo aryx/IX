@@ -179,6 +179,11 @@ val start_core : t -> int -> addr:int -> unit
  * a network's packets) is done inside [locked]; [run] and [where] are
  * not. Without domains, [locked t f] is [f ()]. *)
 val cores_parallel : bool ref
+
+(* [tinycpu]: the board has Tinycpu (-tinycpu), tiny-machine's processor
+ * run natively for tiny-machine on mini-9pi; the Pi 2's RAM is then
+ * smaller, by its 257 MB *)
+val tinycpu : bool ref
 val parallel : t -> bool
 val locked : t -> (unit -> 'a) -> 'a
 

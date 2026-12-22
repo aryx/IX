@@ -46,6 +46,11 @@ module Array1 : sig
 
   (* the array of n elements, zeros (OCaml's are left as they are) *)
   val create : ('a, 'b) kind -> 'c layout -> int -> ('a, 'b, 'c) t
+  (* [at kind layout addr n]: mini-ml's own, n elements at the address,
+   * memory the program has but that is not the collector's (a segment
+   * attached: tiny-machine's from mini-qemu's Tinycpu). OCaml makes
+   * one with ctypes, from a pointer. *)
+  val at : ('a, 'b) kind -> 'c layout -> int -> int -> ('a, 'b, 'c) t
   val dim : ('a, 'b, 'c) t -> int
   external get : ('a, 'b, 'c) t -> int -> 'a = "%caml_ba_ref_1"
   external set : ('a, 'b, 'c) t -> int -> 'a -> unit = "%caml_ba_set_1"

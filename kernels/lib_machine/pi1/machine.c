@@ -401,6 +401,17 @@ value board_sense(value which)
   return Val_long(ok ? (v & 0x3fffffff) : 0);
 }
 
+/* Where mini-qemu's Tinycpu is (the tag 0x0001f001, mini-qemu's own:
+ * one word, its physical address), or 0 when the board has none: a
+ * Pi's firmware and QEMU answer no such tag. */
+value tinycpu_base(value unit)
+{
+  int ok;
+  (void)unit;
+  property(0x0001f001, 0, 0, &ok);
+  return Val_long(ok ? (vcreq[5] & 0x3fffffff) : 0);
+}
+
 /* A byte of the board's Ethernet address (the tag 0x00010003, get
  * board MAC address: six bytes, the first of the answer's two words
  * and half of the second), or -1 when the firmware does not say. The

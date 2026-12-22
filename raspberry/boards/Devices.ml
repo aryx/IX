@@ -53,6 +53,8 @@ type mailbox = {
   ram_size : int;
   vc_base : int;
   board_rev : int;
+  (* Tinycpu's address, 0 when the board has none *)
+  tinycpu : int;
   (* the framebuffer's configuration, QEMU's defaults: 640x480, 16 bits *)
   mutable xres : int; mutable yres : int; mutable vxres : int; mutable vyres : int; mutable bpp : int; mutable pixo : int;
 }
@@ -85,6 +87,7 @@ let property m buf =
          | 0x00010004 -> answer [ 0x12345678; 0 ]                (* serial *)
          | 0x00010005 -> answer [ 0; m.vc_base ]                 (* ARM memory *)
          | 0x00010006 -> answer [ m.vc_base; m.ram_size - m.vc_base ]  (* VideoCore memory *)
+         | 0x0001f001 when m.tinycpu <> 0 -> answer [ m.tinycpu ]  (* mini-qemu's own: Tinycpu's address; a Pi's firmware and QEMU answer none *)
          | 0x00020002 | 0x00028001 -> answer [ arg 0; 1 ]         (* power: on, exists *)
          | 0x00030002 | 0x00030004 | 0x00030007 -> answer [ arg 0; clock_rate (arg 0) ]
          | 0x00038002 | 0x00038004 | 0x00038007 -> length 8
@@ -120,8 +123,8 @@ let framebuffer m buf =
   put 36 (pitch m * m.vyres);
   configure m
 
-let mailbox ~mem ~ram_size ~vc_base ~board_rev ~on_framebuffer =
-  let m = { answers = Queue.create (); on_framebuffer; mem; ram_size; vc_base; board_rev;
+let mailbox ~tinycpu ~mem ~ram_size ~vc_base ~board_rev ~on_framebuffer =
+  let m = { answers = Queue.create (); on_framebuffer; mem; ram_size; vc_base; board_rev; tinycpu;
             xres = 640; yres = 480; vxres = 640; vyres = 480; bpp = 16; pixo = 1 } in
   let read off _ =
     match off with

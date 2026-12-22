@@ -136,7 +136,7 @@ let segment p =
   let segs = List.filter (fun s -> s.kind = Stack) p.segs @ List.filter (fun s -> s.kind <> Stack) p.segs in
   String.concat "" (List.map (fun s ->
     let name = match s.kind with Text -> "Text" | Data -> "Data" | Bss -> "Bss" | Stack -> "Stack"
-                                  | Attached _ -> "Memory" in
+                                  | Attached _ -> "Memory" | Physical _ -> "Phys" in
     Printf.sprintf "%-6s %c %s %s %4d %6d\n" name (if s.kind = Text then 'R' else ' ') (hex 8 s.base) (hex 8 s.top) 1 (Hashtbl.length s.pages)) segs)
 
 let fds p =

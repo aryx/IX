@@ -13,8 +13,18 @@ let overlap (p : proc) b len =
 
 (* va 0: below the stack, then below each segment in the way, as
  * principia's segattach looks for a hole *)
+(* the classes: "memory" and "shared", zeros; "tinycpu", mini-qemu's
+ * Tinycpu (Machine.tinycpu_base), when the board has it: its control
+ * page and tiny-machine's memory, 257 MB at most *)
+let tinycpu_size = 0x10100000
+
 let syssegattach (p : proc) attr cls va len =
-  if cls <> "memory" && cls <> "shared" then raise (Error "bad segment class");
+  let kind =
+    match cls with
+    | "memory" | "shared" -> Attached attr
+    | "tinycpu" when Machine.tinycpu_base () <> 0 && len <= tinycpu_size ->
+        Physical (Machine.tinycpu_base ())
+    | _ -> raise (Error "bad segment class") in
   let base = va land lnot (pgsize - 1) in
   let len = Mmu.pgroundup (len + (va - base)) in
   if len = 0 then raise (Error ebadarg);
@@ -31,12 +41,12 @@ let syssegattach (p : proc) attr cls va len =
           | None -> b in
       down (stack.base - len)
     end in
-  p.segs <- p.segs @ [ Fault.create (Attached attr) base (base + len) None 0 0 ];
+  p.segs <- p.segs @ [ Fault.create kind base (base + len) None 0 0 ];
   base
 
 let attached (p : proc) va =
   match Fault.segment p va with
-  | Some s -> (match s.kind with Attached _ -> s | _ -> raise (Error ebadarg))
+  | Some s -> (match s.kind with Attached _ | Physical _ -> s | _ -> raise (Error ebadarg))
   | None -> raise (Error ebadarg)
 
 let syssegdetach (p : proc) va = Fault.detach p (attached p va); 0

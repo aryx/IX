@@ -580,6 +580,74 @@ of 20 ms, a process of its own writing to a pipe) and the look at the
 screen once a second while it is still black; windows' grey screen
 still 74 to 76%, t-IX's window system's own work.
 
+### /dev/tinycpu: the design
+
+The JIT's hook already has the contract a lower emulator needs
+(TinyMachineDevices.jit): run k instructions from the pc in the
+stretch's window (lo, hi, off, top), stop before an access outside it,
+a system call or an instruction of the machine's own, and say how many
+ran. Traps, the pages, the devices and the time stay tiny-machine's.
+So /dev/tinycpu is one more implementation of that hook, whose
+instructions mini-qemu runs natively:
+
+    tiny-machine on mini-9pi                       mini-qemu
+      its memory: 256 MB mapped from  <-------->   a Bigarray, the
+      the device's physical range                  device's memory
+      registers, pc, lo, hi, off, top, k
+        into the control page; a store
+        to its "run" word  ------------------->   TinyMachineCPU.step_in
+                                                   k times at most, an env
+                                                   that raises (Out) for
+      ran, registers, pc  <--------------------   anything outside
+        back, the store done
+
+- **mini-qemu** (raspberry/accel/): a device at a physical address
+  outside the RAM, a control page then tiny-machine's 256 MB, as a
+  graphics card's memory behind its BAR. The memory is a Bigarray
+  (TinyMachineCPU.memory), which the guest's loads and stores reach
+  through the device's functions. The run is synchronous, inside the
+  guest's store: a coprocessor's instruction more than a system call,
+  so a run costs no trap into mini-9pi. The firmware's mailbox answers
+  a tag of its own with the device's address; QEMU's skips a tag it
+  does not know.
+- **mini-9pi**: a segment class, "tinycpu", whose pages are that
+  physical range (Plan 9's physseg), offered when the mailbox gave an
+  address. Nothing else: no driver runs in the kernel.
+- **mini-ml**: a Bigarray over an address (the runtime's record of
+  data, length, element size, its data outside the collector's spaces,
+  which leaves such a pointer as is).
+- **tiny-machine on Plan 9**: when segattach of "tinycpu" works, its
+  memory is the segment, and its JIT hook the device; else its JIT, or
+  its interpreter, as now.
+
+The same holds in the page's mini-qemu, which can link
+TinyMachineCPU. What it leaves out, as the JIT: a process under
+tiny-kernel's pages has no window, so its instructions are still
+interpreted.
+
+2026-12-22: it runs. Under mini-qemu -tinycpu (the Pi 2), m-IX's t-ix
+says "tiny-machine: the processor run by mini-qemu (Tinycpu)", and t-IX
+boots and answers. Three things on the way: on the Pi 2 the device was
+first over the RAM's top, which Memory's fast path to the RAM reaches
+first (now the Pi 2's RAM ends where the device starts, 257 MB before
+the I/O space, the VideoCore's 64 MB below it: m-IX has 687 MB, 751
+in all); mini-ml reads and writes a Bigarray's int32 a byte at a time,
+which the control page now answers byte by byte (a run at the store of
+the run word's last byte); and mini-qemu's copy of TinyMachineCPU took
+addresses modulo its default 1 MB until Tinycpu set memsize.
+
+The gain is small so far. From t-ix typed to ls's answer: about 334 s,
+against about 429 s by the JIT (m-IX's boot, 23 s, apart). Of those 334
+s, the runs took 1.2 s: 20,000 of them, 18.3 million tiny-cpu
+instructions. The rest is tiny-machine's own work on m-IX, interpreted
+by mini-qemu: its 58 MB of disks read at its start (cat u-ix.img alone
+takes 38 s there, nearly all in the kernel), each disk block that
+t-IX reads copied a byte at a time into the device's memory (each byte
+an access through Memory's list of devices), and the instructions of
+t-IX's processes under its pages, which have no window. Next: where the
+time goes (mini-qemu's -prof), then the copies by words, or by one
+call of the device's.
+
 ## Appendix: how the numbers were taken
 
 From the root, `B` a build directory outside the tree (mini-qemu and

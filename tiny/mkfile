@@ -69,7 +69,8 @@ $D/cc/Machine.$O: $D/cc/Opti.$O
 $D/TinyAssembler.$O: $D/TinyLibMachine.$O
 $D/cc/TinyC.$O: $D/cc/Machine.$O
 $D/TinyMachineMain.$O: TinyMachine/TinyMachineDevices.ml TinyKernel/KNetwork.ml TinyMachine/host/TinyMachinePeer.ml TinyMachine/host/TinyMachineFiles.ml $D/Parallel.$O $D/TinyMachineUnix.$O
-$D/TinyMachineMix.$O: TinyMachine/TinyMachineDevices.ml TinyKernel/KNetwork.ml TinyMachine/host/TinyMachinePeer.ml TinyMachine/host/TinyMachineFiles.ml $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/TinyMachineUnix.$O $D/TinyMachineMixWindow.$O
+$D/TinyMachineMix.$O: TinyMachine/TinyMachineDevices.ml TinyKernel/KNetwork.ml TinyMachine/host/TinyMachinePeer.ml TinyMachine/host/TinyMachineFiles.ml $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/TinyMachineUnix.$O $D/TinyMachineMixWindow.$O $D/TinyMachineMixCpu.$O
+$D/TinyMachineMixCpu.$O: TinyMachine/TinyMachineDevices.ml $D/TinyMachineCPU.$O
 $D/TinyMachineMixWindow.$O: TinyMachine/TinyMachineDevices.ml $D/TinyMachineCPU.$O ${GRAPHICS:%=$D/graphics/%.$O}
 
 # (The blank line above is needed: a # line right under a rule's head
@@ -99,6 +100,8 @@ $D/TinyMachineMix.$O: TinyMachine/mix/TinyMachineMix.ml
 	$ML $INCLUDES $MACHINE_INCLUDES -o $target TinyMachine/mix/TinyMachineMix.ml
 $D/TinyMachineMixWindow.$O: TinyMachine/mix/TinyMachineMixWindow.ml
 	$ML $INCLUDES $MACHINE_INCLUDES $GRAPHICS_INCLUDES -o $target TinyMachine/mix/TinyMachineMixWindow.ml
+$D/TinyMachineMixCpu.$O: TinyMachine/mix/TinyMachineMixCpu.ml
+	$ML $INCLUDES $MACHINE_INCLUDES -o $target TinyMachine/mix/TinyMachineMixCpu.ml
 
 # (tiny-machine's window on Plan 9 draws by lib_graphics, GRAPHICS
 # above, compiled here into $D/graphics, as Smalltalk's window does for
@@ -176,7 +179,7 @@ $D/tiny-cpu: $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/Ti
 # (on Plan 9, mini-mk O=5 OS=plan9, tiny-machine is TinyMachineMix:
 # its console without select, its window by lib_graphics, and the
 # network's peer with -net dir)
-FRONT=`{if(~ $OS plan9) echo KNetwork Strings Url Http TinyMachinePeer TinyMachineFiles TinyMachineUnix graphics/^($GRAPHICS) TinyMachineMixWindow TinyMachineMix; if not echo KNetwork Strings Url Http TinyMachinePeer TinyMachineFiles Parallel TinyMachineUnix TinyMachineMain}
+FRONT=`{if(~ $OS plan9) echo KNetwork Strings Url Http TinyMachinePeer TinyMachineFiles TinyMachineUnix graphics/^($GRAPHICS) TinyMachineMixWindow TinyMachineMixCpu TinyMachineMix; if not echo KNetwork Strings Url Http TinyMachinePeer TinyMachineFiles Parallel TinyMachineUnix TinyMachineMain}
 FRONTO=${FRONT:%=$D/%.$O}
 # (micro-cpu, for tiny-kernel's microcpu call: u-IX run by tiny-machine,
 # TinyMachine/micro/MicroCPU.mli)

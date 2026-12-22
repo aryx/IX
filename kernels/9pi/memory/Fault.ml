@@ -145,8 +145,11 @@ let make caps pgdir s pg =
   map_seg pgdir s pg (Hashtbl.find s.pages pg)
 
 let fill caps pgdir s pg =
-  try map_seg pgdir s pg (Hashtbl.find s.pages pg)
-  with Not_found -> make caps pgdir s pg
+  match s.kind with
+  | Physical pa -> map pgdir pg (pa + (pg - s.base))
+  | _ ->
+      (try map_seg pgdir s pg (Hashtbl.find s.pages pg)
+       with Not_found -> make caps pgdir s pg)
 
 (* opti: fault-around (Linux's fault_around_bytes, which maps a file's
  * pages already in its cache; here a heap's zeros). A zero fault of the
@@ -399,6 +402,16 @@ let shrink (p : proc) s newtop =
  * table, freed by the segment's last process *)
 let detach (p : proc) s =
   Hashtbl.iter (fun pg _ -> Mmu.unmap p.pgdir pg) s.pages;
+  (* (a physical one's pages are in no table: all of its range) *)
+  (match s.kind with
+   | Physical _ ->
+       let rec go pg =
+         if pg < s.top then begin
+           if Mmu.mapped p.pgdir pg then Mmu.unmap p.pgdir pg;
+           go (pg + pgsize)
+         end in
+       go s.base
+   | _ -> ());
   p.segs <- List.filter (fun x -> x != s) p.segs;
   release 0 [ s ];
   Machine.mmu_switch p.pgdir
@@ -407,6 +420,7 @@ let detach (p : proc) s =
  * touch (Error einuse when shared) *)
 let free_range (p : proc) s lo hi =
   if s.sref > 1 then raise (Error einuse);
+  (match s.kind with Physical _ -> raise (Error ebadarg) | _ -> ());
   let gone = ref [] in
   Hashtbl.iter (fun pg pa -> if pg >= lo && pg + pgsize <= hi then gone := (pg, pa) :: !gone) s.pages;
   List.iter (fun (pg, pa) -> Hashtbl.remove s.pages pg; Mmu.unmap p.pgdir pg; let_go pa) !gone;

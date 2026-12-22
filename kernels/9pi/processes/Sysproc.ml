@@ -95,7 +95,7 @@ let sysrfork (caps : < Kcap.user; Kcap.procs; .. >) (p : proc) flag =
     (* the memory (dupseg): text shared, data and bss too with RFMEM, else
      * shared until written (Fault's copy on write), the stack copied *)
     let share s = s.kind = Text || (flag land rfmem <> 0 && s.kind <> Stack)
-                  || (match s.kind with Attached _ -> true | _ -> false) in
+                  || (match s.kind with Attached _ | Physical _ -> true | _ -> false) in
     let segs = List.fold_left (fun acc s ->
       match acc with
       | None -> None

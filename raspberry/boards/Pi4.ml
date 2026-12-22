@@ -190,7 +190,7 @@ let create (cfg : config) =
   let vc_size = 64 * 1024 * 1024 in
   let vc_base = min (ram - vc_size) (0x40000000 - vc_size) in
   dev 0xfe00b880 0x40 "mailbox"
-    (Devices.mailbox ~mem ~ram_size:ram ~vc_base ~board_rev:0xb03115 ~on_framebuffer:(Framebuffer.configure fb));
+    (Devices.mailbox ~mem ~ram_size:ram ~vc_base ~board_rev:0xb03115 ~on_framebuffer:(Framebuffer.configure fb) ~tinycpu:0);
   (* the second USB controller, the DWC2 (QEMU's raspi4b has
    * it, the Pi4's own ports are on the xHCI): its hub, the devices of
    * -device on its ports in order; its interrupt SPI 73 (id 105) *)

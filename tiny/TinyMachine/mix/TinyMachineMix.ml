@@ -326,6 +326,11 @@ let main (caps : < Cap.stdin; Cap.stdout; Cap.stderr; Cap.open_in;
          | None -> failwith (a ^ ": not in this build (tiny-machine-jit's)"));
         options disks cores window rest
     | [ f ] when f.[0] <> '-' ->
+        (* (under mini-qemu -tinycpu: the processor run by mini-qemu, in
+         * place of the JIT or the interpreter) *)
+        if TinyMachineMixCpu.use () then
+          TinyLibSystem.eprint caps
+            "tiny-machine: the processor run by mini-qemu (Tinycpu)\n";
         let image =
           TinyMachineCPU.image f (TinyLibSystem.read_file caps (Fpath.v f)) in
         (* the kernel's halt code *)

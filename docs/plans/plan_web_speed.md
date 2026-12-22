@@ -49,8 +49,9 @@ then two commands; dune's default profile), and Boot_jit, the same with
 the page's JIT: 10.1 million instructions a second natively, 3.0 under
 node, 4.4 under node with the JIT (2,778 blocks made).
 
-u-ix: not measured yet. `micro/tests/speed.sh` counts the instructions
-of a session, not its time.
+u-ix: `micro/tests/web_bench.sh` (new; measure.sh's boot of the whole
+system and the speed session, 529 million instructions): 19.0 s
+natively, 60.8 s under node.
 
 ## Steps
 
@@ -125,12 +126,39 @@ Checked:
 - The ARM32 JIT's slot function has the same collisions. To measure
   there.
 
-### 3. u-ix.html: micro-machine's code to JavaScript
+### 3. u-ix.html: micro-machine's code to JavaScript: done, a first version
 
-micro-machine is a stack machine (micro/machine/). Its JIT would
-translate the bytecode of a hot procedure to a JavaScript function, the
-stack becoming locals. First measure the page as for t-ix (a session
-under node against native).
+`micro/machine/web/jit/MicroMachineJitJs.ml` (new): step 1's JIT for
+the stack machine. The stack stays in memory, as Machine.step keeps it,
+with sp and fp in locals.
+
+- An instruction that would fail is left to Machine.step, which runs
+  it again and says the error: a bad address, the stack's limit, a
+  division by zero. So are the devices (IO), HALT, BLIT, FILL and CMP.
+- The arithmetic is js_of_ocaml's: ints of 32 bits, words of 31.
+- A block's own addresses (a CALL's return address, where it stops)
+  are relative to its start, since one function serves every place
+  with the same words. The first version had them absolute and pushed
+  another place's return address: `MicroMachineBench -check` found it.
+  That mode runs the interpreter alone beside the JIT, one block at a
+  time, and compares the registers, the live stack and the globals.
+- The JIT knows no Machine.t, since each host makes its own
+  Machine.ml: the host's loop (`slice`, in the page and the bench)
+  passes pc, sp, fp and the limit in an int array, and asks the JIT
+  only after a jump, as `ticks` does.
+
+The page starts it, unless `?jit=0`. `micro/machine/web/bench/` is the
+node program of `micro/tests/web_bench.sh`.
+
+Results (web_bench.sh): 60.8 s under node became 23.1 s (native
+19.0 s). The 529,057,789 instructions are the same, and so are the
+console and the last screen; 97% of the instructions are run by the
+2,578 blocks. In Chrome, `MicroMachineWeb_test.py` passes and the page
+says 39 million instructions a second.
+
+Not done: a profile of what is left; the stack kept in JavaScript
+locals within a block (the values pushed and popped at once never
+reaching memory), which needs care at each exit.
 
 ### 4. m-ix.html
 
@@ -143,5 +171,6 @@ release build in a browser before choosing.
 ## Status
 
 2026-12-22: the plan; step 1 done (the JavaScript JIT of t-ix.html,
-and the change in `ticks` that helps both JITs). Next: step 3, u-ix's
-measure, then its JIT.
+and the change in `ticks` that helps both JITs); step 3 done, a first
+version (u-ix.html's JIT). Next: profiles of both, then step 4
+(m-ix.html in a browser, the release build).

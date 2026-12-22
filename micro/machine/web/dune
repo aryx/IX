@@ -25,4 +25,4 @@
  (modules Machine Ip Tcp Udp Peer MicroMachineWeb)
  (modes js)
  (optional)
- (libraries micro_opcode js_of_ocaml))
+ (libraries micro_opcode micro_machine_jit_js js_of_ocaml))

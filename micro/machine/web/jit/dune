@@ -1,0 +1,9 @@
+; micro-machine's JIT for the web page (MicroMachineJitJs.mli): u-IX's
+; code as JavaScript functions, for what js_of_ocaml compiles only
+; (MicroMachineWeb, the bench in ../bench/); optional, as the page
+(library
+ (name micro_machine_jit_js)
+ (wrapped false)
+ (optional)
+ (modules MicroMachineJitJs)
+ (libraries micro_opcode js_of_ocaml))

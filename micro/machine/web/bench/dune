@@ -1,0 +1,25 @@
+; micro-machine by js_of_ocaml under node, the page's machine without a
+; page, to measure the page's JIT (micro/tests/web_bench.sh): the shared
+; machine, Unix's Display for the events and the screen, and the JIT
+
+; Machine.ml made of ../../unix/Word.ml and ../../Machine.ml, as
+; ../dune makes it
+(rule
+ (deps ../../unix/Word.ml ../../Machine.ml)
+ (action
+  (with-stdout-to
+   Machine.ml
+   (progn
+    (echo "module Word = struct\n# 1 \"micro/machine/unix/Word.ml\"\n")
+    (cat ../../unix/Word.ml)
+    (echo "end\n# 1 \"micro/machine/Machine.ml\"\n")
+    (cat ../../Machine.ml)))))
+
+(copy_files# ../../unix/Display.ml)
+
+(executable
+ (name MicroMachineBench)
+ (modules Machine Display MicroMachineBench)
+ (modes js)
+ (optional)
+ (libraries micro_opcode micro_machine_jit_js js_of_ocaml unix))

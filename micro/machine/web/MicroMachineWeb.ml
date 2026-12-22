@@ -27,6 +27,12 @@
  * that asked, and the next frame asks again: an event of the page's,
  * or the time asked for passed, lets it go on.
  *
+ * A slice's instructions are run by the JIT (jit/MicroMachineJitJs.mli)
+ * where it can: the runs reached often, as JavaScript functions; the
+ * rest by Machine.step. ?jit=0 in the address runs the interpreter
+ * alone, to compare. Under node the boot and the speed session take
+ * 23 s with it, 61 s without (micro/tests/web_bench.sh).
+ *
  * The keys go to the machine once the screen has the focus (a click on
  * it). The mouse's buttons are the machine's, 1 left, 2 middle, 4
  * right, as Plan 9's; a browser's are 1 left, 2 right, 4 middle. As in
@@ -337,7 +343,37 @@ let attach_network (m : Machine.t) (www : string) : unit =
 (* the most a frame gives the machine, in ms *)
 let budget : float = 12.
 
-let run (m : Machine.t) (canvas : U.any) : unit =
+(* k instructions or so, by the JIT (jit/MicroMachineJitJs.mli) where it
+ * can, else by Machine.step; the JIT asked at the start and after a
+ * step that jumped, where its blocks start (as tiny-machine's ticks);
+ * the instructions run *)
+let regs : int array = Array.make 4 0
+
+let slice (m : Machine.t) (k : int) : int =
+  let n = ref 0 and ask = ref true in
+  while !n < k do
+    let ran =
+      if not !ask then 0
+      else begin
+        regs.(0) <- m.pc; regs.(1) <- m.sp; regs.(2) <- m.fp;
+        regs.(3) <- m.limit;
+        let r = MicroMachineJitJs.run m.mem regs (k - !n) in
+        if r > 0 then begin
+          m.pc <- regs.(0); m.sp <- regs.(1); m.fp <- regs.(2)
+        end;
+        r
+      end in
+    if ran > 0 then n := !n + ran
+    else begin
+      let pc = m.pc in
+      Machine.step m;
+      incr n;
+      ask := m.pc <> pc + 4 && m.pc <> pc + 8
+    end
+  done;
+  !n
+
+let run (m : Machine.t) (canvas : U.any) (jit : bool) : unit =
   let s = screen_open canvas m in
   m.put <- put;
   m.say <- (fun msg -> String.iter put msg);
@@ -359,8 +395,11 @@ let run (m : Machine.t) (canvas : U.any) : unit =
     let running =
       try
         while now () -. start < budget do
-          for _i = 1 to 10000 do Machine.step m done;
-          count := !count + 10000
+          if jit then count := !count + slice m 10000
+          else begin
+            for _i = 1 to 10000 do Machine.step m done;
+            count := !count + 10000
+          end
         done;
         true
       with
@@ -545,6 +584,12 @@ let () =
         Js.Opt.to_option
           (Js.Opt.map (call search "get" [| str name |]) Js.to_string)
   in
+  (* the JIT, unless the address says jit=0: the interpreter alone, to
+   * compare *)
+  let jit =
+    (Js.Opt.to_option (call search "get" [| str "jit" |])
+     |> Option.map Js.to_string) <> Some "0"
+    && MicroMachineJitJs.start () in
   let state = Option.value (param "state") ~default:"state.gz" in
   let disk = Option.value (param "disk") ~default:"disk.gz" in
   (* the copies of www/, beside the state unless the page says *)
@@ -571,7 +616,7 @@ let () =
               in
               keep m key d reset (fun taken ->
                   attach_network m www;
-                  run m (element "screen");
+                  run m (element "screen") jit;
                   if taken then
                     status "Running, on your disk as you left it (?reset=1: the page's \
                             own). Click the screen to type in it.")))

@@ -181,6 +181,39 @@ Global first; each to be measured before it is begun.
    makes inside a block (the flags, the MMU's checks, the loads and
    stores), not the way between blocks.
 
+   What was found and tried (2026-12-22), with jit_check.sh's rio and
+   cameltry session under node (`Boot_jit`, the card of the assets):
+   - Done: the table's slot by the key's bits above 2^16 too, and a
+     slot's count no longer put back to 1 by another key. Two places of
+     the same low 18 bits, 0x4635c and 0xc635c (rio's and cameltry's),
+     took each other's slot, and cameltry's loop never came to the
+     threshold: 11.5 million of its instructions ran in the interpreter,
+     2 in 100 of all. At `-ips 200` the same 20 s of the board's took
+     25.0 s where 32.8 (15.7 to 17.6 million instructions a second, 12%
+     more). Chrome's `ips=200` rate stayed at 10.2 to 11.4, its
+     interpreter already small in its profile (whether that page test
+     met the collision was not looked at).
+   - Counted then: of 45 million calls of `E.run`, 40 million found no
+     block (a key under the threshold, or the instructions after one);
+     a block runs 13 instructions on average; the interpreter's
+     instructions inside blocks (`ex`) are 0.5 in 100, mostly VFP's.
+   - Not kept: the registers and flags in locals of a block's function
+     (loaded at its start, written back at each return and around
+     `ex`): 13.0 s where 12.4 under node, and no clear change in Chrome
+     (9.0 to 11.2 where 10.3 to 10.6).
+   - Not kept: the page that each base register's last access found,
+     kept in the block's locals so that the TLB is not looked at again
+     for the same page. A hot block alone ran in 5.1 ns an instruction
+     where 9.7 (node), but the session took 2 to 4 in 100 more time
+     under node, and Chrome's rate was 10.9 to 11.4 where 10.2 to 11.4,
+     within its noise.
+   - Still open: node runs a block's instruction in about 18 ns, Chrome
+     in about 50 (its share of the time at its rate). Chrome's V8
+     compresses pointers, so its small integers have 31 bits, and every
+     kernel address stored in an array of js_of_ocaml's (the state's
+     next pc, its flags' record) is a number on the heap; node 18's has
+     no such limit. To be measured before trying anything.
+
 ## Not taken: the kernel built for its host
 
 The page's kernel runs under the native mini-qemu already

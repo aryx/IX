@@ -90118,3 +90118,35 @@ Claude committed the plan speed record e8fd4679 and the ARM32 JIT slot change ee
 Claude committed bbff9c39 fixing t-ix's Chrome slowdown, a per-frame screen string copy, which Yoann picked.
 Claude's u-ix JavaScript locals change cut the boot from 23.1 s to 19.7 s, but waits on the `-check` run.
 The m-ix page, its assets, and the push of ix and the assets are still pending confirmation.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 19:02
+
+**Yoann:**
+
+> let's commit and push and push the assets! Can we move the plan speed web to done/ ? What remains?
+
+**Claude (summary):**
+
+Claude pushed the assets, moved plan_web_speed.md to docs/plans/done/, and listed what remains.
+Claude named m-ix the biggest win, as the slowest page at about 10 million instructions per second.
+Claude found its JIT gains only 2.3x, with 56% of time spent inside the translated blocks.
+Claude pointed the work at the code mini-qemu generates for each block, now item 9 of plan_mini_qemu_speed.md.
+Claude noted m-ix boots in 45 s live versus 33 s locally, likely from the 34 MB card download.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 19:23
+
+**Yoann:**
+
+> what's next? what's the biggest win to work on?
+
+**Claude (summary):**
+
+Claude recommended starting the literate book tIX.nw first, ahead of other work, as the largest remaining piece.
+Claude identified m-ix.html's translated blocks as the biggest speed win, since it is the slowest page at about 10 M/s.
+Its JIT gains only 2.3x against 5.4x for u-ix, and 56% of its time sits inside the blocks' code.
+Claude proposed inspecting the generated JavaScript for cameltry's hottest blocks (flags, MMU checks, loads and stores), per plan_mini_qemu_speed.md item 9.
+The make self build (42 minutes on four cores, with mini-9pi's kernel lock held 1,559 s) was noted as a later, less certain target.

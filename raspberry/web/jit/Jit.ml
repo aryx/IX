@@ -69,14 +69,21 @@ let fields (st : state) =
  * table). E.miss is asked for a key not in it. *)
 let runtime = {|
   var SIZE = 65536, MASK = SIZE - 1;
+  // a key's slot, by its bits above 2^16 too: two places of the same
+  // low bits, 0x4635c and 0xc635c of two programs (rio's and
+  // cameltry's), took each other's slot, and cameltry's loop there,
+  // its count put back to 1 by the other each 150 times, never came to
+  // THRESHOLD: 11.5 million of its instructions by the interpreter in
+  // jit_check's session at ips=200. (old: (key >>> 2) & MASK)
+  function slot(key) { return ((key >>> 2) ^ (key >>> 16)) & MASK; }
   var TK = new Int32Array(SIZE), TN = new Int32Array(SIZE), TP = new Int32Array(SIZE), TF = new Array(SIZE), now = 1;
-  var HK = new Int32Array(SIZE), HC = new Int32Array(SIZE);
+  var HC = new Int32Array(SIZE);
   var TG = E.TG, PG = E.PG, RT = E.RT, S = E.S, W = E.W, tr = E.tr, slots = new Map();
   E.forget = function () { now++; slots.clear(); };
   // a block of a physical page (its slot kept by the page: E.written);
   // f null: no block is worth making there, the interpreter's
   E.install = function (key, f, page) {
-    var s = (key >>> 2) & MASK; TK[s] = key; TN[s] = now; TF[s] = f; TP[s] = page;
+    var s = slot(key); TK[s] = key; TN[s] = now; TF[s] = f; TP[s] = page;
     var l = slots.get(page); if (l === undefined) slots.set(page, [s]); else if (l.length < 4096) l.push(s);
   };
   E.written = function (page) {
@@ -95,7 +102,10 @@ let runtime = {|
   // A key not there: one that follows the last one not found is not a
   // place a block may start (E.miss says why); a slot that had this key
   // is asked of E.miss at once (its block is put back); another key is
-  // counted, and asked when it came THRESHOLD times.
+  // counted, and asked when its slot was asked for THRESHOLD times (by
+  // any key: two keys of a slot are both made in turn, where one would
+  // put the other's count back; old: if (HK[s] !== key) { HK[s] = key;
+  // HC[s] = 1; return 0; }).
   var CHAIN = 1024, last = -1, cur = null;
   // the block running: where the instruction that raised is in it (by
   // its address + 8), and a block's first run, E.miss's
@@ -105,7 +115,7 @@ let runtime = {|
     var total = 0, user = key & 1, page = -1, phys = -1;
     W[3] = 0;
     for (;;) {
-      var s = (key >>> 2) & MASK;
+      var s = slot(key);
       if (TK[s] === key && TN[s] === now) {
         // (the last block's page: the same one of the memory too, a
         // slot may be another program's at the same address)
@@ -136,7 +146,6 @@ let runtime = {|
         if (total !== 0) { last = -1; return total; }
         if (key === last + 4) { last = key; return 0; }
         last = key;
-        if (HK[s] !== key) { HK[s] = key; HC[s] = 1; return 0; }
         if (++HC[s] < E.threshold) return 0;
         HC[s] = 0;
       }

@@ -557,6 +557,20 @@ let budget = 12.
  * tiny-kernel in /src took an hour and a half of the page's time. *)
 let page_rate = 20_000_000
 
+(* With the JIT, the page's speed is the browser's: a part of the CPU's
+ * loop alone (TinyMachineDevices.host_speed), measured before the boot,
+ * as tiny-machine's window measures its host. The part is the window's
+ * by the JIT (TinyMachineMain's jit_window_share, 0.2), less for a
+ * frame's other work: under node the loop ran 190 million a second,
+ * the sessions of tetris and officedraw 43 and 46. The interpreter's
+ * loop says too little under JavaScript (7 million a second, where its
+ * sessions run 22): without the JIT the page keeps page_rate. *)
+let jit_share = 0.15
+
+(* how the speed was chosen, for the status line: the measure's, or
+ * the page's own *)
+let measured = ref false
+
 (* A disk as the page uses it: grown to 64 MB, as tiny/Makefile
  * grows a run's (run.img), since the fetched disk is as small as its
  * files allow. tiny-kernel's file system takes the whole disk (KFS's
@@ -639,12 +653,17 @@ let run image disks www =
             (100. *. float_of_int !done_
              /. ((start -. !since) /. 1000.
                  *. float_of_int !TinyMachineDevices.rate)) in
+        let speed =
+          Printf.sprintf "%d million instructions a second%s"
+            (!TinyMachineDevices.rate / 1_000_000)
+            (if !measured then ", measured for this browser" else "") in
         status
-          (if percent >= 97 then "Running at full speed."
+          (if percent >= 97 then "Running at full speed: " ^ speed ^ "."
            else
              Printf.sprintf
-               "Running at %d%% of full speed here: everything that much slower."
-               percent);
+               "Running at %d%% of full speed here (%s): everything that \
+                much slower."
+               percent speed);
         done_ := 0; since := start
       end;
       ignore
@@ -671,19 +690,33 @@ let () =
   (* the speed the page asks for, in millions, as TinyMachine's -rate:
    * t6's page asks for 8, since t6 never sleeps and a browser does not
    * always give it 20 *)
-  TinyMachineDevices.rate :=
-    (match Option.bind (param "rate") int_of_string_opt with
-     | Some n when n > 0 -> n * 1_000_000
-     | _ -> page_rate);
   (* the JIT (jit/TinyMachineJitJs.mli), unless the address says jit=0
    * (the address's, even where the page's variable gives the rest): the
    * interpreter alone, to compare *)
-  if Js.Opt.to_option (call search "get" [| str "jit" |])
-     |> Option.map Js.to_string <> Some "0"
-  then TinyMachineJitJs.start ();
+  let jit =
+    Js.Opt.to_option (call search "get" [| str "jit" |])
+    |> Option.map Js.to_string <> Some "0" in
+  if jit then TinyMachineJitJs.start ();
+  (* the speed at the start, as u-ix.html's page measures it
+   * (MicroMachineWeb.host_speed), said while the image comes *)
+  let host = TinyMachineDevices.host_speed (fun () -> now () /. 1000.) in
+  TinyMachineDevices.rate :=
+    (match Option.bind (param "rate") int_of_string_opt with
+     | Some n when n > 0 -> n * 1_000_000
+     | _ when jit ->
+         measured := true;
+         max 1 (truncate (float_of_int host *. jit_share) / 1_000_000)
+         * 1_000_000
+     | _ -> page_rate);
+  let speed =
+    Printf.sprintf
+      "This browser: the CPU's loop alone at %d million instructions a \
+       second%s; t-IX at %d million."
+      (host / 1_000_000) (if jit then " (by the JIT)" else "")
+      (!TinyMachineDevices.rate / 1_000_000) in
   let missing name =
     status ("tiny-machine: " ^ name ^ " could not be fetched") in
-  status ("loading " ^ image);
+  status (speed ^ " Loading " ^ image);
   fetch image (function
     | None -> missing image
     | Some bytes ->

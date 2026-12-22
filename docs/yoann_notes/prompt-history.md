@@ -90015,3 +90015,58 @@ Claude confirmed nothing was missing on GitHub; the live page had loaded these a
 **Yoann:**
 
 > ok, what is the current status for the web pages? They are all up to date with the latest assets and latest JIT and so on? What are the perf difference with all this recent work?
+
+------------------------------------------------------------------------
+
+## 2026-12-22 17:07
+
+**Yoann:**
+
+> one issue is that the machine running the web browser might vary so the speed might vary also there; dunno if one wants to detect the MIPS at startup there too to adapt
+
+**Claude (summary):**
+
+Claude said the t-ix comparison result was already in its previous answer, with no new output.
+Claude offered two next steps: refreshing the published t-ix and m-ix files with `make website`, or adapting t-ix.html's speed to the browser's machine.
+Claude proposed measuring busy speed at startup and setting the rate from it, as Yoann suggested.
+Claude stopped there, waiting for Yoann to pick which step comes first.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 17:15
+
+**Yoann:**
+
+> yes let's build the startup measurement for t-ix and u-ix in web version to adapt, so faster machine with faster browser can execute faster t-ix and u-ix
+
+------------------------------------------------------------------------
+
+## 2026-12-22 17:15
+
+**Yoann:**
+
+> and display those MIPS at startup so the user knows
+
+------------------------------------------------------------------------
+
+## 2026-12-22 17:23
+
+**Yoann:**
+
+> I'll review
+
+------------------------------------------------------------------------
+
+## 2026-12-22 17:24
+
+**Yoann:**
+
+> and let's try to have similar code for TinyMachine and MicroMachine for those host speed measurement
+
+**Claude (summary):**
+
+Claude recommended giving t-IX 15% of the measured loop speed, versus the native window's 20%.
+Claude made both pages measure browser speed at startup and show it, and t-ix.html sets its rate from that.
+Claude moved the native host_speed measurement into TinyMachineDevices so the page and native window share code.
+Claude mirrored it as MicroMachineWeb.host_speed and added jit_alone so the JIT can run a bare CPU.
+Claude left all changes uncommitted in the working tree, and noted the live site needs make website and new ?v= numbers.

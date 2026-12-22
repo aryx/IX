@@ -282,8 +282,7 @@ let arrays (j : jit) (m : TinyMachineCPU.machine) =
       ignore (U.meth_call j.env "flush" [||]);
       x
 
-let run (j : jit) (mc : TinyMachineDevices.machine) lo hi off top k =
-  let m = mc.cpu in
+let run_cpu (j : jit) (m : TinyMachineCPU.machine) lo hi off top k =
   (* the window the code sees, as the ARM JIT's run_cpu: the part of
    * [lo, hi) whose addresses, off added, run below top without going
    * around memory's end, so that the code checks only lo and the size *)
@@ -322,7 +321,13 @@ let start () =
   U.set env (Js.string "stale")
     (U.inject (Js.wrap_callback (fun (_ : int) -> incr stale_n)));
   TinyMachineDevices.jit :=
-    Some (fun mc lo hi off top k -> run j mc lo hi off top k);
+    Some (fun (mc : TinyMachineDevices.machine) lo hi off top k ->
+        run_cpu j mc.cpu lo hi off top k);
+  (* the CPU alone, for the host's speed: its whole memory the window *)
+  TinyMachineDevices.jit_alone :=
+    Some (fun m k ->
+        let size = Bigarray.Array1.dim m.mem in
+        run_cpu j m 0 size 0 size k);
   at_exit (fun () ->
     let t, e, st = stats () in
     prerr_endline (Printf.sprintf

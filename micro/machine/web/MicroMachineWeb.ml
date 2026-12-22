@@ -373,6 +373,41 @@ let slice (m : Machine.t) (k : int) : int =
   done;
   !n
 
+(* The browser's speed, in instructions a second, as tiny-machine's
+ * page measures it (TinyMachineDevices.host_speed): a loop of four (a
+ * load, an addition, a store, a jump) run by the machine alone (by the
+ * JIT, by [slice], when there is one), the best of its slices of 20 ms
+ * in 150 ms (the first ones slower, while the browser compiles). u-IX's
+ * clock is the browser's and a frame runs what fits in [budget], so the
+ * page needs no rate: the measure is only said, at the start. *)
+let host_speed (jit : bool) : int =
+  let word op x = (x lsl 8) lor Opcode.code op in
+  let image = Bytes.make 64 '\000' in
+  let put a w = Bytes.set_int32_le image a (Int32.of_int w) in
+  (* (the word at 4 is the entry) *)
+  put 4 16;
+  List.iteri (fun i w -> put (16 + (4 * i)) w)
+    [ word Opcode.Global 48; word Opcode.Add 2; word Opcode.Setglobal 48;
+      word Opcode.Jump 16 ];
+  let m = Machine.create 1 (Bytes.to_string image) false in
+  let start = now () and best = ref 0. in
+  while now () -. start < 150. do
+    let t0 = now () and n = ref 0 in
+    while now () -. t0 < 20. do
+      if jit then n := !n + slice m 10_000
+      else begin
+        for _i = 1 to 10_000 do Machine.step m done;
+        n := !n + 10_000
+      end
+    done;
+    let r = float_of_int !n *. 1000. /. (now () -. t0) in
+    if r > !best then best := r
+  done;
+  int_of_float !best
+
+(* host_speed's, said in the status line until the machine's own speed *)
+let loop_said : string ref = ref ""
+
 let run (m : Machine.t) (canvas : U.any) (jit : bool) : unit =
   let s = screen_open canvas m in
   m.put <- put;
@@ -386,7 +421,7 @@ let run (m : Machine.t) (canvas : U.any) (jit : bool) : unit =
       int_of_float (ms /. 1000.) - 946684800);
   listen_input canvas m;
   ignore (call canvas "focus" [||]);
-  status "Running. Click the screen to type in it.";
+  status ("Running. Click the screen to type in it. " ^ !loop_said);
   (* the instructions run in the last second and the time they took,
    * for the status: its speed when it works, not its waits *)
   let count = ref 0 and busy = ref 0. and since = ref (now ()) in
@@ -602,7 +637,13 @@ let () =
         | None -> "www/")
   in
   let missing name = status ("micro-machine: " ^ name ^ " could not be fetched") in
-  status ("loading u-IX, booted: " ^ state);
+  (* the speed at the start, said while the state comes *)
+  loop_said :=
+    Printf.sprintf
+      "This browser: the CPU's loop alone at %d million instructions a \
+       second%s."
+      (host_speed jit / 1_000_000) (if jit then " (by the JIT)" else "");
+  status (!loop_said ^ " Loading u-IX, booted: " ^ state);
   fetch state (function
     | None -> missing state
     | Some st ->
@@ -618,5 +659,7 @@ let () =
                   attach_network m www;
                   run m (element "screen") jit;
                   if taken then
-                    status "Running, on your disk as you left it (?reset=1: the page's \
-                            own). Click the screen to type in it.")))
+                    status
+                      ("Running, on your disk as you left it (?reset=1: the \
+                        page's own). Click the screen to type in it. "
+                       ^ !loop_said))))

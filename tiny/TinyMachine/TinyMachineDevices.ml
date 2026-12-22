@@ -842,6 +842,44 @@ let jit : (machine -> int -> int -> int -> int -> int -> int) option ref =
  * for the host's speed, measured before the machine runs *)
 let jit_alone : (TinyMachineCPU.machine -> int -> int) option ref = ref None
 
+(* The host's speed, in instructions a second: a loop of five (a load,
+ * an addition, a store, an addition, a branch) run by the CPU alone (by
+ * the JIT, with -jit),
+ * the best of its slices of 20 ms in 150 ms (the first ones slower,
+ * while the host's processor speeds up); [now] is the host's clock, in
+ * seconds. tiny-machine's window and the web page set their rate from
+ * it. *)
+let host_speed (now : unit -> float) : int =
+  let m : TinyMachineCPU.machine =
+    { r = TinyMachineCPU.registers (); pc = 0;
+      mem = TinyMachineCPU.memory 0x2000 } in
+  List.iteri (fun i ins ->
+      TinyMachineCPU.set32 m.mem (4 * i)
+        (Int32.of_int (TinyLibMachine.encode ins)))
+    [ TinyLibMachine.Load (TinyLibMachine.W, 1, 0, 0x1000);
+      TinyLibMachine.Alui (TinyLibMachine.Add, 1, 1, 1);
+      TinyLibMachine.Store (TinyLibMachine.W, 1, 0, 0x1000);
+      TinyLibMachine.Alui (TinyLibMachine.Add, 2, 2, 3);
+      TinyLibMachine.Branch (TinyLibMachine.Ne, 1, 0, -5) ];
+  let env = TinyMachineCPU.plain ~sys:(fun _ _ -> ()) in
+  let start = now () and best = ref 0. in
+  while now () -. start < 0.15 do
+    let t0 = now () and n = ref 0 in
+    while now () -. t0 < 0.02 do
+      match !jit_alone with
+      | Some run ->
+          let ran = run m 10_000 in
+          if ran > 0 then n := !n + ran
+          else begin TinyMachineCPU.step env m; incr n end
+      | None ->
+          for _i = 1 to 10_000 do TinyMachineCPU.step env m done;
+          n := !n + 10_000
+    done;
+    let r = float_of_int !n /. (now () -. t0) in
+    if r > !best then best := r
+  done;
+  int_of_float !best
+
 (* how many instructions from now need no look: 0 if an interrupt would
  * be taken at the next *)
 let calm mc =

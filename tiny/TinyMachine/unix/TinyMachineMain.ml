@@ -424,48 +424,11 @@ let window_share = 0.6
  * a window, so 0.2 keeps the interpreter's margin. *)
 let jit_window_share = 0.2
 
-(* The host's speed, in instructions a second: a loop of five (a load,
- * an addition, a store, an addition, a branch) run by the CPU alone (by
- * the JIT, with -jit),
- * the best of its slices of 20 ms in 150 ms (the first ones slower,
- * while the host's processor speeds up). *)
-let host_speed (caps : < Cap.clock; .. >) : int =
-  let m : TinyMachineCPU.machine =
-    { r = TinyMachineCPU.registers (); pc = 0;
-      mem = TinyMachineCPU.memory 0x2000 } in
-  List.iteri (fun i ins ->
-      TinyMachineCPU.set32 m.mem (4 * i)
-        (Int32.of_int (TinyLibMachine.encode ins)))
-    [ TinyLibMachine.Load (TinyLibMachine.W, 1, 0, 0x1000);
-      TinyLibMachine.Alui (TinyLibMachine.Add, 1, 1, 1);
-      TinyLibMachine.Store (TinyLibMachine.W, 1, 0, 0x1000);
-      TinyLibMachine.Alui (TinyLibMachine.Add, 2, 2, 3);
-      TinyLibMachine.Branch (TinyLibMachine.Ne, 1, 0, -5) ];
-  let env = TinyMachineCPU.plain ~sys:(fun _ _ -> ()) in
-  let now = CapUnix.gettimeofday caps in
-  let start = now () and best = ref 0. in
-  while now () -. start < 0.15 do
-    let t0 = now () and n = ref 0 in
-    while now () -. t0 < 0.02 do
-      match !TinyMachineDevices.jit_alone with
-      | Some run ->
-          let ran = run m 10_000 in
-          if ran > 0 then n := !n + ran
-          else begin TinyMachineCPU.step env m; incr n end
-      | None ->
-          for _i = 1 to 10_000 do TinyMachineCPU.step env m done;
-          n := !n + 10_000
-    done;
-    let r = float_of_int !n /. (now () -. t0) in
-    if r > !best then best := r
-  done;
-  int_of_float !best
-
 (* -rate 0, and a window without -rate: window_share of the host's
  * speed (jit_window_share by the JIT), in whole millions, said on
  * stderr *)
 let measured_rate caps =
-  let s = host_speed caps in
+  let s = TinyMachineDevices.host_speed (CapUnix.gettimeofday caps) in
   let share =
     if !TinyMachineDevices.jit_alone <> None then jit_window_share
     else window_share in

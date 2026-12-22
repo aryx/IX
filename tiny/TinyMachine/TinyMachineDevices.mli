@@ -210,6 +210,12 @@ val jit : (machine -> int -> int -> int -> int -> int -> int) option ref
  * with a window, measured by the JIT when there is one *)
 val jit_alone : (TinyMachineCPU.machine -> int -> int) option ref
 
+(* [host_speed now], the host's speed in instructions a second: a small
+ * loop run by the CPU alone (by [jit_alone] when set), the best of its
+ * slices of 20 ms in 150 ms of [now]'s clock, in seconds. The window of
+ * tiny-machine and its web page take a part of it as their rate. *)
+val host_speed : (unit -> float) -> int
+
 (* micro-cpu's hook (tiny/TinyMachine/micro/, in the builds that link
  * it): [microcpu mem words] runs u-IX's machine on mem from the device's
  * eight words (pc, sp, fp, the stack's limit, the memory's address and

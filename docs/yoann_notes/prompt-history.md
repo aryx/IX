@@ -90517,3 +90517,35 @@ Claude confirmed make test and make self-quick-mix passed, but had not run the k
 **Yoann:**
 
 > let's commit, but looks like we get diminushing returns; should we stop here for m-ix.html optimizations?
+
+------------------------------------------------------------------------
+
+## 2026-12-23 17:46
+
+**Yoann:**
+
+> how much did we progress in the last few days?
+
+**Claude (summary):**
+
+Claude recommended stopping the speed work now, since each remaining step gains only a few percent.
+Claude proposed pushing the three kernel commits and rebuilding m-ix.html's kernel and card at `?v=12` via `make website-mini`.
+Claude then offered to move on to make self on 4 cores, where the kernel lock is held 55% of the time.
+The earlier gains were a boot drop from 56 s to about 21 s and cameltry JIT speed up 49%.
+Claude estimated roughly 1.8 times more work per second for a still screen, not measured end to end in Chrome.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 17:40
+
+**Yoann:**
+
+> Shell.entries could also be rewritten in a match p with ... instead of this series of if then else that requires also begin/end
+
+**Claude (summary):**
+
+Claude recommended doing `Shell.entries` as a `match p with` instead of the nested if/then/else with begin/end.
+Claude wrote it as a match on `p` covering "bin", "mod", "mod/" prefixes, and a fallback that lists files under `p`.
+The rewrite also fixed the one line over 80 columns in `entries`, and the screens stayed byte-identical.
+Claude committed the `|>` changes and the match rewrite together as de2bda1a, after `make test` passed with 226 jobs.
+Claude said it would review `micro/ui/Console.ml` next, unless Yoann wanted more changes in apps/.

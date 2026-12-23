@@ -107,12 +107,31 @@ let () =
   let rec prof = function "-prof" :: f :: _ -> Some f | _ :: rest -> prof rest | [] -> None in
 
   let rec keys = function "-keys" :: k :: _ -> k | _ :: rest -> keys rest | [] -> "" in
+  (* The screens a person saw: the screen looked at 60 times a second of
+   * the board's, by every 61st byte, and counted when it changed. A
+   * game's frames, where its instructions a second say nothing: a
+   * system that waits better does fewer for the same frames. *)
+  let screens = ref 0 and looked = ref 0 and last_look = ref 0 in
+  let look () =
+    if Board.now board - !looked >= 16_667 then begin
+      looked := Board.now board;
+      match Board.frame_direct board with
+      | Some (g, bytes, at) ->
+          let h = ref 0 and o = ref at in
+          while !o < at + (g.pitch * g.height) do
+            h := ((!h * 31) + Char.code (Bytes.get bytes !o)) land 0xffffff;
+            o := !o + 61
+          done;
+          if !h <> !last_look then begin incr screens; last_look := !h end
+      | None -> ()
+    end in
   (* the board run for so many of its microseconds *)
   let during us =
     let b0 = Board.now board in
     while Board.now board - b0 < us do
       Board.run board ~batch:4096;
-      List.iter (fun (c : Status.cpu) -> ran := !ran + c.ran) (Board.where board)
+      List.iter (fun (c : Status.cpu) -> ran := !ran + c.ran) (Board.where board);
+      look ()
     done in
   let typed =
     String.iter (fun c ->
@@ -133,7 +152,7 @@ let () =
           done)
     | _ -> prerr_endline "Boot_bench: no screen of 16 bits to write" in
   let rec script = function "-do" :: d :: _ -> d | _ :: rest -> script rest | [] -> "" in
-  let did = ref [] and r0 = ref !ran and b0 = ref (Board.now board) and t0 = ref (Unix.gettimeofday ()) in
+  let did = ref [] and s0 = ref !screens and r0 = ref !ran and b0 = ref (Board.now board) and t0 = ref (Unix.gettimeofday ()) in
   List.iter (fun step ->
     match List.filter (fun w -> w <> "") (String.split_on_char ' ' step) with
     | [ "p"; x; y; b ] -> Board.host_pointer (int_of_string x) (int_of_string y) (int_of_string b); during 20_000; did := step :: !did
@@ -147,11 +166,13 @@ let () =
           during 100_000; decr left;
           if !ran - r < 150_000 then incr quiet else quiet := 0
         done;
-        Printf.eprintf "%-28s %6.1f s, %5.1f million instructions, %.1f s of the board's%s\n%!"
+        let shown = !screens - !s0 in
+        Printf.eprintf "%-28s %6.1f s, %5.1f million instructions, %.1f s of the board's%s; %d screens%s\n%!"
           (String.concat "; " (List.rev !did)) (Unix.gettimeofday () -. !t0) (float_of_int (!ran - !r0) /. 1e6)
-          (float_of_int (Board.now board - !b0) /. 1e6) (if !left = 0 then " (not quiet)" else "");
+          (float_of_int (Board.now board - !b0) /. 1e6) (if !left = 0 then " (not quiet)" else "") shown
+          (if shown = 0 then "" else Printf.sprintf ", %.2f million instructions a screen" (float_of_int (!ran - !r0) /. float_of_int shown /. 1e6));
         prerr_string (attached ());
-        did := []; r0 := !ran; b0 := Board.now board; t0 := Unix.gettimeofday ()
+        did := []; r0 := !ran; b0 := Board.now board; t0 := Unix.gettimeofday (); s0 := !screens
     | [] -> ()
     | _ -> prerr_endline ("Boot_bench: -do: " ^ step)) (String.split_on_char ';' (script args));
   let rec idling left =

@@ -9,7 +9,7 @@
 external set_ : 'a array -> int -> 'a -> unit = "setidx"
 
 let make_ (n : int) (x : 'a) : 'a array =
-  if lt_ n 0 || lt_ max_block_ n then invalid_arg "an array's length";
+  if n < 0 || n > max_block_ then invalid_arg "an array's length";
   let a = alloc_ (4 * (n + 1)) (n lsl 10) in
   for i = 0 to n - 1 do set_ a i x done;
   a
@@ -17,7 +17,7 @@ let make_ (n : int) (x : 'a) : 'a array =
 let length (a : 'a array) : int = size_ a
 
 let check (a : 'a array) (i : int) : unit =
-  if lt_ i 0 || not (lt_ i (size_ a)) then invalid_arg "index out of bounds"
+  if i < 0 || i >= size_ a then invalid_arg "index out of bounds"
 
 let get (a : 'a array) (i : int) : 'a =
   check a i;

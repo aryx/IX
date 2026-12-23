@@ -11,20 +11,19 @@ let make (n : int) (c : char) : bytes = magic_ (String.make n c)
 let get (b : bytes) (i : int) : char = String.get (magic_ b) i
 
 let set (b : bytes) (i : int) (c : char) : unit =
-  if lt_ i 0 || not (lt_ i (length b)) then invalid_arg "index out of bounds"
+  if i < 0 || i >= length b then invalid_arg "index out of bounds"
   else set_byte_ (magic_ b) i (magic_ c)
 
 (* The n bytes from at become c. *)
 let fill (b : bytes) (at : int) (n : int) (c : char) : unit =
-  if lt_ at 0 || lt_ n 0 || gt_ (at + n) (length b) then
+  if at < 0 || n < 0 || at + n > length b then
     invalid_arg "Bytes.fill"
   else fill_bytes_ (magic_ b) at n (magic_ c)
 
 (* The n bytes of a from i copied to b from j; a may be b. *)
 let blit (a : bytes) (i : int) (b : bytes) (j : int) (n : int) : unit =
-  if lt_ i 0 || lt_ j 0 || lt_ n 0 || gt_ (i + n) (length a)
-     || gt_ (j + n) (length b)
-  then invalid_arg "Bytes.blit"
+  if i < 0 || j < 0 || n < 0 || i + n > length a || j + n > length b then
+    invalid_arg "Bytes.blit"
   else blit_bytes_ (magic_ a) i (magic_ b) j n
 
 let to_string (b : bytes) : string = String.sub (magic_ b) 0 (length b)

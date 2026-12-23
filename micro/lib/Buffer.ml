@@ -16,7 +16,7 @@ let length (b : t) : int = b.len
  * machine, where a loop copied them one by one: wp OCaml's page, its
  * strings added a few bytes at a time, ran 16% fewer instructions. *)
 let grow (b : t) (more : int) : unit =
-  if lt_ (Bytes.length b.buf) (b.len + more) then begin
+  if Bytes.length b.buf < b.len + more then begin
     let twice = min (2 * Bytes.length b.buf) max_string_ in
     let nb = Bytes.make (max (b.len + more) twice) ' ' in
     Bytes.blit b.buf 0 nb 0 b.len;

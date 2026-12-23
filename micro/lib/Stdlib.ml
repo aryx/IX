@@ -102,6 +102,10 @@ external cmp_ : string -> string -> int -> int = "cmp"
 external io_ : int -> int -> int -> int -> int = "io"
 external magic_ : 'a -> 'b = "identity"
 
+(* A block's tag says what it is: 252 a string, 247 a closure. *)
+let is_string_ (x : 'a) : bool = tag_ x == 252
+let is_closure_ (x : 'a) : bool = tag_ x == 247
+
 (* What the code of a match calls when no case matches. *)
 let match_failure_ (file : string) (line : int) : 'a =
   raise (Match_failure (file, line, 0))
@@ -117,7 +121,7 @@ let make_string_ (n : int) : string =
   if lt_ n 0 || lt_ max_string_ n then
     raise (Invalid_argument "a string's length");
   let w = (n + 3) lsr 2 in
-  let s = alloc_ (4 * (w + 2)) (((w + 1) lsl 10) lor 252) in
+  let s = alloc_ (4 * (w + 2)) (((w + 1) lsl 10) lor 252 (* a string *)) in
   set_field_ s 0 n;
   fill_bytes_ s 0 (4 * w) 0;
   s
@@ -165,9 +169,9 @@ let rec compare (a : 'a) (b : 'a) : int =
   if a == b then 0
   else if is_int_ a then (if is_int_ b then (if lt_ a b then -1 else 1) else -1)
   else if is_int_ b then 1
-  else if tag_ a == 252 && tag_ b == 252 then
+  else if is_string_ a && is_string_ b then
     compare_bytes (magic_ a) (magic_ b)
-  else if tag_ a == 247 then invalid_arg "compare: functional value"
+  else if is_closure_ a then invalid_arg "compare: functional value"
   else if not (tag_ a == tag_ b) then (if lt_ (tag_ a) (tag_ b) then -1 else 1)
   else if not (size_ a == size_ b) then
     (if lt_ (size_ a) (size_ b) then -1 else 1)
@@ -187,7 +191,7 @@ let ( <= ) (a : 'a) (b : 'a) : bool = not (lt_ 0 (compare a b))
 let ( >= ) (a : 'a) (b : 'a) : bool = not (lt_ (compare a b) 0)
 let min (a : 'a) (b : 'a) : 'a = if a <= b then a else b
 let max (a : 'a) (b : 'a) : 'a = if a >= b then a else b
-let abs (n : int) : int = if lt_ n 0 then -n else n
+let abs (n : int) : int = if n < 0 then -n else n
 
 (*****************************************************************************)
 (* Pairs, references, strings and lists *)
@@ -221,16 +225,16 @@ let string_of_int (n : int) : string =
   let i = ref 12 and m = ref (abs n) in
   if !m == 0 then begin
     decr i;
-    set_byte_ digits !i 48
+    set_byte_ digits !i (magic_ '0')
   end;
-  while lt_ 0 !m do
+  while !m > 0 do
     decr i;
-    set_byte_ digits !i (48 + mod_ !m 10);
+    set_byte_ digits !i (magic_ '0' + mod_ !m 10);
     m := div_ !m 10
   done;
-  if lt_ n 0 then begin
+  if n < 0 then begin
     decr i;
-    set_byte_ digits !i 45
+    set_byte_ digits !i (magic_ '-')
   end;
   let s = make_string_ (12 - !i) in
   for k = 0 to 11 - !i do set_byte_ s k (byte_ digits (!i + k)) done;
@@ -238,14 +242,14 @@ let string_of_int (n : int) : string =
 
 let int_of_string (s : string) : int =
   let n = field_ s 0 in
-  let neg = lt_ 0 n && byte_ s 0 == 45 in
+  let neg = n > 0 && byte_ s 0 == magic_ '-' in
   let start = if neg then 1 else 0 in
   if start == n then failwith "int_of_string";
   let v = ref 0 in
   for i = start to n - 1 do
     let c = byte_ s i in
-    if lt_ c 48 || lt_ 57 c then failwith "int_of_string";
-    v := (!v * 10) + c - 48
+    if c < magic_ '0' || c > magic_ '9' then failwith "int_of_string";
+    v := (!v * 10) + c - magic_ '0'
   done;
   if neg then - !v else !v
 

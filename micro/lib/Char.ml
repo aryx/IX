@@ -7,4 +7,4 @@
 let code (c : char) : int = magic_ c
 
 let chr (n : int) : char =
-  if lt_ n 0 || lt_ 255 n then invalid_arg "Char.chr" else magic_ n
+  if n < 0 || n > 255 then invalid_arg "Char.chr" else magic_ n

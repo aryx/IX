@@ -11,14 +11,14 @@ type ('a, 'b) t = { buckets : ('a * 'b) list array }
 
 let rec hash_value (x : 'a) (depth : int) : int =
   if is_int_ x then magic_ x land 0x1fffffff
-  else if tag_ x == 252 then begin
+  else if is_string_ x then begin
     let h = ref 0 in
     for i = 0 to field_ x 0 - 1 do
       h := ((!h * 31) + byte_ (magic_ x) i) land 0xffffff
     done;
     !h
   end
-  else if lt_ 0 (size_ x) && lt_ depth 4 && not (tag_ x == 247) then
+  else if size_ x > 0 && depth < 4 && not (is_closure_ x) then
     hash_value (field_ x 0) (depth + 1)
   else 0
 

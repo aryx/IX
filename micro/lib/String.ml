@@ -9,7 +9,7 @@
 let length (s : string) : int = field_ s 0
 
 let get (s : string) (i : int) : char =
-  if lt_ i 0 || not (lt_ i (length s)) then invalid_arg "index out of bounds"
+  if i < 0 || i >= length s then invalid_arg "index out of bounds"
   else magic_ (byte_ s i)
 
 let make (n : int) (c : char) : string =
@@ -23,7 +23,7 @@ let init (n : int) (f : int -> char) : string =
   s
 
 let sub (s : string) (start : int) (n : int) : string =
-  if lt_ start 0 || lt_ n 0 || lt_ (length s) (start + n) then
+  if start < 0 || n < 0 || start + n > length s then
     invalid_arg "String.sub"
   else
     let t = make_string_ n in

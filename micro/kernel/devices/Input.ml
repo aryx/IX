@@ -5,12 +5,18 @@
  * one event at a time, waited for.
  *)
 
-(* A key's byte (Return is '\n'); the mouse at x y with its buttons
- * (1 left, 2 middle, 4 right, added; a step of the wheel 8 up, 16 down,
- * and 32 for each step more in the same event); nothing in the time
- * waited; the input's end (the window closed, or a test's events all
- * given). *)
+(* A key's byte (Return is '\n'); the mouse at x y with its buttons,
+ * added (below); nothing in the time waited; the input's end (the
+ * window closed, or a test's events all given). *)
 type event = Key of char | Mouse of int * int * int | Timeout | End
+
+(* The buttons, bits of a Mouse's: a step of the wheel up or down, and
+ * 32 for each step more in the same event. *)
+let left : int = 1
+let middle : int = 2
+let right : int = 4
+let wheel_up : int = 8
+let wheel_down : int = 16
 
 (* The arrows, which the machine gives as the keys 128 to 131. *)
 type arrow = Up | Down | Left | Right

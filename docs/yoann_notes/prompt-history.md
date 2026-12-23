@@ -90846,3 +90846,51 @@ Claude asked whether to build B and measure it against the whole build; nothing 
 **Yoann:**
 
 > ok
+
+------------------------------------------------------------------------
+
+## 2026-12-23 22:16
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude committed the reorganization as f02f011e, moving modules into kernel, devices, image, and system folders.
+Claude moved System and Console into micro/system/ with Tool.txt and Help.md, so folders follow load order.
+Claude updated kernel/order to list image/Heap and devices/Disk, leaving micro-ml's -L handling unchanged.
+Claude rewrote path references in about 20 documents and scripts, then re-recorded three screens.
+Claude named ui/Texts.ml as the next tidy step and kept Edit.ml's uncommitted change out of the commit.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 22:33
+
+**Yoann:**
+
+> ok let's do first System.ml; I think it might help to add sections and banner comments
+
+------------------------------------------------------------------------
+
+## 2026-12-23 22:33
+
+**Yoann:**
+
+> and maybe more
+
+**Claude (summary):**
+
+Claude cleaned up `micro/system/System.ml` with eight new section banners and guarded-match rewrites of `clicked` and `typed`.
+Claude named the mouse buttons in `Input` (left, middle, right, wheel_up, wheel_down) and used them in System.ml.
+Claude rewrote `reference` and `ticked` to drop nested begin/end blocks and use pipelines.
+Checks passed: `ocaml_check`, the five screens, the shell test and `make -C micro check` at 24/0/0, with boot up 0.18%.
+Nothing was committed yet; Claude asked whether to run `make test` and commit System.ml and Input.ml.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 22:45
+
+**Yoann:**
+
+> let's commit

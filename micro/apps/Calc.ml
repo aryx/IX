@@ -124,4 +124,5 @@ let element () : Texts.element =
     on_tick = (fun () -> false) }
 
 (* [view env] opens a calculator's viewer. *)
-let view (_ : Cap.t) : unit = ignore (Viewers.open_app "Calc" (element ()) 0)
+let view (_ : Cap.t) : unit =
+  ignore (Viewers.open_app "Calc" (element ()) Viewers.Left)

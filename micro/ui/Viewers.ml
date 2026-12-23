@@ -29,6 +29,13 @@
  * window system run in one of its windows.
  *)
 
+(*****************************************************************************)
+(* The viewers *)
+(*****************************************************************************)
+
+(* The user's track, on the left, and the system's, on the right. *)
+type track = Left | Right
+
 type viewer = {
   name : string;
   menu : Frames.t;
@@ -37,7 +44,7 @@ type viewer = {
    * time by an element as a page's, its size the viewer's *)
   handler : Texts.element option;
   enter : (string -> string) option;  (* a shell's: its line's answer *)
-  track : int;
+  track : track;
   mutable top : int;
   mutable bottom : int;
 }
@@ -50,7 +57,7 @@ let moved_ : bool ref = ref true  (* a viewer opened or closed *)
 
 let menu_height : int = Font.height + 8
 
-(* init width height: the screen's size, no viewer. *)
+(* [init w h]: the screen's size, no viewer. *)
 let init (w : int) (h : int) : unit =
   width_ := w;
   height_ := h;
@@ -58,28 +65,42 @@ let init (w : int) (h : int) : unit =
   current_ := None;
   moved_ := true
 
+let current () : viewer option = !current_
+let set_current (v : viewer) : unit = current_ := Some v
+
+(* Whether a viewer was opened or closed since the last draw. *)
+let moved () : bool = !moved_
+
+(* Everything drawn again at the next draw: what covered the viewers
+ * (System's menu) gone. *)
+let repaint () : unit = moved_ := true
+
+(*****************************************************************************)
+(* Opening and closing *)
+(*****************************************************************************)
+
 (* The track's left and right. *)
-let track (k : int) : int * int =
+let sides (k : track) : int * int =
   let split = !width_ * 2 / 3 in
-  if k = 0 then (0, split) else (split, !width_)
+  match k with Left -> (0, split) | Right -> (split, !width_)
 
 (* The viewer's frames' rectangles, from its top and bottom. *)
 let place (v : viewer) : unit =
-  let l, r = track v.track in
+  let l, r = sides v.track in
   let mid = v.top + menu_height in
   v.menu.rect <- { left = l; top = v.top; right = r; bottom = mid };
   v.body.rect <- { left = l; top = mid; right = r; bottom = v.bottom }
 
+let tallest (a : viewer) (b : viewer) : viewer =
+  if b.bottom - b.top > a.bottom - a.top then b else a
+
 let open_with (name : string) (text : Texts.t) (h : Texts.element option)
-    (enter : (string -> string) option) (k : int) : viewer =
-  let mine = List.filter (fun v -> v.track = k) !viewers_ in
-  let tallest (a : viewer) (b : viewer) : viewer =
-    if b.bottom - b.top > a.bottom - a.top then b else a
-  in
+    (enter : (string -> string) option) (k : track) : viewer =
   let top, bottom =
-    match mine with
+    match List.filter (fun v -> v.track = k) !viewers_ with
     | [] -> (0, !height_)
     | v :: rest ->
+        (* the lower half of the tallest *)
         let v = List.fold_left tallest v rest in
         let mid = (v.top + v.bottom) / 2 in
         let b = v.bottom in
@@ -99,69 +120,53 @@ let open_with (name : string) (text : Texts.t) (h : Texts.element option)
   moved_ := true;
   v
 
-(* open_text name text track: a new viewer of text in the track (0 the
- * user's, 1 the system's), made current. *)
-let open_text (name : string) (text : Texts.t) (k : int) : viewer =
+(* [open_text name text k]: a new viewer of text in the track k, made
+ * current. *)
+let open_text (name : string) (text : Texts.t) (k : track) : viewer =
   open_with name text None None k
 
-(* open_app name h track: a new viewer of an application, made
- * current. *)
-let open_app (name : string) (h : Texts.element) (k : int) : viewer =
+(* [open_app name h k]: a new viewer of an application, made current. *)
+let open_app (name : string) (h : Texts.element) (k : track) : viewer =
   open_with name (Texts.create "") (Some h) None k
 
-(* open_shell name text enter: a new viewer of text in the user's track,
- * made current, whose Return at the end of its text gives its last line
- * to enter and appends the answer (System.typed; Shell). *)
+(* [open_shell name text enter]: a new viewer of text in the user's
+ * track, made current, whose Return at the end of its text gives its
+ * last line to enter and appends the answer (System.typed; Shell). *)
 let open_shell (name : string) (text : Texts.t) (enter : string -> string)
     : viewer =
-  open_with name text None (Some enter) 0
+  open_with name text None (Some enter) Left
 
-(* The viewer, and its frame, at x y. *)
-let at (x : int) (y : int) : (viewer * Frames.t) option =
-  let rec find (l : viewer list) : (viewer * Frames.t) option =
-    match l with
-    | [] -> None
-    | v :: rest ->
-        if Graphics.inside v.menu.rect x y then Some (v, v.menu)
-        else if Graphics.inside v.body.rect x y then Some (v, v.body)
-        else find rest
-  in
-  find !viewers_
-
-let current () : viewer option = !current_
-
-(* Whether a viewer was opened or closed since the last draw. *)
-let moved () : bool = !moved_
-let set_current (v : viewer) : unit = current_ := Some v
-
-(* Everything drawn again at the next draw: what covered the viewers
- * (System's menu) gone. *)
-let repaint () : unit = moved_ := true
-
-(* close env: the current viewer closed. *)
+(* [close env]: the current viewer closed, its room given to the viewer
+ * above it, or else below. *)
 let close (_ : Cap.t) : unit =
   match !current_ with
   | None -> ()
-  | Some v ->
+  | Some v -> (
       viewers_ := List.filter (fun w -> w != v) !viewers_;
       current_ := None;
       moved_ := true;
-      (* its room to the viewer above it, or else below *)
-      let next (w : viewer) : bool = w.track = v.track && w.top = v.bottom in
+      let below (w : viewer) : bool = w.track = v.track && w.top = v.bottom in
       let above (w : viewer) : bool = w.track = v.track && w.bottom = v.top in
-      match (List.filter above !viewers_, List.filter next !viewers_) with
+      match (List.filter above !viewers_, List.filter below !viewers_) with
       | w :: _, _ -> w.bottom <- v.bottom; place w
       | [], w :: _ -> w.top <- v.top; place w
-      | [], [] -> ()
+      | [], [] -> ())
 
-let draw_viewer (b : Graphics.bitmap) (font : Font.t) (v : viewer) : unit =
-  Frames.draw b font v.menu;
-  (match v.handler with
-   | Some h -> h.paint b font v.body.rect
-   | None -> Frames.draw b font v.body);
-  let l, r = track v.track in
-  Graphics.draw b (Graphics.whole b) (Color Graphics.black)
-    (Frame { left = l; top = v.top; right = r; bottom = v.bottom })
+(*****************************************************************************)
+(* Finding a viewer *)
+(*****************************************************************************)
+
+(* [find l x y]: the viewer of l, and its frame, at x y. *)
+let rec find (l : viewer list) (x : int) (y : int)
+    : (viewer * Frames.t) option =
+  match l with
+  | [] -> None
+  | v :: _ when Graphics.inside v.menu.rect x y -> Some (v, v.menu)
+  | v :: _ when Graphics.inside v.body.rect x y -> Some (v, v.body)
+  | _ :: rest -> find rest x y
+
+(* The viewer, and its frame, at x y. *)
+let at (x : int) (y : int) : (viewer * Frames.t) option = find !viewers_ x y
 
 (* The viewer the frame is in, if it is still open. *)
 let of_frame (f : Frames.t) : viewer option =
@@ -172,26 +177,37 @@ let of_frame (f : Frames.t) : viewer option =
 (* The viewers given the time: the applications', and those whose text
  * holds elements. *)
 let live () : viewer list =
-  List.filter (fun v -> v.handler <> None || Texts.elements v.body.text <> [])
-    !viewers_
+  !viewers_ |> List.filter (fun v ->
+    v.handler <> None || Texts.elements v.body.text <> []
+  )
 
-(* draw b font touched: the viewers touched drawn again, or the tracks
- * and every viewer when one was opened or closed since the last
- * draw. *)
+(*****************************************************************************)
+(* Drawing *)
+(*****************************************************************************)
+
+let draw_viewer (b : Graphics.bitmap) (font : Font.t) (v : viewer) : unit =
+  Frames.draw b font v.menu;
+  (match v.handler with
+   | Some h -> h.paint b font v.body.rect
+   | None -> Frames.draw b font v.body);
+  let l, r = sides v.track in
+  Graphics.draw b (Graphics.whole b) (Color Graphics.black)
+    (Frame { left = l; top = v.top; right = r; bottom = v.bottom })
+
+(* [draw b font touched]: the viewers touched drawn again, or the tracks
+ * and every viewer when one was opened or closed since the last draw. *)
 let draw (b : Graphics.bitmap) (font : Font.t) (touched : viewer list) : unit =
   if !moved_ then begin
     let all = Graphics.whole b in
     Graphics.draw b all (Color Graphics.grey) (Box all);
-    List.iter
-      (fun v ->
-        Frames.forget v.menu;
-        Frames.forget v.body;
-        draw_viewer b font v)
-      !viewers_;
+    !viewers_ |> List.iter (fun v ->
+      Frames.forget v.menu;
+      Frames.forget v.body;
+      draw_viewer b font v
+    );
     moved_ := false
   end
   else
-    List.iter
-      (fun v ->
-        if List.exists (fun w -> w == v) touched then draw_viewer b font v)
-      !viewers_
+    !viewers_ |> List.iter (fun v ->
+      if List.exists (fun w -> w == v) touched then draw_viewer b font v
+    )

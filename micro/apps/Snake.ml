@@ -131,4 +131,5 @@ let element () : Texts.element =
     on_tick = (fun () -> tick s) }
 
 (* [view env] opens the game's viewer. *)
-let view (_ : Cap.t) : unit = ignore (Viewers.open_app "Snake" (element ()) 0)
+let view (_ : Cap.t) : unit =
+  ignore (Viewers.open_app "Snake" (element ()) Viewers.Left)

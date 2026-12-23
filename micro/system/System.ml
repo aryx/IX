@@ -120,8 +120,9 @@ let phrase (f : Frames.t) (at : int) : string =
 (*****************************************************************************)
 
 let log_viewer_ : Viewers.viewer option ref = ref None
-let open_tool () : unit = ignore (Viewers.open_text "Tool" tool 1)
-let open_log () : unit = log_viewer_ := Some (Viewers.open_text "Log" log 1)
+let open_tool () : unit = ignore (Viewers.open_text "Tool" tool Viewers.Right)
+let open_log () : unit =
+  log_viewer_ := Some (Viewers.open_text "Log" log Viewers.Right)
 
 (* The background's menu, as rio's: shown while the right button is held
  * where no viewer is, the item under the mouse selected, run when the

@@ -90950,3 +90950,19 @@ Syntax.ml is not committed yet; the docs commit `c71450b1` landed after `make te
 **Yoann:**
 
 > not a fan of all those nested functions inside classes()
+
+------------------------------------------------------------------------
+
+## 2026-12-23 23:15
+
+**Yoann:**
+
+> ok let's commit. Now let's do Viewers.ml
+
+**Claude (summary):**
+
+Claude reworked Viewers.ml: a `track = Left | Right` type replaces the int tracks, and callers in Edit, Calc, Snake, Web and System are updated.
+Claude replaced the nested `find` in `at` with a top-level `find l x y` using guards, and moved `tallest` out of `open_with`.
+Claude reorganized Viewers.ml into sections, moved `current`, `set_current`, `moved` and `repaint` next to the state they read, and wrapped three long lines.
+Claude reported that ocaml_check, the five screens, the shell test, pages.sh and `make -C micro check` (24/0/0) all pass, with boot up 0.2%.
+Claude left Viewers.ml uncommitted and asked whether to run `make test` and commit it with its callers, noting Frames.ml is the last ui/ module.

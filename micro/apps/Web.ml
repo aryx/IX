@@ -114,7 +114,7 @@ let load_ (n : Cap.net) (p : page) (url : string) : unit =
 let open_ (n : Cap.net) (shown : string list)
     (read : (string * Texts.t) list) : unit =
   let url = List.hd shown in
-  let v = Viewers.open_text (name_ url) (Texts.create "") 0 in
+  let v = Viewers.open_text (name_ url) (Texts.create "") Viewers.Left in
   let p = { view = v; shown; loads = 0; read } in
   pages_ := p :: !pages_;
   load_ n p url

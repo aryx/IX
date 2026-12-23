@@ -27,7 +27,7 @@
 let view (r : Cap.read) (file : string) : unit =
   let s = try Files.read r file with Not_found -> "" in
   let t : Texts.t = if Doc.is_doc file then Doc.read s else Texts.create s in
-  let v = Viewers.open_text file t 0 in
+  let v = Viewers.open_text file t Viewers.Left in
   if String.ends_with ".ml" file then begin
     v.body.ocaml <- true;
     Texts.insert v.menu.text (String.length file) " | Edit.load"

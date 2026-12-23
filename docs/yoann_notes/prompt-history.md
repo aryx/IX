@@ -90573,3 +90573,43 @@ Claude suggested two commits, with the magic-number change separate because of i
 **Yoann:**
 
 > I like your plan; let's do it. Otherwise  for Array.ml, why the use of those lt_ instead of < ?
+
+------------------------------------------------------------------------
+
+## 2026-12-23 17:57
+
+**Yoann:**
+
+> also those special alloc_, field_, etc. seems really builtin stuff we should maybe put in a special section in Stdlib.ml (with a banner too)
+
+------------------------------------------------------------------------
+
+## 2026-12-23 18:05
+
+**Yoann:**
+
+> do we lose in performance with those changes?
+
+------------------------------------------------------------------------
+
+## 2026-12-23 18:07
+
+**Yoann:**
+
+> maybe we need some simple opti in the compiler to restore the perf?
+
+------------------------------------------------------------------------
+
+## 2026-12-23 17:50
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude proposed a plan to cut the kernel lock contention in the make self build, which took 42 minutes on Nov 30.
+Claude recommended first a fresh whole-build baseline on HEAD in a scratch copy, since the Nov 30 numbers predate later kernel changes.
+The plan ranks next steps by gain: freed-piece card writes, zero-fault cache flushes, fault refcount arrays, Kfs direct reads, then data pages and `/env`.
+Each change would get self-quick before-and-after timing, `make test`, a byte-for-byte check, and its own `opti:` commit.
+Claude then asked whether to start the hour-long baseline and begin counting freed-piece writes on self-quick.

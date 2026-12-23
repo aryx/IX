@@ -782,7 +782,20 @@ and inline (st : state) (env : env) (x : string) (args : Tree.expr list)
     (tail : bool) : unit =
   let xs, body = Hashtbl.find st.inlines x in
   st.inlining <- x :: st.inlining;
-  expr st env (Tree.Let (List.rev (List.map2 (fun p a -> (p, a)) xs args), body)) tail;
+  let pairs = List.rev (List.map2 (fun p a -> (p, a)) xs args) in
+  (* opti: when the arguments are all locals of the caller, none is
+   * copied: each parameter names its argument's slot (Stdlib.compare's
+   * is_string_ a). *)
+  let alias ((p, a) : string * Tree.expr) : (string * var) list =
+    match a with
+    | Tree.Var y -> (
+        match List.assoc_opt y env.vars with Some v -> [ (p, v) ] | None -> [])
+    | _ -> []
+  in
+  let aliases = List.concat (List.map alias pairs) in
+  if List.length aliases = List.length pairs then
+    expr st { env with vars = aliases @ env.vars } body tail
+  else expr st env (Tree.Let (pairs, body)) tail;
   st.inlining <- List.tl st.inlining
 
 and called (st : state) (env : env) (f : Tree.expr) (args : Tree.expr list)

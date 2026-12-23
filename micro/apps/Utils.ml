@@ -61,12 +61,11 @@ let lines (s : string) : string list =
 let wc (s : string) : int * int * int =
   let words = ref 0 in
   let inside = ref false in
-  String.iter
-    (fun (c : char) ->
-      let blank = c = ' ' || c = '\n' || c = '\t' in
-      if not blank && not !inside then words := !words + 1;
-      inside := not blank)
-    s;
+  s |> String.iter (fun (c : char) ->
+    let blank = c = ' ' || c = '\n' || c = '\t' in
+    if not blank && not !inside then words := !words + 1;
+    inside := not blank
+  );
   (List.length (lines s), !words, String.length s)
 
 (* [grep pattern text] is the lines of text where pattern is. *)
@@ -76,11 +75,11 @@ let grep (pattern : string) (text : string) : string list =
     i + n <= String.length l
     && (String.sub l i n = pattern || found l (i + 1))
   in
-  List.filter (fun (l : string) -> found l 0) (lines text)
+  lines text |> List.filter (fun (l : string) -> found l 0)
 
 (* [head n text] is the first n lines of text. *)
 let head (n : int) (text : string) : string list =
-  List.filteri (fun (i : int) (_ : string) -> i < n) (lines text)
+  lines text |> List.filteri (fun (i : int) (_ : string) -> i < n)
 
 (* [sort text] is the lines of text, sorted. *)
 let sort (text : string) : string list = List.sort compare (lines text)

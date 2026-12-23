@@ -90457,3 +90457,31 @@ Claude also noted the two Frames greens, `0 96 0` and `0 112 0`, render the same
 Claude committed the pending work as f692cf9c before starting the next step.
 Claude then turned to the color changes, identifying them in Graphics, Frames, Viewers, System, Calc and Snake.
 Claude planned to update the hello test and run the checks after the color edits.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 17:18
+
+**Yoann:**
+
+> yes. Now in Snake.mk, would be better to have readable constant name for the arrows rather than 128, etc. Maybe it should be factorized in a library module, not in Snake.ml itself
+
+**Claude (summary):**
+
+Claude left the arrow-key change uncommitted and offered to commit it, since it was ready.
+Claude introduced an arrow variant with Up, Down, Left and Right in the kernel's Input module.
+Claude kept it in Input, not a library module, since the key device itself defines codes 128 to 131.
+Claude switched Snake and System to match on Input.arrow cases, with all five recorded screens byte-identical.
+Earlier, Claude committed the previous change as 167e781c after make test passed.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 17:29
+
+**Yoann:**
+
+> let's commit. In Utils.ml I would use s |> String.iter (fun (c : char) -> <newline> ...) again; it helps to see first the "object" we operate on before the operation
+
+**Claude (summary):**
+
+Claude committed the pending work as aa70c318 and said it would move on to Utils.

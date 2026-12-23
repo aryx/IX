@@ -162,4 +162,7 @@ more.
 Start with `docs/layers.md`, then the modules layer by layer, each
 explained by the comment at its top:
 the machine, `Mem` and the collector, the loader, the files, the
-compiler, then the screen's modules and the toplevel.
+compiler, then the screen's modules and the toplevel. `docs/ui.md`
+draws how the interface's modules fit: the viewers, their frames and
+texts, the elements' callbacks, and System's loop that gives each
+event to them.

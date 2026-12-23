@@ -90982,3 +90982,50 @@ Claude left Viewers.ml uncommitted and asked whether to run `make test` and comm
 **Yoann:**
 
 > excellent, let's commit
+
+------------------------------------------------------------------------
+
+## 2026-12-23 23:39
+
+**Yoann:**
+
+> do we have an architecture diagram for u-IX where we see the viewers, with important globals in Viewers.ml, then inside text, and elements, and the frame, and the elements callbacks, and then System.ml input dispatcher and connection to elements and text and so on?
+
+------------------------------------------------------------------------
+
+## 2026-12-23 23:39
+
+**Yoann:**
+
+> wonder where such an archi diagram and explanations could be
+
+**Claude (summary):**
+
+Claude proposed a new micro/docs/ui.md with a data-structure and event-flow diagram, ranked above uIX.nw and System.ml's header.
+Claude said no such diagram exists, and that uIX.nw is still an empty literate book.
+Claude recommended ui.md, covering why touched_ and flipped_ exist and how focus_ and keyed_ route keys.
+Claude also suggested linking ui.md from the README and from docs/pages/Graphics.md.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 23:40
+
+**Yoann:**
+
+> ok let's do micro/docs/ui.md indeed
+
+**Claude (summary):**
+
+Claude checked machine.md's style, how Calc creates elements, what Command does, and how Web fills a viewer.
+Claude drafted micro/docs/ui.md as prose with two diagrams, checked against the tidied code.
+Claude confirmed that Web.www spawns the thread through load_, so that sentence in the document holds.
+Claude said it would make the End line exact, then find where the README lists the docs.
+The reply ended before those final edits to the End line and the README were made.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 23:47
+
+**Yoann:**
+
+> yes! Should we have a document explaining the boot vs image vs kernel process?

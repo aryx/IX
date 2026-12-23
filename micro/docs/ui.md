@@ -1,0 +1,198 @@
+# The interface of u-IX
+
+u-IX's interface is Oberon's: the screen is cut into viewers, every
+viewer shows texts, and a command is a phrase of u-ML clicked in any
+text. It is one program, not a window system and its clients: the
+modules of `ui/` and `system/` are loaded into the one address space
+with the applications, and they share their data by plain values and a
+few globals. This page shows those values and how an event of the
+keys or the mouse goes through them. Each module's header says the
+rest.
+
+## The modules
+
+| module | what it is |
+|---|---|
+| `ui/Texts` | the document model: characters, a look for each, elements |
+| `ui/Syntax` | OCaml's colours: a class for each character of a text |
+| `ui/Frames` | a text shown in a rectangle: layout, caret, selection, drawing |
+| `ui/Doc` | a text read from and written to Markdown's marks |
+| `ui/Viewers` | the screen's two tracks, cut into viewers of two frames each |
+| `ui/Edit` | the editor's commands: view, look, insert, store, load |
+| `apps/` | the applications, each a viewer or an element (Calc, Snake, Shell, Web) |
+| `system/System` | the loop: the events, given to the viewers, then the screen drawn |
+| `system/Console` | the other loop, without a screen: a shell on the console |
+
+The boot loads them in that order, the applications before System,
+since System's background menu opens a shell, and System last, since
+its initialization is the loop and never returns (`kernel/image/Boot.ml`,
+`host.sh`'s `system`).
+
+## The data
+
+```
+Viewers: viewers_ (every viewer), current_ (the one a command acts on),
+         moved_ (one was opened or closed: draw all)
+
+  viewer
+  +-------------------------------------------------------------+
+  | name, track (Left: the user's, Right: the system's),        |
+  | top, bottom (its rows in the track)                         |
+  | menu ---------> Frames.t   "notes | Edit.store | ..."       |
+  | body ---------> Frames.t   the text shown                   |
+  | handler : Texts.element option   an application (Calc)     |
+  | enter : (string -> string) option   a shell's Return       |
+  +-------------------------------------------------------------+
+
+  Frames.t
+  +-------------------------------------------------------------+
+  | text --------> Texts.t   (several frames may show one text) |
+  | rect, org (the first character shown)                       |
+  | caret (-1: none), sel (from, to)                            |
+  | shown : line list   what the screen has, with a key each   |
+  | bar : the caret's rectangle on the screen                   |
+  | ocaml, colored : Syntax's classes, kept while s is the same |
+  +-------------------------------------------------------------+
+
+  Texts.t
+  +-------------------------------------------------------------+
+  | s : string          the characters, '\001' for an element   |
+  | looks : string      a byte for each: Plain, Heading, Code.. |
+  | elements : (phrase * element) list, in the order of '\001'  |
+  +-------------------------------------------------------------+
+
+  Texts.element                          made by its phrase, as
+  +-------------------------------+      "Calc.element ()"
+  | size : int * int              |
+  | paint : bitmap, font, box     |  <- the callbacks: the frame
+  | press : box, x, y             |     that shows the element
+  | on_key : char                 |     calls them, never the
+  | on_tick : unit -> bool        |     other way round
+  +-------------------------------+
+
+Frames.selection: the frame of the last selection, wherever it is
+```
+
+A text knows nothing of the screen; a frame knows its text and where
+it is; a viewer knows its two frames. Nothing points back up: the
+viewer of a frame is found by a search (`Viewers.of_frame`), and
+`Viewers.at x y` finds the viewer and the frame under the mouse.
+
+An application's viewer is an element in a viewer's place: its
+`handler` is drawn in the body's rectangle and given the body's keys,
+clicks and ticks, and the body's text stays empty. So Calc is the same
+code whether it fills a viewer (`Calc.view`) or sits in a line of a
+page (`Edit.insert "Calc.element ()"`).
+
+## An event
+
+System's globals say where the next event goes:
+
+| global | what it holds |
+|---|---|
+| `focus_` | the viewer and the frame the keys go to |
+| `keyed_` | the element clicked last in that frame: it takes the keys |
+| `anchor_` | where the right button was pressed, the selection's start |
+| `touched_` | the viewers to draw again after this event |
+| `flipped_` | a caret was moved on the screen, with no viewer to draw |
+| `shown_` | the background's menu is up (the right button held off any viewer) |
+| `log_viewer_` | the Log's viewer, scrolled to the end of each answer |
+
+```
+System.loop
+  Input.wait (0: forever; 100 ms when a viewer wants ticks or
+  |           another thread may open one)
+  |
+  +- Key c ---------> typed: to focus_'s
+  |                     handler.on_key c        an application
+  |                     keyed_.on_key c         an element clicked
+  |                     enter                   Return at a shell's end
+  |                     the text edited, or the caret moved (arrows)
+  |
+  +- Mouse x y b ---> clicked: Viewers.at x y, then by the buttons:
+  |                     the menu up   menu_moved, the item run when let go
+  |                     wheel         Frames.scroll
+  |                     left          handler.press, element.press,
+  |                                   or the caret; focus_ set
+  |                     middle        run: the phrase under the mouse
+  |                                   -> Command.run -> the toplevel
+  |                                   -> its answer in the Log
+  |                     right         Frames.selection, sel from anchor_
+  |
+  +- Timeout -------> ticked: handler.on_tick, element.on_tick
+  |                     (true: draw it again)
+  |
+  +- End -----------> the loop returns: the window closed, or a
+  |                   test's events all given
+  |
+  then redraw: Viewers.draw touched_
+                 -> Frames.draw, for each frame of those viewers
+                      -> the lines not already on the screen
+                           -> glyph, or element.paint
+               Screen.show: the bitmap to the machine
+```
+
+### Who gets a key
+
+A key goes to `focus_`'s frame, and in it to the first that wants it:
+the viewer's application (`handler`), else the element clicked last
+(`keyed_`), else the text. A left click sets both: on an element it
+gives the keys to that element, elsewhere to the text, the caret where
+the click was. What a phrase opens takes the keys too (`opened`): a
+new application's or shell's viewer, or an element the phrase put in
+the last selection's text.
+
+### A phrase run
+
+The middle button runs the phrase under it: the selection if the click
+is in it, else the code around it in a document, else the text
+between the separators (`'\n'`, `'|'`). Before it runs, the viewer
+clicked becomes the current one (`Viewers.set_current`), which is how
+`Edit.store` in a menu knows which text to store. `Command.run` hands
+the phrase to the toplevel, which is the image's, not a loaded
+module's (`kernel/Command.ml`, `kernel/image/Toplevel.ml`): it is
+compiled against every module loaded, run, and its value printed with
+its type, which System appends to the Log.
+
+### Drawing again
+
+A whole screen takes most of a second of the machine's, so an event
+draws only what it changed:
+
+- a viewer whose frame changed is put in `touched_`, and only those
+  are drawn again; when a viewer was opened or closed (`moved_`), the
+  tracks and all the viewers are;
+- a caret moved by an arrow or a click inverts its bar alone
+  (`System.move_caret`), and sets `flipped_` so the screen is shown;
+- in a frame, a line is drawn again only when its key changed (its
+  characters, their looks, where the selection is) or it moved; lines
+  that only scrolled are moved on the screen (`Frames.scroll_shown`).
+  A line with an element is always drawn, since an element draws what
+  it wants.
+
+## Elements and documents
+
+An element is a character, `'\001'`, in the text's string, and the
+pair of its phrase and its callbacks in the text's list. The phrase is
+what lets a page be stored: `Doc.write` writes the element as
+`{{Calc.element ()}}`, and `Doc.read` runs that phrase again through
+the toplevel (`Command.value`) to make a new element, or keeps it as
+text when it fails. A viewer with an application or an element gets a
+tick every tenth of a second (`Viewers.live`); with none, and no other
+thread, the loop waits for the next event without a timeout.
+
+A thread may also change what a viewer shows: `Web.www` fetches a page
+in a thread of its own (`kernel/Thread.ml`), then replaces its
+viewer's text (`Texts.replace`) and asks for a whole redraw
+(`Viewers.repaint`); the loop's 100 ms timeout is what lets it run
+meanwhile.
+
+## Where to read next
+
+- the screen's layout and the tracks: `ui/Viewers.ml`'s header;
+- the buttons, the trackpad and the background's menu:
+  `system/System.ml`'s header;
+- the document model and elements: `ui/Texts.ml`, `ui/Doc.ml`;
+- the history: Oberon's viewers, texts and elements, after Wirth and
+  Gutknecht's *Project Oberon* and Szyperski's Write
+  (`notes/notes_lineage.md`).

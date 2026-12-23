@@ -30,6 +30,8 @@ let rec iteri_from (f : int -> 'a -> unit) (i : int) (l : 'a list) : unit =
 
 let iteri (f : int -> 'a -> unit) (l : 'a list) : unit = iteri_from f 0 l
 
+(* map and the others call f in the list's order, so let y = f x comes
+ * first: OCaml computes the right of :: before its left. *)
 let rec map (f : 'a -> 'b) (l : 'a list) : 'b list =
   match l with [] -> [] | x :: rest -> let y = f x in y :: map f rest
 
@@ -112,7 +114,8 @@ let rec merge (cmp : 'a -> 'a -> int) (a : 'a list) (b : 'a list) : 'a list =
   | x :: ra, y :: rb ->
       if cmp x y <= 0 then x :: merge cmp ra b else y :: merge cmp a rb
 
-(* The first n of l, reversed, and the rest. *)
+(* The first n of l and the rest; front has those taken so far,
+ * reversed. *)
 let rec split (l : 'a list) (n : int) (front : 'a list) : 'a list * 'a list =
   if n == 0 then (rev front, l)
   else

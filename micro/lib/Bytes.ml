@@ -4,7 +4,6 @@
  * Bytes: strings that may be written, the same blocks as strings.
  *)
 
-(* Bytes are strings that may be written: the same blocks. *)
 let length (b : bytes) : int = field_ b 0
 
 let make (n : int) (c : char) : bytes = magic_ (String.make n c)
@@ -34,4 +33,5 @@ let of_string (s : string) : bytes = magic_ (String.sub s 0 (String.length s))
 let blit_string (a : string) (i : int) (b : bytes) (j : int) (n : int) : unit =
   blit (magic_ a) i b j n
 
-let sub_string (b : bytes) (i : int) (n : int) : string = String.sub (magic_ b) i n
+let sub_string (b : bytes) (i : int) (n : int) : string =
+  String.sub (magic_ b) i n

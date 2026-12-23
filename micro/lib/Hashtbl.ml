@@ -30,7 +30,8 @@ let bucket (t : ('a, 'b) t) (k : 'a) : int = hash k mod Array.length t.buckets
 
 let find (t : ('a, 'b) t) (k : 'a) : 'b = List.assoc k t.buckets.(bucket t k)
 
-let mem (t : ('a, 'b) t) (k : 'a) : bool = List.mem_assoc k t.buckets.(bucket t k)
+let mem (t : ('a, 'b) t) (k : 'a) : bool =
+  List.mem_assoc k t.buckets.(bucket t k)
 
 let replace (t : ('a, 'b) t) (k : 'a) (v : 'b) : unit =
   let i = bucket t k in
@@ -46,8 +47,7 @@ let find_opt (t : ('a, 'b) t) (k : 'a) : 'b option =
 (* fold f t init: f k v on each binding, in no order. *)
 let fold (f : 'a -> 'b -> 'c -> 'c) (t : ('a, 'b) t) (init : 'c) : 'c =
   let acc = ref init in
-  Array.iter
-    (fun (b : ('a * 'b) list) ->
-      List.iter (fun (kv : 'a * 'b) -> acc := f (fst kv) (snd kv) !acc) b)
-    t.buckets;
+  t.buckets |> Array.iter (fun (b : ('a * 'b) list) ->
+    b |> List.iter (fun ((k, v) : 'a * 'b) -> acc := f k v !acc)
+  );
   !acc

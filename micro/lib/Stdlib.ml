@@ -30,6 +30,10 @@
  * others. A program should not use them.
  *)
 
+(*****************************************************************************)
+(* The types and the exceptions *)
+(*****************************************************************************)
+
 type 'a option = None | Some of 'a
 
 type 'a ref = { mutable contents : 'a }
@@ -41,6 +45,10 @@ exception Exit
 exception Division_by_zero
 exception Match_failure of (string * int * int)
 exception End_of_file
+
+(*****************************************************************************)
+(* The operators that are instructions *)
+(*****************************************************************************)
 
 external ( + ) : int -> int -> int = "add"
 external ( - ) : int -> int -> int = "sub"
@@ -65,7 +73,11 @@ external ignore : 'a -> unit = "identity"
 external ( && ) : bool -> bool -> bool = "%sequand"
 external ( || ) : bool -> bool -> bool = "%sequor"
 
-(* What the library alone uses: on ints as words, on blocks. *)
+(*****************************************************************************)
+(* The builtins, the library's own *)
+(*****************************************************************************)
+
+(* The instructions on ints as words, and on blocks. *)
 external div_ : int -> int -> int = "div"
 external mod_ : int -> int -> int = "mod"
 external lt_ : 'a -> 'a -> bool = "lt"
@@ -113,6 +125,10 @@ let make_string_ (n : int) : string =
 (* blit_bytes_ a i b j n: the n bytes of a from i copied to b from j. *)
 let blit_bytes_ (a : string) (i : int) (b : string) (j : int) (n : int) : unit =
   blit_ (addr_ a + 4 + i) (addr_ b + 4 + j) n
+
+(*****************************************************************************)
+(* Division and errors *)
+(*****************************************************************************)
 
 let ( / ) (a : int) (b : int) : int =
   if b == 0 then raise Division_by_zero else div_ a b
@@ -174,7 +190,7 @@ let max (a : 'a) (b : 'a) : 'a = if a >= b then a else b
 let abs (n : int) : int = if lt_ n 0 then -n else n
 
 (*****************************************************************************)
-(* The rest *)
+(* Pairs, references, strings and lists *)
 (*****************************************************************************)
 
 let fst ((a, _) : 'a * 'b) : 'a = a
@@ -195,6 +211,10 @@ let rec ( @ ) (a : 'a list) (b : 'a list) : 'a list =
 (* x |> f is f x. Its uses are calls: the parser makes x |> g a the
  * call g a x, so this value is only OCaml's. *)
 let ( |> ) (x : 'a) (f : 'a -> 'b) : 'b = f x
+
+(*****************************************************************************)
+(* Ints as strings *)
+(*****************************************************************************)
 
 let string_of_int (n : int) : string =
   let digits = make_string_ 12 in
@@ -229,6 +249,13 @@ let int_of_string (s : string) : int =
   done;
   if neg then - !v else !v
 
+(*****************************************************************************)
+(* The console *)
+(*****************************************************************************)
+
+(* The console is the machine's device 0: io_ 0 0 n stops the machine
+ * with the status n, io_ 0 1 c writes the byte c, io_ 0 2 reads a byte
+ * (-1 at the input's end). *)
 let print_char (c : char) : unit = ignore (io_ 0 1 (magic_ c) 0)
 
 let print_string (s : string) : unit =
@@ -255,6 +282,10 @@ let read_line () : string =
 
 (* The machine stops, its status n. *)
 let exit (n : int) : 'a = magic_ (io_ 0 0 n 0)
+
+(*****************************************************************************)
+(* The last resorts *)
+(*****************************************************************************)
 
 (* The collector of last resort, which micro-ml's image installs until
  * the kernel's: a block of these bytes does not fit, the machine

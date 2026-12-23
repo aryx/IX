@@ -31,11 +31,10 @@ let make (n : int) (x : 'a) : 'a array = make_ n x
 
 let init (n : int) (f : int -> 'a) : 'a array =
   if n == 0 then make_ 0 (magic_ 0)
-  else begin
+  else
     let a = make_ n (f 0) in
     for i = 1 to n - 1 do set_ a i (f i) done;
     a
-  end
 
 let iter (f : 'a -> unit) (a : 'a array) : unit =
   for i = 0 to size_ a - 1 do f (field_ a i) done

@@ -4,8 +4,8 @@
  * Buffers: OCaml's Buffer, the functions u-IX uses.
  *)
 
-(* The bytes written so far, in a string twice as long as needed when
- * it is full. *)
+(* The len bytes written so far, in buf, which grows to twice its
+ * length when it is full. *)
 type t = { mutable buf : bytes; mutable len : int }
 
 let create (n : int) : t = { buf = Bytes.make (max n 1) ' '; len = 0 }

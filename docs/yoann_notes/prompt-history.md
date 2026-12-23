@@ -90549,3 +90549,27 @@ Claude wrote it as a match on `p` covering "bin", "mod", "mod/" prefixes, and a 
 The rewrite also fixed the one line over 80 columns in `entries`, and the screens stayed byte-identical.
 Claude committed the `|>` changes and the match rewrite together as de2bda1a, after `make test` passed with 226 jobs.
 Claude said it would review `micro/ui/Console.ml` next, unless Yoann wanted more changes in apps/.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 17:53
+
+**Yoann:**
+
+> let's tidy lib/ first, but I think there are little to tidy; I'll review your plan for it
+
+**Claude (summary):**
+
+Claude proposed a tidy-up of lib/ (666 lines, 8 files) with no edits made yet.
+The plan fixes wrong or repeated comments, including the List.split comment that wrongly says the first n come out reversed.
+It also rewraps two long lines, simplifies Hashtbl.fold, moves a string-hash branch into hash_string, and adds Stdlib banners.
+The main item is replacing magic tag numbers 252 and 247 with is_string_ and is_closure_ helpers, tested by comparing instruction counts.
+Claude suggested two commits, with the magic-number change separate because of its speed question.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 17:56
+
+**Yoann:**
+
+> I like your plan; let's do it. Otherwise  for Array.ml, why the use of those lt_ instead of < ?

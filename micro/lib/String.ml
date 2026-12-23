@@ -25,11 +25,10 @@ let init (n : int) (f : int -> char) : string =
 let sub (s : string) (start : int) (n : int) : string =
   if lt_ start 0 || lt_ n 0 || lt_ (length s) (start + n) then
     invalid_arg "String.sub"
-  else begin
+  else
     let t = make_string_ n in
     blit_bytes_ s start t 0 n;
     t
-  end
 
 let map (f : char -> char) (s : string) : string =
   init (length s) (fun i -> f (magic_ (byte_ s i)))

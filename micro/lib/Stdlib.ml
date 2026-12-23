@@ -28,6 +28,11 @@
  * The names ending in _ are the library's own: the machine's ops on
  * any value (a field, a tag, a byte), for String, Bytes, Array and the
  * others. A program should not use them.
+ *
+ * dropped:
+ * Against OCaml's Stdlib: the channels (stdout, stderr, open_in,
+ * output_string...), print_* writing to the console and read_line
+ * reading it; the floats and printf, as language.md says.
  *)
 
 (*****************************************************************************)

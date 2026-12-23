@@ -2,25 +2,30 @@
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
  * Hash tables: OCaml's Hashtbl, the functions u-IX uses.
+ *
+ * dropped:
+ * Against OCaml's Hashtbl: the resize, the bucket array never growing,
+ * so a table holding many more keys than its buckets is slower, its
+ * lists long; and the bindings that hide one another (add), replace
+ * keeping one per key.
  *)
 
 (* Buckets of (key, value) lists, keys hashed by their contents (an int
- * or a string; a tuple or a constructor by its first field). The
- * number of buckets is fixed: a table grows by its lists. *)
+ * or a string; a tuple or a constructor by its first field). *)
 type ('a, 'b) t = { buckets : ('a * 'b) list array }
 
 let rec hash_value (x : 'a) (depth : int) : int =
-  if is_int_ x then magic_ x land 0x1fffffff
-  else if is_string_ x then begin
-    let h = ref 0 in
-    for i = 0 to field_ x 0 - 1 do
-      h := ((!h * 31) + byte_ (magic_ x) i) land 0xffffff
-    done;
-    !h
-  end
-  else if size_ x > 0 && depth < 4 && not (is_closure_ x) then
-    hash_value (field_ x 0) (depth + 1)
-  else 0
+  match () with
+  | _ when is_int_ x -> magic_ x land 0x1fffffff
+  | _ when is_string_ x ->
+      let h = ref 0 in
+      for i = 0 to field_ x 0 - 1 do
+        h := ((!h * 31) + byte_ (magic_ x) i) land 0xffffff
+      done;
+      !h
+  | _ when size_ x > 0 && depth < 4 && not (is_closure_ x) ->
+      hash_value (field_ x 0) (depth + 1)
+  | _ -> 0
 
 let hash (x : 'a) : int = hash_value x 0
 

@@ -90613,3 +90613,130 @@ Claude recommended first a fresh whole-build baseline on HEAD in a scratch copy,
 The plan ranks next steps by gain: freed-piece card writes, zero-fault cache flushes, fault refcount arrays, Kfs direct reads, then data pages and `/env`.
 Each change would get self-quick before-and-after timing, `make test`, a byte-for-byte check, and its own `opti:` commit.
 Claude then asked whether to start the hour-long baseline and begin counting freed-piece writes on self-quick.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 18:07
+
+**Yoann:**
+
+> especially if it's just a few LOC
+
+**Claude (summary):**
+
+Claude found the boot stopping after 484,559 instructions, traced to a local slot read after an alias.
+Claude recommended and wrote the compiler opti (a14797b5) in `Compile.inline`: when all inlined arguments are caller locals, parameters reuse their slots.
+Claude first tried aliasing when only some arguments were locals, which broke the boot, so it restricted the opti to all-locals.
+Claude committed the lib change (c19fd90a) replacing `lt_`/`gt_` with `<`/`>`/`>=` and raw tags with `is_string_`/`is_closure_`.
+All checks passed, and the boot is now 1.0% faster than before the lib work, with `speed.sh` showing −2.0% on the session.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 18:13
+
+**Yoann:**
+
+> I like this plan; let's start
+
+**Claude (summary):**
+
+Claude measured item 2, which stops cleaning zeroed program pages to memory, and found the gain lost in noise under QEMU.
+Claude recommended dropping that six-file change (machine.c, Machine, Mmu, Fault) because it saved about 25 lines' worth of work for almost nothing.
+The run took 38 minutes, matching the baseline, with lock time changing only 0.5% (1,457 s to 1,449 s).
+Claude's proposed next step is item 4, Kfs reading files straight into program memory, aimed at the roughly 200 s of file reads.
+Claude asked whether to drop the zeroing change and proceed with item 4, and nothing is committed yet.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 19:08
+
+**Yoann:**
+
+> good. Let's commit.
+
+**Claude (summary):**
+
+Claude reported that everything was already committed, with no new commit needed for the micro work.
+Claude listed two commits: a14797b5 (micro-ml inlined-call argument copy fix) and c19fd90a (micro lib/ tag and digit names).
+Claude confirmed git status is clean under micro/ and prompt-history.md, leaving other sessions' modified files alone.
+Claude offered to start on micro/ui/Console.ml next, pending Yoann's go-ahead.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 20:37
+
+**Yoann:**
+
+> Hastbl.hash_value could be rewritten as a match () with _ when is_int x -> .... instead of a series of if then else and begin/end; hopefully it will not be slower
+
+------------------------------------------------------------------------
+
+## 2026-12-23 20:39
+
+**Yoann:**
+
+> also maybe we can add a dropped: for Hashtbl that they do not grow (the bucket array)
+
+**Claude (summary):**
+
+Claude removed the `hash_value` rewrite after measuring that its gain was only 0.01% on the boot image.
+Claude had also added a compiler opti that turns a `()` match of wildcard cases into an `if` chain, which was then also reverted.
+Claude's measurements first looked misleading because `speed.sh` used a micro-ml binary that had not been rebuilt.
+Claude added a `dropped:` note to Hashtbl's header saying the bucket array never grows, and removed the stale comment about growth.
+Nothing is committed yet, and Claude asked whether to commit the Hashtbl change and compiler opti together.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 20:57
+
+**Yoann:**
+
+> if all this optimisation code is only to gain 0.01%, I think it's not worth it
+
+**Claude (summary):**
+
+Claude recommended dropping the compile-time `match () with _ when ...` optimisation in `Compile.ml` and keeping the match.
+That optimisation, about 15 lines, gains roughly 0.13% of boot instructions over the old `if`/`else`.
+The 0.13% is well under `speed.sh`'s 2% threshold, and the change was driven by readability.
+Claude noted the 0.13% figure is approximate, since it came from a run with the stale compiler.
+The alternative offered was keeping the old `if`/`else` in `hash_value`'s Hashtbl with no compiler change.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 20:58
+
+**Yoann:**
+
+> I think so; this opti seems to specialized for a specific way to program and abuse matches (that I like, but no reason to optimize it specially maybe)
+
+------------------------------------------------------------------------
+
+## 2026-12-23 20:58
+
+**Yoann:**
+
+> also maybe we can add more dropped: in the other lib/ files? or maybe Hashtbl was the biggest one for dropped:
+
+**Claude (summary):**
+
+Claude checked the other lib/ files and found only Stdlib worth a `dropped:` note.
+Claude proposed a Stdlib `dropped:` comment listing the missing channels (stdout, stderr, open_in, output_string).
+It noted that print_* writes to the console, read_line reads from it, and files go through u-IX modules.
+Its other gaps (floats, printf, 30-bit ints) are already in micro/docs/language.md, so it pointed there.
+Claude had verified the checks passed and asked whether to add the Stdlib note and commit it with Hashtbl.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 19:44
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude recommended dropping the fewer-copies change in Kfs.ml and Xv6fs.ml, since it saved too little.
+Claude measured the change: Pread x lock time fell 4%, but the whole build's lock time rose about 2%.
+Claude proposed next writing a plan for running Kfs and file reads outside the big kernel lock, per-channel locks.
+Claude also noted that three small optimizations have each saved about 1% of the lock, so the big lock is the lever.
+Claude asked whether to drop the change, record its numbers in the plan, and write the lock-redesign plan.

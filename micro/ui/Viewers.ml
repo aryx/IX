@@ -89,8 +89,8 @@ let open_with (name : string) (text : Texts.t) (h : Texts.element option)
   in
   let menu = Texts.create (name ^ " | Edit.store | Viewers.close") in
   let v =
-    { name; menu = Frames.create menu (Graphics.rgb 170 204 255);
-      body = Frames.create text (Graphics.rgb 255 255 234); handler = h;
+    { name; menu = Frames.create menu Graphics.pale_blue;
+      body = Frames.create text Graphics.paper; handler = h;
       enter; track = k; top; bottom }
   in
   place v;
@@ -181,7 +181,7 @@ let live () : viewer list =
 let draw (b : Graphics.bitmap) (font : Font.t) (touched : viewer list) : unit =
   if !moved_ then begin
     let all = Graphics.whole b in
-    Graphics.draw b all (Color (Graphics.rgb 128 128 128)) (Box all);
+    Graphics.draw b all (Color Graphics.grey) (Box all);
     List.iter
       (fun v ->
         Frames.forget v.menu;

@@ -27,6 +27,8 @@ type t = {
 }
 
 let margin : int = 4
+let brown : int = Graphics.rgb 160 64 0  (* strings and characters *)
+let purple : int = Graphics.rgb 128 0 128  (* capitalized names *)
 
 let create (text : Texts.t) (paper : int) : t =
   { text; rect = { left = 0; top = 0; right = 0; bottom = 0 }; org = 0;
@@ -86,18 +88,18 @@ let layout (f : t) (each : int -> int -> int -> unit) : unit =
 
 let ink (l : Texts.look) : int =
   match l with
-  | Texts.Heading -> Graphics.rgb 0 0 160
-  | Texts.Emphasis -> Graphics.rgb 160 0 0
-  | Texts.Code -> Graphics.rgb 0 96 0
+  | Texts.Heading -> Graphics.dark_blue
+  | Texts.Emphasis -> Graphics.dark_red
+  | Texts.Code -> Graphics.dark_green
   | _ -> Graphics.black
 
 (* A class of Syntax's: its colour, and whether it is strong. *)
 let syntax (k : char) : int * bool =
   match k with
-  | 'k' -> (Graphics.rgb 0 0 160, true)
-  | 'c' -> (Graphics.rgb 0 112 0, false)
-  | 's' -> (Graphics.rgb 160 64 0, false)
-  | 'u' -> (Graphics.rgb 128 0 128, false)
+  | 'k' -> (Graphics.dark_blue, true)
+  | 'c' -> (Graphics.dark_green, false)
+  | 's' -> (brown, false)
+  | 'u' -> (purple, false)
   | _ -> (Graphics.black, false)
 
 (* The character i at x y, in its look, or in its class k of Syntax's

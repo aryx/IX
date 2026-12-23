@@ -59,6 +59,12 @@ let rgb (r : int) (g : int) (b : int) : int =
 
 let black : int = 0
 let white : int = 255
+let grey : int = rgb 128 128 128
+let paper : int = rgb 255 255 234  (* the pale yellow under texts *)
+let pale_blue : int = rgb 170 204 255
+let dark_blue : int = rgb 0 0 160
+let dark_red : int = rgb 160 0 0
+let dark_green : int = rgb 0 96 0
 
 (*****************************************************************************)
 (* The stages *)

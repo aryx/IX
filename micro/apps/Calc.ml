@@ -69,6 +69,7 @@ let press (c : t) (k : char) : unit =
 let keys : string list = [ "789/"; "456*"; "123-"; "C0=+" ]
 let side : int = 48  (* a key's side, and the space to the next one *)
 let pad : int = 8
+let light_grey : int = Graphics.rgb 224 224 224  (* around the keys *)
 
 let key_rect (r : Graphics.rect) (row : int) (col : int) : Graphics.rect =
   let x = r.left + pad + (col * side) in
@@ -83,7 +84,7 @@ let each_key (r : Graphics.rect) (f : Graphics.rect -> char -> unit) : unit =
 
 let draw (c : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
     : unit =
-  Graphics.draw b r (Color (Graphics.rgb 224 224 224)) (Box r);
+  Graphics.draw b r (Color light_grey) (Box r);
   let screen : Graphics.rect =
     { left = r.left + pad; top = r.top + pad;
       right = r.left + pad + (4 * side) - 4; bottom = r.top + pad + 24 }
@@ -94,7 +95,7 @@ let draw (c : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
   Graphics.draw b r (Color Graphics.black)
     (Text (font, x, screen.top + 4, c.shown));
   each_key r (fun (k : Graphics.rect) (key : char) ->
-      Graphics.draw b r (Color (Graphics.rgb 255 255 234)) (Box k);
+      Graphics.draw b r (Color Graphics.paper) (Box k);
       Graphics.draw b r (Color Graphics.black) (Frame k);
       Graphics.draw b r (Color Graphics.black)
         (Text (font, k.left + 18, k.top + 12, String.make 1 key)))

@@ -8,8 +8,9 @@ let font : Font.t = Font.load caps.read "micro/fonts/plan9.hex"
 let b : Graphics.bitmap =
   Graphics.create (Screen.width caps.screen) (Screen.height caps.screen)
 
-let paper : int = Graphics.rgb 255 255 234
+let paper : int = Graphics.paper
 let ink : int = Graphics.black
+let red : int = Graphics.rgb 200 0 0  (* the mark of a click *)
 
 let line_rect (y : int) : Graphics.rect =
   { left = 8; top = y; right = b.width - 8; bottom = y + Font.height }
@@ -41,7 +42,7 @@ let rec loop (line : string) (y : int) : unit =
       let r : Graphics.rect =
         { left = x - 4; top = my - 4; right = x + 4; bottom = my + 4 }
       in
-      Graphics.draw b (Graphics.whole b) (Color (Graphics.rgb 200 0 0)) (Box r);
+      Graphics.draw b (Graphics.whole b) (Color red) (Box r);
       Screen.show caps.screen b.pixels;
       loop line y
   | Input.Timeout -> loop line y
@@ -53,7 +54,7 @@ let () =
   let title : Graphics.rect =
     { left = 0; top = 0; right = b.width; bottom = Font.height + 4 }
   in
-  Graphics.draw b all (Color (Graphics.rgb 170 204 255)) (Box title);
+  Graphics.draw b all (Color Graphics.pale_blue) (Box title);
   Graphics.draw b all (Color ink) (Frame title);
   Graphics.draw b all (Color ink) (Text (font, 8, 2, "u-IX: type, click"));
   show_line "" 32;

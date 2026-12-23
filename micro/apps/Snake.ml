@@ -92,9 +92,13 @@ let turn (s : t) (k : char) : unit =
 (* Its viewer *)
 (*****************************************************************************)
 
+let night : int = Graphics.rgb 32 32 64  (* the field's *)
+let food : int = Graphics.rgb 255 64 64
+let body : int = Graphics.rgb 96 224 96
+
 let draw (s : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
     : unit =
-  Graphics.draw b r (Color (Graphics.rgb 32 32 64)) (Box r);
+  Graphics.draw b r (Color night) (Box r);
   let left = r.left + 8 in
   let top = r.top + 28 in
   let field : Graphics.rect =
@@ -108,8 +112,8 @@ let draw (s : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
       (Box { left = x + 1; top = y + 1; right = x + size - 1;
              bottom = y + size - 1 })
   in
-  cell s.food (Graphics.rgb 255 64 64);
-  List.iter (fun p -> cell p (Graphics.rgb 96 224 96)) s.body;
+  cell s.food food;
+  s.body |> List.iter (fun p -> cell p body);
   let says =
     "score " ^ string_of_int s.score
     ^ (if s.over then "   game over: r to play again" else "")

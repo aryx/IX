@@ -90443,3 +90443,17 @@ Claude's answer for `each_key` in Calc used the new `|>` operator, with Parser r
 The colors plan put `paper`, `pale_blue`, `dark_blue` and `grey` next to `black` and `white` in Graphics.
 One-off colors such as Snake's field, food and body, and Calc's background, would be defined at the top of their files.
 Claude also noted the two Frames greens, `0 96 0` and `0 112 0`, render the same pixel under `rgb`.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 17:10
+
+**Yoann:**
+
+> yes commit, then do the colors
+
+**Claude (summary):**
+
+Claude committed the pending work as f692cf9c before starting the next step.
+Claude then turned to the color changes, identifying them in Graphics, Frames, Viewers, System, Calc and Snake.
+Claude planned to update the hello test and run the checks after the color edits.

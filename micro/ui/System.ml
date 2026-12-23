@@ -121,7 +121,7 @@ let items : (string * (unit -> unit)) list =
 
 let popup : Frames.t =
   Frames.create (Texts.create (String.concat "\n" (List.map fst items)))
-    (Graphics.rgb 255 255 234)
+    Graphics.paper
 
 let shown_ : bool ref = ref false
 

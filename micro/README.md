@@ -162,7 +162,8 @@ more.
 Start with `docs/layers.md`, then the modules layer by layer, each
 explained by the comment at its top:
 the machine, `Mem` and the collector, the loader, the files, the
-compiler, then the screen's modules and the toplevel. `docs/ui.md`
-draws how the interface's modules fit: the viewers, their frames and
-texts, the elements' callbacks, and System's loop that gives each
-event to them.
+compiler, then the screen's modules and the toplevel. `docs/boot.md`
+draws what the boot image holds, what it loads from the disk, and how
+the loaded system reaches the image's toplevel. `docs/ui.md` draws how
+the interface's modules fit: the viewers, their frames and texts, the
+elements' callbacks, and System's loop that gives each event to them.

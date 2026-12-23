@@ -22,7 +22,8 @@ let refused = ref 0
 (* a kind of instruction left to the interpreter, to find a wrong
  * translation: reg (shifts by a register), pc (pc written by a
  * data-processing instruction or a load), mem (halves, signed bytes,
- * offsets shifted right) *)
+ * offsets shifted right); and i32, the registers left in OCaml's array
+ * (registers_in_words) *)
 (* (and to find a wrong block: no more than [most] made, the last one's
  * text printed) *)
 let most = ref max_int
@@ -41,7 +42,7 @@ let retexted = ref 0
  * js_of_ocaml a record and an array are an array of JavaScript's whose
  * first element is a tag, a bool is 0 or 1, an int is the 32 bits. So,
  * in a block's text:
- *   R[k + 1]   register k (the state's r)
+ *   R[k + 1]   register k (the state's r, an Int32Array: registers_in_words)
  *   S[2..6]    the state's n, z, c, v and next
  *   TG, PG, RT the TLB's tags, pages and rights (Mmu32's), at i + 1
  *   U8, I32    the RAM's bytes, and the same as words
@@ -60,6 +61,23 @@ let fields (st : state) =
   && flag (fun () -> st.n) (fun b -> st.n <- b) f_n && flag (fun () -> st.z) (fun b -> st.z <- b) f_z
   && flag (fun () -> st.c) (fun b -> st.c <- b) f_c && flag (fun () -> st.v) (fun b -> st.v <- b) f_v
   && Obj.field o 0 == Obj.repr st.r
+
+(* opti: the registers in an Int32Array of 17 words, put in the state's
+ * place of r before anything runs. Its first word stands for the tag:
+ * js_of_ocaml reads and writes an array at i + 1 and takes its length
+ * as the JavaScript one less one, so the interpreter's code runs on it
+ * unchanged. Chrome keeps an integer in a generic array as it is only
+ * below 2^30 (its small integers have 31 bits), so each write of a
+ * kernel's address (0x80000000 and up: pc, sp, lr, its pointers) made
+ * a number on the heap: the blocks allocated about 23 MB a second.
+ * Headless Chrome, cameltry at ips=200: 16.0 to 16.5 million
+ * instructions a second where 10.8 to 11.0 (+49%), the boot 21 s
+ * where 25 to 26 (-18%); node 18, whose small integers have 32 bits:
+ * 2 to 6% less time. (old: the array OCaml made, JIT_WITHOUT=i32) *)
+let registers_in_words (st : state) =
+  let a = U.new_obj (U.get U.global (Js.string "Int32Array")) [| U.inject 17 |] in
+  for k = 0 to 15 do U.set a (k + 1) st.r.(k) done;
+  Obj.set_field (Obj.repr st) 0 (Obj.repr a)
 
 (* The table of the blocks by where they start (the board's key: the pc,
  * and bit 0 in user mode), emptied by a number: a block is in it when
@@ -627,6 +645,7 @@ let attach board =
   let get o name = U.get o (Js.string name) in
   let i32 = U.new_obj (get U.global "Int32Array")
       [| U.inject (get u8 "buffer"); U.inject (get u8 "byteOffset"); U.inject (Bytes.length ram / 4) |] in
+  if has "i32" then registers_in_words st;
   let svc (st : state) _ = Arm32.take st Supervisor_call ~ret:(st.r.(15) - 4) in
   let env = U.obj [|
     "R", U.inject st.r; "S", U.inject st; "TG", U.inject mmu.tags; "PG", U.inject mmu.pages; "RT", U.inject mmu.rights;

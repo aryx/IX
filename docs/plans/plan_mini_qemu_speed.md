@@ -207,12 +207,27 @@ Global first; each to be measured before it is begun.
      where 9.7 (node), but the session took 2 to 4 in 100 more time
      under node, and Chrome's rate was 10.9 to 11.4 where 10.2 to 11.4,
      within its noise.
-   - Still open: node runs a block's instruction in about 18 ns, Chrome
-     in about 50 (its share of the time at its rate). Chrome's V8
-     compresses pointers, so its small integers have 31 bits, and every
-     kernel address stored in an array of js_of_ocaml's (the state's
-     next pc, its flags' record) is a number on the heap; node 18's has
-     no such limit. To be measured before trying anything.
+   - Found then (2026-12-23): node runs a block's instruction in about
+     18 ns, Chrome in about 50 (its share of the time at its rate).
+     Chrome's V8 compresses pointers, so its small integers have 31
+     bits, and a kernel address (0x80000000 and up) stored in an array
+     of js_of_ocaml's is a number on the heap; node 18's have 32 bits.
+     Measured in headless Chrome during cameltry (`--trace-gc`, and the
+     sampling heap profiler of the debugging protocol, objects that the
+     young collection took counted too): 53 MB allocated a second, 43
+     in 100 by the blocks themselves, which allocate nothing else; 23 by
+     `translate`'s closures at a TLB miss, 15 by
+     `caml_js_wrap_callback`'s arguments at each call of OCaml's from a
+     block. Collecting it costs little (0.8 ms a collection, about two a
+     second); making the numbers costs.
+   - Done: the registers in an Int32Array (`Jit.registers_in_words`,
+     put in the state's place of `r`). Headless Chrome, cameltry at
+     `ips=200`: 16.0 to 16.5 million instructions a second where 10.8
+     to 11.0 (+49%), the boot's prompt after 21 s where 25 to 26 (-18%);
+     node 2 to 6 in 100 less time.
+   - Still open: the state's `next` (`S[6]`) is in the state's record,
+     a generic array, and still a heap number in kernel mode; the
+     allocations of `translate` at a TLB miss and of the callbacks.
 
 ## Not taken: the kernel built for its host
 

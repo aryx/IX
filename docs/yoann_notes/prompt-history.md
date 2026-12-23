@@ -90182,3 +90182,75 @@ Claude found two unpushed local commits: 09c8a9ba (plan move) and dddd630f (slot
 Claude noted the slot fix did not change Chrome's measured rate of 10.2–11.4 M/s, so the page shows no gain.
 Claude offered to push both commits to origin main, with the m-ix assets rebuild for the slot fix marked optional.
 Claude also listed next steps: a Chrome block microbenchmark, or the make self on 4 cores work.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 07:56
+
+**Yoann:**
+
+> push and push the assets
+
+**Claude (summary):**
+
+Claude recommended rebuilding only the page's JavaScript with `make website-mini-js`, since only the emulator had changed.
+Claude ran cameltry in Chrome at ips=200 and measured 10.3–10.7 million instructions per second, the same as before.
+Claude found the JIT slot fix did not speed up m-ix.html, so throughput matched last week's figures.
+Claude pushed ix commits dddd630f and 33eba539, bumping m-ix.html to `MiniQemuWeb.bc.js?v=10`.
+Claude pushed the assets as 7505536 after confirming the published JavaScript contains the fix and make test passed.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 08:32
+
+**Yoann:**
+
+> so compared to last week, how faster is m-ix.html?
+
+------------------------------------------------------------------------
+
+## 2026-12-23 08:32
+
+**Yoann:**
+
+> what was the recent opti?
+
+**Claude (summary):**
+
+Claude reported that m-ix.html boots in 33 s versus 56 s on Dec 19, but games run at about the same speed.
+Claude attributed the boot gain to rebuilding the kernel, card and emulator from Dec 22's tree, not to a single JIT change.
+Claude described dddd630f, the most recent optimization, which fixed a JIT slot collision between Rio's and cameltry's hot code.
+Under node, the test session at ips=200 dropped from 32.8 s to 25.0 s, while Chrome's cameltry rate stayed at 10.3–10.7 M/s.
+Claude said the next real gain lies inside translated blocks, which run about 3 times slower in Chrome than in node.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 08:33
+
+**Yoann:**
+
+> what remains to get perf similar to what we get with t-ix.html and u-ix.html ? and why the difference still?
+
+**Claude (summary):**
+
+Claude explained that the three pages' MIPS figures measure different instruction sets, so the gap isn't a fair 5x.
+Claude attributed m-ix's slowdown mainly to ARM flag computation, TLB lookups, and kernel addresses boxed as heap numbers in Chrome.
+Claude suspected boxed kernel addresses cost about 50 ns per block in Chrome versus 18 ns in node, but hadn't measured it yet.
+Claude ranked next steps, starting with measuring the heap-number theory before moving registers and next pc into an Int32Array.
+Claude asked whether to start with that measurement, and Yoann replied yes.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 09:30
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude found that Chrome allocates about 53 MB per second while cameltry runs, mostly from boxed integers.
+Claude attributed 43% of that to generated blocks boxing register values at or above 2^30, since kernel addresses start at 0x80000000.
+Claude attributed 23% to `translate`'s closures on TLB misses and 15% to argument arrays for OCaml helper calls.
+Claude changed `raspberry/web/jit/Jit.ml` to store registers in an `Int32Array`, making cameltry about 49% faster in Chrome, uncommitted.
+Claude also verified the change under node and headless Chrome, then asked whether to commit, push, and bump the page to `?v=11`.

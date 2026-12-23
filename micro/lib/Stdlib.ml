@@ -192,6 +192,10 @@ let ( ^ ) (a : string) (b : string) : string =
 let rec ( @ ) (a : 'a list) (b : 'a list) : 'a list =
   match a with [] -> b | x :: rest -> x :: (rest @ b)
 
+(* x |> f is f x. Its uses are calls: the parser makes x |> g a the
+ * call g a x, so this value is only OCaml's. *)
+let ( |> ) (x : 'a) (f : 'a -> 'b) : 'b = f x
+
 let string_of_int (n : int) : string =
   let digits = make_string_ 12 in
   let i = ref 12 and m = ref (abs n) in

@@ -211,7 +211,7 @@ let rec lambda (params : (Tree.pat * Tree.ty option) list) (body : Tree.expr)
  * associativity: right (true) or left. *)
 let levels : (string list * bool) list =
   [ ([ "||" ], true); ([ "&&" ], true);
-    ([ "="; "<>"; "<"; ">"; "<="; ">="; "=="; "!=" ], false);
+    ([ "="; "<>"; "<"; ">"; "<="; ">="; "=="; "!="; "|>" ], false);
     ([ "@"; "^" ], true); ([ "::" ], true); ([ "+"; "-" ], false);
     ([ "*"; "/"; "mod"; "land"; "lor"; "lxor" ], false);
     ([ "lsl"; "lsr"; "asr" ], true) ]
@@ -221,6 +221,11 @@ let binary (op : string) (a : Tree.expr) (b : Tree.expr) : Tree.expr =
   | "&&" -> Tree.If (a, b, Tree.Constr ("false", []))
   | "||" -> Tree.If (a, Tree.Constr ("true", []), b)
   | "::" -> Tree.Constr ("::", [ a; b ])
+  | "|>" -> (
+      (* x |> g a is the call g a x, not a closure g a applied to x *)
+      match b with
+      | Tree.Apply (g, args) -> Tree.Apply (g, args @ [ a ])
+      | _ -> Tree.Apply (b, [ a ]))
   | _ -> Tree.Apply (Tree.Var op, [ a; b ])
 
 let is_operator (k : string) : bool =

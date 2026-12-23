@@ -90334,3 +90334,112 @@ Claude committed the frame-loop fix as a6879b50 "Plan9_loop: no sleep of no time
 Claude committed the screens-count change as 3d1c0528 "Boot_bench: the screens a person saw, and their cost"; the working tree is clean.
 Four commits remain unpushed, and the live m-ix.html still lacks both speed-ups because the assets repo's JavaScript and card are old.
 Claude proposed pushing, rebuilding the assets, bumping m-ix.html to `?v=11`, and then starting the kernel quick wins.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 16:28
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude pushed the page assets commit 652a4c6 and the ix commit b3ff8fe8, moving m-ix.html to ?v=11.
+Claude proposed the next kernel quick wins: Proc.wakeup's generic equality comparison and byte-by-byte copying of user strings.
+Claude planned to judge each quick win by its instructions-per-screen count, not by guesswork.
+Claude said it would record today's findings in plan_mini_qemu_speed.md as the work proceeded.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 14:37
+
+**Yoann:**
+
+> ok what remains to tidy for u-IX, and what remains for t-IX ?
+
+**Claude (summary):**
+
+Claude laid out the remaining u-IX work: 47 modules across seven directories, with Console next in `ui/`.
+Claude reported that 11 t-IX programs are tidied, with about 23 still untouched, and listed the four open TinyVCS decisions.
+Claude noted that TinyEditorLine and TinyDatabase are the next t-IX candidates, while `plan.md` doesn't schedule further t-IX tidying.
+Claude also flagged two open Calc questions: whether `12 * +` should replace the operator, and the unnamed layout numbers in `draw()`.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 16:59
+
+**Yoann:**
+
+> ok let's go back to tidy up micro/. For Calc.press, instead of those if then else begin with test on k, maybe we should do a match k with | when k >= '0' ... so we would need less begin/end
+
+**Claude (summary):**
+
+Claude rewrote `Calc.press` as a `match k with` using a `when` guard for the digit case, removing the `begin`/`end` blocks.
+The function drops from 18 to 15 lines, and the `try` parentheses stay so the `with` arms don't absorb the following lines.
+Claude reported that `ocaml_check`, the app and doc screens, `make -C micro check`, and `make -C micro test` all pass.
+The change is uncommitted, and `make loc` shows u-IX at 8,658 lines, with the extra growth coming from other micro/ edits.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 17:02
+
+**Yoann:**
+
+> I usually prefer keys |> List.iter (fun ... -> <newline>  ... <newline ) when keys on the left is a small expression, so I know on what the iterator coming after (or map, or filter) is operating on
+
+------------------------------------------------------------------------
+
+## 2026-12-23 17:02
+
+**Yoann:**
+
+> we probably also need to optimize it
+
+------------------------------------------------------------------------
+
+## 2026-12-23 17:03
+
+**Yoann:**
+
+> so it does not cost
+
+------------------------------------------------------------------------
+
+## 2026-12-23 17:03
+
+**Yoann:**
+
+> like we did probaly in tiny-ml and mini-ml
+
+------------------------------------------------------------------------
+
+## 2026-12-23 17:03
+
+**Yoann:**
+
+> Also better to define common colors in Graphics instead of those hardcoded rgb all around
+
+------------------------------------------------------------------------
+
+## 2026-12-23 17:04
+
+**Yoann:**
+
+> it's more readable
+
+------------------------------------------------------------------------
+
+## 2026-12-23 17:05
+
+**Yoann:**
+
+> if the color is not that common, at least define it at the beginning of the file
+
+**Claude (summary):**
+
+Claude proposed committing the `press`/`|>` change (Calc, Lexer, Parser, Stdlib, `language.md`, `prompt-history.md`) before starting on colors.
+Claude's answer for `each_key` in Calc used the new `|>` operator, with Parser rewriting `x |> f` into a direct call.
+The colors plan put `paper`, `pale_blue`, `dark_blue` and `grey` next to `black` and `white` in Graphics.
+One-off colors such as Snake's field, food and body, and Calc's background, would be defined at the top of their files.
+Claude also noted the two Frames greens, `0 96 0` and `0 112 0`, render the same pixel under `rgb`.

@@ -46,24 +46,21 @@ let apply (a : int) (op : char option) (b : int) : int =
 (* [press c k] presses the key k: '0'..'9', '+', '-', '*', '/', '=' or
  * 'C'. *)
 let press (c : t) (k : char) : unit =
-  if k >= '0' && k <= '9' then begin
-    let before = if c.fresh || c.shown = "0" then "" else c.shown in
-    c.shown <- before ^ String.make 1 k;
-    c.fresh <- false
-  end
-  else if k = 'C' then begin
-    c.shown <- "0"; c.kept <- 0; c.op <- None; c.fresh <- true
-  end
-  else begin
-    (try
-       c.kept <- apply c.kept c.op (int_of_string c.shown);
-       c.shown <- string_of_int c.kept
-     with Division_by_zero | Failure _ ->
-       c.kept <- 0;
-       c.shown <- "error");
-    c.op <- (if k = '=' then None else Some k);
-    c.fresh <- true
-  end
+  match k with
+  | _ when k >= '0' && k <= '9' ->
+      let before = if c.fresh || c.shown = "0" then "" else c.shown in
+      c.shown <- before ^ String.make 1 k;
+      c.fresh <- false
+  | 'C' -> c.shown <- "0"; c.kept <- 0; c.op <- None; c.fresh <- true
+  | _ ->
+      (try
+         c.kept <- apply c.kept c.op (int_of_string c.shown);
+         c.shown <- string_of_int c.kept
+       with Division_by_zero | Failure _ ->
+         c.kept <- 0;
+         c.shown <- "error");
+      c.op <- (if k = '=' then None else Some k);
+      c.fresh <- true
 
 (*****************************************************************************)
 (* Its viewer *)
@@ -80,10 +77,9 @@ let key_rect (r : Graphics.rect) (row : int) (col : int) : Graphics.rect =
 
 (* [each_key r f] calls f with each key's rectangle and character. *)
 let each_key (r : Graphics.rect) (f : Graphics.rect -> char -> unit) : unit =
-  List.iteri
-    (fun row (line : string) ->
-      for col = 0 to 3 do f (key_rect r row col) line.[col] done)
-    keys
+  keys |> List.iteri (fun row (line : string) ->
+    for col = 0 to 3 do f (key_rect r row col) line.[col] done
+  )
 
 let draw (c : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
     : unit =

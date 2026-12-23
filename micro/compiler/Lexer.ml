@@ -32,7 +32,8 @@ let () = List.iter (fun (k : string) -> Hashtbl.replace keywords_ k ()) keywords
 
 (* The symbols of two characters, tried before those of one. *)
 let symbols2 : string list =
-  [ "->"; "::"; ":="; "<-"; "<="; ">="; "<>"; "=="; "!="; "&&"; "||"; "~-" ]
+  [ "->"; "::"; ":="; "<-"; "<="; ">="; "<>"; "=="; "!="; "&&"; "||"; "~-";
+    "|>" ]
 
 let symbols1 : string = "()[]{},;:=<>+-*/^@!|._"
 

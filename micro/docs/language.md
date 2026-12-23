@@ -95,7 +95,7 @@ The binary operators, from the loosest to the tightest, as in OCaml:
 |---|---|
 | `\|\|` | right |
 | `&&` | right |
-| `=` `<>` `<` `>` `<=` `>=` `==` `!=` | left |
+| `=` `<>` `<` `>` `<=` `>=` `==` `!=` `\|>` | left |
 | `@` `^` | right |
 | `::` | right |
 | `+` `-` | left |

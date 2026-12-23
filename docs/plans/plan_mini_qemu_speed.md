@@ -261,6 +261,35 @@ Global first; each to be measured before it is begun.
      the same instructions (node at a fixed `-ips`, its count the
      same). What makes the kernel busy needs the web kernel's symbols
      (its map was in `_make`, removed since).
+   - Found then (2026-12-23), with the web kernel built again for its
+     map (`kernel.img.map`) and the translator counting the calls of
+     each block's start: it was not the kernel but cameltry's frame
+     loop (`Plan9_loop`'s `wake`). The guest's clock moves by the
+     kernel's 10 ms ticks, so the time left to the next frame was
+     10 ms give or take a rounding every third frame; a hair above,
+     the alarm was asked a sleep of under a millisecond, none, and
+     asked again until the clock moved. Same screens drawn (179 and
+     173 draws), 3 times the syscalls (43,000 and 121,000), 535 or
+     9,799 sleeps of 0 ms by the timing alone. Fixed (a6879b50): the
+     same session now 400 to 402 million instructions with chains of
+     64, 1024 or 8192. `Boot_bench` counts the screens shown
+     (3d1c0528), the measure since: instructions a screen.
+   - Then the kernel, by the same counts (the session's last 20 s,
+     402.5 million instructions): `Proc.wakeup` by a loop and not
+     `Array.iter` (-3.7%); `Fault.validaddr` with one page-table walk
+     a page where two (-3.2%); the accounts' `/ 1000` and `mod 1000`
+     skipped under 1000, a call to the C library's division each
+     (-1.4%). 369.9 million in all (-8.1%), the same screens.
+   - Found, not changed: Emmc's waits after a register write (2 to 20
+     microseconds, emmc.c's, needed on the Pi 1) are 26 million
+     instructions at `-ips 200`, but about 32 instructions each at a
+     browser's speed; the timer-driven spins weigh by the `-ips`.
+   - Still open, the next kernel costs: the page-table walk (`Mmu.walk`
+     and `pa_of`, a `Some` a level, then a record and another `Some`:
+     about 85 million with `get_le32` and `decode_page`); the wakeup's
+     64 slots even so, inlined in the pipe's read and write (50
+     million); `Hashtbl`'s `mod`; the clock's 10 ms (Plan 9's `nsec` is
+     the microsecond's).
    - Still open: the state's `next` (`S[6]`) in kernel mode, a heap
      number; the allocations of `translate` at a TLB miss and of the
      callbacks.

@@ -103,7 +103,19 @@ let held_ms = Array.make naccounts 0
 let held_us = Array.make naccounts 0
 let held_n = Array.make naccounts 0
 let accounts = Array.make nproc a_kproc
-let add_held a d = let t = held_us.(a) + d in held_ms.(a) <- held_ms.(a) + (t / 1000); held_us.(a) <- t mod 1000
+(* A count of microseconds as its milliseconds and the microseconds
+ * left (/ 1000 and mod 1000).
+ * opti: no division under 1000, nearly always: the Pi 1 has no divide
+ * instruction, and each was a call to the C library's, some 60
+ * instructions; the accounts below did two at each entry to the
+ * kernel, each sleep and each switch: rio and cameltry's still title
+ * under mini-qemu (the page's kernel, 20 s of the board's at
+ * ips=200), 1.4% fewer instructions, 370 million where 375.
+ * old: t / 1000 and t mod 1000 *)
+let ms_of t = if t < 1000 then 0 else t / 1000
+let us_of t = if t < 1000 then t else t mod 1000
+
+let add_held a d = let t = held_us.(a) + d in held_ms.(a) <- held_ms.(a) + ms_of t; held_us.(a) <- us_of t
 (* the process's kernel work from here is the account's (counted once) *)
 let account (p : proc) a = accounts.(p.slot) <- a; held_n.(a) <- held_n.(a) + 1
 (* (the entry's account said more precisely: a fault's kind) *)
@@ -133,7 +145,7 @@ let nparts_used = ref 0
 let part name = let i = !nparts_used in part_names.(i) <- name; incr nparts_used; i
 let part_add i d =
   let t = part_us.(i) + d in
-  part_ms.(i) <- part_ms.(i) + (t / 1000); part_us.(i) <- t mod 1000; part_n.(i) <- part_n.(i) + 1
+  part_ms.(i) <- part_ms.(i) + ms_of t; part_us.(i) <- us_of t; part_n.(i) <- part_n.(i) + 1
 
 (* The time out of the lock by account (/dev/lockstat's "out" lines):
  * an account's time is its processes' kernel time, waits with the lock
@@ -146,7 +158,7 @@ let out_us = Array.make naccounts 0
 let add_out (p : proc) d =
   let a = accounts.(p.slot) in
   let t = out_us.(a) + d in
-  out_ms.(a) <- out_ms.(a) + (t / 1000); out_us.(a) <- t mod 1000
+  out_ms.(a) <- out_ms.(a) + ms_of t; out_us.(a) <- us_of t
 
 (* the schedulers' time, each core's since sched_start, or since its
  * last sched_charge *)
@@ -169,9 +181,9 @@ let sched_charge a =
  * count: the user's.
  * old: nothing counted; a recipe of 12 s whose tool said 0.4 could not
  * say where the rest went (plan_9pi_self_speed.md, 2026-11-20) *)
-let add_user (p : proc) d = let u = p.uus + d in p.utime <- p.utime + (u / 1000); p.uus <- u mod 1000
+let add_user (p : proc) d = let u = p.uus + d in p.utime <- p.utime + ms_of u; p.uus <- us_of u
 let add_sys (p : proc) d =
-  let s = p.sus + d in p.stime <- p.stime + (s / 1000); p.sus <- s mod 1000;
+  let s = p.sus + d in p.stime <- p.stime + ms_of s; p.sus <- us_of s;
   add_held accounts.(p.slot) d
 (* (the kernel's; the user's is charge_entry's, below. old: ~user, a
  * label, which ocaml-light does not read, and always false) *)
@@ -190,7 +202,7 @@ let ready_waited = ref 0
 let ready_us = ref 0
 let page_waited = ref 0
 let page_us = ref 0
-let add_wait total us d = let t = !us + d in total := !total + (t / 1000); us := t mod 1000
+let add_wait total us d = let t = !us + d in total := !total + ms_of t; us := us_of t
 
 (* at the kernel's entry from the user (Main's timed): the time since
  * is the user's, but for what this core waited for the kernel's lock,

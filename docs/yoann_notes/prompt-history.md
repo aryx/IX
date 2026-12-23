@@ -90485,3 +90485,35 @@ Earlier, Claude committed the previous change as 167e781c after make test passed
 **Claude (summary):**
 
 Claude committed the pending work as aa70c318 and said it would move on to Utils.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 17:37
+
+**Yoann:**
+
+> yes
+
+------------------------------------------------------------------------
+
+## 2026-12-23 16:37
+
+**Yoann:**
+
+> ok let's move forward
+
+**Claude (summary):**
+
+Claude measured three kernel changes that cut guest instructions 8.1%, from 402.5M to 369.9M.
+Claude rewrote Proc.wakeup's Array.iter closure as a for loop, saving 3.7% of instructions.
+Claude changed Fault.validaddr to do one page-table lookup per page, saving 3.2%.
+Claude skipped process-accounting divide and mod when the total is under 1000, saving 1.4%, then proposed three commits.
+Claude confirmed make test and make self-quick-mix passed, but had not run the kernel on QEMU or a Pi.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 17:46
+
+**Yoann:**
+
+> let's commit, but looks like we get diminushing returns; should we stop here for m-ix.html optimizations?

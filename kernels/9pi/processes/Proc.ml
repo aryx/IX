@@ -232,10 +232,22 @@ let tsleep ms =
  * tick's and each interrupt's, and those two lists were a fifth of an
  * idle kernel's instructions under mini-qemu, plan_web.md. The slots
  * themselves, in the same order) *)
+(* opti: a loop that calls no function for a slot, as wakeup_ticks's
+ * below: a pipe's read or write wakes twice, and the 64 slots by
+ * Array.iter and its function were 7% of the instructions of rio and
+ * cameltry's still title under mini-qemu. Now 3.7% fewer for the same
+ * screens (the page's kernel, 20 s of the board's at ips=200: 388
+ * million where 402). mini-ml inlines it in its callers: 7.9 KB more
+ * of the kernel's code.
+ * old: Array.iter (fun o -> match o with
+ *   | Some p -> (match p.state with Sleeping c when c = ch -> ready p | _ -> ())
+ *   | None -> ()) procs *)
 let wakeup ch =
-  Array.iter (fun o -> match o with
+  for i = 0 to nproc - 1 do
+    match procs.(i) with
     | Some p -> (match p.state with Sleeping c when c = ch -> ready p | _ -> ())
-    | None -> ()) procs
+    | None -> ()
+  done
 
 (* A lock held across sleeps, by one process at a time (Plan 9's
  * QLock): the kernel's own lock is given up while its holder sleeps,

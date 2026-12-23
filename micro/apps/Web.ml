@@ -101,8 +101,8 @@ let load_ (n : Cap.net) (p : page) (url : string) : unit =
             say (Texts.create ("reading " ^ name ^ ": " ^ kb ^ " KB ..."));
             let d = Doc.read (Html.markdown u body) in
             (* Eight are kept, a wp page's document being some 100 KB. *)
-            p.read <- List.filteri (fun i (_ : string * Texts.t) -> i < 8)
-                        ((url, d) :: p.read);
+            p.read <- (url, d) :: p.read
+                      |> List.filteri (fun i (_ : string * Texts.t) -> i < 8);
             show d
           with
           | Failure m -> show (Texts.create m)

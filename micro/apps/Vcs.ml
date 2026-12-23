@@ -33,10 +33,10 @@ let is_vcs (f : string) : bool = String.starts_with "vcs/" f
 let name (n : int) : string = "vcs/" ^ string_of_int n
 
 let count (r : Cap.read) : int =
-  List.length (List.filter is_vcs (Files.list r))
+  Files.list r |> List.filter is_vcs |> List.length
 
 let files (r : Cap.read) : string list =
-  List.filter (fun (f : string) -> not (is_vcs f)) (Files.list r)
+  Files.list r |> List.filter (fun (f : string) -> not (is_vcs f))
 
 (* [read r n] is snapshot n as it is written: its message, and each
  * file's bytes, or None when they are the snapshot before's. *)
@@ -76,10 +76,9 @@ let rec contents (r : Cap.read) (n : int) : (string * string) list =
     if List.exists (fun (_, b) -> b = None) l then contents r (n - 1)
     else []
   in
-  List.map
-    (fun ((f, b) : string * string option) ->
-      match b with Some b -> (f, b) | None -> (f, List.assoc f prev))
-    l
+  l |> List.map (fun ((f, b) : string * string option) ->
+    match b with Some b -> (f, b) | None -> (f, List.assoc f prev)
+  )
 
 (*****************************************************************************)
 (* The commands *)
@@ -93,14 +92,12 @@ let commit (d : Cap.disk) (message : string) : int =
   let prev = if n > 1 then contents r (n - 1) else [] in
   let out = Buffer.create 4096 in
   Buffer.add_string out (message ^ "\n");
-  List.iter
-    (fun (f : string) ->
-      let now = Files.read r f in
-      Buffer.add_string out (f ^ "\n");
-      if List.assoc_opt f prev = Some now then Buffer.add_string out "=\n"
-      else
-        Buffer.add_string out (string_of_int (String.length now) ^ "\n" ^ now))
-    (files r);
+  files r |> List.iter (fun (f : string) ->
+    let now = Files.read r f in
+    Buffer.add_string out (f ^ "\n");
+    if List.assoc_opt f prev = Some now then Buffer.add_string out "=\n"
+    else Buffer.add_string out (string_of_int (String.length now) ^ "\n" ^ now)
+  );
   Files.write d (name n) (Buffer.contents out);
   n
 
@@ -123,9 +120,9 @@ let changed (r : Cap.read) (n : int) : string list =
     | Some b -> if b <> Files.read r f then [ "changed " ^ f ] else []
   in
   List.concat (List.map each now)
-  @ List.map
-      (fun ((f, _) : string * string) -> "gone " ^ f)
-      (List.filter (fun ((f, _) : string * string) -> not (List.mem f now)) old)
+  @ (List.map fst old
+     |> List.filter (fun (f : string) -> not (List.mem f now))
+     |> List.map (fun (f : string) -> "gone " ^ f))
 
 (* [get r n f] is f's bytes in snapshot n (Not_found if f was not in it). *)
 let get (r : Cap.read) (n : int) (f : string) : string =

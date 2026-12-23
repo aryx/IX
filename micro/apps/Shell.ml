@@ -47,7 +47,7 @@ let prompt : string = "% "
 let dir_ : string ref = ref ""
 
 let words (s : string) : string list =
-  List.filter (fun (w : string) -> w <> "") (String.split_on_char ' ' s)
+  String.split_on_char ' ' s |> List.filter (fun (w : string) -> w <> "")
 
 let rec digits (w : string) (i : int) : bool =
   i = String.length w
@@ -90,32 +90,32 @@ let modules () : string list =
 (* [entries r p] is the entries of the directory p, a subdirectory's
  * name ending in '/', or None if there is no such directory. *)
 let entries (r : Cap.read) (p : string) : string list option =
-  if p = "bin" then Some (Command.typed (commands ()))
-  else if p = "mod" then
-    Some (List.map (fun (m : string) -> m ^ "/") (modules ()))
-  else if String.starts_with "mod/" p then begin
-    let m = String.sub p 4 (String.length p - 4) in
-    if List.mem m (modules ()) then Some (Command.typed (Command.names (m ^ ".")))
-    else None
-  end
-  else begin
-    let prefix = if p = "" then "" else p ^ "/" in
-    let n = String.length prefix in
-    let entry (f : string) : string =
-      let rest = String.sub f n (String.length f - n) in
-      if String.contains rest '/' then
-        String.sub rest 0 (String.index rest '/' + 1)
-      else rest
-    in
-    let under =
-      List.filter
-        (fun (f : string) -> String.length f > n && String.starts_with prefix f)
-        (Files.list r)
-    in
-    let l = unique (List.sort compare (List.map entry under)) in
-    if p = "" then Some ("bin/" :: "mod/" :: l)
-    else match l with [] -> None | _ -> Some l
-  end
+  match p with
+  | "bin" -> Some (Command.typed (commands ()))
+  | "mod" -> Some (modules () |> List.map (fun (m : string) -> m ^ "/"))
+  | _ when String.starts_with "mod/" p ->
+      let m = String.sub p 4 (String.length p - 4) in
+      if not (List.mem m (modules ())) then None
+      else Some (Command.typed (Command.names (m ^ ".")))
+  | _ -> (
+      let prefix = if p = "" then "" else p ^ "/" in
+      let n = String.length prefix in
+      let entry (f : string) : string =
+        let rest = String.sub f n (String.length f - n) in
+        if String.contains rest '/' then
+          String.sub rest 0 (String.index rest '/' + 1)
+        else rest
+      in
+      let under =
+        Files.list r |> List.filter (fun (f : string) ->
+          String.length f > n && String.starts_with prefix f
+        )
+      in
+      let l = unique (List.sort compare (List.map entry under)) in
+      match (p, l) with
+      | "", _ -> Some ("bin/" :: "mod/" :: l)
+      | _, [] -> None
+      | _ -> Some l)
 
 let target (args : string list) : string =
   match args with w :: _ -> path w | [] -> !dir_

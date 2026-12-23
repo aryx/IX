@@ -15,6 +15,10 @@
  * cache that keeps a line's colours while the line is the same string.
  *)
 
+(*****************************************************************************)
+(* The words *)
+(*****************************************************************************)
+
 let keywords : string list =
   [ "let"; "rec"; "in"; "and"; "if"; "then"; "else"; "match"; "with";
     "fun"; "function"; "type"; "of"; "begin"; "end"; "try"; "raise";
@@ -25,6 +29,10 @@ let keywords : string list =
 let is_word (c : char) : bool =
   (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')
   || c = '_' || c = '\''
+
+(*****************************************************************************)
+(* The classes of a text *)
+(*****************************************************************************)
 
 let classes (s : string) : string =
   let n = String.length s in
@@ -45,27 +53,31 @@ let classes (s : string) : string =
     else if at i = '\\' then str (i + 2)
     else str (i + 1)
   in
-  let rec word (i : int) : int = if i < n && is_word s.[i] then word (i + 1) else i in
-  let rec go (i : int) : unit =
-    if i < n then begin
-      let c = s.[i] in
-      let j =
-        if c = '(' && at (i + 1) = '*' then begin
-          let e = comment (i + 2) 1 in mark i e 'c'; e end
-        else if c = '"' then begin let e = str (i + 1) in mark i e 's'; e end
-        else if c = '\'' && at (i + 2) = '\'' then begin mark i (i + 3) 's'; i + 3 end
-        else if c = '\'' && at (i + 1) = '\\' && at (i + 3) = '\'' then begin
-          mark i (i + 4) 's'; i + 4 end
-        else if is_word c && c <> '\'' then begin
-          let e = word i in
-          if List.mem (String.sub s i (e - i)) keywords then mark i e 'k'
-          else if c >= 'A' && c <= 'Z' then mark i e 'u';
-          e
-        end
-        else i + 1
-      in
-      go j
-    end
+  let rec word (i : int) : int =
+    if i < n && is_word s.[i] then word (i + 1) else i
   in
+  (* the class of what starts at i marked; where the next starts *)
+  let next (i : int) : int =
+    match s.[i] with
+    | '(' when at (i + 1) = '*' ->
+        let e = comment (i + 2) 1 in
+        mark i e 'c';
+        e
+    | '"' ->
+        let e = str (i + 1) in
+        mark i e 's';
+        e
+    | '\'' when at (i + 2) = '\'' -> mark i (i + 3) 's'; i + 3
+    | '\'' when at (i + 1) = '\\' && at (i + 3) = '\'' ->
+        mark i (i + 4) 's';
+        i + 4
+    | c when is_word c && c <> '\'' ->
+        let e = word i in
+        if List.mem (String.sub s i (e - i)) keywords then mark i e 'k'
+        else if c >= 'A' && c <= 'Z' then mark i e 'u';
+        e
+    | _ -> i + 1
+  in
+  let rec go (i : int) : unit = if i < n then go (next i) in
   go 0;
   Bytes.to_string out

@@ -90740,3 +90740,55 @@ Claude measured the change: Pread x lock time fell 4%, but the whole build's loc
 Claude proposed next writing a plan for running Kfs and file reads outside the big kernel lock, per-channel locks.
 Claude also noted that three small optimizations have each saved about 1% of the lock, so the big lock is the lever.
 Claude asked whether to drop the change, record its numbers in the plan, and write the lock-redesign plan.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 21:01
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude found that the 225 s "others" share of the lock went unattributed in every run so far.
+Claude traced it to the 64-name account table filling up, so overflow spilled into "others".
+Claude raised the table to 512 in prof5 and started a full build naming every account, about 40 minutes.
+Claude is holding the lock-free Kfs plan until that build attributes the 225 seconds.
+Claude had undone the fewer-copies change in Kfs.ml and Xv6fs.ml, leaving everything uncommitted.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 21:01
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude investigated two `make test` failures in lexer/parser corpus jobs, traced to `kernels/9pi/filesystems/Kfs.ml` edited by another session.
+Claude reran the tests, which passed with 226 jobs and 0 failures.
+Claude committed `03559525`, making `hash_value` a `match () with _ when ...` and adding `dropped:` entries to Hashtbl and Stdlib.
+The compiler is unchanged, and the change adds 0.12% to the boot (394,425,808 instructions), under `speed.sh`'s 2% threshold.
+Next in the tidy plan is `micro/ui/`, starting with `Console.ml`.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 21:33
+
+**Yoann:**
+
+> ok let's do it
+
+------------------------------------------------------------------------
+
+## 2026-12-23 21:36
+
+**Yoann:**
+
+> for Console.ml, maybe the header comments could clarify the build command behind make run so we understand how this Console.ml gets executed
+
+**Claude (summary):**
+
+Claude explained the chain behind Console.ml's header: make run builds the boot image, run.sh starts micro-machine, and Boot loads the modules listed by init, Console last. Claude rewrote the header to spell out that chain, including the exact cat/micro-machine command, and touched only comments. Claude also tidied Edit.ml and Syntax.ml in micro/ui/, with no commits yet. Checks passed: ocaml_check clean, make -C micro check 24/0/0, and boot at 394,614,559 instructions. Claude then asked whether to run make test and commit the three files.

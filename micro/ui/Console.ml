@@ -5,8 +5,20 @@
  * line typed is a command, or a phrase, run as Shell.run does and its
  * answer printed, until the input ends.
  *
- * Its initialization runs the loop: it is the last module the boot
- * loads, in place of System.
+ * How it runs: make run builds the boot image (micro-ml, the loader,
+ * the toplevel and Boot, compiled by the host's micro-ml), then
+ * run.sh starts it on micro-machine:
+ *
+ *     cat _make/input - |
+ *       micro-machine -m 64 -d _make/disk -net-out _make/boot.img
+ *
+ * _make/input holds the system's sources (the library, the drivers,
+ * the graphics, the interface, the applications, this module last)
+ * and init, the list of their names. Boot writes them to the disk,
+ * then compiles and runs each module init lists, in order. This one
+ * comes in place of System, and its initialization runs the loop, so
+ * the boot never returns: the loop reads the terminal's lines, which
+ * come after the sources on the console (the - of cat).
  *)
 
 let caps : Cap.t = Cap.boot ()

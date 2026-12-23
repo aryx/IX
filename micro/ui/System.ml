@@ -211,16 +211,17 @@ let run (v : Viewers.viewer) (f : Frames.t) (at : int) : unit =
     | None -> ()
   end
 
-(* Where the arrow k (128 to 131: up, down, left, right) moves the
- * caret at i: up and down to the same column of the line before or
- * after, or its end when shorter. *)
-let arrow (t : Texts.t) (i : int) (k : int) : int =
+(* Where the arrow a moves the caret at i: up and down to the same
+ * column of the line before or after, or its end when shorter. *)
+let arrow (t : Texts.t) (i : int) (a : Input.arrow) : int =
   let s, e = Texts.line t i in
   let column (l : int * int) : int = min (fst l + i - s) (snd l) in
-  if k = 128 then (if s > 0 then column (Texts.line t (s - 1)) else i)
-  else if k = 129 then
-    (if e < Texts.length t then column (Texts.line t (e + 1)) else i)
-  else max 0 (min (Texts.length t) (i + (if k = 130 then -1 else 1)))
+  match a with
+  | Input.Up -> if s > 0 then column (Texts.line t (s - 1)) else i
+  | Input.Down ->
+      if e < Texts.length t then column (Texts.line t (e + 1)) else i
+  | Input.Left -> max 0 (i - 1)
+  | Input.Right -> min (Texts.length t) (i + 1)
 
 (* Whether the caret is at the end of a shell's text. *)
 let at_end (v : Viewers.viewer) (f : Frames.t) : bool =
@@ -242,22 +243,22 @@ let typed (c : char) : unit =
   | None -> ()
   | Some (v, f) -> (
       let k = Char.code c in
-      match (v.handler, !keyed_) with
-      | None, None when k >= 128 && k <= 131 && f.caret >= 0 ->
+      match (v.handler, !keyed_, Input.arrow c) with
+      | None, None, Some a when f.caret >= 0 ->
           let org = f.org in
-          move_caret f (arrow f.text f.caret k);
+          move_caret f (arrow f.text f.caret a);
           if f.caret < f.org then Frames.scroll f (-1)
           else Frames.reveal f f.caret;
           if f.org <> org then touch v
-      | Some h, _ -> touch v; h.on_key c
-      | None, Some e -> touch v; e.on_key c
-      | None, None when k = 10 && at_end v f -> touch v; enter v f
-      | None, None ->
+      | Some h, _, _ -> touch v; h.on_key c
+      | None, Some e, _ -> touch v; e.on_key c
+      | None, None, _ when k = 10 && at_end v f -> touch v; enter v f
+      | None, None, a ->
           touch v;
           (* up and down scroll where there is no caret *)
           if f.caret < 0 then begin
-            if k = 128 || k = 129 then
-              Frames.scroll f (if k = 128 then -1 else 1)
+            if a = Some Input.Up then Frames.scroll f (-1)
+            else if a = Some Input.Down then Frames.scroll f 1
           end
           else if k = 8 || k = 127 then begin
             if f.caret > 0 then begin

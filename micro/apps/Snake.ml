@@ -72,21 +72,19 @@ let tick (s : t) : bool =
     true
   end
 
-(* [turn s k] turns the snake by the arrow k, 128 to 131 (up, down,
- * left and right, as tiny-machine-window types them), and r starts
- * again. *)
+(* [turn s k] turns the snake by the arrow k, and r starts again. *)
 let turn (s : t) (k : char) : unit =
   let dx, dy = s.dir in
   (* The snake cannot turn back on itself. *)
   let go (nx : int) (ny : int) : unit =
     if nx <> -dx || ny <> -dy then s.dir <- (nx, ny)
   in
-  match Char.code k with
-  | 128 -> go 0 (-1)
-  | 129 -> go 0 1
-  | 130 -> go (-1) 0
-  | 131 -> go 1 0
-  | _ -> if k = 'r' then start s
+  match Input.arrow k with
+  | Some Input.Up -> go 0 (-1)
+  | Some Input.Down -> go 0 1
+  | Some Input.Left -> go (-1) 0
+  | Some Input.Right -> go 1 0
+  | None -> if k = 'r' then start s
 
 (*****************************************************************************)
 (* Its viewer *)

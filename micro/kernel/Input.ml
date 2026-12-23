@@ -12,6 +12,17 @@
  * given). *)
 type event = Key of char | Mouse of int * int * int | Timeout | End
 
+(* The arrows, which the machine gives as the keys 128 to 131. *)
+type arrow = Up | Down | Left | Right
+
+let arrow (c : char) : arrow option =
+  match Char.code c with
+  | 128 -> Some Up
+  | 129 -> Some Down
+  | 130 -> Some Left
+  | 131 -> Some Right
+  | _ -> None
+
 (* wait i ms: the next event, waited for ms milliseconds at most (0:
  * as long as it takes), the other threads running meanwhile
  * (Thread.wait). *)

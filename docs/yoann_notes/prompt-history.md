@@ -90910,3 +90910,19 @@ Claude added `element_char` for the `'\001'` element marker, which Texts uses in
 Claude replaced the bare `'\001'` in Doc and Frames with `Texts.element_char`, one-line changes in each file.
 Claude asked whether to run `make test` and commit Texts.ml with those Doc and Frames changes.
 Claude ran `ocaml_check`, the five screens and `make -C micro check` (24/0/0), all passing, plus `speed.sh` at +0.08%.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 22:51
+
+**Yoann:**
+
+> let's commit and tidy now Doc.ml
+
+**Claude (summary):**
+
+Claude rewrote Doc.ml's `toggle` as a match on `r.look`, which also fixed its 90-column line.
+Claude turned the `read` loop into a match on `s.[!i]`, with cases for newlines, `{{phrase}}` starts, and other characters.
+Claude made `write` a match on `c` with guards, and its comments now name `same`'s parameters and `at`'s return value.
+Claude checked Doc.ml with `ocaml_check`, the five screens, `micro check` (24/0/0), `pages.sh`, and `speed.sh`, all passing.
+Claude confirmed only its own edits were in Doc.ml and Frames.ml, left the commit pending, and proposed Viewers and Frames next.

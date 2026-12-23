@@ -26,6 +26,10 @@
  * HTML, a page here being read in its viewer, never printed.
  *)
 
+(*****************************************************************************)
+(* The files and the marks *)
+(*****************************************************************************)
+
 (* Whether the file is a document: its name ends in .md. *)
 let is_doc (file : string) : bool = String.ends_with ".md" file
 
@@ -35,6 +39,10 @@ let mark (l : Texts.look) : string =
   | Texts.Emphasis -> "*"
   | Texts.Code -> "`"
   | Texts.Plain -> ""
+
+(*****************************************************************************)
+(* Reading *)
+(*****************************************************************************)
 
 (* The characters without their marks, and the runs of looks, (from,
  * to, look), the last first. *)
@@ -53,12 +61,13 @@ let switch (r : reading) (l : Texts.look) : unit =
   r.start <- here;
   r.look <- l
 
-(* m's characters from k are s's from i + k *)
+(* [same s i m k]: m's characters from k are s's from i + k. *)
 let rec same (s : string) (i : int) (m : string) (k : int) : bool =
   k = String.length m || (s.[i + k] = m.[k] && same s i m (k + 1))
 
-(* opti: m compared in place, where a String.sub of s was made at each
- * character and compared: Web.wp "OCaml" ran 23% fewer instructions.
+(* Whether m is at i. opti: m compared in place, where a String.sub of s
+ * was made at each character and compared: Web.wp "OCaml" ran 23% fewer
+ * instructions.
  * old: i + n <= String.length r.s && String.sub r.s i n = m *)
 let at (r : reading) (i : int) (m : string) : bool =
   i + String.length m <= String.length r.s && same r.s i m 0
@@ -78,13 +87,14 @@ let toggle (r : reading) (i : int) : int =
   let flip (l : Texts.look) : unit =
     switch r (if r.look = l then Texts.Plain else l)
   in
-  if r.look = Texts.Heading then 0
-  else if r.look = Texts.Code then
-    if at r i "`" then begin flip Texts.Code; 1 end else 0
-  else if is "**" Texts.Strong then begin flip Texts.Strong; 2 end
-  else if is "*" Texts.Emphasis && not (at r i "**") then begin flip Texts.Emphasis; 1 end
-  else if is "`" Texts.Code then begin flip Texts.Code; 1 end
-  else 0
+  match r.look with
+  | Texts.Code when at r i "`" -> flip Texts.Code; 1
+  | Texts.Heading | Texts.Code -> 0
+  | _ when is "**" Texts.Strong -> flip Texts.Strong; 2
+  | _ when is "*" Texts.Emphasis && not (at r i "**") ->
+      flip Texts.Emphasis; 1
+  | _ when is "`" Texts.Code -> flip Texts.Code; 1
+  | _ -> 0
 
 let read (s : string) : Texts.t =
   let r =
@@ -99,43 +109,43 @@ let read (s : string) : Texts.t =
       i := !i + 2
     end;
     line_start := false;
-    let c = s.[!i] in
-    if c = '\n' then begin
-      if r.look = Texts.Heading then switch r Texts.Plain;
-      Buffer.add_char r.out c;
-      line_start := true;
-      i := !i + 1
-    end
-    else if c = '{' && at r !i "{{" && closed r !i "}}" then begin
-      let e = ref (!i + 2) in
-      while not (at r !e "}}") do e := !e + 1 done;
-      r.elements <- (Buffer.length r.out, String.sub s (!i + 2) (!e - !i - 2))
-                    :: r.elements;
-      Buffer.add_char r.out ' ';
-      i := !e + 2
-    end
-    else begin
-      (* opti: the marks tested only where one can start, not at each
-       * character, which was a sixth of wp OCaml's instructions *)
-      let k = if c = '*' || c = '`' then toggle r !i else 0 in
-      if k = 0 then begin Buffer.add_char r.out c; i := !i + 1 end
-      else i := !i + k
-    end
+    match s.[!i] with
+    | '\n' ->
+        if r.look = Texts.Heading then switch r Texts.Plain;
+        Buffer.add_char r.out '\n';
+        line_start := true;
+        i := !i + 1
+    | '{' when at r !i "{{" && closed r !i "}}" ->
+        let e = ref (!i + 2) in
+        while not (at r !e "}}") do e := !e + 1 done;
+        let phrase = String.sub s (!i + 2) (!e - !i - 2) in
+        r.elements <- (Buffer.length r.out, phrase) :: r.elements;
+        Buffer.add_char r.out ' ';
+        i := !e + 2
+    | c ->
+        (* opti: the marks tested only where one can start, not at each
+         * character, which was a sixth of wp OCaml's instructions *)
+        let k = if c = '*' || c = '`' then toggle r !i else 0 in
+        if k = 0 then begin Buffer.add_char r.out c; i := !i + 1 end
+        else i := !i + k
   done;
   switch r Texts.Plain;
   let t = Texts.create (Buffer.contents r.out) in
   Texts.set_looks t r.runs;
   (* each element made, its place a space until then; the last first,
    * so the places before stay *)
-  List.iter
-    (fun ((at, phrase) : int * string) ->
-      Texts.delete t at (at + 1);
-      try
-        let e : Texts.element = Command.value phrase "Texts.element" in
-        Texts.insert_element t at phrase e
-      with _ -> Texts.insert t at ("{{" ^ phrase ^ "}}"))
-    r.elements;
+  r.elements |> List.iter (fun ((at, phrase) : int * string) ->
+    Texts.delete t at (at + 1);
+    try
+      let e : Texts.element = Command.value phrase "Texts.element" in
+      Texts.insert_element t at phrase e
+    with _ -> Texts.insert t at ("{{" ^ phrase ^ "}}")
+  );
   t
+
+(*****************************************************************************)
+(* Writing *)
+(*****************************************************************************)
 
 let write (t : Texts.t) : string =
   let out = Buffer.create (Texts.length t) in
@@ -148,24 +158,23 @@ let write (t : Texts.t) : string =
     let c = Texts.get t i in
     let l = Texts.look t i in
     let line_start = i = 0 || Texts.get t (i - 1) = '\n' in
-    if c = Texts.element_char then
-      Buffer.add_string out ("{{" ^ Texts.phrase t i ^ "}}")
-    else if c = '\n' then begin close (); Buffer.add_char out c end
-    else if line_start && l = Texts.Heading then begin
-      Buffer.add_string out "# ";
-      opened := Texts.Heading;
-      Buffer.add_char out c
-    end
-    else begin
-      (* a heading's look inside a line is written as strong *)
-      let l = if l = Texts.Heading then Texts.Strong else l in
-      if l <> !opened && !opened <> Texts.Heading then begin
-        close ();
-        Buffer.add_string out (mark l);
-        opened := l
-      end;
-      Buffer.add_char out c
-    end
+    match c with
+    | _ when c = Texts.element_char ->
+        Buffer.add_string out ("{{" ^ Texts.phrase t i ^ "}}")
+    | '\n' -> close (); Buffer.add_char out c
+    | _ when line_start && l = Texts.Heading ->
+        Buffer.add_string out "# ";
+        opened := Texts.Heading;
+        Buffer.add_char out c
+    | _ ->
+        (* a heading's look inside a line is written as strong *)
+        let l = if l = Texts.Heading then Texts.Strong else l in
+        if l <> !opened && !opened <> Texts.Heading then begin
+          close ();
+          Buffer.add_string out (mark l);
+          opened := l
+        end;
+        Buffer.add_char out c
   done;
   close ();
   Buffer.contents out

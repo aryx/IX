@@ -90150,3 +90150,35 @@ Claude identified m-ix.html's translated blocks as the biggest speed win, since 
 Its JIT gains only 2.3x against 5.4x for u-ix, and 56% of its time sits inside the blocks' code.
 Claude proposed inspecting the generated JavaScript for cameltry's hottest blocks (flags, MMU checks, loads and stores), per plan_mini_qemu_speed.md item 9.
 The make self build (42 minutes on four cores, with mini-9pi's kernel lock held 1,559 s) was noted as a later, less certain target.
+
+------------------------------------------------------------------------
+
+## 2026-12-22 19:39
+
+**Yoann:**
+
+> ok let's focus on speed for now, and m-ix.html which is indeed the slowest; let's look at the JS generated code indeed and optimize (and later work on make self on 4 cores improvements)
+
+**Claude (summary):**
+
+Claude fixed a JIT slot collision in m-ix.html that made node run 12% more instructions a second.
+Rio's and cameltry's blocks shared one table slot and kept resetting each other's hot counts, so cameltry stayed interpreted.
+The fix uses the address bits above 2^16 for the slot, as tiny-machine's JIT does, committed as dddd630f, not pushed.
+In Chrome, cameltry stayed at about 10.2–11.4 M/s, so the fix did not help there.
+Claude also reported two rejected experiments, registers in locals and a base-register page cache, and asked whether to push.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 07:27
+
+**Yoann:**
+
+> what's the status for m-ix.html?
+
+**Claude (summary):**
+
+Claude reported that the live m-ix.html runs yesterday's build, while today's JIT slot fix is committed but unpushed.
+Claude found two unpushed local commits: 09c8a9ba (plan move) and dddd630f (slot fix, 12% faster under node).
+Claude noted the slot fix did not change Chrome's measured rate of 10.2–11.4 M/s, so the page shows no gain.
+Claude offered to push both commits to origin main, with the m-ix assets rebuild for the slot fix marked optional.
+Claude also listed next steps: a Chrome block microbenchmark, or the make self on 4 cores work.

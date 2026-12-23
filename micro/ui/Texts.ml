@@ -9,6 +9,10 @@
  * (plan_micro_ix.md, "Stage 7: the document model").
  *)
 
+(*****************************************************************************)
+(* The types *)
+(*****************************************************************************)
+
 type look = Plain | Heading | Strong | Emphasis | Code
 
 (* An element (Oberon's, after Szyperski's Write): a character, '\001',
@@ -24,6 +28,8 @@ type element = {
   on_tick : unit -> bool;  (* a tenth of a second passed: draw again? *)
 }
 
+let element_char : char = '\001'
+
 (* The characters in one string, made anew at each edit: a text of u-IX
  * is a page or two, and a string is the simplest model. The looks are
  * a second string, a byte a character; the elements a list, in the
@@ -34,35 +40,18 @@ type t = {
   mutable elements : (string * element) list;  (* with their phrase *)
 }
 
-let code (l : look) : char =
+(*****************************************************************************)
+(* The characters and their looks *)
+(*****************************************************************************)
+
+(* A look's byte in t.looks. *)
+let look_byte (l : look) : char =
   match l with
   | Plain -> 'p'
   | Heading -> 'h'
   | Strong -> 's'
   | Emphasis -> 'e'
   | Code -> 'c'
-
-(* A text of plain characters. *)
-let create (s : string) : t =
-  { s; looks = String.make (String.length s) 'p'; elements = [] }
-
-(* replace t u: t's characters, looks and elements made u's, so that a
- * frame showing t shows u (a page that came, Web.www) *)
-let replace (t : t) (u : t) : unit =
-  t.s <- u.s;
-  t.looks <- u.looks;
-  t.elements <- u.elements
-
-(* The characters, without the elements'. *)
-let contents (t : t) : string =
-  String.concat "" (String.split_on_char '\001' t.s)
-let length (t : t) : int = String.length t.s
-let get (t : t) (i : int) : char = t.s.[i]
-
-(* sub t from to: the characters from from to to, to excluded. *)
-let sub (t : t) (a : int) (b : int) : string = String.sub t.s a (b - a)
-
-let sub_looks (t : t) (a : int) (b : int) : string = String.sub t.looks a (b - a)
 
 let look (t : t) (i : int) : look =
   match t.looks.[i] with
@@ -72,64 +61,98 @@ let look (t : t) (i : int) : look =
   | 'c' -> Code
   | _ -> Plain
 
-(* splice t a b s l: the characters from a to b, b excluded, replaced
+(* A text of plain characters. *)
+let create (s : string) : t =
+  { s; looks = String.make (String.length s) (look_byte Plain);
+    elements = [] }
+
+(* [replace t u]: t's characters, looks and elements made u's, so that
+ * a frame showing t shows u (a page that came, Web.www). *)
+let replace (t : t) (u : t) : unit =
+  t.s <- u.s;
+  t.looks <- u.looks;
+  t.elements <- u.elements
+
+(* The characters, without the elements'. *)
+let contents (t : t) : string =
+  String.concat "" (String.split_on_char element_char t.s)
+let length (t : t) : int = String.length t.s
+let get (t : t) (i : int) : char = t.s.[i]
+
+(* [sub t a b]: the characters from a to b, b excluded; sub_looks their
+ * looks. *)
+let sub (t : t) (a : int) (b : int) : string = String.sub t.s a (b - a)
+let sub_looks (t : t) (a : int) (b : int) : string =
+  String.sub t.looks a (b - a)
+
+(* [splice t a b s l]: the characters from a to b, b excluded, replaced
  * by s, their looks by l. *)
 let splice (t : t) (a : int) (b : int) (s : string) (l : string) : unit =
   let n = length t in
   t.s <- String.sub t.s 0 a ^ s ^ String.sub t.s b (n - b);
   t.looks <- String.sub t.looks 0 a ^ l ^ String.sub t.looks b (n - b)
 
-(* set_looks t runs: each run (from, to, l), the characters from from to
- * to, to excluded, given the look l. All in one copy of the looks: a
- * page's thousands of runs (Doc.read) were each a copy of the whole,
- * and wp OCaml's 81 KB page ran 547 M instructions, 305 M with one,
- * most of the difference the collector's. *)
+(* [set_looks t runs]: each run (a, z, l), the characters from a to z,
+ * z excluded, given the look l. All in one copy of the looks: a page's
+ * thousands of runs (Doc.read) were each a copy of the whole, and wp
+ * OCaml's 81 KB page ran 547 M instructions, 305 M with one, most of
+ * the difference the collector's. *)
 let set_looks (t : t) (runs : (int * int * look) list) : unit =
   let b = Bytes.of_string t.looks in
-  List.iter (fun ((a, z, l) : int * int * look) -> Bytes.fill b a (z - a) (code l)) runs;
+  runs |> List.iter (fun ((a, z, l) : int * int * look) ->
+    Bytes.fill b a (z - a) (look_byte l)
+  );
   t.looks <- Bytes.to_string b
 
-(* insert t at s: s inserted before the character at, with the look of
- * the character before it, as typing goes on in the same look. *)
+(* [insert t at s]: s inserted before the character at, with the look
+ * of the character before it, as typing goes on in the same look. *)
 let insert (t : t) (at : int) (s : string) : unit =
-  let l = if at > 0 then t.looks.[at - 1] else 'p' in
+  let l = if at > 0 then t.looks.[at - 1] else look_byte Plain in
   splice t at at s (String.make (String.length s) l)
+
+(*****************************************************************************)
+(* The elements *)
+(*****************************************************************************)
 
 (* The elements before the character at. *)
 let before (t : t) (at : int) : int =
   let n = ref 0 in
   for i = 0 to at - 1 do
-    if t.s.[i] = '\001' then n := !n + 1
+    if t.s.[i] = element_char then n := !n + 1
   done;
   !n
 
-(* delete t from to: the characters from from to to removed, the
- * elements among them too. *)
+(* [delete t a b]: the characters from a to b removed, the elements
+ * among them too. *)
 let delete (t : t) (a : int) (b : int) : unit =
   let ka = before t a in
   let kb = before t b in
   t.elements <- List.filteri (fun k _ -> k < ka || k >= kb) t.elements;
   splice t a b "" ""
 
-(* insert_element t at phrase e: e's character inserted before at, e
+(* [insert_element t at phrase e]: e's character inserted before at, e
  * made by phrase ("Calc.element ()"). *)
 let insert_element (t : t) (at : int) (phrase : string) (e : element) : unit =
   let k = before t at in
   t.elements <-
     List.filteri (fun j _ -> j < k) t.elements
     @ ((phrase, e) :: List.filteri (fun j _ -> j >= k) t.elements);
-  insert t at "\001"
+  insert t at (String.make 1 element_char)
 
 (* The element the character at stands for, if it is one. *)
 let element (t : t) (at : int) : element option =
-  if at < length t && t.s.[at] = '\001' then
+  if at < length t && t.s.[at] = element_char then
     Some (snd (List.nth t.elements (before t at)))
   else None
 
-(* The phrase that made the element at, a '\001'. *)
+(* The phrase that made the element at. *)
 let phrase (t : t) (at : int) : string = fst (List.nth t.elements (before t at))
 
 let elements (t : t) : element list = List.map snd t.elements
+
+(*****************************************************************************)
+(* The lines *)
+(*****************************************************************************)
 
 (* The line around at: from the character after the '\n' before it to
  * the '\n' after it, excluded. *)

@@ -90894,3 +90894,19 @@ Nothing was committed yet; Claude asked whether to run `make test` and commit Sy
 **Yoann:**
 
 > let's commit
+
+------------------------------------------------------------------------
+
+## 2026-12-23 22:47
+
+**Yoann:**
+
+> ok let's tidy Texts.ml now
+
+**Claude (summary):**
+
+Claude tidied Texts.ml into four sections and renamed `code` to `look_byte`, leaving the file uncommitted.
+Claude added `element_char` for the `'\001'` element marker, which Texts uses in four places.
+Claude replaced the bare `'\001'` in Doc and Frames with `Texts.element_char`, one-line changes in each file.
+Claude asked whether to run `make test` and commit Texts.ml with those Doc and Frames changes.
+Claude ran `ocaml_check`, the five screens and `make -C micro check` (24/0/0), all passing, plus `speed.sh` at +0.08%.

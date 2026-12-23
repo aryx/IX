@@ -260,7 +260,7 @@ let draw (b : Graphics.bitmap) (font : Font.t) (f : t) : unit =
    | _ -> ());
   let same (l : line) (o : line) : bool =
     l.top = o.top && l.bottom = o.bottom && l.key = o.key
-    && not (String.contains l.key '\001')
+    && not (String.contains l.key Texts.element_char)
   in
   List.iter
     (fun l ->

@@ -225,9 +225,45 @@ Global first; each to be measured before it is begun.
      `ips=200`: 16.0 to 16.5 million instructions a second where 10.8
      to 11.0 (+49%), the boot's prompt after 21 s where 25 to 26 (-18%);
      node 2 to 6 in 100 less time.
-   - Still open: the state's `next` (`S[6]`) is in the state's record,
-     a generic array, and still a heap number in kernel mode; the
-     allocations of `translate` at a TLB miss and of the callbacks.
+   - Profile after it (Chrome, cameltry): the blocks 45 in 100 of the
+     time, V8's own work ("(program)") 16, `E.run` 10, Board's `turn` 7,
+     `E.TR` 5; `translate` and the callbacks allocate much but take 2
+     in 100 of the time. Deoptimizations: about 16 a second, almost all
+     of `caml_blit_bytes`, not a cost.
+   - Not kept: the next pc left by the blocks in an Int32Array's cell
+     (W[4]) and put in the state's next once per `E.run` (the state's
+     record is a generic array, where a kernel's address is still a
+     number on the heap). Chrome 15.6 to 17.7 million instructions a
+     second where 16.2 to 16.8: within the noise.
+   - Found, not fixed: of the 1.17 billion instructions of the session
+     under node, 24 million are the interpreter's, each through the
+     board's loop and an `E.run` that finds nothing. 18 million of them
+     follow a place counted as cold that is reached thousands of times:
+     two hot keys of one slot (0x80037bc8 and 0x17bc1, 0x801882c4 and
+     0x800082a4: the bits xor'ed put the kernel's and a program's places
+     together) take the slot in turn, each made after 200 asks and
+     throwing the other out. The one-instruction blocks are also
+     refused (a return, `add pc, lr, #0`, after a `bne`: 0.6 million
+     times). A slot by Fibonacci's hashing (`Math.imul(key >>> 2,
+     0x9E3779B1) >>> 16`: of 610 such places, 8 sharing a slot where
+     122) was not kept: in Chrome no faster (15.0 to 15.5 million a
+     second where 14.8 to 16.6) and the board's clock lower.
+   - Found, open: what the guest does in 20 s of the board's depends on
+     the translator's timing far more than on its speed. The session
+     takes 436.9 million instructions under the interpreter, 440.2 with
+     the translator, 475.3 with the Fibonacci slot; with `CHAIN` 64
+     instead of 1024 it takes 1077.5, with 8192 1116.5. The extra is
+     spread over the whole kernel (about 10 in 100 more in each region
+     of the code), not one loop: the kernel is busy, not in WFI, for
+     more of the board's time. So a page's speed measured in
+     instructions a second, or by the board's clock, moves with that
+     too, and a variant of the translator is only compared fairly on
+     the same instructions (node at a fixed `-ips`, its count the
+     same). What makes the kernel busy needs the web kernel's symbols
+     (its map was in `_make`, removed since).
+   - Still open: the state's `next` (`S[6]`) in kernel mode, a heap
+     number; the allocations of `translate` at a TLB miss and of the
+     callbacks.
 
 ## Not taken: the kernel built for its host
 

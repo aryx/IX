@@ -29,8 +29,18 @@ smaller than t-IX: **about 7,000 lines, comments included but the
 header comments, or about 4,900 lines of code**. It is written in
 **u-ML, a subset of OCaml**, so that whoever reads t-IX reads u-IX.
 
-**Status: stages 1 to 3 done, 4 to 6 under way, 7 started**
-(2026-12-09; to take the work up again, "Resuming the work" below). The author's decisions are in "Decisions" at the end.
+**Status: done (2026-12-24).** Stages 1 to 9 are done: u-IX boots
+from its own disk to its viewers, compiles itself, runs its
+applications, and fetches web pages, natively and under t-IX. It is
+described by `micro/README.md`, `micro/docs/layers.md` (what each
+layer cost and taught), `machine.md`, `language.md` and `ui.md`. What
+is left went to `../plan_micro_fundamentals.md`: the fundamental gaps
+(three of them fixed on 2026-12-22) and the budget, its F1 (8,487
+lines by `make loc` on 2026-12-22 for 7,800, part of it a change in
+the way of counting). The history below is as it stood, under the
+earlier status line: "stages 1 to 3 done, 4 to 6 under way, 7
+started" (2026-12-09); "Resuming the work" kept the state after that.
+The author's decisions are in "Decisions" at the end.
 `micro/README.md` and `micro/docs/layers.md` are written. Stage 1's
 trial is done (`micro/trial/`, removed on 2026-12-09 once
 `micro/kernel/` and `micro/ui/` had replaced it): it does not reopen the language, and
@@ -99,7 +109,7 @@ tenth of a second while it is open (time in a test's events is a line
 (`micro/apps/Snake`), opened from the Tool (`micro/tests/screen.sh`'s
 scenario apps). The utilities are functions applied at the
 toplevel (`micro/apps/Utils`: ls, cat, cp, rm, wc, grep, head, sort;
-`micro/tests/boot/Shell.ml`), and `../layers.md` now lists each of
+`micro/tests/boot/Shell.ml`), and `../../layers.md` now lists each of
 t-IX's programs with what u-IX has in its place. Next, the document
 model ("Stage 7: the document model" below; its steps 1 and 2 done,
 239 lines, more than half of the 400 the four were given); the VCS's
@@ -108,7 +118,7 @@ form is still to decide. Measured: the machine 847, the kernel 874 of
 186, the interface 862 of 1,000, the applications 358 of 1,700; 6,664
 lines in all. Done, after stage 6 (2026-12-12):
 micro-machine as a classic machine that knows words, not ML
-(`done/plan_classic_machine.md`, `../notes/notes_machine.md`, which
+(`plan_classic_machine.md`, `../../notes/notes_machine.md`, which
 compares it with Wirth's Lilith, Ceres and RISC5).
 Measured: the machine 627 lines for 500 (25.4% over, the disk 47 of
 them: past the rule's 25%, accepted, decision 11), the kernel 688
@@ -393,7 +403,7 @@ its line count compared with the budget.
 7. **Applications.** The game, the calculator, the VCS.
 8. **Under t-IX** (optional). `micro-machine` and the compiler built by
    tiny-ml and run on tiny-kernel: one system shown running inside the
-   other. Its plan: `done/plan_micro_under_tiny.md`, with the next step,
+   other. Its plan: `plan_micro_under_tiny.md`, with the next step,
    t-IX under m-IX, in `tiny/docs/plans/done/plan_tiny_under_mini.md`.
 9. **The network** (2026-12-15). IP and TCP in u-IX, a web page fetched
    and shown as a document, on both hosts: "The network: TCP/IP and a
@@ -725,7 +735,7 @@ u-IX's (as t-IX's `TinyMachinePeer` reuses KNetwork):
 | `ping 10.0.0.1` | `Web.ping "10.0.0.1"` | an echo, there and back |
 
 **The hosts.** Their files are counted apart (D3 of
-`done/plan_micro_under_tiny.md`), as is the peer that both share:
+`plan_micro_under_tiny.md`), as is the peer that both share:
 - the peer: from u-IX's packets to connections of the host. It is
   `Tcp`'s `listen` for any address and port (slirp's way), and the
   relay. 10.0.0.1's port 53 is answered by the host (a name's address);
@@ -774,7 +784,7 @@ stops and what to remove is decided.
 3. `Html` and `Web.open`: a kept page rendered, its screen compared
    (`tests/screen/web/screen.png`), and a link followed by its phrase.
 4. Under t-IX: the same `get` in `MicroMachineTix` on tiny-kernel,
-   `tiny-machine -net dir` answering (`done/plan_micro_under_tiny.md`'s
+   `tiny-machine -net dir` answering (`plan_micro_under_tiny.md`'s
    tests).
 5. By hand, not in `make test`: a real page over the Internet, http and
    https, on both hosts.
@@ -1145,7 +1155,7 @@ Where a session stopped, for the next one, on any machine.
 before them 781dc11b, the Datalog rules): applications in viewers
 (`Viewers.handler`, `open_app`; ticks each 100 ms while one is open),
 `apps/Calc`, `apps/Snake`, `apps/Utils`, the table "Program by
-program" in `../layers.md`, steps 1 and 2 of the document model
+program" in `../../layers.md`, steps 1 and 2 of the document model
 (`Texts.look`, `Frames.selection`, `Edit.look`, `ui/Doc`,
 `system/Help.md`), step 3, elements (`Texts.element`, `Edit.insert`,
 `Calc.element`), and step 4, the help's pages (`docs/pages/`,
@@ -1164,11 +1174,11 @@ and an element taller than the room left was drawn past its frame. u-IX
 at 6,579; the interface at 1,028, over its 1,000 (to weigh with the
 cuts).
 
-**Stage 7 is closed** (2026-12-13). `done/plan_smaller_micro_ml.md` is done:
+**Stage 7 is closed** (2026-12-13). `plan_smaller_micro_ml.md` is done:
 u-IX is at about 6,100 lines of its 7,000, so the candidate cuts that
 are left are not made (below). Stage 8, under t-IX, is done too
-(`done/plan_micro_under_tiny.md`), and so is the classic machine
-(`done/plan_classic_machine.md`), whose end lists what could come next.
+(`plan_micro_under_tiny.md`), and so is the classic machine
+(`plan_classic_machine.md`), whose end lists what could come next.
 
 The interface is fast again (2026-12-14). The classic machine's plan,
 which moved calls, exceptions and allocation from the machine to
@@ -1181,7 +1191,7 @@ micro-ml is fast again too (2026-12-15): a cheaper allocate, small
 constants in the instructions, and above all a known function given
 all its arguments called at once, without a closure an argument. The
 boot and opening Help.md went from 12.7 s to 4.5 s (5.4 s on 12-11), a
-click from 57 ms to 18 ms (`done/plan_classic_machine.md`, "What could
+click from 57 ms to 18 ms (`plan_classic_machine.md`, "What could
 come next").
 
 micro-ml's names in tables (2026-12-16): Types' values, types,
@@ -1219,7 +1229,7 @@ smaller ones in `Viewers`, `Frames`, `Web` and `Snake`) brought it
 back under.
 
 **Next:** nothing is decided. Candidates: the fundamental features
-still missing (`plan_micro_fundamentals.md`); the boot's profile again,
+still missing (`../plan_micro_fundamentals.md`); the boot's profile again,
 now that string equality is one instruction; threads in t-IX, which would be planned in t-IX's own plans
 (`tiny/docs/plans/`), not here.
 
@@ -1259,7 +1269,7 @@ line `u-ix: micro`.
 
 What could go if the whole of u-IX ended over 7,000 (decision 10).
 Decided at the end of stage 7 (2026-12-13), with u-IX at about 6,100:
-what `done/plan_smaller_micro_ml.md` removed is marked done, and the rest
+what `plan_smaller_micro_ml.md` removed is marked done, and the rest
 stays, since each saves at most some 60 lines (the type checker aside)
 and makes the code that uses it worse to read.
 
@@ -1276,7 +1286,7 @@ and makes the code that uses it worse to read.
 | guards, `when` | about 25 | an `if` in the case |
 | string patterns | about 15 | `if s = "..."` chains |
 | `let rec ... and` | about 20 | mutual recursion through a ref |
-| the `.mli` files | about 540 (200 when first listed; `done/plan_smaller_micro_ml.md`, part D) | the `val` lines repeat the `.ml`'s signatures; done 2026-12-12 with the next row, -680 lines: the headers are in the `.ml`, and `Cap` protects by a constructor of its own |
+| the `.mli` files | about 540 (200 when first listed; `plan_smaller_micro_ml.md`, part D) | the `val` lines repeat the `.ml`'s signatures; done 2026-12-12 with the next row, -680 lines: the headers are in the `.ml`, and `Cap` protects by a constructor of its own |
 | micro-ml's check of the `.mli` | about 80 | done with the files above |
 | micro-ml's type checker | about 600 | option 3 above |
 
@@ -1349,7 +1359,7 @@ the candidates cuts as we go. Let's move forward".
     2026-12-08: micro-ml checks them (each `val` defined, as general;
     abstract types hidden), so that `Cap` protects on u-IX itself
     (2026-12-12: the files gone, by a constructor whose name ends in
-    `_`, `done/plan_smaller_micro_ml.md`, part D);
+    `_`, `plan_smaller_micro_ml.md`, part D);
     the check is a candidate cut like the rest.
 11. The machine at 627 lines for 500 (25.4%, past the rule's 25%) is
     accepted, as micro-ml's size was (decision 9), and more candidate

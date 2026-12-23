@@ -59,7 +59,7 @@ lines are guesses.
    `<abstr>`. About 30 lines.
 4. **An exception loses what it says** (run). `match 3 with 1 -> 2`
    answers `exception Match_failure`, without the file and the line.
-   Decision 4 of `plan_micro_ix.md` dropped the check of a match's
+   Decision 4 of `done/plan_micro_ix.md` dropped the check of a match's
    cases because the exception "names the file and line". The message
    of `Invalid_argument` is lost as well: only `Failure`'s is printed.
    Fix: with 3, the exception's arguments shown by their types. Alone,
@@ -241,7 +241,7 @@ Each fix comes with its test in `micro/tests/` and its own commit.
   2026-12-22, for a budget of 7,800. Part of the difference is the way
   of counting, which changed on 2026-12-21. The guesses above add up to
   about 250 lines. Either the budget is raised, or "Candidate cuts" in
-  `plan_micro_ix.md` is opened again. Which count the budget refers to
+  `done/plan_micro_ix.md` is opened again. Which count the budget refers to
   should be settled first.
 - **F2. The ways around the types** (gap 6). Are they refused in a
   phrase as well as in a loaded module? Refusing both is simpler. But a

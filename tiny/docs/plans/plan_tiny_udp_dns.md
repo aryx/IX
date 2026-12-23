@@ -1,7 +1,7 @@
 # Plan: UDP and names by DNS in t-IX (2026-12-16)
 
 The author (2026-12-16), while u-IX got UDP and DNS
-(`micro/docs/plans/plan_micro_ix.md`, "Names and threads"): "Wonder
+(`micro/docs/plans/done/plan_micro_ix.md`, "Names and threads"): "Wonder
 also if t-IX kernel was implementing also UDP and DNS lookup", then
 "yes write the plan, DNS/UDP first, and maybe add it also to
 tiny-kernel". And, once it was done: "I don't think improvements to

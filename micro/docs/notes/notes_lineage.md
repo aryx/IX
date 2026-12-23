@@ -5,7 +5,7 @@ should add notes where we explain better the STEPS (and oberon)
 lineage of u-IX, like the table you have above and explanations".
 
 u-IX was planned as "Oberon's architecture, with ideas from STEPS"
-(`../plans/plan_micro_ix.md`), and most of its modules say in their
+(`../plans/done/plan_micro_ix.md`), and most of its modules say in their
 header which ancestor they follow. This note gathers those debts in
 one place: what each ancestor was, what u-IX took from it and where,
 what it changed, and what it left out and why. `../layers.md` is the
@@ -87,7 +87,7 @@ architecture is known to fit in them.
   family. u-ML infers types and has closures, variants, pattern
   matching and exceptions, so its compiler is the bigger part of the
   system: 2,843 lines, more than a third of u-IX, which is why it went
-  46% over its budget (`../plans/plan_micro_ix.md`).
+  46% over its budget (`../plans/done/plan_micro_ix.md`).
 - **Threads, not tasks.** An Oberon task is a procedure the central
   loop calls, which must return, so a protocol that waits is written as
   a state machine. A u-IX thread has a stack of its own and keeps its

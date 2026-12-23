@@ -232,7 +232,7 @@ nothing shown before the whole page is read. There is no database.
 
 ## What u-IX taught
 
-Each stage of `plans/plan_micro_ix.md` adds here what it showed about
+Each stage of `plans/done/plan_micro_ix.md` adds here what it showed about
 t-IX or m-IX: a layer whose cost turned out to be worth it, one that
 was cheaper or dearer than it looked, or something to take back into
 t-IX.

@@ -3,7 +3,7 @@
 Status: proposed, 2026-12-09; started 2026-12-11 (step 0); done
 2026-12-12, steps 0 to 7, then loads and stores and x86's calls;
 registers not taken (step 8). What could come next is at the end. To
-start after stage 6 of `../plan_micro_ix.md` and before stage 7's
+start after stage 6 of `plan_micro_ix.md` and before stage 7's
 applications.
 
 The author (2026-12-09): "for the machine, the opcodes looks very

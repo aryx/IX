@@ -145,7 +145,7 @@ file is shown in colours (`ui/Syntax`); the disk's files are kept by
 snapshots (`apps/Vcs`, `tests/boot/Versions.ml`). The plan,
 with the budget per part,
 the stages and the author's decisions, is
-[`docs/plans/plan_micro_ix.md`](docs/plans/plan_micro_ix.md).
+[`docs/plans/done/plan_micro_ix.md`](docs/plans/done/plan_micro_ix.md).
 
 u-IX builds itself in three stages, as t-IX and m-IX do. From
 `micro/`, `make stage0` builds the host's micro-ml and micro-machine

@@ -69,7 +69,7 @@ page is as large, or as close to what the author asked for.
    from calc, or should it replace the operator as calc does? Should
    the layout's numbers in Calc's and Snake's `draw()` get names?
 4. **After the pass, nothing is decided**
-   ([plan_micro_ix.md](micro/docs/plans/plan_micro_ix.md),
+   ([plan_micro_ix.md](micro/docs/plans/done/plan_micro_ix.md),
    "Resuming the work"). The plan's candidates are a new profile of the
    boot, now that comparing strings is one instruction, and threads,
    which would belong to t-IX's plans.

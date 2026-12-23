@@ -87,7 +87,7 @@ that matter for the budget (175 000 mini, 35000 tiny, 7000 micro)"),
 the day `make loc` first gave u-ix's lines and put the libraries in
 m-ix's mini group: m-ix at 176,238, t-ix at 37,007, u-ix at 6,126.
 u-ix's header comments are not counted, as m-ix's and t-ix's are not
-(the author chose it that day; `micro/docs/plans/plan_micro_ix.md`
+(the author chose it that day; `micro/docs/plans/done/plan_micro_ix.md`
 had them counted).
 
 The tables of README.md and tiny/README.md give each program's lines,

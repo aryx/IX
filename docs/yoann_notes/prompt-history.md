@@ -91029,3 +91029,35 @@ The reply ended before those final edits to the End line and the README were mad
 **Yoann:**
 
 > yes! Should we have a document explaining the boot vs image vs kernel process?
+
+------------------------------------------------------------------------
+
+## 2026-12-23 23:47
+
+**Yoann:**
+
+> Also should we move plan_micro_ix.md to done/ ? what remains?
+
+**Claude (summary):**
+
+Claude said plan_micro_ix.md can move to done/, since stages 1 to 9 are finished and its "Next" section decides nothing.
+Claude named the remaining work as plan_micro_fundamentals.md, which stays open, and the boot's CMP profile step, finished on 12-17.
+Claude also flagged a stale status line and a u-IX budget gap of about 8,824 lines against 7,800, mostly from newly counted Unix front ends.
+Claude proposed a git mv to micro/docs/plans/done/ with status and link fixes, plus a new micro/docs/boot.md.
+Claude asked whether to do both as two separate commits, and Yoann replied "yes".
+
+------------------------------------------------------------------------
+
+## 2026-12-23 22:22
+
+**Yoann:**
+
+> I don't fully understand the feature but let's try and then you can explain it if it works and improve perf
+
+**Claude (summary):**
+
+Claude proposed adding a count of idle pages taken back to `/dev/lockstat` as the next step.
+The count would show whether memory pressure takes back idle pages and erodes the gain.
+Claude also planned one more whole build, since card reads rose from 12,938 to 14,066.
+The idle-pages change had already cut lock-held time 4.8%, from 1,696 s to 1,614 s.
+The rest covered the segidle syscall, the gc.c runtime changes, load-caused `make test` failures, and nothing committed.

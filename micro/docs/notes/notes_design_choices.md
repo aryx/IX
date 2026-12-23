@@ -13,7 +13,7 @@ would be cheapest to change.
 
 ## 1. What the budget forced
 
-The plan (`../plans/plan_micro_ix.md`) fixed four things before any
+The plan (`../plans/done/plan_micro_ix.md`) fixed four things before any
 design of the system itself: a statically typed language like ML,
 readable by whoever reads t-IX; a system that compiles itself; a
 bitmapped screen with a GUI; and 7,000 lines in all. Those four spend
@@ -26,7 +26,7 @@ most of the budget before the first choice of architecture:
 | what remains for the kernel, files, loader, interface, editor and applications | about 3,000 |
 
 Oberon's compiler is 3,124 lines and its whole system 7,722
-(`../plans/plan_micro_ix.md`, "The budget"), so u-IX ending near
+(`../plans/done/plan_micro_ix.md`, "The budget"), so u-IX ending near
 Oberon's size is not a coincidence: it is the same equation.
 
 With about 3,000 lines for the whole system, only one architecture is

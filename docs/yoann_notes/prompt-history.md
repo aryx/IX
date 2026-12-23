@@ -90926,3 +90926,27 @@ Claude turned the `read` loop into a match on `s.[!i]`, with cases for newlines,
 Claude made `write` a match on `c` with guards, and its comments now name `same`'s parameters and `at`'s return value.
 Claude checked Doc.ml with `ocaml_check`, the five screens, `micro check` (24/0/0), `pages.sh`, and `speed.sh`, all passing.
 Claude confirmed only its own edits were in Doc.ml and Frames.ml, left the commit pending, and proposed Viewers and Frames next.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 22:57
+
+**Yoann:**
+
+> let's commit and do Syntax.ml
+
+**Claude (summary):**
+
+Claude rewrote `comment` in `micro/ui/Syntax.ml` as a match on the next two characters, with a depth counter.
+Claude also left the class letters `'k' 'c' 's' 'u'` unchanged, since Frames matches on them and the header documents them.
+Claude verified the change: old and new `classes` output matched on all 113 .ml files of micro/.
+Claude's checks passed: `ocaml_check`, the five screens, `make -C micro check` (24/0/0), and an unchanged `speed.sh`.
+Syntax.ml is not committed yet; the docs commit `c71450b1` landed after `make test` passed.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 23:13
+
+**Yoann:**
+
+> not a fan of all those nested functions inside classes()

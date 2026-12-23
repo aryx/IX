@@ -30,54 +30,69 @@ let is_word (c : char) : bool =
   (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')
   || c = '_' || c = '\''
 
+(* [word s i]: the end of the word from i. *)
+let rec word (s : string) (i : int) : int =
+  if i < String.length s && is_word s.[i] then word s (i + 1) else i
+
+(*****************************************************************************)
+(* Comments and strings *)
+(*****************************************************************************)
+
+(* The character at i, a space past the end. *)
+let at (s : string) (i : int) : char =
+  if i < String.length s then s.[i] else ' '
+
+(* [comment s i depth]: the end of the comment from i, after its
+ * opening, depth deep. *)
+let rec comment (s : string) (i : int) (depth : int) : int =
+  match (at s i, at s (i + 1)) with
+  | _ when i >= String.length s || depth = 0 -> i
+  | '(', '*' -> comment s (i + 2) (depth + 1)
+  | '*', ')' -> comment s (i + 2) (depth - 1)
+  | _ -> comment s (i + 1) depth
+
+(* [str s i]: the end of the string from i, after its opening quote. *)
+let rec str (s : string) (i : int) : int =
+  match at s i with
+  | _ when i >= String.length s -> i + 1
+  | '"' -> i + 1
+  | '\\' -> str s (i + 2)
+  | _ -> str s (i + 1)
+
 (*****************************************************************************)
 (* The classes of a text *)
 (*****************************************************************************)
 
+(* [mark out a b k]: the characters from a to b, b excluded, given the
+ * class k. *)
+let mark (out : bytes) (a : int) (b : int) (k : char) : unit =
+  for i = a to min b (Bytes.length out) - 1 do Bytes.set out i k done
+
+(* [next s out i]: the class of what starts at i marked in out; where
+ * the next starts. *)
+let next (s : string) (out : bytes) (i : int) : int =
+  match s.[i] with
+  | '(' when at s (i + 1) = '*' ->
+      let e = comment s (i + 2) 1 in
+      mark out i e 'c';
+      e
+  | '"' ->
+      let e = str s (i + 1) in
+      mark out i e 's';
+      e
+  | '\'' when at s (i + 2) = '\'' -> mark out i (i + 3) 's'; i + 3
+  | '\'' when at s (i + 1) = '\\' && at s (i + 3) = '\'' ->
+      mark out i (i + 4) 's';
+      i + 4
+  | c when is_word c && c <> '\'' ->
+      let e = word s i in
+      if List.mem (String.sub s i (e - i)) keywords then mark out i e 'k'
+      else if c >= 'A' && c <= 'Z' then mark out i e 'u';
+      e
+  | _ -> i + 1
+
 let classes (s : string) : string =
-  let n = String.length s in
-  let out = Bytes.make n ' ' in
-  let at (i : int) : char = if i < n then s.[i] else ' ' in
-  let mark (a : int) (b : int) (k : char) : unit =
-    for i = a to min b n - 1 do Bytes.set out i k done
-  in
-  (* the end of the comment from i, after its opening, depth deep *)
-  let rec comment (i : int) (depth : int) : int =
-    if i >= n || depth = 0 then i
-    else if at i = '(' && at (i + 1) = '*' then comment (i + 2) (depth + 1)
-    else if at i = '*' && at (i + 1) = ')' then comment (i + 2) (depth - 1)
-    else comment (i + 1) depth
-  in
-  let rec str (i : int) : int =
-    if i >= n || at i = '"' then i + 1
-    else if at i = '\\' then str (i + 2)
-    else str (i + 1)
-  in
-  let rec word (i : int) : int =
-    if i < n && is_word s.[i] then word (i + 1) else i
-  in
-  (* the class of what starts at i marked; where the next starts *)
-  let next (i : int) : int =
-    match s.[i] with
-    | '(' when at (i + 1) = '*' ->
-        let e = comment (i + 2) 1 in
-        mark i e 'c';
-        e
-    | '"' ->
-        let e = str (i + 1) in
-        mark i e 's';
-        e
-    | '\'' when at (i + 2) = '\'' -> mark i (i + 3) 's'; i + 3
-    | '\'' when at (i + 1) = '\\' && at (i + 3) = '\'' ->
-        mark i (i + 4) 's';
-        i + 4
-    | c when is_word c && c <> '\'' ->
-        let e = word i in
-        if List.mem (String.sub s i (e - i)) keywords then mark i e 'k'
-        else if c >= 'A' && c <= 'Z' then mark i e 'u';
-        e
-    | _ -> i + 1
-  in
-  let rec go (i : int) : unit = if i < n then go (next i) in
-  go 0;
+  let out = Bytes.make (String.length s) ' ' in
+  let i = ref 0 in
+  while !i < String.length s do i := next s out !i done;
   Bytes.to_string out

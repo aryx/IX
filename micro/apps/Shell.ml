@@ -16,7 +16,7 @@
  * phrase's as the toplevel does, with its type: - : int = 3. In a viewer
  * (view), or on the console (Console), where each line is a command.
  *
- * The files' names make directories ("micro/ui/Help.md": micro/, then
+ * The files' names make directories ("micro/system/Help.md": micro/, then
  * ui/), though Files has none: ls lists the current directory, cd and
  * pwd change and print it, and a disk command's words (its type starts
  * with Cap.read or Cap.disk: cat, cp, rm) are files from it; a

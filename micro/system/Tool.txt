@@ -5,8 +5,8 @@ List.length Files.list
 Files.exists "notes"
 Calc.view
 Snake.view
-Edit.view "micro/ui/Help.md"
+Edit.view "micro/system/Help.md"
 Shell.view
 Web.wp "OCaml"
 Web.www "example.com"
-Edit.view "micro/ui/System.ml"
+Edit.view "micro/system/System.ml"

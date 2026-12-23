@@ -16,4 +16,4 @@ pictures, m-IX's netscape all four.
 `Edit.view "micro/apps/Web.ml"`
 `Edit.view "micro/net/Html.ml"`
 
-`Edit.view "micro/ui/Help.md"`
+`Edit.view "micro/system/Help.md"`

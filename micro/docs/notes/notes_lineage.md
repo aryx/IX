@@ -44,16 +44,16 @@ architecture is known to fit in them.
 | Oberon | u-IX | where |
 |---|---|---|
 | one address space, no processes, the language the only protection | the same, with capabilities added (below) | `kernel/Cap.ml` |
-| modules linked by name when loaded (Modules) | the same, but from the source: the loader is micro-ml kept running | `kernel/Load.ml` |
-| the central loop, which runs each event and each task in turn, with no threads | the system's loop, an application ticked each tenth of a second; threads beside it (below) | `ui/System.ml` |
+| modules linked by name when loaded (Modules) | the same, but from the source: the loader is micro-ml kept running | `kernel/image/Load.ml` |
+| the central loop, which runs each event and each task in turn, with no threads | the system's loop, an application ticked each tenth of a second; threads beside it (below) | `system/System.ml` |
 | no preemption: a command runs until it returns | the same: a thread runs until it yields, so a loop that never yields holds u-IX | `kernel/Thread.ml` |
 | the screen cut into tracks of viewers, the user's track and the system's | the same, the user's on the left two thirds | `ui/Viewers.ml` |
-| the System.Tool text and the Log | the Tool and the Log viewers | `ui/Tool.txt`, `ui/System.ml` |
-| the three buttons: point, execute, select | the same, as plan9port maps them on a trackpad | `ui/System.ml` |
+| the System.Tool text and the Log | the Tool and the Log viewers | `system/Tool.txt`, `system/System.ml` |
+| the three buttons: point, execute, select | the same, as plan9port maps them on a trackpad | `system/System.ml` |
 | texts whose pieces have a font and a colour | texts whose characters have a look | `ui/Texts.ml` |
 | elements (Szyperski's Write): a character standing for an object that draws itself | the same, kept in the file as the phrase that made it | `ui/Texts.ml`, `ui/Doc.ml` |
 | commands that act on the last selection, wherever it is | `Edit.look` and the other commands | `ui/Edit.ml` |
-| tool texts: a page of commands to click | the help's pages | `ui/Help.md`, `docs/pages/` |
+| tool texts: a page of commands to click | the help's pages | `system/Help.md`, `docs/pages/` |
 
 ### What u-IX changes
 
@@ -61,7 +61,7 @@ architecture is known to fit in them.
   `M.P`, which reads the text after its name for its parameters. A
   u-IX command is any u-ML expression, with its arguments, compiled
   against every loaded module, and its value printed with its type, as
-  OCaml's toplevel prints it (`kernel/Toplevel.ml`). That is the Lisp
+  OCaml's toplevel prints it (`kernel/image/Toplevel.ml`). That is the Lisp
   machines' and Smalltalk's workspace more than Oberon.
 - **Protection.** Oberon has none beyond the type safety of its
   language: any module may call the disk's driver. u-IX reaches a
@@ -78,7 +78,7 @@ architecture is known to fit in them.
   between two commands, from the central loop, since the stack is then
   empty and need not be scanned. u-IX's is Cheney's copying collector,
   which runs whenever an allocation does not fit, the stack among its
-  roots (`kernel/Heap.ml`). It is written in u-ML, as Oberon's is in
+  roots (`kernel/image/Heap.ml`). It is written in u-ML, as Oberon's is in
   Oberon.
 - **The documents' format.** Oberon's texts are stored in a binary
   format of their own. u-IX's pages are Markdown, which `cat` shows and

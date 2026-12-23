@@ -33,6 +33,6 @@ m 100 500 4
 m 110 542 4
 m 110 542 0
 k ls\n
-k cd micro/ui\n
+k cd micro/system\n
 k cat Tool.txt | head 3\n
 k ls /mod/Files\n

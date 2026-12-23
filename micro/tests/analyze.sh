@@ -28,10 +28,11 @@ run $files tests/analyze/Evil.ml > $W/evil
 if ! diff tests/analyze/evil.out $W/evil > $W/diff; then
   echo "FAIL  Evil's reports"; cat $W/diff; exit 1
 fi
-# Rule 5 is about the drivers: analyze/driver/Disk.ml, in kernel/'s
-# place, breaks it.
-run -own tests/analyze/driver \
-  $(echo "$files" | sed 's|^kernel/Disk.ml$|tests/analyze/driver/Disk.ml|') \
+# Rule 5 is about the drivers: analyze/driver/Disk.ml, in
+# kernel/devices/'s place, breaks it.
+driver=tests/analyze/driver
+run -own $driver \
+  $(echo "$files" | sed "s|^kernel/devices/Disk.ml\$|$driver/Disk.ml|") \
   > $W/driver
 if ! diff tests/analyze/driver.out $W/driver > $W/diff; then
   echo "FAIL  the driver's reports"; cat $W/diff; exit 1

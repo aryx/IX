@@ -61,7 +61,7 @@ the block's bytes, its header's included: allocate moves hp past them,
 and the code stores the header and the fields, the values pushed
 before, under the new hp. When this passes hl, allocate
 first calls the collector, a closure of u-ML of the bytes:
-`Heap.refill` (`micro/kernel/`) once the kernel set it, which
+`Heap.refill` (`micro/kernel/image/`) once the kernel set it, which
 collects, moves hp and hl to the free range, and stops the machine if
 the block still does not fit; until then `Stdlib.out_of_memory_`. The
 values the block will hold are on the stack, so the collector sees

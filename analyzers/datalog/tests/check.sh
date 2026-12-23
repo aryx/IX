@@ -70,15 +70,18 @@ case $system in
   micro)
     what="u-IX's modules"
     loaded="$(for m in $(cat micro/kernel/order); do
-        [ $m = Heap ] || echo micro/kernel/$m; done)
-      $(for d in net graphics ui apps; do
+        [ $m = image/Heap ] || echo micro/kernel/$m; done)
+      $(for d in net graphics ui apps system; do
         for m in $(cat micro/$d/order); do echo micro/$d/$m; done; done)"
-    programs="-no-models -L micro/lib $(for d in kernel net graphics ui apps compiler machine; do
+    own="kernel kernel/devices kernel/image net graphics ui apps system
+      compiler machine"
+    programs="-no-models -L micro/lib $(for d in $own; do
         echo -own micro/$d; done)
-      $(for f in $loaded; do echo $f.ml; done) micro/kernel/Heap.ml
+      $(for f in $loaded; do echo $f.ml; done) micro/kernel/image/Heap.ml
       micro/machine/Opcode.ml $(for m in Lexer Tree Parser Types Compile Sources Self; do
         echo micro/compiler/$m.ml; done)
-      micro/kernel/Load.ml micro/kernel/Toplevel.ml micro/kernel/Boot.ml"
+      micro/kernel/image/Load.ml micro/kernel/image/Toplevel.ml
+      micro/kernel/image/Boot.ml"
     if [ $flag = -dead ]; then
       programs="-root Heap.refill -root Viewers.close -root Files.exists $(for f in micro/ui/Edit.ml micro/apps/*.ml; do
           m=${f##*/}

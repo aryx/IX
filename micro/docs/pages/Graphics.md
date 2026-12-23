@@ -17,4 +17,4 @@ A file whose name ends in *.ml* is shown in OCaml's
 colours, its keywords, comments, strings and capitalized names:
 `Edit.view "micro/ui/Syntax.ml"`
 
-`Edit.view "micro/ui/Help.md"`
+`Edit.view "micro/system/Help.md"`

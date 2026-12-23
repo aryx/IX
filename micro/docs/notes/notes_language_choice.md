@@ -354,7 +354,7 @@ tiny-ml does not compile Self.ml: TinyLibCore has no `read_line`.
 
 ## 11. What the collector and the loader found (stage 4, 2026-12-08)
 
-The collector is `kernel/Heap.ml`. The machine allocates by itself, a
+The collector is `kernel/image/Heap.ml`. The machine allocates by itself, a
 bump of hp up to hl, and calls the collector only when a block does
 not fit; the roots are the image's globals (now between two labels),
 the loaded modules' globals, and the stack.
@@ -395,12 +395,12 @@ the loaded modules' globals, and the stack.
 - **The emulator was the first lever on speed**: 2x from inlining and
   from not checking an address twice.
 
-The loader, `kernel/Load.ml`, has no object files: there is no disk
+The loader, `kernel/image/Load.ml`, has no object files: there is no disk
 yet, and the toplevel as the shell will compile what it is given
 anyway. It is micro-ml kept running: its tables are those of the
 modules loaded, a module's names are resolved against them, its code
 goes to a code area outside the heap (so a code address is never
-taken for a block) and its globals become roots. `kernel/Boot.ml`
+taken for a block) and its globals become roots. `kernel/image/Boot.ml`
 loads the library and the corpus's programs from the console
 (`tests/boot.sh`, from the disk since stage 5): they run as they do under OCaml, `partial.ml`'s
 uncaught `Match_failure` included. Two instructions came with it,

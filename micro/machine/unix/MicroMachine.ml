@@ -154,7 +154,7 @@ let profiled (m : Machine.t) : int * int array =
 
 (* The functions' names by address, sorted: the image's from map (the
  * lines of micro-ml -map, "" for none), the modules' from the loader's
- * table in memory (Mem.names(), kernel/Load.ml). *)
+ * table in memory (Mem.names(), kernel/image/Load.ml). *)
 let names (m : Machine.t) (map : string) : (int * string) array =
   let of_line (l : string) : (int * string) option =
     match String.index_opt l ' ' with

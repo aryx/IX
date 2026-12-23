@@ -339,12 +339,17 @@ apps/Calc.ml, beside TinyAppCalculator, was the pilot.
 
 ### Where the pass stands in micro/
 
-As of 2026-12-19:
-- Tidied: apps/, all six (Calc, Snake, Utils, Shell, Vcs, Web).
+As of 2026-12-23:
+- Tidied: apps/, all six (Calc, Snake, Utils, Shell, Vcs, Web); lib/;
+  Console, Edit and Syntax.
+- Moved (2026-12-23): System and Console to system/, since they load
+  after the applications; kernel/'s drivers to kernel/devices/ and the
+  boot image's own modules (Heap, Load, Toplevel, Boot) to
+  kernel/image/.
 - Next, in this order (the author: "I like your plan and the order"):
-  ui/ from the smallest module up (Console, Edit, Syntax, Texts, Doc,
-  Viewers, Frames, System), whose modules have no t-IX twin, so their
-  headers tell their own story; then lib/, graphics/ and kernel/; then
+  the rest of ui/ from the smallest module up (Texts, Doc, Viewers,
+  Frames), then system/System, whose modules have no t-IX twin, so
+  their headers tell their own story; then graphics/ and kernel/; then
   net/ along its chain (Ip, Udp, Tcp, Dns, Http, Html); compiler/ and
   machine/ last. compiler/Compile.ml, at 1,351 lines, is past section
   6's 700: a split would be a commit of its own that only moves code.

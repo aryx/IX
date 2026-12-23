@@ -90792,3 +90792,57 @@ Next in the tidy plan is `micro/ui/`, starting with `Console.ml`.
 **Claude (summary):**
 
 Claude explained the chain behind Console.ml's header: make run builds the boot image, run.sh starts micro-machine, and Boot loads the modules listed by init, Console last. Claude rewrote the header to spell out that chain, including the exact cat/micro-machine command, and touched only comments. Claude also tidied Edit.ml and Syntax.ml in micro/ui/, with no commits yet. Checks passed: ocaml_check clean, make -C micro check 24/0/0, and boot at 394,614,559 instructions. Claude then asked whether to run make test and commit the three files.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 21:46
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude committed the Console, Edit and Syntax tidy as `c2c30322`, after `make test` passed with 226 jobs and no failures.
+Claude proposed moving on to `micro/ui/Texts.ml` (143 lines) next, followed by Doc, Viewers, Frames and System.
+Claude asked whether Yoann wanted it to start on Texts.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 21:52
+
+**Yoann:**
+
+> I wonder if we could subdivide in more subfolders to better see the structure micro/ui/ and also maybe kernel/ to better see the core elements and then what relies on those core relements. Analyze and report
+
+**Claude (summary):**
+
+Claude recommended splitting kernel/ into kernel/image/ (Heap, Load, Toplevel, Boot) and kernel/devices/ (Disk, Screen, Input, Clock).
+Claude also recommended moving System, Console, Tool.txt and Help.md into a new micro/system/ folder, since they load after the apps.
+Claude advised skipping the text/viewers split of ui/, since it would create folders of only two or three files.
+Claude listed the costs: host.sh and test paths, re-recorded screen tests, and about 15 documents naming the old paths.
+Claude proposed one commit that only moves files, and asked Yoann to confirm before making the moves.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 21:07
+
+**Yoann:**
+
+> lets move forward
+
+**Claude (summary):**
+
+Claude laid out two ways to stop mini-ld's collector churning its heap, about 140 s of lock time.
+Claude recommended option B: a kernel "free if needed" call, like Linux's MADV_FREE, used by gc.c for its emptied half.
+Option B would keep the half mapped and reclaim its pages only under memory pressure, avoiding faults and zeroing.
+Option A, reading /dev/swap before each give-back, was rejected as risky, since four links could grow at once.
+Claude asked whether to build B and measure it against the whole build; nothing was committed.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 22:22
+
+**Yoann:**
+
+> ok

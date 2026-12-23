@@ -2,7 +2,7 @@
 # Claude Code
 # Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
 #
-# The help's pages (micro/ui/Help.md, micro/docs/pages/), kept true to the
+# The help's pages (micro/system/Help.md, micro/docs/pages/), kept true to the
 # modules they click: a line that is only a phrase in code is run by
 # u-IX's console, which must give each a value, no error; a phrase
 # opening a file, Edit.view "f", wants f among the files run.sh
@@ -13,7 +13,7 @@
 . "$(dirname "$0")/../host.sh"
 work
 boot_image $W/boot.img || exit 1
-pages="micro/ui/Help.md $(ls micro/docs/pages/*.md)"
+pages="micro/system/Help.md $(ls micro/docs/pages/*.md)"
 init=$(system Console)
 grep -h '^`.*`$' $pages | sed 's/^`//; s/`$//' > $W/all
 status=0

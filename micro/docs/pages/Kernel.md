@@ -25,4 +25,4 @@ module it names, as they come; the modules on the disk:
 The collector, the loader and the toplevel are in the image, with
 the compiler: their sources are not on this disk.
 
-`Edit.view "micro/ui/Help.md"`
+`Edit.view "micro/system/Help.md"`

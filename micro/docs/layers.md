@@ -109,7 +109,7 @@ Hashtbl, compare) and `runtime/ml/mlsys.c` (354). ix's
 `docs/plans/plan_dsl.md` explains why they are in C: speed.
 
 **u-IX instead:** a copying collector, Cheney's as t-IX's, of about 190
-lines in u-ML (`kernel/Heap.ml`). `compare` and hashing are in u-ML
+lines in u-ML (`kernel/image/Heap.ml`). `compare` and hashing are in u-ML
 too; there is no Marshal. Slower, which u-IX accepts.
 
 ## Separate compilation and linking

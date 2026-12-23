@@ -125,20 +125,20 @@ its trial in `docs/notes/notes_language_choice.md`, its corpus in `tests/corpus/
 (`machine/`, `docs/machine.md`), and the compiler (`compiler/`, its
 library in `lib/`). The compiler's size, 46% over its budget, was
 accepted. Stage 4 is under way: micro-ml compiles itself on the
-machine (`tests/self.sh`), the collector (`kernel/Heap.ml`) frees what
-programs drop, and the loader (`kernel/Load.ml`) compiles and runs
+machine (`tests/self.sh`), the collector (`kernel/image/Heap.ml`) frees what
+programs drop, and the loader (`kernel/image/Load.ml`) compiles and runs
 modules one after the other. Stage 5 is under way: the boot makes
 the disk, the files (`kernel/Files.ml`) on it, and loads the modules
 from there (`tests/boot.sh`); micro-ml compiles itself from the
 disk (`tests/self.sh`). Stage 6 is under way: u-IX boots to its
 viewers, and a phrase clicked in any text is run by the toplevel, its
-value in the log (`ui/`, `tests/screen.sh`,
+value in the log (`ui/`, `system/`, `tests/screen.sh`,
 `tests/screen/system/screen.png`); only the kernel goes around the
 types (`kernel/analyze.dl`, `tests/analyze.sh`). Stage 7 is under way:
 a calculator and a game in viewers (`apps/`,
 `tests/screen/apps/screen.png`), the utilities as functions, and the
 document model: every text has looks, a page is stored as Markdown
-(`ui/Doc`, `ui/Help.md`, `tests/screen/doc/screen.png`) and holds
+(`ui/Doc`, `system/Help.md`, `tests/screen/doc/screen.png`) and holds
 elements, a calculator in a page; the help has a page per layer with
 its commands to click (`docs/pages/`, `tests/pages.sh`); an OCaml
 file is shown in colours (`ui/Syntax`); the disk's files are kept by

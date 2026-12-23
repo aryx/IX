@@ -2,7 +2,7 @@
 # Claude Code
 # Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
 #
-# The shell on u-IX's console (apps/Shell, ui/Console): the lines of
+# The shell on u-IX's console (apps/Shell, system/Console): the lines of
 # shell/lines typed, commands and phrases, help, pipes, errors, the
 # answers against shell/out. u-IX boots as ./micro-machine u-ix does,
 # its system's files on a new disk. RECORD=1 records.

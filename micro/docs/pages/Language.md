@@ -14,10 +14,10 @@ The toplevel itself, as a function:
 
 # Modules
 Definitions go in a file, *prog.ml*, each with its signature, loaded by
-`Edit.load` in its viewer's menu (*micro/ui/Help.md*).
+`Edit.load` in its viewer's menu (*micro/system/Help.md*).
 
 # The library
 `Edit.view "micro/lib/List.ml"`
 `Edit.view "micro/lib/String.ml"`
 
-`Edit.view "micro/ui/Help.md"`
+`Edit.view "micro/system/Help.md"`

@@ -1,4 +1,4 @@
-(* kernel/Disk.ml's functions, and one more, size, that takes no
+(* kernel/devices/Disk.ml's functions, and one more, size, that takes no
  * capability: anyone may ask the disk its size through it, so
  * tests/analyze.sh expects rule 5's report on it. *)
 let sector_size : int = 1024

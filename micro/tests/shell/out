@@ -27,8 +27,8 @@ micro/
 % (2, 14, 84)
 % % Edit.view "notes"
 Edit.view "micro/tests/corpus/hello.ml"
-Edit.view "micro/ui/Help.md"
-Edit.view "micro/ui/System.ml"
+Edit.view "micro/system/Help.md"
+Edit.view "micro/system/System.ml"
 % % % 5
 % - : bool = true
 % % % cat : Cap.read -> string -> string
@@ -119,6 +119,6 @@ show : unit -> string
 % f : string -> string
 % - : int * string = (2, "a!")
 % exception Failure "micro/kernel/Cap.ml: cannot be loaded again: Web uses its types"
-% exception Failure "micro/ui/Help.md: its name does not end in .ml"
+% exception Failure "micro/system/Help.md: its name does not end in .ml"
 % unbound value Phrase1.it
 % 

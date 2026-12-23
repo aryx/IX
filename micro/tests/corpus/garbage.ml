@@ -1,4 +1,4 @@
-(* The collector (micro/kernel/Heap.ml) at work: a tree, an array of
+(* The collector (micro/kernel/image/Heap.ml) at work: a tree, an array of
  * pairs and the biggest int stay live while trees of garbage are made
  * and dropped, in micro-machine's 4 MiB. The collector copies what
  * lives: the pairs keep their strings' bytes, and the int its bit 30

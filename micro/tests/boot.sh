@@ -2,7 +2,7 @@
 # Claude Code
 # Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
 #
-# The boot from the disk (micro/kernel/Boot.ml): the host's micro-ml
+# The boot from the disk (micro/kernel/image/Boot.ml): the host's micro-ml
 # compiles the boot image, the kernel and micro-ml with Boot as its
 # main. On micro-machine with an empty disk, it makes the file system
 # and writes to it the files that come on the console: the library,
@@ -27,8 +27,9 @@ boot_image $W/boot.img
 # The drivers the programs use, not the screen's: Heap is not loaded
 # again, the image's collector is the one.
 ordered micro/lib > $W/files
-for m in Mem Cap Thread Clock Disk Files Command; do echo micro/kernel/$m.ml; done \
-  >> $W/files
+for m in Mem Cap Thread devices/Clock devices/Disk Files Command; do
+  echo micro/kernel/$m.ml
+done >> $W/files
 for p in $programs; do
   program $C/$p >> $W/files
   cat $C/$p.out >> $W/expected

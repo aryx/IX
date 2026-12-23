@@ -22,14 +22,14 @@
 # Here are the targets:
 #
 #   make         builds u-IX's boot image (stage 1), after make stage0
-#   make run     runs u-IX with the shell on the console (ui/Console):
+#   make run     runs u-IX with the shell on the console (system/Console):
 #                each line a command or a phrase, its answer printed;
 #                the boot image and the system's files given on the
 #                console, loaded from the disk, kept in _make/disk from
 #                a run to the next (run.sh)
 #   make run-window  does the same in a window of the host's, with the
 #                Tool and the Log viewers, the keys and the mouse
-#                (ui/System); ../micro-machine [-window] u-ix does the
+#                (system/System); ../micro-machine [-window] u-ix does the
 #                same from the root, as ../tiny-machine for t-IX
 #   make self    has micro-ml compile itself on u-IX (stage 2, 8 s)
 #   make host    builds all of micro/'s programs for the host with dune

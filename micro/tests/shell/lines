@@ -5,7 +5,7 @@ pwd
 ls
 cat corpus/hello.ml | head 1
 cat corpus/hello.ml | wc
-cd ../ui
+cd ../system
 cat Tool.txt | grep Edit
 cp Tool.txt /copy
 cd /
@@ -60,5 +60,5 @@ Files.write env.disk "small.ml" "let f (x : string) : string = x ^ \"!\"\n"
 load small.ml
 (Caller.g 1, Small.f "a")
 load micro/kernel/Cap.ml
-load micro/ui/Help.md
+load micro/system/Help.md
 Phrase1.it

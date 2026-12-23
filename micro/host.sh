@@ -1,7 +1,7 @@
 # Claude Code
 # Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
 #
-# What the host gives u-IX's boot (kernel/Boot.ml), and what the
+# What the host gives u-IX's boot (kernel/image/Boot.ml), and what the
 # scripts that run it share: run.sh, the scripts of tests/ and
 # ../micro-machine. Each sources this file by its path, which sets
 # ROOT, the repository's top, and goes there; the paths below are from
@@ -16,13 +16,13 @@
 #                   path a line (dir/Mem.ml)
 #   program x       x's modules: x.ml, or those of the directory x, by
 #                   its order (the corpus's programs, errors/')
-#   kernel          the kernel's drivers, the boot image's Heap left
+#   kernel          the kernel's modules, the boot image's Heap left
 #                   out: its collector is the one
 #   base            the library, the drivers, the network and the
 #                   graphics: what a program on the screen stands on
 #   system last     the system's modules, init's (run.sh): base, then
 #                   the interface and the applications, with last
-#                   (System or Console) last
+#                   (system/'s System or Console) last
 #   SYSTEM_FILES    the other files the system's disk has: the font, the
 #                   Tool, the help and its pages, the Tool's hello.ml
 #   files f...      the console's input that writes the files f to the
@@ -64,8 +64,8 @@ COMPILER="micro/machine/Opcode.ml micro/compiler/Lexer.ml
   micro/compiler/Compile.ml micro/compiler/Sources.ml"
 
 boot_image() {
-  $ML -L micro/lib -L micro/kernel -o $1 $COMPILER micro/kernel/Load.ml \
-    micro/kernel/Toplevel.ml micro/kernel/Boot.ml
+  $ML -L micro/lib -L micro/kernel -o $1 $COMPILER micro/kernel/image/Load.ml \
+    micro/kernel/image/Toplevel.ml micro/kernel/image/Boot.ml
 }
 
 ordered() {
@@ -77,7 +77,7 @@ program() {
 }
 
 kernel() {
-  ordered micro/kernel | grep -v /Heap.ml
+  ordered micro/kernel | grep -v /image/Heap.ml
 }
 
 base() {
@@ -89,12 +89,13 @@ base() {
 
 system() {
   base
-  ordered micro/ui | grep -v -e System -e Console
+  ordered micro/ui
   ordered micro/apps
-  echo micro/ui/$1.ml
+  echo micro/system/$1.ml
 }
 
-SYSTEM_FILES="micro/fonts/plan9.hex micro/ui/Tool.txt micro/ui/Help.md
+SYSTEM_FILES="micro/fonts/plan9.hex micro/system/Tool.txt
+  micro/system/Help.md
   $(ls micro/docs/pages/*.md) micro/tests/corpus/hello.ml"
 
 files() {

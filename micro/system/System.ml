@@ -40,7 +40,8 @@ let screen : Graphics.bitmap =
 (* The text of the log. *)
 let log : Texts.t = Texts.create ""
 let tool : Texts.t =
-  Texts.create (try Files.read caps.read "micro/ui/Tool.txt" with Not_found -> "")
+  Texts.create
+    (try Files.read caps.read "micro/system/Tool.txt" with Not_found -> "")
 
 (* The frame the keys go to, and its viewer; where the right button
  * was pressed. *)
@@ -116,7 +117,7 @@ let open_log () : unit = log_viewer_ := Some (Viewers.open_text "Log" log 1)
 let items : (string * (unit -> unit)) list =
   [ ("Tool", open_tool); ("Log", open_log);
     ("Shell", (fun () -> Shell.view caps.read));
-    ("Help", (fun () -> Edit.view caps.read "micro/ui/Help.md"));
+    ("Help", (fun () -> Edit.view caps.read "micro/system/Help.md"));
     ("Notes", (fun () -> Edit.view caps.read "notes")) ]
 
 let popup : Frames.t =

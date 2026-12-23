@@ -12,7 +12,7 @@ Select with the right button, then click a look with the middle one:
 `Edit.look Texts.Code`
 `Edit.look Texts.Plain`
 A file whose name ends in *.md* keeps its looks as Markdown's marks:
-`Edit.store` writes them, `Utils.cat "micro/ui/Help.md"`
+`Edit.store` writes them, `Utils.cat "micro/system/Help.md"`
 shows them.
 
 On a trackpad, Option-click is the middle button, Command-click
@@ -40,7 +40,7 @@ is.
 
 # Shell
 Commands typed, as Unix's, then Return: *help* lists them, *ls*,
-*cd micro/ui*, *cat Tool.txt | head 5*; *ls /bin* the commands,
+*cd micro/system*, *cat Tool.txt | head 5*; *ls /bin* the commands,
 *ls /mod/List* a module's values. A line that is no command is a
 phrase.
 `Shell.view`

@@ -1,6 +1,6 @@
 - : unit = ()
 - : unit = ()
-- : int = 2109
+- : int = 2117
 - : string = "# u-IX
 The mouse: **left** puts the *caret*, **middle** runs the phrase under
 it, the line or the selection, **right** selects. A phrase is u-ML,
@@ -15,7 +15,7 @@ Select with the right button, then click a look with the middle one:
 `Edit.look Texts.Code`
 `Edit.look Texts.Plain`
 A file whose name ends in *.md* keeps its looks as Markdown's marks:
-`Edit.store` writes them, `Utils.cat "micro/ui/Help.md"`
+`Edit.store` writes them, `Utils.cat "micro/system/Help.md"`
 shows them.
 
 On a trackpad, Option-click is the middle button, Command-click
@@ -43,7 +43,7 @@ is.
 
 # Shell
 Commands typed, as Unix's, then Return: *help* lists them, *ls*,
-*cd micro/ui*, *cat Tool.txt | head 5*; *ls /bin* the commands,
+*cd micro/system*, *cat Tool.txt | head 5*; *ls /bin* the commands,
 *ls /mod/List* a module's values. A line that is no command is a
 phrase.
 `Shell.view`
@@ -63,8 +63,8 @@ replaces the one before. In a shell, *load prog.ml*.
 - : unit = ()
 - : unit = ()
 - : string list = ["let read (r : Cap.read) (s : string) : string ="]
-- : int = 2128
+- : int = 2136
 - : unit = ()
 - : unit = ()
 - : unit = ()
-- : int = 2128
+- : int = 2136

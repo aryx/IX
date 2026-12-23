@@ -13,10 +13,10 @@ click the phrase, then click the game and steer it with the arrows:
 Functions in place of commands, their values in the Log:
 `Utils.ls`
 `Utils.wc (Utils.cat "micro/ui/Texts.ml")`
-`Utils.head 3 (Utils.cat "micro/ui/Tool.txt")`
+`Utils.head 3 (Utils.cat "micro/system/Tool.txt")`
 `Utils.sort "pear\napple\nfig"`
 
-`Edit.view "micro/ui/Help.md"`
+`Edit.view "micro/system/Help.md"`
 
 # Versions
 Snapshots of the disk's files, a file vcs/n each; a snapshot keeps
@@ -24,5 +24,5 @@ only the files changed since the one before:
 `Vcs.commit "a message"`
 `Vcs.log`
 `Vcs.changed 1`
-`Vcs.get 1 "micro/ui/Tool.txt"`
+`Vcs.get 1 "micro/system/Tool.txt"`
 `Edit.view "micro/apps/Vcs.ml"`

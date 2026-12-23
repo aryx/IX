@@ -56,7 +56,8 @@ tix_disk $W/root $W/disk.img || exit 1
 { echo rc
   echo "cd /ix"
   echo "micro-ml -L micro/lib -L micro/kernel -o /micro/boot.img" $COMPILER \
-    micro/kernel/Load.ml micro/kernel/Toplevel.ml micro/kernel/Boot.ml
+    micro/kernel/image/Load.ml micro/kernel/image/Toplevel.ml \
+    micro/kernel/image/Boot.ml
   echo "micro-machine -d /micro/disk -resume /micro/state < /micro/phrases > /micro/console.out"
   echo exit
 } | timeout 600 $M -d $W/disk.img $X/boot.img > $W/session ||

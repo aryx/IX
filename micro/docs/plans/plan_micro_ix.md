@@ -49,9 +49,9 @@ The rule for the budget stopped the work there, and the author
 accepted the size (decision 9): stage 4 is under way. micro-ml compiles
 itself on micro-machine to the same image as on the host
 (`micro/tests/self.sh`, notes section 10), in a heap that never frees;
-then with the collector (`micro/kernel/Heap.ml`, a copying collector,
+then with the collector (`micro/kernel/image/Heap.ml`, a copying collector,
 notes section 11), which runs the corpus in the machine's 4 MiB, and
-the loader (`micro/kernel/Load.ml`), which compiles and links each
+the loader (`micro/kernel/image/Load.ml`), which compiles and links each
 module it loads against those before it. Compiling itself took 30 s
 in 64 MiB, too long for `make test` then; at 14 s (2026-12-09) it is
 one of `make test`'s jobs. micro-ml checked the `.mli`
@@ -82,7 +82,7 @@ now, decision 12), the kernel
 viewers: u-IX boots to Oberon's two tracks, the Tool and the Log, and
 a phrase clicked with the middle button in any text is compiled
 against every module loaded, run with env, the capabilities, and
-printed with its type in the Log (`micro/ui/`, `kernel/Toplevel.ml`;
+printed with its type in the Log (`micro/ui/`, `kernel/image/Toplevel.ml`;
 `micro/tests/screen.sh`'s scenario system, and its screen.png). The
 loaded system reaches the image's toplevel through the kernel's entry,
 a word the machine keeps (`Command`). Drawing a whole screen took 8 s
@@ -490,7 +490,7 @@ commands, and a document holds what applications hold.
    commands set the look of the last selection, wherever it is
    (`Edit.look Texts.Strong`), as Oberon's commands act on the last
    selection, not on the viewer clicked.
-2. **The file's format** (done; `micro/ui/Help.md` the first page,
+2. **The file's format** (done; `micro/system/Help.md` the first page,
    `micro/tests/screen.sh`'s scenario doc). A document is stored as Markdown's few marks
    (`# `, `**`, `*`, `` ` ``) and read back into looks (`ui/Doc`):
    the editor opens a `.md` file as a document, any other as plain
@@ -511,7 +511,7 @@ commands, and a document holds what applications hold.
 4. **Pages** (done, 2026-12-09, no line of code). The help: a page
    per layer of u-IX (`micro/docs/pages/`: the machine, the kernel,
    the language, graphics and the interface, the applications), each
-   with its commands to click, linked from `ui/Help.md` by
+   with its commands to click, linked from `system/Help.md` by
    `Edit.view` phrases, as Oberon's tool texts. What the office and
    troff did in t-IX, without a second program or a second format.
    `tests/pages.sh` runs every page's phrase on u-IX and checks each
@@ -568,7 +568,7 @@ their types; `help M` a module's values; `help` also names the modules
   (`Viewers.open_shell`, the viewer's `enter`). The rest is a text
   viewer's: a line above can be clicked with the middle button, edited,
   copied;
-- on the console (`ui/Console`, `./micro-machine u-ix`): each line is
+- on the console (`system/Console`, `./micro-machine u-ix`): each line is
   a command, the same translation, in place of a phrase. A phrase is
   still a command, as above.
 
@@ -1147,7 +1147,7 @@ before them 781dc11b, the Datalog rules): applications in viewers
 `apps/Calc`, `apps/Snake`, `apps/Utils`, the table "Program by
 program" in `../layers.md`, steps 1 and 2 of the document model
 (`Texts.look`, `Frames.selection`, `Edit.look`, `ui/Doc`,
-`ui/Help.md`), step 3, elements (`Texts.element`, `Edit.insert`,
+`system/Help.md`), step 3, elements (`Texts.element`, `Edit.insert`,
 `Calc.element`), and step 4, the help's pages (`docs/pages/`,
 `tests/pages.sh`): the document model is done. Then OCaml's
 highlighting in the editor (`ui/Syntax`, 89 lines with Frames' part,
@@ -1233,7 +1233,7 @@ now that string equality is one instruction; threads in t-IX, which would be pla
   pixels apart from y 36 (a long one wraps); a character is 8 wide
   from x 4 in a frame. Get coordinates from a KEEP screen, not by
   counting.
-- Adding a line to `ui/Tool.txt` changes the system and apps screens:
+- Adding a line to `system/Tool.txt` changes the system and apps screens:
   re-record them and check that only the Tool differs. RECORD also
   rewrites hello's png with the same md5: restore it.
 - `micro/tests/boot.sh` (the toplevel's phrases in

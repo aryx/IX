@@ -90966,3 +90966,19 @@ Claude replaced the nested `find` in `at` with a top-level `find l x y` using gu
 Claude reorganized Viewers.ml into sections, moved `current`, `set_current`, `moved` and `repaint` next to the state they read, and wrapped three long lines.
 Claude reported that ocaml_check, the five screens, the shell test, pages.sh and `make -C micro check` (24/0/0) all pass, with boot up 0.2%.
 Claude left Viewers.ml uncommitted and asked whether to run `make test` and commit it with its callers, noting Frames.ml is the last ui/ module.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 23:28
+
+**Yoann:**
+
+> let's commit and then do Frames.ml
+
+------------------------------------------------------------------------
+
+## 2026-12-23 23:35
+
+**Yoann:**
+
+> excellent, let's commit

@@ -90254,3 +90254,67 @@ Claude attributed 43% of that to generated blocks boxing register values at or a
 Claude attributed 23% to `translate`'s closures on TLB misses and 15% to argument arrays for OCaml helper calls.
 Claude changed `raspberry/web/jit/Jit.ml` to store registers in an `Int32Array`, making cameltry about 49% faster in Chrome, uncommitted.
 Claude also verified the change under node and headless Chrome, then asked whether to commit, push, and bump the page to `?v=11`.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 10:32
+
+**Yoann:**
+
+> commit and move forward improving other things. also I don't understand why cameltry requires 53MB of allocation per second ... the game is not very complicated, why so much memory used per second ??
+
+**Claude (summary):**
+
+Claude committed the Int32Array change and found that JIT timing drives guest instruction counts, making Chrome clock comparisons unreliable.
+Claude proposed running make ix-web to rebuild the web kernel and recover its missing symbol map.
+Claude explained that the _make build directory was deleted and the image carries no symbols of its own.
+Claude asked whether to send only the kernel image and its build directory to a private scratch area.
+Claude flagged that the programs' build still writes into the shared _mk/5-plan9 and _make/9pi directories.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 14:19
+
+**Yoann:**
+
+> ok let's do it. But are we reaching diminushing returns?
+
+**Claude (summary):**
+
+Claude concluded the JIT has reached diminishing returns, with the remaining rewrites worth only about 10–20%.
+Claude found that the guest kernel's instruction count varies with JIT timing, because the game's frame loop wakes up three times as often under 64-instruction chains.
+Claude traced the cause to `wake` in `Plan9_loop.ml` and the alarm process in `Source.alarm`, which sleep in 10 ms ticks, so small timing shifts change how many short sleeps run per frame.
+Claude proposed counting cameltry's sleep choices inside the guest to confirm the frame-loop mechanism before changing `wake`.
+Claude also flagged `Proc.wakeup`'s generic `=` comparison as a second kernel cost, about 6% of instructions, and asked whether to fix it or confirm the frame loop first.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 14:50
+
+**Yoann:**
+
+> I don't fully understand, but feel free to use a holistic approach to optimize things, so possibly changing the code some libraries liek the playground to help the JIT work better if needed. In any case, let me know your plan and I'll review
+
+**Claude (summary):**
+
+Claude explained that the game loop's sleep pattern, not the JIT, was making its measurements jump around.
+Claude's plan starts with a measurement that counts frames drawn and instructions per frame, instead of instructions per second.
+Step 2 counts which sleep `wake` requests and how many passes a frame takes, changing nothing in the repo.
+Step 3 would fix the frame loop in `Plan9_loop.ml` and `Source.alarm`, aiming for one sleep per frame.
+Claude would show Yoann the numbers before touching the playground or kernel, with each fix as its own `opti:` commit.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 15:10
+
+**Yoann:**
+
+> ok let's start
+
+**Claude (summary):**
+
+Claude fixed the playground frame-loop bug in `Plan9_loop.ml`'s `wake`, which turned tiny sleeps into zero-length busy loops.
+Claude's fix sleeps 0 only when the loop's own tick count says a tick is due, otherwise at least 1 ms.
+The fix cut instructions at JIT chain length 64 from 1,077 to 400 million, making all JIT settings cost the same.
+Claude also added a screen count to `raspberry/tests/Boot_bench.ml` and its `s` step output.
+Claude had not run `make test` or committed anything, and Yoann's "yes" now asks it to do both.

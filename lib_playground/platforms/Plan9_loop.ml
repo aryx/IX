@@ -389,8 +389,25 @@ let run_app (w : 'w window)
         on_its_way := true;
         if calm && !quiet >= 30 then begin slept := true; ask 0.25 end
         else begin
-          let left = start +. (float (!given + 1) /. 60.) -. CapUnix.gettimeofday caps () in
-          ask (if left > 0.010 then left -. 0.010 else if left > 0. then 0.001 else 0.)
+          (* (No sleep of no time unless a tick is due, by the loop's own
+           * count, its [due] below. mini-9pi's clock moves by the
+           * kernel's ticks, 10 ms, and every third frame's time is a
+           * multiple of 10 ms: the time left was then 10 ms give or
+           * take a rounding, and when a hair above, left -. 0.010 was
+           * no whole millisecond, a sleep of none. It came back at
+           * once, no tick due, and was asked again until the clock
+           * moved: cameltry's still title, 20 s of the board's at
+           * ips=200, 1,077 million instructions where 400, or not at
+           * all, by the timing alone (the page's JIT's chains of 64 or
+           * 1024 instructions).
+           * old: let left = start +. (float (!given + 1) /. 60.) -. now in
+           * ask (if left > 0.010 then left -. 0.010 else if left > 0. then 0.001 else 0.)) *)
+          let elapsed = CapUnix.gettimeofday caps () -. start in
+          if int_of_float (elapsed *. 60.) > !given then ask 0.
+          else begin
+            let left = (float (!given + 1) /. 60.) -. elapsed in
+            ask (Float.max 0.001 (left -. 0.010))
+          end
         end
       end in
     let mice = Event.wrap (Mouse.receive mouse) (fun (m : Mouse.state) -> Mouse m)

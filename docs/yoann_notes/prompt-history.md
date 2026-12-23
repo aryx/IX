@@ -90318,3 +90318,19 @@ Claude's fix sleeps 0 only when the loop's own tick count says a tick is due, ot
 The fix cut instructions at JIT chain length 64 from 1,077 to 400 million, making all JIT settings cost the same.
 Claude also added a screen count to `raspberry/tests/Boot_bench.ml` and its `s` step output.
 Claude had not run `make test` or committed anything, and Yoann's "yes" now asks it to do both.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 15:54
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude ran `make test` and it passed with 226 jobs and 0 failures in 151 seconds.
+Claude committed the frame-loop fix as a6879b50 "Plan9_loop: no sleep of no time unless a tick is due", with prompt-history.md.
+Claude committed the screens-count change as 3d1c0528 "Boot_bench: the screens a person saw, and their cost"; the working tree is clean.
+Four commits remain unpushed, and the live m-ix.html still lacks both speed-ups because the assets repo's JavaScript and card are old.
+Claude proposed pushing, rebuilding the assets, bumping m-ix.html to `?v=11`, and then starting the kernel quick wins.

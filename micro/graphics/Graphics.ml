@@ -100,6 +100,16 @@ let rgb (r : int) (g : int) (b : int) : int =
 let black : int = 0
 let white : int = 255
 let grey : int = rgb 128 128 128
+
+(* The primaries and their mixes, two by two. *)
+let red : int = rgb 255 0 0
+let green : int = rgb 0 255 0
+let blue : int = rgb 0 0 255
+let yellow : int = rgb 255 255 0
+let cyan : int = rgb 0 255 255
+let magenta : int = rgb 255 0 255
+
+(* Softer ones, for texts and frames. *)
 let paper : int = rgb 255 255 234  (* the pale yellow under texts *)
 let pale_blue : int = rgb 170 204 255
 let dark_blue : int = rgb 0 0 160

@@ -20,7 +20,7 @@
  * kept as letters in an office page and saved with it. u-IX's picture
  * is its shapes, drawn again at each paint, and kept nowhere: it goes
  * when its viewer closes. No pixel is edited one by one, nothing is
- * filled by a bucket, and the colours are the palette's eight.
+ * filled by a bucket, and the colours are the palette's nine.
  *)
 
 (*****************************************************************************)
@@ -95,9 +95,9 @@ let bar : int = 24  (* the palette's height, above the picture *)
 let swatch : int = 24  (* a colour's width in the palette *)
 
 let palette : int list =
-  [ Graphics.black; Graphics.dark_red; Graphics.dark_green;
-    Graphics.dark_blue; Graphics.rgb 255 192 0; Graphics.pale_blue;
-    Graphics.grey; Graphics.white ]
+  [ Graphics.black; Graphics.red; Graphics.green; Graphics.blue;
+    Graphics.yellow; Graphics.cyan; Graphics.magenta; Graphics.grey;
+    Graphics.white ]
 
 (* The part ps, moved by x y from the picture's to the screen's. *)
 let figure (x : int) (y : int) (ps : (int * int) list) : Graphics.shape =
@@ -121,7 +121,7 @@ let draw (t : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
       Graphics.draw b r (Color c) (Box k);
       if c = t.color then Graphics.draw b r Invert (Frame k));
   Graphics.draw b r (Color Graphics.white)
-    (Text (font, r.left + 8 + (8 * swatch), r.top + 4,
+    (Text (font, r.left + 8 + (List.length palette * swatch), r.top + 4,
            (match t.mode with
             | Brush -> "brush"
             | Pencil -> "pencil"

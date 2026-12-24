@@ -36,26 +36,37 @@
  * AAAA, TCP for long answers.
  *)
 
-(* The query for name's address, its ID id; recursion desired. *)
-let query (id : int) (name : string) : string =
-  let label (l : string) : string = String.make 1 (Char.chr (String.length l)) ^ l in
-  (* the name's labels, the root's empty one, then type A and class IN *)
-  Ip.words [ id; 0x0100; 1; 0; 0; 0 ]
-    (String.concat "" (List.map label (String.split_on_char '.' name))
-     ^ "\000\000\001\000\001")
+(*****************************************************************************)
+(* The query *)
+(*****************************************************************************)
 
-(* The index after the name at i. *)
+(* [query id name]: the query for name's address, its ID id; recursion
+ * desired. After the name's labels and the root's empty one come type
+ * A and class IN. *)
+let query (id : int) (name : string) : string =
+  let labels =
+    String.split_on_char '.' name
+    |> List.map (fun l -> String.make 1 (Char.chr (String.length l)) ^ l)
+    |> String.concat ""
+  in
+  Ip.words [ id; 0x0100; 1; 0; 0; 0 ] (labels ^ "\000\000\001\000\001")
+
+(*****************************************************************************)
+(* The answer *)
+(*****************************************************************************)
+
+(* [skip s i]: the index after the name at i. *)
 let rec skip (s : string) (i : int) : int =
   let n = Char.code (String.get s i) in
   if n = 0 then i + 1 else if n >= 0xc0 then i + 2 else skip s (i + 1 + n)
 
-(* The answer in s to the query id: None when s is not one, Some "" when
- * the name has no address (or the answer is cut), else Some of the
- * address's four bytes. *)
+(* [answer id s]: the answer in s to the query id: None when s is not
+ * one, Some "" when the name has no address (or the answer is cut),
+ * else Some of the address's four bytes. *)
 let answer (id : int) (s : string) : string option =
   if String.length s < 12 || Ip.get16 s 0 <> id || Ip.get16 s 2 land 0x8000 = 0
   then None
-  else begin
+  else
     let r = ref "" and i = ref 0 and k = ref (Ip.get16 s 6) in
     (try
        i := skip s 12 + 4;
@@ -68,4 +79,3 @@ let answer (id : int) (s : string) : string option =
        done
      with Invalid_argument _ -> ());
     Some !r
-  end

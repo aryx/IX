@@ -2,23 +2,21 @@
 # Calc's and Snake's functions given to their element (Texts.element's fields) and called through it, which the analysis does not follow; Opcode's of_code, name, find and of_name, used by the hosts' micro-machine and micro-ml (-S), not given; Cap's Disk_, Read_, Screen_, Input_, Net_ and Clock_, each the one value of its type, made to be passed and not matched, and Cap.t.net and Cap.t.clock, read by the phrases the toplevel gives env.net and env.clock (Utils.get, Utils.ping, Utils.uptime); Tcp.state's constructors, told apart by = and not by a pattern; Tcp.listen and accept, and so Tcp.stack.ports, used by the host's end of the wire (machine/host/Peer.ml) and by tests/net/Laws.ml; Udp.datagram.dst, read by the host's end, which answers a query from the address it was sent to; Lexer.t's fields, read by Parser from the array that Array.of_list makes, which the analysis does not follow.
 micro/compiler/Lexer.ml:219: dead field: Lexer.t.tline stored in loop, nothing live reads it
 micro/compiler/Lexer.ml:219: dead field: Lexer.t.tok stored in loop, nothing live reads it
-micro/kernel/Cap.ml:40: dead field: Cap.t.clock stored in Cap.boot, nothing live reads it
-micro/kernel/Cap.ml:40: dead field: Cap.t.net stored in Cap.boot, nothing live reads it
-micro/kernel/Cap.ml:40: never matched: Cap.clock.Clock_, built in Cap.boot, no pattern tells it apart
-micro/kernel/Cap.ml:40: never matched: Cap.disk.Disk_, built in Cap.boot, no pattern tells it apart
-micro/kernel/Cap.ml:40: never matched: Cap.input.Input_, built in Cap.boot, no pattern tells it apart
-micro/kernel/Cap.ml:40: never matched: Cap.net.Net_, built in Cap.boot, no pattern tells it apart
-micro/kernel/Cap.ml:40: never matched: Cap.read.Read_, built in Cap.boot, no pattern tells it apart
-micro/kernel/Cap.ml:40: never matched: Cap.screen.Screen_, built in Cap.boot, no pattern tells it apart
+micro/kernel/Cap.ml:58: dead field: Cap.t.clock stored in Cap.boot, nothing live reads it
+micro/kernel/Cap.ml:58: dead field: Cap.t.net stored in Cap.boot, nothing live reads it
+micro/kernel/Cap.ml:58: never matched: Cap.audio.Audio_, built in Cap.boot, no pattern tells it apart
+micro/kernel/Cap.ml:58: never matched: Cap.clock.Clock_, built in Cap.boot, no pattern tells it apart
+micro/kernel/Cap.ml:58: never matched: Cap.disk.Disk_, built in Cap.boot, no pattern tells it apart
+micro/kernel/Cap.ml:58: never matched: Cap.input.Input_, built in Cap.boot, no pattern tells it apart
+micro/kernel/Cap.ml:58: never matched: Cap.net.Net_, built in Cap.boot, no pattern tells it apart
+micro/kernel/Cap.ml:58: never matched: Cap.read.Read_, built in Cap.boot, no pattern tells it apart
+micro/kernel/Cap.ml:58: never matched: Cap.screen.Screen_, built in Cap.boot, no pattern tells it apart
 micro/machine/Opcode.ml:47: dead: Opcode.of_code, nothing names it
 micro/machine/Opcode.ml:49: dead: Opcode.name, nothing names it
 micro/machine/Opcode.ml:51: dead: Opcode.find, in init but no call goes through the pointer
 micro/machine/Opcode.ml:58: dead: Opcode.of_name, nothing names it
-micro/net/Net.ml:52: never matched: Tcp.state.Open, built in Net.dial, no pattern tells it apart
-micro/net/Tcp.ml:211: never matched: Tcp.state.Closed, built in Tcp.fail, no pattern tells it apart
-micro/net/Tcp.ml:215: never matched: Tcp.state.Syn_received, built in Tcp.input, no pattern tells it apart
-micro/net/Tcp.ml:285: never set: Tcp.stack.ports, mutable, built in Tcp.create, nothing live sets it
-micro/net/Tcp.ml:368: dead: Tcp.listen, nothing names it
-micro/net/Tcp.ml:370: dead: Tcp.accept, nothing names it
-micro/net/Tcp.ml:377: never matched: Tcp.state.Syn_sent, built in Tcp.connect, no pattern tells it apart
-micro/net/Udp.ml:42: dead field: Udp.datagram.dst stored in Udp.read, nothing live reads it
+micro/net/Tcp.ml:213: never matched: Tcp.state.Closed, built in Tcp.fail, no pattern tells it apart
+micro/net/Tcp.ml:286: never set: Tcp.stack.ports, mutable, built in Tcp.create, nothing live sets it
+micro/net/Tcp.ml:366: dead: Tcp.listen, nothing names it
+micro/net/Tcp.ml:368: dead: Tcp.accept, nothing names it
+micro/net/Udp.ml:48: dead field: Udp.datagram.dst stored in Udp.read, nothing live reads it

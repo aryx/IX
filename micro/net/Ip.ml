@@ -65,107 +65,112 @@ let add16 (b : Buffer.t) (v : int) : unit =
   Buffer.add_char b (Char.chr ((v lsr 8) land 255));
   Buffer.add_char b (Char.chr (v land 255))
 
-(* The sum of s's bytes from i, n of them, before it is turned over:
- * start is a sum to go on from (TCP's pseudo-header's). *)
+(* [sum start s i n]: the sum of s's n bytes from i, before it is
+ * turned over; start is a sum to go on from (TCP's pseudo-header's). *)
 let sum (start : int) (s : string) (i : int) (n : int) : int =
   let acc = ref start in
   for k = 0 to (n / 2) - 1 do acc := !acc + get16 s (i + (2 * k)) done;
-  if n land 1 = 1 then acc := !acc + (Char.code (String.get s (i + n - 1)) lsl 8);
+  if n land 1 = 1 then
+    acc := !acc + (Char.code (String.get s (i + n - 1)) lsl 8);
   while !acc > 0xffff do acc := (!acc land 0xffff) + (!acc lsr 16) done;
   !acc
 
 let checksum (start : int) (s : string) (i : int) (n : int) : int =
   0xffff - sum start s i n
 
-(* s with the 16 bits at i set to v. *)
+(* [set16 s i v]: s with the 16 bits at i set to v. *)
 let set16 (s : string) (i : int) (v : int) : string =
   let b = Bytes.of_string s in
   Bytes.set b i (Char.chr ((v lsr 8) land 255));
   Bytes.set b (i + 1) (Char.chr (v land 255));
   Bytes.to_string b
 
-(* The bytes of the numbers of 16 bits ws, then data: a header. *)
+(* [words ws data]: the bytes of the numbers of 16 bits ws, then data: a
+ * header. *)
 let words (ws : int list) (data : string) : string =
   let b = Buffer.create ((2 * List.length ws) + String.length data) in
-  List.iter (fun (v : int) -> add16 b v) ws;
+  ws |> List.iter (fun v -> add16 b v);
   Buffer.add_string b data;
   Buffer.contents b
 
-(* s with its checksum, its sum from start, written at i. A computed 0
- * is written 0xffff, the same to the sum, as UDP's must be (its 0 says
- * there is none). *)
+(* [seal start s i]: s with its checksum, its sum from start, written at
+ * i. A computed 0 is written 0xffff, the same to the sum, as UDP's must
+ * be (its 0 says there is none). *)
 let seal (start : int) (s : string) (i : int) : string =
   let c = checksum start s 0 (String.length s) in
   set16 s i (if c = 0 then 0xffff else c)
 
-(* The sum of the pseudo-header TCP's and UDP's checksums cover: IP's
- * two addresses, the protocol, the segment's n bytes. *)
+(* [pseudo proto src dst n]: the sum of the pseudo-header that TCP's and
+ * UDP's checksums cover: IP's two addresses, the protocol, the
+ * segment's n bytes. *)
 let pseudo (proto : int) (src : string) (dst : string) (n : int) : int =
   sum (proto + n) (src ^ dst) 0 8
 
-(* "10.0.0.2" to its four bytes; Failure when it is not an address. *)
+(* [address text]: "10.0.0.2"'s four bytes; Failure when text is not an
+ * address. *)
 let address (text : string) : string =
   let parts = String.split_on_char '.' text in
   if List.length parts <> 4 then failwith ("not an address: " ^ text);
-  String.concat ""
-    (List.map
-       (fun p ->
+  parts
+  |> List.map (fun p ->
          let v = int_of_string p in
          if v < 0 || v > 255 then failwith ("not an address: " ^ text);
          String.make 1 (Char.chr v))
-       parts)
+  |> String.concat ""
 
 let dotted (a : string) : string =
-  String.concat "."
-    (List.map (fun i -> string_of_int (Char.code (String.get a i))) [ 0; 1; 2; 3 ])
+  [ 0; 1; 2; 3 ]
+  |> List.map (fun i -> string_of_int (Char.code (String.get a i)))
+  |> String.concat "."
 
 (*****************************************************************************)
 (* The envelope *)
 (*****************************************************************************)
 
-(* The packet that carries data from src to dst. *)
+(* [make src dst proto data]: the packet that carries data from src to
+ * dst. *)
 let make (src : string) (dst : string) (proto : int) (data : string) : string =
   let n = 20 + String.length data in
-  seal 0 (words [ 0x4500; n; 0; 0x4000; (64 lsl 8) lor proto; 0 ] (src ^ dst)) 10
-  ^ data
+  let head = words [ 0x4500; n; 0; 0x4000; (64 lsl 8) lor proto; 0 ] in
+  seal 0 (head (src ^ dst)) 10 ^ data
 
-(* The packet in s, or None when it is not one of IPv4's, is damaged,
- * cut, or a fragment. *)
+(* [read s]: the packet in s, or None when it is not one of IPv4's, is
+ * damaged, cut, or a fragment. *)
 let read (s : string) : packet option =
   let n = String.length s in
-  if n < 20 || Char.code (String.get s 0) lsr 4 <> 4 then None
-  else begin
-    let hl = (Char.code (String.get s 0) land 15) * 4 in
-    let total = get16 s 2 in
-    if hl < 20 || total < hl || total > n || sum 0 s 0 hl <> 0xffff
-       || get16 s 6 land 0x3fff <> 0
-    then None
-    else
+  let hl = if n < 20 then 0 else (Char.code (String.get s 0) land 15) * 4 in
+  let total = if n < 20 then 0 else get16 s 2 in
+  match () with
+  | () when n < 20 || Char.code (String.get s 0) lsr 4 <> 4 -> None
+  | () when hl < 20 || total < hl || total > n -> None
+  | () when sum 0 s 0 hl <> 0xffff || get16 s 6 land 0x3fff <> 0 -> None
+  | () ->
       Some { src = String.sub s 12 4; dst = String.sub s 16 4;
              proto = Char.code (String.get s 9);
              data = String.sub s hl (total - hl) }
-  end
 
 (*****************************************************************************)
 (* ICMP's echo *)
 (*****************************************************************************)
 
-(* An echo's message: its type (8 or 0), whose (id) and which (seq). *)
+(* [echo kind id seq data]: an echo's message, its type kind (8 or 0),
+ * whose (id) and which (seq). *)
 let echo (kind : int) (id : int) (seq : int) (data : string) : string =
   seal 0 (words [ kind lsl 8; 0; id; seq ] data) 2
 
-(* The answer to p when it is an echo's request for me: the same
- * message, as a reply, back to its sender. *)
+(* [answer me p]: the answer to p when it is an echo's request for me:
+ * the same message, as a reply, back to its sender. *)
 let answer (me : string) (p : packet) : string option =
   let m = p.data in
-  if p.proto <> icmp || p.dst <> me || String.length m < 8
-     || Char.code (String.get m 0) <> 8 || sum 0 m 0 (String.length m) <> 0xffff
+  let n = String.length m in
+  if p.proto <> icmp || p.dst <> me || n < 8 || Char.code (String.get m 0) <> 8
+     || sum 0 m 0 n <> 0xffff
   then None
   else
     Some (make me p.src icmp
-            (echo 0 (get16 m 4) (get16 m 6) (String.sub m 8 (String.length m - 8))))
+            (echo 0 (get16 m 4) (get16 m 6) (String.sub m 8 (n - 8))))
 
-(* (id, seq) when p is an echo's reply. *)
+(* [reply p]: (id, seq) when p is an echo's reply. *)
 let reply (p : packet) : (int * int) option =
   let m = p.data in
   if p.proto <> icmp || String.length m < 8 || Char.code (String.get m 0) <> 0

@@ -132,7 +132,7 @@ type stack = {
   mutable ports : int list;  (* where it listens; -1: every port *)
   mutable serial : int;  (* for a port and an ISS of one's own *)
   mutable echoes : (int * int) list;  (* the echoes' replies heard *)
-  mutable datagrams : Ip.packet list;  (* UDP's, for Udp.read, the first first *)
+  mutable datagrams : Ip.packet list;  (* UDP's for Udp.take, oldest first *)
 }
 
 (*****************************************************************************)
@@ -143,8 +143,8 @@ let add32 (base : int * int) (rel : int) : int * int =
   let lo = snd base + (rel land 0xffff) in
   ((fst base + (rel lsr 16) + (lo lsr 16)) land 0xffff, lo land 0xffff)
 
-(* n - base, when it is near (within 2^28); else a number lower than
- * any: a segment of no use. *)
+(* [diff32 n base]: n - base, when it is near (within 2^28); else a
+ * number lower than any: a segment of no use. *)
 let diff32 (n : int * int) (base : int * int) : int =
   let dl = snd n - snd base in
   let dh = (fst n - fst base - (if dl < 0 then 1 else 0)) land 0xffff in
@@ -159,8 +159,9 @@ let diff32 (n : int * int) (base : int * int) : int =
 
 let window (c : conn) : int = max 0 (capacity - String.length c.inbox)
 
-(* The packet of a segment of c's: its flags, its sequence number
- * (relative) and its data. Every segment but the first SYN acks. *)
+(* [segment c flags seq data]: the packet of a segment of c's: its
+ * flags, its sequence number (relative) and its data. Every segment
+ * but the first SYN acks. *)
 let segment (c : conn) (flags : int) (seq : int) (data : string) : string =
   let flags = if c.state = Syn_sent then flags else flags lor ack in
   let s = add32 c.iss seq and a = add32 c.irs c.rcv in
@@ -176,31 +177,32 @@ let segment (c : conn) (flags : int) (seq : int) (data : string) : string =
   Ip.make c.me c.peer Ip.tcp
     (Ip.seal (Ip.pseudo Ip.tcp c.me c.peer (String.length t)) t 16)
 
-(* put c flags seq data: the segment sent, the next to send after it;
+(* [put c flags seq data]: the segment sent, the next to send after it;
  * it acks what came, so no ack is due any more. *)
 let put (c : conn) (flags : int) (seq : int) (data : string) : unit =
   c.out (segment c flags seq data);
-  let n = String.length data + (if flags land (syn lor fin) <> 0 then 1 else 0) in
+  let n =
+    String.length data + (if flags land (syn lor fin) <> 0 then 1 else 0) in
   c.nxt <- seq + n;
   c.ack_now <- false;
   c.high <- max c.high (seq + n)
 
-(* What c has to send: its SYN, its data up to the window, its FIN, or
- * at least an ack when one is due. *)
+(* [output c]: what c has to send: its SYN, its data up to the window,
+ * its FIN, or at least an ack when one is due. *)
 let output (c : conn) : unit =
   let before = c.high in
-  if (c.state = Syn_sent || c.state = Syn_received) && c.nxt = 0 then
-    put c syn 0 ""
-  else if c.state = Open then begin
-    let limit = c.una + max 1 (min c.wnd (4 * c.pmss)) in
-    while c.nxt <= c.total && c.nxt < limit do
-      let n = min (min c.pmss (c.total + 1 - c.nxt)) (limit - c.nxt) in
-      put c psh c.nxt (String.sub c.pending (c.nxt - max c.una 1) n)
-    done;
-    if c.closing && c.nxt = c.total + 1 then put c fin c.nxt "";
-    if c.ack_now then put c 0 c.nxt "";
-    if c.got_fin && c.closing && c.una = c.total + 2 then c.state <- Closed
-  end;
+  (match c.state with
+   | Syn_sent | Syn_received when c.nxt = 0 -> put c syn 0 ""
+   | Open ->
+       let limit = c.una + max 1 (min c.wnd (4 * c.pmss)) in
+       while c.nxt <= c.total && c.nxt < limit do
+         let n = min (min c.pmss (c.total + 1 - c.nxt)) (limit - c.nxt) in
+         put c psh c.nxt (String.sub c.pending (c.nxt - max c.una 1) n)
+       done;
+       if c.closing && c.nxt = c.total + 1 then put c fin c.nxt "";
+       if c.ack_now then put c 0 c.nxt "";
+       if c.got_fin && c.closing && c.una = c.total + 2 then c.state <- Closed
+   | _ -> ());
   c.ack_now <- false;
   if c.high > before then c.idle <- 0
 
@@ -212,70 +214,69 @@ let fail (c : conn) : unit =
   c.state <- Closed;
   c.failed <- true
 
-let input (c : conn) (s : seg) : unit =
-  if s.flags land rst <> 0 then begin
-    if c.state = Syn_sent || diff32 s.seq c.irs = c.rcv then fail c
-  end
-  else begin
-    if c.state = Syn_sent then begin
-      if s.flags land (syn lor ack) = syn lor ack && diff32 s.ackn c.iss = 1 then begin
-        c.irs <- s.seq;
-        c.rcv <- 1;
-        c.pmss <- s.smss;
-        c.state <- Open
+(* [established c s]: what s acknowledges, and its data, on c open. *)
+let established (c : conn) (s : seg) : unit =
+  let a = diff32 s.ackn c.iss in
+  if s.flags land ack <> 0 && a > c.una && a <= c.high then begin
+    let drop = min a (c.total + 1) - max c.una 1 in
+    if drop > 0 then
+      c.pending <- String.sub c.pending drop (String.length c.pending - drop);
+    c.una <- a;
+    c.nxt <- max c.nxt a;
+    c.idle <- 0;
+    c.tries <- 0;
+    c.rto <- rto0
+  end;
+  if s.flags land ack <> 0 then c.wnd <- s.swnd;
+  let n = String.length s.sdata in
+  let ends = s.flags land fin <> 0 in
+  if n > 0 || ends || s.flags land syn <> 0 then begin
+    if diff32 s.seq c.irs = c.rcv && not c.got_fin
+       && String.length c.inbox + n <= capacity
+    then begin
+      c.inbox <- c.inbox ^ s.sdata;
+      c.rcv <- c.rcv + n;
+      if ends then begin
+        c.got_fin <- true;
+        c.rcv <- c.rcv + 1
       end
-    end
-    else if c.state = Syn_received then begin
-      if s.flags land syn <> 0 then c.nxt <- 0  (* our SYN ACK was lost *)
-      else if s.flags land ack <> 0 && diff32 s.ackn c.iss = 1 then
-        c.state <- Open
     end;
-    if c.state = Open then begin
-      let a = diff32 s.ackn c.iss in
-      if s.flags land ack <> 0 && a > c.una && a <= c.high then begin
-        let drop = min a (c.total + 1) - max c.una 1 in
-        if drop > 0 then
-          c.pending <- String.sub c.pending drop (String.length c.pending - drop);
-        c.una <- a;
-        c.nxt <- max c.nxt a;
-        c.idle <- 0;
-        c.tries <- 0;
-        c.rto <- rto0
-      end;
-      if s.flags land ack <> 0 then c.wnd <- s.swnd;
-      let n = String.length s.sdata in
-      let ends = s.flags land fin <> 0 in
-      if n > 0 || ends || s.flags land syn <> 0 then begin
-        if diff32 s.seq c.irs = c.rcv && not c.got_fin
-           && String.length c.inbox + n <= capacity
-        then begin
-          c.inbox <- c.inbox ^ s.sdata;
-          c.rcv <- c.rcv + n;
-          if ends then begin
-            c.got_fin <- true;
-            c.rcv <- c.rcv + 1
-          end
-        end;
-        c.ack_now <- true
-      end
-    end
+    c.ack_now <- true
   end
 
-(* A tick of the clock: what was not acknowledged in time is sent
- * again, from its oldest byte. *)
+(* [input c s]: the segment s, come for c. *)
+let input (c : conn) (s : seg) : unit =
+  let acks_syn = s.flags land ack <> 0 && diff32 s.ackn c.iss = 1 in
+  match c.state with
+  | _ when s.flags land rst <> 0 ->
+      if c.state = Syn_sent || diff32 s.seq c.irs = c.rcv then fail c
+  | Syn_sent when acks_syn && s.flags land syn <> 0 ->
+      c.irs <- s.seq;
+      c.rcv <- 1;
+      c.pmss <- s.smss;
+      c.state <- Open;
+      established c s
+  | Syn_received when s.flags land syn <> 0 ->
+      c.nxt <- 0  (* our SYN ACK was lost *)
+  | Syn_received when acks_syn ->
+      c.state <- Open;
+      established c s
+  | Open -> established c s
+  | _ -> ()
+
+(* [tick c]: a tick of the clock: what was not acknowledged in time is
+ * sent again, from its oldest byte. *)
 let tick (c : conn) : unit =
-  if c.state <> Closed && c.una < c.high then begin
-    c.idle <- c.idle + 1;
-    if c.idle >= c.rto then begin
-      c.tries <- c.tries + 1;
-      if c.tries > 8 then fail c
-      else begin
-        c.nxt <- c.una;
-        c.rto <- min (2 * c.rto) 40;
-        c.idle <- 0
-      end
-    end
-  end;
+  let late = c.state <> Closed && c.una < c.high in
+  if late then c.idle <- c.idle + 1;
+  (match () with
+   | () when not late || c.idle < c.rto -> ()
+   | () when c.tries >= 8 -> fail c
+   | () ->
+       c.tries <- c.tries + 1;
+       c.nxt <- c.una;
+       c.rto <- min (2 * c.rto) 40;
+       c.idle <- 0);
   output c
 
 (*****************************************************************************)
@@ -296,12 +297,16 @@ let conn (st : stack) (me : string) (mport : int) (peer : string)
     got_fin = false; ack_now = false; idle = 0; rto = rto0; tries = 0;
     failed = false }
 
-(* The segment in p, a packet for one of st's addresses. *)
+(* [segment_in st p]: the segment in p, a packet for one of st's
+ * addresses. *)
 let segment_in (st : stack) (p : Ip.packet) : unit =
   let d = p.data in
   let n = String.length d in
   let off = if n < 20 then 0 else (Char.code (String.get d 12) lsr 4) * 4 in
-  if off >= 20 && off <= n && Ip.sum (Ip.pseudo Ip.tcp p.src p.dst n) d 0 n = 0xffff then begin
+  if off < 20 || off > n
+     || Ip.sum (Ip.pseudo Ip.tcp p.src p.dst n) d 0 n <> 0xffff
+  then ()
+  else
     let s = { flags = Char.code (String.get d 13) land 0x3f;
               seq = (Ip.get16 d 4, Ip.get16 d 6);
               ackn = (Ip.get16 d 8, Ip.get16 d 10);
@@ -315,48 +320,41 @@ let segment_in (st : stack) (p : Ip.packet) : unit =
     | c :: _ ->
         input c s;
         output c
-    | [] ->
-        if s.flags land (syn lor ack) = syn
-           && (List.mem dport st.ports || List.mem (-1) st.ports)
-        then begin
-          let c = conn st p.dst dport p.src sport Syn_received in
-          c.irs <- s.seq;
-          c.rcv <- 1;
-          c.pmss <- s.smss;
-          c.wnd <- s.swnd;
-          st.conns <- c :: st.conns;
-          st.fresh <- st.fresh @ [ c ];
-          output c
-        end
-        else if s.flags land rst = 0 then begin
-          (* nobody here: a reset, its numbers the segment's own *)
-          let c = conn st p.dst dport p.src sport Closed in
-          let c = { c with iss = s.ackn; irs = s.seq } in
-          c.rcv <- String.length s.sdata
-                   + (if s.flags land (syn lor fin) <> 0 then 1 else 0);
-          put c rst 0 ""
-        end
-  end
+    | [] when s.flags land (syn lor ack) = syn
+              && (List.mem dport st.ports || List.mem (-1) st.ports) ->
+        let c = conn st p.dst dport p.src sport Syn_received in
+        c.irs <- s.seq;
+        c.rcv <- 1;
+        c.pmss <- s.smss;
+        c.wnd <- s.swnd;
+        st.conns <- c :: st.conns;
+        st.fresh <- st.fresh @ [ c ];
+        output c
+    | [] when s.flags land rst = 0 ->
+        (* nobody here: a reset, its numbers the segment's own *)
+        let c = conn st p.dst dport p.src sport Closed in
+        let c = { c with iss = s.ackn; irs = s.seq } in
+        c.rcv <- String.length s.sdata
+                 + (if s.flags land (syn lor fin) <> 0 then 1 else 0);
+        put c rst 0 ""
+    | [] -> ()
 
-(* A packet from the wire. *)
+(* [receive st raw]: a packet from the wire. *)
 let receive (st : stack) (raw : string) : unit =
   match Ip.read raw with
-  | None -> ()
+  | Some p when st.addr <> "" && p.dst <> st.addr -> ()
+  | Some p when p.proto = Ip.tcp -> segment_in st p
+  | Some p when p.proto = Ip.udp -> st.datagrams <- st.datagrams @ [ p ]
   | Some p ->
-      if st.addr = "" || p.dst = st.addr then begin
-        if p.proto = Ip.tcp then segment_in st p
-        else if p.proto = Ip.udp then st.datagrams <- st.datagrams @ [ p ]
-        else begin
-          (match Ip.answer p.dst p with Some r -> st.send r | None -> ());
-          match Ip.reply p with
-          | Some r -> st.echoes <- r :: st.echoes
-          | None -> ()
-        end
-      end
+      (match Ip.answer p.dst p with Some r -> st.send r | None -> ());
+      (match Ip.reply p with
+       | Some r -> st.echoes <- r :: st.echoes
+       | None -> ())
+  | None -> ()
 
-(* A tick of the loop's clock, about a tenth of a second; the
- * connections that are done are forgotten (their programs keep them,
- * to read what is left). *)
+(* [ticks st]: a tick of the loop's clock, about a tenth of a second;
+ * the connections that are done are forgotten (their programs keep
+ * them, to read what is left). *)
 let ticks (st : stack) : unit =
   List.iter tick st.conns;
   st.conns <- List.filter (fun (c : conn) -> c.state <> Closed) st.conns
@@ -375,7 +373,8 @@ let accept (st : stack) : conn option =
       Some c
 
 let connect (st : stack) (peer : string) (port : int) : conn =
-  let c = conn st st.addr (40000 + (st.serial mod 20000)) peer port Syn_sent in
+  let mport = 40000 + (st.serial mod 20000) in
+  let c = conn st st.addr mport peer port Syn_sent in
   st.conns <- c :: st.conns;
   output c;
   c
@@ -386,8 +385,8 @@ let write (c : conn) (s : string) : unit =
   c.total <- c.total + String.length s;
   output c
 
-(* What has come, "" when nothing has. Reading frees the window: the
- * peer is told when it was filling. *)
+(* [read c]: what has come, "" when nothing has. Reading frees the
+ * window: the peer is told when it was filling. *)
 let read (c : conn) : string =
   let s = c.inbox in
   c.inbox <- "";
@@ -401,7 +400,8 @@ let close (c : conn) : unit =
   c.closing <- true;
   output c
 
-(* Nothing more will come: the peer closed, or the connection failed. *)
+(* [at_end c]: nothing more will come: the peer closed, or the
+ * connection failed. *)
 let at_end (c : conn) : bool = c.inbox = "" && (c.got_fin || c.failed)
 
 let ping (st : stack) (dst : string) (id : int) (seq : int) : unit =

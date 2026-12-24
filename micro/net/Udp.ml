@@ -29,35 +29,46 @@
  * looks among the stack's datagrams for its port.
  *)
 
-type datagram = { src : string; dst : string; sport : int; dport : int; data : string }
+type datagram =
+  { src : string; dst : string; sport : int; dport : int; data : string }
 
-(* The packet that carries data from src's port sport to dst's dport. *)
-let make (src : string) (dst : string) (sport : int) (dport : int) (data : string)
-    : string =
+(*****************************************************************************)
+(* Datagrams *)
+(*****************************************************************************)
+
+(* [make src dst sport dport data]: the packet that carries data from
+ * src's port sport to dst's dport. *)
+let make (src : string) (dst : string) (sport : int) (dport : int)
+    (data : string) : string =
   let n = 8 + String.length data in
   let d = Ip.words [ sport; dport; n; 0 ] data in
   Ip.make src dst Ip.udp (Ip.seal (Ip.pseudo Ip.udp src dst n) d 6)
 
-(* The datagram in p, None when it is cut or damaged. *)
+(* [read p]: the datagram in p, None when it is cut or damaged. *)
 let read (p : Ip.packet) : datagram option =
   let d = p.data in
   let n = if String.length d < 8 then 0 else Ip.get16 d 4 in
   if n < 8 || n > String.length d
-     || (Ip.get16 d 6 <> 0 && Ip.sum (Ip.pseudo Ip.udp p.src p.dst n) d 0 n <> 0xffff)
+     || (Ip.get16 d 6 <> 0
+         && Ip.sum (Ip.pseudo Ip.udp p.src p.dst n) d 0 n <> 0xffff)
   then None
   else
-    Some { src = p.src; dst = p.dst; sport = Ip.get16 d 0; dport = Ip.get16 d 2;
-           data = String.sub d 8 (n - 8) }
+    Some { src = p.src; dst = p.dst; sport = Ip.get16 d 0;
+           dport = Ip.get16 d 2; data = String.sub d 8 (n - 8) }
 
-(* The datagrams that came for port, taken from the stack; the others
- * stay, and the damaged go. *)
+(*****************************************************************************)
+(* The reader's *)
+(*****************************************************************************)
+
+(* [take st port]: the datagrams that came for port, taken from the
+ * stack; the others stay, and the damaged go. *)
 let take (st : Tcp.stack) (port : int) : datagram list =
   let mine = ref [] and rest = ref [] in
-  List.iter
-    (fun (p : Ip.packet) ->
-      match read p with
-      | Some g -> if g.dport = port then mine := g :: !mine else rest := p :: !rest
-      | None -> ())
-    st.datagrams;
+  st.datagrams |> List.iter (fun (p : Ip.packet) ->
+    match read p with
+    | Some g when g.dport = port -> mine := g :: !mine
+    | Some _ -> rest := p :: !rest
+    | None -> ()
+  );
   st.datagrams <- List.rev !rest;
   List.rev !mine

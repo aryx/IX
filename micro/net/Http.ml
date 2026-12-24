@@ -25,9 +25,14 @@
 
 type url = { scheme : string; host : string; port : int; path : string }
 
+(*****************************************************************************)
+(* URLs *)
+(*****************************************************************************)
+
 let drop (n : int) (s : string) : string = String.sub s n (String.length s - n)
 
-(* "example.com/a", "http://example.com:8080/a" or "https://..." *)
+(* [parse u]: "example.com/a", "http://example.com:8080/a" or
+ * "https://..." as a URL. *)
 let parse (u : string) : url =
   let scheme = if String.starts_with "https://" u then "https" else "http" in
   let rest = if String.starts_with "https://" u then drop 8 u
@@ -36,32 +41,37 @@ let parse (u : string) : url =
   let hostport = String.sub rest 0 slash in
   let path = if slash = String.length rest then "/" else drop slash rest in
   match String.split_on_char ':' hostport with
-  | [ h; p ] -> { scheme = scheme; host = h; port = int_of_string p; path = path }
-  | _ -> { scheme = scheme; host = hostport; port = 80; path = path }
+  | [ h; p ] -> { scheme; host = h; port = int_of_string p; path }
+  | _ -> { scheme; host = hostport; port = 80; path }
 
 let show (u : url) : string =
   u.scheme ^ "://" ^ u.host
   ^ (if u.port = 80 then "" else ":" ^ string_of_int u.port) ^ u.path
 
-(* A link's URL, against the page's. *)
+(* [resolve base link]: a link's URL, against the page's. *)
 let rec resolve (base : url) (link : string) : url =
-  if String.starts_with "http://" link || String.starts_with "https://" link
-  then parse link
-  else if String.starts_with "/" link then { base with path = link }
-  else if String.starts_with "./" link then resolve base (drop 2 link)
-  else begin
-    let p = base.path and i = ref (String.length base.path - 1) in
-    while !i > 0 && String.get p !i <> '/' do decr i done;
-    { base with path = String.sub p 0 (!i + 1) ^ link }
-  end
+  match () with
+  | () when String.starts_with "http://" link
+            || String.starts_with "https://" link -> parse link
+  | () when String.starts_with "/" link -> { base with path = link }
+  | () when String.starts_with "./" link -> resolve base (drop 2 link)
+  | () ->
+      let p = base.path and i = ref (String.length base.path - 1) in
+      while !i > 0 && String.get p !i <> '/' do decr i done;
+      { base with path = String.sub p 0 (!i + 1) ^ link }
 
-(* The answer to u's request, whole. *)
+(*****************************************************************************)
+(* Requests *)
+(*****************************************************************************)
+
+(* [fetch n u]: the answer to u's request, whole. *)
 let fetch (n : Cap.net) (u : url) : string =
   let proxy = u.scheme = "https" in
   let c = if proxy then Net.dial n Net.host 80
     else Net.dial n (Net.address n u.host) u.port in
-  Tcp.write c ("GET " ^ (if proxy then show u else u.path) ^ " HTTP/1.0\r\nHost: "
-               ^ u.host ^ "\r\nUser-Agent: u-IX\r\n\r\n");
+  let asked = if proxy then show u else u.path in
+  Tcp.write c ("GET " ^ asked ^ " HTTP/1.0\r\nHost: " ^ u.host
+               ^ "\r\nUser-Agent: u-IX\r\n\r\n");
   let b = Buffer.create 4096 and s = ref "x" in
   while !s <> "" do
     s := Net.read n c;
@@ -70,7 +80,8 @@ let fetch (n : Cap.net) (u : url) : string =
   Tcp.close c;
   Buffer.contents b
 
-(* Where the head ends: the first empty line's end, or the length. *)
+(* [head_end a]: where the head ends: the first empty line's end, or the
+ * length. *)
 let head_end (a : string) : int =
   let n = String.length a and i = ref 0 and found = ref (-1) in
   while !found < 0 && !i + 3 < n do
@@ -79,35 +90,38 @@ let head_end (a : string) : int =
   done;
   if !found < 0 then n else !found
 
-(* A header's value in the head, its spaces removed, "" when there is
- * none; its name in lower case. *)
+let lower (ch : char) : char =
+  if ch >= 'A' && ch <= 'Z' then Char.chr (Char.code ch + 32) else ch
+
+(* [header head name]: a header's value in the head, its spaces removed,
+ * "" when there is none; name is in lower case. *)
 let header (head : string) (name : string) : string =
-  let lower (ch : char) : char =
-    if ch >= 'A' && ch <= 'Z' then Char.chr (Char.code ch + 32) else ch in
+  let k = String.length name + 1 in
   let value = ref "" in
-  List.iter
-    (fun (line : string) ->
-      let line = String.map (fun (ch : char) -> if ch = '\r' then ' ' else ch) line in
-      let k = String.length name + 1 in
-      if String.length line > k && String.map lower (String.sub line 0 k) = name ^ ":"
-      then value := String.concat "" (String.split_on_char ' ' (drop k line)))
-    (String.split_on_char '\n' head);
+  String.split_on_char '\n' head |> List.iter (fun line ->
+    let line = String.map (fun ch -> if ch = '\r' then ' ' else ch) line in
+    if String.length line > k
+       && String.map lower (String.sub line 0 k) = name ^ ":"
+    then value := String.concat "" (String.split_on_char ' ' (drop k line))
+  );
   !value
 
-(* The answer to u, its redirections followed: its status, its body,
- * the URL it came from. *)
+(* [answer n u hops]: the answer to u, its redirections followed: its
+ * status, its body, the URL it came from. *)
 let rec answer (n : Cap.net) (u : url) (hops : int) : int * string * url =
   let a = fetch n u in
   let e = head_end a in
   let head = String.sub a 0 e in
-  let status = try int_of_string (String.sub head 9 3) with Failure _ -> 0 | Invalid_argument _ -> 0 in
+  let status =
+    try int_of_string (String.sub head 9 3)
+    with Failure _ | Invalid_argument _ -> 0 in
   let location = header head "location" in
   if List.mem status [ 301; 302; 303; 307; 308 ] && location <> "" && hops < 5
   then answer n (resolve u location) (hops + 1)
   else (status, drop e a, u)
 
-(* The page at the URL, and the URL it came from; Failure when it is
- * not there. *)
+(* [page n url]: the page at the URL, and the URL it came from; Failure
+ * when it is not there. *)
 let page (n : Cap.net) (url : string) : string * url =
   let status, body, u = answer n (parse url) 0 in
   if status <> 200 then

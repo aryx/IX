@@ -56,15 +56,12 @@ page is as large, or as close to what the author asked for.
 
 1. **The tidy pass**, in the order the author agreed on 2026-12-19
    ([notes_tidying.md](docs/notes/notes_tidying.md), "Where the pass stands in
-   micro/"). The six programs of `apps/` are done. Next is `ui/`, from
-   its smallest module up: Console, Edit, Syntax, Texts, Doc, Viewers,
-   Frames, System. Then come `lib/`, `graphics/` and `kernel/`, then
-   `net/` along its chain (Ip, Udp, Tcp, Dns, Http, Html), and last
-   `compiler/` and `machine/`. `compiler/Compile.ml` has 1,351 lines,
-   past the 700 that section 6 aims at, so it should be split, in a
-   commit of its own that only moves code.
-2. **The budget.** u-IX is at 7,798 lines of its 7,800, so a new
-   feature needs a cut first.
+   micro/"). Done: `apps/`, `lib/`, `ui/`, `system/`, `graphics/`,
+   `kernel/` and `net/`. Next is `machine/`, and last `compiler/`.
+   `compiler/Compile.ml` is past the 700 lines that section 6 aims at,
+   so it should be split, in a commit of its own that only moves code.
+2. **The budget.** u-IX is at 9,957 lines of its 10,000, the
+   applications counted, so a new feature needs a cut first.
 3. **Two open questions on Calc.** Should `12 * +` stay as a difference
    from calc, or should it replace the operator as calc does? Should
    the layout's numbers in Calc's and Snake's `draw()` get names?
@@ -76,6 +73,6 @@ page is as large, or as close to what the author asked for.
 
 ## A suggested order
 
-First, carry on with u-IX's tidy pass at `ui/Console`, since its order
+First, carry on with u-IX's tidy pass at `machine/`, since its order
 is agreed and the work is under way. Then start `tIX.nw`, the one large
 piece that has not begun.

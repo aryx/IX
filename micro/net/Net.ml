@@ -30,6 +30,10 @@
  * polls.
  *)
 
+(*****************************************************************************)
+(* The device *)
+(*****************************************************************************)
+
 let me : string = Ip.address "10.0.0.2"
 let host : string = Ip.address "10.0.0.1"
 
@@ -43,12 +47,17 @@ let stack_ : Tcp.stack =
 
 let poll (_ : Cap.net) : unit =
   let n = ref 0 in
-  if Thread.wait (fun (t : int) -> n := io_ 5 1 (Mem.addr buffer_ + 4) t; !n > 0) 100
+  if Thread.wait
+       (fun (t : int) -> n := io_ 5 1 (Mem.addr buffer_ + 4) t; !n > 0) 100
   then Tcp.receive stack_ (String.sub (Bytes.to_string buffer_) 0 !n)
   else Tcp.ticks stack_
 
-(* A connection to the address (its 4 bytes) and port, opened; Failure
- * when the other end refuses or never answers. *)
+(*****************************************************************************)
+(* Connections *)
+(*****************************************************************************)
+
+(* [dial n addr port]: a connection to the address (its 4 bytes) and
+ * port, opened; Failure when the other end refuses or never answers. *)
 let dial (n : Cap.net) (addr : string) (port : int) : Tcp.conn =
   let c = Tcp.connect stack_ addr port in
   while c.state <> Tcp.Open && not c.failed do poll n done;
@@ -56,23 +65,27 @@ let dial (n : Cap.net) (addr : string) (port : int) : Tcp.conn =
     failwith ("cannot reach " ^ Ip.dotted addr ^ ":" ^ string_of_int port);
   c
 
-(* f () once true, or after k polls. *)
+(* [until_ n k f]: f () once it is true, or after k polls. *)
 let until_ (n : Cap.net) (k : int) (f : unit -> bool) : bool =
   let tries = ref 0 in
   while not (f ()) && !tries < k do incr tries; poll n done;
   f ()
 
-(* What comes next on c, "" at its end; Failure after a minute with
- * nothing. *)
+(* [read n c]: what comes next on c, "" at its end; Failure after a
+ * minute with nothing. *)
 let read (n : Cap.net) (c : Tcp.conn) : string =
   if not (until_ n 600 (fun () -> c.inbox <> "" || Tcp.at_end c)) then
     failwith "no answer for a minute";
   Tcp.read c
 
+(*****************************************************************************)
+(* Names and echoes *)
+(*****************************************************************************)
+
 let queries_ : int ref = ref 0
 
-(* A dotted address's own bytes, or a name's address: a query sent
- * again each second, three times. *)
+(* [address n name]: a dotted address's own bytes, or a name's address:
+ * a query sent again each second, three times. *)
 let address (n : Cap.net) (name : string) : string =
   try Ip.address name with Failure _ ->
     incr queries_;
@@ -83,11 +96,10 @@ let address (n : Cap.net) (name : string) : string =
       if !tries mod 10 = 0 then stack_.send q;
       incr tries;
       poll n;
-      List.iter
-        (fun (g : Udp.datagram) ->
-          if g.src = host && g.sport = 53 then
-            match Dns.answer id g.data with Some a -> r := Some a | None -> ())
-        (Udp.take stack_ 1053)
+      Udp.take stack_ 1053 |> List.iter (fun (g : Udp.datagram) ->
+        if !r = None && g.src = host && g.sport = 53 then
+          r := Dns.answer id g.data
+      )
     done;
     match !r with
     | None -> failwith ("no answer for " ^ name)
@@ -96,7 +108,7 @@ let address (n : Cap.net) (name : string) : string =
 
 let pings_ : int ref = ref 0
 
-(* Whether the address answers an echo within a second. *)
+(* [ping n addr]: whether the address answers an echo within a second. *)
 let ping (n : Cap.net) (addr : string) : bool =
   incr pings_;
   let seq = !pings_ in

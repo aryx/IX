@@ -46,6 +46,10 @@ type page = {
   mutable nlinks : int;  (* links' length *)
 }
 
+(*****************************************************************************)
+(* The output *)
+(*****************************************************************************)
+
 let add (p : page) (s : string) : unit =
   if s <> "" then begin
     let n = String.length s in
@@ -54,13 +58,14 @@ let add (p : page) (s : string) : unit =
     p.last <- String.get s (n - 1)
   end
 
-(* s after the space waiting, if any. *)
+(* [put p s]: s after the space waiting, if any. *)
 let put (p : page) (s : string) : unit =
   if p.space && p.last <> '\n' && p.last <> ' ' then add p " ";
   p.space <- false;
   add p s
 
-(* The mark m opened, the open one closed first; "" closes it. *)
+(* [mark p m]: the mark m opened, the open one closed first; "" closes
+ * it. *)
 let mark (p : page) (m : string) : unit =
   if not p.heading && p.look <> m then begin
     add p p.look;
@@ -68,7 +73,7 @@ let mark (p : page) (m : string) : unit =
     p.look <- m
   end
 
-(* A new line, after an empty one when blank. *)
+(* [newline p blank]: a new line, after an empty one when blank. *)
 let newline (p : page) (blank : bool) : unit =
   mark p "";
   p.heading <- false;
@@ -76,9 +81,15 @@ let newline (p : page) (blank : bool) : unit =
   if p.last <> '\n' then add p "\n";
   if blank && p.prev <> '\n' then add p "\n"
 
-(* From i, where c is next in s, or s's length; with quotes, c is
- * looked for out of them only (a > in an attribute's value). *)
-let rec scan (s : string) (i : int) (c : char) (quotes : bool) (q : char) : int =
+(*****************************************************************************)
+(* Tags *)
+(*****************************************************************************)
+
+(* [scan s i c quotes q]: from i, where c is next in s, or s's length;
+ * with quotes, c is looked for out of them only (a > in an attribute's
+ * value), q being the quote open or ' '. *)
+let rec scan (s : string) (i : int) (c : char) (quotes : bool) (q : char)
+    : int =
   if i >= String.length s then i
   else
     let d = s.[i] in
@@ -136,116 +147,129 @@ let kinds : (string, kind) Hashtbl.t =
   add Anchor [ "a" ];
   t
 
-(* m's characters are s's from i *)
+(* [at s i m k]: whether m's characters from k are s's from i + k. *)
 let rec at (s : string) (i : int) (m : string) (k : int) : bool =
   k = String.length m
   || (i + k < String.length s && s.[i + k] = m.[k] && at s i m (k + 1))
 
-(* A tag: its text between < and >. *)
+(* [anchor p closing t]: an <a>, its text t between < and >, or its
+ * end. A link with no text, a picture's, is dropped. *)
+let anchor (p : page) (closing : bool) (t : string) : unit =
+  match () with
+  | () when closing && p.href <> "" && Buffer.length p.out = p.since ->
+      p.href <- ""
+  | () when closing && p.href <> "" ->
+      p.links <- Http.show (Http.resolve p.base p.href) :: p.links;
+      p.nlinks <- p.nlinks + 1;
+      p.href <- "";
+      put p ("[" ^ string_of_int p.nlinks ^ "]")
+  | () when closing -> ()
+  | () ->
+      let n = String.length t and h = ref 0 in
+      while !h + 6 < n && not (at t !h "href=\"" 0) do incr h done;
+      let v = if !h + 6 < n then Http.drop (!h + 6) t else "#" in
+      if String.get v 0 <> '#' then
+        p.href <- String.sub v 0 (upto v 0 '"' false);
+      p.since <- Buffer.length p.out
+
+(* [tag p t]: a tag, its text t between < and >. *)
 let tag (p : page) (t : string) : unit =
   let closing = t <> "" && String.get t 0 = '/' in
   let t = if closing then Http.drop 1 t else t in
   let e = ref 0 in
-  while !e < String.length t && String.get t !e <> ' ' && String.get t !e <> '/'
-        && String.get t !e <> '\n' do incr e done;
+  while !e < String.length t && String.get t !e <> ' '
+        && String.get t !e <> '/' && String.get t !e <> '\n' do incr e done;
   let name = String.sub t 0 !e in
-  let look (m : string) : unit = mark p (if closing then "" else m) in
-  if p.skip <> "" then (if closing && name = p.skip then p.skip <- "")
-  else
-    match Hashtbl.find_opt kinds name with
-    | None -> ()
-    | Some Skip -> if not closing then p.skip <- name
-    | Some Heading ->
-        newline p true;
-        if not closing then begin add p "# "; p.heading <- true end
-    | Some Block -> newline p true
-    | Some Line -> newline p false
-    | Some Item -> newline p false; if not closing then put p "- "
-    | Some Pre -> newline p true; p.pre <- not closing
-    | Some Cell -> p.space <- true
-    | Some (Look m) -> look m
-    | Some Anchor ->
-        if closing && p.href <> "" && Buffer.length p.out = p.since then
-          p.href <- ""  (* a picture's *)
-        else if closing && p.href <> "" then begin
-          p.links <- Http.show (Http.resolve p.base p.href) :: p.links;
-          p.nlinks <- p.nlinks + 1;
-          p.href <- "";
-          put p ("[" ^ string_of_int p.nlinks ^ "]")
-        end
-        else if not closing then begin
-          let h = ref 0 in
-          while !h + 6 < String.length t && not (at t !h "href=\"" 0) do incr h done;
-          let v = if !h + 6 < String.length t then Http.drop (!h + 6) t else "#" in
-          if String.get v 0 <> '#' then p.href <- String.sub v 0 (upto v 0 '"' false);
-          p.since <- Buffer.length p.out
-        end
+  match Hashtbl.find_opt kinds name with
+  | _ when p.skip <> "" -> if closing && name = p.skip then p.skip <- ""
+  | None -> ()
+  | Some Skip -> if not closing then p.skip <- name
+  | Some Heading ->
+      newline p true;
+      if not closing then begin add p "# "; p.heading <- true end
+  | Some Block -> newline p true
+  | Some Line -> newline p false
+  | Some Item -> newline p false; if not closing then put p "- "
+  | Some Pre -> newline p true; p.pre <- not closing
+  | Some Cell -> p.space <- true
+  | Some (Look m) -> mark p (if closing then "" else m)
+  | Some Anchor -> anchor p closing t
 
-(* The character c of a text. *)
+(*****************************************************************************)
+(* Text *)
+(*****************************************************************************)
+
+(* [text p c]: the character c of a text. *)
 let text (p : page) (c : char) : unit =
-  if p.skip <> "" then ()
-  else if p.pre && c = '\n' then begin mark p ""; add p "\n" end
-  else if (c = ' ' || c = '\n' || c = '\t' || c = '\r') && not p.pre then
-    p.space <- true
-  else begin
-    (* opti: put's work for one character, without a string made for it *)
-    if p.space && p.last <> '\n' && p.last <> ' ' then add p " ";
-    p.space <- false;
-    let c = if c = '`' then '\'' else c in
-    Buffer.add_char p.out c;
-    p.prev <- p.last;
-    p.last <- c
-  end
+  match c with
+  | _ when p.skip <> "" -> ()
+  | '\n' when p.pre -> mark p ""; add p "\n"
+  | ' ' | '\n' | '\t' | '\r' when not p.pre -> p.space <- true
+  | _ ->
+      (* opti: put's work for one character, without a string made for it *)
+      if p.space && p.last <> '\n' && p.last <> ' ' then add p " ";
+      p.space <- false;
+      let c = if c = '`' then '\'' else c in
+      Buffer.add_char p.out c;
+      p.prev <- p.last;
+      p.last <- c
 
-(* The UTF-8 letter at i of s, as ASCII: what it is, its length. *)
+let code_at (s : string) (i : int) : int =
+  if i < String.length s then Char.code (String.get s i) else 0
+
+(* [utf8 s i]: the UTF-8 letter at i of s, as ASCII: what it is, its
+ * length. *)
 let utf8 (s : string) (i : int) : string * int =
-  let at (k : int) : int =
-    if i + k < String.length s then Char.code (String.get s (i + k)) else 0 in
-  let n = if at 0 >= 0xF0 then 4 else if at 0 >= 0xE0 then 3 else 2 in
-  if at 0 = 0xC2 && at 1 = 0xA0 then (" ", 2)
-  else if at 0 = 0xE2 && at 1 = 0x80 then
-    ((if at 2 = 0x93 || at 2 = 0x94 then "-"
-      else if at 2 = 0x98 || at 2 = 0x99 then "'"
-      else if at 2 = 0x9C || at 2 = 0x9D then "\"" else "?"), 3)
-  else if at 0 < 0xC0 then ("", 1)
-  else ("?", n)
+  let a = code_at s i and b = code_at s (i + 1) and c = code_at s (i + 2) in
+  let dash = a = 0xE2 && b = 0x80 in
+  match () with
+  | () when a = 0xC2 && b = 0xA0 -> (" ", 2)
+  | () when dash && (c = 0x93 || c = 0x94) -> ("-", 3)
+  | () when dash && (c = 0x98 || c = 0x99) -> ("'", 3)
+  | () when dash && (c = 0x9C || c = 0x9D) -> ("\"", 3)
+  | () when dash -> ("?", 3)
+  | () when a < 0xC0 -> ("", 1)
+  | () -> ("?", (if a >= 0xF0 then 4 else if a >= 0xE0 then 3 else 2))
 
-(* The page s, from base, in Markdown. *)
+(*****************************************************************************)
+(* The page *)
+(*****************************************************************************)
+
+(* [markdown base s]: the page s, from base, in Markdown. *)
 let markdown (base : Http.url) (s : string) : string =
   let p =
-    { base; out = Buffer.create (String.length s / 2); last = '\n'; prev = '\n'; look = "";
-      space = false; skip = ""; heading = false; pre = false; href = ""; since = 0;
-      links = []; nlinks = 0 } in
+    { base; out = Buffer.create (String.length s / 2); last = '\n';
+      prev = '\n'; look = ""; space = false; skip = ""; heading = false;
+      pre = false; href = ""; since = 0; links = []; nlinks = 0 } in
   let n = String.length s and i = ref 0 in
   while !i < n do
     let c = String.get s !i in
-    if c = '<' && !i + 3 < n && String.sub s !i 4 = "<!--" then begin
-      i := !i + 4;
-      while !i + 2 < n && String.sub s !i 3 <> "-->" do incr i done;
-      i := !i + 3
-    end
-    else if c = '<' then begin
-      let e = upto s !i '>' true in
-      tag p (String.sub s (!i + 1) (max 0 (e - !i - 1)));
-      i := e + 1
-    end
-    else if c = '&' && String.contains (String.sub s !i (min 10 (n - !i))) ';'
-    then begin
-      let e = upto s !i ';' false in
-      if p.skip = "" then put p (entity (String.sub s (!i + 1) (e - !i - 1)));
-      i := e + 1
-    end
-    else if Char.code c >= 128 then begin
-      let a, k = utf8 s !i in
-      if p.skip = "" then put p a;
-      i := !i + k
-    end
-    else begin text p c; i := !i + 1 end
+    match () with
+    | () when c = '<' && at s !i "<!--" 0 ->
+        i := !i + 4;
+        while !i + 2 < n && not (at s !i "-->" 0) do incr i done;
+        i := !i + 3
+    | () when c = '<' ->
+        let e = upto s !i '>' true in
+        tag p (String.sub s (!i + 1) (max 0 (e - !i - 1)));
+        i := e + 1
+    | () when c = '&'
+              && String.contains (String.sub s !i (min 10 (n - !i))) ';' ->
+        let e = upto s !i ';' false in
+        let name = String.sub s (!i + 1) (e - !i - 1) in
+        if p.skip = "" then put p (entity name);
+        i := e + 1
+    | () when Char.code c >= 128 ->
+        let a, k = utf8 s !i in
+        if p.skip = "" then put p a;
+        i := !i + k
+    | () ->
+        text p c;
+        incr i
   done;
   newline p true;
   if p.links <> [] then add p "# Links\n";
-  List.iteri
-    (fun (k : int) (u : string) ->
-      add p ("[" ^ string_of_int (k + 1) ^ "] `Web.www \"" ^ u ^ "\"`\n"))
-    (List.rev p.links);
+  List.rev p.links |> List.iteri (fun k u ->
+    add p ("[" ^ string_of_int (k + 1) ^ "] `Web.www \"" ^ u ^ "\"`\n")
+  );
   Buffer.contents p.out

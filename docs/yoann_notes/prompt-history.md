@@ -91438,3 +91438,27 @@ Claude then proposed finishing the tidy pass with net/, then machine/, saving co
 Claude suggested a detour on gap 9, where an application exception ends the window's loop, before compiler/.
 Claude also flagged the stale u-IX entry and the Calc `12 * +` = 144 discrepancy as housekeeping items.
 Claude listed the remaining gaps and tidy sizes but made no edits itself.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 11:13
+
+**Yoann:**
+
+> update plan.md then tidy net/
+
+**Claude (summary):**
+
+Claude updated plan.md to list apps/, lib/, ui/, system/, graphics/, kernel/ and net/ as done, with machine/ next.
+Claude tidied net/ in Ip, Udp, Dns, Net, Tcp, Http and Html: sections, guarded matches, `[f a b]` comments, 80-column lines.
+Claude moved Html's `anchor`, `utf8`'s `code_at` and Http's `lower` to top-level functions, and Tcp's `established` likewise.
+Claude's checks passed, except `-dead` found three gone entries and one new `Cap.audio` entry, all recorded in dead.txt.
+Claude asked whether to run `make test` and commit net/ with the plan.md update, leaving the other session's MicroMachineWeb changes out.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 11:26
+
+**Yoann:**
+
+> this is fine. yes run make test and commit

@@ -3,11 +3,11 @@ Edit.view "micro/tests/corpus/hello.ml"
 1 + 2
 List.length Files.list
 Files.exists "notes"
-Calc.view
-Snake.view
-Paint.view
+Calc.view    | Time.view
+Snake.view   | Breakout.view
+Paint.view   | Platformer.view
 Edit.view "micro/system/Help.md"
-Shell.view
+Shell.view   | Word.view "letter"
 Web.wp "OCaml"
 Web.www "example.com"
 Edit.view "micro/system/System.ml"

@@ -91787,3 +91787,67 @@ The rerun showed `mini-analyze -caps` failing on `Time.posix` unbound in m-IX's 
 Claude committed anyway, since nothing in micro/machine/ is linked into m-IX, and noted the failure in the commit message.
 The commit holds nine machine/ files, plan.md, notes_tidying.md and prompt-history.md, leaving the other session's Kfs.ml change out.
 u-IX's budget now stands at 10,119 lines, 119 over the 10,000 limit, so a cut is now overdue.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 16:24
+
+**Yoann:**
+
+> ok what's next? are we done with tidy? Anything else to do?
+
+**Claude (summary):**
+
+Claude recommended a budget survey first, since u-IX is 119 lines over its 10,000-line limit.
+Claude proposed finding cuts: duplicate helpers, little-used features, and comments that repeat the code.
+The biggest directories are compiler/ at 3,021 lines, machine/ at 1,129, and kernel/ at 1,107.
+Claude offered to bring a list of each cut's line count before removing anything.
+Claude also listed the open gaps and the Calc questions, but those wait until the budget is fixed.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 15:37
+
+**Yoann:**
+
+> yes!
+
+**Claude (summary):**
+
+- Claude recommended step 2 of the design: copy straight from cache pages into program memory, avoiding string garbage.
+- Claude found the cache's per-hit strings and joins drove the kernel garbage collector up from 85 s to 109 s.
+- Claude noted the whole-build lock time dropped only 1.9%, within one run's noise, so the gain stays small.
+- Claude implemented a file cache in `kernels/9pi/filesystems/Kfs.ml` (uncommitted) and verified it with `mini-ml` and `dune`.
+- Claude asked whether to implement step 2 and remeasure the whole build; nothing was committed.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 16:26
+
+**Yoann:**
+
+> ok let's do 1
+
+**Claude (summary):**
+
+Claude surveyed u-IX's 10,105 lines against the 10,000-line budget and found only about 35 safe cuts.
+Claude recommended moving Machine.counted and Opcode.of_code, of_name and find out of the counted files into their hosts.
+Claude also said the profiler and -net-trace support should stay, and that the remaining 70 lines need a decision.
+Claude listed four options for that decision: cutting an application, raising the budget, counting office/ apart, or a comment pass.
+Claude proposed fixing two out-of-date docs, Peer.ml's header and micro/README.md, once the moves were made.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 16:53
+
+**Yoann:**
+
+> ok so not worth it I think. Can we close the session then?
+
+**Claude (summary):**
+
+Claude recommended closing the session, since all of this session's work is committed already.
+Claude listed five commits: 301adf5e (Compile.ml split), 305b7300 (gap 9 exception fix), d4fb850e (Word in Apps.md), c3114ea9 (compiler/ tidy), and 34fd7e18 (machine/ tidy).
+Claude flagged the open `-caps` failure: `mini-analyze -caps` hits an unbound `Time.posix` in m-IX's apps/media/play/.
+Claude traced that failure to the other session's Time.ml commit 32fabc40, which needs a follow-up there.
+Claude also noted the u-IX budget overrun at 10,105 lines and saved a memory about the survey cuts.

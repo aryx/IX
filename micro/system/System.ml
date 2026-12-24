@@ -10,7 +10,8 @@
  *     middle    the phrase there run by the toplevel, its value in the
  *               log: the selection if the click is in it, else the
  *               text between the nearest '\n' or '|' (a menu's
- *               commands are set off by '|')
+ *               commands are set off by '|', and so are the Tool's
+ *               columns)
  *     right     a selection, from where it is pressed to where it is
  *               let go
  *

@@ -25,6 +25,11 @@ type t
 (* [create caps file]: for a program whose first file is [file] *)
 val create : < Cap.readdir; Cap.cwd; .. > -> string -> t
 
+(* [linked t dir]: a directory the build took some of the program's
+ * units from (a manifest's), chosen as if one of them had been: a unit
+ * the link left out, named for its types alone, is found there first *)
+val linked : t -> string -> unit
+
 (* [mentions t text]: a file of the program read, the module names in its
  * text, the units it may name *)
 val mentions : t -> string -> unit

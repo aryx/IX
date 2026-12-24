@@ -207,6 +207,8 @@ let names (text : string) : (string, unit) Hashtbl.t =
   done;
   h
 
+let linked (t : t) (d : string) : unit = Hashtbl.replace t.chosen (FS.cleanname d) ()
+
 let mentions (t : t) (text : string) : unit =
   let n = String.length text in
   let i = ref 0 in

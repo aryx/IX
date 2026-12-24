@@ -302,6 +302,11 @@ let program (caps : < Cap.open_in; Cap.readdir; Cap.cwd; .. >)
    * directory found by Module_finder and then searched after the others,
    * for what they do not have, its units the program's own) *)
   let finder = Module_finder.create caps (match paths with p :: _ -> Fpath.to_string p | [] -> ".") in
+  (* (a manifest's linked units: their directories are the build's
+   * choice, first for a unit of the same name it did not link; mini-play's
+   * Time, its types alone, is lib_playground/core's, beside its Color,
+   * not micro/apps's clock) *)
+  Hashtbl.iter (fun _ (f : string) -> Module_finder.linked finder (Filename.dirname f)) linked;
   let chosen = ref [] in
   let library = dirs in
   let dirs () = program_dirs @ !own_dirs @ library @ !chosen in

@@ -91851,3 +91851,19 @@ Claude listed five commits: 301adf5e (Compile.ml split), 305b7300 (gap 9 excepti
 Claude flagged the open `-caps` failure: `mini-analyze -caps` hits an unbound `Time.posix` in m-IX's apps/media/play/.
 Claude traced that failure to the other session's Time.ml commit 32fabc40, which needs a follow-up there.
 Claude also noted the u-IX budget overrun at 10,105 lines and saved a memory about the survey cuts.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 17:05
+
+**Yoann:**
+
+> ok let's fix the caps failure
+
+**Claude (summary):**
+
+Claude recommended fixing the `-caps` failure in mini-analyze rather than in Film.ml, since the bug was there.
+Claude added Module_finder.linked and changed Ml_front.program so missing units are first searched in folders the link already uses.
+With the fix, `make test` passes with 228 jobs and 0 failures, and the `-caps` and `-comments` results are unchanged.
+Claude flagged that the three analyzer files were already modified before the session, so their diffs should be checked first.
+Claude asked whether to commit Ml_front.ml, Module_finder.ml, Module_finder.mli and prompt-history.md after checking their other changes.

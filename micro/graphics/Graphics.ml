@@ -8,17 +8,42 @@
  * spans and nothing else, and a new way to paint (Invert, which shows
  * the caret and the selection as Oberon does) serves every shape.
  *
- *     shape --spans--> (y, x0, x1) --clip--> (y, x0', x1') --paint--> bitmap
+ *     draw b r p s = spans s (clip r (paint b p))
  *
- * A stage is a function given the next one: emit y x0 x1, x1 past the
- * span's end. No span is kept. opti: emit y does a row's work once and
- * returns a function for the row's spans, since u-ML's f a b is (f a) b:
- * a call makes a closure for each argument but the last. Nile's own
- * spans carry coverage, for edges smoothed; u-IX's fonts are bitmaps,
- * and its spans are whole pixels.
+ * For example, a Frame from 0 0 to 6 3 (left, top, right, bottom),
+ * drawn within r from 2 0 to 9 9:
  *
- * A pixel is a byte, red, green and blue in 3, 3 and 2 bits, as the
- * machine's screen's (Screen).
+ *     the shape         spans s          clip r          paint b p
+ *                       y  x0 x1         y  x0 x1        x 0123456
+ *     ######     -->    0   0  6   -->   0   2  6   -->  0   ####
+ *     #    #            1   0  1         (dropped)       1      #
+ *     ######            1   5  6   -->   1   5  6        2   ####
+ *                       2   0  6   -->   2   2  6
+ *
+ * A stage is a function given the next one, which it calls for each span
+ * (emit y x0 x1, x1 past the span's end), and no span is kept: the
+ * spans flow through the stages as they are made. A text's spans are
+ * the runs of set bits of its characters' rows, so a character is
+ * drawn as a few calls, not pixel by pixel. opti: emit y does a row's
+ * work once (clip's test of y, paint's row address) and returns a
+ * function for the row's spans, since u-ML's f a b is (f a) b: a call
+ * makes a closure for each argument but the last. Nile's own spans
+ * carry coverage, for edges smoothed; u-IX's fonts are bitmaps, and
+ * its spans are whole pixels.
+ *
+ * A pixel is a byte, red, green and blue in 3, 3 and 2 bits. The
+ * bitmap that System draws in is the screen's own (Screen): a bytes in
+ * the heap that nothing but drawing touches, until Screen.show gives
+ * its address to the machine's device 3, all of it at once, after each
+ * event that changed something. What the machine does with it is the
+ * host's (micro/docs/machine.md): on Unix it writes it as a PPM to
+ * t-IX's tiny-machine-window, a program of its own on a pipe; under
+ * t-IX it sends the rows that changed as draw messages to tiny-kernel's
+ * screen; for the tests it keeps the last one, to write to a file.
+ *
+ *    Graphics.draw --> the screen's bitmap --Screen.show--> device 3
+ *        --> tiny-machine-window (Unix), tiny-kernel's draw (t-IX),
+ *            or a PPM (the tests)
  *
  * dropped:
  * Against t-IX's graphics (KGraphics in tiny-kernel, TinyLibDraw a
@@ -27,8 +52,14 @@
  * source and mask, a paint being a colour or Invert, so nothing is drawn
  * from another image but the bitmap's own rows moved (move); a
  * character mixed by its mask's levels, a font being bits here; Plan
- * 9's table of colours; and the loops over a row in assembly.
+ * 9's table of colours; and the loops over a row in assembly. A
+ * program of u-IX draws by calls in its own address space, where one of
+ * t-IX writes messages to the kernel's device, which draws them.
  *)
+
+(*****************************************************************************)
+(* The types *)
+(*****************************************************************************)
 
 type bitmap = { width : int; height : int; pixels : bytes }
 
@@ -53,6 +84,13 @@ let whole (b : bitmap) : rect =
 let inside (r : rect) (x : int) (y : int) : bool =
   x >= r.left && x < r.right && y >= r.top && y < r.bottom
 
+(* In pixels. *)
+let text_width (s : string) : int = String.length s * Font.width
+
+(*****************************************************************************)
+(* The colours *)
+(*****************************************************************************)
+
 (* The pixel of a colour, r, g and b each from 0 to 255. *)
 let rgb (r : int) (g : int) (b : int) : int =
   ((r lsr 5) lsl 5) lor ((g lsr 5) lsl 2) lor (b lsr 6)
@@ -70,21 +108,24 @@ let dark_green : int = rgb 0 96 0
 (* The stages *)
 (*****************************************************************************)
 
-(* The runs of set bits of a font's row, from x. *)
-let runs (bits : int) (x : int) (emit : int -> int -> unit) : unit =
-  let rec stop (j : int) : int =
-    if (bits lsr j) land 1 = 0 then j else stop (j + 1)
-  in
-  let rec go (i : int) : unit =
-    if bits lsr i <> 0 then
-      if (bits lsr i) land 1 = 0 then go (i + 1)
-      else begin
-        let j = stop i in
-        emit (x + i) (x + j);
-        go j
-      end
-  in
-  go 0
+(* The first clear bit of bits from j. *)
+let rec run_end (bits : int) (j : int) : int =
+  if (bits lsr j) land 1 = 0 then j else run_end bits (j + 1)
+
+(* [runs bits x emit i]: the runs of set bits of a font's row, from its
+ * bit i, emitted as spans from x. opti: runs and run_end are at the
+ * top level, where a call makes no closure; nested in runs as two
+ * local functions, they made two for each character's row, and a
+ * session ran 3.6% more instructions. *)
+let rec runs (bits : int) (x : int) (emit : int -> int -> unit) (i : int)
+    : unit =
+  match () with
+  | _ when bits lsr i = 0 -> ()
+  | _ when (bits lsr i) land 1 = 0 -> runs bits x emit (i + 1)
+  | _ ->
+      let j = run_end bits i in
+      emit (x + i) (x + j);
+      runs bits x emit j
 
 let spans (s : shape) (emit : int -> int -> int -> unit) : unit =
   match s with
@@ -100,20 +141,20 @@ let spans (s : shape) (emit : int -> int -> int -> unit) : unit =
       for row = 0 to Font.height - 1 do
         let emit = emit (y + row) in
         for i = 0 to String.length s - 1 do
-          runs (Font.row f s.[i] row) (x + (i * Font.width)) emit
+          runs (Font.row f s.[i] row) (x + (i * Font.width)) emit 0
         done
       done
 
 let clip (r : rect) (emit : int -> int -> int -> unit) (y : int)
     : int -> int -> unit =
-  if y < r.top || y >= r.bottom then fun _ _ -> ()
-  else begin
-    let emit = emit y in
-    fun x0 x1 ->
-      let a = if x0 < r.left then r.left else x0 in
-      let b = if x1 > r.right then r.right else x1 in
-      if a < b then emit a b
-  end
+  match () with
+  | _ when y < r.top || y >= r.bottom -> fun _ _ -> ()
+  | _ ->
+      let emit = emit y in
+      fun x0 x1 ->
+        let a = if x0 < r.left then r.left else x0 in
+        let b = if x1 > r.right then r.right else x1 in
+        if a < b then emit a b
 
 let paint (b : bitmap) (p : paint) (y : int) : int -> int -> unit =
   let row = y * b.width in
@@ -128,6 +169,10 @@ let paint (b : bitmap) (p : paint) (y : int) : int -> int -> unit =
           Bytes.set b.pixels x (Char.chr (255 - v))
         done
 
+(*****************************************************************************)
+(* Drawing *)
+(*****************************************************************************)
+
 (* The shape s painted with p onto b, within r. *)
 let draw (b : bitmap) (r : rect) (p : paint) (s : shape) : unit =
   let r =
@@ -136,15 +181,13 @@ let draw (b : bitmap) (r : rect) (p : paint) (s : shape) : unit =
   in
   spans s (clip r (paint b p))
 
+(* The row y of r copied dy rows lower. *)
+let move_row (b : bitmap) (r : rect) (dy : int) (y : int) : unit =
+  let at = (y * b.width) + r.left in
+  Bytes.blit b.pixels at b.pixels (at + (dy * b.width)) (r.right - r.left)
+
 (* move b r dy: r's pixels copied dy rows lower, or higher when dy is
  * negative; row by row, from the side where none is lost. *)
 let move (b : bitmap) (r : rect) (dy : int) : unit =
-  let row (y : int) : unit =
-    let at = (y * b.width) + r.left in
-    Bytes.blit b.pixels at b.pixels (at + (dy * b.width)) (r.right - r.left)
-  in
-  if dy < 0 then for y = r.top to r.bottom - 1 do row y done
-  else for k = 1 to r.bottom - r.top do row (r.bottom - k) done
-
-(* In pixels. *)
-let text_width (s : string) : int = String.length s * Font.width
+  if dy < 0 then for y = r.top to r.bottom - 1 do move_row b r dy y done
+  else for k = 1 to r.bottom - r.top do move_row b r dy (r.bottom - k) done

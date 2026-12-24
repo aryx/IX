@@ -91061,3 +91061,67 @@ The count would show whether memory pressure takes back idle pages and erodes th
 Claude also planned one more whole build, since card reads rose from 12,938 to 14,066.
 The idle-pages change had already cut lock-held time 4.8%, from 1,696 s to 1,614 s.
 The rest covered the segidle syscall, the gc.c runtime changes, load-caused `make test` failures, and nothing committed.
+
+------------------------------------------------------------------------
+
+## 2026-12-23 23:50
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude fixed the stale paths in plan.md and the Markdown links after moving plan_micro_ix.md into micro/docs/plans/done/.
+Claude committed `35a5853b`, marking u-IX done (2026-12-24) and quoting the old status line as history.
+Claude committed `69a5c993`, adding micro/docs/boot.md covering the image, the loaded system, memory layout, and boot steps.
+Claude corrected the t-IX boot claim from minutes to hours after checking tix_disk.sh, and both commits passed make test.
+Claude flagged that plan.md's u-IX entry is still stale and offered to rewrite it.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 00:00
+
+**Yoann:**
+
+> excellent. Let's start to tidy micro/graphics/ now, Font.ml and Graphics.ml
+
+------------------------------------------------------------------------
+
+## 2026-12-24 00:01
+
+**Yoann:**
+
+> with maybe a nicer ascii diagram for the Nile inspired pipeline
+
+------------------------------------------------------------------------
+
+## 2026-12-24 00:01
+
+**Yoann:**
+
+> to explain it better
+
+------------------------------------------------------------------------
+
+## 2026-12-24 00:01
+
+**Yoann:**
+
+> to the reader
+
+------------------------------------------------------------------------
+
+## 2026-12-24 00:01
+
+**Yoann:**
+
+> and the connection to the kernel and tiny-machine way to handle graphics
+
+**Claude (summary):**
+
+Claude tidied Font.ml and Graphics.ml, moving `runs` to the top level as a guarded match, which cut a session's instructions by 3.6%.
+Claude rewrote Graphics.ml's header with the pipeline `draw b r p s = spans s (clip r (paint b p))`, a worked example, and the kernel/machine paths.
+The header now covers three output targets: a PPM via a pipe on Unix, draw messages under t-IX, and PPM files for tests.
+Claude reported all checks passing (ocaml_check, five screens, make check, make test) and re-recorded the speed reference.
+Claude asked whether to commit Font.ml, Graphics.ml and the new speed reference.

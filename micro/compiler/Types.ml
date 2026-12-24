@@ -400,13 +400,9 @@ let is_word (st : state) (t : ty) : bool =
 let capability (st : state) (t : ty) : Tree.expr option =
   match head st t with
   | Tcon ("Cap.t", []) -> Some (Tree.Var "env")
-  | Tcon ("Cap.disk", []) -> Some (Tree.Field (Tree.Var "env", "disk"))
-  | Tcon ("Cap.read", []) -> Some (Tree.Field (Tree.Var "env", "read"))
-  | Tcon ("Cap.screen", []) -> Some (Tree.Field (Tree.Var "env", "screen"))
-  | Tcon ("Cap.input", []) -> Some (Tree.Field (Tree.Var "env", "input"))
-  | Tcon ("Cap.net", []) -> Some (Tree.Field (Tree.Var "env", "net"))
-  | Tcon ("Cap.clock", []) -> Some (Tree.Field (Tree.Var "env", "clock"))
-  | Tcon ("Cap.audio", []) -> Some (Tree.Field (Tree.Var "env", "audio"))
+  | Tcon (n, []) when List.mem n [ "Cap.disk"; "Cap.read"; "Cap.screen";
+                     "Cap.input"; "Cap.net"; "Cap.clock"; "Cap.audio" ] ->
+      Some (Tree.Field (Tree.Var "env", base n))
   | _ -> None
 
 (* e's type, and e with its global names qualified; env: the locals. *)

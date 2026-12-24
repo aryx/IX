@@ -91771,3 +91771,19 @@ Claude moved nested functions in host/Peer.ml, tix/MicroMachineTix.ml and unix/M
 Claude left web/ with only its 16 long lines rewrapped, since its closures are browser callbacks tested outside make test.
 Claude updated plan.md and notes_tidying.md, leaving u-IX at 10,033 lines, 33 over budget.
 Claude reported two make test failures from another session's uncommitted Time.ml, and asked whether to commit only machine/ and the two docs.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 16:13
+
+**Yoann:**
+
+> excellent, let's commit
+
+**Claude (summary):**
+
+Claude committed the machine/ tidy as 34fd7e18, finishing the u-IX tidy pass, after rerunning `make test`.
+The rerun showed `mini-analyze -caps` failing on `Time.posix` unbound in m-IX's apps/media/play/, traced to another session's Time.ml commit (32fabc40).
+Claude committed anyway, since nothing in micro/machine/ is linked into m-IX, and noted the failure in the commit message.
+The commit holds nine machine/ files, plan.md, notes_tidying.md and prompt-history.md, leaving the other session's Kfs.ml change out.
+u-IX's budget now stands at 10,119 lines, 119 over the 10,000 limit, so a cut is now overdue.

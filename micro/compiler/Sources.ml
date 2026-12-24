@@ -49,10 +49,5 @@ let next () : (string * string) option =
 
 (* The lines of a text, the empty ones dropped: the files init and
  * build list files so. *)
-let rec lines (s : string) : string list =
-  if s = "" then []
-  else
-    let n = String.length s in
-    let i = if String.contains s '\n' then String.index s '\n' else n in
-    let rest = if i = n then "" else String.sub s (i + 1) (n - i - 1) in
-    if i = 0 then lines rest else String.sub s 0 i :: lines rest
+let lines (s : string) : string list =
+  List.filter (fun l -> l <> "") (String.split_on_char '\n' s)

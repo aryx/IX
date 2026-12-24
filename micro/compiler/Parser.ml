@@ -44,8 +44,17 @@ let take (st : state) (f : Lexer.token -> 'a option) (what : string) : 'a =
   | Some x -> advance st; x
   | None -> error st (what ^ " expected")
 
+(* The tokens' values, for take. *)
 let lid_of (t : Lexer.token) : string option =
   match t with Lexer.Lid s -> Some s | _ -> None
+let kw_of (t : Lexer.token) : string option =
+  match t with Lexer.Kw k -> Some k | _ -> None
+let tvar_of (t : Lexer.token) : string option =
+  match t with Lexer.Tvar v -> Some v | _ -> None
+let int_of (t : Lexer.token) : int option =
+  match t with Lexer.Int n -> Some n | _ -> None
+let string_of (t : Lexer.token) : string option =
+  match t with Lexer.String s -> Some s | _ -> None
 
 let lid (st : state) : string = take st lid_of "a name"
 
@@ -148,12 +157,7 @@ and patom (st : state) : Tree.pat =
   | Lexer.Int n -> Tree.Pint n
   | Lexer.Char c -> Tree.Pchar c
   | Lexer.String s -> Tree.Pstring s
-  | Lexer.Kw "-" -> (
-      match peek st with
-      | Lexer.Int n ->
-          advance st;
-          Tree.Pint (-n)
-      | _ -> error st "a number expected")
+  | Lexer.Kw "-" -> Tree.Pint (- (take st int_of "a number"))
   | Lexer.Kw "true" -> Tree.Pconstr ("true", [])
   | Lexer.Kw "false" -> Tree.Pconstr ("false", [])
   | Lexer.Uid c -> Tree.Pconstr (c, [])
@@ -225,8 +229,7 @@ let is_operator (k : string) : bool =
 (* The name defined, x or ( + ). *)
 let value_name (st : state) : string =
   if accept st "(" then
-    let op = take st (fun t -> match t with Lexer.Kw k -> Some k | _ -> None)
-        "an operator" in
+    let op = take st kw_of "an operator" in
     expect st ")";
     op
   else own_lid st
@@ -493,8 +496,7 @@ let constructor (st : state) : string * Tree.ty list =
   | _ -> error st "a constructor expected"
 
 let tvar (st : state) : string =
-  take st (fun t -> match t with Lexer.Tvar v -> Some v | _ -> None)
-    "a type variable"
+  take st tvar_of "a type variable"
 
 (* [field_decl st]: a record type's field, mutable or not. *)
 let field_decl (st : state) : string * bool * Tree.ty =
@@ -547,11 +549,7 @@ let item (st : state) : Tree.item =
       expect st ":";
       let t = ty st in
       expect st "=";
-      (match peek st with
-       | Lexer.String s ->
-           advance st;
-           Tree.Iext (x, t, s)
-       | _ -> error st "a primitive's name expected")
+      Tree.Iext (x, t, take st string_of "a primitive's name")
   | _ ->
       st.p <- st.p - 1;
       error st "a definition expected"

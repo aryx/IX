@@ -191,11 +191,8 @@ let rec next (st : state) : token =
   let c = peek st 0 in
   match c with
   | _ when st.pos >= String.length st.text -> Eof
-  | '\n' ->
-      st.line <- st.line + 1;
-      st.pos <- st.pos + 1;
-      next st
-  | ' ' | '\t' | '\r' ->
+  | '\n' | ' ' | '\t' | '\r' ->
+      if c = '\n' then st.line <- st.line + 1;
       st.pos <- st.pos + 1;
       next st
   | '(' when peek st 1 = '*' ->

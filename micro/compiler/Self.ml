@@ -12,13 +12,13 @@
 let caps : Cap.t = Cap.boot ()
 let d : Cap.disk = caps.disk
 
-let compile_file (ts : Types.state) (st : Compile.state) (f : string) : unit =
+let compile_file (ts : Types.state) (st : Emit.state) (f : string) : unit =
   let m = Sources.module_name f in
   let items = Parser.parse f (Files.read caps.read f) in
   Compile.compile_module st f m (Types.check_module ts f m items)
 
 let main () : unit =
-  let ts = Types.create () and st = Compile.create () in
+  let ts = Types.create () and st = Emit.create () in
   try
     List.iter (compile_file ts st) (Sources.lines (Files.read caps.read "build"));
     Files.write d "micro-ml.img" (Compile.assemble (Compile.finish st));
@@ -27,7 +27,7 @@ let main () : unit =
   | Lexer.Error (f, l, m) ->
       print_string (f ^ ":" ^ string_of_int l ^ ": " ^ m ^ "\n");
       exit 1
-  | Compile.Error (f, m) ->
+  | Emit.Error (f, m) ->
       print_string (f ^ ": " ^ m ^ "\n");
       exit 1
   | Not_found ->

@@ -82,11 +82,14 @@ compiler/tix/&.o: compiler/tix/&.ml $STDLIB $SYS
 	$MLC $COMPILER_INCLUDES -o $target compiler/tix/$stem.ml
 
 COMPILER_UNITS = $SYS machine/Opcode.o compiler/Lexer.o compiler/Tree.o \
-    compiler/Parser.o compiler/Types.o compiler/Compile.o \
-    compiler/tix/MicroMLTix.o
+    compiler/Parser.o compiler/Types.o compiler/Emit.o compiler/Prims.o \
+    compiler/Expr.o compiler/Compile.o compiler/tix/MicroMLTix.o
 compiler/Parser.o: compiler/Lexer.o compiler/Tree.o
 compiler/Types.o: compiler/Tree.o
-compiler/Compile.o: machine/Opcode.o compiler/Tree.o compiler/Types.o
+compiler/Emit.o: machine/Opcode.o compiler/Tree.o
+compiler/Prims.o: compiler/Emit.o
+compiler/Expr.o: compiler/Types.o compiler/Prims.o
+compiler/Compile.o: compiler/Expr.o
 compiler/tix/MicroMLTix.o: compiler/Parser.o compiler/Types.o \
     compiler/Compile.o
 

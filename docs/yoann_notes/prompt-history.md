@@ -91563,3 +91563,83 @@ The section covers Yoann's question, why small fixes stop paying off, and four o
 It also holds smaller notes on lock-reacquire cost, an in-place collector, why KVM isn't proposed, and expected results, all flagged as estimates.
 Claude added a "Next (2026-12-24)" pointer at the top and a note under "After the big lock" in `docs/plans/plan_multicore.md`.
 Nothing is committed yet; Claude proposed committing both plans with `prompt-history.md` and starting the kernel instruction profile, leaving other sessions' `micro/` changes out.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 12:53
+
+**Yoann:**
+
+> What's next otherwise?
+
+**Claude (summary):**
+
+Claude recommended doing gap 9 first, then machine/ and compiler/, looking for cuts under the budget.
+Claude laid out three next steps: the compiler/ tidy pass, gap 9, and smaller items.
+Gap 9 means an application's exception currently stops the whole window loop, which affects Paint, Sheet and Word.
+Claude proposed catching exceptions around the handler and reporting them in the Log, costing only a few lines.
+Claude also flagged that Word is missing from docs/pages/Apps.md and the Tool, while other uncommitted edits to Apps.md were left alone.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 12:53
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude profiled the kernel under QEMU, finding hash tables, lock spinning, and memory copies as hot spots.
+Claude recommended four small fixes first, estimated at about 35% of the kernel's own instructions.
+Claude proposed a power-of-two Hashtbl size in lib_core, replacing the software division done by mod.
+Claude proposed having qunlock wake sleepers only when someone waits, not scan all 64 slots.
+Claude proposed reading user path names in short pieces, and p2v's range lookup once per access.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 14:00
+
+**Yoann:**
+
+> ok let's do those first small fixes
+
+------------------------------------------------------------------------
+
+## 2026-12-24 14:01
+
+**Yoann:**
+
+> also we also run on the Pi 2 which might have those mod/div operation in hardware?
+
+------------------------------------------------------------------------
+
+## 2026-12-24 14:02
+
+**Yoann:**
+
+> should we enable those operation when building for Pi 2 and then use the Pi 2 for the default build?
+
+------------------------------------------------------------------------
+
+## 2026-12-24 14:02
+
+**Yoann:**
+
+> and perf measurements
+
+------------------------------------------------------------------------
+
+## 2026-12-24 13:12
+
+**Yoann:**
+
+> let's do 1, the compiler/, and especially split Compile.ml which is too big for a single file. Let's do 2 too. and 3, update Apps.md
+
+**Claude (summary):**
+
+Claude recommended splitting Compile.ml into Emit, Prims, Expr and Compile modules, with the split committed on its own first.
+Claude reported the split passes self.sh byte-for-byte and the full make test (228 jobs, 0 failures), with 32 lines added to compiler/.
+Claude's proposed commits: the split, gap 9 (Texts.guard, the raise scenario), and Apps.md with word added to tests/lite.sh.
+Claude noted u-IX is now 35 lines over its 10,000-line budget, which the compiler tidy must win back.
+Claude asked whether to make the three commits and then start the tidy; Yoann replied yes.

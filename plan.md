@@ -57,11 +57,12 @@ page is as large, or as close to what the author asked for.
 1. **The tidy pass**, in the order the author agreed on 2026-12-19
    ([notes_tidying.md](docs/notes/notes_tidying.md), "Where the pass stands in
    micro/"). Done: `apps/`, `lib/`, `ui/`, `system/`, `graphics/`,
-   `kernel/` and `net/`. Next is `machine/`, and last `compiler/`.
-   `compiler/Compile.ml` is past the 700 lines that section 6 aims at,
-   so it should be split, in a commit of its own that only moves code.
-2. **The budget.** u-IX is at 9,957 lines of its 10,000, the
-   applications counted, so a new feature needs a cut first.
+   `kernel/` and `net/`. Next is `compiler/` (the author: "let's do 1,
+   the compiler/"), its Compile.ml already split into Emit, Prims, Expr
+   and Compile (2026-12-24), then `machine/`.
+2. **The budget.** u-IX is at 10,035 lines, 35 over its 10,000, the
+   applications counted: the compiler's tidy is to win them back, and a
+   new feature needs a cut first.
 3. **Two open questions on Calc.** Should `12 * +` stay as a difference
    from calc, or should it replace the operator as calc does? Should
    the layout's numbers in Calc's and Snake's `draw()` get names?

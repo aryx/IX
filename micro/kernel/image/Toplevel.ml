@@ -74,10 +74,10 @@ let run (t : t) (phrase : string) : 'a * Types.ty =
     match Types.head ts ty with
     | Types.Tcon ("->", [ _; r ]) -> (v, r)
     | _ -> failwith "Toplevel.run"
-  with Compile.Error (file, msg) ->
+  with Emit.Error (file, msg) ->
     (* what was compiled of the phrase, dropped *)
     ignore (Compile.link t.load.code);
-    raise (Compile.Error (file, msg))
+    raise (Emit.Error (file, msg))
 
 (* An exception of the loaded modules, whose Failure is not the image's:
  * seen by its name. *)
@@ -95,7 +95,7 @@ let attempt (t : t) (phrase : string) (out : Types.ty -> 'a -> string)
     out r v
   with
   | Lexer.Error (_, _, msg) -> msg
-  | Compile.Error (_, msg) -> msg
+  | Emit.Error (_, msg) -> msg
   | e -> raised e
 
 (*****************************************************************************)
@@ -153,7 +153,7 @@ let load (t : t) (file : string) (text : string) : string * string =
   let error =
     try Load.again t.load file text; "" with
     | Lexer.Error (f, n, msg) -> f ^ ":" ^ string_of_int n ^ ": " ^ msg
-    | Compile.Error (f, msg) -> f ^ ": " ^ msg
+    | Emit.Error (f, msg) -> f ^ ": " ^ msg
     | e -> file ^ ": " ^ raised e
   in
   (Sources.module_name file, error)

@@ -10,7 +10,7 @@
  * u-IX has one language, and an external brings in no code from
  * another one: there is no C under u-ML and no runtime written apart.
  * The string after = names an instruction of micro-machine
- * (docs/machine.md), and Compile.prim() turns a call into that
+ * (docs/machine.md), and Prims.prim() turns a call into that
  * instruction, inline: "add" is ADD, "field0" is LOAD 0, "io" is the
  * IO to the devices. Below the instructions there is only the machine,
  * which micro-machine emulates on the host as TinyMachine does t-IX's

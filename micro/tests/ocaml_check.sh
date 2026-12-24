@@ -27,5 +27,6 @@ for d in lib kernel net graphics ui apps office games system; do
 done
 cp micro/machine/Opcode.ml micro/compiler/*.ml \
   micro/kernel/image/{Load,Toplevel,Boot}.ml $W/
-check Opcode Lexer Tree Parser Types Compile Sources Load Toplevel Boot Self
+check Opcode Lexer Tree Parser Types Emit Prims Expr Compile Sources Load Toplevel
+check Boot Self
 echo "ok    micro-ml's modules and the loader over micro/lib"

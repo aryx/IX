@@ -16,7 +16,7 @@ work
 C=$ROOT/micro/tests/corpus
 
 echo "lines: machine $(cat micro/machine/Machine.ml | wc -l | tr -d ' ')," \
-  "code generator $(cat micro/compiler/Compile.ml | wc -l | tr -d ' ')"
+  "code generator $(cat micro/compiler/{Emit,Prims,Expr,Compile}.ml | wc -l | tr -d ' ')"
 
 total=0
 for f in $C/*.ml; do

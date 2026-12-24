@@ -56,7 +56,7 @@ image's end, and the others are 0. micro-ml prints that text with
 ## Allocation and the collector
 
 The machine knows no allocation. micro-ml's code makes a block by
-calling allocate, code of the image's own (`Compile.allocate`), with
+calling allocate, code of the image's own (`Prims.allocate`), with
 the block's bytes, its header's included: allocate moves hp past them,
 and the code stores the header and the fields, the values pushed
 before, under the new hp. When this passes hl, allocate
@@ -81,7 +81,7 @@ bit 30), so that it is an int of every host, tiny-ml's included. The
 machine's arithmetic and comparisons take and give words, not ints,
 its results kept to 31 bits, and a comparison gives the word 1 or 0:
 micro-ml tags and untags around them (an int's a + b is A + (B - 1),
-`Compile.untag`), as a compiler for a real machine does. An index
+`Prims.untag`), as a compiler for a real machine does. An index
 is a word too, and a byte: micro-ml adds a string's length word (s.[i]
 is LOADB 4). The machine knows no header either: a block's tag is
 its LOAD -4 and 255, its size that word's LSR 10, and an int is a
@@ -100,7 +100,7 @@ argument i is LOCAL -4-i, the closure LOCAL -3, a free variable a LOAD
 from its closure. The result, on top at the end, is stored in the
 deepest argument's slot; LEAVE drops the frame and pops the caller's
 fp, and RET n pops the return address and the n words above it
-(`Compile.return`). x86 returns its result in a register; this machine
+(`Emit.return`). x86 returns its result in a register; this machine
 has none.
 
     fp + 16   argument 1 (LOCAL -5) ...
@@ -119,10 +119,10 @@ gives it all its arguments, the call is that code's address: `CALL f`.
 Otherwise `f a b` is `(f a) b`, a call an argument, each to the
 closure's field 0 (`DUP; LOAD 0; CALL`), and each but the last returns
 a closure; a function of n > 1 parameters has there a code that takes
-one argument and collects the others (`Compile.one_by_one`). A tail
+one argument and collects the others (`Expr.one_by_one`). A tail
 call takes the caller's place: the callee's words are stored over the
 caller's, LEAVE, then a jump to its code, with the return address on
-top (`Compile.replace_frame`); the callee's ENTER makes its frame
+top (`Expr.replace_frame`); the callee's ENTER makes its frame
 there.
 
 ## The instructions
@@ -171,7 +171,7 @@ RISC5's immediate: `ADD 2` is `CONST 2; ADD`.
 | EXT | h | the next instruction's operand is h's 8 bits above its own 23 |
 
 The machine knows no exceptions: micro-ml's code makes them of these
-instructions (`Compile.push_trap`, `Compile.raise_`). A handler is
+instructions (`Emit.push_trap`, `Emit.raise_code`). A handler is
 three words on the stack, its code's address, fp, and the handler
 under it; the header's word 5 holds sp at the innermost. A raise
 stores the exception in word 6, sets sp from word 5, pops the handler

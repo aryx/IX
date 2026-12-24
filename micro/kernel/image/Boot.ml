@@ -37,10 +37,10 @@ let rec install (d : Cap.disk) : unit =
 let load_file (l : Load.t) (r : Cap.read) (file : string) : unit =
   try Load.load l file (Files.read r file) with
   | Lexer.Error (f, n, m) -> raise (Lexer.Error (f, n, m))
-  | Compile.Error (f, m) -> raise (Compile.Error (f, m))
-  | Not_found -> raise (Compile.Error (file, "not on the disk"))
+  | Emit.Error (f, m) -> raise (Emit.Error (f, m))
+  | Not_found -> raise (Emit.Error (file, "not on the disk"))
   | e ->
-      raise (Compile.Error (file, "exception " ^ field_ e 0 ^ " at its start"))
+      raise (Emit.Error (file, "exception " ^ field_ e 0 ^ " at its start"))
 
 (*****************************************************************************)
 (* The boot *)
@@ -60,7 +60,7 @@ let () =
   | Lexer.Error (f, l, m) ->
       print_string (f ^ ":" ^ string_of_int l ^ ": " ^ m ^ "\n");
       exit 1
-  | Compile.Error (f, m) ->
+  | Emit.Error (f, m) ->
       print_string (f ^ ": " ^ m ^ "\n");
       exit 1
   | Not_found ->

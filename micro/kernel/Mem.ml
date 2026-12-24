@@ -69,7 +69,7 @@ external blit : int -> int -> int -> unit = "blit"
 (* The machine's words *)
 (*****************************************************************************)
 
-(* The heap's words, in the image's header (Compile.hp_word, hl_word,
+(* The heap's words, in the image's header (Prims.hp_word, hl_word,
  * collector_word): micro-ml's code allocates at hp, up to hl, and past
  * hl calls the collector, a closure of the bytes wanted
  * (micro/docs/machine.md). limit, the machine's, is the end of the range

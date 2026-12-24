@@ -2,7 +2,7 @@
 ; built by OCaml, its sources u-ML (..), this command line the host's.
 ; Self, micro-ml as u-IX runs it, uses the kernel's files:
 ; micro/tests/ocaml_check.sh has OCaml check it.
-(copy_files# ../{Lexer,Tree,Parser,Types,Compile,Sources}.ml)
+(copy_files# ../{Lexer,Tree,Parser,Types,Emit,Prims,Expr,Compile,Sources}.ml)
 
 (executable
  (name MicroML)

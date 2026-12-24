@@ -347,8 +347,10 @@ As of 2026-12-24:
   boot image's own modules (Heap, Load, Toplevel, Boot) to
   kernel/image/.
 - Next, in this order (the author: "I like your plan and the order"):
-  machine/, then compiler/. compiler/Compile.ml, past section 6's 700
-  lines, would be split in a commit of its own that only moves code.
+  compiler/, then machine/ (the author, 2026-12-24: "let's do 1, the
+  compiler/"). compiler/Compile.ml, past section 6's 700 lines, was
+  split first into Emit, Prims, Expr and Compile, in a commit that only
+  moves code.
 - Open questions on apps/: Calc's 12 * + (keep it as a difference
   from calc, or replace the operator as calc does), and the layout's
   numbers in Calc's and Snake's draw(), left unnamed.

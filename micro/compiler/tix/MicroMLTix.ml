@@ -42,7 +42,7 @@ let main (caps : caps) (argv : string array) : Exit.t =
                (String.trim (read (Filename.concat lib "order")))))
         (List.rev !libs)
     in
-    let ts = Types.create () and st = Compile.create () in
+    let ts = Types.create () and st = Emit.create () in
     try
       List.iter
         (fun f ->
@@ -55,7 +55,7 @@ let main (caps : caps) (argv : string array) : Exit.t =
       Exit.OK
     with
     | Lexer.Error (f, l, m) -> Exit.Err (f ^ ":" ^ string_of_int l ^ ": " ^ m)
-    | Compile.Error (f, m) -> Exit.Err (f ^ ": " ^ m)
+    | Emit.Error (f, m) -> Exit.Err (f ^ ": " ^ m)
   end
 
 let () = TSys.main "micro-ml" (fun caps argv -> main (caps :> caps) argv)

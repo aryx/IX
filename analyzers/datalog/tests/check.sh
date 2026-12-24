@@ -78,7 +78,7 @@ case $system in
     programs="-no-models -L micro/lib $(for d in $own; do
         echo -own micro/$d; done)
       $(for f in $loaded; do echo $f.ml; done) micro/kernel/image/Heap.ml
-      micro/machine/Opcode.ml $(for m in Lexer Tree Parser Types Compile Sources Self; do
+      micro/machine/Opcode.ml $(for m in Lexer Tree Parser Types Emit Prims Expr Compile Sources Self; do
         echo micro/compiler/$m.ml; done)
       micro/kernel/image/Load.ml micro/kernel/image/Toplevel.ml
       micro/kernel/image/Boot.ml"

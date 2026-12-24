@@ -23,20 +23,20 @@ let rec chars_word (s : string) (k : int) : int =
     chars_word s (k - 1)
     + ((if k < String.length s then Char.code s.[k] else 0) lsl (8 * k))
 
-let show_operand (o : Compile.operand) : string =
+let show_operand (o : Emit.operand) : string =
   match o with
-  | Compile.Num n -> string_of_int n
+  | Emit.Num n -> string_of_int n
   | Int n -> "$" ^ string_of_int n
   | Chars s -> string_of_int (chars_word s 3)
   | Lab l -> l
 
 (* The items as micro-machine's text. *)
-let listing (items : Compile.item list) : string =
+let listing (items : Emit.item list) : string =
   String.concat ""
     (List.map
        (fun i ->
          match i with
-         | Compile.Label l -> l ^ ":\n"
+         | Emit.Label l -> l ^ ":\n"
          | Ins (op, o) -> "  " ^ Opcode.name op ^ " " ^ show_operand o ^ "\n"
          | Word o -> "  .word " ^ show_operand o ^ "\n")
        items)
@@ -53,7 +53,7 @@ let module_name (file : string) : string =
 (* The image's functions, each with its code's address, as the image
  * places them: main and the modules' initializations, which follow it,
  * as (main). *)
-let image_names (st : Compile.state) (items : Compile.item list) : (int * string) list =
+let image_names (st : Emit.state) (items : Emit.item list) : (int * string) list =
   let addrs = Hashtbl.create 1024 in
   ignore (Compile.place_labels addrs 40 items);
   List.map (fun (lab, n) -> (Hashtbl.find addrs lab, n)) (("main", "(main)") :: st.names)
@@ -89,7 +89,7 @@ let () =
           (String.split_on_char ' ' (String.trim order)))
       (List.rev !libs)
   in
-  let ts = Types.create () and st = Compile.create () in
+  let ts = Types.create () and st = Emit.create () in
   try
     List.iter
       (fun f ->
@@ -109,6 +109,6 @@ let () =
   | Lexer.Error (f, l, m) ->
       prerr_endline (f ^ ":" ^ string_of_int l ^ ": " ^ m);
       exit 1
-  | Compile.Error (f, m) ->
+  | Emit.Error (f, m) ->
       prerr_endline (f ^ ": " ^ m);
       exit 1

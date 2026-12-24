@@ -62,6 +62,7 @@ work() {
 
 COMPILER="micro/machine/Opcode.ml micro/compiler/Lexer.ml
   micro/compiler/Tree.ml micro/compiler/Parser.ml micro/compiler/Types.ml
+  micro/compiler/Emit.ml micro/compiler/Prims.ml micro/compiler/Expr.ml
   micro/compiler/Compile.ml micro/compiler/Sources.ml"
 
 boot_image() {

@@ -27,9 +27,9 @@
 (* The code area *)
 (*****************************************************************************)
 
-type t = { mutable types : Types.state; mutable code : Compile.state }
+type t = { mutable types : Types.state; mutable code : Emit.state }
 
-let create () : t = { types = Types.create (); code = Compile.create () }
+let create () : t = { types = Types.create (); code = Emit.create () }
 
 let write (a : int) (bytes : string) : unit =
   Mem.blit (Mem.addr bytes + 4) a (String.length bytes)
@@ -69,7 +69,7 @@ let run_checked (t : t) (file : string) (m : string)
 
 (* [load t file text]: the module of file (Sources.module_name()), its
  * text compiled and loaded, then its initialization run. Raises what the
- * compiler raises (Lexer.Error, Compile.Error), Heap.Code_full, and
+ * compiler raises (Lexer.Error, Emit.Error), Heap.Code_full, and
  * what the initialization raises. *)
 let load (t : t) (file : string) (text : string) : unit =
   let m = Sources.module_name file in
@@ -90,7 +90,7 @@ let again (t : t) (file : string) (text : string) : unit =
   let user = Types.user types m in
   if user <> "" then
     raise
-      (Compile.Error
+      (Emit.Error
          (file, "cannot be loaded again: " ^ user ^ " uses its types"));
   t.types <- Types.without types m;
   t.types.guarded <- true;

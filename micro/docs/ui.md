@@ -103,8 +103,8 @@ System's globals say where the next event goes:
 
 ```
 System.loop
-  Input.wait (0: forever; 100 ms when a viewer wants ticks or
-  |           another thread may open one)
+  Input.wait (0: forever; until the next tick is due when a viewer
+  |           wants ticks or another thread may open one)
   |
   +- Key c ---------> typed: to focus_'s
   |                     handler.update (Key c)  an application
@@ -123,8 +123,9 @@ System.loop
   |                                   -> its answer in the Log
   |                     right         Frames.selection, sel from anchor_
   |
-  +- Timeout -------> ticked: Tick to the handlers and elements
-  |                     (update true: draw it again)
+  +- a tick due ----> ticked: Tick to the handlers and elements
+  |  (Timeout, or       (update true: draw it again)
+  |  after an event)
   |
   +- End -----------> the loop returns: the window closed, or a
   |                   test's events all given
@@ -182,14 +183,16 @@ what lets a page be stored: `Doc.write` writes the element as
 `{{Calc.element ()}}`, and `Doc.read` runs that phrase again through
 the toplevel (`Command.value`) to make a new element, or keeps it as
 text when it fails. A viewer with an application or an element gets a
-tick every tenth of a second (`Viewers.live`); with none, and no other
-thread, the loop waits for the next event without a timeout.
+tick every twentieth of a second (`Viewers.live`), on the machine's
+clock (`Clock.millis`), so that a key held or the mouse moved does not
+hold the ticks back; with none, and no other thread, the loop waits for
+the next event without a timeout.
 
 A thread may also change what a viewer shows: `Web.www` fetches a page
 in a thread of its own (`kernel/Thread.ml`), then replaces its
 viewer's text (`Texts.replace`) and asks for a whole redraw
-(`Viewers.repaint`); the loop's 100 ms timeout is what lets it run
-meanwhile.
+(`Viewers.repaint`); the loop's timeout, 50 ms at most, is what lets
+it run meanwhile.
 
 ## Where to read next
 

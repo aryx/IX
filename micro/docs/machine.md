@@ -225,7 +225,10 @@ alone.
 
 Device 6 is the clock: the host's date and time, in UTC. Operation 0
 reads the clock and gives the days since 2000-01-01, and 1 gives the
-seconds into that day, of the same read (`Clock`). A count of seconds
+seconds into that day, of the same read (`Clock`). Operation 2 gives
+the milliseconds of the clock that counts the speaker's samples
+(device 7, below), in 29 bits, for what must come at a regular pace
+(`Clock.millis`, `System`'s ticks). A count of seconds
 would not fit in a word of 31 bits (an int of 30) past 2017. Under
 `-events` the clock stays at 2000-01-01 00:00:00, so that a test's
 screens do not change from one run to the next.

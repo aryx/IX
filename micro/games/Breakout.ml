@@ -9,8 +9,8 @@
  *
  *     Breakout.view env
  *
- * The ball moves in three steps a tick, a few pixels each, so that it
- * does not go through a brick between two ticks. Where it hits the
+ * The ball moves in three steps a tick, two pixels at most each, so that
+ * it does not go through a brick between two ticks. Where it hits the
  * paddle says where it goes: its middle sends it up, its ends to the
  * side. Each bounce is a tone of the speaker (Speaker.tone).
  *
@@ -37,7 +37,7 @@ let py : int = height - 20  (* its top *)
 type t = {
   audio : Cap.audio;
   bricks : bool array;  (* row by row, true while the brick is there *)
-  mutable x : int;  (* the ball's top left *)
+  mutable x : int;  (* the ball's top left, in halves of a pixel *)
   mutable y : int;
   mutable dx : int;  (* its move, a step *)
   mutable dy : int;
@@ -50,8 +50,8 @@ type t = {
 (* The ball put back on the paddle, waiting for the space. *)
 let rest (t : t) : unit =
   t.moving <- false;
-  t.x <- t.paddle - (ball / 2);
-  t.y <- py - ball
+  t.x <- 2 * (t.paddle - (ball / 2));
+  t.y <- 2 * (py - ball)
 
 let start (t : t) : unit =
   for i = 0 to (bcols * brows) - 1 do t.bricks.(i) <- true done;
@@ -75,8 +75,8 @@ let brick (t : t) (x : int) (y : int) : int option =
 (* One step of the ball. *)
 let step (t : t) : unit =
   let nx = t.x + t.dx and ny = t.y + t.dy in
-  let cx = nx + (ball / 2) and cy = ny + (ball / 2) in
-  if nx < 0 || nx + ball > width then begin
+  let cx = (nx + ball) / 2 and cy = (ny + ball) / 2 in  (* its middle *)
+  if nx < 0 || nx > 2 * (width - ball) then begin
     t.dx <- - t.dx;
     Speaker.tone t.audio 220 20
   end;
@@ -89,7 +89,7 @@ let step (t : t) : unit =
        Speaker.tone t.audio 660 30
    | None -> ());
   (* the paddle, crossed from above *)
-  if t.dy > 0 && t.y + ball <= py && ny + ball >= py
+  if t.dy > 0 && t.y <= 2 * (py - ball) && ny >= 2 * (py - ball)
      && cx >= t.paddle - (pw / 2) && cx <= t.paddle + (pw / 2)
   then begin
     t.dy <- - t.dy;
@@ -100,7 +100,7 @@ let step (t : t) : unit =
   end;
   t.x <- t.x + t.dx;
   t.y <- t.y + t.dy;
-  if t.y > height then begin
+  if t.y > 2 * height then begin
     t.lives <- t.lives - 1;
     Speaker.tone t.audio 110 300;
     rest t
@@ -163,7 +163,7 @@ let draw (t : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
         (bh - 2) (List.nth colors (i / bcols))
   done;
   box (t.paddle - (pw / 2)) py pw 6 Graphics.white;
-  if t.lives > 0 then box t.x t.y ball ball Graphics.yellow;
+  if t.lives > 0 then box (t.x / 2) (t.y / 2) ball ball Graphics.yellow;
   let says =
     match () with
     | _ when left t = 0 -> "   all the bricks: you win! r to play again"

@@ -92075,3 +92075,66 @@ Claude committed the page's changes as 2452841e in ix and 81e2edc in the assets 
 The page's Chrome test passed every step, after its click moved to y=376 to clear the longer Tool text.
 `make test` showed 5 failures in u-IX's shell, screen and games jobs, traced to the other session's uncommitted edits.
 Claude asked whether to push ix's main and the assets repository to put the pages online, and Yoann said yes.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 17:56
+
+**Yoann:**
+
+> yes. What's next? What is really worth adding? That would move significantly the speed?
+
+**Claude (summary):**
+
+Claude recommended the open/walk path as the biggest win, about 600 s of kernel lock.
+Opens of `/env` variables take about 310 µs and source-tree opens about 820 µs, far too slow for in-memory work.
+Claude suggested profiling one open first, then trying a name-to-file cache, cheaper channel setup, and lock-free stats from Kfs's cache.
+Zeroing pages (about 225 s) and Kfs writes came next, with the lock-free-Kfs idea ruled out for now.
+Claude estimated these fixes could cut `make self` by 15 to 25%, though nothing is measured yet.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 17:58
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude reported that ix's main branch and ~/github/assets were both pushed and now match their origins.
+Claude explained that GitHub Pages takes a minute or two to publish the new version.
+Claude noted that u-ix.html requests version 13, so returning visitors need the new JavaScript.
+Claude warned that returning visitors keep their saved disk and must open u-ix.html?reset=1 for today's files.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 18:00
+
+**Yoann:**
+
+> what's next?
+
+**Claude (summary):**
+
+Claude recommended drafting a chapter outline for the empty `tiny/docs/literate/tIX.nw` book before writing any prose.
+The outline would cover chapters in boot order, the TinyXxx.ml files per chapter, and what goes into `tIX_extra.nw`.
+Claude proposed asking whether the code should enter via syncweb chunks over the real files, with `(* s: *)` markers, or as copies.
+Claude planned to first read Yoann's existing principia and xix books, such as omk.nw and orc.nw, for structure.
+Other options offered were self's file cache, u-IX's remaining gaps, t-IX's tidy pass, and the two Calc questions.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 18:00
+
+**Yoann:**
+
+> ok let's try to measure and address 1 and reduce those 600 s of lock and overall perf
+
+**Claude (summary):**
+
+Claude said the flat profile couldn't attribute the 13% `Hashtbl` cost, so it measured a dedicated loop of 4,000 deep-path `ls -l` calls.
+Claude built the Pi 2 kernel with four cores and booted it under QEMU with the instruction profiler.
+The paired benchmark stats the same four paths once, so the difference isolates instructions per walk step.
+The short run finished in 0.11 s, but the 4,000-path run had been going over 10 minutes, likely from the slow `rc` list construction.
+Claude hadn't changed anything yet; it planned to attribute walk cost to Kfs lookups, directory checks, storage lock and mount-table checks.

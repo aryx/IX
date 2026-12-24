@@ -22,7 +22,7 @@
  * frequency times 65,536 / 8,000; an octave up doubles it. A note ends
  * with a short silence, so that the same note twice is heard twice.
  *
- * At each tick (a tenth of a second) the player gives the speaker
+ * At each tick (a twentieth of a second) the player gives the speaker
  * samples until it has some 0.3 s of them, never the whole tune: the
  * speaker says how many it has not played yet.
  *

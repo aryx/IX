@@ -21,7 +21,7 @@
  * The arrows up and down (a step of the wheel, in tiny-machine-window)
  * scroll the viewer with the caret. An application's viewer
  * (Viewers.handler) is given the keys when it has the focus, the left
- * button's clicks and drags, and a tick every tenth of a second while
+ * button's clicks and drags, and a tick every twentieth of a second while
  * it is open. After an event, only the viewers it touched are drawn
  * again, all of them when one was opened or closed: a whole screen
  * takes most of a second of the machine's.
@@ -385,37 +385,55 @@ let redraw () : unit =
     Screen.show caps.screen screen.pixels
   end
 
-(* A tenth of a second passed: the applications and the elements told. *)
+(* A period passed: the applications and the elements told. *)
 let ticked () : unit =
   Viewers.live () |> List.iter (fun (v : Viewers.viewer) ->
     (match v.handler with Some h -> tell v h Texts.Tick | None -> ());
     Texts.elements v.body.text |> List.iter (fun e -> tell v e Texts.Tick)
   )
 
-(* A tenth of a second at most when a viewer wants the time, or when
- * another thread may open one (Web.www); else as long as it takes. *)
-let rec loop (before : int) : unit =
+(* The time between two ticks, in ms: 20 frames a second for a game. *)
+let period : int = 50
+
+(* [loop before due]: the events handled from now on, before the
+ * mouse's buttons, and the next tick wanted when Clock.millis() is due.
+ * The wait ends at due when a viewer wants the time, or when another
+ * thread may open one (Web.www); else it lasts as long as it takes.
+ *
+ * The ticks follow the clock, not the waits: a key held or the mouse
+ * moved gives an event more often than a tick comes, so a wait of a
+ * whole period after each event would never end, and the games would
+ * stop meanwhile. The wait is a millisecond at least, so that a machine
+ * too slow for the ticks still takes the events, and a period at most,
+ * since a machine resumed from a file has a clock that starts again. *)
+let rec loop (before : int) (due : int) : unit =
   let wait =
-    match Viewers.live () with [] when Thread.count () = 1 -> 0 | _ -> 100
+    match Viewers.live () with
+    | [] when Thread.count () = 1 -> 0
+    | _ -> max 1 (min period (due - Clock.millis caps.clock))
   in
   match Input.wait caps.input wait with
   | Input.End -> ()
-  | Input.Timeout ->
-      ticked ();
-      redraw ();
-      loop before
-  | Input.Key c ->
-      typed c;
-      redraw ();
-      loop before
+  | Input.Timeout -> next before (Clock.millis caps.clock)
+  | Input.Key c -> typed c; next before due
   | Input.Mouse (x, y, buttons) ->
       clicked x y buttons before;
-      redraw ();
-      loop buttons
+      next buttons due
+
+(* After an event: a tick if it is due, and the screen drawn once for
+ * both. The next tick is counted from when this one was due, so that
+ * neither the drawing nor a tick late behind a key slows the games; a
+ * tick missed by more than a period is not made up for. *)
+and next (before : int) (due : int) : unit =
+  let now = Clock.millis caps.clock in
+  let late = now >= due in
+  if late then ticked ();
+  redraw ();
+  loop before (if late then max now (due + period) else due)
 
 let () =
   Viewers.init screen.width screen.height;
   open_tool ();
   open_log ();
   redraw ();
-  loop 0
+  loop 0 (Clock.millis caps.clock + period)

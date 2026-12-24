@@ -1,8 +1,8 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * The game: a snake that the arrows turn, one cell a tick (a tenth of
- * a second, System's), longer by one each time it eats, the game over
+ * The game: a snake that the arrows turn, one cell every two ticks
+ * (a tenth of a second), longer by one each time it eats, the game over
  * when it hits a wall or itself; r starts again. A bite is a short
  * high tone of the speaker, the end a low one.
  *
@@ -30,9 +30,10 @@ let size : int = 12  (* a cell's, in pixels *)
 type t = {
   audio : Cap.audio;
   mutable body : (int * int) list;  (* the head first *)
-  mutable dir : int * int;  (* the cells the head moves by, a tick *)
+  mutable dir : int * int;  (* the cells the head moves by, a move *)
   mutable food : int * int;
   mutable seed : int;  (* random()'s last number *)
+  mutable pause : bool;  (* whether the next tick moves nothing *)
   mutable over : bool;
   mutable score : int;
 }
@@ -53,10 +54,12 @@ let start (s : t) : unit =
   s.score <- 0;
   place_food s
 
-(* [tick s] moves the snake by a cell, and says whether to draw again:
- * false once the game is over. *)
+(* [tick s] moves the snake by a cell, one tick in two, and says whether
+ * to draw again: false when it did not move, and once the game is
+ * over. *)
 let tick (s : t) : bool =
-  if s.over then false
+  s.pause <- not s.pause;
+  if s.over || s.pause then false
   else begin
     let x, y = List.hd s.body in
     let dx, dy = s.dir in
@@ -134,8 +137,8 @@ let update (s : t) (e : Texts.event) : bool =
  * gives it the speaker); click it, then the keys steer. *)
 let element (a : Cap.audio) () : Texts.element =
   let s =
-    { audio = a; body = []; dir = (1, 0); food = (0, 0); seed = 1; over = false;
-      score = 0 }
+    { audio = a; body = []; dir = (1, 0); food = (0, 0); seed = 1;
+      pause = false; over = false; score = 0 }
   in
   start s;
   { size = (16 + (cols * size), 36 + (rows * size));

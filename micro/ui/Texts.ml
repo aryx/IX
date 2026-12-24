@@ -26,7 +26,7 @@ type event =
   | Press of Graphics.rect * int * int  (* the left button at x y, in r *)
   | Drag of Graphics.rect * int * int  (* moved there, the button held *)
   | Key of char  (* typed, after a click on it *)
-  | Tick  (* a tenth of a second passed *)
+  | Tick  (* a twentieth of a second passed (System) *)
 
 type element = {
   size : int * int;  (* its box's width and height *)

@@ -9,8 +9,11 @@
  * the seconds of that same read, so that a read at midnight cannot take
  * the day before and the seconds after.
  *
- * Thread.now is another clock: the time u-IX spent waiting, which
- * runs only while it waits. Both are read with Cap.clock.
+ * Operation 2 gives the milliseconds of another clock of the host's,
+ * for what must come at a regular pace (millis(), System's tick).
+ *
+ * Thread.now() is a third clock: the time u-IX spent waiting, which
+ * runs only while it waits. All are read with Cap.clock.
  *
  * dropped:
  * Against t-IX's TinyLibSystem.time, a number of seconds: a date apart
@@ -51,6 +54,11 @@ let now (_ : Cap.clock) : date =
     hour = secs / 3600;
     minute = (secs / 60) mod 60;
     second = secs mod 60 }
+
+(* [millis c]: a number of milliseconds that goes up with the time. Only
+ * the difference of two reads means something: the clock starts where
+ * the host wants, and goes back to 0 every six days. *)
+let millis (_ : Cap.clock) : int = io_ 6 2 0 0
 
 (*****************************************************************************)
 (* Shown *)

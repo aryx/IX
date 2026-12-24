@@ -45,7 +45,7 @@ architecture is known to fit in them.
 |---|---|---|
 | one address space, no processes, the language the only protection | the same, with capabilities added (below) | `kernel/Cap.ml` |
 | modules linked by name when loaded (Modules) | the same, but from the source: the loader is micro-ml kept running | `kernel/image/Load.ml` |
-| the central loop, which runs each event and each task in turn, with no threads | the system's loop, an application ticked each tenth of a second; threads beside it (below) | `system/System.ml` |
+| the central loop, which runs each event and each task in turn, with no threads | the system's loop, an application ticked each twentieth of a second; threads beside it (below) | `system/System.ml` |
 | no preemption: a command runs until it returns | the same: a thread runs until it yields, so a loop that never yields holds u-IX | `kernel/Thread.ml` |
 | the screen cut into tracks of viewers, the user's track and the system's | the same, the user's on the left two thirds | `ui/Viewers.ml` |
 | the System.Tool text and the Log | the Tool and the Log viewers | `system/Tool.txt`, `system/System.ml` |

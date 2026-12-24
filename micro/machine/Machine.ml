@@ -56,7 +56,7 @@ type t = {
   mutable receive : int -> string;  (* the next one, in ms at most, or "" *)
   mutable time : unit -> int;  (* the seconds since 2000-01-01 UTC *)
   mutable hear : string -> unit;  (* samples to the speaker *)
-  mutable millis : unit -> int;  (* the host's clock, for the speaker *)
+  mutable millis : unit -> int;  (* the host's clock, in ms *)
   mutable due : int;  (* when the speaker ends what it was given, in
                        * samples of the clock (8 a ms) *)
   mutable date : int * int;  (* the clock's last read: its days, seconds *)
@@ -185,6 +185,8 @@ let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
       m.date <- (t / 86400, t mod 86400);
       fst m.date
   | 6, 1 -> snd m.date
+  (* 29 bits, so that it is an int of u-ML and never below 0 *)
+  | 6, 2 -> m.millis () land 0x1fffffff
   | 7, 0 ->
       if a < 0 || b < 0 || a + b > Word.size m.mem then fail m "bad address";
       let now = 8 * m.millis () in

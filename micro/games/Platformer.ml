@@ -24,7 +24,7 @@
  * B a block, o a coin, c a crawler where it starts, F the flag. Its
  * rows are written here in two halves, to keep the lines short.
  *
- * The runner moves in four steps a tick, its place and speed in
+ * The runner moves in two steps a tick, its place and speed in
  * quarters of a pixel, so that a jump rises and falls smoothly with
  * ints alone: up at 10 pixels a step, then 3/4 of a pixel slower at
  * each step. A step moves it across, then up or down, and a tile it
@@ -236,10 +236,10 @@ let step (t : t) : unit =
 
 let playing (t : t) : bool = t.lives > 0 && not t.won
 
-(* A tick: four steps. *)
+(* A tick: two steps. *)
 let tick (t : t) : bool =
   if playing t then begin
-    for _i = 1 to 4 do if playing t then step t done;
+    for _i = 1 to 2 do if playing t then step t done;
     true
   end
   else false

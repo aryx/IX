@@ -333,7 +333,7 @@ let () =
         Some (Display.events m (read_file !events) (!save <> ""))
     | _ -> None
   in
-  if d <> None && Machine.shown m <> "" then m.show (Machine.shown m);
+  if d <> None then Machine.show_again m;
   let heard = Buffer.create 0 in
   if !audio <> "" then begin
     let hear = m.hear in

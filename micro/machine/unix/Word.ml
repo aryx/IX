@@ -34,6 +34,8 @@ let size (mem : mem) : int = Bytes.length mem
 let byte (mem : mem) (a : int) : int = Char.code (Bytes.get mem a)
 let set_byte (mem : mem) (a : int) (c : int) : unit =
   Bytes.set mem a (Char.chr (c land 0xff))
+let fill (mem : mem) (a : int) (n : int) (c : int) : unit =
+  Bytes.fill mem a n (Char.chr (c land 0xff))
 let blit (mem : mem) (src : int) (dst : int) (n : int) : unit =
   Bytes.blit mem src mem dst n
 let sub (mem : mem) (a : int) (n : int) : string = Bytes.sub_string mem a n

@@ -114,7 +114,7 @@ let rec push_lines (d : t) (partial : string ref) (l : string list) : unit =
 let events (m : Machine.t) (text : string) (save : bool) : t =
   let d = { m; shown = ""; queue = Queue.create (); waited = 0 } in
   push d (String.split_on_char '\n' text);
-  m.show <- (fun pixels -> d.shown <- pixels);
+  m.show <- (fun a -> d.shown <- Machine.pixels m a);
   m.wait <-
     (fun ms ->
       match Queue.pop d.queue with
@@ -172,8 +172,8 @@ let window (m : Machine.t) : t =
     unsent := false
   in
   m.show <-
-    (fun pixels ->
-      d.shown <- pixels;
+    (fun a ->
+      d.shown <- Machine.pixels m a;
       if Queue.is_empty d.queue then send () else unsent := true);
   (* the speaker's samples, which the window plays (tiny-machine's
    * message A n and n bytes), on the clock of the wall *)

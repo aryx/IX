@@ -57,7 +57,8 @@ type t = {
   mutable get : unit -> int;  (* the console's next byte, -1 at its end *)
   mutable say : string -> unit;  (* the machine's own messages *)
   mutable written : int -> unit;  (* the disk's sector at that offset *)
-  mutable show : string -> unit;  (* a screen's pixels *)
+  mutable show : int -> unit;  (* the screen's pixels, at that address
+                                * (pixels()) until it returns *)
   mutable wait : int -> event;  (* the next event, in ms at most *)
   mutable send : string -> unit;  (* a packet to the network *)
   mutable receive : int -> string;  (* the next one, in ms at most, or "" *)
@@ -177,7 +178,7 @@ let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
       if a < 0 || a + (m.width * m.height) > Word.size m.mem then
         fail m "bad address";
       m.screen <- a;
-      m.show (Word.sub m.mem a (m.width * m.height));
+      m.show a;
       0
   | 4, 0 ->
       m.event <- m.wait a;
@@ -318,9 +319,7 @@ let step (m : t) : unit =
       let n = pop m in
       let i = pop m in
       let s = pop m in
-      for k = s + i + x to s + i + x + n - 1 do
-        Word.set_byte m.mem k c
-      done (* tiny-ml's Bytes has no fill *)
+      if n > 0 then Word.fill m.mem (s + i + x) n c
   | Opcode.Cmp ->
       let n = pop m in
       let b = pop m in
@@ -428,11 +427,11 @@ let resume (s : string) (trace : bool) : t =
     entry = Word.load r 12; width = Word.load r 16; height = Word.load r 20;
     screen = Word.load r 24; names = Word.load r 28 }
 
-(* [shown m]: the pixels at the address last shown, "" if none: what a
- * host shows on resuming, the screen of then. *)
-let shown (m : t) : string =
-  if m.screen = 0 then ""
-  else Word.sub m.mem m.screen (m.width * m.height)
+(* [pixels m a]: the screen's pixels at the address a. *)
+let pixels (m : t) (a : int) : string = Word.sub m.mem a (m.width * m.height)
+
+(* The screen last shown, if any, shown again: by a host on resuming. *)
+let show_again (m : t) : unit = if m.screen <> 0 then m.show m.screen
 
 let finish (m : t) (loop : unit -> unit) : int =
   try

@@ -133,8 +133,8 @@ let window (caps : caps) (m : Machine.t) : unit =
   let shown = ref "" and typed = ref [] in
   TSys.raw_console caps true;
   m.show <-
-    (fun pixels ->
-      let w = m.width in
+    (fun a ->
+      let w = m.width and pixels = Machine.pixels m a in
       let b = Buffer.create 4096 in
       for y = 0 to m.height - 1 do
         let row = String.sub pixels (y * w) w in
@@ -344,7 +344,7 @@ let main (caps : caps) (argv : string array) : Exit.t =
       speaker caps m;
       if !win then begin
         window caps m;
-        if Machine.shown m <> "" then m.show (Machine.shown m)
+        Machine.show_again m
       end;
       if !disk <> "" then attach caps m (Fpath.v !disk);
       if !kept || !out then network caps m !kept !out;

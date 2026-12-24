@@ -125,7 +125,7 @@ type screen = {
   context : U.any;
   picture : U.any;
   words : U.any;
-  mutable pixels : string;  (* the last shown, "" when drawn *)
+  mutable fresh : bool;  (* words has a screen not drawn yet *)
 }
 
 let screen_open (canvas : U.any) (m : Machine.t) : screen =
@@ -139,14 +139,28 @@ let screen_open (canvas : U.any) (m : Machine.t) : screen =
     U.new_obj (get U.global "Uint32Array")
       [| U.inject (get (get picture "data") "buffer") |]
   in
-  { context; picture; words; pixels = Machine.shown m }
+  { context; picture; words; fresh = false }
+
+(* The screen at the address a, put in words at once: the machine goes
+ * on and may draw there, or move it, before the frame's end, when
+ * screen_draw() gives it to the canvas.
+ *
+ * opti: from the memory's own Uint8Array to words. Through a string,
+ * which js_of_ocaml makes of pieces of 1,024 characters and reads one
+ * at a time, this was 45% of the page's time while a game ran, said by
+ * Chrome's profiler to be caml_call_gen's, in which frame() is inlined.
+ * old: words.(i) <- palette.(Char.code pixels.[i]), pixels a string *)
+let screen_show (s : screen) (m : Machine.t) (a : int) : unit =
+  let mem : U.any =
+    Obj.magic (Js_of_ocaml.Typed_array.Bytes.to_uint8Array m.mem) in
+  for i = 0 to (m.width * m.height) - 1 do
+    U.set s.words i (Array.unsafe_get palette (U.get mem (a + i)))
+  done;
+  s.fresh <- true
 
 let screen_draw (s : screen) : unit =
-  if s.pixels <> "" then begin
-    for i = 0 to String.length s.pixels - 1 do
-      U.set s.words i palette.(Char.code (String.unsafe_get s.pixels i))
-    done;
-    s.pixels <- "";
+  if s.fresh then begin
+    s.fresh <- false;
     ignore
       (call s.context "putImageData"
          [| U.inject s.picture; U.inject 0; U.inject 0 |])
@@ -474,7 +488,8 @@ let run (m : Machine.t) (canvas : U.any) (jit : bool) : unit =
   let s = screen_open canvas m in
   m.put <- put;
   m.say <- (fun msg -> String.iter put msg);
-  m.show <- (fun pixels -> s.pixels <- pixels);
+  m.show <- screen_show s m;
+  Machine.show_again m;
   m.wait <- wait;
   (* the clock: Date.now's ms since 1970, from 2000 *)
   m.time <-

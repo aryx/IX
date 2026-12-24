@@ -25,6 +25,9 @@ let size (mem : mem) : int = Bytes.length mem
 let byte (mem : mem) (a : int) : int = Char.code (Bytes.get mem a)
 let set_byte (mem : mem) (a : int) (c : int) : unit =
   Bytes.set mem a (Char.chr (c land 0xff))
+(* (tiny-ml's Bytes has no fill) *)
+let fill (mem : mem) (a : int) (n : int) (c : int) : unit =
+  for k = a to a + n - 1 do set_byte mem k c done
 let blit (mem : mem) (src : int) (dst : int) (n : int) : unit =
   Bytes.blit mem src mem dst n
 let sub (mem : mem) (a : int) (n : int) : string = Bytes.sub_string mem a n

@@ -34,6 +34,12 @@ let set_byte (mem : mem) (a : int) (c : int) : unit =
   Bigarray.Array1.set mem.ba (mem.base + a) (Char.chr (c land 0xff))
 (* (as Bytes.blit, the bytes may overlap: from the end when dst is
  * above src) *)
+let fill (mem : mem) (a : int) (n : int) (c : int) : unit =
+  inside mem a n;
+  let c = Char.chr (c land 0xff) in
+  for i = mem.base + a to mem.base + a + n - 1 do
+    Bigarray.Array1.set mem.ba i c
+  done
 let blit (mem : mem) (src : int) (dst : int) (n : int) : unit =
   inside mem src n;
   inside mem dst n;

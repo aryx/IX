@@ -92186,3 +92186,34 @@ Claude's table showed kernel lock held falling from 1,507 s to 1,233 s and mk wa
 Claude listed the top lock holders now: file reads 141 s, writes 128 s, source-tree opens 94 s, zeroing for ld 90 s.
 Claude saved these numbers to docs/plans/9pi_self_speed/2026-12-24-full-walk.txt, uncommitted, and proposed committing the plan update before zeroing faults.
 Claude asked whether to commit the plan update now, then start on the zeroing faults.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 19:54
+
+**Yoann:**
+
+> Check the whole self build with the walk fixes (task bzz70dt6y, /tmp/claude-1000/s/644100999643/scratchpad/self10/run/lock.txt): compare with docs/plans/9pi_self_speed/2026-12-24-full-fcache-readto.txt (lock held, Open rel, Stat, Open /env, Pread x dir, mk), record it in the plan, and report to the user.
+
+**Claude (summary):**
+
+Claude reported that the walk fixes cut the kernel lock-held time from 1,507 s to 1,233 s, an 18% drop.
+Claude found `mk` wall time fell from 2,483 s to 2,212 s, and opens in the source tree from 147 s to 95 s.
+Claude recorded the comparison in the plan file `docs/plans/9pi_self_speed/2026-12-24-full-walk.txt`, which is not yet committed.
+Claude confirmed both commits are pushed to `origin/main` and that every built file still matches Linux except `tiny/.depend`.
+Claude asked whether to commit the plan update, then start on the zeroing faults, about 225 s of lock time.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 21:32
+
+**Yoann:**
+
+> the performance is better! Good job!
+
+**Claude (summary):**
+
+Claude reported that the kernel lock is held 18% less and `mk` dropped from 2,483 s to 2,212 s, an 11% gain.
+Claude noted the plan table and the run file `docs/plans/9pi_self_speed/2026-12-24-full-walk.txt` are still uncommitted.
+Claude proposed committing both, then starting on the roughly 225 s of zero-filled page faults under the lock.
+Claude's planned checks were whether segidle-returned pages get faulted and zeroed again, and whether zeroing could move outside the lock.

@@ -95,6 +95,19 @@ let events (m : Machine.t) (text : string) (save : bool) : t =
       with Queue.Empty -> if save then raise Machine.Pause else Machine.End);
   d
 
+(* [latest d e]: the moves of the mouse that wait after e, its buttons
+ * the same and no wheel turned, given as their last: while u-IX draws
+ * after one, the mouse goes on, and each move drawn in turn would lag
+ * further behind it (a stroke of Paint's, a selection held). A click or
+ * a release is never skipped. *)
+let rec latest (d : t) (e : Machine.event) : Machine.event =
+  match e with
+  | Machine.Mouse (_, _, b) when b < 8 && not (Queue.is_empty d.queue) -> (
+      match Queue.peek d.queue with
+      | Machine.Mouse (_, _, b') when b' = b -> latest d (Queue.pop d.queue)
+      | _ -> e)
+  | _ -> e
+
 (* tiny-machine-window, beside this program: by dune's name in its
  * build directory, else installed. *)
 let window_program () : string =
@@ -133,7 +146,7 @@ let window (m : Machine.t) : t =
   (* Reads what the window wrote, when it wrote something in the time
    * (0: forever). Its end, the window closed, is the input's. *)
   let rec wait (ms : int) : Machine.event =
-    if not (Queue.is_empty d.queue) then Queue.pop d.queue
+    if not (Queue.is_empty d.queue) then latest d (Queue.pop d.queue)
     else
       let () = if !unsent then send () in
       let t = if ms = 0 then -1.0 else float_of_int ms /. 1000. in

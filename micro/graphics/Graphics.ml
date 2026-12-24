@@ -49,8 +49,8 @@
  * Against t-IX's graphics (KGraphics in tiny-kernel, TinyLibDraw a
  * program's side): the images other than the one bitmap, named by
  * numbers, and the messages by which a program draws on them; draw's
- * source and mask, a paint being a colour or Invert, so nothing is drawn
- * from another image but the bitmap's own rows moved (move); a
+ * source and mask, a paint being a colour or Invert, so another bitmap
+ * is only copied whole (copy), and the bitmap's own rows moved (move); a
  * character mixed by its mask's levels, a font being bits here; Plan
  * 9's table of colours; and the loops over a row in assembly. A
  * program of u-IX draws by calls in its own address space, where one of
@@ -261,6 +261,17 @@ let draw (b : bitmap) (r : rect) (p : paint) (s : shape) : unit =
       bottom = min r.bottom b.height }
   in
   spans s (clip r (paint b p))
+
+(* [copy src b r]: src's pixels put in b from r's top left, as many as
+ * fit in r, a row at a time. *)
+let copy (src : bitmap) (b : bitmap) (r : rect) : unit =
+  let w = min src.width (min r.right b.width - r.left) in
+  let h = min src.height (min r.bottom b.height - r.top) in
+  if w > 0 then
+    for y = 0 to h - 1 do
+      Bytes.blit src.pixels (y * src.width) b.pixels
+        (((r.top + y) * b.width) + r.left) w
+    done
 
 (* The row y of r copied dy rows lower. *)
 let move_row (b : bitmap) (r : rect) (dy : int) (y : int) : unit =

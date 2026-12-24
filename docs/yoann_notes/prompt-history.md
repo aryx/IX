@@ -91311,3 +91311,43 @@ Claude's second commit, `8e452c1a`, added the plan's new sections, timing patche
 Claude amended that second commit before pushing to include the missing run files and two new patch scripts.
 Claude reported `make test` passed with 226 jobs and 0 failures, though `make self-quick-mix` was checked only in a scratch copy.
 Claude left out other sessions' uncommitted changes in `micro/` and `docs/index.html`, then asked whether to push.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 07:53
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude pushed both commits to `main`, also carrying along the unpushed `micro` commit `d6d33242`.
+Claude said the `self` CI job would run the full `make self-mix` with `segidle` in a clean environment for the first time.
+Claude predicted it would likely fail on line ordering in `tiny/.depend`, caused by the known locale bug.
+Claude noted that failure was not caused by `segidle`, but would hide any other mismatch in that compare.
+Claude recommended setting `LC_ALL=C` in `tiny/mkfile` so the `self` job becomes a useful check again.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 07:53
+
+**Yoann:**
+
+> Paint feel slow when intereacting with it and very laggish; maintaining left click on drawing with pencil is extremely slow; line too, and I didn't fully understand what is the protocol to draw a line or polygon
+
+------------------------------------------------------------------------
+
+## 2026-12-24 08:20
+
+**Yoann:**
+
+> the paint UI is better now, and it feels faster too when used correctly
+
+------------------------------------------------------------------------
+
+## 2026-12-24 08:22
+
+**Yoann:**
+
+> let's go back to tidy

@@ -91256,3 +91256,58 @@ Claude added red, green, blue, yellow, cyan and magenta to Graphics.ml, all exac
 Paint.ml's palette now uses nine pure colours, so none of the new constants is reported as dead.
 Red, green and blue kept their palette positions, so the scenario's clicks still select the same swatches.
 Checks pass (6 screens, dead-code count 22, `make test` 226 jobs with 0 failures), but nothing is committed yet.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 07:48
+
+**Yoann:**
+
+> let's commit
+
+**Claude (summary):**
+
+Claude split the uncommitted Paint and Graphics changes by hand into two commits, d6d33242 and 7d560736.
+Claude committed the Graphics Line (Bresenham) and Paint pencil first, as d6d33242, after recording the paint screen without colours.
+Claude then committed the basic colours in Graphics and Paint's palette as 7d560736, after checking that its recorded screen passes.
+Claude ran `make test` (226 jobs, 0 failures) on the final tree only, not on the first commit's intermediate state.
+The other session's two 9pi commits sit between these and don't touch micro/.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 07:50
+
+**Yoann:**
+
+> for make loc for micro/  for the apps/ maybe we should add the * suffix as we do not count everything in it? (like we do for mini-IX)
+
+**Claude (summary):**
+
+Claude starred the rows in `make loc -u` for micro/ so that partial directories like apps/, compiler/, and machine/ carry the `*` marker, matching mini-IX's full count.
+Claude added a "not counted above, * a row with some:" heading over the three bottom lines, mirroring the t-IX section of the full count.
+Claude confirmed the totals are unchanged and only the labels differ, then verified the output with `make -C micro loc`.
+The change lives in `scripts/stats/loc.py` and was left uncommitted, since no test reads this output.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 07:51
+
+**Yoann:**
+
+> yes
+
+------------------------------------------------------------------------
+
+## 2026-12-24 07:46
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude made two local commits on `main`: `c1ada99e` adding the segidle feature to the kernel, gc, libc and host emulator.
+Claude's second commit, `8e452c1a`, added the plan's new sections, timing patches, run files and the `tiny/.depend` bug record.
+Claude amended that second commit before pushing to include the missing run files and two new patch scripts.
+Claude reported `make test` passed with 226 jobs and 0 failures, though `make self-quick-mix` was checked only in a scratch copy.
+Claude left out other sessions' uncommitted changes in `micro/` and `docs/index.html`, then asked whether to push.

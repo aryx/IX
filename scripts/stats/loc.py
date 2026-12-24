@@ -1039,12 +1039,17 @@ def main():
         subs = stats.get("micro", {})
         micro = total(subs.values())
         row("u-ix: micro", micro)
+        # a * after a row with files not counted, as t-ix's (the author,
+        # 2026-12-24: "maybe we should add the * suffix as we do not
+        # count everything in it?")
         for sub in sorted(subs, key=lambda k: rank("micro", k)):
-            row(sub, subs[sub], 2)
+            row(sub + ("*" if ("micro", sub) in starred else ""), subs[sub], 2)
         print()
         print(f"{micro['lines'] + taught['micro'] + ruled['micro']:>7,}  u-ix with its "
               f"{headers['micro']:,} header comments ({taught['micro']:,} lines) "
               f"and {ruled['micro']:,} banner rules")
+        print()
+        print("not counted above, * a row with some:")
         tests = total(t for sub, t in stats.get("tests", {}).items()
                       if sub.startswith("micro/"))
         print(f"{tests['lines']:>7,}  its tests, not counted")

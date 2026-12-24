@@ -55,7 +55,7 @@ so given; few are ported.
 | calc | the calculator | `apps/Calc` |
 | tetris | a snake | `apps/Snake` |
 | vcs | snapshots of the disk's files, the unchanged kept once | `apps/Vcs`; hashes, branches, merges, diffs of lines |
-| paint | nothing yet | |
+| paint | shapes, not pixels: strokes and polygons, Graphics' Polygon | `apps/Paint`; the picture is not saved |
 | play, orrery | nothing: no sound device; no float | |
 | www | pages read as documents | `apps/Web`; a browser |
 | get, ping | functions applied at the toplevel | `apps/Utils`; the network |

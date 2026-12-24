@@ -1,8 +1,7 @@
-m 700 330 1
-m 700 330 0
-k \nSlides.view "micro/docs/pages/Talk.md"
-m 700 288 2
-m 700 288 0
+m 820 180 2
+m 820 180 0
+m 700 644 2
+m 700 644 0
 t 3
 m 340 12 2
 m 340 12 0

@@ -91867,3 +91867,151 @@ Claude added Module_finder.linked and changed Ml_front.program so missing units 
 With the fix, `make test` passes with 228 jobs and 0 failures, and the `-caps` and `-comments` results are unchanged.
 Claude flagged that the three analyzer files were already modified before the session, so their diffs should be checked first.
 Claude asked whether to commit Ml_front.ml, Module_finder.ml, Module_finder.mli and prompt-history.md after checking their other changes.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 17:23
+
+**Yoann:**
+
+> yes
+
+------------------------------------------------------------------------
+
+## 2026-12-24 16:53
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude wrote step 2: a `Dev` read, `Mmu`/`Usermem` copy, `Kfs` `read_to`, and `syspread` using them.
+Claude updated the two timing patches in `docs/plans/9pi_self_speed/` to handle the new `syspread` as well.
+Claude said it compiles and that `make test` passes except the `-caps` check, which fails on another session's `Time.posix`.
+Claude is running the full build in a scratch copy and will compare it with step 1's run in about 40 minutes.
+It also found every copy into user memory flushes the whole instruction cache on Pi 1 and Pi 2.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 17:23
+
+**Yoann:**
+
+> but I thought manifest was fixing once and for all those module find issues
+
+**Claude (summary):**
+
+Claude explained that a manifest only lists units the linker actually linked, so an unlinked unit like lib_playground's Time gets found by mini-analyze's whole-project search.
+Claude said today's fix only makes that search guess better by trying the link's folders first.
+Claude proposed having mini-ml record every interface it reads into each object file, and mini-ld copy that list into the manifest.
+That would give mini-analyze an exact file for every named unit across m-IX and t-IX, so the search could go.
+Claude asked whether to investigate and report what it would take before changing anything, since the toolchain and `make self-quick` would be affected.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 17:25
+
+**Yoann:**
+
+> but I thought the manifest was containing anyway all the modules linked in a program, so the list is there
+
+**Claude (summary):**
+
+Claude recommended a stricter manifest rule: when a program has a manifest, never search the whole project for units.
+Under that rule, a unit missing from every linked unit's folder would be reported as not found, not guessed.
+Claude flagged the open question of whether any program needs a unit outside the linked folders, such as troff's Rgba_image.
+Yoann said yes, so Claude was going to try the strict rule and see which programs it breaks.
+Claude had not yet run `-caps`, `-comments` and `-dead` on m-IX and t-IX when this answer ended.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 17:26
+
+**Yoann:**
+
+> yes try the strict rule
+
+**Claude (summary):**
+
+Claude tried the strict rule, which made -caps and -dead fail on three m-IX programs.
+Claude found mini-troff and mini-man need Rgba_image, and netscape needs Script_types, and neither is linked.
+Claude explained that type-only units never reach the linker, so the linked-units list cannot settle the lookup.
+Claude proposed having mini-ml record the interfaces it reads in each object, for mini-ld to copy into manifests.
+Claude restored the committed version of the working tree and asked before investigating the toolchain change.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 17:29
+
+**Yoann:**
+
+> seems heavy just to 3 programs causing problems; the issue is those module that just define types that are then not linked ... maybe we can handle this specially somehow
+
+**Claude (summary):**
+
+Claude said the types-only units are already handled: mini-analyze first searches the folders of the units a program links, which is what commit f5d453c7 added, then the whole project. Claude pointed out that the remaining risk is a types-only unit outside the linked folders whose name appears more than once. Such a case fails with "unbound type" instead of giving wrong reports. Claude offered a light fix of about twenty lines in Module_finder, choosing the candidate whose interface declares the type the file uses. Claude recommended waiting for a second case before making that change, and stopped because the `-caps` check passes and the tree is clean.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 17:31
+
+**Yoann:**
+
+> good. What's next?
+
+**Claude (summary):**
+
+Claude recommended starting the literate book tIX.nw, with a chapter plan to approve before writing.
+Claude listed open items: m-IX make-self speed, m-IX analyses at scale, t-IX tidy pass, and u-IX Calc questions.
+Claude noted plan.md's u-IX budget entry is stale, still saying 10,119 lines and "a cut is wanted."
+Claude pointed out you decided today the cuts aren't worth it, so the entry needs updating.
+Claude asked whether to fix the budget entry and then draft the tIX.nw chapter plan.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 17:40
+
+**Yoann:**
+
+> let's update plan.md; things changed
+
+**Claude (summary):**
+
+Claude rewrote plan.md, dated 2026-12-24, with every link checked and the changes left uncommitted.
+Claude reflected the 12-23 make self baseline of 38 minutes and the 12-24 cache measurements, with the next step a kernel-side file cache.
+Claude reordered the u-IX section to put the fundamentals plan first, marked gaps 1, 5, 6, 7 and 9 fixed, and updated the budget to about 10,200 lines.
+Claude noted that the 10,206-line rise came from other sessions' commit a2db6a49 and uncommitted System.ml, not from this work.
+Claude asked whether to commit plan.md and prompt-history.md, which Yoann then approved.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 17:43
+
+**Yoann:**
+
+> yes. Also let's update the website and add a link to wikipedia for oberon system when referencing early Oberon (like we did for plan 9)
+
+------------------------------------------------------------------------
+
+## 2026-12-24 17:43
+
+**Yoann:**
+
+> can also add link later in the News section when referencing Oberon and Kay's STEPS project
+
+------------------------------------------------------------------------
+
+## 2026-12-24 17:44
+
+**Yoann:**
+
+> and also for Freedoom and LibreQuake
+
+------------------------------------------------------------------------
+
+## 2026-12-24 17:44
+
+**Yoann:**
+
+> and also in the u-ix.html page, add link to wikipedia for Oberon

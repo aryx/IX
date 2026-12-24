@@ -7,7 +7,7 @@ Calc.view    | Time.view
 Snake.view   | Breakout.view
 Paint.view   | Platformer.view
 Edit.view "micro/system/Help.md"
-Shell.view   | Word.view "letter"
+Shell.view   | Office.view
 Web.wp "OCaml"
 Web.www "example.com"
 Edit.view "micro/system/System.ml"

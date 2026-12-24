@@ -28,6 +28,7 @@ and a linker, an editor, a windowing system, a web browser, a build
 system, a database, version control, and more, each a separate program written in
 <a href="https://ocaml.org/">OCaml</a>, small enough to read in a few
 sittings, following
+<a href="https://en.wikipedia.org/wiki/Ken_Thompson">Thompson</a> and <a href="https://en.wikipedia.org/wiki/Rob_Pike">Pike</a>'s
 <a href="https://en.wikipedia.org/wiki/Plan_9_from_Bell_Labs">Plan 9</a>.
 It boots on real hardware: the
 <a href="https://www.raspberrypi.com/">Raspberry Pi</a>, a computer
@@ -36,7 +37,7 @@ Each program comes in two sizes: <a href="m-ix.html"><em>mini</em></a>, the Plan
 reimplemented faithfully, and <a href="t-ix.html"><em>tiny</em></a>, a free variant in one
 file. And the whole system comes a third time, <a href="u-ix.html"><em>micro</em></a>,
 smaller still: one language, a subset of OCaml, one address space, and
-the toplevel as the shell, after Wirth and Gutknecht's Oberon.
+the toplevel as the shell, after <a href="https://en.wikipedia.org/wiki/Niklaus_Wirth">Wirth</a> and <a href="https://en.wikipedia.org/wiki/J%C3%BCrg_Gutknecht">Gutknecht</a>'s <a href="https://en.wikipedia.org/wiki/Oberon_(operating_system)">Oberon</a>.
 All the minis together are about 250,000 lines (OCaml mostly,
 with their libraries and the C under them), all the tinies about
 50,000, and micro about 10,000: three whole systems, each about five
@@ -53,12 +54,14 @@ that one person can understand (<a href="#goal">the goal</a>).
 <h2 id="news">What's New</h2>
 
 <ul>
+<li><strong>December 24, 2026</strong> &mdash; <a href="u-ix.html">u-IX</a> has its applications: an office (a letter writer, a spreadsheet, slides made of a document, a paint program), a speaker and a tune player, a clock, and three games, all in u-ML, and all in its page.</li>
+<li><strong>December 22, 2026</strong> &mdash; The pages of <a href="t-ix.html">t-IX</a> and <a href="u-ix.html">u-IX</a> translate their machine's code to JavaScript as it runs, as m-IX's does: u-IX runs 49 million instructions a second in Chrome, where it ran 9.</li>
 <li><strong>December 22, 2026</strong> &mdash; Three systems, one inside the other, on a real Raspberry Pi 2: mini-9pi (m-IX) runs tiny-machine, which boots tiny-kernel (t-IX) in a rio window, which runs micro-machine, which runs u-IX in a window of its own. Each is an emulator of the next, written in OCaml and compiled by IX's own compilers; tiny-machine translates t-IX's code to ARM as it runs, and hands u-IX's code to a machine of its own. Slow, but it works.</li>
-<li><strong>December 16, 2026</strong> &mdash; <a href="u-ix.html">u-IX runs in your browser</a>: the micro system, a third and smallest IX of about 7,800 lines in one language, u-ML, after Oberon and Kay's STEPS. Its compiler compiles itself on its own stack machine, and its viewers, shell, calculator, game, version control and web browser are all in u-ML.</li>
+<li><strong>December 16, 2026</strong> &mdash; <a href="u-ix.html">u-IX runs in your browser</a>: the micro system, a third and smallest IX of about 7,800 lines in one language, u-ML, after <a href="https://en.wikipedia.org/wiki/Oberon_(operating_system)">Oberon</a> and Kay's <a href="https://en.wikipedia.org/wiki/Alan_Kay">STEPS</a>. Its compiler compiles itself on its own stack machine, and its viewers, shell, calculator, game, version control and web browser are all in u-ML.</li>
 <li><strong>November 30, 2026</strong> &mdash; mini-9pi runs on the Raspberry Pi 2's four cores, and m-IX builds itself on them in 42 minutes under QEMU, where it took 176 in October.</li>
 <li><strong>November 1, 2026</strong> &mdash; <code>mini-analyze</code>, static analyses of <span class="ix"><span class="mt"><sup>m</sup><sub>t</sub><sub>u</sub></span>IX</span>'s own code in OCaml and Datalog: the dead code and the capabilities of each program, then the exceptions that escape and the rules a kernel must keep.</li>
 <li><strong>October 23, 2026</strong> &mdash; <span class="ix"><span class="mt"><sup>m</sup><sub>t</sub><sub>u</sub></span>IX</span> builds itself inside its own system, no longer on Linux: its tools, running on mini-9pi, build m-IX from the sources on its SD card, each file the same, byte for byte, as Linux's build of it.</li>
-<li><strong>October 22, 2026</strong> &mdash; mini-doom and mini-quake: id Software's renderers rewritten in OCaml, on Freedoom's and LibreQuake's levels; Doom runs on mini-9pi.</li>
+<li><strong>October 22, 2026</strong> &mdash; mini-doom and mini-quake: id Software's renderers rewritten in OCaml, on <a href="https://freedoom.github.io/">Freedoom</a>'s and <a href="https://github.com/lavenderdotpet/LibreQuake">LibreQuake</a>'s levels; Doom runs on mini-9pi.</li>
 <li><strong>October 10, 2026</strong> &mdash; <a href="m-ix.html">m-IX boots in your browser</a>: mini-qemu, the Raspberry Pi emulator, compiled to JavaScript, boots mini-9pi from its SD card, with the shell, rio and the card's programs.</li>
 <li><strong>October 10, 2026</strong> &mdash; <a href="t-ix.html">t-IX runs in your browser</a>: tiny-machine, a machine of our own design in OCaml, compiled to JavaScript, boots tiny-kernel, its window system and tetris in a page.</li>
 <li><strong>October 8, 2026</strong> &mdash; mini-9pi boots on a real Raspberry Pi 1 (the author's Model B): its SD card, the USB keyboard and mouse, rio.</li>

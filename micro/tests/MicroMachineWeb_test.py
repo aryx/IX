@@ -86,7 +86,9 @@ ONE_PLUS_TWO = 68
 # names http://example.com/OCaml (8 pixels a character)
 LINK_X, LINK_Y = 4 + 8 * len("Served by micro-machine -net, from a file[1] & OCaml's page[") + 4, 68
 BACK_X = 4 + 8 * len("http://example.com/OCaml | ") + 16
-BELOW = 350
+# the Tool's 15 lines end at 276 and the Log starts at 384: under the
+# text after the six phrases typed after ?reset=1 (the last ends at 372)
+BELOW = 376
 MUSIC_Y = 260  # the Tool's Music.view
 
 def free_port():

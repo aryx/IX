@@ -38,7 +38,7 @@
 <p>
 u-IX is the third and smallest of <a href="index.html">IX</a>'s
 systems, a free variant of <a href="t-ix.html">t-IX</a> with whole
-layers removed, as Wirth and Gutknecht's Oberon did: one language,
+layers removed, as <a href="https://en.wikipedia.org/wiki/Niklaus_Wirth">Wirth</a> and <a href="https://en.wikipedia.org/wiki/J%C3%BCrg_Gutknecht">Gutknecht</a>'s <a href="https://en.wikipedia.org/wiki/Oberon_(operating_system)">Oberon</a> did: one language,
 u-ML, a subset of OCaml; one address space, with no processes and no
 system calls, the language's types protecting the devices; no
 assembler, no linker, no build system, since the compiler writes a
@@ -72,7 +72,10 @@ go there.
 </p>
 <ul>
 <li><code>1 + 2</code>, in the Tool, with the middle button &mdash; <code>- : int = 3</code> in the Log.</li>
-<li><code>Calc.view</code> &mdash; a calculator in a viewer; <code>Snake.view</code>, a game: the arrows turn the snake, <code>r</code> starts again.</li>
+<li><code>Calc.view</code> &mdash; a calculator in a viewer; <code>Time.view</code>, a clock.</li>
+<li><code>Snake.view</code>, <code>Breakout.view</code>, <code>Platformer.view</code> &mdash; three games, played with the arrows (the space launches Breakout's ball); <code>r</code> starts again.</li>
+<li><code>Office.view</code> &mdash; the office's tool, a phrase for each of its applications: a letter (<code>Word.view "letter"</code>: select, then click a look or a list), a spreadsheet, slides made of a document, a heading each, and <code>Paint.view</code>, to draw.</li>
+<li><code>Music.view "micro/system/tune.score"</code> &mdash; a tune whose notes are a text, played on the machine's speaker, which this page plays by the browser's sound once the screen has been clicked.</li>
 <li><code>Edit.view "micro/system/Help.md"</code> &mdash; the help: a page of text with looks, its phrases to click, and a page for each layer of u-IX.</li>
 <li><code>Shell.view</code> &mdash; a shell of Unix's form, each line translated to a phrase: <code>ls</code>, <code>cat micro/system/Tool.txt | head 5</code>, <code>ls /bin</code>.</li>
 <li><code>Edit.view "notes"</code> &mdash; a new text: type in it, then <code>Edit.store</code> in its title bar writes it to the disk.</li>
@@ -117,7 +120,7 @@ The page does not boot u-IX: the boot compiles every module of the
 system from its disk, 840 million instructions, a few seconds on a
 computer's processor but most of a minute here. It resumes u-IX
 already booted instead: the machine's memory saved at the end of the
-boot, 7 MB compressed, and its disk. From a checkout,
+boot, 10 MB compressed, and its disk. From a checkout,
 <code>./micro-machine -window u-ix</code> boots it in a window of your
 own machine, and <code>./micro-machine -web dir u-ix</code> makes this
 page's files.
@@ -142,6 +145,6 @@ published disk.
 </script>
 <!-- ?v=: a number to change when the program does (make website-micro),
      so that a browser does not keep the one it has -->
-<script src="https://aryx.github.io/assets/js/ix/MicroMachineWeb.bc.js?v=12"></script>
+<script src="https://aryx.github.io/assets/js/ix/MicroMachineWeb.bc.js?v=13"></script>
 </body>
 </html>

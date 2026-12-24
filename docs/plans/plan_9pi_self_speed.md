@@ -1472,6 +1472,120 @@ The expected outcome, an estimate: items 2 and 3 together bring the
 lock from about 1,450 s to about 800, a build of about 25 minutes;
 under 10 needs item 4.
 
+### 2026-12-24: the kernel's instructions (item 1, first half)
+
+make self-quick on HEAD 3adf3214, under QEMU 11.1's qemu-system-arm
+(built with its plugins in a scratch directory: Ubuntu's 8.2.2 has
+none) with -plugin libhotblocks.so,inline=on,limit=0: each translated
+block's instructions and executions. hotblocks.py gives each block's
+instructions to the kernel's function holding it, by the kernel's
+symbols (mini-nm -n of kernel.img.aout). The files:
+2026-12-24-quick-hotblocks.txt (the summary),
+2026-12-24-quick-hotblocks.raw.gz and 2026-12-24-quick-kernel.nm.gz
+(what it was made from). Instructions are not time (a device's access,
+a TLB miss or an exclusive store cost more than an add), but they show
+where the kernel's own code goes.
+
+Of 20.2 billion instructions, the programs ran 46.7%, the kernel's
+work 26.1%, and **the cores waiting for the lock 27.2%** (klock_take
+and klock_try's spin). The kernel's work, by what it does:
+
+| | of the kernel's work | the functions |
+|---|---|---|
+| Hashtbl, and the division it asks | about 25% | div 11.1%, Hashtbl's own 9.2%, hash_univ_param 4.3%, _mod 0.8% |
+| memory zeroed and copied | about 13% | phys_zero 7.5%, memmove 4.3%, cache_clean_range 1.6% |
+| the runtime: the collector, exceptions, comparisons | about 10% | copy, scan_copies, copy_roots, ml_modify, ml_alloc, string_alloc, ml_raise, ml_try, compare, ml_equal |
+| qunlock's wakeup | about 4% | Proc.qunlock (wakeup inlined) |
+| a physical address's every access | about 4% | uncached 3.1%, p2v 0.9% |
+| a path name copied from the user | about 3% | Mmu.read_string's go |
+| List.find | 2.6% | |
+
+What each is, read in the code:
+
+- **Hashtbl's bucket is a `mod`** of the table's length
+  (lib_core/collections/Hashtbl.ml), and the Pi 1's ARMv6 has no
+  division instruction: each find, add and remove calls the runtime's
+  div. The kernel's tables are many and hot: a segment's pages and
+  Fault's holders, Kfs's pieces, the named accounts. OCaml's own
+  Hashtbl keeps a power of two and takes `hash land (size - 1)`. The
+  same fix in lib_core would speed up every mini-ml program, the
+  compilers and the linker too, not only the kernel. To check: an
+  order of iteration that changes with the table's sizes changes no
+  output the tests record. make self's Linux side is the tools
+  compiled by OCaml, whose own Hashtbl already hashes and sizes
+  differently, and the files are the same: a hint that no output
+  hangs on the order, not a proof.
+- **qunlock wakes by scanning the 64 process slots** (Proc.wakeup),
+  comparing each sleeper's channel with polymorphic equality, at each
+  unlock, even with no one waiting. Kfs's every call takes the storage
+  qlock. A count of waiters in the qlock would skip the scan.
+- **Each physical access looks up the uncached ranges**
+  (machine.c's p2v, uncached): once a call, but Xv6fs reads its
+  blocks' words one call each (Machine.get_le32, phys_get32). Not
+  changed: the fix is fewer such calls, with item 2's cache.
+- **read_string reads the rest of the page** to find a name's end: up
+  to 4 KB copied for a path of 20 bytes, at each open, walk and exec.
+- **The lock's spin is a quarter of all instructions.** Each of QEMU's
+  cores is a thread of the host, so a core spinning does not take time
+  from the one holding the lock while the host has cores to spare, but
+  on a loaded host (other sessions here, CI's 4 vCPUs) it does. A wait
+  by WFE, woken by the giver's SEV, is to look at; whether QEMU's TCG
+  then lets the host's thread sleep is to check.
+
+So the first fixes are small and general: Hashtbl's power of two
+(lib_core, every program), qunlock's waiters, read_string by short
+pieces (measured below: the first two kept). With p2v's lookup, about
+35% of the
+kernel's own instructions, if the instructions are the time. Item 1's
+second half (who reads the 2.3 GB) is the whole build's run with
+prof6_patch.py's counts.
+
+Done: Hashtbl's power of two (lib_core/collections/Hashtbl.ml, its
+index mixing a hash's bits first: an int key is its own hash, and the
+kernel's keys are often page addresses). The same self-quick again
+(2026-12-24-quick-hotblocks-hashtbl.txt): the kernel's own
+instructions 8.0% fewer, div's 69% fewer, the programs' 1.4% fewer.
+make test passes as it did: no recorded output depends on the order
+of a table's buckets.
+
+Done: qunlock wakes only when a process waits (Proc's qlock counts
+them). The same self-quick again (2026-12-24-quick-hotblocks-
+qunlock.txt): qunlock gone from the top, the kernel's own instructions
+5.6% fewer than with Hashtbl's alone, 13.1% fewer than this morning's.
+
+Not kept: read_string by pieces of 128 bytes. Measured in the same
+run, its loop and memmove did the same instructions as before: the
+copy of a page's rest does not happen as read above (a name's page
+ends soon after it, or the bound is small), so the code is as it was.
+
+### 2026-12-24: who reads the 2.3 GB (item 1, second half)
+
+The whole build with prof6_patch.py's counts, after the five others
+(2026-12-24-full-reads.txt; the lock held 1,506 s of mk's 2,421).
+Of the 2.39 GB read from Kfs's files:
+
+| | reads | read |
+|---|---|---|
+| ld (124 links) | 356,802 | 1.45 GB, 61% |
+| ml (1,558 runs) | 388,009 | 788 MB, 33% |
+| cp | 11,434 | 80 MB |
+| ar | 16,826 | 66 MB |
+| the rest | | under 10 MB |
+
+Only 351 MB were read for the first time: **85% of the bytes were a
+file read again**, and a link reads about 11.7 MB (lib_core.a is 4.4
+MB). The card read only 227 MB: Kfs's cache held 99% of what was
+asked. So the cache works, and what costs is a hit: 1 KB blocks
+through Xv6fs and its strings, about 12 MB/s.
+
+The author, on reading the same files again: "the buffer cache is
+such a great opti in the Linux kernel that avoid those "micro" opti
+like compiling whole directory and allows the programmer to keep
+simple programs (compile one unit at a time and let the buffer cache
+and multi cores speedup things)". So item 3's tools reading less is
+set aside: item 2, a hit made cheap, is the way, and a program keeps
+compiling one unit.
+
 ## The gate
 
 - make self-quick's files Linux's, each step; make self-mix's at the

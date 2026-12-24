@@ -1,0 +1,133 @@
+% make self-quick as 2026-12-24-quick-hotblocks-hashtbl.txt, with qunlock's waiters
+% (and read_string by pieces of 128 bytes, not kept: no change)
+% ok self: the 102 files made on the card are Linux's, byte for byte (but the libraries' dirs)
+% self: 53 s of mk on the card (BUILD/times.txt), kernel 9f223dec
+% self: the kernel's lock held 31 s of mk's 59 (53%), each core waited 12 s for it (BUILD/lock.txt)
+% self: what held it most: Open 5 s, fault-read 4 s, Pread x 2 s, fault-zero 2 s, Rfork 2 s, Exec 1 s
+% self: the card: 14 MB read in 8 s, 3 MB written in 2 s; Kfs's cache 98% of 73895 pieces asked
+
+instructions: 19,303,546,999; the programs' 48.1%, the kernel's 23.7%, the lock's spin 28.1%
+
+the kernel's by module (% of the kernel's)
+ 51.08%  C
+ 12.81%  Hashtbl
+  5.69%  Mmu
+  4.39%  Fault
+  3.67%  List
+  3.38%  Xv6fs
+  2.07%  Dev
+  1.93%  Kchan
+  1.75%  Proc
+  1.60%  String
+  1.60%  Arch
+  1.47%  Syscall
+  1.27%  Buffer
+  1.21%  Main
+  1.11%  Kfs
+  0.72%  Devenv
+  0.67%  Machine
+  0.36%  Array
+  0.33%  Usermem
+  0.26%  Memdraw
+  0.26%  Emmc
+  0.25%  Stdlib
+  0.21%  Sysfile
+  0.21%  Char
+  0.20%  Kphys
+  0.18%  Devpipe
+  0.18%  Memimage
+  0.18%  Devsd
+  0.17%  Systab
+  0.13%  Kio
+  0.10%  Errors
+  0.09%  Printf
+  0.08%  Devcons
+  0.07%  Ureg
+  0.06%  Kpage
+  0.05%  Sysproc
+  0.05%  Exec
+  0.04%  Memfont
+  0.03%  Swconsole
+  0.02%  Swcursor
+  0.01%  Memchan
+  0.01%  Devdup
+  0.01%  Memgeneral
+  0.01%  Devroot
+  0.01%  Bytes
+  0.01%  Kweb
+  0.01%  Kusb
+  0.00%  Tcp
+  0.00%  Memlayer
+  0.00%  Option
+  0.00%  Devusb
+  0.00%  Usbbus
+  0.00%  Usbdesc
+  0.00%  Usbdwc
+  0.00%  Devmnt
+  0.00%  Devmouse
+  0.00%  Memdata
+  0.00%  Devarch
+  0.00%  Latin1
+  0.00%  Devsys
+
+the kernel's by function (% of the kernel's)
+  8.50%  phys_zero
+  4.97%  memmove
+  4.89%  hash_univ_param
+  3.94%  div
+  3.55%  uncached
+  3.06%  List.f31_find
+  2.90%  f34_go
+  2.63%  Hashtbl.f14_find
+  2.46%  copy
+  2.45%  Hashtbl.f3_mix
+  2.06%  scan_copies
+  1.92%  copy_roots
+  1.78%  cache_clean_range
+  1.63%  Hashtbl.f12_add
+  1.43%  f22_insert_bucket
+  1.31%  cmp
+  1.23%  Hashtbl.f13_remove
+  1.02%  Mmu.f9_walk
+  1.00%  p2v
+  0.95%  ml_modify
+  0.92%  f50_fun
+  0.83%  ml_raise
+  0.82%  compare
+  0.79%  Fault.f7_held
+  0.77%  ml_alloc
+  0.76%  Xv6fs.f2_block_of
+  0.76%  string_alloc
+  0.74%  f26_do_bucket
+  0.74%  f23_remove_bucket
+  0.67%  Syscall.f9_syscall
+  0.65%  Machine.f99_get_le32
+  0.64%  String.f13_blit
+  0.63%  ml_try
+  0.61%  f3_fun
+  0.58%  f37_table
+  0.57%  written
+  0.57%  Syscall.f6_notify
+  0.57%  Xv6fs.f11_get32
+  0.55%  f48_fun
+  0.54%  Xv6fs.f16_taken
+  0.52%  phys_get32
+  0.52%  f11_fun
+  0.51%  String.f12_sub
+  0.51%  save
+  0.51%  create_string
+  0.49%  Hashtbl.f4_index
+  0.46%  Dev.f6_find
+  0.45%  Buffer.f11_add_char
+  0.45%  blit_string
+  0.44%  Arch.f9_decode_page
+  0.43%  f57_b8
+  0.42%  Hashtbl.f17_mem
+  0.41%  copy_
+  0.40%  string_equal
+  0.40%  Xv6fs.f20_dinode
+  0.40%  Buffer.f14_add_string
+  0.40%  rest
+  0.40%  f42_go
+  0.39%  Fault.f2_segment
+  0.39%  f14_fun

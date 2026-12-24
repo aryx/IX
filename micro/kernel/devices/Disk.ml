@@ -11,25 +11,32 @@
  * allocates between it and the IO instruction. Every function takes
  * the disk's capability; the driver does nothing with it, the
  * protection being that a caller without one cannot call.
+ *
+ * dropped:
+ * Against tiny-kernel's disks (KMachine's disk_dev and disk2_dev): the
+ * second disk.
  *)
+
+(*****************************************************************************)
+(* Sectors *)
+(*****************************************************************************)
 
 let sector_size : int = 1024
 
 let sectors (_ : Cap.read) : int = io_ 2 2 0 0
 
-(* A string's bytes start one word after its address, after its
- * length (micro/docs/machine.md). *)
 let check (b : bytes) (off : int) : unit =
   if off < 0 || off + sector_size > Bytes.length b then
     invalid_arg "Disk: not a sector's bytes"
 
-(* read d s b off: the sector s copied into b at off. Invalid_argument
- * when b has not sector_size bytes from off. *)
+(* [read d s b off]: the sector s copied into b at off. Invalid_argument
+ * when b has not sector_size bytes from off. A string's bytes start one
+ * word after its address, after its length (micro/docs/machine.md). *)
 let read (_ : Cap.read) (s : int) (b : bytes) (off : int) : unit =
   check b off;
   ignore (io_ 2 0 s (Mem.addr b + 4 + off))
 
-(* write d s b off: the sector s becomes b's sector_size bytes at
+(* [write d s b off]: the sector s becomes b's sector_size bytes at
  * off. *)
 let write (_ : Cap.disk) (s : int) (b : bytes) (off : int) : unit =
   check b off;

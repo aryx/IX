@@ -24,6 +24,10 @@
  * shell).
  *)
 
+(*****************************************************************************)
+(* The devices' types *)
+(*****************************************************************************)
+
 type disk = Disk_
 type read = Read_
 type screen = Screen_
@@ -35,6 +39,11 @@ type t = {
   disk : disk; read : read; screen : screen; input : input; net : net;
   clock : clock }
 
+(*****************************************************************************)
+(* Made *)
+(*****************************************************************************)
+
+(* The disk's reading, from the disk. *)
 let read (_ : disk) : read = Read_
 
 let boot () : t =

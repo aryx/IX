@@ -38,6 +38,10 @@
  * protocol need not be written as a state machine.
  *)
 
+(*****************************************************************************)
+(* The slots *)
+(*****************************************************************************)
+
 (* The slots' functions, and whether each has started. *)
 let bodies_ : (unit -> unit) array = Array.make Mem.max_threads (fun () -> ())
 let fresh_ : bool array = Array.make Mem.max_threads false
@@ -68,6 +72,11 @@ let next_ (i : int) : int =
   done;
   !j
 
+(*****************************************************************************)
+(* Switching *)
+(*****************************************************************************)
+
+(* [go_ j]: the machine given to slot j's thread. *)
 let rec go_ (j : int) : unit =
   prev_ := Mem.running ();
   Mem.set_running j;
@@ -97,7 +106,11 @@ let yield () : unit =
   let j = next_ i in
   if j <> i then go_ j
 
-(* f made a thread, which runs at a yield: its stack's top words made
+(*****************************************************************************)
+(* Spawning *)
+(*****************************************************************************)
+
+(* [spawn f]: f made a thread, which runs at a yield: its stack's top words made
  * as Mem.switch leaves them (the handler none, fp four words of zeros
  * above, the sp taken a word of no use). Failure when there are
  * already Mem.max_threads. *)
@@ -120,37 +133,37 @@ let count () : int =
   done;
   !n
 
+(*****************************************************************************)
+(* The clock and the waits *)
+(*****************************************************************************)
+
 (* u-IX's clock, in ms: the time the threads waited for the devices,
  * the waits that ended with nothing (wait() below), which a wait's
- * end is counted on. The waits come
- * one after the other, so it follows the time when u-IX waits more
- * than it computes; it stops while a thread computes, and goes as the
- * events go under micro-machine -events, whose waits take no time. *)
+ * end is counted on. The waits come one after the other, so it follows
+ * the time when u-IX waits more than it computes; it stops while a
+ * thread computes, and goes as the events go under micro-machine
+ * -events, whose waits take no time. *)
 let clock_ : int ref = ref 0
 
 (* The clock read, by who holds its capability: the waits themselves
  * need none, as a thread may always give the others its time. *)
 let now (_ : Cap.clock) : int = !clock_
 
-(* wait poll ms: poll t asks a device whether something came within t
+(* [waited_ poll ms start]: wait's polls, from start on the clock. *)
+let rec waited_ (poll : int -> bool) (ms : int) (start : int) : bool =
+  let t =
+    if count () > 1 then 10 else if ms = 0 then 0 else ms - (!clock_ - start)
+  in
+  let came = poll t in
+  if not came then clock_ := !clock_ + t;
+  match () with
+  | _ when came -> true
+  | _ when ms > 0 && !clock_ - start >= ms -> false
+  | _ -> yield (); waited_ poll ms start
+
+(* [wait poll ms]: poll t asks a device whether something came within t
  * ms (0: as long as it takes), until it does, or ms passed on the
  * clock (0: never). With other threads, poll waits 10 ms at most, and
  * they run between two polls; alone, it waits the whole time. Whether
  * something came. *)
-let wait (poll : int -> bool) (ms : int) : bool =
-  let start = !clock_ in
-  let rec again () : bool =
-    let t =
-      if count () > 1 then 10 else if ms = 0 then 0 else ms - (!clock_ - start)
-    in
-    if poll t then true
-    else begin
-      clock_ := !clock_ + t;
-      if ms > 0 && !clock_ - start >= ms then false
-      else begin
-        yield ();
-        again ()
-      end
-    end
-  in
-  again ()
+let wait (poll : int -> bool) (ms : int) : bool = waited_ poll ms !clock_

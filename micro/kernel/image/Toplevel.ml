@@ -11,25 +11,33 @@
  *
  * A phrase is a module of its own, Phrase1, Phrase2..., whose one
  * value is it = fun (env : Cap.t) -> phrase: env is how a command gets
- * the capabilities, and what it may touch is in its type (the trial's
- * Env). A function whose first parameter is a capability is given it
- * from env when the phrase does not (Types.var), as Oberon's commands
- * take no argument: Edit.store is Edit.store env.disk, Files.list is
- * Files.list env.read. The value is printed by walking it with its type: ints,
- * strings, chars, bools, lists, tuples and options; a function is
- * <fun>, any other value <abstr>.
+ * the capabilities, and what it may touch is in its type. A function
+ * whose first parameter is a capability is given it from env when the
+ * phrase does not (Types.var), as Oberon's commands take no argument:
+ * Edit.store is Edit.store env.disk, Files.list is Files.list env.read.
+ * The value is printed by walking it with its type: ints, strings,
+ * chars, bools, lists, tuples and options; a function is <fun>, any
+ * other value <abstr>.
  *
  * The toplevel is the image's, since only the image's loader knows the
  * loaded modules; they call it through Command, for which serve()
  * leaves it at the kernel's entry.
  *)
 
+(*****************************************************************************)
+(* The toplevel *)
+(*****************************************************************************)
+
 type t = { load : Load.t; env : Cap.t; mutable n : int }
 
-(* create l env: the toplevel of the loader l, its phrases given env. *)
+(* [create l env]: the toplevel of the loader l, its phrases given env. *)
 let create (l : Load.t) (env : Cap.t) : t = { load = l; env; n = 0 }
 
-(* The value v of type ty, as OCaml's toplevel prints it. *)
+(*****************************************************************************)
+(* Values shown *)
+(*****************************************************************************)
+
+(* [show ts ty v]: the value v of type ty, as OCaml's toplevel prints it. *)
 let rec show (ts : Types.state) (ty : Types.ty) (v : 'a) : string =
   match Types.head ts ty with
   | Types.Tcon ("int", []) -> string_of_int (magic_ v)
@@ -43,9 +51,13 @@ let rec show (ts : Types.state) (ty : Types.ty) (v : 'a) : string =
   | Types.Tcon ("*", tys) ->
       let fields = List.mapi (fun i t -> show ts t (field_ v i)) tys in
       "(" ^ String.concat ", " fields ^ ")"
-  | Types.Tcon ("Stdlib.option", [ a ]) ->
-      if is_int_ v then "None" else "Some " ^ show ts a (field_ v 0)
+  | Types.Tcon ("Stdlib.option", [ _ ]) when is_int_ v -> "None"
+  | Types.Tcon ("Stdlib.option", [ a ]) -> "Some " ^ show ts a (field_ v 0)
   | _ -> "<abstr>"
+
+(*****************************************************************************)
+(* A phrase run *)
+(*****************************************************************************)
 
 (* The phrase compiled and run: its value and its type. *)
 let run (t : t) (phrase : string) : 'a * Types.ty =
@@ -86,49 +98,54 @@ let attempt (t : t) (phrase : string) (out : Types.ty -> 'a -> string)
   | Compile.Error (_, msg) -> msg
   | e -> raised e
 
-(* eval t phrase: what it printed, or the error or the exception. *)
+(*****************************************************************************)
+(* The commands *)
+(*****************************************************************************)
+
+(* [eval t phrase]: what it printed, or the error or the exception. *)
 let eval (t : t) (phrase : string) : string =
   attempt t phrase (fun (r : Types.ty) (v : 'a) ->
       "- : " ^ Types.show_type r ^ " = " ^ show t.load.types r v)
 
+let is_string (ts : Types.state) (a : Types.ty) : bool =
+  match Types.head ts a with Types.Tcon ("string", []) -> true | _ -> false
+
 (* As a shell prints v: a string as it is, a string list a line each. *)
 let plain (ts : Types.state) (ty : Types.ty) (v : 'a) : string =
-  let is_string (a : Types.ty) : bool =
-    match Types.head ts a with Types.Tcon ("string", []) -> true | _ -> false
-  in
   match Types.head ts ty with
   | Types.Tcon ("unit", []) -> ""
-  | Types.Tcon ("list", [ a ]) when is_string a -> String.concat "\n" (magic_ v)
-  | _ -> if is_string ty then magic_ v else show ts ty v
+  | Types.Tcon ("list", [ a ]) when is_string ts a ->
+      String.concat "\n" (magic_ v)
+  | _ when is_string ts ty -> magic_ v
+  | _ -> show ts ty v
 
-(* answer t phrase: as eval, the value printed as a shell prints it, a
+(* [answer t phrase]: as eval, the value printed as a shell prints it, a
  * string as it is, a string list a line each, unit as nothing, any
  * other value as eval does, without its type (Shell). *)
 let answer (t : t) (phrase : string) : string =
   attempt t phrase (plain t.load.types)
 
-(* names t prefix: the values loaded whose name starts with prefix,
+(* [names t prefix]: the values loaded whose name starts with prefix,
  * "Utils." say, without it, sorted, each with its type as printed; but
  * those that end in _, their modules' own (language.md). *)
 let names (t : t) (prefix : string) : (string * string) list =
   let n = String.length prefix in
-  let mine ((q, _) : string * Types.ty) : bool =
-    String.length q > n && String.sub q 0 n = prefix
-    && q.[String.length q - 1] <> '_'
-  in
-  let name ((q, ty) : string * Types.ty) : string * string =
-    (String.sub q n (String.length q - n), Types.show_type ty)
-  in
-  List.sort compare (List.map name (List.filter mine (Types.values t.load.types)))
+  Types.values t.load.types
+  |> List.filter (fun ((q, _) : string * Types.ty) ->
+         String.length q > n && String.sub q 0 n = prefix
+         && q.[String.length q - 1] <> '_')
+  |> List.map (fun ((q, ty) : string * Types.ty) ->
+         (String.sub q n (String.length q - n), Types.show_type ty))
+  |> List.sort compare
 
-(* value t phrase ty: the phrase's value, its type ty as printed
+(* [value t phrase ty]: the phrase's value, its type ty as printed
  * ("Texts.element"); Failure when it is another, the error or the
  * exception raised when there is one. *)
 let value (t : t) (phrase : string) (ty : string) : 'a =
   let v, r = run t phrase in
   if Types.show_type r = ty then v else failwith (phrase ^ ": not a " ^ ty)
 
-(* load t file text: the module of file loaded from its text, in place of
+(* [load t file text]: the module of file loaded from its text, in place of
  * the one of that name if there is one (Load.again). Its name, and "" or
  * what went wrong, with the file and, for a type or the syntax, the
  * line. *)
@@ -141,7 +158,11 @@ let load (t : t) (file : string) (text : string) : string * string =
   in
   (Sources.module_name file, error)
 
-(* serve t: eval t, value t, answer t, names t and load t at the kernel's
+(*****************************************************************************)
+(* The kernel's entry *)
+(*****************************************************************************)
+
+(* [serve t]: eval t, value t, answer t, names t and load t at the kernel's
  * entry, for Command. *)
 let serve (t : t) : unit =
   let a = Heap.code 4 in

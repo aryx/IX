@@ -3,7 +3,17 @@
  *
  * The keys and the mouse, by the machine's device 4: what the user does,
  * one event at a time, waited for.
+ *
+ * dropped:
+ * Against tiny-kernel's (KDevices.mouse, KFiles' /dev/console and
+ * /dev/mouse): the files a program reads, the mouse a box that the
+ * kernel writes and the keys a tty's; here System alone waits, for
+ * the keys and the mouse together.
  *)
+
+(*****************************************************************************)
+(* The events *)
+(*****************************************************************************)
 
 (* A key's byte (Return is '\n'); the mouse at x y with its buttons,
  * added (below); nothing in the time waited; the input's end (the
@@ -29,7 +39,11 @@ let arrow (c : char) : arrow option =
   | 131 -> Some Right
   | _ -> None
 
-(* wait i ms: the next event, waited for ms milliseconds at most (0:
+(*****************************************************************************)
+(* Waiting *)
+(*****************************************************************************)
+
+(* [wait i ms]: the next event, waited for ms milliseconds at most (0:
  * as long as it takes), the other threads running meanwhile
  * (Thread.wait). *)
 let wait (_ : Cap.input) (ms : int) : event =

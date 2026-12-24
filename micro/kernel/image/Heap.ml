@@ -49,15 +49,15 @@
  *
  * The collector must not allocate: refill() stops the machine when it
  * is called again before it returns, which an allocation of the
- * collector's would do once past hl. In
- * u-ML that rules out what allocates without saying so: a local ref,
- * a tuple, and a call with two arguments of a function the compiler
- * does not know, f a b being (f a) b, the closure of f a made on the
- * way. Its functions take one argument all the same, which is safe
- * whatever calls them, and its loops are while and for loops. Nor can its variables be
- * refs: a ref is a block of the heap, which a collection moves while
- * the collector writes it. They are words at the start of the code
- * area, read and written by Mem.
+ * collector's would do once past hl. In u-ML that rules out what
+ * allocates without saying so: a local ref, a tuple, and a call with
+ * two arguments of a function the compiler does not know, f a b being
+ * (f a) b, the closure of f a made on the way. Its functions take one
+ * argument all the same, which is safe whatever calls them, and its
+ * loops are while and for loops. Nor can its variables be refs: a ref
+ * is a block of the heap, which a collection moves while the collector
+ * writes it. They are words at the start of the code area, read and
+ * written by Mem.
  *
  * dropped:
  * Against tiny-ml's collector (runtime/ml/ml.c, Cheney's too, in C): a
@@ -67,6 +67,10 @@
  * here is copied at every collection.
  *)
 
+(*****************************************************************************)
+(* The layout *)
+(*****************************************************************************)
+
 (* The tag from which a block holds no values. *)
 let no_scan : int = 251
 
@@ -75,13 +79,17 @@ let no_scan : int = 251
 let copied : int = 0x300
 
 (* The range the machine gave, from the image's end up: the heap's two
- * halves, then the code area (an eighth: the whole interface
- * takes some 350 KB, more than a sixteenth of 7 MiB, the most t-IX's
- * micro-machine has). Ints, not refs: computed once. *)
+ * halves, then the code area (an eighth: the whole interface takes some
+ * 350 KB, more than a sixteenth of 7 MiB, the most t-IX's micro-machine
+ * has). Ints, not refs: computed once. *)
 let lo : int = Mem.peek 0
 let code_hi : int = Mem.limit ()
 let code_lo : int = code_hi - ((((code_hi - lo) lsr 3) lsr 2) lsl 2)
 let half : int = (((code_lo - lo) lsr 1) lsr 2) lsl 2
+
+(*****************************************************************************)
+(* The collector's variables *)
+(*****************************************************************************)
 
 (* The collector's variables are words at the code area's start, read
  * and written by Mem: a ref would be a block of the heap, which the
@@ -115,22 +123,21 @@ let get (var : int) : int = Mem.peek (v + var)
 (* Copying *)
 (*****************************************************************************)
 
-(* The block x once copied: the block is copied to next the first
- * time, its header marked and its field 0 the copy's address; a word
- * out of from is itself. A block of no
- * field has no room for the copy's address, so each word that points
- * to it gets its own copy: only == on empty arrays tells. copy runs
- * once a field of the live blocks, so it calls no function where an
- * instruction does: h lsr 10 is the size. *)
+(* [copy x]: the block x once copied: the block is copied to next the
+ * first time, its header marked and its field 0 the copy's address; a
+ * word out of from is itself. A block of no field has no room for the
+ * copy's address, so each word that points to it gets its own copy:
+ * only == on empty arrays tells. copy runs once a field of the live
+ * blocks, so it calls no function where an instruction does: h lsr 10
+ * is the size. *)
 let copy (x : int) : int =
-  if x <= Mem.peek (v + from_lo) || x >= Mem.peek (v + from_hi) then x
-  else begin
-    let h = Mem.peek (x - 4) in
-    if h land copied = copied then Mem.peek x
-    else begin
-      let n = Mem.peek (v + next) in
-      let c = n + 4 in
-      Mem.poke n h;
+  match () with
+  | _ when x <= Mem.peek (v + from_lo) || x >= Mem.peek (v + from_hi) -> x
+  | _ when Mem.peek (x - 4) land copied = copied -> Mem.peek x
+  | _ ->
+      let h = Mem.peek (x - 4) in
+      let c = Mem.peek (v + next) + 4 in
+      Mem.poke (c - 4) h;
       Mem.blit x c (4 * (h lsr 10));
       Mem.poke (v + next) (c + (4 * (h lsr 10)));
       if h lsr 10 > 0 then begin
@@ -138,12 +145,11 @@ let copy (x : int) : int =
         Mem.poke x c
       end;
       c
-    end
-  end
 
-(* The words from a to the variable stop, each replaced by its copy.
- * Only a block's address is written back: Mem.peek() gives an int's
- * word without its bit 30, and Mem.poke() would not give it back. *)
+(* [copy_range a]: the words from a to the variable stop, each replaced
+ * by its copy. Only a block's address is written back: Mem.peek()
+ * gives an int's word without its bit 30, and Mem.poke() would not give
+ * it back. *)
 let copy_range (a : int) : unit =
   Mem.poke (v + at) a;
   while get at < get stop do
@@ -202,7 +208,7 @@ let collect () : unit =
   Mem.set_hp (get next);
   Mem.set_hl (get from_hi)
 
-(* refill bytes: called by micro-ml's code when a block of these bytes,
+(* [refill bytes]: called by micro-ml's code when a block of these bytes,
  * its header included, does not fit under hl. Collects; when the block
  * still does not fit, the machine stops, out of memory. *)
 let refill (bytes : int) : unit =
@@ -232,7 +238,7 @@ let code (bytes : int) : int =
   Mem.poke (v + code_top) (a + (((bytes + 3) lsr 2) lsl 2));
   a
 
-(* add_roots a b: the words from a to b are roots, a loaded module's
+(* [add_roots a b]: the words from a to b are roots, a loaded module's
  * globals. *)
 let add_roots (a : int) (b : int) : unit =
   let n = get nroots in
@@ -241,8 +247,13 @@ let add_roots (a : int) (b : int) : unit =
   Mem.poke (v + roots + (8 * n) + 4) b;
   Mem.poke (v + nroots) (n + 1)
 
-(* What was allocated before, the module's toplevel values above among
- * them, is in the first half. *)
+(*****************************************************************************)
+(* The start *)
+(*****************************************************************************)
+
+(* The heap's halves and the code area set, and the collector made
+ * micro-ml's: what was allocated before, the module's toplevel values
+ * above among them, is in the first half. *)
 let init () : unit =
   Mem.poke (v + from_lo) lo;
   Mem.poke (v + from_hi) (lo + half);

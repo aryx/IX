@@ -91351,3 +91351,11 @@ Claude recommended setting `LC_ALL=C` in `tiny/mkfile` so the `self` job becomes
 **Yoann:**
 
 > let's go back to tidy
+
+------------------------------------------------------------------------
+
+## 2026-12-24 08:23
+
+**Yoann:**
+
+> (and commit first)

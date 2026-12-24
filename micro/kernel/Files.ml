@@ -29,6 +29,10 @@
  * /dump, which Vcs keeps instead, as files.
  *)
 
+(*****************************************************************************)
+(* The layout *)
+(*****************************************************************************)
+
 exception Disk_full
 exception Bad_name of string
 
@@ -43,10 +47,12 @@ let entries : int = dir_sectors * size / entry
 (* The directory *)
 (*****************************************************************************)
 
+let byte_ (b : bytes) (i : int) : int = Char.code (Bytes.get b i)
+
 (* A word at off, little-endian, as the machine's. *)
 let get_word (b : bytes) (off : int) : int =
-  let byte (i : int) : int = Char.code (Bytes.get b (off + i)) in
-  byte 0 lor (byte 1 lsl 8) lor (byte 2 lsl 16) lor (byte 3 lsl 24)
+  byte_ b off lor (byte_ b (off + 1) lsl 8) lor (byte_ b (off + 2) lsl 16)
+  lor (byte_ b (off + 3) lsl 24)
 
 let set_word (b : bytes) (off : int) (w : int) : unit =
   for i = 0 to 3 do
@@ -70,13 +76,15 @@ let directory (r : Cap.read) : bytes =
 
 let save (d : Cap.disk) (dir : bytes) : unit = put_sectors_ d 1 dir
 
+(* [name_end_ dir e n]: the length of the entry e's name, from n. *)
+let rec name_end_ (dir : bytes) (e : int) (n : int) : int =
+  match () with
+  | _ when n = name_max || Bytes.get dir ((e * entry) + n) = '\000' -> n
+  | _ -> name_end_ dir e (n + 1)
+
 (* The name of the entry e, "" when the entry is free. *)
 let name (dir : bytes) (e : int) : string =
-  let rec len (n : int) : int =
-    if n = name_max || Bytes.get dir ((e * entry) + n) = '\000' then n
-    else len (n + 1)
-  in
-  String.init (len 0) (fun i -> Bytes.get dir ((e * entry) + i))
+  String.init (name_end_ dir e 0) (fun i -> Bytes.get dir ((e * entry) + i))
 
 let set_name (dir : bytes) (e : int) (s : string) : unit =
   Bytes.fill dir (e * entry) name_max '\000';
@@ -85,44 +93,56 @@ let set_name (dir : bytes) (e : int) (s : string) : unit =
 let start (dir : bytes) (e : int) : int = get_word dir ((e * entry) + 56)
 let length (dir : bytes) (e : int) : int = get_word dir ((e * entry) + 60)
 
+(* [same_ dir e s i]: whether the entry e's name has s's bytes from i. *)
+let rec same_ (dir : bytes) (e : int) (s : string) (i : int) : bool =
+  i = String.length s
+  || (Bytes.get dir ((e * entry) + i) = s.[i] && same_ dir e s (i + 1))
+
 (* Whether the entry e is named s, compared in place. *)
 let named (dir : bytes) (e : int) (s : string) : bool =
   let n = String.length s in
-  let rec same (i : int) : bool =
-    i = n || (Bytes.get dir ((e * entry) + i) = s.[i] && same (i + 1))
-  in
-  same 0 && (n = name_max || Bytes.get dir ((e * entry) + n) = '\000')
+  same_ dir e s 0 && (n = name_max || Bytes.get dir ((e * entry) + n) = '\000')
 
-(* The entry of name, or one free when name is "". *)
-let find (dir : bytes) (s : string) : int option =
-  let rec loop (e : int) : int option =
-    if e = entries then None
-    else if named dir e s then Some e
-    else loop (e + 1)
-  in
-  loop 0
+(* [find_from_ dir s e]: the entry named s, from e on, or one free when s
+ * is "". *)
+let rec find_from_ (dir : bytes) (s : string) (e : int) : int option =
+  match () with
+  | _ when e = entries -> None
+  | _ when named dir e s -> Some e
+  | _ -> find_from_ dir s (e + 1)
+
+let find (dir : bytes) (s : string) : int option = find_from_ dir s 0
 
 let sectors_of (n : int) : int = (n + size - 1) / size
 
 (* The entries in use, from e. *)
 let rec taken_ (dir : bytes) (e : int) : int list =
-  if e = entries then []
-  else if named dir e "" then taken_ dir (e + 1)
-  else e :: taken_ dir (e + 1)
+  match () with
+  | _ when e = entries -> []
+  | _ when named dir e "" -> taken_ dir (e + 1)
+  | _ -> e :: taken_ dir (e + 1)
+
+(* [fit_ r k at l]: the first of k free sectors from at, before the
+ * files l (their first sector and their sectors, sorted), between two
+ * of them, or after the last. *)
+let rec fit_ (r : Cap.read) (k : int) (at : int) (l : (int * int) list)
+    : int =
+  match l with
+  | [] when at + k <= Disk.sectors r -> at
+  | [] -> raise Disk_full
+  | (s, _) :: _ when at + k <= s -> at
+  | (s, n) :: rest -> fit_ r k (max at (s + n)) rest
 
 (* The first sector of k free ones: after the directory, in the first
- * hole between the files (sorted by their first sector) that fits. *)
+ * hole between the files that fits. *)
 let place (r : Cap.read) (dir : bytes) (k : int) : int =
-  let rec fit (at : int) (l : (int * int) list) : int =
-    match l with
-    | [] -> if at + k <= Disk.sectors r then at else raise Disk_full
-    | (s, n) :: rest -> if at + k <= s then at else fit (max at (s + n)) rest
-  in
-  let used (e : int) : int * int = (start dir e, sectors_of (length dir e)) in
-  fit (1 + dir_sectors) (List.sort compare (List.map used (taken_ dir 0)))
+  taken_ dir 0
+  |> List.map (fun e -> (start dir e, sectors_of (length dir e)))
+  |> List.sort compare
+  |> fit_ r k (1 + dir_sectors)
 
 (*****************************************************************************)
-(* Entry points *)
+(* The disk *)
 (*****************************************************************************)
 
 (* Whether the disk has a file system; format() makes an empty one. *)
@@ -137,7 +157,11 @@ let format (d : Cap.disk) : unit =
   Disk.write d 0 b 0;
   save d (Bytes.make (dir_sectors * size) '\000')
 
-(* read r name: the file's bytes; Not_found when there is none. *)
+(*****************************************************************************)
+(* The files *)
+(*****************************************************************************)
+
+(* [read r name]: the file's bytes; Not_found when there is none. *)
 let read (r : Cap.read) (s : string) : string =
   let dir = directory r in
   match find dir s with
@@ -148,7 +172,7 @@ let read (r : Cap.read) (s : string) : string =
       get_sectors_ r (start dir e) b;
       String.sub (Bytes.to_string b) 0 n
 
-(* write d name text: the file name made or replaced. Bad_name when
+(* [write d name text]: the file name made or replaced. Bad_name when
  * the name is empty or longer than 56 bytes; Disk_full when no room is
  * left, for its bytes or in the directory. *)
 let write (d : Cap.disk) (s : string) (text : string) : unit =

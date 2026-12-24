@@ -3,13 +3,12 @@
  *
  * The loader: a module's source compiled, linked to the modules loaded
  * before it by their names, written in the code area, and run. The
- * plan's loader read compiled modules from the disk; u-IX has no disk
- * yet (stage 5), and the toplevel, which is the shell (stage 6), must
- * compile what it is given anyway. So the loader is micro-ml kept
- * running: its checker's and its compiler's tables are those of the
- * modules loaded, a module's names are resolved against them, and its
- * code goes to the address the code area gives (Heap.code()), with its
- * globals made roots of the collector.
+ * plan's loader read compiled modules from the disk; but the toplevel,
+ * which is the shell, must compile what it is given anyway. So the
+ * loader is micro-ml kept running: its checker's and its compiler's
+ * tables are those of the modules loaded, a module's names are resolved
+ * against them, and its code goes to the address the code area gives
+ * (Heap.code()), with its globals made roots of the collector.
  *
  * The modules the loader loads are apart from those of the image that
  * runs it: a loaded List is not the image's List, and the image's
@@ -23,6 +22,10 @@
  * its file, the build file, and a process to run it in. A module loaded
  * runs in the one address space, and is never unloaded.
  *)
+
+(*****************************************************************************)
+(* The code area *)
+(*****************************************************************************)
 
 type t = { mutable types : Types.state; mutable code : Compile.state }
 
@@ -44,7 +47,11 @@ let name (at : int) (s : string) : unit =
   write (r + 12) s;
   Mem.set_names r
 
-(* run_checked t file m items: the module m's items, checked already
+(*****************************************************************************)
+(* Loading *)
+(*****************************************************************************)
+
+(* [run_checked t file m items]: the module m's items, checked already
  * (the toplevel's phrases are, by Types.check_phrase()), compiled,
  * loaded and run. *)
 let run_checked (t : t) (file : string) (m : string)
@@ -53,14 +60,14 @@ let run_checked (t : t) (file : string) (m : string)
   let items, init, globals, globals_end = Compile.link t.code in
   let a = Heap.code (Compile.size items) in
   write a (Compile.place t.code a items);
-  List.iter (fun (at, s) -> name at s) (Compile.placed_names t.code);
+  Compile.placed_names t.code |> List.iter (fun (at, s) -> name at s);
   Heap.add_roots
     (Compile.address t.code globals)
     (Compile.address t.code globals_end);
   let run : unit -> unit = Mem.obj (Compile.address t.code init) in
   run ()
 
-(* load t file text: the module of file (Sources.module_name()), its
+(* [load t file text]: the module of file (Sources.module_name()), its
  * text compiled and loaded, then its initialization run. Raises what the
  * compiler raises (Lexer.Error, Compile.Error), Heap.Code_full, and
  * what the initialization raises. *)
@@ -69,7 +76,7 @@ let load (t : t) (file : string) (text : string) : unit =
   let items = Parser.parse file text in
   run_checked t file m (Types.check_module t.types file m items)
 
-(* again t file text: load, in a session: the module may be loaded
+(* [again t file text]: load, in a session: the module may be loaded
  * already, and the new one then takes its name. The modules loaded
  * before keep the old one, whose code stays, so it is refused when their
  * types are made of its own (Types.user), as Oberon does not free a
@@ -82,7 +89,8 @@ let again (t : t) (file : string) (text : string) : unit =
   let user = Types.user types m in
   if user <> "" then
     raise
-      (Compile.Error (file, "cannot be loaded again: " ^ user ^ " uses its types"));
+      (Compile.Error
+         (file, "cannot be loaded again: " ^ user ^ " uses its types"));
   t.types <- Types.without types m;
   t.code <- Compile.without code m;
   try load t file text

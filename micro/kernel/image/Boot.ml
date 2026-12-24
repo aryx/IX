@@ -1,14 +1,23 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * The boot: the image is the kernel and micro-ml. On an empty disk it
- * makes a file system; the files that come on the console's input
- * (Sources: the host's way in, the only one before the screen) are
- * written to it, replacing those of the same name. Then it loads the
- * modules that the disk's file init lists, one per line, each run as it
- * is loaded: the library's first, then the programs. With the screen (stage 6),
- * the last one loaded will be the toplevel.
+ * The boot: the image is the kernel and micro-ml (micro/docs/boot.md).
+ * On an empty disk it makes a file system; the files that come on the
+ * console's input (Sources: the host's way in, the only one before the
+ * screen) are written to it, replacing those of the same name. It
+ * leaves its toplevel at the kernel's entry (Toplevel.serve), then
+ * loads the modules that the disk's file init lists, one per line, each
+ * run as it is loaded: the library's first, then the system's.
+ *
+ * dropped:
+ * Against tiny-kernel's boot (TinyKernel): the programs the image
+ * carries to repair a disk, the root as a union of the disk's, /boot's
+ * and /dump's, and the second disk, of the sources.
  *)
+
+(*****************************************************************************)
+(* The files installed *)
+(*****************************************************************************)
 
 let rec install (d : Cap.disk) : unit =
   match Sources.next () with
@@ -16,6 +25,10 @@ let rec install (d : Cap.disk) : unit =
   | Some (file, text) ->
       Files.write d file text;
       install d
+
+(*****************************************************************************)
+(* The modules loaded *)
+(*****************************************************************************)
 
 (* A module's error said with its file: the compiler's, a file missing,
  * and an exception its initialization raised. That one is the loaded
@@ -26,7 +39,12 @@ let load_file (l : Load.t) (r : Cap.read) (file : string) : unit =
   | Lexer.Error (f, n, m) -> raise (Lexer.Error (f, n, m))
   | Compile.Error (f, m) -> raise (Compile.Error (f, m))
   | Not_found -> raise (Compile.Error (file, "not on the disk"))
-  | e -> raise (Compile.Error (file, "exception " ^ field_ e 0 ^ " at its start"))
+  | e ->
+      raise (Compile.Error (file, "exception " ^ field_ e 0 ^ " at its start"))
+
+(*****************************************************************************)
+(* The boot *)
+(*****************************************************************************)
 
 let () =
   let caps : Cap.t = Cap.boot () in

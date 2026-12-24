@@ -4,7 +4,7 @@
  * The machine's memory, word by word and byte by byte, and its heap's
  * words: the one module through which u-IX reads and writes memory
  * without the types' help. Only the kernel's modules use it: the
- * collector (Heap), the loader (Load), later the drivers.
+ * collector (Heap), the loader (Load), the drivers (Disk, Screen).
  *
  * peek, poke, peek_byte, poke_byte, sp, obj, addr and blit are
  * primitives micro-ml compiles to the machine's loads and stores, its
@@ -20,14 +20,18 @@
  * and land, and of a word that is not an address only bit 0 is looked
  * at.
  *
- * Stage 1's trial wrote the same module for the host, its memory a
- * Bytes (micro/trial/Mem.ml).
+ * Stage 1's trial, removed since, wrote the same module for the host,
+ * its memory a Bytes.
  *)
 
-(* peek a: the word at the address a, a multiple of 4. *)
+(*****************************************************************************)
+(* The primitives *)
+(*****************************************************************************)
+
+(* [peek a]: the word at the address a, a multiple of 4. *)
 external peek : int -> int = "peek"
 
-(* poke a w: w written at a. *)
+(* [poke a w]: w written at a. *)
 external poke : int -> int -> unit = "poke"
 external peek_byte : int -> int = "peekb"
 external poke_byte : int -> int -> unit = "pokeb"
@@ -35,7 +39,7 @@ external poke_byte : int -> int -> unit = "pokeb"
 (* The stack pointer: the stack's words are from there to size(). *)
 external sp : unit -> int = "sp"
 
-(* switch sp: the machine goes on with the stack whose sp is the
+(* [switch sp]: the machine goes on with the stack whose sp is the
  * argument, where a switch() left it (Thread), and returns the sp of
  * the stack it left, which a switch to it later resumes: that switch()
  * returns there. Each stack keeps its fp and its innermost exception
@@ -50,16 +54,20 @@ external sp : unit -> int = "sp"
  *)
 external switch : int -> int = "switch"
 
-(* obj a: the value at the address a, a block's first field; addr v:
+(* [obj a]: the value at the address a, a block's first field; [addr v]:
  * the address of the block v. The loader calls a module it has just
  * written by obj; nothing checks that a block is there. *)
 external obj : int -> 'a = "obj"
 external addr : 'a -> int = "addr"
 
-(* blit a b n: the n bytes at a copied to b, where the two may overlap;
+(* [blit a b n]: the n bytes at a copied to b, where the two may overlap;
  * words are copied whole: a copy by peek and poke would lose each
  * word's bit 30. *)
 external blit : int -> int -> int -> unit = "blit"
+
+(*****************************************************************************)
+(* The machine's words *)
+(*****************************************************************************)
 
 (* The heap's words, in the image's header (Compile.hp_word, hl_word,
  * collector_word): micro-ml's code allocates at hp, up to hl, and past
@@ -86,6 +94,10 @@ let set_entry (a : int) : unit = ignore (io_ 1 7 a 0)
  * for micro-machine -profile. 0 until set. *)
 let names () : int = io_ 1 8 0 0
 let set_names (a : int) : unit = ignore (io_ 1 9 a 0)
+
+(*****************************************************************************)
+(* The threads' table *)
+(*****************************************************************************)
 
 (* The threads' table (Thread), which the collector (Heap) reads to
  * scan each stack: at the stack's area's bottom, under the threads'

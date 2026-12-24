@@ -36,9 +36,37 @@ and ('a, 'b) bucketlist =
     Empty
   | Cons of 'a * 'b * ('a, 'b) bucketlist
 
+(* opti: a table's buckets are a power of two, and a key's bucket is its
+ * hash's low bits (index), as OCaml's (4.00 on): it was the hash mod
+ * the table's length, a division, which the Pi 1's ARMv6 does in the
+ * runtime's div. In mini-9pi's make self-quick, div and _mod were 12%
+ * of the kernel's own instructions, Hashtbl's 9% more; with this, the
+ * kernel's own instructions 8.0% fewer (div's 69% fewer), the
+ * programs' 1.4% (plan_9pi_self_speed.md, 2026-12-24). The hash of an
+ * int is the int itself, and the kernel's keys are often addresses,
+ * multiples of a page: their low bits are 0, so index mixes the high
+ * bits in first.
+ * The mix keeps 30 bits, those of a 31-bit int (mini-ml on arm): an int
+ * key below 2^30 has the same bucket with 63-bit ints too.
+ * old: Array.create initial_size Empty, and (hash key) mod (Array.length
+ * h.data) for the bucket; resize's nsize = 2 * osize + 1 *)
+let mix h =
+  let h = h land 0x3fffffff in
+  let h = h lxor (h lsr 15) in
+  let h = (h * 0x2c1b3c6d) land 0x3fffffff in
+  let h = h lxor (h lsr 13) in
+  let h = (h * 0x297a2d39) land 0x3fffffff in
+  h lxor (h lsr 16)
+let index (data : ('a, 'b) bucketlist array) key =
+  mix (hash_param 10 100 key) land (Array.length data - 1)
+
+let rec power_of_2_above x n =
+  if x >= n || 2 * x > Sys.max_array_length then x
+  else power_of_2_above (2 * x) n
+
 let create initial_size =
   if initial_size <= 0 then invalid_arg "hashtbl__new" else
-  { size = 0; data = Array.create initial_size Empty }
+  { size = 0; data = Array.create (power_of_2_above 1 initial_size) Empty }
 
 let clear h =
   h.size <- 0;
@@ -53,14 +81,14 @@ let length h = h.size
 let resize hashfun tbl =
   let odata = tbl.data in
   let osize = Array.length odata in
-  let nsize = 2 * osize + 1 in
-  if nsize < Sys.max_array_length then begin
+  let nsize = 2 * osize in
+  if nsize <= Sys.max_array_length then begin
     let ndata = Array.create nsize Empty in
     let rec insert_bucket = function
         Empty -> ()
       | Cons(key, data, rest) ->
           insert_bucket rest; (* preserve original order of elements *)
-          let nidx = (hashfun key) mod nsize in
+          let nidx = hashfun ndata key in
           ndata.(nidx) <- Cons(key, data, ndata.(nidx)) in
     for i = 0 to osize - 1 do
       insert_bucket odata.(i)
@@ -69,10 +97,10 @@ let resize hashfun tbl =
   end
 
 (* more than twice as many entries as buckets *)
-let grown tbl = if tbl.size > 2 * Array.length tbl.data then resize hash tbl
+let grown tbl = if tbl.size > 2 * Array.length tbl.data then resize index tbl
 
 let add h key info =
-  let i = (hash_param 10 100 key) mod (Array.length h.data) in
+  let i = index h.data key in
   let bucket = Cons(key, info, h.data.(i)) in
   h.data.(i) <- bucket;
   h.size <- h.size + 1;
@@ -86,11 +114,11 @@ let remove h key =
         Empty
     | Cons(k, i, next) ->
         if compare k key = 0 then (h.size <- h.size - 1; next) else Cons(k, i, remove_bucket next) in
-  let i = (hash_param 10 100 key) mod (Array.length h.data) in
+  let i = index h.data key in
   h.data.(i) <- remove_bucket h.data.(i)
 
 let find h key =
-  match h.data.((hash_param 10 100 key) mod (Array.length h.data)) with
+  match h.data.(index h.data key) with
     Empty -> raise Not_found
   | Cons(k1, d1, rest1) ->
       if compare key k1 = 0 then d1 else
@@ -116,7 +144,7 @@ let find_all h key =
       []
   | Cons(k, d, rest) ->
       if compare k key = 0 then d :: find_in_bucket rest else find_in_bucket rest in
-  find_in_bucket h.data.((hash_param 10 100 key) mod (Array.length h.data))
+  find_in_bucket h.data.(index h.data key)
 
 let iter f h =
   let rec do_bucket = function
@@ -137,7 +165,7 @@ let mem h key =
       false
   | Cons(k, _, rest) ->
       compare k key = 0 || mem_in_bucket rest in
-  mem_in_bucket h.data.((hash key) mod (Array.length h.data))
+  mem_in_bucket h.data.(index h.data key)
 
 let fold f h init =
   let rec do_bucket b accu =
@@ -170,7 +198,7 @@ let replace h key info =
         else
           let next' = replace_bucket next in
           if next' == next then b else Cons(k, i, next') in
-  let i = (hash key) mod (Array.length h.data) in
+  let i = index h.data key in
   let l = h.data.(i) in
   let l' = replace_bucket l in
   if l' != l then
@@ -189,7 +217,7 @@ let find_opt h key =
       Empty -> None
     | Cons(k, d, rest) ->
         if compare k key = 0 then Some d else find_in_bucket rest in
-  find_in_bucket h.data.((hash key) mod (Array.length h.data))
+  find_in_bucket h.data.(index h.data key)
 
 (* ix: OCaml's later functions, those ix's programs use *)
 

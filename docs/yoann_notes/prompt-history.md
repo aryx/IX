@@ -91509,3 +91509,57 @@ Claude recommended a Word tool text, with bold, italic, title, code, bullets and
 Claude ran the screen, shell and speed tests on a copy of HEAD plus its change, and all 10 screens passed.
 Claude found `make loc` failing with "Permission denied" because loc.py lost its executable bit in 43c9d2ef.
 Claude offered to run `chmod +x` on loc.py and commit it, but did not do so.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 07:54
+
+**Yoann:**
+
+> sounds like we're reaching diminis=hing return; Is there a more radical approach to optimize make self for m-IX? Should we reconsider certain kernel or whole system decisions? analyze and report
+
+**Claude (summary):**
+
+Claude reviewed the 38-minute build measurements, the kernel's single-lock time, and the multicore plans, then reported on them.
+Claude found that the kernel lock was held 1,457 s of 2,302 s, so the build floor is about 24 minutes without multicore.
+Claude recommended caching whole file pages above Xv6fs and a (directory, name) cache for opens, cutting about 800 s of lock time.
+Claude also proposed compiling a directory's units in one mini-ml process and reading /env lazily to reduce reads, forks, and execs.
+Claude suggested measuring the kernel instruction profile and per-program read and process counts before choosing, and asked whether to start.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 12:43
+
+**Yoann:**
+
+> why the permission for loc.py was removed ???? who did that?
+
+**Claude (summary):**
+
+Claude said the loc.py fix is saved to memory, not yet applied to the repo.
+Claude recommended writing a HEAD-built version into the existing loc.py so its file mode is kept.
+Claude suggested checking `git diff --summary` for a mode change before committing the fix.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 12:53
+
+**Yoann:**
+
+> yes please chmod to fix the issue.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 12:51
+
+**Yoann:**
+
+> I like this plan; maybe we should write it down or extend an existing one with those new insights and plans
+
+**Claude (summary):**
+
+Claude wrote a new "Past the small fixes (2026-12-24)" section into `docs/plans/plan_9pi_self_speed.md` instead of creating a separate plan file.
+The section covers Yoann's question, why small fixes stop paying off, and four ordered steps: two measurements, a file cache, a build that asks for less, then multicore kernel work.
+It also holds smaller notes on lock-reacquire cost, an in-place collector, why KVM isn't proposed, and expected results, all flagged as estimates.
+Claude added a "Next (2026-12-24)" pointer at the top and a note under "After the big lock" in `docs/plans/plan_multicore.md`.
+Nothing is committed yet; Claude proposed committing both plans with `prompt-history.md` and starting the kernel instruction profile, leaving other sessions' `micro/` changes out.

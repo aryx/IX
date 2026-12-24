@@ -3,6 +3,7 @@ An application draws in its viewer's body and is given the clicks,
 the keys and the time: no window system, a handler in the one
 program.
 `Calc.view`
+`Time.view`
 `Snake.view`
 `Breakout.view`
 `Platformer.view`

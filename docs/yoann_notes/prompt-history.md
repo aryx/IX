@@ -91723,3 +91723,35 @@ Claude found the bug went undetected because only speed.sh failed, while self.sh
 Claude proposed a byte-comparison check against HEAD's micro-ml as a script for future compiler refactors, not in make test.
 Claude measured the tidy at 0.3% boot cost after restoring lazy lookups and closures in the parser's hot loops.
 Claude reported make test passing (228 jobs, 0 failures) and u-IX at 10,010 lines, 10 over budget.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 14:58
+
+**Yoann:**
+
+> yes let's do it
+
+**Claude (summary):**
+
+Claude proposed a design for a whole-page file cache in Kfs, to speed up cached reads that currently take the storage lock and copy bytes four times.
+Claude explained the hit path, which does one page lookup and a copy without taking the storage lock or calling Xv6fs.
+Claude described "forget first" invalidation, where writes, truncations and removals drop affected pages before Xv6fs changes anything, under the storage lock.
+Claude wrote the design as a new file-cache section in docs/plans/plan_9pi_self_speed.md (78 lines, uncommitted), and said step 1 is about 100 lines in Kfs.
+Claude asked whether to implement step 1, and Yoann replied yes.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 14:59
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude committed the compiler tidy as c3114ea9 after `make test` passed with 228 jobs and no failures.
+Claude's commit includes the nine compiler files, the re-recorded speed counts, and the updated plan.md and notes_tidying.md.
+plan.md now names `machine/` as the last directory in the tidy pass, and u-IX is 10 lines over budget.
+notes_tidying.md now explains how to verify a compiler/ refactoring by comparing byte-identical images from HEAD and the new micro-ml.
+Claude left out the plan_9pi_self_speed.md changes, since another session owns them.

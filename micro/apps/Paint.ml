@@ -17,6 +17,10 @@
  *              a click on the first corner again (or Return) fills it.
  *              It may cross itself, where the even-odd rule leaves
  *              holes: a star of five points has its centre empty.
+ *     box      two clicks, opposite corners: its four sides, lines
+ *     arrow    two clicks, its tail and its head: a line, and a
+ *              triangle at the head
+ *     text     a click, then the keys typed, until Return or a click
  *     undo     the last stroke, line or polygon taken away (or u)
  *     clear    all of them (or c)
  *
@@ -40,11 +44,16 @@
 (* The picture *)
 (*****************************************************************************)
 
-type mode = Brush | Pencil | Ends | Corners
+type mode = Brush | Pencil | Ends | Corners | Boxes | Arrows | Label
 
-(* A stroke, a line or a polygon: a stroke's hexagons or lines, the last
- * first. A part of two points is a line, of more a polygon. *)
-type shape = { ink : int; mutable parts : (int * int) list list }
+(* A stroke, a line, a polygon, a box or an arrow: a stroke's hexagons
+ * or lines, the last first. A part of two points is a line, of more a
+ * polygon. A text is its one point, its top left. *)
+type shape = {
+  ink : int;
+  mutable parts : (int * int) list list;
+  mutable text : string;  (* "" but for a text *)
+}
 
 type t = {
   mutable shapes : shape list;  (* the last first *)
@@ -56,6 +65,7 @@ type t = {
   mutable picture : Graphics.bitmap;
   (* the parts not yet in picture, with their ink, the last first *)
   mutable fresh : (int * (int * int) list) list;
+  mutable writing : shape option;  (* the text the keys go to *)
 }
 
 (* The brush's square is twice that, in pixels. *)
@@ -83,7 +93,7 @@ let add (t : t) (s : shape) (ps : (int * int) list) : unit =
 
 (* A new shape, of the part ps. *)
 let start (t : t) (ps : (int * int) list) : unit =
-  let s = { ink = t.color; parts = [] } in
+  let s = { ink = t.color; parts = []; text = "" } in
   t.shapes <- s :: t.shapes;
   add t s ps
 
@@ -91,7 +101,7 @@ let start (t : t) (ps : (int * int) list) : unit =
 let part (t : t) (a : int * int) (b : int * int) : (int * int) list =
   match t.mode with
   | Pencil -> [ a; b ]
-  | Brush | Ends | Corners -> sweep a b
+  | Brush | Ends | Corners | Boxes | Arrows | Label -> sweep a b
 
 (* The brush or pencil at p: a stroke begun, or the last one taken on
  * to p. *)
@@ -102,7 +112,9 @@ let stroke (t : t) (p : int * int) : unit =
 
 (* Whether a drag draws. *)
 let brushing (t : t) : bool =
-  match t.mode with Brush | Pencil -> true | Ends | Corners -> false
+  match t.mode with
+  | Brush | Pencil -> true
+  | Ends | Corners | Boxes | Arrows | Label -> false
 
 (* The polygon of the corners clicked, filled when it has three. *)
 let fill (t : t) : unit =
@@ -113,12 +125,56 @@ let fill (t : t) : unit =
 let near (a : int * int) (b : int * int) : bool =
   abs (fst a - fst b) <= 5 && abs (snd a - snd b) <= 5
 
+(* The box of the corners a and b: its four sides. *)
+let box (t : t) (a : int * int) (b : int * int) : unit =
+  let c = (fst b, snd a) and d = (fst a, snd b) in
+  start t [ a; c ];
+  let s = List.hd t.shapes in
+  add t s [ c; b ];
+  add t s [ b; d ];
+  add t s [ d; a ]
+
+let rec isqrt (n : int) (x : int) : int =
+  let y = (x + (n / x)) / 2 in
+  if y >= x then x else isqrt n y
+
+(* The arrow from a to b: its line, and its head, a triangle 16 pixels
+ * long, its sides along the line and across it (ux uy, then -uy ux). *)
+let arrow (t : t) (a : int * int) (b : int * int) : unit =
+  let dx = fst b - fst a and dy = snd b - snd a in
+  let d = (dx * dx) + (dy * dy) + 1 in
+  let n = max 1 (isqrt d d) in
+  let ux = dx * 16 / n and uy = dy * 16 / n in
+  let bx, by = b in
+  start t [ a; b ];
+  add t (List.hd t.shapes)
+    [ b; (bx - ux - (uy / 2), by - uy + (ux / 2));
+      (bx - ux + (uy / 2), by - uy - (ux / 2)) ]
+
+(* The keys to the text being written; Return ends it. *)
+let write (t : t) (s : shape) (k : char) : unit =
+  let n = String.length s.text in
+  match k with
+  | '\n' -> t.writing <- None
+  | _ when (k = '\008' || k = '\127') && n > 0 ->
+      s.text <- String.sub s.text 0 (n - 1)
+  | _ when Char.code k >= 32 && Char.code k < 127 ->
+      s.text <- s.text ^ String.make 1 k
+  | _ -> ()
+
 (* A click at p in the picture. *)
 let press (t : t) (p : int * int) : unit =
+  t.writing <- None;
   match t.mode, t.corners with
   | Brush, _ | Pencil, _ -> t.last <- None; stroke t p
   | Ends, [ a ] -> start t [ a; p ]; t.corners <- []
-  | Ends, _ -> t.corners <- [ p ]
+  | Boxes, [ a ] -> box t a p; t.corners <- []
+  | Arrows, [ a ] -> arrow t a p; t.corners <- []
+  | Ends, _ | Boxes, _ | Arrows, _ -> t.corners <- [ p ]
+  | Label, _ ->
+      let s = { ink = t.color; parts = [ [ p ] ]; text = "" } in
+      t.shapes <- s :: t.shapes;
+      t.writing <- Some s
   | Corners, cs when List.length cs >= 3 && near p (List.hd (List.rev cs))
     -> fill t
   | Corners, cs -> t.corners <- p :: cs
@@ -131,7 +187,8 @@ type tool = Mode of mode | Undo | Clear
 
 let tools : (string * tool) list =
   [ ("brush", Mode Brush); ("pencil", Mode Pencil); ("line", Mode Ends);
-    ("polygon", Mode Corners); ("undo", Undo); ("clear", Clear) ]
+    ("polygon", Mode Corners); ("box", Mode Boxes); ("arrow", Mode Arrows);
+    ("text", Mode Label); ("undo", Undo); ("clear", Clear) ]
 
 (* What the tool waits for, said after the palette. *)
 let hint (m : mode) : string =
@@ -140,6 +197,9 @@ let hint (m : mode) : string =
   | Pencil -> "drag to draw"
   | Ends -> "click both ends"
   | Corners -> "click corners, then the first"
+  | Boxes -> "click two corners"
+  | Arrows -> "click its tail, then its head"
+  | Label -> "click, then type"
 
 (* The picture drawn again, at the next paint. *)
 let stale (t : t) : unit = t.picture <- Graphics.create 0 0
@@ -147,6 +207,7 @@ let stale (t : t) : unit = t.picture <- Graphics.create 0 0
 let choose (t : t) (tool : tool) : unit =
   t.corners <- [];
   t.last <- None;
+  t.writing <- None;
   match tool with
   | Mode m -> t.mode <- m
   | Undo ->
@@ -194,16 +255,22 @@ let figure (ps : (int * int) list) : Graphics.shape =
 let put (b : Graphics.bitmap) (ink : int) (ps : (int * int) list) : unit =
   Graphics.draw b (Graphics.whole b) (Color ink) (figure ps)
 
-(* [render t w h]: the picture brought up to date, w by h: drawn again
- * whole when it is not that size, else given its fresh parts. *)
-let render (t : t) (w : int) (h : int) : unit =
+(* [render t font w h]: the picture brought up to date, w by h: drawn
+ * again whole when it is not that size, else given its fresh parts. *)
+let render (t : t) (font : Font.t) (w : int) (h : int) : unit =
+  let b = t.picture in
   match () with
-  | _ when t.picture.width <> w || t.picture.height <> h ->
+  | _ when b.width <> w || b.height <> h ->
       t.picture <- Graphics.create w h;
-      Graphics.draw t.picture (Graphics.whole t.picture)
-        (Color Graphics.white) (Box (Graphics.whole t.picture));
+      let b = t.picture in
+      Graphics.draw b (Graphics.whole b) (Color Graphics.white)
+        (Box (Graphics.whole b));
       List.rev t.shapes |> List.iter (fun (s : shape) ->
-          List.rev s.parts |> List.iter (put t.picture s.ink));
+          match s.parts with
+          | [ [ (x, y) ] ] ->
+              Graphics.draw b (Graphics.whole b) (Color s.ink)
+                (Text (font, x, y, s.text))
+          | _ -> List.rev s.parts |> List.iter (put b s.ink));
       t.fresh <- []
   | _ ->
       List.rev t.fresh |> List.iter (fun f -> put t.picture (fst f) (snd f));
@@ -244,7 +311,7 @@ let draw (t : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
   in
   draw_bar t b font
     { left = r.left; top = r.top; right = r.right; bottom = y0 };
-  render t (r.right - r.left) (r.bottom - y0);
+  render t font (r.right - r.left) (r.bottom - y0);
   Graphics.copy t.picture b canvas;
   (* the corners clicked so far, joined *)
   let cs = shift x0 y0 t.corners in
@@ -278,6 +345,10 @@ let update (t : t) (e : Texts.event) : bool =
                               && y >= r.top + bar ->
       stroke t (x - r.left, y - r.top - bar);
       true
+  | Texts.Key k when t.writing <> None ->
+      (match t.writing with Some s -> write t s k | None -> ());
+      stale t;
+      true
   | Texts.Key '\n' -> fill t; true
   | Texts.Key 'u' -> choose t Undo; true
   | Texts.Key 'c' -> choose t Clear; true
@@ -287,7 +358,8 @@ let update (t : t) (e : Texts.event) : bool =
 let element () : Texts.element =
   let t =
     { shapes = []; color = Graphics.black; mode = Brush; last = None;
-      corners = []; picture = Graphics.create 0 0; fresh = [] }
+      corners = []; picture = Graphics.create 0 0; fresh = [];
+      writing = None }
   in
   { size = (520, 384); paint = draw t; update = update t }
 

@@ -19,7 +19,8 @@
  * Against t-IX's machine (TinyMachine, its CPU ARM-like): the
  * registers; the two modes, the traps and eret; the timer and its
  * interrupts, so a loop that never ends hangs u-IX; base and bound and
- * the pages; the cores; the sound; the network's card, the device
+ * the pages; the cores; the sound's voices, mixed, the speaker here
+ * taking one stream; the network's card, the device
  * carrying IP's packets themselves, to and from the host's end of the
  * wire (host/Peer); and the front ends
  * in a browser and on a socket, u-IX's window being tiny-machine's
@@ -51,6 +52,10 @@ type t = {
   mutable send : string -> unit;  (* a packet to the network *)
   mutable receive : int -> string;  (* the next one, in ms at most, or "" *)
   mutable time : unit -> int;  (* the seconds since 2000-01-01 UTC *)
+  mutable hear : string -> unit;  (* samples to the speaker *)
+  mutable millis : unit -> int;  (* the host's clock, for the speaker *)
+  mutable due : int;  (* when the speaker ends what it was given, in
+                       * samples of the clock (8 a ms) *)
   mutable date : int * int;  (* the clock's last read: its days, seconds *)
   mutable event : event;  (* the last one *)
   mutable entry : int;  (* the kernel's entry: a word the kernel sets *)
@@ -178,6 +183,14 @@ let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
       m.date <- (t / 86400, t mod 86400);
       fst m.date
   | 6, 1 -> snd m.date
+  | 7, 0 ->
+      if a < 0 || b < 0 || a + b > Word.size m.mem then fail m "bad address";
+      let now = 8 * m.millis () in
+      if b > 0 then begin
+        m.hear (Word.sub m.mem a b);
+        m.due <- max now m.due + b
+      end;
+      max 0 (m.due - now)
   | _ -> fail m ("no device " ^ string_of_int dev ^ ", " ^ string_of_int op)
 
 (*****************************************************************************)
@@ -376,6 +389,7 @@ let create (megs : int) (image : string) (trace : bool) : t =
     put = (fun _ -> ()); get = (fun () -> -1); say = (fun _ -> ());
     written = (fun _ -> ()); show = (fun _ -> ()); wait = (fun _ -> End);
     send = (fun _ -> ()); receive = (fun _ -> ""); time = (fun () -> 0);
+    hear = (fun _ -> ()); millis = (fun () -> 0); due = 0;
     date = (0, 0); event = End; entry = 0; names = 0; width = 1024;
     height = 768; screen = 0 }
 

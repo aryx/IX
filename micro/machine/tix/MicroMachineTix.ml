@@ -7,7 +7,8 @@
  * tiny-windows'), the keys and the mouse from there. An image in its
  * binary form alone (micro-ml's output), not the text that
  * MicroMachine.ml assembles. With -net or -net-out, the network
- * (device 5) through tiny-machine's.
+ * (device 5) through tiny-machine's; the speaker (device 7) is
+ * tiny-kernel's.
  *)
 module TSys = TinyLibSystem
 module D = TinyLibDraw
@@ -159,6 +160,25 @@ let window (caps : caps) (m : Machine.t) : unit =
   in
   m.wait <- wait
 
+(* The speaker (device 7): a voice of tiny-kernel's, /dev/audio, opened
+ * at the first samples, each block written as its message p n (as
+ * t-IX's play writes); none when the kernel has no speaker. The kernel
+ * takes a voice's samples at most a second ahead, so a write may
+ * wait. *)
+let speaker (caps : caps) (m : Machine.t) : unit =
+  let voice = ref None and tried = ref false in
+  m.hear <-
+    (fun samples ->
+      if not !tried then begin
+        tried := true;
+        voice := (try Some (TSys.open_audio caps) with Failure _ -> None)
+      end;
+      match !voice with
+      | Some fd ->
+          TSys.write fd (D.msg 'p' [ String.length samples ] ^ samples)
+      | None -> ());
+  m.millis <- (fun () -> TSys.millis caps)
+
 (*****************************************************************************)
 (* The network: tiny-machine's *)
 (*****************************************************************************)
@@ -308,6 +328,7 @@ let main (caps : caps) (argv : string array) : Exit.t =
        | _ -> ());
       console caps m (!save <> "");
       m.time <- (fun () -> TSys.time caps);
+      speaker caps m;
       if !win then begin
         window caps m;
         if Machine.shown m <> "" then m.show (Machine.shown m)

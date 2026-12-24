@@ -6,7 +6,8 @@
 # (modules), beside the library, the kernel's drivers and the graphics,
 # the other files the disk wants (files, if any), the keys and the
 # clicks (events, as micro-machine -events reads them), what the
-# console must say (out) and the last screen's checksum (md5). The boot
+# console must say (out) and the last screen's checksum (md5), and the
+# speaker's samples' (audio.md5, micro-machine -audio) if any. The boot
 # writes them all to an empty disk, with the font, and loads them; the
 # last module draws, given the events. RECORD=1 records md5, and
 # screen.png then shows the screen; KEEP=dir keeps it in dir/x.ppm.
@@ -18,24 +19,31 @@
 work
 boot_image $W/boot.img || exit 1
 status=0
-for x in ${*:-hello system apps doc web paint sheet}; do
+for x in ${*:-hello system apps doc web paint sheet music}; do
   T=micro/tests/screen/$x
   boot_input "$(base) $(cat $T/modules)" micro/fonts/plan9.hex \
     $(cat $T/files 2> /dev/null) > $W/input
   rm -f $W/disk $W/s.ppm
+  rm -f $W/a.wav
   timeout 300 $MM -m 64 -d $W/disk -net micro/tests/net/www \
     -events $T/events -screen $W/s.ppm \
+    $([ -f $T/audio.md5 ] && echo -audio $W/a.wav) \
     $W/boot.img < $W/input > $W/got 2>&1
   [ -n "$KEEP" ] && cp $W/s.ppm $KEEP/$x.ppm
+  [ -n "$KEEP" ] && [ -f $W/a.wav ] && cp $W/a.wav $KEEP/$x.wav
   sum=$(md5sum < $W/s.ppm | cut -c1-32)
+  heard=$([ -f $T/audio.md5 ] && md5sum < $W/a.wav | cut -c1-32)
   if ! diff $T/out $W/got > $W/diff; then
     echo "FAIL  $x: the console"; head -20 $W/diff; status=1
   elif [ -n "$RECORD" ]; then
     echo $sum > $T/md5
+    [ -f $T/audio.md5 ] && echo $heard > $T/audio.md5
     pnmtopng $W/s.ppm > $T/screen.png
     echo "recorded $T/md5, $T/screen.png"
   elif [ "$sum" != "$(cat $T/md5)" ]; then
     echo "FAIL  $x: the screen is not the recorded one"; status=1
+  elif [ -f $T/audio.md5 ] && [ "$heard" != "$(cat $T/audio.md5)" ]; then
+    echo "FAIL  $x: the speaker's samples are not the recorded ones"; status=1
   else
     echo "ok    $x: the console and the screen, after its events"
   fi

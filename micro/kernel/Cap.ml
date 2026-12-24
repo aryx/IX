@@ -34,10 +34,11 @@ type screen = Screen_
 type input = Input_  (* the keys and the mouse *)
 type net = Net_
 type clock = Clock_
+type audio = Audio_  (* the speaker *)
 
 type t = {
   disk : disk; read : read; screen : screen; input : input; net : net;
-  clock : clock }
+  clock : clock; audio : audio }
 
 (*****************************************************************************)
 (* Made *)
@@ -58,4 +59,4 @@ let boot () : t =
   if !booted_ then failwith "Cap.boot: the capabilities are given already";
   booted_ := true;
   { disk = Disk_; read = Read_; screen = Screen_; input = Input_;
-    net = Net_; clock = Clock_ }
+    net = Net_; clock = Clock_; audio = Audio_ }

@@ -15,7 +15,7 @@
 
 let help : string =
   "usage: micro-machine [-m megs] [-t] [-d disk] [-window | -events file]\n\
-   [-size WxH] [-screen ppm] [-save state] [-resume] [-count]\n\
+   [-size WxH] [-screen ppm] [-audio wav] [-save state] [-resume] [-count]\n\
    [-profile [-map file]]\n\
    [-net dir] [-net-out] [-net-trace] image\n\
    Runs an image of u-IX's machine (micro/docs/machine.md): image.s as\n\
@@ -25,11 +25,12 @@ let help : string =
    (tiny-machine-window), the keys and the mouse from there; -events: from\n\
    the file's lines instead (Display.ml), the screen in no window;\n\
    -size: the screen's, 1024x768 by default; -screen: the last screen\n\
-   shown, written at the end. -save: at the end of the console's input,\n\
-   or of -events', the machine's registers and memory written to the\n\
-   file (a booted u-IX, say), and the machine stopped; -resume: image is\n\
-   such a state, the machine goes on from there (with the disk and the\n\
-   screen's size it had).\n\
+   shown, written at the end; -audio: the speaker's samples (device 7),\n\
+   kept and written at the end as a WAV file. -save: at the end of the\n\
+   console's input, or of -events', the machine's registers and memory\n\
+   written to the file (a booted u-IX, say), and the machine stopped;\n\
+   -resume: image is such a state, the machine goes on from there (with\n\
+   the disk and the screen's size it had).\n\
    -count: the instructions run, said on stderr at the end, then each\n\
    opcode's, the most run first. -profile: instead, each function's, the\n\
    most run first: the modules' names from the loader's table, the\n\
@@ -248,10 +249,22 @@ let image_of (file : string) : string =
   end
   else s
 
+(* The speaker's samples, signed bytes at 8,000 a second, as a WAV
+ * file: 8 bits unsigned, one channel. *)
+let wav (samples : string) : string =
+  let n = String.length samples in
+  let le (k : int) (v : int) : string =
+    String.init k (fun i -> Char.chr ((v lsr (8 * i)) land 0xff))
+  in
+  "RIFF" ^ le 4 (36 + n) ^ "WAVEfmt " ^ le 4 16 ^ le 2 1 ^ le 2 1
+  ^ le 4 8000 ^ le 4 8000 ^ le 2 1 ^ le 2 8 ^ "data" ^ le 4 n
+  ^ String.map (fun c -> Char.chr ((Char.code c + 128) land 0xff)) samples
+
 let () =
   let megs = ref 4 and trace = ref false and file = ref "" in
   let disk = ref "" and window = ref false and events = ref "" in
   let screen = ref "" and save = ref "" and resume = ref false in
+  let audio = ref "" in
   let count = ref false and size = ref "" in
   let profile = ref false and map = ref "" in
   let net = ref "" and net_out = ref false and net_trace = ref false in
@@ -263,6 +276,7 @@ let () =
     | "-window" :: rest -> window := true; args rest
     | "-events" :: f :: rest -> events := f; args rest
     | "-screen" :: f :: rest -> screen := f; args rest
+    | "-audio" :: f :: rest -> audio := f; args rest
     | "-save" :: f :: rest -> save := f; args rest
     | "-resume" :: rest -> resume := true; args rest
     | "-count" :: rest -> count := true; args rest
@@ -304,6 +318,11 @@ let () =
     else None
   in
   if d <> None && Machine.shown m <> "" then m.show (Machine.shown m);
+  let heard = Buffer.create 0 in
+  if !audio <> "" then begin
+    let hear = m.hear in
+    m.hear <- (fun s -> Buffer.add_string heard s; hear s)
+  end;
   let status =
     try
       if !profile then begin
@@ -329,6 +348,11 @@ let () =
       0
   in
   flush stdout;
+  if !audio <> "" then begin
+    let o = open_out_bin !audio in
+    output_string o (wav (Buffer.contents heard));
+    close_out o
+  end;
   (match d with
    | Some d when !screen <> "" ->
        let o = open_out_bin !screen in

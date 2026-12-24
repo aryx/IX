@@ -56,7 +56,8 @@ so given; few are ported.
 | tetris | a snake | `games/Snake` |
 | vcs | snapshots of the disk's files, the unchanged kept once | `apps/Vcs`; hashes, branches, merges, diffs of lines |
 | paint | shapes, not pixels: strokes and polygons, Graphics' Polygon and Line | `apps/Paint`; the picture is not saved |
-| play, orrery | nothing: no sound device; no float | |
+| play | tunes written as text, synthesized, on a speaker of one stream | `apps/Music`; WAV files, the kernel's voices mixed |
+| orrery | nothing: no float | |
 | www | pages read as documents | `apps/Web`; a browser |
 | get, ping | functions applied at the toplevel | `apps/Utils`; the network |
 | db, put, httpd | nothing | a database; the network |

@@ -402,6 +402,7 @@ let capability (st : state) (t : ty) : Tree.expr option =
   | Tcon ("Cap.input", []) -> Some (Tree.Field (Tree.Var "env", "input"))
   | Tcon ("Cap.net", []) -> Some (Tree.Field (Tree.Var "env", "net"))
   | Tcon ("Cap.clock", []) -> Some (Tree.Field (Tree.Var "env", "clock"))
+  | Tcon ("Cap.audio", []) -> Some (Tree.Field (Tree.Var "env", "audio"))
   | _ -> None
 
 (* e's type, and e with its global names qualified; env: the locals. *)

@@ -16,7 +16,7 @@ back : Cap.net -> unit
 copy : Cap.net -> unit
 wp : Cap.net -> string -> unit
 www : Cap.net -> string -> unit
-(ls /bin: these; ls /mod/M: the values of the module M, one of Array Buffer Bytes Calc Cap Char Clock Command Console Disk Dns Doc Edit Files Font Frames Graphics Hashtbl Html Http Input Ip List Mem Net Paint Screen Sheet Shell Snake Stdlib String Syntax Tcp Texts Thread Udp Utils Vcs Viewers Web; cd, pwd)
+(ls /bin: these; ls /mod/M: the values of the module M, one of Array Buffer Bytes Calc Cap Char Clock Command Console Disk Dns Doc Edit Files Font Frames Graphics Hashtbl Html Http Input Ip List Mem Music Net Paint Screen Sheet Shell Snake Speaker Stdlib String Syntax Tcp Texts Thread Udp Utils Vcs Viewers Web; cd, pwd)
 % bin/
 mod/
 init
@@ -49,7 +49,7 @@ back : Cap.net -> unit
 copy : Cap.net -> unit
 wp : Cap.net -> string -> unit
 www : Cap.net -> string -> unit
-% % 41
+% % 43
 % dir_sectors : int
 directory : Cap.read -> bytes
 entries : int
@@ -118,7 +118,7 @@ show : unit -> string
 % - : unit = ()
 % f : string -> string
 % - : int * string = (2, "a!")
-% exception Failure "micro/kernel/Cap.ml: cannot be loaded again: Web uses its types"
+% exception Failure "micro/kernel/Cap.ml: cannot be loaded again: Speaker uses its types"
 % exception Failure "micro/system/Help.md: its name does not end in .ml"
 % unbound value Phrase1.it
 % exception Failure "Cap.boot: the capabilities are given already"

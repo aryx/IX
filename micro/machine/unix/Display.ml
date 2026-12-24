@@ -19,12 +19,16 @@
  *                      passing for a game, the same at each run
  *
  * In both, the last screen shown can be written to a PPM at the end.
+ * The speaker (device 7) is here too: its samples go to the window,
+ * which plays them, on the clock of the wall; with a file, its clock is
+ * the time waited, the same at each run.
  *)
 
 type t = {
   m : Machine.t;
   mutable shown : string;
   queue : Machine.event Queue.t;
+  mutable waited : int;  (* the ms of the waits timed out, -events' clock *)
 }
 
 (* A 3-3-2 pixel's red, green and blue bytes, at 3 times its value *)
@@ -86,13 +90,18 @@ let push (d : t) (lines : string list) : unit =
  * at their end, the machine paused if save (Machine.Pause), else the
  * input's end. *)
 let events (m : Machine.t) (text : string) (save : bool) : t =
-  let d = { m; shown = ""; queue = Queue.create () } in
+  let d = { m; shown = ""; queue = Queue.create (); waited = 0 } in
   push d (String.split_on_char '\n' text);
   m.show <- (fun pixels -> d.shown <- pixels);
   m.wait <-
-    (fun _ ->
-      try Queue.pop d.queue
-      with Queue.Empty -> if save then raise Machine.Pause else Machine.End);
+    (fun ms ->
+      match Queue.pop d.queue with
+      | Machine.Timeout -> d.waited <- d.waited + ms; Machine.Timeout
+      | e -> e
+      | exception Queue.Empty ->
+          if save then raise Machine.Pause else Machine.End);
+  (* the speaker's clock: the time waited, the same at each run *)
+  m.millis <- (fun () -> d.waited);
   d
 
 (* [latest d e]: the moves of the mouse that wait after e, its buttons
@@ -118,7 +127,7 @@ let window_program () : string =
 
 (* window m: m's screen in a window, its events from there. *)
 let window (m : Machine.t) : t =
-  let d = { m; shown = ""; queue = Queue.create () } in
+  let d = { m; shown = ""; queue = Queue.create (); waited = 0 } in
   let screen_r, to_w = Unix.pipe ~cloexec:true () in
   let from_w, events_w = Unix.pipe ~cloexec:true () in
   let prog = window_program () in
@@ -143,6 +152,16 @@ let window (m : Machine.t) : t =
     (fun pixels ->
       d.shown <- pixels;
       if Queue.is_empty d.queue then send () else unsent := true);
+  (* the speaker's samples, which the window plays (tiny-machine's
+   * message A n and n bytes), on the clock of the wall *)
+  m.hear <-
+    (fun samples ->
+      output_string out
+        ("A " ^ string_of_int (String.length samples) ^ "\n" ^ samples);
+      flush out);
+  let start = Unix.gettimeofday () in
+  m.millis <-
+    (fun () -> int_of_float ((Unix.gettimeofday () -. start) *. 1000.));
   (* Reads what the window wrote, when it wrote something in the time
    * (0: forever). Its end, the window closed, is the input's. *)
   let rec wait (ms : int) : Machine.event =

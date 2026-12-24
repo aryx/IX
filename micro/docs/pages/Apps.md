@@ -6,6 +6,8 @@ program.
 `Snake.view`
 A spreadsheet, its cells kept in a file of their own, a line each:
 `Sheet.view "budget.sheet"`
+A tune, its notes a text, played on the speaker:
+`Music.view "micro/system/tune.score"`
 `Edit.view "micro/apps/Calc.ml"`
 Or in a page, as an element: select a place with the right button,
 click the phrase, then click the game and steer it with the arrows:

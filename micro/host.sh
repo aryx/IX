@@ -25,6 +25,7 @@
 #                   (system/'s System or Console) last
 #   SYSTEM_FILES    the other files the system's disk has: the font, the
 #                   Tool, the help and its pages, the Tool's hello.ml
+#                   and its tune
 #   files f...      the console's input that writes the files f to the
 #                   disk: each one as its name, its number of lines and
 #                   its lines (Sources)
@@ -96,7 +97,7 @@ system() {
 }
 
 SYSTEM_FILES="micro/fonts/plan9.hex micro/system/Tool.txt
-  micro/system/Help.md
+  micro/system/Help.md micro/system/tune.score
   $(ls micro/docs/pages/*.md) micro/tests/corpus/hello.ml"
 
 files() {

@@ -1,0 +1,32 @@
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The speaker's driver, by the machine's device 7: samples of a signed
+ * byte each, 8,000 a second, as t-IX's speaker takes them. The host
+ * plays them after those given before, and says how many it has not
+ * played yet, so that a program keeps the speaker fed a little ahead,
+ * and no further: a tenth of a second of sound is 800 samples.
+ *
+ *     the program   --samples-->  [play]  --device 7-->  the host plays
+ *         ^                                                  |
+ *         +--------------- how many wait to be played --------+
+ *
+ * dropped:
+ * Against t-IX's speaker (KAudio): its voices, each a program's, mixed
+ * by the kernel; and a voice held back when it is a second ahead. u-IX
+ * has one program, and a function that plays more than it should only
+ * makes its own sound late.
+ *)
+
+(*****************************************************************************)
+(* The device *)
+(*****************************************************************************)
+
+(* The samples a second. *)
+let rate : int = 8000
+
+(* [play a samples]: the samples given to the speaker, after those it
+ * has; how many it has not played yet, those included. play a "" only
+ * asks. *)
+let play (_ : Cap.audio) (samples : string) : int =
+  io_ 7 0 (Mem.addr samples + 4) (String.length samples)

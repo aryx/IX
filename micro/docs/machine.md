@@ -229,3 +229,13 @@ seconds into that day, of the same read (`Clock`). A count of seconds
 would not fit in a word of 31 bits (an int of 30) past 2017. Under
 `-events` the clock stays at 2000-01-01 00:00:00, so that a test's
 screens do not change from one run to the next.
+
+Device 7 is the speaker: samples of a signed byte, 8,000 a second.
+Operation 0 gives it the b samples at a, to play after those it has (b
+may be 0), and gives how many it has not played yet, these included
+(`Speaker`). The host counts them on a clock of its own: the wall's
+with `-window`, whose program plays them (tiny-machine-window's
+message `A n`); tiny-kernel's under t-IX, the samples written to a
+voice of its `/dev/audio`; and under `-events` the time the machine
+waited, so that a test hears the same samples at each run, kept in a
+WAV file by `-audio`. The web page plays none.

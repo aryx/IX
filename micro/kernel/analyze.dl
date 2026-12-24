@@ -29,11 +29,12 @@ kernel_unit('Clock').
 kernel_unit('Disk'). kernel_unit('Files'). kernel_unit('Screen').
 kernel_unit('Input'). kernel_unit('Command'). kernel_unit('Load').
 kernel_unit('Toplevel'). kernel_unit('Boot'). kernel_unit('Net').
+kernel_unit('Speaker').
 
 % The devices' drivers, which may use the instruction io (Stdlib's io_):
 % Stdlib for the console, Mem for the heap's registers.
 driver('Stdlib'). driver('Mem'). driver('Disk'). driver('Screen').
-driver('Input'). driver('Net'). driver('Clock').
+driver('Input'). driver('Net'). driver('Clock'). driver('Speaker').
 
 % Who may call Cap.boot: the image's boot, and System or Console, the
 % loaded system's last module, which hands the capabilities on as env.
@@ -72,6 +73,7 @@ rule_broken(F, 'Cap.boot named outside the boot') :-
 cap_type('Cap.disk', 'disk'). cap_type('Cap.read', 'read').
 cap_type('Cap.screen', 'screen'). cap_type('Cap.input', 'input').
 cap_type('Cap.net', 'net'). cap_type('Cap.clock', 'clock').
+cap_type('Cap.audio', 'audio').
 
 % F takes the capability C, as a parameter of its type.
 holds(F, C) :- parameter(F, _, P), vtype(P, T), cap_type(T, C).
@@ -80,7 +82,7 @@ holds(F, C) :- parameter(F, _, P), vtype(P, T), cap_type(T, C).
 % have a capability (not Stdlib's console nor Mem's heap), and Thread
 % for its own clock (Thread.now).
 locked_driver('Disk'). locked_driver('Screen'). locked_driver('Input').
-locked_driver('Net'). locked_driver('Clock').
+locked_driver('Net'). locked_driver('Clock'). locked_driver('Speaker').
 cap_owner(U) :- locked_driver(U).
 cap_owner('Thread').
 
@@ -122,6 +124,7 @@ unused_cap('screen', 'takes Cap.screen but never uses it').
 unused_cap('input', 'takes Cap.input but never uses it').
 unused_cap('net', 'takes Cap.net but never uses it').
 unused_cap('clock', 'takes Cap.clock but never uses it').
+unused_cap('audio', 'takes Cap.audio but never uses it').
 rule_broken(F, M) :-
   holds(F, C), fun_unit(F, U), U \= 'Cap', not uses(F, C), unused_cap(C, M).
 

@@ -419,6 +419,12 @@ let run (m : Machine.t) (canvas : U.any) (jit : bool) : unit =
     (fun () ->
       let ms = Js.float_of_number (call (get U.global "Date") "now" [||]) in
       int_of_float (ms /. 1000.) - 946684800);
+  (* the speaker's clock, from the page's start; its samples are not
+   * played (no Web Audio here) *)
+  let now () : float =
+    Js.float_of_number (call (get U.global "Date") "now" [||]) in
+  let start = now () in
+  m.millis <- (fun () -> int_of_float (now () -. start));
   listen_input canvas m;
   ignore (call canvas "focus" [||]);
   status ("Running. Click the screen to type in it. " ^ !loop_said);

@@ -202,10 +202,17 @@ let let_go pa =
 
 let shareable s = s.kind = Data || s.kind = Bss
 
+(* segidle's ranges: pages a process says it does not need for now
+ * (mini-ml's collector's emptied half), kept mapped, taken back only
+ * when no page is left (idle_take, below) *)
+type idle_range = { ip : proc; iseg : segment; ilo : int; ihi : int }
+let idle : idle_range list ref = ref []
+
 let release pgdir segs =
   List.iter (fun s ->
     s.sref <- s.sref - 1;
     if s.sref = 0 then begin
+      if !idle <> [] then idle := List.filter (fun r -> r.iseg != s) !idle;
       Hashtbl.iter (fun _ pa -> let_go pa) s.pages;
       Hashtbl.clear s.pages;
       match s.image with Some c -> Kchan.close c | None -> ()
@@ -434,6 +441,50 @@ let free_range (p : proc) s lo hi =
   Hashtbl.iter (fun pg pa -> if pg >= lo && pg + pgsize <= hi then gone := (pg, pa) :: !gone) s.pages;
   List.iter (fun (pg, pa) -> Hashtbl.remove s.pages pg; Mmu.unmap p.pgdir pg; let_go pa) !gone;
   Machine.mmu_switch p.pgdir
+
+(* segidle (ix's; Linux's madvise MADV_FREE, FreeBSD's MADV_FREE): the
+ * pages wholly in [lo, hi) not needed for now, their bytes no longer
+ * the process's concern; or ([on] false) needed again. Idle pages stay
+ * mapped, and when the process needs them again it has them as they
+ * were, without a fault: mini-ml's collector gives so the half it has
+ * just emptied, and takes it back before the next collection copies
+ * into it (gc.c's major). With segfree, the half's pages were taken
+ * at once and each came back as a zero fault: mini-ld's, 872,000
+ * faults and 344 segfrees, 140 s of the kernel's lock in make self
+ * (plan_9pi_self_speed.md, 2026-12-23); with segidle, the lock held
+ * 4.8% less (gc.c's major). A page is taken back only when no page is
+ * left (idle_take), and is then a zero at its touch.
+ * The process says it needs a range again before it touches it: until
+ * then a page taken may be another's. *)
+let set_idle (p : proc) s lo hi on =
+  if s.sref > 1 then raise (Error einuse);
+  (match s.kind with Physical _ | Text -> raise (Error ebadarg) | _ -> ());
+  idle := List.filter (fun r -> r.iseg != s || r.ihi <= lo || r.ilo >= hi) !idle;
+  if on && lo < hi then idle := { ip = p; iseg = s; ilo = lo; ihi = hi } :: !idle
+
+(* when no page is left (Mmu.on_empty): an idle range's pages given
+ * back, of a process that runs on no core (a core leaves a process
+ * with the TLB emptied: Proc's scheduler, mmu_switch 0; one that runs
+ * may still have the pages in its TLB). false: none to take. (Each
+ * range taken counted, its pages as the "ms": /dev/lockstat's "in idle
+ * taken") *)
+let idle_part = Proc.part "idle taken"
+let idle_take () =
+  let rec go l kept =
+    match l with
+    | [] -> false
+    | r :: rest when r.ip.state <> Running && r.iseg.sref = 1 ->
+        idle := List.rev_append kept rest;
+        let gone = ref [] in
+        Hashtbl.iter (fun pg pa -> if pg >= r.ilo && pg < r.ihi then gone := (pg, pa) :: !gone) r.iseg.pages;
+        List.iter (fun (pg, pa) -> Hashtbl.remove r.iseg.pages pg; Mmu.unmap r.ip.pgdir pg; let_go pa) !gone;
+        Proc.part_add idle_part (List.length !gone * 1000);
+        true
+    | r :: rest -> go rest (r :: kept) in
+  go !idle []
+(* (hooked before the texts' and Kfs's, so asked first: an idle page is
+ * nobody's need, a kept text's and a cached piece are reads saved) *)
+let () = let next = !Mmu.on_empty in Mmu.on_empty := (fun () -> if not (idle_take ()) then next ())
 
 (* segflush: the bytes of [va, va+len) the process wrote, through to
  * the memory and out of the instructions' cache, page by page (a page

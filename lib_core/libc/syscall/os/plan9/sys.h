@@ -42,3 +42,4 @@
 #define FVERSION    37
 #define FAUTH       38
 #define ERRSTR      39
+#define SEGIDLE     40

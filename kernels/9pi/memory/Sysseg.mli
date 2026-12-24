@@ -52,5 +52,9 @@ val syssegdetach : proc -> int -> int
 (* makes the pages wholly in [va, va+len) zeros again *)
 val syssegfree : proc -> int -> int -> int
 
+(* says the pages wholly in [va, va+len) are not needed for now (on 1)
+ * or needed again (0) (Fault.set_idle) *)
+val syssegidle : proc -> int -> int -> int -> int
+
 (* makes what was written in [va, va+len) ready to run (Fault.sync) *)
 val syssegflush : < Kcap.user; .. > -> proc -> int -> int -> int

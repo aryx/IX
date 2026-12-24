@@ -11,7 +11,7 @@ type call =
   | Nop | Rfork | Exec | Exits | Await | Brk | Open | Close | Dup | Fd2path | Pread | Pwrite | Seek
   | Create | Remove | Chdir | Stat | Fstat | Wstat | Fwstat | Bind | Mount | Unmount | Sleep | Alarm
   | Notify | Noted | Pipe | Segattach | Segdetach | Segfree | Segflush | Segbrk
-  | Rendezvous | Semacquire | Semrelease | Tsemacquire | Fversion | Fauth | Errstr
+  | Rendezvous | Semacquire | Semrelease | Tsemacquire | Fversion | Fauth | Errstr | Segidle
 
 let calls = [|
   Nop, "Nop"; Rfork, "Rfork"; Exec, "Exec"; Exits, "Exits"; Await, "Await"; Brk, "Brk";
@@ -21,7 +21,8 @@ let calls = [|
   Sleep, "Sleep"; Alarm, "Alarm"; Notify, "Notify"; Noted, "Noted"; Pipe, "Pipe";
   Segattach, "Segattach"; Segdetach, "Segdetach"; Segfree, "Segfree"; Segflush, "Segflush";
   Segbrk, "Segbrk"; Rendezvous, "Rendez"; Semacquire, "Semacquire"; Semrelease, "Semrelease";
-  Tsemacquire, "Tsemacquire"; Fversion, "Fversion"; Fauth, "Fauth"; Errstr, "Errstr" |]
+  Tsemacquire, "Tsemacquire"; Fversion, "Fversion"; Fauth, "Fauth"; Errstr, "Errstr";
+  Segidle, "Segidle" |]
 
 (* (a call's account is its number: /dev/lockstat's names) *)
 let () = Array.iteri (fun i (_, name) -> Proc.account_names.(i) <- name) calls
@@ -75,5 +76,6 @@ let call (caps : < Kcap.user; Kcap.procs; .. >) (p : proc) c a words =
   | Segattach -> let cls = str 1 in Sysseg.syssegattach p a.(0) cls a.(2) a.(3)
   | Segdetach -> Sysseg.syssegdetach p a.(0)
   | Segfree -> Sysseg.syssegfree p a.(0) a.(1)
+  | Segidle -> Sysseg.syssegidle p a.(0) a.(1) a.(2)
   | Segflush -> Sysseg.syssegflush caps p a.(0) a.(1)
   | _ -> raise (Error "not yet")

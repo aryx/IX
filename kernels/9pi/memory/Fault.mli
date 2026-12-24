@@ -153,6 +153,13 @@ val detach : proc -> segment -> unit
  * einuse when s is shared) *)
 val free_range : proc -> segment -> int -> int -> unit
 
+(* [set_idle p s lo hi on] does segidle's work: the pages of s wholly in
+ * [lo, hi) stay mapped, and are taken back only when no page is left,
+ * of a process running on no core, then zeros at their next touch;
+ * [on] false: the range needed again, its pages as they are (Error
+ * einuse when s is shared, ebadarg for a text or a device's memory) *)
+val set_idle : proc -> segment -> int -> int -> bool -> unit
+
 (* [sync p va len] does segflush's work: it puts the bytes the process
  * wrote there in memory, and out of the instruction cache
  * (Machine.Phys.sync), so that the process may run them. It raises

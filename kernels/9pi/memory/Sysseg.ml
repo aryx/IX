@@ -63,5 +63,15 @@ let syssegfree (p : proc) va len =
   Fault.free_range p s (Mmu.pgroundup va) ((va + len) land lnot (pgsize - 1));
   0
 
+(* segidle(va, len, on), ix's: the pages wholly in [va, va+len) of any
+ * segment but the text not needed for now ([on] 1), or needed again
+ * (0) (Fault.set_idle) *)
+let syssegidle (p : proc) va len on =
+  let s = match Fault.segment p va with
+    | Some s when s.kind <> Text -> s
+    | _ -> raise (Error ebadarg) in
+  Fault.set_idle p s (Mmu.pgroundup va) ((va + len) land lnot (pgsize - 1)) (on <> 0);
+  0
+
 let syssegflush (caps : < Kcap.user; .. >) (p : proc) va len =
   Fault.sync caps p va len; 0

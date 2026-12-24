@@ -190,3 +190,10 @@ TEXT segflush(SB), $0
 	MOVW	$SEGFLUSH, R0
 	SWI	$0
 	RET
+
+// segidle(va, len, on): ix's (mini-9pi's Fault.set_idle)
+TEXT segidle(SB), $0
+	MOVW	R0, 0(FP)
+	MOVW	$SEGIDLE, R0
+	SWI	$0
+	RET

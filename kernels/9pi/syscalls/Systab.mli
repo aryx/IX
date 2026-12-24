@@ -60,6 +60,7 @@ type call =
   | Create | Remove | Chdir | Stat | Fstat | Wstat | Fwstat | Bind | Mount | Unmount | Sleep | Alarm
   | Notify | Noted | Pipe | Segattach | Segdetach | Segfree | Segflush | Segbrk
   | Rendezvous | Semacquire | Semrelease | Tsemacquire | Fversion | Fauth | Errstr
+  | Segidle
 
 (* the calls by number, each with its name *)
 val calls : (call * string) array

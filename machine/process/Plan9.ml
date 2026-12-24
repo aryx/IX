@@ -716,7 +716,7 @@ let names = [|
   "nop"; "rfork"; "exec"; "exits"; "await"; "brk"; "open"; "close"; "dup"; "fd2path"; "pread"; "pwrite"; "seek";
   "create"; "remove"; "chdir"; "stat"; "fstat"; "wstat"; "fwstat"; "bind"; "mount"; "unmount"; "sleep"; "alarm";
   "notify"; "noted"; "pipe"; "segattach"; "segdetach"; "segfree"; "segflush"; "segbrk"; "rendezvous";
-  "semacquire"; "semrelease"; "tsemacquire"; "fversion"; "fauth"; "errstr" |]
+  "semacquire"; "semrelease"; "tsemacquire"; "fversion"; "fauth"; "errstr"; "segidle" |]
 
 let log_calls = ref false
 
@@ -800,6 +800,7 @@ let syscall p (st : Arm32_isa.state) =
       | 29 -> sys_segdetach p (arg 0)
       | 30 -> sys_segfree p (arg 0) (arg 1)
       | 31 -> sys_segflush ()                                        (* segflush(va, len) *)
+      | 40 -> 0         (* segidle(va, len, on): the pages kept as they are *)
       | 39 ->                                                        (* errstr(buf, n): exchanged *)
           let n = sarg 1 in
           let mine = Memory.read_cstring m (arg 0) in

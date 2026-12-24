@@ -12,6 +12,9 @@ A tune, its notes a text, played on the speaker:
 `Music.view "micro/system/tune.score"`
 A document shown as slides, a heading each:
 `Slides.view "micro/docs/pages/Talk.md"`
+A letter, beside Word's tool: select, then click a look or a list;
+`Edit.store` in its menu keeps it as Markdown's marks:
+`Word.view "letter"`
 `Edit.view "micro/apps/Calc.ml"`
 Or in a page, as an element: select a place with the right button,
 click the phrase, then click the game and steer it with the arrows:

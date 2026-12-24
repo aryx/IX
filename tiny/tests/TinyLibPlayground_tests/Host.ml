@@ -1,9 +1,10 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt. *)
 
-(* ../../TinyAppSquare.ml on the host, by OCaml, with no machine and no loop: a model
- * after some keys and frames (the game's own functions), its shapes
- * shown by TinyLibPlayground.ml, whose messages the stub kept (TinySystemTest); then
+(* ../../TinyGames/TinyGameSquare.ml on the host, by OCaml, with no
+ * machine and no loop: a model after some keys and frames (the game's
+ * own functions), its shapes shown by TinyLibPlayground.ml, whose
+ * messages the stub kept (TinySystemTest); then
  * KGraphics.ml draws them on KRaw's screen, written as
  * tiny-machine -screen writes it. The model's place is printed.
  * usage: Host.exe font1.bin out.ppm *)
@@ -13,7 +14,7 @@ let () =
   Cap.main @@ fun caps ->
   let font = In_channel.with_open_bin Sys.argv.(1) In_channel.input_all in
   Bytes.blit_string font 0 KRaw.mem 0x1000 (String.length font);
-  let g = TinyAppSquare.game in
+  let g = TinyGameSquare.game in
   let after keys m =
     List.fold_left (fun m k -> g.update (TinyLibPlayground.Key k) m) m keys in
   let rec frames n m =

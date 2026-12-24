@@ -207,7 +207,7 @@ read than four faces, and kept for that:
     FONT = ../../kernels/lib_machine/font1.bin      # tiny-kernel's image
     TINY_FONT=kernels/lib_machine/font1.bin tiny-office    # the host's
 
-The host tests of `KGraphics`, `TinyLibGUI`, `TinyAppTetris`
+The host tests of `KGraphics`, `TinyLibGUI`, `TinyGameTetris`
 and `TinyLibPlayground` draw with `font1.bin` (their recorded screens
 are of it; `KGraphics`' also with `grey.font`, on the host
 and on tiny-machine); tiny-kernel's sessions (`make check`) with

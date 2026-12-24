@@ -123,7 +123,7 @@
  * TinyKernel provides the five descriptors, the pipes, the box and
  * ready; KGraphics, inside the kernel, holds the images;
  * TinyLibDraw builds and parses the messages. The programs that run in
- * a window (paint, written in C in user/paint.c, and TinyAppTetris,
+ * a window (paint, written in C in user/paint.c, and TinyGameTetris,
  * built on TinyLibPlayground) also run without it.
  *
  * exercises:

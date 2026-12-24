@@ -1,8 +1,6 @@
 TinyAppCalculator.o: TinyLibGUI.tmi TinyLibPlayground.tmi TinyAppCalculator.mli
 TinyAppOrrery.o: TinyLibPlayground.tmi TinyAppOrrery.mli
-TinyAppSquare.o: TinyLibPlayground.tmi
 TinyAppTemperature.o: TinyLibGUI.tmi TinyAppTemperature.mli
-TinyAppTetris.o: TinyLibPlayground.tmi TinyAppTetris.mli
 TinyArchiver.o: TinyLibExecutable.tmi TinyLibMachine.tmi TinyLibSystem/tinykernel/TinyLibSystem.tmi TinyArchiver.mli
 TinyAssembler.o: TinyLibExecutable.tmi TinyLibMachine.tmi TinyLibSystem/tinykernel/TinyLibSystem.tmi TinyAssembler.mli
 TinyBuildSystem.o: TinyLibSystem/tinykernel/TinyLibSystem.tmi TinyBuildSystem.mli
@@ -27,6 +25,8 @@ TinyUtilities.o: TinyLibRegex.tmi TinyLibSystem/tinykernel/TinyLibSystem.tmi Tin
 TinyVCS.o: TinyLibSystem/tinykernel/TinyLibSystem.tmi TinyVCS.mli
 TinyWindows.o: TinyLibDraw.tmi TinyLibSystem/tinykernel/TinyLibSystem.tmi TinyWindows.mli
 TinyLibSystem/tinykernel/TinyLibSystem.o:
+TinyGames/TinyGameSquare.o: TinyLibPlayground.tmi
+TinyGames/TinyGameTetris.o: TinyLibPlayground.tmi TinyGames/TinyGameTetris.mli
 user/bigmem.o: TinyLibSystem/tinykernel/TinyLibSystem.tmi
 user/calc.o: TinyAppCalculator.tmi TinyLibSystem/tinykernel/TinyLibSystem.tmi
 user/debug.o: TinyDebugger.tmi TinyLibSystem/tinykernel/TinyLibSystem.tmi
@@ -34,9 +34,9 @@ user/emacs.o: TinyEditorScreen.tmi TinyLibSystem/tinykernel/TinyLibSystem.tmi
 user/office.o: TinyLibSystem/tinykernel/TinyLibSystem.tmi
 user/orrery.o: TinyAppOrrery.tmi TinyLibSystem/tinykernel/TinyLibSystem.tmi
 user/play.o: TinyLibSystem/tinykernel/TinyLibSystem.tmi TinyPlay.tmi
-user/square.o: TinyAppSquare.tmi TinyLibPlayground.tmi TinyLibSystem/tinykernel/TinyLibSystem.tmi
+user/square.o: TinyGames/TinyGameSquare.tmi TinyLibPlayground.tmi TinyLibSystem/tinykernel/TinyLibSystem.tmi
 user/temp.o: TinyAppTemperature.tmi TinyLibSystem/tinykernel/TinyLibSystem.tmi
-user/tetris.o: TinyAppTetris.tmi TinyLibSystem/tinykernel/TinyLibSystem.tmi
+user/tetris.o: TinyGames/TinyGameTetris.tmi TinyLibSystem/tinykernel/TinyLibSystem.tmi
 user/trace.o: TinyLibSystem/tinykernel/TinyLibSystem.tmi TinyTracer.tmi
 user/troff.o: TinyLibSystem/tinykernel/TinyLibSystem.tmi TinyTroff.tmi
 user/windows.o: TinyLibSystem/tinykernel/TinyLibSystem.tmi TinyWindows.tmi

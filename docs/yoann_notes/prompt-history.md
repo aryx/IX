@@ -91408,3 +91408,17 @@ Claude had left the gap 6 changes uncommitted, with make test passing at 226 job
 Claude's changes add rule 7 to kernel/analyze.dl, restricting magic_ and raw memory primitives to fixed units.
 Claude added a separate "magic" primitive and a guarded flag that refuses Stdlib underscore names, Mem, and externals.
 Claude flagged the Cap.disk hole, where its holder can rewrite init, and asked about net/.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 09:38
+
+**Yoann:**
+
+> let's just commit for now
+
+**Claude (summary):**
+
+Claude committed the remaining gap 6 work as d376b7e8 after `make test` passed with 226 jobs and 0 failures.
+Claude confirmed that micro/ has no other uncommitted changes waiting.
+Claude pointed to net/ as the next tidy target, with 7 files and 918 lines.

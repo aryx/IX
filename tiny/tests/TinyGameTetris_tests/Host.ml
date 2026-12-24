@@ -1,14 +1,14 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt. *)
 
-(* TinyAppTetris.ml on the host, by OCaml, with no machine: games played
+(* TinyGameTetris.ml on the host, by OCaml, with no machine: games played
  * by the game's own functions, from a seed and a script of keys and
  * frames, the well printed as text after each step (its rules), and
  * the sounds a step makes; then
  * the last model's picture, by TinyLibPlayground.ml and KGraphics.ml,
  * written as tiny-machine -screen writes it.
  * usage: Host.exe font1.bin out.ppm *)
-open TinyAppTetris
+open TinyGameTetris
 
 (* the well and the piece: a letter a kind, the falling piece's in
  * capitals; then the score, the rows, the next piece *)
@@ -78,7 +78,7 @@ let () =
   List.iter (fun (p : TinyLibPlayground.part) ->
       Printf.printf "theme: a part of %d notes, %d eighths\n"
         (List.length p.notes) (List.fold_left (fun n (_, k) -> n + k) 0 p.notes))
-    TinyAppTetris.theme;
+    TinyGameTetris.theme;
   (* the first piece: falls by the clock, moves, stops at the sides, turns,
    * is dropped *)
   ignore (play 1 "p 30 p l l l l l l l p u p r r r r r r r r r p u u u p s p");

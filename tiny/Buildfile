@@ -101,11 +101,12 @@ STDLIB = TinyLibCore/stdlib.a
 # the compiler's arguments are not among its prerequisites. A unit's
 # .tmi is made with its .o. There is a rule for each directory (mk's &,
 # a stem with no / or .). Here are the rules for tiny/'s own units, for
-# user/'s and for the system's. A program with parts in a directory of
-# their own (TinyML/) has its rules in its own section, with its own
-# -I's (X_INCLUDES) for its parts and its main file, so that the parts
-# of two programs may have the same names (Lexer).
-INCLUDES = -I . -I TinyLibSystem/tinykernel
+# user/'s, for the system's and for the games' (TinyGames/). A program
+# with parts in a directory of their own (TinyML/) has its rules in its
+# own section, with its own -I's (X_INCLUDES) for its parts and its main
+# file, so that the parts of two programs may have the same names
+# (Lexer).
+INCLUDES = -I . -I TinyLibSystem/tinykernel -I TinyGames
 # ml's optimizations, all of them (TinyML/Opti.mli), for the units and
 # the starts; MLOPT= is the simple compiler (each Buildfile its own)
 MLOPT = -O3
@@ -116,6 +117,8 @@ user/&.o: user/&.ml $STDLIB
 	$MLC -o $target user/$stem.ml
 TinyLibSystem/tinykernel/&.o: TinyLibSystem/tinykernel/&.ml $STDLIB
 	$MLC -o $target TinyLibSystem/tinykernel/$stem.ml
+TinyGames/&.o: TinyGames/&.ml $STDLIB
+	$MLC -o $target TinyGames/$stem.ml
 %.tmi: %.o
 
 # An ML program's start holds what only the whole program can make: its
@@ -380,7 +383,8 @@ play.start.o: $STDLIB $PLAY_UNITS
 play.texe: $CRT $MLRT play.start.o $STDLIB $PLAY_UNITS $MLEND
 	$LK -map -a 4 -o $target $prereq
 
-TETRIS_UNITS = $SYS $DRAWLIB $PLAYGROUND TinyAppTetris.o user/tetris.o
+TETRIS_UNITS = $SYS $DRAWLIB $PLAYGROUND TinyGames/TinyGameTetris.o \
+    user/tetris.o
 tetris.start.o: $STDLIB $TETRIS_UNITS
 tetris.texe: $CRT $MLRT tetris.start.o $STDLIB $TETRIS_UNITS $MLEND
 	$LK -map -o $target $prereq
@@ -390,7 +394,8 @@ orrery.start.o: $STDLIB $ORRERY_UNITS
 orrery.texe: $CRT $MLRT orrery.start.o $STDLIB $ORRERY_UNITS $MLEND
 	$LK -map -o $target $prereq
 
-SQUARE_UNITS = $SYS $DRAWLIB $PLAYGROUND TinyAppSquare.o user/square.o
+SQUARE_UNITS = $SYS $DRAWLIB $PLAYGROUND TinyGames/TinyGameSquare.o \
+    user/square.o
 square.start.o: $STDLIB $SQUARE_UNITS
 square.texe: $CRT $MLRT square.start.o $STDLIB $SQUARE_UNITS $MLEND
 	$LK -map -o $target $prereq
@@ -554,7 +559,8 @@ boot.img: TinyKernel/kernel.img ${BOOT:%=%.texe}
 # makes it again after a unit names another one, or after a unit is
 # added.
 depend:
-	$ML -depend $INCLUDES *.ml TinyLibSystem/tinykernel/*.ml user/*.ml > .depend
+	$ML -depend $INCLUDES *.ml TinyLibSystem/tinykernel/*.ml TinyGames/*.ml \
+	    user/*.ml > .depend
 	$ML -depend $INCLUDES $CC_INCLUDES TinyC/*.ml >> .depend
 	$ML -depend $INCLUDES $ML_INCLUDES TinyML/*.ml >> .depend
 	$ML -depend $INCLUDES $OFFICE_INCLUDES TinyTroff.ml TinyOffice/*.ml user/office.ml >> .depend
@@ -576,5 +582,6 @@ clean:
 	rm -f *.o *.tmi TinyBrowser/*.o TinyBrowser/*.tmi TinyC/*.o TinyC/*.tmi \
 	    TinyLibSystem/tinykernel/*.o TinyLibSystem/tinykernel/*.tmi \
 	    TinyML/*.o TinyML/*.tmi TinyOffice/*.o TinyOffice/*.tmi \
+	    TinyGames/*.o TinyGames/*.tmi \
 	    runtime/c/*.o runtime/ml/*.o \
 	    user/*.o user/*.tmi *.map *.manifest *.texe boot.img

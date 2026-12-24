@@ -109,7 +109,7 @@ local env_color = '#e173eb';
     { name: 'the office: mini-office and tiny-office', files: ['apps/office/', 'tiny/TinyOffice/'] },
     { name: 'acid: mini-acid and tiny-debugger', files: ['debuggers/acid/', 'tiny/TinyDebugger.ml'] },
     { name: 'prof: mini-prof and tiny-profiler', files: ['profilers/', 'tiny/TinyProfiler.ml'] },
-    { name: 'the playground: lib_playground and tiny-playground', files: ['lib_playground/', 'tiny/TinyLibPlayground.ml', 'tiny/TinyAppTetris.ml'] },
+    { name: 'the playground: lib_playground and tiny-playground', files: ['lib_playground/', 'tiny/TinyLibPlayground.ml', 'tiny/TinyGames/TinyGameTetris.ml'] },
     { name: 'the GUI: lib_gui and tiny-gui', files: ['lib_gui/', 'tiny/TinyLibGUI.ml'] },
     { name: 'play: mini-play and tiny-play', files: ['apps/media/', 'tiny/TinyPlay.ml'] },
   ],

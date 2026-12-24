@@ -66,7 +66,7 @@
  (public_name tiny-tetris)
  (package ix)
  (modules tetris)
- (libraries tiny_app_tetris tiny_lib_playground tiny_lib_system_sdl))
+ (libraries tiny_game_tetris tiny_lib_playground tiny_lib_system_sdl))
 
 (executable
  (name orrery)

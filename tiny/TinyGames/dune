@@ -1,0 +1,19 @@
+; tiny-kernel's games, apart from its applications so that make loc
+; could leave them out. Built here as libraries, for their tests on the
+; host and for the host's windows (../user/sdl/); on the machine,
+; tiny-ml compiles them.
+
+; TinyGameTetris.ml, tetris, a game on TinyLibPlayground
+(library
+ (name tiny_game_tetris)
+ (wrapped false)
+ (modules TinyGameTetris)
+ (libraries tiny_lib_playground))
+
+; TinyGameSquare.ml, square, the playground's first game, a page: its
+; test on the host (../tests/TinyLibPlayground_tests)
+(library
+ (name tiny_game_square)
+ (wrapped false)
+ (modules TinyGameSquare)
+ (libraries tiny_lib_playground))

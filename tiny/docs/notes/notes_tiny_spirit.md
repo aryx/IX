@@ -118,7 +118,7 @@ None of these was discussed with the author.
 `TinyKernel.ml`, `KGraphics.ml`, `TinyWindows.ml`,
 `TinyLibPlayground.ml`, `TinyKernel/steps/t6/` and `TinyKernel/steps/v0/`: each decides its
 own language, format or machine, and its tests are its own.
-`TinyAppTetris.ml` is a port of the playground's game and is small either
+`TinyGameTetris.ml` is a port of the playground's game and is small either
 way.
 
 ## 6. For a new tiny program

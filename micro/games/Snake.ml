@@ -13,7 +13,7 @@
  * same at each run (micro/tests/screen/apps/).
  *
  * dropped:
- * It takes the place of t-IX's tetris (TinyAppTetris), and leaves out
+ * It takes the place of t-IX's tetris (TinyGameTetris), and leaves out
  * the pieces and their rotations, the next piece shown, the levels that
  * go faster, and the sounds and the music: u-IX's machine has no sound
  * device.

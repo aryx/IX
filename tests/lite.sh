@@ -201,7 +201,7 @@ job "the assembly printed (tiny-as -S): the same object" tiny/tests/TinyAssemble
 job "tiny-machine: unit tests" tiny/tests/TinyMachine_test.sh
 job "tiny-kernel: its graphics" tiny/tests/KGraphics_test.sh
 job "TinyLibPlayground: unit tests" tiny/tests/TinyLibPlayground_test.sh
-job "tiny-tetris: recorded frames" tiny/tests/TinyAppTetris_test.sh
+job "tiny-tetris: recorded frames" tiny/tests/TinyGameTetris_test.sh
 job "tiny-orrery: its lines and screen" tiny/tests/TinyAppOrrery_test.sh
 job "TinyLibGUI: unit tests" tiny/tests/TinyLibGUI_test.sh
 job "TinyLibCore: unit tests" tiny/tests/TinyLibCore_test.sh

@@ -14,7 +14,7 @@
  * Here is the path of a rectangle from a program to the screen, on the
  * two machines where the same ML files run:
  *
- *     a program            TinyAppTetris on TinyLibPlayground, TinyWindows
+ *     a program            TinyGameTetris on TinyLibPlayground, TinyWindows
  *        | d_fill ...      this file: makes a string of 19 bytes
  *        | written on 3    TinyLibSystem.write fd_draw: on tiny-machine a
  *        |                 system call; on the host the tests' stub,

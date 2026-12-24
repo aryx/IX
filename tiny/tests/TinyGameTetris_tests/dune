@@ -1,0 +1,6 @@
+; TinyGameTetris.ml's test on the host (TinyGameTetris_test.sh)
+(executable
+ (name Host)
+ (modules Host)
+ (libraries tiny_kernel_caps
+  tiny_kernel_graphics tiny_lib_draw tiny_lib_playground tiny_game_tetris tiny_lib_system_teststub))

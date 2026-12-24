@@ -103,7 +103,7 @@
  * context:
  * Below this library are TinyLibSystem (write, read, ready, millis,
  * and opening the speaker) and TinyLibDraw (the drawing messages);
- * above it is TinyAppTetris. It draws on fd_draw and reads keys on
+ * above it is TinyGameTetris. It draws on fd_draw and reads keys on
  * fd_stdin and the mouse on fd_mouse, so a game runs either on the
  * whole screen or in a window of TinyWindows without knowing which.
  * Playground in lib_playground is the full version, with floats,

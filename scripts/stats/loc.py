@@ -787,7 +787,7 @@ README_TINY = [
     ("tiny-windows", ["tiny/TinyWindows."]),
     ("tiny-playground", ["tiny/TinyLibPlayground."]),
     ("tiny-gui", ["tiny/TinyLibGUI."]),
-    ("tiny-tetris", ["tiny/TinyAppTetris."]),
+    ("tiny-tetris", ["tiny/TinyGames/TinyGameTetris."]),
     ("tiny-orrery", ["tiny/TinyAppOrrery."]),
     ("tiny-calculator", ["tiny/TinyAppCalculator."]),
     ("tiny-temperature", ["tiny/TinyAppTemperature."]),

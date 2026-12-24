@@ -3,5 +3,5 @@
  (name Host)
  (modules Host)
  (libraries tiny_kernel_caps
-  tiny_kernel_graphics tiny_lib_draw tiny_lib_playground tiny_app_square
+  tiny_kernel_graphics tiny_lib_draw tiny_lib_playground tiny_game_square
   tiny_lib_system_teststub))

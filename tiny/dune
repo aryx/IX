@@ -181,12 +181,7 @@
 ; Built here as libraries, for their tests on the host and for the host's
 ; windows (user/sdl/); on the machine, tiny-ml compiles them.
 
-; TinyAppTetris.ml, tetris, a game on TinyLibPlayground
-(library
- (name tiny_app_tetris)
- (wrapped false)
- (modules TinyAppTetris)
- (libraries tiny_lib_playground))
+; (the games, tetris and square: TinyGames/)
 
 ; TinyAppOrrery.ml, orrery, the Solar System from above, on TinyLibPlayground
 (library
@@ -196,14 +191,6 @@
  ; mlpp's type t = [%mli]: the workspace's mini-ml first
  (preprocess (action (run %{bin:mini-ml} -pp %{input-file})))
  (preprocessor_deps (source_tree .))
- (libraries tiny_lib_playground))
-
-; TinyAppSquare.ml, square, the playground's first game, a page: its test
-; on the host (tests/TinyLibPlayground_tests)
-(library
- (name tiny_app_square)
- (wrapped false)
- (modules TinyAppSquare)
  (libraries tiny_lib_playground))
 
 ; TinyPlay.ml, a WAV file played on tiny-kernel's speaker (play there,

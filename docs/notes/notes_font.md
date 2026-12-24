@@ -328,7 +328,7 @@ tiny/TinyKernel, `TINY_FONT=kernels/lib_machine/font1.bin` on the
 host. Checked: tiny-kernel's 26 recorded sessions with font1.bin, the
 same screens as before (the derivation unchanged); with tiny.font,
 the same text, every screen another (recorded again); the host tests
-of KGraphics, TinyLibGUI, TinyAppTetris and TinyLibPlayground
+of KGraphics, TinyLibGUI, TinyGameTetris and TinyLibPlayground
 still with font1.bin, unchanged.
 
 

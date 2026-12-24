@@ -2,8 +2,8 @@
 # Claude Code
 # Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
 #
-# The test of TinyAppTetris.ml on the host, built by OCaml, with no
-# machine: TinyAppTetris_tests/Host.ml plays three games by the game's own
+# The test of TinyGameTetris.ml on the host, built by OCaml, with no
+# machine: TinyGameTetris_tests/Host.ml plays three games by the game's own
 # functions, each from a seed and a script of keys and frames, and
 # prints the well as text where the script says (a piece falling by the
 # clock, moved to the sides and stopped by them, turned, dropped; a
@@ -13,11 +13,11 @@
 # tetris.cksum (a PPM's sum, as tiny-machine -screen's). The game on
 # the machine, in a window, is TinyKernel's check (tetris.events).
 # RECORD=1 records both (look at the picture first: KEEP=1 W=dir).
-# usage: TinyAppTetris_test.sh
+# usage: TinyGameTetris_test.sh
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-HOST=${HOST:-$ROOT/_build/default/tiny/tests/TinyAppTetris_tests/Host.exe}
-E=$ROOT/tiny/tests/TinyAppTetris_tests/tetris
+HOST=${HOST:-$ROOT/_build/default/tiny/tests/TinyGameTetris_tests/Host.exe}
+E=$ROOT/tiny/tests/TinyGameTetris_tests/tetris
 W=${W:-$(mktemp -d)}
 [ -n "${KEEP:-}" ] || trap 'rm -rf $W' EXIT
 failures=0

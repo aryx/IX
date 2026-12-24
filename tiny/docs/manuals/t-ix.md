@@ -1032,10 +1032,11 @@ model. A game is several files given to tiny-ml as one program. In
 the Buildfile they are `TinyLibSystem/tinykernel/`'s
 `TinyLibSystem.ml`, `TinyLibDraw.ml`, `TinyLibPlayground.ml`, the
 game, and a last file that says `let () = TinyLibSystem.main "tetris"
-TinyAppTetris.main`. OCaml compiles the same files, and there a
+TinyGameTetris.main`. OCaml compiles the same files, and there a
 game's model and picture are tested with no machine. `square` is a
-one-page game (`tiny/TinyAppSquare.ml`): type it at the screen's
-shell or in a window; `q` quits. `tetris` is `tiny/TinyAppTetris.ml`:
+one-page game (`tiny/TinyGames/TinyGameSquare.ml`): type it at the
+screen's shell or in a window; `q` quits. `tetris` is
+`tiny/TinyGames/TinyGameTetris.ml`:
 the arrows move the piece (up turns it, down moves it a row), the
 space drops it, `m` turns the music off and on, and `q` quits; after
 a game over, the space starts another. It has sounds: a piece that
@@ -1244,7 +1245,7 @@ in `dir` when it cannot fetch them. `make loc` does not count `tiny/user/sdl/`.
 | KFS.ml, files and directories on a disk of bytes, a file with a double indirect block, a crash before a commit, snapshots, a full disk emptied, on the host | `tiny/tests/KFS_test.sh` |
 | TinyPlay.ml, WAV files made into the speaker's samples (the example, 8 bits in two channels, a chunk skipped, rates above and below, in blocks and at once), and files it does not play | `tiny/tests/TinyPlay_test.sh` |
 | TinyLibPlayground.ml, a game's model and picture on the host | `tiny/tests/TinyLibPlayground_test.sh` |
-| TinyAppTetris.ml, its rules and its sounds by scripts of keys, and its picture, on the host | `tiny/tests/TinyAppTetris_test.sh` |
+| TinyGameTetris.ml, its rules and its sounds by scripts of keys, and its picture, on the host | `tiny/tests/TinyGameTetris_test.sh` |
 | TinyAppOrrery.ml, its dates, the planets' places, its keys, and its picture, on the host | `tiny/tests/TinyAppOrrery_test.sh` |
 | TinyLibGUI.ml, TinyAppCalculator.ml and TinyAppTemperature.ml, the arithmetic by keys, the buttons by a mouse, the fields by clicks and keys, the picture, on the host | `tiny/tests/TinyLibGUI_test.sh` |
 | TinyOffice.ml, a document worked at by keys and the mouse (each part, the menus, the styles, the pages, the file), on the host and on tiny-cpu | `tiny/tests/TinyOffice_test.sh` |

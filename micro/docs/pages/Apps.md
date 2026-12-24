@@ -4,6 +4,8 @@ the keys and the time: no window system, a handler in the one
 program.
 `Calc.view`
 `Snake.view`
+A spreadsheet, its cells kept in a file of their own, a line each:
+`Sheet.view "budget.sheet"`
 `Edit.view "micro/apps/Calc.ml"`
 Or in a page, as an element: select a place with the right button,
 click the phrase, then click the game and steer it with the arrows:

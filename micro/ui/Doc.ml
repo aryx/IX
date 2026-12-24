@@ -21,9 +21,10 @@
  * dropped:
  * Against t-IX's office (TinyOffice) and troff (TinyTroff): the boxes
  * placed on a page, an element here being in a line of the text; the
- * sheet and the drawing; the pages and \newpage; the office's undo, and
- * its marks beyond Markdown's (\u{}, \large{}); and troff's PDF and
- * HTML, a page here being read in its viewer, never printed.
+ * sheet in the page's file (a sheet is a file of its own, Sheet) and
+ * the drawing; the pages and \newpage; the office's undo, and its marks
+ * beyond Markdown's (\u{}, \large{}); and troff's PDF and HTML, a page
+ * here being read in its viewer, never printed.
  *)
 
 (*****************************************************************************)

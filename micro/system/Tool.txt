@@ -11,3 +11,4 @@ Shell.view
 Web.wp "OCaml"
 Web.www "example.com"
 Edit.view "micro/system/System.ml"
+Sheet.view "budget.sheet"

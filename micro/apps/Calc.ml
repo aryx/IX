@@ -107,21 +107,22 @@ let at (r : Graphics.rect) (x : int) (y : int) : char option =
       if Graphics.inside k x y then found := Some key);
   !found
 
-(* A key typed is the key of that character, Enter the = and c the C. *)
-let typed (c : t) (k : char) : unit =
-  if k = '\n' then press c '='
-  else if k = 'c' then press c 'C'
-  else if String.contains "0123456789+-*/=" k then press c k
-
-let click (c : t) (r : Graphics.rect) (x : int) (y : int) : unit =
-  match at r x y with Some k -> press c k | None -> ()
+(* A click on a key presses it, and a key typed is the key of that
+ * character, Enter the = and c the C. *)
+let update (c : t) (e : Texts.event) : bool =
+  match e with
+  | Texts.Press (r, x, y) -> (
+      match at r x y with Some k -> press c k; true | None -> false)
+  | Texts.Key '\n' -> press c '='; true
+  | Texts.Key 'c' -> press c 'C'; true
+  | Texts.Key k when String.contains "0123456789+-*/=" k -> press c k; true
+  | Texts.Key _ | Texts.Drag _ | Texts.Tick -> false
 
 (* A calculator in a page: Edit.insert "Calc.element ()". *)
 let element () : Texts.element =
   let c = { shown = "0"; kept = 0; op = None; fresh = true } in
   { size = ((2 * pad) + (4 * side), 36 + (4 * side) + pad);
-    paint = draw c; press = click c; on_key = typed c;
-    on_tick = (fun () -> false) }
+    paint = draw c; update = update c }
 
 (* [view env] opens a calculator's viewer. *)
 let view (_ : Cap.t) : unit =

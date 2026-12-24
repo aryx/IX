@@ -19,13 +19,19 @@ type look = Plain | Heading | Strong | Emphasis | Code
  * that stands for an object drawn in its box of the line, and clicked
  * there: a calculator in a page. The text keeps with it the phrase
  * that made it, which a document stores, to make it again when read
- * (Doc): closures cannot be written. *)
+ * (Doc): closures cannot be written. An element is told of what
+ * happens to it by one function, update, as an Elm program is: what
+ * it does with each event is then one match. *)
+type event =
+  | Press of Graphics.rect * int * int  (* the left button at x y, in r *)
+  | Drag of Graphics.rect * int * int  (* moved there, the button held *)
+  | Key of char  (* typed, after a click on it *)
+  | Tick  (* a tenth of a second passed *)
+
 type element = {
   size : int * int;  (* its box's width and height *)
   paint : Graphics.bitmap -> Font.t -> Graphics.rect -> unit;
-  press : Graphics.rect -> int -> int -> unit;  (* the left button at x y *)
-  on_key : char -> unit;  (* a key, after a click on it *)
-  on_tick : unit -> bool;  (* a tenth of a second passed: draw again? *)
+  update : event -> bool;  (* draw it again? *)
 }
 
 let element_char : char = '\001'

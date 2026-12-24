@@ -118,6 +118,13 @@ let draw (s : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
   in
   Graphics.draw b r (Color Graphics.white) (Text (font, left, r.top + 6, says))
 
+(* The arrows to the snake, the ticks to the game. *)
+let update (s : t) (e : Texts.event) : bool =
+  match e with
+  | Texts.Key k -> turn s k; true
+  | Texts.Tick -> tick s
+  | Texts.Press _ | Texts.Drag _ -> false
+
 (* The game in a page is Edit.insert "Snake.element ()"; click it,
  * then the keys steer. *)
 let element () : Texts.element =
@@ -127,8 +134,7 @@ let element () : Texts.element =
   in
   start s;
   { size = (16 + (cols * size), 36 + (rows * size));
-    paint = draw s; press = (fun _ _ _ -> ()); on_key = turn s;
-    on_tick = (fun () -> tick s) }
+    paint = draw s; update = update s }
 
 (* [view env] opens the game's viewer. *)
 let view (_ : Cap.t) : unit =

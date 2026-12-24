@@ -20,10 +20,10 @@
  * The arrows up and down (a step of the wheel, in tiny-machine-window)
  * scroll the viewer with the caret. An application's viewer
  * (Viewers.handler) is given the keys when it has the focus, the left
- * button's clicks, and a tick every tenth of a second while it is
- * open. After an event, only the viewers it touched are drawn again,
- * all of them when one was opened or closed: a whole screen takes
- * most of a second of the machine's.
+ * button's clicks and drags, and a tick every tenth of a second while
+ * it is open. After an event, only the viewers it touched are drawn
+ * again, all of them when one was opened or closed: a whole screen
+ * takes most of a second of the machine's.
  *
  * Its initialization runs the loop: it is the last module the boot
  * loads (its file init), and calls Cap.boot() itself, being the
@@ -168,6 +168,11 @@ let menu_moved (x : int) (y : int) (buttons : int) : unit =
 let touched_ : Viewers.viewer list ref = ref []
 let touch (v : Viewers.viewer) : unit = touched_ := v :: !touched_
 
+(* The event ev to e, an application or an element of v: v drawn again
+ * when e asks. *)
+let tell (v : Viewers.viewer) (e : Texts.element) (ev : Texts.event) : unit =
+  if e.update ev then touch v
+
 (* Whether a caret was moved on the screen, with no viewer to draw. *)
 let flipped_ : bool ref = ref false
 
@@ -273,8 +278,8 @@ let typed (c : char) : unit =
   | None -> ()
   | Some (v, f) -> (
       match (v.handler, !keyed_, Input.arrow c) with
-      | Some h, _, _ -> touch v; h.on_key c
-      | None, Some e, _ -> touch v; e.on_key c
+      | Some h, _, _ -> tell v h (Texts.Key c)
+      | None, Some e, _ -> tell v e (Texts.Key c)
       | None, None, Some Input.Up when f.caret < 0 ->
           touch v; Frames.scroll f (-1)
       | None, None, Some Input.Down when f.caret < 0 ->
@@ -326,10 +331,11 @@ let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
       Viewers.set_current v;
       match v.handler with
       | Some h when f == v.body ->
-          give_keys v f None; h.press f.rect x y; touch v
+          give_keys v f None; tell v h (Texts.Press (f.rect, x, y))
       | _ -> (
           match Frames.hit f x y with
-          | Some (e, r) -> give_keys v f (Some e); e.press r x y; touch v
+          | Some (e, r) ->
+              give_keys v f (Some e); tell v e (Texts.Press (r, x, y))
           | None ->
               give_keys v f None;
               if fst f.sel < snd f.sel then touch v;
@@ -354,6 +360,13 @@ let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
       let i = Frames.locate f x y in
       f.sel <- (min !anchor_ i, max !anchor_ i);
       touch v
+  | Some (v, f) when buttons land Input.left <> 0 -> (
+      match v.handler with
+      | Some h when f == v.body -> tell v h (Texts.Drag (f.rect, x, y))
+      | _ -> (
+          match Frames.hit f x y with
+          | Some (e, r) -> tell v e (Texts.Drag (r, x, y))
+          | None -> ()))
   | Some _ -> ()
 
 (*****************************************************************************)
@@ -379,10 +392,8 @@ let redraw () : unit =
 (* A tenth of a second passed: the applications and the elements told. *)
 let ticked () : unit =
   Viewers.live () |> List.iter (fun (v : Viewers.viewer) ->
-    (match v.handler with Some h -> if h.on_tick () then touch v | None -> ());
-    Texts.elements v.body.text |> List.iter (fun (e : Texts.element) ->
-      if e.on_tick () then touch v
-    )
+    (match v.handler with Some h -> tell v h Texts.Tick | None -> ());
+    Texts.elements v.body.text |> List.iter (fun e -> tell v e Texts.Tick)
   )
 
 (* A tenth of a second at most when a viewer wants the time, or when

@@ -65,10 +65,11 @@ Viewers: viewers_ (every viewer), current_ (the one a command acts on),
   +-------------------------------+      "Calc.element ()"
   | size : int * int              |
   | paint : bitmap, font, box     |  <- the callbacks: the frame
-  | press : box, x, y             |     that shows the element
-  | on_key : char                 |     calls them, never the
-  | on_tick : unit -> bool        |     other way round
-  +-------------------------------+
+  | update : event -> bool        |     that shows the element
+  +-------------------------------+     calls them, never the
+                                        other way round
+  Texts.event: Press (box, x, y), Drag (box, x, y), Key c, Tick;
+  update says whether to draw it again
 
 Frames.selection: the frame of the last selection, wherever it is
 ```
@@ -104,23 +105,24 @@ System.loop
   |           another thread may open one)
   |
   +- Key c ---------> typed: to focus_'s
-  |                     handler.on_key c        an application
-  |                     keyed_.on_key c         an element clicked
+  |                     handler.update (Key c)  an application
+  |                     keyed_.update (Key c)   an element clicked
   |                     enter                   Return at a shell's end
   |                     the text edited, or the caret moved (arrows)
   |
   +- Mouse x y b ---> clicked: Viewers.at x y, then by the buttons:
   |                     the menu up   menu_moved, the item run when let go
   |                     wheel         Frames.scroll
-  |                     left          handler.press, element.press,
+  |                     left          Press to the handler or element,
   |                                   or the caret; focus_ set
+  |                     left held     Drag to the handler or element
   |                     middle        run: the phrase under the mouse
   |                                   -> Command.run -> the toplevel
   |                                   -> its answer in the Log
   |                     right         Frames.selection, sel from anchor_
   |
-  +- Timeout -------> ticked: handler.on_tick, element.on_tick
-  |                     (true: draw it again)
+  +- Timeout -------> ticked: Tick to the handlers and elements
+  |                     (update true: draw it again)
   |
   +- End -----------> the loop returns: the window closed, or a
   |                   test's events all given

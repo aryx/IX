@@ -138,7 +138,15 @@ let exec (caps : < Kcap.user; .. >) p path args =
   p.notes <- [];
   p.ureg <- 0;
   (* the arguments' first 128 bytes, NUL-separated (/proc/n/args) *)
-  let a = String.concat "" (List.map (fun a -> a ^ "\000") args) in
+  (* (only the arguments the 128 bytes need, by List.iter: List.map
+   * over all of them, a frame each on the kernel's 16 KB stack, was a
+   * kernel fault for an ls of 1,024 names, 2026-12-24)
+   * old: let a = String.concat "" (List.map (fun a -> a ^ "\000") args) *)
+  let b = Buffer.create 128 in
+  List.iter (fun a ->
+    if Buffer.length b < 128 then begin
+      Buffer.add_string b a; Buffer.add_char b '\000' end) args;
+  let a = Buffer.contents b in
   p.args <- (if String.length a > 128 then String.sub a 0 128 else a);
   p.setargs <- false;
   Array.iteri (fun fd o -> match o with

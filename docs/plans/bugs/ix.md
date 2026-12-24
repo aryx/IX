@@ -1302,3 +1302,21 @@ in a folder of its own); before, every directory began with a capital.
 
 Not fixed yet. One way: the Linux side of self.sh, or mkdepend, sorts
 in byte order (LC_ALL=C for the ls); the order then is the card's.
+
+## mini-9pi: an exec with 1,024 arguments, a kernel fault (2026-12-24, fixed)
+
+Measuring the walk's cost (plan_9pi_self_speed.md), an ls -l of 1,024
+relative names on the card, an rc list doubled eight times: "kernel
+fault: in the kernel, prefetch abort, lr 00000006, far 000b0000", the
+four cores then busy for good. With 64 names it ran.
+
+Exec's /proc/n/args line (Exec.exec) made each argument a string with
+List.map, then cut the first 128 bytes. lib_core's List.map is not
+tail recursive: a frame for each argument, and 1,024 of them overran
+the kernel's 16 KB stack (as the memory note on the kernel's stack
+says, the fault then shows in a return elsewhere). make self's longest
+command lines (a link's objects, a hundred or so) stayed below it.
+
+Fixed: only the arguments the 128 bytes need, by List.iter into a
+Buffer. The 1,024 names then listed in 0.91 s. Other List.map over a
+process's data in the kernel are to be looked at.

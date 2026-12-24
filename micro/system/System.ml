@@ -107,13 +107,8 @@ let phrase (f : Frames.t) (at : int) : string =
           Texts.get t i = '\n' || (code && Texts.look t i <> Texts.Code)
           || ((not code) && Texts.get t i = '|')
         in
-        let rec back (i : int) : int =
-          if i > 0 && not (stop (i - 1)) then back (i - 1) else i
-        in
-        let rec forth (i : int) : int =
-          if i < Texts.length t && not (stop i) then forth (i + 1) else i
-        in
-        Texts.sub t (back at) (forth at)
+        let a, z = Texts.span t at stop in
+        Texts.sub t a z
 
 (*****************************************************************************)
 (* The Tool, the Log and the background's menu *)

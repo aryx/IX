@@ -187,13 +187,17 @@ let elements (t : t) : element list = List.map snd t.elements
 (* The lines *)
 (*****************************************************************************)
 
-(* The line around at: from the character after the '\n' before it to
- * the '\n' after it, excluded. *)
-let line (t : t) (at : int) : int * int =
+(* [span t at stop]: the characters around at up to those where stop
+ * holds: from the one after the stop before at to the stop after it,
+ * excluded. *)
+let span (t : t) (at : int) (stop : int -> bool) : int * int =
   let rec back (i : int) : int =
-    if i > 0 && t.s.[i - 1] <> '\n' then back (i - 1) else i
+    if i > 0 && not (stop (i - 1)) then back (i - 1) else i
   in
   let rec forth (i : int) : int =
-    if i < length t && t.s.[i] <> '\n' then forth (i + 1) else i
+    if i < length t && not (stop i) then forth (i + 1) else i
   in
   (back at, forth at)
+
+(* The line around at, without its '\n'. *)
+let line (t : t) (at : int) : int * int = span t at (fun i -> t.s.[i] = '\n')

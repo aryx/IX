@@ -91643,3 +91643,35 @@ Claude reported the split passes self.sh byte-for-byte and the full make test (2
 Claude's proposed commits: the split, gap 9 (Texts.guard, the raise scenario), and Apps.md with word added to tests/lite.sh.
 Claude noted u-IX is now 35 lines over its 10,000-line budget, which the compiler tidy must win back.
 Claude asked whether to make the three commits and then start the tidy; Yoann replied yes.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 14:03
+
+**Yoann:**
+
+> (I'm also all in to use a better hash function that can also work for the Pi 1)
+
+**Claude (summary):**
+
+Claude recommended a hash bucket index that mixes the hash bits with shifts, xors and two multiplies.
+This replaces the `mod` table-length indexing, and needs no division, so it suits the Pi 1 as well.
+The Pi 1 has a hardware multiply, so the same hash works identically on both boards.
+Claude was waiting on `make test` to pass before measuring the change with the instruction profile.
+Once measured, Claude planned to answer the Pi 2 question with those numbers.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 14:16
+
+**Yoann:**
+
+> before when you mention those 2.3GB of files read, and the idea of compiling whole directory to avoid rereading the same interface files, I was thinking that the buffer cache should optimize those things too; even if a separate process ask again for the interface files, it should be faster because the interface content should be in the buffer cache ...
+
+------------------------------------------------------------------------
+
+## 2026-12-24 14:05
+
+**Yoann:**
+
+> yes

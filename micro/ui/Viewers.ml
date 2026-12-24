@@ -156,17 +156,12 @@ let close (_ : Cap.t) : unit =
 (* Finding a viewer *)
 (*****************************************************************************)
 
-(* [find l x y]: the viewer of l, and its frame, at x y. *)
-let rec find (l : viewer list) (x : int) (y : int)
-    : (viewer * Frames.t) option =
-  match l with
-  | [] -> None
-  | v :: _ when Graphics.inside v.menu.rect x y -> Some (v, v.menu)
-  | v :: _ when Graphics.inside v.body.rect x y -> Some (v, v.body)
-  | _ :: rest -> find rest x y
-
 (* The viewer, and its frame, at x y. *)
-let at (x : int) (y : int) : (viewer * Frames.t) option = find !viewers_ x y
+let at (x : int) (y : int) : (viewer * Frames.t) option =
+  let inside (f : Frames.t) : bool = Graphics.inside f.rect x y in
+  match List.filter (fun v -> inside v.menu || inside v.body) !viewers_ with
+  | v :: _ -> Some (v, (if inside v.menu then v.menu else v.body))
+  | [] -> None
 
 (* The viewer the frame is in, if it is still open. *)
 let of_frame (f : Frames.t) : viewer option =

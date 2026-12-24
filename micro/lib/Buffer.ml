@@ -15,7 +15,7 @@ let length (b : t) : int = b.len
 (* opti: the bytes copied by Bytes.blit, one instruction of the
  * machine, where a loop copied them one by one: wp OCaml's page, its
  * strings added a few bytes at a time, ran 16% fewer instructions. *)
-let grow (b : t) (more : int) : unit =
+let grow_ (b : t) (more : int) : unit =
   if Bytes.length b.buf < b.len + more then begin
     let twice = min (2 * Bytes.length b.buf) max_string_ in
     let nb = Bytes.make (max (b.len + more) twice) ' ' in
@@ -24,12 +24,12 @@ let grow (b : t) (more : int) : unit =
   end
 
 let add_char (b : t) (c : char) : unit =
-  grow b 1;
+  grow_ b 1;
   Bytes.set b.buf b.len c;
   b.len <- b.len + 1
 
 let add_string (b : t) (s : string) : unit =
-  grow b (String.length s);
+  grow_ b (String.length s);
   Bytes.blit_string s 0 b.buf b.len (String.length s);
   b.len <- b.len + String.length s
 

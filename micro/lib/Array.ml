@@ -16,15 +16,15 @@ let make_ (n : int) (x : 'a) : 'a array =
 
 let length (a : 'a array) : int = size_ a
 
-let check (a : 'a array) (i : int) : unit =
+let check_ (a : 'a array) (i : int) : unit =
   if i < 0 || i >= size_ a then invalid_arg "index out of bounds"
 
 let get (a : 'a array) (i : int) : 'a =
-  check a i;
+  check_ a i;
   field_ a i
 
 let set (a : 'a array) (i : int) (x : 'a) : unit =
-  check a i;
+  check_ a i;
   set_ a i x
 
 let make (n : int) (x : 'a) : 'a array = make_ n x

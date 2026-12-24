@@ -14,7 +14,7 @@
  * or a string; a tuple or a constructor by its first field). *)
 type ('a, 'b) t = { buckets : ('a * 'b) list array }
 
-let rec hash_value (x : 'a) (depth : int) : int =
+let rec hash_value_ (x : 'a) (depth : int) : int =
   match () with
   | _ when is_int_ x -> magic_ x land 0x1fffffff
   | _ when is_string_ x ->
@@ -24,30 +24,30 @@ let rec hash_value (x : 'a) (depth : int) : int =
       done;
       !h
   | _ when size_ x > 0 && depth < 4 && not (is_closure_ x) ->
-      hash_value (field_ x 0) (depth + 1)
+      hash_value_ (field_ x 0) (depth + 1)
   | _ -> 0
 
-let hash (x : 'a) : int = hash_value x 0
+let hash (x : 'a) : int = hash_value_ x 0
 
 let create (n : int) : ('a, 'b) t = { buckets = Array.make (max n 16) [] }
 
-let bucket (t : ('a, 'b) t) (k : 'a) : int = hash k mod Array.length t.buckets
+let bucket_ (t : ('a, 'b) t) (k : 'a) : int = hash k mod Array.length t.buckets
 
-let find (t : ('a, 'b) t) (k : 'a) : 'b = List.assoc k t.buckets.(bucket t k)
+let find (t : ('a, 'b) t) (k : 'a) : 'b = List.assoc k t.buckets.(bucket_ t k)
 
 let mem (t : ('a, 'b) t) (k : 'a) : bool =
-  List.mem_assoc k t.buckets.(bucket t k)
+  List.mem_assoc k t.buckets.(bucket_ t k)
 
 let replace (t : ('a, 'b) t) (k : 'a) (v : 'b) : unit =
-  let i = bucket t k in
+  let i = bucket_ t k in
   t.buckets.(i) <- (k, v) :: List.remove_assoc k t.buckets.(i)
 
 let remove (t : ('a, 'b) t) (k : 'a) : unit =
-  let i = bucket t k in
+  let i = bucket_ t k in
   t.buckets.(i) <- List.remove_assoc k t.buckets.(i)
 
 let find_opt (t : ('a, 'b) t) (k : 'a) : 'b option =
-  List.assoc_opt k t.buckets.(bucket t k)
+  List.assoc_opt k t.buckets.(bucket_ t k)
 
 (* fold f t init: f k v on each binding, in no order. *)
 let fold (f : 'a -> 'b -> 'c -> 'c) (t : ('a, 'b) t) (init : 'c) : 'c =

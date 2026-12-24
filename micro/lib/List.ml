@@ -4,10 +4,10 @@
  * Lists: OCaml's List, the functions u-IX uses. sort is stable.
  *)
 
-let rec length_from (l : 'a list) (n : int) : int =
-  match l with [] -> n | _ :: rest -> length_from rest (n + 1)
+let rec length_from_ (l : 'a list) (n : int) : int =
+  match l with [] -> n | _ :: rest -> length_from_ rest (n + 1)
 
-let length (l : 'a list) : int = length_from l 0
+let length (l : 'a list) : int = length_from_ l 0
 
 let hd (l : 'a list) : 'a = match l with x :: _ -> x | [] -> failwith "hd"
 let tl (l : 'a list) : 'a list = match l with _ :: r -> r | [] -> failwith "tl"
@@ -25,22 +25,22 @@ let rev (l : 'a list) : 'a list = rev_append l []
 let rec iter (f : 'a -> unit) (l : 'a list) : unit =
   match l with [] -> () | x :: rest -> f x; iter f rest
 
-let rec iteri_from (f : int -> 'a -> unit) (i : int) (l : 'a list) : unit =
-  match l with [] -> () | x :: rest -> f i x; iteri_from f (i + 1) rest
+let rec iteri_from_ (f : int -> 'a -> unit) (i : int) (l : 'a list) : unit =
+  match l with [] -> () | x :: rest -> f i x; iteri_from_ f (i + 1) rest
 
-let iteri (f : int -> 'a -> unit) (l : 'a list) : unit = iteri_from f 0 l
+let iteri (f : int -> 'a -> unit) (l : 'a list) : unit = iteri_from_ f 0 l
 
 (* map and the others call f in the list's order, so let y = f x comes
  * first: OCaml computes the right of :: before its left. *)
 let rec map (f : 'a -> 'b) (l : 'a list) : 'b list =
   match l with [] -> [] | x :: rest -> let y = f x in y :: map f rest
 
-let rec mapi_from (f : int -> 'a -> 'b) (i : int) (l : 'a list) : 'b list =
+let rec mapi_from_ (f : int -> 'a -> 'b) (i : int) (l : 'a list) : 'b list =
   match l with
   | [] -> []
-  | x :: rest -> let y = f i x in y :: mapi_from f (i + 1) rest
+  | x :: rest -> let y = f i x in y :: mapi_from_ f (i + 1) rest
 
-let mapi (f : int -> 'a -> 'b) (l : 'a list) : 'b list = mapi_from f 0 l
+let mapi (f : int -> 'a -> 'b) (l : 'a list) : 'b list = mapi_from_ f 0 l
 
 let rec fold_left (f : 'a -> 'b -> 'a) (acc : 'a) (l : 'b list) : 'a =
   match l with [] -> acc | x :: rest -> fold_left f (f acc x) rest
@@ -53,15 +53,15 @@ let rec filter (p : 'a -> bool) (l : 'a list) : 'a list =
   | [] -> []
   | x :: rest -> if p x then x :: filter p rest else filter p rest
 
-let rec filteri_from (p : int -> 'a -> bool) (i : int) (l : 'a list) : 'a list =
+let rec filteri_from_ (p : int -> 'a -> bool) (i : int) (l : 'a list) : 'a list =
   match l with
   | [] -> []
   | x :: rest ->
       let keep = p i x in
-      let rest = filteri_from p (i + 1) rest in
+      let rest = filteri_from_ p (i + 1) rest in
       if keep then x :: rest else rest
 
-let filteri (p : int -> 'a -> bool) (l : 'a list) : 'a list = filteri_from p 0 l
+let filteri (p : int -> 'a -> bool) (l : 'a list) : 'a list = filteri_from_ p 0 l
 
 let rec iter2 (f : 'a -> 'b -> unit) (a : 'a list) (b : 'b list) : unit =
   match (a, b) with
@@ -116,17 +116,17 @@ let rec merge (cmp : 'a -> 'a -> int) (a : 'a list) (b : 'a list) : 'a list =
 
 (* The first n of l and the rest; front has those taken so far,
  * reversed. *)
-let rec split (l : 'a list) (n : int) (front : 'a list) : 'a list * 'a list =
+let rec split_ (l : 'a list) (n : int) (front : 'a list) : 'a list * 'a list =
   if n == 0 then (rev front, l)
   else
     match l with
     | [] -> (rev front, [])
-    | x :: rest -> split rest (n - 1) (x :: front)
+    | x :: rest -> split_ rest (n - 1) (x :: front)
 
 (* A merge sort: stable, as OCaml's. *)
 let rec sort (cmp : 'a -> 'a -> int) (l : 'a list) : 'a list =
   match l with
   | [] | [ _ ] -> l
   | _ ->
-      let a, b = split l (length l / 2) [] in
+      let a, b = split_ l (length l / 2) [] in
       merge cmp (sort cmp a) (sort cmp b)

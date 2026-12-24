@@ -98,7 +98,7 @@ let half : int = (((code_lo - lo) lsr 1) lsr 2) lsl 2
  * - from_lo, from_hi: the half the machine allocates in; to_lo,
  *   to_hi: the other;
  * - next: where the next copy goes; scanned: the next copy to scan;
- * - at, stop: a loop's range (a local ref would allocate, above);
+ * - stop: the end of copy_range()'s words;
  * - code_top: the code area's next free byte;
  * - busy: 1 while refill() runs;
  * - nroots, then the roots' ranges, two words each. *)
@@ -109,12 +109,11 @@ let to_lo : int = 8
 let to_hi : int = 12
 let next : int = 16
 let scanned : int = 20
-let at : int = 24
-let stop : int = 28
-let code_top : int = 32
-let busy : int = 36
-let nroots : int = 40
-let roots : int = 44
+let stop : int = 24
+let code_top : int = 28
+let busy : int = 32
+let nroots : int = 36
+let roots : int = 40
 let max_roots : int = 256
 
 let get (var : int) : int = Mem.peek (v + var)
@@ -123,39 +122,42 @@ let get (var : int) : int = Mem.peek (v + var)
 (* Copying *)
 (*****************************************************************************)
 
-(* [copy x]: the block x once copied: the block is copied to next the
- * first time, its header marked and its field 0 the copy's address; a
- * word out of from is itself. A block of no field has no room for the
- * copy's address, so each word that points to it gets its own copy:
- * only == on empty arrays tells. copy runs once a field of the live
- * blocks, so it calls no function where an instruction does: h lsr 10
- * is the size. *)
+(* [copy x]: the copy of the block x of from, x being between from_lo
+ * and from_hi: the block is copied to next the first time, its header
+ * marked and its field 0 the copy's address. A block of no field has no
+ * room for the copy's address, so each word that points to it gets its
+ * own copy: only == on empty arrays tells. *)
 let copy (x : int) : int =
-  match () with
-  | _ when x <= Mem.peek (v + from_lo) || x >= Mem.peek (v + from_hi) -> x
-  | _ when Mem.peek (x - 4) land copied = copied -> Mem.peek x
-  | _ ->
-      let h = Mem.peek (x - 4) in
-      let c = Mem.peek (v + next) + 4 in
-      Mem.poke (c - 4) h;
-      Mem.blit x c (4 * (h lsr 10));
-      Mem.poke (v + next) (c + (4 * (h lsr 10)));
-      if h lsr 10 > 0 then begin
-        Mem.poke (x - 4) (h lor copied);
-        Mem.poke x c
-      end;
-      c
+  let h = Mem.peek (x - 4) in
+  if h land copied = copied then Mem.peek x
+  else begin
+    let bytes = 4 * (h lsr 10) in
+    let c = Mem.peek (v + next) + 4 in
+    Mem.poke (c - 4) h;
+    Mem.blit x c bytes;
+    Mem.poke (v + next) (c + bytes);
+    if bytes > 0 then begin
+      Mem.poke (x - 4) (h lor copied);
+      Mem.poke x c
+    end;
+    c
+  end
 
-(* [copy_range a]: the words from a to the variable stop, each replaced
- * by its copy. Only a block's address is written back: Mem.peek()
- * gives an int's word without its bit 30, and Mem.poke() would not give
- * it back. *)
+(* [copy_range a]: the words from a to the variable stop, each that is
+ * the address of a block of from replaced by its copy's. The others are
+ * left alone: Mem.peek() gives an int's word without its bit 30, and
+ * Mem.poke() would not give it back.
+ *
+ * opti: this loop runs for each word of the live blocks, so what it
+ * reads at each turn is in locals, which allocate nothing (a let of an
+ * int, a for's variable), not in the collector's variables, and copy()
+ * is called only for a block of from. *)
 let copy_range (a : int) : unit =
-  Mem.poke (v + at) a;
-  while get at < get stop do
-    let w = Mem.peek (get at) in
-    if w land 1 = 0 then Mem.poke (get at) (copy w);
-    Mem.poke (v + at) (get at + 4)
+  let lo = get from_lo in
+  let hi = get from_hi in
+  for k = a lsr 2 to (get stop lsr 2) - 1 do
+    let w = Mem.peek (4 * k) in
+    if w land 1 = 0 && w > lo && w < hi then Mem.poke (4 * k) (copy w)
   done
 
 (* The copies' fields copied in turn, until the copies are all scanned
@@ -163,11 +165,12 @@ let copy_range (a : int) : unit =
 let scan () : unit =
   Mem.poke (v + scanned) (get to_lo);
   while get scanned < get next do
-    let h = Mem.peek (get scanned) in
-    let after = get scanned + 4 + (4 * (h lsr 10)) in
+    let a = get scanned + 4 in
+    let h = Mem.peek (a - 4) in
+    let after = a + (4 * (h lsr 10)) in
     if h land 0xff < no_scan then begin
       Mem.poke (v + stop) after;
-      copy_range (get scanned + 4)
+      copy_range a
     end;
     Mem.poke (v + scanned) after
   done

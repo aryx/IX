@@ -1,16 +1,22 @@
 # What is next, system by system
 
-This page was written on 2026-12-19 (updated 2026-12-22), from
-the Status sections of the open plans and from where the tidy pass
-stands. It is a snapshot to choose from, not an order of work: each
-item points to the plan or note that holds its details, and those
+This page was rewritten on 2026-12-24, from the Status sections of
+the open plans. It is a snapshot to choose from, not an order of work:
+each item points to the plan or note that holds its details, and those
 are the ones to keep up to date. When the picture changes a lot,
 rewrite this page and change its date.
 
 The direction behind it is the author's, from 2026-12-06: the
 compilers are fast enough, so the literate documentation of t-IX and
 m-IX comes first. Speed work is still worth it in two places only:
-make self, and the web versions of mini-qemu and tiny-machine.
+make self, and the web versions of mini-qemu and tiny-machine. The
+web pages' JITs were done on 2026-12-22 and 23, so make self is the
+one left.
+
+Since 2026-12-24, `make loc` counts the applications in each system,
+and the budgets are 250,000 lines for m-IX, 50,000 for t-IX and
+10,000 for u-IX. The games are apart in all three systems: `games/`,
+`tiny/TinyGames/` and `micro/games/`.
 
 ## The largest piece left: the literate books
 
@@ -36,13 +42,16 @@ page is as large, or as close to what the author asked for.
 ## m-IX
 
 1. **The speed of make self**
-   ([plan_9pi_self_speed.md](docs/plans/plan_9pi_self_speed.md)). This
-   is one of the two places where speed work is still wanted. The whole
-   build takes 42 minutes on four cores under QEMU, and mini-9pi's
-   kernel lock is held 1,559 s of it
-   ([notes_kernel_lock.md](docs/notes/notes_kernel_lock.md)). Step 0's profile is
-   done; the steps after it are proposed but none is made. The plan
-   was last brought up to date on 2026-11-30.
+   ([plan_9pi_self_speed.md](docs/plans/plan_9pi_self_speed.md)). The
+   baseline of 2026-12-23 is 38 minutes of mk on four cores under
+   QEMU, the kernel's lock held 1,457 s of it. The small fixes now give
+   only 2 to 8% each, so the plan's section "Past the small fixes"
+   lists the decisions to reconsider. Its two measurements were made
+   on 2026-12-24: 85% of the 2.39 GB read are files read again, and
+   Kfs's cache already serves 99% of them, but a hit costs too much
+   (1 KB blocks through Xv6fs, about 12 MB/s). The next step is a
+   cache of files rather than of the card's blocks, in the kernel
+   alone; the tools keep compiling one unit at a time.
 2. **The analyses at scale**
    ([plan_analysis_scale.md](docs/plans/plan_analysis_scale.md)). This
    has been paused since 2026-11-04. Step 3, the derived library
@@ -54,19 +63,24 @@ page is as large, or as close to what the author asked for.
 
 ## u-IX (micro/)
 
-1. **The budget.** u-IX is at 10,119 lines, 119 over its 10,000, the
-   applications counted: a cut is wanted, and a new feature needs one
-   first.
-2. **Two open questions on Calc.** Should `12 * +` stay as a difference
+1. **The remaining gaps**
+   ([plan_micro_fundamentals.md](micro/docs/plans/plan_micro_fundamentals.md)).
+   Gaps 1, 5, 6, 7 and 9 are fixed; 2, 3, 4, 8 and 10 to 16 are left.
+   A new feature needs its lines found first (below).
+2. **The budget.** u-IX is at about 10,200 lines, over its 10,000,
+   since the applications count (Sheet, Paint, Music, Word, Slides,
+   Time were added on 2026-12-24). A survey that day found no
+   duplicated code; the only cuts that lose nothing were about 35
+   lines of host code, which the author judged not worth it. The open
+   choices: cut or shrink an application, raise the budget, or count
+   `office/` apart.
+3. **Two open questions on Calc.** Should `12 * +` stay as a difference
    from calc, or should it replace the operator as calc does? Should
    the layout's numbers in Calc's and Snake's `draw()` get names?
-3. **After the tidy pass (done 2026-12-24), nothing is decided**
-   ([plan_micro_ix.md](micro/docs/plans/done/plan_micro_ix.md),
-   "Resuming the work"). The plan's candidates are a new profile of the
-   boot, now that comparing strings is one instruction, and threads,
-   which would belong to t-IX's plans.
+
+The tidy pass of `micro/` was finished on 2026-12-24, and
+[plan_micro_ix.md](micro/docs/plans/done/plan_micro_ix.md) is done.
 
 ## A suggested order
 
-First, start `tIX.nw`, the one large piece that has not begun; u-IX's
-tidy pass is done.
+First, start `tIX.nw`, the one large piece that has not begun.

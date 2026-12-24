@@ -957,6 +957,10 @@ def main():
             s["comment"] += comment
             s["blank"] += blank
             s["lines"] += code + comment + blank
+            # u-ix's games apart, for -u (the games row has the three
+            # systems' together)
+            if path.startswith("micro/games/"):
+                extra["micro's games"]["lines"] += code + comment + blank
             starred.add((group, sub))
             continue
         if group in ("mini", "tiny", "micro"):
@@ -1057,6 +1061,12 @@ def main():
             dirs = DIRS["micro's hosts"]
             print(f"{hosts['lines']:>7,}  its front ends for other targets than t-IX's "
                   f"({dirs}), not counted")
+        # (the author, 2026-12-24: "in make loc for micro, in the not
+        # counted above, we should also mention that games/ is not
+        # counted")
+        games = extra.get("micro's games")
+        if games:
+            print(f"{games['lines']:>7,}  its games (games/), not counted")
         return
     order = [g for g, _ in GROUPS] + ["tests", "other"]
     first = True

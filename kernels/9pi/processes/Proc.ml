@@ -267,20 +267,39 @@ let wakeup ch =
  * must not be entered meanwhile by another process. Taken again by its
  * holder (a count: a file system's call within another). A note does
  * not end the wait, as Plan 9's qlock. *)
-type qlock = { id : int; mutable owner : int; mutable depth : int }
+(* opti: [waiting] counts the processes asleep in qlock, and qunlock
+ * wakes them only when there are some: wakeup looks at every process's
+ * slot, comparing its channel, and the storage qlock is taken and given
+ * back at each of Kfs's calls, most with no one waiting. In mini-9pi's
+ * make self-quick, qunlock was 4% of the kernel's own instructions;
+ * with this, the kernel's own instructions 5.6% fewer
+ * (plan_9pi_self_speed.md, 2026-12-24). A process ended while asleep
+ * here leaves the count too high: then only a wakeup for nothing.
+ * old: if q.depth = 0 then begin q.owner <- -1; wakeup (Qlock q.id) end *)
+type qlock = {
+  id : int; mutable owner : int; mutable depth : int; mutable waiting : int
+}
 let qlocks = ref 0
-let qlock_new () = incr qlocks; { id = !qlocks; owner = -1; depth = 0 }
+let qlock_new () =
+  incr qlocks; { id = !qlocks; owner = -1; depth = 0; waiting = 0 }
 let qlock (q : qlock) =
   let p = myproc () in
   if q.owner = p.pid then q.depth <- q.depth + 1
   else begin
-    while q.owner >= 0 do p.state <- Sleeping (Qlock q.id); sched () done;
+    if q.owner >= 0 then begin
+      q.waiting <- q.waiting + 1;
+      while q.owner >= 0 do p.state <- Sleeping (Qlock q.id); sched () done;
+      q.waiting <- q.waiting - 1
+    end;
     q.owner <- p.pid;
     q.depth <- 1
   end
 let qunlock (q : qlock) =
   q.depth <- q.depth - 1;
-  if q.depth = 0 then begin q.owner <- -1; wakeup (Qlock q.id) end
+  if q.depth = 0 then begin
+    q.owner <- -1;
+    if q.waiting > 0 then wakeup (Qlock q.id)
+  end
 let with_qlock q f =
   qlock q;
   let x = try f () with e -> qunlock q; raise e in

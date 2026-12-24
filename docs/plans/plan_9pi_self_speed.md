@@ -1757,7 +1757,27 @@ The profile then (2026-12-24-walk-hotblocks.txt, before the last row):
 joined at each step, the elements cut from the path, cleanname's
 split for each ".." run), the polymorphic hash of Xv6fs's names
 (a pair), the mount table's search at each step (findmount), the
-stat's encoding. The whole build with these: below.
+stat's encoding.
+
+**The whole build with them** (2026-12-24-full-walk.txt, the same
+timing as the run before, every file Linux's but tiny/.depend):
+
+| | files' pages (before) | the walk's fixes |
+|---|---|---|
+| the lock held | 1,507 s | 1,233 s (18% less) |
+| each core's wait for it | 791 s | 625 s |
+| mk | 2,483 s | 2,212 s (11% less) |
+| Open rel, held | 147 s | 95 s |
+| Stat | 57 s | 40 s |
+| Open /env | 71 s | 54 s |
+| Pread x dir | 104 s | 77 s |
+| Pread x | 175 s | 141 s |
+| the kernel's collector (gc) | 78 s | 65 s |
+| #x's walks | 1.66 million | 1.20 million |
+
+Far past a run's noise (3%). What holds the lock most now: Pread x 141
+s, Pwrite x 128 s, Open rel 94 s, fault-zero ld 90 s, Pread x dir 77
+s, fault-zero ml 55 s.
 
 ## The gate
 

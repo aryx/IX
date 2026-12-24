@@ -45,7 +45,13 @@ for the tree they were written on: a sub that no longer matches says
 which, to adjust. IX_FILES: without .git the card's /src would take
 every file of the copy, bin/ too, and overflow it.)
 
-Next, best gain for the effort first (2026-11-30):
+**Next (2026-12-24):** the small fixes now give 2 to 8% each, and the
+lock alone bounds the build at about 24 minutes. The section "Past the
+small fixes" below says which decisions of the system to reconsider,
+and in what order: two measurements first, then a file cache or a
+build that asks for less, then the kernel on several cores.
+
+The list before it, best gain for the effort first (2026-11-30):
 1. The card's writes, 567 MB in 336 s, now more than its reads and
    under the same storage qlock: count the dirty pieces whose blocks
    are all free when flushed (a file removed within the second), and
@@ -1373,6 +1379,98 @@ way; time it, not only count its pages, if it ever shows.
 A collector whose old generation is marked and swept in place, as
 OCaml's, would need no second half at all; much more code than
 segidle, not tried.
+
+## Past the small fixes (2026-12-24)
+
+The author, after segidle: "sounds like we're reaching diminishing
+return; Is there a more radical approach to optimize make self for
+m-IX? Should we reconsider certain kernel or whole system decisions?"
+
+### Why the small fixes stop paying
+
+The newest whole build (2026-12-23-full-baseline.txt) took 2,302 s of
+mk on four cores, and the kernel's lock was held for 1,457 s of it,
+63%. Only one core can be in the kernel at a time, so even with
+programs infinitely fast the build could not take less than about 24
+minutes. Under 10 minutes on four cores needs the lock's time cut by
+about 60%, or a kernel that runs on several cores at once. The fixes
+since November each gave between 2 and 8%.
+
+The named run (2026-12-23-full-named.txt, prof2 to prof5) says what
+the lock is held for:
+
+| | held | what it is |
+|---|---|---|
+| file reads (Pread x, Pread x dir) | 480 s | programs read 2.3 GB in 781,000 calls; Kfs serves 3.4 million blocks of 1 KB, at about 12 MB/s from its cache |
+| opens and walks (Open rel, walk-dev x) | 320 s | 182,000 opens, about 0.9 ms each |
+| processes (Rfork, Exec, fault-copy, fault-read, rfork-dup-bss) | about 280 s | 9,300 forks and 8,200 execs, most of them rc's and mk's |
+| zero faults (zf-fill, zf-around) | about 160 s | 1.6 million faults and 7.9 million pages around them, the compilers' and the linker's heaps |
+| /env (Open /env, Pread e, Pwrite e) | about 110 s | 229,000 opens: each rc reads every variable at its start |
+| the kernel's collector (gc) | 81 s | |
+
+A call costs 10 to 100 times what Linux's would under the same
+emulator (an estimate, not measured side by side). Costs that large
+and that spread out come from a few decisions of the system's design,
+not from one slow function.
+
+### What to reconsider, most promising first
+
+1. **Measure where the kernel's instructions go.** QEMU's TCG plugins
+   (contrib/plugins/hotblocks) count the guest's executed blocks; over
+   make self-quick, with the kernel's symbols, they would say whether
+   a common cause dominates the 0.9 ms opens and the 12 MB/s reads:
+   Buffer and string copies, Hashtbl, exceptions, the write barrier,
+   or mini-ml's code itself. If it is mini-ml's code, its code
+   generator is the lever, and it speeds up the tools as well, the
+   floor included. Also count, by program name, the bytes each reads
+   and the processes each starts, to see why 2.3 GB are read. This is
+   the cheapest step, and it decides between the next two.
+2. **Cache files, not the card's blocks.** Kfs caches blocks under
+   Xv6fs, so a read of 3 KB goes three times through Xv6fs's block map,
+   each time making a Buffer and copying strings under the lock. Plan
+   9's cache.c and Linux's page cache keep a file's pages by (file,
+   offset): a cached read is one lookup and one copy into the user's
+   memory. The proposal is such a cache over Xv6fs, and a cache of
+   (directory, name) to file for the opens and the walks. It reaches
+   about 800 s of the lock, a change in the kernel alone, and the real
+   Pi gains from it as much as QEMU.
+3. **A build that asks for less.** 2.3 GB read is many times what the
+   sources and objects weigh, so the tools must read the same files
+   again and again: likely the linker reading the libraries for each
+   of the 70 programs, and mini-ml the .cmi files for each unit (not
+   measured yet, item 1 says). Two changes would then pay: one mini-ml
+   process compiling a directory's units with the interfaces kept in
+   memory, which cuts reads, forks, execs, rc's starts, /env and the
+   heap's zero faults at once; and rc reading /env only when a
+   variable is used, or mk starting fewer rcs. It goes against Plan
+   9's one process per file, and it makes the build on Linux faster
+   too. It reaches up to about 600 s of the lock.
+4. **The kernel on several cores** (plan_multicore.md, "After the big
+   lock", step C). It is the only way under the 24 minutes, and so to
+   the 10. It needs a collector that stops every core, a rewrite of
+   mini-ml's runtime (plan_ml_multicore.md's stage 1, not begun), then
+   locks one structure at a time. It is the largest and riskiest
+   item, worth starting once items 2 and 3 have made the kernel's work
+   smaller.
+
+A smaller question on the way: taking the lock again costs about 50
+µs, which is why giving it back around a page's zeroing lost on
+2026-11-24. If handing the lock from one core to another were cheap,
+giving it back around C work that does not touch the heap (step B)
+would pay.
+
+The old generation marked and swept in place, instead of copied
+between two halves, would end the halves' zero faults (above, after
+segidle); it belongs with item 4's runtime work.
+
+Not proposed: mini-9pi on a 64-bit virtual board under KVM, on the
+Linux machine's arm64 host. It would likely take away most of QEMU's
+translation, the biggest gain of all, but it makes the measure faster,
+not ix ("optimize mix itself, not what's around", 2026-11-16).
+
+The expected outcome, an estimate: items 2 and 3 together bring the
+lock from about 1,450 s to about 800, a build of about 25 minutes;
+under 10 needs item 4.
 
 ## The gate
 

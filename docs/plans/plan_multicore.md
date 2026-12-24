@@ -267,6 +267,11 @@ OCaml 5's runtime is from memory and is marked so.
 
 ## After the big lock: towards principia's locks
 
+Why it matters for make self-mix (2026-12-24): the lock is held for 63%
+of the four-core build, so the build cannot take less than about 24
+minutes with one lock; plan_9pi_self_speed.md, "Past the small fixes",
+puts this step after a file cache and a build that asks for less.
+
 The goal (decision 1): principia's `lock`, `qlock` and `Rendez`, a
 structure at a time. What stands in the way is not the kernel's
 modules but the runtime under them, on four points:

@@ -51,11 +51,11 @@ so given; few are ported.
 | windows | viewers | a window system |
 | debug, prof, trace | values inspected from the toplevel | debugging |
 | emacs, ed | the text viewers, edited where they are shown | `ui/Edit` |
-| troff, office | one document model, and a sheet in its own file | `ui/Doc`, `apps/Sheet`; a program for each use of text |
+| troff, office | one document model, and a sheet in its own file | `ui/Doc`, `office/Sheet`; a program for each use of text |
 | calc | the calculator | `apps/Calc` |
 | tetris | a snake | `games/Snake` |
 | vcs | snapshots of the disk's files, the unchanged kept once | `apps/Vcs`; hashes, branches, merges, diffs of lines |
-| paint, draw | shapes, not pixels: strokes, polygons, boxes, arrows and texts, Graphics' Polygon, Line and Text | `apps/Paint`; the picture is not saved |
+| paint, draw | shapes, not pixels: strokes, polygons, boxes, arrows and texts, Graphics' Polygon, Line and Text | `office/Paint`; the picture is not saved |
 | play | tunes written as text, synthesized, on a speaker of one stream | `apps/Music`; WAV files, the kernel's voices mixed |
 | orrery | nothing: no float | |
 | www | pages read as documents | `apps/Web`; a browser |

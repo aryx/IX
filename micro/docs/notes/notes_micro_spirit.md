@@ -47,9 +47,9 @@ test:
 
 | part | how the test shaped it |
 |---|---|
-| `apps/Sheet` | An element, so a page holds a sheet as the phrase that makes it (question 2). Its cells are a file of text, one line a cell, that any viewer shows (question 4). |
+| `office/Sheet` | An element, so a page holds a sheet as the phrase that makes it (question 2). Its cells are a file of text, one line a cell, that any viewer shows (question 4). |
 | `apps/Music` | A tune is a text that u-IX defines (`e5 - b4 c5`), not a WAV, MOD or MIDI file (question 4). The speaker is a device behind a capability, `Cap.audio`, as the screen and the disk are (question 3). It plays one stream, so the mixer of voices in t-IX's kernel is a layer u-IX does not have. |
-| `apps/Paint` | A picture is a list of shapes drawn with Graphics' Polygon, Line and Text, which the rest of the system already used (question 3). There is no bitmap editor and no file format for images. |
+| `office/Paint` | A picture is a list of shapes drawn with Graphics' Polygon, Line and Text, which the rest of the system already used (question 3). There is no bitmap editor and no file format for images. |
 | `games/Snake` | An element that a Tick moves, with no loop of its own (question 2). |
 
 `apps/Calc`, `apps/Shell`, `apps/Utils` and `apps/Vcs` pass the test
@@ -76,7 +76,7 @@ Some parts of u-IX answer "no" to a question, each for a reason.
   toplevel. That would have answered question 3 better. But each
   phrase takes a root of the collector and some code that are never
   given back (gap 2 of `../plans/plan_micro_fundamentals.md`), and a
-  sheet computes its formulas again at each change. So `apps/Sheet`
+  sheet computes its formulas again at each change. So `office/Sheet`
   has its own reader and evaluator of formulas, about 120 lines. If gap 2 is ever fixed, the
   formulas could become phrases.
 - **The hosts are outside the system.** `machine/` has hosts for Unix,
@@ -89,12 +89,12 @@ Some parts of u-IX answer "no" to a question, each for a reason.
 - Ask first which layer it would remove, or which layer it would live
   inside. When the answer is "neither", the part may belong in t-IX.
 - Make it an element when it can be one, with `view` as a viewer of
-  that element, as `apps/Sheet` and `apps/Music` do. A page can then
+  that element, as `office/Sheet` and `apps/Music` do. A page can then
   hold it.
 - Give it a capability only when it reaches a device, and a new device
   only when no existing one can do the job.
 - Keep what it saves as a text that u-IX defines, or keep nothing, as
-  `apps/Paint` does.
+  `office/Paint` does.
 - In its header, write what is u-IX's own and what was dropped against
   t-IX's twin (`dropped:`), as the other files of `apps/` do. A
   departure from the test that is named can be judged later.

@@ -397,7 +397,7 @@ ORDER = {
              "runtime", "TinyLibCore", "TinyLibSystem", "TinyLibRegex",
              "TinyLibExecutable", "TinyLibMachine", "TinyLibDraw",
              "TinyLibGUI", "TinyLibPlayground"],
-    "micro": ["kernel", "compiler", "ui", "apps", "net", "machine",
+    "micro": ["kernel", "compiler", "ui", "apps", "office", "net", "machine",
               "lib", "graphics"],
 }
 

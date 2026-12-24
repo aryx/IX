@@ -91359,3 +91359,36 @@ Claude recommended setting `LC_ALL=C` in `tiny/mkfile` so the `self` job becomes
 **Yoann:**
 
 > (and commit first)
+
+------------------------------------------------------------------------
+
+## 2026-12-24 08:33
+
+**Yoann:**
+
+> let's commit
+
+**Claude (summary):**
+
+Claude committed the kernel/ tidy as 1e1bb965 after `make test`, screens, analyzer checks and speed.sh all passed.
+Claude's changes touched all 13 kernel files: sections added, `[f a b]` parameter comments, and stale headers in Boot, Load, Mem and Toplevel fixed.
+Claude lifted nested helpers to top level in Files, Thread and Toplevel, and turned if/else chains into guarded matches.
+The system screen caught `ls /mod/Files` exposing the new helpers, so they now end in `_` like Files' other helpers.
+kernel/ grew from 987 to 1,068 lines in `make loc`, with code down slightly, from 608 to 606; net/ is next.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 08:46
+
+**Yoann:**
+
+> ok, but before, let's fix Cap.boot(); Cap.boot() should not be called twice! need do the dyn check 
+> otherwise defeat whole purpose of capability system
+
+**Claude (summary):**
+
+Claude added a one-time guard to `Cap.boot`: a `booted_` flag in `micro/kernel/Cap.ml` makes a second call fail with `Failure`.
+Claude explained why the guard holds: the image and the loaded system each have their own Cap copy, and reloading Cap is refused.
+Claude added `Cap.boot ()` as the last line of `micro/tests/shell/lines` and updated the README and gap 6 in plan_micro_fundamentals.md.
+Claude reported that `make test` passes with 226 jobs and 0 failures, and nothing is committed yet.
+Claude listed what remains open: `magic_ 0` forges capabilities, and `Mem.poke` can overwrite `booted_`, so micro-ml must refuse them too.

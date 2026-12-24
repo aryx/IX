@@ -46,6 +46,16 @@ type t = {
 (* The disk's reading, from the disk. *)
 let read (_ : disk) : read = Read_
 
+(* Whether boot() was called. The image and the system it loads each
+ * have a Cap of their own (Load), so each may call boot() once: Boot
+ * the image's, then System or Console the system's. Any call after
+ * that fails, a phrase's (which kernel/analyze.dl's rule 4 cannot see,
+ * running on the host) or a module's loaded later; and since the name
+ * ends in _, no other module can set it back. *)
+let booted_ : bool ref = ref false
+
 let boot () : t =
+  if !booted_ then failwith "Cap.boot: the capabilities are given already";
+  booted_ := true;
   { disk = Disk_; read = Read_; screen = Screen_; input = Input_;
     net = Net_; clock = Clock_ }

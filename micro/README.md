@@ -73,10 +73,13 @@ Four things make this hold:
   other module name such a value (`docs/language.md`, rule 8;
   `tests/errors/abstract/`). Only `Cap.boot()` makes them.
 - **The boot hands them out.** Only Boot, System and Console may call
-  `Cap.boot()`. They give the capabilities on as `env`, a `Cap.t`
-  record with all of them. The toplevel gives a command the one its
-  type asks for (`Types.capability`): clicking `Edit.store` runs
-  `Edit.store env.disk`.
+  `Cap.boot()`, and only once: a second call fails, so a phrase cannot
+  make them again (the image and the system each have a Cap of their
+  own, the image's for Boot, the system's for System or Console).
+  They give the capabilities on as `env`, a `Cap.t` record with all of
+  them. The toplevel gives a command the one its type asks for
+  (`Types.capability`): clicking `Edit.store` runs `Edit.store
+  env.disk`.
 - **A capability can be narrowed, not widened.** Who holds `Cap.disk`
   gets a `Cap.read` with `Cap.read d`, as Plan 9 opens a file `OREAD`.
   Nothing turns a `Cap.read` back into a `Cap.disk`.

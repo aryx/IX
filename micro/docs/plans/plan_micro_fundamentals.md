@@ -13,7 +13,8 @@ job, or something a person needs from a program that u-IX does have.
 The two earlier surveys are `docs/plans/done/plan_fundamentals.md`
 (m-IX) and `tiny/docs/plans/done/plan_tiny_fundamentals.md` (t-IX).
 
-**Status: under way (2026-12-22): gaps 1, 5 and 7 are fixed.** The survey
+**Status: under way (2026-12-24): gaps 1, 5 and 7 are fixed, 6 in
+part (`Cap.boot`).** The survey
 was made by reading most of `micro/` and by running probes on u-IX's console.
 Each gap below says "run" when a probe showed it (the appendix has the
 probes) and "read" when it comes from the code alone. A gap that was
@@ -89,6 +90,15 @@ u-IX has no MMU and no modes: its types are its only protection.
    `Stdlib` ending in `_`, the module `Mem`, `Cap.boot` and `external`.
    `resolve` has the place for it: it exempts `Stdlib` today. How a
    module is known to be the kernel's is to be decided. About 15 lines.
+   Done for `Cap.boot` (2026-12-24), at run time: the author, "Cap.boot()
+   should not be called twice! need do the dyn check otherwise defeat
+   whole purpose of capability system". Cap keeps whether boot() was
+   called (`booted_`, which no other module can name), and a second
+   call fails; the image and the system each have a Cap of their own,
+   so Boot calls the image's, System or Console the system's, and a
+   phrase's call comes after. 8 lines with the comment;
+   `tests/shell/lines`' last, `Cap.boot ()`, answers its Failure.
+   `Mem`, `Stdlib`'s names in `_` and `external` remain.
 7. **(done)** **A block of more than 2^19 words is corrupted by a
    collection** (run). An array of 520,000 elements survives, and one of 530,000 has
    the length 1,578,576 afterwards. `Mem.peek` gives a header's low 30
@@ -267,7 +277,7 @@ with D a directory of one's own and a new disk for each probe.
 | 2 | `1 + 0`, `2 + 0`... 300 times | from the 217th, `exception Heap.Code_full` |
 | 3 | `Texts.create "abc"`; `Array.of_list [1; 2]`; `let r = ref [] in (r := [1]; r)` | `<abstr>` for each |
 | 4 | `match 3 with 1 -> 2`; `invalid_arg "hello"` | `exception Match_failure`; `exception Invalid_argument` |
-| 6 | `Cap.boot ()`; `Mem.peek 0`; `magic_ 3 + 1` | a `Cap.t`; an int; 4 |
+| 6 | `Cap.boot ()`; `Mem.peek 0`; `magic_ 3 + 1` | a `Cap.t` (since fixed: `exception Failure`); an int; 4 |
 | 7 | `let s = Array.make 530000 7 in let r = ref 0 in (for i = 1 to 40 do r := !r + String.length (String.make 1000000 'b') done; (Array.length s, s.(9)))` | `(1578576, 7)`; with 520000, the right length |
 | 8 | `while true do () done` | none in 10 s |
 | 8 | `let rec f n = if n = 0 then 0 else 1 + f (n - 1) in f 100000000`, inside a larger phrase | `stack overflow`, exit 3 |

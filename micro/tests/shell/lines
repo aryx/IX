@@ -62,3 +62,4 @@ load small.ml
 load micro/kernel/Cap.ml
 load micro/system/Help.md
 Phrase1.it
+Cap.boot ()

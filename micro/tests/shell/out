@@ -121,4 +121,5 @@ show : unit -> string
 % exception Failure "micro/kernel/Cap.ml: cannot be loaded again: Web uses its types"
 % exception Failure "micro/system/Help.md: its name does not end in .ml"
 % unbound value Phrase1.it
+% exception Failure "Cap.boot: the capabilities are given already"
 % 

@@ -17,15 +17,14 @@ let help : string =
   "usage: micro-machine [-m megs] [-d disk] [-window] [-size WxH]\n\
    [-net | -net-out] [-save state] [-resume] image\n\
    Runs an image of u-IX's machine (micro/docs/machine.md) at the\n\
-   console. -m: the memory in MiB (4, under 8); -d: the disk's file, made empty\n\
-   (2 MiB) if there is none; -window: the screen in t-IX's window, the\n\
-   keys and the mouse from there; -size: the screen's (1024x768);\n\
-   -net: the network's pages tiny-machine's -net dir, the names\n\
-   tiny-machine's (every one 10.0.0.1 without its -net-out);\n\
-   -net-out: u-IX's connections relayed by tiny-machine\n\
-   (which runs with -net-out too);\n\
-   -save: at the end of the console's input,\n\
-   the machine's registers and memory written to the file, the machine\n\
+   console. -m: the memory in MiB (4, under 8); -d: the disk's file,\n\
+   made empty (2 MiB) if there is none; -window: the screen in t-IX's\n\
+   window, the keys and the mouse from there; -size: the screen's\n\
+   (1024x768); -net: the network's pages tiny-machine's -net dir, the\n\
+   names tiny-machine's (every one 10.0.0.1 without its -net-out);\n\
+   -net-out: u-IX's connections relayed by tiny-machine (which runs\n\
+   with -net-out too); -save: at the end of the console's input, the\n\
+   machine's registers and memory written to the file, the machine\n\
    stopped; -resume: image is such a state (MicroMachine.ml's too), the\n\
    machine goes on from there, with the disk it had. The exit status is\n\
    the program's; 2 for an uncaught exception, 3 for a fault.\n"
@@ -49,11 +48,10 @@ let console (caps : caps) (m : Machine.t) (save : bool) : unit =
         input := TSys.read (TSys.fd_stdin caps) 4096;
         next := 0
       end;
-      if !input = "" then (if save then raise Machine.Pause else -1)
-      else begin
-        incr next;
-        Char.code !input.[!next - 1]
-      end);
+      match () with
+      | _ when !input <> "" -> incr next; Char.code !input.[!next - 1]
+      | _ when save -> raise Machine.Pause
+      | _ -> -1);
   m.say <- (fun s -> TSys.flush caps; TSys.eprint caps s)
 
 (* u-IX's instructions run by tiny-machine itself, through tiny-kernel's
@@ -64,15 +62,16 @@ let console (caps : caps) (m : Machine.t) (save : bool) : unit =
  * -trace, whose instructions step prints. *)
 let native (caps : caps) (m : Machine.t) : (Machine.t -> unit) option =
   let regs = Bytes.make 20 '\000' in
-  let set i v = Word.store regs (4 * i) v in
   let call (m : Machine.t) =
-    set 0 m.pc; set 1 m.sp; set 2 m.fp; set 3 m.limit; set 4 1_000_000;
+    [ m.pc; m.sp; m.fp; m.limit; 1_000_000 ]
+    |> List.iteri (fun i v -> Word.store regs (4 * i) v);
     if TSys.microcpu caps regs m.mem then begin
       m.pc <- Word.load regs 0;
       m.sp <- Word.load regs 4;
       m.fp <- Word.load regs 8
-    end in
-  set 4 0;
+    end
+  in
+  Word.store regs 16 0;
   if m.trace || not (TSys.microcpu caps regs m.mem) then None else Some call
 
 (* The disk: the file's sectors, a new file of 2 MiB if there is none;
@@ -87,35 +86,43 @@ let attach (caps : caps) (m : Machine.t) (file : Fpath.t) : unit =
       TSys.seek fd d;
       TSys.write fd (Bytes.sub_string m.disk d Machine.sector_size))
 
-(* A 3-3-2 pixel's colour in Plan 9's table (t-IX's pixels): the
- * nearest of its 256 (tiny/TinyMachine/TinyMachineDevices.ml's colour,
- * libmemdraw's cmap.c), by the squares of the differences. *)
+(* The colour i of Plan 9's table (t-IX's pixels), as
+ * tiny/TinyMachine/TinyMachineDevices.ml's colour and libmemdraw's
+ * cmap.c make it. *)
+let plan9_colour (i : int) : int * int * int =
+  let r = i lsr 6 and v = (i lsr 4) land 3 in
+  let j = (i - v + r) land 15 in
+  let g = j lsr 2 and b = j land 3 in
+  let den = max r (max g b) in
+  if den = 0 then (17 * v, 17 * v, 17 * v)
+  else
+    let num = 17 * ((4 * den) + v) in
+    (r * num / den, g * num / den, b * num / den)
+
+let plan9_colours : (int * int * int) array = Array.init 256 plan9_colour
+
+(* [level v bits]: a channel of bits bits, v, from 0 to 255. *)
+let level (v : int) (bits : int) : int = v * 255 / ((1 lsl bits) - 1)
+
+(* [distance (r, g, b) k]: the squares of the differences with the
+ * colour k. *)
+let distance ((r, g, b) : int * int * int) (k : int) : int =
+  let r2, g2, b2 = plan9_colours.(k) in
+  ((r - r2) * (r - r2)) + ((g - g2) * (g - g2)) + ((b - b2) * (b - b2))
+
+(* [nearest c k best]: of the colours from k on, and best, the nearest
+ * to c. *)
+let rec nearest (c : int * int * int) (k : int) (best : int) : int =
+  if k = 256 then best
+  else nearest c (k + 1) (if distance c k < distance c best then k else best)
+
+(* A 3-3-2 pixel's colour in Plan 9's table: the nearest of its 256,
+ * by the squares of the differences. *)
 let plan9 : string =
-  let colour (i : int) : int * int * int =
-    let r = i lsr 6 and v = (i lsr 4) land 3 in
-    let j = (i - v + r) land 15 in
-    let g = j lsr 2 and b = j land 3 in
-    let den = max r (max g b) in
-    if den = 0 then (17 * v, 17 * v, 17 * v)
-    else
-      let num = 17 * ((4 * den) + v) in
-      (r * num / den, g * num / den, b * num / den)
-  in
-  let colours = Array.init 256 colour in
-  let nearest (p : int) : char =
-    let level (v : int) (bits : int) : int = v * 255 / ((1 lsl bits) - 1) in
-    let r = level (p lsr 5) 3 and g = level ((p lsr 2) land 7) 3 in
-    let b = level (p land 3) 2 in
-    let d (k : int) : int =
-      let r2, g2, b2 = colours.(k) in
-      ((r - r2) * (r - r2)) + ((g - g2) * (g - g2)) + ((b - b2) * (b - b2))
-    in
-    let rec go (k : int) (best : int) : int =
-      if k = 256 then best else go (k + 1) (if d k < d best then k else best)
-    in
-    Char.chr (go 1 0)
-  in
-  String.init 256 nearest
+  String.init 256 (fun p ->
+      let c = (level (p lsr 5) 3, level ((p lsr 2) land 7) 3,
+               level (p land 3) 2) in
+      Char.chr (nearest c 1 0))
 
 (* The screen in t-IX's window, its rows sent when they changed; the
  * keys (raw, an arrow a byte, 128 to 131, as u-IX's) and the mouse
@@ -153,10 +160,9 @@ let window (caps : caps) (m : Machine.t) : unit =
         | Some _ ->
             let s = TSys.read keys 64 in
             if s = "" then Machine.End
-            else begin
+            else (
               typed := List.init (String.length s) (fun i -> Char.code s.[i]);
-              wait ms
-            end)
+              wait ms))
   in
   m.wait <- wait
 
@@ -203,12 +209,11 @@ let link (fd : TSys.fd) : Peer.link =
     (fun s -> try TSys.write fd s with Failure _ -> ended := true)
     (fun () ->
       if !ended || not (List.mem fd !ready_) then ""
-      else begin
+      else (
         ready_ := List.filter (fun d -> d <> fd) !ready_;
         let s = TSys.read fd 4096 in
         if s = "" then ended := true;
-        s
-      end)
+        s))
     (fun () -> !ended)
     (* tiny-kernel's connections have no half of them closed *)
     (fun () -> ())
@@ -219,6 +224,11 @@ let link (fd : TSys.fd) : Peer.link =
         TSys.close fd
       end)
 
+(* [read_all fd b]: fd's bytes added to b, to its end. *)
+let rec read_all (fd : TSys.fd) (b : Buffer.t) : unit =
+  let s = TSys.read fd 4096 in
+  if s <> "" then (Buffer.add_string b s; read_all fd b)
+
 (* What tiny-machine's port answers to the line, to its end; "" when
  * nothing does. *)
 let ask (caps : caps) (port : int) (line : string) : string =
@@ -226,11 +236,7 @@ let ask (caps : caps) (port : int) (line : string) : string =
     let fd = TSys.dial caps "10.0.0.1" port in
     TSys.write fd line;
     let b = Buffer.create 4096 in
-    let rec go () =
-      let s = TSys.read fd 4096 in
-      if s <> "" then begin Buffer.add_string b s; go () end
-    in
-    go ();
+    read_all fd b;
     TSys.close fd;
     Buffer.contents b
   with Failure _ -> ""
@@ -256,33 +262,36 @@ let name (caps : caps) (n : string) : string =
     | None -> ""
   with Failure _ -> ""
 
+(* Until a connection has bytes, ms at most. *)
+let wait_links (caps : caps) (ms : int) : unit =
+  let fds = List.filter (fun d -> not (List.mem d !ready_)) !links_ in
+  if fds = [] then TSys.sleep caps ms
+  else
+    match TSys.ready fds (Some (TSys.millis caps + ms)) with
+    | Some fd -> ready_ := fd :: !ready_
+    | None -> ()
+
+(* The file of tiny-machine's -net dir of that name, None if none. *)
+let kept_file (caps : caps) (name : string) : string option =
+  let a = ask caps 70 name in
+  let no = "get: no " in
+  let n = String.length no in
+  if a = "" || (String.length a >= n && String.sub a 0 n = no) then None
+  else Some a
+
+let dial (caps : caps) (a : string) (port : int) : Peer.link option =
+  try Some (link (TSys.dial caps a port)) with Failure _ -> None
+
 (* m's device 5: kept (-net), the pages of tiny-machine's -net dir for
  * every port 80; out (-net-out), the connections relayed. The names
  * are tiny-machine's either way: with no way out, every one is
  * 10.0.0.1. *)
 let network (caps : caps) (m : Machine.t) (kept : bool) (out : bool) : unit =
-  let wait (ms : int) : unit =
-    let fds = List.filter (fun d -> not (List.mem d !ready_)) !links_ in
-    if fds = [] then TSys.sleep caps ms
-    else
-      match TSys.ready fds (Some (TSys.millis caps + ms)) with
-      | Some fd -> ready_ := fd :: !ready_
-      | None -> ()
-  in
-  let file (name : string) : string option =
-    let a = ask caps 70 name in
-    let no = "get: no " in
-    let n = String.length no in
-    if a = "" || (String.length a >= n && String.sub a 0 n = no) then None
-    else Some a
-  in
   let p =
     Peer.create
-      (Peer.host
-         (fun a port -> try Some (link (TSys.dial caps a port)) with Failure _ -> None)
-         (name caps)
+      (Peer.host (dial caps) (name caps)
          (fun url -> ask caps 70 ("GET " ^ url ^ " HTTP/1.0\r\n\r\n"))
-         wait kept file out (fun _ -> ()))
+         (wait_links caps) kept (kept_file caps) out (fun _ -> ()))
   in
   m.send <- Peer.send p;
   m.receive <- Peer.receive p
@@ -309,14 +318,18 @@ let main (caps : caps) (argv : string array) : Exit.t =
     | [ f ] when f <> "-h" -> file := f; true
     | _ -> false
   in
-  if not (args (List.tl (Array.to_list argv))) then Exit.Err help
-  else begin
-    let image = TSys.read_file caps (Fpath.v !file) in
-    (* a state's memory, its size less the registers' few bytes *)
-    if !resume then megs := String.length image / (1024 * 1024);
-    (* a tiny-ml block's size is under 2^21 words (runtime/ml/ml.c) *)
-    if !megs >= 8 then Exit.Err "the memory: under 8 MiB on t-IX"
-    else begin
+  let image =
+    if args (List.tl (Array.to_list argv)) then
+      TSys.read_file caps (Fpath.v !file)
+    else ""
+  in
+  (* a state's memory, its size less the registers' few bytes *)
+  if !resume then megs := String.length image / (1024 * 1024);
+  match () with
+  | _ when !file = "" -> Exit.Err help
+  (* a tiny-ml block's size is under 2^21 words (runtime/ml/ml.c) *)
+  | _ when !megs >= 8 -> Exit.Err "the memory: under 8 MiB on t-IX"
+  | _ ->
       let m =
         if !resume then Machine.resume image false
         else Machine.create !megs image false
@@ -346,7 +359,5 @@ let main (caps : caps) (argv : string array) : Exit.t =
       in
       TSys.flush caps;
       if status = 0 then Exit.OK else Exit.Code status
-    end
-  end
 
 let () = TSys.main "micro-machine" (fun caps argv -> main (caps :> caps) argv)

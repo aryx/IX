@@ -20,12 +20,15 @@
  * registers; the two modes, the traps and eret; the timer and its
  * interrupts, so a loop that never ends hangs u-IX; base and bound and
  * the pages; the cores; the sound's voices, mixed, the speaker here
- * taking one stream; the network's card, the device
- * carrying IP's packets themselves, to and from the host's end of the
- * wire (host/Peer); and the front ends
- * in a browser and on a socket, u-IX's window being tiny-machine's
- * (Display).
+ * taking one stream; the network's card, the device carrying IP's
+ * packets themselves, to and from the host's end of the wire
+ * (host/Peer); and the front ends in a browser and on a socket, u-IX's
+ * window being tiny-machine's (Display).
  *)
+
+(*****************************************************************************)
+(* The machine's state *)
+(*****************************************************************************)
 
 (* What the user does, as the host gives it: a key's byte, the mouse
  * at x y with its buttons (1 left, 2 middle, 4 right), nothing in the
@@ -65,7 +68,9 @@ type t = {
   mutable screen : int;  (* the address last shown, 0 if none *)
 }
 
+(* The machine stopped, its status. *)
 exception Stop of int
+
 (* Raised by the host in a device's call (the console's read, the
  * events' wait): the machine stops before the instruction that called
  * it, which runs again when the machine resumes. run raises it. *)
@@ -129,10 +134,7 @@ let sector (m : t) (s : int) (a : int) (write : bool) : int =
   if s < 0 || s >= n then fail m ("no sector " ^ string_of_int s);
   if a < 0 || a + sector_size > Word.size m.mem then fail m "bad address";
   let d = s * sector_size in
-  if write then begin
-    Word.to_bytes m.mem a m.disk d sector_size;
-    m.written d
-  end
+  if write then (Word.to_bytes m.mem a m.disk d sector_size; m.written d)
   else Word.of_bytes m.disk d m.mem a sector_size;
   0
 
@@ -186,10 +188,7 @@ let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
   | 7, 0 ->
       if a < 0 || b < 0 || a + b > Word.size m.mem then fail m "bad address";
       let now = 8 * m.millis () in
-      if b > 0 then begin
-        m.hear (Word.sub m.mem a b);
-        m.due <- max now m.due + b
-      end;
+      if b > 0 then (m.hear (Word.sub m.mem a b); m.due <- max now m.due + b);
       max 0 (m.due - now)
   | _ -> fail m ("no device " ^ string_of_int dev ^ ", " ^ string_of_int op)
 
@@ -237,9 +236,10 @@ let rec compare_bytes (m : t) (a : int) (b : int) (n : int) : int =
   else
     let ca = Word.byte m.mem a in
     let cb = Word.byte m.mem b in
-    if ca < cb then -1
-    else if ca > cb then 1
-    else compare_bytes m (a + 1) (b + 1) (n - 1)
+    match () with
+    | _ when ca < cb -> -1
+    | _ when ca > cb -> 1
+    | _ -> compare_bytes m (a + 1) (b + 1) (n - 1)
 
 let ext : int = Opcode.code Opcode.Ext
 
@@ -256,11 +256,10 @@ let step (m : t) : unit =
    * operand's top bits (machine.md) *)
   let w, x, next =
     if w land 0xff <> ext then (w, w asr 8, pc + 4)
-    else begin
+    else
       let w2 = get m (pc + 4) in
       (w2, Word.word (((w asr 8) lsl 23) lor ((w2 asr 8) land 0x7fffff)),
        pc + 8)
-    end
   in
   let w = w land 0xff in
   if w >= Array.length m.ops then fail m "bad opcode";
@@ -375,16 +374,15 @@ let step (m : t) : unit =
 (* An image, and its run *)
 (*****************************************************************************)
 
-(* create megs image trace: a machine of megs MiB, the image's bytes at
+(* [create megs image trace]: a machine of megs MiB, the image's bytes at
  * address 0, pc where the image says; trace: each instruction said as
  * it runs. The host's fields do nothing until the host sets them. *)
 let create (megs : int) (image : string) (trace : bool) : t =
   let size = megs * 1024 * 1024 in
   let mem = Word.make size in
   Word.of_string image 0 mem 0 (String.length image);
-  let get0 a = Word.load mem a in
   let limit = size - (size / 4) in
-  { mem; pc = get0 4; sp = size; fp = size; limit; trace;
+  { mem; pc = Word.load mem 4; sp = size; fp = size; limit; trace;
     ops = Array.of_list (List.map fst Opcode.all); disk = Bytes.make 0 '\000';
     put = (fun _ -> ()); get = (fun () -> -1); say = (fun _ -> ());
     written = (fun _ -> ()); show = (fun _ -> ()); wait = (fun _ -> End);
@@ -393,8 +391,8 @@ let create (megs : int) (image : string) (trace : bool) : t =
     date = (0, 0); event = End; entry = 0; names = 0; width = 1024;
     height = 768; screen = 0 }
 
-(* The machine as a file, state m, and the machine of such a file, as it
- * was, resume s trace: the 4 registers and the screen's (its size, its
+(* The machine as a file, [state m], and the machine of such a file, as
+ * it was, [resume s trace]: the 4 registers and the screen's (its size, its
  * address), the table of names, then the memory. The disk is apart, the
  * host's: the same file as then. *)
 let registers : int = 8
@@ -409,13 +407,13 @@ let resume (s : string) (trace : bool) : t =
   let n = 4 * registers in
   let r = Word.make n in
   Word.of_string s 0 r 0 n;
-  let reg i = Word.load r (4 * i) in
   let m = create ((String.length s - n) / (1024 * 1024)) "" trace in
   Word.of_string s n m.mem 0 (String.length s - n);
-  { m with pc = reg 0; sp = reg 1; fp = reg 2; entry = reg 3;
-    width = reg 4; height = reg 5; screen = reg 6; names = reg 7 }
+  { m with pc = Word.load r 0; sp = Word.load r 4; fp = Word.load r 8;
+    entry = Word.load r 12; width = Word.load r 16; height = Word.load r 20;
+    screen = Word.load r 24; names = Word.load r 28 }
 
-(* shown m: the pixels at the address last shown, "" if none: what a
+(* [shown m]: the pixels at the address last shown, "" if none: what a
  * host shows on resuming, the screen of then. *)
 let shown (m : t) : string =
   if m.screen = 0 then ""
@@ -429,19 +427,19 @@ let finish (m : t) (loop : unit -> unit) : int =
   | Stop n -> n
   | Invalid_argument _ -> (try fail m "bad address" with Stop n -> n)
 
-(* run m: the instructions until HALT or the console's exit (the
+(* [run m]: the instructions until HALT or the console's exit (the
  * program's status: micro-ml's images exit with 2 on an uncaught
  * exception), or a fault (3, said); the status. *)
 let run (m : t) : int = finish m (fun () -> while true do step m done)
 
-(* run_by m native: run, native first running from pc what it can: the
+(* [run_by m native]: run, native first running from pc what it can: the
  * same instructions, run by another (tiny-machine, through t-IX's
  * microcpu call), up to one it leaves to step (an IO, a HALT, one that
  * faults, or the end of its own count). *)
 let run_by (m : t) (native : t -> unit) : int =
   finish m (fun () -> while true do native m; step m done)
 
-(* counted m: run, and the instructions it ran (the one that stopped it
+(* [counted m]: run, and the instructions it ran (the one that stopped it
  * not counted), by opcode (Opcode.code's index). A run is the same each
  * time, to the instruction, when its input is (micro/tests/speed.sh,
  * micro/tests/measure.sh). A loop of its own, so that run pays nothing

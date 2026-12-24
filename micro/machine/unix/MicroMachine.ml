@@ -45,6 +45,17 @@ let help : string =
 (* The text form *)
 (*****************************************************************************)
 
+let read_file (file : string) : string =
+  let ic = open_in_bin file in
+  let s = really_input_string ic (in_channel_length ic) in
+  close_in ic;
+  s
+
+let write_file (file : string) (s : string) : unit =
+  let o = open_out_bin file in
+  output_string o s;
+  close_out o
+
 let words_of (line : string) : string list =
   let line =
     match String.index_opt line '#' with
@@ -54,70 +65,68 @@ let words_of (line : string) : string list =
   List.filter (fun w -> w <> "") (String.split_on_char ' '
     (String.map (fun c -> if c = '\t' then ' ' else c) line))
 
+(* A number, or $n, the int n. *)
+let number (x : string) : int option =
+  match int_of_string_opt x with
+  | Some n -> Some n
+  | None when x.[0] = '$' ->
+      Some ((2 * int_of_string (String.sub x 1 (String.length x - 1))) + 1)
+  | None -> None
+
+(* An instruction is a word, with an EXT's before when its operand is a
+ * label or does not fit in 23 bits, as micro-ml's (Compile.fits). *)
+let fits (x : string) : bool =
+  match number x with
+  | Some n -> n >= -0x400000 && n < 0x400000
+  | None -> false
+
+(* The bytes of a line's words: 0 for a label. *)
+let size (ws : string list) : int =
+  match ws with
+  | [] -> 0
+  | [ l ] when String.length l > 1 && l.[String.length l - 1] = ':' -> 0
+  | ".word" :: _ -> 4
+  | [ _; x ] when not (fits x) -> 8
+  | _ -> 4
+
+let value (labels : (string, int) Hashtbl.t) (x : string) : int =
+  match number x with
+  | Some n -> n
+  | None -> (
+      try Hashtbl.find labels x
+      with Not_found -> failwith ("micro-machine: no label " ^ x))
+
+let opcode (op : string) : int =
+  try Opcode.code (Opcode.of_name op)
+  with Not_found -> failwith ("micro-machine: no instruction " ^ op)
+
+(* [code labels line]: the line's words in the image. *)
+let code (labels : (string, int) Hashtbl.t) (line : string) : int list =
+  match words_of line with
+  | [] -> []
+  | [ _ ] as ws when size ws = 0 -> []
+  | [ ".word"; x ] -> [ value labels x ]
+  | [ op ] -> [ opcode op ]
+  | [ op; x ] when fits x -> [ (value labels x lsl 8) lor opcode op ]
+  | [ op; x ] ->
+      let v = value labels x in
+      [ ((v asr 23) lsl 8) lor Opcode.code Opcode.Ext;
+        ((v land 0x7fffff) lsl 8) lor opcode op ]
+  | _ -> failwith ("micro-machine: cannot read " ^ line)
+
 (* The text's lines, each a label, an instruction or a word, to the
  * image's words: a first pass places the labels, a second one writes. *)
 let assemble (lines : string list) : int list =
   let labels = Hashtbl.create 16 in
-  (* a number, or $n, the int n *)
-  let number (x : string) : int option =
-    match int_of_string_opt x with
-    | Some n -> Some n
-    | None when x.[0] = '$' ->
-        Some ((2 * int_of_string (String.sub x 1 (String.length x - 1))) + 1)
-    | None -> None
-  in
-  (* an instruction is a word, with an EXT's before when its operand is
-   * a label or does not fit in 23 bits, as micro-ml's (Compile.fits) *)
-  let fits (x : string) : bool =
-    match number x with
-    | Some n -> n >= -0x400000 && n < 0x400000
-    | None -> false
-  in
-  let size (ws : string list) : int =
-    match ws with
-    | [] -> 0
-    | [ l ] when String.length l > 1 && l.[String.length l - 1] = ':' -> 0
-    | ".word" :: _ -> 4
-    | [ _; x ] when not (fits x) -> 8
-    | _ -> 4
-  in
   let at = ref 40 in
-  List.iter
-    (fun line ->
+  lines |> List.iter (fun line ->
       let ws = words_of line in
       (match ws with
        | [ l ] when size ws = 0 ->
            Hashtbl.replace labels (String.sub l 0 (String.length l - 1)) !at
        | _ -> ());
-      at := !at + size ws)
-    lines;
-  let value (x : string) : int =
-    match number x with
-    | Some n -> n
-    | None -> (
-        try Hashtbl.find labels x
-        with Not_found -> failwith ("micro-machine: no label " ^ x))
-  in
-  let opcode (op : string) : int =
-    try Opcode.code (Opcode.of_name op)
-    with Not_found -> failwith ("micro-machine: no instruction " ^ op)
-  in
-  let code =
-    List.concat_map
-      (fun line ->
-        match words_of line with
-        | [] -> []
-        | [ _ ] as ws when size ws = 0 -> []
-        | [ ".word"; x ] -> [ value x ]
-        | [ op ] -> [ opcode op ]
-        | [ op; x ] when fits x -> [ (value x lsl 8) lor opcode op ]
-        | [ op; x ] ->
-            let v = value x in
-            [ ((v asr 23) lsl 8) lor Opcode.code Opcode.Ext;
-              ((v land 0x7fffff) lsl 8) lor opcode op ]
-        | _ -> failwith ("micro-machine: cannot read " ^ line))
-      lines
-  in
+      at := !at + size ws);
+  let code = List.concat_map (code labels) lines in
   let label (l : string) (default : int) : int =
     try Hashtbl.find labels l with Not_found -> default
   in
@@ -126,20 +135,10 @@ let assemble (lines : string list) : int list =
   :: code
 
 (*****************************************************************************)
-(* main *)
-(*****************************************************************************)
-
-let read_file (file : string) : string =
-  let ic = open_in_bin file in
-  let s = really_input_string ic (in_channel_length ic) in
-  close_in ic;
-  s
-
-(*****************************************************************************)
 (* The profile *)
 (*****************************************************************************)
 
-(* run m, and the instructions it ran counted by address, a word's
+(* [profiled m]: run, and the instructions it ran counted by address, a word's
  * counter each. A loop of its own, as Machine.counted. *)
 let profiled (m : Machine.t) : int * int array =
   let n = Array.make (Bytes.length m.mem / 4) 0 in
@@ -153,39 +152,48 @@ let profiled (m : Machine.t) : int * int array =
   in
   (status, n)
 
+(* A line of micro-ml -map: an address, a name. *)
+let of_line (l : string) : (int * string) option =
+  match String.index_opt l ' ' with
+  | Some i ->
+      Some (int_of_string (String.sub l 0 i),
+            String.sub l (i + 1) (String.length l - i - 1))
+  | None -> None
+
+(* [loaded m r acc]: the names of the loader's table from its row at r,
+ * after acc's. *)
+let rec loaded (m : Machine.t) (r : int) (acc : (int * string) list)
+    : (int * string) list =
+  if r = 0 then acc
+  else
+    let s = Bytes.sub_string m.mem (r + 12) (Word.load m.mem (r + 8)) in
+    loaded m (Word.load m.mem r) ((Word.load m.mem (r + 4), s) :: acc)
+
 (* The functions' names by address, sorted: the image's from map (the
  * lines of micro-ml -map, "" for none), the modules' from the loader's
  * table in memory (Mem.names(), kernel/image/Load.ml). *)
 let names (m : Machine.t) (map : string) : (int * string) array =
-  let of_line (l : string) : (int * string) option =
-    match String.index_opt l ' ' with
-    | Some i -> Some (int_of_string (String.sub l 0 i), String.sub l (i + 1) (String.length l - i - 1))
-    | None -> None
-  in
   let image =
-    if map = "" then [] else List.filter_map of_line (String.split_on_char '\n' (read_file map))
+    if map = "" then []
+    else List.filter_map of_line (String.split_on_char '\n' (read_file map))
   in
-  let rec loaded (r : int) (acc : (int * string) list) : (int * string) list =
-    if r = 0 then acc
-    else
-      let s = Bytes.sub_string m.mem (r + 12) (Word.load m.mem (r + 8)) in
-      loaded (Word.load m.mem r) ((Word.load m.mem (r + 4), s) :: acc)
-  in
-  let a = Array.of_list (image @ loaded m.names []) in
+  let a = Array.of_list (image @ loaded m m.names []) in
   Array.sort compare a;
   a
+
+(* [find ns a lo hi]: the last index under hi whose address is a or
+ * below, lo's at least. *)
+let rec find (ns : (int * string) array) (a : int) (lo : int) (hi : int)
+    : int =
+  if hi - lo <= 1 then lo
+  else
+    let mid = (lo + hi) / 2 in
+    if fst ns.(mid) <= a then find ns a mid hi else find ns a lo mid
 
 (* The counts by function, said on stderr, the most first: an address's
  * function is the last one whose code starts at it or before. *)
 let report (m : Machine.t) (map : string) (n : int array) : unit =
   let ns = names m map in
-  let rec find (a : int) (lo : int) (hi : int) : int =
-    (* the last index under hi whose address is a or below, lo's at least *)
-    if hi - lo <= 1 then lo
-    else
-      let mid = (lo + hi) / 2 in
-      if fst ns.(mid) <= a then find a mid hi else find a lo mid
-  in
   let by = Hashtbl.create 1024 in
   let total = ref 0 in
   Array.iteri
@@ -194,19 +202,29 @@ let report (m : Machine.t) (map : string) (n : int array) : unit =
         total := !total + k;
         let name =
           if Array.length ns = 0 || fst ns.(0) > 4 * i then "(no name)"
-          else snd ns.(find (4 * i) 0 (Array.length ns))
+          else snd ns.(find ns (4 * i) 0 (Array.length ns))
         in
-        Hashtbl.replace by name (k + try Hashtbl.find by name with Not_found -> 0)
+        let before = try Hashtbl.find by name with Not_found -> 0 in
+        Hashtbl.replace by name (k + before)
       end)
     n;
-  Printf.eprintf "micro-machine: %d instructions, by function (%d names)\n" !total
-    (Array.length ns);
-  let l = List.sort (fun (_, a) (_, b) -> compare b a) (List.of_seq (Hashtbl.to_seq by)) in
-  List.iteri
-    (fun i (name, k) ->
+  Printf.eprintf "micro-machine: %d instructions, by function (%d names)\n"
+    !total (Array.length ns);
+  List.of_seq (Hashtbl.to_seq by)
+  |> List.sort (fun (_, a) (_, b) -> compare b a)
+  |> List.iteri (fun i (name, k) ->
       if i < 60 then
-        Printf.eprintf "%10d %5.1f%% %s\n" k (100. *. float k /. float !total) name)
-    l
+        Printf.eprintf "%10d %5.1f%% %s\n" k
+          (100. *. float k /. float !total) name)
+
+(* -count's: the instructions run, then each opcode's, the most first. *)
+let report_counts (n : int array) : unit =
+  let total = Array.fold_left ( + ) 0 n in
+  prerr_endline ("micro-machine: " ^ string_of_int total ^ " instructions");
+  let ops = List.mapi (fun i (op, _) -> (n.(i), Opcode.name op)) Opcode.all in
+  List.sort (fun a b -> compare b a) ops
+  |> List.iter (fun (k, name) ->
+         if k > 0 then Printf.eprintf "%10d %s\n" k name)
 
 (*****************************************************************************)
 (* The host: Unix's *)
@@ -226,11 +244,8 @@ let console (m : Machine.t) (save : bool) : unit =
 (* The disk: the file's sectors, a new file of 2 MiB if there is none;
  * each sector written goes to the file at once. *)
 let attach (m : Machine.t) (file : string) : unit =
-  if not (Sys.file_exists file) then begin
-    let o = open_out_bin file in
-    output_string o (String.make (2048 * Machine.sector_size) '\000');
-    close_out o
-  end;
+  if not (Sys.file_exists file) then
+    write_file file (String.make (2048 * Machine.sector_size) '\000');
   m.disk <- Bytes.of_string (read_file file);
   let o = open_out_gen [ Open_wronly; Open_binary ] 0 file in
   m.written <-
@@ -241,12 +256,11 @@ let attach (m : Machine.t) (file : string) : unit =
 
 let image_of (file : string) : string =
   let s = read_file file in
-  if Filename.check_suffix file ".s" then begin
+  if Filename.check_suffix file ".s" then
     let words = assemble (String.split_on_char '\n' s) in
     let b = Bytes.create (4 * List.length words) in
     List.iteri (fun i w -> Word.store b (4 * i) w) words;
     Bytes.to_string b
-  end
   else s
 
 (* The speaker's samples, signed bytes at 8,000 a second, as a WAV
@@ -313,9 +327,11 @@ let () =
   if !disk <> "" then attach m !disk;
   Network.attach m !net !net_out !net_trace;
   let d =
-    if !window then Some (Display.window m)
-    else if !events <> "" then Some (Display.events m (read_file !events) (!save <> ""))
-    else None
+    match () with
+    | _ when !window -> Some (Display.window m)
+    | _ when !events <> "" ->
+        Some (Display.events m (read_file !events) (!save <> ""))
+    | _ -> None
   in
   if d <> None && Machine.shown m <> "" then m.show (Machine.shown m);
   let heard = Buffer.create 0 in
@@ -325,38 +341,21 @@ let () =
   end;
   let status =
     try
-      if !profile then begin
-        let status, n = profiled m in
-        report m !map n;
-        status
-      end
-      else if not !count then Machine.run m
-      else begin
-        let status, n = Machine.counted m in
-        let total = Array.fold_left ( + ) 0 n in
-        prerr_endline ("micro-machine: " ^ string_of_int total ^ " instructions");
-        let ops = List.mapi (fun i (op, _) -> (n.(i), Opcode.name op)) Opcode.all in
-        List.iter
-          (fun (k, name) -> if k > 0 then Printf.eprintf "%10d %s\n" k name)
-          (List.sort (fun a b -> compare b a) ops);
-        status
-      end
-    with Machine.Pause ->
-      let o = open_out_bin !save in
-      output_string o (Machine.state m);
-      close_out o;
-      0
+      match () with
+      | _ when !profile ->
+          let status, n = profiled m in
+          report m !map n;
+          status
+      | _ when !count ->
+          let status, n = Machine.counted m in
+          report_counts n;
+          status
+      | _ -> Machine.run m
+    with Machine.Pause -> write_file !save (Machine.state m); 0
   in
   flush stdout;
-  if !audio <> "" then begin
-    let o = open_out_bin !audio in
-    output_string o (wav (Buffer.contents heard));
-    close_out o
-  end;
+  if !audio <> "" then write_file !audio (wav (Buffer.contents heard));
   (match d with
-   | Some d when !screen <> "" ->
-       let o = open_out_bin !screen in
-       output_string o (Display.last d);
-       close_out o
+   | Some d when !screen <> "" -> write_file !screen (Display.last d)
    | _ -> ());
   exit status

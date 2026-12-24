@@ -10,6 +10,10 @@
  * lists in the same order, with its name in the assembly text.
  *)
 
+(*****************************************************************************)
+(* The instructions *)
+(*****************************************************************************)
+
 type t =
   | Halt | Const | Local | Setlocal | Global | Setglobal
   | Pop | Dup | Load | Store | Loadx | Storex | Loadb | Storeb
@@ -21,12 +25,11 @@ type t =
 (* In the order of the type: an opcode's number is its rank here. *)
 let all : (t * string) list =
   [ (Halt, "HALT"); (Const, "CONST"); (Local, "LOCAL");
-    (Setlocal, "SETLOCAL");
-    (Global, "GLOBAL"); (Setglobal, "SETGLOBAL"); (Pop, "POP");
-    (Dup, "DUP"); (Load, "LOAD"); (Store, "STORE");
+    (Setlocal, "SETLOCAL"); (Global, "GLOBAL"); (Setglobal, "SETGLOBAL");
+    (Pop, "POP"); (Dup, "DUP"); (Load, "LOAD"); (Store, "STORE");
     (Loadx, "LOADX"); (Storex, "STOREX"); (Loadb, "LOADB");
-    (Storeb, "STOREB");
-    (Add, "ADD"); (Sub, "SUB"); (Mul, "MUL"); (Div, "DIV"); (Mod, "MOD");
+    (Storeb, "STOREB"); (Add, "ADD"); (Sub, "SUB"); (Mul, "MUL");
+    (Div, "DIV"); (Mod, "MOD");
     (Neg, "NEG"); (And, "AND"); (Or, "OR"); (Xor, "XOR"); (Lsl, "LSL");
     (Lsr, "LSR"); (Asr, "ASR"); (Eq, "EQ"); (Ne, "NE"); (Lt, "LT");
     (Le, "LE"); (Gt, "GT"); (Ge, "GE"); (Jump, "JUMP"); (Jumpz, "JUMPZ");
@@ -35,12 +38,16 @@ let all : (t * string) list =
     (Blit, "BLIT"); (Fill, "FILL"); (Ext, "EXT");
     (Enter, "ENTER"); (Leave, "LEAVE"); (Cmp, "CMP") ]
 
+(*****************************************************************************)
+(* Numbers and names *)
+(*****************************************************************************)
+
 (* opti: a table, made once: the compiler asks once an instruction, and
  * a walk down all compared 9% of the boot's instructions.
  * old: let rec rank op l i = match l with [] -> failwith "Opcode.code"
  *      | (o, _) :: rest -> if o = op then i else rank op rest (i + 1) *)
 let codes_ : (t, int) Hashtbl.t = Hashtbl.create 64
-let () = List.iteri (fun (i : int) (p : t * string) -> Hashtbl.replace codes_ (fst p) i) all
+let () = all |> List.iteri (fun i (op, _) -> Hashtbl.replace codes_ op i)
 
 let code (op : t) : int = Hashtbl.find codes_ op
 
@@ -51,8 +58,9 @@ let name (op : t) : string = List.assoc op all
 let rec find (s : string) (l : (t * string) list) : t =
   match l with
   | [] -> raise Not_found
-  | (o, n) :: rest -> if n = s then o else find s rest
+  | (o, n) :: _ when n = s -> o
+  | _ :: rest -> find s rest
 
-(* of_name s: the opcode named s in the assembly text; raises
+(* [of_name s]: the opcode named s in the assembly text; raises
  * Not_found. *)
 let of_name (s : string) : t = find s all

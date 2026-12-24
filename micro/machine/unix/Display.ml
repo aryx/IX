@@ -24,6 +24,10 @@
  * the time waited, the same at each run.
  *)
 
+(*****************************************************************************)
+(* Screens and lines *)
+(*****************************************************************************)
+
 type t = {
   m : Machine.t;
   mutable shown : string;
@@ -31,11 +35,12 @@ type t = {
   mutable waited : int;  (* the ms of the waits timed out, -events' clock *)
 }
 
-(* A 3-3-2 pixel's red, green and blue bytes, at 3 times its value *)
+(* [level v bits]: a channel of bits bits, v, as a byte from 0 to 255. *)
+let level (v : int) (bits : int) : char =
+  Char.chr (v * 255 / ((1 lsl bits) - 1))
+
+(* A 3-3-2 pixel's red, green and blue bytes, at 3 times its value. *)
 let rgb_of : string =
-  let level (v : int) (bits : int) : char =
-    Char.chr (v * 255 / ((1 lsl bits) - 1))
-  in
   String.init (256 * 3) (fun i ->
       let p = i / 3 in
       match i mod 3 with
@@ -62,12 +67,13 @@ let ppm (d : t) (pixels : string) : string =
 (* The bytes of a "k" line's text. *)
 let rec keys (s : string) (i : int) : int list =
   let n = String.length s in
-  if i >= n then []
-  else if s.[i] <> '\\' || i + 1 = n then Char.code s.[i] :: keys s (i + 1)
-  else if s.[i + 1] = 'n' then 10 :: keys s (i + 2)
-  else if i + 3 < n && s.[i + 1] >= '0' && s.[i + 1] <= '9' then
-    int_of_string (String.sub s (i + 1) 3) :: keys s (i + 4)
-  else Char.code s.[i + 1] :: keys s (i + 2)
+  match () with
+  | _ when i >= n -> []
+  | _ when s.[i] <> '\\' || i + 1 = n -> Char.code s.[i] :: keys s (i + 1)
+  | _ when s.[i + 1] = 'n' -> 10 :: keys s (i + 2)
+  | _ when i + 3 < n && s.[i + 1] >= '0' && s.[i + 1] <= '9' ->
+      int_of_string (String.sub s (i + 1) 3) :: keys s (i + 4)
+  | _ -> Char.code s.[i + 1] :: keys s (i + 2)
 
 (* The events of a line, for the tests too. *)
 let parse (line : string) : Machine.event list =
@@ -84,9 +90,22 @@ let parse (line : string) : Machine.event list =
 let last (d : t) : string = if d.shown = "" then "" else ppm d d.shown
 
 let push (d : t) (lines : string list) : unit =
-  List.iter (fun l -> List.iter (fun e -> Queue.add e d.queue) (parse l)) lines
+  lines |> List.iter (fun l ->
+      List.iter (fun e -> Queue.add e d.queue) (parse l))
 
-(* events m text save: m's events from the lines of text, no window;
+(* [push_lines d partial l]: the whole lines of l pushed, the last, not
+ * ended yet, kept in partial. *)
+let rec push_lines (d : t) (partial : string ref) (l : string list) : unit =
+  match l with
+  | [ x ] -> partial := x
+  | x :: rest -> push d [ x ]; push_lines d partial rest
+  | [] -> ()
+
+(*****************************************************************************)
+(* A file of events, or the window *)
+(*****************************************************************************)
+
+(* [events m text save]: m's events from the lines of text, no window;
  * at their end, the machine paused if save (Machine.Pause), else the
  * input's end. *)
 let events (m : Machine.t) (text : string) (save : bool) : t =
@@ -125,7 +144,7 @@ let window_program () : string =
     Filename.concat dir "../../../tiny/TinyMachine/sdl/TinyMachineWindow.exe"
   else Filename.concat dir "tiny-machine-window"
 
-(* window m: m's screen in a window, its events from there. *)
+(* [window m]: m's screen in a window, its events from there. *)
 let window (m : Machine.t) : t =
   let d = { m; shown = ""; queue = Queue.create (); waited = 0 } in
   let screen_r, to_w = Unix.pipe ~cloexec:true () in
@@ -175,19 +194,10 @@ let window (m : Machine.t) : t =
           let b = Bytes.create 4096 in
           let n = Unix.read from_w b 0 4096 in
           if n = 0 then Machine.End
-          else begin
-            let lines =
-              String.split_on_char '\n' (!partial ^ Bytes.sub_string b 0 n)
-            in
-            let rec split (l : string list) : unit =
-              match l with
-              | [ x ] -> partial := x
-              | x :: rest -> push d [ x ]; split rest
-              | [] -> ()
-            in
-            split lines;
-            wait ms
-          end
+          else (
+            push_lines d partial
+              (String.split_on_char '\n' (!partial ^ Bytes.sub_string b 0 n));
+            wait ms)
   in
   Sys.set_signal Sys.sigpipe Sys.Signal_ignore;
   m.wait <- wait;

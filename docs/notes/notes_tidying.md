@@ -340,14 +340,16 @@ apps/Calc.ml, beside TinyAppCalculator, was the pilot.
 ### Where the pass stands in micro/
 
 As of 2026-12-24:
-- Tidied: apps/ (Calc, Snake, Utils, Shell, Vcs, Web, Paint); lib/;
-  ui/; system/; graphics/; kernel/; net/; compiler/ (2026-12-24).
+- Tidied, the whole pass (done 2026-12-24): apps/ (Calc, Snake, Utils,
+  Shell, Vcs, Web, Paint); lib/; ui/; system/; graphics/; kernel/;
+  net/; compiler/; machine/. Of machine/'s web/ (counted apart, its page
+  tested only in a browser by MicroMachineWeb_test.py) only the lines
+  over 80 were rewrapped.
 - Moved (2026-12-23): System and Console to system/, since they load
   after the applications; kernel/'s drivers to kernel/devices/ and the
   boot image's own modules (Heap, Load, Toplevel, Boot) to
   kernel/image/.
-- Next (the author: "I like your plan and the order"): machine/, the
-  last. compiler/Compile.ml, past section 6's 700 lines, was split
+- compiler/Compile.ml, past section 6's 700 lines, was split
   first into Emit, Prims, Expr and Compile, in a commit that only moves
   code.
 - In compiler/, a refactoring is checked by compiling the same sources

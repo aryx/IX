@@ -25,6 +25,10 @@
  * code is counted apart from u-IX's (D3 of plan_micro_under_tiny.md).
  *)
 
+(*****************************************************************************)
+(* The host's means, and the peer *)
+(*****************************************************************************)
+
 (* A connection of the host's: its bytes written and read ("" when none
  * has come), its end, shut, which ends the writing, and close. *)
 type link = {
@@ -48,13 +52,15 @@ type host = {
 
 (* The records made by functions, for tiny-ml, which does not take a
  * record of another module's written out (tix/MicroMachineTix.ml). *)
-let link (write : string -> unit) (read : unit -> string) (ended : unit -> bool)
-    (shut : unit -> unit) (close : unit -> unit) : link =
+let link (write : string -> unit) (read : unit -> string)
+    (ended : unit -> bool) (shut : unit -> unit) (close : unit -> unit)
+    : link =
   { write; read; ended; shut; close }
 
 let host (dial : string -> int -> link option) (name : string -> string)
     (fetch : string -> string) (wait : int -> unit) (keeps : bool)
-    (kept : string -> string option) (out : bool) (trace : string -> unit) : host =
+    (kept : string -> string option) (out : bool) (trace : string -> unit)
+    : host =
   { dial; name; fetch; wait; keeps; kept; out; trace }
 
 (* What answers a connection: a host's link, or the peer itself, which
@@ -73,35 +79,42 @@ type t = {
 
 let me : string = Ip.address "10.0.0.1"
 
+(* [port ip i]: the port at byte i of ip's data, as -net-trace says it;
+ * none for ICMP. *)
+let port (ip : Ip.packet) (i : int) : string =
+  if ip.proto <> Ip.icmp then ":" ^ string_of_int (Ip.get16 ip.data i)
+  else ""
+
+(* The protocol, and TCP's flags. *)
+let flags (ip : Ip.packet) : string =
+  match () with
+  | _ when ip.proto = Ip.udp -> " udp"
+  | _ when ip.proto <> Ip.tcp -> " icmp"
+  | _ ->
+      let f = Char.code ip.data.[13] in
+      let on (bit, c) = if f land bit <> 0 then c else "" in
+      " " ^ String.concat ""
+              (List.map on
+                 [ (Tcp.syn, "S"); (Tcp.fin, "F"); (Tcp.rst, "R");
+                   (Tcp.psh, "P"); (Tcp.ack, ".") ])
+
 (* A packet as -net-trace says it: its two ends, its protocol, its
  * length. *)
 let describe (s : string) : string =
   match Ip.read s with
   | None -> "a damaged packet"
   | Some ip ->
-      let port (i : int) : string =
-        if ip.proto <> Ip.icmp then ":" ^ string_of_int (Ip.get16 ip.data i) else "" in
-      let flags =
-        if ip.proto = Ip.udp then " udp"
-        else if ip.proto <> Ip.tcp then " icmp"
-        else
-          let f = Char.code ip.data.[13] in
-          " "
-          ^ String.concat ""
-              (List.map
-                 (fun (bit, c) -> if f land bit <> 0 then c else "")
-                 [ (Tcp.syn, "S"); (Tcp.fin, "F"); (Tcp.rst, "R");
-                   (Tcp.psh, "P"); (Tcp.ack, ".") ])
-      in
-      Ip.dotted ip.src ^ port 0 ^ " > " ^ Ip.dotted ip.dst ^ port 2 ^ flags
-      ^ " " ^ string_of_int (String.length ip.data)
+      Ip.dotted ip.src ^ port ip 0 ^ " > " ^ Ip.dotted ip.dst ^ port ip 2
+      ^ flags ip ^ " " ^ string_of_int (String.length ip.data)
 
 let create (h : host) : t =
   let queue = ref [] in
   let to_machine (s : string) : unit =
     h.trace ("<- " ^ describe s);
     queue := !queue @ [ s ] in
-  let p = { host = h; stack = Tcp.create "" to_machine; queue; relays = []; waited = 0 } in
+  let p =
+    { host = h; stack = Tcp.create "" to_machine; queue; relays = [];
+      waited = 0 } in
   Tcp.listen p.stack (-1);
   p
 
@@ -123,7 +136,8 @@ let http (status : string) (body : string) : string =
 
 (* "GET target HTTP/1.0": the target; "" when the request is not that. *)
 let target (request : string) : string =
-  match String.split_on_char ' ' (List.hd (String.split_on_char '\r' request)) with
+  let line = List.hd (String.split_on_char '\r' request) in
+  match String.split_on_char ' ' line with
   | [ "GET"; t; _ ] -> t
   | _ -> ""
 
@@ -143,69 +157,72 @@ let answer (p : t) (r : relay) : string =
   let a = Buffer.contents r.asked in
   let whole = index_of a "\r\n\r\n" >= 0 in
   match r.service with
-  | Kept -> if whole then kept p.host a else ""
+  | _ when not whole -> ""
+  | Kept -> kept p.host a
   | Proxy ->
-      if not whole then ""
-      else
-        let answer = p.host.fetch (target a) in
-        if answer = "" then http "502 Bad Gateway" ("cannot fetch " ^ target a ^ "\n")
-        else answer
+      let answer = p.host.fetch (target a) in
+      if answer <> "" then answer
+      else http "502 Bad Gateway" ("cannot fetch " ^ target a ^ "\n")
   | Link _ -> ""
 
 (* The service for a connection just accepted. *)
 let service (p : t) (c : Tcp.conn) : service option =
-  if c.mport = 80 && p.host.keeps then Some Kept
-  else if c.me = me && c.mport = 80 then Some Proxy
-  else if not p.host.out then None
-  else
-    match p.host.dial (Ip.dotted c.me) c.mport with
-    | Some l -> Some (Link l)
-    | None -> None
+  match () with
+  | _ when c.mport = 80 && p.host.keeps -> Some Kept
+  | _ when c.me = me && c.mport = 80 -> Some Proxy
+  | _ when not p.host.out -> None
+  | _ -> (
+      match p.host.dial (Ip.dotted c.me) c.mport with
+      | Some l -> Some (Link l)
+      | None -> None)
 
 (*****************************************************************************)
 (* The bytes moved *)
 (*****************************************************************************)
 
+(* The connections accepted, each given its service. *)
+let rec accept_all (p : t) : unit =
+  match Tcp.accept p.stack with
+  | None -> ()
+  | Some c ->
+      p.host.trace
+        ("connection to " ^ Ip.dotted c.me ^ ":" ^ string_of_int c.mport);
+      (match service p c with
+       | Some s ->
+           let r = { conn = c; service = s; asked = Buffer.create 64 } in
+           p.relays <- r :: p.relays
+       | None -> Tcp.close c);
+      accept_all p
+
+(* The bytes of r moved each way. *)
+let move (p : t) (r : relay) : unit =
+  let c = r.conn in
+  match r.service with
+  | Link l ->
+      let s = Tcp.read c in
+      if s <> "" then l.write s;
+      if Tcp.at_end c then l.shut ();
+      let s = l.read () in
+      if s <> "" && not c.closing then Tcp.write c s;
+      if l.ended () && not c.closing then Tcp.close c
+  | _ ->
+      Buffer.add_string r.asked (Tcp.read c);
+      if not c.closing then
+        let a = answer p r in
+        if a <> "" || Tcp.at_end c then (Tcp.write c a; Tcp.close c)
+
 (* The connections accepted given their service, and the bytes moved
  * each way. *)
 let pump (p : t) : unit =
-  let rec accept () : unit =
-    match Tcp.accept p.stack with
-    | None -> ()
-    | Some c ->
-        p.host.trace ("connection to " ^ Ip.dotted c.me ^ ":" ^ string_of_int c.mport);
-        (match service p c with
-         | Some s -> p.relays <- { conn = c; service = s; asked = Buffer.create 64 } :: p.relays
-         | None -> Tcp.close c);
-        accept ()
-  in
-  accept ();
-  List.iter
-    (fun (r : relay) ->
-      let c = r.conn in
-      match r.service with
-      | Link l ->
-          let s = Tcp.read c in
-          if s <> "" then l.write s;
-          if Tcp.at_end c then l.shut ();
-          let s = l.read () in
-          if s <> "" && not c.closing then Tcp.write c s;
-          if l.ended () && not c.closing then Tcp.close c
-      | _ ->
-          Buffer.add_string r.asked (Tcp.read c);
-          if not c.closing then begin
-            let a = answer p r in
-            if a <> "" || Tcp.at_end c then begin
-              Tcp.write c a;
-              Tcp.close c
-            end
-          end)
-    p.relays;
+  accept_all p;
+  List.iter (move p) p.relays;
   p.relays <-
     List.filter
       (fun (r : relay) ->
         let alive = r.conn.state <> Tcp.Closed in
-        (match r.service with Link l -> if not alive then l.close () | _ -> ());
+        (match r.service with
+         | Link l when not alive -> l.close ()
+         | _ -> ());
         alive)
       p.relays
 
@@ -213,17 +230,20 @@ let pump (p : t) : unit =
 (* Names *)
 (*****************************************************************************)
 
+(* [labels q i acc]: the name whose labels are at i in q, after acc's
+ * (the last first); "" for a pointer. *)
+let rec labels (q : string) (i : int) (acc : string list) : string =
+  let n = Char.code q.[i] in
+  match () with
+  | _ when n = 0 -> String.concat "." (List.rev acc)
+  | _ when n >= 0x40 -> ""
+  | _ -> labels q (i + 1 + n) (String.sub q (i + 1) n :: acc)
+
 (* The question's name in a DNS query (Dns.ml), its labels from byte
  * 12; "" when the query is cut or is not one. *)
 let question (q : string) : string =
-  let rec labels (i : int) (acc : string list) : string =
-    let n = Char.code q.[i] in
-    if n = 0 then String.concat "." (List.rev acc)
-    else if n >= 0x40 then ""
-    else labels (i + 1 + n) (String.sub q (i + 1) n :: acc)
-  in
   if String.length q < 17 || Char.code q.[2] land 0x80 <> 0 then ""
-  else try labels 12 [] with Invalid_argument _ -> ""
+  else try labels q 12 [] with Invalid_argument _ -> ""
 
 (* The answer to a query: the query itself, its flags those of an
  * answer, with one answer, the question's name pointed to (c0 0c), an
@@ -233,28 +253,26 @@ let reply (q : string) (dotted : string) : string =
   let b = Buffer.create 64 in
   let head = String.sub q 0 2 and qd = String.sub q 12 (String.length q - 12) in
   Buffer.add_string b head;
-  if dotted = "" then begin
-    List.iter (fun (v : int) -> Ip.add16 b v) [ 0x8183; 1; 0; 0; 0 ];
-    Buffer.add_string b qd
-  end
-  else begin
-    List.iter (fun (v : int) -> Ip.add16 b v) [ 0x8180; 1; 1; 0; 0 ];
-    Buffer.add_string b qd;
-    List.iter (fun (v : int) -> Ip.add16 b v) [ 0xc00c; 1; 1; 0; 60; 4 ];
-    Buffer.add_string b (Ip.address dotted)
-  end;
+  (match dotted with
+   | "" ->
+       List.iter (Ip.add16 b) [ 0x8183; 1; 0; 0; 0 ];
+       Buffer.add_string b qd
+   | _ ->
+       List.iter (Ip.add16 b) [ 0x8180; 1; 1; 0; 0 ];
+       Buffer.add_string b qd;
+       List.iter (Ip.add16 b) [ 0xc00c; 1; 1; 0; 60; 4 ];
+       Buffer.add_string b (Ip.address dotted));
   Buffer.contents b
 
 (* The queries come, answered. *)
 let names (p : t) : unit =
-  List.iter
-    (fun (g : Udp.datagram) ->
+  Udp.take p.stack 53 |> List.iter (fun (g : Udp.datagram) ->
       let n = question g.data in
       if n <> "" then begin
         p.host.trace ("name " ^ n);
-        p.stack.send (Udp.make g.dst g.src 53 g.sport (reply g.data (p.host.name n)))
-      end)
-    (Udp.take p.stack 53);
+        let a = reply g.data (p.host.name n) in
+        p.stack.send (Udp.make g.dst g.src 53 g.sport a)
+      end);
   p.stack.datagrams <- []
 
 (*****************************************************************************)
@@ -274,13 +292,6 @@ let send (p : t) (s : string) : unit =
 (* The next packet for the machine, waited for ms at most: the host's
  * links are read meanwhile; when none comes, the stack's clock ticks. *)
 let receive (p : t) (ms : int) : string =
-  let next () : string =
-    match !(p.queue) with
-    | s :: rest ->
-        p.queue := rest;
-        s
-    | [] -> ""
-  in
   pump p;
   if !(p.queue) = [] then begin
     p.host.wait ms;
@@ -294,4 +305,6 @@ let receive (p : t) (ms : int) : string =
       pump p
     end
   end;
-  next ()
+  match !(p.queue) with
+  | s :: rest -> p.queue := rest; s
+  | [] -> ""

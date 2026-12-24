@@ -38,18 +38,18 @@ let link (fd : Unix.file_descr) : Peer.link =
     shut = (fun () ->
       try Unix.shutdown fd Unix.SHUTDOWN_SEND with Unix.Unix_error _ -> ());
     close = (fun () ->
-      if not !closed then begin
+      if not !closed then (
         closed := true;
         sockets := List.filter (fun s -> s <> fd) !sockets;
-        Unix.close fd
-      end) }
+        Unix.close fd)) }
 
 (* A connection to address:port, tried for five seconds. *)
 let dial (address : string) (port : int) : Peer.link option =
   let fd = Unix.socket Unix.PF_INET Unix.SOCK_STREAM 0 in
   try
     Unix.set_nonblock fd;
-    (try Unix.connect fd (Unix.ADDR_INET (Unix.inet_addr_of_string address, port))
+    let a = Unix.ADDR_INET (Unix.inet_addr_of_string address, port) in
+    (try Unix.connect fd a
      with Unix.Unix_error (Unix.EINPROGRESS, _, _) -> ());
     match Unix.select [] [ fd ] [] 5.0 with
     | _, [ _ ], _ when Unix.getsockopt_error fd = None ->
@@ -86,19 +86,20 @@ let wait (ms : int) : unit =
     else ignore (Unix.select !sockets [] [] t)
   with Unix.Unix_error (Unix.EINTR, _, _) -> ()
 
+(* [kept_in dir file]: the file of dir (-net dir), None if none. *)
+let kept_in (dir : string) (file : string) : string option =
+  let path = Filename.concat dir file in
+  if dir <> "" && Sys.file_exists path then
+    Some (In_channel.with_open_bin path In_channel.input_all)
+  else None
+
 (* m's device 5, its other end as the options say: dir (-net dir, ""
  * for none), out (-net-out), trace (-net-trace). *)
 let attach (m : Machine.t) (dir : string) (out : bool) (trace : bool) : unit =
   Sys.set_signal Sys.sigpipe Sys.Signal_ignore;
-  let kept (file : string) : string option =
-    let path = Filename.concat dir file in
-    if dir <> "" && Sys.file_exists path then
-      Some (In_channel.with_open_bin path In_channel.input_all)
-    else None
-  in
   let p =
     Peer.create
-      { dial; fetch; wait; kept; out; keeps = dir <> "";
+      { dial; fetch; wait; kept = kept_in dir; out; keeps = dir <> "";
         name = (if dir <> "" then fun _ -> "10.0.0.1" else name);
         trace = (if trace then prerr_endline else fun _ -> ()) }
   in

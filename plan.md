@@ -54,18 +54,13 @@ page is as large, or as close to what the author asked for.
 
 ## u-IX (micro/)
 
-1. **The tidy pass**, in the order the author agreed on 2026-12-19
-   ([notes_tidying.md](docs/notes/notes_tidying.md), "Where the pass stands in
-   micro/"). Done: `apps/`, `lib/`, `ui/`, `system/`, `graphics/`,
-   `kernel/`, `net/` and `compiler/` (its Compile.ml split into Emit,
-   Prims, Expr and Compile, 2026-12-24). Next is `machine/`, the last.
-2. **The budget.** u-IX is at 10,010 lines, 10 over its 10,000, the
+1. **The budget.** u-IX is at 10,119 lines, 119 over its 10,000, the
    applications counted: a cut is wanted, and a new feature needs one
    first.
-3. **Two open questions on Calc.** Should `12 * +` stay as a difference
+2. **Two open questions on Calc.** Should `12 * +` stay as a difference
    from calc, or should it replace the operator as calc does? Should
    the layout's numbers in Calc's and Snake's `draw()` get names?
-4. **After the pass, nothing is decided**
+3. **After the tidy pass (done 2026-12-24), nothing is decided**
    ([plan_micro_ix.md](micro/docs/plans/done/plan_micro_ix.md),
    "Resuming the work"). The plan's candidates are a new profile of the
    boot, now that comparing strings is one instruction, and threads,
@@ -73,6 +68,5 @@ page is as large, or as close to what the author asked for.
 
 ## A suggested order
 
-First, carry on with u-IX's tidy pass at `machine/`, since its order
-is agreed and the work is under way. Then start `tIX.nw`, the one large
-piece that has not begun.
+First, start `tIX.nw`, the one large piece that has not begun; u-IX's
+tidy pass is done.

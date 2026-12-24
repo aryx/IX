@@ -241,7 +241,8 @@ let wait (ms : int) : Machine.event =
         Machine.Timeout
     | Some _ -> raise Machine.Pause
     | None ->
-        deadline := Some (if ms = 0 then infinity else now () +. float_of_int ms);
+        deadline :=
+          Some (if ms = 0 then infinity else now () +. float_of_int ms);
         raise Machine.Pause
 
 (* a key's byte: the arrows 128 to 131 (up, down, left, right), as
@@ -320,7 +321,9 @@ let http_get (url : string) : string =
   let x = U.new_obj (get U.global "XMLHttpRequest") [||] in
   try
     ignore (call x "open" [| str "GET"; str url; U.inject Js._false |]);
-    ignore (call x "overrideMimeType" [| str "text/plain; charset=x-user-defined" |]);
+    ignore
+      (call x "overrideMimeType"
+         [| str "text/plain; charset=x-user-defined" |]);
     ignore (call x "send" [||]);
     let code : int = get x "status" in
     if code = 0 then ""
@@ -334,7 +337,8 @@ let http_get (url : string) : string =
       let kind : Js.js_string Js.t Js.opt =
         call x "getResponseHeader" [| str "content-type" |]
       in
-      Printf.sprintf "HTTP/1.0 %d %s\r\n" code (Js.to_string (get x "statusText"))
+      Printf.sprintf "HTTP/1.0 %d %s\r\n" code
+        (Js.to_string (get x "statusText"))
       ^ Js.Opt.case kind (fun () -> "")
           (fun k -> "Content-Type: " ^ Js.to_string k ^ "\r\n")
       ^ "\r\n" ^ body
@@ -500,10 +504,13 @@ let run (m : Machine.t) (canvas : U.any) (jit : bool) : unit =
       with
       | Machine.Pause -> true
       | Machine.Stop n ->
-          status (Printf.sprintf "u-IX stopped (%d); reload the page to start it again" n);
+          status
+            (Printf.sprintf
+               "u-IX stopped (%d); reload the page to start it again" n);
           false
       | Invalid_argument _ ->
-          status "micro-machine: bad address; reload the page to start it again";
+          status
+            "micro-machine: bad address; reload the page to start it again";
           false
     in
     busy := !busy +. (now () -. start);
@@ -547,12 +554,15 @@ let kept_open (k : U.any option -> unit) : unit =
   | Some idb ->
       let r = call idb "open" [| str "micro-machine"; U.inject 1 |] in
       set r "onupgradeneeded"
-        (wrap (fun _ -> ignore (call (get r "result") "createObjectStore" [| str store |])));
+        (wrap (fun _ ->
+             ignore
+               (call (get r "result") "createObjectStore" [| str store |])));
       set r "onsuccess" (wrap (fun _ -> k (Some (get r "result"))));
       set r "onerror" (wrap (fun _ -> k None))
 
 let kept_store db (mode : string) =
-  call (call db "transaction" [| str store; str mode |]) "objectStore" [| str store |]
+  call (call db "transaction" [| str store; str mode |]) "objectStore"
+    [| str store |]
 
 (* the kept disk under key: the digest it grew from, its bytes *)
 let kept_get db (key : string) (k : (string * string) option -> unit) : unit =
@@ -562,8 +572,9 @@ let kept_get db (key : string) (k : (string * string) option -> unit) : unit =
          match Js.Optdef.to_option (get r "result" : U.any Js.Optdef.t) with
          | None -> k None
          | Some v ->
+             let disk = get v "disk" in
              k (Some (Js.to_string (get v "digest"),
-                      Js_of_ocaml.Typed_array.String.of_uint8Array (get v "disk")))));
+                      Js_of_ocaml.Typed_array.String.of_uint8Array disk))));
   set r "onerror" (wrap (fun _ -> k None))
 
 (* m's disk: the kept one if it grew from the page's disk d (reset: d,
@@ -590,12 +601,13 @@ let keep (m : Machine.t) (key : string) (d : string) (reset : bool)
             let save _ =
               if !dirty then begin
                 dirty := false;
+                let disk = Js_of_ocaml.Typed_array.Bytes.to_uint8Array m.disk in
                 let v =
-                  U.obj
-                    [| ("digest", str digest);
-                       ("disk", U.inject (Js_of_ocaml.Typed_array.Bytes.to_uint8Array m.disk)) |]
+                  U.obj [| ("digest", str digest); ("disk", U.inject disk) |]
                 in
-                ignore (call (kept_store db "readwrite") "put" [| U.inject v; str key |])
+                ignore
+                  (call (kept_store db "readwrite") "put"
+                     [| U.inject v; str key |])
               end
             in
             save ();
@@ -630,7 +642,10 @@ let counted (name : string) response =
   call (get response "body") "pipeThrough"
     [| U.inject
          (U.new_obj (get U.global "TransformStream")
-            [| U.inject (U.obj [| ("transform", U.inject (Js.wrap_callback transform)) |]) |]) |]
+            [| U.inject
+                 (U.obj
+                    [| ("transform", U.inject (Js.wrap_callback transform)) |])
+            |]) |]
 
 (* a file's bytes, uncompressed when its name ends in .gz; k with None
  * if it cannot be had *)
@@ -647,11 +662,13 @@ let fetch (name : string) (k : string option -> unit) : unit =
         if gz then
           call body "pipeThrough"
             [| U.inject
-                 (U.new_obj (get U.global "DecompressionStream") [| str "gzip" |]) |]
+                 (U.new_obj (get U.global "DecompressionStream")
+                    [| str "gzip" |]) |]
         else body
       in
       let response = U.new_obj (get U.global "Response") [| U.inject body |] in
-      let bytes b = k (Some (Js_of_ocaml.Typed_array.String.of_arrayBuffer b)) in
+      let bytes b =
+        k (Some (Js_of_ocaml.Typed_array.String.of_arrayBuffer b)) in
       ignore
         (call (call response "arrayBuffer" [||]) "then"
            [| U.inject (Js.wrap_callback bytes);
@@ -660,7 +677,8 @@ let fetch (name : string) (k : string option -> unit) : unit =
   in
   ignore
     (call (call U.global "fetch" [| str name |]) "then"
-       [| U.inject (Js.wrap_callback got); U.inject (Js.wrap_callback failed) |])
+       [| U.inject (Js.wrap_callback got);
+          U.inject (Js.wrap_callback failed) |])
 
 let () =
   let search =
@@ -696,7 +714,8 @@ let () =
         | Some i -> String.sub state 0 (i + 1) ^ "www/"
         | None -> "www/")
   in
-  let missing name = status ("micro-machine: " ^ name ^ " could not be fetched") in
+  let missing name =
+    status ("micro-machine: " ^ name ^ " could not be fetched") in
   (* the speed at the start, said while the state comes *)
   loop_said :=
     Printf.sprintf
@@ -713,7 +732,9 @@ let () =
               let m = Machine.resume st false in
               let key = List.hd (String.split_on_char '?' disk) in
               let reset =
-                Js.Opt.test (call search "get" [| str "reset" |] : Js.js_string Js.t Js.opt)
+                Js.Opt.test
+                  (call search "get" [| str "reset" |]
+                    : Js.js_string Js.t Js.opt)
               in
               keep m key d reset (fun taken ->
                   attach_network m www;

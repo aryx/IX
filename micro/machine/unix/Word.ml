@@ -9,7 +9,7 @@
  * in memory, its 4 bytes, little-endian, the top bit a copy of bit 30.
  *)
 
-(* word w: w kept to 31 bits. On a host of 31-bit ints it is w; on
+(* [word w]: w kept to 31 bits. On a host of 31-bit ints it is w; on
  * others, 1 lsl 30 is bit 30, not min_int. *)
 let word (w : int) : int = (w land 0x3fffffff) - (w land (1 lsl 30))
 
@@ -20,10 +20,11 @@ let word (w : int) : int = (w land 0x3fffffff) - (w land (1 lsl 30))
 external get32 : bytes -> int -> int32 = "%caml_bytes_get32u"
 external set32 : bytes -> int -> int32 -> unit = "%caml_bytes_set32u"
 
-(* load mem a: the word at a; store mem a w: w's low 32 bits at a.
+(* [load mem a]: the word at a; [store mem a w]: w's low 32 bits at a.
  * Neither checks a: the machine does. *)
 let load (mem : bytes) (a : int) : int = word (Int32.to_int (get32 mem a))
-let store (mem : bytes) (a : int) (w : int) : unit = set32 mem a (Int32.of_int w)
+let store (mem : bytes) (a : int) (w : int) : unit =
+  set32 mem a (Int32.of_int w)
 
 (* The memory: the host's bytes (tiny-machine's microcpu has its own,
  * tiny/TinyMachine/micro/Word.ml). Unchecked, as load and store. *)

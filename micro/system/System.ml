@@ -424,7 +424,7 @@ let rec loop (before : int) (due : int) : unit =
   in
   match Input.wait caps.input wait with
   | Input.End -> ()
-  | Input.Timeout -> next before (Clock.millis caps.clock)
+  | Input.Timeout -> next before (min due (Clock.millis caps.clock))
   | Input.Key c -> typed c; next before due
   | Input.Release c -> released c; next before due
   | Input.Mouse (x, y, buttons) ->
@@ -433,7 +433,8 @@ let rec loop (before : int) (due : int) : unit =
 
 (* After an event: a tick if it is due, and the screen drawn once for
  * both. The next tick is counted from when this one was due, so that
- * neither the drawing nor a tick late behind a key slows the games; a
+ * the games are not slowed by the drawing, by a tick late behind a key,
+ * nor by a wait that ends late (in a page, at a frame's start only); a
  * tick missed by more than a period is not made up for. *)
 and next (before : int) (due : int) : unit =
   let now = Clock.millis caps.clock in

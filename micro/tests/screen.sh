@@ -19,7 +19,7 @@
 work
 boot_image $W/boot.img || exit 1
 status=0
-for x in ${*:-hello system apps doc web paint sheet music slides breakout platformer word}; do
+for x in ${*:-hello system apps doc web paint sheet music slides breakout platformer word raise}; do
   T=micro/tests/screen/$x
   boot_input "$(base) $(cat $T/modules)" micro/fonts/plan9.hex \
     $(cat $T/files 2> /dev/null) > $W/input

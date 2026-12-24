@@ -127,7 +127,7 @@ let open_text (name : string) (text : Texts.t) (k : track) : viewer =
 
 (* [open_app name h k]: a new viewer of an application, made current. *)
 let open_app (name : string) (h : Texts.element) (k : track) : viewer =
-  open_with name (Texts.create "") (Some h) None k
+  open_with name (Texts.create "") (Some (Texts.guard h)) None k
 
 (* [open_shell name text enter]: a new viewer of text in the user's
  * track, made current, whose Return at the end of its text gives its

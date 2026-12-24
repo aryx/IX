@@ -1,0 +1,11 @@
+m 1000 260 1
+m 1000 260 0
+k \nViewers.open_app "Bad" { size = (9, 9); paint = (fun _ _ _ -> ()); update = (fun _ -> raise Exit) } Viewers.Left
+m 700 276 2
+m 700 276 0
+m 300 300 1
+m 300 300 0
+m 300 320 1
+m 300 320 0
+m 700 68 2
+m 700 68 0

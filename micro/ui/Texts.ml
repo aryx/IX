@@ -120,6 +120,32 @@ let insert (t : t) (at : int) (s : string) : unit =
 (* The elements *)
 (*****************************************************************************)
 
+(* An element, and the exception it raised, "" while none. *)
+type guard = { inner : element; mutable raised : string }
+
+let fail (g : guard) (x : exn) : unit = g.raised <- "exception " ^ exn_name x
+
+(* [guarded_paint g b font r]: g's element drawn in r; once it raised,
+ * its exception said there instead. *)
+let guarded_paint (g : guard) (b : Graphics.bitmap) (font : Font.t)
+    (r : Graphics.rect) : unit =
+  if g.raised = "" then (try g.inner.paint b font r with x -> fail g x);
+  if g.raised <> "" then begin
+    Graphics.draw b r (Color Graphics.white) (Box r);
+    Graphics.draw b r (Color Graphics.red)
+      (Text (font, r.left + 4, r.top + 4, g.raised))
+  end
+
+let guarded_update (g : guard) (ev : event) : bool =
+  g.raised = "" && (try g.inner.update ev with x -> fail g x; true)
+
+(* [guard e]: e, given no event and not drawn any more once it raised,
+ * its exception said in its box: so that a wrong click in one viewer
+ * does not end the loop of all (System's). *)
+let guard (e : element) : element =
+  let g = { inner = e; raised = "" } in
+  { size = e.size; paint = guarded_paint g; update = guarded_update g }
+
 (* The elements before the character at. *)
 let before (t : t) (at : int) : int =
   let n = ref 0 in
@@ -139,6 +165,7 @@ let delete (t : t) (a : int) (b : int) : unit =
 (* [insert_element t at phrase e]: e's character inserted before at, e
  * made by phrase ("Calc.element ()"). *)
 let insert_element (t : t) (at : int) (phrase : string) (e : element) : unit =
+  let e = guard e in
   let k = before t at in
   t.elements <-
     List.filteri (fun j _ -> j < k) t.elements

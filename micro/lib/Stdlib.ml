@@ -150,6 +150,9 @@ let ( mod ) (a : int) (b : int) : int =
 let failwith (s : string) : 'a = raise (Failure s)
 let invalid_arg (s : string) : 'a = raise (Invalid_argument s)
 
+(* [exn_name e]: the exception's name, "Not_found", from its identity. *)
+let exn_name (e : exn) : string = field_ e 0
+
 (*****************************************************************************)
 (* Comparisons *)
 (*****************************************************************************)

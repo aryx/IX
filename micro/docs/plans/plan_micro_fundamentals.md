@@ -13,7 +13,7 @@ job, or something a person needs from a program that u-IX does have.
 The two earlier surveys are `docs/plans/done/plan_fundamentals.md`
 (m-IX) and `tiny/docs/plans/done/plan_tiny_fundamentals.md` (t-IX).
 
-**Status: under way (2026-12-24): gaps 1, 5, 6 and 7 are fixed.** The survey
+**Status: under way (2026-12-24): gaps 1, 5, 6, 7 and 9 are fixed.** The survey
 was made by reading most of `micro/` and by running probes on u-IX's console.
 Each gap below says "run" when a probe showed it (the appendix has the
 probes) and "read" when it comes from the code alone. A gap that was
@@ -150,14 +150,21 @@ program, so what is lost is every text not stored.
    handler. `../machine.md` says that the collector must not raise, so
    that rule is to be looked at first. About 40 lines, the machine's
    included.
-9. **An application's exception ends the window's loop** (read, not
-   confirmed). `System.typed`, `clicked` and `ticked` call a viewer's
+9. **(done)** **An application's exception ends the window's loop**
+   (run). `System.typed`, `clicked` and `ticked` call a viewer's
    handler with nothing around it, and `Viewers.draw` calls its
-   `paint`. An exception there seems to reach the boot, which exits.
-   m-IX had the same gap in mini-netscape, where one bad page took down
-   every tab. The test for it was not run.
-   Fix: the exception is said in the Log, and the viewer's handler is
-   not called again. About 10 lines.
+   `paint`. An exception there reaches the boot, which exits ("exception
+   Exit at its start"). m-IX had the same gap in mini-netscape, where
+   one bad page took down every tab.
+   Done (2026-12-24; the author: "let's do 2 too"): `Texts.guard` wraps
+   each application (`Viewers.open_app`) and each element of a text
+   (`Texts.insert_element`). Once its update or its paint raises, it is
+   given no event and not drawn again, and its box says the exception
+   (`exn_name`, new in Stdlib). In its box and not the Log, because the
+   box is where the click was, and ui/ has no way to the Log, which is
+   System's. 22 lines. The screen's `raise` scenario checks it: an
+   application whose click raises `Exit`, then `1 + 2` clicked in the
+   Tool still answered.
 
 ### The editor and the viewers
 

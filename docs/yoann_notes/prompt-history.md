@@ -91493,3 +91493,19 @@ Claude updated every directory list naming them, including host.sh, ocaml_check.
 Claude also changed layers.md and notes_micro_spirit.md to say office/Sheet and office/Paint.
 Claude verified make test, ocaml_check, make -C micro check, and all eight screens pass, but left the move uncommitted.
 Claude advised keeping Paint as one file rather than splitting out a Draw.ml, since it's only 368 lines.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 12:06
+
+**Yoann:**
+
+> yes! let's commit. Maybe we can make a small micro/office/Word.ml that mostly reuse the rest and use markdown too but maybe with some special menus for it that helps producing Word like documents
+
+**Claude (summary):**
+
+Claude committed the sheet and paint moves as 6ac8f417 and the new office/Word.ml as 05198a64.
+Claude recommended a Word tool text, with bold, italic, title, code, bullets and numbers toggles, instead of a crowded viewer menu.
+Claude ran the screen, shell and speed tests on a copy of HEAD plus its change, and all 10 screens passed.
+Claude found `make loc` failing with "Permission denied" because loc.py lost its executable bit in 43c9d2ef.
+Claude offered to run `chmod +x` on loc.py and commit it, but did not do so.

@@ -21,7 +21,7 @@ rest.
 | `ui/Edit` | the editor's commands: view, look, insert, store, load |
 | `apps/` | the applications, each a viewer or an element (Calc, Shell, Web, Music) |
 | `office/` | the office: a document beside a tool of looks and lists, a sheet, a picture (Word, Sheet, Paint) |
-| `games/` | the games, apart from the applications so that `make loc` leaves them out (Snake, Breakout) |
+| `games/` | the games, apart from the applications so that `make loc` leaves them out (Snake, Breakout, Hop) |
 | `system/System` | the loop: the events, given to the viewers, then the screen drawn |
 | `system/Console` | the other loop, without a screen: a shell on the console |
 

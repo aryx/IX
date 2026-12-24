@@ -13,8 +13,7 @@ job, or something a person needs from a program that u-IX does have.
 The two earlier surveys are `docs/plans/done/plan_fundamentals.md`
 (m-IX) and `tiny/docs/plans/done/plan_tiny_fundamentals.md` (t-IX).
 
-**Status: under way (2026-12-24): gaps 1, 5 and 7 are fixed, 6 in
-part (`Cap.boot`).** The survey
+**Status: under way (2026-12-24): gaps 1, 5, 6 and 7 are fixed.** The survey
 was made by reading most of `micro/` and by running probes on u-IX's console.
 Each gap below says "run" when a probe showed it (the appendix has the
 probes) and "read" when it comes from the code alone. A gap that was
@@ -80,7 +79,7 @@ u-IX has no MMU and no modes: its types are its only protection.
    Done (2026-12-22): `Types.check_value`, 29 lines with its comments,
    and `tests/errors/restriction.ml`. No module of u-IX had such a
    value.
-6. **The rules for capabilities do not hold on u-IX itself** (run). A
+6. **(done)** **The rules for capabilities do not hold on u-IX itself** (run). A
    phrase can call `Cap.boot ()`, `Mem.peek 0` and `magic_ 3`, and a
    module can declare an `external`. `kernel/analyze.dl` forbids all of
    this, but it runs on the host, on u-IX's own sources. It matters
@@ -97,8 +96,21 @@ u-IX has no MMU and no modes: its types are its only protection.
    call fails; the image and the system each have a Cap of their own,
    so Boot calls the image's, System or Console the system's, and a
    phrase's call comes after. 8 lines with the comment;
-   `tests/shell/lines`' last, `Cap.boot ()`, answers its Failure.
-   `Mem`, `Stdlib`'s names in `_` and `external` remain.
+   `tests/shell/lines`' `Cap.boot ()` answers its Failure.
+   The rest done the same day, the author: "we should probably limit
+   the use of magic_ to a fixed set of files and then forbid it; maybe
+   in analyze.dl or something". On the host, `kernel/analyze.dl`'s rule
+   7 lets only the library and Toplevel, Thread and Boot use Stdlib's
+   primitives that go around the types (`magic_` got a primitive of its
+   own, `"magic"`, to be told from `ignore`'s); `tests/analyze/Evil.ml`
+   breaks it. On u-IX, the kernel's question (how micro-ml knows a
+   module is the kernel's) is answered by when it comes: what the boot
+   loads is trusted, a phrase and a module loaded after (`Load.again`)
+   are guarded (`Types.state`'s `guarded`), and `Types.resolve` refuses
+   them `Mem` (but `Mem.size`, `hp` and `limit`, readings that the page
+   `Machine.md` shows), Stdlib's names in `_`, and an `external` item.
+   16 lines in Types, 2 in Load. `tests/shell/lines` ends with the
+   three.
 7. **(done)** **A block of more than 2^19 words is corrupted by a
    collection** (run). An array of 520,000 elements survives, and one of 530,000 has
    the length 1,578,576 afterwards. `Mem.peek` gives a header's low 30
@@ -277,7 +289,7 @@ with D a directory of one's own and a new disk for each probe.
 | 2 | `1 + 0`, `2 + 0`... 300 times | from the 217th, `exception Heap.Code_full` |
 | 3 | `Texts.create "abc"`; `Array.of_list [1; 2]`; `let r = ref [] in (r := [1]; r)` | `<abstr>` for each |
 | 4 | `match 3 with 1 -> 2`; `invalid_arg "hello"` | `exception Match_failure`; `exception Invalid_argument` |
-| 6 | `Cap.boot ()`; `Mem.peek 0`; `magic_ 3 + 1` | a `Cap.t` (since fixed: `exception Failure`); an int; 4 |
+| 6 | `Cap.boot ()`; `Mem.peek 0`; `magic_ 3 + 1` | a `Cap.t`; an int; 4 (since fixed: a Failure; `Mem.peek is the kernel's`; `Stdlib.magic_ is the kernel's`) |
 | 7 | `let s = Array.make 530000 7 in let r = ref 0 in (for i = 1 to 40 do r := !r + String.length (String.make 1000000 'b') done; (Array.length s, s.(9)))` | `(1578576, 7)`; with 520000, the right length |
 | 8 | `while true do () done` | none in 10 s |
 | 8 | `let rec f n = if n = 0 then 0 else 1 + f (n - 1) in f 100000000`, inside a larger phrase | `stack overflow`, exit 3 |

@@ -9,3 +9,5 @@ let write_sector (s : int) (a : int) : int = io_ 2 1 s a
 let steal () : Cap.t = Cap.boot ()
 
 let peek_init (d : Cap.disk) : string = Files.read (Cap.read d) "init"
+
+let forge () : Cap.disk = magic_ 0

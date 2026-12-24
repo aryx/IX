@@ -392,6 +392,7 @@ let prims : (string * (word list * (Opcode.t * int) list * word)) list =
      ([ Value ], [ (Opcode.Neg, 0); (Opcode.Const, 4); (Opcode.Add, 0) ],
       Value));
     ("identity", ([ Value ], [], Value));
+    ("magic", ([ Value ], [], Value));
     ("raise", ([ Value ], raise_, Value));
     (* blocks; a string's bytes are after its length's word *)
     ("makeref", ([ Value ], [], Value));

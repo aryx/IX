@@ -91392,3 +91392,19 @@ Claude explained why the guard holds: the image and the loaded system each have 
 Claude added `Cap.boot ()` as the last line of `micro/tests/shell/lines` and updated the README and gap 6 in plan_micro_fundamentals.md.
 Claude reported that `make test` passes with 226 jobs and 0 failures, and nothing is committed yet.
 Claude listed what remains open: `magic_ 0` forges capabilities, and `Mem.poke` can overwrite `booted_`, so micro-ml must refuse them too.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 09:00
+
+**Yoann:**
+
+> yes commit, then fix the rest of gap 6; we should probably limit the use of magic_ to a fixed set of files and then forbid it; maybe in analyze.dl or something
+
+**Claude (summary):**
+
+Claude recommended committing the finished gap 6 work now, before tidying net/.
+Claude had left the gap 6 changes uncommitted, with make test passing at 226 jobs and zero failures.
+Claude's changes add rule 7 to kernel/analyze.dl, restricting magic_ and raw memory primitives to fixed units.
+Claude added a separate "magic" primitive and a guarded flag that refuses Stdlib underscore names, Mem, and externals.
+Claude flagged the Cap.disk hole, where its holder can rewrite init, and asked about net/.

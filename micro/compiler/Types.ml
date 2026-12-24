@@ -59,6 +59,9 @@ type state = {
   cdecls : (string, cdecl) Hashtbl.t;
   fdecls : (string, fdecl) Hashtbl.t;
   mutable phrase : bool;  (* a toplevel's phrase: no signature wanted *)
+  (* a phrase, or a module loaded after the boot (Load.again): it may not
+   * go around the types as the kernel does (resolve) *)
+  mutable guarded : bool;
 }
 
 let error (st : state) (msg : string) : 'a =
@@ -215,7 +218,11 @@ let module_of (name : string) : string =
  * (any) of another module, unqualified, if one module only has it, as
  * OCaml finds it by the type. A name that ends in _ is its module's own,
  * which makes a capability one (Cap); but Stdlib's, such as magic_, are
- * for who knows. *)
+ * for who knows: the library and the kernel. Who is guarded names
+ * neither those nor Mem, the memory by address (but its readings of
+ * the machine's state, which the page Machine.md shows), nor declares
+ * an external (item): else a phrase could make a capability of an int,
+ * (magic_ 0 : Cap.disk), or poke Cap's word that says it gave them. *)
 let resolve (st : state) (l : (string, 'a) Hashtbl.t) (name : string)
     (what : string) (any : bool) : string * 'a =
   let suffix = "." ^ name in
@@ -249,9 +256,16 @@ let resolve (st : state) (l : (string, 'a) Hashtbl.t) (name : string)
       (if qualified name then [ name ]
        else [ st.modname ^ suffix; "Stdlib" ^ suffix; name ])
   in
-  if q.[String.length q - 1] = '_'
-     && not (List.mem (module_of q) [ st.modname; "Stdlib" ])
-  then error st (q ^ " is its module's own");
+  let own = q.[String.length q - 1] = '_' and m = module_of q in
+  (match () with
+   | _ when own && not (List.mem m [ st.modname; "Stdlib" ]) ->
+       error st (q ^ " is its module's own")
+   | _ when st.guarded && own && m = "Stdlib" ->
+       error st (q ^ " is the kernel's")
+   | _ when st.guarded && m = "Mem"
+            && not (List.mem q [ "Mem.size"; "Mem.hp"; "Mem.limit" ]) ->
+       error st (q ^ " is the kernel's")
+   | _ -> ());
   (q, x)
 
 let builtins : (string * int) list =
@@ -629,6 +643,7 @@ let item (st : state) (it : Tree.item) : Tree.item =
       let cd = { ctype = "exn"; cparams = 0; cargs = args } in
       Hashtbl.replace st.cdecls (st.modname ^ "." ^ c) cd;
       it
+  | Tree.Iext _ when st.guarded -> error st "an external is the kernel's"
   | Tree.Iext (x, t, _) -> define st x (generalize (of_tree st t)); it
   | Tree.Ilet (r, bs, line) ->
       st.line <- line;
@@ -666,7 +681,7 @@ let create () : state =
   builtin "::" "list" 1 [ v; Tcon ("list", [ v ]) ];
   { modname = ""; file = ""; line = 0; nvar = 0; tyvars = [];
     values = Hashtbl.create 4096; kinds = Hashtbl.create 1024; cdecls;
-    fdecls = Hashtbl.create 1024; phrase = false }
+    fdecls = Hashtbl.create 1024; phrase = false; guarded = false }
 
 (* check_module st file name items: the items with their names
  * qualified. *)
@@ -731,6 +746,7 @@ let user (st : state) (m : string) : string =
 let check_phrase (st : state) (modname : string) (items : Tree.item list)
     : Tree.item list * ty =
   st.phrase <- true;
+  st.guarded <- true;
   let items =
     try check_module st modname modname items
     with e -> st.phrase <- false; raise e

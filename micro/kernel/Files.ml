@@ -47,12 +47,14 @@ let entries : int = dir_sectors * size / entry
 (* The directory *)
 (*****************************************************************************)
 
-let byte_ (b : bytes) (i : int) : int = Char.code (Bytes.get b i)
+let get_byte_ (b : bytes) (i : int) : int = Char.code (Bytes.get b i)
 
 (* A word at off, little-endian, as the machine's. *)
 let get_word (b : bytes) (off : int) : int =
-  byte_ b off lor (byte_ b (off + 1) lsl 8) lor (byte_ b (off + 2) lsl 16)
-  lor (byte_ b (off + 3) lsl 24)
+  get_byte_ b off
+  lor (get_byte_ b (off + 1) lsl 8)
+  lor (get_byte_ b (off + 2) lsl 16)
+  lor (get_byte_ b (off + 3) lsl 24)
 
 let set_word (b : bytes) (off : int) (w : int) : unit =
   for i = 0 to 3 do

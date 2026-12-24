@@ -4,7 +4,8 @@
 % and three things go around the types, which rules 1 to 4 forbid
 % outside the kernel. Rules 5 and 6 check how the capabilities are used:
 % a driver asks for one at each way to its device, and a function takes
-% no capability that it does not use. micro/tests/analyze.sh runs them
+% no capability that it does not use. Rule 7 keeps Stdlib's primitives
+% that go around the types (magic_) to the units listed. micro/tests/analyze.sh runs them
 % on the system the boot loads, and on tests/analyze/, modules that
 % break each.
 %
@@ -123,3 +124,23 @@ unused_cap('net', 'takes Cap.net but never uses it').
 unused_cap('clock', 'takes Cap.clock but never uses it').
 rule_broken(F, M) :-
   holds(F, C), fun_unit(F, U), U \= 'Cap', not uses(F, C), unused_cap(C, M).
+
+% 7. Stdlib's primitives that go around the types: a value taken for
+% another type (magic_, which makes a capability of an int), a block's
+% words read or written whatever it holds, a block made by hand, a
+% string's bytes unchecked. Only the units listed may use them, the
+% library's and three of the kernel's, the author (2026-12-24): "we
+% should probably limit the use of magic_ to a fixed set of files and
+% then forbid it". On u-IX, micro-ml refuses them to a phrase and to a
+% module loaded after the boot (Types.resolve, guarded).
+unsafe_prim('magic'). unsafe_prim('getidx'). unsafe_prim('setidx').
+unsafe_prim('isint'). unsafe_prim('tag'). unsafe_prim('size').
+unsafe_prim('alloc'). unsafe_prim('getbyte'). unsafe_prim('setbyte').
+unsafe_prim('fill'). unsafe_prim('cmp').
+may_go_around('Stdlib'). may_go_around('Char'). may_go_around('String').
+may_go_around('Bytes'). may_go_around('Array'). may_go_around('Hashtbl').
+may_go_around('Toplevel'). may_go_around('Thread'). may_go_around('Boot').
+goes_around(F) :- external_arg(_, F, P, 1, _), unsafe_prim(P).
+goes_around(F) :- read_global(G, F), external_prim(G, P), unsafe_prim(P).
+rule_broken(F, 'a primitive around the types outside the units that may') :-
+  goes_around(F), fun_unit(F, U), not may_go_around(U).

@@ -105,7 +105,9 @@ external blit_ : int -> int -> int -> unit = "blit"
 external fill_bytes_ : string -> int -> int -> int -> unit = "fill"
 external cmp_ : string -> string -> int -> int = "cmp"
 external io_ : int -> int -> int -> int -> int = "io"
-external magic_ : 'a -> 'b = "identity"
+(* a primitive of its own, though it compiles as identity does, so
+ * that kernel/analyze.dl can tell who uses it *)
+external magic_ : 'a -> 'b = "magic"
 
 (* A block's tag says what it is: 252 a string, 247 a closure. *)
 let is_string_ (x : 'a) : bool = tag_ x == 252

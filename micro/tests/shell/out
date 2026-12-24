@@ -122,4 +122,8 @@ show : unit -> string
 % exception Failure "micro/system/Help.md: its name does not end in .ml"
 % unbound value Phrase1.it
 % exception Failure "Cap.boot: the capabilities are given already"
+% Stdlib.magic_ is the kernel's
+% Mem.peek is the kernel's
+% - : unit = ()
+% exception Failure "ext.ml:0: an external is the kernel's"
 % 

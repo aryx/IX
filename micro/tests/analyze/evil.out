@@ -1,6 +1,7 @@
+bug? tests/analyze/Evil.ml: rule: Evil.forge, a primitive around the types outside the units that may
 bug? tests/analyze/Evil.ml: rule: Evil.my_peek, an external of the machine outside Mem
 bug? tests/analyze/Evil.ml: rule: Evil.peek_init, takes Cap.disk but never writes the disk: Cap.read is enough
 bug? tests/analyze/Evil.ml: rule: Evil.read_anywhere, the machine memory reached outside the kernel
 bug? tests/analyze/Evil.ml: rule: Evil.steal, Cap.boot named outside the boot
 bug? tests/analyze/Evil.ml: rule: Evil.write_sector', a device reached outside its driver
-5 bugs? (rule 5)
+6 bugs? (rule 6)

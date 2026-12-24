@@ -63,3 +63,7 @@ load micro/kernel/Cap.ml
 load micro/system/Help.md
 Phrase1.it
 Cap.boot ()
+(magic_ 0 : Cap.disk)
+Mem.peek 0
+Files.write env.disk "ext.ml" "external p : int -> int = \"peek\"\n"
+load ext.ml

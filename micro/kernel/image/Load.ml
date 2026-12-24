@@ -82,7 +82,8 @@ let load (t : t) (file : string) (text : string) : unit =
  * types are made of its own (Types.user), as Oberon does not free a
  * module that another imports. When it fails, by an error or by what
  * its initialization raises, the tables are the ones of before, the old
- * module still there. *)
+ * module still there. The module is guarded (Types.resolve): unlike the
+ * boot's, it cannot go around the types. *)
 let again (t : t) (file : string) (text : string) : unit =
   let m = Sources.module_name file in
   let types = t.types and code = t.code in
@@ -92,6 +93,7 @@ let again (t : t) (file : string) (text : string) : unit =
       (Compile.Error
          (file, "cannot be loaded again: " ^ user ^ " uses its types"));
   t.types <- Types.without types m;
+  t.types.guarded <- true;
   t.code <- Compile.without code m;
   try load t file text
   with e ->

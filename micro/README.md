@@ -93,10 +93,18 @@ Four things make this hold:
      so no way to a device is left open;
   6. a function takes only the capabilities it uses: `cat` holding a
      `Cap.disk` but only reading is reported, since `Cap.read` is
-     enough.
+     enough;
+  7. only the library and three of the kernel's units (Toplevel,
+     Thread, Boot) may use Stdlib's primitives that go around the
+     types: `magic_`, a block's fields, its tag and size, a string's
+     bytes unchecked.
 
   `tests/analyze/` has modules that break each rule, and the test
-  checks that each one is reported.
+  checks that each one is reported. Those rules run on the host, on
+  u-IX's sources; on u-IX, micro-ml itself refuses to a phrase, and to
+  a module loaded after the boot, what goes around the types: `Mem`,
+  Stdlib's names that end in `_`, and `external` (`Types.resolve`,
+  `tests/shell/lines`' last lines).
 
 t-IX and m-IX do this with OCaml's object types: a function asks for
 `< Cap.open_in; Cap.stdout; .. >`, any object with those methods, so

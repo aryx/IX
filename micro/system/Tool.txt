@@ -11,5 +11,5 @@ Shell.view   | Office.view
 Web.wp "OCaml"
 Web.www "example.com"
 Edit.view "micro/system/System.ml"
-Sheet.view "budget.sheet"
+Sheet.view "micro/system/budget.sheet"
 Music.view "micro/system/tune.score"

@@ -8,7 +8,9 @@ program.
 `Breakout.view`
 `Platformer.view`
 A spreadsheet, its cells kept in a file of their own, a line each:
-`Sheet.view "budget.sheet"`
+`Sheet.view "micro/system/budget.sheet"`
+Its first five rows as a chart, which follows the sheet's file:
+`Chart.view "micro/system/budget.sheet" "b1:b5" "a1:a5"`
 A tune, its notes a text, played on the speaker:
 `Music.view "micro/system/tune.score"`
 A document shown as slides, a heading each:

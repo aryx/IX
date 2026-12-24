@@ -1,0 +1,15 @@
+m 700 330 1
+m 700 330 0
+k \nSheet.view "micro/tests/screen/chart/b.sheet"
+m 700 288 2
+m 700 288 0
+m 700 360 1
+m 700 360 0
+k \nChart.view "micro/tests/screen/chart/b.sheet" "b1:b3" "a1:a3"
+m 700 324 2
+m 700 324 0
+t 2
+m 140 102 1
+m 140 102 0
+k \008\008\008300\n
+t 3

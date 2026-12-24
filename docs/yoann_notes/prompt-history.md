@@ -92043,3 +92043,35 @@ Claude asked whether to commit the file cache, steps 1 and 2 (about 200 lines), 
 **Claude (summary):**
 
 Claude reported that step 2 cut file-read lock time from 189 s to 175 s and the collector from 109 s to 78 s. Whole-build totals did not improve: kernel lock time stayed about 1,500 s and `mk` wall time rose from 2,405 s to 2,483 s, within run-to-run noise. Claude attributed the stall to other lock holders, such as opens and walks, writes, and page zeroing for the linker. Claude then asked whether to commit the file cache (steps 1 and 2, about 200 lines, `make test` passing) or set it aside. The results are recorded in `docs/plans/9pi_self_speed/2026-12-24-full-fcache-readto.txt`, and nothing is committed.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 17:51
+
+**Yoann:**
+
+> let's take this one; hopefully it goes in the right direction and maybe enable further things down the road
+
+**Claude (summary):**
+
+Claude recommended keeping the Kfs file cache, committed as `575daaa4` on the local branch, not yet pushed.
+Claude's note: the cache makes cached reads skip the storage lock and file system code.
+That matters once the kernel-lock holders shrink: opens and walks (about 150 s), writes (138 s), directory reads (103 s).
+Zeroing pages for the linker (98 s) and instruction-cache flushes on user copies are the next candidates.
+Make test passed except the `-caps` check, which fails on another session's `apps/media/play`.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 17:45
+
+**Yoann:**
+
+> when referencing Oberon Wirth and Jukernberg
+
+**Claude (summary):**
+
+Claude had built the u-IX page's assets from a copy of HEAD, after another session's uncommitted micro/ changes were set aside.
+Claude committed the page's changes as 2452841e in ix and 81e2edc in the assets repository, both local only.
+The page's Chrome test passed every step, after its click moved to y=376 to clear the longer Tool text.
+`make test` showed 5 failures in u-IX's shell, screen and games jobs, traced to the other session's uncommitted edits.
+Claude asked whether to push ix's main and the assets repository to put the pages online, and Yoann said yes.

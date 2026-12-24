@@ -1,0 +1,16 @@
+a1 Rent
+b1 900
+a2 Food
+b2 450
+a3 Travel
+b3 150
+a4 Books
+b4 120
+a5 Fun
+b5 300
+a7 Total
+b7 =sum(b1:b5)
+a8 Income
+b8 2400
+a9 Saved
+b9 =b8-b7

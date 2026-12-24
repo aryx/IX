@@ -99,7 +99,7 @@ system() {
 }
 
 SYSTEM_FILES="micro/fonts/plan9.hex micro/system/Tool.txt
-  micro/system/Help.md micro/system/tune.score
+  micro/system/Help.md micro/system/tune.score micro/system/budget.sheet
   $(ls micro/docs/pages/*.md) micro/tests/corpus/hello.ml"
 
 files() {

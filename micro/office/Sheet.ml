@@ -20,9 +20,10 @@
  *
  * dropped:
  * Against t-IX's sheet (TinyOffice's Sheet): the ranges of cells
- * selected, copied, emptied and pasted; the chart; the sheet as a
- * Markdown table in a page's file; and its 26 columns and 99 rows, here
- * the 6 and 12 of the viewer.
+ * selected, copied, emptied and pasted; the sheet as a Markdown table
+ * in a page's file; and its 26 columns and 99 rows, here the 6 and 12
+ * of the viewer. Its chart is a module of its own, Chart, which reads
+ * the sheet's file.
  *)
 
 (*****************************************************************************)
@@ -96,6 +97,18 @@ let cell (p : reader) : int * int =
   if r < 1 || Char.code c - 97 >= cols || r > rows then raise (Bad "REF");
   (Char.code c - 97, r - 1)
 
+(* [range p] reads cell:cell, the names of the cells from one corner
+ * to the other, column by column. *)
+let range (p : reader) : string list =
+  let c0, r0 = cell p in
+  expect p ':';
+  let c1, r1 = cell p in
+  let names = ref [] in
+  for c = min c0 c1 to max c0 c1 do
+    for r = min r0 r1 to max r0 r1 do names := name c r :: !names done
+  done;
+  List.rev !names
+
 let int_of (v : value) : int =
   match v with
   | Num k -> k
@@ -137,17 +150,10 @@ and factor (p : reader) : int =
   | 's' when p.pos + 4 <= String.length p.src
              && String.sub p.src p.pos 4 = "sum(" ->
       p.pos <- p.pos + 4;
-      let c0, r0 = cell p in
-      expect p ':';
-      let c1, r1 = cell p in
+      let names = range p in
       expect p ')';
-      let total = ref 0 in
-      for c = min c0 c1 to max c0 c1 do
-        for r = min r0 r1 to max r0 r1 do
-          total := !total + int_of (p.fetch (name c r))
-        done
-      done;
-      !total
+      List.fold_left (fun (t : int) (n : string) -> t + int_of (p.fetch n))
+        0 names
   | _ ->
       let c, r = cell p in
       int_of (p.fetch (name c r))
@@ -159,6 +165,14 @@ let formula (s : string) (fetch : string -> value) : value =
     blanks p;
     if p.pos < String.length s then Err "SYNTAX" else Num v
   with Bad e -> Err e
+
+(* [cells s]: the names of the range s, "b1:b3" (Chart's); "" none. *)
+let cells (s : string) : string list =
+  if s = "" then []
+  else
+    let p = { src = s; pos = 0; fetch = (fun (_ : string) -> Str "") } in
+    let names = range p in
+    if p.pos < String.length s then raise (Bad "SYNTAX") else names
 
 (* The values of the cells, by name, each computed once, the first time
  * it is asked for; a cell being computed is #CYCLE meanwhile, which is

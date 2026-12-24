@@ -9,7 +9,8 @@
  *)
 
 let tool : string =
-  "Word.view \"letter\"\nSheet.view \"budget.sheet\"\n"
+  "Word.view \"letter\"\nSheet.view \"micro/system/budget.sheet\"\n"
+  ^ "Chart.view \"micro/system/budget.sheet\" \"b1:b5\" \"a1:a5\"\n"
   ^ "Slides.view \"micro/docs/pages/Talk.md\"\nPaint.view\n"
 
 (* [view env] opens the suite's tool. *)

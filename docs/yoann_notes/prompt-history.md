@@ -92217,3 +92217,34 @@ Claude reported that the kernel lock is held 18% less and `mk` dropped from 2,48
 Claude noted the plan table and the run file `docs/plans/9pi_self_speed/2026-12-24-full-walk.txt` are still uncommitted.
 Claude proposed committing both, then starting on the roughly 225 s of zero-filled page faults under the lock.
 Claude's planned checks were whether segidle-returned pages get faulted and zeroed again, and whether zeroing could move outside the lock.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 21:33
+
+**Yoann:**
+
+> let's just commit for now
+
+**Claude (summary):**
+
+Claude ran `make test` before committing, and it passed with 228 jobs and 0 failures.
+Claude committed the work as 4eb361f3 without pushing, covering the plan table and the lock profile file.
+The commit includes `docs/plans/9pi_self_speed/2026-12-24-full-walk.txt` and the prompt history.
+Claude named the next target as the zero-filled pages, which account for about 225 s of the lock.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 22:06
+
+**Yoann:**
+
+> what else? Is it time to try to make the kernel to run not just on one core? Would it be worth it? Otherwise do we get diminishing returns to the current work? Analyze and report
+
+**Claude (summary):**
+
+Claude recommended against starting finer kernel locks now, since the best case saves only about 28% of the build.
+Claude estimated the big lock holds 56% of wall time, and the OCaml heap blocks multicore before any lock work.
+Claude suggested a spin experiment first, testing whether `ldrex`/`strex` waiting under QEMU slows the lock holder.
+Claude proposed three cheaper steps next: ld's zero-fill faults, then /env, then the spin test.
+Claude asked whether to start with the spin experiment comparing lock hold times on one core versus four.

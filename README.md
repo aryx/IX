@@ -73,7 +73,7 @@ a third time, smaller still:
   original and redesigns the rest, now that compatibility no longer
   matters. Together, the tiny programs are **t-IX**.
 - **micro** ([`micro/`](micro/)): not a version of each program but
-  the whole system again, in about 9,300 lines, written in one
+  the whole system again, in about 9,800 lines, written in one
   language, u-ML, a subset of OCaml. It is **u-IX** (u for the Greek
   mu). It derives from t-IX but removes whole layers, as Wirth and
   Gutknecht's Oberon did: one address space and no processes,
@@ -82,9 +82,9 @@ a third time, smaller still:
   clicked in any text.
 
 Each size is about five times smaller than the one above it: m-IX
-has about 219,000 lines, t-IX about 41,000 and u-IX about 9,300, their
-applications and games included, for budgets of 250,000, 50,000 and
-10,000.
+has about 196,000 lines, t-IX about 41,000 and u-IX about 9,800, their
+applications included and their games not, for budgets of 250,000,
+50,000 and 10,000.
 
 For example, `mini-mk` reads real Plan 9 mkfiles and builds all of
 xix from them, and all of Principia Softwarica's Plan 9, kernel
@@ -184,12 +184,13 @@ not in Principia Softwarica).
 | **the other kernels** | mini-xv6, Oberon, Singularity, Squeak | 14,300 | xv6 | [`kernels/`](kernels/) ([map](https://aryx.github.io/IX/codemap.html?focus=kernels)) |
 
 m-IX is made of the rows of the first table, two small libraries
-(lib_code and lib_mime), and the applications and the games of the
-second table. It is **about 219,000 lines**, or 261,300 with the header
-comments. A system a person can read needs a limit, set before the
-system is full, and m-IX's limit is 250,000 of those lines: whatever is
-added has to fit, or something else is trimmed first. Today m-IX is
-31,000 lines under it, and [docs/loc.md](docs/loc.md) logs the numbers
+(lib_code and lib_mime), and the applications of the second table
+(its games are not counted). It is **about 196,000 lines**, or 236,200
+with the header comments. A system a person can read needs a limit,
+set before the system is full, and m-IX's limit is 250,000 of those
+lines: whatever is added has to fit, or something else is trimmed
+first. Today m-IX is
+54,000 lines under it, and [docs/loc.md](docs/loc.md) logs the numbers
 and what moved them. The other languages, mini-analyze and the other
 kernels add about 60,400 lines, which are not counted in the budget.
 
@@ -214,9 +215,9 @@ explains how a program is built for tiny-kernel and for the host.
 
 Counting their `.mli` files, their C (tiny-cc's and tiny-ml's
 runtimes, and tiny-kernel's programs written in C) and tiny-machine's
-assembly, the tiny programs are **about 41,300 lines** without the
-header comments, the applications and the games included (`make loc`,
-2026-12-24). t-IX's budget is 50,000.
+assembly, the tiny programs are **about 40,900 lines** without the
+header comments, the applications included and the games not (`make
+loc`, 2026-12-24). t-IX's budget is 50,000.
 
 ## u-IX: the micro system
 
@@ -239,8 +240,8 @@ removes from t-IX costs and buys.
 | **the applications** | a shell, a calculator, a game, version control, the web | 670 |
 | **the libraries** | the standard library, graphics, a font | 750 |
 
-The parts are **about 9,300 lines** without the header comments, the
-applications and the game included (`make loc`, 2026-12-24). u-IX's
+The parts are **about 9,800 lines** without the header comments, the
+applications included and the games not (`make loc`, 2026-12-24). u-IX's
 budget is 10,000. Each host's front end
 (`unix/`, `web/`, `tiny/` under `machine/` and `compiler/`) is
 counted apart.

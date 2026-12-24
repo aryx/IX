@@ -98,6 +98,11 @@ we should change make loc to count the apps and raise the budget to
 would simplify things"). They had been apart since 2026-10-29, which
 had made a line to draw for each new app (u-IX's Calc apart, its Shell
 counted). With them: m-ix at 218,956, t-ix at 41,271, u-ix at 9,331.
+The same day the games went apart again, in all three systems (the
+author: "ok let's not count games in make loc (same for tiny and
+mini)"): `games/`, `tiny/TinyGames/` with tiny-kernel's `user/tetris.ml`
+and `square.ml`, and `micro/games/`, so that a game can grow without
+taking from a budget.
 u-IX's games are in `micro/games/`, apart from `micro/apps/`, so that
 they could be left out again alone.
 
@@ -149,3 +154,4 @@ with what moved them.
 | 2026-12-09 | after `adae3fe8f` | 176,238 | 3,571 | 6,134 | 7,406 | 37,007 | 6,126 | u-ix in the log from this day, its column empty before (`micro/`, its tests and header comments not counted). `micro/trial/`, stage 1's trial, removed (666 lines, never in a number). The libraries are in `make loc`'s mini group, the m-ix number unchanged. m-ix +980 and t-ix +881 since the last row are the work of those four days, not measured here |
 | 2026-12-20 | after `d008ed8f` | 173,619 | 3,571 | 6,245 | 7,406 | 37,887 | 8,765 | One target counted for each system and program, the others apart (the author: "for sure tiny-machine can be compiled for the host (linux), but also for the web, possibly for m-ix, etc. we should count at least one", "ideally we do the same thing for make loc for other part of ix", "let's try to be consistent"). m-ix -1,574: Linux's system layer apart, its target being mini-9pi's (libc's `os/linux/` and `syscall/os/linux/`, mini-ml's Linux `Unix`, Linux's `Tcp` and `Udp`). t-ix -164: tiny-machine's front ends in folders (`d008ed8f`), Unix's counted, `plan9/` newly apart with `sdl/` and `web/`. u-ix +952: Unix's front ends counted (`machine/unix/`, `compiler/unix/`, `machine/host/`), `tiny/` and `web/` apart (D3 had all of them apart) |
 | 2026-12-24 | `d376b7e8` and this change | 218,956 | 3,571 | 6,255 | 7,406 | 41,271 | 9,331 | counted from this day: the apps and the games, apart since 2026-10-29: `apps/` (22,046) and `games/` (22,526) in m-ix, `tiny/`'s TinyOffice, TinyPlay and TinyApp* (3,326) in t-ix, `micro/apps/`'s Calc and Paint and `micro/games/`'s Snake (about 480) in u-ix. The budgets 250,000, 50,000 and 10,000, where they were 175,000, 35,000 and 7,000 |
+| 2026-12-24 | after `e6ba4991` | 196,430 | 3,571 | 6,255 | 7,406 | 40,901 | 9,837 | the games apart, in all three systems: `games/` (22,526) in m-ix, `tiny/TinyGames/` and tiny-kernel's glue for them (370) in t-ix, `micro/games/` (120) in u-ix. u-ix +626 since the row above: Sheet, Music and its speaker, Paint's tools, and other sessions' `net/` |

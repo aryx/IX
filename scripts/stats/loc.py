@@ -360,8 +360,9 @@ GROUPS = [
               "utilities", "typesetting", "database", "machine", "raspberry",
               # (the author, 2026-12-24: "maybe we should change make loc
               # to count the apps and raise the budget to 10000, and then
-              # t-ix to 50 000, and then m-ix to 250 000")
-              "apps", "games",
+              # t-ix to 50 000, and then m-ix to 250 000"; the games apart
+              # since, in APART)
+              "apps",
               # the libraries, in the same group: m-ix's budget is their
               # sum (the author, 2026-12-09: "for m-ix, let's group the
               # libraries with the programs, in the listing, instead of
@@ -396,7 +397,7 @@ ORDER = {
              "runtime", "TinyLibCore", "TinyLibSystem", "TinyLibRegex",
              "TinyLibExecutable", "TinyLibMachine", "TinyLibDraw",
              "TinyLibGUI", "TinyLibPlayground"],
-    "micro": ["kernel", "compiler", "ui", "apps", "games", "net", "machine",
+    "micro": ["kernel", "compiler", "ui", "apps", "net", "machine",
               "lib", "graphics"],
 }
 
@@ -585,6 +586,12 @@ APART = [
     # to 250 000; maybe it would simplify things", and so they count
     # again, games included; u-IX's are in micro/games/, so they can be
     # put apart again alone)
+    # (the author, 2026-12-24, the same day again: "ok let's not count
+    # games in make loc (same for tiny and mini)": m-ix's games/, t-ix's
+    # TinyGames/ with tiny-kernel's glue for them, u-ix's micro/games/)
+    ("games", "the games of the three systems: games/, tiny/TinyGames/ with tiny-kernel's user/tetris.ml and square.ml, micro/games/",
+     lambda dirs, path: path.startswith(("games/", "tiny/TinyGames/", "micro/games/"))
+     or path in ("tiny/user/tetris.ml", "tiny/user/square.ml")),
     ("examples/, lib_gui/examples/", "the small programs to try on mini-9pi, in C and ML; the playground's examples: the 7GUIs, two worlds (plan_gui.md)",
      lambda dirs, path: path.startswith(("examples/", "lib_gui/examples/"))),
     # (the author, 2026-10-09, of t-ix's 17,880 lines, 5,302 of them

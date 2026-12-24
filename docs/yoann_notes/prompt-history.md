@@ -91462,3 +91462,18 @@ Claude asked whether to run `make test` and commit net/ with the plan.md update,
 **Yoann:**
 
 > this is fine. yes run make test and commit
+
+------------------------------------------------------------------------
+
+## 2026-12-24 11:28
+
+**Yoann:**
+
+> at this point I wonder if we have a separate micro/office/ mimicking the other IXs, with maybe even  ui/Doc.md in it? Also how one can edit .md file? how to remove bold and so on since the .md are rendered by default I think
+
+**Claude (summary):**
+
+Claude recommended moving Sheet and Paint into micro/office/, while keeping Doc in ui/ because the editor loads it for every .md.
+Claude explained that Doc comes before Viewers and Edit in ui/'s load order, so office/ would break it.
+Claude described editing .md files as attribute changes: select text, then middle-click Edit.look Texts.Plain to remove bold.
+Claude noted Edit.store writes looks back as markdown marks, and offered a Edit.view_raw option for raw editing.

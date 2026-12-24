@@ -91477,3 +91477,19 @@ Claude recommended moving Sheet and Paint into micro/office/, while keeping Doc 
 Claude explained that Doc comes before Viewers and Edit in ui/'s load order, so office/ would break it.
 Claude described editing .md files as attribute changes: select text, then middle-click Edit.look Texts.Plain to remove bold.
 Claude noted Edit.store writes looks back as markdown marks, and offered a Edit.view_raw option for raw editing.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 11:51
+
+**Yoann:**
+
+> yes, create micro/office/ with Sheet and Paint (And maybe Slide that may have been added lately). Wonder if some parts of Paint should be moved in a office/Draw.ml like we have for the other office.
+
+**Claude (summary):**
+
+Claude moved Sheet.ml and Paint.ml into micro/office/, loading them after apps/ and before games/.
+Claude updated every directory list naming them, including host.sh, ocaml_check.sh, analyzers/datalog/tests/check.sh, loc.py, and the screen tests' modules files.
+Claude also changed layers.md and notes_micro_spirit.md to say office/Sheet and office/Paint.
+Claude verified make test, ocaml_check, make -C micro check, and all eight screens pass, but left the move uncommitted.
+Claude advised keeping Paint as one file rather than splitting out a Draw.ml, since it's only 368 lines.

@@ -4,6 +4,7 @@ the keys and the time: no window system, a handler in the one
 program.
 `Calc.view`
 `Snake.view`
+`Breakout.view`
 A spreadsheet, its cells kept in a file of their own, a line each:
 `Sheet.view "budget.sheet"`
 A tune, its notes a text, played on the speaker:

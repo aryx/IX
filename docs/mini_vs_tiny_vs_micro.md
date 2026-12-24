@@ -161,7 +161,7 @@ it.
 | ↳ navigation | Links by a click on their number, and back. | An address field, menus, a search, and the pages seen before. | Cookies, a profile, and zoom for each site. |
 | ↳ https | Done by the host. | Done by the host. | Its own TLS 1.3. |
 | **the calculator** | [Calc](../micro/apps/Calc.ml), 110 lines, on integers | [tiny-calculator](../tiny/TinyAppCalculator.ml), 120 lines: an overflow is an error | `hoc`, `dc` and `bc`, on the command line, with floats and numbers of any size |
-| **the games** | [Snake](../micro/games/Snake.ml), 120 lines | [Tetris](../tiny/TinyGames/TinyGameTetris.ml), 340 lines, with sounds and music, and a Solar System | [games](../games/), 22,800 lines: Tetris and arcade games, Doom, Quake and Virtua Racing |
+| **the games** | [Snake](../micro/games/Snake.ml) and [Breakout](../micro/games/Breakout.ml), 340 lines, with sounds | [Tetris](../tiny/TinyGames/TinyGameTetris.ml), 340 lines, with sounds and music, and a Solar System | [games](../games/), 22,800 lines: Tetris and arcade games, Doom, Quake and Virtua Racing |
 | ↳ what they are written on | Nothing: the viewer's rectangle and a clock. | [tiny-playground](../tiny/TinyLibPlayground.ml), 530 lines: a model, a view as shapes, an update. | [lib_playground](../lib_playground/), 12,600 lines: transforms, sprites, physics, path finding, and play over the network. |
 
 ## Only in m-IX

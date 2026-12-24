@@ -1716,6 +1716,49 @@ this one; hopefully it goes in the right direction and maybe enable
 further things down the road" (reads that need neither the storage
 qlock nor Xv6fs, for when what else holds the lock is made shorter).
 
+### 2026-12-24: the walk's cost (opens, stats, /env)
+
+What held the lock in the whole build after the files' pages
+(2026-12-24-full-fcache-readto.txt), by kind: opens, walks and stats
+of the tree about 390 s (Open rel 147, Pread x dir 104, Stat 57, Open
+/src 35, Close x 22...), /env about 210 s (mostly rc reading every
+variable at its start: 228,678 opens), the zero-fill faults about
+225 s, the files' reads and writes 315 s. An open in the tree walked
+9 names (1.66 million walks of #x for 182,073 opens), each about 80
+µs of the lock.
+
+**The walk alone, measured.** walk_bench.sh: ls -l of 4,096 deep
+relative paths (../../lib_core/collections/Hashtbl.ml from
+/src/languages/ml), one program, so no exec, under QEMU's hotblocks
+plugin, less the same session with 4 (hotblocks.py on both). 139,000
+of the kernel's instructions a stat, 28,000 a name walked: the
+devices' list searched (Dev.find, several times a name), the runtime's
+division (Xv6fs's block arithmetic by a field, 5 divisions an inode's
+kind), the polymorphic hash of pairs (Kfs's seen and versions), a
+path read from the user by up to a page (memmove and the collector),
+and each ".." of a run a walk from the root (../../x from
+/src/languages/ml walked /src/languages, then /src, then x).
+
+Its benchmark found a kernel fault on the way: exec's List.map over
+1,024 arguments overran the kernel's stack (bugs/ix.md, fixed).
+
+**Done, each measured by walk_bench.sh's 4,096 stats, the kernel's
+time (the console's s):**
+
+| | the kernel's |
+|---|---|
+| before | 2.29 s |
+| Dev.find an array by letter; Xv6fs's shifts; user_string by 128 bytes first; Kfs's keys ints | 1.95 s |
+| a run of ".." walked once, to its last parent | 1.68 s |
+| Mmu's read of one page without a Buffer; Dev.rune_of by the array | 1.46 s (36% less) |
+
+The profile then (2026-12-24-walk-hotblocks.txt, before the last row):
+91,000 instructions a stat. What is left: strings (a name's cname
+joined at each step, the elements cut from the path, cleanname's
+split for each ".." run), the polymorphic hash of Xv6fs's names
+(a pair), the mount table's search at each step (findmount), the
+stat's encoding. The whole build with these: below.
+
 ## The gate
 
 - make self-quick's files Linux's, each step; make self-mix's at the

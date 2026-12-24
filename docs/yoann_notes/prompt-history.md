@@ -92138,3 +92138,19 @@ Claude built the Pi 2 kernel with four cores and booted it under QEMU with the i
 The paired benchmark stats the same four paths once, so the difference isolates instructions per walk step.
 The short run finished in 0.11 s, but the 4,000-path run had been going over 10 minutes, likely from the slow `rc` list construction.
 Claude hadn't changed anything yet; it planned to attribute walk cost to Kfs lookups, directory checks, storage lock and mount-table checks.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 18:33
+
+**Yoann:**
+
+> Check the walk benchmark (task brtgz1rfh): compare /tmp/claude-1000/s/644100999643/scratchpad/walkbench/base1000 with base1, find what the walk path's instructions are spent on, and continue reducing the open/walk lock time (item 1).
+
+**Claude (summary):**
+
+Claude reported that its kernel changes cut the benchmark's kernel time for 4,096 stats from 2.29 s to 1.46 s, a 36% drop, and that `make test` passes.
+Claude fixed a kernel crash on `ls -l` with 1,024 arguments by reading only the first 128 bytes of `/proc/n/args` in `kernels/9pi/processes/Exec.ml`.
+The main walk-path changes were array lookups for `Dev.find` and `rune_of`, shift-and-mask block sizes in `Xv6fs`, and a single-page fast path in `Mmu.prefix`.
+Claude also noted that 67 other `List.map` calls in the kernel may need the same stack-overflow check.
+Nothing is committed yet, and the whole `make self` timing build is still running, about 40 minutes.

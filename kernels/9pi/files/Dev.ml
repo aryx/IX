@@ -50,15 +50,28 @@ let default dc name = {
 
 let devtab = ref []
 
-let register d = devtab := !devtab @ [ d ]
+(* opti: the devices by their letter too, an array: find is called
+ * several times for each name a path walks (Kchan's step, copy,
+ * clunk), and the list's search was 8% of the kernel's instructions in
+ * a walk (plan_9pi_self_speed.md, 2026-12-24).
+ * old: find searched devtab alone *)
+let by_letter : t option array = Array.make 256 None
+let index () =
+  Array.fill by_letter 0 256 None;
+  List.iter (fun d -> by_letter.(Char.code d.dc) <- Some d) (List.rev !devtab)
 
-let set_rune dc r = devtab := List.map (fun d -> if d.dc = dc then { d with drune = r } else d) !devtab
+let register d = devtab := !devtab @ [ d ]; index ()
+
+let set_rune dc r =
+  devtab := List.map (fun d -> if d.dc = dc then { d with drune = r } else d) !devtab;
+  index ()
 
 let all () = !devtab
 
 let find dc =
-  try List.find (fun d -> d.dc = dc) !devtab
-  with Not_found -> raise (Error ebadsharp)
+  match by_letter.(Char.code dc) with
+  | Some d -> d
+  | None -> raise (Error ebadsharp)
 
 (* a rune in UTF-8 *)
 let utf8 r =
@@ -68,7 +81,8 @@ let utf8 r =
   else if r < 0x10000 then b (0xe0 lor (r lsr 12)) ^ b (0x80 lor ((r lsr 6) land 0x3f)) ^ b (0x80 lor (r land 0x3f))
   else b (0xf0 lor (r lsr 18)) ^ b (0x80 lor ((r lsr 12) land 0x3f)) ^ b (0x80 lor ((r lsr 6) land 0x3f)) ^ b (0x80 lor (r land 0x3f))
 
-let rune_of dc = try (List.find (fun d -> d.dc = dc) !devtab).drune with Not_found -> Char.code dc
+let rune_of dc =
+  match by_letter.(Char.code dc) with Some d -> d.drune | None -> Char.code dc
 
 let find_rune r =
   try List.find (fun d -> d.drune = r) !devtab

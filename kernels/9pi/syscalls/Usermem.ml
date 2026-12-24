@@ -26,15 +26,21 @@ let user_read (caps : < Kcap.user; .. >) (p : proc) addr n =
  * old: Fault.validaddr p addr max;
  *      match Mmu.read_string p.pgdir addr max with
  *      | Some s -> s | None -> raise (Error ebadarg) *)
+(* opti: pieces of 128 bytes first, twice as long each time no NUL is
+ * found, up to the page's end: a path of 40 bytes read the page's rest,
+ * up to 4 KB copied and allocated at each open and stat (memmove and
+ * the collector, 10% of the kernel's instructions in a walk,
+ * plan_9pi_self_speed.md, 2026-12-24).
+ * old: go a left with k = min left (the page's rest) *)
 let user_string (caps : < Kcap.user; .. >) (p : proc) addr max =
   let b = Buffer.create 64 in
-  let rec go a left =
+  let rec go a left piece =
     if left <= 0 then raise (Error ebadarg);
-    let k = min left (Mmu.pgsize - (a land (Mmu.pgsize - 1))) in
+    let k = min piece (min left (Mmu.pgsize - (a land (Mmu.pgsize - 1)))) in
     let s = user_read caps p a k in
     try Buffer.add_string b (String.sub s 0 (String.index s '\000')); Buffer.contents b
-    with Not_found -> Buffer.add_string b s; go (a + k) (left - k) in
-  go addr max
+    with Not_found -> Buffer.add_string b s; go (a + k) (left - k) (2 * piece) in
+  go addr max 128
 
 (* (a text refused: its pages are read only, and copyout writes only a
  * page the user may write) *)

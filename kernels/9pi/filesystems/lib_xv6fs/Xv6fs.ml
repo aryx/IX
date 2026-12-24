@@ -7,6 +7,8 @@ type t = {
   pread : int -> int -> string;
   pwrite : (int -> string -> unit) option;
   bsize : int;
+  (* bsize is 1 lsl bshift (512 or 1024) *)
+  bshift : int;
   blocks : int;                 (* the device's, in all *)
   ninodes : int;
   inodestart : int;             (* the first block of the inodes; of the bitmap *)
@@ -90,12 +92,19 @@ let b32 v = b16 v ^ b16 (v lsr 16)
  * µs each, plan_9pi_self_speed.md, 2026-11-28).
  * old: get16 t at = get8 t at lor (get8 t (at + 1) lsl 8), get32 by
  * two get16 *)
-let get8 t at = Char.code (Bytes.get (block_of t (at / t.bsize)) (at mod t.bsize))
+(* opti: a block and a place in it by a shift and a mask, not a division
+ * by bsize: the Pi 1 has no instruction for it (the runtime's div), and
+ * an inode's kind, read at each name walked, made five; div was 5% of
+ * the kernel's instructions in a walk (plan_9pi_self_speed.md,
+ * 2026-12-24).
+ * old: at / t.bsize and at mod t.bsize, here and in dinode *)
+let get8 t at =
+  Char.code (Bytes.get (block_of t (at lsr t.bshift)) (at land (t.bsize - 1)))
 let get16 t at =
-  let b = block_of t (at / t.bsize) and o = at mod t.bsize in
+  let b = block_of t (at lsr t.bshift) and o = at land (t.bsize - 1) in
   Char.code (Bytes.get b o) lor (Char.code (Bytes.get b (o + 1)) lsl 8)
 let get32 t at =
-  let b = block_of t (at / t.bsize) and o = at mod t.bsize in
+  let b = block_of t (at lsr t.bshift) and o = at land (t.bsize - 1) in
   let g k = Char.code (Bytes.get b (o + k)) in
   (g 0 lor (g 1 lsl 8)) lor ((g 2 lor (g 3 lsl 8)) lsl 16)
 let set16 t at v = pwrite t at (b16 v)
@@ -110,7 +119,8 @@ let make read_at write_at =
     | Some s, _ -> 512, s
     | None, Some s -> 1024, s
     | None, None -> failwith "not an xv6 file system" in
-  { pread = read_at; pwrite = write_at; bsize = bsize; blocks = le32 sb 4; ninodes = le32 sb 12;
+  { pread = read_at; pwrite = write_at; bsize = bsize;
+    bshift = (if bsize = 512 then 9 else 10); blocks = le32 sb 4; ninodes = le32 sb 12;
     inodestart = le32 sb 24; bmapstart = le32 sb 28; hint = 0; ihint = 1;
     numbers = Hashtbl.create 1021; names = Hashtbl.create 1021 }
 
@@ -146,7 +156,9 @@ let balloc (t : t) =
  * block of numbers) *)
 let dinode (t : t) i =
   if i < 1 || i >= t.ninodes then failwith "bad inode number";
-  ((t.inodestart + (i / (t.bsize / 256))) * t.bsize) + ((i mod (t.bsize / 256)) * 256)
+  (* (bsize / 256 inodes a block) *)
+  ((t.inodestart + (i lsr (t.bshift - 8))) lsl t.bshift)
+  + ((i land ((t.bsize lsr 8) - 1)) lsl 8)
 
 let kind t i = match get16 t (dinode t i) with 1 -> Dir | 2 -> File | 3 -> Device | _ -> failwith "file does not exist"
 let size t i = get32 t (dinode t i + 16)

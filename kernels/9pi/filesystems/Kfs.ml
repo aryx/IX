@@ -13,7 +13,15 @@ let attached : (string * Xv6fs.t) list ref = ref []
 (* the files seen, by device number and inode: the name each was
  * walked to by, and its directory's inode. A channel has only its qid
  * (the inode), and xv6's files do not know their names. *)
-let seen : (int * int, string * int) Hashtbl.t = Hashtbl.create 64
+(* opti: by one int, the inode and the device number (a partition
+ * attached, a few), not a pair: a pair is hashed by the polymorphic
+ * hash, looked at for each name walked (with versions below: 4% of the
+ * kernel's instructions in a walk, plan_9pi_self_speed.md, 2026-12-24).
+ * old: (c.devno, i) as the key *)
+let key (c : chan) i =
+  if c.devno >= 1024 then failwith "kfs: too many partitions";
+  (i lsl 10) lor c.devno
+let seen : (int, string * int) Hashtbl.t = Hashtbl.create 64
 
 let fs_of (c : chan) = snd (List.nth !attached c.devno)
 
@@ -22,13 +30,13 @@ let is_dir fs i = Xv6fs.kind fs i = Xv6fs.Dir
  * boot (written, cut, made, removed), by its device and its number. The
  * card keeps none. Fault's kept texts are by it: a program made again
  * is not run from the text of the one before. *)
-let versions : (int * int, int) Hashtbl.t = Hashtbl.create 64
+let versions : (int, int) Hashtbl.t = Hashtbl.create 64
 let changed (c : chan) i =
-  let k = (c.devno, i) in
+  let k = key c i in
   let v = try Hashtbl.find versions k with Not_found -> 0 in
   Hashtbl.remove versions k; Hashtbl.add versions k (v + 1)
 let qid_of (c : chan) fs i =
-  { path = i; vers = (try Hashtbl.find versions (c.devno, i) with Not_found -> 0); typ = (if is_dir fs i then Qt_dir else Qt_file) }
+  { path = i; vers = (try Hashtbl.find versions (key c i) with Not_found -> 0); typ = (if is_dir fs i then Qt_dir else Qt_file) }
 
 (* a file's permissions (Xv6fs's fourth extension); one never set (an
  * image of before) is said 0666, a directory 0777 *)
@@ -538,12 +546,12 @@ let init (caps : < Kcap.fs; .. >) =
       failing (fun () ->
         if not (is_dir fs c.qid.path) then raise (Error enotdir);
         match Xv6fs.lookup fs c.qid.path name with
-        | Some i -> if name <> ".." && name <> "." then Hashtbl.replace seen (c.devno, i) (name, c.qid.path); qid_of c fs i
+        | Some i -> if name <> ".." && name <> "." then Hashtbl.replace seen (key c i) (name, c.qid.path); qid_of c fs i
         | None -> raise (Error enonexist)));
-    Dev.stat = (fun c -> dir_of c c.qid.path (try fst (Hashtbl.find seen (c.devno, c.qid.path)) with Not_found -> "/"));
+    Dev.stat = (fun c -> dir_of c c.qid.path (try fst (Hashtbl.find seen (key c c.qid.path)) with Not_found -> "/"));
     Dev.dirs = (fun c ->
       let l = failing (fun () -> Xv6fs.entries (fs_of c) c.qid.path) in
-      List.map (fun (name, i) -> Hashtbl.replace seen (c.devno, i) (name, c.qid.path); dir_of c i name) l);
+      List.map (fun (name, i) -> Hashtbl.replace seen (key c i) (name, c.qid.path); dir_of c i name) l);
     Dev.open_ = (fun c m ->
       let fs = fs_of c in
       failing (fun () ->
@@ -565,15 +573,15 @@ let init (caps : < Kcap.fs; .. >) =
       if keyable c then forget_file ((i lsl 3) lor c.devno);
       failing (fun () ->
         Xv6fs.set_mtime fs i (now ()); Xv6fs.set_perm fs i (perm land 0o777));
-      Hashtbl.replace seen (c.devno, i) (name, c.qid.path);
+      Hashtbl.replace seen (key c i) (name, c.qid.path);
       changed c i;
       c.qid <- qid_of c fs i);
     Dev.remove = (fun c ->
-      let name, parent = try Hashtbl.find seen (c.devno, c.qid.path) with Not_found -> raise (Error eperm) in
+      let name, parent = try Hashtbl.find seen (key c c.qid.path) with Not_found -> raise (Error eperm) in
       changing c;
       failing (fun () -> Xv6fs.remove (fs_of c) parent name);
       changed c c.qid.path;
-      Hashtbl.remove seen (c.devno, c.qid.path));
+      Hashtbl.remove seen (key c c.qid.path));
     (* what of an entry may change (-1, "": unchanged): the name, in its
      * directory, the time, and the permissions (chmod) *)
     Dev.wstat = (fun c d ->
@@ -581,11 +589,11 @@ let init (caps : < Kcap.fs; .. >) =
       if d.d_perm <> -1 then
         failing (fun () -> Xv6fs.set_perm fs c.qid.path d.d_perm);
       if d.d_mtime <> -1 then failing (fun () -> Xv6fs.set_mtime fs c.qid.path d.d_mtime);
-      let name, parent = try Hashtbl.find seen (c.devno, c.qid.path) with Not_found -> "/", 0 in
+      let name, parent = try Hashtbl.find seen (key c c.qid.path) with Not_found -> "/", 0 in
       if d.d_name <> "" && d.d_name <> name then begin
         if parent = 0 then raise (Error eperm);
         failing (fun () -> Xv6fs.rename fs parent name d.d_name);
-        Hashtbl.replace seen (c.devno, c.qid.path) (d.d_name, parent)
+        Hashtbl.replace seen (key c c.qid.path) (d.d_name, parent)
       end);
     Dev.close = (fun _ -> ());
   } in

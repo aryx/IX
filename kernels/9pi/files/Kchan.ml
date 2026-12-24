@@ -135,9 +135,31 @@ let rec walk (p : proc) path nomount =
     match l with
     | [] -> c
     | ("..", _) :: rest ->
-        let nc = if String.length c.cname > 0 && c.cname.[0] = '/' then walk p (parent c.cname) false else step c ".." in
+        (* opti: a run of ".." walked once, to its last parent: each
+         * was a walk from the root, ../../x from /src/languages/ml
+         * walking /src/languages, then /src (make self's paths of
+         * mkfiles and ml's -I, plan_9pi_self_speed.md, 2026-12-24).
+         * old: walk p (parent c.cname) false, then go on with rest *)
+        let rec ups k l = match l with ("..", _) :: r -> ups (k + 1) r | _ -> k, l in
+        let k, rest = ups 1 rest in
+        let nc =
+          if String.length c.cname > 0 && c.cname.[0] = '/' then begin
+            let rec up k name = if k = 0 then name else up (k - 1) (parent name) in
+            walk p (up k c.cname) false
+          end else begin
+            (* (each channel between clunked once stepped from; c by
+             * the clunk below) *)
+            let rec up k d =
+              if k = 0 then d
+              else begin
+                let nd = step d ".." in
+                if d != c then clunk d;
+                up (k - 1) nd
+              end in
+            up k c
+          end in
         clunk c;
-        go nc (i + 1) true rest
+        go nc (i + k) true rest
     | (e, stop) :: rest ->
         let nc =
           try step c e

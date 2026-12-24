@@ -216,7 +216,16 @@ let pa_of pgdir va reach =
 
 (* the bytes at [va] before the first page out of reach, [n] at most, a
  * page at a time *)
+(* opti: bytes within one page, the string Phys.read gives, not copied
+ * into a Buffer and out again (a system call's path, a stat's buffer:
+ * plan_9pi_self_speed.md, 2026-12-24).
+ * old: the Buffer's go alone *)
 let prefix pgdir va n reach =
+  if n > 0 && n <= pgsize - (va land (pgsize - 1)) then
+    match pa_of pgdir va reach with
+    | None -> ""
+    | Some pa -> Phys.read pa n
+  else
   let b = Buffer.create 64 in
   let rec go va n =
     if n > 0 then match pa_of pgdir va reach with

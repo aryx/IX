@@ -128,7 +128,9 @@ To see the whole system at once: one person can read all of it in a
 week. And to look back at t-IX and m-IX: each layer u-IX removes
 shows what that layer costs and what it buys. `docs/layers.md` keeps
 that account. It starts from t-IX's measured sizes, and each stage of
-the work adds to it what it taught.
+the work adds to it what it taught. `docs/notes/notes_micro_spirit.md`
+turns it into a test for a new part of u-IX: which layer it removes,
+or which one it lives inside.
 
 ## Status
 

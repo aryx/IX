@@ -318,7 +318,7 @@ let update (s : t) (e : Texts.event) : bool =
           s.typing <- s.typing ^ String.make 1 k;
           true
       | None -> false)
-  | Texts.Drag _ | Texts.Tick -> false
+  | Texts.Release _ | Texts.Drag _ | Texts.Tick -> false
 
 (* A sheet in a page: Edit.insert "Sheet.element \"budget.sheet\"". The
  * file is made at the first Enter when there is none. *)

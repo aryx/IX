@@ -30,10 +30,17 @@
 (* The machine's state *)
 (*****************************************************************************)
 
-(* What the user does, as the host gives it: a key's byte, the mouse
- * at x y with its buttons (1 left, 2 middle, 4 right), nothing in the
- * time waited, or the end of the input. *)
-type event = Key of int | Mouse of int * int * int | Timeout | End
+(* What the user does, as the host gives it: a key's byte, typed (again
+ * and again while it is held) or let go, which not every host says
+ * (t-IX's does not); the mouse at x y with its buttons (1 left,
+ * 2 middle, 4 right); nothing in the time waited; or the end of the
+ * input. *)
+type event =
+  | Key of int
+  | Release of int
+  | Mouse of int * int * int
+  | Timeout
+  | End
 
 type t = {
   mem : Word.mem;  (* the host's: bytes, or tiny-machine's own memory *)
@@ -118,11 +125,17 @@ let packet_size : int = 2048
 
 (* The event's kind for IO, and its numbers. *)
 let kind (e : event) : int =
-  match e with Timeout -> 0 | Key _ -> 1 | Mouse _ -> 2 | End -> -1
+  match e with
+  | Timeout -> 0
+  | Key _ -> 1
+  | Mouse _ -> 2
+  | Release _ -> 3
+  | End -> -1
 
 let field (e : event) (op : int) : int =
   match (e, op) with
   | Key k, 1 -> k
+  | Release k, 1 -> k
   | Mouse (x, _, _), 2 -> x
   | Mouse (_, y, _), 3 -> y
   | Mouse (_, _, b), 4 -> b

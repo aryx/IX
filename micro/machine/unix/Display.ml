@@ -15,6 +15,8 @@
  *                      4 right; the wheel 8 up, 16 down, run with -wheel)
  *     k text           keys typed: text's bytes, \n, \\ and \ddd
  *                      escaped (the window types one key a line)
+ *     u text           keys let go, written as k's (the window run with
+ *                      -release)
  *     t n              a file's only: n waits that time out, time
  *                      passing for a game, the same at each run
  *
@@ -81,9 +83,10 @@ let parse (line : string) : Machine.event list =
   | [ "m"; x; y; b ] ->
       [ Machine.Mouse (int_of_string x, int_of_string y, int_of_string b) ]
   | [ "t"; n ] -> List.init (int_of_string n) (fun _ -> Machine.Timeout)
-  | "k" :: _ ->
-      List.map (fun k -> Machine.Key k)
-        (keys (String.sub line 2 (String.length line - 2)) 0)
+  | (("k" | "u") as what) :: _ ->
+      keys (String.sub line 2 (String.length line - 2)) 0
+      |> List.map (fun k ->
+             if what = "k" then Machine.Key k else Machine.Release k)
   | _ -> []
 
 (* The last screen shown, a PPM (P6); "" if none was. *)
@@ -150,9 +153,10 @@ let window (m : Machine.t) : t =
   let screen_r, to_w = Unix.pipe ~cloexec:true () in
   let from_w, events_w = Unix.pipe ~cloexec:true () in
   let prog = window_program () in
-  (* -wheel: the wheel as the buttons 8 and 16, not the arrows *)
+  (* -wheel: the wheel as the buttons 8 and 16, not the arrows;
+   * -release: the keys let go too *)
   ignore
-    (Unix.create_process prog [| prog; "-wheel" |] screen_r events_w
+    (Unix.create_process prog [| prog; "-wheel"; "-release" |] screen_r events_w
        Unix.stderr);
   Unix.close screen_r;
   Unix.close events_w;

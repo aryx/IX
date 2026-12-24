@@ -26,6 +26,7 @@ type event =
   | Press of Graphics.rect * int * int  (* the left button at x y, in r *)
   | Drag of Graphics.rect * int * int  (* moved there, the button held *)
   | Key of char  (* typed, after a click on it *)
+  | Release of char  (* let go; not under t-IX (Input.event#) *)
   | Tick  (* a twentieth of a second passed (System) *)
 
 type element = {

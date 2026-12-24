@@ -4,8 +4,9 @@
  * The game of bricks and a ball, as Atari's Breakout (1976) and its
  * many heirs: the ball bounces off the walls, the bricks and the
  * paddle, a brick it hits goes, and a ball that falls past the paddle
- * is lost. The arrows move the paddle, as does the mouse held in the
- * field; the space launches the ball, and r starts again.
+ * is lost. The arrows move the paddle while they are held, as does the
+ * mouse held in the field; the space launches the ball, and r starts
+ * again.
  *
  *     Breakout.view env
  *
@@ -42,6 +43,8 @@ type t = {
   mutable dx : int;  (* its move, a step *)
   mutable dy : int;
   mutable paddle : int;  (* its middle *)
+  mutable glide : int;  (* the way the arrow held moves it: -1, 0, 1 *)
+  mutable releases : bool;  (* whether a key was ever let go (key()) *)
   mutable moving : bool;  (* false while the ball waits on the paddle *)
   mutable lives : int;
   mutable score : int;
@@ -106,8 +109,8 @@ let step (t : t) : unit =
     rest t
   end
 
-(* A tick: three steps of the ball, if it moves. *)
-let tick (t : t) : bool =
+(* Three steps of the ball, if it moves. *)
+let roll (t : t) : bool =
   if t.moving && not (over t) then begin
     step t;
     if t.moving then step t;
@@ -123,10 +126,36 @@ let move (t : t) (x : int) : unit =
   t.paddle <- max (pw / 2) (min (width - (pw / 2)) x);
   if not t.moving && not (over t) then rest t
 
+(* The pixels the paddle glides by, a tick. *)
+let pace : int = 12
+
+(* A tick: the paddle, then the ball. *)
+let tick (t : t) : bool =
+  if t.glide <> 0 then move t (t.paddle + (t.glide * pace));
+  roll t || t.glide <> 0
+
+(* An arrow: the paddle glides that way until the arrow is let go, its
+ * first step at once, so that a short press moves it too. Under t-IX no
+ * key is ever let go, and the paddle would not stop: until a first
+ * Release, be it the space's, each arrow typed is a jump instead. *)
+let push (t : t) (way : int) : unit =
+  if not t.releases then move t (t.paddle + (way * 2 * pace))
+  else if t.glide <> way then begin
+    t.glide <- way;
+    move t (t.paddle + (way * pace))
+  end
+
+let release (t : t) (k : char) : unit =
+  t.releases <- true;
+  match Input.arrow k with
+  | Some Input.Left when t.glide < 0 -> t.glide <- 0
+  | Some Input.Right when t.glide > 0 -> t.glide <- 0
+  | _ -> ()
+
 let key (t : t) (k : char) : unit =
   match Input.arrow k with
-  | Some Input.Left -> move t (t.paddle - 24)
-  | Some Input.Right -> move t (t.paddle + 24)
+  | Some Input.Left -> push t (-1)
+  | Some Input.Right -> push t 1
   | Some Input.Up | Some Input.Down -> ()
   | None ->
       if k = ' ' && not t.moving && not (over t) then begin
@@ -181,6 +210,7 @@ let draw (t : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
 let update (t : t) (e : Texts.event) : bool =
   match e with
   | Texts.Key k -> key t k; true
+  | Texts.Release k -> release t k; false
   | Texts.Press (r, x, _) -> move t (x - r.left - 8); true
   | Texts.Drag (r, x, _) -> move t (x - r.left - 8); true
   | Texts.Tick -> tick t
@@ -190,7 +220,8 @@ let update (t : t) (e : Texts.event) : bool =
 let element (a : Cap.audio) () : Texts.element =
   let t =
     { audio = a; bricks = Array.make (bcols * brows) true; x = 0; y = 0;
-      dx = 0; dy = 0; paddle = 0; moving = false; lives = 3; score = 0 }
+      dx = 0; dy = 0; paddle = 0; glide = 0; releases = false; moving = false;
+      lives = 3; score = 0 }
   in
   start t;
   { size = (16 + width, 36 + height); paint = draw t; update = update t }

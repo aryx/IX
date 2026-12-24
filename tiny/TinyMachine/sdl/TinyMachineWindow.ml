@@ -31,6 +31,7 @@ let () =
   let keys = TinyMachineSDL.keyboard () in
   let key byte = Printf.printf "k \\%03d\n" byte in
   let wheel = Array.mem "-wheel" Sys.argv in
+  let release = Array.mem "-release" Sys.argv in
   set_binary_mode_in stdin true;
   try
     while true do
@@ -58,7 +59,11 @@ let () =
               Printf.printf "m %d %d %d\n" !x !y (!buttons lor button);
               Printf.printf "m %d %d %d\n" !x !y !buttons
             done
-        | e -> List.iter key (TinyMachineSDL.typed keys now e))
+        | e ->
+            if release then
+              Option.iter (Printf.printf "u \\%03d\n")
+                (TinyMachineSDL.released keys e);
+            List.iter key (TinyMachineSDL.typed keys now e))
         (display.poll ());
       Option.iter key (TinyMachineSDL.repeated keys now);
       if (!x, !y, !buttons) <> mouse then

@@ -15,10 +15,19 @@
 (* The events *)
 (*****************************************************************************)
 
-(* A key's byte (Return is '\n'); the mouse at x y with its buttons,
- * added (below); nothing in the time waited; the input's end (the
+(* A Key is a key typed, its byte (Return is '\n'), and comes again and
+ * again while the key is held: a text wants nothing else. A Release is
+ * the key let go: a game takes an arrow as held from its first Key to
+ * its Release. Under t-IX a Release never comes, so a program must not
+ * count on one. A Mouse is at x y with its buttons, added (below); the
+ * Timeout is nothing in the time waited, and the End the input's (the
  * window closed, or a test's events all given). *)
-type event = Key of char | Mouse of int * int * int | Timeout | End
+type event =
+  | Key of char
+  | Release of char
+  | Mouse of int * int * int
+  | Timeout
+  | End
 
 (* The buttons, bits of a Mouse's: a step of the wheel up or down, and
  * 32 for each step more in the same event. *)
@@ -53,5 +62,6 @@ let wait (_ : Cap.input) (ms : int) : event =
   else
     match !kind with
     | 1 -> Key (Char.chr (io_ 4 1 0 0))
+    | 3 -> Release (Char.chr (io_ 4 1 0 0))
     | 2 -> Mouse (io_ 4 2 0 0, io_ 4 3 0 0, io_ 4 4 0 0)
     | _ -> End

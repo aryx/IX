@@ -302,6 +302,16 @@ let typed (c : char) : unit =
             f.caret <- f.caret + 1
           end)
 
+(* The key c let go, which only an application or an element wants. *)
+let released (c : char) : unit =
+  match !focus_ with
+  | None -> ()
+  | Some (v, _) -> (
+      match (v.handler, !keyed_) with
+      | Some h, _ -> tell v h (Texts.Release c)
+      | None, Some e -> tell v e (Texts.Release c)
+      | None, None -> ())
+
 (*****************************************************************************)
 (* The mouse *)
 (*****************************************************************************)
@@ -416,6 +426,7 @@ let rec loop (before : int) (due : int) : unit =
   | Input.End -> ()
   | Input.Timeout -> next before (Clock.millis caps.clock)
   | Input.Key c -> typed c; next before due
+  | Input.Release c -> released c; next before due
   | Input.Mouse (x, y, buttons) ->
       clicked x y buttons before;
       next buttons due

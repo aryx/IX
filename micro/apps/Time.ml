@@ -87,7 +87,7 @@ let clock (read : unit -> Clock.date) : Texts.element =
         let changed = s <> !last in
         last := s;
         changed
-    | Texts.Key _ | Texts.Press _ | Texts.Drag _ -> false
+    | Texts.Key _ | Texts.Release _ | Texts.Press _ | Texts.Drag _ -> false
   in
   { size = (200, 230); paint = draw read; update }
 

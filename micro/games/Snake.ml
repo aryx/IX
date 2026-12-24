@@ -131,7 +131,7 @@ let update (s : t) (e : Texts.event) : bool =
   match e with
   | Texts.Key k -> turn s k; true
   | Texts.Tick -> tick s
-  | Texts.Press _ | Texts.Drag _ -> false
+  | Texts.Release _ | Texts.Press _ | Texts.Drag _ -> false
 
 (* The game in a page is Edit.insert "Snake.element ()" (the toplevel
  * gives it the speaker); click it, then the keys steer. *)

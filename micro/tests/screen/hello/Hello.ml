@@ -45,7 +45,7 @@ let rec loop (line : string) (y : int) : unit =
       Graphics.draw b (Graphics.whole b) (Color red) (Box r);
       Screen.show caps.screen b.pixels;
       loop line y
-  | Input.Timeout -> loop line y
+  | Input.Release _ | Input.Timeout -> loop line y
   | Input.End -> ()
 
 let () =

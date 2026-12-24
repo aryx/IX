@@ -116,7 +116,7 @@ let update (c : t) (e : Texts.event) : bool =
   | Texts.Key '\n' -> press c '='; true
   | Texts.Key 'c' -> press c 'C'; true
   | Texts.Key k when String.contains "0123456789+-*/=" k -> press c k; true
-  | Texts.Key _ | Texts.Drag _ | Texts.Tick -> false
+  | Texts.Key _ | Texts.Release _ | Texts.Drag _ | Texts.Tick -> false
 
 (* A calculator in a page: Edit.insert "Calc.element ()". *)
 let element () : Texts.element =

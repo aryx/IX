@@ -206,12 +206,14 @@ blue in 3, 3 and 2 bits): operation 0 gives its width, 1 its height,
 2 shows the pixels at a (`Screen.show`, a bytes' address, as the
 disk's). Device 4 is the keys and the mouse: operation 0 waits for
 the next event, a milliseconds at most (0: as long as it takes), and
-gives its kind: 1 a key, 2 the mouse, 0 none in the time, -1 the
-input's end; then 1 gives the key's byte, 2, 3 and 4 the mouse's x,
+gives its kind: 1 a key typed, 3 a key let go, 2 the mouse, 0 none in
+the time, -1 the input's end; then 1 gives the key's byte, 2, 3 and 4 the mouse's x,
 y and buttons. On the host (`Display`), the screen is a window, t-IX's
 `tiny-machine-window` run on two pipes (`-window`), or the events come
 from a file and the last screen is written to a PPM (`-events`,
-`-screen`), for the tests.
+`-screen`), for the tests. A key held is typed again and again. Under
+t-IX no key is said to be let go, since tiny-kernel's keyboard gives
+only the bytes typed.
 
 Device 5 is the network: IP's packets themselves, with no Ethernet
 under them. Operation 0 sends the b bytes at a, and 1 waits b

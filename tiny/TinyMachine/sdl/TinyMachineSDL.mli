@@ -55,3 +55,5 @@ type keyboard
 val keyboard : unit -> keyboard
 val typed : keyboard -> float -> event -> int list
 val repeated : keyboard -> float -> int option
+(* The byte of the key that the event lets go, if it is one. *)
+val released : keyboard -> event -> int option

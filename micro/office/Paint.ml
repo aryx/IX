@@ -352,7 +352,7 @@ let update (t : t) (e : Texts.event) : bool =
   | Texts.Key '\n' -> fill t; true
   | Texts.Key 'u' -> choose t Undo; true
   | Texts.Key 'c' -> choose t Clear; true
-  | Texts.Key _ | Texts.Drag _ | Texts.Tick -> false
+  | Texts.Key _ | Texts.Release _ | Texts.Drag _ | Texts.Tick -> false
 
 (* The picture in a page is Edit.insert "Paint.element ()". *)
 let element () : Texts.element =

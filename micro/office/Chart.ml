@@ -83,7 +83,7 @@ let update (c : t) (e : Texts.event) : bool =
   | Texts.Tick ->
       let s = load c in
       if s = c.text then false else begin c.text <- s; true end
-  | Texts.Press _ | Texts.Drag _ | Texts.Key _ -> false
+  | Texts.Press _ | Texts.Drag _ | Texts.Key _ | Texts.Release _ -> false
 
 (* [element r file values labels]: the chart of the cells values of the
  * sheet in file, labelled by the cells labels. *)

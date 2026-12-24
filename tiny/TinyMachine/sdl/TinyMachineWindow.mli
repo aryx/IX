@@ -13,6 +13,9 @@
  *                      mouse's button 8, up, or 16, down, pressed and let
  *                      go, as in Plan 9, for micro-machine, whose arrows
  *                      move a caret)
+ *     u \ddd           with -release, a key let go, as its byte, for
+ *                      micro-machine, whose games move while an arrow
+ *                      is held
  *
  * Between two pictures, the input may also contain:
  * - a line "C n", which sets the mouse cursor: 0 is the arrow, and 1

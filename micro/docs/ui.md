@@ -70,7 +70,8 @@ Viewers: viewers_ (every viewer), current_ (the one a command acts on),
   | update : event -> bool        |     that shows the element
   +-------------------------------+     calls them, never the
                                         other way round
-  Texts.event: Press (box, x, y), Drag (box, x, y), Key c, Tick;
+  Texts.event: Press (box, x, y), Drag (box, x, y), Key c, Release c,
+  Tick;
   update says whether to draw it again
 
 Frames.selection: the frame of the last selection, wherever it is
@@ -111,6 +112,8 @@ System.loop
   |                     keyed_.update (Key c)   an element clicked
   |                     enter                   Return at a shell's end
   |                     the text edited, or the caret moved (arrows)
+  |
+  +- Release c -----> released: to the handler or the element clicked
   |
   +- Mouse x y b ---> clicked: Viewers.at x y, then by the buttons:
   |                     the menu up   menu_moved, the item run when let go

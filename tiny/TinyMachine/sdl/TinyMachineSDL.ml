@@ -71,6 +71,10 @@ let repeated k now =
   | Some (_, byte) when now >= k.again -> k.again <- now +. 0.05; Some byte
   | _ -> None
 
+let released k = function
+  | Key (usage, false) -> key_byte usage ~shift:k.shift ~ctrl:k.ctrl
+  | _ -> None
+
 let ok = function Ok v -> v | Error _ -> failwith ("SDL: " ^ Sdl.get_error ())
 
 let create ~title =

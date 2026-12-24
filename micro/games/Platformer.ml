@@ -15,10 +15,10 @@
  *
  *     Platformer.view env
  *
- * The machine gives a key when it is pressed, never when it is let
- * go. So an arrow sets the way the runner goes, until another one:
- * right or left runs, down stops; up or the space jumps; r starts
- * again.
+ * The runner goes right or left while the arrow is held, and stops
+ * when it is let go; up or the space jumps; r starts again. Under t-IX,
+ * whose machine does not say when a key is let go, the runner goes on
+ * until another arrow: down stops it.
  *
  * The world is a text, a character a tile of 16 pixels: # the ground,
  * B a block, o a coin, c a crawler where it starts, F the flag. Its
@@ -34,7 +34,7 @@
  * dropped:
  * t-IX has no such game. The levels after the first, the powers, the
  * enemies but one kind, the time limit; the speed that grows as an
- * arrow is held, since no key is held.
+ * arrow is held.
  *)
 
 (*****************************************************************************)
@@ -254,6 +254,14 @@ let key (t : t) (k : char) : unit =
       if k = ' ' && t.ground then t.vy <- -40
       else if k = 'r' then start t
 
+(* The arrow of the way the runner goes let go: it stops. When the other
+ * arrow was pressed meanwhile, the runner has turned and goes on. *)
+let release (t : t) (k : char) : unit =
+  match Input.arrow k with
+  | Some Input.Right when t.dir > 0 -> t.dir <- 0
+  | Some Input.Left when t.dir < 0 -> t.dir <- 0
+  | _ -> ()
+
 (*****************************************************************************)
 (* Its viewer *)
 (*****************************************************************************)
@@ -329,6 +337,7 @@ let draw (t : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
 let update (t : t) (e : Texts.event) : bool =
   match e with
   | Texts.Key k -> key t k; true
+  | Texts.Release k -> release t k; false
   | Texts.Tick -> tick t
   | Texts.Press _ | Texts.Drag _ -> false
 

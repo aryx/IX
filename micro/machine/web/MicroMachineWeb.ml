@@ -274,6 +274,11 @@ let listen_input (canvas : U.any) (m : Machine.t) : unit =
           Queue.add (Machine.Key b) queue;
           ignore (call e "preventDefault" [||])
       | None -> ());
+  let release (b : int) : unit = Queue.add (Machine.Release b) queue in
+  listen canvas "keyup" (fun e -> Option.iter release (key_byte e));
+  (* the keys go to another part of the browser, which will not say here
+   * that an arrow was let go *)
+  listen canvas "blur" (fun _ -> List.iter release [ 128; 129; 130; 131 ]);
   let int_of o name : int = truncate (Js.float_of_number (get o name)) in
   (* the place in the canvas's own pixels, which the page may show
    * smaller *)

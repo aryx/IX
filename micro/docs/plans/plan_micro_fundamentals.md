@@ -240,6 +240,22 @@ program, so what is lost is every text not stored.
   file's bytes.
 - **Scrolling:** by the arrows and the wheel only, with no page down and
   no sign of where one is in the text.
+- **Pictures in web pages**, Wikipedia's for example. Html drops a
+  page's pictures today. The author (2026-12-24) raised it, then added
+  that "it's also nice to have a minimal system focused on text only,
+  with distracting pictures out of the way", and asked to keep the idea
+  for later. A way that keeps outside formats out of u-IX: the host's
+  Peer, which already fetches https pages for u-IX as a proxy, would
+  turn each JPEG, PNG or GIF it fetches into PPM, a header and the raw
+  pixels, which the hosts already write for the tests. u-IX would read
+  PPM only, map its colours to the screen's 256, and show a picture as
+  an element in the page, as the calculator is. Decoding JPEG or PNG
+  in u-IX itself would cost thousands of lines. About 40 lines in
+  u-IX (the element, and Html keeping an img's src), plus the
+  conversion in the hosts, which is outside the budget but must exist
+  on unix, tix and the web page alike: the web page could let the
+  browser decode, with a canvas. notes_micro_spirit.md would then list
+  PPM as an exception to "no outside formats".
 
 ## Small bugs found on the way
 

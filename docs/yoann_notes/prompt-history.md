@@ -91755,3 +91755,19 @@ Claude's commit includes the nine compiler files, the re-recorded speed counts, 
 plan.md now names `machine/` as the last directory in the tidy pass, and u-IX is 10 lines over budget.
 notes_tidying.md now explains how to verify a compiler/ refactoring by comparing byte-identical images from HEAD and the new micro-ml.
 Claude left out the plan_9pi_self_speed.md changes, since another session owns them.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 15:38
+
+**Yoann:**
+
+> ok let's tidy machine/
+
+**Claude (summary):**
+
+Claude tidied machine/ (Machine.ml, Opcode.ml, and the tix/unix/web builds) and verified identical output against HEAD's micro-machine.
+Claude moved nested functions in host/Peer.ml, tix/MicroMachineTix.ml and unix/MicroMachine.ml to top level, and used guarded matches where nested if/else was.
+Claude left web/ with only its 16 long lines rewrapped, since its closures are browser callbacks tested outside make test.
+Claude updated plan.md and notes_tidying.md, leaving u-IX at 10,033 lines, 33 over budget.
+Claude reported two make test failures from another session's uncommitted Time.ml, and asked whether to commit only machine/ and the two docs.

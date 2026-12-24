@@ -19,7 +19,8 @@ rest.
 | `ui/Doc` | a text read from and written to Markdown's marks |
 | `ui/Viewers` | the screen's two tracks, cut into viewers of two frames each |
 | `ui/Edit` | the editor's commands: view, look, insert, store, load |
-| `apps/` | the applications, each a viewer or an element (Calc, Sheet, Paint, Shell, Web) |
+| `apps/` | the applications, each a viewer or an element (Calc, Shell, Web, Music) |
+| `office/` | the office: a document beside a tool of looks and lists, a sheet, a picture (Word, Sheet, Paint) |
 | `games/` | the games, apart from the applications so that `make loc` leaves them out (Snake, Breakout) |
 | `system/System` | the loop: the events, given to the viewers, then the screen drawn |
 | `system/Console` | the other loop, without a screen: a shell on the console |

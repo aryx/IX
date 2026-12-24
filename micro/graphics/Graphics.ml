@@ -72,6 +72,7 @@ type shape =
   | Frame of rect  (* its four sides, a pixel wide *)
   | Text of Font.t * int * int * string  (* its top left at x y *)
   | Polygon of (int * int) list  (* its corners in order, filled *)
+  | Line of int * int * int * int  (* from x0 y0 to x1 y1, a pixel wide *)
 
 type paint = Color of int | Invert
 
@@ -166,6 +167,31 @@ let fill (ps : (int * int) list) (emit : int -> int -> int -> unit)
     |> pairs (emit y)
   done
 
+(* A line on its way to its end x1 y1: dx and dy its extents, dy
+ * negative, and sx and sy the directions of its steps, 1 or -1. *)
+type line_ = { x1 : int; y1 : int; dx : int; dy : int; sx : int; sy : int }
+
+(* [step l emit x y err]: the line's pixels from x y on, a span each, by
+ * Bresenham's algorithm. err is dx + dy less what the steps so far
+ * strayed from the true line: a step goes along x when 2 err >= dy, and
+ * along y when 2 err <= dx, both on a diagonal. Unlike a polygon, the
+ * line has no area, and every one of its rows gets its pixels. *)
+let rec step (l : line_) (emit : int -> int -> int -> unit) (x : int)
+    (y : int) (err : int) : unit =
+  emit y x (x + 1);
+  let e2 = 2 * err in
+  let along_x = e2 >= l.dy in
+  let along_y = e2 <= l.dx in
+  match () with
+  | _ when x = l.x1 && y = l.y1 -> ()
+  | _ ->
+      step l emit
+        (if along_x then x + l.sx else x)
+        (if along_y then y + l.sy else y)
+        (err + (if along_x then l.dy else 0) + (if along_y then l.dx else 0))
+
+let sign (n : int) : int = if n < 0 then -1 else 1
+
 let spans (s : shape) (emit : int -> int -> int -> unit) : unit =
   match s with
   | Box r -> for y = r.top to r.bottom - 1 do emit y r.left r.right done
@@ -185,6 +211,10 @@ let spans (s : shape) (emit : int -> int -> int -> unit) : unit =
       done
   | Polygon [] -> ()
   | Polygon ps -> fill ps emit
+  | Line (x0, y0, x1, y1) ->
+      let dx = abs (x1 - x0) and dy = - abs (y1 - y0) in
+      step { x1; y1; dx; dy; sx = sign (x1 - x0); sy = sign (y1 - y0) }
+        emit x0 y0 (dx + dy)
 
 let clip (r : rect) (emit : int -> int -> int -> unit) (y : int)
     : int -> int -> unit =

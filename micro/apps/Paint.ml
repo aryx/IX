@@ -1,18 +1,19 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * The paint program: strokes of a brush dragged with the left button,
- * and polygons clicked corner by corner, in a colour of the palette at
- * the top. Both are Graphics' Polygon. A stroke is the brush's square
- * swept from each point of the mouse to the next, a hexagon each, so
- * that a fast drag leaves no gaps. A polygon may cross itself, where
- * the even-odd rule leaves holes: a star of five points has its centre
- * empty.
+ * The paint program: strokes of a brush or a pencil dragged with the
+ * left button, and polygons clicked corner by corner, in a colour of the
+ * palette at the top. A brush's stroke is its square swept from each
+ * point of the mouse to the next, a hexagon each (Graphics' Polygon), so
+ * that a fast drag leaves no gaps; a pencil's is a Graphics' Line, a
+ * pixel wide, from each point to the next. A polygon may cross itself,
+ * where the even-odd rule leaves holes: a star of five points has its
+ * centre empty.
  *
  *     Paint.view env
  *
- * Keys: b the brush, p a polygon (Return fills the corners clicked),
- * u undoes the last stroke or polygon, c clears.
+ * Keys: b the brush, l the pencil, p a polygon (Return fills the
+ * corners clicked), u undoes the last stroke or polygon, c clears.
  *
  * dropped:
  * Against t-IX's paint (TinyOffice's Paint): its picture of fat pixels,
@@ -26,9 +27,10 @@
 (* The picture *)
 (*****************************************************************************)
 
-type mode = Brush | Corners
+type mode = Brush | Pencil | Corners
 
-(* A stroke, or a polygon: a stroke's hexagons, the last first. *)
+(* A stroke, or a polygon: a stroke's hexagons or lines, the last
+ * first. A part of two points is a line, of more a polygon. *)
 type shape = { ink : int; mutable parts : (int * int) list list }
 
 type t = {
@@ -57,20 +59,26 @@ let sweep (a : int * int) (b : int * int) : (int * int) list =
       [ (ax - h, ay - h); (bx - h, by - h); (bx + h, by - h);
         (bx + h, by + h); (ax + h, ay + h); (ax - h, ay + h) ]
 
-(* The brush at p: a stroke begun, or the last one taken on to p. *)
+(* The part of a stroke from a to b. *)
+let part (t : t) (a : int * int) (b : int * int) : (int * int) list =
+  match t.mode with Pencil -> [ a; b ] | Brush | Corners -> sweep a b
+
+(* The brush or pencil at p: a stroke begun, or the last one taken on
+ * to p. *)
 let stroke (t : t) (p : int * int) : unit =
   match t.last with
   | Some q -> (
       t.last <- Some p;
       match t.shapes with
-      | s :: _ -> s.parts <- sweep q p :: s.parts
+      | s :: _ -> s.parts <- part t q p :: s.parts
       | [] -> ())
   | None ->
       t.last <- Some p;
-      t.shapes <- { ink = t.color; parts = [ sweep p p ] } :: t.shapes
+      t.shapes <- { ink = t.color; parts = [ part t p p ] } :: t.shapes
 
+(* Whether a drag draws. *)
 let brushing (t : t) : bool =
-  match t.mode with Brush -> true | Corners -> false
+  match t.mode with Brush | Pencil -> true | Corners -> false
 
 (* The polygon of the corners clicked, filled when it has three. *)
 let fill (t : t) : unit =
@@ -91,9 +99,11 @@ let palette : int list =
     Graphics.dark_blue; Graphics.rgb 255 192 0; Graphics.pale_blue;
     Graphics.grey; Graphics.white ]
 
-(* The corners ps moved by x y, from the picture's to the screen's. *)
-let shift (x : int) (y : int) (ps : (int * int) list) : (int * int) list =
-  ps |> List.map (fun p -> (x + fst p, y + snd p))
+(* The part ps, moved by x y from the picture's to the screen's. *)
+let figure (x : int) (y : int) (ps : (int * int) list) : Graphics.shape =
+  match ps |> List.map (fun p -> (x + fst p, y + snd p)) with
+  | [ a; b ] -> Graphics.Line (fst a, snd a, fst b, snd b)
+  | ps -> Graphics.Polygon ps
 
 let draw (t : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
     : unit =
@@ -112,11 +122,14 @@ let draw (t : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
       if c = t.color then Graphics.draw b r Invert (Frame k));
   Graphics.draw b r (Color Graphics.white)
     (Text (font, r.left + 8 + (8 * swatch), r.top + 4,
-           (match t.mode with Brush -> "brush" | Corners -> "polygon")
-           ^ ": b p, Return fills, u undo, c clear"));
+           (match t.mode with
+            | Brush -> "brush"
+            | Pencil -> "pencil"
+            | Corners -> "polygon")
+           ^ ": b l p, Return fills, u undo, c clear"));
   List.rev t.shapes |> List.iter (fun (s : shape) ->
       s.parts |> List.iter (fun ps ->
-          Graphics.draw b canvas (Color s.ink) (Polygon (shift x0 y0 ps))));
+          Graphics.draw b canvas (Color s.ink) (figure x0 y0 ps)));
   t.corners |> List.iter (fun p ->
       let x = x0 + fst p and y = y0 + snd p in
       Graphics.draw b canvas (Color t.color)
@@ -144,6 +157,7 @@ let update (t : t) (e : Texts.event) : bool =
       stroke t (x - r.left, y - r.top - bar);
       true
   | Texts.Key 'b' -> t.mode <- Brush; t.corners <- []; true
+  | Texts.Key 'l' -> t.mode <- Pencil; t.corners <- []; true
   | Texts.Key 'p' -> t.mode <- Corners; t.corners <- []; true
   | Texts.Key '\n' -> fill t; true
   | Texts.Key 'u' ->

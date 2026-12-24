@@ -21,19 +21,18 @@ tiny/TinyDebugger.ml:333: evalorder: operands at 333:8 and 333:22, both with an 
 tiny/TinyEditorScreen.ml:603: stack: TinyEditorScreen.take calls itself, not a tail call, over a list
 tiny/TinyEditorScreen.ml:680: stack: go calls itself, not a tail call, over a list
 tiny/TinyEditorScreen.ml:744: stack: go calls itself, not a tail call, over a list
-tiny/TinyKernel/KFS.ml:320: overflow: in KFS.fs_write_in, off + len compared, both the user's: past 2^30 the sum is negative
-tiny/TinyKernel/KGraphics.ml:199: stack: KGraphics.insert calls itself, not a tail call, over a list
-tiny/TinyKernel/KGraphics.ml:226: stack: edges calls itself, not a tail call, over a list
-tiny/TinyKernel/KGraphics.ml:268: stack: take calls itself, not a tail call, over a list
-tiny/TinyKernel/KGraphics.ml:277: stack: put calls itself, not a tail call, over a list
-tiny/TinyKernel/KGraphics.ml:540: layout: in the column of the if's branch above, not in it: run whatever the test
-tiny/TinyKernel/KGraphics.ml:643: overflow: in next, i + size compared, both the user's: past 2^30 the sum is negative
-tiny/TinyKernel/KIO.ml:265: overflow: in KIO.write, at + n compared, both the user's: past 2^30 the sum is negative
-tiny/TinyKernel/KMemory.ml:69: stack: insert calls itself, not a tail call, over a list
-tiny/TinyKernel/KRaw.ml: link: two units KRaw, tiny/TinyKernel/KRaw.ml and tiny/TinyKernel/host/KRaw.ml: which one is linked the build's
+tiny/TinyKernel/devices/KGraphics.ml:199: stack: KGraphics.insert calls itself, not a tail call, over a list
+tiny/TinyKernel/devices/KGraphics.ml:226: stack: edges calls itself, not a tail call, over a list
+tiny/TinyKernel/devices/KGraphics.ml:268: stack: take calls itself, not a tail call, over a list
+tiny/TinyKernel/devices/KGraphics.ml:277: stack: put calls itself, not a tail call, over a list
+tiny/TinyKernel/devices/KGraphics.ml:540: layout: in the column of the if's branch above, not in it: run whatever the test
+tiny/TinyKernel/devices/KGraphics.ml:643: overflow: in next, i + size compared, both the user's: past 2^30 the sum is negative
+tiny/TinyKernel/files/KFS.ml:320: overflow: in KFS.fs_write_in, off + len compared, both the user's: past 2^30 the sum is negative
+tiny/TinyKernel/files/KIO.ml:265: overflow: in KIO.write, at + n compared, both the user's: past 2^30 the sum is negative
 tiny/TinyKernel/fonts/Mkfont.ml:370: evalorder: operands at 370:15 and 370:40, both with an effect: their order the compiler's
 tiny/TinyKernel/fonts/Mkfont.ml:370: evalorder: operands at 370:40 and 371:15, both with an effect: their order the compiler's
 tiny/TinyKernel/fonts/Mkfont.ml:371: evalorder: operands at 371:15 and 372:15, both with an effect: their order the compiler's
+tiny/TinyKernel/processes/KMemory.ml:69: stack: insert calls itself, not a tail call, over a list
 tiny/TinyKernel/steps/t6/TinyMkfat.ml:30: int31: in TinyMkfat's toplevel, 0x7f5f0006: not on the Pi 1's 31 bits
 tiny/TinyKernel/steps/t6/TinyMkfat.ml:48: int31: in chain, 0xffffffff: not on the Pi 1's 31 bits
 tiny/TinyKernel/steps/t6/TinyMkfat.ml:69: int31: in TinyMkfat.make, 0xffffffff: not on the Pi 1's 31 bits
@@ -63,12 +62,12 @@ tiny/TinyML/TinyML.ml:403: evalorder: operands at 403:13 and 404:15, both with a
 tiny/TinyML/Types.ml:53: evalorder: operands at 53:12 and 53:21, both with an effect: their order the compiler's
 tiny/TinyMachine/TinyMachineCPU.ml:13: int31: in TinyMachineCPU.m32, 0xffffffff: not on the Pi 1's 31 bits
 tiny/TinyMachine/TinyMachineCPU.ml:26: int31: in TinyMachineCPU.u, 0xffffffff: not on the Pi 1's 31 bits
-tiny/TinyMachine/TinyMachineCPU.ml:274: int31: in TinyMachineCPU:fun at line 273, 0xffffffff: not on the Pi 1's 31 bits
-tiny/TinyMachine/TinyMachineCPU.ml:300: int31: in TinyMachineCPU:fun at line 298, 0xffffffff; x lsl 32: not on the Pi 1's 31 bits
-tiny/TinyMachine/TinyMachineCPU.ml:310: int31: in TinyMachineCPU:fun at line 309, x lsr 32; 0xffffffff; x lsr 33: not on the Pi 1's 31 bits
-tiny/TinyMachine/TinyMachineDevices.ml:440: int31: in TinyMachineDevices's toplevel, 0x40000000: not on the Pi 1's 31 bits
-tiny/TinyMachine/TinyMachineDevices.ml:461: int31: in TinyMachineDevices.tables, x lsl 12, 34 bits: not on the Pi 1's 31 bits
-tiny/TinyMachine/TinyMachineDevices.ml:729: stack: place calls itself, not a tail call, over a list
+tiny/TinyMachine/TinyMachineCPU.ml:276: int31: in TinyMachineCPU:fun at line 275, 0xffffffff: not on the Pi 1's 31 bits
+tiny/TinyMachine/TinyMachineCPU.ml:302: int31: in TinyMachineCPU:fun at line 300, 0xffffffff; x lsl 32: not on the Pi 1's 31 bits
+tiny/TinyMachine/TinyMachineCPU.ml:312: int31: in TinyMachineCPU:fun at line 311, x lsr 32; 0xffffffff; x lsr 33: not on the Pi 1's 31 bits
+tiny/TinyMachine/TinyMachineDevices.ml:456: int31: in TinyMachineDevices's toplevel, 0x40000000: not on the Pi 1's 31 bits
+tiny/TinyMachine/TinyMachineDevices.ml:477: int31: in TinyMachineDevices.tables, x lsl 12, 34 bits: not on the Pi 1's 31 bits
+tiny/TinyMachine/TinyMachineDevices.ml:757: stack: place calls itself, not a tail call, over a list
 tiny/TinyMachine/compat/TinyMachineArm64.ml:377: int31: in word, 0xffffffff: not on the Pi 1's 31 bits
 tiny/TinyMachine/compat/TinyMachineArm64.ml:47: int31: in TinyMachineArm64.const, 0x80000000: not on the Pi 1's 31 bits
 tiny/TinyMachine/compat/TinyMachineArm64.ml:59: int31: in TinyMachineArm64.bitmask, 0xffffffff: not on the Pi 1's 31 bits

@@ -9,7 +9,7 @@ let usage =
 
 (* What -h prints: what tiny-mkfs does, and examples *)
 let help = usage ^ {|
-tiny-mkfs makes a disk of tiny-kernel's file system (TinyKernel/KFS.ml) on
+tiny-mkfs makes a disk of tiny-kernel's file system (TinyKernel/files/KFS.ml) on
 the host, with the kernel's own code. Each file named goes on the disk under
 its name; a name with / makes the directories on its way, and a name that
 ends with / is an empty directory. Files that are one on the host (hard

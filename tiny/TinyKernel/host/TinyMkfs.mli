@@ -3,7 +3,7 @@
  * examples are in [help], which is what tiny-mkfs -h prints.
  *
  * The disk is written by the kernel's own file system code,
- * TinyKernel/KFS.ml, compiled by OCaml for the host (as are its test
+ * TinyKernel/files/KFS.ml, compiled by OCaml for the host (as are its test
  * and tests/KFS_tests/Cat.ml, which reads a disk back). The disk is
  * first mounted blank, so it is formatted exactly as the kernel
  * formats it at its first boot. Then each file is created and written

@@ -24,7 +24,7 @@
 #   This one drives; tests/TinyKernel_tests/'s runs the sessions.
 # A file that the host would make for the Buildfile (a generated
 # source) breaks the division: it is a source, or a Buildfile's rule
-# (TinyKernel/kfont.s takes the font by .incbin; old: this Makefile
+# (TinyKernel/machine/kfont.s takes the font by .incbin; old: this Makefile
 # made it with od and awk).
 #
 # Here are the targets:

@@ -91,8 +91,9 @@ for f in $(tests/ix_files.sh "$@" | grep -E '\.ml$' | grep -vE '/tests/|^lib_cor
   # nor its host/, dune's copies of its Exit, Chan..., which would hide lib_core's)
   # (nor the directories of parts by short names, TinyML/ TinyC/ TinyOffice/ TinyBrowser/:
   # each program's own, below, as tiny/Buildfile's X_INCLUDES; TinyBrowser/'s Http
-  # would be lib_networking's for tiny-machine-fetch)
-  tiny/*) incs[$root]="-I tiny -I tiny/TinyLibSystem -I tiny/TinyLibSystem/unix $(dirs tiny | sed -E 's#-I [^ ]*tiny/(TinyLibCore(/host)?|TinyML|TinyC|TinyOffice|TinyBrowser) ##g') -I _build/default/tiny";;
+  # would be lib_networking's for tiny-machine-fetch; nor tiny-kernel's host/,
+  # whose KRaw and Kcap would hide machine/'s, the kernel's)
+  tiny/*) incs[$root]="-I tiny -I tiny/TinyLibSystem -I tiny/TinyLibSystem/unix $(dirs tiny | sed -E 's#-I [^ ]*tiny/(TinyLibCore(/host)?|TinyML|TinyC|TinyOffice|TinyBrowser|TinyKernel/host(/kcap)?) ##g') -I _build/default/tiny";;
   esac
   [ -z "${incs[$root]:-}" ] && incs[$root]=$(dirs $root)
   # (mini-9pi's checked/: OCaml's Kcap, not the kernel's, core/kcap/)

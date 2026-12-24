@@ -780,8 +780,9 @@ README_BEYOND = [
 README_TINY = [
     ("tiny-cpu", ["tiny/TinyCPU.", "tiny/TinyMachine/TinyMachineCPU."]),
     ("tiny-machine", ["tiny/TinyMachine/"]),
-    ("tiny-kernel", ["tiny/TinyKernel/TinyKernel.", "tiny/TinyKernel/K",
-                     "tiny/TinyKernel/k"]),
+    ("tiny-kernel", ["tiny/TinyKernel/TinyKernel.", "tiny/TinyKernel/machine/",
+                     "tiny/TinyKernel/processes/", "tiny/TinyKernel/files/",
+                     "tiny/TinyKernel/devices/"]),
     ("tiny-shell", ["tiny/TinyShell."]),
     ("tiny-editor", ["tiny/TinyEditorLine."]),
     ("tiny-build", ["tiny/TinyBuildSystem."]),

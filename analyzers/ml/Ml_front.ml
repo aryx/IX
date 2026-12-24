@@ -190,8 +190,8 @@ let loader (caps : < Cap.open_in; Cap.readdir; .. >) (look : look) (file : Fpath
  fun name ->
   let exts = [ ".mli"; ".ml" ] in
   (* (the naming unit's own directory first; but a unit a manifest says
-   * linked is the file linked: tiny/TinyKernel/KGraphics.ml's KRaw is
-   * host/KRaw.ml when dune links that, not the KRaw.ml beside it; nor
+   * linked is the file linked: tiny/TinyKernel/devices/KGraphics.ml's KRaw is
+   * host/KRaw.ml when dune links that, not machine/KRaw.ml; nor
    * in another platform's standard library, foreign_stdlib()) *)
   let found =
     if Hashtbl.mem linked name || foreign_stdlib caps (Fpath.parent file)

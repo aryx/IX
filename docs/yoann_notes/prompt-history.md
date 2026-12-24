@@ -92154,3 +92154,35 @@ Claude fixed a kernel crash on `ls -l` with 1,024 arguments by reading only the 
 The main walk-path changes were array lookups for `Dev.find` and `rune_of`, shift-and-mask block sizes in `Xv6fs`, and a single-page fast path in `Mmu.prefix`.
 Claude also noted that 67 other `List.map` calls in the kernel may need the same stack-overflow check.
 Nothing is committed yet, and the whole `make self` timing build is still running, about 40 minutes.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 19:19
+
+**Yoann:**
+
+> what's next? Can we commit the progress?
+
+**Claude (summary):**
+
+Claude committed the exec crash fix as `02c3a9de` and the six walk speedups as `030081c7`, both local and unpushed.
+Claude reported the walk commit also carries the plan's new section, the `walk_bench.sh` benchmark script, and its profile.
+Claude left the other sessions' uncommitted files (`micro/`, `tiny/`, `docs/index.html`, `docs/u-ix.html`, `tests/lite.sh`) untouched.
+Claude proposed next: wait about 25 minutes for the full build, then check whether 36% cheaper walks cut the roughly 600 s of lock time.
+Yoann said yes, so Claude will now push both commits to `main`.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 19:32
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude reported the walk fixes pushed to origin/main, with the full build still running about 20 minutes.
+Claude's table showed kernel lock held falling from 1,507 s to 1,233 s and mk wall time from 2,483 s to 2,212 s.
+Claude listed the top lock holders now: file reads 141 s, writes 128 s, source-tree opens 94 s, zeroing for ld 90 s.
+Claude saved these numbers to docs/plans/9pi_self_speed/2026-12-24-full-walk.txt, uncommitted, and proposed committing the plan update before zeroing faults.
+Claude asked whether to commit the plan update now, then start on the zeroing faults.

@@ -35,7 +35,7 @@
         { at: '../../user/office.ml', role: "a program's last file, copied here" },
         { at: 'TinyLibSystem.ml:def:write', role: 'fd_draw: the drawing; the speaker; a file' },
         { at: 'TinyLibSystem.ml:def:draw', role: 'the messages, by the kernel' },
-        { at: '../../TinyKernel/KGraphics.ml:def:messages', role: "tiny-kernel's drawing, by OCaml" },
+        { at: '../../TinyKernel/devices/KGraphics.ml:def:messages', role: "tiny-kernel's drawing, by OCaml" },
         { at: 'TinyLibSystem.ml:def:ready', role: 'what the program waits on' },
         { at: 'TinyLibSystem.ml:def:show', role: 'the screen to the window' },
         { at: 'TinyLibSystem.ml:def:pump', role: "the window's events" },
@@ -44,7 +44,7 @@
       joints: [
         { from: '../../user/office.ml', to: 'TinyLibSystem.ml:def:write', say: 'messages' },
         { from: 'TinyLibSystem.ml:def:write', to: 'TinyLibSystem.ml:def:draw', say: 'fd_draw' },
-        { from: 'TinyLibSystem.ml:def:draw', to: '../../TinyKernel/KGraphics.ml:def:messages', say: 'the bytes' },
+        { from: 'TinyLibSystem.ml:def:draw', to: '../../TinyKernel/devices/KGraphics.ml:def:messages', say: 'the bytes' },
         { from: '../../user/office.ml', to: 'TinyLibSystem.ml:def:ready', say: 'a key, the mouse' },
         { from: 'TinyLibSystem.ml:def:ready', to: 'TinyLibSystem.ml:def:show', say: 'if drawn' },
         { from: 'TinyLibSystem.ml:def:ready', to: 'TinyLibSystem.ml:def:pump', say: 'then' },

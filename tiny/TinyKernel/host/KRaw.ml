@@ -5,8 +5,8 @@
  * KGraphics.ml and the programs over it ask of a machine, so that
  * they run on the host too, where they are tested first
  * (plan_tiny_windows.md). On tiny-machine these names are externals,
- * functions of C (TinyKernel/kruntime.c's peekb and pokeb) and of
- * assembly (TinyKernel/kdraw.s's rows); tiny-ml reads `open KRaw`
+ * functions of C (TinyKernel/machine/kruntime.c's peekb and pokeb) and of
+ * assembly (TinyKernel/machine/kdraw.s's rows); tiny-ml reads `open KRaw`
  * and leaves it. Here they are an array's, of the machine's 16 MB, an
  * address the same number in both: the screen's 1024 by 768 bytes are at
  * 0xf00000, and [ppm] writes them as tiny-machine -screen does. *)
@@ -99,7 +99,7 @@ let row_string_ a n = Bytes.sub_string mem a n
 let copy_ dst src n = Bytes.blit mem src mem dst n
 let zero_ a n = Bytes.fill mem a n '\000'
 
-(* the areas and the accesses, checked: TinyKernel/KRaw.ml's *)
+(* the areas and the accesses, checked: TinyKernel/machine/KRaw.ml's *)
 type 'c area = { name : string; lo : int; hi : int }
 
 let image_area : < Kcap.fs; .. > area =

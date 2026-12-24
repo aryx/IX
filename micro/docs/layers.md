@@ -68,7 +68,7 @@ so given; few are ported.
 **t-IX:** TinyKernel's KCalls, KScheduler, KProcs and KMemory (1,765
 lines of `.ml`), the system call stubs on the user's side
 (`runtime/c/sys.s`, 221; part of `runtime/ml/mlsys.c`), and the trap
-entry (`TinyKernel/kentry.s`, 280, shared with the interrupts).
+entry (`TinyKernel/machine/kentry.s`, 280, shared with the interrupts).
 
 **What it buys:** a program that crashes or loops forever does not
 take the others down; programs in C and in ML share one machine

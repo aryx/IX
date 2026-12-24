@@ -3,7 +3,7 @@
  * C8). A function of the kernel says in its first parameter's type
  * what it may reach, < Kcap.switch; .. >, and OCaml checks it in
  * dune's build (../dune's tiny_kernel_checked). tiny-ml and mini-ml
- * compile ../Kcap.ml instead, where a cap is (): they read an object
+ * compile ../machine/Kcap.ml instead, where a cap is (): they read an object
  * type without its names.
  *
  * A power is an abstract type: Kcap alone makes a value of the caps,

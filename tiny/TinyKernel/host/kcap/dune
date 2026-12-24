@@ -2,7 +2,9 @@
 ; (tiny-ml leaves an object type out): what ../../dune's
 ; tiny_kernel_checked types the kernel's functions with. In a directory
 ; of its own: mini-ml finds a unit in a file's own directory first, and
-; tiny-mkfs (../TinyMkfs.ml) must find the erased ../../Kcap.ml.
+; tiny-mkfs (../TinyMkfs.ml) must find the erased ../../machine/Kcap.ml.
+(include_subdirs no)
+
 (library
  (name tiny_kernel_caps)
  (wrapped false)

@@ -2,6 +2,8 @@
 ; reader and filler (lib_graphics); run by hand, its output kept in the
 ; repository. An m-ix program (lib_core, not TinyLibSystem): not in the
 ; profile alone, tiny/ as a repository of its own (tests/standalone.sh).
+(include_subdirs no)
+
 (executable
  (name Mkfont)
  (modules Mkfont)

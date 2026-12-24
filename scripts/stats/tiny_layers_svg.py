@@ -93,7 +93,7 @@ COLUMNS = [
             "processes, the files, the pipes, the",
             "system calls"]),
         ("Its parts that are files", "ML", [
-            "tiny/TinyKernel/KGraphics.ml",
+            "tiny/TinyKernel/devices/KGraphics.ml",
             "(the pixels), KNetwork.ml (IP,",
             "IL), KRaw.ml (the machine's bytes,",
             "as externals)"]),
@@ -101,10 +101,10 @@ COLUMNS = [
             "tiny/TinyLibCore/: the same modules"]),
         ("TinyML's runtime", "C, by tiny-cc", [
             "tiny/runtime/ml/ml.c, the same;",
-            "included by TinyKernel/kruntime.c (the",
+            "included by TinyKernel/machine/kruntime.c (the",
             "kernel's memory, the console)"]),
         ("Its assembly", "tiny-cpu's", [
-            "TinyKernel/kentry.s (the start, the",
+            "TinyKernel/machine/kentry.s (the start, the",
             "traps), kdraw.s (a row of pixels), the",
             "font; runtime/c/udivmod.s"]),
         ("The machine", "", [

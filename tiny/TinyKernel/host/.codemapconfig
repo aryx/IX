@@ -3,7 +3,7 @@
 // docs/claude_notes/codemapconfig_guidelines.md there). tiny-machine's
 // memory made by OCaml, so that tiny-kernel's parts in ML that use it
 // (KGraphics, KAudio, KFS) are tested on the
-// host; the twin of ../KRaw.ml, which tiny-ml compiles. A
+// host; the twin of ../machine/KRaw.ml, which tiny-ml compiles. A
 // program's system, TinyLibSystem, is ../../TinyLibSystem.mli and ../../TinyLibSystem/.
 {
   generated: { by: 'claude-opus-5-5', on: '2026-11-04' },
@@ -16,7 +16,7 @@
         { at: 'def:row_copy', say: "byte by byte as kdraw.s's loop, not Bytes.blit", weight: 2 },
         { at: 'def:peekb', weight: 1 },
       ],
-      related: ['../KRaw.ml', '../kdraw.s'],
+      related: ['../machine/KRaw.ml', '../machine/kdraw.s'],
     },
   },
 }

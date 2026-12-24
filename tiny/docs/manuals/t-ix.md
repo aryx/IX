@@ -831,7 +831,7 @@ last written: `fds[0]` reads it (a read waits for a write since the
 last read), and `fds[1]` writes it and never waits. A process has 32
 descriptors.
 
-The files are those of the disks (`tiny/TinyKernel/KFS.ml`) and a
+The files are those of the disks (`tiny/TinyKernel/files/KFS.ml`) and a
 tree of ML values in the kernel's heap, made at the boot from what the
 image carries after the kernel. With a disk, `/` is the first disk's
 root, with `/boot`, `/dump` and the devices added beside it (as Plan
@@ -854,7 +854,7 @@ stop except what `put` sent away (5.5).
 
 ### 7.3 TinyKernel.ml's screen, mouse and speaker
 
-The kernel keeps the pixels (`tiny/TinyKernel/KGraphics.ml`,
+The kernel keeps the pixels (`tiny/TinyKernel/devices/KGraphics.ml`,
 compiled with it); a program says what to draw. **A program is given
 five descriptors**:
 
@@ -925,7 +925,7 @@ subfont; `fonts/preview.py` draws them side by side.
 **The kernel has the samples too.** A program does not write samples
 to `/dev/audio`: it writes sounds, each a message `s wave hz to_hz ms
 volume` (the letter, then five numbers of 16 bits), and the kernel
-makes them into the speaker's ring (`tiny/TinyKernel/KAudio.ml`). A
+makes them into the speaker's ring (`tiny/TinyKernel/devices/KAudio.ml`). A
 sound has:
 
 - a wave (0 a square, 1 a triangle, 2 a sawtooth, 3 noise);

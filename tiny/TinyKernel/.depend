@@ -1,15 +1,15 @@
-KAudio.o: KRaw.tmi Kcap.tmi KAudio.mli
-KCalls.o: KDevices.tmi KFS.tmi KFiles.tmi KGraphics.tmi KIO.tmi KMachine.tmi KMemory.tmi KNetwork.tmi KProcs.tmi KRaw.tmi Kcap.tmi KCalls.mli
-KDevices.o: KAudio.tmi KFiles.tmi KGraphics.tmi KMachine.tmi Kcap.tmi KDevices.mli
-KFS.o: KRaw.tmi Kcap.tmi KFS.mli
-KFiles.o: KFS.tmi KGraphics.tmi KNetwork.tmi KRaw.tmi Kcap.tmi KFiles.mli
-KGraphics.o: KRaw.tmi Kcap.tmi KGraphics.mli
-KIO.o: KAudio.tmi KDevices.tmi KFS.tmi KFiles.tmi KGraphics.tmi KMachine.tmi KMemory.tmi KNetwork.tmi KProcs.tmi KRaw.tmi Kcap.tmi KIO.mli
-KMachine.o: KFS.tmi KRaw.tmi Kcap.tmi KMachine.mli
-KMemory.o: KRaw.tmi Kcap.tmi KMemory.mli
-KNetwork.o: KNetwork.mli
-KProcs.o: KFiles.tmi KGraphics.tmi KMachine.tmi KMemory.tmi KNetwork.tmi KRaw.tmi Kcap.tmi KProcs.mli
-KRaw.o: Kcap.tmi
-KScheduler.o: KCalls.tmi KDevices.tmi KFiles.tmi KIO.tmi KMachine.tmi KMemory.tmi KNetwork.tmi KProcs.tmi KRaw.tmi Kcap.tmi KScheduler.mli
-Kcap.o: Kcap.mli
-TinyKernel.o: KCalls.tmi KDevices.tmi KFS.tmi KFiles.tmi KGraphics.tmi KMachine.tmi KMemory.tmi KProcs.tmi KRaw.tmi KScheduler.tmi Kcap.tmi TinyKernel.mli
+machine/KMachine.o: files/KFS.tmi machine/KRaw.tmi machine/Kcap.tmi machine/KMachine.mli
+machine/KRaw.o: machine/Kcap.tmi
+machine/Kcap.o: machine/Kcap.mli
+processes/KCalls.o: devices/KDevices.tmi files/KFS.tmi files/KFiles.tmi devices/KGraphics.tmi files/KIO.tmi machine/KMachine.tmi processes/KMemory.tmi devices/KNetwork.tmi processes/KProcs.tmi machine/KRaw.tmi machine/Kcap.tmi processes/KCalls.mli
+processes/KMemory.o: machine/KRaw.tmi machine/Kcap.tmi processes/KMemory.mli
+processes/KProcs.o: files/KFiles.tmi devices/KGraphics.tmi machine/KMachine.tmi processes/KMemory.tmi devices/KNetwork.tmi machine/KRaw.tmi machine/Kcap.tmi processes/KProcs.mli
+processes/KScheduler.o: processes/KCalls.tmi devices/KDevices.tmi files/KFiles.tmi files/KIO.tmi machine/KMachine.tmi processes/KMemory.tmi devices/KNetwork.tmi processes/KProcs.tmi machine/KRaw.tmi machine/Kcap.tmi processes/KScheduler.mli
+files/KFS.o: machine/KRaw.tmi machine/Kcap.tmi files/KFS.mli
+files/KFiles.o: files/KFS.tmi devices/KGraphics.tmi devices/KNetwork.tmi machine/KRaw.tmi machine/Kcap.tmi files/KFiles.mli
+files/KIO.o: devices/KAudio.tmi devices/KDevices.tmi files/KFS.tmi files/KFiles.tmi devices/KGraphics.tmi machine/KMachine.tmi processes/KMemory.tmi devices/KNetwork.tmi processes/KProcs.tmi machine/KRaw.tmi machine/Kcap.tmi files/KIO.mli
+devices/KAudio.o: machine/KRaw.tmi machine/Kcap.tmi devices/KAudio.mli
+devices/KDevices.o: devices/KAudio.tmi files/KFiles.tmi devices/KGraphics.tmi machine/KMachine.tmi machine/Kcap.tmi devices/KDevices.mli
+devices/KGraphics.o: machine/KRaw.tmi machine/Kcap.tmi devices/KGraphics.mli
+devices/KNetwork.o: devices/KNetwork.mli
+TinyKernel.o: processes/KCalls.tmi devices/KDevices.tmi files/KFS.tmi files/KFiles.tmi devices/KGraphics.tmi machine/KMachine.tmi processes/KMemory.tmi processes/KProcs.tmi machine/KRaw.tmi processes/KScheduler.tmi machine/Kcap.tmi TinyKernel.mli

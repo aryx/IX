@@ -238,8 +238,10 @@
  * It is the tiny program in ix's Kernel row (see the README), as
  * mini-9pi is the mini one. It is not a new version of the
  * kernels that came before it on the same machine (v0 and t6 in
- * steps/, written in assembly and C). TinyKernel/ holds the rest:
- * kentry.s, kruntime.c, the user programs, and the Makefile.
+ * steps/, written in assembly and C). The rest of this kernel is in
+ * folders: machine/ (what reaches tiny-machine, with kentry.s and
+ * kruntime.c), processes/ (their memory, the system calls and the
+ * scheduler), files/ and devices/. The programs are in ../user/.
  *
  * exercises:
  * Each is cheap in this design:

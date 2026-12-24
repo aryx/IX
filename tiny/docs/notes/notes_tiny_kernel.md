@@ -108,8 +108,8 @@ kernels have, so they run unchanged.
 | file | what | lines of code |
 |---|---|---|
 | `tiny/TinyKernel.ml` | the kernel, in tiny-ml's ML | 318 |
-| `tiny/TinyKernel/kentry.s` | `k_run`, the trap's entry, the timer, the window, copy and zero | 142 |
-| `tiny/TinyKernel/kruntime.c` | the memory's layout, write and exit, peek and poke, strings to and from memory | 79 |
+| `tiny/TinyKernel/machine/kentry.s` | `k_run`, the trap's entry, the timer, the window, copy and zero | 142 |
+| `tiny/TinyKernel/machine/kruntime.c` | the memory's layout, write and exit, peek and poke, strings to and from memory | 79 |
 | `tiny/user/`, `tiny/runtime/c/` | `sh.c` (fork, exec, dup), `mltests.c`; `user.h`, `sys.s` | 435 |
 | the kernel, then | | **539** |
 

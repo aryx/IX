@@ -1,5 +1,15 @@
 ; tiny-kernel's three parts in ML that are files of their own, here for
 ; the host: their tests, and the other end of tiny-machine's wire
+;
+; The kernel's units are in folders, each a group, which this file takes
+; together (host/, fonts/ and steps/t6/ have their own dune, apart):
+;   machine/    what reaches tiny-machine: Kcap (the capabilities), KRaw
+;               (the memory's bytes and rows), KMachine (the devices'
+;               words, a process run); kruntime.c and the assembly
+;   processes/  KMemory, KProcs, KCalls, KScheduler
+;   files/      KFS (the disk's), KFiles (the tree), KIO (read, write)
+;   devices/    KDevices, KGraphics, KAudio, KNetwork
+(include_subdirs unqualified)
 
 ; KNetwork.ml, tiny-kernel's part that speaks to the network
 ; (tiny-ml compiles it there), here for the host: its test, and the

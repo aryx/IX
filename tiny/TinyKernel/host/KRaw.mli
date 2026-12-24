@@ -1,6 +1,6 @@
 (* tiny-machine's memory, as tiny-kernel's ML reaches it: its bytes and
  * words, copies, and kdraw.s's rows for KGraphics. On tiny-machine the
- * names are externals (../KRaw.ml), here an array's (KRaw.ml beside
+ * names are externals (../machine/KRaw.ml), here an array's (KRaw.ml beside
  * this file), where KGraphics, KAudio and KFS run on the host.
  *
  * Every access names an area, a region of the kernel's memory, whose
@@ -33,7 +33,7 @@
  * Here on the host it found KFS's test and tiny-mkfs writing their
  * files' bytes in fs_area's name at 1 MB, the image's region. On
  * tiny-machine a byte's and a word's check is in kruntime.c, the
- * others' in ../KRaw.ml; a cap is still erased by tiny-ml
+ * others' in ../machine/KRaw.ml; a cap is still erased by tiny-ml
  * (plan_tiny_ml_erasure.md), an area is passed. A loop where a check
  * per byte or row costs (a sound's samples, a rectangle's rows) checks
  * its range once by inside and goes unchecked (unsafe_), in the

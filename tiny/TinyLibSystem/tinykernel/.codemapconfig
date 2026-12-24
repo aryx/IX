@@ -22,7 +22,7 @@
         { at: 'def:u_exec', say: 'an ML list of strings walked as C words', weight: 2 },
         { at: 'def:u_waits', say: 'pid and status in one ML integer', weight: 1 },
       ],
-      related: ['../../runtime/ml/ml.c', '../../runtime/c/user.h', '../../TinyKernel/kruntime.c'],
+      related: ['../../runtime/ml/ml.c', '../../runtime/c/user.h', '../../TinyKernel/machine/kruntime.c'],
     },
     'TinyLibSystem.ml': { digest: '3d0b2d8674d5',
       summary: "TinyLibSystem on tiny-machine: a tool's system over tiny-kernel's calls, what the kernel lacks made up here.",

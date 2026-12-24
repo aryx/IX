@@ -1015,7 +1015,7 @@ tiny/TinyBrowser/Strings.ml:15: dead: Strings.number, in init but no call goes t
 tiny/TinyBrowser/Strings.ml:6: dead: Strings.find, in init but no call goes through the pointer
 tiny/TinyBrowser/Url.ml:54: dead: Url.site, in init but no call goes through the pointer
 tiny/TinyBrowser/Url.ml:63: dead: Url.resolve, nothing names it
-tiny/TinyKernel/KNetwork.ml:293: dead: KNetwork.il_readable, nothing names it
+tiny/TinyKernel/devices/KNetwork.ml:293: dead: KNetwork.il_readable, nothing names it
 tiny/TinyLibExecutable.ml:178: dead: TinyLibExecutable.address, nothing names it
 tiny/TinyLibSystem/unix/TinyLibSystem.ml: dead global: TinyLibSystem.fd_draw, nothing live names it
 tiny/TinyLibSystem/unix/TinyLibSystem.ml: dead global: TinyLibSystem.fd_mouse, nothing live names it

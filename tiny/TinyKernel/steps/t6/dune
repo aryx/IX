@@ -1,4 +1,6 @@
 ; t6's one OCaml file: its disk, made on the host
+(include_subdirs no)
+
 (executable
  (name TinyMkfat)
  (public_name tiny-mkfat)

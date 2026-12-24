@@ -68,8 +68,8 @@ $D/cc/Opti.$O: $D/cc/Parser.$O $D/TinyLibMachine.$O
 $D/cc/Machine.$O: $D/cc/Opti.$O
 $D/TinyAssembler.$O: $D/TinyLibMachine.$O
 $D/cc/TinyC.$O: $D/cc/Machine.$O
-$D/TinyMachineMain.$O: TinyMachine/TinyMachineDevices.ml TinyKernel/KNetwork.ml TinyMachine/host/TinyMachinePeer.ml TinyMachine/host/TinyMachineFiles.ml $D/Parallel.$O $D/TinyMachineUnix.$O
-$D/TinyMachineMix.$O: TinyMachine/TinyMachineDevices.ml TinyKernel/KNetwork.ml TinyMachine/host/TinyMachinePeer.ml TinyMachine/host/TinyMachineFiles.ml $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/TinyMachineUnix.$O $D/TinyMachineMixWindow.$O $D/TinyMachineMixCpu.$O
+$D/TinyMachineMain.$O: TinyMachine/TinyMachineDevices.ml TinyKernel/devices/KNetwork.ml TinyMachine/host/TinyMachinePeer.ml TinyMachine/host/TinyMachineFiles.ml $D/Parallel.$O $D/TinyMachineUnix.$O
+$D/TinyMachineMix.$O: TinyMachine/TinyMachineDevices.ml TinyKernel/devices/KNetwork.ml TinyMachine/host/TinyMachinePeer.ml TinyMachine/host/TinyMachineFiles.ml $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/TinyMachineUnix.$O $D/TinyMachineMixWindow.$O $D/TinyMachineMixCpu.$O
 $D/TinyMachineMixCpu.$O: TinyMachine/TinyMachineDevices.ml $D/TinyMachineCPU.$O
 $D/TinyMachineMixWindow.$O: TinyMachine/TinyMachineDevices.ml $D/TinyMachineCPU.$O ${GRAPHICS:%=$D/graphics/%.$O}
 
@@ -77,12 +77,12 @@ $D/TinyMachineMixWindow.$O: TinyMachine/TinyMachineDevices.ml $D/TinyMachineCPU.
 # is its recipe, and then TinyMachinePeer's object is never compiled.)
 # (tiny-machine's parts are in TinyMachine/, each host's front end in a
 # folder of it, and the kernel's stack, which is the wire's other end,
-# is in TinyKernel/.) A part finds the parts of its own directory
+# is in TinyKernel/devices/.) A part finds the parts of its own directory
 # (mini-ml looks there first). The -I's are the other directories whose
 # files a program names, and each program has its own: tiny-machine's
 # here. (A host's unit has a rule of its own: mk's patterns have one %,
 # and the folder is not in the object's name.)
-MACHINE_INCLUDES=-I TinyMachine -I TinyMachine/host -I TinyMachine/unix -I TinyKernel \
+MACHINE_INCLUDES=-I TinyMachine -I TinyMachine/host -I TinyMachine/unix -I TinyKernel/devices \
   -I TinyBrowser
 $D/TinyMachine%.$O: TinyMachine/TinyMachine%.ml
 	$ML $INCLUDES $MACHINE_INCLUDES -o $target TinyMachine/TinyMachine$stem.ml
@@ -116,8 +116,8 @@ $D/graphics/Draw.$O: $D/graphics/Display.$O
 # the addresses and the HTTP that www sends with www's own code)
 $D/%.$O: TinyBrowser/%.ml
 	$ML $INCLUDES -o $target TinyBrowser/$stem.ml
-$D/KNetwork.$O: TinyKernel/KNetwork.ml
-	$ML $INCLUDES -o $target TinyKernel/KNetwork.ml
+$D/KNetwork.$O: TinyKernel/devices/KNetwork.ml
+	$ML $INCLUDES -o $target TinyKernel/devices/KNetwork.ml
 $D/%.$O: TinyML/%.ml
 	$ML $INCLUDES -o $target TinyML/$stem.ml
 
@@ -221,7 +221,7 @@ clean:V:
 DEPOBJ=D
 # (tiny-machine's directories: its machine's, and each host's)
 DEPMACHINE=TinyMachine TinyMachine/host TinyMachine/unix TinyMachine/sdl TinyMachine/mix TinyMachine/web
-DEPDIRS=. $DEPMACHINE TinyBrowser TinyML TinyKernel TinyKernel/host TinyLibSystem/unix TinyKernel/steps/t6 $D
+DEPDIRS=. $DEPMACHINE TinyBrowser TinyML TinyKernel/devices TinyKernel/files TinyKernel/machine TinyKernel/host TinyLibSystem/unix TinyKernel/steps/t6 $D
 DEPBROWSER=TinyBrowser/Strings.ml TinyBrowser/Url.ml TinyBrowser/Http.ml
-DEPUNITS=`{ls *.ml $DEPMACHINE^/*.ml $DEPBROWSER TinyML/*.ml TinyKernel/KNetwork.ml TinyKernel/host/*.ml TinyLibSystem/unix/*.ml TinyKernel/steps/t6/TinyMkfat.ml | sed 's,.*/,,; s,\.ml$,,'}
+DEPUNITS=`{ls *.ml $DEPMACHINE^/*.ml $DEPBROWSER TinyML/*.ml TinyKernel/devices/KNetwork.ml TinyKernel/host/*.ml TinyLibSystem/unix/*.ml TinyKernel/steps/t6/TinyMkfat.ml | sed 's,.*/,,; s,\.ml$,,'}
 <$TOP/mkfiles/mkdepend

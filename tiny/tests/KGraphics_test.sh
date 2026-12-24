@@ -10,7 +10,7 @@
 # same lines (picture.expected) and the same screen (picture.cksum, a
 # PPM's sum):
 # - on the host, built by OCaml: KRaw.ml's array the memory;
-# - on tiny-machine, built by tiny-ml: the rows TinyKernel/kdraw.s's
+# - on tiny-machine, built by tiny-ml: the rows TinyKernel/machine/kdraw.s's
 #   loops, the runtime TinyKernel's, the screen what -screen writes.
 # RECORD=1 records the lines and the sum, from the host's (look at the
 # picture first: KEEP=1 W=dir leaves picture-host.ppm and
@@ -35,12 +35,12 @@ failures=0
 fail() { echo "FAIL $1"; failures=$((failures + 1)); }
 
 # the machine's program, but for the font: the runtime, the program
-$TC -o $W/kruntime.o $T/TinyKernel/kruntime.c || fail "machine: tiny-cc kruntime.c"
+$TC -o $W/kruntime.o $T/TinyKernel/machine/kruntime.c || fail "machine: tiny-cc kruntime.c"
 # (-window: without the exit, the program ends in start.s's loop)
 sed -e 's/; exit 0$//' $T/tests/KGraphics_tests/machine.ml > $W/machine.ml
 [ "${1:-}" = -window ] || cp $T/tests/KGraphics_tests/machine.ml $W/machine.ml
 ml_lib $W/lib || fail "the library: tiny-ml"
-$TML -L $W/lib -o $W/picture.o $T/TinyKernel/Kcap.ml $T/TinyKernel/KRaw.ml $T/TinyKernel/KGraphics.ml $T/TinyLibDraw.ml $T/tests/KGraphics_tests/Picture.ml $W/machine.ml || fail "machine: tiny-ml"
+$TML -L $W/lib -o $W/picture.o $T/TinyKernel/machine/Kcap.ml $T/TinyKernel/machine/KRaw.ml $T/TinyKernel/devices/KGraphics.ml $T/TinyLibDraw.ml $T/tests/KGraphics_tests/Picture.ml $W/machine.ml || fail "machine: tiny-ml"
 
 # [picture name font]: the picture with that font, on the host and on
 # the machine, against name.expected and name.cksum
@@ -62,7 +62,7 @@ picture() {
   # the machine's: start.s first (the machine starts at 0), the font's
   # bytes at its label (data2s), the runtime, the rows, the program
   (cat $T/tests/KGraphics_tests/start.s; $UTILS data2s font < $FONT) > $R-start.s
-  link_tm $R.img $R-start.s $T/runtime/c/udivmod.s $W/kruntime.o $T/TinyKernel/kdraw.s $W/picture.o $LIB_O || fail "machine: the link"
+  link_tm $R.img $R-start.s $T/runtime/c/udivmod.s $W/kruntime.o $T/TinyKernel/machine/kdraw.s $W/picture.o $LIB_O || fail "machine: the link"
   [ "${WINDOW:-}" = 1 ] && { $MACHINE -window $R.img; exit; }
   timeout ${SLOW:-60} $MACHINE -screen $R-machine.ppm $R.img > $R-machine.out 2>&1 || fail "machine: the run"
   check machine

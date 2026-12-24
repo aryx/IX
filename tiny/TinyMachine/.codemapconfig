@@ -112,7 +112,7 @@ local skeletons = import '../../skeletons.libsonnet';
         { at: 'def:send', weight: 2 },
         { at: 'def:www_request', weight: 1 },
       ],
-      related: ['../TinyKernel/KNetwork.mli', '../../raspberry/'],
+      related: ['../TinyKernel/devices/KNetwork.mli', '../../raspberry/'],
     },
     'host/TinyMachinePeer.ml': { digest: '4aee3634a62d',
       summary: "The peer: KNetwork's net_input on the host, a document a connection's messages, relays to the world.",
@@ -293,7 +293,7 @@ local skeletons = import '../../skeletons.libsonnet';
       bones: [
         { at: 'host/TinyMachinePeer.ml:def:send', role: "the machine's packet, or the peer's clock" },
         { at: 'host/TinyMachinePeer.ml:def:gate', role: 'another address: a relay to the world' },
-        { at: '../TinyKernel/KNetwork.ml:def:net_input', role: "the kernel's stack, by OCaml" },
+        { at: '../TinyKernel/devices/KNetwork.ml:def:net_input', role: "the kernel's stack, by OCaml" },
         { at: 'host/TinyMachinePeer.ml:def:out', role: 'packets given back, after the latency' },
         { at: 'host/TinyMachinePeer.ml:def:poll', role: 'what there is to do' },
         { at: 'host/TinyMachinePeer.ml:def:serve', role: "a connection's line: its document" },
@@ -301,8 +301,8 @@ local skeletons = import '../../skeletons.libsonnet';
       ],
       joints: [
         { from: 'host/TinyMachinePeer.ml:def:send', to: 'host/TinyMachinePeer.ml:def:gate', say: 'the packet' },
-        { from: 'host/TinyMachinePeer.ml:def:send', to: '../TinyKernel/KNetwork.ml:def:net_input', say: 'the packet' },
-        { from: '../TinyKernel/KNetwork.ml:def:net_input', to: 'host/TinyMachinePeer.ml:def:out', say: 'packets to send' },
+        { from: 'host/TinyMachinePeer.ml:def:send', to: '../TinyKernel/devices/KNetwork.ml:def:net_input', say: 'the packet' },
+        { from: '../TinyKernel/devices/KNetwork.ml:def:net_input', to: 'host/TinyMachinePeer.ml:def:out', say: 'packets to send' },
         { from: 'host/TinyMachinePeer.ml:def:send', to: 'host/TinyMachinePeer.ml:def:poll', say: 'then' },
         { from: 'host/TinyMachinePeer.ml:def:poll', to: 'host/TinyMachinePeer.ml:def:serve', say: 'the connections' },
         { from: 'host/TinyMachinePeer.ml:def:serve', to: 'host/TinyMachinePeer.ml:def:relay_turn', say: 'a relayed one' },
@@ -378,6 +378,6 @@ local skeletons = import '../../skeletons.libsonnet';
   views: [
     { name: 'The CPU: tiny-cpu, its words, its toolchain', files: ['TinyMachineCPU.ml', '../TinyLibMachine.ml', '../TinyCPU.ml', '../TinyAssembler.ml', '../TinyLinker.ml'] },
     { name: 'The machine: tiny-machine and mini-qemu', files: ['TinyMachineDevices.ml', 'unix/TinyMachineMain.ml', '../../raspberry/'] },
-    { name: 'The wire: the peer and the kernel it mirrors', files: ['host/TinyMachinePeer.ml', '../TinyKernel/KNetwork.ml', 'unix/TinyMachineSocket.ml', 'unix/TinyMachineFetch.ml'] },
+    { name: 'The wire: the peer and the kernel it mirrors', files: ['host/TinyMachinePeer.ml', '../TinyKernel/devices/KNetwork.ml', 'unix/TinyMachineSocket.ml', 'unix/TinyMachineFetch.ml'] },
   ],
 }

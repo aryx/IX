@@ -49,14 +49,17 @@ Next, best gain for the effort first (2026-11-30):
 1. The card's writes, 567 MB in 336 s, now more than its reads and
    under the same storage qlock: count the dirty pieces whose blocks
    are all free when flushed (a file removed within the second), and
-   if many, skip them (Xv6fs.unused again).
+   if many, skip them (Xv6fs.unused again). Counted on 2026-12-23
+   (A new baseline, below): 2 of 889 in self-quick, not worth it.
 2. A user's zeroed page not cleaned to the memory (machine.c's
    written; only a translation table needs it): a kalloc of its own.
-   Zero faults are still 157 s.
+   Zero faults are still 157 s. Tried on 2026-12-23 (A new baseline,
+   below): not kept, within the noise under QEMU.
 3. Fault's holders (page references) in an array, not a Hashtbl:
    rfork-dup-bss 47 s, fault-map 59 s, fault-copy 51 s.
 4. A Kfs file's read into the user's memory, not through strings and
-   Buffers: Pread x (files) 221 s held.
+   Buffers: Pread x (files) 221 s held. Its copies cut on 2026-12-23
+   (A new baseline, below): not kept, within the noise.
 5. A program's data pages kept with its text (fault-read 66 s); then
    /env (about 150 s: rc's read of all at its start, depend.rc's
    children rewriting all).
@@ -1233,6 +1236,143 @@ fresh.txt), the 4,742 files Linux's:
 The card's reads no longer behind every Kfs call: the walk 30% less
 though it did nothing else; Pwrite x waits for no read before its
 write. The zero faults' 80 s are phys_zero's (the estimate above).
+
+### A new baseline (2026-12-23)
+
+Three weeks of other changes later, the whole build again on HEAD
+55882cca, with the same timing (the three patches, updated to today's
+kernel: sysopen's permitted, sysrfork's and fault's capabilities,
+Kfs's pieces as pages) on QEMU 8.2.2 with four cores, on the Linux
+machine (2026-12-23-full-baseline.txt). The card's mk took 38 minutes.
+Every file was Linux's but tiny/.depend, whose lines came in another
+order because of the Linux side's locale (docs/plans/bugs/ix.md).
+
+| | 2026-11-30 | 2026-12-23 |
+|---|---|---|
+| mk | 2,508 s | 2,302 s (8% less) |
+| the lock held | 1,559 s | 1,457 s (7% less) |
+| each core's wait for it | 794 s | 736 s (7% less) |
+| the card's reads | 14,092, 168 s | 12,497, 138 s |
+| the card's writes | 14,860, 337 s | 14,187, 296 s |
+| Pread x, held | 222 s | 201 s |
+| Pwrite x, held | 122 s | 134 s |
+| Open rel | 145 s | 149 s |
+| Pread x dir | 89 s | 97 s |
+| zero faults: fill and around | 157 s | 145 s |
+
+The held time by account, the largest first: others (the programs'
+own system calls not named) 225 s, Pread x 201, Open rel 148, Pwrite
+x 134, Pread x dir 97, fault-read 61, Stat 57, Open /env 55,
+fault-copy 48, Exec 40, fault-zero rc 40, interrupt 39.
+
+The first item of the list below, the card's writes of pieces freed
+before they are written, is not worth doing: a fourth patch
+(9pi_self_speed/prof4_patch.py) counts them at each flush, and make
+self-quick flushed 889 pieces (3.5 MB) of which 2 (8 KB) were free by
+then (2026-12-23-quick-freed.txt). A whole build's count is still to
+be taken with the patch.
+
+The second, a program's zeroed page not cleaned to the memory, was
+tried and not kept: a phys_zero_data without written, and an
+Mmu.kalloc_data for Fault's pages (zero fill, fault-around, copy on
+write). The whole build (2026-12-23-full-zero-data.txt): a fault's
+zeroing 16.3 s to 14.6, zf-fill 52.5 to 49.1, zf-around 92.1 to
+90.4, the lock held 1,457 s to 1,449 and mk 2,302 to 2,274, both
+within the noise (Pwrite x went from 134 s to 154 with no change of
+its own). QEMU makes nothing of a line's clean (an MCR it does not
+model), so the loop's cost is its stores. On a Pi the clean writes
+the lines to the memory, and the gain may be larger: not measured.
+
+The fourth, a Kfs file's read, was first timed in two (a fifth patch,
+prof5_patch.py; make self-quick, 2026-12-23-quick-pread-split.txt):
+the copy into the process's memory is 0.5 s of 30,000 reads, so the
+time is the device's. A 1 KB block was copied six times on its way
+(the page to a string, Kfs's Buffer and its contents, Xv6fs's Buffer
+and its contents, the process's memory), each copy a new string for
+the collector. Tried and not kept: Kfs's cache_read giving a read
+within one piece as the page's bytes, Xv6fs.read one Bytes of the
+read's size (or the block's string as it is). make self-quick
+(2026-12-23-quick-fewer-copies.txt): Kfs's part of Pread x 3.53 s to
+2.74, a cache_read 24.5 µs to 14.2 without the card. The whole build
+(2026-12-23-full-fewer-copies.txt): Pread x held 201 s to 193, the
+collector 80 s to 69, but the lock held 1,457 s to 1,480 and mk
+2,302 s to 2,349, the noise between runs (about 2%) larger than the
+gain. A Pread x still holds the lock about 250 µs, and its copies
+were a small part of it.
+
+Three steps of the list, each 1% of the lock or less: the lock is
+held 63% of mk's time, spread over every kind of call (others 230 s,
+Pread x 193, Open rel 150, Pwrite x 135, Pread x dir 97), and no one
+call's cost is left to cut that would bring the build under 10
+minutes. Next: the cores in the kernel at once, Kfs and the files'
+reads and writes outside the big lock (a plan of its own).
+
+That was said too soon: "others" is not a kind of call but the
+accounts past the table's 64 names (Proc.named_account), which the
+patches' accounts by program (Rfork NAME, fault-zero NAME) fill.
+prof5_patch.py raises the table to 512; the whole build again
+(2026-12-23-full-named.txt; with the four patches' parts, its totals
+higher: the lock held 1,613 s, mk 2,470), "others" by name:
+
+| held | calls | each | account |
+|---|---|---|---|
+| 250 s | 781,259 | 320 µs | Pread x |
+| 228 s | 1,610,975 | 142 µs | fault-zero, all programs (ld 114 s, ml 58, rc 42) |
+| 164 s | 182,141 | 903 µs | Open rel |
+| 139 s | 126,362 | 1,099 µs | Pwrite x |
+| 103 s | 110,130 | 931 µs | Pread x dir |
+| 77 s | 211,677 | 363 µs | fault-read |
+| 60 s | 9,489 | 6.3 ms | Rfork, all programs (rc 39 s, mk 20) |
+| 26 s | 344 | 76 ms | Segfree |
+
+The zero faults of mini-ld are its collector's: a half of 16 MB or
+more is given back to the kernel after each collection (gc.c's
+GIVEBACK, since 2026-11-18, so that four links at once fit in the Pi
+2's 847 MB), and the next collection copies into it again, each of
+its pages a zero fault (872,000 faults, about 5 million pages with
+fault-around's), the lock held. A copying collector needs no zeros
+there: it writes over them. With Segfree, about 140 s of the lock
+(9%) go to taking pages and giving them back.
+
+Done: segidle(va, len, on), ix's call (Linux's and FreeBSD's
+madvise MADV_FREE). The collector says the half it has just emptied
+idle rather than freeing it, and needed again before the next
+collection copies into it (gc.c's major and collect). Idle pages
+stay mapped as they were; the kernel takes them back only when no
+page is left (Fault.idle_take, the first of Mmu.on_empty's, before
+the kept texts and Kfs's cache), and only from a process running on
+no core, whose TLB is then empty on every core (the scheduler leaves
+a core with mmu_switch 0). A page taken back is a zero at its next
+touch. A kernel without the call refuses it, and the runtime then
+uses segfree. The machine was loaded by other sessions (a load of
+about 30), so the build with it and the build without ran side by
+side, under the same load (2026-12-24-full-segidle.txt and
+2026-12-24-full-segidle-base.txt, both with the five patches):
+
+| | without | with |
+|---|---|---|
+| Segfree, Segidle | 26.3 s | 0.1 s |
+| fault-zero ld | 869,000 faults, 118 s | 758,000 faults, 91 s |
+| the lock held | 1,696 s | 1,614 s (4.8% less) |
+| each core's wait for it | 880 s | 807 s (8.3% less) |
+| mk | 2,562 s | 2,506 s (2.2% less) |
+
+A run alone with the takes counted (/dev/lockstat's "in idle taken";
+2026-12-24-full-segidle-taken.txt): 23 halves taken back, 408,000
+pages, when four links at once filled the memory; ld's zero faults
+bring about 3.9 million pages, so the takes are a tenth of them, and
+the rest are each link's first touches of its halves. Taking back a
+piece of a half at a time would save at most about 9 s: not done.
+
+segfree itself was not made faster: with segidle, make self no longer
+calls it (no Segfree line in the run). Its 76 ms a call was not
+measured part by part. The suspect is free_range's walk: it goes over
+every page of the segment, both halves, not only the range, and each
+page not shared raises Not_found in held. idle_take walks the same
+way; time it, not only count its pages, if it ever shows.
+A collector whose old generation is marked and swept in place, as
+OCaml's, would need no second half at all; much more code than
+segidle, not tried.
 
 ## The gate
 

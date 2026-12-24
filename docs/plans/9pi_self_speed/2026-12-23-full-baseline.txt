@@ -1,0 +1,147 @@
+% cat /dev/waits /dev/lockstat
+ENVU boot d 1 status
+lock 741145 742918 729940 732438
+ready 7784469
+page 0
+in gc 43831 80071
+in walk-dev x 1663152 133324
+in walk-dev other 742667 13885
+in walk-miss 570881 25627
+in walk-mount 3512137 17648
+in unlocked card 190661 407312
+in card-read 12497 137907
+in card-write 14187 295533
+in kfs-evict 143911 4428
+in kfs-hit 5600261 0
+in kfs-miss 12494 0
+in kfs-rmiss 12480 143867
+in kfs-wmiss whole 0 0
+in kfs-wmiss zeros 122222 10502
+in kfs-wmiss part 14 44
+in zeroing 1651397 16272
+in zf-bss 1602132 0
+in zf-stack 6579 0
+in zf-other 0 0
+in zf-fill 1608711 52534
+in zf-around 1608711 92088
+in zf-around pages 1608711 7895743
+in rfork-mmu 9382 127
+in rfork-groups 9382 526
+in rfork-dup-text 9382 220
+in rfork-dup-data 9382 988
+in rfork-dup-bss 9382 46033
+in rfork-dup-stack 9382 652
+in rfork-dup-other 0 0
+in pages rc 27580 5141752
+in pages mk 9344 2606843
+in pages ml 0 0
+in pages other 604 28140
+in rc pages text 6895 929543
+in rc pages bss 6895 4142622
+in rc pages data, stack 13790 69587
+in open-walk 475314 444514
+in open-dev 475314 31491
+Rfork 107 8
+Exec 8230 40855
+Exits 9380 20813
+Await 9487 2758
+Dup 9846 1021
+Fd2path 1813 151
+Pwrite 1711 175
+Seek 1000 110
+Remove 743 1365
+Chdir 217 433
+Stat 86419 56968
+Fstat 48837 10431
+Bind 33 99
+Mount 1 10
+Notify 16521 1150
+Pipe 3739 1003
+Segfree 344 23273
+Errstr 12797 1225
+interrupt 686944 39336
+fault-read 209054 69056
+fault-map 648982 21900
+fault-copy 568934 47666
+sched 0 7366
+idle-devices 0 812
+fault-zero boot 72 20
+Open /env 228685 54827
+Open /env ! 20841 6867
+Pread / 4 3
+Close / 2 2
+Pread e 459211 38387
+Close e 338655 18688
+Pwrite c 6497 577
+Open #c 2624 1233
+Pread c 8654 1240
+Close c 6007 290
+Open /boot 1 0
+Create /env 109971 30992
+Pwrite e 109971 11207
+Rfork boot 54 125
+fault-zero echo 10270 1126
+Create #k 1 1
+Close k 1 0
+Pwrite k 1 0
+fault-zero bind 231 22
+Create /dev 692 392
+fault-zero ls 3882 740
+Close S 2 0
+fault-zero fdisk 8 1
+Open /dev 422 214
+Pread S 3 24
+Pwrite S 2 1
+kproc kfs 1 217149
+Open /root 1 10
+Pread x 781260 311221
+Close x 249129 20253
+Close | 19522 1836
+Pread | 94501 6788
+fault-zero cat 6080 783
+Pwrite | 17415 2535
+fault-zero dossrv 10 1
+Open /srv 1 1
+Open /srv ! 1 0
+Create /srv 1 0
+Pwrite s 1 1
+Close s 1 0
+Rfork dossrv 1 1
+fault-zero mount 10 1
+Open #P 1 0
+Pread P 2 1
+Close P 1 0
+Create #u 1 3
+Close u 1 0
+Pwrite u 1 10
+kproc usb 1 300
+Open #d 1877 685
+Create /tmp 707 2449
+Pwrite x 126300 217708
+fault-zero mk 11572 2408
+Open rel 182141 149047
+Rfork mk 2336 17423
+fault-zero rc 400396 39711
+Rfork rc 6895 33567
+Open /bin 210 119
+Pread x dir 110127 99284
+fault-zero sed 2966 513
+fault-zero time 864 113
+Rfork time 96 69
+others 1250755 225620
+out Exec 532
+out Chdir 253
+out Stat 461
+out Bind 48
+out fault-read 8397
+out Pread S 14
+out kproc kfs 197910
+out Open /root 5
+out Pread x 110465
+out Create /tmp 1232
+out Pwrite x 83212
+out Open rel 1223
+out Pread x dir 2569
+out others 984
+
+% grep '^io ' '#S/sdM0/ctl'

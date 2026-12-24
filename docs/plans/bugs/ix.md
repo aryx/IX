@@ -1287,3 +1287,18 @@ it speaks (said once more on the screen alone, then it stops), and
 l.s's fault entry sets R12 before calling it.
 
 The Pi 2's crash itself is still to be read on the board.
+
+## make self-mix: tiny/.depend's lines in the locale's order (2026-12-23, open)
+
+make self-mix on the author's Linux machine (LANG=en_US.UTF-8), HEAD
+55882cca: every file the same as Linux's but one, _mk/5-plan9/
+tiny/.depend. Its 186 lines are the same in both, in another order.
+tiny/mkfile's DEPUNITS is an ls of several directories, and ls sorts
+its arguments by the locale: in en_US, TinyMachine/host/... comes
+before TinyMachine/TinyMachineCPU.ml (case ignored); on the card, and
+under LANG=C or C.UTF-8 (CI's), byte order puts T before h. The
+lowercase folders came on 2026-12-20 (d008ed8f, each host's front end
+in a folder of its own); before, every directory began with a capital.
+
+Not fixed yet. One way: the Linux side of self.sh, or mkdepend, sorts
+in byte order (LC_ALL=C for the ls); the order then is the card's.

@@ -11,7 +11,7 @@ s = open(p).read()
 old_open = """let sysopen (p : proc) name m =
   let mode = Kchan.mode_of_int m in
   let c = Kchan.namec p name in
-  let c = Kchan.named name (fun () -> Kchan.open_ c mode) in
+  let c = Kchan.named name (fun () -> Kchan.open_ (Kchan.permitted c mode)) in
   try Kchan.fdalloc p c with e -> Kchan.close c; raise e
 
 let syscreate (p : proc) name m perm =
@@ -44,7 +44,7 @@ let sysopen (p : proc) name m = by_class p "Open" name (fun () ->
   let c = Kchan.namec p name in
   Proc.part_add open_walk (since t0);
   let t0 = Machine.timer_now () in
-  let c = Kchan.named name (fun () -> Kchan.open_ c mode) in
+  let c = Kchan.named name (fun () -> Kchan.open_ (Kchan.permitted c mode)) in
   Proc.part_add open_dev (since t0);
   try Kchan.fdalloc p c with e -> Kchan.close c; raise e)
 

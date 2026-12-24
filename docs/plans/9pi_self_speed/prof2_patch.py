@@ -23,7 +23,7 @@ def sub(path, old, new):
 sub('kernels/9pi/processes/Proc.ml', 'let nparts = 24\n', 'let nparts = 48\n')
 
 # Rfork
-sub('kernels/9pi/processes/Sysproc.ml', """let sysrfork (p : proc) flag =
+sub('kernels/9pi/processes/Sysproc.ml', """let sysrfork (caps : < Kcap.user; Kcap.procs; .. >) (p : proc) flag =
 """, """let rf_since t0 = (Machine.timer_now () - t0) land 0x3fffffff
 let rf_mmu = Proc.part "rfork-mmu"
 let rf_groups = Proc.part "rfork-groups"
@@ -41,12 +41,12 @@ let rc_bss = Proc.part "rc pages bss"
 let rc_rest = Proc.part "rc pages data, stack"
 let rf_kind k = match k with
   | Text -> rf_text | Data -> rf_data | Bss -> rf_bss | Stack -> rf_stack
-  | Attached _ -> rf_other
+  | Attached _ | Physical _ -> rf_other
 let rf_name (p : proc) = Kchan.basename p.text
 let rf_pages (p : proc) = match rf_name p with
   | "rc" | "mini-rc" -> pg_rc | "mk" | "mini-mk" -> pg_mk
   | "ml" | "mini-ml" | "ocamlc" | "ocamlopt" -> pg_ml | _ -> pg_other
-let sysrfork (p : proc) flag =
+let sysrfork (caps : < Kcap.user; Kcap.procs; .. >) (p : proc) flag =
   if flag land rfproc <> 0 then
     Proc.reaccount p (Proc.named_account ("Rfork " ^ rf_name p));
 """)
@@ -55,14 +55,14 @@ sub('kernels/9pi/processes/Sysproc.ml', """    let pgdir = match Mmu.create () w
     let pgdir = match Mmu.create () with Some d -> d | None -> raise (Error enovmem) in
     Proc.part_add rf_mmu (rf_since t0);
 """)
-sub('kernels/9pi/processes/Sysproc.ml', """      | Some l -> (try Some (Fault.dup s p.pgdir pgdir (share s) :: l) with Error _ -> Fault.release pgdir l; None)) (Some []) p.segs in
+sub('kernels/9pi/processes/Sysproc.ml', """      | Some l -> (try Some (Fault.dup caps s p.pgdir pgdir (share s) :: l) with Error _ -> Fault.release pgdir l; None)) (Some []) p.segs in
 """, """      | Some l ->
           let t0 = Machine.timer_now () in
           Proc.part_add (rf_pages p) (Hashtbl.length s.pages * 1000);
           if rf_pages p = pg_rc then
             Proc.part_add (match s.kind with Text -> rc_text | Bss -> rc_bss | _ -> rc_rest)
               (Hashtbl.length s.pages * 1000);
-          let r = (try Some (Fault.dup s p.pgdir pgdir (share s) :: l) with Error _ -> Fault.release pgdir l; None) in
+          let r = (try Some (Fault.dup caps s p.pgdir pgdir (share s) :: l) with Error _ -> Fault.release pgdir l; None) in
           Proc.part_add (rf_kind s.kind) (rf_since t0);
           r) (Some []) p.segs in
 """)

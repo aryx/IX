@@ -3,7 +3,8 @@
  *
  * The game: a snake that the arrows turn, one cell a tick (a tenth of
  * a second, System's), longer by one each time it eats, the game over
- * when it hits a wall or itself; r starts again.
+ * when it hits a wall or itself; r starts again. A bite is a short
+ * high tone of the speaker, the end a low one.
  *
  *     Snake.view env
  *
@@ -15,8 +16,7 @@
  * dropped:
  * It takes the place of t-IX's tetris (TinyGameTetris), and leaves out
  * the pieces and their rotations, the next piece shown, the levels that
- * go faster, and the sounds and the music: u-IX's machine has no sound
- * device.
+ * go faster, and the music.
  *)
 
 (*****************************************************************************)
@@ -28,6 +28,7 @@ let rows : int = 20
 let size : int = 12  (* a cell's, in pixels *)
 
 type t = {
+  audio : Cap.audio;
   mutable body : (int * int) list;  (* the head first *)
   mutable dir : int * int;  (* the cells the head moves by, a tick *)
   mutable food : int * int;
@@ -62,8 +63,12 @@ let tick (s : t) : bool =
     let hx = x + dx and hy = y + dy in
     let head = (hx, hy) in
     if hx < 0 || hy < 0 || hx >= cols || hy >= rows || List.mem head s.body
-    then s.over <- true
+    then begin
+      s.over <- true;
+      Speaker.tone s.audio 110 300
+    end
     else if head = s.food then begin
+      Speaker.tone s.audio 880 60;
       s.body <- head :: s.body;
       s.score <- s.score + 1;
       place_food s
@@ -125,11 +130,11 @@ let update (s : t) (e : Texts.event) : bool =
   | Texts.Tick -> tick s
   | Texts.Press _ | Texts.Drag _ -> false
 
-(* The game in a page is Edit.insert "Snake.element ()"; click it,
- * then the keys steer. *)
-let element () : Texts.element =
+(* The game in a page is Edit.insert "Snake.element ()" (the toplevel
+ * gives it the speaker); click it, then the keys steer. *)
+let element (a : Cap.audio) () : Texts.element =
   let s =
-    { body = []; dir = (1, 0); food = (0, 0); seed = 1; over = false;
+    { audio = a; body = []; dir = (1, 0); food = (0, 0); seed = 1; over = false;
       score = 0 }
   in
   start s;
@@ -137,5 +142,5 @@ let element () : Texts.element =
     paint = draw s; update = update s }
 
 (* [view env] opens the game's viewer. *)
-let view (_ : Cap.t) : unit =
-  ignore (Viewers.open_app "Snake" (element ()) Viewers.Left)
+let view (env : Cap.t) : unit =
+  ignore (Viewers.open_app "Snake" (element env.audio ()) Viewers.Left)

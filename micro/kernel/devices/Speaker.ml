@@ -30,3 +30,13 @@ let rate : int = 8000
  * asks. *)
 let play (_ : Cap.audio) (samples : string) : int =
   io_ 7 0 (Mem.addr samples + 4) (String.length samples)
+
+(* [tone a hz ms]: a square wave of hz for ms given to the speaker, as a
+ * PC's speaker beeps: a game's sounds, each a tone or a few. *)
+let tone (a : Cap.audio) (hz : int) (ms : int) : unit =
+  let half = max 1 (rate / (2 * max 1 hz)) in
+  let b = Bytes.make (ms * rate / 1000) '\000' in
+  for k = 0 to Bytes.length b - 1 do
+    Bytes.set b k (if k / half mod 2 = 0 then '\032' else '\224')
+  done;
+  ignore (play a (Bytes.to_string b))

@@ -586,6 +586,13 @@ APART = [
      lambda dirs, path: path.startswith("games/")),
     ("tiny/'s apps and games", "TinyOffice, TinyPlay, TinyAppCalculator, TinyAppTemperature, TinyAppTetris, TinyAppOrrery: apps/'s twins",
      lambda dirs, path: path.startswith(("tiny/TinyOffice", "tiny/TinyPlay.", "tiny/TinyApp"))),
+    # (the author, 2026-12-24: "maybe we should not count Calc.ml and
+    # Snake.ml in make loc for micro/ after all we don't count apps for
+    # tiny and mini; we should probably count Shell.ml, Vcs.ml, etc.
+    # because they are related to t-IX and m-IX programs that are
+    # counted in make loc")
+    ("micro's apps and games", "Calc, Snake, Paint: the twins of tiny/'s TinyAppCalculator, TinyAppTetris and TinyOffice's Paint; Utils, Shell, Vcs and Web count, as their t-IX twins do",
+     lambda dirs, path: path in ("micro/apps/Calc.ml", "micro/apps/Snake.ml", "micro/apps/Paint.ml")),
     ("examples/, lib_gui/examples/", "the small programs to try on mini-9pi, in C and ML; the playground's examples: the 7GUIs, two worlds (plan_gui.md)",
      lambda dirs, path: path.startswith(("examples/", "lib_gui/examples/"))),
     # (the author, 2026-10-09, of t-ix's 17,880 lines, 5,302 of them
@@ -1046,6 +1053,10 @@ def main():
             dirs = DIRS["micro's hosts"]
             print(f"{hosts['lines']:>7,}  its front ends for other targets than t-IX's "
                   f"({dirs}), not counted")
+        apps = extra.get("micro's apps and games")
+        if apps:
+            print(f"{apps['lines']:>7,}  its apps and games (Calc, Snake, "
+                  f"Paint), not counted, as tiny/'s are not")
         return
     order = [g for g, _ in GROUPS] + ["tests", "other"]
     first = True

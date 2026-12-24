@@ -4,9 +4,9 @@ This directory will hold u-IX, the third and smallest of ix's systems:
 
 | system | directory | size | what it is |
 |---|---|---:|---|
-| m-IX | the rest of ix | about 175,000 lines | faithful twins of Plan 9's programs, and more |
-| t-IX | `tiny/`, inside ix | 36,741 lines | a free variant of m-IX: each program's idea, without compatibility |
-| u-IX | `micro/`, beside t-IX | 7,800 lines (its budget) | a free variant of t-IX: whole layers removed |
+| m-IX | the rest of ix | about 219,000 lines (budget 250,000) | faithful twins of Plan 9's programs, and more |
+| t-IX | `tiny/`, inside ix | about 41,300 lines (budget 50,000) | a free variant of m-IX: each program's idea, without compatibility |
+| u-IX | `micro/`, beside t-IX | about 9,300 lines (budget 10,000) | a free variant of t-IX: whole layers removed |
 
 u-IX is derived from t-IX but shares none of its code, so it has its
 own directory beside `tiny/`, not inside it. Nor does it follow t-IX's
@@ -146,7 +146,7 @@ viewers, and a phrase clicked in any text is run by the toplevel, its
 value in the log (`ui/`, `system/`, `tests/screen.sh`,
 `tests/screen/system/screen.png`); only the kernel goes around the
 types (`kernel/analyze.dl`, `tests/analyze.sh`). Stage 7 is under way:
-a calculator and a game in viewers (`apps/`,
+a calculator and a game in viewers (`apps/`, `games/`,
 `tests/screen/apps/screen.png`), the utilities as functions, and the
 document model: every text has looks, a page is stored as Markdown
 (`ui/Doc`, `system/Help.md`, `tests/screen/doc/screen.png`) and holds

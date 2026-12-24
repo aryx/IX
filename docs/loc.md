@@ -90,6 +90,17 @@ u-ix's header comments are not counted, as m-ix's and t-ix's are not
 (the author chose it that day; `micro/docs/plans/done/plan_micro_ix.md`
 had them counted).
 
+Since 2026-12-24 the budgets are **250,000 lines for m-ix**, **50,000
+for t-ix** and **10,000 for u-ix**, each system a fifth of the one
+before, and the apps and the games count in each (the author: "maybe
+we should change make loc to count the apps and raise the budget to
+10000, and then t-ix to 50 000, and then m-ix to 250 000; maybe it
+would simplify things"). They had been apart since 2026-10-29, which
+had made a line to draw for each new app (u-IX's Calc apart, its Shell
+counted). With them: m-ix at 218,956, t-ix at 41,271, u-ix at 9,331.
+u-IX's games are in `micro/games/`, apart from `micro/apps/`, so that
+they could be left out again alone.
+
 The tables of README.md and tiny/README.md give each program's lines,
 and since 2026-11-13 they count the same way as the numbers of this
 log: all the lines of a program's files, comments and blank lines
@@ -137,3 +148,4 @@ with what moved them.
 | 2026-12-05 | after `9a0485bc` | 175,258 | 3,078 | 6,124 | 7,406 | 36,126 | | t-ix +2,070 since `0382d6c1` (34,056 by today's `loc.py`), past 35,000 (the author: "up until recently t-ix was less than 35000 LOC ... It's now 36 126 LOC. What happened?"). More comments than code: code +832, comments +1,272 (+1,015 outside the header comments, which are taken off), blank +223; the comments of a `.mli`'s values count, `tiny/*.mli` being 538 lines of code and 3,556 of comments. By the commits' themes, with their comments: the `.mli` tidies, the interface telling the program's story in sentences (+690, 40 commits); tiny-windows, a window resized, `Cap.draw` and `Cap.mouse` (+474, 12); tiny-ml's `[%s]`, `[%mli]` and `[%view]` by a Pp pass, `let*`, `Mlinternal` (+419, 4); tiny-office's shapes picked, moved and resized and its ranges of cells (+312, 5); tiny-ld's `-map` and manifest, the `.texe` builds (+192, 24); 85 others (+713), none over 74 lines. Next: `type t = [%mli]` in t-ix, about 384 lines of types its `.ml` files repeat from their `.mli` |
 | 2026-12-09 | after `adae3fe8f` | 176,238 | 3,571 | 6,134 | 7,406 | 37,007 | 6,126 | u-ix in the log from this day, its column empty before (`micro/`, its tests and header comments not counted). `micro/trial/`, stage 1's trial, removed (666 lines, never in a number). The libraries are in `make loc`'s mini group, the m-ix number unchanged. m-ix +980 and t-ix +881 since the last row are the work of those four days, not measured here |
 | 2026-12-20 | after `d008ed8f` | 173,619 | 3,571 | 6,245 | 7,406 | 37,887 | 8,765 | One target counted for each system and program, the others apart (the author: "for sure tiny-machine can be compiled for the host (linux), but also for the web, possibly for m-ix, etc. we should count at least one", "ideally we do the same thing for make loc for other part of ix", "let's try to be consistent"). m-ix -1,574: Linux's system layer apart, its target being mini-9pi's (libc's `os/linux/` and `syscall/os/linux/`, mini-ml's Linux `Unix`, Linux's `Tcp` and `Udp`). t-ix -164: tiny-machine's front ends in folders (`d008ed8f`), Unix's counted, `plan9/` newly apart with `sdl/` and `web/`. u-ix +952: Unix's front ends counted (`machine/unix/`, `compiler/unix/`, `machine/host/`), `tiny/` and `web/` apart (D3 had all of them apart) |
+| 2026-12-24 | `d376b7e8` and this change | 218,956 | 3,571 | 6,255 | 7,406 | 41,271 | 9,331 | counted from this day: the apps and the games, apart since 2026-10-29: `apps/` (22,046) and `games/` (22,526) in m-ix, `tiny/`'s TinyOffice, TinyPlay and TinyApp* (3,326) in t-ix, `micro/apps/`'s Calc and Paint and `micro/games/`'s Snake (about 480) in u-ix. The budgets 250,000, 50,000 and 10,000, where they were 175,000, 35,000 and 7,000 |

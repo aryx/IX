@@ -53,7 +53,7 @@ so given; few are ported.
 | emacs, ed | the text viewers, edited where they are shown | `ui/Edit` |
 | troff, office | one document model | `ui/Doc`; a program for each use of text |
 | calc | the calculator | `apps/Calc` |
-| tetris | a snake | `apps/Snake` |
+| tetris | a snake | `games/Snake` |
 | vcs | snapshots of the disk's files, the unchanged kept once | `apps/Vcs`; hashes, branches, merges, diffs of lines |
 | paint | shapes, not pixels: strokes and polygons, Graphics' Polygon and Line | `apps/Paint`; the picture is not saved |
 | play, orrery | nothing: no sound device; no float | |
@@ -176,7 +176,7 @@ devices, made for u-ML: the back end needs no register allocation.
 ## A program for each use of text
 
 **t-IX:** the screen editor (TinyEditorScreen, 851), troff (636),
-the office apps (TinyOffice/, among the apps not counted above).
+the office apps (TinyOffice/, 2,465).
 
 **u-IX instead:** one document model, after STEPS' Frank: the
 editor's buffer, the transcript of the toplevel, the help pages, a

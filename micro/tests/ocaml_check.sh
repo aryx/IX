@@ -19,7 +19,7 @@ check() {
     (cd $W && ocamlfind ocamlc -nopervasives -nostdlib $flags -c $m.ml)
   done
 }
-for d in lib kernel net graphics ui apps system; do
+for d in lib kernel net graphics ui apps games system; do
   cp $(ordered micro/$d) $W/
   order=$(cat micro/$d/order)
   check $order

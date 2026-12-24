@@ -32,8 +32,8 @@
 # programs' host on Linux; from 2026-12-20 tiny-machine's hosts but
 # the main target's, tiny/TinyMachine/'s sdl/, unix/ and web/), and the
 # sdl/ and
-# tty/ directories, a program's hosts on Linux; apps/, games/ and tiny/'s
-# apps and games (2026-10-29: the user's programs, not the system).
+# tty/ directories, a program's hosts on Linux. The apps and the games
+# count, in each system (2026-12-24; apart from 2026-10-29 to then).
 #
 # The header comment of an .ml or an .mli (its first comment, after
 # the two lines of the author and the copyright when it has them) is
@@ -358,6 +358,10 @@ GROUPS = [
               # (not in other/)")
               "debuggers", "profilers", "windows", "networking", "browsers",
               "utilities", "typesetting", "database", "machine", "raspberry",
+              # (the author, 2026-12-24: "maybe we should change make loc
+              # to count the apps and raise the budget to 10000, and then
+              # t-ix to 50 000, and then m-ix to 250 000")
+              "apps", "games",
               # the libraries, in the same group: m-ix's budget is their
               # sum (the author, 2026-12-09: "for m-ix, let's group the
               # libraries with the programs, in the listing, instead of
@@ -392,7 +396,7 @@ ORDER = {
              "runtime", "TinyLibCore", "TinyLibSystem", "TinyLibRegex",
              "TinyLibExecutable", "TinyLibMachine", "TinyLibDraw",
              "TinyLibGUI", "TinyLibPlayground"],
-    "micro": ["kernel", "compiler", "ui", "apps", "net", "machine",
+    "micro": ["kernel", "compiler", "ui", "apps", "games", "net", "machine",
               "lib", "graphics"],
 }
 
@@ -493,7 +497,6 @@ LINES = [("hosts", ["sdl/", "tty/", "web/", "Linux's system"]),
          ("tiny/", ["tiny/TinyKernel/steps/", "tiny-kernel's sh.c, mltests.c",
                     "tiny/TinyEditorLine.ml", "tiny-machine's hosts",
                     "tiny/TinyLibSystem/unix/", "tiny/examples/"]),
-         ("apps, games", ["apps/", "games/", "tiny/'s apps and games"]),
          ("kernels/", None), ("languages/", None)]
 # an entry in a group its name does not start with, and how it is said
 GROUP_OF = {"the reference kernels": "kernels/",
@@ -575,24 +578,13 @@ APART = [
     # fundamental in an OS for a user": apps/ is mini's, examples/ apart)
     # (the author, 2026-10-29: "maybe let's not count apps/ and games/
     # either in the budget (and in the top listing)", then "and same for
-    # tiny/ maybe, skip the apps and games in the listing and budget":
-    # tiny/'s are apps/'s twins, the office, the player, the 7GUIs' two
-    # and Tetris; and "so we match better what we do in principia
-    # softwarica and not count apps and games (including office, music
-    # stuff)")
-    ("apps/", "mini-office, mini-pim, mini-music, mini-page...: the user's programs, not the system",
-     lambda dirs, path: path.startswith("apps/")),
-    ("games/", "the playground's games and their engines",
-     lambda dirs, path: path.startswith("games/")),
-    ("tiny/'s apps and games", "TinyOffice, TinyPlay, TinyAppCalculator, TinyAppTemperature, TinyAppTetris, TinyAppOrrery: apps/'s twins",
-     lambda dirs, path: path.startswith(("tiny/TinyOffice", "tiny/TinyPlay.", "tiny/TinyApp"))),
-    # (the author, 2026-12-24: "maybe we should not count Calc.ml and
-    # Snake.ml in make loc for micro/ after all we don't count apps for
-    # tiny and mini; we should probably count Shell.ml, Vcs.ml, etc.
-    # because they are related to t-IX and m-IX programs that are
-    # counted in make loc")
-    ("micro's apps and games", "Calc, Snake, Paint: the twins of tiny/'s TinyAppCalculator, TinyAppTetris and TinyOffice's Paint; Utils, Shell, Vcs and Web count, as their t-IX twins do",
-     lambda dirs, path: path in ("micro/apps/Calc.ml", "micro/apps/Snake.ml", "micro/apps/Paint.ml")),
+    # tiny/ maybe": apps/, games/, tiny/'s apps and games and, from
+    # 2026-12-24, micro's Calc, Snake and Paint were apart; then, the
+    # same day: "maybe we should change make loc to count the apps and
+    # raise the budget to 10000, and then t-ix to 50 000, and then m-ix
+    # to 250 000; maybe it would simplify things", and so they count
+    # again, games included; u-IX's are in micro/games/, so they can be
+    # put apart again alone)
     ("examples/, lib_gui/examples/", "the small programs to try on mini-9pi, in C and ML; the playground's examples: the 7GUIs, two worlds (plan_gui.md)",
      lambda dirs, path: path.startswith(("examples/", "lib_gui/examples/"))),
     # (the author, 2026-10-09, of t-ix's 17,880 lines, 5,302 of them
@@ -1028,7 +1020,7 @@ def main():
               f"and {ruled['tiny']:,} banner rules")
         print()
         print("not counted above, * a row with some (ix is the same without them):")
-        for name in dict(LINES)["tiny/"] + ["tiny/'s apps and games"]:
+        for name in dict(LINES)["tiny/"]:
             if name in extra:
                 row(name, extra[name], 2)
                 if name in DIRS:
@@ -1058,10 +1050,6 @@ def main():
             dirs = DIRS["micro's hosts"]
             print(f"{hosts['lines']:>7,}  its front ends for other targets than t-IX's "
                   f"({dirs}), not counted")
-        apps = extra.get("micro's apps and games")
-        if apps:
-            print(f"{apps['lines']:>7,}  its apps and games (Calc, Snake, "
-                  f"Paint), not counted, as tiny/'s are not")
         return
     order = [g for g, _ in GROUPS] + ["tests", "other"]
     first = True

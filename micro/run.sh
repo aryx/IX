@@ -20,8 +20,8 @@ set -e
 . "$(dirname "$0")/host.sh"
 O=$ROOT/micro/_make
 # The modules the boot loads, in order: the library, the kernel's
-# drivers, the graphics, the interface and the applications; System or
-# Console last, since its loop does not return.
+# drivers, the graphics, the interface, the applications and the games;
+# System or Console last, since its loop does not return.
 if [ "$1" = -window ]; then last=System; else last=Console; fi
 system_input $last > $O/input
 # (on the console, the terminal's lines after the files)

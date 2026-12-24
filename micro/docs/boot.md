@@ -38,7 +38,7 @@ boot.img, compiled by the host           loaded by Load, from the disk
 |            Files, Command,      |      |           Files, Command,    |
 |            devices/*            |      |           devices/*          |
 |            image/Heap           |      |           (not Heap)         |
-| compiler/  Lexer ... Compile    |      | net/, graphics/, ui/, apps/  |
+| compiler/  Lexer ... Compile    |      | net/ ... ui/, apps/, games/  |
 | image/     Load, Toplevel, Boot |      | system/   System or Console  |
 +---------------------------------+      +------------------------------+
    the main: Boot                           each run as it is loaded
@@ -92,7 +92,7 @@ make run, or a test
     6. each module of init loaded (Load.load): compiled against the
        ones before it, written in the code area, its globals made
        roots, then run
-         ... lib/, kernel/, net/, graphics/, ui/, apps/
+         ... lib/, kernel/, net/, graphics/, ui/, apps/, games/
          System: its initialization is the loop, and never returns
          (or Console's, which reads the terminal's next lines)
 ```

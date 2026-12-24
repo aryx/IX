@@ -15,10 +15,10 @@ A=${A:-$ROOT/_build/default/analyzers/Main.exe}
 # (from micro/, the paths the recorded reports have; Heap is the boot
 # image's, as host.sh's kernel says)
 cd micro
-files=$(for d in kernel net graphics ui apps; do ordered $d; done |
+files=$(for d in kernel net graphics ui apps games; do ordered $d; done |
   grep -v /Heap.ml)
 run() {
-  $A -bugs -L lib -own kernel -own net -own graphics -own ui -own apps "$@" 2>&1
+  $A -bugs -L lib -own kernel -own net -own graphics -own ui -own apps -own games "$@" 2>&1
 }
 run $files > $W/system
 if [ "$(tail -1 $W/system)" != "0 bugs?" ]; then

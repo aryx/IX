@@ -14,7 +14,7 @@ fonts or a compiler's inlining.
 
 | | micro (u-IX) | tiny (t-IX) | mini (m-IX) |
 |---|---|---|---|
-| lines, without the header comments | 7,800 | 38,000 | 176,300 |
+| lines, without the header comments | 9,300 | 41,300 | 219,000 |
 | what it is | the whole system in one program and one language | each program's idea, its formats and interfaces redesigned | faithful twins of Plan 9's programs, and more |
 | what limits it | whole layers are removed, as in Oberon | compatibility is dropped | the original's behaviour is kept, often byte for byte |
 | the machine it runs on | micro-machine, a stack machine | tiny-machine, a RISC machine of our own | a Raspberry Pi, real or emulated |

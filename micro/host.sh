@@ -21,7 +21,7 @@
 #   base            the library, the drivers, the network and the
 #                   graphics: what a program on the screen stands on
 #   system last     the system's modules, init's (run.sh): base, then
-#                   the interface and the applications, with last
+#                   the interface, the applications and the games, with last
 #                   (system/'s System or Console) last
 #   SYSTEM_FILES    the other files the system's disk has: the font, the
 #                   Tool, the help and its pages, the Tool's hello.ml
@@ -91,6 +91,7 @@ system() {
   base
   ordered micro/ui
   ordered micro/apps
+  ordered micro/games
   echo micro/system/$1.ml
 }
 

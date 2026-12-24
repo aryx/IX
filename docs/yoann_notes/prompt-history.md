@@ -91125,3 +91125,55 @@ Claude rewrote Graphics.ml's header with the pipeline `draw b r p s = spans s (c
 The header now covers three output targets: a PPM via a pipe on Unix, draw messages under t-IX, and PPM files for tests.
 Claude reported all checks passing (ocaml_check, five screens, make check, make test) and re-recorded the speed reference.
 Claude asked whether to commit Font.ml, Graphics.ml and the new speed reference.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 00:09
+
+**Yoann:**
+
+> yes. Regarding Graphics.shape, are we missing fundamental drawing primitives?
+
+**Claude (summary):**
+
+Claude committed the current state as `77e752b9` and ranked three missing primitives for u-IX: filled polygon, line, and bitmap copy.
+Claude argued the filled polygon is the most fundamental, since it fits the Nile-style scanline pipeline: a `Polygon of (int * int) list` filled by even-odd rule, about 25 lines.
+It would also cover triangles, arrows and thick lines, and `clip` and `paint` would stay unchanged.
+Claude's line primitive would cost about 10 lines via Bresenham, and its bitmap copy about 6 lines, though nothing would use it yet.
+Claude recommended adding none now, but noting them in `plan_micro_fundamentals.md`'s "Debatable" section, with the polygon as the one exception worth doing.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 00:16
+
+**Yoann:**
+
+> let's add filled polygon; is it a super set of line? And then maybe let's add an apps/Paint.ml program to demonstrate this
+
+------------------------------------------------------------------------
+
+## 2026-12-24 00:17
+
+**Yoann:**
+
+> also maybe we should not count Calc.ml and Snake.ml in make loc for micro/ after all we don't count apps for tiny and mini; we should probably count Shell.ml, Vcs.ml, etc. because they are related to t-IX and m-IX programs that are counted in make loc
+
+------------------------------------------------------------------------
+
+## 2026-12-24 00:19
+
+**Yoann:**
+
+> at this point should we define like in the playground an even type so one just has to define an update callback instead of those on_key, on_click, on_press, on_tick ?
+
+------------------------------------------------------------------------
+
+## 2026-12-24 00:20
+
+**Yoann:**
+
+> what do you think? Cleaner? also save LOC?
+
+**Claude (summary):**
+
+Claude proposed committing the work as four commits: the polygon, the event type, Paint with its tests, and the `make loc` change. Claude described the polygon as a fill-based filler using even-odd crossings, which covers thick lines but not 1-pixel lines that still need Bresenham. Claude also reported the event type change as cleaner and avoiding extra fields, with `ui.md` diagrams updated and the `drag` callback avoided. Claude noted `make test` passes with 226 jobs and 0 failures, and that nothing is committed yet.

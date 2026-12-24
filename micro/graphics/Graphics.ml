@@ -71,6 +71,7 @@ type shape =
   | Box of rect
   | Frame of rect  (* its four sides, a pixel wide *)
   | Text of Font.t * int * int * string  (* its top left at x y *)
+  | Polygon of (int * int) list  (* its corners in order, filled *)
 
 type paint = Color of int | Invert
 
@@ -127,6 +128,44 @@ let rec runs (bits : int) (x : int) (emit : int -> int -> unit) (i : int)
       emit (x + i) (x + j);
       runs bits x emit j
 
+(* [cross a b y xs]: xs, and the x where the edge from a to b crosses
+ * the row y, at the row's middle, if it does. An edge has its top row
+ * and not its bottom one, so a corner between two edges is counted
+ * once, and a level edge never. *)
+let cross (a : int * int) (b : int * int) (y : int) (xs : int list)
+    : int list =
+  let top, bottom = if snd a <= snd b then (a, b) else (b, a) in
+  let x0, y0 = top in
+  let x1, y1 = bottom in
+  match () with
+  | _ when y < y0 || y >= y1 -> xs
+  | _ -> (x0 + ((((2 * (y - y0)) + 1) * (x1 - x0)) / (2 * (y1 - y0)))) :: xs
+
+(* The spans from the first x to the second, the third to the fourth...:
+ * inside the polygon by the even-odd rule, the crossings sorted. *)
+let rec pairs (emit : int -> int -> unit) (xs : int list) : unit =
+  match xs with
+  | a :: b :: rest -> emit a b; pairs emit rest
+  | _ -> ()
+
+(* A polygon's rows: at each, its edges crossed, from left to right. The
+ * edges go from each corner to the next, and from the last to the
+ * first. *)
+let fill (ps : (int * int) list) (emit : int -> int -> int -> unit)
+    : unit =
+  let edges =
+    List.map2 (fun a b -> (a, b)) ps
+      (List.rev_append (List.rev (List.tl ps)) [ List.hd ps ])
+  in
+  let ys = ps |> List.map snd in
+  for y = List.fold_left min (List.hd ys) ys
+      to List.fold_left max (List.hd ys) ys - 1 do
+    edges
+    |> List.fold_left (fun xs e -> cross (fst e) (snd e) y xs) []
+    |> List.sort compare
+    |> pairs (emit y)
+  done
+
 let spans (s : shape) (emit : int -> int -> int -> unit) : unit =
   match s with
   | Box r -> for y = r.top to r.bottom - 1 do emit y r.left r.right done
@@ -144,6 +183,8 @@ let spans (s : shape) (emit : int -> int -> int -> unit) : unit =
           runs (Font.row f s.[i] row) (x + (i * Font.width)) emit 0
         done
       done
+  | Polygon [] -> ()
+  | Polygon ps -> fill ps emit
 
 let clip (r : rect) (emit : int -> int -> int -> unit) (y : int)
     : int -> int -> unit =

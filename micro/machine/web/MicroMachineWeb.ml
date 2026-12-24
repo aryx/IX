@@ -54,6 +54,9 @@
  * one, the page still while it lasts. The wait for a packet is a pause,
  * as the events' wait is.
  *
+ * The speaker's samples are played by Web Audio, once a key or a click
+ * let the page make a sound (hear).
+ *
  * dropped: against the Unix host (../unix/), the connections relayed
  * (-net-out), -t, -count, -save and the text form of an image.
  *)
@@ -148,6 +151,54 @@ let screen_draw (s : screen) : unit =
       (call s.context "putImageData"
          [| U.inject s.picture; U.inject 0; U.inject 0 |])
   end
+
+(*****************************************************************************)
+(* The speaker: Web Audio *)
+(*****************************************************************************)
+
+(* The page's AudioContext, made at the first key or click: a browser
+ * plays no sound before the user did something. *)
+let audio : U.any option ref = ref None
+
+(* When the next samples play, on the AudioContext's clock, in s. *)
+let next = ref 0.
+
+let defined (v : U.any) : bool =
+  Js.Optdef.test (Obj.magic v : U.any Js.optdef) && present v
+
+(* The AudioContext made, if the browser has one; called in a key's or
+ * a click's handler. *)
+let audio_on () : unit =
+  let make = get U.global "AudioContext" in
+  if !audio = None && defined make then
+    audio := Some (U.new_obj make [||])
+
+(* The samples (signed bytes, Speaker.rate a second) played after those
+ * given before, or at once when those are done. Machine.millis stays
+ * the page's own clock, which goes as fast as the AudioContext's, so
+ * the queue here stays as long as the machine thinks. Before the first
+ * key or click, the samples are dropped. *)
+let hear (samples : string) : unit =
+  match !audio with
+  | None -> ()
+  | Some ctx ->
+      let n = String.length samples in
+      let b =
+        call ctx "createBuffer" [| U.inject 1; U.inject n; U.inject 8000 |]
+      in
+      let data = call b "getChannelData" [| U.inject 0 |] in
+      String.iteri
+        (fun i c ->
+          let v = Char.code c in
+          let v = if v >= 128 then v - 256 else v in
+          U.set data i (Js.number_of_float (float_of_int v /. 128.)))
+        samples;
+      let source = call ctx "createBufferSource" [||] in
+      U.set source (Js.string "buffer") b;
+      ignore (call source "connect" [| U.inject (get ctx "destination") |]);
+      let t = max (Js.float_of_number (get ctx "currentTime")) !next in
+      ignore (call source "start" [| U.inject (Js.number_of_float t) |]);
+      next := t +. (float_of_int n /. 8000.)
 
 (*****************************************************************************)
 (* The keys and the mouse: the machine's events *)
@@ -253,6 +304,8 @@ let listen_input (canvas : U.any) (m : Machine.t) : unit =
       wheel := !wheel +. if int_of e "deltaMode" = 0 then dy /. 16. else dy;
       ignore (call e "preventDefault" [||]));
   listen canvas "mousedown" (fun _ -> ignore (call canvas "focus" [||]));
+  List.iter (fun name -> listen canvas name (fun _ -> audio_on ()))
+    [ "keydown"; "mousedown" ];
   listen canvas "contextmenu" (fun e -> ignore (call e "preventDefault" [||]))
 
 (*****************************************************************************)
@@ -419,8 +472,9 @@ let run (m : Machine.t) (canvas : U.any) (jit : bool) : unit =
     (fun () ->
       let ms = Js.float_of_number (call (get U.global "Date") "now" [||]) in
       int_of_float (ms /. 1000.) - 946684800);
-  (* the speaker's clock, from the page's start; its samples are not
-   * played (no Web Audio here) *)
+  (* the speaker: its samples to Web Audio, its clock from the page's
+   * start *)
+  m.hear <- hear;
   let now () : float =
     Js.float_of_number (call (get U.global "Date") "now" [||]) in
   let start = now () in

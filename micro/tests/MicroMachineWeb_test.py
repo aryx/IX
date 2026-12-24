@@ -21,6 +21,8 @@
 #   menu's Web.back), and, unless -offline, Web.wp "OCaml" (its viewer at once,
 #   saying it fetches, then reads, then Wikipedia's article in it,
 #   fetched by the browser);
+# - Music.view, played by a space: the seconds of sound given to Web
+#   Audio, about the seconds waited;
 # - a file written, there again when the page is loaded again (the
 #   disk kept by the browser), gone after ?reset=1;
 # - the status line's speed is printed.
@@ -85,6 +87,7 @@ ONE_PLUS_TWO = 68
 LINK_X, LINK_Y = 4 + 8 * len("Served by micro-machine -net, from a file[1] & OCaml's page[") + 4, 68
 BACK_X = 4 + 8 * len("http://example.com/OCaml | ") + 16
 BELOW = 350
+MUSIC_Y = 260  # the Tool's Music.view
 
 def free_port():
     s = socket.socket(); s.bind(("127.0.0.1", 0)); p = s.getsockname()[1]; s.close(); return p
@@ -153,7 +156,11 @@ async def session(port, debug):
             "window.statuses = []; document.addEventListener('DOMContentLoaded', () =>"
             " new MutationObserver(() => window.statuses.push("
             "document.getElementById('status').textContent)).observe("
-            "document.getElementById('status'), {childList: true, subtree: true}))")
+            "document.getElementById('status'), {childList: true, subtree: true}));"
+            # the seconds of sound given to Web Audio
+            " window.heard = 0; const start = AudioBufferSourceNode.prototype.start;"
+            " AudioBufferSourceNode.prototype.start = function (...a) {"
+            " window.heard += this.buffer.duration; return start.apply(this, a) }")
         start = time.time()
         await p.send("Page.navigate", url=url or f"http://127.0.0.1:{port}/")
         await p.wait("the machine running", f"{STATUS}.startsWith('Running')", 60)
@@ -191,6 +198,22 @@ async def session(port, debug):
         await p.run('Utils.get "example.com/hello.txt"')
         await p.answer("get's text", "hello from the host's end of the wire")
         print("ok get: www/hello.txt over u-IX's TCP")
+        # the Tool's Music.view (its last line, not one typed: the
+        # phrases typed fill the Tool), its viewer at the top left,
+        # played by a space (a key, so the page may make a sound), heard
+        # for 3 s, then closed by its menu's Viewers.close
+        await p.click(TOOL_X, MUSIC_Y, 2)
+        await p.wait("music's viewer, at the top left", f"{titled(4)} > 3000")
+        await p.click(100, 100, 1)
+        await p.type(" ")
+        t = time.time()
+        await asyncio.sleep(3)
+        heard, waited = await p.js("window.heard"), time.time() - t
+        if not 1 < heard < waited + 1:
+            raise Exception(f"{heard} s of sound given to Web Audio in {waited:.1f} s")
+        await p.click(360, 12, 2)
+        await p.wait("music's viewer closed", f"{titled(4)} == 0")
+        print(f"ok music: {heard:.1f} s of the tune given to Web Audio in {waited:.1f} s")
         # (the console says a phrase's value before the screen shows it:
         # a new viewer is waited for by its title bar, where it opens)
         assert await p.js(titled(4)) == 0, "a viewer at the screen's left already"

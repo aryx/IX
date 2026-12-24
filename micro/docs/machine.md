@@ -238,4 +238,6 @@ with `-window`, whose program plays them (tiny-machine-window's
 message `A n`); tiny-kernel's under t-IX, the samples written to a
 voice of its `/dev/audio`; and under `-events` the time the machine
 waited, so that a test hears the same samples at each run, kept in a
-WAV file by `-audio`. The web page plays none.
+WAV file by `-audio`. The web page plays them with Web Audio, each
+block after the one before, once a key or a click let the page make a
+sound (a browser plays none before).

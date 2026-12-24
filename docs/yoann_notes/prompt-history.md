@@ -91422,3 +91422,19 @@ Claude flagged the Cap.disk hole, where its holder can rewrite init, and asked a
 Claude committed the remaining gap 6 work as d376b7e8 after `make test` passed with 226 jobs and 0 failures.
 Claude confirmed that micro/ has no other uncommitted changes waiting.
 Claude pointed to net/ as the next tidy target, with 7 files and 918 lines.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 09:53
+
+**Yoann:**
+
+> what's next?
+
+**Claude (summary):**
+
+Claude recommended updating plan.md first, since it's a few lines the next session will read.
+Claude then proposed finishing the tidy pass with net/, then machine/, saving compiler/ for last.
+Claude suggested a detour on gap 9, where an application exception ends the window's loop, before compiler/.
+Claude also flagged the stale u-IX entry and the Calc `12 * +` = 144 discrepancy as housekeeping items.
+Claude listed the remaining gaps and tidy sizes but made no edits itself.

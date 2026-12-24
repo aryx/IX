@@ -9,6 +9,10 @@
  * micro/tests/self.sh compares it with the host's.
  *)
 
+(*****************************************************************************)
+(* The compiler on u-IX *)
+(*****************************************************************************)
+
 let caps : Cap.t = Cap.boot ()
 let d : Cap.disk = caps.disk
 
@@ -20,7 +24,8 @@ let compile_file (ts : Types.state) (st : Emit.state) (f : string) : unit =
 let main () : unit =
   let ts = Types.create () and st = Emit.create () in
   try
-    List.iter (compile_file ts st) (Sources.lines (Files.read caps.read "build"));
+    let files = Sources.lines (Files.read caps.read "build") in
+    List.iter (compile_file ts st) files;
     Files.write d "micro-ml.img" (Compile.assemble (Compile.finish st));
     print_string (Files.read caps.read "micro-ml.img")
   with

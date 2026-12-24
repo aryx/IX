@@ -61,7 +61,6 @@ let static_fun (st : Emit.state) (x : string) (f : Tree.expr) (l : string)
  * handler in a body counts as too many (a match's failure would say
  * the caller's file). *)
 let rec nodes (e : Tree.expr) : int =
-  let sum (l : Tree.expr list) : int = List.fold_left (fun n e -> n + nodes e) 1 l in
   match e with
   | Tree.Int _ | Tree.Char _ | Tree.String _ | Tree.Var _ -> 1
   | Tree.Constr (_, es) -> sum es
@@ -78,6 +77,9 @@ let rec nodes (e : Tree.expr) : int =
   | Tree.Setfield (e, _, v) -> sum [ e; v ]
   | Tree.Annot (e, _) -> nodes e
   | _ -> 1000
+
+(* [sum l]: one node, and l's. *)
+and sum (l : Tree.expr list) : int = List.fold_left (fun n e -> n + nodes e) 1 l
 
 (* e ends by raising: an error's path, rarely run, which made where it
  * is called would only make the callers bigger (tiny-ml's raises) *)
@@ -101,25 +103,24 @@ let cost (e : Tree.expr) : int =
   | Tree.If (_, a, b) when raises b -> nodes a
   | _ -> nodes e
 
+let defined (st : Emit.state) (x : string) : bool =
+  Hashtbl.mem st.values (st.modname ^ "." ^ x)
+
+(* [define st x v]: the module's x is v. A name defined again: a body
+ * inlined from then on would call the new one where its function calls
+ * the old, so none is inlined any more (the toplevel's phrases; the
+ * system's modules define each name once). *)
+let define (st : Emit.state) (x : string) (v : Emit.value) : unit =
+  if defined st x then st.inlines <- Hashtbl.create 16;
+  Hashtbl.replace st.values (st.modname ^ "." ^ x) v
+
 let item (st : Emit.state) (it : Tree.item) : unit =
-  let env = Emit.nowhere () in
-  (* A name defined again: a body inlined from then on would call the
-   * new one where its function calls the old, so none is inlined any
-   * more (the toplevel's phrases; the system's modules define each
-   * name once). *)
-  let define (x : string) (v : Emit.value) : unit =
-    if Hashtbl.mem st.values (st.modname ^ "." ^ x) then st.inlines <- Hashtbl.create 16;
-    Hashtbl.replace st.values (st.modname ^ "." ^ x) v
-  in
   match it with
   | Tree.Itype ds -> List.iter (Emit.register_type st) ds
   | Tree.Iexn (c, args) -> Emit.register_exn st c args
-  | Tree.Iext (x, t, p) ->
-      define x (Emit.Gprim (p, Prims.arity t))
+  | Tree.Iext (x, t, p) -> define st x (Emit.Gprim (p, Prims.arity t))
   | Tree.Ilet (r, bs, _) when List.for_all (fun (_, e) -> is_fun e) bs ->
-      let fresh =
-        List.for_all (fun (x, _) -> not (Hashtbl.mem st.values (st.modname ^ "." ^ x))) bs
-      in
+      let fresh = List.for_all (fun (x, _) -> not (defined st x)) bs in
       let slots =
         List.map
           (fun (x, f) ->
@@ -130,13 +131,12 @@ let item (st : Emit.state) (it : Tree.item) : unit =
       (* without rec, a body sees the name as defined before, if it was
        * (let h x = h x * 2); a new name is defined first, for the
        * calls the compiler makes (Stdlib.match_failure_ in Stdlib) *)
-      let early (x, _, _, _) =
-        r || not (Hashtbl.mem st.values (st.modname ^ "." ^ x)) in
+      let early (x, _, _, _) = r || not (defined st x) in
       let late = List.filter (fun s -> not (early s)) slots in
-      List.iter (fun (x, _, l, k) -> define x (Emit.Gslot (l, Some k)))
-        (List.filter early slots);
+      let def (x, _, l, k) = define st x (Emit.Gslot (l, Some k)) in
+      List.iter def (List.filter early slots);
       List.iter (fun (x, f, l, k) -> static_fun st x f l k) slots;
-      List.iter (fun (x, _, l, k) -> define x (Emit.Gslot (l, Some k))) late;
+      List.iter def late;
       List.iter
         (fun (x, f) ->
           let xs, body = Expr.params f in
@@ -147,25 +147,24 @@ let item (st : Emit.state) (it : Tree.item) : unit =
       List.iter
         (fun (x, e) ->
           st.current <- st.modname ^ "." ^ x;
-          Expr.expr st env e false;
+          Expr.expr st (Emit.nowhere ()) e false;
           if x = "_" then Emit.emit st Opcode.Pop 1
-          else begin
+          else
             let l = Emit.new_label st in
             st.globals <-
               Emit.Word (Emit.Num Emit.unit_word) :: Emit.Label l :: st.globals;
             Emit.emit_lab st Opcode.Setglobal l;
-            define x (Emit.Gslot (l, None))
-          end)
+            define st x (Emit.Gslot (l, None)))
         bs
 
 (* A state apart from st, which stays as it is, without the module m, to
  * load it again. No function is inlined any more: another module's body
  * would call the new m where its function calls the old. *)
 let without (st : Emit.state) (m : string) : Emit.state =
-  { st with values = Types.drop m st.values; constrs = Types.drop m st.constrs;
-    fields = Types.drop m st.fields; inlines = Hashtbl.create 256 }
+  { st with values = Types.drop m st.values;
+    constrs = Types.drop m st.constrs; fields = Types.drop m st.fields;
+    inlines = Hashtbl.create 256 }
 
-(* compile_module st file name items *)
 let compile_module (st : Emit.state) (file : string) (modname : string)
     (items : Tree.item list) : unit =
   st.file <- file;
@@ -176,8 +175,8 @@ let compile_module (st : Emit.state) (file : string) (modname : string)
  * then its globals' slots, between the labels globals and globals_end:
  * the collector's roots. It runs under a handler of last resort: an
  * exception no handler of the program catches is said by
- * Stdlib.uncaught_, which exits. Its fp is the handler's own sp, so that the program's local 0
- * is right above it. *)
+ * Stdlib.uncaught_, which exits. Its fp is the handler's own sp, so
+ * that the program's local 0 is right above it. *)
 let finish (st : Emit.state) : Emit.item list =
   let uncaught = Emit.new_label st in
   Emit.emits st [ (Opcode.Const, 0); (Opcode.Halt, 0) ];
@@ -201,12 +200,10 @@ let finish (st : Emit.state) : Emit.item list =
   List.rev st.code @ code @ List.rev st.funs @ List.rev st.data
   @ (Emit.Label "globals" :: List.rev st.globals) @ [ Emit.Label "globals_end" ]
 
-(* Separate loading, for the loader (Load): link st gives the items
+(* Separate loading, for the loader (Load). [link st]: the items
  * compiled since the last link, as a module to load: its code, its
  * initialization a function of unit whose closure is at the first
- * label returned, then its globals' slots, between the two others.
- * place st at items: their bytes, to be written at the address at, the
- * labels of the modules placed before resolved. *)
+ * label returned, then its globals' slots, between the two others. *)
 let link (st : Emit.state) : Emit.item list * string * string * string =
   let init = Emit.new_label st and gl = Emit.new_label st in
   let gl_end = Emit.new_label st in
@@ -264,29 +261,29 @@ let place_labels (addrs : (string, int) Hashtbl.t) (at : int)
       at + size_of i)
     at items
 
+(* The operand o as a word of data, its labels' addresses in addrs. *)
+let add_operand (addrs : (string, int) Hashtbl.t) (b : Buffer.t)
+    (o : Emit.operand) : unit =
+  match o with
+  | Emit.Num n -> add_word b n
+  | Emit.Lab l -> add_word b (Hashtbl.find addrs l)
+  | Emit.Int n ->
+      add_byte b ((n * 2) + 1);
+      for k = 1 to 3 do add_byte b (n asr ((8 * k) - 1)) done
+  | Emit.Chars s ->
+      for k = 0 to 3 do
+        add_byte b (if k < String.length s then Char.code s.[k] else 0)
+      done
+
+(* The word of an opcode and 23 bits. *)
+let add_ins (b : Buffer.t) (op : Opcode.t) (x : int) : unit =
+  add_byte b (Opcode.code op);
+  for k = 0 to 2 do add_byte b (x asr (8 * k)) done
+
 (* The items' bytes, their labels' addresses in addrs. *)
 let write (addrs : (string, int) Hashtbl.t) (b : Buffer.t)
-    (items : Emit.item list)
-    : unit =
-  let operand (o : Emit.operand) : unit =
-    match o with
-    | Emit.Num n -> add_word b n
-    | Emit.Lab l -> add_word b (Hashtbl.find addrs l)
-    | Emit.Int n ->
-        add_byte b ((n * 2) + 1);
-        for k = 1 to 3 do add_byte b (n asr ((8 * k) - 1)) done
-    | Emit.Chars s ->
-        for k = 0 to 3 do
-          add_byte b (if k < String.length s then Char.code s.[k] else 0)
-        done
-  in
-  (* the word of an opcode and 23 bits *)
-  let ins (op : Opcode.t) (x : int) : unit =
-    add_byte b (Opcode.code op);
-    for k = 0 to 2 do add_byte b (x asr (8 * k)) done
-  in
-  List.iter
-    (fun i ->
+    (items : Emit.item list) : unit =
+  items |> List.iter (fun i ->
       match i with
       | Emit.Label _ -> ()
       | Emit.Ins (op, o) ->
@@ -299,13 +296,13 @@ let write (addrs : (string, int) Hashtbl.t) (b : Buffer.t)
             | Emit.Int n -> (n asr 22, (n * 2) + 1)
             | Emit.Chars _ -> failwith "Compile.write"
           in
-          if fits o then ins op n
-          else begin
-            ins Opcode.Ext hi;
-            ins op (n land 0x7fffff)
-          end
-      | Emit.Word o -> operand o)
-    items
+          if fits o then add_ins b op n
+          else (add_ins b Opcode.Ext hi; add_ins b op (n land 0x7fffff))
+      | Emit.Word o -> add_operand addrs b o)
+
+(* The address of the label l, 0 if it is not placed. *)
+let at (addrs : (string, int) Hashtbl.t) (l : string) : int =
+  try Hashtbl.find addrs l with Not_found -> 0
 
 (* The image's bytes: its header (micro/docs/machine.md: its size,
  * where it starts, collector_word, where its globals start and end,
@@ -316,10 +313,9 @@ let assemble (items : Emit.item list) : string =
   let addrs = Hashtbl.create 1024 in
   let size = place_labels addrs 40 items in
   let b = Buffer.create size in
-  let label (l : string) : int = try Hashtbl.find addrs l with Not_found -> 0 in
   List.iter (add_word b)
-    [ size; label "main"; 0; label "globals"; label "globals_end"; 0; 0;
-      size; 0; label "allocate" ];
+    [ size; at addrs "main"; 0; at addrs "globals"; at addrs "globals_end";
+      0; 0; size; 0; at addrs "allocate" ];
   write addrs b items;
   Buffer.contents b
 
@@ -330,6 +326,8 @@ let size (items : Emit.item list) : int =
 (* A label's address, once placed. *)
 let address (st : Emit.state) (l : string) : int = Hashtbl.find st.addrs l
 
+(* [place st at items]: their bytes, to be written at the address at,
+ * the labels of the modules placed before resolved. *)
 let place (st : Emit.state) (at : int) (items : Emit.item list) : string =
   ignore (place_labels st.addrs at items);
   let b = Buffer.create 4096 in
@@ -341,11 +339,12 @@ let place (st : Emit.state) (at : int) (items : Emit.item list) : string =
  * A label not placed, of a module whose compilation failed, is left
  * out. *)
 let placed_names (st : Emit.state) : (int * string) list =
-  let placed = List.filter (fun (lab, _) -> Hashtbl.mem st.addrs lab) st.names in
+  let placed =
+    List.filter (fun (lab, _) -> Hashtbl.mem st.addrs lab) st.names in
   st.names <- [];
   List.map (fun (lab, n) -> (Hashtbl.find st.addrs lab, n)) placed
 
-(* global st name: the address of the slot of the toplevel name
+(* [global st name]: the address of the slot of the toplevel name
  * (qualified, "M.x"), once placed. *)
 let global (st : Emit.state) (name : string) : int =
   match Hashtbl.find st.values name with

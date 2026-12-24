@@ -89,11 +89,10 @@ type env = {
 exception Error of string * string
 
 let create () : state =
-  { modname = ""; file = ""; code = []; funs = []; data = [];
-    globals = []; nlabel = 0; values = Hashtbl.create 1024; constrs = Hashtbl.create 1024;
-    fields = Hashtbl.create 1024;
-    addrs = Hashtbl.create 1024; current = ""; names = [];
-    inlines = Hashtbl.create 256; inlining = [] }
+  { modname = ""; file = ""; code = []; funs = []; data = []; globals = [];
+    nlabel = 0; values = Hashtbl.create 1024; constrs = Hashtbl.create 1024;
+    fields = Hashtbl.create 1024; addrs = Hashtbl.create 1024; current = "";
+    names = []; inlines = Hashtbl.create 256; inlining = [] }
 
 let error (st : state) (msg : string) : 'a = raise (Error (st.file, msg))
 
@@ -205,13 +204,14 @@ let block (st : state) (tag : int) (words : operand list) : string =
   List.iter (fun w -> st.data <- Word w :: st.data) words;
   l
 
-let string_words (s : string) : operand list =
+(* [chars s i]: s's bytes from i, four to a word. *)
+let rec chars (s : string) (i : int) : operand list =
   let n = String.length s in
-  let rec words (i : int) : operand list =
-    if i >= n then []
-    else Chars (String.sub s i (min 4 (n - i))) :: words (i + 4)
-  in
-  Int n :: words 0
+  if i >= n then []
+  else Chars (String.sub s i (min 4 (n - i))) :: chars s (i + 4)
+
+let string_words (s : string) : operand list =
+  Int (String.length s) :: chars s 0
 
 let string_block (st : state) (s : string) : string =
   block st 252 (string_words s)
@@ -239,17 +239,18 @@ let constr (st : state) (c : string) : cinfo =
   | "::" -> { ctag = 0; carity = 2; cexn = ""; cvalue = "" }
   | _ -> lookup st st.constrs c "constructor"
 
+(* [add_constr st i (c, args)]: c, the i-th constant constructor or the
+ * i-th with arguments. *)
+let add_constr (st : state) (i : int) ((c, args) : string * Tree.ty list)
+    : unit =
+  Hashtbl.replace st.constrs (st.modname ^ "." ^ c)
+    { ctag = i; carity = List.length args; cexn = ""; cvalue = "" }
+
 let register_type (st : state) (d : Tree.tydef) : unit =
   match d.tkind with
   | Tree.Variant cs ->
-      let consts = List.filter (fun (_, args) -> args = []) cs in
-      let blocks = List.filter (fun (_, args) -> args <> []) cs in
-      let add (i : int) ((c, args) : string * Tree.ty list) : unit =
-        Hashtbl.replace st.constrs (st.modname ^ "." ^ c)
-          { ctag = i; carity = List.length args; cexn = ""; cvalue = "" }
-      in
-      List.iteri add consts;
-      List.iteri add blocks
+      List.iteri (add_constr st) (List.filter (fun (_, a) -> a = []) cs);
+      List.iteri (add_constr st) (List.filter (fun (_, a) -> a <> []) cs)
   | Tree.Recordty fs ->
       let n = List.length fs in
       List.iteri

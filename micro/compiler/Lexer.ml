@@ -4,7 +4,15 @@
  * The lexer of u-ML: a file's text to its tokens, each with its line.
  * The keywords and symbols are those of micro/docs/language.md's
  * grammar; a keyword is a Kw, as a symbol is ("let", "->").
+ *
+ * dropped:
+ * Against tiny-ml's lexer (TinyML's Lexer): the attributes ([@...]),
+ * which it skips, u-ML having none.
  *)
+
+(*****************************************************************************)
+(* Tokens *)
+(*****************************************************************************)
 
 type token =
   | Int of int
@@ -28,7 +36,7 @@ let keywords : string list =
     "true"; "false"; "mod"; "land"; "lor"; "lxor"; "lsl"; "lsr"; "asr";
     "val"; "open" ]
 let keywords_ : (string, unit) Hashtbl.t = Hashtbl.create 64
-let () = List.iter (fun (k : string) -> Hashtbl.replace keywords_ k ()) keywords
+let () = keywords |> List.iter (fun k -> Hashtbl.replace keywords_ k ())
 
 (* The symbols of two characters, tried before those of one. *)
 let symbols2 : string list =
@@ -48,6 +56,10 @@ let show (t : token) : string =
   | Tvar s -> "'" ^ s
   | Eof -> "the end"
 
+(*****************************************************************************)
+(* Characters *)
+(*****************************************************************************)
+
 let is_digit (c : char) : bool = c >= '0' && c <= '9'
 let is_lower (c : char) : bool = (c >= 'a' && c <= 'z') || c = '_'
 let is_upper (c : char) : bool = c >= 'A' && c <= 'Z'
@@ -60,6 +72,10 @@ let hex (c : char) : int =
   else if c >= 'a' && c <= 'f' then Char.code c - 87
   else if c >= 'A' && c <= 'F' then Char.code c - 55
   else -1
+
+(*****************************************************************************)
+(* The lexer *)
+(*****************************************************************************)
 
 (* The lexer's state: the text, where it is, its line. *)
 type state = {
@@ -79,25 +95,24 @@ let rec comment (st : state) (depth : int) : unit =
   if st.pos >= String.length st.text then error st "a comment not closed";
   let c = peek st 0 in
   if c = '\n' then st.line <- st.line + 1;
-  if c = '(' && peek st 1 = '*' then begin
-    st.pos <- st.pos + 2;
-    comment st (depth + 1)
-  end
-  else if c = '*' && peek st 1 = ')' then begin
-    st.pos <- st.pos + 2;
-    if depth > 1 then comment st (depth - 1)
-  end
-  else begin
-    st.pos <- st.pos + 1;
-    comment st depth
-  end
+  match c with
+  | '(' when peek st 1 = '*' ->
+      st.pos <- st.pos + 2;
+      comment st (depth + 1)
+  | '*' when peek st 1 = ')' ->
+      st.pos <- st.pos + 2;
+      if depth > 1 then comment st (depth - 1)
+  | _ ->
+      st.pos <- st.pos + 1;
+      comment st depth
 
-(* A char of a string or a char literal, its escapes read. *)
+(* [char_in st]: a char of a string or a char literal, its escapes
+ * read. *)
 let char_in (st : state) : int =
   let c = peek st 0 in
   st.pos <- st.pos + 1;
   if c <> '\\' then Char.code c
-  else begin
+  else
     let e = peek st 0 in
     st.pos <- st.pos + 1;
     match e with
@@ -111,7 +126,6 @@ let char_in (st : state) : int =
         st.pos <- st.pos + 2;
         n
     | _ -> error st ("an unknown escape \\" ^ String.make 1 e)
-  end
 
 let string_lit (st : state) : token =
   let b = Buffer.create 16 in
@@ -144,81 +158,75 @@ let ident (st : state) : string =
   while is_ident (peek st 0) do st.pos <- st.pos + 1 done;
   String.sub st.text start (st.pos - start)
 
-(* x, X, or a path, M.x or M.X, one token. *)
+(* [name st]: x, X, or a path, M.x or M.X, one token. *)
 let rec name (st : state) : token =
   let s = ident st in
   let next = peek st 1 in
-  if is_lower s.[0] then Lid s
-  else if peek st 0 = '.' && (is_lower next || is_upper next) then begin
-    st.pos <- st.pos + 1;
-    match name st with
-    | Lid x -> Lid (s ^ "." ^ x)
-    | Uid x -> Uid (s ^ "." ^ x)
-    | t -> t
-  end
-  else Uid s
+  match () with
+  | _ when is_lower s.[0] -> Lid s
+  | _ when peek st 0 = '.' && (is_lower next || is_upper next) -> (
+      st.pos <- st.pos + 1;
+      match name st with
+      | Lid x -> Lid (s ^ "." ^ x)
+      | Uid x -> Uid (s ^ "." ^ x)
+      | t -> t)
+  | _ -> Uid s
 
 let symbol (st : state) : token =
   let two =
     String.sub st.text st.pos (min 2 (String.length st.text - st.pos))
   in
-  if List.mem two symbols2 then begin
-    st.pos <- st.pos + 2;
-    Kw two
-  end
-  else if String.contains symbols1 (peek st 0) then begin
-    st.pos <- st.pos + 1;
-    Kw (String.make 1 (peek st (-1)))
-  end
-  else error st ("an unexpected character " ^ String.make 1 (peek st 0))
+  match () with
+  | _ when List.mem two symbols2 ->
+      st.pos <- st.pos + 2;
+      Kw two
+  | _ when String.contains symbols1 (peek st 0) ->
+      st.pos <- st.pos + 1;
+      Kw (String.make 1 (peek st (-1)))
+  | _ -> error st ("an unexpected character " ^ String.make 1 (peek st 0))
 
-(* The next token, the blanks and comments before it skipped. *)
+(* [next st]: the next token, the blanks and comments before it
+ * skipped. *)
 let rec next (st : state) : token =
   let c = peek st 0 in
-  if st.pos >= String.length st.text then Eof
-  else if c = '\n' then begin
-    st.line <- st.line + 1;
-    st.pos <- st.pos + 1;
-    next st
-  end
-  else if c = ' ' || c = '\t' || c = '\r' then begin
-    st.pos <- st.pos + 1;
-    next st
-  end
-  else if c = '(' && peek st 1 = '*' then begin
-    st.pos <- st.pos + 2;
-    comment st 1;
-    next st
-  end
-  else if is_digit c then number st
-  else if c = '"' then begin
-    st.pos <- st.pos + 1;
-    string_lit st
-  end
-  else if c = '\'' && (peek st 2 = '\'' || peek st 1 = '\\') then begin
-    st.pos <- st.pos + 1;
-    let n = char_in st in
-    if peek st 0 <> '\'' then error st "a char not closed";
-    st.pos <- st.pos + 1;
-    Char n
-  end
-  else if c = '\'' then begin
-    st.pos <- st.pos + 1;
-    Tvar (ident st)
-  end
-  else if is_upper c then name st
-  else if is_lower c && not (c = '_' && not (is_ident (peek st 1))) then begin
-    let s = ident st in
-    if Hashtbl.mem keywords_ s then Kw s else Lid s
-  end
-  else symbol st
+  match c with
+  | _ when st.pos >= String.length st.text -> Eof
+  | '\n' ->
+      st.line <- st.line + 1;
+      st.pos <- st.pos + 1;
+      next st
+  | ' ' | '\t' | '\r' ->
+      st.pos <- st.pos + 1;
+      next st
+  | '(' when peek st 1 = '*' ->
+      st.pos <- st.pos + 2;
+      comment st 1;
+      next st
+  | _ when is_digit c -> number st
+  | '"' ->
+      st.pos <- st.pos + 1;
+      string_lit st
+  | '\'' when peek st 2 = '\'' || peek st 1 = '\\' ->
+      st.pos <- st.pos + 1;
+      let n = char_in st in
+      if peek st 0 <> '\'' then error st "a char not closed";
+      st.pos <- st.pos + 1;
+      Char n
+  | '\'' ->
+      st.pos <- st.pos + 1;
+      Tvar (ident st)
+  | _ when is_upper c -> name st
+  | _ when is_lower c && not (c = '_' && not (is_ident (peek st 1))) ->
+      let s = ident st in
+      if Hashtbl.mem keywords_ s then Kw s else Lid s
+  | _ -> symbol st
 
-(* tokens file text *)
+(* [all st acc]: the tokens read before (acc, the last first), then
+ * those from st's place on. *)
+let rec all (st : state) (acc : t list) : t list =
+  let tok = next st in
+  let t = { tok; tline = st.line } in
+  if tok = Eof then List.rev (t :: acc) else all st (t :: acc)
+
 let tokens (file : string) (text : string) : t array =
-  let st = { file; text; pos = 0; line = 1 } in
-  let rec loop (acc : t list) : t list =
-    let tok = next st in
-    let t = { tok; tline = st.line } in
-    if tok = Eof then List.rev (t :: acc) else loop (t :: acc)
-  in
-  Array.of_list (loop [])
+  Array.of_list (all { file; text; pos = 0; line = 1 } [])

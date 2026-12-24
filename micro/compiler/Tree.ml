@@ -8,7 +8,16 @@
  * of the parameter, [a; b] is a :: (b :: []), a && b an If, a .( i ) a
  * call of Array.get. A name is its path as written ("x", "List.map",
  * "Some", "Shape.Circle"). A line is kept where an error or
- * Match_failure needs one. *)
+ * Match_failure needs one.
+ *
+ * dropped:
+ * Against tiny-ml's tree (TinyML's Tree): the patterns of records and
+ * the as-patterns, and the tables of constructors and fields, which are
+ * Types' and Emit's here. *)
+
+(*****************************************************************************)
+(* Types, patterns and expressions *)
+(*****************************************************************************)
 
 type ty =
   | Tyvar of string
@@ -51,6 +60,10 @@ type expr =
   | Annot of expr * ty
 
 and case = { cpat : pat; cguard : expr option; cbody : expr }
+
+(*****************************************************************************)
+(* Items *)
+(*****************************************************************************)
 
 type tydef_kind =
   | Alias of ty

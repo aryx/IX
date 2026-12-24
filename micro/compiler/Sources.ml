@@ -8,6 +8,10 @@
  * line ends them (micro/tests/boot.sh and self.sh write them).
  *)
 
+(*****************************************************************************)
+(* Names *)
+(*****************************************************************************)
+
 (* The index of the last c in s before i, -1 if none. *)
 let rec last (s : string) (c : char) (i : int) : int =
   if i < 0 || s.[i] = c then i else last s c (i - 1)
@@ -21,6 +25,11 @@ let module_name (file : string) : string =
   let upper = if c >= 'a' && c <= 'z' then Char.chr (Char.code c - 32) else c in
   String.make 1 upper ^ String.sub file (start + 1) (stop - start - 1)
 
+(*****************************************************************************)
+(* Files and lines *)
+(*****************************************************************************)
+
+(* [read_lines b n]: n lines of the input added to b. *)
 let rec read_lines (b : Buffer.t) (n : int) : unit =
   if n > 0 then begin
     Buffer.add_string b (read_line ());
@@ -33,11 +42,10 @@ let rec read_lines (b : Buffer.t) (n : int) : unit =
 let next () : (string * string) option =
   let name = try read_line () with End_of_file -> "" in
   if name = "" then None
-  else begin
+  else
     let b = Buffer.create 4096 in
     read_lines b (int_of_string (read_line ()));
     Some (name, Buffer.contents b)
-  end
 
 (* The lines of a text, the empty ones dropped: the files init and
  * build list files so. *)

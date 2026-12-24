@@ -91675,3 +91675,51 @@ Once measured, Claude planned to answer the Pi 2 question with those numbers.
 **Yoann:**
 
 > yes
+
+------------------------------------------------------------------------
+
+## 2026-12-24 14:17
+
+**Yoann:**
+
+> the buffer cache is such a great opti in the Linux kernel that avoid those "micro" opti like compiling whole directory and allows the programmer to keep simple programs (compile one unit at a time and let the buffer cache and multi cores speedup things)
+
+**Claude (summary):**
+
+Claude committed the Hashtbl change as 298d34b1, using power-of-two bucket counts that cut kernel instructions 8.0%.
+Claude committed the qunlock fix as 8eb30ff5, waking only when a process waits, for a further 5.6% cut.
+Claude committed the plan, profile script, read-count patch and run files as 87b3cea6, all still unpushed.
+Claude then asked whether to push the three local commits to the remote.
+Claude reverted read_string, left p2v unchanged, and rebuilt the shared objects that broke linking.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 14:47
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude reported that the three commits were pushed to `main`, along with other unpushed commits such as `24b5d61b`.
+Claude expected CI's `self` job to run the first full `make self-mix` with the `Hashtbl` and `qunlock` changes.
+Claude warned that the job will likely still fail on `tiny/.depend` line ordering, the known locale bug masking other mismatches.
+Claude recommended building a file cache next, so a hit costs one lookup and one copy instead of 1 KB blocks.
+Claude offered to write that cache design into the plan.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 14:22
+
+**Yoann:**
+
+> why this was not detected by a test?
+
+**Claude (summary):**
+
+Claude recommended committing the compiler tidy, with plan.md and notes_tidying.md updated to mark compiler/ done.
+Claude found the bug went undetected because only speed.sh failed, while self.sh compared same-compiler builds.
+Claude proposed a byte-comparison check against HEAD's micro-ml as a script for future compiler refactors, not in make test.
+Claude measured the tidy at 0.3% boot cost after restoring lazy lookups and closures in the parser's hot loops.
+Claude reported make test passing (228 jobs, 0 failures) and u-IX at 10,010 lines, 10 over budget.

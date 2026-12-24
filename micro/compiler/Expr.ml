@@ -48,24 +48,23 @@ let rec test (st : Emit.state) (p : Tree.pat) (a : access) (fail : string)
       Emit.emit_lab st Opcode.Jumpz fail
   | Tree.Pconstr (c, _) ->
       let ci = Emit.constr st c in
-      if ci.cexn <> "" then begin
-        load st a;
-        Emit.field st 0;
-        Emit.emit_lab st Opcode.Const ci.cexn;
-        Emit.emit st Opcode.Eq 0;
-        Emit.emit_lab st Opcode.Jumpz fail
-      end
-      else if ci.carity = 0 then compare_to st a ci.ctag fail
-      else begin
-        load st a;
-        Emit.emits st [ (Opcode.Const, 1); (Opcode.And, 0) ];
-        Emit.emit_lab st Opcode.Jumpnz fail;
-        load st a;
-        Emit.emits st Emit.header_tag;
-        Emit.emit st Opcode.Const ci.ctag;
-        Emit.emit st Opcode.Eq 0;
-        Emit.emit_lab st Opcode.Jumpz fail
-      end
+      (match () with
+       | _ when ci.cexn <> "" ->
+           load st a;
+           Emit.field st 0;
+           Emit.emit_lab st Opcode.Const ci.cexn;
+           Emit.emit st Opcode.Eq 0;
+           Emit.emit_lab st Opcode.Jumpz fail
+       | _ when ci.carity = 0 -> compare_to st a ci.ctag fail
+       | _ ->
+           load st a;
+           Emit.emits st [ (Opcode.Const, 1); (Opcode.And, 0) ];
+           Emit.emit_lab st Opcode.Jumpnz fail;
+           load st a;
+           Emit.emits st Emit.header_tag;
+           Emit.emit st Opcode.Const ci.ctag;
+           Emit.emit st Opcode.Eq 0;
+           Emit.emit_lab st Opcode.Jumpz fail)
   | Tree.Por (p1, p2) ->
       let alt = Emit.new_label st and ok = Emit.new_label st in
       test st p1 a alt;
@@ -156,13 +155,41 @@ let full_prim (st : Emit.state) (env : Emit.env) (e : Tree.expr)
       | _ -> None)
   | _ -> None
 
-(* fun _e1 ... _en -> p _e1 ... _en: a primitive as a value *)
+(* [eta x n 1 []]: fun _e1 ... _en -> x _e1 ... _en, the primitive x
+ * as a value. *)
 let rec eta (x : string) (n : int) (i : int) (args : Tree.expr list)
     : Tree.expr =
   if i > n then Tree.Apply (Tree.Var x, List.rev args)
   else
     let a = "_e" ^ string_of_int i in
     Tree.Fun (a, None, eta x n (i + 1) (Tree.Var a :: args))
+
+(* opti: when the arguments of an inlined call are all locals of the
+ * caller, none is copied: each parameter names its argument's slot
+ * (Stdlib.compare's is_string_ a). [alias env (p, a)]: p's slot, if a
+ * is a local. *)
+let alias (env : Emit.env) ((p, a) : string * Tree.expr)
+    : (string * Emit.var) list =
+  match a with
+  | Tree.Var y -> (
+      match List.assoc_opt y env.vars with Some v -> [ (p, v) ] | None -> [])
+  | _ -> []
+
+(* [jump_if st on l]: the jump to l when the machine's word on top is on
+ * (1 for true). *)
+let jump_if (st : Emit.state) (on : bool) (l : string) : unit =
+  Emit.emit_lab st (if on then Opcode.Jumpnz else Opcode.Jumpz) l
+
+(* The local v pushed. *)
+let rec push_var (st : Emit.state) (v : Emit.var) : unit =
+  match v with
+  | Emit.Vlocal k -> Emit.emit st Opcode.Local k
+  | Emit.Varg i -> Emit.emit st Opcode.Local (Emit.arg_slot i)
+  | Emit.Venv i ->
+      Emit.emit st Opcode.Local Emit.clo_slot;
+      Emit.field st i
+  | Emit.Vself -> Emit.emit st Opcode.Local Emit.clo_slot
+  | Emit.Vknown (_, v) -> push_var st v
 
 let rec expr (st : Emit.state) (env : Emit.env) (e : Tree.expr) (tail : bool)
     : unit =
@@ -300,43 +327,29 @@ and slide (st : Emit.state) (d : int) (n : int) : unit =
   if n > 0 then Emit.emit st Opcode.Pop n
 
 and var (st : Emit.state) (env : Emit.env) (x : string) : unit =
-  let rec load (v : Emit.var) : unit =
-    match v with
-    | Emit.Vlocal k -> Emit.emit st Opcode.Local k
-    | Emit.Varg i -> Emit.emit st Opcode.Local (Emit.arg_slot i)
-    | Emit.Venv i ->
-        Emit.emit st Opcode.Local Emit.clo_slot;
-        Emit.field st i
-    | Emit.Vself -> Emit.emit st Opcode.Local Emit.clo_slot
-    | Emit.Vknown (_, v) -> load v
-  in
   match find_var x env with
-  | Some v -> load v
+  | Some v -> push_var st v
   | None -> (
       match Emit.global_value st x with
       | Emit.Gslot (l, _) -> Emit.emit_lab st Opcode.Global l
       | Emit.Gprim (_, n) -> expr st env (eta x n 1 []) false)
 
 and construct (st : Emit.state) (env : Emit.env) (c : string)
-    (es : Tree.expr list)
-    : unit =
+    (es : Tree.expr list) : unit =
   let ci = Emit.constr st c in
-  if ci.cexn <> "" then
-    if es = [] then Emit.emit_lab st Opcode.Const ci.cvalue
-    else begin
+  match () with
+  | _ when ci.cexn <> "" && es = [] -> Emit.emit_lab st Opcode.Const ci.cvalue
+  | _ when ci.cexn <> "" ->
       Emit.emit_lab st Opcode.Const ci.cexn;
       push_all st (Emit.push env) es;
       Prims.alloc st env.depth (ci.carity + 1) 0
-    end
-  else if ci.carity = 0 then Emit.emit_int st Opcode.Const ci.ctag
-  else begin
-    push_all st env es;
-    Prims.alloc st env.depth ci.carity ci.ctag
-  end
+  | _ when ci.carity = 0 -> Emit.emit_int st Opcode.Const ci.ctag
+  | _ ->
+      push_all st env es;
+      Prims.alloc st env.depth ci.carity ci.ctag
 
 and apply (st : Emit.state) (env : Emit.env) (f : Tree.expr)
-    (args : Tree.expr list)
-    (tail : bool) : unit =
+    (args : Tree.expr list) (tail : bool) : unit =
   let n = List.length args in
   match f with
   | Tree.Var x
@@ -351,29 +364,18 @@ and apply (st : Emit.state) (env : Emit.env) (f : Tree.expr)
  * and globals, qualified, so the caller's locals cannot take them.
  * Web.wp "OCaml" ran 282 M instructions, 262 M with it. *)
 and inline (st : Emit.state) (env : Emit.env) (x : string)
-    (args : Tree.expr list)
-    (tail : bool) : unit =
+    (args : Tree.expr list) (tail : bool) : unit =
   let xs, body = Hashtbl.find st.inlines x in
   st.inlining <- x :: st.inlining;
   let pairs = List.rev (List.map2 (fun p a -> (p, a)) xs args) in
-  (* opti: when the arguments are all locals of the caller, none is
-   * copied: each parameter names its argument's slot (Stdlib.compare's
-   * is_string_ a). *)
-  let alias ((p, a) : string * Tree.expr) : (string * Emit.var) list =
-    match a with
-    | Tree.Var y -> (
-        match List.assoc_opt y env.vars with Some v -> [ (p, v) ] | None -> [])
-    | _ -> []
-  in
-  let aliases = List.concat (List.map alias pairs) in
+  let aliases = List.concat (List.map (alias env) pairs) in
   if List.length aliases = List.length pairs then
     expr st { env with vars = aliases @ env.vars } body tail
   else expr st env (Tree.Let (pairs, body)) tail;
   st.inlining <- List.tl st.inlining
 
 and called (st : Emit.state) (env : Emit.env) (f : Tree.expr)
-    (args : Tree.expr list)
-    (tail : bool) : unit =
+    (args : Tree.expr list) (tail : bool) : unit =
   let n = List.length args in
   match full_prim st env (Tree.Apply (f, args)) with
   | Some (p, es) ->
@@ -393,14 +395,9 @@ and called (st : Emit.state) (env : Emit.env) (f : Tree.expr)
 
 (* A primitive's arguments pushed, each made the word it wants. *)
 and push_prim (st : Emit.state) (env : Emit.env) (p : string)
-    (es : Tree.expr list)
-    : unit =
+    (es : Tree.expr list) : unit =
   let env =
-    if p = "pokeb" then begin
-      Emit.emit st Opcode.Const 0;
-      Emit.push env
-    end
-    else env
+    if p = "pokeb" then (Emit.emit st Opcode.Const 0; Emit.push env) else env
   in
   let words, _, _ = Prims.prim_row st p in
   let later = ref [] in
@@ -440,11 +437,7 @@ and simple (st : Emit.state) (env : Emit.env) (e : Tree.expr) : bool =
  * not, and an if of them, && and || (the parser's ifs of true and
  * false). Any other bool is made the word 0 or 1. *)
 and cond (st : Emit.state) (env : Emit.env) (c : Tree.expr) (on : bool)
-    (l : string)
-    : unit =
-  let jump () : unit =
-    Emit.emit_lab st (if on then Opcode.Jumpnz else Opcode.Jumpz) l
-  in
+    (l : string) : unit =
   match c with
   | Tree.Constr (b, []) when b = "true" || b = "false" ->
       if (b = "true") = on then Emit.emit_lab st Opcode.Jump l
@@ -464,11 +457,11 @@ and cond (st : Emit.state) (env : Emit.env) (c : Tree.expr) (on : bool)
           push_prim st env p es;
           Emit.emits st ops;
           if w = Prims.Value then Prims.untag st Prims.N;
-          jump ()
+          jump_if st on l
       | None ->
           expr st env c false;
           Prims.untag st Prims.N;
-          jump ())
+          jump_if st on l)
 
 (* n calls of the closure on top, an argument each, the last a tail call
  * if tail: the callee's code jumped to, its closure under the return
@@ -490,26 +483,25 @@ and calls (st : Emit.state) (env : Emit.env) (n : int) (tail : bool) : unit =
 and replace_frame (st : Emit.state) (env : Emit.env) (m : int) : unit =
   let n = env.words in
   let deepest = -2 - n in
-  if m <= n then begin
-    if m < n then
-      Emit.emits st
-        [ (Opcode.Local, Emit.ret_slot); (Opcode.Setlocal, deepest + m) ];
-    for i = 1 to m do Emit.emit st Opcode.Setlocal (deepest + m - i) done;
-    Emit.emit st Opcode.Leave 0;
-    if m < n then Emit.emit st Opcode.Pop (n - m)
-  end
-  else begin
-    (* they go over the return address and fp, kept first above them,
-     * with the new sp *)
-    Emit.emits st [ (Opcode.Local, Emit.ret_slot); (Opcode.Fp, 0) ];
-    if m - n > 1 then Emit.emit st Opcode.Sub (4 * (m - n - 1));
-    Emit.emit st Opcode.Local Emit.fp_slot;
-    for i = 0 to m do
-      Emit.emits st
-        [ (Opcode.Local, env.depth + i); (Opcode.Setlocal, deepest + i) ]
-    done;
-    Emit.emits st [ (Opcode.Setfp, 0); (Opcode.Setsp, 0) ]
-  end
+  match () with
+  | _ when m <= n ->
+      if m < n then
+        Emit.emits st
+          [ (Opcode.Local, Emit.ret_slot); (Opcode.Setlocal, deepest + m) ];
+      for i = 1 to m do Emit.emit st Opcode.Setlocal (deepest + m - i) done;
+      Emit.emit st Opcode.Leave 0;
+      if m < n then Emit.emit st Opcode.Pop (n - m)
+  | _ ->
+      (* they go over the return address and fp, kept first above them,
+       * with the new sp *)
+      Emit.emits st [ (Opcode.Local, Emit.ret_slot); (Opcode.Fp, 0) ];
+      if m - n > 1 then Emit.emit st Opcode.Sub (4 * (m - n - 1));
+      Emit.emit st Opcode.Local Emit.fp_slot;
+      for i = 0 to m do
+        Emit.emits st
+          [ (Opcode.Local, env.depth + i); (Opcode.Setlocal, deepest + i) ]
+      done;
+      Emit.emits st [ (Opcode.Setfp, 0); (Opcode.Setsp, 0) ]
 
 (* The value of e pushed, for a name: what the name is. self is the name
  * itself when e, a function, is recursive. *)
@@ -538,18 +530,16 @@ and bound (st : Emit.state) (env : Emit.env) (self : string) (e : Tree.expr)
 and one_by_one (st : Emit.state) ((code, n) : Emit.known) (f : string)
     (me : (string * Emit.var) list) : string =
   if n = 1 then code
-  else begin
+  else
     let l = Emit.new_label st in
     (match eta f n 1 [] with
      | Tree.Fun (x, _, b) -> ignore (lambda st (Emit.nowhere ()) me [ x ] b l)
      | _ -> ());
     l
-  end
 
 (* A closure pushed: its code, then the variables free in it. *)
 and make_closure (st : Emit.state) (env : Emit.env) (code : string)
-    (free : string list)
-    : unit =
+    (free : string list) : unit =
   Emit.emit_lab st Opcode.Const code;
   List.iteri (fun i y -> var st (Emit.pushn env (i + 1)) y) free;
   Prims.alloc st env.depth (List.length free + 1) 247
@@ -557,8 +547,9 @@ and make_closure (st : Emit.state) (env : Emit.env) (code : string)
 (* The code of a function of the parameters xs, compiled apart, at the
  * label code; me, its own name, if any. The names it captured of those
  * around it, in their fields' order. *)
-and lambda (st : Emit.state) (around : Emit.env) (me : (string * Emit.var) list)
-    (xs : string list) (body : Tree.expr) (code : string) : string list =
+and lambda (st : Emit.state) (around : Emit.env)
+    (me : (string * Emit.var) list) (xs : string list) (body : Tree.expr)
+    (code : string) : string list =
   let saved = st.code in
   st.code <- [ Emit.Label code ];
   st.names <- (code, st.current) :: st.names;
@@ -575,8 +566,7 @@ and lambda (st : Emit.state) (around : Emit.env) (me : (string * Emit.var) list)
 
 (* The cases of a match or a handler: the value in slot s, on top. *)
 and cases (st : Emit.state) (env : Emit.env) (s : int) (cs : Tree.case list)
-    (tail : bool)
-    (failure : unit -> unit) : unit =
+    (tail : bool) (failure : unit -> unit) : unit =
   let fin = Emit.new_label st in
   List.iter
     (fun (c : Tree.case) ->

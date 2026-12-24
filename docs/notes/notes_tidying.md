@@ -341,16 +341,21 @@ apps/Calc.ml, beside TinyAppCalculator, was the pilot.
 
 As of 2026-12-24:
 - Tidied: apps/ (Calc, Snake, Utils, Shell, Vcs, Web, Paint); lib/;
-  ui/; system/; graphics/; kernel/; net/.
+  ui/; system/; graphics/; kernel/; net/; compiler/ (2026-12-24).
 - Moved (2026-12-23): System and Console to system/, since they load
   after the applications; kernel/'s drivers to kernel/devices/ and the
   boot image's own modules (Heap, Load, Toplevel, Boot) to
   kernel/image/.
-- Next, in this order (the author: "I like your plan and the order"):
-  compiler/, then machine/ (the author, 2026-12-24: "let's do 1, the
-  compiler/"). compiler/Compile.ml, past section 6's 700 lines, was
-  split first into Emit, Prims, Expr and Compile, in a commit that only
-  moves code.
+- Next (the author: "I like your plan and the order"): machine/, the
+  last. compiler/Compile.ml, past section 6's 700 lines, was split
+  first into Emit, Prims, Expr and Compile, in a commit that only moves
+  code.
+- In compiler/, a refactoring is checked by compiling the same sources
+  with HEAD's micro-ml and the new one: the images must be the same
+  bytes. self.sh cannot see a change of what micro-ml emits (both of its
+  compilers have it), and only speed.sh sees a lost optimization. A
+  nested closure can be the faster form on u-IX: Parser's three hottest
+  loops stay closures (opti: in binop), 0.5% of the boot as functions.
 - Open questions on apps/: Calc's 12 * + (keep it as a difference
   from calc, or replace the operator as calc does), and the layout's
   numbers in Calc's and Snake's draw(), left unnamed.

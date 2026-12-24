@@ -103,9 +103,6 @@ let once (made : (int * 'a) list ref) (k : int) (make : unit -> 'a) : 'a =
 (* A type for a message; its variables 'a, 'b in the order they come,
  * names shared by the types of one message. *)
 let rec show (names : (int * string) list ref) (t : ty) : string =
-  let show_all (sep : string) (ts : ty list) : string =
-    String.concat sep (List.map (show names) ts)
-  in
   match repr t with
   | Tvar v ->
       once names v.tid (fun () ->
@@ -119,7 +116,8 @@ let rec show (names : (int * string) list ref) (t : ty) : string =
   | Tcon ("*", ts) -> String.concat " * " (List.map (atom names) ts)
   | Tcon (n, []) -> n
   | Tcon (n, [ t ]) -> atom names t ^ " " ^ n
-  | Tcon (n, ts) -> "(" ^ show_all ", " ts ^ ") " ^ n
+  | Tcon (n, ts) ->
+      "(" ^ String.concat ", " (List.map (show names) ts) ^ ") " ^ n
 
 (* t, in parentheses if an arrow or a tuple, as OCaml prints it. *)
 and atom (names : (int * string) list ref) (t : ty) : string =
@@ -127,7 +125,7 @@ and atom (names : (int * string) list ref) (t : ty) : string =
   | Tcon ("->", _) | Tcon ("*", _) -> "(" ^ show names t ^ ")"
   | _ -> show names t
 
-(* t, its parameters replaced by args *)
+(* [subst args t]: t, its parameters replaced by args. *)
 let subst (args : ty list) (t : ty) : ty =
   map_vars (fun t -> match t with Tgen i -> List.nth args i | _ -> t) t
 
@@ -191,7 +189,7 @@ and bind (st : state) (v : tvar) (t : ty) : unit =
   if occurs v t then error st ("a cyclic type " ^ show (ref []) t);
   v.tlink <- Some t
 
-(* t with its abbreviations expanded, at its head *)
+(* [head st t]: t with its abbreviations expanded, at its head. *)
 let rec head (st : state) (t : ty) : ty =
   match expand st (repr t) with Some t -> head st t | None -> repr t
 
@@ -223,38 +221,24 @@ let module_of (name : string) : string =
  * the machine's state, which the page Machine.md shows), nor declares
  * an external (item): else a phrase could make a capability of an int,
  * (magic_ 0 : Cap.disk), or poke Cap's word that says it gave them. *)
-let resolve (st : state) (l : (string, 'a) Hashtbl.t) (name : string)
+let rec resolve (st : state) (l : (string, 'a) Hashtbl.t) (name : string)
     (what : string) (any : bool) : string * 'a =
   let suffix = "." ^ name in
-  let ends (n : string) : bool =
-    let k = String.length n - String.length suffix in
-    k > 0 && String.sub n k (String.length suffix) = suffix
+  let tried =
+    if qualified name then [ name ]
+    else [ st.modname ^ suffix; "Stdlib" ^ suffix; name ]
   in
-  let candidates () : (string * 'a) list =
-    if any && not (qualified name) then
-      Hashtbl.fold
-        (fun (n : string) (x : 'a) (acc : (string * 'a) list) ->
-          if ends n then (n, x) :: acc else acc)
-        l []
-    else []
-  in
-  let rec first (names : string list) : string * 'a =
-    match names with
-    | n :: rest -> (
-        match Hashtbl.find_opt l n with Some x -> (n, x) | None -> first rest)
-    | [] -> (
-        match candidates () with
+  let q, x =
+    match first_in l tried with
+    | Some found -> found
+    | None -> (
+        match if any && not (qualified name) then of_others l name else [] with
         | [ x ] -> x
         | [] -> error st ("unbound " ^ what ^ " " ^ name)
         | _ ->
             error st
               ("the " ^ what ^ " " ^ name
                ^ " is of several modules: say which"))
-  in
-  let q, x =
-    first
-      (if qualified name then [ name ]
-       else [ st.modname ^ suffix; "Stdlib" ^ suffix; name ])
   in
   let own = q.[String.length q - 1] = '_' and m = module_of q in
   (match () with
@@ -267,6 +251,26 @@ let resolve (st : state) (l : (string, 'a) Hashtbl.t) (name : string)
        error st (q ^ " is the kernel's")
    | _ -> ());
   (q, x)
+
+(* [first_in l names]: the first of names that l has, with what l has
+ * for it. *)
+and first_in (l : (string, 'a) Hashtbl.t) (names : string list)
+    : (string * 'a) option =
+  match names with
+  | [] -> None
+  | n :: rest -> (
+      match Hashtbl.find_opt l n with
+      | Some x -> Some (n, x)
+      | None -> first_in l rest)
+
+(* [of_others l name]: the names of l of any module whose base is name,
+ * with what l has for them. *)
+and of_others (l : (string, 'a) Hashtbl.t) (name : string)
+    : (string * 'a) list =
+  Hashtbl.fold
+    (fun (n : string) (x : 'a) (acc : (string * 'a) list) ->
+      if base n = name && qualified n then (n, x) :: acc else acc)
+    l []
 
 let builtins : (string * int) list =
   [ ("int", 0); ("char", 0); ("string", 0); ("bytes", 0); ("bool", 0);
@@ -547,8 +551,7 @@ and cases (st : state) (env : (string * ty) list) (cs : Tree.case list) (t : ty)
         | None -> None
       in
       let body = check st env c.cbody r in
-      let case : Tree.case = { cpat = p; cguard = g; cbody = body } in
-      case)
+      ({ cpat = p; cguard = g; cbody = body } : Tree.case))
     cs
 
 (*****************************************************************************)
@@ -662,29 +665,27 @@ let item (st : state) (it : Tree.item) : Tree.item =
       check_general st st.tyvars;
       List.iter2
         (fun (x, e) t ->
-          if x <> "_" then begin
-            check_value st x e t;
-            define st x (generalize t)
-          end)
+          if x <> "_" then (check_value st x e t; define st x (generalize t)))
         bs ts;
       Tree.Ilet (r, bs, line)
 
+(* The constructors of the built-in types: bool's, unit's, list's. *)
+let builtin_constrs : (string * cdecl) list =
+  [ ("true", { ctype = "bool"; cparams = 0; cargs = [] });
+    ("false", { ctype = "bool"; cparams = 0; cargs = [] });
+    ("()", { ctype = "unit"; cparams = 0; cargs = [] });
+    ("[]", { ctype = "list"; cparams = 1; cargs = [] });
+    ("::", { ctype = "list"; cparams = 1;
+             cargs = [ Tgen 0; Tcon ("list", [ Tgen 0 ]) ] }) ]
+
 let create () : state =
-  let v = Tgen 0 in
   let cdecls = Hashtbl.create 1024 in
-  let builtin (c : string) (ty : string) (n : int) (args : ty list) : unit =
-    Hashtbl.replace cdecls c { ctype = ty; cparams = n; cargs = args }
-  in
-  builtin "true" "bool" 0 [];
-  builtin "false" "bool" 0 [];
-  builtin "()" "unit" 0 [];
-  builtin "[]" "list" 1 [];
-  builtin "::" "list" 1 [ v; Tcon ("list", [ v ]) ];
+  builtin_constrs |> List.iter (fun (c, d) -> Hashtbl.replace cdecls c d);
   { modname = ""; file = ""; line = 0; nvar = 0; tyvars = [];
     values = Hashtbl.create 4096; kinds = Hashtbl.create 1024; cdecls;
     fdecls = Hashtbl.create 1024; phrase = false; guarded = false }
 
-(* check_module st file name items: the items with their names
+(* [check_module st file modname items]: the items with their names
  * qualified. *)
 let check_module (st : state) (file : string) (modname : string)
     (items : Tree.item list) : Tree.item list =
@@ -720,22 +721,23 @@ let user_in (m : string) (l : (string, 'a) Hashtbl.t) (uses : 'a -> bool)
       if module_of n <> m && uses x then module_of n else found)
     l found
 
+(* [uses m t]: whether t is made of one of m's types. *)
+let rec uses (m : string) (t : ty) : bool =
+  match repr t with
+  | Tcon (n, ts) -> module_of n = m || List.exists (uses m) ts
+  | _ -> false
+
 (* A module whose types are made of m's, "" if none. If m came back with
  * its types changed, that module would still give values of the old
  * ones, taken for the new. *)
 let user (st : state) (m : string) : string =
-  let rec uses (t : ty) : bool =
-    match repr t with
-    | Tcon (n, ts) -> module_of n = m || List.exists uses ts
-    | _ -> false
-  in
   let alias (k : kind) : bool =
-    match k with Dalias t -> uses t | _ -> false
+    match k with Dalias t -> uses m t | _ -> false
   in
-  user_in m st.values uses
+  user_in m st.values (uses m)
     (user_in m st.kinds alias
-       (user_in m st.cdecls (fun (d : cdecl) -> List.exists uses d.cargs)
-          (user_in m st.fdecls (fun (d : fdecl) -> uses d.fty) "")))
+       (user_in m st.cdecls (fun (d : cdecl) -> List.exists (uses m) d.cargs)
+          (user_in m st.fdecls (fun (d : fdecl) -> uses m d.fty) "")))
 
 (*****************************************************************************)
 (* The toplevel's phrases *)

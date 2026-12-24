@@ -92015,3 +92015,31 @@ Claude asked whether to commit plan.md and prompt-history.md, which Yoann then a
 **Yoann:**
 
 > and also in the u-ix.html page, add link to wikipedia for Oberon
+
+------------------------------------------------------------------------
+
+## 2026-12-24 17:24
+
+**Yoann:**
+
+> so what is the perf improvement with step 2?
+
+**Claude (summary):**
+
+Claude reported the finished step-2 whole build: file reads fell from 252 s to 175 s, 31% less.
+Claude found the kernel's garbage collector dropped from 109 s to 78 s with step 2, while total lock time rose to 1,507 s.
+Claude found `mk` wall time rose from 2,421 s before to 2,483 s, so the build got no faster overall.
+Claude attributed the flat totals to other lock holders, such as opens under `/env` and card reads, offsetting the file-read gain.
+Claude asked whether to commit the file cache, steps 1 and 2 (about 200 lines), or set it aside.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 17:50
+
+**Yoann:**
+
+> Check the step-2 whole self build result (task b7bs2hi71) and compare with docs/plans/9pi_self_speed/2026-12-24-full-fcache.txt
+
+**Claude (summary):**
+
+Claude reported that step 2 cut file-read lock time from 189 s to 175 s and the collector from 109 s to 78 s. Whole-build totals did not improve: kernel lock time stayed about 1,500 s and `mk` wall time rose from 2,405 s to 2,483 s, within run-to-run noise. Claude attributed the stall to other lock holders, such as opens and walks, writes, and page zeroing for the linker. Claude then asked whether to commit the file cache (steps 1 and 2, about 200 lines, `make test` passing) or set it aside. The results are recorded in `docs/plans/9pi_self_speed/2026-12-24-full-fcache-readto.txt`, and nothing is committed.

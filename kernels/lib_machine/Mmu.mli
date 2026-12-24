@@ -146,12 +146,15 @@ val copy_range : int -> int -> int -> int -> bool
  * - [read] reads all [n] bytes, or returns None;
  * - [room] says how many of [n] bytes the user can write;
  * - [copyout] writes all of [s] (and returns true), or up to the first
- *   page out of reach;
+ *   page out of reach; [copyout_phys pgdir va pa n] the same with the
+ *   [n] bytes at the physical address [pa] (a page of a file kept by
+ *   Kfs), with no string between;
  * - [read_string] reads a string whose NUL is within [max] bytes;
  * - [write] writes to any page mapped (when exec loads a program). *)
 val read_prefix : int -> int -> int -> string
 val read : int -> int -> int -> string option
 val room : int -> int -> int -> int
 val copyout : int -> int -> string -> bool
+val copyout_phys : int -> int -> int -> int -> bool
 val read_string : int -> int -> int -> string option
 val write : int -> int -> string -> bool

@@ -308,6 +308,181 @@ let start_writer caps =
   end
 
 (* (a file of mini-mkfs's has no time: the kernel's date, as a device's) *)
+(*****************************************************************************)
+(* An optimization: a cache of files' pages *)
+(*****************************************************************************)
+
+(* A file's bytes kept by pages of 4 KB, by the file and the page's
+ * rank in it (Plan 9's cache.c, Linux's page cache), with the file's
+ * size: a read that finds every page it covers is copied from them,
+ * without the storage qlock and without Xv6fs. Without them, a read of
+ * 3 KB went through Xv6fs's three blocks of 1 KB, each a block's number
+ * looked for and a piece cut by cache_read, the bytes copied four
+ * times, and it waited for the qlock behind other processes' card
+ * transfers. In make self, programs read 2.39 GB, 85% of it a file
+ * read again, at about 12 MB/s from the pieces (plan_9pi_self_speed.md,
+ * 2026-12-24).
+ * A file is forgotten, pages and size, before anything changes it (a
+ * write, a truncation, a removal, a create), under the qlock: a read
+ * that then misses takes the qlock, and waits for the change to end.
+ * The kernel's lock is kept from a page's test to its copy (no card's
+ * transfer in between), so no change comes in between.
+ * [files_cached] false: every read Xv6fs's, as before. *)
+let files_cached = ref true
+let fpage = 4096
+(* 16384 pages at most, 64 MB, given back by a clock as the pieces'
+ * (below), and first when the machine has no page left: their bytes
+ * are in the pieces or on the card too *)
+let max_fpages = 16384
+type fpage = { fp : Kpage.t; flen : int; fslot : int }
+type file = { fsize : int; fpages : (int, fpage) Hashtbl.t }
+(* by file_key: the inode and the partition (a few, below 8) *)
+let files : (int, file) Hashtbl.t = Hashtbl.create 1024
+let file_key (c : chan) = (c.qid.path lsl 3) lor c.devno
+let keyable (c : chan) = c.devno < 8
+
+let nfpages = ref 0
+let fslots : (file * int) option array = Array.make max_fpages None
+let fused = Array.make max_fpages false
+let fhand = ref 0
+let free_fslots = ref []
+let fresh_fslot = ref 0
+
+let drop_fpage (f : file) r (p : fpage) =
+  Kpage.free p.fp;
+  Hashtbl.remove f.fpages r;
+  fslots.(p.fslot) <- None;
+  free_fslots := p.fslot :: !free_fslots;
+  decr nfpages
+
+(* a file's pages and size forgotten *)
+let forget_file key =
+  match Hashtbl.find_opt files key with
+  | None -> ()
+  | Some f ->
+      let l = Hashtbl.fold (fun r p acc -> (r, p) :: acc) f.fpages [] in
+      List.iter (fun (r, p) -> drop_fpage f r p) l;
+      Hashtbl.remove files key
+
+(* the clock's hand: a page used since it last passed let off once *)
+let evict_fpage () =
+  let rec go tries =
+    if tries > 0 && !nfpages > 0 then begin
+      let s = !fhand in
+      fhand := (s + 1) mod max_fpages;
+      match fslots.(s) with
+      | None -> go (tries - 1)
+      | Some _ when fused.(s) -> fused.(s) <- false; go (tries - 1)
+      | Some (f, r) -> drop_fpage f r (Hashtbl.find f.fpages r)
+    end in
+  go (2 * max_fpages)
+
+let () =
+  let next = !Mmu.on_empty in
+  Mmu.on_empty := (fun () ->
+    if !nfpages > 0 then for i = 1 to 1024 do ignore i; evict_fpage () done
+    else next ())
+
+(* page [r] of a file, its bytes [s] (shorter at the file's end) *)
+let keep_fpage caps (f : file) r s =
+  if !nfpages >= max_fpages || Mmu.nfree () < low_pages then evict_fpage ();
+  match Kpage.alloc caps Kpage.fs with
+  | None -> ()
+  | Some page ->
+      Kpage.write page 0 s;
+      let slot = match !free_fslots with
+        | x :: rest -> free_fslots := rest; x
+        | [] -> let x = !fresh_fslot in incr fresh_fslot; x in
+      fslots.(slot) <- Some (f, r);
+      fused.(slot) <- true;
+      Hashtbl.replace f.fpages r { fp = page; flen = String.length s; fslot = slot };
+      incr nfpages
+
+(* the pieces of the file's pages that hold its [n] bytes at [off]
+ * (each a page, where in it, how many), when it has all of them *)
+let fpieces key off n : (fpage * int * int) list option =
+  match Hashtbl.find_opt files key with
+  | None -> None
+  | Some f ->
+      let upto = min (off + n) f.fsize in
+      let rec go at acc =
+        if at >= upto then Some (List.rev acc)
+        else
+          let r = at / fpage in
+          match Hashtbl.find_opt f.fpages r with
+          | None -> None
+          | Some p ->
+              let o = at - (r * fpage) in
+              let m = min (upto - at) (fpage - o) in
+              if o + m > p.flen then None
+              else begin
+                fused.(p.fslot) <- true;
+                go (at + m) ((p, o, m) :: acc)
+              end in
+      go off []
+
+let from_fpages key off n : string option =
+  match fpieces key off n with
+  | None -> None
+  | Some l ->
+      Some (String.concat "" (List.map (fun (p, o, m) -> Kpage.read p.fp o m) l))
+
+(* (each read of a file counted, found or not: "in kfs-fhit",
+ * "in kfs-fmiss") *)
+let fhit_part = Proc.part "kfs-fhit"
+let fmiss_part = Proc.part "kfs-fmiss"
+
+(* a read without the qlock: the file's pages, or None *)
+let read_kept (c : chan) n off =
+  if not !files_cached || not (keyable c) then None
+  else match from_fpages (file_key c) off n with
+    | Some s -> Proc.part_add fhit_part 0; Some s
+    | None -> None
+
+(* the same, copied by [copy] into the reader's memory (Dev.t#read_to),
+ * when the reply fits in [room] *)
+let read_to (c : chan) n off room copy =
+  if not !files_cached || not (keyable c) then None
+  else match fpieces (file_key c) off n with
+    | None -> None
+    | Some l ->
+        let len = List.fold_left (fun acc (_, _, m) -> acc + m) 0 l in
+        if len > room then None
+        else begin
+          Proc.part_add fhit_part 0;
+          ignore (List.fold_left (fun at (p, o, m) ->
+            copy at (Kpage.pa p.fp + o) m; at + m) 0 l);
+          Some len
+        end
+
+(* a read under the qlock: the pages it covers read from Xv6fs, kept,
+ * then given *)
+let read_file caps fs (c : chan) n off =
+  let i = c.qid.path in
+  if not !files_cached || not (keyable c) then Xv6fs.read fs i off n
+  else begin
+    Proc.part_add fmiss_part 0;
+    let key = file_key c in
+    let f = match Hashtbl.find_opt files key with
+      | Some f -> f
+      | None ->
+          let f = { fsize = Xv6fs.size fs i; fpages = Hashtbl.create 16 } in
+          Hashtbl.replace files key f;
+          f in
+    let upto = min (off + n) f.fsize in
+    if upto > off then
+      for r = off / fpage to (upto - 1) / fpage do
+        if not (Hashtbl.mem f.fpages r) then
+          keep_fpage caps f r (Xv6fs.read fs i (r * fpage) fpage)
+      done;
+    match from_fpages key off n with
+    | Some s -> s
+    | None -> Xv6fs.read fs i off n
+  end
+
+(* before a change of the file of [c] *)
+let changing (c : chan) = if keyable c then forget_file (file_key c)
+
 let dir_of (c : chan) i name =
   let fs = fs_of c in
   failing (fun () ->
@@ -348,8 +523,9 @@ let fs caps part =
 
 let init (caps : < Kcap.fs; .. >) =
   let d = Dev.default 'x' "xv6fs" in
-  (* (each call whole: the card's transfers give up the kernel's lock) *)
-  Dev.register (Devsd.serialized { d with
+  (* (each call whole: the card's transfers give up the kernel's lock;
+   * but a read of a file's kept pages, read_kept, without the qlock) *)
+  let serial = Devsd.serialized { d with
     Dev.attach = (fun spec ->
       let part = if spec = "" then "other" else spec in
       ignore (fs caps part);
@@ -372,10 +548,11 @@ let init (caps : < Kcap.fs; .. >) =
       let fs = fs_of c in
       failing (fun () ->
         if is_dir fs c.qid.path && (m.access <> Oread || m.trunc) then raise (Error eperm);
-        if m.trunc then begin Xv6fs.truncate fs c.qid.path; Xv6fs.set_mtime fs c.qid.path (now ()); changed c c.qid.path end);
+        if m.trunc then begin changing c; Xv6fs.truncate fs c.qid.path; Xv6fs.set_mtime fs c.qid.path (now ()); changed c c.qid.path end);
       c);
-    Dev.read = (fun c n off -> failing (fun () -> Xv6fs.read (fs_of c) c.qid.path off n));
+    Dev.read = (fun c n off -> failing (fun () -> read_file caps (fs_of c) c n off));
     Dev.write = (fun c s off ->
+      changing c;
       failing (fun () -> Xv6fs.write (fs_of c) c.qid.path off s; Xv6fs.set_mtime (fs_of c) c.qid.path (now ()));
       changed c c.qid.path;
       String.length s);
@@ -384,6 +561,8 @@ let init (caps : < Kcap.fs; .. >) =
     Dev.create = (fun c name _ perm ->
       let fs = fs_of c in
       let i = failing (fun () -> Xv6fs.create fs c.qid.path name (if perm < 0 then Xv6fs.Dir else Xv6fs.File)) in
+      (* (an inode freed and taken again: what was kept of it before) *)
+      if keyable c then forget_file ((i lsl 3) lor c.devno);
       failing (fun () ->
         Xv6fs.set_mtime fs i (now ()); Xv6fs.set_perm fs i (perm land 0o777));
       Hashtbl.replace seen (c.devno, i) (name, c.qid.path);
@@ -391,6 +570,7 @@ let init (caps : < Kcap.fs; .. >) =
       c.qid <- qid_of c fs i);
     Dev.remove = (fun c ->
       let name, parent = try Hashtbl.find seen (c.devno, c.qid.path) with Not_found -> raise (Error eperm) in
+      changing c;
       failing (fun () -> Xv6fs.remove (fs_of c) parent name);
       changed c c.qid.path;
       Hashtbl.remove seen (c.devno, c.qid.path));
@@ -408,4 +588,8 @@ let init (caps : < Kcap.fs; .. >) =
         Hashtbl.replace seen (c.devno, c.qid.path) (d.d_name, parent)
       end);
     Dev.close = (fun _ -> ());
-  })
+  } in
+  Dev.register { serial with
+    Dev.read_to = read_to;
+    Dev.read = (fun c n off ->
+      match read_kept c n off with Some s -> s | None -> serial.Dev.read c n off) }

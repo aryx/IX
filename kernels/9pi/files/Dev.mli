@@ -108,6 +108,15 @@ type t = {
   (* [read c n off] reads at most n bytes at off (not for a directory,
    * which has dirs). [write c s off] returns how many bytes it wrote. *)
   read : chan -> int -> int -> string;
+  (* [read_to c n off room copy]: the same read, for a device that holds
+   * the bytes already in pages (Kfs's files' pages), copied by
+   * [copy at pa k] (k bytes at the physical address pa, at the
+   * reply's byte at) into the reader's memory, with no string; None
+   * (and copy not called) when the device does not have them all, or
+   * the reply would be longer than [room]. Between the device's test
+   * and its copies nothing may give the kernel's lock up. The default
+   * None: [read] then. *)
+  read_to : chan -> int -> int -> int -> (int -> int -> int -> unit) -> int option;
   write : chan -> string -> int -> int;
   remove : chan -> unit;
   (* changes the entry (its name, its length, its mode...) *)

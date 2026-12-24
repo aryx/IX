@@ -62,10 +62,24 @@ let syspread (caps : < Kcap.user; .. >) (p : proc) fd buf n off =
     c.offset <- c.offset + String.length s;
     String.length s
   end else begin
-    let s = (Dev.find c.dev).Dev.read c n (match off with Some o -> o | None -> c.offset) in
-    user_write caps p buf s;
-    if off = None then c.offset <- c.offset + String.length s;
-    String.length s
+    let d = Dev.find c.dev in
+    let at = match off with Some o -> o | None -> c.offset in
+    (* opti: a file's bytes Kfs keeps copied from its pages into the
+     * process's memory, no string between (read_to), when the pages
+     * the process gives are there (no fault). In make self, a string of
+     * each read made then copied: the kernel's collector 109 s
+     * (plan_9pi_self_speed.md, 2026-12-24).
+     * old: the read below only *)
+    let room = user_room caps p buf n in
+    let copy k pa m = user_copy_phys caps p (buf + k) pa m in
+    let k = match d.Dev.read_to c n at room copy with
+      | Some k -> k
+      | None ->
+          let s = d.Dev.read c n at in
+          user_write caps p buf s;
+          String.length s in
+    if off = None then c.offset <- c.offset + k;
+    k
   end
 
 let syspwrite (caps : < Kcap.user; .. >) (p : proc) fd buf n off =

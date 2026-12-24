@@ -1586,6 +1586,136 @@ and multi cores speedup things)". So item 3's tools reading less is
 set aside: item 2, a hit made cheap, is the way, and a program keeps
 compiling one unit.
 
+### 2026-12-24: a cache of files' pages (item 2), the design
+
+**What a read of a cached file does today.** syspread calls #x's
+Dev.read, which Devsd.serialized wraps in the storage qlock (Emmc's:
+the card's transfers give up the kernel's lock, so every call into
+Kfs waits for any other one to end, a card's transfer too). Then
+Xv6fs.read, for each 1 KB block of the file: bmap (the block's number,
+a lookup in Xv6fs's table of blocks of numbers, by get32), then
+Kfs.cache_read (a Buffer, a lookup in the pieces' Hashtbl, a string
+by Kpage.read), then Buffer.add_string. At the end Buffer.contents,
+and user_write copies it all once more into the process's memory. So
+a read of 3 KB is three trips through two tables and four copies, all
+under the kernel's lock, and it waits for the qlock even when nothing
+in it touches the card. That is the 12 MB/s.
+
+**What Plan 9 and Linux do.** They keep a file's pages by (file,
+offset): Plan 9's cache.c for a mounted file's data, Linux's page
+cache (address_space, its pages by index). A read that hits is one
+lookup a page and one copy into the user's memory; the file system's
+own blocks are not walked.
+
+**The proposal: Kfs keeps files' pages too**, above Xv6fs, beside its
+cache of the card's pieces (which stays, for the blocks of numbers,
+the inodes, the directories and the misses):
+
+1. **The table.** A page of 4 KB of a file's bytes, in a Kpage as a
+   piece is (not the kernel's heap), keyed by one int made of the
+   partition, the inode and the page's rank in the file, so the key
+   is hashed as an int (Hashtbl's new index). With it the file's size
+   as it was when the page was filled, kept by inode, so a hit needs
+   no read of the inode either. A page at the end of a file holds what
+   there is, its length with it.
+2. **A read.** Kfs's Dev.read is no longer wrapped whole: for a file
+   (not a directory) whose size is known and whose pages the read
+   covers are all here, the bytes are copied from those pages, with no
+   qlock taken, nothing of Xv6fs called. Otherwise, the old way under
+   the qlock, then the pages it covered whole kept (a read of a 4 KB
+   page from Xv6fs for each page not here, which read-ahead already
+   brings for files read in order).
+3. **What makes a page wrong, and the rule: forget first.** A write
+   (Dev.write), a truncation (open with OTRUNC), a removal and a create
+   (an inode freed then taken again) change a file's bytes or size.
+   Each one forgets the inode's pages it touches (a removal or a
+   truncation all of them, and its size) **before** Xv6fs is called,
+   under the qlock. A read that then misses takes the qlock, so it
+   waits for that change to end and sees its bytes; a read that hits
+   saw the bytes before the change began, as a read that ran just
+   before it would. The kernel's lock is never given up between the
+   test of a page and its copy (no card's transfer there), so no
+   change can come in between.
+4. **Its size and when pages go back.** Its own clock and limit, as
+   the pieces' (Kfs's take_slot, evict), say 16,384 pages (64 MB),
+   and its hook on Mmu.on_empty, which gives pages back first: they
+   can be read again from the pieces or the card, and a page here
+   duplicates a piece's bytes.
+5. **Then, a second step: no string.** A hit still makes a string
+   (Kpage.read) that user_write copies again. A Dev field that copies
+   from a physical address into the process's memory (Machine's phys
+   copy, the user's page found by Mmu.pa_of) leaves one copy, as
+   Plan 9's. Measured apart, after the first step.
+
+**What it does not cover.** Directories' reads (Pread x dir, 95 s:
+Dev.dirs, each entry a stat) and opens and walks (Open rel, 148 s)
+are other costs, for later; the walk's names already have Xv6fs's
+cache. Writes stay as they are (written by pieces later, Kfs's
+writer).
+
+**How to measure it.** The instruction profile of make self-quick
+(hotblocks.py) before and after, the kernel's own instructions and
+Kfs's and Xv6fs's functions; then the whole build's lock ("Pread x"
+held, now 252 s, and each core's wait, since a hit no longer waits for
+the qlock). make test, and make self's files Linux's: a stale page
+would show there as a file not Linux's.
+
+**Its cost in code:** about 100 lines in Kfs (the table, the read's
+two ways, the forgetting in five places, the clock), no change to
+Xv6fs, Devsd or the system calls for the first step.
+
+**Step 1 built and measured (2026-12-24).** Kfs's files' pages as
+above, about 150 lines. make self-quick under the instruction profile
+(2026-12-24-quick-hotblocks-fcache.txt): the files Linux's; the
+kernel's own instructions 3.4% fewer, Xv6fs's 29% fewer, div's 22%;
+there reads are a small part (Pread x held 2 s of 31). The whole build,
+the same timing as 2026-12-24-full-reads.txt
+(2026-12-24-full-fcache.txt), every file Linux's but tiny/.depend:
+
+| | before | with files' pages |
+|---|---|---|
+| the lock held | 1,506 s | 1,477 s (1.9% less) |
+| each core's wait for it | 751 s | 763 s |
+| mk | 2,421 s | 2,405 s |
+| Pread x, held | 252 s | 189 s (25% less) |
+| Kfs's cache_read | 3.45 million calls, 251 s | 0.70 million, 193 s |
+| the kernel's collector (gc) | 85 s | 109 s (28% more) |
+| Pwrite x, held | 133 s | 144 s |
+
+835,112 reads found their pages (87%), 126,575 did not. Pread x lost
+a quarter, but the lock as a whole only 2%, within a run's noise: the
+collector took back a third of the gain. A hit still makes strings
+(Kpage.read for each page, String.concat of them) that user_write
+copies again, and a miss reads whole pages through Xv6fs, then cuts
+them: garbage either way. Step 5's single copy into the process's
+memory, no string, is the next to try.
+
+**Step 5 built and measured (2026-12-24).** Dev.t#read_to: a hit
+copied from Kfs's pages into the process's memory (Mmu.copyout_phys),
+when the pages the process gives are already there (a fault may give
+up the kernel's lock); syspread falls back to Dev.read otherwise. The
+whole build (2026-12-24-full-fcache-readto.txt), every file Linux's
+but tiny/.depend:
+
+| | before | step 1 | step 1 and 5 |
+|---|---|---|---|
+| the lock held | 1,506 s | 1,477 s | 1,507 s |
+| each core's wait for it | 751 s | 763 s | 791 s |
+| mk | 2,421 s | 2,405 s | 2,483 s |
+| Pread x, held | 252 s | 189 s | 175 s (31% less) |
+| the kernel's collector (gc) | 85 s | 109 s | 78 s (8% less) |
+
+The reads did what was asked of them: 77 s less of the lock than
+before, and the collector back below where it was. But the lock as a
+whole did not move, nor mk: the three runs are within 3% of each
+other, a run's noise. The 77 s the reads gave back are within that noise
+(other parts held it longer in this run: Open /env 62 s then 70 s,
+the card's reads 164 s then 180 s), and reads are now 12% of what
+holds the lock. Kept all the same, the author's choice: "let's take
+this one; hopefully it goes in the right direction and maybe enable
+further things down the road" (reads that need neither the storage
+qlock nor Xv6fs, for when what else holds the lock is made shorter).
+
 ## The gate
 
 - make self-quick's files Linux's, each step; make self-mix's at the

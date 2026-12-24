@@ -31,6 +31,12 @@ val maxpath : int
 val user_string : < Kcap.user; .. > -> proc -> int -> int -> string
 val user_read : < Kcap.user; .. > -> proc -> int -> int -> string
 val user_write : < Kcap.user; .. > -> proc -> int -> string -> unit
+(* [user_room caps p addr n]: how many of the [n] bytes at [addr] are
+ * pages already there that the process may write, so written without a
+ * fault; [user_copy_phys caps p addr pa n] copies [n] bytes from the
+ * physical address [pa] to them (syspread, for Dev.t#read_to) *)
+val user_room : < Kcap.user; .. > -> proc -> int -> int -> int
+val user_copy_phys : < Kcap.user; .. > -> proc -> int -> int -> int -> unit
 
 (* another process's memory, for its debugger (/proc/n/mem). Its pages
  * are made if they do not exist yet, and they are read and written by

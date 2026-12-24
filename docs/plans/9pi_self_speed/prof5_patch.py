@@ -29,7 +29,26 @@ let pr_x_kb = Proc.part "pread-x KB"
 let pr_since t0 = (Machine.timer_now () - t0) land 0x3fffffff
 let syspread (caps : < Kcap.user; .. >) (p : proc) fd buf n off =
 """)
-sub(F, """    let s = (Dev.find c.dev).Dev.read c n (match off with Some o -> o | None -> c.offset) in
+# (syspread with Dev.t#read_to, 2026-12-24: the copy into the process's
+# memory counted with the device's read)
+if "Dev.read_to" in open(d + "/" + F).read():
+  sub(F, """    let k = match d.Dev.read_to c n at room copy with
+      | Some k -> k
+      | None ->
+          let s = d.Dev.read c n at in
+          user_write caps p buf s;
+          String.length s in""", """    let t0 = Machine.timer_now () in
+    let k = match d.Dev.read_to c n at room copy with
+      | Some k -> k
+      | None ->
+          let s = d.Dev.read c n at in
+          user_write caps p buf s;
+          String.length s in
+    Proc.part_add (if c.dev = 'x' then pr_dev_x else pr_dev) (pr_since t0);
+    if c.dev = 'x' then Proc.part_add pr_x_kb k;
+    Proc.part_add pr_user 0;""")
+else:
+ sub(F, """    let s = (Dev.find c.dev).Dev.read c n (match off with Some o -> o | None -> c.offset) in
     user_write caps p buf s;
     if off = None""", """    let t0 = Machine.timer_now () in
     let s = (Dev.find c.dev).Dev.read c n (match off with Some o -> o | None -> c.offset) in

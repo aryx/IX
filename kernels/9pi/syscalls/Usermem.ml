@@ -41,6 +41,14 @@ let user_string (caps : < Kcap.user; .. >) (p : proc) addr max =
 let user_write (caps : < Kcap.user; .. >) (p : proc) addr s =
   write_at p (Fault.validaddr caps p addr (String.length s)) s
 
+(* [user_room]: how many of [n] bytes at [addr] the process can be given
+ * with no fault (a fault may give the kernel's lock up, Fault's fill
+ * from the card), as Mmu.room() *)
+let user_room (_ : < Kcap.user; .. >) (p : proc) addr n =
+  Mmu.room p.pgdir addr n
+let user_copy_phys (_ : < Kcap.user; .. >) (p : proc) addr pa n =
+  if not (Mmu.copyout_phys p.pgdir addr pa n) then raise (Error ebadarg)
+
 (* another process's memory, for its debugger (/proc/n/mem): its pages
  * made where they are not yet, read and written by their physical
  * addresses, so the text too (a breakpoint; the instructions' cache

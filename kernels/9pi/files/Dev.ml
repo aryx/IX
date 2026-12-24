@@ -19,6 +19,7 @@ type t = {
   open_ : chan -> mode -> chan;
   create : chan -> string -> mode -> int -> unit;
   read : chan -> int -> int -> string;
+  read_to : chan -> int -> int -> int -> (int -> int -> int -> unit) -> int option;
   write : chan -> string -> int -> int;
   remove : chan -> unit;
   wstat : chan -> dir -> unit;
@@ -40,6 +41,7 @@ let default dc name = {
   open_ = (fun _ _ -> perm ());
   create = (fun _ _ _ _ -> perm ());
   read = (fun _ _ _ -> perm ());
+  read_to = (fun _ _ _ _ _ -> None);
   write = (fun _ _ _ -> perm ());
   remove = (fun _ -> perm ());
   wstat = (fun _ _ -> perm ());

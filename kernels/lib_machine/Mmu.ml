@@ -257,6 +257,17 @@ let write_gen reach pgdir va s =
 let write pgdir va s = write_gen Kernel pgdir va s
 let copyout pgdir va s = write_gen User_write pgdir va s
 
+let copyout_phys pgdir va pa n =
+  let rec go va pa n =
+    if n <= 0 then true
+    else match pa_of pgdir va User_write with
+      | None -> false
+      | Some d ->
+          let k = min n (pgsize - (va land (pgsize - 1))) in
+          Phys.copy d pa k;
+          go (va + k) (pa + k) (n - k) in
+  go va pa n
+
 (* copyinstr: the string at [va], its NUL within [max] bytes *)
 let read_string pgdir va max =
   let b = Buffer.create 64 in

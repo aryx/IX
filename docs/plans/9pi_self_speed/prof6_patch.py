@@ -40,7 +40,14 @@ let count_x (p : proc) (c : Types.chan) at len =
   end
 let syspread (caps : < Kcap.user; .. >) (p : proc) fd buf n off =
 """)
-sub(F, """    if c.dev = 'x' then Proc.part_add pr_x_kb (String.length s);
+# (syspread with Dev.t#read_to, 2026-12-24: its length k, its offset at)
+if "Dev.read_to" in open(d + "/" + F).read():
+  sub(F, """    if c.dev = 'x' then Proc.part_add pr_x_kb k;
+""", """    if c.dev = 'x' then Proc.part_add pr_x_kb k;
+    if c.dev = 'x' then count_x p c at k;
+""")
+else:
+  sub(F, """    if c.dev = 'x' then Proc.part_add pr_x_kb (String.length s);
 """, """    if c.dev = 'x' then Proc.part_add pr_x_kb (String.length s);
     if c.dev = 'x' then count_x p c (match off with Some o -> o | None -> c.offset) (String.length s);
 """)

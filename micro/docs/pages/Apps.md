@@ -5,7 +5,7 @@ program.
 `Calc.view`
 `Snake.view`
 `Breakout.view`
-`Hop.view`
+`Platformer.view`
 A spreadsheet, its cells kept in a file of their own, a line each:
 `Sheet.view "budget.sheet"`
 A tune, its notes a text, played on the speaker:

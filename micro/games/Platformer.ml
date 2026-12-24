@@ -9,10 +9,11 @@
  *
  * The genre began with Jump Bug (1981) and Pitfall! (1982); its best
  * known is Nintendo's Super Mario Bros. (1985,
- * https://en.wikipedia.org/wiki/Super_Mario_Bros.). Its name, runner,
- * crawlers and world are u-IX's own: hop for the runner's one move.
+ * https://en.wikipedia.org/wiki/Super_Mario_Bros.). Its runner,
+ * crawlers and world are u-IX's own, and the file is named for the
+ * genre.
  *
- *     Hop.view env
+ *     Platformer.view env
  *
  * The machine gives a key when it is pressed, never when it is let
  * go. So an arrow sets the way the runner goes, until another one:
@@ -331,7 +332,7 @@ let update (t : t) (e : Texts.event) : bool =
   | Texts.Tick -> tick t
   | Texts.Press _ | Texts.Drag _ -> false
 
-(* The game in a page is Edit.insert "Hop.element ()"; click it, then
+(* The game in a page is Edit.insert "Platformer.element ()"; click it, then
  * the keys play. *)
 let element (a : Cap.audio) () : Texts.element =
   let t =
@@ -346,4 +347,4 @@ let element (a : Cap.audio) () : Texts.element =
 
 (* [view env] opens the game's viewer. *)
 let view (env : Cap.t) : unit =
-  ignore (Viewers.open_app "Hop" (element env.audio ()) Viewers.Left)
+  ignore (Viewers.open_app "Platformer" (element env.audio ()) Viewers.Left)

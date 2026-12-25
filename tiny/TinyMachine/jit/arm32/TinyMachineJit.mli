@@ -47,14 +47,13 @@
  *   R8 the memory, R7 R6 R5 the window's lo, size and off, R4 the
  *   budget, R0-R3 an instruction's work; R10 (mini-ml's value stack),
  *   R12 and R13 untouched.
- * - The code is a few forms of arm's instructions, encoded here, and
- *   written into one region of 16 MB that runs (Code_memory.region: a
- *   segment on Plan 9); when it is full every block is forgotten, as
- *   QEMU's tb_flush does, and translated again. Each is also Plan 9's
- *   text, which -jit-check has mini-asm's parser and mini-ld's encoder
- *   (Parser_asm, Link, Arm) encode, as mini-dotnet's JIT does (Jit_run),
- *   and compares. The text through them costs 1.7 ms a block, the
- *   words here next to nothing.
+ * - The code is a few forms of arm's instructions (lib_code/jit's
+ *   Arm32_code), written into one region of 16 MB that runs
+ *   (Code_memory.region: a segment on Plan 9); when it is full every
+ *   block is forgotten, as QEMU's tb_flush does, and translated again.
+ *   With -jit-check each block's words are compared with what mini-asm's
+ *   parser and mini-ld's encoder (Parser_asm, Link, Arm) make of its
+ *   text, as mini-dotnet's JIT encodes its own (Jit_run).
  * - Only the window of a stretch: the kernel's, a program's in one
  *   segment. The pages and the split segments (a shared text) have no
  *   window (TinyMachineDevices.window): their steps stay the

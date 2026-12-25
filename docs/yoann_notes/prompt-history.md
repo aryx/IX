@@ -92314,3 +92314,19 @@ Claude found ld takes 1,760 s of user time, 44% of the build, across 116 links.
 Claude added the findings to the plan and saved the sums as docs/plans/9pi_self_speed/2026-12-25-full-times.txt, both uncommitted.
 Claude proposed committing the plan update and times file, then profiling ld on mini-asm's 17 s link.
 Claude planned to use QEMU's hotblocks plugin and ld's map to find where its 9.3 s goes.
+
+------------------------------------------------------------------------
+
+## 2026-12-25 09:14
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude found that about 19% of ld's time goes to polymorphic hash and compare on the symbol table.
+Claude recommended keying `Link.ml`'s symbol table by the name's string, using string hash and equality instead.
+Claude also suggested computing the instruction `view` once per instruction in `Arm.select`, saving perhaps 5%.
+Claude estimated the two fixes would cut ld's time by 15–20%, roughly 6–8% of the build's user work.
+Claude committed the docs as a0efb1f2 and left the `hotblocks.py` symbols argument uncommitted.

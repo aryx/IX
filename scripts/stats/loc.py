@@ -638,8 +638,8 @@ APART = [
     # "if the JIT is optional and here really just for allowing to
     # quickly run t-IX under m-IX, then it will be in a separate folder
     # anyway and can be skipped for make loc")
-    ("tiny-machine's JIT", "tiny-cpu's code run as arm's, an option of tiny-machine's (tiny/TinyMachine/jit/arm32/, tiny-machine-jit), to run t-IX fast under m-IX, and as JavaScript in its web page (jit/js/)",
-     lambda dirs, path: path.startswith("tiny/TinyMachine/jit/")),
+    ("tiny-machine's JIT", "tiny-cpu's code run as arm's, an option of tiny-machine's (tiny/TinyMachine/jit/arm32/, tiny-machine-jit), to run t-IX fast under m-IX, and as JavaScript in its web page (jit/js/), with arm's instructions (lib_code/jit/Arm32_code)",
+     lambda dirs, path: path.startswith(("tiny/TinyMachine/jit/", "lib_code/jit/Arm32_code."))),
     # (the author, 2026-12-21: "yes", to counting it apart as the JIT)
     ("tiny-machine's micro-cpu", "u-IX's machine run by tiny-machine for tiny-kernel's microcpu call, an option of tiny-machine's (tiny/TinyMachine/accel/), to run u-IX fast under t-IX",
      lambda dirs, path: path.startswith("tiny/TinyMachine/accel/")),

@@ -6,7 +6,7 @@
 # 2). An option, apart from tiny/'s programs: on arm (O=5), over what
 # mini-mk O=5 in tiny/ made (its units in $B/tiny) and the libraries at
 # the top (mini-mk O=5 libs there): mini-asm's parser and mini-ld's
-# encoder, for -jit-check, and lib_code/jit's Code_memory.
+# encoder, for -jit-check, and lib_code/jit's Code_memory and Arm32_code.
 TOP=../../../..
 <$TOP/mkfiles/mkconfig
 T=$B/tiny

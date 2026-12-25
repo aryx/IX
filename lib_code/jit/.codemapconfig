@@ -3,7 +3,7 @@
 // docs/claude_notes/codemapconfig_guidelines.md there)
 {
   generated: { by: 'claude-opus-5-5', on: '2026-12-20' },
-  summary: "What the JITs share: code's bytes made executable (mini-dotnet's JIT, tiny-machine's).",
+  summary: "What the JITs share: code's bytes made executable, and arm's instructions as values (mini-dotnet's JIT, tiny-machine's).",
   files: {
     'Code_memory.mli': { digest: '70981009c2e4',
       summary: "The JIT's memory: bytes written then made executable, W^X, by memfd and mmap or Plan 9 segments.",

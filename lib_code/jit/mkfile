@@ -4,13 +4,14 @@
 # lib_code/jit, a library of ix's tools (mkfiles/mklib): what the JITs
 # share (plan_nested_emulators_speed.md). Code_memory, code's bytes made
 # executable: mini-ml/'s version, by system calls (dune's, beside it,
-# has no JIT). mini-dotnet's JIT uses it, and tiny-machine's.
+# has no JIT); mini-dotnet's JIT uses it, and tiny-machine's.
+# Arm32_code, arm's instructions as tiny-machine's JIT writes them.
 TOP=../..
 <$TOP/mkfiles/mkconfig
 LIB=lib_code/jit
 DIRS=.
 NEEDS=
-UNITS=Code_memory
+UNITS=Code_memory Arm32_code
 <$TOP/mkfiles/mklib
 
 # mini-ml's version (Code_memory.ml here is dune's)

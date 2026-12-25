@@ -511,6 +511,38 @@ let rec constant (e : Scope.expr) : bool =
   | Econstraint (e, _) -> constant e
   | _ -> false
 
+(* OPTIMIZATION (constant_blocks): = and <> with a constant that is a
+ * block, a constructor or a tuple of such constants (v.op = Ins (Mov
+ * W32)): a match, x = C (D, 1) as match x with C (D, 1) -> true | _ ->
+ * false, its tag and fields tested here; the two are of one type, so
+ * the same tag means the same size, which compare tests. mini-ld's
+ * choice of an instruction called ml_equal so 357 thousand times for
+ * mini-asm's link, each after the constant's block was allocated
+ * (2.9% of its instructions).
+ * Strings and floats are left to compare (a float pattern is not
+ * compare's nan).
+ * old: Poly Eq, Poly Ne, the constant made by block *)
+let rec pattern_of (e : Scope.expr) : Scope.pattern option =
+  let all es =
+    List.fold_right (fun e acc ->
+      match pattern_of e, acc with
+      | Some p, Some ps -> Some (p :: ps)
+      | _ -> None) es (Some []) in
+  match e.e with
+  | Econst ((Int _ | Char _) as c) -> Some (Pconst c)
+  | Econs (({ kind = Const _ | Block _; cinline = []; _ } as c), es) ->
+      Option.map (fun ps -> Scope.Pcons (c, ps)) (all es)
+  | Etuple es -> Option.map (fun ps -> Scope.Ptuple ps) (all es)
+  | Econstraint (e, _) -> pattern_of e
+  | _ -> None
+
+(* the pattern of a constant block among a and b, and the other *)
+let constant_block (a : Scope.expr) (b : Scope.expr) =
+  match pattern_of b, pattern_of a with
+  | Some p, _ when not (constant b) -> Some (a, p)
+  | _, Some p when not (constant a) -> Some (b, p)
+  | _ -> None
+
 (* OPTIMIZATION (min_max): min and max on ints or floats (their place
  * in immediates or float_cmps): the comparison and the choice here,
  * not Stdlib's function, a call, and in it compare's (mini-doom's
@@ -986,6 +1018,14 @@ and app env (f : Scope.expr) args tl =
    * frame a character of a page of 1.3 MB, overflowed the stack) *)
   | Evar (Prim ("%sequand", _, _)), _, [ a; b ] ->
       let e = { f with e = Eif (a, b, Some { f with e = Econst (Int 0) }) } in
+      if tl then (control env e true; true) else (value env e; false)
+  | Evar (Prim (("%equal" | "%notequal") as p, _, _)), _, [ a; b ]
+    when !calls_whole && constant_block a b <> None ->
+      let x, pat = Option.get (constant_block a b) in
+      let yes, no = if p = "%equal" then 1, 0 else 0, 1 in
+      let int n = { f with e = Econst (Int n) } in
+      let cases = [ pat, None, int yes; Pany, None, int no ] in
+      let e = { f with e = Ematch (x, cases) } in
       if tl then (control env e true; true) else (value env e; false)
   | Evar (Prim ("%sequor", _, _)), _, [ a; b ] ->
       let e = { f with e = Eif (a, { f with e = Econst (Int 1) }, Some b) } in

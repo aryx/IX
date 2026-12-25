@@ -21,7 +21,7 @@ prof=0; [ "$1" = -prof ] && prof=1
 dune build ./micro/machine/hosts/web/bench/MicroMachineBench.bc.js
 BENCH=$ROOT/_build/default/micro/machine/hosts/web/bench/MicroMachineBench.bc.js
 boot_image $W/boot.img || exit 1
-system_input System > $W/input
+system_input Desktop > $W/input
 head -c $((2048 * 1024)) /dev/zero > $W/disk0
 run() { # name command...
   local name=$1; shift

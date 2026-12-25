@@ -32,7 +32,7 @@
  * its spans are whole pixels.
  *
  * A pixel is a byte, red, green and blue in 3, 3 and 2 bits. The
- * bitmap that System draws in is the screen's own (Screen): a bytes in
+ * bitmap that Desktop draws in is the screen's own (Screen): a bytes in
  * the heap that nothing but drawing touches, until Screen.show gives
  * its address to the machine's device 3, all of it at once, after each
  * event that changed something. What the machine does with it is the

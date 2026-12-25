@@ -15,7 +15,7 @@ A tune, its notes a text, played on the speaker:
 `Music.view "micro/system/tune.score"`
 A document shown as slides, a heading each:
 `Slides.view "micro/docs/pages/Talk.md"`
-A letter, beside Word's tool: select, then click a style or a list;
+A letter, beside Word's commands: select, then click a style or a list;
 `Edit.save` in its toolbar keeps it as Markdown's marks:
 `Word.view "letter"`
 `Edit.view "micro/apps/Calc.ml"`
@@ -27,7 +27,7 @@ click the phrase, then click the game and steer it with the arrows:
 Functions in place of commands, their values in the Log:
 `Utils.ls`
 `Utils.wc (Utils.cat "micro/ui/Texts.ml")`
-`Utils.head 3 (Utils.cat "micro/system/Tool.txt")`
+`Utils.head 3 (Utils.cat "micro/system/Launcher.txt")`
 `Utils.sort "pear\napple\nfig"`
 
 `Edit.view "micro/system/Help.md"`
@@ -38,5 +38,5 @@ only the files changed since the one before:
 `Vcs.commit "a message"`
 `Vcs.log`
 `Vcs.changed 1`
-`Vcs.get 1 "micro/system/Tool.txt"`
+`Vcs.get 1 "micro/system/Launcher.txt"`
 `Edit.view "micro/apps/Vcs.ml"`

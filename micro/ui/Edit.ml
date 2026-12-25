@@ -23,10 +23,11 @@
 (*****************************************************************************)
 
 (* [view r file]: a pane of the file, empty when there is none; a
- * document (Doc) when its name ends in .md. *)
+ * document (Markdown) when its name ends in .md. *)
 let view (r : Cap.read) (file : string) : unit =
   let s = try Files.read r file with Not_found -> "" in
-  let t : Texts.t = if Doc.is_doc file then Doc.read s else Texts.create s in
+  let t : Texts.t =
+    if Markdown.is_doc file then Markdown.read s else Texts.create s in
   let p = Panes.open_text file t Panes.Left in
   if String.ends_with ".ml" file then begin
     p.body.ocaml <- true;
@@ -75,7 +76,8 @@ let edited (who : string) : Panes.pane =
 let save (d : Cap.disk) : int =
   let p = edited "Edit.save" in
   let t = p.body.text in
-  let s = if Doc.is_doc p.name then Doc.write t else Texts.contents t in
+  let s =
+    if Markdown.is_doc p.name then Markdown.write t else Texts.contents t in
   Files.write d p.name s;
   String.length s
 

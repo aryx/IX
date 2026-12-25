@@ -12,7 +12,7 @@
  * (Panes.open_app), given what draws it and what it does with a
  * click or a key: the whole interface between u-IX and an
  * application. element() makes that, so a calculator can also live in
- * a page (Doc).
+ * a page (Markdown).
  *
  * dropped:
  * Against t-IX's calc (TinyAppCalculator): its check of overflow, so a

@@ -13,7 +13,7 @@
  *
  * A link is followed by a middle click on its number in the text, [3],
  * or on its phrase, Web.www "...", in the list at the page's end
- * (Html; System's phrase finds the one from the other). It is read in
+ * (Html; Desktop's phrase finds the one from the other). It is read in
  * the same pane, whose toolbar's Web.back goes back to the page before.
  * Its Web.copy opens a second pane of the page, to follow a link in
  * one and keep the page in the other.
@@ -99,7 +99,7 @@ let load_ (n : Cap.net) (p : page) (url : string) : unit =
             let body, u = Http.page n url in
             let kb = string_of_int (String.length body / 1024) in
             say (Texts.create ("reading " ^ name ^ ": " ^ kb ^ " KB ..."));
-            let d = Doc.read (Html.markdown u body) in
+            let d = Markdown.read (Html.markdown u body) in
             (* Eight are kept, a wp page's document being some 100 KB. *)
             p.read <- (url, d) :: p.read
                       |> List.filteri (fun i (_ : string * Texts.t) -> i < 8);

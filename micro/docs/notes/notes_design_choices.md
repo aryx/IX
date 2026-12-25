@@ -65,7 +65,7 @@ and is not forced by anything above:
 
 - the screen cut into columns of panes (Oberon's
   tracks of viewers);
-- the Tool and the Log texts;
+- the Launcher and the Log texts;
 - a command run by a middle click on its text;
 - text as the medium of everything, commands included.
 
@@ -83,7 +83,7 @@ u-IX already departs from Oberon where it chose differently:
 - **protection** by capabilities that are abstract types
   (`kernel/Cap.ml`); Oberon has none;
 - **documents** stored as Markdown and holding live elements, after
-  STEPS' Frank (`ui/Doc`, `UI.element`);
+  STEPS' Frank (`ui/Markdown`, `UI.element`);
 - **graphics** as a short pipeline of spans, after STEPS' Nile;
 - **the machine**, a stack machine made for ML instead of a real RISC
   (`notes_machine.md`).
@@ -142,7 +142,7 @@ network, left for later.
 stage 8's D4 (`../plans/done/plan_micro_under_tiny.md`) lets micro-machine
 stop at the console's end of input, write its registers and memory,
 and resume from them, so that t-IX skips the boot's compiling. A
-`System.save ()` in u-IX itself would be about 30 lines: a console
+`Desktop.save ()` in u-IX itself would be about 30 lines: a console
 operation that writes the state and returns like `fork` (0 after the
 save, 1 after a resume, or the resume would save again), a call to it
 behind a capability, and the command. It was judged not worth it now:

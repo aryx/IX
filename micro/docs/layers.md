@@ -51,7 +51,7 @@ so given; few are ported.
 | windows | panes | a window system |
 | debug, prof, trace | values inspected from the toplevel | debugging |
 | emacs, ed | the text panes, edited where they are shown | `ui/Edit` |
-| troff, office | one document model, and a sheet in its own file; slides as a document's sections | `ui/Doc`, `office/Word`, `office/Sheet`, `office/Slides`; a program for each use of text |
+| troff, office | one document model, and a sheet in its own file; slides as a document's sections | `ui/Markdown`, `office/Word`, `office/Sheet`, `office/Slides`; a program for each use of text |
 | calc | the calculator | `apps/Calc` |
 | tetris | a snake | `games/Snake` |
 | vcs | snapshots of the disk's files, the unchanged kept once | `apps/Vcs`; hashes, branches, merges, diffs of lines |

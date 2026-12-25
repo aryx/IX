@@ -44,7 +44,7 @@ $MM -m 6 -d $W/root/micro/disk -save $W/root/micro/state $W/boot.img \
   < $W/input > /dev/null || { echo "FAIL  the native boot"; exit 1; }
 cp $W/root/micro/disk $W/disk.native
 # and to its screen, saved at its first wait for an event
-system_input System > $W/input.window
+system_input Desktop > $W/input.window
 : > $W/none
 $MM -m 6 -d $W/disk.window -size 640x480 -events $W/none -save $W/state.window \
   $W/boot.img < $W/input.window > /dev/null ||

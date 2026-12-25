@@ -8,11 +8,11 @@
 # directory is built (./micro-machine -web dir u-ix), served, opened;
 # then the mouse and the keys are used as a person would:
 #
-# - the booted u-IX resumed: the screen drawn, the Tool and the Log,
+# - the booted u-IX resumed: the screen drawn, the Launcher and the Log,
 #   after the status line counted state.gz's bytes as they came;
-# - 1 + 2 in the Tool, run by the middle button: - : int = 3 in the
+# - 1 + 2 in the Launcher, run by the middle button: - : int = 3 in the
 #   Log, which the console says too;
-# - phrases typed on an empty line of the Tool (a left click there),
+# - phrases typed on an empty line of the Launcher (a left click there),
 #   then run by the middle button, for the network, whose other end is
 #   the page: Utils.ping "10.0.0.1" and "10.0.0.9" (alive, no answer),
 #   Utils.get "example.com/hello.txt" (www/'s kept copy, over u-IX's
@@ -63,7 +63,7 @@ SCREEN = "document.getElementById('screen').toDataURL('image/png')"
 LIT = """(c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0;
   for (let i = 0; i < d.length; i += 4) if (d[i] | d[i+1] | d[i+2]) n++; return n; })(document.getElementById('screen'))"""
 # the pixels of a pane's title bar, light blue, in a strip 10 high at
-# y across the screen's left, where panes open beside the Tool and the
+# y across the screen's left, where panes open beside the Launcher and the
 # Log: the first at the top, the next under it from y 384
 TITLE = (182, 218, 255)
 def titled(y):
@@ -75,7 +75,7 @@ def inked(y, h):
     return f"""(c => {{ const d = c.getContext('2d').getImageData(0, {y}, 680, {h}).data; let n = 0;
   for (let i = 0; i < d.length; i += 4) if (d[i] < 64 && d[i+1] < 64 && d[i+2] < 64) n++; return n; }})(document.getElementById('screen'))"""
 
-# The Tool's lines, 16 pixels each from y = 36 (its first, under its
+# The Launcher's lines, 16 pixels each from y = 36 (its first, under its
 # title), at the screen's right (x from 683): 1 + 2 its third. A click
 # under its text is at the text's end, its last line: where a phrase
 # is typed, on a line of its own, and run.
@@ -86,10 +86,10 @@ ONE_PLUS_TWO = 68
 # names http://example.com/OCaml (8 pixels a character)
 LINK_X, LINK_Y = 4 + 8 * len("Served by micro-machine -net, from a file[1] & OCaml's page[") + 4, 68
 BACK_X = 4 + 8 * len("http://example.com/OCaml | ") + 16
-# the Tool's 15 lines end at 276 and the Log starts at 384: under the
+# the Launcher's 15 lines end at 276 and the Log starts at 384: under the
 # text after the six phrases typed after ?reset=1 (the last ends at 372)
 BELOW = 376
-MUSIC_Y = 260  # the Tool's Music.view
+MUSIC_Y = 260  # the Launcher's Music.view
 
 def free_port():
     s = socket.socket(); s.bind(("127.0.0.1", 0)); p = s.getsockname()[1]; s.close(); return p
@@ -128,7 +128,7 @@ class Page:
         await asyncio.sleep(0.1)
     async def click(self, x, y, button):
         await self.mouse(x, y, 0); await self.mouse(x, y, button); await self.mouse(x, y, 0)
-    # a phrase typed on a new last line of the Tool, then run
+    # a phrase typed on a new last line of the Launcher, then run
     async def run(self, phrase):
         await self.click(TOOL_X, BELOW, 1)
         await self.type("\n" + phrase)
@@ -176,7 +176,7 @@ async def session(port, debug):
         print("ok 1 + 2 run by the middle button: - : int = 3")
         # the kept disk: a file written, the page loaded again, the file
         # read; then ?reset=1, the page's own disk, without the file (here,
-        # before a pane covers the Tool)
+        # before a pane covers the Launcher)
         page = url or f"http://127.0.0.1:{port}/"
         async def reload(address, status):
             await p.send("Page.navigate", url=address)
@@ -200,8 +200,8 @@ async def session(port, debug):
         await p.run('Utils.get "example.com/hello.txt"')
         await p.answer("get's text", "hello from the host's end of the wire")
         print("ok get: www/hello.txt over u-IX's TCP")
-        # the Tool's Music.view (its last line, not one typed: the
-        # phrases typed fill the Tool), its pane at the top left,
+        # the Launcher's Music.view (its last line, not one typed: the
+        # phrases typed fill the Launcher), its pane at the top left,
         # played by a space (a key, so the page may make a sound), heard
         # for 3 s, then closed by its toolbar's Panes.close
         await p.click(TOOL_X, MUSIC_Y, 2)

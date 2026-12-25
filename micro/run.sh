@@ -6,7 +6,7 @@
 # boot image, which make built in micro/_make, writes the system's
 # files to the disk, then loads them. On the console, Console
 # last, whose loop reads commands from the terminal, until its end
-# (Ctrl-D); with -window, System last, whose loop shows the Tool and
+# (Ctrl-D); with -window, Desktop last, whose loop shows the Launcher and
 # the Log panes and takes the keys and the mouse from the window,
 # until it is closed.
 # The disk is kept, _make/disk: the files written in a session are
@@ -21,8 +21,8 @@ set -e
 O=$ROOT/micro/_make
 # The modules the boot loads, in order: the library, the kernel's
 # drivers, the graphics, the interface, the applications, the office
-# and the games; System or Console last, since its loop does not return.
-if [ "$1" = -window ]; then last=System; else last=Console; fi
+# and the games; Desktop or Console last, since its loop does not return.
+if [ "$1" = -window ]; then last=Desktop; else last=Console; fi
 system_input $last > $O/input
 # (on the console, the terminal's lines after the files)
 if [ "$1" = -window ]; then

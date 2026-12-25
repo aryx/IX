@@ -1,16 +1,16 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * The system's loop, Oberon's: the screen made of the Tool and the
- * Log panes, then each event of the keys and the mouse handled, and
- * the screen drawn again, until the input ends. The mouse's buttons
- * are Oberon's:
+ * The desktop, which is the system's loop, as Oberon's: the screen made
+ * of the Launcher and the Log panes, then each event of the keys and
+ * the mouse handled, and the screen drawn again, until the input ends.
+ * The mouse's buttons are Oberon's:
  *
  *     left      the caret there, and the keys typed go there
  *     middle    the phrase there run by the toplevel, its value in the
  *               log: the selection if the click is in it, else the
  *               text between the nearest '\n' or '|' (a toolbar's
- *               commands are set off by '|', and so are the Tool's
+ *               commands are set off by '|', and so are the Launcher's
  *               columns)
  *     right     a selection, from where it is pressed to where it is
  *               let go
@@ -44,9 +44,11 @@ let screen : Graphics.bitmap =
 
 (* The text of the log. *)
 let log : Texts.t = Texts.create ""
-let tool : Texts.t =
+
+(* The phrases to click at the start: Oberon's System.Tool. *)
+let launcher : Texts.t =
   Texts.create
-    (try Files.read caps.read "micro/system/Tool.txt" with Not_found -> "")
+    (try Files.read caps.read "micro/system/Launcher.txt" with Not_found -> "")
 
 (* The view the keys go to, and its pane; where the right button
  * was pressed. *)
@@ -112,11 +114,12 @@ let phrase (v : TextView.t) (at : int) : string =
         Texts.sub t a z
 
 (*****************************************************************************)
-(* The Tool, the Log and the background's menu *)
+(* The Launcher, the Log and the background's menu *)
 (*****************************************************************************)
 
 let log_pane_ : Panes.pane option ref = ref None
-let open_tool () : unit = ignore (Panes.open_text "Tool" tool Panes.Right)
+let open_launcher () : unit =
+  ignore (Panes.open_text "Launcher" launcher Panes.Right)
 let open_log () : unit =
   log_pane_ := Some (Panes.open_text "Log" log Panes.Right)
 
@@ -124,7 +127,7 @@ let open_log () : unit =
  * where no pane is, the item under the mouse selected, run when the
  * button is let go. So that closing every pane leaves a way back. *)
 let items : (string * (unit -> unit)) list =
-  [ ("Tool", open_tool); ("Log", open_log);
+  [ ("Launcher", open_launcher); ("Log", open_log);
     ("Shell", (fun () -> Shell.view caps.read));
     ("Help", (fun () -> Edit.view caps.read "micro/system/Help.md"));
     ("Notes", (fun () -> Edit.view caps.read "notes")) ]
@@ -136,7 +139,8 @@ let popup : TextView.t =
 let shown_ : bool ref = ref false
 
 let show_menu (x : int) (y : int) : unit =
-  let w = (6 * Font.width) + 8 and h = (List.length items * Font.height) + 8 in
+  (* the longest name, and its '\n', which has a cell too *)
+  let w = (9 * Font.width) + 8 and h = (List.length items * Font.height) + 8 in
   let x = min x (screen.width - w) and y = min y (screen.height - h) in
   popup.rect <- { left = x; top = y; right = x + w; bottom = y + h };
   popup.sel <- (0, 0);
@@ -445,7 +449,7 @@ and next (before : int) (due : int) : unit =
 
 let () =
   Panes.init screen.width screen.height;
-  open_tool ();
+  open_launcher ();
   open_log ();
   redraw ();
   loop 0 (Clock.millis caps.clock + period)

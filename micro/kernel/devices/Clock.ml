@@ -10,7 +10,7 @@
  * the day before and the seconds after.
  *
  * Operation 2 gives the milliseconds of another clock of the host's,
- * for what must come at a regular pace (millis(), System's tick).
+ * for what must come at a regular pace (millis(), Desktop's tick).
  *
  * Thread.now() is a third clock: the time u-IX spent waiting, which
  * runs only while it waits. All are read with Cap.clock.

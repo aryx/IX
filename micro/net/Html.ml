@@ -1,7 +1,7 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * A page of HTML to Markdown's few marks, which Doc reads into a text
+ * A page of HTML to Markdown's few marks, which ui/Markdown reads as a text
  * with its styles, so that a page is shown as a document is:
  *
  *     <h2>History</h2>               # History
@@ -14,13 +14,13 @@
  * A link is shown as Oberon shows one: its text and a number, and the
  * page's end lists the numbers with the phrase that opens each link,
  * code that a click runs; a click on the number in the text runs it
- * too, as a footnote's (System's reference). So following a link needs
+ * too, as a footnote's (Desktop's reference). So following a link needs
  * nothing of the panes.
  *
  * A paragraph is one line, which the view breaks between its words.
  * The spaces are collapsed but in pre; script, style, head and sup
  * (Wikipedia's notes) are left out; the cells of a table are put on
- * its row's line. A mark is closed at a line's end, as Doc wants. The
+ * its row's line. A mark is closed at a line's end, as Markdown wants. The
  * letters beyond ASCII are a ?, but for the dashes and quotes of
  * UTF-8, which are common and have an ASCII twin.
  *

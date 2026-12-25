@@ -36,9 +36,9 @@ kernel_unit('Speaker').
 driver('Stdlib'). driver('Mem'). driver('Disk'). driver('Screen').
 driver('Input'). driver('Net'). driver('Clock'). driver('Speaker').
 
-% Who may call Cap.boot: the image's boot, and System or Console, the
+% Who may call Cap.boot: the image's boot, and Desktop or Console, the
 % loaded system's last module, which hands the capabilities on as env.
-boots('Boot'). boots('System'). boots('Console').
+boots('Boot'). boots('Desktop'). boots('Console').
 
 % A function's unit: its closure's, an inner function's outer's, a
 % unit's start's.
@@ -68,7 +68,7 @@ rule_broken(F, 'Cap.boot named outside the boot') :-
   read_global('Cap.boot', F), fun_unit(F, U), not boots(U).
 
 % The capabilities as their types say them (Cap), Cap.t aside: it is
-% all of them, for who hands them on (System, Console), and the marker
+% all of them, for who hands them on (Desktop, Console), and the marker
 % of a command that needs no device but is run by a click (Calc.view).
 cap_type('Cap.disk', 'disk'). cap_type('Cap.read', 'read').
 cap_type('Cap.screen', 'screen'). cap_type('Cap.input', 'input').

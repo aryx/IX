@@ -29,7 +29,7 @@ done
 echo "corpus: $total instructions"
 
 boot_image $W/boot.img || exit 1
-system_input System > $W/input
+system_input Desktop > $W/input
 : > $W/none
 boot=$(count $W/boot.err $W/boot.img -m 64 -d $W/boot.disk -events $W/none \
   < $W/input)

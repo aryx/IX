@@ -11,7 +11,7 @@
  * Against t-IX's screen (KDevices, KGraphics): the images stacked
  * below it, the font's image and the mouse's look, and /dev/draw's
  * messages; a program of u-IX draws in the screen's bitmap itself
- * (Graphics), and System shows it.
+ * (Graphics), and Desktop shows it.
  *)
 
 (*****************************************************************************)

@@ -9,7 +9,7 @@
  * is the int 0.
  *
  * Only the boot calls boot() and hands the capabilities to who needs
- * them (System and Console, as env). Mem gets around all of this, and
+ * them (Desktop and Console, as env). Mem gets around all of this, and
  * so would an external of one's own or Stdlib's io_:
  * micro/kernel/analyze.dl's rules, checked by mini-analyze
  * (micro/tests/analyze.sh), keep each to the kernel.
@@ -20,7 +20,7 @@
  * with read(), as Plan 9 opens a file OREAD. That is all the combining
  * u-IX needs: a function that reaches two devices takes two
  * capabilities, where t-IX gives one object with the methods of both.
- * t, all of them, is for who hands them on (System, Console, the
+ * t, all of them, is for who hands them on (Desktop, Console, the
  * shell).
  *)
 
@@ -49,7 +49,7 @@ let read (_ : disk) : read = Read_
 
 (* Whether boot() was called. The image and the system it loads each
  * have a Cap of their own (Load), so each may call boot() once: Boot
- * the image's, then System or Console the system's. Any call after
+ * the image's, then Desktop or Console the system's. Any call after
  * that fails, a phrase's (which kernel/analyze.dl's rule 4 cannot see,
  * running on the host) or a module's loaded later; and since the name
  * ends in _, no other module can set it back. *)

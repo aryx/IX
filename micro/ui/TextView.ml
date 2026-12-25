@@ -239,7 +239,7 @@ let scroll_shown (b : Graphics.bitmap) (v : t) (now : line list) : unit =
 
 (* The classes of f's characters. opti: kept while the text is the same
  * string, which each edit makes anew (Texts): they were 8 M of the 12 M
- * instructions of a line scrolled in System.ml. *)
+ * instructions of a line scrolled in Desktop.ml. *)
 let classes (v : t) : string =
   let s = v.text.s in
   if v.ocaml && fst v.colored != s then v.colored <- (s, Syntax.classes s);

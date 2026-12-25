@@ -16,7 +16,7 @@
  * the graphics, the interface, the applications, this module last)
  * and init, the list of their names. Boot writes them to the disk,
  * then compiles and runs each module init lists, in order. This one
- * comes in place of System, and its initialization runs the loop, so
+ * comes in place of Desktop, and its initialization runs the loop, so
  * the boot never returns: the loop reads the terminal's lines, which
  * come after the sources on the console (the - of cat).
  *)

@@ -34,13 +34,13 @@ A page for each layer of u-IX, its commands to click:
 
 # Panes
 With every pane closed, the right button on the background shows
-a menu: Tool, Log, Shell, Help, Notes. The arrows move the caret;
+a menu: Launcher, Log, Shell, Help, Notes. The arrows move the caret;
 up and down scroll where there is none, and the wheel where the mouse
 is.
 
 # Shell
 Commands typed, as Unix's, then Return: *help* lists them, *ls*,
-*cd micro/system*, *cat Tool.txt | head 5*; *ls /bin* the commands,
+*cd micro/system*, *cat Launcher.txt | head 5*; *ls /bin* the commands,
 *ls /mod/List* a module's values. A line that is no command is a
 phrase.
 `Shell.view`

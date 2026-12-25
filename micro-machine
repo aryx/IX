@@ -10,7 +10,7 @@
 #   ./micro-machine u-ix        u-IX at the console: its shell, the
 #                               commands typed in this terminal (Ctrl-D
 #                               ends it); with -window its screen, the
-#                               Tool, the Log and Help.md, whose phrases
+#                               Launcher, the Log and Help.md, whose phrases
 #                               the middle button runs
 #   ./micro-machine prog.ml     a program of yours, in u-ML with u-IX's
 #                               library: micro-ml compiles it, the
@@ -58,7 +58,7 @@ page() {
   make -s -C $ROOT/micro || exit 1
   local w=$(mktemp -d)
   (. $ROOT/micro/host.sh
-   system_input System > $w/input
+   system_input Desktop > $w/input
    : > $w/events
    $MM -m 64 -d $w/disk -events $w/events -save $w/state micro/_make/boot.img < $w/input > /dev/null) || { rm -rf $w; exit 1; }
   mkdir -p "$web"

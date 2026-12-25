@@ -22,7 +22,7 @@ says the rest: `kernel/image/Boot.ml`, `Load.ml`, `Toplevel.ml`,
 - **The system**: what the image loads from the disk, the modules that
   the disk's file `init` lists. The library and the kernel again, then
   the network, the graphics, the interface, the applications, and
-  System (or Console) last.
+  Desktop (or Console) last.
 
 ## What is in the image, what is loaded
 
@@ -39,7 +39,7 @@ boot.img, compiled by the host           loaded by Load, from the disk
 |            devices/*            |      |           devices/*          |
 |            image/Heap           |      |           (not Heap)         |
 | compiler/  Lexer ... Compile    |      | net/ ... ui/, apps/, games/  |
-| image/     Load, Toplevel, Boot |      | system/   System or Console  |
+| image/     Load, Toplevel, Boot |      | system/   Desktop or Console  |
 +---------------------------------+      +------------------------------+
    the main: Boot                           each run as it is loaded
 ```
@@ -93,7 +93,7 @@ make run, or a test
        ones before it, written in the code area, its globals made
        roots, then run
          ... lib/, kernel/, net/, graphics/, ui/, apps/, games/
-         System: its initialization is the loop, and never returns
+         Desktop: its initialization is the loop, and never returns
          (or Console's, which reads the terminal's next lines)
 ```
 
@@ -106,12 +106,12 @@ system's files again over their old copies.
 
 A phrase clicked in a pane must be compiled against every module
 loaded, which only the image's compiler knows: its tables are the
-loaded modules' (`Load.t`). But the loaded System cannot name the
+loaded modules' (`Load.t`). But the loaded Desktop cannot name the
 image's Toplevel, which is on the other side. So the machine keeps one
 word for them, the kernel's entry (`Mem.entry`, device 1):
 
 ```
-Boot (image)                                 System (loaded)
+Boot (image)                                 Desktop (loaded)
   Toplevel.serve t                             Command.run phrase
     the five functions of the toplevel           Mem.entry ()
     (eval, value, answer, names, load)  ---->    the word's tuple,

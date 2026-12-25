@@ -11,7 +11,7 @@
  *     Panes     a pane can have an element in place of its text, a
  *               game that fills the pane.
  *
- * System.loop() gives the events to the elements. An application
+ * Desktop.loop() gives the events to the elements. An application
  * (Calc, Snake, Paint) makes an element and does not know in which of
  * the two places it is.
  *)
@@ -20,7 +20,7 @@
 (* The types *)
 (*****************************************************************************)
 
-(* What happens to an element. System makes these from the devices'
+(* What happens to an element. Desktop makes these from the devices'
  * Input.event#. A click comes with r, the box where the element is
  * now, since the same element can be drawn at another place later. *)
 type event =
@@ -28,7 +28,7 @@ type event =
   | Drag of Graphics.rect * int * int  (* moved there, the button held *)
   | Key of char  (* typed, after a click on it *)
   | Release of char  (* let go; not under t-IX (Input.event#) *)
-  | Tick  (* a twentieth of a second passed (System) *)
+  | Tick  (* a twentieth of a second passed (Desktop) *)
 
 (* An element is told of what happens to it by one function, update, as
  * an Elm program is: what it does with each event is then one match. *)
@@ -63,7 +63,7 @@ let guarded_update (g : guard) (ev : event) : bool =
 
 (* [guard e]: e, given no event and not drawn any more once it raised,
  * its exception said in its box: so that a wrong click in one pane
- * does not end the loop of all (System's). *)
+ * does not end the loop of all (Desktop's). *)
 let guard (e : element) : element =
   let g = { inner = e; raised = "" } in
   { size = e.size; paint = guarded_paint g; update = guarded_update g }

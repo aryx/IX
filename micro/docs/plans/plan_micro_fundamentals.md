@@ -94,7 +94,7 @@ u-IX has no MMU and no modes: its types are its only protection.
    whole purpose of capability system". Cap keeps whether boot() was
    called (`booted_`, which no other module can name), and a second
    call fails; the image and the system each have a Cap of their own,
-   so Boot calls the image's, System or Console the system's, and a
+   so Boot calls the image's, Desktop or Console the system's, and a
    phrase's call comes after. 8 lines with the comment;
    `tests/shell/lines`' `Cap.boot ()` answers its Failure.
    The rest done the same day, the author: "we should probably limit
@@ -151,7 +151,7 @@ program, so what is lost is every text not saved.
    that rule is to be looked at first. About 40 lines, the machine's
    included.
 9. **(done)** **An application's exception ends the window's loop**
-   (run). `System.typed`, `clicked` and `ticked` call a pane's
+   (run). `Desktop.typed`, `clicked` and `ticked` call a pane's
    application with nothing around it, and `Panes.draw` calls its
    `paint`. An exception there reaches the boot, which exits ("exception
    Exit at its start"). m-IX had the same gap in mini-netscape, where
@@ -162,9 +162,9 @@ program, so what is lost is every text not saved.
    given no event and not drawn again, and its box says the exception
    (`exn_name`, new in Stdlib). In its box and not the Log, because the
    box is where the click was, and ui/ has no way to the Log, which is
-   System's. 22 lines. The screen's `raise` scenario checks it: an
+   Desktop's. 22 lines. The screen's `raise` scenario checks it: an
    application whose click raises `Exit`, then `1 + 2` clicked in the
-   Tool still answered.
+   Launcher still answered.
 
 ### The editor and the panes
 
@@ -186,7 +186,7 @@ program, so what is lost is every text not saved.
     or saved. A first `Panes.close` says so in the Log, and a second
     one closes. About 15 lines.
 13. **Typing past the bottom of a pane leaves the caret out of sight**
-    (read). `System.typed` calls `TextView.reveal` after an arrow and after
+    (read). `Desktop.typed` calls `TextView.reveal` after an arrow and after
     a shell's Return, but not after a character. About 2 lines.
 14. **A pane cannot be made taller or moved** (read). The author on
     t-IX's windows (2026-11-18): "resizing a windows seems pretty

@@ -9,7 +9,7 @@
  * closed gives its place to its neighbour.
  *
  *     +--------------------------+-------------+
- *     | notes | Edit.save        | Tool        |
+ *     | notes | Edit.save        | Launcher    |
  *     | ...                      | 1 + 2 ...   |
  *     +--------------------------+-------------+
  *     | hello.ml | ...           | Log         |
@@ -74,7 +74,7 @@ let set_current (p : pane) : unit = current_ := Some p
 let moved () : bool = !moved_
 
 (* Everything drawn again at the next draw: what covered the panes
- * (System's menu) gone. *)
+ * (Desktop's menu) gone. *)
 let repaint () : unit = moved_ := true
 
 (*****************************************************************************)
@@ -133,7 +133,7 @@ let open_app (name : string) (app : UI.element) (k : column) : pane =
 
 (* [open_shell name text enter]: a new pane of text in the user's
  * column, made current, whose Return at the end of its text gives its
- * last line to enter and appends the answer (System.typed; Shell). *)
+ * last line to enter and appends the answer (Desktop.typed; Shell). *)
 let open_shell (name : string) (text : Texts.t) (enter : string -> string)
     : pane =
   open_with name text None (Some enter) Left

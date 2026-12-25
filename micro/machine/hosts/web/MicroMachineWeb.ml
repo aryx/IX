@@ -260,7 +260,7 @@ let wait (ms : int) : Machine.event =
         raise Machine.Pause
 
 (* a key's byte: the arrows 128 to 131 (up, down, left, right), as
- * u-IX's System reads them; control with a letter its control
+ * u-IX's Desktop reads them; control with a letter its control
  * character *)
 let key_byte (e : U.any) : int option =
   let key = Js.to_string (get e "key") in

@@ -73,10 +73,10 @@ Four things make this hold:
   whose name ends in `_` (`type disk = Disk_`), and micro-ml lets no
   other module name such a value (`docs/language.md`, rule 8;
   `tests/errors/abstract/`). Only `Cap.boot()` makes them.
-- **The boot hands them out.** Only Boot, System and Console may call
+- **The boot hands them out.** Only Boot, Desktop and Console may call
   `Cap.boot()`, and only once: a second call fails, so a phrase cannot
   make them again (the image and the system each have a Cap of their
-  own, the image's for Boot, the system's for System or Console).
+  own, the image's for Boot, the system's for Desktop or Console).
   They give the capabilities on as `env`, a `Cap.t` record with all of
   them. The toplevel gives a command the one its type asks for
   (`Types.capability`): clicking `Edit.save` runs `Edit.save
@@ -115,7 +115,7 @@ reports what a function holds but may not need
 no such types: a function that needs two capabilities takes two
 arguments.
 `Cap.t` is the exception. It holds all six, for the boot and for who
-hands them on (System, Console). A few clicked commands that use no
+hands them on (Desktop, Console). A few clicked commands that use no
 device (`Calc.view`, `Panes.close`) also take it, so that the
 toplevel runs them on a click. Rule 6 does not check `Cap.t`.
 
@@ -152,7 +152,7 @@ types (`kernel/analyze.dl`, `tests/analyze.sh`). Stage 7 is under way:
 a calculator and a game in panes (`apps/`, `games/`,
 `tests/screen/apps/screen.png`), the utilities as functions, and the
 document model: every text has styles, a page is stored as Markdown
-(`ui/Doc`, `system/Help.md`, `tests/screen/doc/screen.png`) and holds
+(`ui/Markdown`, `system/Help.md`, `tests/screen/doc/screen.png`) and holds
 elements, a calculator in a page; the help has a page per layer with
 its commands to click (`docs/pages/`, `tests/pages.sh`); an OCaml
 file is shown in colours (`ui/Syntax`); the disk's files are kept by
@@ -181,4 +181,4 @@ compiler, then the screen's modules and the toplevel. `docs/boot.md`
 draws what the boot image holds, what it loads from the disk, and how
 the loaded system reaches the image's toplevel. `docs/ui.md` draws how
 the interface's modules fit: the panes, their views and texts, the
-elements' callbacks, and System's loop that gives each event to them.
+elements' callbacks, and Desktop's loop that gives each event to them.

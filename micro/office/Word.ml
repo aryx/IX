@@ -1,8 +1,8 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * The word processor: a document (Doc), its styles kept as Markdown's
- * marks in its file, beside a tool of the commands that a word
+ * The word processor: a document (Markdown), its styles kept as Markdown's
+ * marks in its file, beside a pane of the commands that a word
  * processor has on its bar. Select with the right button, then click
  * a command with the middle one:
  *
@@ -13,7 +13,7 @@
  *     Word.bullets () | Word.numbers ()  its lines made a list
  *     Word.words ()                      the document's words, counted
  *
- * u-IX's own: the commands are a tool, a text of phrases in a pane
+ * u-IX's own: the commands are a text of phrases in a pane
  * of the right column, as Oberon's Edit.Tool and Draw.Tool are, not a
  * bar of buttons; a document not yet on the disk starts as its title;
  * Edit.save, in the document's toolbar, writes it.
@@ -76,17 +76,18 @@ let words () : int =
 (* Its panes *)
 (*****************************************************************************)
 
-let tool : string =
+let commands : string =
   "Word.bold () | Word.italic ()\nWord.title () | Word.code ()\n"
   ^ "Word.bullets () | Word.numbers ()\nWord.words ()\n"
 
 (* [view r file]: the document in a pane, file.md when the name has no
  * .md, its name alone as its title when it is not on the disk; Word's
- * tool beside it. *)
+ * commands beside it. *)
 let view (r : Cap.read) (file : string) : unit =
-  let name = if Doc.is_doc file then String.sub file 0 (String.length file - 3)
+  let name =
+    if Markdown.is_doc file then String.sub file 0 (String.length file - 3)
     else file in
   let file = name ^ ".md" in
   let s = try Files.read r file with Not_found -> "# " ^ name ^ "\n" in
-  ignore (Panes.open_text "Word" (Texts.create tool) Panes.Right);
-  ignore (Panes.open_text file (Doc.read s) Panes.Left)
+  ignore (Panes.open_text "Word" (Texts.create commands) Panes.Right);
+  ignore (Panes.open_text file (Markdown.read s) Panes.Left)

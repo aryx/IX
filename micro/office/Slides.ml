@@ -1,7 +1,7 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * The slides: a document (Doc) shown a section at a time, each from
+ * The slides: a document (Markdown) shown a section at a time, each from
  * a heading (#) to the next, as a deck of slides. The pane's toolbar
  * says which slide it shows and has the phrases that turn them, to
  * click with the middle button:
@@ -50,7 +50,7 @@ let deck_ : deck option ref = ref None
 (* The slide at d.at shown, and the toolbar saying it. *)
 let show (d : deck) : unit =
   let p = d.pane in
-  Texts.replace p.body.text (Doc.read d.slides.(d.at));
+  Texts.replace p.body.text (Markdown.read d.slides.(d.at));
   Texts.replace p.toolbar.text
     (Texts.create
        ("Slides " ^ d.name ^ " " ^ string_of_int (d.at + 1) ^ "/"

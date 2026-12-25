@@ -6,8 +6,8 @@ ls
 cat corpus/hello.ml | head 1
 cat corpus/hello.ml | wc
 cd ../system
-cat Tool.txt | grep Edit
-cp Tool.txt /copy
+cat Launcher.txt | grep Edit
+cp Launcher.txt /copy
 cd /
 ls | List.length
 List.mem "copy" (Utils.ls env.read)

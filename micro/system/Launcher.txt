@@ -10,6 +10,6 @@ Edit.view "micro/system/Help.md"
 Shell.view   | Office.view
 Web.wp "OCaml"
 Web.www "example.com"
-Edit.view "micro/system/System.ml"
+Edit.view "micro/system/Desktop.ml"
 Sheet.view "micro/system/budget.sheet"
 Music.view "micro/system/tune.score"

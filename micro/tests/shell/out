@@ -16,7 +16,7 @@ back : Cap.net -> unit
 copy : Cap.net -> unit
 wp : Cap.net -> string -> unit
 www : Cap.net -> string -> unit
-(ls /bin: these; ls /mod/M: the values of the module M, one of Array Breakout Buffer Bytes Calc Cap Char Chart Clock Command Console Disk Dns Doc Edit Files Font Graphics Hashtbl Html Http Input Ip List Mem Music Net Office Paint Panes Platformer Screen Sheet Shell Slides Snake Speaker Stdlib String Syntax Tcp TextView Texts Thread Time UI Udp Utils Vcs Web Word; cd, pwd)
+(ls /bin: these; ls /mod/M: the values of the module M, one of Array Breakout Buffer Bytes Calc Cap Char Chart Clock Command Console Disk Dns Edit Files Font Graphics Hashtbl Html Http Input Ip List Markdown Mem Music Net Office Paint Panes Platformer Screen Sheet Shell Slides Snake Speaker Stdlib String Syntax Tcp TextView Texts Thread Time UI Udp Utils Vcs Web Word; cd, pwd)
 % bin/
 mod/
 init
@@ -28,7 +28,7 @@ micro/
 % % Edit.view "notes"
 Edit.view "micro/tests/corpus/hello.ml"
 Edit.view "micro/system/Help.md"
-Edit.view "micro/system/System.ml"
+Edit.view "micro/system/Desktop.ml"
 % % % 5
 % - : bool = true
 % % % cat : Cap.read -> string -> string

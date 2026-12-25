@@ -3,7 +3,7 @@
  *
  * The document model: a text is its characters, edited in place, and
  * every text of u-IX is one: a file's, a pane's toolbar, the log of the
- * commands, the tool of commands to click. Each character has a style,
+ * commands, the launcher's phrases to click. Each character has a style,
  * as Oberon's Texts give each piece a font and a colour; u-IX has one
  * font, so a style is a kind, and TextView chooses how it shows
  * (plan_micro_ix.md, "Stage 7: the document model").
@@ -21,7 +21,7 @@ type style = Plain | Heading | Strong | Emphasis | Code
  * that stands for a UI.element#, drawn in its box of the line and
  * clicked there: a calculator in a page. The text keeps with it the
  * phrase that made it, which a document stores, to make it again when
- * read (Doc): closures cannot be written. *)
+ * read (Markdown): closures cannot be written. *)
 let element_char : char = '\001'
 
 (* The characters in one string, made anew at each edit: a text of u-IX
@@ -88,7 +88,7 @@ let splice (t : t) (a : int) (b : int) (s : string) (l : string) : unit =
 
 (* [set_styles t runs]: each run (a, z, l), the characters from a to z,
  * z excluded, given the style l. All in one copy of the styles: a page's
- * thousands of runs (Doc.read) were each a copy of the whole, and wp
+ * thousands of runs (Markdown.read) were each a copy of the whole, and wp
  * OCaml's 81 KB page ran 547 M instructions, 305 M with one, most of
  * the difference the collector's. *)
 let set_styles (t : t) (runs : (int * int * style) list) : unit =

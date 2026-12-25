@@ -20,6 +20,8 @@ comment beside the types:
 | toolbar | menu frame (`MenuViewers`) |
 | style (`Texts.style`) | looks (`Texts.ChangeLooks`) |
 | `Edit.save` | `Edit.Store` |
+| the Launcher | `System.Tool` |
+| `Desktop` | the loop of `Oberon`, and `System` |
 
 ## The modules
 
@@ -29,17 +31,17 @@ comment beside the types:
 | `ui/Texts` | the document model: characters, a style for each, elements |
 | `ui/Syntax` | OCaml's colours: a class for each character of a text |
 | `ui/TextView` | a text shown in a rectangle: layout, caret, selection, drawing |
-| `ui/Doc` | a text read from and written to Markdown's marks |
+| `ui/Markdown` | a text read from and written to Markdown's marks |
 | `ui/Panes` | the screen's two columns, cut into panes of two views each |
 | `ui/Edit` | the editor's commands: view, style, insert, save, load |
 | `apps/` | the applications, each a pane or an element (Calc, Shell, Web, Music) |
-| `office/` | the office: a document beside a tool of styles and lists, a sheet, a picture, a deck of slides (Word, Sheet, Paint, Slides) |
+| `office/` | the office: a document beside its commands for styles and lists, a sheet, a picture, a deck of slides (Word, Sheet, Paint, Slides) |
 | `games/` | the games, apart from the applications so that `make loc` leaves them out (Snake, Breakout, Platformer) |
-| `system/System` | the loop: the events, given to the panes, then the screen drawn |
+| `system/Desktop` | the loop: the events, given to the panes, then the screen drawn |
 | `system/Console` | the other loop, without a screen: a shell on the console |
 
-The boot loads them in that order, the applications before System,
-since System's background menu opens a shell, and System last, since
+The boot loads them in that order, the applications before Desktop,
+since Desktop's background menu opens a shell, and Desktop last, since
 its initialization is the loop and never returns (`kernel/image/Boot.ml`,
 `host.sh`'s `system`).
 
@@ -103,7 +105,7 @@ page (`Edit.insert "Calc.element ()"`).
 
 ## An event
 
-System's globals say where the next event goes:
+Desktop's globals say where the next event goes:
 
 | global | what it holds |
 |---|---|
@@ -116,7 +118,7 @@ System's globals say where the next event goes:
 | `log_pane_` | the Log's pane, scrolled to the end of each answer |
 
 ```
-System.loop
+Desktop.loop
   Input.wait (0: forever; until the next tick is due when a pane
   |           wants ticks or another thread may open one)
   |
@@ -173,7 +175,7 @@ clicked becomes the current one (`Panes.set_current`), which is how
 the phrase to the toplevel, which is the image's, not a loaded
 module's (`kernel/Command.ml`, `kernel/image/Toplevel.ml`): it is
 compiled against every module loaded, run, and its value printed with
-its type, which System appends to the Log.
+its type, which Desktop appends to the Log.
 
 ### Drawing again
 
@@ -184,7 +186,7 @@ draws only what it changed:
   are drawn again; when a pane was opened or closed (`moved_`), the
   columns and all the panes are;
 - a caret moved by an arrow or a click inverts its bar alone
-  (`System.move_caret`), and sets `flipped_` so the screen is shown;
+  (`Desktop.move_caret`), and sets `flipped_` so the screen is shown;
 - in a view, a line is drawn again only when its key changed (its
   characters, their styles, where the selection is) or it moved; lines
   that only scrolled are moved on the screen (`TextView.scroll_shown`).
@@ -195,8 +197,8 @@ draws only what it changed:
 
 An element is a character, `'\001'`, in the text's string, and the
 pair of its phrase and its callbacks in the text's list. The phrase is
-what lets a page be stored: `Doc.write` writes the element as
-`{{Calc.element ()}}`, and `Doc.read` runs that phrase again through
+what lets a page be stored: `Markdown.write` writes the element as
+`{{Calc.element ()}}`, and `Markdown.read` runs that phrase again through
 the toplevel (`Command.value`) to make a new element, or keeps it as
 text when it fails. A pane with an application or an element gets a
 tick every twentieth of a second (`Panes.live`), on the machine's
@@ -214,9 +216,9 @@ it run meanwhile.
 
 - the screen's layout and the columns: `ui/Panes.ml`'s header;
 - the buttons, the trackpad and the background's menu:
-  `system/System.ml`'s header;
+  `system/Desktop.ml`'s header;
 - the elements and their events: `ui/UI.ml`;
-- the document model: `ui/Texts.ml`, `ui/Doc.ml`;
+- the document model: `ui/Texts.ml`, `ui/Markdown.ml`;
 - the history: Oberon's viewers, texts and elements, after Wirth and
   Gutknecht's *Project Oberon* and Szyperski's Write
   (`notes/notes_lineage.md`).

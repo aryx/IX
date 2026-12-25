@@ -7,7 +7,7 @@
  * dropped:
  * Against tiny-kernel's (KDevices.mouse, KFiles' /dev/console and
  * /dev/mouse): the files a program reads, the mouse a box that the
- * kernel writes and the keys a tty's; here System alone waits, for
+ * kernel writes and the keys a tty's; here Desktop alone waits, for
  * the keys and the mouse together.
  *)
 

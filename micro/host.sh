@@ -22,9 +22,9 @@
 #                   graphics: what a program on the screen stands on
 #   system last     the system's modules, init's (run.sh): base, then
 #                   the interface, the applications, the office and the
-#                   games, with last (system/'s System or Console) last
+#                   games, with last (system/'s Desktop or Console) last
 #   SYSTEM_FILES    the other files the system's disk has: the font, the
-#                   Tool, the help and its pages, the Tool's hello.ml
+#                   Launcher, the help and its pages, the Launcher's hello.ml
 #                   and its tune
 #   files f...      the console's input that writes the files f to the
 #                   disk: each one as its name, its number of lines and
@@ -98,7 +98,7 @@ system() {
   echo micro/system/$1.ml
 }
 
-SYSTEM_FILES="micro/fonts/plan9.hex micro/system/Tool.txt
+SYSTEM_FILES="micro/fonts/plan9.hex micro/system/Launcher.txt
   micro/system/Help.md micro/system/tune.score micro/system/budget.sheet
   $(ls micro/docs/pages/*.md) micro/tests/corpus/hello.ml"
 

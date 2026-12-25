@@ -29,7 +29,7 @@ Four questions, asked of each part:
    page. It should not be a program with its own main loop, its own
    commands or its own way to draw.
 3. **Does it reuse the shared machinery?** That machinery is the
-   document model (`ui/Doc`), the toplevel and its phrases, Graphics'
+   document model (`ui/Markdown`), the toplevel and its phrases, Graphics'
    few shapes, the panes, and the capabilities. A part that needs a
    second copy of one of them has found a layer it should have shared.
 4. **Is its data a u-ML value, or a text that u-IX defines?** A file

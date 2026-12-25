@@ -5,7 +5,7 @@
 # u-IX's speed: the instructions micro-machine runs (-count) for the
 # boot of the system in a window's place, and for a session after it
 # (speed/events: Help.md opened, clicked, scrolled by the wheel, the
-# arrows and keys typed in it, a phrase typed in the Tool and run, the
+# arrows and keys typed in it, a phrase typed in the Launcher and run, the
 # calculator opened), against speed/counts. A run is the same each
 # time, to the instruction, so a change of more than 2% either way
 # fails: slower, a regression to look at; faster, a gain to record, so
@@ -16,7 +16,7 @@
 # speed of the host's machine itself (its instructions per second) is
 # not counted: the 30-bit words cost it 1.6 times in the dev profile.
 # A change of what the session does (the system's modules, Help.md,
-# Tool.txt) moves the counts too: look at why, then record.
+# Launcher.txt) moves the counts too: look at why, then record.
 # It reads a build: micro-ml and micro-machine.
 #   [RECORD=1] micro/tests/speed.sh
 
@@ -25,7 +25,7 @@ work
 T=$ROOT/micro/tests/speed
 
 boot_image $W/boot.img || exit 1
-system_input System > $W/input
+system_input Desktop > $W/input
 # the boot with no events, and with the session's, side by side
 : > $W/none
 count $W/boot.err $W/boot.img -m 64 -d $W/boot.disk -events $W/none \

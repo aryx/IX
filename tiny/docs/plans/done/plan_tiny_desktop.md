@@ -1,9 +1,11 @@
 # Plan: a desktop for t-IX (start menu, panel, Exposé, hints)
 
-Status: steps 1 to 5 were done on 2026-12-25, in one commit (see section
-7 for how it differs from the plan below). Step 6, booting
-`make run-window` into the desktop, is not done: it waits for the
-author's answer on extending `/bin/sh`.
+Status: done. Steps 1 to 5 were done on 2026-12-25, in one commit (see
+section 7 for how it differs from the plan below). Two items are left,
+and both are listed in the top-level plan.md, under t-IX: step 6,
+booting `make run-window` into the desktop, which waits for the
+author's answer on extending `/bin/sh`; and the kernel's mouse queue
+for lost clicks (section 7's "Next").
 
 The author (2026-12-24): "maybe t-ix should be less radical than Plan 9
 in its UI and offer more interactive and hints on how to use the UI".

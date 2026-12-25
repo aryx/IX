@@ -1,7 +1,7 @@
 (* A tiny desktop over tiny-windows: a panel along the bottom with a
  * Start button, Exposé, and a button for each window. It is written in
  * ML as a program that runs on TinyKernel.ml. The design is in
- * docs/plans/plan_tiny_desktop.md.
+ * docs/plans/done/plan_tiny_desktop.md.
  *
  * tiny-windows alone is Plan 9's rio: a person must already know that
  * the right button is the menu and what the programs are called. The

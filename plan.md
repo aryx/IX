@@ -38,6 +38,16 @@ page is as large, or as close to what the author asked for.
    [plan_tiny_twists.md](tiny/docs/plans/plan_tiny_twists.md) has
    not. Threads in t-IX were raised by u-IX's plan, but no t-IX plan
    for them exists yet.
+4. **What the desktop left**
+   ([done/plan_tiny_desktop.md](tiny/docs/plans/done/plan_tiny_desktop.md),
+   section 7). Both items wait for the author's answer:
+   - A short click can be lost while the machine is busy, because the
+     kernel's mouse is a box that keeps only its last message. Plan 9's
+     mouse keeps a queue of the buttons' changes. Should tiny-kernel's
+     mouse, and tiny-windows' boxes, do the same?
+   - `make run-window` could boot straight into the desktop. This
+     needs `/bin/sh` to run a startup file or a command. Should sh be
+     extended for it?
 
 ## m-IX
 

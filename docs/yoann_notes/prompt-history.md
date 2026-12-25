@@ -92248,3 +92248,39 @@ Claude estimated the big lock holds 56% of wall time, and the OCaml heap blocks 
 Claude suggested a spin experiment first, testing whether `ldrex`/`strex` waiting under QEMU slows the lock holder.
 Claude proposed three cheaper steps next: ld's zero-fill faults, then /env, then the spin test.
 Claude asked whether to start with the spin experiment comparing lock hold times on one core versus four.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 22:12
+
+**Yoann:**
+
+> Is there anything like DMA that we can leverage for the Pi1, Pi2, Pi4, to offload work to someone else that then release the lock?
+
+**Claude (summary):**
+
+Claude explained that DMA would not usefully offload the work done under the ix kernel lock on Pi 1, 2, or 4.
+Claude pointed out that the existing SD card DMA already releases the lock, and that most time under it is OCaml code DMA cannot run.
+Claude noted that under QEMU a DMA copy just runs on the same core, and small transfers cost more to set up than they save.
+Claude recommended the spin experiment next: time lock holds on one core versus four, then consider wfe/sev if spinning slows the holder.
+Claude asked whether to run that spin experiment, and Yoann replied yes.
+
+------------------------------------------------------------------------
+
+## 2026-12-24 22:47
+
+**Yoann:**
+
+> yes
+
+------------------------------------------------------------------------
+
+## 2026-12-24 22:47
+
+**Yoann:**
+
+> hopefully what is measured on qemu is also true on the actual Pi; I remember you once asked me to run some spin programs on the Pi I think
+
+**Claude (summary):**
+
+Claude measured the kernel lock under QEMU and found that `wfe`/`sev` sleeping made four concurrent `ls` runs much slower (8.7 s versus 4.9 s), so that lever is closed. Claude said the real Pi could behave differently and asked Yoann for the board's numbers from the `spin` programs in the plan's to-do. Claude added `docs/plans/9pi_self_speed/lock_bench.sh`, wrote the results into the plan, and undid the `wfe` change so the Pi 2 kernel matches the previous build. Claude proposed committing the script and plan update, then starting on ld's zero-filled pages. Yoann said yes, so Claude is to commit and continue.

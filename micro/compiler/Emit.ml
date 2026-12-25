@@ -51,6 +51,9 @@ type state = {
   constrs : (string, cinfo) Hashtbl.t;
   fields : (string, finfo) Hashtbl.t;
   addrs : (string, int) Hashtbl.t;  (* the labels placed, by place() *)
+  mutable exports : string list;
+    (* the module's labels that another module's code may name: its
+     * values', its exceptions' (Compile.forget()) *)
   (* For a profile (micro-machine -profile): each function's label with
    * the toplevel name it is part of, M.f, the one being compiled
    * (current); an inner function counts as its toplevel's. *)
@@ -91,8 +94,8 @@ exception Error of string * string
 let create () : state =
   { modname = ""; file = ""; code = []; funs = []; data = []; globals = [];
     nlabel = 0; values = Hashtbl.create 1024; constrs = Hashtbl.create 1024;
-    fields = Hashtbl.create 1024; addrs = Hashtbl.create 1024; current = "";
-    names = []; inlines = Hashtbl.create 256; inlining = [] }
+    fields = Hashtbl.create 1024; addrs = Hashtbl.create 1024; exports = [];
+    current = ""; names = []; inlines = Hashtbl.create 256; inlining = [] }
 
 let error (st : state) (msg : string) : 'a = raise (Error (st.file, msg))
 
@@ -264,5 +267,6 @@ let register_exn (st : state) (c : string) (args : Tree.ty list) : unit =
   let name = if st.modname = "Stdlib" then c else st.modname ^ "." ^ c in
   let id = string_block st name in
   let value = if args = [] then block st 0 [ Lab id ] else "" in
+  st.exports <- id :: value :: st.exports;
   Hashtbl.replace st.constrs (st.modname ^ "." ^ c)
     { ctag = 0; carity = List.length args; cexn = id; cvalue = value }

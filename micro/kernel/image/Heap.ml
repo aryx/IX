@@ -64,7 +64,10 @@
  * heap that grows, ml.c doubling it when a collection leaves less than
  * half free, where the halves here are fixed at the boot; and the area
  * of big strings, marked and swept rather than copied, so a big string
- * here is copied at every collection.
+ * here is copied at every collection. It costs little, a BLIT each: the
+ * screen's 768 KB are 0.06 ms of a pause of some 200 (on a machine of 34
+ * million instructions a second). The pause is the small blocks, most of
+ * them the compiler's tables (Compile.forget()).
  *)
 
 (*****************************************************************************)
@@ -93,8 +96,9 @@ let half : int = (((code_lo - lo) lsr 1) lsr 2) lsl 2
 
 (* The collector's variables are words at the code area's start, read
  * and written by Mem: a ref would be a block of the heap, which the
- * collector would move under its own feet. v is their address, each
- * name below a variable's offset:
+ * collector would move under its own feet. v is the first's address,
+ * each name below a variable's (opti: addresses, not offsets from v
+ * added at each use: a collection takes 13% fewer instructions):
  * - from_lo, from_hi: the half the machine allocates in; to_lo,
  *   to_hi: the other;
  * - next: where the next copy goes; scanned: the next copy to scan;
@@ -103,20 +107,18 @@ let half : int = (((code_lo - lo) lsr 1) lsr 2) lsl 2
  * - busy: 1 while refill() runs;
  * - nroots, then the roots' ranges, two words each. *)
 let v : int = code_lo
-let from_lo : int = 0
-let from_hi : int = 4
-let to_lo : int = 8
-let to_hi : int = 12
-let next : int = 16
-let scanned : int = 20
-let stop : int = 24
-let code_top : int = 28
-let busy : int = 32
-let nroots : int = 36
-let roots : int = 40
+let from_lo : int = v
+let from_hi : int = v + 4
+let to_lo : int = v + 8
+let to_hi : int = v + 12
+let next : int = v + 16
+let scanned : int = v + 20
+let stop : int = v + 24
+let code_top : int = v + 28
+let busy : int = v + 32
+let nroots : int = v + 36
+let roots : int = v + 40
 let max_roots : int = 256
-
-let get (var : int) : int = Mem.peek (v + var)
 
 (*****************************************************************************)
 (* Copying *)
@@ -131,11 +133,11 @@ let copy (x : int) : int =
   let h = Mem.peek (x - 4) in
   if h land copied = copied then Mem.peek x
   else begin
-    let bytes = 4 * (h lsr 10) in
-    let c = Mem.peek (v + next) + 4 in
+    let bytes = (h lsr 10) * 4 in
+    let c = Mem.peek next + 4 in
     Mem.poke (c - 4) h;
     Mem.blit x c bytes;
-    Mem.poke (v + next) (c + bytes);
+    Mem.poke next (c + bytes);
     if bytes > 0 then begin
       Mem.poke (x - 4) (h lor copied);
       Mem.poke x c
@@ -153,32 +155,32 @@ let copy (x : int) : int =
  * int, a for's variable), not in the collector's variables, and copy()
  * is called only for a block of from. *)
 let copy_range (a : int) : unit =
-  let lo = get from_lo in
-  let hi = get from_hi in
-  for k = a lsr 2 to (get stop lsr 2) - 1 do
-    let w = Mem.peek (4 * k) in
-    if w land 1 = 0 && w > lo && w < hi then Mem.poke (4 * k) (copy w)
+  let lo = Mem.peek from_lo in
+  let hi = Mem.peek from_hi in
+  for k = a lsr 2 to (Mem.peek stop lsr 2) - 1 do
+    let w = Mem.peek (k * 4) in
+    if w land 1 = 0 && w > lo && w < hi then Mem.poke (k * 4) (copy w)
   done
 
 (* The copies' fields copied in turn, until the copies are all scanned
  * (Cheney's): to is its own queue, and nothing recurses. *)
 let scan () : unit =
-  Mem.poke (v + scanned) (get to_lo);
-  while get scanned < get next do
-    let a = get scanned + 4 in
+  Mem.poke scanned (Mem.peek to_lo);
+  while Mem.peek scanned < Mem.peek next do
+    let a = Mem.peek scanned + 4 in
     let h = Mem.peek (a - 4) in
-    let after = a + (4 * (h lsr 10)) in
+    let after = a + ((h lsr 10) * 4) in
     if h land 0xff < no_scan then begin
-      Mem.poke (v + stop) after;
+      Mem.poke stop after;
       copy_range a
     end;
-    Mem.poke (v + scanned) after
+    Mem.poke scanned after
   done
 
 let copy_roots () : unit =
-  for i = 0 to get nroots - 1 do
-    Mem.poke (v + stop) (Mem.peek (v + roots + (8 * i) + 4));
-    copy_range (Mem.peek (v + roots + (8 * i)))
+  for i = 0 to Mem.peek nroots - 1 do
+    Mem.poke stop (Mem.peek (roots + (i * 8) + 4));
+    copy_range (Mem.peek (roots + (i * 8)))
   done
 
 (* The threads' stacks (Mem's table), each from its sp to its top:
@@ -188,40 +190,40 @@ let copy_stacks () : unit =
   for i = 0 to Mem.max_threads - 1 do
     let top = Mem.stack_top i in
     if top <> 0 then begin
-      Mem.poke (v + stop) top;
+      Mem.poke stop top;
       if i = Mem.running () then copy_range (Mem.sp ())
       else copy_range (Mem.stack_sp i)
     end
   done
 
 let collect () : unit =
-  Mem.poke (v + next) (get to_lo);
-  Mem.poke (v + stop) (Mem.peek 16);
+  Mem.poke next (Mem.peek to_lo);
+  Mem.poke stop (Mem.peek 16);
   copy_range (Mem.peek 12);
   copy_roots ();
   copy_stacks ();
   scan ();
   (* The halves swap: the machine allocates after the copies. *)
-  let old_lo = get from_lo in
-  let old_hi = get from_hi in
-  Mem.poke (v + from_lo) (get to_lo);
-  Mem.poke (v + from_hi) (get to_hi);
-  Mem.poke (v + to_lo) old_lo;
-  Mem.poke (v + to_hi) old_hi;
-  Mem.set_hp (get next);
-  Mem.set_hl (get from_hi)
+  let old_lo = Mem.peek from_lo in
+  let old_hi = Mem.peek from_hi in
+  Mem.poke from_lo (Mem.peek to_lo);
+  Mem.poke from_hi (Mem.peek to_hi);
+  Mem.poke to_lo old_lo;
+  Mem.poke to_hi old_hi;
+  Mem.set_hp (Mem.peek next);
+  Mem.set_hl (Mem.peek from_hi)
 
 (* [refill bytes]: called by micro-ml's code when a block of these bytes,
  * its header included, does not fit under hl. Collects; when the block
  * still does not fit, the machine stops, out of memory. *)
 let refill (bytes : int) : unit =
-  if get busy = 1 then begin
+  if Mem.peek busy = 1 then begin
     print_string "the collector allocated\n";
     exit 3
   end;
-  Mem.poke (v + busy) 1;
+  Mem.poke busy 1;
   collect ();
-  Mem.poke (v + busy) 0;
+  Mem.poke busy 0;
   if Mem.hp () + bytes > Mem.hl () then out_of_memory_ bytes
 
 (*****************************************************************************)
@@ -236,19 +238,19 @@ exception Code_full
  * writes the modules it loads, out of the heap, since a code address is
  * no block. A module, once loaded, stays. *)
 let code (bytes : int) : int =
-  let a = get code_top in
+  let a = Mem.peek code_top in
   if a + bytes > code_hi then raise Code_full;
-  Mem.poke (v + code_top) (a + (((bytes + 3) lsr 2) lsl 2));
+  Mem.poke code_top (a + (((bytes + 3) lsr 2) lsl 2));
   a
 
 (* [add_roots a b]: the words from a to b are roots, a loaded module's
  * globals. *)
 let add_roots (a : int) (b : int) : unit =
-  let n = get nroots in
+  let n = Mem.peek nroots in
   if n = max_roots then raise Code_full;
-  Mem.poke (v + roots + (8 * n)) a;
-  Mem.poke (v + roots + (8 * n) + 4) b;
-  Mem.poke (v + nroots) (n + 1)
+  Mem.poke (roots + (n * 8)) a;
+  Mem.poke (roots + (n * 8) + 4) b;
+  Mem.poke nroots (n + 1)
 
 (*****************************************************************************)
 (* The start *)
@@ -258,17 +260,17 @@ let add_roots (a : int) (b : int) : unit =
  * micro-ml's: what was allocated before, the module's toplevel values
  * above among them, is in the first half. *)
 let init () : unit =
-  Mem.poke (v + from_lo) lo;
-  Mem.poke (v + from_hi) (lo + half);
-  Mem.poke (v + to_lo) (lo + half);
-  Mem.poke (v + to_hi) (lo + half + half);
-  Mem.poke (v + code_top) (v + roots + (8 * max_roots));
-  Mem.poke (v + nroots) 0;
+  Mem.poke from_lo lo;
+  Mem.poke from_hi (lo + half);
+  Mem.poke to_lo (lo + half);
+  Mem.poke to_hi (lo + half + half);
+  Mem.poke code_top (roots + (max_roots * 8));
+  Mem.poke nroots 0;
   for i = 1 to Mem.max_threads - 1 do Mem.set_stack i 0 0 done;
   Mem.set_stack 0 0 (Mem.size ());
   Mem.set_running 0;
-  Mem.poke (v + busy) 0;
-  Mem.set_hl (get from_hi);
+  Mem.poke busy 0;
+  Mem.set_hl (Mem.peek from_hi);
   Mem.set_collector refill
 
 let () = init ()

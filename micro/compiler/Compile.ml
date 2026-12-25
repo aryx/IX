@@ -112,6 +112,10 @@ let defined (st : Emit.state) (x : string) : bool =
  * system's modules define each name once). *)
 let define (st : Emit.state) (x : string) (v : Emit.value) : unit =
   if defined st x then st.inlines <- Hashtbl.create 16;
+  (match v with
+   | Emit.Gslot (l, Some (code, _)) -> st.exports <- l :: code :: st.exports
+   | Emit.Gslot (l, None) -> st.exports <- l :: st.exports
+   | Emit.Gprim _ -> ());
   Hashtbl.replace st.values (st.modname ^ "." ^ x) v
 
 let item (st : Emit.state) (it : Tree.item) : unit =
@@ -333,6 +337,22 @@ let place (st : Emit.state) (at : int) (items : Emit.item list) : string =
   let b = Buffer.create 4096 in
   write st.addrs b items;
   Buffer.contents b
+
+(* [forget st items]: once the module of items is placed and its labels
+ * read, those of its own code and data (a jump's, a string's) forgotten:
+ * a module loaded later names only its exports.
+ *
+ * opti: kept, they were half of the blocks alive in a session, 24,000
+ * of 46,600, which each collection copied. *)
+let forget (st : Emit.state) (items : Emit.item list) : unit =
+  let exports = List.filter (Hashtbl.mem st.addrs) st.exports in
+  let kept = List.map (fun l -> (l, address st l)) exports in
+  items |> List.iter (fun i ->
+      match i with
+      | Emit.Label l -> Hashtbl.remove st.addrs l
+      | _ -> ());
+  List.iter (fun (l, a) -> Hashtbl.replace st.addrs l a) kept;
+  st.exports <- []
 
 (* The functions placed since the last call, each with its code's
  * address, for a profile (the loader's; micro-ml -map has an image's).

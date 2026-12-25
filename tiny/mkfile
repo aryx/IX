@@ -68,40 +68,40 @@ $D/cc/Opti.$O: $D/cc/Parser.$O $D/TinyLibMachine.$O
 $D/cc/Machine.$O: $D/cc/Opti.$O
 $D/TinyAssembler.$O: $D/TinyLibMachine.$O
 $D/cc/TinyC.$O: $D/cc/Machine.$O
-$D/TinyMachineMain.$O: TinyMachine/TinyMachineDevices.ml TinyKernel/devices/KNetwork.ml TinyMachine/host/TinyMachinePeer.ml TinyMachine/host/TinyMachineFiles.ml $D/Parallel.$O $D/TinyMachineUnix.$O
-$D/TinyMachineMix.$O: TinyMachine/TinyMachineDevices.ml TinyKernel/devices/KNetwork.ml TinyMachine/host/TinyMachinePeer.ml TinyMachine/host/TinyMachineFiles.ml $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/TinyMachineUnix.$O $D/TinyMachineMixWindow.$O $D/TinyMachineMixCpu.$O
+$D/TinyMachineMain.$O: TinyMachine/TinyMachineDevices.ml TinyKernel/devices/KNetwork.ml TinyMachine/peer/TinyMachinePeer.ml TinyMachine/peer/TinyMachineFiles.ml $D/Parallel.$O $D/TinyMachineUnix.$O
+$D/TinyMachineMix.$O: TinyMachine/TinyMachineDevices.ml TinyKernel/devices/KNetwork.ml TinyMachine/peer/TinyMachinePeer.ml TinyMachine/peer/TinyMachineFiles.ml $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/TinyMachineUnix.$O $D/TinyMachineMixWindow.$O $D/TinyMachineMixCpu.$O
 $D/TinyMachineMixCpu.$O: TinyMachine/TinyMachineDevices.ml $D/TinyMachineCPU.$O
 $D/TinyMachineMixWindow.$O: TinyMachine/TinyMachineDevices.ml $D/TinyMachineCPU.$O ${GRAPHICS:%=$D/graphics/%.$O}
 
 # (The blank line above is needed: a # line right under a rule's head
 # is its recipe, and then TinyMachinePeer's object is never compiled.)
 # (tiny-machine's parts are in TinyMachine/, each host's front end in a
-# folder of it, and the kernel's stack, which is the wire's other end,
+# folder of hosts/, and the kernel's stack, which is the wire's other end,
 # is in TinyKernel/devices/.) A part finds the parts of its own directory
 # (mini-ml looks there first). The -I's are the other directories whose
 # files a program names, and each program has its own: tiny-machine's
 # here. (A host's unit has a rule of its own: mk's patterns have one %,
 # and the folder is not in the object's name.)
-MACHINE_INCLUDES=-I TinyMachine -I TinyMachine/host -I TinyMachine/unix -I TinyKernel/devices \
-  -I TinyBrowser
+MACHINE_INCLUDES=-I TinyMachine -I TinyMachine/peer -I TinyMachine/hosts \
+  -I TinyMachine/hosts/unix -I TinyKernel/devices -I TinyBrowser
 $D/TinyMachine%.$O: TinyMachine/TinyMachine%.ml
 	$ML $INCLUDES $MACHINE_INCLUDES -o $target TinyMachine/TinyMachine$stem.ml
 $D/TinyCPU.$O: TinyCPU.ml
 	$ML $INCLUDES $MACHINE_INCLUDES -o $target TinyCPU.ml
-$D/TinyMachinePeer.$O: TinyMachine/host/TinyMachinePeer.ml
-	$ML $INCLUDES $MACHINE_INCLUDES -o $target TinyMachine/host/TinyMachinePeer.ml
-$D/TinyMachineFiles.$O: TinyMachine/host/TinyMachineFiles.ml
-	$ML $INCLUDES $MACHINE_INCLUDES -o $target TinyMachine/host/TinyMachineFiles.ml
-$D/TinyMachineUnix.$O: TinyMachine/host/TinyMachineUnix.ml
-	$ML $INCLUDES $MACHINE_INCLUDES -o $target TinyMachine/host/TinyMachineUnix.ml
-$D/TinyMachineMain.$O: TinyMachine/unix/TinyMachineMain.ml
-	$ML $INCLUDES $MACHINE_INCLUDES -o $target TinyMachine/unix/TinyMachineMain.ml
-$D/TinyMachineMix.$O: TinyMachine/mix/TinyMachineMix.ml
-	$ML $INCLUDES $MACHINE_INCLUDES -o $target TinyMachine/mix/TinyMachineMix.ml
-$D/TinyMachineMixWindow.$O: TinyMachine/mix/TinyMachineMixWindow.ml
-	$ML $INCLUDES $MACHINE_INCLUDES $GRAPHICS_INCLUDES -o $target TinyMachine/mix/TinyMachineMixWindow.ml
-$D/TinyMachineMixCpu.$O: TinyMachine/mix/TinyMachineMixCpu.ml
-	$ML $INCLUDES $MACHINE_INCLUDES -o $target TinyMachine/mix/TinyMachineMixCpu.ml
+$D/TinyMachinePeer.$O: TinyMachine/peer/TinyMachinePeer.ml
+	$ML $INCLUDES $MACHINE_INCLUDES -o $target TinyMachine/peer/TinyMachinePeer.ml
+$D/TinyMachineFiles.$O: TinyMachine/peer/TinyMachineFiles.ml
+	$ML $INCLUDES $MACHINE_INCLUDES -o $target TinyMachine/peer/TinyMachineFiles.ml
+$D/TinyMachineUnix.$O: TinyMachine/hosts/TinyMachineUnix.ml
+	$ML $INCLUDES $MACHINE_INCLUDES -o $target TinyMachine/hosts/TinyMachineUnix.ml
+$D/TinyMachineMain.$O: TinyMachine/hosts/unix/TinyMachineMain.ml
+	$ML $INCLUDES $MACHINE_INCLUDES -o $target TinyMachine/hosts/unix/TinyMachineMain.ml
+$D/TinyMachineMix.$O: TinyMachine/hosts/mix/TinyMachineMix.ml
+	$ML $INCLUDES $MACHINE_INCLUDES -o $target TinyMachine/hosts/mix/TinyMachineMix.ml
+$D/TinyMachineMixWindow.$O: TinyMachine/hosts/mix/TinyMachineMixWindow.ml
+	$ML $INCLUDES $MACHINE_INCLUDES $GRAPHICS_INCLUDES -o $target TinyMachine/hosts/mix/TinyMachineMixWindow.ml
+$D/TinyMachineMixCpu.$O: TinyMachine/hosts/mix/TinyMachineMixCpu.ml
+	$ML $INCLUDES $MACHINE_INCLUDES -o $target TinyMachine/hosts/mix/TinyMachineMixCpu.ml
 
 # (tiny-machine's window on Plan 9 draws by lib_graphics, GRAPHICS
 # above, compiled here into $D/graphics, as Smalltalk's window does for
@@ -182,9 +182,9 @@ $D/tiny-cpu: $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/Ti
 FRONT=`{if(~ $OS plan9) echo KNetwork Strings Url Http TinyMachinePeer TinyMachineFiles TinyMachineUnix graphics/^($GRAPHICS) TinyMachineMixWindow TinyMachineMixCpu TinyMachineMix; if not echo KNetwork Strings Url Http TinyMachinePeer TinyMachineFiles Parallel TinyMachineUnix TinyMachineMain}
 FRONTO=${FRONT:%=$D/%.$O}
 # (micro-cpu, for tiny-kernel's microcpu call: u-IX run by tiny-machine,
-# TinyMachine/micro/MicroCPU.mli)
+# TinyMachine/accel/MicroCPU.mli)
 MT=$D
-<TinyMachine/micro/mkmicro
+<TinyMachine/accel/mkmicro
 $D/tiny-machine: $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/TinyMachineDevices.$O $MICROO $FRONTO $LIBS
 	$ML -ld $LINK -- -o $target $STDOBJS $D/TinyLibSystem.$O $D/TinyLibMachine.$O $D/TinyMachineCPU.$O $D/TinyMachineDevices.$O $MICROO $FRONTO $STDEND
 
@@ -220,7 +220,7 @@ clean:V:
 # lines above.
 DEPOBJ=D
 # (tiny-machine's directories: its machine's, and each host's)
-DEPMACHINE=TinyMachine TinyMachine/host TinyMachine/unix TinyMachine/sdl TinyMachine/mix TinyMachine/web
+DEPMACHINE=TinyMachine TinyMachine/peer TinyMachine/hosts TinyMachine/hosts/unix TinyMachine/hosts/sdl TinyMachine/hosts/mix TinyMachine/hosts/web
 DEPDIRS=. $DEPMACHINE TinyBrowser TinyML TinyKernel/devices TinyKernel/files TinyKernel/machine TinyKernel/host TinyLibSystem/unix TinyKernel/steps/t6 $D
 DEPBROWSER=TinyBrowser/Strings.ml TinyBrowser/Url.ml TinyBrowser/Http.ml
 DEPUNITS=`{ls *.ml $DEPMACHINE^/*.ml $DEPBROWSER TinyML/*.ml TinyKernel/devices/KNetwork.ml TinyKernel/host/*.ml TinyLibSystem/unix/*.ml TinyKernel/steps/t6/TinyMkfat.ml | sed 's,.*/,,; s,\.ml$,,'}

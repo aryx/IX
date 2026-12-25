@@ -19,7 +19,7 @@ machine (an Ampere Altra, arm64, which also runs arm32 programs).
     Linux or macOS
       mini-qemu (raspberry/), a Raspberry Pi in OCaml      or QEMU, or a real Pi
         mini-9pi (kernels/9pi/), m-IX's Plan 9 kernel
-          tiny-machine, built by mini-ml for Plan 9        (tiny/TinyMachine/mix/)
+          tiny-machine, built by mini-ml for Plan 9        (tiny/TinyMachine/hosts/mix/)
             tiny-kernel, t-IX
               micro-machine, a t-IX program built by tiny-ml (micro/machine/hosts/tix/)
                 u-IX
@@ -108,11 +108,11 @@ JIT translating ARM32 to the host's code.
 
 | optimization | what it does | where | in which builds |
 |---|---|---|---|
-| the JIT | tiny-cpu's code translated to ARM32 code, run natively; blocks chained through a table; the interpreter for what the JIT leaves (system calls, devices, pages) | `tiny/TinyMachine/jit/` (TinyMachineJit), `-jit` | `tiny-machine-jit`, mini-ml's arm32 build, for Linux (`make jit` in tiny/) and for Plan 9 (`mini-mk O=5 OS=plan9`) |
+| the JIT | tiny-cpu's code translated to ARM32 code, run natively; blocks chained through a table; the interpreter for what the JIT leaves (system calls, devices, pages) | `tiny/TinyMachine/jit/arm32/` (TinyMachineJit), `-jit` | `tiny-machine-jit`, mini-ml's arm32 build, for Linux (`make jit` in tiny/) and for Plan 9 (`mini-mk O=5 OS=plan9`) |
 | the window's rate | with `-jit`, the host's speed is measured by the JIT, so a window's clock runs at the JIT's pace | TinyMachineMain | `tiny-machine-jit` |
 | batched ticks | the main loop runs a stretch of instructions between looks at the devices; on arm32, 0x40000000 had made it run one at a time | TinyMachineDevices.ticks | all |
 | registers in a Bigarray of Int32 | no Int32 allocated per register access; the JIT's code reads them directly | TinyMachineCPU | all |
-| the `micro_dev` device | runs micro-cpu for micro-machine (below) | `tiny/TinyMachine/micro/` (MicroCPU) | all but the web page's |
+| the `micro_dev` device | runs micro-cpu for micro-machine (below) | `tiny/TinyMachine/accel/` (MicroCPU) | all but the web page's |
 
 The JIT runs only where the host processor speaks ARM32: Linux on an
 arm64 that has the 32-bit mode (the Linux machine, not Apple's
@@ -148,7 +148,7 @@ the steps:
 - `Machine.ml` reaches its memory only through a `Word` module, one per
   host: `bytes` for micro/'s own hosts (unix/, tix/, web/), and
   tiny-machine's memory with an offset for tiny-machine
-  (`tiny/TinyMachine/micro/Word.ml`). The same code therefore runs at
+  (`tiny/TinyMachine/accel/Word.ml`). The same code therefore runs at
   both levels, and a run gives the same result either way.
 - MicroCPU sets TinyMachineDevices.microcpu when it is linked, as the
   JIT's unit sets its own hook. Nothing names it, so a tiny-machine
@@ -239,7 +239,7 @@ of its size (natively the phrase's session 11.7 s to 6.3 s, by the JIT
 | u-IX under t-IX on the host | `make run-window-nested` in tiny/ (`make run-nested` for the console), by the JIT on Linux arm64; at t-IX's prompt, `u-ix -window` (or `u-ix`, then a phrase) |
 | t-IX building itself, by the JIT | `make self-jit` in tiny/ |
 | u-IX under t-IX, checked | `make test-long` in micro/ (micro/tests/tiny_long.sh); `TM=` gives tiny-machine, for example `TM="_mk/5/tiny/tiny-machine-jit -jit"` |
-| t-IX under m-IX, under QEMU | `make -C kernels/9pi check-card-tiny`, or at the card's rc: `t-ix` (`tiny/TinyMachine/mix/t-ix.rc`) |
+| t-IX under m-IX, under QEMU | `make -C kernels/9pi check-card-tiny`, or at the card's rc: `t-ix` (`tiny/TinyMachine/hosts/mix/t-ix.rc`) |
 | u-IX under t-IX under m-IX | `make run-window-nested` at the top (QEMU's Pi 2, the card to build ix on, with `t-ix` and t-IX's disk with u-IX ready on it; `make run-window` leaves them out), rio, a window: `t-ix -window`; at t-IX's prompt, `u-ix -window` (or, at the console, `t-ix`, then `u-ix`, then a phrase); `t-ix -window`'s window shows t-IX's console until a program draws on t-IX's screen, and F1 switches between the two |
 
 ## What is next

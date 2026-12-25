@@ -3,7 +3,7 @@
  * functions, which the browser's own JIT compiles to the host's code.
  * For micro-machine built by js_of_ocaml (MicroMachineWeb, the page;
  * MicroMachineBench, its measure under node). It is t-IX's page's JIT
- * (tiny/TinyMachine/web/jit/TinyMachineJitJs.mli) for a stack machine:
+ * (tiny/TinyMachine/jit/js/TinyMachineJitJs.mli) for a stack machine:
  * the same blocks, the same table, the same contract with the
  * interpreter (Machine.step), which runs everything else.
  *

@@ -35,6 +35,6 @@ let run (ba : TinyMachineCPU.memory) (words : int array) : unit =
   words.(6) <- !n
 
 (* (linked, the unit sets the hook, as the JIT's does: TinyMachineMain
- * does not name it, so a build without micro/ runs u-IX by
+ * does not name it, so a build without accel/ runs u-IX by
  * micro-machine alone) *)
 let () = TinyMachineDevices.microcpu := Some run

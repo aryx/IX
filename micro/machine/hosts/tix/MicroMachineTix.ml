@@ -55,7 +55,7 @@ let console (caps : caps) (m : Machine.t) (save : bool) : unit =
   m.say <- (fun s -> TSys.flush caps; TSys.eprint caps s)
 
 (* u-IX's instructions run by tiny-machine itself, through tiny-kernel's
- * microcpu call (tiny/TinyMachine/micro/MicroCPU.mli), a million at a
+ * microcpu call (tiny/TinyMachine/accel/MicroCPU.mli), a million at a
  * call: the instructions before the next IO or HALT, which Machine.step
  * runs here. None when the machine has no micro-cpu (tiny-machine on
  * the web, on m-IX), or the memory is not in one piece; and not for

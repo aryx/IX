@@ -71,8 +71,8 @@ tiny/TinyMachine/TinyMachineDevices.ml:757: stack: place calls itself, not a tai
 tiny/TinyMachine/compat/TinyMachineArm64.ml:377: int31: in word, 0xffffffff: not on the Pi 1's 31 bits
 tiny/TinyMachine/compat/TinyMachineArm64.ml:47: int31: in TinyMachineArm64.const, 0x80000000: not on the Pi 1's 31 bits
 tiny/TinyMachine/compat/TinyMachineArm64.ml:59: int31: in TinyMachineArm64.bitmask, 0xffffffff: not on the Pi 1's 31 bits
-tiny/TinyMachine/unix/TinyMachineMain.ml:399: int31: in TinyMachineMain's toplevel, 0xa1b2c3d4: not on the Pi 1's 31 bits
-tiny/TinyMachine/unix/TinyMachineSocket.ml:59: swallowed: in TinyMachineSocket.relay, Unix.Unix_error silenced, a constant answered
+tiny/TinyMachine/hosts/unix/TinyMachineMain.ml:399: int31: in TinyMachineMain's toplevel, 0xa1b2c3d4: not on the Pi 1's 31 bits
+tiny/TinyMachine/hosts/unix/TinyMachineSocket.ml:59: swallowed: in TinyMachineSocket.relay, Unix.Unix_error silenced, a constant answered
 tiny/TinyOffice/Drawing.ml:49: stack: take calls itself, not a tail call, over a list
 tiny/TinyOffice/File.ml:82: stack: any calls itself, not a tail call, over a list
 tiny/TinyOffice/Model.ml:67: stack: Model.replace calls itself, not a tail call, over a list

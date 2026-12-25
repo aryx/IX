@@ -32,7 +32,7 @@
 # Usage: TinyMachine_test.sh
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-T=${T:-$ROOT/_build/default/tiny/TinyMachine/unix/TinyMachineMain.exe}
+T=${T:-$ROOT/_build/default/tiny/TinyMachine/hosts/unix/TinyMachineMain.exe}
 . $ROOT/tiny/tests/link.sh
 K=$ROOT/tiny/TinyKernel/steps/v0/kernel.s
 P=$(ls $ROOT/tiny/TinyKernel/steps/v0/[abcd].s)

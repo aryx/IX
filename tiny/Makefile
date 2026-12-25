@@ -258,12 +258,12 @@ ifneq ($(filter run run-window self,$(MAKECMDGOALS)),)
 DOMAINS := $(shell command -v opam > /dev/null && opam switch list -s 2> /dev/null | grep -qx $(OCAML5) && echo yes)
 endif
 ifeq ($(DOMAINS),yes)
-RELEASE_MACHINE = $(abspath ../_build5/default/tiny/TinyMachine/unix/TinyMachineMain.exe)
+RELEASE_MACHINE = $(abspath ../_build5/default/tiny/TinyMachine/hosts/unix/TinyMachineMain.exe)
 RELEASE_DUNE = opam exec --switch=$(OCAML5) -- dune build --build-dir _build5
 SELF_CORES = -cores 4 -cores-parallel
 SELF_J = 4
 else
-RELEASE_MACHINE = $(abspath ../_build_release/default/tiny/TinyMachine/unix/TinyMachineMain.exe)
+RELEASE_MACHINE = $(abspath ../_build_release/default/tiny/TinyMachine/hosts/unix/TinyMachineMain.exe)
 RELEASE_DUNE = dune build --build-dir _build_release
 SELF_CORES =
 SELF_J = 1
@@ -276,12 +276,12 @@ endif
 # itself (TinyMachineMain.ml's window_open), so in the same build directory;
 # run-window's variable is also its prerequisites'. So do -net-out's
 # helpers, which make run and make run-window use, like ../tiny-machine.
-RELEASE_PROGRAMS = ./tiny/TinyMachine/unix/TinyMachineMain.exe
+RELEASE_PROGRAMS = ./tiny/TinyMachine/hosts/unix/TinyMachineMain.exe
 run run-window run-nested run-window-nested: RELEASE_PROGRAMS += \
-  ./tiny/TinyMachine/unix/TinyMachineSocket.exe \
-  ./tiny/TinyMachine/unix/TinyMachineFetch.exe
+  ./tiny/TinyMachine/hosts/unix/TinyMachineSocket.exe \
+  ./tiny/TinyMachine/hosts/unix/TinyMachineFetch.exe
 run-window run-window-nested: RELEASE_PROGRAMS += \
-  ./tiny/TinyMachine/sdl/TinyMachineWindow.exe
+  ./tiny/TinyMachine/hosts/sdl/TinyMachineWindow.exe
 $(RELEASE_MACHINE): FORCE
 	cd .. && $(RELEASE_DUNE) --profile release $(RELEASE_PROGRAMS)
 
@@ -322,7 +322,7 @@ run-nested run-window-nested: $(if $(NESTED_JIT),jit,stage0)
 	$(if $(NESTED_JIT),$(JIT_DIR)/tiny-machine-jit -jit,$(MACHINE) $(SELF_CORES)) $(if $(filter run-window-nested,$@),-window) -d $(O)/runnested.img -d $(O)/runsrc.img $(RUN_NET) $(O)/boot.img
 
 # make run-jit and make run-window-jit: make run and make run-window by
-# tiny-machine-jit, tiny-machine with its JIT (TinyMachine/jit/,
+# tiny-machine-jit, tiny-machine with its JIT (TinyMachine/jit/arm32/,
 # plan_nested_emulators_speed.md), several times faster. Its code is
 # arm's 32-bit code, so these run on an arm host that runs such
 # programs (Linux on arm64, a Pi), not on the Mac (Apple's processors
@@ -337,18 +337,18 @@ run-nested run-window-nested: $(if $(NESTED_JIT),jit,stage0)
 # alone.
 JIT_DIR = $(abspath ../_mk/5/tiny)
 # The libraries it links, in their order: tiny/mkfile's (lib_core,
-# lib_crypto) and the JIT's (TinyMachine/jit/mkfile's LIBDIRS and what
+# lib_crypto) and the JIT's (TinyMachine/jit/arm32/mkfile's LIBDIRS and what
 # they link), not all of m-IX's (old: mini-mk O=5 libs, about 40).
 JIT_LIBS = lib_core lib_crypto assembler lib_executable linker lib_code/jit
 RELEASE_DIR = $(abspath $(dir $(RELEASE_MACHINE))..)
 jit run-nested run-window-nested: RELEASE_PROGRAMS += \
-  ./tiny/TinyMachine/unix/TinyMachineSocket.exe \
-  ./tiny/TinyMachine/unix/TinyMachineFetch.exe \
-  ./tiny/TinyMachine/sdl/TinyMachineWindow.exe
+  ./tiny/TinyMachine/hosts/unix/TinyMachineSocket.exe \
+  ./tiny/TinyMachine/hosts/unix/TinyMachineFetch.exe \
+  ./tiny/TinyMachine/hosts/sdl/TinyMachineWindow.exe
 jit: stage0 $(RELEASE_MACHINE)
 	cd .. && mini-mk MINI=mini- O=5 $(JIT_LIBS:%=%.dir)
 	mini-mk MINI=mini- O=5 ../_mk/5/tiny/tiny-machine
-	cd TinyMachine/jit && mini-mk MINI=mini- O=5
+	cd TinyMachine/jit/arm32 && mini-mk MINI=mini- O=5
 	ln -sf $(RELEASE_DIR)/unix/TinyMachineSocket.exe $(JIT_DIR)/tiny-machine-socket
 	ln -sf $(RELEASE_DIR)/unix/TinyMachineFetch.exe $(JIT_DIR)/tiny-machine-fetch
 	ln -sf $(RELEASE_DIR)/sdl/TinyMachineWindow.exe $(JIT_DIR)/tiny-machine-window

@@ -388,7 +388,7 @@ let fetch args =
   let dir = Filename.dirname Sys.executable_name in
   let helper =
     if Filename.check_suffix Sys.executable_name ".exe" then
-      Filename.concat dir "../../TinyMachine/unix/TinyMachineFetch.exe"
+      Filename.concat dir "../../TinyMachine/hosts/unix/TinyMachineFetch.exe"
     else Filename.concat dir "tiny-machine-fetch" in
   (* old: Unix.open_process_args_in, which lib_core's Unix lacks, and
    * mini-analyze reads this file over lib_core. *)

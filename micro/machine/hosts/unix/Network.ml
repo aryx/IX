@@ -68,7 +68,7 @@ let fetch (url : string) : string =
   let dir = Filename.dirname Sys.executable_name in
   let prog =
     if Filename.check_suffix Sys.executable_name ".exe" then
-      Filename.concat dir "../../../../tiny/TinyMachine/unix/TinyMachineFetch.exe"
+      Filename.concat dir "../../../../tiny/TinyMachine/hosts/unix/TinyMachineFetch.exe"
     else Filename.concat dir "tiny-machine-fetch"
   in
   try

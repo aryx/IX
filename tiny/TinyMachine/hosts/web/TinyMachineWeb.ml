@@ -724,7 +724,7 @@ let () =
   (* the speed the page asks for, in millions, as TinyMachine's -rate:
    * t6's page asks for 8, since t6 never sleeps and a browser does not
    * always give it 20 *)
-  (* the JIT (jit/TinyMachineJitJs.mli), unless the address says jit=0
+  (* the JIT (jit/js/TinyMachineJitJs.mli), unless the address says jit=0
    * (the address's, even where the page's variable gives the rest): the
    * interpreter alone, to compare *)
   let jit =

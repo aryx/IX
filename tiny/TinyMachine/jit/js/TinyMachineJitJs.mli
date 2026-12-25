@@ -3,7 +3,7 @@
  * functions, which the browser's own JIT compiles to the host's code.
  * For tiny-machine built by js_of_ocaml (TinyMachineWeb, the page; the
  * node benchmark, tests/TinyMachine_bench.sh -jit). It is the ARM32
- * JIT's twin (../../jit/TinyMachineJit.mli): the same hook
+ * JIT's twin (../arm32/TinyMachineJit.mli): the same hook
  * (TinyMachineDevices.jit), the same blocks, the same contract, with
  * JavaScript text where that one has ARM's words. The interpreter is
  * untouched and runs everything else.

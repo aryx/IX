@@ -30,7 +30,7 @@
 # before 2026-10-13; and from 2026-11-18 tiny/examples/, tiny-machine's
 # web page, TinyMachineWeb, and tiny/TinyLibSystem/unix/, the tiny
 # programs' host on Linux; from 2026-12-20 tiny-machine's hosts but
-# the main target's, tiny/TinyMachine/'s sdl/, unix/ and web/), and the
+# the main target's, tiny/TinyMachine/hosts/'s sdl/, unix/ and web/), and the
 # sdl/ and
 # tty/ directories, a program's hosts on Linux. The apps and the games
 # count, in each system (2026-12-24; apart from 2026-10-29 to then).
@@ -507,7 +507,7 @@ SHORT = {"the reference kernels": "the reference ones",
 # the directories an entry not named by its path skips, said after its
 # name (the author, 2026-12-22: "so we better know what is actually
 # skipped")
-DIRS = {"tiny-machine's hosts": "sdl/, unix/, web/",
+DIRS = {"tiny-machine's hosts": "hosts/sdl/, hosts/unix/, hosts/web/",
         "micro's hosts": "hosts/unix/, hosts/web/, jit/"}
 
 # What is not counted in m-ix, but said at the end, each with its
@@ -630,19 +630,19 @@ APART = [
     # (the author, 2026-12-21, the target that counts is the main one:
     # "make loc should count the code that is our main target, which is
     # basically mix running under a pi2, then tiny maybe running under
-    # mix, and micro running under tix": m-IX's, mix/ with host/'s
-    # TinyMachineUnix, counts; Unix's, unix/, is apart)
-    ("tiny-machine's hosts", "tiny-machine's front ends for other targets than m-IX's, its main one, which counts (mix/, with host/): Unix's (unix/), its SDL window (sdl/), a web page's (web/)",
+    # mix, and micro running under tix": m-IX's, hosts/mix/ with
+    # peer/ and hosts/TinyMachineUnix, counts; Unix's, unix/, is apart)
+    ("tiny-machine's hosts", "tiny-machine's front ends for other targets than m-IX's, its main one, which counts (hosts/mix/, with peer/): Unix's (hosts/unix/), its SDL window (hosts/sdl/), a web page's (hosts/web/)",
      lambda dirs, path: path.startswith("tiny/TinyMachine/") and any(d in dirs for d in ("sdl", "unix", "web"))),
     # (the author, 2026-12-20, D2 of plan_nested_emulators_speed.md:
     # "if the JIT is optional and here really just for allowing to
     # quickly run t-IX under m-IX, then it will be in a separate folder
     # anyway and can be skipped for make loc")
-    ("tiny-machine's JIT", "tiny-cpu's code run as arm's, an option of tiny-machine's (tiny/TinyMachine/jit/, tiny-machine-jit), to run t-IX fast under m-IX",
+    ("tiny-machine's JIT", "tiny-cpu's code run as arm's, an option of tiny-machine's (tiny/TinyMachine/jit/arm32/, tiny-machine-jit), to run t-IX fast under m-IX, and as JavaScript in its web page (jit/js/)",
      lambda dirs, path: path.startswith("tiny/TinyMachine/jit/")),
     # (the author, 2026-12-21: "yes", to counting it apart as the JIT)
-    ("tiny-machine's micro-cpu", "u-IX's machine run by tiny-machine for tiny-kernel's microcpu call, an option of tiny-machine's (tiny/TinyMachine/micro/), to run u-IX fast under t-IX",
-     lambda dirs, path: path.startswith("tiny/TinyMachine/micro/")),
+    ("tiny-machine's micro-cpu", "u-IX's machine run by tiny-machine for tiny-kernel's microcpu call, an option of tiny-machine's (tiny/TinyMachine/accel/), to run u-IX fast under t-IX",
+     lambda dirs, path: path.startswith("tiny/TinyMachine/accel/")),
     # (the author, 2026-12-09, D3 of micro/docs/plans/
     # plan_micro_under_tiny.md: "D3: count apart")
     # (and a web page's, web/, as t-IX's TinyMachineWeb: the author,

@@ -823,8 +823,8 @@ let tick mc (env : TinyMachineCPU.env) =
  * 22.0.) *)
 let batched = ref true
 
-(* The JIT's hooks (tiny/TinyMachine/jit/, plan_nested_emulators_speed.md;
- * the web page's, tiny/TinyMachine/web/jit/), in the builds that link
+(* The JIT's hooks (tiny/TinyMachine/jit/arm32/, plan_nested_emulators_speed.md;
+ * the web page's, tiny/TinyMachine/jit/js/), in the builds that link
  * it: [jit_attach] is set by it, and a front end's -jit calls it, which
  * sets [jit]. [jit mc lo hi off top k] runs
  * translated blocks from the pc, in the stretch's window (lo, hi, off,

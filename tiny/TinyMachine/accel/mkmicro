@@ -4,9 +4,9 @@
 # micro-cpu's units for a tiny-machine (MicroCPU.mli), built by
 # mini-ml: micro/'s Opcode, its Machine.ml made with Word.ml in it, as
 # dune makes it here, and MicroCPU. Included by tiny/mkfile and
-# TinyMachine/jit/mkfile, which set TOP and MT (their build's tiny
+# TinyMachine/jit/arm32/mkfile, which set TOP and MT (their build's tiny
 # directory) and link $MICROO after TinyMachineDevices.
-MS=$TOP/tiny/TinyMachine/micro
+MS=$TOP/tiny/TinyMachine/accel
 M=$MT/micro
 MICROO=$M/Opcode.$O $M/Machine.$O $M/MicroCPU.$O
 MICRO_INCLUDES=-I $M -I $TOP/micro/machine -I $TOP/tiny -I $TOP/tiny/TinyMachine -I $MT $STDI

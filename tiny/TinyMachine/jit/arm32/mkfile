@@ -7,12 +7,12 @@
 # mini-mk O=5 in tiny/ made (its units in $B/tiny) and the libraries at
 # the top (mini-mk O=5 libs there): mini-asm's parser and mini-ld's
 # encoder, for -jit-check, and lib_code/jit's Code_memory.
-TOP=../../..
+TOP=../../../..
 <$TOP/mkfiles/mkconfig
 T=$B/tiny
 LIBDIRS=assembler lib_executable linker lib_code/jit
 <$TOP/mkfiles/mklibs
-INCLUDES=-I . -I ../.. -I .. -I $T $LIBI $STDI
+INCLUDES=-I . -I ../../.. -I ../.. -I $T $LIBI $STDI
 LINK=$LD $LDH -nofollow
 
 # (tiny-machine's units, as tiny/mkfile links them, the JIT's after the
@@ -27,9 +27,9 @@ FRONTO=${FRONT:%=$T/%.$O}
 
 all:V: $T/tiny-machine-jit
 
-# micro-cpu, for tiny-kernel's microcpu call (../micro/MicroCPU.mli)
+# micro-cpu, for tiny-kernel's microcpu call (../../accel/MicroCPU.mli)
 MT=$T
-<../micro/mkmicro
+<../../accel/mkmicro
 
 JIT=$T/TinyMachineJit.$O
 

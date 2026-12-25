@@ -88,7 +88,7 @@ and runs it; the same by hand, in tiny/TinyKernel/steps/v0/, for example:
       the kernel's and idle (on the standard error)
   tiny-machine-jit -jit kernel.img
       the machine's code translated to the host's, arm's, where it runs
-      often (tiny/TinyMachine/jit/), instruction for instruction what
+      often (tiny/TinyMachine/jit/arm32/), instruction for instruction what
       the interpreter does: a build of mini-ml's that links the JIT;
       -jit-check: each block's words also as mini-asm encodes them
 The console is this terminal; ^D ends t6's shell, and the machine; ^C

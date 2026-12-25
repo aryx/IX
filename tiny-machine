@@ -37,7 +37,7 @@
 #        what computes finishes sooner. This Mac (an M3 Pro) runs it at
 #        50 to 66 at most
 #   -web dir  tiny-kernel, t6: nothing run; the machine as a web
-#        page in dir (tiny/TinyMachine/web/TinyMachineWeb.ml, by js_of_ocaml), with the
+#        page in dir (tiny/TinyMachine/hosts/web/TinyMachineWeb.ml, by js_of_ocaml), with the
 #        kernel's image: index.html, to serve (it says how) and open
 #   -l   the listing of the kernel's image instead of running it
 #   -w   t6: write to its disk, fs.img (by default a copy, its writes
@@ -79,25 +79,25 @@ done
 [ $# = 0 ] && kernels
 
 B=$ROOT/_build/default/tiny
-machine=$B/TinyMachine/unix/TinyMachineMain.exe
+machine=$B/TinyMachine/hosts/unix/TinyMachineMain.exe
 say() { echo "tiny-machine: $*" >&2; }
 # a file's size (wc, not stat -c: GNU's alone; macOS's wc pads its number)
 size() { echo $(( $(wc -c < "$1") )); }
 short() { local f; for f in "$@"; do f=$(readlink -f "$f"); echo -n "${f#$ROOT/} "; done; }
 
 if [ $build = 1 ]; then
-  (cd $ROOT && dune build ./tiny/TinyMachine/unix/TinyMachineMain.exe ./tiny/TinyC/TinyC.exe ./tiny/TinyAssembler.exe ./tiny/TinyLinker.exe ./tiny/TinyCPU.exe ./tiny/TinyKernel/steps/t6/TinyMkfat.exe ./tiny/TinyKernel/host/TinyMkfs.exe ./tiny/TinyArchiver.exe ./tiny/TinyBuildSystem.exe ./tiny/TinyShell.exe ./tiny/TinyML/TinyML.exe 2>&1) || exit 1
+  (cd $ROOT && dune build ./tiny/TinyMachine/hosts/unix/TinyMachineMain.exe ./tiny/TinyC/TinyC.exe ./tiny/TinyAssembler.exe ./tiny/TinyLinker.exe ./tiny/TinyCPU.exe ./tiny/TinyKernel/steps/t6/TinyMkfat.exe ./tiny/TinyKernel/host/TinyMkfs.exe ./tiny/TinyArchiver.exe ./tiny/TinyBuildSystem.exe ./tiny/TinyShell.exe ./tiny/TinyML/TinyML.exe 2>&1) || exit 1
   # (the window is a program apart: the one that links SDL)
-  [ -z "$window" ] || (cd $ROOT && dune build ./tiny/TinyMachine/sdl/TinyMachineWindow.exe 2>&1) || exit 1
+  [ -z "$window" ] || (cd $ROOT && dune build ./tiny/TinyMachine/hosts/sdl/TinyMachineWindow.exe 2>&1) || exit 1
 fi
 
 # the page's directory: the machine, its page, the kernel's files; $1
 # is what the address says after index.html
 page() {
   local query=$1; shift
-  (cd $ROOT && dune build --profile release ./tiny/TinyMachine/web/TinyMachineWeb.bc.js 2>/dev/null) || { say "TinyMachineWeb does not build (dune build ./tiny/TinyMachine/web/TinyMachineWeb.bc.js says why; it needs the library js_of_ocaml)"; exit 1; }
+  (cd $ROOT && dune build --profile release ./tiny/TinyMachine/hosts/web/TinyMachineWeb.bc.js 2>/dev/null) || { say "TinyMachineWeb does not build (dune build ./tiny/TinyMachine/hosts/web/TinyMachineWeb.bc.js says why; it needs the library js_of_ocaml)"; exit 1; }
   mkdir -p "$web"
-  cp $B/TinyMachine/web/TinyMachineWeb.bc.js "$web/TinyMachineWeb.js"; cp $ROOT/tiny/TinyMachine/web/TinyMachineWeb.html "$web/index.html"; cp "$@" "$web/"
+  cp $B/TinyMachine/hosts/web/TinyMachineWeb.bc.js "$web/TinyMachineWeb.js"; cp $ROOT/tiny/TinyMachine/hosts/web/TinyMachineWeb.html "$web/index.html"; cp "$@" "$web/"
   # the documents of the wire's other end (get's files, a kept picture)
   mkdir -p "$web/www"; cp $ROOT/tiny/tests/www/* "$web/www/"
   chmod -R u+w "$web"
@@ -141,7 +141,7 @@ case $1 in
     say "console: this terminal; Ctrl-D ends the shell, and the machine"
     [ -z "$window" ] || say "screen:  a window (its end is the machine's); try: windows, the right button in the window (New, a rectangle swept), then tetris typed in it"
     if [ $listing = 1 ]; then exec $machine -l $dir/_make/kernel.img; fi
-    (cd $ROOT && dune build ./tiny/TinyMachine/unix/TinyMachineSocket.exe ./tiny/TinyMachine/unix/TinyMachineFetch.exe 2>&1) || exit 1
+    (cd $ROOT && dune build ./tiny/TinyMachine/hosts/unix/TinyMachineSocket.exe ./tiny/TinyMachine/hosts/unix/TinyMachineFetch.exe 2>&1) || exit 1
     say "network: the wire's other end is this program, with tiny/tests/www's documents; try: ping, get il.txt, wiki mandelbrot, www OCaml$([ -n "$window" ] || echo " (-window to see them)")"
     say "         and it is the way out: get / gopher.floodgap.com, get / example.com 80"
     say "         and in: httpd, then http://localhost:8080/ in a browser"

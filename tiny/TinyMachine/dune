@@ -1,9 +1,11 @@
 ; tiny-machine's machine: the CPU and the devices, which hold no host
-; code (../TinyCPU.ml is the other program on the CPU). Each host's
-; front end is in a folder of its own: unix/ (tiny-machine, the
-; console, with the programs it runs beside it), sdl/ (its window),
-; web/ (a web page), plan9/ (mini-9pi), and host/, the wire's other
-; end that unix/ and web/ share.
+; code (../TinyCPU.ml is the other program on the CPU). The folders:
+; hosts/, each host's front end: mix/ (mini-9pi), unix/ (tiny-machine,
+; the console, with the programs it runs beside it), sdl/ (its window),
+; web/ (a web page), and TinyMachineUnix, which unix/ and mix/ share;
+; peer/, the wire's other end, which the hosts share; jit/, a translator
+; for each target (arm32/, js/); accel/, u-IX's CPU run for
+; micro-machine on t-IX; compat/, tiny-arm64.
 
 ; the CPU, on ../TinyLibMachine.ml's instructions (old: with them here,
 ; TinyMachineISA, and TinyMachineAsm, the toolchain's)

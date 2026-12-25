@@ -1245,7 +1245,7 @@ CARD_LIB = lib/desktop/apps=../../windows/desktop/apps.table lib/desktop/desk=..
 TINY_IMAGES = ../../tiny/_make
 TIX_DISK = ../../micro/_make/tix-disk.img
 CARD_NESTED = usr/pad/tiny/u-ix.img=$(TIX_DISK) \
-  rc/bin/t-ix=../../tiny/TinyMachine/mix/t-ix.rc
+  rc/bin/t-ix=../../tiny/TinyMachine/hosts/mix/t-ix.rc
 CARD_TIX = $(foreach f,boot disk src,usr/pad/tiny/$(f).img=$(TINY_IMAGES)/$(f).img) \
   $(foreach f,hello.txt il.txt,usr/pad/tiny/www/$(f)=../../tiny/tests/www/$(f))
 CARD_TINY = $(if $(NESTED),$(CARD_TIX) $(CARD_NESTED),$(if $(SELF),,$(CARD_TIX)))

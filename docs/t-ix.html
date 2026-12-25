@@ -133,7 +133,7 @@ screen of 1024 by 768 bytes and a mouse. It is three files of OCaml:
 <ul>
 <li><a href="codemap.html?focus=tiny/TinyMachine/TinyMachineCPU.ml"><code>TinyMachineCPU.ml</code></a> &mdash; the CPU: its instructions, its assembler, its interpreter;</li>
 <li><a href="codemap.html?focus=tiny/TinyMachine/TinyMachineDevices.ml"><code>TinyMachineDevices.ml</code></a> &mdash; what a kernel needs around it: the registers of control, the traps, the pages, the devices;</li>
-<li><a href="codemap.html?focus=tiny/TinyMachine/web/TinyMachineWeb.ml"><code>TinyMachineWeb.ml</code></a> &mdash; this page's part: the screen on a canvas, the keys, the mouse, a slice of instructions at each frame. In a terminal the same machine is <a href="codemap.html?focus=tiny/TinyMachine/unix/TinyMachineMain.ml"><code>TinyMachineMain.ml</code></a>.</li>
+<li><a href="codemap.html?focus=tiny/TinyMachine/hosts/web/TinyMachineWeb.ml"><code>TinyMachineWeb.ml</code></a> &mdash; this page's part: the screen on a canvas, the keys, the mouse, a slice of instructions at each frame. In a terminal the same machine is <a href="codemap.html?focus=tiny/TinyMachine/hosts/unix/TinyMachineMain.ml"><code>TinyMachineMain.ml</code></a>.</li>
 </ul>
 <p>
 <a href="https://ocsigen.org/js_of_ocaml/">js_of_ocaml</a> compiles
@@ -173,7 +173,7 @@ shows them all.
 
 <script>
   // the machine's files are in the assets' repository, served beside
-  // this site; tiny/TinyMachine/web/TinyMachineWeb.ml reads this variable
+  // this site; tiny/TinyMachine/hosts/web/TinyMachineWeb.ml reads this variable
   var assets = "https://aryx.github.io/assets/";
   var kernel = new URLSearchParams(location.search).get("kernel");
   var tiny_machine = kernel == "t6"

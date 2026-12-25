@@ -1,5 +1,6 @@
 ; the other end of tiny-machine's wire, KNetwork with a few lines on
-; top: unix/'s TinyMachineMain and web/'s TinyMachineWeb
+; top: hosts/unix/'s TinyMachineMain and hosts/web/'s
+; TinyMachineWeb
 (library
  (name tiny_machine_peer)
  (wrapped false)
@@ -9,10 +10,6 @@
  (preprocessor_deps (source_tree .))
  (libraries tiny_kernel_network tiny_machine_devices tiny_browser_parts))
 
-; what tiny-machine and tiny-machine-socket do with Unix, by
-; capabilities: their system unit, beside TinyLibSystem; Plan 9's
-; tiny-machine links it too (../plan9/, by mini-mk), its Unix being
-; mini-9pi's library
 ; the peer's documents from a directory: Unix's front end and m-IX's
 (library
  (name tiny_machine_files)
@@ -20,9 +17,3 @@
  (modules TinyMachineFiles)
  (libraries tiny_machine_peer tiny_machine_devices tiny_lib_system
   tiny_lib_core fpath caps))
-
-(library
- (name tiny_machine_unix)
- (wrapped false)
- (modules TinyMachineUnix)
- (libraries caps unix logs))

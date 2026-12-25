@@ -124,7 +124,7 @@ local kernel_color = '#c03030';
         { at: 'def:net_il', weight: 1 },
         { at: 'def:net_input', weight: 3 },
       ],
-      related: ['../TinyMachine/host/TinyMachinePeer.ml', '../../kernels/9pi/', '../../lib_networking/'],
+      related: ['../TinyMachine/peer/TinyMachinePeer.ml', '../../kernels/9pi/', '../../lib_networking/'],
     },
     'devices/KNetwork.mli': { digest: '0a3447cc76cf',
       summary: "Tiny network's interface and idea: a stack of pure functions, so one file is kernel, test and wire's other end.",
@@ -588,7 +588,7 @@ local kernel_color = '#c03030';
   views: [
     { name: 'tiny-kernel and mini-9pi', files: ['TinyKernel.ml', './', '../../kernels/9pi/'] },
     { name: 'The drawing: kernel side, program side, the twin', files: ['devices/KGraphics.ml', '../TinyLibDraw.ml', '../runtime/c/draw.c', '../../lib_graphics/'] },
-    { name: 'The network: kernel and the wire end', files: ['devices/KNetwork.ml', '../TinyMachine/host/TinyMachinePeer.ml', '../runtime/c/net.c'] },
+    { name: 'The network: kernel and the wire end', files: ['devices/KNetwork.ml', '../TinyMachine/peer/TinyMachinePeer.ml', '../runtime/c/net.c'] },
   ],
   marks: [
     {

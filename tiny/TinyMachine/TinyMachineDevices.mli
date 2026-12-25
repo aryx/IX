@@ -198,7 +198,7 @@ val supervisor : machine -> bool
 val window_base : machine -> int
 val ticks : machine -> TinyMachineCPU.env -> int -> unit
 
-(* The JIT's hooks (tiny/TinyMachine/jit/, in the builds that link it):
+(* The JIT's hooks (tiny/TinyMachine/jit/arm32/, in the builds that link it):
  * [jit_attach], set by the JIT when linked, which a front end's -jit
  * calls; [jit mc lo hi off top k], set by that call, which [ticks] asks
  * before each step: the instructions it ran from the pc in the
@@ -216,7 +216,7 @@ val jit_alone : (TinyMachineCPU.machine -> int -> int) option ref
  * tiny-machine and its web page take a part of it as their rate. *)
 val host_speed : (unit -> float) -> int
 
-(* micro-cpu's hook (tiny/TinyMachine/micro/, in the builds that link
+(* micro-cpu's hook (tiny/TinyMachine/accel/, in the builds that link
  * it): [microcpu mem words] runs u-IX's machine on mem from the device's
  * eight words (pc, sp, fp, the stack's limit, the memory's address and
  * size, the most instructions to run; TinyMachineDevices.ml's

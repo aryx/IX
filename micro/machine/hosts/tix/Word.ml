@@ -18,7 +18,7 @@ external store : bytes -> int -> int -> unit = "ml_bytes_unsafe_set_word"
 let word (w : int) : int = (w land 0x3fffffff) - (w land (1 lsl 30))
 
 (* The memory: the host's bytes (tiny-machine's microcpu has its own,
- * tiny/TinyMachine/micro/Word.ml). Unchecked, as load and store. *)
+ * tiny/TinyMachine/accel/Word.ml). Unchecked, as load and store. *)
 type mem = bytes
 let make (n : int) : mem = Bytes.make n '\000'
 let size (mem : mem) : int = Bytes.length mem

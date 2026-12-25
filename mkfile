@@ -44,7 +44,7 @@ PLAN9=kernels/9pi/tests/hello kernels/9pi/tests/hog kernels/9pi/tests/tone kerne
  kernels/9pi/tests/self lib_core/commons/tests kernels/9pi/buses/user/usbd apps/media/play \
  apps/music/rebirth languages/smalltalk languages/smalltalk/hosts/draw apps/page \
  editors/turbopascal/hosts/draw editors/emacs/draw networking browsers/lynx browsers/netscape \
- tiny/TinyMachine/jit
+ tiny/TinyMachine/jit/arm32
 
 # (mkfiles/top.rc says DIRS, BOTH and the system's own; MORE, the games
 # built again on Plan 9 for its software platform; and the libraries'
@@ -77,7 +77,7 @@ languages/smalltalk/hosts/draw.dir:V: languages/smalltalk.dir
 # comment right after a rule is its recipe, as in Plan 9's mk (its
 # rbody): here, right after languages/smalltalk/hosts/draw.dir's, it
 # made that directory never built.)
-tiny/TinyMachine/jit.dir:V: tiny.dir
+tiny/TinyMachine/jit/arm32.dir:V: tiny.dir
 
 # install copies what a program links, the C library with its headers
 # and each library of ML's with its units' interfaces, from where they

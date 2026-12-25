@@ -48,7 +48,7 @@ SINGML=$ROOT/_build/default/kernels/singularity/singml/Main.exe
 S=kernels/singularity
 mkdir -p $W/contracts
 for c in $S/contracts/*.contract; do $SINGML -o $W/contracts $c > /dev/null; done
-for f in $(tests/ix_files.sh "$@" | grep -E '\.ml$' | grep -vE '/tests/|^lib_core/(core|base|collections|printing|parsing|system)/|^raspberry/(video/Sdl_display|Main)\.ml$|^raspberry/web/|^tiny/TinyMachine/(sdl|web)/|^tiny/user/sdl/|^tiny/TinyLibSystem/sdl/|^tiny/TinyLibCore/|^tiny/TinyLibSystem/tinykernel/TinyLibSystem\.ml$|^tiny/user/emacs\.ml$|^languages/smalltalk/hosts/sdl/|^lib_playground/platforms/sdl/|^editors/turbopascal/hosts/sdl/|^lib_terminal/hosts/sdl/|^editors/emacs/sdl/|^browsers/netscape/spawn/domains\.ml$|^tiny/TinyKernel/host/kcap/|^kernels/9pi/checked/Kcap\.ml$'); do
+for f in $(tests/ix_files.sh "$@" | grep -E '\.ml$' | grep -vE '/tests/|^lib_core/(core|base|collections|printing|parsing|system)/|^raspberry/(video/Sdl_display|Main)\.ml$|^raspberry/web/|^tiny/TinyMachine/(hosts/(sdl|web)|jit/js)/|^tiny/user/sdl/|^tiny/TinyLibSystem/sdl/|^tiny/TinyLibCore/|^tiny/TinyLibSystem/tinykernel/TinyLibSystem\.ml$|^tiny/user/emacs\.ml$|^languages/smalltalk/hosts/sdl/|^lib_playground/platforms/sdl/|^editors/turbopascal/hosts/sdl/|^lib_terminal/hosts/sdl/|^editors/emacs/sdl/|^browsers/netscape/spawn/domains\.ml$|^tiny/TinyKernel/host/kcap/|^kernels/9pi/checked/Kcap\.ml$'); do
   d=${f%%/*}; all[$d]=$((${all[$d]:-0} + 1))
   # the program's root: languages/c, languages/ml, or the top directory
   root=$d; [ $d = languages ] && root=$(echo $f | cut -d/ -f1-2)
@@ -129,13 +129,13 @@ for f in $(tests/ix_files.sh "$@" | grep -E '\.ml$' | grep -vE '/tests/|^lib_cor
   own=
   case $f in
   tiny/TinyTroff.ml|tiny/user/office.ml) own="-I tiny/TinyOffice";;
-  tiny/TinyMachine/unix/TinyMachineMain.ml|tiny/TinyMachine/host/TinyMachinePeer.ml|tiny/TinyMachine/host/TinyMachineFiles.ml|tiny/TinyMachine/mix/TinyMachineMix.ml|tiny/user/www.ml) own="-I tiny/TinyBrowser";;
+  tiny/TinyMachine/hosts/unix/TinyMachineMain.ml|tiny/TinyMachine/peer/TinyMachinePeer.ml|tiny/TinyMachine/peer/TinyMachineFiles.ml|tiny/TinyMachine/hosts/mix/TinyMachineMix.ml|tiny/user/www.ml) own="-I tiny/TinyBrowser";;
   # (tiny-machine's JIT: mini-asm's parser and mini-ld's encoder, for
   # -jit-check, and lib_code/jit's Code_memory)
-  tiny/TinyMachine/jit/*) own="-I assembler -I linker -I lib_executable -I lib_code/jit";;
+  tiny/TinyMachine/jit/arm32/*) own="-I assembler -I linker -I lib_executable -I lib_code/jit";;
   # (micro-cpu in tiny-machine: micro/'s Opcode; its Machine is the one
   # dune makes there, with tiny-machine's Word in it)
-  tiny/TinyMachine/micro/*) own="-I micro/machine";;
+  tiny/TinyMachine/accel/*) own="-I micro/machine";;
   esac
   case $f in
   lib_core/dotnet/*) err=$($ML -dotnet -L lib_core -o $W/dotnet.dll $f 2>&1 >/dev/null | head -1);;

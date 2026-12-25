@@ -7,7 +7,7 @@
   (with-stdout-to
    Machine.ml
    (progn
-    (echo "module Word = struct\n# 1 \"tiny/TinyMachine/micro/Word.ml\"\n")
+    (echo "module Word = struct\n# 1 \"tiny/TinyMachine/accel/Word.ml\"\n")
     (cat Word.ml)
     (echo "end\n# 1 \"micro/machine/Machine.ml\"\n")
     (cat ../../../micro/machine/Machine.ml)))))

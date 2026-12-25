@@ -348,7 +348,7 @@ let main (caps : < Cap.stdin; Cap.stdout; Cap.stderr; Cap.open_in;
     | "-rate" :: n :: rest when positive n ->
         TinyMachineDevices.rate := int_of_string n * 1_000_000;
         options disks cores window rest
-    (* (tiny-machine-jit's, tiny/TinyMachine/jit/, as the host's -jit) *)
+    (* (tiny-machine-jit's, tiny/TinyMachine/jit/arm32/, as the host's -jit) *)
     | ("-jit" | "-jit-check" as a) :: rest ->
         (match !TinyMachineDevices.jit_attach with
          | Some (attach : < Cap.open_in > -> checked:bool -> unit) ->

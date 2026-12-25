@@ -45,13 +45,13 @@ tiny/TinyCPU: TinyCPU.ml: the toplevel may let Division_by_zero escape
 tiny/TinyDatabase: TinyDatabase.ml: the toplevel may let Common.Error escape
 tiny/TinyDatabase: TinyDatabase.ml: the toplevel may let Not_found escape, raised in loop, comparison, TinyDatabase.show_access, TinyDatabase.rows, TinyDatabase:fun at line 636
 tiny/TinyML/TinyML: TinyML.ml: the toplevel may let Not_found escape, raised in Compile.prim, Compile.inline, Machine.instruction, TinyML:fun at line 191, Types:fun at line 396
-tiny/TinyMachine/sdl/TinyMachineWindow: TinyMachineWindow.ml: the toplevel may let Failure escape, raised in TinyMachineWindow:fun at line 9
-tiny/TinyMachine/unix/TinyMachineFetch: TinyMachineFetch.ml: the toplevel may let Zlib.Corrupt escape
-tiny/TinyMachine/unix/TinyMachineMain: TinyMachineMain.ml: the toplevel may let Division_by_zero escape
-tiny/TinyMachine/unix/TinyMachineMain: TinyMachineMain.ml: the toplevel may let Not_found escape, raised in TinyMachineMain.run
-tiny/TinyMachine/unix/TinyMachineMain: TinyMachineMain.ml: the toplevel may let TinyMachineDevices.Halt escape
-tiny/TinyMachine/unix/TinyMachineMain: TinyMachineMain.ml: the toplevel may let TinyMachineDevices.Trap escape
-tiny/TinyMachine/unix/TinyMachineMain: TinyMachineMain.ml: the toplevel may let Unix.Unix_error escape, raised in TinyMachineMain.run
+tiny/TinyMachine/hosts/sdl/TinyMachineWindow: TinyMachineWindow.ml: the toplevel may let Failure escape, raised in TinyMachineWindow:fun at line 9
+tiny/TinyMachine/hosts/unix/TinyMachineFetch: TinyMachineFetch.ml: the toplevel may let Zlib.Corrupt escape
+tiny/TinyMachine/hosts/unix/TinyMachineMain: TinyMachineMain.ml: the toplevel may let Division_by_zero escape
+tiny/TinyMachine/hosts/unix/TinyMachineMain: TinyMachineMain.ml: the toplevel may let Not_found escape, raised in TinyMachineMain.run
+tiny/TinyMachine/hosts/unix/TinyMachineMain: TinyMachineMain.ml: the toplevel may let TinyMachineDevices.Halt escape
+tiny/TinyMachine/hosts/unix/TinyMachineMain: TinyMachineMain.ml: the toplevel may let TinyMachineDevices.Trap escape
+tiny/TinyMachine/hosts/unix/TinyMachineMain: TinyMachineMain.ml: the toplevel may let Unix.Unix_error escape, raised in TinyMachineMain.run
 tiny/TinyShell: TinyShell.ml: the toplevel may let Not_found escape, raised in TinyShell.pipeline, TinyShell:fun at line 801
 tiny/TinyShell: TinyShell.ml: the toplevel may let TinyShell.Interrupted escape
 tiny/TinyVCS: TinyVCS.ml: the toplevel may let Not_found escape, raised in TinyVCS.copy

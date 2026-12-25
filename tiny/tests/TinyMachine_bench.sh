@@ -34,16 +34,16 @@ W=$(mktemp -d); trap 'rm -rf $W' EXIT
 
 cd $ROOT
 # tiny-machine's libraries in the order of its native link (dune rules
-# ./tiny/TinyMachine/unix/TinyMachineMain.exe), as bytecode
+# ./tiny/TinyMachine/hosts/unix/TinyMachineMain.exe), as bytecode
 LIBS="tiny/TinyLibCore/host/tiny_lib_core tiny/tiny_lib_machine tiny/TinyMachine/tiny_machine_cpu
   tiny/TinyMachine/tiny_machine_devices tiny/TinyKernel/tiny_kernel_network
-  tiny/TinyBrowser/tiny_browser_parts tiny/TinyMachine/host/tiny_machine_peer
+  tiny/TinyBrowser/tiny_browser_parts tiny/TinyMachine/peer/tiny_machine_peer
   lib_core/parallel/ix_parallel tiny/TinyLibSystem/unix/tiny_lib_system_unix
-  tiny/TinyMachine/host/tiny_machine_files tiny/TinyMachine/host/tiny_machine_unix
-  micro/machine/micro_opcode tiny/TinyMachine/micro/tiny_machine_micro"
-[ $jit = 1 ] && LIBS="$LIBS tiny/TinyMachine/web/jit/tiny_machine_jit_js"
-MAIN=tiny/TinyMachine/unix/.TinyMachineMain.eobjs/byte/dune__exe__TinyMachineMain.cmo
-dune build ./tiny/TinyMachine/unix/TinyMachineMain.exe $(for l in $LIBS; do echo ./$l.cma; done) ./$MAIN
+  tiny/TinyMachine/peer/tiny_machine_files tiny/TinyMachine/hosts/tiny_machine_unix
+  micro/machine/micro_opcode tiny/TinyMachine/accel/tiny_machine_micro"
+[ $jit = 1 ] && LIBS="$LIBS tiny/TinyMachine/jit/js/tiny_machine_jit_js"
+MAIN=tiny/TinyMachine/hosts/unix/.TinyMachineMain.eobjs/byte/dune__exe__TinyMachineMain.cmo
+dune build ./tiny/TinyMachine/hosts/unix/TinyMachineMain.exe $(for l in $LIBS; do echo ./$l.cma; done) ./$MAIN
 ocamlfind ocamlc -g -package caps,fpath,unix,logs,logs.fmt,fmt,astring,ppx_deriving.runtime$([ $jit = 1 ] && echo ,js_of_ocaml) -linkpkg \
   $(for l in $LIBS; do echo $B/$l.cma; done) $B/$MAIN -o $W/tm.bc
 js_of_ocaml --opt 3 $([ $prof = 1 ] && echo --pretty --debug-info) $ROOT/machine/tests/bench_js_stubs.js $W/tm.bc -o $W/tm.js 2>/dev/null
@@ -61,7 +61,7 @@ run() { # name command...
   local same=another; [ "$(cksum < $W/s.ppm)" = "$(cat $S/$s.cksum)" ] && same=recorded
   echo "$name $s.events: $(echo "$t1 $t0 $n" | awk '{ printf "%.1f s, %.1f million instructions a second", $1 - $2, $3 / ($1 - $2) / 1e6 }'), the screen the $same one"
 }
-run "native" $B/tiny/TinyMachine/unix/TinyMachineMain.exe
+run "native" $B/tiny/TinyMachine/hosts/unix/TinyMachineMain.exe
 # (the profile is the last run's: -jit's when given)
 P="--cpu-prof --cpu-prof-dir=$W/prof"
 run "node  " node $([ $prof = 1 ] && [ $jit = 0 ] && echo $P) $W/tm.js

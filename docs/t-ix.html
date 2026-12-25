@@ -44,7 +44,7 @@ Each program of <a href="index.html">IX</a> comes in two sizes. The
 <em>tiny</em> ones, t-IX, are the free variants: one file each, what is
 left of a program when compatibility is dropped and only its idea is
 kept. Among them are a machine of our own design, a kernel for it
-written in ML, a window system and a game. Below, they run: the
+written in ML, a window system, a desktop and a game. Below, they run: the
 machine is the OCaml program, compiled to JavaScript; everything on it
 is the tiny system's own code, compiled by its own compilers.
 </p>
@@ -79,7 +79,8 @@ outside the screen to type on the console again.
 </p>
 <ul>
 <li><code>ls</code> &mdash; the programs and the files; <code>echo hi | cat &gt; f</code>, <code>cat f</code>, <code>wc &lt; f</code>, <code>mkdir d</code>: the shell has pipes and redirections.</li>
-<li><code>windows</code> &mdash; the window system. In the screen, the right button gives a menu: <em>New</em>, then sweep a rectangle with the left button held, and a shell runs in it. Type <code>ls</code> there.</li>
+<li><code>desktop</code> &mdash; the place to begin: a panel along the bottom of the screen, and a first window with a shell in it. <em>Start</em> opens a menu of the programs (an editor, an office, a paint program, a calculator, the browser, Tetris): click one, and it runs in a window of its own. The panel has a button for each window, which brings it to the front, and <em>Expose</em> shows all the windows at once, shrunk and still running: click the one you want.</li>
+<li><code>windows</code> &mdash; the window system alone, without the panel, as in Plan 9. In the screen, the right button gives a menu: <em>New</em>, then sweep a rectangle with the left button held, and a shell runs in it. Type <code>ls</code> there.</li>
 <li><code>tetris</code>, typed in a window &mdash; the arrows move and turn the piece, the space drops it.</li>
 <li><code>calc</code>, typed in a window &mdash; a calculator: the mouse on its buttons, or the keys (the digits, <code>+ - * /</code>, the Enter). Hold a button and leave it before letting go: the press is taken back. <code>temp</code>: click in a field and type a temperature, the other field answers; the Escape quits.</li>
 <li><code>paint</code> &mdash; a program that draws, on the screen or in a window; <code>square</code>, a game of a page.</li>
@@ -115,12 +116,12 @@ which the page runs too, as the wire's other end.
 
 <p>
 A note on speed. The machine is paced, as a real one is: it runs a
-fixed number of instructions each second, so that a game plays the
-same on a fast computer and on a slow one. Compiled to JavaScript, it
-is not yet fast enough to keep that pace in most browsers. The line
-under the console says how close yours gets: at 60%, everything works,
-and tetris falls at 60% of its speed. Making the machine faster is the
-next thing to do. (A phone has no keys to type with.)
+fixed number of instructions each second. The page translates the
+machine's code to JavaScript as it runs, and it measures your browser
+when it starts, to choose a pace that the browser can keep. The line
+under the console says which pace that is, and whether the machine
+keeps it: at 60%, everything works, but more slowly. (A phone has no
+keys to type with.)
 </p>
 
 <h2 id="how">How it is in a page</h2>
@@ -137,12 +138,13 @@ screen of 1024 by 768 bytes and a mouse. It is three files of OCaml:
 </ul>
 <p>
 <a href="https://ocsigen.org/js_of_ocaml/">js_of_ocaml</a> compiles
-them to about 135 KB of JavaScript. The page fetches that, the
-kernel's image, 1.4 MB for tiny-kernel, and its two disks, 12 MB for
+them to about 150 KB of JavaScript. The page fetches that, the
+kernel's image, 1.6 MB for tiny-kernel, and its two disks, 12 MB for
 the system with its programs and 8 MB for the sources: no server runs
 anything. On the machine,
 <a href="codemap.html?focus=tiny/TinyKernel/TinyKernel.ml"><code>TinyKernel.ml</code></a>,
-<a href="codemap.html?focus=tiny/TinyWindows.ml"><code>TinyWindows.ml</code></a> and
+<a href="codemap.html?focus=tiny/TinyWindows.ml"><code>TinyWindows.ml</code></a>,
+<a href="codemap.html?focus=tiny/TinyDesktop.ml"><code>TinyDesktop.ml</code></a> and
 <a href="codemap.html?focus=tiny/TinyGames/TinyGameTetris.ml"><code>TinyGameTetris.ml</code></a>
 are ML compiled by <code>tiny-ml</code>, and its step t6 is C compiled by
 <code>tiny-cc</code>, both for this CPU.
@@ -183,6 +185,6 @@ shows them all.
 </script>
 <!-- ?v=: a number to change when the program does (make website), so
      that a browser does not keep the one it has -->
-<script src="https://aryx.github.io/assets/js/ix/TinyMachineWeb.bc.js?v=18"></script>
+<script src="https://aryx.github.io/assets/js/ix/TinyMachineWeb.bc.js?v=19"></script>
 </body>
 </html>

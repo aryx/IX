@@ -92448,3 +92448,48 @@ Claude said that build was too small to show the gain, so the two-second differe
 Claude did not measure full `make self`; the 9.5% fewer instructions on the mini-asm link is the figure it reported as the gain.
 Claude reported that `make test` (229 jobs, 0 failures) and `make self-quick-mix` both passed, with identical output bytes.
 Claude had not committed anything yet and asked which files to include in one pathspec commit.
+
+------------------------------------------------------------------------
+
+## 2026-12-25 17:45
+
+**Yoann:**
+
+> excellent, let's commit! What is the improvement on make self time?
+
+**Claude (summary):**
+
+Claude committed the change as dac767a3 by pathspec, leaving the working tree clean and nothing pushed.
+Claude did not measure `make self` time; the only run was `make self-quick-mix`, at 37 s against 39 s, which proves nothing.
+Claude estimated roughly 5 to 10% less user time, from ld's instructions dropping about 14.5% and mini-ml/mini-asm gaining from faster writes.
+Wall-clock gain should be smaller, since the kernel lock was held 52% of the time in the quick build.
+Claude offered to run a full `make self-mix` in a scratch copy, about an hour, to get a real number.
+
+------------------------------------------------------------------------
+
+## 2026-12-25 17:47
+
+**Yoann:**
+
+> can we close this session?
+
+**Claude (summary):**
+
+Claude confirmed the session can be closed, since nothing was still running and all work was committed.
+Claude noted that commit dac767a3 (the C Marshal) and two earlier commits, ce1f260d and 4d618ca5, are not yet pushed to origin.
+Claude flagged one uncommitted file, docs/yoann_notes/prompt-history.md, which the prompt log keeps updating and will go into the next commit.
+Claude listed open items in plan_9pi_self_speed.md and bugs/ix.md: a full make self-mix run to measure today's gain.
+Also open: unboxing int64 in mini-ml as the next compiler step for ld, and the List.init stack overflow.
+
+------------------------------------------------------------------------
+
+## 2026-12-25 17:54
+
+**Yoann:**
+
+> let's update changes.txt with the recent changes; I'll review
+
+**Claude (summary):**
+
+Claude read the 134 commits made since changes.txt was last updated on Dec 22.
+Claude was writing those commit entries into the 0.4 section of changes.txt.

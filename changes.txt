@@ -1,9 +1,10 @@
 # -*- org -*-
 
-* 0.4 (Q4.3 2026) (in progress) (u-IX, a whole system in 7,800 lines; u-IX in t-IX in m-IX, on a real Pi 2; capabilities inside the kernels; t-IX tidied; the web pages on the network)
+* 0.4 (Q4.3 2026) (in progress) (u-IX, a whole system in 10,000 lines, its office and games; u-IX in t-IX in m-IX, on a real Pi 2; capabilities inside the kernels; t-IX tidied, its desktop; the web pages on the network and JITed)
 
 ** u-ix (new)
-- micro/: u-IX, an Oberon-like whole system in about 7,800 lines:
+- micro/: u-IX, an Oberon-like whole system in about 10,100 lines,
+  its applications counted:
   u-ML and micro-ml (types, .mli checked, compiles itself, its fixpoint
   in make test), micro-machine (a stack machine, then a classic one:
   words, calls, allocation in micro-ml's code), a copying collector,
@@ -12,7 +13,17 @@
   phrases run by a middle click, a document model stored as Markdown,
   elements (a calculator in a page), the help's pages, OCaml in
   colours; a Unix-like shell translated to phrases
-- applications: Calc, Snake, Utils, Vcs (snapshots of the disk), Web
+- applications: Calc, Utils, Vcs (snapshots of the disk), Web, Time;
+  Music by a speaker (device 7, Cap.audio, Web Audio in the page)
+- office/: Sheet (formulas, its cells in a file), Paint (pencil,
+  lines by Bresenham, polygons, box, arrow, text), Word, Slides,
+  Chart (a sheet's cells as bars); games/: Snake, Breakout,
+  Platformer
+- the fundamentals (plan_micro_fundamentals.md): Edit.load, a module
+  written in a viewer compiled and run; the value restriction; a
+  string or an array too long refused; Cap.boot() once, checked at
+  run time; an application's exception no longer ends the loop; an
+  element told by one update, as an Elm program
 - the network: IP, TCP, UDP, DNS, a web reader; threads, pages got in
   one while the window goes on; a clock device; Cap.read and Cap.clock
 - u-IX under t-IX: micro-machine built by tiny-ml, at the console and
@@ -20,8 +31,14 @@
 - u-IX in a web page (micro-machine by js_of_ocaml), on the network
 - micro-ml faster: known functions called directly, names in hash
   tables, CMP, small functions inlined (the boot 12.7 s to 4.5 s,
-  then 47% fewer instructions)
-- the tidy pass begun: apps/ done (docs/notes/notes_tidying.md)
+  then 47% fewer instructions); an inlined call's local arguments
+  not copied; the collector's pause halved, a collection 28% cheaper
+- micro-machine's JIT for arm (make run-window-jit); u-ix.html's JIT,
+  u-IX's code translated to JavaScript; the page's screen drawn from
+  the machine's memory
+- the tidy pass done, every directory (docs/notes/notes_tidying.md);
+  notes_micro_spirit.md, boot.md, ui.md; machine/ and compiler/ in
+  hosts/, peer/ and jit/
 
 ** kernels
 - capabilities inside the kernels (plan_kernel_caps.md): tiny-kernel's
@@ -31,7 +48,15 @@
 - mini-9pi: rfork(RFNOMNT), a program's text read only, an open
   checked against the file's permissions, IP/TCP/ICMP checked; the
   Pi 4's kernel by mini-ml too
-- tiny-kernel: UDP and DNS; ^C stops a loop; KFS by words and blocks
+- mini-9pi faster for make self-mix (plan_9pi_self_speed.md): Kfs
+  keeps files' pages, a walk a third cheaper (the lock held 1,507 s
+  to 1,233 s), segidle (a half of mini-ml's heap kept until memory
+  runs out), qunlock wakes only a waiter, Hashtbl's buckets a power
+  of two (no division on the Pi 1); the build's time by program, ld
+  44% of the user time; exec with 1,024 arguments no longer a kernel
+  fault
+- tiny-kernel: UDP and DNS; ^C stops a loop; KFS by words and blocks;
+  its units in machine/, processes/, files/ and devices/
 
 ** analyses
 - the kernels' analyses K1 to K7 (bounds fooled by an overflow, a
@@ -65,17 +90,28 @@
   (tiny-kernel's microcpu: u-IX's code run by tiny-machine itself),
   tiny-kernel tickless when idle, mini-qemu's /dev/tinycpu; #! scripts
   in tiny-kernel
+- a desktop over tiny-windows (desktop at the prompt): Start, Exposé,
+  a panel
+- t-ix.html's JIT, tiny-machine's code translated to JavaScript;
+  TinyMachine/ in hosts/, peer/, jit/ and accel/; the games in
+  TinyGames/
 
 ** m-ix
 - mini-ml refuses a missing case, an unused case, an unused variable
   (plan_fundamentals.md); mini-office, mini-pim and mini-netscape ask
   before losing work or show an error page
 - mini-ml faster: another unit's functions called directly, && and ||
-  as jumps, values kept in a register across a call; Bigarray
+  as jumps, values kept in a register across a call; Bigarray; = and
+  <> against a constant a match, hashes by 32-bit words, enumerations
+  compared as integers (the mini-asm link 5.4% fewer instructions);
+  Marshal in C again, its ML kept beside it (9.5% fewer)
 - benchmarks: ocaml-light's ML ones and CompCert's C ones, six ML
   compilers and three C ones compared (speed.sh)
 - m-IX's web page: mini-netscape reads Wikipedia, the page its proxy;
-  an idle rio at 0.6M instructions a second; make run has the network
+  an idle rio at 0.6M instructions a second; make run has the network;
+  its JIT's registers in an Int32Array; Boot_bench counts the screens
+- folders as t-IX's and u-IX's: mini-qemu in hosts/, peer/, jit/ and
+  accel/; editors/ and lib_terminal/ in hosts/{draw,sdl,tty}
 - mini-9pi: 1 GB of addresses a process, a physical segment (Plan 9's
   physseg), a kernel fault's message whole on the screen (a mini-cc
   -O3 bug had stuck it on its first letter)
@@ -83,6 +119,8 @@
 ** docs
 - mini_vs_tiny_vs_micro.md, what each size adds; u-IX in the READMEs,
   the site, the logo and the diagrams; plan.md, what is next
+- make loc counts the apps and games, apart in all three systems;
+  budgets 250,000, 50,000 and 10,000
 
 * 0.3 (Q4.2 2026) (a desktop, C and Datalog on .NET, mini-analyze's bug analyses, t-IX by its own build files and in 6 minutes, ix analyzed from its builds' manifests)
 

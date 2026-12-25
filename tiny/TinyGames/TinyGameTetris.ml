@@ -111,9 +111,14 @@ let ground_of (well : int array) next score rows =
             line 144 "level" (rows / 10) ] in
   let coming = P.Group [ P.Move (184, 192, P.Words (P.grey 10, "next")); 
                        shown { kind = next; turn = 0; x = 11; y = 13 } ] in
+  (* the keys, under the next piece, since nothing else says them *)
+  let keys =
+    P.Group [ P.Move (184, 280, P.Words (P.grey 10, "arrows, space"));
+            P.Move (184, 296, P.Words (P.grey 10, "m: music"));
+            P.Move (184, 312, P.Words (P.grey 10, "q: quit")) ] in
   P.Group (P.Rect (P.black, 288, 336)
          :: P.Move (8, 8, P.Rect (P.grey 1, 160, 320))
-         :: panel :: coming :: taken 0 [])
+         :: panel :: coming :: keys :: taken 0 [])
 
 let banner =
   P.Move (16, 136, P.Group [ P.Rect (P.white, 144, 48); 

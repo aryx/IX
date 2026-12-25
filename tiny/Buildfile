@@ -57,7 +57,7 @@
 
 # The programs, listed by their names in /bin (each made here as
 # name.texe), and then the kernel (TinyKernel/).
-PROGS = sh rc emacs office troff play mltests paint windows square tetris \
+PROGS = sh rc emacs office troff play mltests paint windows desktop square tetris \
     orrery calc temp ping get put httpd utils ed bigmem www prof db vcs build as lk \
     ar cc ml trace debug
 
@@ -326,7 +326,7 @@ debug.texe: $CRT $MLRT debug.start.o $STDLIB $DEBUG_UNITS $MLEND
 # The window's programs
 #############################################################################
 
-# windows is the window system. Then come emacs; office, and troff,
+# windows is the window system, and desktop its panel. Then come emacs; office, and troff,
 # which prints office's documents; www, the browser; play, tetris,
 # orrery, square, calc and temp, which run on the playground; and bigmem, a test
 # of a big memory.
@@ -334,6 +334,13 @@ debug.texe: $CRT $MLRT debug.start.o $STDLIB $DEBUG_UNITS $MLEND
 WINDOWS_UNITS = $SYS $DRAWLIB TinyWindows.o user/windows.o
 windows.start.o: $STDLIB $WINDOWS_UNITS
 windows.texe: $CRT $MLRT windows.start.o $STDLIB $WINDOWS_UNITS $MLEND
+	$LK -map -o $target $prereq
+
+# desktop is the panel, the start menu and Exposé over windows; /lib/apps
+# (TinyDesktop.apps) is its menu's table
+DESKTOP_UNITS = $SYS $DRAWLIB TinyDesktop.o user/desktop.o
+desktop.start.o: $STDLIB $DESKTOP_UNITS
+desktop.texe: $CRT $MLRT desktop.start.o $STDLIB $DESKTOP_UNITS $MLEND
 	$LK -map -o $target $prereq
 
 EMACS_UNITS = $SYS $DRAWLIB $PLAYGROUND $GUI TinyEditorScreen.o user/emacs.o
@@ -508,13 +515,14 @@ LIBUNITS = ${CORE:%=TinyLibCore/%.tmi} $STDLIB
 BIN = /bin
 LIB = /lib
 EXAMPLES = /examples
-install: ${PROGS:%=%.texe} $LIBC $LIBML $STDLIB
+install: ${PROGS:%=%.texe} $LIBC $LIBML $STDLIB TinyDesktop.apps
 	mkdir -p $BIN $LIB/c $LIB/ml $EXAMPLES
 	for(f in $PROGS) cp $f.texe $BIN/$f
 	for(u in $UTILS) { rm -f $BIN/$u; ln $BIN/utils $BIN/$u }
 	rm -f $BIN/editor $BIN/sam; ln $BIN/emacs $BIN/editor; ln $BIN/ed $BIN/sam
 	for(f in $LIBC) cp $f $LIB/c/^`{basename $f}
 	for(f in $LIBML $LIBUNITS) cp $f $LIB/ml/^`{basename $f}
+	cp TinyDesktop.apps $LIB/apps
 	cp examples/Buildfile examples/*.c examples/*.ml examples/*.s examples/*.prof examples/*.ixd examples/*.wav $EXAMPLES
 
 # boot.img holds the kernel, then /boot's files, each as its name, its

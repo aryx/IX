@@ -1,0 +1,12 @@
+# What tiny-desktop's start menu lists (TinyDesktop.mli says the form):
+# group | name | width x height | command. On the disk, /lib/apps.
+top      | Terminal    | 640x400 |
+apps     | Emacs       | 640x480 | emacs notes
+apps     | Office      | 720x520 | office /examples/report.ixd
+apps     | Paint       | 480x360 | paint
+apps     | Calculator  | 240x280 | calc
+apps     | Temperature | 320x160 | temp
+apps     | Orrery      | 480x480 | orrery
+net      | Browser     | 720x520 | www
+games    | Tetris      | 288x336 | tetris
+games    | Square      | 320x240 | square

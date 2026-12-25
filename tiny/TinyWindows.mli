@@ -94,6 +94,25 @@
  *   the program. This lasts until something is printed again (for
  *   example the shell's prompt, once the program ends).
  *
+ * The desktop's windows. tiny-desktop (TinyDesktop.mli) is a program,
+ * as m-ix's desktop is over mini-rio, so tiny-windows gives it a way in:
+ * `windows -panel prog arg...` runs prog in a panel, a strip of 24
+ * pixels along the bottom, in front of the plain windows, and kept out
+ * of their way when they are made. A panel or a popup (a window above
+ * everything, which has the mouse wherever it is, for a menu) has no
+ * border, and two descriptors more than every window:
+ * - 5, the control, a pipe whose lines tiny-windows reads (order):
+ *   `new x0 y0 x1 y1 [line]` (a plain window, its shell then given
+ *   line, typed as by a person), `popup x0 y0 x1 y1 prog [arg...]`,
+ *   `front pid`, `delete pid`;
+ * - 6, the windows' list, a box written at each change: a line a plain
+ *   window, the front one first: its shell's pid, its inside on the
+ *   screen, its label (the last line typed in it).
+ * In a panel's or a popup's messages, an image numbered minus a pid is
+ * that window's image: tiny-desktop's Exposé draws them shrunk so (z).
+ * With no window at all, the background says what the right button
+ * does.
+ *
  * dropped:
  * tiny-windows has none of these:
  * - a menu specific to each window;
@@ -129,7 +148,6 @@
  * exercises:
  * - keep the text and add a scroll bar; add selection, snarf and paste;
  * - a border dragged by its middle moves that side only, as in rio;
- * - let New start a program other than the shell (given as an argument);
  * - remote windows: a window's draw messages are already a byte
  *   stream, so they could be sent over an IL connection and drawn by
  *   another machine's tiny-windows (drawterm's idea).
@@ -182,8 +200,9 @@
  *    and xix's rio in OCaml, which mini-rio follows, module by module
  *)
 
-(* The program. It loops until the keys or the mouse end, or until Exit
- * in the menu kills the shells. On the host, OCaml only type-checks it,
+(* The program, windows [-panel prog arg...]. It loops until the keys or
+ * the mouse end, or until Exit in the menu kills the shells (and the
+ * desktop's programs). On the host, OCaml only type-checks it,
  * because boxes exist only on tiny-kernel. *)
 val main :
   < Cap.draw; Cap.mouse; Cap.keyboard; Cap.stdout; Cap.stderr; Cap.pipe;

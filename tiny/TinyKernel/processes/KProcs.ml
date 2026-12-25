@@ -96,13 +96,14 @@ let free_slot () =
     else s in
   go 0
 
-(* a descriptor's file; the lowest free descriptor (32 a process: a
- * window system has four a window), given f *)
+(* a descriptor's file; the lowest free descriptor (64 a process: a
+ * window system has four a window, five for a desktop's, and eight more
+ * while it makes one; at 32, a third window was refused), given f *)
 let fd p k =
   match List.assoc_opt k p.fds with Some f -> f | None -> raise Bad
 let fdalloc p f =
   let rec go k =
-    if k >= 32 then raise Bad
+    if k >= 64 then raise Bad
     else if List.exists (fun (j, _) -> j = k) p.fds then go (k + 1)
     else k in
   let k = go 0 in

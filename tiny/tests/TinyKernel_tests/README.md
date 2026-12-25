@@ -104,6 +104,12 @@ same each time (tiny-vcs's commits, the files' dates).
   window.
 - nested: tiny-windows in a window of tiny-windows, with two windows in
   it.
+- desktop: tiny-desktop: its panel and first shell, tetris then emacs
+  from the start menu (the second one with three windows, more than 32
+  descriptors for tiny-windows), a line typed in emacs, Exposé, and a
+  click there that brings tetris to the front.
+- expose: the same session up to Exposé, which shows the three windows
+  shrunk (KGraphics' z, a window's image named by minus its pid).
 - play: square, a game on TinyLibPlayground, in a window, played with
   the arrows.
 - tetris: tetris in a window, six pieces moved, turned and dropped. Its

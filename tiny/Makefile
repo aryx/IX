@@ -44,8 +44,8 @@
 #                Internet (get / example.com 80), and the host's port
 #                8080 to the machine's 80 (httpd)
 #   make run-window  does the same in a window of the host's, with the
-#                screen, the mouse and the speaker (tiny-windows, paint,
-#                tetris, www OCaml... from sh)
+#                screen, the mouse and the speaker (desktop, tiny-windows,
+#                paint, tetris, www OCaml... from sh)
 #   make run-window-jit  the same by tiny-machine with its JIT, several
 #                times faster, on an arm host that runs 32-bit arm
 #                programs (Linux on arm64), not the Mac (make run-jit:
@@ -299,6 +299,7 @@ $(O)/runsrc.img: $(O)/src.img
 RUN_NET = -net tests/www -net-out -net-forward 8080:80
 run run-window: stage0
 	@$(MAKE) --no-print-directory $(O)/run.img $(O)/runsrc.img
+	@$(if $(filter run-window,$@),echo "t-IX: type desktop at the prompt for the desktop (Start, Expose), windows for the window system alone",true)
 	$(MACHINE) $(SELF_CORES) $(if $(filter run-window,$@),-window) -d $(O)/run.img -d $(O)/runsrc.img $(RUN_NET) $(O)/boot.img
 # make run-nested and make run-window-nested: the same, t-IX booted
 # from runnested.img, a copy of micro/'s t-IX root disk with u-IX ready

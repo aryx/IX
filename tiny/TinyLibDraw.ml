@@ -54,6 +54,11 @@ let d_draw (dst : image) (src : image) (mask : image)
   msg 'd' [ dst; src; mask; x0; y0; x1; y1; px; py ]
 let d_fill dst src (r : rect) = d_draw dst src (-1) r (0, 0)
 
+(* dst's rectangle: src's pixels from (px, py) on, one in k each way *)
+let d_shrink (dst : image) (src : image) ((x0, y0, x1, y1) : rect)
+    ((px, py) : point) k =
+  msg 'z' [ dst; src; x0; y0; x1; y1; px; py; k ]
+
 (* a line, both ends drawn; a text (a character is 8 by 16), its top
  * left corner at (x, y) *)
 let d_line (dst : image) (src : image) ((xa, ya) : point) ((xb, yb) : point) =
@@ -103,6 +108,7 @@ let shape s i =
   | 'a' -> 15, 1
   | 'f' -> 3, 1
   | 'd' -> 19, 3
+  | 'z' -> 19, 2
   | 'l' | 'e' | 'E' -> 13, 2
   | 's' ->
       if i + 11 > String.length s then 11, 2

@@ -130,7 +130,7 @@ let picture (caps : < Kcap.screen; .. >) bits size =
     try send s; print_string "taken\n"
     with Graphics why -> print_string (why ^ "\n")
   in
-  bad "z";
+  bad "q";
   bad (fill 0 white 0 470 10 480 ^ "d\001");
   bad (fill 0 9 0 0 10 10);
   bad (draw_ 0 white 9 0 0 10 10 0 0);

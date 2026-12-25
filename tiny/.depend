@@ -7,6 +7,7 @@ TinyBuildSystem.o: TinyLibSystem/tinykernel/TinyLibSystem.tmi TinyBuildSystem.ml
 TinyCPU.o: TinyLibMachine.tmi TinyLibSystem/tinykernel/TinyLibSystem.tmi TinyCPU.mli
 TinyDatabase.o: TinyLibSystem/tinykernel/TinyLibSystem.tmi TinyDatabase.mli
 TinyDebugger.o: TinyLibExecutable.tmi TinyLibGUI.tmi TinyLibMachine.tmi TinyLibPlayground.tmi TinyLibSystem/tinykernel/TinyLibSystem.tmi TinyDebugger.mli
+TinyDesktop.o: TinyLibDraw.tmi TinyLibSystem/tinykernel/TinyLibSystem.tmi TinyDesktop.mli
 TinyEditorLine.o: TinyLibRegex.tmi TinyLibSystem/tinykernel/TinyLibSystem.tmi TinyEditorLine.mli
 TinyEditorScreen.o: TinyLibGUI.tmi TinyLibPlayground.tmi TinyLibSystem/tinykernel/TinyLibSystem.tmi TinyEditorScreen.mli
 TinyLibDraw.o: TinyLibDraw.mli
@@ -39,6 +40,7 @@ user/temp.o: TinyAppTemperature.tmi TinyLibSystem/tinykernel/TinyLibSystem.tmi
 user/tetris.o: TinyGames/TinyGameTetris.tmi TinyLibSystem/tinykernel/TinyLibSystem.tmi
 user/trace.o: TinyLibSystem/tinykernel/TinyLibSystem.tmi TinyTracer.tmi
 user/troff.o: TinyLibSystem/tinykernel/TinyLibSystem.tmi TinyTroff.tmi
+user/desktop.o: TinyLibSystem/tinykernel/TinyLibSystem.tmi TinyDesktop.tmi
 user/windows.o: TinyLibSystem/tinykernel/TinyLibSystem.tmi TinyWindows.tmi
 user/www.o: TinyLibSystem/tinykernel/TinyLibSystem.tmi
 TinyC/Lexer.o: TinyC/Lexer.mli

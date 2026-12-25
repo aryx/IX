@@ -66,10 +66,24 @@ let everything = 0, 0, D.screen_w, D.screen_h
 (* Windows *)
 (*****************************************************************************)
 
+(* What a window is. A plain one is a shell's, with a border, and the
+ * right button's menu acts on it. The two others are the desktop's,
+ * a program run without a shell (tiny-desktop, for one): a panel is a
+ * strip along the bottom, in front of the plain windows; a popup is in
+ * front of everything, and the mouse is all its own while it is there
+ * (a menu sees the click that closes it). *)
+type kind = Plain | Panel | Popup
+let plain kind = match kind with Plain -> true | Panel | Popup -> false
+let popup kind = match kind with Popup -> true | Plain | Panel -> false
+
 (* A window. Our ends of what its shell was given: its keys, what it
- * prints, what it draws, its mouse *)
+ * prints, what it draws, its mouse. A desktop's window is also given
+ * the windows' list, a box whose end we write (listing; -1 for a plain
+ * one). The label is what the panel shows of the window: the last line
+ * typed in it *)
 type ends = {
-  keys : int; mutable keys_open : bool; prints : int; draws : int; mouse : int
+  keys : int; mutable keys_open : bool; prints : int; draws : int; mouse : int;
+  kind : kind; listing : int; mutable label : string
 }
 
 (* what is in it: the drawn bytes that are not a whole message yet; its
@@ -81,6 +95,8 @@ type page = {
   mutable col : int; mutable row : int; mutable line : string;
   mutable cursor : int;
     (* the mouse's look its program asked for (d_cursor) *)
+  mutable queued : string;
+    (* a line to type for the shell once it prints its prompt (new's) *)
 }
 
 (* its image (w by h pixels) and where its border's corner is on the
@@ -92,8 +108,11 @@ type window = {
   ends : ends; page : page
 }
 
-(* the front one first: it has the keys *)
+(* the plain windows, the front one first: it has the keys; the
+ * desktop's, in front of them, the front one first too (the popups,
+ * then the panel) *)
 let windows = ref []
+let desks = ref []
 let current w = match !windows with v :: _ -> v == w | [] -> false
 
 (* The mouse's look on the screen: the front window's, as its program
@@ -108,8 +127,28 @@ let show_cursor kind =
   end
 
 let border = 3
-let outer w = w.x, w.y, w.x + w.w + (2 * border), w.y + w.h + (2 * border)
-let inner w = w.x + border, w.y + border, w.x + border + w.w, w.y + border + w.h
+(* a desktop's window has no border: its program draws all of it *)
+let edge w = if plain w.ends.kind then border else 0
+let outer w = w.x, w.y, w.x + w.w + (2 * edge w), w.y + w.h + (2 * edge w)
+let inner w = w.x + edge w, w.y + edge w, w.x + edge w + w.w, w.y + edge w + w.h
+
+(* the panel's height, 0 while there is none; what is left of the
+ * screen's height for the plain windows that are made *)
+let panel_h = ref 0
+let room () = D.screen_h - !panel_h
+
+(* The windows' list, written to each desktop's window when it changes:
+ * a line a plain window, the front one first: its shell's pid (which
+ * the desktop names it by), its inside on the screen (its image's
+ * size, which Exposé shrinks), its label *)
+let announce () =
+  let line w =
+    let x0, y0, x1, y1 = inner w in
+    String.concat " "
+      (List.map string_of_int [ w.pid; x0; y0; x1; y1 ] @ [ w.ends.label ])
+    ^ "\n" in
+  let all = String.concat "" (List.map line !windows) in
+  List.iter (fun d -> put d.ends.listing all) !desks
 
 (* a rectangle's four sides, so many pixels thick, each given to f *)
 let sides (x0, y0, x1, y1) t f =
@@ -119,18 +158,26 @@ let sides (x0, y0, x1, y1) t f =
 (* a window's part in a rectangle of the screen: its border (the
  * current one's is blue), its image *)
 let show r w =
-  sides (outer w) border (fun side ->
+  sides (outer w) (edge w) (fun side ->
     fill screen (if current w then blue else pale) (clip r side));
   let c = clip r (inner w) in
   if not (empty c) then begin
     let x0, y0, _, _ = c in
     send
-      (D.d_draw screen w.image (-1) c (x0 - w.x - border, y0 - w.y - border))
+      (D.d_draw screen w.image (-1) c (x0 - w.x - edge w, y0 - w.y - edge w))
   end
 
 (* a rectangle of the screen again: the background, the windows back to
- * front *)
-let refresh r = fill screen grey r; List.iter (show r) (List.rev !windows)
+ * front, the desktop's last. With no window at all, the background says
+ * where the window system is: it has no other way to say it *)
+let refresh r =
+  fill screen grey r;
+  if !windows = [] && !desks = [] then
+    send
+      (D.d_text screen white (D.screen_w / 2 - 172, D.screen_h / 2 - 8)
+         "the right button: New, Resize, Move, Delete, Exit");
+  List.iter (show r) (List.rev !windows);
+  List.iter (show r) (List.rev !desks)
 
 (* a rectangle of a window's image changed: that part of the screen
  * again, from the window to the front. All of the window at each
@@ -139,13 +186,17 @@ let refresh r = fill screen grey r; List.iter (show r) (List.rev !windows)
 let update w (x0, y0, x1, y1) =
   let r =
     clip (inner w)
-      (x0 + w.x + border, y0 + w.y + border,
-       x1 + w.x + border, y1 + w.y + border) in
+      (x0 + w.x + edge w, y0 + w.y + edge w,
+       x1 + w.x + edge w, y1 + w.y + edge w) in
   let rec upto l =
     match l with
     | [] -> []
     | v :: rest -> if v == w then [ v ] else v :: upto rest in
-  if not (empty r) then List.iter (show r) (List.rev (upto !windows))
+  (* (the desktop's windows are in front of every plain one) *)
+  let over =
+    if List.memq w !desks then List.rev (upto !desks)
+    else List.rev (upto !windows) @ List.rev !desks in
+  if not (empty r) then List.iter (show r) over
 
 (* the smallest rectangle with both; one of no pixel is no part of it *)
 let both a b =
@@ -226,8 +277,11 @@ let print w s =
 let key w c =
   let give s = if w.ends.keys_open then put w.ends.keys s in
   if w.page.picture then give (String.make 1 c)
-  else if c = '\n' || c = '\r' then
-    (print w "\n"; give (w.page.line ^ "\n"); w.page.line <- "")
+  else if c = '\n' || c = '\r' then begin
+    print w "\n"; give (w.page.line ^ "\n");
+    if w.page.line <> "" then (w.ends.label <- w.page.line; announce ());
+    w.page.line <- ""
+  end
   else if c = '\b' || c = '\127' then begin
     if w.page.line <> "" then
       (w.page.line <- String.sub w.page.line 0 (String.length w.page.line - 1);
@@ -251,6 +305,13 @@ let key w c =
  * the kernel says so *)
 let ours w k =
   if k = 0 then w.image
+  (* a desktop's window names a plain window's image by minus its pid,
+   * which the windows' list gives: that is how tiny-desktop's Exposé
+   * copies them, shrunk *)
+  else if k < -1 && not (plain w.ends.kind) then
+    (match List.find_opt (fun v -> v.pid + k = 0) !windows with
+     | Some v -> v.image
+     | None -> 32767)
   else if k < 0 then k
   else
     (let rec find l =
@@ -300,6 +361,7 @@ let forward w s =
         let changed =
           if first <> 0 then nothing
           else if letter = 'd' then at 3, at 4, at 5, at 6
+          else if letter = 'z' then at 2, at 3, at 4, at 5
           else if letter = 'l' then
             min (at 2) (at 4), min (at 3) (at 5),
             max (at 2) (at 4) + 1, max (at 3) (at 5) + 1
@@ -341,63 +403,100 @@ let snap x = x - ((x + border) land 3)
 let cells (x0, y0, x1, y1) =
   (x1 - x0 - (2 * border)) / 8 * 8, (y1 - y0 - (2 * border)) / 16 * 16
 
-(* a window of that rectangle of the screen, a shell in it: three pipes
- * and a box, the shell given an end of each as its 0, its 1 and 2, its
- * 3 and its 4. Its inside is whole characters, 8 by 16. No window
- * when the kernel has no pipe or no process left *)
+(* The desktop's control: a pipe that every desktop's window writes its
+ * lines to (order, below), its descriptor 5. Made by main before any
+ * window, so that its ends are 5 and 6 here, which the children's dup2
+ * relies on (see create) *)
+let control = ref None
+
+(* a window of that rectangle of the screen, a program in it: three
+ * pipes and a box, the program given an end of each as its 0, its 1
+ * and 2, its 3 and its 4. A plain window's program is a shell, and its
+ * inside is whole characters, 8 by 16; queued is a line to type for it.
+ * A desktop's window runs the program of argv without a shell, and is
+ * also given the control's writing end as its 5 and the windows' list,
+ * a box, as its 6. No window when the kernel has no pipe or no process
+ * left *)
 let create (caps : < Cap.draw; Cap.mouse; Cap.pipe; Cap.fork; Cap.exec; .. >)
-    r =
-  let x0, y0, _, _ = r in
+    r kind argv queued =
+  let x0, y0, x1, y1 = r in
   let made make = try Some (make caps) with Failure _ -> None in
   let k = made TSys.pipe and p = made TSys.pipe and d = made TSys.pipe
-  and m = made TSys.box in
+  and m = made TSys.box
+  and l = if plain kind then None else made TSys.box in
   let closed e = match e with Some (r, w) -> TSys.close r; TSys.close w
     | None -> () in
   match k, p, d, m with
-  | Some (kr, kw), Some (pr, pw), Some (dr, dw), Some (mr, mw) -> (
+  | Some (kr, kw), Some (pr, pw), Some (dr, dw), Some (mr, mw)
+    when plain kind || l <> None -> (
       match (try Some (TSys.fork caps) with Failure _ -> None) with
-      | None -> List.iter closed [ k; p; d; m ]
+      | None -> List.iter closed [ k; p; d; m; l ]
       | Some None ->
-          (* the shell: the window's ends its 0 to 4, the others (ours,
-           * the other windows') TinyLibSystem's, closed by exec *)
+          (* the program: the window's ends its 0 to 4, the others
+           * (ours, the other windows') TinyLibSystem's, closed by exec.
+           * The control's ends are 5 and 6 (main), so its writing end
+           * is copied to 5 before 6 is the list's, which no 5 can be *)
           TSys.dup2 kr (TSys.fd_stdin caps);
           TSys.dup2 pw (TSys.fd_stdout caps);
           TSys.dup2 pw (TSys.fd_stderr caps);
           TSys.dup2 dw (TSys.fd_draw caps);
           TSys.dup2 mr (TSys.fd_mouse caps);
-          ignore (TSys.exec caps (Fpath.v "/bin/sh") [ "/bin/sh" ] []);
+          (match !control, l with
+           | Some (_, cw), Some (lr, _) -> TSys.dup2 cw 5; TSys.dup2 lr 6
+           | _ -> ());
+          let argv = if plain kind then [ "/bin/sh" ] else argv in
+          (match argv with
+           | prog :: _ -> ignore (TSys.exec caps (Fpath.v prog) argv [])
+           | [] -> ());
           (* the child's end, out of our code: its status by
            * TinyLibSystem.main *)
           raise (Exit.ExitCode 1)
       | Some (Some pid) ->
-          (* the shell's ends are not ours *)
+          (* the program's ends are not ours *)
           List.iter TSys.close [ kr; pw; dw; mr ];
+          let listing =
+            match l with Some (lr, lw) -> TSys.close lr; lw | None -> -1 in
           let ends =
             { keys = kw; keys_open = true; prints = pr; draws = dr;
-              mouse = mw } in
+              mouse = mw; kind = kind; listing = listing;
+              label = (if queued = "" then "sh" else queued) } in
           let page =
-            { pending = ""; ids = []; picture = false; col = 0; row = 0;
-              line = ""; cursor = 0 } in
-          let wide, high = cells r in
+            { pending = ""; ids = []; picture = not (plain kind); col = 0;
+              row = 0; line = ""; cursor = 0; queued = queued } in
+          let wide, high =
+            if plain kind then cells r else x1 - x0, y1 - y0 in
           let w =
-            { image = fresh (); w = wide; h = high; x = snap x0; y = y0;
+            { image = fresh (); w = wide; h = high;
+              x = (if plain kind then snap x0 else x0); y = y0;
               pid = pid; ends = ends; page = page } in
           send (D.d_image w.image (0, 0, w.w, w.h) 255);
-          windows := w :: !windows;
-          refresh everything)
-  | _ -> List.iter closed [ k; p; d; m ]
+          if plain kind then windows := w :: !windows
+          else if popup kind then desks := w :: !desks
+          else desks := !desks @ [ w ];
+          refresh everything;
+          announce ())
+  | _ -> List.iter closed [ k; p; d; m; l ]
 
 (* its ends closed, its shell ended, its images freed *)
 let delete (caps : < Cap.kill; Cap.wait; .. >) w =
   List.iter TSys.close [ w.ends.prints; w.ends.draws; w.ends.mouse ];
   if w.ends.keys_open then TSys.close w.ends.keys;
+  if w.ends.listing >= 0 then TSys.close w.ends.listing;
   ignore (TSys.kill caps w.pid);
   ignore (TSys.wait caps w.pid);
   List.iter (fun (_, mine) -> send (D.d_free mine); release mine) w.page.ids;
   send (D.d_free w.image);
   release w.image;
   windows := List.filter (fun v -> v != w) !windows;
-  refresh everything
+  desks := List.filter (fun v -> v != w) !desks;
+  refresh everything;
+  announce ()
+
+(* a plain window brought to the front, where it has the keys *)
+let to_front w =
+  windows := w :: List.filter (fun v -> v != w) !windows;
+  refresh everything;
+  announce ()
 
 (* a window given another rectangle of the screen: a new image, the old
  * one drawn in it and freed. A text that no longer fits keeps its last
@@ -413,7 +512,54 @@ let resize w r =
   release old;
   w.w <- wide; w.h <- high; w.x <- snap x0; w.y <- y0;
   w.page.row <- w.page.row - (up / 16);
-  refresh everything
+  refresh everything;
+  announce ()
+
+(* A desktop's line on the control (create), the screen's rectangles
+ * given by their corners:
+ *     new x0 y0 x1 y1 [line]     a plain window, its shell then typing
+ *                                line, as if a person had
+ *     popup x0 y0 x1 y1 prog [arg ...]   a popup, prog run in it
+ *     front pid                  that plain window to the front
+ *     delete pid                 that plain window deleted
+ * A line that is none of these is ignored. A plain window keeps out of
+ * the panel's strip. *)
+let order caps line =
+  let words = List.filter (fun s -> s <> "") (String.split_on_char ' ' line) in
+  let num s = try int_of_string s with Failure _ -> -1 in
+  let by s = List.find_opt (fun w -> w.pid = num s) !windows in
+  match words with
+  | "new" :: x0 :: y0 :: x1 :: y1 :: typed ->
+      let r = num x0, num y0, num x1, min (num y1) (room ()) in
+      let wide, high = cells r in
+      if wide >= 64 && high >= 32 then
+        create caps r Plain [] (String.concat " " typed)
+  | "popup" :: x0 :: y0 :: x1 :: y1 :: prog :: args ->
+      let r = num x0, num y0, num x1, num y1 in
+      if not (empty r) then create caps r Popup (prog :: args) ""
+  | [ "front"; n ] -> (match by n with Some w -> to_front w | None -> ())
+  | [ "delete"; n ] -> (match by n with Some w -> delete caps w | None -> ())
+  | _ -> ()
+
+(* the lines the control gave, the last one not whole yet kept *)
+let ordered = ref ""
+let orders caps s =
+  let lines = String.split_on_char '\n' (!ordered ^ s) in
+  let rec each l =
+    match l with
+    | [] -> ()
+    | [ last ] -> ordered := last
+    | line :: rest -> order caps line; each rest in
+  each lines
+
+(* a shell's queued line, typed once the shell has printed (its prompt) *)
+let type_queued w =
+  if w.page.queued <> "" then begin
+    let line = w.page.queued in
+    w.page.queued <- "";
+    String.iter (key w) line;
+    key w '\n'
+  end
 
 (*****************************************************************************)
 (* The mouse *)
@@ -481,10 +627,11 @@ let word v = D.i16 v ^ D.i16 (v asr 16)
  * knows the size it has now *)
 let tell w x y b =
   put w.ends.mouse
-    (word (x - w.x - border) ^ word (y - w.y - border) ^ word b
+    (word (x - w.x - edge w) ^ word (y - w.y - edge w) ^ word b
      ^ D.i16 w.w ^ D.i16 w.h)
 
-let finish caps = List.iter (delete caps) !windows; flush caps; doing := Ended
+let finish caps =
+  List.iter (delete caps) (!desks @ !windows); flush caps; doing := Ended
 
 (* the mouse at (x, y), its buttons b (1 left, 4 right) *)
 let mouse caps x y b =
@@ -497,6 +644,11 @@ let mouse caps x y b =
   buttons := b;
   match !doing with
   | Idle -> (
+      (* a popup has the mouse wherever it is; the panel where it is *)
+      match !desks, over x y !desks with
+      | p :: _, _ when popup p.ends.kind -> tell p x y b
+      | _, Some d -> tell d x y b
+      | _ ->
       match over x y !windows with
       | Some w when current w && w.page.picture && inside (inner w) x y ->
           tell w x y b
@@ -511,9 +663,7 @@ let mouse caps x y b =
           and cy, ay = if 2 * y < y0 + y1 then y0, y1 else y1, y0 in
           doing := Sweep (Some w, (cx - x, cy - y), ax, ay, cx, cy)
       | _ when right -> doing := Menu (x, y, None); menu x y None
-      | Some w when left && not (current w) ->
-          windows := w :: List.filter (fun v -> v != w) !windows;
-          refresh everything
+      | Some w when left && not (current w) -> to_front w
       | _ -> ())
   | Menu (mx, my, was) ->
       let item =
@@ -553,7 +703,7 @@ let mouse caps x y b =
         let x0, y0, x1, y1 = corners sx sy x y in
         if x1 - x0 >= 64 && y1 - y0 >= 48 then
           match of_w with
-          | None -> create caps (x0, y0, x1, y1)
+          | None -> create caps (x0, y0, x1, min y1 (room ())) Plain [] ""
           | Some w ->
               (* (its shell may have ended meanwhile; a picture's program
                * is told at once, by a mouse with no button) *)
@@ -569,7 +719,8 @@ let mouse caps x y b =
         (doing := Drag (w, gx, gy, x - gx, y - gy);
          outline (x - gx, y - gy, x - gx + fst size, y - gy + snd size))
       else
-        (doing := Idle; w.x <- snap (x - gx); w.y <- y - gy; refresh everything)
+        (doing := Idle; w.x <- snap (x - gx); w.y <- y - gy;
+         refresh everything; announce ())
   | Ended -> ()
 
 (*****************************************************************************)
@@ -594,7 +745,11 @@ let rec loop caps =
     | _ -> [] in
   let mouse_fd = TSys.fd_mouse caps in
   let keys_fd = TSys.fd_stdin caps in
-  let fds = mouse_fd :: keys_fd :: theirs 2 !windows in
+  let control_fd = match !control with Some (r, _) -> r | None -> -1 in
+  let fds =
+    mouse_fd :: keys_fd
+    :: (if control_fd >= 0 then [ control_fd ] else [])
+    @ theirs 3 (!desks @ !windows) in
   let more =
     match TSys.ready fds None with
     | None -> true
@@ -614,14 +769,15 @@ let rec loop caps =
         done;
         true
       end
+    | Some fd when fd = control_fd -> orders caps (TSys.read fd 512); true
     | Some fd ->
       List.iter (fun w ->
         if fd = w.ends.prints || fd = w.ends.draws then begin
           let s = TSys.read fd 512 in
           if s = "" then delete caps w
-          else if fd = w.ends.prints then print w s
+          else if fd = w.ends.prints then (print w s; type_queued w)
           else forward w s
-        end) !windows;
+        end) (!desks @ !windows);
       true in
   if more then loop caps
 
@@ -629,10 +785,17 @@ let rec loop caps =
 (* The main *)
 (*****************************************************************************)
 
-let main (caps : < Cap.pipe; Cap.forkew; Cap.kill; .. >) (_ : string array) =
+let main (caps : < Cap.pipe; Cap.forkew; Cap.kill; .. >) (argv : string array) =
   send
     (D.d_colour grey 0xaa ^ D.d_colour white 255 ^ D.d_colour black 0
      ^ D.d_colour blue 0x36 ^ D.d_colour pale 0x99 ^ D.d_colour red 0xf0);
+  control := (try Some (TSys.pipe caps) with Failure _ -> None);
+  (* windows -panel prog [arg ...]: prog in a panel along the bottom *)
+  (match Array.to_list argv with
+   | _ :: "-panel" :: prog :: args ->
+       panel_h := 24;
+       create caps (0, room (), D.screen_w, D.screen_h) Panel (prog :: args) ""
+   | _ -> ());
   refresh everything;
   loop caps;
   Exit.OK

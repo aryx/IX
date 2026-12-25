@@ -247,6 +247,14 @@
  (modules TinyWindows)
  (libraries caps fpath tiny_lib_system tiny_lib_draw))
 
+; TinyDesktop.ml, tiny-windows' panel, start menu and Exposé. OCaml only
+; checks it, as TinyWindows: its descriptors are tiny-windows'.
+(library
+ (name tiny_desktop)
+ (wrapped false)
+ (modules TinyDesktop)
+ (libraries caps fpath tiny_lib_system tiny_lib_draw))
+
 ; TinyDebugger.ml and TinyTracer.ml, tiny-kernel's debugger and tracer.
 ; OCaml only checks them, as TinyWindows: their u_trace is tiny-kernel's
 ; call, so no program here links them.

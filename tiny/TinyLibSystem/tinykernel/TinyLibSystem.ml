@@ -471,6 +471,9 @@ let write = write_or_fail
 let save n = let d = u_dup n in if d < 0 then None else Some (keep d)
 
 let dup2 a b =
+  (* (b is now what a program run is to have, even if it was one made
+   * here: tiny-windows gives a desktop's program 5 and 6 so) *)
+  private_fds := List.filter (fun d -> d <> b) !private_fds;
   if a <> b then begin
     ignore (u_close b);
     let rec go others =

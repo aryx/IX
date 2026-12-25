@@ -106,6 +106,36 @@ let draw_mixed caps mix (dst : image) (r : rect) (src : image)
 let draw (caps : < Kcap.screen; .. >) dst r src mask px py =
   draw_mixed caps 0 dst r src mask px py
 
+(* dst's rectangle r: src's pixels from (px, py) on, one in k each way,
+ * so src shown k times smaller (Exposé's windows), clipped to both
+ * images; nothing for a src that repeats (a colour: draw fills). The
+ * pixels of a row of r are where src has them: x from lo to hi, those
+ * whose (px + k (x - r.x0)) is in src, and the same for y. A row is
+ * one string of src's row read, one of dst's written. *)
+let shrink (caps : < Kcap.screen; .. >) (dst : image) (r : rect)
+    (src : image) px py k =
+  let k = max 1 k in
+  (* the first x whose source is at s or after it *)
+  let from r0 p s =
+    r0 + (if s >= p then (s - p + k - 1) / k else 0 - ((p - s) / k)) in
+  let x0 = max (max r.x0 dst.r.x0) (from r.x0 px src.r.x0)
+  and x1 = min (min r.x1 dst.r.x1) (from r.x0 px src.r.x1)
+  and y0 = max (max r.y0 dst.r.y0) (from r.y0 py src.r.y0)
+  and y1 = min (min r.y1 dst.r.y1) (from r.y0 py src.r.y1) in
+  let n = x1 - x0 in
+  if n > 0 && not src.repl then begin
+    let b = Bytes.make n ' ' in
+    for y = y0 to y1 - 1 do
+      let sx = px + (k * (x0 - r.x0)) and sy = py + (k * (y - r.y0)) in
+      let row =
+        KRaw.row_string caps KRaw.screen_area (pixel src sx sy)
+          (((n - 1) * k) + 1) in
+      for j = 0 to n - 1 do Bytes.set b j row.[j * k] done;
+      KRaw.row_bytes caps KRaw.screen_area (Bytes.to_string b) 0
+        (pixel dst x0 y) n
+    done
+  end
+
 (* a line from (xa, ya) to (xb, yb), both drawn, a pixel thick:
  * Bresenham's, each of its points a draw (clipped there) *)
 let line caps (dst : image) xa ya xb yb (src : image) =
@@ -591,6 +621,9 @@ let message (caps : < Kcap.screen; .. >) (c : conn) s i arg =
       let mask = if arg 2 < 0 then None else Some (find c (arg 2)) in
       draw caps (find c (arg 0)) (rect (arg 3) (arg 4) (arg 5) (arg 6))
         (find c (arg 1)) mask (arg 7) (arg 8)
+  | 'z' ->
+      shrink caps (find c (arg 0)) (rect (arg 2) (arg 3) (arg 4) (arg 5))
+        (find c (arg 1)) (arg 6) (arg 7) (arg 8)
   | 'l' ->
       line caps (find c (arg 0)) (arg 2) (arg 3) (arg 4) (arg 5)
         (find c (arg 1))
@@ -634,7 +667,7 @@ let messages (caps : < Kcap.screen; .. >) (c : conn) s =
       in
       let size =
         match s.[i] with
-        | 'a' -> 15 | 'f' | 'c' -> 3 | 'd' -> 19 | 'l' | 'e' | 'E' -> 13
+        | 'a' -> 15 | 'f' | 'c' -> 3 | 'd' | 'z' -> 19 | 'l' | 'e' | 'E' -> 13
         | 's' -> 11 + max 0 (arg 4) | 't' -> 13 + max 0 (arg 4)
         | 'p' -> 9 + max 0 (arg 3)
         | 'P' -> 7 + (4 * max 0 (arg 2))

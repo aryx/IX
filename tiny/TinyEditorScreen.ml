@@ -788,7 +788,13 @@ let main caps argv =
       && (match pending e with Some k -> given e (key e k) | None -> true)
     in
     let (c : (editor * int * int) G.canvas) = {
-      first = (fun w h -> (create (w / 8) (h / 16) path text0, w, h));
+      (* the first screen says how to get out, as Emacs's own echo
+       * area does at its start; the next key clears it *)
+      first =
+        (fun w h ->
+          let e = create (w / 8) (h / 16) path text0 in
+          say e "C-x C-s saves, C-x C-c quits, M-x a command by its name";
+          (e, w, h));
       sized =
         (fun w h (e, _, _) -> e.cols <- w / 8; e.rows <- h / 16; (e, w, h));
       picture = (fun (e, w, h) -> P.Rect (255, w, h) :: shapes e (h / 16));

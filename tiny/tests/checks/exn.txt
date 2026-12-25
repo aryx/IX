@@ -22,6 +22,7 @@ cc: Types.ml: the toplevel may let Division_by_zero escape
 db: TinyDatabase.ml: the toplevel may let Division_by_zero escape
 db: TinyDatabase.ml: the toplevel may let Not_found escape, raised in loop, comparison, TinyDatabase.show_access, TinyDatabase.rows, TinyDatabase:fun at line 636
 debug: debug.ml: the toplevel may let Division_by_zero escape
+desktop: desktop.ml: the toplevel may let Division_by_zero escape
 ed: TinyEditorLine.ml: the toplevel may let Division_by_zero escape
 emacs: emacs.ml: the toplevel may let Division_by_zero escape
 lk: TinyLinker.ml: the toplevel may let Division_by_zero escape

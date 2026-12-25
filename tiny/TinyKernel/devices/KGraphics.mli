@@ -70,6 +70,8 @@
  *                                     colour (freeing any image with that id)
  *     f id                            free an image
  *     d dst src mask x0 y0 x1 y1 px py      draw (mask -1 means none)
+ *     z dst src x0 y0 x1 y1 px py k    draw src k times smaller: one
+ *                                     pixel in k each way, from (px, py)
  *     l dst src x0 y0 x1 y1           a line, both ends included
  *     e dst src cx cy a b             an ellipse's outline, a pixel thick, of
  *                                     centre (cx, cy) and half axes a and b
@@ -89,7 +91,8 @@
  * their letters; e and E drop Plan 9's thickness, source point and
  * angles, and P its source point and its winding rule (there a mask
  * of the winding numbers that count as inside; here even-odd only).
- * What we dropped is listed below.
+ * z is not Plan 9's: it is m-ix's Z (Draw.shrink), which its Exposé
+ * needs, and so does tiny-desktop's. What we dropped is listed below.
  *
  * dropped:
  * - Pixels of other depths and channels. Here a pixel is always one

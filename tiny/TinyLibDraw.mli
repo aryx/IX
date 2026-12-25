@@ -42,8 +42,8 @@
  *   concatenates the messages and writes them when it wants them shown.
  * - {b Numbers take two bytes}, where libdraw's take four: a screen of
  *   1024 by 768 needs no more.
- * - {b There are eleven letters} (a f d l e E P s t p c), one for each
- *   operation that KGraphics keeps.
+ * - {b There are twelve letters} (a f d z l e E P s t p c), one for
+ *   each operation that KGraphics keeps.
  * - {b The messages can be parsed too} ([d_shape]), which libdraw has
  *   no need for: on Plan 9 a window's program writes to the kernel's draw
  *   device itself, finding its window's image by the name in
@@ -82,6 +82,12 @@ val d_free : image -> string
  * of src from p on into r; a mask of -1 means no mask. *)
 val d_draw : image -> image -> image -> rect -> point -> string
 val d_fill : image -> image -> rect -> string
+
+(* [d_shrink dst src r p k] draws src k times smaller: the pixel at
+ * (x, y) of r is src's at p plus k times (x, y) minus r's corner, one
+ * pixel in k each way (no average). tiny-desktop's Exposé shows the
+ * windows with it. *)
+val d_shrink : image -> image -> rect -> point -> int -> string
 val d_line : image -> image -> point -> point -> string
 
 (* [d_ellipse dst src c a b] draws the outline, a pixel thick, of the

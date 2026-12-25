@@ -92345,3 +92345,19 @@ Claude proposed speeding up mini-ml without changing ld's source, starting with 
 Claude also proposed a compiler change in `simple/Lower.ml` so comparing against a constant block with arguments becomes an inline tag and field test.
 Claude noted the other options: a specialised hash for `string * int` keys, a generational collector, and unboxed `Int64` in registers, all larger projects.
 Claude recommended starting with options 1 and 2, measuring them on the mini-asm link, and checking the outputs stay identical.
+
+------------------------------------------------------------------------
+
+## 2026-12-25 13:55
+
+**Yoann:**
+
+> ok let's do 1 and 2 and then experiment with 3 just for hashtbl for now
+
+**Claude (summary):**
+
+Claude recommended committing the uncommitted changes as three commits, one per feature, with the plan and profile last.
+Yoann's follow-up asks whether committing is worth it, and Claude's answer had proposed the three-commit split.
+Claude measured the three compiler and runtime changes on the mini-asm link: ld dropped from 3.083 to 2.917 billion instructions.
+Claude then tested typed hashing for Link's hash-consing tables in a scratch copy; it cut only 0.4% and was not built.
+Nothing is committed yet; Lower.ml, Typing.ml, compare.c, String.ml, and the plan and profile files are still uncommitted.

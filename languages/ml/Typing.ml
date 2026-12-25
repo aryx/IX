@@ -673,14 +673,16 @@ let checks (items : Scope.item list) =
   (try Exhaustive.unit_ items with Exhaustive.Error (l, m) -> raise (Error (l, m)));
   try Unused.unit_ items with Unused.Error (l, m) -> raise (Error (l, m))
 
-(* the places recorded whose type is one of [types] (the nth argument's,
- * or the result's when n is past the arguments); a place seen at two
- * types (an expression copied) is not one, unless both are *)
-let places types =
-  let is t = List.exists (fun c ->
-    match expanded t, c with
-    | Con (d, []), Con (d', []) -> d.tpath = d'.tpath
-    | _ -> false) types in
+(* whether t is the type c (one without parameters) *)
+let same_con t c =
+  match expanded t, c with
+  | Con (d, []), Con (d', []) -> d.tpath = d'.tpath
+  | _ -> false
+
+(* the places recorded whose type is one that [is] says (the nth
+ * argument's, or the result's when n is past the arguments); a place
+ * seen at two types (an expression copied) is not one, unless both are *)
+let places_of is =
   let rec arg t n =
     match expanded t with
     | Arrow (a, _) when n <= 1 -> Some a
@@ -697,10 +699,33 @@ let places types =
   Hashtbl.fold (fun span ok acc -> if ok then span :: acc else acc) h []
   |> List.sort compare
 
+(* the places whose type is one of [types] *)
+let places types = places_of (fun t -> List.exists (same_con t) types)
+
+(* whether t is a variant whose constructors are all constant (type
+ * kind = Text | Data | Bss): its values are integers, ordered as
+ * compare orders them *)
+let enumeration t =
+  match expanded t with
+  | Con (d, []) -> (
+      match Resolve.type_conses d with
+      | Some (_ :: _ as cs) ->
+          List.for_all (fun (_, (c : Scope.cons)) ->
+            match c.kind with Const _ -> true | _ -> false) cs
+      | _ -> false)
+  | _ -> false
+
 (* OPTIMIZATION (immediates): the comparisons and the stores of ints,
- * chars, booleans or (): no pointer to follow, so the integers'
- * comparison, not compare's, and no barrier (Lower) *)
-let immediates () = places [ int_t; char_t; bool_t; unit_t ]
+ * chars, booleans, () or an enumeration's constructors: no pointer to
+ * follow, so the integers' comparison, not compare's, and no barrier
+ * (Lower). mini-ld's choice of an instruction compares its operands'
+ * classes (c1 = REG, cmp a c), an enumeration of 34: by compare's
+ * relations, 1.0% of its instructions for mini-asm's link.
+ * old: places [ int_t; char_t; bool_t; unit_t ] *)
+let immediates () =
+  places_of (fun t ->
+    List.exists (same_con t) [ int_t; char_t; bool_t; unit_t ]
+    || enumeration t)
 
 (* OPTIMIZATION (strings): the comparisons of strings: the strings'
  * equality, not compare's (Lower.string_eqs) *)

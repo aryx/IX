@@ -224,7 +224,11 @@ type t = string
 let compare (x: t) (y: t) = compare x y
 
 (* external equal : string -> string -> bool = "caml_string_equal" [@@noalloc] *)
-let equal x y = compare x y = 0
+(* OPTIMIZATION: = on two strings, which mini-ml compiles as the
+ * runtime's string equality, a word a turn (Lower.string_eqs), as
+ * Bytes.equal; compare is a call of the runtime's polymorphic one.
+ * old: let equal x y = compare x y = 0 *)
+let equal (x : t) (y : t) = x = y
 
 
 (** backported from 4.13.0 *)

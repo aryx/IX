@@ -1849,6 +1849,59 @@ do (609 s against 405), which is where /env, rc's forks and the
 execs go. Next: ld's own time, profiled (QEMU's hotblocks with
 mini-ld's map, on mini-asm's link), before the kernel again.
 
+### 2026-12-25: ld's own time, and what the compiler can do for it
+
+mini-asm's link on the card: 16.3 s, ld's code 76% of its 4.2
+billion instructions, the kernel 22%. The same link under mini-5i
+-prof (the calls' arcs; 2026-12-25-ld-prof.txt) says where ld's 3.08
+billion go:
+
+| what | share of ld | the calls |
+|---|---|---|
+| the polymorphic hash (hash_univ_param) | 8.6% | 703,000, 376 instructions each |
+| compare's walk (cmp) | 7.9% | 3.7 million |
+| the collector (scan_copies, ml_alloc) | 11.9% | |
+| the instruction's choice (Arm.select, view, cmp, aclass) | 16.1% | |
+| reading the objects (Marshal) | 8.5% | |
+
+The hash's calls are the hash-consing of Link (shared 236,000, the
+lists of operands and the opcodes 125,000 each: Asm.operand, a
+variant of records, options, int64s and lists) and the symbols'
+lookup (121,000, (name, version)). compare's: the buckets' (1.18
+million), then select's = on opcodes (v.op = Ins (Mov W32), 357,000
+calls of ml_equal) and its = on classes (c1 = REG, 430,000).
+
+The author: "Not a fan of making the code more complex to allow more
+opti ... the compiler should maybe do a better job in the first
+place". So ld's code is as it was; mini-ml and its runtime changed:
+
+| step | ld's instructions | |
+|---|---|---|
+| the base | 3,082,785,607 | |
+| x = C (D, 1) compiled as a match (Lower's constant_blocks) | 2,995,000,319 | -2.9% |
+| the hash 4 bytes a turn (compare.c) | 2,946,561,943 | -1.6% |
+| enumerations as immediates (Typing's immediates) | 2,917,023,104 | -1.0% |
+
+-5.4% in all, mini-asm the same bytes each time. A constant block
+was allocated then compared by the runtime at each =; a type whose
+constructors are all constant has integers for values, compared as
+ints (Arm's 34 classes). String.equal is now = on strings, the
+runtime's string equality, as Bytes.equal (it called compare).
+
+Tried and not kept: typed tables. The step after would have been
+the compiler choosing a table's hash and equality by its key's type.
+Its best case was measured first, by hand: Link's three tables with
+their own hash and equality, written in ML. -0.4% only: the hash's
+and compare's 330 million instructions became 300 million of typed
+code, its int64s boxed on a 32-bit board (each Int64 operation a
+call and an allocation). A compiler's typed hash would pay the same
+unless int64s were unboxed; not worth a new mechanism now.
+
+What is left of ld is the collector (12%), the Marshal reading of
+objects (8.5%) and select's work (16%). The int64s cost the most at
+each of them on arm: their unboxing in mini-ml would be the next
+compiler step for ld.
+
 ## The gate
 
 - make self-quick's files Linux's, each step; make self-mix's at the

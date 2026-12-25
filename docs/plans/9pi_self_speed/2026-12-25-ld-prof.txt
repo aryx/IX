@@ -1,0 +1,147 @@
+mini-ld linking mini-asm (arm, Plan 9), each ld built by mini-ml -O3 for
+plan9 arm and run under mini-5i -prof, from assembler/:
+  mini-5i -prof ld.prof mini-ld -m 5 -map -project .. -H2 -nofollow -o /tmp/mini-asm /tmp/mini-asm.start.5 ../_mk/5-plan9/lib_core/lib_core.a ../_mk/5-plan9/assembler/lib.a ../_mk/5-plan9/assembler/CLI.5 ../_mk/5-plan9/assembler/Main.5 ../_mk/5-plan9/lib_core/std_exit.5 ../_mk/5-plan9/lib_core/runtime.5 ../_mk/5-plan9/lib_core/libc.a
+(mini-asm.start.5: the start object mini-ml -ld makes; the output is
+the same bytes as the build's mini-asm in each run). Then
+  mini-prof -n 25 ld.prof mini-ld.map; mini-prof -callers NAME ...
+
+== the base (HEAD a0efb1f2's mini-ml and runtime)
+3,082,784,631 instructions
+         count      %        calls   a call  function
+   264,057,426    8.6      702,964    375.6  hash_univ_param
+   257,940,385    8.4      262,308    983.3  Arm.f58_select
+   244,351,650    7.9    3,681,609     66.4  cmp<>
+   232,849,845    7.6          104 2238940.8  scan_copies<>
+   133,701,979    4.3    4,774,996     28.0  ml_alloc
+   110,297,617    3.6      393,462    280.3  Arm.f16_view
+    99,558,987    3.2    2,155,342     46.2  Marshal.f37_item
+    77,072,037    2.5    1,085,364     71.0  Marshal.f38_read_block
+    74,054,907    2.4    1,361,771     54.4  Arm.f17_cmp
+    64,165,191    2.1    1,520,341     42.2  List.f9_map
+    57,650,435    1.9    1,069,978     53.9  Marshal.f39_read
+    53,731,326    1.7      599,577     89.6  Arm.f26_aclass
+    53,209,621    1.7      621,255     85.6  f30_find_in_bucket<>
+    47,215,384    1.5      621,255     76.0  Hashtbl.f20_find_opt
+    44,961,014    1.5    2,851,348     15.8  ml_modify
+    41,622,252    1.4    2,973,018     14.0  copy_int64<>
+    40,638,296    1.3      380,341    106.8  List.f10_iter
+    37,713,390    1.2      379,214     99.5  List.f1_length_aux
+    37,663,158    1.2      392,140     96.0  List.f6_rev_append
+    36,763,673    1.2    1,085,393     33.9  obj_block
+    35,941,089    1.2            1 35941089.0  f121_go<>
+    35,179,850    1.1      703,597     50.0  f54_fun<>
+    33,246,440    1.1       75,693    439.2  Arm.f44_olr
+    28,479,000    0.9      428,103     66.5  List.f18_exists
+    27,727,004    0.9    1,375,291     20.2  Marshal.f31_numbered
+
+hash_univ_param's callers
+       calls  function
+     621,255  Hashtbl.f20_find_opt
+      30,866  Hashtbl.f4_index
+      21,474  Hashtbl.f12_add
+      17,845  Hashtbl.f19_replace
+      11,524  Hashtbl.f17_mem
+
+Hashtbl.f20_find_opt's callers
+       calls  function
+     236,385  Link.f10_shared
+     125,498  f32_fun<>
+     125,498  f34_fun<>
+     120,877  Link.f8_lookup
+       6,906  Link.f15_wanted
+       6,003  f48_fun<>
+          47  f74_fun<>
+
+compare's callers
+       calls  function
+   1,180,851  f30_find_in_bucket<>
+     226,857  Arm.f18_immrot
+     226,857  Int32.f22_compare
+     225,198  List.f39_assoc_opt
+      35,931  f67_fun<>
+      27,512  f58_fun<>
+      17,909  f29_replace_bucket<>
+
+cmp's callers
+       calls  function
+   1,752,259  compare
+   1,196,740  cmp<>
+     732,610  relation<>
+     230,716  f76_fits<>
+     122,578  Arm.f58_select
+      78,238  Arm.f17_cmp
+          13  f110_fun<>
+
+ml_equal's callers
+       calls  function
+     356,578  Arm.f58_select
+     346,325  f121_go<>
+
+== instructions by mini-5i -s, each step on the one before
+base                                   3,082,785,607
+= with a constant block as a match     2,995,000,319  -2.9%
+the hash 4 bytes a turn                2,946,561,943  -1.6%
+enumerations as immediates             2,917,023,104  -1.0%  (-5.4% in all)
+
+== the experiment: typed tables in Link (operands, arg_lists, ops),
+hash and equality written by hand, on the hash 4 bytes a turn: not kept
+                                       2,935,697,930  -0.4%
+2,935,697,930 instructions
+         count      %        calls   a call  function
+   150,637,681    5.1    5,379,841     28.0  ml_alloc
+   108,418,294    3.7    1,664,246     65.1  cmp<>
+    72,266,985    2.5      729,136     99.1  Link.f25_eqop
+    71,667,626    2.4      368,997    194.2  hash_univ_param
+    50,090,082    1.7    3,577,863     14.0  copy_int64<>
+    37,040,948    1.3      487,381     76.0  Link.f12_tt_find
+    25,755,774    0.9      116,017    222.0  String.f62_get_int64_be
+    21,969,452    0.7      708,692     31.0  int64_add
+    21,969,452    0.7      708,692     31.0  int64_mul
+    21,140,276    0.7      150,965    140.0  Link.f24_eqmem
+    21,106,356    0.7      195,863    107.8  Link.f28_eqops
+    18,532,008    0.6      772,167     24.0  int64_of_int
+    18,388,091    0.6      523,155     35.1  Link.f21_hop
+    13,131,025    0.4      525,241     25.0  Link.f15_mix_final
+    12,545,313    0.4      432,597     29.0  int64_shift_right_unsigned
+    11,953,816    0.4      213,461     56.0  Link.f16_h64
+    10,863,732    0.4      905,311     12.0  int64_to_int
+    10,370,458    0.4      154,410     67.2  Link.f20_hmem
+    10,174,424    0.3      133,874     76.0  Hashtbl.f20_find_opt
+     6,290,616    0.2      262,109     24.0  int64_of_int32
+     6,262,779    0.2      120,877     51.8  Link.f8_lookup
+     6,198,846    0.2      236,385     26.2  Link.f27_shared
+     6,086,912    0.2      196,352     31.0  int64_sub
+     6,083,610    0.2      405,574     15.0  int64_to_int32
+     5,483,032    0.2      176,872     31.0  int64_and
+     5,251,600    0.2       55,280     95.0  Link.f40_bucket
+     4,001,883    0.1      129,093     31.0  int64_or
+     3,934,517    0.1      135,673     29.0  int64_shift_left
+
+== with the three kept
+2,917,023,104 instructions
+         count      %        calls   a call  function
+   251,288,964    8.6      262,308    958.0  Arm.f58_select
+   232,930,371    8.0          102 2283631.1  scan_copies<>
+   229,642,077    7.9      702,964    326.7  hash_univ_param
+   184,739,643    6.3    2,922,489     63.2  cmp<>
+   134,151,337    4.6    4,791,046     28.0  ml_alloc
+   110,297,615    3.8      393,462    280.3  Arm.f16_view
+    99,558,987    3.4    2,155,342     46.2  Marshal.f37_item
+    77,072,037    2.6    1,085,364     71.0  Marshal.f38_read_block
+    64,165,193    2.2    1,520,341     42.2  List.f9_map
+    57,650,435    2.0    1,069,978     53.9  Marshal.f39_read
+    53,731,332    1.8      599,577     89.6  Arm.f26_aclass
+    48,908,138    1.7      621,255     78.7  f30_find_in_bucket<>
+    47,215,386    1.6      621,255     76.0  Hashtbl.f20_find_opt
+    45,057,799    1.5    2,856,443     15.8  ml_modify
+    44,516,779    1.5    1,361,771     32.7  Arm.f17_cmp
+    41,846,994    1.4    2,989,071     14.0  copy_int64<>
+    40,638,296    1.4      380,341    106.8  List.f10_iter
+    37,713,390    1.3      379,214     99.5  List.f1_length_aux
+    37,659,062    1.3      392,140     96.0  List.f6_rev_append
+    36,763,613    1.3    1,085,396     33.9  obj_block
+    35,434,600    1.2      708,692     50.0  f54_fun<>
+    33,246,444    1.1       75,693    439.2  Arm.f44_olr
+    30,730,799    1.1            1 30730799.0  f121_go<>
+    28,479,000    1.0      428,103     66.5  List.f18_exists
+    27,727,004    1.0    1,375,291     20.2  Marshal.f31_numbered

@@ -167,7 +167,8 @@ u-IX builds itself in three stages, as t-IX and m-IX do. From
 (the boot compiles the rest of the system from the disk), and `make
 self` has micro-ml compile itself on u-IX, to the same image. `make
 run` runs u-IX with its shell on the console, `make run-window` in a
-window, `make test` runs u-IX's tests, `make check` checks its rules
+window (`make run-jit` and `make run-window-jit` by the machine's JIT,
+on an arm host), `make test` runs u-IX's tests, `make check` checks its rules
 and its types, and `make loc` counts its lines; the `Makefile` says
 more.
 

@@ -103,7 +103,7 @@ let flags (ip : Ip.packet) : string =
 let describe (s : string) : string =
   match Ip.read s with
   | None -> "a damaged packet"
-  | Some ip ->
+  | Some (ip : Ip.packet) ->
       Ip.dotted ip.src ^ port ip 0 ^ " > " ^ Ip.dotted ip.dst ^ port ip 2
       ^ flags ip ^ " " ^ string_of_int (String.length ip.data)
 
@@ -184,7 +184,7 @@ let service (p : t) (c : Tcp.conn) : service option =
 let rec accept_all (p : t) : unit =
   match Tcp.accept p.stack with
   | None -> ()
-  | Some c ->
+  | Some (c : Tcp.conn) ->
       p.host.trace
         ("connection to " ^ Ip.dotted c.me ^ ":" ^ string_of_int c.mport);
       (match service p c with
@@ -283,7 +283,7 @@ let names (p : t) : unit =
 let send (p : t) (s : string) : unit =
   p.host.trace ("-> " ^ describe s);
   match Ip.read s with
-  | Some ip when ip.proto = Ip.icmp && ip.dst <> me -> ()
+  | Some (ip : Ip.packet) when ip.proto = Ip.icmp && ip.dst <> me -> ()
   | _ ->
       Tcp.receive p.stack s;
       names p;

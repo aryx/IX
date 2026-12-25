@@ -13,11 +13,14 @@
  * raised, hp, the image's end, hl, 0, and the label allocate.
  *)
 
+(* this host's words, or micro-machine-jit's (../../jit/arm32) *)
+module Word = Machine.Word
+
 let help : string =
   "usage: micro-machine [-m megs] [-t] [-d disk] [-window | -events file]\n\
    [-size WxH] [-screen ppm] [-audio wav] [-save state] [-resume] [-count]\n\
    [-profile [-map file]]\n\
-   [-net dir] [-net-out] [-net-trace] image\n\
+   [-jit | -jit-check] [-net dir] [-net-out] [-net-trace] image\n\
    Runs an image of u-IX's machine (micro/docs/machine.md): image.s as\n\
    text, any other file as words of 32 bits. -m: the memory in MiB (4);\n\
    -t: each instruction on stderr as it runs; -d: the disk's file, made\n\
@@ -35,6 +38,10 @@ let help : string =
    opcode's, the most run first. -profile: instead, each function's, the\n\
    most run first: the modules' names from the loader's table, the\n\
    image's from -map's file (micro-ml -map).\n\
+   -jit: the code run often made the processor's, in micro-machine-jit\n\
+   (jit/arm32/), and with -count what it did said at the end;\n\
+   -jit-check: the same, each block's run compared with the\n\
+   interpreter's, which is slow.\n\
    The network (device 5), this host the other end of the wire: -net dir:\n\
    a request to a port 80 answered by dir's files; -net-out: u-IX's\n\
    connections relayed to this host's; -net-trace: each packet on stderr.\n\
@@ -141,7 +148,7 @@ let assemble (lines : string list) : int list =
 (* [profiled m]: run, and the instructions it ran counted by address, a word's
  * counter each. A loop of its own, as Machine.counted. *)
 let profiled (m : Machine.t) : int * int array =
-  let n = Array.make (Bytes.length m.mem / 4) 0 in
+  let n = Array.make (Word.size m.mem / 4) 0 in
   let status =
     Machine.finish m (fun () ->
         while true do
@@ -166,7 +173,7 @@ let rec loaded (m : Machine.t) (r : int) (acc : (int * string) list)
     : (int * string) list =
   if r = 0 then acc
   else
-    let s = Bytes.sub_string m.mem (r + 12) (Word.load m.mem (r + 8)) in
+    let s = Word.sub m.mem (r + 12) (Word.load m.mem (r + 8)) in
     loaded m (Word.load m.mem r) ((Word.load m.mem (r + 4), s) :: acc)
 
 (* The functions' names by address, sorted: the image's from map (the
@@ -210,7 +217,7 @@ let report (m : Machine.t) (map : string) (n : int array) : unit =
     n;
   Printf.eprintf "micro-machine: %d instructions, by function (%d names)\n"
     !total (Array.length ns);
-  List.of_seq (Hashtbl.to_seq by)
+  Hashtbl.fold (fun name k l -> (name, k) :: l) by []
   |> List.sort (fun (_, a) (_, b) -> compare b a)
   |> List.iteri (fun i (name, k) ->
       if i < 60 then
@@ -225,6 +232,26 @@ let report_counts (n : int array) : unit =
   List.sort (fun a b -> compare b a) ops
   |> List.iter (fun (k, name) ->
          if k > 0 then Printf.eprintf "%10d %s\n" k name)
+
+(*****************************************************************************)
+(* The JIT *)
+(*****************************************************************************)
+
+(* -jit's run: by the machine's JIT, if this build has one; what it did,
+ * said on stderr if count *)
+let run_jit (m : Machine.t) (check : bool) (count : bool) : int =
+  let native = match !Machine.jit with
+    | Some start -> start m check
+    | None -> None in
+  match native with
+  | Some native ->
+      let status = Machine.run_by m native in
+      if count then prerr_endline ("micro-machine: " ^ !Machine.jit_counts ());
+      status
+  | None ->
+      prerr_endline ("micro-machine: -jit: no JIT here (micro-machine-jit, on"
+                     ^ " an arm host); the interpreter alone");
+      Machine.run m
 
 (*****************************************************************************)
 (* The host: Unix's *)
@@ -258,9 +285,10 @@ let image_of (file : string) : string =
   let s = read_file file in
   if Filename.check_suffix file ".s" then
     let words = assemble (String.split_on_char '\n' s) in
-    let b = Bytes.create (4 * List.length words) in
-    List.iteri (fun i w -> Word.store b (4 * i) w) words;
-    Bytes.to_string b
+    let n = 4 * List.length words in
+    let mem = Word.make n in
+    List.iteri (fun i w -> Word.store mem (4 * i) w) words;
+    Word.sub mem 0 n
   else s
 
 (* The speaker's samples, signed bytes at 8,000 a second, as a WAV
@@ -280,6 +308,7 @@ let () =
   let screen = ref "" and save = ref "" and resume = ref false in
   let audio = ref "" in
   let count = ref false and size = ref "" in
+  let jit = ref false and jit_check = ref false in
   let profile = ref false and map = ref "" in
   let net = ref "" and net_out = ref false and net_trace = ref false in
   let rec args (l : string list) : unit =
@@ -294,6 +323,8 @@ let () =
     | "-save" :: f :: rest -> save := f; args rest
     | "-resume" :: rest -> resume := true; args rest
     | "-count" :: rest -> count := true; args rest
+    | "-jit" :: rest -> jit := true; args rest
+    | "-jit-check" :: rest -> jit := true; jit_check := true; args rest
     | "-profile" :: rest -> profile := true; args rest
     | "-map" :: f :: rest -> map := f; args rest
     | "-size" :: s :: rest -> size := s; args rest
@@ -310,7 +341,7 @@ let () =
       prerr_endline m;
       exit 1
   in
-  let m =
+  let m : Machine.t =
     if !resume then Machine.resume image !trace
     else Machine.create !megs image !trace
   in
@@ -342,6 +373,7 @@ let () =
   let status =
     try
       match () with
+      | _ when !jit -> run_jit m !jit_check !count
       | _ when !profile ->
           let status, n = profiled m in
           report m !map n;

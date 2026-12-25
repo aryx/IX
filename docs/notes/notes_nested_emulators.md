@@ -156,7 +156,13 @@ the steps:
   links the folder's library; mini-mk's builds include its
   `mkmicro`.
 
-micro-machine has no JIT.
+micro-machine has a JIT too, on the host: `micro-machine-jit` (mini-ml,
+arm32, `make jit` in micro/; `micro/machine/jit/arm32/`), beside its web
+page's in JavaScript. It keeps the stack machine's words in registers
+within a block. u-IX boots in 2.3 s by it on the Linux machine, against
+17 s by the interpreter (597,856,900 instructions). The micro-cpu device
+above does not use it yet: tiny-machine-jit still interprets u-IX's
+instructions.
 
 ## Which build has what
 
@@ -237,6 +243,7 @@ of its size (natively the phrase's session 11.7 s to 6.3 s, by the JIT
 | t-IX on the host | `make run` in tiny/ (`make run-window` for its window) |
 | t-IX on the host, by the JIT (Linux arm64) | `make run-jit` or `make run-window-jit` in tiny/ |
 | u-IX under t-IX on the host | `make run-window-nested` in tiny/ (`make run-nested` for the console), by the JIT on Linux arm64; at t-IX's prompt, `u-ix -window` (or `u-ix`, then a phrase) |
+| u-IX on the host, by the JIT (Linux arm64) | `make run-jit` or `make run-window-jit` in micro/ |
 | t-IX building itself, by the JIT | `make self-jit` in tiny/ |
 | u-IX under t-IX, checked | `make test-long` in micro/ (micro/tests/tiny_long.sh); `TM=` gives tiny-machine, for example `TM="_mk/5/tiny/tiny-machine-jit -jit"` |
 | t-IX under m-IX, under QEMU | `make -C kernels/9pi check-card-tiny`, or at the card's rc: `t-ix` (`tiny/TinyMachine/hosts/mix/t-ix.rc`) |

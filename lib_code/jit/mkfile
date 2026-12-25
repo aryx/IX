@@ -5,7 +5,8 @@
 # share (plan_nested_emulators_speed.md). Code_memory, code's bytes made
 # executable: mini-ml/'s version, by system calls (dune's, beside it,
 # has no JIT); mini-dotnet's JIT uses it, and tiny-machine's.
-# Arm32_code, arm's instructions as tiny-machine's JIT writes them.
+# Arm32_code, arm's instructions as the arm JITs write them
+# (tiny-machine's, micro-machine's).
 TOP=../..
 <$TOP/mkfiles/mkconfig
 LIB=lib_code/jit

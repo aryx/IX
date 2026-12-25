@@ -92330,3 +92330,18 @@ Claude recommended keying `Link.ml`'s symbol table by the name's string, using s
 Claude also suggested computing the instruction `view` once per instruction in `Arm.select`, saving perhaps 5%.
 Claude estimated the two fixes would cut ld's time by 15–20%, roughly 6–8% of the build's user work.
 Claude committed the docs as a0efb1f2 and left the `hotblocks.py` symbols argument uncommitted.
+
+------------------------------------------------------------------------
+
+## 2026-12-25 13:44
+
+**Yoann:**
+
+> Not a fan of making the code more complex to allow more opti ... the compiler should maybe do a better job in the first place, instead of us having to rewrite the simple code
+
+**Claude (summary):**
+
+Claude proposed speeding up mini-ml without changing ld's source, starting with a faster runtime hash and comparison in `compare.c`.
+Claude also proposed a compiler change in `simple/Lower.ml` so comparing against a constant block with arguments becomes an inline tag and field test.
+Claude noted the other options: a specialised hash for `string * int` keys, a generational collector, and unboxed `Int64` in registers, all larger projects.
+Claude recommended starting with options 1 and 2, measuring them on the mini-asm link, and checking the outputs stay identical.

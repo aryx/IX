@@ -446,6 +446,14 @@ let setsockopt fd SO_REUSEADDR on =
   let b = Bytes.make 4 '\000' in
   Bytes.set_int32_le b 0 (if on then 1l else 0l);
   unit "setsockopt" "" (sys (294, 208) (i fd) (i 1) (i 2) (by b) (i 4) z)
+(* SO_ERROR 4: a connect's result, when it did not wait *)
+let getsockopt_error fd =
+  let b = Bytes.make 4 '\000' and len = Bytes.create 4 in
+  Bytes.set_int32_le len 0 4l;
+  unit "getsockopt" "" (sys (295, 209) (i fd) (i 1) (i 4) (by b) (by len) z);
+  match Int32.to_int (Bytes.get_int32_le b 0) with
+  | 0 -> None
+  | n -> Some (error_of n)
 let listen fd n = unit "listen" "" (sys (284, 201) (i fd) (i n) z z z z)
 let accept fd =
   let b = Bytes.make 112 '\000' and len = Bytes.create 4 in

@@ -638,7 +638,7 @@ APART = [
     # "if the JIT is optional and here really just for allowing to
     # quickly run t-IX under m-IX, then it will be in a separate folder
     # anyway and can be skipped for make loc")
-    ("tiny-machine's JIT", "tiny-cpu's code run as arm's, an option of tiny-machine's (tiny/TinyMachine/jit/arm32/, tiny-machine-jit), to run t-IX fast under m-IX, and as JavaScript in its web page (jit/js/), with arm's instructions (lib_code/jit/Arm32_code)",
+    ("tiny-machine's JIT", "tiny-cpu's code run as arm's, an option of tiny-machine's (tiny/TinyMachine/jit/arm32/, tiny-machine-jit), to run t-IX fast under m-IX, and as JavaScript in its web page (jit/js/), with arm's instructions (lib_code/jit/Arm32_code, micro-machine's JIT's too)",
      lambda dirs, path: path.startswith(("tiny/TinyMachine/jit/", "lib_code/jit/Arm32_code."))),
     # (the author, 2026-12-21: "yes", to counting it apart as the JIT)
     ("tiny-machine's micro-cpu", "u-IX's machine run by tiny-machine for tiny-kernel's microcpu call, an option of tiny-machine's (tiny/TinyMachine/accel/), to run u-IX fast under t-IX",
@@ -662,7 +662,7 @@ APART = [
      lambda dirs, path: path.startswith(("lib_core/libc/os/linux/", "lib_core/libc/syscall/os/linux/"))
      or path in ("lib_core/system/Unix.ml", "lib_core/system/Unix.mli",
                  "lib_networking/tcp/Tcp.ml", "lib_networking/tcp/Udp.ml")),
-    ("micro's hosts", "u-IX's machine and compiler on other targets than t-IX's, its main one, which counts (hosts/tix/, with peer/, the network's wire): Unix's (hosts/unix/) and a web page's (hosts/web/, with its JIT, jit/js/)",
+    ("micro's hosts", "u-IX's machine and compiler on other targets than t-IX's, its main one, which counts (hosts/tix/, with peer/, the network's wire): Unix's (hosts/unix/) and a web page's (hosts/web/), with its JITs (jit/arm32/, jit/js/)",
      lambda dirs, path: path.startswith("micro/") and ("unix" in dirs or "web" in dirs or "jit" in dirs)),
     ("tiny/TinyLibSystem/unix/", "the tiny programs' system calls on Linux, their host there: as sdl/ and tty/; t-ix's are tinykernel/'s",
      lambda dirs, path: path.startswith("tiny/TinyLibSystem/unix/")),

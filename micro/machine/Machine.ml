@@ -453,6 +453,13 @@ let run (m : t) : int = finish m (fun () -> while true do step m done)
 let run_by (m : t) (native : t -> unit) : int =
   finish m (fun () -> while true do native m; step m done)
 
+(* The machine's JIT, when the build has one (jit/arm32/), which sets
+ * this: for a machine, and whether to check the code (-jit-check),
+ * run_by's native, or None where it cannot make code; and what it did,
+ * said (-count). *)
+let jit : (t -> bool -> (t -> unit) option) option ref = ref None
+let jit_counts : (unit -> string) ref = ref (fun () -> "")
+
 (* [counted m]: run, and the instructions it ran (the one that stopped it
  * not counted), by opcode (Opcode.code's index). A run is the same each
  * time, to the instruction, when its input is (micro/tests/speed.sh,

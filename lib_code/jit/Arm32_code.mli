@@ -1,8 +1,8 @@
 (* Arm's 32-bit instructions as a JIT writes them: a program's own code
  * made while it runs, each instruction a value, then a word. A JIT
  * translates a block into a list of these and puts the bytes where they
- * run (Code_memory). tiny-machine's JIT (TinyMachineJit), which the
- * module was written in, uses it.
+ * run (Code_memory). tiny-machine's JIT (TinyMachineJit) and
+ * micro-machine's (micro/machine/jit/arm32/) use it.
  *
  *     a block of the machine's code
  *       |   the JIT: emit g (Load (Word, 0, 9, 4)), dp g Add 0 0 (Reg 1)...
@@ -15,8 +15,8 @@
  * - Only the few forms a JIT needs, each one word: data processing (the
  *   second operand an immediate, a register, or one shifted), the
  *   multiply, a word or a byte loaded or stored at a register plus an
- *   offset, and the branches. All are in the oldest arm ix runs on, the
- *   Pi 1's (ARMv6): no divide, no movw.
+ *   offset or another register, and the branches. All are in the oldest
+ *   arm ix runs on, the Pi 1's (ARMv6): no divide, no movw.
  * - Each has two outputs: its word, which the JIT runs, and Plan 9's
  *   text, which mini-asm and mini-ld encode too, so that a JIT can
  *   compare the two (check). The text alone would do, but reading and
@@ -39,11 +39,11 @@
 
 type size = Byte | Word
 
-(* HS and LO: unsigned, at least and below; GE and LT: signed; AL:
- * always *)
-type cond = EQ | NE | HS | LO | GE | LT | AL
+(* HS, LO, HI and LS: unsigned, at least, below, above and at most; GE,
+ * LT, GT and LE: signed; AL: always *)
+type cond = EQ | NE | HS | LO | HI | LS | GE | LT | GT | LE | AL
 
-type shift = Lsl | Lsr | Asr
+type shift = Lsl | Lsr | Asr | Ror
 
 (* A second operand: a register is its number. An immediate is one that
  * arm encodes ([rotated]). (Shift_imm's Lsr and Asr by 0 mean by 32, as
@@ -61,6 +61,8 @@ type ins =
   | Mul of int * int * int              (* rd = rn * rm, rd not rn (ARMv5) *)
   | Load of size * int * int * int      (* rd, off(rn) *)
   | Store of size * int * int * int     (* rd to off(rn) *)
+  | Load_index of size * int * int * int    (* rd, at rn + rm *)
+  | Store_index of size * int * int * int   (* rd to rn + rm *)
   | Branch of cond * int                (* to the label *)
   | Jump of int                         (* to the register's address *)
   | Label of int
@@ -97,7 +99,11 @@ val add_const : gen -> int -> int -> unit
 (* The instructions, in their order, as bytes *)
 val assemble : ins list -> string
 
+(* [text name code]: their text in Plan 9's assembly, a function called
+ * name, to read or to assemble *)
+val text : string -> ins list -> string
+
 (* [check encode name code bytes]: fails, both words said on stderr,
  * when bytes, [assemble code], is not what [encode] (mini-asm's and
- * mini-ld's) makes of the code's text, a function called name *)
+ * mini-ld's) makes of the code's text, [text name code] *)
 val check : (string -> string) -> string -> ins list -> string -> unit

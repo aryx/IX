@@ -1,0 +1,3 @@
+(test
+ (name Arm32_code_tests)
+ (libraries ix_core ix_code_jit ix_asm ix_ld fpath caps))

@@ -342,7 +342,7 @@ let segment_in (st : stack) (p : Ip.packet) : unit =
 (* [receive st raw]: a packet from the wire. *)
 let receive (st : stack) (raw : string) : unit =
   match Ip.read raw with
-  | Some p when st.addr <> "" && p.dst <> st.addr -> ()
+  | Some (p : Ip.packet) when st.addr <> "" && p.dst <> st.addr -> ()
   | Some p when p.proto = Ip.tcp -> segment_in st p
   | Some p when p.proto = Ip.udp -> st.datagrams <- st.datagrams @ [ p ]
   | Some p ->

@@ -31,6 +31,13 @@
 #                Tool and the Log viewers, the keys and the mouse
 #                (system/System); ../micro-machine [-window] u-ix does the
 #                same from the root, as ../tiny-machine for t-IX
+#   make run-jit, make run-window-jit  the same two by micro-machine-jit,
+#                the machine with its JIT (machine/jit/arm32/): u-IX
+#                booted in 2.3 s instead of 17. For an arm host that
+#                runs arm's 32-bit programs (Linux on arm64, a Pi), as
+#                tiny/Makefile's
+#   make jit     builds it alone; make test-jit checks it: random
+#                programs, and u-IX's tests run by it
 #   make self    has micro-ml compile itself on u-IX (stage 2, 8 s)
 #   make host    builds all of micro/'s programs for the host with dune
 #                (micro-ml, micro-machine and its web page's); a
@@ -105,6 +112,25 @@ run-window: all
 	dune build ../tiny/TinyMachine/hosts/sdl/TinyMachineWindow.exe
 	./run.sh -window
 
+# micro-machine-jit: mini-ml's build for arm (mini-mk O=5: the libraries
+# it links, then its units, in ../_mk/5/micro), its window's and its
+# network's helpers dune's, linked beside it, where it looks for them
+JIT_DIR = $(abspath ../_mk/5/micro)
+jit: stage0
+	dune build ../tiny/TinyMachine/hosts/sdl/TinyMachineWindow.exe \
+	  ../tiny/TinyMachine/hosts/unix/TinyMachineFetch.exe
+	cd .. && mini-mk MINI=mini- O=5 lib_core.dir lib_code/jit.dir
+	cd machine/jit/arm32 && mini-mk MINI=mini- O=5
+	ln -sf $(HOSTS)/sdl/TinyMachineWindow.exe $(JIT_DIR)/tiny-machine-window
+	ln -sf $(HOSTS)/unix/TinyMachineFetch.exe $(JIT_DIR)/tiny-machine-fetch
+HOSTS = $(abspath ../_build/default/tiny/TinyMachine/hosts)
+run-jit: all jit
+	MM="$(JIT_DIR)/micro-machine-jit -jit" ./run.sh
+run-window-jit: all jit
+	MM="$(JIT_DIR)/micro-machine-jit -jit" ./run.sh -window
+test-jit: jit
+	./machine/jit/arm32/tests/jit_test.sh
+
 # The copy for another O holds the .ml of the directories the Buildfile
 # builds, and none of the objects a build here made beside them
 # builds there. The Buildfile's T is ../tiny, which a build here keeps
@@ -149,4 +175,5 @@ clean:
 	$(BUILD) clean
 	rm -f .tiny-build _make/*.img _make/input
 
-.PHONY: all stage0 host self run run-window tix tix-disk test-long test check loc clean
+.PHONY: all stage0 host self run run-window jit run-jit run-window-jit test-jit \
+  tix tix-disk test-long test check loc clean

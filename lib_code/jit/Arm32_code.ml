@@ -9,9 +9,9 @@
 
 type size = Byte | Word
 
-type cond = EQ | NE | HS | LO | GE | LT | AL
+type cond = EQ | NE | HS | LO | HI | LS | GE | LT | GT | LE | AL
 
-type shift = Lsl | Lsr | Asr
+type shift = Lsl | Lsr | Asr | Ror
 
 type op2 =
   | Imm of int
@@ -26,17 +26,20 @@ type ins =
   | Mul of int * int * int
   | Load of size * int * int * int
   | Store of size * int * int * int
+  | Load_index of size * int * int * int
+  | Store_index of size * int * int * int
   | Branch of cond * int
   | Jump of int
   | Label of int
 
 let cond_bits (c : cond) : int =
   match c with
-  | EQ -> 0 | NE -> 1 | HS -> 2 | LO -> 3 | GE -> 10 | LT -> 11 | AL -> 14
+  | EQ -> 0 | NE -> 1 | HS -> 2 | LO -> 3 | HI -> 8 | LS -> 9 | GE -> 10
+  | LT -> 11 | GT -> 12 | LE -> 13 | AL -> 14
 let cond_name (c : cond) : string =
   match c with
-  | EQ -> "EQ" | NE -> "NE" | HS -> "HS" | LO -> "LO" | GE -> "GE"
-  | LT -> "LT" | AL -> ""
+  | EQ -> "EQ" | NE -> "NE" | HS -> "HS" | LO -> "LO" | HI -> "HI"
+  | LS -> "LS" | GE -> "GE" | LT -> "LT" | GT -> "GT" | LE -> "LE" | AL -> ""
 let dop_bits (o : dop) : int =
   match o with
   | And -> 0 | Eor -> 1 | Sub -> 2 | Rsb -> 3 | Add -> 4 | Cmp -> 10 | Orr -> 12
@@ -47,9 +50,9 @@ let dop_name (o : dop) : string =
   | Add -> "ADD" | Cmp -> "CMP" | Orr -> "ORR"
   | Mov -> "MOVW" | Bic -> "BIC" | Mvn -> "MVN"
 let shift_bits (s : shift) : int =
-  match s with Lsl -> 0 | Lsr -> 1 | Asr -> 2
+  match s with Lsl -> 0 | Lsr -> 1 | Asr -> 2 | Ror -> 3
 let shift_name (s : shift) : string =
-  match s with Lsl -> "<<" | Lsr -> ">>" | Asr -> "->"
+  match s with Lsl -> "<<" | Lsr -> ">>" | Asr -> "->" | Ror -> "@>"
 
 (* (in Int32: an int of 31 bits would lose the top bit of the rotation.
  * What Int32's loop finds is remembered: the values it is for are few, a
@@ -126,6 +129,10 @@ let encode_ins (at : int array) (here : int) (i : ins) : int =
       let up = if off >= 0 then 1 lsl 23 else 0 in
       (1 lsl 26) lor (1 lsl 24) lor up lor b lor l lor (rn lsl 16)
       lor (rd lsl 12) lor abs off
+  | Load_index (sz, rd, rn, rm) | Store_index (sz, rd, rn, rm) ->
+      let l = match i with Load_index _ -> 1 lsl 20 | _ -> 0 in
+      let b = if sz = Byte then 1 lsl 22 else 0 in
+      (0x78 lsl 20) lor b lor l lor (rn lsl 16) lor (rd lsl 12) lor rm
   | Branch (_, l) -> (0xa lsl 24) lor (((at.(l) - here - 8) asr 2) land 0xffffff)
   | Jump r -> (* (as mini-asm: pc = r + 0) *)
       (1 lsl 25) lor (dop_bits Add lsl 21) lor (r lsl 16) lor (15 lsl 12)
@@ -160,6 +167,12 @@ let text_ins (i : ins) : string =
   | Store (sz, rd, rn, off) ->
       Printf.sprintf "\t%s\t%s, %d(%s)\n" (if sz = Word then "MOVW" else "MOVB")
         (reg rd) off (reg rn)
+  | Load_index (sz, rd, rn, rm) ->
+      Printf.sprintf "\t%s\t%s<<0(%s), %s\n"
+        (if sz = Word then "MOVW" else "MOVBU") (reg rm) (reg rn) (reg rd)
+  | Store_index (sz, rd, rn, rm) ->
+      Printf.sprintf "\t%s\t%s, %s<<0(%s)\n"
+        (if sz = Word then "MOVW" else "MOVB") (reg rd) (reg rm) (reg rn)
   | Branch (c, l) -> Printf.sprintf "\tB%s\tL%d\n" (cond_name c) l
   | Jump r -> Printf.sprintf "\tB\t(%s)\n" (reg r)
   | Label l -> Printf.sprintf "L%d:\n" l

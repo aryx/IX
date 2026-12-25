@@ -219,6 +219,7 @@ val getsockname : file_descr -> sockaddr
  * server bind again to the port it just left. *)
 type socket_bool_option = SO_REUSEADDR
 val setsockopt : file_descr -> socket_bool_option -> bool -> unit
+val getsockopt_error : file_descr -> error option
 val accept : file_descr -> file_descr * sockaddr
 val connect : file_descr -> sockaddr -> unit
 (* recvfrom reads a datagram with the address of its sender, and

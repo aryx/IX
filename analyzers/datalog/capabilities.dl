@@ -293,6 +293,7 @@ on_descriptor('Unix.in_channel_of_descr').
 on_descriptor('Unix.out_channel_of_descr').
 on_descriptor('Unix.readdir'). on_descriptor('Unix.closedir').
 on_descriptor('Unix.getsockname'). on_descriptor('Unix.setsockopt').
+on_descriptor('Unix.getsockopt_error').
 on_descriptor('Unix.recvfrom'). on_descriptor('Unix.sendto_substring').
 on_descriptor('Unix.shutdown'). on_descriptor('Unix.tcgetattr').
 on_descriptor('Unix.tcsetattr').

@@ -122,6 +122,7 @@ let socketpair _ _ _ = no "socketpair"
 let bind _ _ = no "bind"
 let listen _ _ = no "listen"
 let getsockname _ = no "getsockname"
+let getsockopt_error _ = no "getsockopt_error"
 type socket_bool_option = SO_REUSEADDR
 let setsockopt _ _ _ = no "setsockopt"
 let accept _ = no "accept"

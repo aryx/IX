@@ -2,7 +2,8 @@
 ; Code_memory, code's bytes made executable, here dune's (no JIT: an
 ; OCaml program calls no code of its own making); mini-ml/'s is the
 ; mkfile's; mini-dotnet's JIT uses it, and tiny-machine's.
-; Arm32_code, arm's instructions as tiny-machine's JIT writes them.
+; Arm32_code, arm's instructions as the arm JITs write them (tiny-machine's,
+; micro-machine's).
 (library
  (name ix_code_jit)
  (wrapped false)

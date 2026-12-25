@@ -59,8 +59,9 @@ let dial (address : string) (port : int) : Peer.link option =
   with Unix.Unix_error _ -> Unix.close fd; None
 
 let name (n : string) : string =
-  try Unix.string_of_inet_addr (Unix.gethostbyname n).h_addr_list.(0)
-  with Not_found -> ""
+  match Unix.getaddrinfo n "" [ Unix.AI_FAMILY Unix.PF_INET ] with
+  | { ai_addr = Unix.ADDR_INET (a, _); _ } :: _ -> Unix.string_of_inet_addr a
+  | _ -> ""
 
 (* tiny-machine-fetch, beside t-IX's tiny-machine: by dune's name in
  * its build directory, else installed beside this program. *)
@@ -72,9 +73,14 @@ let fetch (url : string) : string =
     else Filename.concat dir "tiny-machine-fetch"
   in
   try
-    let ic = Unix.open_process_args_in prog [| prog; url |] in
+    let out, into = Unix.pipe ~cloexec:true () in
+    let pid = Unix.create_process prog [| prog; url |] Unix.stdin into
+        Unix.stderr in
+    Unix.close into;
+    let ic = Unix.in_channel_of_descr out in
     let s = In_channel.input_all ic in
-    match Unix.close_process_in ic with
+    close_in ic;
+    match snd (Unix.waitpid [] pid) with
     | Unix.WEXITED 0 -> s
     | _ -> ""
   with Unix.Unix_error _ | Sys_error _ -> ""
@@ -97,11 +103,11 @@ let kept_in (dir : string) (file : string) : string option =
  * for none), out (-net-out), trace (-net-trace). *)
 let attach (m : Machine.t) (dir : string) (out : bool) (trace : bool) : unit =
   Sys.set_signal Sys.sigpipe Sys.Signal_ignore;
-  let p =
-    Peer.create
-      { dial; fetch; wait; kept = kept_in dir; out; keeps = dir <> "";
-        name = (if dir <> "" then fun _ -> "10.0.0.1" else name);
-        trace = (if trace then prerr_endline else fun _ -> ()) }
+  let host : Peer.host =
+    { dial; fetch; wait; kept = kept_in dir; out; keeps = dir <> "";
+      name = (if dir <> "" then fun _ -> "10.0.0.1" else name);
+      trace = (if trace then prerr_endline else fun _ -> ()) }
   in
+  let p = Peer.create host in
   m.send <- Peer.send p;
   m.receive <- Peer.receive p

@@ -1,0 +1,55 @@
+# Claude Code
+# Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+#
+# micro-machine-jit: micro-machine for Unix (../../hosts/unix) built by
+# mini-ml for arm, with its JIT (MicroMachineJit.mli): mini-mk O=5 here,
+# after the libraries (micro/Makefile's jit). Its Machine.ml is made as
+# dune makes the host's, with this directory's Word.ml in it.
+TOP=../../../..
+<$TOP/mkfiles/mkconfig
+U=$B/micro
+LIBDIRS=lib_code/jit
+<$TOP/mkfiles/mklibs
+MA=$TOP/micro/machine
+NET=$TOP/micro/net
+INCLUDES=-I $U -I . -I $MA -I $MA/peer -I $NET -I $MA/hosts/unix $LIBI $STDI
+LINK=$LD $LDH -nofollow
+
+# (the JIT after the machine: it sets the hook before the main runs)
+UNITS=Opcode Machine Translate MicroMachineJit Ip Tcp Udp Peer Display Network MicroMachine
+UNITSO=${UNITS:%=$U/%.$O}
+
+all:V: $U/micro-machine-jit
+
+$U/micro-machine-jit: $UNITSO $LIBA $STDOBJS $STDEND
+	$ML -ld $LINK -- -o $target $STDOBJS $LIBA $UNITSO $STDEND
+
+$U/Machine.ml: Word.ml $MA/Machine.ml
+	mkdir -p $U
+	{ echo 'module Word = struct'; cat Word.ml; echo 'end'
+	  cat $MA/Machine.ml } > $target
+
+$U/Opcode.$O: $MA/Opcode.ml
+	mkdir -p $U
+	$ML $INCLUDES -o $target $MA/Opcode.ml
+$U/Machine.$O: $U/Machine.ml $U/Opcode.$O
+	$ML $INCLUDES -o $target $U/Machine.ml
+$U/Translate.$O: Translate.ml Translate.mli $U/Machine.$O $LIBA
+	$ML $INCLUDES -o $target Translate.ml
+$U/MicroMachineJit.$O: MicroMachineJit.ml MicroMachineJit.mli $U/Translate.$O
+	$ML $INCLUDES -o $target MicroMachineJit.ml
+$U/Ip.$O: $NET/Ip.ml
+	mkdir -p $U
+	$ML $INCLUDES -o $target $NET/Ip.ml
+$U/Tcp.$O: $NET/Tcp.ml $U/Ip.$O
+	$ML $INCLUDES -o $target $NET/Tcp.ml
+$U/Udp.$O: $NET/Udp.ml $U/Ip.$O
+	$ML $INCLUDES -o $target $NET/Udp.ml
+$U/Peer.$O: $MA/peer/Peer.ml $U/Tcp.$O $U/Udp.$O
+	$ML $INCLUDES -o $target $MA/peer/Peer.ml
+$U/Display.$O: $MA/hosts/unix/Display.ml $U/Machine.$O
+	$ML $INCLUDES -o $target $MA/hosts/unix/Display.ml
+$U/Network.$O: $MA/hosts/unix/Network.ml $U/Peer.$O $U/Machine.$O
+	$ML $INCLUDES -o $target $MA/hosts/unix/Network.ml
+$U/MicroMachine.$O: $MA/hosts/unix/MicroMachine.ml $U/Display.$O $U/Network.$O
+	$ML $INCLUDES -o $target $MA/hosts/unix/MicroMachine.ml

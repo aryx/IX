@@ -81,3 +81,9 @@ val total_size : bytes -> int -> int
  * for bytes *)
 val to_bytes : 'a -> extern_flags list -> bytes
 val from_bytes : bytes -> int -> 'a
+
+(* ix: to_string and from_string as this module's ML does them, where
+ * the runtime's C (its marshal.c) does them otherwise, the same bytes;
+ * the tests compare the two *)
+val ml_to_string : 'a -> extern_flags list -> string
+val ml_from_string : string -> int -> 'a

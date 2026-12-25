@@ -29,15 +29,15 @@
  * block of floats, but a Float.Array is written as in OCaml), and for a
  * closure (which is refused).
  *
- * old: this was 478 lines of C in the runtime, with its tables in
- * memory of their own (mmap). Here the tables are values, which the
- * collector moves (see [seen]). Reading and writing are 4 to 6 times
- * slower than with the C (compiled by mini-cc): a link of mini-ml takes
- * 16% longer, and ix built by ix 12% longer (plan_ml_features.md,
- * section 3, has the numbers). These were tried and were not faster in
- * that build: the writer keeping its own bytes (instead of a Buffer's),
- * the collection told by a block's address (instead of by a call), no
- * bound checks, and fewer calls for each value. *)
+ * This was 478 lines of C in the runtime, then this ML alone (2026-10,
+ * plan_ml_features.md, section 3), whose tables are values that the
+ * collector moves (see [seen]). It is 4 to 6 times slower than C
+ * compiled by mini-cc. These were tried and were not faster: the
+ * writer keeping its own bytes (instead of a Buffer's), the collection
+ * told by a block's address (instead of by a call), no bound checks,
+ * and fewer calls for each value. So the runtime has the C again
+ * (marshal.c, [in_c] below), and the ML stays as the readable version
+ * that the tests compare the C with. *)
 
 type extern_flags =
     No_sharing
@@ -238,7 +238,7 @@ and write (w : writer) (v : Obj.t) : unit =
     v := Obj.field !v (Obj.size !v - 1)
   done
 
-let to_string (v : 'a) (flags : extern_flags list) : string =
+let ml_to_string (v : 'a) (flags : extern_flags list) : string =
   let seen = { blocks = Array.make 64 (Obj.repr 0); numbers = Array.make 64 0; count = 0; epoch = collections () } in
   let w = { out = Buffer.create 4096; seen; sharing = not (List.mem No_sharing flags); words32 = 0; words64 = 0 } in
   Buffer.add_string w.out magic;
@@ -249,6 +249,20 @@ let to_string (v : 'a) (flags : extern_flags list) : string =
   List.iteri (fun i n -> Bytes.set_int32_be s (4 * (i + 1)) (Int32.of_int n))
     [ Bytes.length s - header_size; seen.count; w.words32; w.words64 ];
   Bytes.unsafe_to_string s
+
+(* OPTIMIZATION (marshal_c): the runtime's marshal.c writes and reads
+ * the same bytes as the code here, and in_c says which one runs.
+ * mini-ld's link of mini-asm (arm, under mini-5i) takes 9.5% fewer
+ * instructions with the C; on arm64, a benchmark's writing takes 80%
+ * less time and its reading 84% less (tests/bench/marshalling.ml).
+ * tests/runtime/marshal_c.ml compares the two.
+ * old: to_string and from_string were ml_to_string and ml_from_string *)
+let in_c = true
+external c_to_string : 'a -> extern_flags list -> string
+  = "ml_marshal_to_string" [@@raise Invalid_argument]
+
+let to_string (v : 'a) (flags : extern_flags list) : string =
+  if in_c then c_to_string v flags else ml_to_string v flags
 
 let to_channel (chan : out_channel) (v : 'a) (flags : extern_flags list) : unit =
   output_string chan (to_string v flags)
@@ -395,7 +409,7 @@ let data_size (b : bytes) (ofs : int) : int =
 
 let total_size (buff : bytes) (ofs : int) : int = header_size + data_size buff ofs
 
-let from_string (buff : string) (ofs : int) : 'a =
+let ml_from_string (buff : string) (ofs : int) : 'a =
   if ofs < 0 || ofs + header_size > String.length buff
   then invalid_arg "Marshal.from_string";
   if String.sub buff ofs 4 <> magic then failwith "input_value: bad object";
@@ -409,6 +423,12 @@ let from_string (buff : string) (ofs : int) : 'a =
   match read r with
   | v -> old_end (); Obj.obj v
   | exception e -> old_end (); raise e
+
+external c_from_string : string -> int -> 'a = "ml_marshal_from_string"
+  [@@raise Failure]
+
+let from_string (buff : string) (ofs : int) : 'a =
+  if in_c then c_from_string buff ofs else ml_from_string buff ofs
 
 let from_channel (chan : in_channel) : 'a =
   let header = really_input_string chan header_size in

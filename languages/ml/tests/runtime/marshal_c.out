@@ -1,0 +1,11 @@
+ints true
+strings true
+floats true
+boxed true
+trees true
+cycle true true true
+long true true 4
+closure true
+bad true Failure input_value: bad object
+bad true Invalid_argument Marshal.from_string
+exit 0

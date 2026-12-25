@@ -748,6 +748,9 @@ major(value need)
  * generation's pointers back (gc). The blocks read point only to
  * blocks read: none is remembered. */
 static value old_reading;       /* how deep in Marshal's reading */
+/* set while marshal.c's reader holds the addresses of the blocks it
+ * made: no collection may move them (it reserves the room first) */
+static value no_collection;
 static value *young_hp, *young_limit;
 
 static void
@@ -793,6 +796,8 @@ void (*ml_gc_clock)(int);
 static void
 gc(value need)
 {
+	if(no_collection)
+		fatal("Fatal error: input_value: more words than its header says\n");
 	if(ml_gc_clock)
 		ml_gc_clock(1);
 	if(!young_words)
@@ -835,7 +840,7 @@ large_alloc(value n, value tag)
 	/* (a major collection when as much again as it kept was made since
 	 * the last one, and a half besides: else dead ones pile up while
 	 * the half does not fill) */
-	if(large_words + n > 2 * large_kept + size){
+	if(!no_collection && large_words + n > 2 * large_kept + size){
 		gc(0);
 		if(young_words)
 			major(0);

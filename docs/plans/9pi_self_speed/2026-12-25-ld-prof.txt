@@ -145,3 +145,43 @@ hash and equality written by hand, on the hash 4 bytes a turn: not kept
     30,730,799    1.1            1 30730799.0  f121_go<>
     28,479,000    1.0      428,103     66.5  List.f18_exists
     27,727,004    1.0    1,375,291     20.2  Marshal.f31_numbered
+
+== Marshal in C (marshal.c, Marshal.ml's in_c), the same link, the same bytes
+(the ML, rerun beside it on the same objects: 2,916,161,149)
+2,637,973,150 instructions
+         count      %        calls   a call  function
+   251,248,949    9.5      262,264    958.0  Arm.f58_select
+   230,461,331    8.7          101 2281795.4  scan_copies<>
+   229,608,015    8.7      702,839    326.7  hash_univ_param
+   184,778,867    7.0    2,922,460     63.2  cmp<>
+   117,854,968    4.5    4,209,034     28.0  ml_alloc
+   117,071,983    4.4      853,509    137.2  r_value<>
+   110,280,974    4.2      393,396    280.3  Arm.f16_view
+    64,157,668    2.4    1,520,147     42.2  List.f9_map
+    53,722,538    2.0      599,480     89.6  Arm.f26_aclass
+    48,895,785    1.9      621,137     78.7  f30_find_in_bucket<>
+    47,206,418    1.8      621,137     76.0  Hashtbl.f20_find_opt
+    44,508,265    1.7    1,361,523     32.7  Arm.f17_cmp
+    40,631,633    1.5      380,272    106.8  List.f10_iter
+    37,699,160    1.4      379,182     99.4  List.f1_length_aux
+    37,652,496    1.4      392,071     96.0  List.f6_rev_append
+    35,434,600    1.3      708,692     50.0  f54_fun<>
+    35,336,896    1.3    2,524,064     14.0  copy_int64<>
+    33,235,014    1.3       75,667    439.2  Arm.f44_olr
+    31,450,210    1.2    1,468,360     21.4  ml_modify
+    30,725,935    1.2            1 30725935.0  f121_go<>
+    28,473,020    1.1      428,008     66.5  List.f18_exists
+    24,437,285    0.9      139,228    175.5  f34_fun<>
+    24,431,056    0.9      939,656     26.0  f39_fun<>
+    22,622,224    0.9      346,939     65.2  r_get<>
+    22,605,226    0.9    1,614,659     14.0  compare
+
+the reader's functions:
+   117,071,983    4.4      853,509    137.2  r_value<>
+    22,622,224    0.9      346,939     65.2  r_get<>
+    19,334,560    0.7    1,375,049     14.1  r_numbered<>
+     8,699,475    0.3      115,993     75.0  r_get64<>
+     6,263,622    0.2      115,993     54.0  r_custom<>
+     5,731,935    0.2      173,695     33.0  r_string<>
+     1,721,190    0.1      114,746     15.0  r_signed<>
+        17,799    0.0        1,047     17.0  r_header<>

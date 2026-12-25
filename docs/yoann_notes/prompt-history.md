@@ -92416,3 +92416,35 @@ Claude admitted it had not yet looked at the marshalling code to check for that 
 **Yoann:**
 
 > I think for tiny-ml we actually went back to marshalling code in C
+
+------------------------------------------------------------------------
+
+## 2026-12-25 16:37
+
+**Yoann:**
+
+> for u-IX I think we have no marshalling at all
+
+**Claude (summary):**
+
+Claude reported that t-IX's marshalling is a 300-line C implementation in tiny/runtime/ml/ml.c, and that u-IX has none.
+Claude explained that m-IX's Marshal moved to OCaml as an experiment, then ran 4 to 6 times slower, costing 12% more build CPU.
+Claude proposed bringing back the C as a switchable fast path in Marshal.ml, with a make test check comparing both encodings byte for byte.
+Claude estimated that the C path could cut 4 to 8% of build CPU, but only measurement would confirm it.
+Claude recommended measuring a C version against the OCaml one on marshalling.ml and the mini-asm link, keeping it only above 4% gain.
+
+------------------------------------------------------------------------
+
+## 2026-12-25 16:43
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude timed `make self-quick-mix` on the card: the mk step took 37 seconds, against 39 seconds before.
+Claude said that build was too small to show the gain, so the two-second difference is not real evidence of speedup.
+Claude did not measure full `make self`; the 9.5% fewer instructions on the mini-asm link is the figure it reported as the gain.
+Claude reported that `make test` (229 jobs, 0 failures) and `make self-quick-mix` both passed, with identical output bytes.
+Claude had not committed anything yet and asked which files to include in one pathspec commit.

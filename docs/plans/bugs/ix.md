@@ -1320,3 +1320,16 @@ command lines (a link's objects, a hundred or so) stayed below it.
 Fixed: only the arguments the 128 bytes need, by List.iter into a
 Buffer. The 1,024 names then listed in 0.91 s. Other List.map over a
 process's data in the kernel are to be looked at.
+
+## lib_core's List.init: a segmentation fault for a long list (2026-12-25, open)
+
+Found while writing languages/ml/tests/runtime/marshal_c.ml. Built by
+mini-ml, `List.init 300000 (fun i -> i * 3)` alone dies by a
+segmentation fault on arm64 Linux, before anything else in the
+program runs; on Plan 9 (arm, under mini-5i) `List.init 200000` does
+(a fault at 0x7feffff0, the stack's end). OCaml's own List.init
+switches to a tail-recursive loop past 10,000 elements; lib_core's
+init_aux makes one frame for each element, as List.map does (the exec
+fault just above). tests/modern/marshalled.ml makes 200,000 and so
+passes on Linux only. The new test builds its list with a loop
+instead.

@@ -1902,6 +1902,45 @@ objects (8.5%) and select's work (16%). The int64s cost the most at
 each of them on arm: their unboxing in mini-ml would be the next
 compiler step for ld.
 
+### 2026-12-25: Marshal in C again, beside the ML
+
+The author: "I think for marshalling we are actually using OCaml
+code? in ocaml-light and ocmal I think marshalling is defined in C
+instead. It's nice though to have the marshalling code in OCaml,
+because it's more readable, but maybe we could have a flag that
+switch between the OCaml and C version and the C version is maybe
+more efficient and stress less the GC ?"
+
+Marshal was C until 2026-10-08, then ML (plan_ml_features.md,
+section 3): 130 lines fewer, but 4 to 6 times slower, and ix built
+by ix took 12% more CPU then. Reading into the old generation (gc.c's
+old_reads) has since removed most of what reading cost the collector.
+t-IX kept its Marshal in C (tiny/runtime/ml/ml.c); u-IX has none.
+
+Now the runtime's marshal.c writes and reads the same bytes as
+Marshal.ml, and Marshal.ml's `in_c` says which one runs. The ML
+stays as the readable version, Marshal.ml_to_string and
+ml_from_string, and tests/runtime/marshal_c.ml checks that both give
+the same bytes and read each other's (make test, on arm64 and arm).
+The reader reserves the value's words in the old generation first,
+then makes its blocks with no collection (gc.c's no_collection, which
+stops the program if one happens anyway). The writer's table of the
+blocks met is the system's memory, by address, with Marshal.ml's hash.
+
+| the mini-asm link, under mini-5i | instructions | |
+|---|---|---|
+| ML (the three steps above) | 2,916,161,149 | |
+| C, its numbers built in uvlongs | 2,750,189,400 | -5.7% |
+| C, in words (a uvlong shift is a call on arm), small ints inline | 2,637,973,149 | -9.5% |
+
+mini-asm was the same bytes each time. Reading is now 6.8% of ld,
+r_value's 137 instructions a call the most. tests/bench/marshalling.ml
+on arm64: writing 6.03 s to 1.22 (-80%), reading 2.05 s to 0.32
+(-84%). The rest of the build writes objects and reads interfaces
+too (mini-ml, mini-asm): not measured apart. make self-quick-mix's mk
+on the card took 37 s, against 39 before; that build is too small to
+show it.
+
 ## The gate
 
 - make self-quick's files Linux's, each step; make self-mix's at the

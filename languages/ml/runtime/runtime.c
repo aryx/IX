@@ -110,6 +110,7 @@ unsupported(char *what)
 #include "md5.c"         /* Digest: MD5 */
 #include "source.c"      /* a trace's line of code, from /src */
 #include "unix.c"        /* Unix: a system call by its number */
+#include "marshal.c"     /* Marshal: a value as bytes, and back, in C */
 
 /*****************************************************************************/
 /* Not yet: the others below */

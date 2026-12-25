@@ -92493,3 +92493,17 @@ Also open: unboxing int64 in mini-ml as the next compiler step for ld, and the L
 
 Claude read the 134 commits made since changes.txt was last updated on Dec 22.
 Claude was writing those commit entries into the 0.4 section of changes.txt.
+
+------------------------------------------------------------------------
+
+## 2026-12-25 18:16
+
+**Yoann:**
+
+> let's commit
+
+**Claude (summary):**
+
+Claude recalled a memory saying to run make test before every commit.
+Claude started make test, which takes about two and a half minutes.
+The commit itself is still pending until the test run finishes.

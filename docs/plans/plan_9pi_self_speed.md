@@ -1779,6 +1779,43 @@ Far past a run's noise (3%). What holds the lock most now: Pread x 141
 s, Pwrite x 128 s, Open rel 94 s, fault-zero ld 90 s, Pread x dir 77
 s, fault-zero ml 55 s.
 
+### 2026-12-25: do the cores that wait slow the one that holds the lock?
+
+The author, after the analysis of what is left (the lock held 56% of
+mk's time, each core waiting 625 s of 2,212): "yes" to measuring first
+whether the spin itself costs, then "hopefully what is measured on qemu
+is also true on the actual Pi". lock_bench.sh: K ls -l at once on make
+self's card, each 2,048 relative stats, and /dev/lockstat's Stat time
+over its count, the lock held for one stat. QEMU 11.1 unless said, the
+SMP kernel of e06462a2, three runs each but the last two rows (two):
+
+| | lock held a stat | time |
+|---|---|---|
+| one ls | 0.395 ms | 1.40 s |
+| one ls, three cores busy in user mode (spin ints) | 0.407 ms | 1.50 s |
+| four ls at once | 0.442 ms (12% more) | 4.90 s |
+| four ls, the waiting cores asleep in WFE, woken by SEV | 0.738 ms | 8.68 s |
+| four ls, Ubuntu's QEMU 8.2 (the build's, CI's) | 0.425 ms | 4.70 s |
+| four ls, WFE and SEV, QEMU 8.2 | 0.416 ms | 4.63 s |
+
+So cores busy elsewhere cost the holder almost nothing (3%, within the
+runs' spread), and cores waiting for the lock cost it 12%: the lock's
+word and the kernel's data going from one host core to another, and
+QEMU's emulation of ldrex and strex. WFE does not take it back. QEMU
+11.1 really puts a core to sleep at a WFE until another's SEV, and the
+wake-up is far slower than the spin. QEMU 8.2 makes WFE a yield, which
+klock_try's loop already does. So klock_try stays as it is (the WFE
+change was not kept). For the whole build, 12% of the 1,233 s held
+would be about 150 s, if the stats are typical, and no change to the
+lock's loop gets it.
+
+On the boards nothing is measured yet. WFE and SEV are what Linux's
+ARMv7 spinlocks use, and a board's wake-up costs a few cycles, not a
+host thread's wake-up, so the verdict may differ there. plan_multicore.md's
+author's to-do of 2026-10-14 has the board's version of this test:
+`spin 1 sys; spin 2 sys; spin 4 sys` (and the same with mem and alloc).
+Under QEMU then: 9.9, 14.1 and 32.4 s.
+
 ## The gate
 
 - make self-quick's files Linux's, each step; make self-mix's at the

@@ -320,7 +320,7 @@ let locate (f : t) (x : int) (y : int) : int =
   if !found < 0 then Texts.length f.text else !found
 
 (* The element at x y, if there is one, and its box. *)
-let hit (f : t) (x : int) (y : int) : (Texts.element * Graphics.rect) option =
+let hit (f : t) (x : int) (y : int) : (UI.element * Graphics.rect) option =
   let found = ref None in
   layout f (fun i px py ->
       match Texts.element f.text i with

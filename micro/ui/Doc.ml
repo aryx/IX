@@ -138,7 +138,7 @@ let read (s : string) : Texts.t =
   r.elements |> List.iter (fun ((at, phrase) : int * string) ->
     Texts.delete t at (at + 1);
     try
-      let e : Texts.element = Command.value phrase "Texts.element" in
+      let e : UI.element = Command.value phrase "UI.element" in
       Texts.insert_element t at phrase e
     with _ -> Texts.insert t at ("{{" ^ phrase ^ "}}")
   );

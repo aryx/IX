@@ -127,15 +127,15 @@ let draw (s : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
   Graphics.draw b r (Color Graphics.white) (Text (font, left, r.top + 6, says))
 
 (* The arrows to the snake, the ticks to the game. *)
-let update (s : t) (e : Texts.event) : bool =
+let update (s : t) (e : UI.event) : bool =
   match e with
-  | Texts.Key k -> turn s k; true
-  | Texts.Tick -> tick s
-  | Texts.Release _ | Texts.Press _ | Texts.Drag _ -> false
+  | UI.Key k -> turn s k; true
+  | UI.Tick -> tick s
+  | UI.Release _ | UI.Press _ | UI.Drag _ -> false
 
 (* The game in a page is Edit.insert "Snake.element ()" (the toplevel
  * gives it the speaker); click it, then the keys steer. *)
-let element (a : Cap.audio) () : Texts.element =
+let element (a : Cap.audio) () : UI.element =
   let s =
     { audio = a; body = []; dir = (1, 0); food = (0, 0); seed = 1;
       pause = false; over = false; score = 0 }

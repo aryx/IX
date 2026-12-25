@@ -109,17 +109,17 @@ let at (r : Graphics.rect) (x : int) (y : int) : char option =
 
 (* A click on a key presses it, and a key typed is the key of that
  * character, Enter the = and c the C. *)
-let update (c : t) (e : Texts.event) : bool =
+let update (c : t) (e : UI.event) : bool =
   match e with
-  | Texts.Press (r, x, y) -> (
+  | UI.Press (r, x, y) -> (
       match at r x y with Some k -> press c k; true | None -> false)
-  | Texts.Key '\n' -> press c '='; true
-  | Texts.Key 'c' -> press c 'C'; true
-  | Texts.Key k when String.contains "0123456789+-*/=" k -> press c k; true
-  | Texts.Key _ | Texts.Release _ | Texts.Drag _ | Texts.Tick -> false
+  | UI.Key '\n' -> press c '='; true
+  | UI.Key 'c' -> press c 'C'; true
+  | UI.Key k when String.contains "0123456789+-*/=" k -> press c k; true
+  | UI.Key _ | UI.Release _ | UI.Drag _ | UI.Tick -> false
 
 (* A calculator in a page: Edit.insert "Calc.element ()". *)
-let element () : Texts.element =
+let element () : UI.element =
   let c = { shown = "0"; kept = 0; op = None; fresh = true } in
   { size = ((2 * pad) + (4 * side), 36 + (4 * side) + pad);
     paint = draw c; update = update c }

@@ -139,7 +139,7 @@ let names (t : t) (prefix : string) : (string * string) list =
   |> List.sort compare
 
 (* [value t phrase ty]: the phrase's value, its type ty as printed
- * ("Texts.element"); Failure when it is another, the error or the
+ * ("UI.element"); Failure when it is another, the error or the
  * exception raised when there is one. *)
 let value (t : t) (phrase : string) (ty : string) : 'a =
   let v, r = run t phrase in

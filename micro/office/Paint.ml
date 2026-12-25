@@ -329,33 +329,33 @@ let draw (t : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
 (* The left button pressed in the palette chooses a colour, on a tool's
  * word the tool, and in the picture does the tool's work; held, it
  * takes a stroke on. *)
-let update (t : t) (e : Texts.event) : bool =
+let update (t : t) (e : UI.event) : bool =
   match e with
-  | Texts.Press (r, x, y) when y < r.top + row ->
+  | UI.Press (r, x, y) when y < r.top + row ->
       let i = (x - r.left - 4) / swatch in
       t.last <- None;
       if i >= 0 && i < List.length palette then t.color <- List.nth palette i;
       true
-  | Texts.Press (r, x, y) when y < r.top + bar -> (
+  | UI.Press (r, x, y) when y < r.top + bar -> (
       match tool_at x (placed (r.left + 8) tools) with
       | Some tool -> choose t tool; true
       | None -> false)
-  | Texts.Press (r, x, y) -> press t (x - r.left, y - r.top - bar); true
-  | Texts.Drag (r, x, y) when brushing t && t.last <> None
+  | UI.Press (r, x, y) -> press t (x - r.left, y - r.top - bar); true
+  | UI.Drag (r, x, y) when brushing t && t.last <> None
                               && y >= r.top + bar ->
       stroke t (x - r.left, y - r.top - bar);
       true
-  | Texts.Key k when t.writing <> None ->
+  | UI.Key k when t.writing <> None ->
       (match t.writing with Some s -> write t s k | None -> ());
       stale t;
       true
-  | Texts.Key '\n' -> fill t; true
-  | Texts.Key 'u' -> choose t Undo; true
-  | Texts.Key 'c' -> choose t Clear; true
-  | Texts.Key _ | Texts.Release _ | Texts.Drag _ | Texts.Tick -> false
+  | UI.Key '\n' -> fill t; true
+  | UI.Key 'u' -> choose t Undo; true
+  | UI.Key 'c' -> choose t Clear; true
+  | UI.Key _ | UI.Release _ | UI.Drag _ | UI.Tick -> false
 
 (* The picture in a page is Edit.insert "Paint.element ()". *)
-let element () : Texts.element =
+let element () : UI.element =
   let t =
     { shapes = []; color = Graphics.black; mode = Brush; last = None;
       corners = []; picture = Graphics.create 0 0; fresh = [];

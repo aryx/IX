@@ -156,7 +156,7 @@ program, so what is lost is every text not stored.
    `paint`. An exception there reaches the boot, which exits ("exception
    Exit at its start"). m-IX had the same gap in mini-netscape, where
    one bad page took down every tab.
-   Done (2026-12-24; the author: "let's do 2 too"): `Texts.guard` wraps
+   Done (2026-12-24; the author: "let's do 2 too"): `UI.guard` wraps
    each application (`Viewers.open_app`) and each element of a text
    (`Texts.insert_element`). Once its update or its paint raises, it is
    given no event and not drawn again, and its box says the exception

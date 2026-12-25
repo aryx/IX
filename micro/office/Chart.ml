@@ -78,17 +78,17 @@ let draw (c : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
     (Graphics.Line (r.left + 4, base, r.right - 4, base))
 
 (* A tick reads the file again: drawn again when it changed. *)
-let update (c : t) (e : Texts.event) : bool =
+let update (c : t) (e : UI.event) : bool =
   match e with
-  | Texts.Tick ->
+  | UI.Tick ->
       let s = load c in
       if s = c.text then false else begin c.text <- s; true end
-  | Texts.Press _ | Texts.Drag _ | Texts.Key _ | Texts.Release _ -> false
+  | UI.Press _ | UI.Drag _ | UI.Key _ | UI.Release _ -> false
 
 (* [element r file values labels]: the chart of the cells values of the
  * sheet in file, labelled by the cells labels. *)
 let element (r : Cap.read) (file : string) (values : string)
-    (labels : string) : Texts.element =
+    (labels : string) : UI.element =
   let c = { read = r; file; values = Sheet.cells values;
             labels = Sheet.cells labels; text = "" } in
   c.text <- load c;

@@ -54,7 +54,7 @@ let focus_ : (Viewers.viewer * Frames.t) option ref = ref None
 let anchor_ : int ref = ref 0
 
 (* The element clicked last, in the focus's frame: it takes the keys. *)
-let keyed_ : Texts.element option ref = ref None
+let keyed_ : UI.element option ref = ref None
 
 (*****************************************************************************)
 (* The phrase under the mouse *)
@@ -166,7 +166,7 @@ let touch (v : Viewers.viewer) : unit = touched_ := v :: !touched_
 
 (* The event ev to e, an application or an element of v: v drawn again
  * when e asks. *)
-let tell (v : Viewers.viewer) (e : Texts.element) (ev : Texts.event) : unit =
+let tell (v : Viewers.viewer) (e : UI.element) (ev : UI.event) : unit =
   if e.update ev then touch v
 
 (* Whether a caret was moved on the screen, with no viewer to draw. *)
@@ -190,7 +190,7 @@ let move_caret (f : Frames.t) (i : int) : unit =
 (*****************************************************************************)
 
 (* The keys to the frame f of w, and to its element e if any. *)
-let give_keys (w : Viewers.viewer) (f : Frames.t) (e : Texts.element option)
+let give_keys (w : Viewers.viewer) (f : Frames.t) (e : UI.element option)
     : unit =
   (match !focus_ with Some (_, g) -> move_caret g (-1) | None -> ());
   focus_ := Some (w, f);
@@ -274,8 +274,8 @@ let typed (c : char) : unit =
   | None -> ()
   | Some (v, f) -> (
       match (v.handler, !keyed_, Input.arrow c) with
-      | Some h, _, _ -> tell v h (Texts.Key c)
-      | None, Some e, _ -> tell v e (Texts.Key c)
+      | Some h, _, _ -> tell v h (UI.Key c)
+      | None, Some e, _ -> tell v e (UI.Key c)
       | None, None, Some Input.Up when f.caret < 0 ->
           touch v; Frames.scroll f (-1)
       | None, None, Some Input.Down when f.caret < 0 ->
@@ -308,8 +308,8 @@ let released (c : char) : unit =
   | None -> ()
   | Some (v, _) -> (
       match (v.handler, !keyed_) with
-      | Some h, _ -> tell v h (Texts.Release c)
-      | None, Some e -> tell v e (Texts.Release c)
+      | Some h, _ -> tell v h (UI.Release c)
+      | None, Some e -> tell v e (UI.Release c)
       | None, None -> ())
 
 (*****************************************************************************)
@@ -337,11 +337,11 @@ let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
       Viewers.set_current v;
       match v.handler with
       | Some h when f == v.body ->
-          give_keys v f None; tell v h (Texts.Press (f.rect, x, y))
+          give_keys v f None; tell v h (UI.Press (f.rect, x, y))
       | _ -> (
           match Frames.hit f x y with
           | Some (e, r) ->
-              give_keys v f (Some e); tell v e (Texts.Press (r, x, y))
+              give_keys v f (Some e); tell v e (UI.Press (r, x, y))
           | None ->
               give_keys v f None;
               if fst f.sel < snd f.sel then touch v;
@@ -368,10 +368,10 @@ let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
       touch v
   | Some (v, f) when buttons land Input.left <> 0 -> (
       match v.handler with
-      | Some h when f == v.body -> tell v h (Texts.Drag (f.rect, x, y))
+      | Some h when f == v.body -> tell v h (UI.Drag (f.rect, x, y))
       | _ -> (
           match Frames.hit f x y with
-          | Some (e, r) -> tell v e (Texts.Drag (r, x, y))
+          | Some (e, r) -> tell v e (UI.Drag (r, x, y))
           | None -> ()))
   | Some _ -> ()
 
@@ -398,8 +398,8 @@ let redraw () : unit =
 (* A period passed: the applications and the elements told. *)
 let ticked () : unit =
   Viewers.live () |> List.iter (fun (v : Viewers.viewer) ->
-    (match v.handler with Some h -> tell v h Texts.Tick | None -> ());
-    Texts.elements v.body.text |> List.iter (fun e -> tell v e Texts.Tick)
+    (match v.handler with Some h -> tell v h UI.Tick | None -> ());
+    Texts.elements v.body.text |> List.iter (fun e -> tell v e UI.Tick)
   )
 
 (* The time between two ticks, in ms: 20 frames a second for a game. *)

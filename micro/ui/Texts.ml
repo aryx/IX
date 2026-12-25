@@ -16,25 +16,10 @@
 type look = Plain | Heading | Strong | Emphasis | Code
 
 (* An element (Oberon's, after Szyperski's Write): a character, '\001',
- * that stands for an object drawn in its box of the line, and clicked
- * there: a calculator in a page. The text keeps with it the phrase
- * that made it, which a document stores, to make it again when read
- * (Doc): closures cannot be written. An element is told of what
- * happens to it by one function, update, as an Elm program is: what
- * it does with each event is then one match. *)
-type event =
-  | Press of Graphics.rect * int * int  (* the left button at x y, in r *)
-  | Drag of Graphics.rect * int * int  (* moved there, the button held *)
-  | Key of char  (* typed, after a click on it *)
-  | Release of char  (* let go; not under t-IX (Input.event#) *)
-  | Tick  (* a twentieth of a second passed (System) *)
-
-type element = {
-  size : int * int;  (* its box's width and height *)
-  paint : Graphics.bitmap -> Font.t -> Graphics.rect -> unit;
-  update : event -> bool;  (* draw it again? *)
-}
-
+ * that stands for a UI.element#, drawn in its box of the line and
+ * clicked there: a calculator in a page. The text keeps with it the
+ * phrase that made it, which a document stores, to make it again when
+ * read (Doc): closures cannot be written. *)
 let element_char : char = '\001'
 
 (* The characters in one string, made anew at each edit: a text of u-IX
@@ -44,7 +29,7 @@ let element_char : char = '\001'
 type t = {
   mutable s : string;
   mutable looks : string;
-  mutable elements : (string * element) list;  (* with their phrase *)
+  mutable elements : (string * UI.element) list;  (* with their phrase *)
 }
 
 (*****************************************************************************)
@@ -121,32 +106,6 @@ let insert (t : t) (at : int) (s : string) : unit =
 (* The elements *)
 (*****************************************************************************)
 
-(* An element, and the exception it raised, "" while none. *)
-type guard = { inner : element; mutable raised : string }
-
-let fail (g : guard) (x : exn) : unit = g.raised <- "exception " ^ exn_name x
-
-(* [guarded_paint g b font r]: g's element drawn in r; once it raised,
- * its exception said there instead. *)
-let guarded_paint (g : guard) (b : Graphics.bitmap) (font : Font.t)
-    (r : Graphics.rect) : unit =
-  if g.raised = "" then (try g.inner.paint b font r with x -> fail g x);
-  if g.raised <> "" then begin
-    Graphics.draw b r (Color Graphics.white) (Box r);
-    Graphics.draw b r (Color Graphics.red)
-      (Text (font, r.left + 4, r.top + 4, g.raised))
-  end
-
-let guarded_update (g : guard) (ev : event) : bool =
-  g.raised = "" && (try g.inner.update ev with x -> fail g x; true)
-
-(* [guard e]: e, given no event and not drawn any more once it raised,
- * its exception said in its box: so that a wrong click in one viewer
- * does not end the loop of all (System's). *)
-let guard (e : element) : element =
-  let g = { inner = e; raised = "" } in
-  { size = e.size; paint = guarded_paint g; update = guarded_update g }
-
 (* The elements before the character at. *)
 let before (t : t) (at : int) : int =
   let n = ref 0 in
@@ -165,8 +124,9 @@ let delete (t : t) (a : int) (b : int) : unit =
 
 (* [insert_element t at phrase e]: e's character inserted before at, e
  * made by phrase ("Calc.element ()"). *)
-let insert_element (t : t) (at : int) (phrase : string) (e : element) : unit =
-  let e = guard e in
+let insert_element (t : t) (at : int) (phrase : string) (e : UI.element)
+    : unit =
+  let e = UI.guard e in
   let k = before t at in
   t.elements <-
     List.filteri (fun j _ -> j < k) t.elements
@@ -174,7 +134,7 @@ let insert_element (t : t) (at : int) (phrase : string) (e : element) : unit =
   insert t at (String.make 1 element_char)
 
 (* The element the character at stands for, if it is one. *)
-let element (t : t) (at : int) : element option =
+let element (t : t) (at : int) : UI.element option =
   if at < length t && t.s.[at] = element_char then
     Some (snd (List.nth t.elements (before t at)))
   else None
@@ -182,7 +142,7 @@ let element (t : t) (at : int) : element option =
 (* The phrase that made the element at. *)
 let phrase (t : t) (at : int) : string = fst (List.nth t.elements (before t at))
 
-let elements (t : t) : element list = List.map snd t.elements
+let elements (t : t) : UI.element list = List.map snd t.elements
 
 (*****************************************************************************)
 (* The lines *)

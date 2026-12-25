@@ -42,7 +42,7 @@ type viewer = {
   body : Frames.t;  (* an application's: no text, its rect the area *)
   (* an application's: its body drawn, clicked, typed in and given the
    * time by an element as a page's, its size the viewer's *)
-  handler : Texts.element option;
+  handler : UI.element option;
   enter : (string -> string) option;  (* a shell's: its line's answer *)
   track : track;
   mutable top : int;
@@ -94,7 +94,7 @@ let place (v : viewer) : unit =
 let tallest (a : viewer) (b : viewer) : viewer =
   if b.bottom - b.top > a.bottom - a.top then b else a
 
-let open_with (name : string) (text : Texts.t) (h : Texts.element option)
+let open_with (name : string) (text : Texts.t) (h : UI.element option)
     (enter : (string -> string) option) (k : track) : viewer =
   let top, bottom =
     match List.filter (fun v -> v.track = k) !viewers_ with
@@ -126,8 +126,8 @@ let open_text (name : string) (text : Texts.t) (k : track) : viewer =
   open_with name text None None k
 
 (* [open_app name h k]: a new viewer of an application, made current. *)
-let open_app (name : string) (h : Texts.element) (k : track) : viewer =
-  open_with name (Texts.create "") (Some (Texts.guard h)) None k
+let open_app (name : string) (h : UI.element) (k : track) : viewer =
+  open_with name (Texts.create "") (Some (UI.guard h)) None k
 
 (* [open_shell name text enter]: a new viewer of text in the user's
  * track, made current, whose Return at the end of its text gives its

@@ -55,7 +55,7 @@ let look (l : Texts.look) : unit =
  * Edit.insert "Calc.element ()". *)
 let insert (phrase : string) : unit =
   let f = selected "Edit.insert" in
-  let e : Texts.element = Command.value phrase "Texts.element" in
+  let e : UI.element = Command.value phrase "UI.element" in
   Texts.insert_element f.text (fst f.sel) phrase e
 
 (*****************************************************************************)

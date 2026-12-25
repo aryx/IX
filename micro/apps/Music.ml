@@ -179,18 +179,18 @@ let draw (t : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
 
 (* The space plays or stops, r plays from the start; at each tick the
  * speaker is fed. *)
-let update (t : t) (e : Texts.event) : bool =
+let update (t : t) (e : UI.event) : bool =
   match e with
-  | Texts.Key ' ' ->
+  | UI.Key ' ' ->
       if t.at >= Array.length t.notes then begin t.at <- 0; t.made <- 0 end;
       t.playing <- not t.playing;
       true
-  | Texts.Key 'r' -> t.at <- 0; t.made <- 0; t.playing <- true; true
-  | Texts.Tick -> feed t
-  | Texts.Key _ | Texts.Release _ | Texts.Press _ | Texts.Drag _ -> false
+  | UI.Key 'r' -> t.at <- 0; t.made <- 0; t.playing <- true; true
+  | UI.Tick -> feed t
+  | UI.Key _ | UI.Release _ | UI.Press _ | UI.Drag _ -> false
 
 (* A tune in a page: Edit.insert "Music.element \"e5 - b4 c5\"". *)
-let element (a : Cap.audio) (score : string) : Texts.element =
+let element (a : Cap.audio) (score : string) : UI.element =
   let t =
     { audio = a; notes = Array.of_list (parse score); at = 0; made = 0;
       phase = 0; playing = false }

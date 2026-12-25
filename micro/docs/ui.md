@@ -13,6 +13,7 @@ rest.
 
 | module | what it is |
 |---|---|
+| `ui/UI` | what an application gives the interface, an element, and what it is told, an event |
 | `ui/Texts` | the document model: characters, a look for each, elements |
 | `ui/Syntax` | OCaml's colours: a class for each character of a text |
 | `ui/Frames` | a text shown in a rectangle: layout, caret, selection, drawing |
@@ -42,7 +43,7 @@ Viewers: viewers_ (every viewer), current_ (the one a command acts on),
   | top, bottom (its rows in the track)                         |
   | menu ---------> Frames.t   "notes | Edit.store | ..."       |
   | body ---------> Frames.t   the text shown                   |
-  | handler : Texts.element option   an application (Calc)     |
+  | handler : UI.element option      an application (Calc)     |
   | enter : (string -> string) option   a shell's Return       |
   +-------------------------------------------------------------+
 
@@ -63,14 +64,14 @@ Viewers: viewers_ (every viewer), current_ (the one a command acts on),
   | elements : (phrase * element) list, in the order of '\001'  |
   +-------------------------------------------------------------+
 
-  Texts.element                          made by its phrase, as
+  UI.element                             made by its phrase, as
   +-------------------------------+      "Calc.element ()"
   | size : int * int              |
   | paint : bitmap, font, box     |  <- the callbacks: the frame
   | update : event -> bool        |     that shows the element
   +-------------------------------+     calls them, never the
                                         other way round
-  Texts.event: Press (box, x, y), Drag (box, x, y), Key c, Release c,
+  UI.event: Press (box, x, y), Drag (box, x, y), Key c, Release c,
   Tick;
   update says whether to draw it again
 
@@ -202,7 +203,8 @@ it run meanwhile.
 - the screen's layout and the tracks: `ui/Viewers.ml`'s header;
 - the buttons, the trackpad and the background's menu:
   `system/System.ml`'s header;
-- the document model and elements: `ui/Texts.ml`, `ui/Doc.ml`;
+- the elements and their events: `ui/UI.ml`;
+- the document model: `ui/Texts.ml`, `ui/Doc.ml`;
 - the history: Oberon's viewers, texts and elements, after Wirth and
   Gutknecht's *Project Oberon* and Szyperski's Write
   (`notes/notes_lineage.md`).

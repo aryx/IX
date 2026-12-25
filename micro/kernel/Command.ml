@@ -37,7 +37,7 @@ let run (phrase : string) : string =
   f phrase
 
 (* [value phrase ty]: the phrase's value, when its type is ty, as the
- * toplevel prints it ("Texts.element"); an exception when not, or when
+ * toplevel prints it ("UI.element"); an exception when not, or when
  * the phrase is wrong. As Mem.obj, the caller says the type it wants:
  * ty is checked, the result's type is the caller's word. *)
 let value (phrase : string) (ty : string) : 'a =

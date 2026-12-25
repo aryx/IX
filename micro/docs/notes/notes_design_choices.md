@@ -82,7 +82,7 @@ u-IX already departs from Oberon where it chose differently:
 - **protection** by capabilities that are abstract types
   (`kernel/Cap.ml`); Oberon has none;
 - **documents** stored as Markdown and holding live elements, after
-  STEPS' Frank (`ui/Doc`, `Texts.element`);
+  STEPS' Frank (`ui/Doc`, `UI.element`);
 - **graphics** as a short pipeline of spans, after STEPS' Nile;
 - **the machine**, a stack machine made for ML instead of a real RISC
   (`notes_machine.md`).

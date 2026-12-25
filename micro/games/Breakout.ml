@@ -207,17 +207,17 @@ let draw (t : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
 
 (* The arrows and the space to the game, the mouse to the paddle, the
  * ticks to the ball. *)
-let update (t : t) (e : Texts.event) : bool =
+let update (t : t) (e : UI.event) : bool =
   match e with
-  | Texts.Key k -> key t k; true
-  | Texts.Release k -> release t k; false
-  | Texts.Press (r, x, _) -> move t (x - r.left - 8); true
-  | Texts.Drag (r, x, _) -> move t (x - r.left - 8); true
-  | Texts.Tick -> tick t
+  | UI.Key k -> key t k; true
+  | UI.Release k -> release t k; false
+  | UI.Press (r, x, _) -> move t (x - r.left - 8); true
+  | UI.Drag (r, x, _) -> move t (x - r.left - 8); true
+  | UI.Tick -> tick t
 
 (* The game in a page is Edit.insert "Breakout.element ()"; click it,
  * then the keys play. *)
-let element (a : Cap.audio) () : Texts.element =
+let element (a : Cap.audio) () : UI.element =
   let t =
     { audio = a; bricks = Array.make (bcols * brows) true; x = 0; y = 0;
       dx = 0; dy = 0; paddle = 0; glide = 0; releases = false; moving = false;

@@ -334,16 +334,16 @@ let draw (t : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
            ^ string_of_int t.lives ^ says))
 
 (* The keys to the runner, the ticks to the world. *)
-let update (t : t) (e : Texts.event) : bool =
+let update (t : t) (e : UI.event) : bool =
   match e with
-  | Texts.Key k -> key t k; true
-  | Texts.Release k -> release t k; false
-  | Texts.Tick -> tick t
-  | Texts.Press _ | Texts.Drag _ -> false
+  | UI.Key k -> key t k; true
+  | UI.Release k -> release t k; false
+  | UI.Tick -> tick t
+  | UI.Press _ | UI.Drag _ -> false
 
 (* The game in a page is Edit.insert "Platformer.element ()"; click it, then
  * the keys play. *)
-let element (a : Cap.audio) () : Texts.element =
+let element (a : Cap.audio) () : UI.element =
   let t =
     { audio = a; map = Array.make 0 (Bytes.make 0 ' '); crawlers = [];
       flag = 0; x = 0; y = 0;

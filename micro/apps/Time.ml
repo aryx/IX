@@ -78,21 +78,21 @@ let draw (read : unit -> Clock.date) (b : Graphics.bitmap) (font : Font.t)
     (Text (font, x - (Graphics.text_width text / 2), y + radius + 6, text))
 
 (* The clock that read gives, drawn again when its second changes. *)
-let clock (read : unit -> Clock.date) : Texts.element =
+let clock (read : unit -> Clock.date) : UI.element =
   let last = ref (-1) in
-  let update (e : Texts.event) : bool =
+  let update (e : UI.event) : bool =
     match e with
-    | Texts.Tick ->
+    | UI.Tick ->
         let s = (read ()).second in
         let changed = s <> !last in
         last := s;
         changed
-    | Texts.Key _ | Texts.Release _ | Texts.Press _ | Texts.Drag _ -> false
+    | UI.Key _ | UI.Release _ | UI.Press _ | UI.Drag _ -> false
   in
   { size = (200, 230); paint = draw read; update }
 
 (* The clock in a page is Edit.insert "Time.element ()". *)
-let element (c : Cap.clock) () : Texts.element =
+let element (c : Cap.clock) () : UI.element =
   clock (fun () -> Clock.now c)
 
 (* [at h m s]: a clock stopped at h:m:s, on the first day of 2000. *)

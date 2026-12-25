@@ -294,16 +294,16 @@ let draw (s : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
 (* A click chooses a cell, the arrows move to the next one; a key typed
  * goes to the line, Enter to the cell, Backspace takes the last
  * character back. *)
-let update (s : t) (e : Texts.event) : bool =
+let update (s : t) (e : UI.event) : bool =
   match e with
-  | Texts.Press (r, x, y) ->
+  | UI.Press (r, x, y) ->
       let c = (x - r.left - head_w) / cell_w in
       let row = (y - r.top - bar - cell_h) / cell_h in
       if x < r.left + head_w || y < r.top + bar + cell_h || c >= cols
          || row >= rows
       then false
       else begin choose s c row; true end
-  | Texts.Key k -> (
+  | UI.Key k -> (
       match Input.arrow k with
       | Some Input.Up -> choose s s.col (s.row - 1); true
       | Some Input.Down -> choose s s.col (s.row + 1); true
@@ -318,11 +318,11 @@ let update (s : t) (e : Texts.event) : bool =
           s.typing <- s.typing ^ String.make 1 k;
           true
       | None -> false)
-  | Texts.Release _ | Texts.Drag _ | Texts.Tick -> false
+  | UI.Release _ | UI.Drag _ | UI.Tick -> false
 
 (* A sheet in a page: Edit.insert "Sheet.element \"budget.sheet\"". The
  * file is made at the first Enter when there is none. *)
-let element (d : Cap.disk) (file : string) : Texts.element =
+let element (d : Cap.disk) (file : string) : UI.element =
   let cells =
     if Files.exists (Cap.read d) file then parse (Files.read (Cap.read d) file)
     else []

@@ -92284,3 +92284,33 @@ Claude asked whether to run that spin experiment, and Yoann replied yes.
 **Claude (summary):**
 
 Claude measured the kernel lock under QEMU and found that `wfe`/`sev` sleeping made four concurrent `ls` runs much slower (8.7 s versus 4.9 s), so that lever is closed. Claude said the real Pi could behave differently and asked Yoann for the board's numbers from the `spin` programs in the plan's to-do. Claude added `docs/plans/9pi_self_speed/lock_bench.sh`, wrote the results into the plan, and undid the `wfe` change so the Pi 2 kernel matches the previous build. Claude proposed committing the script and plan update, then starting on ld's zero-filled pages. Yoann said yes, so Claude is to commit and continue.
+
+------------------------------------------------------------------------
+
+## 2026-12-25 07:48
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude proposed timing the whole build per program instead of profiling ld on a single link.
+Claude noted that `tests/self.sh`'s `SELF_TIMES` would give each program's user and kernel totals.
+Claude estimated that this run takes about 40 minutes and adds about 7% to the build.
+
+------------------------------------------------------------------------
+
+## 2026-12-25 08:18
+
+**Yoann:**
+
+> let's do 2
+
+**Claude (summary):**
+
+Claude reran the self10 build with SELF_TIMES=1 and summed the timed commands by program.
+Claude found ld takes 1,760 s of user time, 44% of the build, across 116 links.
+Claude added the findings to the plan and saved the sums as docs/plans/9pi_self_speed/2026-12-25-full-times.txt, both uncommitted.
+Claude proposed committing the plan update and times file, then profiling ld on mini-asm's 17 s link.
+Claude planned to use QEMU's hotblocks plugin and ld's map to find where its 9.3 s goes.

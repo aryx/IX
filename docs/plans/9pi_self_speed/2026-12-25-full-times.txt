@@ -1,0 +1,25 @@
+# make self-mix with SELF_TIMES=1 (2026-12-25, the kernel of 2026-12-24-full-walk.txt):
+# each command's time on the card, summed by program (count, user s, kernel s, real s).
+# A directory's mk counts all below it; an ml link counts the ld it runs.
+mk          96     4017     1367     7815
+ml        1546     3441      698     9970
+ld         116     1760      293     4404
+ar          73       31       54      177
+cc          48       12        6       32
+asm          8        0        1        2
+
+# ld's user time by link, largest first
+top   1:   83.4 s each,    83 s so far ( 5%)
+top   5:   37.9 s each,   268 s so far (15%)
+top  10:   34.4 s each,   443 s so far (25%)
+top  20:   27.2 s each,   746 s so far (42%)
+top  40:   14.0 s each,  1134 s so far (64%)
+top 116:    0.1 s each,  1760 s so far (100%)
+
+# the build's summary (self.sh)
+FAIL self: 1 files not Linux's (BUILD/differ.txt):
+differ: ./5-plan9/tiny/.depend
+self: 7812 s of mk on the card (BUILD/times.txt), kernel 9bbe964e
+self: the kernel's lock held 1193 s of mk's 2119 (56%), each core waited 601 s for it (BUILD/lock.txt)
+self: what held it most: Pread x 139 s, Pwrite x 129 s, fault-zero ld 91 s, Open rel 88 s, Pread x dir 75 s, fault-zero ml 52 s
+self: the card: 247 MB read in 159 s, 529 MB written in 300 s; Kfs's cache 99% of 2904142 pieces asked

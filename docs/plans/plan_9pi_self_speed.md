@@ -1816,6 +1816,39 @@ author's to-do of 2026-10-14 has the board's version of this test:
 `spin 1 sys; spin 2 sys; spin 4 sys` (and the same with mem and alloc).
 Under QEMU then: 9.9, 14.1 and 32.4 s.
 
+### 2026-12-25: where the build's own time goes, by program
+
+ld's zero faults first (fault-zero ld, 90 s of the lock): one link,
+mini-asm's, on make self's card, its command as the build runs it,
+three runs within 1%: ml and ld 17.1 s, ld alone 13.9 s (9.3 user,
+4.5 in the kernel, nearly all the card's first reads of its
+libraries), ld's 4,057 zero faults 0.33 s of the lock for about 19,500
+pages, 78 MB. A fault costs about 80 µs, most of it its pages (13 µs
+each under QEMU): a larger fault-around saves only what is left, some
+20 s of the whole build. Not done.
+
+Then the author: "let's do 2", the whole build with each command
+timed (SELF_TIMES=1; 2026-12-25-full-times.txt; mk 2,119 s, the lock
+held 1,193 s, the files Linux's but tiny/.depend as before). time
+counts a process's children, so a directory's mk counts the whole
+build below it, and an ml link the ld it runs:
+
+| | user | kernel |
+|---|---|---|
+| the build (the 96 directories' mk) | 4,017 s | 1,367 s |
+| ld (116 links) | 1,760 s (44%) | 293 s |
+| ml's compiles (ml's 3,441 s without ld's) | 1,681 s (42%) | 405 s |
+| ar, cc, asm | 43 s | 61 s |
+| the rest: mk, rc, sed, cp... | 533 s (13%) | 609 s |
+
+So ld takes as much of the cores as all the compiles: 15 s a link on
+average, the largest 83 s; the 20 largest are 42% of ld's time, the
+40 largest 64%, so it is ld's speed in general, not one program's.
+And the shell's and mk's work costs the kernel more than the compiles
+do (609 s against 405), which is where /env, rc's forks and the
+execs go. Next: ld's own time, profiled (QEMU's hotblocks with
+mini-ld's map, on mini-asm's link), before the kernel again.
+
 ## The gate
 
 - make self-quick's files Linux's, each step; make self-mix's at the

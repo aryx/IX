@@ -7,7 +7,7 @@
  * toplevel prints with its type in the log.
  *
  *     Edit.view env.read "notes"  - : unit = ()
- *     Edit.store env.disk         - : int = 1834
+ *     Edit.save env.disk          - : int = 1834
  *     Edit.load env               - : string list = ["main : unit -> unit"]
  *
  * dropped:
@@ -43,12 +43,13 @@ let selected (who : string) : TextView.t =
   | Some v -> v
   | None -> failwith (who ^ ": no selection")
 
-(* [look l]: the last selection given the look l, wherever it is:
- *     Edit.look Texts.Strong *)
-let look (l : Texts.look) : unit =
-  let v = selected "Edit.look" in
+(* [style l]: the last selection given the style l, wherever it is:
+ *     Edit.style Texts.Strong
+ * Oberon's Edit.ChangeFont, ChangeColor and ChangeOffset. *)
+let style (l : Texts.style) : unit =
+  let v = selected "Edit.style" in
   let a, z = v.sel in
-  Texts.set_looks v.text [ (a, z, l) ]
+  Texts.set_styles v.text [ (a, z, l) ]
 
 (* [insert phrase]: the element the phrase makes put at the last
  * selection's start, and kept as the phrase in its document:
@@ -69,17 +70,17 @@ let edited (who : string) : Panes.pane =
   | Some p when p.app <> None -> failwith (who ^ ": an application")
   | Some p -> p
 
-(* [store d]: the current pane's text written to its file; the bytes
- * written. *)
-let store (d : Cap.disk) : int =
-  let p = edited "Edit.store" in
+(* [save d]: the current pane's text written to its file; the bytes
+ * written. Oberon's Edit.Store. *)
+let save (d : Cap.disk) : int =
+  let p = edited "Edit.save" in
   let t = p.body.text in
   let s = if Doc.is_doc p.name then Doc.write t else Texts.contents t in
   Files.write d p.name s;
   String.length s
 
 (* [load env]: the current pane's text, a module, compiled and run,
- * stored or not; its values, which a phrase in any text can then use,
+ * saved or not; its values, which a phrase in any text can then use,
  * as Oberon's user compiles a module and clicks its commands. Loaded
  * again, it takes the place of the one before. Failure, saying the
  * line, when it is wrong. *)

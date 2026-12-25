@@ -9,7 +9,7 @@
  * closed gives its place to its neighbour.
  *
  *     +--------------------------+-------------+
- *     | notes | Edit.store       | Tool        |
+ *     | notes | Edit.save        | Tool        |
  *     | ...                      | 1 + 2 ...   |
  *     +--------------------------+-------------+
  *     | hello.ml | ...           | Log         |
@@ -18,7 +18,7 @@
  *
  * There is one screen, so the panes are this module's state. The
  * current pane is the one a command was run from, which the
- * commands act on (Edit.store stores its text).
+ * commands act on (Edit.save writes its text).
  *
  * dropped:
  * Against t-IX's windows (TinyWindows): windows that overlap, swept,
@@ -110,7 +110,7 @@ let open_with (name : string) (text : Texts.t) (app : UI.element option)
         place p;
         (mid, b)
   in
-  let toolbar = Texts.create (name ^ " | Edit.store | Panes.close") in
+  let toolbar = Texts.create (name ^ " | Edit.save | Panes.close") in
   let p =
     { name; toolbar = TextView.create toolbar Graphics.pale_blue;
       body = TextView.create text Graphics.paper; app;

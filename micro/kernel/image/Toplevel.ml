@@ -14,7 +14,7 @@
  * the capabilities, and what it may touch is in its type. A function
  * whose first parameter is a capability is given it from env when the
  * phrase does not (Types.var), as Oberon's commands take no argument:
- * Edit.store is Edit.store env.disk, Files.list is Files.list env.read.
+ * Edit.save is Edit.save env.disk, Files.list is Files.list env.read.
  * The value is printed by walking it with its type: ints, strings,
  * chars, bools, lists, tuples and options; a function is <fun>, any
  * other value <abstr>.

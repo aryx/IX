@@ -1,7 +1,7 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * A document's file: the looks of a text (Texts.look) stored as
+ * A document's file: the styles of a text (Texts.style) stored as
  * Markdown's few marks, so that a page is still a text file that cat
  * shows and any editor edits, and no second format is needed:
  *
@@ -34,7 +34,7 @@
 (* Whether the file is a document: its name ends in .md. *)
 let is_doc (file : string) : bool = String.ends_with ".md" file
 
-let mark (l : Texts.look) : string =
+let mark (l : Texts.style) : string =
   match l with
   | Texts.Strong | Texts.Heading -> "**"
   | Texts.Emphasis -> "*"
@@ -45,22 +45,22 @@ let mark (l : Texts.look) : string =
 (* Reading *)
 (*****************************************************************************)
 
-(* The characters without their marks, and the runs of looks, (from,
- * to, look), the last first. *)
+(* The characters without their marks, and the runs of styles, (from,
+ * to, style), the last first. *)
 type reading = {
   s : string;
   out : Buffer.t;
-  mutable runs : (int * int * Texts.look) list;
-  mutable look : Texts.look;  (* the current run's *)
+  mutable runs : (int * int * Texts.style) list;
+  mutable style : Texts.style;  (* the current run's *)
   mutable start : int;
   mutable elements : (int * string) list;  (* {{phrase}}: its place *)
 }
 
-let switch (r : reading) (l : Texts.look) : unit =
+let switch (r : reading) (l : Texts.style) : unit =
   let here = Buffer.length r.out in
-  r.runs <- (r.start, here, r.look) :: r.runs;
+  r.runs <- (r.start, here, r.style) :: r.runs;
   r.start <- here;
-  r.look <- l
+  r.style <- l
 
 (* [same s i m k]: m's characters from k are s's from i + k. *)
 let rec same (s : string) (i : int) (m : string) (k : int) : bool =
@@ -80,15 +80,15 @@ let rec closed (r : reading) (i : int) (m : string) : bool =
 (* The mark at i, toggled: the characters it takes. A mark opens only
  * if it closes on its line. *)
 let toggle (r : reading) (i : int) : int =
-  let is (m : string) (l : Texts.look) : bool =
+  let is (m : string) (l : Texts.style) : bool =
     at r i m
-    && (r.look = l
-       || (r.look = Texts.Plain && closed r (i + String.length m) m))
+    && (r.style = l
+       || (r.style = Texts.Plain && closed r (i + String.length m) m))
   in
-  let flip (l : Texts.look) : unit =
-    switch r (if r.look = l then Texts.Plain else l)
+  let flip (l : Texts.style) : unit =
+    switch r (if r.style = l then Texts.Plain else l)
   in
-  match r.look with
+  match r.style with
   | Texts.Code when at r i "`" -> flip Texts.Code; 1
   | Texts.Heading | Texts.Code -> 0
   | _ when is "**" Texts.Strong -> flip Texts.Strong; 2
@@ -99,20 +99,20 @@ let toggle (r : reading) (i : int) : int =
 
 let read (s : string) : Texts.t =
   let r =
-    { s; out = Buffer.create (String.length s); runs = []; look = Texts.Plain;
+    { s; out = Buffer.create (String.length s); runs = []; style = Texts.Plain;
       start = 0; elements = [] }
   in
   let i = ref 0 in
   let line_start = ref true in
   while !i < String.length s do
-    if !line_start && r.look = Texts.Plain && at r !i "# " then begin
+    if !line_start && r.style = Texts.Plain && at r !i "# " then begin
       switch r Texts.Heading;
       i := !i + 2
     end;
     line_start := false;
     match s.[!i] with
     | '\n' ->
-        if r.look = Texts.Heading then switch r Texts.Plain;
+        if r.style = Texts.Heading then switch r Texts.Plain;
         Buffer.add_char r.out '\n';
         line_start := true;
         i := !i + 1
@@ -132,7 +132,7 @@ let read (s : string) : Texts.t =
   done;
   switch r Texts.Plain;
   let t = Texts.create (Buffer.contents r.out) in
-  Texts.set_looks t r.runs;
+  Texts.set_styles t r.runs;
   (* each element made, its place a space until then; the last first,
    * so the places before stay *)
   r.elements |> List.iter (fun ((at, phrase) : int * string) ->
@@ -157,7 +157,7 @@ let write (t : Texts.t) : string =
   in
   for i = 0 to Texts.length t - 1 do
     let c = Texts.get t i in
-    let l = Texts.look t i in
+    let l = Texts.style t i in
     let line_start = i = 0 || Texts.get t (i - 1) = '\n' in
     match c with
     | _ when c = Texts.element_char ->
@@ -168,7 +168,7 @@ let write (t : Texts.t) : string =
         opened := Texts.Heading;
         Buffer.add_char out c
     | _ ->
-        (* a heading's look inside a line is written as strong *)
+        (* a heading's style inside a line is written as strong *)
         let l = if l = Texts.Heading then Texts.Strong else l in
         if l <> !opened && !opened <> Texts.Heading then begin
           close ();

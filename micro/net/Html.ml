@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
  * A page of HTML to Markdown's few marks, which Doc reads into a text
- * with its looks, so that a page is shown as a document is:
+ * with its styles, so that a page is shown as a document is:
  *
  *     <h2>History</h2>               # History
  *     <p>A <b>typed</b> language,    A **typed** language, from
@@ -35,7 +35,7 @@ type page = {
   out : Buffer.t;
   mutable last : char;  (* out's last character *)
   mutable prev : char;  (* and the one before *)
-  mutable look : string;  (* the mark open: "", "**", "*" or "`" *)
+  mutable style : string;  (* the mark open: "", "**", "*" or "`" *)
   mutable space : bool;  (* a space before the next word *)
   mutable skip : string;  (* the tag left out until its end, or "" *)
   mutable heading : bool;
@@ -67,10 +67,10 @@ let put (p : page) (s : string) : unit =
 (* [mark p m]: the mark m opened, the open one closed first; "" closes
  * it. *)
 let mark (p : page) (m : string) : unit =
-  if not p.heading && p.look <> m then begin
-    add p p.look;
+  if not p.heading && p.style <> m then begin
+    add p p.style;
     put p m;
-    p.look <- m
+    p.style <- m
   end
 
 (* [newline p blank]: a new line, after an empty one when blank. *)
@@ -125,7 +125,7 @@ type kind =
   | Item
   | Pre
   | Cell
-  | Look of string  (* its mark *)
+  | Style of string  (* its mark *)
   | Anchor
 
 (* opti: a table, where each tag's name was compared with up to 35
@@ -141,9 +141,9 @@ let kinds : (string, kind) Hashtbl.t =
   add Item [ "li" ];
   add Pre [ "pre" ];
   add Cell [ "td"; "th" ];
-  add (Look "**") [ "b"; "strong" ];
-  add (Look "*") [ "i"; "em" ];
-  add (Look "`") [ "code"; "tt"; "kbd" ];
+  add (Style "**") [ "b"; "strong" ];
+  add (Style "*") [ "i"; "em" ];
+  add (Style "`") [ "code"; "tt"; "kbd" ];
   add Anchor [ "a" ];
   t
 
@@ -192,7 +192,7 @@ let tag (p : page) (t : string) : unit =
   | Some Item -> newline p false; if not closing then put p "- "
   | Some Pre -> newline p true; p.pre <- not closing
   | Some Cell -> p.space <- true
-  | Some (Look m) -> mark p (if closing then "" else m)
+  | Some (Style m) -> mark p (if closing then "" else m)
   | Some Anchor -> anchor p closing t
 
 (*****************************************************************************)
@@ -239,7 +239,7 @@ let utf8 (s : string) (i : int) : string * int =
 let markdown (base : Http.url) (s : string) : string =
   let p =
     { base; out = Buffer.create (String.length s / 2); last = '\n';
-      prev = '\n'; look = ""; space = false; skip = ""; heading = false;
+      prev = '\n'; style = ""; space = false; skip = ""; heading = false;
       pre = false; href = ""; since = 0; links = []; nlinks = 0 } in
   let n = String.length s and i = ref 0 in
   while !i < n do

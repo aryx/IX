@@ -103,9 +103,9 @@ let phrase (v : TextView.t) (at : int) : string =
     | Some p -> p
     | None ->
         let t = v.text in
-        let code = at < Texts.length t && Texts.look t at = Texts.Code in
+        let code = at < Texts.length t && Texts.style t at = Texts.Code in
         let stop (i : int) : bool =
-          Texts.get t i = '\n' || (code && Texts.look t i <> Texts.Code)
+          Texts.get t i = '\n' || (code && Texts.style t i <> Texts.Code)
           || ((not code) && Texts.get t i = '|')
         in
         let a, z = Texts.span t at stop in

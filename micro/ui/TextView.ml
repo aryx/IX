@@ -13,7 +13,7 @@
 
 (* A line as it was drawn: its characters from from to til, til
  * excluded, its rows from top to bottom, and in key all that its pixels
- * come from (its characters, their looks, what is selected). *)
+ * come from (its characters, their styles, what is selected). *)
 type line = { from : int; til : int; top : int; bottom : int; key : string }
 
 (* Oberon's TextFrames.Frame. *)
@@ -106,7 +106,7 @@ let layout (v : t) (each : int -> int -> int -> unit) : unit =
 (* A character drawn *)
 (*****************************************************************************)
 
-let ink (l : Texts.look) : int =
+let ink (l : Texts.style) : int =
   match l with
   | Texts.Heading -> Graphics.dark_blue
   | Texts.Emphasis -> Graphics.dark_red
@@ -122,13 +122,13 @@ let syntax (k : char) : int * bool =
   | 'u' -> (purple, false)
   | _ -> (Graphics.black, false)
 
-(* The character i at x y, in its look, or in its class k of Syntax's
- * when the view is OCaml's. A look shows by its colour; strong is drawn
+(* The character i at x y, in its style, or in its class k of Syntax's
+ * when the view is OCaml's. A style shows by its colour; strong is drawn
  * twice, a pixel apart, a heading is strong and underlined. *)
 let glyph (b : Graphics.bitmap) (font : Font.t) (v : t) (i : int) (x : int)
     (y : int) (k : char) : unit =
   let r = v.rect in
-  let l = Texts.look v.text i in
+  let l = Texts.style v.text i in
   let c = String.make 1 (Texts.get v.text i) in
   let cell : Graphics.rect =
     { left = x; top = y; right = x + Font.width; bottom = y + Font.height }
@@ -148,7 +148,7 @@ let glyph (b : Graphics.bitmap) (font : Font.t) (v : t) (i : int) (x : int)
 (*****************************************************************************)
 
 (* [line v classes from til top bottom]: the line of the characters from
- * from to til, its key made of them, their looks or classes, and where
+ * from to til, its key made of them, their styles or classes, and where
  * the selection starts and ends in them. *)
 let line (v : t) (classes : string) (from : int) (til : int) (top : int)
     (bottom : int) : line =
@@ -157,7 +157,7 @@ let line (v : t) (classes : string) (from : int) (til : int) (top : int)
     String.concat "\n"
       [ Texts.sub v.text from til;
         (if v.ocaml then String.sub classes from (til - from)
-         else Texts.sub_looks v.text from til);
+         else Texts.sub_styles v.text from til);
         string_of_int (max from (min a til) - from);
         string_of_int (max from (min z til) - from) ]
   in

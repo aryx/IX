@@ -1,14 +1,14 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * The word processor: a document (Doc), its looks kept as Markdown's
+ * The word processor: a document (Doc), its styles kept as Markdown's
  * marks in its file, beside a tool of the commands that a word
  * processor has on its bar. Select with the right button, then click
  * a command with the middle one:
  *
  *     Word.view "letter.md"
  *
- *     Word.bold () | Word.italic ()      the selection's look, or plain
+ *     Word.bold () | Word.italic ()      the selection's style, or plain
  *     Word.title () | Word.code ()       again when it has it already
  *     Word.bullets () | Word.numbers ()  its lines made a list
  *     Word.words ()                      the document's words, counted
@@ -16,25 +16,25 @@
  * u-IX's own: the commands are a tool, a text of phrases in a pane
  * of the right column, as Oberon's Edit.Tool and Draw.Tool are, not a
  * bar of buttons; a document not yet on the disk starts as its title;
- * Edit.store, in the document's toolbar, writes it.
+ * Edit.save, in the document's toolbar, writes it.
  *
  * dropped:
  * Against t-IX's text (TinyOffice's Text): the underlined and large
  * letters, the clipboard, the text boxes placed on a page, and the text
- * laid out in its look's own font.
+ * laid out in its style's own font.
  *)
 
 (*****************************************************************************)
-(* The looks *)
+(* The styles *)
 (*****************************************************************************)
 
-(* [toggle l]: the last selection given the look l, or made plain when
+(* [toggle l]: the last selection given the style l, or made plain when
  * its first character has l already. *)
-let toggle (l : Texts.look) : unit =
+let toggle (l : Texts.style) : unit =
   let v = Edit.selected "Word" in
   let a = fst v.sel in
-  let had = a < Texts.length v.text && Texts.look v.text a = l in
-  Edit.look (if had then Texts.Plain else l)
+  let had = a < Texts.length v.text && Texts.style v.text a = l in
+  Edit.style (if had then Texts.Plain else l)
 
 let bold () : unit = toggle Texts.Strong
 let italic () : unit = toggle Texts.Emphasis

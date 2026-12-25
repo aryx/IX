@@ -236,7 +236,7 @@ removes from t-IX costs and buys.
 | **the compiler** | micro-ml: lexer, parser, types, code | 2,880 |
 | **the kernel**, in u-ML | the collector, the loader, the files, the threads, capabilities, the boot | 870 |
 | **the network**, in u-ML | IP, TCP, UDP, DNS, HTTP, HTML | 940 |
-| **the interface** | panes after Oberon's viewers, texts with looks, the toplevel as the shell | 1,240 |
+| **the interface** | panes after Oberon's viewers, texts with styles, the toplevel as the shell | 1,240 |
 | **the applications** | a shell, a calculator, a game, version control, the web | 670 |
 | **the libraries** | the standard library, graphics, a font | 750 |
 

@@ -79,7 +79,7 @@ Four things make this hold:
   own, the image's for Boot, the system's for System or Console).
   They give the capabilities on as `env`, a `Cap.t` record with all of
   them. The toplevel gives a command the one its type asks for
-  (`Types.capability`): clicking `Edit.store` runs `Edit.store
+  (`Types.capability`): clicking `Edit.save` runs `Edit.save
   env.disk`.
 - **A capability can be narrowed, not widened.** Who holds `Cap.disk`
   gets a `Cap.read` with `Cap.read d`, as Plan 9 opens a file `OREAD`.
@@ -151,7 +151,7 @@ value in the log (`ui/`, `system/`, `tests/screen.sh`,
 types (`kernel/analyze.dl`, `tests/analyze.sh`). Stage 7 is under way:
 a calculator and a game in panes (`apps/`, `games/`,
 `tests/screen/apps/screen.png`), the utilities as functions, and the
-document model: every text has looks, a page is stored as Markdown
+document model: every text has styles, a page is stored as Markdown
 (`ui/Doc`, `system/Help.md`, `tests/screen/doc/screen.png`) and holds
 elements, a calculator in a page; the help has a page per layer with
 its commands to click (`docs/pages/`, `tests/pages.sh`); an OCaml

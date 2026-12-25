@@ -18,20 +18,22 @@ comment beside the types:
 | column | track |
 | text view (`TextView`) | text frame (`TextFrames`) |
 | toolbar | menu frame (`MenuViewers`) |
+| style (`Texts.style`) | looks (`Texts.ChangeLooks`) |
+| `Edit.save` | `Edit.Store` |
 
 ## The modules
 
 | module | what it is |
 |---|---|
 | `ui/UI` | what an application gives the interface, an element, and what it is told, an event |
-| `ui/Texts` | the document model: characters, a look for each, elements |
+| `ui/Texts` | the document model: characters, a style for each, elements |
 | `ui/Syntax` | OCaml's colours: a class for each character of a text |
 | `ui/TextView` | a text shown in a rectangle: layout, caret, selection, drawing |
 | `ui/Doc` | a text read from and written to Markdown's marks |
 | `ui/Panes` | the screen's two columns, cut into panes of two views each |
-| `ui/Edit` | the editor's commands: view, look, insert, store, load |
+| `ui/Edit` | the editor's commands: view, style, insert, save, load |
 | `apps/` | the applications, each a pane or an element (Calc, Shell, Web, Music) |
-| `office/` | the office: a document beside a tool of looks and lists, a sheet, a picture, a deck of slides (Word, Sheet, Paint, Slides) |
+| `office/` | the office: a document beside a tool of styles and lists, a sheet, a picture, a deck of slides (Word, Sheet, Paint, Slides) |
 | `games/` | the games, apart from the applications so that `make loc` leaves them out (Snake, Breakout, Platformer) |
 | `system/System` | the loop: the events, given to the panes, then the screen drawn |
 | `system/Console` | the other loop, without a screen: a shell on the console |
@@ -51,7 +53,7 @@ Panes: panes_ (every pane), current_ (the one a command acts on),
   +-------------------------------------------------------------+
   | name, column (Left: the user's, Right: the system's),       |
   | top, bottom (its rows in the column)                        |
-  | toolbar ------> TextView.t "notes | Edit.store | ..."       |
+  | toolbar ------> TextView.t "notes | Edit.save | ..."        |
   | body ---------> TextView.t the text shown                   |
   | app : UI.element option           an application (Calc)     |
   | enter : (string -> string) option   a shell's Return        |
@@ -70,7 +72,7 @@ Panes: panes_ (every pane), current_ (the one a command acts on),
   Texts.t
   +-------------------------------------------------------------+
   | s : string          the characters, '\001' for an element   |
-  | looks : string      a byte for each: Plain, Heading, Code.. |
+  | styles : string     a byte for each: Plain, Heading, Code.. |
   | elements : (phrase * element) list, in the order of '\001'  |
   +-------------------------------------------------------------+
 
@@ -167,7 +169,7 @@ The middle button runs the phrase under it: the selection if the click
 is in it, else the code around it in a document, else the text
 between the separators (`'\n'`, `'|'`). Before it runs, the pane
 clicked becomes the current one (`Panes.set_current`), which is how
-`Edit.store` in a toolbar knows which text to store. `Command.run` hands
+`Edit.save` in a toolbar knows which text to store. `Command.run` hands
 the phrase to the toplevel, which is the image's, not a loaded
 module's (`kernel/Command.ml`, `kernel/image/Toplevel.ml`): it is
 compiled against every module loaded, run, and its value printed with
@@ -184,7 +186,7 @@ draws only what it changed:
 - a caret moved by an arrow or a click inverts its bar alone
   (`System.move_caret`), and sets `flipped_` so the screen is shown;
 - in a view, a line is drawn again only when its key changed (its
-  characters, their looks, where the selection is) or it moved; lines
+  characters, their styles, where the selection is) or it moved; lines
   that only scrolled are moved on the screen (`TextView.scroll_shown`).
   A line with an element is always drawn, since an element draws what
   it wants.

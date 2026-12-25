@@ -3,9 +3,9 @@
  *
  * The document model: a text is its characters, edited in place, and
  * every text of u-IX is one: a file's, a pane's toolbar, the log of the
- * commands, the tool of commands to click. Each character has a look,
+ * commands, the tool of commands to click. Each character has a style,
  * as Oberon's Texts give each piece a font and a colour; u-IX has one
- * font, so a look is a kind, and TextView chooses how it shows
+ * font, so a style is a kind, and TextView chooses how it shows
  * (plan_micro_ix.md, "Stage 7: the document model").
  *)
 
@@ -13,7 +13,9 @@
 (* The types *)
 (*****************************************************************************)
 
-type look = Plain | Heading | Strong | Emphasis | Code
+(* Oberon's looks (Texts.ChangeLooks): there a font, a colour and an
+ * offset. *)
+type style = Plain | Heading | Strong | Emphasis | Code
 
 (* An element (Oberon's, after Szyperski's Write): a character, '\001',
  * that stands for a UI.element#, drawn in its box of the line and
@@ -23,21 +25,21 @@ type look = Plain | Heading | Strong | Emphasis | Code
 let element_char : char = '\001'
 
 (* The characters in one string, made anew at each edit: a text of u-IX
- * is a page or two, and a string is the simplest model. The looks are
+ * is a page or two, and a string is the simplest model. The styles are
  * a second string, a byte a character; the elements a list, in the
  * order of their characters. *)
 type t = {
   mutable s : string;
-  mutable looks : string;
+  mutable styles : string;
   mutable elements : (string * UI.element) list;  (* with their phrase *)
 }
 
 (*****************************************************************************)
-(* The characters and their looks *)
+(* The characters and their styles *)
 (*****************************************************************************)
 
-(* A look's byte in t.looks. *)
-let look_byte (l : look) : char =
+(* A style's byte in t.styles. *)
+let style_byte (l : style) : char =
   match l with
   | Plain -> 'p'
   | Heading -> 'h'
@@ -45,8 +47,8 @@ let look_byte (l : look) : char =
   | Emphasis -> 'e'
   | Code -> 'c'
 
-let look (t : t) (i : int) : look =
-  match t.looks.[i] with
+let style (t : t) (i : int) : style =
+  match t.styles.[i] with
   | 'h' -> Heading
   | 's' -> Strong
   | 'e' -> Emphasis
@@ -55,14 +57,14 @@ let look (t : t) (i : int) : look =
 
 (* A text of plain characters. *)
 let create (s : string) : t =
-  { s; looks = String.make (String.length s) (look_byte Plain);
+  { s; styles = String.make (String.length s) (style_byte Plain);
     elements = [] }
 
-(* [replace t u]: t's characters, looks and elements made u's, so that
+(* [replace t u]: t's characters, styles and elements made u's, so that
  * a view showing t shows u (a page that came, Web.www). *)
 let replace (t : t) (u : t) : unit =
   t.s <- u.s;
-  t.looks <- u.looks;
+  t.styles <- u.styles;
   t.elements <- u.elements
 
 (* The characters, without the elements'. *)
@@ -71,35 +73,35 @@ let contents (t : t) : string =
 let length (t : t) : int = String.length t.s
 let get (t : t) (i : int) : char = t.s.[i]
 
-(* [sub t a b]: the characters from a to b, b excluded; sub_looks their
- * looks. *)
+(* [sub t a b]: the characters from a to b, b excluded; sub_styles their
+ * styles. *)
 let sub (t : t) (a : int) (b : int) : string = String.sub t.s a (b - a)
-let sub_looks (t : t) (a : int) (b : int) : string =
-  String.sub t.looks a (b - a)
+let sub_styles (t : t) (a : int) (b : int) : string =
+  String.sub t.styles a (b - a)
 
 (* [splice t a b s l]: the characters from a to b, b excluded, replaced
- * by s, their looks by l. *)
+ * by s, their styles by l. *)
 let splice (t : t) (a : int) (b : int) (s : string) (l : string) : unit =
   let n = length t in
   t.s <- String.sub t.s 0 a ^ s ^ String.sub t.s b (n - b);
-  t.looks <- String.sub t.looks 0 a ^ l ^ String.sub t.looks b (n - b)
+  t.styles <- String.sub t.styles 0 a ^ l ^ String.sub t.styles b (n - b)
 
-(* [set_looks t runs]: each run (a, z, l), the characters from a to z,
- * z excluded, given the look l. All in one copy of the looks: a page's
+(* [set_styles t runs]: each run (a, z, l), the characters from a to z,
+ * z excluded, given the style l. All in one copy of the styles: a page's
  * thousands of runs (Doc.read) were each a copy of the whole, and wp
  * OCaml's 81 KB page ran 547 M instructions, 305 M with one, most of
  * the difference the collector's. *)
-let set_looks (t : t) (runs : (int * int * look) list) : unit =
-  let b = Bytes.of_string t.looks in
-  runs |> List.iter (fun ((a, z, l) : int * int * look) ->
-    Bytes.fill b a (z - a) (look_byte l)
+let set_styles (t : t) (runs : (int * int * style) list) : unit =
+  let b = Bytes.of_string t.styles in
+  runs |> List.iter (fun ((a, z, l) : int * int * style) ->
+    Bytes.fill b a (z - a) (style_byte l)
   );
-  t.looks <- Bytes.to_string b
+  t.styles <- Bytes.to_string b
 
-(* [insert t at s]: s inserted before the character at, with the look
- * of the character before it, as typing goes on in the same look. *)
+(* [insert t at s]: s inserted before the character at, with the style
+ * of the character before it, as typing goes on in the same style. *)
 let insert (t : t) (at : int) (s : string) : unit =
-  let l = if at > 0 then t.looks.[at - 1] else look_byte Plain in
+  let l = if at > 0 then t.styles.[at - 1] else style_byte Plain in
   splice t at at s (String.make (String.length s) l)
 
 (*****************************************************************************)

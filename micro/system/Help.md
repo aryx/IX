@@ -2,17 +2,17 @@
 The mouse: **left** puts the caret, **middle** runs the phrase under
 it, the line or the selection, **right** selects. A phrase is u-ML,
 run by the toplevel, its value in the Log; a function is given the
-capability it wants, the toplevel's env: `Edit.store` for `Edit.store env.disk`.
+capability it wants, the toplevel's env: `Edit.save` for `Edit.save env.disk`.
 
-# Looks
-Select with the right button, then click a look with the middle one:
-`Edit.look Texts.Heading`
-`Edit.look Texts.Strong`
-`Edit.look Texts.Emphasis`
-`Edit.look Texts.Code`
-`Edit.look Texts.Plain`
-A file whose name ends in *.md* keeps its looks as Markdown's marks:
-`Edit.store` writes them, `Utils.cat "micro/system/Help.md"`
+# Styles
+Select with the right button, then click a style with the middle one:
+`Edit.style Texts.Heading`
+`Edit.style Texts.Strong`
+`Edit.style Texts.Emphasis`
+`Edit.style Texts.Code`
+`Edit.style Texts.Plain`
+A file whose name ends in *.md* keeps its styles as Markdown's marks:
+`Edit.save` writes them, `Utils.cat "micro/system/Help.md"`
 shows them.
 
 On a trackpad, Option-click is the middle button, Command-click
@@ -21,7 +21,7 @@ the right one.
 # Elements
 Select a place with the right button, then click:
 `Edit.insert "Calc.element ()"`
-A calculator in the page, which `Edit.store` keeps.
+A calculator in the page, which `Edit.save` keeps.
 
 # Pages
 A page for each layer of u-IX, its commands to click:

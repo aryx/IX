@@ -50,9 +50,9 @@ architecture is known to fit in them.
 | the screen cut into tracks of viewers, the user's track and the system's | the same, as columns of panes, the user's on the left two thirds | `ui/Panes.ml` |
 | the System.Tool text and the Log | the Tool and the Log panes | `system/Tool.txt`, `system/System.ml` |
 | the three buttons: point, execute, select | the same, as plan9port maps them on a trackpad | `system/System.ml` |
-| texts whose pieces have a font and a colour | texts whose characters have a look | `ui/Texts.ml` |
+| texts whose pieces have a font and a colour | texts whose characters have a style | `ui/Texts.ml` |
 | elements (Szyperski's Write): a character standing for an object that draws itself | the same, kept in the file as the phrase that made it | `ui/Texts.ml`, `ui/Doc.ml` |
-| commands that act on the last selection, wherever it is | `Edit.look` and the other commands | `ui/Edit.ml` |
+| commands that act on the last selection, wherever it is | `Edit.style` and the other commands | `ui/Edit.ml` |
 | tool texts: a page of commands to click | the help's pages | `system/Help.md`, `docs/pages/` |
 
 ### What u-IX changes
@@ -111,7 +111,7 @@ architecture is known to fit in them.
 - **Oberon's file directory**, a B-tree (FileDir, 352 lines). u-IX's is
   one flat table read at each call (`kernel/Files.ml`).
 - **Fonts.** Oberon has many, of several sizes, and a text's pieces
-  choose among them. u-IX has one bitmap font, so a look is a kind
+  choose among them. u-IX has one bitmap font, so a style is a kind
   (heading, code) that the text view shows in its own way.
 - **Many kinds of viewers and frames.** Oberon's gadgets and graphics
   editors came later in its history; u-IX's panes show a text, or an
@@ -142,7 +142,7 @@ u-ML, readable by whoever reads t-IX, was the plan's first decision.
 | STEPS | what it was | in u-IX |
 |---|---|---|
 | **Nile** (Amelang) | a language of stream stages for rendering; Gezira, 2D graphics with anti-aliasing and compositing in a few hundred lines of it | taken, lightly: shapes become spans, which are clipped, then painted, each stage a function given the next; no coverage, so no anti-aliasing (`graphics/Graphics.ml`) |
-| **Frank** | one kind of document as word processor, mail reader, slides and web pages, holding live objects | taken: every text is one model, with looks and elements; the editor, the Log, the Tool and the help are edited alike (`ui/Texts.ml`, `ui/Doc.ml`) |
+| **Frank** | one kind of document as word processor, mail reader, slides and web pages, holding live objects | taken: every text is one model, with styles and elements; the editor, the Log, the Tool and the help are edited alike (`ui/Texts.ml`, `ui/Doc.ml`) |
 | **OMeta** (Warth and Piumarta) | parsing expression grammars, extended to match any data, for every grammar of the system | planned, then not done: without operators of its own, u-ML's combinators read worse than recursive descent (`notes_language_choice.md`, section 9); `compiler/Parser.ml`'s helpers are the PEG's primitives without its combinators |
 | **Worlds** (Warth, Ohshima, Kaehler and Kay) | first-class scopes of side effects: run code in a world, then commit its changes or drop them | not yet; a candidate (`notes_design_choices.md`, section 7) |
 | **KScript** (Ohshima) | reactive values for the user interface, recomputed when what they depend on changes | not yet: it is the live documents of `notes_design_choices.md`, section 4 |

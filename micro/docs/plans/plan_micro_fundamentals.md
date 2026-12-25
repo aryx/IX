@@ -134,7 +134,7 @@ u-IX has no MMU and no modes: its types are its only protection.
 
 `../layers.md` accepts that a command that loops forever hangs u-IX
 "unless the machine gives a key to interrupt it". There is only one
-program, so what is lost is every text not stored.
+program, so what is lost is every text not saved.
 
 8. **Nothing stops a loop, and a runaway recursion or a full heap stops
    the machine** (run). `while true do () done` hangs. A recursion too
@@ -169,21 +169,21 @@ program, so what is lost is every text not stored.
 ### The editor and the panes
 
 10. **No cut, copy or paste** (read). Text can be selected, and the
-    selection can be run or given a look, but not deleted, copied or
+    selection can be run or given a style, but not deleted, copied or
     moved. `Edit.insert` inserts elements only.
     Fix: `Edit.cut`, `Edit.copy` and `Edit.paste` as commands, with the
-    looks and the elements kept. Oberon also has mouse chords for them.
+    styles and the elements kept. Oberon also has mouse chords for them.
     About 25 lines.
 11. **No undo** (read). `Edit.ml` lists it as dropped. t-IX's survey put
     tiny-emacs' undo among its four fundamentals. It is cheap here: a
-    text is an immutable string of characters, another of looks and a
+    text is an immutable string of characters, another of styles and a
     list of elements, so an undo keeps the three from before the edit.
     The memory it holds needs a bound. About 20 lines.
 12. **Unsaved text is thrown away without a question** (read).
     `Panes.close` closes the pane whatever its text, and so does the
     end of the window. m-IX fixed the same in mini-office.
     Fix: the pane knows whether its text changed since it was opened
-    or stored. A first `Panes.close` says so in the Log, and a second
+    or saved. A first `Panes.close` says so in the Log, and a second
     one closes. About 15 lines.
 13. **Typing past the bottom of a pane leaves the caret out of sight**
     (read). `System.typed` calls `TextView.reveal` after an arrow and after

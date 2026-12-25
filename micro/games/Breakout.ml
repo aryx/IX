@@ -166,7 +166,7 @@ let key (t : t) (k : char) : unit =
       else if k = 'r' then start t
 
 (*****************************************************************************)
-(* Its viewer *)
+(* Its pane *)
 (*****************************************************************************)
 
 let night : int = Graphics.rgb 32 32 64
@@ -226,6 +226,6 @@ let element (a : Cap.audio) () : UI.element =
   start t;
   { size = (16 + width, 36 + height); paint = draw t; update = update t }
 
-(* [view env] opens the game's viewer. *)
+(* [view env] opens the game's pane. *)
 let view (env : Cap.t) : unit =
-  ignore (Viewers.open_app "Breakout" (element env.audio ()) Viewers.Left)
+  ignore (Panes.open_app "Breakout" (element env.audio ()) Panes.Left)

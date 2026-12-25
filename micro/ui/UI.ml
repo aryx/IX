@@ -7,9 +7,9 @@
  * The rest of ui/ shows the elements, in one of two places:
  *
  *     Texts     a character of a text can stand for an element, and
- *     Frames    a frame draws it in the line, a calculator in a page;
- *     Viewers   a viewer can have an element in place of its text, a
- *               game that fills the viewer.
+ *     TextView  a view draws it in the line, a calculator in a page;
+ *     Panes     a pane can have an element in place of its text, a
+ *               game that fills the pane.
  *
  * System.loop() gives the events to the elements. An application
  * (Calc, Snake, Paint) makes an element and does not know in which of
@@ -62,7 +62,7 @@ let guarded_update (g : guard) (ev : event) : bool =
   g.raised = "" && (try g.inner.update ev with x -> fail g x; true)
 
 (* [guard e]: e, given no event and not drawn any more once it raised,
- * its exception said in its box: so that a wrong click in one viewer
+ * its exception said in its box: so that a wrong click in one pane
  * does not end the loop of all (System's). *)
 let guard (e : element) : element =
   let g = { inner = e; raised = "" } in

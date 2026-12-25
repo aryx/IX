@@ -32,13 +32,13 @@ lines are guesses.
    and no command runs one. Oberon's users compile a module and run its
    commands in the same session.
    Fix: `Load.load` given to `Command` as its other functions are, and
-   a command, say `Edit.load`, that loads the current viewer's text and
+   a command, say `Edit.load`, that loads the current pane's text and
    gives an error with its file and line. A module loaded a second time
    replaces the first for the phrases that come after, while the
    modules loaded before keep the old one, as Lisp's compiled callers
    may. About 20 lines.
-   **Done (2026-12-22).** `Edit.load`, in the menu of a `.ml` file's
-   viewer, and `Utils.load` from a shell (`Load.again`). A module is
+   **Done (2026-12-22).** `Edit.load`, in the toolbar of a `.ml` file's
+   pane, and `Utils.load` from a shell (`Load.again`). A module is
    not loaded again when another one's types are made of its own: that
    module would still give values of the old types, taken for the new.
    When a load fails, the module of before stays. Two limits are left:
@@ -54,7 +54,7 @@ lines are guesses.
    show what a module holds.
    Fix: `Toplevel.show` walks these values too. It needs the order of a
    record's fields and a constructor's rank, which `Compile`'s tables
-   have. It also needs a limit on depth and length, since a viewer
+   have. It also needs a limit on depth and length, since a pane
    holds a whole text and values may be cyclic. A capability stays
    `<abstr>`. About 30 lines.
 4. **An exception loses what it says** (run). `match 3 with 1 -> 2`
@@ -151,13 +151,13 @@ program, so what is lost is every text not stored.
    that rule is to be looked at first. About 40 lines, the machine's
    included.
 9. **(done)** **An application's exception ends the window's loop**
-   (run). `System.typed`, `clicked` and `ticked` call a viewer's
-   handler with nothing around it, and `Viewers.draw` calls its
+   (run). `System.typed`, `clicked` and `ticked` call a pane's
+   application with nothing around it, and `Panes.draw` calls its
    `paint`. An exception there reaches the boot, which exits ("exception
    Exit at its start"). m-IX had the same gap in mini-netscape, where
    one bad page took down every tab.
    Done (2026-12-24; the author: "let's do 2 too"): `UI.guard` wraps
-   each application (`Viewers.open_app`) and each element of a text
+   each application (`Panes.open_app`) and each element of a text
    (`Texts.insert_element`). Once its update or its paint raises, it is
    given no event and not drawn again, and its box says the exception
    (`exn_name`, new in Stdlib). In its box and not the Log, because the
@@ -166,7 +166,7 @@ program, so what is lost is every text not stored.
    application whose click raises `Exit`, then `1 + 2` clicked in the
    Tool still answered.
 
-### The editor and the viewers
+### The editor and the panes
 
 10. **No cut, copy or paste** (read). Text can be selected, and the
     selection can be run or given a look, but not deleted, copied or
@@ -180,23 +180,23 @@ program, so what is lost is every text not stored.
     list of elements, so an undo keeps the three from before the edit.
     The memory it holds needs a bound. About 20 lines.
 12. **Unsaved text is thrown away without a question** (read).
-    `Viewers.close` closes the viewer whatever its text, and so does the
+    `Panes.close` closes the pane whatever its text, and so does the
     end of the window. m-IX fixed the same in mini-office.
-    Fix: the viewer knows whether its text changed since it was opened
-    or stored. A first `Viewers.close` says so in the Log, and a second
+    Fix: the pane knows whether its text changed since it was opened
+    or stored. A first `Panes.close` says so in the Log, and a second
     one closes. About 15 lines.
-13. **Typing past the bottom of a viewer leaves the caret out of sight**
-    (read). `System.typed` calls `Frames.reveal` after an arrow and after
+13. **Typing past the bottom of a pane leaves the caret out of sight**
+    (read). `System.typed` calls `TextView.reveal` after an arrow and after
     a shell's Return, but not after a character. About 2 lines.
-14. **A viewer cannot be made taller or moved** (read). The author on
+14. **A pane cannot be made taller or moved** (read). The author on
     t-IX's windows (2026-11-18): "resizing a windows seems pretty
     fundamental feature of windowing system, moving windows too". In
-    Oberon you drag a viewer's title bar, which moves the border it
-    shares with the viewer above. That one gesture covers resizing.
+    Oberon you drag a pane's title bar, which moves the border it
+    shares with the pane above. That one gesture covers resizing.
     About 25 lines.
 15. **No search in a text** (read). A file of 400 lines can only be
     scrolled. Fix: `Edit.find "word"` moves the caret of the current
-    viewer to the next match and reveals it. About 15 lines.
+    pane to the next match and reveals it. About 15 lines.
 
 ### Version control
 
@@ -219,7 +219,7 @@ program, so what is lost is every text not stored.
   the phrase has run, so its root can probably be dropped then. The
   case to check is a phrase that runs another one (`Command.value`,
   `Shell`), whose root is then no longer the last. The phrase's code
-  must stay, since a viewer or a thread may hold a closure of it. The
+  must stay, since a pane or a thread may hold a closure of it. The
   code area therefore still fills, but much more slowly. About 10
   lines.
 - **The check that a `match` covers every case.** The author left it
@@ -264,7 +264,7 @@ program, so what is lost is every text not stored.
   the smallest int (run).
 - `let f ((x, x) : int * int)` is accepted, and OCaml refuses it (run).
 - `Web.load_`'s thread catches only `Failure` and, since gap 7,
-  `Invalid_argument`, so another exception leaves the viewer at
+  `Invalid_argument`, so another exception leaves the pane at
   "fetching ..." (read).
 - `Net.read` gives "" for a connection reset, as for one closed, so
   `Http.fetch` takes a page cut short for a whole one (read).
@@ -276,7 +276,7 @@ program, so what is lost is every text not stored.
 1. The wrong results first, as they are short: 5, 7 and 16.
 2. Then losing work: 8, 9, 12 and 13.
 3. Then writing programs on u-IX: 1, with 6, 3 and 4.
-4. Then the editor and the viewers: 10, 11, 14 and 15.
+4. Then the editor and the panes: 10, 11, 14 and 15.
 
 Each fix comes with its test in `micro/tests/` and its own commit.
 

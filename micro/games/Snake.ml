@@ -95,7 +95,7 @@ let turn (s : t) (k : char) : unit =
   | None -> if k = 'r' then start s
 
 (*****************************************************************************)
-(* Its viewer *)
+(* Its pane *)
 (*****************************************************************************)
 
 let night : int = Graphics.rgb 32 32 64  (* the field's *)
@@ -144,6 +144,6 @@ let element (a : Cap.audio) () : UI.element =
   { size = (16 + (cols * size), 36 + (rows * size));
     paint = draw s; update = update s }
 
-(* [view env] opens the game's viewer. *)
+(* [view env] opens the game's pane. *)
 let view (env : Cap.t) : unit =
-  ignore (Viewers.open_app "Snake" (element env.audio ()) Viewers.Left)
+  ignore (Panes.open_app "Snake" (element env.audio ()) Panes.Left)

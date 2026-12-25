@@ -1,2 +1,2 @@
-- : Viewers.viewer = <abstr>
+- : Panes.pane = <abstr>
 - : int = 3

@@ -2,10 +2,10 @@
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
  * The document model: a text is its characters, edited in place, and
- * every text of u-IX is one: a file's, a viewer's menu, the log of the
+ * every text of u-IX is one: a file's, a pane's toolbar, the log of the
  * commands, the tool of commands to click. Each character has a look,
  * as Oberon's Texts give each piece a font and a colour; u-IX has one
- * font, so a look is a kind, and Frames chooses how it shows
+ * font, so a look is a kind, and TextView chooses how it shows
  * (plan_micro_ix.md, "Stage 7: the document model").
  *)
 
@@ -59,7 +59,7 @@ let create (s : string) : t =
     elements = [] }
 
 (* [replace t u]: t's characters, looks and elements made u's, so that
- * a frame showing t shows u (a page that came, Web.www). *)
+ * a view showing t shows u (a page that came, Web.www). *)
 let replace (t : t) (u : t) : unit =
   t.s <- u.s;
   t.looks <- u.looks;

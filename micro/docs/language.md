@@ -147,7 +147,7 @@ fits in 30 bits (536870911 at most, else an error).
    what makes a capability one: `type disk = Disk_` in `kernel/Cap.ml`,
    whose value no other module can make (`tests/errors/abstract/`).
    u-IX uses it for that, for a module's state, a toplevel `ref`
-   that only its module sets (`Viewers.viewers_`), and for a helper
+   that only its module sets (`Panes.panes_`), and for a helper
    that other modules should not call (`Buffer.grow_`).
    Stdlib's are the exception, for the library and the kernel
    (`magic_`, `io_`). OCaml and tiny-ml do not know the rule: only

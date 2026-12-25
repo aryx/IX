@@ -2,13 +2,13 @@
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
  * The slides: a document (Doc) shown a section at a time, each from
- * a heading (#) to the next, as a deck of slides. The viewer's menu
+ * a heading (#) to the next, as a deck of slides. The pane's toolbar
  * says which slide it shows and has the phrases that turn them, to
  * click with the middle button:
  *
  *     Slides.view "micro/docs/pages/Talk.md"
  *
- *     Slides Talk.md 2/5 | Slides.back () | Slides.next () | Viewers.close
+ *     Slides Talk.md 2/5 | Slides.back () | Slides.next () | Panes.close
  *
  * u-IX's own: a deck is any document, with nothing to say where a
  * slide ends but its heading, so the same file is read as a page by
@@ -41,27 +41,27 @@ type deck = {
   name : string;
   slides : string array;
   mutable at : int;
-  viewer : Viewers.viewer;
+  pane : Panes.pane;
 }
 
 (* The deck last opened, which back and next turn. *)
 let deck_ : deck option ref = ref None
 
-(* The slide at d.at shown, and the menu saying it. *)
+(* The slide at d.at shown, and the toolbar saying it. *)
 let show (d : deck) : unit =
-  let v = d.viewer in
-  Texts.replace v.body.text (Doc.read d.slides.(d.at));
-  Texts.replace v.menu.text
+  let p = d.pane in
+  Texts.replace p.body.text (Doc.read d.slides.(d.at));
+  Texts.replace p.toolbar.text
     (Texts.create
        ("Slides " ^ d.name ^ " " ^ string_of_int (d.at + 1) ^ "/"
        ^ string_of_int (Array.length d.slides)
-       ^ " | Slides.back () | Slides.next () | Viewers.close"));
-  v.body.org <- 0;
-  v.body.caret <- -1;
-  v.body.sel <- (0, 0);
-  Frames.forget v.body;
-  Frames.forget v.menu;
-  Viewers.repaint ()
+       ^ " | Slides.back () | Slides.next () | Panes.close"));
+  p.body.org <- 0;
+  p.body.caret <- -1;
+  p.body.sel <- (0, 0);
+  TextView.forget p.body;
+  TextView.forget p.toolbar;
+  Panes.repaint ()
 
 (* The slide n after the one shown, if there is one. *)
 let turn (n : int) : unit =
@@ -74,11 +74,11 @@ let turn (n : int) : unit =
 let next () : unit = turn 1
 let back () : unit = turn (-1)
 
-(* [view r file]: the file's first slide in a viewer. *)
+(* [view r file]: the file's first slide in a pane. *)
 let view (r : Cap.read) (file : string) : unit =
   let slides = Array.of_list (split (Files.read r file)) in
-  let v = Viewers.open_text "Slides" (Texts.create "") Viewers.Left in
+  let p = Panes.open_text "Slides" (Texts.create "") Panes.Left in
   let name = List.hd (List.rev (String.split_on_char '/' file)) in
-  let d = { name; slides; at = 0; viewer = v } in
+  let d = { name; slides; at = 0; pane = p } in
   deck_ := Some d;
   show d

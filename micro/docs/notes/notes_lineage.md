@@ -47,8 +47,8 @@ architecture is known to fit in them.
 | modules linked by name when loaded (Modules) | the same, but from the source: the loader is micro-ml kept running | `kernel/image/Load.ml` |
 | the central loop, which runs each event and each task in turn, with no threads | the system's loop, an application ticked each twentieth of a second; threads beside it (below) | `system/System.ml` |
 | no preemption: a command runs until it returns | the same: a thread runs until it yields, so a loop that never yields holds u-IX | `kernel/Thread.ml` |
-| the screen cut into tracks of viewers, the user's track and the system's | the same, the user's on the left two thirds | `ui/Viewers.ml` |
-| the System.Tool text and the Log | the Tool and the Log viewers | `system/Tool.txt`, `system/System.ml` |
+| the screen cut into tracks of viewers, the user's track and the system's | the same, as columns of panes, the user's on the left two thirds | `ui/Panes.ml` |
+| the System.Tool text and the Log | the Tool and the Log panes | `system/Tool.txt`, `system/System.ml` |
 | the three buttons: point, execute, select | the same, as plan9port maps them on a trackpad | `system/System.ml` |
 | texts whose pieces have a font and a colour | texts whose characters have a look | `ui/Texts.ml` |
 | elements (Szyperski's Write): a character standing for an object that draws itself | the same, kept in the file as the phrase that made it | `ui/Texts.ml`, `ui/Doc.ml` |
@@ -100,7 +100,7 @@ architecture is known to fit in them.
   Unix, on t-IX and in a web page (`machine/`; `notes_machine.md`
   compares it with Wirth's Lilith, Ceres and RISC5).
 - **What u-IX has that Project Oberon 2013 has not.** A network: IP,
-  UDP, TCP, DNS, HTTP, and HTML read in a viewer, in about 900 lines
+  UDP, TCP, DNS, HTTP, and HTML read in a pane, in about 900 lines
   (`net/`, `apps/Web.ml`). The disk's files kept by snapshots
   (`apps/Vcs.ml`), OCaml shown in colours (`ui/Syntax.ml`), and a shell
   of Unix's form translated to the toplevel's phrases (`apps/Shell.ml`).
@@ -112,9 +112,9 @@ architecture is known to fit in them.
   one flat table read at each call (`kernel/Files.ml`).
 - **Fonts.** Oberon has many, of several sizes, and a text's pieces
   choose among them. u-IX has one bitmap font, so a look is a kind
-  (heading, code) that the frame shows in its own way.
+  (heading, code) that the text view shows in its own way.
 - **Many kinds of viewers and frames.** Oberon's gadgets and graphics
-  editors came later in its history; u-IX's viewers show a text, or an
+  editors came later in its history; u-IX's panes show a text, or an
   application drawing in its rectangle.
 
 ## 3. STEPS

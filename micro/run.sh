@@ -7,7 +7,7 @@
 # files to the disk, then loads them. On the console, Console
 # last, whose loop reads commands from the terminal, until its end
 # (Ctrl-D); with -window, System last, whose loop shows the Tool and
-# the Log viewers and takes the keys and the mouse from the window,
+# the Log panes and takes the keys and the mouse from the window,
 # until it is closed.
 # The disk is kept, _make/disk: the files written in a session are
 # there in the next one, and the system's files are written again over

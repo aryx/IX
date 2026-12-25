@@ -103,7 +103,7 @@ to JavaScript, booting mini-9pi from its SD card (a first version,
 slow), and **[t-IX](https://aryx.github.io/IX/t-ix.html)** is
 tiny-machine compiled to JavaScript, booting tiny-kernel, its window
 system and tetris, and **[u-IX](https://aryx.github.io/IX/u-ix.html)**
-is micro-machine compiled to JavaScript, booting u-IX to its viewers.
+is micro-machine compiled to JavaScript, booting u-IX to its panes.
 And most mini and tiny programs also run natively
 on Linux or macOS (the shell, the editors, the compilers, the browser,
 the games...). A program talks to its system through a single
@@ -236,7 +236,7 @@ removes from t-IX costs and buys.
 | **the compiler** | micro-ml: lexer, parser, types, code | 2,880 |
 | **the kernel**, in u-ML | the collector, the loader, the files, the threads, capabilities, the boot | 870 |
 | **the network**, in u-ML | IP, TCP, UDP, DNS, HTTP, HTML | 940 |
-| **the interface** | Oberon's viewers, texts with looks, the toplevel as the shell | 1,240 |
+| **the interface** | panes after Oberon's viewers, texts with looks, the toplevel as the shell | 1,240 |
 | **the applications** | a shell, a calculator, a game, version control, the web | 670 |
 | **the libraries** | the standard library, graphics, a font | 750 |
 

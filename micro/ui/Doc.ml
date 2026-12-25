@@ -24,7 +24,7 @@
  * sheet in the page's file (a sheet is a file of its own, Sheet) and
  * the drawing; the pages and \newpage; the office's undo, and its marks
  * beyond Markdown's (\u{}, \large{}); and troff's PDF and HTML, a page
- * here being read in its viewer, never printed.
+ * here being read in its pane, never printed.
  *)
 
 (*****************************************************************************)

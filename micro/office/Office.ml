@@ -1,7 +1,7 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * The office suite's tool: a viewer of the right track with a phrase
+ * The office suite's tool: a pane of the right column with a phrase
  * for each of its applications, each launched by a middle click, as
  * the Tool's Office.view opens it. A tool of its own, as Oberon's
  * Draw.Tool beside System.Tool, so that the Tool keeps a line for the
@@ -15,4 +15,4 @@ let tool : string =
 
 (* [view env] opens the suite's tool. *)
 let view (_ : Cap.t) : unit =
-  ignore (Viewers.open_text "Office" (Texts.create tool) Viewers.Right)
+  ignore (Panes.open_text "Office" (Texts.create tool) Panes.Right)

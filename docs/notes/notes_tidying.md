@@ -287,7 +287,7 @@ apps/Calc.ml, beside TinyAppCalculator, was the pilot.
   budget (`make loc`). But a micro/ module is mostly its t-IX twin with
   parts dropped, so the header says only what the twin's .mli does
   not: what the program is, its usage phrase (`Calc.view env`), what
-  is u-IX's own (Calc's element() and Viewers.open_app()), and
+  is u-IX's own (Calc's element() and Panes.open_app()), and
   dropped:. It refers the reader to the twin's .mli for the rest: the
   model, the worked example, the history, the exercises. dropped: also
   lists the twin's behaviors that differ (12 * + gives 144 in Calc,

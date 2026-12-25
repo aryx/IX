@@ -22,7 +22,7 @@ part's `.ml` files alone, and the row says so. t-IX in all:
 | a runtime in C | about 1,700 | the collector and loader in u-ML, over `Mem` |
 | separate compilation and linking | 2,532 | modules linked by the loader, by name |
 | a shell language | 1,016 | the u-ML toplevel |
-| a window system as its own program | 1,468 | viewers inside the one program |
+| a window system as its own program | 1,468 | panes inside the one program |
 | debugging from outside a process | 1,159 | values inspected from the toplevel |
 | a machine like a real one | 3,302 | a stack machine made for u-ML |
 | a program for each use of text | 1,487 and more | one document model |
@@ -48,9 +48,9 @@ so given; few are ported.
 | as, lk, ar, build | modules the loader links | separate compilation |
 | rc, sh | the u-ML toplevel | a shell language |
 | utils: cat, ls, wc... | functions applied at the toplevel | `apps/Utils` |
-| windows | viewers | a window system |
+| windows | panes | a window system |
 | debug, prof, trace | values inspected from the toplevel | debugging |
-| emacs, ed | the text viewers, edited where they are shown | `ui/Edit` |
+| emacs, ed | the text panes, edited where they are shown | `ui/Edit` |
 | troff, office | one document model, and a sheet in its own file; slides as a document's sections | `ui/Doc`, `office/Word`, `office/Sheet`, `office/Slides`; a program for each use of text |
 | calc | the calculator | `apps/Calc` |
 | tetris | a snake | `games/Snake` |
@@ -148,8 +148,8 @@ programs that know nothing of each other.
 **What it buys:** programs that do not know each other share the
 screen, each believing it has a screen of its own (Plan 9's rio).
 
-**u-IX instead:** the screen cut into viewers inside the one program,
-as in Oberon; every viewer shows a text or a document.
+**u-IX instead:** the screen cut into panes inside the one program,
+as Oberon's into viewers; every pane shows a text or a document.
 
 ## Debugging from outside a process
 
@@ -214,9 +214,9 @@ peer's).
 tables in columns; and data kept in tables, with indexes and queries.
 
 **u-IX instead:** a page is turned into the document model's Markdown
-(`net/Html`, 221 lines) and shown in a viewer as any text
+(`net/Html`, 221 lines) and shown in a pane as any text
 (`apps/Web`, 124). A link is a phrase to click, so following one needs
-nothing of the viewers.
+nothing of the panes.
 
 **What it costs u-IX:** no pictures, no columns, no address bar, and
 nothing shown before the whole page is read. There is no database.

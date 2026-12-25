@@ -1,7 +1,7 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * The spreadsheet: a grid of cells in a viewer, each a number, a text or
+ * The spreadsheet: a grid of cells in a pane, each a number, a text or
  * a formula after an =, such as =b1*2+sum(a1:a3). Its cells, their
  * values and how a formula is computed are t-IX's: the Sheet.mli header
  * of tiny-office (TinyOffice/) tells them, with VisiCalc's history.
@@ -12,7 +12,7 @@
  * t-IX keeps them in a page ("b3 =b1+b2"), written again at each
  * Enter. So a page holds a sheet as the phrase that makes it,
  * {{Sheet.element "budget.sheet"}}, and the sheet's cells stay in its
- * file, which any viewer also shows as text.
+ * file, which any pane also shows as text.
  *
  * A cell is chosen by a click or the arrows, and what it holds comes
  * to the line above the grid, where it is typed: Enter puts it back in
@@ -22,7 +22,7 @@
  * Against t-IX's sheet (TinyOffice's Sheet): the ranges of cells
  * selected, copied, emptied and pasted; the sheet as a Markdown table
  * in a page's file; and its 26 columns and 99 rows, here the 6 and 12
- * of the viewer. Its chart is a module of its own, Chart, which reads
+ * of the pane. Its chart is a module of its own, Chart, which reads
  * the sheet's file.
  *)
 
@@ -234,7 +234,7 @@ let enter (s : t) : unit =
   choose s s.col (s.row + 1)
 
 (*****************************************************************************)
-(* Its viewer *)
+(* Its pane *)
 (*****************************************************************************)
 
 let cell_w : int = 72
@@ -333,6 +333,6 @@ let element (d : Cap.disk) (file : string) : UI.element =
             bar + ((rows + 1) * cell_h) + 8);
     paint = draw s; update = update s }
 
-(* [view d file] opens the sheet of file in a viewer. *)
+(* [view d file] opens the sheet of file in a pane. *)
 let view (d : Cap.disk) (file : string) : unit =
-  ignore (Viewers.open_app file (element d file) Viewers.Left)
+  ignore (Panes.open_app file (element d file) Panes.Left)

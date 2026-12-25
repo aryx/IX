@@ -25,17 +25,17 @@ Four questions, asked of each part:
    of one program only saves its own lines, and that is t-IX's work,
    not u-IX's.
 2. **Does it live inside the one system?** In u-IX, a new thing should
-   be a function called at the toplevel, a viewer, or an element in a
+   be a function called at the toplevel, a pane, or an element in a
    page. It should not be a program with its own main loop, its own
    commands or its own way to draw.
 3. **Does it reuse the shared machinery?** That machinery is the
    document model (`ui/Doc`), the toplevel and its phrases, Graphics'
-   few shapes, the viewers, and the capabilities. A part that needs a
+   few shapes, the panes, and the capabilities. A part that needs a
    second copy of one of them has found a layer it should have shared.
 4. **Is its data a u-ML value, or a text that u-IX defines?** A file
    format taken from outside is a layer of compatibility. Data that is
    a value needs no format at all. Data kept in a file should be a text
-   that a viewer can show and a person can edit.
+   that a pane can show and a person can edit.
 
 A "no" is not always a fault. It is a cost to name, with what it buys,
 as the tiny note says of its own test.
@@ -47,7 +47,7 @@ test:
 
 | part | how the test shaped it |
 |---|---|
-| `office/Sheet` | An element, so a page holds a sheet as the phrase that makes it (question 2). Its cells are a file of text, one line a cell, that any viewer shows (question 4). |
+| `office/Sheet` | An element, so a page holds a sheet as the phrase that makes it (question 2). Its cells are a file of text, one line a cell, that any pane shows (question 4). |
 | `apps/Music` | A tune is a text that u-IX defines (`e5 - b4 c5`), not a WAV, MOD or MIDI file (question 4). The speaker is a device behind a capability, `Cap.audio`, as the screen and the disk are (question 3). It plays one stream, so the mixer of voices in t-IX's kernel is a layer u-IX does not have. |
 | `office/Paint` | A picture is a list of shapes drawn with Graphics' Polygon, Line and Text, which the rest of the system already used (question 3). There is no bitmap editor and no file format for images. |
 | `games/Snake` | An element that a Tick moves, with no loop of its own (question 2). |
@@ -88,7 +88,7 @@ Some parts of u-IX answer "no" to a question, each for a reason.
 
 - Ask first which layer it would remove, or which layer it would live
   inside. When the answer is "neither", the part may belong in t-IX.
-- Make it an element when it can be one, with `view` as a viewer of
+- Make it an element when it can be one, with `view` as a pane of
   that element, as `office/Sheet` and `apps/Music` do. A page can then
   hold it.
 - Give it a capability only when it reaches a device, and a new device

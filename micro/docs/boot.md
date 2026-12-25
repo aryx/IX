@@ -68,7 +68,7 @@ limit        the stack, down from the memory's end
 
 The code area is an eighth of the memory between the image's end and
 the stack (`Heap.code_lo`): the whole interface's code, some 350 KB,
-must fit in it, as must a module loaded again from a viewer
+must fit in it, as must a module loaded again from a pane
 (`Edit.load`), which takes new room and never gives the old back.
 
 ## The steps of a boot
@@ -104,7 +104,7 @@ system's files again over their old copies.
 
 ## The kernel's entry: how the loaded system reaches the toplevel
 
-A phrase clicked in a viewer must be compiled against every module
+A phrase clicked in a pane must be compiled against every module
 loaded, which only the image's compiler knows: its tables are the
 loaded modules' (`Load.t`). But the loaded System cannot name the
 image's Toplevel, which is on the other side. So the machine keeps one

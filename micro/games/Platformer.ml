@@ -263,7 +263,7 @@ let release (t : t) (k : char) : unit =
   | _ -> ()
 
 (*****************************************************************************)
-(* Its viewer *)
+(* Its pane *)
 (*****************************************************************************)
 
 let sky : int = Graphics.rgb 96 160 255
@@ -354,6 +354,6 @@ let element (a : Cap.audio) () : UI.element =
   { size = (16 + view_w, 36 + (rows * tile)); paint = draw t;
     update = update t }
 
-(* [view env] opens the game's viewer. *)
+(* [view env] opens the game's pane. *)
 let view (env : Cap.t) : unit =
-  ignore (Viewers.open_app "Platformer" (element env.audio ()) Viewers.Left)
+  ignore (Panes.open_app "Platformer" (element env.audio ()) Panes.Left)

@@ -1,6 +1,6 @@
 # u-IX in five slides
 A whole system in under **10,000 lines**, in one language, u-ML.
-Click `Slides.next ()` in the menu above with the middle button.
+Click `Slides.next ()` in the toolbar above with the middle button.
 
 # One address space
 No processes and no system calls: the kernel is a loader, a

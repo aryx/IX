@@ -2,14 +2,14 @@
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
  * The system's loop, Oberon's: the screen made of the Tool and the
- * Log viewers, then each event of the keys and the mouse handled, and
+ * Log panes, then each event of the keys and the mouse handled, and
  * the screen drawn again, until the input ends. The mouse's buttons
  * are Oberon's:
  *
  *     left      the caret there, and the keys typed go there
  *     middle    the phrase there run by the toplevel, its value in the
  *               log: the selection if the click is in it, else the
- *               text between the nearest '\n' or '|' (a menu's
+ *               text between the nearest '\n' or '|' (a toolbar's
  *               commands are set off by '|', and so are the Tool's
  *               columns)
  *     right     a selection, from where it is pressed to where it is
@@ -19,10 +19,10 @@
  * middle button and a Command-click the right one, as plan9port does.
  *
  * The arrows up and down (a step of the wheel, in tiny-machine-window)
- * scroll the viewer with the caret. An application's viewer
- * (Viewers.handler) is given the keys when it has the focus, the left
+ * scroll the pane with the caret. An application's pane
+ * (Panes.app) is given the keys when it has the focus, the left
  * button's clicks and drags, and a tick every twentieth of a second while
- * it is open. After an event, only the viewers it touched are drawn
+ * it is open. After an event, only the panes it touched are drawn
  * again, all of them when one was opened or closed: a whole screen
  * takes most of a second of the machine's.
  *
@@ -48,12 +48,12 @@ let tool : Texts.t =
   Texts.create
     (try Files.read caps.read "micro/system/Tool.txt" with Not_found -> "")
 
-(* The frame the keys go to, and its viewer; where the right button
+(* The view the keys go to, and its pane; where the right button
  * was pressed. *)
-let focus_ : (Viewers.viewer * Frames.t) option ref = ref None
+let focus_ : (Panes.pane * TextView.t) option ref = ref None
 let anchor_ : int ref = ref 0
 
-(* The element clicked last, in the focus's frame: it takes the keys. *)
+(* The element clicked last, in the focus's view: it takes the keys. *)
 let keyed_ : UI.element option ref = ref None
 
 (*****************************************************************************)
@@ -95,14 +95,14 @@ let reference (t : Texts.t) (at : int) : string option =
  * [3]; the code around it, when it is code in a document, so that a
  * line of prose runs only its code; else what is between the
  * separators. *)
-let phrase (f : Frames.t) (at : int) : string =
-  let a, z = f.sel in
-  if a < z && at >= a && at < z then Texts.sub f.text a z
+let phrase (v : TextView.t) (at : int) : string =
+  let a, z = v.sel in
+  if a < z && at >= a && at < z then Texts.sub v.text a z
   else
-    match reference f.text at with
+    match reference v.text at with
     | Some p -> p
     | None ->
-        let t = f.text in
+        let t = v.text in
         let code = at < Texts.length t && Texts.look t at = Texts.Code in
         let stop (i : int) : bool =
           Texts.get t i = '\n' || (code && Texts.look t i <> Texts.Code)
@@ -115,22 +115,22 @@ let phrase (f : Frames.t) (at : int) : string =
 (* The Tool, the Log and the background's menu *)
 (*****************************************************************************)
 
-let log_viewer_ : Viewers.viewer option ref = ref None
-let open_tool () : unit = ignore (Viewers.open_text "Tool" tool Viewers.Right)
+let log_pane_ : Panes.pane option ref = ref None
+let open_tool () : unit = ignore (Panes.open_text "Tool" tool Panes.Right)
 let open_log () : unit =
-  log_viewer_ := Some (Viewers.open_text "Log" log Viewers.Right)
+  log_pane_ := Some (Panes.open_text "Log" log Panes.Right)
 
 (* The background's menu, as rio's: shown while the right button is held
- * where no viewer is, the item under the mouse selected, run when the
- * button is let go. So that closing every viewer leaves a way back. *)
+ * where no pane is, the item under the mouse selected, run when the
+ * button is let go. So that closing every pane leaves a way back. *)
 let items : (string * (unit -> unit)) list =
   [ ("Tool", open_tool); ("Log", open_log);
     ("Shell", (fun () -> Shell.view caps.read));
     ("Help", (fun () -> Edit.view caps.read "micro/system/Help.md"));
     ("Notes", (fun () -> Edit.view caps.read "notes")) ]
 
-let popup : Frames.t =
-  Frames.create (Texts.create (String.concat "\n" (List.map fst items)))
+let popup : TextView.t =
+  TextView.create (Texts.create (String.concat "\n" (List.map fst items)))
     Graphics.paper
 
 let shown_ : bool ref = ref false
@@ -147,11 +147,11 @@ let menu_moved (x : int) (y : int) (buttons : int) : unit =
   let r = popup.rect in
   popup.sel <-
     (if Graphics.inside r x y then
-       Texts.line popup.text (Frames.locate popup x y)
+       Texts.line popup.text (TextView.locate popup x y)
      else (0, 0));
   if buttons land Input.right = 0 then begin
     shown_ := false;
-    Viewers.repaint ();
+    Panes.repaint ();
     let a, z = popup.sel in
     if a < z then List.assoc (Texts.sub popup.text a z) items ()
   end
@@ -160,28 +160,28 @@ let menu_moved (x : int) (y : int) (buttons : int) : unit =
 (* What to draw again *)
 (*****************************************************************************)
 
-(* The viewers to draw again after the event. *)
-let touched_ : Viewers.viewer list ref = ref []
-let touch (v : Viewers.viewer) : unit = touched_ := v :: !touched_
+(* The panes to draw again after the event. *)
+let touched_ : Panes.pane list ref = ref []
+let touch (p : Panes.pane) : unit = touched_ := p :: !touched_
 
-(* The event ev to e, an application or an element of v: v drawn again
+(* The event ev to e, an application or an element of p: p drawn again
  * when e asks. *)
-let tell (v : Viewers.viewer) (e : UI.element) (ev : UI.event) : unit =
-  if e.update ev then touch v
+let tell (p : Panes.pane) (e : UI.element) (ev : UI.event) : unit =
+  if e.update ev then touch p
 
-(* Whether a caret was moved on the screen, with no viewer to draw. *)
+(* Whether a caret was moved on the screen, with no pane to draw. *)
 let flipped_ : bool ref = ref false
 
-(* [move_caret f i]: f's caret moved to i, -1 for none. opti: its bar
- * alone is drawn, not its viewer, which makes an arrow or a click 20
- * times faster. A closed viewer's frame is no longer on the screen:
+(* [move_caret v i]: v's caret moved to i, -1 for none. opti: its bar
+ * alone is drawn, not its pane, which makes an arrow or a click 20
+ * times faster. A closed pane's view is no longer on the screen:
  * nothing to draw. *)
-let move_caret (f : Frames.t) (i : int) : unit =
-  f.caret <- i;
-  match Viewers.of_frame f with
+let move_caret (v : TextView.t) (i : int) : unit =
+  v.caret <- i;
+  match Panes.of_view v with
   | Some _ ->
-      Frames.hide_caret screen f;
-      Frames.show_caret screen f;
+      TextView.hide_caret screen v;
+      TextView.show_caret screen v;
       flipped_ := true
   | None -> ()
 
@@ -189,19 +189,19 @@ let move_caret (f : Frames.t) (i : int) : unit =
 (* A phrase run *)
 (*****************************************************************************)
 
-(* The keys to the frame f of w, and to its element e if any. *)
-let give_keys (w : Viewers.viewer) (f : Frames.t) (e : UI.element option)
+(* The keys to the view v of w, and to its element e if any. *)
+let give_keys (w : Panes.pane) (v : TextView.t) (e : UI.element option)
     : unit =
   (match !focus_ with Some (_, g) -> move_caret g (-1) | None -> ());
-  focus_ := Some (w, f);
+  focus_ := Some (w, v);
   keyed_ := e
 
 (* What a phrase or the menu opened takes the keys: an application's
- * viewer, or a shell's, its caret at its end. *)
-let opened (before : Viewers.viewer option) : bool =
-  match Viewers.current () with
+ * pane, or a shell's, its caret at its end. *)
+let opened (before : Panes.pane option) : bool =
+  match Panes.current () with
   | Some w when (match before with Some b -> w != b | None -> true) -> (
-      match (w.handler, w.enter) with
+      match (w.app, w.enter) with
       | None, None -> false
       | _ ->
           give_keys w w.body None;
@@ -210,28 +210,28 @@ let opened (before : Viewers.viewer option) : bool =
           true)
   | _ -> false
 
-(* [run v f at]: the phrase at in the frame f of v run, in the log. *)
-let run (v : Viewers.viewer) (f : Frames.t) (at : int) : unit =
-  let p = String.trim (phrase f at) in
-  if p <> "" then begin
-    Viewers.set_current v;
-    let sel = !Frames.selection in
-    let count (g : Frames.t) : int = List.length (Texts.elements g.text) in
+(* [run p v at]: the phrase at in the view v of p run, in the log. *)
+let run (p : Panes.pane) (v : TextView.t) (at : int) : unit =
+  let s = String.trim (phrase v at) in
+  if s <> "" then begin
+    Panes.set_current p;
+    let sel = !TextView.selection in
+    let count (g : TextView.t) : int = List.length (Texts.elements g.text) in
     let n = match sel with Some g -> count g | None -> 0 in
-    let result = Command.run p in
+    let result = Command.run s in
     (* what the phrase opened or put in a page takes the keys: a
-     * viewer, an element *)
-    (if not (opened (Some v)) then
+     * pane, an element *)
+    (if not (opened (Some p)) then
        match sel with
        | Some g when count g > n -> (
-           match (Viewers.of_frame g, Texts.element g.text (fst g.sel)) with
+           match (Panes.of_view g, Texts.element g.text (fst g.sel)) with
            | Some w, Some e -> give_keys w g (Some e)
            | _ -> ())
        | _ -> ());
     print_endline result;
-    Texts.insert log (Texts.length log) (p ^ "\n  " ^ result ^ "\n");
-    match !log_viewer_ with
-    | Some l -> Frames.reveal l.body (Texts.length log)
+    Texts.insert log (Texts.length log) (s ^ "\n  " ^ result ^ "\n");
+    match !log_pane_ with
+    | Some l -> TextView.reveal l.body (Texts.length log)
     | None -> ()
   end
 
@@ -252,18 +252,18 @@ let arrow (t : Texts.t) (i : int) (a : Input.arrow) : int =
   | Input.Right -> min (Texts.length t) (i + 1)
 
 (* Whether the caret is at the end of a shell's text. *)
-let at_end (v : Viewers.viewer) (f : Frames.t) : bool =
-  f == v.body && f.caret = Texts.length f.text
-  && v.enter <> None
+let at_end (p : Panes.pane) (v : TextView.t) : bool =
+  v == p.body && v.caret = Texts.length v.text
+  && p.enter <> None
 
 (* Return there: the last line given to the shell, its answer appended. *)
-let enter (v : Viewers.viewer) (f : Frames.t) : unit =
-  match v.enter with
+let enter (p : Panes.pane) (v : TextView.t) : unit =
+  match p.enter with
   | Some answer ->
-      let s, e = Texts.line f.text f.caret in
-      Texts.insert f.text e (answer (Texts.sub f.text s e));
-      f.caret <- Texts.length f.text;
-      Frames.reveal f f.caret
+      let s, e = Texts.line v.text v.caret in
+      Texts.insert v.text e (answer (Texts.sub v.text s e));
+      v.caret <- Texts.length v.text;
+      TextView.reveal v v.caret
   | None -> ()
 
 (* The key c to the focus: to its application or element, which take
@@ -272,44 +272,44 @@ let enter (v : Viewers.viewer) (f : Frames.t) : unit =
 let typed (c : char) : unit =
   match !focus_ with
   | None -> ()
-  | Some (v, f) -> (
-      match (v.handler, !keyed_, Input.arrow c) with
-      | Some h, _, _ -> tell v h (UI.Key c)
-      | None, Some e, _ -> tell v e (UI.Key c)
-      | None, None, Some Input.Up when f.caret < 0 ->
-          touch v; Frames.scroll f (-1)
-      | None, None, Some Input.Down when f.caret < 0 ->
-          touch v; Frames.scroll f 1
-      | None, None, _ when f.caret < 0 -> touch v
+  | Some (p, v) -> (
+      match (p.app, !keyed_, Input.arrow c) with
+      | Some app, _, _ -> tell p app (UI.Key c)
+      | None, Some e, _ -> tell p e (UI.Key c)
+      | None, None, Some Input.Up when v.caret < 0 ->
+          touch p; TextView.scroll v (-1)
+      | None, None, Some Input.Down when v.caret < 0 ->
+          touch p; TextView.scroll v 1
+      | None, None, _ when v.caret < 0 -> touch p
       | None, None, Some a ->
-          (* the viewer drawn again only when it scrolled (move_caret) *)
-          let org = f.org in
-          move_caret f (arrow f.text f.caret a);
-          if f.caret < f.org then Frames.scroll f (-1)
-          else Frames.reveal f f.caret;
-          if f.org <> org then touch v
-      | None, None, None when c = '\n' && at_end v f -> touch v; enter v f
+          (* the pane drawn again only when it scrolled (move_caret) *)
+          let org = v.org in
+          move_caret v (arrow v.text v.caret a);
+          if v.caret < v.org then TextView.scroll v (-1)
+          else TextView.reveal v v.caret;
+          if v.org <> org then touch p
+      | None, None, None when c = '\n' && at_end p v -> touch p; enter p v
       | None, None, None when c = '\008' || c = '\127' ->
-          touch v;
-          if f.caret > 0 then begin
-            Texts.delete f.text (f.caret - 1) f.caret;
-            f.caret <- f.caret - 1
+          touch p;
+          if v.caret > 0 then begin
+            Texts.delete v.text (v.caret - 1) v.caret;
+            v.caret <- v.caret - 1
           end
       | None, None, None ->
-          touch v;
+          touch p;
           if Char.code c < 128 then begin
-            Texts.insert f.text f.caret (String.make 1 c);
-            f.caret <- f.caret + 1
+            Texts.insert v.text v.caret (String.make 1 c);
+            v.caret <- v.caret + 1
           end)
 
 (* The key c let go, which only an application or an element wants. *)
 let released (c : char) : unit =
   match !focus_ with
   | None -> ()
-  | Some (v, _) -> (
-      match (v.handler, !keyed_) with
-      | Some h, _ -> tell v h (UI.Release c)
-      | None, Some e -> tell v e (UI.Release c)
+  | Some (p, _) -> (
+      match (p.app, !keyed_) with
+      | Some app, _ -> tell p app (UI.Release c)
+      | None, Some e -> tell p e (UI.Release c)
       | None, None -> ())
 
 (*****************************************************************************)
@@ -317,61 +317,61 @@ let released (c : char) : unit =
 (*****************************************************************************)
 
 (* The mouse at x y with its buttons, before the ones of the event
- * before. opti: Frames.locate, a layout of the frame, is called only by
+ * before. opti: TextView.locate, a layout of the view, is called only by
  * the cases that want it, not at each move of the mouse. *)
 let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
   let pressed (k : int) : bool = buttons land k <> 0 && before land k = 0 in
-  match Viewers.at x y with
+  match Panes.at x y with
   | _ when !shown_ ->
-      let before = Viewers.current () in
+      let before = Panes.current () in
       menu_moved x y buttons;
       ignore (opened before)
   | None -> if pressed Input.right then show_menu x y
-  | Some (v, f) when pressed Input.wheel_up || pressed Input.wheel_down ->
+  | Some (p, v) when pressed Input.wheel_up || pressed Input.wheel_down ->
       (* as Plan 9's buttons 8 and 16, by as many lines as the event has
        * steps *)
       let n = 1 + (buttons lsr 5) in
-      Frames.scroll f (if pressed Input.wheel_up then -n else n);
-      touch v
-  | Some (v, f) when pressed Input.left -> (
-      Viewers.set_current v;
-      match v.handler with
-      | Some h when f == v.body ->
-          give_keys v f None; tell v h (UI.Press (f.rect, x, y))
+      TextView.scroll v (if pressed Input.wheel_up then -n else n);
+      touch p
+  | Some (p, v) when pressed Input.left -> (
+      Panes.set_current p;
+      match p.app with
+      | Some app when v == p.body ->
+          give_keys p v None; tell p app (UI.Press (v.rect, x, y))
       | _ -> (
-          match Frames.hit f x y with
+          match TextView.hit v x y with
           | Some (e, r) ->
-              give_keys v f (Some e); tell v e (UI.Press (r, x, y))
+              give_keys p v (Some e); tell p e (UI.Press (r, x, y))
           | None ->
-              give_keys v f None;
-              if fst f.sel < snd f.sel then touch v;
-              f.sel <- (0, 0);
-              move_caret f (Frames.locate f x y)))
-  | Some (v, f) when pressed Input.middle -> (
-      run v f (Frames.locate f x y);
-      touch v;
+              give_keys p v None;
+              if fst v.sel < snd v.sel then touch p;
+              v.sel <- (0, 0);
+              move_caret v (TextView.locate v x y)))
+  | Some (p, v) when pressed Input.middle -> (
+      run p v (TextView.locate v x y);
+      touch p;
       (* the command may have changed the last selection's text *)
-      (match !Frames.selection with
+      (match !TextView.selection with
        | Some g -> (
-           match Viewers.of_frame g with Some w -> touch w | None -> ())
+           match Panes.of_view g with Some w -> touch w | None -> ())
        | None -> ());
-      match !log_viewer_ with Some l -> touch l | None -> ())
-  | Some (v, f) when pressed Input.right ->
-      let i = Frames.locate f x y in
+      match !log_pane_ with Some l -> touch l | None -> ())
+  | Some (p, v) when pressed Input.right ->
+      let i = TextView.locate v x y in
       anchor_ := i;
-      Frames.selection := Some f;
-      f.sel <- (i, i);
-      touch v
-  | Some (v, f) when buttons land Input.right <> 0 ->
-      let i = Frames.locate f x y in
-      f.sel <- (min !anchor_ i, max !anchor_ i);
-      touch v
-  | Some (v, f) when buttons land Input.left <> 0 -> (
-      match v.handler with
-      | Some h when f == v.body -> tell v h (UI.Drag (f.rect, x, y))
+      TextView.selection := Some v;
+      v.sel <- (i, i);
+      touch p
+  | Some (p, v) when buttons land Input.right <> 0 ->
+      let i = TextView.locate v x y in
+      v.sel <- (min !anchor_ i, max !anchor_ i);
+      touch p
+  | Some (p, v) when buttons land Input.left <> 0 -> (
+      match p.app with
+      | Some app when v == p.body -> tell p app (UI.Drag (v.rect, x, y))
       | _ -> (
-          match Frames.hit f x y with
-          | Some (e, r) -> tell v e (UI.Drag (r, x, y))
+          match TextView.hit v x y with
+          | Some (e, r) -> tell p e (UI.Drag (r, x, y))
           | None -> ()))
   | Some _ -> ()
 
@@ -383,12 +383,12 @@ let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
 let redraw () : unit =
   let t = !touched_ in
   touched_ := [];
-  if !flipped_ || t <> [] || Viewers.moved () || !shown_ then begin
+  if !flipped_ || t <> [] || Panes.moved () || !shown_ then begin
     flipped_ := false;
-    Viewers.draw screen font t;
+    Panes.draw screen font t;
     if !shown_ then begin
-      Frames.forget popup;
-      Frames.draw screen font popup;
+      TextView.forget popup;
+      TextView.draw screen font popup;
       Graphics.draw screen (Graphics.whole screen) (Color Graphics.black)
         (Frame popup.rect)
     end;
@@ -397,9 +397,9 @@ let redraw () : unit =
 
 (* A period passed: the applications and the elements told. *)
 let ticked () : unit =
-  Viewers.live () |> List.iter (fun (v : Viewers.viewer) ->
-    (match v.handler with Some h -> tell v h UI.Tick | None -> ());
-    Texts.elements v.body.text |> List.iter (fun e -> tell v e UI.Tick)
+  Panes.live () |> List.iter (fun (p : Panes.pane) ->
+    (match p.app with Some app -> tell p app UI.Tick | None -> ());
+    Texts.elements p.body.text |> List.iter (fun e -> tell p e UI.Tick)
   )
 
 (* The time between two ticks, in ms: 20 frames a second for a game. *)
@@ -407,7 +407,7 @@ let period : int = 50
 
 (* [loop before due]: the events handled from now on, before the
  * mouse's buttons, and the next tick wanted when Clock.millis() is due.
- * The wait ends at due when a viewer wants the time, or when another
+ * The wait ends at due when a pane wants the time, or when another
  * thread may open one (Web.www); else it lasts as long as it takes.
  *
  * The ticks follow the clock, not the waits: a key held or the mouse
@@ -418,7 +418,7 @@ let period : int = 50
  * since a machine resumed from a file has a clock that starts again. *)
 let rec loop (before : int) (due : int) : unit =
   let wait =
-    match Viewers.live () with
+    match Panes.live () with
     | [] when Thread.count () = 1 -> 0
     | _ -> max 1 (min period (due - Clock.millis caps.clock))
   in
@@ -444,7 +444,7 @@ and next (before : int) (due : int) : unit =
   loop before (if late then max now (due + period) else due)
 
 let () =
-  Viewers.init screen.width screen.height;
+  Panes.init screen.width screen.height;
   open_tool ();
   open_log ();
   redraw ();

@@ -28,7 +28,7 @@
 #                console, loaded from the disk, kept in _make/disk from
 #                a run to the next (run.sh)
 #   make run-window  does the same in a window of the host's, with the
-#                Tool and the Log viewers, the keys and the mouse
+#                Tool and the Log panes, the keys and the mouse
 #                (system/System); ../micro-machine [-window] u-ix does the
 #                same from the root, as ../tiny-machine for t-IX
 #   make run-jit, make run-window-jit  the same two by micro-machine-jit,

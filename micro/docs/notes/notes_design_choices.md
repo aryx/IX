@@ -63,13 +63,14 @@ types checked by the compiler.
 What makes u-IX look like Oberon on the screen was chosen in stage 6,
 and is not forced by anything above:
 
-- the screen cut into tracks of viewers;
+- the screen cut into columns of panes (Oberon's
+  tracks of viewers);
 - the Tool and the Log texts;
 - a command run by a middle click on its text;
 - text as the medium of everything, commands included.
 
 Other interfaces of about the same cost were possible: one zoomable
-canvas instead of tracks (Pad++), a single text without applications
+canvas instead of columns (Pad++), a single text without applications
 (Raskin's Canon Cat and Archy), stacks of cards with scripts
 (HyperCard).
 

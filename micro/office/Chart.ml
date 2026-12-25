@@ -18,7 +18,7 @@
  * sum(a1:a3); "" gives no labels. A cell that is not a number, or is
  * below 0, is a bar of 0. The chart holds only where its numbers are:
  * it reads the sheet's file again at each tick and is drawn again when
- * the file changed, so it follows a sheet's viewer at each Enter. In a
+ * the file changed, so it follows a sheet's pane at each Enter. In a
  * page, Edit.insert "Chart.element \"budget.sheet\" \"b1:b3\" \"\"".
  *
  * dropped:
@@ -94,8 +94,8 @@ let element (r : Cap.read) (file : string) (values : string)
   c.text <- load c;
   { size = (width, height); paint = draw c; update = update c }
 
-(* [view r file values labels] opens the chart in a viewer. *)
+(* [view r file values labels] opens the chart in a pane. *)
 let view (r : Cap.read) (file : string) (values : string) (labels : string)
     : unit =
-  ignore (Viewers.open_app ("Chart " ^ file) (element r file values labels)
-            Viewers.Left)
+  ignore (Panes.open_app ("Chart " ^ file) (element r file values labels)
+            Panes.Left)

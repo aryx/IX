@@ -68,11 +68,11 @@ from what the size keeps.
 | between programs | Nothing: there is one program. | Processes, preempted by the timer, and pipes. | The same, with Plan 9's `rfork`, notes and `/proc`. |
 | inside a program | Threads that take turns by yielding ([Thread](../micro/kernel/Thread.ml), 150 lines). A device's wait yields to the others. | Nothing: one loop, which waits for all its sources at once with the kernel's call `ready`. | Threads that take turns, and channels ([lib_core/concurrency](../lib_core/concurrency/)), as Plan 9's libthread inside one process. |
 | waiting for several sources | Each thread polls its own device and yields. | `ready`: the mouse, the keys and any pipes, in one call. | One process per source, each blocked in its read and writing to a pipe; the threads receive on channels. Plan 9 has no `select`. |
-| the window system | Viewers inside the one program, drawn by its loop. | [tiny-windows](../tiny/TinyWindows.mli): one loop over `ready`. | [mini-rio](../windows/rio/): a thread for each window, as rio has. |
+| the window system | Panes inside the one program, drawn by its loop. | [tiny-windows](../tiny/TinyWindows.mli): one loop over `ready`. | [mini-rio](../windows/rio/): a thread for each window, as rio has. |
 
 **u-IX needs threads because it has no processes.** Everything runs in
 one address space, so a thread is the only way to fetch a web page
-while the viewers stay live. Its threads are what its processes would
+while the panes stay live. Its threads are what its processes would
 have been, and they cost 150 lines.
 
 **t-IX has no threads, by choice.** It keeps Plan 9's idea that
@@ -129,7 +129,7 @@ it.
 | **the utilities** | [Utils](../micro/apps/Utils.ml), 50 lines: `ls`, `cat`, `cp`, `rm`, `wc`, `grep`, `head`, `sort`, `get` and `ping`, as functions without options | [tiny-utils](../tiny/TinyUtilities.ml), 1,000 lines, one executable: `mv`, `du`, `tail`, `tee`, `cmp`, `xd`, `ps`, `kill`, `ln` and others, with an option or two each | [utilities](../utilities/), 8,100 lines, one program each with Plan 9's options: also `sed`, `awk`, `tr`, `uniq`, `tar`, `gzip`, `xargs` |
 | ↳ `grep`'s patterns | A substring | Regular expressions, on bytes | Regular expressions, on UTF-8 characters |
 | **the line editor** | None | [tiny-editor](../tiny/TinyEditorLine.ml), 800 lines, with sam's language: loops over matches, parallel changes, undo | [mini-ed](../editors/ed/), 1,100 lines. It is faithful to `ed`, so it has an older language than the tiny one. |
-| **the screen editor** | [Edit](../micro/ui/Edit.ml), [Texts](../micro/ui/Texts.ml) and [Frames](../micro/ui/Frames.ml), 480 lines: every text on the screen can be edited, with the mouse and the arrows | [tiny-emacs](../tiny/TinyEditorScreen.ml), 850 lines: Emacs's keys on one file | [mini-emacs](../editors/emacs/), 2,800 lines, in a terminal or a window |
+| **the screen editor** | [Edit](../micro/ui/Edit.ml), [Texts](../micro/ui/Texts.ml) and [TextView](../micro/ui/TextView.ml), 480 lines: every text on the screen can be edited, with the mouse and the arrows | [tiny-emacs](../tiny/TinyEditorScreen.ml), 850 lines: Emacs's keys on one file | [mini-emacs](../editors/emacs/), 2,800 lines, in a terminal or a window |
 | ↳ commands | `Edit.view`, `Edit.store`, `Edit.look`, clicked in a text. | Kill and yank, undo, incremental search, `M-x`, keyboard macros. | Several buffers and windows, the region, query-replace, a directory browser, and keys that can be changed. |
 | ↳ syntax colours | OCaml | C | Assembly, Scheme, Smalltalk, Pascal and Prolog |
 | **version control** | [Vcs](../micro/apps/Vcs.ml), 100 lines: numbered snapshots of the disk. An unchanged file is stored once. | [tiny-vcs](../tiny/TinyVCS.ml), 1,000 lines: objects named by their hash, branches, merges, diffs by line, remote directories, and undo of any command. | [mini-git](../version_control/), 4,400 lines: git's own repositories, packs, and the network protocol (clone, pull and push). |
@@ -145,10 +145,10 @@ it.
 | ↳ colours | One byte a pixel: red, green and blue in 3, 3 and 2 bits. | Still one byte, an index in Plan 9's table of 256 colours. | Any depth up to 32 bits, with transparency. |
 | ↳ drawing | Rectangles and text, as spans clipped then painted on the one bitmap. | Many images, and one operation, `draw`, from an image through a mask; lines, polygons and ellipses. Programs send messages to the kernel. | Thick lines and arcs, smooth edges, curves, rotations and scaling, and an SVG and a PDF renderer. |
 | ↳ picture files | None | Pictures in web pages only. | PNG, JPEG, GIF, XPM and SVG; films in MPEG-1, AVI and FLI. |
-| **the window system** | [Viewers](../micro/ui/Viewers.ml) and [System](../micro/system/System.ml), 530 lines: two tracks cut into viewers that never overlap, as in Oberon | [tiny-windows](../tiny/TinyWindows.ml), 650 lines: a separate program, with windows that overlap, move and resize | [mini-rio](../windows/rio/), and a desktop, 2,800 lines |
+| **the window system** | [Panes](../micro/ui/Panes.ml) and [System](../micro/system/System.ml), 530 lines: two columns cut into panes that never overlap, as Oberon's viewers | [tiny-windows](../tiny/TinyWindows.ml), 650 lines: a separate program, with windows that overlap, move and resize | [mini-rio](../windows/rio/), and a desktop, 2,800 lines |
 | ↳ what a window is | Data inside the one program. | A copy of the machine: a program cannot tell a window from the whole screen, so tiny-windows runs inside its own window. | The same, through files: each window has its own `/dev/cons` and `/dev/mouse`, served over 9P, so a program opens the files it would open on the bare machine. |
 | ↳ text in a window | A text that can be edited anywhere, and any part of it run as a command. | Lines that scroll. What leaves the top is lost. | 1,000 lines kept, a scroll bar, selection, cut and paste. |
-| ↳ around the windows | A menu line in each viewer. | A menu and borders to drag. | Hiding a window, a panel, a start menu, icons and settings. |
+| ↳ around the windows | A toolbar in each pane. | A menu and borders to drag. | Hiding a window, a panel, a start menu, icons and settings. |
 | **the GUI toolkit** | None: an application is given its rectangle, the clicks, the keys and a clock. | [tiny-gui](../tiny/TinyLibGUI.ml), 820 lines: labels, fields, buttons, rows, columns and menus, computed from a model | [lib_gui](../lib_gui/), 3,000 lines: checkboxes, sliders, lists, text areas, context menus, themes, and four ways to structure a program |
 | **documents** | [Doc](../micro/ui/Doc.ml), 140 lines: any text can have looks and hold live elements (a calculator, a game), stored as Markdown | [tiny-office](../tiny/TinyOffice/), 2,500 lines: pages of boxes | [mini-office](../apps/office/), 5,000 lines |
 | ↳ what a page holds | Text, and elements inside a line. | Text boxes, sheets, drawings, paints and bar charts, placed anywhere; undo. | Text that flows around objects, pictures from files, and export to PDF. |
@@ -162,7 +162,7 @@ it.
 | ↳ https | Done by the host. | Done by the host. | Its own TLS 1.3. |
 | **the calculator** | [Calc](../micro/apps/Calc.ml), 110 lines, on integers | [tiny-calculator](../tiny/TinyAppCalculator.ml), 120 lines: an overflow is an error | `hoc`, `dc` and `bc`, on the command line, with floats and numbers of any size |
 | **the games** | [Snake](../micro/games/Snake.ml), [Breakout](../micro/games/Breakout.ml) and [Platformer](../micro/games/Platformer.ml), a world that scrolls, 690 lines, with sounds | [Tetris](../tiny/TinyGames/TinyGameTetris.ml), 340 lines, with sounds and music, and a Solar System | [games](../games/), 22,800 lines: Tetris and arcade games, Doom, Quake and Virtua Racing |
-| ↳ what they are written on | Nothing: the viewer's rectangle and a clock. | [tiny-playground](../tiny/TinyLibPlayground.ml), 530 lines: a model, a view as shapes, an update. | [lib_playground](../lib_playground/), 12,600 lines: transforms, sprites, physics, path finding, and play over the network. |
+| ↳ what they are written on | Nothing: the pane's rectangle and a clock. | [tiny-playground](../tiny/TinyLibPlayground.ml), 530 lines: a model, a view as shapes, an update. | [lib_playground](../lib_playground/), 12,600 lines: transforms, sprites, physics, path finding, and play over the network. |
 
 ## Only in m-IX
 

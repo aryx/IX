@@ -13,7 +13,7 @@
  * one's last argument; a stage not a command is a function as typed:
  * ls | List.length. A command's answer is printed as a shell does: a
  * string as it is, a string list a line each (Toplevel.answer); a
- * phrase's as the toplevel does, with its type: - : int = 3. In a viewer
+ * phrase's as the toplevel does, with its type: - : int = 3. In a pane
  * (view), or on the console (Console), where each line is a command.
  *
  * The files' names make directories ("micro/system/Help.md": micro/, then
@@ -39,11 +39,11 @@
 (* Words and paths *)
 (*****************************************************************************)
 
-(* The console's and the viewer's prompt. *)
+(* The console's and the pane's prompt. *)
 let prompt : string = "% "
 
 (* The current directory: "" the top, no '/' at its ends. One for the
- * console and every shell's viewer. *)
+ * console and every shell's pane. *)
 let dir_ : string ref = ref ""
 
 let words (s : string) : string list =
@@ -187,7 +187,7 @@ let run (r : Cap.read) (line : string) : string =
           (List.fold_left (stage r) "" (String.split_on_char '|' line))
       else Command.run line
 
-(* What a shell's viewer appends to its line, prompt included: the
+(* What a shell's pane appends to its line, prompt included: the
  * answer, then a prompt. *)
 let enter (r : Cap.read) (line : string) : string =
   let n = String.length prompt in
@@ -199,8 +199,8 @@ let enter (r : Cap.read) (line : string) : string =
   let a = run r typed in
   "\n" ^ (if a = "" then "" else a ^ "\n") ^ prompt
 
-(* [view r] opens a viewer of the shell, in the user's track. *)
+(* [view r] opens a pane of the shell, in the user's column. *)
 let view (r : Cap.read) : unit =
   let intro = "Commands, as Unix's: help lists them.\n" in
   ignore
-    (Viewers.open_shell "Shell" (Texts.create (intro ^ prompt)) (enter r))
+    (Panes.open_shell "Shell" (Texts.create (intro ^ prompt)) (enter r))

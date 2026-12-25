@@ -16,9 +16,9 @@
 #   then run by the middle button, for the network, whose other end is
 #   the page: Utils.ping "10.0.0.1" and "10.0.0.9" (alive, no answer),
 #   Utils.get "example.com/hello.txt" (www/'s kept copy, over u-IX's
-#   TCP), Web.www "example.com" (a page in a new viewer: the screen
-#   changes; its link [2] clicked, read in the same viewer, then its
-#   menu's Web.back), and, unless -offline, Web.wp "OCaml" (its viewer at once,
+#   TCP), Web.www "example.com" (a page in a new pane: the screen
+#   changes; its link [2] clicked, read in the same pane, then its
+#   toolbar's Web.back), and, unless -offline, Web.wp "OCaml" (its pane at once,
 #   saying it fetches, then reads, then Wikipedia's article in it,
 #   fetched by the browser);
 # - Music.view, played by a space: the seconds of sound given to Web
@@ -62,8 +62,8 @@ SCREEN = "document.getElementById('screen').toDataURL('image/png')"
 # the canvas's pixels that are not black
 LIT = """(c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0;
   for (let i = 0; i < d.length; i += 4) if (d[i] | d[i+1] | d[i+2]) n++; return n; })(document.getElementById('screen'))"""
-# the pixels of a viewer's title bar, light blue, in a strip 10 high at
-# y across the screen's left, where viewers open beside the Tool and the
+# the pixels of a pane's title bar, light blue, in a strip 10 high at
+# y across the screen's left, where panes open beside the Tool and the
 # Log: the first at the top, the next under it from y 384
 TITLE = (182, 218, 255)
 def titled(y):
@@ -81,8 +81,8 @@ def inked(y, h):
 # is typed, on a line of its own, and run.
 TOOL_X = 700
 ONE_PLUS_TWO = 68
-# www example.com's viewer, at the top left: its [2] at the end of its
-# third line's "OCaml's page[2]"; Web.back in its menu once the menu
+# www example.com's pane, at the top left: its [2] at the end of its
+# third line's "OCaml's page[2]"; Web.back in its toolbar once that
 # names http://example.com/OCaml (8 pixels a character)
 LINK_X, LINK_Y = 4 + 8 * len("Served by micro-machine -net, from a file[1] & OCaml's page[") + 4, 68
 BACK_X = 4 + 8 * len("http://example.com/OCaml | ") + 16
@@ -176,7 +176,7 @@ async def session(port, debug):
         print("ok 1 + 2 run by the middle button: - : int = 3")
         # the kept disk: a file written, the page loaded again, the file
         # read; then ?reset=1, the page's own disk, without the file (here,
-        # before a viewer covers the Tool)
+        # before a pane covers the Tool)
         page = url or f"http://127.0.0.1:{port}/"
         async def reload(address, status):
             await p.send("Page.navigate", url=address)
@@ -201,11 +201,11 @@ async def session(port, debug):
         await p.answer("get's text", "hello from the host's end of the wire")
         print("ok get: www/hello.txt over u-IX's TCP")
         # the Tool's Music.view (its last line, not one typed: the
-        # phrases typed fill the Tool), its viewer at the top left,
+        # phrases typed fill the Tool), its pane at the top left,
         # played by a space (a key, so the page may make a sound), heard
-        # for 3 s, then closed by its menu's Viewers.close
+        # for 3 s, then closed by its toolbar's Panes.close
         await p.click(TOOL_X, MUSIC_Y, 2)
-        await p.wait("music's viewer, at the top left", f"{titled(4)} > 3000")
+        await p.wait("music's pane, at the top left", f"{titled(4)} > 3000")
         await p.click(100, 100, 1)
         await p.type(" ")
         t = time.time()
@@ -214,35 +214,35 @@ async def session(port, debug):
         if not 1 < heard < waited + 1:
             raise Exception(f"{heard} s of sound given to Web Audio in {waited:.1f} s")
         await p.click(360, 12, 2)
-        await p.wait("music's viewer closed", f"{titled(4)} == 0")
+        await p.wait("music's pane closed", f"{titled(4)} == 0")
         print(f"ok music: {heard:.1f} s of the tune given to Web Audio in {waited:.1f} s")
         # (the console says a phrase's value before the screen shows it:
-        # a new viewer is waited for by its title bar, where it opens)
-        assert await p.js(titled(4)) == 0, "a viewer at the screen's left already"
+        # a new pane is waited for by its title bar, where it opens)
+        assert await p.js(titled(4)) == 0, "a pane at the screen's left already"
         await p.run('Web.www "example.com"')
-        await p.wait("www's viewer, at the top left", f"{titled(4)} > 3000")
-        print("ok www example.com: www/index.html in a new viewer")
-        # a link followed in the same viewer by a middle click on its
-        # number, [2] (OCaml's kept page), its menu then naming it; then
-        # its menu's Web.back, the page before again
-        menu, body = inked(4, 12), inked(28, 250)
+        await p.wait("www's pane, at the top left", f"{titled(4)} > 3000")
+        print("ok www example.com: www/index.html in a new pane")
+        # a link followed in the same pane by a middle click on its
+        # number, [2] (OCaml's kept page), its toolbar then naming it; then
+        # its toolbar's Web.back, the page before again
+        bar, body = inked(4, 12), inked(28, 250)
         await p.wait("the page read", f"{body} > 3000")
-        before = await p.js(f"[{menu}, {body}]")
+        before = await p.js(f"[{bar}, {body}]")
         await p.click(LINK_X, LINK_Y, 2)
-        await p.wait("the link followed", f"{menu} != {before[0]} && {body} > 3000 && {body} != {before[1]}")
+        await p.wait("the link followed", f"{bar} != {before[0]} && {body} > 3000 && {body} != {before[1]}")
         t = time.time()
         await p.click(BACK_X, 12, 2)
-        await p.wait("back", f"{menu} == {before[0]} && {body} == {before[1]}")
-        print(f"ok a link followed by a click on [2], in its viewer, then Web.back ({time.time() - t:.1f} s: the page kept)")
+        await p.wait("back", f"{bar} == {before[0]} && {body} == {before[1]}")
+        print(f"ok a link followed by a click on [2], in its pane, then Web.back ({time.time() - t:.1f} s: the page kept)")
         if not offline:
             t = time.time()
-            assert await p.js(titled(388)) == 0, "a second viewer at the screen's left already"
+            assert await p.js(titled(388)) == 0, "a second pane at the screen's left already"
             await p.run('Web.wp "OCaml"')
-            # the viewer at once, saying it fetches; the article later
-            await p.wait("wp's viewer, under www's", f"{titled(388)} > 3000", 5)
+            # the pane at once, saying it fetches; the article later
+            await p.wait("wp's pane, under www's", f"{titled(388)} > 3000", 5)
             opened, saying = time.time() - t, await p.js(inked(410, 350))
-            await p.wait("wp's article in its viewer", f"{inked(410, 350)} > 4 * {saying}", 120)
-            print(f"ok wp OCaml: its viewer at once ({opened:.1f} s), Wikipedia's article, "
+            await p.wait("wp's article in its pane", f"{inked(410, 350)} > 4 * {saying}", 120)
+            print(f"ok wp OCaml: its pane at once ({opened:.1f} s), Wikipedia's article, "
                   f"fetched by the browser, in it ({time.time() - t:.0f} s; ink {saying} -> {await p.js(inked(410, 350))})")
         print("   status:", await p.js(STATUS))
         if png:

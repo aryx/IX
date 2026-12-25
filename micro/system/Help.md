@@ -32,8 +32,8 @@ A page for each layer of u-IX, its commands to click:
 `Edit.view "micro/docs/pages/Apps.md"`
 `Edit.view "micro/docs/pages/Web.md"`
 
-# Viewers
-With every viewer closed, the right button on the background shows
+# Panes
+With every pane closed, the right button on the background shows
 a menu: Tool, Log, Shell, Help, Notes. The arrows move the caret;
 up and down scroll where there is none, and the wheel where the mouse
 is.
@@ -53,6 +53,6 @@ phrase to click; the network is micro-machine's -net-out:
 
 # Programs
 A file whose name ends in *.ml* is a module, *prog.ml* the module Prog.
-`Edit.load` in its viewer's menu compiles and runs it; its functions are
+`Edit.load` in its pane's toolbar compiles and runs it; its functions are
 then phrases, `Prog.main ()` in any text. Changed and loaded again, it
 replaces the one before. In a shell, *load prog.ml*.

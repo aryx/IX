@@ -19,70 +19,70 @@
  *)
 
 (*****************************************************************************)
-(* A file in a viewer *)
+(* A file in a pane *)
 (*****************************************************************************)
 
-(* [view r file]: a viewer of the file, empty when there is none; a
+(* [view r file]: a pane of the file, empty when there is none; a
  * document (Doc) when its name ends in .md. *)
 let view (r : Cap.read) (file : string) : unit =
   let s = try Files.read r file with Not_found -> "" in
   let t : Texts.t = if Doc.is_doc file then Doc.read s else Texts.create s in
-  let v = Viewers.open_text file t Viewers.Left in
+  let p = Panes.open_text file t Panes.Left in
   if String.ends_with ".ml" file then begin
-    v.body.ocaml <- true;
-    Texts.insert v.menu.text (String.length file) " | Edit.load"
+    p.body.ocaml <- true;
+    Texts.insert p.toolbar.text (String.length file) " | Edit.load"
   end
 
 (*****************************************************************************)
 (* The last selection *)
 (*****************************************************************************)
 
-(* The last selection's frame; Failure, said by who, when there is none. *)
-let selected (who : string) : Frames.t =
-  match !Frames.selection with
-  | Some f -> f
+(* The last selection's view; Failure, said by who, when there is none. *)
+let selected (who : string) : TextView.t =
+  match !TextView.selection with
+  | Some v -> v
   | None -> failwith (who ^ ": no selection")
 
 (* [look l]: the last selection given the look l, wherever it is:
  *     Edit.look Texts.Strong *)
 let look (l : Texts.look) : unit =
-  let f = selected "Edit.look" in
-  let a, z = f.sel in
-  Texts.set_looks f.text [ (a, z, l) ]
+  let v = selected "Edit.look" in
+  let a, z = v.sel in
+  Texts.set_looks v.text [ (a, z, l) ]
 
 (* [insert phrase]: the element the phrase makes put at the last
  * selection's start, and kept as the phrase in its document:
  * Edit.insert "Calc.element ()". *)
 let insert (phrase : string) : unit =
-  let f = selected "Edit.insert" in
+  let v = selected "Edit.insert" in
   let e : UI.element = Command.value phrase "UI.element" in
-  Texts.insert_element f.text (fst f.sel) phrase e
+  Texts.insert_element v.text (fst v.sel) phrase e
 
 (*****************************************************************************)
-(* The current viewer *)
+(* The current pane *)
 (*****************************************************************************)
 
-(* The current viewer, of a text; Failure, said by who, when it is not. *)
-let edited (who : string) : Viewers.viewer =
-  match Viewers.current () with
-  | None -> failwith (who ^ ": no viewer")
-  | Some v when v.handler <> None -> failwith (who ^ ": an application")
-  | Some v -> v
+(* The current pane, of a text; Failure, said by who, when it is not. *)
+let edited (who : string) : Panes.pane =
+  match Panes.current () with
+  | None -> failwith (who ^ ": no pane")
+  | Some p when p.app <> None -> failwith (who ^ ": an application")
+  | Some p -> p
 
-(* [store d]: the current viewer's text written to its file; the bytes
+(* [store d]: the current pane's text written to its file; the bytes
  * written. *)
 let store (d : Cap.disk) : int =
-  let v = edited "Edit.store" in
-  let t = v.body.text in
-  let s = if Doc.is_doc v.name then Doc.write t else Texts.contents t in
-  Files.write d v.name s;
+  let p = edited "Edit.store" in
+  let t = p.body.text in
+  let s = if Doc.is_doc p.name then Doc.write t else Texts.contents t in
+  Files.write d p.name s;
   String.length s
 
-(* [load env]: the current viewer's text, a module, compiled and run,
+(* [load env]: the current pane's text, a module, compiled and run,
  * stored or not; its values, which a phrase in any text can then use,
  * as Oberon's user compiles a module and clicks its commands. Loaded
  * again, it takes the place of the one before. Failure, saying the
  * line, when it is wrong. *)
 let load (_ : Cap.t) : string list =
-  let v = edited "Edit.load" in
-  Command.load v.name (Texts.contents v.body.text)
+  let p = edited "Edit.load" in
+  Command.load p.name (Texts.contents p.body.text)

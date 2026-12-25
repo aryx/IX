@@ -35,7 +35,7 @@
  * dropped:
  * Against t-IX's paint (TinyOffice's Paint): its picture of fat pixels,
  * kept as letters in an office page and saved with it. u-IX's picture
- * is its shapes, and kept nowhere: it goes when its viewer closes. No
+ * is its shapes, and kept nowhere: it goes when its pane closes. No
  * pixel is edited one by one, nothing is filled by a bucket, and the
  * colours are the palette's nine.
  *)
@@ -235,7 +235,7 @@ let rec tool_at (x : int) (ps : (int * string * tool) list) : tool option =
   | _ :: rest -> tool_at x rest
 
 (*****************************************************************************)
-(* Its viewer *)
+(* Its pane *)
 (*****************************************************************************)
 
 let row : int = 24  (* the palette's height, then the tools' *)
@@ -363,6 +363,6 @@ let element () : UI.element =
   in
   { size = (520, 384); paint = draw t; update = update t }
 
-(* [view env] opens a paint program's viewer. *)
+(* [view env] opens a paint program's pane. *)
 let view (_ : Cap.t) : unit =
-  ignore (Viewers.open_app "Paint" (element ()) Viewers.Left)
+  ignore (Panes.open_app "Paint" (element ()) Panes.Left)

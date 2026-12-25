@@ -32,9 +32,9 @@ also takes some ideas from Kay's STEPS:
 - **the u-ML toplevel is the shell**: a command is an expression, such
   as `Utils.ls env.read`, selected in any text and run; and a shell of
   Unix's form, `ls` or `cat notes | head 5` typed, is translated to
-  such a phrase (`apps/Shell`), on the console and in a viewer;
-- **texts in viewers** (Oberon), **one document model** for every text
-  (STEPS' Frank), **one parsing library** for every grammar (STEPS'
+  such a phrase (`apps/Shell`), on the console and in a pane;
+- **texts in panes** (Oberon's viewers), **one document model** for
+  every text (STEPS' Frank), **one parsing library** for every grammar (STEPS'
   OMeta), **graphics as a short pipeline** (STEPS' Nile);
 - **a stack machine** made for u-ML, emulated by `micro-machine`.
 
@@ -116,7 +116,7 @@ no such types: a function that needs two capabilities takes two
 arguments.
 `Cap.t` is the exception. It holds all six, for the boot and for who
 hands them on (System, Console). A few clicked commands that use no
-device (`Calc.view`, `Viewers.close`) also take it, so that the
+device (`Calc.view`, `Panes.close`) also take it, so that the
 toplevel runs them on a click. Rule 6 does not check `Cap.t`.
 
 The capabilities protect the devices, not the memory: `Mem` gets
@@ -145,11 +145,11 @@ modules one after the other. Stage 5 is under way: the boot makes
 the disk, the files (`kernel/Files.ml`) on it, and loads the modules
 from there (`tests/boot.sh`); micro-ml compiles itself from the
 disk (`tests/self.sh`). Stage 6 is under way: u-IX boots to its
-viewers, and a phrase clicked in any text is run by the toplevel, its
+panes, and a phrase clicked in any text is run by the toplevel, its
 value in the log (`ui/`, `system/`, `tests/screen.sh`,
 `tests/screen/system/screen.png`); only the kernel goes around the
 types (`kernel/analyze.dl`, `tests/analyze.sh`). Stage 7 is under way:
-a calculator and a game in viewers (`apps/`, `games/`,
+a calculator and a game in panes (`apps/`, `games/`,
 `tests/screen/apps/screen.png`), the utilities as functions, and the
 document model: every text has looks, a page is stored as Markdown
 (`ui/Doc`, `system/Help.md`, `tests/screen/doc/screen.png`) and holds
@@ -180,5 +180,5 @@ the machine, `Mem` and the collector, the loader, the files, the
 compiler, then the screen's modules and the toplevel. `docs/boot.md`
 draws what the boot image holds, what it loads from the disk, and how
 the loaded system reaches the image's toplevel. `docs/ui.md` draws how
-the interface's modules fit: the viewers, their frames and texts, the
+the interface's modules fit: the panes, their views and texts, the
 elements' callbacks, and System's loop that gives each event to them.

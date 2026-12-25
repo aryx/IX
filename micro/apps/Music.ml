@@ -3,7 +3,7 @@
  *
  * The music player: a tune written as text, played on the speaker
  * (Speaker) by a synthesizer of square waves, and shown as a roll of
- * notes in a viewer, the note playing lit.
+ * notes in a pane, the note playing lit.
  *
  *     Music.view "micro/system/tune.score"
  *
@@ -124,7 +124,7 @@ let feed (t : t) : bool =
   t.at <> before
 
 (*****************************************************************************)
-(* Its viewer *)
+(* Its pane *)
 (*****************************************************************************)
 
 let width : int = 512  (* the roll's: 64 beats of 8 pixels *)
@@ -197,7 +197,7 @@ let element (a : Cap.audio) (score : string) : UI.element =
   in
   { size = (width + 16, height t); paint = draw t; update = update t }
 
-(* [view env file] opens the tune of the file in a viewer. *)
+(* [view env file] opens the tune of the file in a pane. *)
 let view (env : Cap.t) (file : string) : unit =
   let score = Files.read env.read file in
-  ignore (Viewers.open_app file (element env.audio score) Viewers.Left)
+  ignore (Panes.open_app file (element env.audio score) Panes.Left)

@@ -1,0 +1,210 @@
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The panes, after Oberon's viewers: the screen is cut in two columns,
+ * the user's on the left (two thirds) and the system's on the right,
+ * and a column into panes one above the other. A pane shows a text: its
+ * toolbar, a line with its name and commands, over its body. A new
+ * pane takes the lower half of the tallest pane of its column; a pane
+ * closed gives its place to its neighbour.
+ *
+ *     +--------------------------+-------------+
+ *     | notes | Edit.store       | Tool        |
+ *     | ...                      | 1 + 2 ...   |
+ *     +--------------------------+-------------+
+ *     | hello.ml | ...           | Log         |
+ *     | ...                      | - : int = 3 |
+ *     +--------------------------+-------------+
+ *
+ * There is one screen, so the panes are this module's state. The
+ * current pane is the one a command was run from, which the
+ * commands act on (Edit.store stores its text).
+ *
+ * dropped:
+ * Against t-IX's windows (TinyWindows): windows that overlap, swept,
+ * moved and resized with the mouse, a pane here taking its place in a
+ * column; the window system as a program of its own, whose windows'
+ * programs think they have the screen, a pane here being the one
+ * program's data; a window's image apart, composed back to front; and a
+ * window system run in one of its windows.
+ *)
+
+(*****************************************************************************)
+(* The panes *)
+(*****************************************************************************)
+
+(* The user's column, on the left, and the system's, on the right:
+ * Oberon's tracks. *)
+type column = Left | Right
+
+(* Oberon's Viewer. *)
+type pane = {
+  name : string;
+  toolbar : TextView.t;  (* Oberon's menu frame *)
+  body : TextView.t;  (* an application's: no text, its rect the area *)
+  (* an application's: its body drawn, clicked, typed in and given the
+   * time by an element as a page's, its size the pane's *)
+  app : UI.element option;
+  enter : (string -> string) option;  (* a shell's: its line's answer *)
+  column : column;
+  mutable top : int;
+  mutable bottom : int;
+}
+
+let width_ : int ref = ref 0
+let height_ : int ref = ref 0
+let panes_ : pane list ref = ref []
+let current_ : pane option ref = ref None
+let moved_ : bool ref = ref true  (* a pane opened or closed *)
+
+let toolbar_height : int = Font.height + 8
+
+(* [init w h]: the screen's size, no pane. *)
+let init (w : int) (h : int) : unit =
+  width_ := w;
+  height_ := h;
+  panes_ := [];
+  current_ := None;
+  moved_ := true
+
+let current () : pane option = !current_
+let set_current (p : pane) : unit = current_ := Some p
+
+(* Whether a pane was opened or closed since the last draw. *)
+let moved () : bool = !moved_
+
+(* Everything drawn again at the next draw: what covered the panes
+ * (System's menu) gone. *)
+let repaint () : unit = moved_ := true
+
+(*****************************************************************************)
+(* Opening and closing *)
+(*****************************************************************************)
+
+(* The column's left and right. *)
+let sides (k : column) : int * int =
+  let split = !width_ * 2 / 3 in
+  match k with Left -> (0, split) | Right -> (split, !width_)
+
+(* The pane's views' rectangles, from its top and bottom. *)
+let place (p : pane) : unit =
+  let l, r = sides p.column in
+  let mid = p.top + toolbar_height in
+  p.toolbar.rect <- { left = l; top = p.top; right = r; bottom = mid };
+  p.body.rect <- { left = l; top = mid; right = r; bottom = p.bottom }
+
+let tallest (a : pane) (b : pane) : pane =
+  if b.bottom - b.top > a.bottom - a.top then b else a
+
+let open_with (name : string) (text : Texts.t) (app : UI.element option)
+    (enter : (string -> string) option) (k : column) : pane =
+  let top, bottom =
+    match List.filter (fun p -> p.column = k) !panes_ with
+    | [] -> (0, !height_)
+    | p :: rest ->
+        (* the lower half of the tallest *)
+        let p = List.fold_left tallest p rest in
+        let mid = (p.top + p.bottom) / 2 in
+        let b = p.bottom in
+        p.bottom <- mid;
+        place p;
+        (mid, b)
+  in
+  let toolbar = Texts.create (name ^ " | Edit.store | Panes.close") in
+  let p =
+    { name; toolbar = TextView.create toolbar Graphics.pale_blue;
+      body = TextView.create text Graphics.paper; app;
+      enter; column = k; top; bottom }
+  in
+  place p;
+  panes_ := p :: !panes_;
+  current_ := Some p;
+  moved_ := true;
+  p
+
+(* [open_text name text k]: a new pane of text in the column k, made
+ * current. *)
+let open_text (name : string) (text : Texts.t) (k : column) : pane =
+  open_with name text None None k
+
+(* [open_app name app k]: a new pane of an application, made current. *)
+let open_app (name : string) (app : UI.element) (k : column) : pane =
+  open_with name (Texts.create "") (Some (UI.guard app)) None k
+
+(* [open_shell name text enter]: a new pane of text in the user's
+ * column, made current, whose Return at the end of its text gives its
+ * last line to enter and appends the answer (System.typed; Shell). *)
+let open_shell (name : string) (text : Texts.t) (enter : string -> string)
+    : pane =
+  open_with name text None (Some enter) Left
+
+(* [close env]: the current pane closed, its room given to the pane
+ * above it, or else below. *)
+let close (_ : Cap.t) : unit =
+  match !current_ with
+  | None -> ()
+  | Some p -> (
+      panes_ := List.filter (fun w -> w != p) !panes_;
+      current_ := None;
+      moved_ := true;
+      let below (w : pane) : bool = w.column = p.column && w.top = p.bottom in
+      let above (w : pane) : bool = w.column = p.column && w.bottom = p.top in
+      match (List.filter above !panes_, List.filter below !panes_) with
+      | w :: _, _ -> w.bottom <- p.bottom; place w
+      | [], w :: _ -> w.top <- p.top; place w
+      | [], [] -> ())
+
+(*****************************************************************************)
+(* Finding a pane *)
+(*****************************************************************************)
+
+(* The pane, and its view, at x y. *)
+let at (x : int) (y : int) : (pane * TextView.t) option =
+  let inside (v : TextView.t) : bool = Graphics.inside v.rect x y in
+  match List.filter (fun p -> inside p.toolbar || inside p.body) !panes_ with
+  | p :: _ -> Some (p, (if inside p.toolbar then p.toolbar else p.body))
+  | [] -> None
+
+(* The pane the view is in, if it is still open. *)
+let of_view (v : TextView.t) : pane option =
+  match List.filter (fun p -> p.toolbar == v || p.body == v) !panes_ with
+  | p :: _ -> Some p
+  | [] -> None
+
+(* The panes given the time: the applications', and those whose text
+ * holds elements. *)
+let live () : pane list =
+  !panes_ |> List.filter (fun p ->
+    p.app <> None || Texts.elements p.body.text <> []
+  )
+
+(*****************************************************************************)
+(* Drawing *)
+(*****************************************************************************)
+
+let draw_pane (b : Graphics.bitmap) (font : Font.t) (p : pane) : unit =
+  TextView.draw b font p.toolbar;
+  (match p.app with
+   | Some app -> app.paint b font p.body.rect
+   | None -> TextView.draw b font p.body);
+  let l, r = sides p.column in
+  Graphics.draw b (Graphics.whole b) (Color Graphics.black)
+    (Frame { left = l; top = p.top; right = r; bottom = p.bottom })
+
+(* [draw b font touched]: the panes touched drawn again, or the columns
+ * and every pane when one was opened or closed since the last draw. *)
+let draw (b : Graphics.bitmap) (font : Font.t) (touched : pane list) : unit =
+  if !moved_ then begin
+    let all = Graphics.whole b in
+    Graphics.draw b all (Color Graphics.grey) (Box all);
+    !panes_ |> List.iter (fun p ->
+      TextView.forget p.toolbar;
+      TextView.forget p.body;
+      draw_pane b font p
+    );
+    moved_ := false
+  end
+  else
+    !panes_ |> List.iter (fun p ->
+      if List.exists (fun w -> w == p) touched then draw_pane b font p
+    )

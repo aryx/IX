@@ -44,7 +44,7 @@ let at_minute (x : int) (y : int) (k : int) (l : int) : int * int =
   (x + (l * sin60 k / 1000), y - (l * cos60 k / 1000))
 
 (*****************************************************************************)
-(* Its viewer *)
+(* Its pane *)
 (*****************************************************************************)
 
 (* A hand to the minute k, l long and w wide at the middle x y. *)
@@ -57,7 +57,7 @@ let hand (b : Graphics.bitmap) (r : Graphics.rect) (x : int) (y : int)
 let draw (read : unit -> Clock.date) (b : Graphics.bitmap) (font : Font.t)
     (r : Graphics.rect) : unit =
   let d = read () in
-  (* the face as large as the viewer lets it, the date's line under it *)
+  (* the face as large as the pane lets it, the date's line under it *)
   let radius =
     max 20 ((min (r.right - r.left) (r.bottom - r.top - 24) / 2) - 8)
   in
@@ -100,8 +100,8 @@ let at (h : int) (m : int) (s : int) : unit =
   let d : Clock.date =
     { year = 2000; month = 1; day = 1; hour = h; minute = m; second = s }
   in
-  ignore (Viewers.open_app "Time" (clock (fun () -> d)) Viewers.Right)
+  ignore (Panes.open_app "Time" (clock (fun () -> d)) Panes.Right)
 
-(* [view env] opens the clock's viewer. *)
+(* [view env] opens the clock's pane. *)
 let view (env : Cap.t) : unit =
-  ignore (Viewers.open_app "Time" (element env.clock ()) Viewers.Right)
+  ignore (Panes.open_app "Time" (element env.clock ()) Panes.Right)

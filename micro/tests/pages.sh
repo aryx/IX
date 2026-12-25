@@ -6,7 +6,7 @@
 # modules they click: a line that is only a phrase in code is run by
 # u-IX's console, which must give each a value, no error; a phrase
 # opening a file, Edit.view "f", wants f among the files run.sh
-# puts on the disk (host.sh's system and SYSTEM_FILES). The phrases that need a viewer or a selection
+# puts on the disk (host.sh's system and SYSTEM_FILES). The phrases that need a pane or a selection
 # (Edit's others, the applications' view) are left to screen.sh.
 # The network is tests/net/www's pages (micro-machine -net).
 #   micro/tests/pages.sh

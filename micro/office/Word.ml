@@ -13,10 +13,10 @@
  *     Word.bullets () | Word.numbers ()  its lines made a list
  *     Word.words ()                      the document's words, counted
  *
- * u-IX's own: the commands are a tool, a text of phrases in a viewer
- * of the right track, as Oberon's Edit.Tool and Draw.Tool are, not a
+ * u-IX's own: the commands are a tool, a text of phrases in a pane
+ * of the right column, as Oberon's Edit.Tool and Draw.Tool are, not a
  * bar of buttons; a document not yet on the disk starts as its title;
- * Edit.store, in the document's menu, writes it.
+ * Edit.store, in the document's toolbar, writes it.
  *
  * dropped:
  * Against t-IX's text (TinyOffice's Text): the underlined and large
@@ -31,9 +31,9 @@
 (* [toggle l]: the last selection given the look l, or made plain when
  * its first character has l already. *)
 let toggle (l : Texts.look) : unit =
-  let f = Edit.selected "Word" in
-  let a = fst f.sel in
-  let had = a < Texts.length f.text && Texts.look f.text a = l in
+  let v = Edit.selected "Word" in
+  let a = fst v.sel in
+  let had = a < Texts.length v.text && Texts.look v.text a = l in
   Edit.look (if had then Texts.Plain else l)
 
 let bold () : unit = toggle Texts.Strong
@@ -53,34 +53,34 @@ let rec starts (t : Texts.t) (z : int) (i : int) : int list =
 (* [list mark]: each line of the last selection begun by mark k, k its
  * number from 1; the selection then the whole list. *)
 let list (mark : int -> string) : unit =
-  let f = Edit.selected "Word" in
-  let a, z = f.sel in
-  let n = Texts.length f.text in
-  let ls = starts f.text z (fst (Texts.line f.text a)) in
+  let v = Edit.selected "Word" in
+  let a, z = v.sel in
+  let n = Texts.length v.text in
+  let ls = starts v.text z (fst (Texts.line v.text a)) in
   List.rev (List.mapi (fun k i -> (k + 1, i)) ls)
-  |> List.iter (fun (k, i) -> Texts.insert f.text i (mark k));
-  f.sel <- (List.hd ls, z + Texts.length f.text - n)
+  |> List.iter (fun (k, i) -> Texts.insert v.text i (mark k));
+  v.sel <- (List.hd ls, z + Texts.length v.text - n)
 
 let bullets () : unit = list (fun _ -> "- ")
 let numbers () : unit = list (fun k -> string_of_int k ^ ". ")
 
 let words () : int =
-  let f = Edit.selected "Word" in
-  Texts.contents f.text
+  let v = Edit.selected "Word" in
+  Texts.contents v.text
   |> String.map (fun c -> if c = '\n' then ' ' else c)
   |> String.split_on_char ' '
   |> List.filter (fun w -> w <> "")
   |> List.length
 
 (*****************************************************************************)
-(* Its viewers *)
+(* Its panes *)
 (*****************************************************************************)
 
 let tool : string =
   "Word.bold () | Word.italic ()\nWord.title () | Word.code ()\n"
   ^ "Word.bullets () | Word.numbers ()\nWord.words ()\n"
 
-(* [view r file]: the document in a viewer, file.md when the name has no
+(* [view r file]: the document in a pane, file.md when the name has no
  * .md, its name alone as its title when it is not on the disk; Word's
  * tool beside it. *)
 let view (r : Cap.read) (file : string) : unit =
@@ -88,5 +88,5 @@ let view (r : Cap.read) (file : string) : unit =
     else file in
   let file = name ^ ".md" in
   let s = try Files.read r file with Not_found -> "# " ^ name ^ "\n" in
-  ignore (Viewers.open_text "Word" (Texts.create tool) Viewers.Right);
-  ignore (Viewers.open_text file (Doc.read s) Viewers.Left)
+  ignore (Panes.open_text "Word" (Texts.create tool) Panes.Right);
+  ignore (Panes.open_text file (Doc.read s) Panes.Left)

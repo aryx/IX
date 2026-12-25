@@ -1,15 +1,15 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * The calculator: a viewer of keys to click, or to type, on ints
+ * The calculator: a pane of keys to click, or to type, on ints
  * (u-ML has no floats). It computes as t-IX's calc does: the
  * TinyAppCalculator.mli header tells its model, a pocket calculator's,
  * with an example, and its history.
  *
  *     Calc.view env
  *
- * An application is a module with a command that opens its viewer
- * (Viewers.open_app), given what draws it and what it does with a
+ * An application is a module with a command that opens its pane
+ * (Panes.open_app), given what draws it and what it does with a
  * click or a key: the whole interface between u-IX and an
  * application. element() makes that, so a calculator can also live in
  * a page (Doc).
@@ -19,8 +19,8 @@
  * number past 30 bits wraps around, where calc shows "error" past nine
  * digits; an operator typed right after another, which calc takes in
  * its place, and which here applies the first to the number shown
- * (12 * + gives 144); and q to quit, a viewer being closed from its
- * menu. What calc leaves out (a sign key, a memory, priorities) is left
+ * (12 * + gives 144); and q to quit, a pane being closed from its
+ * toolbar. What calc leaves out (a sign key, a memory, priorities) is left
  * out here too.
  *)
 
@@ -63,7 +63,7 @@ let press (c : t) (k : char) : unit =
       c.fresh <- true
 
 (*****************************************************************************)
-(* Its viewer *)
+(* Its pane *)
 (*****************************************************************************)
 
 let keys : string list = [ "789/"; "456*"; "123-"; "C0=+" ]
@@ -124,6 +124,6 @@ let element () : UI.element =
   { size = ((2 * pad) + (4 * side), 36 + (4 * side) + pad);
     paint = draw c; update = update c }
 
-(* [view env] opens a calculator's viewer. *)
+(* [view env] opens a calculator's pane. *)
 let view (_ : Cap.t) : unit =
-  ignore (Viewers.open_app "Calc" (element ()) Viewers.Left)
+  ignore (Panes.open_app "Calc" (element ()) Panes.Left)

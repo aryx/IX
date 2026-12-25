@@ -42,7 +42,7 @@ let cp (d : Cap.disk) (from : string) (to_ : string) : unit =
 let rm (d : Cap.disk) (file : string) : unit = Files.remove d file
 
 (* [load r file] compiles and runs the module of file, as Edit.load does
- * a viewer's text, and gives its values: load prog.ml, then
+ * a pane's text, and gives its values: load prog.ml, then
  * Prog.main (). *)
 let load (r : Cap.read) (file : string) : string list =
   Command.load file (Files.read r file)

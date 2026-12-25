@@ -15,7 +15,7 @@ gives it both:
   mini-9pi: `turbopascal` on the card (`mini-mk O=5 OS=plan9`).
 - `hosts/sdl/`: a window on Linux: `bin/mini-turbopascal` (dune's
   alone: SDL).
-- `tty/`: the terminal one types in (`Tty_unix`), Linux's:
+- `hosts/tty/`: the terminal one types in (`Tty_unix`), Linux's:
   `bin/mini-turbopascal-tty`, by dune and by mini-mk.
 
 The two windows show the same picture: a grid of cells, each a
@@ -77,7 +77,7 @@ here.
 
 `Keys`; the hosts' mains (the windows, `Cells` and `Picture`, 551
 lines, written for it, are now `lib_terminal/hosts/`'s);
-`tty/Main` (the playground's `apps/devtools/tty/TinyTurboPascal.ml` is
+`hosts/tty/Main` (the playground's `apps/devtools/tty/TinyTurboPascal.ml` is
 one line, here with `-keys`, `-frame` and `-h`); `tests/keys.sh`; the
 mkfiles.
 

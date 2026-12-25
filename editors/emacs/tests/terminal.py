@@ -13,7 +13,7 @@
 import os, pty, select, sys, tempfile, time
 
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')
-prog = sys.argv[1] if len(sys.argv) > 1 else os.path.join(root, '_build/default/editors/emacs/tty/Main.exe')
+prog = sys.argv[1] if len(sys.argv) > 1 else os.path.join(root, '_build/default/editors/emacs/hosts/tty/Main.exe')
 d = tempfile.mkdtemp()
 f = os.path.join(d, 'f.txt')
 open(f, 'w').write('one\ntwo\n')

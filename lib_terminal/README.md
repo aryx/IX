@@ -8,7 +8,7 @@ and waits, as a value stepped by who runs it): what mini-pascal's
 machine is written with (`languages/pascal/`, its `readln`). And a
 full-screen program's two: `Curses` (a screen of cells as a value, and
 the bytes that make a terminal showing one show another) and `Tui` (a
-model, a key or a tick, a screen), with `unix/Tty_unix`, the host that
+model, a key or a tick, a screen), with `hosts/tty/Tty_unix`, the host that
 is the terminal one types in: what mini-turbopascal's IDE is written
 with (`editors/turbopascal/`). The plan:
 [`plan_pascal.md`](../docs/plans/done/plan_pascal.md).
@@ -45,7 +45,7 @@ combining one with the character before it (`Utf8.width`).
 
 ## What is ix's own
 
-`hosts/`: a `Tui` program in a window, where `unix/` is the terminal.
+`hosts/`: a `Tui` program in a window, where its `tty/` is the terminal.
 `Cells` (what changed between two screens painted on a surface, a cell
 a character of Plan 9's default font; the PC's box characters; a key
 and a click as the bytes a terminal sends), `Picture` (a surface in

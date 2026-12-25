@@ -12,14 +12,14 @@
 # resized), the plan's stage 4. And pictures (stage 5): the screen as a
 # window paints it, written to a file, its sum frames.expected's.
 # usage: editors/turbopascal/tests/keys.sh [-5] [-record] [mk's tree]
-#   (dune build, and mini-mk O=7 or O=5 in editors/turbopascal/tty, first;
+#   (dune build, and mini-mk O=7 or O=5 in editors/turbopascal/hosts/tty, first;
 #   mk's tree: where _mk is, when it is not here)
 cd "$(dirname "$0")/../../.."
 O=7; RUN=; RECORD=
 [ "${1:-}" = -5 ] && { O=5; RUN=_build/default/machine/Main.exe; shift; }
 [ "${1:-}" = -record ] && { RECORD=1; shift; }
-NATIVE=_build/default/editors/turbopascal/tty/Main.exe
-MINI=${1:-.}/_mk/$O/editors/turbopascal/tty/mini-turbopascal-tty
+NATIVE=_build/default/editors/turbopascal/hosts/tty/Main.exe
+MINI=${1:-.}/_mk/$O/editors/turbopascal/hosts/tty/mini-turbopascal-tty
 # (built, and run here: _mk/7's is Linux's, which macOS cannot execute,
 # exit 126. old: -x alone, a FAIL there once it was built)
 runs=; [ -x $MINI ] && { $RUN $MINI -keys '' < /dev/null > /dev/null 2>&1; [ $? != 126 ]; } && runs=1

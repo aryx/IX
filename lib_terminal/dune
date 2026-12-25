@@ -5,7 +5,7 @@
 ; value: run against a list of answers, or on a screen), Curses (a
 ; screen of cells drawn whole, sent as what changed) and Tui (a
 ; full-screen program: a model, a key, a screen). Copied, each file
-; says what changed. unix/ has the host that is a terminal.
+; says what changed. hosts/tty/ has the host that is a terminal.
 (library
  (name ix_terminal)
  (wrapped false)

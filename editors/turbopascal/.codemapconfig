@@ -28,18 +28,18 @@ local skeletons = import '../../skeletons.libsonnet';
   skeletons: [
     skeletons.parts('mini-turbopascal: one IDE, three hosts and a script', [
       ['editor/', 'the IDE: a model, a key, a screen'],
-      ['tty/', 'a terminal, or a script'],
+      ['hosts/tty/', 'a terminal, or a script'],
       ['hosts/sdl/', 'a window on Linux'],
       ['hosts/draw/', 'a window on mini-9pi'],
       ['Keys.ml', 'no host: keys played for the tests'],
       ['../../languages/pascal/', 'the compiler and the P-machine'],
     ], [
       ['../../languages/pascal/', 'editor/', 'compile, run, step'],
-      ['editor/', 'tty/', 'Tui_turbo.program'],
+      ['editor/', 'hosts/tty/', 'Tui_turbo.program'],
       ['editor/', 'hosts/sdl/', 'Tui_turbo.program'],
       ['editor/', 'hosts/draw/', 'Tui_turbo.program'],
       ['editor/', 'Keys.ml', 'Tui_turbo.program'],
-      ['Keys.ml', 'tty/', '-keys'],
+      ['Keys.ml', 'hosts/tty/', '-keys'],
     ]),
   ],
   tours: [

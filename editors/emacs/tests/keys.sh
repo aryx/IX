@@ -9,15 +9,15 @@
 # needs GTK and is not run), and mini-ml's build's the same (as it is,
 # arm64; -5: arm, under mini-5i).
 # usage: editors/emacs/tests/keys.sh [-5] [-record] [mk's tree]
-#   (dune build, and mini-mk O=7 or O=5 in editors/emacs/tty, first;
+#   (dune build, and mini-mk O=7 or O=5 in editors/emacs/hosts/tty, first;
 #   mk's tree: where _mk is, when it is not here)
 cd "$(dirname "$0")/../../.."
 ROOT=$PWD
 O=7; RUN=; RECORD=
 [ "${1:-}" = -5 ] && { O=5; RUN=$ROOT/_build/default/machine/Main.exe; shift; }
 [ "${1:-}" = -record ] && { RECORD=1; shift; }
-NATIVE=$ROOT/_build/default/editors/emacs/tty/Main.exe
-MINI=$(cd ${1:-.} && pwd)/_mk/$O/editors/emacs/tty/mini-emacs-tty
+NATIVE=$ROOT/_build/default/editors/emacs/hosts/tty/Main.exe
+MINI=$(cd ${1:-.} && pwd)/_mk/$O/editors/emacs/hosts/tty/mini-emacs-tty
 # (built, and run here: _mk/7's is Linux's, which macOS cannot execute,
 # exit 126. old: -x alone, a FAIL there once it was built)
 runs=; [ -x $MINI ] && { $RUN $MINI -keys '' < /dev/null > /dev/null 2>&1; [ $? != 126 ]; } && runs=1

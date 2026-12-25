@@ -45,7 +45,7 @@ the same result (the plan's "Where it deviates"):
 | `features/` | the commands: `Move`, `Edit`, `Scroll`, `Copy_paste`, `Search`, `Minibuffer`, `Interactive`, `Multi_buffers`, `Multi_frames`, `Transform`, `Macros`, `Indent`, `Highlight`, `Emouse` | 825 | 368 |
 | `modes/` | OCaml, C, assembly, Smalltalk, Scheme, Pascal, Prolog; `Paren_mode`; `Dired`, `Buffer_menu` | 223 | 75 |
 | top | `Config` (the keys, the modes by a file's name), `Config_pad`, `Start` (the editor made, for a host) | 210 | 153 |
-| `tty/`, `sdl/`, `draw/` | the three mains | 204 | |
+| `hosts/tty/`, `hosts/sdl/`, `hosts/draw/` | the three mains | 204 | |
 
 (`wc -l`, 2026-10-26; the `.mli`s with their header comments, which
 `make loc` does not count.) The highlighters are their languages', not

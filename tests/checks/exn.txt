@@ -122,14 +122,14 @@ debuggers/where/mini-where: Where.ml: the toplevel may let Failure escape, raise
 editors/drscheme/drscheme: DrScheme.ml: the toplevel may let Not_found escape, raised in Scheme_prims.apply
 editors/ed/mini-ed: Main.ml: the toplevel may let Failure escape, raised in CLI.main
 editors/ed/mini-ed: Main.ml: the toplevel may let Sys.Break escape
-editors/emacs/draw/emacs: Main.ml: the toplevel may let Failure escape, raised in num, Highlight_st:fun at line 290
-editors/emacs/draw/emacs: Main.ml: the toplevel may let Not_found escape, raised in Top_window.of_frame
-editors/emacs/tty/mini-emacs-tty: Main.ml: the toplevel may let Failure escape, raised in Highlight_st:fun at line 290, Main.nearest, num
-editors/emacs/tty/mini-emacs-tty: Main.ml: the toplevel may let Not_found escape, raised in Top_window.of_frame
+editors/emacs/hosts/draw/emacs: Main.ml: the toplevel may let Failure escape, raised in num, Highlight_st:fun at line 290
+editors/emacs/hosts/draw/emacs: Main.ml: the toplevel may let Not_found escape, raised in Top_window.of_frame
+editors/emacs/hosts/tty/mini-emacs-tty: Main.ml: the toplevel may let Failure escape, raised in Highlight_st:fun at line 290, Main.nearest, num
+editors/emacs/hosts/tty/mini-emacs-tty: Main.ml: the toplevel may let Not_found escape, raised in Top_window.of_frame
 editors/turbopascal/hosts/draw/turbopascal: Main.ml: the toplevel may let Failure escape, raised in num, Pascal_compile.block, Pascal_compile.procedure, Pascal_compile:fun at line 928, Pdebug.watch, Turbo_menus.menu_key, Turbo_update.key_now, Turbo_view.dropdown
 editors/turbopascal/hosts/draw/turbopascal: Main.ml: the toplevel may let Pmachine.Runtime escape
-editors/turbopascal/tty/mini-turbopascal-tty: Main.ml: the toplevel may let Failure escape, raised in Pascal_compile.block, Pascal_compile.procedure, Pascal_compile:fun at line 928, Pdebug.watch, num, Turbo_menus.menu_key, Turbo_update.key_now, Turbo_view.dropdown
-editors/turbopascal/tty/mini-turbopascal-tty: Main.ml: the toplevel may let Pmachine.Runtime escape
+editors/turbopascal/hosts/tty/mini-turbopascal-tty: Main.ml: the toplevel may let Failure escape, raised in Pascal_compile.block, Pascal_compile.procedure, Pascal_compile:fun at line 928, Pdebug.watch, num, Turbo_menus.menu_key, Turbo_update.key_now, Turbo_view.dropdown
+editors/turbopascal/hosts/tty/mini-turbopascal-tty: Main.ml: the toplevel may let Pmachine.Runtime escape
 games/arcade/tinybreakout: TinyBreakout.ml: the toplevel may let Failure escape, raised in color, Pitch_effect.factor, Playground_platform.run_app, Shape_render_software.rgb_of_color
 games/arcade/tinycameltry: TinyCameltry.ml: the toplevel may let Failure escape, raised in deepest, Collide.nearest_on_outline, Playground_platform.run_app, Shape_render_software.rgb_of_color, init
 games/arcade/tinytronscroll: TinyTronscroll.ml: the toplevel may let Failure escape, raised in Playground.pick, Playground_platform.run_app, Shape_render_software.rgb_of_color, TinyTronscroll.map_size, TinyTronscroll:fun at line 175, TinyTronscroll.wall, place, frozen, TinyTronscroll:fun at line 320, TinyTronscroll.view_round, TinyTronscroll.hud

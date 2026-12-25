@@ -15,7 +15,7 @@
 # The numbers of docs/plans/done/plan_emacs.md and of Ebuffer.ml's comment.
 # usage: editors/emacs/tests/colors.sh [-v]   (some minutes; -v: each screen that differs)
 cd "$(dirname "$0")/../../.."
-E=$PWD/_build/default/editors/emacs/tty/Main.exe
+E=$PWD/_build/default/editors/emacs/hosts/tty/Main.exe
 W=$(mktemp -d); trap 'rm -rf $W' EXIT
 files=0; screens=0; bad=0
 for f in $(tests/ix_files.sh . | grep -E '\.(ml|mli|c|h|s|scm|pas|st)$'); do

@@ -2,7 +2,7 @@
 ; written after efuns: core/ and features/ as efuns' src/, here its
 ; configuration (Config: the keys and the modes; Config_pad: the
 ; author's own, over it; Start: the editor made, for a host), and
-; the hosts' programs: tty/ a terminal, sdl/ a window on Linux, draw/
+; the hosts' programs, in hosts/: tty/ a terminal, sdl/ a window on Linux, draw/
 ; one of mini-rio's under mini-9pi (lib_terminal/hosts's).
 (library
  (name ix_emacs)

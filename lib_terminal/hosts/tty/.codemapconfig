@@ -1,7 +1,7 @@
-// lib_terminal/unix/: what the code map says of it (the code map: tinybox codemap,
+// lib_terminal/hosts/tty/: what the code map says of it (the code map: tinybox codemap,
 // ~/github/ocaml-elm-playground; its guidelines:
 // docs/claude_notes/codemapconfig_guidelines.md there)
-local skeletons = import '../../skeletons.libsonnet';
+local skeletons = import '../../../skeletons.libsonnet';
 {
   generated: { by: 'claude-opus-5-5', on: '2026-11-04' },
   summary: "A Tui program in the real terminal: raw mode, the alternate screen, the size asked, all undone on exit.",

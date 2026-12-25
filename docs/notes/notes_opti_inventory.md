@@ -1099,7 +1099,7 @@ own clock said why once it counted each process's time.
 
 - *mk's walks* (228996ad). A node of the graph not ready to be made
   was walked again through every path to it, at each walk: in
-  editors/emacs/draw, whose units name each other and all wait for
+  editors/emacs/hosts/draw, whose units name each other and all wait for
   the generated ones, 108 walks of 46 million arcs, mk computing all
   the while its recipe ran on the same core. A node looked at and left
   is now left alone for the rest of the walk: 954,000 arcs, the

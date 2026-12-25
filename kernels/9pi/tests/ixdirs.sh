@@ -6,7 +6,7 @@
 # objects ($B/dir/Unit.$O) is built after it. The libraries (the
 # assembler and the linker among them) are built before every program;
 # for another directory the top mkfile must say so
-# (editors/emacs/tty.dir:V: languages/ml.dir). A tree built
+# (editors/emacs/hosts/tty.dir:V: languages/ml.dir). A tree built
 # before hides a missing line, its _mk has the objects: make self-mix
 # in GitHub's fresh tree stopped on languages/dotnet, built before
 # the assembler (2026-11-03). Static, a second.

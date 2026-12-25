@@ -233,7 +233,7 @@ let dorecipe t did (node : Graph.node) =
  * something, a job queued, or a node made by -n, make's loop walks
  * again). A directory's units name each other (.depend) and all wait
  * for the generated ones: each was walked again through every path to
- * it, as a tree. editors/emacs/draw on mini-9pi: 108 walks, 46 million
+ * it, as a tree. editors/emacs/hosts/draw on mini-9pi: 108 walks, 46 million
  * arcs, 2.6 s of mk's own after each job, on the core the job runs on;
  * its 74 recipes took 268 s for 104 s of compiles and a link
  * (2026-11-20). The same here with recipes that do nothing: 8,177 arcs,
@@ -354,7 +354,7 @@ let profile t ~start =
   List.iter (fun (name, s) -> Printf.bprintf b "%8.1f  %s\n" s name) path;
   (* (and the longest recipes, whatever path they are on: a recipe far
    * longer than the tool it runs is seen here, where the tools' own
-   * times, TIMES=time, add up to less: editors/emacs/draw's 280 s for
+   * times, TIMES=time, add up to less: editors/emacs/hosts/draw's 280 s for
    * 104 of its compiles and its link, 2026-11-20) *)
   let longest = List.sort (fun (_, x) (_, y) -> compare y x) (Hashtbl.fold (fun name s acc -> (name, s) :: acc) t.spent []) in
   Printf.bprintf b "mk: the longest recipes:\n";

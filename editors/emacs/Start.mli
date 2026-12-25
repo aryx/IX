@@ -34,8 +34,8 @@
  * and Action). features/ has the commands over it, one file for each
  * family (Move, Edit, Copy_paste, Search, Minibuffer...). modes/ has
  * what a kind of buffer adds (a language's colors, a directory's
- * keys), and Config and Config_pad bind the keys. tty/, sdl/ and
- * draw/ are three mains, one for each host. A host knows nothing of
+ * keys), and Config and Config_pad bind the keys. hosts/tty/, sdl/
+ * and draw/ are three mains, one for each host. A host knows nothing of
  * editing, and the editor knows nothing of a terminal or a window
  * (Tui.mli).
  *

@@ -568,8 +568,8 @@ ix() {
   # mkfiles, which dune's build does not read: Annotations missing from
   # them broke the link unseen, ad93e2ae; so after languages/ml, its two
   # side by side)
-  (mk languages/ml || exit 1; mk editors/emacs/tty & e=$!
-   mk editors/emacs/draw || exit 1; wait $e) & pids+=($!)
+  (mk languages/ml || exit 1; mk editors/emacs/hosts/tty & e=$!
+   mk editors/emacs/hosts/draw || exit 1; wait $e) & pids+=($!)
   for p in "${pids[@]}"; do wait $p || bad=1; done
   [ $bad = 0 ] || return 1
   echo "$(find $B -type f | wc -l) files, $(ls $B/*/mini-* $B/*/*/mini-* $B/tiny/tiny-* | wc -l) programs"

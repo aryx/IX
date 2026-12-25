@@ -47,5 +47,5 @@ cat $all | grep -o '\b[A-Z][A-Za-z0-9_]*\.[a-z_]' | sed 's/\..$//' | sort | uniq
 echo "== the playground's highlighters, and its Emacs (lines)"
 wc -l $P/libs/code/highlight/Highlight_code.ml $P/libs/code/highlight/Highlight_code.mli $P/languages/*/Highlight_*.ml $P/appkits/editor/Emacs_*.ml $P/appkits/editor/Tui_emacs.ml $P/apps/devtools/TinyEmacs.ml | sed "s|$P/||; s/^/  /"
 echo "== what ix has already"
-echo "  a screen of cells and its hosts: $(ls $T/lib_terminal/Curses.ml $T/lib_terminal/Tui.ml $T/lib_terminal/unix/*.ml $T/editors/turbopascal/hosts/*.ml $T/editors/turbopascal/hosts/*/Window.ml 2>/dev/null | sed "s|$T/||" | tr '\n' ' ')"
+echo "  a screen of cells and its hosts: $(ls $T/lib_terminal/Curses.ml $T/lib_terminal/Tui.ml $T/lib_terminal/hosts/tty/*.ml $T/editors/turbopascal/hosts/*.ml $T/editors/turbopascal/hosts/*/Window.ml 2>/dev/null | sed "s|$T/||" | tr '\n' ' ')"
 echo "  regular expressions: $(ls $T/lib_core/commons/Regex.ml | sed "s|$T/||") ($(cat $T/lib_core/commons/Regex.ml | wc -l) lines)"

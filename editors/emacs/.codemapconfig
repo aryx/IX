@@ -55,18 +55,18 @@ local skeletons = import '../../skeletons.libsonnet';
   },
   skeletons: [
     skeletons.parts('mini-emacs: the layers, a host to the text', [
-      ['tty/', 'a host: a terminal'],
-      ['sdl/', 'a host: a window on Linux'],
-      ['draw/', 'a host: mini-9pi'],
+      ['hosts/tty/', 'a host: a terminal'],
+      ['hosts/sdl/', 'a host: a window on Linux'],
+      ['hosts/draw/', 'a host: mini-9pi'],
       ['Start.ml', 'the editor made, configured'],
       ['Config.ml', 'the keys bound to the commands'],
       ['modes/', 'what a kind of buffer adds'],
       ['features/', 'the commands'],
       ['core/', 'the structure: buffers, frames, keymaps'],
     ], [
-      ['Start.ml', 'tty/', 'a Tui program'],
-      ['Start.ml', 'sdl/', 'a Tui program'],
-      ['Start.ml', 'draw/', 'a Tui program'],
+      ['Start.ml', 'hosts/tty/', 'a Tui program'],
+      ['Start.ml', 'hosts/sdl/', 'a Tui program'],
+      ['Start.ml', 'hosts/draw/', 'a Tui program'],
       ['Config.ml', 'Start.ml', 'the keys and modes'],
       ['features/', 'Config.ml', 'the commands bound'],
       ['modes/', 'Config.ml', 'the modes by suffix'],
@@ -78,7 +78,7 @@ local skeletons = import '../../skeletons.libsonnet';
     { name: "A key's way: from the keyboard to the screen",
       stops: [
         { at: 'Start.mli:comment:"the keyboard                      the modules, a key\'s way"', say: 'The whole path in one diagram, before the code.' },
-        { at: 'tty/Main.ml:def:main', say: 'A host: the flags, then the editor given to Tty_unix.' },
+        { at: 'hosts/tty/Main.ml:def:main', say: 'A host: the flags, then the editor given to Tty_unix.' },
         { at: 'Start.ml:def:editor', say: 'The keys and modes bound, a buffer read, a top window made.' },
         { at: 'core/Top_window.ml:def:program', say: 'The editor as a Tui program: Key, Resize, Tick.' },
         { at: 'core/Top_window.ml:def:handle_key', say: "The key named, looked up in four maps; a prefix waits for the next." },

@@ -12,35 +12,35 @@ _mk/7/database/Parser.ml:122: never built: Parser.token.DECLARE, matched in Pars
 _mk/7/database/Parser.ml:122: never built: Parser.token.EXCEPT, matched in Parser.__number
 _mk/7/database/Parser.ml:122: never built: Parser.token.INTERSECT, matched in Parser.__number
 _mk/7/debuggers/acid/Parser.ml: never raised: Parser.Error, nothing live raises or catches it
-_mk/7/editors/emacs/draw/Lexer_c.ml:134: dead field: pp stored in go, nothing live reads it
-_mk/7/editors/emacs/draw/Parser.ml:2730: dead field: tkind stored in Parser:fun at line 2730, nothing live reads it
-_mk/7/editors/emacs/draw/Parser.ml:2730: dead field: tloc stored in Parser:fun at line 2730, nothing live reads it
-_mk/7/editors/emacs/draw/Parser.ml:2730: dead field: tmanifest stored in Parser:fun at line 2730, nothing live reads it
-_mk/7/editors/emacs/draw/Parser.ml:2730: dead field: tname stored in Parser:fun at line 2730, nothing live reads it
-_mk/7/editors/emacs/draw/Parser.ml:2730: dead field: tparams stored in Parser:fun at line 2730, nothing live reads it
-_mk/7/editors/emacs/draw/Parser.ml:2730: dead field: tspan stored in Parser:fun at line 2730, nothing live reads it
-_mk/7/editors/emacs/draw/Parser.ml:32: dead field: ploc stored in Parser.mkpat, nothing live reads it
-_mk/7/editors/emacs/draw/Parser.ml:33: dead field: iloc stored in Parser.mkitem, nothing live reads it
-_mk/7/editors/emacs/draw/Parser.ml:34: dead field: s stored in Parser.mksig, nothing live reads it
-_mk/7/editors/emacs/draw/Parser.ml:34: dead field: sloc stored in Parser.mksig, nothing live reads it
-_mk/7/editors/emacs/draw/Parser.ml:3617: dead: Parser.interface, nothing names it
-_mk/7/editors/emacs/draw/Parser.ml:99: dead field: aend stored in Parser.attribute, nothing live reads it
-_mk/7/editors/emacs/draw/Parser.ml:99: dead field: aloc stored in Parser.attribute, nothing live reads it
-_mk/7/editors/emacs/tty/Lexer_c.ml:134: dead field: Token_c.t.offset stored in go, nothing live reads it
-_mk/7/editors/emacs/tty/Lexer_c.ml:134: dead field: Token_c.t.pp stored in go, nothing live reads it
-_mk/7/editors/emacs/tty/Parser.ml:2730: dead field: tkind stored in Parser:fun at line 2730, nothing live reads it
-_mk/7/editors/emacs/tty/Parser.ml:2730: dead field: tloc stored in Parser:fun at line 2730, nothing live reads it
-_mk/7/editors/emacs/tty/Parser.ml:2730: dead field: tmanifest stored in Parser:fun at line 2730, nothing live reads it
-_mk/7/editors/emacs/tty/Parser.ml:2730: dead field: tname stored in Parser:fun at line 2730, nothing live reads it
-_mk/7/editors/emacs/tty/Parser.ml:2730: dead field: tparams stored in Parser:fun at line 2730, nothing live reads it
-_mk/7/editors/emacs/tty/Parser.ml:2730: dead field: tspan stored in Parser:fun at line 2730, nothing live reads it
-_mk/7/editors/emacs/tty/Parser.ml:32: dead field: ploc stored in Parser.mkpat, nothing live reads it
-_mk/7/editors/emacs/tty/Parser.ml:33: dead field: iloc stored in Parser.mkitem, nothing live reads it
-_mk/7/editors/emacs/tty/Parser.ml:34: dead field: s stored in Parser.mksig, nothing live reads it
-_mk/7/editors/emacs/tty/Parser.ml:34: dead field: sloc stored in Parser.mksig, nothing live reads it
-_mk/7/editors/emacs/tty/Parser.ml:3617: dead: Parser.interface, nothing names it
-_mk/7/editors/emacs/tty/Parser.ml:99: dead field: aend stored in Parser.attribute, nothing live reads it
-_mk/7/editors/emacs/tty/Parser.ml:99: dead field: aloc stored in Parser.attribute, nothing live reads it
+_mk/7/editors/emacs/hosts/draw/Lexer_c.ml:134: dead field: pp stored in go, nothing live reads it
+_mk/7/editors/emacs/hosts/draw/Parser.ml:2730: dead field: tkind stored in Parser:fun at line 2730, nothing live reads it
+_mk/7/editors/emacs/hosts/draw/Parser.ml:2730: dead field: tloc stored in Parser:fun at line 2730, nothing live reads it
+_mk/7/editors/emacs/hosts/draw/Parser.ml:2730: dead field: tmanifest stored in Parser:fun at line 2730, nothing live reads it
+_mk/7/editors/emacs/hosts/draw/Parser.ml:2730: dead field: tname stored in Parser:fun at line 2730, nothing live reads it
+_mk/7/editors/emacs/hosts/draw/Parser.ml:2730: dead field: tparams stored in Parser:fun at line 2730, nothing live reads it
+_mk/7/editors/emacs/hosts/draw/Parser.ml:2730: dead field: tspan stored in Parser:fun at line 2730, nothing live reads it
+_mk/7/editors/emacs/hosts/draw/Parser.ml:32: dead field: ploc stored in Parser.mkpat, nothing live reads it
+_mk/7/editors/emacs/hosts/draw/Parser.ml:33: dead field: iloc stored in Parser.mkitem, nothing live reads it
+_mk/7/editors/emacs/hosts/draw/Parser.ml:34: dead field: s stored in Parser.mksig, nothing live reads it
+_mk/7/editors/emacs/hosts/draw/Parser.ml:34: dead field: sloc stored in Parser.mksig, nothing live reads it
+_mk/7/editors/emacs/hosts/draw/Parser.ml:3617: dead: Parser.interface, nothing names it
+_mk/7/editors/emacs/hosts/draw/Parser.ml:99: dead field: aend stored in Parser.attribute, nothing live reads it
+_mk/7/editors/emacs/hosts/draw/Parser.ml:99: dead field: aloc stored in Parser.attribute, nothing live reads it
+_mk/7/editors/emacs/hosts/tty/Lexer_c.ml:134: dead field: Token_c.t.offset stored in go, nothing live reads it
+_mk/7/editors/emacs/hosts/tty/Lexer_c.ml:134: dead field: Token_c.t.pp stored in go, nothing live reads it
+_mk/7/editors/emacs/hosts/tty/Parser.ml:2730: dead field: tkind stored in Parser:fun at line 2730, nothing live reads it
+_mk/7/editors/emacs/hosts/tty/Parser.ml:2730: dead field: tloc stored in Parser:fun at line 2730, nothing live reads it
+_mk/7/editors/emacs/hosts/tty/Parser.ml:2730: dead field: tmanifest stored in Parser:fun at line 2730, nothing live reads it
+_mk/7/editors/emacs/hosts/tty/Parser.ml:2730: dead field: tname stored in Parser:fun at line 2730, nothing live reads it
+_mk/7/editors/emacs/hosts/tty/Parser.ml:2730: dead field: tparams stored in Parser:fun at line 2730, nothing live reads it
+_mk/7/editors/emacs/hosts/tty/Parser.ml:2730: dead field: tspan stored in Parser:fun at line 2730, nothing live reads it
+_mk/7/editors/emacs/hosts/tty/Parser.ml:32: dead field: ploc stored in Parser.mkpat, nothing live reads it
+_mk/7/editors/emacs/hosts/tty/Parser.ml:33: dead field: iloc stored in Parser.mkitem, nothing live reads it
+_mk/7/editors/emacs/hosts/tty/Parser.ml:34: dead field: s stored in Parser.mksig, nothing live reads it
+_mk/7/editors/emacs/hosts/tty/Parser.ml:34: dead field: sloc stored in Parser.mksig, nothing live reads it
+_mk/7/editors/emacs/hosts/tty/Parser.ml:3617: dead: Parser.interface, nothing names it
+_mk/7/editors/emacs/hosts/tty/Parser.ml:99: dead field: aend stored in Parser.attribute, nothing live reads it
+_mk/7/editors/emacs/hosts/tty/Parser.ml:99: dead field: aloc stored in Parser.attribute, nothing live reads it
 _mk/7/kernels/singularity/Console.ml:50: dead: Console.Imp.close, nothing names it
 _mk/7/kernels/singularity/Console.ml:64: dead: Console.Exp.close, nothing names it
 _mk/7/kernels/singularity/Intro.ml:29: dead: Intro.Imp.of_endpoint, nothing names it

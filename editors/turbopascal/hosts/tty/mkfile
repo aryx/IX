@@ -1,18 +1,18 @@
 # mini-turbopascal in a terminal, built by ix's tools: the IDE
-# (../editor), a session with no screen (../Keys), and its screen as a
+# (../../editor), a session with no screen (../../Keys), and its screen as a
 # picture (lib_terminal/hosts: Cells, Picture, with lib_graphics's
 # font), whose units are taken from their directories, each by its
 # name; over the libraries languages/pascal (mini-pascal's),
 # lib_terminal, with its Tty_unix, and lib_terminal/hosts (Cells,
 # Picture, with lib_graphics's font).
-TOP=../../..
-DIR=editors/turbopascal/tty
+TOP=../../../..
+DIR=editors/turbopascal/hosts/tty
 PROG=mini-turbopascal-tty
-KIT=../editor
+KIT=../../editor
 SRC=Turbo_edit Turbo_debug Turbo_menus Turbo_update Turbo_view Tui_turbo Keys Main
-LOCAL=`{ls *.ml ../*.ml ../*.mli ../editor/*.ml ../editor/*.mli}
+LOCAL=`{ls *.ml ../../*.ml ../../*.mli ../../editor/*.ml ../../editor/*.mli}
 GEN=
-LIBI=-I .. -I ../editor
+LIBI=-I ../.. -I ../../editor
 # (lib_terminal, with Tty_unix; Lehmer, the numbers its Talk draws;
 # lib_terminal/hosts, over lib_graphics, its font)
 LIBDIRS=lib_playground/random lib_terminal languages/pascal lib_compression lib_graphics lib_terminal/hosts
@@ -33,5 +33,5 @@ $D/Turbo_view.$O: $KIT/Turbo_view.ml $LOCAL
 	$ML $INCLUDES -o $target $KIT/Turbo_view.ml
 $D/Tui_turbo.$O: $KIT/Tui_turbo.ml $LOCAL
 	$ML $INCLUDES -o $target $KIT/Tui_turbo.ml
-$D/Keys.$O: ../Keys.ml $LOCAL
-	$ML $INCLUDES -o $target ../Keys.ml
+$D/Keys.$O: ../../Keys.ml $LOCAL
+	$ML $INCLUDES -o $target ../../Keys.ml

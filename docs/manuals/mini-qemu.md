@@ -163,7 +163,7 @@ usage and examples):
   kernel's lock first is up to the host's scheduler). This needs a
   mini-qemu built by OCaml 5:
 
-      opam exec --switch=5.5.1 -- dune build --build-dir _build5 --profile release ./raspberry/Main.exe
+      opam exec --switch=5.5.1 -- dune build --build-dir _build5 --profile release ./raspberry/hosts/unix/Main.exe
 
   or `./mini-pi -P mini-9pi2`, which does that build for you. A
   mini-qemu built by OCaml 4.14 says it cannot run the cores in

@@ -20,7 +20,7 @@
 import os, subprocess, sys, time, fcntl
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../..")
-TP = os.path.join(ROOT, "_build/default/raspberry/Main.exe")
+TP = os.path.join(ROOT, "_build/default/raspberry/hosts/unix/Main.exe")
 P = os.environ.get("PRINCIPIA", os.path.expanduser("~/principia"))
 ARGS = ["-M", "raspi1ap", "-device", "loader,file=kernel/COMPILE/9/bcm/9pi,addr=0x8000,cpu-num=0,force-raw=on",
         "-drive", "file=qemu-sd.img,if=sd,format=raw,snapshot=on", "-serial", "null", "-serial", "mon:stdio", "-display", "none"]

@@ -42,7 +42,7 @@ import os, re, select, shutil, subprocess, sys, tempfile, threading, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "../..")
 XV6 = os.environ.get("XV6", os.path.expanduser("~/xv6"))
-MINI = os.path.join(ROOT, "_build/default/raspberry/Main.exe")
+MINI = os.path.join(ROOT, "_build/default/raspberry/hosts/unix/Main.exe")
 QEMU64 = os.environ.get("QEMU64", "/media/pad/extradrive1/pad/work/TOOLCHAINS/qemu/build/qemu-system-aarch64")
 if not os.access(QEMU64, os.X_OK): QEMU64 = shutil.which("qemu-system-aarch64")
 PHYSTOP_MB = 4

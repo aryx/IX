@@ -1,0 +1,41 @@
+// raspberry/hosts/sdl/: what the code map says of it (the code map is tinybox
+// codemap, in ~/github/ocaml-elm-playground; its guidelines:
+// docs/claude_notes/codemapconfig_guidelines.md there)
+{
+  generated: { by: 'claude-opus-5-5', on: '2026-11-04' },
+  summary: "The host's window: the board's Display in SDL.",
+  files: {
+    'Sdl_display.ml': { digest: '1df42ab8c49a',
+      summary: 'Display.t in an SDL window: a streaming texture, HID scancodes, a grabbed relative mouse, sound.',
+      capitals: [
+        { at: 'def:create', say: 'the window, the texture, the events' },
+      ],
+      important: [
+        { at: 'comment:"which are USB HID usages"', say: "SDL's scancodes are USB's: no table", weight: 3 },
+        { at: 'def:audio', say: "the PWM's samples to SDL's queue", weight: 2 },
+        { at: 'code:"let present"', say: 'a frame: RGB565 uploaded as it is', weight: 2 },
+        { at: 'code:"let grab on"', say: 'relative mode: the guest has the mouse', weight: 2 },
+        { at: 'code:"let poll ()"', say: "SDL's events to Display's", weight: 2 },
+      ],
+    },
+  },
+  skeletons: [
+    {
+      name: 'A frame shown, an event read',
+      bones: [
+        { at: '../../video/Display.ml:type:event', role: 'what the board is told: keys, moves, buttons' },
+        { at: 'Sdl_display.ml:def:create', role: 'the window and its functions' },
+        { at: 'Sdl_display.ml:code:"let present"', role: 'the framebuffer to the texture' },
+        { at: 'Sdl_display.ml:code:"let poll ()"', role: 'the host events, translated' },
+        { at: 'Sdl_display.ml:code:"let grab on"', role: 'the mouse grabbed or let go' },
+        { at: '../../video/Framebuffer.ml', role: 'the guest pixels as RGB, for a PPM' },
+      ],
+      joints: [
+        { from: 'Sdl_display.ml:def:create', to: 'Sdl_display.ml:code:"let present"', say: 'show' },
+        { from: 'Sdl_display.ml:def:create', to: 'Sdl_display.ml:code:"let poll ()"', say: 'poll' },
+        { from: 'Sdl_display.ml:code:"let poll ()"', to: '../../video/Display.ml:type:event', say: 'each event' },
+        { from: 'Sdl_display.ml:code:"let poll ()"', to: 'Sdl_display.ml:code:"let grab on"', say: 'a click, Ctrl-Alt-G' },
+      ],
+    },
+  ],
+}

@@ -113,7 +113,7 @@ tiny-mkfat):
 | tiny-cpu, tiny-mkfat | `lib_core/`, `fpath`, `caps` |
 | tiny-machine, tiny-shell, tiny-utils, tiny-editor, tiny-prof, tiny-db, tiny-cc, tiny-ml, tiny-as, tiny-lk | `lib_core/`, `fpath`, `caps`, `unix` (the tools through the host's `TinyLibSystem`, `TinyLibSystem/unix/`) |
 | tiny-vcs, tiny-build | the same, and `lib_crypto/` (SHA-1; TinyLibCore's `Sha1` under tiny-ml) |
-| tiny-machine-window | SDL by `tsdl` (`TinyMachine/hosts/sdl/TinyMachineSDL.ml`; mini-qemu has its own, `raspberry/video/Sdl_display.ml`) |
+| tiny-machine-window | SDL by `tsdl` (`TinyMachine/hosts/sdl/TinyMachineSDL.ml`; mini-qemu has its own, `raspberry/hosts/sdl/Sdl_display.ml`) |
 | tiny-machine-fetch | `lib_networking/` (DNS, TLS 1.3, HTTP), `lib_graphics/images/` (PNG, JPEG, GIF), `lib_compression/`, `lib_crypto/` |
 
 Inside `tiny/`, two libraries are shared. tiny-cpu and tiny-machine

@@ -72,7 +72,7 @@ BD = $(LIB)/$(if $(ARM32),pi1,$(BOARD))
 # (BUILD is outside the sources, as dune's _build and mk's _mk are.)
 BUILD ?= ../../_make/$(notdir $(CURDIR))
 B ?= $(BUILD)/$(BOARD)
-MINIQEMU = ../../_build/default/raspberry/Main.exe
+MINIQEMU = ../../_build/default/raspberry/hosts/unix/Main.exe
 
 # The collector's parameters (ocaml-light's CAMLRUNPARAM, read by
 # libc.c's getenv): a minor heap of 256k words, 8 times the default,

@@ -13,7 +13,7 @@
 # Usage: test.sh [stepN... xv6 9pi]
 
 HERE=$(cd "$(dirname "$0")" && pwd)
-M=$HERE/../_build/default/raspberry/Main.exe
+M=$HERE/../_build/default/raspberry/hosts/unix/Main.exe
 W=$(mktemp -d)
 trap 'rm -rf $W' EXIT
 failures=0

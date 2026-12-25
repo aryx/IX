@@ -27,7 +27,6 @@
         { at: 'def:data_read', weight: 1 },
       ],
     },
-    'Storage.ml': { digest: '9c00103e6ce9', summary: "The SD card's image, read and written in place; with snapshot=on, the writes in memory." },
   },
   skeletons: [
     {

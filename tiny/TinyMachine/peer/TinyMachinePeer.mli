@@ -46,7 +46,7 @@
  * explicitly with [lose], not drawn at random.
  *
  * mini-qemu's wire has a second network stack at its other end, written
- * for it (raspberry/Usernet); here we reuse the machine's own stack. *)
+ * for it (raspberry/peer/Usernet); here we reuse the machine's own stack. *)
 
 type t
 

@@ -92361,3 +92361,58 @@ Yoann's follow-up asks whether committing is worth it, and Claude's answer had p
 Claude measured the three compiler and runtime changes on the mini-asm link: ld dropped from 3.083 to 2.917 billion instructions.
 Claude then tested typed hashing for Link's hash-consing tables in a scratch copy; it cut only 0.4% and was not built.
 Nothing is committed yet; Lower.ml, Typing.ml, compare.c, String.ml, and the plan and profile files are still uncommitted.
+
+------------------------------------------------------------------------
+
+## 2026-12-25 16:05
+
+**Yoann:**
+
+> so is it work committing? Seems worth it
+
+**Claude (summary):**
+
+Claude said the next big step in the plan is to stop boxing int64 values in mini-ml.
+Claude explained that the typed-hash experiment saved only 0.4% more because int64 values stay boxed.
+Claude presented int64 unboxing as the way past hash-level gains that are now flattening out.
+Claude noted the int64 unboxing has not started yet and exists only as the plan's next step.
+Claude committed three optimizations cutting ld's instructions 5.4% and left six commits unpushed.
+
+------------------------------------------------------------------------
+
+## 2026-12-25 16:25
+
+**Yoann:**
+
+> ok, seems like we reach diminushing returns ...
+
+**Claude (summary):**
+
+Claude recommended stopping ld speed work, leaving the collector and Int64 unboxing as larger options.
+Claude put marshalling at 8.5% of ld's time, covering reading and writing object files.
+Claude said little marshalling work had been done yet, so a simple runtime fix might exist.
+Claude admitted it had not yet looked at the marshalling code to check for that fix.
+
+------------------------------------------------------------------------
+
+## 2026-12-25 16:37
+
+**Yoann:**
+
+> I think for marshalling we are actually using OCaml code? in ocaml-light and ocmal I think marshalling is defined in C instead. It's nice though to have the marshalling code in OCaml, because it's more readable, but maybe we could have a flag that switch between the OCaml and C version and the C version is maybe more efficient and stress less the GC ?
+
+------------------------------------------------------------------------
+
+## 2026-12-25 16:37
+
+**Yoann:**
+
+> analyze and report
+
+------------------------------------------------------------------------
+
+## 2026-12-25 16:37
+
+**Yoann:**
+
+> I think for tiny-ml we actually went back to marshalling code in C

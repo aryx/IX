@@ -2,7 +2,7 @@
 // code map is tinybox codemap, in ~/github/ocaml-elm-playground; its
 // guidelines: docs/claude_notes/codemapconfig_guidelines.md there). Linked
 // in the kernel when PIXEL=ocaml (../ocaml/Kdraw.ml), Memgeneral also in
-// mini-qemu's board (raspberry/web's host drawing).
+// mini-qemu's board (raspberry/hosts/web's host drawing).
 {
   generated: { by: 'claude-opus-5-5', on: '2026-11-04' },
   summary: "Plan 9's memdraw in OCaml (stage F): images, chans, the one draw operation, the default font.",

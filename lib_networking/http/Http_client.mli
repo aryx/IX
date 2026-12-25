@@ -80,7 +80,7 @@ val prepare : post:(string * string) option -> Url.t -> (string * int * string, 
 (* A proxy, its host and port: when set, every request goes to it, in
  * the clear, its target the whole URL (GET https://...), which the
  * proxy gets. A web page's mini-9pi has one, the page itself
- * (raspberry/web/MiniQemuWeb.ml), which a browser lets fetch the
+ * (raspberry/hosts/web/MiniQemuWeb.ml), which a browser lets fetch the
  * Internet where its board's sockets cannot; https_proxy says it to
  * mini-netscape. *)
 val proxy : (string * int) option ref

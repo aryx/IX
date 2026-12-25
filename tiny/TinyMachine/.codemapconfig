@@ -135,7 +135,7 @@ local skeletons = import '../../skeletons.libsonnet';
         { at: 'def:typed', say: "a key to a byte, as tiny-machine's window makes it", weight: 1 },
         { at: 'comment:"The sound is SDL"', say: 'a tenth of silence first, past half a second dropped', weight: 2 },
       ],
-      related: ['../../raspberry/video/Sdl_display.ml'],
+      related: ['../../raspberry/hosts/sdl/Sdl_display.ml'],
     },
     'hosts/sdl/TinyMachineSDL.ml': { digest: 'a25db0e52a44',
       summary: "SDL's window: opened at the first frame, scaled to fit, the keys to bytes with Alt as Escape and repeats.",

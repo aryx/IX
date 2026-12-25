@@ -1,0 +1,5 @@
+; the host's window, mini-qemu's (tiny-machine has its own, tiny/TinyMachine/hosts/sdl/TinyMachineSDL.ml)
+(library
+ (name ix_sdl_display)
+ (wrapped false)
+ (libraries ix_raspberry tsdl))

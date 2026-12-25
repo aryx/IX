@@ -18,7 +18,7 @@
  * - when more than half a second is queued, new samples are dropped,
  *   so that a sound stays close to what it goes with on the screen.
  *
- * mini-qemu has its own SDL display (raspberry/video/Sdl_display.ml),
+ * mini-qemu has its own SDL display (raspberry/hosts/sdl/Sdl_display.ml),
  * which does more: 44,100 samples a second in two channels, a meter
  * under the screen, and a mouse that is grabbed and relative, as a USB
  * mouse is. This one does only what tiny-machine needs, so that t-ix

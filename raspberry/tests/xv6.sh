@@ -21,7 +21,7 @@
 # Usage: xv6.sh [-u] [port...]
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-TP=$ROOT/_build/default/raspberry/Main.exe
+TP=$ROOT/_build/default/raspberry/hosts/unix/Main.exe
 XV6=${XV6:-$HOME/xv6}
 full=0
 [ "$1" = -u ] && { full=1; shift; }

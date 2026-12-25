@@ -12,7 +12,7 @@
 # usage: kernels/xv6/numbers.sh [name=image]...
 #   (default: gcc=kernel-pi4.elf ix=../../_mk/7/kernels/xv6/kernel8.img)
 cd "$(dirname "$0")"
-M=../../_build/default/raspberry/Main.exe
+M=../../_build/default/raspberry/hosts/unix/Main.exe
 [ $# = 0 ] && set -- gcc=kernel-pi4.elf ix=../../_mk/7/kernels/xv6/kernel8.img
 printf "%-12s %10s %8s %9s\n" build bytes "to ls" session
 for a in "$@"; do

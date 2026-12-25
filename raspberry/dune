@@ -1,6 +1,5 @@
 ; raspberry: mini-qemu, the Raspberry Pi boards emulated, a device a
-; module, in folders (folders only: one library, ix_raspberry; Main.ml
-; here is the program):
+; module, in folders (folders only: one library, ix_raspberry):
 ;   boards/     Board (the Pi 1 and the Pi 2: the devices on their bus,
 ;               the cores run), Pi4 (the BCM2711's), and Devices: the
 ;               smaller ones, the mailbox to the firmware among them
@@ -8,18 +7,20 @@
 ;   timer/      Systimer: the counter of microseconds and its compares
 ;   serial/     Pl011 and Miniuart: the two serial lines
 ;   storage/    Sdhost (the SD card's controller), Dma (the chains of
-;               blocks copied), Storage: the card's image, a file of
-;               the host's
+;               blocks copied)
 ;   usb/        Dwc2 (the controller), Usb (the keyboard, the mouse and
-;               the network card plugged in it), Usernet: the network
-;               behind that card
-;   video/      Framebuffer, Display (the screen and the input, a
-;               record of functions), Sdl_display: the host's window
+;               the network card plugged in it)
+;   peer/       Usernet: the network behind that card, its other end
+;   video/      Framebuffer, Display: the screen and the input, a
+;               record of functions
 ;   sound/      Pwm: the jack's two pins
 ;   observe/    what looks at the guest from outside: Monitor (the
 ;               meters), Status (where it is, a line every N seconds),
-;               Prof (its PCs sampled), Qmp (QEMU's machine protocol)
-; tests/ and web/ have their own stanzas and are not of the folders.
+;               Prof (its PCs sampled)
+;   accel/      Tinycpu: tiny-machine's processor run for the guest
+; Not of that library, with their own stanzas: hosts/ (unix/, the
+; program; sdl/, its window; web/, the page), jit/js/ (the page's JIT),
+; accel/draw/ (memdraw's loop run for the guest) and tests/.
 (include_subdirs unqualified)
 
 (library
@@ -27,20 +28,6 @@
  (wrapped false)
  (modules Intc Systimer Pl011 Miniuart Framebuffer Display Devices Usb Usernet Dwc2 Sdhost Dma Pwm TinyMachineCPU Tinycpu Board Gic Pi4 Prof Status Monitor)
  (libraries ix_machine ix_machine_compat ix_parallel unix)) ; ix_parallel: Board's cores each on a domain under OCaml 5
-
-; the host's window, mini-qemu's (tiny-machine has its own, tiny/TinyMachine/hosts/sdl/TinyMachineSDL.ml)
-(library
- (name ix_sdl_display)
- (wrapped false)
- (modules Sdl_display)
- (libraries ix_raspberry tsdl))
-
-(executable
- (name Main)
- (public_name mini-qemu)
- (package ix)
- (modules Main Qmp Storage)
- (libraries ix_raspberry ix_sdl_display ix_machine ix_parallel ix_core caps fpath unix))
 
 ; release (mini-pi, the website): no bounds checked in the arrays and bytes
 ; of the interpreter (plan_web.md, stage 2); the tests are built with them

@@ -1,6 +1,3 @@
-; (its own stanzas, not a part of raspberry's folders)
-(include_subdirs no)
-
 ; mini-qemu's board in a web page (plan_web.md, stage 1), by
 ; js_of_ocaml: built only where it is installed
 (executable
@@ -11,4 +8,4 @@
  (js_of_ocaml (javascript_files unix_stubs.js))
  (libraries ix_raspberry ix_hostdraw ix_jit ix_machine js_of_ocaml))
 
-(rule (copy ../../machine/tests/bench_js_stubs.js unix_stubs.js))
+(rule (copy ../../../machine/tests/bench_js_stubs.js unix_stubs.js))

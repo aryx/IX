@@ -1,0 +1,7 @@
+; mini-qemu: Main (the command line, the board run), Storage (the card's
+; image, a file of the host's), Qmp (QEMU's machine protocol)
+(executable
+ (name Main)
+ (public_name mini-qemu)
+ (package ix)
+ (libraries ix_raspberry ix_sdl_display ix_machine ix_parallel ix_core caps fpath unix))

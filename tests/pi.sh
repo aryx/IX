@@ -15,7 +15,7 @@
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd $ROOT
 W=$(mktemp -d); trap 'rm -rf $W' EXIT
-dune build --profile release ./raspberry/Main.exe || exit 1
+dune build --profile release ./raspberry/hosts/unix/Main.exe || exit 1
 # the kernels' compiler, once, before the jobs that each ask for it
 kernels/ocaml-light.sh arm > /dev/null && kernels/ocaml-light.sh arm64 > /dev/null || { echo "FAIL no ocaml-light"; exit 1; }
 

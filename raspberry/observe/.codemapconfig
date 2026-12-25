@@ -3,14 +3,8 @@
 // docs/claude_notes/codemapconfig_guidelines.md there)
 {
   generated: { by: 'claude-opus-5-5', on: '2026-11-04' },
-  summary: "Watching the guest: QMP for the tests, -status samples, a profile, the window's meters.",
+  summary: "Watching the guest: -status samples, a profile, the window's meters.",
   files: {
-    'Qmp.ml': { digest: '4ff731b11aaf',
-      summary: "QEMU's machine protocol, the part xv6's graphical tests use: send-key, input events, screendump.",
-      important: [
-        { at: 'def:execute', say: 'one JSON command', weight: 2 },
-      ],
-    },
     'Status.mli': { digest: '22e426530ef1',
       summary: "-status N: where the guest is every N seconds, to see where a boot blocks without a debugger.",
       important: [
@@ -44,14 +38,14 @@
     {
       name: 'Four ways to see inside the guest',
       bones: [
-        { at: 'Qmp.ml', role: "QMP: the tests' keys and screendumps" },
+        { at: '../hosts/unix/Qmp.ml', role: "QMP: the tests' keys and screendumps" },
         { at: 'Status.ml', role: '-status: where the guest is, by symbol' },
         { at: 'Prof.ml', role: '-prof: samples by PC' },
         { at: 'Monitor.ml', role: "the window's meters" },
         { at: '../boards/', role: 'the board observed' },
       ],
       joints: [
-        { from: 'Qmp.ml', to: '../boards/', say: 'input, screendump' },
+        { from: '../hosts/unix/Qmp.ml', to: '../boards/', say: 'input, screendump' },
         { from: 'Status.ml', to: '../boards/', say: 'the PC sampled' },
         { from: 'Prof.ml', to: '../boards/', say: 'a tick' },
         { from: 'Monitor.ml', to: 'Status.ml', say: 'cpu samples' },

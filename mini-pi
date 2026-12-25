@@ -283,9 +283,9 @@ esac
 [ -f $dir/$image ] || { echo "mini-pi: no $dir/$image (build the kernel first)"; exit 1; }
 
 # what is used, on standard error (the console's output stays clean)
-emulator=$ROOT/_build/default/raspberry/Main.exe
+emulator=$ROOT/_build/default/raspberry/hosts/unix/Main.exe
 # (-P: OCaml 5's, built beside)
-ocaml5=; [ $parallel = 1 ] && [ $qemu = 0 ] && { emulator=$ROOT/_build5/default/raspberry/Main.exe; ocaml5="opam exec --switch=${OCAML5:-5.5.1} -- "; args+=(-cores-parallel); }
+ocaml5=; [ $parallel = 1 ] && [ $qemu = 0 ] && { emulator=$ROOT/_build5/default/raspberry/hosts/unix/Main.exe; ocaml5="opam exec --switch=${OCAML5:-5.5.1} -- "; args+=(-cores-parallel); }
 QEMU64=${QEMU64:-/media/pad/extradrive1/pad/work/TOOLCHAINS/qemu/build/qemu-system-aarch64}
 [ -x $QEMU64 ] || QEMU64=$(command -v qemu-system-aarch64)
 qemu_exe=$(command -v qemu-system-arm); case $1 in xv6-pi4|mini-xv6-pi4|mini-9pi4|mini-9pi4-principia|mini-oberon4|mini-singularity4|mini-squeak) qemu_exe=$QEMU64;; esac
@@ -318,7 +318,7 @@ if [ $qemu = 1 ]; then
   cd $dir && exec $qemu_exe "${args[@]}"
 fi
 if [ $build = 1 ]; then
-  step mini-qemu sh -c "cd $ROOT && ${ocaml5}dune build $( [ -n "$ocaml5" ] && echo --build-dir _build5 ) --profile release ./raspberry/Main.exe" || exit 1
+  step mini-qemu sh -c "cd $ROOT && ${ocaml5}dune build $( [ -n "$ocaml5" ] && echo --build-dir _build5 ) --profile release ./raspberry/hosts/unix/Main.exe" || exit 1
 fi
 [ $debug = 1 ] && args+=(-d)
 # claude: -v: where the guest is every 2s, its PCs named from the

@@ -24,7 +24,7 @@
 import concurrent.futures, hashlib, os, subprocess, sys, tempfile, time
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../..")
-TP = os.path.join(ROOT, "_build/default/raspberry/Main.exe")
+TP = os.path.join(ROOT, "_build/default/raspberry/hosts/unix/Main.exe")
 P = os.environ.get("PRINCIPIA", os.path.expanduser("~/principia"))
 sys.path.insert(0, os.path.join(os.environ.get("XV6", os.path.expanduser("~/xv6")), "scripts"))
 import qemu_graphics as qg  # noqa: E402

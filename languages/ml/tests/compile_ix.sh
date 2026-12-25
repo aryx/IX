@@ -31,7 +31,7 @@ shared="$(dirs lib_core) $(dirs lib_code) $(dirs lib_mime) $(dirs lib_compressio
 # window the same, the one tiny program over Sdl_display, which tiny/mkfile does not build,
 # its SDL module (TinyMachineSDL), tiny/user/sdl/, the tiny programs in a window of it, and their system, tiny/TinyLibSystem/sdl/;
 # mini-squeak's window, and lib_playground's platform with one, mini-drscheme's)
-# nor tiny-machine's page and mini-qemu's (raspberry/web), which are js_of_ocaml's (Js_of_ocaml: built by dune only)
+# nor tiny-machine's page and mini-qemu's (raspberry/hosts/web, jit/js), which are js_of_ocaml's (Js_of_ocaml: built by dune only)
 # nor OCaml 5's domains (mini-netscape's Worker_spawn by OCaml 5: dune's only; mini-ml's is spawn/large_threads.ml)
 # nor tiny-kernel's host/kcap/Kcap, its capabilities' types, OCaml's to check alone (< switch : switch_power >):
 # mini-ml and tiny-ml compile the kernel's erased Kcap, as lib_core's Cap for xix's;
@@ -48,7 +48,7 @@ SINGML=$ROOT/_build/default/kernels/singularity/singml/Main.exe
 S=kernels/singularity
 mkdir -p $W/contracts
 for c in $S/contracts/*.contract; do $SINGML -o $W/contracts $c > /dev/null; done
-for f in $(tests/ix_files.sh "$@" | grep -E '\.ml$' | grep -vE '/tests/|^lib_core/(core|base|collections|printing|parsing|system)/|^raspberry/(video/Sdl_display|Main)\.ml$|^raspberry/web/|^tiny/TinyMachine/(hosts/(sdl|web)|jit/js)/|^tiny/user/sdl/|^tiny/TinyLibSystem/sdl/|^tiny/TinyLibCore/|^tiny/TinyLibSystem/tinykernel/TinyLibSystem\.ml$|^tiny/user/emacs\.ml$|^languages/smalltalk/hosts/sdl/|^lib_playground/platforms/sdl/|^editors/turbopascal/hosts/sdl/|^lib_terminal/hosts/sdl/|^editors/emacs/sdl/|^browsers/netscape/spawn/domains\.ml$|^tiny/TinyKernel/host/kcap/|^kernels/9pi/checked/Kcap\.ml$'); do
+for f in $(tests/ix_files.sh "$@" | grep -E '\.ml$' | grep -vE '/tests/|^lib_core/(core|base|collections|printing|parsing|system)/|^raspberry/hosts/(sdl/Sdl_display|unix/Main)\.ml$|^raspberry/(hosts/web|jit/js|accel/draw)/|^tiny/TinyMachine/(hosts/(sdl|web)|jit/js)/|^tiny/user/sdl/|^tiny/TinyLibSystem/sdl/|^tiny/TinyLibCore/|^tiny/TinyLibSystem/tinykernel/TinyLibSystem\.ml$|^tiny/user/emacs\.ml$|^languages/smalltalk/hosts/sdl/|^lib_playground/platforms/sdl/|^editors/turbopascal/hosts/sdl/|^lib_terminal/hosts/sdl/|^editors/emacs/sdl/|^browsers/netscape/spawn/domains\.ml$|^tiny/TinyKernel/host/kcap/|^kernels/9pi/checked/Kcap\.ml$'); do
   d=${f%%/*}; all[$d]=$((${all[$d]:-0} + 1))
   # the program's root: languages/c, languages/ml, or the top directory
   root=$d; [ $d = languages ] && root=$(echo $f | cut -d/ -f1-2)

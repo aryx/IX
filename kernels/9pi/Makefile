@@ -1307,7 +1307,7 @@ ifdef WEB_CARD
 CARD = $(BUILD)/card-web.img
 CARD_FS = $(BUILD)/card-web-fs.img
 CARD_KERNELS =
-# (the page is the proxy: boot.rc's https_proxy, raspberry/web)
+# (the page is the proxy: boot.rc's https_proxy, raspberry/hosts/web)
 CARD_PROXY = proxy.txt=conf/proxy.txt
 CARD_games := $(filter-out quake=% virtua=%,$(CARD_games))
 CARD_QUAKE =

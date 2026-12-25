@@ -208,7 +208,7 @@ website:
 	@echo "website: $(ASSETS)/js/ix and $(ASSETS)/ix written (git -C $(ASSETS) status)"
 
 # m-IX's page (docs/m-ix.html; plan_web.md, stage 1). make website-mini
-# compiles mini-qemu's board to JavaScript (raspberry/web, in release
+# compiles mini-qemu's board to JavaScript (raspberry/hosts/web, in release
 # mode, where the whole program is compiled at once). It builds
 # mini-9pi's kernel for a page (ix-web, which has mini-usbd in it; the
 # emulator moves its bytes) and its SD card (card-web: the everyday
@@ -220,9 +220,9 @@ website:
 # (website-mini-js makes the board's JavaScript alone, for when only
 # the emulator changed; the card is not written again.)
 website-mini-js:
-	dune build --profile release ./raspberry/web/MiniQemuWeb.bc.js 2> /dev/null
+	dune build --profile release ./raspberry/hosts/web/MiniQemuWeb.bc.js 2> /dev/null
 	mkdir -p $(ASSETS)/js/ix
-	install -m 644 _build/default/raspberry/web/MiniQemuWeb.bc.js $(ASSETS)/js/ix/
+	install -m 644 _build/default/raspberry/hosts/web/MiniQemuWeb.bc.js $(ASSETS)/js/ix/
 website-mini: website-mini-js
 	$(MAKE) -C kernels/9pi BOARD=pi1 ix-web card-web > /dev/null
 	mkdir -p $(ASSETS)/ix/mini-9pi

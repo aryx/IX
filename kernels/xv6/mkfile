@@ -35,7 +35,7 @@ run:V: $IMAGE
 # also types the session on a USB keyboard and moves the mouse, and it
 # runs usertests under QEMU.
 SESSION_PY=$TOP/kernels/lib_machine/session.py
-MINIQEMU=$TOP/_build/default/raspberry/Main.exe
+MINIQEMU=$TOP/_build/default/raspberry/hosts/unix/Main.exe
 KBOOT=$BOOT -nographic
 BOARD=`{case $O in 5) echo pi1;; 7) echo pi4;; esac}
 USB=-device usb-kbd -device usb-mouse

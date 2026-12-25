@@ -238,7 +238,7 @@ val keep_decoded : bool ref
 val host_calls : bool ref
 
 (* Blocks of instructions translated by the host (Board.ml says how
- * they are asked for; web/jit's Jit sets these). They are: whether
+ * they are asked for; jit/js's Jit sets these). They are: whether
  * blocks are on, the translator's entry, the instructions done by a
  * block that raised, the decode cache emptied, and instructions
  * written. [parts] gives the state, the MMU and the memory. *)
@@ -258,7 +258,7 @@ val code_page : int -> unit
  * usage, down or up. *)
 val host_key : int -> bool -> unit
 
-(* memdraw's general loop for such a kernel (Board.ml; web/draw's
+(* memdraw's general loop for such a kernel (Board.ml; accel/draw's
  * Hostdraw sets it). It is given the memory, a function that finds n
  * bytes at an address of the kernel's (to write them or not, and
  * gives where they are, or -1), and the request's address. It returns

@@ -1,4 +1,4 @@
-// raspberry/web/draw/: what the code map says of it (the code map is
+// raspberry/accel/draw/: what the code map says of it (the code map is
 // tinybox codemap, in ~/github/ocaml-elm-playground; its guidelines:
 // docs/claude_notes/codemapconfig_guidelines.md there). Its dune copies
 // mini-9pi's Memchan, Memimage and Memgeneral here, compiled for the host.

@@ -1,0 +1,4 @@
+; mini-qemu's hosts, what runs it: each its own stanza, not a part of
+; raspberry's folders (one library, the board, over them). unix/ the
+; program, sdl/ the window, web/ the page
+(include_subdirs no)

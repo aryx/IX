@@ -14,7 +14,7 @@
 # (the mkfiles' recipes are rc's: mkfiles/mkconfig)
 export MINI=mini-
 cd "$(dirname "$0")/../.."
-M=${1:-_build/default/raspberry/Main.exe}
+M=${1:-_build/default/raspberry/hosts/unix/Main.exe}
 (cd raspberry/tests/pwm && mini-mk O=5 > /dev/null 2>&1) || { echo "pwm.sh: mini-mk O=5 failed in raspberry/tests/pwm"; exit 1; }
 T=$(mktemp -d); trap 'rm -rf $T' EXIT
 timeout 3 $M -M raspi1ap -device loader,file=_mk/5/raspberry/tests/pwm/tone.img,addr=0x8000,cpu-num=0,force-raw=on -nographic -audiodev wav,path=$T/tone.wav < /dev/null > $T/got 2> /dev/null

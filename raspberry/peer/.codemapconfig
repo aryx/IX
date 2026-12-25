@@ -1,0 +1,38 @@
+// raspberry/peer/: what the code map says of it (the code map is tinybox
+// codemap, in ~/github/ocaml-elm-playground; its guidelines:
+// docs/claude_notes/codemapconfig_guidelines.md there)
+{
+  generated: { by: 'claude-opus-5-5', on: '2026-11-04' },
+  summary: "The other end of the board's network card: a small TCP/IP over the host's sockets.",
+  files: {
+    'Usernet.mli': { digest: 'e7c03d37d55f', summary: "QEMU's user networking behind a usb-net: ARP, ping, TCP to the host's localhost." },
+    'Usernet.ml': { digest: '282e20eb7a1c',
+      summary: "Frames in, the guest's TCP relayed to a host socket in order; no retransmission: nothing is lost.",
+      important: [
+        { at: 'def:tcpin', say: "a guest's segment: SYN, data, FIN", weight: 3 },
+        { at: 'def:arp', weight: 1 },
+        { at: 'def:poll', say: "the host's data back to the guest", weight: 2 },
+      ],
+    },
+  },
+  skeletons: [
+    {
+      name: "User networking: the guest's TCP relayed to host sockets",
+      bones: [
+        { at: 'Usernet.ml:def:usb', role: 'a usb-net device and its network, joined' },
+        { at: 'Usernet.ml:def:input', role: 'a frame from the guest: ARP, ICMP or TCP' },
+        { at: 'Usernet.ml:def:tcpin', role: "a segment: a SYN connects a host socket, data written to it" },
+        { at: 'Usernet.ml:def:poll', role: "each loop: the host's data sent within the guest's window" },
+        { at: 'Usernet.ml:def:tcp', role: 'a segment built for the guest' },
+        { at: '../usb/Usb.ml:def:net_input', role: 'a frame queued for the guest to read' },
+      ],
+      joints: [
+        { from: 'Usernet.ml:def:usb', to: 'Usernet.ml:def:input', say: "the device's output" },
+        { from: 'Usernet.ml:def:input', to: 'Usernet.ml:def:tcpin' },
+        { from: 'Usernet.ml:def:tcpin', to: 'Usernet.ml:def:tcp', say: 'SYN+ACK, ACK' },
+        { from: 'Usernet.ml:def:poll', to: 'Usernet.ml:def:tcp', say: 'data, FIN' },
+        { from: 'Usernet.ml:def:tcp', to: '../usb/Usb.ml:def:net_input' },
+      ],
+    },
+  ],
+}

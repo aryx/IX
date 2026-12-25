@@ -2,7 +2,7 @@
 # Claude Code
 # Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
 #
-# The translator (web/jit's Jit) against the interpreter, under node
+# The translator (jit/js's Jit) against the interpreter, under node
 # (plan_web.md, 2026-10-11):
 #   1. the console's bytes of a boot and two commands: the same from
 #      Boot_bench (the interpreter) and Boot_jit (the blocks);

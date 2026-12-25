@@ -103,7 +103,7 @@ emulator, which is still what runs in a terminal:
 <li>The ARM instructions that run often are <em>translated to
 JavaScript</em>, a run of them a function, which your browser then
 compiles to your machine's own instructions
-(<a href="codemap.html?focus=raspberry/web/jit/Jit.ml"><code>Jit.ml</code></a>:
+(<a href="codemap.html?focus=raspberry/jit/js/Jit.ml"><code>Jit.ml</code></a>:
 700 lines). The interpreter runs everything else, and checks the
 translation: both can be run on the same block and compared.</li>
 <li>The kernel here is the Pi's but for what an emulator does better
@@ -127,7 +127,7 @@ After this page's address, to see what each is worth (several with
 <li><code>?ips=6</code> &mdash; the board's pace fixed, 6 instructions to its microsecond, whatever the browser can do.</li>
 </ul>
 <p>
-<a href="codemap.html?focus=raspberry/web/MiniQemuWeb.ml"><code>MiniQemuWeb.ml</code></a>'s
+<a href="codemap.html?focus=raspberry/hosts/web/MiniQemuWeb.ml"><code>MiniQemuWeb.ml</code></a>'s
 first comment has them all.
 </p>
 
@@ -136,7 +136,7 @@ first comment has them all.
 <ul>
 <li><a href="codemap.html?focus=machine"><code>machine/</code></a> &mdash; the ARM processor: its instructions decoded and run, its memory, its MMU;</li>
 <li><a href="codemap.html?focus=raspberry"><code>raspberry/</code></a> &mdash; the Pi's board around it: the interrupt controller, the timer, the serial lines, the SD card's controller, the framebuffer, the USB controller with a hub, a keyboard and a mouse;</li>
-<li><a href="codemap.html?focus=raspberry/web/MiniQemuWeb.ml"><code>MiniQemuWeb.ml</code></a> &mdash; this page's part: the framebuffer on a canvas, the keys, the mouse, a slice of instructions at each frame. In a terminal the same board is <a href="codemap.html?focus=raspberry/Main.ml"><code>mini-qemu</code></a>, with QEMU's command line.</li>
+<li><a href="codemap.html?focus=raspberry/hosts/web/MiniQemuWeb.ml"><code>MiniQemuWeb.ml</code></a> &mdash; this page's part: the framebuffer on a canvas, the keys, the mouse, a slice of instructions at each frame. In a terminal the same board is <a href="codemap.html?focus=raspberry/hosts/unix/Main.ml"><code>mini-qemu</code></a>, with QEMU's command line.</li>
 </ul>
 <p>
 <a href="https://ocsigen.org/js_of_ocaml/">js_of_ocaml</a> compiles
@@ -160,7 +160,7 @@ faster, and <code>./mini-pi -g -q mini-9pi</code> under QEMU.
 
 <script>
   // the board's files are in the assets' repository, served beside
-  // this site; raspberry/web/MiniQemuWeb.ml reads this variable
+  // this site; raspberry/hosts/web/MiniQemuWeb.ml reads this variable
   var assets = "https://aryx.github.io/assets/";
   var mini_qemu = { kernel: assets + "ix/mini-9pi/kernel.img.gz?v=12", card: assets + "ix/mini-9pi/card.img.gz?v=12" };
 </script>

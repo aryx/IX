@@ -61,7 +61,7 @@
  *
  * others:
  * QEMU's TCG (Bellard, USENIX 2005) translates blocks through its own
- * intermediate code and chains them; mini-qemu's page (raspberry/web/jit)
+ * intermediate code and chains them; mini-qemu's page (raspberry/jit/js)
  * translates ARM to JavaScript. *)
 
 (* [attach caps ~checked]: from now, ticks runs the blocks

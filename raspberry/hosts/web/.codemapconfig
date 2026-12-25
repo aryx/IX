@@ -1,8 +1,8 @@
-// raspberry/web/: what the code map says of it (the code map is tinybox
+// raspberry/hosts/web/: what the code map says of it (the code map is tinybox
 // codemap, in ~/github/ocaml-elm-playground; its guidelines:
 // docs/claude_notes/codemapconfig_guidelines.md there). Compiled by
 // js_of_ocaml; MiniQemuWeb.html is its page.
-local skeletons = import '../../skeletons.libsonnet';
+local skeletons = import '../../../skeletons.libsonnet';
 {
   generated: { by: 'claude-opus-5-5', on: '2026-11-04' },
   summary: "mini-qemu in a web page: the Pi 1's board in JavaScript, a canvas its screen, a JIT, host drawing.",
@@ -33,16 +33,16 @@ local skeletons = import '../../skeletons.libsonnet';
         { at: 'MiniQemuWeb.ml:def:run', role: 'Board.create, the turns started' },
         { at: 'MiniQemuWeb.ml:def:listen_keys', role: 'keys to the UART or the USB keyboard' },
         { at: 'MiniQemuWeb.ml:def:screen_show', role: 'the framebuffer to the canvas' },
-        { at: 'jit/Jit.ml:def:attach', role: 'hot blocks translated to JavaScript' },
-        { at: 'draw/Hostdraw.ml:def:install', role: "the kernel's draws done by the host" },
-        { at: '../boards/Board.ml:def:run', role: 'the board, a turn of instructions' },
+        { at: '../../jit/js/Jit.ml:def:attach', role: 'hot blocks translated to JavaScript' },
+        { at: '../../accel/draw/Hostdraw.ml:def:install', role: "the kernel's draws done by the host" },
+        { at: '../../boards/Board.ml:def:run', role: 'the board, a turn of instructions' },
       ],
       joints: [
         { from: 'MiniQemuWeb.ml:code:"let search = U.new_obj"', to: 'MiniQemuWeb.ml:def:fetch', say: 'the names' },
         { from: 'MiniQemuWeb.ml:def:fetch', to: 'MiniQemuWeb.ml:def:run', say: 'the bytes' },
-        { from: 'MiniQemuWeb.ml:def:run', to: 'jit/Jit.ml:def:attach', say: 'jit on' },
-        { from: 'MiniQemuWeb.ml:code:"let search = U.new_obj"', to: 'draw/Hostdraw.ml:def:install', say: 'draw on' },
-        { from: 'MiniQemuWeb.ml:def:run', to: '../boards/Board.ml:def:run', say: 'each turn' },
+        { from: 'MiniQemuWeb.ml:def:run', to: '../../jit/js/Jit.ml:def:attach', say: 'jit on' },
+        { from: 'MiniQemuWeb.ml:code:"let search = U.new_obj"', to: '../../accel/draw/Hostdraw.ml:def:install', say: 'draw on' },
+        { from: 'MiniQemuWeb.ml:def:run', to: '../../boards/Board.ml:def:run', say: 'each turn' },
         { from: 'MiniQemuWeb.ml:def:run', to: 'MiniQemuWeb.ml:def:screen_show', say: 'each frame' },
         { from: 'MiniQemuWeb.ml:def:listen_keys', to: 'MiniQemuWeb.ml:def:run', say: 'input queued' },
       ],

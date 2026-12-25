@@ -12,7 +12,7 @@
 # before the fix, 1.2 s and 0.7 s after (mini-qemu, the Pi 2).
 #
 #   sweep.py DIR EMULATOR ARGS...       (DIR: the console's bytes, the last screen)
-#   cd kernels/9pi && tests/perf/sweep.py /tmp/sweep ../../_build/default/raspberry/Main.exe \
+#   cd kernels/9pi && tests/perf/sweep.py /tmp/sweep ../../_build/default/raspberry/hosts/unix/Main.exe \
 #     -M raspi2b -device loader,file=kernel-pi2-ixu.img,addr=0x8000,cpu-num=0,force-raw=on \
 #     -device loader,addr=0x8000,cpu-num=1 -device loader,addr=0x8000,cpu-num=2 -device loader,addr=0x8000,cpu-num=3 \
 #     -drive file=../../_make/9pi/card.img,if=sd,format=raw,snapshot=on -display none -serial mon:stdio -device usb-kbd -device usb-mouse

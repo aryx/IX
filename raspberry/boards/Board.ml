@@ -158,7 +158,7 @@ let fill (c : core) slot key i =
   c.ctags.(slot) <- key; c.ccode.(slot) <- i
 
 (* Blocks: runs of instructions translated by the host and run without
- * this module's loop (web/jit's Jit, for a page: ARM to JavaScript).
+ * this module's loop (jit/js's Jit, for a page: ARM to JavaScript).
  * The loop below asks at each instruction it is about to run, when
  * [blocks_on] and the MMU is on: [blocks] is given the decode cache's
  * key (the pc, and bit 0 when in user mode) and says how many

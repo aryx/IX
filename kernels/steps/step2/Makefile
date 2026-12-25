@@ -70,7 +70,7 @@ kernel.img: kernel.elf
 LOADER = loader,file=kernel.img,addr=0x8000,cpu-num=0,force-raw=on
 
 run: kernel.img
-	../../../_build/default/raspberry/Main.exe -M raspi1ap -device $(LOADER) -nographic
+	../../../_build/default/raspberry/hosts/unix/Main.exe -M raspi1ap -device $(LOADER) -nographic
 
 qemu: kernel.img
 	qemu-system-arm -M raspi1ap -device $(LOADER) -nographic

@@ -3,7 +3,7 @@
 // docs/claude_notes/codemapconfig_guidelines.md there)
 {
   generated: { by: 'claude-opus-5-5', on: '2026-11-04' },
-  summary: "USB: the DWC2 host controller, QEMU's devices behind it, and user networking to host sockets.",
+  summary: "USB: the DWC2 host controller, QEMU's devices behind it.",
   files: {
     'Dwc2.mli': { digest: '95f0e1f047a3', summary: "The DWC2 USB host controller as QEMU's: the root port, control transfers by DMA, run whole." },
     'Dwc2.ml': { digest: '04a708febfd7',
@@ -32,15 +32,6 @@
         { at: 'def:hub', weight: 2 },
         { at: 'def:request', say: 'the standard, hub and HID requests', weight: 3 },
         { at: 'def:interrupt_in', say: 'endpoint 1: a report, or NAK', weight: 2 },
-      ],
-    },
-    'Usernet.mli': { digest: 'e7c03d37d55f', summary: "QEMU's user networking behind a usb-net: ARP, ping, TCP to the host's localhost." },
-    'Usernet.ml': { digest: '282e20eb7a1c',
-      summary: "Frames in, the guest's TCP relayed to a host socket in order; no retransmission: nothing is lost.",
-      important: [
-        { at: 'def:tcpin', say: "a guest's segment: SYN, data, FIN", weight: 3 },
-        { at: 'def:arp', weight: 1 },
-        { at: 'def:poll', say: "the host's data back to the guest", weight: 2 },
       ],
     },
   },
@@ -78,24 +69,6 @@
         { from: 'Usb.ml:def:keyboard', to: 'Usb.ml:type:device' },
         { from: 'Usb.ml:def:setup', to: 'Usb.ml:def:request' },
         { from: 'Usb.ml:def:key', to: 'Usb.ml:def:data_in', say: 'queued, read by the next report' },
-      ],
-    },
-    {
-      name: "User networking: the guest's TCP relayed to host sockets",
-      bones: [
-        { at: 'Usernet.ml:def:usb', role: 'a usb-net device and its network, joined' },
-        { at: 'Usernet.ml:def:input', role: 'a frame from the guest: ARP, ICMP or TCP' },
-        { at: 'Usernet.ml:def:tcpin', role: "a segment: a SYN connects a host socket, data written to it" },
-        { at: 'Usernet.ml:def:poll', role: "each loop: the host's data sent within the guest's window" },
-        { at: 'Usernet.ml:def:tcp', role: 'a segment built for the guest' },
-        { at: 'Usb.ml:def:net_input', role: 'a frame queued for the guest to read' },
-      ],
-      joints: [
-        { from: 'Usernet.ml:def:usb', to: 'Usernet.ml:def:input', say: "the device's output" },
-        { from: 'Usernet.ml:def:input', to: 'Usernet.ml:def:tcpin' },
-        { from: 'Usernet.ml:def:tcpin', to: 'Usernet.ml:def:tcp', say: 'SYN+ACK, ACK' },
-        { from: 'Usernet.ml:def:poll', to: 'Usernet.ml:def:tcp', say: 'data, FIN' },
-        { from: 'Usernet.ml:def:tcp', to: 'Usb.ml:def:net_input' },
       ],
     },
   ],

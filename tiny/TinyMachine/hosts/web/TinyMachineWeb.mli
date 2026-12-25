@@ -78,7 +78,7 @@
  * the code).
  *
  * twin:
- * The twin is mini-qemu's page (MiniQemuWeb, in raspberry/web/), made
+ * The twin is mini-qemu's page (MiniQemuWeb, in raspberry/hosts/web/), made
  * after this one (stage 1 of plan_web.md). It runs the Pi 1's board,
  * with the same three elements and the same two kinds of keys. That
  * page needs more to keep up: the instructions that run often are

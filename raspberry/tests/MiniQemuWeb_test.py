@@ -2,7 +2,7 @@
 # Claude Code
 # Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
 #
-# mini-qemu's page (raspberry/web/MiniQemuWeb.ml, plan_web.md stage 1)
+# mini-qemu's page (raspberry/hosts/web/MiniQemuWeb.ml, plan_web.md stage 1)
 # in a browser without a screen: Chrome, driven by its debugging
 # protocol. A directory is made (the page, the board compiled to
 # JavaScript, mini-9pi's kernel with mini-usbd, its card by gzip),
@@ -242,11 +242,11 @@ def main():
         if not url:
             built = js
             if not built:
-                subprocess.run(["dune", "build", "--profile", "release", "./raspberry/web/MiniQemuWeb.bc.js"], cwd=ROOT, check=True, stderr=subprocess.DEVNULL)
-                built = os.path.join(ROOT, "_build/default/raspberry/web/MiniQemuWeb.bc.js")
+                subprocess.run(["dune", "build", "--profile", "release", "./raspberry/hosts/web/MiniQemuWeb.bc.js"], cwd=ROOT, check=True, stderr=subprocess.DEVNULL)
+                built = os.path.join(ROOT, "_build/default/raspberry/hosts/web/MiniQemuWeb.bc.js")
             k = os.path.join(ROOT, "kernels/9pi")
             shutil.copy(built, os.path.join(web, "MiniQemuWeb.js"))
-            shutil.copy(os.path.join(ROOT, "raspberry/web/MiniQemuWeb.html"), os.path.join(web, "index.html"))
+            shutil.copy(os.path.join(ROOT, "raspberry/hosts/web/MiniQemuWeb.html"), os.path.join(web, "index.html"))
             shutil.copy(kernel or os.path.join(k, "kernel-pi1-web.img"), os.path.join(web, "kernel.img"))
             with open(os.path.join(k, "../../_make/9pi/card-web.img"), "rb") as f, gzip.open(os.path.join(web, "card.img.gz"), "wb", compresslevel=1) as g:
                 shutil.copyfileobj(f, g)

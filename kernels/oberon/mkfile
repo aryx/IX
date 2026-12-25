@@ -66,7 +66,7 @@ WORD=`{case $O in 5) echo 4;; 7) echo 8;; esac}
 # the emulators' arguments, and which QEMU to run
 BOOT=`{case $O in 5) echo '-M raspi1ap -device loader,file='$IMAGE',addr=0x8000,cpu-num=0,force-raw=on';; 7) echo '-cpu cortex-a72 -M raspi4b -m 2G -kernel '$IMAGE;; esac}
 QEMU=`{case $O in 5) echo qemu-system-arm;; 7) echo /home/pad/work/TOOLCHAINS/qemu/build/qemu-system-aarch64;; esac}
-MINIQEMU=$TOP/_build/default/raspberry/Main.exe
+MINIQEMU=$TOP/_build/default/raspberry/hosts/unix/Main.exe
 
 all:V: $IMAGE
 

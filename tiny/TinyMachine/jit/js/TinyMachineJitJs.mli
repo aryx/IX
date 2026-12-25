@@ -43,7 +43,7 @@
  *
  * others:
  * mini-qemu's page translates ARM to JavaScript the same way
- * (raspberry/web/jit/Jit.ml): text made into a function by
+ * (raspberry/jit/js/Jit.ml): text made into a function by
  * new Function, the table of blocks and the hot counts in JavaScript. *)
 
 (* from now, ticks runs the blocks (TinyMachineDevices.jit): the page

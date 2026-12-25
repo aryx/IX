@@ -1,0 +1,33 @@
+// raspberry/hosts/unix/: what the code map says of it (the code map is tinybox
+// codemap, in ~/github/ocaml-elm-playground; its guidelines:
+// docs/claude_notes/codemapconfig_guidelines.md there)
+{
+  generated: { by: 'claude-opus-5-5', on: '2026-11-04' },
+  summary: "mini-qemu, the program: QEMU's command line, the card's image a file, QMP's socket.",
+  files: {
+    'Main.ml': { digest: 'a628c08c3c78',
+      summary: "QEMU's command line, the part the kernels' Makefiles use; the board run in batches, the host's I/O between.",
+      capitals: [
+        { at: 'def:main', say: "QEMU's flags to a Pi 1 or a Pi 4" },
+        { at: 'def:loop', say: 'batches of instructions, the host polled between' },
+      ],
+      important: [
+        { at: 'def:help', say: '-h: the program by examples', weight: 1 },
+        { at: 'code:"Its own: -ips N"', say: "-cores-parallel: the Pi 2's cores on OCaml 5", weight: 1 },
+        { at: 'comment:"the board run in batches"', say: "the board's clock kept to the host's", weight: 3 },
+        { at: 'def:loop', weight: 3 },
+        { at: 'def:main', weight: 2 },
+      ],
+      links: [
+        { from: 'def:main', to: 'def:loop' },
+      ],
+    },
+    'Storage.ml': { digest: '9c00103e6ce9', summary: "The SD card's image, read and written in place; with snapshot=on, the writes in memory." },
+    'Qmp.ml': { digest: '4ff731b11aaf',
+      summary: "QEMU's machine protocol, the part xv6's graphical tests use: send-key, input events, screendump.",
+      important: [
+        { at: 'def:execute', say: 'one JSON command', weight: 2 },
+      ],
+    },
+  },
+}

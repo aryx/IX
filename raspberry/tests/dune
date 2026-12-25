@@ -13,7 +13,7 @@
 (rule (copy ../../machine/tests/bench_js_stubs.js unix_stubs.js))
 
 ; the same with the instructions run often translated to JavaScript
-; (web/jit's Jit, which only JavaScript can link): Boot_bench's file,
+; (jit/js's Jit, which only JavaScript can link): Boot_bench's file,
 ; its line that attaches nothing to the board attaching the translator
 (executable
  (name Boot_jit)

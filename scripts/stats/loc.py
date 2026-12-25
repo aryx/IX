@@ -531,7 +531,8 @@ APART = [
     # (the author, 2026-10-10: "maybe we should also skip code under
     # web/ for make loc?")
     ("web/", "m-ix in a web page (plan_web.md): mini-qemu's host there, the kernel's requests to it",
-     lambda dirs, path: "web" in dirs and not path.startswith(("micro/", "tiny/TinyMachine/"))),
+     lambda dirs, path: "web" in dirs and not path.startswith(("micro/", "tiny/TinyMachine/"))
+     or path.startswith(("raspberry/jit/js/", "raspberry/accel/draw/"))),
     ("kernels/steps/", "the steps mini-xv6 was built up by: each a small kernel of its own",
      lambda dirs, path: path.startswith("kernels/steps/")),
     ("the reference kernels", "by ocaml-light, gcc and GNU's as and ld (the Makefiles): their start and C library",

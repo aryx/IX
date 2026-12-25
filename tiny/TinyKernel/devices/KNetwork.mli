@@ -168,7 +168,7 @@
  * - the host's test of it, with no machine;
  * - the wire's other end (TinyMachineMain.ml's -net): the host answers
  *   with this very code, where mini-qemu needed a second stack
- *   (raspberry/Usernet).
+ *   (raspberry/peer/Usernet).
  *
  * cs-history:
  * IP is Cerf and Kahn's (1974). It was split from TCP in 1978 so that

@@ -73,7 +73,7 @@ val poll_all : unit -> unit
  * Some "" at its end), shut the writing, close. [dial] makes one to an
  * address (4 bytes) and port, None when refused: a socket of the
  * host's, or what a host without sockets puts there (a web page's,
- * raspberry/web). And [name_server], when set, answers each query to
+ * raspberry/hosts/web). And [name_server], when set, answers each query to
  * 10.0.2.3, the bytes of its DNS reply. *)
 type link = { write : string -> unit; read : unit -> string option; shut : unit -> unit; close : unit -> unit }
 val dial : (string -> int -> link option) ref

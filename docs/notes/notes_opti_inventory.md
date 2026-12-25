@@ -190,7 +190,7 @@ Swcursor's `img1` through `mask1` went through the general loop: 370,000
 instructions a move. With `fast_bits` (Memdraw.ml:95, 332), mini-qemu's
 board spends 7M instructions a second where it spent 22M (bare console),
 and 11M where it spent 25M (rio). The same commit made a change in the
-emulator (raspberry/Sdl_display: only the changed rows given to the
+emulator (raspberry/hosts/sdl/Sdl_display: only the changed rows given to the
 texture). For that one it says "no gain seen by the measure".
 
 **O7. imagmem.** 571a997e (2026-10-13).
@@ -450,7 +450,7 @@ Playground's notes_opti_ocaml.md: mini-doom's 640x400 picture 21 ms by
   ms); this was accepted for readability. **Quarter-pixel masks** are
   slower than whole-pixel ones (1.7 to 2.1 ms, 9 to 13 ms); accepted for
   fidelity.
-- **raspberry/Sdl_display**, the changed rows only: "no gain seen"
+- **raspberry/hosts/sdl/Sdl_display**, the changed rows only: "no gain seen"
   (a3fa43e0). mini-qemu's `-hosted` was "begun and taken out".
 - **The imagmem lock release** (O7): a gain was never shown.
 - **A program's hint `changes=all`** (2026-10-22, not committed): a

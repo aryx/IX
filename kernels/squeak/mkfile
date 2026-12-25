@@ -71,7 +71,7 @@ ENTRY=vectors
 WORD=8
 BOOT=-cpu cortex-a72 -M raspi4b -m 2G -kernel $IMAGE
 QEMU=/home/pad/work/TOOLCHAINS/qemu/build/qemu-system-aarch64
-MINIQEMU=$TOP/_build/default/raspberry/Main.exe
+MINIQEMU=$TOP/_build/default/raspberry/hosts/unix/Main.exe
 
 all:V: $IMAGE
 

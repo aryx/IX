@@ -12,7 +12,7 @@
 # instructions, the same at every run.
 # usage: kernels/singularity/numbers.sh      (the images built: mini-mk, mini-mk O=5)
 cd "$(dirname "$0")"
-M=../../_build/default/raspberry/Main.exe
+M=../../_build/default/raspberry/hosts/unix/Main.exe
 IPS=30
 run() {
   tests/session.py --prompt 'sing> ' --until 'no process left.' --timeout 300 --out /dev/stdout bench exit -- "$@" -nographic 2> /dev/null | tr -d '\r' |

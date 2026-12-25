@@ -1,4 +1,4 @@
-// raspberry/web/jit/: what the code map says of it (the code map is
+// raspberry/jit/js/: what the code map says of it (the code map is
 // tinybox codemap, in ~/github/ocaml-elm-playground; its guidelines:
 // docs/claude_notes/codemapconfig_guidelines.md there)
 {

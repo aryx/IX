@@ -1,3 +1,5 @@
+(include_subdirs no)
+
 ; memdraw's general loop for the kernel built for a web page
 ; (plan_web.md; Hostdraw.mli): mini-9pi's own files of it, compiled for
 ; the host. Memdata here is empty: the host declines the chans that

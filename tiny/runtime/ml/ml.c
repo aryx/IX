@@ -504,7 +504,7 @@ ml_bytes_set(value s, value i, value c)
 // bits, bit 30 its sign (bit 31 is lost when tagged, as OCaml's
 // Int32.to_int on a 31-bit host). No function of Bytes, which is
 // OCaml's subset: a program declares them as externals
-// (micro/machine/tix/Word.ml). Byte by byte, so i need not be a
+// (micro/machine/hosts/tix/Word.ml). Byte by byte, so i need not be a
 // multiple of 4; tiny-ml's Opti does an aligned one inline.
 value
 ml_bytes_get_word(value s, value i)

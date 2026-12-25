@@ -23,7 +23,7 @@
 #   -web dir u-ix: the machine in a web page, in dir: index.html,
 #            MicroMachineWeb.js (by js_of_ocaml) and u-IX booted,
 #            state.gz and disk.gz, and www/, the pages kept that answer
-#            its http requests (micro/machine/web/MicroMachineWeb.ml)
+#            its http requests (micro/machine/hosts/web/MicroMachineWeb.ml)
 #
 # u-IX's disk is kept, micro/_make/disk: the files written in a
 # session are there in the next one (micro/run.sh says more). u-ix runs
@@ -44,9 +44,9 @@ window= web=
 [ "$1" = -web ] && { [ $# -ge 2 ] || usage; web=$2; shift 2; }
 [ $# = 1 ] || usage
 
-(cd $ROOT && dune build ./micro/compiler/unix/MicroML.exe ./micro/machine/unix/MicroMachine.exe 2>&1) || exit 1
-ML=$ROOT/_build/default/micro/compiler/unix/MicroML.exe
-MM=$ROOT/_build/default/micro/machine/unix/MicroMachine.exe
+(cd $ROOT && dune build ./micro/compiler/hosts/unix/MicroML.exe ./micro/machine/hosts/unix/MicroMachine.exe 2>&1) || exit 1
+ML=$ROOT/_build/default/micro/compiler/hosts/unix/MicroML.exe
+MM=$ROOT/_build/default/micro/machine/hosts/unix/MicroMachine.exe
 
 # the page's directory: the page resumes u-IX booted, not its boot (840
 # million instructions, most of a minute in a browser): the boot
@@ -54,7 +54,7 @@ MM=$ROOT/_build/default/micro/machine/unix/MicroMachine.exe
 # the disk it wrote, both compressed (-n: no date in them, the same
 # files give the same bytes)
 page() {
-  (cd $ROOT && dune build --profile release ./micro/machine/web/MicroMachineWeb.bc.js 2>/dev/null) || { say "MicroMachineWeb does not build (dune build ./micro/machine/web/MicroMachineWeb.bc.js says why; it needs the library js_of_ocaml)"; exit 1; }
+  (cd $ROOT && dune build --profile release ./micro/machine/hosts/web/MicroMachineWeb.bc.js 2>/dev/null) || { say "MicroMachineWeb does not build (dune build ./micro/machine/hosts/web/MicroMachineWeb.bc.js says why; it needs the library js_of_ocaml)"; exit 1; }
   make -s -C $ROOT/micro || exit 1
   local w=$(mktemp -d)
   (. $ROOT/micro/host.sh
@@ -62,8 +62,8 @@ page() {
    : > $w/events
    $MM -m 64 -d $w/disk -events $w/events -save $w/state micro/_make/boot.img < $w/input > /dev/null) || { rm -rf $w; exit 1; }
   mkdir -p "$web"
-  cp $ROOT/_build/default/micro/machine/web/MicroMachineWeb.bc.js "$web/MicroMachineWeb.js"
-  cp $ROOT/micro/machine/web/MicroMachineWeb.html "$web/index.html"
+  cp $ROOT/_build/default/micro/machine/hosts/web/MicroMachineWeb.bc.js "$web/MicroMachineWeb.js"
+  cp $ROOT/micro/machine/hosts/web/MicroMachineWeb.html "$web/index.html"
   gzip -9 -n -c $w/state > "$web/state.gz"
   gzip -9 -n -c $w/disk > "$web/disk.gz"
   mkdir -p "$web/www"; cp $ROOT/micro/tests/net/www/* "$web/www/"

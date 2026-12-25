@@ -144,7 +144,7 @@ let rec latest (d : t) (e : Machine.event) : Machine.event =
 let window_program () : string =
   let dir = Filename.dirname Sys.executable_name in
   if Filename.check_suffix Sys.executable_name ".exe" then
-    Filename.concat dir "../../../tiny/TinyMachine/sdl/TinyMachineWindow.exe"
+    Filename.concat dir "../../../../tiny/TinyMachine/sdl/TinyMachineWindow.exe"
   else Filename.concat dir "tiny-machine-window"
 
 (* [window m]: m's screen in a window, its events from there. *)

@@ -2,23 +2,23 @@
 ; built only where it is installed. ../../../micro-machine -web dir
 ; puts it in a directory with its page and a booted u-IX.
 
-; Machine.ml made of ../unix/Word.ml and ../Machine.ml, as unix/dune
+; Machine.ml made of ../unix/Word.ml and ../../Machine.ml, as unix/dune
 ; makes it: OCaml's words, which js_of_ocaml has too
 (rule
- (deps ../unix/Word.ml ../Machine.ml)
+ (deps ../unix/Word.ml ../../Machine.ml)
  (action
   (with-stdout-to
    Machine.ml
    (progn
-    (echo "module Word = struct\n# 1 \"micro/machine/unix/Word.ml\"\n")
+    (echo "module Word = struct\n# 1 \"micro/machine/hosts/unix/Word.ml\"\n")
     (cat ../unix/Word.ml)
     (echo "end\n# 1 \"micro/machine/Machine.ml\"\n")
-    (cat ../Machine.ml)))))
+    (cat ../../Machine.ml)))))
 
 ; the network's other end: u-IX's own stack, and the peer the hosts
 ; share
-(copy_files# ../../net/{Ip,Tcp,Udp}.ml)
-(copy_files# ../host/Peer.ml)
+(copy_files# ../../../net/{Ip,Tcp,Udp}.ml)
+(copy_files# ../../peer/Peer.ml)
 
 (executable
  (name MicroMachineWeb)

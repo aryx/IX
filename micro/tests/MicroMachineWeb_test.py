@@ -2,7 +2,7 @@
 # Claude Code
 # Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
 #
-# micro-machine's page (micro/machine/web/MicroMachineWeb.ml) in a
+# micro-machine's page (micro/machine/hosts/web/MicroMachineWeb.ml) in a
 # browser without a screen: Chrome, driven by its debugging protocol,
 # as tiny/tests/TinyMachineWeb_test.py drives t-IX's. The page's
 # directory is built (./micro-machine -web dir u-ix), served, opened;

@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
  * The machine's network on Unix (micro/docs/machine.md's device 5):
- * the host's end of the wire (../host/Peer.ml) given Unix's means.
+ * the host's end of the wire (../../peer/Peer.ml) given Unix's means.
  * - -net-out: a connection that u-IX opens is relayed to a socket of
  *   this host's, to the same address and port;
  * - -net dir: every request to a port 80 is answered from the
@@ -68,7 +68,7 @@ let fetch (url : string) : string =
   let dir = Filename.dirname Sys.executable_name in
   let prog =
     if Filename.check_suffix Sys.executable_name ".exe" then
-      Filename.concat dir "../../../tiny/TinyMachine/unix/TinyMachineFetch.exe"
+      Filename.concat dir "../../../../tiny/TinyMachine/unix/TinyMachineFetch.exe"
     else Filename.concat dir "tiny-machine-fetch"
   in
   try

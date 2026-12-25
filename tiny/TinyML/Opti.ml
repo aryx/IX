@@ -209,9 +209,9 @@ let bytes_set (st : Machine.state) =
   emit st (M.label (lab done_))
 
 (* ml_bytes_get_word and set_word, a word of bytes (runtime/ml/ml.c,
- * externals of micro/machine/tix/Word.ml), as one load or store, when i+3 is below
- * the length and i a multiple of 4 (tiny-cpu ignores a word address's
- * low bits): i+3 in lr, which fails the first test when i is far
+ * externals of micro/machine/hosts/tix/Word.ml), as one load or store, when
+ * i+3 is below the length and i a multiple of 4 (tiny-cpu ignores a word
+ * address's low bits): i+3 in lr, which fails the first test when i is far
  * negative and the second when i is -1, -2 or -3. Else the runtime's
  * call, byte by byte, or the error. micro-machine's words, read and
  * written byte by byte, were 65% of its instructions on t-IX. The

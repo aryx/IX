@@ -22,7 +22,7 @@
  * the pages; the cores; the sound's voices, mixed, the speaker here
  * taking one stream; the network's card, the device carrying IP's
  * packets themselves, to and from the host's end of the wire
- * (host/Peer); and the front ends in a browser and on a socket, u-IX's
+ * (peer/Peer); and the front ends in a browser and on a socket, u-IX's
  * window being tiny-machine's (Display).
  *)
 
@@ -52,7 +52,7 @@ type t = {
   trace : bool;
   mutable disk : bytes;  (* its sectors, empty when none *)
   (* The host, which the machine reaches only through these, so that
-   * any host can run it (unix/, tiny/): *)
+   * any host can run it (hosts/): *)
   mutable put : char -> unit;  (* a byte to the console *)
   mutable get : unit -> int;  (* the console's next byte, -1 at its end *)
   mutable say : string -> unit;  (* the machine's own messages *)

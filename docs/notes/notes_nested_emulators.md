@@ -21,7 +21,7 @@ machine (an Ampere Altra, arm64, which also runs arm32 programs).
         mini-9pi (kernels/9pi/), m-IX's Plan 9 kernel
           tiny-machine, built by mini-ml for Plan 9        (tiny/TinyMachine/mix/)
             tiny-kernel, t-IX
-              micro-machine, a t-IX program built by tiny-ml (micro/machine/tix/)
+              micro-machine, a t-IX program built by tiny-ml (micro/machine/hosts/tix/)
                 u-IX
 
 A level can also be dropped, to run an upper level on a faster lower
@@ -31,7 +31,7 @@ one. The two most used shortcuts are these:
   dune (`bin/tiny-machine`) or by mini-ml (`tiny-machine-jit`). Then
   the stack is host, tiny-machine, tiny-kernel, micro-machine, u-IX.
 - **u-IX on the host.** micro-machine is built for Unix by dune
-  (`micro/machine/unix/`). Then the stack is host, micro-machine, u-IX.
+  (`micro/machine/hosts/unix/`). Then the stack is host, micro-machine, u-IX.
 
 ## What each level is
 

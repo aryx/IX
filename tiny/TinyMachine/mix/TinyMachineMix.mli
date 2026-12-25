@@ -1,7 +1,7 @@
 (* tiny-machine on m-IX: a Plan 9 program for mini-9pi, built by
  * mini-mk O=5 OS=plan9, where it is tiny-machine
  * (plan_tiny_under_mini.md, step 2). The folder is named for the system
- * that hosts the machine, as micro/machine/tix/ is u-IX's machine on
+ * that hosts the machine, as micro/machine/hosts/tix/ is u-IX's machine on
  * t-IX: it needs mini-9pi's 1 GB of addresses a process (the machine's
  * memory out of the heap) and m-IX's lib_core and lib_graphics. It runs
  * the same machine as TinyMachineMain.ml, TinyMachineCPU and

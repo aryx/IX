@@ -4,7 +4,7 @@
 (* micro-cpu's words and memory in tiny-machine (MicroCPU): u-IX's
  * memory is micro-machine's, a string in its process, which is a part
  * of tiny-machine's memory, size bytes from base. As
- * micro/machine/unix/Word.ml, with which micro/machine/Machine.ml is
+ * micro/machine/hosts/unix/Word.ml, with which micro/machine/Machine.ml is
  * made for this host (the dune file and the mkfile put this one in it).
  *
  * A byte or a copy is checked against the size here: micro/'s hosts

@@ -1,4 +1,8 @@
-; Opcode, the instructions' table micro-machine (unix/, tiny/) shares
+; The folders: hosts/, micro-machine's front end on each host (tix/, t-IX;
+; unix/; web/, a page); peer/, the other end of the network's wire, which
+; the hosts share; jit/, a translator for each target (js/); tests/.
+
+; Opcode, the instructions' table micro-machine (hosts/) shares
 ; with micro-ml
 (library
  (name micro_opcode)

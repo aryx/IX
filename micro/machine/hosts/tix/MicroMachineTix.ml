@@ -189,7 +189,7 @@ let speaker (caps : caps) (m : Machine.t) : unit =
 (* The network: tiny-machine's *)
 (*****************************************************************************)
 
-(* The host's end of the wire (../host/Peer.ml), given t-IX's means:
+(* The host's end of the wire (../../peer/Peer.ml), given t-IX's means:
  * a connection is a dial of tiny-kernel's, which tiny-machine relays
  * with -net-out; a name, a URL and a page kept are asked of
  * tiny-machine itself, at 10.0.0.1, as t-IX's programs ask: by DNS

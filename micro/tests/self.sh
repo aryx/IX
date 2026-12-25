@@ -22,13 +22,13 @@ if [ -n "$KEEP" ]; then W=$KEEP; else work; fi
 L=micro/lib
 K=micro/kernel
 boot_image $W/boot.img
-$ML -L $L -L $K -o $W/c1.img $COMPILER micro/compiler/Self.ml
+$ML -L $L -L $K -o $W/c1.img $COMPILER micro/compiler/hosts/uix/Self.ml
 lib=$(ordered $L)
 kernel=$(ordered $K)
 # Heap is not loaded: the image's collector is the one.
 init="$lib $K/Mem.ml $K/Cap.ml $K/devices/Disk.ml $K/Files.ml $COMPILER
-  micro/compiler/Self.ml"
-build="$lib $kernel $COMPILER micro/compiler/Self.ml"
+  micro/compiler/hosts/uix/Self.ml"
+build="$lib $kernel $COMPILER micro/compiler/hosts/uix/Self.ml"
 { files $build; list init $init; list build $build; echo; } > $W/input
 rm -f $W/disk
 timeout 600 $MM -m $MEGS -d $W/disk $W/boot.img < $W/input > $W/c2.img ||

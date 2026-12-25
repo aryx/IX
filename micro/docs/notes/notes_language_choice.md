@@ -324,7 +324,7 @@ for 1,700 budgeted (the plan, "After stage 3: the compiler's size").
 ## 10. What self-hosting found (stage 4, 2026-12-08)
 
 micro-ml compiles itself on micro-machine: the host's micro-ml
-compiles the compiler with `compiler/Self.ml` as its main (the files
+compiles the compiler with `compiler/hosts/uix/Self.ml` as its main (the files
 come on the console's input), and that image, run on micro-machine,
 compiles the same sources to the same bytes (`micro/tests/self.sh`):
 the fixpoint, since that image would make itself again. That was done before the collector: 17 s a

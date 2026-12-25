@@ -383,7 +383,7 @@ let cursor_show canvas =
 
 (* The board has a usb-net, and its network (Usernet) has the page for
  * its host, which has no socket: the page is a proxy, at 10.0.2.2:80,
- * as u-IX's page is its machine's other end (micro/machine/host/Peer.ml).
+ * as u-IX's page is its machine's other end (micro/machine/peer/Peer.ml).
  * mini-netscape asks it for every URL (Http_client.proxy: the card's
  * proxy.txt, boot.rc's https_proxy), and the page fetches it as a page
  * may: from the sites that allow it (CORS), Wikipedia's API for one,

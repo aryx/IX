@@ -508,7 +508,7 @@ SHORT = {"the reference kernels": "the reference ones",
 # name (the author, 2026-12-22: "so we better know what is actually
 # skipped")
 DIRS = {"tiny-machine's hosts": "sdl/, unix/, web/",
-        "micro's hosts": "unix/, web/"}
+        "micro's hosts": "hosts/unix/, hosts/web/, jit/"}
 
 # What is not counted in m-ix, but said at the end, each with its
 # lines: alternatives and options, which ix builds and runs the same
@@ -662,8 +662,8 @@ APART = [
      lambda dirs, path: path.startswith(("lib_core/libc/os/linux/", "lib_core/libc/syscall/os/linux/"))
      or path in ("lib_core/system/Unix.ml", "lib_core/system/Unix.mli",
                  "lib_networking/tcp/Tcp.ml", "lib_networking/tcp/Udp.ml")),
-    ("micro's hosts", "u-IX's machine and compiler on other targets than t-IX's, its main one, which counts (tix/, with host/, the network's wire): Unix's (unix/) and a web page's (web/)",
-     lambda dirs, path: path.startswith("micro/") and ("unix" in dirs or "web" in dirs)),
+    ("micro's hosts", "u-IX's machine and compiler on other targets than t-IX's, its main one, which counts (hosts/tix/, with peer/, the network's wire): Unix's (hosts/unix/) and a web page's (hosts/web/, with its JIT, jit/js/)",
+     lambda dirs, path: path.startswith("micro/") and ("unix" in dirs or "web" in dirs or "jit" in dirs)),
     ("tiny/TinyLibSystem/unix/", "the tiny programs' system calls on Linux, their host there: as sdl/ and tty/; t-ix's are tinykernel/'s",
      lambda dirs, path: path.startswith("tiny/TinyLibSystem/unix/")),
     ("tiny/examples/", "the small programs to try on tiny-kernel, in assembly, C and ML: as m-ix's examples/",

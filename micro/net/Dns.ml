@@ -4,7 +4,7 @@
  * DNS (RFC 1035), a resolver's least: a query for a name's address (an
  * A record), sent in a datagram to port 53, and the first address of
  * its answer. Net.address sends it to 10.0.0.1, the host's end, which
- * answers by its host's resolver (host/Peer.ml).
+ * answers by its host's resolver (peer/Peer.ml).
  *
  * A message, query and answer alike:
  *

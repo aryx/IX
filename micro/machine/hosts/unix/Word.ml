@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
  * The machine's words in its memory, which each host reads its own way:
- * this Word.ml with OCaml's primitives, ../tiny/Word.ml with tiny-ml's
+ * this Word.ml with OCaml's primitives, ../tix/Word.ml with tiny-ml's
  * runtime's.
  *
  * A word is 31 bits, sign-extended, so that it is an int of every host;
@@ -14,7 +14,7 @@
 let word (w : int) : int = (w land 0x3fffffff) - (w land (1 lsl 30))
 
 (* Without Bytes' check of the address: twice, it made the machine 20%
- * slower. Read byte by byte, as ../tiny/Word.ml does, 2.3 times slower.
+ * slower. Read byte by byte, as ../tix/Word.ml does, 2.3 times slower.
  * dune puts this file in this host's Machine.ml (dune), so that load
  * and store are inlined into Machine.step in the dev profile too. *)
 external get32 : bytes -> int -> int32 = "%caml_bytes_get32u"

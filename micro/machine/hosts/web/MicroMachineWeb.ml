@@ -43,7 +43,7 @@
  * draws once, and not a screen for each line.
  *
  * The network's other end is the page: the peer both hosts share
- * (../host/Peer.ml), given what a page can do, which is no socket.
+ * (../../peer/Peer.ml), given what a page can do, which is no socket.
  * Every name is 10.0.0.1, as with micro-machine -net dir, so every
  * request is the peer's proxy's, which the host fetches: an https URL
  * by the browser, from the sites that allow a page to (Wikipedia's

@@ -196,7 +196,7 @@ the C and the ML programs.
 `make loc`): IP, TCP with its retransmissions, UDP, DNS, HTTP and a
 reader of HTML into the document model; one device of the machine
 that sends and receives IP packets, with no Ethernet under them; and
-the host's end of the wire (`machine/host/Peer.ml`, not counted) that
+the host's end of the wire (`machine/peer/Peer.ml`, not counted) that
 relays TCP to the host's own connections. A thread that waits for a
 packet runs the stack meanwhile, so `Web.wp` gets its page while the
 window goes on.

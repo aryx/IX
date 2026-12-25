@@ -1,24 +1,24 @@
 ; micro-machine on Unix, the machine u-IX runs on (micro/docs/machine.md):
-; the shared machine (../Machine.ml) with this host's pieces
+; the shared machine (../../Machine.ml) with this host's pieces
 
-; Machine.ml made of Word.ml and ../Machine.ml, Word a module in it: in
+; Machine.ml made of Word.ml and ../../Machine.ml, Word a module in it: in
 ; dune's dev profile (-opaque) no function is inlined across units, and
 ; load and store out of Machine.step made the machine 1.65 times slower
 (rule
- (deps Word.ml ../Machine.ml)
+ (deps Word.ml ../../Machine.ml)
  (action
   (with-stdout-to
    Machine.ml
    (progn
-    (echo "module Word = struct\n# 1 \"micro/machine/unix/Word.ml\"\n")
+    (echo "module Word = struct\n# 1 \"micro/machine/hosts/unix/Word.ml\"\n")
     (cat Word.ml)
     (echo "end\n# 1 \"micro/machine/Machine.ml\"\n")
-    (cat ../Machine.ml)))))
+    (cat ../../Machine.ml)))))
 
 ; the network's other end: u-IX's own stack, and the peer both hosts
 ; share
-(copy_files# ../../net/{Ip,Tcp,Udp}.ml)
-(copy_files# ../host/Peer.ml)
+(copy_files# ../../../net/{Ip,Tcp,Udp}.ml)
+(copy_files# ../../peer/Peer.ml)
 
 ; -inline: get, set, push and pop inlined into step, the machine runs
 ; 40% faster

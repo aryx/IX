@@ -74,11 +74,11 @@ case $system in
       $(for d in net graphics ui apps office games system; do
         for m in $(cat micro/$d/order); do echo micro/$d/$m; done; done)"
     own="kernel kernel/devices kernel/image net graphics ui apps office games system
-      compiler machine"
+      compiler compiler/hosts/uix machine"
     programs="-no-models -L micro/lib $(for d in $own; do
         echo -own micro/$d; done)
       $(for f in $loaded; do echo $f.ml; done) micro/kernel/image/Heap.ml
-      micro/machine/Opcode.ml $(for m in Lexer Tree Parser Types Emit Prims Expr Compile Sources Self; do
+      micro/machine/Opcode.ml $(for m in Lexer Tree Parser Types Emit Prims Expr Compile Sources hosts/uix/Self; do
         echo micro/compiler/$m.ml; done)
       micro/kernel/image/Load.ml micro/kernel/image/Toplevel.ml
       micro/kernel/image/Boot.ml"

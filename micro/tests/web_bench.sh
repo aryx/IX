@@ -5,8 +5,8 @@
 # u-ix.html's speed without a browser (docs/plans/done/plan_web_speed.md,
 # step 3): measure.sh's boot of the whole system and its speed session
 # (speed/events), run by micro-machine natively, then by
-# js_of_ocaml's build under node (machine/web/bench/MicroMachineBench),
-# without and with the page's JIT (machine/web/jit/). For each, the
+# js_of_ocaml's build under node (machine/hosts/web/bench/MicroMachineBench),
+# without and with the page's JIT (machine/jit/js/). For each, the
 # seconds and the instructions; the consoles and the last screens must
 # be the native run's. Not a test of make test: a minute, and its
 # numbers are the host's.
@@ -18,8 +18,8 @@
 . "$(dirname "$0")/../host.sh"
 work; [ -n "$KEEP" ] && { trap - EXIT; echo "work: $W"; }
 prof=0; [ "$1" = -prof ] && prof=1
-dune build ./micro/machine/web/bench/MicroMachineBench.bc.js
-BENCH=$ROOT/_build/default/micro/machine/web/bench/MicroMachineBench.bc.js
+dune build ./micro/machine/hosts/web/bench/MicroMachineBench.bc.js
+BENCH=$ROOT/_build/default/micro/machine/hosts/web/bench/MicroMachineBench.bc.js
 boot_image $W/boot.img || exit 1
 system_input System > $W/input
 head -c $((2048 * 1024)) /dev/zero > $W/disk0

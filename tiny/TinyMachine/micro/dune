@@ -1,6 +1,6 @@
 ; micro-cpu run by tiny-machine, for tiny-kernel's microcpu call
 ; (MicroCPU.mli): micro/machine/Machine.ml made with this host's Word.ml,
-; Word a module in it, as micro/machine/unix/dune makes micro-machine's
+; Word a module in it, as micro/machine/hosts/unix/dune makes micro-machine's
 (rule
  (deps Word.ml ../../../micro/machine/Machine.ml)
  (action

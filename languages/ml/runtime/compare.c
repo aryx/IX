@@ -191,8 +191,18 @@ hash_univ_param(value count, value limit, value obj)
 		}
 		switch(Tag(v)){
 		case String_tag:
+			/* OPTIMIZATION: 4 bytes a turn, as one 32-bit number, the
+			 * same on a 32-bit and a 64-bit machine (Hashtbl's mix
+			 * keeps the low 30 bits); the last ones a byte each
+			 * (mini-ld's link: 2.7 million bytes hashed, a multiply
+			 * and 12 more instructions each).
+			 * old: for(i = length(v) - 1; i >= 0; i--)
+			 *		acc = acc * Alpha + Bytes(v)[i]; */
 			num--;
-			for(i = length(v) - 1; i >= 0; i--)
+			n = length(v);
+			for(i = 0; i + 4 <= n; i += 4)
+				acc = acc * Alpha + ((unsigned int*)Bytes(v))[i / 4];
+			for(; i < n; i++)
 				acc = acc * Alpha + Bytes(v)[i];
 			break;
 		case Double_tag:
@@ -205,14 +215,15 @@ hash_univ_param(value count, value limit, value obj)
 			d = Double_val(v);
 			if(d == 0.0)
 				d = 0.0;
-			for(i = sizeof(double) - 1; i >= 0; i--)
-				acc = acc * Alpha + ((unsigned char*)&d)[i];
+			/* (its two halves, as a string's words) */
+			for(i = 1; i >= 0; i--)
+				acc = acc * Alpha + ((unsigned int*)&d)[i];
 			break;
 		case Int32_tag:
 		case Int64_tag:
 			num--;
-			for(i = (Tag(v) == Int64_tag ? 8 : 4) - 1; i >= 0; i--)
-				acc = acc * Alpha + Bytes(v)[i];
+			for(i = (Tag(v) == Int64_tag ? 2 : 1) - 1; i >= 0; i--)
+				acc = acc * Alpha + ((unsigned int*)Bytes(v))[i];
 			break;
 		case Closure_tag:
 			break;

@@ -464,7 +464,7 @@ let host_speed (jit : bool) : int =
   put 4 16;
   List.iteri (fun i w -> put (16 + (4 * i)) w)
     [ word Opcode.Global 48; word Opcode.Add 2; word Opcode.Setglobal 48;
-      word Opcode.Jump 16 ];
+      word Opcode.Jump (-3) ];
   let m = Machine.create 1 (Bytes.to_string image) false in
   let start = now () and best = ref 0. in
   while now () -. start < 150. do

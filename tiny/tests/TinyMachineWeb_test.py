@@ -28,11 +28,16 @@
 # With -kernel t6, that kernel (a step before tiny-kernel) and its disk instead: the
 # prompt, and ls typed; it has no screen.
 #
+# With -desktop, the page types desktop itself (typed=desktop in the
+# address), as the website's does: the desktop is drawn with no key
+# touched, and ls typed in its first window changes the screen.
+#
 # With -url, a page already served (the website's: docs/t-ix.html, or
 # https://aryx.github.io/IX/t-ix.html), nothing built; -kernel then
-# says which kernel that page boots.
+# says which kernel that page boots. The website's page starts the
+# desktop: -desktop goes with it, or ?kernel=tiny-kernel in its address.
 #
-# Usage: TinyMachineWeb_test.py [-kernel t6] [-url page] [-o screen.png] [-chrome program]
+# Usage: TinyMachineWeb_test.py [-kernel t6 | -desktop] [-url page] [-o screen.png] [-chrome program]
 # Needs: google-chrome or chromium, python3's websockets; not in make
 # test (a browser, and a minute). On macOS, Homebrew's python3 takes
 # websockets in a virtual environment only (python3 -m venv v;
@@ -46,6 +51,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../..")
 args = sys.argv[1:]
 png = args[args.index("-o") + 1] if "-o" in args else None
 kernel = args[args.index("-kernel") + 1] if "-kernel" in args else "tiny-kernel"
+desktop = "-desktop" in args
 url = args[args.index("-url") + 1] if "-url" in args else None
 chrome = args[args.index("-chrome") + 1] if "-chrome" in args else shutil.which("google-chrome") or shutil.which("chromium")
 if not chrome:
@@ -75,7 +81,9 @@ class Page:
             await asyncio.sleep(0.03)
     # the machine's buttons (1 left, 2 middle, 4 right) at a place of the
     # canvas; the protocol's are the browser's (1 left, 2 right, 4 middle)
+    # (scrolled to first: a click below the browser's window reaches nothing)
     async def mouse(self, x, y, buttons):
+        await self.js("document.getElementById('screen').scrollIntoView({block: 'nearest'})")
         box = await self.js("(r => [r.left, r.top])(document.getElementById('screen').getBoundingClientRect())")
         b = (buttons & 1) | (2 if buttons & 4 else 0) | (4 if buttons & 2 else 0)
         name = lambda b: "left" if b & 1 else "right" if b & 2 else "middle" if b & 4 else "none"
@@ -108,9 +116,28 @@ async def session(port, debug):
     else: raise Exception("the browser's debugging port does not answer")
     async with websockets.connect(tab["webSocketDebuggerUrl"], max_size=None) as ws:
         p = Page(ws)
-        await p.send("Page.navigate", url=url or f"http://127.0.0.1:{port}/" + ("?image=boot.img&disk=disk.img&disk2=src.img" if kernel == "tiny-kernel" else "?image=kernel.img&disk=fs.img&rate=8"))
+        await p.send("Page.navigate", url=url or f"http://127.0.0.1:{port}/" + ("?image=boot.img&disk=disk.img&disk2=src.img" + ("&typed=desktop" if desktop else "") if kernel == "tiny-kernel" else "?image=kernel.img&disk=fs.img&rate=8"))
         await p.wait("the shell's prompt", f"{CONSOLE}.includes('$ ')")
         print("ok the kernel boots: the shell's prompt on the console")
+        if desktop:
+            await p.wait("the desktop, with nothing typed", f"{LIT} > 100000")
+            assert "$ desktop\n" in await p.js(CONSOLE), "the page's line is not shown at the prompt"
+            await asyncio.sleep(4)
+            before = await p.js(LIT)
+            await p.mouse(300, 200, 0); await p.mouse(300, 200, 1); await p.mouse(300, 200, 0)
+            assert await p.js("document.activeElement.id") == "screen", "a click does not give the screen the keys"
+            await p.type("ls /\n")
+            await asyncio.sleep(4)
+            assert "ls /" not in await p.js(CONSOLE), "the screen's keys are shown on the console"
+            after = await p.js(LIT)
+            if png:
+                data = await p.js("document.getElementById('screen').toDataURL('image/png')")
+                open(png, "wb").write(base64.b64decode(data.split(",")[1]))
+                shot = await p.send("Page.captureScreenshot", format="png", captureBeyondViewport=True)
+                open(png.replace(".png", "-page.png"), "wb").write(base64.b64decode(shot["data"]))
+            assert after != before, f"ls typed in the first window changes no pixel ({before} lit)"
+            print("ok the desktop starts by itself, and ls typed in its first window")
+            print("   status:", await p.js(STATUS)); return
         # as a person does first: the mouse over the black screen, a click
         # in it; what is typed is the console's all the same
         await p.mouse(320, 240, 0); await p.mouse(320, 240, 1); await p.mouse(320, 240, 0)

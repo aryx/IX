@@ -21,6 +21,11 @@
  * website's page, does this, because its files are in another place,
  * with the assets.
  *
+ * The page can also type a first line for the person, at the shell's
+ * first prompt: typed=desktop in the address, or typed: "desktop" in
+ * tiny_machine. docs/t-ix.html starts tiny-kernel's desktop this way,
+ * and the kernel and its disk are the same with or without it.
+ *
  * The keys are of two kinds, as TinyMachine's are with -window, where
  * a person types either in the terminal or in the window. By default
  * the keys are a terminal's: the line is shown on the console as it is

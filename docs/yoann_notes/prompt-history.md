@@ -92656,3 +92656,58 @@ Claude said all three boots pass in Chrome on a local copy, but `make test` and 
 Claude noted that the new `TinyMachineWeb.bc.js` must reach the assets repository before the page is pushed.
 Claude found `mini_vs_tiny_vs_micro.md` stale: u-IX sound, office, drawing, t-IX desktop, JITs and line counts are out of date.
 Claude offered to update that document now as a separate commit from the page.
+
+------------------------------------------------------------------------
+
+## 2026-12-26 08:08
+
+**Yoann:**
+
+> when you look at the webside and the news section, anything worth adding since the start of the project? Something big that deserves an entry? analyze and report
+
+**Claude (summary):**
+
+Claude checked the news section and found a gap from Nov 1 to Nov 30 with few applications or languages.
+Claude noted an entry removed on Dec 24 and planned to check why before dating candidates.
+Claude said the author's bar is milestones rather than feature lists, and few of them.
+Claude began pinning down dates and claims for the strongest candidate entries.
+
+------------------------------------------------------------------------
+
+## 2026-12-26 10:35
+
+**Yoann:**
+
+> yes let's add the 3 entries and update the disclaimer. I wonder if it's also possible to shorten some of the new entries so all are at the maximum 2 lines when rendered on my screen (the mini-doom entry fori nstance is fitting on 2 lines with space for an extra word still
+
+------------------------------------------------------------------------
+
+## 2026-12-26 10:28
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude recommended holding `3527f3ce` until the page was ready, so it stayed unpushed.
+Claude had updated `mini_vs_tiny_vs_micro.md` with u-IX's speaker, Music, Cap.audio, Launcher, and office apps.
+Claude also refreshed line counts and added JIT, slides, and painting rows, with `make test` passing.
+Claude flagged that `t-ix.html` changes remain uncommitted and `make self-quick-tix` has not been run.
+Claude noted that `make loc-readme` reports 0 lines for three mini apps, likely a `loc.py` bug.
+
+------------------------------------------------------------------------
+
+## 2026-12-26 10:36
+
+**Yoann:**
+
+> Maybe shorten the month, to Nov, Oct, ... which gives more space for the text
+
+**Claude (summary):**
+
+Claude agreed to shorten the month names, such as Nov and Oct, to free up room for text.
+Claude said all entries fit, each with more room left than the mini-doom version had.
+Claude planned to check the line count of the disclaimer next.
+Claude did not explain the exact layout or which files it would change.
+Claude's answer was brief and left the implementation details unstated.

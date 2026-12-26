@@ -13,9 +13,11 @@
             max-width: calc(100vw - 2em); max-height: calc(100vh - 1em); margin-left: 50%; transform: translateX(-50%); }
   #console { height: 14em; overflow-y: scroll; background: #fff; border: 1px solid #444; margin: 0.5em 0;
              padding: 0.3em; white-space: pre-wrap; font: 13px monospace; line-height: 1.2; }
-  #status { color: #555; font-size: 90%; font-family: sans-serif; }
+  #status, .label { color: #555; font-size: 90%; font-family: sans-serif; }
+  .label { margin-top: 0.5em; }
+  .label + #console { margin-top: 0.2em; }
   #screen:focus { outline: 3px solid #0055aa; }
-  #wire { display: block; margin-top: 0.5em; max-width: 100%; height: auto; }
+  #wire { display: block; margin-top: 0.2em; max-width: 100%; height: auto; }
   #wirelog { height: 10.4em; overflow: hidden; background: #f8f8f8; border: 1px solid #aaa; margin: 0.2em 0 0.5em 0;
              padding: 0.3em; font: 12px monospace; line-height: 1.2; }
   #cursor { background: #222; animation: blink 1s steps(1) infinite; }
@@ -40,13 +42,27 @@
 </small></p>
 
 <p>
-Each program of <a href="index.html">IX</a> comes in two sizes. The
-<em>tiny</em> ones, t-IX, are the free variants: one file each, what is
-left of a program when compatibility is dropped and only its idea is
+Most programs of <a href="index.html">IX</a> come in several sizes.
+The <em>tiny</em> ones, t-IX, are the free variants of the
+<a href="m-ix.html">mini</a> ones: one file each, what is left of a program when compatibility is dropped and only its idea is
 kept. Among them are a machine of our own design, a kernel for it
 written in ML, a window system, a desktop and a game. Below, they run: the
 machine is the OCaml program, compiled to JavaScript; everything on it
 is the tiny system's own code, compiled by its own compilers.
+</p>
+
+<p>
+The page boots the kernel, then starts the <strong>desktop</strong>: a
+panel along the bottom of the screen, and a first window with a shell
+in it. To type, click the screen first: a blue frame says the keys go
+there, to the window under the mouse. <em>Start</em> opens a menu of
+the programs (an editor, an office, a paint program, a calculator, the
+browser, Tetris): click one, and it runs in a window of its own. The
+panel has a button for each window, which brings it to the front, and
+<em>Expose</em> shows all the windows at once, shrunk and still
+running: click the one you want. If the screen was not clicked, a line
+typed shows on the serial console, under the screen, and reaches the
+window only at Enter.
 </p>
 
 <hr>
@@ -54,50 +70,49 @@ is the tiny system's own code, compiled by its own compilers.
 <h2 id="machine">The machine</h2>
 
 <canvas id="screen" width="1024" height="768" tabindex="0"></canvas>
-<pre id="console"></pre>
 <div id="status">The machine needs JavaScript.</div>
+<div class="label">The machine's serial console: what the kernel and the first shell print, and where a line can be typed when no program uses the screen</div>
+<pre id="console"></pre>
+<div class="label">The machine's network: each dot is a packet on its wire, and each line says one</div>
 <canvas id="wire" width="640" height="60"></canvas>
 <pre id="wirelog"></pre>
 <button id="lose">lose the next packet</button>
 
 <p><small>
 Boot another kernel:
-<a href="t-ix.html">tiny-kernel</a> (in ML; the screen, the windows) &middot;
-<a href="t-ix.html?kernel=t6">t6</a> (in C, with a disk: a step before tiny-kernel).
-It has no screen: its console is the text.
+<a href="t-ix.html">tiny-kernel with its desktop</a> (in ML; this page's default) &middot;
+<a href="t-ix.html?kernel=tiny-kernel">tiny-kernel without the desktop</a> (its shell on the serial console, the screen black until a program draws on it) &middot;
+<a href="t-ix.html?kernel=t6">t6</a> (in C, with a disk: a step before tiny-kernel; it has no screen, only the serial console).
 </small></p>
 
 <h2 id="try">What to try</h2>
 
 <p>
-Just type, wherever the mouse is: the line shows on the console, the
-text under the screen, at its blinking cursor, and Enter gives it to
-the shell. Once a program draws on the screen (the window system, a
-game), click the screen to type in it: a blue frame says the keys go
-there, one by one, to the window under the mouse. Click anywhere
-outside the screen to type on the console again.
+Type these in the desktop's first window, or in another one
+(<em>Start</em>, then <em>Terminal</em>). Without the desktop, just
+type, wherever the mouse is: the line shows on the serial console, at
+its blinking cursor, and Enter gives it to the shell.
 </p>
 <ul>
 <li><code>ls</code> &mdash; the programs and the files; <code>echo hi | cat &gt; f</code>, <code>cat f</code>, <code>wc &lt; f</code>, <code>mkdir d</code>: the shell has pipes and redirections.</li>
-<li><code>desktop</code> &mdash; the place to begin: a panel along the bottom of the screen, and a first window with a shell in it. <em>Start</em> opens a menu of the programs (an editor, an office, a paint program, a calculator, the browser, Tetris): click one, and it runs in a window of its own. The panel has a button for each window, which brings it to the front, and <em>Expose</em> shows all the windows at once, shrunk and still running: click the one you want.</li>
-<li><code>windows</code> &mdash; the window system alone, without the panel, as in Plan 9. In the screen, the right button gives a menu: <em>New</em>, then sweep a rectangle with the left button held, and a shell runs in it. Type <code>ls</code> there.</li>
-<li><code>tetris</code>, typed in a window &mdash; the arrows move and turn the piece, the space drops it.</li>
-<li><code>calc</code>, typed in a window &mdash; a calculator: the mouse on its buttons, or the keys (the digits, <code>+ - * /</code>, the Enter). Hold a button and leave it before letting go: the press is taken back. <code>temp</code>: click in a field and type a temperature, the other field answers; the Escape quits.</li>
-<li><code>paint</code> &mdash; a program that draws, on the screen or in a window; <code>square</code>, a game of a page.</li>
-<li><code>windows</code> typed in a window &mdash; the window system in one of its own windows: a window looks to a program like the machine.</li>
+<li><code>tetris</code> &mdash; the arrows move and turn the piece, the space drops it.</li>
+<li><code>calc</code> &mdash; a calculator: the mouse on its buttons, or the keys (the digits, <code>+ - * /</code>, the Enter). Hold a button and leave it before letting go: the press is taken back. <code>temp</code>: click in a field and type a temperature, the other field answers; the Escape quits.</li>
+<li><code>paint</code> &mdash; a program that draws; <code>square</code>, a game of a page.</li>
+<li><code>windows</code> &mdash; the window system alone, without the panel, as in Plan 9, and here in one of its own windows: a window looks to a program like the machine. The right button gives a menu: <em>New</em>, then sweep a rectangle with the left button held, and a shell runs in it.</li>
+<li><code>desktop</code> &mdash; at the serial console, when the page booted without it: what this page types for you otherwise.</li>
 <li><code>cd /examples</code>, then <code>build</code> &mdash; the tiny compilers at work, on a few small programs: a few minutes. <code>cd /src</code>, then <code>build</code>: the whole system builds itself from its sources, the kernel included, in about three quarters of an hour.</li>
 </ul>
 
 <p>
-And the network. The machine has a wire, drawn under the console, and
-this page is its other end: each dot that crosses is a packet, and
+And the network. The machine has a wire, drawn under the serial
+console, and this page is its other end: each dot that crosses is a packet, and
 each line under it says one.
 </p>
 <ul>
 <li><code>ping</code> &mdash; "are you there?", three times: a dot each way.</li>
 <li><code>get il.txt</code> &mdash; a text of this site, fetched over the wire: a connection asked for, the request, the text in two packets, the end.</li>
-<li><code>wiki plan 9</code>, or any words of yours &mdash; Wikipedia's article for them: its first sentences on the console, and its picture painted on the screen, a row at a time, as the packets arrive. Typed in a window of <code>windows</code>, the picture loads in the window.</li>
-<li><code>www OCaml</code>, or the title of another article &mdash; the web browser: Wikipedia's whole article on the screen, drawn as it arrives, then its pictures in their places. A link is blue and underlined: click it to follow it, <code>b</code> goes back, <code>g</code> asks for another title. The space and <code>-</code> turn the page, the wheel scrolls, <code>q</code> quits. <code>www</code> alone shows its own page: what it shows, and where to go.</li>
+<li><code>wiki plan 9</code>, or any words of yours &mdash; Wikipedia's article for them: its first sentences, and its picture painted in the window, a row at a time, as the packets arrive.</li>
+<li><code>www OCaml</code>, or the title of another article &mdash; the web browser: Wikipedia's whole article in the window, drawn as it arrives, then its pictures in their places. A link is blue and underlined: click it to follow it, <code>b</code> goes back, <code>g</code> asks for another title. The space and <code>-</code> turn the page, the wheel scrolls, <code>q</code> quits. <code>www</code> alone shows its own page: what it shows, and where to go.</li>
 <li>the button <em>lose the next packet</em>, while a picture loads &mdash; a red dot falls, the painting stops, the other end asks "where are you?", and the row is sent again.</li>
 </ul>
 <p>
@@ -119,7 +134,7 @@ A note on speed. The machine is paced, as a real one is: it runs a
 fixed number of instructions each second. The page translates the
 machine's code to JavaScript as it runs, and it measures your browser
 when it starts, to choose a pace that the browser can keep. The line
-under the console says which pace that is, and whether the machine
+under the screen says which pace that is, and whether the machine
 keeps it: at 60%, everything works, but more slowly. (A phone has no
 keys to type with.)
 </p>
@@ -128,13 +143,14 @@ keys to type with.)
 
 <p>
 tiny-machine is 16 registers, one instruction format, two modes, one
-trap, a timer that counts instructions, pages, a console, a disk, a
-screen of 1024 by 768 bytes and a mouse. It is three files of OCaml:
+trap, a timer that counts instructions, pages, a console, two disks, a
+screen of 1024 by 768 bytes, a mouse, a network card and a speaker
+(which this page leaves silent). It is three files of OCaml:
 </p>
 <ul>
 <li><a href="codemap.html?focus=tiny/TinyMachine/TinyMachineCPU.ml"><code>TinyMachineCPU.ml</code></a> &mdash; the CPU: its instructions, its assembler, its interpreter;</li>
 <li><a href="codemap.html?focus=tiny/TinyMachine/TinyMachineDevices.ml"><code>TinyMachineDevices.ml</code></a> &mdash; what a kernel needs around it: the registers of control, the traps, the pages, the devices;</li>
-<li><a href="codemap.html?focus=tiny/TinyMachine/hosts/web/TinyMachineWeb.ml"><code>TinyMachineWeb.ml</code></a> &mdash; this page's part: the screen on a canvas, the keys, the mouse, a slice of instructions at each frame. In a terminal the same machine is <a href="codemap.html?focus=tiny/TinyMachine/hosts/unix/TinyMachineMain.ml"><code>TinyMachineMain.ml</code></a>.</li>
+<li><a href="codemap.html?focus=tiny/TinyMachine/hosts/web/TinyMachineWeb.ml"><code>TinyMachineWeb.ml</code></a> &mdash; this page's part: the screen on a canvas, the keys, the mouse, the other end of the network's wire, a slice of instructions at each frame. In a terminal the same machine is <a href="codemap.html?focus=tiny/TinyMachine/hosts/unix/TinyMachineMain.ml"><code>TinyMachineMain.ml</code></a>.</li>
 </ul>
 <p>
 <a href="https://ocsigen.org/js_of_ocaml/">js_of_ocaml</a> compiles
@@ -177,14 +193,17 @@ shows them all.
   // the machine's files are in the assets' repository, served beside
   // this site; tiny/TinyMachine/hosts/web/TinyMachineWeb.ml reads this variable
   var assets = "https://aryx.github.io/assets/";
+  // tiny-kernel's desktop unless ?kernel= names a kernel: typed is a
+  // line typed for the person at the shell's first prompt
   var kernel = new URLSearchParams(location.search).get("kernel");
   var tiny_machine = kernel == "t6"
     ? { image: assets + "ix/" + kernel + "/kernel.img", disk: assets + "ix/" + kernel + "/fs.img", rate: "8" }
     : { image: assets + "ix/tiny-kernel/boot.img", disk: assets + "ix/tiny-kernel/disk.img",
-        disk2: assets + "ix/tiny-kernel/src.img" };
+        disk2: assets + "ix/tiny-kernel/src.img",
+        typed: kernel == "tiny-kernel" ? "" : "desktop" };
 </script>
 <!-- ?v=: a number to change when the program does (make website), so
      that a browser does not keep the one it has -->
-<script src="https://aryx.github.io/assets/js/ix/TinyMachineWeb.bc.js?v=19"></script>
+<script src="https://aryx.github.io/assets/js/ix/TinyMachineWeb.bc.js?v=20"></script>
 </body>
 </html>

@@ -115,6 +115,17 @@ let terminal_key (mc : TinyMachineDevices.machine) b =
    | _ -> ());
   text_changed := true
 
+(* the line the page types for the person (its param typed), once the
+ * shell's first prompt is on the console: typed before it, the line
+ * would be shown above the kernel's own first lines *)
+let type_at_prompt (mc : TinyMachineDevices.machine) (typed : string ref) :
+    unit =
+  let n = Buffer.length text in
+  if !typed <> "" && n >= 2 && Buffer.sub text (n - 2) 2 = "$ " then begin
+    String.iter (fun c -> terminal_key mc (Char.code c)) (!typed ^ "\n");
+    typed := ""
+  end
+
 let listen_keys (mc : TinyMachineDevices.machine) =
   listen document "keydown" (fun e ->
     (* Alt with a letter is Escape then the letter: Emacs's Meta, M-x.
@@ -617,7 +628,7 @@ let grown disk =
   TinyMachineCPU.blit_string disk 0 b 0 n;
   b
 
-let run image disks www =
+let run image disks www (typed : string) =
   let on_open (k : TinyMachineDevices.console) = k.opened <- true in
   (* the wire's other end, which gives packets to the machine it is
    * called by: by a reference *)
@@ -644,6 +655,7 @@ let run image disks www =
   listen_keys mc; listen_mouse mc canvas;
   text_changed := true;
   let last = ref (now ()) and running = ref true in
+  let typed = ref typed in
   (* the speed shown: the instructions and the time since it was said *)
   let done_ = ref 0 and since = ref (now ()) in
   (* the mouse's look a program asked for (www over a link): the
@@ -673,6 +685,7 @@ let run image disks www =
               code)
      | TinyLibMachine.Error e ->
          running := false; status ("tiny-machine: " ^ e));
+    type_at_prompt mc typed;
     screen_show screen mc.cpu; show_text (); wire_show ();
     if mc.mouse.cursor <> !cursor then begin
       cursor := mc.mouse.cursor;
@@ -767,7 +780,9 @@ let () =
          * first (tiny-kernel's system), and disk2 (its sources, /src) *)
         let rec disks names got =
           match names with
-          | [] -> run bytes (List.rev got) www
+          | [] ->
+              run bytes (List.rev got) www
+                (Option.value (param "typed") ~default:"")
           | d :: rest ->
               fetch d (function
                 | None -> missing d

@@ -1377,3 +1377,20 @@ u-IX is known to meet either.
 
 Not fixed. One empty array for all, a constant outside the heap that
 `Array.make` gives for a length of 0, would remove both.
+
+## u-IX's Log is blank after a long answer (2026-12-26, open)
+
+Found while tracing a click on `Utils.ls` for the Overview of
+`micro/docs/literate/uIX.nw`. With the 66 files of the whole system,
+the answer is one line of some 1,600 characters, which wraps to more
+lines than the Log's pane shows. The Log is then blank.
+
+`TextView.reveal` moves the view's origin down until the end of the text
+is shown, and the origin is always the start of a line of the text
+('\n'). A line higher than the pane cannot be shown by its end, so
+the origin goes past it, to the empty line after it. To see it: write
+`Utils.ls` in the Launcher and click it.
+
+Not fixed. The origin could stop at the last line that does not fit
+(`Utils.ls` would then show its first files), or be able to be inside a
+wrapped line.

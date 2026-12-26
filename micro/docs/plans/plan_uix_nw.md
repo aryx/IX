@@ -9,8 +9,9 @@ would use syncweb to automatically synchronize the code."
 `micro/docs/literate/uIX.nw` and `uIX_extra.nw` will hold all of u-IX's
 code, and syncweb will keep them and the sources of `micro/` the same.
 
-**Status: steps 1, 2 and 3 (the pilot) are done (2026-12-26); step 4, the
-rest of the book, is next.**
+**Status: steps 1, 2 and 3 (the pilot) are done, and of step 4 the
+Introduction and the Overview (2026-12-26). The Machine and the Core
+Library are next, then a review by the author.**
 
 ## Decided
 
@@ -124,8 +125,11 @@ overview". So the next chapters follow it:
 
 ## Step 4: the rest
 
-10. The parts are written one at a time, from I to VI, then the
-    Overview, Part VII and the Introduction. A file gets its marks only
+10. The Introduction and the Overview come first, to set the tone and
+    to give the reader (and the reviewer) the map, and are revised at
+    the end. Then the parts are written one at a time, from I to VII.
+    The Overview's table of files is by hand, from the counts of
+    `make loc`: update it at the end. A file gets its marks only
     when its part starts, so that the other sessions are disturbed as
     little as possible.
 11. What the lpizer leaves whole is split by hand: the groups of

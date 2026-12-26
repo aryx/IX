@@ -15,7 +15,7 @@ like the expression it came from.
 - **pc**: the address of the instruction to run;
 - **sp**: the stack's top; the stack grows down from the memory's end;
 - **fp**: the current function's frame (below);
-- **limit**, fixed: the stack's bottom, a fourth of the memory up; the
+- **limit**, fixed: the stack's bottom, three fourths of the memory up; the
   heap is below it;
 - **floor**: the lowest address a push may write, limit at first, and
   a thread's own under u-IX;

@@ -43,6 +43,215 @@ Yoann Padioleau\\
 %******************************************************************************
 \label{chap:introduction}
 
+%claude:
+The goal of this book is to explain, with full details, the source code
+of a whole computer system: its programming language and its
+compiler, its kernel, its files, its network, its windows, its
+applications, and even the machine it runs on.
+
+\section{Motivations}
+
+%claude:
+Why a whole system? The books of \principia~\cite{principia} explain one
+program each: a kernel, a shell, a compiler, an editor. This is the right
+way to study programs of 10~000 lines or more, but it leaves a
+question open, which is how all of this fits together. When you
+click on a word and something happens on the screen, what did the
+window system, the shell, the compiler, the kernel, and the machine
+each do? Few people have seen all the answers in the same place,
+because in a usual system each of these programs is already
+too big for one reader.
+
+%claude:
+So we need a system small enough to be read entirely.
+u-IX is about 10~000 lines of code. One person can read all of it
+in a week or two, and after that there is nothing left to
+believe: no library below, no runtime written in another language,
+no compiler that came from elsewhere.
+
+%claude:
+Here are a few questions I hope this book will answer:
+\begin{itemize}
+\item What is the minimum needed to have a computer that one can use, with
+windows, files, a network, and a compiler?
+\item What happens between a click on a command and its result on
+the screen? Which functions are called, from the mouse
+to the pixels?
+\item How can a system protect its files from its programs without
+processes, without system calls, and without any help from the processor?
+\item How does a compiler infer types? How does it represent a
+closure, an exception, a list?
+\item How can a garbage collector be written in the very language
+that needs it to run?
+\item How can a system compile itself, and what does it need from
+the outside the first time?
+\item What are all the layers of a usual system for? Which ones can we
+remove, and what do we lose?
+\end{itemize}
+
+%claude:
+The last question is maybe the most interesting one. We tend to see
+processes, executables, linkers, or a shell language as things that a
+system must have. u-IX has none of them, and still does what one expects from a
+small personal computer. It becomes easier to say what a layer brings once you
+have used a system without it.
+
+\section{The system u-IX}
+
+%claude:
+u-IX is the smallest of three systems with the same ancestor, \plan:
+\begin{itemize}
+\item m-IX is a set of faithful versions, mostly in \ocaml, of the programs
+of \plan, compatible with the original ones. It has about 200~000 lines.
+\item t-IX keeps the architecture of m-IX, with a kernel, processes, a C
+compiler, a linker, a shell, and a window system, but each
+program is reduced to its idea. It has about 40~000 lines.
+\item u-IX has about 10~000 lines. It could not be obtained by making each
+program of t-IX four times smaller, since most were already
+close to their minimum. Instead, whole layers were removed.
+\end{itemize}
+The ``u'' stands for the Greek letter $\mu$, for {micro}. It has nothing to do with
+microkernels.
+
+%claude:
+The main idea comes from the Oberon system of Niklaus Wirth and J\"urg
+Gutknecht~\cite{project-oberon}, a complete
+workstation in which everything is a module written in one typed
+language, loaded in one address space. If the compiler guarantees that
+a program cannot make a pointer out of an integer, then the
+hardware is not needed to protect one program from the other.
+Then there is no need for processes, for system calls, for executables, or for a
+way to make them talk to each other. A program is just a function, and a
+command is just a call.
+
+%claude:
+A second influence is the STEPS project of Alan Kay and his
+colleagues~\cite{steps}, which tried to find how small a
+personal computer's software could be. Its method was not to write the same programs
+with less code, but to find a better definition of what they do. For
+example, in u-IX the editor, the shell, the help, and the word
+processor all show the same kind of text.
+
+%claude:
+The language is a subset of \ocaml, called u-ML. This is where u-IX departs the most
+from Oberon. With closures, variants, pattern matching, and
+type inference, the compiler is bigger, almost a third of the
+system, but everything else is shorter. And any file of u-IX
+is also a valid \ocaml file.
+
+%claude:
+Finally, u-IX does not run on an existing processor but on a machine
+of its own, a very simple one, emulated by a small program. This is
+of course a way to avoid the complexity of real hardware. But the
+machine is close enough to a real one that nothing
+important is hidden: it has only words, a stack, loads, stores, jumps, and a few
+devices.
+
+\section{Other systems}
+
+%claude:
+Here are a few other small systems that I considered, and why this book is
+not about them:
+\begin{itemize}
+
+\item Oberon~\cite{project-oberon} (Niklaus Wirth and J\"urg Gutknecht)
+is the closest one, and
+its authors wrote a wonderful book that contains
+all its source code. It has about the same size as u-IX, and it even
+runs on a processor designed by Wirth. If you like the present book, you
+should read that one. But it has no protection of its files or
+devices, it does not speak the protocols of the Internet, and its language belongs to the family
+of Pascal, without type inference, closures, or pattern matching.
+
+\item xv6\furl{https://pdos.csail.mit.edu/6.828/}, the
+rewrite of \unix~V6 made at MIT to teach operating systems, has about the size of u-IX too.
+But it is only a kernel with a few commands. The compiler, the
+linker, and the editor come from another system, and there is no
+network and no graphics.
+And its layers are exactly the ones that u-IX removes, which makes the
+two interesting to compare.
+
+\item MINIX~\cite{minix} (Andrew Tanenbaum) is also a complete \unix made
+for a book, but the book covers only the kernel and its servers.
+
+\item Squeak\furl{https://squeak.org}, and
+Smalltalk~\cite{smalltalk80} before it, are also systems
+of one language, where the compiler is always there and any text can
+be executed. But the system is kept as an image of the memory, modified by its
+users from one version to the next since the 1970s, and not as files that one can read from the
+beginning to the end. Its types are dynamic, so they cannot
+be used to protect anything.
+
+\item The computer of the book {\em The Elements of Computing Systems}~\cite{tecs}
+(Noam Nisan and Shimon Schocken) goes even lower than u-IX, from the logic gates to the
+operating system, and also uses a small stack machine. But the reader writes each part as an
+exercise. The goal is different, and the result is not a system
+that one would use.
+
+\item Singularity~\cite{singularity} (Microsoft Research) showed that a typed
+language can replace the protection given by the hardware in a serious operating
+system. But it still has processes, and it is far bigger.
+
+\end{itemize}
+
+%claude:
+u-IX is a toy next to most of these systems. It has one user and no
+floating-point numbers, its programs give the machine to each other only when
+they want to, and it is slow. But it is small, it is complete, and it is
+written in one language from the first line to the last. This makes it a
+good subject for a single book.
+
+\section{Getting started}
+
+%claude:
+The source of u-IX is in the directory [[micro/]] of the repository
+of ix, at \url{https://github.com/aryx/IX}. To build it for the first time you need
+\ocaml and its build tool [[dune]] on a \unix machine, to compile the
+two programs that must exist before u-IX does: its compiler,
+[[micro-ml]], and its machine, [[micro-machine]].
+
+\begin{vdiagram}
+  $ cd micro
+  $ make stage0        # micro-ml and micro-machine, by OCaml
+  $ make               # the boot image of u-IX, by micro-ml
+  $ make run-window    # u-IX in a window
+\end{vdiagram}
+
+%claude:
+The command [[make run]] starts instead u-IX with its shell in your terminal, and
+[[make self]] makes u-IX compile its own compiler, which must give the same bytes as
+the compiler of the host.
+I encourage you to have u-IX running while you read. All its source
+is on its own disk, so you can
+open there the file you are reading about, modify it, and load it
+in the running system.
+
+\section{Requirements}
+
+%claude:
+I assume that you can read \ocaml: functions, lists, variants, pattern
+matching, records, and references. Nothing more is needed because
+u-ML has nothing more: no functors, no objects, no labels.
+If you know another functional language, a
+tutorial\furl{https://ocaml.org/docs} or the first chapters of the
+\ocaml manual~\cite{ocaml-ref-manual} will be enough.
+
+%claude:
+You do not need to know much about operating systems, compilers, or
+networks. Each chapter introduces the concepts it needs. The
+following books are good companions if you want to know more:
+Tanenbaum~\cite{minix} for operating systems,
+Appel~\cite{modern-compiler-ml} for compilers written in ML,
+and Stevens~\cite{tcp-illustrated} for the protocols of the Internet.
+
+%claude:
+The parts can be read in any order after the Overview, but
+the order of the book is the easiest. The system is built from the bottom:
+the machine first, then the library and the compiler, then the kernel, and then what one sees
+on the screen. This way each chapter uses only what was already explained.
+If you prefer to start with what is visible, you can read
+Part~\ref{part:ui} first and accept that the rest works.
+
 \section{About this document}
 
 #include "../../../docs/latex/About.nw"
@@ -51,6 +260,378 @@ Yoann Padioleau\\
 \chapter{Overview}
 %******************************************************************************
 \label{chap:overview}
+
+%claude:
+Before going through the source of u-IX, I will present in this chapter the
+system as its user sees it, then its language, then how its
+parts fit together. At the end, we will follow one click of the mouse
+through all of them.
+
+\section{u-IX, seen from the outside}
+
+%claude:
+Figure~\ref{fig:screen} shows the screen of u-IX. It is divided in
+{panes} that never overlap: on the right the [[Launcher]] and the
+[[Log]], which are there from the start, and on the left what the user
+opened, here a shell. The first line of a pane is its
+{toolbar}. It contains the name of the pane, then a few commands.
+
+\begin{figure}[!ht]\centering
+\includegraphics[width=0.72\textwidth]{../../tests/screen/system/screen.png}
+\caption{The screen of u-IX, with a shell.}
+\label{fig:screen}
+\end{figure}
+
+%claude:
+There is no menu, no icon, and no button in the usual sense. Everything you see is
+text, and {any text can be executed}. A click with the middle button of the
+mouse on [[Calc.view]] in the Launcher runs it and opens a calculator.
+But there is nothing special about the Launcher: it is a file, [[Launcher.txt]],
+that you can edit to add the commands you like. You
+could also write [[Calc.view]] in the middle of a letter and
+click on it there. The commands of the toolbars, such as [[Panes.close]], work
+in the same way.
+
+%claude:
+The three buttons of the mouse have these roles, which come from Oberon:
+\begin{itemize}
+\item the {left} button moves the caret, where the keys typed will go;
+\item the {middle} button executes the text under the mouse;
+\item the {right} button selects some text.
+\end{itemize}
+
+%claude:
+What is executed is an expression of the programming language. In the Log
+of Figure~\ref{fig:screen}, the user clicked on [[1 + 2]] and got its value
+and its type:
+\begin{vdiagram}
+  1 + 2
+    - : int = 3
+\end{vdiagram}
+[[Calc.view]] is also an expression, a call to the function [[view]] of the module
+[[Calc]]. There is no other notion of command, and so no notion
+of program either. The shell that you see on the left of the figure, with the
+syntax of the shell of \unix, is only a convenience.
+It translates [[ls]] to the call
+of a function, [[Utils.ls]], and [[ls | List.length]] to the
+composition of two.
+
+%claude:
+Applications can draw something else than text. Figure~\ref{fig:apps} shows the
+calculator and a game. There are also a spreadsheet, a
+drawing program, a word processor, and a web browser. The biggest one takes
+fewer than 400 lines.
+
+\begin{figure}[!ht]\centering
+\includegraphics[width=0.72\textwidth]{../../tests/screen/apps/screen.png}
+\caption{Two applications, a calculator and a snake (which hit the wall).}
+\label{fig:apps}
+\end{figure}
+
+\section{u-ML}
+
+%claude:
+u-IX is written in u-ML, a subset of \ocaml. Here is a small module that
+uses a good part of it:
+\begin{vdiagram}
+  (* Tree.ml *)
+  type 'a tree = Leaf | Node of 'a tree * 'a * 'a tree
+
+  exception Empty
+
+  let rec insert (x : 'a) (t : 'a tree) : 'a tree =
+    match t with
+    | Leaf -> Node (Leaf, x, Leaf)
+    | Node (l, y, r) when x < y -> Node (insert x l, y, r)
+    | Node (l, y, r) -> Node (l, y, insert x r)
+
+  let rec smallest (t : 'a tree) : 'a =
+    match t with
+    | Leaf -> raise Empty
+    | Node (Leaf, x, _) -> x
+    | Node (l, _, _) -> smallest l
+\end{vdiagram}
+
+%claude:
+If you know \ocaml, there is nothing to learn, but there are three rules
+to remember while reading this book:
+\begin{itemize}
+\item {The type of each toplevel definition is written}, for its
+parameters and its result. Types are still inferred inside the
+functions. This makes the compiler simpler, since a module can be checked
+one definition at a time, and also the code easier to read.
+
+\item {A name that ends with an underscore is private}. There are no
+interface files in u-IX. When a module defines [[panes_]], no other module
+can use this name.
+
+\item {There are no floats}, and an integer has only 30 bits, so from
+$-536870912$ to $536870911$.
+\end{itemize}
+
+%claude:
+The second rule looks like a detail, but all the security of u-IX
+depends on it. Here is how the kernel defines the right to use the disk:
+\begin{vdiagram}
+  type disk = Disk_
+\end{vdiagram}
+The type [[disk]] has only one value, [[Disk_]], and only the module that
+defines it can write this value. Any other module can receive it, store it, or pass it
+to a function, but it cannot make one. Then it is enough that all the functions
+that write on the disk take an argument of type [[Cap.disk]]. A module that was not given
+this value cannot call them. Such a value is a {capability}, and it
+costs nothing at run time (see Chapter~\ref{chap:capabilities}).
+
+\section{The architecture}
+
+%claude:
+In a \unix system, the hardware separates the kernel from the
+programs, and the programs from each other. Each has its own
+memory, and to go from one to the other one needs a
+system call, a pipe, or a file. In u-IX, there is one {address
+space}, and in it one graph of modules that call each other
+directly:
+\begin{vdiagram}
+          UNIX                                       u-IX
+  +-------+ +-------+ +--------+     +--------------------------------------+
+  |  sh   | |  ls   | | editor |     | apps   Shell  Utils  Calc  Web ...   |
+  +-------+ +-------+ +--------+     | system Desktop                       |
+  | libc  | | libc  | | libX11 |     | ui     Panes  TextView  Texts        |
+  +-------+ +-------+ +--------+     | net    Http  Tcp  Ip                 |
+  ======== system calls ========     | graphics  Graphics                   |
+  +----------------------------+     | kernel Files  Thread  Mem  Disk ...  |
+  | kernel                     |     | compiler  Parser  Types  Compile     |
+  +----------------------------+     | lib    List  String  Stdlib          |
+  ======== instructions ========     +============ instructions ============+
+  |          hardware          |     |           micro-machine              |
+  +----------------------------+     +--------------------------------------+
+\end{vdiagram}
+
+%claude:
+The figure shows the compiler {inside} the system. This is not only because
+u-IX can compile itself. The compiler is what runs a command: the
+text under the mouse is parsed, checked, compiled to a few machine instructions,
+and executed. It is also what loads a program, since u-IX has no executable
+files. A module is stored on the disk as its source, and is
+compiled each time it is loaded. The compiler is fast enough for this.
+
+%claude:
+Many things follow from these decisions. The following table says what
+took the place of the usual layers:
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+{\bf A usual system has} & {\bf u-IX has} \\
+\otoprule
+processes & modules, and a few threads \\
+system calls & function calls \\
+protection by the hardware & protection by the types \\
+executables, assembler, linker & the loader, which compiles \\
+a shell language & the language itself \\
+a window system & a module that draws panes \\
+a runtime and drivers in C & modules in u-ML \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+%claude:
+There is a price. All the modules must be written in the same language,
+since the types do the protection. A module of the kernel that is wrong can corrupt
+everything. And if a command loops forever, nothing else runs in
+the meantime. The machine stops it after a few seconds with an exception, which is
+the only case where something is taken from a program by force.
+
+\section{From the image to the desktop}
+\label{sec:overview-boot}
+
+%claude:
+If modules are compiled when they are loaded, who compiles the
+compiler? u-IX starts from an {image}, a file with the first content of the
+memory. It is made by [[micro-ml]], the compiler of u-IX, but running on another system. The image
+contains the compiler and the kernel, and just enough to read
+modules from the disk:
+\begin{vdiagram}
+    on the host                   |            on micro-machine
+                                  |
+  lib/ kernel/ compiler/          |   lib/ kernel/ net/ graphics/ ui/ apps/ ...
+      |                           |       |              (sources, on the disk)
+      v                           |       v
+  micro-ml  ----->  boot.img -----|-->  the loader  ----->  the loaded modules
+ (compiled by OCaml)              |   (in the image)            |
+                                  |                             v
+                                  |                   Desktop, the last one,
+                                  |                   waits for the events
+\end{vdiagram}
+
+%claude:
+The main function of the image reads a file called [[init]] that lists
+52 modules, and loads them one after the other. Loading a module means
+compiling it and running its toplevel definitions. The last module is
+[[Desktop]], whose toplevel code opens the first panes and then waits for the
+keyboard and the mouse, forever. The whole start takes 650 million instructions,
+most of them spent in the compiler.
+
+%claude:
+You may have noticed that [[lib/]] and [[kernel/]] are on both sides of the figure. The modules
+of the image are compiled before the disk exists, and the loaded modules
+cannot see them. So the library exists twice in memory, and most of the
+kernel too. This is the only real complication of the
+boot, and Chapter~\ref{chap:boot} will come back to it.
+
+\section{The trace of a click}
+\label{sec:overview-trace}
+
+%claude:
+We can now follow what happens when the user clicks with the middle
+button on the text [[Utils.ls]], which lists the files.
+Figure~\ref{fig:trace} shows the functions involved, from the click at the top left to the pixels at the
+bottom left.
+
+\begin{figure}[!ht]
+\begin{vdiagram}
+   the loaded modules                  |  the image
+                                       |
+ 1 Input.wait     a click, at (x, y)   |
+   Desktop.loop                        |
+     |                                 |
+ 2 Panes.at       in which pane?       |
+   TextView.locate  on which character?|
+   Desktop.phrase   "Utils.ls"         |
+     |                                 |
+ 3 Command.run ------------------------|-> Toplevel.eval
+                                       |     |
+                                       | 4 Lexer, Parser     a tree
+                                       | 5 Types             ... env.read added
+                                       | 6 Compile, Load     code, in memory
+                                       |     |
+ 7 Utils.ls  <-------------------------|---- the code is called
+   Files.list                          |
+   Disk.read      the directory        |
+     |                                 |
+     +---------------------------------|-> Toplevel.show    the value as a text
+                                       |     |
+ 8 Texts.insert   in the text of the Log <---+
+   Panes.draw, TextView.draw           |
+   Graphics.draw  the pixels           |
+   Screen.show    on the screen        |
+\end{vdiagram}
+\caption{Trace of a click on {\tt Utils.ls}.}
+\label{fig:trace}
+\end{figure}
+
+%claude:
+Here are the steps in more details:
+\begin{enumerate}
+\item The machine has a device for the keyboard and the mouse. The
+function [[Desktop.loop]] spends its life waiting for the next event of this device, with
+[[Input.wait]].
+
+\item The event says only that a button was pressed at $(x, y)$. The desktop finds the pane at
+this place, and the view of the text in this pane finds the character. The phrase is the text around this
+character, up to the end of the line or a [[|]].
+
+\item The phrase is a string. To run it, one must know all the
+modules that are loaded with the types of their functions, and only
+the image, which compiled them, knows this. [[Command.run]]
+calls the image. In another system this would be a system call. Here, it
+is a call to a function whose address was left at a known place.
+
+\item The string is put in a small module of its own, as the body of a function:
+\begin{vdiagram}
+  let it = fun (env : Cap.t) -> (Utils.ls
+  )
+\end{vdiagram}
+The lexer cuts this text in {tokens}, and the parser makes a {tree} from
+the tokens.
+
+\item The type checker finds that [[Utils.ls]] has the type
+[[Cap.read -> string list]]. This function wants a capability, the right to
+read files. The user did not give it, but a click of the user is a good
+reason to give it, so the type checker completes the call: [[Utils.ls env.read]].
+This is the only place where a capability appears without being
+passed by hand. It is also where a mistake in the phrase is found and
+reported in the Log.
+
+\item The tree is translated to instructions of the machine, written in a part of the
+memory reserved for code. There is no file, and nothing to link except
+the addresses of the functions used.
+
+\item The new code is called with [[env]], the record of all the capabilities,
+and calls [[Utils.ls]]. This function calls [[Files.list]], which reads the
+directory from the disk with a second device of the machine. It returns
+a list of strings. In \unix, [[ls]] would have to
+print the names, and any program that uses its output would have to parse
+it again.
+
+\item The value goes back to the image. With the type, known since step
+5, it can be converted to a text that starts with [[- : string list =]].
+The desktop inserts this text at the end of the Log, marks the two panes as
+modified, and draws them again. The text becomes glyphs, then
+horizontal spans of pixels in a bitmap, which is given to
+the third device, the screen.
+\end{enumerate}
+
+%claude:
+All of this takes less than two million instructions, so a
+fraction of a second even on an emulated machine. And you now know the main
+modules of u-IX.
+
+\section{Code organization}
+
+%claude:
+Table~\ref{tab:code-orga} lists the source files of u-IX with the chapter
+that explains each of them. The files are in the directory [[micro/]]. The number of
+lines does not include the comment at the top of each file.
+
+% The numbers are those of make loc on 2026-12-26, file by file.
+\begin{table}[!ht]\centering
+{\small
+\begin{tabular}{lclr}
+\toprule
+{\bf Function} & {\bf Ch.} & {\bf Files} & {\bf LOC} \\
+\otoprule
+the machine & \ref{chap:machine} & [[machine/]] [[Opcode]] [[Machine]] & 575 \\
+core library & \ref{chap:library} & [[lib/]] [[Stdlib]] [[Char]] [[List]] [[String]] [[Bytes]] [[Array]] [[Buffer]] [[Hashtbl]] & 667 \\
+\midrule
+syntax trees & \ref{chap:ast} & [[compiler/]] [[Tree]] & 63 \\
+lexer & \ref{chap:lexing} & [[compiler/]] [[Lexer]] & 215 \\
+parser & \ref{chap:parsing} & [[compiler/]] [[Parser]] & 540 \\
+type inference & \ref{chap:typing} & [[compiler/]] [[Types]] & 723 \\
+code generation & \ref{chap:codegen} & [[compiler/]] [[Emit]] [[Prims]] [[Expr]] [[Compile]] & 1393 \\
+\midrule
+capabilities & \ref{chap:capabilities} & [[kernel/]] [[Cap]] & 36 \\
+memory, collector & \ref{chap:memory} & [[kernel/]] [[Mem]] [[kernel/image/]] [[Heap]] & 342 \\
+threads, traps & \ref{chap:threads} & [[kernel/]] [[Thread]] [[Trap]] & 215 \\
+device drivers & \ref{chap:devices} & [[kernel/devices/]] [[Disk]] [[Screen]] [[Input]] [[Clock]] [[Speaker]] & 170 \\
+file system & \ref{chap:files} & [[kernel/]] [[Files]] & 178 \\
+loader & \ref{chap:loader} & [[compiler/]] [[Sources]] [[kernel/image/]] [[Load]] & 121 \\
+running a phrase & \ref{chap:toplevel} & [[kernel/image/]] [[Toplevel]] [[kernel/]] [[Command]] & 210 \\
+boot & \ref{chap:boot} & [[kernel/image/]] [[Boot]] & 49 \\
+\midrule
+drawing, font & \ref{chap:graphics} & [[graphics/]] [[Font]] [[Graphics]] & 289 \\
+texts, their formats & \ref{chap:documents} & [[ui/]] [[Texts]] [[Markdown]] [[Syntax]] & 386 \\
+a text on the screen & \ref{chap:textview} & [[ui/]] [[TextView]] & 347 \\
+panes, editing & \ref{chap:panes} & [[ui/]] [[UI]] [[Panes]] [[Edit]] & 297 \\
+main loop & \ref{chap:desktop} & [[system/]] [[Desktop]] & 410 \\
+\midrule
+IP, UDP, names & \ref{chap:ip} & [[net/]] [[Ip]] [[Udp]] [[Dns]] & 212 \\
+TCP & \ref{chap:tcp} & [[net/]] [[Tcp]] & 328 \\
+packets, connections & \ref{chap:net} & [[net/]] [[Net]] & 82 \\
+web pages & \ref{chap:web} & [[net/]] [[Http]] [[Html]] [[apps/]] [[Web]] & 476 \\
+\midrule
+shell, commands & \ref{chap:shell} & [[apps/]] [[Shell]] [[Utils]] [[system/]] [[Console]] & 267 \\
+version control & \ref{chap:vcs} & [[apps/]] [[Vcs]] & 108 \\
+small applications & \ref{chap:calc} & [[apps/]] [[Calc]] [[Time]] [[Music]] & 355 \\
+office & \ref{chap:office} & [[office/]] [[Sheet]] [[Chart]] [[Paint]] [[Word]] [[Slides]] [[Office]] & 846 \\
+games & \ref{chap:games} & [[games/]] [[Snake]] [[Breakout]] [[Platformer]] & 655 \\
+\otoprule
+Total & & & 10555 \\
+\bottomrule
+\end{tabular}
+}
+\caption{Chapters and associated source files.}
+\label{tab:code-orga}
+\end{table}
 
 %##############################################################################
 \part{Foundations}

@@ -17,9 +17,9 @@
  *
  * dropped:
  * Against t-IX's machine (TinyMachine, its CPU ARM-like): the
- * registers; the two modes, the traps and eret; the timer and its
- * interrupts, so a loop that never ends hangs u-IX; base and bound and
- * the pages; the cores; the sound's voices, mixed, the speaker here
+ * registers; the two modes, the system calls and eret, a trap here
+ * being a call that no instruction made; base and bound and the pages;
+ * the cores; the sound's voices, mixed, the speaker here
  * taking one stream; the network's card, the device carrying IP's
  * packets themselves, to and from the host's end of the wire
  * (peer/Peer); and the front ends in a browser and on a socket, u-IX's
@@ -47,7 +47,7 @@ type t = {
   mutable pc : int;
   mutable sp : int;
   mutable fp : int;
-  limit : int;  (* the stack's bottom, a fourth of the memory up *)
+  limit : int;  (* the stack's bottom, three fourths of the memory up *)
   ops : Opcode.t array;
   trace : bool;
   mutable disk : bytes;  (* its sectors, empty when none *)

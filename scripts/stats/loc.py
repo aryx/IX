@@ -857,7 +857,8 @@ def readme_tables():
             if where in ("sdl/", "tty/"):
                 continue
             table, rows = "tiny", README_TINY
-        elif where or path.startswith("analyzers/"):
+        # (apps/ counts in m-ix's budget, but its rows are in the second table)
+        elif where or path.startswith(("analyzers/", "apps/")):
             table, rows = "beyond", README_BEYOND
         else:
             table, rows = "system", README_SYSTEM

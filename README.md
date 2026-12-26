@@ -180,7 +180,7 @@ not in Principia Softwarica).
 | **mini-files**, **mini-page**, **mini-play**, **mini-maps**, **mini-rebirth** | a file manager; a PDF's pages or a picture; a sound file played; a map moved and zoomed; a music studio | 7,000 | `page`, `play` | [`apps/`](apps/) ([map](https://aryx.github.io/IX/codemap.html?focus=apps)) |
 | **the games** | on lib_playground, Tetris, Breakout and others; and by renderers of their own, **Doom**, **Quake** and **Virtua Racing** | 22,800 | `games/` | [`games/`](games/) ([map](https://aryx.github.io/IX/codemap.html?focus=games)) |
 | **the other languages** | mini-scheme, mini-smalltalk, mini-prolog, mini-datalog, mini-forth, mini-pascal, mini-tiger, and .NET's mini-dotnet and mini-csc; mini-drscheme and a Turbo Pascal | 41,500 | | [`languages/`](languages/) ([map](https://aryx.github.io/IX/codemap.html?focus=languages)) |
-| **mini-analyze** | IX's code analysed in Datalog: dead code, exceptions that escape, capabilities, bugs | 4,600 | | [`analyzers/`](analyzers/) ([map](https://aryx.github.io/IX/codemap.html?focus=analyzers)) |
+| **mini-analyze** | IX's code analysed in Datalog: dead code, exceptions that escape, capabilities, bugs | 8,000 | | [`analyzers/`](analyzers/) ([map](https://aryx.github.io/IX/codemap.html?focus=analyzers)) |
 | **the other kernels** | mini-xv6, Oberon, Singularity, Squeak | 14,300 | xv6 | [`kernels/`](kernels/) ([map](https://aryx.github.io/IX/codemap.html?focus=kernels)) |
 
 m-IX is made of the rows of the first table, two small libraries
@@ -192,7 +192,7 @@ lines: whatever is added has to fit, or something else is trimmed
 first. Today m-IX is
 54,000 lines under it, and [docs/loc.md](docs/loc.md) logs the numbers
 and what moved them. The other languages, mini-analyze and the other
-kernels add about 60,400 lines, which are not counted in the budget.
+kernels add about 63,500 lines, which are not counted in the budget.
 
 ## t-IX: the tiny programs
 

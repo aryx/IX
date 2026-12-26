@@ -92924,3 +92924,50 @@ Claude said the current page holds the screen to the roughly 640-pixel text colu
 The other two pages let the screen extend to their full 1024-pixel width.
 Claude decided to apply the same full-width rule to this page's screen.
 Claude did not commit or push anything; Yoann's next message asked for that.
+
+------------------------------------------------------------------------
+
+## 2026-12-26 11:21
+
+**Yoann:**
+
+> yes, commit and push
+
+**Claude (summary):**
+
+Claude published the new m-IX page at aryx.github.io/IX/m-ix.html as commit `c583c8fd`, with bold `rio` and `desktop` and no "early version" paragraph.
+Claude pushed only the page and prompt history, and `make test` passed with 229 jobs and 0 failures.
+Claude did not run `make test-all` or `make self`, and only checked that the new text was served, not a local boot.
+Claude flagged that the `desktop` windows never finished drawing in its slow test browser, so it may be slow for Yoann too.
+Claude suggested either adding "slow to start here" to that sentence or mentioning only `rio`.
+
+------------------------------------------------------------------------
+
+## 2026-12-26 11:26
+
+**Yoann:**
+
+> can I close this session? What's next?
+
+**Claude (summary):**
+
+Claude said `make loc-readme` prints 0 lines for mini-office, mini-pim and mini-files, likely a bug in `scripts/stats/loc.py`.
+Claude also flagged two stale lines in `plan.md`: the `run-window` note about extending `sh`, and the missing u-IX book in the books section.
+Claude noted that the t-IX page now boots the desktop by typing its first line, so `run-window` could do the same.
+Claude listed these as small leftovers from today, alongside checking the `desktop` sentence on the m-IX page.
+
+------------------------------------------------------------------------
+
+## 2026-12-26 11:27
+
+**Yoann:**
+
+> let's fix make loc-readme and plan.md then
+
+**Claude (summary):**
+
+Claude traced the `make loc-readme` mismatch to `apps/` counting in the budget again since 2026-12-24.
+Claude found the first table had no row for `apps/` files, so the readme totals were off.
+Claude fixed the readme by adding rows so the three rows sum to 22,046, matching `make loc` for `apps/`.
+Claude then turned to `plan.md`, which Yoann approved with "yes" to proceed.
+No commits or other file changes were reported beyond these two documents.

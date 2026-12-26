@@ -1,10 +1,10 @@
 # What is next, system by system
 
-This page was rewritten on 2026-12-24, from the Status sections of
-the open plans. It is a snapshot to choose from, not an order of work:
-each item points to the plan or note that holds its details, and those
-are the ones to keep up to date. When the picture changes a lot,
-rewrite this page and change its date.
+This page was rewritten on 2026-12-24 (and updated on 2026-12-26),
+from the Status sections of the open plans. It is a snapshot to choose
+from, not an order of work: each item points to the plan or note that
+holds its details, and those are the ones to keep up to date. When the
+picture changes a lot, rewrite this page and change its date.
 
 The direction behind it is the author's, from 2026-12-06: the
 compilers are fast enough, so the literate documentation of t-IX and
@@ -20,10 +20,19 @@ and the budgets are 250,000 lines for m-IX, 50,000 for t-IX and
 
 ## The largest piece left: the literate books
 
-The planned literate document has not been started.
-`tiny/docs/literate/tIX.nw` and `tIX_extra.nw` are empty files, created
-on 2026-11-24, and m-IX has no `.nw` file yet. Nothing else on this
-page is as large, or as close to what the author asked for.
+Nothing else on this page is as large, or as close to what the author
+asked for. Each system has its own state:
+
+- **u-IX** has a plan,
+  [plan_uix_nw.md](micro/docs/plans/plan_uix_nw.md), written on
+  2026-12-26: one book for the whole system, `uIX.nw`, kept the same
+  as the sources by syncweb. Its table of contents is decided, and
+  step 1 is done (`make loc` and u-IX's editor know syncweb's marks).
+  Step 2, the book's tools, is next, and then a pilot chapter on `Mem`
+  and `Heap`, which the author reviews before the rest.
+- **t-IX** has only two empty files, `tiny/docs/literate/tIX.nw` and
+  `tIX_extra.nw`, and no plan yet.
+- **m-IX** has no `.nw` file yet.
 
 ## t-IX (tiny/)
 
@@ -45,9 +54,10 @@ page is as large, or as close to what the author asked for.
      kernel's mouse is a box that keeps only its last message. Plan 9's
      mouse keeps a queue of the buttons' changes. Should tiny-kernel's
      mouse, and tiny-windows' boxes, do the same?
-   - `make run-window` could boot straight into the desktop. This
-     needs `/bin/sh` to run a startup file or a command. Should sh be
-     extended for it?
+   - `make run-window` could boot straight into the desktop, as t-IX's
+     web page has done since 2026-12-26. The page types `desktop` at
+     the shell's first prompt (`typed` in `TinyMachineWeb`), so sh
+     needs no startup file. Should tiny-machine's window do the same?
 
 ## m-IX
 
@@ -73,18 +83,19 @@ page is as large, or as close to what the author asked for.
 
 ## u-IX (micro/)
 
-1. **The remaining gaps**
+1. **The literate book, `uIX.nw`** (above).
+2. **The remaining gaps**
    ([plan_micro_fundamentals.md](micro/docs/plans/plan_micro_fundamentals.md)).
    Gaps 1, 5, 6, 7 and 9 are fixed; 2, 3, 4, 8 and 10 to 16 are left.
    A new feature needs its lines found first (below).
-2. **The budget.** u-IX is at about 10,200 lines, over its 10,000,
+3. **The budget.** u-IX is at about 10,400 lines, over its 10,000,
    since the applications count (Sheet, Paint, Music, Word, Slides,
    Time were added on 2026-12-24). A survey that day found no
    duplicated code; the only cuts that lose nothing were about 35
    lines of host code, which the author judged not worth it. The open
    choices: cut or shrink an application, raise the budget, or count
    `office/` apart.
-3. **Two open questions on Calc.** Should `12 * +` stay as a difference
+4. **Two open questions on Calc.** Should `12 * +` stay as a difference
    from calc, or should it replace the operator as calc does? Should
    the layout's numbers in Calc's and Snake's `draw()` get names?
 
@@ -93,4 +104,6 @@ The tidy pass of `micro/` was finished on 2026-12-24, and
 
 ## A suggested order
 
-First, start `tIX.nw`, the one large piece that has not begun.
+First, go on with `uIX.nw`: the book's tools, then the pilot chapter.
+u-IX is the smallest system, and what the pilot teaches will serve
+`tIX.nw`, which comes after it.

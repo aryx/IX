@@ -29,8 +29,9 @@
  *   A block refused is the interpreter's this time, and forgotten.
  * - An instruction that would fail, or whose address is not a plain
  *   one, leaves the block before it, everything written: Machine.step
- *   runs it, and says the error. So do a device's call and those not
- *   translated: BLIT, FILL, CMP, DIV and MOD.
+ *   runs it, and says the error. So does a device's call. A block ends at a
+ *   CMP, FILL, BLIT, DIV or MOD, by a jump to its routine
+ *   (Routines).
  * - An address given by a value (LOAD, STORE...) is below the stack for
  *   the heap and the code; one in the stack, the collector's, goes by a
  *   longer way, which leaves when the address is a slot in a register.
@@ -72,7 +73,15 @@ val exit_at : int
 val r10_at : int
 val r12_at : int
 val r14_at : int
+(* the address after the instruction, for its routine *)
+val next_at : int
+(* the instructions that a routine runs, not the block's own code
+ * (Routines), and where in the area each routine's address is *)
+val routines : (Opcode.t * int) list
 val area_size : int
+
+(* [word g r]: R(r) kept to 31 bits, signed, as Word.word *)
+val word : Arm32_code.gen -> int -> unit
 
 (*****************************************************************************)
 (* The instructions *)

@@ -3,8 +3,8 @@
 Status: proposed, 2026-12-09; started 2026-12-11 (step 0); done
 2026-12-12, steps 0 to 7, then loads and stores and x86's calls;
 registers not taken (step 8). Extended 2026-12-26 with steps 9 to 12,
-closer to a real machine at no cost in speed: 9 and 10 done the same
-day, 11 and 12 not started. What could come next is at the end. To start after stage 6 of `plan_micro_ix.md` and before stage 7's
+closer to a real machine at no cost in speed: 9 to 11 done the same
+day, 12 not started. What could come next is at the end. To start after stage 6 of `plan_micro_ix.md` and before stage 7's
 applications.
 
 The author (2026-12-09): "for the machine, the opcodes looks very
@@ -435,7 +435,23 @@ bits. They stay.
 11. **CMP, FILL, BLIT, DIV and MOD without leaving arm's JIT.** This
    is the largest gain known for the JIT, up to 0.8 s of the boot's
    2.3 s. FILL and BLIT could then become a device that copies memory,
-   as a real machine's DMA. Not started.
+   as a real machine's DMA.
+
+   Done (2026-12-26). Each of the five is a routine in arm's code, made
+   once (`machine/jit/arm32/Routines.ml`, 236 lines, which the budget
+   does not count). A block writes its stack's words in memory and
+   jumps to the routine, which jumps to the next block. The best of 5
+   runs, taken in turn:
+
+   | arm's JIT | step 10 | step 11 | |
+   |---|---:|---:|---:|
+   | the boot | 2.15 s | 1.28 s | -41% |
+   | the boot and the session | 2.65 s | 1.67 s | -37% |
+   | the code left, both | 2.51 M times | 0.51 M | -80% |
+
+   What still leaves the code is mostly the devices' calls. The web's
+   JIT still leaves for BLIT, FILL and CMP: not measured. FILL and
+   BLIT are still instructions.
 12. **A timer**, whose interrupt would stop a loop that never ends,
    which hangs u-IX today. The JIT already counts the instructions at
    the end of a block, so this should cost one test a block; it is not

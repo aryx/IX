@@ -45,7 +45,14 @@ let exit_at = 32
 let r10_at = 36
 let r12_at = 40
 let r14_at = 44
-let area_size = 64
+let next_at = 48
+
+(* the instructions that a routine runs (Routines), each with the word of
+ * the area that has its address *)
+let routines : (Opcode.t * int) list =
+  [ (Opcode.Cmp, 64); (Opcode.Fill, 68); (Opcode.Blit, 72);
+    (Opcode.Div, 76); (Opcode.Mod, 80) ]
+let area_size = 96
 
 (*****************************************************************************)
 (* What a block knows as it is translated *)
@@ -474,8 +481,7 @@ let binary (b : block) (s : state) (op : Opcode.t) (x : int) : unit =
 (* Whether the instruction is translated. *)
 let translated (i : instr) : bool =
   match i.op with
-  | Opcode.Blit | Opcode.Fill | Opcode.Cmp
-  | Opcode.Ext | Opcode.Div | Opcode.Mod -> false
+  | Opcode.Ext -> false
   | Opcode.Setglobal -> i.x <> Opcode.mailbox
   | Opcode.Pop | Opcode.Ret -> i.x >= 0 && i.x < 500
   | _ -> true
@@ -663,8 +669,22 @@ let instruction (b : block) (i : instr) (next : instr option) : after =
       Ended
   | Opcode.Setfp ->
       loaded_frame b (pop b); Next
-  | Opcode.Blit | Opcode.Fill | Opcode.Cmp
-  | Opcode.Ext | Opcode.Div | Opcode.Mod -> raise Stop
+  (* to its routine, the state before it the machine's, for when the
+   * routine leaves *)
+  | Opcode.Blit | Opcode.Fill | Opcode.Cmp | Opcode.Div | Opcode.Mod ->
+      let words = match i.op with
+        | Opcode.Fill -> 4
+        | Opcode.Blit | Opcode.Cmp -> 3
+        | _ -> if x = 0 then 2 else 1 in
+      for k = 0 to words - 1 do uses b (s.sp + (4 * k)) done;
+      settle g s;
+      const g 2 x;
+      const g 3 after;
+      const g 0 i.from;
+      emit g (Load (Word, 1, area_r, List.assoc i.op routines));
+      emit g (Jump 1);
+      Ended
+  | Opcode.Ext -> raise Stop
 
 (*****************************************************************************)
 (* A block *)

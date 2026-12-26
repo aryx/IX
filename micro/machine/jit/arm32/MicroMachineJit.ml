@@ -90,7 +90,8 @@ type jit = {
   counts : int array;
   base : int;  (* the region's address *)
   put : int -> string -> unit;
-  first : int;  (* the region's bytes the way in and out take *)
+  (* the region's bytes that the way in, out and the routines take *)
+  mutable first : int;
   mutable next : int;  (* where the next block's code goes *)
   mutable enter : Word.bytes_ * Word.bytes_ * Word.bytes_ -> unit;
 }
@@ -279,14 +280,17 @@ let start (m : Machine.t) (check : bool) : (Machine.t -> unit) option =
     let base, put_code = Code_memory.region code_size in
     let j = { mem = m.mem; limit = m.limit; area; ends = Hashtbl.create 4096;
               places = Array.make slots (-1); counts = Array.make slots 0;
-              base; put = put_code; first = 256; next = 0;
+              base; put = put_code; first = 0; next = 0;
               enter = (fun _ -> ()) } in
     put j T.size_at (Word.size m.mem / 4);
     put j T.limit_words_at (m.limit / 4);
     put j T.exit_at (load j (assemble (exit_code ())));
     let way_in = load j (assemble (enter_code ())) in
     j.enter <- Obj.obj (Code_memory.closure way_in);
-    j.next <- j.first;
+    List.iter (fun (op, code) ->
+      put j (List.assoc op T.routines) (load j (assemble code)))
+      (Routines.make check);
+    j.first <- j.next;
     m.mem.written <- written j;
     Machine.jit_counts := counts;
     Some (if check then checked j m else native j)

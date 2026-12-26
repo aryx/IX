@@ -12,7 +12,8 @@ instructions keep the stack balanced, and for the rest are what
 compiled code never has: shifts by any number, the stack's words read
 and written by their addresses, addresses that are not a word's or are
 out of the memory (the fault said, and its pc, must be the same), and
-writes into the body itself, by STORE, STOREB, FILL and BLIT. The two
+writes into the body itself, by STORE, STOREB, FILL and BLIT, and the
+instructions that are a loop (CMP, FILL, BLIT, DIV, MOD) on any bytes. The two
 must give the same console, messages and status. (What they do not do is
 read below sp: Translate.mli.) A program that differs
 is kept in the current directory, wrong_SEED.s.
@@ -53,6 +54,37 @@ def body(r):
         if op in ("LSL", "LSR", "ASR"):
             return r.randrange(1, 31)
         return number() or 5
+
+    def routine():
+        """CMP, FILL, BLIT, DIV or MOD with its words on the stack: bytes
+        of data at any two places, which may overlap, 0 to 60 of them;
+        sometimes a length or an address out of the memory"""
+        nonlocal depth
+        a, b = r.randrange(24), r.randrange(24)
+        n = r.choice([0, 1, 4, r.randrange(61), r.randrange(61)])
+        if faults and r.random() < 0.3:
+            n = r.choice([-1, -4, 0x100000, 0x3fffffff])
+        at = lambda k: ["CONST data", f"ADD {k}"] if k else ["CONST data"]
+        how = r.randrange(5)
+        if how == 0:
+            x = r.choice([0, 0, 4, 3])
+            out.extend(at(a) + at(b) + [f"CONST {n}", f"CMP {x}"])
+            depth += 1
+        elif how == 1:
+            out.extend(at(a) + [f"CONST {b}", f"CONST {n}",
+                                f"LOCAL {r.randrange(LOCALS)}",
+                                f"FILL {r.choice([0, 4, 1])}"])
+        elif how == 2:
+            out.extend(at(a) + at(b) + [f"CONST {n}", "BLIT"])
+        elif how == 3:
+            # the stack's locals copied, some of them held in registers
+            out.extend(["FP", f"SUB {4 * LOCALS}"] + at(4 * r.randrange(4))
+                       + [f"CONST {4 * r.randrange(LOCALS + 1)}", "BLIT"])
+        else:
+            d = number() or (0 if faults else 1)
+            out.extend([f"LOCAL {r.randrange(LOCALS)}", f"CONST {d}",
+                        r.choice(["DIV", "MOD"])])
+            depth += 1
 
     for i in range(r.randrange(5, 60)):
         k = r.random()
@@ -105,7 +137,9 @@ def body(r):
                 out += ["CONST data", f"CONST {i}", f"LOCAL {x}", "STOREB 2"]
             else:
                 out += [f"LOCAL {x}", "SETGLOBAL data"]
-        elif k < 0.95:
+        elif k < 0.96:
+            routine()
+        elif k < 0.975:
             skip = f"l{len(out)}_{i}"
             op = r.choice(["JUMPZ", "JUMPNZ"])
             if r.random() < 0.6:
@@ -113,9 +147,10 @@ def body(r):
             out += [f"{op} {skip}", f"CONST {number()}",
                     f"SETLOCAL {r.randrange(LOCALS)}", f"{skip}:"]
             depth -= 1
-        elif k < 0.98:
+        elif k < 0.99:
             # the code written: patch's CONST, its operand's low byte or
-            # its whole word, at one turn in two
+            # its whole word; by FILL and BLIT another one each turn, or
+            # the write would change nothing once the code is hot
             n = r.randrange(0, 100)
             how = r.randrange(4)
             if how == 0:
@@ -124,10 +159,11 @@ def body(r):
             elif how == 1:
                 out += ["CONST patch", "CONST 0", f"CONST {n}", "STOREB 1"]
             elif how == 2:
-                out += ["CONST patch", "CONST 0", "CONST 1", f"CONST {n}",
-                        "FILL 1"]
+                out += ["CONST patch", "CONST 0", "CONST 1",
+                        f"LOCAL {r.randrange(LOCALS)}", "AND 127", "FILL 1"]
             else:
-                out += ["CONST other", "CONST patch", "CONST 4", "BLIT"]
+                out += ["CONST other", f"LOCAL {LOCALS}", "LSL 8", "STORE",
+                        "CONST other", "CONST patch", "CONST 4", "BLIT"]
         elif faults:
             push(r.choice([f"CONST {number()}", "SP", "CONST data"]))
             out.append(f"LOAD {r.choice([1, 2, 4096, 0x3fffff])}")
@@ -151,7 +187,7 @@ def program(seed):
             lines += [f"ASR {shift}"] if shift else []
             lines += ["CONST 0", "SP", "SETGLOBAL -4", "POP 4"]
     lines += ["LEAVE", "RET 0", "other:", "CONST 77", "data:"]
-    lines += [f".word {r.choice(NUMBERS)}" for _ in range(20)]
+    lines += [f".word {r.choice(NUMBERS)}" for _ in range(40)]
     return "\n".join(lines) + "\n"
 
 

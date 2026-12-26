@@ -52,7 +52,7 @@ applications, and even the machine it runs on.
 \section{Motivations}
 
 %claude:
-Why a whole system? The books of \principia~\cite{principia} explain one
+Why a whole system? The books of \principia~\cite{Principia-softwarica} explain one
 program each: a kernel, a shell, a compiler, an editor. This is the right
 way to study programs of 10~000 lines or more, but it leaves a
 question open, which is how all of this fits together. When you

@@ -1922,6 +1922,1193 @@ got a little longer, and the machine shorter.
 \label{chap:library}
 %files: lib/
 
+%claude:
+Between the machine, which knows only words, and the programs, which use strings,
+lists, and tables, there is the {core library}. It is made of eight modules,
+[[Stdlib]], [[Char]], [[List]], [[String]], [[Bytes]], [[Array]], [[Buffer]], and
+[[Hashtbl]], for a total of fewer than 700 lines.
+
+%claude:
+The names and the types are the ones of \ocaml, so you already know how to use these modules. What is
+interesting is that they are written in u-ML, down to the comparison of two
+strings or the conversion of an integer to a text. In \ocaml, a big part of this
+work is done by a runtime of thousands of lines of C. Here there is no C, so
+this chapter answers a question that the users of a high-level language rarely ask: what must be
+given by the compiler, and what can be written in the language?
+
+\section{Overview}
+
+%claude:
+The answer is that the compiler must give very little. A few functions, the
+{externals}, are translated directly to instructions of the machine. Then
+[[Stdlib]] builds on them the operators and the basic functions, and each of the
+other modules uses only [[Stdlib]] and the modules before it:
+\begin{vdiagram}
+     Hashtbl        Buffer
+      |    \          |
+    Array   \       Bytes
+         \   \        |
+          \   \     String
+           \   \    /
+            +-- List       Char
+                  \         /
+                   \       /
+                    Stdlib
+                      |
+         externals: add, field0, getbyte, alloc, io ...
+                      |
+              instructions of the machine
+\end{vdiagram}
+
+%claude:
+To understand the code of this chapter, one must know how the values of u-ML are
+represented in memory. Chapter~\ref{chap:codegen} explains this in detail, but
+here are the principles. A value is one word. If its lowest bit is 1, it
+is an {integer}, stored in the other bits. Characters, booleans, [[()]], [[[]]], and
+[[None]] are also integers. If its lowest bit is 0, it is the address of a {block} in the
+heap:
+\begin{vdiagram}
+   42          85  (= 2 * 42 + 1)
+
+   (1, "hey!") +--------+--------+--------+
+               | header |   3    |   o----|---+         3 = 2 * 1 + 1
+               +--------+--------+--------+   |
+                        ^                     |
+                        | the value           v
+                                   +--------+--------+--------+
+                                   | header |   9    |  hey!  |    9 = 2 * 4 + 1
+                                   +--------+--------+--------+
+\end{vdiagram}
+The {header} is a word just before the block. It contains the number of its words, and a {tag} that
+says what the block is. The tag 252 means a string, 247 a closure, and the small
+numbers are for the constructors of a type. Here are all the kinds of blocks:
+\begin{center}
+{\small
+\begin{tabular}{lrl}
+\toprule
+{\bf Value} & {\bf Tag} & {\bf Words} \\
+\otoprule
+tuple, record, array, reference & 0 & the components \\
+[[x :: l]] & 0 & [[x]], [[l]] \\
+constructor with arguments & 0, 1, ... & the arguments \\
+exception & 0 & its identity (the string of its name), its arguments \\
+closure & 247 & the address of the code, the free variables \\
+string, bytes & 252 & the length, the bytes \\
+\bottomrule
+\end{tabular}
+}
+\end{center}
+A constructor without arguments is an integer, its rank among those of its
+type. This is the representation of \ocaml too, except for the length of a
+string.
+
+\section{The module [[Stdlib]]}
+
+%claude:
+The names of [[Stdlib]] are visible everywhere, without a prefix. This module contains
+what looks like the language itself, such as [[+]] or [[raise]], but is not.
+
+\subsection{Types and exceptions}
+
+%claude:
+Two types that every program uses are ordinary definitions. A
+reference is a record with one mutable field:
+
+<<types [[Stdlib]]>>=
+type 'a option = None | Some of 'a
+
+type 'a ref = { mutable contents : 'a }
+@
+
+<<exceptions [[Stdlib]]>>=
+exception Not_found
+exception Failure of string
+exception Invalid_argument of string
+exception Exit
+exception Division_by_zero
+exception Stack_overflow
+exception Match_failure of (string * int * int)
+exception End_of_file
+@
+
+%claude:
+The types [[int]], [[char]], [[string]], [[bytes]], [[bool]], [[unit]], [['a list]], [['a array]], and
+[[exn]] are not here, because the compiler must know them.
+
+%claude:
+Some of these exceptions are raised by the library, and others because the machine or the compiler
+asked for it: [[Stack_overflow]] comes from a trap of the
+machine, and [[Match_failure]] from a [[match]] without a case for
+the value.
+
+\subsection{The operators}
+
+%claude:
+[[external]] declares a function that is defined elsewhere. In \ocaml, the string gives the name of a
+C function. In u-ML, it is the name of a {primitive} of the compiler, which
+replaces the call by one or a few instructions:
+
+<<externals [[Stdlib]] operators>>=
+external ( + ) : int -> int -> int = "add"
+external ( - ) : int -> int -> int = "sub"
+external ( * ) : int -> int -> int = "mul"
+external ( ~- ) : int -> int = "neg"
+external ( land ) : int -> int -> int = "land"
+external ( lor ) : int -> int -> int = "lor"
+external ( lxor ) : int -> int -> int = "lxor"
+external ( lsl ) : int -> int -> int = "lsl"
+external ( lsr ) : int -> int -> int = "lsr"
+external ( asr ) : int -> int -> int = "asr"
+external ( == ) : 'a -> 'a -> bool = "eq"
+external ( != ) : 'a -> 'a -> bool = "ne"
+external not : bool -> bool = "not"
+external ( ! ) : 'a ref -> 'a = "field0"
+external ( := ) : 'a ref -> 'a -> unit = "setfield0"
+external ref : 'a -> 'a ref = "makeref"
+external raise : exn -> 'a = "raise"
+external ignore : 'a -> unit = "identity"
+(* For OCaml, which checks this library: micro-ml's parser makes them
+ * an if before any name is looked up. *)
+external ( && ) : bool -> bool -> bool = "%sequand"
+external ( || ) : bool -> bool -> bool = "%sequor"
+@
+
+%claude:
+For example, [[!r]] is compiled to the instruction [[LOAD 0]], which reads the first
+field of a block. [[raise]] needs a few more instructions, but it is still not known by the parser
+or by the type checker as something special. It is just a function that
+returns any type, because it never returns.
+
+%claude:
+The use of [[external]] also makes these files acceptable by \ocaml, which can check their
+types. This was very useful before the type checker of u-IX existed, and it
+is still one of its tests.
+
+\subsection{Under the types}
+\label{sec:builtins}
+
+%claude:
+The next externals are less innocent:
+
+<<externals [[Stdlib]] builtins>>=
+(* The instructions on ints as words, and on blocks. *)
+external div_ : int -> int -> int = "div"
+external mod_ : int -> int -> int = "mod"
+external lt_ : 'a -> 'a -> bool = "lt"
+external gt_ : 'a -> 'a -> bool = "gt"
+external le_ : 'a -> 'a -> bool = "le"
+external ge_ : 'a -> 'a -> bool = "ge"
+external is_int_ : 'a -> bool = "isint"
+external tag_ : 'a -> int = "tag"
+external size_ : 'a -> int = "size"
+external field_ : 'a -> int -> 'b = "getidx"
+external byte_ : string -> int -> int = "getbyte"
+(* alloc_ bytes header: a block of these bytes, its header's included,
+ * its fields not set: set them before anything else allocates, since
+ * the collector would read them. *)
+external alloc_ : int -> int -> 'a = "alloc"
+external set_field_ : 'a -> int -> 'b -> unit = "setidx"
+external set_byte_ : string -> int -> int -> unit = "setbyte"
+external addr_ : 'a -> int = "addr"
+external poke_ : int -> int -> unit = "poke"
+external io_ : int -> int -> int -> int -> int = "io"
+(* a primitive of its own, though it compiles as identity does, so
+ * that kernel/analyze.dl can tell who uses it *)
+external magic_ : 'a -> 'b = "magic"
+@
+
+%claude:
+With them a program can read the field of any value, write anywhere in memory with [[poke_]], or give an
+order to a device with [[io_]]. The strangest one is [[magic_]]. It does
+nothing, but its result can have any type. With it the type checker accepts
+everything.
+
+%claude:
+The rule of the Overview says that a private name can be used only in its own module, but here
+[[List]] or [[String]] use the private names of [[Stdlib]]. The type checker
+makes an exception for them in the modules loaded at boot, which are the system itself. A command
+typed by the user, or a module loaded later, is refused if it
+mentions one of these names. This is what makes the types trustworthy (see
+Chapter~\ref{chap:capabilities}).
+
+%claude:
+With [[tag_]] we can define two functions that say what a block is:
+
+<<functions [[Stdlib]] kind of a block>>=
+(* A block's tag says what it is: 252 a string, 247 a closure. *)
+let is_string_ (x : 'a) : bool = tag_ x == 252
+let is_closure_ (x : 'a) : bool = tag_ x == 247
+@
+
+%claude:
+Note the use of [[==]] and not [[=]]. The operator [[==]] compares two words and is one
+instruction, while [[=]] is a function that we have not defined yet, and
+which will need [[is_string_]].
+
+\subsection{Making and copying bytes}
+
+%claude:
+A string is a block that contains its length, and then its bytes. The bytes that fill the
+last word are zeros. To make one we need [[alloc_]], which takes the size of the block in bytes, with the
+header, and the header itself:
+
+<<function [[Stdlib.make_string_]]>>=
+(* A string of n bytes, not set but for its last word's, which has the
+ * bytes past the length, always 0: its length's word, then its bytes. *)
+let make_string_ (n : int) : string =
+  if lt_ n 0 || lt_ max_string_ n then
+    raise (Invalid_argument "a string's length");
+  let w = (n + 3) lsr 2 in
+  let s = alloc_ (4 * (w + 2)) (((w + 1) lsl 10) lor 252 (* a string *)) in
+  set_field_ s 0 n;
+  if gt_ w 0 then poke_ (addr_ s + (4 * w)) 0;
+  s
+@
+
+%claude:
+For [[make_string_ 4]], [[w]] is 1. The block has two words, the length and the bytes,
+and three words with the header. The size is at the 10th bit of the header because the tag takes 8 bits and
+the collector uses the two others.
+
+%claude:
+The last word is set to 0 before the bytes are written, so that the unused bytes are always the same. But the
+rest of the string contains whatever was in memory before. This is why the name is private. The
+function [[String.make]], for everybody, fills the string.
+
+<<constants [[Stdlib]] sizes>>=
+(* The most words a block has: past it, its header would not fit in the
+ * 30 bits, one of them the sign, that the collector reads (Mem.peek).
+ * And the most bytes a string has, its length a word of the block. *)
+let max_block_ : int = 0x7ffff
+let max_string_ : int = 2097144
+@
+
+%claude:
+The two next functions copy and fill bytes. When there are many, they use the copier of the machine, the devices
+8 and 9 of the previous chapter. But preparing the message has a cost, so for a few bytes a simple loop is
+faster:
+
+<<function [[Stdlib.blit_bytes_]]>>=
+(* blit_bytes_ a i b j n: the n bytes of a from i copied to b from j. *)
+let blit_bytes_ (a : string) (i : int) (b : string) (j : int) (n : int) : unit =
+  if lt_ n many_ && (not (a == b) || le_ j i) then
+    let d = i - j in
+    for k = j to j + n - 1 do set_byte_ b k (byte_ a (k + d)) done
+  else let _ = io_ 8 n (addr_ a + 4 + i) (addr_ b + 4 + j) in ()
+@
+
+<<constant [[Stdlib.many_]]>>=
+(* The bytes from which the machine's copier (devices 8 and 9) is asked
+ * to copy or to fill: fewer are done here, by a loop, sooner than it is
+ * asked. *)
+let many_ : int = 16
+@
+
+%claude:
+The condition is subtle. If [[a]] and [[b]] are the same string and the bytes move to the
+right, the two regions can overlap. A loop from the left would then
+overwrite bytes that it has not copied yet. The copier handles this case correctly, so it is
+used whatever the number of bytes. In the call to [[io_]], [[+ 4]] skips the length of the strings.
+
+<<function [[Stdlib.fill_bytes_]]>>=
+(* fill_bytes_ b i n c: the n bytes of b from i become c. *)
+let fill_bytes_ (b : string) (i : int) (n : int) (c : int) : unit =
+  if lt_ n many_ then for k = i to i + n - 1 do set_byte_ b k c done
+  else let _ = io_ 9 n c (addr_ b + 4 + i) in ()
+@
+
+\subsection{Division and errors}
+
+%claude:
+The machine causes a trap when it divides by zero. The library tests the
+divisor before, so that the exception is raised by u-ML code like any other, even before the kernel
+has installed its handler:
+
+<<functions [[Stdlib]] division>>=
+let ( / ) (a : int) (b : int) : int =
+  if b == 0 then raise Division_by_zero else div_ a b
+
+let ( mod ) (a : int) (b : int) : int =
+  if b == 0 then raise Division_by_zero else mod_ a b
+@
+
+<<functions [[Stdlib]] raising an exception>>=
+let failwith (s : string) : 'a = raise (Failure s)
+let invalid_arg (s : string) : 'a = raise (Invalid_argument s)
+@
+
+%claude:
+An exception is a block whose first field identifies the exception. It is a string,
+its name, but what identifies it is the address of the string, so two modules can both
+have an exception [[Error]] without any confusion. This makes the following function trivial:
+
+<<function [[Stdlib.exn_name]]>>=
+(* [exn_name e]: the exception's name, "Not_found", from its identity. *)
+let exn_name (e : exn) : string = field_ e 0
+@
+
+\subsection{Comparisons}
+
+%claude:
+In \ocaml, [[=]] and [[<]] work on values of any type. This is convenient, and also
+strange, because at run time the types do not exist any more. The function must
+discover what it compares by looking at the words:
+
+<<functions [[Stdlib.compare]]>>=
+(* OCaml's order: the ints first, by value; then the blocks, by tag,
+ * then by size, then field by field; strings by their bytes. *)
+let rec compare (a : 'a) (b : 'a) : int =
+  if a == b then 0
+  else if is_int_ a then (if is_int_ b then (if lt_ a b then -1 else 1) else -1)
+  else if is_int_ b then 1
+  else if is_string_ a && is_string_ b then
+    compare_bytes (magic_ a) (magic_ b)
+  else if is_closure_ a then invalid_arg "compare: functional value"
+  else if not (tag_ a == tag_ b) then (if lt_ (tag_ a) (tag_ b) then -1 else 1)
+  else if not (size_ a == size_ b) then
+    (if lt_ (size_ a) (size_ b) then -1 else 1)
+  else compare_fields a b 0
+
+and compare_fields (a : 'a) (b : 'a) (i : int) : int =
+  if i == size_ a then 0
+  else
+    let c = compare (field_ a i) (field_ b i) in
+    if c == 0 then compare_fields a b (i + 1) else c
+@
+
+%claude:
+The first test, [[a == b]], is not only for speed. It is
+the only one needed for two equal integers, and it also accepts two
+values that are the same block. After it, if both are integers, they are different, and one instruction gives
+the order. Otherwise the two blocks are compared recursively, field by
+field. The strings must be tested before, since their bytes are not
+values. The closures are refused: nobody can say
+whether two functions are equal.
+
+%claude:
+This function does not terminate on a cyclic value, and neither does the one of \ocaml.
+
+<<function [[Stdlib.compare_bytes]]>>=
+let compare_bytes (a : string) (b : string) : int =
+  let la = field_ a 0 and lb = field_ b 0 in
+  let n = if lt_ la lb then la else lb in
+  let i = differ_ a b 0 n in
+  if i == n then (if la == lb then 0 else if lt_ la lb then -1 else 1)
+  else if lt_ (byte_ a i) (byte_ b i) then -1
+  else 1
+@
+
+<<function [[Stdlib.differ_]]>>=
+(* The first index from i where a and b differ, n if none is below n. *)
+let rec differ_ (a : string) (b : string) (i : int) (n : int) : int =
+  if i == n then n
+  else if byte_ a i == byte_ b i then differ_ a b (i + 1) n
+  else i
+@
+
+%claude:
+We could define [[=]] with [[compare]], and this is what the
+comment [[old:]] below shows. But the equality is called all the time, mostly on strings, and in most cases the
+answer is no. Two strings of different lengths, or with a different first
+character, cannot be equal:
+
+<<function [[Stdlib.(=)]]>>=
+(* opti: two strings of different lengths are told apart without a look
+ * at their bytes, or by their first byte without a loop, and an int
+ * from anything at once.
+ * old: compare a b == 0 *)
+let ( = ) (a : 'a) (b : 'a) : bool =
+  if a == b then true
+  else if is_int_ a || is_int_ b then false
+  else if is_string_ a && is_string_ b then
+    let n = field_ a 0 in
+    n == field_ b 0
+    && (n == 0
+        || byte_ (magic_ a) 0 == byte_ (magic_ b) 0
+           && differ_ (magic_ a) (magic_ b) 1 n == n)
+  else compare a b == 0
+@
+
+<<functions [[Stdlib]] other comparisons>>=
+let ( <> ) (a : 'a) (b : 'a) : bool = not (a = b)
+let ( < ) (a : 'a) (b : 'a) : bool = lt_ (compare a b) 0
+let ( > ) (a : 'a) (b : 'a) : bool = lt_ 0 (compare a b)
+let ( <= ) (a : 'a) (b : 'a) : bool = not (lt_ 0 (compare a b))
+let ( >= ) (a : 'a) (b : 'a) : bool = not (lt_ (compare a b) 0)
+let min (a : 'a) (b : 'a) : 'a = if a <= b then a else b
+let max (a : 'a) (b : 'a) : 'a = if a >= b then a else b
+let abs (n : int) : int = if n < 0 then -n else n
+@
+
+%claude:
+Is it reasonable to call a function each time a program writes [[i < n]]? It would be very slow. But the type
+checker knows the types. When both sides are integers,
+characters, or booleans, it replaces [[<]] by [[lt_]], which is one instruction. So the code above can use
+[[n < 0]] without any fear. You will still see [[lt_]] and [[==]] written by hand in this module, in the functions
+that must work before the operators are defined.
+
+\subsection{Pairs, references, strings, and lists}
+
+%claude:
+The following functions need no explanation, except that the concatenation of two strings copies
+both, and that the one of two lists copies only the first:
+
+<<functions [[Stdlib]] pairs and references>>=
+let fst ((a, _) : 'a * 'b) : 'a = a
+let snd ((_, b) : 'a * 'b) : 'b = b
+let incr (r : int ref) : unit = r := !r + 1
+let decr (r : int ref) : unit = r := !r - 1
+@
+
+<<function [[Stdlib.(^)]]>>=
+let ( ^ ) (a : string) (b : string) : string =
+  let la = field_ a 0 and lb = field_ b 0 in
+  let s = make_string_ (la + lb) in
+  blit_bytes_ a 0 s 0 la;
+  blit_bytes_ b 0 s la lb;
+  s
+@
+
+<<function [[Stdlib.(@)]]>>=
+let rec ( @ ) (a : 'a list) (b : 'a list) : 'a list =
+  match a with [] -> b | x :: rest -> x :: (rest @ b)
+@
+
+<<function [[Stdlib.(|>)]]>>=
+(* x |> f is f x. Its uses are calls: the parser makes x |> g a the
+ * call g a x, so this value is only OCaml's. *)
+let ( |> ) (x : 'a) (f : 'a -> 'b) : 'b = f x
+@
+
+\subsection{Integers as strings}
+
+%claude:
+To convert an integer to a text, one divides it by 10 until nothing remains. This gives the digits
+from the last one to the first one, so they are written in a temporary string from its end:
+
+<<function [[Stdlib.string_of_int]]>>=
+let string_of_int (n : int) : string =
+  let digits = make_string_ 12 in
+  let i = ref 12 and m = ref (abs n) in
+  if !m == 0 then begin
+    decr i;
+    set_byte_ digits !i (magic_ '0')
+  end;
+  while !m > 0 do
+    decr i;
+    set_byte_ digits !i (magic_ '0' + mod_ !m 10);
+    m := div_ !m 10
+  done;
+  if n < 0 then begin
+    decr i;
+    set_byte_ digits !i (magic_ '-')
+  end;
+  let s = make_string_ (12 - !i) in
+  for k = 0 to 11 - !i do set_byte_ s k (byte_ digits (!i + k)) done;
+  s
+@
+
+%claude:
+The type [[char]] does not exist for the machine, so [[magic_ '0' + 7]] is
+the character [[7]], and nothing is computed by [[magic_]]. Twelve characters are more than enough for 30 bits.
+
+<<function [[Stdlib.int_of_string]]>>=
+let int_of_string (s : string) : int =
+  let n = field_ s 0 in
+  let neg = n > 0 && byte_ s 0 == magic_ '-' in
+  let start = if neg then 1 else 0 in
+  if start == n then failwith "int_of_string";
+  let v = ref 0 in
+  for i = start to n - 1 do
+    let c = byte_ s i in
+    if c < magic_ '0' || c > magic_ '9' then failwith "int_of_string";
+    v := (!v * 10) + c - magic_ '0'
+  done;
+  if neg then - !v else !v
+@
+
+\subsection{The console}
+
+%claude:
+With the device 0 and [[io_]], printing a character is one message to the machine:
+
+<<functions [[Stdlib]] printing>>=
+(* The console is the machine's device 0: io_ 0 0 n stops the machine
+ * with the status n, io_ 0 1 c writes the byte c, io_ 0 2 reads a byte
+ * (-1 at the input's end). *)
+let print_char (c : char) : unit = ignore (io_ 0 1 (magic_ c) 0)
+
+let print_string (s : string) : unit =
+  for i = 0 to field_ s 0 - 1 do ignore (io_ 0 1 (byte_ s i) 0) done
+
+let print_int (n : int) : unit = print_string (string_of_int n)
+let print_newline () : unit = print_char '\n'
+let print_endline (s : string) : unit = print_string s; print_newline ()
+@
+
+%claude:
+Compare this with [[printf]] in \unix, which goes through a
+buffer, a system call, a file descriptor, and a driver. The windows of u-IX
+do not use these functions, but they are precious when something is wrong in
+the kernel, because they need nothing: neither memory nor any other module.
+
+%claude:
+To read a line, we do not know its length in advance, so its bytes are first put in a list:
+
+<<function [[Stdlib.read_line]]>>=
+(* A line of the input, without its newline; End_of_file at its end. *)
+let read_line () : string =
+  let c = io_ 0 2 0 0 in
+  if c == -1 then raise End_of_file;
+  let cs, n = if c == 10 then ([], 0) else read_bytes_ [ c ] 1 in
+  fill_ (make_string_ n) (n - 1) cs
+@
+
+<<functions [[Stdlib]] helpers of read line>>=
+(* A line's bytes, the last first, until a newline or the input's end. *)
+let rec read_bytes_ (acc : int list) (n : int) : int list * int =
+  let c = io_ 0 2 0 0 in
+  if c == 10 || c == -1 then (acc, n) else read_bytes_ (c :: acc) (n + 1)
+
+let rec fill_ (s : string) (i : int) (cs : int list) : string =
+  match cs with [] -> s | c :: rest -> set_byte_ s i c; fill_ s (i - 1) rest
+@
+
+<<function [[Stdlib.exit]]>>=
+(* The machine stops, its status n. *)
+let exit (n : int) : 'a = magic_ (io_ 0 0 n 0)
+@
+
+\subsection{The last resorts}
+
+%claude:
+Three functions are never called by the source of any program, but by the code that the compiler
+adds. The first one is for a [[match]] without a case for the value:
+
+<<function [[Stdlib.match_failure_]]>>=
+(* What the code of a match calls when no case matches. *)
+let match_failure_ (file : string) (line : int) : 'a =
+  raise (Match_failure (file, line, 0))
+@
+
+%claude:
+The two others are for a program that runs without a kernel. When the memory is full or when nobody
+catches an exception, all that can be done is to say it and stop the machine:
+
+<<function [[Stdlib.out_of_memory_]]>>=
+(* The collector of last resort, which micro-ml's image installs until
+ * the kernel's: a block of these bytes does not fit, the machine
+ * stops with the status 3. *)
+let out_of_memory_ (_ : int) : unit =
+  print_string "out of memory\n";
+  exit 3
+@
+
+<<function [[Stdlib.uncaught_]]>>=
+(* The handler of last resort, which micro-ml's image installs
+ * (Compile.finish): says the exception no handler caught, by the name
+ * in its identity, and exits with the status 2. *)
+let uncaught_ (e : exn) : unit =
+  print_string ("uncaught exception " ^ field_ e 0 ^ "\n");
+  exit 2
+@
+
+%claude:
+Later the kernel will replace the first one by its garbage collector (Chapter~\ref{chap:memory}).
+
+\section{Lists}
+
+%claude:
+The list is the main data structure of u-IX: the tokens of the compiler, the threads of
+the kernel, the panes of the desktop, and the files of the disk are all lists. The module
+[[List]] is the only big one of this chapter, but each function takes only a few lines. No
+builtin is used here, only pattern matching.
+
+\subsection{Basic functions}
+
+%claude:
+[[length]] could be defined by [[1 + length rest]]. But then each element would use some space on the stack, until
+the end of the list is reached. With an {accumulator}, the recursive call is the last thing that the function does,
+and the compiler makes a jump of it:
+
+<<functions [[List]] length>>=
+let rec length_from_ (l : 'a list) (n : int) : int =
+  match l with [] -> n | _ :: rest -> length_from_ rest (n + 1)
+
+let length (l : 'a list) : int = length_from_ l 0
+@
+
+%claude:
+You will see this style everywhere in u-IX for the functions that can receive a
+long list. The auxiliary function gets a name with an underscore. The next functions
+follow the same pattern:
+
+<<functions [[List]] access>>=
+let hd (l : 'a list) : 'a = match l with x :: _ -> x | [] -> failwith "hd"
+let tl (l : 'a list) : 'a list = match l with _ :: r -> r | [] -> failwith "tl"
+
+let rec nth (l : 'a list) (n : int) : 'a =
+  match l with
+  | [] -> failwith "nth"
+  | x :: rest -> if n == 0 then x else nth rest (n - 1)
+@
+
+<<functions [[List]] reverse>>=
+let rec rev_append (l : 'a list) (acc : 'a list) : 'a list =
+  match l with [] -> acc | x :: rest -> rev_append rest (x :: acc)
+
+let rev (l : 'a list) : 'a list = rev_append l []
+@
+
+\subsection{Iterators}
+
+%claude:
+The {iterators} take a function as a parameter, and call it on each
+element:
+
+<<functions [[List]] iter>>=
+let rec iter (f : 'a -> unit) (l : 'a list) : unit =
+  match l with [] -> () | x :: rest -> f x; iter f rest
+
+let rec iteri_from_ (f : int -> 'a -> unit) (i : int) (l : 'a list) : unit =
+  match l with [] -> () | x :: rest -> f i x; iteri_from_ f (i + 1) rest
+
+let iteri (f : int -> 'a -> unit) (l : 'a list) : unit = iteri_from_ f 0 l
+@
+
+<<functions [[List]] map>>=
+(* map and the others call f in the list's order, so let y = f x comes
+ * first: OCaml computes the right of :: before its left. *)
+let rec map (f : 'a -> 'b) (l : 'a list) : 'b list =
+  match l with [] -> [] | x :: rest -> let y = f x in y :: map f rest
+
+let rec mapi_from_ (f : int -> 'a -> 'b) (i : int) (l : 'a list) : 'b list =
+  match l with
+  | [] -> []
+  | x :: rest -> let y = f i x in y :: mapi_from_ f (i + 1) rest
+
+let mapi (f : int -> 'a -> 'b) (l : 'a list) : 'b list = mapi_from_ f 0 l
+@
+
+%claude:
+Note that [[map]] is not written with an accumulator. It uses the stack for each element,
+which is acceptable for lists of a few thousand elements, and shorter to
+write. If the list is too long, the trap of the previous chapter becomes the exception [[Stack_overflow]].
+
+<<functions [[List]] fold>>=
+let rec fold_left (f : 'a -> 'b -> 'a) (acc : 'a) (l : 'b list) : 'a =
+  match l with [] -> acc | x :: rest -> fold_left f (f acc x) rest
+
+let rec fold_right (f : 'a -> 'b -> 'b) (l : 'a list) (acc : 'b) : 'b =
+  match l with [] -> acc | x :: rest -> f x (fold_right f rest acc)
+@
+
+<<functions [[List]] filter>>=
+let rec filter (p : 'a -> bool) (l : 'a list) : 'a list =
+  match l with
+  | [] -> []
+  | x :: rest -> if p x then x :: filter p rest else filter p rest
+
+let rec filteri_from_ (p : int -> 'a -> bool) (i : int) (l : 'a list) : 'a list =
+  match l with
+  | [] -> []
+  | x :: rest ->
+      let keep = p i x in
+      let rest = filteri_from_ p (i + 1) rest in
+      if keep then x :: rest else rest
+
+let filteri (p : int -> 'a -> bool) (l : 'a list) : 'a list = filteri_from_ p 0 l
+@
+
+<<functions [[List]] two lists>>=
+let rec iter2 (f : 'a -> 'b -> unit) (a : 'a list) (b : 'b list) : unit =
+  match (a, b) with
+  | [], [] -> ()
+  | x :: ra, y :: rb -> f x y; iter2 f ra rb
+  | _ -> invalid_arg "List.iter2"
+
+let rec map2 (f : 'a -> 'b -> 'c) (a : 'a list) (b : 'b list) : 'c list =
+  match (a, b) with
+  | [], [] -> []
+  | x :: ra, y :: rb ->
+      let z = f x y in
+      z :: map2 f ra rb
+  | _ -> invalid_arg "List.map2"
+@
+
+<<functions [[List]] exists and for all>>=
+let rec exists (p : 'a -> bool) (l : 'a list) : bool =
+  match l with [] -> false | x :: rest -> p x || exists p rest
+
+let rec for_all (p : 'a -> bool) (l : 'a list) : bool =
+  match l with [] -> true | x :: rest -> p x && for_all p rest
+@
+
+\subsection{Searching}
+
+%claude:
+A list of pairs is a small table, called an {association list}. It is slow when it is big, but the tables of
+u-IX are often small, and it has a nice property. Adding a pair in front hides the
+older ones with the same key without modifying them. The compiler uses this for the
+scopes of the variables.
+
+<<functions [[List]] membership and association>>=
+let rec mem (x : 'a) (l : 'a list) : bool =
+  match l with [] -> false | y :: rest -> x = y || mem x rest
+
+let rec assoc (x : 'a) (l : ('a * 'b) list) : 'b =
+  match l with
+  | [] -> raise Not_found
+  | (k, v) :: rest -> if k = x then v else assoc x rest
+
+let rec assoc_opt (x : 'a) (l : ('a * 'b) list) : 'b option =
+  match l with
+  | [] -> None
+  | (k, v) :: rest -> if k = x then Some v else assoc_opt x rest
+
+let rec mem_assoc (x : 'a) (l : ('a * 'b) list) : bool =
+  match l with [] -> false | (k, _) :: rest -> k = x || mem_assoc x rest
+
+let rec remove_assoc (x : 'a) (l : ('a * 'b) list) : ('a * 'b) list =
+  match l with
+  | [] -> []
+  | (k, v) :: rest -> if k = x then rest else (k, v) :: remove_assoc x rest
+@
+
+\subsection{Concatenating and sorting}
+
+<<function [[List.concat]]>>=
+let rec concat (ls : 'a list list) : 'a list =
+  match ls with [] -> [] | l :: rest -> l @ concat rest
+@
+
+%claude:
+Lists are sorted by a {merge sort}, the natural algorithm for them. The list is cut in two,
+each half is sorted, and the two results are merged by comparing only their first
+elements:
+
+<<function [[List.sort]]>>=
+(* A merge sort: stable, as OCaml's. *)
+let rec sort (cmp : 'a -> 'a -> int) (l : 'a list) : 'a list =
+  match l with
+  | [] | [ _ ] -> l
+  | _ ->
+      let a, b = split_ l (length l / 2) [] in
+      merge cmp (sort cmp a) (sort cmp b)
+@
+
+<<function [[List.merge]]>>=
+let rec merge (cmp : 'a -> 'a -> int) (a : 'a list) (b : 'a list) : 'a list =
+  match (a, b) with
+  | [], _ -> b
+  | _, [] -> a
+  | x :: ra, y :: rb ->
+      if cmp x y <= 0 then x :: merge cmp ra b else y :: merge cmp a rb
+@
+
+%claude:
+In case of equality, [[merge]] takes the element of the first list. So the sort is {stable}: two
+elements that are equal for [[cmp]] stay in the same order.
+
+<<function [[List.split_]]>>=
+(* The first n of l and the rest; front has those taken so far,
+ * reversed. *)
+let rec split_ (l : 'a list) (n : int) (front : 'a list) : 'a list * 'a list =
+  if n == 0 then (rev front, l)
+  else
+    match l with
+    | [] -> (rev front, [])
+    | x :: rest -> split_ rest (n - 1) (x :: front)
+@
+
+\section{Characters, strings, and bytes}
+
+%claude:
+A character is an integer from 0 to 255. The conversion does nothing in one direction, and checks the value
+in the other:
+
+<<functions [[Char]]>>=
+let code (c : char) : int = magic_ c
+
+let chr (n : int) : char =
+  if n < 0 || n > 255 then invalid_arg "Char.chr" else magic_ n
+@
+
+\subsection{Strings}
+
+%claude:
+We already saw the representation of a string, so its length is just a field. The notation [[s.[i]]] is
+a call to [[String.get]]:
+
+<<functions [[String]] length and get>>=
+(* A string is a block of tag 252: its length (an int), then its bytes. *)
+let length (s : string) : int = field_ s 0
+
+let get (s : string) (i : int) : char =
+  if i < 0 || i >= length s then invalid_arg "index out of bounds"
+  else magic_ (byte_ s i)
+@
+
+%claude:
+The check of the bounds is not there to be nice with the programmer. Without it, a program could read all the
+memory after the string, and the types would not protect anything any more. The rule
+is the same for the whole library: a function without underscore must be safe for any argument. The ones that
+make a string call [[make_string_]] and then set all the bytes before anybody can see it:
+
+<<functions [[String]] make, init, and sub>>=
+let make (n : int) (c : char) : string =
+  let s = make_string_ n in
+  fill_bytes_ s 0 n (magic_ c);
+  s
+
+let init (n : int) (f : int -> char) : string =
+  let s = make_string_ n in
+  for i = 0 to n - 1 do set_byte_ s i (magic_ (f i)) done;
+  s
+
+let sub (s : string) (start : int) (n : int) : string =
+  if start < 0 || n < 0 || start + n > length s then
+    invalid_arg "String.sub"
+  else
+    let t = make_string_ n in
+    blit_bytes_ s start t 0 n;
+    t
+@
+
+<<functions [[String]] map and iter>>=
+let map (f : char -> char) (s : string) : string =
+  init (length s) (fun i -> f (magic_ (byte_ s i)))
+
+let iter (f : char -> unit) (s : string) : unit =
+  for i = 0 to length s - 1 do f (magic_ (byte_ s i)) done
+@
+
+%claude:
+The other functions search in a string or cut it. They are used by the shell, the web, and the
+kernel to analyze texts:
+
+<<functions [[String]] searching>>=
+let rec index_from (s : string) (i : int) (c : char) : int =
+  if i == length s then raise Not_found
+  else if byte_ s i == magic_ c then i
+  else index_from s (i + 1) c
+
+let index (s : string) (c : char) : int = index_from s 0 c
+
+let contains (s : string) (c : char) : bool =
+  try ignore (index s c); true with Not_found -> false
+@
+
+<<functions [[String]] prefix and suffix>>=
+(* OCaml's, without its labels (~prefix, ~suffix), which u-ML has not. *)
+let starts_with (prefix : string) (s : string) : bool =
+  length s >= length prefix && sub s 0 (length prefix) = prefix
+let ends_with (suffix : string) (s : string) : bool =
+  let n = length s - length suffix in
+  n >= 0 && sub s n (length suffix) = suffix
+@
+
+<<function [[String.trim]]>>=
+(* s without the blanks at its ends. *)
+let trim (s : string) : string =
+  let blank (c : char) : bool = c = ' ' || c = '\n' || c = '\t' || c = '\r' in
+  let a = ref 0 in
+  let b = ref (length s) in
+  while !a < !b && blank (get s !a) do incr a done;
+  while !b > !a && blank (get s (!b - 1)) do decr b done;
+  sub s !a (!b - !a)
+@
+
+<<function [[String.split_on_char]]>>=
+let split_on_char (c : char) (s : string) : string list =
+  let rec go (i : int) : string list =
+    let j = try index_from s i c with Not_found -> -1 in
+    if j < 0 then [ sub s i (length s - i) ] else sub s i (j - i) :: go (j + 1)
+  in
+  go 0
+@
+
+<<function [[String.concat]]>>=
+let concat (sep : string) (l : string list) : string =
+  match l with
+  | [] -> ""
+  | x :: rest -> List.fold_left (fun acc s -> acc ^ sep ^ s) x rest
+@
+
+\subsection{Bytes}
+
+%claude:
+A string cannot be modified. To modify bytes one uses the type [[bytes]], but in memory it is the same
+block. So [[magic_]] is enough to go from one to the other, and most functions just call the one of
+[[String]]:
+
+<<functions [[Bytes]] basic operations>>=
+let length (b : bytes) : int = field_ b 0
+
+let make (n : int) (c : char) : bytes = magic_ (String.make n c)
+
+let get (b : bytes) (i : int) : char = String.get (magic_ b) i
+
+let set (b : bytes) (i : int) (c : char) : unit =
+  if i < 0 || i >= length b then invalid_arg "index out of bounds"
+  else set_byte_ (magic_ b) i (magic_ c)
+@
+
+<<functions [[Bytes]] fill and blit>>=
+(* The n bytes from at become c. *)
+let fill (b : bytes) (at : int) (n : int) (c : char) : unit =
+  if at < 0 || n < 0 || at + n > length b then
+    invalid_arg "Bytes.fill"
+  else fill_bytes_ (magic_ b) at n (magic_ c)
+
+(* The n bytes of a from i copied to b from j; a may be b. *)
+let blit (a : bytes) (i : int) (b : bytes) (j : int) (n : int) : unit =
+  if i < 0 || j < 0 || n < 0 || i + n > length a || j + n > length b then
+    invalid_arg "Bytes.blit"
+  else blit_bytes_ (magic_ a) i (magic_ b) j n
+@
+
+%claude:
+[[to_string]] could also be [[magic_]] alone, but it must make a copy. Otherwise a program
+could keep the bytes, and modify a string that others believe constant:
+
+<<functions [[Bytes]] and strings>>=
+let to_string (b : bytes) : string = String.sub (magic_ b) 0 (length b)
+let of_string (s : string) : bytes = magic_ (String.sub s 0 (String.length s))
+
+let blit_string (a : string) (i : int) (b : bytes) (j : int) (n : int) : unit =
+  blit (magic_ a) i b j n
+
+let sub_string (b : bytes) (i : int) (n : int) : string =
+  String.sub (magic_ b) i n
+@
+
+\section{Arrays}
+
+%claude:
+An array is a block whose fields are the elements. The number of elements is in the header:
+
+<<functions [[Array]] make and length>>=
+(* An array is a block of tag 0, its elements its fields. *)
+external set_ : 'a array -> int -> 'a -> unit = "setidx"
+
+let make_ (n : int) (x : 'a) : 'a array =
+  if n < 0 || n > max_block_ then invalid_arg "an array's length";
+  let a = alloc_ (4 * (n + 1)) (n lsl 10) in
+  for i = 0 to n - 1 do set_ a i x done;
+  a
+
+let length (a : 'a array) : int = size_ a
+@
+
+%claude:
+Between [[alloc_]] and the end of the loop, the fields contain old words. If the collector ran at this moment, it
+could take them for addresses. But it runs only when something is
+allocated, and the loop allocates nothing.
+
+%claude:
+As for the strings, the access to an element, [[a.(i)]], is a function that checks the index:
+
+<<functions [[Array]] get and set>>=
+let check_ (a : 'a array) (i : int) : unit =
+  if i < 0 || i >= size_ a then invalid_arg "index out of bounds"
+
+let get (a : 'a array) (i : int) : 'a =
+  check_ a i;
+  field_ a i
+
+let set (a : 'a array) (i : int) (x : 'a) : unit =
+  check_ a i;
+  set_ a i x
+@
+
+<<functions [[Array]] public make, and init>>=
+let make (n : int) (x : 'a) : 'a array = make_ n x
+
+let init (n : int) (f : int -> 'a) : 'a array =
+  if n == 0 then make_ 0 (magic_ 0)
+  else
+    let a = make_ n (f 0) in
+    for i = 1 to n - 1 do set_ a i (f i) done;
+    a
+@
+
+%claude:
+[[init]] cannot use the trick of [[String.init]], which fills a block that is not initialized. Here
+[[f]] can allocate, and so call the collector. This is why the array is first filled with the first element.
+
+<<functions [[Array]] iter and lists>>=
+let iter (f : 'a -> unit) (a : 'a array) : unit =
+  for i = 0 to size_ a - 1 do f (field_ a i) done
+
+let of_list (l : 'a list) : 'a array =
+  match l with
+  | [] -> make_ 0 (magic_ 0)
+  | x :: _ ->
+      let a = make_ (List.length l) x in
+      List.iteri (fun i y -> set_ a i y) l;
+      a
+
+let to_list (a : 'a array) : 'a list =
+  let l = ref [] in
+  for i = 1 to size_ a do l := field_ a (size_ a - i) :: !l done;
+  !l
+@
+
+\section{Buffers}
+
+%claude:
+To build a long string piece by piece, calling [[^]] many times would copy the beginning each time. A
+{buffer} reserves more bytes than needed, and grows when they are all used:
+
+<<type [[Buffer.t]]>>=
+(* The len bytes written so far, in buf, which grows to twice its
+ * length when it is full. *)
+type t = { mutable buf : bytes; mutable len : int }
+@
+
+<<functions [[Buffer]] create and length>>=
+let create (n : int) : t = { buf = Bytes.make (max n 1) ' '; len = 0 }
+
+let length (b : t) : int = b.len
+@
+
+<<function [[Buffer.grow_]]>>=
+(* opti: the bytes copied by Bytes.blit, where a loop copied them one by
+ * one. *)
+let grow_ (b : t) (more : int) : unit =
+  if Bytes.length b.buf < b.len + more then begin
+    let twice = min (2 * Bytes.length b.buf) max_string_ in
+    let nb = Bytes.make (max (b.len + more) twice) ' ' in
+    Bytes.blit b.buf 0 nb 0 b.len;
+    b.buf <- nb
+  end
+@
+
+%claude:
+Because the size doubles, a buffer of $n$ bytes was copied only a few times, and
+the total number of bytes copied stays proportional to $n$. The [[max]] is for the case where the string added is itself longer than the double.
+
+<<functions [[Buffer]] add>>=
+let add_char (b : t) (c : char) : unit =
+  grow_ b 1;
+  Bytes.set b.buf b.len c;
+  b.len <- b.len + 1
+
+let add_string (b : t) (s : string) : unit =
+  grow_ b (String.length s);
+  Bytes.blit_string s 0 b.buf b.len (String.length s);
+  b.len <- b.len + String.length s
+@
+
+<<function [[Buffer.contents]]>>=
+let contents (b : t) : string = Bytes.sub_string b.buf 0 b.len
+@
+
+\section{Hash tables}
+
+%claude:
+The last module is for the tables that are too big for a list, such as the names known
+by the compiler. A {hash table} is an array of association lists, called
+{buckets}. A function computes a number from the key, and this number says in
+which bucket to look:
+\begin{vdiagram}
+   hash "len" = 107029         buckets
+   107029 mod 16 = 5           +-----+
+                             0 |  o--|--> []
+                               | ... |
+                             5 |  o--|--> [("len", 2)]
+                               | ... |
+                             8 |  o--|--> [("iter", 5)]
+                               | ... |
+                            12 |  o--|--> [("map", 7)]
+                               | ... |
+                               +-----+
+\end{vdiagram}
+
+<<type [[Hashtbl.t]]>>=
+(* Buckets of (key, value) lists, keys hashed by their contents (an int
+ * or a string; a tuple or a constructor by its first field). *)
+type ('a, 'b) t = { buckets : ('a * 'b) list array }
+@
+
+%claude:
+Like [[compare]], the function [[hash]] accepts a key of any type and discovers at run time what it is:
+
+<<functions [[Hashtbl]] hash>>=
+let rec hash_value_ (x : 'a) (depth : int) : int =
+  match () with
+  | _ when is_int_ x -> magic_ x land 0x1fffffff
+  | _ when is_string_ x ->
+      let h = ref 0 in
+      for i = 0 to field_ x 0 - 1 do
+        h := ((!h * 31) + byte_ (magic_ x) i) land 0xffffff
+      done;
+      !h
+  | _ when size_ x > 0 && depth < 4 && not (is_closure_ x) ->
+      hash_value_ (field_ x 0) (depth + 1)
+  | _ -> 0
+
+let hash (x : 'a) : int = hash_value_ x 0
+@
+
+%claude:
+For a tuple or a constructor, it looks only at the first field, up to a depth of
+4. Many keys may then go to the same bucket, but the result is still
+correct, since the bucket contains the whole keys. The only obligation
+of a hash function is that two equal keys have the same number.
+
+<<functions [[Hashtbl]] create and find a bucket>>=
+let create (n : int) : ('a, 'b) t = { buckets = Array.make (max n 16) [] }
+
+let bucket_ (t : ('a, 'b) t) (k : 'a) : int = hash k mod Array.length t.buckets
+@
+
+%claude:
+All the operations are now operations of [[List]] on one bucket:
+
+<<functions [[Hashtbl]] operations>>=
+let find (t : ('a, 'b) t) (k : 'a) : 'b = List.assoc k t.buckets.(bucket_ t k)
+
+let mem (t : ('a, 'b) t) (k : 'a) : bool =
+  List.mem_assoc k t.buckets.(bucket_ t k)
+
+let replace (t : ('a, 'b) t) (k : 'a) (v : 'b) : unit =
+  let i = bucket_ t k in
+  t.buckets.(i) <- (k, v) :: List.remove_assoc k t.buckets.(i)
+
+let remove (t : ('a, 'b) t) (k : 'a) : unit =
+  let i = bucket_ t k in
+  t.buckets.(i) <- List.remove_assoc k t.buckets.(i)
+
+let find_opt (t : ('a, 'b) t) (k : 'a) : 'b option =
+  List.assoc_opt k t.buckets.(bucket_ t k)
+@
+
+<<function [[Hashtbl.fold]]>>=
+(* fold f t init: f k v on each binding, in no order. *)
+let fold (f : 'a -> 'b -> 'c -> 'c) (t : ('a, 'b) t) (init : 'c) : 'c =
+  let acc = ref init in
+  t.buckets |> Array.iter (fun (b : ('a * 'b) list) ->
+    b |> List.iter (fun ((k, v) : 'a * 'b) -> acc := f k v !acc)
+  );
+  !acc
+@
+
+%claude:
+A table of \ocaml grows when its lists become long. This one does not, so
+its creator must give a reasonable number of buckets. This is one of the many small places where u-IX
+prefers fewer lines.
+
+\section{What is missing}
+
+%claude:
+The library of \ocaml has many more modules. What misses the most is
+[[Printf]], whose formats need a special support in the type checker,
+and [[Map]] and [[Set]], which are functors. The programs of u-IX use [[^]], association
+lists, and hash tables instead. The library is not meant to be complete: a function was added when
+a program of the book needed it.
+
 %##############################################################################
 \part{The Compiler}
 %##############################################################################

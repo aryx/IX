@@ -1,3 +1,4 @@
+(*s: micro/lib/Hashtbl.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -10,10 +11,13 @@
  * keeping one per key.
  *)
 
+(*s: type [[Hashtbl.t]] *)
 (* Buckets of (key, value) lists, keys hashed by their contents (an int
  * or a string; a tuple or a constructor by its first field). *)
 type ('a, 'b) t = { buckets : ('a * 'b) list array }
+(*e: type [[Hashtbl.t]] *)
 
+(*s: functions [[Hashtbl]] hash *)
 let rec hash_value_ (x : 'a) (depth : int) : int =
   match () with
   | _ when is_int_ x -> magic_ x land 0x1fffffff
@@ -28,11 +32,15 @@ let rec hash_value_ (x : 'a) (depth : int) : int =
   | _ -> 0
 
 let hash (x : 'a) : int = hash_value_ x 0
+(*e: functions [[Hashtbl]] hash *)
 
+(*s: functions [[Hashtbl]] create and find a bucket *)
 let create (n : int) : ('a, 'b) t = { buckets = Array.make (max n 16) [] }
 
 let bucket_ (t : ('a, 'b) t) (k : 'a) : int = hash k mod Array.length t.buckets
+(*e: functions [[Hashtbl]] create and find a bucket *)
 
+(*s: functions [[Hashtbl]] operations *)
 let find (t : ('a, 'b) t) (k : 'a) : 'b = List.assoc k t.buckets.(bucket_ t k)
 
 let mem (t : ('a, 'b) t) (k : 'a) : bool =
@@ -48,7 +56,9 @@ let remove (t : ('a, 'b) t) (k : 'a) : unit =
 
 let find_opt (t : ('a, 'b) t) (k : 'a) : 'b option =
   List.assoc_opt k t.buckets.(bucket_ t k)
+(*e: functions [[Hashtbl]] operations *)
 
+(*s: function [[Hashtbl.fold]] *)
 (* fold f t init: f k v on each binding, in no order. *)
 let fold (f : 'a -> 'b -> 'c -> 'c) (t : ('a, 'b) t) (init : 'c) : 'c =
   let acc = ref init in
@@ -56,3 +66,5 @@ let fold (f : 'a -> 'b -> 'c -> 'c) (t : ('a, 'b) t) (init : 'c) : 'c =
     b |> List.iter (fun ((k, v) : 'a * 'b) -> acc := f k v !acc)
   );
   !acc
+(*e: function [[Hashtbl.fold]] *)
+(*e: micro/lib/Hashtbl.ml *)

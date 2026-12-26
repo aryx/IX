@@ -10,8 +10,9 @@ would use syncweb to automatically synchronize the code."
 code, and syncweb will keep them and the sources of `micro/` the same.
 
 **Status: steps 1, 2 and 3 (the pilot) are done, and of step 4 the
-Introduction, the Overview and the Machine (2026-12-26). The Core
-Library is next, then a review by the author.**
+Introduction, the Overview, the Machine and the Core Library
+(2026-12-26). A review by the author is next, then Part II, the
+compiler.**
 
 ## Decided
 
@@ -143,7 +144,7 @@ overview". So the next chapters follow it:
     `let rec ... and ...` (`Expr`, `Types`, `Parser`), and long
     functions such as `Machine.step`.
 12. A session that edits a marked file leaves the marks alone and runs
-    `sync`. `micro/README.md` will say so.
+    `sync`. `micro/README.md` says so.
 
 ## Still open
 

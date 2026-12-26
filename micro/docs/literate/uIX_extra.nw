@@ -546,3 +546,303 @@ let counted (m : t) : int * int array =
 <<function [[Machine.counted]]>>
 @
 
+
+\section{[[micro/lib/]]}
+
+\subsection*{[[micro/lib/Stdlib.ml]]}
+
+<<micro/lib/Stdlib.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The names every u-ML module uses without Stdlib.: the operators, the
+ * references, the exceptions, the comparisons, the printing. The same
+ * names and types as OCaml's Stdlib, so that a u-ML program runs the
+ * same under OCaml.
+ *
+ * Most operators are the machine's instructions, declared by external.
+ * u-IX has one language, and an external brings in no code from
+ * another one: there is no C under u-ML and no runtime written apart.
+ * The string after = names an instruction of micro-machine
+ * (docs/machine.md), and Prims.prim() turns a call into that
+ * instruction, inline: "add" is ADD, "field0" is LOAD 0, "io" is a
+ * device's call. Below the instructions there is only the machine,
+ * which micro-machine emulates on the host as TinyMachine does t-IX's
+ * CPU. OCaml reads these declarations too, but only to type-check this
+ * library (ocaml_check.sh): it never links them, "add" being no C
+ * symbol. An external used without all its arguments, (+) given to
+ * List.fold_left, becomes a small function around the instruction.
+ *
+ * The comparisons are not instructions: = and < are compare's, which
+ * walks two values as OCaml's does (the ints first, then the blocks by
+ * tag, size and fields, the strings by their bytes). When the checker
+ * finds that both sides are ints, chars or bools, it calls the ==, !=,
+ * lt_, gt_, le_ or ge_ below instead, which are instructions.
+ *
+ * The names ending in _ are the library's own: the machine's ops on
+ * any value (a field, a tag, a byte), for String, Bytes, Array and the
+ * others. A program should not use them.
+ *
+ * dropped:
+ * Against OCaml's Stdlib: the channels (stdout, stderr, open_in,
+ * output_string...), print_* writing to the console and read_line
+ * reading it; the floats and printf, as language.md says.
+ *)
+
+(*****************************************************************************)
+(* The types and the exceptions *)
+(*****************************************************************************)
+
+<<types [[Stdlib]]>>
+
+<<exceptions [[Stdlib]]>>
+
+(*****************************************************************************)
+(* The operators that are instructions *)
+(*****************************************************************************)
+
+<<externals [[Stdlib]] operators>>
+
+(*****************************************************************************)
+(* The builtins, the library's own *)
+(*****************************************************************************)
+
+<<externals [[Stdlib]] builtins>>
+
+<<functions [[Stdlib]] kind of a block>>
+
+<<function [[Stdlib.match_failure_]]>>
+
+<<constants [[Stdlib]] sizes>>
+
+<<function [[Stdlib.make_string_]]>>
+
+<<constant [[Stdlib.many_]]>>
+
+<<function [[Stdlib.blit_bytes_]]>>
+
+<<function [[Stdlib.fill_bytes_]]>>
+
+(*****************************************************************************)
+(* Division and errors *)
+(*****************************************************************************)
+
+<<functions [[Stdlib]] division>>
+
+<<functions [[Stdlib]] raising an exception>>
+
+<<function [[Stdlib.exn_name]]>>
+
+(*****************************************************************************)
+(* Comparisons *)
+(*****************************************************************************)
+
+<<function [[Stdlib.differ_]]>>
+
+<<function [[Stdlib.compare_bytes]]>>
+
+<<functions [[Stdlib.compare]]>>
+
+<<function [[Stdlib.(=)]]>>
+
+<<functions [[Stdlib]] other comparisons>>
+
+(*****************************************************************************)
+(* Pairs, references, strings and lists *)
+(*****************************************************************************)
+
+<<functions [[Stdlib]] pairs and references>>
+
+<<function [[Stdlib.(^)]]>>
+
+<<function [[Stdlib.(@)]]>>
+
+<<function [[Stdlib.(|>)]]>>
+
+(*****************************************************************************)
+(* Ints as strings *)
+(*****************************************************************************)
+
+<<function [[Stdlib.string_of_int]]>>
+
+<<function [[Stdlib.int_of_string]]>>
+
+(*****************************************************************************)
+(* The console *)
+(*****************************************************************************)
+
+<<functions [[Stdlib]] printing>>
+
+<<functions [[Stdlib]] helpers of read line>>
+
+<<function [[Stdlib.read_line]]>>
+
+<<function [[Stdlib.exit]]>>
+
+(*****************************************************************************)
+(* The last resorts *)
+(*****************************************************************************)
+
+<<function [[Stdlib.out_of_memory_]]>>
+
+<<function [[Stdlib.uncaught_]]>>
+@
+
+\subsection*{[[micro/lib/Char.ml]]}
+
+<<micro/lib/Char.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * Chars: ints from 0 to 255, as words.
+ *)
+
+<<functions [[Char]]>>
+@
+
+\subsection*{[[micro/lib/List.ml]]}
+
+<<micro/lib/List.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * Lists: OCaml's List, the functions u-IX uses. sort is stable.
+ *)
+
+<<functions [[List]] length>>
+
+<<functions [[List]] access>>
+
+<<functions [[List]] reverse>>
+
+<<functions [[List]] iter>>
+
+<<functions [[List]] map>>
+
+<<functions [[List]] fold>>
+
+<<functions [[List]] filter>>
+
+<<functions [[List]] two lists>>
+
+<<functions [[List]] exists and for all>>
+
+<<functions [[List]] membership and association>>
+
+<<function [[List.concat]]>>
+
+<<function [[List.merge]]>>
+
+<<function [[List.split_]]>>
+
+<<function [[List.sort]]>>
+@
+
+\subsection*{[[micro/lib/String.ml]]}
+
+<<micro/lib/String.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * Strings: OCaml's String, the functions u-IX uses. get and sub check
+ * their bounds.
+ *)
+
+<<functions [[String]] length and get>>
+
+<<functions [[String]] make, init, and sub>>
+
+<<functions [[String]] map and iter>>
+
+<<functions [[String]] searching>>
+
+<<functions [[String]] prefix and suffix>>
+
+<<function [[String.trim]]>>
+
+<<function [[String.split_on_char]]>>
+
+<<function [[String.concat]]>>
+@
+
+\subsection*{[[micro/lib/Bytes.ml]]}
+
+<<micro/lib/Bytes.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * Bytes: strings that may be written, the same blocks as strings.
+ *)
+
+<<functions [[Bytes]] basic operations>>
+
+<<functions [[Bytes]] fill and blit>>
+
+<<functions [[Bytes]] and strings>>
+@
+
+\subsection*{[[micro/lib/Array.ml]]}
+
+<<micro/lib/Array.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * Arrays: OCaml's Array, the functions u-IX uses. get and set check
+ * their bounds (a.(i) is Array.get a i).
+ *)
+
+<<functions [[Array]] make and length>>
+
+<<functions [[Array]] get and set>>
+
+<<functions [[Array]] public make, and init>>
+
+<<functions [[Array]] iter and lists>>
+@
+
+\subsection*{[[micro/lib/Buffer.ml]]}
+
+<<micro/lib/Buffer.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * Buffers: OCaml's Buffer, the functions u-IX uses.
+ *)
+
+<<type [[Buffer.t]]>>
+
+<<functions [[Buffer]] create and length>>
+
+<<function [[Buffer.grow_]]>>
+
+<<functions [[Buffer]] add>>
+
+<<function [[Buffer.contents]]>>
+@
+
+\subsection*{[[micro/lib/Hashtbl.ml]]}
+
+<<micro/lib/Hashtbl.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * Hash tables: OCaml's Hashtbl, the functions u-IX uses.
+ *
+ * dropped:
+ * Against OCaml's Hashtbl: the resize, the bucket array never growing,
+ * so a table holding many more keys than its buckets is slower, its
+ * lists long; and the bindings that hide one another (add), replace
+ * keeping one per key.
+ *)
+
+<<type [[Hashtbl.t]]>>
+
+<<functions [[Hashtbl]] hash>>
+
+<<functions [[Hashtbl]] create and find a bucket>>
+
+<<functions [[Hashtbl]] operations>>
+
+<<function [[Hashtbl.fold]]>>
+@
+

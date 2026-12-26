@@ -182,3 +182,10 @@ draws what the boot image holds, what it loads from the disk, and how
 the loaded system reaches the image's toplevel. `docs/ui.md` draws how
 the interface's modules fit: the panes, their views and texts, the
 elements' callbacks, and Desktop's loop that gives each event to them.
+
+`docs/literate/uIX.nw` is the book that explains all of this, being
+written (`mini-mk pdf` there makes it). A file it already has
+contains syncweb's marks, comments such as `(*s: function [[Heap.copy]] *)`:
+leave them as they are when you change the code between them, then run
+`sync` in `docs/literate/` to give the change to the book (its check is
+`tests/literate.sh`).

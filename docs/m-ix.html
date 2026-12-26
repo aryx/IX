@@ -11,7 +11,9 @@
             max-width: 100%; max-height: calc(100vh - 1em); }
   #console { height: 14em; overflow-y: scroll; background: #fff; border: 1px solid #444; margin: 0.5em 0;
              padding: 0.3em; white-space: pre-wrap; font: 13px monospace; line-height: 1.2; }
-  #status { color: #555; font-size: 90%; font-family: sans-serif; }
+  #status, .label { color: #555; font-size: 90%; font-family: sans-serif; }
+  .label { margin-top: 0.5em; }
+  .label + #console { margin-top: 0.2em; }
   #screen:focus { outline: 3px solid #0055aa; cursor: none; }
   #cursor { background: #222; animation: blink 1s steps(1) infinite; }
   @keyframes blink { 50% { background: transparent; } }
@@ -35,7 +37,7 @@
 </small></p>
 
 <p>
-Each program of <a href="index.html">IX</a> comes in two sizes. The
+Most programs of <a href="index.html">IX</a> come in several sizes. The
 <em>mini</em> ones, m-IX, are the faithful ones: Plan 9's programs
 written again in OCaml. Below, they run on a Raspberry Pi 1 that is
 itself one of them: <code>mini-qemu</code>, the emulator, compiled to
@@ -43,6 +45,19 @@ JavaScript, boots <code>mini-9pi</code>, Plan 9's kernel in OCaml, from
 its SD card, with the shell, the utilities, the window system, the
 editors and the games on it. Everything on the board is IX's own
 code, compiled for ARM by its own compilers.
+</p>
+
+<p>
+The board has two ways in, as a real one has. Its <em>serial
+line</em> is the text under the screen: just type, wherever the mouse
+is, and the keys go there. Its <em>screen</em> has a keyboard and a
+mouse: click the screen, and a blue frame says the keys are the
+screen's (a click outside it gives them back to the serial line).
+The mouse on the screen is the board's, with its three buttons; its
+cursor is your browser's, in the shape the kernel gives it. The
+kernel prints its boot on both, then the shell's prompt,
+<code>%</code>. For windows, click the screen and type
+<code>rio</code>.
 </p>
 
 <p>
@@ -57,22 +72,12 @@ system's page, <a href="t-ix.html">t-IX</a>, starts at once.
 <h2 id="machine">The machine</h2>
 
 <canvas id="screen" width="1024" height="768" tabindex="0"></canvas>
-<pre id="console"></pre>
 <div id="status">The machine needs JavaScript.</div>
+<div class="label">The board's serial line: what the kernel prints, and a shell to type in</div>
+<pre id="console"></pre>
 
 <h2 id="try">What to try</h2>
 
-<p>
-The board has two ways in, as a real one has. Its <em>serial
-line</em> is the text under the screen: just type, wherever the mouse
-is, and the keys go there. Its <em>screen</em> has a keyboard and a
-mouse: click the screen, and a blue frame says the keys are the
-screen's (a click outside it gives them back to the serial line).
-The mouse on the screen is the board's, with its three buttons; its
-cursor is your browser's, in the shape the kernel gives it. The
-kernel prints its boot on both, then the shell's prompt,
-<code>%</code>.
-</p>
 <ul>
 <li><code>ls /progs</code>, <code>ls /progs/games</code> &mdash; the programs of the card, by kind; <code>ls /bin</code> has them all.</li>
 <li><code>ps</code>, <code>free</code>, <code>cat /dev/swap</code> &mdash; the processes and the memory; <code>ls /lib /src /usr/pad</code>.</li>
@@ -86,7 +91,7 @@ kernel prints its boot on both, then the shell's prompt,
 <h2 id="speed">Its speed</h2>
 
 <p>
-The line under the text says two numbers. The first is the ARM
+The line under the screen says two numbers. The first is the ARM
 instructions the board ran in the last second: under a million when
 it waits, ten to twenty when a game runs; a real Pi 1 runs some
 hundreds. The second is the board's clock against yours. The board
@@ -135,7 +140,7 @@ first comment has them all.
 
 <ul>
 <li><a href="codemap.html?focus=machine"><code>machine/</code></a> &mdash; the ARM processor: its instructions decoded and run, its memory, its MMU;</li>
-<li><a href="codemap.html?focus=raspberry"><code>raspberry/</code></a> &mdash; the Pi's board around it: the interrupt controller, the timer, the serial lines, the SD card's controller, the framebuffer, the USB controller with a hub, a keyboard and a mouse;</li>
+<li><a href="codemap.html?focus=raspberry"><code>raspberry/</code></a> &mdash; the Pi's board around it: the interrupt controller, the timer, the serial lines, the SD card's controller, the framebuffer, the USB controller with a hub, a keyboard and a mouse, and the sound (which this page leaves silent);</li>
 <li><a href="codemap.html?focus=raspberry/hosts/web/MiniQemuWeb.ml"><code>MiniQemuWeb.ml</code></a> &mdash; this page's part: the framebuffer on a canvas, the keys, the mouse, a slice of instructions at each frame. In a terminal the same board is <a href="codemap.html?focus=raspberry/hosts/unix/Main.ml"><code>mini-qemu</code></a>, with QEMU's command line.</li>
 </ul>
 <p>

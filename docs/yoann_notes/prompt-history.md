@@ -92835,3 +92835,33 @@ Claude also proposed three text corrections: drop "comes in two sizes" now that 
 Claude noted that the page already shows a colourful boot and prompt, so the boot display needs no change.
 Claude said the text changes are not urgent but would keep the three pages consistent.
 Claude asked whether to make the changes to `m-ix.html` or leave the page as it is.
+
+------------------------------------------------------------------------
+
+## 2026-12-26 11:01
+
+**Yoann:**
+
+> yes, make the text changes to m-ix.html
+
+**Claude (summary):**
+
+Claude reported that the m-ix.html page works: boot, the serial line, and `rio` all pass.
+Claude said only its page screenshot hung, waiting on the running board.
+Claude planned to stop that process and capture the screenshot without the script.
+
+------------------------------------------------------------------------
+
+## 2026-12-26 11:00
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude committed the change as `4a1f6cb9` and pushed it to `main`, after `make test` passed (229 jobs, 0 failures, 1 skipped).
+Claude said the site should show the removed JavaScript entry and STEPS linking to its final report once GitHub Pages rebuilds.
+Claude did not check the live page itself.
+Claude left the uncommitted changes from other sessions alone, including `docs/m-ix.html`, `.gitignore`, the prompt history and several `micro/` files.
+Claude did not run the 6-minute `make self-quick-tix` that `make test` suggested, since the commit only touches the web page.

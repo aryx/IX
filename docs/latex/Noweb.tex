@@ -1,0 +1,22 @@
+% From Principia Softwarica (docs/latex/), for the literate books of ix.
+% The styles are found by TEXINPUTS, which mkcommon sets.
+\usepackage{noweb}
+ \noweboptions{footnotesizecode,nomargintag}
+ %note: allow chunk on different pages, less white space at bottom of pages
+ \def\nwendcode{\endtrivlist \endgroup}
+ \let\nwdocspar=\par
+ %claude: a chunk is referred to by its page and a letter, 12a, 12b. After
+ % 12z noweb stops with "Counter too large", and a page of small OCaml
+ % chunks in the appendix can have more than 26: go on with 12aa, 12ab.
+ % (noweb's \@nwlongalph does it too, but not inside an \edef, where the
+ % lists of pages are made: hence \numexpr. The quotient is rounded to
+ % the nearest, and (2n-27)/52 makes it the number of full alphabets.)
+ \makeatletter
+ \def\ix@fullalphabets#1{\numexpr(2*#1-27)/52\relax}
+ \def\ix@longalph#1{\ifnum#1>26
+   \@alph{\ix@fullalphabets{#1}}\@alph{\numexpr#1-26*\ix@fullalphabets{#1}\relax}%
+   \else\@alph{#1}\fi}
+ \def\@alphasubpagenum#1#2{#2\ifnum#1=0 \else\ix@longalph{#1}\fi}
+ \let\nwthepagenum=\@alphasubpagenum
+ \makeatother
+\usepackage{syncweb}

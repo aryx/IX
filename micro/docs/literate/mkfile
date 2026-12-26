@@ -1,0 +1,10 @@
+# Claude Code
+# Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+#
+# u-IX's book (docs/latex/mkcommon says what pdf, sync and check do).
+TOP=../../..
+DOC=uIX
+SRC_ORIG=uIX.nw uIX_extra.nw
+CHECK=$TOP/micro/tests/literate.sh
+
+<$TOP/docs/latex/mkcommon

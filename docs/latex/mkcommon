@@ -1,0 +1,59 @@
+# Claude Code
+# Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+#
+# What the mkfiles of ix's literate books share, after Principia
+# Softwarica's docs/latex/mkcommon. A book's mkfile sets TOP (ix's
+# root), DOC (the main .nw, without its extension), SRC_ORIG (the .nw
+# files, in the order of their #include in $DOC.nw) and CHECK (the
+# script of its check), then includes this file:
+#
+#     mk pdf      the book, $DOC.pdf
+#     mk sync     the book and the sources made the same: what changed
+#                 in one goes in the other, and syncweb asks before
+#     mk check    whether they are the same, without a question
+#     mk clean    removes what pdf made
+#
+# On Linux: MKSHELL=mini-rc mini-mk pdf (SYNCWEB=path when syncweb is
+# not in the PATH). It needs syncweb, and pdflatex for pdf.
+
+SYNCWEB=syncweb
+SYNCFLAGS=-md5sum_in_auxfile -less_marks -lang ocaml
+
+# where pdflatex and bibtex find the styles (the last : is their own)
+TEXINPUTS=.:$TOP/docs/latex:
+BIBINPUTS=.:$TOP/docs/latex:
+LATEX=pdflatex -interaction=nonstopmode -halt-on-error
+
+# The sources in the book: the chunks named as a file is, from ix's
+# root, <<micro/kernel/Mem.ml>>=. A source is in the book from the day
+# the book has its chunk, and there is no other list to keep.
+SRC_VIEWS=`{sed -n 's/^<<\([^ ]*\.ml\)>>=.*/\1/p' $SRC_ORIG}
+
+pdf:V: $DOC.pdf
+
+# (three times: the table of contents, then the pages of the chunks)
+$DOC.pdf: $DOC.tex
+	$LATEX $DOC.tex > /dev/null
+	bibtex $DOC
+	$LATEX $DOC.tex > /dev/null
+	$LATEX $DOC.tex > /dev/null
+
+$DOC.tex: $SRC_ORIG $TOP/docs/latex/About.nw defs_and_uses.list
+	$SYNCWEB -to_tex $DOC.nw defs_and_uses.list
+
+# The index of definitions and uses is syncweb_indexer's, which does not
+# read the .cmt files of ix yet (plan_uix_nw.md): it is empty for now.
+defs_and_uses.list:
+	touch $target
+
+# (the answers are read from the terminal: a recipe's own input is its
+# text, which mk gives to rc)
+sync:V:
+	for(i in $SRC_VIEWS) $SYNCWEB $SYNCFLAGS $SRC_ORIG $TOP/$i < /dev/tty
+
+check:V:
+	$CHECK
+
+clean:V:
+	rm -f $DOC.tex $DOC.pdf $DOC.aux $DOC.toc $DOC.log $DOC.out $DOC.brf $DOC.bbl $DOC.blg
+	rm -f defs_and_uses.list

@@ -1,0 +1,1424 @@
+# -*- org -*-
+
+* Prelude 
+* ------------
+
+##############################################################################
+* Principia books
+##############################################################################
+
+# presentation of the series
+@book{Principia-softwarica,
+ author =  "Yoann Padioleau",
+ title = "Principia Softwarica, Fundamental Literate System Programs",
+ publisher = "", 
+ year = 2015
+}
+
+# "Core" part
+@book{Kernel,
+ author =  "Yoann Padioleau",
+ title = "Principia Softwarica: The Plan~9 Kernel 9",
+ publisher = "", 
+ year = 2014
+}
+
+@book{Libcore,
+ author =  "Yoann Padioleau",
+ title = "Principia Softwarica: The Plan~9 Core Libraries",
+ publisher = "", 
+ year = 2016
+}
+
+@book{Shell,
+ author =  "Yoann Padioleau",
+ title = "Principia Softwarica: The Plan~9 Shell rc",
+ publisher = "", 
+ year = 2018
+}
+
+
+
+# Graphics part
+@book{Graphics,
+ author =  "Yoann Padioleau",
+ title = "Principia Softwarica: The Plan~9 Graphics System draw",
+ publisher = "", 
+ year = 2016
+}
+
+@book{Windows,
+ author =  "Yoann Padioleau",
+ title = "Principia Softwarica: The Plan~9 Windowing System rio",
+ publisher = "", 
+ year = 2016
+}
+
+@book{Widgets,
+ author =  "Yoann Padioleau",
+ title = "Principia Softwarica: The Plan~9 Widgets libpanel",
+ publisher = "", 
+ year = 2026
+}
+
+# Network part
+@book{Network,
+ author =  "Yoann Padioleau",
+ title = "Principia Softwarica: The Plan~9 Network Stack /net",
+ publisher = "", 
+ year = 2016
+}
+# mmm book
+
+# Toolchain part
+@book{Assembler,
+ author =  "Yoann Padioleau",
+ title = "Principia Softwarica: The ARM Assembler 5a",
+ publisher = "", 
+ year = 2015
+}
+
+@book{Linker,
+ author =  "Yoann Padioleau",
+ title = "Principia Softwarica: The ARM Linker 5l",
+ publisher = "", 
+ year = 2015
+}
+
+@book{Compiler,
+ author =  "Yoann Padioleau",
+ title = "Principia Softwarica: The Plan 9 C Compiler 5c",
+ publisher = "", 
+ year = 2016
+}
+
+@book{Emulator,
+ author =  "Yoann Padioleau",
+ title = "Principia Softwarica: The ARM Emulator 5i",
+ publisher = "", 
+ year = 2015
+}
+
+@book{CompilerGenerator,
+ author =  "Yoann Padioleau",
+ title = "Principia Softwarica: Lex and Yacc",
+ publisher = "", 
+ year = 2016
+}
+#old: ocaml book
+
+# Devtools part
+@book{Editor,
+ author =  "Yoann Padioleau",
+ title = "Principia Softwarica: The Text Editor Efuns",
+ publisher = "", 
+ year = 2015
+}
+# ocaml book
+
+@book{Builder,
+ author =  "Yoann Padioleau",
+ title = "Principia Softwarica: The Build System mk",
+ publisher = "", 
+ year = 2016
+}
+
+@book{Debugger,
+ author =  "Yoann Padioleau",
+ title = "Principia Softwarica: The Plan~9 Debuggers and Tracers",
+ publisher = "", 
+ year = 2016
+}
+
+@book{Profiler,
+ author =  "Yoann Padioleau",
+ title = "Principia Softwarica: The The Plan~9 Profilers",
+ publisher = "", 
+ year = 2026
+}
+
+# VCS book
+
+# Other
+@book{Utilities,
+ author =  "Yoann Padioleau",
+ title = "Principia Softwarica: The Plan~9 Utilities",
+ publisher = "", 
+ year = 2025
+}
+
+##############################################################################
+* Plan9
+##############################################################################
+
+@inproceedings{plan9,
+  author    = {Rob Pike and Dave Presotto and Sean Dorward and Bob Flandrena and Ken Thompson and Howard Trickey and Phil Winterbottom},
+  title     = "Plan 9 from Bell Labs",
+  booktitle = {Computing Systems},
+  pages     = {221--254},
+  year      = {1995},
+  note = {\repourl{docs/articles/9.ps}},
+}
+# 1st ed of plan9 distributed to universities was in 1993
+# but Tom duff rc's first paper mentions plan9 already in 1989
+
+@inproceedings{namespaces-plan9,
+  author    = {Rob Pike and Dave Presotto and Ken Thompson and Howard Trickey and Phil Winterbottom},
+  title     = "The Use of Name Spaces in Plan 9",
+  booktitle = {Operating Systems Review},
+  pages     = {72--76},
+  year      = {1993},
+  note = {\repourl{docs/articles/names.ps}},
+}
+
+
+@techreport{plumb,
+  author = "Rob Pike",
+  title = "Plumbing and Other Utilities",
+  institution = {Bell Labs},
+  year = {2000},
+  note = {\repourl{windows/docs/plumb.ps}},
+}
+
+
+##############################################################################
+* Inferno
+##############################################################################
+
+@article{inferno,
+  author  = {Sean Dorward and Rob Pike and David Leo Presotto and Dennis M. Ritchie and Howard W. Trickey and Philip Winterbottom},
+  title   = {The Inferno Operating System},
+  journal = {Bell Labs Technical Journal},
+  volume  = {2},
+  number  = {1},
+  year    = {1997},
+  pages   = {5--18},
+}
+# spun off to Lucent's Inferno Business Unit, then Vita Nuova in 2000
+
+@book{inferno-limbo,
+ author = "Phillip Stanley-Marbell",
+ title = "Inferno Programming with Limbo",
+ publisher = "John Wiley \& Sons",
+ year = 2003,
+}
+# the only book devoted to Inferno and its Limbo language
+
+@techreport{dis-vm,
+  author = "Phil Winterbottom and Rob Pike",
+  title = "The Design of the Inferno Virtual Machine",
+  institution = {Bell Labs},
+  year = {1997},
+}
+# Dis: the register-based VM and Limbo bytecode at the heart of Inferno
+
+
+##############################################################################
+* Full (or semi full) Systems
+##############################################################################
+
+@book{tecs,
+ author =  "Noam Nisan and Shimon Shocken",
+ title = "The Elements of Computing Systems",
+ publisher = "MIT Press", 
+ year = 2005,
+}
+# note = {See also its accompanying website \url{http://www.nand2tetris.org}},
+# The books do not contain code, only hints, but their website includes progs!
+
+
+@book{project-oberon,
+ author = "Niklaus Wirth and Jurg Gutknecht",
+ title = "Project Oberon: The Design of an Operating System and Compiler",
+ publisher = "Addison-Wesley",
+ year = 1992
+}
+
+@book{csp,
+ author = "C. A. R. Hoare",
+ title = "Communicating Sequential Processes",
+ publisher = "Prentice Hall",
+ year = 1985,
+ note = {Available at \url{http://www.usingcsp.com/cspbook.pdf}}
+}
+
+@book{mmixware,
+ author = "Donald E. Knuth",
+ title = "MMIXWare, a RISC Computer for the Third Millenium",
+ publisher = "Springer",
+ year = 1999,
+}
+# nice timing 1999 for its title
+
+##############################################################################
+* CS overview
+##############################################################################
+
+@book{cs-bryant,
+ author = "Randal E. Bryant and David R. O'Hallaron",
+ title = "Computer Systems: A Programmer's Perspective",
+ publisher = "Prentice Hall",
+ year = 2010
+}
+# 1st edition was 1995?, 2nd edition 2010, 3rd edition 2015
+
+@book{cs-brookshear,
+ author = "J. Glenn Brookshear and Dennis Brylow",
+ title = "Computer Science: An Overview",
+ publisher = "Pearson",
+ year = 2018,
+ edition = "13th"
+}
+# 1st edition in 1985 by Brookshear alone
+
+@book{htdp,
+ author = "Matthias Felleisen and Robert Bruce Findler and Matthew Flatt and Shriram Krishnamurthi",
+ title = "How to Design Programs: An Introduction to Programming and Computing",
+ publisher = "MIT Press",
+ year = 2018,
+ edition = "2nd",
+ note = {Available at \url{https://htdp.org/}},
+}
+# 1st edition was 2001
+
+##############################################################################
+* Algorithmic
+##############################################################################
+
+@book{taocp,
+ author = "Donald E. Knuth",
+ title = "The Art of Computer Programming, Volume 1, 2, 3",
+ publisher = "Addison-Wesley",
+ year = 1973,
+}
+# 1968, 1969, 1973,  then first fascile of vol 4 in 2005, 
+
+#-------------------------------
+# Crypto
+#-------------------------------
+
+#md4 paper
+# based on darmgard work
+
+@misc{sha1,
+ organization = "National Institute of Science and Technology (NIST)",
+ title = {Secure Hash Standard},
+ publisher = {Federal Information Processing Standard (FIPS)},
+ year = 1993,
+ month = apr,
+ note = {Latest version available at \url{https://csrc.nist.gov/publications/detail/fips/180/4/final}}
+}
+#180-1 was in 1993
+# called Secure because can be used to sign and infeasible to forge
+# based on md4
+
+
+@misc{rfc3174,
+  author = {D. Eastlake and P. Jones},
+  number = 3174,
+  organization = {Internet Engineering Task Force},
+  publisher = {IETF},
+  series = {Request for Comments},
+  title = {{US Secure Hash Algorithm 1 (SHA1)}},
+  month = sep,
+  year = 2001,
+  note = {Available at \url{http://www.ietf.org/rfc/rfc3174.txt}},
+}
+
+#-------------------------------
+# Compression
+#-------------------------------
+
+# huffman encoding
+# lz77
+
+# deflate
+# http://ethw.org/History_of_Lossless_Data_Compression_Algorithms#DEFLATE64
+
+##############################################################################
+* Architecture
+##############################################################################
+
+@book{patterson,
+ author =  "David A. Patterson and John L. Hennessy",
+ title = "Computer Organization and Design: The Hardware/Software Interface",
+ publisher = "Morgan Kaufmann",
+ year = 2013,
+}
+# which edition?
+
+@book{patterson-arm,
+ author =  "David A. Patterson and John L. Hennessy",
+ title = "Computer Organization and Design: The Hardware/Software Interface (ARM Edition)",
+ publisher = "Morgan Kaufmann",
+ year = 2016,
+}
+# covers ARMv8 64 bits!
+# they say recent ARM are getting closer to MIPS so they did the switch.
+
+@book{tannenbaum-archi,
+ author = "Andrew S Tanenbaum",
+ title = "Structured Computer Organization",
+ publisher = "Prentice Hall", 
+ year = 1988,
+}
+# 1st edition, many more recent
+
+#-------------------------------
+# Specifics Archi
+#-------------------------------
+
+@book{arm-refman,
+ author = "David Seal",
+ title = "ARM, Architecture Reference Manual",
+ publisher = "Addison-Wesley",
+ year = 2001,
+}
+# also free PDF on arm website
+
+# "ARM System Developer's Guide" - Sloss, Symes, and Wright
+# cited a lot on stack overflow apparently
+
+# "ARM Assembly language: fundamentals and techniques"
+# by CRC press, second edition published in 2014 so recent
+# first edition was in 2009
+
+@book{x86-refman,
+ title = "Intel 80386 Programmer's Reference Manual",
+ publisher = "Intel Corporation",
+ author = {Intel},
+ year = 1986,
+}
+# the classic! used by linus. In 1986 :)
+
+##############################################################################
+* OS
+##############################################################################
+
+@book{lions,
+ author = "John Lions",
+ title = "Lions Commentary on UNIX 6th Edition, with Source Code",
+ publisher = "Peer to Peer Communications",
+ year = 1977,
+}
+
+@book{minix,
+ author = "Andrew S. Tanenbaum",
+ title = "Operating Systems Design and Implementation",
+ publisher = "Prentice Hall",
+ year = 1987,
+}
+# first ed is in 1987
+
+@book{xinu,
+ author = "Douglas Comer",
+ title = "Operating System Design: The XINU Approach",
+ publisher = "Prentice Hall",
+ year = 1984,
+}
+# 2nd edition in 2016
+
+@book{xinu2,
+ author = "Douglas Comer",
+ title = "Operating System Design: Volume II Internetworking with XINU",
+ publisher = "Prentice Hall",
+ year = 1987,
+}
+
+@book{bach-unix,
+ author = "Maurice J. Bach",
+ title = "The Design of the UNIX Operating System",
+ publisher = "Prentice Hall",
+ year = 1986,
+}
+
+@book{tannenbaum-os,
+ author = "Andrew S. Tanenbaum and Herbert Bos",
+ title = "Modern Operating Systems",
+ publisher = "Pearson",
+ year = 2014,
+ edition = "4th"
+}
+
+@book{silberschatz-os,
+ author = "Abraham Silberschatz and Peter B. Galvin and Greg Gagne",
+ title = "Operating System Concepts",
+ publisher = "John Wiley \& Sons",
+ year = 2018,
+ edition = "10th"
+}
+
+@book{love-linux-kernel,
+ author = "Robert Love",
+ title = "Linux Kernel Development",
+ publisher = "Addison-Wesley",
+ year = 2010,
+ edition = "3rd"
+}
+
+@book{mckusick-freebsd,
+ author = "Marshall Kirk McKusick and George V. Neville-Neil and Robert N. M. Watson",
+ title = "The Design and Implementation of the FreeBSD Operating System",
+ publisher = "Addison-Wesley",
+ year = 2014,
+ edition = "2nd"
+}
+
+@book{bovet-linux-kernel,
+ author = "Daniel P. Bovet and Marco Cesati",
+ title = "Understanding the Linux Kernel",
+ publisher = "O'Reilly",
+ year = 2005,
+ edition = "3rd"
+}
+
+# balestero's notes: url?
+
+@book{stuart-os,
+ author = "Brian L. Stuart",
+ title = "Principles of Operating Systems: Design and Applications",
+ publisher = "Cengage",
+ year = 2008,
+}
+# uses Inferno OS (and Plan 9 lineage) as the main case study throughout
+# but also Linux
+
+
+##############################################################################
+* PL
+##############################################################################
+
+#-------------------------------
+# C
+#-------------------------------
+
+@book{k-r,
+ author = "Brian W. Kernighan and Dennis M. Ritchie",
+ title = "The C Programming Language",
+ publisher = "Prentice Hall",
+ year = 1988
+}
+# 1st edition was in 1978, 2nd edition 1988
+@book{c-ref-manual,
+ author = "Samuel P. Harbison and Guy L. Steele",
+ title = "C: A Reference Manual",
+ publisher = "Prentice Hall",
+ year = 2002,
+ edition = "5th"
+}
+
+@book{plauger,
+ author = "P. J. Plauger",
+ title = "The Standard C Library",
+ publisher = "Prentice Hall",
+ year = 1992
+}
+
+@book{cii,
+ author = "David R. Hanson",
+ title = "C Interfaces and Implementations: Techniques for Creating Reusable Software",
+ publisher = "Addison-Wesley",
+ year = 1996
+}
+
+@book{hart,
+ author = "John F. Hart and E. W. Cheney and Charles L. Lawson and Hans J. Maehly and Charles K. Cheaney and C. E. Frostick and Charles Mesztenyi and J. N. Thacher",
+ title = "Computer Approximations",
+ publisher = "John Wiley \& Sons",
+ year = 1968
+}
+
+@book{numerical-recipes,
+ author = "William H. Press and Saul A. Teukolsky and William T. Vetterling and Brian P. Flannery",
+ title = "Numerical Recipes: The Art of Scientific Computing",
+ publisher = "Cambridge University Press",
+ year = 2007,
+ edition = "3rd"
+}
+
+#-------------------------------
+# ML
+#-------------------------------
+
+@book{ocaml-ref-manual,
+ author = {Xavier Leroy and Damien Doligez and Alain Frisch and Jacques Garrigue and Didier R\'emy and J\'er\^ome Vouillon},
+ title = {The OCaml system (release 4.04): Documentation and user's manual}, 
+  organization = {Institut National de Recherche en Informatique et en Automatique}, 
+  year = 2016, 
+  month= nov, 
+  note = {Available at \url{http://caml.inria.fr/pub/docs/manual-ocaml/}}, 
+} 
+# Also O'reilly french (online in english)
+# Also "Real-world OCaml (functional programming for the masses)"
+
+@book{caml-leroy,
+ author = {Pierre Weis and Xavier Leroy},
+ title = {Le Langage Caml},
+ publisher = {Dunod},
+ year = 1999,
+ note = {In french. Available at \url{http://caml.inria.fr/pub/distrib/books/llc.pdf}},
+}
+# great book
+
+@book{ml-working-programmer,
+ author = {Lawrence C. Paulson},
+ title = {ML for the Working Programmer},
+ year = 1996,
+ publisher = {University of Cambridge},
+ note = {Available at \url{http://www.cl.cam.ac.uk/~lp15/MLbook/pub-details.html}},
+}
+# available online since recently
+# Also "Elements of ML Programming" - Ullman
+
+@book{fsharp-book,
+ author= {Jon Harrop},
+ title = {F\# for Scientists},
+ year = 2008,
+ publisher = {Wiley}
+}
+ 
+
+##############################################################################
+* Assemblers
+##############################################################################
+
+@inproceedings{unix-assembler, 
+    author = {Dennis M. Ritchie},
+    title = {Assembler Reference Manual},
+    institution = {Bell Labs},
+    booktitle = {Unix Programmer's Manual Vol 2b},
+    year = {1979},
+}
+# was already in UNIX v5 programmer's manual, and 'as' existed since UNIX v1
+
+@techreport{plan9-assemblers, 
+  author = "Rob Pike",
+  title = "A Manual for the Plan 9 assembler",
+  institution = {Bell Labs},
+  year = {1993},
+  note = {\repourl{assemblers/docs/asm.pdf}},
+}
+# already cited in plan9 programmer's manual 1st ed, so I put 1993
+
+
+@book{gnu-using-as,
+  author = "Dean Elsner and Jay Fenlason",
+  title = "Using as, The GNU Assembler",
+  publisher = "Free Software Foundation",
+  year = 2000,
+ note = {Available at \url{https://sourceware.org/binutils/docs-2.30/as/index.html/}},
+}
+# was published by Iuniverse Inc in 2000
+# I have a PDF dating back to 1987 (with copyright back to 1986)
+
+
+@book{asl,
+ author = "David Salomon",
+ title = "Assemblers and Loaders",
+ publisher = "Ellis Horwood Ltd",
+ year = 1993,
+ note = {Out of print but available at \url{http://www.davidsalomon.name/assem.advertis/AssemAd.html}},
+}
+# Also wikipedia cite another with same title from 1972 by Barron
+
+@book{assembly-step-by-step,
+  author = "Jeff Duntemann",
+  title = "Assembly Language Step-by-step: Programming with DOS and Linux",
+  publisher = "Wiley",
+  year = 2000,
+}
+# It uses NASM.
+# This is the 2nd ed. 3rd ed is only about Linux in 2009. 
+
+
+##############################################################################
+* Linkers
+##############################################################################
+
+# no articles about linker in plan9 or unix
+
+@inproceedings{gold-linker,
+title = {A New ELF Linker},
+author  = {Ian Lance Taylor},
+year  = {2008},
+booktitle = {Proceedings of the GCC Developers' Summit},
+note = {Available at \url{http://ols.fedoraproject.org/GCC/Reprints-2008/taylor-reprint.pdf}},
+}
+
+
+
+@book{ll,
+ author = "John R. Levine",
+ title = "Linkers and Loaders",
+ publisher = "Morgan-Kauffman",
+ year = 1999,
+ note = {Available at \url{http://www.iecc.com/linker/}},
+}
+
+# wikipedia cites also an ACM computer survey article of 1972
+
+##############################################################################
+* Compilers
+##############################################################################
+
+@book{lcc,
+ author = "Christopher Fraser and David Hanson",
+ title = "A Retargetable C Compiler: Design and Implementation",
+ publisher = "Addison-Wesley",
+ year = 1995,
+}
+# "Software Tools", includes also lots of code
+# cited by lcc as the equivalent of their book but for text processing
+
+@inproceedings{lex, 
+    author = {M. E. Lesk and E. Schmidt},
+    title = {Lex --- a lexical analyzer generator},
+    institution = {Bell Labs},
+    booktitle = {Unix Programmer's Manual Vol 2b},
+    year = {1979},
+    note = {\repourl{generators/docs/lex.pdf}},
+}
+# but before report in 1975
+
+@inproceedings{yacc, 
+    author = {Stephen C. Johnson},
+    title = {Yacc: Yet Another Compiler-Compiler},
+    institution = {Bell Labs},
+    booktitle = {Unix Programmer's Manual Vol 2b},
+    year = {1979},
+    note = {\repourl{generators/docs/yacc.pdf}},
+}
+# but before report in 1975 CS tech report 32 1975 Bell Labs
+
+@book{lexyacc,
+ author = "Doug Brown and John Levine and Tony Mason",
+ title = "Lex and Yacc",
+ publisher = "O'Reilly",
+ year = 1992,
+}
+
+@book{modern-compiler-ml,
+ author = "Andrew Appel",
+ title = "Modern Compiler in ML",
+ publisher = "Cambridge University Press",
+ year = 2004,
+}
+
+@book{engineering-a-compiler,
+ author = "Keith D. Cooper and Linda Torczon",
+ title = "Engineering a Compiler",
+ publisher = "Morgan Kaufmann",
+ year = 2011,
+ edition = "2nd"
+}
+
+@book{dragon-book,
+ author = "Alfred V. Aho and Monica S. Lam and Ravi Sethi and Jeffrey D. Ullman",
+ title = "Compilers: Principles, Techniques, and Tools",
+ publisher = "Addison-Wesley",
+ year = 2006,
+ edition = "2nd"
+}
+
+##############################################################################
+* Build system
+##############################################################################
+
+@inproceedings{make,
+  author    = {Stuart I. Feldman},
+  title     = {Make --- a program for maintaining computer programs},
+  booktitle = {Software Practice \& Experience},
+  pages     = {255--266},
+  year      = {1979},
+  note      = {\repourl{builders/docs/make.pdf}},
+}
+# Also in Unix Programmer's Manual Vol 2a
+
+@misc{pmake-tutorial,
+  author    = {Adam de Boor},
+  title     = {PMake --- A Tutorial},
+  year      = {1988},
+  note      = {Available at \url{https://www.freebsd.org/doc/en_US.ISO8859-1/books/pmake/}},
+}
+
+@inproceedings{mk-successor,
+  author    = {Andrew G. Hume},
+  title     = {Mk: A Successor to Make},
+  booktitle = {{USENIX} Summer Conference},
+  year      = {1987},
+  note = {\repourl{builders/docs/mk_make_successor.pdf}},
+}
+# also in UNIX V10 manuals vol 2
+
+@techreport{mk-plan9, 
+  author = {Andrew G. Hume and Bob Flandrena},
+  title = "Maintaining Files on Plan 9 with Mk",
+  institution = {Bell Labs},
+  year = {1995},
+  note = {\repourl{builders/docs/mk.pdf}},
+}
+
+
+@inproceedings{build-alacarte,
+  author    = {Andrey Mokhov and Neil Mitchell and Simon Peyton Jones},
+  title     = {Build Systems \`a la Carte},
+  booktitle = {International Conference on Functional Programming (ICFP)},
+  year      = {2018},
+  note = {Characterizes Make, Bazel, Shake, and others in one framework. Available at \url{https://doi.org/10.1145/3236774}},
+}
+
+@inproceedings{recursive-make-harmful,
+  author    = {Peter Miller},
+  title     = {Recursive Make Considered Harmful},
+  booktitle = {AUUG Conference Proceedings},
+  year      = {1997},
+  note = {The classic argument that splitting a build across per-directory makefiles gives each \texttt{make} only a partial dependency graph, causing both needless and missed rebuilds; advocates a single non-recursive makefile. Available at \url{https://aegis.sourceforge.net/auug97.pdf}},
+}
+
+@inproceedings{nonrecursive-make-harmful,
+  author    = {Andrey Mokhov and Neil Mitchell and Simon Peyton Jones and Simon Marlow},
+  title     = {Non-recursive Make Considered Harmful: Build Systems at Scale},
+  booktitle = {Haskell Symposium},
+  year      = {2016},
+  note = {The deliberate riposte; argues the monolithic alternative does not scale either and reframes builds as reusable libraries (leading to Shake). Available at \url{https://doi.org/10.1145/2976002.2976011}},
+}
+
+@book{swe-at-google,
+  author    = {Titus Winters and Tom Manshreck and Hyrum Wright},
+  title     = {Software Engineering at Google},
+  publisher = {O'Reilly},
+  year      = {2020},
+  note = {Its ``Build Systems and Build Philosophy'' chapter describes Google's Blaze/Bazel. Available at \url{https://abseil.io/resources/swe-book}},
+}
+
+@book{managing-make,
+  author = "Robert Mecklenburg",
+  title = "Managing Projects with GNU Make",
+  publisher = "O'Reilly",
+  year = 2004,
+ note = {Available at \url{http://www.oreilly.com/openbook/make3/book/}},
+}
+
+@book{programming-with-gnu-software,
+  author = "Andy Oram and Mike Loukides",
+  title = "Programming with GNU Software",
+  publisher = "O'Reilly",
+  year = 1996,
+}
+# talks about Make, recommended by ESR
+
+@book{gnu-make-manual,
+  author = "Richard M. Stallman and Roland McGrath and Paul D. Smith",
+  title = "GNU Make",
+  publisher = "Free Software Foundation",
+  year = 2016,
+ note = {Available at \url{https://www.gnu.org/software/make/manual/}},
+}
+# also published by "Samurai Media Limited"
+# also "GNU Make" book by starch press, 2015
+
+@book{ant,
+ author = {Erik Hatcher and Steve Loughran},
+ title = "Java Development with Ant",
+ publisher = "Manning Publications",
+ year = 2002,
+}
+# many other books on ant, I just picked one of the oldest
+ 
+#imake:
+# software portability with imake - 1996
+# some chapters available online at http://www.kitebird.com/imake-book/
+
+##############################################################################
+* Version Control System
+##############################################################################
+
+@article{sccs,
+ author = {Marc J. Rochkind},
+ title = {The Source Code Control System},
+ journal = {IEEE Transactions on Software Engineering},
+ month = dec,
+ year = {1975},
+ pages = {364-370},
+ note = {Available at \url{http://www.basepath.com/aup/talks/SCCS-Slideshow.pdf}}
+}
+#http://sccs.sourceforge.net/man/sccs.me.html
+#http://sccs.sourceforge.net/sccs_invention.html
+#http://sccs.sourceforge.net/sccs_vs_rcs.html
+# also in BSD USD book
+
+@article{rcs,
+ author = {Walter F. Tichy},
+ title = {RCS - A System for Version Control},
+ journal = {Software Practice and Experience},
+ month = jul,
+ year = {1985},
+ pages = {637--654},
+ note = {Available at \url{http://www.gnu.org/s/rcs/tichy-paper.pdf}}
+} 
+# also in BSD PSD book
+# Also "Applyinf RCS and SCCS - Oreilly 1995
+
+@techreport{cvs,
+ author = {Dick Grune},
+ title = {Concurrent Versions System, a method for independent cooperation},
+ institution = {Vrije Universiteit, Amsterdam},
+ year = {1986},
+ note = {Unpublished but available at \url{https://dickgrune.com/Books/Publications/Concurrent_Versions_System,_a_method_for_independent_cooperation.ps}},
+}
+# https://dickgrune.com/Programs/CVS.orig/
+# Also paper on CVS-II, but bof.
+# http://cvsbook.red-bean.com/
+
+# Also Pragmatic Version Control with CVS - 2003 - Thomas/Hunt
+# 
+
+
+@book{hgbook,
+  author    = {Brian O'Sullivan},
+  title     = {Mercurial: The Definitive Guide},
+  publisher = "O'Reilly",
+  year      = 2009,
+  note      = {Available at \url{http://hgbook.red-bean.com/}}
+}
+#also a chapter in OASA vol1
+
+#SVN
+#http://svnbook.red-bean.com/
+
+@book{git-book,
+ author    = {Scott Chacon and Ben Straub},
+ title     = {Pro Git},
+ publisher = Apress,
+ year      = 2014,
+ note      = {Available at \url{https://git-scm.com/book/en/v2}},
+}
+# Also a chapter in OASA vol2
+
+# Also "pragmatic VCS with git"
+# Oreilly book on git?
+
+@inproceedings{code-coop,
+  author = {B. Milewski},
+  title = {Distributed source control system},
+  booktitle = {ICSE'97 SCM-7 Workshop on Software Configuration Management},
+  year = 1997,
+}
+# first DVCS?
+
+##############################################################################
+* Shells
+##############################################################################
+
+@misc{runcom,
+ author =  "Louis Pouzin",
+ title = "The Origin of the Shell",
+ note = {\url{http://multicians.org/shell.html}},
+ year = 2000,
+}
+
+@inproceedings{sh, 
+    author = {Stephen R. Bourne},
+    title = {An Introduction to the UNIX Shell},
+    institution = {Bell Labs},
+    booktitle = {Unix Programmer's Manual Vol 2a},
+    year = {1979},
+    note = {\repourl{shell/docs/sh.pdf}},
+}
+# released in 1977
+# Vol 2a this time. Also in Byte in 1983.
+# Also "UNIX for Beginners" in vol 2a introduced the shell by Brian Kernighan
+
+@inproceedings{csh, 
+  author = {William Joy},
+  title = {An Introduction to the {C} shell},
+  institution = {Berkeley},
+  booktitle = {UNIX Programmer's Supplementary Documents 1},
+  year = {1986},
+  note = {Available at \url{https://docs.freebsd.org/44doc/usd/04.csh/paper.pdf}},
+}
+# distributed in 1979 in Joy's BSD
+# Also "csh considered harmful" - tom christiansen
+# Also "learning csh and tcsh" - oreilly
+
+@book{ksh,
+ author = "Morris Bolsky and David Korn",
+ title = "The KornShell Command and Programming Language",
+ year = {1989},
+ publisher = {Prentice Hall},
+}
+# announced in 1983; ksh88 was basis for POSIX shell. Also ksh93, pdksh, ...
+# Also "learning the korn shell" - oreilly
+
+@inproceedings{ksh-usenix,
+ author = {David G. Korn},
+ title = {ksh - An Extensible High Level Language},
+ institution = USENIX,
+ booktitle = {Proceedings of the USENIX 1994 Very High Level Languages Symposium},
+ year = {1994},
+}
+
+@misc{bash,
+ author =  "Chet Ramey",
+ title = "Bash, the Bourne-Again Shell",
+ note = {Available in \url{bash/doc/rose94.pdf}},
+ year = 1994,
+}
+# announced as a beta in 1989 by Brian Fox (later laid off from FSF)
+
+@book{learning-bash,
+ author = "Cameron Newham",
+ title = "Learning the bash Shell",
+ year = {1995},
+ publisher = "O'Reilly",
+}
+
+@inproceedings{rc,
+    author = {Tom Duff},
+    title = {Rc -- A Shell for Plan 9 and UNIX},
+    institution = {Bell Labs},
+    booktitle = {Unix Research System: Papers (Vol 2) 10th ed},
+    publisher = "Saunders College",
+    year = {1990},
+}
+# Also in UUUKG
+
+@techreport{rc-plan9, 
+  author = "Tom Duff",
+  title = "Rc -- The Plan 9 Shell",
+  institution = {Bell Labs},
+  year = {2000},
+  note = {\repourl{shells/docs/rc.pdf}},
+}
+# and es paper cites Rc - A Shell for Plan 9 and UNIX Systems - UKUUG Conf Proc.
+#  summer 1990
+
+@inproceedings{sh-talk,
+ author =  "Stephen R. Bourne",
+ title = "Early days of Unix and design of sh",
+ booktitle = {BSDCan - The BSD Conference},
+ year = {2015},
+ note = {\url{https://www.bsdcan.org/2015/schedule/attachments/306_srbBSDCan2015.pdf},
+          also in \url{shells/docs/early-days-unix-sh-bourne.pdf}},
+}
+# video at: https://www.youtube.com/watch?v=2kEJoWfobpA
+
+# Also "A tour through UNIX shell" - article, but meh, document
+#  bourne shell, and how they ported it to use malloc
+# Also "A tour through ASH" (but bof)
+
+
+@book{bash-to-zsh,
+ author = "Oliver Kiddle",
+ title = "From Bash to Z Shell",
+ year = {2005},
+ publisher = "Apress"
+}
+
+@book{shell-scripting,
+ author = "Randal K. Michael",
+ title = "Master UNIX Shell Scripting",
+ year = {2008},
+ publisher = "Wiley",
+}
+
+# nice links at: http://zshwiki.org/home/docs/books:
+#  Mastering UNIX Shell Scripting (ksh?)
+#  shell scripting
+#  Beginning Shell Scriping (bourne mostly)
+#  Linux-Unix-Shells (Bourne-Shell, Korn-Shell, C-shell, bash, tcsh)
+#  ...
+
+@book{programming-pearls,
+ author = "Jon Bentley",
+ title = "Programming Pearls",
+ publisher = "Addison-Wesley",
+ year = 1999,
+ edition = "2nd"
+}
+
+@book{more-programming-pearls,
+ author = "Jon Bentley",
+ title = "More Programming Pearls",
+ publisher = "Addison-Wesley",
+ year = 1988,
+}
+
+@article{literate-pearl,
+ author = "Jon Bentley and Donald Knuth and Doug McIlroy",
+ title = {Programming Pearls: A Literate Program},
+ journal = {Communication of the ACM},
+ volume = {29},
+ number = {6},
+ month = jun,
+ year = {1986},
+ pages = {471--483},
+ publisher = {ACM},
+ note = "The end of the article contains a one-line shell script solving   a problem that required Donald Knuth a hundred lines of Pascal code",
+}
+
+##############################################################################
+* Unix
+##############################################################################
+
+@book{unix-pike,
+  author = "Brian W. Kernighan and Rob Pike",
+  title = "The UNIX Programming Environment",
+  publisher = "Prentice Hall",
+  year = 1984,
+}
+# talks about the shell
+
+@book{unix-stevens,
+ author = "Richard W. Stevens",
+ title = "Advanced Programming in the UNIX Environment",
+ publisher = "Addison-Wesley",
+ year = 1994,
+}
+
+@book{unix-rochkind,
+ author = "Marc J. Rochkind",
+ title = "Advanced UNIX Programming",
+ publisher = "Addison-Wesley",
+ year = 2004,
+}
+# covers implementation of a shell in multiple steps
+
+@book{software-tools,
+ author = "Brian W. Kernighan and P. J. Plauger",
+ title = "Software Tools",
+ publisher = "Addison-Wesley",
+ year = 1976,
+}
+# the original "explain Unix tools by implementation" book
+
+@book{practice-of-programming,
+ author = "Brian W. Kernighan and Rob Pike",
+ title = "The Practice of Programming",
+ publisher = "Addison-Wesley",
+ year = 1999,
+}
+
+##############################################################################
+* Networking
+##############################################################################
+
+@book{tcp-illustrated,
+ author = "W. Richard Stevens",
+ title = "TCP/IP Illustrated, Volume 1: The Protocols",
+ publisher = "Addison-Wesley",
+ year = 1994,
+}
+
+@book{unix-network-programming,
+ author = "W. Richard Stevens",
+ title = "UNIX Network Programming, Volume 1: The Sockets Networking API",
+ publisher = "Addison-Wesley",
+ year = 2003,
+ edition = "3rd"
+}
+
+@book{tannenbaum-networks,
+ author = "Andrew S. Tanenbaum and David J. Wetherall",
+ title = "Computer Networks",
+ publisher = "Pearson",
+ year = 2010,
+ edition = "5th"
+}
+
+@book{comer-tcp,
+ author = "Douglas E. Comer",
+ title = "Internetworking with TCP/IP, Volume 1: Principles, Protocols, and Architecture",
+ publisher = "Pearson",
+ year = 2013,
+ edition = "6th"
+}
+
+##############################################################################
+* Browsers
+##############################################################################
+
+@book{browser-engineering,
+ author = "Pavel Panchekha and Chris Harrelson",
+ title = "Web Browser Engineering",
+ note = {\url{https://browser.engineering/}},
+ year = 2024,
+}
+
+##############################################################################
+* Debuggers
+##############################################################################
+
+@book{how-debuggers-work,
+ author = "Jonathan B. Rosenberg",
+ title = "How Debuggers Work: Algorithms, Data Structures, and Architecture",
+ publisher = "John Wiley \& Sons",
+ year = 1996,
+}
+
+@book{systems-performance,
+ author = "Brendan Gregg",
+ title = "Systems Performance: Enterprise and the Cloud",
+ publisher = "Addison-Wesley",
+ year = 2020,
+ edition = "2nd"
+}
+
+##############################################################################
+* Graphics
+##############################################################################
+
+@techreport{alto, 
+    author = "C. P. Thacker and E. M. McCreight and B. W. Lampson and R. F. Sproull and D. R. Boggs ",
+    title = {Alto: A Personal Computer},
+    institution = {Xerox PARC},
+    note = {CSL-79-11},
+    year = {1979}
+}
+
+#Computer Graphics Programming - GKS The Graphics Standard. 
+# Enderle et al. Springer Verlag. 1984 98DM
+# Computer Graphics: SIGGRAPH. a special issue on GKS published February 1984.
+
+
+@book{cgpp-foley,
+  author = "James Foley and Andries Van Dam and Steven Feiner and John Hughes",
+  title = "Computer Graphics, Principles and Practice",
+  publisher = "Addison-Wesley",
+  year = 1990,
+}
+
+@techreport{blit, 
+    author = "Rob Pike",
+    title = {The Blit: A Multiplexed Graphics Terminal},
+    institution = {Bell Labs},
+    year = {1983},
+    note = {\repourl{lib_graphics/docs/blit-1983.pdf}},
+}
+
+
+@inproceedings{pike-layers,
+  author    = {Rob Pike},
+  title     = "Graphics in Overlapping Bitmap Layers",
+  booktitle = {SIGGRAPH},
+  pages     = {331--356},
+  year      = {1983},
+  note = {\repourl{lib_graphics/docs/pike-bitmap-1983.ps}},
+}
+
+
+
+@inproceedings{pike-bitblt,
+  author    = {Rob Pike and Leo Guibas and Dan Ingalls},
+  title     = "Bitmap Graphics, Course Notes",
+  booktitle = {SIGGRAPH},
+  year      = {1984},
+  note = {\repourl{lib_graphics/docs/pike-bitbltd-1984.pdf}},
+}
+
+# TODO hardware/software tradeofs for bitmap graphics on the Blit
+
+@inproceedings{Xr,
+  author = {Carl Worth and Keith Packard},
+  title = "Xr: Cross-device Rendering for Vector Graphics",
+  booktitle = {Ottawa Linux Symposium},
+  year = 2003,
+}
+# Xr got renamed Cairo to look more independent of X
+
+@inproceedings{x11-hello-world,
+  author    = {David Rosenthal},
+  title     = {A Simple {X11} Client Program -or- How hard can it really be to write
+               "Hello, World"?},
+  booktitle = {{USENIX} Winter Conference},
+  pages     = {229--242},
+  year      = {1988},
+}
+# also author of NeWS so biased
+# also in x-helloworld.ps 
+
+
+@book{postscript,
+  author = {Adobe Systems Incorporated},
+  title = {Postscript Language Reference Manual},
+  publisher = {Addison-Wesley},
+  year = 1985,
+}
+# 1st ed, 2nd 1990 (talk about display postscript), 3rd 1999 (remove DPS)
+# Red book (also green and blue)
+
+@book{opengl,
+ author = {Woo, Mason and Neider, Jackie and Davis, Tom and Shreiner, Dave},
+ title = {OpenGL Programming Guide: The Official Guide to Learning OpenGL, Version 1.2},
+ year = {1999},
+ edition = {3rd},
+ publisher = {Addison-Wesley},
+} 
+# Red book (also blue book, etc.)
+
+
+##############################################################################
+* Windowing systems
+##############################################################################
+
+@inproceedings{x-window,
+  author    = {Robert W. Scheifler and Jim Gettys},
+  title     = {The {X} {Window} System},
+  booktitle = {ACM Transaction of Graphics},
+  pages     = {79--109},
+  year      = {1986},
+}
+# but project started in 1984
+
+
+@book{news-book,
+  author = "James Gosling and David S.H. Rosenthal and Michelle J. Arden",
+  title = "The NeWS Book, an Introduction to the Network/Extensible Window System ",
+  publisher = "Springer-Verlag",
+  year = 1989,
+}
+
+@book{methodology-window-management,
+ author = "F.R.A. Hopgood and D.A. Duce and E.V.C Fielding and K. Robinson and A.S. Williams",
+ title = "Methodology of Window Management",
+ publisher = "Springer-Verlag",
+ year=  1986,
+}
+# a workshop with a few good papers, historical paper, design papers
+# seems like everything about WM was done in 1985 and after they stopped.
+# at \url{http://www.chilton-computing.org.uk/inf/literature/books/wm/overview.htm},
+ 
+
+
+@inproceedings{window-system-should-be-transparent,
+  author    = {Rob Pike},
+  title     = "Window Systems Should Be Transparent",
+  booktitle = {Computing Systems},
+  pages     = {279--296},
+  year      = {1988},
+  note = {\repourl{windows/docs/transparent_wsys.pdf}},
+}
+
+@inproceedings{eight-and-a-half,
+  author    = {Rob Pike},
+  title     = "8 1/2, the Plan 9 Window System",
+  booktitle = {USENIX Summer conference},
+  pages     = {257--265},
+  year      = {1991},
+  note = {\repourl{windows/docs/8 1/2.pdf}},
+}
+
+@inproceedings{concurrent-window-system,
+  author    = {Rob Pike},
+  title     = "A Concurrent Window System",
+  booktitle = {Computing Systems},
+  pages     = {133--154},
+  year      = {1989},
+  note = {\repourl{windows/docs/concurrent_window_system.pdf}},
+}
+
+@techreport{rio-slides, 
+    author = "Rob Pike",
+    title = {Rio: Design of a Concurrent Window System},
+    institution = {Bell Labs},
+    year = {2000},
+  note = {\repourl{windows/docs/rio_slides.pdf}},
+}
+
+@inproceedings{xerox-star,
+  author    = {David Canfield Smith and Charles Irby and Ralph Kimball and Eric Harslem},
+  title     = "The star user interface: an overview",
+  booktitle = {AFIPS},
+  pages     = {515--528},
+  year      = {1982},
+}
+
+# MGR - a Window System for UNIX" 1987 USENIX Graphics Workshop - Stephen Uhler
+
+##############################################################################
+* Literate programming
+##############################################################################
+
+@book{lp-book,
+ author = "Donald E. Knuth",
+ title = "Literate Programming",
+ publisher = "Center for the Study of Language and Information",
+ year = 1992,
+}
+# note = {For an introduction see \url{http://en.wikipedia.org/wiki/Literate\_Program}}
+
+
+@misc{noweb,
+ author =  "Norman Ramsey",
+ title = "Noweb",
+ note = {\url{http://www.cs.tufts.edu/~nr/noweb/}},
+ year = 2012,
+}
+
+@article{noweb-ieee,
+  author  = {Norman Ramsey},
+  title   = {Literate Programming Simplified},
+  journal = {IEEE Software},
+  year    = {1994},
+  volume  = {11},
+  number  = {5},
+  pages   = {97--105},
+  month   = sep,
+  doi     = {10.1109/52.311070},
+}
+#  note    = {Also available at \url{https://www.cs.tufts.edu/~nr/pubs/lpsimp.pdf}},
+
+@misc{syncweb,
+ author =  "Yoann Padioleau",
+ title = "Syncweb, literate programming meets unison",
+ note = {\url{https://github.com/aryx/syncweb}},
+ year = 2009,
+}
+#old: note = {\url{http://padator.org/software/project-syncweb/readme.txt}},
+
+
+
+##############################################################################
+* Mathematics
+##############################################################################
+
+@book{elements,
+ author = "Euclid",
+ title = "The Elements",
+ year = "300 BC"
+} 
+# 13 books!
+
+@book{principia,
+ author = "Alfred N. Whitehead and Bertrand Russell",
+ title = "Principia Mathematica",
+ publisher = "Cambridge University Press",
+ year = {1910, 1912, 1913}
+}
+# 3 volumes!
+
+##############################################################################
+* Everything
+##############################################################################
+
+@book{knowledge,
+ author = "Lewis Dartnell",
+ title = "The Knowledge: How to Rebuild Our World from Scratch",
+ publisher = "Penguin Press",
+ year = 2014,
+}
+
+##############################################################################
+* People
+##############################################################################
+
+@book{coders-at-work,
+ author = "Peter Seibel",
+ title = "Coders at Work, Reflections on the Craft of Programming",
+ publisher = "Apress",
+ year = 2009,
+}
+
+##############################################################################
+* Misc
+##############################################################################

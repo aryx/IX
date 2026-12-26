@@ -92971,3 +92971,27 @@ Claude found the first table had no row for `apps/` files, so the readme totals 
 Claude fixed the readme by adding rows so the three rows sum to 22,046, matching `make loc` for `apps/`.
 Claude then turned to `plan.md`, which Yoann approved with "yes" to proceed.
 No commits or other file changes were reported beyond these two documents.
+
+------------------------------------------------------------------------
+
+## 2026-12-26 11:31
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude committed and pushed the work as `2616b21f`, with `make test` passing (229 jobs, 0 failures, 1 skipped).
+Claude updated `make loc-readme` so it counts mini-office, mini-pim and the other applications.
+Claude revised the `plan.md` status for each literate book and suggested starting with `uIX.nw`.
+Claude's `README.md` now gives mini-analyze 8,000 lines, raising the total from 60,400 to 63,500.
+Claude advised starting step 2 of `plan_uix_nw.md` (the book's `sync`, `pdf` and `check` tools) while the pilot chapter waits.
+
+------------------------------------------------------------------------
+
+## 2026-12-26 11:36
+
+**Yoann:**
+
+> excellent!

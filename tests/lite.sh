@@ -316,6 +316,12 @@ job "u-IX's paint, spreadsheet, music, slides and Word on their screens: strokes
 job "u-IX's games on their screens: Breakout and the platformer opened by a click on the Launcher's second column, past its '|'; Breakout's ball launched, a brick hit, the paddle dragged under the falling ball, which it sends back; the platformer's runner taken through its whole world by the arrows, over pillars and pits, its coins gathered and two crawlers stomped, to the flag; both by arrows held and let go, the runner stopped, turned, the paddle gliding; the console, the last screen and the speaker's tones the recorded ones" micro/tests/screen.sh breakout platformer release
 job "u-IX's help pages (Help.md, micro/docs/pages/): every phrase of theirs runs on u-IX, every file they open is on run.sh's disk" micro/tests/pages.sh
 job "u-IX's own rules by mini-analyze -bugs (micro/kernel/analyze.dl): the machine's memory, the devices and Cap.boot reached by the kernel alone, a capability at each way to a device, none taken but used; a module breaking each reported" micro/tests/analyze.sh
+# (syncweb is of another opam switch than dune's OCaml on the author's
+# machine: any switch's will do)
+syncweb=$(command -v syncweb || ls $HOME/.opam/*/bin/syncweb 2> /dev/null | head -1)
+tb="u-IX's book (micro/docs/literate/uIX.nw): each source it has is the one of micro/, and no file with its marks is missing from it"
+if [ -n "$syncweb" ]; then job "$tb" env SYNCWEB=$syncweb micro/tests/literate.sh
+else skip "$tb" "no syncweb"; fi
 # micro-machine and micro-ml built by t-IX's tools (micro/Buildfile)
 # against this run's t-IX, in a build of their own (O, as t-IX's
 # above: the sessions' builds are beside micro/'s sources), then u-IX's

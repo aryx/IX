@@ -1,0 +1,41 @@
+% From Principia Softwarica (docs/latex/), for the literate books of ix.
+\usepackage{xspace}
+
+\usepackage{verbatim}
+%note: required by 'syncweb -to_tex' for the \t \l \n in this file
+\usepackage{fancyvrb}
+
+\usepackage{url}
+\usepackage{hyperref}
+ \hypersetup{colorlinks=true}
+\usepackage[pageref]{backref}
+ \def\backref{{\footnotesize cited page(s)}~}
+% not in basicTex
+%\usepackage{cleveref} %\cref
+
+\usepackage{booktabs} 
+ \newcommand{\otoprule}{\midrule[\heavyrulewidth]}
+
+\usepackage{graphicx}
+\usepackage{tikz}
+
+% not in basicTex
+\usepackage{multirow}
+\usepackage{tabularx}
+
+\usepackage{caption}
+
+\usepackage{amsmath}
+
+% Keep description text on the same page as the \part title
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd{\@endpart}{\vfil\newpage}{\vfil}{}{}
+\makeatother
+
+%\usepackage{draftwatermark}
+%\SetWatermarkText{Pearson}
+
+%\usepackage{minitoc}
+
+\usepackage[utf8]{inputenc}

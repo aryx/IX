@@ -9,7 +9,8 @@ would use syncweb to automatically synchronize the code."
 `micro/docs/literate/uIX.nw` and `uIX_extra.nw` will hold all of u-IX's
 code, and syncweb will keep them and the sources of `micro/` the same.
 
-**Status: step 1 is done (2026-12-26); step 2 is next.**
+**Status: steps 1 and 2 are done (2026-12-26); the pilot, step 3, is
+next.**
 
 ## Decided
 
@@ -65,13 +66,25 @@ layer, the organization of the code).
 
 ## Step 2: the tools of the book
 
-5. `micro/docs/literate/mkfile` has the targets `sync`, `pdf` and
-   `check`. The LaTeX styles are copied into ix, so that nothing depends
-   on `~/principia`.
-6. `check` makes the marked files again in an empty directory and
-   compares them with those of `micro/`. It asks no question, unlike a
-   sync. It joins `make test`, which says that it is skipped when
-   syncweb is not installed.
+5. `micro/docs/literate/mkfile` has the targets `pdf`, `sync` and
+   `check`. What another book would share, t-IX's for example, is in
+   `docs/latex/`: the rules (`mkcommon`) and the LaTeX styles, copied
+   from principia so that nothing depends on `~/principia`. In
+   `micro/docs/literate/`, with `bin/` in the PATH:
+   `MKSHELL=mini-rc mini-mk pdf` (and `SYNCWEB=path` when syncweb is not
+   in the PATH).
+6. `check` is `micro/tests/literate.sh`. It makes the marked files again
+   in an empty directory and compares them with those of `micro/`, so it
+   asks no question, unlike a sync. It also reports a marked file that
+   the book does not have. It is a job of `make test`, which says that it
+   is skipped when syncweb is not installed.
+
+A source is in the book from the day the book has a chunk of its name,
+`<<micro/kernel/Mem.ml>>=`: there is no other list to keep. `uIX.nw` has
+the parts and the chapters, still empty. The tools were tried on a copy
+with the draft of the 68 files: `check` passes, fails on an edited file
+and on a marked file missing from the book, `sync` brings an edit back
+into the book, and `pdf` makes 323 pages in 10 seconds.
 
 ## Step 3: a pilot, Memory and Garbage Collection
 
@@ -107,8 +120,9 @@ layer, the organization of the code).
 - `syncweb_indexer` fails on ix's `.cmt` files, probably because of the
   version of OCaml. There is no index of cross references until that is
   fixed; the pilot does not need it.
-- LaTeX reports "Counter too large" on the raw draft. The cause is not
-  known yet, and is to be found during the pilot.
+- The text of the book says "All rights reserved", as principia's books
+  do (`docs/latex/Copyright.tex`), while ix's code is under the LGPL.
+  The author is to confirm it.
 
 ## Appendix: the trial of syncweb (2026-12-26)
 

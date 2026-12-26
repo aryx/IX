@@ -1,3 +1,4 @@
+(*s: micro/kernel/devices/Screen.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -18,12 +19,17 @@
 (* The device *)
 (*****************************************************************************)
 
+(*s: functions [[Screen]] size *)
 let width (_ : Cap.screen) : int = io_ 3 0 0 0
 let height (_ : Cap.screen) : int = io_ 3 1 0 0
+(*e: functions [[Screen]] size *)
 
+(*s: function [[Screen.show]] *)
 (* [show s pixels]: the screen becomes pixels, width * height bytes, a
  * row after the other. *)
 let show (s : Cap.screen) (pixels : bytes) : unit =
   if Bytes.length pixels <> width s * height s then
     invalid_arg "Screen.show: not a screen's pixels";
   ignore (io_ 3 2 (Mem.addr pixels + 4) 0)
+(*e: function [[Screen.show]] *)
+(*e: micro/kernel/devices/Screen.ml *)

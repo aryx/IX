@@ -1,3 +1,4 @@
+(*s: micro/kernel/Cap.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -28,6 +29,7 @@
 (* The devices' types *)
 (*****************************************************************************)
 
+(*s: types [[Cap]] of the devices *)
 type disk = Disk_
 type read = Read_
 type screen = Screen_
@@ -35,18 +37,24 @@ type input = Input_  (* the keys and the mouse *)
 type net = Net_
 type clock = Clock_
 type audio = Audio_  (* the speaker *)
+(*e: types [[Cap]] of the devices *)
 
+(*s: type [[Cap.t]] *)
 type t = {
   disk : disk; read : read; screen : screen; input : input; net : net;
   clock : clock; audio : audio }
+(*e: type [[Cap.t]] *)
 
 (*****************************************************************************)
 (* Made *)
 (*****************************************************************************)
 
+(*s: function [[Cap.read]] *)
 (* The disk's reading, from the disk. *)
 let read (_ : disk) : read = Read_
+(*e: function [[Cap.read]] *)
 
+(*s: constant [[Cap.booted_]] *)
 (* Whether boot() was called. The image and the system it loads each
  * have a Cap of their own (Load), so each may call boot() once: Boot
  * the image's, then Desktop or Console the system's. Any call after
@@ -54,9 +62,13 @@ let read (_ : disk) : read = Read_
  * running on the host) or a module's loaded later; and since the name
  * ends in _, no other module can set it back. *)
 let booted_ : bool ref = ref false
+(*e: constant [[Cap.booted_]] *)
 
+(*s: function [[Cap.boot]] *)
 let boot () : t =
   if !booted_ then failwith "Cap.boot: the capabilities are given already";
   booted_ := true;
   { disk = Disk_; read = Read_; screen = Screen_; input = Input_;
     net = Net_; clock = Clock_; audio = Audio_ }
+(*e: function [[Cap.boot]] *)
+(*e: micro/kernel/Cap.ml *)

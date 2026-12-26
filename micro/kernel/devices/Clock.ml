@@ -1,3 +1,4 @@
+(*s: micro/kernel/devices/Clock.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -24,6 +25,7 @@
 (* The date *)
 (*****************************************************************************)
 
+(*s: type [[Clock.date]] *)
 type date = {
   year : int;
   month : int;  (* 1 to 12 *)
@@ -32,7 +34,9 @@ type date = {
   minute : int;
   second : int;
 }
+(*e: type [[Clock.date]] *)
 
+(*s: function [[Clock.now]] *)
 (* The date now. The days become a year, a month and a day by Howard
  * Hinnant's civil_from_days: its years start on March 1st, so that the
  * 29th of February, when there is one, is a year's last day, and the
@@ -54,16 +58,20 @@ let now (_ : Cap.clock) : date =
     hour = secs / 3600;
     minute = (secs / 60) mod 60;
     second = secs mod 60 }
+(*e: function [[Clock.now]] *)
 
+(*s: function [[Clock.millis]] *)
 (* [millis c]: a number of milliseconds that goes up with the time. Only
  * the difference of two reads means something: the clock starts where
  * the host wants, and goes back to 0 every six days. *)
 let millis (_ : Cap.clock) : int = io_ 6 2 0 0
+(*e: function [[Clock.millis]] *)
 
 (*****************************************************************************)
 (* Shown *)
 (*****************************************************************************)
 
+(*s: function [[Clock.show]] *)
 (* The date as 2026-12-19 14:03:07 (UTC). *)
 let show (d : date) : string =
   let two (n : int) : string =
@@ -71,3 +79,5 @@ let show (d : date) : string =
   in
   string_of_int d.year ^ "-" ^ two d.month ^ "-" ^ two d.day ^ " "
   ^ two d.hour ^ ":" ^ two d.minute ^ ":" ^ two d.second
+(*e: function [[Clock.show]] *)
+(*e: micro/kernel/devices/Clock.ml *)

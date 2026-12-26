@@ -7420,6 +7420,7 @@ For a big [[match]], serious compilers build a decision tree, or a table of jump
 of [[Expr.expr]] come after some twenty tests. It is better to put the frequent cases first.
 
 \section{Exceptions}
+\label{sec:codegen-exceptions}
 
 %claude:
 An exception must go from the place where it is raised to the closest handler, which may be many calls above. How to find
@@ -7894,6 +7895,142 @@ We have now a machine, a language, and its compiler. We can start to write the k
 %******************************************************************************
 \label{chap:capabilities}
 %files: kernel/Cap.ml analyze.dl
+
+%claude:
+We start now the kernel. In most systems, its first job is to protect: a program must not write in the memory of another one, nor
+erase the disk. On \unix, this takes a processor with two modes,
+an address space for each process, and system calls that verify their arguments. u-IX has nothing of this. All its functions live in the same
+memory, and any of them can call any other.
+
+%claude:
+And yet a command such as [[Utils.ls]] cannot modify a file, and you can know it without reading its code: its type says so. In this short chapter I will present
+the {capabilities}, the values that a function must receive to use a device, and what makes them impossible to forge.
+
+\section{Overview}
+
+%claude:
+The idea is simple. For each device there is an abstract type, and each function of a driver takes a value of this type as an argument. To read
+the disk, one needs a [[Cap.read]]. Where can one get it? Only from somebody who already has it:
+\begin{vdiagram}
+   Cap.boot ()          called once, when the system starts
+      |
+      v
+   Desktop              has all of them, in a record
+      |
+      |  env.disk              env.read               (nothing)
+      v                        v                      v
+   Edit.save                Utils.ls               List.sort
+   may change the files     may only read them     cannot touch a device
+\end{vdiagram}
+
+%claude:
+So the type of a function lists what the function may do to the world outside. If you see
+[[Cap.read -> string list]], you know that it reads the disk, and that it uses neither the network nor the screen. This is more
+precise than what a usual system offers, where a program inherits all the rights of the user who starts it.
+
+\section{The types of the devices}
+
+<<types [[Cap]] of the devices>>=
+type disk = Disk_
+type read = Read_
+type screen = Screen_
+type input = Input_  (* the keys and the mouse *)
+type net = Net_
+type clock = Clock_
+type audio = Audio_  (* the speaker *)
+@
+
+%claude:
+Each type has one constructor, whose name ends with an underscore. You saw in Chapter~\ref{chap:typing} the rule of
+the typechecker on these names: they are {private} to their module. So [[Disk_]] cannot be written outside [[Cap]], and
+the other modules can only receive a [[Cap.disk]] and pass it along. In \ocaml one would hide the constructor
+with an interface file, but u-ML does not have them.
+
+%claude:
+At run time, a constructor without arguments is the integer 0. The protection costs one more argument in some calls, and nothing else.
+
+%claude:
+There are seven types for six devices. The type [[read]] is a weaker version of [[disk]], and anybody who has the second can get the first:
+
+<<function [[Cap.read]]>>=
+(* The disk's reading, from the disk. *)
+let read (_ : disk) : read = Read_
+@
+
+%claude:
+The opposite function does not exist. In the same way, on \plan, a program can open a file in read-only mode and give the descriptor to
+another one, which cannot do more with it.
+
+%claude:
+Finally, a record contains all the capabilities. This is the [[env]] that you can use in the phrases you type:
+
+<<type [[Cap.t]]>>=
+type t = {
+  disk : disk; read : read; screen : screen; input : input; net : net;
+  clock : clock; audio : audio }
+@
+
+\section{Who creates them?}
+
+<<function [[Cap.boot]]>>=
+let boot () : t =
+  if !booted_ then failwith "Cap.boot: the capabilities are given already";
+  booted_ := true;
+  { disk = Disk_; read = Read_; screen = Screen_; input = Input_;
+    net = Net_; clock = Clock_; audio = Audio_ }
+@
+
+<<constant [[Cap.booted_]]>>=
+(* Whether boot() was called. The image and the system it loads each
+ * have a Cap of their own (Load), so each may call boot() once: Boot
+ * the image's, then Desktop or Console the system's. Any call after
+ * that fails, a phrase's (which kernel/analyze.dl's rule 4 cannot see,
+ * running on the host) or a module's loaded later; and since the name
+ * ends in _, no other module can set it back. *)
+let booted_ : bool ref = ref false
+@
+
+%claude:
+[<Cap.boot()>] gives everything, but works only once. The first who calls it is the main module of the system, before any code of the
+user can run. The next call fails. The variable is private too, so that nobody can reset it.
+
+\section{The holes}
+
+%claude:
+This protection is only as good as the types, and there are three ways to go around them: an [[external]], which can name any instruction of the
+machine; the module [[Mem]] of the next chapter, which can read and write any address; and the functions of [[Stdlib]] such as [[io_]],
+which talks to all the devices. The kernel needs them. How to be sure that the others do not use them?
+
+%claude:
+There are two answers, for two kinds of code. For the code that you write while u-IX runs, the typechecker is strict. You saw in Chapter~\ref{chap:typing}
+that a phrase, or a module that you load yourself, is {guarded}: it cannot declare an [[external]], and does not see [[Mem]] or the private names.
+
+%claude:
+The modules loaded when the system starts are not guarded, since the kernel is among them. They are verified before, on the host, by a tool that
+analyzes programs, [[mini-analyze]]. The rules are in the file [[micro/kernel/analyze.dl]], written in Datalog, a language made
+of facts and deductions. For example, here is the rule that says that only a driver
+can talk to a device:
+\begin{vdiagram}
+  rule_broken(F, 'a device reached outside its driver') :-
+    external_arg(_, F, 'io', 1, _), fun_unit(F, U), not driver(U).
+\end{vdiagram}
+
+%claude:
+It reads as follows: the rule is broken by a function [[F]] if [[F]] uses the primitive [[io]], belongs to the module [[U]], and [[U]] is not
+in the list of the drivers. There are seven rules of this kind. One of them verifies the opposite problem, a function
+that asks for a capability and does not use it. A type that asks for too much is a type
+that says nothing.
+
+\section{What is missing}
+
+%claude:
+A capability protects a device, not a file. A command that receives [[Cap.disk]] can erase everything on the disk. A finer version is easy to imagine, with a type for a
+directory, or for one file. Nothing is limited in quantity either: a function that has no capability can still use all the memory.
+
+%claude:
+The other limitation is more fundamental. The types protect u-IX from its mistakes and from the code compiled by its own compiler. They
+would not protect it from a program that arrives as machine code. A system such as \unix can run a program in any
+language, written by anyone, because the processor is the judge. In u-IX, the judge is the typechecker.
 
 %******************************************************************************
 \chapter{Memory and Garbage Collection}
@@ -8705,11 +8842,879 @@ u-IX there is nobody to ask.
 \label{chap:threads}
 %files: kernel/Thread.ml kernel/Trap.ml
 
+%claude:
+When a page comes from the network, the window must continue to work. So there must be a way to do two things at the same time, or at least to
+give this impression. In this chapter I will present the two modules concerned: [[Thread]], which runs several functions in turn, and
+[[Trap]], which stops a function that does not want to end.
+
+\section{Overview}
+
+%claude:
+There are two main ways to share a processor. In \unix, a clock interrupts the running process many times per second, and the kernel
+gives the processor to another one. It is called {preemption}. A process does not know when it happens, so
+any data used by two processes, or by two threads, must be protected by locks. The other way is {cooperation}: a thread keeps the processor
+until it calls a function named [[yield]].
+
+%claude:
+u-IX uses the second one. Nothing can change behind your back between two calls to [[yield]], so there is not a single lock in the whole system. In practice, a
+thread gives the machine to the others when it waits for a device, which is what the threads of a personal computer do most of the time:
+\begin{vdiagram}
+   thread 0, the desktop          thread 1, a download
+
+   Input.wait
+     | nothing for 10 ms
+     yield  ------------------->  a packet? no
+     | nothing                 <-------- yield
+     yield  ------------------->  a packet? yes: read it
+     | the mouse!              <-------- yield
+   draw the screen
+     ...
+\end{vdiagram}
+
+%claude:
+The problem of this choice is well known: a function that never calls [[yield]] stops everything. The old versions of
+Mac OS and Windows worked like this, and one bad program was enough to freeze the computer. u-IX keeps a remedy for this case. The machine counts
+the instructions, and calls the kernel from time to time, which can stop a command, either because you typed [[^C]], or because
+it has run for too long.
+
+%claude:
+Note that these interruptions never give the machine to another thread. They only end the current command, or do nothing.
+
+\section{The stacks}
+
+%claude:
+A thread is a function in the middle of its work. What it was doing is all in its stack: the arguments, the local variables, and the return
+addresses. So each thread needs a stack of its own, and to change thread is to change [[sp]].
+
+%claude:
+In Chapter~\ref{chap:memory} you saw the table of the threads, with two words for each: the stack pointer while the thread sleeps, and the top
+of its stack. The table is at the bottom of the area of the stacks, and here is the rest:
+\begin{vdiagram}
+    limit                                      half                   size
+    +-------+-----+-----+-------+------+-------+----------------------+
+    | table |  1  |  2  |  ...  |  15  |       |   the first thread   |
+    +-------+-----+-----+-------+------+-------+----------------------+
+                 <--   <--            <--                          <--
+                       a stack grows to the left
+\end{vdiagram}
+
+<<function [[Mem.top]]>>=
+(* The stacks. Slot 0's is the upper half of the stack's area; the
+ * others' are cut from the lower half, above the table (Thread). The top
+ * of slot i's, for i from 1, slot 0's being the memory's end. *)
+let top (i : int) : int =
+  let bottom = limit () + (8 * (max_threads + 1)) in
+  let half = limit () + ((size () - limit ()) / 2) in
+  let each = (((half - bottom) / (max_threads - 1)) / 4) * 4 in
+  bottom + (i * each)
+@
+
+<<function [[Mem.floor_of]]>>=
+(* Slot i's floor. *)
+let floor_of (i : int) : int =
+  (if i = 0 then limit () + ((size () - limit ()) / 2) else top (i - 1))
+  + reserve
+@
+
+%claude:
+There are 16 threads at most, and the first one has half of the space, because it runs the desktop and all the commands. The size of a stack is fixed.
+A thread that goes too deep would write over the stack of its neighbor, so the machine verifies a {floor}
+for the running thread.
+
+\section{Changing thread}
+
+%claude:
+Here is the heart of the chapter, and it is one primitive:
+
+<<external [[Mem.switch]]>>=
+(* [switch sp]: the machine goes on with the stack whose sp is the
+ * argument, where a switch() left it (Thread), and returns the sp of
+ * the stack it left, which a switch to it later resumes: that switch()
+ * returns there. Each stack keeps its fp and its innermost exception
+ * handler (Compile's switch, a few instructions):
+ *
+ *     the stack left            the stack taken
+ *     | ...         |           | ...         |
+ *     | sp taken    |           | (its sp)    |
+ *     | fp          |           | fp          |  -> fp
+ *     | handler     | <- sp     | handler     |  -> the innermost handler
+ *       returned                  sp, the argument
+ *)
+external switch : int -> int = "switch"
+@
+
+%claude:
+This function is strange, like all the functions of this kind. A thread calls it, and it returns in another thread. More precisely, it returns in a thread that had called it earlier, whose stack was waiting. For
+the thread that called it, nothing happened, except that the call took a long time.
+
+%claude:
+You saw its instructions in Chapter~\ref{chap:codegen}. What must be saved? In most systems this is a long list, all the registers. The
+machine of u-IX has only [[pc]], [[sp]], and [[fp]], and the first one is already on the stack, as the return address. There is one more
+thing, the innermost exception handler. The handlers are a list inside the stack (Section~\ref{sec:codegen-exceptions}), so each thread has its own list.
+
+%claude:
+The module [[Thread]] keeps for each slot of the table the function to run, and whether it has started:
+
+<<variables [[Thread]] slots>>=
+(* The slots' functions, and whether each has started. *)
+let bodies_ : (unit -> unit) array = Array.make Mem.max_threads (fun () -> ())
+let fresh_ : bool array = Array.make Mem.max_threads false
+
+(* The slot that switched to the one running: its sp is known only once
+ * the switch returns, on the other stack. *)
+let prev_ : int ref = ref 0
+@
+
+%claude:
+Finding the next thread is a search in the table, starting after the current one. So each thread has its turn:
+
+<<function [[Thread.next_]]>>=
+(* The next slot after i that has a thread, i itself if none. *)
+let next_ (i : int) : int =
+  let j = ref ((i + 1) mod Mem.max_threads) in
+  while !j <> i && Mem.stack_top !j = 0 do
+    j := (!j + 1) mod Mem.max_threads
+  done;
+  !j
+@
+
+<<function [[Thread.yield]]>>=
+(* The machine given to the next thread, if there is one. *)
+let yield () : unit =
+  let i = Mem.running () in
+  let j = next_ i in
+  if j <> i then go_ j
+@
+
+%claude:
+The function that does the change must take care of two things, the stack left and the traps:
+
+<<function [[Thread.go_]]>>=
+(* [go_ j]: the machine given to slot j's thread. No trap comes
+ * meanwhile: the timer is off, and the stack's floor (Mem.floor) the
+ * lowest, until the thread that goes on has its own again. The budget
+ * (Trap.give) is what was left of it for slot 0, whose command waited; a
+ * whole one for the others, at each turn. *)
+let rec go_ (j : int) : unit =
+  let left = Trap.take () in
+  let floor = Mem.floor 0 in
+  prev_ := Mem.running ();
+  Mem.set_running j;
+  after_ (Mem.switch (Mem.stack_sp j));
+  if fresh_.(Mem.running ()) then start_ ();
+  ignore (Mem.floor floor);
+  Trap.give (if Mem.running () = 0 then left else Trap.whole ())
+@
+
+<<function [[Thread.after_]]>>=
+(* The stack left, on the one taken: its sp kept, unless its thread
+ * ended. Nothing is allocated between the switch and this, so the
+ * collector never reads a stale sp. *)
+let after_ (sp : int) : unit =
+  let i = !prev_ in
+  if Mem.stack_top i <> 0 then Mem.set_stack i sp (Mem.stack_top i)
+@
+
+%claude:
+The delicate point is the value returned by [<Mem.switch()>], the [[sp]] of the stack we come from. It must be put in the table, but
+only the other side can do it, since it is known only once the switch is done. Who was running before? The local variables cannot say it, since they
+are now those of another call to [[go_]], made some time ago. This is why [[prev_]] is a global variable.
+
+%claude:
+The lines about [[Trap]] and the floor are the preparation for the traps. I will explain them later in this chapter, but the principle
+is that the machine must not call the kernel while [[sp]] is in one stack and the table says another.
+
+\section{Creating a thread}
+
+%claude:
+If a thread can only continue after a switch, how does the first switch to it work? One must build a stack that looks like the stack of a
+thread that called [[switch]] just before:
+
+<<function [[Thread.spawn]]>>=
+(* [spawn f]: f made a thread, which runs at a yield: its stack's top words made
+ * as Mem.switch leaves them (the handler none, fp four words of zeros
+ * above, the sp taken a word of no use). Failure when there are
+ * already Mem.max_threads. *)
+let spawn (f : unit -> unit) : unit =
+  let k = ref 1 in
+  while !k < Mem.max_threads && Mem.stack_top !k <> 0 do incr k done;
+  if !k = Mem.max_threads then failwith "too many threads";
+  let top = Mem.top !k in
+  for w = 1 to 7 do Mem.poke (top - (4 * w)) 0 done;
+  Mem.poke (top - 24) (top - 16);
+  Mem.set_stack !k (top - 28) top;
+  bodies_.(!k) <- f;
+  fresh_.(!k) <- true
+@
+
+%claude:
+It contains seven words, most of them null. From the last one: the handler, 0 since there is none; the saved [[fp]], which points a little
+above; and the argument of [[switch]], not used. The thread will wake up in the middle of [[go_]], just after the switch, with a frame full of zeros. This is why
+[[go_]] tests [[fresh_]] immediately, before it uses its local variables, and calls this function:
+
+<<function [[Thread.start_]]>>=
+(* A fresh thread's function run, on its stack; then its slot freed and
+ * the next thread taken, for good. An exception its function lets out
+ * is said, and ends the thread alone. The next is chosen before the
+ * slot is freed: from then on, the collector no longer scans this
+ * stack, and nothing may be allocated. *)
+and start_ () : unit =
+  let i = Mem.running () in
+  fresh_.(i) <- false;
+  ignore (Mem.floor (Mem.floor_of i));
+  (try Trap.limited bodies_.(i)
+   with e ->
+     (* its name, field 0, as Stdlib's handler of last resort reads it *)
+     print_string ("a thread's uncaught exception " ^ field_ e 0 ^ "\n"));
+  bodies_.(i) <- (fun () -> ());
+  let j = next_ i in
+  Mem.set_stack i 0 0;
+  go_ j
+@
+
+%claude:
+A thread that ends cannot return, since there is no caller. It frees its slot and goes to the next thread, for ever. Between these two actions, the thread runs on a stack that the
+collector does not know any more, so nothing must be allocated.
+
+%claude:
+Note also the [[try]]. An exception that a thread does not catch is printed, and ends only this thread.
+
+<<function [[Thread.count]]>>=
+(* The threads there are, the first one included. *)
+let count () : int =
+  let n = ref 0 in
+  for i = 0 to Mem.max_threads - 1 do
+    if Mem.stack_top i <> 0 then incr n
+  done;
+  !n
+@
+
+\section{Waiting}
+
+%claude:
+The devices of the machine have a simple interface: a question such as ``is there an event, in less than [[t]] milliseconds?''.
+If there is only one thread, the kernel can ask it with the full delay, and the host sleeps in the meantime. If there are others, one asks for 10
+milliseconds, and lets them run between two questions:
+
+<<function [[Thread.wait]]>>=
+(* [wait poll ms]: poll t asks a device whether something came within t
+ * ms (0: as long as it takes), until it does, or ms passed on the
+ * clock (0: never). With other threads, poll waits 10 ms at most, and
+ * they run between two polls; alone, it waits the whole time. Whether
+ * something came. ^C ends the wait of a command (Trap.check). *)
+let wait (poll : int -> bool) (ms : int) : bool = waited_ poll ms !clock_
+@
+
+<<function [[Thread.waited_]]>>=
+(* [waited_ poll ms start]: wait's polls, from start on the clock. *)
+let rec waited_ (poll : int -> bool) (ms : int) (start : int) : bool =
+  let t =
+    if count () > 1 then 10 else if ms = 0 then 0 else ms - (!clock_ - start)
+  in
+  let came = poll t in
+  if not came then clock_ := !clock_ + t;
+  Trap.check ();
+  match () with
+  | _ when came -> true
+  | _ when ms > 0 && !clock_ - start >= ms -> false
+  | _ -> yield (); waited_ poll ms start
+@
+
+%claude:
+The parameter [[poll]] is the question, and depends on the device. All the functions of u-IX that wait, for a key or for
+a packet, finish here. So it is the only place that must think about the other threads.
+
+<<constant [[Thread.clock_]]>>=
+(* u-IX's clock, in ms: the time the threads waited for the devices,
+ * the waits that ended with nothing (wait() below), which a wait's
+ * end is counted on. The waits come one after the other, so it follows
+ * the time when u-IX waits more than it computes; it stops while a
+ * thread computes, and goes as the events go under micro-machine
+ * -events, whose waits take no time. *)
+let clock_ : int ref = ref 0
+@
+
+<<function [[Thread.now]]>>=
+(* The clock read, by who holds its capability: the waits themselves
+ * need none, as a thread may always give the others its time. *)
+let now (_ : Cap.clock) : int = !clock_
+@
+
+%claude:
+This clock is special: it counts only the time spent waiting. A test that gives the events from a file then always sees the same
+times, and two runs of the system execute exactly the same instructions. The real time is in
+the next chapter.
+
+\section{The traps}
+
+%claude:
+We come now to the functions that do not cooperate. In Chapter~\ref{chap:machine} you saw the {traps}: when an instruction cannot be
+done, or when the timer reaches 0, the machine calls a function of the kernel. The kernel uses them for one thing only, to raise an exception in the
+code that was running:
+\begin{vdiagram}
+   a command               the machine             Trap.handler
+
+   jump, jump, jump        timer: 2, 1, 0  ----->  ^C typed? no
+   jump, jump, jump   <--------------------------  resume
+   jump, jump, jump        timer: 2, 1, 0  ----->  ^C typed? yes
+   (try ... with e)   <--------------------------  raise Interrupted
+\end{vdiagram}
+
+%claude:
+This is a nice consequence of the exceptions. In \unix, a program that makes a mistake is killed, and the kernel must find and free all it had: its
+memory, its files, its locks. Here the exception goes up to the closest [[try]], as any other one. The memory is given back by the collector.
+
+<<exceptions [[Trap]]>>=
+exception Interrupted
+exception Too_long
+exception Bad_address
+(* The machine's other faults: a bad opcode, a device it has not. *)
+exception Bad_instruction
+@
+
+\subsection{The budget of a command}
+
+%claude:
+The timer counts instructions, and not time:
+
+<<function [[Trap.timer]]>>=
+(* [timer n]: the trap in n instructions, never when n is 0; the answer,
+ * how many were left before it, 0 when it was off. *)
+let timer (n : int) : int = io_ 6 3 n 0
+@
+
+%claude:
+So the same command always stops at the same place, on a fast host or on a slow one, which is precious to test the system. The drawback is that the limit
+in seconds depends on the host.
+
+%claude:
+There are two durations. After each {tick}, of one million instructions, the kernel looks if [[^C]] was typed. After a {slice}, of 200 millions, it does not wait for
+the user, and stops the command:
+
+<<variables [[Trap]] tick and slice>>=
+(* The instructions between two looks at the input: 25 ms by
+ * micro-machine's interpreter. (Changed by the traps' test alone.) *)
+let tick : int ref = ref 1_000_000
+
+(* The instructions a command may run: some 5 s by micro-machine's
+ * interpreter. A phrase may change it: Trap.slice := 0 is no limit,
+ * and ^C alone stops it. *)
+let slice : int ref = ref 200_000_000
+@
+
+%claude:
+The machine has only one timer, with the instructions before the next tick. The rest of the budget is in a variable:
+
+<<functions [[Trap]] take and give>>=
+(* What a command may still run, its budget, is the timer's and what is
+ * left after this tick, here. 0 is no budget, the timer off (no command
+ * runs); endless is no limit. *)
+let endless : int = -1
+let after_ : int ref = ref 0
+
+(* [take ()]: the budget taken away, the timer off; [give n]: the budget
+ * n given. No trap can come between the two, nor see after_ half
+ * done: give sets the timer last. *)
+let take () : int =
+  let left = timer 0 in
+  if left = 0 then 0
+  else if !after_ = endless then endless
+  else left + !after_
+
+let give (n : int) : unit =
+  let now = if n = endless || n > !tick then !tick else n in
+  after_ := (if n = endless then endless else n - now);
+  ignore (timer now)
+
+(* A command's whole budget. *)
+let whole () : int = if !slice = 0 then endless else !slice
+@
+
+%claude:
+The commands run with the following function:
+
+<<function [[Trap.limited]]>>=
+(* [limited f]: f (), stopped by Too_long after a slice, or by ^C. The
+ * budget it found goes on after it: one limited function may call
+ * another.
+ *
+ * The budget is given and put back inside the try, since the trap may
+ * come at any instruction before it is put back. It may even come in the
+ * inner handler, when f raised an exception of its own just before: the
+ * outer one then puts the budget back, and has the time to, since the
+ * trap's handler leaves 10,000 instructions at least. *)
+let limited (f : unit -> 'a) : 'a =
+  let left = take () in
+  let restore () : unit = ignore (take ()); give left in
+  try
+    try
+      give (whole ());
+      let v = f () in
+      restore ();
+      v
+    with e -> restore (); raise e
+  with e -> restore (); raise e
+@
+
+%claude:
+Why are there two [[try]], one inside the other? The first instinct is to write one. But remember that the trap can come between any two instructions. Suppose that [[f]] raises an
+exception of its own, at the last instruction of its budget. The trap could then come in the handler, before [[restore]] did its work, and
+the budget would never be put back. The second [[try]] covers the first one. And what covers the second one? The time: the kernel gives
+a small budget to a command that it stops, as we will see, more than enough for these few instructions.
+
+\subsection{The critical sections}
+
+%claude:
+Some work must never be left half done: a collection, a file being written, the tables of the compiler. You saw the counter [[Mem.held]] in
+Chapter~\ref{chap:memory}. Here are the functions to use it:
+
+<<function [[Trap.with_held_]]>>=
+(* f () with so many critical sections around it. *)
+let with_held_ (n : int) (f : unit -> 'a) : 'a =
+  let before = Mem.held () in
+  Mem.set_held n;
+  let v = try f () with e -> Mem.set_held before; raise e in
+  Mem.set_held before;
+  v
+@
+
+<<functions [[Trap]] critical and free>>=
+(* [critical f]: f (), which no trap stops; [free f]: f (), which traps
+ * may stop, called from a critical section (the loader's, which runs
+ * the module it loaded). *)
+let critical (f : unit -> 'a) : 'a = with_held_ (Mem.held () + 1) f
+let free (f : unit -> 'a) : 'a = with_held_ 0 f
+@
+
+\subsection{The handler}
+
+%claude:
+And here is the function called by the machine:
+
+<<function [[Trap.handler]]>>=
+(* The machine's causes are 1 the timer, 2 a bad address, 3 the stack's
+ * overflow, 4 a division by zero, 5 any other. Nothing is allocated
+ * before the raise: the stack of the code interrupted may hold words that
+ * the collector must not see. *)
+let handler (cause : 'a) : unit =
+  let c = Mem.addr cause in
+  if Mem.held () > 0 then
+    if c = 1 then begin
+      ignore (timer 10_000);
+      Mem.resume ()
+    end else begin
+      print_string "a fault in the kernel\n";
+      exit 3
+    end
+  else
+    match c with
+    (* a command that catches the exception and goes on has a budget
+     * again, whose first trap does not come before the raise is done *)
+    | 1 when typed_ () -> renew_ (); raise Interrupted
+    | 1 when !after_ = 0 -> renew_ (); raise Too_long
+    | 1 -> give !after_; Mem.resume ()
+    | 2 -> raise Bad_address
+    | 3 -> raise Stack_overflow
+    | 4 -> raise Division_by_zero
+    | _ -> raise Bad_instruction
+@
+
+<<function [[Trap.renew_]]>>=
+let renew_ () : unit =
+  give (if !slice = 0 then endless else !slice + 10_000)
+@
+
+%claude:
+In a critical section, a timer is not a problem. The handler asks for another trap a bit later and lets the code continue. But a fault, such as a bad address, means that the kernel itself is wrong. Continuing would be
+dangerous, so the machine stops.
+
+%claude:
+Otherwise the cause becomes an exception. The [[raise]] here is an ordinary one. The machine has pushed a frame as if the interrupted
+code had called [[handler]], so the exception goes out of this frame, to the handler of the command. The code
+interrupted does not notice the difference with a function that it called and that failed.
+
+%claude:
+The parameter [[cause]] has a strange type. The machine pushes a small number, not a value of u-ML, so it must be converted
+by [<Mem.addr()>] before anything else.
+
+%claude:
+When there is nothing to do, [[resume]] goes back to the interrupted code:
+
+<<functions [[Mem]] trap handler>>=
+(* [set_handler f]: the traps call f, given their cause, whose word is
+ * not an int's: addr gives it. A fault's stack is cut first to the
+ * innermost exception handler (word 20, Emit.trap_word). *)
+let set_handler (f : 'a -> unit) : unit =
+  ignore (io_ 1 5 (peek (addr f)) 20)
+
+(* [resume ()] ends the function set_handler was given: the code
+ * interrupted goes on. *)
+external resume : unit -> 'a = "resume"
+@
+
+%claude:
+The word 20 is the head of the list of the exception handlers. If the stack is full, there is no space to call the handler, and
+the machine first cuts the stack at the closest [[try]]. The exception would go there anyway.
+
+\subsection{[[^C]]}
+
+%claude:
+How does one know that [[^C]] was typed, while the command runs and nobody reads the keyboard? The device of the keyboard has an operation for this. It looks if [[^C]] is among the keys
+that wait, removes it, and answers at once:
+
+<<function [[Trap.typed_]]>>=
+(* Whether ^C was typed, which is then taken from the input: device 4's
+ * operation 5, as Input's others. *)
+let typed_ () : bool = io_ 4 5 0 0 = 1
+@
+
+%claude:
+A command that waits, for the network for example, executes very few instructions, and its next tick can be far away. This is why [<Thread.waited_()>] calls also this
+function:
+
+<<function [[Trap.check]]>>=
+(* [check ()]: for who waits, and so runs too few instructions for a tick
+ * to come soon (Thread.wait): Interrupted raised if ^C was typed, and a
+ * command runs. *)
+let check () : unit =
+  let left = take () in
+  give left;
+  if left <> 0 && Mem.held () = 0 && typed_ () then raise Interrupted
+@
+
+%claude:
+It raises the exception only if a command runs, that is if there is a budget. Otherwise the [[^C]] is just a key for the desktop, as the others.
+
+%claude:
+In \unix, the same key takes a longer path: the driver of the terminal recognizes the character, sends a signal to a group of processes, and the kernel
+changes the stack of each process to make it execute a handler. Many programs do not manage this well,
+because a signal can arrive in the middle of anything. The problem is the same here, but there are few places to protect, and they are all in the kernel.
+
+%claude:
+Finally, the traps are switched on when the system is ready:
+
+<<function [[Trap.start]]>>=
+(* The machine's traps given to the handler, by the system's last module
+ * (Desktop, Console): before, a fault stops the machine, as it does the
+ * programs that run without a kernel. *)
+let start () : unit =
+  Mem.set_held 0;
+  ignore (Mem.floor (Mem.floor_of (Mem.running ())));
+  Mem.set_handler handler
+@
+
+\section{What is missing}
+
+%claude:
+A cooperative system uses only one processor. This is maybe the most serious limitation today, when any computer has several of them. With two processors, two
+threads really run at the same time, and all the locks that we avoided become necessary.
+
+%claude:
+The exceptions sent by [[^C]] also have a limit. A command with a loop that catches all the exceptions cannot be stopped. And
+a command stopped in the middle of a change leaves its own data as they are. The kernel is protected by its critical sections, but a program should
+think about them for itself.
+
+%claude:
+\book{Kernel} describes the other approach, with its processes, its scheduler, its interrupts, and its locks.
+
 %******************************************************************************
 \chapter{Devices}
 %******************************************************************************
 \label{chap:devices}
 %files: kernel/devices/
+
+%claude:
+A {driver} is the part of the kernel that knows how a device works, and hides it from the rest of the system. In a usual kernel, the drivers are the biggest part of the code, by far.
+A real disk or a real network card has a long manual, many registers, and some bugs that the driver must avoid. The devices of our machine were
+made to be easy to use. So this chapter is short, with five drivers of one page each. The driver of the network comes in
+Chapter~\ref{chap:net}, after the protocols.
+
+\section{Overview}
+
+%claude:
+In Chapter~\ref{chap:machine} you saw the devices from the side of the machine. A program puts four numbers on the stack, the
+device, the operation, and two arguments, and gives their address to the machine. In u-ML it is the primitive [[io_]]. There are
+three kinds of exchanges:
+\begin{vdiagram}
+   io_ 6 0 0 0                a question, whose answer is a number
+                              (the clock, the size of the screen)
+
+   io_ 2 0 sector address     a transfer: the device reads or writes
+                              the memory by itself (disk, screen, sound)
+
+   io_ 4 0 delay 0            a wait, until something happens or the
+                              delay is over (keyboard, mouse)
+\end{vdiagram}
+
+%claude:
+Usually a transfer is slow and the processor does something else in the meantime, until the device interrupts it. Here the host does the transfer during the instruction, so there
+are no interrupts, and no queue of requests.
+
+%claude:
+All the drivers have the same form. Their functions take the capability of the device as the first argument, and do not even look at it. Its
+only use is in the type.
+
+\section{The disk}
+
+%claude:
+A disk is an array of {sectors}, blocks of 1024 bytes. One can only read or write a whole sector:
+
+<<constants [[Disk]] sectors>>=
+let sector_size : int = 1024
+
+let sectors (_ : Cap.read) : int = io_ 2 2 0 0
+@
+
+<<function [[Disk.read]]>>=
+(* [read d s b off]: the sector s copied into b at off. Invalid_argument
+ * when b has not sector_size bytes from off. A string's bytes start one
+ * word after its address, after its length (micro/docs/machine.md). *)
+let read (_ : Cap.read) (s : int) (b : bytes) (off : int) : unit =
+  check b off;
+  ignore (io_ 2 0 s (Mem.addr b + 4 + off))
+@
+
+<<function [[Disk.write]]>>=
+(* [write d s b off]: the sector s becomes b's sector_size bytes at
+ * off. *)
+let write (_ : Cap.disk) (s : int) (b : bytes) (off : int) : unit =
+  check b off;
+  ignore (io_ 2 1 s (Mem.addr b + 4 + off))
+@
+
+<<function [[Disk.check]]>>=
+let check (b : bytes) (off : int) : unit =
+  if off < 0 || off + sector_size > Bytes.length b then
+    invalid_arg "Disk: not a sector's bytes"
+@
+
+%claude:
+The expression [[Mem.addr b + 4 + off]] is the address in memory of a byte of [[b]]. You saw in Chapter~\ref{chap:memory} that such an address is dangerous, since the
+collector can move [[b]] at any allocation. But there is no allocation between [[addr]] and the instruction that calls the device, only additions. And the
+collector cannot run during the instruction itself.
+
+%claude:
+The function [[check]] is important. The device writes where it is told, and does not know the size of [[b]]. Without this test, a mistake
+in a caller would overwrite the next blocks of the heap, in spite of the types. A driver
+must verify what the types cannot say.
+
+%claude:
+Most systems keep in memory the sectors read recently, in a {cache}, because a disk is thousands of times slower than the memory. The disk of
+micro-machine is in the memory of the host. A cache would be useless.
+
+\section{The keyboard and the mouse}
+
+%claude:
+The keyboard and the mouse are one device, because a program that waits wants to wait for both:
+
+<<type [[Input.event]]>>=
+(* A Key is a key typed, its byte (Return is '\n'), and comes again and
+ * again while the key is held: a text wants nothing else. A Release is
+ * the key let go: a game takes an arrow as held from its first Key to
+ * its Release. Under t-IX a Release never comes, so a program must not
+ * count on one. A Mouse is at x y with its buttons, added (below); the
+ * Timeout is nothing in the time waited, and the End the input's (the
+ * window closed, or a test's events all given). *)
+type event =
+  | Key of char
+  | Release of char
+  | Mouse of int * int * int
+  | Timeout
+  | End
+@
+
+%claude:
+There are no functions called by the driver when a key is pressed. The program asks for the next event. The whole desktop is a loop around [<Input.wait()>]
+(Chapter~\ref{chap:desktop}).
+
+<<function [[Input.wait]]>>=
+(* [wait i ms]: the next event, waited for ms milliseconds at most (0:
+ * as long as it takes), the other threads running meanwhile
+ * (Thread.wait). *)
+let wait (_ : Cap.input) (ms : int) : event =
+  let kind = ref 0 in
+  if not (Thread.wait (fun (t : int) -> kind := io_ 4 0 t 0; !kind <> 0) ms)
+  then Timeout
+  else
+    match !kind with
+    | 1 -> Key (Char.chr (io_ 4 1 0 0))
+    | 3 -> Release (Char.chr (io_ 4 1 0 0))
+    | 2 -> Mouse (io_ 4 2 0 0, io_ 4 3 0 0, io_ 4 4 0 0)
+    | _ -> End
+@
+
+%claude:
+The machine first answers with the kind of the event, and keeps the rest until it is asked. This is because an operation can return only one
+number.
+
+%claude:
+The buttons of the mouse are the bits of an integer, so several can be pressed at the same time. The wheel is seen as two more buttons, a tradition that comes from the X Window System:
+
+<<constants [[Input]] buttons>>=
+(* The buttons, bits of a Mouse's: a step of the wheel up or down, and
+ * 32 for each step more in the same event. *)
+let left : int = 1
+let middle : int = 2
+let right : int = 4
+let wheel_up : int = 8
+let wheel_down : int = 16
+@
+
+%claude:
+The arrows have no character in ASCII. The machine gives them numbers after 127:
+
+<<functions [[Input]] arrows>>=
+(* The arrows, which the machine gives as the keys 128 to 131. *)
+type arrow = Up | Down | Left | Right
+
+let arrow (c : char) : arrow option =
+  match Char.code c with
+  | 128 -> Some Up
+  | 129 -> Some Down
+  | 130 -> Some Left
+  | 131 -> Some Right
+  | _ -> None
+@
+
+\section{The screen}
+
+%claude:
+The screen shows a picture when it is given one. Each pixel is a byte, with 3 bits for the red, 3 for the green, and 2 for the blue:
+
+<<functions [[Screen]] size>>=
+let width (_ : Cap.screen) : int = io_ 3 0 0 0
+let height (_ : Cap.screen) : int = io_ 3 1 0 0
+@
+
+<<function [[Screen.show]]>>=
+(* [show s pixels]: the screen becomes pixels, width * height bytes, a
+ * row after the other. *)
+let show (s : Cap.screen) (pixels : bytes) : unit =
+  if Bytes.length pixels <> width s * height s then
+    invalid_arg "Screen.show: not a screen's pixels";
+  ignore (io_ 3 2 (Mem.addr pixels + 4) 0)
+@
+
+%claude:
+The type does not say how many pixels there are, so the function verifies it. All the drawing is done in memory, by the functions of
+Chapter~\ref{chap:graphics}.
+
+\section{The clocks}
+
+%claude:
+The device gives the date as two numbers, the days since the first of January 2000, and the seconds since midnight. Why not only one number,
+as the seconds since 1970 of \unix? There are more than 1.7 billion of them, and an integer of u-ML has 30 bits, with a sign. It stops at 536 millions.
+
+<<type [[Clock.date]]>>=
+type date = {
+  year : int;
+  month : int;  (* 1 to 12 *)
+  day : int;  (* 1 to 31 *)
+  hour : int;
+  minute : int;
+  second : int;
+}
+@
+
+<<function [[Clock.now]]>>=
+(* The date now. The days become a year, a month and a day by Howard
+ * Hinnant's civil_from_days: its years start on March 1st, so that the
+ * 29th of February, when there is one, is a year's last day, and the
+ * months' lengths, from March, follow (153 * m + 2) / 5. *)
+let now (_ : Cap.clock) : date =
+  let days = io_ 6 0 0 0 in
+  let secs = io_ 6 1 0 0 in
+  (* the days since 0000-03-01, and the 400 years' era *)
+  let z = days + 730425 in
+  let era = z / 146097 in
+  let doe = z - (era * 146097) in
+  let yoe = (doe - (doe / 1460) + (doe / 36524) - (doe / 146096)) / 365 in
+  let doy = doe - ((365 * yoe) + (yoe / 4) - (yoe / 100)) in
+  let mp = ((5 * doy) + 2) / 153 in
+  let month = if mp < 10 then mp + 3 else mp - 9 in
+  { year = yoe + (era * 400) + (if month <= 2 then 1 else 0);
+    month = month;
+    day = doy - (((153 * mp) + 2) / 5) + 1;
+    hour = secs / 3600;
+    minute = (secs / 60) mod 60;
+    second = secs mod 60 }
+@
+
+%claude:
+There is a trap in these two questions. If midnight comes between them, one could read the days of yesterday with the seconds of today. The date would be wrong by 24 hours, once in a while. So the machine reads the clock of the host when it is asked for the days, and the
+seconds that it gives later are those of the same moment.
+
+%claude:
+It remains to transform a number of days into a year, a month, and a day. The difficulty is February, with its 29 days in some years. The trick is to start the
+year on March 1st. The special day is then the last one of the year, and does not move the other months. The numbers 146097, 36524, and 1460
+are the days in 400 years, in 100 years, and in 4 years.
+\furl{http://howardhinnant.github.io/date_algorithms.html} explains this algorithm in detail.
+
+<<function [[Clock.millis]]>>=
+(* [millis c]: a number of milliseconds that goes up with the time. Only
+ * the difference of two reads means something: the clock starts where
+ * the host wants, and goes back to 0 every six days. *)
+let millis (_ : Cap.clock) : int = io_ 6 2 0 0
+@
+
+<<function [[Clock.show]]>>=
+(* The date as 2026-12-19 14:03:07 (UTC). *)
+let show (d : date) : string =
+  let two (n : int) : string =
+    if n < 10 then "0" ^ string_of_int n else string_of_int n
+  in
+  string_of_int d.year ^ "-" ^ two d.month ^ "-" ^ two d.day ^ " "
+  ^ two d.hour ^ ":" ^ two d.minute ^ ":" ^ two d.second
+@
+
+\section{The speaker}
+
+%claude:
+A sound is a list of numbers, the {samples}, which give the position of the membrane of the speaker 8000 times per second. This is the
+quality of the telephone:
+
+<<constant [[Speaker.rate]]>>=
+(* The samples a second. *)
+let rate : int = 8000
+@
+
+<<function [[Speaker.play]]>>=
+(* [play a samples]: the samples given to the speaker, after those it
+ * has; how many it has not played yet, those included. play a "" only
+ * asks. *)
+let play (_ : Cap.audio) (samples : string) : int =
+  io_ 7 0 (Mem.addr samples + 4) (String.length samples)
+@
+
+%claude:
+The host plays the sound at its own speed, and the function does not wait. It returns the number of samples that are still in the queue. With this number, a program that plays music can
+send a small piece from time to time and do something else in between. If the queue becomes empty, there is a silence. If it is too long, the program cannot
+stop the music quickly.
+
+%claude:
+And here is the simplest sound, a square wave, for the games:
+
+<<function [[Speaker.tone]]>>=
+(* [tone a hz ms]: a square wave of hz for ms given to the speaker, as a
+ * PC's speaker beeps: a game's sounds, each a tone or a few. *)
+let tone (a : Cap.audio) (hz : int) (ms : int) : unit =
+  let half = max 1 (rate / (2 * max 1 hz)) in
+  let b = Bytes.make (ms * rate / 1000) '\000' in
+  for k = 0 to Bytes.length b - 1 do
+    Bytes.set b k (if k / half mod 2 = 0 then '\032' else '\224')
+  done;
+  ignore (play a (Bytes.to_string b))
+@
+
+%claude:
+For a note of 440~Hz, the membrane must go up and down 440 times per second. It stays up for 9 samples, then down for 9 samples, and so on.
+The character [['\224']] is the byte 224, which is the number $-32$ in 8 bits.
+
+\section{What is missing}
+
+%claude:
+There is no way to add a driver for a device that the machine did not plan. On a real computer, the kernel must discover the devices,
+which are connected to a bus such as PCI or USB, and find the driver of each one. This, the interrupts, and the variety of hardware, is what makes real drivers difficult.
 
 %******************************************************************************
 \chapter{Files}
@@ -8717,11 +9722,615 @@ u-IX there is nobody to ask.
 \label{chap:files}
 %files: kernel/Files.ml
 
+%claude:
+The memory is lost when the machine stops, and the disk is only an array of sectors. A {file system} puts names on this array. u-IX has a very small one,
+of 200 lines, and it is enough to contain the sources of the whole system.
+
+%claude:
+The questions are the same for all the file systems. Where are the bytes of a file? Where are the names? How to find some free space? And what remains
+if the machine stops in the middle of a write?
+
+\section{Overview}
+
+%claude:
+In u-IX, a file is a sequence of consecutive sectors, and there is one directory for the whole disk:
+\begin{vdiagram}
+   sector 0     1            16   17
+   +---------+----------------+--------+-----+----------------+-----
+   | "uIX1"  |   directory    | init   |     | lib/List.ml    | ...
+   +---------+----------------+--------+-----+----------------+-----
+               256 entries               free
+               of 64 bytes
+
+   an entry
+   +-----------------------------------------+-----------+----------+
+   | name, 56 bytes (0 after the end)        |   first   |  length  |
+   |                                         |   sector  | in bytes |
+   +-----------------------------------------+-----------+----------+
+\end{vdiagram}
+
+%claude:
+So to read a file, one finds its name in the directory, and reads its sectors, from the first one. On \unix, a file is made of blocks that can be anywhere, and an {inode} contains the list of their numbers, with
+several levels for the big files. With this a file can grow without moving. In u-IX, a file that grows
+goes to another place. This is acceptable because the files are small, and always written as a whole.
+
+%claude:
+There are no real directories. A name can contain the character [[/]], as in [[lib/List.ml]], and this is just a convention
+between the user and the commands.
+
+<<constants [[Files]] layout>>=
+let size : int = Disk.sector_size
+let magic : string = "uIX1"
+let dir_sectors : int = 16
+let entry : int = 64
+let name_max : int = 56
+let entries : int = dir_sectors * size / entry
+@
+
+<<exceptions [[Files]]>>=
+exception Disk_full
+exception Bad_name of string
+@
+
+\section{The interface}
+
+%claude:
+Before the details, here is what the rest of the system can do with a file: read it, write it, remove it, and list the names. There is no [[open]], and so no
+descriptor, no current position, and no [[close]]:
+
+<<function [[Files.read]]>>=
+(* [read r name]: the file's bytes; Not_found when there is none. *)
+let read (r : Cap.read) (s : string) : string =
+  let dir = directory r in
+  match find dir s with
+  | None -> raise Not_found
+  | Some e ->
+      let n = length dir e in
+      let b = Bytes.make (sectors_of n * size) '\000' in
+      get_sectors_ r (start dir e) b;
+      String.sub (Bytes.to_string b) 0 n
+@
+
+%claude:
+Note the types of the first argument. [[read]] wants a [[Cap.read]], and [[write]] a [[Cap.disk]]:
+
+<<function [[Files.write]]>>=
+(* [write d name text]: the file name made or replaced. Bad_name when
+ * the name is empty or longer than 56 bytes; Disk_full when no room is
+ * left, for its bytes or in the directory. *)
+let write (d : Cap.disk) (s : string) (text : string) : unit =
+  if s = "" || String.length s > name_max then raise (Bad_name s);
+  let dir = directory (Cap.read d) in
+  let e =
+    match find dir s with
+    | Some e -> e
+    | None -> (
+        match find dir "" with Some e -> e | None -> raise Disk_full)
+  in
+  (* its old sectors free, so that it may stay where it was *)
+  set_name dir e "";
+  let n = String.length text in
+  let at = place (Cap.read d) dir (sectors_of n) in
+  let b = Bytes.make (sectors_of n * size) '\000' in
+  Bytes.blit_string text 0 b 0 n;
+  set_name dir e s;
+  set_word dir ((e * entry) + 56) at;
+  set_word dir ((e * entry) + 60) n;
+  Trap.critical (fun () -> put_sectors_ d at b; save d dir)
+@
+
+%claude:
+The sectors of the old version are considered free before the search of a place. If the new text has about the same size, it
+goes back to the same sectors.
+
+<<function [[Files.exists]]>>=
+let exists (r : Cap.read) (s : string) : bool = find (directory r) s <> None
+@
+
+<<function [[Files.remove]]>>=
+let remove (d : Cap.disk) (s : string) : unit =
+  let dir = directory (Cap.read d) in
+  match find dir s with
+  | None -> raise Not_found
+  | Some e ->
+      set_name dir e "";
+      Trap.critical (fun () -> save d dir)
+@
+
+<<function [[Files.list]]>>=
+(* The files' names, in the directory's order. *)
+let list (r : Cap.read) : string list =
+  let dir = directory r in
+  List.map (name dir) (taken_ dir 0)
+@
+
+%claude:
+A directory is read again from the disk at each call. It looks like a waste, but it avoids a subtle problem. Remember that two copies
+of this module are in memory, the one of the image and the one that was loaded (Chapter~\ref{chap:boot}). If each kept its own copy of the directory, a file written by one would be invisible to the other.
+
+\section{Sectors and directory}
+
+%claude:
+The first functions move several sectors at once between the disk and the memory:
+
+<<function [[Files.get_sectors_]]>>=
+(* The sectors from s that b holds, read into b, or written from it. *)
+let get_sectors_ (r : Cap.read) (s : int) (b : bytes) : unit =
+  for i = 0 to (Bytes.length b / size) - 1 do
+    Disk.read r (s + i) b (i * size)
+  done
+@
+
+<<function [[Files.put_sectors_]]>>=
+let put_sectors_ (d : Cap.disk) (s : int) (b : bytes) : unit =
+  for i = 0 to (Bytes.length b / size) - 1 do
+    Disk.write d (s + i) b (i * size)
+  done
+@
+
+<<function [[Files.directory]]>>=
+let directory (r : Cap.read) : bytes =
+  let dir = Bytes.make (dir_sectors * size) '\000' in
+  get_sectors_ r 1 dir;
+  dir
+@
+
+<<function [[Files.save]]>>=
+let save (d : Cap.disk) (dir : bytes) : unit = put_sectors_ d 1 dir
+@
+
+%claude:
+In the directory, a number uses four bytes, the lowest first:
+
+<<function [[Files.get_word]]>>=
+(* A word at off, little-endian, as the machine's. *)
+let get_word (b : bytes) (off : int) : int =
+  get_byte_ b off
+  lor (get_byte_ b (off + 1) lsl 8)
+  lor (get_byte_ b (off + 2) lsl 16)
+  lor (get_byte_ b (off + 3) lsl 24)
+@
+
+<<function [[Files.get_byte_]]>>=
+let get_byte_ (b : bytes) (i : int) : int = Char.code (Bytes.get b i)
+@
+
+<<function [[Files.set_word]]>>=
+let set_word (b : bytes) (off : int) (w : int) : unit =
+  for i = 0 to 3 do
+    Bytes.set b (off + i) (Char.chr ((w lsr (8 * i)) land 255))
+  done
+@
+
+%claude:
+And these functions give the fields of the entry number [[e]]:
+
+<<functions [[Files]] fields of an entry>>=
+let start (dir : bytes) (e : int) : int = get_word dir ((e * entry) + 56)
+let length (dir : bytes) (e : int) : int = get_word dir ((e * entry) + 60)
+@
+
+<<function [[Files.name]]>>=
+(* The name of the entry e, "" when the entry is free. *)
+let name (dir : bytes) (e : int) : string =
+  String.init (name_end_ dir e 0) (fun i -> Bytes.get dir ((e * entry) + i))
+@
+
+<<function [[Files.name_end_]]>>=
+(* [name_end_ dir e n]: the length of the entry e's name, from n. *)
+let rec name_end_ (dir : bytes) (e : int) (n : int) : int =
+  match () with
+  | _ when n = name_max || Bytes.get dir ((e * entry) + n) = '\000' -> n
+  | _ -> name_end_ dir e (n + 1)
+@
+
+<<function [[Files.set_name]]>>=
+let set_name (dir : bytes) (e : int) (s : string) : unit =
+  Bytes.fill dir (e * entry) name_max '\000';
+  Bytes.blit_string s 0 dir (e * entry) (String.length s)
+@
+
+%claude:
+An entry whose name is empty is free. So looking for a free entry is looking for the name [[""]]:
+
+<<function [[Files.find]]>>=
+let find (dir : bytes) (s : string) : int option = find_from_ dir s 0
+@
+
+<<function [[Files.find_from_]]>>=
+(* [find_from_ dir s e]: the entry named s, from e on, or one free when s
+ * is "". *)
+let rec find_from_ (dir : bytes) (s : string) (e : int) : int option =
+  match () with
+  | _ when e = entries -> None
+  | _ when named dir e s -> Some e
+  | _ -> find_from_ dir s (e + 1)
+@
+
+<<function [[Files.named]]>>=
+(* Whether the entry e is named s, compared in place. *)
+let named (dir : bytes) (e : int) (s : string) : bool =
+  let n = String.length s in
+  same_ dir e s 0 && (n = name_max || Bytes.get dir ((e * entry) + n) = '\000')
+@
+
+<<function [[Files.same_]]>>=
+(* [same_ dir e s i]: whether the entry e's name has s's bytes from i. *)
+let rec same_ (dir : bytes) (e : int) (s : string) (i : int) : bool =
+  i = String.length s
+  || (Bytes.get dir ((e * entry) + i) = s.[i] && same_ dir e s (i + 1))
+@
+
+%claude:
+The comparison is done in place, without making a string for each of the 256 entries. The loader reads 50 files one after
+the other when the system starts, and each of them needs a search.
+
+\section{Finding a place}
+
+%claude:
+Where to put a file of [[k]] sectors? One makes the list of the existing files, sorted by their first sector, and looks at the holes between them. The first one that is big enough
+is taken. This strategy is called {first fit}:
+\begin{vdiagram}
+   17     19         24      26                 34
+   +------+----------+-------+------------------+--------- - -
+   |  A   |  (hole)  |   B   |       C          |  (free)
+   +------+----------+-------+------------------+--------- - -
+
+   k = 3:  goes at 19         k = 8:  goes at 34
+\end{vdiagram}
+
+<<function [[Files.place]]>>=
+(* The first sector of k free ones: after the directory, in the first
+ * hole between the files that fits. *)
+let place (r : Cap.read) (dir : bytes) (k : int) : int =
+  taken_ dir 0
+  |> List.map (fun e -> (start dir e, sectors_of (length dir e)))
+  |> List.sort compare
+  |> fit_ r k (1 + dir_sectors)
+@
+
+<<function [[Files.taken_]]>>=
+(* The entries in use, from e. *)
+let rec taken_ (dir : bytes) (e : int) : int list =
+  match () with
+  | _ when e = entries -> []
+  | _ when named dir e "" -> taken_ dir (e + 1)
+  | _ -> e :: taken_ dir (e + 1)
+@
+
+<<function [[Files.fit_]]>>=
+(* [fit_ r k at l]: the first of k free sectors from at, before the
+ * files l (their first sector and their sectors, sorted), between two
+ * of them, or after the last. *)
+let rec fit_ (r : Cap.read) (k : int) (at : int) (l : (int * int) list)
+    : int =
+  match l with
+  | [] when at + k <= Disk.sectors r -> at
+  | [] -> raise Disk_full
+  | (s, _) :: _ when at + k <= s -> at
+  | (s, n) :: rest -> fit_ r k (max at (s + n)) rest
+@
+
+<<function [[Files.sectors_of]]>>=
+let sectors_of (n : int) : int = (n + size - 1) / size
+@
+
+%claude:
+No list of the free sectors is needed, since the directory already says which ones are used. A {bitmap}, with one bit for each sector, is another
+common solution. But it is a second version of the same information, and the two can disagree after a crash. This is the reason for the program [[fsck]] of
+\unix.
+
+\section{Formatting}
+
+<<function [[Files.format]]>>=
+let format (d : Cap.disk) : unit =
+  let b = Bytes.make size '\000' in
+  for i = 0 to 3 do Bytes.set b i magic.[i] done;
+  Disk.write d 0 b 0;
+  save d (Bytes.make (dir_sectors * size) '\000')
+@
+
+<<function [[Files.formatted]]>>=
+(* Whether the disk has a file system; format() makes an empty one. *)
+let formatted (r : Cap.read) : bool =
+  let b = Bytes.make size '\000' in
+  Disk.read r 0 b 0;
+  String.sub (Bytes.to_string b) 0 4 = magic
+@
+
+%claude:
+The four letters at the beginning, the {magic number}, say that the disk contains a file system. A new disk is full of zeros.
+
+\section{What is missing}
+
+%claude:
+What happens if the machine stops during a write? The new bytes go to the disk before the directory. If they went to a new place, the old
+version stays complete until the directory is written. But if the file was written over its old version, or if the machine stops between two
+sectors of the directory, something is lost. The critical section in [[write]] protects from [[^C]], not from
+a power failure. Modern file systems either write first in a {journal} what they are going to do, or never write over something useful.
+
+%claude:
+The other limits are visible in the constants: 256 files, and names of 56 characters. There are also no dates, no owners, and no permissions. After many changes, the disk
+could be full of small holes, and refuse a file for which there is space in total.
+
+%claude:
+But a file system is not only for the files. On \unix, and even more on \plan, the devices and the processes are also in the tree of the files, because it is the
+common language of programs that do not know each other. In u-IX, this role belongs to the types of u-ML.
+
 %******************************************************************************
 \chapter{The Loader}
 %******************************************************************************
 \label{chap:loader}
 %files: compiler/Sources.ml kernel/image/Load.ml
+
+%claude:
+In Chapter~\ref{chap:codegen}, the compiler produced a file, the image. But most of the code of u-IX is not in the image. It is compiled when the system starts, module after module, directly in memory. This is
+also what happens when you modify a module in the editor and load it again. The {loader} does this work. It is small, because the compiler does almost everything.
+
+\section{Overview}
+
+%claude:
+On \unix, five programs are necessary to go from a source to a running program: the compiler, the assembler, the linker, the shell that asks for the execution, and the kernel that reads the executable. They
+communicate with files whose formats must be specified: assembly, object files, archives, and executables. In u-IX, everything happens in the same memory:
+\begin{vdiagram}
+    "ui/Edit.ml", its text
+        |  Parser.parse
+        |  Types.check_module      with the types of the modules loaded before
+        |  Compile.compile_module  with their addresses
+        v
+    a list of instructions
+        |  Heap.code               some space in the code area
+        |  Compile.place           the bytes for this address
+        |  write
+        v
+    the module, in memory
+        |  Heap.add_roots          its global variables, for the collector
+        |  init ()                 its toplevel definitions computed
+        v
+    ready
+\end{vdiagram}
+
+%claude:
+What does it mean to {link}? A module that contains [[List.map f l]] needs the address of the function [[List.map]]. The linker of \unix finds it by reading the tables of
+symbols of all the object files. Here, the tables of the compiler are still in memory, with the addresses of all the
+modules loaded until now. So the names are resolved during the compilation, and there is nothing more to do.
+
+%claude:
+The state of the loader is simply the state of the typechecker and the one of the code generator:
+
+<<type [[Load.t]]>>=
+type t = { mutable types : Types.state; mutable code : Emit.state }
+
+let create () : t = { types = Types.create (); code = Emit.create () }
+@
+
+\section{Loading a module}
+
+<<function [[Load.load]]>>=
+(* [load t file text]: the module of file (Sources.module_name()), its
+ * text compiled and loaded, then its initialization run. Raises what the
+ * compiler raises (Lexer.Error, Emit.Error), Heap.Code_full, and
+ * what the initialization raises. *)
+let load (t : t) (file : string) (text : string) : unit =
+  let m = Sources.module_name file in
+  let items = Parser.parse file text in
+  run_checked t file m (Types.check_module t.types file m items)
+@
+
+<<function [[Load.run_checked]]>>=
+(* [run_checked t file m items]: the module m's items, checked already
+ * (the toplevel's phrases are, by Types.check_phrase()), compiled,
+ * loaded and run. *)
+let run_checked (t : t) (file : string) (m : string)
+    (items : Tree.item list) : unit =
+  Compile.compile_module t.code file m items;
+  let items, init, globals, globals_end = Compile.link t.code in
+  let a = Heap.code (Compile.size items) in
+  write a (Compile.place t.code a items);
+  Compile.placed_names t.code |> List.iter (fun (at, s) -> name at s);
+  Heap.add_roots
+    (Compile.address t.code globals)
+    (Compile.address t.code globals_end);
+  let run : unit -> unit = Mem.obj (Compile.address t.code init) in
+  Compile.forget t.code items;
+  Trap.free run
+@
+
+%claude:
+As in \ocaml, the name of the module comes from the name of the file, so [[ui/Edit.ml]] is the module [[Edit]].
+
+%claude:
+You recognize the steps of the figure. The result of [<Compile.link()>] is the list of the instructions, and three labels, the closure of the initialization and the limits of the global variables:
+
+<<functions [[Compile]] size and address>>=
+(* The items' size in bytes. *)
+let size (items : Emit.item list) : int =
+  List.fold_left (fun n i -> n + size_of i) 0 items
+
+(* A label's address, once placed. *)
+let address (st : Emit.state) (l : string) : int = Hashtbl.find st.addrs l
+@
+
+<<function [[Load.write]]>>=
+let write (a : int) (bytes : string) : unit =
+  Mem.blit (Mem.addr bytes + 4) a (String.length bytes)
+@
+
+%claude:
+The most beautiful line is the one that defines [[run]]. [<Mem.obj()>] takes the address where the code was written, and says that there is a function there. From this moment, these
+bytes are a part of the program. In a language where the code and the data are well separated, it would be impossible.
+
+%claude:
+The function [<Trap.free()>] is there because the initialization of a module can run for a long time, or even for ever, as the one of the desktop. The loader is a critical section, but not the code that it starts.
+
+%claude:
+The tables would become bigger and bigger if they kept all the labels, such as the target of each jump. After the loading, only the labels of the global names
+are useful:
+
+<<function [[Compile.forget]]>>=
+(* [forget st items]: once the module of items is placed and its labels
+ * read, those of its own code and data (a jump's, a string's) forgotten:
+ * a module loaded later names only its exports.
+ *
+ * opti: kept, they were half of the blocks alive in a session, 24,000
+ * of 46,600, which each collection copied. *)
+let forget (st : Emit.state) (items : Emit.item list) : unit =
+  let exports = List.filter (Hashtbl.mem st.addrs) st.exports in
+  let kept = List.map (fun l -> (l, address st l)) exports in
+  items |> List.iter (fun i ->
+      match i with
+      | Emit.Label l -> Hashtbl.remove st.addrs l
+      | _ -> ());
+  List.iter (fun (l, a) -> Hashtbl.replace st.addrs l a) kept;
+  st.exports <- []
+@
+
+\section{Loading a module again}
+
+%claude:
+You can change a module while the system runs, for example the calculator, and load the new version. What must happen to the old one? There may be
+modules that use it, whose code contains its addresses. There may even be a thread that is executing it.
+
+%claude:
+The answer of u-IX is to do nothing. The old code stays in memory, and those who use it continue to do so. Only the names change, for the phrases and
+the modules compiled after. The memory of the old version is lost, but the code area can contain many versions.
+
+<<function [[Load.again]]>>=
+(* [again t file text]: load, in a session: the module may be loaded
+ * already, and the new one then takes its name. The modules loaded
+ * before keep the old one, whose code stays, so it is refused when their
+ * types are made of its own (Types.user), as Oberon does not free a
+ * module that another imports. When it fails, by an error or by what
+ * its initialization raises, the tables are the ones of before, the old
+ * module still there. The module is guarded (Types.resolve): unlike the
+ * boot's, it cannot go around the types. *)
+let again (t : t) (file : string) (text : string) : unit =
+  let m = Sources.module_name file in
+  let types = t.types and code = t.code in
+  let user = Types.user types m in
+  if user <> "" then
+    raise
+      (Emit.Error
+         (file, "cannot be loaded again: " ^ user ^ " uses its types"));
+  t.types <- Types.without types m;
+  t.types.guarded <- true;
+  t.code <- Compile.without code m;
+  try load t file text
+  with e ->
+    t.types <- types;
+    t.code <- code;
+    raise e
+@
+
+%claude:
+There is one real danger. Suppose that [[Calc]] defines a type [[t]] with three fields, and the new version has four. The type has the same name, [[Calc.t]]. If another
+module kept a value of the old type, and gave it to a function of the new version, the typechecker would accept it, and the program would read a field that
+does not exist. So the loading is refused if the types of another loaded module mention a type of this one:
+
+<<functions [[Types]] a module loaded again>>=
+(* A copy of the table l, without the names of the module m. *)
+let drop (m : string) (l : (string, 'a) Hashtbl.t) : (string, 'a) Hashtbl.t =
+  let kept = Hashtbl.create 4096 in
+  Hashtbl.fold
+    (fun (n : string) (x : 'a) (() : unit) ->
+      if module_of n <> m then Hashtbl.replace kept n x)
+    l ();
+  kept
+
+(* A state apart from st, which stays as it is, without the module m. *)
+let without (st : state) (m : string) : state =
+  { st with values = drop m st.values; kinds = drop m st.kinds;
+    cdecls = drop m st.cdecls; fdecls = drop m st.fdecls }
+
+(* A module but m with a name in l that uses says uses m's types, or
+ * found. *)
+let user_in (m : string) (l : (string, 'a) Hashtbl.t) (uses : 'a -> bool)
+    (found : string) : string =
+  Hashtbl.fold
+    (fun (n : string) (x : 'a) (found : string) ->
+      if module_of n <> m && uses x then module_of n else found)
+    l found
+
+(* [uses m t]: whether t is made of one of m's types. *)
+let rec uses (m : string) (t : ty) : bool =
+  match repr t with
+  | Tcon (n, ts) -> module_of n = m || List.exists (uses m) ts
+  | _ -> false
+
+(* A module whose types are made of m's, "" if none. If m came back with
+ * its types changed, that module would still give values of the old
+ * ones, taken for the new. *)
+let user (st : state) (m : string) : string =
+  let alias (k : kind) : bool =
+    match k with Dalias t -> uses m t | _ -> false
+  in
+  user_in m st.values (uses m)
+    (user_in m st.kinds alias
+       (user_in m st.cdecls (fun (d : cdecl) -> List.exists (uses m) d.cargs)
+          (user_in m st.fdecls (fun (d : fdecl) -> uses m d.fty) "")))
+@
+
+%claude:
+The other precaution is for the errors. If the new version does not compile, one wants to keep the old one. So [[without]] does not modify the tables. It makes a copy where the names of the module are not present:
+
+<<function [[Compile.without]]>>=
+(* A state apart from st, which stays as it is, without the module m, to
+ * load it again. No function is inlined any more: another module's body
+ * would call the new m where its function calls the old. *)
+let without (st : Emit.state) (m : string) : Emit.state =
+  { st with values = Types.drop m st.values;
+    constrs = Types.drop m st.constrs; fields = Types.drop m st.fields;
+    inlines = Hashtbl.create 256 }
+@
+
+%claude:
+If something fails, [[again]] puts the old states back. The cost is a copy of a table of a few thousand names, not noticeable for the user.
+
+\section{Names for the profiler}
+
+%claude:
+A last detail. When the machine counts where the time goes, it only knows addresses. So the loader leaves a list of the functions with their names, somewhere the machine can find it:
+
+<<function [[Load.name]]>>=
+(* The functions just placed named, for micro-machine -profile: each a
+ * record of the code area, which does not move and is in a state
+ * saved, linked to the records before it (Mem.names()): the next
+ * record's address (0: none), the code's, the name's length, then its
+ * bytes. *)
+let name (at : int) (s : string) : unit =
+  let r = Heap.code (12 + String.length s) in
+  Mem.poke r (Mem.names ());
+  Mem.poke (r + 4) at;
+  Mem.poke (r + 8) (String.length s);
+  write (r + 12) s;
+  Mem.set_names r
+@
+
+<<function [[Compile.placed_names]]>>=
+(* The functions placed since the last call, each with its code's
+ * address, for a profile (the loader's; micro-ml -map has an image's).
+ * A label not placed, of a module whose compilation failed, is left
+ * out. *)
+let placed_names (st : Emit.state) : (int * string) list =
+  let placed =
+    List.filter (fun (lab, _) -> Hashtbl.mem st.addrs lab) st.names in
+  st.names <- [];
+  List.map (fun (lab, n) -> (Hashtbl.find st.addrs lab, n)) placed
+@
+
+<<functions [[Mem]] table of names>>=
+(* The loader's table of names (Load), another word the machine keeps,
+ * for micro-machine -profile. 0 until set. *)
+let names () : int = io_ 1 8 0 0
+let set_names (a : int) : unit = ignore (io_ 1 9 a 0)
+@
+
+\section{What is missing}
+
+%claude:
+The loader compiles everything from the sources at each start. A system that has to start quickly would keep the compiled modules on the disk. One must then
+remember on which versions of the other modules each one depends, and put the right addresses at load time. This is how Oberon works, with its symbol files and object files. But
+a full start takes only some seconds, and without compiled files there is never an old file that does not correspond to its source.
 
 %******************************************************************************
 \chapter{The Toplevel}
@@ -8729,11 +10338,573 @@ u-IX there is nobody to ask.
 \label{chap:toplevel}
 %files: kernel/image/Toplevel.ml kernel/Command.ml
 
+%claude:
+The user of \unix gives commands to a shell, a program with its own language. In u-IX, a command is an expression of u-ML, called a {phrase}. The part that reads a phrase, executes it, and prints
+its value, is the {toplevel}. The name comes from the similar program of \ocaml:
+\begin{vdiagram}
+   1 + 2                     - : int = 3
+   Files.list env.read       - : string list = ["init"; "lib/List.ml"; ...]
+   Utils.ls                  the same names, one per line, in a pane
+\end{vdiagram}
+
+%claude:
+In this chapter I will present the module [[Toplevel]], and [[Command]], through which the rest of the system
+can use it.
+
+\section{Overview}
+
+%claude:
+There is no interpreter in u-IX. How can one execute a phrase? By making a module of it, and giving it to the loader. The phrase [[1 + 2]] becomes:
+\begin{vdiagram}
+   (* the module Phrase1 *)
+   let it = fun (env : Cap.t) -> (1 + 2
+   )
+\end{vdiagram}
+
+%claude:
+The module is compiled and loaded, then the toplevel calls [[Phrase1.it]] with the capabilities. The type of the result was found by the typechecker,
+and it is necessary to print the value, as we will see.
+
+%claude:
+The parameter [[env]] is how a phrase gets the right to use the devices. You wrote the phrase, so it can do all that you can do. But most
+of the time you do not need to mention it. When a function wants a capability as its first argument, the typechecker adds it (Section~\ref{sec:phrases}).
+
+\section{Running a phrase}
+
+<<type [[Toplevel.t]]>>=
+type t = { load : Load.t; env : Cap.t; mutable n : int }
+
+(* [create l env]: the toplevel of the loader l, its phrases given env. *)
+let create (l : Load.t) (env : Cap.t) : t = { load = l; env; n = 0 }
+@
+
+<<function [[Toplevel.run]]>>=
+(* The phrase compiled and run: its value and its type. *)
+let run (t : t) (phrase : string) : 'a * Types.ty =
+  t.n <- t.n + 1;
+  let m = "Phrase" ^ string_of_int t.n in
+  let text = "let it = fun (env : Cap.t) -> (" ^ phrase ^ "\n)\n" in
+  let ts = t.load.types in
+  try
+    let ty =
+      Trap.critical (fun () ->
+          let items, ty =
+            Types.check_phrase ts m (Parser.parse "phrase" text) in
+          Load.run_checked t.load "phrase" m items;
+          ty)
+    in
+    let slot = Compile.global t.load.code (m ^ ".it") in
+    let f : Cap.t -> 'a = Mem.obj (Mem.peek slot) in
+    let v = f t.env in
+    match Types.head ts ty with
+    | Types.Tcon ("->", [ _; r ]) -> (v, r)
+    | _ -> failwith "Toplevel.run"
+  with Emit.Error (file, msg) ->
+    (* what was compiled of the phrase, dropped *)
+    ignore (Compile.link t.load.code);
+    raise (Emit.Error (file, msg))
+@
+
+%claude:
+The compilation is in a critical section, because it modifies the tables. But the call of [[f]] is outside, so [[^C]] can stop it.
+
+%claude:
+[[Compile.global]] gives the address of the global variable [[it]], where the closure is:
+
+<<function [[Compile.global]]>>=
+(* [global st name]: the address of the slot of the toplevel name
+ * (qualified, "M.x"), once placed. *)
+let global (st : Emit.state) (name : string) : int =
+  match Hashtbl.find st.values name with
+  | Emit.Gslot (l, _) -> address st l
+  | Emit.Gprim _ -> raise Not_found
+@
+
+%claude:
+If there is an error in the phrase, some instructions were perhaps already emitted. The call to [[Compile.link]] is there to empty the lists. Otherwise the next module would
+receive them.
+
+%claude:
+You may think that using a complete compiler for [[1 + 2]] is too much. But it takes only a moment, and there is only one definition of the language. The systems with an interpreter for
+the small programs and a compiler for the others have always some differences between the two.
+
+\section{Printing a value}
+
+%claude:
+At run time, a value has no type. The word 7 is the integer 3, but it is also the character of code 3, or the fourth constructor of some type. So one cannot print
+a value without its type:
+
+<<function [[Toplevel.show]]>>=
+(* [show ts ty v]: the value v of type ty, as OCaml's toplevel prints it. *)
+let rec show (ts : Types.state) (ty : Types.ty) (v : 'a) : string =
+  match Types.head ts ty with
+  | Types.Tcon ("int", []) -> string_of_int (magic_ v)
+  | Types.Tcon ("bool", []) -> if magic_ v then "true" else "false"
+  | Types.Tcon ("char", []) -> "'" ^ String.make 1 (magic_ v) ^ "'"
+  | Types.Tcon ("string", []) -> "\"" ^ magic_ v ^ "\""
+  | Types.Tcon ("unit", []) -> "()"
+  | Types.Tcon ("->", _) -> "<fun>"
+  | Types.Tcon ("list", [ a ]) ->
+      "[" ^ String.concat "; " (List.map (show ts a) (magic_ v)) ^ "]"
+  | Types.Tcon ("*", tys) ->
+      let fields = List.mapi (fun i t -> show ts t (field_ v i)) tys in
+      "(" ^ String.concat ", " fields ^ ")"
+  | Types.Tcon ("Stdlib.option", [ _ ]) when is_int_ v -> "None"
+  | Types.Tcon ("Stdlib.option", [ a ]) -> "Some " ^ show ts a (field_ v 0)
+  | _ -> "<abstr>"
+@
+
+%claude:
+The function follows the type and the value at the same time. The word [[magic_]] changes the type of a value without any verification, and [[field_]]
+reads a field of any block. They are safe here only because the typechecker computed [[ty]] for this value.
+
+%claude:
+A function is printed as [[<fun>]], and the values of the types defined in the modules as [[<abstr>]]. It would be possible to print the constructors, since the compiler knows their names, but there was no need for it.
+
+\section{Errors}
+
+%claude:
+A phrase can fail in three ways: a syntax error, a type error, or an exception:
+
+<<function [[Toplevel.attempt]]>>=
+(* The phrase run, its value given to out with its type; or what went
+ * wrong. *)
+let attempt (t : t) (phrase : string) (out : Types.ty -> 'a -> string)
+    : string =
+  try
+    let v, r = run t phrase in
+    out r v
+  with
+  | Lexer.Error (_, _, msg) -> msg
+  | Emit.Error (_, msg) -> msg
+  | e -> raised e
+@
+
+<<function [[Toplevel.raised]]>>=
+(* An exception of the loaded modules, whose Failure is not the image's:
+ * seen by its name. *)
+let raised (e : exn) : string =
+  let name : string = field_ e 0 in
+  "exception " ^ name
+  ^ (if name = "Failure" then " \"" ^ field_ e 1 ^ "\"" else "")
+@
+
+%claude:
+The last function is surprising. Why not write [[| Failure s -> ...]]? Because there are two exceptions [[Failure]]. The phrase uses the library that was loaded, and the toplevel the library of the image. They have
+the same name, but they are not the same block, and a pattern would not match. So the function looks directly at the first field of the
+exception, its name.
+
+\section{The commands}
+
+%claude:
+The toplevel has two ways to print a result. The first is the one of \ocaml, with the type. The second is closer to a shell, and shows a string without its quotes:
+
+<<function [[Toplevel.eval]]>>=
+(* [eval t phrase]: what it printed, or the error or the exception. *)
+let eval (t : t) (phrase : string) : string =
+  attempt t phrase (fun (r : Types.ty) (v : 'a) ->
+      "- : " ^ Types.show_type r ^ " = " ^ show t.load.types r v)
+@
+
+<<function [[Toplevel.answer]]>>=
+(* [answer t phrase]: as eval, the value printed as a shell prints it, a
+ * string as it is, a string list a line each, unit as nothing, any
+ * other value as eval does, without its type (Shell). *)
+let answer (t : t) (phrase : string) : string =
+  attempt t phrase (plain t.load.types)
+@
+
+<<function [[Toplevel.plain]]>>=
+(* As a shell prints v: a string as it is, a string list a line each. *)
+let plain (ts : Types.state) (ty : Types.ty) (v : 'a) : string =
+  match Types.head ts ty with
+  | Types.Tcon ("unit", []) -> ""
+  | Types.Tcon ("list", [ a ]) when is_string ts a ->
+      String.concat "\n" (magic_ v)
+  | _ when is_string ts ty -> magic_ v
+  | _ -> show ts ty v
+@
+
+<<function [[Toplevel.is_string]]>>=
+let is_string (ts : Types.state) (a : Types.ty) : bool =
+  match Types.head ts a with Types.Tcon ("string", []) -> true | _ -> false
+@
+
+%claude:
+Sometimes the caller does not want a text, but the value itself. For example a document can contain the phrase [[Calc.view]], whose value is an element of the
+user interface to display in the page (Chapter~\ref{chap:panes}):
+
+<<function [[Toplevel.value]]>>=
+(* [value t phrase ty]: the phrase's value, its type ty as printed
+ * ("UI.element"); Failure when it is another, the error or the
+ * exception raised when there is one. *)
+let value (t : t) (phrase : string) (ty : string) : 'a =
+  let v, r = run t phrase in
+  if Types.show_type r = ty then v else failwith (phrase ^ ": not a " ^ ty)
+@
+
+%claude:
+Then a function lists the names of a module with their types. This is the documentation that u-IX shows when you select the name of a module:
+
+<<function [[Toplevel.names]]>>=
+(* [names t prefix]: the values loaded whose name starts with prefix,
+ * "Utils." say, without it, sorted, each with its type as printed; but
+ * those that end in _, their modules' own (language.md). *)
+let names (t : t) (prefix : string) : (string * string) list =
+  let n = String.length prefix in
+  Types.values t.load.types
+  |> List.filter (fun ((q, _) : string * Types.ty) ->
+         String.length q > n && String.sub q 0 n = prefix
+         && q.[String.length q - 1] <> '_')
+  |> List.map (fun ((q, ty) : string * Types.ty) ->
+         (String.sub q n (String.length q - n), Types.show_type ty))
+  |> List.sort compare
+@
+
+<<function [[Toplevel.load]]>>=
+(* [load t file text]: the module of file loaded from its text, in place of
+ * the one of that name if there is one (Load.again). Its name, and "" or
+ * what went wrong, with the file and, for a type or the syntax, the
+ * line. *)
+let load (t : t) (file : string) (text : string) : string * string =
+  let error =
+    try Trap.critical (fun () -> Load.again t.load file text); "" with
+    | Lexer.Error (f, n, msg) -> f ^ ":" ^ string_of_int n ^ ": " ^ msg
+    | Emit.Error (f, msg) -> f ^ ": " ^ msg
+    | e -> file ^ ": " ^ raised e
+  in
+  (Sources.module_name file, error)
+@
+
+\section{How to call the toplevel?}
+
+%claude:
+Now comes a strange problem. The desktop wants to run a phrase. But the toplevel is in the image, with the compiler, and the desktop is in the modules loaded
+after. The loaded modules do not see those of the image. There is nothing like [[Toplevel.eval]] in their world.
+
+%claude:
+In \unix, a program does not see the functions of the kernel either. It uses a {system call}, an instruction that jumps to a place decided by the kernel. Here a word
+in a place known by both sides is enough:
+\begin{vdiagram}
+     Command.run (loaded)            Toplevel.serve (image)
+          |                               |
+          |  Mem.entry ()                 |  Mem.set_entry a
+          v                               v
+        the machine keeps one number:  a
+                                       |
+                                       v
+        code area:                   +---+
+                                     | o-|--> (eval, value, answer, names, load)
+                                     +---+        a tuple of closures
+\end{vdiagram}
+
+<<function [[Toplevel.serve]]>>=
+(* [serve t]: eval t, value t, answer t, names t and load t at the kernel's
+ * entry, for Command. *)
+let serve (t : t) : unit =
+  let a = Heap.code 4 in
+  let f
+      : (string -> string) * (string -> string -> 'a) * (string -> string)
+        * (string -> (string * string) list)
+        * (string -> string -> string * string) =
+    (eval t, value t, answer t, names t, load t)
+  in
+  Mem.poke a (Mem.addr f);
+  Heap.add_roots a (a + 4);
+  Mem.set_entry a
+@
+
+<<functions [[Mem]] kernel entry>>=
+(* The kernel's entry: a word the machine keeps for the kernel, the
+ * address where the boot left what the modules it loads must reach,
+ * since they do not see the image's (Command). 0 until set. *)
+let entry () : int = io_ 1 6 0 0
+let set_entry (a : int) : unit = ignore (io_ 1 7 a 0)
+@
+
+%claude:
+Why is there a word between the machine and the tuple? The tuple is in the heap, and the collector moves it. The word is in the code area and is declared as a root, so
+the collector corrects it at each collection. The address of the word itself never changes.
+
+<<function [[Command.toplevel]]>>=
+(* The toplevel's five functions: run, value, answer, names and load,
+ * in that order (Toplevel.serve). *)
+let toplevel ()
+    : (string -> string) * (string -> string -> 'a) * (string -> string)
+      * (string -> (string * string) list)
+      * (string -> string -> string * string) =
+  let a = Mem.entry () in
+  if a = 0 then failwith "Command: no toplevel";
+  Mem.obj (Mem.peek a)
+@
+
+%claude:
+The two functions [[serve]] and [[toplevel]] must have exactly the same type, and nobody verifies it. The comment is the only specification of this
+system call. But the two sides agree on the representation of a tuple, a string, or a closure, since the same compiler made them. This is why one can call the function
+directly, without any conversion of the arguments.
+
+%claude:
+The other functions of [[Command]] use this tuple, and add the limit of time of Chapter~\ref{chap:threads}:
+
+<<function [[Command.run]]>>=
+(* [run phrase]: the phrase, an expression of u-ML in which env is the
+ * capabilities (Cap.t), compiled, run and printed as OCaml's toplevel
+ * does: "- : int = 3"; or what went wrong. Failure when there is no
+ * toplevel. *)
+let run (phrase : string) : string =
+  let f, _, _, _, _ = toplevel () in
+  Trap.limited (fun () -> f phrase)
+@
+
+<<function [[Command.value]]>>=
+(* [value phrase ty]: the phrase's value, when its type is ty, as the
+ * toplevel prints it ("UI.element"); an exception when not, or when
+ * the phrase is wrong. As Mem.obj, the caller says the type it wants:
+ * ty is checked, the result's type is the caller's word. *)
+let value (phrase : string) (ty : string) : 'a =
+  let _, f, _, _, _ = toplevel () in
+  Trap.limited (fun () -> f phrase ty)
+@
+
+<<function [[Command.answer]]>>=
+(* [answer phrase]: run, the value as a shell prints it (Toplevel.answer). *)
+let answer (phrase : string) : string =
+  let _, _, f, _, _ = toplevel () in
+  Trap.limited (fun () -> f phrase)
+@
+
+<<function [[Command.names]]>>=
+(* [names prefix]: the values loaded whose name starts with prefix, with
+ * their types (Toplevel.names). *)
+let names (prefix : string) : (string * string) list =
+  let _, _, _, f, _ = toplevel () in
+  f prefix
+@
+
+<<function [[Command.typed]]>>=
+(* Names with their types, a line each: "head : int -> ...". *)
+let typed (l : (string * string) list) : string list =
+  List.map (fun ((n, t) : string * string) -> n ^ " : " ^ t) l
+@
+
+<<function [[Command.load]]>>=
+(* [load file text]: the module of file, prog.ml's Prog, compiled from its
+ * text and run, for the phrases that come after (Load.again); its
+ * values with their types. Failure, saying the file and the line, when
+ * it is wrong. *)
+let load (file : string) (text : string) : string list =
+  if not (String.ends_with ".ml" file) then
+    failwith (file ^ ": its name does not end in .ml");
+  let _, _, _, _, f = toplevel () in
+  let m, error = Trap.limited (fun () -> f file text) in
+  if error <> "" then failwith error;
+  typed (names (m ^ "."))
+@
+
+\section{What is missing}
+
+%claude:
+A phrase is an expression, so it cannot define a name for the next phrases. In the toplevel of \ocaml, one can write [[let x = 3]]. Here the place for the definitions is a
+file, that one loads as a module.
+
+%claude:
+Each phrase also adds a small module in the code area, never removed. After a very long session, the area would be full, and the system would need to start again.
+
 %******************************************************************************
 \chapter{Booting}
 %******************************************************************************
 \label{chap:boot}
 %files: kernel/image/Boot.ml
+
+%claude:
+All the pieces of the kernel are there. This last chapter of the part shows how the system starts. The word {boot} comes from an old story, where someone lifts himself by pulling on
+his own boots. The problem is indeed circular: to read the first program from the disk one needs a program.
+
+\section{Overview}
+
+%claude:
+On a PC, the start has many steps. A program in a permanent memory reads a few sectors of the disk, which contain another program, which reads the kernel, which starts the first process, which starts the
+others. In u-IX there are two steps:
+\begin{vdiagram}
+  1. the machine reads the file boot.img of the host into its memory,
+     and jumps to its first instruction
+
+  2. Boot, the last module of the image, loads the modules of the
+     disk, whose list is in the file init
+
+      boot.img, compiled on the host         loaded from the disk
+     +-------------------------------+     +----------------------------+
+     | lib/       Stdlib, List, ...  |     | lib/      Stdlib, List ... |
+     | kernel/    Mem, Cap, Files ...|     | kernel/   Mem, Cap ...     |
+     | compiler/  Lexer ... Compile  |     | net/ graphics/ ui/ office/ |
+     | kernel/image/  Heap           |     | apps/ games/               |
+     |            Load Toplevel Boot |     | system/   Desktop          |
+     +-------------------------------+     +----------------------------+
+          one collector for both             each run when it is loaded
+\end{vdiagram}
+
+%claude:
+As you can see, the library and most of the kernel exist twice. It would be more elegant to have only one copy, but the modules of the image were compiled by another compiler, the one of the host. The
+compiler in the image starts with empty tables. It knows neither their types nor their addresses. So the simplest solution is to load the library again, as any other module. The price is a hundred kilobytes, and
+the small precautions that we met: the table of the threads at a fixed address, the directory of the files never kept in memory, and the exceptions compared by name.
+
+%claude:
+[[Heap]] is the only module of the kernel that must be unique. There cannot be two collectors for the same heap.
+
+\section{The files of the disk}
+
+%claude:
+The first time, the disk is empty. How do the files arrive? The host has its own files, but the machine has no device to read them. The only entrance is the
+console, that is the standard input of micro-machine. So a script of the host sends all the sources as one long text:
+\begin{vdiagram}
+   lib/List.ml              the name of a file
+   162                      its number of lines
+   (* Claude Code           the lines
+   ...
+   init                     a file as the others
+   52
+   lib/Stdlib.ml
+   ...
+                            an empty line: the end
+\end{vdiagram}
+
+<<function [[Sources.next]]>>=
+(* The next file, its name and its text; None at the end, an empty
+ * line or the input's. *)
+let next () : (string * string) option =
+  let name = try read_line () with End_of_file -> "" in
+  if name = "" then None
+  else
+    let b = Buffer.create 4096 in
+    read_lines b (int_of_string (read_line ()));
+    Some (name, Buffer.contents b)
+@
+
+<<function [[Sources.read_lines]]>>=
+(* [read_lines b n]: n lines of the input added to b. *)
+let rec read_lines (b : Buffer.t) (n : int) : unit =
+  if n > 0 then begin
+    Buffer.add_string b (read_line ());
+    Buffer.add_char b '\n';
+    read_lines b (n - 1)
+  end
+@
+
+%claude:
+And here is how [[Boot]] writes them on the disk:
+
+<<function [[Boot.install]]>>=
+let rec install (d : Cap.disk) : unit =
+  match Sources.next () with
+  | None -> ()
+  | Some (file, text) ->
+      Files.write d file text;
+      install d
+@
+
+%claude:
+On the next start, the script can send nothing, and the disk already has everything.
+
+\section{The main function}
+
+<<function [[Boot.()]]>>=
+let () =
+  let caps : Cap.t = Cap.boot () in
+  let d = caps.disk in
+  try
+    if not (Files.formatted caps.read) then Files.format d;
+    install d;
+    let init = Sources.lines (Files.read caps.read "init") in
+    let l = Load.create () in
+    Toplevel.serve (Toplevel.create l caps);
+    List.iter (load_file l caps.read) init
+  with
+  | Lexer.Error (f, l, m) ->
+      print_string (f ^ ":" ^ string_of_int l ^ ": " ^ m ^ "\n");
+      exit 1
+  | Emit.Error (f, m) ->
+      print_string (f ^ ": " ^ m ^ "\n");
+      exit 1
+  | Not_found ->
+      print_string "boot: init not on the disk\n";
+      exit 1
+@
+
+%claude:
+You now know every function of this list. First [[Cap.boot]] creates the capabilities of the image. Then the disk is prepared, and the toplevel made available
+for the modules to come. Finally each module of [[init]] is loaded, in order:
+
+<<function [[Boot.load_file]]>>=
+(* A module's error said with its file: the compiler's, a file missing,
+ * and an exception its initialization raised. That one is the loaded
+ * modules', not the image's (Load): only a catch-all sees it, named
+ * by its first field, as the toplevel names a phrase's. *)
+let load_file (l : Load.t) (r : Cap.read) (file : string) : unit =
+  try Load.load l file (Files.read r file) with
+  | Lexer.Error (f, n, m) -> raise (Lexer.Error (f, n, m))
+  | Emit.Error (f, m) -> raise (Emit.Error (f, m))
+  | Not_found -> raise (Emit.Error (file, "not on the disk"))
+  | e ->
+      raise (Emit.Error (file, "exception " ^ field_ e 0 ^ " at its start"))
+@
+
+<<function [[Sources.lines]]>>=
+(* The lines of a text, the empty ones dropped: the files init and
+ * build list files so. *)
+let lines (s : string) : string list =
+  List.filter (fun l -> l <> "") (String.split_on_char '\n' s)
+@
+
+%claude:
+The other functions of [[Sources]] give the name of the module that corresponds to a file:
+
+<<function [[Sources.module_name]]>>=
+(* lib/List.ml is the module List, and hello.ml the module Hello, as
+ * OCaml names them. *)
+let module_name (file : string) : string =
+  let start = last file '/' (String.length file - 1) + 1 in
+  let stop = last file '.' (String.length file - 1) in
+  let c = file.[start] in
+  let upper = if c >= 'a' && c <= 'z' then Char.chr (Char.code c - 32) else c in
+  String.make 1 upper ^ String.sub file (start + 1) (stop - start - 1)
+@
+
+<<function [[Sources.last]]>>=
+(* The index of the last c in s before i, -1 if none. *)
+let rec last (s : string) (c : char) (i : int) : int =
+  if i < 0 || s.[i] = c then i else last s c (i - 1)
+@
+
+%claude:
+The file [[init]] is a list of names, for example:
+\begin{vdiagram}
+   lib/Stdlib.ml
+   lib/Char.ml
+   ...
+   kernel/Mem.ml
+   kernel/Cap.ml
+   ...
+   apps/Calc.ml
+   ...
+   system/Desktop.ml
+\end{vdiagram}
+
+%claude:
+If you want a system without games, remove some lines. If you want another kind of system, replace the last one. With [[system/Console.ml]] in place of [[system/Desktop.ml]], u-IX reads its commands
+on the terminal of the host, without any window. And with the modules of the compiler and a small main program, we get a system whose only job is to compile itself (Chapter~\ref{chap:advanced}).
+
+%claude:
+The last module never ends. Its initialization is the loop of the desktop, so [[List.iter]] never returns, and [[Boot]] stays for ever at the bottom of the
+stack. If an exception is raised during the start, there is no user interface yet to show it. The message is printed on the console, and the machine stops.
+
+\section{What is missing}
+
+%claude:
+The start takes 650 million instructions, almost all of them in the compiler, that is several seconds with a simple interpreter. This is the price of having only sources on the disk. It can be avoided by saving
+the memory of a machine already started, and continuing from there. We will do it in Chapter~\ref{chap:advanced}.
+
+%claude:
+The kernel is finished. We have files, threads, and commands, but nothing to see yet. The next part will put them on the screen.
 
 %##############################################################################
 \part{The User Interface}

@@ -1,3 +1,4 @@
+(*s: micro/kernel/devices/Input.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -15,6 +16,7 @@
 (* The events *)
 (*****************************************************************************)
 
+(*s: type [[Input.event]] *)
 (* A Key is a key typed, its byte (Return is '\n'), and comes again and
  * again while the key is held: a text wants nothing else. A Release is
  * the key let go: a game takes an arrow as held from its first Key to
@@ -28,7 +30,9 @@ type event =
   | Mouse of int * int * int
   | Timeout
   | End
+(*e: type [[Input.event]] *)
 
+(*s: constants [[Input]] buttons *)
 (* The buttons, bits of a Mouse's: a step of the wheel up or down, and
  * 32 for each step more in the same event. *)
 let left : int = 1
@@ -36,7 +40,9 @@ let middle : int = 2
 let right : int = 4
 let wheel_up : int = 8
 let wheel_down : int = 16
+(*e: constants [[Input]] buttons *)
 
+(*s: functions [[Input]] arrows *)
 (* The arrows, which the machine gives as the keys 128 to 131. *)
 type arrow = Up | Down | Left | Right
 
@@ -47,11 +53,13 @@ let arrow (c : char) : arrow option =
   | 130 -> Some Left
   | 131 -> Some Right
   | _ -> None
+(*e: functions [[Input]] arrows *)
 
 (*****************************************************************************)
 (* Waiting *)
 (*****************************************************************************)
 
+(*s: function [[Input.wait]] *)
 (* [wait i ms]: the next event, waited for ms milliseconds at most (0:
  * as long as it takes), the other threads running meanwhile
  * (Thread.wait). *)
@@ -65,3 +73,5 @@ let wait (_ : Cap.input) (ms : int) : event =
     | 3 -> Release (Char.chr (io_ 4 1 0 0))
     | 2 -> Mouse (io_ 4 2 0 0, io_ 4 3 0 0, io_ 4 4 0 0)
     | _ -> End
+(*e: function [[Input.wait]] *)
+(*e: micro/kernel/devices/Input.ml *)

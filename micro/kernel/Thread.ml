@@ -1,3 +1,4 @@
+(*s: micro/kernel/Thread.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -42,6 +43,7 @@
 (* The slots *)
 (*****************************************************************************)
 
+(*s: variables [[Thread]] slots *)
 (* The slots' functions, and whether each has started. *)
 let bodies_ : (unit -> unit) array = Array.make Mem.max_threads (fun () -> ())
 let fresh_ : bool array = Array.make Mem.max_threads false
@@ -49,14 +51,18 @@ let fresh_ : bool array = Array.make Mem.max_threads false
 (* The slot that switched to the one running: its sp is known only once
  * the switch returns, on the other stack. *)
 let prev_ : int ref = ref 0
+(*e: variables [[Thread]] slots *)
 
+(*s: function [[Thread.after_]] *)
 (* The stack left, on the one taken: its sp kept, unless its thread
  * ended. Nothing is allocated between the switch and this, so the
  * collector never reads a stale sp. *)
 let after_ (sp : int) : unit =
   let i = !prev_ in
   if Mem.stack_top i <> 0 then Mem.set_stack i sp (Mem.stack_top i)
+(*e: function [[Thread.after_]] *)
 
+(*s: function [[Thread.next_]] *)
 (* The next slot after i that has a thread, i itself if none. *)
 let next_ (i : int) : int =
   let j = ref ((i + 1) mod Mem.max_threads) in
@@ -64,11 +70,13 @@ let next_ (i : int) : int =
     j := (!j + 1) mod Mem.max_threads
   done;
   !j
+(*e: function [[Thread.next_]] *)
 
 (*****************************************************************************)
 (* Switching *)
 (*****************************************************************************)
 
+(*s: function [[Thread.go_]] *)
 (* [go_ j]: the machine given to slot j's thread. No trap comes
  * meanwhile: the timer is off, and the stack's floor (Mem.floor) the
  * lowest, until the thread that goes on has its own again. The budget
@@ -83,7 +91,9 @@ let rec go_ (j : int) : unit =
   if fresh_.(Mem.running ()) then start_ ();
   ignore (Mem.floor floor);
   Trap.give (if Mem.running () = 0 then left else Trap.whole ())
+(*e: function [[Thread.go_]] *)
 
+(*s: function [[Thread.start_]] *)
 (* A fresh thread's function run, on its stack; then its slot freed and
  * the next thread taken, for good. An exception its function lets out
  * is said, and ends the thread alone. The next is chosen before the
@@ -101,17 +111,21 @@ and start_ () : unit =
   let j = next_ i in
   Mem.set_stack i 0 0;
   go_ j
+(*e: function [[Thread.start_]] *)
 
+(*s: function [[Thread.yield]] *)
 (* The machine given to the next thread, if there is one. *)
 let yield () : unit =
   let i = Mem.running () in
   let j = next_ i in
   if j <> i then go_ j
+(*e: function [[Thread.yield]] *)
 
 (*****************************************************************************)
 (* Spawning *)
 (*****************************************************************************)
 
+(*s: function [[Thread.spawn]] *)
 (* [spawn f]: f made a thread, which runs at a yield: its stack's top words made
  * as Mem.switch leaves them (the handler none, fp four words of zeros
  * above, the sp taken a word of no use). Failure when there are
@@ -126,7 +140,9 @@ let spawn (f : unit -> unit) : unit =
   Mem.set_stack !k (top - 28) top;
   bodies_.(!k) <- f;
   fresh_.(!k) <- true
+(*e: function [[Thread.spawn]] *)
 
+(*s: function [[Thread.count]] *)
 (* The threads there are, the first one included. *)
 let count () : int =
   let n = ref 0 in
@@ -134,11 +150,13 @@ let count () : int =
     if Mem.stack_top i <> 0 then incr n
   done;
   !n
+(*e: function [[Thread.count]] *)
 
 (*****************************************************************************)
 (* The clock and the waits *)
 (*****************************************************************************)
 
+(*s: constant [[Thread.clock_]] *)
 (* u-IX's clock, in ms: the time the threads waited for the devices,
  * the waits that ended with nothing (wait() below), which a wait's
  * end is counted on. The waits come one after the other, so it follows
@@ -146,11 +164,15 @@ let count () : int =
  * thread computes, and goes as the events go under micro-machine
  * -events, whose waits take no time. *)
 let clock_ : int ref = ref 0
+(*e: constant [[Thread.clock_]] *)
 
+(*s: function [[Thread.now]] *)
 (* The clock read, by who holds its capability: the waits themselves
  * need none, as a thread may always give the others its time. *)
 let now (_ : Cap.clock) : int = !clock_
+(*e: function [[Thread.now]] *)
 
+(*s: function [[Thread.waited_]] *)
 (* [waited_ poll ms start]: wait's polls, from start on the clock. *)
 let rec waited_ (poll : int -> bool) (ms : int) (start : int) : bool =
   let t =
@@ -163,10 +185,14 @@ let rec waited_ (poll : int -> bool) (ms : int) (start : int) : bool =
   | _ when came -> true
   | _ when ms > 0 && !clock_ - start >= ms -> false
   | _ -> yield (); waited_ poll ms start
+(*e: function [[Thread.waited_]] *)
 
+(*s: function [[Thread.wait]] *)
 (* [wait poll ms]: poll t asks a device whether something came within t
  * ms (0: as long as it takes), until it does, or ms passed on the
  * clock (0: never). With other threads, poll waits 10 ms at most, and
  * they run between two polls; alone, it waits the whole time. Whether
  * something came. ^C ends the wait of a command (Trap.check). *)
 let wait (poll : int -> bool) (ms : int) : bool = waited_ poll ms !clock_
+(*e: function [[Thread.wait]] *)
+(*e: micro/kernel/Thread.ml *)

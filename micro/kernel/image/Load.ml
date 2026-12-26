@@ -1,3 +1,4 @@
+(*s: micro/kernel/image/Load.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -27,13 +28,18 @@
 (* The code area *)
 (*****************************************************************************)
 
+(*s: type [[Load.t]] *)
 type t = { mutable types : Types.state; mutable code : Emit.state }
 
 let create () : t = { types = Types.create (); code = Emit.create () }
+(*e: type [[Load.t]] *)
 
+(*s: function [[Load.write]] *)
 let write (a : int) (bytes : string) : unit =
   Mem.blit (Mem.addr bytes + 4) a (String.length bytes)
+(*e: function [[Load.write]] *)
 
+(*s: function [[Load.name]] *)
 (* The functions just placed named, for micro-machine -profile: each a
  * record of the code area, which does not move and is in a state
  * saved, linked to the records before it (Mem.names()): the next
@@ -46,11 +52,13 @@ let name (at : int) (s : string) : unit =
   Mem.poke (r + 8) (String.length s);
   write (r + 12) s;
   Mem.set_names r
+(*e: function [[Load.name]] *)
 
 (*****************************************************************************)
 (* Loading *)
 (*****************************************************************************)
 
+(*s: function [[Load.run_checked]] *)
 (* [run_checked t file m items]: the module m's items, checked already
  * (the toplevel's phrases are, by Types.check_phrase()), compiled,
  * loaded and run. *)
@@ -67,7 +75,9 @@ let run_checked (t : t) (file : string) (m : string)
   let run : unit -> unit = Mem.obj (Compile.address t.code init) in
   Compile.forget t.code items;
   Trap.free run
+(*e: function [[Load.run_checked]] *)
 
+(*s: function [[Load.load]] *)
 (* [load t file text]: the module of file (Sources.module_name()), its
  * text compiled and loaded, then its initialization run. Raises what the
  * compiler raises (Lexer.Error, Emit.Error), Heap.Code_full, and
@@ -76,7 +86,9 @@ let load (t : t) (file : string) (text : string) : unit =
   let m = Sources.module_name file in
   let items = Parser.parse file text in
   run_checked t file m (Types.check_module t.types file m items)
+(*e: function [[Load.load]] *)
 
+(*s: function [[Load.again]] *)
 (* [again t file text]: load, in a session: the module may be loaded
  * already, and the new one then takes its name. The modules loaded
  * before keep the old one, whose code stays, so it is refused when their
@@ -101,3 +113,5 @@ let again (t : t) (file : string) (text : string) : unit =
     t.types <- types;
     t.code <- code;
     raise e
+(*e: function [[Load.again]] *)
+(*e: micro/kernel/image/Load.ml *)

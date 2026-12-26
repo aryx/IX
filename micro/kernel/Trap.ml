@@ -1,3 +1,4 @@
+(*s: micro/kernel/Trap.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -46,20 +47,25 @@
  * stopped, only disturbed.
  *)
 
+(*s: exceptions [[Trap]] *)
 exception Interrupted
 exception Too_long
 exception Bad_address
 (* The machine's other faults: a bad opcode, a device it has not. *)
 exception Bad_instruction
+(*e: exceptions [[Trap]] *)
 
 (*****************************************************************************)
 (* The timer *)
 (*****************************************************************************)
 
+(*s: function [[Trap.timer]] *)
 (* [timer n]: the trap in n instructions, never when n is 0; the answer,
  * how many were left before it, 0 when it was off. *)
 let timer (n : int) : int = io_ 6 3 n 0
+(*e: function [[Trap.timer]] *)
 
+(*s: variables [[Trap]] tick and slice *)
 (* The instructions between two looks at the input: 25 ms by
  * micro-machine's interpreter. (Changed by the traps' test alone.) *)
 let tick : int ref = ref 1_000_000
@@ -68,7 +74,9 @@ let tick : int ref = ref 1_000_000
  * interpreter. A phrase may change it: Trap.slice := 0 is no limit,
  * and ^C alone stops it. *)
 let slice : int ref = ref 200_000_000
+(*e: variables [[Trap]] tick and slice *)
 
+(*s: functions [[Trap]] take and give *)
 (* What a command may still run, its budget, is the timer's and what is
  * left after this tick, here. 0 is no budget, the timer off (no command
  * runs); endless is no limit. *)
@@ -91,7 +99,9 @@ let give (n : int) : unit =
 
 (* A command's whole budget. *)
 let whole () : int = if !slice = 0 then endless else !slice
+(*e: functions [[Trap]] take and give *)
 
+(*s: function [[Trap.limited]] *)
 (* [limited f]: f (), stopped by Too_long after a slice, or by ^C. The
  * budget it found goes on after it: one limited function may call
  * another.
@@ -112,11 +122,15 @@ let limited (f : unit -> 'a) : 'a =
       v
     with e -> restore (); raise e
   with e -> restore (); raise e
+(*e: function [[Trap.limited]] *)
 
+(*s: function [[Trap.typed_]] *)
 (* Whether ^C was typed, which is then taken from the input: device 4's
  * operation 5, as Input's others. *)
 let typed_ () : bool = io_ 4 5 0 0 = 1
+(*e: function [[Trap.typed_]] *)
 
+(*s: function [[Trap.check]] *)
 (* [check ()]: for who waits, and so runs too few instructions for a tick
  * to come soon (Thread.wait): Interrupted raised if ^C was typed, and a
  * command runs. *)
@@ -124,11 +138,13 @@ let check () : unit =
   let left = take () in
   give left;
   if left <> 0 && Mem.held () = 0 && typed_ () then raise Interrupted
+(*e: function [[Trap.check]] *)
 
 (*****************************************************************************)
 (* The critical sections *)
 (*****************************************************************************)
 
+(*s: function [[Trap.with_held_]] *)
 (* f () with so many critical sections around it. *)
 let with_held_ (n : int) (f : unit -> 'a) : 'a =
   let before = Mem.held () in
@@ -136,20 +152,26 @@ let with_held_ (n : int) (f : unit -> 'a) : 'a =
   let v = try f () with e -> Mem.set_held before; raise e in
   Mem.set_held before;
   v
+(*e: function [[Trap.with_held_]] *)
 
+(*s: functions [[Trap]] critical and free *)
 (* [critical f]: f (), which no trap stops; [free f]: f (), which traps
  * may stop, called from a critical section (the loader's, which runs
  * the module it loaded). *)
 let critical (f : unit -> 'a) : 'a = with_held_ (Mem.held () + 1) f
 let free (f : unit -> 'a) : 'a = with_held_ 0 f
+(*e: functions [[Trap]] critical and free *)
 
 (*****************************************************************************)
 (* The handler *)
 (*****************************************************************************)
 
+(*s: function [[Trap.renew_]] *)
 let renew_ () : unit =
   give (if !slice = 0 then endless else !slice + 10_000)
+(*e: function [[Trap.renew_]] *)
 
+(*s: function [[Trap.handler]] *)
 (* The machine's causes are 1 the timer, 2 a bad address, 3 the stack's
  * overflow, 4 a division by zero, 5 any other. Nothing is allocated
  * before the raise: the stack of the code interrupted may hold words that
@@ -175,7 +197,9 @@ let handler (cause : 'a) : unit =
     | 3 -> raise Stack_overflow
     | 4 -> raise Division_by_zero
     | _ -> raise Bad_instruction
+(*e: function [[Trap.handler]] *)
 
+(*s: function [[Trap.start]] *)
 (* The machine's traps given to the handler, by the system's last module
  * (Desktop, Console): before, a fault stops the machine, as it does the
  * programs that run without a kernel. *)
@@ -183,3 +207,5 @@ let start () : unit =
   Mem.set_held 0;
   ignore (Mem.floor (Mem.floor_of (Mem.running ())));
   Mem.set_handler handler
+(*e: function [[Trap.start]] *)
+(*e: micro/kernel/Trap.ml *)

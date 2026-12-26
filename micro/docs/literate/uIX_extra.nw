@@ -8,68 +8,6 @@
 %claude: for the chapter on threads (switch, the stacks, the traps), and those on the loader and
 % the toplevel (the table of names, the entry), once they are written.
 
-<<external [[Mem.switch]]>>=
-(* [switch sp]: the machine goes on with the stack whose sp is the
- * argument, where a switch() left it (Thread), and returns the sp of
- * the stack it left, which a switch to it later resumes: that switch()
- * returns there. Each stack keeps its fp and its innermost exception
- * handler (Compile's switch, a few instructions):
- *
- *     the stack left            the stack taken
- *     | ...         |           | ...         |
- *     | sp taken    |           | (its sp)    |
- *     | fp          |           | fp          |  -> fp
- *     | handler     | <- sp     | handler     |  -> the innermost handler
- *       returned                  sp, the argument
- *)
-external switch : int -> int = "switch"
-@
-
-<<functions [[Mem]] kernel entry>>=
-(* The kernel's entry: a word the machine keeps for the kernel, the
- * address where the boot left what the modules it loads must reach,
- * since they do not see the image's (Command). 0 until set. *)
-let entry () : int = io_ 1 6 0 0
-let set_entry (a : int) : unit = ignore (io_ 1 7 a 0)
-@
-
-<<functions [[Mem]] table of names>>=
-(* The loader's table of names (Load), another word the machine keeps,
- * for micro-machine -profile. 0 until set. *)
-let names () : int = io_ 1 8 0 0
-let set_names (a : int) : unit = ignore (io_ 1 9 a 0)
-@
-
-<<function [[Mem.top]]>>=
-(* The stacks. Slot 0's is the upper half of the stack's area; the
- * others' are cut from the lower half, above the table (Thread). The top
- * of slot i's, for i from 1, slot 0's being the memory's end. *)
-let top (i : int) : int =
-  let bottom = limit () + (8 * (max_threads + 1)) in
-  let half = limit () + ((size () - limit ()) / 2) in
-  let each = (((half - bottom) / (max_threads - 1)) / 4) * 4 in
-  bottom + (i * each)
-@
-
-<<function [[Mem.floor_of]]>>=
-(* Slot i's floor. *)
-let floor_of (i : int) : int =
-  (if i = 0 then limit () + ((size () - limit ()) / 2) else top (i - 1))
-  + reserve
-@
-
-<<functions [[Mem]] trap handler>>=
-(* [set_handler f]: the traps call f, given their cause, whose word is
- * not an int's: addr gives it. A fault's stack is cut first to the
- * innermost exception handler (word 20, Emit.trap_word). *)
-let set_handler (f : 'a -> unit) : unit =
-  ignore (io_ 1 5 (peek (addr f)) 20)
-
-(* [resume ()] ends the function set_handler was given: the code
- * interrupted goes on. *)
-external resume : unit -> 'a = "resume"
-@
-
 <<micro/kernel/Mem.ml>>=
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
@@ -1090,49 +1028,6 @@ let counted (m : t) : int * int array =
 
 %claude: for the chapter on the loader: a module loaded again.
 
-<<functions [[Types]] a module loaded again>>=
-(* A copy of the table l, without the names of the module m. *)
-let drop (m : string) (l : (string, 'a) Hashtbl.t) : (string, 'a) Hashtbl.t =
-  let kept = Hashtbl.create 4096 in
-  Hashtbl.fold
-    (fun (n : string) (x : 'a) (() : unit) ->
-      if module_of n <> m then Hashtbl.replace kept n x)
-    l ();
-  kept
-
-(* A state apart from st, which stays as it is, without the module m. *)
-let without (st : state) (m : string) : state =
-  { st with values = drop m st.values; kinds = drop m st.kinds;
-    cdecls = drop m st.cdecls; fdecls = drop m st.fdecls }
-
-(* A module but m with a name in l that uses says uses m's types, or
- * found. *)
-let user_in (m : string) (l : (string, 'a) Hashtbl.t) (uses : 'a -> bool)
-    (found : string) : string =
-  Hashtbl.fold
-    (fun (n : string) (x : 'a) (found : string) ->
-      if module_of n <> m && uses x then module_of n else found)
-    l found
-
-(* [uses m t]: whether t is made of one of m's types. *)
-let rec uses (m : string) (t : ty) : bool =
-  match repr t with
-  | Tcon (n, ts) -> module_of n = m || List.exists (uses m) ts
-  | _ -> false
-
-(* A module whose types are made of m's, "" if none. If m came back with
- * its types changed, that module would still give values of the old
- * ones, taken for the new. *)
-let user (st : state) (m : string) : string =
-  let alias (k : kind) : bool =
-    match k with Dalias t -> uses m t | _ -> false
-  in
-  user_in m st.values (uses m)
-    (user_in m st.kinds alias
-       (user_in m st.cdecls (fun (d : cdecl) -> List.exists (uses m) d.cargs)
-          (user_in m st.fdecls (fun (d : fdecl) -> uses m d.fty) "")))
-@
-
 \subsection*{[[micro/compiler/Types.ml]]}
 
 <<micro/compiler/Types.ml>>=
@@ -1305,64 +1200,6 @@ let user (st : state) (m : string) : string =
 
 
 %claude: for the chapter on the loader.
-
-<<function [[Compile.without]]>>=
-(* A state apart from st, which stays as it is, without the module m, to
- * load it again. No function is inlined any more: another module's body
- * would call the new m where its function calls the old. *)
-let without (st : Emit.state) (m : string) : Emit.state =
-  { st with values = Types.drop m st.values;
-    constrs = Types.drop m st.constrs; fields = Types.drop m st.fields;
-    inlines = Hashtbl.create 256 }
-@
-
-<<functions [[Compile]] size and address>>=
-(* The items' size in bytes. *)
-let size (items : Emit.item list) : int =
-  List.fold_left (fun n i -> n + size_of i) 0 items
-
-(* A label's address, once placed. *)
-let address (st : Emit.state) (l : string) : int = Hashtbl.find st.addrs l
-@
-
-<<function [[Compile.forget]]>>=
-(* [forget st items]: once the module of items is placed and its labels
- * read, those of its own code and data (a jump's, a string's) forgotten:
- * a module loaded later names only its exports.
- *
- * opti: kept, they were half of the blocks alive in a session, 24,000
- * of 46,600, which each collection copied. *)
-let forget (st : Emit.state) (items : Emit.item list) : unit =
-  let exports = List.filter (Hashtbl.mem st.addrs) st.exports in
-  let kept = List.map (fun l -> (l, address st l)) exports in
-  items |> List.iter (fun i ->
-      match i with
-      | Emit.Label l -> Hashtbl.remove st.addrs l
-      | _ -> ());
-  List.iter (fun (l, a) -> Hashtbl.replace st.addrs l a) kept;
-  st.exports <- []
-@
-
-<<function [[Compile.placed_names]]>>=
-(* The functions placed since the last call, each with its code's
- * address, for a profile (the loader's; micro-ml -map has an image's).
- * A label not placed, of a module whose compilation failed, is left
- * out. *)
-let placed_names (st : Emit.state) : (int * string) list =
-  let placed =
-    List.filter (fun (lab, _) -> Hashtbl.mem st.addrs lab) st.names in
-  st.names <- [];
-  List.map (fun (lab, n) -> (Hashtbl.find st.addrs lab, n)) placed
-@
-
-<<function [[Compile.global]]>>=
-(* [global st name]: the address of the slot of the toplevel name
- * (qualified, "M.x"), once placed. *)
-let global (st : Emit.state) (name : string) : int =
-  match Hashtbl.find st.values name with
-  | Emit.Gslot (l, _) -> address st l
-  | Emit.Gprim _ -> raise Not_found
-@
 
 \subsection*{[[micro/compiler/Emit.ml]]}
 
@@ -1654,5 +1491,741 @@ let global (st : Emit.state) (name : string) : int =
 <<function [[Compile.placed_names]]>>
 
 <<function [[Compile.global]]>>
+@
+
+\subsection*{[[micro/kernel/Cap.ml]]}
+
+<<micro/kernel/Cap.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The capabilities: one type per device. A module reaches a device only
+ * if it was handed a value of the device's type, and it cannot make one:
+ * a name that ends in _, as Disk_, is its module's own, which
+ * micro-ml checks (language.md). The types are the only protection in
+ * u-IX's one address space. They cost nothing at run time: a capability
+ * is the int 0.
+ *
+ * Only the boot calls boot() and hands the capabilities to who needs
+ * them (Desktop and Console, as env). Mem gets around all of this, and
+ * so would an external of one's own or Stdlib's io_:
+ * micro/kernel/analyze.dl's rules, checked by mini-analyze
+ * (micro/tests/analyze.sh), keep each to the kernel.
+ *
+ * A capability can also be a part of a device: read is the disk's
+ * reading only, so a function that takes it, like cat or ls, cannot
+ * change a file, and its type says so. Who holds the disk makes one
+ * with read(), as Plan 9 opens a file OREAD. That is all the combining
+ * u-IX needs: a function that reaches two devices takes two
+ * capabilities, where t-IX gives one object with the methods of both.
+ * t, all of them, is for who hands them on (Desktop, Console, the
+ * shell).
+ *)
+
+(*****************************************************************************)
+(* The devices' types *)
+(*****************************************************************************)
+
+<<types [[Cap]] of the devices>>
+
+<<type [[Cap.t]]>>
+
+(*****************************************************************************)
+(* Made *)
+(*****************************************************************************)
+
+<<function [[Cap.read]]>>
+
+<<constant [[Cap.booted_]]>>
+
+<<function [[Cap.boot]]>>
+@
+
+\subsection*{[[micro/kernel/Thread.ml]]}
+
+<<micro/kernel/Thread.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * Threads: functions that run in turn in the one address space, each
+ * on a stack of its own, as Plan 9's libthread runs its threads in a
+ * proc. A thread runs until it gives the machine to the next, by
+ * yield(), or ends; nothing gives the machine to another meanwhile, as
+ * in Oberon, but a thread that never yields is ended by the machine's
+ * timer (Trap). What a thread is waiting for (the network, another thread) it
+ * waits for by yielding until it comes; a device's wait (wait()) lasts
+ * 10 ms at most, the others running in between.
+ *
+ * A thread is a slot of Mem's table: its stack's sp while it sleeps,
+ * and its top, which the collector reads to scan each stack. Slot 0 is
+ * the first thread, on the machine's own stack, which never ends. The
+ * others' stacks are cut from the lower half of the stack's area (the
+ * memory's top quarter), above the table, the first thread keeping
+ * the upper half:
+ *
+ *     limit                                 half                     size
+ *     | table | 1 | 2 | ... | 15 |           | the first thread's stack |
+ *               each slot's top at its right; a stack grows to the left
+ *
+ * A switch (Mem.switch, a few instructions) leaves the stack's sp, fp
+ * and innermost handler on the stack left, and takes another's. The
+ * code that resumes is the one after that other thread's own switch,
+ * in go_ below, which a stack that never ran (spawn's) starts too: its
+ * words are made as a switch would have left them, and go_ then sees
+ * the slot is fresh and runs the thread's function. A stack that
+ * passes its floor (Mem.floor_of) is caught by the machine, and its
+ * thread ended by Stack_overflow (Trap).
+ *
+ * dropped:
+ * Against libthread: procs (one here), and the channels, which no
+ * part of u-IX needed: threads share the heap, and the one that waits
+ * yields until its value is there; against Oberon's tasks, called by
+ * the central loop, a thread keeps its place in a function, so a
+ * protocol need not be written as a state machine.
+ *)
+
+(*****************************************************************************)
+(* The slots *)
+(*****************************************************************************)
+
+<<variables [[Thread]] slots>>
+
+<<function [[Thread.after_]]>>
+
+<<function [[Thread.next_]]>>
+
+(*****************************************************************************)
+(* Switching *)
+(*****************************************************************************)
+
+<<function [[Thread.go_]]>>
+
+<<function [[Thread.start_]]>>
+
+<<function [[Thread.yield]]>>
+
+(*****************************************************************************)
+(* Spawning *)
+(*****************************************************************************)
+
+<<function [[Thread.spawn]]>>
+
+<<function [[Thread.count]]>>
+
+(*****************************************************************************)
+(* The clock and the waits *)
+(*****************************************************************************)
+
+<<constant [[Thread.clock_]]>>
+
+<<function [[Thread.now]]>>
+
+<<function [[Thread.waited_]]>>
+
+<<function [[Thread.wait]]>>
+@
+
+\subsection*{[[micro/kernel/Trap.ml]]}
+
+<<micro/kernel/Trap.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The traps: what the machine does by itself when a command runs too
+ * long, reads a bad address or fills its stack; and ^C. It calls the kernel's
+ * handler, below, which makes an exception of it, raised by the command
+ * where it was: so it ends the command, and is said where the command's
+ * other exceptions are (the Log, an application's box), and u-IX goes
+ * on.
+ *
+ *     Utils.forever ()          the machine          here
+ *     jumps, jumps, jumps...    timer: 3, 2, 1, 0 -> handler: ^C typed?
+ *     jumps, jumps, jumps... <---------------------- no: another tick
+ *     jumps, jumps, jumps...    timer: 3, 2, 1, 0 -> handler: ^C typed?
+ *     (Command's handler) <------------------------- yes: Interrupted
+ *
+ * The timer comes at each tick, a million instructions, and there the
+ * input is asked for a ^C (Interrupted); after a slice, some 200 ticks,
+ * the command ends without one (Too_long).
+ *
+ * The timer counts instructions, not time, so that a run is the same
+ * each time. It is on only while a command, an application's function or
+ * a thread runs (limited), where an exception has somewhere to go.
+ *
+ * design:
+ * - An exception can come between any two instructions, so what must be
+ *   done whole is a critical section: the collector, a file written, the
+ *   compiler's tables. The timer's trap there is put off: the handler
+ *   sets the timer again, for a little, and returns; a ^C stays in the
+ *   input meanwhile. A switch of
+ *   threads turns the timer off instead (Thread.go_).
+ * - A fault in a critical section stops the machine, since what it was
+ *   changing is broken.
+ * - A command's own data is not protected: one stopped in the middle of
+ *   a change leaves it there, as with OCaml's Sys.Break.
+ *
+ * - The input is asked at the timer's trap, and has no trap of its own:
+ *   the machine stays simpler, its JITs know the timer alone, and a test
+ *   where ^C comes is the same at each run.
+ *
+ * dropped:
+ * Against tiny-kernel, whose clock's interrupt takes the processor from
+ * a process and gives it to another: here it only ends what runs too
+ * long. The threads still give the machine to each other themselves.
+ * The code of a program that catches every exception in a loop is not
+ * stopped, only disturbed.
+ *)
+
+<<exceptions [[Trap]]>>
+
+(*****************************************************************************)
+(* The timer *)
+(*****************************************************************************)
+
+<<function [[Trap.timer]]>>
+
+<<variables [[Trap]] tick and slice>>
+
+<<functions [[Trap]] take and give>>
+
+<<function [[Trap.limited]]>>
+
+<<function [[Trap.typed_]]>>
+
+<<function [[Trap.check]]>>
+
+(*****************************************************************************)
+(* The critical sections *)
+(*****************************************************************************)
+
+<<function [[Trap.with_held_]]>>
+
+<<functions [[Trap]] critical and free>>
+
+(*****************************************************************************)
+(* The handler *)
+(*****************************************************************************)
+
+<<function [[Trap.renew_]]>>
+
+<<function [[Trap.handler]]>>
+
+<<function [[Trap.start]]>>
+@
+
+\subsection*{[[micro/kernel/Files.ml]]}
+
+<<micro/kernel/Files.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The files: a flat directory of names, where a name may hold '/'
+ * ("lib/List.ml"), which gives directories without their code, as
+ * Plan 9's archives and Oberon's first file system did. A file is its
+ * bytes in sectors one after the other, so it is read and written
+ * whole, by sectors, and its place is found first fit.
+ *
+ *     sector 0       the magic "uIX1"
+ *     sectors 1-16   the directory: 256 entries of 64 bytes,
+ *                    a name (56 bytes, NUL padded), the first sector,
+ *                    the length in bytes (little-endian words)
+ *     sectors 17-    the files' bytes
+ *
+ * No B-tree, no sector table, no cache: the directory is read from the
+ * disk at each call, so two modules using Files at once (the image's
+ * and a loaded one) see the same files. A file rewritten bigger moves,
+ * and the holes it leaves are filled by the next files that fit; a
+ * disk full of holes would want them moved together, not done.
+ *
+ * dropped:
+ * Against t-IX's file system (KFS, in tiny-kernel): the inodes and
+ * their direct and indirect blocks, a file here being one run of
+ * sectors; directories, links and dates; writing nothing in place, so a
+ * machine stopped in the middle of a write can leave the directory and
+ * the bytes apart, where KFS commits by one block; the collector of
+ * free blocks, first fit finding them here; and the snapshots of
+ * /dump, which Vcs keeps instead, as files.
+ *)
+
+(*****************************************************************************)
+(* The layout *)
+(*****************************************************************************)
+
+<<exceptions [[Files]]>>
+
+<<constants [[Files]] layout>>
+
+(*****************************************************************************)
+(* The directory *)
+(*****************************************************************************)
+
+<<function [[Files.get_byte_]]>>
+
+<<function [[Files.get_word]]>>
+
+<<function [[Files.set_word]]>>
+
+<<function [[Files.get_sectors_]]>>
+<<function [[Files.put_sectors_]]>>
+
+<<function [[Files.directory]]>>
+
+<<function [[Files.save]]>>
+
+<<function [[Files.name_end_]]>>
+
+<<function [[Files.name]]>>
+
+<<function [[Files.set_name]]>>
+
+<<functions [[Files]] fields of an entry>>
+
+<<function [[Files.same_]]>>
+
+<<function [[Files.named]]>>
+
+<<function [[Files.find_from_]]>>
+
+<<function [[Files.find]]>>
+
+<<function [[Files.sectors_of]]>>
+
+<<function [[Files.taken_]]>>
+
+<<function [[Files.fit_]]>>
+
+<<function [[Files.place]]>>
+
+(*****************************************************************************)
+(* The disk *)
+(*****************************************************************************)
+
+<<function [[Files.formatted]]>>
+
+<<function [[Files.format]]>>
+
+(*****************************************************************************)
+(* The files *)
+(*****************************************************************************)
+
+<<function [[Files.read]]>>
+
+<<function [[Files.write]]>>
+
+<<function [[Files.exists]]>>
+
+<<function [[Files.remove]]>>
+
+<<function [[Files.list]]>>
+@
+
+\subsection*{[[micro/kernel/image/Load.ml]]}
+
+<<micro/kernel/image/Load.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The loader: a module's source compiled, linked to the modules loaded
+ * before it by their names, written in the code area, and run. The
+ * plan's loader read compiled modules from the disk; but the toplevel,
+ * which is the shell, must compile what it is given anyway. So the
+ * loader is micro-ml kept running: its checker's and its compiler's
+ * tables are those of the modules loaded, a module's names are resolved
+ * against them, and its code goes to the address the code area gives
+ * (Heap.code()), with its globals made roots of the collector.
+ *
+ * The modules the loader loads are apart from those of the image that
+ * runs it: a loaded List is not the image's List, and the image's
+ * modules are not seen by the loaded ones. The image is the kernel and
+ * micro-ml; the system is what it loads.
+ *
+ * dropped:
+ * Against t-IX's way from a source to a running program (tiny-ml -c,
+ * tiny-as, tiny-lk, tiny-ar, tiny-build, then the kernel's exec): the
+ * object files and their relocations, the archives, the executable and
+ * its file, the build file, and a process to run it in. A module loaded
+ * runs in the one address space, and is never unloaded.
+ *)
+
+(*****************************************************************************)
+(* The code area *)
+(*****************************************************************************)
+
+<<type [[Load.t]]>>
+
+<<function [[Load.write]]>>
+
+<<function [[Load.name]]>>
+
+(*****************************************************************************)
+(* Loading *)
+(*****************************************************************************)
+
+<<function [[Load.run_checked]]>>
+
+<<function [[Load.load]]>>
+
+<<function [[Load.again]]>>
+@
+
+\subsection*{[[micro/kernel/image/Toplevel.ml]]}
+
+<<micro/kernel/image/Toplevel.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The toplevel, which is u-IX's shell: a phrase, an expression of u-ML
+ * selected or clicked in any text, compiled against every module
+ * loaded, run, and its value printed with its type, as OCaml's
+ * toplevel prints it:
+ *
+ *     Files.list env.read       - : string list = ["init"; ...]
+ *     1 + 2                     - : int = 3
+ *
+ * A phrase is a module of its own, Phrase1, Phrase2..., whose one
+ * value is it = fun (env : Cap.t) -> phrase: env is how a command gets
+ * the capabilities, and what it may touch is in its type. A function
+ * whose first parameter is a capability is given it from env when the
+ * phrase does not (Types.var), as Oberon's commands take no argument:
+ * Edit.save is Edit.save env.disk, Files.list is Files.list env.read.
+ * The value is printed by walking it with its type: ints, strings,
+ * chars, bools, lists, tuples and options; a function is <fun>, any
+ * other value <abstr>.
+ *
+ * The toplevel is the image's, since only the image's loader knows the
+ * loaded modules; they call it through Command, for which serve()
+ * leaves it at the kernel's entry.
+ *)
+
+(*****************************************************************************)
+(* The toplevel *)
+(*****************************************************************************)
+
+<<type [[Toplevel.t]]>>
+
+(*****************************************************************************)
+(* Values shown *)
+(*****************************************************************************)
+
+<<function [[Toplevel.show]]>>
+
+(*****************************************************************************)
+(* A phrase run *)
+(*****************************************************************************)
+
+<<function [[Toplevel.run]]>>
+
+<<function [[Toplevel.raised]]>>
+
+<<function [[Toplevel.attempt]]>>
+
+(*****************************************************************************)
+(* The commands *)
+(*****************************************************************************)
+
+<<function [[Toplevel.eval]]>>
+
+<<function [[Toplevel.is_string]]>>
+
+<<function [[Toplevel.plain]]>>
+
+<<function [[Toplevel.answer]]>>
+
+<<function [[Toplevel.names]]>>
+
+<<function [[Toplevel.value]]>>
+
+<<function [[Toplevel.load]]>>
+
+(*****************************************************************************)
+(* The kernel's entry *)
+(*****************************************************************************)
+
+<<function [[Toplevel.serve]]>>
+@
+
+\subsection*{[[micro/kernel/Command.ml]]}
+
+<<micro/kernel/Command.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The toplevel, as the modules the boot loads reach it. They do not see
+ * the image's modules (Load), and the toplevel is the image's: its
+ * compiler's tables are those of every module loaded. So the boot
+ * leaves its toplevel, a function, in a word of the code area that the
+ * collector keeps up to date (a root), and gives that word's address
+ * to the machine, as the kernel's entry (Mem.entry()). Command reads it
+ * there and calls it: a system call, made by an ordinary call.
+ *)
+
+(*****************************************************************************)
+(* The kernel's entry *)
+(*****************************************************************************)
+
+<<function [[Command.toplevel]]>>
+
+(*****************************************************************************)
+(* The commands *)
+(*****************************************************************************)
+
+<<function [[Command.run]]>>
+
+<<function [[Command.value]]>>
+
+<<function [[Command.answer]]>>
+
+<<function [[Command.names]]>>
+
+<<function [[Command.typed]]>>
+
+<<function [[Command.load]]>>
+@
+
+\subsection*{[[micro/compiler/Sources.ml]]}
+
+<<micro/compiler/Sources.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The source files: those on the console's input, which Boot writes
+ * to the disk, and the names of the files that the programs on u-IX
+ * read from there (Boot, Self). On the input, each file is a line with
+ * its name, a line with its number of lines, then its lines; an empty
+ * line ends them (micro/tests/boot.sh and self.sh write them).
+ *)
+
+(*****************************************************************************)
+(* Names *)
+(*****************************************************************************)
+
+<<function [[Sources.last]]>>
+
+<<function [[Sources.module_name]]>>
+
+(*****************************************************************************)
+(* Files and lines *)
+(*****************************************************************************)
+
+<<function [[Sources.read_lines]]>>
+
+<<function [[Sources.next]]>>
+
+<<function [[Sources.lines]]>>
+@
+
+\subsection*{[[micro/kernel/image/Boot.ml]]}
+
+<<micro/kernel/image/Boot.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The boot: the image is the kernel and micro-ml (micro/docs/boot.md).
+ * On an empty disk it makes a file system; the files that come on the
+ * console's input (Sources: the host's way in, the only one before the
+ * screen) are written to it, replacing those of the same name. It
+ * leaves its toplevel at the kernel's entry (Toplevel.serve), then
+ * loads the modules that the disk's file init lists, one per line, each
+ * run as it is loaded: the library's first, then the system's.
+ *
+ * dropped:
+ * Against tiny-kernel's boot (TinyKernel): the programs the image
+ * carries to repair a disk, the root as a union of the disk's, /boot's
+ * and /dump's, and the second disk, of the sources.
+ *)
+
+(*****************************************************************************)
+(* The files installed *)
+(*****************************************************************************)
+
+<<function [[Boot.install]]>>
+
+(*****************************************************************************)
+(* The modules loaded *)
+(*****************************************************************************)
+
+<<function [[Boot.load_file]]>>
+
+(*****************************************************************************)
+(* The boot *)
+(*****************************************************************************)
+
+<<function [[Boot.()]]>>
+@
+
+%******************************************************************************
+\section{[[micro/kernel/devices/]]}
+%******************************************************************************
+
+\subsection*{[[micro/kernel/devices/Disk.ml]]}
+
+<<micro/kernel/devices/Disk.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The disk's driver: a sector between the disk and a bytes, by the
+ * machine's device 2 (micro/docs/machine.md). No cache: the machine's
+ * disk is the host's memory, and the files read and write whole
+ * sectors.
+ *
+ * The device copies to or from an address, the bytes' own, which
+ * Mem.addr() gives: it holds until the next allocation, and nothing
+ * allocates between it and the device's call. Every function takes
+ * the disk's capability; the driver does nothing with it, the
+ * protection being that a caller without one cannot call.
+ *
+ * dropped:
+ * Against tiny-kernel's disks (KMachine's disk_dev and disk2_dev): the
+ * second disk.
+ *)
+
+(*****************************************************************************)
+(* Sectors *)
+(*****************************************************************************)
+
+<<constants [[Disk]] sectors>>
+
+<<function [[Disk.check]]>>
+
+<<function [[Disk.read]]>>
+
+<<function [[Disk.write]]>>
+@
+
+\subsection*{[[micro/kernel/devices/Input.ml]]}
+
+<<micro/kernel/devices/Input.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The keys and the mouse, by the machine's device 4: what the user does,
+ * one event at a time, waited for.
+ *
+ * dropped:
+ * Against tiny-kernel's (KDevices.mouse, KFiles' /dev/console and
+ * /dev/mouse): the files a program reads, the mouse a box that the
+ * kernel writes and the keys a tty's; here Desktop alone waits, for
+ * the keys and the mouse together.
+ *)
+
+(*****************************************************************************)
+(* The events *)
+(*****************************************************************************)
+
+<<type [[Input.event]]>>
+
+<<constants [[Input]] buttons>>
+
+<<functions [[Input]] arrows>>
+
+(*****************************************************************************)
+(* Waiting *)
+(*****************************************************************************)
+
+<<function [[Input.wait]]>>
+@
+
+\subsection*{[[micro/kernel/devices/Screen.ml]]}
+
+<<micro/kernel/devices/Screen.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The screen's driver, by the machine's device 3: width by height
+ * pixels, a byte each (red, green and blue in 3, 3 and 2 bits), which
+ * the machine shows when given them. The pixels are a bytes of the
+ * heap, Graphics' bitmap: show() gives the device their address, which
+ * holds since a device's call does not allocate (as Disk does).
+ *
+ * dropped:
+ * Against t-IX's screen (KDevices, KGraphics): the images stacked
+ * below it, the font's image and the mouse's look, and /dev/draw's
+ * messages; a program of u-IX draws in the screen's bitmap itself
+ * (Graphics), and Desktop shows it.
+ *)
+
+(*****************************************************************************)
+(* The device *)
+(*****************************************************************************)
+
+<<functions [[Screen]] size>>
+
+<<function [[Screen.show]]>>
+@
+
+\subsection*{[[micro/kernel/devices/Clock.ml]]}
+
+<<micro/kernel/devices/Clock.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The date and the time, by the machine's device 6: the host's clock,
+ * in UTC. The device gives it as two numbers, the days since
+ * 2000-01-01 and the seconds into the day, since u-ML's ints (30 bits)
+ * cannot hold the seconds since 1970, nor those since 2000 after 2017.
+ * Operation 0 reads the clock and gives the days; operation 1 gives
+ * the seconds of that same read, so that a read at midnight cannot take
+ * the day before and the seconds after.
+ *
+ * Operation 2 gives the milliseconds of another clock of the host's,
+ * for what must come at a regular pace (millis(), Desktop's tick).
+ *
+ * Thread.now() is a third clock: the time u-IX spent waiting, which
+ * runs only while it waits. All are read with Cap.clock.
+ *
+ * dropped:
+ * Against t-IX's TinyLibSystem.time, a number of seconds: a date apart
+ * from its fields; time zones; setting the clock.
+ *)
+
+(*****************************************************************************)
+(* The date *)
+(*****************************************************************************)
+
+<<type [[Clock.date]]>>
+
+<<function [[Clock.now]]>>
+
+<<function [[Clock.millis]]>>
+
+(*****************************************************************************)
+(* Shown *)
+(*****************************************************************************)
+
+<<function [[Clock.show]]>>
+@
+
+\subsection*{[[micro/kernel/devices/Speaker.ml]]}
+
+<<micro/kernel/devices/Speaker.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The speaker's driver, by the machine's device 7: samples of a signed
+ * byte each, 8,000 a second, as t-IX's speaker takes them. The host
+ * plays them after those given before, and says how many it has not
+ * played yet, so that a program keeps the speaker fed a little ahead,
+ * and no further: a tenth of a second of sound is 800 samples.
+ *
+ *     the program   --samples-->  [play]  --device 7-->  the host plays
+ *         ^                                                  |
+ *         +--------------- how many wait to be played --------+
+ *
+ * dropped:
+ * Against t-IX's speaker (KAudio): its voices, each a program's, mixed
+ * by the kernel; and a voice held back when it is a second ahead. u-IX
+ * has one program, and a function that plays more than it should only
+ * makes its own sound late.
+ *)
+
+(*****************************************************************************)
+(* The device *)
+(*****************************************************************************)
+
+<<constant [[Speaker.rate]]>>
+
+<<function [[Speaker.play]]>>
+
+<<function [[Speaker.tone]]>>
 @
 

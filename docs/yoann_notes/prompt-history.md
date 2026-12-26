@@ -92601,3 +92601,18 @@ Claude did not commit yet, and offered to run `make test` before committing and 
 **Yoann:**
 
 > commit and push
+
+------------------------------------------------------------------------
+
+## 2026-12-26 09:43
+
+**Yoann:**
+
+> the sentence "Running. click the screen ..." should maybe now be above, just under the machine window area, but above the serial console and its label no?
+
+**Claude (summary):**
+
+Claude moved the "Running. Click the screen to type in it…" line in `docs/u-ix.html` above the serial console label.
+Claude said the script finds that line by id, so nothing needs rebuilding.
+The status line move is uncommitted, and Claude has not checked it in a browser.
+Claude offered to run `make test`, then commit and push the status line move.

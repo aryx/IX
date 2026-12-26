@@ -7,8 +7,8 @@ main:
   LOAD 0        # its code
   CALL
   CONST 1
-  ASR            # HALT takes a word
-  HALT
+  ASR            # stop takes a word
+  JUMP stop
 
 loop:
   ENTER
@@ -36,3 +36,16 @@ again:
   .word 1271
 loop_clo:
   .word loop
+
+# the machine stopped, the status on top: the console's operation 0, a
+# message of four words on the stack, its address stored at -4
+stop:
+  SETGLOBAL status
+  CONST 0
+  CONST 0
+  GLOBAL status
+  CONST 0
+  SP
+  SETGLOBAL -4
+status:
+  .word 0

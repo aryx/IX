@@ -19,7 +19,7 @@ module Word = Machine.Word
 let help : string =
   "usage: micro-machine [-m megs] [-t] [-d disk] [-window | -events file]\n\
    [-size WxH] [-screen ppm] [-audio wav] [-save state] [-resume] [-count]\n\
-   [-profile [-map file]]\n\
+   [-profile [-map file] [-addresses file]]\n\
    [-jit | -jit-check] [-net dir] [-net-out] [-net-trace] image\n\
    Runs an image of u-IX's machine (micro/docs/machine.md): image.s as\n\
    text, any other file as words of 32 bits. -m: the memory in MiB (4);\n\
@@ -37,7 +37,8 @@ let help : string =
    -count: the instructions run, said on stderr at the end, then each\n\
    opcode's, the most run first. -profile: instead, each function's, the\n\
    most run first: the modules' names from the loader's table, the\n\
-   image's from -map's file (micro-ml -map).\n\
+   image's from -map's file (micro-ml -map). -addresses: each address's\n\
+   count too, in the file, and the memory at the end in file.mem.\n\
    -jit: the code run often made the processor's, in micro-machine-jit\n\
    (jit/arm32/), and with -count what it did said at the end;\n\
    -jit-check: the same, each block's run compared with the\n\
@@ -81,11 +82,15 @@ let number (x : string) : int option =
   | None -> None
 
 (* An instruction is a word, with an EXT's before when its operand is a
- * label or does not fit in 23 bits, as micro-ml's (Compile.fits). *)
+ * label or does not fit in 23 bits, as micro-ml's (Compile.fits); a
+ * jump to a label takes one, its distance in words (relative). *)
 let fits (x : string) : bool =
   match number x with
   | Some n -> n >= -0x400000 && n < 0x400000
   | None -> false
+
+let relative (op : string) (x : string) : bool =
+  number x = None && List.mem op [ "JUMP"; "JUMPZ"; "JUMPNZ" ]
 
 (* The bytes of a line's words: 0 for a label. *)
 let size (ws : string list) : int =
@@ -93,7 +98,7 @@ let size (ws : string list) : int =
   | [] -> 0
   | [ l ] when String.length l > 1 && l.[String.length l - 1] = ':' -> 0
   | ".word" :: _ -> 4
-  | [ _; x ] when not (fits x) -> 8
+  | [ op; x ] when not (fits x || relative op x) -> 8
   | _ -> 4
 
 let value (labels : (string, int) Hashtbl.t) (x : string) : int =
@@ -107,13 +112,17 @@ let opcode (op : string) : int =
   try Opcode.code (Opcode.of_name op)
   with Not_found -> failwith ("micro-machine: no instruction " ^ op)
 
-(* [code labels line]: the line's words in the image. *)
-let code (labels : (string, int) Hashtbl.t) (line : string) : int list =
+(* [code labels at line]: the line's words in the image, at the address
+ * at. *)
+let code (labels : (string, int) Hashtbl.t) (at : int) (line : string) :
+    int list =
   match words_of line with
   | [] -> []
   | [ _ ] as ws when size ws = 0 -> []
   | [ ".word"; x ] -> [ value labels x ]
   | [ op ] -> [ opcode op ]
+  | [ op; x ] when relative op x ->
+      [ (((value labels x - at) asr 2) lsl 8) lor opcode op ]
   | [ op; x ] when fits x -> [ (value labels x lsl 8) lor opcode op ]
   | [ op; x ] ->
       let v = value labels x in
@@ -133,7 +142,11 @@ let assemble (lines : string list) : int list =
            Hashtbl.replace labels (String.sub l 0 (String.length l - 1)) !at
        | _ -> ());
       at := !at + size ws);
-  let code = List.concat_map (code labels) lines in
+  at := 40;
+  let code = lines |> List.concat_map (fun line ->
+      let words = code labels !at line in
+      at := !at + (4 * List.length words);
+      words) in
   let label (l : string) (default : int) : int =
     try Hashtbl.find labels l with Not_found -> default
   in
@@ -224,6 +237,14 @@ let report (m : Machine.t) (map : string) (n : int array) : unit =
         Printf.eprintf "%10d %5.1f%% %s\n" k
           (100. *. float k /. float !total) name)
 
+(* -addresses': a line "address count" for each instruction run, and the
+ * memory (micro/tests/registers.py). *)
+let write_addresses (m : Machine.t) (file : string) (n : int array) : unit =
+  let line (i : int) (k : int) : string =
+    if k = 0 then "" else Printf.sprintf "%d %d\n" (4 * i) k in
+  write_file file (String.concat "" (Array.to_list (Array.mapi line n)));
+  write_file (file ^ ".mem") (Word.sub m.mem 0 (Word.size m.mem))
+
 (* -count's: the instructions run, then each opcode's, the most first. *)
 let report_counts (n : int array) : unit =
   let total = Array.fold_left ( + ) 0 n in
@@ -309,7 +330,7 @@ let () =
   let audio = ref "" in
   let count = ref false and size = ref "" in
   let jit = ref false and jit_check = ref false in
-  let profile = ref false and map = ref "" in
+  let profile = ref false and map = ref "" and addresses = ref "" in
   let net = ref "" and net_out = ref false and net_trace = ref false in
   let rec args (l : string list) : unit =
     match l with
@@ -327,6 +348,7 @@ let () =
     | "-jit-check" :: rest -> jit := true; jit_check := true; args rest
     | "-profile" :: rest -> profile := true; args rest
     | "-map" :: f :: rest -> map := f; args rest
+    | "-addresses" :: f :: rest -> addresses := f; args rest
     | "-size" :: s :: rest -> size := s; args rest
     | "-net" :: d :: rest -> net := d; args rest
     | "-net-out" :: rest -> net_out := true; args rest
@@ -377,6 +399,7 @@ let () =
       | _ when !profile ->
           let status, n = profiled m in
           report m !map n;
+          if !addresses <> "" then write_addresses m !addresses n;
           status
       | _ when !count ->
           let status, n = Machine.counted m in

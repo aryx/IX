@@ -8,7 +8,7 @@
  *
  * The device copies to or from an address, the bytes' own, which
  * Mem.addr() gives: it holds until the next allocation, and nothing
- * allocates between it and the IO instruction. Every function takes
+ * allocates between it and the device's call. Every function takes
  * the disk's capability; the driver does nothing with it, the
  * protection being that a caller without one cannot call.
  *

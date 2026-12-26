@@ -108,7 +108,7 @@ let ipi_dev = memsize - 64
  * limit, the memory's address and size (micro-machine's memory, a
  * string in its process), the most instructions to run, then the
  * command; storing 1 there runs it, up to an instruction it leaves to
- * micro-machine (an IO, a HALT, one that faults), and sets the first
+ * micro-machine (a device's call, one that faults), and sets the first
  * three words and the count to where it stopped; read, it says whether
  * this machine has one (0: its interpreter alone). The instructions
  * run count as the machine's own, its time moved by them. *)

@@ -91,7 +91,7 @@ let prims : (string * (word list * (Opcode.t * int) list * word)) list =
         (Opcode.Setfp, 0);
         (Opcode.Pop, 1); (Opcode.Global, Emit.exn_word) ],
       N));
-    ("io", ([ N; N; N; N ], [ (Opcode.Io, 0) ], N)) ]
+    ("io", ([ N; N; N; N ], Emit.device, N)) ]
 
 (* A value on top made the word w. *)
 let untag (st : Emit.state) (w : word) : unit =

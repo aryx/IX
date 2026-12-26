@@ -74,6 +74,10 @@ type t = {
   mutable width : int;  (* the screen's, the host's choice (1024 by 768) *)
   mutable height : int;
   mutable screen : int;  (* the address last shown, 0 if none *)
+  (* What a store in the mailbox does: mail(), but for a machine whose
+   * devices are another's, which stops there (tiny-machine's MicroCPU,
+   * -jit-check's twin). *)
+  mutable post : t -> int -> unit;
 }
 
 (* The machine stopped, its status. *)
@@ -124,7 +128,7 @@ let sector_size : int = 1024
 (* A packet's bytes at most, received. *)
 let packet_size : int = 2048
 
-(* The event's kind for IO, and its numbers. *)
+(* The event's kind for its device, and its numbers. *)
 let kind (e : event) : int =
   match e with
   | Timeout -> 0
@@ -208,6 +212,24 @@ let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
       max 0 (m.due - now)
   | _ -> fail m ("no device " ^ string_of_int dev ^ ", " ^ string_of_int op)
 
+(* The message at a, given to its device: its four words, from a up, are
+ * b, a, the operation and the device, in whose place the answer goes. *)
+let mail (m : t) (a : int) : unit =
+  let r = io m (get m (a + 12)) (get m (a + 8)) (get m (a + 4)) (get m a) in
+  set m (a + 12) (Word.word r)
+
+(* A STORE or a SETGLOBAL, at pc, of w at a, n words popped for it. On a
+ * Pause the machine is put back to before the instruction, whose words
+ * are still there, above sp. *)
+let store (m : t) (pc : int) (n : int) (a : int) (w : int) : unit =
+  if a <> Opcode.mailbox then set m a w
+  else
+    try m.post m w
+    with Pause ->
+      m.sp <- m.sp - (4 * n);
+      m.pc <- pc;
+      raise Pause
+
 (*****************************************************************************)
 (* An instruction *)
 (*****************************************************************************)
@@ -285,19 +307,18 @@ let step (m : t) : unit =
       (string_of_int pc ^ " " ^ Opcode.name op ^ " " ^ string_of_int x ^ "\n");
   m.pc <- next;
   match op with
-  | Opcode.Halt -> raise (Stop (pop m))
   | Opcode.Const -> push m x
   | Opcode.Local -> push m (get m (m.fp - (4 * (x + 1))))
   | Opcode.Setlocal -> set m (m.fp - (4 * (x + 1))) (pop m)
   | Opcode.Global -> push m (get m x)
-  | Opcode.Setglobal -> set m x (pop m)
+  | Opcode.Setglobal -> store m pc 1 x (pop m)
   | Opcode.Pop -> m.sp <- m.sp + (4 * x)
   | Opcode.Dup -> push m (get m m.sp)
   | Opcode.Load -> push m (get m (pop m + x))
   | Opcode.Store ->
       let v = pop m in
       let b = pop m in
-      set m (b + x) v
+      store m pc 2 (b + x) v
   (* The address of a word or a byte: a base, an index, scaled by 4 for
    * a word, and the offset x, in bytes, as an x86's base + 4 index +
    * offset (machine.md). *)
@@ -337,9 +358,10 @@ let step (m : t) : unit =
   | Opcode.Ge ->
       binary m op x
   | Opcode.Neg -> push m (Word.word (-pop m))
-  | Opcode.Jump -> m.pc <- x
-  | Opcode.Jumpz -> if pop m = 0 then m.pc <- x
-  | Opcode.Jumpnz -> if pop m <> 0 then m.pc <- x
+  (* (a distance from the instruction, in words) *)
+  | Opcode.Jump -> m.pc <- pc + (4 * x)
+  | Opcode.Jumpz -> if pop m = 0 then m.pc <- pc + (4 * x)
+  | Opcode.Jumpnz -> if pop m <> 0 then m.pc <- pc + (4 * x)
   | Opcode.Jumpi -> m.pc <- pop m
   (* A call as x86's: CALL pushes the return address, the callee's
    * ENTER and LEAVE make and drop its frame, RET n drops the n words
@@ -357,21 +379,6 @@ let step (m : t) : unit =
   | Opcode.Ret ->
       m.pc <- pop m;
       m.sp <- m.sp + (4 * x)
-  | Opcode.Io ->
-      let b = pop m in
-      let a = pop m in
-      let op = pop m in
-      let dev = pop m in
-      let r =
-        try io m dev op a b
-        with Pause ->
-          (* back to before this instruction: its operands are still
-           * there, above sp *)
-          m.sp <- m.sp - 16;
-          m.pc <- pc;
-          raise Pause
-      in
-      push m (Word.word r)
   | Opcode.Sp -> push m m.sp
   | Opcode.Setsp -> m.sp <- pop m
   | Opcode.Fp -> push m m.fp
@@ -403,7 +410,7 @@ let create (megs : int) (image : string) (trace : bool) : t =
     send = (fun _ -> ()); receive = (fun _ -> ""); time = (fun () -> 0);
     hear = (fun _ -> ()); millis = (fun () -> 0); due = 0;
     date = (0, 0); event = End; entry = 0; names = 0; width = 1024;
-    height = 768; screen = 0 }
+    height = 768; screen = 0; post = mail }
 
 (* The machine as a file, [state m], and the machine of such a file, as
  * it was, [resume s trace]: the 4 registers and the screen's (its size, its
@@ -441,15 +448,15 @@ let finish (m : t) (loop : unit -> unit) : int =
   | Stop n -> n
   | Invalid_argument _ -> (try fail m "bad address" with Stop n -> n)
 
-(* [run m]: the instructions until HALT or the console's exit (the
- * program's status: micro-ml's images exit with 2 on an uncaught
+(* [run m]: the instructions until the console's exit (the program's
+ * status: micro-ml's images exit with 2 on an uncaught
  * exception), or a fault (3, said); the status. *)
 let run (m : t) : int = finish m (fun () -> while true do step m done)
 
 (* [run_by m native]: run, native first running from pc what it can: the
  * same instructions, run by another (tiny-machine, through t-IX's
- * microcpu call), up to one it leaves to step (an IO, a HALT, one that
- * faults, or the end of its own count). *)
+ * microcpu call), up to one it leaves to step (a device's call, one
+ * that faults, or the end of its own count). *)
 let run_by (m : t) (native : t -> unit) : int =
   finish m (fun () -> while true do native m; step m done)
 

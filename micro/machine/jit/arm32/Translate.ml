@@ -329,7 +329,8 @@ let check_write (b : block) (s : state) (size : size) : unit =
 (*****************************************************************************)
 
 (* An instruction: its address, opcode, operand, and the words it takes
- * (2 after an EXT), decoded as Machine.step does. *)
+ * (2 after an EXT), decoded as Machine.step does; a jump's operand is
+ * made the address it goes to. *)
 type instr = { from : int; op : Opcode.t; x : int; words : int }
 
 let ops : Opcode.t array = Array.of_list (List.map fst Opcode.all)
@@ -346,7 +347,10 @@ let decode (mem : Word.mem) (limit : int) (pc : int) : instr option =
     in
     let c = w land 0xff in
     if c >= Array.length ops then None
-    else Some { from = pc; op = ops.(c); x; words }
+    else
+      let op = ops.(c) in
+      let x = if Opcode.relative op then pc + (4 * x) else x in
+      Some { from = pc; op; x; words }
 
 (* The comparison's condition, None for another opcode; and the
  * condition of its contrary. *)
@@ -470,8 +474,9 @@ let binary (b : block) (s : state) (op : Opcode.t) (x : int) : unit =
 (* Whether the instruction is translated. *)
 let translated (i : instr) : bool =
   match i.op with
-  | Opcode.Halt | Opcode.Io | Opcode.Blit | Opcode.Fill | Opcode.Cmp
+  | Opcode.Blit | Opcode.Fill | Opcode.Cmp
   | Opcode.Ext | Opcode.Div | Opcode.Mod -> false
+  | Opcode.Setglobal -> i.x <> Opcode.mailbox
   | Opcode.Pop | Opcode.Ret -> i.x >= 0 && i.x < 500
   | _ -> true
 
@@ -658,7 +663,7 @@ let instruction (b : block) (i : instr) (next : instr option) : after =
       Ended
   | Opcode.Setfp ->
       loaded_frame b (pop b); Next
-  | Opcode.Halt | Opcode.Io | Opcode.Blit | Opcode.Fill | Opcode.Cmp
+  | Opcode.Blit | Opcode.Fill | Opcode.Cmp
   | Opcode.Ext | Opcode.Div | Opcode.Mod -> raise Stop
 
 (*****************************************************************************)

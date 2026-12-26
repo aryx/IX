@@ -31,6 +31,19 @@ main:
   GE 2
   JUMPZ fail
   CONST 0
-  HALT
+  JUMP stop
 fail:
-  HALT
+  JUMP stop
+
+# the machine stopped, the status on top: the console's operation 0, a
+# message of four words on the stack, its address stored at -4
+stop:
+  SETGLOBAL status
+  CONST 0
+  CONST 0
+  GLOBAL status
+  CONST 0
+  SP
+  SETGLOBAL -4
+status:
+  .word 0

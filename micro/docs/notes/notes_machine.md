@@ -16,7 +16,9 @@ STORE at a byte offset, LOADX and STOREX (base + 4 index + offset),
 LOADB and STOREB; arithmetic and comparisons on words; JUMP, JUMPZ,
 JUMPNZ, JUMPI; x86's CALL, ENTER, LEAVE and RET; SP, FP and their
 stores; IO, BLIT, FILL, HALT; and EXT, the prefix of a big operand,
-an instruction being one word (`../machine.md`). Option 1 of section
+an instruction being one word (`../machine.md`). Since 2026-12-26 a
+jump's operand is a distance, and a store at the address -4 calls a
+device, in the place of IO and HALT. Option 1 of section
 3 below, a stack processor, was taken; option 2, registers, was not.
 
 ## 1. What the machine is

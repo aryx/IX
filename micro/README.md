@@ -88,7 +88,7 @@ Four things make this hold:
   rules that mini-analyze checks (`tests/analyze.sh`, in `make test`):
   1. only `Mem` may declare the machine's memory primitives;
   2. only the kernel may use `Mem`;
-  3. only a device's driver may use the IO instruction (`io_`);
+  3. only a device's driver may call a device (`io_`);
   4. only the boot may call `Cap.boot`;
   5. a driver's function that reaches its device takes a capability,
      so no way to a device is left open;

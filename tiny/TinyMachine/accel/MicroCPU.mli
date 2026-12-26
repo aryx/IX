@@ -13,14 +13,14 @@
  *     micro-machine (t-IX)     tiny-kernel         tiny-machine (host)
  *     regs, u-IX's memory ---> microcpu: the -----> MicroCPU.run:
  *                              memory's address,    Machine.step until
- *                              the device's words   an IO or a HALT
- *     Machine.step, the IO <-- the registers, <---- the registers, the
+ *                              the device's words   a device's call
+ *     Machine.step, it    <-- the registers, <---- the registers, the
  *                              the count            count run
  *
  * So u-IX runs at the host's speed for micro-cpu, as a guest of KVM
  * runs at the processor's: KVM_RUN returns at an access to a device,
  * which the user-space emulator (QEMU) does, as micro-machine does the
- * IO. The same instructions are run either way, so a run is the same
+ * call. The same instructions are run either way, so a run is the same
  * with and without it (micro/tests/tiny_long.sh's phrase and window).
  *
  * An instruction that faults (a bad address, a division by zero, the

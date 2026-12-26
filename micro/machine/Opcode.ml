@@ -5,8 +5,8 @@
  * and micro-machine, which runs them. What each one does is in
  * micro/docs/machine.md.
  *
- * In an image an instruction is two words: its opcode's number, then
- * its operand. The number is the opcode's rank in the type, which all
+ * In an image an instruction is a word, its opcode's number and its
+ * operand (Compile.write). The number is the opcode's rank in the type, which all
  * lists in the same order, with its name in the assembly text.
  *)
 
@@ -15,16 +15,16 @@
 (*****************************************************************************)
 
 type t =
-  | Halt | Const | Local | Setlocal | Global | Setglobal
+  | Const | Local | Setlocal | Global | Setglobal
   | Pop | Dup | Load | Store | Loadx | Storex | Loadb | Storeb
   | Add | Sub | Mul | Div | Mod | Neg | And | Or | Xor | Lsl | Lsr | Asr
   | Eq | Ne | Lt | Le | Gt | Ge
   | Jump | Jumpz | Jumpnz | Jumpi | Call | Ret
-  | Io | Sp | Setsp | Fp | Setfp | Blit | Fill | Ext | Enter | Leave | Cmp
+  | Sp | Setsp | Fp | Setfp | Blit | Fill | Ext | Enter | Leave | Cmp
 
 (* In the order of the type: an opcode's number is its rank here. *)
 let all : (t * string) list =
-  [ (Halt, "HALT"); (Const, "CONST"); (Local, "LOCAL");
+  [ (Const, "CONST"); (Local, "LOCAL");
     (Setlocal, "SETLOCAL"); (Global, "GLOBAL"); (Setglobal, "SETGLOBAL");
     (Pop, "POP"); (Dup, "DUP"); (Load, "LOAD"); (Store, "STORE");
     (Loadx, "LOADX"); (Storex, "STOREX"); (Loadb, "LOADB");
@@ -34,7 +34,7 @@ let all : (t * string) list =
     (Lsr, "LSR"); (Asr, "ASR"); (Eq, "EQ"); (Ne, "NE"); (Lt, "LT");
     (Le, "LE"); (Gt, "GT"); (Ge, "GE"); (Jump, "JUMP"); (Jumpz, "JUMPZ");
     (Jumpnz, "JUMPNZ"); (Jumpi, "JUMPI"); (Call, "CALL"); (Ret, "RET");
-    (Io, "IO"); (Sp, "SP"); (Setsp, "SETSP"); (Fp, "FP"); (Setfp, "SETFP");
+    (Sp, "SP"); (Setsp, "SETSP"); (Fp, "FP"); (Setfp, "SETFP");
     (Blit, "BLIT"); (Fill, "FILL"); (Ext, "EXT");
     (Enter, "ENTER"); (Leave, "LEAVE"); (Cmp, "CMP") ]
 
@@ -64,3 +64,15 @@ let rec find (s : string) (l : (t * string) list) : t =
 (* [of_name s]: the opcode named s in the assembly text; raises
  * Not_found. *)
 let of_name (s : string) : t = find s all
+
+(* Whether its operand, a label, is written as the distance from the
+ * instruction to it, in words, which fits in the instruction's own. *)
+let relative (op : t) : bool = op = Jump || op = Jumpz || op = Jumpnz
+
+(*****************************************************************************)
+(* The devices *)
+(*****************************************************************************)
+
+(* The last word of the address space, past any memory: a message's
+ * address stored there is given to its device (machine.md). *)
+let mailbox : int = -4

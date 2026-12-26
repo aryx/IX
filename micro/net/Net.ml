@@ -39,8 +39,8 @@ let host : string = Ip.address "10.0.0.1"
 
 let buffer_ : bytes = Bytes.make 2048 '\000'
 
-(* The packet's address is a string's, which holds since IO does not
- * allocate (as Disk's). *)
+(* The packet's address is a string's, which holds since a device's call
+ * does not allocate (as Disk's). *)
 let stack_ : Tcp.stack =
   Tcp.create me (fun (p : string) ->
       ignore (io_ 5 0 (Mem.addr p + 4) (String.length p)))

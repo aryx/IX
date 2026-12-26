@@ -159,6 +159,17 @@ let call (st : state) : unit =
   field st 0;
   emit st Opcode.Call 0
 
+(* A device's call, its message on the stack (the device, the operation,
+ * two arguments, pushed in this order): the message's address, sp, is
+ * stored in the mailbox, and the answer is left on top. *)
+let device : (Opcode.t * int) list =
+  [ (Opcode.Sp, 0); (Opcode.Setglobal, Opcode.mailbox); (Opcode.Pop, 3) ]
+
+(* The machine stopped with this status: the console's operation 0. *)
+let exit_code (status : int) : (Opcode.t * int) list =
+  [ (Opcode.Const, 0); (Opcode.Const, 0); (Opcode.Const, status);
+    (Opcode.Const, 0) ] @ device
+
 (* Two words of the image's header (assemble): sp at the innermost
  * handler, 0 if none, and the exception raised, until its handler
  * pushes it. At fixed addresses, so that a module compiled in u-IX

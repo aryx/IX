@@ -25,7 +25,7 @@
  * - An instruction that would fail (a bad address, the stack's limit,
  *   a division by zero) leaves the block before it: Machine.step runs
  *   it again and says the error. So do those the JIT does not
- *   translate: the devices (IO), HALT, BLIT, FILL and CMP.
+ *   translate: a device's call, BLIT, FILL and CMP.
  * - A block's function compares the memory's words with those it was
  *   made from: u-IX compiles and loads its modules while it runs.
  * - Only the memory and the registers: the module knows no Machine.t

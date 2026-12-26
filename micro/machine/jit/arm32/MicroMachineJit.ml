@@ -200,22 +200,21 @@ let rec native (j : jit) (m : Machine.t) : unit =
 (* -jit-check: a second machine, the interpreter's, follows the first.
  * After the code ran n instructions it runs n too, and must have the
  * same registers and stack's top. Between, what the interpreter steps
- * on the first it steps as well; but an IO is made once, and its
- * outcome copied: the registers, its result, and the memory it may
- * have written (a disk's sector, a packet, at its top or the word under
- * it). *)
+ * on the first it steps as well; but a device's call is made once, and
+ * its outcome copied: the registers, its answer, at the message's
+ * address + 12, and the memory it may have written (a disk's sector, a
+ * packet, at one of its two arguments). *)
+exception Posted of int
+
 let step_twin (twin : Machine.t) (m : Machine.t) : unit =
-  if Machine.opcode twin twin.pc = Opcode.code Opcode.Io then begin
-    let top = Word.load twin.mem twin.sp in
-    let under = Word.load twin.mem (twin.sp + 4) in
+  try Machine.step twin
+  with Posted a ->
+    let args = [ Word.load twin.mem a; Word.load twin.mem (a + 4) ] in
     twin.pc <- m.pc; twin.sp <- m.sp; twin.fp <- m.fp;
-    Word.store twin.mem m.sp (Word.load m.mem m.sp);
+    Word.store twin.mem (a + 12) (Word.load m.mem (a + 12));
     List.iter (fun a ->
       if a >= 0 && a + 2048 <= m.limit then
-        Word.of_string (Word.sub m.mem a 2048) 0 twin.mem a 2048)
-      [ top; under ]
-  end
-  else Machine.step twin
+        Word.of_string (Word.sub m.mem a 2048) 0 twin.mem a 2048) args
 
 let rec list (j : jit) (pc : int) (last : int) : unit =
   match T.decode j.mem j.limit pc with
@@ -255,6 +254,7 @@ let checked (j : jit) (m : Machine.t) : Machine.t -> unit =
   T.single := true;
   let megs = Word.size m.mem / (1024 * 1024) in
   let twin : Machine.t = Machine.create megs "" false in
+  twin.post <- (fun _ a -> raise (Posted a));
   for i = 0 to (Word.size m.mem / 4) - 1 do
     Word.set32 twin.mem.ba (4 * i) (Word.get32 m.mem.ba (4 * i))
   done;

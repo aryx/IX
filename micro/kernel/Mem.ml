@@ -9,7 +9,7 @@
  * peek, poke, peek_byte, poke_byte, sp, obj, addr and blit are
  * primitives micro-ml compiles to the machine's loads and stores, its
  * SP and BLIT (Stdlib says what an external is). The heap's words
- * are the image's header's, its limit IO's device 1
+ * are the image's header's, its limit device 1's
  * (micro/docs/machine.md). Each of those functions takes one argument,
  * so that the collector can call them without allocating (Heap).
  *

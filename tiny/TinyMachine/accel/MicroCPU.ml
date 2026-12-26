@@ -7,22 +7,19 @@
  * made at the first call (a megabyte's, which create's image needs) *)
 let proto : Machine.t option ref = ref None
 
-let io = Opcode.code Opcode.Io
-let halt = Opcode.code Opcode.Halt
-
 let run (ba : TinyMachineCPU.memory) (words : int array) : unit =
   let mem : Machine.Word.mem = { ba; base = words.(4); size = words.(5) } in
   if !proto = None then proto := Some (Machine.create 1 "" false);
   let p = Option.get !proto in
   let m : Machine.t =
     { p with mem; pc = words.(0); sp = words.(1); fp = words.(2);
-             limit = words.(3) } in
+             limit = words.(3);
+             (* a device's call is micro-machine's *)
+             post = (fun _ _ -> raise Exit) } in
   let budget = words.(6) in
   let n = ref 0 in
   (try
      while !n < budget do
-       let op = Machine.opcode m m.pc in
-       if op = io || op = halt then raise Exit;
        let pc = m.pc and sp = m.sp and fp = m.fp in
        (try Machine.step m
         with _ -> m.pc <- pc; m.sp <- sp; m.fp <- fp; raise Exit);

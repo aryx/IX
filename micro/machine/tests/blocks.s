@@ -1,7 +1,7 @@
 # Blocks made and read: blocks made at hp (the header's word 7) by hand
 # as micro-ml's code makes them, read by LOAD, LOADX and STOREX, a
 # string's by STOREB and LOADB, a header's tag and size (LOAD -4),
-# an int's low bit. An index, a byte and IO's operands are words.
+# an int's low bit. An index, a byte and a message's words are words.
 # Prints "ok" when each check passes; the exit status is the index of
 # the first that fails.
 main:
@@ -99,40 +99,56 @@ main:
   CONST 0
   LOADB 4
   CONST 0
-  IO
-  POP 1
+  SP
+  SETGLOBAL -4
+  POP 4
   CONST 0
   CONST 1
   LOCAL 0
   CONST 1
   LOADB 4
   CONST 0
-  IO
-  POP 1
+  SP
+  SETGLOBAL -4
+  POP 4
   CONST 0
   CONST 1
   CONST 10
   CONST 0
-  IO
-  POP 1
+  SP
+  SETGLOBAL -4
+  POP 4
   CONST $5
   CONST 1
   AND
   JUMPZ fail5
   CONST 0
-  HALT
+  JUMP stop
 fail1:
   CONST 1
-  HALT
+  JUMP stop
 fail2:
   CONST 2
-  HALT
+  JUMP stop
 fail3:
   CONST 3
-  HALT
+  JUMP stop
 fail4:
   CONST 4
-  HALT
+  JUMP stop
 fail5:
   CONST 5
-  HALT
+  JUMP stop
+
+# the machine stopped, the status on top: the console's operation 0, a
+# message of four words on the stack, its address stored at -4
+stop:
+  SETGLOBAL status
+  CONST 0
+  CONST 0
+  GLOBAL status
+  CONST 0
+  SP
+  SETGLOBAL -4
+status:
+  .word 0

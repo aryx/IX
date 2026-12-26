@@ -115,10 +115,10 @@ let decode (mem : bytes) (pc : int) : instr option =
     else Some { at = pc; op = Opcode.of_code c; x; words }
 
 (* what the code does (the others are Machine.step's) *)
-let translated (op : Opcode.t) : bool =
-  match op with
-  | Opcode.Halt | Opcode.Io | Opcode.Blit | Opcode.Fill | Opcode.Cmp
-  | Opcode.Ext -> false
+let translated (i : instr) : bool =
+  match i.op with
+  | Opcode.Blit | Opcode.Fill | Opcode.Cmp | Opcode.Ext -> false
+  | Opcode.Setglobal -> i.x <> Opcode.mailbox
   | _ -> true
 
 (* an instruction after which the block has no way on *)
@@ -134,7 +134,7 @@ let block_of (mem : bytes) (pc : int) : instr list =
     if k >= longest then List.rev acc
     else
       match decode mem pc with
-      | Some i when translated i.op ->
+      | Some i when translated i ->
           if ends i.op then List.rev (i :: acc)
           else go (pc + (4 * i.words)) (k + 1) (i :: acc)
       | _ -> List.rev acc in
@@ -211,8 +211,8 @@ let text (mem : bytes) (first : int) (n : int) (instrs : instr list) :
   done;
   add ") return -1;\n";
   (* an address of the block's, from its start p: the function is
-   * every place's with its words (a CALL's return address, where it
-   * stops); a jump's target, the operand, is an address *)
+   * every place's with its words (a CALL's return address, a jump's
+   * target, where it stops) *)
   let here (a : int) : string =
     "((p + " ^ string_of_int (a - first) ^ ") | 0)" in
   (* the registers back, the instructions run: before instruction k at
@@ -338,11 +338,11 @@ let text (mem : bytes) (first : int) (n : int) (instrs : instr list) :
     | Opcode.Neg ->
         add ("a = " ^ top 0 ^ ";\n"); drop 1;
         push "((-a | 0) << 1) >> 1"
-    | Opcode.Jump -> add (back (num i.x) !ran false ^ "\n")
+    | Opcode.Jump -> add (back (here (i.at + (4 * i.x))) !ran false ^ "\n")
     | Opcode.Jumpz | Opcode.Jumpnz ->
         add ("v = " ^ top 0 ^ ";\n"); drop 1;
         add ("if (v " ^ (if i.op = Opcode.Jumpz then "===" else "!==")
-             ^ " 0) " ^ back (num i.x) !ran false ^ "\n")
+             ^ " 0) " ^ back (here (i.at + (4 * i.x))) !ran false ^ "\n")
     | Opcode.Jumpi ->
         add ("v = " ^ top 0 ^ ";\n"); drop 1;
         add ("R[1] = v; R[2] = sp; R[3] = fp; return " ^ string_of_int !ran
@@ -367,8 +367,8 @@ let text (mem : bytes) (first : int) (n : int) (instrs : instr list) :
     | Opcode.Setsp -> add ("v = " ^ top 0 ^ "; sp = v;\n"); forget ()
     | Opcode.Fp -> push "fp"
     | Opcode.Setfp -> add ("v = " ^ top 0 ^ ";\n"); drop 1; add "fp = v;\n"
-    | Opcode.Halt | Opcode.Io | Opcode.Blit | Opcode.Fill | Opcode.Cmp
-    | Opcode.Ext -> assert false) instrs;
+    | Opcode.Blit | Opcode.Fill | Opcode.Cmp | Opcode.Ext ->
+        assert false) instrs;
   (* the block's end without a jump: at the next instruction, stopped
    * if it is Machine.step's *)
   (match List.rev instrs with
@@ -378,7 +378,7 @@ let text (mem : bytes) (first : int) (n : int) (instrs : instr list) :
        let stopped =
          List.length instrs < longest
          && (match decode mem next with
-             | Some i -> not (translated i.op)
+             | Some i -> not (translated i)
              | None -> true) in
        add (back (here next) !ran stopped ^ "\n")
    | [] -> ());

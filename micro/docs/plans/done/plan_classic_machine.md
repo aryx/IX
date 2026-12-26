@@ -2,8 +2,9 @@
 
 Status: proposed, 2026-12-09; started 2026-12-11 (step 0); done
 2026-12-12, steps 0 to 7, then loads and stores and x86's calls;
-registers not taken (step 8). What could come next is at the end. To
-start after stage 6 of `plan_micro_ix.md` and before stage 7's
+registers not taken (step 8). Extended 2026-12-26 with steps 9 to 12,
+closer to a real machine at no cost in speed: 9 and 10 done the same
+day, 11 and 12 not started. What could come next is at the end. To start after stage 6 of `plan_micro_ix.md` and before stage 7's
 applications.
 
 The author (2026-12-09): "for the machine, the opcodes looks very
@@ -333,6 +334,118 @@ RISC5, is decided after it, option 1 being its first half.
    we can add the possibility in the plan". The machine stays a stack
    processor; registers are below, under what could come next.
 
+## Closer to a real machine (2026-12-26)
+
+The author: "now that we have JIT for web and a bit for tiny-machine
+/dev/microcpu maybe can get closer to a real RISC machine and further
+away from a still a bit zinc-like abstract machine without losing
+perf? Analyze and report", then of the report: "ok I like this plan;
+we used to have a plan for classic micro machine or something; we can
+probably extend it with those new plans".
+
+What the machine still has that no real one does: operands on a stack,
+the instructions IO and HALT, jumps to absolute addresses that take
+two words, blocks of memory filled, copied and compared by one
+instruction, words of 31 bits, and no timer.
+
+### What was measured
+
+On the Linux arm64 machine (Ampere Altra), 2026-12-26. The boot runs
+600 M instructions: 17 s by the interpreter, 2.3 s by arm's JIT.
+
+**Registers would not make it faster.** `micro/tests/registers.sh`
+counts how often the boot runs each address, and estimates the same
+code on a RISC like tiny-cpu (16-bit immediates, a branch that
+compares). It is a model, not a compiler:
+
+| the code generator | instructions | code size (before step 9) |
+|---|---:|---:|
+| Wirth's: an expression's operands in registers, fp kept | +20% | +7% |
+| without fp, the locals known in registers within a block | -1% | -6% |
+| and leaf functions without a frame, stores put off past branches | -9% | -12% |
+
+ENTER, LEAVE, RET n and an operand such as `ADD 2` already do much in
+one instruction. Two existing machines agree with this: five small
+programs, by micro-ml on micro-machine and by tiny-ml -O3 on tiny-cpu,
+ran 38% to 124% more instructions on tiny-cpu for four of them, and
+34% fewer for the fifth (a sieve). The compilers and the runtimes
+differ too, so this is only a hint. An instruction interpreted costs
+47 ns there and 28 ns here. With a JIT the difference is small, since
+arm's keeps the stack's words in registers within a block. Without one
+(the Mac, whose processor does not run arm32's code, and t-IX's own
+interpreter, `/dev/microcpu` included), u-IX would be slower.
+
+**The JIT loses its time where it stops.** A tight loop runs at some
+0.7 ns an instruction, and the boot at 4 ns on average. The boot
+leaves the JIT's code 2.15 M times for an instruction that is not
+translated, at about 450 ns each, so about 1 s of its 2.3 s (an
+estimate from the cost of one exit):
+
+| CMP | IO | MOD | BLIT | FILL | DIV |
+|---:|---:|---:|---:|---:|---:|
+| 1,080 k | 324 k | 270 k | 236 k | 199 k | 42 k |
+
+**Words of 32 bits** would save the JIT 5% of the boot and 10% to 20%
+of the loops, but the ints of tiny-ml and of js_of_ocaml need the 31
+bits. They stay.
+
+### Steps
+
+9. **Jumps relative to pc.** The operand of JUMP, JUMPZ and JUMPNZ is
+   the distance from the instruction to its target, as in every RISC,
+   in words, so that it reaches 16 MB. (In bytes it would reach 4 MB,
+   less than the code area of a machine of 64 MB, which a long session
+   of modules loaded again can fill.)
+   It fits in the instruction, so the EXT before each of them goes
+   away: 10% of the boot's instructions have one. CALL keeps an
+   absolute address, because a function's code also has to be a value.
+   A prototype, on the boot and the session: the image 3.6% smaller,
+   the interpreter 1.1% slower, arm's JIT 1% faster, which is within
+   the noise, and the same screens.
+10. **The devices in memory, IO and HALT gone.** A device's call has
+   four words: the device, the operation, and two arguments. If each
+   were a register to store into, each store would leave the JIT's
+   code. So the device takes one store, as the mailbox by which a
+   Raspberry Pi's processor speaks to its GPU: the four words are a
+   message in memory, here on the stack, and the program stores the
+   message's address at the address -4, the last word of the address
+   space, where RISC5 has its devices too. The device writes its
+   answer in the message. This costs nothing to the other stores:
+   the address -4 already fails the check of the memory's end, in the
+   interpreter and in both JITs. HALT becomes the console's operation
+   0, which exits already.
+
+   Steps 9 and 10 done (2026-12-26), in the interpreter, both JITs, the
+   assembler, and tiny-machine's `/dev/microcpu`. HALT and IO are gone,
+   47 instructions left. An operand -4 is one word, so a device's call
+   is `SP; SETGLOBAL -4; POP 3`, two instructions more than IO. The
+   boot and the session (speed.sh's), before and after, the best of 3
+   runs for the interpreter and of 5 for the JIT, taken in turn:
+
+   | | before | after | |
+   |---|---:|---:|---:|
+   | the boot's image | 393,548 bytes | 379,732 | -3.5% |
+   | instructions | 711.1 M | 713.5 M | +0.3% |
+   | the interpreter | 20.5 s | 20.2 s | -1.5% |
+   | arm's JIT | 3.07 s | 2.68 s | -12.5% |
+
+   The screens and the consoles are the same. The JIT gains more than
+   the prototype of step 9 did, and the reason was not looked for. The
+   web's JIT was not timed against the old one.
+11. **CMP, FILL, BLIT, DIV and MOD without leaving arm's JIT.** This
+   is the largest gain known for the JIT, up to 0.8 s of the boot's
+   2.3 s. FILL and BLIT could then become a device that copies memory,
+   as a real machine's DMA. Not started.
+12. **A timer**, whose interrupt would stop a loop that never ends,
+   which hangs u-IX today. The JIT already counts the instructions at
+   the end of a block, so this should cost one test a block; it is not
+   measured. Not started, the author decides.
+
+Registers, if they are wanted later for their own sake, should be
+tiny-cpu's instruction set rather than a new one: u-IX could then
+perhaps use t-IX's two JITs instead of its own (about 1,500 lines),
+for a new code generator (+400 lines was the estimate).
+
 ## What is measured, and the budgets
 
 The machine is 844 lines now (decision 12 kept it); the estimate is
@@ -372,7 +485,8 @@ convenience is its devices, and what is left to win is speed.
    screen become device words, leaving pc, sp and fp; Mem and
    micro-ml's start code would LOAD and STORE there. The cost: a test
    of the address in every load and store, one comparison at best.
-   The author (2026-12-12): "let's not do 1 for now".
+   The author (2026-12-12): "let's not do 1 for now". Taken up again
+   on 2026-12-26 as step 10, which costs the other stores nothing.
 
 2. **Speed.** Since step 5 the boot went from 1,056 M instructions to
    2,174 M, the speed session from 1,274 M to 2,951 M: ML out of the

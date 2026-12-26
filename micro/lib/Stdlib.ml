@@ -11,8 +11,8 @@
  * another one: there is no C under u-ML and no runtime written apart.
  * The string after = names an instruction of micro-machine
  * (docs/machine.md), and Prims.prim() turns a call into that
- * instruction, inline: "add" is ADD, "field0" is LOAD 0, "io" is the
- * IO to the devices. Below the instructions there is only the machine,
+ * instruction, inline: "add" is ADD, "field0" is LOAD 0, "io" is a
+ * device's call. Below the instructions there is only the machine,
  * which micro-machine emulates on the host as TinyMachine does t-IX's
  * CPU. OCaml reads these declarations too, but only to type-check this
  * library (ocaml_check.sh): it never links them, "add" being no C

@@ -43,7 +43,9 @@ label (an address of the code, high in memory once u-IX loads a
 module), comes as two words: an EXT whose operand is the top 8 bits of
 the operand's 31, then the instruction with the low 23, as the
 Transputer's PFIX or MIPS's LUI prefix a constant; the two run as one
-instruction. The opcodes are `micro/machine/Opcode.ml`'s, a module of
+instruction. A jump needs no EXT: its operand is the distance from the
+instruction to its label, in words, as in arm's and RISC5's branches,
+which reaches 16 MB both ways. The opcodes are `micro/machine/Opcode.ml`'s, a module of
 u-ML that micro-ml and micro-machine share.
 
 `micro-machine x.s` reads an image written as text instead: a line is
@@ -134,7 +136,6 @@ RISC5's immediate: `ADD 2` is `CONST 2; ADD`.
 
 | opcode | operand | does |
 |---|---|---|
-| HALT | | stops; s0 is the exit status |
 | CONST | w | pushes the word w |
 | LOCAL | k | pushes the word at fp - 4(k + 1): local k, or for k < 0 the frame's words above fp |
 | SETLOCAL | k | pops into that word |
@@ -156,15 +157,14 @@ RISC5's immediate: `ADD 2` is `CONST 2; ADD`.
 | LSL LSR ASR | b | pops a and b, shifts a by b (LSR's a its 31 bits) |
 | EQ NE | b | pops two words, pushes 1 if they are the same word (NE: not), else 0 |
 | LT LE GT GE | b | pops two words, pushes 1 if the comparison holds, else 0 |
-| JUMP | a | pc := a |
-| JUMPZ | a | pops a word; pc := a if it is 0 |
-| JUMPNZ | a | pops a word; pc := a if it is not 0 |
+| JUMP | d | pc := the instruction's address + 4d |
+| JUMPZ | d | pops a word; if it is 0, the same jump |
+| JUMPNZ | d | pops a word; if it is not 0, the same jump |
 | JUMPI | | pops an address a; pc := a |
 | CALL | a | pushes pc, pc := a |
 | ENTER | | pushes fp, fp := sp |
 | LEAVE | | sp := fp, pops fp |
 | RET | n | pops pc, drops n words |
-| IO | | pops a device, an operation, a, b, words; pushes the result's word |
 | SP FP | | pushes sp, fp |
 | SETSP SETFP | | pops a word into sp, fp |
 | BLIT | | pops words a, b and n, copies the n bytes at a to b, as if through a third place when they overlap (Mem.blit) |
@@ -182,7 +182,19 @@ the exception's identity, and exits with status 2.
 
 ## The devices
 
-IO's device 0 is the console: operation 0 exits with the status a,
+A device takes a message: four words in memory, from its address up b,
+a, an operation and a device's number, a and b being the operation's
+arguments. A program stores the message's address at the address -4,
+the mailbox, by a STORE or a SETGLOBAL; when the store is done, the
+device has done the operation, and its answer is in the message, in
+the place of the device's number. -4 is the last word of the address
+space, past the end of any memory, where RISC5 has its devices too;
+and a Raspberry Pi's processor speaks to its GPU by such a mailbox.
+micro-ml's code makes the message on the stack (`Emit.device`): it
+pushes the four words, the device first, then runs `SP; SETGLOBAL -4;
+POP 3`, which leaves the answer on top.
+
+Device 0 is the console: operation 0 exits with the status a,
 1 writes the byte a to the output, 2 reads a byte from the input (-1
 at its end).
 
@@ -198,7 +210,7 @@ Device 2 is the disk (micro-machine's `-d`), of sectors of 1024
 bytes: operation 0 reads the sector a to the memory at b, 1 writes
 the memory at b to the sector a, 2 gives the number of sectors. b is
 an address the kernel takes from a string (`Disk`, `Mem.addr`): it
-holds since IO does not allocate.
+holds since a device's call does not allocate.
 
 Device 3 is the screen, of a size the host chooses (1024 by 768, 640
 by 480 with `-size`), pixels of a byte (red, green and

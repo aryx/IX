@@ -56,7 +56,7 @@ let console (caps : caps) (m : Machine.t) (save : bool) : unit =
 
 (* u-IX's instructions run by tiny-machine itself, through tiny-kernel's
  * microcpu call (tiny/TinyMachine/accel/MicroCPU.mli), a million at a
- * call: the instructions before the next IO or HALT, which Machine.step
+ * call: the instructions before the next device's call, which Machine.step
  * runs here. None when the machine has no micro-cpu (tiny-machine on
  * the web, on m-IX), or the memory is not in one piece; and not for
  * -trace, whose instructions step prints. *)

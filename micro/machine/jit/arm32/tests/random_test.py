@@ -120,7 +120,7 @@ def body(r):
             how = r.randrange(4)
             if how == 0:
                 out += ["CONST patch", f"LOCAL {r.randrange(LOCALS)}",
-                        "AND 127", "LSL 8", "OR 1", "STORE"]
+                        "AND 127", "LSL 8", "STORE"]
             elif how == 1:
                 out += ["CONST patch", "CONST 0", f"CONST {n}", "STOREB 1"]
             elif how == 2:
@@ -139,7 +139,8 @@ def body(r):
 
 def program(seed):
     r = random.Random(seed)
-    lines = ["main:", "CALL f", "CONST 0", "HALT", "f:", "ENTER"]
+    lines = ["main:", "CALL f", *["CONST 0"] * 4, "SP",
+             "SETGLOBAL -4", "f:", "ENTER"]
     lines += [f"CONST {r.choice(NUMBERS)}" for _ in range(LOCALS)]
     lines += ["CONST 120", "loop:"] + body(r)
     lines += [f"LOCAL {LOCALS}", "SUB 1", "DUP", f"SETLOCAL {LOCALS}",
@@ -148,7 +149,7 @@ def program(seed):
         for shift in (0, 8, 16, 24):
             lines += ["CONST 0", "CONST 1", f"LOCAL {i}"]
             lines += [f"ASR {shift}"] if shift else []
-            lines += ["CONST 0", "IO", "POP 1"]
+            lines += ["CONST 0", "SP", "SETGLOBAL -4", "POP 4"]
     lines += ["LEAVE", "RET 0", "other:", "CONST 77", "data:"]
     lines += [f".word {r.choice(NUMBERS)}" for _ in range(20)]
     return "\n".join(lines) + "\n"

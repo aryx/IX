@@ -15,7 +15,7 @@ main:
   LOAD 0        # its code
   CALL
   CONST 1        # not reached
-  HALT
+  JUMP stop
 handler:
   GLOBAL 24
   LOAD 0
@@ -26,19 +26,21 @@ handler:
   CONST 1
   CONST 99
   CONST 0
-  IO
-  POP 1
+  SP
+  SETGLOBAL -4
+  POP 4
   CONST 0
   CONST 1
   CONST 10
   CONST 0
-  IO
-  POP 1
+  SP
+  SETGLOBAL -4
+  POP 4
   CONST 2
-  HALT
+  JUMP stop
 wrong:
   CONST 4
-  HALT
+  JUMP stop
 
 deep:
   ENTER
@@ -74,3 +76,16 @@ boom_id:
   .word 1024
 boom:
   .word boom_id
+
+# the machine stopped, the status on top: the console's operation 0, a
+# message of four words on the stack, its address stored at -4
+stop:
+  SETGLOBAL status
+  CONST 0
+  CONST 0
+  GLOBAL status
+  CONST 0
+  SP
+  SETGLOBAL -4
+status:
+  .word 0

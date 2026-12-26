@@ -5,7 +5,7 @@
  * pixels, a byte each (red, green and blue in 3, 3 and 2 bits), which
  * the machine shows when given them. The pixels are a bytes of the
  * heap, Graphics' bitmap: show() gives the device their address, which
- * holds since IO does not allocate (as Disk does).
+ * holds since a device's call does not allocate (as Disk does).
  *
  * dropped:
  * Against t-IX's screen (KDevices, KGraphics): the images stacked

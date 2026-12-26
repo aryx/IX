@@ -183,18 +183,19 @@ let compile_module (st : Emit.state) (file : string) (modname : string)
  * that the program's local 0 is right above it. *)
 let finish (st : Emit.state) : Emit.item list =
   let uncaught = Emit.new_label st in
-  Emit.emits st [ (Opcode.Const, 0); (Opcode.Halt, 0) ];
+  Emit.emits st (Emit.exit_code 0);
   Emit.label st uncaught;
   Emit.emit st Opcode.Global Emit.exn_word;
   Expr.call_global st "Stdlib.uncaught_";
-  Emit.emits st [ (Opcode.Const, 2); (Opcode.Halt, 0) ];
+  Emit.emits st (Emit.exit_code 2);
   Prims.allocate st;
   let code = List.rev st.code in
   st.code <- [ Emit.Label "main" ];
   (* hl is the machine's limit, and the collector, until the kernel's,
    * says the memory is out *)
   List.iter (fun x -> Emit.emit st Opcode.Const x) [ 1; 2; 0; 0 ];
-  Emit.emits st [ (Opcode.Io, 0); (Opcode.Setglobal, Prims.hl_word) ];
+  Emit.emits st Emit.device;
+  Emit.emit st Opcode.Setglobal Prims.hl_word;
   (match Emit.global_value st "Stdlib.out_of_memory_" with
    | Emit.Gslot (l, _) -> Emit.emit_lab st Opcode.Global l
    | Emit.Gprim _ -> ());
@@ -234,7 +235,8 @@ let link (st : Emit.state) : Emit.item list * string * string * string =
  * in the 23 above, signed. An operand that does not fit, and a label's
  * (an address of the code area, high in memory), comes in an EXT's
  * word first, its top 8 bits, the instruction's then its low 23
- * (machine.md). Int n is the word 2n+1. *)
+ * (machine.md); but a jump's label is its distance, one word
+ * (Opcode.relative), 16 MB away at most. Int n is the word 2n+1. *)
 let fits (o : Emit.operand) : bool =
   match o with
   | Emit.Num n -> n >= -0x400000 && n < 0x400000
@@ -244,7 +246,7 @@ let fits (o : Emit.operand) : bool =
 let size_of (i : Emit.item) : int =
   match i with
   | Emit.Label _ -> 0
-  | Emit.Ins (_, o) -> if fits o then 4 else 8
+  | Emit.Ins (op, o) -> if fits o || Opcode.relative op then 4 else 8
   | Emit.Word _ -> 4
 
 let add_byte (b : Buffer.t) (n : int) : unit =
@@ -284,12 +286,17 @@ let add_ins (b : Buffer.t) (op : Opcode.t) (x : int) : unit =
   add_byte b (Opcode.code op);
   for k = 0 to 2 do add_byte b (x asr (8 * k)) done
 
-(* The items' bytes, their labels' addresses in addrs. *)
-let write (addrs : (string, int) Hashtbl.t) (b : Buffer.t)
+(* The items' bytes, to be written at the address at, their labels'
+ * addresses in addrs. *)
+let write (addrs : (string, int) Hashtbl.t) (at : int) (b : Buffer.t)
     (items : Emit.item list) : unit =
   items |> List.iter (fun i ->
       match i with
       | Emit.Label _ -> ()
+      | Emit.Ins (op, Emit.Lab l) when Opcode.relative op ->
+          let x = (Hashtbl.find addrs l - (at + Buffer.length b)) asr 2 in
+          if not (fits (Emit.Num x)) then failwith "a jump too far";
+          add_ins b op x
       | Emit.Ins (op, o) ->
           (* the operand's top bits, and the word; an Int's 2n+1 has
            * 31 bits, more than micro-machine's ints *)
@@ -320,7 +327,7 @@ let assemble (items : Emit.item list) : string =
   List.iter (add_word b)
     [ size; at addrs "main"; 0; at addrs "globals"; at addrs "globals_end";
       0; 0; size; 0; at addrs "allocate" ];
-  write addrs b items;
+  write addrs 0 b items;
   Buffer.contents b
 
 (* The items' size in bytes. *)
@@ -335,7 +342,7 @@ let address (st : Emit.state) (l : string) : int = Hashtbl.find st.addrs l
 let place (st : Emit.state) (at : int) (items : Emit.item list) : string =
   ignore (place_labels st.addrs at items);
   let b = Buffer.create 4096 in
-  write st.addrs b items;
+  write st.addrs at b items;
   Buffer.contents b
 
 (* [forget st items]: once the module of items is placed and its labels

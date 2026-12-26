@@ -846,3 +846,47 @@ let counted (m : t) : int * int array =
 <<function [[Hashtbl.fold]]>>
 @
 
+
+\section{[[micro/compiler/]]}
+
+\subsection*{[[micro/compiler/Tree.ml]]}
+
+<<micro/compiler/Tree.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *)
+
+(* u-ML's abstract syntax, what Parser makes of a module and what Types
+ * and Compile read. The parser removes some of the grammar's sugar:
+ * fun a b -> e is two Funs, a parameter that is a pattern is a match
+ * of the parameter, [a; b] is a :: (b :: []), a && b an If, a .( i ) a
+ * call of Array.get. A name is its path as written ("x", "List.map",
+ * "Some", "Shape.Circle"). A line is kept where an error or
+ * Match_failure needs one.
+ *
+ * dropped:
+ * Against tiny-ml's tree (TinyML's Tree): the patterns of records and
+ * the as-patterns, and the tables of constructors and fields, which are
+ * Types' and Emit's here. *)
+
+(*****************************************************************************)
+(* Types, patterns and expressions *)
+(*****************************************************************************)
+
+<<type [[Tree.ty]]>>
+
+<<type [[Tree.pat]]>>
+
+<<type [[Tree.expr]]>>
+
+<<type [[Tree.case]]>>
+
+(*****************************************************************************)
+(* Items *)
+(*****************************************************************************)
+
+<<types [[Tree]] definition of a type>>
+
+<<type [[Tree.item]]>>
+@
+

@@ -3120,6 +3120,207 @@ a program of the book needed it.
 \label{chap:ast}
 %files: compiler/Tree.ml
 
+%claude:
+We now have a machine and a library written in u-ML, but the machine knows nothing about u-ML. The
+program in between is the {compiler}. This part explains it in five
+chapters. It is by far the biggest part of the book, since the compiler is almost a third of u-IX.
+
+%claude:
+Here are the steps from a source file to the instructions of the machine. The data between two steps is on the
+left, and the modules on the right:
+\begin{vdiagram}
+   a text              "let f (x : int) : int = x + 1"
+     |                                                      Lexer
+   tokens              let  f  (  x  :  int  )  ...  x  +  1
+     |                                                      Parser
+   a tree              Ilet (false, [("f", Fun ("x", ...))], 1)
+     |                                                      Types
+   a tree, checked     the same, + is now Stdlib.+
+     |                                                      Expr, Prims, Emit
+   instructions        ENTER; LOCAL -4; ...; ADD; ...
+     |                                                      Compile
+   an image, or words in the memory
+\end{vdiagram}
+
+%claude:
+The most important data structure of a compiler is the {abstract syntax tree}, or AST. The
+parser builds it, the type checker modifies it, and the code generator reads it. This is why this
+chapter starts with it, before the programs that use it. The module [[Tree]]
+contains only types. In \ocaml, the definition of the AST is almost a definition of the language: if
+you read this chapter, you know what u-ML has.
+
+%claude:
+The tree is abstract because it does not contain everything that is in the text. The parentheses, the comments, and
+the keywords are gone. The parser also removes the constructions that are only
+abbreviations of others, called {syntactic sugar}:
+\begin{center}
+{\small
+\begin{tabular}{ll}
+\toprule
+{\bf In the text} & {\bf In the tree} \\
+\otoprule
+[[fun a b -> e]] & [[fun a -> fun b -> e]] \\
+[[let f x = e]] & [[let f = fun x -> e]] \\
+[[fun (a, b) -> e]] & [[fun p -> match p with (a, b) -> e]] \\
+[[let (a, b) = e in b]] & [[match e with (a, b) -> b]] \\
+[[a && b]] & [[if a then b else false]] \\
+[[ [a; b] ]] & [[a :: b :: []]] \\
+[[a.(i)]] & [[Array.get a i]] \\
+[[x |> f a]] & [[f a x]] \\
+\bottomrule
+\end{tabular}
+}
+\end{center}
+With each of these transformations, the two next steps have one case less to consider.
+
+\section{Types}
+
+%claude:
+A type, as written in the source, is one of four things: a variable [['a]], a name with its
+parameters, a function, or a tuple. For example:
+\begin{vdiagram}
+  (string * int) list      Tycon ("list", [ Tytuple [ Tycon ("string", []);
+                                                      Tycon ("int", []) ] ])
+\end{vdiagram}
+
+<<type [[Tree.ty]]>>=
+type ty =
+  | Tyvar of string
+  | Tycon of string * ty list  (* int, 'a list, Shape.t *)
+  | Tyarrow of ty * ty
+  | Tytuple of ty list
+@
+
+%claude:
+In this type and in the next ones, a name is a string, exactly as it is written in the source. [[t]] and
+[[Shape.t]] can be the same type, but the parser cannot know it. Finding what the
+names mean is the work of the type checker.
+
+\section{Patterns}
+
+%claude:
+The patterns are the left sides of the cases of a [[match]]:
+
+<<type [[Tree.pat]]>>=
+type pat =
+  | Pany
+  | Pvar of string
+  | Pint of int
+  | Pchar of int
+  | Pstring of string
+  | Pconstr of string * pat list  (* true, [], ::, Some, C (a, b) *)
+  | Ptuple of pat list
+  | Por of pat * pat
+  | Ptyped of pat * ty
+@
+
+%claude:
+The lists are not special here. [[[]]] and [[::]] are two constructors like [[None]] and [[Some]], and so
+are [[true]], [[false]], and [[()]].
+
+\section{Expressions}
+
+%claude:
+There are 21 kinds of expressions:
+
+<<type [[Tree.expr]]>>=
+type expr =
+  | Int of int
+  | Char of int
+  | String of string
+  | Var of string
+  | Constr of string * expr list
+  | Apply of expr * expr list
+  | Fun of string * ty option * expr
+  | Let of (string * expr) list * expr
+  | Letrec of string * expr * expr  (* f, a Fun, in *)
+  | Match of expr * case list * int
+  | Try of expr * case list * int
+  | If of expr * expr * expr
+  | Seq of expr * expr
+  | Tuple of expr list
+  | Record of (string * expr) list
+  | With of expr * (string * expr) list
+  | Field of expr * string
+  | Setfield of expr * string * expr
+  | While of expr * expr
+  | For of string * expr * expr * expr  (* i, from, to, body *)
+  | Annot of expr * ty
+@
+
+%claude:
+A function has one parameter, but a call has a list of arguments. This is a compromise. For the types,
+a function of two parameters is a function that returns a function. But for the code, it is much better to
+pass the two arguments at once, so the tree keeps them together.
+
+%claude:
+The integer at the end of [[Match]] and [[Try]] is a line of the source. The tree does not contain other positions
+inside an expression, so an error in the types is reported at the line of the whole definition. This one is needed
+at run time, for the exception [[Match_failure]].
+
+%claude:
+A case has a pattern, maybe a condition after [[when]], and a body:
+
+<<type [[Tree.case]]>>=
+and case = { cpat : pat; cguard : expr option; cbody : expr }
+@
+
+\section{Toplevel definitions}
+
+%claude:
+A module is a list of {items}: values, types, exceptions, and externals. There is nothing else in
+u-ML, neither submodules nor [[open]]:
+
+<<type [[Tree.item]]>>=
+type item =
+  | Ilet of bool * (string * expr) list * int
+  | Itype of tydef list
+  | Iexn of string * ty list
+  | Iext of string * ty * string
+@
+
+%claude:
+The boolean of [[Ilet]] says if there is a [[rec]]. The list has several elements for definitions separated
+by [[and]], and the integer is the line.
+
+<<types [[Tree]] definition of a type>>=
+type tydef_kind =
+  | Alias of ty
+  | Variant of (string * ty list) list  (* C of a * b: two arguments *)
+  | Recordty of (string * bool * ty) list  (* a field, mutable, its type *)
+
+type tydef = { tname : string; tparams : string list; tkind : tydef_kind }
+@
+
+\section{An example}
+
+%claude:
+Here is the first function of the module [[List]], and its tree. The rest of this part will
+follow it in each step of the compiler:
+\begin{vdiagram}
+ let rec length_from_ (l : 'a list) (n : int) : int =
+   match l with [] -> n | _ :: rest -> length_from_ rest (n + 1)
+
+ Ilet (true, [ ("length_from_", o) ], 1)
+                                |
+      Fun ("l", Some 'a list,   o)
+                                |
+      Fun ("n", Some int,       o)
+                                |
+      Annot (                   o,  int)
+                                |
+      Match (Var "l", [         o              ;             o ], 2)
+                                |                            |
+             { cpat = Pconstr ("[]", []);    { cpat = Pconstr ("::", [Pany;
+               cguard = None;                                 Pvar "rest"]);
+               cbody = Var "n" }               cguard = None;
+                                               cbody = o }
+                                                       |
+                                 Apply (Var "length_from_",
+                                    [ Var "rest";
+                                      Apply (Var "+", [ Var "n"; Int 1 ]) ])
+\end{vdiagram}
+
 %******************************************************************************
 \chapter{Lexing}
 %******************************************************************************

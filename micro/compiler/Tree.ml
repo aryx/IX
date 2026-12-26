@@ -1,3 +1,4 @@
+(*s: micro/compiler/Tree.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *)
@@ -19,12 +20,15 @@
 (* Types, patterns and expressions *)
 (*****************************************************************************)
 
+(*s: type [[Tree.ty]] *)
 type ty =
   | Tyvar of string
   | Tycon of string * ty list  (* int, 'a list, Shape.t *)
   | Tyarrow of ty * ty
   | Tytuple of ty list
+(*e: type [[Tree.ty]] *)
 
+(*s: type [[Tree.pat]] *)
 type pat =
   | Pany
   | Pvar of string
@@ -35,7 +39,9 @@ type pat =
   | Ptuple of pat list
   | Por of pat * pat
   | Ptyped of pat * ty
+(*e: type [[Tree.pat]] *)
 
+(*s: type [[Tree.expr]] *)
 type expr =
   | Int of int
   | Char of int
@@ -58,22 +64,30 @@ type expr =
   | While of expr * expr
   | For of string * expr * expr * expr  (* i, from, to, body *)
   | Annot of expr * ty
+(*e: type [[Tree.expr]] *)
 
+(*s: type [[Tree.case]] *)
 and case = { cpat : pat; cguard : expr option; cbody : expr }
+(*e: type [[Tree.case]] *)
 
 (*****************************************************************************)
 (* Items *)
 (*****************************************************************************)
 
+(*s: types [[Tree]] definition of a type *)
 type tydef_kind =
   | Alias of ty
   | Variant of (string * ty list) list  (* C of a * b: two arguments *)
   | Recordty of (string * bool * ty) list  (* a field, mutable, its type *)
 
 type tydef = { tname : string; tparams : string list; tkind : tydef_kind }
+(*e: types [[Tree]] definition of a type *)
 
+(*s: type [[Tree.item]] *)
 type item =
   | Ilet of bool * (string * expr) list * int
   | Itype of tydef list
   | Iexn of string * ty list
   | Iext of string * ty * string
+(*e: type [[Tree.item]] *)
+(*e: micro/compiler/Tree.ml *)

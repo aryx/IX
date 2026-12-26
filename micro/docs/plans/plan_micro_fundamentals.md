@@ -13,8 +13,9 @@ job, or something a person needs from a program that u-IX does have.
 The two earlier surveys are `docs/plans/done/plan_fundamentals.md`
 (m-IX) and `tiny/docs/plans/done/plan_tiny_fundamentals.md` (t-IX).
 
-**Status: under way (2026-12-24): gaps 1, 5, 6, 7 and 9 are fixed.** The survey
-was made by reading most of `micro/` and by running probes on u-IX's console.
+**Status: under way (2026-12-24): gaps 1, 5, 6, 7 and 9 are fixed,
+and most of 8 (2026-12-26).** The survey was made by reading most of
+`micro/` and by running probes on u-IX's console.
 Each gap below says "run" when a probe showed it (the appendix has the
 probes) and "read" when it comes from the code alone. A gap that was
 only read is to be confirmed by a test before its fix. The numbers of
@@ -132,12 +133,13 @@ u-IX has no MMU and no modes: its types are its only protection.
 
 ### One mistake ends the system
 
-`../layers.md` accepts that a command that loops forever hangs u-IX
+`../layers.md` accepted that a command that loops forever hangs u-IX
 "unless the machine gives a key to interrupt it". There is only one
 program, so what is lost is every text not saved.
 
-8. **Nothing stops a loop, and a runaway recursion or a full heap stops
-   the machine** (run). `while true do () done` hangs. A recursion too
+8. **(mostly done)** **Nothing stops a loop, and a runaway recursion or
+   a full heap stops the machine** (run). `while true do () done` hangs.
+   A recursion too
    deep ends micro-machine with "stack overflow", and a list that grows
    for ever ends it with "out of memory". t-IX's survey counted ^C among
    its clearly fundamental gaps.
@@ -150,6 +152,36 @@ program, so what is lost is every text not saved.
    handler. `../machine.md` says that the collector must not raise, so
    that rule is to be looked at first. About 40 lines, the machine's
    included.
+
+   Done (2026-12-26, step 12 of `done/plan_classic_machine.md`): the loop
+   and the recursion. The machine has a timer and traps, and
+   `kernel/Trap.ml` makes them the exceptions `Trap.Too_long`, after 200
+   million instructions (`Trap.slice`), and `Stack_overflow`.
+
+   Next: **a key that stops the command, ^C.** The timer alone has two
+   faults: one waits for the whole slice before a loop ends, some 5
+   seconds, and a long command that is right is cut at the same place.
+   With a key the person decides, and the slice can be much longer, or
+   off.
+   - The machine: one more cause of trap, an interrupt from the input.
+     A host that sees ^C while instructions run asks for it, and `step`
+     makes it as it makes the timer's.
+   - The hosts must look at their input while a command runs, where now
+     they read it when u-IX waits for an event. The web page sees the
+     keys only between two frames, which is enough, and gives ^C
+     already. The window's and t-IX's are to be read first.
+   - The JITs run many blocks before they return, so the request must
+     end their run: the simplest is a bound on the instructions of one
+     run, as the page has (its cost is to be measured).
+   - The kernel: `Trap.handler` raises `Trap.Interrupted`. In a critical
+     section it is put off, as the timer's trap is. With no command
+     running, ^C is a key like any other.
+   - The tests: `-events` needs a way to say that a key comes while a
+     command runs, at a count of instructions, so that a run is the
+     same each time; then `screen/forever` with ^C and no slice.
+
+   Left after it: a full heap still stops the machine
+   (`Heap.refill`).
 9. **(done)** **An application's exception ends the window's loop**
    (run). `Desktop.typed`, `clicked` and `ticked` call a pane's
    application with nothing around it, and `Panes.draw` calls its
@@ -227,9 +259,9 @@ program, so what is lost is every text not saved.
   "fundamental part of having ADTs" for mini-ml. tiny-ml makes the check
   for u-IX's own sources, on the host. A program written on u-IX (gap
   1) has no such check. About 150 lines.
-- **A thread's stack that overflows into the next one** is not caught,
-  as `kernel/Thread.ml` says. A word checked at each switch would catch
-  most cases.
+- **(done)** **A thread's stack that overflows into the next one** was
+  not caught. Since 2026-12-26 each stack has a floor that the machine
+  checks, and the thread ends by `Stack_overflow` (gap 8).
 - **The shell:** no redirection (`Files.write` in a phrase does it), no
   quotes and no history.
 - **The utilities:** no `mv`, and `ls` does not give a file's size.

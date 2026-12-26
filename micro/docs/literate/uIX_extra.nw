@@ -890,3 +890,72 @@ let counted (m : t) : int * int array =
 <<type [[Tree.item]]>>
 @
 
+
+\subsection*{[[micro/compiler/Lexer.ml]]}
+
+<<micro/compiler/Lexer.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The lexer of u-ML: a file's text to its tokens, each with its line.
+ * The keywords and symbols are those of micro/docs/language.md's
+ * grammar; a keyword is a Kw, as a symbol is ("let", "->").
+ *
+ * dropped:
+ * Against tiny-ml's lexer (TinyML's Lexer): the attributes ([@...]),
+ * which it skips, u-ML having none.
+ *)
+
+(*****************************************************************************)
+(* Tokens *)
+(*****************************************************************************)
+
+<<type [[Lexer.token]]>>
+
+<<type [[Lexer.t]]>>
+
+<<exception [[Lexer.Error]]>>
+
+<<constant [[Lexer.keywords]]>>
+
+<<constants [[Lexer]] symbols>>
+
+<<function [[Lexer.show]]>>
+
+(*****************************************************************************)
+(* Characters *)
+(*****************************************************************************)
+
+<<functions [[Lexer]] kinds of characters>>
+
+<<function [[Lexer.hex]]>>
+
+(*****************************************************************************)
+(* The lexer *)
+(*****************************************************************************)
+
+<<type [[Lexer.state]]>>
+
+<<function [[Lexer.error]]>>
+
+<<function [[Lexer.peek]]>>
+
+<<function [[Lexer.comment]]>>
+
+<<function [[Lexer.char_in]]>>
+
+<<function [[Lexer.string_lit]]>>
+
+<<function [[Lexer.number]]>>
+
+<<function [[Lexer.ident]]>>
+
+<<function [[Lexer.name]]>>
+
+<<function [[Lexer.symbol]]>>
+
+<<function [[Lexer.next]]>>
+
+<<functions [[Lexer]] all the tokens>>
+@
+

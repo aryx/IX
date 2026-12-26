@@ -3327,6 +3327,365 @@ follow it in each step of the compiler:
 \label{chap:lexing}
 %files: compiler/Lexer.ml
 
+%claude:
+The first step of the compiler is the {lexer}. It cuts a text in {tokens}: names,
+numbers, strings, symbols. It also removes what the following steps do not need, the blanks and the comments. The
+parser will then be much simpler, because it can ask what the next word is without looking at characters.
+
+%claude:
+Compilers often use a generator for this, such as [[ocamllex]], which produces a lexer from
+a list of regular expressions. But a generator is one more program, and it must
+itself be compiled. A lexer written by hand has about 200 lines, and it is one of the easiest programs of this book.
+
+\section{Tokens}
+
+%claude:
+There are only eight kinds of tokens:
+
+<<type [[Lexer.token]]>>=
+type token =
+  | Int of int
+  | Char of int
+  | String of string
+  | Lid of string  (* x, x', M.x *)
+  | Uid of string  (* X, M.X *)
+  | Tvar of string  (* 'a, without its quote *)
+  | Kw of string
+  | Eof
+@
+
+%claude:
+Note that a keyword and a symbol are the same kind of token, [[Kw]]. For the parser, [[let]] and
+[[->]] play the same role. And as in the tree, a string is used instead of a type with 60
+constructors. This makes the parser pleasant to read, but \ocaml cannot find an error in the spelling of a keyword.
+
+%claude:
+The distinction between a name that starts with a small letter ([[Lid]]) and a capital letter ([[Uid]])
+is a part of the grammar of \ocaml. With it, the parser knows that [[Some x]] applies a constructor and [[some x]] a
+function.
+
+%claude:
+Each token is stored with its line, for the error messages. All the errors of the compiler, not only those of the lexer,
+use the same exception:
+
+<<type [[Lexer.t]]>>=
+type t = { tok : token; tline : int }
+@
+
+<<exception [[Lexer.Error]]>>=
+(* An error: the file, its line, what is wrong. *)
+exception Error of string * int * string
+@
+
+%claude:
+Here are the keywords and the symbols:
+
+<<constant [[Lexer.keywords]]>>=
+let keywords : string list =
+  [ "let"; "rec"; "and"; "in"; "fun"; "function"; "match"; "with"; "try";
+    "if"; "then"; "else"; "type"; "of"; "exception"; "external"; "mutable";
+    "when"; "begin"; "end"; "while"; "do"; "done"; "for"; "to"; "downto";
+    "true"; "false"; "mod"; "land"; "lor"; "lxor"; "lsl"; "lsr"; "asr";
+    "val"; "open" ]
+let keywords_ : (string, unit) Hashtbl.t = Hashtbl.create 64
+let () = keywords |> List.iter (fun k -> Hashtbl.replace keywords_ k ())
+@
+
+<<constants [[Lexer]] symbols>>=
+(* The symbols of two characters, tried before those of one. *)
+let symbols2 : string list =
+  [ "->"; "::"; ":="; "<-"; "<="; ">="; "<>"; "=="; "!="; "&&"; "||"; "~-";
+    "|>" ]
+
+let symbols1 : string = "()[]{},;:=<>+-*/^@!|._"
+@
+
+%claude:
+Some of these keywords, such as [[function]] or [[open]], are not used by u-ML. They are reserved because
+a variable with this name would not be accepted by \ocaml.
+
+\section{Reading characters}
+
+%claude:
+The state of the lexer is the text, a position in it, and the current line:
+
+<<type [[Lexer.state]]>>=
+(* The lexer's state: the text, where it is, its line. *)
+type state = {
+  file : string;
+  text : string;
+  mutable pos : int;
+  mutable line : int;
+}
+@
+
+%claude:
+[[peek]] looks at a character without moving. The argument [[k]] is a distance from the current position. After the end of
+the text, it returns the character 0, so nobody has to test the end before
+looking:
+
+<<function [[Lexer.peek]]>>=
+let peek (st : state) (k : int) : char =
+  if st.pos + k < String.length st.text then st.text.[st.pos + k] else '\000'
+@
+
+<<function [[Lexer.error]]>>=
+let error (st : state) (msg : string) : 'a =
+  raise (Error (st.file, st.line, msg))
+@
+
+%claude:
+The characters are classified by a few functions:
+
+<<functions [[Lexer]] kinds of characters>>=
+let is_digit (c : char) : bool = c >= '0' && c <= '9'
+let is_lower (c : char) : bool = (c >= 'a' && c <= 'z') || c = '_'
+let is_upper (c : char) : bool = c >= 'A' && c <= 'Z'
+
+let is_ident (c : char) : bool =
+  is_lower c || is_upper c || is_digit c || c = '\''
+@
+
+%claude:
+The character [[_]] counts as a small letter, and the quote can be in a name, as in [[x']].
+
+\section{The main function}
+
+%claude:
+[[next]] returns the next token. In most cases, one character is enough to know its
+kind:
+
+<<function [[Lexer.next]]>>=
+(* [next st]: the next token, the blanks and comments before it
+ * skipped. *)
+let rec next (st : state) : token =
+  let c = peek st 0 in
+  match c with
+  | _ when st.pos >= String.length st.text -> Eof
+  | '\n' | ' ' | '\t' | '\r' ->
+      if c = '\n' then st.line <- st.line + 1;
+      st.pos <- st.pos + 1;
+      next st
+  | '(' when peek st 1 = '*' ->
+      st.pos <- st.pos + 2;
+      comment st 1;
+      next st
+  | _ when is_digit c -> number st
+  | '"' ->
+      st.pos <- st.pos + 1;
+      string_lit st
+  | '\'' when peek st 2 = '\'' || peek st 1 = '\\' ->
+      st.pos <- st.pos + 1;
+      let n = char_in st in
+      if peek st 0 <> '\'' then error st "a char not closed";
+      st.pos <- st.pos + 1;
+      Char n
+  | '\'' ->
+      st.pos <- st.pos + 1;
+      Tvar (ident st)
+  | _ when is_upper c -> name st
+  | _ when is_lower c && not (c = '_' && not (is_ident (peek st 1))) ->
+      let s = ident st in
+      if Hashtbl.mem keywords_ s then Kw s else Lid s
+  | _ -> symbol st
+@
+
+%claude:
+The blanks and the comments do not return a token, so the function calls itself. This is a tail call. It does not matter
+how many blanks there are, the stack does not grow.
+
+%claude:
+Two characters are ambiguous. The quote starts a character, as in [['a']], or a type variable,
+as in [['a]]. So one must look two characters further for the second quote, or one further for a
+[[\]]. And [[_]] alone is a symbol, the pattern that accepts everything, but it can also be the
+start of a name.
+
+%claude:
+All the tokens of a file are read at once and stored in an array:
+
+<<functions [[Lexer]] all the tokens>>=
+(* [all st acc]: the tokens read before (acc, the last first), then
+ * those from st's place on. *)
+let rec all (st : state) (acc : t list) : t list =
+  let tok = next st in
+  let t = { tok; tline = st.line } in
+  if tok = Eof then List.rev (t :: acc) else all st (t :: acc)
+
+let tokens (file : string) (text : string) : t array =
+  Array.of_list (all { file; text; pos = 0; line = 1 } [])
+@
+
+%claude:
+With an array the parser can look one token ahead, or go back, just by changing an index.
+
+\section{Names and symbols}
+
+%claude:
+A path such as [[List.map]] is one token:
+
+<<function [[Lexer.name]]>>=
+(* [name st]: x, X, or a path, M.x or M.X, one token. *)
+let rec name (st : state) : token =
+  let s = ident st in
+  let next = peek st 1 in
+  match () with
+  | _ when is_lower s.[0] -> Lid s
+  | _ when peek st 0 = '.' && (is_lower next || is_upper next) -> (
+      st.pos <- st.pos + 1;
+      match name st with
+      | Lid x -> Lid (s ^ "." ^ x)
+      | Uid x -> Uid (s ^ "." ^ x)
+      | t -> t)
+  | _ -> Uid s
+@
+
+<<function [[Lexer.ident]]>>=
+let ident (st : state) : string =
+  let start = st.pos in
+  while is_ident (peek st 0) do st.pos <- st.pos + 1 done;
+  String.sub st.text start (st.pos - start)
+@
+
+%claude:
+This is a good place to distinguish a path from the access to a field, [[r.x]]. Both contain a dot, but a module
+always starts with a capital letter. With [[Files.t.x]], the function stops after [[Files.t]].
+
+%claude:
+For the symbols, the ones of two characters are tried first. Otherwise [[->]] would be read as [[-]], then [[>]]:
+
+<<function [[Lexer.symbol]]>>=
+let symbol (st : state) : token =
+  let two =
+    String.sub st.text st.pos (min 2 (String.length st.text - st.pos))
+  in
+  match () with
+  | _ when List.mem two symbols2 ->
+      st.pos <- st.pos + 2;
+      Kw two
+  | _ when String.contains symbols1 (peek st 0) ->
+      st.pos <- st.pos + 1;
+      Kw (String.make 1 (peek st (-1)))
+  | _ -> error st ("an unexpected character " ^ String.make 1 (peek st 0))
+@
+
+\section{Numbers, strings, and characters}
+
+%claude:
+A number can be decimal or, after [[0x]], hexadecimal:
+
+<<function [[Lexer.number]]>>=
+let number (st : state) : token =
+  let start = st.pos in
+  let base = if peek st 0 = '0' && peek st 1 = 'x' then 16 else 10 in
+  if base = 16 then st.pos <- st.pos + 2;
+  let n = ref 0 in
+  while hex (peek st 0) >= 0 && hex (peek st 0) < base || peek st 0 = '_' do
+    let d = hex (peek st 0) in
+    (* u-ML's ints are 30 bits: 536870911 at most *)
+    if peek st 0 <> '_' && !n > (0x1fffffff - d) / base then
+      error st "an integer beyond 30 bits";
+    if peek st 0 <> '_' then n := (!n * base) + d;
+    st.pos <- st.pos + 1
+  done;
+  if st.pos = start then error st "a number expected";
+  Int !n
+@
+
+%claude:
+The test of the size is done before the multiplication, because after it, it would be too late. The compiler itself runs with
+integers of 30 bits, and the result would already be wrong.
+
+<<function [[Lexer.hex]]>>=
+let hex (c : char) : int =
+  if is_digit c then Char.code c - 48
+  else if c >= 'a' && c <= 'f' then Char.code c - 87
+  else if c >= 'A' && c <= 'F' then Char.code c - 55
+  else -1
+@
+
+%claude:
+In a string or in a character, the {escapes} such as [[\n]] stand for special characters:
+
+<<function [[Lexer.char_in]]>>=
+(* [char_in st]: a char of a string or a char literal, its escapes
+ * read. *)
+let char_in (st : state) : int =
+  let c = peek st 0 in
+  st.pos <- st.pos + 1;
+  if c <> '\\' then Char.code c
+  else
+    let e = peek st 0 in
+    st.pos <- st.pos + 1;
+    match e with
+    | 'n' -> 10
+    | 't' -> 9
+    | 'r' -> 13
+    | '\\' | '"' | '\'' -> Char.code e
+    | _ when is_digit e && is_digit (peek st 0) && is_digit (peek st 1) ->
+        let n = ((Char.code e - 48) * 100) + ((Char.code (peek st 0) - 48) * 10)
+                + (Char.code (peek st 1) - 48) in
+        st.pos <- st.pos + 2;
+        n
+    | _ -> error st ("an unknown escape \\" ^ String.make 1 e)
+@
+
+<<function [[Lexer.string_lit]]>>=
+let string_lit (st : state) : token =
+  let b = Buffer.create 16 in
+  while peek st 0 <> '"' do
+    if st.pos >= String.length st.text then error st "a string not closed";
+    if peek st 0 = '\n' then st.line <- st.line + 1;
+    Buffer.add_char b (Char.chr (char_in st))
+  done;
+  st.pos <- st.pos + 1;
+  String (Buffer.contents b)
+@
+
+\section{Comments}
+
+%claude:
+In \ocaml, a comment can contain another one. So the lexer counts how many are open:
+
+<<function [[Lexer.comment]]>>=
+let rec comment (st : state) (depth : int) : unit =
+  if st.pos >= String.length st.text then error st "a comment not closed";
+  let c = peek st 0 in
+  if c = '\n' then st.line <- st.line + 1;
+  match c with
+  | '(' when peek st 1 = '*' ->
+      st.pos <- st.pos + 2;
+      comment st (depth + 1)
+  | '*' when peek st 1 = ')' ->
+      st.pos <- st.pos + 2;
+      if depth > 1 then comment st (depth - 1)
+  | _ ->
+      st.pos <- st.pos + 1;
+      comment st depth
+@
+
+%claude:
+There is a small difference with \ocaml, which also recognizes the strings inside the comments. Here a string
+that contains the characters [[*)]] ends the comment. It is easy to avoid
+in our own programs.
+
+\section{Tokens as text}
+
+%claude:
+Finally, a token must be converted back to a text for the messages, such as [[in expected, at end]]:
+
+<<function [[Lexer.show]]>>=
+let show (t : token) : string =
+  match t with
+  | Int n -> string_of_int n
+  | Char c -> "'" ^ String.make 1 (Char.chr c) ^ "'"
+  | String s -> "\"" ^ s ^ "\""
+  | Lid s -> s
+  | Uid s -> s
+  | Kw s -> s
+  | Tvar s -> "'" ^ s
+  | Eof -> "the end"
+@
+
 %******************************************************************************
 \chapter{Parsing}
 %******************************************************************************

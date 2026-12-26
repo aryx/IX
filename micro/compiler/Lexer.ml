@@ -1,3 +1,4 @@
+(*s: micro/compiler/Lexer.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -14,6 +15,7 @@
 (* Tokens *)
 (*****************************************************************************)
 
+(*s: type [[Lexer.token]] *)
 type token =
   | Int of int
   | Char of int
@@ -23,12 +25,18 @@ type token =
   | Tvar of string  (* 'a, without its quote *)
   | Kw of string
   | Eof
+(*e: type [[Lexer.token]] *)
 
+(*s: type [[Lexer.t]] *)
 type t = { tok : token; tline : int }
+(*e: type [[Lexer.t]] *)
 
+(*s: exception [[Lexer.Error]] *)
 (* An error: the file, its line, what is wrong. *)
 exception Error of string * int * string
+(*e: exception [[Lexer.Error]] *)
 
+(*s: constant [[Lexer.keywords]] *)
 let keywords : string list =
   [ "let"; "rec"; "and"; "in"; "fun"; "function"; "match"; "with"; "try";
     "if"; "then"; "else"; "type"; "of"; "exception"; "external"; "mutable";
@@ -37,14 +45,18 @@ let keywords : string list =
     "val"; "open" ]
 let keywords_ : (string, unit) Hashtbl.t = Hashtbl.create 64
 let () = keywords |> List.iter (fun k -> Hashtbl.replace keywords_ k ())
+(*e: constant [[Lexer.keywords]] *)
 
+(*s: constants [[Lexer]] symbols *)
 (* The symbols of two characters, tried before those of one. *)
 let symbols2 : string list =
   [ "->"; "::"; ":="; "<-"; "<="; ">="; "<>"; "=="; "!="; "&&"; "||"; "~-";
     "|>" ]
 
 let symbols1 : string = "()[]{},;:=<>+-*/^@!|._"
+(*e: constants [[Lexer]] symbols *)
 
+(*s: function [[Lexer.show]] *)
 let show (t : token) : string =
   match t with
   | Int n -> string_of_int n
@@ -55,28 +67,34 @@ let show (t : token) : string =
   | Kw s -> s
   | Tvar s -> "'" ^ s
   | Eof -> "the end"
+(*e: function [[Lexer.show]] *)
 
 (*****************************************************************************)
 (* Characters *)
 (*****************************************************************************)
 
+(*s: functions [[Lexer]] kinds of characters *)
 let is_digit (c : char) : bool = c >= '0' && c <= '9'
 let is_lower (c : char) : bool = (c >= 'a' && c <= 'z') || c = '_'
 let is_upper (c : char) : bool = c >= 'A' && c <= 'Z'
 
 let is_ident (c : char) : bool =
   is_lower c || is_upper c || is_digit c || c = '\''
+(*e: functions [[Lexer]] kinds of characters *)
 
+(*s: function [[Lexer.hex]] *)
 let hex (c : char) : int =
   if is_digit c then Char.code c - 48
   else if c >= 'a' && c <= 'f' then Char.code c - 87
   else if c >= 'A' && c <= 'F' then Char.code c - 55
   else -1
+(*e: function [[Lexer.hex]] *)
 
 (*****************************************************************************)
 (* The lexer *)
 (*****************************************************************************)
 
+(*s: type [[Lexer.state]] *)
 (* The lexer's state: the text, where it is, its line. *)
 type state = {
   file : string;
@@ -84,13 +102,19 @@ type state = {
   mutable pos : int;
   mutable line : int;
 }
+(*e: type [[Lexer.state]] *)
 
+(*s: function [[Lexer.error]] *)
 let error (st : state) (msg : string) : 'a =
   raise (Error (st.file, st.line, msg))
+(*e: function [[Lexer.error]] *)
 
+(*s: function [[Lexer.peek]] *)
 let peek (st : state) (k : int) : char =
   if st.pos + k < String.length st.text then st.text.[st.pos + k] else '\000'
+(*e: function [[Lexer.peek]] *)
 
+(*s: function [[Lexer.comment]] *)
 let rec comment (st : state) (depth : int) : unit =
   if st.pos >= String.length st.text then error st "a comment not closed";
   let c = peek st 0 in
@@ -105,7 +129,9 @@ let rec comment (st : state) (depth : int) : unit =
   | _ ->
       st.pos <- st.pos + 1;
       comment st depth
+(*e: function [[Lexer.comment]] *)
 
+(*s: function [[Lexer.char_in]] *)
 (* [char_in st]: a char of a string or a char literal, its escapes
  * read. *)
 let char_in (st : state) : int =
@@ -126,7 +152,9 @@ let char_in (st : state) : int =
         st.pos <- st.pos + 2;
         n
     | _ -> error st ("an unknown escape \\" ^ String.make 1 e)
+(*e: function [[Lexer.char_in]] *)
 
+(*s: function [[Lexer.string_lit]] *)
 let string_lit (st : state) : token =
   let b = Buffer.create 16 in
   while peek st 0 <> '"' do
@@ -136,7 +164,9 @@ let string_lit (st : state) : token =
   done;
   st.pos <- st.pos + 1;
   String (Buffer.contents b)
+(*e: function [[Lexer.string_lit]] *)
 
+(*s: function [[Lexer.number]] *)
 let number (st : state) : token =
   let start = st.pos in
   let base = if peek st 0 = '0' && peek st 1 = 'x' then 16 else 10 in
@@ -152,12 +182,16 @@ let number (st : state) : token =
   done;
   if st.pos = start then error st "a number expected";
   Int !n
+(*e: function [[Lexer.number]] *)
 
+(*s: function [[Lexer.ident]] *)
 let ident (st : state) : string =
   let start = st.pos in
   while is_ident (peek st 0) do st.pos <- st.pos + 1 done;
   String.sub st.text start (st.pos - start)
+(*e: function [[Lexer.ident]] *)
 
+(*s: function [[Lexer.name]] *)
 (* [name st]: x, X, or a path, M.x or M.X, one token. *)
 let rec name (st : state) : token =
   let s = ident st in
@@ -171,7 +205,9 @@ let rec name (st : state) : token =
       | Uid x -> Uid (s ^ "." ^ x)
       | t -> t)
   | _ -> Uid s
+(*e: function [[Lexer.name]] *)
 
+(*s: function [[Lexer.symbol]] *)
 let symbol (st : state) : token =
   let two =
     String.sub st.text st.pos (min 2 (String.length st.text - st.pos))
@@ -184,7 +220,9 @@ let symbol (st : state) : token =
       st.pos <- st.pos + 1;
       Kw (String.make 1 (peek st (-1)))
   | _ -> error st ("an unexpected character " ^ String.make 1 (peek st 0))
+(*e: function [[Lexer.symbol]] *)
 
+(*s: function [[Lexer.next]] *)
 (* [next st]: the next token, the blanks and comments before it
  * skipped. *)
 let rec next (st : state) : token =
@@ -217,7 +255,9 @@ let rec next (st : state) : token =
       let s = ident st in
       if Hashtbl.mem keywords_ s then Kw s else Lid s
   | _ -> symbol st
+(*e: function [[Lexer.next]] *)
 
+(*s: functions [[Lexer]] all the tokens *)
 (* [all st acc]: the tokens read before (acc, the last first), then
  * those from st's place on. *)
 let rec all (st : state) (acc : t list) : t list =
@@ -227,3 +267,5 @@ let rec all (st : state) (acc : t list) : t list =
 
 let tokens (file : string) (text : string) : t array =
   Array.of_list (all { file; text; pos = 0; line = 1 } [])
+(*e: functions [[Lexer]] all the tokens *)
+(*e: micro/compiler/Lexer.ml *)

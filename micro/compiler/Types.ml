@@ -1,3 +1,4 @@
+(*s: micro/compiler/Types.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -30,12 +31,15 @@
 (* Types *)
 (*****************************************************************************)
 
+(*s: type [[Types.ty]] *)
 (* A type: a variable, a constructor applied ("int", "list", "->",
  * "*", "Files.t"), or the i-th parameter of a declaration or of a
  * toplevel's type, which each use replaces by a fresh variable. *)
 type ty = Tvar of tvar | Tcon of string * ty list | Tgen of int
 and tvar = { mutable tlink : ty option; tid : int }
+(*e: type [[Types.ty]] *)
 
+(*s: types [[Types]] declarations *)
 (* (the checker asks only whether a type is an alias, to expand, or a
  * record, to find its fields) *)
 type kind = Dvariant | Dalias of ty | Drecord
@@ -45,7 +49,9 @@ type cdecl = { ctype : string; cparams : int; cargs : ty list }
 
 (* A field: its record's name and parameters, its type, mutable. *)
 type fdecl = { ftype : string; fparams : int; fty : ty; fmut : bool }
+(*e: types [[Types]] declarations *)
 
+(*s: type [[Types.state]] *)
 (* The program's names so far, qualified (List.map, Shape.Circle), and
  * the current toplevel's type variables ('a). *)
 type state = {
@@ -63,10 +69,14 @@ type state = {
    * go around the types as the kernel does (resolve) *)
   mutable guarded : bool;
 }
+(*e: type [[Types.state]] *)
 
+(*s: function [[Types.error]] *)
 let error (st : state) (msg : string) : 'a =
   raise (Lexer.Error (st.file, st.line, msg))
+(*e: function [[Types.error]] *)
 
+(*s: functions [[Types]] making types *)
 let con (n : string) : ty = Tcon (n, [])
 let arrow (a : ty) (b : ty) : ty = Tcon ("->", [ a; b ])
 
@@ -76,21 +86,29 @@ let fresh (st : state) : ty =
 
 let rec fresh_n (st : state) (n : int) : ty list =
   if n = 0 then [] else fresh st :: fresh_n st (n - 1)
+(*e: functions [[Types]] making types *)
 
+(*s: function [[Types.unzip]] *)
 let unzip (l : ('a * 'b) list) : 'a list * 'b list =
   (List.map fst l, List.map snd l)
+(*e: function [[Types.unzip]] *)
 
+(*s: function [[Types.repr]] *)
 let rec repr (t : ty) : ty =
   match t with
   | Tvar v -> ( match v.tlink with Some u -> repr u | None -> t)
   | _ -> t
+(*e: function [[Types.repr]] *)
 
+(*s: function [[Types.map_vars]] *)
 (* t, each of its variables and parameters replaced by f's type. *)
 let rec map_vars (f : ty -> ty) (t : ty) : ty =
   match repr t with
   | Tcon (n, ts) -> Tcon (n, List.map (map_vars f) ts)
   | t -> f t
+(*e: function [[Types.map_vars]] *)
 
+(*s: function [[Types.once]] *)
 (* What make gave for the key k the first time, kept in made. *)
 let once (made : (int * 'a) list ref) (k : int) (make : unit -> 'a) : 'a =
   match List.assoc_opt k !made with
@@ -99,7 +117,9 @@ let once (made : (int * 'a) list ref) (k : int) (make : unit -> 'a) : 'a =
       let x = make () in
       made := (k, x) :: !made;
       x
+(*e: function [[Types.once]] *)
 
+(*s: function [[Types.show]] *)
 (* A type for a message; its variables 'a, 'b in the order they come,
  * names shared by the types of one message. *)
 let rec show (names : (int * string) list ref) (t : ty) : string =
@@ -118,17 +138,23 @@ let rec show (names : (int * string) list ref) (t : ty) : string =
   | Tcon (n, [ t ]) -> atom names t ^ " " ^ n
   | Tcon (n, ts) ->
       "(" ^ String.concat ", " (List.map (show names) ts) ^ ") " ^ n
+(*e: function [[Types.show]] *)
 
+(*s: function [[Types.atom]] *)
 (* t, in parentheses if an arrow or a tuple, as OCaml prints it. *)
 and atom (names : (int * string) list ref) (t : ty) : string =
   match repr t with
   | Tcon ("->", _) | Tcon ("*", _) -> "(" ^ show names t ^ ")"
   | _ -> show names t
+(*e: function [[Types.atom]] *)
 
+(*s: function [[Types.subst]] *)
 (* [subst args t]: t, its parameters replaced by args. *)
 let subst (args : ty list) (t : ty) : ty =
   map_vars (fun t -> match t with Tgen i -> List.nth args i | _ -> t) t
+(*e: function [[Types.subst]] *)
 
+(*s: functions [[Types]] instantiate and generalize *)
 let instantiate (st : state) (t : ty) : ty =
   let vars = ref [] in
   map_vars
@@ -145,11 +171,13 @@ let generalize (t : ty) : ty =
       | Tvar v -> once vars v.tid (fun () -> Tgen (List.length !vars))
       | _ -> t)
     t
+(*e: functions [[Types]] instantiate and generalize *)
 
 (*****************************************************************************)
 (* Unification *)
 (*****************************************************************************)
 
+(*s: function [[Types.expand]] *)
 (* An abbreviation's type, one step. *)
 let expand (st : state) (t : ty) : ty option =
   match t with
@@ -158,13 +186,17 @@ let expand (st : state) (t : ty) : ty option =
       | Some (Dalias body) -> Some (subst args body)
       | _ -> None)
   | _ -> None
+(*e: function [[Types.expand]] *)
 
+(*s: function [[Types.occurs]] *)
 let rec occurs (v : tvar) (t : ty) : bool =
   match repr t with
   | Tvar w -> w == v
   | Tcon (_, ts) -> List.exists (occurs v) ts
   | Tgen _ -> false
+(*e: function [[Types.occurs]] *)
 
+(*s: functions [[Types]] unify and bind *)
 let rec unify (st : state) (a : ty) (b : ty) : unit =
   let a = repr a and b = repr b in
   match (a, b) with
@@ -188,15 +220,19 @@ let rec unify (st : state) (a : ty) (b : ty) : unit =
 and bind (st : state) (v : tvar) (t : ty) : unit =
   if occurs v t then error st ("a cyclic type " ^ show (ref []) t);
   v.tlink <- Some t
+(*e: functions [[Types]] unify and bind *)
 
+(*s: function [[Types.head]] *)
 (* [head st t]: t with its abbreviations expanded, at its head. *)
 let rec head (st : state) (t : ty) : ty =
   match expand st (repr t) with Some t -> head st t | None -> repr t
+(*e: function [[Types.head]] *)
 
 (*****************************************************************************)
 (* Names *)
 (*****************************************************************************)
 
+(*s: functions [[Types]] parts of a name *)
 let qualified (name : string) : bool = String.contains name '.'
 
 (* Where the module of a qualified name ends. *)
@@ -210,7 +246,9 @@ let base (name : string) : string =
 let module_of (name : string) : string =
   let i = last_dot name (String.length name - 1) in
   if i < 0 then "" else String.sub name 0 i
+(*e: functions [[Types]] parts of a name *)
 
+(*s: function [[Types.resolve]] *)
 (* A name as written to its qualified name: itself if it is qualified;
  * else the module's own, Stdlib's, a built-in; a constructor or a field
  * (any) of another module, unqualified, if one module only has it, as
@@ -251,7 +289,9 @@ let rec resolve (st : state) (l : (string, 'a) Hashtbl.t) (name : string)
        error st (q ^ " is the kernel's")
    | _ -> ());
   (q, x)
+(*e: function [[Types.resolve]] *)
 
+(*s: functions [[Types]] searching a name *)
 (* [first_in l names]: the first of names that l has, with what l has
  * for it. *)
 and first_in (l : (string, 'a) Hashtbl.t) (names : string list)
@@ -271,15 +311,21 @@ and of_others (l : (string, 'a) Hashtbl.t) (name : string)
     (fun (n : string) (x : 'a) (acc : (string * 'a) list) ->
       if base n = name && qualified n then (n, x) :: acc else acc)
     l []
+(*e: functions [[Types]] searching a name *)
 
+(*s: constants [[Types]] built-in types *)
 let builtins : (string * int) list =
   [ ("int", 0); ("char", 0); ("string", 0); ("bytes", 0); ("bool", 0);
     ("unit", 0); ("exn", 0); ("list", 1); ("array", 1) ]
+(*e: constants [[Types]] built-in types *)
 
+(*s: function [[Types.type_name]] *)
 let type_name (st : state) (n : string) : string =
   if List.mem_assoc n builtins then n
   else fst (resolve st st.kinds n "type" false)
+(*e: function [[Types.type_name]] *)
 
+(*s: function [[Types.of_tree]] *)
 (* A type as written; its variables the toplevel's (st.tyvars). *)
 let rec of_tree (st : state) (t : Tree.ty) : ty =
   match t with
@@ -292,22 +338,28 @@ let rec of_tree (st : state) (t : Tree.ty) : ty =
   | Tree.Tycon (n, args) -> Tcon (type_name st n, List.map (of_tree st) args)
   | Tree.Tyarrow (a, b) -> arrow (of_tree st a) (of_tree st b)
   | Tree.Tytuple ts -> Tcon ("*", List.map (of_tree st) ts)
+(*e: function [[Types.of_tree]] *)
 
+(*s: constants [[Types]] basic types *)
 let int_t : ty = con "int"
 let bool_t : ty = con "bool"
 let unit_t : ty = con "unit"
+(*e: constants [[Types]] basic types *)
 
 (*****************************************************************************)
 (* Constructors and fields *)
 (*****************************************************************************)
 
+(*s: function [[Types.constr]] *)
 (* The constructor c applied: its qualified name, its arguments' types,
  * its result's type. *)
 let constr (st : state) (c : string) : string * ty list * ty =
   let q, d = resolve st st.cdecls c "constructor" true in
   let params = fresh_n st d.cparams in
   (q, List.map (subst params) d.cargs, Tcon (d.ctype, params))
+(*e: function [[Types.constr]] *)
 
+(*s: function [[Types.field]] *)
 (* The field f of a record of type t: its qualified name, its
  * declaration, the record's type parameters. *)
 let field (st : state) (t : ty) (f : string) : string * fdecl * ty list =
@@ -322,7 +374,9 @@ let field (st : state) (t : ty) (f : string) : string * fdecl * ty list =
       let params = fresh_n st d.fparams in
       unify st t (Tcon (d.ftype, params));
       (q, d, params)
+(*e: function [[Types.field]] *)
 
+(*s: function [[Types.args_for]] *)
 (* A constructor's arguments, as many as its declaration's: C (a, b)
  * of a C of one argument is C of the tuple. *)
 let args_for (st : state) (c : string) (n : int) (args : 'a list)
@@ -332,11 +386,13 @@ let args_for (st : state) (c : string) (n : int) (args : 'a list)
     error st
       ("the constructor " ^ c ^ " wants " ^ string_of_int n ^ " arguments");
   args
+(*e: function [[Types.args_for]] *)
 
 (*****************************************************************************)
 (* Patterns *)
 (*****************************************************************************)
 
+(*s: function [[Types.pat]] *)
 (* p checked against t: p with its names qualified, and the names it
  * binds with their types. *)
 let rec pat (st : state) (p : Tree.pat) (t : ty)
@@ -370,7 +426,9 @@ let rec pat (st : state) (p : Tree.pat) (t : ty)
   | Tree.Ptyped (p, ty) ->
       unify st t (of_tree st ty);
       pat st p t
+(*e: function [[Types.pat]] *)
 
+(*s: function [[Types.pats]] *)
 and pats (st : state) (ps : Tree.pat list) (ts : ty list)
     : Tree.pat list * (string * ty) list =
   match (ps, ts) with
@@ -379,22 +437,28 @@ and pats (st : state) (ps : Tree.pat list) (ts : ty list)
       let ps, bs = pats st ps ts in
       (p :: ps, b @ bs)
   | _ -> ([], [])
+(*e: function [[Types.pats]] *)
 
 (*****************************************************************************)
 (* Expressions *)
 (*****************************************************************************)
 
+(*s: constant [[Types.int_ops]] *)
 (* The comparisons that are an instruction on ints, chars and bools. *)
 let int_ops : (string * string) list =
   [ ("Stdlib.=", "Stdlib.=="); ("Stdlib.<>", "Stdlib.!=");
     ("Stdlib.<", "Stdlib.lt_"); ("Stdlib.>", "Stdlib.gt_");
     ("Stdlib.<=", "Stdlib.le_"); ("Stdlib.>=", "Stdlib.ge_") ]
+(*e: constant [[Types.int_ops]] *)
 
+(*s: function [[Types.is_word]] *)
 let is_word (st : state) (t : ty) : bool =
   match head st t with
   | Tcon ("int", []) | Tcon ("char", []) | Tcon ("bool", []) -> true
   | _ -> false
+(*e: function [[Types.is_word]] *)
 
+(*s: function [[Types.capability]] *)
 (* The capability a phrase gives for t from its env, the toplevel's
  * (Toplevel): the record, or one of its fields. *)
 let capability (st : state) (t : ty) : Tree.expr option =
@@ -404,19 +468,26 @@ let capability (st : state) (t : ty) : Tree.expr option =
                      "Cap.input"; "Cap.net"; "Cap.clock"; "Cap.audio" ] ->
       Some (Tree.Field (Tree.Var "env", base n))
   | _ -> None
+(*e: function [[Types.capability]] *)
 
+(*s: function [[Types.expr]] *)
 (* e's type, and e with its global names qualified; env: the locals. *)
 let rec expr (st : state) (env : (string * ty) list) (e : Tree.expr)
     : ty * Tree.expr =
   match e with
+  (*s: [[Types.expr()]] cases, constants and names *)
   | Tree.Int _ -> (int_t, e)
   | Tree.Char _ -> (con "char", e)
   | Tree.String _ -> (con "string", e)
   | Tree.Var x -> var st env x true
+  (*e: [[Types.expr()]] cases, constants and names *)
+  (*s: [[Types.expr()]] cases, constructors *)
   | Tree.Constr (c, es) ->
       let q, targs, tres = constr st c in
       let es = args_for st c (List.length targs) es (fun es -> Tree.Tuple es) in
       (tres, Tree.Constr (q, List.map2 (check st env) es targs))
+  (*e: [[Types.expr()]] cases, constructors *)
+  (*s: [[Types.expr()]] cases, applications *)
   | Tree.Apply (f, args) ->
       let tf, f =
         match (f, args) with
@@ -442,6 +513,8 @@ let rec expr (st : state) (env : (string * ty) list) (e : Tree.expr)
         | _ -> f
       in
       (tr, Tree.Apply (f, List.map fst args))
+  (*e: [[Types.expr()]] cases, applications *)
+  (*s: [[Types.expr()]] cases, functions and definitions *)
   | Tree.Fun (x, ann, body) ->
       let tx = match ann with Some t -> of_tree st t | None -> fresh st in
       let tb, body = expr st ((x, tx) :: env) body in
@@ -457,6 +530,8 @@ let rec expr (st : state) (env : (string * ty) list) (e : Tree.expr)
       let e = check st env e tf in
       let t, body = expr st env body in
       (t, Tree.Letrec (f, e, body))
+  (*e: [[Types.expr()]] cases, functions and definitions *)
+  (*s: [[Types.expr()]] cases, match and try *)
   | Tree.Match (e, cs, ln) ->
       let te, e = expr st env e in
       let r = fresh st in
@@ -464,6 +539,8 @@ let rec expr (st : state) (env : (string * ty) list) (e : Tree.expr)
   | Tree.Try (e, cs, ln) ->
       let t, e = expr st env e in
       (t, Tree.Try (e, cases st env cs (con "exn") t, ln))
+  (*e: [[Types.expr()]] cases, match and try *)
+  (*s: [[Types.expr()]] cases, conditional and sequence *)
   | Tree.If (c, a, b) ->
       let c = check st env c bool_t in
       let t, a = expr st env a in
@@ -472,6 +549,8 @@ let rec expr (st : state) (env : (string * ty) list) (e : Tree.expr)
       let _, a = expr st env a in
       let t, b = expr st env b in
       (t, Tree.Seq (a, b))
+  (*e: [[Types.expr()]] cases, conditional and sequence *)
+  (*s: [[Types.expr()]] cases, tuples and records *)
   | Tree.Tuple es ->
       let ts, es = unzip (List.map (expr st env) es) in
       (Tcon ("*", ts), Tree.Tuple es)
@@ -490,6 +569,8 @@ let rec expr (st : state) (env : (string * ty) list) (e : Tree.expr)
       let q, d, args = field st t f in
       if not d.fmut then error st ("the field " ^ f ^ " is not mutable");
       (unit_t, Tree.Setfield (r, q, check st env v (subst args d.fty)))
+  (*e: [[Types.expr()]] cases, tuples and records *)
+  (*s: [[Types.expr()]] cases, loops *)
   | Tree.While (c, body) ->
       let c = check st env c bool_t in
       let _, body = expr st env body in
@@ -498,10 +579,15 @@ let rec expr (st : state) (env : (string * ty) list) (e : Tree.expr)
       let a = check st env a int_t and b = check st env b int_t in
       let _, body = expr st ((i, int_t) :: env) body in
       (unit_t, Tree.For (i, a, b, body))
+  (*e: [[Types.expr()]] cases, loops *)
+  (*s: [[Types.expr()]] cases, annotations *)
   | Tree.Annot (e, ann) ->
       let t = of_tree st ann in
       (t, check st env e t)
+  (*e: [[Types.expr()]] cases, annotations *)
+(*e: function [[Types.expr]] *)
 
+(*s: function [[Types.var]] *)
 (* The name x: a local, or a global qualified. In a phrase, a global
  * whose first parameter is a capability is given it when give, so that
  * a command is written as Oberon's, Edit.save for Edit.save env.disk,
@@ -519,13 +605,17 @@ and var (st : state) (env : (string * ty) list) (x : string) (give : bool)
           | Some c -> (r, Tree.Apply (Tree.Var q, [ snd (expr st env c) ]))
           | None -> (t, Tree.Var q))
       | _ -> (t, Tree.Var q))
+(*e: function [[Types.var]] *)
 
+(*s: function [[Types.check]] *)
 and check (st : state) (env : (string * ty) list) (e : Tree.expr) (t : ty)
     : Tree.expr =
   let te, e = expr st env e in
   unify st te t;
   e
+(*e: function [[Types.check]] *)
 
+(*s: function [[Types.fields]] *)
 and fields (st : state) (env : (string * ty) list) (t : ty)
     (fs : (string * Tree.expr) list) : (string * Tree.expr) list =
   List.map
@@ -533,7 +623,9 @@ and fields (st : state) (env : (string * ty) list) (t : ty)
       let q, d, args = field st t f in
       (q, check st env e (subst args d.fty)))
     fs
+(*e: function [[Types.fields]] *)
 
+(*s: function [[Types.cases]] *)
 (* The cases against a value of type t, their bodies of type r. *)
 and cases (st : state) (env : (string * ty) list) (cs : Tree.case list) (t : ty)
     (r : ty) : Tree.case list =
@@ -549,11 +641,13 @@ and cases (st : state) (env : (string * ty) list) (cs : Tree.case list) (t : ty)
       let body = check st env c.cbody r in
       ({ cpat = p; cguard = g; cbody = body } : Tree.case))
     cs
+(*e: function [[Types.cases]] *)
 
 (*****************************************************************************)
 (* Toplevel *)
 (*****************************************************************************)
 
+(*s: function [[Types.signed]] *)
 (* Whether e says its type: a signature on every toplevel definition
  * (language.md), each parameter's and the result's. *)
 let rec signed (e : Tree.expr) : bool =
@@ -562,7 +656,9 @@ let rec signed (e : Tree.expr) : bool =
   | Tree.Fun (_, Some _, body) -> signed body
   | Tree.Match (Tree.Var _, [ c ], _) -> signed c.cbody (* a pattern *)
   | _ -> false
+(*e: function [[Types.signed]] *)
 
+(*s: function [[Types.check_general]] *)
 (* Each 'a of a signature must still be any type, when the definition is
  * checked: a variable, and not another one's. *)
 let rec check_general (st : state) (vars : (string * ty) list) : unit =
@@ -573,13 +669,17 @@ let rec check_general (st : state) (vars : (string * ty) list) : unit =
       | Tvar _ when not (List.exists (fun (_, u) -> repr u == repr t) rest) ->
           check_general st rest
       | t -> error st ("the signature's '" ^ a ^ " is a " ^ show (ref []) t))
+(*e: function [[Types.check_general]] *)
 
+(*s: function [[Types.has_var]] *)
 let rec has_var (t : ty) : bool =
   match repr t with
   | Tvar _ -> true
   | Tcon (_, ts) -> List.exists has_var ts
   | Tgen _ -> false
+(*e: function [[Types.has_var]] *)
 
+(*s: function [[Types.is_value]] *)
 (* Whether e is a value as written, a function or a constant, which
  * computes nothing and so makes no ref. *)
 let rec is_value (e : Tree.expr) : bool =
@@ -589,7 +689,9 @@ let rec is_value (e : Tree.expr) : bool =
   | Tree.Tuple es -> List.for_all is_value es
   | Tree.Annot (e, _) -> is_value e
   | _ -> false
+(*e: function [[Types.is_value]] *)
 
+(*s: function [[Types.check_value]] *)
 (* OCaml's value restriction: only a value as written is of any type.
  * let r : 'a list ref = ref [] is one ref for all its uses, which could
  * be given ints and read as strings. *)
@@ -598,10 +700,14 @@ let check_value (st : state) (x : string) (e : Tree.expr) (t : ty) : unit =
     error st
       ("the toplevel " ^ x ^ " is computed: its type " ^ show (ref []) t
        ^ " cannot have a variable")
+(*e: function [[Types.check_value]] *)
 
+(*s: function [[Types.define]] *)
 let define (st : state) (x : string) (t : ty) : unit =
   Hashtbl.replace st.values (st.modname ^ "." ^ x) t
+(*e: function [[Types.define]] *)
 
+(*s: function [[Types.declare]] *)
 let declare (st : state) (ds : Tree.tydef list) : unit =
   (* the names first, for the types that refer to each other *)
   List.iter (fun (d : Tree.tydef) ->
@@ -633,7 +739,9 @@ let declare (st : state) (ds : Tree.tydef list) : unit =
       in
       Hashtbl.replace st.kinds name kind)
     ds
+(*e: function [[Types.declare]] *)
 
+(*s: function [[Types.item]] *)
 let item (st : state) (it : Tree.item) : Tree.item =
   st.tyvars <- [];
   match it with
@@ -664,7 +772,9 @@ let item (st : state) (it : Tree.item) : Tree.item =
           if x <> "_" then (check_value st x e t; define st x (generalize t)))
         bs ts;
       Tree.Ilet (r, bs, line)
+(*e: function [[Types.item]] *)
 
+(*s: constant [[Types.builtin_constrs]] *)
 (* The constructors of the built-in types: bool's, unit's, list's. *)
 let builtin_constrs : (string * cdecl) list =
   [ ("true", { ctype = "bool"; cparams = 0; cargs = [] });
@@ -673,14 +783,18 @@ let builtin_constrs : (string * cdecl) list =
     ("[]", { ctype = "list"; cparams = 1; cargs = [] });
     ("::", { ctype = "list"; cparams = 1;
              cargs = [ Tgen 0; Tcon ("list", [ Tgen 0 ]) ] }) ]
+(*e: constant [[Types.builtin_constrs]] *)
 
+(*s: function [[Types.create]] *)
 let create () : state =
   let cdecls = Hashtbl.create 1024 in
   builtin_constrs |> List.iter (fun (c, d) -> Hashtbl.replace cdecls c d);
   { modname = ""; file = ""; line = 0; nvar = 0; tyvars = [];
     values = Hashtbl.create 4096; kinds = Hashtbl.create 1024; cdecls;
     fdecls = Hashtbl.create 1024; phrase = false; guarded = false }
+(*e: function [[Types.create]] *)
 
+(*s: function [[Types.check_module]] *)
 (* [check_module st file modname items]: the items with their names
  * qualified. *)
 let check_module (st : state) (file : string) (modname : string)
@@ -689,11 +803,13 @@ let check_module (st : state) (file : string) (modname : string)
   st.modname <- modname;
   st.line <- 0;
   List.map (item st) items
+(*e: function [[Types.check_module]] *)
 
 (*****************************************************************************)
 (* A module loaded again *)
 (*****************************************************************************)
 
+(*s: functions [[Types]] a module loaded again *)
 (* A copy of the table l, without the names of the module m. *)
 let drop (m : string) (l : (string, 'a) Hashtbl.t) : (string, 'a) Hashtbl.t =
   let kept = Hashtbl.create 4096 in
@@ -734,11 +850,13 @@ let user (st : state) (m : string) : string =
     (user_in m st.kinds alias
        (user_in m st.cdecls (fun (d : cdecl) -> List.exists (uses m) d.cargs)
           (user_in m st.fdecls (fun (d : fdecl) -> uses m d.fty) "")))
+(*e: functions [[Types]] a module loaded again *)
 
 (*****************************************************************************)
 (* The toplevel's phrases *)
 (*****************************************************************************)
 
+(*s: function [[Types.check_phrase]] *)
 (* A phrase of the toplevel, the module modname's items, without the
  * rule of signatures; the type of its value it, a name which no other
  * phrase can use. *)
@@ -754,7 +872,9 @@ let check_phrase (st : state) (modname : string) (items : Tree.item list)
   let t = Hashtbl.find st.values (modname ^ ".it") in
   Hashtbl.remove st.values (modname ^ ".it");
   (items, t)
+(*e: function [[Types.check_phrase]] *)
 
+(*s: functions [[Types]] for the toplevel *)
 let show_type (t : ty) : string = show (ref []) t
 
 (* The values checked so far, each by its qualified name ("Utils.ls"),
@@ -763,3 +883,5 @@ let values (st : state) : (string * ty) list =
   Hashtbl.fold
     (fun (x : string) (t : ty) (acc : (string * ty) list) -> (x, t) :: acc)
     st.values []
+(*e: functions [[Types]] for the toplevel *)
+(*e: micro/compiler/Types.ml *)

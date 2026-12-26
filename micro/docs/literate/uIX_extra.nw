@@ -1087,3 +1087,219 @@ let counted (m : t) : int * int array =
 <<functions [[Parser]] entry point>>
 @
 
+
+%claude: for the chapter on the loader: a module loaded again.
+
+<<functions [[Types]] a module loaded again>>=
+(* A copy of the table l, without the names of the module m. *)
+let drop (m : string) (l : (string, 'a) Hashtbl.t) : (string, 'a) Hashtbl.t =
+  let kept = Hashtbl.create 4096 in
+  Hashtbl.fold
+    (fun (n : string) (x : 'a) (() : unit) ->
+      if module_of n <> m then Hashtbl.replace kept n x)
+    l ();
+  kept
+
+(* A state apart from st, which stays as it is, without the module m. *)
+let without (st : state) (m : string) : state =
+  { st with values = drop m st.values; kinds = drop m st.kinds;
+    cdecls = drop m st.cdecls; fdecls = drop m st.fdecls }
+
+(* A module but m with a name in l that uses says uses m's types, or
+ * found. *)
+let user_in (m : string) (l : (string, 'a) Hashtbl.t) (uses : 'a -> bool)
+    (found : string) : string =
+  Hashtbl.fold
+    (fun (n : string) (x : 'a) (found : string) ->
+      if module_of n <> m && uses x then module_of n else found)
+    l found
+
+(* [uses m t]: whether t is made of one of m's types. *)
+let rec uses (m : string) (t : ty) : bool =
+  match repr t with
+  | Tcon (n, ts) -> module_of n = m || List.exists (uses m) ts
+  | _ -> false
+
+(* A module whose types are made of m's, "" if none. If m came back with
+ * its types changed, that module would still give values of the old
+ * ones, taken for the new. *)
+let user (st : state) (m : string) : string =
+  let alias (k : kind) : bool =
+    match k with Dalias t -> uses m t | _ -> false
+  in
+  user_in m st.values (uses m)
+    (user_in m st.kinds alias
+       (user_in m st.cdecls (fun (d : cdecl) -> List.exists (uses m) d.cargs)
+          (user_in m st.fdecls (fun (d : fdecl) -> uses m d.fty) "")))
+@
+
+\subsection*{[[micro/compiler/Types.ml]]}
+
+<<micro/compiler/Types.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The type checker: Hindley-Milner, as OCaml's without its modules,
+ * objects and labels. Every toplevel definition says its type (its
+ * parameters' and its result's, language.md), so a toplevel is checked
+ * against its signature and is the only one generalized: a local let
+ * is monomorphic, as in the corpus.
+ *
+ * It also rewrites the tree so that Compile needs no types: every
+ * global name qualified (map in List is List.map, Some is
+ * Stdlib.Some), each field by its record's type (f.contents is
+ * Files.contents when f is a Files.t), = < on ints, chars and bools the
+ * machine's instruction instead of compare's call, and the annotations
+ * removed.
+ *
+ * The errors are Lexer.Error's, at the line of the toplevel
+ * definition.
+ *
+ * dropped:
+ * Against tiny-ml's checker (TinyML's Types): the check that a match
+ * covers every case and uses each (Maranget's usefulness), which
+ * tiny-ml still does for u-IX's sources on the host; a local let
+ * generalized (Remy's levels); a toplevel's type inferred, where here it
+ * is written; and the compiled interfaces (.tmi), the loader keeping the
+ * tables in memory instead (Load).
+ *)
+
+(*****************************************************************************)
+(* Types *)
+(*****************************************************************************)
+
+<<type [[Types.ty]]>>
+
+<<types [[Types]] declarations>>
+
+<<type [[Types.state]]>>
+
+<<function [[Types.error]]>>
+
+<<functions [[Types]] making types>>
+
+<<function [[Types.unzip]]>>
+
+<<function [[Types.repr]]>>
+
+<<function [[Types.map_vars]]>>
+
+<<function [[Types.once]]>>
+
+<<function [[Types.show]]>>
+
+<<function [[Types.atom]]>>
+
+<<function [[Types.subst]]>>
+
+<<functions [[Types]] instantiate and generalize>>
+
+(*****************************************************************************)
+(* Unification *)
+(*****************************************************************************)
+
+<<function [[Types.expand]]>>
+
+<<function [[Types.occurs]]>>
+
+<<functions [[Types]] unify and bind>>
+
+<<function [[Types.head]]>>
+
+(*****************************************************************************)
+(* Names *)
+(*****************************************************************************)
+
+<<functions [[Types]] parts of a name>>
+
+<<function [[Types.resolve]]>>
+
+<<functions [[Types]] searching a name>>
+
+<<constants [[Types]] built-in types>>
+
+<<function [[Types.type_name]]>>
+
+<<function [[Types.of_tree]]>>
+
+<<constants [[Types]] basic types>>
+
+(*****************************************************************************)
+(* Constructors and fields *)
+(*****************************************************************************)
+
+<<function [[Types.constr]]>>
+
+<<function [[Types.field]]>>
+
+<<function [[Types.args_for]]>>
+
+(*****************************************************************************)
+(* Patterns *)
+(*****************************************************************************)
+
+<<function [[Types.pat]]>>
+
+<<function [[Types.pats]]>>
+
+(*****************************************************************************)
+(* Expressions *)
+(*****************************************************************************)
+
+<<constant [[Types.int_ops]]>>
+
+<<function [[Types.is_word]]>>
+
+<<function [[Types.capability]]>>
+
+<<function [[Types.expr]]>>
+
+<<function [[Types.var]]>>
+
+<<function [[Types.check]]>>
+
+<<function [[Types.fields]]>>
+
+<<function [[Types.cases]]>>
+
+(*****************************************************************************)
+(* Toplevel *)
+(*****************************************************************************)
+
+<<function [[Types.signed]]>>
+
+<<function [[Types.check_general]]>>
+
+<<function [[Types.has_var]]>>
+
+<<function [[Types.is_value]]>>
+
+<<function [[Types.check_value]]>>
+
+<<function [[Types.define]]>>
+
+<<function [[Types.declare]]>>
+
+<<function [[Types.item]]>>
+
+<<constant [[Types.builtin_constrs]]>>
+
+<<function [[Types.create]]>>
+
+<<function [[Types.check_module]]>>
+
+(*****************************************************************************)
+(* A module loaded again *)
+(*****************************************************************************)
+
+<<functions [[Types]] a module loaded again>>
+
+(*****************************************************************************)
+(* The toplevel's phrases *)
+(*****************************************************************************)
+
+<<function [[Types.check_phrase]]>>
+
+<<functions [[Types]] for the toplevel>>
+@
+

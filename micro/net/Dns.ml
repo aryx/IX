@@ -1,3 +1,4 @@
+(*s: micro/net/Dns.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -40,6 +41,7 @@
 (* The query *)
 (*****************************************************************************)
 
+(*s: function [[Dns.query]] *)
 (* [query id name]: the query for name's address, its ID id; recursion
  * desired. After the name's labels and the root's empty one come type
  * A and class IN. *)
@@ -50,16 +52,20 @@ let query (id : int) (name : string) : string =
     |> String.concat ""
   in
   Ip.words [ id; 0x0100; 1; 0; 0; 0 ] (labels ^ "\000\000\001\000\001")
+(*e: function [[Dns.query]] *)
 
 (*****************************************************************************)
 (* The answer *)
 (*****************************************************************************)
 
+(*s: function [[Dns.skip]] *)
 (* [skip s i]: the index after the name at i. *)
 let rec skip (s : string) (i : int) : int =
   let n = Char.code (String.get s i) in
   if n = 0 then i + 1 else if n >= 0xc0 then i + 2 else skip s (i + 1 + n)
+(*e: function [[Dns.skip]] *)
 
+(*s: function [[Dns.answer]] *)
 (* [answer id s]: the answer in s to the query id: None when s is not
  * one, Some "" when the name has no address (or the answer is cut),
  * else Some of the address's four bytes. *)
@@ -79,3 +85,5 @@ let answer (id : int) (s : string) : string option =
        done
      with Invalid_argument _ -> ());
     Some !r
+(*e: function [[Dns.answer]] *)
+(*e: micro/net/Dns.ml *)

@@ -1,3 +1,4 @@
+(*s: micro/ui/Texts.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -13,17 +14,22 @@
 (* The types *)
 (*****************************************************************************)
 
+(*s: type [[Texts.style]] *)
 (* Oberon's looks (Texts.ChangeLooks): there a font, a colour and an
  * offset. *)
 type style = Plain | Heading | Strong | Emphasis | Code
+(*e: type [[Texts.style]] *)
 
+(*s: constant [[Texts.element_char]] *)
 (* An element (Oberon's, after Szyperski's Write): a character, '\001',
  * that stands for a UI.element#, drawn in its box of the line and
  * clicked there: a calculator in a page. The text keeps with it the
  * phrase that made it, which a document stores, to make it again when
  * read (Markdown): closures cannot be written. *)
 let element_char : char = '\001'
+(*e: constant [[Texts.element_char]] *)
 
+(*s: type [[Texts.t]] *)
 (* The characters in one string, made anew at each edit: a text of u-IX
  * is a page or two, and a string is the simplest model. The styles are
  * a second string, a byte a character; the elements a list, in the
@@ -33,11 +39,13 @@ type t = {
   mutable styles : string;
   mutable elements : (string * UI.element) list;  (* with their phrase *)
 }
+(*e: type [[Texts.t]] *)
 
 (*****************************************************************************)
 (* The characters and their styles *)
 (*****************************************************************************)
 
+(*s: function [[Texts.style_byte]] *)
 (* A style's byte in t.styles. *)
 let style_byte (l : style) : char =
   match l with
@@ -46,7 +54,9 @@ let style_byte (l : style) : char =
   | Strong -> 's'
   | Emphasis -> 'e'
   | Code -> 'c'
+(*e: function [[Texts.style_byte]] *)
 
+(*s: function [[Texts.style]] *)
 let style (t : t) (i : int) : style =
   match t.styles.[i] with
   | 'h' -> Heading
@@ -54,19 +64,25 @@ let style (t : t) (i : int) : style =
   | 'e' -> Emphasis
   | 'c' -> Code
   | _ -> Plain
+(*e: function [[Texts.style]] *)
 
+(*s: function [[Texts.create]] *)
 (* A text of plain characters. *)
 let create (s : string) : t =
   { s; styles = String.make (String.length s) (style_byte Plain);
     elements = [] }
+(*e: function [[Texts.create]] *)
 
+(*s: function [[Texts.replace]] *)
 (* [replace t u]: t's characters, styles and elements made u's, so that
  * a view showing t shows u (a page that came, Web.www). *)
 let replace (t : t) (u : t) : unit =
   t.s <- u.s;
   t.styles <- u.styles;
   t.elements <- u.elements
+(*e: function [[Texts.replace]] *)
 
+(*s: functions [[Texts]] access *)
 (* The characters, without the elements'. *)
 let contents (t : t) : string =
   String.concat "" (String.split_on_char element_char t.s)
@@ -78,14 +94,18 @@ let get (t : t) (i : int) : char = t.s.[i]
 let sub (t : t) (a : int) (b : int) : string = String.sub t.s a (b - a)
 let sub_styles (t : t) (a : int) (b : int) : string =
   String.sub t.styles a (b - a)
+(*e: functions [[Texts]] access *)
 
+(*s: function [[Texts.splice]] *)
 (* [splice t a b s l]: the characters from a to b, b excluded, replaced
  * by s, their styles by l. *)
 let splice (t : t) (a : int) (b : int) (s : string) (l : string) : unit =
   let n = length t in
   t.s <- String.sub t.s 0 a ^ s ^ String.sub t.s b (n - b);
   t.styles <- String.sub t.styles 0 a ^ l ^ String.sub t.styles b (n - b)
+(*e: function [[Texts.splice]] *)
 
+(*s: function [[Texts.set_styles]] *)
 (* [set_styles t runs]: each run (a, z, l), the characters from a to z,
  * z excluded, given the style l. All in one copy of the styles: a page's
  * thousands of runs (Markdown.read) were each a copy of the whole, and wp
@@ -97,17 +117,21 @@ let set_styles (t : t) (runs : (int * int * style) list) : unit =
     Bytes.fill b a (z - a) (style_byte l)
   );
   t.styles <- Bytes.to_string b
+(*e: function [[Texts.set_styles]] *)
 
+(*s: function [[Texts.insert]] *)
 (* [insert t at s]: s inserted before the character at, with the style
  * of the character before it, as typing goes on in the same style. *)
 let insert (t : t) (at : int) (s : string) : unit =
   let l = if at > 0 then t.styles.[at - 1] else style_byte Plain in
   splice t at at s (String.make (String.length s) l)
+(*e: function [[Texts.insert]] *)
 
 (*****************************************************************************)
 (* The elements *)
 (*****************************************************************************)
 
+(*s: function [[Texts.before]] *)
 (* The elements before the character at. *)
 let before (t : t) (at : int) : int =
   let n = ref 0 in
@@ -115,7 +139,9 @@ let before (t : t) (at : int) : int =
     if t.s.[i] = element_char then n := !n + 1
   done;
   !n
+(*e: function [[Texts.before]] *)
 
+(*s: function [[Texts.delete]] *)
 (* [delete t a b]: the characters from a to b removed, the elements
  * among them too. *)
 let delete (t : t) (a : int) (b : int) : unit =
@@ -123,7 +149,9 @@ let delete (t : t) (a : int) (b : int) : unit =
   let kb = before t b in
   t.elements <- List.filteri (fun k _ -> k < ka || k >= kb) t.elements;
   splice t a b "" ""
+(*e: function [[Texts.delete]] *)
 
+(*s: function [[Texts.insert_element]] *)
 (* [insert_element t at phrase e]: e's character inserted before at, e
  * made by phrase ("Calc.element ()"). *)
 let insert_element (t : t) (at : int) (phrase : string) (e : UI.element)
@@ -134,22 +162,30 @@ let insert_element (t : t) (at : int) (phrase : string) (e : UI.element)
     List.filteri (fun j _ -> j < k) t.elements
     @ ((phrase, e) :: List.filteri (fun j _ -> j >= k) t.elements);
   insert t at (String.make 1 element_char)
+(*e: function [[Texts.insert_element]] *)
 
+(*s: function [[Texts.element]] *)
 (* The element the character at stands for, if it is one. *)
 let element (t : t) (at : int) : UI.element option =
   if at < length t && t.s.[at] = element_char then
     Some (snd (List.nth t.elements (before t at)))
   else None
+(*e: function [[Texts.element]] *)
 
+(*s: function [[Texts.phrase]] *)
 (* The phrase that made the element at. *)
 let phrase (t : t) (at : int) : string = fst (List.nth t.elements (before t at))
+(*e: function [[Texts.phrase]] *)
 
+(*s: function [[Texts.elements]] *)
 let elements (t : t) : UI.element list = List.map snd t.elements
+(*e: function [[Texts.elements]] *)
 
 (*****************************************************************************)
 (* The lines *)
 (*****************************************************************************)
 
+(*s: function [[Texts.span]] *)
 (* [span t at stop]: the characters around at up to those where stop
  * holds: from the one after the stop before at to the stop after it,
  * excluded. *)
@@ -161,6 +197,10 @@ let span (t : t) (at : int) (stop : int -> bool) : int * int =
     if i < length t && not (stop i) then forth (i + 1) else i
   in
   (back at, forth at)
+(*e: function [[Texts.span]] *)
 
+(*s: function [[Texts.line]] *)
 (* The line around at, without its '\n'. *)
 let line (t : t) (at : int) : int * int = span t at (fun i -> t.s.[i] = '\n')
+(*e: function [[Texts.line]] *)
+(*e: micro/ui/Texts.ml *)

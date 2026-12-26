@@ -1,3 +1,4 @@
+(*s: micro/games/Snake.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -23,10 +24,13 @@
 (* The game *)
 (*****************************************************************************)
 
+(*s: constants [[Snake]] *)
 let cols : int = 32
 let rows : int = 20
 let size : int = 12  (* a cell's, in pixels *)
+(*e: constants [[Snake]] *)
 
+(*s: type [[Snake.t]] *)
 type t = {
   audio : Cap.audio;
   mutable body : (int * int) list;  (* the head first *)
@@ -37,23 +41,31 @@ type t = {
   mutable over : bool;
   mutable score : int;
 }
+(*e: type [[Snake.t]] *)
 
+(*s: function [[Snake.random]] *)
 (* [random s n] is a number from 0 to n - 1. *)
 let random (s : t) (n : int) : int =
   s.seed <- ((75 * s.seed) + 74) mod 65537;
   s.seed mod n
+(*e: function [[Snake.random]] *)
 
+(*s: function [[Snake.place_food]] *)
 let rec place_food (s : t) : unit =
   let f = (random s cols, random s rows) in
   if List.mem f s.body then place_food s else s.food <- f
+(*e: function [[Snake.place_food]] *)
 
+(*s: function [[Snake.start]] *)
 let start (s : t) : unit =
   s.body <- [ (8, 10); (7, 10); (6, 10) ];
   s.dir <- (1, 0);
   s.over <- false;
   s.score <- 0;
   place_food s
+(*e: function [[Snake.start]] *)
 
+(*s: function [[Snake.tick]] *)
 (* [tick s] moves the snake by a cell, one tick in two, and says whether
  * to draw again: false when it did not move, and once the game is
  * over. *)
@@ -79,7 +91,9 @@ let tick (s : t) : bool =
     else s.body <- head :: List.rev (List.tl (List.rev s.body));
     true
   end
+(*e: function [[Snake.tick]] *)
 
+(*s: function [[Snake.turn]] *)
 (* [turn s k] turns the snake by the arrow k, and r starts again. *)
 let turn (s : t) (k : char) : unit =
   let dx, dy = s.dir in
@@ -93,15 +107,19 @@ let turn (s : t) (k : char) : unit =
   | Some Input.Left -> go (-1) 0
   | Some Input.Right -> go 1 0
   | None -> if k = 'r' then start s
+(*e: function [[Snake.turn]] *)
 
 (*****************************************************************************)
 (* Its pane *)
 (*****************************************************************************)
 
+(*s: constants [[Snake]] colors *)
 let night : int = Graphics.rgb 32 32 64  (* the field's *)
 let food : int = Graphics.rgb 255 64 64
 let body : int = Graphics.rgb 96 224 96
+(*e: constants [[Snake]] colors *)
 
+(*s: function [[Snake.draw]] *)
 let draw (s : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
     : unit =
   Graphics.draw b r (Color night) (Box r);
@@ -125,14 +143,18 @@ let draw (s : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
     ^ (if s.over then "   game over: r to play again" else "")
   in
   Graphics.draw b r (Color Graphics.white) (Text (font, left, r.top + 6, says))
+(*e: function [[Snake.draw]] *)
 
+(*s: function [[Snake.update]] *)
 (* The arrows to the snake, the ticks to the game. *)
 let update (s : t) (e : UI.event) : bool =
   match e with
   | UI.Key k -> turn s k; true
   | UI.Tick -> tick s
   | UI.Release _ | UI.Press _ | UI.Drag _ -> false
+(*e: function [[Snake.update]] *)
 
+(*s: functions [[Snake]] element and view *)
 (* The game in a page is Edit.insert "Snake.element ()" (the toplevel
  * gives it the speaker); click it, then the keys steer. *)
 let element (a : Cap.audio) () : UI.element =
@@ -147,3 +169,5 @@ let element (a : Cap.audio) () : UI.element =
 (* [view env] opens the game's pane. *)
 let view (env : Cap.t) : unit =
   ignore (Panes.open_app "Snake" (element env.audio ()) Panes.Left)
+(*e: functions [[Snake]] element and view *)
+(*e: micro/games/Snake.ml *)

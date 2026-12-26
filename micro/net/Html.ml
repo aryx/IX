@@ -1,3 +1,4 @@
+(*s: micro/net/Html.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -30,6 +31,7 @@
  * hide a part, <base>, and the page drawn as it comes.
  *)
 
+(*s: type [[Html.page]] *)
 type page = {
   base : Http.url;
   out : Buffer.t;
@@ -45,11 +47,13 @@ type page = {
   mutable links : string list;  (* the last first *)
   mutable nlinks : int;  (* links' length *)
 }
+(*e: type [[Html.page]] *)
 
 (*****************************************************************************)
 (* The output *)
 (*****************************************************************************)
 
+(*s: function [[Html.add]] *)
 let add (p : page) (s : string) : unit =
   if s <> "" then begin
     let n = String.length s in
@@ -57,13 +61,17 @@ let add (p : page) (s : string) : unit =
     p.prev <- (if n > 1 then String.get s (n - 2) else p.last);
     p.last <- String.get s (n - 1)
   end
+(*e: function [[Html.add]] *)
 
+(*s: function [[Html.put]] *)
 (* [put p s]: s after the space waiting, if any. *)
 let put (p : page) (s : string) : unit =
   if p.space && p.last <> '\n' && p.last <> ' ' then add p " ";
   p.space <- false;
   add p s
+(*e: function [[Html.put]] *)
 
+(*s: function [[Html.mark]] *)
 (* [mark p m]: the mark m opened, the open one closed first; "" closes
  * it. *)
 let mark (p : page) (m : string) : unit =
@@ -72,7 +80,9 @@ let mark (p : page) (m : string) : unit =
     put p m;
     p.style <- m
   end
+(*e: function [[Html.mark]] *)
 
+(*s: function [[Html.newline]] *)
 (* [newline p blank]: a new line, after an empty one when blank. *)
 let newline (p : page) (blank : bool) : unit =
   mark p "";
@@ -80,11 +90,13 @@ let newline (p : page) (blank : bool) : unit =
   p.space <- false;
   if p.last <> '\n' then add p "\n";
   if blank && p.prev <> '\n' then add p "\n"
+(*e: function [[Html.newline]] *)
 
 (*****************************************************************************)
 (* Tags *)
 (*****************************************************************************)
 
+(*s: function [[Html.scan]] *)
 (* [scan s i c quotes q]: from i, where c is next in s, or s's length;
  * with quotes, c is looked for out of them only (a > in an attribute's
  * value), q being the quote open or ' '. *)
@@ -97,13 +109,17 @@ let rec scan (s : string) (i : int) (c : char) (quotes : bool) (q : char)
     else if quotes && (d = '"' || d = '\'') then
       scan s (i + 1) c quotes (if q = ' ' then d else if q = d then ' ' else q)
     else scan s (i + 1) c quotes q
+(*e: function [[Html.scan]] *)
 
+(*s: function [[Html.upto]] *)
 (* opti: a tail call a character, where a loop's two refs were read and
  * written: the tags' scan, most of a page's bytes, a fifth faster.
  * old: a while over refs i and q *)
 let upto (s : string) (i : int) (c : char) (quotes : bool) : int =
   scan s i c quotes ' '
+(*e: function [[Html.upto]] *)
 
+(*s: function [[Html.entity]] *)
 let entity (e : string) : string =
   match e with
   | "amp" -> "&"
@@ -115,7 +131,9 @@ let entity (e : string) : string =
   | _ ->
       let n = try int_of_string (Http.drop 1 e) with Failure _ -> 0 in
       if n > 31 && n < 127 then String.make 1 (Char.chr n) else "?"
+(*e: function [[Html.entity]] *)
 
+(*s: type [[Html.kind]] *)
 (* What a tag does, by its name. *)
 type kind =
   | Skip  (* left out until its end *)
@@ -127,7 +145,9 @@ type kind =
   | Cell
   | Style of string  (* its mark *)
   | Anchor
+(*e: type [[Html.kind]] *)
 
+(*s: constant [[Html.kinds]] *)
 (* opti: a table, where each tag's name was compared with up to 35
  * names (a <span>, Wikipedia's commonest, with all of them) *)
 let kinds : (string, kind) Hashtbl.t =
@@ -146,12 +166,16 @@ let kinds : (string, kind) Hashtbl.t =
   add (Style "`") [ "code"; "tt"; "kbd" ];
   add Anchor [ "a" ];
   t
+(*e: constant [[Html.kinds]] *)
 
+(*s: function [[Html.at]] *)
 (* [at s i m k]: whether m's characters from k are s's from i + k. *)
 let rec at (s : string) (i : int) (m : string) (k : int) : bool =
   k = String.length m
   || (i + k < String.length s && s.[i + k] = m.[k] && at s i m (k + 1))
+(*e: function [[Html.at]] *)
 
+(*s: function [[Html.anchor]] *)
 (* [anchor p closing t]: an <a>, its text t between < and >, or its
  * end. A link with no text, a picture's, is dropped. *)
 let anchor (p : page) (closing : bool) (t : string) : unit =
@@ -171,7 +195,9 @@ let anchor (p : page) (closing : bool) (t : string) : unit =
       if String.get v 0 <> '#' then
         p.href <- String.sub v 0 (upto v 0 '"' false);
       p.since <- Buffer.length p.out
+(*e: function [[Html.anchor]] *)
 
+(*s: function [[Html.tag]] *)
 (* [tag p t]: a tag, its text t between < and >. *)
 let tag (p : page) (t : string) : unit =
   let closing = t <> "" && String.get t 0 = '/' in
@@ -194,11 +220,13 @@ let tag (p : page) (t : string) : unit =
   | Some Cell -> p.space <- true
   | Some (Style m) -> mark p (if closing then "" else m)
   | Some Anchor -> anchor p closing t
+(*e: function [[Html.tag]] *)
 
 (*****************************************************************************)
 (* Text *)
 (*****************************************************************************)
 
+(*s: function [[Html.text]] *)
 (* [text p c]: the character c of a text. *)
 let text (p : page) (c : char) : unit =
   match c with
@@ -213,10 +241,14 @@ let text (p : page) (c : char) : unit =
       Buffer.add_char p.out c;
       p.prev <- p.last;
       p.last <- c
+(*e: function [[Html.text]] *)
 
+(*s: function [[Html.code_at]] *)
 let code_at (s : string) (i : int) : int =
   if i < String.length s then Char.code (String.get s i) else 0
+(*e: function [[Html.code_at]] *)
 
+(*s: function [[Html.utf8]] *)
 (* [utf8 s i]: the UTF-8 letter at i of s, as ASCII: what it is, its
  * length. *)
 let utf8 (s : string) (i : int) : string * int =
@@ -230,11 +262,13 @@ let utf8 (s : string) (i : int) : string * int =
   | () when dash -> ("?", 3)
   | () when a < 0xC0 -> ("", 1)
   | () -> ("?", (if a >= 0xF0 then 4 else if a >= 0xE0 then 3 else 2))
+(*e: function [[Html.utf8]] *)
 
 (*****************************************************************************)
 (* The page *)
 (*****************************************************************************)
 
+(*s: function [[Html.markdown]] *)
 (* [markdown base s]: the page s, from base, in Markdown. *)
 let markdown (base : Http.url) (s : string) : string =
   let p =
@@ -273,3 +307,5 @@ let markdown (base : Http.url) (s : string) : string =
     add p ("[" ^ string_of_int (k + 1) ^ "] `Web.www \"" ^ u ^ "\"`\n")
   );
   Buffer.contents p.out
+(*e: function [[Html.markdown]] *)
+(*e: micro/net/Html.ml *)

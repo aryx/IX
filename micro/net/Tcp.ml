@@ -1,3 +1,4 @@
+(*s: micro/net/Tcp.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -72,6 +73,7 @@
  * a SYN with data.
  *)
 
+(*s: constants [[Tcp]] flags and sizes *)
 let fin : int = 1
 let syn : int = 2
 let rst : int = 4
@@ -81,9 +83,13 @@ let ack : int = 16
 let mss : int = 1400  (* mine: a segment fits in a packet of 1,440 *)
 let capacity : int = 16384  (* the bytes received a reader may leave unread *)
 let rto0 : int = 3  (* ticks before the first time a segment is sent again *)
+(*e: constants [[Tcp]] flags and sizes *)
 
+(*s: type [[Tcp.state]] *)
 type state = Syn_sent | Syn_received | Open | Closed
+(*e: type [[Tcp.state]] *)
 
+(*s: type [[Tcp.conn]] *)
 type conn = {
   me : string;
   mport : int;
@@ -113,7 +119,9 @@ type conn = {
   mutable tries : int;
   mutable failed : bool;  (* a reset, or no answer *)
 }
+(*e: type [[Tcp.conn]] *)
 
+(*s: type [[Tcp.seg]] *)
 (* A segment, as it came. *)
 type seg = {
   flags : int;
@@ -123,7 +131,9 @@ type seg = {
   sdata : string;
   smss : int;
 }
+(*e: type [[Tcp.seg]] *)
 
+(*s: type [[Tcp.stack]] *)
 type stack = {
   addr : string;  (* "": every address is mine (the host's end) *)
   send : string -> unit;
@@ -134,15 +144,19 @@ type stack = {
   mutable echoes : (int * int) list;  (* the echoes' replies heard *)
   mutable datagrams : Ip.packet list;  (* UDP's for Udp.take, oldest first *)
 }
+(*e: type [[Tcp.stack]] *)
 
 (*****************************************************************************)
 (* Numbers of 32 bits as two halves *)
 (*****************************************************************************)
 
+(*s: function [[Tcp.add32]] *)
 let add32 (base : int * int) (rel : int) : int * int =
   let lo = snd base + (rel land 0xffff) in
   ((fst base + (rel lsr 16) + (lo lsr 16)) land 0xffff, lo land 0xffff)
+(*e: function [[Tcp.add32]] *)
 
+(*s: function [[Tcp.diff32]] *)
 (* [diff32 n base]: n - base, when it is near (within 2^28); else a
  * number lower than any: a segment of no use. *)
 let diff32 (n : int * int) (base : int * int) : int =
@@ -152,13 +166,17 @@ let diff32 (n : int * int) (base : int * int) : int =
   if dh < 0x1000 then (dh * 65536) + dl
   else if dh >= 0xf000 then ((dh - 0x10000) * 65536) + dl
   else -0x10000001
+(*e: function [[Tcp.diff32]] *)
 
 (*****************************************************************************)
 (* Segments *)
 (*****************************************************************************)
 
+(*s: function [[Tcp.window]] *)
 let window (c : conn) : int = max 0 (capacity - String.length c.inbox)
+(*e: function [[Tcp.window]] *)
 
+(*s: function [[Tcp.segment]] *)
 (* [segment c flags seq data]: the packet of a segment of c's: its
  * flags, its sequence number (relative) and its data. Every segment
  * but the first SYN acks. *)
@@ -176,7 +194,9 @@ let segment (c : conn) (flags : int) (seq : int) (data : string) : string =
   in
   Ip.make c.me c.peer Ip.tcp
     (Ip.seal (Ip.pseudo Ip.tcp c.me c.peer (String.length t)) t 16)
+(*e: function [[Tcp.segment]] *)
 
+(*s: function [[Tcp.put]] *)
 (* [put c flags seq data]: the segment sent, the next to send after it;
  * it acks what came, so no ack is due any more. *)
 let put (c : conn) (flags : int) (seq : int) (data : string) : unit =
@@ -186,7 +206,9 @@ let put (c : conn) (flags : int) (seq : int) (data : string) : unit =
   c.nxt <- seq + n;
   c.ack_now <- false;
   c.high <- max c.high (seq + n)
+(*e: function [[Tcp.put]] *)
 
+(*s: function [[Tcp.output]] *)
 (* [output c]: what c has to send: its SYN, its data up to the window,
  * its FIN, or at least an ack when one is due. *)
 let output (c : conn) : unit =
@@ -205,15 +227,19 @@ let output (c : conn) : unit =
    | _ -> ());
   c.ack_now <- false;
   if c.high > before then c.idle <- 0
+(*e: function [[Tcp.output]] *)
 
 (*****************************************************************************)
 (* A segment that came *)
 (*****************************************************************************)
 
+(*s: function [[Tcp.fail]] *)
 let fail (c : conn) : unit =
   c.state <- Closed;
   c.failed <- true
+(*e: function [[Tcp.fail]] *)
 
+(*s: function [[Tcp.established]] *)
 (* [established c s]: what s acknowledges, and its data, on c open. *)
 let established (c : conn) (s : seg) : unit =
   let a = diff32 s.ackn c.iss in
@@ -243,7 +269,9 @@ let established (c : conn) (s : seg) : unit =
     end;
     c.ack_now <- true
   end
+(*e: function [[Tcp.established]] *)
 
+(*s: function [[Tcp.input]] *)
 (* [input c s]: the segment s, come for c. *)
 let input (c : conn) (s : seg) : unit =
   let acks_syn = s.flags land ack <> 0 && diff32 s.ackn c.iss = 1 in
@@ -263,7 +291,9 @@ let input (c : conn) (s : seg) : unit =
       established c s
   | Open -> established c s
   | _ -> ()
+(*e: function [[Tcp.input]] *)
 
+(*s: function [[Tcp.tick]] *)
 (* [tick c]: a tick of the clock: what was not acknowledged in time is
  * sent again, from its oldest byte. *)
 let tick (c : conn) : unit =
@@ -278,15 +308,19 @@ let tick (c : conn) : unit =
        c.rto <- min (2 * c.rto) 40;
        c.idle <- 0);
   output c
+(*e: function [[Tcp.tick]] *)
 
 (*****************************************************************************)
 (* The stack *)
 (*****************************************************************************)
 
+(*s: function [[Tcp.create]] *)
 let create (addr : string) (send : string -> unit) : stack =
   { addr = addr; send = send; conns = []; fresh = []; ports = [];
     serial = 0; echoes = []; datagrams = [] }
+(*e: function [[Tcp.create]] *)
 
+(*s: function [[Tcp.conn]] *)
 let conn (st : stack) (me : string) (mport : int) (peer : string)
     (pport : int) (state : state) : conn =
   st.serial <- st.serial + 1;
@@ -296,7 +330,9 @@ let conn (st : stack) (me : string) (mport : int) (peer : string)
     closing = false; wnd = 1; pmss = 536; rcv = 0; inbox = "";
     got_fin = false; ack_now = false; idle = 0; rto = rto0; tries = 0;
     failed = false }
+(*e: function [[Tcp.conn]] *)
 
+(*s: function [[Tcp.segment_in]] *)
 (* [segment_in st p]: the segment in p, a packet for one of st's
  * addresses. *)
 let segment_in (st : stack) (p : Ip.packet) : unit =
@@ -338,7 +374,9 @@ let segment_in (st : stack) (p : Ip.packet) : unit =
                  + (if s.flags land (syn lor fin) <> 0 then 1 else 0);
         put c rst 0 ""
     | [] -> ()
+(*e: function [[Tcp.segment_in]] *)
 
+(*s: function [[Tcp.receive]] *)
 (* [receive st raw]: a packet from the wire. *)
 let receive (st : stack) (raw : string) : unit =
   match Ip.read raw with
@@ -351,40 +389,52 @@ let receive (st : stack) (raw : string) : unit =
        | Some r -> st.echoes <- r :: st.echoes
        | None -> ())
   | None -> ()
+(*e: function [[Tcp.receive]] *)
 
+(*s: function [[Tcp.ticks]] *)
 (* [ticks st]: a tick of the loop's clock, about a tenth of a second;
  * the connections that are done are forgotten (their programs keep
  * them, to read what is left). *)
 let ticks (st : stack) : unit =
   List.iter tick st.conns;
   st.conns <- List.filter (fun (c : conn) -> c.state <> Closed) st.conns
+(*e: function [[Tcp.ticks]] *)
 
 (*****************************************************************************)
 (* For programs *)
 (*****************************************************************************)
 
+(*s: function [[Tcp.listen]] *)
 let listen (st : stack) (port : int) : unit = st.ports <- port :: st.ports
+(*e: function [[Tcp.listen]] *)
 
+(*s: function [[Tcp.accept]] *)
 let accept (st : stack) : conn option =
   match st.fresh with
   | [] -> None
   | c :: rest ->
       st.fresh <- rest;
       Some c
+(*e: function [[Tcp.accept]] *)
 
+(*s: function [[Tcp.connect]] *)
 let connect (st : stack) (peer : string) (port : int) : conn =
   let mport = 40000 + (st.serial mod 20000) in
   let c = conn st st.addr mport peer port Syn_sent in
   st.conns <- c :: st.conns;
   output c;
   c
+(*e: function [[Tcp.connect]] *)
 
+(*s: function [[Tcp.write]] *)
 let write (c : conn) (s : string) : unit =
   if c.closing || c.failed then failwith "Tcp.write: closed";
   c.pending <- c.pending ^ s;
   c.total <- c.total + String.length s;
   output c
+(*e: function [[Tcp.write]] *)
 
+(*s: function [[Tcp.read]] *)
 (* [read c]: what has come, "" when nothing has. Reading frees the
  * window: the peer is told when it was filling. *)
 let read (c : conn) : string =
@@ -395,14 +445,22 @@ let read (c : conn) : string =
     output c
   end;
   s
+(*e: function [[Tcp.read]] *)
 
+(*s: function [[Tcp.close]] *)
 let close (c : conn) : unit =
   c.closing <- true;
   output c
+(*e: function [[Tcp.close]] *)
 
+(*s: function [[Tcp.at_end]] *)
 (* [at_end c]: nothing more will come: the peer closed, or the
  * connection failed. *)
 let at_end (c : conn) : bool = c.inbox = "" && (c.got_fin || c.failed)
+(*e: function [[Tcp.at_end]] *)
 
+(*s: function [[Tcp.ping]] *)
 let ping (st : stack) (dst : string) (id : int) (seq : int) : unit =
   st.send (Ip.make st.addr dst Ip.icmp (Ip.echo 8 id seq "u-IX"))
+(*e: function [[Tcp.ping]] *)
+(*e: micro/net/Tcp.ml *)

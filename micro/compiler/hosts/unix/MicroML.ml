@@ -1,3 +1,4 @@
+(*s: micro/compiler/hosts/unix/MicroML.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -6,6 +7,7 @@
  * line: reading files, writing the image.
  *)
 
+(*s: constant [[MicroML.help]] *)
 let help : string =
   "usage: micro-ml [-S] -L dir... [-o out] [-map file] file.ml...\n\
    Compiles a u-ML program (micro/docs/language.md), its modules in the\n\
@@ -14,7 +16,9 @@ let help : string =
    for micro-machine: out (a.img), or its text on stdout with -S.\n\
    -map: the image's functions written to file, the address of each one's\n\
    code and its name a line, for micro-machine -profile.\n"
+(*e: constant [[MicroML.help]] *)
 
+(*s: function [[MicroML.chars_word]] *)
 (* Four bytes as a number: the host prints the text, its ints holding
  * 32 bits. *)
 let rec chars_word (s : string) (k : int) : int =
@@ -22,14 +26,18 @@ let rec chars_word (s : string) (k : int) : int =
   else
     chars_word s (k - 1)
     + ((if k < String.length s then Char.code s.[k] else 0) lsl (8 * k))
+(*e: function [[MicroML.chars_word]] *)
 
+(*s: function [[MicroML.show_operand]] *)
 let show_operand (o : Emit.operand) : string =
   match o with
   | Emit.Num n -> string_of_int n
   | Int n -> "$" ^ string_of_int n
   | Chars s -> string_of_int (chars_word s 3)
   | Lab l -> l
+(*e: function [[MicroML.show_operand]] *)
 
+(*s: function [[MicroML.listing]] *)
 (* The items as micro-machine's text. *)
 let listing (items : Emit.item list) : string =
   String.concat ""
@@ -40,16 +48,22 @@ let listing (items : Emit.item list) : string =
          | Ins (op, o) -> "  " ^ Opcode.name op ^ " " ^ show_operand o ^ "\n"
          | Word o -> "  .word " ^ show_operand o ^ "\n")
        items)
+(*e: function [[MicroML.listing]] *)
 
+(*s: functions [[MicroML]] files *)
 let read_file (file : string) : string =
   let ic = open_in_bin file in
   let s = really_input_string ic (in_channel_length ic) in
   close_in ic;
   s
+(*e: functions [[MicroML]] files *)
 
+(*s: function [[MicroML.module_name]] *)
 let module_name (file : string) : string =
   String.capitalize_ascii (Filename.remove_extension (Filename.basename file))
+(*e: function [[MicroML.module_name]] *)
 
+(*s: function [[MicroML.image_names]] *)
 (* The image's functions, each with its code's address, as the image
  * places them: main and the modules' initializations, which follow it,
  * as (main). *)
@@ -57,12 +71,16 @@ let image_names (st : Emit.state) (items : Emit.item list) : (int * string) list
   let addrs = Hashtbl.create 1024 in
   ignore (Compile.place_labels addrs 40 items);
   List.map (fun (lab, n) -> (Hashtbl.find addrs lab, n)) (("main", "(main)") :: st.names)
+(*e: function [[MicroML.image_names]] *)
 
+(*s: function [[MicroML.write_image]] *)
 let write_image (file : string) (image : string) : unit =
   let oc = open_out_bin file in
   output_string oc image;
   close_out oc
+(*e: function [[MicroML.write_image]] *)
 
+(*s: function [[MicroML.()]] *)
 let () =
   let text = ref false and libs = ref [] in
   let out = ref "a.img" and files = ref [] and map = ref "" in
@@ -112,3 +130,5 @@ let () =
   | Emit.Error (f, m) ->
       prerr_endline (f ^ ": " ^ m);
       exit 1
+(*e: function [[MicroML.()]] *)
+(*e: micro/compiler/hosts/unix/MicroML.ml *)

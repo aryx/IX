@@ -1,3 +1,4 @@
+(*s: micro/ui/TextView.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -11,11 +12,14 @@
 (* The views *)
 (*****************************************************************************)
 
+(*s: type [[TextView.line]] *)
 (* A line as it was drawn: its characters from from to til, til
  * excluded, its rows from top to bottom, and in key all that its pixels
  * come from (its characters, their styles, what is selected). *)
 type line = { from : int; til : int; top : int; bottom : int; key : string }
+(*e: type [[TextView.line]] *)
 
+(*s: type [[TextView.t]] *)
 (* Oberon's TextFrames.Frame. *)
 type t = {
   text : Texts.t;
@@ -30,34 +34,46 @@ type t = {
   mutable shown : line list;  (* []: not known, all is to draw *)
   mutable bar : Graphics.rect option;  (* the caret's *)
 }
+(*e: type [[TextView.t]] *)
 
+(*s: constants [[TextView]] *)
 let margin : int = 4
 let brown : int = Graphics.rgb 160 64 0  (* strings and characters *)
 let purple : int = Graphics.rgb 128 0 128  (* capitalized names *)
+(*e: constants [[TextView]] *)
 
+(*s: function [[TextView.create]] *)
 let create (text : Texts.t) (paper : int) : t =
   { text; rect = { left = 0; top = 0; right = 0; bottom = 0 }; org = 0;
     caret = -1; sel = (0, 0); paper; ocaml = false; colored = ("", "");
     shown = []; bar = None }
+(*e: function [[TextView.create]] *)
 
+(*s: constant [[TextView.selection]] *)
 (* The view of the last selection, which commands act on wherever
  * they are clicked, as in Oberon. *)
 let selection : t option ref = ref None
+(*e: constant [[TextView.selection]] *)
 
+(*s: function [[TextView.size]] *)
 (* The box of the character at: an element's, or the font's cell. *)
 let size (v : t) (at : int) : int * int =
   match Texts.element v.text at with
   | Some e -> e.size
   | None -> (Font.width, Font.height)
+(*e: function [[TextView.size]] *)
 
 (*****************************************************************************)
 (* The layout *)
 (*****************************************************************************)
 
+(*s: function [[TextView.ends_word]] *)
 (* Whether c ends a word: a space, a line's end, an element. *)
 let ends_word (c : char) : bool =
   c = ' ' || c = '\n' || c = Texts.element_char
+(*e: function [[TextView.ends_word]] *)
 
+(*s: function [[TextView.word]] *)
 (* [word v i]: the width of the word from i, up to the line's width. *)
 let word (v : t) (i : int) : int =
   let n = Texts.length v.text in
@@ -68,7 +84,9 @@ let word (v : t) (i : int) : int =
     incr j
   done;
   (!j - i) * Font.width
+(*e: function [[TextView.word]] *)
 
+(*s: function [[TextView.layout]] *)
 (* Each position from the origin, the text's end included, with the
  * place of its character, while it is within the view: each i x y. A
  * line is as tall as its tallest box, an element's or the font's; the
@@ -101,18 +119,22 @@ let layout (v : t) (each : int -> int -> int -> unit) : unit =
       end
   in
   go v.org left (r.top + margin) Font.height
+(*e: function [[TextView.layout]] *)
 
 (*****************************************************************************)
 (* A character drawn *)
 (*****************************************************************************)
 
+(*s: function [[TextView.ink]] *)
 let ink (l : Texts.style) : int =
   match l with
   | Texts.Heading -> Graphics.dark_blue
   | Texts.Emphasis -> Graphics.dark_red
   | Texts.Code -> Graphics.dark_green
   | _ -> Graphics.black
+(*e: function [[TextView.ink]] *)
 
+(*s: function [[TextView.syntax]] *)
 (* A class of Syntax's: its colour, and whether it is strong. *)
 let syntax (k : char) : int * bool =
   match k with
@@ -122,7 +144,9 @@ let syntax (k : char) : int * bool =
   | 's' -> (brown, false)
   | 'u' -> (purple, false)
   | _ -> (Graphics.black, false)
+(*e: function [[TextView.syntax]] *)
 
+(*s: function [[TextView.glyph]] *)
 (* The character i at x y, in its style, or in its class k of Syntax's
  * when the view is OCaml's. A style shows by its colour; strong is drawn
  * twice, a pixel apart, a heading is strong and underlined. *)
@@ -143,11 +167,13 @@ let glyph (b : Graphics.bitmap) (font : Font.t) (v : t) (i : int) (x : int)
   if l = Texts.Heading then
     Graphics.draw b r (Color (ink l))
       (Box { cell with top = y + Font.height - 1 })
+(*e: function [[TextView.glyph]] *)
 
 (*****************************************************************************)
 (* The lines *)
 (*****************************************************************************)
 
+(*s: function [[TextView.line]] *)
 (* [line v classes from til top bottom]: the line of the characters from
  * from to til, its key made of them, their styles or classes, and where
  * the selection starts and ends in them. *)
@@ -163,7 +189,9 @@ let line (v : t) (classes : string) (from : int) (til : int) (top : int)
         string_of_int (max from (min z til) - from) ]
   in
   { from; til; top; bottom; key }
+(*e: function [[TextView.line]] *)
 
+(*s: function [[TextView.lines]] *)
 (* The lines from the origin that the view has room for, each from its
  * top to the next one's; the last goes down to the view's bottom. *)
 let lines (v : t) (classes : string) : line list =
@@ -180,7 +208,9 @@ let lines (v : t) (classes : string) : line list =
       last := i);
   let final = line v classes !from (min n (!last + 1)) !top v.rect.bottom in
   List.rev (final :: !before)
+(*e: function [[TextView.lines]] *)
 
+(*s: function [[TextView.draw_line]] *)
 (* The line l drawn: the paper, the text, the selection inverted. *)
 let draw_line (b : Graphics.bitmap) (font : Font.t) (v : t)
     (classes : string) (l : line) : unit =
@@ -202,13 +232,17 @@ let draw_line (b : Graphics.bitmap) (font : Font.t) (v : t)
     if i >= a && i < z then Graphics.draw b r Invert (Box cell);
     x := !x + w
   done
+(*e: function [[TextView.draw_line]] *)
 
+(*s: function [[TextView.top_of]] *)
 (* The top of the line of l that starts at from; -1 if none does. *)
 let top_of (from : int) (l : line list) : int =
   match List.filter (fun (k : line) -> k.from = from) l with
   | k :: _ -> k.top
   | [] -> -1
+(*e: function [[TextView.top_of]] *)
 
+(*s: function [[TextView.scroll_shown]] *)
 (* The view scrolled since it was drawn, when its first line now was
  * shown lower, or the first line shown is now lower: the lines that
  * stay are moved on the screen. The last line is not one of them: the
@@ -237,7 +271,9 @@ let scroll_shown (b : Graphics.bitmap) (v : t) (now : line list) : unit =
                 { k with top = k.top + dy; bottom = k.bottom + dy }
               ))
   | _ -> ()
+(*e: function [[TextView.scroll_shown]] *)
 
+(*s: function [[TextView.classes]] *)
 (* The classes of f's characters. opti: kept while the text is the same
  * string, which each edit makes anew (Texts): they were 8 M of the 12 M
  * instructions of a line scrolled in Desktop.ml. *)
@@ -245,28 +281,36 @@ let classes (v : t) : string =
   let s = v.text.s in
   if v.ocaml && fst v.colored != s then v.colored <- (s, Syntax.classes s);
   if v.ocaml then snd v.colored else ""
+(*e: function [[TextView.classes]] *)
 
+(*s: function [[TextView.same]] *)
 (* Whether the line l is the line o on the screen: in the same place,
  * with the same pixels, which an element's line never is: an element
  * draws what it wants. *)
 let same (l : line) (o : line) : bool =
   l.top = o.top && l.bottom = o.bottom && l.key = o.key
   && not (String.contains l.key Texts.element_char)
+(*e: function [[TextView.same]] *)
 
 (*****************************************************************************)
 (* The caret *)
 (*****************************************************************************)
 
+(*s: function [[TextView.flip_bar]] *)
 (* The caret's bar inverted, if shown: drawn, or hidden. *)
 let flip_bar (b : Graphics.bitmap) (v : t) : unit =
   match v.bar with
   | Some bar -> Graphics.draw b v.rect Invert (Box bar)
   | None -> ()
+(*e: function [[TextView.flip_bar]] *)
 
+(*s: function [[TextView.hide_caret]] *)
 let hide_caret (b : Graphics.bitmap) (v : t) : unit =
   flip_bar b v;
   v.bar <- None
+(*e: function [[TextView.hide_caret]] *)
 
+(*s: function [[TextView.show_caret]] *)
 (* The view's last row is left out: the pane's border is drawn there,
  * over the bar, and inverting it again would not bring the paper
  * back. *)
@@ -278,17 +322,21 @@ let show_caret (b : Graphics.bitmap) (v : t) : unit =
             Some { left = x - 1; top = y; right = x + 1;
                    bottom = min (y + snd (size v i)) (v.rect.bottom - 1) });
   flip_bar b v
+(*e: function [[TextView.show_caret]] *)
 
 (*****************************************************************************)
 (* The view drawn *)
 (*****************************************************************************)
 
+(*s: function [[TextView.forget]] *)
 (* What the screen has of the view is no longer known: something else
  * was drawn there, or the view has another place. *)
 let forget (v : t) : unit =
   v.shown <- [];
   v.bar <- None
+(*e: function [[TextView.forget]] *)
 
+(*s: function [[TextView.draw]] *)
 (* [draw b font v]: the view's paper, its text, its selection inverted,
  * its caret a bar. opti: only the lines that are not on the screen
  * already are drawn, once those that only moved are moved; a key typed
@@ -307,11 +355,13 @@ let draw (b : Graphics.bitmap) (font : Font.t) (v : t) : unit =
   );
   v.shown <- now;
   show_caret b v
+(*e: function [[TextView.draw]] *)
 
 (*****************************************************************************)
 (* Positions and scrolling *)
 (*****************************************************************************)
 
+(*s: function [[TextView.locate]] *)
 (* The last position of the line at y whose place is left of x, or the
  * line's first. *)
 let locate (v : t) (x : int) (y : int) : int =
@@ -320,7 +370,9 @@ let locate (v : t) (x : int) (y : int) : int =
       if y >= py && y < py + snd (size v i) && (px <= x || !found < 0) then
         found := i);
   if !found < 0 then Texts.length v.text else !found
+(*e: function [[TextView.locate]] *)
 
+(*s: function [[TextView.hit]] *)
 (* The element at x y, if there is one, and its box. *)
 let hit (v : t) (x : int) (y : int) : (UI.element * Graphics.rect) option =
   let found = ref None in
@@ -335,13 +387,17 @@ let hit (v : t) (x : int) (y : int) : (UI.element * Graphics.rect) option =
             found := Some (e, box)
       | None -> ());
   !found
+(*e: function [[TextView.hit]] *)
 
+(*s: function [[TextView.shows]] *)
 (* Whether the view shows the position at. *)
 let shows (v : t) (at : int) : bool =
   let s = ref false in
   layout v (fun i _ _ -> if i = at then s := true);
   !s
+(*e: function [[TextView.shows]] *)
 
+(*s: function [[TextView.reveal]] *)
 (* [reveal v at]: the origin moved down, a line at a time, until at is
  * shown. *)
 let reveal (v : t) (at : int) : unit =
@@ -349,7 +405,9 @@ let reveal (v : t) (at : int) : unit =
     let _, e = Texts.line v.text v.org in
     v.org <- min (e + 1) at
   done
+(*e: function [[TextView.reveal]] *)
 
+(*s: function [[TextView.scroll]] *)
 (* [scroll v n]: the origin n lines ('\n') down, or up when n is
  * negative. *)
 let rec scroll (v : t) (n : int) : unit =
@@ -364,3 +422,5 @@ let rec scroll (v : t) (n : int) : unit =
       v.org <- fst (Texts.line v.text (v.org - 1));
       scroll v (n + 1)
   | _ -> ()
+(*e: function [[TextView.scroll]] *)
+(*e: micro/ui/TextView.ml *)

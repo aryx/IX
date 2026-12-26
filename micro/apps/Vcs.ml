@@ -1,3 +1,4 @@
+(*s: micro/apps/Vcs.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -27,6 +28,7 @@
 (* The snapshots on the disk *)
 (*****************************************************************************)
 
+(*s: functions [[Vcs]] names *)
 let is_vcs (f : string) : bool = String.starts_with "vcs/" f
 
 (* Snapshot n is the file vcs/n, from 1, so count() is the last's n. *)
@@ -37,7 +39,9 @@ let count (r : Cap.read) : int =
 
 let files (r : Cap.read) : string list =
   Files.list r |> List.filter (fun (f : string) -> not (is_vcs f))
+(*e: functions [[Vcs]] names *)
 
+(*s: function [[Vcs.read]] *)
 (* [read r n] is snapshot n as it is written: its message, and each
  * file's bytes, or None when they are the snapshot before's. *)
 let read (r : Cap.read) (n : int) : string * (string * string option) list =
@@ -67,7 +71,9 @@ let read (r : Cap.read) (n : int) : string * (string * string option) list =
     end
   in
   (message, entries ())
+(*e: function [[Vcs.read]] *)
 
+(*s: function [[Vcs.contents]] *)
 (* [contents r n] is each file of snapshot n with its bytes. It reads
  * the snapshots before once each, back to one that has all its bytes. *)
 let rec contents (r : Cap.read) (n : int) : (string * string) list =
@@ -79,11 +85,13 @@ let rec contents (r : Cap.read) (n : int) : (string * string) list =
   l |> List.map (fun ((f, b) : string * string option) ->
     match b with Some b -> (f, b) | None -> (f, List.assoc f prev)
   )
+(*e: function [[Vcs.contents]] *)
 
 (*****************************************************************************)
 (* The commands *)
 (*****************************************************************************)
 
+(*s: function [[Vcs.commit]] *)
 (* [commit d message] keeps the files, but vcs/'s, in a new snapshot and
  * gives its number. The message is one line. *)
 let commit (d : Cap.disk) (message : string) : int =
@@ -100,7 +108,9 @@ let commit (d : Cap.disk) (message : string) : int =
   );
   Files.write d (name n) (Buffer.contents out);
   n
+(*e: function [[Vcs.commit]] *)
 
+(*s: function [[Vcs.log]] *)
 (* The snapshots, "n message" each, the first first. *)
 let log (r : Cap.read) : string list =
   let rec from (n : int) : string list =
@@ -108,7 +118,9 @@ let log (r : Cap.read) : string list =
     else (string_of_int n ^ " " ^ fst (read r n)) :: from (n + 1)
   in
   from 1
+(*e: function [[Vcs.log]] *)
 
+(*s: function [[Vcs.changed]] *)
 (* [changed r n] says how the files differ from snapshot n's, a line
  * each: "new f", "changed f" or "gone f". *)
 let changed (r : Cap.read) (n : int) : string list =
@@ -123,11 +135,17 @@ let changed (r : Cap.read) (n : int) : string list =
   @ (List.map fst old
      |> List.filter (fun (f : string) -> not (List.mem f now))
      |> List.map (fun (f : string) -> "gone " ^ f))
+(*e: function [[Vcs.changed]] *)
 
+(*s: function [[Vcs.get]] *)
 (* [get r n f] is f's bytes in snapshot n (Not_found if f was not in it). *)
 let get (r : Cap.read) (n : int) (f : string) : string =
   List.assoc f (contents r n)
+(*e: function [[Vcs.get]] *)
 
+(*s: function [[Vcs.restore]] *)
 (* [restore d n f] writes f back as it was in snapshot n. *)
 let restore (d : Cap.disk) (n : int) (f : string) : unit =
   Files.write d f (get (Cap.read d) n f)
+(*e: function [[Vcs.restore]] *)
+(*e: micro/apps/Vcs.ml *)

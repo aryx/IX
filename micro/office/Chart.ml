@@ -1,3 +1,4 @@
+(*s: micro/office/Chart.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -26,6 +27,7 @@
  * and the sheet's renaming followed by its charts.
  *)
 
+(*s: type [[Chart.t]] *)
 type t = {
   read : Cap.read;
   file : string;
@@ -33,12 +35,18 @@ type t = {
   labels : string list;
   mutable text : string;  (* the sheet's file, as read last *)
 }
+(*e: type [[Chart.t]] *)
 
+(*s: function [[Chart.load]] *)
 let load (c : t) : string = try Files.read c.read c.file with Not_found -> ""
+(*e: function [[Chart.load]] *)
 
+(*s: constants [[Chart]] size *)
 let width : int = 400
 let height : int = 220
+(*e: constants [[Chart]] size *)
 
+(*s: function [[Chart.bars]] *)
 (* The bars from the sheet's text: each its number and its label. *)
 let bars (c : t) : (int * string) list =
   let value = Sheet.values (Sheet.parse c.text) in
@@ -48,7 +56,9 @@ let bars (c : t) : (int * string) list =
     let l = if i < n then fst (Sheet.shown (value (List.nth c.labels i)))
       else "" in
     (v, l))
+(*e: function [[Chart.bars]] *)
 
+(*s: function [[Chart.draw]] *)
 let draw (c : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
     : unit =
   Graphics.draw b r (Color Graphics.paper) (Box r);
@@ -76,7 +86,9 @@ let draw (c : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
     text x (base + 4) l);
   Graphics.draw b r (Color Graphics.black)
     (Graphics.Line (r.left + 4, base, r.right - 4, base))
+(*e: function [[Chart.draw]] *)
 
+(*s: function [[Chart.update]] *)
 (* A tick reads the file again: drawn again when it changed. *)
 let update (c : t) (e : UI.event) : bool =
   match e with
@@ -84,7 +96,9 @@ let update (c : t) (e : UI.event) : bool =
       let s = load c in
       if s = c.text then false else begin c.text <- s; true end
   | UI.Press _ | UI.Drag _ | UI.Key _ | UI.Release _ -> false
+(*e: function [[Chart.update]] *)
 
+(*s: functions [[Chart]] element and view *)
 (* [element r file values labels]: the chart of the cells values of the
  * sheet in file, labelled by the cells labels. *)
 let element (r : Cap.read) (file : string) (values : string)
@@ -99,3 +113,5 @@ let view (r : Cap.read) (file : string) (values : string) (labels : string)
     : unit =
   ignore (Panes.open_app ("Chart " ^ file) (element r file values labels)
             Panes.Left)
+(*e: functions [[Chart]] element and view *)
+(*e: micro/office/Chart.ml *)

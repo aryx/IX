@@ -1,3 +1,4 @@
+(*s: micro/office/Sheet.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -30,6 +31,7 @@
 (* The cells *)
 (*****************************************************************************)
 
+(*s: functions [[Sheet]] files *)
 let cols : int = 6
 let rows : int = 12
 
@@ -49,24 +51,32 @@ let parse (text : string) : (string * string) list =
 let unparse (cells : (string * string) list) : string =
   String.concat ""
     (List.map (fun ((n, s) : string * string) -> n ^ " " ^ s ^ "\n") cells)
+(*e: functions [[Sheet]] files *)
 
+(*s: type [[Sheet.value]] *)
 (* A cell's value. An empty cell is the text "", 0 in a sum. An error
  * is shown in the cell: #SYNTAX, #REF, #TEXT (text in a sum), #DIV0, or
  * #CYCLE, a cell that needs itself. *)
 type value = Num of int | Str of string | Err of string
+(*e: type [[Sheet.value]] *)
 
+(*s: exception [[Sheet.Bad]] *)
 exception Bad of string
+(*e: exception [[Sheet.Bad]] *)
 
 (*****************************************************************************)
 (* The formulas *)
 (*****************************************************************************)
 
+(*s: type [[Sheet.reader]] *)
 (* A formula is read and computed in one pass, by recursive descent: an
  * expression is terms added, a term factors multiplied, a factor a
  * number, a cell, sum(cell:cell), a minus, or an expression in
  * parentheses. The reader: the formula, where it is, a cell's value. *)
 type reader = { src : string; mutable pos : int; fetch : string -> value }
+(*e: type [[Sheet.reader]] *)
 
+(*s: functions [[Sheet]] characters *)
 let peek (p : reader) : char =
   if p.pos < String.length p.src then p.src.[p.pos] else '\000'
 
@@ -86,7 +96,9 @@ let rec number (p : reader) (k : int) : int =
     number p ((k * 10) + d)
   end
   else k
+(*e: functions [[Sheet]] characters *)
 
+(*s: function [[Sheet.cell]] *)
 (* A cell's name read: its column and its row, from 0. *)
 let cell (p : reader) : int * int =
   blanks p;
@@ -96,7 +108,9 @@ let cell (p : reader) : int * int =
   let r = number p 0 in
   if r < 1 || Char.code c - 97 >= cols || r > rows then raise (Bad "REF");
   (Char.code c - 97, r - 1)
+(*e: function [[Sheet.cell]] *)
 
+(*s: function [[Sheet.range]] *)
 (* [range p] reads cell:cell, the names of the cells from one corner
  * to the other, column by column. *)
 let range (p : reader) : string list =
@@ -108,16 +122,22 @@ let range (p : reader) : string list =
     for r = min r0 r1 to max r0 r1 do names := name c r :: !names done
   done;
   List.rev !names
+(*e: function [[Sheet.range]] *)
 
+(*s: function [[Sheet.int_of]] *)
 let int_of (v : value) : int =
   match v with
   | Num k -> k
   | Str "" -> 0
   | Str _ -> raise (Bad "TEXT")
   | Err e -> raise (Bad e)
+(*e: function [[Sheet.int_of]] *)
 
+(*s: function [[Sheet.expr]] *)
 let rec expr (p : reader) : int = sum p (term p)
+(*e: function [[Sheet.expr]] *)
 
+(*s: functions [[Sheet]] sums and products *)
 and sum (p : reader) (v : int) : int =
   blanks p;
   match peek p with
@@ -136,7 +156,9 @@ and product (p : reader) (v : int) : int =
       let d = factor p in
       if d = 0 then raise (Bad "DIV0") else product p (v / d)
   | _ -> v
+(*e: functions [[Sheet]] sums and products *)
 
+(*s: function [[Sheet.factor]] *)
 and factor (p : reader) : int =
   blanks p;
   match peek p with
@@ -157,7 +179,9 @@ and factor (p : reader) : int =
   | _ ->
       let c, r = cell p in
       int_of (p.fetch (name c r))
+(*e: function [[Sheet.factor]] *)
 
+(*s: function [[Sheet.formula]] *)
 let formula (s : string) (fetch : string -> value) : value =
   let p = { src = s; pos = 0; fetch } in
   try
@@ -165,7 +189,9 @@ let formula (s : string) (fetch : string -> value) : value =
     blanks p;
     if p.pos < String.length s then Err "SYNTAX" else Num v
   with Bad e -> Err e
+(*e: function [[Sheet.formula]] *)
 
+(*s: function [[Sheet.cells]] *)
 (* [cells s]: the names of the range s, "b1:b3" (Chart's); "" none. *)
 let cells (s : string) : string list =
   if s = "" then []
@@ -173,7 +199,9 @@ let cells (s : string) : string list =
     let p = { src = s; pos = 0; fetch = (fun (_ : string) -> Str "") } in
     let names = range p in
     if p.pos < String.length s then raise (Bad "SYNTAX") else names
+(*e: function [[Sheet.cells]] *)
 
+(*s: function [[Sheet.values]] *)
 (* The values of the cells, by name, each computed once, the first time
  * it is asked for; a cell being computed is #CYCLE meanwhile, which is
  * what a cell that needs itself gets. The values are computed again
@@ -198,11 +226,13 @@ let values (cells : (string * string) list) : string -> value =
         v
   in
   value
+(*e: function [[Sheet.values]] *)
 
 (*****************************************************************************)
 (* Editing *)
 (*****************************************************************************)
 
+(*s: type [[Sheet.t]] *)
 type t = {
   disk : Cap.disk;
   file : string;
@@ -211,17 +241,23 @@ type t = {
   mutable row : int;
   mutable typing : string;  (* the line above the grid *)
 }
+(*e: type [[Sheet.t]] *)
 
+(*s: function [[Sheet.typed_in]] *)
 let typed_in (s : t) (n : string) : string =
   match List.assoc_opt n s.cells with Some x -> x | None -> ""
+(*e: function [[Sheet.typed_in]] *)
 
+(*s: function [[Sheet.choose]] *)
 (* [choose s c r] makes the cell c r the chosen one, what it holds
  * typed. *)
 let choose (s : t) (c : int) (r : int) : unit =
   s.col <- max 0 (min (cols - 1) c);
   s.row <- max 0 (min (rows - 1) r);
   s.typing <- typed_in s (name s.col s.row)
+(*e: function [[Sheet.choose]] *)
 
+(*s: function [[Sheet.enter]] *)
 (* What was typed put in the chosen cell ("": emptied), the file
  * written, the cell below chosen. *)
 let enter (s : t) : unit =
@@ -232,21 +268,27 @@ let enter (s : t) : unit =
   s.cells <- (if s.typing = "" then others else others @ [ (n, s.typing) ]);
   Files.write s.disk s.file (unparse s.cells);
   choose s s.col (s.row + 1)
+(*e: function [[Sheet.enter]] *)
 
 (*****************************************************************************)
 (* Its pane *)
 (*****************************************************************************)
 
+(*s: constants [[Sheet]] interface *)
 let cell_w : int = 72
 let cell_h : int = 20
 let head_w : int = 32  (* the rows' numbers *)
 let bar : int = 28  (* the line typed in, above the grid *)
+(*e: constants [[Sheet]] interface *)
 
+(*s: function [[Sheet.cell_rect]] *)
 let cell_rect (r : Graphics.rect) (c : int) (row : int) : Graphics.rect =
   let x = r.left + head_w + (c * cell_w) in
   let y = r.top + bar + cell_h + (row * cell_h) in
   { left = x; top = y; right = x + cell_w; bottom = y + cell_h }
+(*e: function [[Sheet.cell_rect]] *)
 
+(*s: function [[Sheet.shown]] *)
 (* A value as shown: a number on the right of its cell, a text or an
  * error on the left, cut to the cell. *)
 let shown (v : value) : string * bool =
@@ -254,7 +296,9 @@ let shown (v : value) : string * bool =
   | Num k -> (string_of_int k, true)
   | Str x -> (x, false)
   | Err e -> ("#" ^ e, false)
+(*e: function [[Sheet.shown]] *)
 
+(*s: function [[Sheet.draw]] *)
 let draw (s : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
     : unit =
   Graphics.draw b r (Color Graphics.paper) (Box r);
@@ -290,7 +334,9 @@ let draw (s : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
         (Text (font, x, k.top + 2, text))
     done
   done
+(*e: function [[Sheet.draw]] *)
 
+(*s: function [[Sheet.update]] *)
 (* A click chooses a cell, the arrows move to the next one; a key typed
  * goes to the line, Enter to the cell, Backspace takes the last
  * character back. *)
@@ -319,7 +365,9 @@ let update (s : t) (e : UI.event) : bool =
           true
       | None -> false)
   | UI.Release _ | UI.Drag _ | UI.Tick -> false
+(*e: function [[Sheet.update]] *)
 
+(*s: functions [[Sheet]] element and view *)
 (* A sheet in a page: Edit.insert "Sheet.element \"budget.sheet\"". The
  * file is made at the first Enter when there is none. *)
 let element (d : Cap.disk) (file : string) : UI.element =
@@ -336,3 +384,5 @@ let element (d : Cap.disk) (file : string) : UI.element =
 (* [view d file] opens the sheet of file in a pane. *)
 let view (d : Cap.disk) (file : string) : unit =
   ignore (Panes.open_app file (element d file) Panes.Left)
+(*e: functions [[Sheet]] element and view *)
+(*e: micro/office/Sheet.ml *)

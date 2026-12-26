@@ -1,3 +1,4 @@
+(*s: micro/office/Office.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -8,6 +9,7 @@
  * and stays short.
  *)
 
+(*s: constants and functions [[Office]] *)
 let launcher : string =
   "Word.view \"letter\"\nSheet.view \"micro/system/budget.sheet\"\n"
   ^ "Chart.view \"micro/system/budget.sheet\" \"b1:b5\" \"a1:a5\"\n"
@@ -16,3 +18,5 @@ let launcher : string =
 (* [view env] opens the suite's launcher. *)
 let view (_ : Cap.t) : unit =
   ignore (Panes.open_text "Office" (Texts.create launcher) Panes.Right)
+(*e: constants and functions [[Office]] *)
+(*e: micro/office/Office.ml *)

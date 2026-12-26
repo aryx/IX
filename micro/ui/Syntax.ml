@@ -1,3 +1,4 @@
+(*s: micro/ui/Syntax.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -20,13 +21,16 @@
 (* The words *)
 (*****************************************************************************)
 
+(*s: constant [[Syntax.keywords]] *)
 let keywords : string list =
   [ "let"; "rec"; "in"; "and"; "if"; "then"; "else"; "match"; "with";
     "fun"; "function"; "type"; "of"; "begin"; "end"; "try"; "raise";
     "when"; "as"; "mutable"; "module"; "struct"; "sig"; "val"; "open";
     "exception"; "external"; "for"; "to"; "downto"; "do"; "done";
     "while"; "true"; "false"; "not"; "assert" ]
+(*e: constant [[Syntax.keywords]] *)
 
+(*s: functions [[Syntax]] words *)
 let is_word (c : char) : bool =
   (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')
   || c = '_' || c = '\''
@@ -34,11 +38,13 @@ let is_word (c : char) : bool =
 (* [word s i]: the end of the word from i. *)
 let rec word (s : string) (i : int) : int =
   if i < String.length s && is_word s.[i] then word s (i + 1) else i
+(*e: functions [[Syntax]] words *)
 
 (*****************************************************************************)
 (* Comments and strings *)
 (*****************************************************************************)
 
+(*s: functions [[Syntax]] comments and strings *)
 (* The character at i, a space past the end. *)
 let at (s : string) (i : int) : char =
   if i < String.length s then s.[i] else ' '
@@ -65,16 +71,20 @@ let rec str (s : string) (i : int) : int =
   | '"' -> i + 1
   | '\\' -> str s (i + 2)
   | _ -> str s (i + 1)
+(*e: functions [[Syntax]] comments and strings *)
 
 (*****************************************************************************)
 (* The classes of a text *)
 (*****************************************************************************)
 
+(*s: function [[Syntax.mark]] *)
 (* [mark out a b k]: the characters from a to b, b excluded, given the
  * class k. *)
 let mark (out : bytes) (a : int) (b : int) (k : char) : unit =
   for i = a to min b (Bytes.length out) - 1 do Bytes.set out i k done
+(*e: function [[Syntax.mark]] *)
 
+(*s: function [[Syntax.next]] *)
 (* [next s out i]: the class of what starts at i marked in out; where
  * the next starts. *)
 let next (s : string) (out : bytes) (i : int) : int =
@@ -97,9 +107,13 @@ let next (s : string) (out : bytes) (i : int) : int =
       else if c >= 'A' && c <= 'Z' then mark out i e 'u';
       e
   | _ -> i + 1
+(*e: function [[Syntax.next]] *)
 
+(*s: function [[Syntax.classes]] *)
 let classes (s : string) : string =
   let out = Bytes.make (String.length s) ' ' in
   let i = ref 0 in
   while !i < String.length s do i := next s out !i done;
   Bytes.to_string out
+(*e: function [[Syntax.classes]] *)
+(*e: micro/ui/Syntax.ml *)

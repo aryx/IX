@@ -1,3 +1,4 @@
+(*s: micro/ui/UI.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -20,6 +21,7 @@
 (* The types *)
 (*****************************************************************************)
 
+(*s: type [[UI.event]] *)
 (* What happens to an element. Desktop makes these from the devices'
  * Input.event#. A click comes with r, the box where the element is
  * now, since the same element can be drawn at another place later. *)
@@ -29,7 +31,9 @@ type event =
   | Key of char  (* typed, after a click on it *)
   | Release of char  (* let go; not under t-IX (Input.event#) *)
   | Tick  (* a twentieth of a second passed (Desktop) *)
+(*e: type [[UI.event]] *)
 
+(*s: type [[UI.element]] *)
 (* An element is told of what happens to it by one function, update, as
  * an Elm program is: what it does with each event is then one match. *)
 type element = {
@@ -37,16 +41,22 @@ type element = {
   paint : Graphics.bitmap -> Font.t -> Graphics.rect -> unit;
   update : event -> bool;  (* draw it again? *)
 }
+(*e: type [[UI.element]] *)
 
 (*****************************************************************************)
 (* The guard *)
 (*****************************************************************************)
 
+(*s: type [[UI.guard]] *)
 (* An element, and the exception it raised, "" while none. *)
 type guard = { inner : element; mutable raised : string }
+(*e: type [[UI.guard]] *)
 
+(*s: function [[UI.fail]] *)
 let fail (g : guard) (x : exn) : unit = g.raised <- "exception " ^ exn_name x
+(*e: function [[UI.fail]] *)
 
+(*s: function [[UI.guarded_paint]] *)
 (* [guarded_paint g b font r]: g's element drawn in r; once it raised,
  * its exception said there instead. *)
 let guarded_paint (g : guard) (b : Graphics.bitmap) (font : Font.t)
@@ -58,14 +68,20 @@ let guarded_paint (g : guard) (b : Graphics.bitmap) (font : Font.t)
     Graphics.draw b r (Color Graphics.red)
       (Text (font, r.left + 4, r.top + 4, g.raised))
   end
+(*e: function [[UI.guarded_paint]] *)
 
+(*s: function [[UI.guarded_update]] *)
 let guarded_update (g : guard) (ev : event) : bool =
   g.raised = ""
   && (try Trap.limited (fun () -> g.inner.update ev) with x -> fail g x; true)
+(*e: function [[UI.guarded_update]] *)
 
+(*s: function [[UI.guard]] *)
 (* [guard e]: e, given no event and not drawn any more once it raised,
  * its exception said in its box: so that a wrong click in one pane
  * does not end the loop of all (Desktop's). *)
 let guard (e : element) : element =
   let g = { inner = e; raised = "" } in
   { size = e.size; paint = guarded_paint g; update = guarded_update g }
+(*e: function [[UI.guard]] *)
+(*e: micro/ui/UI.ml *)

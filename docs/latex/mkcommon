@@ -53,14 +53,20 @@ $DOC.tex: $SRC_ORIG $TOP/docs/latex/About.nw defs_and_uses.list
 # not have, which syncweb would refuse: they are left out. So are
 # the operators (Stdlib.+), used everywhere, some of them special to
 # TeX or to the list itself (:=).
+# INDEX_APART: sources of another program, indexed in a run of their
+# own, since a module of theirs may have the name of one of the others.
+# INDEX_NOT: sources that $INDEX cannot read.
 defs_and_uses.list: $SRC_ORIG $SRC_FILES
 	>$target
-	if(! ~ $#SRC_VIEWS 0)
-		@{cd $TOP && $INDEX $SRC_VIEWS} > $target.all || {
+	views=`{for(i in $SRC_VIEWS) if(! ~ $i $INDEX_APART $INDEX_NOT) echo $i}
+	if(! ~ $#views 0)
+		@{cd $TOP && $INDEX $views} > $target.all || {
 			echo 'no index: links by the chunks'' names only'
 			>$target.all
 		}
-	for(i in $SRC_VIEWS) grep ':'$i':[0-9]*:[A-Za-z0-9_.]*$' $target.all >> $target
+	if(! ~ $#INDEX_APART 0)
+		@{cd $TOP && $INDEX $INDEX_APART} >> $target.all
+	for(i in $views $INDEX_APART) grep ':'$i':[0-9]*:[A-Za-z0-9_.]*$' $target.all >> $target
 	rm -f $target.all
 	status=()
 

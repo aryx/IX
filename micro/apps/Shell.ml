@@ -1,3 +1,4 @@
+(*s: micro/apps/Shell.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -39,22 +40,31 @@
 (* Words and paths *)
 (*****************************************************************************)
 
+(*s: constants [[Shell]] *)
 (* The console's and the pane's prompt. *)
 let prompt : string = "% "
 
 (* The current directory: "" the top, no '/' at its ends. One for the
  * console and every shell's pane. *)
 let dir_ : string ref = ref ""
+(*e: constants [[Shell]] *)
 
+(*s: function [[Shell.words]] *)
 let words (s : string) : string list =
   String.split_on_char ' ' s |> List.filter (fun (w : string) -> w <> "")
+(*e: function [[Shell.words]] *)
 
+(*s: function [[Shell.digits]] *)
 let rec digits (w : string) (i : int) : bool =
   i = String.length w
   || (String.get w i >= '0' && String.get w i <= '9' && digits w (i + 1))
+(*e: function [[Shell.digits]] *)
 
+(*s: function [[Shell.quote]] *)
 let quote (s : string) : string = "\"" ^ s ^ "\""
+(*e: function [[Shell.quote]] *)
 
+(*s: function [[Shell.path]] *)
 (* [path w] is w from the current directory, its . and .. resolved. *)
 let path (w : string) : string =
   let full = if w <> "" && String.get w 0 = '/' then w else !dir_ ^ "/" ^ w in
@@ -65,28 +75,36 @@ let path (w : string) : string =
   in
   String.concat "/"
     (List.rev (List.fold_left step [] (String.split_on_char '/' full)))
+(*e: function [[Shell.path]] *)
 
 (*****************************************************************************)
 (* The directories, files and values *)
 (*****************************************************************************)
 
+(*s: functions [[Shell]] commands and modules *)
 let commands () : (string * string) list =
   Command.names "Utils." @ Command.names "Web."
+(*e: functions [[Shell]] commands and modules *)
 
+(*s: function [[Shell.unique]] *)
 (* [unique l] is the sorted list l without its repeats. *)
 let rec unique (l : string list) : string list =
   match l with
   | a :: b :: rest when a = b -> unique (b :: rest)
   | a :: rest -> a :: unique rest
   | [] -> []
+(*e: function [[Shell.unique]] *)
 
+(*s: function [[Shell.modules]] *)
 (* The modules loaded. *)
 let modules () : string list =
   let name ((q, _) : string * string) : string =
     String.sub q 0 (String.index q '.')
   in
   unique (List.map name (Command.names ""))
+(*e: function [[Shell.modules]] *)
 
+(*s: function [[Shell.entries]] *)
 (* [entries r p] is the entries of the directory p, a subdirectory's
  * name ending in '/', or None if there is no such directory. *)
 let entries (r : Cap.read) (p : string) : string list option =
@@ -116,14 +134,18 @@ let entries (r : Cap.read) (p : string) : string list option =
       | "", _ -> Some ("bin/" :: "mod/" :: l)
       | _, [] -> None
       | _ -> Some l)
+(*e: function [[Shell.entries]] *)
 
+(*s: function [[Shell.target]] *)
 let target (args : string list) : string =
   match args with w :: _ -> path w | [] -> !dir_
+(*e: function [[Shell.target]] *)
 
 (*****************************************************************************)
 (* A pipe, made a phrase *)
 (*****************************************************************************)
 
+(*s: function [[Shell.stage]] *)
 (* [stage r before s] is the phrase of the stage s of a pipe, the phrase
  * before given as its last argument. ls gives its entries as a list, a
  * command its words, and anything else is a function as typed. *)
@@ -147,16 +169,20 @@ let stage (r : Cap.read) (before : string) (s : string) : string =
     | _ -> s
   in
   if before = "" then f else f ^ " (" ^ before ^ ")"
+(*e: function [[Shell.stage]] *)
 
+(*s: function [[Shell.is_command]] *)
 let is_command (line : string) : bool =
   match words line with
   | c :: _ -> c = "ls" || List.mem_assoc c (commands ())
   | [] -> false
+(*e: function [[Shell.is_command]] *)
 
 (*****************************************************************************)
 (* Running a line *)
 (*****************************************************************************)
 
+(*s: function [[Shell.help]] *)
 let help (args : string list) : string =
   match args with
   | m :: _ -> String.concat "\n" (Command.typed (Command.names (m ^ ".")))
@@ -164,7 +190,9 @@ let help (args : string list) : string =
       String.concat "\n" (Command.typed (commands ()))
       ^ "\n(ls /bin: these; ls /mod/M: the values of the module M, one of "
       ^ String.concat " " (modules ()) ^ "; cd, pwd)"
+(*e: function [[Shell.help]] *)
 
+(*s: function [[Shell.run]] *)
 (* [run r line] is the answer to line. help lists the commands, and
  * help M the values of the module M. *)
 let run (r : Cap.read) (line : string) : string =
@@ -186,7 +214,9 @@ let run (r : Cap.read) (line : string) : string =
         Command.answer
           (List.fold_left (stage r) "" (String.split_on_char '|' line))
       else Command.run line
+(*e: function [[Shell.run]] *)
 
+(*s: function [[Shell.enter]] *)
 (* What a shell's pane appends to its line, prompt included: the
  * answer, then a prompt. *)
 let enter (r : Cap.read) (line : string) : string =
@@ -198,9 +228,13 @@ let enter (r : Cap.read) (line : string) : string =
   in
   let a = run r typed in
   "\n" ^ (if a = "" then "" else a ^ "\n") ^ prompt
+(*e: function [[Shell.enter]] *)
 
+(*s: function [[Shell.view]] *)
 (* [view r] opens a pane of the shell, in the user's column. *)
 let view (r : Cap.read) : unit =
   let intro = "Commands, as Unix's: help lists them.\n" in
   ignore
     (Panes.open_shell "Shell" (Texts.create (intro ^ prompt)) (enter r))
+(*e: function [[Shell.view]] *)
+(*e: micro/apps/Shell.ml *)

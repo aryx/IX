@@ -1,3 +1,4 @@
+(*s: micro/apps/Music.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -37,14 +38,19 @@
 (* The score *)
 (*****************************************************************************)
 
+(*s: type [[Music.note]] *)
 (* A note, or a rest when its step is 0; key, its height in
  * semitones from c2, is for the roll. *)
 type note = { step : int; key : int; beats : int }
+(*e: type [[Music.note]] *)
 
+(*s: constant [[Music.steps]] *)
 (* The steps of the octave 4, from c to b. *)
 let steps : int list =
   [ 2143; 2271; 2406; 2549; 2700; 2861; 3031; 3211; 3402; 3604; 3819; 4046 ]
+(*e: constant [[Music.steps]] *)
 
+(*s: function [[Music.note_of]] *)
 let note_of (word : string) : note =
   let n = String.length word in
   let semitone =
@@ -60,7 +66,9 @@ let note_of (word : string) : note =
   let s = List.nth steps semitone in
   { step = (if octave >= 4 then s lsl (octave - 4) else s asr (4 - octave));
     key = ((octave - 2) * 12) + semitone; beats = 1 }
+(*e: function [[Music.note_of]] *)
 
+(*s: function [[Music.parse]] *)
 (* The score's notes, in order. *)
 let parse (score : string) : note list =
   let words =
@@ -76,15 +84,19 @@ let parse (score : string) : note list =
          | ".", _ -> { step = 0; key = 0; beats = 1 } :: acc
          | _ -> note_of w :: acc)
        [] words)
+(*e: function [[Music.parse]] *)
 
 (*****************************************************************************)
 (* The synthesizer *)
 (*****************************************************************************)
 
+(*s: constants [[Music]] synthesizer *)
 let beat : int = Speaker.rate / 5  (* a beat's samples *)
 let gap : int = beat / 8  (* the silence that ends a note *)
 let loud : int = 32  (* the wave's height, of 127 *)
+(*e: constants [[Music]] synthesizer *)
 
+(*s: type [[Music.t]] *)
 type t = {
   audio : Cap.audio;
   notes : note array;
@@ -93,7 +105,9 @@ type t = {
   mutable phase : int;
   mutable playing : bool;
 }
+(*e: type [[Music.t]] *)
 
+(*s: function [[Music.make]] *)
 (* [make t n]: the next n samples, fewer at the tune's end. *)
 let make (t : t) (n : int) : string =
   let b = Bytes.make n '\000' in
@@ -111,7 +125,9 @@ let make (t : t) (n : int) : string =
     if t.made = length then begin t.at <- t.at + 1; t.made <- 0 end
   done;
   Bytes.sub_string b 0 !k
+(*e: function [[Music.make]] *)
 
+(*s: function [[Music.feed]] *)
 (* The speaker fed up to 0.3 s ahead; whether the note changed. *)
 let feed (t : t) : bool =
   let before = t.at in
@@ -122,11 +138,13 @@ let feed (t : t) : bool =
     else waiting := Speaker.play t.audio samples
   done;
   t.at <> before
+(*e: function [[Music.feed]] *)
 
 (*****************************************************************************)
 (* Its pane *)
 (*****************************************************************************)
 
+(*s: constants [[Music]] interface *)
 let width : int = 512  (* the roll's: 64 beats of 8 pixels *)
 let per_beat : int = 8
 let per_key : int = 4
@@ -135,7 +153,9 @@ let top : int = 28  (* the roll's, under the line of text *)
 let night : int = Graphics.rgb 32 32 64
 let lit : int = Graphics.yellow
 let unlit : int = Graphics.rgb 96 224 96
+(*e: constants [[Music]] interface *)
 
+(*s: function [[Music.range]] *)
 (* The lowest and highest keys of the score's notes. *)
 let range (t : t) : int * int =
   Array.to_list t.notes
@@ -143,11 +163,15 @@ let range (t : t) : int * int =
   |> List.fold_left
        (fun ((lo, hi) : int * int) (n : note) -> (min lo n.key, max hi n.key))
        (100, 0)
+(*e: function [[Music.range]] *)
 
+(*s: function [[Music.height]] *)
 let height (t : t) : int =
   let lo, hi = range t in
   top + (max 24 (hi - lo + 1) * per_key) + 8
+(*e: function [[Music.height]] *)
 
+(*s: function [[Music.draw]] *)
 (* The roll shows the 64 beats where the note being made is, each note
  * a bar at its height. *)
 let draw (t : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
@@ -176,7 +200,9 @@ let draw (t : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
     end;
     start := !start + n.beats
   done
+(*e: function [[Music.draw]] *)
 
+(*s: function [[Music.update]] *)
 (* The space plays or stops, r plays from the start; at each tick the
  * speaker is fed. *)
 let update (t : t) (e : UI.event) : bool =
@@ -188,7 +214,9 @@ let update (t : t) (e : UI.event) : bool =
   | UI.Key 'r' -> t.at <- 0; t.made <- 0; t.playing <- true; true
   | UI.Tick -> feed t
   | UI.Key _ | UI.Release _ | UI.Press _ | UI.Drag _ -> false
+(*e: function [[Music.update]] *)
 
+(*s: functions [[Music]] element and view *)
 (* A tune in a page: Edit.insert "Music.element \"e5 - b4 c5\"". *)
 let element (a : Cap.audio) (score : string) : UI.element =
   let t =
@@ -201,3 +229,5 @@ let element (a : Cap.audio) (score : string) : UI.element =
 let view (env : Cap.t) (file : string) : unit =
   let score = Files.read env.read file in
   ignore (Panes.open_app file (element env.audio score) Panes.Left)
+(*e: functions [[Music]] element and view *)
+(*e: micro/apps/Music.ml *)

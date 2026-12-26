@@ -1,3 +1,4 @@
+(*s: micro/net/Udp.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -29,13 +30,16 @@
  * looks among the stack's datagrams for its port.
  *)
 
+(*s: type [[Udp.datagram]] *)
 type datagram =
   { src : string; dst : string; sport : int; dport : int; data : string }
+(*e: type [[Udp.datagram]] *)
 
 (*****************************************************************************)
 (* Datagrams *)
 (*****************************************************************************)
 
+(*s: function [[Udp.make]] *)
 (* [make src dst sport dport data]: the packet that carries data from
  * src's port sport to dst's dport. *)
 let make (src : string) (dst : string) (sport : int) (dport : int)
@@ -43,7 +47,9 @@ let make (src : string) (dst : string) (sport : int) (dport : int)
   let n = 8 + String.length data in
   let d = Ip.words [ sport; dport; n; 0 ] data in
   Ip.make src dst Ip.udp (Ip.seal (Ip.pseudo Ip.udp src dst n) d 6)
+(*e: function [[Udp.make]] *)
 
+(*s: function [[Udp.read]] *)
 (* [read p]: the datagram in p, None when it is cut or damaged. *)
 let read (p : Ip.packet) : datagram option =
   let d = p.data in
@@ -55,11 +61,13 @@ let read (p : Ip.packet) : datagram option =
   else
     Some { src = p.src; dst = p.dst; sport = Ip.get16 d 0;
            dport = Ip.get16 d 2; data = String.sub d 8 (n - 8) }
+(*e: function [[Udp.read]] *)
 
 (*****************************************************************************)
 (* The reader's *)
 (*****************************************************************************)
 
+(*s: function [[Udp.take]] *)
 (* [take st port]: the datagrams that came for port, taken from the
  * stack; the others stay, and the damaged go. *)
 let take (st : Tcp.stack) (port : int) : datagram list =
@@ -72,3 +80,5 @@ let take (st : Tcp.stack) (port : int) : datagram list =
   );
   st.datagrams <- List.rev !rest;
   List.rev !mine
+(*e: function [[Udp.take]] *)
+(*e: micro/net/Udp.ml *)

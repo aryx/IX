@@ -1,3 +1,4 @@
+(*s: micro/ui/Edit.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -22,6 +23,7 @@
 (* A file in a pane *)
 (*****************************************************************************)
 
+(*s: function [[Edit.view]] *)
 (* [view r file]: a pane of the file, empty when there is none; a
  * document (Markdown) when its name ends in .md. *)
 let view (r : Cap.read) (file : string) : unit =
@@ -33,17 +35,21 @@ let view (r : Cap.read) (file : string) : unit =
     p.body.ocaml <- true;
     Texts.insert p.toolbar.text (String.length file) " | Edit.load"
   end
+(*e: function [[Edit.view]] *)
 
 (*****************************************************************************)
 (* The last selection *)
 (*****************************************************************************)
 
+(*s: function [[Edit.selected]] *)
 (* The last selection's view; Failure, said by who, when there is none. *)
 let selected (who : string) : TextView.t =
   match !TextView.selection with
   | Some v -> v
   | None -> failwith (who ^ ": no selection")
+(*e: function [[Edit.selected]] *)
 
+(*s: function [[Edit.style]] *)
 (* [style l]: the last selection given the style l, wherever it is:
  *     Edit.style Texts.Strong
  * Oberon's Edit.ChangeFont, ChangeColor and ChangeOffset. *)
@@ -51,7 +57,9 @@ let style (l : Texts.style) : unit =
   let v = selected "Edit.style" in
   let a, z = v.sel in
   Texts.set_styles v.text [ (a, z, l) ]
+(*e: function [[Edit.style]] *)
 
+(*s: function [[Edit.insert]] *)
 (* [insert phrase]: the element the phrase makes put at the last
  * selection's start, and kept as the phrase in its document:
  * Edit.insert "Calc.element ()". *)
@@ -59,18 +67,22 @@ let insert (phrase : string) : unit =
   let v = selected "Edit.insert" in
   let e : UI.element = Command.value phrase "UI.element" in
   Texts.insert_element v.text (fst v.sel) phrase e
+(*e: function [[Edit.insert]] *)
 
 (*****************************************************************************)
 (* The current pane *)
 (*****************************************************************************)
 
+(*s: function [[Edit.edited]] *)
 (* The current pane, of a text; Failure, said by who, when it is not. *)
 let edited (who : string) : Panes.pane =
   match Panes.current () with
   | None -> failwith (who ^ ": no pane")
   | Some p when p.app <> None -> failwith (who ^ ": an application")
   | Some p -> p
+(*e: function [[Edit.edited]] *)
 
+(*s: function [[Edit.save]] *)
 (* [save d]: the current pane's text written to its file; the bytes
  * written. Oberon's Edit.Store. *)
 let save (d : Cap.disk) : int =
@@ -80,7 +92,9 @@ let save (d : Cap.disk) : int =
     if Markdown.is_doc p.name then Markdown.write t else Texts.contents t in
   Files.write d p.name s;
   String.length s
+(*e: function [[Edit.save]] *)
 
+(*s: function [[Edit.load]] *)
 (* [load env]: the current pane's text, a module, compiled and run,
  * saved or not; its values, which a phrase in any text can then use,
  * as Oberon's user compiles a module and clicks its commands. Loaded
@@ -89,3 +103,5 @@ let save (d : Cap.disk) : int =
 let load (_ : Cap.t) : string list =
   let p = edited "Edit.load" in
   Command.load p.name (Texts.contents p.body.text)
+(*e: function [[Edit.load]] *)
+(*e: micro/ui/Edit.ml *)

@@ -1,3 +1,4 @@
+(*s: micro/office/Slides.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -26,6 +27,7 @@
 (* The deck *)
 (*****************************************************************************)
 
+(*s: function [[Slides.split]] *)
 (* [split s]: the sections of s, each from a heading to the next; what
  * comes before the first heading is the first slide's. *)
 let split (s : string) : string list =
@@ -36,17 +38,23 @@ let split (s : string) : string list =
     | _ -> line :: acc
   in
   List.rev (List.fold_left add [ "" ] (String.split_on_char '\n' s))
+(*e: function [[Slides.split]] *)
 
+(*s: type [[Slides.deck]] *)
 type deck = {
   name : string;
   slides : string array;
   mutable at : int;
   pane : Panes.pane;
 }
+(*e: type [[Slides.deck]] *)
 
+(*s: constant [[Slides.deck_]] *)
 (* The deck last opened, which back and next turn. *)
 let deck_ : deck option ref = ref None
+(*e: constant [[Slides.deck_]] *)
 
+(*s: function [[Slides.show]] *)
 (* The slide at d.at shown, and the toolbar saying it. *)
 let show (d : deck) : unit =
   let p = d.pane in
@@ -62,7 +70,9 @@ let show (d : deck) : unit =
   TextView.forget p.body;
   TextView.forget p.toolbar;
   Panes.repaint ()
+(*e: function [[Slides.show]] *)
 
+(*s: function [[Slides.turn]] *)
 (* The slide n after the one shown, if there is one. *)
 let turn (n : int) : unit =
   match !deck_ with
@@ -70,7 +80,9 @@ let turn (n : int) : unit =
   | Some d ->
       d.at <- max 0 (min (Array.length d.slides - 1) (d.at + n));
       show d
+(*e: function [[Slides.turn]] *)
 
+(*s: functions [[Slides]] next and view *)
 let next () : unit = turn 1
 let back () : unit = turn (-1)
 
@@ -82,3 +94,5 @@ let view (r : Cap.read) (file : string) : unit =
   let d = { name; slides; at = 0; pane = p } in
   deck_ := Some d;
   show d
+(*e: functions [[Slides]] next and view *)
+(*e: micro/office/Slides.ml *)

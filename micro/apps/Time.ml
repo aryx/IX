@@ -1,3 +1,4 @@
+(*s: micro/apps/Time.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -23,12 +24,15 @@
 (* The angles *)
 (*****************************************************************************)
 
+(*s: constant [[Time.quarter]] *)
 (* sin (6k degrees) in thousandths, for k from 0 to 15 *)
 let quarter : int array =
   Array.of_list
     [ 0; 105; 208; 309; 407; 500; 588; 669; 743; 809; 866; 914; 951; 978;
       995; 1000 ]
+(*e: constant [[Time.quarter]] *)
 
+(*s: function [[Time.sin60]] *)
 (* sin and cos of the minute k, in thousandths *)
 let sin60 (k : int) : int =
   let k = ((k mod 60) + 60) mod 60 in
@@ -36,24 +40,32 @@ let sin60 (k : int) : int =
   else if k <= 30 then quarter.(30 - k)
   else if k <= 45 then - quarter.(k - 30)
   else - quarter.(60 - k)
+(*e: function [[Time.sin60]] *)
 
+(*s: function [[Time.cos60]] *)
 let cos60 (k : int) : int = sin60 (k + 15)
+(*e: function [[Time.cos60]] *)
 
+(*s: function [[Time.at_minute]] *)
 (* The point at the minute k, l pixels from x y. *)
 let at_minute (x : int) (y : int) (k : int) (l : int) : int * int =
   (x + (l * sin60 k / 1000), y - (l * cos60 k / 1000))
+(*e: function [[Time.at_minute]] *)
 
 (*****************************************************************************)
 (* Its pane *)
 (*****************************************************************************)
 
+(*s: function [[Time.hand]] *)
 (* A hand to the minute k, l long and w wide at the middle x y. *)
 let hand (b : Graphics.bitmap) (r : Graphics.rect) (x : int) (y : int)
     (k : int) (l : int) (w : int) : unit =
   Graphics.draw b r (Color Graphics.black)
     (Polygon [ at_minute x y k l; at_minute x y (k + 15) w;
                at_minute x y (k - 15) w ])
+(*e: function [[Time.hand]] *)
 
+(*s: function [[Time.draw]] *)
 let draw (read : unit -> Clock.date) (b : Graphics.bitmap) (font : Font.t)
     (r : Graphics.rect) : unit =
   let d = read () in
@@ -76,7 +88,9 @@ let draw (read : unit -> Clock.date) (b : Graphics.bitmap) (font : Font.t)
   let text = Clock.show d ^ " UTC" in
   Graphics.draw b r (Color Graphics.black)
     (Text (font, x - (Graphics.text_width text / 2), y + radius + 6, text))
+(*e: function [[Time.draw]] *)
 
+(*s: function [[Time.clock]] *)
 (* The clock that read gives, drawn again when its second changes. *)
 let clock (read : unit -> Clock.date) : UI.element =
   let last = ref (-1) in
@@ -90,7 +104,9 @@ let clock (read : unit -> Clock.date) : UI.element =
     | UI.Key _ | UI.Release _ | UI.Press _ | UI.Drag _ -> false
   in
   { size = (200, 230); paint = draw read; update }
+(*e: function [[Time.clock]] *)
 
+(*s: functions [[Time]] element and view *)
 (* The clock in a page is Edit.insert "Time.element ()". *)
 let element (c : Cap.clock) () : UI.element =
   clock (fun () -> Clock.now c)
@@ -105,3 +121,5 @@ let at (h : int) (m : int) (s : int) : unit =
 (* [view env] opens the clock's pane. *)
 let view (env : Cap.t) : unit =
   ignore (Panes.open_app "Time" (element env.clock ()) Panes.Right)
+(*e: functions [[Time]] element and view *)
+(*e: micro/apps/Time.ml *)

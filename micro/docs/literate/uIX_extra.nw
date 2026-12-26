@@ -1,12 +1,9 @@
 %claude: the code of u-IX that no chapter of uIX.nw presents: each file's
-% skeleton with its header comment, and the chunks not yet moved.
+% skeleton with its header comment.
 
 \section{[[micro/kernel/]]}
 
 \subsection*{[[micro/kernel/Mem.ml]]}
-
-%claude: for the chapter on threads (switch, the stacks, the traps), and those on the loader and
-% the toplevel (the table of names, the entry), once they are written.
 
 <<micro/kernel/Mem.ml>>=
 (* Claude Code
@@ -217,110 +214,6 @@ let () = init ()
 @
 
 \section{[[micro/machine/]]}
-
-%claude: for the advanced topics: the JIT, the measures, a machine saved
-% and resumed.
-
-<<function [[Opcode.of_name]]>>=
-let rec find (s : string) (l : (t * string) list) : t =
-  match l with
-  | [] -> raise Not_found
-  | (o, n) :: _ when n = s -> o
-  | _ :: rest -> find s rest
-
-(* [of_name s]: the opcode named s in the assembly text; raises
- * Not_found. *)
-let of_name (s : string) : t = find s all
-@
-
-<<function [[Machine.opcode]]>>=
-(* The opcode of the instruction at pc, after its EXT if it has one. *)
-let opcode (m : t) (pc : int) : int =
-  let w = get m pc land 0xff in
-  if w = ext then get m (pc + 4) land 0xff else w
-@
-
-<<functions [[Machine]] most and ran>>=
-(* For who runs instructions in step's place (a JIT, micro-cpu):
- * [most m k], how many of k it may run, the timer's last left to step;
- * [ran m n], n were run. *)
-let most (m : t) (k : int) : int =
-  if m.timer > 0 then min k (m.timer - 1) else k
-let ran (m : t) (n : int) : unit =
-  if m.timer > 0 then m.timer <- m.timer - n
-@
-
-<<functions [[Machine]] state and resume>>=
-(* The machine as a file, [state m], and the machine of such a file, as
- * it was, [resume s trace]: the 4 registers and the screen's (its size, its
- * address), the table of names, then the memory. The disk is apart, the
- * host's: the same file as then. *)
-let registers : int = 12
-
-let state (m : t) : string =
-  let r = Word.make (4 * registers) in
-  List.iteri (fun i w -> Word.store r (4 * i) w)
-    [ m.pc; m.sp; m.fp; m.entry; m.width; m.height; m.screen; m.names;
-      m.floor; m.vector; m.refuge; m.timer ];
-  Word.sub r 0 (4 * registers) ^ Word.sub m.mem 0 (Word.size m.mem)
-
-let resume (s : string) (trace : bool) : t =
-  let n = 4 * registers in
-  let r = Word.make n in
-  Word.of_string s 0 r 0 n;
-  let m = create ((String.length s - n) / (1024 * 1024)) "" trace in
-  Word.of_string s n m.mem 0 (String.length s - n);
-  { m with pc = Word.load r 0; sp = Word.load r 4; fp = Word.load r 8;
-    entry = Word.load r 12; width = Word.load r 16; height = Word.load r 20;
-    screen = Word.load r 24; names = Word.load r 28;
-    floor = Word.load r 32; vector = Word.load r 36; refuge = Word.load r 40;
-    timer = Word.load r 44 }
-@
-
-<<functions [[Machine]] pixels of the screen>>=
-(* [pixels m a]: the screen's pixels at the address a. *)
-let pixels (m : t) (a : int) : string = Word.sub m.mem a (m.width * m.height)
-
-(* The screen last shown, if any, shown again: by a host on resuming. *)
-let show_again (m : t) : unit = if m.screen <> 0 then m.show m.screen
-@
-
-<<function [[Machine.run_by]]>>=
-(* [run_by m native]: run, native first running from pc what it can: the
- * same instructions, run by another (tiny-machine, through t-IX's
- * microcpu call), up to one it leaves to step (a device's call, one
- * that faults, or the end of its own count). *)
-let run_by (m : t) (native : t -> unit) : int =
-  finish (fun () -> while true do native m; step m done)
-@
-
-<<globals [[Machine]] JIT>>=
-(* The machine's JIT, when the build has one (jit/arm32/), which sets
- * this: for a machine, and whether to check the code (-jit-check),
- * run_by's native, or None where it cannot make code; and what it did,
- * said (-count). *)
-let jit : (t -> bool -> (t -> unit) option) option ref = ref None
-let jit_counts : (unit -> string) ref = ref (fun () -> "")
-@
-
-<<function [[Machine.counted]]>>=
-(* [counted m]: run, and the instructions it ran (the one that stopped it
- * not counted), by opcode (Opcode.code's index). A run is the same each
- * time, to the instruction, when its input is (micro/tests/speed.sh,
- * micro/tests/measure.sh). A loop of its own, so that run pays nothing
- * for the count. *)
-let counted (m : t) : int * int array =
-  let n = Array.make (Array.length m.ops) 0 in
-  let status =
-    finish (fun () ->
-        while true do
-          let w = opcode m m.pc in
-          step m;
-          n.(w) <- n.(w) + 1
-        done)
-  in
-  (status, n)
-@
 
 \subsection*{[[micro/machine/Opcode.ml]]}
 
@@ -1026,8 +919,6 @@ let counted (m : t) : int * int array =
 @
 
 
-%claude: for the chapter on the loader: a module loaded again.
-
 \subsection*{[[micro/compiler/Types.ml]]}
 
 <<micro/compiler/Types.ml>>=
@@ -1198,8 +1089,6 @@ let counted (m : t) : int * int array =
 <<functions [[Types]] for the toplevel>>
 @
 
-
-%claude: for the chapter on the loader.
 
 \subsection*{[[micro/compiler/Emit.ml]]}
 
@@ -2227,5 +2116,2843 @@ let counted (m : t) : int * int array =
 <<function [[Speaker.play]]>>
 
 <<function [[Speaker.tone]]>>
+@
+
+%******************************************************************************
+\section{[[micro/graphics/]]}
+%******************************************************************************
+
+\subsection*{[[micro/graphics/Font.ml]]}
+
+<<micro/graphics/Font.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * A font: 128 characters (ASCII's) of 8 by 16 pixels, one bit a pixel,
+ * read from a file of the disk (micro/fonts/README.md says its format:
+ * a line per character, its 16 rows in hexadecimal).
+ *)
+
+(*****************************************************************************)
+(* The font *)
+(*****************************************************************************)
+
+<<type [[Font.t]]>>
+
+<<constants [[Font]] sizes>>
+
+<<function [[Font.row]]>>
+
+(*****************************************************************************)
+(* Its file *)
+(*****************************************************************************)
+
+<<function [[Font.line]]>>
+
+<<function [[Font.digit]]>>
+
+<<function [[Font.load]]>>
+@
+
+%******************************************************************************
+
+\subsection*{[[micro/graphics/Graphics.ml]]}
+
+<<micro/graphics/Graphics.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * Drawing, as a pipeline after STEPS' Nile: a shape becomes spans,
+ * pieces of rows of pixels; the spans are clipped to a rectangle; then
+ * each is painted onto a bitmap. A rectangle, a text and a frame all go
+ * through the same three stages, so a new shape is a new source of
+ * spans and nothing else, and a new way to paint (Invert, which shows
+ * the caret and the selection as Oberon does) serves every shape.
+ *
+ *     draw b r p s = spans s (clip r (paint b p))
+ *
+ * For example, a Frame from 0 0 to 6 3 (left, top, right, bottom),
+ * drawn within r from 2 0 to 9 9:
+ *
+ *     the shape         spans s          clip r          paint b p
+ *                       y  x0 x1         y  x0 x1        x 0123456
+ *     ######     -->    0   0  6   -->   0   2  6   -->  0   ####
+ *     #    #            1   0  1         (dropped)       1      #
+ *     ######            1   5  6   -->   1   5  6        2   ####
+ *                       2   0  6   -->   2   2  6
+ *
+ * A stage is a function given the next one, which it calls for each span
+ * (emit y x0 x1, x1 past the span's end), and no span is kept: the
+ * spans flow through the stages as they are made. A text's spans are
+ * the runs of set bits of its characters' rows, so a character is
+ * drawn as a few calls, not pixel by pixel. opti: emit y does a row's
+ * work once (clip's test of y, paint's row address) and returns a
+ * function for the row's spans, since u-ML's f a b is (f a) b: a call
+ * makes a closure for each argument but the last. Nile's own spans
+ * carry coverage, for edges smoothed; u-IX's fonts are bitmaps, and
+ * its spans are whole pixels.
+ *
+ * A pixel is a byte, red, green and blue in 3, 3 and 2 bits. The
+ * bitmap that Desktop draws in is the screen's own (Screen): a bytes in
+ * the heap that nothing but drawing touches, until Screen.show gives
+ * its address to the machine's device 3, all of it at once, after each
+ * event that changed something. What the machine does with it is the
+ * host's (micro/docs/machine.md): on Unix it writes it as a PPM to
+ * t-IX's tiny-machine-window, a program of its own on a pipe; under
+ * t-IX it sends the rows that changed as draw messages to tiny-kernel's
+ * screen; for the tests it keeps the last one, to write to a file.
+ *
+ *    Graphics.draw --> the screen's bitmap --Screen.show--> device 3
+ *        --> tiny-machine-window (Unix), tiny-kernel's draw (t-IX),
+ *            or a PPM (the tests)
+ *
+ * dropped:
+ * Against t-IX's graphics (KGraphics in tiny-kernel, TinyLibDraw a
+ * program's side): the images other than the one bitmap, named by
+ * numbers, and the messages by which a program draws on them; draw's
+ * source and mask, a paint being a colour or Invert, so another bitmap
+ * is only copied whole (copy), and the bitmap's own rows moved (move); a
+ * character mixed by its mask's levels, a font being bits here; Plan
+ * 9's table of colours; and the loops over a row in assembly. A
+ * program of u-IX draws by calls in its own address space, where one of
+ * t-IX writes messages to the kernel's device, which draws them.
+ *)
+
+(*****************************************************************************)
+(* The types *)
+(*****************************************************************************)
+
+<<type [[Graphics.bitmap]]>>
+
+<<type [[Graphics.rect]]>>
+
+<<type [[Graphics.shape]]>>
+
+<<type [[Graphics.paint]]>>
+
+<<functions [[Graphics]] simple rectangles and texts>>
+
+(*****************************************************************************)
+(* The colours *)
+(*****************************************************************************)
+
+<<function [[Graphics.rgb]]>>
+
+<<constants [[Graphics]] colors>>
+
+(*****************************************************************************)
+(* The stages *)
+(*****************************************************************************)
+
+<<function [[Graphics.run_end]]>>
+
+<<function [[Graphics.runs]]>>
+
+<<function [[Graphics.cross]]>>
+
+<<function [[Graphics.pairs]]>>
+
+<<function [[Graphics.fill]]>>
+
+<<type [[Graphics.line_]]>>
+
+<<function [[Graphics.step]]>>
+
+<<function [[Graphics.sign]]>>
+
+<<function [[Graphics.spans]]>>
+
+<<function [[Graphics.clip]]>>
+
+<<function [[Graphics.paint]]>>
+
+(*****************************************************************************)
+(* Drawing *)
+(*****************************************************************************)
+
+<<function [[Graphics.draw]]>>
+
+<<function [[Graphics.copy]]>>
+
+<<function [[Graphics.move_row]]>>
+
+<<function [[Graphics.move]]>>
+@
+
+\section{[[micro/ui/]]}
+%******************************************************************************
+
+\subsection*{[[micro/ui/UI.ml]]}
+
+<<micro/ui/UI.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * What the interface asks of an application: to be an element, a thing
+ * drawn in a box of the screen and told of the events there (other
+ * toolkits call it a widget). This module only defines that contract.
+ * The rest of ui/ shows the elements, in one of two places:
+ *
+ *     Texts     a character of a text can stand for an element, and
+ *     TextView  a view draws it in the line, a calculator in a page;
+ *     Panes     a pane can have an element in place of its text, a
+ *               game that fills the pane.
+ *
+ * Desktop.loop() gives the events to the elements. An application
+ * (Calc, Snake, Paint) makes an element and does not know in which of
+ * the two places it is.
+ *)
+
+(*****************************************************************************)
+(* The types *)
+(*****************************************************************************)
+
+<<type [[UI.event]]>>
+
+<<type [[UI.element]]>>
+
+(*****************************************************************************)
+(* The guard *)
+(*****************************************************************************)
+
+<<type [[UI.guard]]>>
+
+<<function [[UI.fail]]>>
+
+<<function [[UI.guarded_paint]]>>
+
+<<function [[UI.guarded_update]]>>
+
+<<function [[UI.guard]]>>
+@
+
+\subsection*{[[micro/ui/Texts.ml]]}
+
+<<micro/ui/Texts.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The document model: a text is its characters, edited in place, and
+ * every text of u-IX is one: a file's, a pane's toolbar, the log of the
+ * commands, the launcher's phrases to click. Each character has a style,
+ * as Oberon's Texts give each piece a font and a colour; u-IX has one
+ * font, so a style is a kind, and TextView chooses how it shows
+ * (plan_micro_ix.md, "Stage 7: the document model").
+ *)
+
+(*****************************************************************************)
+(* The types *)
+(*****************************************************************************)
+
+<<type [[Texts.style]]>>
+
+<<constant [[Texts.element_char]]>>
+
+<<type [[Texts.t]]>>
+
+(*****************************************************************************)
+(* The characters and their styles *)
+(*****************************************************************************)
+
+<<function [[Texts.style_byte]]>>
+
+<<function [[Texts.style]]>>
+
+<<function [[Texts.create]]>>
+
+<<function [[Texts.replace]]>>
+
+<<functions [[Texts]] access>>
+
+<<function [[Texts.splice]]>>
+
+<<function [[Texts.set_styles]]>>
+
+<<function [[Texts.insert]]>>
+
+(*****************************************************************************)
+(* The elements *)
+(*****************************************************************************)
+
+<<function [[Texts.before]]>>
+
+<<function [[Texts.delete]]>>
+
+<<function [[Texts.insert_element]]>>
+
+<<function [[Texts.element]]>>
+
+<<function [[Texts.phrase]]>>
+
+<<function [[Texts.elements]]>>
+
+(*****************************************************************************)
+(* The lines *)
+(*****************************************************************************)
+
+<<function [[Texts.span]]>>
+
+<<function [[Texts.line]]>>
+@
+
+\subsection*{[[micro/ui/Markdown.ml]]}
+
+<<micro/ui/Markdown.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * A document's file: the styles of a text (Texts.style) stored as
+ * Markdown's few marks, so that a page is still a text file that cat
+ * shows and any editor edits, and no second format is needed:
+ *
+ *     # A heading            the line a heading
+ *     **strong**, *emphasis* and `code`
+ *
+ * The marks do not cross a line: write() closes them at its end and
+ * opens them again on the next, and read() takes a mark that does not
+ * close on its line as a character. A pair of * meant as stars is read
+ * as marks, as in Markdown; inside code, nothing is a mark but `. What
+ * write() writes, read() reads back the same.
+ *
+ * An element is written as the phrase that made it, {{Calc.element ()}},
+ * not Markdown's; read() runs it again through the toplevel (Command),
+ * and keeps it as text when it fails.
+ *
+ * dropped:
+ * Against t-IX's office (TinyOffice) and troff (TinyTroff): the boxes
+ * placed on a page, an element here being in a line of the text; the
+ * sheet in the page's file (a sheet is a file of its own, Sheet) and
+ * the drawing; the pages and \newpage; the office's undo, and its marks
+ * beyond Markdown's (\u{}, \large{}); and troff's PDF and HTML, a page
+ * here being read in its pane, never printed.
+ *)
+
+(*****************************************************************************)
+(* The files and the marks *)
+(*****************************************************************************)
+
+<<function [[Markdown.is_doc]]>>
+
+<<function [[Markdown.mark]]>>
+
+(*****************************************************************************)
+(* Reading *)
+(*****************************************************************************)
+
+<<type [[Markdown.reading]]>>
+
+<<function [[Markdown.switch]]>>
+
+<<function [[Markdown.same]]>>
+
+<<function [[Markdown.at]]>>
+
+<<function [[Markdown.closed]]>>
+
+<<function [[Markdown.toggle]]>>
+
+<<function [[Markdown.read]]>>
+
+(*****************************************************************************)
+(* Writing *)
+(*****************************************************************************)
+
+<<function [[Markdown.write]]>>
+@
+
+\subsection*{[[micro/ui/Syntax.ml]]}
+
+<<micro/ui/Syntax.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * OCaml's highlighting, as basic as can be: the class of each
+ * character of a text, scanned anew at each draw, so it is right while
+ * the text is typed in and nothing of it is stored with the file. The
+ * classes, a byte a character: 'k' a keyword, 'c' a comment (nested),
+ * 'm' a mark of syncweb's, 's' a string or a character, 'u' a
+ * capitalized name (a module or a constructor), ' ' the rest. Not
+ * OCaml's lexer: a quote is a character's only when it closes two or
+ * three characters on (so 'a is a type variable), and a string's
+ * escapes are \ and the next.
+ *
+ * dropped:
+ * Against t-IX's emacs' colours (TinyEditorScreen's faces): C, and the
+ * cache that keeps a line's colours while the line is the same string.
+ *)
+
+(*****************************************************************************)
+(* The words *)
+(*****************************************************************************)
+
+<<constant [[Syntax.keywords]]>>
+
+<<functions [[Syntax]] words>>
+
+(*****************************************************************************)
+(* Comments and strings *)
+(*****************************************************************************)
+
+<<functions [[Syntax]] comments and strings>>
+
+(*****************************************************************************)
+(* The classes of a text *)
+(*****************************************************************************)
+
+<<function [[Syntax.mark]]>>
+
+<<function [[Syntax.next]]>>
+
+<<function [[Syntax.classes]]>>
+@
+
+\subsection*{[[micro/ui/TextView.ml]]}
+
+<<micro/ui/TextView.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * A text view: a text shown in a rectangle, from its origin, its
+ * lines broken at '\n' and before a word that would pass the right
+ * side; with a caret and a selection, both positions in the text. The
+ * panes are made of them, a view for the toolbar and one for the body.
+ *)
+
+(*****************************************************************************)
+(* The views *)
+(*****************************************************************************)
+
+<<type [[TextView.line]]>>
+
+<<type [[TextView.t]]>>
+
+<<constants [[TextView]]>>
+
+<<function [[TextView.create]]>>
+
+<<constant [[TextView.selection]]>>
+
+<<function [[TextView.size]]>>
+
+(*****************************************************************************)
+(* The layout *)
+(*****************************************************************************)
+
+<<function [[TextView.ends_word]]>>
+
+<<function [[TextView.word]]>>
+
+<<function [[TextView.layout]]>>
+
+(*****************************************************************************)
+(* A character drawn *)
+(*****************************************************************************)
+
+<<function [[TextView.ink]]>>
+
+<<function [[TextView.syntax]]>>
+
+<<function [[TextView.glyph]]>>
+
+(*****************************************************************************)
+(* The lines *)
+(*****************************************************************************)
+
+<<function [[TextView.line]]>>
+
+<<function [[TextView.lines]]>>
+
+<<function [[TextView.draw_line]]>>
+
+<<function [[TextView.top_of]]>>
+
+<<function [[TextView.scroll_shown]]>>
+
+<<function [[TextView.classes]]>>
+
+<<function [[TextView.same]]>>
+
+(*****************************************************************************)
+(* The caret *)
+(*****************************************************************************)
+
+<<function [[TextView.flip_bar]]>>
+
+<<function [[TextView.hide_caret]]>>
+
+<<function [[TextView.show_caret]]>>
+
+(*****************************************************************************)
+(* The view drawn *)
+(*****************************************************************************)
+
+<<function [[TextView.forget]]>>
+
+<<function [[TextView.draw]]>>
+
+(*****************************************************************************)
+(* Positions and scrolling *)
+(*****************************************************************************)
+
+<<function [[TextView.locate]]>>
+
+<<function [[TextView.hit]]>>
+
+<<function [[TextView.shows]]>>
+
+<<function [[TextView.reveal]]>>
+
+<<function [[TextView.scroll]]>>
+@
+
+\subsection*{[[micro/ui/Panes.ml]]}
+
+<<micro/ui/Panes.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The panes, after Oberon's viewers: the screen is cut in two columns,
+ * the user's on the left (two thirds) and the system's on the right,
+ * and a column into panes one above the other. A pane shows a text: its
+ * toolbar, a line with its name and commands, over its body. A new
+ * pane takes the lower half of the tallest pane of its column; a pane
+ * closed gives its place to its neighbour.
+ *
+ *     +--------------------------+-------------+
+ *     | notes | Edit.save        | Launcher    |
+ *     | ...                      | 1 + 2 ...   |
+ *     +--------------------------+-------------+
+ *     | hello.ml | ...           | Log         |
+ *     | ...                      | - : int = 3 |
+ *     +--------------------------+-------------+
+ *
+ * There is one screen, so the panes are this module's state. The
+ * current pane is the one a command was run from, which the
+ * commands act on (Edit.save writes its text).
+ *
+ * dropped:
+ * Against t-IX's windows (TinyWindows): windows that overlap, swept,
+ * moved and resized with the mouse, a pane here taking its place in a
+ * column; the window system as a program of its own, whose windows'
+ * programs think they have the screen, a pane here being the one
+ * program's data; a window's image apart, composed back to front; and a
+ * window system run in one of its windows.
+ *)
+
+(*****************************************************************************)
+(* The panes *)
+(*****************************************************************************)
+
+<<type [[Panes.column]]>>
+
+<<type [[Panes.pane]]>>
+
+<<variables [[Panes]]>>
+
+<<function [[Panes.init]]>>
+
+<<functions [[Panes]] current and moved>>
+
+(*****************************************************************************)
+(* Opening and closing *)
+(*****************************************************************************)
+
+<<function [[Panes.sides]]>>
+
+<<function [[Panes.place]]>>
+
+<<function [[Panes.tallest]]>>
+
+<<function [[Panes.open_with]]>>
+
+<<function [[Panes.open_text]]>>
+
+<<function [[Panes.open_app]]>>
+
+<<function [[Panes.open_shell]]>>
+
+<<function [[Panes.close]]>>
+
+(*****************************************************************************)
+(* Finding a pane *)
+(*****************************************************************************)
+
+<<function [[Panes.at]]>>
+
+<<function [[Panes.of_view]]>>
+
+<<function [[Panes.live]]>>
+
+(*****************************************************************************)
+(* Drawing *)
+(*****************************************************************************)
+
+<<function [[Panes.draw_pane]]>>
+
+<<function [[Panes.draw]]>>
+@
+
+\subsection*{[[micro/ui/Edit.ml]]}
+
+<<micro/ui/Edit.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The editor's commands, as one clicks them in any text: a command
+ * takes the capability it needs first, which the toplevel binds
+ * (Toplevel). It prints nothing; it returns a value, which the
+ * toplevel prints with its type in the log.
+ *
+ *     Edit.view env.read "notes"  - : unit = ()
+ *     Edit.save env.disk          - : int = 1834
+ *     Edit.load env               - : string list = ["main : unit -> unit"]
+ *
+ * dropped:
+ * Against t-IX's editors, emacs (TinyEditorScreen) and ed
+ * (TinyEditorLine): Emacs's keys, the kill and the yank, undo, the
+ * search, macros and M-x; and sam's language of commands. A text is
+ * typed in where the caret is, moved in with the arrows and the mouse,
+ * and changed by a command clicked.
+ *)
+
+(*****************************************************************************)
+(* A file in a pane *)
+(*****************************************************************************)
+
+<<function [[Edit.view]]>>
+
+(*****************************************************************************)
+(* The last selection *)
+(*****************************************************************************)
+
+<<function [[Edit.selected]]>>
+
+<<function [[Edit.style]]>>
+
+<<function [[Edit.insert]]>>
+
+(*****************************************************************************)
+(* The current pane *)
+(*****************************************************************************)
+
+<<function [[Edit.edited]]>>
+
+<<function [[Edit.save]]>>
+
+<<function [[Edit.load]]>>
+@
+
+%******************************************************************************
+
+\section{[[micro/system/]]}
+%******************************************************************************
+
+\subsection*{[[micro/system/Desktop.ml]]}
+
+<<micro/system/Desktop.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The desktop, which is the system's loop, as Oberon's: the screen made
+ * of the Launcher and the Log panes, then each event of the keys and
+ * the mouse handled, and the screen drawn again, until the input ends.
+ * The mouse's buttons are Oberon's:
+ *
+ *     left      the caret there, and the keys typed go there
+ *     middle    the phrase there run by the toplevel, its value in the
+ *               log: the selection if the click is in it, else the
+ *               text between the nearest '\n' or '|' (a toolbar's
+ *               commands are set off by '|', and so are the Launcher's
+ *               columns)
+ *     right     a selection, from where it is pressed to where it is
+ *               let go
+ *
+ * On a Mac's trackpad, tiny-machine-window makes an Option-click the
+ * middle button and a Command-click the right one, as plan9port does.
+ *
+ * The arrows up and down (a step of the wheel, in tiny-machine-window)
+ * scroll the pane with the caret. An application's pane
+ * (Panes.app) is given the keys when it has the focus, the left
+ * button's clicks and drags, and a tick every twentieth of a second while
+ * it is open. After an event, only the panes it touched are drawn
+ * again, all of them when one was opened or closed: a whole screen
+ * takes most of a second of the machine's.
+ *
+ * Its initialization runs the loop: it is the last module the boot
+ * loads (its file init), and calls Cap.boot() itself, being the
+ * loaded system's boot. The log is said on the console too, for the
+ * tests.
+ *)
+
+(*****************************************************************************)
+(* The screen, the texts and the focus *)
+(*****************************************************************************)
+
+<<constants [[Desktop]] capabilities, font, and screen>>
+
+<<constants [[Desktop]] texts of the system>>
+
+<<variables [[Desktop]] focus>>
+
+(*****************************************************************************)
+(* The phrase under the mouse *)
+(*****************************************************************************)
+
+<<function [[Desktop.reference]]>>
+
+<<function [[Desktop.phrase]]>>
+
+(*****************************************************************************)
+(* The Launcher, the Log and the background's menu *)
+(*****************************************************************************)
+
+<<functions [[Desktop]] Launcher and Log>>
+
+<<variables [[Desktop]] menu>>
+
+<<function [[Desktop.show_menu]]>>
+
+<<function [[Desktop.menu_moved]]>>
+
+(*****************************************************************************)
+(* What to draw again *)
+(*****************************************************************************)
+
+<<functions [[Desktop]] touched panes>>
+
+<<constant [[Desktop.flipped_]]>>
+
+<<function [[Desktop.move_caret]]>>
+
+(*****************************************************************************)
+(* A phrase run *)
+(*****************************************************************************)
+
+<<function [[Desktop.give_keys]]>>
+
+<<function [[Desktop.opened]]>>
+
+<<function [[Desktop.run]]>>
+
+(*****************************************************************************)
+(* The keys *)
+(*****************************************************************************)
+
+<<function [[Desktop.arrow]]>>
+
+<<function [[Desktop.at_end]]>>
+
+<<function [[Desktop.enter]]>>
+
+<<function [[Desktop.typed]]>>
+
+<<function [[Desktop.released]]>>
+
+(*****************************************************************************)
+(* The mouse *)
+(*****************************************************************************)
+
+<<function [[Desktop.clicked]]>>
+
+(*****************************************************************************)
+(* The loop *)
+(*****************************************************************************)
+
+<<function [[Desktop.redraw]]>>
+
+<<function [[Desktop.ticked]]>>
+
+<<constant [[Desktop.period]]>>
+
+<<function [[Desktop.loop]]>>
+
+<<function [[Desktop.next]]>>
+
+<<function [[Desktop.()]]>>
+@
+
+\subsection*{[[micro/system/Console.ml]]}
+
+<<micro/system/Console.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The shell on the console, for u-IX without a screen (make run): each
+ * line typed is a command, or a phrase, run as Shell.run does and its
+ * answer printed, until the input ends.
+ *
+ * How it runs: make run builds the boot image (micro-ml, the loader,
+ * the toplevel and Boot, compiled by the host's micro-ml), then
+ * run.sh starts it on micro-machine:
+ *
+ *     cat _make/input - |
+ *       micro-machine -m 64 -d _make/disk -net-out _make/boot.img
+ *
+ * _make/input holds the system's sources (the library, the drivers,
+ * the graphics, the interface, the applications, this module last)
+ * and init, the list of their names. Boot writes them to the disk,
+ * then compiles and runs each module init lists, in order. This one
+ * comes in place of Desktop, and its initialization runs the loop, so
+ * the boot never returns: the loop reads the terminal's lines, which
+ * come after the sources on the console (the - of cat).
+ *)
+
+<<constant [[Console.caps]]>>
+
+<<function [[Console.loop]]>>
+
+<<function [[Console.()]]>>
+@
+
+%******************************************************************************
+\section{[[micro/net/]]}
+%******************************************************************************
+
+\subsection*{[[micro/net/Ip.ml]]}
+
+<<micro/net/Ip.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * IP, the envelope of every packet, and ICMP's echo, for ping
+ * (RFC 791, 792, 1071). A packet is a string, as the wire gives it.
+ * An address is a string of its four bytes, because u-ML's int has 30
+ * bits and an address 32, and nothing is computed on one.
+ *
+ * IP's header, 20 bytes (no options: a header that has some is read,
+ * its options skipped; none is written):
+ *
+ *     0                   1                   2                   3
+ *     0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+ *    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ *    |Version|  IHL  |Type of Service|          Total Length         |
+ *    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ *    |         Identification        |Flags|      Fragment Offset    |
+ *    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ *    |  Time to Live |    Protocol   |         Header Checksum       |
+ *    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ *    |                       Source Address                          |
+ *    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ *    |                    Destination Address                        |
+ *    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ *
+ * written as 45 00 | length | 00 00 40 00 (don't fragment) | 40 (64
+ * hops) | protocol | checksum | source | destination. A fragment is
+ * dropped: TCP sends segments small enough not to be cut.
+ *
+ * ICMP's echo, after IP's header (type 8 a request, 0 its reply):
+ *
+ *    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ *    |     Type      |     Code      |          Checksum             |
+ *    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ *    |           Identifier          |        Sequence Number        |
+ *    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ *    |     Data ...
+ *
+ * The checksum (RFC 1071): the bytes taken as numbers of 16 bits and
+ * added, what goes past 16 bits added back in, the bits of the result
+ * turned over. Written in the place it covers, left 0 while adding,
+ * it makes the whole add up to 0xffff, which is the check.
+ *
+ * dropped:
+ * Against t-IX's KNetwork: nothing but the language; its IL is TCP
+ * here (Tcp). Against a real stack: fragments, options, routing (the
+ * one wire is the route), ARP (no Ethernet: the device carries IP's
+ * packets themselves), and ICMP's other messages.
+ *)
+
+<<type [[Ip.packet]]>>
+
+<<constants [[Ip]] protocols>>
+
+(*****************************************************************************)
+(* Bytes and addresses *)
+(*****************************************************************************)
+
+<<function [[Ip.get16]]>>
+
+<<function [[Ip.add16]]>>
+
+<<function [[Ip.sum]]>>
+
+<<function [[Ip.checksum]]>>
+
+<<function [[Ip.set16]]>>
+
+<<function [[Ip.words]]>>
+
+<<function [[Ip.seal]]>>
+
+<<function [[Ip.pseudo]]>>
+
+<<function [[Ip.address]]>>
+
+<<function [[Ip.dotted]]>>
+
+(*****************************************************************************)
+(* The envelope *)
+(*****************************************************************************)
+
+<<function [[Ip.make]]>>
+
+<<function [[Ip.read]]>>
+
+(*****************************************************************************)
+(* ICMP's echo *)
+(*****************************************************************************)
+
+<<function [[Ip.echo]]>>
+
+<<function [[Ip.answer]]>>
+
+<<function [[Ip.reply]]>>
+@
+
+\subsection*{[[micro/net/Udp.ml]]}
+
+<<micro/net/Udp.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * UDP (RFC 768): a datagram, sent once, which arrives whole or not at
+ * all, and maybe twice or out of order; its reader asks again when it
+ * hears nothing (Dns's queries, Net.address). The stack keeps the
+ * datagrams that came (Tcp's datagrams), and take() hands them to the
+ * reader of their port.
+ *
+ * A datagram, after IP's header:
+ *
+ *     0                   1                   2                   3
+ *     0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+ *    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ *    |          Source Port          |       Destination Port        |
+ *    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ *    |            Length             |           Checksum            |
+ *    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ *    |                             data                              |
+ *
+ * The length counts the header's 8 bytes. The checksum covers the
+ * pseudo-header as TCP's does, with 17; 0 means none was computed, so
+ * a computed 0 is written as 0xffff, which is the same number to the
+ * sum.
+ *
+ * dropped:
+ * Against m-IX's Udp: the conversations of Plan 9's devip (a port
+ * announced, its datagrams queued for a descriptor); here the reader
+ * looks among the stack's datagrams for its port.
+ *)
+
+<<type [[Udp.datagram]]>>
+
+(*****************************************************************************)
+(* Datagrams *)
+(*****************************************************************************)
+
+<<function [[Udp.make]]>>
+
+<<function [[Udp.read]]>>
+
+(*****************************************************************************)
+(* The reader's *)
+(*****************************************************************************)
+
+<<function [[Udp.take]]>>
+@
+
+\subsection*{[[micro/net/Dns.ml]]}
+
+<<micro/net/Dns.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * DNS (RFC 1035), a resolver's least: a query for a name's address (an
+ * A record), sent in a datagram to port 53, and the first address of
+ * its answer. Net.address sends it to 10.0.0.1, the host's end, which
+ * answers by its host's resolver (peer/Peer.ml).
+ *
+ * A message, query and answer alike:
+ *
+ *     0                   1                   2                   3
+ *     0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+ *    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ *    |              ID               |QR|Opcode|AA|TC|RD|RA| Z|RCODE|
+ *    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ *    |    QDCOUNT (questions)        |    ANCOUNT (answers)          |
+ *    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ *    |    NSCOUNT                    |    ARCOUNT                    |
+ *    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ *    |    the question: a name, its type (1, A), its class (1, IN)   |
+ *    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ *    |    the answers, each: a name, type, class, TTL (32 bits),     |
+ *    |    the data's length, the data (for an A, the 4 bytes)        |
+ *
+ * A name is its labels, each a length's byte and the bytes, ended by a
+ * 0: example.com is 07 example 03 com 00. In an answer, a name may be,
+ * or end with, a pointer to one written before: two bytes whose first
+ * two bits are 11, the rest the offset (c0 0c is the question's). The
+ * answers' names are only skipped here, never read, so a pointer is
+ * just two bytes. An alias (a CNAME, as Wikipedia's names have) comes
+ * before the address, and is skipped as any record that is not an A.
+ *
+ * dropped:
+ * Against m-IX's DNS: the cache, the servers asked in turn from the
+ * root down (the host's end asks for us), the records but A, IPv6's
+ * AAAA, TCP for long answers.
+ *)
+
+(*****************************************************************************)
+(* The query *)
+(*****************************************************************************)
+
+<<function [[Dns.query]]>>
+
+(*****************************************************************************)
+(* The answer *)
+(*****************************************************************************)
+
+<<function [[Dns.skip]]>>
+
+<<function [[Dns.answer]]>>
+@
+
+\subsection*{[[micro/net/Tcp.ml]]}
+
+<<micro/net/Tcp.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * TCP (RFC 793, 9293), small: a stream of bytes each way, each byte
+ * arriving once and in order, over a wire that loses packets. And the
+ * stack around it: the connections of an address, the packets that
+ * come in handed to theirs, ping's echo answered, UDP's datagrams kept
+ * for their reader (Udp, which has no state of its own). The host's end of
+ * the wire is this same file (micro/docs/plans/plan_micro_ix.md, "The
+ * network"), which listens on every address and port.
+ *
+ * A segment, after IP's header:
+ *
+ *     0                   1                   2                   3
+ *     0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+ *    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ *    |          Source Port          |       Destination Port        |
+ *    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ *    |                        Sequence Number                        |
+ *    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ *    |                    Acknowledgment Number                      |
+ *    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ *    |  Data |           |U|A|P|R|S|F|                               |
+ *    | Offset| Reserved  |R|C|S|S|Y|I|            Window             |
+ *    |       |           |G|K|H|T|N|N|                               |
+ *    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ *    |           Checksum            |         Urgent Pointer        |
+ *    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ *    |  2 (MSS)  |  4  |   Maximum Segment Size (in a SYN only)      |
+ *    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ *    |                             data                              |
+ *
+ * The checksum covers the segment and a pseudo-header: IP's two
+ * addresses, the protocol (6) and the segment's length.
+ *
+ * A connection, as this file runs it:
+ *
+ *     connect                                   listen (or every port)
+ *     Syn_sent    --- SYN, seq 0 ------------->  Syn_received
+ *                 <-- SYN ACK, seq 0, ack 1 ---
+ *     Open        --- ACK 1 ------------------>  Open
+ *                 --- data, seq 1.. --------->
+ *                 <-- ACK -------------------
+ *     close       --- FIN --------------------->  (read: the end)
+ *                 <-- ACK, then FIN, when its program closes too
+ *     Closed      --- ACK --------------------->  Closed
+ *
+ * The numbers above are relative: the sequence numbers are kept as
+ * offsets from the first one (the ISS), as Wireshark shows them,
+ * because they are 32 bits and u-ML's int has 30. Only a header's
+ * reading and writing add the first number back, in halves of 16 bits
+ * (add32, diff32). A connection carries up to 256 MiB each way.
+ *
+ * The sender keeps what was written and not yet acknowledged
+ * (pending), sends up to the peer's window, four segments at most, and
+ * when no ack comes for some ticks of the loop's clock, goes back to
+ * the oldest byte not acknowledged and sends everything again from
+ * there (go-back-n), waiting twice as long each time, giving up after
+ * 8 tries. The receiver takes only the segment that comes next in
+ * order, and acknowledges every segment: one that comes early is
+ * dropped, to come again (uIP's way: no list of segments to put back
+ * in order). A window that is shut is probed by one byte, sent again
+ * by the same timer.
+ *
+ * dropped:
+ * Against t-IX's KNetwork, whose IL is Plan 9's protocol of messages:
+ * nothing of IL, TCP being what the Internet speaks. Against a real
+ * TCP: TIME_WAIT (a lost last ack makes the peer's FIN answered by a
+ * reset, after every byte has arrived), the measure of the round trip
+ * (a fixed first timeout instead), congestion control (the window of
+ * four segments is the only limit), options but the MSS, urgent data,
+ * a SYN with data.
+ *)
+
+<<constants [[Tcp]] flags and sizes>>
+
+<<type [[Tcp.state]]>>
+
+<<type [[Tcp.conn]]>>
+
+<<type [[Tcp.seg]]>>
+
+<<type [[Tcp.stack]]>>
+
+(*****************************************************************************)
+(* Numbers of 32 bits as two halves *)
+(*****************************************************************************)
+
+<<function [[Tcp.add32]]>>
+
+<<function [[Tcp.diff32]]>>
+
+(*****************************************************************************)
+(* Segments *)
+(*****************************************************************************)
+
+<<function [[Tcp.window]]>>
+
+<<function [[Tcp.segment]]>>
+
+<<function [[Tcp.put]]>>
+
+<<function [[Tcp.output]]>>
+
+(*****************************************************************************)
+(* A segment that came *)
+(*****************************************************************************)
+
+<<function [[Tcp.fail]]>>
+
+<<function [[Tcp.established]]>>
+
+<<function [[Tcp.input]]>>
+
+<<function [[Tcp.tick]]>>
+
+(*****************************************************************************)
+(* The stack *)
+(*****************************************************************************)
+
+<<function [[Tcp.create]]>>
+
+<<function [[Tcp.conn]]>>
+
+<<function [[Tcp.segment_in]]>>
+
+<<function [[Tcp.receive]]>>
+
+<<function [[Tcp.ticks]]>>
+
+(*****************************************************************************)
+(* For programs *)
+(*****************************************************************************)
+
+<<function [[Tcp.listen]]>>
+
+<<function [[Tcp.accept]]>>
+
+<<function [[Tcp.connect]]>>
+
+<<function [[Tcp.write]]>>
+
+<<function [[Tcp.read]]>>
+
+<<function [[Tcp.close]]>>
+
+<<function [[Tcp.at_end]]>>
+
+<<function [[Tcp.ping]]>>
+@
+
+\subsection*{[[micro/net/Net.ml]]}
+
+<<micro/net/Net.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The network's driver: u-IX's stack (Tcp), at the address 10.0.0.2,
+ * over the machine's device 5 (micro/docs/machine.md), to the host's
+ * end of the wire, 10.0.0.1. A kernel's module, as Disk, though it
+ * lives beside the layers it drives: analyze.dl's rules let it reach
+ * the device and the memory.
+ *
+ * u-IX has no interrupts, so a thread that waits for the network runs
+ * it meanwhile: poll() waits a tenth of a second at most for a packet
+ * and hands it to the stack, or, when none came, gives the stack a
+ * tick of its clock (what was not acknowledged is sent again); the
+ * other threads run during the wait (Thread.wait). dial, read, address
+ * and ping all poll until they have their answer: a command that uses
+ * the network blocks its thread, and nobody answers a packet while no
+ * thread waits for one. Two threads that ask a name at once may take
+ * each other's answer: the other's query, sent again a second later,
+ * gets its own.
+ *
+ * A name's address is asked of the host's end by DNS (Dns), in a
+ * datagram to 10.0.0.1's port 53, from port 1053; the host asks its own
+ * resolver.
+ *
+ * dropped:
+ * Against t-IX's driver (KNetwork's side in tiny-kernel): listen, so
+ * u-IX only dials, and serves nothing; dial's descriptor of messages, a
+ * connection here being Tcp's value, handed to the command that dialed;
+ * and the stack run by the kernel's timer, here only while a thread
+ * polls.
+ *)
+
+(*****************************************************************************)
+(* The device *)
+(*****************************************************************************)
+
+<<constants [[Net]] addresses>>
+
+<<constant [[Net.buffer_]]>>
+
+<<constant [[Net.stack_]]>>
+
+<<function [[Net.poll]]>>
+
+(*****************************************************************************)
+(* Connections *)
+(*****************************************************************************)
+
+<<function [[Net.dial]]>>
+
+<<function [[Net.until_]]>>
+
+<<function [[Net.read]]>>
+
+(*****************************************************************************)
+(* Names and echoes *)
+(*****************************************************************************)
+
+<<constant [[Net.queries_]]>>
+
+<<function [[Net.address]]>>
+
+<<constant [[Net.pings_]]>>
+
+<<function [[Net.ping]]>>
+@
+
+\subsection*{[[micro/net/Http.ml]]}
+
+<<micro/net/Http.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * HTTP's client, HTTP/1.0's (RFC 1945): one request on a connection,
+ * and the answer ends with it, so there are no chunks to undo and no
+ * length to trust:
+ *
+ *     GET /a/b.html HTTP/1.0          HTTP/1.0 200 OK
+ *     Host: example.com               Content-Type: text/html
+ *     User-Agent: u-IX                (more headers)
+ *     (an empty line)                 (an empty line)
+ *                                     the page, to the connection's end
+ *
+ * A redirection (301, 302, 303, 307, 308) is followed to its Location,
+ * five times at most. A URL of https is asked of the host's end
+ * instead, as a proxy's request, the whole URL after GET, on
+ * 10.0.0.1's port 80: the host speaks TLS (t-IX's tiny-machine-fetch),
+ * which u-IX does not.
+ *
+ * dropped:
+ * Against t-IX's TinyBrowser/Http and Url: nothing but the language.
+ * Against HTTP/1.1: connections kept for more requests, chunks,
+ * compression, cookies, the methods but GET.
+ *)
+
+<<type [[Http.url]]>>
+
+(*****************************************************************************)
+(* URLs *)
+(*****************************************************************************)
+
+<<function [[Http.drop]]>>
+
+<<function [[Http.parse]]>>
+
+<<function [[Http.show]]>>
+
+<<function [[Http.resolve]]>>
+
+(*****************************************************************************)
+(* Requests *)
+(*****************************************************************************)
+
+<<function [[Http.fetch]]>>
+
+<<function [[Http.head_end]]>>
+
+<<function [[Http.lower]]>>
+
+<<function [[Http.header]]>>
+
+<<function [[Http.answer]]>>
+
+<<function [[Http.page]]>>
+
+<<function [[Http.get]]>>
+@
+
+\subsection*{[[micro/net/Html.ml]]}
+
+<<micro/net/Html.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * A page of HTML to Markdown's few marks, which ui/Markdown reads as a text
+ * with its styles, so that a page is shown as a document is:
+ *
+ *     <h2>History</h2>               # History
+ *     <p>A <b>typed</b> language,    A **typed** language, from
+ *     from <a href="./ML">ML</a>     ML[1]
+ *     ...
+ *                                    # Links
+ *                                    [1] `Web.www "https://.../ML"`
+ *
+ * A link is shown as Oberon shows one: its text and a number, and the
+ * page's end lists the numbers with the phrase that opens each link,
+ * code that a click runs; a click on the number in the text runs it
+ * too, as a footnote's (Desktop's reference). So following a link needs
+ * nothing of the panes.
+ *
+ * A paragraph is one line, which the view breaks between its words.
+ * The spaces are collapsed but in pre; script, style, head and sup
+ * (Wikipedia's notes) are left out; the cells of a table are put on
+ * its row's line. A mark is closed at a line's end, as Markdown wants. The
+ * letters beyond ASCII are a ?, but for the dashes and quotes of
+ * UTF-8, which are common and have an ASCII twin.
+ *
+ * dropped:
+ * Against t-IX's TinyBrowser/Html and Layout: the tables laid out in
+ * columns, the pictures, the fonts' sizes, the forms, the classes that
+ * hide a part, <base>, and the page drawn as it comes.
+ *)
+
+<<type [[Html.page]]>>
+
+(*****************************************************************************)
+(* The output *)
+(*****************************************************************************)
+
+<<function [[Html.add]]>>
+
+<<function [[Html.put]]>>
+
+<<function [[Html.mark]]>>
+
+<<function [[Html.newline]]>>
+
+(*****************************************************************************)
+(* Tags *)
+(*****************************************************************************)
+
+<<function [[Html.scan]]>>
+
+<<function [[Html.upto]]>>
+
+<<function [[Html.entity]]>>
+
+<<type [[Html.kind]]>>
+
+<<constant [[Html.kinds]]>>
+
+<<function [[Html.at]]>>
+
+<<function [[Html.anchor]]>>
+
+<<function [[Html.tag]]>>
+
+(*****************************************************************************)
+(* Text *)
+(*****************************************************************************)
+
+<<function [[Html.text]]>>
+
+<<function [[Html.code_at]]>>
+
+<<function [[Html.utf8]]>>
+
+(*****************************************************************************)
+(* The page *)
+(*****************************************************************************)
+
+<<function [[Html.markdown]]>>
+@
+
+%******************************************************************************
+\section{[[micro/apps/]]}
+%******************************************************************************
+
+\subsection*{[[micro/apps/Web.ml]]}
+
+<<micro/apps/Web.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The web's commands, which read a page in a pane, as a document. The
+ * shell takes them as it takes Utils' (Shell). They are apart from
+ * Utils because they need a screen, and Utils' commands do not, so that
+ * the console's system has those. The shell lists every value of Web
+ * as a command, so the helpers' names end in _ (docs/language.md, rule
+ * 8), and the shell does not see them.
+ *
+ *     www example.com        Web.www "example.com"
+ *     wp OCaml               Wikipedia's page on OCaml
+ *
+ * A link is followed by a middle click on its number in the text, [3],
+ * or on its phrase, Web.www "...", in the list at the page's end
+ * (Html; Desktop's phrase finds the one from the other). It is read in
+ * the same pane, whose toolbar's Web.back goes back to the page before.
+ * Its Web.copy opens a second pane of the page, to follow a link in
+ * one and keep the page in the other.
+ *
+ * dropped:
+ * Against t-IX's browser (TinyBrowser): the address bar, forward, a
+ * history beyond each pane's pages, a search engine's words, the
+ * pictures.
+ *)
+
+(*****************************************************************************)
+(* A pane of pages *)
+(*****************************************************************************)
+
+<<type [[Web.page]]>>
+
+<<constant [[Web.pages_]]>>
+
+<<function [[Web.current_]]>>
+
+<<function [[Web.name_]]>>
+
+<<function [[Web.load_]]>>
+
+<<function [[Web.open_]]>>
+
+(*****************************************************************************)
+(* The commands *)
+(*****************************************************************************)
+
+<<function [[Web.www]]>>
+
+<<function [[Web.copy]]>>
+
+<<function [[Web.back]]>>
+
+<<function [[Web.wp]]>>
+@
+
+\subsection*{[[micro/apps/Utils.ml]]}
+
+<<micro/apps/Utils.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The utilities, as functions to apply at the toplevel: t-IX's
+ * tiny-utils (cat, ls, wc, grep...) without the programs. A filter is
+ * a function from a string to a value, and a pipe is an application:
+ *
+ *     t-IX:  grep let Edit.ml | wc -l
+ *     u-IX:  List.length (Utils.grep "let" (Utils.cat env.read "Edit.ml"))
+ *
+ * What is lost is the stream: the whole text is in memory before the
+ * first function starts, where cat prints each piece as it is read. What
+ * is won: a result keeps its type (wc's three ints, grep's lines, a
+ * list to give List.length), not text that each program parses again.
+ *
+ * The shell takes every value of this module for a command (Shell), so a
+ * helper is local to the function it helps, unless it is worth a
+ * command itself, as lines() is.
+ *
+ * dropped:
+ * Of t-IX's utils, only ls, cat, cp, rm, wc, grep, sort and date are
+ * here, and with no option: not mv, tail, tee, xd, cmp, seq, echo, test,
+ * du, walk and the others, nor ls -l (a file has only its name and its
+ * bytes), nor utils' fold over a tree of directories, which Files does
+ * not have. grep's patterns are substrings, not regular expressions.
+ * head, load and uptime are u-IX's own; get and ping are t-IX's programs of
+ * those names in C (user/get.c, user/ping.c), here a function each.
+ *)
+
+(*****************************************************************************)
+(* Files *)
+(*****************************************************************************)
+
+<<functions [[Utils]] files>>
+
+(*****************************************************************************)
+(* Two commands that go wrong *)
+(*****************************************************************************)
+
+<<functions [[Utils]] mistakes>>
+
+(*****************************************************************************)
+(* Filters on text *)
+(*****************************************************************************)
+
+<<function [[Utils.lines]]>>
+
+<<function [[Utils.wc]]>>
+
+<<function [[Utils.grep]]>>
+
+<<functions [[Utils]] head and sort>>
+
+(*****************************************************************************)
+(* The network *)
+(*****************************************************************************)
+
+<<functions [[Utils]] network>>
+
+(*****************************************************************************)
+(* The clock *)
+(*****************************************************************************)
+
+<<functions [[Utils]] clock>>
+@
+
+\subsection*{[[micro/apps/Shell.ml]]}
+
+<<micro/apps/Shell.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The shell: a line of commands, as Unix's, translated to a phrase and
+ * run by the toplevel. A command is a value of Utils (or of Web), which
+ * the toplevel knows with its type:
+ *
+ *     cat notes                Utils.cat "notes"
+ *     cat notes | head 5       Utils.head 5 (Utils.cat "notes")
+ *     1 + 2                    1 + 2: not a command, a phrase
+ *
+ * A word is a string, a number an int, and a stage's value the next
+ * one's last argument; a stage not a command is a function as typed:
+ * ls | List.length. A command's answer is printed as a shell does: a
+ * string as it is, a string list a line each (Toplevel.answer); a
+ * phrase's as the toplevel does, with its type: - : int = 3. In a pane
+ * (view), or on the console (Console), where each line is a command.
+ *
+ * The files' names make directories ("micro/system/Help.md": micro/, then
+ * ui/), though Files has none: ls lists the current directory, cd and
+ * pwd change and print it, and a disk command's words (its type starts
+ * with Cap.read or Cap.disk: cat, cp, rm) are files from it; a
+ * filter's (grep, head) are not. Two directories are made of the
+ * toplevel's values, as Plan 9's /proc is of its processes: /bin,
+ * Utils' and Web's, the commands, and /mod/M, the module M's, each
+ * with its type.
+ * micro/docs/plans/plan_micro_ix.md, "The shell", says why.
+ *
+ * dropped:
+ * Against t-IX's rc (TinyShell), the whole language: variables and
+ * their lists, quotes (a word is what spaces separate), globbing,
+ * redirections, if, for, while, && and ||, functions, `{} and $status.
+ * A phrase of u-ML does what they did. And the processes: a stage of a
+ * pipe is a function applied, run whole before the next, not a program
+ * beside the others; there is no &, and no script but a u-ML file.
+ *)
+
+(*****************************************************************************)
+(* Words and paths *)
+(*****************************************************************************)
+
+<<constants [[Shell]]>>
+
+<<function [[Shell.words]]>>
+
+<<function [[Shell.digits]]>>
+
+<<function [[Shell.quote]]>>
+
+<<function [[Shell.path]]>>
+
+(*****************************************************************************)
+(* The directories, files and values *)
+(*****************************************************************************)
+
+<<functions [[Shell]] commands and modules>>
+
+<<function [[Shell.unique]]>>
+
+<<function [[Shell.modules]]>>
+
+<<function [[Shell.entries]]>>
+
+<<function [[Shell.target]]>>
+
+(*****************************************************************************)
+(* A pipe, made a phrase *)
+(*****************************************************************************)
+
+<<function [[Shell.stage]]>>
+
+<<function [[Shell.is_command]]>>
+
+(*****************************************************************************)
+(* Running a line *)
+(*****************************************************************************)
+
+<<function [[Shell.help]]>>
+
+<<function [[Shell.run]]>>
+
+<<function [[Shell.enter]]>>
+
+<<function [[Shell.view]]>>
+@
+
+\subsection*{[[micro/apps/Vcs.ml]]}
+
+<<micro/apps/Vcs.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * Version control by snapshots, t-IX's vcs in a page for one person's
+ * disk. commit keeps the disk's files as they are in one file, vcs/n,
+ * and any snapshot's file can be read back. A snapshot keeps the bytes
+ * of the files changed since the one before it, and only the names of
+ * the others, as Plan 9's dump keeps a day's blocks once (Quinlan's
+ * Venti, without the hashes). So a file that does not change costs
+ * nothing more than its name.
+ *
+ *     vcs/n:  the message '\n'
+ *             then for each file:  its name '\n'
+ *                                  "=" '\n'  (the bytes of vcs/n-1)
+ *                               or its length '\n' its bytes
+ *
+ * dropped:
+ * Against t-IX's vcs (TinyVCS): the hashes that name its objects, so a
+ * file unchanged is found by comparing its bytes with the snapshot
+ * before's; the trees, the branches and the merges, the history being a
+ * line of snapshots; diff (changed names the files, not their lines);
+ * the log of operations and undo; remotes; and .tvcsignore, vcs/'s own
+ * files being the only ones left out.
+ *)
+
+(*****************************************************************************)
+(* The snapshots on the disk *)
+(*****************************************************************************)
+
+<<functions [[Vcs]] names>>
+
+<<function [[Vcs.read]]>>
+
+<<function [[Vcs.contents]]>>
+
+(*****************************************************************************)
+(* The commands *)
+(*****************************************************************************)
+
+<<function [[Vcs.commit]]>>
+
+<<function [[Vcs.log]]>>
+
+<<function [[Vcs.changed]]>>
+
+<<function [[Vcs.get]]>>
+
+<<function [[Vcs.restore]]>>
+@
+
+\subsection*{[[micro/apps/Calc.ml]]}
+
+<<micro/apps/Calc.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The calculator: a pane of keys to click, or to type, on ints
+ * (u-ML has no floats). It computes as t-IX's calc does: the
+ * TinyAppCalculator.mli header tells its model, a pocket calculator's,
+ * with an example, and its history.
+ *
+ *     Calc.view env
+ *
+ * An application is a module with a command that opens its pane
+ * (Panes.open_app), given what draws it and what it does with a
+ * click or a key: the whole interface between u-IX and an
+ * application. element() makes that, so a calculator can also live in
+ * a page (Markdown).
+ *
+ * dropped:
+ * Against t-IX's calc (TinyAppCalculator): its check of overflow, so a
+ * number past 30 bits wraps around, where calc shows "error" past nine
+ * digits; an operator typed right after another, which calc takes in
+ * its place, and which here applies the first to the number shown
+ * (12 * + gives 144); and q to quit, a pane being closed from its
+ * toolbar. What calc leaves out (a sign key, a memory, priorities) is left
+ * out here too.
+ *)
+
+(*****************************************************************************)
+(* The calculator *)
+(*****************************************************************************)
+
+<<type [[Calc.t]]>>
+
+<<function [[Calc.apply]]>>
+
+<<function [[Calc.press]]>>
+
+(*****************************************************************************)
+(* Its pane *)
+(*****************************************************************************)
+
+<<constants [[Calc]]>>
+
+<<function [[Calc.key_rect]]>>
+
+<<function [[Calc.each_key]]>>
+
+<<function [[Calc.draw]]>>
+
+<<function [[Calc.at]]>>
+
+<<function [[Calc.update]]>>
+
+<<functions [[Calc]] element and view>>
+@
+
+\subsection*{[[micro/apps/Time.ml]]}
+
+<<micro/apps/Time.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The clock: a face with its hour, minute and second hands, the time
+ * and the date under it, read from the machine's clock (Clock, UTC)
+ * and drawn again each second.
+ *
+ *     Time.view env
+ *     Time.at 10 10 30         a clock stopped at 10:10:30
+ *
+ * The hands' ends come from a table of sines, ints in thousandths
+ * every 6 degrees, the angle between two minutes, since u-ML has no
+ * floats: the end of a hand of length l at minute k is l sin(6k) to the
+ * right of the middle, and l cos(6k) above it. A hand is a thin
+ * triangle (Graphics' Polygon), the second's a line.
+ *
+ * dropped:
+ * Against t-IX's clock in its windows' bar: nothing; u-IX's own are the
+ * face and the clock that a page or a test can stop.
+ *)
+
+(*****************************************************************************)
+(* The angles *)
+(*****************************************************************************)
+
+<<constant [[Time.quarter]]>>
+
+<<function [[Time.sin60]]>>
+
+<<function [[Time.cos60]]>>
+
+<<function [[Time.at_minute]]>>
+
+(*****************************************************************************)
+(* Its pane *)
+(*****************************************************************************)
+
+<<function [[Time.hand]]>>
+
+<<function [[Time.draw]]>>
+
+<<function [[Time.clock]]>>
+
+<<functions [[Time]] element and view>>
+@
+
+\subsection*{[[micro/apps/Music.ml]]}
+
+<<micro/apps/Music.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The music player: a tune written as text, played on the speaker
+ * (Speaker) by a synthesizer of square waves, and shown as a roll of
+ * notes in a pane, the note playing lit.
+ *
+ *     Music.view "micro/system/tune.score"
+ *
+ * The system's tune is Korobeiniki, the Russian folk song that t-IX's
+ * tetris plays too.
+ *
+ * A score is words, a beat each (a fifth of a second): a note is its
+ * letter, a # for a sharp, and its octave, 2 to 6 (e5, c#4; a4 is
+ * 440 Hz); - holds the note before one more beat; . is a rest.
+ *
+ *     e5 - b4 c5 d5 - c5 b4      e5 a quarter note, b4 an eighth
+ *
+ * A note is a square wave made with ints alone: a phase of 16 bits
+ * goes up by the note's step at each sample, and the wave is high in
+ * the phase's first half, low in its second. The step is the
+ * frequency times 65,536 / 8,000; an octave up doubles it. A note ends
+ * with a short silence, so that the same note twice is heard twice.
+ *
+ * At each tick (a twentieth of a second) the player gives the speaker
+ * samples until it has some 0.3 s of them, never the whole tune: the
+ * speaker says how many it has not played yet.
+ *
+ * twist:
+ * t-IX's play (TinyPlay) reads WAV files, recorded sound, and m-IX's
+ * player reads MOD, MIDI and MP3 too. u-IX reads no format of
+ * another's: its tunes are texts it defines, synthesized as a
+ * tracker's or an 8-bit console's.
+ *)
+
+(*****************************************************************************)
+(* The score *)
+(*****************************************************************************)
+
+<<type [[Music.note]]>>
+
+<<constant [[Music.steps]]>>
+
+<<function [[Music.note_of]]>>
+
+<<function [[Music.parse]]>>
+
+(*****************************************************************************)
+(* The synthesizer *)
+(*****************************************************************************)
+
+<<constants [[Music]] synthesizer>>
+
+<<type [[Music.t]]>>
+
+<<function [[Music.make]]>>
+
+<<function [[Music.feed]]>>
+
+(*****************************************************************************)
+(* Its pane *)
+(*****************************************************************************)
+
+<<constants [[Music]] interface>>
+
+<<function [[Music.range]]>>
+
+<<function [[Music.height]]>>
+
+<<function [[Music.draw]]>>
+
+<<function [[Music.update]]>>
+
+<<functions [[Music]] element and view>>
+@
+
+%******************************************************************************
+\section{[[micro/office/]]}
+%******************************************************************************
+
+\subsection*{[[micro/office/Office.ml]]}
+
+<<micro/office/Office.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The office suite's launcher: a pane of the right column with a phrase
+ * for each of its applications, each launched by a middle click. The
+ * Launcher's Office.view opens it. It is apart, as Oberon's Draw.Tool is
+ * beside System.Tool, so that the Launcher keeps a line for the suite
+ * and stays short.
+ *)
+
+<<constants and functions [[Office]]>>
+@
+
+\subsection*{[[micro/office/Word.ml]]}
+
+<<micro/office/Word.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The word processor: a document (Markdown), its styles kept as Markdown's
+ * marks in its file, beside a pane of the commands that a word
+ * processor has on its bar. Select with the right button, then click
+ * a command with the middle one:
+ *
+ *     Word.view "letter.md"
+ *
+ *     Word.bold () | Word.italic ()      the selection's style, or plain
+ *     Word.title () | Word.code ()       again when it has it already
+ *     Word.bullets () | Word.numbers ()  its lines made a list
+ *     Word.words ()                      the document's words, counted
+ *
+ * u-IX's own: the commands are a text of phrases in a pane
+ * of the right column, as Oberon's Edit.Tool and Draw.Tool are, not a
+ * bar of buttons; a document not yet on the disk starts as its title;
+ * Edit.save, in the document's toolbar, writes it.
+ *
+ * dropped:
+ * Against t-IX's text (TinyOffice's Text): the underlined and large
+ * letters, the clipboard, the text boxes placed on a page, and the text
+ * laid out in its style's own font.
+ *)
+
+(*****************************************************************************)
+(* The styles *)
+(*****************************************************************************)
+
+<<function [[Word.toggle]]>>
+
+<<functions [[Word]] styles>>
+
+(*****************************************************************************)
+(* Lists and words *)
+(*****************************************************************************)
+
+<<function [[Word.starts]]>>
+
+<<function [[Word.list]]>>
+
+<<functions [[Word]] lists>>
+
+<<function [[Word.words]]>>
+
+(*****************************************************************************)
+(* Its panes *)
+(*****************************************************************************)
+
+<<constant [[Word.commands]]>>
+
+<<function [[Word.view]]>>
+@
+
+\subsection*{[[micro/office/Slides.ml]]}
+
+<<micro/office/Slides.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The slides: a document (Markdown) shown a section at a time, each from
+ * a heading (#) to the next, as a deck of slides. The pane's toolbar
+ * says which slide it shows and has the phrases that turn them, to
+ * click with the middle button:
+ *
+ *     Slides.view "micro/docs/pages/Talk.md"
+ *
+ *     Slides Talk.md 2/5 | Slides.back () | Slides.next () | Panes.close
+ *
+ * u-IX's own: a deck is any document, with nothing to say where a
+ * slide ends but its heading, so the same file is read as a page by
+ * Edit.view; a slide holds what a page holds, its elements too, a
+ * {{Calc.element ()}} a calculator on the slide.
+ *
+ * dropped:
+ * t-IX's office has no slides. Against m-IX's (apps/office/, its show
+ * and its slides of parts placed on them): the boxes placed on a
+ * slide, the large letters, the show filling the screen, and the
+ * slides drawn small in a row to pick one.
+ *)
+
+(*****************************************************************************)
+(* The deck *)
+(*****************************************************************************)
+
+<<function [[Slides.split]]>>
+
+<<type [[Slides.deck]]>>
+
+<<constant [[Slides.deck_]]>>
+
+<<function [[Slides.show]]>>
+
+<<function [[Slides.turn]]>>
+
+<<functions [[Slides]] next and view>>
+@
+
+\subsection*{[[micro/office/Sheet.ml]]}
+
+<<micro/office/Sheet.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The spreadsheet: a grid of cells in a pane, each a number, a text or
+ * a formula after an =, such as =b1*2+sum(a1:a3). Its cells, their
+ * values and how a formula is computed are t-IX's: the Sheet.mli header
+ * of tiny-office (TinyOffice/) tells them, with VisiCalc's history.
+ *
+ *     Sheet.view "budget.sheet"
+ *
+ * u-IX's own: a sheet is a file of its own, its cells a line each as
+ * t-IX keeps them in a page ("b3 =b1+b2"), written again at each
+ * Enter. So a page holds a sheet as the phrase that makes it,
+ * {{Sheet.element "budget.sheet"}}, and the sheet's cells stay in its
+ * file, which any pane also shows as text.
+ *
+ * A cell is chosen by a click or the arrows, and what it holds comes
+ * to the line above the grid, where it is typed: Enter puts it back in
+ * the cell and goes down a row.
+ *
+ * dropped:
+ * Against t-IX's sheet (TinyOffice's Sheet): the ranges of cells
+ * selected, copied, emptied and pasted; the sheet as a Markdown table
+ * in a page's file; and its 26 columns and 99 rows, here the 6 and 12
+ * of the pane. Its chart is a module of its own, Chart, which reads
+ * the sheet's file.
+ *)
+
+(*****************************************************************************)
+(* The cells *)
+(*****************************************************************************)
+
+<<functions [[Sheet]] files>>
+
+<<type [[Sheet.value]]>>
+
+<<exception [[Sheet.Bad]]>>
+
+(*****************************************************************************)
+(* The formulas *)
+(*****************************************************************************)
+
+<<type [[Sheet.reader]]>>
+
+<<functions [[Sheet]] characters>>
+
+<<function [[Sheet.cell]]>>
+
+<<function [[Sheet.range]]>>
+
+<<function [[Sheet.int_of]]>>
+
+<<function [[Sheet.expr]]>>
+
+<<functions [[Sheet]] sums and products>>
+
+<<function [[Sheet.factor]]>>
+
+<<function [[Sheet.formula]]>>
+
+<<function [[Sheet.cells]]>>
+
+<<function [[Sheet.values]]>>
+
+(*****************************************************************************)
+(* Editing *)
+(*****************************************************************************)
+
+<<type [[Sheet.t]]>>
+
+<<function [[Sheet.typed_in]]>>
+
+<<function [[Sheet.choose]]>>
+
+<<function [[Sheet.enter]]>>
+
+(*****************************************************************************)
+(* Its pane *)
+(*****************************************************************************)
+
+<<constants [[Sheet]] interface>>
+
+<<function [[Sheet.cell_rect]]>>
+
+<<function [[Sheet.shown]]>>
+
+<<function [[Sheet.draw]]>>
+
+<<function [[Sheet.update]]>>
+
+<<functions [[Sheet]] element and view>>
+@
+
+\subsection*{[[micro/office/Chart.ml]]}
+
+<<micro/office/Chart.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * A chart: a sheet's cells drawn as bars, each scaled against the
+ * largest, its value above it and its label under it, as t-IX's
+ * (TinyOffice's Chart, whose header tells of Lotus 1-2-3's graphs):
+ *
+ *     Chart.view "budget.sheet" "b1:b3" "a1:a3"
+ *
+ *          500
+ *          ###   120
+ *          ###   ###    80
+ *          ###   ###   ###
+ *         -----------------
+ *          Rent  Food  Bus
+ *
+ * A range is the cells from one corner to the other, as a formula's
+ * sum(a1:a3); "" gives no labels. A cell that is not a number, or is
+ * below 0, is a bar of 0. The chart holds only where its numbers are:
+ * it reads the sheet's file again at each tick and is drawn again when
+ * the file changed, so it follows a sheet's pane at each Enter. In a
+ * page, Edit.insert "Chart.element \"budget.sheet\" \"b1:b3\" \"\"".
+ *
+ * dropped:
+ * Against t-IX's chart: the chart made from a sheet's chosen column,
+ * and the sheet's renaming followed by its charts.
+ *)
+
+<<type [[Chart.t]]>>
+
+<<function [[Chart.load]]>>
+
+<<constants [[Chart]] size>>
+
+<<function [[Chart.bars]]>>
+
+<<function [[Chart.draw]]>>
+
+<<function [[Chart.update]]>>
+
+<<functions [[Chart]] element and view>>
+@
+
+\subsection*{[[micro/office/Paint.ml]]}
+
+<<micro/office/Paint.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The paint program: strokes of a brush or a pencil dragged with the
+ * left button, lines and polygons clicked point by point, in a colour
+ * of the palette at the top. Under the palette, the tools are words to
+ * click, the chosen one inverted, and the palette's row says what the
+ * tool waits for:
+ *
+ *     brush    drag: the brush's square swept from each point of the
+ *              mouse to the next, a hexagon each (Graphics' Polygon),
+ *              so that a fast drag leaves no gaps
+ *     pencil   drag: a Graphics' Line, a pixel wide, from each point
+ *              to the next
+ *     line     two clicks, its ends
+ *     polygon  a click for each corner, its edges shown as they come;
+ *              a click on the first corner again (or Return) fills it.
+ *              It may cross itself, where the even-odd rule leaves
+ *              holes: a star of five points has its centre empty.
+ *     box      two clicks, opposite corners: its four sides, lines
+ *     arrow    two clicks, its tail and its head: a line, and a
+ *              triangle at the head
+ *     text     a click, then the keys typed, until Return or a click
+ *     undo     the last stroke, line or polygon taken away (or u)
+ *     clear    all of them (or c)
+ *
+ *     Paint.view env
+ *
+ * opti: the picture is drawn in a bitmap of its own, which a paint
+ * copies to the screen; a drag adds its new part to it, and only undo,
+ * clear or a new size draw it all again. Drawn whole at each move, ten
+ * brush strokes made a move cost 18 million instructions, a third of a
+ * second on the host's machine, and the moves piled up behind.
+ *
+ * dropped:
+ * Against t-IX's paint (TinyOffice's Paint): its picture of fat pixels,
+ * kept as letters in an office page and saved with it. u-IX's picture
+ * is its shapes, and kept nowhere: it goes when its pane closes. No
+ * pixel is edited one by one, nothing is filled by a bucket, and the
+ * colours are the palette's nine.
+ *)
+
+(*****************************************************************************)
+(* The picture *)
+(*****************************************************************************)
+
+<<type [[Paint.mode]]>>
+
+<<type [[Paint.shape]]>>
+
+<<type [[Paint.t]]>>
+
+<<constant [[Paint.brush]]>>
+
+<<function [[Paint.sweep]]>>
+
+<<functions [[Paint]] adding a part>>
+
+<<function [[Paint.part]]>>
+
+<<function [[Paint.stroke]]>>
+
+<<function [[Paint.brushing]]>>
+
+<<function [[Paint.fill]]>>
+
+<<function [[Paint.near]]>>
+
+<<function [[Paint.box]]>>
+
+<<function [[Paint.isqrt]]>>
+
+<<function [[Paint.arrow]]>>
+
+<<function [[Paint.write]]>>
+
+<<function [[Paint.press]]>>
+
+(*****************************************************************************)
+(* The tools *)
+(*****************************************************************************)
+
+<<type [[Paint.tool]]>>
+
+<<constant [[Paint.tools]]>>
+
+<<function [[Paint.hint]]>>
+
+<<function [[Paint.stale]]>>
+
+<<function [[Paint.choose]]>>
+
+<<function [[Paint.chosen]]>>
+
+<<function [[Paint.placed]]>>
+
+<<function [[Paint.tool_at]]>>
+
+(*****************************************************************************)
+(* Its pane *)
+(*****************************************************************************)
+
+<<constants [[Paint]] interface>>
+
+<<function [[Paint.figure]]>>
+
+<<function [[Paint.put]]>>
+
+<<function [[Paint.render]]>>
+
+<<function [[Paint.shift]]>>
+
+<<function [[Paint.draw_bar]]>>
+
+<<function [[Paint.draw]]>>
+
+<<function [[Paint.update]]>>
+
+<<functions [[Paint]] element and view>>
+@
+
+%******************************************************************************
+\section{[[micro/games/]]}
+%******************************************************************************
+
+\subsection*{[[micro/games/Snake.ml]]}
+
+<<micro/games/Snake.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The game: a snake that the arrows turn, one cell every two ticks
+ * (a tenth of a second), longer by one each time it eats, the game over
+ * when it hits a wall or itself; r starts again. A bite is a short
+ * high tone of the speaker, the end a low one.
+ *
+ *     Snake.view env
+ *
+ * The food's places come from a generator of numbers that stay under
+ * 30 bits (the ZX81's, x' = (75 x + 74) mod 65537), so that a game is
+ * the same on micro-machine and under OCaml, and a recorded one the
+ * same at each run (micro/tests/screen/apps/).
+ *
+ * dropped:
+ * It takes the place of t-IX's tetris (TinyGameTetris), and leaves out
+ * the pieces and their rotations, the next piece shown, the levels that
+ * go faster, and the music.
+ *)
+
+(*****************************************************************************)
+(* The game *)
+(*****************************************************************************)
+
+<<constants [[Snake]]>>
+
+<<type [[Snake.t]]>>
+
+<<function [[Snake.random]]>>
+
+<<function [[Snake.place_food]]>>
+
+<<function [[Snake.start]]>>
+
+<<function [[Snake.tick]]>>
+
+<<function [[Snake.turn]]>>
+
+(*****************************************************************************)
+(* Its pane *)
+(*****************************************************************************)
+
+<<constants [[Snake]] colors>>
+
+<<function [[Snake.draw]]>>
+
+<<function [[Snake.update]]>>
+
+<<functions [[Snake]] element and view>>
+@
+
+\subsection*{[[micro/games/Breakout.ml]]}
+
+<<micro/games/Breakout.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The game of bricks and a ball, as Atari's Breakout (1976) and its
+ * many heirs: the ball bounces off the walls, the bricks and the
+ * paddle, a brick it hits goes, and a ball that falls past the paddle
+ * is lost. The arrows move the paddle while they are held, as does the
+ * mouse held in the field; the space launches the ball, and r starts
+ * again.
+ *
+ *     Breakout.view env
+ *
+ * The ball moves in three steps a tick, two pixels at most each, so that
+ * it does not go through a brick between two ticks. Where it hits the
+ * paddle says where it goes: its middle sends it up, its ends to the
+ * side. Each bounce is a tone of the speaker (Speaker.tone).
+ *
+ * dropped:
+ * t-IX has no such game. The ball's speed going up, the levels, the
+ * bricks that take two hits.
+ *)
+
+(*****************************************************************************)
+(* The game *)
+(*****************************************************************************)
+
+<<constants [[Breakout]]>>
+
+<<type [[Breakout.t]]>>
+
+<<functions [[Breakout]] start>>
+
+<<function [[Breakout.brick]]>>
+
+<<function [[Breakout.step]]>>
+
+<<function [[Breakout.roll]]>>
+
+<<function [[Breakout.move]]>>
+
+<<constant [[Breakout.pace]]>>
+
+<<function [[Breakout.tick]]>>
+
+<<function [[Breakout.push]]>>
+
+<<function [[Breakout.release]]>>
+
+<<function [[Breakout.key]]>>
+
+(*****************************************************************************)
+(* Its pane *)
+(*****************************************************************************)
+
+<<constants [[Breakout]] colors>>
+
+<<function [[Breakout.draw]]>>
+
+<<function [[Breakout.update]]>>
+
+<<functions [[Breakout]] element and view>>
+@
+
+\subsection*{[[micro/games/Platformer.ml]]}
+
+<<micro/games/Platformer.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The game of a runner who jumps, in a world that scrolls by as it
+ * runs: the side-scrolling platform games of the 8-bit consoles, here
+ * made of boxes. The runner gathers the coins, jumps over the pits and
+ * the pillars, stomps on the crawlers (to touch one from the side is
+ * to lose a life) and ends at the flag.
+ *
+ * The genre began with Jump Bug (1981) and Pitfall! (1982); its best
+ * known is Nintendo's Super Mario Bros. (1985,
+ * https://en.wikipedia.org/wiki/Super_Mario_Bros.). Its runner,
+ * crawlers and world are u-IX's own, and the file is named for the
+ * genre.
+ *
+ *     Platformer.view env
+ *
+ * The runner goes right or left while the arrow is held, and stops
+ * when it is let go; up or the space jumps; r starts again. Under t-IX,
+ * whose machine does not say when a key is let go, the runner goes on
+ * until another arrow: down stops it.
+ *
+ * The world is a text, a character a tile of 16 pixels: # the ground,
+ * B a block, o a coin, c a crawler where it starts, F the flag. Its
+ * rows are written here in two halves, to keep the lines short.
+ *
+ * The runner moves in two steps a tick, its place and speed in
+ * quarters of a pixel, so that a jump rises and falls smoothly with
+ * ints alone: up at 10 pixels a step, then 3/4 of a pixel slower at
+ * each step. A step moves it across, then up or down, and a tile it
+ * would go into puts it back against that tile's side: on the ground,
+ * under a block, or before a wall. The view follows the runner.
+ *
+ * dropped:
+ * t-IX has no such game. The levels after the first, the powers, the
+ * enemies but one kind, the time limit; the speed that grows as an
+ * arrow is held.
+ *)
+
+(*****************************************************************************)
+(* The world *)
+(*****************************************************************************)
+
+<<constants [[Platformer]] sizes>>
+
+<<constant [[Platformer.west]]>>
+
+<<constant [[Platformer.east]]>>
+
+<<constants [[Platformer]] world>>
+
+<<type [[Platformer.crawler]]>>
+
+<<type [[Platformer.t]]>>
+
+<<function [[Platformer.fdiv]]>>
+
+<<function [[Platformer.cols]]>>
+
+<<function [[Platformer.at]]>>
+
+<<function [[Platformer.solid]]>>
+
+<<function [[Platformer.hits]]>>
+
+<<function [[Platformer.respawn]]>>
+
+<<function [[Platformer.start]]>>
+
+<<function [[Platformer.die]]>>
+
+(*****************************************************************************)
+(* A step *)
+(*****************************************************************************)
+
+<<function [[Platformer.move]]>>
+
+<<function [[Platformer.take]]>>
+
+<<function [[Platformer.crawl]]>>
+
+<<function [[Platformer.step]]>>
+
+<<function [[Platformer.playing]]>>
+
+<<function [[Platformer.tick]]>>
+
+<<function [[Platformer.key]]>>
+
+<<function [[Platformer.release]]>>
+
+(*****************************************************************************)
+(* Its pane *)
+(*****************************************************************************)
+
+<<constants [[Platformer]] colors>>
+
+<<function [[Platformer.camera]]>>
+
+<<function [[Platformer.draw]]>>
+
+<<function [[Platformer.update]]>>
+
+<<functions [[Platformer]] element and view>>
+@
+
+%******************************************************************************
+\section{[[micro/compiler/hosts/unix/]]}
+%******************************************************************************
+
+\subsection*{[[micro/compiler/hosts/unix/MicroML.ml]]}
+
+<<micro/compiler/hosts/unix/MicroML.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * micro-ml: the modules of a program, the library's first, compiled
+ * whole to an image of micro-machine. This file is the host's command
+ * line: reading files, writing the image.
+ *)
+
+<<constant [[MicroML.help]]>>
+
+<<function [[MicroML.chars_word]]>>
+
+<<function [[MicroML.show_operand]]>>
+
+<<function [[MicroML.listing]]>>
+
+<<functions [[MicroML]] files>>
+
+<<function [[MicroML.module_name]]>>
+
+<<function [[MicroML.image_names]]>>
+
+<<function [[MicroML.write_image]]>>
+
+<<function [[MicroML.()]]>>
+@
+
+%******************************************************************************
+\section{[[micro/compiler/hosts/uix/]]}
+%******************************************************************************
+
+\subsection*{[[micro/compiler/hosts/uix/Self.ml]]}
+
+<<micro/compiler/hosts/uix/Self.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * micro-ml as u-IX runs it, the compiler compiling itself from the
+ * disk (stages 4 and 5). MicroML is the host's command line, with files
+ * and options; this one reads the sources that the disk's file build
+ * lists, one per line, the library's first. The image goes to the disk,
+ * as micro-ml.img, and is read back from there to the console, where
+ * micro/tests/self.sh compares it with the host's.
+ *)
+
+(*****************************************************************************)
+(* The compiler on u-IX *)
+(*****************************************************************************)
+
+<<constant [[Self.caps]]>>
+<<constant [[Self.d]]>>
+
+<<function [[Self.compile_file]]>>
+
+<<function [[Self.main]]>>
+
+<<function [[Self.()]]>>
+@
+
+%******************************************************************************
+\section{[[micro/machine/peer/]]}
+%******************************************************************************
+
+\subsection*{[[micro/machine/peer/Peer.ml]]}
+
+<<micro/machine/peer/Peer.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The other end of u-IX's wire, 10.0.0.1, in the host: what the
+ * machine's device 5 sends comes here, and what this sends back is
+ * what the device receives (micro/docs/machine.md). It is u-IX's own
+ * stack (micro/net/Tcp.ml), listening on every address and port, as
+ * QEMU's user mode (slirp) is the other end of its guest's TCP:
+ *
+ *     u-IX's Tcp  ==packets==>  Peer's Tcp: a connection accepted,
+ *     10.0.0.2                    to any address and port:
+ *                                 port 80, -net dir: a page kept there
+ *                                 10.0.0.1:80    a proxy's request (https):
+ *                                                the host fetches the URL
+ *                                 other, -net-out: relayed, byte for
+ *                                                byte, to a connection
+ *                                                of the host's (dial)
+ *                                 other: closed at once
+ *     u-IX's Udp  ==datagrams==> port 53 of any address: a DNS query,
+ *                                 answered by the host's resolver
+ *
+ * The host gives the means (host): Unix's (../hosts/unix/) or
+ * t-IX's (../hosts/tix/). This file is neither's, so it uses
+ * no system call, and it is u-ML as much as OCaml, though the hosts'
+ * code is counted apart from u-IX's (D3 of plan_micro_under_tiny.md).
+ *)
+
+(*****************************************************************************)
+(* The host's means, and the peer *)
+(*****************************************************************************)
+
+<<type [[Peer.link]]>>
+
+<<type [[Peer.host]]>>
+
+<<functions [[Peer]] making the records>>
+
+<<type [[Peer.service]]>>
+
+<<type [[Peer.relay]]>>
+
+<<type [[Peer.t]]>>
+
+<<constant [[Peer.me]]>>
+
+<<function [[Peer.port]]>>
+
+<<function [[Peer.flags]]>>
+
+<<function [[Peer.describe]]>>
+
+<<function [[Peer.create]]>>
+
+(*****************************************************************************)
+(* The services *)
+(*****************************************************************************)
+
+<<function [[Peer.index_of]]>>
+
+<<function [[Peer.http]]>>
+
+<<function [[Peer.target]]>>
+
+<<function [[Peer.kept]]>>
+
+<<function [[Peer.answer]]>>
+
+<<function [[Peer.service]]>>
+
+(*****************************************************************************)
+(* The bytes moved *)
+(*****************************************************************************)
+
+<<function [[Peer.accept_all]]>>
+
+<<function [[Peer.move]]>>
+
+<<function [[Peer.pump]]>>
+
+(*****************************************************************************)
+(* Names *)
+(*****************************************************************************)
+
+<<function [[Peer.labels]]>>
+
+<<function [[Peer.question]]>>
+
+<<function [[Peer.reply]]>>
+
+<<function [[Peer.names]]>>
+
+(*****************************************************************************)
+(* The machine's device *)
+(*****************************************************************************)
+
+<<function [[Peer.send]]>>
+
+<<function [[Peer.receive]]>>
+@
+
+%******************************************************************************
+\section{[[micro/machine/hosts/unix/]]}
+%******************************************************************************
+
+\subsection*{[[micro/machine/hosts/unix/Word.ml]]}
+
+<<micro/machine/hosts/unix/Word.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The machine's words in its memory, which each host reads its own way:
+ * this Word.ml with OCaml's primitives, ../tix/Word.ml with tiny-ml's
+ * runtime's.
+ *
+ * A word is 31 bits, sign-extended, so that it is an int of every host;
+ * in memory, its 4 bytes, little-endian, the top bit a copy of bit 30.
+ *)
+
+<<function [[Word.word]]>>
+
+<<externals [[Word]]>>
+
+<<functions [[Word]] load and store>>
+
+<<functions [[Word]] memory>>
+@
+
+\subsection*{[[micro/machine/hosts/unix/MicroMachine.ml]]}
+
+<<micro/machine/hosts/unix/MicroMachine.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * micro-machine: runs an image of u-IX's machine, from its binary form
+ * (micro-ml's output) or from its text (an image written by hand, or
+ * micro-ml -S's). The text: a line is a label "name:", an instruction
+ * "OPCODE [operand]" or a word ".word x", where an operand or x is a
+ * number, a label, or $n, the int n (the word 2n+1); "#" starts a
+ * comment. The header's ten words are added (micro/docs/machine.md):
+ * the image's size, where pc starts (the label main, else just after
+ * the header), 0 for the collector, the labels globals and globals_end
+ * (0 for those not there), 0 for the handlers' chain and the exception
+ * raised, hp, the image's end, hl, 0, and the label allocate.
+ *)
+
+(* this host's words, or micro-machine-jit's (../../jit/arm32) *)
+module Word = Machine.Word
+
+<<constant [[MicroMachine.help]]>>
+
+(*****************************************************************************)
+(* The text form *)
+(*****************************************************************************)
+
+<<functions [[MicroMachine]] files>>
+
+<<function [[MicroMachine.words_of]]>>
+
+<<function [[MicroMachine.number]]>>
+
+<<function [[MicroMachine.fits]]>>
+
+<<function [[MicroMachine.relative]]>>
+
+<<function [[MicroMachine.size]]>>
+
+<<function [[MicroMachine.value]]>>
+
+<<function [[MicroMachine.opcode]]>>
+
+<<function [[MicroMachine.code]]>>
+
+<<function [[MicroMachine.assemble]]>>
+
+(*****************************************************************************)
+(* The profile *)
+(*****************************************************************************)
+
+<<function [[MicroMachine.profiled]]>>
+
+<<function [[MicroMachine.of_line]]>>
+
+<<function [[MicroMachine.loaded]]>>
+
+<<function [[MicroMachine.names]]>>
+
+<<function [[MicroMachine.find]]>>
+
+<<function [[MicroMachine.report]]>>
+
+<<function [[MicroMachine.write_addresses]]>>
+
+<<function [[MicroMachine.report_counts]]>>
+
+(*****************************************************************************)
+(* The JIT *)
+(*****************************************************************************)
+
+<<function [[MicroMachine.run_jit]]>>
+
+(*****************************************************************************)
+(* The host: Unix's *)
+(*****************************************************************************)
+
+<<function [[MicroMachine.console]]>>
+
+<<function [[MicroMachine.attach]]>>
+
+<<function [[MicroMachine.image_of]]>>
+
+<<function [[MicroMachine.wav]]>>
+
+<<function [[MicroMachine.()]]>>
+@
+
+\subsection*{[[micro/machine/hosts/unix/Display.ml]]}
+
+<<micro/machine/hosts/unix/Display.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The machine's screen and input on the host (micro/docs/machine.md's
+ * devices 3 and 4), in one of two ways:
+ * - a window: t-IX's tiny-machine-window, a program of its own that
+ *   links SDL, run on two pipes, so that micro-machine links no C. It
+ *   reads a PPM each time the screen is shown and writes the user's
+ *   events, a line each;
+ * - a file of such lines, for a test, which reads them one after the
+ *   other and ends with them, never waiting.
+ * The lines are tiny-machine-window's:
+ *
+ *     m x y buttons    the mouse at x y, its buttons (1 left, 2 middle,
+ *                      4 right; the wheel 8 up, 16 down, run with -wheel)
+ *     k text           keys typed: text's bytes, \n, \\ and \ddd
+ *                      escaped (the window types one key a line)
+ *     u text           keys let go, written as k's (the window run with
+ *                      -release)
+ *     t n              a file's only: n waits that time out, time
+ *                      passing for a game, the same at each run
+ *
+ * In both, the last screen shown can be written to a PPM at the end.
+ * The speaker (device 7) is here too: its samples go to the window,
+ * which plays them, on the clock of the wall; with a file, its clock is
+ * the time waited, the same at each run.
+ *)
+
+(*****************************************************************************)
+(* Screens and lines *)
+(*****************************************************************************)
+
+<<type [[Display.t]]>>
+
+<<function [[Display.level]]>>
+
+<<constant [[Display.rgb_of]]>>
+
+<<function [[Display.ppm]]>>
+
+<<function [[Display.keys]]>>
+
+<<function [[Display.parse]]>>
+
+<<function [[Display.last]]>>
+
+<<functions [[Display]] lines>>
+
+<<function [[Display.interrupted]]>>
+
+(*****************************************************************************)
+(* A file of events, or the window *)
+(*****************************************************************************)
+
+<<function [[Display.events]]>>
+
+<<function [[Display.latest]]>>
+
+<<function [[Display.window_program]]>>
+
+<<function [[Display.window]]>>
+@
+
+\subsection*{[[micro/machine/hosts/unix/Network.ml]]}
+
+<<micro/machine/hosts/unix/Network.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The machine's network on Unix (micro/docs/machine.md's device 5):
+ * the host's end of the wire (../../peer/Peer.ml) given Unix's means.
+ * - -net-out: a connection that u-IX opens is relayed to a socket of
+ *   this host's, to the same address and port;
+ * - -net dir: every request to a port 80 is answered from the
+ *   directory's files instead, and every name is 10.0.0.1, for tests
+ *   that need no Internet;
+ * - https: a proxy's request to 10.0.0.1:80 is fetched by t-IX's
+ *   tiny-machine-fetch, which links ix's TLS and HTTP;
+ * - -net-trace: each packet said on stderr.
+ *)
+
+<<constant [[Network.sockets]]>>
+
+<<function [[Network.link]]>>
+
+<<function [[Network.dial]]>>
+
+<<function [[Network.name]]>>
+
+<<function [[Network.fetch]]>>
+
+<<function [[Network.wait]]>>
+
+<<function [[Network.kept_in]]>>
+
+<<function [[Network.attach]]>>
 @
 

@@ -1,3 +1,4 @@
+(*s: micro/net/Net.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -34,28 +35,37 @@
 (* The device *)
 (*****************************************************************************)
 
+(*s: constants [[Net]] addresses *)
 let me : string = Ip.address "10.0.0.2"
 let host : string = Ip.address "10.0.0.1"
+(*e: constants [[Net]] addresses *)
 
+(*s: constant [[Net.buffer_]] *)
 let buffer_ : bytes = Bytes.make 2048 '\000'
+(*e: constant [[Net.buffer_]] *)
 
+(*s: constant [[Net.stack_]] *)
 (* The packet's address is a string's, which holds since a device's call
  * does not allocate (as Disk's). *)
 let stack_ : Tcp.stack =
   Tcp.create me (fun (p : string) ->
       ignore (io_ 5 0 (Mem.addr p + 4) (String.length p)))
+(*e: constant [[Net.stack_]] *)
 
+(*s: function [[Net.poll]] *)
 let poll (_ : Cap.net) : unit =
   let n = ref 0 in
   if Thread.wait
        (fun (t : int) -> n := io_ 5 1 (Mem.addr buffer_ + 4) t; !n > 0) 100
   then Tcp.receive stack_ (String.sub (Bytes.to_string buffer_) 0 !n)
   else Tcp.ticks stack_
+(*e: function [[Net.poll]] *)
 
 (*****************************************************************************)
 (* Connections *)
 (*****************************************************************************)
 
+(*s: function [[Net.dial]] *)
 (* [dial n addr port]: a connection to the address (its 4 bytes) and
  * port, opened; Failure when the other end refuses or never answers. *)
 let dial (n : Cap.net) (addr : string) (port : int) : Tcp.conn =
@@ -64,26 +74,34 @@ let dial (n : Cap.net) (addr : string) (port : int) : Tcp.conn =
   if c.failed then
     failwith ("cannot reach " ^ Ip.dotted addr ^ ":" ^ string_of_int port);
   c
+(*e: function [[Net.dial]] *)
 
+(*s: function [[Net.until_]] *)
 (* [until_ n k f]: f () once it is true, or after k polls. *)
 let until_ (n : Cap.net) (k : int) (f : unit -> bool) : bool =
   let tries = ref 0 in
   while not (f ()) && !tries < k do incr tries; poll n done;
   f ()
+(*e: function [[Net.until_]] *)
 
+(*s: function [[Net.read]] *)
 (* [read n c]: what comes next on c, "" at its end; Failure after a
  * minute with nothing. *)
 let read (n : Cap.net) (c : Tcp.conn) : string =
   if not (until_ n 600 (fun () -> c.inbox <> "" || Tcp.at_end c)) then
     failwith "no answer for a minute";
   Tcp.read c
+(*e: function [[Net.read]] *)
 
 (*****************************************************************************)
 (* Names and echoes *)
 (*****************************************************************************)
 
+(*s: constant [[Net.queries_]] *)
 let queries_ : int ref = ref 0
+(*e: constant [[Net.queries_]] *)
 
+(*s: function [[Net.address]] *)
 (* [address n name]: a dotted address's own bytes, or a name's address:
  * a query sent again each second, three times. *)
 let address (n : Cap.net) (name : string) : string =
@@ -105,12 +123,18 @@ let address (n : Cap.net) (name : string) : string =
     | None -> failwith ("no answer for " ^ name)
     | Some "" -> failwith ("no address for " ^ name)
     | Some a -> a
+(*e: function [[Net.address]] *)
 
+(*s: constant [[Net.pings_]] *)
 let pings_ : int ref = ref 0
+(*e: constant [[Net.pings_]] *)
 
+(*s: function [[Net.ping]] *)
 (* [ping n addr]: whether the address answers an echo within a second. *)
 let ping (n : Cap.net) (addr : string) : bool =
   incr pings_;
   let seq = !pings_ in
   Tcp.ping stack_ addr 1 seq;
   until_ n 10 (fun () -> List.mem (1, seq) stack_.echoes)
+(*e: function [[Net.ping]] *)
+(*e: micro/net/Net.ml *)

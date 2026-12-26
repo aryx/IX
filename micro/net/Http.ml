@@ -1,3 +1,4 @@
+(*s: micro/net/Http.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -23,14 +24,19 @@
  * compression, cookies, the methods but GET.
  *)
 
+(*s: type [[Http.url]] *)
 type url = { scheme : string; host : string; port : int; path : string }
+(*e: type [[Http.url]] *)
 
 (*****************************************************************************)
 (* URLs *)
 (*****************************************************************************)
 
+(*s: function [[Http.drop]] *)
 let drop (n : int) (s : string) : string = String.sub s n (String.length s - n)
+(*e: function [[Http.drop]] *)
 
+(*s: function [[Http.parse]] *)
 (* [parse u]: "example.com/a", "http://example.com:8080/a" or
  * "https://..." as a URL. *)
 let parse (u : string) : url =
@@ -43,11 +49,15 @@ let parse (u : string) : url =
   match String.split_on_char ':' hostport with
   | [ h; p ] -> { scheme; host = h; port = int_of_string p; path }
   | _ -> { scheme; host = hostport; port = 80; path }
+(*e: function [[Http.parse]] *)
 
+(*s: function [[Http.show]] *)
 let show (u : url) : string =
   u.scheme ^ "://" ^ u.host
   ^ (if u.port = 80 then "" else ":" ^ string_of_int u.port) ^ u.path
+(*e: function [[Http.show]] *)
 
+(*s: function [[Http.resolve]] *)
 (* [resolve base link]: a link's URL, against the page's. *)
 let rec resolve (base : url) (link : string) : url =
   match () with
@@ -59,11 +69,13 @@ let rec resolve (base : url) (link : string) : url =
       let p = base.path and i = ref (String.length base.path - 1) in
       while !i > 0 && String.get p !i <> '/' do decr i done;
       { base with path = String.sub p 0 (!i + 1) ^ link }
+(*e: function [[Http.resolve]] *)
 
 (*****************************************************************************)
 (* Requests *)
 (*****************************************************************************)
 
+(*s: function [[Http.fetch]] *)
 (* [fetch n u]: the answer to u's request, whole. *)
 let fetch (n : Cap.net) (u : url) : string =
   let proxy = u.scheme = "https" in
@@ -79,7 +91,9 @@ let fetch (n : Cap.net) (u : url) : string =
   done;
   Tcp.close c;
   Buffer.contents b
+(*e: function [[Http.fetch]] *)
 
+(*s: function [[Http.head_end]] *)
 (* [head_end a]: where the head ends: the first empty line's end, or the
  * length. *)
 let head_end (a : string) : int =
@@ -89,10 +103,14 @@ let head_end (a : string) : int =
     incr i
   done;
   if !found < 0 then n else !found
+(*e: function [[Http.head_end]] *)
 
+(*s: function [[Http.lower]] *)
 let lower (ch : char) : char =
   if ch >= 'A' && ch <= 'Z' then Char.chr (Char.code ch + 32) else ch
+(*e: function [[Http.lower]] *)
 
+(*s: function [[Http.header]] *)
 (* [header head name]: a header's value in the head, its spaces removed,
  * "" when there is none; name is in lower case. *)
 let header (head : string) (name : string) : string =
@@ -105,7 +123,9 @@ let header (head : string) (name : string) : string =
     then value := String.concat "" (String.split_on_char ' ' (drop k line))
   );
   !value
+(*e: function [[Http.header]] *)
 
+(*s: function [[Http.answer]] *)
 (* [answer n u hops]: the answer to u, its redirections followed: its
  * status, its body, the URL it came from. *)
 let rec answer (n : Cap.net) (u : url) (hops : int) : int * string * url =
@@ -119,7 +139,9 @@ let rec answer (n : Cap.net) (u : url) (hops : int) : int * string * url =
   if List.mem status [ 301; 302; 303; 307; 308 ] && location <> "" && hops < 5
   then answer n (resolve u location) (hops + 1)
   else (status, drop e a, u)
+(*e: function [[Http.answer]] *)
 
+(*s: function [[Http.page]] *)
 (* [page n url]: the page at the URL, and the URL it came from; Failure
  * when it is not there. *)
 let page (n : Cap.net) (url : string) : string * url =
@@ -128,5 +150,9 @@ let page (n : Cap.net) (url : string) : string * url =
     failwith (url ^ (if status = 0 then ": no answer"
                      else ": HTTP's status " ^ string_of_int status));
   (body, u)
+(*e: function [[Http.page]] *)
 
+(*s: function [[Http.get]] *)
 let get (n : Cap.net) (url : string) : string = fst (page n url)
+(*e: function [[Http.get]] *)
+(*e: micro/net/Http.ml *)

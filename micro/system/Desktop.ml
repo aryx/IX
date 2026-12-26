@@ -1,3 +1,4 @@
+(*s: micro/system/Desktop.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -36,12 +37,15 @@
 (* The screen, the texts and the focus *)
 (*****************************************************************************)
 
+(*s: constants [[Desktop]] capabilities, font, and screen *)
 let caps : Cap.t = Cap.boot ()
 let font : Font.t = Font.load caps.read "micro/fonts/plan9.hex"
 
 let screen : Graphics.bitmap =
   Graphics.create (Screen.width caps.screen) (Screen.height caps.screen)
+(*e: constants [[Desktop]] capabilities, font, and screen *)
 
+(*s: constants [[Desktop]] texts of the system *)
 (* The text of the log. *)
 let log : Texts.t = Texts.create ""
 
@@ -49,7 +53,9 @@ let log : Texts.t = Texts.create ""
 let launcher : Texts.t =
   Texts.create
     (try Files.read caps.read "micro/system/Launcher.txt" with Not_found -> "")
+(*e: constants [[Desktop]] texts of the system *)
 
+(*s: variables [[Desktop]] focus *)
 (* The view the keys go to, and its pane; where the right button
  * was pressed. *)
 let focus_ : (Panes.pane * TextView.t) option ref = ref None
@@ -57,11 +63,13 @@ let anchor_ : int ref = ref 0
 
 (* The element clicked last, in the focus's view: it takes the keys. *)
 let keyed_ : UI.element option ref = ref None
+(*e: variables [[Desktop]] focus *)
 
 (*****************************************************************************)
 (* The phrase under the mouse *)
 (*****************************************************************************)
 
+(*s: function [[Desktop.reference]] *)
 (* The reference at, [3], as a footnote's: the rest of the line that
  * starts with it, "[3] ", if the text has one. A web page's links are
  * such footnotes (Html), whose lines give the phrase that follows each.
@@ -92,7 +100,9 @@ let reference (t : Texts.t) (at : int) : string option =
       else find (line_end i + 1)
     in
     find 0
+(*e: function [[Desktop.reference]] *)
 
+(*s: function [[Desktop.phrase]] *)
 (* The phrase at: the selection around it; the phrase of a reference,
  * [3]; the code around it, when it is code in a document, so that a
  * line of prose runs only its code; else what is between the
@@ -112,17 +122,21 @@ let phrase (v : TextView.t) (at : int) : string =
         in
         let a, z = Texts.span t at stop in
         Texts.sub t a z
+(*e: function [[Desktop.phrase]] *)
 
 (*****************************************************************************)
 (* The Launcher, the Log and the background's menu *)
 (*****************************************************************************)
 
+(*s: functions [[Desktop]] Launcher and Log *)
 let log_pane_ : Panes.pane option ref = ref None
 let open_launcher () : unit =
   ignore (Panes.open_text "Launcher" launcher Panes.Right)
 let open_log () : unit =
   log_pane_ := Some (Panes.open_text "Log" log Panes.Right)
+(*e: functions [[Desktop]] Launcher and Log *)
 
+(*s: variables [[Desktop]] menu *)
 (* The background's menu, as rio's: shown while the right button is held
  * where no pane is, the item under the mouse selected, run when the
  * button is let go. So that closing every pane leaves a way back. *)
@@ -137,7 +151,9 @@ let popup : TextView.t =
     Graphics.paper
 
 let shown_ : bool ref = ref false
+(*e: variables [[Desktop]] menu *)
 
+(*s: function [[Desktop.show_menu]] *)
 let show_menu (x : int) (y : int) : unit =
   (* the longest name, and its '\n', which has a cell too *)
   let w = (9 * Font.width) + 8 and h = (List.length items * Font.height) + 8 in
@@ -145,7 +161,9 @@ let show_menu (x : int) (y : int) : unit =
   popup.rect <- { left = x; top = y; right = x + w; bottom = y + h };
   popup.sel <- (0, 0);
   shown_ := true
+(*e: function [[Desktop.show_menu]] *)
 
+(*s: function [[Desktop.menu_moved]] *)
 (* The item under the mouse selected; when the button is up, run. *)
 let menu_moved (x : int) (y : int) (buttons : int) : unit =
   let r = popup.rect in
@@ -159,11 +177,13 @@ let menu_moved (x : int) (y : int) (buttons : int) : unit =
     let a, z = popup.sel in
     if a < z then List.assoc (Texts.sub popup.text a z) items ()
   end
+(*e: function [[Desktop.menu_moved]] *)
 
 (*****************************************************************************)
 (* What to draw again *)
 (*****************************************************************************)
 
+(*s: functions [[Desktop]] touched panes *)
 (* The panes to draw again after the event. *)
 let touched_ : Panes.pane list ref = ref []
 let touch (p : Panes.pane) : unit = touched_ := p :: !touched_
@@ -172,10 +192,14 @@ let touch (p : Panes.pane) : unit = touched_ := p :: !touched_
  * when e asks. *)
 let tell (p : Panes.pane) (e : UI.element) (ev : UI.event) : unit =
   if e.update ev then touch p
+(*e: functions [[Desktop]] touched panes *)
 
+(*s: constant [[Desktop.flipped_]] *)
 (* Whether a caret was moved on the screen, with no pane to draw. *)
 let flipped_ : bool ref = ref false
+(*e: constant [[Desktop.flipped_]] *)
 
+(*s: function [[Desktop.move_caret]] *)
 (* [move_caret v i]: v's caret moved to i, -1 for none. opti: its bar
  * alone is drawn, not its pane, which makes an arrow or a click 20
  * times faster. A closed pane's view is no longer on the screen:
@@ -188,18 +212,22 @@ let move_caret (v : TextView.t) (i : int) : unit =
       TextView.show_caret screen v;
       flipped_ := true
   | None -> ()
+(*e: function [[Desktop.move_caret]] *)
 
 (*****************************************************************************)
 (* A phrase run *)
 (*****************************************************************************)
 
+(*s: function [[Desktop.give_keys]] *)
 (* The keys to the view v of w, and to its element e if any. *)
 let give_keys (w : Panes.pane) (v : TextView.t) (e : UI.element option)
     : unit =
   (match !focus_ with Some (_, g) -> move_caret g (-1) | None -> ());
   focus_ := Some (w, v);
   keyed_ := e
+(*e: function [[Desktop.give_keys]] *)
 
+(*s: function [[Desktop.opened]] *)
 (* What a phrase or the menu opened takes the keys: an application's
  * pane, or a shell's, its caret at its end. *)
 let opened (before : Panes.pane option) : bool =
@@ -213,7 +241,9 @@ let opened (before : Panes.pane option) : bool =
           w.body.caret <- Texts.length w.body.text;
           true)
   | _ -> false
+(*e: function [[Desktop.opened]] *)
 
+(*s: function [[Desktop.run]] *)
 (* [run p v at]: the phrase at in the view v of p run, in the log. *)
 let run (p : Panes.pane) (v : TextView.t) (at : int) : unit =
   let s = String.trim (phrase v at) in
@@ -238,11 +268,13 @@ let run (p : Panes.pane) (v : TextView.t) (at : int) : unit =
     | Some l -> TextView.reveal l.body (Texts.length log)
     | None -> ()
   end
+(*e: function [[Desktop.run]] *)
 
 (*****************************************************************************)
 (* The keys *)
 (*****************************************************************************)
 
+(*s: function [[Desktop.arrow]] *)
 (* Where the arrow a moves the caret at i: up and down to the same
  * column of the line before or after, or its end when shorter. *)
 let arrow (t : Texts.t) (i : int) (a : Input.arrow) : int =
@@ -254,12 +286,16 @@ let arrow (t : Texts.t) (i : int) (a : Input.arrow) : int =
       if e < Texts.length t then column (Texts.line t (e + 1)) else i
   | Input.Left -> max 0 (i - 1)
   | Input.Right -> min (Texts.length t) (i + 1)
+(*e: function [[Desktop.arrow]] *)
 
+(*s: function [[Desktop.at_end]] *)
 (* Whether the caret is at the end of a shell's text. *)
 let at_end (p : Panes.pane) (v : TextView.t) : bool =
   v == p.body && v.caret = Texts.length v.text
   && p.enter <> None
+(*e: function [[Desktop.at_end]] *)
 
+(*s: function [[Desktop.enter]] *)
 (* Return there: the last line given to the shell, its answer appended. *)
 let enter (p : Panes.pane) (v : TextView.t) : unit =
   match p.enter with
@@ -269,7 +305,9 @@ let enter (p : Panes.pane) (v : TextView.t) : unit =
       v.caret <- Texts.length v.text;
       TextView.reveal v v.caret
   | None -> ()
+(*e: function [[Desktop.enter]] *)
 
+(*s: function [[Desktop.typed]] *)
 (* The key c to the focus: to its application or element, which take
  * every key, else to its text, where the arrows move the caret, or
  * scroll when there is none. *)
@@ -307,7 +345,9 @@ let typed (c : char) : unit =
             Texts.insert v.text v.caret (String.make 1 c);
             v.caret <- v.caret + 1
           end)
+(*e: function [[Desktop.typed]] *)
 
+(*s: function [[Desktop.released]] *)
 (* The key c let go, which only an application or an element wants. *)
 let released (c : char) : unit =
   match !focus_ with
@@ -317,17 +357,20 @@ let released (c : char) : unit =
       | Some app, _ -> tell p app (UI.Release c)
       | None, Some e -> tell p e (UI.Release c)
       | None, None -> ())
+(*e: function [[Desktop.released]] *)
 
 (*****************************************************************************)
 (* The mouse *)
 (*****************************************************************************)
 
+(*s: function [[Desktop.clicked]] *)
 (* The mouse at x y with its buttons, before the ones of the event
  * before. opti: TextView.locate, a layout of the view, is called only by
  * the cases that want it, not at each move of the mouse. *)
 let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
   let pressed (k : int) : bool = buttons land k <> 0 && before land k = 0 in
   match Panes.at x y with
+  (*s: [[Desktop.clicked()]] cases, menu and wheel *)
   | _ when !shown_ ->
       let before = Panes.current () in
       menu_moved x y buttons;
@@ -339,6 +382,8 @@ let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
       let n = 1 + (buttons lsr 5) in
       TextView.scroll v (if pressed Input.wheel_up then -n else n);
       touch p
+  (*e: [[Desktop.clicked()]] cases, menu and wheel *)
+  (*s: [[Desktop.clicked()]] cases, left button *)
   | Some (p, v) when pressed Input.left -> (
       Panes.set_current p;
       match p.app with
@@ -353,6 +398,8 @@ let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
               if fst v.sel < snd v.sel then touch p;
               v.sel <- (0, 0);
               move_caret v (TextView.locate v x y)))
+  (*e: [[Desktop.clicked()]] cases, left button *)
+  (*s: [[Desktop.clicked()]] cases, middle button *)
   | Some (p, v) when pressed Input.middle -> (
       run p v (TextView.locate v x y);
       touch p;
@@ -362,6 +409,8 @@ let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
            match Panes.of_view g with Some w -> touch w | None -> ())
        | None -> ());
       match !log_pane_ with Some l -> touch l | None -> ())
+  (*e: [[Desktop.clicked()]] cases, middle button *)
+  (*s: [[Desktop.clicked()]] cases, selection and drag *)
   | Some (p, v) when pressed Input.right ->
       let i = TextView.locate v x y in
       anchor_ := i;
@@ -380,11 +429,14 @@ let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
           | Some (e, r) -> tell p e (UI.Drag (r, x, y))
           | None -> ()))
   | Some _ -> ()
+  (*e: [[Desktop.clicked()]] cases, selection and drag *)
+(*e: function [[Desktop.clicked]] *)
 
 (*****************************************************************************)
 (* The loop *)
 (*****************************************************************************)
 
+(*s: function [[Desktop.redraw]] *)
 (* The screen drawn again and shown, when the event changed it. *)
 let redraw () : unit =
   let t = !touched_ in
@@ -400,17 +452,23 @@ let redraw () : unit =
     end;
     Screen.show caps.screen screen.pixels
   end
+(*e: function [[Desktop.redraw]] *)
 
+(*s: function [[Desktop.ticked]] *)
 (* A period passed: the applications and the elements told. *)
 let ticked () : unit =
   Panes.live () |> List.iter (fun (p : Panes.pane) ->
     (match p.app with Some app -> tell p app UI.Tick | None -> ());
     Texts.elements p.body.text |> List.iter (fun e -> tell p e UI.Tick)
   )
+(*e: function [[Desktop.ticked]] *)
 
+(*s: constant [[Desktop.period]] *)
 (* The time between two ticks, in ms: 20 frames a second for a game. *)
 let period : int = 50
+(*e: constant [[Desktop.period]] *)
 
+(*s: function [[Desktop.loop]] *)
 (* [loop before due]: the events handled from now on, before the
  * mouse's buttons, and the next tick wanted when Clock.millis() is due.
  * The wait ends at due when a pane wants the time, or when another
@@ -436,7 +494,9 @@ let rec loop (before : int) (due : int) : unit =
   | Input.Mouse (x, y, buttons) ->
       clicked x y buttons before;
       next buttons due
+(*e: function [[Desktop.loop]] *)
 
+(*s: function [[Desktop.next]] *)
 (* After an event: a tick if it is due, and the screen drawn once for
  * both. The next tick is counted from when this one was due, so that
  * the games are not slowed by the drawing, by a tick late behind a key,
@@ -448,7 +508,9 @@ and next (before : int) (due : int) : unit =
   if late then ticked ();
   redraw ();
   loop before (if late then max now (due + period) else due)
+(*e: function [[Desktop.next]] *)
 
+(*s: function [[Desktop.()]] *)
 let () =
   Trap.start ();
   Panes.init screen.width screen.height;
@@ -456,3 +518,5 @@ let () =
   open_log ();
   redraw ();
   loop 0 (Clock.millis caps.clock + period)
+(*e: function [[Desktop.()]] *)
+(*e: micro/system/Desktop.ml *)

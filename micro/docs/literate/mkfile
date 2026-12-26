@@ -7,5 +7,11 @@ DOC=uIX
 SRC_ORIG=uIX.nw uIX_extra.nw
 CHECK=$TOP/micro/tests/literate.sh
 INDEX=mini-analyze -index -L micro/lib -I micro/machine/hosts/unix
+# (the machine's Word is its host's, and u-IX's Word the word processor)
+INDEX_APART=micro/machine/Opcode.ml micro/machine/Machine.ml
+# (they are over OCaml's library, not u-ML's)
+HOST=micro/machine/hosts/unix
+INDEX_NOT=$HOST/Word.ml $HOST/Display.ml $HOST/Network.ml \
+  $HOST/MicroMachine.ml micro/compiler/hosts/unix/MicroML.ml
 
 <$TOP/docs/latex/mkcommon

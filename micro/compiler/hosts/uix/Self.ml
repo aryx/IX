@@ -1,3 +1,4 @@
+(*s: micro/compiler/hosts/uix/Self.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -13,14 +14,21 @@
 (* The compiler on u-IX *)
 (*****************************************************************************)
 
+(*s: constant [[Self.caps]] *)
 let caps : Cap.t = Cap.boot ()
+(*e: constant [[Self.caps]] *)
+(*s: constant [[Self.d]] *)
 let d : Cap.disk = caps.disk
+(*e: constant [[Self.d]] *)
 
+(*s: function [[Self.compile_file]] *)
 let compile_file (ts : Types.state) (st : Emit.state) (f : string) : unit =
   let m = Sources.module_name f in
   let items = Parser.parse f (Files.read caps.read f) in
   Compile.compile_module st f m (Types.check_module ts f m items)
+(*e: function [[Self.compile_file]] *)
 
+(*s: function [[Self.main]] *)
 let main () : unit =
   let ts = Types.create () and st = Emit.create () in
   try
@@ -38,5 +46,9 @@ let main () : unit =
   | Not_found ->
       print_string "self: build, or a file it lists, not on the disk\n";
       exit 1
+(*e: function [[Self.main]] *)
 
+(*s: function [[Self.()]] *)
 let () = main ()
+(*e: function [[Self.()]] *)
+(*e: micro/compiler/hosts/uix/Self.ml *)

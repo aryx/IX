@@ -1,3 +1,4 @@
+(*s: micro/graphics/Graphics.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -61,21 +62,30 @@
 (* The types *)
 (*****************************************************************************)
 
+(*s: type [[Graphics.bitmap]] *)
 type bitmap = { width : int; height : int; pixels : bytes }
+(*e: type [[Graphics.bitmap]] *)
 
+(*s: type [[Graphics.rect]] *)
 (* A rectangle: from left to right and top to bottom, the last two
  * excluded. *)
 type rect = { left : int; top : int; right : int; bottom : int }
+(*e: type [[Graphics.rect]] *)
 
+(*s: type [[Graphics.shape]] *)
 type shape =
   | Box of rect
   | Frame of rect  (* its four sides, a pixel wide *)
   | Text of Font.t * int * int * string  (* its top left at x y *)
   | Polygon of (int * int) list  (* its corners in order, filled *)
   | Line of int * int * int * int  (* from x0 y0 to x1 y1, a pixel wide *)
+(*e: type [[Graphics.shape]] *)
 
+(*s: type [[Graphics.paint]] *)
 type paint = Color of int | Invert
+(*e: type [[Graphics.paint]] *)
 
+(*s: functions [[Graphics]] simple rectangles and texts *)
 let create (w : int) (h : int) : bitmap =
   { width = w; height = h; pixels = Bytes.make (w * h) '\000' }
 
@@ -88,15 +98,19 @@ let inside (r : rect) (x : int) (y : int) : bool =
 
 (* In pixels. *)
 let text_width (s : string) : int = String.length s * Font.width
+(*e: functions [[Graphics]] simple rectangles and texts *)
 
 (*****************************************************************************)
 (* The colours *)
 (*****************************************************************************)
 
+(*s: function [[Graphics.rgb]] *)
 (* The pixel of a colour, r, g and b each from 0 to 255. *)
 let rgb (r : int) (g : int) (b : int) : int =
   ((r lsr 5) lsl 5) lor ((g lsr 5) lsl 2) lor (b lsr 6)
+(*e: function [[Graphics.rgb]] *)
 
+(*s: constants [[Graphics]] colors *)
 let black : int = 0
 let white : int = 255
 let grey : int = rgb 128 128 128
@@ -116,15 +130,19 @@ let dark_blue : int = rgb 0 0 160
 let dark_red : int = rgb 160 0 0
 let dark_green : int = rgb 0 96 0
 let light_grey : int = rgb 192 192 192  (* what the eye is to skip *)
+(*e: constants [[Graphics]] colors *)
 
 (*****************************************************************************)
 (* The stages *)
 (*****************************************************************************)
 
+(*s: function [[Graphics.run_end]] *)
 (* The first clear bit of bits from j. *)
 let rec run_end (bits : int) (j : int) : int =
   if (bits lsr j) land 1 = 0 then j else run_end bits (j + 1)
+(*e: function [[Graphics.run_end]] *)
 
+(*s: function [[Graphics.runs]] *)
 (* [runs bits x emit i]: the runs of set bits of a font's row, from its
  * bit i, emitted as spans from x. opti: runs and run_end are at the
  * top level, where a call makes no closure; nested in runs as two
@@ -139,7 +157,9 @@ let rec runs (bits : int) (x : int) (emit : int -> int -> unit) (i : int)
       let j = run_end bits i in
       emit (x + i) (x + j);
       runs bits x emit j
+(*e: function [[Graphics.runs]] *)
 
+(*s: function [[Graphics.cross]] *)
 (* [cross a b y xs]: xs, and the x where the edge from a to b crosses
  * the row y, at the row's middle, if it does. An edge has its top row
  * and not its bottom one, so a corner between two edges is counted
@@ -152,14 +172,18 @@ let cross (a : int * int) (b : int * int) (y : int) (xs : int list)
   match () with
   | _ when y < y0 || y >= y1 -> xs
   | _ -> (x0 + ((((2 * (y - y0)) + 1) * (x1 - x0)) / (2 * (y1 - y0)))) :: xs
+(*e: function [[Graphics.cross]] *)
 
+(*s: function [[Graphics.pairs]] *)
 (* The spans from the first x to the second, the third to the fourth...:
  * inside the polygon by the even-odd rule, the crossings sorted. *)
 let rec pairs (emit : int -> int -> unit) (xs : int list) : unit =
   match xs with
   | a :: b :: rest -> emit a b; pairs emit rest
   | _ -> ()
+(*e: function [[Graphics.pairs]] *)
 
+(*s: function [[Graphics.fill]] *)
 (* A polygon's rows: at each, its edges crossed, from left to right. The
  * edges go from each corner to the next, and from the last to the
  * first. *)
@@ -177,11 +201,15 @@ let fill (ps : (int * int) list) (emit : int -> int -> int -> unit)
     |> List.sort compare
     |> pairs (emit y)
   done
+(*e: function [[Graphics.fill]] *)
 
+(*s: type [[Graphics.line_]] *)
 (* A line on its way to its end x1 y1: dx and dy its extents, dy
  * negative, and sx and sy the directions of its steps, 1 or -1. *)
 type line_ = { x1 : int; y1 : int; dx : int; dy : int; sx : int; sy : int }
+(*e: type [[Graphics.line_]] *)
 
+(*s: function [[Graphics.step]] *)
 (* [step l emit x y err]: the line's pixels from x y on, a span each, by
  * Bresenham's algorithm. err is dx + dy less what the steps so far
  * strayed from the true line: a step goes along x when 2 err >= dy, and
@@ -200,9 +228,13 @@ let rec step (l : line_) (emit : int -> int -> int -> unit) (x : int)
         (if along_x then x + l.sx else x)
         (if along_y then y + l.sy else y)
         (err + (if along_x then l.dy else 0) + (if along_y then l.dx else 0))
+(*e: function [[Graphics.step]] *)
 
+(*s: function [[Graphics.sign]] *)
 let sign (n : int) : int = if n < 0 then -1 else 1
+(*e: function [[Graphics.sign]] *)
 
+(*s: function [[Graphics.spans]] *)
 let spans (s : shape) (emit : int -> int -> int -> unit) : unit =
   match s with
   | Box r -> for y = r.top to r.bottom - 1 do emit y r.left r.right done
@@ -226,7 +258,9 @@ let spans (s : shape) (emit : int -> int -> int -> unit) : unit =
       let dx = abs (x1 - x0) and dy = - abs (y1 - y0) in
       step { x1; y1; dx; dy; sx = sign (x1 - x0); sy = sign (y1 - y0) }
         emit x0 y0 (dx + dy)
+(*e: function [[Graphics.spans]] *)
 
+(*s: function [[Graphics.clip]] *)
 let clip (r : rect) (emit : int -> int -> int -> unit) (y : int)
     : int -> int -> unit =
   match () with
@@ -237,7 +271,9 @@ let clip (r : rect) (emit : int -> int -> int -> unit) (y : int)
         let a = if x0 < r.left then r.left else x0 in
         let b = if x1 > r.right then r.right else x1 in
         if a < b then emit a b
+(*e: function [[Graphics.clip]] *)
 
+(*s: function [[Graphics.paint]] *)
 let paint (b : bitmap) (p : paint) (y : int) : int -> int -> unit =
   let row = y * b.width in
   match p with
@@ -250,11 +286,13 @@ let paint (b : bitmap) (p : paint) (y : int) : int -> int -> unit =
           let v = Char.code (Bytes.get b.pixels x) in
           Bytes.set b.pixels x (Char.chr (255 - v))
         done
+(*e: function [[Graphics.paint]] *)
 
 (*****************************************************************************)
 (* Drawing *)
 (*****************************************************************************)
 
+(*s: function [[Graphics.draw]] *)
 (* The shape s painted with p onto b, within r.
  *
  * opti: a box of one colour is clipped once, not at each row, and its
@@ -283,7 +321,9 @@ let rec draw (b : bitmap) (r : rect) (p : paint) (s : shape) : unit =
       draw b r p (Box { q with right = q.left + 1 });
       draw b r p (Box { q with left = q.right - 1 })
   | _ -> spans s (clip r (paint b p))
+(*e: function [[Graphics.draw]] *)
 
+(*s: function [[Graphics.copy]] *)
 (* [copy src b r]: src's pixels put in b from r's top left, as many as
  * fit in r, a row at a time. *)
 let copy (src : bitmap) (b : bitmap) (r : rect) : unit =
@@ -294,14 +334,20 @@ let copy (src : bitmap) (b : bitmap) (r : rect) : unit =
       Bytes.blit src.pixels (y * src.width) b.pixels
         (((r.top + y) * b.width) + r.left) w
     done
+(*e: function [[Graphics.copy]] *)
 
+(*s: function [[Graphics.move_row]] *)
 (* The row y of r copied dy rows lower. *)
 let move_row (b : bitmap) (r : rect) (dy : int) (y : int) : unit =
   let at = (y * b.width) + r.left in
   Bytes.blit b.pixels at b.pixels (at + (dy * b.width)) (r.right - r.left)
+(*e: function [[Graphics.move_row]] *)
 
+(*s: function [[Graphics.move]] *)
 (* move b r dy: r's pixels copied dy rows lower, or higher when dy is
  * negative; row by row, from the side where none is lost. *)
 let move (b : bitmap) (r : rect) (dy : int) : unit =
   if dy < 0 then for y = r.top to r.bottom - 1 do move_row b r dy y done
   else for k = 1 to r.bottom - r.top do move_row b r dy (r.bottom - k) done
+(*e: function [[Graphics.move]] *)
+(*e: micro/graphics/Graphics.ml *)

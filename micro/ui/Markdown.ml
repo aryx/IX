@@ -1,3 +1,4 @@
+(*s: micro/ui/Markdown.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -31,20 +32,25 @@
 (* The files and the marks *)
 (*****************************************************************************)
 
+(*s: function [[Markdown.is_doc]] *)
 (* Whether the file is a document: its name ends in .md. *)
 let is_doc (file : string) : bool = String.ends_with ".md" file
+(*e: function [[Markdown.is_doc]] *)
 
+(*s: function [[Markdown.mark]] *)
 let mark (l : Texts.style) : string =
   match l with
   | Texts.Strong | Texts.Heading -> "**"
   | Texts.Emphasis -> "*"
   | Texts.Code -> "`"
   | Texts.Plain -> ""
+(*e: function [[Markdown.mark]] *)
 
 (*****************************************************************************)
 (* Reading *)
 (*****************************************************************************)
 
+(*s: type [[Markdown.reading]] *)
 (* The characters without their marks, and the runs of styles, (from,
  * to, style), the last first. *)
 type reading = {
@@ -55,28 +61,38 @@ type reading = {
   mutable start : int;
   mutable elements : (int * string) list;  (* {{phrase}}: its place *)
 }
+(*e: type [[Markdown.reading]] *)
 
+(*s: function [[Markdown.switch]] *)
 let switch (r : reading) (l : Texts.style) : unit =
   let here = Buffer.length r.out in
   r.runs <- (r.start, here, r.style) :: r.runs;
   r.start <- here;
   r.style <- l
+(*e: function [[Markdown.switch]] *)
 
+(*s: function [[Markdown.same]] *)
 (* [same s i m k]: m's characters from k are s's from i + k. *)
 let rec same (s : string) (i : int) (m : string) (k : int) : bool =
   k = String.length m || (s.[i + k] = m.[k] && same s i m (k + 1))
+(*e: function [[Markdown.same]] *)
 
+(*s: function [[Markdown.at]] *)
 (* Whether m is at i. opti: m compared in place, where a String.sub of s
  * was made at each character and compared: Web.wp "OCaml" ran 23% fewer
  * instructions.
  * old: i + n <= String.length r.s && String.sub r.s i n = m *)
 let at (r : reading) (i : int) (m : string) : bool =
   i + String.length m <= String.length r.s && same r.s i m 0
+(*e: function [[Markdown.at]] *)
 
+(*s: function [[Markdown.closed]] *)
 (* Whether m is again on the line after i. *)
 let rec closed (r : reading) (i : int) (m : string) : bool =
   i < String.length r.s && r.s.[i] <> '\n' && (at r i m || closed r (i + 1) m)
+(*e: function [[Markdown.closed]] *)
 
+(*s: function [[Markdown.toggle]] *)
 (* The mark at i, toggled: the characters it takes. A mark opens only
  * if it closes on its line. *)
 let toggle (r : reading) (i : int) : int =
@@ -96,7 +112,9 @@ let toggle (r : reading) (i : int) : int =
       flip Texts.Emphasis; 1
   | _ when is "`" Texts.Code -> flip Texts.Code; 1
   | _ -> 0
+(*e: function [[Markdown.toggle]] *)
 
+(*s: function [[Markdown.read]] *)
 let read (s : string) : Texts.t =
   let r =
     { s; out = Buffer.create (String.length s); runs = []; style = Texts.Plain;
@@ -143,11 +161,13 @@ let read (s : string) : Texts.t =
     with _ -> Texts.insert t at ("{{" ^ phrase ^ "}}")
   );
   t
+(*e: function [[Markdown.read]] *)
 
 (*****************************************************************************)
 (* Writing *)
 (*****************************************************************************)
 
+(*s: function [[Markdown.write]] *)
 let write (t : Texts.t) : string =
   let out = Buffer.create (Texts.length t) in
   let opened = ref Texts.Plain in
@@ -179,3 +199,5 @@ let write (t : Texts.t) : string =
   done;
   close ();
   Buffer.contents out
+(*e: function [[Markdown.write]] *)
+(*e: micro/ui/Markdown.ml *)

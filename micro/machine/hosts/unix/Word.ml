@@ -1,3 +1,4 @@
+(*s: micro/machine/hosts/unix/Word.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -9,23 +10,30 @@
  * in memory, its 4 bytes, little-endian, the top bit a copy of bit 30.
  *)
 
+(*s: function [[Word.word]] *)
 (* [word w]: w kept to 31 bits. On a host of 31-bit ints it is w; on
  * others, 1 lsl 30 is bit 30, not min_int. *)
 let word (w : int) : int = (w land 0x3fffffff) - (w land (1 lsl 30))
+(*e: function [[Word.word]] *)
 
+(*s: externals [[Word]] *)
 (* Without Bytes' check of the address: twice, it made the machine 20%
  * slower. Read byte by byte, as ../tix/Word.ml does, 2.3 times slower.
  * dune puts this file in this host's Machine.ml (dune), so that load
  * and store are inlined into Machine.step in the dev profile too. *)
 external get32 : bytes -> int -> int32 = "%caml_bytes_get32u"
 external set32 : bytes -> int -> int32 -> unit = "%caml_bytes_set32u"
+(*e: externals [[Word]] *)
 
+(*s: functions [[Word]] load and store *)
 (* [load mem a]: the word at a; [store mem a w]: w's low 32 bits at a.
  * Neither checks a: the machine does. *)
 let load (mem : bytes) (a : int) : int = word (Int32.to_int (get32 mem a))
 let store (mem : bytes) (a : int) (w : int) : unit =
   set32 mem a (Int32.of_int w)
+(*e: functions [[Word]] load and store *)
 
+(*s: functions [[Word]] memory *)
 (* The memory: the host's bytes (tiny-machine's microcpu has its own,
  * tiny/TinyMachine/accel/Word.ml). Unchecked, as load and store. *)
 type mem = bytes
@@ -46,3 +54,5 @@ let to_bytes (mem : mem) (a : int) (b : bytes) (at : int) (n : int) : unit =
   Bytes.blit mem a b at n
 let of_bytes (b : bytes) (at : int) (mem : mem) (a : int) (n : int) : unit =
   Bytes.blit b at mem a n
+(*e: functions [[Word]] memory *)
+(*e: micro/machine/hosts/unix/Word.ml *)

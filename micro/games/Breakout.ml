@@ -1,3 +1,4 @@
+(*s: micro/games/Breakout.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -24,6 +25,7 @@
 (* The game *)
 (*****************************************************************************)
 
+(*s: constants [[Breakout]] *)
 let width : int = 384  (* the field's, in pixels *)
 let height : int = 288
 let bcols : int = 8  (* the bricks *)
@@ -34,7 +36,9 @@ let btop : int = 32  (* the first row's top *)
 let ball : int = 6  (* its side *)
 let pw : int = 56  (* the paddle's width *)
 let py : int = height - 20  (* its top *)
+(*e: constants [[Breakout]] *)
 
+(*s: type [[Breakout.t]] *)
 type t = {
   audio : Cap.audio;
   bricks : bool array;  (* row by row, true while the brick is there *)
@@ -49,7 +53,9 @@ type t = {
   mutable lives : int;
   mutable score : int;
 }
+(*e: type [[Breakout.t]] *)
 
+(*s: functions [[Breakout]] start *)
 (* The ball put back on the paddle, waiting for the space. *)
 let rest (t : t) : unit =
   t.moving <- false;
@@ -67,14 +73,18 @@ let left (t : t) : int =
   Array.to_list t.bricks |> List.filter (fun (b : bool) -> b) |> List.length
 
 let over (t : t) : bool = t.lives = 0 || left t = 0
+(*e: functions [[Breakout]] start *)
 
+(*s: function [[Breakout.brick]] *)
 (* The brick under the point x y, if it is there: its index. *)
 let brick (t : t) (x : int) (y : int) : int option =
   let c = x / bw and r = (y - btop) / bh in
   if y < btop || r >= brows || c < 0 || c >= bcols then None
   else if t.bricks.((r * bcols) + c) then Some ((r * bcols) + c)
   else None
+(*e: function [[Breakout.brick]] *)
 
+(*s: function [[Breakout.step]] *)
 (* One step of the ball. *)
 let step (t : t) : unit =
   let nx = t.x + t.dx and ny = t.y + t.dy in
@@ -108,7 +118,9 @@ let step (t : t) : unit =
     Speaker.tone t.audio 110 300;
     rest t
   end
+(*e: function [[Breakout.step]] *)
 
+(*s: function [[Breakout.roll]] *)
 (* Three steps of the ball, if it moves. *)
 let roll (t : t) : bool =
   if t.moving && not (over t) then begin
@@ -119,21 +131,29 @@ let roll (t : t) : bool =
     true
   end
   else false
+(*e: function [[Breakout.roll]] *)
 
+(*s: function [[Breakout.move]] *)
 (* The paddle's middle at x, kept in the field; the ball with it while
  * it waits. *)
 let move (t : t) (x : int) : unit =
   t.paddle <- max (pw / 2) (min (width - (pw / 2)) x);
   if not t.moving && not (over t) then rest t
+(*e: function [[Breakout.move]] *)
 
+(*s: constant [[Breakout.pace]] *)
 (* The pixels the paddle glides by, a tick. *)
 let pace : int = 12
+(*e: constant [[Breakout.pace]] *)
 
+(*s: function [[Breakout.tick]] *)
 (* A tick: the paddle, then the ball. *)
 let tick (t : t) : bool =
   if t.glide <> 0 then move t (t.paddle + (t.glide * pace));
   roll t || t.glide <> 0
+(*e: function [[Breakout.tick]] *)
 
+(*s: function [[Breakout.push]] *)
 (* An arrow: the paddle glides that way until the arrow is let go, its
  * first step at once, so that a short press moves it too. Under t-IX no
  * key is ever let go, and the paddle would not stop: until a first
@@ -144,14 +164,18 @@ let push (t : t) (way : int) : unit =
     t.glide <- way;
     move t (t.paddle + (way * pace))
   end
+(*e: function [[Breakout.push]] *)
 
+(*s: function [[Breakout.release]] *)
 let release (t : t) (k : char) : unit =
   t.releases <- true;
   match Input.arrow k with
   | Some Input.Left when t.glide < 0 -> t.glide <- 0
   | Some Input.Right when t.glide > 0 -> t.glide <- 0
   | _ -> ()
+(*e: function [[Breakout.release]] *)
 
+(*s: function [[Breakout.key]] *)
 let key (t : t) (k : char) : unit =
   match Input.arrow k with
   | Some Input.Left -> push t (-1)
@@ -164,16 +188,20 @@ let key (t : t) (k : char) : unit =
         t.dy <- -4
       end
       else if k = 'r' then start t
+(*e: function [[Breakout.key]] *)
 
 (*****************************************************************************)
 (* Its pane *)
 (*****************************************************************************)
 
+(*s: constants [[Breakout]] colors *)
 let night : int = Graphics.rgb 32 32 64
 let colors : int list =
   [ Graphics.red; Graphics.rgb 255 160 0; Graphics.yellow; Graphics.green;
     Graphics.cyan ]
+(*e: constants [[Breakout]] colors *)
 
+(*s: function [[Breakout.draw]] *)
 let draw (t : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
     : unit =
   Graphics.draw b r (Color night) (Box r);
@@ -204,7 +232,9 @@ let draw (t : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
     (Text (font, x0, r.top + 6,
            "score " ^ string_of_int t.score ^ "  balls "
            ^ string_of_int t.lives ^ says))
+(*e: function [[Breakout.draw]] *)
 
+(*s: function [[Breakout.update]] *)
 (* The arrows and the space to the game, the mouse to the paddle, the
  * ticks to the ball. *)
 let update (t : t) (e : UI.event) : bool =
@@ -214,7 +244,9 @@ let update (t : t) (e : UI.event) : bool =
   | UI.Press (r, x, _) -> move t (x - r.left - 8); true
   | UI.Drag (r, x, _) -> move t (x - r.left - 8); true
   | UI.Tick -> tick t
+(*e: function [[Breakout.update]] *)
 
+(*s: functions [[Breakout]] element and view *)
 (* The game in a page is Edit.insert "Breakout.element ()"; click it,
  * then the keys play. *)
 let element (a : Cap.audio) () : UI.element =
@@ -229,3 +261,5 @@ let element (a : Cap.audio) () : UI.element =
 (* [view env] opens the game's pane. *)
 let view (env : Cap.t) : unit =
   ignore (Panes.open_app "Breakout" (element env.audio ()) Panes.Left)
+(*e: functions [[Breakout]] element and view *)
+(*e: micro/games/Breakout.ml *)

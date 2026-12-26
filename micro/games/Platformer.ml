@@ -1,3 +1,4 @@
+(*s: micro/games/Platformer.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -41,11 +42,14 @@
 (* The world *)
 (*****************************************************************************)
 
+(*s: constants [[Platformer]] sizes *)
 let tile : int = 16
 let view_w : int = 512  (* the view's width, 32 tiles *)
 let hw : int = 12  (* the runner's width and height, in pixels *)
 let hh : int = 16
+(*e: constants [[Platformer]] sizes *)
 
+(*s: constant [[Platformer.west]] *)
 let west : string list =
   [
     "                                                                ";
@@ -64,7 +68,9 @@ let west : string list =
     "######################  ################   #####################";
     "######################  ################   #####################";
   ]
+(*e: constant [[Platformer.west]] *)
 
+(*s: constant [[Platformer.east]] *)
 let east : string list =
   [
     "                                                                ";
@@ -83,14 +89,20 @@ let east : string list =
     "######   ######################   ##############################";
     "######   ######################   ##############################";
   ]
+(*e: constant [[Platformer.east]] *)
 
+(*s: constants [[Platformer]] world *)
 let world : string list = List.map2 (fun (a : string) b -> a ^ b) west east
 let rows : int = List.length world
+(*e: constants [[Platformer]] world *)
 
+(*s: type [[Platformer.crawler]] *)
 (* A crawler: its tile's top left, in pixels. *)
 type crawler = { mutable cx : int; cy : int; mutable way : int;
                  mutable alive : bool }
+(*e: type [[Platformer.crawler]] *)
 
+(*s: type [[Platformer.t]] *)
 type t = {
   audio : Cap.audio;
   mutable map : bytes array;  (* the rows, the coins taken out *)
@@ -106,22 +118,32 @@ type t = {
   mutable lives : int;
   mutable won : bool;
 }
+(*e: type [[Platformer.t]] *)
 
+(*s: function [[Platformer.fdiv]] *)
 (* a / b rounded down, for the places above the world or left of it *)
 let fdiv (a : int) (b : int) : int =
   if a >= 0 then a / b else ((a + 1) / b) - 1
+(*e: function [[Platformer.fdiv]] *)
 
+(*s: function [[Platformer.cols]] *)
 let cols (t : t) : int = Bytes.length t.map.(0)
+(*e: function [[Platformer.cols]] *)
 
+(*s: function [[Platformer.at]] *)
 (* The tile at column c and row r: air above and under the world, a
  * wall at its two ends. *)
 let at (t : t) (c : int) (r : int) : char =
   if r < 0 || r >= rows then ' '
   else if c < 0 || c >= cols t then '#'
   else Bytes.get t.map.(r) c
+(*e: function [[Platformer.at]] *)
 
+(*s: function [[Platformer.solid]] *)
 let solid (ch : char) : bool = ch = '#' || ch = 'B'
+(*e: function [[Platformer.solid]] *)
 
+(*s: function [[Platformer.hits]] *)
 (* Whether the box of x y w h, in pixels, meets a solid tile. *)
 let hits (t : t) (x : int) (y : int) (w : int) (h : int) : bool =
   let found = ref false in
@@ -131,14 +153,18 @@ let hits (t : t) (x : int) (y : int) (w : int) (h : int) : bool =
     done
   done;
   !found
+(*e: function [[Platformer.hits]] *)
 
+(*s: function [[Platformer.respawn]] *)
 let respawn (t : t) : unit =
   t.x <- 2 * tile * 4;
   t.y <- 12 * tile * 4;
   t.vy <- 0;
   t.dir <- 0;
   t.facing <- 1
+(*e: function [[Platformer.respawn]] *)
 
+(*s: function [[Platformer.start]] *)
 (* The world as it starts: its crawlers taken out of the text. *)
 let start (t : t) : unit =
   t.map <- Array.of_list (List.map Bytes.of_string world);
@@ -159,16 +185,20 @@ let start (t : t) : unit =
   t.lives <- 3;
   t.won <- false;
   respawn t
+(*e: function [[Platformer.start]] *)
 
+(*s: function [[Platformer.die]] *)
 let die (t : t) : unit =
   t.lives <- t.lives - 1;
   Speaker.tone t.audio 110 400;
   respawn t
+(*e: function [[Platformer.die]] *)
 
 (*****************************************************************************)
 (* A step *)
 (*****************************************************************************)
 
+(*s: function [[Platformer.move]] *)
 (* Across, then up or down, each stopped by a solid tile. *)
 let move (t : t) : unit =
   let vx = t.dir * 8 in
@@ -189,7 +219,9 @@ let move (t : t) : unit =
   (* on the ground when a pixel under its feet is solid: a fall of less
    * than a pixel reaches no tile *)
   t.ground <- hits t (t.x / 4) (fdiv t.y 4 + 1) hw hh
+(*e: function [[Platformer.move]] *)
 
+(*s: function [[Platformer.take]] *)
 (* The coins the runner is on, taken. *)
 let take (t : t) : unit =
   let x = t.x / 4 and y = fdiv t.y 4 in
@@ -202,7 +234,9 @@ let take (t : t) : unit =
       end
     done
   done
+(*e: function [[Platformer.take]] *)
 
+(*s: function [[Platformer.crawl]] *)
 (* A crawler goes back at a wall or before a pit; met by the runner, it
  * is stomped from above, else the runner loses a life. *)
 let crawl (t : t) (k : crawler) : unit =
@@ -222,7 +256,9 @@ let crawl (t : t) (k : crawler) : unit =
       Speaker.tone t.audio 220 80
     end
     else die t
+(*e: function [[Platformer.crawl]] *)
 
+(*s: function [[Platformer.step]] *)
 let step (t : t) : unit =
   move t;
   take t;
@@ -233,9 +269,13 @@ let step (t : t) : unit =
     [ 523; 659; 784; 1047 ] |> List.iter (fun (hz : int) ->
         Speaker.tone t.audio hz 120)
   end
+(*e: function [[Platformer.step]] *)
 
+(*s: function [[Platformer.playing]] *)
 let playing (t : t) : bool = t.lives > 0 && not t.won
+(*e: function [[Platformer.playing]] *)
 
+(*s: function [[Platformer.tick]] *)
 (* A tick: two steps. *)
 let tick (t : t) : bool =
   if playing t then begin
@@ -243,7 +283,9 @@ let tick (t : t) : bool =
     true
   end
   else false
+(*e: function [[Platformer.tick]] *)
 
+(*s: function [[Platformer.key]] *)
 let key (t : t) (k : char) : unit =
   match Input.arrow k with
   | Some Input.Right -> t.dir <- 1; t.facing <- 1
@@ -253,7 +295,9 @@ let key (t : t) (k : char) : unit =
   | None ->
       if k = ' ' && t.ground then t.vy <- -40
       else if k = 'r' then start t
+(*e: function [[Platformer.key]] *)
 
+(*s: function [[Platformer.release]] *)
 (* The arrow of the way the runner goes let go: it stops. When the other
  * arrow was pressed meanwhile, the runner has turned and goes on. *)
 let release (t : t) (k : char) : unit =
@@ -261,21 +305,27 @@ let release (t : t) (k : char) : unit =
   | Some Input.Right when t.dir > 0 -> t.dir <- 0
   | Some Input.Left when t.dir < 0 -> t.dir <- 0
   | _ -> ()
+(*e: function [[Platformer.release]] *)
 
 (*****************************************************************************)
 (* Its pane *)
 (*****************************************************************************)
 
+(*s: constants [[Platformer]] colors *)
 let sky : int = Graphics.rgb 96 160 255
 let earth : int = Graphics.rgb 160 96 32
 let grass : int = Graphics.rgb 32 192 32
 let block : int = Graphics.rgb 224 128 64
+(*e: constants [[Platformer]] colors *)
 
+(*s: function [[Platformer.camera]] *)
 (* The view's left side in the world, in pixels: the runner a little
  * left of its middle, the world's ends not passed. *)
 let camera (t : t) : int =
   max 0 (min ((cols t * tile) - view_w) ((t.x / 4) - 200))
+(*e: function [[Platformer.camera]] *)
 
+(*s: function [[Platformer.draw]] *)
 let draw (t : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
     : unit =
   Graphics.draw b r (Color Graphics.dark_blue) (Box r);
@@ -332,7 +382,9 @@ let draw (t : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
     (Text (font, x0, r.top + 6,
            "coins " ^ string_of_int t.coins ^ "  lives "
            ^ string_of_int t.lives ^ says))
+(*e: function [[Platformer.draw]] *)
 
+(*s: function [[Platformer.update]] *)
 (* The keys to the runner, the ticks to the world. *)
 let update (t : t) (e : UI.event) : bool =
   match e with
@@ -340,7 +392,9 @@ let update (t : t) (e : UI.event) : bool =
   | UI.Release k -> release t k; false
   | UI.Tick -> tick t
   | UI.Press _ | UI.Drag _ -> false
+(*e: function [[Platformer.update]] *)
 
+(*s: functions [[Platformer]] element and view *)
 (* The game in a page is Edit.insert "Platformer.element ()"; click it, then
  * the keys play. *)
 let element (a : Cap.audio) () : UI.element =
@@ -357,3 +411,5 @@ let element (a : Cap.audio) () : UI.element =
 (* [view env] opens the game's pane. *)
 let view (env : Cap.t) : unit =
   ignore (Panes.open_app "Platformer" (element env.audio ()) Panes.Left)
+(*e: functions [[Platformer]] element and view *)
+(*e: micro/games/Platformer.ml *)

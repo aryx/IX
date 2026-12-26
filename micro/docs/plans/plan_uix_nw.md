@@ -9,10 +9,10 @@ would use syncweb to automatically synchronize the code."
 `micro/docs/literate/uIX.nw` and `uIX_extra.nw` will hold all of u-IX's
 code, and syncweb will keep them and the sources of `micro/` the same.
 
-**Status: steps 1, 2 and 3 (the pilot) are done, and of step 4 the
-Introduction, the Overview, Part I (which the author read and likes)
-and Part II, the compiler (2026-12-26). A review of Part II by the
-author is next, then Part III, the kernel.**
+**Status: steps 1 to 4 are done (2026-12-26): every chapter is written,
+and the book has all of `micro/`'s sources but the front ends for t-IX
+and the web and the JITs. The author read the Introduction to Part I;
+a review of Parts II to VII is next.**
 
 ## Decided
 
@@ -148,9 +148,9 @@ overview". So the next chapters follow it:
 
 ## Still open
 
-- How much of the hosts' code goes in the book is not decided. The
-  proposal is to have `Peer` and the small Unix host in full, and to
-  only describe the JIT and the web front end.
+- How much of the hosts' code goes in the book is for the author to
+  confirm. `Peer` and the small Unix host are in it, whole; the JITs and
+  the front ends for t-IX and the web are only described.
 - The text of the book says "All rights reserved", as principia's books
   do (`docs/latex/Copyright.tex`), while ix's code is under the LGPL.
   The author is to confirm it.

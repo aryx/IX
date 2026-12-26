@@ -1,3 +1,4 @@
+(*s: micro/system/Console.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -21,8 +22,11 @@
  * come after the sources on the console (the - of cat).
  *)
 
+(*s: constant [[Console.caps]] *)
 let caps : Cap.t = Cap.boot ()
+(*e: constant [[Console.caps]] *)
 
+(*s: function [[Console.loop]] *)
 let rec loop () : unit =
   print_string Shell.prompt;
   let line = try Some (read_line ()) with End_of_file -> None in
@@ -32,7 +36,11 @@ let rec loop () : unit =
       let a = Shell.run caps.read l in
       if a <> "" then print_string (a ^ "\n");
       loop ()
+(*e: function [[Console.loop]] *)
 
+(*s: function [[Console.()]] *)
 let () =
   Trap.start ();
   loop ()
+(*e: function [[Console.()]] *)
+(*e: micro/system/Console.ml *)

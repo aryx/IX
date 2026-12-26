@@ -1,3 +1,4 @@
+(*s: micro/machine/hosts/unix/Display.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -30,17 +31,22 @@
 (* Screens and lines *)
 (*****************************************************************************)
 
+(*s: type [[Display.t]] *)
 type t = {
   m : Machine.t;
   mutable shown : string;
   queue : Machine.event Queue.t;
   mutable waited : int;  (* the ms of the waits timed out, -events' clock *)
 }
+(*e: type [[Display.t]] *)
 
+(*s: function [[Display.level]] *)
 (* [level v bits]: a channel of bits bits, v, as a byte from 0 to 255. *)
 let level (v : int) (bits : int) : char =
   Char.chr (v * 255 / ((1 lsl bits) - 1))
+(*e: function [[Display.level]] *)
 
+(*s: constant [[Display.rgb_of]] *)
 (* A 3-3-2 pixel's red, green and blue bytes, at 3 times its value. *)
 let rgb_of : string =
   String.init (256 * 3) (fun i ->
@@ -49,7 +55,9 @@ let rgb_of : string =
       | 0 -> level (p lsr 5) 3
       | 1 -> level ((p lsr 2) land 7) 3
       | _ -> level (p land 3) 2)
+(*e: constant [[Display.rgb_of]] *)
 
+(*s: function [[Display.ppm]] *)
 (* opti: a table and a loop, not String.init's closure for each of the
  * 2.4 M bytes, then a copy by ^: a window's frame each event *)
 let ppm (d : t) (pixels : string) : string =
@@ -65,7 +73,9 @@ let ppm (d : t) (pixels : string) : string =
     Bytes.set b (o + 2) rgb_of.[p + 2]
   done;
   Bytes.to_string b
+(*e: function [[Display.ppm]] *)
 
+(*s: function [[Display.keys]] *)
 (* The bytes of a "k" line's text. *)
 let rec keys (s : string) (i : int) : int list =
   let n = String.length s in
@@ -76,7 +86,9 @@ let rec keys (s : string) (i : int) : int list =
   | _ when i + 3 < n && s.[i + 1] >= '0' && s.[i + 1] <= '9' ->
       int_of_string (String.sub s (i + 1) 3) :: keys s (i + 4)
   | _ -> Char.code s.[i + 1] :: keys s (i + 2)
+(*e: function [[Display.keys]] *)
 
+(*s: function [[Display.parse]] *)
 (* The events of a line, for the tests too. *)
 let parse (line : string) : Machine.event list =
   match String.split_on_char ' ' line with
@@ -88,10 +100,14 @@ let parse (line : string) : Machine.event list =
       |> List.map (fun k ->
              if what = "k" then Machine.Key k else Machine.Release k)
   | _ -> []
+(*e: function [[Display.parse]] *)
 
+(*s: function [[Display.last]] *)
 (* The last screen shown, a PPM (P6); "" if none was. *)
 let last (d : t) : string = if d.shown = "" then "" else ppm d d.shown
+(*e: function [[Display.last]] *)
 
+(*s: functions [[Display]] lines *)
 let push (d : t) (lines : string list) : unit =
   lines |> List.iter (fun l ->
       List.iter (fun e -> Queue.add e d.queue) (parse l))
@@ -103,7 +119,9 @@ let rec push_lines (d : t) (partial : string ref) (l : string list) : unit =
   | [ x ] -> partial := x
   | x :: rest -> push d [ x ]; push_lines d partial rest
   | [] -> ()
+(*e: functions [[Display]] lines *)
 
+(*s: function [[Display.interrupted]] *)
 (* Whether ^C waits in the queue: every one is taken from it, since the
  * key held is typed again and again. *)
 let interrupted (d : t) : bool =
@@ -114,11 +132,13 @@ let interrupted (d : t) : bool =
     | e -> Queue.add e d.queue
   done;
   !found
+(*e: function [[Display.interrupted]] *)
 
 (*****************************************************************************)
 (* A file of events, or the window *)
 (*****************************************************************************)
 
+(*s: function [[Display.events]] *)
 (* [events m text save]: m's events from the lines of text, no window;
  * at their end, the machine paused if save (Machine.Pause), else the
  * input's end. *)
@@ -144,7 +164,9 @@ let events (m : Machine.t) (text : string) (save : bool) : t =
   (* the speaker's clock: the time waited, the same at each run *)
   m.millis <- (fun () -> d.waited);
   d
+(*e: function [[Display.events]] *)
 
+(*s: function [[Display.latest]] *)
 (* [latest d e]: the moves of the mouse that wait after e, its buttons
  * the same and no wheel turned, given as their last: while u-IX draws
  * after one, the mouse goes on, and each move drawn in turn would lag
@@ -157,7 +179,9 @@ let rec latest (d : t) (e : Machine.event) : Machine.event =
       | Machine.Mouse (_, _, b') when b' = b -> latest d (Queue.pop d.queue)
       | _ -> e)
   | _ -> e
+(*e: function [[Display.latest]] *)
 
+(*s: function [[Display.window_program]] *)
 (* tiny-machine-window, beside this program: by dune's name in its
  * build directory, else installed. *)
 let window_program () : string =
@@ -165,7 +189,9 @@ let window_program () : string =
   if Filename.check_suffix Sys.executable_name ".exe" then
     Filename.concat dir "../../../../tiny/TinyMachine/hosts/sdl/TinyMachineWindow.exe"
   else Filename.concat dir "tiny-machine-window"
+(*e: function [[Display.window_program]] *)
 
+(*s: function [[Display.window]] *)
 (* [window m]: m's screen in a window, its events from there. *)
 let window (m : Machine.t) : t =
   let d = { m; shown = ""; queue = Queue.create (); waited = 0 } in
@@ -241,3 +267,5 @@ let window (m : Machine.t) : t =
   in
   m.stopped <- stopped;
   d
+(*e: function [[Display.window]] *)
+(*e: micro/machine/hosts/unix/Display.ml *)

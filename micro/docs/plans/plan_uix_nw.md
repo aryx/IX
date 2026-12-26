@@ -10,9 +10,9 @@ would use syncweb to automatically synchronize the code."
 code, and syncweb will keep them and the sources of `micro/` the same.
 
 **Status: steps 1, 2 and 3 (the pilot) are done, and of step 4 the
-Introduction, the Overview, the Machine and the Core Library
-(2026-12-26). A review by the author is next, then Part II, the
-compiler.**
+Introduction, the Overview, Part I (which the author read and likes)
+and Part II, the compiler (2026-12-26). A review of Part II by the
+author is next, then Part III, the kernel.**
 
 ## Decided
 

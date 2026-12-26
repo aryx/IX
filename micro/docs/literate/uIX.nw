@@ -5712,6 +5712,2166 @@ let unzip (l : ('a * 'b) list) : 'a list * 'b list =
 \label{chap:codegen}
 %files: compiler/Emit.ml Prims.ml Expr.ml Compile.ml
 
+%claude:
+We have a tree in which all the names are known and all the types were verified. It remains to translate it to the instructions of
+the machine of Chapter~\ref{chap:machine}. This chapter shows where everything that makes a high-level
+language disappears: the closures, the exceptions, the pattern matching, and the allocation all become loads, stores, and
+jumps.
+
+%claude:
+The code generator is made of four modules. [[Emit]] contains the data structures and the short sequences of
+instructions used everywhere, [[Prims]] the primitives and the allocation, [[Expr]] the expressions, and
+[[Compile]] the toplevel definitions and the final image.
+
+\section{Overview}
+
+\subsection{An example}
+
+%claude:
+Let us look first at the result for [[length_from_]], the function we have followed since Chapter~\ref{chap:ast}. In this code, [[$1]] is the integer 1 of u-ML, so the
+word 3, and the names of the labels were changed to be readable:
+\begin{vdiagram}
+  let rec length_from_ (l : 'a list) (n : int) : int =
+    match l with [] -> n | _ :: rest -> length_from_ rest (n + 1)
+
+  length_from_:
+    ENTER
+    LOCAL -4              push l: this is now the local 0
+
+    LOCAL 0               case []:   is it the integer 0?
+    EQ $0
+    JUMPZ case2
+    LOCAL -5                push n
+    SETLOCAL 0              the result replaces the local 0
+    JUMP end
+
+  case2:
+    LOCAL 0               case ::    is it a block?
+    AND 1
+    JUMPNZ failure
+    LOCAL 0                          is its tag 0?
+    LOAD -4
+    AND 255
+    CONST 0
+    EQ
+    JUMPZ failure
+    LOCAL 0                 push rest, the second field: the local 1
+    LOAD 4
+    LOCAL -5                push n + 1
+    CONST $1
+    SUB 1
+    ADD
+    LOCAL 1                 push rest
+    GLOBAL length_from_     push the closure of the function
+    SETLOCAL -3             the three words go over
+    SETLOCAL -4               those of the caller
+    SETLOCAL -5
+    LEAVE
+    JUMP length_from_       and this is a loop
+
+  failure:
+    ...                   call Stdlib.match_failure_
+  end:
+    SETLOCAL -5           the result, over the last argument
+    LEAVE
+    RET 2
+\end{vdiagram}
+
+%claude:
+You can recognize the structure of the source. This is the property of a stack machine. The code of an expression
+is the code of its parts, one after the other, then one instruction, and its result is always left on the top of the stack. There is no
+other choice to make.
+
+%claude:
+This code is not perfect. For example the tag of a list is tested, but a list that is not [[[]]] can only be
+a [[::]]. A better compiler would know it. This one prefers to stay small.
+
+\subsection{The rules}
+
+%claude:
+Here are the conventions on which everything else is based:
+\begin{itemize}
+\item The code of an expression pushes one word, its value.
+\item A local variable is a place in the stack. A [[let]] just computes its value, and leaves it there.
+\item A function is a {closure}, a block that contains the address of its code, then the
+values of the variables that it uses and that are defined outside.
+\item The arguments are pushed from the last to the first, and then the closure.
+\item When a function may call something or allocate, {the stack contains only values}, that is addresses of blocks and
+integers with their low bit set. The garbage collector will read the stack, and it must not take a number for an address.
+\end{itemize}
+
+%claude:
+The last rule is the most difficult to respect, because nothing verifies it, and an error does not appear until the collector runs
+at the wrong moment. You will see its consequences in several places.
+
+\section{What is emitted}
+
+%claude:
+The code generator does not write bytes directly. It produces a list of {items}: a label, an instruction, or a word of
+data:
+
+<<type [[Emit.item]]>>=
+type item =
+  | Label of string
+  | Ins of Opcode.t * operand
+  | Word of operand
+@
+
+<<type [[Emit.operand]]>>=
+(* A word of the image: a number, an int (its word is 2n+1), up to four
+ * bytes of a string, or a label's address. The int and the bytes are
+ * kept apart from Num because on micro-machine micro-ml's own ints have
+ * 30 bits: 2n+1 needs 31 and four bytes 32, so they are written to the
+ * image byte by byte (assemble()). *)
+type operand = Num of int | Int of int | Chars of string | Lab of string
+@
+
+%claude:
+A label has a name here, and will get an address at the very end. The difference between [[Num 1]] and [[Int 1]] is
+the difference between the word 1 and the integer 1 of u-ML, which is the word 3.
+
+%claude:
+The items are accumulated in the state of the generator. There are several lists, because while the code of a function is generated, one
+finds strings that must go with the data, or another function whose code must go elsewhere:
+
+<<type [[Emit.state]]>>=
+type state = {
+  mutable modname : string;
+  mutable file : string;
+  mutable code : item list;  (* the current function's, reversed *)
+  mutable funs : item list;  (* the functions done, reversed *)
+  mutable data : item list;  (* reversed *)
+  mutable globals : item list;  (* the slots, reversed *)
+  mutable nlabel : int;
+  values : (string, value) Hashtbl.t;
+  constrs : (string, cinfo) Hashtbl.t;
+  fields : (string, finfo) Hashtbl.t;
+  addrs : (string, int) Hashtbl.t;  (* the labels placed, by place() *)
+  mutable exports : string list;
+    (* the module's labels that another module's code may name: its
+     * values', its exceptions' (Compile.forget()) *)
+  (* For a profile (micro-machine -profile): each function's label with
+   * the toplevel name it is part of, M.f, the one being compiled
+   * (current); an inner function counts as its toplevel's. *)
+  mutable current : string;
+  mutable names : (string * string) list;
+  (* opti: the small functions made where they are called (inline()),
+   * by qualified name, and the ones being made, so that none is made in
+   * itself *)
+  mutable inlines : (string, string list * Tree.expr) Hashtbl.t;
+  mutable inlining : string list;
+}
+@
+
+<<functions [[Emit]] create and error>>=
+(* An error: the file, what is wrong. *)
+exception Error of string * string
+
+let create () : state =
+  { modname = ""; file = ""; code = []; funs = []; data = []; globals = [];
+    nlabel = 0; values = Hashtbl.create 1024; constrs = Hashtbl.create 1024;
+    fields = Hashtbl.create 1024; addrs = Hashtbl.create 1024; exports = [];
+    current = ""; names = []; inlines = Hashtbl.create 256; inlining = [] }
+
+let error (st : state) (msg : string) : 'a = raise (Error (st.file, msg))
+@
+
+%claude:
+All the lists are reversed. Adding an element at the front of a list costs almost nothing, and a single [[List.rev]] at the end puts
+everything in order. The function [[emit]] adds one instruction:
+
+<<function [[Emit.emit]]>>=
+(* opti: CONST n; ADD is ADD n, and so on: 10% fewer instructions. *)
+let emit (st : state) (op : Opcode.t) (x : int) : unit =
+  match st.code with
+  | Ins (Opcode.Const, o) :: rest
+    when x = 0 && o <> Num 0 && binary op ->
+      st.code <- Ins (op, o) :: rest
+  | code -> st.code <- Ins (op, Num x) :: code
+@
+
+<<function [[Emit.binary]]>>=
+(* The instructions that take their second operand from the stack, or
+ * have it, when it is not 0 (machine.md). *)
+let binary (op : Opcode.t) : bool =
+  match op with
+  | Opcode.Add | Opcode.Sub | Opcode.Mul | Opcode.Div | Opcode.Mod | Opcode.And
+  | Opcode.Or | Opcode.Xor | Opcode.Lsl | Opcode.Lsr | Opcode.Asr | Opcode.Eq
+  | Opcode.Ne | Opcode.Lt | Opcode.Le | Opcode.Gt | Opcode.Ge | Opcode.Call ->
+      true
+  | _ -> false
+@
+
+%claude:
+This is a small optimization. When an addition is emitted just after a constant, the two become one instruction,
+since the machine accepts the second operand inside the instruction. The rest of the generator does not
+know about it. Such a transformation on the last instructions is called a {peephole} optimization.
+
+<<functions [[Emit]] other ways to emit>>=
+let emits (st : state) (ops : (Opcode.t * int) list) : unit =
+  List.iter (fun (op, x) -> emit st op x) ops
+
+(* A block's word k, its byte offset 4k (k = -1, its header). *)
+let field (st : state) (k : int) : unit = emit st Opcode.Load (4 * k)
+let setfield (st : state) (k : int) : unit = emit st Opcode.Store (4 * k)
+
+let emit_int (st : state) (op : Opcode.t) (n : int) : unit =
+  st.code <- Ins (op, Int n) :: st.code
+
+let emit_lab (st : state) (op : Opcode.t) (l : string) : unit =
+  st.code <- Ins (op, Lab l) :: st.code
+
+let label (st : state) (l : string) : unit = st.code <- Label l :: st.code
+
+let new_label (st : state) : string =
+  st.nlabel <- st.nlabel + 1;
+  "L" ^ string_of_int st.nlabel
+@
+
+\subsection{Data}
+
+%claude:
+The constants of the source, such as strings, become blocks written in the image. They have a header like those of the heap,
+since the functions that use them cannot see the difference:
+
+<<functions [[Emit]] static blocks>>=
+let header (size : int) (tag : int) : int = (size * 1024) + tag
+
+(* A static block: its header, then its words; its label the first's. *)
+let block (st : state) (tag : int) (words : operand list) : string =
+  let l = new_label st in
+  st.data <- Label l :: Word (Num (header (List.length words) tag)) :: st.data;
+  List.iter (fun w -> st.data <- Word w :: st.data) words;
+  l
+@
+
+<<functions [[Emit]] static strings>>=
+(* [chars s i]: s's bytes from i, four to a word. *)
+let rec chars (s : string) (i : int) : operand list =
+  let n = String.length s in
+  if i >= n then []
+  else Chars (String.sub s i (min 4 (n - i))) :: chars s (i + 4)
+
+let string_words (s : string) : operand list =
+  Int (String.length s) :: chars s 0
+
+let string_block (st : state) (s : string) : string =
+  block st 252 (string_words s)
+@
+
+\section{Names}
+
+%claude:
+What does a name mean for the code generator? There are two answers, one for the global names, and one for the
+local ones.
+
+\subsection{Global names}
+
+%claude:
+A global name is in a table. It is either a {slot}, a word of the image that contains its value, or a primitive:
+
+<<types [[Emit]] known functions and global values>>=
+(* A function known where it is called: the label of its code and how
+ * many arguments this code takes at once (apply). *)
+type known = string * int
+
+(* What a global name is: a slot (its label), holding a known function
+ * or any value, or a primitive of the machine (its name, its arity). *)
+type value = Gslot of string * known option | Gprim of string * int
+@
+
+%claude:
+The type [[known]] is important for the speed. Most calls are calls of functions defined with a [[let]]. The compiler then
+knows the address of the code and the number of parameters, and does not need to look in the closure.
+
+%claude:
+The constructors are numbered. The ones without arguments become the integers 0, 1, 2, ..., and the others get a tag, also counted from
+0. For a field, the generator must know its position in the block:
+
+<<types [[Emit]] constructors and fields>>=
+(* A constructor: its tag (its rank among the constant ones, or among
+ * those with arguments), its arity; for an exception, the label of its
+ * identity and, if it has no argument, of its value (a static block). *)
+type cinfo = { ctag : int; carity : int; cexn : string; cvalue : string }
+
+(* A record's field: its index, the record's size. *)
+type finfo = { findex : int; fsize : int }
+@
+
+<<functions [[Emit]] declarations>>=
+(* [add_constr st i (c, args)]: c, the i-th constant constructor or the
+ * i-th with arguments. *)
+let add_constr (st : state) (i : int) ((c, args) : string * Tree.ty list)
+    : unit =
+  Hashtbl.replace st.constrs (st.modname ^ "." ^ c)
+    { ctag = i; carity = List.length args; cexn = ""; cvalue = "" }
+
+let register_type (st : state) (d : Tree.tydef) : unit =
+  match d.tkind with
+  | Tree.Variant cs ->
+      List.iteri (add_constr st) (List.filter (fun (_, a) -> a = []) cs);
+      List.iteri (add_constr st) (List.filter (fun (_, a) -> a <> []) cs)
+  | Tree.Recordty fs ->
+      let n = List.length fs in
+      List.iteri
+        (fun i (f, _, _) ->
+          Hashtbl.replace st.fields (st.modname ^ "." ^ f)
+            { findex = i; fsize = n })
+        fs
+  | Tree.Alias _ -> ()
+
+let register_exn (st : state) (c : string) (args : Tree.ty list) : unit =
+  let name = if st.modname = "Stdlib" then c else st.modname ^ "." ^ c in
+  let id = string_block st name in
+  let value = if args = [] then block st 0 [ Lab id ] else "" in
+  st.exports <- id :: value :: st.exports;
+  Hashtbl.replace st.constrs (st.modname ^ "." ^ c)
+    { ctag = 0; carity = List.length args; cexn = id; cvalue = value }
+@
+
+%claude:
+An exception is a block whose first field is the address of a string, its name. This address identifies the exception. If it has no argument,
+its block never changes, so it is made once in the data, and [[raise Not_found]] does not allocate anything.
+
+<<functions [[Emit]] looking up a global name>>=
+(* A global name, qualified by Types.
+ * opti: tables, not lists: a module names hundreds of values, and
+ * Stdlib's, its operators among them, were the last of the list. The
+ * boot runs 22% fewer instructions. *)
+let lookup (st : state) (l : (string, 'a) Hashtbl.t) (name : string)
+    (what : string) : 'a =
+  try Hashtbl.find l name
+  with Not_found -> error st ("unbound " ^ what ^ " " ^ name)
+
+let global_value (st : state) (name : string) : value =
+  lookup st st.values name "value"
+
+let constr (st : state) (c : string) : cinfo =
+  match c with
+  | "false" | "()" | "[]" -> { ctag = 0; carity = 0; cexn = ""; cvalue = "" }
+  | "true" -> { ctag = 1; carity = 0; cexn = ""; cvalue = "" }
+  | "::" -> { ctag = 0; carity = 2; cexn = ""; cvalue = "" }
+  | _ -> lookup st st.constrs c "constructor"
+@
+
+\subsection{Local names}
+
+%claude:
+A local name can be in four places:
+
+<<type [[Emit.var]]>>=
+(* A local name: a slot of the frame, the argument of this rank, a free
+ * variable (its field in the closure), or the function itself; and one
+ * of these that holds a known function. *)
+type var =
+  | Vlocal of int
+  | Varg of int
+  | Venv of int
+  | Vself
+  | Vknown of known * var
+@
+
+<<type [[Emit.env]]>>=
+(* The names in scope: the function's own (vars), then those of the
+ * functions around it (outer), of which the ones used so far are
+ * captured, each a field of the closure; and how many words the frame
+ * has pushed (depth). *)
+type env = {
+  vars : (string * var) list;
+  outer : (string * var) list;
+  captured : (string * var) list ref;
+  depth : int;
+  words : int;  (* what the caller pushed: the arguments, the closure *)
+}
+@
+
+%claude:
+The most important field of the environment is [[depth]], the number of words pushed by the function until now. The generator does
+not execute the program, but it knows at each point the height of the stack. So the next value pushed
+will be the local number [[depth]], and a variable is found again by its number. This is why most functions receive a new environment
+when something was pushed:
+
+<<functions [[Emit]] environments>>=
+(* The toplevel's. *)
+let nowhere () : env =
+  { vars = []; outer = []; captured = ref []; depth = 0; words = 2 }
+
+let push (env : env) : env = { env with depth = env.depth + 1 }
+let pushn (env : env) (n : int) : env = { env with depth = env.depth + n }
+@
+
+%claude:
+The code that pushes a variable follows directly from its place in the frame. You can compare it with the figure of the frame in Chapter~\ref{chap:machine}:
+
+<<function [[Expr.push_var]]>>=
+(* The local v pushed. *)
+let rec push_var (st : Emit.state) (v : Emit.var) : unit =
+  match v with
+  | Emit.Vlocal k -> Emit.emit st Opcode.Local k
+  | Emit.Varg i -> Emit.emit st Opcode.Local (Emit.arg_slot i)
+  | Emit.Venv i ->
+      Emit.emit st Opcode.Local Emit.clo_slot;
+      Emit.field st i
+  | Emit.Vself -> Emit.emit st Opcode.Local Emit.clo_slot
+  | Emit.Vknown (_, v) -> push_var st v
+@
+
+<<constants [[Emit]] slots of a frame>>=
+let unit_word : int = 1
+
+(* A frame's words above fp, as LOCAL's slots (machine.md): the
+ * arguments, the last the deepest, and the closure, which the caller
+ * pushed, CALL's return address and ENTER's fp. *)
+let arg_slot (i : int) : int = -4 - i
+let clo_slot : int = -3
+let ret_slot : int = -2
+let fp_slot : int = -1
+@
+
+%claude:
+The last case is a name defined outside the function that uses it, and so a field of the closure. But which names must be put in the closure? One could
+compute them before, with a pass on the body of the function. There is a simpler way: generate the code first, and note the
+names from outside when they are met:
+
+<<function [[Expr.find_var]]>>=
+(* The local x, None for a global. A name of a function around this one
+ * is captured the first time it is met: the closure's next field. So
+ * the closure's fields are known once its code is compiled, without a
+ * pass for the free variables (as Lua's compiler does). *)
+let find_var (x : string) (env : Emit.env) : Emit.var option =
+  let v =
+    match List.assoc_opt x env.vars with
+    | None -> List.assoc_opt x !(env.captured)
+    | v -> v
+  in
+  match v with
+  | None when List.mem_assoc x env.outer ->
+      let field = Emit.Venv (List.length !(env.captured) + 1) in
+      let v =
+        match List.assoc x env.outer with
+        | Emit.Vknown (k, _) -> Emit.Vknown (k, field)
+        | _ -> field
+      in
+      env.captured := !(env.captured) @ [ (x, v) ];
+      Some v
+  | v -> v
+@
+
+%claude:
+The first time that [[x]] is found in [[outer]], it is added to [[captured]], and its rank in this list gives its
+field in the closure, the field 0 being the code. When the code of the function is finished, the list is complete, and the generator can make the closure.
+
+<<function [[Expr.var]]>>=
+and var (st : Emit.state) (env : Emit.env) (x : string) : unit =
+  match find_var x env with
+  | Some v -> push_var st v
+  | None -> (
+      match Emit.global_value st x with
+      | Emit.Gslot (l, _) -> Emit.emit_lab st Opcode.Global l
+      | Emit.Gprim (_, n) -> expr st env (eta x n 1 []) false)
+@
+
+%claude:
+For a global name, the value is in its slot. If the name is a primitive and is not called, as in [[List.fold_left (+) 0 l]], there is no function to push. So one is
+created, [[fun _e1 _e2 -> _e1 + _e2]], and compiled:
+
+<<function [[Expr.eta]]>>=
+(* [eta x n 1 []]: fun _e1 ... _en -> x _e1 ... _en, the primitive x
+ * as a value. *)
+let rec eta (x : string) (n : int) (i : int) (args : Tree.expr list)
+    : Tree.expr =
+  if i > n then Tree.Apply (Tree.Var x, List.rev args)
+  else
+    let a = "_e" ^ string_of_int i in
+    Tree.Fun (a, None, eta x n (i + 1) (Tree.Var a :: args))
+@
+
+\section{Expressions}
+
+%claude:
+We can now look at the main function. The last parameter, [[tail]], says if the value of the expression is also the result of the
+function. It is used for the calls:
+
+<<function [[Expr.expr]]>>=
+let rec expr (st : Emit.state) (env : Emit.env) (e : Tree.expr) (tail : bool)
+    : unit =
+  match e with
+  <<[[Expr.expr()]] cases, constants and names>>
+  <<[[Expr.expr()]] cases, constructors and calls>>
+  <<[[Expr.expr()]] cases, functions>>
+  <<[[Expr.expr()]] cases, annotations>>
+  <<[[Expr.expr()]] cases, definitions>>
+  <<[[Expr.expr()]] cases, match>>
+  <<[[Expr.expr()]] cases, try>>
+  <<[[Expr.expr()]] cases, conditional and sequence>>
+  <<[[Expr.expr()]] cases, tuples and records>>
+  <<[[Expr.expr()]] cases, copy of a record>>
+  <<[[Expr.expr()]] cases, access to a field>>
+  <<[[Expr.expr()]] cases, loops>>
+@
+
+\subsection{Constants, sequences, and definitions}
+
+<<[[Expr.expr()]] cases, constants and names>>=
+| Tree.Int n -> Emit.emit_int st Opcode.Const n
+| Tree.Char n -> Emit.emit_int st Opcode.Const n
+| Tree.String s -> Emit.emit_lab st Opcode.Const (Emit.string_block st s)
+| Tree.Var x -> var st env x
+@
+
+%claude:
+In a sequence, the value of the first expression is removed:
+
+<<[[Expr.expr()]] cases, conditional and sequence>>=
+| Tree.If (c, a, b) ->
+    let other = Emit.new_label st and fin = Emit.new_label st in
+    cond st env c false other;
+    expr st env a tail;
+    Emit.emit_lab st Opcode.Jump fin;
+    Emit.label st other;
+    expr st env b tail;
+    Emit.label st fin
+| Tree.Seq (a, b) ->
+    expr st env a false;
+    Emit.emit st Opcode.Pop 1;
+    expr st env b tail
+@
+
+%claude:
+A [[let]] computes its values, then its body, whose result is now above them. The result must take their
+place, which is the job of [[slide]]:
+\begin{vdiagram}
+   let x = 1 in x + 2
+
+     ... $1                 the value of x, the local d
+     ... $1 $3              the body, computed above it
+     ... $3                 after SETLOCAL d
+\end{vdiagram}
+
+<<[[Expr.expr()]] cases, definitions>>=
+| Tree.Let (bs, body) ->
+    let d = env.depth in
+    let vars =
+      List.mapi (fun i (x, e) -> (x, bound st (Emit.pushn env i) "" e)) bs
+    in
+    let n = List.length bs in
+    let vars = List.rev vars @ env.vars in
+    expr st { env with vars; depth = d + n } body tail;
+    slide st d (n - 1)
+| Tree.Letrec (f, e, body) ->
+    let d = env.depth in
+    let vars = (f, bound st env f e) :: env.vars in
+    expr st { env with vars; depth = d + 1 } body tail;
+    slide st d 0
+@
+
+<<functions [[Expr]] push all and slide>>=
+(* The values of es pushed, each a word deeper. *)
+and push_all (st : Emit.state) (env : Emit.env) (es : Tree.expr list) : unit =
+  List.iteri (fun i e -> expr st (Emit.pushn env i) e false) es
+
+(* The result on top, the n words under it and the slot d's word
+ * dropped: the result in slot d. *)
+and slide (st : Emit.state) (d : int) (n : int) : unit =
+  Emit.emit st Opcode.Setlocal d;
+  if n > 0 then Emit.emit st Opcode.Pop n
+@
+
+\subsection{Loops}
+
+%claude:
+For the loops, one must generate two labels, one for the start and one for the end:
+
+<<[[Expr.expr()]] cases, loops>>=
+| Tree.While (c, body) ->
+    let loop = Emit.new_label st and fin = Emit.new_label st in
+    Emit.label st loop;
+    cond st env c false fin;
+    expr st env body false;
+    Emit.emit st Opcode.Pop 1;
+    Emit.emit_lab st Opcode.Jump loop;
+    Emit.label st fin;
+    Emit.emit st Opcode.Const Emit.unit_word
+| Tree.For (x, a, b, body) ->
+    let loop = Emit.new_label st and fin = Emit.new_label st in
+    let d = env.depth in
+    expr st env a false;
+    expr st (Emit.push env) b false;
+    Emit.label st loop;
+    Emit.emits st [ (Opcode.Local, d); (Opcode.Local, d + 1) ];
+    Emit.emit st Opcode.Gt 0;
+    Emit.emit_lab st Opcode.Jumpnz fin;
+    let vars = (x, Emit.Vlocal d) :: env.vars in
+    expr st { env with vars; depth = d + 2 } body false;
+    Emit.emits st [ (Opcode.Pop, 1); (Opcode.Local, d); (Opcode.Const, 2) ];
+    Emit.emit st Opcode.Add 0;
+    Emit.emit st Opcode.Setlocal d;
+    Emit.emit_lab st Opcode.Jump loop;
+    Emit.label st fin;
+    Emit.emits st [ (Opcode.Pop, 2); (Opcode.Const, Emit.unit_word) ]
+@
+
+%claude:
+The index of the [[for]] is the local [[d]] and its last value the local [[d + 1]]. The [[CONST 2; ADD]] is not a mistake:
+adding 1 to the integer $n$ is adding 2 to the word $2n+1$.
+
+\subsection{Conditions}
+
+%claude:
+A condition such as [[n < 10]] could be computed as any other expression, giving [[true]] or [[false]], which would then be compared. But the
+machine already gives a word 0 or 1 that the jumps accept. So the conditions have their own function,
+which does not push a value but jumps to a label [[l]] if the condition is equal to [[on]]:
+
+<<function [[Expr.cond]]>>=
+(* The code that jumps to l when c is on (true or false), else goes on.
+ * A comparison jumps on the machine's 0 or 1, never made a bool; so do
+ * not, and an if of them, && and || (the parser's ifs of true and
+ * false). Any other bool is made the word 0 or 1. *)
+and cond (st : Emit.state) (env : Emit.env) (c : Tree.expr) (on : bool)
+    (l : string) : unit =
+  match c with
+  | Tree.Constr (b, []) when b = "true" || b = "false" ->
+      if (b = "true") = on then Emit.emit_lab st Opcode.Jump l
+  | Tree.If (a, b, e) ->
+      let other = Emit.new_label st and fin = Emit.new_label st in
+      cond st env a false other;
+      cond st env b on l;
+      Emit.emit_lab st Opcode.Jump fin;
+      Emit.label st other;
+      cond st env e on l;
+      Emit.label st fin
+  | c -> (
+      match full_prim st env c with
+      | Some ("not", es) -> cond st env (List.hd es) (not on) l
+      | Some (p, es) ->
+          let _, ops, w = Prims.prim_row st p in
+          push_prim st env p es;
+          Emit.emits st ops;
+          if w = Prims.Value then Prims.untag st Prims.N;
+          jump_if st on l
+      | None ->
+          expr st env c false;
+          Prims.untag st Prims.N;
+          jump_if st on l)
+@
+
+<<function [[Expr.jump_if]]>>=
+(* [jump_if st on l]: the jump to l when the machine's word on top is on
+ * (1 for true). *)
+let jump_if (st : Emit.state) (on : bool) (l : string) : unit =
+  Emit.emit_lab st (if on then Opcode.Jumpnz else Opcode.Jumpz) l
+@
+
+%claude:
+The second case is the nicest one. Remember that the parser translates [[a && b]] to [[if a then b else false]]. With the rule for
+[[If]] and the one for the constants, [[if a && b then x else y]] becomes two jumps, without any special code for [[&&]].
+
+\subsection{Blocks}
+
+%claude:
+To make a tuple, a record, or a constructor, one pushes its fields and calls the function that allocates, explained later in this chapter:
+
+<<[[Expr.expr()]] cases, tuples and records>>=
+| Tree.Tuple es ->
+    push_all st env es;
+    Prims.alloc st env.depth (List.length es) 0
+| Tree.Record fs ->
+    let size = (field_of st (fst (List.hd fs))).fsize in
+    let sorted =
+      List.sort
+        (fun (a, _) (b, _) ->
+          compare (field_of st a).findex (field_of st b).findex)
+        fs
+    in
+    if List.length fs <> size then
+      Emit.error st "a record with fields missing";
+    push_all st env (List.map snd sorted);
+    Prims.alloc st env.depth size 0
+@
+
+%claude:
+The fields of a record are sorted, because the source can give them in any order. For [[with]], those that are not mentioned are
+read from the old record:
+
+<<[[Expr.expr()]] cases, copy of a record>>=
+| Tree.With (r, fs) ->
+    let size = (field_of st (fst (List.hd fs))).fsize in
+    let t = env.depth in
+    expr st env r false;
+    for i = 0 to size - 1 do
+      let env = Emit.pushn env (1 + i) in
+      match List.filter (fun (f, _) -> (field_of st f).findex = i) fs with
+      | (_, e) :: _ -> expr st env e false
+      | [] ->
+          Emit.emit st Opcode.Local t;
+          Emit.field st i
+    done;
+    Prims.alloc st (t + 1) size 0;
+    Emit.emit st Opcode.Setlocal t
+@
+
+<<[[Expr.expr()]] cases, access to a field>>=
+| Tree.Field (r, f) ->
+    expr st env r false;
+    Emit.field st (field_of st f).findex
+| Tree.Setfield (r, f, v) ->
+    expr st env r false;
+    expr st (Emit.push env) v false;
+    Emit.setfield st (field_of st f).findex;
+    Emit.emit st Opcode.Const Emit.unit_word
+@
+
+<<function [[Expr.field_of]]>>=
+let field_of (st : Emit.state) (f : string) : Emit.finfo =
+  Emit.lookup st st.fields f "field"
+@
+
+<<[[Expr.expr()]] cases, constructors and calls>>=
+| Tree.Constr (c, es) -> construct st env c es
+| Tree.Apply (f, args) -> apply st env f args tail
+@
+
+<<function [[Expr.construct]]>>=
+and construct (st : Emit.state) (env : Emit.env) (c : string)
+    (es : Tree.expr list) : unit =
+  let ci = Emit.constr st c in
+  match () with
+  | _ when ci.cexn <> "" && es = [] -> Emit.emit_lab st Opcode.Const ci.cvalue
+  | _ when ci.cexn <> "" ->
+      Emit.emit_lab st Opcode.Const ci.cexn;
+      push_all st (Emit.push env) es;
+      Prims.alloc st env.depth (ci.carity + 1) 0
+  | _ when ci.carity = 0 -> Emit.emit_int st Opcode.Const ci.ctag
+  | _ ->
+      push_all st env es;
+      Prims.alloc st env.depth ci.carity ci.ctag
+@
+
+<<[[Expr.expr()]] cases, annotations>>=
+| Tree.Annot (e, _) -> expr st env e tail  (* none: Types removed them *)
+@
+
+\section{Primitives and allocation}
+
+\subsection{Values and words}
+
+%claude:
+The primitives are the functions declared with [[external]] in Chapter~\ref{chap:library}. They work on words, but the program has values, so there are
+conversions to do. For an integer $n$, three words are interesting:
+\begin{center}
+{\small
+\begin{tabular}{lll}
+\toprule
+{\bf Name} & {\bf Word} & {\bf Obtained from the value by} \\
+\otoprule
+[[Value]] & $2n+1$ & nothing \\
+[[N2]] & $2n$ & subtracting 1 \\
+[[N]] & $n$ & shifting to the right by 1 \\
+\bottomrule
+\end{tabular}
+}
+\end{center}
+
+<<type [[Prims.word]]>>=
+(* What a word on the stack is to u-ML: a value (a block's address, or
+ * an int n as 2n+1), or what the machine computes with, n itself or
+ * 2n; Nothing for an instruction that pushes no word. *)
+type word = Value | N | N2 | Nothing
+@
+
+%claude:
+To add $a$ and $b$, it is not necessary to convert both. The sum of the words $2a+1$ and $2b$ is $2(a+b)+1$, already the
+value of the result. So [[add]] wants a [[Value]] and an [[N2]], and gives a [[Value]]. The product of $2a$ and $b$ is $2ab$, an [[N2]].
+For each primitive, a table contains the words it wants, its instructions, and the word it leaves:
+
+<<constant [[Prims.prims]]>>=
+(* The primitives: the words their instructions want as arguments (a
+ * Value is untagged to them, untag()), the instructions, the word these
+ * leave (made a value again, tag()). So a + b is A + 2b, and a * b is
+ * 2a * b with its low bit set. A comparison leaves the machine's 0 or
+ * 1, which cond() jumps on.
+ *
+ * makeref and alloc have no instructions here: prim() makes them. *)
+let prims : (string * (word list * (Opcode.t * int) list * word)) list =
+  <<[[Prims.prims]] arithmetic>>
+    <<[[Prims.prims]] identity and raise>>
+    <<[[Prims.prims]] blocks>>
+    <<[[Prims.prims]] memory by address>>
+    <<[[Prims.prims]] stacks and traps>>
+    ("io", ([ N; N; N; N ], Emit.device, N)) ]
+@
+
+<<[[Prims.prims]] arithmetic>>=
+[ ("add", ([ Value; N2 ], [ (Opcode.Add, 0) ], Value));
+  ("sub", ([ Value; N2 ], [ (Opcode.Sub, 0) ], Value));
+  ("mul", ([ N2; N ], [ (Opcode.Mul, 0) ], N2));
+  ("div", ([ N; N ], [ (Opcode.Div, 0) ], N));
+  ("mod", ([ N2; N2 ], [ (Opcode.Mod, 0) ], N2));
+  (* -(2n+1) + 2 *)
+  ("neg",
+   ([ Value ], [ (Opcode.Neg, 0); (Opcode.Const, 2); (Opcode.Add, 0) ],
+    Value));
+  ("land", ([ Value; Value ], [ (Opcode.And, 0) ], Value));
+  ("lor", ([ Value; Value ], [ (Opcode.Or, 0) ], Value));
+  ("lxor", ([ Value; Value ], [ (Opcode.Xor, 0) ], N2));
+  ("lsl", ([ N2; N ], [ (Opcode.Lsl, 0) ], N2));
+  (* (the low bit is one of n's, or the tag: set in any case) *)
+  ("lsr", ([ Value; N ], [ (Opcode.Lsr, 0) ], N2));
+  ("asr", ([ Value; N ], [ (Opcode.Asr, 0) ], N2));
+  ("eq", ([ Value; Value ], [ (Opcode.Eq, 0) ], N));
+  ("ne", ([ Value; Value ], [ (Opcode.Ne, 0) ], N));
+  ("lt", ([ Value; Value ], [ (Opcode.Lt, 0) ], N));
+  ("le", ([ Value; Value ], [ (Opcode.Le, 0) ], N));
+  ("gt", ([ Value; Value ], [ (Opcode.Gt, 0) ], N));
+  ("ge", ([ Value; Value ], [ (Opcode.Ge, 0) ], N));
+  (* 4 - 3 is 1, 4 - 1 is 3 *)
+  ("not",
+   ([ Value ], [ (Opcode.Neg, 0); (Opcode.Const, 4); (Opcode.Add, 0) ],
+    Value));
+@
+
+%claude:
+The comparisons work directly on the values, since $2a+1 < 2b+1$ is the same as $a < b$.
+
+<<[[Prims.prims]] identity and raise>>=
+("identity", ([ Value ], [], Value));
+("magic", ([ Value ], [], Value));
+("raise", ([ Value ], Emit.raise_code, Value));
+@
+
+<<[[Prims.prims]] blocks>>=
+(* blocks; a string's bytes are after its length's word *)
+("makeref", ([ Value ], [], Value));
+("alloc", ([ Value; Value ], [], Value));
+("isint", ([ Value ], [ (Opcode.Const, 1); (Opcode.And, 0) ], N));
+("tag", ([ Value ], Emit.header_tag, N));
+("size",
+ ([ Value ], [ (Opcode.Load, -4); (Opcode.Const, 10); (Opcode.Lsr, 0) ],
+  N));
+("field0", ([ Value ], [ (Opcode.Load, 0) ], Value));
+("setfield0", ([ Value; Value ], [ (Opcode.Store, 0) ], Nothing));
+("getidx", ([ Value; N ], [ (Opcode.Loadx, 0) ], Value));
+("setidx", ([ Value; N; Value ], [ (Opcode.Storex, 0) ], Nothing));
+("getbyte", ([ Value; N ], [ (Opcode.Loadb, 4) ], N));
+("setbyte", ([ Value; N; N ], [ (Opcode.Storeb, 4) ], Nothing));
+@
+
+%claude:
+The header of a block is one word before it, hence the [[LOAD -4]]. For the bytes of a string, the 4 skips the length.
+
+<<[[Prims.prims]] memory by address>>=
+(* Mem's, on addresses; pokeb's byte is at an index from 0, which
+ * push_prim() pushes first *)
+("peek", ([ N ], [ (Opcode.Load, 0) ], N));
+("poke", ([ N; N ], [ (Opcode.Store, 0) ], Nothing));
+("peekb", ([ N ], [ (Opcode.Const, 0); (Opcode.Loadb, 0) ], N));
+("pokeb", ([ N; N ], [ (Opcode.Storeb, 0) ], Nothing));
+("obj", ([ N ], [], Value));
+("addr", ([ Value ], [], N));
+("sp", ([ Value ], [ (Opcode.Pop, 1); (Opcode.Sp, 0) ], N));
+@
+
+%claude:
+These ones are for the module [[Mem]] of the kernel, as are the next two, which will be explained with the threads:
+
+<<[[Prims.prims]] stacks and traps>>=
+(* Mem.switch: the stack left for the one at its sp, the argument,
+ * which the same switch left: fp and the innermost handler kept on
+ * the stack left, the word of the exception raised the scratch (no
+ * exception is on its way here); the result is the stack left's sp,
+ * on the stack taken *)
+("switch",
+ ([ N ],
+  [ (Opcode.Fp, 0); (Opcode.Global, Emit.trap_word); (Opcode.Sp, 0);
+    (Opcode.Setglobal, Emit.exn_word); (Opcode.Sp, 0); (Opcode.Load, 8);
+    (Opcode.Setsp, 0); (Opcode.Setglobal, Emit.trap_word);
+    (Opcode.Setfp, 0);
+    (Opcode.Pop, 1); (Opcode.Global, Emit.exn_word) ],
+  N));
+(* a trap's handler (Mem.set_handler) ended: its frame dropped, then
+ * the three words of the trap, the code interrupted going on *)
+("resume", ([ Value ], [ (Opcode.Leave, 0); (Opcode.Ret, 2) ], Value));
+@
+
+%claude:
+Two functions emit the conversions:
+
+<<functions [[Prims]] untag and tag>>=
+(* A value on top made the word w. opti: the word n that tag() just made
+ * a value is taken back as it was, by no instruction: a byte copied by
+ * LOADB then STOREB, say. *)
+let untag (st : Emit.state) (w : word) : unit =
+  match (w, st.code) with
+  | N, Ins (Opcode.Or, Num 1) :: Ins (Opcode.Lsl, Num 1) :: rest ->
+      st.code <- rest
+  | N, _ -> Emit.emits st [ (Opcode.Const, 1); (Opcode.Asr, 0) ]
+  | N2, _ -> Emit.emits st [ (Opcode.Const, 1); (Opcode.Sub, 0) ]
+  | (Value | Nothing), _ -> ()
+
+(* The word w on top made a value; Nothing, () pushed. *)
+let tag (st : Emit.state) (w : word) : unit =
+  match w with
+  | N ->
+      Emit.emits st
+        [ (Opcode.Const, 1); (Opcode.Lsl, 0); (Opcode.Const, 1);
+          (Opcode.Or, 0) ]
+  | N2 -> Emit.emits st [ (Opcode.Const, 1); (Opcode.Or, 0) ]
+  | Value -> ()
+  | Nothing -> Emit.emit st Opcode.Const Emit.unit_word
+@
+
+%claude:
+When an instruction produces an [[N]] and the next one wants an [[N]], the two conversions cancel each other. The function removes the
+instructions just emitted instead of adding new ones.
+
+<<function [[Expr.full_prim]]>>=
+(* The primitive e calls with all its arguments, and these. *)
+let full_prim (st : Emit.state) (env : Emit.env) (e : Tree.expr)
+    : (string * Tree.expr list) option =
+  match e with
+  | Tree.Apply (Tree.Var x, es) when find_var x env = None -> (
+      match Emit.global_value st x with
+      | Emit.Gprim (p, n) when n = List.length es -> Some (p, es)
+      | _ -> None)
+  | _ -> None
+@
+
+<<function [[Expr.push_prim]]>>=
+(* A primitive's arguments pushed, each made the word it wants. *)
+and push_prim (st : Emit.state) (env : Emit.env) (p : string)
+    (es : Tree.expr list) : unit =
+  let env =
+    if p = "pokeb" then (Emit.emit st Opcode.Const 0; Emit.push env) else env
+  in
+  let words, _, _ = Prims.prim_row st p in
+  let later = ref [] in
+  List.iteri
+    (fun i e ->
+      expr st (Emit.pushn env i) e false;
+      let rest = List.filteri (fun j _ -> j > i) es in
+      let w = List.nth words i in
+      if List.for_all (simple st env) rest then Prims.untag st w
+      else if w <> Prims.Value then later := (i, w) :: !later)
+    es;
+  (* An argument under a later one that may call is untagged in its
+   * slot once all are pushed: the collector must see only values. *)
+  List.iter
+    (fun (i, w) ->
+      Emit.emit st Opcode.Local (env.depth + i);
+      Prims.untag st w;
+      Emit.emit st Opcode.Setlocal (env.depth + i))
+    !later
+@
+
+%claude:
+Here is the first consequence of the rule on the stack. In [[a * f x]], the first operand must become $2a$. But if this is done immediately, the word $2a$ is on the
+stack while [[f]] runs. If the collector starts in [[f]], it sees an even word, and if this word is also in the heap, takes it for
+the address of a block, and changes it. The result would be a wrong number, from time to time. So when a later argument can call something, the conversion is
+done after all the arguments are pushed:
+
+<<function [[Expr.simple]]>>=
+(* An expression that neither calls nor allocates. *)
+and simple (st : Emit.state) (env : Emit.env) (e : Tree.expr) : bool =
+  match e with
+  | Tree.Int _ | Tree.Char _ -> true
+  | Tree.Field (e, _) -> simple st env e
+  | Tree.Var x -> (
+      match find_var x env with
+      | Some _ -> true
+      | None -> (
+          match Emit.global_value st x with
+          | Emit.Gslot _ -> true
+          | Emit.Gprim _ -> false))
+  | _ -> false
+@
+
+\subsection{Allocating a block}
+
+%claude:
+The heap of u-IX is as simple as possible. The free memory is one range, between two addresses called [[hp]] and
+[[hl]], and a block is taken at its beginning:
+\begin{vdiagram}
+      blocks already made      |   free                         |
+  -----------------------------+--------------------------------+------
+                               ^                                ^
+                               hp                               hl
+
+  after the allocation of a pair:
+
+  ---------------------+--------+--------+--------+-------------+------
+                       | header | field0 | field1 |             |
+  ---------------------+--------+--------+--------+-------------+------
+                                                  ^             ^
+                                                  hp            hl
+\end{vdiagram}
+
+%claude:
+[[hp]] and [[hl]] are words at fixed addresses, in the header of the image:
+
+<<constants [[Prims]] words of the header>>=
+(* Four more words of the header (assemble, finish): the collector, a
+ * closure of an int (the bytes wanted), set by the kernel's Heap; hp,
+ * where the next block goes, and hl, the end of the range it goes in;
+ * the address of allocate's code. *)
+let collector_word : int = 8
+let hp_word : int = 28
+let hl_word : int = 32
+let allocate_word : int = 36
+@
+
+%claude:
+There is one piece of code in the image that moves [[hp]]. It is a function, but written directly with instructions:
+
+<<function [[Prims.allocate]]>>=
+(* The code that allocates, one for the image, called with the bytes of
+ * a block (an int, so that the collector sees no other word), which it
+ * drops: hp is moved past them, so the block ends at hp. When that
+ * passes hl, the collector is called, which makes room or stops the
+ * machine, and the bytes are asked again. The values the block will
+ * hold are on the stack, so the collector sees them. *)
+let allocate (st : Emit.state) : unit =
+  let full = Emit.new_label st in
+  Emit.label st "allocate";
+  (* the bytes are under CALL's return address, and hp *)
+  Emit.emits st
+    [ (Opcode.Global, hp_word); (Opcode.Sp, 0); (Opcode.Load, 8);
+      (Opcode.Asr, 1); (Opcode.Add, 0); (Opcode.Dup, 0);
+      (Opcode.Setglobal, hp_word); (Opcode.Global, hl_word); (Opcode.Gt, 0) ];
+  Emit.emit_lab st Opcode.Jumpnz full;
+  Emit.emit st Opcode.Ret 1;
+  Emit.label st full;
+  Emit.emits st
+    [ (Opcode.Sp, 0); (Opcode.Load, 4); (Opcode.Global, collector_word) ];
+  Emit.call st;
+  Emit.emit st Opcode.Pop 1;
+  Emit.emit_lab st Opcode.Jump "allocate"
+@
+
+%claude:
+In the usual case it takes 11 instructions: add the size to [[hp]], and compare with [[hl]]. If there is not enough space, it
+calls the garbage collector, which is an ordinary closure whose address is in a word of the header, and then starts again. The kernel
+will put its collector there (Chapter~\ref{chap:memory}).
+
+%claude:
+The block is then filled with the values on the stack:
+
+<<function [[Prims.alloc]]>>=
+(* A block of the n values in the slots from d, the first its field 0;
+ * the block left in slot d. *)
+let alloc (st : Emit.state) (d : int) (n : int) (tag : int) : unit =
+  Emit.emit_int st Opcode.Const (4 * (n + 1));
+  Emit.emits st bump;
+  Emit.emits st
+    [ (Opcode.Dup, 0); (Opcode.Const, Emit.header n tag);
+      (Opcode.Store, -4 * (n + 1)) ];
+  for i = 0 to n - 1 do
+    Emit.emits st
+      [ (Opcode.Dup, 0); (Opcode.Local, d + i); (Opcode.Store, 4 * (i - n)) ]
+  done;
+  if n > 0 then Emit.emits st [ (Opcode.Sub, 4 * n); (Opcode.Setlocal, d) ];
+  if n > 1 then Emit.emit st Opcode.Pop (n - 1)
+@
+
+<<constant [[Prims.bump]]>>=
+(* The call of allocate, the block's bytes, an int, on top; then the
+ * block's end. *)
+let bump : (Opcode.t * int) list =
+  [ (Opcode.Global, allocate_word); (Opcode.Call, 0);
+    (Opcode.Global, hp_word) ]
+@
+
+%claude:
+The order is essential. The values stay on the stack until the block exists, because the collector may run in between. It can
+then find them, move the blocks that they designate, and correct the stack.
+
+%claude:
+For [[(x, 7)]] the generated code is:
+\begin{vdiagram}
+  LOCAL -4          the values x and 7
+  CONST $7
+  CONST $12         the size of the block in bytes: 3 words
+  GLOBAL 36         the address of allocate
+  CALL
+  GLOBAL 28         hp, the end of the new block
+  DUP
+  CONST 2048        the header: 2 words, the tag 0
+  STORE -12
+  DUP
+  LOCAL 0
+  STORE -8          the first field
+  DUP
+  LOCAL 1
+  STORE -4          the second one
+  SUB 8             the address of the block
+  SETLOCAL 0        takes the place of x and 7
+  POP 1
+\end{vdiagram}
+
+%claude:
+Now we can see the function that generates the code of any primitive:
+
+<<function [[Prims.prim]]>>=
+(* The primitive p, its arguments pushed from the slot d, the first
+ * deepest, each the word it wants; its value left on the stack. *)
+let prim (st : Emit.state) (d : int) (p : string) : unit =
+  match p with
+  | "makeref" -> alloc st d 1 0
+  (* alloc bytes header: a block, its fields not set (Stdlib). The
+   * header is untagged only after bump, which may call the collector. *)
+  | "alloc" ->
+      Emit.emit st Opcode.Local d;
+      Emit.emits st bump;
+      Emit.emit st Opcode.Local d;
+      untag st N;
+      Emit.emits st [ (Opcode.Sub, 0); (Opcode.Dup, 0); (Opcode.Local, d + 1) ];
+      untag st N;
+      Emit.emits st
+        [ (Opcode.Store, 0); (Opcode.Add, 4); (Opcode.Setlocal, d);
+          (Opcode.Pop, 1) ]
+  | _ ->
+      let _, ops, result = prim_row st p in
+      Emit.emits st ops;
+      tag st result
+@
+
+<<function [[Prims.prim_row]]>>=
+(* A primitive's row in prims. *)
+let prim_row (st : Emit.state) (p : string)
+    : word list * (Opcode.t * int) list * word =
+  try List.assoc p prims with Not_found -> Emit.error st ("no primitive " ^ p)
+@
+
+<<function [[Prims.arity]]>>=
+let rec arity (t : Tree.ty) : int =
+  match t with Tree.Tyarrow (_, r) -> 1 + arity r | _ -> 0
+@
+
+\section{Functions and closures}
+
+\subsection{The code of a function}
+
+%claude:
+The code of a function is generated apart. The code in progress is saved, the new function starts with an empty
+list, and at the end its code joins the ones already finished:
+
+<<function [[Expr.lambda]]>>=
+(* The code of a function of the parameters xs, compiled apart, at the
+ * label code; me, its own name, if any. The names it captured of those
+ * around it, in their fields' order. *)
+and lambda (st : Emit.state) (around : Emit.env)
+    (me : (string * Emit.var) list) (xs : string list) (body : Tree.expr)
+    (code : string) : string list =
+  let saved = st.code in
+  st.code <- [ Emit.Label code ];
+  st.names <- (code, st.current) :: st.names;
+  Emit.emit st Opcode.Enter 0;
+  let vars = List.rev (List.mapi (fun i x -> (x, Emit.Varg i)) xs) @ me in
+  let captured = ref [] in
+  let words = List.length xs + 1 in
+  let outer = around.vars @ around.outer in
+  expr st { vars; outer; captured; depth = 0; words } body true;
+  Emit.return st words;
+  st.funs <- st.code @ st.funs;
+  st.code <- saved;
+  List.map fst !captured
+@
+
+<<function [[Emit.return]]>>=
+(* The return of a function of n words (from the top: the closure,
+ * the argument), the result on top: it takes the last one's slot,
+ * the frame and the others are dropped. *)
+let return (st : state) (n : int) : unit =
+  emits st [ (Opcode.Setlocal, -2 - n); (Opcode.Leave, 0); (Opcode.Ret, n - 1) ]
+@
+
+%claude:
+The result of [[lambda]] is the list of the captured names. The function around it uses this list to push their values and
+make the closure:
+
+<<function [[Expr.make_closure]]>>=
+(* A closure pushed: its code, then the variables free in it. *)
+and make_closure (st : Emit.state) (env : Emit.env) (code : string)
+    (free : string list) : unit =
+  Emit.emit_lab st Opcode.Const code;
+  List.iteri (fun i y -> var st (Emit.pushn env (i + 1)) y) free;
+  Prims.alloc st env.depth (List.length free + 1) 247
+@
+
+%claude:
+For example, in [[List.map (fun x -> x + n) l]], here is the closure given to [[List.map]] when [[n]] is 5, and how its code uses it:
+\begin{vdiagram}
+   +--------+--------+--------+
+   | header |  code  |   $5   |
+   +--------+----|---+--------+
+                 v
+                 ENTER
+                 LOCAL -4       x
+                 LOCAL -3       the closure
+                 LOAD 4         its field 1, n
+                 SUB 1
+                 ADD
+                 SETLOCAL -4
+                 LEAVE
+                 RET 1
+\end{vdiagram}
+
+%claude:
+The simplest functions, those without a name, use this directly:
+
+<<[[Expr.expr()]] cases, functions>>=
+| Tree.Fun (x, _, b) ->
+    let code = Emit.new_label st in
+    make_closure st env code (lambda st env [] [ x ] b code)
+@
+
+\subsection{Functions of several parameters}
+
+%claude:
+In ML, a function of two parameters is a function that returns a function. With what we have now, [[f a b]] would allocate a closure for [[f a]], call it, and forget
+it. It is much too slow for something so frequent. So a function defined with a name has
+{two} entry points:
+\begin{vdiagram}
+   let f a b = e
+
+   the closure of f
+   +--------+--------+----
+   | header |   o    | ...
+   +--------+---|----+----
+                v
+       code for one argument:   fun _e1 -> fun _e2 -> f _e1 _e2
+                                                      |
+                                                      v
+       code for two arguments:                        e
+                                                      ^
+                                                      |
+   a call f x y, where f is known, goes directly there
+\end{vdiagram}
+
+%claude:
+If the function called is known and has all its arguments, the call goes to the second code. In all the other cases, for example when [[f]] is given
+to [[List.map]], the caller knows nothing and uses the closure as if it
+had one parameter. This is always correct, and only slower.
+
+<<function [[Expr.bound]]>>=
+(* The value of e pushed, for a name: what the name is. self is the name
+ * itself when e, a function, is recursive. *)
+and bound (st : Emit.state) (env : Emit.env) (self : string) (e : Tree.expr)
+    : Emit.var =
+  let slot = Emit.Vlocal env.depth in
+  match e with
+  | Tree.Fun _ ->
+      let xs, body = params e in
+      let k = (Emit.new_label st, List.length xs) in
+      let me =
+        if self = "" then [] else [ (self, Emit.Vknown (k, Emit.Vself)) ] in
+      let free = lambda st env me xs body (fst k) in
+      make_closure st env
+        (one_by_one st k "_f" [ ("_f", Emit.Vknown (k, Emit.Vself)) ])
+        free;
+      Emit.Vknown (k, slot)
+  | _ ->
+      expr st env e false;
+      slot
+@
+
+<<function [[Expr.one_by_one]]>>=
+(* The code at field 0 of a known function's closure, which takes one
+ * argument as any closure's: its own code, or when this takes more, fun
+ * _e1 ... _en -> f _e1 ... _en, f being the name of the function
+ * there. *)
+and one_by_one (st : Emit.state) ((code, n) : Emit.known) (f : string)
+    (me : (string * Emit.var) list) : string =
+  if n = 1 then code
+  else
+    let l = Emit.new_label st in
+    (match eta f n 1 [] with
+     | Tree.Fun (x, _, b) -> ignore (lambda st (Emit.nowhere ()) me [ x ] b l)
+     | _ -> ());
+    l
+@
+
+<<function [[Expr.params]]>>=
+(* The parameters of the function e, all it has before its body. *)
+let rec params (e : Tree.expr) : string list * Tree.expr =
+  match e with
+  | Tree.Fun (x, _, b) ->
+      let xs, body = params b in
+      (x :: xs, body)
+  | _ -> ([], e)
+@
+
+%claude:
+Note how the code for one argument is obtained: the generator writes a small tree with [[eta]], and compiles it with the functions that
+we already have.
+
+\subsection{Calls}
+
+%claude:
+Here is the case of the calls:
+
+<<function [[Expr.called]]>>=
+and called (st : Emit.state) (env : Emit.env) (f : Tree.expr)
+    (args : Tree.expr list) (tail : bool) : unit =
+  let n = List.length args in
+  match full_prim st env (Tree.Apply (f, args)) with
+  | Some (p, es) ->
+      push_prim st env p es;
+      Prims.prim st env.depth p
+  | None -> (
+      push_all st env (List.rev args);
+      expr st (Emit.pushn env n) f false;
+      match known st env f with
+      | Some (code, k) when k = n && tail ->
+          replace_frame st env (n + 1);
+          Emit.emit_lab st Opcode.Jump code
+      | Some (code, k) when k <= n ->
+          Emit.emit_lab st Opcode.Call code;
+          calls st (Emit.pushn env (n - k)) (n - k) tail
+      | _ -> calls st env n tail)
+@
+
+<<function [[Expr.known]]>>=
+(* The function e names, when it is known. *)
+let known (st : Emit.state) (env : Emit.env) (e : Tree.expr)
+    : Emit.known option =
+  match e with
+  | Tree.Var x -> (
+      match find_var x env with
+      | Some (Emit.Vknown (k, _)) -> Some k
+      | Some _ -> None
+      | None -> (
+          match Emit.global_value st x with
+          | Emit.Gslot (_, k) -> k
+          | Emit.Gprim _ -> None))
+  | _ -> None
+@
+
+%claude:
+A primitive is replaced by its instructions. Otherwise the arguments and the function are pushed, and there are three cases:
+a known function in tail position, a known function elsewhere, which may have more arguments than parameters, and an unknown function,
+called with one argument at a time:
+
+<<function [[Expr.calls]]>>=
+(* n calls of the closure on top, an argument each, the last a tail call
+ * if tail: the callee's code jumped to, its closure under the return
+ * address (SP; LOAD 4). *)
+and calls (st : Emit.state) (env : Emit.env) (n : int) (tail : bool) : unit =
+  for i = 1 to n do
+    if tail && i = n then begin
+      replace_frame st env 2;
+      Emit.emits st [ (Opcode.Sp, 0); (Opcode.Load, 4) ];
+      Emit.field st 0;
+      Emit.emit st Opcode.Jumpi 0
+    end
+    else Emit.call st
+  done
+@
+
+<<function [[Emit.call]]>>=
+(* The call of the closure on top, its argument under it: CALL jumps
+ * to the closure's code, its field 0. *)
+let call (st : state) : unit =
+  emit st Opcode.Dup 0;
+  field st 0;
+  emit st Opcode.Call 0
+@
+
+<<function [[Expr.call_global]]>>=
+(* The call of a toplevel function, its arguments pushed. *)
+and call_global (st : Emit.state) (name : string) : unit =
+  match Emit.global_value st name with
+  | Emit.Gslot (l, Some (code, _)) ->
+      Emit.emit_lab st Opcode.Global l;
+      Emit.emit_lab st Opcode.Call code
+  | _ -> Emit.error st (name ^ " is not a function")
+@
+
+\subsection{Tail calls}
+
+%claude:
+When a function finishes with a call, its own frame is not useful any more. The new arguments can take the place of the old ones, and the call becomes a jump. For u-IX, this
+is not only an optimization. Many loops of this book are recursive functions, and without this they would
+fill the stack.
+
+%claude:
+The simple case is when the callee does not need more words than the caller received. You saw it in the example of [[length_from_]]:
+\begin{vdiagram}
+   |  n                | <-----+           |  n + 1            |
+   |  l                | <---+ |           |  rest             |
+   |  closure          | <-+ | |           |  closure          |
+   |  return address   |   | | |           |  return address   | <-- sp
+   |  the caller's fp  |   | | |
+   |  ...              |   | | |            after LEAVE, then JUMP
+   |  n + 1            | --|-|-+
+   |  rest             | --|-+
+   |  closure          | --+
+\end{vdiagram}
+
+<<function [[Expr.replace_frame]]>>=
+(* A tail call: the callee takes the caller's place. Its m words, on
+ * top, go where the caller's n were, the deepest in the deepest's slot,
+ * then the return address, on top; fp is the caller's caller's. *)
+and replace_frame (st : Emit.state) (env : Emit.env) (m : int) : unit =
+  let n = env.words in
+  let deepest = -2 - n in
+  match () with
+  | _ when m <= n ->
+      if m < n then
+        Emit.emits st
+          [ (Opcode.Local, Emit.ret_slot); (Opcode.Setlocal, deepest + m) ];
+      for i = 1 to m do Emit.emit st Opcode.Setlocal (deepest + m - i) done;
+      Emit.emit st Opcode.Leave 0;
+      if m < n then Emit.emit st Opcode.Pop (n - m)
+  | _ ->
+      (* they go over the return address and fp, kept first above them,
+       * with the new sp *)
+      Emit.emits st [ (Opcode.Local, Emit.ret_slot); (Opcode.Fp, 0) ];
+      if m - n > 1 then Emit.emit st Opcode.Sub (4 * (m - n - 1));
+      Emit.emit st Opcode.Local Emit.fp_slot;
+      for i = 0 to m do
+        Emit.emits st
+          [ (Opcode.Local, env.depth + i); (Opcode.Setlocal, deepest + i) ]
+      done;
+      Emit.emits st [ (Opcode.Setfp, 0); (Opcode.Setsp, 0) ]
+@
+
+%claude:
+In the other case, the new words need more space, and would be written over the return address and the saved [[fp]]. These two are
+first copied to the top of the stack.
+
+\subsection{Inlining}
+
+%claude:
+Some functions are so small that the call costs more than their body. [[String.length]] is one load. Such a function is replaced by its body, under
+a [[let]] for its parameters:
+
+<<function [[Expr.apply]]>>=
+and apply (st : Emit.state) (env : Emit.env) (f : Tree.expr)
+    (args : Tree.expr list) (tail : bool) : unit =
+  let n = List.length args in
+  match f with
+  | Tree.Var x
+    when Hashtbl.mem st.inlines x && not (List.mem x st.inlining)
+         && List.length (fst (Hashtbl.find st.inlines x)) = n ->
+      inline st env x args tail
+  | _ -> called st env f args tail
+@
+
+<<function [[Expr.inline]]>>=
+(* opti: a small function made where it is called, as tiny-ml's inline:
+ * its body under a let of its parameters, bound to the arguments the
+ * last first, as a call evaluates them. Its names are its parameters
+ * and globals, qualified, so the caller's locals cannot take them.
+ * Web.wp "OCaml" ran 282 M instructions, 262 M with it. *)
+and inline (st : Emit.state) (env : Emit.env) (x : string)
+    (args : Tree.expr list) (tail : bool) : unit =
+  let xs, body = Hashtbl.find st.inlines x in
+  st.inlining <- x :: st.inlining;
+  let pairs = List.rev (List.map2 (fun p a -> (p, a)) xs args) in
+  let aliases = List.concat (List.map (alias env) pairs) in
+  if List.length aliases = List.length pairs then
+    expr st { env with vars = aliases @ env.vars } body tail
+  else expr st env (Tree.Let (pairs, body)) tail;
+  st.inlining <- List.tl st.inlining
+@
+
+<<function [[Expr.alias]]>>=
+(* opti: when the arguments of an inlined call are all locals of the
+ * caller, none is copied: each parameter names its argument's slot
+ * (Stdlib.compare's is_string_ a). [alias env (p, a)]: p's slot, if a
+ * is a local. *)
+let alias (env : Emit.env) ((p, a) : string * Tree.expr)
+    : (string * Emit.var) list =
+  match a with
+  | Tree.Var y -> (
+      match List.assoc_opt y env.vars with Some v -> [ (p, v) ] | None -> [])
+  | _ -> []
+@
+
+%claude:
+Which functions are small? The size of a function is the number of nodes of its tree, and the limit is 8. The comments below
+give the measures that led to this number. In a system that compiles all its modules when it starts, a bigger code is also a longer boot, so
+the limit is low.
+
+<<functions [[Compile]] size of a body>>=
+(* opti: inline()'s functions, as tiny-ml's but smaller: a body of 8
+ * nodes at most (Heap.get, String.length, incr). tiny-ml's 35 made the
+ * boot image 45% bigger and the boot 18% slower, compiling all that
+ * code; 8 makes it 4% bigger and 2% faster. A function, a match or a
+ * handler in a body counts as too many (a match's failure would say
+ * the caller's file). *)
+let rec nodes (e : Tree.expr) : int =
+  match e with
+  | Tree.Int _ | Tree.Char _ | Tree.String _ | Tree.Var _ -> 1
+  | Tree.Constr (_, es) -> sum es
+  | Tree.Tuple es -> sum es
+  | Tree.Apply (f, es) -> sum (f :: es)
+  | Tree.Let (bs, b) -> sum (b :: List.map snd bs)
+  | Tree.If (a, b, c) -> sum [ a; b; c ]
+  | Tree.Seq (a, b) -> sum [ a; b ]
+  | Tree.While (a, b) -> sum [ a; b ]
+  | Tree.For (_, a, b, c) -> sum [ a; b; c ]
+  | Tree.Record fs -> sum (List.map snd fs)
+  | Tree.With (e, fs) -> sum (e :: List.map snd fs)
+  | Tree.Field (e, _) -> sum [ e ]
+  | Tree.Setfield (e, _, v) -> sum [ e; v ]
+  | Tree.Annot (e, _) -> nodes e
+  | _ -> 1000
+
+(* [sum l]: one node, and l's. *)
+and sum (l : Tree.expr list) : int = List.fold_left (fun n e -> n + nodes e) 1 l
+@
+
+<<functions [[Compile]] cost of a body>>=
+(* e ends by raising: an error's path, rarely run, which made where it
+ * is called would only make the callers bigger (tiny-ml's raises) *)
+let rec raises (e : Tree.expr) : bool =
+  match e with
+  | Tree.Apply (Tree.Var f, _) ->
+      List.mem f [ "Stdlib.raise"; "Stdlib.failwith"; "Stdlib.invalid_arg" ]
+  | Tree.Seq (_, b) -> raises b
+  | Tree.Let (_, b) -> raises b
+  | Tree.Annot (e, _) -> raises e
+  | _ -> false
+
+(* A body's nodes for inline(): a check that raises, if c then raise ...
+ * else e, counts as e alone, so that String.get, Bytes.set and
+ * Array.get are inlined. opti: Web.wp "OCaml" 2.9% fewer instructions,
+ * speed.sh's session 1.2%; the boot image 1.4% bigger, the boot 0.7%
+ * slower. The call was not most of String.get's cost: its check is. *)
+let cost (e : Tree.expr) : int =
+  match e with
+  | Tree.If (_, a, b) when raises a -> nodes b
+  | Tree.If (_, a, b) when raises b -> nodes a
+  | _ -> nodes e
+@
+
+\section{Pattern matching}
+
+%claude:
+A [[match]] puts the value in a slot of the stack and tries the cases one after the other. Each one tests the
+value, and jumps to the next case if it does not have the right form:
+
+<<[[Expr.expr()]] cases, match>>=
+| Tree.Match (e, cs, ln) ->
+    expr st env e false;
+    cases st (Emit.push env) env.depth cs tail (fun () ->
+        let raise_it = Tree.Var "Stdlib.match_failure_" in
+        let where = [ Tree.String st.file; Tree.Int ln ] in
+        expr st (Emit.push env) (Tree.Apply (raise_it, where)) false)
+@
+
+<<function [[Expr.cases]]>>=
+(* The cases of a match or a handler: the value in slot s, on top. *)
+and cases (st : Emit.state) (env : Emit.env) (s : int) (cs : Tree.case list)
+    (tail : bool) (failure : unit -> unit) : unit =
+  let fin = Emit.new_label st in
+  List.iter
+    (fun (c : Tree.case) ->
+      let next = Emit.new_label st in
+      let a = { aslot = s; apath = [] } in
+      test st c.cpat a next;
+      let bs = bindings st c.cpat a in
+      List.iter (fun (_, a) -> load st a) bs;
+      let k = List.length bs in
+      let vars = List.mapi (fun i (x, _) -> (x, Emit.Vlocal (s + 1 + i))) bs in
+      let vars = List.rev vars @ env.vars in
+      let cenv = { env with vars; depth = s + 1 + k } in
+      (match c.cguard with
+       | Some g ->
+           let ok = Emit.new_label st in
+           cond st cenv g true ok;
+           if k > 0 then Emit.emit st Opcode.Pop k;
+           Emit.emit_lab st Opcode.Jump next;
+           Emit.label st ok
+       | None -> ());
+      expr st cenv c.cbody tail;
+      slide st s k;
+      Emit.emit_lab st Opcode.Jump fin;
+      Emit.label st next)
+    cs;
+  failure ();
+  Emit.label st fin
+@
+
+%claude:
+If the pattern matches, its variables are loaded on the stack and become locals. Then comes the condition of the [[when]], if there is one, and the
+body. The parameter [[failure]] generates the code executed when no case matches, which is different for a [[match]] and
+for a [[try]].
+
+%claude:
+A pattern can look deep inside a value. The position of a part is a slot and a list of fields to follow:
+
+<<functions [[Expr]] access to a part of a value>>=
+(* Where a part of the value matched is: a slot, then fields. *)
+type access = { aslot : int; apath : int list }
+
+let load (st : Emit.state) (a : access) : unit =
+  Emit.emit st Opcode.Local a.aslot;
+  List.iter (fun i -> Emit.field st i) a.apath
+
+let sub (a : access) (i : int) : access = { a with apath = a.apath @ [ i ] }
+@
+
+<<function [[Expr.test]]>>=
+(* The code that goes to fail unless the value at a matches p; it binds
+ * nothing (bindings: below). *)
+let rec test (st : Emit.state) (p : Tree.pat) (a : access) (fail : string)
+    : unit =
+  (match p with
+  | Tree.Pany | Tree.Pvar _ | Tree.Ptuple _ | Tree.Ptyped _ -> ()
+  | Tree.Pint n -> compare_to st a n fail
+  | Tree.Pchar n -> compare_to st a n fail
+  | Tree.Pstring s ->
+      Emit.emit_lab st Opcode.Const (Emit.string_block st s);
+      load st a;
+      call_global st "Stdlib.=";
+      Emit.emits st [ (Opcode.Const, 1); (Opcode.Asr, 0) ];
+      Emit.emit_lab st Opcode.Jumpz fail
+  | Tree.Pconstr (c, _) ->
+      let ci = Emit.constr st c in
+      (match () with
+       | _ when ci.cexn <> "" ->
+           load st a;
+           Emit.field st 0;
+           Emit.emit_lab st Opcode.Const ci.cexn;
+           Emit.emit st Opcode.Eq 0;
+           Emit.emit_lab st Opcode.Jumpz fail
+       | _ when ci.carity = 0 -> compare_to st a ci.ctag fail
+       | _ ->
+           load st a;
+           Emit.emits st [ (Opcode.Const, 1); (Opcode.And, 0) ];
+           Emit.emit_lab st Opcode.Jumpnz fail;
+           load st a;
+           Emit.emits st Emit.header_tag;
+           Emit.emit st Opcode.Const ci.ctag;
+           Emit.emit st Opcode.Eq 0;
+           Emit.emit_lab st Opcode.Jumpz fail)
+  | Tree.Por (p1, p2) ->
+      let alt = Emit.new_label st and ok = Emit.new_label st in
+      test st p1 a alt;
+      Emit.emit_lab st Opcode.Jump ok;
+      Emit.label st alt;
+      test st p2 a fail;
+      Emit.label st ok);
+  List.iter (fun (i, p) -> test st p (sub a i) fail) (parts st p)
+@
+
+%claude:
+For a constructor with arguments, there are two tests: is it a block, and does it have the right tag? The first one is necessary, because reading the
+tag of an integer would read the memory at a random address. For an exception, the test compares the identity.
+
+%claude:
+Then the function continues with the parts of the pattern, recursively:
+
+<<function [[Expr.parts]]>>=
+(* The parts of the value that p's own patterns match, each with its
+ * field's index: an exception's arguments come after its identity. *)
+let parts (st : Emit.state) (p : Tree.pat) : (int * Tree.pat) list =
+  match p with
+  | Tree.Pconstr (c, ps) ->
+      let first = if (Emit.constr st c).cexn <> "" then 1 else 0 in
+      List.mapi (fun i p -> (first + i, p)) ps
+  | Tree.Ptuple ps -> List.mapi (fun i p -> (i, p)) ps
+  | _ -> []
+@
+
+<<function [[Expr.compare_to]]>>=
+and compare_to (st : Emit.state) (a : access) (n : int) (fail : string) : unit =
+  load st a;
+  Emit.emit_int st Opcode.Const n;
+  Emit.emit st Opcode.Eq 0;
+  Emit.emit_lab st Opcode.Jumpz fail
+@
+
+<<function [[Expr.bindings]]>>=
+(* The names p binds, each with where its value is. *)
+let rec bindings (st : Emit.state) (p : Tree.pat) (a : access)
+    : (string * access) list =
+  match p with
+  | Tree.Pvar x -> [ (x, a) ]
+  | _ ->
+      List.concat
+        (List.map (fun (i, p) -> bindings st p (sub a i)) (parts st p))
+@
+
+<<constant [[Emit.header_tag]]>>=
+(* A block's tag, from its address: the low byte of the word under it.
+ * Blocks are laid out as machine.md says, and the machine itself knows
+ * nothing of them. *)
+let header_tag : (Opcode.t * int) list =
+  [ (Opcode.Load, -4); (Opcode.Const, 0xff); (Opcode.And, 0) ]
+@
+
+%claude:
+For a big [[match]], serious compilers build a decision tree, or a table of jumps, to avoid testing the same thing several times. Here, the last cases
+of [[Expr.expr]] come after some twenty tests. It is better to put the frequent cases first.
+
+\section{Exceptions}
+
+%claude:
+An exception must go from the place where it is raised to the closest handler, which may be many calls above. How to find
+it? The handlers form a list, stored in the stack itself, whose first element is in a fixed word of the
+memory, [[trap_word]]:
+\begin{vdiagram}
+   trap_word: o         stack
+              |    |  ...                  |
+              |    |  code of handler 1    |
+              |    |  fp                   |
+              |    |  0 (no other handler) |<-+
+              |    |  ...                  |  |
+              |    |  code of handler 2    |  |
+              |    |  fp                   |  |
+              +--->|  the previous handler |--+
+                   |  ...                  |
+\end{vdiagram}
+
+%claude:
+Entering a [[try]] pushes three words, and leaving it normally removes them:
+
+<<function [[Emit.push_trap]]>>=
+(* A handler pushed: its code's address, fp, and the handler under it;
+ * it is the innermost, three words at the top. *)
+let push_trap (st : state) (handler : string) : unit =
+  emit_lab st Opcode.Const handler;
+  emits st
+    [ (Opcode.Fp, 0); (Opcode.Global, trap_word); (Opcode.Sp, 0);
+      (Opcode.Setglobal, trap_word) ]
+@
+
+<<constants [[Emit]] words of the exceptions>>=
+(* Two words of the image's header (assemble): sp at the innermost
+ * handler, 0 if none, and the exception raised, until its handler
+ * pushes it. At fixed addresses, so that a module compiled in u-IX
+ * reaches them as the image does. *)
+let trap_word : int = 20
+let exn_word : int = 24
+@
+
+%claude:
+Raising an exception takes six instructions, however many calls are abandoned. The stack pointer goes back to the handler,
+and everything below it is forgotten at once:
+
+<<constant [[Emit.raise_code]]>>=
+(* The exception on top raised: the stack cut back to the innermost
+ * handler, which is popped, its fp restored, and its code jumped to. *)
+let raise_code : (Opcode.t * int) list =
+  [ (Opcode.Setglobal, exn_word); (Opcode.Global, trap_word);
+    (Opcode.Setsp, 0); (Opcode.Setglobal, trap_word); (Opcode.Setfp, 0);
+    (Opcode.Jumpi, 0) ]
+@
+
+%claude:
+The code of the [[try]] has two parts. The first one is the body with the handler installed, and the second one is the
+handler itself. It is a [[match]] on the exception, and if no case matches, the exception is raised again:
+
+<<[[Expr.expr()]] cases, try>>=
+| Tree.Try (e, cs, _) ->
+    let handler = Emit.new_label st and fin = Emit.new_label st in
+    let d = env.depth in
+    Emit.push_trap st handler;
+    expr st (Emit.pushn env 3) e false;
+    (* the handler popped, the result in its first slot *)
+    Emit.emits st
+      [ (Opcode.Local, d + 2); (Opcode.Setglobal, Emit.trap_word) ];
+    slide st d 2;
+    Emit.emit_lab st Opcode.Jump fin;
+    Emit.label st handler;
+    Emit.emit st Opcode.Global Emit.exn_word;
+    cases st (Emit.push env) d cs tail (fun () ->
+        Emit.emit st Opcode.Local d;
+        Emit.emits st Emit.raise_code);
+    Emit.label st fin
+@
+
+%claude:
+Compare this with the other solutions: a test after each call, as in C, or tables that describe each function, as in C++. Here
+a [[try]] costs a few instructions, a function without [[try]] pays nothing, and [[raise]] is almost free. This is why the programs in ML use
+exceptions also for things that are not errors.
+
+%claude:
+The body of a [[try]] is never compiled in tail position, even if it is the end of the function: the handler must still be
+there while the function called runs.
+
+\section{Toplevel definitions}
+
+%claude:
+We now arrive at the module [[Compile]]. A toplevel function does not capture anything, so its closure is constant, and is
+made by the compiler in the data:
+
+<<function [[Compile.static_fun]]>>=
+(* A toplevel function: a static closure, its slot holding it. *)
+let static_fun (st : Emit.state) (x : string) (f : Tree.expr) (l : string)
+    (k : Emit.known) : unit =
+  let name = st.modname ^ "." ^ x in
+  st.current <- name;
+  let xs, body = Expr.params f in
+  ignore (Expr.lambda st (Emit.nowhere ()) [] xs body (fst k));
+  let clo = Emit.block st 247 [ Emit.Lab (Expr.one_by_one st k name []) ] in
+  st.globals <- Emit.Word (Emit.Lab clo) :: Emit.Label l :: st.globals
+@
+
+<<function [[Compile.item]]>>=
+let item (st : Emit.state) (it : Tree.item) : unit =
+  match it with
+  | Tree.Itype ds -> List.iter (Emit.register_type st) ds
+  | Tree.Iexn (c, args) -> Emit.register_exn st c args
+  | Tree.Iext (x, t, p) -> define st x (Emit.Gprim (p, Prims.arity t))
+  <<[[Compile.item()]] cases, functions>>
+  <<[[Compile.item()]] cases, values>>
+@
+
+%claude:
+Any other value must be computed when the program starts. The code is added to the main code, and its result is stored in the slot of the
+name:
+
+<<[[Compile.item()]] cases, values>>=
+| Tree.Ilet (_, bs, _) ->
+    List.iter
+      (fun (x, e) ->
+        st.current <- st.modname ^ "." ^ x;
+        Expr.expr st (Emit.nowhere ()) e false;
+        if x = "_" then Emit.emit st Opcode.Pop 1
+        else
+          let l = Emit.new_label st in
+          st.globals <-
+            Emit.Word (Emit.Num Emit.unit_word) :: Emit.Label l :: st.globals;
+          Emit.emit_lab st Opcode.Setglobal l;
+          define st x (Emit.Gslot (l, None)))
+      bs
+@
+
+%claude:
+For the functions, the order is delicate. With [[rec]], the names must be defined before the bodies are compiled. Without it, the body must see
+the previous definition, if there is one:
+
+<<[[Compile.item()]] cases, functions>>=
+| Tree.Ilet (r, bs, _) when List.for_all (fun (_, e) -> is_fun e) bs ->
+    let fresh = List.for_all (fun (x, _) -> not (defined st x)) bs in
+    let slots =
+      List.map
+        (fun (x, f) ->
+          let k = (Emit.new_label st, List.length (fst (Expr.params f))) in
+          (x, f, Emit.new_label st, k))
+        bs
+    in
+    (* without rec, a body sees the name as defined before, if it was
+     * (let h x = h x * 2); a new name is defined first, for the
+     * calls the compiler makes (Stdlib.match_failure_ in Stdlib) *)
+    let early (x, _, _, _) = r || not (defined st x) in
+    let late = List.filter (fun s -> not (early s)) slots in
+    let def (x, _, l, k) = define st x (Emit.Gslot (l, Some k)) in
+    List.iter def (List.filter early slots);
+    List.iter (fun (x, f, l, k) -> static_fun st x f l k) slots;
+    List.iter def late;
+    List.iter
+      (fun (x, f) ->
+        let xs, body = Expr.params f in
+        if fresh && not r && cost body <= 8 && not (raises body) then
+          Hashtbl.replace st.inlines (st.modname ^ "." ^ x) (xs, body))
+      bs
+@
+
+<<functions [[Compile]] defining a name>>=
+let defined (st : Emit.state) (x : string) : bool =
+  Hashtbl.mem st.values (st.modname ^ "." ^ x)
+
+(* [define st x v]: the module's x is v. A name defined again: a body
+ * inlined from then on would call the new one where its function calls
+ * the old, so none is inlined any more (the toplevel's phrases; the
+ * system's modules define each name once). *)
+let define (st : Emit.state) (x : string) (v : Emit.value) : unit =
+  if defined st x then st.inlines <- Hashtbl.create 16;
+  (match v with
+   | Emit.Gslot (l, Some (code, _)) -> st.exports <- l :: code :: st.exports
+   | Emit.Gslot (l, None) -> st.exports <- l :: st.exports
+   | Emit.Gprim _ -> ());
+  Hashtbl.replace st.values (st.modname ^ "." ^ x) v
+@
+
+<<function [[Compile.is_fun]]>>=
+let is_fun (e : Tree.expr) : bool =
+  match e with Tree.Fun _ -> true | _ -> false
+@
+
+<<function [[Compile.compile_module]]>>=
+let compile_module (st : Emit.state) (file : string) (modname : string)
+    (items : Tree.item list) : unit =
+  st.file <- file;
+  st.modname <- modname;
+  List.iter (item st) items
+@
+
+\section{The image}
+
+%claude:
+When all the modules are compiled, the lists are put together:
+
+<<function [[Compile.finish]]>>=
+(* The whole program's items: its code (main first), then its data,
+ * then its globals' slots, between the labels globals and globals_end:
+ * the collector's roots. It runs under a handler of last resort: an
+ * exception no handler of the program catches is said by
+ * Stdlib.uncaught_, which exits. Its fp is the handler's own sp, so
+ * that the program's local 0 is right above it. *)
+let finish (st : Emit.state) : Emit.item list =
+  let uncaught = Emit.new_label st in
+  Emit.emits st (Emit.exit_code 0);
+  Emit.label st uncaught;
+  Emit.emit st Opcode.Global Emit.exn_word;
+  Expr.call_global st "Stdlib.uncaught_";
+  Emit.emits st (Emit.exit_code 2);
+  Prims.allocate st;
+  let code = List.rev st.code in
+  st.code <- [ Emit.Label "main" ];
+  (* hl is the machine's limit, and the collector, until the kernel's,
+   * says the memory is out *)
+  List.iter (fun x -> Emit.emit st Opcode.Const x) [ 1; 2; 0; 0 ];
+  Emit.emits st Emit.device;
+  Emit.emit st Opcode.Setglobal Prims.hl_word;
+  (match Emit.global_value st "Stdlib.out_of_memory_" with
+   | Emit.Gslot (l, _) -> Emit.emit_lab st Opcode.Global l
+   | Emit.Gprim _ -> ());
+  Emit.emit st Opcode.Setglobal Prims.collector_word;
+  Emit.push_trap st uncaught;
+  Emit.emits st [ (Opcode.Sp, 0); (Opcode.Setfp, 0) ];
+  List.rev st.code @ code @ List.rev st.funs @ List.rev st.data
+  @ (Emit.Label "globals" :: List.rev st.globals) @ [ Emit.Label "globals_end" ]
+@
+
+%claude:
+The result has this form:
+\begin{vdiagram}
+   the header           10 words
+   main:                sets hl and the collector, installs the last handler
+                        the values of each module, computed in order
+                        exit 0
+   uncaught:            says the exception, exit 2
+   allocate:            ...
+   the functions
+   the data             strings, closures of the toplevel functions, exceptions
+   globals:             the slots of the toplevel names
+   globals_end:
+\end{vdiagram}
+
+%claude:
+The slots of the global names are together, because the collector must find them. The values that they contain are always alive.
+
+<<constant [[Emit.device]]>>=
+(* A device's call, its message on the stack (the device, the operation,
+ * two arguments, pushed in this order): the message's address, sp, is
+ * stored in the mailbox, and the answer is left on top. *)
+let device : (Opcode.t * int) list =
+  [ (Opcode.Sp, 0); (Opcode.Setglobal, Opcode.mailbox); (Opcode.Pop, 3) ]
+@
+
+<<function [[Emit.exit_code]]>>=
+(* The machine stopped with this status: the console's operation 0. *)
+let exit_code (status : int) : (Opcode.t * int) list =
+  [ (Opcode.Const, 0); (Opcode.Const, 0); (Opcode.Const, status);
+    (Opcode.Const, 0) ] @ device
+@
+
+\subsection{From the items to the bytes}
+
+%claude:
+The last step replaces the labels by addresses. In a usual system this is the job of an {assembler} and a {linker}, two programs
+that communicate with files. Here it takes less than a hundred lines, because the items are still in memory.
+
+%claude:
+A jump forward uses a label that is not placed yet, so two passes are needed. The first one computes the address of each
+label, which only needs the size of the items:
+
+<<function [[Compile.place_labels]]>>=
+(* The labels of items placed from the address at, in addrs; the
+ * address after them. *)
+let place_labels (addrs : (string, int) Hashtbl.t) (at : int)
+    (items : Emit.item list) : int =
+  List.fold_left
+    (fun at i ->
+      (match i with Emit.Label l -> Hashtbl.replace addrs l at | _ -> ());
+      at + size_of i)
+    at items
+@
+
+<<functions [[Compile]] size of an item>>=
+(* An instruction is a word: its opcode in the low 8 bits, its operand
+ * in the 23 above, signed. An operand that does not fit, and a label's
+ * (an address of the code area, high in memory), comes in an EXT's
+ * word first, its top 8 bits, the instruction's then its low 23
+ * (machine.md); but a jump's label is its distance, one word
+ * (Opcode.relative), 16 MB away at most. Int n is the word 2n+1. *)
+let fits (o : Emit.operand) : bool =
+  match o with
+  | Emit.Num n -> n >= -0x400000 && n < 0x400000
+  | Emit.Int n -> n >= -0x200000 && n < 0x200000
+  | _ -> false
+
+let size_of (i : Emit.item) : int =
+  match i with
+  | Emit.Label _ -> 0
+  | Emit.Ins (op, o) -> if fits o || Opcode.relative op then 4 else 8
+  | Emit.Word _ -> 4
+@
+
+%claude:
+An instruction takes two words when its operand is too big, or when it is a label. For the labels, the size cannot depend on the address, since it is not known
+in this pass.
+
+%claude:
+The second pass writes the bytes:
+
+<<function [[Compile.write]]>>=
+(* The items' bytes, to be written at the address at, their labels'
+ * addresses in addrs. *)
+let write (addrs : (string, int) Hashtbl.t) (at : int) (b : Buffer.t)
+    (items : Emit.item list) : unit =
+  items |> List.iter (fun i ->
+      match i with
+      | Emit.Label _ -> ()
+      | Emit.Ins (op, Emit.Lab l) when Opcode.relative op ->
+          let x = (Hashtbl.find addrs l - (at + Buffer.length b)) asr 2 in
+          if not (fits (Emit.Num x)) then failwith "a jump too far";
+          add_ins b op x
+      | Emit.Ins (op, o) ->
+          (* the operand's top bits, and the word; an Int's 2n+1 has
+           * 31 bits, more than micro-machine's ints *)
+          let hi, n =
+            match o with
+            | Emit.Num n -> (n asr 23, n)
+            | Emit.Lab l -> (Hashtbl.find addrs l asr 23, Hashtbl.find addrs l)
+            | Emit.Int n -> (n asr 22, (n * 2) + 1)
+            | Emit.Chars _ -> failwith "Compile.write"
+          in
+          if fits o then add_ins b op n
+          else (add_ins b Opcode.Ext hi; add_ins b op (n land 0x7fffff))
+      | Emit.Word o -> add_operand addrs b o)
+@
+
+<<function [[Compile.add_ins]]>>=
+(* The word of an opcode and 23 bits. *)
+let add_ins (b : Buffer.t) (op : Opcode.t) (x : int) : unit =
+  add_byte b (Opcode.code op);
+  for k = 0 to 2 do add_byte b (x asr (8 * k)) done
+@
+
+<<function [[Compile.add_operand]]>>=
+(* The operand o as a word of data, its labels' addresses in addrs. *)
+let add_operand (addrs : (string, int) Hashtbl.t) (b : Buffer.t)
+    (o : Emit.operand) : unit =
+  match o with
+  | Emit.Num n -> add_word b n
+  | Emit.Lab l -> add_word b (Hashtbl.find addrs l)
+  | Emit.Int n ->
+      add_byte b ((n * 2) + 1);
+      for k = 1 to 3 do add_byte b (n asr ((8 * k) - 1)) done
+  | Emit.Chars s ->
+      for k = 0 to 3 do
+        add_byte b (if k < String.length s then Char.code s.[k] else 0)
+      done
+@
+
+<<functions [[Compile]] bytes and words>>=
+let add_byte (b : Buffer.t) (n : int) : unit =
+  Buffer.add_char b (Char.chr (n land 0xff))
+
+(* A word w, its low byte first; w a 30-bit int sign-extended on
+ * micro-machine, so asr, not lsr, gives its top byte. *)
+let add_word (b : Buffer.t) (w : int) : unit =
+  for k = 0 to 3 do add_byte b (w asr (8 * k)) done
+@
+
+%claude:
+Why are the words written byte by byte? The compiler also runs on u-IX, where an integer has 30 bits. The word of the integer [[n]], which is
+$2n+1$, may need 31, and four characters need 32. No integer of u-ML can contain them, so the word is never computed as a whole. This problem appeared when the
+compiler compiled itself for the first time: the image was the same as the one made on the host, except for one bit in the
+large integers and in the strings.
+
+%claude:
+And this is the function that makes the content of [[boot.img]]:
+
+<<function [[Compile.assemble]]>>=
+(* The image's bytes: its header (micro/docs/machine.md: its size,
+ * where it starts, collector_word, where its globals start and end,
+ * trap_word, exn_word, hp_word, the image's end, hl_word, set by
+ * finish's code, and allocate_word), then its items, their labels
+ * replaced by their addresses. *)
+let assemble (items : Emit.item list) : string =
+  let addrs = Hashtbl.create 1024 in
+  let size = place_labels addrs 40 items in
+  let b = Buffer.create size in
+  List.iter (add_word b)
+    [ size; at addrs "main"; 0; at addrs "globals"; at addrs "globals_end";
+      0; 0; size; 0; at addrs "allocate" ];
+  write addrs 0 b items;
+  Buffer.contents b
+@
+
+<<function [[Compile.at]]>>=
+(* The address of the label l, 0 if it is not placed. *)
+let at (addrs : (string, int) Hashtbl.t) (l : string) : int =
+  try Hashtbl.find addrs l with Not_found -> 0
+@
+
+\subsection{Compiling for the memory}
+
+%claude:
+On u-IX, a module is not written in an image but directly in the memory, next to the ones that are already there. The two functions above have
+an equivalent for this case, used by the loader (Chapter~\ref{chap:loader}):
+
+<<function [[Compile.link]]>>=
+(* Separate loading, for the loader (Load). [link st]: the items
+ * compiled since the last link, as a module to load: its code, its
+ * initialization a function of unit whose closure is at the first
+ * label returned, then its globals' slots, between the two others. *)
+let link (st : Emit.state) : Emit.item list * string * string * string =
+  let init = Emit.new_label st and gl = Emit.new_label st in
+  let gl_end = Emit.new_label st in
+  Emit.emit_int st Opcode.Const 0;
+  Emit.return st 2;
+  let clo = Emit.block st 247 [ Emit.Lab init ] in
+  st.names <- (init, st.modname ^ ".(init)") :: st.names;
+  let items =
+    (Emit.Label init :: Emit.Ins (Opcode.Enter, Emit.Num 0) :: List.rev st.code)
+    @ List.rev st.funs @ List.rev st.data
+    @ (Emit.Label gl :: List.rev st.globals) @ [ Emit.Label gl_end ]
+  in
+  st.code <- [];
+  st.funs <- [];
+  st.data <- [];
+  st.globals <- [];
+  (items, clo, gl, gl_end)
+@
+
+<<function [[Compile.place]]>>=
+(* [place st at items]: their bytes, to be written at the address at,
+ * the labels of the modules placed before resolved. *)
+let place (st : Emit.state) (at : int) (items : Emit.item list) : string =
+  ignore (place_labels st.addrs at items);
+  let b = Buffer.create 4096 in
+  write st.addrs at b items;
+  Buffer.contents b
+@
+
+%claude:
+The module becomes a function without parameter. The loader calls it to compute the toplevel values. And [[place]] uses the table [[addrs]]
+of the state, which contains the labels of the modules placed before. This is all that remains of the linker.
+
+\section{What is missing}
+
+%claude:
+The compiler of this part has about 3000 lines, comments included, and it compiles a real language. The compilers used in the industry are a hundred
+to a thousand times bigger. Most of the difference is in the optimizations and in the number of processors
+supported. For us, the two main omissions are the registers, which would make the code faster
+on a real machine, and the check that a [[match]] is complete.
+
+%claude:
+\book{Compiler} explains the C compiler of \plan, which allocates registers and has two more programs behind it, an assembler and a linker. It is a
+good complement to this part.
+
+%claude:
+We have now a machine, a language, and its compiler. We can start to write the kernel.
+
 %##############################################################################
 \part{The Kernel}
 %##############################################################################

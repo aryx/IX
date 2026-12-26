@@ -1,3 +1,4 @@
+(*s: micro/compiler/Prims.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -10,11 +11,14 @@
 (* The primitives *)
 (*****************************************************************************)
 
+(*s: type [[Prims.word]] *)
 (* What a word on the stack is to u-ML: a value (a block's address, or
  * an int n as 2n+1), or what the machine computes with, n itself or
  * 2n; Nothing for an instruction that pushes no word. *)
 type word = Value | N | N2 | Nothing
+(*e: type [[Prims.word]] *)
 
+(*s: constant [[Prims.prims]] *)
 (* The primitives: the words their instructions want as arguments (a
  * Value is untagged to them, untag()), the instructions, the word these
  * leave (made a value again, tag()). So a + b is A + 2b, and a * b is
@@ -23,6 +27,7 @@ type word = Value | N | N2 | Nothing
  *
  * makeref and alloc have no instructions here: prim() makes them. *)
 let prims : (string * (word list * (Opcode.t * int) list * word)) list =
+  (*s: [[Prims.prims]] arithmetic *)
   [ ("add", ([ Value; N2 ], [ (Opcode.Add, 0) ], Value));
     ("sub", ([ Value; N2 ], [ (Opcode.Sub, 0) ], Value));
     ("mul", ([ N2; N ], [ (Opcode.Mul, 0) ], N2));
@@ -49,9 +54,13 @@ let prims : (string * (word list * (Opcode.t * int) list * word)) list =
     ("not",
      ([ Value ], [ (Opcode.Neg, 0); (Opcode.Const, 4); (Opcode.Add, 0) ],
       Value));
+  (*e: [[Prims.prims]] arithmetic *)
+    (*s: [[Prims.prims]] identity and raise *)
     ("identity", ([ Value ], [], Value));
     ("magic", ([ Value ], [], Value));
     ("raise", ([ Value ], Emit.raise_code, Value));
+    (*e: [[Prims.prims]] identity and raise *)
+    (*s: [[Prims.prims]] blocks *)
     (* blocks; a string's bytes are after its length's word *)
     ("makeref", ([ Value ], [], Value));
     ("alloc", ([ Value; Value ], [], Value));
@@ -66,6 +75,8 @@ let prims : (string * (word list * (Opcode.t * int) list * word)) list =
     ("setidx", ([ Value; N; Value ], [ (Opcode.Storex, 0) ], Nothing));
     ("getbyte", ([ Value; N ], [ (Opcode.Loadb, 4) ], N));
     ("setbyte", ([ Value; N; N ], [ (Opcode.Storeb, 4) ], Nothing));
+    (*e: [[Prims.prims]] blocks *)
+    (*s: [[Prims.prims]] memory by address *)
     (* Mem's, on addresses; pokeb's byte is at an index from 0, which
      * push_prim() pushes first *)
     ("peek", ([ N ], [ (Opcode.Load, 0) ], N));
@@ -75,6 +86,8 @@ let prims : (string * (word list * (Opcode.t * int) list * word)) list =
     ("obj", ([ N ], [], Value));
     ("addr", ([ Value ], [], N));
     ("sp", ([ Value ], [ (Opcode.Pop, 1); (Opcode.Sp, 0) ], N));
+    (*e: [[Prims.prims]] memory by address *)
+    (*s: [[Prims.prims]] stacks and traps *)
     (* Mem.switch: the stack left for the one at its sp, the argument,
      * which the same switch left: fp and the innermost handler kept on
      * the stack left, the word of the exception raised the scratch (no
@@ -91,8 +104,11 @@ let prims : (string * (word list * (Opcode.t * int) list * word)) list =
     (* a trap's handler (Mem.set_handler) ended: its frame dropped, then
      * the three words of the trap, the code interrupted going on *)
     ("resume", ([ Value ], [ (Opcode.Leave, 0); (Opcode.Ret, 2) ], Value));
+    (*e: [[Prims.prims]] stacks and traps *)
     ("io", ([ N; N; N; N ], Emit.device, N)) ]
+(*e: constant [[Prims.prims]] *)
 
+(*s: functions [[Prims]] untag and tag *)
 (* A value on top made the word w. opti: the word n that tag() just made
  * a value is taken back as it was, by no instruction: a byte copied by
  * LOADB then STOREB, say. *)
@@ -114,7 +130,9 @@ let tag (st : Emit.state) (w : word) : unit =
   | N2 -> Emit.emits st [ (Opcode.Const, 1); (Opcode.Or, 0) ]
   | Value -> ()
   | Nothing -> Emit.emit st Opcode.Const Emit.unit_word
+(*e: functions [[Prims]] untag and tag *)
 
+(*s: constants [[Prims]] words of the header *)
 (* Four more words of the header (assemble, finish): the collector, a
  * closure of an int (the bytes wanted), set by the kernel's Heap; hp,
  * where the next block goes, and hl, the end of the range it goes in;
@@ -123,7 +141,9 @@ let collector_word : int = 8
 let hp_word : int = 28
 let hl_word : int = 32
 let allocate_word : int = 36
+(*e: constants [[Prims]] words of the header *)
 
+(*s: function [[Prims.allocate]] *)
 (* The code that allocates, one for the image, called with the bytes of
  * a block (an int, so that the collector sees no other word), which it
  * drops: hp is moved past them, so the block ends at hp. When that
@@ -146,13 +166,17 @@ let allocate (st : Emit.state) : unit =
   Emit.call st;
   Emit.emit st Opcode.Pop 1;
   Emit.emit_lab st Opcode.Jump "allocate"
+(*e: function [[Prims.allocate]] *)
 
+(*s: constant [[Prims.bump]] *)
 (* The call of allocate, the block's bytes, an int, on top; then the
  * block's end. *)
 let bump : (Opcode.t * int) list =
   [ (Opcode.Global, allocate_word); (Opcode.Call, 0);
     (Opcode.Global, hp_word) ]
+(*e: constant [[Prims.bump]] *)
 
+(*s: function [[Prims.alloc]] *)
 (* A block of the n values in the slots from d, the first its field 0;
  * the block left in slot d. *)
 let alloc (st : Emit.state) (d : int) (n : int) (tag : int) : unit =
@@ -167,12 +191,16 @@ let alloc (st : Emit.state) (d : int) (n : int) (tag : int) : unit =
   done;
   if n > 0 then Emit.emits st [ (Opcode.Sub, 4 * n); (Opcode.Setlocal, d) ];
   if n > 1 then Emit.emit st Opcode.Pop (n - 1)
+(*e: function [[Prims.alloc]] *)
 
+(*s: function [[Prims.prim_row]] *)
 (* A primitive's row in prims. *)
 let prim_row (st : Emit.state) (p : string)
     : word list * (Opcode.t * int) list * word =
   try List.assoc p prims with Not_found -> Emit.error st ("no primitive " ^ p)
+(*e: function [[Prims.prim_row]] *)
 
+(*s: function [[Prims.prim]] *)
 (* The primitive p, its arguments pushed from the slot d, the first
  * deepest, each the word it wants; its value left on the stack. *)
 let prim (st : Emit.state) (d : int) (p : string) : unit =
@@ -194,6 +222,10 @@ let prim (st : Emit.state) (d : int) (p : string) : unit =
       let _, ops, result = prim_row st p in
       Emit.emits st ops;
       tag st result
+(*e: function [[Prims.prim]] *)
 
+(*s: function [[Prims.arity]] *)
 let rec arity (t : Tree.ty) : int =
   match t with Tree.Tyarrow (_, r) -> 1 + arity r | _ -> 0
+(*e: function [[Prims.arity]] *)
+(*e: micro/compiler/Prims.ml *)

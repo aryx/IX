@@ -1,3 +1,4 @@
+(*s: micro/compiler/Expr.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -10,6 +11,7 @@
 (* Patterns *)
 (*****************************************************************************)
 
+(*s: functions [[Expr]] access to a part of a value *)
 (* Where a part of the value matched is: a slot, then fields. *)
 type access = { aslot : int; apath : int list }
 
@@ -18,10 +20,14 @@ let load (st : Emit.state) (a : access) : unit =
   List.iter (fun i -> Emit.field st i) a.apath
 
 let sub (a : access) (i : int) : access = { a with apath = a.apath @ [ i ] }
+(*e: functions [[Expr]] access to a part of a value *)
 
+(*s: function [[Expr.field_of]] *)
 let field_of (st : Emit.state) (f : string) : Emit.finfo =
   Emit.lookup st st.fields f "field"
+(*e: function [[Expr.field_of]] *)
 
+(*s: function [[Expr.parts]] *)
 (* The parts of the value that p's own patterns match, each with its
  * field's index: an exception's arguments come after its identity. *)
 let parts (st : Emit.state) (p : Tree.pat) : (int * Tree.pat) list =
@@ -31,7 +37,9 @@ let parts (st : Emit.state) (p : Tree.pat) : (int * Tree.pat) list =
       List.mapi (fun i p -> (first + i, p)) ps
   | Tree.Ptuple ps -> List.mapi (fun i p -> (i, p)) ps
   | _ -> []
+(*e: function [[Expr.parts]] *)
 
+(*s: function [[Expr.test]] *)
 (* The code that goes to fail unless the value at a matches p; it binds
  * nothing (bindings: below). *)
 let rec test (st : Emit.state) (p : Tree.pat) (a : access) (fail : string)
@@ -73,13 +81,17 @@ let rec test (st : Emit.state) (p : Tree.pat) (a : access) (fail : string)
       test st p2 a fail;
       Emit.label st ok);
   List.iter (fun (i, p) -> test st p (sub a i) fail) (parts st p)
+(*e: function [[Expr.test]] *)
 
+(*s: function [[Expr.compare_to]] *)
 and compare_to (st : Emit.state) (a : access) (n : int) (fail : string) : unit =
   load st a;
   Emit.emit_int st Opcode.Const n;
   Emit.emit st Opcode.Eq 0;
   Emit.emit_lab st Opcode.Jumpz fail
+(*e: function [[Expr.compare_to]] *)
 
+(*s: function [[Expr.call_global]] *)
 (* The call of a toplevel function, its arguments pushed. *)
 and call_global (st : Emit.state) (name : string) : unit =
   match Emit.global_value st name with
@@ -87,7 +99,9 @@ and call_global (st : Emit.state) (name : string) : unit =
       Emit.emit_lab st Opcode.Global l;
       Emit.emit_lab st Opcode.Call code
   | _ -> Emit.error st (name ^ " is not a function")
+(*e: function [[Expr.call_global]] *)
 
+(*s: function [[Expr.bindings]] *)
 (* The names p binds, each with where its value is. *)
 let rec bindings (st : Emit.state) (p : Tree.pat) (a : access)
     : (string * access) list =
@@ -96,11 +110,13 @@ let rec bindings (st : Emit.state) (p : Tree.pat) (a : access)
   | _ ->
       List.concat
         (List.map (fun (i, p) -> bindings st p (sub a i)) (parts st p))
+(*e: function [[Expr.bindings]] *)
 
 (*****************************************************************************)
 (* Expressions *)
 (*****************************************************************************)
 
+(*s: function [[Expr.find_var]] *)
 (* The local x, None for a global. A name of a function around this one
  * is captured the first time it is met: the closure's next field. So
  * the closure's fields are known once its code is compiled, without a
@@ -122,7 +138,9 @@ let find_var (x : string) (env : Emit.env) : Emit.var option =
       env.captured := !(env.captured) @ [ (x, v) ];
       Some v
   | v -> v
+(*e: function [[Expr.find_var]] *)
 
+(*s: function [[Expr.known]] *)
 (* The function e names, when it is known. *)
 let known (st : Emit.state) (env : Emit.env) (e : Tree.expr)
     : Emit.known option =
@@ -136,7 +154,9 @@ let known (st : Emit.state) (env : Emit.env) (e : Tree.expr)
           | Emit.Gslot (_, k) -> k
           | Emit.Gprim _ -> None))
   | _ -> None
+(*e: function [[Expr.known]] *)
 
+(*s: function [[Expr.params]] *)
 (* The parameters of the function e, all it has before its body. *)
 let rec params (e : Tree.expr) : string list * Tree.expr =
   match e with
@@ -144,7 +164,9 @@ let rec params (e : Tree.expr) : string list * Tree.expr =
       let xs, body = params b in
       (x :: xs, body)
   | _ -> ([], e)
+(*e: function [[Expr.params]] *)
 
+(*s: function [[Expr.full_prim]] *)
 (* The primitive e calls with all its arguments, and these. *)
 let full_prim (st : Emit.state) (env : Emit.env) (e : Tree.expr)
     : (string * Tree.expr list) option =
@@ -154,7 +176,9 @@ let full_prim (st : Emit.state) (env : Emit.env) (e : Tree.expr)
       | Emit.Gprim (p, n) when n = List.length es -> Some (p, es)
       | _ -> None)
   | _ -> None
+(*e: function [[Expr.full_prim]] *)
 
+(*s: function [[Expr.eta]] *)
 (* [eta x n 1 []]: fun _e1 ... _en -> x _e1 ... _en, the primitive x
  * as a value. *)
 let rec eta (x : string) (n : int) (i : int) (args : Tree.expr list)
@@ -163,7 +187,9 @@ let rec eta (x : string) (n : int) (i : int) (args : Tree.expr list)
   else
     let a = "_e" ^ string_of_int i in
     Tree.Fun (a, None, eta x n (i + 1) (Tree.Var a :: args))
+(*e: function [[Expr.eta]] *)
 
+(*s: function [[Expr.alias]] *)
 (* opti: when the arguments of an inlined call are all locals of the
  * caller, none is copied: each parameter names its argument's slot
  * (Stdlib.compare's is_string_ a). [alias env (p, a)]: p's slot, if a
@@ -174,12 +200,16 @@ let alias (env : Emit.env) ((p, a) : string * Tree.expr)
   | Tree.Var y -> (
       match List.assoc_opt y env.vars with Some v -> [ (p, v) ] | None -> [])
   | _ -> []
+(*e: function [[Expr.alias]] *)
 
+(*s: function [[Expr.jump_if]] *)
 (* [jump_if st on l]: the jump to l when the machine's word on top is on
  * (1 for true). *)
 let jump_if (st : Emit.state) (on : bool) (l : string) : unit =
   Emit.emit_lab st (if on then Opcode.Jumpnz else Opcode.Jumpz) l
+(*e: function [[Expr.jump_if]] *)
 
+(*s: function [[Expr.push_var]] *)
 (* The local v pushed. *)
 let rec push_var (st : Emit.state) (v : Emit.var) : unit =
   match v with
@@ -190,20 +220,31 @@ let rec push_var (st : Emit.state) (v : Emit.var) : unit =
       Emit.field st i
   | Emit.Vself -> Emit.emit st Opcode.Local Emit.clo_slot
   | Emit.Vknown (_, v) -> push_var st v
+(*e: function [[Expr.push_var]] *)
 
+(*s: function [[Expr.expr]] *)
 let rec expr (st : Emit.state) (env : Emit.env) (e : Tree.expr) (tail : bool)
     : unit =
   match e with
+  (*s: [[Expr.expr()]] cases, constants and names *)
   | Tree.Int n -> Emit.emit_int st Opcode.Const n
   | Tree.Char n -> Emit.emit_int st Opcode.Const n
   | Tree.String s -> Emit.emit_lab st Opcode.Const (Emit.string_block st s)
   | Tree.Var x -> var st env x
+  (*e: [[Expr.expr()]] cases, constants and names *)
+  (*s: [[Expr.expr()]] cases, constructors and calls *)
   | Tree.Constr (c, es) -> construct st env c es
   | Tree.Apply (f, args) -> apply st env f args tail
+  (*e: [[Expr.expr()]] cases, constructors and calls *)
+  (*s: [[Expr.expr()]] cases, functions *)
   | Tree.Fun (x, _, b) ->
       let code = Emit.new_label st in
       make_closure st env code (lambda st env [] [ x ] b code)
+  (*e: [[Expr.expr()]] cases, functions *)
+  (*s: [[Expr.expr()]] cases, annotations *)
   | Tree.Annot (e, _) -> expr st env e tail  (* none: Types removed them *)
+  (*e: [[Expr.expr()]] cases, annotations *)
+  (*s: [[Expr.expr()]] cases, definitions *)
   | Tree.Let (bs, body) ->
       let d = env.depth in
       let vars =
@@ -218,12 +259,16 @@ let rec expr (st : Emit.state) (env : Emit.env) (e : Tree.expr) (tail : bool)
       let vars = (f, bound st env f e) :: env.vars in
       expr st { env with vars; depth = d + 1 } body tail;
       slide st d 0
+  (*e: [[Expr.expr()]] cases, definitions *)
+  (*s: [[Expr.expr()]] cases, match *)
   | Tree.Match (e, cs, ln) ->
       expr st env e false;
       cases st (Emit.push env) env.depth cs tail (fun () ->
           let raise_it = Tree.Var "Stdlib.match_failure_" in
           let where = [ Tree.String st.file; Tree.Int ln ] in
           expr st (Emit.push env) (Tree.Apply (raise_it, where)) false)
+  (*e: [[Expr.expr()]] cases, match *)
+  (*s: [[Expr.expr()]] cases, try *)
   | Tree.Try (e, cs, _) ->
       let handler = Emit.new_label st and fin = Emit.new_label st in
       let d = env.depth in
@@ -240,6 +285,8 @@ let rec expr (st : Emit.state) (env : Emit.env) (e : Tree.expr) (tail : bool)
           Emit.emit st Opcode.Local d;
           Emit.emits st Emit.raise_code);
       Emit.label st fin
+  (*e: [[Expr.expr()]] cases, try *)
+  (*s: [[Expr.expr()]] cases, conditional and sequence *)
   | Tree.If (c, a, b) ->
       let other = Emit.new_label st and fin = Emit.new_label st in
       cond st env c false other;
@@ -252,6 +299,8 @@ let rec expr (st : Emit.state) (env : Emit.env) (e : Tree.expr) (tail : bool)
       expr st env a false;
       Emit.emit st Opcode.Pop 1;
       expr st env b tail
+  (*e: [[Expr.expr()]] cases, conditional and sequence *)
+  (*s: [[Expr.expr()]] cases, tuples and records *)
   | Tree.Tuple es ->
       push_all st env es;
       Prims.alloc st env.depth (List.length es) 0
@@ -267,6 +316,8 @@ let rec expr (st : Emit.state) (env : Emit.env) (e : Tree.expr) (tail : bool)
         Emit.error st "a record with fields missing";
       push_all st env (List.map snd sorted);
       Prims.alloc st env.depth size 0
+  (*e: [[Expr.expr()]] cases, tuples and records *)
+  (*s: [[Expr.expr()]] cases, copy of a record *)
   | Tree.With (r, fs) ->
       let size = (field_of st (fst (List.hd fs))).fsize in
       let t = env.depth in
@@ -281,6 +332,8 @@ let rec expr (st : Emit.state) (env : Emit.env) (e : Tree.expr) (tail : bool)
       done;
       Prims.alloc st (t + 1) size 0;
       Emit.emit st Opcode.Setlocal t
+  (*e: [[Expr.expr()]] cases, copy of a record *)
+  (*s: [[Expr.expr()]] cases, access to a field *)
   | Tree.Field (r, f) ->
       expr st env r false;
       Emit.field st (field_of st f).findex
@@ -289,6 +342,8 @@ let rec expr (st : Emit.state) (env : Emit.env) (e : Tree.expr) (tail : bool)
       expr st (Emit.push env) v false;
       Emit.setfield st (field_of st f).findex;
       Emit.emit st Opcode.Const Emit.unit_word
+  (*e: [[Expr.expr()]] cases, access to a field *)
+  (*s: [[Expr.expr()]] cases, loops *)
   | Tree.While (c, body) ->
       let loop = Emit.new_label st and fin = Emit.new_label st in
       Emit.label st loop;
@@ -315,7 +370,10 @@ let rec expr (st : Emit.state) (env : Emit.env) (e : Tree.expr) (tail : bool)
       Emit.emit_lab st Opcode.Jump loop;
       Emit.label st fin;
       Emit.emits st [ (Opcode.Pop, 2); (Opcode.Const, Emit.unit_word) ]
+  (*e: [[Expr.expr()]] cases, loops *)
+(*e: function [[Expr.expr]] *)
 
+(*s: functions [[Expr]] push all and slide *)
 (* The values of es pushed, each a word deeper. *)
 and push_all (st : Emit.state) (env : Emit.env) (es : Tree.expr list) : unit =
   List.iteri (fun i e -> expr st (Emit.pushn env i) e false) es
@@ -325,7 +383,9 @@ and push_all (st : Emit.state) (env : Emit.env) (es : Tree.expr list) : unit =
 and slide (st : Emit.state) (d : int) (n : int) : unit =
   Emit.emit st Opcode.Setlocal d;
   if n > 0 then Emit.emit st Opcode.Pop n
+(*e: functions [[Expr]] push all and slide *)
 
+(*s: function [[Expr.var]] *)
 and var (st : Emit.state) (env : Emit.env) (x : string) : unit =
   match find_var x env with
   | Some v -> push_var st v
@@ -333,7 +393,9 @@ and var (st : Emit.state) (env : Emit.env) (x : string) : unit =
       match Emit.global_value st x with
       | Emit.Gslot (l, _) -> Emit.emit_lab st Opcode.Global l
       | Emit.Gprim (_, n) -> expr st env (eta x n 1 []) false)
+(*e: function [[Expr.var]] *)
 
+(*s: function [[Expr.construct]] *)
 and construct (st : Emit.state) (env : Emit.env) (c : string)
     (es : Tree.expr list) : unit =
   let ci = Emit.constr st c in
@@ -347,7 +409,9 @@ and construct (st : Emit.state) (env : Emit.env) (c : string)
   | _ ->
       push_all st env es;
       Prims.alloc st env.depth ci.carity ci.ctag
+(*e: function [[Expr.construct]] *)
 
+(*s: function [[Expr.apply]] *)
 and apply (st : Emit.state) (env : Emit.env) (f : Tree.expr)
     (args : Tree.expr list) (tail : bool) : unit =
   let n = List.length args in
@@ -357,7 +421,9 @@ and apply (st : Emit.state) (env : Emit.env) (f : Tree.expr)
          && List.length (fst (Hashtbl.find st.inlines x)) = n ->
       inline st env x args tail
   | _ -> called st env f args tail
+(*e: function [[Expr.apply]] *)
 
+(*s: function [[Expr.inline]] *)
 (* opti: a small function made where it is called, as tiny-ml's inline:
  * its body under a let of its parameters, bound to the arguments the
  * last first, as a call evaluates them. Its names are its parameters
@@ -373,7 +439,9 @@ and inline (st : Emit.state) (env : Emit.env) (x : string)
     expr st { env with vars = aliases @ env.vars } body tail
   else expr st env (Tree.Let (pairs, body)) tail;
   st.inlining <- List.tl st.inlining
+(*e: function [[Expr.inline]] *)
 
+(*s: function [[Expr.called]] *)
 and called (st : Emit.state) (env : Emit.env) (f : Tree.expr)
     (args : Tree.expr list) (tail : bool) : unit =
   let n = List.length args in
@@ -392,7 +460,9 @@ and called (st : Emit.state) (env : Emit.env) (f : Tree.expr)
           Emit.emit_lab st Opcode.Call code;
           calls st (Emit.pushn env (n - k)) (n - k) tail
       | _ -> calls st env n tail)
+(*e: function [[Expr.called]] *)
 
+(*s: function [[Expr.push_prim]] *)
 (* A primitive's arguments pushed, each made the word it wants. *)
 and push_prim (st : Emit.state) (env : Emit.env) (p : string)
     (es : Tree.expr list) : unit =
@@ -417,7 +487,9 @@ and push_prim (st : Emit.state) (env : Emit.env) (p : string)
       Prims.untag st w;
       Emit.emit st Opcode.Setlocal (env.depth + i))
     !later
+(*e: function [[Expr.push_prim]] *)
 
+(*s: function [[Expr.simple]] *)
 (* An expression that neither calls nor allocates. *)
 and simple (st : Emit.state) (env : Emit.env) (e : Tree.expr) : bool =
   match e with
@@ -431,7 +503,9 @@ and simple (st : Emit.state) (env : Emit.env) (e : Tree.expr) : bool =
           | Emit.Gslot _ -> true
           | Emit.Gprim _ -> false))
   | _ -> false
+(*e: function [[Expr.simple]] *)
 
+(*s: function [[Expr.cond]] *)
 (* The code that jumps to l when c is on (true or false), else goes on.
  * A comparison jumps on the machine's 0 or 1, never made a bool; so do
  * not, and an if of them, && and || (the parser's ifs of true and
@@ -462,7 +536,9 @@ and cond (st : Emit.state) (env : Emit.env) (c : Tree.expr) (on : bool)
           expr st env c false;
           Prims.untag st Prims.N;
           jump_if st on l)
+(*e: function [[Expr.cond]] *)
 
+(*s: function [[Expr.calls]] *)
 (* n calls of the closure on top, an argument each, the last a tail call
  * if tail: the callee's code jumped to, its closure under the return
  * address (SP; LOAD 4). *)
@@ -476,7 +552,9 @@ and calls (st : Emit.state) (env : Emit.env) (n : int) (tail : bool) : unit =
     end
     else Emit.call st
   done
+(*e: function [[Expr.calls]] *)
 
+(*s: function [[Expr.replace_frame]] *)
 (* A tail call: the callee takes the caller's place. Its m words, on
  * top, go where the caller's n were, the deepest in the deepest's slot,
  * then the return address, on top; fp is the caller's caller's. *)
@@ -502,7 +580,9 @@ and replace_frame (st : Emit.state) (env : Emit.env) (m : int) : unit =
           [ (Opcode.Local, env.depth + i); (Opcode.Setlocal, deepest + i) ]
       done;
       Emit.emits st [ (Opcode.Setfp, 0); (Opcode.Setsp, 0) ]
+(*e: function [[Expr.replace_frame]] *)
 
+(*s: function [[Expr.bound]] *)
 (* The value of e pushed, for a name: what the name is. self is the name
  * itself when e, a function, is recursive. *)
 and bound (st : Emit.state) (env : Emit.env) (self : string) (e : Tree.expr)
@@ -522,7 +602,9 @@ and bound (st : Emit.state) (env : Emit.env) (self : string) (e : Tree.expr)
   | _ ->
       expr st env e false;
       slot
+(*e: function [[Expr.bound]] *)
 
+(*s: function [[Expr.one_by_one]] *)
 (* The code at field 0 of a known function's closure, which takes one
  * argument as any closure's: its own code, or when this takes more, fun
  * _e1 ... _en -> f _e1 ... _en, f being the name of the function
@@ -536,14 +618,18 @@ and one_by_one (st : Emit.state) ((code, n) : Emit.known) (f : string)
      | Tree.Fun (x, _, b) -> ignore (lambda st (Emit.nowhere ()) me [ x ] b l)
      | _ -> ());
     l
+(*e: function [[Expr.one_by_one]] *)
 
+(*s: function [[Expr.make_closure]] *)
 (* A closure pushed: its code, then the variables free in it. *)
 and make_closure (st : Emit.state) (env : Emit.env) (code : string)
     (free : string list) : unit =
   Emit.emit_lab st Opcode.Const code;
   List.iteri (fun i y -> var st (Emit.pushn env (i + 1)) y) free;
   Prims.alloc st env.depth (List.length free + 1) 247
+(*e: function [[Expr.make_closure]] *)
 
+(*s: function [[Expr.lambda]] *)
 (* The code of a function of the parameters xs, compiled apart, at the
  * label code; me, its own name, if any. The names it captured of those
  * around it, in their fields' order. *)
@@ -563,7 +649,9 @@ and lambda (st : Emit.state) (around : Emit.env)
   st.funs <- st.code @ st.funs;
   st.code <- saved;
   List.map fst !captured
+(*e: function [[Expr.lambda]] *)
 
+(*s: function [[Expr.cases]] *)
 (* The cases of a match or a handler: the value in slot s, on top. *)
 and cases (st : Emit.state) (env : Emit.env) (s : int) (cs : Tree.case list)
     (tail : bool) (failure : unit -> unit) : unit =
@@ -594,3 +682,5 @@ and cases (st : Emit.state) (env : Emit.env) (s : int) (cs : Tree.case list)
     cs;
   failure ();
   Emit.label st fin
+(*e: function [[Expr.cases]] *)
+(*e: micro/compiler/Expr.ml *)

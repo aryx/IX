@@ -1303,3 +1303,356 @@ let user (st : state) (m : string) : string =
 <<functions [[Types]] for the toplevel>>
 @
 
+
+%claude: for the chapter on the loader.
+
+<<function [[Compile.without]]>>=
+(* A state apart from st, which stays as it is, without the module m, to
+ * load it again. No function is inlined any more: another module's body
+ * would call the new m where its function calls the old. *)
+let without (st : Emit.state) (m : string) : Emit.state =
+  { st with values = Types.drop m st.values;
+    constrs = Types.drop m st.constrs; fields = Types.drop m st.fields;
+    inlines = Hashtbl.create 256 }
+@
+
+<<functions [[Compile]] size and address>>=
+(* The items' size in bytes. *)
+let size (items : Emit.item list) : int =
+  List.fold_left (fun n i -> n + size_of i) 0 items
+
+(* A label's address, once placed. *)
+let address (st : Emit.state) (l : string) : int = Hashtbl.find st.addrs l
+@
+
+<<function [[Compile.forget]]>>=
+(* [forget st items]: once the module of items is placed and its labels
+ * read, those of its own code and data (a jump's, a string's) forgotten:
+ * a module loaded later names only its exports.
+ *
+ * opti: kept, they were half of the blocks alive in a session, 24,000
+ * of 46,600, which each collection copied. *)
+let forget (st : Emit.state) (items : Emit.item list) : unit =
+  let exports = List.filter (Hashtbl.mem st.addrs) st.exports in
+  let kept = List.map (fun l -> (l, address st l)) exports in
+  items |> List.iter (fun i ->
+      match i with
+      | Emit.Label l -> Hashtbl.remove st.addrs l
+      | _ -> ());
+  List.iter (fun (l, a) -> Hashtbl.replace st.addrs l a) kept;
+  st.exports <- []
+@
+
+<<function [[Compile.placed_names]]>>=
+(* The functions placed since the last call, each with its code's
+ * address, for a profile (the loader's; micro-ml -map has an image's).
+ * A label not placed, of a module whose compilation failed, is left
+ * out. *)
+let placed_names (st : Emit.state) : (int * string) list =
+  let placed =
+    List.filter (fun (lab, _) -> Hashtbl.mem st.addrs lab) st.names in
+  st.names <- [];
+  List.map (fun (lab, n) -> (Hashtbl.find st.addrs lab, n)) placed
+@
+
+<<function [[Compile.global]]>>=
+(* [global st name]: the address of the slot of the toplevel name
+ * (qualified, "M.x"), once placed. *)
+let global (st : Emit.state) (name : string) : int =
+  match Hashtbl.find st.values name with
+  | Emit.Gslot (l, _) -> address st l
+  | Emit.Gprim _ -> raise Not_found
+@
+
+\subsection*{[[micro/compiler/Emit.ml]]}
+
+<<micro/compiler/Emit.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The code generator's first part (Compile's header tells the scheme):
+ * what it emits, the instructions and the image's words, into its
+ * state; the frame's slots and the handlers' words; the static blocks;
+ * the global names, which Types qualified.
+ *)
+
+(*****************************************************************************)
+(* What is emitted *)
+(*****************************************************************************)
+
+<<type [[Emit.operand]]>>
+
+<<type [[Emit.item]]>>
+
+<<types [[Emit]] known functions and global values>>
+
+<<types [[Emit]] constructors and fields>>
+
+<<type [[Emit.state]]>>
+
+<<type [[Emit.var]]>>
+
+<<type [[Emit.env]]>>
+
+<<functions [[Emit]] create and error>>
+
+<<function [[Emit.binary]]>>
+
+<<function [[Emit.emit]]>>
+
+<<functions [[Emit]] other ways to emit>>
+
+<<constants [[Emit]] slots of a frame>>
+
+<<function [[Emit.return]]>>
+
+<<function [[Emit.call]]>>
+
+<<constant [[Emit.device]]>>
+
+<<function [[Emit.exit_code]]>>
+
+<<constants [[Emit]] words of the exceptions>>
+
+<<function [[Emit.push_trap]]>>
+
+<<constant [[Emit.raise_code]]>>
+
+<<constant [[Emit.header_tag]]>>
+
+<<functions [[Emit]] environments>>
+
+(*****************************************************************************)
+(* Data *)
+(*****************************************************************************)
+
+<<functions [[Emit]] static blocks>>
+
+<<functions [[Emit]] static strings>>
+
+(*****************************************************************************)
+(* Names *)
+(*****************************************************************************)
+
+<<functions [[Emit]] looking up a global name>>
+
+<<functions [[Emit]] declarations>>
+@
+
+\subsection*{[[micro/compiler/Prims.ml]]}
+
+<<micro/compiler/Prims.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The code generator's primitives (Compile): an external is its
+ * instructions, inline, each argument made the word it wants; and the
+ * code that allocates a block.
+ *)
+
+(*****************************************************************************)
+(* The primitives *)
+(*****************************************************************************)
+
+<<type [[Prims.word]]>>
+
+<<constant [[Prims.prims]]>>
+
+<<functions [[Prims]] untag and tag>>
+
+<<constants [[Prims]] words of the header>>
+
+<<function [[Prims.allocate]]>>
+
+<<constant [[Prims.bump]]>>
+
+<<function [[Prims.alloc]]>>
+
+<<function [[Prims.prim_row]]>>
+
+<<function [[Prims.prim]]>>
+
+<<function [[Prims.arity]]>>
+@
+
+\subsection*{[[micro/compiler/Expr.ml]]}
+
+<<micro/compiler/Expr.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The code generator's expressions (Compile): a match's patterns, then
+ * an expression's code: its names, its calls, known or not, in tail
+ * position or not, its primitives, closures and cases.
+ *)
+
+(*****************************************************************************)
+(* Patterns *)
+(*****************************************************************************)
+
+<<functions [[Expr]] access to a part of a value>>
+
+<<function [[Expr.field_of]]>>
+
+<<function [[Expr.parts]]>>
+
+<<function [[Expr.test]]>>
+
+<<function [[Expr.compare_to]]>>
+
+<<function [[Expr.call_global]]>>
+
+<<function [[Expr.bindings]]>>
+
+(*****************************************************************************)
+(* Expressions *)
+(*****************************************************************************)
+
+<<function [[Expr.find_var]]>>
+
+<<function [[Expr.known]]>>
+
+<<function [[Expr.params]]>>
+
+<<function [[Expr.full_prim]]>>
+
+<<function [[Expr.eta]]>>
+
+<<function [[Expr.alias]]>>
+
+<<function [[Expr.jump_if]]>>
+
+<<function [[Expr.push_var]]>>
+
+<<function [[Expr.expr]]>>
+
+<<functions [[Expr]] push all and slide>>
+
+<<function [[Expr.var]]>>
+
+<<function [[Expr.construct]]>>
+
+<<function [[Expr.apply]]>>
+
+<<function [[Expr.inline]]>>
+
+<<function [[Expr.called]]>>
+
+<<function [[Expr.push_prim]]>>
+
+<<function [[Expr.simple]]>>
+
+<<function [[Expr.cond]]>>
+
+<<function [[Expr.calls]]>>
+
+<<function [[Expr.replace_frame]]>>
+
+<<function [[Expr.bound]]>>
+
+<<function [[Expr.one_by_one]]>>
+
+<<function [[Expr.make_closure]]>>
+
+<<function [[Expr.lambda]]>>
+
+<<function [[Expr.cases]]>>
+@
+
+\subsection*{[[micro/compiler/Compile.ml]]}
+
+<<micro/compiler/Compile.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The code generator: a module's items to the machine's instructions,
+ * whole program (the modules one after the other, the library's first,
+ * in one state), then the image. It reads the items Types checked: no
+ * type is needed, every global name, constructor and field being
+ * qualified.
+ *
+ * The scheme, with micro/docs/machine.md:
+ * - a local is a slot of the frame, found by the words the frame has
+ *   pushed (env's depth); a let pushes its value and, the body done,
+ *   slides the result into its slot (SETLOCAL);
+ * - a function is a closure: a code's label, then its free variables;
+ *   fun a b -> e has code that takes its two arguments at once, and at
+ *   the closure's field 0 code that takes one (one_by_one);
+ * - a toplevel function is a static closure in the image; any other
+ *   toplevel value is a slot that the module's code fills;
+ * - a call pushes the arguments, the last first, then the function;
+ *   then, if the function is known (a toplevel one, or a local one
+ *   named) and given all its arguments, CALL its code, else one CALL
+ *   an argument; in tail position, a jump;
+ * - a match keeps the value in a slot and tries the cases in order,
+ *   each pattern tests then loads its names; none: Match_failure;
+ * - a primitive (an external) is its instructions, inline.
+ *
+ * Its parts, in order: Emit (the items, the state, what emits them),
+ * Prims (the primitives), Expr (the patterns and the expressions); and
+ * here, the toplevel's items, then the image.
+ *
+ * dropped:
+ * Against tiny-ml's back end (TinyML's Compile, Machine, Opti and
+ * Link): the registers, which hold the top of tiny-ml's stack, and the
+ * shadow stack of values beside the machine's; Opti's other
+ * optimizations, such as erase, a capability here being passed as the
+ * int 0; and separate compilation, a unit and its .tmi then tiny-lk's
+ * link.
+ *)
+
+(*****************************************************************************)
+(* Toplevel *)
+(*****************************************************************************)
+
+<<function [[Compile.is_fun]]>>
+
+<<function [[Compile.static_fun]]>>
+
+<<functions [[Compile]] size of a body>>
+
+<<functions [[Compile]] cost of a body>>
+
+<<functions [[Compile]] defining a name>>
+
+<<function [[Compile.item]]>>
+
+<<function [[Compile.without]]>>
+
+<<function [[Compile.compile_module]]>>
+
+<<function [[Compile.finish]]>>
+
+<<function [[Compile.link]]>>
+
+(*****************************************************************************)
+(* The image *)
+(*****************************************************************************)
+
+<<functions [[Compile]] size of an item>>
+
+<<functions [[Compile]] bytes and words>>
+
+<<function [[Compile.place_labels]]>>
+
+<<function [[Compile.add_operand]]>>
+
+<<function [[Compile.add_ins]]>>
+
+<<function [[Compile.write]]>>
+
+<<function [[Compile.at]]>>
+
+<<function [[Compile.assemble]]>>
+
+<<functions [[Compile]] size and address>>
+
+<<function [[Compile.place]]>>
+
+<<function [[Compile.forget]]>>
+
+<<function [[Compile.placed_names]]>>
+
+<<function [[Compile.global]]>>
+@
+

@@ -1,3 +1,4 @@
+(*s: micro/compiler/Emit.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -11,18 +12,23 @@
 (* What is emitted *)
 (*****************************************************************************)
 
+(*s: type [[Emit.operand]] *)
 (* A word of the image: a number, an int (its word is 2n+1), up to four
  * bytes of a string, or a label's address. The int and the bytes are
  * kept apart from Num because on micro-machine micro-ml's own ints have
  * 30 bits: 2n+1 needs 31 and four bytes 32, so they are written to the
  * image byte by byte (assemble()). *)
 type operand = Num of int | Int of int | Chars of string | Lab of string
+(*e: type [[Emit.operand]] *)
 
+(*s: type [[Emit.item]] *)
 type item =
   | Label of string
   | Ins of Opcode.t * operand
   | Word of operand
+(*e: type [[Emit.item]] *)
 
+(*s: types [[Emit]] known functions and global values *)
 (* A function known where it is called: the label of its code and how
  * many arguments this code takes at once (apply). *)
 type known = string * int
@@ -30,7 +36,9 @@ type known = string * int
 (* What a global name is: a slot (its label), holding a known function
  * or any value, or a primitive of the machine (its name, its arity). *)
 type value = Gslot of string * known option | Gprim of string * int
+(*e: types [[Emit]] known functions and global values *)
 
+(*s: types [[Emit]] constructors and fields *)
 (* A constructor: its tag (its rank among the constant ones, or among
  * those with arguments), its arity; for an exception, the label of its
  * identity and, if it has no argument, of its value (a static block). *)
@@ -38,7 +46,9 @@ type cinfo = { ctag : int; carity : int; cexn : string; cvalue : string }
 
 (* A record's field: its index, the record's size. *)
 type finfo = { findex : int; fsize : int }
+(*e: types [[Emit]] constructors and fields *)
 
+(*s: type [[Emit.state]] *)
 type state = {
   mutable modname : string;
   mutable file : string;
@@ -65,7 +75,9 @@ type state = {
   mutable inlines : (string, string list * Tree.expr) Hashtbl.t;
   mutable inlining : string list;
 }
+(*e: type [[Emit.state]] *)
 
+(*s: type [[Emit.var]] *)
 (* A local name: a slot of the frame, the argument of this rank, a free
  * variable (its field in the closure), or the function itself; and one
  * of these that holds a known function. *)
@@ -75,7 +87,9 @@ type var =
   | Venv of int
   | Vself
   | Vknown of known * var
+(*e: type [[Emit.var]] *)
 
+(*s: type [[Emit.env]] *)
 (* The names in scope: the function's own (vars), then those of the
  * functions around it (outer), of which the ones used so far are
  * captured, each a field of the closure; and how many words the frame
@@ -87,7 +101,9 @@ type env = {
   depth : int;
   words : int;  (* what the caller pushed: the arguments, the closure *)
 }
+(*e: type [[Emit.env]] *)
 
+(*s: functions [[Emit]] create and error *)
 (* An error: the file, what is wrong. *)
 exception Error of string * string
 
@@ -98,7 +114,9 @@ let create () : state =
     current = ""; names = []; inlines = Hashtbl.create 256; inlining = [] }
 
 let error (st : state) (msg : string) : 'a = raise (Error (st.file, msg))
+(*e: functions [[Emit]] create and error *)
 
+(*s: function [[Emit.binary]] *)
 (* The instructions that take their second operand from the stack, or
  * have it, when it is not 0 (machine.md). *)
 let binary (op : Opcode.t) : bool =
@@ -108,7 +126,9 @@ let binary (op : Opcode.t) : bool =
   | Opcode.Ne | Opcode.Lt | Opcode.Le | Opcode.Gt | Opcode.Ge | Opcode.Call ->
       true
   | _ -> false
+(*e: function [[Emit.binary]] *)
 
+(*s: function [[Emit.emit]] *)
 (* opti: CONST n; ADD is ADD n, and so on: 10% fewer instructions. *)
 let emit (st : state) (op : Opcode.t) (x : int) : unit =
   match st.code with
@@ -116,7 +136,9 @@ let emit (st : state) (op : Opcode.t) (x : int) : unit =
     when x = 0 && o <> Num 0 && binary op ->
       st.code <- Ins (op, o) :: rest
   | code -> st.code <- Ins (op, Num x) :: code
+(*e: function [[Emit.emit]] *)
 
+(*s: functions [[Emit]] other ways to emit *)
 let emits (st : state) (ops : (Opcode.t * int) list) : unit =
   List.iter (fun (op, x) -> emit st op x) ops
 
@@ -135,7 +157,9 @@ let label (st : state) (l : string) : unit = st.code <- Label l :: st.code
 let new_label (st : state) : string =
   st.nlabel <- st.nlabel + 1;
   "L" ^ string_of_int st.nlabel
+(*e: functions [[Emit]] other ways to emit *)
 
+(*s: constants [[Emit]] slots of a frame *)
 let unit_word : int = 1
 
 (* A frame's words above fp, as LOCAL's slots (machine.md): the
@@ -145,38 +169,50 @@ let arg_slot (i : int) : int = -4 - i
 let clo_slot : int = -3
 let ret_slot : int = -2
 let fp_slot : int = -1
+(*e: constants [[Emit]] slots of a frame *)
 
+(*s: function [[Emit.return]] *)
 (* The return of a function of n words (from the top: the closure,
  * the argument), the result on top: it takes the last one's slot,
  * the frame and the others are dropped. *)
 let return (st : state) (n : int) : unit =
   emits st [ (Opcode.Setlocal, -2 - n); (Opcode.Leave, 0); (Opcode.Ret, n - 1) ]
+(*e: function [[Emit.return]] *)
 
+(*s: function [[Emit.call]] *)
 (* The call of the closure on top, its argument under it: CALL jumps
  * to the closure's code, its field 0. *)
 let call (st : state) : unit =
   emit st Opcode.Dup 0;
   field st 0;
   emit st Opcode.Call 0
+(*e: function [[Emit.call]] *)
 
+(*s: constant [[Emit.device]] *)
 (* A device's call, its message on the stack (the device, the operation,
  * two arguments, pushed in this order): the message's address, sp, is
  * stored in the mailbox, and the answer is left on top. *)
 let device : (Opcode.t * int) list =
   [ (Opcode.Sp, 0); (Opcode.Setglobal, Opcode.mailbox); (Opcode.Pop, 3) ]
+(*e: constant [[Emit.device]] *)
 
+(*s: function [[Emit.exit_code]] *)
 (* The machine stopped with this status: the console's operation 0. *)
 let exit_code (status : int) : (Opcode.t * int) list =
   [ (Opcode.Const, 0); (Opcode.Const, 0); (Opcode.Const, status);
     (Opcode.Const, 0) ] @ device
+(*e: function [[Emit.exit_code]] *)
 
+(*s: constants [[Emit]] words of the exceptions *)
 (* Two words of the image's header (assemble): sp at the innermost
  * handler, 0 if none, and the exception raised, until its handler
  * pushes it. At fixed addresses, so that a module compiled in u-IX
  * reaches them as the image does. *)
 let trap_word : int = 20
 let exn_word : int = 24
+(*e: constants [[Emit]] words of the exceptions *)
 
+(*s: function [[Emit.push_trap]] *)
 (* A handler pushed: its code's address, fp, and the handler under it;
  * it is the innermost, three words at the top. *)
 let push_trap (st : state) (handler : string) : unit =
@@ -184,31 +220,39 @@ let push_trap (st : state) (handler : string) : unit =
   emits st
     [ (Opcode.Fp, 0); (Opcode.Global, trap_word); (Opcode.Sp, 0);
       (Opcode.Setglobal, trap_word) ]
+(*e: function [[Emit.push_trap]] *)
 
+(*s: constant [[Emit.raise_code]] *)
 (* The exception on top raised: the stack cut back to the innermost
  * handler, which is popped, its fp restored, and its code jumped to. *)
 let raise_code : (Opcode.t * int) list =
   [ (Opcode.Setglobal, exn_word); (Opcode.Global, trap_word);
     (Opcode.Setsp, 0); (Opcode.Setglobal, trap_word); (Opcode.Setfp, 0);
     (Opcode.Jumpi, 0) ]
+(*e: constant [[Emit.raise_code]] *)
 
+(*s: constant [[Emit.header_tag]] *)
 (* A block's tag, from its address: the low byte of the word under it.
  * Blocks are laid out as machine.md says, and the machine itself knows
  * nothing of them. *)
 let header_tag : (Opcode.t * int) list =
   [ (Opcode.Load, -4); (Opcode.Const, 0xff); (Opcode.And, 0) ]
+(*e: constant [[Emit.header_tag]] *)
 
+(*s: functions [[Emit]] environments *)
 (* The toplevel's. *)
 let nowhere () : env =
   { vars = []; outer = []; captured = ref []; depth = 0; words = 2 }
 
 let push (env : env) : env = { env with depth = env.depth + 1 }
 let pushn (env : env) (n : int) : env = { env with depth = env.depth + n }
+(*e: functions [[Emit]] environments *)
 
 (*****************************************************************************)
 (* Data *)
 (*****************************************************************************)
 
+(*s: functions [[Emit]] static blocks *)
 let header (size : int) (tag : int) : int = (size * 1024) + tag
 
 (* A static block: its header, then its words; its label the first's. *)
@@ -217,7 +261,9 @@ let block (st : state) (tag : int) (words : operand list) : string =
   st.data <- Label l :: Word (Num (header (List.length words) tag)) :: st.data;
   List.iter (fun w -> st.data <- Word w :: st.data) words;
   l
+(*e: functions [[Emit]] static blocks *)
 
+(*s: functions [[Emit]] static strings *)
 (* [chars s i]: s's bytes from i, four to a word. *)
 let rec chars (s : string) (i : int) : operand list =
   let n = String.length s in
@@ -229,11 +275,13 @@ let string_words (s : string) : operand list =
 
 let string_block (st : state) (s : string) : string =
   block st 252 (string_words s)
+(*e: functions [[Emit]] static strings *)
 
 (*****************************************************************************)
 (* Names *)
 (*****************************************************************************)
 
+(*s: functions [[Emit]] looking up a global name *)
 (* A global name, qualified by Types.
  * opti: tables, not lists: a module names hundreds of values, and
  * Stdlib's, its operators among them, were the last of the list. The
@@ -252,7 +300,9 @@ let constr (st : state) (c : string) : cinfo =
   | "true" -> { ctag = 1; carity = 0; cexn = ""; cvalue = "" }
   | "::" -> { ctag = 0; carity = 2; cexn = ""; cvalue = "" }
   | _ -> lookup st st.constrs c "constructor"
+(*e: functions [[Emit]] looking up a global name *)
 
+(*s: functions [[Emit]] declarations *)
 (* [add_constr st i (c, args)]: c, the i-th constant constructor or the
  * i-th with arguments. *)
 let add_constr (st : state) (i : int) ((c, args) : string * Tree.ty list)
@@ -281,3 +331,5 @@ let register_exn (st : state) (c : string) (args : Tree.ty list) : unit =
   st.exports <- id :: value :: st.exports;
   Hashtbl.replace st.constrs (st.modname ^ "." ^ c)
     { ctag = 0; carity = List.length args; cexn = id; cvalue = value }
+(*e: functions [[Emit]] declarations *)
+(*e: micro/compiler/Emit.ml *)

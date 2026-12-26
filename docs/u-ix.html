@@ -16,7 +16,9 @@
   #screen:focus { outline: 3px solid #0055aa; }
   #console { height: 8em; overflow-y: scroll; background: #fff; border: 1px solid #444; margin: 0.5em 0;
              padding: 0.3em; white-space: pre-wrap; font: 13px monospace; line-height: 1.2; }
-  #status { color: #555; font-size: 90%; font-family: sans-serif; }
+  #status, .label { color: #555; font-size: 90%; font-family: sans-serif; }
+  .label { margin-top: 0.5em; }
+  .label + #console { margin-top: 0.2em; }
 </style>
 </head>
 <body>
@@ -49,16 +51,6 @@ kernel, the compiler, the panes, is u-IX's own code, compiled by its
 own compiler.
 </p>
 
-<hr>
-
-<h2 id="machine">The machine</h2>
-
-<canvas id="screen" width="1024" height="768" tabindex="0"></canvas>
-<pre id="console"></pre>
-<div id="status">The machine needs JavaScript.</div>
-
-<h2 id="try">What to try</h2>
-
 <p>
 The screen is Oberon's: texts in panes (its viewers), the Launcher
 at the top right and the Log under it. Any text is a command line. The mouse's three
@@ -70,6 +62,18 @@ trackpad, Option-click is the middle button and Command-click the
 right one. To type, click the screen first: a blue frame says the keys
 go there.
 </p>
+
+<hr>
+
+<h2 id="machine">The machine</h2>
+
+<canvas id="screen" width="1024" height="768" tabindex="0"></canvas>
+<div class="label">The machine's serial console: what u-IX prints, a copy of its Log included (output only)</div>
+<pre id="console"></pre>
+<div id="status">The machine needs JavaScript.</div>
+
+<h2 id="try">What to try</h2>
+
 <ul>
 <li><code>1 + 2</code>, in the Launcher, with the middle button &mdash; <code>- : int = 3</code> in the Log.</li>
 <li><code>Calc.view</code> &mdash; a calculator in a pane; <code>Time.view</code>, a clock.</li>

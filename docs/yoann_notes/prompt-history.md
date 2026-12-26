@@ -92507,3 +92507,58 @@ Claude was writing those commit entries into the 0.4 section of changes.txt.
 Claude recalled a memory saying to run make test before every commit.
 Claude started make test, which takes about two and a half minutes.
 The commit itself is still pending until the test run finishes.
+
+------------------------------------------------------------------------
+
+## 2026-12-26 09:12
+
+**Yoann:**
+
+> for u-ix.html, I think the paragraph explaining the left/middle/right should come before the Machine window; just as the paragraph next to the intro paragraph; the rest of What to try, with the examples can remain below
+
+**Claude (summary):**
+
+Claude moved the left/middle/right buttons paragraph in `docs/u-ix.html` to sit right after the intro paragraph, above the machine window.
+Claude left that paragraph's text unchanged, so only its position in the page changed.
+"What to try" now stays below the window and opens directly on the list of examples.
+The network examples remain at the end of that section, as before.
+Claude did not view the page in a browser, and the change is not yet committed.
+
+------------------------------------------------------------------------
+
+## 2026-12-26 09:13
+
+**Yoann:**
+
+> let's commit and push
+
+------------------------------------------------------------------------
+
+## 2026-12-26 09:13
+
+**Yoann:**
+
+> also for u-IX.html, what is the point of the small text area below the machine screen display?
+
+**Claude (summary):**
+
+Claude explained that the small area under the screen is the machine's serial console, a read-only output of printed bytes and log copies.
+Claude recommended removing it from the page, since it mostly repeats the Log, and noted `MicroMachineWeb.ml` treats the `console` element as optional.
+Claude suggested deleting the `<pre>` element and its CSS rule, or keeping it under a "The machine's console" label.
+Claude said `make test` was still running and would commit the paragraph move separately, without touching the console.
+
+------------------------------------------------------------------------
+
+## 2026-12-26 09:14
+
+**Yoann:**
+
+> ok, make sense, but then maybe we should add a label somewhere saying this is the machine's serial console or something
+
+**Claude (summary):**
+
+Claude added a label above the console saying it is the machine's serial console, showing what u-IX prints.
+The label is in the same small grey type as the status line, which Claude chose to match.
+The label goes into the same commit as the paragraph move.
+Claude reported `make test` still running with no failures in the latest lines.
+Claude said it would commit and push once the tests pass.

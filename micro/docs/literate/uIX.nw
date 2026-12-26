@@ -79,6 +79,9 @@ the screen? Which functions are called, from the mouse
 to the pixels?
 \item How can a system protect its files from its programs without
 processes, without system calls, and without any help from the processor?
+\item What happens when you type [[^C]]? How can a command that never ends be
+stopped, when it is a function called by the system, and nothing else runs in the
+meantime?
 \item How does a compiler infer types? How does it represent a
 closure, an exception, a list?
 \item How can a garbage collector be written in the very language

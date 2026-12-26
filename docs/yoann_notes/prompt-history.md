@@ -92865,3 +92865,62 @@ Claude said the site should show the removed JavaScript entry and STEPS linking 
 Claude did not check the live page itself.
 Claude left the uncommitted changes from other sessions alone, including `docs/m-ix.html`, `.gitignore`, the prompt history and several `micro/` files.
 Claude did not run the 6-minute `make self-quick-tix` that `make test` suggested, since the commit only touches the web page.
+
+------------------------------------------------------------------------
+
+## 2026-12-26 11:05
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude reported that the other commit was finished and tested, so both could go out.
+
+------------------------------------------------------------------------
+
+## 2026-12-26 11:12
+
+**Yoann:**
+
+> maybe we can remove the "This is an early version" paragraph?
+
+**Claude (summary):**
+
+Claude removed the "This is an early version" paragraph from `docs/m-ix.html`, along with the doubtful "ten seconds" claim.
+Claude noted the download sizes remain in "How it is in a page", the board's speed in "Its speed", and the t-IX link at the top.
+Claude also said the line under the screen now shows what is loading while a visitor waits.
+The change is not committed yet, and Claude offered to run `make test` and then commit and push.
+
+------------------------------------------------------------------------
+
+## 2026-12-26 11:13
+
+**Yoann:**
+
+> maybe the second paragraph should mention the rio and desktop programs?
+
+------------------------------------------------------------------------
+
+## 2026-12-26 11:13
+
+**Yoann:**
+
+> in bold like we did a bit for important stuff in the t-ix and u-ix web page?
+
+------------------------------------------------------------------------
+
+## 2026-12-26 11:14
+
+**Yoann:**
+
+> also should the window be bigger? For the t-ix and u-ix page I feel the screen  is bigger
+
+**Claude (summary):**
+
+Claude agreed the t-ix and u-ix page screens look bigger, so the window should match.
+Claude said the current page holds the screen to the roughly 640-pixel text column.
+The other two pages let the screen extend to their full 1024-pixel width.
+Claude decided to apply the same full-width rule to this page's screen.
+Claude did not commit or push anything; Yoann's next message asked for that.

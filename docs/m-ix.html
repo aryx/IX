@@ -7,8 +7,10 @@
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <style>
+  /* the screen is wider than the text's column: centred on it, and no
+     wider or taller than the window */
   #screen { border: 1px solid #444; background: black; display: block; width: auto; height: auto;
-            max-width: 100%; max-height: calc(100vh - 1em); }
+            max-width: calc(100vw - 2em); max-height: calc(100vh - 1em); margin-left: 50%; transform: translateX(-50%); }
   #console { height: 14em; overflow-y: scroll; background: #fff; border: 1px solid #444; margin: 0.5em 0;
              padding: 0.3em; white-space: pre-wrap; font: 13px monospace; line-height: 1.2; }
   #status, .label { color: #555; font-size: 90%; font-family: sans-serif; }
@@ -48,23 +50,18 @@ code, compiled for ARM by its own compilers.
 </p>
 
 <p>
-The board has two ways in, as a real one has. Its <em>serial
-line</em> is the text under the screen: just type, wherever the mouse
-is, and the keys go there. Its <em>screen</em> has a keyboard and a
+The board has two ways in, as a real one has. Its <strong>serial
+line</strong> is the text under the screen: just type, wherever the mouse
+is, and the keys go there. Its <strong>screen</strong> has a keyboard and a
 mouse: click the screen, and a blue frame says the keys are the
 screen's (a click outside it gives them back to the serial line).
 The mouse on the screen is the board's, with its three buttons; its
 cursor is your browser's, in the shape the kernel gives it. The
 kernel prints its boot on both, then the shell's prompt,
 <code>%</code>. For windows, click the screen and type
-<code>rio</code>.
-</p>
-
-<p>
-<strong>This is an early version</strong>: it takes some ten
-seconds to the shell's prompt, after 37 MB fetched, and the board is a
-slow one, of thirty to sixty million instructions a second. The tiny
-system's page, <a href="t-ix.html">t-IX</a>, starts at once.
+<strong><code>rio</code></strong>, Plan 9's window system, whose menu
+is the right button's, or <strong><code>desktop</code></strong>, the
+same with a panel, a start menu and icons.
 </p>
 
 <hr>

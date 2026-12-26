@@ -54,20 +54,23 @@ that one person can understand (<a href="#goal">the goal</a>).
 <h2 id="news">What's New</h2>
 
 <ul>
-<li><strong>December 22, 2026</strong> &mdash; The pages of <a href="t-ix.html">t-IX</a> and <a href="u-ix.html">u-IX</a> translate their machine's code to JavaScript as it runs, as m-IX's does: u-IX runs 49 million instructions a second in Chrome, where it ran 9.</li>
-<li><strong>December 22, 2026</strong> &mdash; Three systems, one inside the other, on a real Raspberry Pi 2: mini-9pi (m-IX) runs tiny-machine, which boots tiny-kernel (t-IX) in a rio window, which runs micro-machine, which runs u-IX in a window of its own. Each is an emulator of the next, written in OCaml and compiled by IX's own compilers; tiny-machine translates t-IX's code to ARM as it runs, and hands u-IX's code to a machine of its own. Slow, but it works.</li>
-<li><strong>December 16, 2026</strong> &mdash; <a href="u-ix.html">u-IX runs in your browser</a>: the micro system, a third and smallest IX of about 7,800 lines in one language, u-ML, after <a href="https://en.wikipedia.org/wiki/Oberon_(operating_system)">Oberon</a> and Kay's <a href="https://en.wikipedia.org/wiki/Alan_Kay">STEPS</a>. Its compiler compiles itself on its own stack machine, and its viewers, shell, calculator, game, version control and web browser are all in u-ML.</li>
-<li><strong>November 30, 2026</strong> &mdash; mini-9pi runs on the Raspberry Pi 2's four cores, and m-IX builds itself on them in 42 minutes under QEMU, where it took 176 in October.</li>
-<li><strong>November 1, 2026</strong> &mdash; <code>mini-analyze</code>, static analyses of <span class="ix"><span class="mt"><sup>m</sup><sub>t</sub><sub>u</sub></span>IX</span>'s own code in OCaml and Datalog: the dead code and the capabilities of each program, then the exceptions that escape and the rules a kernel must keep.</li>
-<li><strong>October 23, 2026</strong> &mdash; <span class="ix"><span class="mt"><sup>m</sup><sub>t</sub><sub>u</sub></span>IX</span> builds itself inside its own system, no longer on Linux: its tools, running on mini-9pi, build m-IX from the sources on its SD card, each file the same, byte for byte, as Linux's build of it.</li>
-<li><strong>October 22, 2026</strong> &mdash; mini-doom and mini-quake: id Software's renderers rewritten in OCaml, on <a href="https://freedoom.github.io/">Freedoom</a>'s and <a href="https://github.com/lavenderdotpet/LibreQuake">LibreQuake</a>'s levels; Doom runs on mini-9pi.</li>
-<li><strong>October 10, 2026</strong> &mdash; <a href="m-ix.html">m-IX boots in your browser</a>: mini-qemu, the Raspberry Pi emulator, compiled to JavaScript, boots mini-9pi from its SD card, with the shell, rio and the card's programs.</li>
-<li><strong>October 10, 2026</strong> &mdash; <a href="t-ix.html">t-IX runs in your browser</a>: tiny-machine, a machine of our own design in OCaml, compiled to JavaScript, boots tiny-kernel, its window system and tetris in a page.</li>
-<li><strong>October 8, 2026</strong> &mdash; mini-9pi boots on a real Raspberry Pi 1 (the author's Model B): its SD card, the USB keyboard and mouse, rio.</li>
-<li><strong>October 3, 2026</strong> &mdash; The website is online, with a <a href="#source">code map</a> of the whole repository.<br><a href="codemap.html"><img src="pics/codemap.png" alt="IX's code map: every folder a region, every file a block" width="240"></a></li>
-<li><strong>October 3, 2026</strong> &mdash; A first screenshot: mini-9pi, Plan 9's kernel in OCaml, running Plan 9's own <code>rio</code> under mini-qemu, <span class="ix"><span class="mt"><sup>m</sup><sub>t</sub><sub>u</sub></span>IX</span>'s Raspberry Pi emulator.<br><a href="pics/mini-9pi.png"><img src="pics/mini-9pi.png" alt="mini-9pi under mini-qemu: a rio window, with echo, date, ls and ps typed in it" width="320"></a></li>
-<li><strong>October 2, 2026</strong> &mdash; <span class="ix"><span class="mt"><sup>m</sup><sub>t</sub><sub>u</sub></span>IX</span> is bootstrapped: it builds itself. A first build needs OCaml 4.14 and gcc; after that <code>mini-mk</code> rebuilds it with its own tools only, <code>mini-ml</code>, <code>mini-cc</code>, <code>mini-asm</code> and <code>mini-ld</code>, and that build, building itself again, gives the same files byte for byte (see <a href="https://github.com/aryx/IX/blob/main/changes.txt">the changes</a>).</li>
-<li><strong>September 21, 2026</strong> &mdash; Project started (see <a href="https://github.com/aryx/IX/blob/main/docs/history.md">its history</a>).</li>
+<li><strong>Dec 22, 2026</strong> &mdash; The pages of <a href="t-ix.html">t-IX</a> and <a href="u-ix.html">u-IX</a> translate their machine's code to JavaScript as it runs: u-IX runs five times faster.</li>
+<li><strong>Dec 22, 2026</strong> &mdash; Three systems, one inside the other, on a real Raspberry Pi 2: m-IX runs t-IX in a window, which runs u-IX in a window of its own.</li>
+<li><strong>Dec 16, 2026</strong> &mdash; <a href="u-ix.html">u-IX runs in your browser</a>: a third and smallest IX, of about 7,800 lines in one language, after <a href="https://en.wikipedia.org/wiki/Oberon_(operating_system)">Oberon</a> and Kay's <a href="https://en.wikipedia.org/wiki/Alan_Kay">STEPS</a>.</li>
+<li><strong>Nov 30, 2026</strong> &mdash; mini-9pi uses the Raspberry Pi 2's four cores, and m-IX builds itself on them in 42 minutes under QEMU, where it took 176.</li>
+<li><strong>Nov 1, 2026</strong> &mdash; <code>mini-analyze</code> checks <span class="ix"><span class="mt"><sup>m</sup><sub>t</sub><sub>u</sub></span>IX</span>'s own code, by static analyses in OCaml and Datalog: dead code, capabilities, exceptions.</li>
+<li><strong>Oct 30, 2026</strong> &mdash; <code>mini-dotnet</code>, a small .NET in OCaml: it runs assemblies made by Microsoft's compiler, with a verifier and a JIT for ARM.</li>
+<li><strong>Oct 23, 2026</strong> &mdash; m-IX builds itself inside its own system, no longer on Linux: its tools, running on mini-9pi, make the same files, byte for byte.</li>
+<li><strong>Oct 22, 2026</strong> &mdash; mini-doom and mini-quake: id Software's renderers rewritten in OCaml, on <a href="https://freedoom.github.io/">Freedoom</a>'s and <a href="https://github.com/lavenderdotpet/LibreQuake">LibreQuake</a>'s levels; Doom runs on mini-9pi.</li>
+<li><strong>Oct 21, 2026</strong> &mdash; t-IX builds itself inside its own system: tiny-kernel, on tiny-machine, makes its own image again, byte for byte.</li>
+<li><strong>Oct 20, 2026</strong> &mdash; A web browser on a kernel of our own: <code>mini-netscape</code>, with its CSS, JavaScript and TLS in OCaml, shows Hacker News on mini-9pi.</li>
+<li><strong>Oct 10, 2026</strong> &mdash; <a href="m-ix.html">m-IX boots in your browser</a>: mini-qemu, our Raspberry Pi emulator, compiled to JavaScript, runs mini-9pi, its shell and rio.</li>
+<li><strong>Oct 10, 2026</strong> &mdash; <a href="t-ix.html">t-IX runs in your browser</a>: tiny-machine, a machine of our own design, compiled to JavaScript, boots tiny-kernel and its windows.</li>
+<li><strong>Oct 8, 2026</strong> &mdash; mini-9pi boots on a real Raspberry Pi 1 (the author's Model B): its SD card, the USB keyboard and mouse, rio.</li>
+<li><strong>Oct 3, 2026</strong> &mdash; The website is online, with a <a href="#source">code map</a> of the whole repository.<br><a href="codemap.html"><img src="pics/codemap.png" alt="IX's code map: every folder a region, every file a block" width="240"></a></li>
+<li><strong>Oct 3, 2026</strong> &mdash; A first screenshot: mini-9pi, Plan 9's kernel in OCaml, running Plan 9's own <code>rio</code> under mini-qemu, <span class="ix"><span class="mt"><sup>m</sup><sub>t</sub><sub>u</sub></span>IX</span>'s Raspberry Pi emulator.<br><a href="pics/mini-9pi.png"><img src="pics/mini-9pi.png" alt="mini-9pi under mini-qemu: a rio window, with echo, date, ls and ps typed in it" width="320"></a></li>
+<li><strong>Oct 2, 2026</strong> &mdash; <span class="ix"><span class="mt"><sup>m</sup><sub>t</sub><sub>u</sub></span>IX</span> is bootstrapped: after a first build by OCaml 4.14 and gcc, it rebuilds itself with its own tools only (see <a href="https://github.com/aryx/IX/blob/main/changes.txt">the changes</a>).</li>
+<li><strong>Sep 21, 2026</strong> &mdash; Project started (see <a href="https://github.com/aryx/IX/blob/main/docs/history.md">its history</a>).</li>
 </ul>
 
 <hr>
@@ -167,10 +170,10 @@ files in each directory of <span class="ix"><span class="mt"><sup>m</sup><sub>t<
 Unlike <a href="https://aryx.github.io/xix/">xix</a> and
 <a href="https://aryx.github.io/principia-softwarica/">Principia Softwarica</a>,
 <span class="ix"><span class="mt"><sup>m</sup><sub>t</sub><sub>u</sub></span>IX</span> is mostly written by AI: by Claude, Anthropic's model, in Claude
-Code. Every line of its code was added in a commit co-authored by
-Claude (697 of its 739 commits, for the 182,000 lines of OCaml, C and
-assembly it has today, tests included; the other commits are my own edits to the
-README and the notes). The same goes for this website and the code
+Code. Almost every line of its code was added in a commit co-authored by
+Claude (about 2,900 of its 3,100 commits, for the 490,000 lines of OCaml, C and
+assembly it has today, tests and comments included; the other commits are my own edits to
+the README and the notes, and small cleanups of the tiny programs). The same goes for this website and the code
 map's <code>.codemapconfig</code> files.
 
 <p>

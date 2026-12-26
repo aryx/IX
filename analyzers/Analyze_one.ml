@@ -148,6 +148,7 @@ let rule_files (f : F.t) ~(c : bool) ~(ml : bool) : string list =
         "points_to/contexts.dl"; context; "exceptions.dl";
         "bugs/kernel_exn.dl" ]
   | Comments -> [ "comments.dl" ]
+  | Index -> [ "index.dl" ]
   | Bugs | Calls ->
       [ "points_to/instructions.dl"; "points_to/andersen.dl" ]
       @ (if c then [ "points_to/contexts.dl"; context; "bugs/pointers.dl" ] else [])
@@ -338,7 +339,7 @@ let analyze (caps : < F.caps; .. >) (f : F.t) : int =
           []
       | Bugs when c <> [] && ml <> [] -> Bugs_report.bugs_report caps p @ Bugs_report.raises_report caps p
       | Bugs when c = [] -> Bugs_report.bugs_report caps p
-      | Comments -> []
+      | Comments | Index -> []
       | Bugs | Calls ->
           if c <> [] then C_report.report caps p;
           if ml <> [] then Ml_report.ml_report caps p;
@@ -388,6 +389,39 @@ let comments (caps : < F.caps; .. >) (f : F.t) : int =
   end;
   0
 
+(* -index: the program read as for an analysis, but only its own units'
+ * definitions and uses said (Index_facts), not what its code does *)
+let index (caps : < F.caps; .. >) (f : F.t) : int =
+  let p = D.create () in
+  let text = Buffer.create 4096 in
+  let fact (r : string) (args : Closure_facts.arg list) : unit =
+    let args =
+      List.map (function
+          | Closure_facts.Sym s -> C.Facts.Sym s
+          | Closure_facts.Num n -> C.Facts.Num n)
+        args in
+    if f.facts then Buffer.add_string text (Analyze_merge.line r args ^ "\n")
+    else C_report.given p r args in
+  Ml_front.visit := (fun file name text tree items ->
+    Index_facts.definitions fact file name text tree;
+    Index_facts.uses fact file name text tree items);
+  let ml = List.filter (fun x -> Filename.check_suffix x ".ml") f.files in
+  let errors =
+    Ml_front.program caps (Ml_front.search caps f.lib (List.map path f.incs))
+      (List.map path ml) in
+  List.iter (fun (m : string) -> Console.eprint caps (m ^ "\n")) errors;
+  if f.facts then Console.print caps (Buffer.contents text)
+  else begin
+    List.iter
+      (fun (r : string) ->
+        let rules = Fpath.append (path f.rules) (Fpath.v r) in
+        D.load p ~from:(Fpath.to_string rules) (FS.read caps rules))
+      (rule_files f ~c:false ~ml:true);
+    evaluate p;
+    Index_report.index_report caps p
+  end;
+  if errors = [] then 0 else 1
+
 let run (caps : < F.caps; .. >) (f : F.t) : int =
   (* (no -L: the standard library nearest the first ML file, tiny's
    * TinyLibCore for tiny/'s programs, lib_core for ix's) *)
@@ -408,6 +442,7 @@ let run (caps : < F.caps; .. >) (f : F.t) : int =
   try
     if f.flow || f.answers then flow caps f
     else if f.analysis = Comments then comments caps f
+    else if f.analysis = Index then index caps f
     else analyze caps f
   with
   | D.Error (msg, at) -> Console.eprint caps (Printf.sprintf "%s: %s\n" at msg); 1

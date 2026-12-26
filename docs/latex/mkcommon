@@ -4,8 +4,9 @@
 # What the mkfiles of ix's literate books share, after Principia
 # Softwarica's docs/latex/mkcommon. A book's mkfile sets TOP (ix's
 # root), DOC (the main .nw, without its extension), SRC_ORIG (the .nw
-# files, in the order of their #include in $DOC.nw) and CHECK (the
-# script of its check), then includes this file:
+# files, in the order of their #include in $DOC.nw), CHECK (the script
+# of its check) and INDEX (the command that prints the index of the files
+# it is given, by mini-analyze -index), then includes this file:
 #
 #     mk pdf      the book, $DOC.pdf
 #     mk sync     the book and the sources made the same: what changed
@@ -28,6 +29,8 @@ LATEX=pdflatex -interaction=nonstopmode -halt-on-error
 # root, <<micro/kernel/Mem.ml>>=. A source is in the book from the day
 # the book has its chunk, and there is no other list to keep.
 SRC_VIEWS=`{sed -n 's/^<<\([^ ]*\.ml\)>>=.*/\1/p' $SRC_ORIG}
+# (by sed again: ${SRC_VIEWS:%=$TOP/%} of an empty list is its name)
+SRC_FILES=`{sed -n 's,^<<\([^ ]*\.ml\)>>=.*,'$TOP'/\1,p' $SRC_ORIG}
 
 pdf:V: $DOC.pdf
 
@@ -41,10 +44,19 @@ $DOC.pdf: $DOC.tex
 $DOC.tex: $SRC_ORIG $TOP/docs/latex/About.nw defs_and_uses.list
 	$SYNCWEB -to_tex $DOC.nw defs_and_uses.list
 
-# The index of definitions and uses is syncweb_indexer's, which does not
-# read the .cmt files of ix yet (plan_uix_nw.md): it is empty for now.
-defs_and_uses.list:
-	touch $target
+# What the links of [<Heap.copy()>] are made from: where each name is
+# defined and used in the sources, their marks included. The files are
+# named as the book's chunks are, from ix's root. When a source does not
+# compile, the list is empty, and syncweb then finds a definition by the
+# name of its chunk only: <<function [[Heap.copy]]>>=.
+defs_and_uses.list: $SRC_ORIG $SRC_FILES
+	>$target
+	if(! ~ $#SRC_VIEWS 0)
+		@{cd $TOP && $INDEX $SRC_VIEWS} > $target || {
+			echo 'no index: links by the chunks'' names only'
+			>$target
+		}
+	status=()
 
 # (the answers are read from the terminal: a recipe's own input is its
 # text, which mk gives to rc)

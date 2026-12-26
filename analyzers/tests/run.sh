@@ -3,7 +3,7 @@
 # Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
 #
 # mini-analyze on toy programs: each directory of tests/c/ and
-# tests/ml/, and of dead/, caps/, exn/, bugs/ and comments/ by their
+# tests/ml/, and of dead/, caps/, exn/, bugs/, comments/ and index/ by their
 # option (its .c or .ml files one program) against its expected.out,
 # read, not made by another analysis. A directory of bugs/ is a fix's
 # commit: Before.ml the code before it, reported, After.ml after it,
@@ -15,9 +15,9 @@ cd "$(dirname "$0")/../.."
 ANALYZE=${ANALYZE:-_build/default/analyzers/Main.exe}
 W=$(mktemp -d); trap 'rm -rf $W' EXIT
 failures=0
-for d in analyzers/tests/c/*/ analyzers/tests/ml/*/ analyzers/tests/dead/*/ analyzers/tests/caps/*/ analyzers/tests/exn/*/ analyzers/tests/bugs/*/ analyzers/tests/raises/*/ analyzers/tests/comments/*/; do
+for d in analyzers/tests/c/*/ analyzers/tests/ml/*/ analyzers/tests/dead/*/ analyzers/tests/caps/*/ analyzers/tests/exn/*/ analyzers/tests/bugs/*/ analyzers/tests/raises/*/ analyzers/tests/comments/*/ analyzers/tests/index/*/; do
   d=${d%/}; n=$(basename $d)
-  case $d in */dead/*) n=dead_$n; flag=-dead;; */caps/*) n=caps_$n; flag=-caps;; */exn/*) n=exn_$n; flag=-exn;; */bugs/*) n=bugs_$n; flag=-bugs;; */raises/*) n=raises_$n; flag=-bugs;; */comments/*) n=comments_$n; flag=-comments;; *) flag=;; esac
+  case $d in */dead/*) n=dead_$n; flag=-dead;; */caps/*) n=caps_$n; flag=-caps;; */exn/*) n=exn_$n; flag=-exn;; */bugs/*) n=bugs_$n; flag=-bugs;; */raises/*) n=raises_$n; flag=-bugs;; */comments/*) n=comments_$n; flag=-comments;; */index/*) n=index_$n; flag=-index;; *) flag=;; esac
   # (a .mli is found beside its .ml; args, the options a test needs: its
   # units' -start order, an -I)
   args=$([ -f $d/args ] && cat $d/args)

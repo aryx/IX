@@ -27,6 +27,7 @@ Datalog each for what it is best at, and read by students.
 | `capabilities_types.dl` | OCaml's check of the capabilities again: a test of the analysis, and a teaching one |
 | `capabilities.dl` | whether ML's functions hold the capabilities they need, and no others (`mini-analyze -caps`) |
 | `liveness.dl`, `liveness_ssa.dl`, `dominators.dl` | one function's dataflow, checked against the compilers' own |
+| `index.dl` | where each name is defined and used, for syncweb's links in the literate books (`mini-analyze -index`): no analysis, one join of two facts |
 | `points_to/` | the pointer analyses below, each file's header its history |
 
 `points_to/` reads the same facts in a normal form

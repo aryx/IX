@@ -60,6 +60,11 @@ val unread : string list ref
 (* a unit's file, by its name (Use: tests/ml/handlers/Use.ml) *)
 val files : (string, string) Hashtbl.t
 
+(* called on each of the program's own units once it is typed, with its
+ * file, its name, its text, and its two trees (Index_facts) *)
+val visit :
+  (string -> string -> string -> Ast.structure -> Scope.item list -> unit) ref
+
 (* the program's own units, not the library's *)
 val own : (string, unit) Hashtbl.t
 

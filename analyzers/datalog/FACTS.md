@@ -629,6 +629,18 @@ line:
 (Indented: they are not the toy's, which `facts_doc.sh` checks the
 unindented ones against.)
 
+## Where the names are (`-index`)
+
+`mini-analyze -index` makes two facts of its own (`Index_facts`), for
+`index.dl`: where each toplevel name of the program is defined, with its
+kind, and where it is used. They are the only facts with a file and a line
+for each name, so they also answer "where is it used?":
+
+```
+  defined_at('Shape.box.width', 'Field', 'analyzers/tests/index/toy/Shape.ml', 10).
+  used_at('Shape.box.width', 'analyzers/tests/index/toy/Use.ml', 18).
+```
+
 ## Who reads what
 
 | rules | read |
@@ -655,6 +667,7 @@ unindented ones against.)
 | `bugs/pairs.dl` | `site_key`, the SSA's `ssa_site`, `ssa_next`, `ssa_first`, `ssa_last`, `ssa_succ`, `ssa_block`, `ssa_entry`, `call_ret`, `argument`, `parameter`, `assign`, `return`, `curried`, over `target`, `pts`, `at`, `protected`, `reach` |
 | `bugs/races.dl` | `store_in`, `loop_site`, `parameter`, `vtype`, `alloc_in`, `own_unit`, over `pts`, `fpts`, `target`, `entry`, `callback`, `reach` |
 | `comments.dl` | `-comments`' own: `comment_ref`, `function_ref`, `unit_found`, `declared`, `is_function`, `see_ref`, `has_interface`, `header`, `header_of` |
+| `index.dl` | `-index`' own: `defined_at`, `used_at` |
 | `liveness.dl` | C's `-flow` |
 | `liveness_ssa.dl`, `dominators.dl` | ML's `-flow` |
 

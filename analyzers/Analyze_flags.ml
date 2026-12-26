@@ -19,6 +19,7 @@ type analysis =
   | Exn
   | Bugs
   | Comments  (* what comments name: functions, interfaces, a val's header *)
+  | Index  (* no question: where each name is defined and used *)
 
 type t = {
   mutable analysis : analysis;

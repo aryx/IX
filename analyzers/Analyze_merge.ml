@@ -22,6 +22,7 @@ let flag (a : Analyze_flags.analysis) : string =
   | Exn -> "-exn"
   | Bugs -> "-bugs"
   | Comments -> "-comments"
+  | Index -> "-index"
   | Calls -> ""
 
 (*****************************************************************************)

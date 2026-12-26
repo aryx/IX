@@ -1,0 +1,27 @@
+% The index of a program (mini-analyze -index), over Index_facts' facts:
+%   defined_at(X, K, F, L)  X, of the kind K ('Function', 'Type'...), is
+%                           defined in the file F, at its line L
+%   used_at(X, F, L)        X is used there
+% and says:
+%   index(F, L, W, K, X)    a line of the index: at the line L of F, the
+%                           definition of X (W is 'DEF') or a use of it
+%                           (W is 'USE'), X being of the kind K
+%
+% It is for the literate books: syncweb makes a link to the definition
+% of what a book's text names, and says under each piece of code what it
+% uses. Index_report prints the lines in the form that syncweb reads.
+%
+% design:
+% The rules are one join: a use takes the kind of its definition, which
+% the place of the use does not know. A use of what the program does not
+% define (the library's List.iter) has no definition to join, and so
+% is left out without a rule that says so.
+% With the positions as facts, other questions are a query each, on
+% what mini-analyze -index -facts prints:
+%     mini-datalog -q "used_at('Mem.poke', F, L)" toy.facts
+
+index(F, L, 'DEF', K, X) :- defined_at(X, K, F, L).
+% (a type and a value may have one name, let edit and type edit: the uses
+% said are never a type's)
+index(F, L, 'USE', K, X) :-
+  used_at(X, F, L), defined_at(X, K, _, _), K \= 'Type'.

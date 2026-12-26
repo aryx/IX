@@ -43,6 +43,8 @@ let options (caps : < Cap.open_in; .. >) (f : F.t) :
       ("-bugs", set Bugs, " the bugs an ML program may have");
       ("-comments", set Comments,
        " ML: what comments name (M.f(), M.t#, See X.mli, a header) not there");
+      ("-index", set Index,
+       " ML: where each toplevel name is defined, used (syncweb's DEF:, USE:)");
       ("-project", str (fun d -> f.project <- d),
        " dir: the project a manifest's paths are from (found above it if not said)");
       ("-r", str (fun d -> f.rules <- d),

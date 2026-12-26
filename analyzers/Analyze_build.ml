@@ -178,6 +178,7 @@ let has_ml (caps : < Cap.open_in; .. >) (m : string) : bool =
 let several (caps : < F.caps; .. >) (f : F.t) : int =
   try
     if f.analysis = Calls then failwith "several programs: -dead, -exn, -bugs or -caps";
+    if f.analysis = Index then failwith "-index: one program, or all the files";
     let dune, gone = dune_runs caps f in
     let ms, others = List.partition (has_ml caps) f.manifests in
     if others <> [] then

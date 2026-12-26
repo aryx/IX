@@ -224,6 +224,10 @@ let derives (name : string) (items : Ast.item list) : unit =
       | _ -> ())
     items
 
+let visit :
+    (string -> string -> string -> Ast.structure -> Scope.item list -> unit) ref =
+  ref (fun _ _ _ _ _ -> ())
+
 (* one unit: its facts made; the units it names *)
 let unit_ (caps : < Cap.open_in; Cap.readdir; .. >) (look : look) (file : Fpath.t) (text : string) : (string list, string) result =
   let f = Fpath.to_string file in
@@ -240,11 +244,13 @@ let unit_ (caps : < Cap.open_in; Cap.readdir; .. >) (look : look) (file : Fpath.
   | Ok (Ast.Structure items, text) -> (
       derives name items;
       try
+        let tree = items in
         let items = Resolve.implementation ~implicit:true (loader caps look file) name items in
         let named = Resolve.units_named () in
         let dir = FS.cleanname (Filename.dirname f) in
         List.iter (fun (u : string) -> Hashtbl.replace wanted (dir, u) ()) named;
         ignore (Typing.unit_ name items);
+        if Hashtbl.mem own name then !visit f name text tree items;
         ignore (Closure_facts.unit_ f name items);
         (* (what an own unit's .mli gives out, val and external:
          * dead.dl's read_live tells who uses it, Dead_report what only

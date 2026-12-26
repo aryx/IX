@@ -5,14 +5,14 @@ analyze – what C and ML programs may do, by facts and Datalog rules
 
 # SYNOPSIS
 **mini-analyze**
-[ **-dead** | **-exports** | **-caps** | **-exn** | **-bugs** ]
+[ **-dead** | **-exports** | **-caps** | **-exn** | **-bugs** | **-index** ]
 [ **-project** *dir* ]
 [ **-j** *n* ]
 [ **-v** | **-debug** | **-quiet** ]
 *program*`.exe` ... | *program*`.manifest` ... | *dir* ...
 
 **mini-analyze**
-[ **-dead** | **-exports** | **-caps** | **-exn** | **-bugs** ]
+[ **-dead** | **-exports** | **-caps** | **-exn** | **-bugs** | **-index** ]
 [ **-L** *lib* ]
 [ **-I** *dir* ] ...
 [ **-own** *dir* ] ...
@@ -157,6 +157,16 @@ address returned.
      primitive raises, `raises` (`bugs/raises.dl`), one analysis over
      two languages, beside the ML's bugs; a C mini-cc's front end cannot
      read (tiny's, tiny-cc's dialect) not read, said.
+
+**-index**
+:    No question: where each toplevel name of an ML program is defined,
+     and where it is used, one line each, `DEF:Function:Toy.ml:3:Toy.f`
+     or `USE:Constant:Toy.ml:3:Toy.limit`. This is the
+     `defs_and_uses.list` that syncweb reads to make the links of a
+     literate book (`docs/latex/mkcommon`). Only the uses of what the
+     program defines are printed, not those of its library. The uses of
+     a type are not found. With **-facts**, it prints the facts
+     (`defined_at`, `used_at`) for other queries.
 
 **-project** *dir*
 :    The project's top, which a manifest's sources are paths from

@@ -19,12 +19,15 @@
 machine_prim('peek'). machine_prim('poke'). machine_prim('peekb').
 machine_prim('pokeb'). machine_prim('sp'). machine_prim('obj').
 machine_prim('addr'). machine_prim('switch').
+machine_prim('resume').
 
 may_declare('Mem.peek'). may_declare('Mem.poke'). may_declare('Mem.peek_byte').
 may_declare('Mem.poke_byte'). may_declare('Mem.sp'). may_declare('Mem.obj').
 may_declare('Mem.addr'). may_declare('Mem.switch').
+may_declare('Mem.resume').
 
 kernel_unit('Mem'). kernel_unit('Heap'). kernel_unit('Thread'). kernel_unit('Cap').
+kernel_unit('Trap').
 kernel_unit('Clock').
 kernel_unit('Disk'). kernel_unit('Files'). kernel_unit('Screen').
 kernel_unit('Input'). kernel_unit('Command'). kernel_unit('Load').
@@ -32,8 +35,10 @@ kernel_unit('Toplevel'). kernel_unit('Boot'). kernel_unit('Net').
 kernel_unit('Speaker').
 
 % The devices' drivers, which may use the instruction io (Stdlib's io_):
-% Stdlib for the console, Mem for the heap's registers.
-driver('Stdlib'). driver('Mem'). driver('Disk'). driver('Screen').
+% Stdlib for the console, Mem for the heap's registers, Trap for the
+% timer.
+driver('Stdlib'). driver('Mem'). driver('Trap').
+driver('Disk'). driver('Screen').
 driver('Input'). driver('Net'). driver('Clock'). driver('Speaker').
 
 % Who may call Cap.boot: the image's boot, and Desktop or Console, the

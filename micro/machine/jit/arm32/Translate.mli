@@ -72,6 +72,8 @@ val exit_at : int
 val r10_at : int
 val r12_at : int
 val r14_at : int
+(* the stack's lowest address in bytes (Machine.floor) *)
+val floor_at : int
 (* the address after the instruction, for its routine *)
 val next_at : int
 (* the instructions that a routine runs, not the block's own code
@@ -104,6 +106,8 @@ val plain : int -> int -> bool
 
 (* a block's instructions at most *)
 val longest : int
+(* the instructions a block runs at most, some made two by two *)
+val most : int
 
 (* -jit-check: a block goes back to the interpreter's side at its end,
  * not on to the next one *)

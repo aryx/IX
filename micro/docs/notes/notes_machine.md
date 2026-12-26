@@ -18,7 +18,9 @@ JUMPNZ, JUMPI; x86's CALL, ENTER, LEAVE and RET; SP, FP and their
 stores; IO, BLIT, FILL, HALT; and EXT, the prefix of a big operand,
 an instruction being one word (`../machine.md`). Since 2026-12-26 a
 jump's operand is a distance, and a store at the address -4 calls a
-device, in the place of IO and HALT. Option 1 of section
+device, in the place of IO and HALT; BLIT, FILL and CMP are loops, or a
+copier beside the processor; and a timer's interrupt and the faults call
+the kernel. It has 44 instructions. Option 1 of section
 3 below, a stack processor, was taken; option 2, registers, was not.
 
 ## 1. What the machine is

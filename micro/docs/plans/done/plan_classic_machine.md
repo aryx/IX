@@ -2,9 +2,9 @@
 
 Status: proposed, 2026-12-09; started 2026-12-11 (step 0); done
 2026-12-12, steps 0 to 7, then loads and stores and x86's calls;
-registers not taken (step 8). Extended 2026-12-26 with steps 9 to 12,
-closer to a real machine at no cost in speed: 9 to 11 and 13 done the same
-day, 12 not started. What could come next is at the end. To start after stage 6 of `plan_micro_ix.md` and before stage 7's
+registers not taken (step 8). Extended 2026-12-26 with steps 9 to 13,
+closer to a real machine at little cost in speed, all done the same day
+(step 13 before step 12). What could come next is at the end. To start after stage 6 of `plan_micro_ix.md` and before stage 7's
 applications.
 
 The author (2026-12-09): "for the machine, the opcodes looks very
@@ -346,7 +346,8 @@ probably extend it with those new plans".
 What the machine still has that no real one does: operands on a stack,
 the instructions IO and HALT, jumps to absolute addresses that take
 two words, blocks of memory filled, copied and compared by one
-instruction, words of 31 bits, and no timer.
+instruction, words of 31 bits, and no timer. (Steps 9 to 13 did all but
+the stack and the 31 bits.)
 
 ### What was measured
 
@@ -452,10 +453,40 @@ bits. They stay.
    What still leaves the code is mostly the devices' calls. The web's
    JIT still leaves for BLIT, FILL and CMP: not measured. FILL and
    BLIT are still instructions.
-12. **A timer**, whose interrupt would stop a loop that never ends,
-   which hangs u-IX today. The JIT already counts the instructions at
-   the end of a block, so this should cost one test a block; it is not
-   measured. Not started, the author decides.
+12. **A timer, and the traps.** Its interrupt stops a loop that never
+   ends, which hung u-IX. The author (2026-12-26): "one nice test would
+   be to have in the Tool pane a function that loop indefinitely and see
+   how before it would hang the whole thing but after the time interrupt
+   and some of it handled in the kernel [...] it would instead display
+   an error after some time in the Log".
+
+   Done (2026-12-26), after step 13. The machine calls the kernel's
+   handler when its timer, a count of instructions, reaches 0, and for a
+   fault: a bad address, a full stack, a division by zero
+   (`docs/machine.md`, "The traps"). `kernel/Trap.ml` makes an exception
+   of each, raised in the command, and keeps the timer off the collector,
+   a file's write and the compiler. The Launcher has the test:
+   `Utils.forever ()` held u-IX until it was killed (60 s waited), and
+   now gives `exception Trap.Too_long` in the Log after 200 million
+   instructions; `Utils.deep 0` gives `exception Stack_overflow`. The
+   phrases clicked after them run (`micro/tests/screen/forever`).
+
+   An exception between any two instructions is the hard part, so
+   `micro/tests/traps.sh` stops the same work after 1 instruction, then
+   2, and so on to its end, and runs it whole after each. The JITs stop at
+   the interpreter's instruction: half of `random_test.py`'s programs now
+   hash the pc of each trap (5,000 programs, no difference).
+
+   | the boot and the session | step 13 | step 12 | |
+   |---|---:|---:|---:|
+   | instructions | 748.1 M | 766.0 M | +2.4% |
+   | arm's JIT | 1.75 s | 1.80 s | +2.9% |
+   | the web's JIT, under node | 21.3 s | 21.4 s | +0.5% |
+
+   The instructions are the boot's, which compiles 2.6% more source. The
+   interpreter took 3 to 9% longer on a busy host. The times are the best
+   of 12 runs for arm (CPU time) and 2 for the web. The threads are not
+   preempted: the timer only ends one that runs too long.
 13. **No BLIT, FILL or CMP.** The author (2026-12-26): "does it make
    sense to have a BLIT opcode? or CMP? or FILL? does RISC have such
    instructions?" It has none: they are loops of loads and stores, and

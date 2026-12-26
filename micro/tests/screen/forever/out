@@ -1,0 +1,5 @@
+- : unit = ()
+exception Trap.Too_long
+- : int = 3
+exception Stack_overflow
+- : int = 42

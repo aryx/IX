@@ -33,4 +33,6 @@ let rec loop () : unit =
       if a <> "" then print_string (a ^ "\n");
       loop ()
 
-let () = loop ()
+let () =
+  Trap.start ();
+  loop ()

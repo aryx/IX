@@ -84,8 +84,9 @@ the disk only if it was handed a `Cap.disk`, or a `Cap.read` to read it
 only (README.md, "Capabilities"). Only the kernel's modules use `Mem`,
 which gets around both.
 
-**What it costs u-IX:** a command that loops forever hangs the whole
-system, unless the machine gives a key to interrupt it. A module that
+**What it costs u-IX:** a command that loops forever holds the whole
+system until the machine's timer ends it by an exception (`Trap`), some
+seconds later, where t-IX runs its other processes meanwhile. A module that
 misuses `Mem` can break everything. Only one language can run, the one
 whose types do the protecting.
 
@@ -302,8 +303,9 @@ instructions (`Mem.switch`), with nothing new in the machine. The
 collector scans each thread's stack from its sp, which only it knew
 how to find; and the table of the stacks had to live where both the
 image's collector and the loaded Thread could reach it, since the boot
-loads the kernel's modules again but not the collector. With no timer
-on the machine (its clock, device 6, gives only the date), the time is the sum of the threads' waits that ended
+loads the kernel's modules again but not the collector. The threads do
+not use the machine's timer, which only ends one that runs too long: the
+time is the sum of the threads' waits that ended
 with nothing: they come one after the other, so it follows the time
 while u-IX waits, and is exact under recorded events. Plan 9's
 libthread, in small, is about 150 lines without its channels, against t-IX's

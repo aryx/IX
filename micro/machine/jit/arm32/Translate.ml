@@ -10,6 +10,7 @@ module Word = Machine.Word
 
 (* a block's instructions at most *)
 let longest = 64
+let most = (2 * longest) + 2
 
 (* -jit-check: each block goes back to the interpreter's side *)
 let single = ref false
@@ -51,6 +52,7 @@ let next_at = 48
  * the area that has its address *)
 let routines : (Opcode.t * int) list =
   [ (Opcode.Div, 52); (Opcode.Mod, 56) ]
+let floor_at = 60
 let area_size = 64
 
 (*****************************************************************************)
@@ -255,6 +257,9 @@ let go (b : block) (t : target) : unit =
   | To x when !single || not (plain b.limit x) -> branch g AL b.miss
   | To_r0 when !single -> branch g AL b.miss
   | _ ->
+      (* no more instructions to run (MicroMachineJit.enter) *)
+      dp g Cmp 0 ran_r (Imm 0);
+      branch g GE b.miss;
       emit g (Load_index (Word, 1, table_r, 0));
       dp g Cmp 0 1 (Imm 1);
       branch g LS b.miss;

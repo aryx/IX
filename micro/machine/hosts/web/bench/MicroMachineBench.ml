@@ -74,10 +74,11 @@ let slice (m : Machine.t) (k : int) : int =
       else begin
         let pc0 = m.pc in
         regs.(0) <- m.pc; regs.(1) <- m.sp; regs.(2) <- m.fp;
-        regs.(3) <- m.limit;
-        let r = MicroMachineJitJs.run m.mem regs (k - !n) in
+        regs.(3) <- m.floor;
+        let r = MicroMachineJitJs.run m.mem regs (Machine.most m (k - !n)) in
         if r > 0 then begin
           m.pc <- regs.(0); m.sp <- regs.(1); m.fp <- regs.(2);
+          Machine.ran m r;
           compared m pc0 r
         end;
         r
@@ -136,7 +137,7 @@ let () =
   if !jit && not (MicroMachineJitJs.start ()) then
     prerr_endline "MicroMachineBench: no JIT here";
   let status =
-    Machine.finish m (fun () ->
+    Machine.finish (fun () ->
       if !jit then
         while true do ignore (slice m 100_000) done
       else

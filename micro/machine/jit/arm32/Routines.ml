@@ -35,6 +35,7 @@ let next (r : routine) : unit =
   load r 0 T.area_r T.next_at;
   if not r.single then begin
     let none = label r.g in
+    cmp r T.ran_r (Imm 0); branch r GE none;
     cmp r 0 (Shift_imm (T.limit_r, Lsl, 2)); branch r HS none;
     emit r.g (Load_index (Word, 1, T.table_r, 0));
     cmp r 1 (Imm 1); branch r LS none;

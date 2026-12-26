@@ -4,9 +4,9 @@
  * Threads: functions that run in turn in the one address space, each
  * on a stack of its own, as Plan 9's libthread runs its threads in a
  * proc. A thread runs until it gives the machine to the next, by
- * yield(), or ends; nothing takes the machine from it (there is no
- * clock's interrupt), so a loop that never yields still holds u-IX, as
- * in Oberon. What a thread is waiting for (the network, another thread) it
+ * yield(), or ends; nothing gives the machine to another meanwhile, as
+ * in Oberon, but a thread that never yields is ended by the machine's
+ * timer (Trap). What a thread is waiting for (the network, another thread) it
  * waits for by yielding until it comes; a device's wait (wait()) lasts
  * 10 ms at most, the others running in between.
  *
@@ -27,8 +27,8 @@
  * in go_ below, which a stack that never ran (spawn's) starts too: its
  * words are made as a switch would have left them, and go_ then sees
  * the slot is fresh and runs the thread's function. A stack that
- * overflows into the one under it is not caught: the machine checks
- * only the area's bottom.
+ * passes its floor (Mem.floor_of) is caught by the machine, and its
+ * thread ended by Stack_overflow (Trap).
  *
  * dropped:
  * Against libthread: procs (one here), and the channels, which no
@@ -50,13 +50,6 @@ let fresh_ : bool array = Array.make Mem.max_threads false
  * the switch returns, on the other stack. *)
 let prev_ : int ref = ref 0
 
-(* Slot i's stack's top, for i from 1. *)
-let top_ (i : int) : int =
-  let bottom = Mem.limit () + (8 * (Mem.max_threads + 1)) in
-  let half = Mem.limit () + ((Mem.size () - Mem.limit ()) / 2) in
-  let each = (((half - bottom) / (Mem.max_threads - 1)) / 4) * 4 in
-  bottom + (i * each)
-
 (* The stack left, on the one taken: its sp kept, unless its thread
  * ended. Nothing is allocated between the switch and this, so the
  * collector never reads a stale sp. *)
@@ -76,12 +69,20 @@ let next_ (i : int) : int =
 (* Switching *)
 (*****************************************************************************)
 
-(* [go_ j]: the machine given to slot j's thread. *)
+(* [go_ j]: the machine given to slot j's thread. No trap comes
+ * meanwhile: the timer is off, and the stack's floor (Mem.floor) the
+ * lowest, until the thread that goes on has its own again. The timer's
+ * is what was left of it for slot 0, whose command waited; a whole slice
+ * for the others, at each turn. *)
 let rec go_ (j : int) : unit =
+  let left = Trap.timer 0 in
+  let floor = Mem.floor 0 in
   prev_ := Mem.running ();
   Mem.set_running j;
   after_ (Mem.switch (Mem.stack_sp j));
-  if fresh_.(Mem.running ()) then start_ ()
+  if fresh_.(Mem.running ()) then start_ ();
+  ignore (Mem.floor floor);
+  ignore (Trap.timer (if Mem.running () = 0 then left else !Trap.slice))
 
 (* A fresh thread's function run, on its stack; then its slot freed and
  * the next thread taken, for good. An exception its function lets out
@@ -91,7 +92,8 @@ let rec go_ (j : int) : unit =
 and start_ () : unit =
   let i = Mem.running () in
   fresh_.(i) <- false;
-  (try bodies_.(i) ()
+  ignore (Mem.floor (Mem.floor_of i));
+  (try Trap.limited bodies_.(i)
    with e ->
      (* its name, field 0, as Stdlib's handler of last resort reads it *)
      print_string ("a thread's uncaught exception " ^ field_ e 0 ^ "\n"));
@@ -118,7 +120,7 @@ let spawn (f : unit -> unit) : unit =
   let k = ref 1 in
   while !k < Mem.max_threads && Mem.stack_top !k <> 0 do incr k done;
   if !k = Mem.max_threads then failwith "too many threads";
-  let top = top_ !k in
+  let top = Mem.top !k in
   for w = 1 to 7 do Mem.poke (top - (4 * w)) 0 done;
   Mem.poke (top - 24) (top - 16);
   Mem.set_stack !k (top - 28) top;

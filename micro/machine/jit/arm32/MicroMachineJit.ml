@@ -48,12 +48,13 @@ let enter_code () : ins list =
   word T.fp_r T.area_r T.fp_at;
   dp g Add T.sp_r T.sp_r (Reg T.mem_r);
   dp g Add T.fp_r T.fp_r (Reg T.mem_r);
-  dp g Add 2 T.mem_r (Shift_imm (T.limit_r, Lsl, 2));
+  word 2 T.area_r T.floor_at;
+  dp g Add 2 T.mem_r (Reg 2);
   emit g (Store (Word, 2, T.area_r, T.bottom_at));
   word 3 T.area_r T.size_at;
   dp g Add 2 T.mem_r (Shift_imm (3, Lsl, 2));
   emit g (Store (Word, 2, T.area_r, T.end_at));
-  dp g Mov T.ran_r 0 (Imm 0);
+  word T.ran_r T.area_r T.ran_at;
   word 0 T.area_r T.pc_at;
   emit g (Load_index (Word, 1, T.table_r, 0));
   emit g (Jump 1);
@@ -167,8 +168,15 @@ let is_hot (j : jit) (pc : int) : bool =
     if j.counts.(s) < hot then false else (j.counts.(s) <- 0; true)
   end
 
+(* The code counts the instructions it runs up from [first], and leaves
+ * at a block's end once the count is not below 0: before the timer's
+ * trap is a block away, whose last instructions are Machine.step's, so
+ * that the trap comes where the interpreter's does. *)
 let enter (j : jit) (m : Machine.t) : unit =
   incr entered_n;
+  let first = - (Machine.most m (1 lsl 28) - T.most) in
+  put j T.ran_at first;
+  put j T.floor_at m.floor;
   put j T.pc_at m.pc;
   put j T.sp_at m.sp;
   put j T.fp_at m.fp;
@@ -176,9 +184,11 @@ let enter (j : jit) (m : Machine.t) : unit =
   m.pc <- get j T.pc_at;
   m.sp <- get j T.sp_at;
   m.fp <- get j T.fp_at;
-  ran := !ran +. float_of_int (get j T.ran_at);
+  let n = get j T.ran_at - first in
+  Machine.ran m n;
+  ran := !ran +. float_of_int n;
   (* out at a block's start: it refused, or its first instruction left *)
-  if (not !T.single || get j T.ran_at = 0) && T.plain j.limit m.pc
+  if (not !T.single || n = 0) && T.plain j.limit m.pc
      && Word.entry j.mem m.pc > 1 then begin
     incr refused_n;
     forget j m.pc
@@ -188,7 +198,8 @@ let enter (j : jit) (m : Machine.t) : unit =
  * none, the place is counted too, and perhaps made one *)
 let rec native (j : jit) (m : Machine.t) : unit =
   let pc = m.pc in
-  if T.plain j.limit pc && m.sp land 3 = 0 then
+  if T.plain j.limit pc && m.sp land 3 = 0
+     && Machine.most m max_int > T.most then
     if Word.entry j.mem pc > 1 || (is_hot j pc && make j m) then begin
       enter j m;
       if m.pc <> pc && not !T.single then native j m
@@ -212,6 +223,8 @@ let step_twin (twin : Machine.t) (m : Machine.t) : unit =
   with Posted a ->
     let args = [ Word.load twin.mem a; Word.load twin.mem (a + 4) ] in
     twin.pc <- m.pc; twin.sp <- m.sp; twin.fp <- m.fp;
+    twin.floor <- m.floor; twin.vector <- m.vector;
+    twin.refuge <- m.refuge; twin.timer <- m.timer;
     Word.store twin.mem (a + 12) (Word.load m.mem (a + 12));
     List.iter (fun a ->
       if a >= 0 && a + 2048 <= m.limit then

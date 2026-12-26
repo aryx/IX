@@ -66,7 +66,7 @@ let run_checked (t : t) (file : string) (m : string)
     (Compile.address t.code globals_end);
   let run : unit -> unit = Mem.obj (Compile.address t.code init) in
   Compile.forget t.code items;
-  run ()
+  Trap.free run
 
 (* [load t file text]: the module of file (Sources.module_name()), its
  * text compiled and loaded, then its initialization run. Raises what the

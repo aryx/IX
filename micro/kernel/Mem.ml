@@ -114,3 +114,47 @@ let set_stack (i : int) (sp : int) (top : int) : unit =
   poke (limit () + (8 * i) + 4) top
 let running () : int = peek (limit () + (8 * max_threads))
 let set_running (i : int) : unit = poke (limit () + (8 * max_threads)) i
+
+(* The stacks. Slot 0's is the upper half of the stack's area; the
+ * others' are cut from the lower half, above the table (Thread). The top
+ * of slot i's, for i from 1, slot 0's being the memory's end. *)
+let top (i : int) : int =
+  let bottom = limit () + (8 * (max_threads + 1)) in
+  let half = limit () + ((size () - limit ()) / 2) in
+  let each = (((half - bottom) / (max_threads - 1)) / 4) * 4 in
+  bottom + (i * each)
+
+(*****************************************************************************)
+(* The traps *)
+(*****************************************************************************)
+
+(* What Trap asks of the machine (micro/docs/machine.md). *)
+
+(* The lowest address the stack may reach, past which the machine traps;
+ * the answer, the one before. *)
+let floor (a : int) : int = io_ 1 4 a 0
+
+(* The bytes kept under each stack's floor, for the collector, which
+ * may be called when a stack is nearly full (Heap.refill). *)
+let reserve : int = 1024
+
+(* Slot i's floor. *)
+let floor_of (i : int) : int =
+  (if i = 0 then limit () + ((size () - limit ()) / 2) else top (i - 1))
+  + reserve
+
+(* [set_handler f]: the traps call f, given their cause, whose word is
+ * not an int's: addr gives it. A fault's stack is cut first to the
+ * innermost exception handler (word 20, Emit.trap_word). *)
+let set_handler (f : 'a -> unit) : unit =
+  ignore (io_ 1 5 (peek (addr f)) 20)
+
+(* [resume ()] ends the function set_handler was given: the code
+ * interrupted goes on. *)
+external resume : unit -> 'a = "resume"
+
+(* How many critical sections there are around the code that runs (Trap):
+ * the word after the threads' table, which the image's modules and
+ * the loaded ones both find. *)
+let held () : int = peek (limit () + (8 * max_threads) + 4)
+let set_held (n : int) : unit = poke (limit () + (8 * max_threads) + 4) n

@@ -13,7 +13,12 @@ compiled code never has: shifts by any number, the stack's words read
 and written by their addresses, addresses that are not a word's or are
 out of the memory (the fault said, and its pc, must be the same), and
 writes into the body itself, by STORE, STOREB and the copier (devices 8
-and 9), which copies and fills any bytes too. The two must give the same
+and 9), which copies and fills any bytes too. Half of the programs run
+under the timer's trap, set again by its handler for 8 to 2000
+instructions: it hashes the pc and the sp it finds, written at the end,
+so that the JIT must stop at the very instruction the interpreter does;
+in half of those a fault goes to the handler too, which writes its cause
+and its pc. The two must give the same
 console, messages and status. (What they do not do is
 read below sp: Translate.mli.) A program that differs
 is kept in the current directory, wrong_SEED.s.
@@ -173,20 +178,54 @@ def body(r):
     return out
 
 
+def message(number, n, a, b):
+    """a device's message, its answer dropped"""
+    return [f"CONST {number}", f"CONST {n}", a, b, "SP", "SETGLOBAL -4",
+            "POP 4"]
+
+
+def written(value):
+    """the word that value pushes, on the console"""
+    out = []
+    for shift in (0, 8, 16, 24):
+        out += ["CONST 0", "CONST 1"] + value
+        out += [f"ASR {shift}"] if shift else []
+        out += ["CONST 0", "SP", "SETGLOBAL -4", "POP 4"]
+    return out
+
+
+def traps(r):
+    """the instructions that set the traps, and their handler"""
+    refuge = r.choice(["CONST 0", "CONST refuge"])
+    # again: enough for the handler to return, and an instruction more
+    first, again = r.randrange(1, 2000), r.randrange(8, 2000)
+    start = (["SP", "SETGLOBAL refuge"]
+             + message(1, 5, "CONST handler", refuge)
+             + message(6, 3, f"CONST {first}", "CONST 0"))
+    handler = (["handler:", "ENTER", "LOCAL -4", "EQ 1", "JUMPZ fault",
+                "GLOBAL hash", "MUL 31", "LOCAL -2", "ADD", "MUL 31", "FP",
+                "ADD", "SETGLOBAL hash"]
+               + message(6, 3, f"CONST {again}", "CONST 0")
+               + ["LEAVE", "RET 2", "fault:"]
+               + written(["LOCAL -4"]) + written(["LOCAL -2"])
+               + ["CONST 0", "CONST 0", "CONST 4", "CONST 0", "SP",
+                  "SETGLOBAL -4", "hash:", ".word 0", "refuge:", ".word 0"])
+    return start, handler
+
+
 def program(seed):
     r = random.Random(seed)
-    lines = ["main:", "CALL f", *["CONST 0"] * 4, "SP",
+    start, handler = traps(random.Random(-seed)) if seed % 2 else ([], [])
+    lines = ["main:"] + start + ["CALL f", *["CONST 0"] * 4, "SP",
              "SETGLOBAL -4", "f:", "ENTER"]
     lines += [f"CONST {r.choice(NUMBERS)}" for _ in range(LOCALS)]
     lines += ["CONST 120", "loop:"] + body(r)
     lines += [f"LOCAL {LOCALS}", "SUB 1", "DUP", f"SETLOCAL {LOCALS}",
               "JUMPNZ loop"]
     for i in range(LOCALS):
-        for shift in (0, 8, 16, 24):
-            lines += ["CONST 0", "CONST 1", f"LOCAL {i}"]
-            lines += [f"ASR {shift}"] if shift else []
-            lines += ["CONST 0", "SP", "SETGLOBAL -4", "POP 4"]
-    lines += ["LEAVE", "RET 0", "other:", "CONST 77", "data:"]
+        lines += written([f"LOCAL {i}"])
+    lines += written(["GLOBAL hash"]) if handler else []
+    lines += ["LEAVE", "RET 0"] + handler + ["other:", "CONST 77", "data:"]
     lines += [f".word {r.choice(NUMBERS)}" for _ in range(40)]
     return "\n".join(lines) + "\n"
 
@@ -215,7 +254,7 @@ def main():
     wrong = faulted = ran = over = 0
     with ThreadPoolExecutor(8) as pool:
         for seed, plain, jit, counts in pool.map(one, range(first, first + n)):
-            faulted += plain[0] == 3
+            faulted += plain[0] in (3, 4)
             words = counts[0].replace(",", "").split() if counts else []
             ran += int(words[-1]) if words else 0
             over += int(words[words.index("written") - 1]) if words else 0

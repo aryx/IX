@@ -432,10 +432,11 @@ let slice (m : Machine.t) (k : int) : int =
       if not !ask then 0
       else begin
         regs.(0) <- m.pc; regs.(1) <- m.sp; regs.(2) <- m.fp;
-        regs.(3) <- m.limit;
-        let r = MicroMachineJitJs.run m.mem regs (k - !n) in
+        regs.(3) <- m.floor;
+        let r = MicroMachineJitJs.run m.mem regs (Machine.most m (k - !n)) in
         if r > 0 then begin
-          m.pc <- regs.(0); m.sp <- regs.(1); m.fp <- regs.(2)
+          m.pc <- regs.(0); m.sp <- regs.(1); m.fp <- regs.(2);
+          Machine.ran m r
         end;
         r
       end in
@@ -527,10 +528,6 @@ let run (m : Machine.t) (canvas : U.any) (jit : bool) : unit =
           status
             (Printf.sprintf
                "u-IX stopped (%d); reload the page to start it again" n);
-          false
-      | Invalid_argument _ ->
-          status
-            "micro-machine: bad address; reload the page to start it again";
           false
     in
     busy := !busy +. (now () -. start);

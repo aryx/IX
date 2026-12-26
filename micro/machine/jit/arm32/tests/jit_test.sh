@@ -6,7 +6,7 @@
 # builds what this reads): random programs, whose console, faults and
 # status must be the interpreter's (random_test.py), then u-IX's own
 # tests (micro/tests/) with the machine they run, MM, the JIT's: the
-# machine's programs, the corpus, the errors, the threads, the shell,
+# machine's programs, the corpus, the errors, the threads, the traps, the shell,
 # the boot, micro-ml compiling itself, the network's pages, the screens
 # recorded. All at once, about a minute, the screens' most of it.
 # Needs an arm host (a Linux arm64 one runs arm's programs).
@@ -24,7 +24,7 @@ one() {
   else bash $ROOT/micro/tests/$1.sh; fi > $W/$1.out 2>&1
   echo $? > $W/$1.status
 }
-tests=${*:-random machine corpus errors threads shell boot self net pages screen}
+tests=${*:-random machine corpus errors threads traps shell boot self net pages screen}
 for t in $tests; do one $t & done
 wait
 status=0

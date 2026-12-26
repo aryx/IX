@@ -13,7 +13,7 @@ let run (ba : TinyMachineCPU.memory) (words : int array) : unit =
   let p = Option.get !proto in
   let m : Machine.t =
     { p with mem; pc = words.(0); sp = words.(1); fp = words.(2);
-             limit = words.(3);
+             limit = words.(3); floor = words.(3);
              (* a device's call is micro-machine's *)
              post = (fun _ _ -> raise Exit) } in
   let budget = words.(6) in

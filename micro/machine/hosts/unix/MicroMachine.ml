@@ -130,7 +130,9 @@ let code (labels : (string, int) Hashtbl.t) (at : int) (line : string) :
         ((v land 0x7fffff) lsl 8) lor opcode op ]
   | _ -> failwith ("micro-machine: cannot read " ^ line)
 
-(* The text's lines, each a label, an instruction or a word, to the
+(* For the machine's own tests (micro/machine/tests/), which must say
+ * each instruction; u-IX has no assembler, since micro-ml writes images.
+ * The text's lines, each a label, an instruction or a word, to the
  * image's words: a first pass places the labels, a second one writes. *)
 let assemble (lines : string list) : int list =
   let labels = Hashtbl.create 16 in
@@ -163,7 +165,7 @@ let assemble (lines : string list) : int list =
 let profiled (m : Machine.t) : int * int array =
   let n = Array.make (Word.size m.mem / 4) 0 in
   let status =
-    Machine.finish m (fun () ->
+    Machine.finish (fun () ->
         while true do
           let pc = m.pc lsr 2 in
           Machine.step m;

@@ -1,6 +1,8 @@
 % cat : Cap.read -> string -> string
 cp : Cap.disk -> string -> string -> unit
 date : Cap.clock -> string
+deep : int -> int
+forever : unit -> unit
 get : Cap.net -> string -> string
 grep : string -> string -> string list
 head : int -> string -> string list
@@ -16,7 +18,7 @@ back : Cap.net -> unit
 copy : Cap.net -> unit
 wp : Cap.net -> string -> unit
 www : Cap.net -> string -> unit
-(ls /bin: these; ls /mod/M: the values of the module M, one of Array Breakout Buffer Bytes Calc Cap Char Chart Clock Command Console Disk Dns Edit Files Font Graphics Hashtbl Html Http Input Ip List Markdown Mem Music Net Office Paint Panes Platformer Screen Sheet Shell Slides Snake Speaker Stdlib String Syntax Tcp TextView Texts Thread Time UI Udp Utils Vcs Web Word; cd, pwd)
+(ls /bin: these; ls /mod/M: the values of the module M, one of Array Breakout Buffer Bytes Calc Cap Char Chart Clock Command Console Disk Dns Edit Files Font Graphics Hashtbl Html Http Input Ip List Markdown Mem Music Net Office Paint Panes Platformer Screen Sheet Shell Slides Snake Speaker Stdlib String Syntax Tcp TextView Texts Thread Time Trap UI Udp Utils Vcs Web Word; cd, pwd)
 % bin/
 mod/
 init
@@ -34,6 +36,8 @@ Edit.view "micro/system/Desktop.ml"
 % % % cat : Cap.read -> string -> string
 cp : Cap.disk -> string -> string -> unit
 date : Cap.clock -> string
+deep : int -> int
+forever : unit -> unit
 get : Cap.net -> string -> string
 grep : string -> string -> string list
 head : int -> string -> string list
@@ -49,7 +53,7 @@ back : Cap.net -> unit
 copy : Cap.net -> unit
 wp : Cap.net -> string -> unit
 www : Cap.net -> string -> unit
-% % 51
+% % 52
 % dir_sectors : int
 directory : Cap.read -> bytes
 entries : int

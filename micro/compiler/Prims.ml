@@ -88,6 +88,9 @@ let prims : (string * (word list * (Opcode.t * int) list * word)) list =
         (Opcode.Setfp, 0);
         (Opcode.Pop, 1); (Opcode.Global, Emit.exn_word) ],
       N));
+    (* a trap's handler (Mem.set_handler) ended: its frame dropped, then
+     * the three words of the trap, the code interrupted going on *)
+    ("resume", ([ Value ], [ (Opcode.Leave, 0); (Opcode.Ret, 2) ], Value));
     ("io", ([ N; N; N; N ], Emit.device, N)) ]
 
 (* A value on top made the word w. opti: the word n that tag() just made

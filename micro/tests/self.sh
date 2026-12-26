@@ -26,7 +26,7 @@ $ML -L $L -L $K -o $W/c1.img $COMPILER micro/compiler/hosts/uix/Self.ml
 lib=$(ordered $L)
 kernel=$(ordered $K)
 # Heap is not loaded: the image's collector is the one.
-init="$lib $K/Mem.ml $K/Cap.ml $K/devices/Disk.ml $K/Files.ml $COMPILER
+init="$lib $K/Mem.ml $K/Trap.ml $K/Cap.ml $K/devices/Disk.ml $K/Files.ml $COMPILER
   micro/compiler/hosts/uix/Self.ml"
 build="$lib $kernel $COMPILER micro/compiler/hosts/uix/Self.ml"
 { files $build; list init $init; list build $build; echo; } > $W/input

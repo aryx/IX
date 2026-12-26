@@ -16,7 +16,10 @@ like the expression it came from.
 - **sp**: the stack's top; the stack grows down from the memory's end;
 - **fp**: the current function's frame (below);
 - **limit**, fixed: the stack's bottom, a fourth of the memory up; the
-  heap is below it.
+  heap is below it;
+- **floor**: the lowest address a push may write, limit at first, and
+  a thread's own under u-IX;
+- **timer**, **vector** and **refuge**: the traps' (below), 0 at first.
 
 ## An image
 
@@ -53,7 +56,8 @@ a label (`name:`), an instruction (`CONST 7`, `JUMP loop`) or a word
 (`.word 12`, `.word name`); the labels `main`, `globals`,
 `globals_end` and `allocate` give the header's words, hp is the
 image's end, and the others are 0. micro-ml prints that text with
-`-S`.
+`-S`. This is for the machine's tests (`micro/machine/tests/`), not a
+tool of u-IX, which has no assembler and no linker.
 
 ## Allocation and the collector
 
@@ -177,6 +181,50 @@ exception. An image's code runs under a handler of last resort,
 `Stdlib.uncaught_`: it prints `uncaught exception X`, X the name in
 the exception's identity, and exits with status 2.
 
+## The traps
+
+In two cases the machine leaves its instructions by itself and calls
+the kernel, as a real processor does. The kernel gives the address of
+its handler's code, the vector (device 1), and a trap is then a call
+that no instruction made: the machine pushes the trap's cause, a 0
+where a closure would be, and pc, then jumps to the handler. The
+causes are 1 the timer, 2 a bad address, 3 the stack past its floor, 4
+a division by zero, and 5 any other (a bad opcode, a device that does
+not exist).
+
+The **timer** (device 6) is a number of instructions, one less after
+each. At 0 the trap comes between two instructions, and the handler may
+return: LEAVE and RET 2 drop its frame and the trap's three words
+(`Mem.resume`), and the code goes on as if nothing had happened. The
+timer is then off until it is set again. It counts instructions and
+not milliseconds so that a program runs the same way each time, and a
+JIT must stop where the interpreter does: it runs its blocks while the
+timer is far, and leaves the last instructions to the interpreter.
+
+A **fault** is an instruction that cannot be done. The handler does not
+return to it. The stack may be full, or sp wrong, so the machine first
+takes sp from the word at the address refuge, as x86 takes one from its
+TSS: u-IX gives the header's word 5, sp at the innermost exception
+handler. With no vector, or a 0 in that word, the machine says the
+fault and stops with status 3.
+
+`Trap` (`micro/kernel/`) is u-IX's handler. It raises an exception in
+the code interrupted: `Trap.Too_long`, `Trap.Bad_address`,
+`Stack_overflow`, `Division_by_zero`. The timer is on only while a
+phrase, an application's function or a thread runs, 200 million
+instructions for each (`Trap.slice`), and the exception ends it as any
+other would: the Launcher's `Utils.forever ()` is answered by
+`exception Trap.Too_long` in the Log, where it held the whole of u-IX
+before. Around the collector, a file's write and the compiler, a
+critical section puts the timer's trap off. What this does not do:
+
+- one thread is not interrupted to run another: they still give the
+  machine to each other (`Thread.yield`);
+- code that catches every exception in an endless loop catches this one
+  too, and goes on;
+- the Desktop's own code is not limited, nor the modules' first run at
+  the boot.
+
 ## The devices
 
 A device takes a message: four words in memory, from its address up b,
@@ -200,7 +248,9 @@ memory's size; 6 gives the kernel's entry, a word the machine keeps
 for the kernel, and 7 sets it to a (`Command`); 8 gives the loader's
 table of names, another such word, and 9 sets it (`Load`: the
 functions of the modules loaded, by address, which micro-machine
-`-profile` reads); 0, 1, 4 and 5 are none. Both words are in a state
+`-profile` reads). 4 sets the floor to a, or to limit if a is lower,
+and gives the one before; 5 sets the vector to a and refuge to b.
+0 and 1 are none. Both words are in a state
 that `-save` writes.
 
 Device 2 is the disk (micro-machine's `-d`), of sectors of 1024
@@ -239,7 +289,8 @@ reads the clock and gives the days since 2000-01-01, and 1 gives the
 seconds into that day, of the same read (`Clock`). Operation 2 gives
 the milliseconds of the clock that counts the speaker's samples
 (device 7, below), in 29 bits, for what must come at a regular pace
-(`Clock.millis`, `Desktop`'s ticks). A count of seconds
+(`Clock.millis`, `Desktop`'s ticks). Operation 3 sets the timer to a
+instructions, 0 for off, and gives how many were left. A count of seconds
 would not fit in a word of 31 bits (an int of 30) past 2017. Under
 `-events` the clock stays at 2000-01-01 00:00:00, so that a test's
 screens do not change from one run to the next.
@@ -266,3 +317,108 @@ many bytes at once (`Stdlib.many_`), a row of pixels or a module's code,
 where a loop would take some twenty instructions for each. A loop of LOAD
 and STORE cannot copy any four bytes at a time, since a LOAD gives 31
 bits of its word.
+
+## How far from a real processor
+
+The machine has 44 instructions, and each does what one instruction of
+some real processor does. What still sets it apart from a RISC one, with
+the share of the instructions that u-IX's boot and a session run
+(748 million, 2026-12-26):
+
+| here | share | in real processors |
+|---|---|---|
+| the operands on the stack, so LOCAL, SETLOCAL, DUP and POP to bring them there | 36% | RISC: registers. The Transputer and Burroughs' machines computed on a stack |
+| ENTER, LEAVE and RET n, a frame made and dropped | 6.8% | x86 has the three; RISC does it by moves and loads |
+| CALL pushes the return address | 2.1% | x86 does; RISC puts it in a register |
+| LOADX and STOREX, an index scaled by 4 | 1.0% | x86 and arm have them, base RISC-V has not |
+| the operand 0 means "pop it" | | no processor: two forms of an instruction have two encodings |
+| words of 31 bits in 32 | all | 32 or 64 bits; the ints of tiny-ml and of the web page need these 31 |
+
+What it has as they do: an instruction in a word, with an immediate and
+a prefix for a long one; branches relative to pc; loads and stores as
+the only instructions on memory's data; devices behind an address; a
+copier beside the processor for many bytes; a timer's interrupt, and
+faults given to the kernel. It has no user mode and no page table: u-IX
+protects by its language's types (`layers.md`).
+
+The operands on the stack are the one large difference left. Registers
+would need a register allocator in micro-ml, which is why they were not
+taken (`plans/done/plan_classic_machine.md`, step 8).
+
+## Notes: the older design, an ML machine
+
+Until 2026-12-12 micro-machine was an abstract machine for ML, a cousin
+of Leroy's ZINC machine, whose instructions OCaml's bytecode still
+has. It had 60 instructions, which knew ints and their tag bit, blocks
+and their headers, closures and exception handlers. ZINC's `ENVACC`,
+`MAKEBLOCK`, `PUSHTRAP` and `APPLY` were here `ENV`, `ALLOC`,
+`PUSHTRAP` and `CALL`. What became of each group:
+
+| then | now |
+|---|---|
+| ARG, CLO, ENV | LOCAL with a negative operand, then LOAD |
+| FIELD, SETFIELD, GETIDX, SETIDX, GETBYTE, SETBYTE | LOAD, STORE, LOADX, STOREX, LOADB, STOREB, on addresses |
+| ALLOC, MAKE, MAKESTR | a call of allocate, code in the image, then stores |
+| TAG, SIZE, ISINT | a load of the header, a shift or an AND |
+| ADD, LT... on tagged ints | on words; micro-ml tags and untags |
+| TAILCALL | stores over the caller's words, then a jump |
+| PUSHTRAP, POPTRAP, RAISE | the header's word 5, SETSP, SETFP and JUMPI |
+| PEEK, POKE, PEEKB, POKEB, OBJ, ADDR | the same loads and stores, a tag or an untag |
+| BLIT, FILL | loops, and the copier |
+| IO, HALT | a store at the mailbox's address |
+
+An ML machine makes a simpler compiler and a shorter program, since an
+allocation or a raise is one instruction. The price is a machine that
+hides what these cost, and which no other language could use. The
+comparison with ZINC, Lilith and RISC5 is in `notes/notes_machine.md`.
+The instructions as they were (jumps absolute, each with its operand in
+a word of its own):
+
+| opcode | operand | does |
+|---|---|---|
+| HALT | | stops; s0 (an int) is the exit status |
+| CONST | w | pushes the word w |
+| LOCAL | k | pushes local k |
+| SETLOCAL | k | pops into local k |
+| ARG | | pushes the argument |
+| CLO | | pushes the closure |
+| ENV | k | pushes the closure's field k (1 is the first free variable) |
+| GLOBAL | a | pushes the word at the address a |
+| SETGLOBAL | a | pops into the word at a |
+| POP | n | drops n words |
+| DUP | | pushes s0 again |
+| FIELD | k | pops a block, pushes its field k |
+| SETFIELD | k | pops a block and a value, stores the value in field k |
+| GETIDX | | pops a block and an int i, pushes field i (unchecked) |
+| SETIDX | | pops a block, i, a value, stores it in field i |
+| GETBYTE | | pops a string and i, pushes its byte i as an int (unchecked) |
+| SETBYTE | | pops a string, i and an int, stores its low byte |
+| FILL | | pops a string, i, n and an int: its n bytes from i become the int's low byte (unchecked; `Bytes.fill`) |
+| ALLOC | n * 256 + tag | pops n values (the first deepest), pushes a new block of them |
+| MAKE | tag | pops a size n and a value, pushes a block of n fields, each the value |
+| MAKESTR | | pops a length n, pushes a string of n bytes 0 |
+| TAG | | pops a block, pushes its tag |
+| SIZE | | pops a block, pushes its size in words |
+| ISINT | | pops a value, pushes whether it is an int |
+| ADD SUB MUL DIV MOD | | pops a, b, pushes a op b (DIV and MOD truncate, as OCaml's) |
+| NEG | | pops a, pushes -a |
+| AND OR XOR | | bitwise, on ints |
+| LSL LSR ASR | | shifts, on ints |
+| EQ NE | | pops two words, pushes whether they are the same word |
+| LT LE GT GE | | pops two ints, compares them |
+| JUMP | a | pc := a |
+| JUMPF | a | pops a value; pc := a if it is false (the int 0) |
+| JUMPT | a | pops a value; pc := a if it is not false |
+| CALL | | pops a closure (above its argument); calls it |
+| TAILCALL | | as CALL, the current frame replaced |
+| RET | | pops the result, removes the frame, its closure and argument, pushes the result |
+| PUSHTRAP | a | pushes a handler: a, fp, trap; trap := sp |
+| POPTRAP | | pops the result, removes the handler, pushes the result |
+| RAISE | | pops an exception; goes to the innermost handler with it pushed |
+| IO | | pops a device, an operation, a, b; pushes the result |
+| PEEK POKE | | Mem.peek and Mem.poke |
+| PEEKB POKEB | | Mem.peek_byte and Mem.poke_byte |
+| SP | | pushes sp, as an int |
+| OBJ | | pops an int a, pushes the word a: the value at that address (Mem.obj) |
+| ADDR | | pops a value, pushes its word as an int: a block's address (Mem.addr) |
+| BLIT | | pops a, b and n, ints, copies the n words at a to b, whole (Mem.blit) |

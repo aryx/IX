@@ -1,0 +1,10 @@
+ok    work stopped after each number of instructions, then whole again
+ok    an endless allocation stopped 400 times
+ok    a critical section entered is ended, then its command stopped
+ok    a stack filled
+ok    a bad address
+ok    a limit in a limit
+a thread's uncaught exception Trap.Too_long
+a thread's uncaught exception Stack_overflow
+ok    an endless thread and a deep one end, the third does its 20 turns
+ok    and the work is still right

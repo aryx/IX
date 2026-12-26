@@ -63,12 +63,13 @@ let console (caps : caps) (m : Machine.t) (save : bool) : unit =
 let native (caps : caps) (m : Machine.t) : (Machine.t -> unit) option =
   let regs = Bytes.make 20 '\000' in
   let call (m : Machine.t) =
-    [ m.pc; m.sp; m.fp; m.limit; 1_000_000 ]
+    [ m.pc; m.sp; m.fp; m.floor; Machine.most m 1_000_000 ]
     |> List.iteri (fun i v -> Word.store regs (4 * i) v);
     if TSys.microcpu caps regs m.mem then begin
       m.pc <- Word.load regs 0;
       m.sp <- Word.load regs 4;
-      m.fp <- Word.load regs 8
+      m.fp <- Word.load regs 8;
+      Machine.ran m (Word.load regs 16)
     end
   in
   Word.store regs 16 0;

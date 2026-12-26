@@ -48,6 +48,7 @@ exception Failure of string
 exception Invalid_argument of string
 exception Exit
 exception Division_by_zero
+exception Stack_overflow
 exception Match_failure of (string * int * int)
 exception End_of_file
 

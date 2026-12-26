@@ -1,8 +1,8 @@
 Edit.view "notes"
 Edit.view "micro/tests/corpus/hello.ml"
-1 + 2
+1 + 2        | Utils.forever ()
 List.length Files.list
-Files.exists "notes"
+Files.exists "notes"   | Utils.deep 0
 Calc.view    | Time.view
 Snake.view   | Breakout.view
 Paint.view   | Platformer.view

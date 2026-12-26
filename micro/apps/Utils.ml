@@ -48,6 +48,15 @@ let load (r : Cap.read) (file : string) : string list =
   Command.load file (Files.read r file)
 
 (*****************************************************************************)
+(* Two commands that go wrong *)
+(*****************************************************************************)
+
+(* [forever ()] never ends, and [deep n] calls itself without end: to see
+ * the kernel stop them (Trap). *)
+let rec forever () : unit = forever ()
+let rec deep (n : int) : int = 1 + deep (n + 1)
+
+(*****************************************************************************)
 (* Filters on text *)
 (*****************************************************************************)
 

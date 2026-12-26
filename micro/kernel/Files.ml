@@ -192,11 +192,10 @@ let write (d : Cap.disk) (s : string) (text : string) : unit =
   let at = place (Cap.read d) dir (sectors_of n) in
   let b = Bytes.make (sectors_of n * size) '\000' in
   Bytes.blit_string text 0 b 0 n;
-  put_sectors_ d at b;
   set_name dir e s;
   set_word dir ((e * entry) + 56) at;
   set_word dir ((e * entry) + 60) n;
-  save d dir
+  Trap.critical (fun () -> put_sectors_ d at b; save d dir)
 
 let exists (r : Cap.read) (s : string) : bool = find (directory r) s <> None
 
@@ -204,7 +203,9 @@ let remove (d : Cap.disk) (s : string) : unit =
   let dir = directory (Cap.read d) in
   match find dir s with
   | None -> raise Not_found
-  | Some e -> set_name dir e ""; save d dir
+  | Some e ->
+      set_name dir e "";
+      Trap.critical (fun () -> save d dir)
 
 (* The files' names, in the directory's order. *)
 let list (r : Cap.read) : string list =

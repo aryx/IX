@@ -448,6 +448,7 @@ and next (before : int) (due : int) : unit =
   loop before (if late then max now (due + period) else due)
 
 let () =
+  Trap.start ();
   Panes.init screen.width screen.height;
   open_launcher ();
   open_log ();

@@ -66,8 +66,13 @@ let run (t : t) (phrase : string) : 'a * Types.ty =
   let text = "let it = fun (env : Cap.t) -> (" ^ phrase ^ "\n)\n" in
   let ts = t.load.types in
   try
-    let items, ty = Types.check_phrase ts m (Parser.parse "phrase" text) in
-    Load.run_checked t.load "phrase" m items;
+    let ty =
+      Trap.critical (fun () ->
+          let items, ty =
+            Types.check_phrase ts m (Parser.parse "phrase" text) in
+          Load.run_checked t.load "phrase" m items;
+          ty)
+    in
     let slot = Compile.global t.load.code (m ^ ".it") in
     let f : Cap.t -> 'a = Mem.obj (Mem.peek slot) in
     let v = f t.env in
@@ -151,7 +156,7 @@ let value (t : t) (phrase : string) (ty : string) : 'a =
  * line. *)
 let load (t : t) (file : string) (text : string) : string * string =
   let error =
-    try Load.again t.load file text; "" with
+    try Trap.critical (fun () -> Load.again t.load file text); "" with
     | Lexer.Error (f, n, msg) -> f ^ ":" ^ string_of_int n ^ ": " ^ msg
     | Emit.Error (f, msg) -> f ^ ": " ^ msg
     | e -> file ^ ": " ^ raised e

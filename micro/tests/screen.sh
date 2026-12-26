@@ -13,13 +13,15 @@
 # screen.png then shows the screen; KEEP=dir keeps it in dir/x.ppm.
 # The network's pages are tests/net/www's (micro-machine -net): web
 # opens one, follows its link in its pane, goes back (Web.back), then
-# opens a second pane of the page (Web.copy).
+# opens a second pane of the page (Web.copy). forever clicks the
+# Launcher's Utils.forever () and Utils.deep 0, which the machine's traps
+# end (Trap), and a phrase after each, to see that u-IX still answers.
 #   micro/tests/screen.sh [scenario...]
 . "$(dirname "$0")/../host.sh"
 work
 boot_image $W/boot.img || exit 1
 status=0
-for x in ${*:-hello system apps doc web paint sheet chart music slides breakout platformer release word raise}; do
+for x in ${*:-hello system apps doc web paint sheet chart music slides breakout platformer release word raise forever}; do
   T=micro/tests/screen/$x
   boot_input "$(base) $(cat $T/modules)" micro/fonts/plan9.hex \
     $(cat $T/files 2> /dev/null) > $W/input

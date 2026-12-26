@@ -229,9 +229,15 @@ let refill (bytes : int) : unit =
     print_string "the collector allocated\n";
     exit 3
   end;
+  (* a critical section (Trap), which may need the stack's reserve *)
+  Mem.set_held (Mem.held () + 1);
+  let floor = Mem.floor 0 in
+  ignore (Mem.floor (floor - Mem.reserve));
   Mem.poke busy 1;
   collect ();
   Mem.poke busy 0;
+  ignore (Mem.floor floor);
+  Mem.set_held (Mem.held () - 1);
   if Mem.hp () + bytes > Mem.hl () then out_of_memory_ bytes
 
 (*****************************************************************************)

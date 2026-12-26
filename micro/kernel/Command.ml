@@ -34,7 +34,7 @@ let toplevel ()
  * toplevel. *)
 let run (phrase : string) : string =
   let f, _, _, _, _ = toplevel () in
-  f phrase
+  Trap.limited (fun () -> f phrase)
 
 (* [value phrase ty]: the phrase's value, when its type is ty, as the
  * toplevel prints it ("UI.element"); an exception when not, or when
@@ -42,12 +42,12 @@ let run (phrase : string) : string =
  * ty is checked, the result's type is the caller's word. *)
 let value (phrase : string) (ty : string) : 'a =
   let _, f, _, _, _ = toplevel () in
-  f phrase ty
+  Trap.limited (fun () -> f phrase ty)
 
 (* [answer phrase]: run, the value as a shell prints it (Toplevel.answer). *)
 let answer (phrase : string) : string =
   let _, _, f, _, _ = toplevel () in
-  f phrase
+  Trap.limited (fun () -> f phrase)
 
 (* [names prefix]: the values loaded whose name starts with prefix, with
  * their types (Toplevel.names). *)
@@ -67,6 +67,6 @@ let load (file : string) (text : string) : string list =
   if not (String.ends_with ".ml" file) then
     failwith (file ^ ": its name does not end in .ml");
   let _, _, _, _, f = toplevel () in
-  let m, error = f file text in
+  let m, error = Trap.limited (fun () -> f file text) in
   if error <> "" then failwith error;
   typed (names (m ^ "."))

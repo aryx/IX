@@ -78,6 +78,11 @@ type t = {
    * devices are another's, which stops there (tiny-machine's MicroCPU,
    * -jit-check's twin). *)
   mutable post : t -> int -> unit;
+  (* The traps (below), the kernel's to set. *)
+  mutable floor : int;  (* the stack's lowest address, limit at first *)
+  mutable vector : int;  (* the handler's code, 0 if none *)
+  mutable refuge : int;  (* the word that holds a fault's sp *)
+  mutable timer : int;  (* the instructions before its trap, 0: off *)
 }
 
 (* The machine stopped, its status. *)
@@ -88,9 +93,22 @@ exception Stop of int
  * it, which runs again when the machine resumes. run raises it. *)
 exception Pause
 
-let fail (m : t) (msg : string) : 'a =
-  m.say ("micro-machine: " ^ msg ^ " at pc " ^ string_of_int m.pc ^ "\n");
-  raise (Stop 3)
+(* The traps' causes, as the handler is given them. *)
+type cause = Timer | Address | Overflow | Division | Other
+
+let number (c : cause) : int =
+  match c with
+  | Timer -> 1
+  | Address -> 2
+  | Overflow -> 3
+  | Division -> 4
+  | Other -> 5
+
+(* An instruction that cannot be done, and what is said when the kernel
+ * has no handler for it (fault). *)
+exception Fault of cause * string
+
+let fail (c : cause) (msg : string) : 'a = raise (Fault (c, msg))
 
 (*****************************************************************************)
 (* Words, ints and the stack *)
@@ -98,11 +116,11 @@ let fail (m : t) (msg : string) : 'a =
 
 (* A word, its address checked (Word does not). *)
 let get (m : t) (a : int) : int =
-  if a < 0 || a + 4 > Word.size m.mem then fail m "bad address";
+  if a < 0 || a + 4 > Word.size m.mem then fail Address "bad address";
   Word.load m.mem a
 
 let set (m : t) (a : int) (w : int) : unit =
-  if a < 0 || a + 4 > Word.size m.mem then fail m "bad address";
+  if a < 0 || a + 4 > Word.size m.mem then fail Address "bad address";
   Word.store m.mem a w
 
 (* A comparison's result: the word 1 or 0. *)
@@ -110,7 +128,7 @@ let of_bool (b : bool) : int = if b then 1 else 0
 
 let push (m : t) (w : int) : unit =
   m.sp <- m.sp - 4;
-  if m.sp < m.limit then fail m "stack overflow";
+  if m.sp < m.floor then fail Overflow "stack overflow";
   set m m.sp w
 
 let pop (m : t) : int =
@@ -149,8 +167,9 @@ let field (e : event) (op : int) : int =
 (* The sector s, between the disk and the memory at a. *)
 let sector (m : t) (s : int) (a : int) (write : bool) : int =
   let n = Bytes.length m.disk / sector_size in
-  if s < 0 || s >= n then fail m ("no sector " ^ string_of_int s);
-  if a < 0 || a + sector_size > Word.size m.mem then fail m "bad address";
+  if s < 0 || s >= n then fail Other ("no sector " ^ string_of_int s);
+  if a < 0 || a + sector_size > Word.size m.mem then
+    fail Address "bad address";
   let d = s * sector_size in
   if write then (Word.to_bytes m.mem a m.disk d sector_size; m.written d)
   else Word.of_bytes m.disk d m.mem a sector_size;
@@ -164,6 +183,14 @@ let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
       0
   | 0, 2 -> m.get ()
   | 1, 2 -> m.limit
+  | 1, 4 ->
+      let old = m.floor in
+      m.floor <- max m.limit a;
+      old
+  | 1, 5 ->
+      m.vector <- a;
+      m.refuge <- b;
+      0
   | 1, 3 -> Word.size m.mem
   | 1, 6 -> m.entry
   | 1, 7 ->
@@ -180,7 +207,7 @@ let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
   | 3, 1 -> m.height
   | 3, 2 ->
       if a < 0 || a + (m.width * m.height) > Word.size m.mem then
-        fail m "bad address";
+        fail Address "bad address";
       m.screen <- a;
       m.show a;
       0
@@ -189,13 +216,14 @@ let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
       kind m.event
   | 4, _ -> field m.event op
   | 5, 0 ->
-      if a < 0 || b < 0 || a + b > Word.size m.mem then fail m "bad address";
+      if a < 0 || b < 0 || a + b > Word.size m.mem then
+        fail Address "bad address";
       m.send (Word.sub m.mem a b);
       0
   | 5, 1 ->
       let p = m.receive b in
       let n = min (String.length p) packet_size in
-      if a < 0 || a + n > Word.size m.mem then fail m "bad address";
+      if a < 0 || a + n > Word.size m.mem then fail Address "bad address";
       Word.of_string p 0 m.mem a n;
       n
   | 6, 0 ->
@@ -205,8 +233,13 @@ let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
   | 6, 1 -> snd m.date
   (* 29 bits, so that it is an int of u-ML and never below 0 *)
   | 6, 2 -> m.millis () land 0x1fffffff
+  | 6, 3 ->
+      let left = m.timer in
+      m.timer <- a;
+      left
   | 7, 0 ->
-      if a < 0 || b < 0 || a + b > Word.size m.mem then fail m "bad address";
+      if a < 0 || b < 0 || a + b > Word.size m.mem then
+        fail Address "bad address";
       let now = 8 * m.millis () in
       if b > 0 then (m.hear (Word.sub m.mem a b); m.due <- max now m.due + b);
       max 0 (m.due - now)
@@ -214,10 +247,10 @@ let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
   | (8 | 9), n ->
       let from = if dev = 8 then a else 0 in
       if b < 0 || from < 0 || n < 0 || n > Word.size m.mem - max b from then
-        fail m "bad address";
+        fail Address "bad address";
       if dev = 8 then Word.blit m.mem a b n else Word.fill m.mem b n a;
       0
-  | _ -> fail m ("no device " ^ string_of_int dev ^ ", " ^ string_of_int op)
+  | _ -> fail Other ("no device " ^ string_of_int dev ^ ", " ^ string_of_int op)
 
 (* The message at a, given to its device: its four words, from a up, are
  * b, a, the operation and the device, in whose place the answer goes. *)
@@ -256,7 +289,7 @@ let binary (m : t) (op : Opcode.t) (x : int) : unit =
      | Opcode.Add -> Word.word (a + b)
      | Opcode.Sub -> Word.word (a - b)
      | Opcode.Mul -> Word.word (a * b)
-     | Opcode.Div | Opcode.Mod when b = 0 -> fail m "division by zero"
+     | Opcode.Div | Opcode.Mod when b = 0 -> fail Division "division by zero"
      | Opcode.Div -> Word.word (a / b)
      | Opcode.Mod -> Word.word (a mod b)
      | Opcode.And -> a land b
@@ -281,7 +314,8 @@ let opcode (m : t) (pc : int) : int =
   let w = get m pc land 0xff in
   if w = ext then get m (pc + 4) land 0xff else w
 
-let step (m : t) : unit =
+(* The instruction at pc. *)
+let execute (m : t) : unit =
   let pc = m.pc in
   let w = get m pc in
   (* an instruction's word: its opcode in the low 8 bits, its operand,
@@ -295,7 +329,7 @@ let step (m : t) : unit =
        pc + 8)
   in
   let w = w land 0xff in
-  if w >= Array.length m.ops then fail m "bad opcode";
+  if w >= Array.length m.ops then fail Other "bad opcode";
   let op = m.ops.(w) in
   if m.trace then
     m.say
@@ -330,7 +364,7 @@ let step (m : t) : unit =
       let i = pop m in
       let s = pop m in
       push m (Word.byte m.mem (s + i + x))
-  | Opcode.Ext -> fail m "an EXT after an EXT"
+  | Opcode.Ext -> fail Other "an EXT after an EXT"
   | Opcode.Storeb ->
       let c = pop m in
       let i = pop m in
@@ -369,6 +403,55 @@ let step (m : t) : unit =
   | Opcode.Setfp -> m.fp <- pop m
 
 (*****************************************************************************)
+(* The traps *)
+(*****************************************************************************)
+
+(* A trap: the machine leaves its instructions for the kernel's handler,
+ * as if they had called it, the cause its argument: the cause, a 0 in
+ * the closure's place and pc are pushed, then pc is the handler's. *)
+let trap (m : t) (c : cause) (pc : int) : unit =
+  push m (number c);
+  push m 0;
+  push m pc;
+  m.pc <- m.vector
+
+(* The instruction at pc cannot be done. The handler does not return to
+ * it, and the stack may have no room left, so it is given another sp,
+ * the one in the word refuge, as x86's TSS gives one. With no handler,
+ * or no such sp, the machine stops. *)
+let fault (m : t) (pc : int) (c : cause) (msg : string) : unit =
+  let stop () : unit =
+    m.say ("micro-machine: " ^ msg ^ " at pc " ^ string_of_int m.pc ^ "\n");
+    raise (Stop 3) in
+  let sp = if m.vector = 0 then 0 else get m m.refuge in
+  if sp = 0 then stop ();
+  m.sp <- sp;
+  try trap m c pc with Fault _ -> stop ()
+
+(* [step m]: an instruction, then the timer's trap when it was the last
+ * before it: the handler may return, and the next instruction then runs
+ * as if there had been no trap. *)
+let step (m : t) : unit =
+  let pc = m.pc in
+  (try execute m with
+   | Fault (c, msg) -> fault m pc c msg
+   (* (a host's, from its bytes) *)
+   | Invalid_argument _ -> fault m pc Address "bad address");
+  if m.timer > 0 then begin
+    m.timer <- m.timer - 1;
+    if m.timer = 0 then
+      try trap m Timer m.pc with Fault (c, msg) -> fault m m.pc c msg
+  end
+
+(* For who runs instructions in step's place (a JIT, micro-cpu):
+ * [most m k], how many of k it may run, the timer's last left to step;
+ * [ran m n], n were run. *)
+let most (m : t) (k : int) : int =
+  if m.timer > 0 then min k (m.timer - 1) else k
+let ran (m : t) (n : int) : unit =
+  if m.timer > 0 then m.timer <- m.timer - n
+
+(*****************************************************************************)
 (* An image, and its run *)
 (*****************************************************************************)
 
@@ -387,18 +470,20 @@ let create (megs : int) (image : string) (trace : bool) : t =
     send = (fun _ -> ()); receive = (fun _ -> ""); time = (fun () -> 0);
     hear = (fun _ -> ()); millis = (fun () -> 0); due = 0;
     date = (0, 0); event = End; entry = 0; names = 0; width = 1024;
-    height = 768; screen = 0; post = mail }
+    height = 768; screen = 0; post = mail;
+    floor = limit; vector = 0; refuge = 0; timer = 0 }
 
 (* The machine as a file, [state m], and the machine of such a file, as
  * it was, [resume s trace]: the 4 registers and the screen's (its size, its
  * address), the table of names, then the memory. The disk is apart, the
  * host's: the same file as then. *)
-let registers : int = 8
+let registers : int = 12
 
 let state (m : t) : string =
   let r = Word.make (4 * registers) in
   List.iteri (fun i w -> Word.store r (4 * i) w)
-    [ m.pc; m.sp; m.fp; m.entry; m.width; m.height; m.screen; m.names ];
+    [ m.pc; m.sp; m.fp; m.entry; m.width; m.height; m.screen; m.names;
+      m.floor; m.vector; m.refuge; m.timer ];
   Word.sub r 0 (4 * registers) ^ Word.sub m.mem 0 (Word.size m.mem)
 
 let resume (s : string) (trace : bool) : t =
@@ -409,7 +494,9 @@ let resume (s : string) (trace : bool) : t =
   Word.of_string s n m.mem 0 (String.length s - n);
   { m with pc = Word.load r 0; sp = Word.load r 4; fp = Word.load r 8;
     entry = Word.load r 12; width = Word.load r 16; height = Word.load r 20;
-    screen = Word.load r 24; names = Word.load r 28 }
+    screen = Word.load r 24; names = Word.load r 28;
+    floor = Word.load r 32; vector = Word.load r 36; refuge = Word.load r 40;
+    timer = Word.load r 44 }
 
 (* [pixels m a]: the screen's pixels at the address a. *)
 let pixels (m : t) (a : int) : string = Word.sub m.mem a (m.width * m.height)
@@ -417,25 +504,24 @@ let pixels (m : t) (a : int) : string = Word.sub m.mem a (m.width * m.height)
 (* The screen last shown, if any, shown again: by a host on resuming. *)
 let show_again (m : t) : unit = if m.screen <> 0 then m.show m.screen
 
-let finish (m : t) (loop : unit -> unit) : int =
+let finish (loop : unit -> unit) : int =
   try
     loop ();
     0
   with
   | Stop n -> n
-  | Invalid_argument _ -> (try fail m "bad address" with Stop n -> n)
 
 (* [run m]: the instructions until the console's exit (the program's
  * status: micro-ml's images exit with 2 on an uncaught
  * exception), or a fault (3, said); the status. *)
-let run (m : t) : int = finish m (fun () -> while true do step m done)
+let run (m : t) : int = finish (fun () -> while true do step m done)
 
 (* [run_by m native]: run, native first running from pc what it can: the
  * same instructions, run by another (tiny-machine, through t-IX's
  * microcpu call), up to one it leaves to step (a device's call, one
  * that faults, or the end of its own count). *)
 let run_by (m : t) (native : t -> unit) : int =
-  finish m (fun () -> while true do native m; step m done)
+  finish (fun () -> while true do native m; step m done)
 
 (* The machine's JIT, when the build has one (jit/arm32/), which sets
  * this: for a machine, and whether to check the code (-jit-check),
@@ -452,7 +538,7 @@ let jit_counts : (unit -> string) ref = ref (fun () -> "")
 let counted (m : t) : int * int array =
   let n = Array.make (Array.length m.ops) 0 in
   let status =
-    finish m (fun () ->
+    finish (fun () ->
         while true do
           let w = opcode m m.pc in
           step m;

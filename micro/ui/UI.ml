@@ -51,7 +51,8 @@ let fail (g : guard) (x : exn) : unit = g.raised <- "exception " ^ exn_name x
  * its exception said there instead. *)
 let guarded_paint (g : guard) (b : Graphics.bitmap) (font : Font.t)
     (r : Graphics.rect) : unit =
-  if g.raised = "" then (try g.inner.paint b font r with x -> fail g x);
+  if g.raised = "" then
+    (try Trap.limited (fun () -> g.inner.paint b font r) with x -> fail g x);
   if g.raised <> "" then begin
     Graphics.draw b r (Color Graphics.white) (Box r);
     Graphics.draw b r (Color Graphics.red)
@@ -59,7 +60,8 @@ let guarded_paint (g : guard) (b : Graphics.bitmap) (font : Font.t)
   end
 
 let guarded_update (g : guard) (ev : event) : bool =
-  g.raised = "" && (try g.inner.update ev with x -> fail g x; true)
+  g.raised = ""
+  && (try Trap.limited (fun () -> g.inner.update ev) with x -> fail g x; true)
 
 (* [guard e]: e, given no event and not drawn any more once it raised,
  * its exception said in its box: so that a wrong click in one pane

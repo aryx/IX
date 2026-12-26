@@ -55,13 +55,14 @@ between choices; quoted words are keywords and symbols.
                  | "match" expr "with" cases
                  | "try" expr "with" cases
                  | "if" expr "then" exprnoseq [ "else" exprnoseq ]
-                 | tuple
-    tuple      ::= assign { "," assign }
-    assign     ::= binop [ ( ":=" | "<-" ) exprnoseq ]
+                 | assign
+    assign     ::= tuple [ ( ":=" | "<-" ) exprnoseq ]
+    tuple      ::= binop { "," binop }
     binop      ::= ... the operators below, by precedence ...
+    unary      ::= "-" unary | app
     app        ::= prefix { prefix }
                  | UIDENT_PATH prefix              (a constructor's argument)
-    prefix     ::= "!" prefix | "-" prefix | dotted
+    prefix     ::= "!" prefix | dotted
     dotted     ::= atom { "." LIDENT | ".(" expr ")" | ".[" expr "]" }
     atom       ::= INT | CHAR | STRING | "true" | "false"
                  | LIDENT | UIDENT "." LIDENT | UIDENT_PATH

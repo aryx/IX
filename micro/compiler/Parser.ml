@@ -1,3 +1,4 @@
+(*s: micro/compiler/Parser.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -15,35 +16,46 @@
  * the .ml (a name ending in _ is its module's own instead, language.md);
  * open and module aliases; function, as and downto; array literals.
  *)
+(*s: type [[Parser.state]] *)
 type state = { toks : Lexer.t array; mutable p : int; pfile : string }
+(*e: type [[Parser.state]] *)
 
 (*****************************************************************************)
 (* The helpers: the PEG's few primitives *)
 (*****************************************************************************)
 
+(*s: functions [[Parser]] current token *)
 let peek (st : state) : Lexer.token = st.toks.(st.p).tok
 let peek2 (st : state) : Lexer.token =
   if st.p + 1 < Array.length st.toks then st.toks.(st.p + 1).tok else Lexer.Eof
 let line (st : state) : int = st.toks.(st.p).tline
 let advance (st : state) : unit = st.p <- st.p + 1
+(*e: functions [[Parser]] current token *)
 
+(*s: function [[Parser.error]] *)
 let error (st : state) (msg : string) : 'a =
   raise (Lexer.Error (st.pfile, line st, msg ^ ", at " ^ Lexer.show (peek st)))
+(*e: function [[Parser.error]] *)
 
+(*s: functions [[Parser]] accept and expect *)
 let is (st : state) (k : string) : bool = peek st = Lexer.Kw k
 
 let accept (st : state) (k : string) : bool = is st k && (advance st; true)
 
 let expect (st : state) (k : string) : unit =
   if not (accept st k) then error st (k ^ " expected")
+(*e: functions [[Parser]] accept and expect *)
 
+(*s: function [[Parser.take]] *)
 (* [take st f what]: the value f finds in the token, which is passed;
  * else what expected. *)
 let take (st : state) (f : Lexer.token -> 'a option) (what : string) : 'a =
   match f (peek st) with
   | Some x -> advance st; x
   | None -> error st (what ^ " expected")
+(*e: function [[Parser.take]] *)
 
+(*s: functions [[Parser]] values of the tokens *)
 (* The tokens' values, for take. *)
 let lid_of (t : Lexer.token) : string option =
   match t with Lexer.Lid s -> Some s | _ -> None
@@ -55,7 +67,9 @@ let int_of (t : Lexer.token) : int option =
   match t with Lexer.Int n -> Some n | _ -> None
 let string_of (t : Lexer.token) : string option =
   match t with Lexer.String s -> Some s | _ -> None
+(*e: functions [[Parser]] values of the tokens *)
 
+(*s: functions [[Parser]] names *)
 let lid (st : state) : string = take st lid_of "a name"
 
 (* The name of a definition: not another module's, M.x. *)
@@ -63,7 +77,9 @@ let own_lid (st : state) : string =
   match peek st with
   | Lexer.Lid s when String.contains s '.' -> error st "a plain name expected"
   | _ -> lid st
+(*e: functions [[Parser]] names *)
 
+(*s: function [[Parser.starts]] *)
 (* Whether an argument of a constructor or of a function may start here:
  * a literal, a name, or one of the keywords kws. *)
 let starts (st : state) (kws : string list) : bool =
@@ -72,7 +88,9 @@ let starts (st : state) (kws : string list) : bool =
       true
   | Lexer.Kw k -> List.mem k kws
   | _ -> false
+(*e: function [[Parser.starts]] *)
 
+(*s: functions [[Parser]] repetitions *)
 (* [sep_by st sep p]: p { sep p }, one or more, as a list. *)
 let rec sep_by (st : state) (sep : string) (p : state -> 'a) : 'a list =
   let x = p st in
@@ -87,18 +105,22 @@ let rec items (st : state) (sep : string) (close : string) (p : state -> 'a)
     let x = p st in
     if accept st sep then x :: items st sep close p
     else (expect st close; [ x ])
+(*e: functions [[Parser]] repetitions *)
 
 (*****************************************************************************)
 (* Types *)
 (*****************************************************************************)
 
+(*s: functions [[Parser]] types *)
 let rec ty (st : state) : Tree.ty =
   let t = ttuple st in
   if accept st "->" then Tree.Tyarrow (t, ty st) else t
 
 and ttuple (st : state) : Tree.ty =
   match sep_by st "*" tapp with [ t ] -> t | ts -> Tree.Tytuple ts
+(*e: functions [[Parser]] types *)
 
+(*s: function [[Parser.tapp]] *)
 and tapp (st : state) : Tree.ty =
   let t =
     match peek st with
@@ -113,21 +135,27 @@ and tapp (st : state) : Tree.ty =
     | _ -> Tree.Tycon (tname st, [])
   in
   tsuffix st t
+(*e: function [[Parser.tapp]] *)
 
+(*s: functions [[Parser]] type suffix and name *)
 and tsuffix (st : state) (t : Tree.ty) : Tree.ty =
   match peek st with
   | Lexer.Lid _ -> tsuffix st (Tree.Tycon (tname st, [ t ]))
   | _ -> t
 
 and tname (st : state) : string = take st lid_of "a type"
+(*e: functions [[Parser]] type suffix and name *)
 
 (*****************************************************************************)
 (* Patterns *)
 (*****************************************************************************)
 
+(*s: function [[Parser.args_of]] *)
 let args_of (p : Tree.pat) : Tree.pat list =
   match p with Tree.Ptuple ps -> ps | _ -> [ p ]
+(*e: function [[Parser.args_of]] *)
 
+(*s: functions [[Parser]] pattern levels *)
 let rec pattern (st : state) : Tree.pat =
   let p = ptuple st in
   if accept st "|" then Tree.Por (p, pattern st) else p
@@ -138,7 +166,9 @@ and ptuple (st : state) : Tree.pat =
 and plist (st : state) : Tree.pat =
   let p = papp st in
   if accept st "::" then Tree.Pconstr ("::", [ p; plist st ]) else p
+(*e: functions [[Parser]] pattern levels *)
 
+(*s: function [[Parser.papp]] *)
 and papp (st : state) : Tree.pat =
   match peek st with
   | Lexer.Uid c ->
@@ -147,7 +177,9 @@ and papp (st : state) : Tree.pat =
         Tree.Pconstr (c, args_of (patom st))
       else Tree.Pconstr (c, [])
   | _ -> patom st
+(*e: function [[Parser.papp]] *)
 
+(*s: function [[Parser.patom]] *)
 and patom (st : state) : Tree.pat =
   let t = peek st in
   advance st;
@@ -175,11 +207,13 @@ and patom (st : state) : Tree.pat =
   | _ ->
       st.p <- st.p - 1;
       error st "a pattern expected"
+(*e: function [[Parser.patom]] *)
 
 (*****************************************************************************)
 (* Expressions *)
 (*****************************************************************************)
 
+(*s: functions [[Parser]] fresh names *)
 let fresh_ : int ref = ref 0
 
 let fresh_name () : string =
@@ -187,7 +221,9 @@ let fresh_name () : string =
   "_p" ^ string_of_int !fresh_
 
 let unit_expr : Tree.expr = Tree.Constr ("()", [])
+(*e: functions [[Parser]] fresh names *)
 
+(*s: function [[Parser.lambda]] *)
 (* [lambda params body ln]: fun p1 ... pn -> body, each parameter that
  * is not a name matched. *)
 let rec lambda (params : (Tree.pat * Tree.ty option) list) (body : Tree.expr)
@@ -201,7 +237,9 @@ let rec lambda (params : (Tree.pat * Tree.ty option) list) (body : Tree.expr)
       let body = lambda rest body ln in
       let case : Tree.case = { cpat = p; cguard = None; cbody = body } in
       Tree.Fun (x, t, Tree.Match (Tree.Var x, [ case ], ln))
+(*e: function [[Parser.lambda]] *)
 
+(*s: constant [[Parser.levels]] *)
 (* The binary operators by level, the loosest first, each level's
  * associativity: right (true) or left. *)
 let levels : (string list * bool) list =
@@ -210,7 +248,9 @@ let levels : (string list * bool) list =
     ([ "@"; "^" ], true); ([ "::" ], true); ([ "+"; "-" ], false);
     ([ "*"; "/"; "mod"; "land"; "lor"; "lxor" ], false);
     ([ "lsl"; "lsr"; "asr" ], true) ]
+(*e: constant [[Parser.levels]] *)
 
+(*s: function [[Parser.binary]] *)
 let binary (op : string) (a : Tree.expr) (b : Tree.expr) : Tree.expr =
   match op with
   | "&&" -> Tree.If (a, b, Tree.Constr ("false", []))
@@ -222,7 +262,9 @@ let binary (op : string) (a : Tree.expr) (b : Tree.expr) : Tree.expr =
       | Tree.Apply (g, args) -> Tree.Apply (g, args @ [ a ])
       | _ -> Tree.Apply (b, [ a ]))
   | _ -> Tree.Apply (Tree.Var op, [ a; b ])
+(*e: function [[Parser.binary]] *)
 
+(*s: functions [[Parser]] name of a value *)
 let is_operator (k : string) : bool =
   k = ":=" || k = "!" || List.exists (fun (ops, _) -> List.mem k ops) levels
 
@@ -233,11 +275,15 @@ let value_name (st : state) : string =
     expect st ")";
     op
   else own_lid st
+(*e: functions [[Parser]] name of a value *)
 
+(*s: function [[Parser.expr]] *)
 let rec expr (st : state) : Tree.expr =
   let e = exprnoseq st in
   if accept st ";" && starts_expr st then Tree.Seq (e, expr st) else e
+(*e: function [[Parser.expr]] *)
 
+(*s: function [[Parser.starts_expr]] *)
 and starts_expr (st : state) : bool =
   match peek st with
   | Lexer.Eof -> false
@@ -245,7 +291,9 @@ and starts_expr (st : state) : bool =
       not (List.mem k [ ")"; "]"; "}"; "end"; "done"; "in"; "|"; "then";
                         "else"; "with"; ";"; "and"; "do"; "to"; "downto" ])
   | _ -> true
+(*e: function [[Parser.starts_expr]] *)
 
+(*s: function [[Parser.exprnoseq]] *)
 and exprnoseq (st : state) : Tree.expr =
   let ln = line st in
   match peek st with
@@ -275,7 +323,9 @@ and exprnoseq (st : state) : Tree.expr =
       let b = if accept st "else" then exprnoseq st else unit_expr in
       Tree.If (c, a, b)
   | _ -> assign st
+(*e: function [[Parser.exprnoseq]] *)
 
+(*s: function [[Parser.assign]] *)
 and assign (st : state) : Tree.expr =
   let e = tuple st in
   match () with
@@ -288,12 +338,16 @@ and assign (st : state) : Tree.expr =
           Tree.Apply (Tree.Var "Array.set", [ a; i; v ])
       | _ -> error st "<- of what is not a field nor an array's element")
   | _ -> e
+(*e: function [[Parser.assign]] *)
 
+(*s: function [[Parser.tuple]] *)
 and tuple (st : state) : Tree.expr =
   match sep_by st "," (fun st -> binop st levels) with
   | [ e ] -> e
   | es -> Tree.Tuple es
+(*e: function [[Parser.tuple]] *)
 
+(*s: function [[Parser.binop]] *)
 and binop (st : state) (lv : (string list * bool) list) : Tree.expr =
   match lv with
   | [] -> unary st
@@ -312,14 +366,18 @@ and binop (st : state) (lv : (string list * bool) list) : Tree.expr =
         | _ -> a
       in
       more (binop st tighter)
+(*e: function [[Parser.binop]] *)
 
+(*s: function [[Parser.unary]] *)
 and unary (st : state) : Tree.expr =
   if accept st "-" then
     match unary st with
     | Tree.Int n -> Tree.Int (-n)
     | e -> Tree.Apply (Tree.Var "~-", [ e ])
   else app st
+(*e: function [[Parser.unary]] *)
 
+(*s: function [[Parser.app]] *)
 and app (st : state) : Tree.expr =
   match peek st with
   | Lexer.Uid c ->
@@ -338,10 +396,14 @@ and app (st : state) : Tree.expr =
         else []
       in
       match args () with [] -> f | xs -> Tree.Apply (f, xs)
+(*e: function [[Parser.app]] *)
 
+(*s: function [[Parser.starts_atom]] *)
 and starts_atom (st : state) : bool =
   starts st [ "("; "["; "{"; "true"; "false"; "begin"; "!"; "while"; "for" ]
+(*e: function [[Parser.starts_atom]] *)
 
+(*s: functions [[Parser]] prefix and dotted *)
 and prefix (st : state) : Tree.expr =
   if accept st "!" then Tree.Apply (Tree.Var "!", [ prefix st ]) else dotted st
 
@@ -359,13 +421,17 @@ and dotted (st : state) : Tree.expr =
     | _ -> more (Tree.Field (e, lid st))
   in
   more (atom st)
+(*e: functions [[Parser]] prefix and dotted *)
 
+(*s: function [[Parser.block]] *)
 (* [block st close]: e close, () when e is empty. *)
 and block (st : state) (close : string) : Tree.expr =
   let e = if is st close then unit_expr else expr st in
   expect st close;
   e
+(*e: function [[Parser.block]] *)
 
+(*s: function [[Parser.atom]] *)
 and atom (st : state) : Tree.expr =
   let t = peek st in
   advance st;
@@ -411,7 +477,9 @@ and atom (st : state) : Tree.expr =
   | _ ->
       st.p <- st.p - 1;
       error st "an expression expected"
+(*e: function [[Parser.atom]] *)
 
+(*s: functions [[Parser]] records *)
 and record (st : state) : Tree.expr =
   if peek2 st = Lexer.Kw "with" then
     let r = atom st in
@@ -423,7 +491,9 @@ and record (st : state) : Tree.expr =
 and field (st : state) : string * Tree.expr =
   let f = lid st in
   if accept st "=" then (f, exprnoseq st) else (f, Tree.Var f)
+(*e: functions [[Parser]] records *)
 
+(*s: functions [[Parser]] cases *)
 and cases (st : state) : Tree.case list =
   ignore (accept st "|");
   sep_by st "|" case
@@ -433,7 +503,9 @@ and case (st : state) : Tree.case =
   let g = if accept st "when" then Some (expr st) else None in
   expect st "->";
   ({ cpat = p; cguard = g; cbody = expr st } : Tree.case)
+(*e: functions [[Parser]] cases *)
 
+(*s: function [[Parser.fun_params]] *)
 and fun_params (st : state) : (Tree.pat * Tree.ty option) list =
   if is st "->" || is st "=" || is st ":" then []
   else
@@ -445,7 +517,9 @@ and fun_params (st : state) : (Tree.pat * Tree.ty option) list =
       | p -> (p, None)
     in
     p :: fun_params st
+(*e: function [[Parser.fun_params]] *)
 
+(*s: function [[Parser.let_in]] *)
 (* [let_in st ln]: let b and ... in e, let rec f = ... in e or let p = e
  * in e, after the let. *)
 and let_in (st : state) (ln : int) : Tree.expr =
@@ -465,7 +539,9 @@ and let_in (st : state) (ln : int) : Tree.expr =
       expect st "in";
       let case : Tree.case = { cpat = p; cguard = None; cbody = expr st } in
       Tree.Match (e, [ case ], ln)
+(*e: function [[Parser.let_in]] *)
 
+(*s: function [[Parser.binds_name]] *)
 (* Whether a binding defines a name (x = e, f a b = e, x : t = e), and
  * not a pattern (x, y = e). *)
 and binds_name (st : state) : bool =
@@ -473,7 +549,9 @@ and binds_name (st : state) : bool =
   | Lexer.Lid _, (Lexer.Lid _ | Lexer.Kw ("(" | "_" | "=" | ":")) -> true
   | Lexer.Kw "(", Lexer.Kw k -> is_operator k
   | _ -> false
+(*e: function [[Parser.binds_name]] *)
 
+(*s: function [[Parser.binding]] *)
 and binding (st : state) : string * Tree.expr =
   let ln = line st in
   let name = value_name st in
@@ -483,11 +561,13 @@ and binding (st : state) : string * Tree.expr =
   let body = expr st in
   let body = match result with Some t -> Tree.Annot (body, t) | None -> body in
   (name, lambda params body ln)
+(*e: function [[Parser.binding]] *)
 
 (*****************************************************************************)
 (* Toplevel *)
 (*****************************************************************************)
 
+(*s: functions [[Parser]] parts of a type definition *)
 let constructor (st : state) : string * Tree.ty list =
   match peek st with
   | Lexer.Uid c ->
@@ -504,7 +584,9 @@ let field_decl (st : state) : string * bool * Tree.ty =
   let f = own_lid st in
   expect st ":";
   (f, m, ty st)
+(*e: functions [[Parser]] parts of a type definition *)
 
+(*s: function [[Parser.tydef]] *)
 let tydef (st : state) : Tree.tydef =
   let params =
     match peek st with
@@ -525,7 +607,9 @@ let tydef (st : state) : Tree.tydef =
     | _ -> Tree.Alias (ty st)
   in
   ({ tname = name; tparams = params; tkind = kind } : Tree.tydef)
+(*e: function [[Parser.tydef]] *)
 
+(*s: function [[Parser.item]] *)
 let item (st : state) : Tree.item =
   let ln = line st in
   let t = peek st in
@@ -553,7 +637,9 @@ let item (st : state) : Tree.item =
   | _ ->
       st.p <- st.p - 1;
       error st "a definition expected"
+(*e: function [[Parser.item]] *)
 
+(*s: functions [[Parser]] entry point *)
 let rec all (st : state) : Tree.item list =
   if peek st = Lexer.Eof then []
   else
@@ -562,3 +648,5 @@ let rec all (st : state) : Tree.item list =
 
 let parse (file : string) (text : string) : Tree.item list =
   all { toks = Lexer.tokens file text; p = 0; pfile = file }
+(*e: functions [[Parser]] entry point *)
+(*e: micro/compiler/Parser.ml *)

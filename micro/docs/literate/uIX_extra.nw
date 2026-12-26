@@ -959,3 +959,131 @@ let counted (m : t) : int * int array =
 <<functions [[Lexer]] all the tokens>>
 @
 
+
+\subsection*{[[micro/compiler/Parser.ml]]}
+
+<<micro/compiler/Parser.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The parser of u-ML: a file's tokens to its items, following
+ * micro/docs/language.md's grammar. It is recursive descent with
+ * backtracking, a PEG written by hand: the helpers at the top (accept,
+ * expect, sep_by, items) are the PEG's primitives, and each rule of the
+ * grammar is a function. u-ML has no operators of its own, so a
+ * library of combinators would read worse than these functions
+ * (notes/notes_language_choice.md). The sugar the parser removes is
+ * listed in Tree. Errors raise Lexer.Error.
+ *
+ * dropped:
+ * Of tiny-ml's language (TinyML's Parser): interfaces, an .mli beside
+ * the .ml (a name ending in _ is its module's own instead, language.md);
+ * open and module aliases; function, as and downto; array literals.
+ *)
+<<type [[Parser.state]]>>
+
+(*****************************************************************************)
+(* The helpers: the PEG's few primitives *)
+(*****************************************************************************)
+
+<<functions [[Parser]] current token>>
+
+<<function [[Parser.error]]>>
+
+<<functions [[Parser]] accept and expect>>
+
+<<function [[Parser.take]]>>
+
+<<functions [[Parser]] values of the tokens>>
+
+<<functions [[Parser]] names>>
+
+<<function [[Parser.starts]]>>
+
+<<functions [[Parser]] repetitions>>
+
+(*****************************************************************************)
+(* Types *)
+(*****************************************************************************)
+
+<<functions [[Parser]] types>>
+
+<<function [[Parser.tapp]]>>
+
+<<functions [[Parser]] type suffix and name>>
+
+(*****************************************************************************)
+(* Patterns *)
+(*****************************************************************************)
+
+<<function [[Parser.args_of]]>>
+
+<<functions [[Parser]] pattern levels>>
+
+<<function [[Parser.papp]]>>
+
+<<function [[Parser.patom]]>>
+
+(*****************************************************************************)
+(* Expressions *)
+(*****************************************************************************)
+
+<<functions [[Parser]] fresh names>>
+
+<<function [[Parser.lambda]]>>
+
+<<constant [[Parser.levels]]>>
+
+<<function [[Parser.binary]]>>
+
+<<functions [[Parser]] name of a value>>
+
+<<function [[Parser.expr]]>>
+
+<<function [[Parser.starts_expr]]>>
+
+<<function [[Parser.exprnoseq]]>>
+
+<<function [[Parser.assign]]>>
+
+<<function [[Parser.tuple]]>>
+
+<<function [[Parser.binop]]>>
+
+<<function [[Parser.unary]]>>
+
+<<function [[Parser.app]]>>
+
+<<function [[Parser.starts_atom]]>>
+
+<<functions [[Parser]] prefix and dotted>>
+
+<<function [[Parser.block]]>>
+
+<<function [[Parser.atom]]>>
+
+<<functions [[Parser]] records>>
+
+<<functions [[Parser]] cases>>
+
+<<function [[Parser.fun_params]]>>
+
+<<function [[Parser.let_in]]>>
+
+<<function [[Parser.binds_name]]>>
+
+<<function [[Parser.binding]]>>
+
+(*****************************************************************************)
+(* Toplevel *)
+(*****************************************************************************)
+
+<<functions [[Parser]] parts of a type definition>>
+
+<<function [[Parser.tydef]]>>
+
+<<function [[Parser.item]]>>
+
+<<functions [[Parser]] entry point>>
+@
+

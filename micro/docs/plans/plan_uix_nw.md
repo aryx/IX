@@ -9,8 +9,8 @@ would use syncweb to automatically synchronize the code."
 `micro/docs/literate/uIX.nw` and `uIX_extra.nw` will hold all of u-IX's
 code, and syncweb will keep them and the sources of `micro/` the same.
 
-**Status: steps 1 and 2 are done (2026-12-26); the pilot, step 3, is
-next.**
+**Status: steps 1, 2 and 3 (the pilot) are done (2026-12-26); step 4, the
+rest of the book, is next.**
 
 ## Decided
 
@@ -100,6 +100,28 @@ into the book, and `pdf` makes 323 pages in 10 seconds.
 9. The author reviews the pilot (the size of the chunks, the tone, the
    amount of prose) before any other file gets marks.
 
+The pilot is done. The author, on reading it: "this is the right
+direction; good chunk names, good split, some ASCII diagram, some nice
+overview". So the next chapters follow it:
+
+- An overview comes first, with a diagram of the parts and one of who
+  calls whom. A diagram also goes where a data structure or an algorithm
+  needs one.
+- The chunks are named as the lpizer does (`function [[Heap.copy]]`).
+  Definitions of one line that belong together share a chunk
+  (`functions [[Mem]] heap words`), and a long function is split
+  (`[[Heap.collect()]] swap the halves`). Each part of an `init()` goes
+  in the section of what it sets.
+- The lpizer leaves out the `external`s, and the last `done` of a
+  function that ends with a loop: both are put in the chunks by hand.
+- The text refers to an entity by `[<Heap.copy()>]`, which is a link to
+  its definition. The name has its module, because syncweb stops on a
+  name that two modules define.
+  The links are made from the index that `mini-analyze -index` prints of
+  the sources. It replaces `syncweb_indexer`, which can only read the
+  `.cmt` files of the OCaml that built it. Without an index, syncweb
+  still finds a definition that has a chunk of its own name.
+
 ## Step 4: the rest
 
 10. The parts are written one at a time, from I to VI, then the
@@ -117,9 +139,6 @@ into the book, and `pdf` makes 323 pages in 10 seconds.
 - How much of the hosts' code goes in the book is not decided. The
   proposal is to have `Peer` and the small Unix host in full, and to
   only describe the JIT and the web front end.
-- `syncweb_indexer` fails on ix's `.cmt` files, probably because of the
-  version of OCaml. There is no index of cross references until that is
-  fixed; the pilot does not need it.
 - The text of the book says "All rights reserved", as principia's books
   do (`docs/latex/Copyright.tex`), while ix's code is under the LGPL.
   The author is to confirm it.

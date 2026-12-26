@@ -1333,3 +1333,47 @@ init_aux makes one frame for each element, as List.map does (the exec
 fault just above). tests/modern/marshalled.ml makes 200,000 and so
 passes on Linux only. The new test builds its list with a loop
 instead.
+
+## u-IX's collector and the empty arrays (2026-12-26, open)
+
+Found while writing the chapter on `micro/kernel/image/Heap.ml` for
+`micro/docs/literate/uIX.nw`. `Array.make 0 x` allocates a block of no
+field, a header alone. Both bugs were reproduced on 0fe3f406 with a
+program compiled by `micro-ml -L micro/lib -L micro/kernel`; nothing in
+u-IX is known to meet either.
+
+1. **An empty array whose header is the last word of the half is never
+   copied.** Its address is then `from_hi` itself, and `copy_range()`
+   tests `w < hi`. The pointer to it stays as it was, and the header is
+   written over once that half is full again:
+
+       let e : int array ref = ref (Array.make 1 0)
+       let fill (left : int) (x : int) : int array =
+         Array.make (((Mem.hl () - Mem.hp () - left) / 4) - 1) x
+       let () =
+         ignore (fill 4 0);
+         e := Array.make 0 0;
+         ignore (Array.make 1000 0);
+         ignore (fill 0 1048576);
+         ignore (Array.make 1000 0);
+         ignore (fill 0 1048576);
+         print_int (Array.length !e)
+
+   prints 2048 instead of 0.
+
+2. **A collection can make the live blocks larger.** A block of no field
+   has no room for its copy's address, so each pointer to it gets a copy
+   of its own (`copy()`'s comment says so). An array of n pointers to
+   one empty array, 4(n + 1) bytes, takes 4n more after a collection.
+   With an array over 60% of the free half,
+
+       let n = (Mem.hl () - Mem.hp ()) / 4 * 6 / 10 in
+       let a = Array.make n (Array.make 0 0) in
+       ignore (Array.make (n * 9 / 10) 0);
+       print_int (Array.length a.(n - 1))
+
+   the machine stops with "out of memory". By reading the code, the
+   copies then go past `to_hi`, which `copy()` does not check.
+
+Not fixed. One empty array for all, a constant outside the heap that
+`Array.make` gives for a length of 0, would remove both.

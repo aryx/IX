@@ -1,3 +1,4 @@
+(*s: micro/kernel/image/Heap.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -74,13 +75,18 @@
 (* The layout *)
 (*****************************************************************************)
 
+(*s: constant [[Heap.no_scan]] *)
 (* The tag from which a block holds no values. *)
 let no_scan : int = 251
+(*e: constant [[Heap.no_scan]] *)
 
+(*s: constant [[Heap.copied]] *)
 (* A header whose color bits are set is a block already copied: its
  * field 0 is the copy. *)
 let copied : int = 0x300
+(*e: constant [[Heap.copied]] *)
 
+(*s: constants [[Heap]] layout *)
 (* The range the machine gave, from the image's end up: the heap's two
  * halves, then the code area (an eighth: the whole interface takes some
  * 350 KB, more than a sixteenth of 7 MiB, the most t-IX's micro-machine
@@ -89,11 +95,13 @@ let lo : int = Mem.peek 0
 let code_hi : int = Mem.limit ()
 let code_lo : int = code_hi - ((((code_hi - lo) lsr 3) lsr 2) lsl 2)
 let half : int = (((code_lo - lo) lsr 1) lsr 2) lsl 2
+(*e: constants [[Heap]] layout *)
 
 (*****************************************************************************)
 (* The collector's variables *)
 (*****************************************************************************)
 
+(*s: constants [[Heap]] variables *)
 (* The collector's variables are words at the code area's start, read
  * and written by Mem: a ref would be a block of the heap, which the
  * collector would move under its own feet. v is the first's address,
@@ -119,11 +127,13 @@ let busy : int = v + 32
 let nroots : int = v + 36
 let roots : int = v + 40
 let max_roots : int = 256
+(*e: constants [[Heap]] variables *)
 
 (*****************************************************************************)
 (* Copying *)
 (*****************************************************************************)
 
+(*s: function [[Heap.copy]] *)
 (* [copy x]: the copy of the block x of from, x being between from_lo
  * and from_hi: the block is copied to next the first time, its header
  * marked and its field 0 the copy's address. A block of no field has no
@@ -136,6 +146,7 @@ let copy (x : int) : int =
     let bytes = (h lsr 10) * 4 in
     let c = Mem.peek next + 4 in
     Mem.poke (c - 4) h;
+    (*s: [[Heap.copy()]] copy the fields *)
     (* a string's bytes may be any; the words of the others, values, are
      * copied here when they are few, sooner than by the copier *)
     if h land 0xff >= no_scan then
@@ -145,6 +156,7 @@ let copy (x : int) : int =
       for i = 0 to (bytes lsr 2) - 1 do
         set_field_ (Mem.obj c) i (field_ (Mem.obj x) i)
       done;
+    (*e: [[Heap.copy()]] copy the fields *)
     Mem.poke next (c + bytes);
     if bytes > 0 then begin
       Mem.poke (x - 4) (h lor copied);
@@ -152,7 +164,9 @@ let copy (x : int) : int =
     end;
     c
   end
+(*e: function [[Heap.copy]] *)
 
+(*s: function [[Heap.copy_range]] *)
 (* [copy_range a]: the words from a to the variable stop, each that is
  * the address of a block of from replaced by its copy's. The others are
  * left alone: Mem.peek() gives an int's word without its bit 30, and
@@ -169,7 +183,9 @@ let copy_range (a : int) : unit =
     let w = Mem.peek (k * 4) in
     if w land 1 = 0 && w > lo && w < hi then Mem.poke (k * 4) (copy w)
   done
+(*e: function [[Heap.copy_range]] *)
 
+(*s: function [[Heap.scan]] *)
 (* The copies' fields copied in turn, until the copies are all scanned
  * (Cheney's): to is its own queue, and nothing recurses. *)
 let scan () : unit =
@@ -184,13 +200,17 @@ let scan () : unit =
     end;
     Mem.poke scanned after
   done
+(*e: function [[Heap.scan]] *)
 
+(*s: function [[Heap.copy_roots]] *)
 let copy_roots () : unit =
   for i = 0 to Mem.peek nroots - 1 do
     Mem.poke stop (Mem.peek (roots + (i * 8) + 4));
     copy_range (Mem.peek (roots + (i * 8)))
   done
+(*e: function [[Heap.copy_roots]] *)
 
+(*s: function [[Heap.copy_stacks]] *)
 (* The threads' stacks (Mem's table), each from its sp to its top:
  * the one that runs from the machine's sp, a sleeping one's from where
  * its switch left it (Mem.switch). *)
@@ -203,14 +223,19 @@ let copy_stacks () : unit =
       else copy_range (Mem.stack_sp i)
     end
   done
+(*e: function [[Heap.copy_stacks]] *)
 
+(*s: function [[Heap.collect]] *)
 let collect () : unit =
+  (*s: [[Heap.collect()]] copy from the roots *)
   Mem.poke next (Mem.peek to_lo);
   Mem.poke stop (Mem.peek 16);
   copy_range (Mem.peek 12);
   copy_roots ();
   copy_stacks ();
+  (*e: [[Heap.collect()]] copy from the roots *)
   scan ();
+  (*s: [[Heap.collect()]] swap the halves *)
   (* The halves swap: the machine allocates after the copies. *)
   let old_lo = Mem.peek from_lo in
   let old_hi = Mem.peek from_hi in
@@ -220,34 +245,47 @@ let collect () : unit =
   Mem.poke to_hi old_hi;
   Mem.set_hp (Mem.peek next);
   Mem.set_hl (Mem.peek from_hi)
+  (*e: [[Heap.collect()]] swap the halves *)
+(*e: function [[Heap.collect]] *)
 
+(*s: function [[Heap.refill]] *)
 (* [refill bytes]: called by micro-ml's code when a block of these bytes,
  * its header included, does not fit under hl. Collects; when the block
  * still does not fit, the machine stops, out of memory. *)
 let refill (bytes : int) : unit =
+  (*s: [[Heap.refill()]] stop if the collector allocated *)
   if Mem.peek busy = 1 then begin
     print_string "the collector allocated\n";
     exit 3
   end;
+  (*e: [[Heap.refill()]] stop if the collector allocated *)
+  (*s: [[Heap.refill()]] enter a critical section *)
   (* a critical section (Trap), which may need the stack's reserve *)
   Mem.set_held (Mem.held () + 1);
   let floor = Mem.floor 0 in
   ignore (Mem.floor (floor - Mem.reserve));
+  (*e: [[Heap.refill()]] enter a critical section *)
   Mem.poke busy 1;
   collect ();
   Mem.poke busy 0;
+  (*s: [[Heap.refill()]] leave the critical section *)
   ignore (Mem.floor floor);
   Mem.set_held (Mem.held () - 1);
+  (*e: [[Heap.refill()]] leave the critical section *)
   if Mem.hp () + bytes > Mem.hl () then out_of_memory_ bytes
+(*e: function [[Heap.refill]] *)
 
 (*****************************************************************************)
 (* The code area *)
 (*****************************************************************************)
 
+(*s: exception [[Heap.Code_full]] *)
 (* Raised by code() when the area is full, and by add_roots() when there
  * are more modules than it keeps. *)
 exception Code_full
+(*e: exception [[Heap.Code_full]] *)
 
+(*s: function [[Heap.code]] *)
 (* The address of so many bytes of the code area: where the loader
  * writes the modules it loads, out of the heap, since a code address is
  * no block. A module, once loaded, stays. *)
@@ -256,7 +294,9 @@ let code (bytes : int) : int =
   if a + bytes > code_hi then raise Code_full;
   Mem.poke code_top (a + (((bytes + 3) lsr 2) lsl 2));
   a
+(*e: function [[Heap.code]] *)
 
+(*s: function [[Heap.add_roots]] *)
 (* [add_roots a b]: the words from a to b are roots, a loaded module's
  * globals. *)
 let add_roots (a : int) (b : int) : unit =
@@ -265,26 +305,36 @@ let add_roots (a : int) (b : int) : unit =
   Mem.poke (roots + (n * 8)) a;
   Mem.poke (roots + (n * 8) + 4) b;
   Mem.poke nroots (n + 1)
+(*e: function [[Heap.add_roots]] *)
 
 (*****************************************************************************)
 (* The start *)
 (*****************************************************************************)
 
+(*s: function [[Heap.init]] *)
 (* The heap's halves and the code area set, and the collector made
  * micro-ml's: what was allocated before, the module's toplevel values
  * above among them, is in the first half. *)
 let init () : unit =
+  (*s: [[Heap.init()]] set the halves *)
   Mem.poke from_lo lo;
   Mem.poke from_hi (lo + half);
   Mem.poke to_lo (lo + half);
   Mem.poke to_hi (lo + half + half);
+  (*e: [[Heap.init()]] set the halves *)
+  (*s: [[Heap.init()]] set the code area *)
   Mem.poke code_top (roots + (max_roots * 8));
   Mem.poke nroots 0;
+  (*e: [[Heap.init()]] set the code area *)
+  (*s: [[Heap.init()]] set the threads table *)
   for i = 1 to Mem.max_threads - 1 do Mem.set_stack i 0 0 done;
   Mem.set_stack 0 0 (Mem.size ());
   Mem.set_running 0;
+  (*e: [[Heap.init()]] set the threads table *)
   Mem.poke busy 0;
   Mem.set_hl (Mem.peek from_hi);
   Mem.set_collector refill
+(*e: function [[Heap.init]] *)
 
 let () = init ()
+(*e: micro/kernel/image/Heap.ml *)

@@ -6,5 +6,6 @@ TOP=../../..
 DOC=uIX
 SRC_ORIG=uIX.nw uIX_extra.nw
 CHECK=$TOP/micro/tests/literate.sh
+INDEX=mini-analyze -index -L micro/lib
 
 <$TOP/docs/latex/mkcommon

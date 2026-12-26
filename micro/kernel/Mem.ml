@@ -1,3 +1,4 @@
+(*s: micro/kernel/Mem.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -28,6 +29,7 @@
 (* The primitives *)
 (*****************************************************************************)
 
+(*s: externals [[Mem]] peek and poke *)
 (* [peek a]: the word at the address a, a multiple of 4. *)
 external peek : int -> int = "peek"
 
@@ -35,10 +37,14 @@ external peek : int -> int = "peek"
 external poke : int -> int -> unit = "poke"
 external peek_byte : int -> int = "peekb"
 external poke_byte : int -> int -> unit = "pokeb"
+(*e: externals [[Mem]] peek and poke *)
 
+(*s: external [[Mem.sp]] *)
 (* The stack pointer: the stack's words are from there to size(). *)
 external sp : unit -> int = "sp"
+(*e: external [[Mem.sp]] *)
 
+(*s: external [[Mem.switch]] *)
 (* [switch sp]: the machine goes on with the stack whose sp is the
  * argument, where a switch() left it (Thread), and returns the sp of
  * the stack it left, which a switch to it later resumes: that switch()
@@ -53,23 +59,29 @@ external sp : unit -> int = "sp"
  *       returned                  sp, the argument
  *)
 external switch : int -> int = "switch"
+(*e: external [[Mem.switch]] *)
 
+(*s: externals [[Mem]] obj and addr *)
 (* [obj a]: the value at the address a, a block's first field; [addr v]:
  * the address of the block v. The loader calls a module it has just
  * written by obj; nothing checks that a block is there. *)
 external obj : int -> 'a = "obj"
 external addr : 'a -> int = "addr"
+(*e: externals [[Mem]] obj and addr *)
 
+(*s: function [[Mem.blit]] *)
 (* [blit a b n]: the n bytes at a copied to b, where the two may overlap,
  * by the machine's copier: a copy by peek and poke would lose each
  * word's bit 30. *)
 let blit (a : int) (b : int) (n : int) : unit =
   let _ = io_ 8 n a b in ()
+(*e: function [[Mem.blit]] *)
 
 (*****************************************************************************)
 (* The machine's words *)
 (*****************************************************************************)
 
+(*s: functions [[Mem]] heap words *)
 (* The heap's words, in the image's header (Prims.hp_word, hl_word,
  * collector_word): micro-ml's code allocates at hp, up to hl, and past
  * hl calls the collector, a closure of the bytes wanted
@@ -81,25 +93,33 @@ let set_hp (a : int) : unit = poke 28 a
 let set_hl (a : int) : unit = poke 32 a
 let set_collector (f : int -> unit) : unit = poke 8 (addr f)
 let limit () : int = io_ 1 2 0 0
+(*e: functions [[Mem]] heap words *)
 
+(*s: function [[Mem.size]] *)
 (* The memory's size in bytes. *)
 let size () : int = io_ 1 3 0 0
+(*e: function [[Mem.size]] *)
 
+(*s: functions [[Mem]] kernel entry *)
 (* The kernel's entry: a word the machine keeps for the kernel, the
  * address where the boot left what the modules it loads must reach,
  * since they do not see the image's (Command). 0 until set. *)
 let entry () : int = io_ 1 6 0 0
 let set_entry (a : int) : unit = ignore (io_ 1 7 a 0)
+(*e: functions [[Mem]] kernel entry *)
 
+(*s: functions [[Mem]] table of names *)
 (* The loader's table of names (Load), another word the machine keeps,
  * for micro-machine -profile. 0 until set. *)
 let names () : int = io_ 1 8 0 0
 let set_names (a : int) : unit = ignore (io_ 1 9 a 0)
+(*e: functions [[Mem]] table of names *)
 
 (*****************************************************************************)
 (* The threads' table *)
 (*****************************************************************************)
 
+(*s: functions [[Mem]] threads table *)
 (* The threads' table (Thread), which the collector (Heap) reads to
  * scan each stack: at the stack's area's bottom, under the threads'
  * stacks, where the image's modules and the loaded ones, which do not
@@ -114,7 +134,9 @@ let set_stack (i : int) (sp : int) (top : int) : unit =
   poke (limit () + (8 * i) + 4) top
 let running () : int = peek (limit () + (8 * max_threads))
 let set_running (i : int) : unit = poke (limit () + (8 * max_threads)) i
+(*e: functions [[Mem]] threads table *)
 
+(*s: function [[Mem.top]] *)
 (* The stacks. Slot 0's is the upper half of the stack's area; the
  * others' are cut from the lower half, above the table (Thread). The top
  * of slot i's, for i from 1, slot 0's being the memory's end. *)
@@ -123,6 +145,7 @@ let top (i : int) : int =
   let half = limit () + ((size () - limit ()) / 2) in
   let each = (((half - bottom) / (max_threads - 1)) / 4) * 4 in
   bottom + (i * each)
+(*e: function [[Mem.top]] *)
 
 (*****************************************************************************)
 (* The traps *)
@@ -130,19 +153,26 @@ let top (i : int) : int =
 
 (* What Trap asks of the machine (micro/docs/machine.md). *)
 
+(*s: function [[Mem.floor]] *)
 (* The lowest address the stack may reach, past which the machine traps;
  * the answer, the one before. *)
 let floor (a : int) : int = io_ 1 4 a 0
+(*e: function [[Mem.floor]] *)
 
+(*s: constant [[Mem.reserve]] *)
 (* The bytes kept under each stack's floor, for the collector, which
  * may be called when a stack is nearly full (Heap.refill). *)
 let reserve : int = 1024
+(*e: constant [[Mem.reserve]] *)
 
+(*s: function [[Mem.floor_of]] *)
 (* Slot i's floor. *)
 let floor_of (i : int) : int =
   (if i = 0 then limit () + ((size () - limit ()) / 2) else top (i - 1))
   + reserve
+(*e: function [[Mem.floor_of]] *)
 
+(*s: functions [[Mem]] trap handler *)
 (* [set_handler f]: the traps call f, given their cause, whose word is
  * not an int's: addr gives it. A fault's stack is cut first to the
  * innermost exception handler (word 20, Emit.trap_word). *)
@@ -152,9 +182,13 @@ let set_handler (f : 'a -> unit) : unit =
 (* [resume ()] ends the function set_handler was given: the code
  * interrupted goes on. *)
 external resume : unit -> 'a = "resume"
+(*e: functions [[Mem]] trap handler *)
 
+(*s: functions [[Mem]] critical sections *)
 (* How many critical sections there are around the code that runs (Trap):
  * the word after the threads' table, which the image's modules and
  * the loaded ones both find. *)
 let held () : int = peek (limit () + (8 * max_threads) + 4)
 let set_held (n : int) : unit = poke (limit () + (8 * max_threads) + 4) n
+(*e: functions [[Mem]] critical sections *)
+(*e: micro/kernel/Mem.ml *)

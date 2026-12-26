@@ -1,2 +1,279 @@
 %claude: the code of u-IX that no chapter of uIX.nw presents: each file's
 % skeleton with its header comment, and the chunks not yet moved.
+
+\section{[[micro/kernel/]]}
+
+\subsection*{[[micro/kernel/Mem.ml]]}
+
+%claude: for the chapter on threads (switch, the stacks, the traps), and those on the loader and
+% the toplevel (the table of names, the entry), once they are written.
+
+<<external [[Mem.switch]]>>=
+(* [switch sp]: the machine goes on with the stack whose sp is the
+ * argument, where a switch() left it (Thread), and returns the sp of
+ * the stack it left, which a switch to it later resumes: that switch()
+ * returns there. Each stack keeps its fp and its innermost exception
+ * handler (Compile's switch, a few instructions):
+ *
+ *     the stack left            the stack taken
+ *     | ...         |           | ...         |
+ *     | sp taken    |           | (its sp)    |
+ *     | fp          |           | fp          |  -> fp
+ *     | handler     | <- sp     | handler     |  -> the innermost handler
+ *       returned                  sp, the argument
+ *)
+external switch : int -> int = "switch"
+@
+
+<<functions [[Mem]] kernel entry>>=
+(* The kernel's entry: a word the machine keeps for the kernel, the
+ * address where the boot left what the modules it loads must reach,
+ * since they do not see the image's (Command). 0 until set. *)
+let entry () : int = io_ 1 6 0 0
+let set_entry (a : int) : unit = ignore (io_ 1 7 a 0)
+@
+
+<<functions [[Mem]] table of names>>=
+(* The loader's table of names (Load), another word the machine keeps,
+ * for micro-machine -profile. 0 until set. *)
+let names () : int = io_ 1 8 0 0
+let set_names (a : int) : unit = ignore (io_ 1 9 a 0)
+@
+
+<<function [[Mem.top]]>>=
+(* The stacks. Slot 0's is the upper half of the stack's area; the
+ * others' are cut from the lower half, above the table (Thread). The top
+ * of slot i's, for i from 1, slot 0's being the memory's end. *)
+let top (i : int) : int =
+  let bottom = limit () + (8 * (max_threads + 1)) in
+  let half = limit () + ((size () - limit ()) / 2) in
+  let each = (((half - bottom) / (max_threads - 1)) / 4) * 4 in
+  bottom + (i * each)
+@
+
+<<function [[Mem.floor_of]]>>=
+(* Slot i's floor. *)
+let floor_of (i : int) : int =
+  (if i = 0 then limit () + ((size () - limit ()) / 2) else top (i - 1))
+  + reserve
+@
+
+<<functions [[Mem]] trap handler>>=
+(* [set_handler f]: the traps call f, given their cause, whose word is
+ * not an int's: addr gives it. A fault's stack is cut first to the
+ * innermost exception handler (word 20, Emit.trap_word). *)
+let set_handler (f : 'a -> unit) : unit =
+  ignore (io_ 1 5 (peek (addr f)) 20)
+
+(* [resume ()] ends the function set_handler was given: the code
+ * interrupted goes on. *)
+external resume : unit -> 'a = "resume"
+@
+
+<<micro/kernel/Mem.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The machine's memory, word by word and byte by byte, and its heap's
+ * words: the one module through which u-IX reads and writes memory
+ * without the types' help. Only the kernel's modules use it: the
+ * collector (Heap), the loader (Load), the drivers (Disk, Screen).
+ *
+ * peek, poke, peek_byte, poke_byte, sp, obj and addr are primitives
+ * micro-ml compiles to the machine's loads and stores and its SP
+ * (Stdlib says what an external is); blit asks its copier, devices 8
+ * and 9. The heap's words are the image's header's, its limit device
+ * 1's (micro/docs/machine.md). Each of those functions takes one argument,
+ * so that the collector can call them without allocating (Heap).
+ *
+ * A word has 31 bits and an int 30 (one bit is the int's tag). So
+ * peek() gives the word's low 30 bits, read as a signed int, and
+ * poke() writes an int sign-extended. That is enough for the collector:
+ * an address is under 512 MiB, a header's 30 bits are read with lsr
+ * and land, and of a word that is not an address only bit 0 is looked
+ * at.
+ *
+ * Stage 1's trial, removed since, wrote the same module for the host,
+ * its memory a Bytes.
+ *)
+
+(*****************************************************************************)
+(* The primitives *)
+(*****************************************************************************)
+
+<<externals [[Mem]] peek and poke>>
+
+<<external [[Mem.sp]]>>
+
+<<external [[Mem.switch]]>>
+
+<<externals [[Mem]] obj and addr>>
+
+<<function [[Mem.blit]]>>
+
+(*****************************************************************************)
+(* The machine's words *)
+(*****************************************************************************)
+
+<<functions [[Mem]] heap words>>
+
+<<function [[Mem.size]]>>
+
+<<functions [[Mem]] kernel entry>>
+
+<<functions [[Mem]] table of names>>
+
+(*****************************************************************************)
+(* The threads' table *)
+(*****************************************************************************)
+
+<<functions [[Mem]] threads table>>
+
+<<function [[Mem.top]]>>
+
+(*****************************************************************************)
+(* The traps *)
+(*****************************************************************************)
+
+(* What Trap asks of the machine (micro/docs/machine.md). *)
+
+<<function [[Mem.floor]]>>
+
+<<constant [[Mem.reserve]]>>
+
+<<function [[Mem.floor_of]]>>
+
+<<functions [[Mem]] trap handler>>
+
+<<functions [[Mem]] critical sections>>
+@
+
+\section{[[micro/kernel/image/]]}
+
+\subsection*{[[micro/kernel/image/Heap.ml]]}
+
+<<micro/kernel/image/Heap.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The collector: Cheney's copying collector, written in u-ML over Mem,
+ * with no C under it. micro-ml's code allocates by itself, a bump of hp
+ * up to hl (micro/docs/machine.md); when a block does not fit, it calls
+ * refill() below, which init() made the collector, and which collects.
+ *
+ * A value is a word. An int has its bit 0 set (n is 2n+1); any other
+ * word is the address of a block's first field, its header one word
+ * before:
+ *
+ *     a - 4     a         a + 4           a + 4 (n-1)
+ *     +-------+---------+---------+ ... +---------+
+ *     | header| field 0 | field 1 |     | field n |      a: the value
+ *     +-------+---------+---------+ ... +---------+
+ *
+ *     header:  size (n, 20 bits) | color (2 bits) | tag (8 bits)
+ *
+ * A block whose tag is no_scan or more (a string) holds no values, and
+ * the collector does not look inside it.
+ *
+ * The heap is two halves, from the image's end to the code area. The
+ * machine allocates in one, from; a collection copies the blocks that
+ * the roots reach into the other, to, one after the other, then the
+ * halves swap and the machine allocates after the copies. So the free
+ * space is always one range, however the live blocks were spread, and
+ * a collection costs what is live, not the heap's size. The price is
+ * half the heap, and that a block moves: an address that Mem.addr()
+ * gives holds until the next allocation only.
+ *
+ *     from:  [ a | dead | b | dead dead | c |  ...  ]  hp
+ *     to:    [ a | b | c ]  next                         after a collection
+ *
+ * A block copied keeps its old header marked (its color bits set) and
+ * the copy's address in its field 0, so the other words that point to
+ * it are given the same copy. The copies are scanned in turn, their
+ * fields copied, until the scan reaches next: to is its own queue, and
+ * nothing recurses.
+ *
+ * A word outside from is no block of the heap: the image's code and
+ * static data, the code area, the stack's own words (a return address,
+ * a frame's), so they need no special case. The roots are the image's
+ * globals, the slots between the labels globals and globals_end
+ * (Compile.finish()), the loaded modules' globals (add_roots()), and
+ * the stacks, each thread's (Thread) from its sp to its top. A stack
+ * holds only words that were pushed, values or words outside the heap,
+ * so the roots are exact, which a collector that moves blocks needs.
+ *
+ * The collector must not allocate: refill() stops the machine when it
+ * is called again before it returns, which an allocation of the
+ * collector's would do once past hl. In u-ML that rules out what
+ * allocates without saying so: a local ref, a tuple, and a call with
+ * two arguments of a function the compiler does not know, f a b being
+ * (f a) b, the closure of f a made on the way. Its functions take one
+ * argument all the same, which is safe whatever calls them, and its
+ * loops are while and for loops. Nor can its variables be refs: a ref
+ * is a block of the heap, which a collection moves while the collector
+ * writes it. They are words at the start of the code area, read and
+ * written by Mem.
+ *
+ * dropped:
+ * Against tiny-ml's collector (runtime/ml/ml.c, Cheney's too, in C): a
+ * heap that grows, ml.c doubling it when a collection leaves less than
+ * half free, where the halves here are fixed at the boot; and the area
+ * of big strings, marked and swept rather than copied, so a big string
+ * here is copied at every collection. It costs little, a copy each: the
+ * screen's 768 KB are 0.06 ms of a pause of some 200 (on a machine of 34
+ * million instructions a second). The pause is the small blocks, most of
+ * them the compiler's tables (Compile.forget()).
+ *)
+
+(*****************************************************************************)
+(* The layout *)
+(*****************************************************************************)
+
+<<constant [[Heap.no_scan]]>>
+
+<<constant [[Heap.copied]]>>
+
+<<constants [[Heap]] layout>>
+
+(*****************************************************************************)
+(* The collector's variables *)
+(*****************************************************************************)
+
+<<constants [[Heap]] variables>>
+
+(*****************************************************************************)
+(* Copying *)
+(*****************************************************************************)
+
+<<function [[Heap.copy]]>>
+
+<<function [[Heap.copy_range]]>>
+
+<<function [[Heap.scan]]>>
+
+<<function [[Heap.copy_roots]]>>
+
+<<function [[Heap.copy_stacks]]>>
+
+<<function [[Heap.collect]]>>
+
+<<function [[Heap.refill]]>>
+
+(*****************************************************************************)
+(* The code area *)
+(*****************************************************************************)
+
+<<exception [[Heap.Code_full]]>>
+
+<<function [[Heap.code]]>>
+
+<<function [[Heap.add_roots]]>>
+
+(*****************************************************************************)
+(* The start *)
+(*****************************************************************************)
+
+<<function [[Heap.init]]>>
+
+let () = init ()
+@

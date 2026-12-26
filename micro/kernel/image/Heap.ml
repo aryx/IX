@@ -64,7 +64,7 @@
  * heap that grows, ml.c doubling it when a collection leaves less than
  * half free, where the halves here are fixed at the boot; and the area
  * of big strings, marked and swept rather than copied, so a big string
- * here is copied at every collection. It costs little, a BLIT each: the
+ * here is copied at every collection. It costs little, a copy each: the
  * screen's 768 KB are 0.06 ms of a pause of some 200 (on a machine of 34
  * million instructions a second). The pause is the small blocks, most of
  * them the compiler's tables (Compile.forget()).
@@ -136,7 +136,15 @@ let copy (x : int) : int =
     let bytes = (h lsr 10) * 4 in
     let c = Mem.peek next + 4 in
     Mem.poke (c - 4) h;
-    Mem.blit x c bytes;
+    (* a string's bytes may be any; the words of the others, values, are
+     * copied here when they are few, sooner than by the copier *)
+    if h land 0xff >= no_scan then
+      blit_bytes_ (Mem.obj (x - 4)) 0 (Mem.obj (c - 4)) 0 bytes
+    else if bytes > 128 then Mem.blit x c bytes
+    else
+      for i = 0 to (bytes lsr 2) - 1 do
+        set_field_ (Mem.obj c) i (field_ (Mem.obj x) i)
+      done;
     Mem.poke next (c + bytes);
     if bytes > 0 then begin
       Mem.poke (x - 4) (h lor copied);

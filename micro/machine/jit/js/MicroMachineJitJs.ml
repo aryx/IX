@@ -117,7 +117,7 @@ let decode (mem : bytes) (pc : int) : instr option =
 (* what the code does (the others are Machine.step's) *)
 let translated (i : instr) : bool =
   match i.op with
-  | Opcode.Blit | Opcode.Fill | Opcode.Cmp | Opcode.Ext -> false
+  | Opcode.Ext -> false
   | Opcode.Setglobal -> i.x <> Opcode.mailbox
   | _ -> true
 
@@ -367,8 +367,7 @@ let text (mem : bytes) (first : int) (n : int) (instrs : instr list) :
     | Opcode.Setsp -> add ("v = " ^ top 0 ^ "; sp = v;\n"); forget ()
     | Opcode.Fp -> push "fp"
     | Opcode.Setfp -> add ("v = " ^ top 0 ^ ";\n"); drop 1; add "fp = v;\n"
-    | Opcode.Blit | Opcode.Fill | Opcode.Cmp | Opcode.Ext ->
-        assert false) instrs;
+    | Opcode.Ext -> assert false) instrs;
   (* the block's end without a jump: at the next instruction, stopped
    * if it is Machine.step's *)
   (match List.rev instrs with

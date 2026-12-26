@@ -29,9 +29,8 @@
  *   A block refused is the interpreter's this time, and forgotten.
  * - An instruction that would fail, or whose address is not a plain
  *   one, leaves the block before it, everything written: Machine.step
- *   runs it, and says the error. So does a device's call. A block ends at a
- *   CMP, FILL, BLIT, DIV or MOD, by a jump to its routine
- *   (Routines).
+ *   runs it, and says the error. So does a device's call. A block ends
+ *   at a DIV or a MOD, by a jump to its routine (Routines).
  * - An address given by a value (LOAD, STORE...) is below the stack for
  *   the heap and the code; one in the stack, the collector's, goes by a
  *   longer way, which leaves when the address is a slot in a register.

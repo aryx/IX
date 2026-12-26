@@ -3,7 +3,7 @@
 Status: proposed, 2026-12-09; started 2026-12-11 (step 0); done
 2026-12-12, steps 0 to 7, then loads and stores and x86's calls;
 registers not taken (step 8). Extended 2026-12-26 with steps 9 to 12,
-closer to a real machine at no cost in speed: 9 to 11 done the same
+closer to a real machine at no cost in speed: 9 to 11 and 13 done the same
 day, 12 not started. What could come next is at the end. To start after stage 6 of `plan_micro_ix.md` and before stage 7's
 applications.
 
@@ -456,6 +456,38 @@ bits. They stay.
    which hangs u-IX today. The JIT already counts the instructions at
    the end of a block, so this should cost one test a block; it is not
    measured. Not started, the author decides.
+13. **No BLIT, FILL or CMP.** The author (2026-12-26): "does it make
+   sense to have a BLIT opcode? or CMP? or FILL? does RISC have such
+   instructions?" It has none: they are loops of loads and stores, and
+   a DMA controller copies what is large.
+
+   Done (2026-12-26): 44 instructions. The three are loops in
+   `Stdlib`, and from 16 bytes a copy or a fill asks the copier,
+   devices 8 and 9 (`docs/machine.md`). A LOAD gives 31 bits of its
+   word, so a loop cannot copy any four bytes at a time; the collector
+   copies the words of a block of values by a loop, since these are of
+   31 bits. The routines of step 11 for the three are gone
+   (`Routines.ml`, 236 lines to 106).
+
+   In the boot and the session, before: CMP ran 1.08 M times, 84% of
+   them decided at the first byte; BLIT 0.28 M times and FILL 0.33 M,
+   95% of them on fewer than 32 bytes. Plain loops took 16.3% more
+   instructions. Three changes brought that to 4.9%: `=` on strings
+   looks at the lengths, then the first byte; make_string_ no longer
+   fills what its callers write; micro-ml does not tag a word that it
+   untags at once (`Prims.untag`).
+
+   | the boot and the session | step 11 | step 13 | |
+   |---|---:|---:|---:|
+   | instructions | 713.5 M | 748.2 M | +4.9% |
+   | the interpreter | 20.0 s | 21.2 s | +6.0% |
+   | arm's JIT | 1.65 s | 1.74 s | +5.8% |
+   | arm's JIT, the boot alone | 1.26 s | 1.30 s | +3.2% |
+   | the web's JIT, under node | 22.5 s | 20.9 s | -7.1% |
+
+   The times are the best of 7
+   runs (3 for the web, 1 for the interpreter), old and new in turn or
+   side by side.
 
 Registers, if they are wanted later for their own sake, should be
 tiny-cpu's instruction set rather than a new one: u-IX could then

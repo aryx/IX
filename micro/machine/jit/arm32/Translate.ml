@@ -50,9 +50,8 @@ let next_at = 48
 (* the instructions that a routine runs (Routines), each with the word of
  * the area that has its address *)
 let routines : (Opcode.t * int) list =
-  [ (Opcode.Cmp, 64); (Opcode.Fill, 68); (Opcode.Blit, 72);
-    (Opcode.Div, 76); (Opcode.Mod, 80) ]
-let area_size = 96
+  [ (Opcode.Div, 52); (Opcode.Mod, 56) ]
+let area_size = 64
 
 (*****************************************************************************)
 (* What a block knows as it is translated *)
@@ -671,11 +670,8 @@ let instruction (b : block) (i : instr) (next : instr option) : after =
       loaded_frame b (pop b); Next
   (* to its routine, the state before it the machine's, for when the
    * routine leaves *)
-  | Opcode.Blit | Opcode.Fill | Opcode.Cmp | Opcode.Div | Opcode.Mod ->
-      let words = match i.op with
-        | Opcode.Fill -> 4
-        | Opcode.Blit | Opcode.Cmp -> 3
-        | _ -> if x = 0 then 2 else 1 in
+  | Opcode.Div | Opcode.Mod ->
+      let words = if x = 0 then 2 else 1 in
       for k = 0 to words - 1 do uses b (s.sp + (4 * k)) done;
       settle g s;
       const g 2 x;

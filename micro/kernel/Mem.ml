@@ -6,11 +6,11 @@
  * without the types' help. Only the kernel's modules use it: the
  * collector (Heap), the loader (Load), the drivers (Disk, Screen).
  *
- * peek, poke, peek_byte, poke_byte, sp, obj, addr and blit are
- * primitives micro-ml compiles to the machine's loads and stores, its
- * SP and BLIT (Stdlib says what an external is). The heap's words
- * are the image's header's, its limit device 1's
- * (micro/docs/machine.md). Each of those functions takes one argument,
+ * peek, poke, peek_byte, poke_byte, sp, obj and addr are primitives
+ * micro-ml compiles to the machine's loads and stores and its SP
+ * (Stdlib says what an external is); blit asks its copier, devices 8
+ * and 9. The heap's words are the image's header's, its limit device
+ * 1's (micro/docs/machine.md). Each of those functions takes one argument,
  * so that the collector can call them without allocating (Heap).
  *
  * A word has 31 bits and an int 30 (one bit is the int's tag). So
@@ -60,10 +60,11 @@ external switch : int -> int = "switch"
 external obj : int -> 'a = "obj"
 external addr : 'a -> int = "addr"
 
-(* [blit a b n]: the n bytes at a copied to b, where the two may overlap;
- * words are copied whole: a copy by peek and poke would lose each
+(* [blit a b n]: the n bytes at a copied to b, where the two may overlap,
+ * by the machine's copier: a copy by peek and poke would lose each
  * word's bit 30. *)
-external blit : int -> int -> int -> unit = "blit"
+let blit (a : int) (b : int) (n : int) : unit =
+  let _ = io_ 8 n a b in ()
 
 (*****************************************************************************)
 (* The machine's words *)

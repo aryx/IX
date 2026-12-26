@@ -18,11 +18,11 @@
 % externals (Mem).
 machine_prim('peek'). machine_prim('poke'). machine_prim('peekb').
 machine_prim('pokeb'). machine_prim('sp'). machine_prim('obj').
-machine_prim('addr'). machine_prim('blit'). machine_prim('switch').
+machine_prim('addr'). machine_prim('switch').
 
 may_declare('Mem.peek'). may_declare('Mem.poke'). may_declare('Mem.peek_byte').
 may_declare('Mem.poke_byte'). may_declare('Mem.sp'). may_declare('Mem.obj').
-may_declare('Mem.addr'). may_declare('Mem.blit'). may_declare('Mem.switch').
+may_declare('Mem.addr'). may_declare('Mem.switch').
 
 kernel_unit('Mem'). kernel_unit('Heap'). kernel_unit('Thread'). kernel_unit('Cap').
 kernel_unit('Clock').

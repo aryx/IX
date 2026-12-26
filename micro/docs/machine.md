@@ -149,8 +149,6 @@ RISC5's immediate: `ADD 2` is `CONST 2; ADD`.
 | STOREX | k | pops b, i and a word, stores the word there |
 | LOADB | k | pops an address b and a word i, pushes the byte at b + i + k, as a word (unchecked) |
 | STOREB | k | pops b, i and a word, stores its low byte at b + i + k |
-| FILL | k | pops b, i, n and a word: the n bytes from b + i + k become its low byte (unchecked; `Bytes.fill`) |
-| CMP | k | pops a, b and n: compares the n bytes from a + k and from b + k, as memcmp; pushes the word -1, 0 or 1 (unchecked; `Stdlib.compare_bytes`, its strings by their common bytes then their lengths) |
 | ADD SUB MUL DIV MOD | b | pops words a, b, pushes a op b (DIV and MOD truncate, as OCaml's) |
 | NEG | | pops a, pushes -a |
 | AND OR XOR | b | bitwise, on words |
@@ -167,7 +165,6 @@ RISC5's immediate: `ADD 2` is `CONST 2; ADD`.
 | RET | n | pops pc, drops n words |
 | SP FP | | pushes sp, fp |
 | SETSP SETFP | | pops a word into sp, fp |
-| BLIT | | pops words a, b and n, copies the n bytes at a to b, as if through a third place when they overlap (Mem.blit) |
 | EXT | h | the next instruction's operand is h's 8 bits above its own 23 |
 
 The machine knows no exceptions: micro-ml's code makes them of these
@@ -258,3 +255,14 @@ waited, so that a test hears the same samples at each run, kept in a
 WAV file by `-audio`. The web page plays them with Web Audio, each
 block after the one before, once a key or a click let the page make a
 sound (a browser plays none before).
+
+Devices 8 and 9 are the copier, which a real machine calls a DMA
+controller: device 8 copies bytes from a to b, as if through a third
+place when the two overlap, and device 9 fills bytes at b with a's low
+byte. The operation is the number of bytes. The machine has no
+instruction for either, nor to compare bytes: as on a RISC machine,
+these are loops of loads and stores, in `Stdlib`. The copier is for
+many bytes at once (`Stdlib.many_`), a row of pixels or a module's code,
+where a loop would take some twenty instructions for each. A loop of LOAD
+and STORE cannot copy any four bytes at a time, since a LOAD gives 31
+bits of its word.

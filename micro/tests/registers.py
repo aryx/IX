@@ -13,8 +13,8 @@
 import sys, struct, collections
 OPS = ("CONST LOCAL SETLOCAL GLOBAL SETGLOBAL POP DUP LOAD STORE LOADX "
  "STOREX LOADB STOREB ADD SUB MUL DIV MOD NEG AND OR XOR LSL LSR ASR EQ NE LT "
- "LE GT GE JUMP JUMPZ JUMPNZ JUMPI CALL RET SP SETSP FP SETFP BLIT FILL "
- "EXT ENTER LEAVE CMP").split()
+ "LE GT GE JUMP JUMPZ JUMPNZ JUMPI CALL RET SP SETSP FP SETFP "
+ "EXT ENTER LEAVE").split()
 CMPS = {"EQ","NE","LT","LE","GT","GE"}
 BIN = {"ADD","SUB","MUL","DIV","MOD","AND","OR","XOR","LSL","LSR","ASR"} | CMPS
 mem = open(sys.argv[1] + '.mem', 'rb').read()
@@ -60,8 +60,8 @@ def drops(f):           # the words f's RET drops under the return address
         p += 4 * w
     return 1
 NPOP = dict(SETLOCAL=1, SETGLOBAL=1, LOAD=1, STORE=2, LOADX=2, STOREX=3, LOADB=2,
-  STOREB=3, NEG=1, JUMPZ=1, JUMPNZ=1, JUMPI=1, BLIT=3, FILL=4, CMP=3, SETFP=1, SETSP=1)
-NPUSH = {o: 1 for o in "CONST LOCAL GLOBAL DUP LOAD LOADX LOADB NEG SP FP CMP".split()}
+  STOREB=3, NEG=1, JUMPZ=1, JUMPNZ=1, JUMPI=1, SETFP=1, SETSP=1)
+NPUSH = {o: 1 for o in "CONST LOCAL GLOBAL DUP LOAD LOADX LOADB NEG SP FP".split()}
 def delta(op, x):
     if op in BIN: return (0 if x else -1)
     if op == "POP": return -x

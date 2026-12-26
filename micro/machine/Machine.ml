@@ -210,6 +210,13 @@ let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
       let now = 8 * m.millis () in
       if b > 0 then (m.hear (Word.sub m.mem a b); m.due <- max now m.due + b);
       max 0 (m.due - now)
+  (* (the copier's operation is the number of bytes) *)
+  | (8 | 9), n ->
+      let from = if dev = 8 then a else 0 in
+      if b < 0 || from < 0 || n < 0 || n > Word.size m.mem - max b from then
+        fail m "bad address";
+      if dev = 8 then Word.blit m.mem a b n else Word.fill m.mem b n a;
+      0
   | _ -> fail m ("no device " ^ string_of_int dev ^ ", " ^ string_of_int op)
 
 (* The message at a, given to its device: its four words, from a up, are
@@ -267,18 +274,6 @@ let binary (m : t) (op : Opcode.t) (x : int) : unit =
      | Opcode.Gt -> of_bool (a > b)
      | _ -> of_bool (a >= b))
 
-(* CMP's: the n bytes at a and at b, as memcmp, the word -1, 0 or 1;
- * unchecked, as FILL. *)
-let rec compare_bytes (m : t) (a : int) (b : int) (n : int) : int =
-  if n = 0 then 0
-  else
-    let ca = Word.byte m.mem a in
-    let cb = Word.byte m.mem b in
-    match () with
-    | _ when ca < cb -> -1
-    | _ when ca > cb -> 1
-    | _ -> compare_bytes m (a + 1) (b + 1) (n - 1)
-
 let ext : int = Opcode.code Opcode.Ext
 
 (* The opcode of the instruction at pc, after its EXT if it has one. *)
@@ -335,17 +330,6 @@ let step (m : t) : unit =
       let i = pop m in
       let s = pop m in
       push m (Word.byte m.mem (s + i + x))
-  | Opcode.Fill ->
-      let c = pop m in
-      let n = pop m in
-      let i = pop m in
-      let s = pop m in
-      if n > 0 then Word.fill m.mem (s + i + x) n c
-  | Opcode.Cmp ->
-      let n = pop m in
-      let b = pop m in
-      let a = pop m in
-      push m (compare_bytes m (a + x) (b + x) n)
   | Opcode.Ext -> fail m "an EXT after an EXT"
   | Opcode.Storeb ->
       let c = pop m in
@@ -383,13 +367,6 @@ let step (m : t) : unit =
   | Opcode.Setsp -> m.sp <- pop m
   | Opcode.Fp -> push m m.fp
   | Opcode.Setfp -> m.fp <- pop m
-  | Opcode.Blit ->
-      let n = pop m in
-      let dst = pop m in
-      let src = pop m in
-      if src < 0 || dst < 0 || n < 0 || n > Word.size m.mem - max src dst
-      then fail m "bad address";
-      Word.blit m.mem src dst n
 
 (*****************************************************************************)
 (* An image, and its run *)

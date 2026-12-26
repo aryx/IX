@@ -66,15 +66,12 @@ let prims : (string * (word list * (Opcode.t * int) list * word)) list =
     ("setidx", ([ Value; N; Value ], [ (Opcode.Storex, 0) ], Nothing));
     ("getbyte", ([ Value; N ], [ (Opcode.Loadb, 4) ], N));
     ("setbyte", ([ Value; N; N ], [ (Opcode.Storeb, 4) ], Nothing));
-    ("fill", ([ Value; N; N; N ], [ (Opcode.Fill, 4) ], Nothing));
-    ("cmp", ([ Value; Value; N ], [ (Opcode.Cmp, 4) ], N));
     (* Mem's, on addresses; pokeb's byte is at an index from 0, which
      * push_prim() pushes first *)
     ("peek", ([ N ], [ (Opcode.Load, 0) ], N));
     ("poke", ([ N; N ], [ (Opcode.Store, 0) ], Nothing));
     ("peekb", ([ N ], [ (Opcode.Const, 0); (Opcode.Loadb, 0) ], N));
     ("pokeb", ([ N; N ], [ (Opcode.Storeb, 0) ], Nothing));
-    ("blit", ([ N; N; N ], [ (Opcode.Blit, 0) ], Nothing));
     ("obj", ([ N ], [], Value));
     ("addr", ([ Value ], [], N));
     ("sp", ([ Value ], [ (Opcode.Pop, 1); (Opcode.Sp, 0) ], N));
@@ -93,12 +90,16 @@ let prims : (string * (word list * (Opcode.t * int) list * word)) list =
       N));
     ("io", ([ N; N; N; N ], Emit.device, N)) ]
 
-(* A value on top made the word w. *)
+(* A value on top made the word w. opti: the word n that tag() just made
+ * a value is taken back as it was, by no instruction: a byte copied by
+ * LOADB then STOREB, say. *)
 let untag (st : Emit.state) (w : word) : unit =
-  match w with
-  | N -> Emit.emits st [ (Opcode.Const, 1); (Opcode.Asr, 0) ]
-  | N2 -> Emit.emits st [ (Opcode.Const, 1); (Opcode.Sub, 0) ]
-  | Value | Nothing -> ()
+  match (w, st.code) with
+  | N, Ins (Opcode.Or, Num 1) :: Ins (Opcode.Lsl, Num 1) :: rest ->
+      st.code <- rest
+  | N, _ -> Emit.emits st [ (Opcode.Const, 1); (Opcode.Asr, 0) ]
+  | N2, _ -> Emit.emits st [ (Opcode.Const, 1); (Opcode.Sub, 0) ]
+  | (Value | Nothing), _ -> ()
 
 (* The word w on top made a value; Nothing, () pushed. *)
 let tag (st : Emit.state) (w : word) : unit =

@@ -101,9 +101,7 @@ external alloc_ : int -> int -> 'a = "alloc"
 external set_field_ : 'a -> int -> 'b -> unit = "setidx"
 external set_byte_ : string -> int -> int -> unit = "setbyte"
 external addr_ : 'a -> int = "addr"
-external blit_ : int -> int -> int -> unit = "blit"
-external fill_bytes_ : string -> int -> int -> int -> unit = "fill"
-external cmp_ : string -> string -> int -> int = "cmp"
+external poke_ : int -> int -> unit = "poke"
 external io_ : int -> int -> int -> int -> int = "io"
 (* a primitive of its own, though it compiles as identity does, so
  * that kernel/analyze.dl can tell who uses it *)
@@ -123,19 +121,33 @@ let match_failure_ (file : string) (line : int) : 'a =
 let max_block_ : int = 0x7ffff
 let max_string_ : int = 2097144
 
-(* A string of n bytes 0: its length's word, then its bytes. *)
+(* A string of n bytes, not set but for its last word's, which has the
+ * bytes past the length, always 0: its length's word, then its bytes. *)
 let make_string_ (n : int) : string =
   if lt_ n 0 || lt_ max_string_ n then
     raise (Invalid_argument "a string's length");
   let w = (n + 3) lsr 2 in
   let s = alloc_ (4 * (w + 2)) (((w + 1) lsl 10) lor 252 (* a string *)) in
   set_field_ s 0 n;
-  fill_bytes_ s 0 (4 * w) 0;
+  if gt_ w 0 then poke_ (addr_ s + (4 * w)) 0;
   s
+
+(* The bytes from which the machine's copier (devices 8 and 9) is asked
+ * to copy or to fill: fewer are done here, by a loop, sooner than it is
+ * asked. *)
+let many_ : int = 16
 
 (* blit_bytes_ a i b j n: the n bytes of a from i copied to b from j. *)
 let blit_bytes_ (a : string) (i : int) (b : string) (j : int) (n : int) : unit =
-  blit_ (addr_ a + 4 + i) (addr_ b + 4 + j) n
+  if lt_ n many_ && (not (a == b) || le_ j i) then
+    let d = i - j in
+    for k = j to j + n - 1 do set_byte_ b k (byte_ a (k + d)) done
+  else let _ = io_ 8 n (addr_ a + 4 + i) (addr_ b + 4 + j) in ()
+
+(* fill_bytes_ b i n c: the n bytes of b from i become c. *)
+let fill_bytes_ (b : string) (i : int) (n : int) (c : int) : unit =
+  if lt_ n many_ then for k = i to i + n - 1 do set_byte_ b k c done
+  else let _ = io_ 9 n c (addr_ b + 4 + i) in ()
 
 (*****************************************************************************)
 (* Division and errors *)
@@ -157,20 +169,18 @@ let exn_name (e : exn) : string = field_ e 0
 (* Comparisons *)
 (*****************************************************************************)
 
-(* opti: the common bytes compared by one instruction, CMP; the byte
- * at a time was 15% of the boot's instructions.
- * old: let rec compare_bytes a b i = (* from 0 *)
- *        let la = field_ a 0 and lb = field_ b 0 in
- *        if i == la then (if i == lb then 0 else -1) else if i == lb then 1
- *        else if lt_ (byte_ a i) (byte_ b i) then -1
- *        else if lt_ (byte_ b i) (byte_ a i) then 1
- *        else compare_bytes a b (i + 1) *)
+(* The first index from i where a and b differ, n if none is below n. *)
+let rec differ_ (a : string) (b : string) (i : int) (n : int) : int =
+  if i == n then n
+  else if byte_ a i == byte_ b i then differ_ a b (i + 1) n
+  else i
+
 let compare_bytes (a : string) (b : string) : int =
   let la = field_ a 0 and lb = field_ b 0 in
-  let c = cmp_ a b (if lt_ la lb then la else lb) in
-  if not (c == 0) then c
-  else if la == lb then 0
-  else if lt_ la lb then -1
+  let n = if lt_ la lb then la else lb in
+  let i = differ_ a b 0 n in
+  if i == n then (if la == lb then 0 else if lt_ la lb then -1 else 1)
+  else if lt_ (byte_ a i) (byte_ b i) then -1
   else 1
 
 (* OCaml's order: the ints first, by value; then the blocks, by tag,
@@ -193,8 +203,22 @@ and compare_fields (a : 'a) (b : 'a) (i : int) : int =
     let c = compare (field_ a i) (field_ b i) in
     if c == 0 then compare_fields a b (i + 1) else c
 
-let ( = ) (a : 'a) (b : 'a) : bool = compare a b == 0
-let ( <> ) (a : 'a) (b : 'a) : bool = not (compare a b == 0)
+(* opti: two strings of different lengths are told apart without a look
+ * at their bytes, or by their first byte without a loop, and an int
+ * from anything at once.
+ * old: compare a b == 0 *)
+let ( = ) (a : 'a) (b : 'a) : bool =
+  if a == b then true
+  else if is_int_ a || is_int_ b then false
+  else if is_string_ a && is_string_ b then
+    let n = field_ a 0 in
+    n == field_ b 0
+    && (n == 0
+        || byte_ (magic_ a) 0 == byte_ (magic_ b) 0
+           && differ_ (magic_ a) (magic_ b) 1 n == n)
+  else compare a b == 0
+
+let ( <> ) (a : 'a) (b : 'a) : bool = not (a = b)
 let ( < ) (a : 'a) (b : 'a) : bool = lt_ (compare a b) 0
 let ( > ) (a : 'a) (b : 'a) : bool = lt_ 0 (compare a b)
 let ( <= ) (a : 'a) (b : 'a) : bool = not (lt_ 0 (compare a b))

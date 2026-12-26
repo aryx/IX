@@ -9,7 +9,7 @@ would use syncweb to automatically synchronize the code."
 `micro/docs/literate/uIX.nw` and `uIX_extra.nw` will hold all of u-IX's
 code, and syncweb will keep them and the sources of `micro/` the same.
 
-**Status: planned (2026-12-26), nothing is started.**
+**Status: step 1 is done (2026-12-26); step 2 is next.**
 
 ## Decided
 
@@ -48,18 +48,19 @@ layer, the organization of the code).
 ## Step 1: make room for the marks
 
 1. `scripts/stats/loc.py` drops the lines that match
-   `^\s*[/(]\*\s*[sex]:` before it counts anything. Its detection of the
-   header comment needs this too, since a mark becomes the first comment
-   of a file. To check it, a marked copy of `micro/` must count the same
-   lines as `micro/` does (10,349 on 2026-12-26).
+   `^[ \t]*[/(]\*[sex]: ` before it counts anything. No space is allowed
+   before the letter, unlike in principia's: three ordinary comments of
+   ix would match. The detection of the header comment needs this too,
+   since a mark becomes the first comment of a file. To check it, a
+   marked copy of `micro/` must count the same lines as `micro/` does.
 2. `ui/Syntax.ml` gets a new class, `'m'`, for a comment that opens with
    `(*s:`, `(*e:` or `(*x:`. This is the test that efuns uses for its
    own colour of the marks, DimGray.
 3. `ui/TextView.ml` draws `'m'` in a new `light_grey` of
    `graphics/Graphics.ml`. The 8-bit pixels have no neutral light grey:
    `rgb 192 192 192` shows as 219,219,255, which is bluish, and
-   `rgb 160 160 160` as 182,182,170, which is darker. Both are to be
-   tried on a screenshot; the first is the likely one.
+   `rgb 160 160 160` as 182,182,170, which is darker. The author chose
+   the first, on screenshots of the two.
 4. `.gitignore` gets `.md5sum_*`, as in principia, efuns and xix.
 
 ## Step 2: the tools of the book

@@ -9,3 +9,4 @@ _mk/
 _make*/
 Makefile.config
 _cross/
+.md5sum_*

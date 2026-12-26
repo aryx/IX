@@ -14,10 +14,11 @@
 # a comment, or inside one) or blank.
 #
 # The files are git's (tracked, and new ones not ignored), so _build/
-# is never counted. Neither is what ix runs the same without, the
-# alternatives and the optional: APART, below, has the list, each with
-# its reason, and the last lines printed are their sum and each one's
-# lines (-v: a row each, with why it is apart):
+# is never counted. Neither are syncweb's marks, the comments that tie
+# a file to its literate book (MARK, below), nor is what ix runs the
+# same without, the alternatives and the optional: APART, below, has
+# the list, each with its reason, and the last lines printed are their
+# sum and each one's lines (-v: a row each, with why it is apart):
 # compat/ (a reference's exact output), opti/ and ssa/ (optimizations),
 # the kernel's steps, the kernels' reference build (by ocaml-light
 # and gcc) with mini-9pi's pixels in C, the runtime's header for gcc
@@ -85,6 +86,20 @@ from collections import defaultdict
 
 CHAR = re.compile(r"'(\\[\\'\"ntbr ]|\\[0-9]{3}|\\x[0-9a-fA-F]{2}|[^\\'\n])'")
 QUOTED = re.compile(r"\{([a-z_]*)\|")
+
+
+# A mark of syncweb's, alone on its line: a chunk of the literate book
+# starts (s:), ends (e:) or goes on (x:) there, (*s: type [[Mem.t]] *)
+# or /*s: ... */. No space comes before the letter: with one, it is a
+# comment like another ("(* x: n words, four a line").
+MARK = re.compile(r"^[ \t]*[/(]\*[sex]: .*\n?", re.M)
+
+
+def unmarked(text):
+    """the text without its marks' lines, which are the book's and not
+    the program's: taken off before anything is counted, since a mark is
+    also a file's first comment, where header looks for the license"""
+    return MARK.sub("", text)
 
 
 def count(text, c_comments=False):
@@ -832,7 +847,7 @@ def readme_tables():
     for path in files():
         try:
             with open(path, encoding="utf-8", errors="replace") as f:
-                text = f.read()
+                text = unmarked(f.read())
         except FileNotFoundError:  # deleted, not yet staged
             continue
         if classify(path, False)[0] == "tests":
@@ -925,7 +940,7 @@ def main():
     for path in files():
         try:
             with open(path, encoding="utf-8", errors="replace") as f:
-                text = f.read()
+                text = unmarked(f.read())
         except FileNotFoundError:  # deleted, not yet staged
             continue
         ext = path.rsplit(".", 1)[1]

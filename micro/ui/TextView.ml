@@ -118,6 +118,7 @@ let syntax (k : char) : int * bool =
   match k with
   | 'k' -> (Graphics.dark_blue, true)
   | 'c' -> (Graphics.dark_green, false)
+  | 'm' -> (Graphics.light_grey, false)
   | 's' -> (brown, false)
   | 'u' -> (purple, false)
   | _ -> (Graphics.black, false)

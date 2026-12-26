@@ -5,10 +5,11 @@
  * character of a text, scanned anew at each draw, so it is right while
  * the text is typed in and nothing of it is stored with the file. The
  * classes, a byte a character: 'k' a keyword, 'c' a comment (nested),
- * 's' a string or a character, 'u' a capitalized name (a module or a
- * constructor), ' ' the rest. Not OCaml's lexer: a quote is a
- * character's only when it closes two or three characters on (so 'a
- * is a type variable), and a string's escapes are \ and the next.
+ * 'm' a mark of syncweb's, 's' a string or a character, 'u' a
+ * capitalized name (a module or a constructor), ' ' the rest. Not
+ * OCaml's lexer: a quote is a character's only when it closes two or
+ * three characters on (so 'a is a type variable), and a string's
+ * escapes are \ and the next.
  *
  * dropped:
  * Against t-IX's emacs' colours (TinyEditorScreen's faces): C, and the
@@ -51,6 +52,12 @@ let rec comment (s : string) (i : int) (depth : int) : int =
   | '*', ')' -> comment s (i + 2) (depth - 1)
   | _ -> comment s (i + 1) depth
 
+(* Whether the comment that opens at i is one of the marks that syncweb
+ * puts around a piece of the literate book: s:, e: or x: right after
+ * the opening, with no space. *)
+let is_mark (s : string) (i : int) : bool =
+  String.contains "sex" (at s (i + 2)) && at s (i + 3) = ':'
+
 (* [str s i]: the end of the string from i, after its opening quote. *)
 let rec str (s : string) (i : int) : int =
   match at s i with
@@ -74,7 +81,7 @@ let next (s : string) (out : bytes) (i : int) : int =
   match s.[i] with
   | '(' when at s (i + 1) = '*' ->
       let e = comment s (i + 2) 1 in
-      mark out i e 'c';
+      mark out i e (if is_mark s i then 'm' else 'c');
       e
   | '"' ->
       let e = str s (i + 1) in

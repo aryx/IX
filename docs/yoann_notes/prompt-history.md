@@ -92711,3 +92711,127 @@ Claude said all entries fit, each with more room left than the mini-doom version
 Claude planned to check the line count of the disclaimer next.
 Claude did not explain the exact layout or which files it would change.
 Claude's answer was brief and left the implementation details unstated.
+
+------------------------------------------------------------------------
+
+## 2026-12-26 10:38
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude committed `f3078ef5` containing only `docs/index.html`, after `make test` passed.
+The test run had 229 jobs with 0 failures and 1 skipped (the OCaml 5.5.1 type check).
+Claude did not push, so the live site is unchanged; `main` is four commits ahead of `origin/main`.
+Claude flagged that the other three unpushed commits predate this session, so a push would publish them too.
+
+------------------------------------------------------------------------
+
+## 2026-12-26 10:43
+
+**Yoann:**
+
+> can we close this session?
+
+**Claude (summary):**
+
+Claude said the session can be closed, with the website change committed as `f3078ef5`.
+Claude noted that nothing from this session is still running or uncommitted.
+The live site only changes once `main` is pushed, which also publishes three commits from other sessions.
+
+------------------------------------------------------------------------
+
+## 2026-12-26 10:45
+
+**Yoann:**
+
+> I'm not sure I would put the last entry, about Javascript; we had before t-IX JS JIT for the web no?
+
+**Claude (summary):**
+
+Claude checked the git history and found t-IX's JavaScript JIT dates from December 22, not m-IX's October 11 entry.
+Claude agreed the JavaScript entry was only a speedup, so it removed it from `docs/index.html`, leaving 16 entries.
+The removal is not committed yet, and `main` has already been pushed with the entry in the published version.
+Claude asked whether to commit `docs/index.html` and push `main`.
+
+------------------------------------------------------------------------
+
+## 2026-12-26 10:37
+
+**Yoann:**
+
+> let's commit and push
+
+**Claude (summary):**
+
+Claude confirmed `make test` and `make self-quick-tix` passed, then pushed `t-ix.html` and its web host changes to the ix repo.
+Claude also pushed only the new `TinyMachineWeb.bc.js` to the assets repo, reusing the kernel and disk images already published.
+Claude verified all three Chrome boots before publishing, and the live t-IX page now boots into the desktop.
+Two other sessions' commits, `322a7bc6` (u-IX plan) and `f3078ef5` (index.html news), went out in the same push unreviewed.
+Claude left the unrelated uncommitted edits in the checkout alone and did not run `make test-all` or full `make self`.
+
+------------------------------------------------------------------------
+
+## 2026-12-26 10:46
+
+**Yoann:**
+
+> also the STEPS link in the news section point to Alan kay when really it should point to the vpri website and maybe the NSF grant document or final document of the project
+
+**Claude (summary):**
+
+Claude changed the STEPS entry in `docs/index.html` to link the 2012 NSF final report, with the Wikipedia link moved onto Kay's name.
+Claude picked the final report over the 2006 grant proposal, and noted the proposal URL in case Yoann prefers it.
+Claude used `vpri.org` without `www`, since `www.vpri.org` fails over HTTPS and redirects to the `tinlizzie.org` copies.
+Claude left the unlinked STEPS mentions in `README.md` and `micro/README.md` untouched.
+Claude asked whether to commit `docs/index.html` and push `main`; Yoann replied yes.
+
+------------------------------------------------------------------------
+
+## 2026-12-26 10:58
+
+**Yoann:**
+
+> now let's do the same for m-ix.html. I'll review what you plan to do for it
+
+------------------------------------------------------------------------
+
+## 2026-12-26 11:00
+
+**Yoann:**
+
+> I don't think we want the desktop for m-ix
+
+------------------------------------------------------------------------
+
+## 2026-12-26 11:00
+
+**Yoann:**
+
+> we can default to the current state
+
+**Claude (summary):**
+
+Claude proposed a plan for `m-ix.html` that moves the "two ways in" paragraph above the machine and adds a `rio` hint.
+Claude also planned to relabel the machine section's console as "serial line" and reorder its parts to match the other pages.
+Claude proposed correcting "two sizes" to "several sizes" and "line under the text" to "under the screen" in the text.
+Claude proposed adding the sound device to the device list and dropping the desktop and "Boot another kernel" lines.
+Claude had not changed anything yet and asked for approval before editing `m-ix.html`.
+
+------------------------------------------------------------------------
+
+## 2026-12-26 11:01
+
+**Yoann:**
+
+> the console is actually not too bad to show, with colors and so on already, so not as important as t-ix and u-ix to change
+
+**Claude (summary):**
+
+Claude proposed reordering `m-ix.html` so the serial and screen paragraph sits above the machine, with the status line under the screen.
+Claude also proposed three text corrections: drop "comes in two sizes" now that u-IX exists, change "the line under the text" to "under the screen", and add the sound device to the board list.
+Claude noted that the page already shows a colourful boot and prompt, so the boot display needs no change.
+Claude said the text changes are not urgent but would keep the three pages consistent.
+Claude asked whether to make the changes to `m-ix.html` or leave the page as it is.

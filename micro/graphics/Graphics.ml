@@ -115,6 +115,7 @@ let pale_blue : int = rgb 170 204 255
 let dark_blue : int = rgb 0 0 160
 let dark_red : int = rgb 160 0 0
 let dark_green : int = rgb 0 96 0
+let light_grey : int = rgb 192 192 192  (* what the eye is to skip *)
 
 (*****************************************************************************)
 (* The stages *)

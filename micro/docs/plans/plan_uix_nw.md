@@ -10,8 +10,8 @@ would use syncweb to automatically synchronize the code."
 code, and syncweb will keep them and the sources of `micro/` the same.
 
 **Status: steps 1, 2 and 3 (the pilot) are done, and of step 4 the
-Introduction and the Overview (2026-12-26). The Machine and the Core
-Library are next, then a review by the author.**
+Introduction, the Overview and the Machine (2026-12-26). The Core
+Library is next, then a review by the author.**
 
 ## Decided
 
@@ -132,6 +132,13 @@ overview". So the next chapters follow it:
     `make loc`: update it at the end. A file gets its marks only
     when its part starts, so that the other sessions are disturbed as
     little as possible.
+    A chapter also takes what is useful to its reader in `micro/docs/`
+    (the author: "you can also repeat what is said in some of the
+    micro/docs/ documents; those docs contain useful info that are
+    worth putting in the book"): `layers.md` and `notes_lineage.md` for
+    the Overview and the Introduction, `machine.md` and `notes_machine.md` for
+    the Machine, `language.md` for the library and the compiler,
+    `boot.md` for the boot, `ui.md` for the user interface.
 11. What the lpizer leaves whole is split by hand: the groups of
     `let rec ... and ...` (`Expr`, `Types`, `Parser`), and long
     functions such as `Machine.step`.

@@ -140,6 +140,16 @@ system, but everything else is shorter. And any file of u-IX
 is also a valid \ocaml file.
 
 %claude:
+The command line comes from a third family, the Lisp machines and Smalltalk. In Oberon, a command is a procedure
+without parameters. In u-IX, as in these systems, it is any expression of the language, with its
+arguments, and its value is printed. Their loaders also compiled the source directly.
+
+%claude:
+None of these ideas is new. What is new, as far as I know, is their combination: a statically typed
+language, which compiles itself and its whole system in 10~000 lines, whose types are the only
+protection of the memory and the devices, and whose toplevel is the shell.
+
+%claude:
 Finally, u-IX does not run on an existing processor but on a machine
 of its own, a very simple one, emulated by a small program. This is
 of course a way to avoid the complexity of real hardware. But the
@@ -187,6 +197,15 @@ be used to protect anything.
 operating system, and also uses a small stack machine. But the reader writes each part as an
 exercise. The goal is different, and the result is not a system
 that one would use.
+
+\item TempleOS\furl{https://templeos.org} (Terry Davis) is maybe the closest one in
+its spirit: one address space, a shell that is also the compiler, and documents that contain
+pictures and programs. But its language is a variant of C, so nothing protects
+the memory, and it is about ten times bigger than u-IX.
+
+\item Inferno (Bell Labs) is a successor of \plan. It has one typed language, Limbo, and a virtual
+machine made for it. But it is a complete commercial system, with processes and its own network
+protocol, and so it is much larger.
 
 \item Singularity~\cite{singularity} (Microsoft Research) showed that a typed
 language can replace the protection given by the hardware in a serious operating
@@ -370,6 +389,12 @@ $-536870912$ to $536870911$.
 \end{itemize}
 
 %claude:
+u-ML also leaves out what this system can live without: functors, objects, labels, [[open]],
+the formats of [[printf]], and the interfaces. It does not check that a [[match]] covers all the cases. A missing case
+raises an exception, with the file and the line. Still, since every file is also an \ocaml
+file, \ocaml can do this check for us.
+
+%claude:
 The second rule looks like a detail, but all the security of u-IX
 depends on it. Here is how the kernel defines the right to use the disk:
 \begin{vdiagram}
@@ -435,7 +460,33 @@ a runtime and drivers in C & modules in u-ML \\
 \end{center}
 
 %claude:
-There is a price. All the modules must be written in the same language,
+How much do these layers cost? t-IX has all of them, and each is as small as possible there, so it
+gives a good idea:
+\begin{center}
+{\small
+\begin{tabular}{lrp{0.52\textwidth}}
+\toprule
+{\bf Layer} & {\bf LOC in t-IX} & {\bf What it brings} \\
+\otoprule
+processes, system calls, protection & 2600 & a program that crashes or loops does not stop the others \\
+C, its compiler and its library & 2900 & fast code, and the language of most existing systems \\
+a runtime in C & 1700 & a faster collector \\
+assembler, linker, libraries, build & 2500 & programs made of several languages; each step is a file one can look at \\
+a shell language & 1000 & programs that know nothing of each other, joined by pipes \\
+a window system & 1500 & programs that each believe to have the whole screen \\
+debugger, profiler, tracer & 1200 & looking at a program from the outside \\
+a machine with registers and modes & 3300 & a compiler that produces code like the one of real processors \\
+\bottomrule
+\end{tabular}
+}
+\end{center}
+None of these layers is useless, as the right column shows. But they are here to make
+programs that do not trust or know each other live together, which is not the
+problem of a personal computer whose programs are all written in one
+typed language.
+
+%claude:
+So u-IX pays a price. All the modules must be written in the same language,
 since the types do the protection. A module of the kernel that is wrong can corrupt
 everything. And if a command loops forever, nothing else runs in
 the meantime. The machine stops it after a few seconds with an exception, which is
@@ -643,6 +694,1227 @@ Total & & & 10555 \\
 %******************************************************************************
 \label{chap:machine}
 %files: machine/Opcode.ml machine/Machine.ml
+
+%claude:
+All the programs of this book are executed by one machine. It is
+not a real one: it exists as a program, [[micro-machine]], that
+reads instructions in an array of bytes and does what they say. This chapter
+presents this program almost entirely, so at the end you will know exactly what the
+hardware offers to u-IX.
+
+%claude:
+The code of this chapter is a little special. It is not a part of u-IX but
+the hardware under it, so it is compiled by \ocaml for the
+machine you have on your desk, and it can use the full language. Only the
+module [[Opcode]], the list of the instructions, is shared with the compiler
+of u-IX and written in u-ML.
+
+\section{A stack machine}
+
+%claude:
+The processors we use every day compute in {registers}. To add
+two variables, a program loads them in two registers, chosen by the
+compiler, and the result goes in a third one. Choosing the
+registers well is one of the most difficult parts of a compiler.
+
+%claude:
+The machine of u-IX is a {stack machine}. The operands of an instruction
+are the last values pushed on a stack, and its result is pushed in their
+place. There is nothing to choose, and the code follows
+the expression it comes from. Here is what [[micro-ml]] generates for the function
+[[sum]], and the stack after each instruction. The arguments are
+also on the stack, a little higher, and [[LOCAL]] copies one of them to the top:
+\begin{vdiagram}
+  let sum (a : int) (b : int) (c : int) : int = let d = a + b in d + c
+
+  instruction          the stack, its top on the right
+
+  ENTER                ...
+  LOCAL -4             ... a
+  LOCAL -5             ... a b
+  SUB 1                ... a b-1
+  ADD                  ... d
+  LOCAL 0              ... d d
+  LOCAL -6             ... d d c
+  SUB 1                ... d d c-1
+  ADD                  ... d d+c
+  SETLOCAL 0           ... d+c               (over d)
+  SETLOCAL -6          ...                   (over c)
+  LEAVE
+  RET 3                ... d+c               (a and b are gone)
+\end{vdiagram}
+
+%claude:
+The two [[SUB 1]] are not a mistake. In u-ML, the integer $n$ is represented by the word
+$2n+1$, so to add two integers, one of the two extra ones must be
+removed. Chapter~\ref{chap:codegen} will explain why. The machine does not know anything
+about this, since for it there are only words. This is an important point.
+The machine does not know \ocaml, closures, or
+exceptions, and it does not even know how to allocate memory. All of this is done by
+the code that the compiler generates, with instructions that one finds in any processor.
+
+%claude:
+Many real machines computed on a stack, such as the
+Burroughs B5000 in the 1960s, the Transputer in the 1980s, or the Lilith,
+the workstation that Wirth designed before Oberon. They were abandoned
+because most of the instructions only move things to the top of the stack.
+This is also the case here, for more than a third of them. For a
+system where the simplicity of the compiler matters more than the speed, it is a good trade.
+
+\section{The instructions}
+
+%claude:
+The machine has 44 instructions:
+
+<<type [[Opcode.t]]>>=
+type t =
+  | Const | Local | Setlocal | Global | Setglobal
+  | Pop | Dup | Load | Store | Loadx | Storex | Loadb | Storeb
+  | Add | Sub | Mul | Div | Mod | Neg | And | Or | Xor | Lsl | Lsr | Asr
+  | Eq | Ne | Lt | Le | Gt | Ge
+  | Jump | Jumpz | Jumpnz | Jumpi | Call | Ret
+  | Sp | Setsp | Fp | Setfp | Ext | Enter | Leave
+@
+
+%claude:
+Their names are meant to be clear, and the code that executes them, later in this
+chapter, is their definition. But here is a first idea of the groups. The {operand} is
+a number inside the instruction, such as the $-4$ of [[LOCAL -4]]:
+\begin{center}
+{\small
+\begin{tabular}{ll}
+\toprule
+{\bf Instructions} & {\bf Role} \\
+\otoprule
+[[Const]] & push the operand \\
+[[Local]] [[Setlocal]] & push or pop a word of the current function \\
+[[Global]] [[Setglobal]] & push or pop the word at a fixed address \\
+[[Pop]] [[Dup]] & remove words, or push the top again \\
+[[Load]] [[Store]] [[Loadx]] [[Storex]] & read or write a word at an address on the stack \\
+[[Loadb]] [[Storeb]] & the same for a byte \\
+[[Add]] ... [[Asr]] & arithmetic, bits, and shifts \\
+[[Eq]] ... [[Ge]] & comparisons, which push 1 or 0 \\
+[[Jump]] [[Jumpz]] [[Jumpnz]] [[Jumpi]] & go somewhere, always or under a condition \\
+[[Call]] [[Ret]] [[Enter]] [[Leave]] & call a function, and return from it \\
+[[Sp]] [[Setsp]] [[Fp]] [[Setfp]] & push or pop a register of the machine \\
+[[Ext]] & the prefix of an instruction with a big operand \\
+\bottomrule
+\end{tabular}
+}
+\end{center}
+
+%claude:
+In memory, an instruction is one word of 32 bits. Its low 8 bits
+contain the number of the operation, its {opcode}, and the others the operand:
+\begin{vdiagram}
+   31                               8 7              0
+  +----------------------------------+----------------+
+  |        operand (signed)          |     opcode     |
+  +----------------------------------+----------------+
+\end{vdiagram}
+
+%claude:
+The number of an opcode is its rank in the following list, which must be in the same
+order as the type. The names are for the assembly text, which only the tests and
+the people read:
+
+<<constant [[Opcode.all]]>>=
+(* In the order of the type: an opcode's number is its rank here. *)
+let all : (t * string) list =
+  [ (Const, "CONST"); (Local, "LOCAL");
+    (Setlocal, "SETLOCAL"); (Global, "GLOBAL"); (Setglobal, "SETGLOBAL");
+    (Pop, "POP"); (Dup, "DUP"); (Load, "LOAD"); (Store, "STORE");
+    (Loadx, "LOADX"); (Storex, "STOREX"); (Loadb, "LOADB");
+    (Storeb, "STOREB"); (Add, "ADD"); (Sub, "SUB"); (Mul, "MUL");
+    (Div, "DIV"); (Mod, "MOD");
+    (Neg, "NEG"); (And, "AND"); (Or, "OR"); (Xor, "XOR"); (Lsl, "LSL");
+    (Lsr, "LSR"); (Asr, "ASR"); (Eq, "EQ"); (Ne, "NE"); (Lt, "LT");
+    (Le, "LE"); (Gt, "GT"); (Ge, "GE"); (Jump, "JUMP"); (Jumpz, "JUMPZ");
+    (Jumpnz, "JUMPNZ"); (Jumpi, "JUMPI"); (Call, "CALL"); (Ret, "RET");
+    (Sp, "SP"); (Setsp, "SETSP"); (Fp, "FP"); (Setfp, "SETFP");
+    (Ext, "EXT"); (Enter, "ENTER"); (Leave, "LEAVE") ]
+@
+
+%claude:
+The compiler needs the numbers, and the machine needs to go back from the
+numbers to the instructions:
+
+<<functions [[Opcode]] numbers and names>>=
+(* opti: a table, made once: the compiler asks once an instruction, and
+ * a walk down all compared 9% of the boot's instructions.
+ * old: let rec rank op l i = match l with [] -> failwith "Opcode.code"
+ *      | (o, _) :: rest -> if o = op then i else rank op rest (i + 1) *)
+let codes_ : (t, int) Hashtbl.t = Hashtbl.create 64
+let () = all |> List.iteri (fun i (op, _) -> Hashtbl.replace codes_ op i)
+
+let code (op : t) : int = Hashtbl.find codes_ op
+
+let of_code (n : int) : t = fst (List.nth all n)
+
+let name (op : t) : string = List.assoc op all
+@
+
+%claude:
+The comments [[opti:]] and [[old:]] are a convention of u-IX. When a simple
+piece of code was replaced by a faster one, the comment says what was gained and
+keeps the simple version, which is often the best explanation of
+the new one.
+
+\section{The state of the machine}
+
+%claude:
+The whole machine is a record. This is what makes an emulator a pleasant program to
+write: an instruction is just a function that modifies this record.
+
+<<type [[Machine.t]]>>=
+type t = {
+  <<[[Machine.t]] memory and registers>>
+  <<[[Machine.t]] execution fields>>
+  <<[[Machine.t]] disk>>
+  <<[[Machine.t]] functions of the host>>
+  <<[[Machine.t]] state of the devices>>
+  <<[[Machine.t]] mailbox field>>
+  <<[[Machine.t]] traps>>
+}
+@
+
+%claude:
+The first fields are the memory and the registers. The memory is an
+array of bytes, 4~MB by default, whose type depends on the system that executes the machine. There are only
+three registers: [[pc]] (program counter), the address of the next instruction,
+[[sp]] (stack pointer), the address of the top of the stack, and [[fp]] (frame pointer), a
+fixed place in the words of the current function:
+
+<<[[Machine.t]] memory and registers>>=
+mem : Word.mem;  (* the host's: bytes, or tiny-machine's own memory *)
+mutable pc : int;
+mutable sp : int;
+mutable fp : int;
+limit : int;  (* the stack's bottom, three fourths of the memory up *)
+@
+
+%claude:
+The stack is at the end of the memory and grows toward the low addresses. The
+machine reserves for it the last quarter of the memory, which starts at [[limit]].
+
+%claude:
+[[ops]] converts the numbers of the opcodes to the type [[Opcode.t]],
+and [[trace]] asks the machine to print each instruction it executes:
+
+<<[[Machine.t]] execution fields>>=
+ops : Opcode.t array;
+trace : bool;
+@
+
+\subsection{Words}
+
+%claude:
+A word has 32 bits in memory, but a value on the stack has only 31. The reason is
+that the machine is written in \ocaml, where one bit of an integer is taken by the runtime, and it
+must also work on systems where the integers of the host have only 31 bits.
+The 32nd bit is a copy of the 31st. This is done by
+[[Word.load]] and [[Word.store]], in a small module that each
+host writes in its own way (Appendix~\ref{chap:hosts}). [[Word.word]] reduces the result of a
+computation to 31 bits.
+
+%claude:
+All the accesses to the memory go through two functions that
+check the address. This is the only protection that this machine has:
+
+<<functions [[Machine]] get and set>>=
+(* A word, its address checked (Word does not). *)
+let get (m : t) (a : int) : int =
+  if a < 0 || a + 4 > Word.size m.mem then fail Address "bad address";
+  Word.load m.mem a
+
+let set (m : t) (a : int) (w : int) : unit =
+  if a < 0 || a + 4 > Word.size m.mem then fail Address "bad address";
+  Word.store m.mem a w
+@
+
+%claude:
+With them, one can define the operations on the stack:
+
+<<functions [[Machine]] push and pop>>=
+let push (m : t) (w : int) : unit =
+  m.sp <- m.sp - 4;
+  if m.sp < m.floor then fail Overflow "stack overflow";
+  set m m.sp w
+
+let pop (m : t) : int =
+  let w = get m m.sp in
+  m.sp <- m.sp + 4;
+  w
+@
+
+%claude:
+[[fail]] stops the execution of the current instruction. We will see at the end of this chapter what
+happens next.
+
+\section{Executing an instruction}
+
+%claude:
+The heart of the machine is the function that executes the instruction at
+[[pc]]. As in a real processor, it reads a word ({fetch}), extracts the opcode and
+the operand ({decode}), and does the work ({execute}):
+
+<<function [[Machine.execute]]>>=
+(* The instruction at pc. *)
+let execute (m : t) : unit =
+  let pc = m.pc in
+  let w = get m pc in
+  <<[[Machine.execute()]] decode the instruction>>
+  let w = w land 0xff in
+  if w >= Array.length m.ops then fail Other "bad opcode";
+  let op = m.ops.(w) in
+  <<[[Machine.execute()]] trace the instruction>>
+  m.pc <- next;
+  match op with
+  <<[[Machine.execute()]] cases, constants and variables>>
+  <<[[Machine.execute()]] cases, memory>>
+  <<[[Machine.execute()]] cases, arithmetic>>
+  <<[[Machine.execute()]] cases, jumps>>
+  <<[[Machine.execute()]] cases, calls>>
+  <<[[Machine.execute()]] cases, registers>>
+@
+
+%claude:
+[[pc]] is modified before the instruction is executed, so
+an instruction that has nothing to say about it continues with the next
+one, and a jump just modifies it again.
+
+\subsection{Decoding}
+
+%claude:
+An operand has 23 bits, because of the size of a word. This is enough for most
+constants, but not for an address at the end of a big memory or for a big
+integer. In this case the instruction is preceded by an [[EXT]], whose own operand
+contains the missing bits. The two are executed as one instruction, never
+separately:
+
+<<[[Machine.execute()]] decode the instruction>>=
+(* an instruction's word: its opcode in the low 8 bits, its operand,
+ * signed, in the 23 above; after an EXT, the EXT's operand is the
+ * operand's top bits (machine.md) *)
+let w, x, next =
+  if w land 0xff <> ext then (w, w asr 8, pc + 4)
+  else
+    let w2 = get m (pc + 4) in
+    (w2, Word.word (((w asr 8) lsl 23) lor ((w2 asr 8) land 0x7fffff)),
+     pc + 8)
+in
+@
+
+%claude:
+At this point [[w]] contains the opcode, [[x]] the operand, and
+[[next]] the address of the following instruction. The constant [[ext]] avoids
+looking for the number of [[EXT]] each time:
+
+<<constant [[Machine.ext]]>>=
+let ext : int = Opcode.code Opcode.Ext
+@
+
+<<[[Machine.execute()]] trace the instruction>>=
+if m.trace then
+  m.say
+    (string_of_int pc ^ " " ^ Opcode.name op ^ " " ^ string_of_int x ^ "\n");
+@
+
+\subsection{Constants and variables}
+
+%claude:
+The most frequent instructions copy a word to the top of the stack, or
+from there to somewhere else:
+
+<<[[Machine.execute()]] cases, constants and variables>>=
+| Opcode.Const -> push m x
+| Opcode.Local -> push m (get m (m.fp - (4 * (x + 1))))
+| Opcode.Setlocal -> set m (m.fp - (4 * (x + 1))) (pop m)
+| Opcode.Global -> push m (get m x)
+| Opcode.Setglobal -> store m pc 1 x (pop m)
+| Opcode.Pop -> m.sp <- m.sp + (4 * x)
+| Opcode.Dup -> push m (get m m.sp)
+@
+
+%claude:
+[[LOCAL k]] counts the words from [[fp]] in the direction of the growth of the stack, so [[LOCAL 0]]
+is the word just under [[fp]]. The negative numbers go in the other
+direction, where the arguments are. A global variable has a fixed
+address, which is in the operand.
+
+%claude:
+[[SETGLOBAL]] does not use [<Machine.set()>] but [<Machine.store()>], as does [[STORE]] below. Their
+address may be the one of a device.
+
+\subsection{Memory}
+
+%claude:
+When the address is computed by the program, it is taken from the stack. The
+operand is added to it. For example, the second field of a block at the address
+[[a]] is read by pushing [[a]] then executing [[LOAD 4]]:
+
+<<[[Machine.execute()]] cases, memory>>=
+| Opcode.Load -> push m (get m (pop m + x))
+| Opcode.Store ->
+    let v = pop m in
+    let b = pop m in
+    store m pc 2 (b + x) v
+(* The address of a word or a byte: a base, an index, scaled by 4 for
+ * a word, and the offset x, in bytes, as an x86's base + 4 index +
+ * offset (machine.md). *)
+| Opcode.Loadx ->
+    let i = pop m in
+    let b = pop m in
+    push m (get m (b + (4 * i) + x))
+| Opcode.Storex ->
+    let v = pop m in
+    let i = pop m in
+    let b = pop m in
+    set m (b + (4 * i) + x) v
+| Opcode.Loadb ->
+    let i = pop m in
+    let s = pop m in
+    push m (Word.byte m.mem (s + i + x))
+| Opcode.Ext -> fail Other "an EXT after an EXT"
+| Opcode.Storeb ->
+    let c = pop m in
+    let i = pop m in
+    let s = pop m in
+    Word.set_byte m.mem (s + i + x) c
+@
+
+%claude:
+[[LOADX]] and [[STOREX]] are for the arrays, where an
+index must be multiplied by the size of a word. They were added because
+these accesses are frequent, and x86 and ARM have the same instructions.
+
+\subsection{Arithmetic}
+
+%claude:
+All the instructions with two operands are done by one function:
+
+<<[[Machine.execute()]] cases, arithmetic>>=
+| Opcode.Add | Opcode.Sub | Opcode.Mul | Opcode.Div | Opcode.Mod
+| Opcode.And | Opcode.Or | Opcode.Xor | Opcode.Lsl | Opcode.Lsr
+| Opcode.Asr | Opcode.Eq | Opcode.Ne | Opcode.Lt | Opcode.Le | Opcode.Gt
+| Opcode.Ge ->
+    binary m op x
+| Opcode.Neg -> push m (Word.word (-pop m))
+@
+
+%claude:
+Their second operand is often a constant. So as not to need two instructions
+in this case, it can be inside the instruction: [[ADD 2]] does the same as [[CONST 2]] followed
+by [[ADD]]. The operand 0 means that there is none, and that both operands are on the
+stack. This is a trick that no real processor uses, but it loses nothing,
+since nobody needs to add 0. A comparison with 0 is the only one that still needs a [[CONST 0]] before it.
+
+<<function [[Machine.second]]>>=
+(* The second operand: the instruction's own, x, or when x is 0 the
+ * word on top. *)
+let second (m : t) (x : int) : int = if x <> 0 then x else pop m
+@
+
+<<function [[Machine.binary]]>>=
+(* An arithmetic instruction or a comparison, on words, not ints:
+ * micro-ml tags and untags (machine.md). opti: a match, not a function
+ * passed to apply, which OCaml called through caml_apply2. *)
+let binary (m : t) (op : Opcode.t) (x : int) : unit =
+  let b = second m x in
+  let a = pop m in
+  push m
+    (match op with
+     | Opcode.Add -> Word.word (a + b)
+     | Opcode.Sub -> Word.word (a - b)
+     | Opcode.Mul -> Word.word (a * b)
+     | Opcode.Div | Opcode.Mod when b = 0 -> fail Division "division by zero"
+     | Opcode.Div -> Word.word (a / b)
+     | Opcode.Mod -> Word.word (a mod b)
+     | Opcode.And -> a land b
+     | Opcode.Or -> a lor b
+     | Opcode.Xor -> a lxor b
+     | Opcode.Lsl -> Word.word (a lsl b)
+     (* a's 31 bits, unsigned: 1 lsl 30, as Word.word, is a host's int *)
+     | Opcode.Lsr ->
+         Word.word (((a land 0x3fffffff) lor (a land (1 lsl 30))) lsr b)
+     | Opcode.Asr -> a asr b
+     | Opcode.Eq -> of_bool (a = b)
+     | Opcode.Ne -> of_bool (a <> b)
+     | Opcode.Lt -> of_bool (a < b)
+     | Opcode.Le -> of_bool (a <= b)
+     | Opcode.Gt -> of_bool (a > b)
+     | _ -> of_bool (a >= b))
+@
+
+%claude:
+There is one subtle case, [[LSR]], the shift that fills with zeros.
+A negative word is represented in \ocaml by a negative integer, whose
+high bits are all ones, on 63 bits. They must be removed before the shift,
+to keep only the 31 bits of the word.
+
+<<function [[Machine.of_bool]]>>=
+(* A comparison's result: the word 1 or 0. *)
+let of_bool (b : bool) : int = if b then 1 else 0
+@
+
+\subsection{Jumps}
+
+%claude:
+The operand of a jump is not an address but a distance, in words, from the jump itself to
+its target. The code of a loop can then be moved in memory without any modification, and the
+distance almost always fits in the operand:
+
+<<[[Machine.execute()]] cases, jumps>>=
+(* (a distance from the instruction, in words) *)
+| Opcode.Jump -> m.pc <- pc + (4 * x)
+| Opcode.Jumpz -> if pop m = 0 then m.pc <- pc + (4 * x)
+| Opcode.Jumpnz -> if pop m <> 0 then m.pc <- pc + (4 * x)
+| Opcode.Jumpi -> m.pc <- pop m
+@
+
+%claude:
+[[JUMPI]] is different. It goes to an address taken from the stack, which is
+needed to raise an exception, since the place of its handler is not known by the compiler.
+
+%claude:
+The compiler must know which instructions have such an operand when it
+writes them:
+
+<<function [[Opcode.relative]]>>=
+(* Whether its operand, a label, is written as the distance from the
+ * instruction to it, in words, which fits in the instruction's own. *)
+let relative (op : t) : bool = op = Jump || op = Jumpz || op = Jumpnz
+@
+
+\subsection{Function calls}
+
+%claude:
+There remain the calls. The caller pushes the arguments, the last one first, then
+the closure of the function, a value explained in Chapter~\ref{chap:codegen}. Then
+it executes [[CALL]]. The words used by one call form its {frame}:
+\begin{vdiagram}
+              |  ...                    |
+  fp + 16     |  argument 1             |   LOCAL -5
+  fp + 12     |  argument 0             |   LOCAL -4     pushed by the caller
+  fp + 8      |  the closure            |   LOCAL -3
+              +-------------------------+
+  fp + 4      |  the return address     |                pushed by CALL
+  fp   ---->  |  the caller's fp        |                pushed by ENTER
+              +-------------------------+
+  fp - 4      |  local 0                |   LOCAL 0
+  fp - 8      |  local 1                |   LOCAL 1      pushed by the function
+  sp   ---->  |  ...                    |
+\end{vdiagram}
+
+<<[[Machine.execute()]] cases, calls>>=
+(* A call as x86's: CALL pushes the return address, the callee's
+ * ENTER and LEAVE make and drop its frame, RET n drops the n words
+ * under the return address (machine.md). *)
+| Opcode.Call ->
+    let a = second m x in
+    push m m.pc;
+    m.pc <- a
+| Opcode.Enter ->
+    push m m.fp;
+    m.fp <- m.sp
+| Opcode.Leave ->
+    m.sp <- m.fp;
+    m.fp <- pop m
+| Opcode.Ret ->
+    m.pc <- pop m;
+    m.sp <- m.sp + (4 * x)
+@
+
+%claude:
+Four instructions share the work. [[CALL]] pushes the address where the execution must
+come back, and [[ENTER]], the first instruction of the function, saves the frame pointer of the
+caller and starts a new frame. At the end [[LEAVE]] does the inverse of
+[[ENTER]], whatever the function left on its stack, and [[RET]] the inverse of [[CALL]].
+
+%claude:
+The operand of [[RET]] is the number of words to remove after the return. A function
+of three arguments removes three words and not four, counting the closure, because the result must stay. As you saw for [[sum]], the
+function writes it over its last argument, the first one that was
+pushed, just before returning. So for the caller, the arguments were
+replaced by the result, as for any other instruction.
+
+%claude:
+The address of the function is in the operand of [[CALL]] when the compiler knows which function is
+called. When it is a parameter, as the [[f]] of [[List.map]], the address was read in
+the closure and is on the stack. This is again the work of [<Machine.second()>].
+
+%claude:
+The last instructions read and modify the registers. Only the code
+of the exceptions, the collector, and the threads needs them:
+
+<<[[Machine.execute()]] cases, registers>>=
+| Opcode.Sp -> push m m.sp
+| Opcode.Setsp -> m.sp <- pop m
+| Opcode.Fp -> push m m.fp
+| Opcode.Setfp -> m.fp <- pop m
+@
+
+\section{The devices}
+
+%claude:
+A processor alone is of no use, since it cannot say what it computed. The machine has ten small
+{devices}:
+\begin{center}
+{\small
+\begin{tabular}{rll}
+\toprule
+{\bf Nb} & {\bf Device} & {\bf Operations} \\
+\otoprule
+0 & console & stop the machine, write a byte, read a byte \\
+1 & memory & give the size and the limit, and keep a few words for the kernel \\
+2 & disk & read a sector, write a sector, give their number \\
+3 & screen & give the width, the height, and show pixels \\
+4 & keyboard and mouse & wait for the next event, and give its fields \\
+5 & network & send a packet, receive a packet \\
+6 & clock & give the date, the time, the milliseconds, and set the timer \\
+7 & speaker & play samples \\
+8 & copier & copy bytes from one place of the memory to another \\
+9 & copier & fill a place of the memory with a byte \\
+\bottomrule
+\end{tabular}
+}
+\end{center}
+
+%claude:
+Compared to real ones, these devices are very simple. A real disk
+or a real network card needs a driver of thousands of lines, because
+it does its work while the processor does something else, and then calls it back. Here,
+the machine waits until the device has finished.
+
+\subsection{The mailbox}
+
+%claude:
+How does a program talk to a device? There is no special
+instruction for this. As in most real machines, a device is behind an address:
+storing a word at this address is not
+modifying the memory but giving an order. The machine has only one such
+address, called the {mailbox}. It is the last word of the address space, where there
+is never any memory:
+
+<<constant [[Opcode.mailbox]]>>=
+(* The last word of the address space, past any memory: a message's
+ * address stored there is given to its device (machine.md). *)
+let mailbox : int = -4
+@
+
+%claude:
+The word stored there is the address of a {message} of four words, prepared in
+memory by the program: the device, the operation, and two arguments, whose
+meaning depends on the operation. The answer replaces the number of the device:
+\begin{vdiagram}
+    a + 12   | device     |     then the answer
+    a + 8    | operation  |
+    a + 4    | argument a |
+    a        | argument b |  <-- the word stored in the mailbox is the address a
+\end{vdiagram}
+The Raspberry Pi also has a mailbox, through which its processor talks to its GPU.
+In practice the place of the message is the top of the stack. The compiler pushes the four words, then [[SP]],
+which pushes the address of the last one, and then executes [[SETGLOBAL -4]] and
+[[POP 3]]. The answer is now on the top of the stack.
+
+%claude:
+So [<Machine.store()>] compares each address with the one of the mailbox:
+
+<<function [[Machine.store]]>>=
+(* A STORE or a SETGLOBAL, at pc, of w at a, n words popped for it. On a
+ * Pause the machine is put back to before the instruction, whose words
+ * are still there, above sp. *)
+let store (m : t) (pc : int) (n : int) (a : int) (w : int) : unit =
+  if a <> Opcode.mailbox then set m a w
+  else
+    try m.post m w
+    with Pause ->
+      m.sp <- m.sp - (4 * n);
+      m.pc <- pc;
+      raise Pause
+@
+
+%claude:
+[[Pause]] is raised by some hosts, such as a web page, which cannot wait in the
+middle of an instruction. The machine then goes back to where it was before the
+instruction, as if nothing happened, and will execute it again later:
+
+<<exception [[Machine.Pause]]>>=
+(* Raised by the host in a device's call (the console's read, the
+ * events' wait): the machine stops before the instruction that called
+ * it, which runs again when the machine resumes. run raises it. *)
+exception Pause
+@
+
+%claude:
+The field [[post]] is normally the following function:
+
+<<function [[Machine.mail]]>>=
+(* The message at a, given to its device: its four words, from a up, are
+ * b, a, the operation and the device, in whose place the answer goes. *)
+let mail (m : t) (a : int) : unit =
+  let r = io m (get m (a + 12)) (get m (a + 8)) (get m (a + 4)) (get m a) in
+  set m (a + 12) (Word.word r)
+@
+
+<<[[Machine.t]] mailbox field>>=
+(* What a store in the mailbox does: mail(), but for a machine whose
+ * devices are another's, which stops there (tiny-machine's MicroCPU,
+ * -jit-check's twin). *)
+mutable post : t -> int -> unit;
+@
+
+\subsection{The operations of the devices}
+
+%claude:
+[<Machine.io()>] selects the operation:
+
+<<function [[Machine.io]]>>=
+let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
+  match (dev, op) with
+  <<[[Machine.io()]] cases, console>>
+  <<[[Machine.io()]] cases, limit>>
+  <<[[Machine.io()]] cases, floor and trap handler>>
+  <<[[Machine.io()]] cases, memory size>>
+  <<[[Machine.io()]] cases, words of the kernel>>
+  <<[[Machine.io()]] cases, disk>>
+  <<[[Machine.io()]] cases, screen>>
+  <<[[Machine.io()]] cases, keyboard and mouse>>
+  <<[[Machine.io()]] cases, network>>
+  <<[[Machine.io()]] cases, clock>>
+  <<[[Machine.io()]] cases, timer>>
+  <<[[Machine.io()]] cases, speaker>>
+  <<[[Machine.io()]] cases, copier>>
+  | _ -> fail Other ("no device " ^ string_of_int dev ^ ", " ^ string_of_int op)
+@
+
+%claude:
+The machine cannot do most of these operations by itself, because they depend on
+the system where it is executed. A window is not opened in the same way on
+Linux and in a web page. So the record contains one function for each service that
+the {host} must give. This is the complete list of what u-IX needs from the outside:
+
+<<[[Machine.t]] functions of the host>>=
+(* The host, which the machine reaches only through these, so that
+ * any host can run it (hosts/): *)
+mutable put : char -> unit;  (* a byte to the console *)
+mutable get : unit -> int;  (* the console's next byte, -1 at its end *)
+mutable say : string -> unit;  (* the machine's own messages *)
+mutable written : int -> unit;  (* the disk's sector at that offset *)
+mutable show : int -> unit;  (* the screen's pixels, at that address
+                              * (pixels()) until it returns *)
+mutable wait : int -> event;  (* the next event, in ms at most *)
+mutable send : string -> unit;  (* a packet to the network *)
+mutable receive : int -> string;  (* the next one, in ms at most, or "" *)
+mutable time : unit -> int;  (* the seconds since 2000-01-01 UTC *)
+mutable hear : string -> unit;  (* samples to the speaker *)
+mutable millis : unit -> int;  (* the host's clock, in ms *)
+@
+
+%claude:
+The first device is the console, the only one needed by a simple program. Its first operation
+does not return, since it stops the machine:
+
+<<[[Machine.io()]] cases, console>>=
+| 0, 0 -> raise (Stop a)
+| 0, 1 ->
+    m.put (Char.chr (a land 0xff));
+    0
+| 0, 2 -> m.get ()
+@
+
+<<exception [[Machine.Stop]]>>=
+(* The machine stopped, its status. *)
+exception Stop of int
+@
+
+%claude:
+The memory device gives [[limit]] and the size of the memory. It also keeps two words for the kernel,
+which are never used by the machine. We will see their use in Chapter~\ref{chap:toplevel} and
+Chapter~\ref{chap:loader}:
+
+<<[[Machine.io()]] cases, limit>>=
+| 1, 2 -> m.limit
+@
+
+<<[[Machine.io()]] cases, memory size>>=
+| 1, 3 -> Word.size m.mem
+@
+
+<<[[Machine.io()]] cases, words of the kernel>>=
+| 1, 6 -> m.entry
+| 1, 7 ->
+    m.entry <- a;
+    0
+| 1, 8 -> m.names
+| 1, 9 ->
+    m.names <- a;
+    0
+@
+
+%claude:
+The disk is an array of bytes, divided in {sectors} of 1024 bytes. The machine
+modifies the array and then tells the host, which can write it to a file:
+
+<<[[Machine.t]] disk>>=
+mutable disk : bytes;  (* its sectors, empty when none *)
+@
+
+<<[[Machine.io()]] cases, disk>>=
+| 2, 0 -> sector m a b false
+| 2, 1 -> sector m a b true
+| 2, 2 -> Bytes.length m.disk / sector_size
+@
+
+<<function [[Machine.sector]]>>=
+(* The sector s, between the disk and the memory at a. *)
+let sector (m : t) (s : int) (a : int) (write : bool) : int =
+  let n = Bytes.length m.disk / sector_size in
+  if s < 0 || s >= n then fail Other ("no sector " ^ string_of_int s);
+  if a < 0 || a + sector_size > Word.size m.mem then
+    fail Address "bad address";
+  let d = s * sector_size in
+  if write then (Word.to_bytes m.mem a m.disk d sector_size; m.written d)
+  else Word.of_bytes m.disk d m.mem a sector_size;
+  0
+@
+
+<<constant [[Machine.sector_size]]>>=
+(* The disk's sectors, in bytes. *)
+let sector_size : int = 1024
+@
+
+%claude:
+The screen has one byte for each pixel, with 3 bits for the red, 3 for the green, and 2 for the blue. The program draws in its own memory, as we will see
+in Chapter~\ref{chap:graphics}, and then gives the address of the whole image. There is no way to
+modify only one pixel:
+
+<<[[Machine.io()]] cases, screen>>=
+| 3, 0 -> m.width
+| 3, 1 -> m.height
+| 3, 2 ->
+    if a < 0 || a + (m.width * m.height) > Word.size m.mem then
+      fail Address "bad address";
+    m.screen <- a;
+    m.show a;
+    0
+@
+
+%claude:
+The keyboard and the mouse are one device, because a program must be able to
+wait for both at the same time. An event has several numbers, but an operation has only
+one answer. So the first operation waits for an event and gives its kind, and the
+others give the numbers of this last event:
+
+<<[[Machine.io()]] cases, keyboard and mouse>>=
+| 4, 0 ->
+    m.event <- m.wait a;
+    kind m.event
+| 4, _ -> field m.event op
+@
+
+<<type [[Machine.event]]>>=
+(* What the user does, as the host gives it: a key's byte, typed (again
+ * and again while it is held) or let go, which not every host says
+ * (t-IX's does not); the mouse at x y with its buttons (1 left,
+ * 2 middle, 4 right); nothing in the time waited; or the end of the
+ * input. *)
+type event =
+  | Key of int
+  | Release of int
+  | Mouse of int * int * int
+  | Timeout
+  | End
+@
+
+<<functions [[Machine]] numbers of an event>>=
+(* The event's kind for its device, and its numbers. *)
+let kind (e : event) : int =
+  match e with
+  | Timeout -> 0
+  | Key _ -> 1
+  | Mouse _ -> 2
+  | Release _ -> 3
+  | End -> -1
+
+let field (e : event) (op : int) : int =
+  match (e, op) with
+  | Key k, 1 -> k
+  | Release k, 1 -> k
+  | Mouse (x, _, _), 2 -> x
+  | Mouse (_, y, _), 3 -> y
+  | Mouse (_, _, b), 4 -> b
+  | _ -> 0
+@
+
+%claude:
+The network device sends and receives whole packets of the protocol IP, without any Ethernet under
+them. If no packet arrives during [[b]] milliseconds, the answer is 0. The
+program at the other end is described in Appendix~\ref{chap:peer}:
+
+<<[[Machine.io()]] cases, network>>=
+| 5, 0 ->
+    if a < 0 || b < 0 || a + b > Word.size m.mem then
+      fail Address "bad address";
+    m.send (Word.sub m.mem a b);
+    0
+| 5, 1 ->
+    let p = m.receive b in
+    let n = min (String.length p) packet_size in
+    if a < 0 || a + n > Word.size m.mem then fail Address "bad address";
+    Word.of_string p 0 m.mem a n;
+    n
+@
+
+<<constant [[Machine.packet_size]]>>=
+(* A packet's bytes at most, received. *)
+let packet_size : int = 2048
+@
+
+%claude:
+The clock gives the date as a number of days since the year 2000 and a number of seconds in the day,
+because the number of seconds since 2000 does not fit in an integer of u-ML since 2017. Both
+come from the same reading, or they could disagree around midnight:
+
+<<[[Machine.io()]] cases, clock>>=
+| 6, 0 ->
+    let t = m.time () in
+    m.date <- (t / 86400, t mod 86400);
+    fst m.date
+| 6, 1 -> snd m.date
+(* 29 bits, so that it is an int of u-ML and never below 0 *)
+| 6, 2 -> m.millis () land 0x1fffffff
+@
+
+%claude:
+The speaker plays 8000 samples of one byte each second. It receives samples and says how many are still waiting to be heard. A program that
+plays music must always be a little in advance, and this number tells it by how much:
+
+<<[[Machine.io()]] cases, speaker>>=
+| 7, 0 ->
+    if a < 0 || b < 0 || a + b > Word.size m.mem then
+      fail Address "bad address";
+    let now = 8 * m.millis () in
+    if b > 0 then (m.hear (Word.sub m.mem a b); m.due <- max now m.due + b);
+    max 0 (m.due - now)
+@
+
+%claude:
+Finally, the copier moves many bytes at once. In a real machine this is the job
+of a {DMA} (direct memory access) controller. A loop in u-ML takes several
+instructions for each byte, and a screen has 786~432 of them:
+
+<<[[Machine.io()]] cases, copier>>=
+(* (the copier's operation is the number of bytes) *)
+| (8 | 9), n ->
+    let from = if dev = 8 then a else 0 in
+    if b < 0 || from < 0 || n < 0 || n > Word.size m.mem - max b from then
+      fail Address "bad address";
+    if dev = 8 then Word.blit m.mem a b n else Word.fill m.mem b n a;
+    0
+@
+
+%claude:
+Here are the fields of the machine that remember something between two
+operations:
+
+<<[[Machine.t]] state of the devices>>=
+mutable due : int;  (* when the speaker ends what it was given, in
+                     * samples of the clock (8 a ms) *)
+mutable date : int * int;  (* the clock's last read: its days, seconds *)
+mutable event : event;  (* the last one *)
+mutable entry : int;  (* the kernel's entry: a word the kernel sets *)
+mutable names : int;  (* the loader's table of names, for a profile *)
+mutable width : int;  (* the screen's, the host's choice (1024 by 768) *)
+mutable height : int;
+mutable screen : int;  (* the address last shown, 0 if none *)
+@
+
+\section{The traps}
+
+%claude:
+What happens when an instruction cannot be done, for example because its address is outside
+the memory? And how can a program that loops forever be stopped, if
+the machine does only what this program says? The answer is the same in all
+processors. In these cases the machine
+stops following the program and calls the kernel. This is a {trap}.
+
+%claude:
+The machine tells the kernel the cause of the trap. The first one comes from the
+timer, and the others from an instruction that failed, a {fault}:
+
+<<type [[Machine.cause]]>>=
+(* The traps' causes, as the handler is given them. *)
+type cause = Timer | Address | Overflow | Division | Other
+
+let number (c : cause) : int =
+  match c with
+  | Timer -> 1
+  | Address -> 2
+  | Overflow -> 3
+  | Division -> 4
+  | Other -> 5
+@
+
+<<exception [[Machine.Fault]]>>=
+(* An instruction that cannot be done, and what is said when the kernel
+ * has no handler for it (fault). *)
+exception Fault of cause * string
+
+let fail (c : cause) (msg : string) : 'a = raise (Fault (c, msg))
+@
+
+<<[[Machine.t]] traps>>=
+(* The traps (below), the kernel's to set. *)
+mutable floor : int;  (* the stack's lowest address, limit at first *)
+mutable vector : int;  (* the handler's code, 0 if none *)
+mutable refuge : int;  (* the word that holds a fault's sp *)
+mutable timer : int;  (* the instructions before its trap, 0: off *)
+@
+
+%claude:
+The kernel sets these fields with the device 1, and the timer with the device 6:
+
+<<[[Machine.io()]] cases, floor and trap handler>>=
+| 1, 4 ->
+    let old = m.floor in
+    m.floor <- max m.limit a;
+    old
+| 1, 5 ->
+    m.vector <- a;
+    m.refuge <- b;
+    0
+@
+
+<<[[Machine.io()]] cases, timer>>=
+| 6, 3 ->
+    let left = m.timer in
+    m.timer <- a;
+    left
+@
+
+%claude:
+A trap is nothing more than a function call that no instruction asked for. The
+machine pushes what a caller would have pushed, an argument, a closure, and a return address,
+and jumps to the handler. So the handler can be an ordinary function of u-ML:
+
+<<function [[Machine.trap]]>>=
+(* A trap: the machine leaves its instructions for the kernel's handler,
+ * as if they had called it, the cause its argument: the cause, a 0 in
+ * the closure's place and pc are pushed, then pc is the handler's. *)
+let trap (m : t) (c : cause) (pc : int) : unit =
+  push m (number c);
+  push m 0;
+  push m pc;
+  m.pc <- m.vector
+@
+
+%claude:
+A fault needs a little more care. If it happened because the stack is full, there is no
+room to push anything. So the kernel leaves in a word of the memory, whose address is
+[[refuge]], a value of [[sp]] that is known to be good:
+
+<<function [[Machine.fault]]>>=
+(* The instruction at pc cannot be done. The handler does not return to
+ * it, and the stack may have no room left, so it is given another sp,
+ * the one in the word refuge, as x86's TSS gives one. With no handler,
+ * or no such sp, the machine stops. *)
+let fault (m : t) (pc : int) (c : cause) (msg : string) : unit =
+  let stop () : unit =
+    m.say ("micro-machine: " ^ msg ^ " at pc " ^ string_of_int m.pc ^ "\n");
+    raise (Stop 3) in
+  let sp = if m.vector = 0 then 0 else get m m.refuge in
+  if sp = 0 then stop ();
+  m.sp <- sp;
+  try trap m c pc with Fault _ -> stop ()
+@
+
+%claude:
+If there is no handler, or if calling it fails too, there is nobody left to ask
+and the machine stops.
+
+%claude:
+The timer counts instructions. When it arrives at 0, the trap comes between two
+instructions, and the program does not see anything if the handler returns:
+
+<<function [[Machine.step]]>>=
+(* [step m]: an instruction, then the timer's trap when it was the last
+ * before it: the handler may return, and the next instruction then runs
+ * as if there had been no trap. *)
+let step (m : t) : unit =
+  let pc = m.pc in
+  (try execute m with
+   | Fault (c, msg) -> fault m pc c msg
+   (* (a host's, from its bytes) *)
+   | Invalid_argument _ -> fault m pc Address "bad address");
+  if m.timer > 0 then begin
+    m.timer <- m.timer - 1;
+    if m.timer = 0 then
+      try trap m Timer m.pc with Fault (c, msg) -> fault m m.pc c msg
+  end
+@
+
+%claude:
+A real timer counts time. Counting instructions has a great
+advantage for an emulator: with the same input, a program always does exactly the same thing,
+so a bug found once can be found again.
+
+%claude:
+What the kernel does with these traps, turning them into exceptions, is the subject of
+a section of Chapter~\ref{chap:threads}.
+
+\section{Starting the machine}
+
+%claude:
+At the beginning, the memory contains an {image}, a file written by the
+compiler. Its first words are a header, followed by the code and the data:
+\begin{vdiagram}
+  address   word
+     0      the size of the image
+     4      the address of the first instruction
+     8      the function to call when the memory is full
+    12, 16  the start and the end of the global variables
+    20, 24  the exception handlers
+    28, 32  hp and hl, the free part of the heap
+    36      the function that allocates
+    40      the code, then the data
+\end{vdiagram}
+The machine only looks at the second word. All the others are a convention between
+the compiler and the kernel, and you have seen, or will soon see, most of them in this book.
+
+<<function [[Machine.create]]>>=
+(* [create megs image trace]: a machine of megs MiB, the image's bytes at
+ * address 0, pc where the image says; trace: each instruction said as
+ * it runs. The host's fields do nothing until the host sets them. *)
+let create (megs : int) (image : string) (trace : bool) : t =
+  let size = megs * 1024 * 1024 in
+  let mem = Word.make size in
+  Word.of_string image 0 mem 0 (String.length image);
+  let limit = size - (size / 4) in
+  { mem; pc = Word.load mem 4; sp = size; fp = size; limit; trace;
+    ops = Array.of_list (List.map fst Opcode.all); disk = Bytes.make 0 '\000';
+    put = (fun _ -> ()); get = (fun () -> -1); say = (fun _ -> ());
+    written = (fun _ -> ()); show = (fun _ -> ()); wait = (fun _ -> End);
+    send = (fun _ -> ()); receive = (fun _ -> ""); time = (fun () -> 0);
+    hear = (fun _ -> ()); millis = (fun () -> 0); due = 0;
+    date = (0, 0); event = End; entry = 0; names = 0; width = 1024;
+    height = 768; screen = 0; post = mail;
+    floor = limit; vector = 0; refuge = 0; timer = 0 }
+@
+
+%claude:
+The functions of the host do nothing at first. Each host replaces those it can
+offer. This way the simplest one, which has only a console, needs only a
+few lines.
+
+%claude:
+Then the machine executes instructions until the exception [[Stop]] gives the status
+of the program, as in \unix:
+
+<<function [[Machine.run]]>>=
+(* [run m]: the instructions until the console's exit (the program's
+ * status: micro-ml's images exit with 2 on an uncaught
+ * exception), or a fault (3, said); the status. *)
+let run (m : t) : int = finish (fun () -> while true do step m done)
+@
+
+<<function [[Machine.finish]]>>=
+let finish (loop : unit -> unit) : int =
+  try
+    loop ();
+    0
+  with
+  | Stop n -> n
+@
+
+%claude:
+And this is all. A loop, a function of about a hundred lines for the instructions, another one for the
+devices, and we have a computer. The rest of the module is about going
+faster, measuring, and saving the state of the machine in a file. It can be found in
+Appendix~\ref{chap:extra}.
+
+\section{How far from a real processor?}
+
+%claude:
+Each instruction of this machine does what one instruction of some real processor
+does. What still separates it from a modern one is the following. The numbers say how
+many of the instructions executed by u-IX, during its boot and a session, are concerned:
+\begin{center}
+{\small
+\begin{tabular}{p{0.42\textwidth}rp{0.40\textwidth}}
+\toprule
+{\bf Here} & {\bf Share} & {\bf In real processors} \\
+\otoprule
+operands on the stack, brought there by [[LOCAL]], [[SETLOCAL]], [[DUP]], and [[POP]] & 36\% & registers \\
+[[ENTER]], [[LEAVE]], and [[RET n]] make and remove a frame & 6.8\% & x86 has the three, a RISC processor uses moves and loads \\
+[[CALL]] pushes the return address & 2.1\% & x86 does the same, ARM puts it in a register \\
+[[LOADX]] and [[STOREX]] multiply an index & 1.0\% & x86 and ARM have them, RISC-V does not in its base \\
+the operand 0 means ``on the stack'' & & two different instructions \\
+31 bits in a word of 32 & all & 32 or 64 bits \\
+\bottomrule
+\end{tabular}
+}
+\end{center}
+
+%claude:
+On the other side, many things are as in a real machine: one word for each instruction, with a constant inside
+and a prefix for the big ones, distances in the jumps, devices behind an address, a
+copier next to the processor, a timer that interrupts, and faults given to the kernel.
+
+%claude:
+The first line of the table is the only big difference. To remove it, the compiler would have to
+allocate registers. The last machine of Wirth, RISC5, on which Oberon has run since 2013, shows a middle way.
+It has 16 registers, and the compiler uses them as a small stack for the
+operands of an expression, so it is almost as simple as ours.
+
+%claude:
+A real processor also has two modes, one for the kernel
+and one for the programs, and tables that say which part of the memory each program can
+use. \unix needs both for its processes. u-IX does not, as we saw in the Overview. The
+devices are further from reality. A real computer discovers them when it starts, they
+work at the same time as the processor, they interrupt it, and they fail.
+The \book{Kernel} shows all of this for a Raspberry Pi.
+
+\section{Why not a machine for ML?}
+
+%claude:
+There is another way to design a machine for one language: to teach it this
+language. The first version of [[micro-machine]] was like that. It was
+a cousin of the ZINC machine of Xavier Leroy~\cite{zinc}, whose instructions are still the ones
+of the bytecode of \ocaml. It had about 60 instructions. An addition knew
+the representation of the integers, [[ALLOC]] made a block and called the
+collector if needed, [[CALL]] took a closure, and [[RAISE]] found the
+handler of an exception.
+
+%claude:
+Wirth did the same in 1980 with the Lilith, whose instructions, the M-code, were
+designed for the procedures of Modula-2. The Lisp machines are another
+example. The advantage is a simpler compiler and shorter programs.
+
+%claude:
+Then this machine was replaced by the one of this chapter. An ML machine hides what this book wants to
+show. If an allocation is one instruction, the reader does not see that it is
+an addition and a comparison. If the hardware calls the collector, the most interesting call of the system is
+invisible. And nobody builds such a processor today. Here is what became of these instructions:
+\begin{center}
+{\small
+\begin{tabular}{ll}
+\toprule
+{\bf In the ML machine} & {\bf Now} \\
+\otoprule
+arithmetic on tagged integers & arithmetic on words, and the compiler adds or removes the tag \\
+[[ALLOC]] & a call to a small function in the image, then stores \\
+[[FIELD]], [[SETFIELD]] & [[LOAD]], [[STORE]] \\
+[[TAG]], [[SIZE]], [[ISINT]] & a load of the header, then a shift or an [[AND]] \\
+[[ENV]] (a variable of the closure) & [[LOCAL -3]], then [[LOAD]] \\
+[[PUSHTRAP]], [[RAISE]] & a word of memory, [[SETSP]], [[SETFP]], and [[JUMPI]] \\
+[[IO]] & a store in the mailbox \\
+\bottomrule
+\end{tabular}
+}
+\end{center}
+You will see the code of the right column in Chapter~\ref{chap:codegen}. The compiler
+got a little longer, and the machine shorter.
 
 %******************************************************************************
 \chapter{The Core Library}

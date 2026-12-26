@@ -320,10 +320,53 @@ bits of its word.
 
 ## How far from a real processor
 
-The machine has 44 instructions, and each does what one instruction of
-some real processor does. What still sets it apart from a RISC one, with
-the share of the instructions that u-IX's boot and a session run
-(748 million, 2026-12-26):
+The machine has 44 instructions, and each does the work of one
+instruction of a real processor, or of two or three in a few rows.
+Theirs work mostly on registers, where these work on the stack:
+
+| here | x86 | RISC-V, or arm |
+|---|---|---|
+| CONST w | `push imm` | `addi rd, x0, imm` (`li`) |
+| LOCAL k | `push [ebp+k]` | `lw rd, k(fp)` |
+| SETLOCAL k | `pop [ebp+k]` | `sw rs, k(fp)` |
+| GLOBAL a | `push [a]` | `lui`, then `lw` |
+| SETGLOBAL a | `pop [a]` | `lui`, then `sw` |
+| POP n | `add esp, 4n` | `addi sp, sp, 4n` |
+| DUP | `push [esp]` | `addi rd, rs, 0` (`mv`) |
+| SP, FP | `push esp`, `push ebp` | `mv rd, sp`, `mv rd, fp` |
+| SETSP, SETFP | `pop esp`, `pop ebp` | `mv sp, rs`, `mv fp, rs` |
+| LOAD k | `mov eax, [ebx+k]` | `lw rd, k(rs)` |
+| STORE k | `mov [ebx+k], eax` | `sw rs, k(rd)` |
+| LOADX k, STOREX k | `mov eax, [ebx+4*ecx+k]`, and to it | arm: `ldr`, `str r, [b, i, lsl #2]`, without the k |
+| LOADB k, STOREB k | `movzx eax, byte [ebx+ecx+k]`, `mov [ebx+ecx+k], al` | arm: `ldrb`, `strb r, [b, i]`, without the k |
+| ADD, SUB, MUL | `add`, `sub`, `imul` | the same names, and `addi` |
+| DIV, MOD | `idiv`, which gives both | `div`, `rem` |
+| NEG | `neg` | `sub rd, x0, rs` (`neg`) |
+| AND, OR, XOR | the same names | the same names, and `andi`... |
+| LSL, LSR, ASR | `shl`, `shr`, `sar` | `sll`, `srl`, `sra`, and `slli`... |
+| LT, LE, GT, GE | `cmp`, then `setl`... | `slt`, its operands swapped or an `xori` after it |
+| EQ, NE | `cmp`, then `sete`, `setne` | `sub`, then `seqz`, `snez` |
+| JUMP d | `jmp rel` | `jal x0, d` (`j`) |
+| JUMPZ d, JUMPNZ d | `test`, then `jz`, `jnz` | `beq`, `bne` with x0 (`beqz`, `bnez`) |
+| JUMPI | `jmp eax` | `jalr x0, rs` (`jr`) |
+| CALL a | `call`, and `call eax` when a is popped | `jal ra`, `jalr ra`: the return address in a register |
+| ENTER | `enter 0, 0` | a store and moves |
+| LEAVE | `leave` | a move and a load |
+| RET n | `ret n`, its n in bytes | `jalr x0, ra` (`ret`), and an `addi` of sp |
+| EXT h | none, its operands are of 32 bits | `lui` |
+
+CALL, ENTER, LEAVE and RET are x86's; the loads, the stores, the
+branches and the immediates are nearer to a RISC processor's. Two
+things have no opcode here. A device is reached by a store, as on
+RISC. The return from a trap is LEAVE and RET 2, where x86 has `iret`
+and RISC-V `mret`: those also give back the privilege the trap took,
+and this machine has no privilege. And CALL's operand is an address
+where a jump's is a distance; x86, arm and RISC-V take a distance for
+both.
+
+What still sets the machine apart from a RISC one, with the share of the
+instructions that u-IX's boot and a session run (748 million,
+2026-12-26):
 
 | here | share | in real processors |
 |---|---|---|

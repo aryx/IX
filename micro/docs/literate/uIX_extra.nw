@@ -277,3 +277,272 @@ external resume : unit -> 'a = "resume"
 
 let () = init ()
 @
+
+\section{[[micro/machine/]]}
+
+%claude: for the advanced topics: the JIT, the measures, a machine saved
+% and resumed.
+
+<<function [[Opcode.of_name]]>>=
+let rec find (s : string) (l : (t * string) list) : t =
+  match l with
+  | [] -> raise Not_found
+  | (o, n) :: _ when n = s -> o
+  | _ :: rest -> find s rest
+
+(* [of_name s]: the opcode named s in the assembly text; raises
+ * Not_found. *)
+let of_name (s : string) : t = find s all
+@
+
+<<function [[Machine.opcode]]>>=
+(* The opcode of the instruction at pc, after its EXT if it has one. *)
+let opcode (m : t) (pc : int) : int =
+  let w = get m pc land 0xff in
+  if w = ext then get m (pc + 4) land 0xff else w
+@
+
+<<functions [[Machine]] most and ran>>=
+(* For who runs instructions in step's place (a JIT, micro-cpu):
+ * [most m k], how many of k it may run, the timer's last left to step;
+ * [ran m n], n were run. *)
+let most (m : t) (k : int) : int =
+  if m.timer > 0 then min k (m.timer - 1) else k
+let ran (m : t) (n : int) : unit =
+  if m.timer > 0 then m.timer <- m.timer - n
+@
+
+<<functions [[Machine]] state and resume>>=
+(* The machine as a file, [state m], and the machine of such a file, as
+ * it was, [resume s trace]: the 4 registers and the screen's (its size, its
+ * address), the table of names, then the memory. The disk is apart, the
+ * host's: the same file as then. *)
+let registers : int = 12
+
+let state (m : t) : string =
+  let r = Word.make (4 * registers) in
+  List.iteri (fun i w -> Word.store r (4 * i) w)
+    [ m.pc; m.sp; m.fp; m.entry; m.width; m.height; m.screen; m.names;
+      m.floor; m.vector; m.refuge; m.timer ];
+  Word.sub r 0 (4 * registers) ^ Word.sub m.mem 0 (Word.size m.mem)
+
+let resume (s : string) (trace : bool) : t =
+  let n = 4 * registers in
+  let r = Word.make n in
+  Word.of_string s 0 r 0 n;
+  let m = create ((String.length s - n) / (1024 * 1024)) "" trace in
+  Word.of_string s n m.mem 0 (String.length s - n);
+  { m with pc = Word.load r 0; sp = Word.load r 4; fp = Word.load r 8;
+    entry = Word.load r 12; width = Word.load r 16; height = Word.load r 20;
+    screen = Word.load r 24; names = Word.load r 28;
+    floor = Word.load r 32; vector = Word.load r 36; refuge = Word.load r 40;
+    timer = Word.load r 44 }
+@
+
+<<functions [[Machine]] pixels of the screen>>=
+(* [pixels m a]: the screen's pixels at the address a. *)
+let pixels (m : t) (a : int) : string = Word.sub m.mem a (m.width * m.height)
+
+(* The screen last shown, if any, shown again: by a host on resuming. *)
+let show_again (m : t) : unit = if m.screen <> 0 then m.show m.screen
+@
+
+<<function [[Machine.run_by]]>>=
+(* [run_by m native]: run, native first running from pc what it can: the
+ * same instructions, run by another (tiny-machine, through t-IX's
+ * microcpu call), up to one it leaves to step (a device's call, one
+ * that faults, or the end of its own count). *)
+let run_by (m : t) (native : t -> unit) : int =
+  finish (fun () -> while true do native m; step m done)
+@
+
+<<globals [[Machine]] JIT>>=
+(* The machine's JIT, when the build has one (jit/arm32/), which sets
+ * this: for a machine, and whether to check the code (-jit-check),
+ * run_by's native, or None where it cannot make code; and what it did,
+ * said (-count). *)
+let jit : (t -> bool -> (t -> unit) option) option ref = ref None
+let jit_counts : (unit -> string) ref = ref (fun () -> "")
+@
+
+<<function [[Machine.counted]]>>=
+(* [counted m]: run, and the instructions it ran (the one that stopped it
+ * not counted), by opcode (Opcode.code's index). A run is the same each
+ * time, to the instruction, when its input is (micro/tests/speed.sh,
+ * micro/tests/measure.sh). A loop of its own, so that run pays nothing
+ * for the count. *)
+let counted (m : t) : int * int array =
+  let n = Array.make (Array.length m.ops) 0 in
+  let status =
+    finish (fun () ->
+        while true do
+          let w = opcode m m.pc in
+          step m;
+          n.(w) <- n.(w) + 1
+        done)
+  in
+  (status, n)
+@
+
+\subsection*{[[micro/machine/Opcode.ml]]}
+
+<<micro/machine/Opcode.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The machine's instructions, shared by micro-ml, which emits them,
+ * and micro-machine, which runs them. What each one does is in
+ * micro/docs/machine.md.
+ *
+ * In an image an instruction is a word, its opcode's number and its
+ * operand (Compile.write). The number is the opcode's rank in the type, which all
+ * lists in the same order, with its name in the assembly text.
+ *)
+
+(*****************************************************************************)
+(* The instructions *)
+(*****************************************************************************)
+
+<<type [[Opcode.t]]>>
+
+<<constant [[Opcode.all]]>>
+
+(*****************************************************************************)
+(* Numbers and names *)
+(*****************************************************************************)
+
+<<functions [[Opcode]] numbers and names>>
+
+<<function [[Opcode.of_name]]>>
+
+<<function [[Opcode.relative]]>>
+
+(*****************************************************************************)
+(* The devices *)
+(*****************************************************************************)
+
+<<constant [[Opcode.mailbox]]>>
+@
+
+\subsection*{[[micro/machine/Machine.ml]]}
+
+<<micro/machine/Machine.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The machine of u-IX: its state, its instructions run one at a time,
+ * its console. What each instruction does, the layout of an image, of
+ * a frame and of a block are in micro/docs/machine.md, the file to
+ * read with this one.
+ *
+ * This module is the host's, written in OCaml for the host (it reads
+ * and writes words of 32 bits with Int32), like t-IX's TinyMachine:
+ * the hardware u-IX runs on, not a part of u-IX. Its only u-ML part is
+ * Opcode, which micro-ml shares.
+ *
+ * The machine knows words, not ML: no ints, blocks, closures,
+ * exceptions or allocation, which micro-ml's code makes of loads,
+ * stores and jumps (micro/docs/plans/done/plan_classic_machine.md).
+ *
+ * dropped:
+ * Against t-IX's machine (TinyMachine, its CPU ARM-like): the
+ * registers; the two modes, the system calls and eret, a trap here
+ * being a call that no instruction made; base and bound and the pages;
+ * the cores; the sound's voices, mixed, the speaker here
+ * taking one stream; the network's card, the device carrying IP's
+ * packets themselves, to and from the host's end of the wire
+ * (peer/Peer); and the front ends in a browser and on a socket, u-IX's
+ * window being tiny-machine's (Display).
+ *)
+
+(*****************************************************************************)
+(* The machine's state *)
+(*****************************************************************************)
+
+<<type [[Machine.event]]>>
+
+<<type [[Machine.t]]>>
+
+<<exception [[Machine.Stop]]>>
+
+<<exception [[Machine.Pause]]>>
+
+<<type [[Machine.cause]]>>
+
+<<exception [[Machine.Fault]]>>
+
+(*****************************************************************************)
+(* Words, ints and the stack *)
+(*****************************************************************************)
+
+<<functions [[Machine]] get and set>>
+
+<<function [[Machine.of_bool]]>>
+
+<<functions [[Machine]] push and pop>>
+
+(*****************************************************************************)
+(* The devices *)
+(*****************************************************************************)
+
+<<constant [[Machine.sector_size]]>>
+
+<<constant [[Machine.packet_size]]>>
+
+<<functions [[Machine]] numbers of an event>>
+
+<<function [[Machine.sector]]>>
+
+<<function [[Machine.io]]>>
+
+<<function [[Machine.mail]]>>
+
+<<function [[Machine.store]]>>
+
+(*****************************************************************************)
+(* An instruction *)
+(*****************************************************************************)
+
+<<function [[Machine.second]]>>
+
+<<function [[Machine.binary]]>>
+
+<<constant [[Machine.ext]]>>
+
+<<function [[Machine.opcode]]>>
+
+<<function [[Machine.execute]]>>
+
+(*****************************************************************************)
+(* The traps *)
+(*****************************************************************************)
+
+<<function [[Machine.trap]]>>
+
+<<function [[Machine.fault]]>>
+
+<<function [[Machine.step]]>>
+
+<<functions [[Machine]] most and ran>>
+
+(*****************************************************************************)
+(* An image, and its run *)
+(*****************************************************************************)
+
+<<function [[Machine.create]]>>
+
+<<functions [[Machine]] state and resume>>
+
+<<functions [[Machine]] pixels of the screen>>
+
+<<function [[Machine.finish]]>>
+
+<<function [[Machine.run]]>>
+
+<<function [[Machine.run_by]]>>
+
+<<globals [[Machine]] JIT>>
+
+<<function [[Machine.counted]]>>
+@
+

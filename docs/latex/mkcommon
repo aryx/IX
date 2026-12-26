@@ -49,13 +49,17 @@ $DOC.tex: $SRC_ORIG $TOP/docs/latex/About.nw defs_and_uses.list
 # named as the book's chunks are, from ix's root. When a source does not
 # compile, the list is empty, and syncweb then finds a definition by the
 # name of its chunk only: <<function [[Heap.copy]]>>=.
+# The index has also the files that the sources need and the book does
+# not have, which syncweb would refuse: they are left out.
 defs_and_uses.list: $SRC_ORIG $SRC_FILES
 	>$target
 	if(! ~ $#SRC_VIEWS 0)
-		@{cd $TOP && $INDEX $SRC_VIEWS} > $target || {
+		@{cd $TOP && $INDEX $SRC_VIEWS} > $target.all || {
 			echo 'no index: links by the chunks'' names only'
-			>$target
+			>$target.all
 		}
+	for(i in $SRC_VIEWS) grep ':'$i':' $target.all >> $target
+	rm -f $target.all
 	status=()
 
 # (the answers are read from the terminal: a recipe's own input is its

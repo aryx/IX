@@ -1,3 +1,4 @@
+(*s: micro/machine/Machine.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -30,6 +31,7 @@
 (* The machine's state *)
 (*****************************************************************************)
 
+(*s: type [[Machine.event]] *)
 (* What the user does, as the host gives it: a key's byte, typed (again
  * and again while it is held) or let go, which not every host says
  * (t-IX's does not); the mouse at x y with its buttons (1 left,
@@ -41,16 +43,25 @@ type event =
   | Mouse of int * int * int
   | Timeout
   | End
+(*e: type [[Machine.event]] *)
 
+(*s: type [[Machine.t]] *)
 type t = {
+  (*s: [[Machine.t]] memory and registers *)
   mem : Word.mem;  (* the host's: bytes, or tiny-machine's own memory *)
   mutable pc : int;
   mutable sp : int;
   mutable fp : int;
   limit : int;  (* the stack's bottom, three fourths of the memory up *)
+  (*e: [[Machine.t]] memory and registers *)
+  (*s: [[Machine.t]] execution fields *)
   ops : Opcode.t array;
   trace : bool;
+  (*e: [[Machine.t]] execution fields *)
+  (*s: [[Machine.t]] disk *)
   mutable disk : bytes;  (* its sectors, empty when none *)
+  (*e: [[Machine.t]] disk *)
+  (*s: [[Machine.t]] functions of the host *)
   (* The host, which the machine reaches only through these, so that
    * any host can run it (hosts/): *)
   mutable put : char -> unit;  (* a byte to the console *)
@@ -65,6 +76,8 @@ type t = {
   mutable time : unit -> int;  (* the seconds since 2000-01-01 UTC *)
   mutable hear : string -> unit;  (* samples to the speaker *)
   mutable millis : unit -> int;  (* the host's clock, in ms *)
+  (*e: [[Machine.t]] functions of the host *)
+  (*s: [[Machine.t]] state of the devices *)
   mutable due : int;  (* when the speaker ends what it was given, in
                        * samples of the clock (8 a ms) *)
   mutable date : int * int;  (* the clock's last read: its days, seconds *)
@@ -74,25 +87,36 @@ type t = {
   mutable width : int;  (* the screen's, the host's choice (1024 by 768) *)
   mutable height : int;
   mutable screen : int;  (* the address last shown, 0 if none *)
+  (*e: [[Machine.t]] state of the devices *)
+  (*s: [[Machine.t]] mailbox field *)
   (* What a store in the mailbox does: mail(), but for a machine whose
    * devices are another's, which stops there (tiny-machine's MicroCPU,
    * -jit-check's twin). *)
   mutable post : t -> int -> unit;
+  (*e: [[Machine.t]] mailbox field *)
+  (*s: [[Machine.t]] traps *)
   (* The traps (below), the kernel's to set. *)
   mutable floor : int;  (* the stack's lowest address, limit at first *)
   mutable vector : int;  (* the handler's code, 0 if none *)
   mutable refuge : int;  (* the word that holds a fault's sp *)
   mutable timer : int;  (* the instructions before its trap, 0: off *)
+  (*e: [[Machine.t]] traps *)
 }
+(*e: type [[Machine.t]] *)
 
+(*s: exception [[Machine.Stop]] *)
 (* The machine stopped, its status. *)
 exception Stop of int
+(*e: exception [[Machine.Stop]] *)
 
+(*s: exception [[Machine.Pause]] *)
 (* Raised by the host in a device's call (the console's read, the
  * events' wait): the machine stops before the instruction that called
  * it, which runs again when the machine resumes. run raises it. *)
 exception Pause
+(*e: exception [[Machine.Pause]] *)
 
+(*s: type [[Machine.cause]] *)
 (* The traps' causes, as the handler is given them. *)
 type cause = Timer | Address | Overflow | Division | Other
 
@@ -103,17 +127,21 @@ let number (c : cause) : int =
   | Overflow -> 3
   | Division -> 4
   | Other -> 5
+(*e: type [[Machine.cause]] *)
 
+(*s: exception [[Machine.Fault]] *)
 (* An instruction that cannot be done, and what is said when the kernel
  * has no handler for it (fault). *)
 exception Fault of cause * string
 
 let fail (c : cause) (msg : string) : 'a = raise (Fault (c, msg))
+(*e: exception [[Machine.Fault]] *)
 
 (*****************************************************************************)
 (* Words, ints and the stack *)
 (*****************************************************************************)
 
+(*s: functions [[Machine]] get and set *)
 (* A word, its address checked (Word does not). *)
 let get (m : t) (a : int) : int =
   if a < 0 || a + 4 > Word.size m.mem then fail Address "bad address";
@@ -122,10 +150,14 @@ let get (m : t) (a : int) : int =
 let set (m : t) (a : int) (w : int) : unit =
   if a < 0 || a + 4 > Word.size m.mem then fail Address "bad address";
   Word.store m.mem a w
+(*e: functions [[Machine]] get and set *)
 
+(*s: function [[Machine.of_bool]] *)
 (* A comparison's result: the word 1 or 0. *)
 let of_bool (b : bool) : int = if b then 1 else 0
+(*e: function [[Machine.of_bool]] *)
 
+(*s: functions [[Machine]] push and pop *)
 let push (m : t) (w : int) : unit =
   m.sp <- m.sp - 4;
   if m.sp < m.floor then fail Overflow "stack overflow";
@@ -135,17 +167,23 @@ let pop (m : t) : int =
   let w = get m m.sp in
   m.sp <- m.sp + 4;
   w
+(*e: functions [[Machine]] push and pop *)
 
 (*****************************************************************************)
 (* The devices *)
 (*****************************************************************************)
 
+(*s: constant [[Machine.sector_size]] *)
 (* The disk's sectors, in bytes. *)
 let sector_size : int = 1024
+(*e: constant [[Machine.sector_size]] *)
 
+(*s: constant [[Machine.packet_size]] *)
 (* A packet's bytes at most, received. *)
 let packet_size : int = 2048
+(*e: constant [[Machine.packet_size]] *)
 
+(*s: functions [[Machine]] numbers of an event *)
 (* The event's kind for its device, and its numbers. *)
 let kind (e : event) : int =
   match e with
@@ -163,7 +201,9 @@ let field (e : event) (op : int) : int =
   | Mouse (_, y, _), 3 -> y
   | Mouse (_, _, b), 4 -> b
   | _ -> 0
+(*e: functions [[Machine]] numbers of an event *)
 
+(*s: function [[Machine.sector]] *)
 (* The sector s, between the disk and the memory at a. *)
 let sector (m : t) (s : int) (a : int) (write : bool) : int =
   let n = Bytes.length m.disk / sector_size in
@@ -174,15 +214,22 @@ let sector (m : t) (s : int) (a : int) (write : bool) : int =
   if write then (Word.to_bytes m.mem a m.disk d sector_size; m.written d)
   else Word.of_bytes m.disk d m.mem a sector_size;
   0
+(*e: function [[Machine.sector]] *)
 
+(*s: function [[Machine.io]] *)
 let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
   match (dev, op) with
+  (*s: [[Machine.io()]] cases, console *)
   | 0, 0 -> raise (Stop a)
   | 0, 1 ->
       m.put (Char.chr (a land 0xff));
       0
   | 0, 2 -> m.get ()
+  (*e: [[Machine.io()]] cases, console *)
+  (*s: [[Machine.io()]] cases, limit *)
   | 1, 2 -> m.limit
+  (*e: [[Machine.io()]] cases, limit *)
+  (*s: [[Machine.io()]] cases, floor and trap handler *)
   | 1, 4 ->
       let old = m.floor in
       m.floor <- max m.limit a;
@@ -191,7 +238,11 @@ let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
       m.vector <- a;
       m.refuge <- b;
       0
+  (*e: [[Machine.io()]] cases, floor and trap handler *)
+  (*s: [[Machine.io()]] cases, memory size *)
   | 1, 3 -> Word.size m.mem
+  (*e: [[Machine.io()]] cases, memory size *)
+  (*s: [[Machine.io()]] cases, words of the kernel *)
   | 1, 6 -> m.entry
   | 1, 7 ->
       m.entry <- a;
@@ -200,9 +251,13 @@ let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
   | 1, 9 ->
       m.names <- a;
       0
+  (*e: [[Machine.io()]] cases, words of the kernel *)
+  (*s: [[Machine.io()]] cases, disk *)
   | 2, 0 -> sector m a b false
   | 2, 1 -> sector m a b true
   | 2, 2 -> Bytes.length m.disk / sector_size
+  (*e: [[Machine.io()]] cases, disk *)
+  (*s: [[Machine.io()]] cases, screen *)
   | 3, 0 -> m.width
   | 3, 1 -> m.height
   | 3, 2 ->
@@ -211,10 +266,14 @@ let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
       m.screen <- a;
       m.show a;
       0
+  (*e: [[Machine.io()]] cases, screen *)
+  (*s: [[Machine.io()]] cases, keyboard and mouse *)
   | 4, 0 ->
       m.event <- m.wait a;
       kind m.event
   | 4, _ -> field m.event op
+  (*e: [[Machine.io()]] cases, keyboard and mouse *)
+  (*s: [[Machine.io()]] cases, network *)
   | 5, 0 ->
       if a < 0 || b < 0 || a + b > Word.size m.mem then
         fail Address "bad address";
@@ -226,6 +285,8 @@ let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
       if a < 0 || a + n > Word.size m.mem then fail Address "bad address";
       Word.of_string p 0 m.mem a n;
       n
+  (*e: [[Machine.io()]] cases, network *)
+  (*s: [[Machine.io()]] cases, clock *)
   | 6, 0 ->
       let t = m.time () in
       m.date <- (t / 86400, t mod 86400);
@@ -233,16 +294,22 @@ let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
   | 6, 1 -> snd m.date
   (* 29 bits, so that it is an int of u-ML and never below 0 *)
   | 6, 2 -> m.millis () land 0x1fffffff
+  (*e: [[Machine.io()]] cases, clock *)
+  (*s: [[Machine.io()]] cases, timer *)
   | 6, 3 ->
       let left = m.timer in
       m.timer <- a;
       left
+  (*e: [[Machine.io()]] cases, timer *)
+  (*s: [[Machine.io()]] cases, speaker *)
   | 7, 0 ->
       if a < 0 || b < 0 || a + b > Word.size m.mem then
         fail Address "bad address";
       let now = 8 * m.millis () in
       if b > 0 then (m.hear (Word.sub m.mem a b); m.due <- max now m.due + b);
       max 0 (m.due - now)
+  (*e: [[Machine.io()]] cases, speaker *)
+  (*s: [[Machine.io()]] cases, copier *)
   (* (the copier's operation is the number of bytes) *)
   | (8 | 9), n ->
       let from = if dev = 8 then a else 0 in
@@ -250,14 +317,19 @@ let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
         fail Address "bad address";
       if dev = 8 then Word.blit m.mem a b n else Word.fill m.mem b n a;
       0
+  (*e: [[Machine.io()]] cases, copier *)
   | _ -> fail Other ("no device " ^ string_of_int dev ^ ", " ^ string_of_int op)
+(*e: function [[Machine.io]] *)
 
+(*s: function [[Machine.mail]] *)
 (* The message at a, given to its device: its four words, from a up, are
  * b, a, the operation and the device, in whose place the answer goes. *)
 let mail (m : t) (a : int) : unit =
   let r = io m (get m (a + 12)) (get m (a + 8)) (get m (a + 4)) (get m a) in
   set m (a + 12) (Word.word r)
+(*e: function [[Machine.mail]] *)
 
+(*s: function [[Machine.store]] *)
 (* A STORE or a SETGLOBAL, at pc, of w at a, n words popped for it. On a
  * Pause the machine is put back to before the instruction, whose words
  * are still there, above sp. *)
@@ -269,15 +341,19 @@ let store (m : t) (pc : int) (n : int) (a : int) (w : int) : unit =
       m.sp <- m.sp - (4 * n);
       m.pc <- pc;
       raise Pause
+(*e: function [[Machine.store]] *)
 
 (*****************************************************************************)
 (* An instruction *)
 (*****************************************************************************)
 
+(*s: function [[Machine.second]] *)
 (* The second operand: the instruction's own, x, or when x is 0 the
  * word on top. *)
 let second (m : t) (x : int) : int = if x <> 0 then x else pop m
+(*e: function [[Machine.second]] *)
 
+(*s: function [[Machine.binary]] *)
 (* An arithmetic instruction or a comparison, on words, not ints:
  * micro-ml tags and untags (machine.md). opti: a match, not a function
  * passed to apply, which OCaml called through caml_apply2. *)
@@ -306,18 +382,25 @@ let binary (m : t) (op : Opcode.t) (x : int) : unit =
      | Opcode.Le -> of_bool (a <= b)
      | Opcode.Gt -> of_bool (a > b)
      | _ -> of_bool (a >= b))
+(*e: function [[Machine.binary]] *)
 
+(*s: constant [[Machine.ext]] *)
 let ext : int = Opcode.code Opcode.Ext
+(*e: constant [[Machine.ext]] *)
 
+(*s: function [[Machine.opcode]] *)
 (* The opcode of the instruction at pc, after its EXT if it has one. *)
 let opcode (m : t) (pc : int) : int =
   let w = get m pc land 0xff in
   if w = ext then get m (pc + 4) land 0xff else w
+(*e: function [[Machine.opcode]] *)
 
+(*s: function [[Machine.execute]] *)
 (* The instruction at pc. *)
 let execute (m : t) : unit =
   let pc = m.pc in
   let w = get m pc in
+  (*s: [[Machine.execute()]] decode the instruction *)
   (* an instruction's word: its opcode in the low 8 bits, its operand,
    * signed, in the 23 above; after an EXT, the EXT's operand is the
    * operand's top bits (machine.md) *)
@@ -328,14 +411,18 @@ let execute (m : t) : unit =
       (w2, Word.word (((w asr 8) lsl 23) lor ((w2 asr 8) land 0x7fffff)),
        pc + 8)
   in
+  (*e: [[Machine.execute()]] decode the instruction *)
   let w = w land 0xff in
   if w >= Array.length m.ops then fail Other "bad opcode";
   let op = m.ops.(w) in
+  (*s: [[Machine.execute()]] trace the instruction *)
   if m.trace then
     m.say
       (string_of_int pc ^ " " ^ Opcode.name op ^ " " ^ string_of_int x ^ "\n");
+  (*e: [[Machine.execute()]] trace the instruction *)
   m.pc <- next;
   match op with
+  (*s: [[Machine.execute()]] cases, constants and variables *)
   | Opcode.Const -> push m x
   | Opcode.Local -> push m (get m (m.fp - (4 * (x + 1))))
   | Opcode.Setlocal -> set m (m.fp - (4 * (x + 1))) (pop m)
@@ -343,6 +430,8 @@ let execute (m : t) : unit =
   | Opcode.Setglobal -> store m pc 1 x (pop m)
   | Opcode.Pop -> m.sp <- m.sp + (4 * x)
   | Opcode.Dup -> push m (get m m.sp)
+  (*e: [[Machine.execute()]] cases, constants and variables *)
+  (*s: [[Machine.execute()]] cases, memory *)
   | Opcode.Load -> push m (get m (pop m + x))
   | Opcode.Store ->
       let v = pop m in
@@ -370,17 +459,23 @@ let execute (m : t) : unit =
       let i = pop m in
       let s = pop m in
       Word.set_byte m.mem (s + i + x) c
+  (*e: [[Machine.execute()]] cases, memory *)
+  (*s: [[Machine.execute()]] cases, arithmetic *)
   | Opcode.Add | Opcode.Sub | Opcode.Mul | Opcode.Div | Opcode.Mod
   | Opcode.And | Opcode.Or | Opcode.Xor | Opcode.Lsl | Opcode.Lsr
   | Opcode.Asr | Opcode.Eq | Opcode.Ne | Opcode.Lt | Opcode.Le | Opcode.Gt
   | Opcode.Ge ->
       binary m op x
   | Opcode.Neg -> push m (Word.word (-pop m))
+  (*e: [[Machine.execute()]] cases, arithmetic *)
+  (*s: [[Machine.execute()]] cases, jumps *)
   (* (a distance from the instruction, in words) *)
   | Opcode.Jump -> m.pc <- pc + (4 * x)
   | Opcode.Jumpz -> if pop m = 0 then m.pc <- pc + (4 * x)
   | Opcode.Jumpnz -> if pop m <> 0 then m.pc <- pc + (4 * x)
   | Opcode.Jumpi -> m.pc <- pop m
+  (*e: [[Machine.execute()]] cases, jumps *)
+  (*s: [[Machine.execute()]] cases, calls *)
   (* A call as x86's: CALL pushes the return address, the callee's
    * ENTER and LEAVE make and drop its frame, RET n drops the n words
    * under the return address (machine.md). *)
@@ -397,15 +492,20 @@ let execute (m : t) : unit =
   | Opcode.Ret ->
       m.pc <- pop m;
       m.sp <- m.sp + (4 * x)
+  (*e: [[Machine.execute()]] cases, calls *)
+  (*s: [[Machine.execute()]] cases, registers *)
   | Opcode.Sp -> push m m.sp
   | Opcode.Setsp -> m.sp <- pop m
   | Opcode.Fp -> push m m.fp
   | Opcode.Setfp -> m.fp <- pop m
+  (*e: [[Machine.execute()]] cases, registers *)
+(*e: function [[Machine.execute]] *)
 
 (*****************************************************************************)
 (* The traps *)
 (*****************************************************************************)
 
+(*s: function [[Machine.trap]] *)
 (* A trap: the machine leaves its instructions for the kernel's handler,
  * as if they had called it, the cause its argument: the cause, a 0 in
  * the closure's place and pc are pushed, then pc is the handler's. *)
@@ -414,7 +514,9 @@ let trap (m : t) (c : cause) (pc : int) : unit =
   push m 0;
   push m pc;
   m.pc <- m.vector
+(*e: function [[Machine.trap]] *)
 
+(*s: function [[Machine.fault]] *)
 (* The instruction at pc cannot be done. The handler does not return to
  * it, and the stack may have no room left, so it is given another sp,
  * the one in the word refuge, as x86's TSS gives one. With no handler,
@@ -427,7 +529,9 @@ let fault (m : t) (pc : int) (c : cause) (msg : string) : unit =
   if sp = 0 then stop ();
   m.sp <- sp;
   try trap m c pc with Fault _ -> stop ()
+(*e: function [[Machine.fault]] *)
 
+(*s: function [[Machine.step]] *)
 (* [step m]: an instruction, then the timer's trap when it was the last
  * before it: the handler may return, and the next instruction then runs
  * as if there had been no trap. *)
@@ -442,7 +546,9 @@ let step (m : t) : unit =
     if m.timer = 0 then
       try trap m Timer m.pc with Fault (c, msg) -> fault m m.pc c msg
   end
+(*e: function [[Machine.step]] *)
 
+(*s: functions [[Machine]] most and ran *)
 (* For who runs instructions in step's place (a JIT, micro-cpu):
  * [most m k], how many of k it may run, the timer's last left to step;
  * [ran m n], n were run. *)
@@ -450,11 +556,13 @@ let most (m : t) (k : int) : int =
   if m.timer > 0 then min k (m.timer - 1) else k
 let ran (m : t) (n : int) : unit =
   if m.timer > 0 then m.timer <- m.timer - n
+(*e: functions [[Machine]] most and ran *)
 
 (*****************************************************************************)
 (* An image, and its run *)
 (*****************************************************************************)
 
+(*s: function [[Machine.create]] *)
 (* [create megs image trace]: a machine of megs MiB, the image's bytes at
  * address 0, pc where the image says; trace: each instruction said as
  * it runs. The host's fields do nothing until the host sets them. *)
@@ -472,7 +580,9 @@ let create (megs : int) (image : string) (trace : bool) : t =
     date = (0, 0); event = End; entry = 0; names = 0; width = 1024;
     height = 768; screen = 0; post = mail;
     floor = limit; vector = 0; refuge = 0; timer = 0 }
+(*e: function [[Machine.create]] *)
 
+(*s: functions [[Machine]] state and resume *)
 (* The machine as a file, [state m], and the machine of such a file, as
  * it was, [resume s trace]: the 4 registers and the screen's (its size, its
  * address), the table of names, then the memory. The disk is apart, the
@@ -497,39 +607,51 @@ let resume (s : string) (trace : bool) : t =
     screen = Word.load r 24; names = Word.load r 28;
     floor = Word.load r 32; vector = Word.load r 36; refuge = Word.load r 40;
     timer = Word.load r 44 }
+(*e: functions [[Machine]] state and resume *)
 
+(*s: functions [[Machine]] pixels of the screen *)
 (* [pixels m a]: the screen's pixels at the address a. *)
 let pixels (m : t) (a : int) : string = Word.sub m.mem a (m.width * m.height)
 
 (* The screen last shown, if any, shown again: by a host on resuming. *)
 let show_again (m : t) : unit = if m.screen <> 0 then m.show m.screen
+(*e: functions [[Machine]] pixels of the screen *)
 
+(*s: function [[Machine.finish]] *)
 let finish (loop : unit -> unit) : int =
   try
     loop ();
     0
   with
   | Stop n -> n
+(*e: function [[Machine.finish]] *)
 
+(*s: function [[Machine.run]] *)
 (* [run m]: the instructions until the console's exit (the program's
  * status: micro-ml's images exit with 2 on an uncaught
  * exception), or a fault (3, said); the status. *)
 let run (m : t) : int = finish (fun () -> while true do step m done)
+(*e: function [[Machine.run]] *)
 
+(*s: function [[Machine.run_by]] *)
 (* [run_by m native]: run, native first running from pc what it can: the
  * same instructions, run by another (tiny-machine, through t-IX's
  * microcpu call), up to one it leaves to step (a device's call, one
  * that faults, or the end of its own count). *)
 let run_by (m : t) (native : t -> unit) : int =
   finish (fun () -> while true do native m; step m done)
+(*e: function [[Machine.run_by]] *)
 
+(*s: globals [[Machine]] JIT *)
 (* The machine's JIT, when the build has one (jit/arm32/), which sets
  * this: for a machine, and whether to check the code (-jit-check),
  * run_by's native, or None where it cannot make code; and what it did,
  * said (-count). *)
 let jit : (t -> bool -> (t -> unit) option) option ref = ref None
 let jit_counts : (unit -> string) ref = ref (fun () -> "")
+(*e: globals [[Machine]] JIT *)
 
+(*s: function [[Machine.counted]] *)
 (* [counted m]: run, and the instructions it ran (the one that stopped it
  * not counted), by opcode (Opcode.code's index). A run is the same each
  * time, to the instruction, when its input is (micro/tests/speed.sh,
@@ -546,3 +668,5 @@ let counted (m : t) : int * int array =
         done)
   in
   (status, n)
+(*e: function [[Machine.counted]] *)
+(*e: micro/machine/Machine.ml *)

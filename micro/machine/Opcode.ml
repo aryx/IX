@@ -1,3 +1,4 @@
+(*s: micro/machine/Opcode.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -14,6 +15,7 @@
 (* The instructions *)
 (*****************************************************************************)
 
+(*s: type [[Opcode.t]] *)
 type t =
   | Const | Local | Setlocal | Global | Setglobal
   | Pop | Dup | Load | Store | Loadx | Storex | Loadb | Storeb
@@ -21,7 +23,9 @@ type t =
   | Eq | Ne | Lt | Le | Gt | Ge
   | Jump | Jumpz | Jumpnz | Jumpi | Call | Ret
   | Sp | Setsp | Fp | Setfp | Ext | Enter | Leave
+(*e: type [[Opcode.t]] *)
 
+(*s: constant [[Opcode.all]] *)
 (* In the order of the type: an opcode's number is its rank here. *)
 let all : (t * string) list =
   [ (Const, "CONST"); (Local, "LOCAL");
@@ -36,11 +40,13 @@ let all : (t * string) list =
     (Jumpnz, "JUMPNZ"); (Jumpi, "JUMPI"); (Call, "CALL"); (Ret, "RET");
     (Sp, "SP"); (Setsp, "SETSP"); (Fp, "FP"); (Setfp, "SETFP");
     (Ext, "EXT"); (Enter, "ENTER"); (Leave, "LEAVE") ]
+(*e: constant [[Opcode.all]] *)
 
 (*****************************************************************************)
 (* Numbers and names *)
 (*****************************************************************************)
 
+(*s: functions [[Opcode]] numbers and names *)
 (* opti: a table, made once: the compiler asks once an instruction, and
  * a walk down all compared 9% of the boot's instructions.
  * old: let rec rank op l i = match l with [] -> failwith "Opcode.code"
@@ -53,7 +59,9 @@ let code (op : t) : int = Hashtbl.find codes_ op
 let of_code (n : int) : t = fst (List.nth all n)
 
 let name (op : t) : string = List.assoc op all
+(*e: functions [[Opcode]] numbers and names *)
 
+(*s: function [[Opcode.of_name]] *)
 let rec find (s : string) (l : (t * string) list) : t =
   match l with
   | [] -> raise Not_found
@@ -63,15 +71,21 @@ let rec find (s : string) (l : (t * string) list) : t =
 (* [of_name s]: the opcode named s in the assembly text; raises
  * Not_found. *)
 let of_name (s : string) : t = find s all
+(*e: function [[Opcode.of_name]] *)
 
+(*s: function [[Opcode.relative]] *)
 (* Whether its operand, a label, is written as the distance from the
  * instruction to it, in words, which fits in the instruction's own. *)
 let relative (op : t) : bool = op = Jump || op = Jumpz || op = Jumpnz
+(*e: function [[Opcode.relative]] *)
 
 (*****************************************************************************)
 (* The devices *)
 (*****************************************************************************)
 
+(*s: constant [[Opcode.mailbox]] *)
 (* The last word of the address space, past any memory: a message's
  * address stored there is given to its device (machine.md). *)
 let mailbox : int = -4
+(*e: constant [[Opcode.mailbox]] *)
+(*e: micro/machine/Opcode.ml *)

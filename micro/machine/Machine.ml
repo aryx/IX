@@ -71,6 +71,8 @@ type t = {
   mutable show : int -> unit;  (* the screen's pixels, at that address
                                 * (pixels()) until it returns *)
   mutable wait : int -> event;  (* the next event, in ms at most *)
+  mutable stopped : unit -> bool;  (* ^C typed? asked with no wait, while
+                                    * a command runs; taken if so *)
   mutable send : string -> unit;  (* a packet to the network *)
   mutable receive : int -> string;  (* the next one, in ms at most, or "" *)
   mutable time : unit -> int;  (* the seconds since 2000-01-01 UTC *)
@@ -271,6 +273,7 @@ let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
   | 4, 0 ->
       m.event <- m.wait a;
       kind m.event
+  | 4, 5 -> if m.stopped () then 1 else 0
   | 4, _ -> field m.event op
   (*e: [[Machine.io()]] cases, keyboard and mouse *)
   (*s: [[Machine.io()]] cases, network *)
@@ -534,7 +537,7 @@ let fault (m : t) (pc : int) (c : cause) (msg : string) : unit =
 (*s: function [[Machine.step]] *)
 (* [step m]: an instruction, then the timer's trap when it was the last
  * before it: the handler may return, and the next instruction then runs
- * as if there had been no trap. *)
+ * as if there had been no trap. With no handler, none comes. *)
 let step (m : t) : unit =
   let pc = m.pc in
   (try execute m with
@@ -543,7 +546,7 @@ let step (m : t) : unit =
    | Invalid_argument _ -> fault m pc Address "bad address");
   if m.timer > 0 then begin
     m.timer <- m.timer - 1;
-    if m.timer = 0 then
+    if m.timer = 0 && m.vector <> 0 then
       try trap m Timer m.pc with Fault (c, msg) -> fault m m.pc c msg
   end
 (*e: function [[Machine.step]] *)
@@ -575,6 +578,7 @@ let create (megs : int) (image : string) (trace : bool) : t =
     ops = Array.of_list (List.map fst Opcode.all); disk = Bytes.make 0 '\000';
     put = (fun _ -> ()); get = (fun () -> -1); say = (fun _ -> ());
     written = (fun _ -> ()); show = (fun _ -> ()); wait = (fun _ -> End);
+    stopped = (fun () -> false);
     send = (fun _ -> ()); receive = (fun _ -> ""); time = (fun () -> 0);
     hear = (fun _ -> ()); millis = (fun () -> 0); due = 0;
     date = (0, 0); event = End; entry = 0; names = 0; width = 1024;

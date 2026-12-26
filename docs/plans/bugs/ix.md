@@ -1394,3 +1394,16 @@ the origin goes past it, to the empty line after it. To see it: write
 Not fixed. The origin could stop at the last line that does not fit
 (`Utils.ls` would then show its first files), or be able to be inside a
 wrapped line.
+
+## u-IX's web page: a page read stays at 0 KB, rarely (2026-12-26, open)
+
+Found by running `micro/tests/MicroMachineWeb_test.py -offline` many
+times at once on a loaded machine (a load of 50 to 100 for 64 cores).
+About one run in 20 fails, at `Web.www "example.com"` or at the link
+followed after it: the pane still says "reading http://example.com/: 0
+KB ..." 30 seconds later, with no exception in the Log, and the machine
+runs on. A run alone passed each time but once, beside other tests.
+
+It is older than ^C: the page of 3d148110 fails in the same way. The
+cause is not known. `Net.read` gives up after 600 polls of 100 ms, so
+the test's 30 seconds end before it would say so.

@@ -85,8 +85,8 @@ only (README.md, "Capabilities"). Only the kernel's modules use `Mem`,
 which gets around both.
 
 **What it costs u-IX:** a command that loops forever holds the whole
-system until the machine's timer ends it by an exception (`Trap`), some
-seconds later, where t-IX runs its other processes meanwhile. A module that
+system until ^C, or the machine's timer some seconds later, ends it by an
+exception (`Trap`), where t-IX runs its other processes meanwhile. A module that
 misuses `Mem` can break everything. Only one language can run, the one
 whose types do the protecting.
 

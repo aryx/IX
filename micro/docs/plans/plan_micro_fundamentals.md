@@ -158,29 +158,21 @@ program, so what is lost is every text not saved.
    `kernel/Trap.ml` makes them the exceptions `Trap.Too_long`, after 200
    million instructions (`Trap.slice`), and `Stack_overflow`.
 
-   Next: **a key that stops the command, ^C.** The timer alone has two
-   faults: one waits for the whole slice before a loop ends, some 5
-   seconds, and a long command that is right is cut at the same place.
-   With a key the person decides, and the slice can be much longer, or
-   off.
-   - The machine: one more cause of trap, an interrupt from the input.
-     A host that sees ^C while instructions run asks for it, and `step`
-     makes it as it makes the timer's.
-   - The hosts must look at their input while a command runs, where now
-     they read it when u-IX waits for an event. The web page sees the
-     keys only between two frames, which is enough, and gives ^C
-     already. The window's and t-IX's are to be read first.
-   - The JITs run many blocks before they return, so the request must
-     end their run: the simplest is a bound on the instructions of one
-     run, as the page has (its cost is to be measured).
-   - The kernel: `Trap.handler` raises `Trap.Interrupted`. In a critical
-     section it is put off, as the timer's trap is. With no command
-     running, ^C is a key like any other.
-   - The tests: `-events` needs a way to say that a key comes while a
-     command runs, at a count of instructions, so that a run is the
-     same each time; then `screen/forever` with ^C and no slice.
+   Then **a key that stops the command, ^C** (the same day), since the
+   timer alone had two faults: one waited for the whole slice before a
+   loop ended, some 5 seconds, and a long command that is right was cut
+   at the same place. With `Trap.slice := 0`, no limit, ^C still works.
+   It needed no new trap, which was the first idea here: the timer is set
+   for a tick, a million instructions, and at each tick the handler asks
+   the input whether ^C was typed (device 4's operation 5), so the JITs
+   did not change, and the tests stay the same to the instruction. The
+   three hosts answer it: the window's pipe, the page's keys between two
+   frames, t-IX's keyboard 4 times a second. The tests: `screen/stop`,
+   the page's (`MicroMachineWeb_test.py`), and `traps.sh`, whose work
+   goes on right after ticks of 400 lengths. On the console alone
+   (`make run`), ^C still ends micro-machine itself.
 
-   Left after it: a full heap still stops the machine
+   Left: a full heap still stops the machine
    (`Heap.refill`).
 9. **(done)** **An application's exception ends the window's loop**
    (run). `Desktop.typed`, `clicked` and `ticked` call a pane's

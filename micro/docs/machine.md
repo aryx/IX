@@ -196,7 +196,7 @@ The **timer** (device 6) is a number of instructions, one less after
 each. At 0 the trap comes between two instructions, and the handler may
 return: LEAVE and RET 2 drop its frame and the trap's three words
 (`Mem.resume`), and the code goes on as if nothing had happened. The
-timer is then off until it is set again. It counts instructions and
+timer is then off until it is set again. With no vector, no trap comes. It counts instructions and
 not milliseconds so that a program runs the same way each time, and a
 JIT must stop where the interpreter does: it runs its blocks while the
 timer is far, and leaves the last instructions to the interpreter.
@@ -209,14 +209,27 @@ handler. With no vector, or a 0 in that word, the machine says the
 fault and stops with status 3.
 
 `Trap` (`micro/kernel/`) is u-IX's handler. It raises an exception in
-the code interrupted: `Trap.Too_long`, `Trap.Bad_address`,
-`Stack_overflow`, `Division_by_zero`. The timer is on only while a
+the code interrupted: `Trap.Interrupted`, `Trap.Too_long`,
+`Trap.Bad_address`, `Stack_overflow`, `Division_by_zero`. The timer is on only while a
 phrase, an application's function or a thread runs, 200 million
 instructions for each (`Trap.slice`), and the exception ends it as any
 other would: the Launcher's `Utils.forever ()` is answered by
 `exception Trap.Too_long` in the Log, where it held the whole of u-IX
-before. Around the collector, a file's write and the compiler, a
-critical section puts the timer's trap off. What this does not do:
+before.
+
+**^C** stops a command sooner. The timer is set for a tick, a million
+instructions, and not for the whole limit: at each tick the handler asks
+the input whether ^C was typed (device 4), and raises `Interrupted`, or
+sets the timer for the next tick and returns. So `Trap.slice := 0`, no
+limit, is safe where a person can type. ^C has no trap of its own, as a
+keyboard has on a real machine: the interpreter, the JITs and the tests
+have the timer alone to get right, and a real one is answered at a tick
+too when its kernel asks the keyboard (polling). A command that waits,
+for the network, asks at each wait (`Thread.wait`). With no command
+running, ^C is a key that the Desktop drops.
+
+Around the collector, a file's write and the compiler, a critical
+section puts the timer's trap off, and ^C waits with it. What this does not do:
 
 - one thread is not interrupted to run another: they still give the
   machine to each other (`Thread.yield`);
@@ -267,7 +280,8 @@ disk's). Device 4 is the keys and the mouse: operation 0 waits for
 the next event, a milliseconds at most (0: as long as it takes), and
 gives its kind: 1 a key typed, 3 a key let go, 2 the mouse, 0 none in
 the time, -1 the input's end; then 1 gives the key's byte, 2, 3 and 4 the mouse's x,
-y and buttons. On the host (`Display`), the screen is a window, t-IX's
+y and buttons. Operation 5 does not wait: it gives 1 if ^C was typed,
+and takes it from the input, else 0 (`Trap`). On the host (`Display`), the screen is a window, t-IX's
 `tiny-machine-window` run on two pipes (`-window`), or the events come
 from a file and the last screen is written to a PPM (`-events`,
 `-screen`), for the tests. A key held is typed again and again. Under

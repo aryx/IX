@@ -276,6 +276,8 @@ let enter (p : Panes.pane) (v : TextView.t) : unit =
 let typed (c : char) : unit =
   match !focus_ with
   | None -> ()
+  (* a ^C that came too late, its command ended (Trap) *)
+  | _ when c = '\003' -> ()
   | Some (p, v) -> (
       match (p.app, !keyed_, Input.arrow c) with
       | Some app, _, _ -> tell p app (UI.Key c)

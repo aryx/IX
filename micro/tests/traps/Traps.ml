@@ -59,6 +59,32 @@ let collections () : unit =
   done;
   said "an endless allocation stopped 400 times" (!wrong = 0 && !stops = 400)
 
+(* The ticks: the budget runs out over many of them, the work goes on
+ * after each, wherever it came, and the budget is the same whatever
+ * their length. *)
+let ticks () : unit =
+  let wrong = ref 0 and whole = !Trap.tick in
+  Trap.slice := 0;
+  for t = 1 to 400 do
+    Trap.tick := 500 + t;
+    if Trap.limited work <> good then incr wrong
+  done;
+  Trap.tick := 1000;
+  Trap.slice := 50_000;
+  let turns (tick : int) : int =
+    Trap.tick := tick;
+    let n = ref 0 in
+    let e = raised (fun () -> Trap.limited (fun () ->
+        while true do incr n done)) in
+    if e <> "Trap.Too_long" then incr wrong;
+    !n
+  in
+  let few = turns 50_000 and many = turns 1000 in
+  (* (the handler's own instructions, at each tick, are not counted) *)
+  if few < 1000 || abs (few - many) > few / 20 then incr wrong;
+  Trap.tick := whole;
+  said "work goes on after each tick, and the budget is the same" (!wrong = 0)
+
 (* In a critical section the trap waits for its end, wherever it comes:
  * one entered is ended, and its command stopped after it. *)
 let critical () : unit =
@@ -96,6 +122,7 @@ let () =
   Trap.start ();
   every_place ();
   collections ();
+  ticks ();
   critical ();
   Trap.slice := 0;
   said "a stack filled"

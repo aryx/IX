@@ -165,7 +165,25 @@ let window (caps : caps) (m : Machine.t) : unit =
               typed := List.init (String.length s) (fun i -> Char.code s.[i]);
               wait ms))
   in
-  m.wait <- wait
+  m.wait <- wait;
+  (* ^C while a command runs: the keys looked at 4 times a second only,
+   * since ready waits for a tick of tiny-kernel's clock at least *)
+  let looked = ref 0 in
+  m.stopped <-
+    (fun () ->
+      let now = TSys.millis caps in
+      now - !looked >= 250
+      && begin
+        looked := now;
+        if TSys.ready [ keys ] (Some now) <> None then begin
+          let s = TSys.read keys 64 in
+          typed := !typed
+                   @ List.init (String.length s) (fun i -> Char.code s.[i])
+        end;
+        let found = List.mem 3 !typed in
+        typed := List.filter (fun k -> k <> 3) !typed;
+        found
+      end)
 
 (* The speaker (device 7): a voice of tiny-kernel's, /dev/audio, opened
  * at the first samples, each block written as its message p n (as

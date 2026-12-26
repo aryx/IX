@@ -12,6 +12,8 @@
 #   after the status line counted state.gz's bytes as they came;
 # - 1 + 2 in the Launcher, run by the middle button: - : int = 3 in the
 #   Log, which the console says too;
+# - Utils.forever () run, then stopped by control and c: the exception
+#   Trap.Interrupted in the console;
 # - phrases typed on an empty line of the Launcher (a left click there),
 #   then run by the middle button, for the network, whose other end is
 #   the page: Utils.ping "10.0.0.1" and "10.0.0.9" (alive, no answer),
@@ -81,6 +83,7 @@ def inked(y, h):
 # is typed, on a line of its own, and run.
 TOOL_X = 700
 ONE_PLUS_TWO = 68
+FOREVER_X = 830  # Utils.forever (), on the same line
 # www example.com's pane, at the top left: its [2] at the end of its
 # third line's "OCaml's page[2]"; Web.back in its toolbar once that
 # names http://example.com/OCaml (8 pixels a character)
@@ -174,6 +177,15 @@ async def session(port, debug):
         await p.click(TOOL_X, ONE_PLUS_TWO, 2)
         await p.answer("1 + 2's value", "- : int = 3")
         print("ok 1 + 2 run by the middle button: - : int = 3")
+        # Utils.forever () on the same line, then control and c, before
+        # its slice ends (Too_long)
+        t = time.time()
+        await p.click(FOREVER_X, ONE_PLUS_TWO, 2)
+        await asyncio.sleep(0.5)
+        for kind in ("keyDown", "keyUp"):
+            await p.send("Input.dispatchKeyEvent", type=kind, key="c", modifiers=2)
+        await p.answer("the endless loop stopped", "exception Trap.Interrupted")
+        print(f"ok ^C: Utils.forever () stopped {time.time() - t:.1f} s after its click")
         # the kept disk: a file written, the page loaded again, the file
         # read; then ?reset=1, the page's own disk, without the file (here,
         # before a pane covers the Launcher)
@@ -262,7 +274,7 @@ def main():
         server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         debug = free_port()
-        browser = subprocess.Popen([chrome, "--headless=new", "--no-sandbox", "--disable-gpu", f"--remote-debugging-port={debug}", "--remote-allow-origins=*",
+        browser = subprocess.Popen([chrome, "--headless=new", "--mute-audio", "--no-sandbox", "--disable-gpu", f"--remote-debugging-port={debug}", "--remote-allow-origins=*",
                                     f"--user-data-dir={profile}", "--window-size=1200,1000", "about:blank"],
                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         asyncio.run(session(server.server_address[1], debug))

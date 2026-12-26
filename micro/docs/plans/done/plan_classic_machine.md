@@ -635,9 +635,9 @@ convenience is its devices, and what is left to win is speed.
    t-IX's machine, a new code generator with register allocation, its
    own plan; the author (2026-12-12) did not take it.
 
-4. **After the traps** (step 12, 2026-12-26). The first is a key that
-   stops the running command, ^C: gap 8 of
-   `../plan_micro_fundamentals.md`. Then:
+4. **After the traps** (step 12, 2026-12-26). A key that stops
+   the running command, ^C, is done (the same day, gap 8 of
+   `../plan_micro_fundamentals.md`). What is left:
    - The web page's test (`micro/tests/MicroMachineWeb_test.py`) run by
      CI: step 9 broke the page, and nothing said so until the test was
      run by hand. It needs Chrome, and takes about a minute.

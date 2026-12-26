@@ -104,6 +104,17 @@ let rec push_lines (d : t) (partial : string ref) (l : string list) : unit =
   | x :: rest -> push d [ x ]; push_lines d partial rest
   | [] -> ()
 
+(* Whether ^C waits in the queue: every one is taken from it, since the
+ * key held is typed again and again. *)
+let interrupted (d : t) : bool =
+  let found = ref false in
+  for _i = 1 to Queue.length d.queue do
+    match Queue.pop d.queue with
+    | Machine.Key 3 -> found := true
+    | e -> Queue.add e d.queue
+  done;
+  !found
+
 (*****************************************************************************)
 (* A file of events, or the window *)
 (*****************************************************************************)
@@ -122,6 +133,14 @@ let events (m : Machine.t) (text : string) (save : bool) : t =
       | e -> e
       | exception Queue.Empty ->
           if save then raise Machine.Pause else Machine.End);
+  (* ^C while a command runs: the file's next event, which is typed once
+   * the ones before it are taken *)
+  m.stopped <-
+    (fun () ->
+      let now =
+        not (Queue.is_empty d.queue) && Queue.peek d.queue = Machine.Key 3 in
+      if now then ignore (Queue.pop d.queue);
+      now);
   (* the speaker's clock: the time waited, the same at each run *)
   m.millis <- (fun () -> d.waited);
   d
@@ -166,9 +185,9 @@ let window (m : Machine.t) : t =
    * or a key held is a frame of the window's, not one for each step:
    * else it is kept, and the last one sent before the next wait. *)
   let unsent = ref false in
+  let ended = ref false in  (* the window closed *)
   let send () : unit =
-    output_string out (ppm d d.shown);
-    flush out;
+    if not !ended then (output_string out (ppm d d.shown); flush out);
     unsent := false
   in
   m.show <-
@@ -179,30 +198,46 @@ let window (m : Machine.t) : t =
    * message A n and n bytes), on the clock of the wall *)
   m.hear <-
     (fun samples ->
-      output_string out
-        ("A " ^ string_of_int (String.length samples) ^ "\n" ^ samples);
-      flush out);
+      if not !ended then begin
+        output_string out
+          ("A " ^ string_of_int (String.length samples) ^ "\n" ^ samples);
+        flush out
+      end);
   let start = Unix.gettimeofday () in
   m.millis <-
     (fun () -> int_of_float ((Unix.gettimeofday () -. start) *. 1000.));
-  (* Reads what the window wrote, when it wrote something in the time
-   * (0: forever). Its end, the window closed, is the input's. *)
+  (* [receive t]: whether the window wrote something, waited for t
+   * seconds at most (negative: forever), which is queued; or it was
+   * closed. *)
+  let receive (t : float) : bool =
+    let came, _, _ = Unix.select [ from_w ] [] [] t in
+    if came <> [] then begin
+      let b = Bytes.create 4096 in
+      let n = Unix.read from_w b 0 4096 in
+      ended := n = 0;
+      push_lines d partial
+        (String.split_on_char '\n' (!partial ^ Bytes.sub_string b 0 n))
+    end;
+    came <> []
+  in
+  (* The next event; the window's end, when it is closed, is the
+   * input's. *)
   let rec wait (ms : int) : Machine.event =
     if not (Queue.is_empty d.queue) then latest d (Queue.pop d.queue)
     else
       let () = if !unsent then send () in
       let t = if ms = 0 then -1.0 else float_of_int ms /. 1000. in
-      match Unix.select [ from_w ] [] [] t with
-      | [], _, _ -> Machine.Timeout
-      | _ ->
-          let b = Bytes.create 4096 in
-          let n = Unix.read from_w b 0 4096 in
-          if n = 0 then Machine.End
-          else (
-            push_lines d partial
-              (String.split_on_char '\n' (!partial ^ Bytes.sub_string b 0 n));
-            wait ms)
+      match () with
+      | _ when not (receive t) -> Machine.Timeout
+      | _ when !ended -> Machine.End
+      | _ -> wait ms
   in
   Sys.set_signal Sys.sigpipe Sys.Signal_ignore;
   m.wait <- wait;
+  (* the window closed stops the command too: u-IX then waits, and is
+   * told of the end *)
+  let rec stopped () : bool =
+    if receive 0. && not !ended then stopped () else !ended || interrupted d
+  in
+  m.stopped <- stopped;
   d

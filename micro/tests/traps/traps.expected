@@ -1,5 +1,6 @@
 ok    work stopped after each number of instructions, then whole again
 ok    an endless allocation stopped 400 times
+ok    work goes on after each tick, and the budget is the same
 ok    a critical section entered is ended, then its command stopped
 ok    a stack filled
 ok    a bad address

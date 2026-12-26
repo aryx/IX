@@ -71,18 +71,18 @@ let next_ (i : int) : int =
 
 (* [go_ j]: the machine given to slot j's thread. No trap comes
  * meanwhile: the timer is off, and the stack's floor (Mem.floor) the
- * lowest, until the thread that goes on has its own again. The timer's
- * is what was left of it for slot 0, whose command waited; a whole slice
- * for the others, at each turn. *)
+ * lowest, until the thread that goes on has its own again. The budget
+ * (Trap.give) is what was left of it for slot 0, whose command waited; a
+ * whole one for the others, at each turn. *)
 let rec go_ (j : int) : unit =
-  let left = Trap.timer 0 in
+  let left = Trap.take () in
   let floor = Mem.floor 0 in
   prev_ := Mem.running ();
   Mem.set_running j;
   after_ (Mem.switch (Mem.stack_sp j));
   if fresh_.(Mem.running ()) then start_ ();
   ignore (Mem.floor floor);
-  ignore (Trap.timer (if Mem.running () = 0 then left else !Trap.slice))
+  Trap.give (if Mem.running () = 0 then left else Trap.whole ())
 
 (* A fresh thread's function run, on its stack; then its slot freed and
  * the next thread taken, for good. An exception its function lets out
@@ -158,6 +158,7 @@ let rec waited_ (poll : int -> bool) (ms : int) (start : int) : bool =
   in
   let came = poll t in
   if not came then clock_ := !clock_ + t;
+  Trap.check ();
   match () with
   | _ when came -> true
   | _ when ms > 0 && !clock_ - start >= ms -> false
@@ -167,5 +168,5 @@ let rec waited_ (poll : int -> bool) (ms : int) (start : int) : bool =
  * ms (0: as long as it takes), until it does, or ms passed on the
  * clock (0: never). With other threads, poll waits 10 ms at most, and
  * they run between two polls; alone, it waits the whole time. Whether
- * something came. *)
+ * something came. ^C ends the wait of a command (Trap.check). *)
 let wait (poll : int -> bool) (ms : int) : bool = waited_ poll ms !clock_

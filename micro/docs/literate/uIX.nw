@@ -1407,6 +1407,8 @@ mutable written : int -> unit;  (* the disk's sector at that offset *)
 mutable show : int -> unit;  (* the screen's pixels, at that address
                               * (pixels()) until it returns *)
 mutable wait : int -> event;  (* the next event, in ms at most *)
+mutable stopped : unit -> bool;  (* ^C typed? asked with no wait, while
+                                  * a command runs; taken if so *)
 mutable send : string -> unit;  (* a packet to the network *)
 mutable receive : int -> string;  (* the next one, in ms at most, or "" *)
 mutable time : unit -> int;  (* the seconds since 2000-01-01 UTC *)
@@ -1513,8 +1515,14 @@ others give the numbers of this last event:
 | 4, 0 ->
     m.event <- m.wait a;
     kind m.event
+| 4, 5 -> if m.stopped () then 1 else 0
 | 4, _ -> field m.event op
 @
+
+%claude:
+The operation 5 is different. A command that runs does not wait for events, so
+nobody would see the [[^C]] typed to stop it. The kernel asks for it with this operation,
+which answers at once, each time the timer interrupts the command.
 
 <<type [[Machine.event]]>>=
 (* What the user does, as the host gives it: a key's byte, typed (again
@@ -1743,7 +1751,7 @@ instructions, and the program does not see anything if the handler returns:
 <<function [[Machine.step]]>>=
 (* [step m]: an instruction, then the timer's trap when it was the last
  * before it: the handler may return, and the next instruction then runs
- * as if there had been no trap. *)
+ * as if there had been no trap. With no handler, none comes. *)
 let step (m : t) : unit =
   let pc = m.pc in
   (try execute m with
@@ -1752,7 +1760,7 @@ let step (m : t) : unit =
    | Invalid_argument _ -> fault m pc Address "bad address");
   if m.timer > 0 then begin
     m.timer <- m.timer - 1;
-    if m.timer = 0 then
+    if m.timer = 0 && m.vector <> 0 then
       try trap m Timer m.pc with Fault (c, msg) -> fault m m.pc c msg
   end
 @
@@ -1798,6 +1806,7 @@ let create (megs : int) (image : string) (trace : bool) : t =
     ops = Array.of_list (List.map fst Opcode.all); disk = Bytes.make 0 '\000';
     put = (fun _ -> ()); get = (fun () -> -1); say = (fun _ -> ());
     written = (fun _ -> ()); show = (fun _ -> ()); wait = (fun _ -> End);
+    stopped = (fun () -> false);
     send = (fun _ -> ()); receive = (fun _ -> ""); time = (fun () -> 0);
     hear = (fun _ -> ()); millis = (fun () -> 0); due = 0;
     date = (0, 0); event = End; entry = 0; names = 0; width = 1024;

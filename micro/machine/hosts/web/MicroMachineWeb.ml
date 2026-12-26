@@ -259,6 +259,18 @@ let wait (ms : int) : Machine.event =
           Some (if ms = 0 then infinity else now () +. float_of_int ms);
         raise Machine.Pause
 
+(* Whether ^C was typed while a command runs, between two frames: every one
+ * is taken from the queue, since the key held is typed again and
+ * again. *)
+let stopped () : bool =
+  let found = ref false in
+  for _i = 1 to Queue.length queue do
+    match Queue.pop queue with
+    | Machine.Key 3 -> found := true
+    | e -> Queue.add e queue
+  done;
+  !found
+
 (* a key's byte: the arrows 128 to 131 (up, down, left, right), as
  * u-IX's Desktop reads them; control with a letter its control
  * character *)
@@ -492,6 +504,7 @@ let run (m : Machine.t) (canvas : U.any) (jit : bool) : unit =
   m.show <- screen_show s m;
   Machine.show_again m;
   m.wait <- wait;
+  m.stopped <- stopped;
   (* the clock: Date.now's ms since 1970, from 2000 *)
   m.time <-
     (fun () ->

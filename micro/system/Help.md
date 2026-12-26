@@ -56,3 +56,7 @@ A file whose name ends in *.ml* is a module, *prog.ml* the module Prog.
 `Edit.load` in its pane's toolbar compiles and runs it; its functions are
 then phrases, `Prog.main ()` in any text. Changed and loaded again, it
 replaces the one before. In a shell, *load prog.ml*.
+
+# Stopping a command
+**Control-C** stops the command that runs: `Utils.forever ()` in the
+Launcher never ends without it, or before its limit, `Trap.slice`.

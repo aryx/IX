@@ -1,0 +1,3 @@
+- : unit = ()
+exception Trap.Interrupted
+- : int = 3

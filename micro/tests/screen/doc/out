@@ -1,6 +1,6 @@
 - : unit = ()
 - : unit = ()
-- : int = 2126
+- : int = 2284
 - : string = "# u-IX
 The mouse: **left** puts the *caret*, **middle** runs the phrase under
 it, the line or the selection, **right** selects. A phrase is u-ML,
@@ -59,12 +59,16 @@ A file whose name ends in *.ml* is a module, *prog.ml* the module Prog.
 `Edit.load` in its pane's toolbar compiles and runs it; its functions are
 then phrases, `Prog.main ()` in any text. Changed and loaded again, it
 replaces the one before. In a shell, *load prog.ml*.
+
+# Stopping a command
+**Control-C** stops the command that runs: `Utils.forever ()` in the
+Launcher never ends without it, or before its limit, `Trap.slice`.
 "
 - : unit = ()
 - : unit = ()
 - : string list = ["let read (r : Cap.read) (s : string) : string ="]
-- : int = 2145
+- : int = 2303
 - : unit = ()
 - : unit = ()
 - : unit = ()
-- : int = 2145
+- : int = 2303

@@ -111,13 +111,14 @@ has none.
 
 <p>
 micro-machine is a stack machine of 48 instructions, with a
-console, a disk, a screen of 1024 by 768 bytes, the keys and the
-mouse. It is one file of OCaml,
+console, a disk, a screen of 1024 by 768 bytes, the keys, the
+mouse, a speaker, a network card and a clock. It is one file of OCaml,
 <a href="codemap.html?focus=micro/machine/Machine.ml"><code>Machine.ml</code></a>,
 which every host shares, and this page's part,
 <a href="codemap.html?focus=micro/machine/hosts/web/MicroMachineWeb.ml"><code>MicroMachineWeb.ml</code></a>:
-the screen on a canvas, the keys, the mouse, a slice of instructions
-at each frame.
+the screen on a canvas, the keys, the mouse, the speaker by the
+browser's sound, the other end of the network's wire, a slice of
+instructions at each frame.
 </p>
 <p>
 The page does not boot u-IX: the boot compiles every module of the

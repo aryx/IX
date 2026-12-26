@@ -92562,3 +92562,42 @@ The label is in the same small grey type as the status line, which Claude chose 
 The label goes into the same commit as the paragraph move.
 Claude reported `make test` still running with no failures in the latest lines.
 Claude said it would commit and push once the tests pass.
+
+------------------------------------------------------------------------
+
+## 2026-12-26 09:15
+
+**Yoann:**
+
+> commit and push once make test passes
+
+**Claude (summary):**
+
+Claude committed and pushed the `docs/u-ix.html` changes as `e99681ff`, including `prompt-history.md`.
+Claude reported `make test` passed with 229 jobs, 0 failures, and 1 skipped.
+Claude added the serial console label during the test run, changing only the page's HTML and CSS.
+Claude had not viewed the page in a browser, so the label's appearance still needs checking after the site updates.
+Claude also moved the mouse-buttons paragraph above the machine description.
+
+------------------------------------------------------------------------
+
+## 2026-12-26 09:40
+
+**Yoann:**
+
+> for the "How it's in a page" section of u-ix.html, I think when listing the machine you forgot to mention the speaker in the list of devices of the machine
+
+**Claude (summary):**
+
+Claude checked the device list in `Machine.ml` and found the speaker, network card, and clock were all missing.
+Claude added all three to the "How it's in a page" paragraph of `docs/u-ix.html`, which now reads "a speaker, a network card and a clock".
+The same paragraph also gained notes on the speaker, played through the browser's sound, and the network's other end.
+Claude did not commit yet, and offered to run `make test` before committing and pushing.
+
+------------------------------------------------------------------------
+
+## 2026-12-26 09:41
+
+**Yoann:**
+
+> commit and push

@@ -1,0 +1,121 @@
+# uIX.nw, one literate book for the whole of u-IX
+
+The author (2026-12-26): "I would like to make a literate book about
+u-IX the same I did for ~/principia but with a single book containing
+the whole system instead of separate books", with "\part for really big
+parts and inside some \chapter for each program and/or subsystem; we
+would use syncweb to automatically synchronize the code."
+
+`micro/docs/literate/uIX.nw` and `uIX_extra.nw` will hold all of u-IX's
+code, and syncweb will keep them and the sources of `micro/` the same.
+
+**Status: planned (2026-12-26), nothing is started.**
+
+## Decided
+
+- The compiler comes before the kernel: the collector, the threads and
+  the loader need the compiler's layouts of blocks and frames.
+- The module headers stay in the `.ml` files. Their chunks go mostly in
+  `uIX_extra.nw`, once the rest of the code has moved to its place in
+  `uIX.nw`.
+- `make loc` skips syncweb's marks, `(*s: ... *)`, `(*e: ... *)` and
+  `(*x: ... *)`, as principia's `docs/scripts/loc.py` does.
+- The marks stay in the sources on u-IX's disk. The author: "let's not
+  strip, but let's color them in a way that we don't see them much,
+  maybe a light grey that is closer to white."
+
+## The book
+
+Two chapters come before the parts: the Introduction, and the Overview
+(a tour of the system, u-ML, a click on `Utils.ls` traced through every
+layer, the organization of the code).
+
+- **I Foundations:** The Machine; The Core Library
+- **II The Compiler:** Abstract Syntax Tree; Lexing; Parsing;
+  Typechecking; Code Generation
+- **III The Kernel:** Capabilities; Memory and Garbage Collection;
+  Threads; Devices; Files; The Loader; The Toplevel; Booting
+- **IV The User Interface:** Graphics; Documents; Text Views; Panes and
+  Editing; The Desktop
+- **V Networking:** IP, UDP and DNS; TCP; The Network Driver; The Web
+- **VI Applications:** Shell and Utilities; Version Control;
+  Calculator, Clock and Music; Office; Games
+- **VII Beyond the Basics:** Advanced Topics (self-compilation, the
+  JIT, u-IX on t-IX and on the web); Conclusion
+- **Appendices:** Debugging and Tests; Error Management; The Host's End
+  of the Wire; Host Front Ends; Extra Code; Glossary; Indexes
+
+## Step 1: make room for the marks
+
+1. `scripts/stats/loc.py` drops the lines that match
+   `^\s*[/(]\*\s*[sex]:` before it counts anything. Its detection of the
+   header comment needs this too, since a mark becomes the first comment
+   of a file. To check it, a marked copy of `micro/` must count the same
+   lines as `micro/` does (10,349 on 2026-12-26).
+2. `ui/Syntax.ml` gets a new class, `'m'`, for a comment that opens with
+   `(*s:`, `(*e:` or `(*x:`. This is the test that efuns uses for its
+   own colour of the marks, DimGray.
+3. `ui/TextView.ml` draws `'m'` in a new `light_grey` of
+   `graphics/Graphics.ml`. The 8-bit pixels have no neutral light grey:
+   `rgb 192 192 192` shows as 219,219,255, which is bluish, and
+   `rgb 160 160 160` as 182,182,170, which is darker. Both are to be
+   tried on a screenshot; the first is the likely one.
+4. `.gitignore` gets `.md5sum_*`, as in principia, efuns and xix.
+
+## Step 2: the tools of the book
+
+5. `micro/docs/literate/mkfile` has the targets `sync`, `pdf` and
+   `check`. The LaTeX styles are copied into ix, so that nothing depends
+   on `~/principia`.
+6. `check` makes the marked files again in an empty directory and
+   compares them with those of `micro/`. It asks no question, unlike a
+   sync. It joins `make test`, which says that it is skipped when
+   syncweb is not installed.
+
+## Step 3: a pilot, Memory and Garbage Collection
+
+7. The chapter covers `Mem` and `Heap`. The lpizer makes a first draft
+   of the two files; then the chunks are put in reading order, the
+   headers go in `uIX_extra.nw`, and the prose is written with its
+   `%claude:` tags, up to the PDF. The prose must stand alone: a header
+   often refers to the `.mli` of its t-IX twin, which the reader of the
+   book does not have.
+8. `make test` is run. What holds line numbers or counts may have to be
+   recorded again: with every file marked, the console's boot ran 2.5%
+   more instructions, and `tests/speed.sh` allows 2%.
+9. The author reviews the pilot (the size of the chunks, the tone, the
+   amount of prose) before any other file gets marks.
+
+## Step 4: the rest
+
+10. The parts are written one at a time, from I to VI, then the
+    Overview, Part VII and the Introduction. A file gets its marks only
+    when its part starts, so that the other sessions are disturbed as
+    little as possible.
+11. What the lpizer leaves whole is split by hand: the groups of
+    `let rec ... and ...` (`Expr`, `Types`, `Parser`), and long
+    functions such as `Machine.step`.
+12. A session that edits a marked file leaves the marks alone and runs
+    `sync`. `micro/README.md` will say so.
+
+## Still open
+
+- How much of the hosts' code goes in the book is not decided. The
+  proposal is to have `Peer` and the small Unix host in full, and to
+  only describe the JIT and the web front end.
+- `syncweb_indexer` fails on ix's `.cmt` files, probably because of the
+  version of OCaml. There is no index of cross references until that is
+  fixed; the pilot does not need it.
+- LaTeX reports "Counter too large" on the raw draft. The cause is not
+  known yet, and is to be found during the pilot.
+
+## Appendix: the trial of syncweb (2026-12-26)
+
+The trial was made on a copy of `micro/`'s 68 `.ml` files, without the
+hosts, the JITs and the tests. The lpizer (`-lang ocaml`) made 1,246
+chunks. The files that syncweb made from them (`-md5sum_in_auxfile
+-less_marks -lang ocaml`) were the originals, all 68, once the marks
+were removed; making them took about 3 seconds. An edit in `Calc.ml`
+went back into the `.nw`. The marks added 2,492 lines (20%), which
+`loc.py` counts as comments today. micro-ml compiled the marked files,
+and u-IX booted from them.

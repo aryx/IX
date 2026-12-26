@@ -92616,3 +92616,43 @@ Claude moved the "Running. Click the screen to type in it…" line in `docs/u-ix
 Claude said the script finds that line by id, so nothing needs rebuilding.
 The status line move is uncommitted, and Claude has not checked it in a browser.
 Claude offered to run `make test`, then commit and push the status line move.
+
+------------------------------------------------------------------------
+
+## 2026-12-26 09:44
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude moved the status line to sit directly under the screen, above the serial console.
+Claude committed and pushed that change as 7464dfea.
+Claude ran make test: 229 jobs, 0 failures, 1 skipped, in 148 seconds.
+Claude did not view the page in a browser, so the spacing still needs a visual check.
+Claude proposed splitting slow test runs into parallel parts, leaving make test unchanged.
+
+------------------------------------------------------------------------
+
+## 2026-12-26 10:14
+
+**Yoann:**
+
+> ok now let's switch to t-ix.html; again here we should move the "tutorial-like" paragraph above the machine window and update the page text if needed at some places. then maybe it would be good for t-ix.html to boot by default the desktop, so loading the page gives something pretty useful. We can also move the "Running ..." below the window and label the serial console area. In the "Boot another kernel:" maybe we can add here tiny-kernel without desktop running, and then t6. I'll review the changes
+
+------------------------------------------------------------------------
+
+## 2026-12-26 10:17
+
+**Yoann:**
+
+> also is mini_vs_tiny_vs_micro.md up to date with all the recent changes to u-IX and t-IX ?
+
+**Claude (summary):**
+
+Claude reported that `t-ix.html` is ready for review, with desktop booting by default and the tutorial, layout and text fixes.
+Claude said all three boots pass in Chrome on a local copy, but `make test` and `wiki`/`www` inside a desktop were not tried.
+Claude noted that the new `TinyMachineWeb.bc.js` must reach the assets repository before the page is pushed.
+Claude found `mini_vs_tiny_vs_micro.md` stale: u-IX sound, office, drawing, t-IX desktop, JITs and line counts are out of date.
+Claude offered to update that document now as a separate commit from the page.

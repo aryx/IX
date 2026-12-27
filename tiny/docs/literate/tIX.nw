@@ -91,6 +91,12 @@ the original ones, and run on Linux and on the Raspberry Pi. It has about 200~00
 book, {\em The Operating System u-IX}.
 \end{itemize}
 
+m-IX is almost five times bigger than t-IX, but the difference is not the same everywhere. Its shell, its build system, its
+compilers, and its kernel are only two or three times bigger, because the tiny versions kept what is essential in them. Its utilities,
+its web browser, and its typesetter, which are made of many features, are eight times bigger or more, and it has many more libraries and
+applications. So what t-IX leaves out is mostly the compatibility and the breadth, and the
+architecture is the same. u-IX made the opposite choice: to be four times smaller again, it had to change the architecture.
+
 The method was always the same. A program was first written faithfully, for m-IX. This teaches what the program must do, and why each of its
 parts exists. Then the tiny version was written again from nothing, with only the idea that makes this kind of program work. For
 example, the build system of t-IX has the rules of mk, but it compares the contents of the files and not their dates, which is

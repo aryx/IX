@@ -111,6 +111,12 @@ program is reduced to its idea. It has about 40~000 lines.
 program of t-IX four times smaller, since most were already
 close to their minimum. Instead, whole layers were removed.
 \end{itemize}
+
+So the two steps are of a different kind. From m-IX to t-IX, the programs lost their compatibility and
+many of their features, but the architecture stayed the same. From t-IX to u-IX, it is the architecture that
+changed. This is why u-IX has its own book: it is not a shorter t-IX, but another answer to
+the same question.
+
 The ``u'' stands for the Greek letter $\mu$, for {micro}. It has nothing to do with
 microkernels.
 

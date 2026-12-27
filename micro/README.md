@@ -4,9 +4,9 @@ This directory will hold u-IX, the third and smallest of ix's systems:
 
 | system | directory | size | what it is |
 |---|---|---:|---|
-| m-IX | the rest of ix | about 196,000 lines (budget 250,000) | faithful twins of Plan 9's programs, and more |
-| t-IX | `tiny/`, inside ix | about 40,900 lines (budget 50,000) | a free variant of m-IX: each program's idea, without compatibility |
-| u-IX | `micro/`, beside t-IX | about 9,800 lines (budget 10,000) | a free variant of t-IX: whole layers removed |
+| m-IX | the rest of ix | about 197,000 lines (budget 250,000) | faithful twins of Plan 9's programs, and more |
+| t-IX | `tiny/`, inside ix | about 41,500 lines (budget 50,000) | a free variant of m-IX: each program's idea, without compatibility |
+| u-IX | `micro/`, beside t-IX | about 10,700 lines (budget 10,000) | a free variant of t-IX: whole layers removed |
 
 u-IX is derived from t-IX but shares none of its code, so it has its
 own directory beside `tiny/`, not inside it. Nor does it follow t-IX's
@@ -15,7 +15,7 @@ lines): its unit is the module, with a short name.
 
 From m-IX to t-IX, each program was made smaller and the architecture
 stayed: a kernel and user programs, two languages, an assembler, a
-linker, a shell. u-IX cannot get five times smaller the same way,
+linker, a shell. u-IX cannot get four times smaller the same way,
 because each of those parts has a size it cannot go below. So u-IX
 removes whole layers instead, as Wirth and Gutknecht's Oberon did. It
 also takes some ideas from Kay's STEPS:

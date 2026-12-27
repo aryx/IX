@@ -73,7 +73,7 @@ a third time, smaller still:
   original and redesigns the rest, now that compatibility no longer
   matters. Together, the tiny programs are **t-IX**.
 - **micro** ([`micro/`](micro/)): not a version of each program but
-  the whole system again, in about 9,800 lines, written in one
+  the whole system again, in about 10,700 lines, written in one
   language, u-ML, a subset of OCaml. It is **u-IX** (u for the Greek
   mu). It derives from t-IX but removes whole layers, as Wirth and
   Gutknecht's Oberon did: one address space and no processes,
@@ -81,10 +81,24 @@ a third time, smaller still:
   the u-ML toplevel as the shell, a command being an expression
   clicked in any text.
 
-Each size is about five times smaller than the one above it: m-IX
-has about 196,000 lines, t-IX about 41,000 and u-IX about 9,800, their
-applications included and their games not, for budgets of 250,000,
-50,000 and 10,000.
+Each step down removes something different:
+
+- **From m-IX to t-IX, the compatibility and the breadth go**, and the
+  architecture stays. The core of the system shrinks the least: the
+  shell, the build system, the compilers and the kernel are only two or
+  three times smaller. The utilities, the browser and the typesetter,
+  which are made of many features, are eight times smaller or more, and
+  t-IX has far fewer libraries and applications.
+- **From t-IX to u-IX, whole layers go**: the processes, the system
+  calls, C, the assembler and the linker. Most tiny programs were
+  already close to their minimum, so only a different architecture
+  could make the system much smaller.
+
+As a result, each system is four to five times smaller than the one
+above it. m-IX has about 197,000 lines, t-IX about 41,500 and u-IX
+about 10,700, with their applications but without their games. Their
+budgets are 250,000, 50,000 and 10,000 lines, so u-IX is a little over
+its own.
 
 For example, `mini-mk` reads real Plan 9 mkfiles and builds all of
 xix from them, and all of Principia Softwarica's Plan 9, kernel
@@ -185,12 +199,12 @@ not in Principia Softwarica).
 
 m-IX is made of the rows of the first table, two small libraries
 (lib_code and lib_mime), and the applications of the second table
-(its games are not counted). It is **about 196,000 lines**, or 236,200
+(its games are not counted). It is **about 197,000 lines**, or 237,000
 with the header comments. A system a person can read needs a limit,
 set before the system is full, and m-IX's limit is 250,000 of those
 lines: whatever is added has to fit, or something else is trimmed
 first. Today m-IX is
-54,000 lines under it, and [docs/loc.md](docs/loc.md) logs the numbers
+53,000 lines under it, and [docs/loc.md](docs/loc.md) logs the numbers
 and what moved them. The other languages, mini-analyze and the other
 kernels add about 63,500 lines, which are not counted in the budget.
 
@@ -215,9 +229,9 @@ explains how a program is built for tiny-kernel and for the host.
 
 Counting their `.mli` files, their C (tiny-cc's and tiny-ml's
 runtimes, and tiny-kernel's programs written in C) and tiny-machine's
-assembly, the tiny programs are **about 40,900 lines** without the
+assembly, the tiny programs are **about 41,500 lines** without the
 header comments, the applications included and the games not (`make
-loc`, 2026-12-24). t-IX's budget is 50,000.
+loc`, 2026-12-27). t-IX's budget is 50,000.
 
 ## u-IX: the micro system
 
@@ -232,19 +246,19 @@ removes from t-IX costs and buys.
 
 | | parts | lines |
 |---|---|---:|
-| **the machine**, what the rest runs on | micro-machine: a stack machine, its screen, keys, disk, clock ([run it in your browser](https://aryx.github.io/IX/u-ix.html)) | 440 |
-| **the compiler** | micro-ml: lexer, parser, types, code | 2,880 |
-| **the kernel**, in u-ML | the collector, the loader, the files, the threads, capabilities, the boot | 870 |
-| **the network**, in u-ML | IP, TCP, UDP, DNS, HTTP, HTML | 940 |
-| **the interface** | panes after Oberon's viewers, texts with styles, the toplevel as the shell | 1,240 |
-| **the applications** | a shell, a calculator, a game, version control, the web | 670 |
-| **the libraries** | the standard library, graphics, a font | 750 |
+| **the machine**, what the rest runs on | micro-machine: a stack machine, its screen, keys, disk, clock ([run it in your browser](https://aryx.github.io/IX/u-ix.html)) | 1,250 |
+| **the compiler** | micro-ml: lexer, parser, types, code | 3,070 |
+| **the kernel**, in u-ML | the collector, the loader, the files, the threads, capabilities, the boot | 1,330 |
+| **the network**, in u-ML | IP, TCP, UDP, DNS, HTTP, HTML | 970 |
+| **the interface** | panes after Oberon's viewers, texts with styles, the toplevel as the shell | 1,460 |
+| **the applications** | a shell, a calculator, version control, an office suite | 1,690 |
+| **the libraries** | the standard library, graphics, a font | 960 |
 
-The parts are **about 9,800 lines** without the header comments, the
-applications included and the games not (`make loc`, 2026-12-24). u-IX's
-budget is 10,000. Each host's front end
-(`unix/`, `web/`, `tiny/` under `machine/` and `compiler/`) is
-counted apart.
+The parts are **about 10,700 lines** without the header comments, the
+applications included and the games not (`make loc`, 2026-12-27). u-IX's
+budget is 10,000. The front ends of the machine and the compiler for
+t-IX (`hosts/tix/`) are counted. Those for Unix and for the web
+(`hosts/unix/`, `hosts/web/`) and the JITs are counted apart.
 
 ## Build and run
 

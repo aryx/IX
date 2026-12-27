@@ -92995,3 +92995,27 @@ Claude advised starting step 2 of `plan_uix_nw.md` (the book's `sync`, `pdf` and
 **Yoann:**
 
 > excellent!
+
+------------------------------------------------------------------------
+
+## 2026-12-27 10:25
+
+**Yoann:**
+
+> the size ratio between u-IX, t-IX, and m-IX.nw is between 4 and 5. Was it a good choice?
+
+**Claude (summary):**
+
+Claude said it would check the actual sizes of the u-IX, t-IX, and m-IX.nw files before judging the ratio.
+
+------------------------------------------------------------------------
+
+## 2026-12-27 10:29
+
+**Yoann:**
+
+> ok lets update the the README and book intro; I'll review (another session is editing the books though)
+
+**Claude (summary):**
+
+Claude said it would make small passages edits with the Edit tool, which refuses to write if the other session changed the file.

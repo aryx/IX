@@ -12,9 +12,9 @@ on tiny-kernel, where it is in `/bin` under a short name (`build`,
 tests.
 
 t-IX is in turn the source of a smaller system, u-IX
-([`../micro/`](../micro/)): the whole system again, about five times
-smaller, in one language (u-ML, a subset of OCaml), in one address
-space, with the toplevel as the shell. t-IX builds u-IX's compiler and
+([`../micro/`](../micro/)): the whole system again, about four times
+smaller because whole layers are removed, in one language (u-ML, a
+subset of OCaml), in one address space, with the toplevel as the shell. t-IX builds u-IX's compiler and
 machine for itself (`micro-ml.texe` and `micro-machine.texe`, with
 tiny-build and tiny-ml), so u-IX runs on tiny-machine too.
 

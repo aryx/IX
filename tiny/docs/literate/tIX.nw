@@ -226,14 +226,146 @@ It is also a programming language, and in t-IX most of its programs are
 not typed by anybody: every recipe of a Buildfile
 (Chapter~\ref{chap:build-system}) is a small script given to the shell.
 
+\section{Introduction}
+
+\subsection{Motivations}
+
 %claude:
-In this chapter, I will present [[TinyShell]], a shell in the spirit of
-rc~\cite{rc}, the shell of \plan. The \book{Shell} explains the
-original, which compiles its commands to a bytecode. This one walks a
-tree, and fits in one file of less than 1~000 lines. On tiny-kernel it
-is the command [[rc]], and on the host [[tiny-shell]].
+Why a shell? A programmer spends a large part of the day in one, to
+compile, to look for a file, or to automate a task with a {script}. It
+is also a very short path between the user and the kernel. A few system
+calls are enough to give pipes and redirections, and to combine programs
+that know nothing of each other.
+
+%claude:
+The implementation is interesting for another reason: a shell is a
+complete programming language in a small size. It has a lexer, a parser,
+and an interpreter, and the operations of this language are processes.
+
+%claude:
+Here are a few questions I hope this chapter will answer:
+\begin{itemize}
+\item What happens when you type [[ls]] and a newline?
+\item Why is [[ls]] a program, when [[cd]] must be a {builtin} of the
+shell?
+\item How are pipes and redirections made? Which process does what?
+\item Who replaces [[*.c]] by the names of the files, and when?
+\item Why does a name of file with a space break so many scripts, and how
+can a language avoid this problem?
+\item What happens when you type [[^C]]? Why does the program stop, and
+not the shell?
+\end{itemize}
+
+\subsection{The t-IX shell: [[TinyShell]]}
+
+%claude:
+I will present [[TinyShell]], a shell in the spirit of
+rc~\cite{rc}, the shell that Tom Duff wrote for \plan. The
+\book{Shell} explains the original, which has about 5~700 lines of C, and
+compiles its commands to a bytecode. This one walks a tree, and fits in
+one file of less than 1~000 lines. On tiny-kernel it is the command
+[[rc]], and on the host [[tiny-shell]].
+
+%claude:
+It keeps what makes rc different: the only values are lists, there is
+only one kind of quote, and the syntax is regular. It is not compatible
+with rc in everything, and Section~\ref{sec:shell-missing} says what is
+missing.
+
+\subsection{Other shells}
+
+%claude:
+Here are a few other shells, to compare:
+\begin{itemize}
+\item The first shell of \unix, by Ken Thompson, had already the pipe, the
+redirections, and [[*]], with the syntax that we still use. In \unix V6 it
+has 899 lines of C, but it is only an interpreter of commands, whose only
+variables are the arguments of a script.
+\item The Bourne shell~\cite{sh} replaced it in \unix V7, with 4~145
+lines. It made the shell a programming language, with variables and
+control flow. Most shells since then are compatible with it, and so have
+also its rules for the quotes.
+\item Bash~\cite{bash} is the shell of most Linux systems. It adds
+line editing, the completion of names, and the history, among many
+other things, in more than 100~000 lines.
+\end{itemize}
+
+%claude:
+Many of these lines are for the comfort of the user at the terminal,
+and many others for the compatibility. rc shows how simple a shell is
+without the second ones, and in \plan the first ones are the job of the
+windows. The introduction of the \book{Shell} compares more shells, with
+their history.
+
+\subsection{Getting started}
+
+%claude:
+You can try the shell on the host, with a script given by [[-c]] or at
+its prompt:
+\begin{verbatim}
+ 1  $ tiny-shell -c 'x=(a b c); echo $x.o'
+ 2  a.o b.o c.o
+ 3  $ tiny-shell
+ 4  % x=(a b)
+ 5  % for(i in $x) {
+ 6      echo $i
+ 7      }
+ 8  a
+ 9  b
+10  % cd /
+11  % pwd
+12  /
+13  % false | true
+14  % echo $status
+15  1|
+16  % exit
+17  $
+\end{verbatim}
+
+%claude:
+Line~2 shows the lists of rc: the extension is added to each element.
+At Line~5 the command is not finished, so the prompt of the next lines is
+a tab. Line~10 is a builtin, and Line~11 a program. Finally, Line~15 is
+the status of the pipe of Line~13, with a part for each of its two
+commands: the first one failed, and the second one did not.
 
 \section{Overview}
+
+\subsection{Shell principles}
+
+%claude:
+A {shell} is not a {terminal}. The terminal knows the screen and the
+keyboard, or the window that replaces them. It shows characters, and
+sends the ones that are typed. The shell knows only files: it reads
+commands from its descriptor 0, and does not care whether there is a
+terminal behind, a pipe, or nothing.
+
+%claude:
+The heart of any shell is a loop with three system calls:
+\begin{vdiagram}
+   the shell                       the child
+    read a command
+    fork()  ---------------------->  exec() of the program
+    wait()                           ...
+      |                              it runs, with the terminal
+      |                              of the shell
+      <----------------------------  exit(), with a status
+    and again
+\end{vdiagram}
+
+%claude:
+The whole beauty is between [[fork()]] and [[exec()]]. The child is still
+the shell, and it can change its own descriptors before it becomes the
+program. This is how a redirection works, and also a pipe, which is only two
+redirections to the two ends of the same object. The program does not
+know anything about it: [[ls]] writes to its descriptor 1. (The \book{Shell}
+shows it with two shells of a few lines in C.)
+
+%claude:
+This also explains the builtins. The current directory belongs to a
+process. If [[cd]] was a program, it would change the directory of the
+child, which then exits, and the shell would still be in the old one. So
+the shell must execute [[cd]] itself.
 
 \subsection{The language}
 
@@ -365,7 +497,43 @@ type caps =
     Cap.readdir; Cap.stdout; Cap.stderr; Cap.exit >
 @
 
+\subsection{Code organization}
+
+%claude:
+The whole shell is in the file [[tiny/TinyShell.ml]].
+Table~\ref{tab:shell-code} gives the sections that explain its parts, with
+their main functions, and their number of lines, comments included. The
+first half of the shell is a small compiler, which produces trees, and the
+second half executes them.
+
+\begin{table}[!ht]\centering
+{\small
+\begin{tabular}{lclr}
+\toprule
+{\bf Function} & {\bf Sec.} & {\bf Entities} & {\bf Lines} \\
+\otoprule
+values, words, commands & \ref{sec:shell-data} & [<TinyShell.cmd>] [<TinyShell.piece>] & 29 \\
+entry point, main loop & \ref{sec:shell-main} & [<TinyShell.main()>] [<TinyShell.source()>] & 58 \\
+\midrule
+lexer & \ref{sec:shell-lexing} & [<TinyShell.token()>] & 92 \\
+parser & \ref{sec:shell-parsing} & [<TinyShell.body()>] [<TinyShell.unit()>] & 136 \\
+\midrule
+expansion of the words & \ref{sec:shell-words} & [<TinyShell.words()>] [<TinyShell.glob()>] & 108 \\
+variables, statuses & \ref{sec:shell-variables} & [<TinyShell.get()>] [<TinyShell.set()>] & 43 \\
+processes, redirections & \ref{sec:shell-processes} & [<TinyShell.launch()>] [<TinyShell.with_fds()>] & 117 \\
+evaluation, builtins & \ref{sec:shell-run} & [<TinyShell.run()>] [<TinyShell.pipeline()>] & 162 \\
+\midrule
+prompt, interrupts & \ref{sec:shell-terminal} & [<TinyShell.interactive()>] [<TinyShell.stop()>] & 53 \\
+printing of the trees & \ref{sec:shell-debug} & [<TinyShell.parsed()>] & 12 \\
+\bottomrule
+\end{tabular}
+}
+\caption{The sections of this chapter, and the code of [[TinyShell]].}
+\label{tab:shell-code}
+\end{table}
+
 \section{Data structures}
+\label{sec:shell-data}
 
 \subsection{Values}
 
@@ -587,8 +755,8 @@ before a mistake are executed. ([<TinyShell.parsed()>] returns the tree as
 it is, and prints it for debugging.)
 
 %claude:
-This gives the plan of the rest of the chapter. The functions are
-indented under the one that calls them:
+You now have an overview of the whole program. Here are the functions of
+the next sections, indented under the one that calls them:
 \begin{vdiagram}
    main()
     start()                the variables, the options
@@ -607,14 +775,9 @@ indented under the one that calls them:
 \end{vdiagram}
 
 %claude:
-I will follow this order: lexing (Section~\ref{sec:shell-lexing}) and
-parsing (Section~\ref{sec:shell-parsing}) for the first half, then what
-[<TinyShell.run()>] needs, that is the expansion of the words
-(Section~\ref{sec:shell-words}), the variables
-(Section~\ref{sec:shell-variables}), and the processes
-(Section~\ref{sec:shell-processes}), before [<TinyShell.run()>] itself
-(Section~\ref{sec:shell-run}). The terminal is at the end
-(Section~\ref{sec:shell-terminal}).
+The next sections follow this order, except for [<TinyShell.run()>]
+itself. I will present it after the expansion of the words, the variables,
+and the processes, since it needs all of them.
 
 \section{Lexing}
 \label{sec:shell-lexing}
@@ -2004,6 +2167,7 @@ global [<TinyShell.typed>] is a function, because asking the system whether [[^C
 capability, and only [<TinyShell.interactive()>] has it.
 
 \section{Debugging}
+\label{sec:shell-debug}
 
 %claude:
 With the option [[-v]] the shell prints each command that it runs, after the
@@ -2032,6 +2196,7 @@ type fd = int [@@deriving show]
 @
 
 \section{What is missing}
+\label{sec:shell-missing}
 
 %claude:
 Compared to rc, this shell has no [[switch]], no here documents, no redirection of
@@ -2063,15 +2228,128 @@ one of them changes, which commands must be executed again, and in which
 order? Answering by hand is boring, and forgetting one file gives a bug that is
 not in the source. A {build system} answers for you.
 
+\section{Introduction}
+
+\subsection{Motivations}
+
 %claude:
-In this chapter, I will present [[TinyBuildSystem]], the command [[build]]
-of t-IX ([[tiny-build]] on the host). It keeps the language of
-mk~\cite{mk-successor}, the successor of make~\cite{make} in \plan, which is
-presented in the \book{Builder}. But it does not decide in the same way: make and mk compare dates, and this
-program compares contents. This small change removes many problems, and the
-program is not longer.
+Why a build system? All the programs need one, the compilers and the
+kernels included, and it is one of the programs that a programmer runs the
+most. When it is wrong, one loses an hour on a bug that disappears when
+everything is compiled again.
+
+%claude:
+A build system also has a surprising content for its size: a small language,
+algorithms on graphs, and a scheduler that runs processes in parallel.
+
+%claude:
+Here are a few questions I hope this chapter will answer:
+\begin{itemize}
+\item What is the minimum syntax to describe how files are made from other
+files?
+\item How does a build system know that a file is {out of date}? Are the
+dates of the files enough?
+\item What happens when two rules can make the same file, or when a file
+depends on itself?
+\item How can it run several commands at the same time, and still respect the
+dependencies?
+\item When a comment is changed in a source, can it avoid the link?
+\end{itemize}
+
+\subsection{The t-IX build system: [[TinyBuildSystem]]}
+
+%claude:
+I will present [[TinyBuildSystem]], the command [[build]] of t-IX
+([[tiny-build]] on the host). It keeps the language of
+mk~\cite{mk-successor}, the successor of make in \plan, by Andrew Hume. The
+\book{Builder} explains mk itself, which has about 4~500 lines of C. This
+one is a file of less than 1~000 lines. But it does not decide in the same
+way: make and mk compare dates, and this program compares contents. This
+small change removes many problems, and the program is not longer.
+
+%claude:
+It is not a toy: t-IX is built by it, on the host first, and then on
+t-IX itself, with the same Buildfile.
+
+\subsection{Other build systems}
+
+%claude:
+Here are a few other build systems, to compare:
+\begin{itemize}
+\item make~\cite{make}, by Stuart Feldman, is the original. Its version of
+\unix V7 has less than 2~500 lines, and executes one command at a time. It
+has the rules and the variables that everybody copied, and the famous tab.
+\item GNU Make~\cite{managing-make} is the most used today, with 37~000
+lines. It runs commands in parallel, and its language has become almost a
+general one, with functions and conditionals.
+\item Bazel is the public version of the build system of
+Google~\cite{swe-at-google}, with around 640~000 lines. It also compares
+contents and not dates, because the results are shared between thousands of
+machines, whose dates mean nothing.
+\end{itemize}
+
+%claude:
+The introduction of the \book{Builder} describes many others, such as
+Ant, CMake, and Cargo.
+
+\subsection{Getting started}
+
+%claude:
+Let us build a small program made of two C files, [[hello.c]] and
+[[world.c]], with this Buildfile:
+\begin{verbatim}
+OBJS = hello.o world.o
+
+hello: $OBJS
+    cc -o $target $prereq
+
+%.o: %.c
+    cc -c $stem.c
+\end{verbatim}
+
+%claude:
+Here is what happens at the first build, and after two changes:
+\begin{verbatim}
+ 1  $ tiny-build
+ 2  cc -c hello.c
+ 3  cc -c world.c
+ 4  cc -o hello hello.o world.o
+ 5  $ tiny-build
+ 6  tiny-build: hello is up to date
+ 7  $ touch world.c
+ 8  $ tiny-build
+ 9  tiny-build: hello is up to date
+10  $ echo '/* a comment */' >> world.c
+11  $ tiny-build
+12  cc -c world.c
+\end{verbatim}
+
+%claude:
+Line~7 changes the date of a source and not its contents, so there is
+nothing to do, when make would compile it again. At Line~10 the contents
+change, and the file is compiled. But there is no link after Line~12,
+because the new [[world.o]] is the same as the old one.
 
 \section{Overview}
+
+\subsection{Build system principles}
+
+%claude:
+The simplest build system is a script with all the commands. It is
+always right, and it is still the best way to build the first build
+system. But it executes everything each time, one command after the other.
+To do better, a build system must know what each command reads and what it
+makes. Its job is then to describe the {dependencies} between files {\em
+concisely}, and to maintain them {\em efficiently}.
+
+%claude:
+Each of these words gives a part of the program. ``Concisely'' leads to a
+language specialized for this task. The dependencies are a
+{graph}, whose nodes are files, and which must not have a cycle. And
+``efficiently'' asks for two things: a way to decide that a file does not
+need to be made again, and a {scheduler}, which uses the graph to know
+which commands can run at the same time. The \book{Builder} explains these
+principles in more detail.
 
 \subsection{The Buildfile}
 
@@ -2238,7 +2516,40 @@ The stamp of [[hello]] is then the same as before, and there is no link:
 This is called {early cutoff}. The paper {\em Build Systems \`a la Carte}~\cite{build-alacarte} classifies
 the build systems in this way, and this one belongs to the category of the {\em verifying traces}.
 
+\subsection{Code organization}
+
+%claude:
+The whole program is in the file [[tiny/TinyBuildSystem.ml]].
+Table~\ref{tab:build-code} gives the sections that explain its parts, with
+their main types and functions, and their number of lines, comments
+included. It follows the pipeline. The parser is the largest part, even
+for a language without a grammar.
+
+\begin{table}[!ht]\centering
+{\small
+\begin{tabular}{lclr}
+\toprule
+{\bf Function} & {\bf Sec.} & {\bf Entities} & {\bf Lines} \\
+\otoprule
+rules, nodes, stamps & \ref{sec:build-data} & [<TinyBuildSystem.rule>] [<TinyBuildSystem.node>] & 59 \\
+entry point, options & \ref{sec:build-main} & [<TinyBuildSystem.main()>] [<TinyBuildSystem.run()>] & 67 \\
+\midrule
+parser of the Buildfile & \ref{sec:build-parse} & [<TinyBuildSystem.parse()>] [<TinyBuildSystem.expand()>] & 192 \\
+graph of the nodes & \ref{sec:build-graph} & [<TinyBuildSystem.graph()>] [<TinyBuildSystem.order()>] & 124 \\
+digests of the files & \ref{sec:build-digests} & [<TinyBuildSystem.digest_file()>] [<TinyBuildSystem.load()>] & 71 \\
+stamps, scheduler & \ref{sec:build-build} & [<TinyBuildSystem.build()>] [<TinyBuildSystem.decide()>] & 148 \\
+\midrule
+graph and times shown & \ref{sec:build-debug} & [<TinyBuildSystem.print_graph()>] [<TinyBuildSystem.report()>] & 95 \\
+\bottomrule
+\end{tabular}
+}
+\caption{The sections of this chapter, and the code of [[TinyBuildSystem]].}
+\label{tab:build-code}
+\end{table}
+
 \section{Data structures}
+\label{sec:build-data}
+
 
 <<type [[TinyBuildSystem.target]]>>=
 (* A rule's target: an exact name, or a pattern kept as the text before
@@ -2426,12 +2737,8 @@ let build_all (caps : < caps; .. >) (o : options) (rules : rule list)
 
 %claude:
 We find again [<TinyBuildSystem.graph()>] and [<TinyBuildSystem.build()>],
-which calls [<TinyBuildSystem.order()>] itself. The rest of the chapter
-follows this pipeline: [<TinyBuildSystem.parse()>] in
-Section~\ref{sec:build-parse}, [<TinyBuildSystem.graph()>] and
-[<TinyBuildSystem.order()>] in Section~\ref{sec:build-graph}, the digests
-and the stamp file in Section~\ref{sec:build-digests}, and
-[<TinyBuildSystem.build()>] in Section~\ref{sec:build-build}.
+which calls [<TinyBuildSystem.order()>] itself. The next sections follow
+this pipeline, after a word on the options.
 
 \subsection{The command line}
 
@@ -3329,6 +3636,7 @@ continues from the same point.
 After a failure no new recipe is started, but those that are running can finish.
 
 \section{Debugging and profiling}
+\label{sec:build-debug}
 
 %claude:
 The option [[-g]] prints the graph, by [<TinyBuildSystem.print_graph()>], in the language of [[dot]], a program that draws graphs:

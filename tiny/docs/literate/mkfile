@@ -5,7 +5,7 @@
 TOP=../../..
 DOC=tIX
 # (a new one for each PDF given to read, as uIX's)
-VERSION=0.2
+VERSION=0.3
 SRC_ORIG=tIX.nw tIX_extra.nw
 CHECK=$TOP/tests/literate.sh tiny tIX
 INDEX=mini-analyze -index -L tiny/TinyLibCore -I tiny \

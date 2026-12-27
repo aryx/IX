@@ -92,6 +92,13 @@ dropped, one command followed from the shell to the disk).
    - `[<TinyShell.run()>]` for the code named in the text, wherever it
      is defined. The full name, since a short one (`[<run()>]`) stops
      syncweb once two programs of the book have it.
+   - Each chapter of a program begins with "a condensed intro", with
+     "some of the structure of the 2 intro chapter of the principia
+     book" (0.3 has it for both): a section Introduction (motivations
+     and questions, the program of t-IX, the others, getting started,
+     with an example really executed), then Overview (the principles,
+     the pipeline, the interface, and a table of the code: section, main
+     entities, lines). It refers to the principia book for more.
 4. So a chapter is written once its program is tidied, not in the order
    of the book. The programs already tidied
    ([notes_tidying.md](../../../docs/notes/notes_tidying.md), section

@@ -5,7 +5,7 @@
 \input{Config}
 \input{Macros}
 
-%claude: the skeleton of t-IX's book, its parts and its chapters. The
+% The skeleton of t-IX's book, its parts and its chapters. The
 % plan is tiny/docs/plans/plan_tix_nw.md; docs/latex/mkcommon says how
 % the book is made (mk pdf) and kept the same as the sources (mk sync).
 % A %files: line says which files of tiny/ a chapter is to present.
@@ -74,7 +74,6 @@ Yoann Padioleau\\
 \label{chap:system-interface}
 %files: TinyLibSystem TinyLibSystem/tinykernel/
 
-%claude:
 A program computes alone, but it needs the kernel to read a file, to print
 something, or to start another program. This chapter presents the module through which all the
 ML programs of this book speak to the system.
@@ -83,16 +82,13 @@ ML programs of this book speak to the system.
 
 \subsection{Motivations}
 
-%claude:
 Why a module for this? The programs of t-IX run on two systems. A compiler or a shell is
 easier to develop on the {host}, Linux or macOS, and it must also run on t-IX. The two systems
 do not have the same calls. If each program had to consider both, the differences would be everywhere.
 
-%claude:
 It is also a good place to learn what a system gives to its programs. The interface of \unix has
 hundreds of calls today. The programs of this book, which include a shell, compilers, and a browser, need only about sixty functions.
 
-%claude:
 Here are a few questions I hope this chapter will answer:
 \begin{itemize}
 \item What must a system offer at the minimum to its programs?
@@ -104,19 +100,16 @@ Here are a few questions I hope this chapter will answer:
 
 \subsection{The t-IX interface: [[TinyLibSystem]]}
 
-%claude:
 I will present [[TinyLibSystem]]. It has one interface, and several implementations. The one of this chapter is for
 t-IX itself, and has about 600 lines, comments included. The one for the host uses the
 library Unix of \ocaml, and is not shown. Two others are for the graphical programs on the
 host, and for the tests.
 
-%claude:
 For the C programs, there is a small library around the calls of the kernel (Chapter~\ref{chap:c-runtime}). The
 \book{Libcore} describes the one of \plan.
 
 \subsection{Other interfaces}
 
-%claude:
 Here are a few other ways to give the system to the programs:
 \begin{itemize}
 \item POSIX is the standard of the \unix systems. It made the programs portable by describing what the systems
@@ -131,7 +124,6 @@ has only what is common to all, or what the library knows how to imitate.
 
 \subsection{Getting started}
 
-%claude:
 This program, [[tiny/examples/procsml.ml]], does what a shell does for [[echo hello, through a pipe]], when somebody reads its output.
 The function [[say]], not shown, prints a line with the number of the process:
 \begin{verbatim}
@@ -157,7 +149,6 @@ The function [[say]], not shown, prints a line with the number of the process:
 20            Exit.OK)
 \end{verbatim}
 
-%claude:
 And here is its output, on the host and then on t-IX:
 \begin{verbatim}
 $ ./procsml
@@ -171,36 +162,30 @@ procsml 12: read: hello, through a pipe
 procsml 12: child 13 ended
 \end{verbatim}
 
-%claude:
 The [[fork]] at Line~4 creates a copy of the process. The two continue from the same point, and only the result tells them
 apart: [[None]] in the child, and the number of the child in the parent. The child connects its output to the
 pipe and becomes the program [[echo]]. The parent reads the pipe until its end, and then waits.
 
-%claude:
 The source is the same on the two systems, and it does not mention any of them.
 
 \section{Overview}
 
 \subsection{System interface principles}
 
-%claude:
 There are three main ideas in this module. The first one is that the interface is
 what the {\em smallest} of the two systems can give. t-IX has no signals, no users, and no permissions, so
 the interface does not have them. A program cannot ask on the host for
 something that would not exist on t-IX. It would not compile.
 
-%claude:
 The second idea is that an error is an exception, [[Failure]], with a text for the user. In \unix each
 call returns a code, and it is easy to forget to look at it.
 
-%claude:
 The third idea is that the types say what a function can do. Reading a file asks for a
 {capability}, a value that allows it:
 \begin{verbatim}
 val read_file : < Cap.open_in; .. > -> Fpath.t -> string
 \end{verbatim}
 
-%claude:
 The main function of a program receives all the capabilities, and gives to each function only what
 it needs. So, when a function has no capability in its type, you know that it touches neither the files nor
 the network. This is verified on the host, by \ocaml. The compiler of t-IX does not
@@ -208,7 +193,6 @@ check it again, and there the capabilities have no effect.
 
 \subsection{From a program to the kernel}
 
-%claude:
 Here is the path of a call, for a program compiled for t-IX:
 \begin{vdiagram}
    TinyShell.ml            TSys.fork caps
@@ -226,11 +210,9 @@ Here is the path of a call, for a program compiled for t-IX:
    the kernel              KCalls                            its own part
 \end{vdiagram}
 
-%claude:
 On the host, the shell is the same, and the second file is replaced by another one with the same name. It
 is chosen by the build system, not by the program.
 
-%claude:
 This file does more than translate the calls. The kernel is smaller than what the programs ask, and
 the difference is made here:
 \begin{vdiagram}
@@ -245,7 +227,6 @@ the difference is made here:
 
 \subsection{Code organization}
 
-%claude:
 The interface is [[tiny/TinyLibSystem.mli]], and the implementation of this chapter is in the directory
 [[tiny/TinyLibSystem/tinykernel/]]. Table~\ref{tab:sys-code} gives its parts with their
 number of lines, comments included. There is no [[main()]] to start from, since it is a library, but there is a function with this name, that
@@ -275,7 +256,6 @@ network & \ref{sec:sys-network} & [<TinyLibSystem.dial()>] & 8 \\
 
 \section{Data structures}
 
-%claude:
 The types are simple. A process is a number, and an open file too:
 
 <<types [[TinyLibSystem]] of the interface>>=
@@ -306,7 +286,6 @@ type seconds = int
 type milliseconds = int
 @
 
-%claude:
 Only two fields for a [[stat]], when the one of \unix has a dozen! The programs of this book need nothing else. The dates
 start in 2000 and not in 1970, because the integers of tiny-ml have 31 bits, and the number of seconds since 1970 does not
 fit.
@@ -324,7 +303,6 @@ type milliseconds = int
 \section{The calls of the kernel}
 \label{sec:sys-calls}
 
-%claude:
 The functions of the kernel are declared as [[external]]. This is the notation of
 \ocaml for a function written in C. They take and return simple values, and a
 negative number means that the kernel refused. First, the calls on the descriptors:
@@ -343,7 +321,6 @@ external u_pipe : unit -> int = "u_pipe"
 external u_box : unit -> int = "u_box"
 @
 
-%claude:
 Then the calls on the files, by their name:
 
 <<externals [[TinyLibSystem]] files>>=
@@ -377,7 +354,6 @@ external u_link : string -> string -> int = "u_link"
 external u_getcwd : unit -> string = "u_getcwd"
 @
 
-%claude:
 And the clock, the processes, and the network:
 
 <<externals [[TinyLibSystem]] clock>>=
@@ -402,7 +378,6 @@ external u_arg : int -> string = "u_arg"
 external u_dial : string -> int -> int = "u_dial"
 @
 
-%claude:
 This list is almost the whole interface between the programs and the kernel. The call [[u_microcpu]] is for another system,
 u-IX, which can run inside t-IX. The others are explained where they are used, and
 Chapter~\ref{chap:system-calls} shows the other side.
@@ -410,7 +385,6 @@ Chapter~\ref{chap:system-calls} shows the other side.
 \section{Starting a program}
 \label{sec:sys-main}
 
-%claude:
 All the programs of this book finish with the same line, [[TSys.main "name" main]]. Here is what it does:
 
 <<signature [[TinyLibSystem.main]]>>=
@@ -442,12 +416,10 @@ let main name f =
      | Exit.ExitCode n -> n)
 @
 
-%claude:
 The function [[f]] is the main function of the program. It is called with its arguments, and it returns how it ended. An
 error is printed after the name of the program, and gives the status~1. So no program has to print its own errors, and
 none forgets to give a bad status to the shell.
 
-%claude:
 The capabilities are here a [[()]]. On t-IX nobody looks at them, as I said, and the
 arguments named [[_caps]] in this file are never used.
 
@@ -473,11 +445,9 @@ let getpid _caps = u_getpid ()
 let seed _caps = u_seed ()
 @
 
-%claude:
 There is no environment in the kernel. As the shell and a few programs look for the variable [[PATH]], this function gives them one, always the
 same.
 
-%claude:
 At the other end, a program can stop itself:
 
 <<function [[TinyLibSystem.exit]]>>=
@@ -492,7 +462,6 @@ let exit caps e =
 \section{The terminal}
 \label{sec:sys-terminal}
 
-%claude:
 At its start, a program has three open descriptors, 0 for its input, 1 for its output, and 2 for its errors. A program in a window has two more:
 
 <<constant [[TinyLibSystem.n_stdin]]>>=
@@ -525,7 +494,6 @@ let fd_draw _caps = 3
 let fd_mouse _caps = 4
 @
 
-%claude:
 Why functions, and not constants? Because each one asks for its capability on the host. The number 1 written directly in
 a program would escape from this control.
 
@@ -541,11 +509,9 @@ let eprint caps s = ignore (u_write (fd_stderr caps) s)
 let flush _caps = u_flush ()
 @
 
-%claude:
 The normal output goes through a buffer, which is much faster than one call for each piece of
 text. The errors do not, because a program that crashes would lose the most important message.
 
-%claude:
 To read a line is not so simple. The kernel gives some bytes, which may contain half a line, or two. What was read and not used must be kept
 for the next time:
 
@@ -568,7 +534,6 @@ let rec read_line caps =
       else (let line = !pending in pending := ""; Some line)
 @
 
-%claude:
 The last functions change how the console behaves:
 
 <<function [[TinyLibSystem.stdin]]>>=
@@ -591,7 +556,6 @@ let interrupted _caps = u_interrupted () = 1
 let raw_console _caps raw = ignore (u_rawcons (if raw then 1 else 0))
 @
 
-%claude:
 Normally, the kernel keeps a line until the end, so that the user can correct it. An editor wants
 each key immediately, and it asks for the {raw} mode.
 
@@ -651,7 +615,6 @@ let seek_end fd =
   if off < 0 then failwith "cannot seek" else off
 @
 
-%claude:
 Each function calls the kernel, and transforms a negative result into an exception. The path is an [[Fpath.t]], a type that cannot
 be confused with an ordinary string, and this function converts it at the last moment:
 
@@ -664,7 +627,6 @@ let str = Fpath.to_string
 
 \subsection{Reading and writing whole files}
 
-%claude:
 Most programs do not want descriptors. They want the contents of a file:
 
 <<function [[TinyLibSystem.read_file]]>>=
@@ -701,7 +663,6 @@ let write_file caps file s =
   close fd
 @
 
-%claude:
 The first idea to read a file is a loop that reads 4096 bytes at a time and joins the pieces. The comment tells why it was not good enough: for a large
 file, the time was spent copying the pieces. Here the size is asked first, by moving to the end, and the kernel writes directly in the final string.
 The rest of the function is for the files whose size is not known, or that grow during the reading.
@@ -715,7 +676,6 @@ external string_of_bytes : bytes -> string = "%identity"
 let write_or_fail fd s = if u_write fd s < 0 then failwith "cannot write"
 @
 
-%claude:
 For a pipe there is no size at all, so one must guess it, and double when it is not enough:
 
 <<function [[TinyLibSystem.read_whole]]>>=
@@ -740,12 +700,10 @@ let read_whole fd =
   go (Bytes.make 4096 '\000') 0
 @
 
-%claude:
 When the buffer doubles, everything is copied. But it happens rarely, and the total number of bytes copied is less than twice the size of the file.
 
 \subsection{Files closed automatically}
 
-%claude:
 It is easy to forget to close a file, above all when an exception arrives. These functions open the file, call the
 function given, and close it in all the cases:
 
@@ -776,7 +734,6 @@ let with_open_out caps f file = with_out open_out caps f file
 let with_open_append caps f file = with_out open_append caps f file
 @
 
-%claude:
 You will see them in the pipelines of many programs, for example [[TSys.with_open_in caps parse f]] in the assembler. The function receives a
 channel, which knows the name of its file, for the error messages.
 
@@ -798,7 +755,6 @@ external out_channel_of_descr : int -> out_channel = "%identity"
 
 \subsection{Directories}
 
-%claude:
 In t-IX a directory is read as a file, whose content is a list of {entries} of 80 bytes:
 \begin{vdiagram}
    0                                    64     68      72     76     80
@@ -836,7 +792,6 @@ let word s i =
   String.get_uint16_le s i + (String.get_uint16_le s (i + 2) lsl 16)
 @
 
-%claude:
 The kernel gives the same 80 bytes for a single file, with its call [[stat]], so the same function reads both:
 
 <<function [[TinyLibSystem.entry]]>>=
@@ -868,7 +823,6 @@ let is_directory _caps file =
   try (entry file).e_dir with Failure _ -> false
 @
 
-%claude:
 To list a directory, read it whole and take the name of each entry:
 
 <<function [[TinyLibSystem.names]]>>=
@@ -895,7 +849,6 @@ let names dir =
 let readdir _caps dir = names (str dir)
 @
 
-%claude:
 In \unix V7 also, a directory was read like this, with [[read()]]. It was abandoned when there were several file systems with
 different formats.
 
@@ -921,7 +874,6 @@ let chdir _caps dir = if u_chdir (str dir) < 0 then failwith "cannot"
 let getcwd _caps = Fpath.v (u_getcwd ())
 @
 
-%claude:
 The kernel cannot rename a file, so it is copied and then removed:
 
 <<function [[TinyLibSystem.rename]]>>=
@@ -944,7 +896,6 @@ let rename caps a b =
   end
 @
 
-%claude:
 There is a trap: if the two names are for the same file, opening the second one would empty the first one. The comparison
 of the strings is not enough, because [[a]] and [[./a]] are the same file. So both paths are transformed to the
 list of the directories from the root:
@@ -965,7 +916,6 @@ let path_names file =
     (List.fold_left clean [] (String.split_on_char '/' (start ^ "/" ^ file)))
 @
 
-%claude:
 The last functions are here only because the host has them:
 
 <<function [[TinyLibSystem.is_executable]]>>=
@@ -985,7 +935,6 @@ let touch caps file =
 \section{Time}
 \label{sec:sys-time}
 
-%claude:
 The clock of the kernel advances 400 times per second, so a {tick} is 2.5~ms:
 
 <<function [[TinyLibSystem.time]]>>=
@@ -1008,7 +957,6 @@ let sleep _caps ms =
   if ms > 0 then ignore (u_ready (Array.make 0 0) 0 (u_ticks () + ticks ms))
 @
 
-%claude:
 To sleep is to wait for an event that never comes, until a given tick. It uses the call of the next section, with an empty list.
 
 \section{Descriptors}
@@ -1028,7 +976,6 @@ let write = write_or_fail
 
 \subsection{Waiting for several things}
 
-%claude:
 A program in a window waits for a key, for the mouse, and maybe for the network. If it reads one of them, it is blocked, and the others
 must wait. The function [<TinyLibSystem.ready()>] looks at all of them together:
 
@@ -1064,13 +1011,11 @@ let ready fds until =
   if r < 0 then None else Some r
 @
 
-%claude:
 \unix has [[select()]] and [[poll()]] for this. \plan does not have them, and uses several
 processes, one for each thing to read.
 
 \subsection{Pipes and copies}
 
-%claude:
 A {pipe} is a pair of descriptors: what is written in the second one can be read from the first one.
 
 <<function [[TinyLibSystem.pipe]]>>=
@@ -1093,11 +1038,9 @@ let ends what n =
     r, w
 @
 
-%claude:
 A {box} is a special pipe which keeps only the last message. It is perfect for the mouse, where only
 the current position is interesting.
 
-%claude:
 To connect a pipe to a program, the shell must place it on the descriptor~1, because this is where the
 program will write. This is the job of [<TinyLibSystem.dup2()>]. But the kernel only has [[dup]], which copies a descriptor to the lowest free
 number:
@@ -1118,14 +1061,12 @@ let dup2 a b =
   end
 @
 
-%claude:
 Let us follow [[dup2 7 1]]. After [[close 1]], the lowest free number is 1, so the first copy is the
 good one. But if 0 is also closed, the first copy is 0, the second one is 1, and then the copy on 0 must be closed.
 The list [[others]] is for this case.
 
 \subsection{Descriptors that must not be inherited}
 
-%claude:
 A program started by another one receives all its descriptors. It is how the pipe arrives to it. But if it also receives the other end of
 the pipe, there is a classical bug: a pipe is finished when nobody can write in it, and here the reader itself could. It then waits for ever. So
 the descriptors created by this module are in a list, and closed before the other program starts:
@@ -1143,7 +1084,6 @@ let keep fd = private_fds := fd :: !private_fds; fd
 let save n = let d = u_dup n in if d < 0 then None else Some (keep d)
 @
 
-%claude:
 Look again at [<TinyLibSystem.dup2()>]. It removes its target from the list, because this descriptor is made for the other program.
 
 <<function [[TinyLibSystem.open_audio]]>>=
@@ -1183,7 +1123,6 @@ val wait : < Cap.wait; .. > -> pid -> status
 val wait_any : < Cap.wait; .. > -> (pid * status) option
 @
 
-%claude:
 As in \unix, there are two steps to start a program. [[fork]] copies the process, and [[exec]] replaces the program that it executes. Between
 the two, the child can prepare its descriptors with ordinary code, as in the example of the introduction. This is why this
 strange separation is so practical.
@@ -1212,7 +1151,6 @@ let kill _caps pid = u_kill pid >= 0
 
 \subsection{Waiting for a child}
 
-%claude:
 The kernel says which child has ended next, and the shell often wants a particular one. The end of the others must not be lost, so they
 are kept in a list:
 
@@ -1256,13 +1194,11 @@ let status st =
   if st = 0 then "" else if st = 255 then "signal: kill" else string_of_int st
 @
 
-%claude:
 For example, the shell starts [[a | b]] and waits for [[b]]. If [[a]] ends first, its status goes in [<TinyLibSystem.ended>], and will be there when the shell
 asks for it.
 
 \subsection{Starting a script}
 
-%claude:
 The build system starts many scripts. With [[fork]], its 16~megabytes would be copied for each of them, to be
 forgotten immediately by [[exec]]. The kernel has another call, [[spawn]], which creates a process directly with
 its program:
@@ -1282,7 +1218,6 @@ let hidden () =
     0 !private_fds
 @
 
-%claude:
 Nothing can be done between the two steps, since there is only one. So the descriptors to hide are given as a
 number, with one bit for each.
 
@@ -1318,14 +1253,12 @@ let quote w = "'" ^ String.concat "''" (String.split_on_char '\'' w) ^ "'"
 let scripts = ref 0
 @
 
-%claude:
 The script goes in a file, because the kernel limits the size of an argument. The first line of the file removes the file itself. The shell has
 already read it whole, so it can continue without it, and there is nothing to clean after an error.
 
 \section{The network}
 \label{sec:sys-network}
 
-%claude:
 A connection is one more descriptor. After this call, one reads and writes as in a file:
 
 <<function [[TinyLibSystem.dial]]>>=
@@ -1335,17 +1268,14 @@ let dial _caps address port =
   if fd < 0 then failwith "cannot dial" else keep fd
 @
 
-%claude:
 Chapter~\ref{chap:networking} explains what is behind it.
 
 \section{What is missing}
 
-%claude:
 The errors are poor. The kernel says only that it refused, so the message is ``cannot open'', without the reason. In
 \unix there is a number, [[errno]], and in \plan a text, which is much better. It could be added to the kernel
 of t-IX with one call that returns the last error. This is a good exercise.
 
-%claude:
 A rename by copy has also a defect. If the machine stops in the middle, there is half a file with the new name. On \unix
 [[rename()]] is atomic, and many programs, such as the databases, use it to never lose anything.
 
@@ -1359,7 +1289,6 @@ A rename by copy has also a defect. If the machine stops in the middle, there is
 \label{chap:objects}
 %files: TinyLibMachine TinyLibExecutable
 
-%claude:
 The programs of this part speak to each other with files. A compiler gives an object
 to the linker, the linker gives an executable to the kernel, and the debugger reads the
 names of the functions in it. They must all agree on what an instruction is, and on the
@@ -1369,18 +1298,15 @@ format of these files. This chapter presents the two libraries that contain this
 
 \subsection{Motivations}
 
-%claude:
 Why start with the instructions? They are the border between the software and
 the hardware. Everything in t-IX, from the shell to the browser, becomes
 a list of the few instructions of this chapter. Once you know them, there is nothing
 mysterious under the compilers.
 
-%claude:
 The files between the tools are less famous, but they explain many things
 that programmers meet every day: why a program is compiled file after file, what the
 message {\em undefined symbol} means, and how a debugger knows the name of a function.
 
-%claude:
 Here are a few questions I hope this chapter will answer:
 \begin{itemize}
 \item How is an instruction written in 32 bits? What happens to a number that is too
@@ -1394,12 +1320,10 @@ instruction?
 
 \subsection{The t-IX libraries: [[TinyLibMachine]] and [[TinyLibExecutable]]}
 
-%claude:
 [[TinyLibMachine]] defines the instructions of the machine, and how to translate them
 to words and to text. [[TinyLibExecutable]] defines the files: the {objects},
 the {archives}, and the {symbols} of a program. Together they have fewer than 600 lines.
 
-%claude:
 They play the role of libmach, the library of \plan that the debuggers share. The \book{Debugger}
 presents a part of it. But in \plan the assembler, the linker, the emulator, and the
 debugger have each their own definition of the instructions. In t-IX there is one
@@ -1407,7 +1331,6 @@ type, and all the tools use it.
 
 \subsection{Other formats}
 
-%claude:
 The format of the executables is one of the few things on which all the programs of a
 system depend, so it does not change often:
 \begin{itemize}
@@ -1420,13 +1343,11 @@ defines more than one hundred kinds of relocations just for the ARM.
 and the same content.
 \end{itemize}
 
-%claude:
 John Levine describes all of them in his book~\cite{ll}. For the
 instructions, a good comparison is MMIX~\cite{mmixware}, the machine that Donald Knuth designed for his books.
 
 \subsection{Getting started}
 
-%claude:
 The CPU alone is a command, [[tiny-cpu]], and its option [[-l]] shows the instructions
 of a program. Here is the smallest program of the tests, which prints a message:
 \begin{verbatim}
@@ -1456,7 +1377,6 @@ of a program. Here is the smallest program of the tests, which prints a message:
 24  24:     646c726f        .word   0x646c726f
 \end{verbatim}
 
-%claude:
 (I have removed the comments of the file.) Each line of the listing has an address, a word, and the
 instruction that this word represents. There are six instructions in the source,
 and seven in the program, because [[la]] at Line~3 has become the two of Lines~16 and~17. They put in the register [[r2]]
@@ -1468,7 +1388,6 @@ The rest of this chapter explains each column.
 \subsection{The instructions}
 \label{sec:objects-instrs}
 
-%claude:
 The machine has 16 registers of 32 bits, and a memory of bytes. Chapter~\ref{chap:machine} presents
 the program that executes the instructions. To read this chapter, it is enough
 to know what they do:
@@ -1498,13 +1417,11 @@ system call & [[sys 1]] & call the kernel, or the host \\
 \label{tab:objects-instrs}
 \end{table}
 
-%claude:
 This is a RISC machine, close to the MIPS. The register [[r0]], also named [[zero]], always contains 0. This
 removes the need for many instructions. For example, there is no instruction to copy a register, because one can add 0 to it, and no
 instruction to return from a function, because it is a jump to the
 register [[lr]].
 
-%claude:
 All the instructions have the same size and the same format. Let us cut the word of Line~17:
 \begin{vdiagram}
      31      24 23  20 19  16 15                0
@@ -1513,7 +1430,6 @@ All the instructions have the same size and the same format. Let us cut the word
         17         2      2         001c             ori  r2, r2, 28
 \end{vdiagram}
 
-%claude:
 The fields are cut at the digits of the hexadecimal notation, so with some practice one can read
 a word directly. An {immediate} is a number written in the instruction
 itself. It has only 16 bits, and this has a consequence: a number of 32 bits needs two instructions. [[lui]] puts its high
@@ -1521,7 +1437,6 @@ half in a register, and [[ori]] adds the low half.
 
 \subsection{From assembly to executables}
 
-%claude:
 The same code exists in four forms, one after the other:
 \begin{vdiagram}
    text, or a compiler
@@ -1542,7 +1457,6 @@ The same code exists in four forms, one after the other:
    instructions type instr      for the CPU, the listings, the debugger
 \end{vdiagram}
 
-%claude:
 The first step is easy, because there is an instruction for each line, or
 two. But at [[la r2, msg]] there is a problem: the address of [[msg]] is not known. It depends on
 the size of the other files of the program, and on their order. The solution is to write 0 and to
@@ -1555,13 +1469,11 @@ remember what is missing. This memory is called a {relocation}:
                        at 4, the low half of the address of msg
 \end{vdiagram}
 
-%claude:
 The linker will choose all the addresses and fill these places. This is why
 Lines~16 and~17 above contain [[0]] and [[28]], the two halves of the address 28.
 
 \subsection{Code organization}
 
-%claude:
 Table~\ref{tab:objects-code} gives the sections that explain each part of the two files,
 [[tiny/TinyLibMachine.ml]] and [[tiny/TinyLibExecutable.ml]], with their number of lines, comments included. They are libraries, so
 there is no [[main()]] in this chapter. I will present the types, and then the functions
@@ -1596,7 +1508,6 @@ manifests & \ref{sec:objects-manifests} & [<TinyLibExecutable.manifest_magic>] &
 type reg = int
 @
 
-%claude:
 The operations are listed in the order of their opcodes, and the code will use this order:
 
 <<types [[TinyLibMachine]] operations>>=
@@ -1608,7 +1519,6 @@ type cmp = Eq | Ne | Lt | Ge | Ltu | Geu
 type size = W | B
 @
 
-%claude:
 There is one constructor for each line of Table~\ref{tab:objects-instrs}. As in the
 text, the destination comes first:
 
@@ -1627,7 +1537,6 @@ type instr =
   | Sys of int
 @
 
-%claude:
 In a store and in a branch, nothing is written in a register, so the first register is one more
 source. The offset of a branch is a number of instructions, and not of bytes. It is counted from the next
 instruction, because this is where the CPU already is.
@@ -1642,13 +1551,11 @@ type instr_word = int
 type word = int32
 @
 
-%claude:
 Two types for a word? The integers of tiny-ml have 31 bits, because one bit is used by its collector
 (Chapter~\ref{chap:ml-runtime}). An instruction can still be an [[int]], since no
 opcode uses the two high bits of the word. This is important for the speed, because the CPU decodes millions of them, and an [[int32]] must
 be allocated. But any other word, such as an address or a number, needs the 32 bits.
 
-%claude:
 The machine has six more instructions, only for the kernel. They read and write the {registers of control}, wait for an
 interrupt, or return from one. They are in a separate type because the CPU alone does
 not know them. Chapter~\ref{chap:traps} uses them:
@@ -1668,7 +1575,6 @@ type machine_instr =
 
 \subsection{Lines of assembly}
 
-%claude:
 A line of assembly is richer than an instruction. It can name a place in the
 program, contain some data, or be a {pseudo-instruction}, which exists only for the
 comfort of the programmer:
@@ -1723,16 +1629,13 @@ type line =
   | Layout of layout
 @
 
-%claude:
 The example in the comment is the best way to read this type. Note that
 [[Li]] and [[La]] are pseudo-instructions, as well as [[Call]] and [[Ret]], so the
 program of the introduction uses only one real instruction, [[sys]].
 
-%claude:
 The compilers build these lines directly. They do not print some text to parse it
 again, as many compilers do. The type is thus the real interface between the compilers and the rest of the tools.
 
-%claude:
 Some lines do not produce code. They say how to place the
 rest in memory, and only the linker can use them:
 
@@ -1754,13 +1657,11 @@ type layout =
 [@@deriving show]
 @
 
-%claude:
 [[Piece]] is special to t-IX. It cuts an object in parts that the linker can remove
 when they are not used (Section~\ref{sec:linker-sweep}).
 
 \subsection{Places for an address}
 
-%claude:
 The line [[Instr_at]] contains an instruction with a hole, the kind of the hole, and what must go
 there:
 
@@ -1792,14 +1693,12 @@ and target = Name of sym | Address of int
 [@@deriving show]  (* TinyLibExecutable.show_item() prints with them *)
 @
 
-%claude:
 The table of the comment is one of the most important of this part. All the work of the linker on the code is to fill these five kinds of
 places. ELF needs more than a hundred of them for the ARM, because its instructions
 have many formats, and each one puts the bits of an address in a different way.
 
 \subsection{Objects}
 
-%claude:
 An object is a list of {items}. The code and the data have become
 bytes, and the layout lines stay as they are:
 
@@ -1825,7 +1724,6 @@ type item =
 type obj = item list
 @
 
-%claude:
 A [[reloc]] is a place in the bytes of its chunk: an offset, the kind, and the target. The option [[-debug]] of the
 linker prints the items of an object. Here is a part of [[hello.o]], without the names of the modules:
 \begin{verbatim}
@@ -1837,7 +1735,6 @@ Layout (Label "msg")
 Chunk ("Hello, world\n", [])
 \end{verbatim}
 
-%claude:
 The first chunk is the word [[11100001]] of the listing. Its bytes are in decimal, and the lowest one comes first, as in
 the memory.
 
@@ -1846,7 +1743,6 @@ the memory.
 
 \subsection{The operations by number}
 
-%claude:
 In the opcodes, the operations are numbers. These tables go from one to the other,
 and to their names:
 
@@ -1875,7 +1771,6 @@ let cmp_names = Array.of_list [ "beq"; "bne"; "blt"; "bge"; "bltu"; "bgeu" ]
 let index a x = let rec go i = if a.(i) = x then i else go (i + 1) in go 0
 @
 
-%claude:
 Most operations also have an {immediate form}, with a number instead of the
 last register. A division by a constant is rare, and to subtract a number one can add its opposite:
 
@@ -1890,7 +1785,6 @@ let imm_name op =
   match op with Sltu -> "sltiu" | _ -> alu_names.(index alus op) ^ "i"
 @
 
-%claude:
 The immediate has 16 bits, but the operation works on 32. Which value must the high ones have? For
 an addition, -1 must stay -1, so the sign is copied. For the logical operations, this would be an obstacle: [[ori]] must
 add the low half of a number, without changing the high one.
@@ -1907,7 +1801,6 @@ let sext16 v = ((v land 0xffff) lxor 0x8000) - 0x8000
 
 \subsection{[[encode()]]}
 
-%claude:
 With one format, the encoding is a small function. It chooses the opcode, and verifies that the immediate
 fits in its 16 bits:
 
@@ -1946,7 +1839,6 @@ let encode i : instr_word =
   | Sys n -> w 0x3f 0 0 n
 @
 
-%claude:
 These errors are the ones that a programmer sees. ``branch too far'' means that the target is at more than 128 kilobytes, and
 the linker will get it from here, since it encodes the instructions a second time.
 
@@ -1958,13 +1850,11 @@ exception Error of string
 let error s = raise (Error s)
 @
 
-%claude:
 The opcode 0 is not used. The memory is full of zeros when the machine starts, so a program that
 jumps to a wrong address will often find a 0, and stop there with an error, instead of doing something strange for a long time.
 
 \subsection{[[decode()]]}
 
-%claude:
 The other direction gives nothing for a word which is not an instruction. This happens in a listing, when
 the word is a piece of text:
 
@@ -1991,13 +1881,11 @@ let decode (w : instr_word) =
   | _ -> None
 @
 
-%claude:
 The three [[_ when]] cases use the order of the tables. Compare this function with a manual of the x86, where the length of an instruction
 is known only after having decoded the half of it.
 
 \subsection{The instructions of the kernel}
 
-%claude:
 The other instructions follow the same principle. The registers of control have a number, their
 position in this table:
 
@@ -2041,7 +1929,6 @@ let decode_machine (w : instr_word) : machine_instr option =
 \section{Text}
 \label{sec:objects-text}
 
-%claude:
 By convention, two registers have a role: [[sp]] points to the stack, and [[lr]] contains the
 address of return. The machine does not know it, but all the compilers must agree.
 
@@ -2056,7 +1943,6 @@ let reg_name (r : reg) =
   else "r" ^ string_of_int r
 @
 
-%claude:
 The function [<TinyLibMachine.text()>] is used for two purposes. In a listing,
 an instruction is shown with its number. In the assembly that a compiler prints, there is a
 label instead. So the text of the immediate can be given by the caller:
@@ -2089,7 +1975,6 @@ let text (i : instr) (imm_text : string option) : string =
   | Sys k -> "sys\t" ^ imm k
 @
 
-%claude:
 In a listing, a branch is easier to follow with the address where it goes than with a number of
 instructions:
 
@@ -2124,14 +2009,12 @@ let machine_text (m : machine_instr) =
       "amoswap\t" ^ r d ^ ", " ^ r a ^ ", (" ^ r b ^ ")"
 @
 
-%claude:
 There is a nice test of all these functions together: the listing of a program can be
 assembled again, and must give the same words.
 
 \section{Lines as text}
 \label{sec:objects-print}
 
-%claude:
 The compilers make lines, but one sometimes wants to read what they do. This is their option [[-S]]. The
 text must be exactly what the assembler of the next chapter can read:
 
@@ -2167,7 +2050,6 @@ let print_line (l : line) =
 let label (s : sym) : line = Layout (Label s)
 @
 
-%claude:
 The other functions print the parts of a line. A string needs some care, because a
 quote or a newline inside it must be escaped:
 
@@ -2207,7 +2089,6 @@ let target_text (t : target) =
 \section{From lines to objects}
 \label{sec:objects-assemble}
 
-%claude:
 Here is the heart of an assembler. It is not in the assembler, because the compilers need it too:
 
 <<function [[TinyLibExecutable.assemble_line]]>>=
@@ -2241,7 +2122,6 @@ let assemble_line (l : M.line) : item =
   | M.Layout l -> Layout l
 @
 
-%claude:
 Each case is short, since [<TinyLibMachine.encode()>] does the work. The cases with a label put a 0 in the
 instruction and add a [[reloc]]. Look at [[La]]: it needs two of them, one for each half of the
 address.
@@ -2266,7 +2146,6 @@ let word_bytes (w : M.word) : string =
             (Int32.of_int 0xff))))
 @
 
-%claude:
 For [[Li]] the number is already known, so one can do better. A small number needs only one instruction:
 
 <<function [[TinyLibExecutable.small]]>>=
@@ -2284,14 +2163,12 @@ let half (v : M.word) (shift : int) : int =
     (Int32.logand (Int32.shift_right_logical v shift) (Int32.of_int 0xffff))
 @
 
-%claude:
 But then, why does [[La]] always use two instructions, even for the address 28? Because the size of
 each line must be known now. If the size depended on the address, the
 address of the following labels would depend on the size, and one would have to compute everything
 several times. This is a real problem on machines such as the x86, where a short jump is
 smaller than a long one.
 
-%claude:
 An object is the list of its assembled lines:
 
 <<function [[TinyLibExecutable.of_items]]>>=
@@ -2305,7 +2182,6 @@ let assemble (lines : M.line list) : obj =
   of_items (List.map assemble_line lines)
 @
 
-%claude:
 The first item aligns the file, because the previous one can finish with a text of 13 bytes, and the CPU can only
 execute an instruction whose address is a multiple of~4.
 
@@ -2314,7 +2190,6 @@ execute an instruction whose address is a multiple of~4.
 
 \subsection{Objects}
 
-%claude:
 To write an object in a file, one could invent a format and write a parser for it. Here the program uses
 [[Marshal]], the module of \ocaml that transforms any value into bytes. The
 file starts with a line of text that identifies it:
@@ -2360,7 +2235,6 @@ module Object = struct
 end
 @
 
-%claude:
 Such a {magic} line is more important than it seems. [[Marshal]] does not verify what it
 reads. With bytes that come from somewhere else, or from an older version of the type, the program would
 continue with a wrong value and crash later. Each time the type changes, the number in the line changes too, and the
@@ -2368,7 +2242,6 @@ user is asked to build the object again.
 
 \subsection{The same bytes everywhere}
 
-%claude:
 Now a surprise. t-IX is compiled with \ocaml on the host, and by its own compiler on t-IX. The two results
 must be identical, and this is a very strong test of the compilers. But two versions of \ocaml do not write the
 same bytes for the same value: the version~5 leaves two bits of its collector in the file. This function removes them:
@@ -2424,7 +2297,6 @@ let plain (s : Common.blob) : Common.blob =
   end
 @
 
-%claude:
 It must know a part of the format of [[Marshal]]. A value is a tree, written from the root, and each node starts with a byte
 that says its kind and its size. The variable [[values]] counts what remains to be read. A small block adds
 its fields to it, and a string only moves the position. It reaches 0 at the end
@@ -2432,7 +2304,6 @@ of the value. The large blocks, with the code [[0x08]], are those that contain t
 
 \subsection{Archives}
 
-%claude:
 An {archive} contains several objects in one file. This is what one calls a library:
 
 <<type [[TinyLibExecutable.archive]]>>=
@@ -2483,7 +2354,6 @@ module Archive = struct
 end
 @
 
-%claude:
 The objects are not decoded, only copied. Before each one, a line gives its name and
 its size, and the size is what makes it possible to find the next one. Here is an archive of two small objects:
 \begin{verbatim}
@@ -2497,7 +2367,6 @@ double.o 95
 \section{Symbols}
 \label{sec:objects-symbols}
 
-%claude:
 In the image of a program, there are only bytes. When a program crashes at the address [[0x3a4c]], in which
 function is it? The linker knew it, and it writes this information at the end of the
 executable, or in a separate file for the profiler. It is a list of names with their addresses:
@@ -2522,7 +2391,6 @@ let labels (text : string) : symbols =
   l |> List.sort (fun (_, a) (_, b) -> compare a b) |> Array.of_list
 @
 
-%claude:
 The array is sorted by address, so [<TinyLibExecutable.find()>] can use a {binary search}. It does
 not search for the address itself, but for the last label before it, which is the start of
 the function:
@@ -2541,7 +2409,6 @@ let find (funcs : symbols) (pc : address) : (string * address) option =
     Some (clean name, a)
 @
 
-%claude:
 But a compiler creates many labels inside a function, for its loops and its conditions. With them, the last
 label before an address would be something like [[TinyBrowser.L12]], which means nothing for a human. They
 are removed by [<TinyLibExecutable.labels()>], thanks to this function:
@@ -2556,7 +2423,6 @@ let local (name : label) : bool =
   | _ -> false
 @
 
-%claude:
 The compiler of ML must also give unique names to the functions, since several of them can be called
 [[go]] in the same file. So a label contains the name of the module and a number. Here are both,
 and the name that is shown:
@@ -2587,7 +2453,6 @@ let clean (name : label) : string =
   | None -> name
 @
 
-%claude:
 The debugger also needs the inverse function, to put a breakpoint on a
 function given by its name:
 
@@ -2604,7 +2469,6 @@ let address (funcs : symbols) (name : string) : address option =
 \section{Manifests}
 \label{sec:objects-manifests}
 
-%claude:
 The last file is for a tool that is not in t-IX. mini-analyze looks for bugs in a whole program, and
 it must know which sources are in it. Who knows it better than the linker? With its option
 [[-map]], it writes a {manifest}, the list of the objects with the source of each one:
@@ -2655,7 +2519,6 @@ end
 
 \section{Debugging}
 
-%claude:
 The option [[-debug]] of the linker, seen above, needs a printer for the items. It is generated by the preprocessor from
 the types, with the annotation [[deriving show]]. The compiler of t-IX does not have
 this preprocessor, so there must be a function to replace it:
@@ -2667,19 +2530,16 @@ let show_item _ = "NO DERIVING"
 [@@warning "-32"]
 @
 
-%claude:
 When the generated function exists, it comes after this one in the file and hides it.
 
 \section{What is missing}
 
-%claude:
 The formats of this chapter are small because they serve one machine. A libmach has a description of each
 processor, and a debugger can then study a program of an ARM on an x86. The symbols are also poor. There is no type, no
 local variable, and no line number, so the debugger of t-IX can say in which function a program
 stops, but not at which line. DWARF, the format used with ELF for this information, is a complex format,
 with its own small virtual machine for the line numbers.
 
-%claude:
 There are no dynamic libraries either. Each program contains its own copy of what it
 uses, as in \plan. This costs some disk, and removes a complex part of the modern linkers.
 
@@ -2689,7 +2549,6 @@ uses, as in \plan. This costs some disk, and removes a complex part of the moder
 \label{chap:assembler}
 %files: TinyAssembler
 
-%claude:
 Before the compilers, programs were written with the instructions of the machine, and an
 {assembler} translated them to words. It was already a big progress over writing the
 numbers by hand. Today almost nobody writes a whole program like this, but a few
@@ -2699,18 +2558,15 @@ lines of assembly remain at the bottom of every system.
 
 \subsection{Motivations}
 
-%claude:
 Why an assembler? In t-IX, a kernel in \ocaml cannot save the registers when an
 interrupt arrives, because \ocaml does not know the registers. It cannot return to
 a user program either. The first instructions of any program are also special, since they prepare the stack that
 the compilers suppose to be there. These parts, about 1~200 lines in the whole of t-IX, are written
 in assembly.
 
-%claude:
 An assembler is also the simplest compiler, and so a good one to read first. It has a lexer, a parser, a tree, and it
 generates code, like the big ones of the next chapters.
 
-%claude:
 Here are a few questions I hope this chapter will answer:
 \begin{itemize}
 \item What does an assembler do, and what does it leave to the linker?
@@ -2721,12 +2577,10 @@ Here are a few questions I hope this chapter will answer:
 
 \subsection{The t-IX assembler: [[TinyAssembler]]}
 
-%claude:
 I will present [[TinyAssembler]], the command [[as]] of t-IX ([[tiny-as]] on the
 host). It is a file of about 400 lines, and it has few of them to write because the
 machine is regular, and because the previous chapter has done a part of the work.
 
-%claude:
 The \book{Assembler} explains [[5a]], the assembler of \plan for the ARM, which has 4~200 lines
 of C and Yacc. The two are more different than one would think. [[5a]] does not
 generate machine code! Its object is the tree of the source, and the linker chooses the
@@ -2736,7 +2590,6 @@ form of an instruction depends on an address. Here there is only one form, so
 
 \subsection{Other assemblers}
 
-%claude:
 Here are a few other assemblers, to compare:
 \begin{itemize}
 \item [[as]]~\cite{unix-assembler}, the assembler of \unix V7, for the PDP-11, has 3~600 lines. It is itself
@@ -2749,12 +2602,10 @@ destination first, as here.
 documentation. Like t-IX's, it was written for a machine designed for teaching.
 \end{itemize}
 
-%claude:
 The introduction of the \book{Assembler} says more about them.
 
 \subsection{Getting started}
 
-%claude:
 Let us write a function in [[double.s]], and a program that uses it in [[main.s]]:
 \begin{verbatim}
  1  $ cat main.s
@@ -2774,12 +2625,10 @@ Let us write a function in [[double.s]], and a program that uses it in [[main.s]
 15  40
 \end{verbatim}
 
-%claude:
 There is no type and no declaration. The argument is in [[r1]] because the
 programmer decided it, and the result too. The system call~0 stops the program with the
 status in [[r1]], so we see 40 at Line~15.
 
-%claude:
 At Line~10, the assembler does not know where [[double]] is, and it says nothing. It will be the
 problem of the linker. But it does find the other errors, with their line:
 \begin{verbatim}
@@ -2793,7 +2642,6 @@ tiny-as: bad2.s:2: immediate 40000 out of range
 
 \subsection{Assembler principles}
 
-%claude:
 An assembler translates each line separately. This is the big difference with a compiler: there is no expression that contains
 another one, no scope, and no type. There are only four kinds of lines:
 \begin{vdiagram}
@@ -2803,7 +2651,6 @@ another one, no scope, and no type. There are only four kinds of lines:
            ; a comment
 \end{vdiagram}
 
-%claude:
 The only thing that connects two lines is a label, used in one and defined in another. The first assemblers read
 the source twice: once to compute the address of each label, and once
 to generate the code. It is no longer needed here. The object can contain
@@ -2813,7 +2660,6 @@ labels.
 
 \subsection{The language}
 
-%claude:
 The help shows how the command is used, and lists what it accepts:
 
 <<constant [[TinyAssembler.usage]]>>=
@@ -2840,18 +2686,15 @@ An error names the file and the line: hello.s:3: not a register: r16
 |}
 @
 
-%claude:
 The instructions are those of Table~\ref{tab:objects-instrs}. The destination is the
 first operand. The syntax of \plan and the one of \att do the opposite, which is a famous source of confusion.
 
-%claude:
 A directive starts with a dot. [[.word]], [[.byte]], [[.ascii]], and [[.asciz]] (which adds a 0
 at the end, for C) put data in the object. [[.space]] and [[.align]] reserve some
 space. [[.text]] and [[.data]] say if what follows is some code or some data that can be modified.
 
 \subsection{From the text to the object}
 
-%claude:
 The program is a pipeline of three functions:
 \begin{vdiagram}
    x.s         _start:            li r1, 20
@@ -2871,7 +2714,6 @@ The program is a pipeline of three functions:
    x.o
 \end{vdiagram}
 
-%claude:
 Here are their types in the interface:
 
 <<signatures [[TinyAssembler]]>>=
@@ -2893,7 +2735,6 @@ val write : Chan.o -> TinyLibExecutable.obj -> unit
 
 \subsection{Code organization}
 
-%claude:
 The program is in the file [[tiny/TinyAssembler.ml]]. Table~\ref{tab:as-code} gives
 its parts with their number of lines, comments included. Almost everything is
 the parser, because the generation of the words is in [[TinyLibExecutable]].
@@ -2922,7 +2763,6 @@ object & \ref{sec:as-object} & [<TinyAssembler.assemble()>] [<TinyAssembler.writ
 
 \section{Data structures}
 
-%claude:
 The most important type, the line of assembly, was presented in the last chapter: it is
 [<TinyLibMachine.line>]. A program is a list of them, each with its number in the source, which is
 needed for the errors:
@@ -2932,7 +2772,6 @@ needed for the errors:
 type program = (M.line * int) list
 @
 
-%claude:
 Between the text and the lines, there are the {tokens}, the words and the punctuation
 of a line:
 
@@ -2948,11 +2787,9 @@ type token =
   | Comma | Colon | Lparen | Rparen
 @
 
-%claude:
 A [[Word]] can be a name, a number, or a register. The lexer does not try to
 distinguish them, because it depends on the place. The parser will do it.
 
-%claude:
 An operand of an instruction is often a number or a label, and the rest of the program
 must treat the two differently:
 
@@ -2969,7 +2806,6 @@ type caps = < Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr >
 \section{[[main()]]}
 \label{sec:as-main}
 
-%claude:
 I continue from the top, with the entry point:
 
 <<toplevel [[TinyAssembler]]>>=
@@ -3004,17 +2840,14 @@ let main (caps : < caps; .. >) (argv : string array) : Exit.t =
   with M.Error e -> Exit.Err e
 @
 
-%claude:
 The function [[assemble_to]] is the pipeline of the overview. The file is closed before
 the object is written, and nothing is written if there is an error. The rest is
 the choice of the name of the output.
 
-%claude:
 The exception [<TinyLibMachine.exn.Error>] is the one of all the tools, and it is caught only
 here. After an error, the program stops. A bigger assembler would try to continue, to report several
 errors at the same time.
 
-%claude:
 The next sections follow the pipeline: the lexer, the parser from the operands to the lines, and
 the object.
 
@@ -3059,11 +2892,9 @@ let tokens (s : string) : token list =
   go 0 []
 @
 
-%claude:
 The function [[go]] looks at one character and decides what starts there. As the language is made of lines,
 a comment does not need to be closed: at a semicolon, the list is finished.
 
-%claude:
 You have maybe noticed the case of [['/']]. The marks that connect this book to the
 sources are comments of C, and they are also in the files of assembly. The assembler must
 then ignore them:
@@ -3084,7 +2915,6 @@ let word_char (c : char) : bool =
   || c = '_' || c = '.' || c = '-'
 @
 
-%claude:
 A dot can be in a word, for the directives and for the labels of the compilers. A minus also, for
 the negative numbers. It means that [[a-b]] is one word, but there are no expressions in this
 language, so nobody will write it.
@@ -3110,14 +2940,12 @@ let unescape (s : string) : string =
   go 0; Buffer.contents b
 @
 
-%claude:
 In a string, a backslash gives the characters that cannot be written directly. This is the inverse of [<TinyLibMachine.quoted()>], which
 prints them.
 
 \section{Parsing the operands}
 \label{sec:as-operands}
 
-%claude:
 There is no grammar in this file. A line is short, and it has always the same form, a name and
 some operands separated by commas. So the first step is to cut the tokens at the commas:
 
@@ -3126,7 +2954,6 @@ some operands separated by commas. So the first step is to cut the tokens at the
 let args (ts : token list) : token list list = List_.split_on Comma ts
 @
 
-%claude:
 For [[ldw r1, 4(r2)]], this gives two lists, [[r1]] and [[4(r2)]]. Each one can then be
 recognized by a [[match]], and there is a function for each kind of operand. Here is
 the one for the registers:
@@ -3140,7 +2967,6 @@ let reg (a : token list) : M.reg =
   | _ -> M.error "not a register"
 @
 
-%claude:
 The pattern [[[%s "r" ^ (n : int)]]] accepts a string made of an [[r]] and a
 number, and gives the number. \ocaml does not have such patterns for the
 strings. The preprocessor of t-IX translates them to calls to the string functions.
@@ -3170,11 +2996,9 @@ let number (s : string) : int32 option =
   Option.map Int64.to_int32 (Int64.of_string_opt s)
 @
 
-%claude:
 A word is a number if \ocaml can read it, and otherwise it is a label. Without the second case, an error in a number, such as
 [[12a]], would become a label, and the message would arrive much later, from the linker.
 
-%claude:
 The number is read in 64 bits and then cut to 32, so [[0xffffffff]] and [[-1]]
 are both accepted, for the same word. When it must be an integer of \ocaml, this function verifies its size:
 
@@ -3187,7 +3011,6 @@ let int_of (n : int32) : int =
   else M.error "number out of range"
 @
 
-%claude:
 The last kind is a place in memory, a register and an offset:
 
 <<function [[TinyAssembler.mem]]>>=
@@ -3209,7 +3032,6 @@ let target_of (a : operand) : M.target =
 \section{Parsing the instructions}
 \label{sec:as-instrs}
 
-%claude:
 Many instructions have the same form, and only the name changes. They are
 in a table, filled from the names of [[TinyLibMachine]]:
 
@@ -3229,7 +3051,6 @@ let () =
     Hashtbl.replace named M.cmp_names.(M.index M.cmps c) (Test c))
 @
 
-%claude:
 So this file does not contain the word [[add]]. The names are written once, for the
 assembler and for the listings, and the two cannot disagree.
 
@@ -3280,11 +3101,9 @@ let instruction (name : string) (operands : token list list) : M.line =
       | _ -> machine_instr name operands
 @
 
-%claude:
 The first [[match]] is for the instructions of the table, and the second one for the others. The number of operands is
 verified by the patterns: [[add r1, r2]] matches nothing here. It arrives at the last case, and then to an error.
 
-%claude:
 What happens to a label depends on the instruction. In [[addi r1, r2, x]] or [[ldw r1, x(r2)]], the address itself goes in the
 immediate. In a branch, it is a distance:
 
@@ -3304,13 +3123,11 @@ let with_pc (f : int -> M.instr) (a : operand) : M.line =
   M.Instr_at (f 0, M.Pc, target_of a)
 @
 
-%claude:
 The argument [[f]] is the instruction with its immediate missing, a function from an
 integer to an instruction. If the number is known, it is given to [[f]]. If not, [[f]] receives 0, and
 the relocation remembers the label. In this way [<TinyAssembler.instruction()>] does not have to
 consider the two cases for each instruction.
 
-%claude:
 The last instructions are those of the kernel, with their registers of control:
 
 <<function [[TinyAssembler.machine_instr]]>>=
@@ -3367,7 +3184,6 @@ let directive (d : string) (operands : token list list) : M.line list =
   | _ -> M.error ("unknown directive or operands: " ^ d)
 @
 
-%claude:
 [[.word]] accepts a label, for example for a table of functions. [[.byte]] does not, as an address does
 not fit in a byte.
 
@@ -3386,7 +3202,6 @@ let count (operands : token list list) : int =
 \section{Parsing the lines}
 \label{sec:as-lines}
 
-%claude:
 All the pieces are there. A line starts with any number of labels, then there is at most one instruction or one directive,
 and the first character says which one:
 
@@ -3404,7 +3219,6 @@ let parse_line (text : string) : M.line list =
   line [] (tokens text)
 @
 
-%claude:
 A label is a word followed by a colon. It needs two tokens to be recognized, and this is the
 only place of the parser where it is necessary to look further than the first one.
 
@@ -3421,7 +3235,6 @@ let parse (chan : Chan.i) : program =
   |> List.concat
 @
 
-%claude:
 The errors come from functions that do not know the file nor the line. They are caught here, where both are known, and raised again
 with this information:
 
@@ -3431,7 +3244,6 @@ let at (file : string) (n : int) (e : string) : 'a =
   M.error (file ^ ":" ^ string_of_int n ^ ": " ^ e)
 @
 
-%claude:
 This is a simple way to have good messages without giving the position to every function.
 
 \section{The object}
@@ -3460,13 +3272,11 @@ let write (chan : Chan.o) (items : E.obj) : unit =
   Out_channel.output_string chan.oc (E.Object.encode [] items)
 @
 
-%claude:
 Some errors can only be seen at this step, for example a number too big for its
 instruction. This is why the lines have kept their numbers.
 
 \section{Debugging}
 
-%claude:
 The option [[-S]] prints the lines as the parser has understood them. As an example, here is what remains
 of the file [[main.s]]:
 \begin{verbatim}
@@ -3477,19 +3287,16 @@ _start:
         sys     0
 \end{verbatim}
 
-%claude:
 It looks useless, but it is the base of a good test. For each file of t-IX, and for the output of the compilers, assembling this
 text must give the same object as assembling the original. If one function of
 [[TinyLibMachine]] and one of this file do not agree on an instruction, the test finds it.
 
 \section{What is missing}
 
-%claude:
 There are no constants with a name, so the code of the kernel contains numbers that are explained by a comment. There are no {macros}
 either. In the big assemblers, they are almost a language, with loops and conditions, because programmers had to
 write large programs with them. Here the compilers do this work.
 
-%claude:
 All the labels are visible from all the files. Two files that both use [[loop]]
 cannot be linked together, and one must invent longer names. A label private to a file would be
 a good exercise. The assembler could rename it, as the compilers do.
@@ -3500,7 +3307,6 @@ a good exercise. The assembler could rename it, as the compilers do.
 \label{chap:linker}
 %files: TinyLinker TinyArchiver
 
-%claude:
 The assembler and the compilers work on one file, and leave holes for what is in the
 others. The {linker} receives all the objects of a program, decides where each one goes in
 memory, and fills the holes. The result is a file that the machine can execute.
@@ -3509,17 +3315,14 @@ memory, and fills the holes. The result is a file that the machine can execute.
 
 \subsection{Motivations}
 
-%claude:
 Why a linker? One could compile a whole program at once. But a program uses libraries, and it would be necessary to
 compile them again for each program and after each change. With objects, a file is compiled only when it
 changes. The build system (Chapter~\ref{chap:build-system}) relies on this.
 
-%claude:
 The linker is also the least known of the tools of a programmer. It is called by the
 compiler, so one meets it only through its errors. And yet
 its principles are simple, and its main functions fit in a few pages.
 
-%claude:
 Here are a few questions I hope this chapter will answer:
 \begin{itemize}
 \item What must be decided when several objects are put together, and in which order?
@@ -3531,12 +3334,10 @@ Here are a few questions I hope this chapter will answer:
 
 \subsection{The t-IX linker: [[TinyLinker]]}
 
-%claude:
 I will present [[TinyLinker]], the command [[lk]] of t-IX ([[tiny-lk]] on the host), a file
 of about 400 lines. At the end of the chapter, I will also present [[TinyArchiver]],
 the command [[ar]], which has 70 lines and makes the libraries.
 
-%claude:
 The \book{Linker} explains [[5l]], the linker of \plan for the ARM, with its 8~150 lines
 of C. This difference of size has a reason. As said in Chapter~\ref{chap:assembler}, [[5l]] also chooses and
 encodes the instructions, a job done here by the assembler. It can also make several formats of executables. On the other
@@ -3544,7 +3345,6 @@ hand, [[TinyLinker]] can remove the functions that are not used, and [[5l]] cann
 
 \subsection{Other linkers}
 
-%claude:
 Here are a few other linkers, to compare:
 \begin{itemize}
 \item [[ld]], the linker of \unix V7, has 1~300 lines. Its name comes from {\em link editor}, and its
@@ -3556,13 +3356,11 @@ megabytes. It has 153~000 lines.
 \item lld is the linker of the LLVM project, with 71~000 lines.
 \end{itemize}
 
-%claude:
 The introduction of the \book{Linker} says more about them, and the book of John
 Levine~\cite{ll} is the reference on the subject.
 
 \subsection{Getting started}
 
-%claude:
 Let us take the two files of the previous chapter, with one more function in [[double.s]]. The directive [[.piece]] says that the linker can remove what follows:
 \begin{verbatim}
  1  $ cat double.s
@@ -3587,13 +3385,11 @@ Let us take the two files of the previous chapter, with one more function in [[d
 20  10:     390f0000        jalr    zero, 0(lr)
 \end{verbatim}
 
-%claude:
 The {map} at Line~13 gives the addresses that the linker has chosen. The code of [[main.o]] is first, with
 its 12 bytes, so [[double]] is at the address [[c]]. At Line~17, the call was completed: the function
 is one instruction after the next one, and this is the [[0001]] at the end of the word.
 And there is no trace of [[unused]].
 
-%claude:
 If an object is forgotten, one gets the most famous error of the linkers:
 \begin{verbatim}
 $ tiny-lk -raw -o prog main.o
@@ -3604,7 +3400,6 @@ tiny-lk: undefined label double (double)
 
 \subsection{Linker principles}
 
-%claude:
 A linker has three jobs:
 \begin{itemize}
 \item The {resolution} finds, for each name used, the only place that defines it. A name without
@@ -3613,11 +3408,9 @@ definition is an error, and a name with two also.
 \item The {relocation} writes these addresses in the places that need them.
 \end{itemize}
 
-%claude:
 The order is imposed. The relocation needs all the addresses, and an address depends on the size of
 everything before it. So a linker always has at least two passes, one to place and one to fill.
 
-%claude:
 Here is the state of the program above between the two passes, and after:
 \begin{vdiagram}
    address   item                          after the relocation
@@ -3633,13 +3426,11 @@ Here is the state of the program above between the two passes, and after:
 \subsection{Removing what is not used}
 \label{sec:linker-reach}
 
-%claude:
 A program that calls only [[List.map()]] should not contain the whole library. The usual solution is to
 choose the objects. A library is a set of objects, and the linker takes an object only if another one needs
 a name that it defines. This works well for C, where one can put each
 function in its own file. But a module of \ocaml is one file with all its functions.
 
-%claude:
 [[TinyLinker]] works at a smaller scale. The compiler of ML puts a [[.piece]] before each function, and
 the linker keeps the pieces that can be reached from the start of the program:
 \begin{vdiagram}
@@ -3650,14 +3441,12 @@ the linker keeps the pieces that can be reached from the start of the program:
    kept: start.o, main, List.map, List.rev
 \end{vdiagram}
 
-%claude:
 If you know how a garbage collector works, this is the same idea. The pieces are the blocks,
 the relocations are the pointers, and the objects without pieces are the roots. As a result, the linker can
 take all the objects of a library without thinking.
 
 \subsection{Images and executables}
 
-%claude:
 The result of a link is an {image}: exactly the bytes that will be in memory, from the address~0. It is
 enough for [[tiny-cpu]], and for the machine when it loads the kernel. A program started
 by the kernel is in a file called a {texe}, for tiny executable, which has a small header before
@@ -3677,17 +3466,14 @@ the image, and the symbols after it:
    +--------------------+
 \end{vdiagram}
 
-%claude:
 The numbers are the ones of our program. The kernel needs the size of the text because this part cannot be
 modified: it can then be shared by several processes that execute the same program (Chapter~\ref{chap:memory}).
 
-%claude:
 Many formats also have the address of the first instruction, the {entry point}. Here a program always starts at the address~0, so the first
 object of the command line is the one that starts. This is [[start.o]], a few lines of assembly of the C runtime, and it is this file that calls [[main()]].
 
 \subsection{From the objects to the executable}
 
-%claude:
 The help presents the options, and gives an example of each output:
 
 <<constant [[TinyLinker.usage]]>>=
@@ -3728,7 +3514,6 @@ An error names the label: undefined label main
 |}
 @
 
-%claude:
 Here is the pipeline of the linker:
 \begin{vdiagram}
    main.o  double.o  lib.a
@@ -3751,7 +3536,6 @@ Here is the pipeline of the linker:
    prog
 \end{vdiagram}
 
-%claude:
 The first pass is [<TinyLinker.sectioned()>], [<TinyLinker.sweep()>],
 [<TinyLinker.gather()>], and [[layout()]]; the second one is [<TinyLinker.fill()>]. The function [<TinyLinker.link()>]
 contains the two. Here are the types of the main ones in the interface:
@@ -3781,7 +3565,6 @@ val gather : TinyLibExecutable.item list -> TinyLibExecutable.item list
 
 \subsection{Code organization}
 
-%claude:
 The linker is in the file [[tiny/TinyLinker.ml]], and the archiver in
 [[tiny/TinyArchiver.ml]]. Table~\ref{tab:lk-code} gives their parts with their number of lines,
 comments included.
@@ -3811,7 +3594,6 @@ archiver & \ref{sec:linker-ar} & [<TinyArchiver.members()>] & 72 \\
 
 \section{Data structures}
 
-%claude:
 The objects and their items were presented in Chapter~\ref{chap:objects}. The linker adds to an object the
 name of its file, for the errors and the manifest:
 
@@ -3831,11 +3613,9 @@ type input = {
 type address = int
 @
 
-%claude:
 An address is a place in memory, and also a position in the image, since the image starts at 0. This simplifies
 everything. Most linkers have to convert between the two.
 
-%claude:
 The result of the first pass, the allocation, is this record:
 
 <<type [[TinyLinker.layout]]>>=
@@ -3850,7 +3630,6 @@ type layout = {
 }
 @
 
-%claude:
 The table [[labels]] gives the address of a label quickly, for the second pass. The list [[order]] has the same
 content, sorted by address, for the map and the symbols. The result of the link is:
 
@@ -3864,7 +3643,6 @@ type linked = {
 }
 @
 
-%claude:
 From it one can write two kinds of files:
 
 <<type [[TinyLinker.output]]>>=
@@ -3891,13 +3669,11 @@ type options = {
 type caps = < Cap.open_in; Cap.open_out; Cap.cwd; Cap.stdout; Cap.stderr >
 @
 
-%claude:
 The linker needs to know the current directory, and it is only for the manifest.
 
 \section{[[main()]]}
 \label{sec:linker-main}
 
-%claude:
 I switch again to a top-down approach:
 
 <<toplevel [[TinyLinker]]>>=
@@ -3940,7 +3716,6 @@ let main (caps : < caps; .. >) (argv : string array) : Exit.t =
           with M.Error e -> Exit.Err e
 @
 
-%claude:
 Without the options, [<TinyLinker.main()>] is three lines: read the files, call [<TinyLinker.link()>], and
 write the contents of the output. The local function [[args]] goes through the command line, and
 gives nothing if there is an error in it. The pattern [[[%view int_of_string_opt (Some n)]]] applies the function
@@ -3952,7 +3727,6 @@ let output (o : options) : output =
   if o.raw then Raw_exe else Texe (o.megabytes * 0x100000)
 @
 
-%claude:
 Here is the link itself:
 
 <<function [[TinyLinker.link]]>>=
@@ -3985,13 +3759,11 @@ let link (objects : E.obj list) : linked =
     data_start = lay.data_at }
 @
 
-%claude:
 The first line has all the first pass. Then the items are written one after the other in a
 buffer, and for each item with some relocations, [<TinyLinker.fill()>] completes the bytes. The local function
 [[resolve]] is the resolution: at this moment the table contains all the labels, so a name that is not there does
 not exist.
 
-%claude:
 The next sections follow the pipeline: the reading, the four steps of the first pass, the relocation, and the output.
 
 \section{Reading the objects}
@@ -4023,7 +3795,6 @@ let read (chan : Chan.i) : input list =
         taken = E.Command_line; flags = E.Object.flags s } ]
 @
 
-%claude:
 A file starts with a magic line, which says if it is an object or an archive. An archive becomes
 the list of its objects, and after this function there is no
 difference between a library and a list of objects on the command line.
@@ -4031,7 +3802,6 @@ difference between a library and a list of objects on the command line.
 \section{Removing the unused pieces}
 \label{sec:linker-sweep}
 
-%claude:
 In an object, the lines [[.text]] and [[.data]] are valid until the next one. If the linker removes a piece that contains such
 a line, what follows would change of section. So, before removing anything, each piece must say its own section:
 
@@ -4055,7 +3825,6 @@ let sectioned (items : E.item list) : E.item list =
   go false items [ section false ]
 @
 
-%claude:
 Then the objects are cut in pieces, and the interesting work can start:
 
 <<function [[TinyLinker.sweep]]>>=
@@ -4106,17 +3875,14 @@ let sweep (objects : E.obj list) : E.item list =
   |> List.concat
 @
 
-%claude:
 There are three steps. The first one makes the array [[pieces]], where each piece has a boolean that says if it is
 a root. The second one fills the table [[where]], from a label to the index of its piece. This is where
 a label defined twice is found, because it is the first time that all of them are together.
 
-%claude:
 The third one is a depth-first search. The function [[keep]] looks at the relocations of a piece, and
 for each target which is not already kept, marks its piece and continues with it. The mark is
 put before the recursive call, so two functions that call each other are not a problem.
 
-%claude:
 What are the roots in practice? The start of the program and the C runtime,
 because the assembly and the C code do not have pieces. For a program in ML, the runtime calls a function that
 initializes the modules, and everything else is reached from there.
@@ -4124,7 +3890,6 @@ initializes the modules, and everything else is reached from there.
 \section{Allocation}
 \label{sec:linker-layout}
 
-%claude:
 The text and the data of each object must be separated:
 
 <<function [[TinyLinker.gather]]>>=
@@ -4150,13 +3915,11 @@ let gather (items : E.item list) : E.item list =
     @ data
 @
 
-%claude:
 The data starts on a new page, a block of 4 kilobytes. The kernel can protect a page but not a
 part of it, so a page with some text and some data could not be protected.
 This idea is old. In \unix, the magic number [[0410]] was for the executables with such a text,
 that all the users of the machine could share.
 
-%claude:
 It remains to give the addresses. This is just a counter, [[pc]], which advances with the size
 of each item:
 
@@ -4183,14 +3946,12 @@ let layout (items : E.item list) : layout =
     data_at = !data_at }
 @
 
-%claude:
 An alignment becomes some zeros, whose number is known only here. This is why
 the assembler could not do it.
 
 \section{Relocation}
 \label{sec:linker-fill}
 
-%claude:
 A hole is described by its position, its kind, and its target. The caller has found the
 address [[v]] of the target, and [[pc]] is the address of the hole itself:
 
@@ -4219,12 +3980,10 @@ let fill (s : bytes) (off : int) (kind : M.place) (pc : address)
     | None -> M.error ("not an instruction at " ^ M.hex pc)
 @
 
-%claude:
 Let us follow the call of [[double]]. The kind is [[Pc]], [[pc]] is 4, and [[v]] is 12. The value becomes
 [[(12 - (4 + 4)) / 4]], that is 1. Then the word is read, decoded in the instruction [[Jal (15, 0)]], changed
 to [[Jal (15, 1)]], and encoded again.
 
-%claude:
 Why decode the word, when it would be enough to add the value to its low bits? Because
 [<TinyLibMachine.encode()>] verifies that the value fits, so the errors are the same as in the
 assembler, without more code. A linker for a real processor has at this place a long list of
@@ -4269,7 +4028,6 @@ let texe (memory : int) (l : linked) : Common.blob =
   Bytes.to_string h ^ l.image
 @
 
-%claude:
 The header has only four words. The number [[0x7a0ce6]] has no meaning. It only needs to be unlikely at the start of another file,
 so that the kernel refuses to execute a text or an image.
 
@@ -4285,7 +4043,6 @@ so that the kernel refuses to execute a text or an image.
 let texe_magic = 0x7a0ce6
 @
 
-%claude:
 The symbols come after the image. The kernel knows the size of the image, so it does not load them, and
 the debugger reads them in the file. The map has the same lines, and also the labels made by the compilers:
 
@@ -4305,7 +4062,6 @@ let map (l : linked) : string = label_lines l.addresses
 \section{The manifest}
 \label{sec:linker-manifest}
 
-%claude:
 The rest of the file is for the manifest (Section~\ref{sec:objects-manifests}). An object does not say from
 which source it comes, but by convention they are in the same directory, with the same name:
 
@@ -4325,7 +4081,6 @@ let source (caps : < Cap.open_in; .. >) (o : string) (t : E.taken) :
     (List.map file [ ".ml"; ".c"; ".s" ])
 @
 
-%claude:
 The paths must have a meaning for a tool that runs in another directory, so they are given from the
 top of the project. These functions are only computations on paths:
 
@@ -4382,7 +4137,6 @@ let manifest (caps : < Cap.open_in; Cap.cwd; .. >) (project : string)
 \section{The archiver: [[TinyArchiver]]}
 \label{sec:linker-ar}
 
-%claude:
 The library of ML has about 25 modules, and it would be painful to list
 them for each program. The archiver puts them in a single file. Its help shows its two forms:
 
@@ -4404,7 +4158,6 @@ In tiny/TinyLibCore/:
 |}
 @
 
-%claude:
 The original [[ar]] of \unix can also add, replace, and extract a member, because making the whole archive again was
 expensive. It was even used to archive any file, before tar. Here an archive is always made from nothing.
 
@@ -4424,7 +4177,6 @@ type archive = E.archive
 type caps = < Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr >
 @
 
-%claude:
 The format is in [[TinyLibExecutable]], since the linker needs it too, so there remains very little to write:
 
 <<toplevel [[TinyArchiver]]>>=
@@ -4468,7 +4220,6 @@ let archive (caps : < Cap.open_in; .. >) (files : Fpath.t list) : archive =
 let members (a : archive) : string list = List.map fst a
 @
 
-%claude:
 In \unix, the header of a member has its date, its owner, and its permissions. Two archives of the same files
 are then different, if they are made at two different times. Here the same objects give the same bytes. This matters for a
 build system that compares contents: if a library is made again with the same
@@ -4476,20 +4227,17 @@ objects, no program is linked again (Section~\ref{sec:build-stamps}).
 
 \section{Debugging}
 
-%claude:
 The option [[-debug]] shows the items of each object before the link, as in
 Chapter~\ref{chap:objects}, and [[-map]] shows where they went. With the listing of [[tiny-cpu]], they are enough to
 follow a label from its definition to the bits of an instruction.
 
 \section{What is missing}
 
-%claude:
 The most visible absence is the {dynamic linking}, where a part of the work is done when the program
 starts, so that all the programs share one copy of a library. It saves memory, and a library can be corrected without
 linking the programs again. The price is a second linker inside the system, and many problems with the
 versions. \plan made the same choice as t-IX.
 
-%claude:
 The linker could also optimize more. It is the only tool that sees the whole program. For example, two pieces with the
 same bytes and the same relocations could become one. This is a good exercise: a hash of
 each piece is enough to find most of them.
@@ -4616,7 +4364,6 @@ each piece is enough to find most of them.
 \label{chap:shell}
 %files: TinyShell
 
-%claude:
 The kernel of the previous part offers a few calls to create processes
 and to connect them, but nobody types system calls. The {shell} is the
 program that reads what the user types and turns it into these calls.
@@ -4628,19 +4375,16 @@ not typed by anybody: every recipe of a Buildfile
 
 \subsection{Motivations}
 
-%claude:
 Why a shell? A programmer spends a large part of the day in one, to
 compile, to look for a file, or to automate a task with a {script}. It
 is also a very short path between the user and the kernel. A few system
 calls are enough to give pipes and redirections, and to combine programs
 that know nothing of each other.
 
-%claude:
 The implementation is interesting for another reason: a shell is a
 complete programming language in a small size. It has a lexer, a parser,
 and an interpreter, and the operations of this language are processes.
 
-%claude:
 Here are a few questions I hope this chapter will answer:
 \begin{itemize}
 \item What happens when you type [[ls]] and a newline?
@@ -4656,7 +4400,6 @@ not the shell?
 
 \subsection{The t-IX shell: [[TinyShell]]}
 
-%claude:
 I will present [[TinyShell]], a shell in the spirit of
 rc~\cite{rc}, the shell that Tom Duff wrote for \plan. The
 \book{Shell} explains the original, which has about 5~700 lines of C, and
@@ -4664,7 +4407,6 @@ compiles its commands to a bytecode. This one walks a tree, and fits in
 one file of less than 1~000 lines. On tiny-kernel it is the command
 [[rc]], and on the host [[tiny-shell]].
 
-%claude:
 It keeps what makes rc different: the only values are lists, there is
 only one kind of quote, and the syntax is regular. It is not compatible
 with rc in everything, and Section~\ref{sec:shell-missing} says what is
@@ -4672,7 +4414,6 @@ missing.
 
 \subsection{Other shells}
 
-%claude:
 Here are a few other shells, to compare:
 \begin{itemize}
 \item The first shell of \unix, by Ken Thompson, had already the pipe, the
@@ -4688,7 +4429,6 @@ line editing, the completion of names, and the history, among many
 other things, in more than 100~000 lines.
 \end{itemize}
 
-%claude:
 Many of these lines are for the comfort of the user at the terminal,
 and many others for the compatibility. rc shows how simple a shell is
 without the second ones, and in \plan the first ones are the job of the
@@ -4697,7 +4437,6 @@ their history.
 
 \subsection{Getting started}
 
-%claude:
 You can try the shell on the host, with a script given by [[-c]] or at
 its prompt:
 \begin{verbatim}
@@ -4720,7 +4459,6 @@ its prompt:
 17  $
 \end{verbatim}
 
-%claude:
 Line~2 shows the lists of rc: the extension is added to each element.
 At Line~5 the command is not finished, so the prompt of the next lines is
 a tab. Line~10 is a builtin, and Line~11 a program. Finally, Line~15 is
@@ -4731,14 +4469,12 @@ commands: the first one failed, and the second one did not.
 
 \subsection{Shell principles}
 
-%claude:
 A {shell} is not a {terminal}. The terminal knows the screen and the
 keyboard, or the window that replaces them. It shows characters, and
 sends the ones that are typed. The shell knows only files: it reads
 commands from its descriptor 0, and does not care whether there is a
 terminal behind, a pipe, or nothing.
 
-%claude:
 The heart of any shell is a loop with three system calls:
 \begin{vdiagram}
    the shell                       the child
@@ -4751,7 +4487,6 @@ The heart of any shell is a loop with three system calls:
     and again
 \end{vdiagram}
 
-%claude:
 The whole beauty is between [[fork()]] and [[exec()]]. The child is still
 the shell, and it can change its own descriptors before it becomes the
 program. This is how a redirection works, and also a pipe, which is only two
@@ -4759,7 +4494,6 @@ redirections to the two ends of the same object. The program does not
 know anything about it: [[ls]] writes to its descriptor 1. (The \book{Shell}
 shows it with two shells of a few lines in C.)
 
-%claude:
 This also explains the builtins. The current directory belongs to a
 process. If [[cd]] was a program, it would change the directory of the
 child, which then exits, and the shell would still be in the old one. So
@@ -4767,7 +4501,6 @@ the shell must execute [[cd]] itself.
 
 \subsection{The language}
 
-%claude:
 The help of the shell describes the language by a series of examples:
 
 <<constant [[TinyShell.help]]>>=
@@ -4795,7 +4528,6 @@ The language, by example, one line after the other at its prompt:
 "
 @
 
-%claude:
 If you know only the shells of the family of [[sh]], the important
 difference is in the first example. In rc, {\em every value is a list of
 strings}. In [[sh]] a variable is a single string, and [[$x]] is split
@@ -4807,7 +4539,6 @@ protect later, so there are no double quotes at all.
 
 \subsection{From a line to processes}
 
-%claude:
 A line goes through three functions. The {lexer} cuts it in tokens, the
 {parser} makes a tree of them, and [<TinyShell.run()>] walks the tree:
 \begin{vdiagram}
@@ -4827,7 +4558,6 @@ A line goes through three functions. The {lexer} cuts it in tokens, the
    processes
 \end{vdiagram}
 
-%claude:
 Most of the work is thus done by the shell itself, in its own process.
 It creates another process only for a program, for the first stages of a
 pipe, and for the commands that the user wants apart ([[&]] and
@@ -4848,14 +4578,12 @@ pipe, and for the commands that the user wants apart ([[&]] and
                     waits for echo, and sets $status
 \end{vdiagram}
 
-%claude:
 The last stage of a pipe runs in the shell. This saves a process, and it
 has a visible effect: a variable assigned in the last stage, or a [[cd]], changes
 the shell itself.
 
 \subsection{The interface}
 
-%claude:
 The interface of the module follows the same steps. It exports more than
 its [<TinyShell.main()>], so that you can read there how the program works:
 
@@ -4878,7 +4606,6 @@ val matches : string -> string -> bool
 val source : < caps; .. > -> string -> unit
 @
 
-%claude:
 The first argument of these functions is a set of {capabilities}
 (Chapter~\ref{chap:system-interface}): an object with one method for each
 thing that the function may ask the system. The type of
@@ -4897,7 +4624,6 @@ type caps =
 
 \subsection{Code organization}
 
-%claude:
 The whole shell is in the file [[tiny/TinyShell.ml]].
 Table~\ref{tab:shell-code} gives the sections that explain its parts, with
 their main functions, and their number of lines, comments included. The
@@ -4935,7 +4661,6 @@ printing of the trees & \ref{sec:shell-debug} & [<TinyShell.parsed()>] & 12 \\
 
 \subsection{Values}
 
-%claude:
 There is only one type of value, for the variables, for the arguments of
 a command, and for its output:
 
@@ -4945,7 +4670,6 @@ a command, and for its output:
 type value = string list
 @
 
-%claude:
 This type is defined in [[TinyShell.mli]]. The file [[TinyShell.ml]] does
 not repeat it. It contains only the line [[type value = [%mli]]], which
 means {\em the same as in the interface}; the compiler of t-IX, and a
@@ -4955,7 +4679,6 @@ definition itself.
 
 \subsection{Words}
 
-%claude:
 A word is not a string yet, since its value depends on the variables at
 the time the command runs. It is a list of pieces, which were written one
 after the other with nothing between them:
@@ -4970,7 +4693,6 @@ type piece =
 and word = piece list        (* the pieces, joined *)
 @
 
-%claude:
 For example, [[lib$x.o]] is the three pieces [[Lit "lib"]], [[Var "x"]], and
 [[Lit ".o"]]. The boolean of [[Lit]] remembers whether the text was between
 quotes, because a quoted [[*]] is an ordinary character.
@@ -4978,7 +4700,6 @@ Note that a piece can contain a whole command, whose output will
 take its place, and that the types [<TinyShell.piece>], [[word]], and
 [<TinyShell.cmd>] are therefore recursive.
 
-%claude:
 In [[lib$x.o]] the name of the variable stops at the dot, because a dot
 cannot be a part of a name. The original rc has the same rule, but its
 lexer inserts a token, the {\em free caret}, between the pieces. Here
@@ -4987,7 +4708,6 @@ list.
 
 \subsection{Commands}
 
-%claude:
 The tree of a command has one constructor for each construction of the
 language:
 
@@ -5018,7 +4738,6 @@ and mode = Read | Write | Append
 [@@deriving show { with_path = false }]
 @
 
-%claude:
 The separators are nodes like the others. [[a; b]] is [[Seq (a, b)]], and
 [[a &]] is [[Async a]]. The redirections are not nodes: they are attached to a
 simple command, or to a group of commands between braces. The
@@ -5028,13 +4747,11 @@ prints the tree, which is used only for debugging.
 \section{[[main()]]}
 \label{sec:shell-main}
 
-%claude:
 I now switch from the data structures to a top-down approach. I will start
 with [<TinyShell.main()>], the entry point of the shell, to give you an
 overview of the whole program. The following sections then detail the
 functions that it calls.
 
-%claude:
 The execution starts at the last line of the file, which registers the
 name of the program and its main function. [[TinyLibSystem]] gives to
 [<TinyShell.main()>] the capabilities and the arguments, in the way of
@@ -5070,7 +4787,6 @@ let start (caps : < caps; Cap.stdin; Cap.signal; Cap.env; .. >)
   ending st
 @
 
-%claude:
 The variables come first from the environment, where
 [<TinyShell.of_env()>] finds the words of each list. At the end,
 [<TinyShell.ending()>] translates the status of the last command to the
@@ -5099,7 +4815,6 @@ let rec flags = function
 in
 @
 
-%claude:
 The two cases have their own function, [<TinyShell.source()>] for a text
 and [<TinyShell.interactive()>] for a terminal:
 
@@ -5115,7 +4830,6 @@ let st =
 in
 @
 
-%claude:
 The exception [<TinyShell.exn.Exits>] is how the builtin [[exit]] ends
 the shell from any place in the tree of a command:
 
@@ -5127,7 +4841,6 @@ exception Exits of string
 
 \subsection{The main loop}
 
-%claude:
 Here is the heart of the shell. [<TinyShell.source()>] alternates between
 the two halves of the program: [<TinyShell.body()>] reads one command and
 returns its tree, and [<TinyShell.run()>] executes this tree:
@@ -5147,12 +4860,10 @@ let source (caps : < caps; .. >) (text : string) : unit =
   loop ()
 @
 
-%claude:
 Each command is executed before the next one is parsed, so the commands
 before a mistake are executed. ([<TinyShell.parsed()>] returns the tree as
 it is, and prints it for debugging.)
 
-%claude:
 You now have an overview of the whole program. Here are the functions of
 the next sections, indented under the one that calls them:
 \begin{vdiagram}
@@ -5172,7 +4883,6 @@ the next sections, indented under the one that calls them:
      interactive()         the same for a terminal, line by line
 \end{vdiagram}
 
-%claude:
 The next sections follow this order, except for [<TinyShell.run()>]
 itself. I will present it after the expansion of the words, the variables,
 and the processes, since it needs all of them.
@@ -5180,7 +4890,6 @@ and the processes, since it needs all of them.
 \section{Lexing}
 \label{sec:shell-lexing}
 
-%claude:
 The lexer is the function [<TinyShell.token()>], which the parser calls for each
 new token. The tokens contain already complete words, and complete redirections:
 
@@ -5196,7 +4905,6 @@ type token =
 type lexer = { text : string; mutable pos : int }
 @
 
-%claude:
 The lexer works on a text that is completely in memory. It moves one
 index, [<TinyShell.lexer.pos>], with these small functions:
 
@@ -5215,7 +4923,6 @@ let then_ lx c =
   lx.pos + 1 < String.length lx.text && lx.text.[lx.pos + 1] = c
 @
 
-%claude:
 [<TinyShell.wordchr()>] says which characters can be in a word without quotes, that is all
 of them except the ones that mean something. The main function of the lexer
 follows. It is long, but there is one line for each token:
@@ -5248,7 +4955,6 @@ let rec token (lx : lexer) : token =
   | Some _ -> WORD (word lx)
 @
 
-%claude:
 The case of [['2']] is a place where t-IX leaves the syntax of rc for the
 one of [[sh]]. The original writes [[>[2]errs]] to send the
 errors to a file, for any descriptor. But scripts redirect only
@@ -5268,7 +4974,6 @@ and redir lx fd mode : token =
 
 \subsection{Words}
 
-%claude:
 A word is read piece by piece. Each case below reads one piece, and calls
 [<TinyShell.more()>] for the rest:
 
@@ -5294,7 +4999,6 @@ and more lx =
   | _ -> []
 @
 
-%claude:
 [[word()]] is called by [<TinyShell.more()>] only when the next character can
 continue the word. This is what joins the pieces: a blank, or an operator,
 stops the word. A quoted text can contain any character, even a newline, and a quote
@@ -5329,7 +5033,6 @@ inside it is written twice:
     var :: more lx
 @
 
-%claude:
 A caret between two pieces changes nothing, since they would be joined
 without it. The exception is before a backquote. There, it ends the word,
 and it is the parser that joins the two parts, because only the parser can read a command:
@@ -5343,7 +5046,6 @@ and it is the parser that joins the two parts, because only the parser can read 
 \section{Parsing}
 \label{sec:shell-parsing}
 
-%claude:
 The parser is written by hand, by {recursive descent}: there is one
 function for each level of the grammar, and it calls the functions of
 the level below. Here is the grammar, from the weakest operator to the strongest:
@@ -5362,7 +5064,6 @@ the level below. Here is the grammar, from the weakest operator to the strongest
    simple   =  { word | redir }
 \end{vdiagram}
 
-%claude:
 The parser needs to look at one token without consuming it. It keeps this
 token in [<TinyShell.parser.ahead>], where [<TinyShell.peek()>] puts it and [<TinyShell.next()>]
 takes it:
@@ -5384,7 +5085,6 @@ let rec skipnl p = if peek p = NL then (skip p; skipnl p)
 
 \subsection{Keywords}
 
-%claude:
 There is no token for [[if]] or [[for]]. For the lexer these are
 words, and it is right most of the time: in [[echo if]] the second word is
 an ordinary argument. Only the parser knows when it is at the
@@ -5414,13 +5114,11 @@ let name p what =
   | _ -> error (what ^ ": a name")
 @
 
-%claude:
 The pattern [[WORD [ Lit (k, false) ]]] matches a word of one piece without
 quotes, so [['if']] is the name of a program called [[if]].
 
 \subsection{Sequences and operators}
 
-%claude:
 The entry point of the parser is the function that [<TinyShell.source()>] called:
 
 <<function [[TinyShell.body]]>>=
@@ -5439,7 +5137,6 @@ let rec body p stop : cmd =
     if stop (peek p) then c else Seq (c, body p stop)
 @
 
-%claude:
 The argument [[stop]] says where the sequence ends, which depends on the
 place: at a parenthesis for a condition, at a brace for a block, or
 at the end of the line. The next level, [<TinyShell.and_or()>], contains [[&&]] and [[||]], which have the
@@ -5472,7 +5169,6 @@ and operand p command =
   skipnl p; if peek p = EOF then error "syntax error"; command p
 @
 
-%claude:
 [<TinyShell.operand()>] skips the newlines after an operator, so a long pipe can be
 written on several lines, with the [[|]] at the end of each one.
 
@@ -5488,7 +5184,6 @@ and block p =
 
 \subsection{One command}
 
-%claude:
 The last level, [<TinyShell.unit()>], looks at the first token, or keyword, to decide what the
 command is:
 
@@ -5510,7 +5205,6 @@ and unit p : cmd =
   | _ -> Empty
 @
 
-%claude:
 The calls to [<TinyShell.pipe()>] and [<TinyShell.and_or()>] in the first cases are the
 priorities of rc. The operator [[!]] applies to a whole pipe, and [[if]] takes
 everything up to the end of the line, so \verb+if(a) b && c+ runs [[c]]
@@ -5529,7 +5223,6 @@ only when [[a]] is true.
     For (x, list, and_or p)
 @
 
-%claude:
 The most complicated case is the assignment, for two reasons. The lexer
 does not know it, so [[x=a]] arrives as the single word [[x=a]], which [<TinyShell.assignment()>] must cut:
 
@@ -5546,7 +5239,6 @@ let assignment (w : word) =
   | _ -> None
 @
 
-%claude:
 And after the [[=]] there can be a list between parentheses, a command
 between backquotes, a word, or nothing. Then, if something else follows on the line, it
 is a command, and the assignment is only for this command, as in
@@ -5571,7 +5263,6 @@ is a command, and the assignment is only for this command, as in
 
 \subsection{Simple commands}
 
-%claude:
 A simple command is a series of words, and the redirections can be anywhere between them:
 
 <<function [[TinyShell.simple]] (parser)>>=
@@ -5621,7 +5312,6 @@ and words p =
 \section{Expanding words}
 \label{sec:shell-words}
 
-%claude:
 We now have a tree, and [<TinyShell.run()>] can walk it. But before a command can run, its words must become
 strings. This is the job of [<TinyShell.words()>], in two steps, which must not be confused:
 \begin{vdiagram}
@@ -5639,7 +5329,6 @@ strings. This is the job of [<TinyShell.words()>], in two steps, which must not 
 
 \subsection{Joining lists}
 
-%claude:
 What does it mean to join [[$x]] and [[.o]] when [[$x]] is a list? The rule of rc is that one
 word is distributed over a list, and two lists of the same length are joined pair
 by pair:
@@ -5656,7 +5345,6 @@ let join (a : value) (b : value) : value =
   | _ -> error "mismatched list lengths in concatenation"
 @
 
-%claude:
 An empty list is an error, and this is a good thing. With [[rm $dir/*]] and [[dir]]
 not defined, [[sh]] would remove the files of the root.
 
@@ -5677,7 +5365,6 @@ and word caps (w : word) : value =
       List.fold_left (fun acc p -> join acc (piece p)) (piece first) rest
 @
 
-%claude:
 Each piece gives a list, and [<TinyShell.join()>] folds them. But one
 information would be lost in the result: which characters come from a quote or from a variable,
 and must not be globbed. So these texts go through [<TinyShell.escape()>], which
@@ -5704,7 +5391,6 @@ let unescape s =
   Buffer.contents b
 @
 
-%claude:
 The output of a command is read from a pipe until its end, and it is cut
 in words at the blanks and the newlines:
 
@@ -5723,12 +5409,10 @@ in words at the blanks and the newlines:
     |> List.map escape
 @
 
-%claude:
 [<TinyShell.into()>] and [<TinyShell.child()>], which run the command in another process, will be explained in Section~\ref{sec:shell-processes}.
 
 \subsection{Matching}
 
-%claude:
 A pattern can contain [[*]], [[?]], and a set of characters between
 brackets. [<TinyShell.matches()>] compares it with a string, from left to right. The star is the only
 interesting case. Either it matches nothing, and we continue after it, or it
@@ -5769,13 +5453,11 @@ let matches (pat : string) (s : string) : bool =
   go 0 0
 @
 
-%claude:
 The number of attempts can be exponential with several stars, but the names of
 files are short. This function is used for the names of files, but also for the command \verb+~+, as we will see.
 
 \subsection{Files}
 
-%claude:
 [<TinyShell.glob()>] takes the pattern one directory at a time. For
 [[src/*/*.c]], it lists [[src]], keeps the entries that match [[*]], and for each one that
 is a directory it lists it and keeps the entries that match [[*.c]]:
@@ -5816,13 +5498,11 @@ let glob (caps : < Cap.open_in; Cap.readdir; .. >) (w : string) : string list =
     | l -> l
 @
 
-%claude:
 A pattern that matches no file stays as it is. This rule is as old as \unix,
 and it is what lets you write a pattern for another program without quotes,
 most of the time. A component without a star is not listed: it is
 added to the path, and only the existence of the final file is checked.
 
-%claude:
 The last function applies the two steps, [<TinyShell.word()>] and [<TinyShell.glob()>], to all the words of a command:
 
 <<function [[TinyShell.words]]>>=
@@ -5833,7 +5513,6 @@ and words caps (ws : word list) : value =
 \section{Variables}
 \label{sec:shell-variables}
 
-%claude:
 The variables and the functions are in two tables, [<TinyShell.vars>] and [<TinyShell.fns>]. There is only one
 scope, for the whole shell:
 
@@ -5851,7 +5530,6 @@ let get (x : string) : value =
   | _ -> find x
 @
 
-%claude:
 The arguments of a script or of a function are the list [[$*]], and [<TinyShell.get()>] computes
 [[$1]] from it. A variable that is not defined is the empty list, and
 [<TinyShell.set()>] uses this in the other direction: a variable set to the empty list
@@ -5862,7 +5540,6 @@ let set (x : string) (v : value) : unit =
   if v = [] then Hashtbl.remove vars x else Hashtbl.replace vars x v
 @
 
-%claude:
 Functions need local variables, at least for their arguments. The shell sets the variable, runs
 the function, and puts back the old value:
 
@@ -5874,14 +5551,12 @@ let local (x : string) (v : value) (f : unit -> unit) : unit =
   Fun.protect (fun () -> set x old) f
 @
 
-%claude:
 This is {dynamic scoping}: a function called in between sees the new value.
 In a programming language it is considered as a mistake, but here it is what one wants.
 In [[CFLAGS=-g build]], the variable must reach everything that [[build]] does.
 
 \subsection{The environment}
 
-%claude:
 An environment contains only strings, but a value is a list. So the words
 of a list are separated by the byte 1, which was already the convention of
 rc on \unix. [<TinyShell.start()>] reads the environment with
@@ -5901,7 +5576,6 @@ let of_env (s : string) : value = String.split_on_char '\001' s
 
 \subsection{Statuses}
 
-%claude:
 The status of the last command is a variable too, [[$status]]. In \plan it
 is a string, empty for a success, and otherwise the message of the program. [<TinyShell.truth()>] reads it for the conditions. On t-IX as
 on \unix a program ends with a number, so the string is this number, or the name of a signal:
@@ -5927,7 +5601,6 @@ let code (s : TSys.status) : int =
     | _ -> 1
 @
 
-%claude:
 Why would a status contain a bar? Because the status of a pipe contains the ones of its
 stages, which [<TinyShell.pipe_status()>] puts together:
 
@@ -5942,7 +5615,6 @@ let pipe_status (statuses : TSys.status list) : TSys.status =
   Option.get (List.fold_left piped None statuses)
 @
 
-%claude:
 The shells of the family of [[sh]] keep only the status of the last stage, and an error in the
 first one is not seen. The last function, called by [<TinyShell.start()>], translates in the other direction, when the
 shell itself ends:
@@ -5958,7 +5630,6 @@ let ending (s : TSys.status) : Exit.t =
 
 \subsection{Creating a process}
 
-%claude:
 The shell creates its processes with [[fork()]], as in the first
 \unix~\cite{unix-cacm}. The child is a copy of the shell, with its variables,
 its functions, and the rest of the tree to execute. It runs [[f]], and exits:
@@ -5980,7 +5651,6 @@ let fork (caps : < Cap.fork; Cap.stderr; .. >) (f : unit -> unit)
   | Some pid -> pid
 @
 
-%claude:
 The child must never return from this function, whatever happens in [[f]].
 Otherwise there would be two shells reading the same script. This is why the
 exceptions are all caught here, and shown by [<TinyShell.die()>]. Note also the call to [[flush]] before the
@@ -6007,7 +5677,6 @@ let die (caps : < Cap.stderr; .. >) (m : string) : TSys.status =
 
 \subsection{Executing a program}
 
-%claude:
 To execute a program, one must first find it. A name without a slash is
 searched by [<TinyShell.candidates()>] in the directories of [[$PATH]]:
 
@@ -6021,7 +5690,6 @@ let candidates (name : string) : string list =
       (String.split_on_char ':' (String.concat "" (get "PATH")))
 @
 
-%claude:
 On success [[exec()]] does not return, since the program has replaced the
 shell. So the code below simply tries all the candidates, and if it arrives
 at the end then none was good:
@@ -6049,7 +5717,6 @@ let environment () : string list =
 
 \subsection{[[fork()]] is not free}
 
-%claude:
 A shell should then run a program with [[fork()]] followed by [[exec()]]. It is
 elegant, because between the two calls the child can prepare its
 descriptors with ordinary code. But it has a cost. tiny-machine has no
@@ -6101,17 +5768,14 @@ let launch (caps : < Cap.open_in; Cap.fork; Cap.exec; Cap.exit; Cap.stdout;
   | None -> fork caps (fun () -> exec caps argv)
 @
 
-%claude:
 Windows has only a call of this kind, and some people think that \unix should abandon
 [[fork()]] for the same reason~\cite{fork-road}.
 
-%claude:
 The [[let*]] in [<TinyShell.spawn()>] works on an option. If no candidate exists,
 the function returns [[None]] immediately, and the rest is not executed.
 
 \subsection{Redirections}
 
-%claude:
 In the classical design, the child does the redirections of a
 command, just before [[exec()]]. It seems natural, but then a builtin or a function, which have no child,
 need something else. Here the shell always changes its own descriptors, runs the command,
@@ -6153,7 +5817,6 @@ let with_fds (caps : < Cap.open_in; Cap.open_out; .. >)
   Fun.protect restore f
 @
 
-%claude:
 Since a child inherits the descriptors of its parent, a program sees the
 redirections as well. The two last lines are important. If the second file cannot be opened, the
 first descriptor was already changed, and must be restored. And
@@ -6163,7 +5826,6 @@ because of an [[exit]] between braces.
 \section{Evaluation}
 \label{sec:shell-run}
 
-%claude:
 We have all the parts, and we can come back to [<TinyShell.run()>], the central function of the shell, which
 [<TinyShell.source()>] calls for each command:
 
@@ -6186,7 +5848,6 @@ let rec run (caps : < caps; .. >) (e : bool) (c : cmd) : unit =
   <<[[TinyShell.run()]] matching>>
 @
 
-%claude:
 The first line defines three abbreviations. [[cond]] is [<TinyShell.run()>] with [[e]] equal to
 [[false]], to evaluate a condition. This argument is for the option [[-e]], which ends the
 shell at the first command that fails. The command [[if(test -f x)]] can fail, it is even its purpose, so
@@ -6208,13 +5869,11 @@ let check (e : bool) : unit =
   end
 @
 
-%claude:
 The option [[-e]] is important for t-IX, because the recipes of the
 Buildfiles are executed with it.
 
 \subsection{Conditions and loops}
 
-%claude:
 There are no booleans. The operators [[&&]], [[||]], and [[!]], and the
 statement [[if]], look only at the status left by the previous command:
 
@@ -6234,7 +5893,6 @@ statement [[if]], look only at the status left by the previous command:
     List.iter (fun v -> stop (); set x [ v ]; run body) (words list)
 @
 
-%claude:
 Usually a condition calls a program such as [[test]]. For strings it is not needed, thanks to the
 command \verb+~+, which compares a value with patterns:
 
@@ -6249,7 +5907,6 @@ command \verb+~+, which compares a value with patterns:
     set_status (if found then "" else "no match")
 @
 
-%claude:
 The patterns must arrive to [<TinyShell.matches()>] with their stars, so this
 case calls [<TinyShell.word()>] and not [<TinyShell.words()>], which would replace them by names of files.
 
@@ -6261,13 +5918,11 @@ case calls [<TinyShell.word()>] and not [<TinyShell.words()>], which would repla
 | Assign (x, v, Some c) -> local x (words v) (fun () -> run c)
 @
 
-%claude:
 A function is its tree, put in the table [<TinyShell.fns>]. And there is nothing else to do,
 since the tree is also what [<TinyShell.run()>] executes.
 
 \subsection{Simple commands}
 
-%claude:
 For a simple command, the words are expanded by [<TinyShell.words()>], then the redirections are
 made by [<TinyShell.with_fds()>], and [<TinyShell.command()>] does the rest:
 
@@ -6289,7 +5944,6 @@ and redirs (caps : < caps; .. >) (rs : redir list)
     | _ -> error "a redirection needs one file")
 @
 
-%claude:
 The first word of a command can be a function, a builtin, or a program, and they are
 searched in this order:
 
@@ -6310,7 +5964,6 @@ and command (caps : < caps; .. >) (mode : exec_mode) (argv : string list)
        | Waited -> set_status (wait caps (launch caps argv)))
 @
 
-%claude:
 For a program there are two possibilities. Usually the shell starts it in a child
 and waits. But the shell may already be a child, created for the stage of a pipe, with nothing
 to do after this program. In this case a second child is not needed, and
@@ -6338,7 +5991,6 @@ and child (caps : < caps; .. >) (e : bool) (c : cmd) : unit =
 
 \subsection{Pipes}
 
-%claude:
 The tree of [[a|b|c]] is [[Pipe (Pipe (a, b), c)]]. A direct
 translation would create a shell for [[a|b]], which would create two others.
 [<TinyShell.pipeline()>] first puts the stages in a list:
@@ -6379,7 +6031,6 @@ and pipeline (caps : < caps; .. >) (e : bool) (c : cmd)
   List.map (wait caps) (List.rev !pids) @ [ last ]
 @
 
-%claude:
 For each stage except the last one, the shell makes a pipe, and a child that writes in
 it. Then the read side of the pipe becomes the descriptor 0 of the shell
 itself, and the loop continues with the next stage, which will inherit it:
@@ -6401,7 +6052,6 @@ let into (caps : < Cap.fork; Cap.stderr; .. >) (w : TSys.fd) (r : TSys.fd)
     TSys.dup2 w 1; TSys.close w; TSys.close r; f ())
 @
 
-%claude:
 [<TinyShell.into()>] runs a stage in a child. Each process must close the sides of the pipes that it does not use. This is not only to be clean.
 The reader of a pipe sees the end of the file when {\em all} the
 descriptors for writing are closed. If the shell kept one, [[wc]] would wait forever.
@@ -6419,11 +6069,9 @@ descriptors for writing are closed. If the shell kept one, [[wc]] would wait for
 let background : TSys.pid list ref = ref []
 @
 
-%claude:
 The number of the process is in [[$apid]], and the shell remembers all of them in [<TinyShell.background>] for the
 builtin [[wait]].
 
-%claude:
 The command [[@]] also runs its argument in a child, but the shell waits for it. It is used to
 change the directory or the variables for a few commands only:
 
@@ -6434,7 +6082,6 @@ change the directory or the variables for a few commands only:
 
 \subsection{Builtins}
 
-%claude:
 A few commands cannot be programs. If [[cd]] was one, it would change the
 directory of its own process, and exit. So the shell must do it itself:
 
@@ -6476,7 +6123,6 @@ let builtin (caps : < Cap.chdir; Cap.wait; Cap.stderr; .. >) (b : string)
 \section{The terminal}
 \label{sec:shell-terminal}
 
-%claude:
 At the terminal the shell has another problem: it does not know if the
 command is finished. After \verb+for(i in a b) {+ it must wait for more lines. The
 trick is to do nothing special in [<TinyShell.body()>]. The text typed until now is parsed
@@ -6526,13 +6172,11 @@ let interactive (caps : < caps; Cap.stdin; Cap.signal; .. >) =
   loop ()
 @
 
-%claude:
 An error before the end is a real error. The text is forgotten, and the
 message printed. The prompt is [[%]], and a tab when the command continues.
 
 \subsection{Interrupts}
 
-%claude:
 When the user types [[^C]], the program that runs is ended by the kernel. But if the
 command was a loop, the shell would start the next program. So [<TinyShell.run()>] calls [<TinyShell.stop()>] at each
 iteration, and between two commands:
@@ -6559,7 +6203,6 @@ let stop () =
 exception Interrupted
 @
 
-%claude:
 The exception [<TinyShell.exn.Interrupted>] goes up to [<TinyShell.interactive()>], which prints a new prompt. The
 global [<TinyShell.typed>] is a function, because asking the system whether [[^C]] was typed needs a
 capability, and only [<TinyShell.interactive()>] has it.
@@ -6567,7 +6210,6 @@ capability, and only [<TinyShell.interactive()>] has it.
 \section{Debugging}
 \label{sec:shell-debug}
 
-%claude:
 With the option [[-v]] the shell prints each command that it runs, after the
 expansion of its words. This is the option [[-x]] of rc, and it is usually enough to understand a script. With
 [[-debug]] it also prints the tree of each command, with the
@@ -6596,7 +6238,6 @@ type fd = int [@@deriving show]
 \section{What is missing}
 \label{sec:shell-missing}
 
-%claude:
 Compared to rc, this shell has no [[switch]], no here documents, no redirection of
 an arbitrary descriptor, and no [[eval]]. None is needed by the recipes and the scripts of t-IX.
 They would be good exercises, and most of them need only a few lines, since the types and the functions above would not
@@ -6620,7 +6261,6 @@ change.
 \label{chap:build-system}
 %files: TinyBuildSystem
 
-%claude:
 t-IX is made of a few hundred files, in \ocaml, in C, and in assembly. When
 one of them changes, which commands must be executed again, and in which
 order? Answering by hand is boring, and forgetting one file gives a bug that is
@@ -6630,17 +6270,14 @@ not in the source. A {build system} answers for you.
 
 \subsection{Motivations}
 
-%claude:
 Why a build system? All the programs need one, the compilers and the
 kernels included, and it is one of the programs that a programmer runs the
 most. When it is wrong, one loses an hour on a bug that disappears when
 everything is compiled again.
 
-%claude:
 A build system also has a surprising content for its size: a small language,
 algorithms on graphs, and a scheduler that runs processes in parallel.
 
-%claude:
 Here are a few questions I hope this chapter will answer:
 \begin{itemize}
 \item What is the minimum syntax to describe how files are made from other
@@ -6656,7 +6293,6 @@ dependencies?
 
 \subsection{The t-IX build system: [[TinyBuildSystem]]}
 
-%claude:
 I will present [[TinyBuildSystem]], the command [[build]] of t-IX
 ([[tiny-build]] on the host). It keeps the language of
 mk~\cite{mk-successor}, the successor of make in \plan, by Andrew Hume. The
@@ -6665,13 +6301,11 @@ one is a file of less than 1~000 lines. But it does not decide in the same
 way: make and mk compare dates, and this program compares contents. This
 small change removes many problems, and the program is not longer.
 
-%claude:
 It is not a toy: t-IX is built by it, on the host first, and then on
 t-IX itself, with the same Buildfile.
 
 \subsection{Other build systems}
 
-%claude:
 Here are a few other build systems, to compare:
 \begin{itemize}
 \item make~\cite{make}, by Stuart Feldman, is the original. Its version of
@@ -6686,13 +6320,11 @@ contents and not dates, because the results are shared between thousands of
 machines, whose dates mean nothing.
 \end{itemize}
 
-%claude:
 The introduction of the \book{Builder} describes many others, such as
 Ant, CMake, and Cargo.
 
 \subsection{Getting started}
 
-%claude:
 Let us build a small program made of two C files, [[hello.c]] and
 [[world.c]], with this Buildfile:
 \begin{verbatim}
@@ -6705,7 +6337,6 @@ hello: $OBJS
     cc -c $stem.c
 \end{verbatim}
 
-%claude:
 Here is what happens at the first build, and after two changes:
 \begin{verbatim}
  1  $ tiny-build
@@ -6722,7 +6353,6 @@ Here is what happens at the first build, and after two changes:
 12  cc -c world.c
 \end{verbatim}
 
-%claude:
 Line~7 changes the date of a source and not its contents, so there is
 nothing to do, when make would compile it again. At Line~10 the contents
 change, and the file is compiled. But there is no link after Line~12,
@@ -6732,7 +6362,6 @@ because the new [[world.o]] is the same as the old one.
 
 \subsection{Build system principles}
 
-%claude:
 The simplest build system is a script with all the commands. It is
 always right, and it is still the best way to build the first build
 system. But it executes everything each time, one command after the other.
@@ -6740,7 +6369,6 @@ To do better, a build system must know what each command reads and what it
 makes. Its job is then to describe the {dependencies} between files {\em
 concisely}, and to maintain them {\em efficiently}.
 
-%claude:
 Each of these words gives a part of the program. ``Concisely'' leads to a
 language specialized for this task. The dependencies are a
 {graph}, whose nodes are files, and which must not have a cycle. And
@@ -6751,7 +6379,6 @@ principles in more detail.
 
 \subsection{The Buildfile}
 
-%claude:
 The dependencies are described in a file, the {\em Buildfile}. Its
 language is explained by the help of the program:
 
@@ -6804,7 +6431,6 @@ came out the same.
 |}
 @
 
-%claude:
 A {rule} says that some {targets} are made from some {prerequisites}, by
 some commands, the {recipe}. The recipe is a script for the shell of the previous chapters
 (Chapter~\ref{chap:shell}), so there is no second language to learn for the
@@ -6814,7 +6440,6 @@ all the files of one kind. The part of the name that matches the
 
 \subsection{From the Buildfile to the processes}
 
-%claude:
 The program has four steps:
 \begin{vdiagram}
    Buildfile
@@ -6832,7 +6457,6 @@ The program has four steps:
    the target
 \end{vdiagram}
 
-%claude:
 They are the main functions of the interface, whose types say the same thing: the result of [<TinyBuildSystem.parse()>] is
 an argument of [<TinyBuildSystem.graph()>], whose result is given to [<TinyBuildSystem.order()>] and [<TinyBuildSystem.build()>].
 
@@ -6862,7 +6486,6 @@ val order : node -> node list
 val build : < caps; .. > -> options -> vars -> store -> node -> bool
 @
 
-%claude:
 For the Buildfile of the help, and the target [[hello]], here is the graph:
 \begin{vdiagram}
    hello                 its own rule: cc -o $target $prereq
@@ -6875,7 +6498,6 @@ For the Buildfile of the help, and the target [[hello]], here is the graph:
 \subsection{Out of date by content}
 \label{sec:build-stamps}
 
-%claude:
 make executes a recipe when a prerequisite is more recent than the target.
 This needs only two dates, which the system already keeps, and it was a brilliant idea in 1976. But a date is only an
 indication. A checkout of a version control system gives new dates to
@@ -6883,7 +6505,6 @@ files that did not change, and everything is compiled again. A backup that is re
 old dates, and nothing is. And if you edit the recipe
 itself, or a variable such as [[CFLAGS]], make does not see it.
 
-%claude:
 Here each target has a {stamp}, a digest of its recipe and of the contents of its prerequisites:
 \begin{vdiagram}
    stamp(hello) = sha1(recipe of hello,
@@ -6891,14 +6512,12 @@ Here each target has a {stamp}, a digest of its recipe and of the contents of it
                        "world.o", sha1(contents of world.o))
 \end{vdiagram}
 
-%claude:
 SHA-1~\cite{sha1} is a function that gives 20 bytes for any text, and
 two different files never have the same ones by accident. The stamps of the last
 build are kept in the file [[.tiny-build]]. A
 target is up to date if it exists, and if its stamp computed now is the same as
 the one kept.
 
-%claude:
 Let us add a comment in [[world.c]]. The stamp of [[world.o]] changes, since it depends on the contents
 of [[world.c]], and the file is compiled. But a comment changes nothing in the
 code generated, so the new [[world.o]] is identical to the old one.
@@ -6910,13 +6529,11 @@ The stamp of [[hello]] is then the same as before, and there is no link:
    hello                    the same     not executed
 \end{vdiagram}
 
-%claude:
 This is called {early cutoff}. The paper {\em Build Systems \`a la Carte}~\cite{build-alacarte} classifies
 the build systems in this way, and this one belongs to the category of the {\em verifying traces}.
 
 \subsection{Code organization}
 
-%claude:
 The whole program is in the file [[tiny/TinyBuildSystem.ml]].
 Table~\ref{tab:build-code} gives the sections that explain its parts, with
 their main types and functions, and their number of lines, comments
@@ -6967,7 +6584,6 @@ type rule = {
 }
 @
 
-%claude:
 A pattern is cut around its [[%]], so [[%.o]] is [[Pattern ("", ".o")]].
 There is a second kind of pattern, with [[&]], whose stem cannot contain a slash or a dot. It
 is needed because one Buildfile makes all the directories of t-IX. The rule
@@ -6988,12 +6604,10 @@ let show_target = function
   | Amp (pre, suf) -> pre ^ "&" ^ suf
 @
 
-%claude:
 The notation [[[%s pre ^ "%" ^ suf]]] is a pattern for strings, that \ocaml does not
 have. It matches a string that contains a [[%]], and names the two sides.
 Like [[[%mli]]], it is translated by the preprocessor.
 
-%claude:
 From the rules, [<TinyBuildSystem.graph()>] will make nodes. A {node} is one real
 file, without pattern, and its [<TinyBuildSystem.node.deps>] are other nodes:
 
@@ -7014,7 +6628,6 @@ and step = { text : string; stem : string }
 type vars = (string, string list) Hashtbl.t
 @
 
-%claude:
 The type [<TinyBuildSystem.store>] is what the program remembers. The first two tables are in
 [[.tiny-build]], and the third one exists only during the execution:
 
@@ -7033,7 +6646,6 @@ type store = {
 }
 @
 
-%claude:
 The options of the command line are defined in the interface:
 
 <<type [[TinyBuildSystem.options]]>>=
@@ -7060,7 +6672,6 @@ type caps =
 \section{[[main()]]}
 \label{sec:build-main}
 
-%claude:
 As for the shell, I now switch to a top-down approach, starting with the
 entry point of the program:
 
@@ -7081,7 +6692,6 @@ let main (caps : < caps; .. >) (argv : string array) : Exit.t =
 
 \subsection{The four steps}
 
-%claude:
 [<TinyBuildSystem.run()>] has the four steps of the overview. It first
 reads the command line and parses the Buildfile. Without argument, the
 target is the one of the first rule:
@@ -7107,7 +6717,6 @@ let run (caps : < caps; .. >) (argv : string array) : Exit.t =
   with Error msg -> Exit.Err msg
 @
 
-%claude:
 Around the build, [<TinyBuildSystem.load()>] and [<TinyBuildSystem.save()>]
 read and write the stamps in [[.tiny-build]]. The build itself is in the
 next function, because the command line can have several targets, which are
@@ -7133,14 +6742,12 @@ let build_all (caps : < caps; .. >) (o : options) (rules : rule list)
   go [] targets
 @
 
-%claude:
 We find again [<TinyBuildSystem.graph()>] and [<TinyBuildSystem.build()>],
 which calls [<TinyBuildSystem.order()>] itself. The next sections follow
 this pipeline, after a word on the options.
 
 \subsection{The command line}
 
-%claude:
 The options are applied one by one to [<TinyBuildSystem.defaults>]. An
 unknown one raises [<TinyBuildSystem.exn.Bad>], which
 [<TinyBuildSystem.main()>] shows to the user:
@@ -7182,7 +6789,6 @@ let rec options (o : options) (args : string list) : options =
 
 \subsection{Lines}
 
-%claude:
 There is no lexer, and no grammar. The syntax is made of lines, and the kind of a line is found by looking at
 a few characters. [<TinyBuildSystem.lines()>] first cuts the text in numbered lines, for the error messages. The lines
 that end with a backslash are joined to the next one:
@@ -7219,7 +6825,6 @@ let strip (l : string) : string =
   match l with [%s code ^ "#" ^ _comment] -> code | _ -> l
 @
 
-%claude:
 A recipe is all the lines after a rule that start with a blank. For make, it must be a
 tab, and this is maybe the most famous mistake of its design. Any blank is good here:
 
@@ -7235,7 +6840,6 @@ let recipe_of (ls : (int * string) list)
   (if body = "" then None else Some body), rest
 @
 
-%claude:
 A variable is recognized by its [[=]], and a rule by its [[:]]. But
 \verb+${OBJS:%.o=%.c}+ contains both, so [<TinyBuildSystem.outside()>] ignores what is between braces.
 [<TinyBuildSystem.split_of()>] then says which one comes first:
@@ -7273,7 +6877,6 @@ let split_of (l : string) : split =
 
 \subsection{Variables}
 
-%claude:
 The value of a variable is a list of words, like in the shell:
 
 <<function [[TinyBuildSystem.words]]>>=
@@ -7282,7 +6885,6 @@ let words (s : string) : string list =
   |> List.filter (( <> ) "")
 @
 
-%claude:
 The use of a variable has three forms. The function [<TinyBuildSystem.use_at()>] reads one of them, at
 the position of a [[$]]:
 
@@ -7319,7 +6921,6 @@ let use_at (s : string) (i : int) : use =
     { var = String.sub s (i + 1) (j - i - 1); subst = None; next = j }
 @
 
-%claude:
 The third form changes each word with a pattern, by [<TinyBuildSystem.subst_word()>]. It is used a lot to go from a list of modules
 to a list of files:
 
@@ -7342,7 +6943,6 @@ let subst_word (from : string) (to_ : string) (w : string) : string =
       else w
 @
 
-%claude:
 Finally, [<TinyBuildSystem.expand()>] replaces the variables of a line:
 
 <<function [[TinyBuildSystem.expand]]>>=
@@ -7375,7 +6975,6 @@ let expand (keep : bool) (vars : vars) (s : string) : string =
   Buffer.contents b
 @
 
-%claude:
 The argument [[keep]] exists because there are two moments to expand. The lines of the rules are
 expanded when they are read, and an unknown variable is an error. The
 recipes are not expanded at all for their execution: the shell receives the variables and does
@@ -7384,7 +6983,6 @@ the known variables are replaced, and the others, which may belong to the shell,
 
 \subsection{Rules}
 
-%claude:
 We can now read the rules and the variables. [<TinyBuildSystem.line()>] reads one line, with the functions
 above, and puts the result in a record of type [<TinyBuildSystem.reading>]:
 
@@ -7432,7 +7030,6 @@ let line (r : reading) (l : string) (rest : (int * string) list)
           rest, None
 @
 
-%claude:
 A rule with several targets is recorded as several rules. An assignment does nothing if the
 variable was given on the command line. This is how the same Buildfile works on the host and on
 t-IX, since [[tiny-build TINY=tiny-]] changes the names of all the tools. These variables arrive to
@@ -7471,7 +7068,6 @@ let parse (caps : < Cap.open_in; .. >) (fixed : (string * string list) list)
   List.rev r.rules, r.vars
 @
 
-%claude:
 A line [[<file]] includes a file, usually the dependencies generated by a
 tool, which do not exist the first time. A missing file is not an error for this reason, in
 [<TinyBuildSystem.read_lines()>].
@@ -7510,13 +7106,11 @@ let subst (stem : string) (p : string) : string =
        (String.split_on_char '%' p))
 @
 
-%claude:
 [<TinyBuildSystem.matches()>] gives the stem, and [<TinyBuildSystem.subst()>] puts it in the prerequisites. With
 [[%.o: %.c]] and [[lib/x.o]], the stem is [[lib/x]] and the prerequisite [[lib/x.c]].
 
 \subsection{Which pattern?}
 
-%claude:
 Several patterns may match the same name. For [[prog.o]], there may be a rule from C and
 a rule from assembly:
 \begin{vdiagram}
@@ -7526,7 +7120,6 @@ a rule from assembly:
         as $stem.s
 \end{vdiagram}
 
-%claude:
 The good one is the one whose prerequisites can be made. This is a recursive question,
 since a prerequisite can itself be made by a pattern: [<TinyBuildSystem.applies()>] and
 [<TinyBuildSystem.makeable()>] call each other. The state of the search is in a record:
@@ -7566,7 +7159,6 @@ and makeable (g : graphing) (path : string list) (used : rule list)
           | None -> false) g.patterns
 @
 
-%claude:
 There are two dangers. A cycle would make the search infinite, so [[path]] contains the names already
 met. And a pattern like [[%: %.gz]] can be applied to its own result,
 giving [[x.gz]], [[x.gz.gz]], and so on, always with new names. So [[used]] contains the patterns already used,
@@ -7583,7 +7175,6 @@ let along (r : rule) (used : rule list) (p : string) : rule list =
   if String.contains p '%' || String.contains p '&' then r :: used else []
 @
 
-%claude:
 With these functions, choosing the rule in [<TinyBuildSystem.by_pattern()>] is easy. If two rules are possible, it is an error,
 and not a silent choice of the first one:
 
@@ -7610,7 +7201,6 @@ let by_pattern (g : graphing) (path : string list) (used : rule list)
 
 \subsection{The nodes}
 
-%claude:
 We can now make the node of a name, and the nodes under it, with [<TinyBuildSystem.node_of()>]. The rules that give exactly this name are
 merged, because it is common to have the recipe in one rule and more prerequisites in another one, for example those
 generated by a tool:
@@ -7645,7 +7235,6 @@ let rec node_of (g : graphing) (path : string list) (used : rule list)
       n
 @
 
-%claude:
 The table [<TinyBuildSystem.graphing.memo>] makes one node for each name, even if several targets need it. So the
 result is not a tree but a graph, where a header file used by ten modules exists once.
 Note that all the errors in the dependencies are found here, before
@@ -7682,7 +7271,6 @@ let order (root : node) : node list =
   List.rev !out
 @
 
-%claude:
 This is a depth-first search that adds a node after its prerequisites. The result is a
 {topological order}: if you execute the recipes in the order of this list, each one finds its
 prerequisites ready.
@@ -7698,7 +7286,6 @@ prerequisites ready.
 let path_of (n : node) : Fpath.t = Fpath.v n.name
 @
 
-%claude:
 Computing the digest of a file means reading it entirely, which is much slower than asking its date.
 So [<TinyBuildSystem.digest_file()>] computes a digest only once in each execution, and it uses a second trick, the one of
 the index of git: if the file has the same size and the same date as the last time, its digest did not change:
@@ -7746,11 +7333,9 @@ let digest_file (caps : < Cap.open_in; Cap.readdir; .. >) (s : store)
       d
 @
 
-%claude:
 Have we reintroduced the dates? Yes, but with another meaning. A date different from the one recorded
 means that the file must be read again. It is never compared with the date of another file.
 
-%claude:
 The test [[date < now]] is subtle. The dates have a precision of one second. If the file was
 modified during the current second, it may be modified again before the end of this second, with
 the same size, and we would not see it. So in this case the digest is not recorded.
@@ -7793,7 +7378,6 @@ let save (caps : < Cap.open_out; .. >) (s : store) : unit =
     (magic ^ Marshal.to_string (s.stamps, s.known) [ Marshal.No_sharing ])
 @
 
-%claude:
 The tables of the type [<TinyBuildSystem.store>] are written by the module [[Marshal]], which transforms any value into bytes.
 The first line of the file is a protection. [[Marshal]] checks nothing, so the bytes of an
 older version of the program must not be given to it.
@@ -7801,7 +7385,6 @@ older version of the program must not be given to it.
 \section{Building}
 \label{sec:build-build}
 
-%claude:
 The state of a build is in one record. The most important field is [<TinyBuildSystem.building.digests>], which contains the
 nodes that are done:
 
@@ -7826,7 +7409,6 @@ type building = {
 
 \subsection{The main loop}
 
-%claude:
 The algorithm is due to Kahn~\cite{kahn-toposort}. A node is {ready} when all
 its prerequisites are done. Start the nodes that are ready, wait for the end of a recipe, which makes
 other nodes ready, and repeat. In [<TinyBuildSystem.build()>] the first part is done by
@@ -7876,7 +7458,6 @@ let rec start_ready (caps : < caps; .. >) (b : building) (todo : node list)
   | [] -> []
 @
 
-%claude:
 The list [[todo]] is scanned from its beginning at each turn. This is quadratic, and a counter
 for each node would be better, but it is fast enough for the hundreds of nodes of t-IX. Here
 is an execution with two processes, for the graph of the beginning:
@@ -7894,7 +7475,6 @@ is an execution with two processes, for the graph of the beginning:
 
 \subsection{Deciding for one node}
 
-%claude:
 When a node is ready, the digests of its prerequisites are known, so its stamp can be computed.
 This is the formula of Section~\ref{sec:build-stamps}:
 
@@ -7913,7 +7493,6 @@ let stamp (b : building) (n : node) : Sha1.t =
     d.name ^ " " ^ Sha1.to_hex (Hashtbl.find b.digests d.name)) n.deps))
 @
 
-%claude:
 The variables of the recipe are replaced by their values, so a change of [[CFLAGS]] changes the
 stamps of the targets that use it, and only of them. Then [<TinyBuildSystem.decide()>] has three cases. A source is done. A
 target whose stamp did not change is done. Otherwise the recipe is started:
@@ -7967,7 +7546,6 @@ let decide (caps : < caps; .. >) (b : building) (n : node) : bool =
             true
 @
 
-%claude:
 [[TSys.shell]] starts a shell in another process, with the variables, and returns immediately. It
 fails when there are too many processes, which happens quickly on tiny-kernel. If other recipes are running, it is enough to
 wait for one of them, and this is the meaning of the result [[false]].
@@ -7984,7 +7562,6 @@ let finish (caps : < Cap.open_in; Cap.readdir; .. >) (b : building)
      | None -> stamp b n)
 @
 
-%claude:
 The digest of a node without file, for example [[all]], is its stamp. In this way, a target that
 depends on it still sees the changes under it.
 
@@ -8025,18 +7602,15 @@ let wait
       end
 @
 
-%claude:
 The digest is forgotten and computed again, by [<TinyBuildSystem.finish()>], because the recipe has written the file. Then the stamps are saved,
 after each recipe and not at the end. If you interrupt a long build, the next one
 continues from the same point.
 
-%claude:
 After a failure no new recipe is started, but those that are running can finish.
 
 \section{Debugging and profiling}
 \label{sec:build-debug}
 
-%claude:
 The option [[-g]] prints the graph, by [<TinyBuildSystem.print_graph()>], in the language of [[dot]], a program that draws graphs:
 
 <<function [[TinyBuildSystem.print_graph]]>>=
@@ -8050,7 +7624,6 @@ let print_graph (caps : < Cap.stdout; .. >) (root : node) : unit =
   TSys.print caps "}\n"
 @
 
-%claude:
 The option [[-t]] measures the recipes. It is useful to know where the time goes, but a list of
 times is not enough when the recipes run in parallel. Making a recipe faster changes nothing if the
 others are still waiting for a longer one. What matters is the {critical path}, the longest chain of recipes where each
@@ -8158,12 +7731,10 @@ let tenths (a : int) (b : int) : string =
 
 \section{What is missing}
 
-%claude:
 mk has attributes, for example to say that [[clean]] is not a file. Here, a file named
 [[clean]] would confuse the program. mk can also execute a command to compute a variable, use regular expressions in the
 rules, and make several targets with a single recipe. t-IX is built without any of this.
 
-%claude:
 A more interesting limit is that the dependencies must be known before the build. A compiler
 discovers the files that it includes while it runs, and one would like the recipe to
 declare them at that time. The main loop could accept it, by deciding again a node when it gets

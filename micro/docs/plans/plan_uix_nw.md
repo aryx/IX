@@ -92,10 +92,12 @@ into the book, and `pdf` makes 323 pages in 10 seconds.
 
 7. The chapter covers `Mem` and `Heap`. The lpizer makes a first draft
    of the two files; then the chunks are put in reading order, the
-   headers go in `uIX_extra.nw`, and the prose is written with its
-   `%claude:` tags, up to the PDF. The prose must stand alone: a header
-   often refers to the `.mli` of its t-IX twin, which the reader of the
-   book does not have.
+   headers go in `uIX_extra.nw`, and the prose is written, up
+   to the PDF. No paragraph has principia's `%claude:` tag (the
+   author, 2026-12-27: "the default is that we assume you write all the
+   content of the book"); `%pad:` would mark what the author wrote.
+   The prose must stand alone: a header often refers to the `.mli` of
+   its t-IX twin, which the reader of the book does not have.
 8. `make test` is run. What holds line numbers or counts may have to be
    recorded again: with every file marked, the console's boot ran 2.5%
    more instructions, and `tests/speed.sh` allows 2%.

@@ -23,15 +23,14 @@ and the budgets are 250,000 lines for m-IX, 50,000 for t-IX and
 Nothing else on this page is as large, or as close to what the author
 asked for. Each system has its own state:
 
-- **u-IX** has a plan,
-  [plan_uix_nw.md](micro/docs/plans/plan_uix_nw.md), written on
-  2026-12-26: one book for the whole system, `uIX.nw`, kept the same
-  as the sources by syncweb. Its table of contents is decided, and
-  step 1 is done (`make loc` and u-IX's editor know syncweb's marks).
-  Step 2, the book's tools, is next, and then a pilot chapter on `Mem`
-  and `Heap`, which the author reviews before the rest.
-- **t-IX** has only two empty files, `tiny/docs/literate/tIX.nw` and
-  `tIX_extra.nw`, and no plan yet.
+- **u-IX**'s book, [uIX.nw](micro/docs/literate/uIX.nw), is written:
+  every chapter of its plan
+  ([plan_uix_nw.md](micro/docs/plans/plan_uix_nw.md)), 507 pages. The
+  author's review of Parts II to VII is next.
+- **t-IX** has a plan with its table of contents,
+  [plan_tix_nw.md](tiny/docs/plans/plan_tix_nw.md): one book too, of
+  about 1,600 pages. What is still open there comes first (when to
+  start, above all), then a pilot of two chapters.
 - **m-IX** has no `.nw` file yet.
 
 ## t-IX (tiny/)

@@ -3,12 +3,14 @@
 #
 # What the mkfiles of ix's literate books share, after Principia
 # Softwarica's docs/latex/mkcommon. A book's mkfile sets TOP (ix's
-# root), DOC (the main .nw, without its extension), SRC_ORIG (the .nw
-# files, in the order of their #include in $DOC.nw), CHECK (the script
-# of its check) and INDEX (the command that prints the index of the files
-# it is given, by mini-analyze -index), then includes this file:
+# root), DOC (the main .nw, without its extension), VERSION (on the title
+# page and in the PDF's name), SRC_ORIG (the .nw files, in the order of
+# their #include in $DOC.nw), CHECK (the script of its check) and INDEX
+# (the command that prints the index of the files it is given, by
+# mini-analyze -index), then includes this file:
 #
-#     mk pdf      the book, $DOC.pdf
+#     mk pdf      the book, $DOC-$VERSION.pdf; those of the versions
+#                 before stay
 #     mk sync     the book and the sources made the same: what changed
 #                 in one goes in the other, and syncweb asks before
 #     mk check    whether they are the same, without a question
@@ -32,14 +34,17 @@ SRC_VIEWS=`{sed -n 's/^<<\([^ ]*\.ml\)>>=.*/\1/p' $SRC_ORIG}
 # (by sed again: ${SRC_VIEWS:%=$TOP/%} of an empty list is its name)
 SRC_FILES=`{sed -n 's,^<<\([^ ]*\.ml\)>>=.*,'$TOP'/\1,p' $SRC_ORIG}
 
-pdf:V: $DOC.pdf
+pdf:V: $DOC-$VERSION.pdf
 
-# (three times: the table of contents, then the pages of the chunks)
-$DOC.pdf: $DOC.tex
-	$LATEX $DOC.tex > /dev/null
+# (three times: the table of contents, then the pages of the chunks;
+# \bookversion is for the title page)
+$DOC-$VERSION.pdf: $DOC.tex
+	book='\def\bookversion{'$VERSION'}\input{'$DOC'.tex}'
+	$LATEX -jobname $DOC $book > /dev/null
 	bibtex $DOC
-	$LATEX $DOC.tex > /dev/null
-	$LATEX $DOC.tex > /dev/null
+	$LATEX -jobname $DOC $book > /dev/null
+	$LATEX -jobname $DOC $book > /dev/null
+	mv $DOC.pdf $DOC-$VERSION.pdf
 
 $DOC.tex: $SRC_ORIG $TOP/docs/latex/About.nw defs_and_uses.list
 	$SYNCWEB -to_tex $DOC.nw defs_and_uses.list
@@ -79,5 +84,5 @@ check:V:
 	$CHECK
 
 clean:V:
-	rm -f $DOC.tex $DOC.pdf $DOC.aux $DOC.toc $DOC.log $DOC.out $DOC.brf $DOC.bbl $DOC.blg
+	rm -f $DOC.tex $DOC.pdf $DOC-$VERSION.pdf $DOC.aux $DOC.toc $DOC.log $DOC.out $DOC.brf $DOC.bbl $DOC.blg
 	rm -f defs_and_uses.list

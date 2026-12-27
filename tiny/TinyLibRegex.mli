@@ -1,3 +1,4 @@
+(*s: tiny/TinyLibRegex.mli *)
 (* Regular expressions in Plan 9's notation, as ed and sam have them,
  * for the tiny programs that need them: grep (in TinyUtilities.ml)
  * asks whether a line matches, and the editor (TinyEditorLine.ml)
@@ -46,6 +47,7 @@
  *   with the square of the text before p.
  *)
 
+(*s: signatures [[TinyLibRegex]] *)
 type regex
 
 (* Compiles a pattern. It raises Failure with what is wrong in it, in
@@ -68,3 +70,5 @@ val search : regex -> string -> int -> int -> found option
 (* [search_back re text p] returns the longest of the matches that end
  * nearest before p. *)
 val search_back : regex -> string -> int -> found option
+(*e: signatures [[TinyLibRegex]] *)
+(*e: tiny/TinyLibRegex.mli *)

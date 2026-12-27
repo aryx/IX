@@ -16,7 +16,8 @@ of the book. The author has reviewed them, and the next chapters follow:
 Instructions and Object Files, Assembler, and Linker and Archiver are
 written too (TinyLibMachine, TinyLibExecutable, TinyAssembler,
 TinyLinker, TinyArchiver), The System Interface (TinyLibSystem and
-its tinykernel/), and Version Control (TinyVCS). So are the
+its tinykernel/), Version Control (TinyVCS), and Utilities and Regular
+Expressions (TinyUtilities, TinyLibRegex). So are the
 Introduction and the Overview, with a command followed from the keyboard
 to the disk.**
 
@@ -110,7 +111,7 @@ dropped, one command followed from the shell to the disk).
    ([notes_tidying.md](../../../docs/notes/notes_tidying.md), section
    10) come first: TinyCPU, TinyLibMachine, TinyLibExecutable,
    TinyAssembler, TinyLinker, TinyArchiver, TinyLibSystem, TinyVCS,
-   then TinyUtilities, which has a few points left. Then each
+   then TinyUtilities (both done). Then each
    program is tidied, and its chapter follows. One commit per
    chapter; a file gets its marks with its chapter.
 5. For each part: `make test` and `make self-quick-tix`. In u-IX the

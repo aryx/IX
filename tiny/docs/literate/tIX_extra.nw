@@ -2826,6 +2826,430 @@ type caps = [%mli]
 <<toplevel [[TinyVCS]]>>
 @
 
+\subsection*{[[tiny/TinyUtilities.mli]]}
+
+<<tiny/TinyUtilities.mli>>=
+(* The small programs of a system (cat, ls, wc and the others) are
+ * written here in one file and built into one executable.
+ *
+ * {b One executable, many names.} tiny-utils wc f runs wc, and so does
+ * a link named wc (as in BusyBox, Bruce Perens, 1995). Each utility is
+ * a row of a table: its name, its usage, and a function from its
+ * arguments to its exit status.
+ *
+ * {b Most utilities are filters}: each is a function over the bytes of
+ * the input, which arrive in pieces. cat prints each piece. wc counts, and
+ * carries over from one piece to the next whether it is inside a word.
+ * xd carries over the bytes of a line it has not finished. tee also
+ * writes each piece to its files. Opening the named files (or reading
+ * the standard input when there are none) and reporting a file that
+ * cannot be opened is written once, in each_input(). A piece is
+ * printed as soon as it is read, so cat at the console, or in a pipe,
+ * does not wait for the end:
+ *
+ *     files named, or stdin     each_input            the utility
+ *     f1 ----------------------> opens it, reads it --> runs a step on
+ *     f2 (cannot be opened) -->  in pieces of 8 KB      each piece, and
+ *                                prints                 prints at once;
+ *                                "wc: f2: reason",      then handles the
+ *                                and the status is 1    end of each file
+ *
+ * twin:
+ * m-ix's utilities/ has one program per file, each a faithful copy of
+ * Plan 9's, with its options and its quirks. This file is what remains
+ * when compatibility is dropped: once most options are gone, most of
+ * each program is what it has in common with the others, and that can
+ * be written once. ln, ps and data2s have no twin: tiny-kernel has
+ * hard links and a single /dev/ps, where Plan 9 has neither, and
+ * tiny-as reads .byte lines, not Plan 9's DATA.
+ *
+ * kept:
+ * We keep the twins' output where it costs nothing: wc's columns, xd's
+ * lines, du's kilobytes, cmp's messages, ls's sorted names.
+ *
+ * dropped:
+ * It drops most options (each utility keeps the one or two that carry
+ * its idea), UTF-8 (wc counts bytes), floating point in seq, most of
+ * ls -l (tiny-kernel has no owners, modes or times, so it shows only a
+ * file's kind, links and size), and the wording of each program's
+ * errors, which here are all "tool: file: reason". The plan, and what
+ * was found along the way, is in
+ * tiny/docs/plans/done/plan_tiny_utilities.md.
+ *
+ * twist:
+ * The utilities that walk a file tree share one fold, where each twin
+ * walks the tree its own way (Plan 9's du.c and rm.c each have their
+ * own recursion). [fold caps path f] calls f with the path, whether it
+ * is a directory, its size, and a function that, when called, folds the
+ * entries in name order. The moment when f calls that function decides
+ * the order:
+ *
+ *     walk     prints the path, then calls it          pre-order
+ *     du       calls it, sums its results with the     post-order
+ *              path's own size, then prints the sum
+ *     rm -r    calls it, then removes the path         post-order
+ *     ls       does not call it, so it lists one level only
+ *
+ * context:
+ * The same file runs on two systems. Like TinyShell.ml, it uses only
+ * TinyLibSystem (TinyLibSystem.mli) and the pure functions of the
+ * standard library, so it is both tiny-kernel's utils and the host's
+ * tiny-utils.
+ *
+ * exercises:
+ * - run the utilities in tiny-shell's own process (as BusyBox's NOFORK
+ *   applets do), so that a pipeline of them is not limited by
+ *   tiny-kernel's sixteen processes.
+ *)
+
+<<type [[TinyUtilities.caps]]>>
+
+<<type [[TinyUtilities.status]]>>
+
+(* Raised by a utility given arguments it does not take. main() then
+ * prints the utility's usage. *)
+exception Usage
+
+<<signatures [[TinyUtilities]]>>
+
+<<type [[TinyUtilities.utility]]>>
+
+<<signatures [[TinyUtilities]] entry point>>
+@
+
+\subsection*{[[tiny/TinyLibRegex.mli]]}
+
+<<tiny/TinyLibRegex.mli>>=
+(* Regular expressions in Plan 9's notation, as ed and sam have them,
+ * for the tiny programs that need them: grep (in TinyUtilities.ml)
+ * asks whether a line matches, and the editor (TinyEditorLine.ml)
+ * asks where the match is and where each group matched in it.
+ *
+ *     c  \c  \n          a byte, a quoted byte, a newline
+ *     .                  any byte but a newline
+ *     [a-z]  [^a-z]      a class of bytes, and its complement
+ *     ^  $               the start and the end of a line
+ *     e*  e+  e?         repeats
+ *     e1e2  e1|e2        one after the other, and either one
+ *     (e)                a group, referred to by \1 to \9
+ *
+ * The matcher is a small backtracker that returns the leftmost-longest
+ * match, as sam does. It keeps a memo of the (node, position) pairs it
+ * has tried, so a pair is tried at most once and a match costs at most
+ * the pattern's size times the text's length. search() shares one memo
+ * across all the places where a match may start: a node is always
+ * followed by the same rest of the pattern, so a pair that failed from
+ * one start fails from every other. So a search that fails, and a mere
+ * yes or no (matches()), read the line about once, as Thompson's
+ * automaton (1968) does.
+ *
+ * The error messages are sam's: "no operand for `*'", "unmatched `('",
+ * "malformed `[]'", and "too many subexpressions" (there are at most
+ * nine groups, \1 to \9).
+ *
+ * twin:
+ * m-ix's Regex (in lib_core), used by mini-ed and mini-grep, follows
+ * libregexp (principia's lib_strings/libregexp/: regcomp.c, regexec.c)
+ * and gives the same answers by the same algorithm: a list of threads
+ * advanced one character at a time. sam has a matcher of its own
+ * (principia's editors/sam/regexp.c, with execute, and bexecute for a
+ * search backward), also based on lists of threads. Ours is a
+ * backtracker, which is a shorter program, and the memo keeps it
+ * linear. In the corner cases where libregexp's answer depends on
+ * the order of its thread list (see Regex.mli), our answer may differ.
+ *
+ * dropped:
+ * - UTF-8: we work on bytes, so . matches one byte and a class holds
+ *   bytes, where libregexp and sam decode UTF-8 and match a character
+ *   (a Rune) of one to four bytes.
+ * - a backward search as fast as the forward one: sam reads the text
+ *   backward (bexecute), where search_back() tries every start from the
+ *   text's beginning, each with a memo of its own, so its cost grows
+ *   with the square of the text before p.
+ *)
+
+<<signatures [[TinyLibRegex]]>>
+@
+
+\subsection*{[[tiny/TinyUtilities.ml]]}
+
+<<tiny/TinyUtilities.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * testing:
+ * tests/TinyUtilities_test.sh runs each utility and its
+ * twin, mini-wc, mini-xd..., on the same arguments, and compares what
+ * they print and their exit status: the twins' output is kept where it
+ * costs nothing.
+ *)
+module TSys = TinyLibSystem
+module Regex = TinyLibRegex (* grep's patterns *)
+open Common
+<<[[TinyUtilities]] shortcuts>>
+
+(*****************************************************************************)
+(* Types *)
+(*****************************************************************************)
+
+type caps = [%mli]
+
+<<type [[TinyUtilities.filter]]>>
+
+type status = [%mli]
+
+<<exception [[TinyUtilities.Usage]]>>
+
+(*****************************************************************************)
+(* Helpers *)
+(*****************************************************************************)
+
+<<function [[TinyUtilities.print]]>>
+<<function [[TinyUtilities.complain]]>>
+
+<<function [[TinyUtilities.path]]>>
+<<function [[TinyUtilities.paths_of]]>>
+
+<<function [[TinyUtilities.last_part]]>>
+
+<<function [[TinyUtilities.quote]]>>
+
+<<function [[TinyUtilities.options]]>>
+
+(*****************************************************************************)
+(* Filters, each_input() *)
+(*****************************************************************************)
+
+<<function [[TinyUtilities.piece]]>>
+<<function [[TinyUtilities.pieces]]>>
+
+<<function [[TinyUtilities.lines]]>>
+
+<<function [[TinyUtilities.named]]>>
+
+<<function [[TinyUtilities.each_input]]>>
+
+<<function [[TinyUtilities.name_of]]>>
+
+(*****************************************************************************)
+(* cat, wc *)
+(*****************************************************************************)
+
+<<function [[TinyUtilities.cat]]>>
+
+<<type [[TinyUtilities.counts]]>>
+
+<<function [[TinyUtilities.counts]]>>
+
+<<function [[TinyUtilities.count]]>>
+
+<<function [[TinyUtilities.wc]]>>
+
+(*****************************************************************************)
+(* tail, tee, xd *)
+(*****************************************************************************)
+
+<<function [[TinyUtilities.lines_of]]>>
+
+<<function [[TinyUtilities.tail]]>>
+
+<<function [[TinyUtilities.tee]]>>
+
+<<function [[TinyUtilities.character]]>>
+
+<<function [[TinyUtilities.xd]]>>
+
+<<function [[TinyUtilities.data2s]]>>
+
+(*****************************************************************************)
+(* grep, sort *)
+(*****************************************************************************)
+
+<<function [[TinyUtilities.grep]]>>
+
+<<function [[TinyUtilities.number_of]]>>
+
+<<function [[TinyUtilities.from_field]]>>
+
+<<function [[TinyUtilities.sort]]>>
+
+(*****************************************************************************)
+(* Walkers, fold(), each_path() *)
+(*****************************************************************************)
+
+<<function [[TinyUtilities.entries]]>>
+<<function [[TinyUtilities.here]]>>
+
+<<function [[TinyUtilities.fold]]>>
+
+<<function [[TinyUtilities.each_path]]>>
+
+(*****************************************************************************)
+(* ls, walk, du *)
+(*****************************************************************************)
+
+<<function [[TinyUtilities.ls]]>>
+
+<<function [[TinyUtilities.walk]]>>
+
+<<function [[TinyUtilities.du]]>>
+
+(*****************************************************************************)
+(* rm, mkdir, cp, mv, ln, touch *)
+(*****************************************************************************)
+
+<<function [[TinyUtilities.rm]]>>
+
+<<function [[TinyUtilities.mkdir]]>>
+
+<<function [[TinyUtilities.into_last]]>>
+
+<<function [[TinyUtilities.resolved]]>>
+
+<<function [[TinyUtilities.cp]]>>
+
+<<function [[TinyUtilities.mv]]>>
+
+<<function [[TinyUtilities.ln]]>>
+
+<<function [[TinyUtilities.touch]]>>
+
+(*****************************************************************************)
+(* Processes, ps, kill *)
+(*****************************************************************************)
+
+<<function [[TinyUtilities.ps]]>>
+
+<<function [[TinyUtilities.kill]]>>
+
+(*****************************************************************************)
+(* The rest *)
+(*****************************************************************************)
+
+<<function [[TinyUtilities.pwd]]>>
+
+<<function [[TinyUtilities.sleep]]>>
+
+<<constant [[TinyUtilities.day_names]]>>
+<<constant [[TinyUtilities.month_names]]>>
+
+<<function [[TinyUtilities.date]]>>
+
+<<function [[TinyUtilities.number]]>>
+
+<<function [[TinyUtilities.test]]>>
+
+<<function [[TinyUtilities.bracket]]>>
+
+<<function [[TinyUtilities.echo]]>>
+
+<<function [[TinyUtilities.seq]]>>
+
+<<function [[TinyUtilities.basename]]>>
+
+<<type [[TinyUtilities.compared]]>>
+
+<<function [[TinyUtilities.cmp]]>>
+
+(*****************************************************************************)
+(* The driver *)
+(*****************************************************************************)
+
+type utility = [%mli]
+
+<<function [[TinyUtilities.utility]]>>
+
+<<constant [[TinyUtilities.utilities]]>>
+
+<<function [[TinyUtilities.find]]>>
+
+<<function [[TinyUtilities.help]]>>
+
+<<function [[TinyUtilities.main]]>>
+
+<<toplevel [[TinyUtilities]]>>
+@
+
+\subsection*{[[tiny/TinyLibRegex.ml]]}
+
+<<tiny/TinyLibRegex.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt. *)
+
+(* See TinyLibRegex.mli *)
+
+(*****************************************************************************)
+(* The pattern *)
+(*****************************************************************************)
+
+<<type [[TinyLibRegex.node]]>>
+
+<<type [[TinyLibRegex.kind]]>>
+
+<<type [[TinyLibRegex.regex]]>>
+
+<<constant [[TinyLibRegex.max_groups]]>>
+<<constant [[TinyLibRegex.ncaptures]]>>
+
+(*****************************************************************************)
+(* Parsing *)
+(*****************************************************************************)
+
+<<type [[TinyLibRegex.pchar]]>>
+
+<<function [[TinyLibRegex.byte_of]]>>
+
+<<type [[TinyLibRegex.parsing]]>>
+
+<<function [[TinyLibRegex.mk]]>>
+
+<<function [[TinyLibRegex.at_end]]>>
+
+<<function [[TinyLibRegex.peek]]>>
+
+<<function [[TinyLibRegex.next]]>>
+
+<<function [[TinyLibRegex.set]]>>
+
+<<function [[TinyLibRegex.copy]]>>
+
+<<function [[TinyLibRegex.alt]]>>
+
+<<function [[TinyLibRegex.cat]]>>
+
+<<function [[TinyLibRegex.rep]]>>
+
+<<function [[TinyLibRegex.atom]]>>
+
+<<function [[TinyLibRegex.compile]]>>
+
+(*****************************************************************************)
+(* Matching *)
+(*****************************************************************************)
+
+<<function [[TinyLibRegex.in_ranges]]>>
+
+<<function [[TinyLibRegex.memo]]>>
+
+<<function [[TinyLibRegex.ends_in]]>>
+
+(*****************************************************************************)
+(* Searching *)
+(*****************************************************************************)
+
+<<type [[TinyLibRegex.found]]>>
+
+<<function [[TinyLibRegex.found_of]]>>
+
+<<function [[TinyLibRegex.longest]]>>
+
+<<function [[TinyLibRegex.search]]>>
+
+<<function [[TinyLibRegex.matches]]>>
+
+<<function [[TinyLibRegex.search_back]]>>
+@
+
 %******************************************************************************
 \section{[[tiny/TinyLibSystem/tinykernel/]]}
 %******************************************************************************

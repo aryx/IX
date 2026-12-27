@@ -1,3 +1,4 @@
+(*s: tiny/TinyUtilities.mli *)
 (* The small programs of a system (cat, ls, wc and the others) are
  * written here in one file and built into one executable.
  *
@@ -68,21 +69,26 @@
  * exercises:
  * - run the utilities in tiny-shell's own process (as BusyBox's NOFORK
  *   applets do), so that a pipeline of them is not limited by
- *   tiny-kernel's eight processes.
+ *   tiny-kernel's sixteen processes.
  *)
 
+(*s: type [[TinyUtilities.caps]] *)
 type caps =
   < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stdin; Cap.stdout; Cap.stderr;
     Cap.kill; Cap.clock; Cap.exit; Cap.cwd >
+(*e: type [[TinyUtilities.caps]] *)
 
+(*s: type [[TinyUtilities.status]] *)
 (* A utility's exit status, 0 when it went well. It is a number, not an
  * Exit.t, because test's answer is one. *)
 type status = int
+(*e: type [[TinyUtilities.status]] *)
 
 (* Raised by a utility given arguments it does not take. main() then
  * prints the utility's usage. *)
 exception Usage
 
+(*s: signatures [[TinyUtilities]] *)
 (* [options letters args] returns the letters of the options in front of
  * args, each of which must be one of letters, and the arguments after
  * them. "--" ends the options, and "-" alone is an argument. It raises
@@ -101,7 +107,9 @@ val each_input :
 val fold :
   < Cap.open_in; Cap.readdir; .. > ->
   Fpath.t -> (Fpath.t -> bool -> int -> (unit -> 'a list) -> 'a) -> 'a
+(*e: signatures [[TinyUtilities]] *)
 
+(*s: type [[TinyUtilities.utility]] *)
 (* A row of the table: the utility's name, its usage, what it does,
  * and the function from its arguments to its exit status. *)
 type utility = {
@@ -110,9 +118,13 @@ type utility = {
   what : string;
   run : caps -> string list -> status;
 }
+(*e: type [[TinyUtilities.utility]] *)
 
+(*s: signatures [[TinyUtilities]] entry point *)
 (* The table of the utilities, which -h prints. *)
 val utilities : utility list
 
 (* argv.(0) names the utility when it is run through a link. *)
 val main : < caps; .. > -> string array -> Exit.t
+(*e: signatures [[TinyUtilities]] entry point *)
+(*e: tiny/TinyUtilities.mli *)

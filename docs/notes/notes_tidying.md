@@ -266,7 +266,9 @@ As of 2026-12-27:
   functions of checkout(), snapshot() and unified(), which share only a
   few locals. Its header said that undo sets head back, when undo
   records an operation: a header is to be checked against a run.
-- TinyUtilities: its comments pass (section 7) is still to do.
+- TinyUtilities and TinyLibRegex are finished (2026-12-27): their
+  comments are sentences, and the header's limit of eight processes was
+  old, the kernel has sixteen.
 - Waiting for [@@deriving show] to move to mlpp (Derive.ml): TinyShell's
   assignment and TinyLibExecutable's [%s] sites, because a stanza
   allows only one preprocessor per module.

@@ -93019,3 +93019,19 @@ Claude said it would check the actual sizes of the u-IX, t-IX, and m-IX.nw files
 **Claude (summary):**
 
 Claude said it would make small passages edits with the Edit tool, which refuses to write if the other session changed the file.
+
+------------------------------------------------------------------------
+
+## 2026-12-27 10:32
+
+**Yoann:**
+
+> ok commit it, only your changes
+
+**Claude (summary):**
+
+Claude said it would run `make test` before committing, as the memory file requires.
+Claude committed `d0f0435b` locally, not pushed, containing only its own changes: three READMEs, the added paragraphs in `uIX.nw` and `tIX.nw`, and `prompt-history.md`.
+Claude left the other session's new chapter and its files (`TinyUtilities`, `TinyLibRegex`, `tIX_extra.nw`) uncommitted and untouched in the working tree.
+`make test` passed with 233 jobs, 0 failures and 1 skipped, but took 198 s, over its 180 s budget.
+Claude has not rebuilt the books' PDFs.

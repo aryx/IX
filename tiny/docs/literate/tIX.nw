@@ -232,7 +232,7 @@ The last two are less common. [[/boot]] contains what is needed to repair a disk
 of \plan. The file system never writes over a block that is used, so it can keep its old states almost for free, and
 an old version of a file is only another path.
 
-There are about 35 programs. A few of them have several names: [[ls]], [[cat]], [[grep]], and 26 others are the same file, which looks at its name to know what to do.
+There are about 35 programs. A few of them have several names: [[ls]], [[cat]], [[grep]], and 25 others are the same file, which looks at its name to know what to do.
 
 \section{The languages}
 
@@ -6714,6 +6714,2020 @@ change.
 %******************************************************************************
 \label{chap:utilities}
 %files: TinyUtilities TinyLibRegex
+
+The shell of the previous chapter does almost nothing alone. When you type [[ls]], [[cp]], or [[grep]], it starts another program.
+This chapter presents these small programs, and the {regular expressions} that [[grep]] uses to describe
+the lines to find.
+
+\section{Introduction}
+
+\subsection{Motivations}
+
+Why so many small programs, and not a big one? In \unix, each program does one thing, and the shell connects them. To find
+the five biggest files of a directory, nobody has to write a program or to hope that [[ls]] has the right option:
+[[ls -l | sort -n +2 | tail -5]] does it, with three programs that know nothing of each other. This
+way of working was the subject of a famous book, {\em Software Tools}~\cite{software-tools}, by Brian Kernighan and P. J. Plauger,
+which already explained the tools by showing their code.
+
+The second reason to read them is the regular expressions. They are in all the editors and in most languages, and everybody uses them,
+but few people have seen a program that executes them. The one of this chapter has about 300 lines, with a problem inside that
+still makes some web sites fail today.
+
+Here are a few questions I hope this chapter will answer:
+\begin{itemize}
+\item What do [[cat]], [[wc]], and [[xd]] have in common?
+\item How can 28 programs be one executable?
+\item How does a program print the first lines of its input while the last ones are not there yet?
+\item Why are [[walk]], [[du]], and [[rm -r]] the same function?
+\item How does a program find [["(a|b)*c"]] in a text?
+\item Why can a short pattern take hours on a short text, and how can this be avoided?
+\end{itemize}
+
+\subsection{The t-IX utilities: [[TinyUtilities]]}
+
+I will present [[TinyUtilities]], with 28 utilities in a file of less than 1~000 lines, and
+[[TinyLibRegex]], the library for the regular expressions, which the editor uses too (Chapter~\ref{chap:editor}).
+
+The \book{Utilities} explains the programs of \plan, with one program per file and all their options. [[ls]] has there 400 lines of
+C, and [[grep]], with its own compiler of patterns, 1~300. Here each utility keeps only
+the one or two options that matter. Once the other options are gone, what remains of the
+programs is mostly what they have in common, and this can be written once.
+
+\subsection{Other utilities}
+
+Here are a few other sets of utilities, to compare:
+\begin{itemize}
+\item The GNU coreutils\furl{https://www.gnu.org/software/coreutils/} are the ones of most Linux systems. They have many options,
+and some of them are very optimized.
+\item BusyBox\furl{https://busybox.net/}, started by Bruce Perens in 1995 to put a Linux system on a floppy disk, is a single executable with hundreds of names.
+[[TinyUtilities]] takes this idea from it.
+\item Toybox\furl{http://www.landley.net/toybox/} has the same idea and another license, and is in Android.
+\item sbase\furl{https://core.suckless.org/sbase/}, by the suckless project, is a set of
+short programs in C, in the spirit of \plan.
+\end{itemize}
+
+There are also two families of programs for regular expressions. Ken Thompson described in 1968 how to
+follow all the possibilities at the same time~\cite{thompson-regex}, and \plan's [[grep]] does this. Perl, Python, Java, and JavaScript
+try the possibilities one after the other, which is called {backtracking}. We will see that
+[[TinyLibRegex]] is of the second family, but with the guarantees of the first one.
+
+\subsection{Getting started}
+
+Here are a few utilities on a file of three lines:
+\begin{verbatim}
+ 1  $ cat fruits
+ 2  pear 3
+ 3  apple 12
+ 4  fig 7
+ 5  $ grep p fruits | sort -n +1
+ 6  pear 3
+ 7  apple 12
+ 8  $ grep '^(a|f).*[0-9]$' fruits
+ 9  apple 12
+10  fig 7
+11  $ wc fruits
+12        3       6      22 fruits
+13  $ wc nosuch
+14  wc: nosuch: No such file or directory
+15  $ grep -n '(e' fruits
+16  grep: unmatched `('
+17  $ wc -q fruits
+18  usage: wc [-lwc] [file ...]
+19  $ test -d src -a ! -f src
+\end{verbatim}
+
+At Line~5, [[sort]] compares the numbers in the second field. The fields are counted from 0. At Line~8, the pattern asks for a line that starts with [[a]]
+or [[f]] and ends with a digit. The three errors have the same form in all the utilities. The last command
+prints nothing: its answer, yes if [[src]] is a directory, is its exit status, and the [[if]] of the shell uses it.
+
+On the host, these commands are [[tiny-utils grep]], [[tiny-utils sort]], and so on, and [[tiny-utils -h]] lists them all.
+
+\section{Overview}
+
+\subsection{Utilities principles}
+
+Most of the utilities are {filters}. A filter reads bytes, does something with them, and prints
+bytes. The files are given as arguments, and without any file it reads its standard input, so it can be anywhere in a pipeline.
+
+A filter should print as early as possible. In the pipeline [[walk / | grep vcs]], the first lines appear while [[walk]] is still in the middle of the disk.
+And a filter that does not keep its input can read a file bigger than its memory, which is easy to reach on t-IX, where a program has 1 MB.
+So the input arrives in {pieces}, of a few kilobytes at most, and each utility is a function on a piece. The difficulty is what
+crosses the end of a piece:
+\begin{vdiagram}
+  the input      h e l l o   w o r l d \n s e c o n d   l i n e \n
+                |- - - - - - - -|- - - - - - - - -|- - - - - - - -|
+                    piece 1          piece 2           piece 3
+
+  cat   prints each piece                 keeps nothing
+  wc    counts in each piece              keeps: am I inside a word?
+  grep  tests each whole line             keeps the start of a line
+  xd    prints 16 bytes per line          keeps less than 16 bytes
+  sort  must see the last line first      keeps everything
+\end{vdiagram}
+
+Here ``world'' is cut in two, and must be counted once.
+
+The loop on the files, the standard input, and the errors are the same for all the filters. They are in one
+function, [<TinyUtilities.each_input()>], and a utility gives it what to do with one input.
+
+\subsection{Tree walks}
+\label{sec:utils-overview-fold}
+
+Another group of utilities works on a tree of files. For [[walk]], [[du]], and [[rm -r]], the walk is the same, but not the moment
+to act. [[walk]] prints a directory before its files. [[rm]] can delete a directory only when it is empty, so
+after its files. [[du]] needs the sizes of the files to print their sum.
+
+There is again one function, [<TinyUtilities.fold()>]. It calls the function [[f]] of the utility on a path, and gives it another function,
+[[entries]], that continues the walk below. It is [[f]] that decides when to call it:
+\begin{vdiagram}
+   walk     prints the path, then calls entries()             before
+   du       calls entries(), adds the sizes, prints the sum   after
+   rm -r    calls entries(), then removes the path            after
+\end{vdiagram}
+
+\subsection{Regular expressions}
+\label{sec:utils-overview-regex}
+
+A regular expression describes a set of texts with a few operators. This is the notation of \plan, which [[TinyLibRegex]] accepts:
+\begin{vdiagram}
+     c  \c  \n          a byte, a quoted byte, a newline
+     .                  any byte but a newline
+     [a-z]  [^a-z]      a byte of this set, or not of this set
+     ^  $               the start and the end of a line
+     e*  e+  e?         zero or more, one or more, zero or one
+     e1e2  e1|e2        one after the other, or one of the two
+     (e)                a group
+\end{vdiagram}
+
+To match a pattern is to make choices. With [[(a|b)*c]], after each letter, one can take another letter or stop and look for the [[c]].
+The simplest program tries a choice, and when the rest fails it comes back and tries the next one. This is backtracking.
+It is short, but the number of combinations can be enormous. With [[(a|aa)*b]] on a text of [[a]]s without any [[b]], there are many ways
+to cut the text in groups of one or two letters, they all fail, and the program tries every one. Here is the number of steps that I
+measured with the code of this chapter, where the protection can be removed by hand:
+
+\begin{center}
+{\small
+\begin{tabular}{rrr}
+\toprule
+{\bf Letters} & {\bf Simple backtracking} & {\bf With the memo} \\
+\otoprule
+5 & 354 & 62 \\
+10 & 4~547 & 117 \\
+20 & 571~373 & 227 \\
+28 & 26~850~129 & 315 \\
+\bottomrule
+\end{tabular}
+}
+\end{center}
+
+With 50 letters, the first program would need hours. This is a real problem for the servers that apply a pattern to a text
+sent by a stranger, and it has a name, ReDoS.
+
+The remedy is to remember. When the program is at the same place in the pattern and at the same position in the text as before, what follows
+will be the same, so it is useless to try again. There are not many such pairs, at most the size of
+the pattern multiplied by the length of the text. The set of the pairs already tried is the {memo}, with one bit per pair:
+\begin{vdiagram}
+   pattern --compile()--> a tree of numbered nodes
+                                   |
+                                   v
+   text -----------------> matcher: the node n at the position i ?
+                                   |              ^
+                                   v              |
+                           memo:  bit (n, i)  already tried? stop
+\end{vdiagram}
+
+The algorithm of Thompson gives the same guarantee differently. It reads the text once and keeps the list of all the places of the pattern where it could be. The two
+visit the same pairs, one by columns and the other in depth.
+
+\subsection{The interfaces}
+
+A utility is a value, with a function from its arguments to its exit status. [[TinyUtilities]] exports the table of all of them, and the common functions:
+
+<<signatures [[TinyUtilities]]>>=
+(* [options letters args] returns the letters of the options in front of
+ * args, each of which must be one of letters, and the arguments after
+ * them. "--" ends the options, and "-" alone is an argument. It raises
+ * Usage for a letter not in letters. *)
+val options : string -> string list -> char list * string list
+
+(* [each_input caps tool files f] calls f on each named file, or on
+ * stdin when none is named. The result is the exit status: 1 when a
+ * file could not be opened. *)
+val each_input :
+  < Cap.open_in; Cap.stdin; Cap.stderr; .. > ->
+  string -> Fpath.t list -> (Chan.i -> unit) -> int
+
+(* [fold caps path f] calls f path is_directory size entries, where
+ * entries () folds over a directory in name order. *)
+val fold :
+  < Cap.open_in; Cap.readdir; .. > ->
+  Fpath.t -> (Fpath.t -> bool -> int -> (unit -> 'a list) -> 'a) -> 'a
+@
+
+<<type [[TinyUtilities.status]]>>=
+(* A utility's exit status, 0 when it went well. It is a number, not an
+ * Exit.t, because test's answer is one. *)
+type status = int
+@
+<<type [[TinyUtilities.utility]]>>=
+(* A row of the table: the utility's name, its usage, what it does,
+ * and the function from its arguments to its exit status. *)
+type utility = {
+  name : string;
+  usage : string;
+  what : string;
+  run : caps -> string list -> status;
+}
+@
+
+<<signatures [[TinyUtilities]] entry point>>=
+(* The table of the utilities, which -h prints. *)
+val utilities : utility list
+
+(* argv.(0) names the utility when it is run through a link. *)
+val main : < caps; .. > -> string array -> Exit.t
+@
+
+And here is [[TinyLibRegex]]. [[grep]] needs only a yes or a no, but an editor must also know where the match is, and
+where each group is in it, for a substitution:
+
+<<signatures [[TinyLibRegex]]>>=
+type regex
+
+(* Compiles a pattern. It raises Failure with what is wrong in it, in
+ * sam's words. *)
+val compile : string -> regex
+
+(* Says whether the pattern matches somewhere in the line. *)
+val matches : regex -> string -> bool
+
+(* A match: the start and the end of the text it covers, and of each
+ * group's, groups.(g) being \g's, as sam's sel[g]: groups.(0) is the
+ * whole match, Some span, and a group that did not match, or that the
+ * pattern lacks, is None. *)
+type found = { span : int * int; groups : (int * int) option array }
+
+(* [search re text p lim] finds the leftmost-longest match that starts
+ * in [p, lim] and ends by lim. *)
+val search : regex -> string -> int -> int -> found option
+
+(* [search_back re text p] returns the longest of the matches that end
+ * nearest before p. *)
+val search_back : regex -> string -> int -> found option
+@
+
+\subsection{Code organization}
+
+The programs are in the files [[tiny/TinyUtilities.ml]] and [[tiny/TinyLibRegex.ml]].
+Table~\ref{tab:utils-code} gives their parts with their number of lines, comments included.
+
+\begin{table}[!ht]\centering
+{\small
+\begin{tabular}{lclr}
+\toprule
+{\bf Function} & {\bf Sec.} & {\bf Entities} & {\bf Lines} \\
+\otoprule
+the table & \ref{sec:utils-data} & [<TinyUtilities.filter>] [<TinyUtilities.utilities>] & 49 \\
+entry point & \ref{sec:utils-main} & [<TinyUtilities.main()>] & 29 \\
+common functions & \ref{sec:utils-common} & [<TinyUtilities.options()>] [<TinyUtilities.each_input()>] & 76 \\
+\midrule
+filters & \ref{sec:utils-filters} & [<TinyUtilities.cat()>] [<TinyUtilities.wc()>] [<TinyUtilities.xd()>] & 156 \\
+[[grep]] & \ref{sec:utils-grep} & [<TinyUtilities.grep()>] & 33 \\
+patterns & \ref{sec:utils-regex} & [<TinyLibRegex.compile()>] & 169 \\
+matching & \ref{sec:utils-match} & [<TinyLibRegex.ends_in()>] [<TinyLibRegex.search()>] & 102 \\
+[[sort]] & \ref{sec:utils-sort} & [<TinyUtilities.sort()>] & 59 \\
+\midrule
+trees of files & \ref{sec:utils-trees} & [<TinyUtilities.fold()>] [<TinyUtilities.ls()>] [<TinyUtilities.du()>] & 74 \\
+changing files & \ref{sec:utils-files} & [<TinyUtilities.rm()>] [<TinyUtilities.cp()>] & 99 \\
+processes & \ref{sec:utils-procs} & [<TinyUtilities.ps()>] [<TinyUtilities.kill()>] & 48 \\
+for the scripts & \ref{sec:utils-scripts} & [<TinyUtilities.test()>] [<TinyUtilities.cmp()>] & 210 \\
+\bottomrule
+\end{tabular}
+}
+\caption{The sections of this chapter, and the code of [[TinyUtilities]] and [[TinyLibRegex]].}
+\label{tab:utils-code}
+\end{table}
+
+\section{The table of the utilities}
+\label{sec:utils-data}
+
+There is little data in this program, but one thing deserves attention, the types of the utilities. The executable needs the sum of all the rights:
+
+<<type [[TinyUtilities.caps]]>>=
+type caps =
+  < Cap.open_in; Cap.open_out; Cap.readdir; Cap.stdin; Cap.stdout; Cap.stderr;
+    Cap.kill; Cap.clock; Cap.exit; Cap.cwd >
+@
+
+This is a weakness of the idea of BusyBox. [[echo]] is now in a program that can delete files and stop processes.
+The capabilities repair it, because each utility declares its own rights:
+\begin{vdiagram}
+  echo    < Cap.stdout; .. >
+  kill    < Cap.stderr; Cap.kill; .. >
+  rm      < Cap.stderr; Cap.open_in; Cap.readdir; Cap.open_out; .. >
+\end{vdiagram}
+
+The two dots mean ``and maybe others, that I cannot use''. So [<TinyUtilities.echo()>] receives the same object as [<TinyUtilities.rm()>], but
+the compiler refuses any call to remove a file in its code. The filters share one type:
+
+<<type [[TinyUtilities.filter]]>>=
+(* Each utility says in its type which capabilities it asks for, so that
+ * the table shows what each may do: one that only prints takes
+ * < Cap.stdout; .. >, and one that changes files takes
+ * < Cap.stderr; Cap.open_out; .. >, printing only when it fails. A
+ * filter reads its files or the standard input, prints, and reports
+ * what failed. *)
+type filter = < Cap.open_in; Cap.stdin; Cap.stdout; Cap.stderr >
+@
+
+A filter cannot write a file. This is a proof, and nobody has to read the code of [[wc]] to be sure of it.
+
+Here is the table, one line per utility:
+
+<<function [[TinyUtilities.utility]]>>=
+let utility name usage what run = { name; usage; what; run }
+@
+<<constant [[TinyUtilities.utilities]]>>=
+let utilities =
+  [ utility "basename" "[-d] name [suffix]" "the last part of a path" basename;
+    utility "cat" "[file ...]" "the files, one after the other" cat;
+    utility "[" "expression ]" "test" bracket;
+    utility "cmp" "[-s] file1 file2" "where two files differ" cmp;
+    utility "cp" "from to | from ... dir" "files copied" cp;
+    utility "data2s" "name" "the input's bytes as assembly, at a label"
+      data2s;
+    utility "date" "[-n] [seconds]"
+      "the date, now or of seconds since 2000" date;
+    utility "du" "[-a] [path ...]" "the kilobytes under each directory" du;
+    utility "echo" "[-n] [word ...]" "the words" echo;
+    utility "grep" "[-vincl] pattern [file ...]" "the lines that match" grep;
+    utility "kill" "pid ..." "processes ended" kill;
+    utility "ln" "old new | old ... dir" "second names for files" ln;
+    utility "ls" "[-l] [path ...]" "a directory's entries, sorted" ls;
+    utility "mkdir" "[-p] dir ..." "new directories" mkdir;
+    utility "mv" "from to | from ... dir" "files renamed" mv;
+    utility "ps" "[-a] [file]" "the processes, from /dev/ps" ps;
+    utility "pwd" "" "the directory the process is in" pwd;
+    utility "rm" "[-rf] path ..." "files removed" rm;
+    utility "seq" "[first [step]] last" "the numbers from first to last" seq;
+    utility "sleep" "seconds[.thousandths]" "nothing, for that long" sleep;
+    utility "sort" "[-nru] [+field] [file ...]" "the lines in order" sort;
+    utility "tail" "[-n N | -N | +N] [file]"
+      "the last lines, or from line N" tail;
+    utility "tee" "[file ...]" "the input, to the files too" tee;
+    utility "test" "expression" "whether it is true, by the status" test;
+    utility "touch" "file ..." "files written now, or made" touch;
+    utility "walk" "[path ...]" "every path under a directory" walk;
+    utility "wc" "[-lwc] [file ...]" "the lines, words and bytes" wc;
+    utility "xd" "[-b | -c] [file ...]" "the bytes, in hexadecimal" xd ]
+@
+
+<<function [[TinyUtilities.find]]>>=
+let find name = List.find_opt (fun u -> u.name = name) utilities
+@
+
+The last column is printed by [[-h]], and the second one when a utility does not understand its arguments:
+
+<<function [[TinyUtilities.help]]>>=
+let help () =
+  "usage: tiny-utils name [arg ...]\n\
+  \       name [arg ...]      (by a link named after the utility)\n"
+  ^ String.concat "" (List.map (fun u ->
+      let line = u.name ^ " " ^ u.usage in
+      "  " ^ line ^ String.make (max 1 (32 - String.length line)) ' ' ^ u.what
+      ^ "\n")
+      utilities)
+@
+
+\section{[[main()]]}
+\label{sec:utils-main}
+
+<<toplevel [[TinyUtilities]]>>=
+let () = TSys.main "tiny-utils" main
+@
+
+<<function [[TinyUtilities.main]]>>=
+let main (caps : < caps; .. >) (argv : string array) : Exit.t =
+  let status =
+    match Array.to_list argv with
+    | [] -> 1
+    | arg0 :: args -> begin
+        (* The utility is the name the program was run by, else its first
+         * argument. *)
+        let called = last_part arg0 in
+        let name, args =
+          match find called, args with
+          | Some _, _ -> called, args
+          | None, n :: rest -> n, rest
+          | None, [] -> "", [] in
+        match find name with
+        | Some u -> begin
+            try u.run (caps :> caps) args with
+            | Usage ->
+                TSys.eprint caps ("usage: " ^ u.name ^ " " ^ u.usage ^ "\n");
+                1
+            | Failure m -> complain caps u.name m; 1
+          end
+        | None when name = "-h" || name = "--help" ->
+            TSys.print caps (help ()); 0
+        | None -> TSys.eprint caps (help ()); 1
+      end in
+  TSys.flush caps;
+  match status with 0 -> Exit.OK | n -> Exit.Code n
+@
+
+In the directory [[/bin]] of t-IX, [[ls]], [[cat]], and [[grep]] are names of the same file (hard links). A program receives the name it was called by
+as its argument 0, and this name chooses the line of the table.
+If it is not the name of a utility, as with [[tiny-utils grep p fruits]], the next argument is used. The disk contains one executable instead of 28, which would
+all contain the same runtime and the same library.
+
+The expression [[caps :> caps]] forgets the rights that no utility needs.
+
+A utility has three ways to end. It returns a status, or it raises [[Usage]] when its arguments are wrong, or [[Failure]] when the
+system refuses something:
+
+<<exception [[TinyUtilities.Usage]]>>=
+exception Usage
+@
+
+The last two are handled here, for all of them, so that no utility has to print these messages.
+
+\section{The common functions}
+\label{sec:utils-common}
+
+\subsection{Names and options}
+
+<<function [[TinyUtilities.print]]>>=
+let print caps s = TSys.print caps s
+@
+
+<<function [[TinyUtilities.complain]]>>=
+let complain caps tool s = TSys.eprint caps (tool ^ ": " ^ s ^ "\n")
+@
+
+<<[[TinyUtilities]] shortcuts>>=
+let ( !! ) = Fpath.to_string
+@
+
+<<function [[TinyUtilities.path]]>>=
+(* Makes the operands into paths, as a utility reads its arguments. They
+ * are printed as Fpath.to_string() says them (a//b as a/b), and the
+ * empty word is the utility's Failure. *)
+let path (w : string) : Fpath.t =
+  if w = "" then failwith "no file name" else Fpath.v w
+@
+
+<<function [[TinyUtilities.paths_of]]>>=
+let paths_of ws = List.map path ws
+@
+
+<<function [[TinyUtilities.last_part]]>>=
+(* Returns what follows the last slash of a path. *)
+let last_part (path : string) : string =
+  match String.rindex_opt path '/' with
+  | Some i -> String.sub path (i + 1) (String.length path - i - 1)
+  | None -> path
+@
+
+<<function [[TinyUtilities.quote]]>>=
+(* Returns a name as rc reads it back: between quotes, with a quote
+ * doubled, when it is empty or has a space, a control character or a
+ * quote. *)
+let quote (name : string) : string =
+  if name <> "" && not (String.exists (fun c -> c <= ' ' || c = '\'') name)
+  then name
+  else "'" ^ String.concat "''" (String.split_on_char '\'' name) ^ "'"
+@
+
+A name with a space is printed between quotes, as in [['a dir']]. The user can then copy it in a command, and a script can
+read the list that [[ls]] prints without being fooled by a strange name.
+
+<<function [[TinyUtilities.options]]>>=
+let options (letters : string) (args : string list) : char list * string list =
+  let rec go acc args =
+    match args with
+    | "--" :: rest -> acc, rest
+    | a :: rest when String.length a > 1 && a.[0] = '-' ->
+        let given = List.init (String.length a - 1) (fun i -> a.[i + 1]) in
+        if List.for_all (fun c -> String.contains letters c) given
+        then go (acc @ given) rest
+        else raise Usage
+    | _ -> acc, args in
+  go [] args
+@
+
+The options are the arguments at the beginning that start with a dash. They are letters, which can be together, as in [[rm -rf]]. A
+negative number or a file called [[-x]] can be given after [[--]].
+
+There is no library to describe the options, no long names, and no generated help.
+
+\subsection{Reading by pieces}
+
+<<function [[TinyUtilities.piece]]>>=
+(* [piece c n] returns what the channel gives next, up to n bytes,
+ * without waiting for more, and "" at the end. [pieces c f] calls f on
+ * each piece as soon as it is read, until the end. *)
+let piece (c : Chan.i) (n : int) : string =
+  let b = Bytes.make n ' ' in
+  Bytes.sub_string b 0 (In_channel.input c.ic b 0 n)
+@
+
+<<function [[TinyUtilities.pieces]]>>=
+let pieces (c : Chan.i) (f : string -> unit) : unit =
+  let b = Bytes.make 8192 ' ' in
+  let rec go () =
+    let n = In_channel.input c.ic b 0 8192 in
+    if n > 0 then begin f (Bytes.sub_string b 0 n); go () end in
+  go ()
+@
+
+The function [[In_channel.input]] returns what is available, even one byte, and waits only when there is nothing. This detail
+makes [[cat]] usable at the console: each line comes back when it is typed, and not when there are 8~192 bytes.
+
+Many filters prefer lines:
+
+<<function [[TinyUtilities.lines]]>>=
+(* [lines c f] calls f on each line of c as soon as it is whole, without
+ * its newline, and says whether a newline ended it: the last line may
+ * have none. *)
+let lines (c : Chan.i) (f : string -> bool -> unit) : unit =
+  let rest = ref "" in
+  pieces c (fun s ->
+    let s = !rest ^ s in
+    let rec go i =
+      match String.index_from_opt s i '\n' with
+      | Some j -> f (String.sub s i (j - i)) true; go (j + 1)
+      | None -> rest := String.sub s i (String.length s - i) in
+    go 0);
+  if !rest <> "" then f !rest false
+@
+
+A piece can contain several lines, and end in the middle of one. This last part is kept in [[rest]], and put in front of the
+next piece. The boolean says if the line had a newline, because the last one may have none, and [[grep]] prints it in the same way.
+
+<<function [[TinyUtilities.named]]>>=
+(* [named name g] calls g, and puts the name before its Failure's
+ * message. *)
+let named name g = try g () with Failure m -> failwith (name ^ ": " ^ m)
+@
+
+<<function [[TinyUtilities.each_input]]>>=
+(* A failure is reported as "name: reason" (an open's failure already
+ * names its file). *)
+let each_input caps tool (files : Fpath.t list) (f : Chan.i -> unit)
+    : status =
+  let one status run =
+    try run (); status with Failure m -> complain caps tool m; 1 in
+  if files = [] then
+    one 0 (fun () -> named "stdin" (fun () -> f (TSys.stdin caps)))
+  else
+    files |> List.fold_left (fun status file ->
+      one status (fun () ->
+        TSys.with_open_in caps
+          (fun c -> named !!file (fun () -> f c)) file)) 0
+@
+
+This is the function of the overview. A file that cannot be opened is reported, the status becomes 1, and the loop
+continues with the next file. Look at [[one]]: it receives the status so far and returns the new one, so the loop is a [[fold_left]].
+
+<<function [[TinyUtilities.name_of]]>>=
+(* Returns the file a channel reads, None for the standard input. *)
+let name_of (c : Chan.i) : Fpath.t option =
+  match c.origin with Chan.File p -> Some p | _ -> None
+@
+
+The utility receives only a channel, but the channel knows where it comes from, and [[wc]] and [[grep]] can print the name.
+
+\section{Filters}
+\label{sec:utils-filters}
+
+\subsection{[[cat]]}
+
+With these functions, [[cat]] is almost nothing:
+
+<<function [[TinyUtilities.cat]]>>=
+let cat (caps : < filter; .. >) args =
+  let _, files = options "" args in
+  each_input caps "cat" (paths_of files) (fun c ->
+    pieces c (fun s -> print caps s; TSys.flush caps))
+@
+
+[[flush]] after each piece is for the reader on the other side of the pipe, which should not wait.
+
+\subsection{[[wc]]}
+
+<<type [[TinyUtilities.counts]]>>=
+(* The counts so far, and whether the last byte counted was inside a
+ * word, since the end of a piece can cut a word in two. *)
+type counts = {
+  mutable lines : int;
+  mutable words : int;
+  mutable bytes : int;
+  mutable inword : bool;
+}
+@
+<<function [[TinyUtilities.counts]]>>=
+let counts () = { lines = 0; words = 0; bytes = 0; inword = false }
+@
+
+<<function [[TinyUtilities.count]]>>=
+(* Adds a piece of the input to the counts. *)
+let count c s =
+  for i = 0 to String.length s - 1 do
+    let k = Char.code s.[i] in
+    if k = 10 then c.lines <- c.lines + 1;
+    if k = 32 || (k >= 9 && k <= 13) then c.inword <- false
+    else if not c.inword then begin c.words <- c.words + 1; c.inword <- true end
+  done;
+  c.bytes <- c.bytes + String.length s
+@
+
+A word is counted at its first letter, when [[inword]] was false. As this boolean is in the record and not in a local variable, a word that
+is cut by the end of a piece is counted once.
+
+<<function [[TinyUtilities.wc]]>>=
+let wc (caps : < filter; .. >) args =
+  let asked, files = options "lwc" args in
+  let asked = if asked = [] then [ 'l'; 'w'; 'c' ] else asked in
+  let report c name =
+    let columns =
+      List.filter (fun (letter, _) -> List.mem letter asked)
+        [ 'l', c.lines; 'w', c.words; 'c', c.bytes ] in
+    let columns = List.map (fun (_, n) -> Printf.sprintf "%7d" n) columns in
+    print caps (String.concat " " (columns @ Option.to_list name) ^ "\n") in
+  let total = counts () and files_counted = ref 0 in
+  let status =
+    each_input caps "wc" (paths_of files) (fun chan ->
+      let c = counts () in
+      pieces chan (count c);
+      report c (Option.map Fpath.to_string (name_of chan));
+      incr files_counted;
+      total.lines <- total.lines + c.lines;
+      total.words <- total.words + c.words;
+      total.bytes <- total.bytes + c.bytes) in
+  if !files_counted > 1 then report total (Some "total");
+  status
+@
+
+The columns are filtered by the options but always in the same order, so [[wc -c -l]] prints the lines first, as the original.
+
+\subsection{[[tail]]}
+
+<<function [[TinyUtilities.lines_of]]>>=
+(* Returns the text from its nth line from the end, or from its nth line
+ * (+n). tail is the one filter that reads all its input first: until
+ * the end, it cannot know which lines are the last. *)
+let lines_of from_end n s =
+  (* The newline that ends the text starts no line. *)
+  let nl = s <> "" && s.[String.length s - 1] = '\n' in
+  let all =
+    String.split_on_char '\n'
+      (if nl then String.sub s 0 (String.length s - 1) else s) in
+  let skip = if from_end then List.length all - n else n - 1 in
+  match List.filteri (fun i _ -> i >= skip) all with
+  | [] -> ""
+  | kept -> String.concat "\n" kept ^ (if nl then "\n" else "")
+@
+
+<<function [[TinyUtilities.tail]]>>=
+let tail (caps : < filter; .. >) args =
+  let from_end, n, files =
+    match args with
+    | "-n" :: n :: rest -> true, n, rest
+    | [%s "-" ^ n] :: rest when n <> "" -> true, n, rest
+    | [%s "+" ^ n] :: rest when n <> "" -> false, n, rest
+    | _ -> true, "10", args in
+  match int_of_string_opt n, files with
+  | Some n, ([] | [ _ ]) when n >= 0 ->
+      each_input caps "tail" (paths_of files) (fun (c : Chan.i) ->
+        print caps (lines_of from_end n (In_channel.input_all c.ic)))
+  | _ -> raise Usage
+@
+
+[[tail]] is the first exception to the principle of the pieces. It must keep the last lines, and it does not know which ones they are before the end, so it simply reads everything. A better
+program would keep only the last [[n]] lines, or start from the end when the input is a file.
+
+\subsection{[[tee]]}
+
+<<function [[TinyUtilities.tee]]>>=
+let tee (caps : < Cap.stdout; Cap.stderr; Cap.stdin; Cap.open_out; .. >) args =
+  let _, files = options "" args in
+  let status = ref 0 in
+  let fds =
+    List.concat_map (fun file ->
+      try [ TSys.open_out caps file ]
+      with Failure m ->
+        complain caps "tee" (!!file ^ ": " ^ m); status := 1; [])
+      (paths_of files) in
+  (* The files are written as the input comes, several at once, so tee
+   * keeps their descriptors. *)
+  pieces (TSys.stdin caps) (fun s ->
+    print caps s;
+    TSys.flush caps;
+    List.iter (fun fd -> TSys.write fd s) fds);
+  List.iter TSys.close fds;
+  !status
+@
+
+[[tee]] is named after the shape of a pipe with one input and two outputs. [[make | tee log]] shows the messages and saves them.
+
+\subsection{[[xd]] and [[data2s]]}
+
+A binary file cannot be read with [[cat]]. [[xd]] shows its bytes:
+\begin{verbatim}
+$ xd -c b
+0000000   h  i \n
+0000003 
+$ xd b
+0000000  68690a00
+0000003 
+\end{verbatim}
+
+<<function [[TinyUtilities.character]]>>=
+(* Returns a byte as xd -c shows it, in three columns. *)
+let character c =
+  let k = Char.code c in
+  if k = 9 then " \\t"
+  else if k = 13 then " \\r"
+  else if k = 10 then " \\n"
+  else if k = 8 then " \\b"
+  else if k < 32 || k >= 127 then Printf.sprintf " %02x" k
+  else "  " ^ String.make 1 c
+@
+
+<<function [[TinyUtilities.xd]]>>=
+(* xd prints 16 bytes a line after their address: as numbers of 4 bytes,
+ * the last one filled with zeros, or each byte (-b), or each character
+ * (-c). The bytes of a line not yet complete are kept from one piece to
+ * the next. *)
+let xd (caps : < filter; .. >) args =
+  let flags, files = options "bc" args in
+  let size, show =
+    if List.mem 'c' flags then 1, (fun g -> character g.[0])
+    else if List.mem 'b' flags then
+      1, (fun g -> Printf.sprintf " %02x" (Char.code g.[0]))
+    else
+      4, (fun g ->
+        " " ^ String.concat "" (List.init 4 (fun i ->
+          if i < String.length g then Printf.sprintf "%02x" (Char.code g.[i])
+          else "00"))) in
+  let address a = Printf.sprintf "%07x " a in
+  each_input caps "xd" (paths_of files) (fun c ->
+    let pending = ref "" and addr = ref 0 in
+    let line s =
+      let groups =
+        List.init ((String.length s + size - 1) / size) (fun j ->
+          show
+            (String.sub s (j * size) (min size (String.length s - (j * size)))))
+      in
+      print caps (address !addr ^ String.concat "" groups ^ "\n") in
+    let rec whole_lines () =
+      if String.length !pending >= 16 then begin
+        line (String.sub !pending 0 16);
+        addr := !addr + 16;
+        pending := String.sub !pending 16 (String.length !pending - 16);
+        whole_lines ()
+      end in
+    pieces c (fun s -> pending := !pending ^ s; whole_lines ());
+    (* At the end comes the line shorter than 16, which is empty after a
+     * text of whole lines, then the address alone. *)
+    line !pending;
+    print caps (address (!addr + String.length !pending) ^ "\n"))
+@
+
+The three formats differ by the size of a group and by the function [[show]] on a group. All the rest is shared. In the default format, the last group is
+filled with zeros, and this is why there are eight digits in the example for a file of three bytes. The last address gives the real size.
+
+<<function [[TinyUtilities.data2s]]>>=
+(* data2s name prints the standard input's bytes as assembly: the label
+ * name, .byte lines of 16 bytes, then the label name_end. tiny-as then
+ * puts the bytes of a file, such as a font, in an object. Plan 9's
+ * data2s (principia's assemblers/misc/data2s.c) writes them as DATA
+ * lines for its assemblers. *)
+let data2s (caps : < filter; .. >) args =
+  match args with
+  | [ name ] ->
+      print caps (name ^ ":\n");
+      let count = ref 0 in
+      let status =
+        each_input caps "data2s" [] (fun c ->
+          pieces c (fun s ->
+            let b = Buffer.create (5 * String.length s) in
+            String.iter (fun ch ->
+              Buffer.add_string b
+                (if !count mod 16 = 0 then "\t.byte\t" else ", ");
+              Buffer.add_string b (string_of_int (Char.code ch));
+              if !count mod 16 = 15 then Buffer.add_char b '\n';
+              incr count) s;
+            print caps (Buffer.contents b))) in
+      if !count mod 16 <> 0 then print caps "\n";
+      print caps (name ^ "_end:\n\t.align\t4\n");
+      status
+  | _ -> raise Usage
+@
+
+[[data2s]] is for the build of t-IX. The kernel needs a font before it can read a file, so the font must be in its executable. This filter transforms its
+bytes in a source for the assembler (Chapter~\ref{chap:assembler}).
+
+\section{[[grep]]}
+\label{sec:utils-grep}
+
+The name comes from a command of the editor [[ed]], [[g/re/p]], which means: globally, for each line that matches the {\bf r}egular {\bf e}xpression, {\bf p}rint. Ken
+Thompson made a program of it one evening for a colleague whose files were too big for the editor.
+
+<<function [[TinyUtilities.grep]]>>=
+(* grep prints the lines that match. -v prints those that do not, -i
+ * ignores the letters' case, -n prints the lines' numbers, -c how many
+ * lines match, and -l the files' names. The status is 0 when a line was
+ * found. *)
+let grep (caps : < filter; .. >) args =
+  let flags, rest = options "vincl" args in
+  match rest with
+  | [] -> raise Usage
+  | pattern :: files ->
+      let fold s = if List.mem 'i' flags then String.lowercase_ascii s else s in
+      let re = Regex.compile (fold pattern) in
+      let named name = if List.length files > 1 then name ^ ":" else "" in
+      let found = ref false in
+      let status =
+        each_input caps "grep" (paths_of files) (fun c ->
+          let name = Option.map Fpath.to_string (name_of c) ||| "" in
+          let count = ref 0 and number = ref 0 in
+          lines c (fun line ended ->
+            incr number;
+            if Regex.matches re (fold line) <> List.mem 'v' flags then begin
+              incr count;
+              found := true;
+              if not (List.mem 'c' flags || List.mem 'l' flags) then
+                print caps
+                  (named name
+                   ^ (if List.mem 'n' flags then string_of_int !number ^ ": "
+                      else "")
+                   ^ line ^ (if ended then "\n" else ""))
+            end);
+          if List.mem 'c' flags then
+            print caps (named name ^ string_of_int !count ^ "\n");
+          if List.mem 'l' flags && !count > 0 then print caps (name ^ "\n")) in
+      if status <> 0 then status else if !found then 0 else 1
+@
+
+The function on a line is short, and most of the code is for the options. [[<> List.mem 'v' flags]] is an ``exclusive or'': with [[-v]], the lines
+that do not match are selected. For [[-i]], the pattern and the line are both put in lowercase, which avoids any change in
+the library.
+
+[[grep]] returns 0 only when it found a line. A script can then ask a question: [[if(grep main x.c) ...]].
+
+\section{Compiling a pattern}
+\label{sec:utils-regex}
+
+The rest is in the library.
+
+\subsection{The tree}
+
+<<type [[TinyLibRegex.node]]>>=
+(* A pattern is compiled into a tree, and the matcher walks the tree
+ * over the text, backtracking. Each node is numbered as it is made,
+ * its children first. For "(a|b)*c":
+ *
+ *                   Cat #6
+ *                  /      \
+ *             Star #4    Chr 'c' #5
+ *                |
+ *          Group 1 #3
+ *                |
+ *             Alt #2
+ *             /     \
+ *     Chr 'a' #0   Chr 'b' #1
+ *
+ * Searching "abab" for it, the matcher starts at 0: Star #4 at 0
+ * takes the a, then Star #4 at 1 takes the b, and so on until Star #4
+ * at 4 takes nothing more and Chr 'c' #5 at 4 fails at the text's end.
+ * It then starts at 1, where Cat #6 asks Star #4 at 1 again. But that
+ * pair failed already: #4 is always followed by the same rest of the
+ * pattern, here c, so from 1 it would fail the same way, and it is
+ * skipped. So the matcher keeps a memo, a bit per pair of a node's
+ * number and a position, here 7 nodes by 5 positions, and tries each
+ * pair at most once. A backtracker without it takes exponential time on
+ * "(a+)*b". This is why a node has an id, and why e+ copies e (rep()): a
+ * node must have one place in the tree, and so one rest. *)
+type node = { id : int; kind : kind }
+@
+
+<<type [[TinyLibRegex.kind]]>>=
+and kind =
+  | Chr of char
+  | Any
+  | In_set of (char * char) list       (* [a-z...]: its ranges *)
+  | Not_in_set of (char * char) list   (* [^a-z...] *)
+  | Bol
+  | Eol
+  | Cat of node * node
+  | Alt of node * node
+  | Star of node
+  | Group of int * node                (* (e), \1 to \9 *)
+  | Empty
+@
+
+The comment shows the tree of a pattern, and why the nodes have a number. The number is the first half of the key of the memo.
+
+<<type [[TinyLibRegex.regex]]>>=
+(* A pattern compiled: its tree, and its number of nodes, since a
+ * match's memo has a bit per node and position. *)
+type regex = { rx_root : node; rx_nodes : int }
+@
+
+<<constant [[TinyLibRegex.max_groups]]>>=
+(* The groups a pattern may have, \1 to \9, as sam's NSUBEXP, which is
+ * 10 with the whole match. A match's captures are two positions for
+ * each, the whole match's first. *)
+let max_groups = 9
+@
+
+<<constant [[TinyLibRegex.ncaptures]]>>=
+let ncaptures = 2 * (max_groups + 1)
+@
+
+\subsection{Reading the characters}
+
+<<type [[TinyLibRegex.pchar]]>>=
+(* A pattern's character, as typed or after a backslash. *)
+type pchar = Plain of char | Quoted of char
+@
+<<function [[TinyLibRegex.byte_of]]>>=
+let byte_of pc = match pc with Plain c -> c | Quoted c -> c
+@
+
+A backslash removes the special meaning of a character. After [<TinyLibRegex.next()>], this is a difference between two constructors, [[Plain '*']] and [[Quoted '*']], and
+the parser cannot confuse them.
+
+<<type [[TinyLibRegex.parsing]]>>=
+(* What compile() works with: the pattern, the position read up to, the
+ * nodes and the groups made so far, and the operator read last, which
+ * an error names when an operand is missing after it, as sam's
+ * messages do. *)
+type parsing = {
+  pattern : string;
+  mutable pos : int;
+  mutable ids : int;
+  mutable groups : int;
+  mutable after : char;
+}
+@
+
+<<function [[TinyLibRegex.mk]]>>=
+(* Makes a node, numbered after the ones made before it. *)
+let mk (ps : parsing) (kind : kind) : node =
+  ps.ids <- ps.ids + 1;
+  { id = ps.ids - 1; kind }
+@
+
+<<function [[TinyLibRegex.at_end]]>>=
+let at_end (ps : parsing) : bool = ps.pos >= String.length ps.pattern
+@
+
+<<function [[TinyLibRegex.peek]]>>=
+let peek (ps : parsing) : char option =
+  if at_end ps then None else Some ps.pattern.[ps.pos]
+@
+
+<<function [[TinyLibRegex.next]]>>=
+(* Reads a character, and the one after a backslash; \n is a newline. *)
+let next (ps : parsing) : pchar =
+  let c = ps.pattern.[ps.pos] in
+  ps.pos <- ps.pos + 1;
+  if c = '\\' && not (at_end ps) then begin
+    ps.pos <- ps.pos + 1;
+    Quoted (match ps.pattern.[ps.pos - 1] with 'n' -> '\n' | c -> c)
+  end
+  else Plain c
+@
+
+\subsection{The parser}
+
+The operators have three levels. In [[ab*|c]], the star applies to [[b]] only, and the bar separates [[ab*]] from [[c]]. As
+in the previous chapters, there is one function per level, and each one calls the next, down to the atoms:
+
+<<function [[TinyLibRegex.alt]]>>=
+(* The four functions that follow parse Plan 9's notation by recursive
+ * descent, one per level, the loosest first: alternatives, then
+ * sequences, then repeats, then an atom. *)
+let rec alt (ps : parsing) : node =
+  let a = cat ps in
+  if peek ps = Some '|' then begin
+    ps.pos <- ps.pos + 1;
+    ps.after <- '|';
+    mk ps (Alt (a, alt ps))
+  end
+  else a
+@
+
+<<function [[TinyLibRegex.cat]]>>=
+and cat (ps : parsing) : node =
+  let a = rep ps in
+  match peek ps with
+  | None | Some ('|' | ')') -> a
+  | _ -> mk ps (Cat (a, cat ps))
+@
+
+<<function [[TinyLibRegex.rep]]>>=
+(* e+ is e then e*, and the second e is a copy, because the memo relies
+ * on each node having one place in the tree. e? is e or nothing. *)
+and rep (ps : parsing) : node =
+  let rec go a =
+    match peek ps with
+    | Some '*' -> ps.pos <- ps.pos + 1; go (mk ps (Star a))
+    | Some '+' ->
+        ps.pos <- ps.pos + 1; go (mk ps (Cat (a, mk ps (Star (copy ps a)))))
+    | Some '?' -> ps.pos <- ps.pos + 1; go (mk ps (Alt (a, mk ps Empty)))
+    | _ -> a
+  in
+  go (atom ps)
+@
+
+<<function [[TinyLibRegex.atom]]>>=
+and atom (ps : parsing) : node =
+  let missing c = failwith ("no operand for `" ^ String.make 1 c ^ "'") in
+  if at_end ps then missing ps.after;
+  match next ps with
+  | Quoted c -> mk ps (Chr c)
+  | Plain '.' -> mk ps Any
+  | Plain '^' -> mk ps Bol
+  | Plain '$' -> mk ps Eol
+  | Plain '(' ->
+      (* A tenth group would put its captures past their array's end. *)
+      if ps.groups = max_groups then failwith "too many subexpressions";
+      ps.groups <- ps.groups + 1;
+      ps.after <- '(';
+      let g = ps.groups in
+      let e = alt ps in
+      if peek ps <> Some ')' then failwith "unmatched `('";
+      ps.pos <- ps.pos + 1;
+      mk ps (Group (g, e))
+  | Plain '[' -> mk ps (set ps)
+  | Plain (('*' | '+' | '?') as c) -> missing c
+  | Plain ('|' | ')') -> missing ps.after
+  | Plain c -> mk ps (Chr c)
+@
+
+Two operators have no node of their own. [[e?]] is [[e]] or nothing, and [[e+]] is [[e]] followed by [[e*]]. Here one could put
+the same node [[e]] twice in the tree, but this would be a bug, and a subtle one. The memo says: this node was tried here, so what follows was tried also.
+It is true only if a node is always followed by the same thing. In [[e+]], the first [[e]] is followed by the
+star, and the second by the star again and the rest. So the second one is a copy, with new numbers:
+
+<<function [[TinyLibRegex.copy]]>>=
+(* Makes a subtree again, with new nodes, numbered left first: each
+ * pair's copies are made one after the other, the order of a
+ * constructor's operands being the compiler's. *)
+let rec copy (ps : parsing) (n : node) : node =
+  let two a b = let a = copy ps a in let b = copy ps b in a, b in
+  mk ps (match n.kind with
+    | Cat (a, b) -> let a, b = two a b in Cat (a, b)
+    | Alt (a, b) -> let a, b = two a b in Alt (a, b)
+    | Star a -> Star (copy ps a)
+    | Group (g, a) -> Group (g, copy ps a)
+    | k -> k)
+@
+
+A set of characters is a list of intervals:
+
+<<function [[TinyLibRegex.set]]>>=
+(* Reads a class, after its [. Sam's rules: a ] at once closes an empty
+ * class, and a - must have a byte on each side. *)
+let set (ps : parsing) : kind =
+  let neg = peek ps = Some '^' in
+  if neg then ps.pos <- ps.pos + 1;
+  let malformed () = failwith "malformed `[]'" in
+  let rec ranges acc =
+    if at_end ps then malformed ();
+    match next ps with
+    | Plain ']' -> List.rev acc
+    | Plain '-' -> malformed ()
+    | pc ->
+        let c = byte_of pc in
+        if peek ps = Some '-' then begin
+          ps.pos <- ps.pos + 1;
+          if at_end ps then malformed ();
+          match next ps with
+          | Plain ']' -> malformed ()
+          | pc -> ranges ((c, byte_of pc) :: acc)
+        end
+        else ranges ((c, c) :: acc)
+  in
+  let rs = ranges [] in
+  if neg then Not_in_set rs else In_set rs
+@
+
+Finally the entry point:
+
+<<function [[TinyLibRegex.compile]]>>=
+(* Parses a whole pattern: what is left after alt() is a ) too many. *)
+let compile (p : string) : regex =
+  let ps = { pattern = p; pos = 0; ids = 0; groups = 0; after = ' ' } in
+  (* The empty pattern matches everywhere. The editor never gives it:
+   * its empty pattern is the last one. *)
+  let r : node = if p = "" then mk ps Empty else alt ps in
+  if not (at_end ps) then failwith "unmatched `)'";
+  { rx_root = r; rx_nodes = ps.ids }
+@
+
+The errors use the words of [[sam]], the editor of Rob Pike, since the users of \plan know them.
+
+\section{Matching}
+\label{sec:utils-match}
+
+\subsection{The matcher}
+
+<<function [[TinyLibRegex.memo]]>>=
+(* [memo nodes base lim] has a bit per pair of a node and a position
+ * from base to lim, 30 bits in an int. A byte per pair, by Bytes, would
+ * take eight times the memory (old: tiny-ml had no Bytes). *)
+let memo nodes base lim = Array.make (((nodes * (lim - base + 1)) / 30) + 1) 0
+@
+
+<<function [[TinyLibRegex.ends_in]]>>=
+(* [ends_in seen base root text s lim k] calls k j caps for each way
+ * root matches text from s, ending at j by lim, in the order the
+ * pattern prefers them, with caps the captures. A (node, position) pair
+ * is tried once and marked in seen, its position counted from base: a
+ * second try could only find the same ends again. *)
+let ends_in seen base root (text : string) (s : int) (lim : int)
+    (k : int -> int array -> unit) =
+  let caps = Array.make ncaptures (-1) in
+  let rec m n i k =
+    let key = (n.id * (lim - base + 1)) + (i - base) in
+    if (seen.(key / 30) lsr (key mod 30)) land 1 = 0 then begin
+      seen.(key / 30) <- seen.(key / 30) lor (1 lsl (key mod 30));
+      match n.kind with
+      <<[[TinyLibRegex.ends_in()]] cases, a byte>>
+      <<[[TinyLibRegex.ends_in()]] cases, no byte>>
+      <<[[TinyLibRegex.ends_in()]] cases, operators>>
+      <<[[TinyLibRegex.ends_in()]] cases, groups>>
+    end
+  in
+  m root s (fun j -> caps.(0) <- s; caps.(1) <- j; k j caps)
+@
+
+The function [[m]] is the heart of the library. [[m n i k]] tries to match the node [[n]] at the position [[i]]. A node can match in several ways, so
+[[m]] cannot return {\em the} position where it ends. Instead, it receives a function [[k]], which represents all the rest of the pattern, and calls it with each
+position where the node can end. Such a function is called a {continuation}.
+
+The first lines are the memo. If the bit of this pair is set, there is nothing to do. This is all the protection against the
+explosion of the overview.
+
+The nodes for a byte call [[k]] with the next position, if the byte is the right one, and otherwise they do nothing. To do nothing is to fail:
+
+<<[[TinyLibRegex.ends_in()]] cases, a byte>>=
+| Chr c -> if i < lim && text.[i] = c then k (i + 1)
+| Any -> if i < lim && text.[i] <> '\n' then k (i + 1)
+| In_set rs ->
+    if i < lim && text.[i] <> '\n' && in_ranges rs text.[i] then k (i + 1)
+| Not_in_set rs ->
+    if i < lim && text.[i] <> '\n' && not (in_ranges rs text.[i]) then
+      k (i + 1)
+@
+
+<<function [[TinyLibRegex.in_ranges]]>>=
+(* Says whether a character is in one of a set's ranges. *)
+let in_ranges (rs : (char * char) list) c =
+  List.exists (fun (a, b) -> a <= c && c <= b) rs
+@
+
+Other nodes match without taking any byte:
+
+<<[[TinyLibRegex.ends_in()]] cases, no byte>>=
+| Bol -> if i = 0 || text.[i - 1] = '\n' then k i
+| Eol -> if i = String.length text || text.[i] = '\n' then k i
+| Empty -> k i
+@
+
+And here are the operators, one line for each:
+
+<<[[TinyLibRegex.ends_in()]] cases, operators>>=
+| Cat (a, b) -> m a i (fun j -> m b j k)
+| Alt (a, b) -> m a i k; m b i k
+| Star a -> m a i (fun j -> m n j k); k i
+@
+
+For a sequence, we match [[a]], and its continuation is to match [[b]] and then the rest. For an alternative, we try [[a]] with the
+rest, then [[b]] with the {\em same} rest. The return to the previous state, which gives its name to backtracking, is only the return from the first call.
+
+For a star, we match [[a]] once, and its continuation is the star again. Then we call [[k]] directly, for the case where the
+star stops here. What happens with [[(x*)*]], when the inside matches nothing? The star is called again at the same position, its bit
+is already set, and it returns. Without the memo, this would be an infinite loop, and other programs need a special test for it.
+
+The last case records where a group starts and ends:
+
+<<[[TinyLibRegex.ends_in()]] cases, groups>>=
+(* The group's start and end are set while the rest is tried,
+ * then put back for the other ways. *)
+| Group (g, a) ->
+    let o = caps.(2 * g) in
+    caps.(2 * g) <- i;
+    m a i (fun j ->
+        let e = caps.((2 * g) + 1) in
+        caps.((2 * g) + 1) <- j;
+        k j;
+        caps.((2 * g) + 1) <- e);
+    caps.(2 * g) <- o
+@
+
+The array [[caps]] is modified before the call of the continuation, and restored after it. The continuation sees the right positions, and the other
+ways are not disturbed.
+
+\subsection{The longest match}
+
+<<type [[TinyLibRegex.found]]>>=
+(* See TinyLibRegex.mli *)
+type found = { span : int * int; groups : (int * int) option array }
+@
+
+<<function [[TinyLibRegex.found_of]]>>=
+(* Makes a match out of the matcher's captures, two positions for the
+ * whole match then two for each group, -1 for a group that did not
+ * match. It makes new values, since the matcher changes the captures
+ * as it goes on. *)
+let found_of (caps : int array) : found =
+  let span g =
+    let s = caps.(2 * g) and e = caps.((2 * g) + 1) in
+    if s >= 0 && e >= 0 then Some (s, e) else None in
+  { span = (caps.(0), caps.(1));
+    groups = Array.init (max_groups + 1) span }
+@
+
+<<function [[TinyLibRegex.longest]]>>=
+(* Returns the longest match starting at s, with seen the search's memo
+ * (positions from base). *)
+let longest seen base rx text s lim : found option =
+  let best = ref None in
+  ends_in seen base rx.rx_root text s lim (fun j caps ->
+      match !best with
+      | Some (e, _) when e >= j -> ()
+      | _ -> best := Some (j, found_of caps));
+  match !best with Some (_, m) -> Some m | None -> None
+@
+
+Several matches can start at the same place. For [[a|ab|abc]] in [[xabcd]], the rule of \plan is to take the longest, [[abc]], from 1 to 4. (Perl takes the first one that
+works, [[a]].) So [<TinyLibRegex.longest()>] does not stop at the first success. Its continuation, for the end of the pattern, notes the position if
+it is better, and returns as if it had failed. The matcher then goes on with the other possibilities.
+
+\subsection{Searching}
+
+<<function [[TinyLibRegex.search]]>>=
+(* Finds the leftmost-longest match starting in [p, lim], with one memo
+ * for all the starts. A node is always followed by the same rest of the
+ * pattern, so a (node, position) pair that led to no match from one
+ * start leads to none from another; and every start before the one
+ * that matches failed whole. So each pair is tried once for the whole
+ * search, and a search that fails reads the text about once. *)
+let search rx text p lim : found option =
+  let seen = memo rx.rx_nodes p lim in
+  let rec from s =
+    if s > lim then None
+    else
+      match longest seen p rx text s lim with
+      | Some m -> Some m
+      | None -> from (s + 1) in
+  from p
+@
+
+The search tries each start, from the left, and stops at the first that succeeds. This seems to add a factor, the length of the text. But the memo is
+shared between the starts: if the node 4 at the position 7 led to nothing for the first start, it leads to nothing for the second one. So a search that
+fails visits each pair once {\em in total}.
+
+<<function [[TinyLibRegex.matches]]>>=
+let matches (rx : regex) line =
+  search rx line 0 (String.length line) <> None
+@
+
+This is what [[grep]] calls on each line. The editor calls also this one:
+
+<<function [[TinyLibRegex.search_back]]>>=
+(* Searches backwards from p for the match ending nearest before p, and
+ * the longest of those. Each start has a memo of its own, since all
+ * starts are tried, and a match from one does not make a later one
+ * fail. *)
+let search_back rx text p : found option =
+  let best = ref None in
+  for s = 0 to p do
+    ends_in (memo rx.rx_nodes s p) s rx.rx_root text s p (fun j caps ->
+      let better =
+        match !best with
+        | None -> true
+        | Some (b : found) ->
+            let s0, e0 = b.span in
+            e0 < j || (e0 = j && s0 > s) in
+      if better then best := Some (found_of caps))
+  done;
+  !best
+@
+
+Here all the starts are tried, even after a success, so the memo cannot be shared, and a backward search in a long text is slow. The interface says it.
+
+\section{[[sort]]}
+\label{sec:utils-sort}
+
+<<function [[TinyUtilities.number_of]]>>=
+(* Returns the number a text starts with after blanks, a sign and
+ * digits, or 0 when there is none. *)
+let number_of text =
+  let n = String.length text in
+  let rec blanks i =
+    if i < n && (text.[i] = ' ' || text.[i] = '\t') then blanks (i + 1)
+    else i in
+  let i = blanks 0 in
+  let negative = i < n && text.[i] = '-' in
+  let rec digits i acc =
+    if i < n && text.[i] >= '0' && text.[i] <= '9' then
+      digits (i + 1) ((acc * 10) + Char.code text.[i] - 48)
+    else acc in
+  let v = digits (if negative then i + 1 else i) 0 in
+  if negative then - v else v
+@
+
+<<function [[TinyUtilities.from_field]]>>=
+(* Returns a line from its field k on, skipping k times some blanks then
+ * what is not blank. *)
+let from_field k line =
+  let n = String.length line in
+  let rec skip i k =
+    if k = 0 then i
+    else begin
+      let rec over p i = if i < n && p line.[i] then over p (i + 1) else i in
+      let blank c = c = ' ' || c = '\t' in
+      skip (over (fun c -> not (blank c)) (over blank i)) (k - 1)
+    end in
+  let i = skip 0 k in
+  String.sub line i (n - i)
+@
+
+<<function [[TinyUtilities.sort]]>>=
+(* sort prints the lines of all the inputs in order: by their bytes, or
+ * with -n by the number they start with. +k sorts from field k (the
+ * first is 0), -r reverses the order, and -u prints one of the lines
+ * that the order says are equal. A line's key is made once, as a pair
+ * that the sort compares, then the line itself, so that lines with
+ * equal keys are in the order of their bytes. *)
+let sort (caps : < filter; .. >) args =
+  let flags, rest = options "nru" args in
+  let field, files =
+    match rest with
+    | [%s "+" ^ (k : int)] :: l when k >= 0 -> k, l
+    | [%s "+" ^ k] :: _ when k <> "" -> raise Usage
+    | _ -> 0, rest in
+  let all = ref [] in
+  let status =
+    each_input caps "sort" (paths_of files) (fun c ->
+      lines c (fun line _ -> all := line :: !all)) in
+  let key line =
+    let text = from_field field line in
+    if List.mem 'n' flags then (number_of text, "") else (0, text) in
+  let keyed = List.map (fun line -> key line, line) !all in
+  let order a b = if List.mem 'r' flags then compare b a else compare a b in
+  let sorted = List.sort order keyed in
+  (* With -u, a line whose key is the one before's is left out. *)
+  let rec unique = function
+    | (k1, l1) :: (k2, _) :: rest when k1 = k2 -> unique ((k1, l1) :: rest)
+    | x :: rest -> x :: unique rest
+    | [] -> [] in
+  List.iter (fun (_, line) -> print caps (line ^ "\n"))
+    (if List.mem 'u' flags then unique sorted else sorted);
+  status
+@
+
+[[sort]] must read everything before it prints. The sort itself is [[List.sort]], a merge sort of the library, and the options only
+change what is compared. Each line becomes a pair, with its key and the line. The comparison of OCaml on pairs compares the keys, and for
+equal keys the lines, so the result never depends on the order of the input.
+
+The key is itself a pair, a number and a text. With [[-n]] the text is always empty, and without it the number is always 0. The same
+type thus serves both cases, and [[compare]] works without any other code.
+
+The \unix program [[sort]] can sort a file bigger than the memory. It sorts parts of it in temporary files, and merges them. This one cannot.
+
+\section{Trees of files}
+\label{sec:utils-trees}
+
+<<function [[TinyUtilities.entries]]>>=
+(* Returns a directory's entries, their names sorted. here() returns the
+ * current directory's as paths, as ls and walk print them: a, not ./a. *)
+let entries caps (dir : Fpath.t) : string list =
+  List.sort compare (TSys.readdir caps dir)
+@
+
+<<function [[TinyUtilities.here]]>>=
+let here caps : Fpath.t list = List.map Fpath.v (entries caps (Fpath.v "."))
+@
+
+<<function [[TinyUtilities.fold]]>>=
+let rec fold caps (p : Fpath.t) f =
+  let (st : TSys.stat) = TSys.stat caps p in
+  let is_dir = st.st_dir and size = st.st_size in
+  f p is_dir size (fun () ->
+    if is_dir then
+      List.map (fun e -> fold caps (Fpath.add_seg p e) f) (entries caps p)
+    else [])
+@
+
+Here is the function of Section~\ref{sec:utils-overview-fold}. It is polymorphic: [[f]] returns a value of any type, and [[entries()]] returns the
+list of the values of what is below. For [[walk]] this type is [[unit]], and for [[du]] it is a number of kilobytes.
+
+<<function [[TinyUtilities.each_path]]>>=
+(* [each_path caps tool paths f] calls f on each path. A path that fails
+ * is reported, and the status is then 1. *)
+let each_path caps tool (paths : Fpath.t list) f : status =
+  List.fold_left (fun status p ->
+    try f p; status
+    with Failure m -> complain caps tool (!!p ^ ": " ^ m); 1) 0 paths
+@
+
+[<TinyUtilities.each_path()>] is for the paths what [<TinyUtilities.each_input()>] is for the inputs: an error on a path does not stop the others.
+
+<<function [[TinyUtilities.ls]]>>=
+(* ls prints a directory's entries, or a file's name, all sorted
+ * together and quoted for rc. -l prints each with its kind (d for a
+ * directory), its links and its size. The links say how many names the
+ * file has: with more than one, the other names are the same file. *)
+let ls (caps : < Cap.stdout; Cap.stderr; Cap.open_in; Cap.readdir; .. >) args =
+  let flags, paths = options "l" args in
+  let names = ref [] in
+  let status =
+    if paths = [] then begin names := here caps; 0 end
+    else
+      each_path caps "ls" (paths_of paths) (fun p ->
+        let (st : TSys.stat) = TSys.stat caps p in
+        names :=
+          (if st.st_dir then List.map (Fpath.add_seg p) (entries caps p)
+           else [ p ])
+          @ !names) in
+  let long name =
+    if not (List.mem 'l' flags) then ""
+    else begin
+      let (st : TSys.stat) = TSys.stat caps name in
+      (if st.st_dir then "d" else "-")
+      ^ Printf.sprintf "%4d%9d " (TSys.links caps name) st.st_size
+    end in
+  List.iter (fun name -> print caps (long name ^ quote !!name ^ "\n"))
+    (List.sort compare !names);
+  status
+@
+
+[[ls]] looks at one level only, so it does not use the fold. Its long format is short, because the files of t-IX have no owner, no permissions, and no date.
+
+<<function [[TinyUtilities.walk]]>>=
+(* walk prints every path under a directory, a directory before what it
+ * has. With no directory named, it walks the current one and prints the
+ * paths without "./". *)
+let walk
+    (caps : < Cap.stdout; Cap.stderr; Cap.open_in; Cap.readdir; .. >) args =
+  let _, paths = options "" args in
+  let pre p _ _ entries = print caps (!!p ^ "\n"); ignore (entries ()) in
+  if paths = [] then begin
+    List.iter (fun e -> fold caps e pre) (here caps); 0
+  end
+  else
+    each_path caps "walk" (paths_of paths) (fun p ->
+      let (st : TSys.stat) = TSys.stat caps p in
+      if st.st_dir then
+        List.iter (fun e -> fold caps (Fpath.add_seg p e) pre) (entries caps p)
+      else print caps (!!p ^ "\n"))
+@
+
+[[walk]] replaces [[find]]. To select some of the paths, there is [[grep]].
+
+<<function [[TinyUtilities.du]]>>=
+(* du prints the kilobytes under each directory, after what it has; -a
+ * prints each file too. *)
+let du (caps : < Cap.stdout; Cap.stderr; Cap.open_in; Cap.readdir; .. >) args =
+  let flags, paths = options "a" args in
+  let paths = if paths = [] then [ Fpath.v "." ] else paths_of paths in
+  each_path caps "du" paths (fun root ->
+    ignore
+      (fold caps root (fun p is_dir size entries ->
+         let k =
+           List.fold_left (fun a b -> a + b)
+             (if is_dir then 0 else (size + 1023) / 1024) (entries ()) in
+         if is_dir || p = root || List.mem 'a' flags then
+           print caps (string_of_int k ^ "\t" ^ quote !!p ^ "\n");
+         k)))
+@
+
+You can see that the calls of [[entries()]] are before the [[print]] here, and after it in [[walk]].
+
+\section{Changing files}
+\label{sec:utils-files}
+
+<<function [[TinyUtilities.rm]]>>=
+(* rm -r removes a directory with what it has, its entries first. With
+ * -f, a path that is not there is skipped silently and is not a
+ * failure: a clean target's rm -f *.o leaves the glob as it is when
+ * nothing matches. *)
+let rm
+    (caps : < Cap.stderr; Cap.open_in; Cap.readdir; Cap.open_out; .. >) args =
+  let flags, paths = options "rf" args in
+  if paths = [] then raise Usage;
+  let paths = paths_of paths in
+  let paths =
+    if List.mem 'f' flags then List.filter (TSys.exists caps) paths
+    else paths in
+  each_path caps "rm" paths (fun root ->
+    if List.mem 'r' flags then
+      fold caps root (fun p _ _ entries ->
+        ignore (entries ()); TSys.remove caps p)
+    else TSys.remove caps root)
+@
+
+This is the third use of the fold. Without [[-r]], the system refuses to remove a directory that is not empty, and [[rm]] just prints its answer.
+
+<<function [[TinyUtilities.mkdir]]>>=
+(* mkdir -p makes the directories above too, and does not complain when
+ * the directory is there. *)
+let mkdir (caps : < Cap.stderr; Cap.readdir; Cap.open_out; .. >) args =
+  let flags, dirs = options "p" args in
+  if dirs = [] then raise Usage;
+  each_path caps "mkdir" (paths_of dirs) (fun dir ->
+    if List.mem 'p' flags then begin
+      (* It makes the directory above first, up to one that is there. *)
+      let rec make d =
+        if Filename.dirname d <> d && not (TSys.is_directory caps (path d))
+        then begin make (Filename.dirname d); TSys.mkdir caps (path d) end in
+      make !!dir
+    end
+    else TSys.mkdir caps dir)
+@
+
+The next four commands have the same arguments, one or several sources and then a destination, which can be a directory:
+
+<<function [[TinyUtilities.into_last]]>>=
+(* [into_last caps tool paths f] calls f from dest for each path but the
+ * last. dest is the last path, or the source's name in it when the last
+ * path is a directory. Several sources need a directory. *)
+let into_last caps tool (paths : Fpath.t list) f : status =
+  match List.rev paths with
+  | dest :: sources when sources <> [] ->
+      let into = TSys.is_directory caps dest in
+      if List.length sources > 1 && not into then begin
+        complain caps tool (!!dest ^ ": not a directory"); 1
+      end
+      else
+        each_path caps tool (List.rev sources) (fun from ->
+          f from (if into then Fpath.add_seg dest (last_part !!from) else dest))
+  | _ -> raise Usage
+@
+
+<<function [[TinyUtilities.cp]]>>=
+(* The copy is written a piece at a time as the file is read, so a file
+ * of any size is copied in a little memory. A file copied onto itself
+ * is refused, as Plan 9's cp does: opening the copy would empty the file
+ * before it is read. Only the same path is seen; two names of one file
+ * (ln) are not. *)
+let cp
+    (caps : < Cap.stderr; Cap.open_in; Cap.open_out; Cap.readdir; Cap.cwd; .. >)
+    args =
+  let _, paths = options "" args in
+  into_last caps "cp" (paths_of paths) (fun from dest ->
+    let (st : TSys.stat) = TSys.stat caps from in
+    if st.st_dir then failwith "is a directory";
+    if resolved caps from = resolved caps dest then failwith "the same file";
+    (* It uses descriptors, not channels: each_path reports a failure
+     * after the source's name, where a channel's open would name its
+     * own file again. *)
+    let src = TSys.open_in caps from in
+    let fd =
+      (try TSys.open_out caps dest
+       with Failure m -> TSys.close src; failwith m) in
+    let rec copy () =
+      let s = TSys.read src 8192 in
+      if s <> "" then begin TSys.write fd s; copy () end in
+    copy ();
+    TSys.close fd;
+    TSys.close src)
+@
+
+The interesting case is [[cp f f]]. To open the second file for writing empties it, and it is also the first one, so there is nothing left to copy: the data is lost. So [[cp]]
+compares the two paths, after this function has removed the [[.]] and the [[..]]:
+
+<<function [[TinyUtilities.resolved]]>>=
+(* Returns a path's names from the root, the current directory's first
+ * when the path is relative, with "." dropped and ".." resolved by the
+ * text. *)
+let resolved caps (p : Fpath.t) =
+  let p = !!p in
+  let p =
+    if p <> "" && p.[0] = '/' then p
+    else !!(TSys.getcwd caps) ^ "/" ^ p in
+  List.fold_left (fun acc n ->
+      if n = "" || n = "." then acc
+      else if n = ".." then (match acc with [] -> [] | _ :: r -> r)
+      else n :: acc)
+    [] (String.split_on_char '/' p)
+@
+
+<<function [[TinyUtilities.mv]]>>=
+let mv (caps : < Cap.stderr; Cap.readdir; Cap.open_out; .. >) args =
+  let _, paths = options "" args in
+  into_last caps "mv" (paths_of paths) (fun from dest ->
+    TSys.rename caps from dest)
+@
+
+<<function [[TinyUtilities.ln]]>>=
+(* ln gives a file a second name. Its bytes are not copied, and a change
+ * by one name is seen by the other. *)
+let ln (caps : < Cap.stderr; Cap.readdir; Cap.open_out; .. >) args =
+  let _, paths = options "" args in
+  into_last caps "ln" (paths_of paths) (fun from dest ->
+    TSys.link caps from dest)
+@
+
+<<function [[TinyUtilities.touch]]>>=
+let touch (caps : < Cap.stderr; Cap.open_in; Cap.open_out; .. >) args =
+  let _, files = options "" args in
+  if files = [] then raise Usage;
+  each_path caps "touch" (paths_of files) (fun file ->
+    TSys.touch caps file)
+@
+
+[[mv]] does not move any byte. Only a name changes, in the directory. This is why it is instantaneous, even
+for a big file. [[ln]] adds a name to a file, and this is how [[/bin]] was made.
+
+\section{Processes}
+\label{sec:utils-procs}
+
+<<function [[TinyUtilities.ps]]>>=
+(* ps reads the processes from /dev/ps, or from the file given, a copy
+ * of it. Each line there gives a process's pid, its parent's, its
+ * state, its core (- when on none), its memory in KB and its command
+ * line, in the scheduler's order. ps prints them by pid, in columns
+ * under their names, the numbers to the right, and a program by its
+ * name alone; -a prints its whole command line, as Plan 9's ps -a. *)
+let ps (caps : < filter; .. >) args =
+  let flags, files = options "a" args in
+  let file =
+    match files with
+    | [] -> Fpath.v "/dev/ps" | [ f ] -> path f | _ -> raise Usage in
+  let rows = ref [] in
+  let status =
+    each_input caps "ps" [ file ] (fun c ->
+      lines c (fun line _ ->
+        match String.split_on_char ' ' line with
+        | pid :: parent :: state :: core :: kb :: cmd ->
+            let cmd =
+              if List.mem 'a' flags then String.concat " " cmd
+              else match cmd with c :: _ -> last_part c | [] -> "" in
+            rows := [ pid; parent; state; core; kb; cmd ] :: !rows
+        | _ -> ())) in
+  let pid row = int_of_string_opt (List.hd row) ||| 0 in
+  let all =
+    [ "PID"; "PARENT"; "STATE"; "CORE"; "KB"; "CMD" ]
+    :: List.sort (fun a b -> compare (pid a) (pid b)) !rows in
+  let width i =
+    List.fold_left (fun w row -> max w (String.length (List.nth row i))) 0
+      all in
+  (* Each column but the last is padded to its width: STATE (the 3rd) on
+   * the right, the numbers on the left. *)
+  let cell i s =
+    let pad = String.make (width i - String.length s) ' ' in
+    if i = 2 then s ^ pad else pad ^ s in
+  if status = 0 then
+    List.iter (fun row ->
+      print caps
+        (String.concat " "
+           (List.mapi (fun i s -> if i = 5 then s else cell i s) row)
+         ^ "\n")) all;
+  status
+@
+
+There is no system call to list the processes. The kernel has a file, [[/dev/ps]], whose text is made when it is read, and [[ps]] is a filter that puts it
+in columns. This idea of \plan has a nice consequence: the type of [[ps]] is [[filter]], and it needs no particular right.
+(In \plan there is one directory for each process, [[/proc]], explained in the \book{Kernel}.)
+
+<<function [[TinyUtilities.kill]]>>=
+(* kill ends each process named by its pid, as a fault ends one. *)
+let kill (caps : < Cap.stderr; Cap.kill; .. >) args =
+  if args = [] then raise Usage;
+  List.fold_left (fun status a ->
+    match int_of_string_opt a with
+    | Some pid when TSys.kill caps pid -> status
+    | _ -> complain caps "kill" (a ^ ": no such process"); 1) 0 args
+@
+
+\section{Utilities for the scripts}
+\label{sec:utils-scripts}
+
+\subsection{[[echo]], [[seq]], [[pwd]], [[sleep]]}
+
+<<function [[TinyUtilities.echo]]>>=
+let echo (caps : < Cap.stdout; .. >) args =
+  let newline, words =
+    match args with "-n" :: rest -> false, rest | _ -> true, args in
+  print caps (String.concat " " words ^ (if newline then "\n" else ""));
+  0
+@
+
+<<function [[TinyUtilities.number]]>>=
+let number s = match int_of_string_opt s with Some n -> n | None -> raise Usage
+@
+
+<<function [[TinyUtilities.seq]]>>=
+let seq (caps : < Cap.stdout; .. >) args =
+  let first, step, last =
+    match List.map number args with
+    | [ l ] -> 1, 1, l
+    | [ f; l ] -> f, 1, l
+    | [ f; s; l ] -> f, s, l
+    | _ -> raise Usage in
+  if step = 0 then raise Usage;
+  let rec go i =
+    if (step > 0 && i <= last) || (step < 0 && i >= last) then begin
+      print caps (string_of_int i ^ "\n"); go (i + step)
+    end in
+  go first;
+  0
+@
+
+<<function [[TinyUtilities.pwd]]>>=
+let pwd (caps : < Cap.stdout; Cap.cwd; .. >) args =
+  if args <> [] then raise Usage;
+  print caps (!!(TSys.getcwd caps) ^ "\n");
+  0
+@
+
+<<function [[TinyUtilities.sleep]]>>=
+(* sleep takes seconds, and thousandths after a point: sleep .5 waits for
+ * half a second. *)
+let sleep (caps : < Cap.clock; .. >) args =
+  match args with
+  | [ a ] ->
+      let whole, fraction = String_.cut '.' a ||| (a, "") in
+      let thousandths = String.sub (fraction ^ "000") 0 3 in
+      (match
+         int_of_string_opt ("0" ^ whole), int_of_string_opt thousandths
+       with
+       | Some s, Some ms when ms >= 0 ->
+           TSys.sleep caps ((s * 1000) + ms); 0
+       | _ -> raise Usage)
+  | _ -> raise Usage
+@
+
+The pattern [[(a, "")]] after [[|||]] is the default, when there is no point in the argument.
+
+\subsection{[[date]]}
+
+<<constant [[TinyUtilities.day_names]]>>=
+(* date prints the date as Plan 9's date writes it, in GMT: now, or the
+ * seconds given since 2000-01-01, as the system counts them
+ * (TinyLibSystem.time(), Unix's minus 946,684,800). -n prints the
+ * seconds. *)
+let day_names = [ "Sun"; "Mon"; "Tue"; "Wed"; "Thu"; "Fri"; "Sat" ]
+@
+
+<<constant [[TinyUtilities.month_names]]>>=
+let month_names =
+  [ "Jan"; "Feb"; "Mar"; "Apr"; "May"; "Jun";
+    "Jul"; "Aug"; "Sep"; "Oct"; "Nov"; "Dec" ]
+@
+
+<<function [[TinyUtilities.date]]>>=
+let date (caps : < Cap.stdout; Cap.clock; .. >) args =
+  let flags, rest = options "n" args in
+  let t =
+    match rest with
+    | [] -> TSys.time caps
+    | [ [%view int_of_string_opt (Some t)] ] when t >= 0 -> t
+    | _ -> raise Usage in
+  if List.mem 'n' flags then print caps (string_of_int t ^ "\n")
+  else begin
+    let days = t / 86400 and secs = t mod 86400 in
+    let leap y = (y mod 4 = 0 && y mod 100 <> 0) || y mod 400 = 0 in
+    <<[[TinyUtilities.date()]] compute the year and the month>>
+    let two n = (if n < 10 then "0" else "") ^ string_of_int n in
+    (* 2000-01-01 was a Saturday. *)
+    print caps
+      (List.nth day_names ((days + 6) mod 7) ^ " " ^ List.nth month_names m
+       ^ " " ^ (if d < 9 then " " else "") ^ string_of_int (d + 1) ^ " "
+       ^ two (secs / 3600) ^ ":" ^ two (secs / 60 mod 60) ^ ":"
+       ^ two (secs mod 60) ^ " GMT " ^ string_of_int y ^ "\n")
+  end;
+  0
+@
+
+The system counts the seconds since the first day of 2000. The rest is the calendar. The number of days comes from a division, and
+the year and the month are found by subtraction:
+
+<<[[TinyUtilities.date()]] compute the year and the month>>=
+(* The year, then the month, are taken off the days while they last. *)
+let rec year y d =
+  let n = if leap y then 366 else 365 in
+  if d < n then y, d else year (y + 1) (d - n) in
+let y, d = year 2000 days in
+let rec month m d lengths =
+  match lengths with
+  | n :: rest when d >= n -> month (m + 1) (d - n) rest
+  | _ -> m, d in
+let m, d =
+  month 0 d
+    [ 31; (if leap y then 29 else 28); 31; 30; 31; 30;
+      31; 31; 30; 31; 30; 31 ] in
+@
+
+It would be possible to use a formula, but the loop is easier to verify, and it has only 26 turns in 2026. The local function [[leap]] is
+the rule of Pope Gregory XIII in 1582: a year is leap if it can be divided by 4, except the centuries, except the ones that can be divided by 400.
+
+\subsection{[[test]]}
+
+The shell has no expressions. To compare two numbers or to know if a file exists, it calls a program:
+
+<<function [[TinyUtilities.test]]>>=
+(* test answers a question about files, strings or numbers by its status
+ * alone. Its arguments are an expression, read by recursive descent: -o
+ * binds less than -a, which binds less than !.
+ *
+ *     either   := both [-o either]
+ *     both     := negation [-a both]
+ *     negation := ! negation | primary
+ *     primary  := ( either ) | -e f | -f f | -d f | -s f | -n s | -z s
+ *               | s = s | s != s | n -eq n (-ne -gt -lt -ge -le) | s
+ *
+ * The questions kept are those that tiny-kernel can answer: it has no
+ * permissions and no times. The grammar decides before the words are
+ * looked at, so test $x = a goes wrong when $x is -f or !. *)
+let test (caps : < Cap.open_in; .. >) args =
+  let rest = ref args in
+  let peek () = match !rest with a :: _ -> Some a | [] -> None in
+  let next () = match !rest with a :: l -> rest := l; a | [] -> raise Usage in
+  (* Says whether the file is there and p is true of its stat. *)
+  let file (p : TSys.stat -> bool) f =
+    try p (TSys.stat caps (path f)) with Failure _ -> false in
+  let comparison op =
+    List.assoc_opt op [ "-eq", ( = ); "-ne", ( <> ); "-gt", ( > );
+                        "-lt", ( < ); "-ge", ( >= ); "-le", ( <= ) ] in
+  (* q is parsed even when p decides, since its words must be read. *)
+  let rec either () =
+    let p = both () in
+    if peek () = Some "-o" then (ignore (next ()); let q = either () in p || q)
+    else p
+  and both () =
+    let p = negation () in
+    if peek () = Some "-a" then (ignore (next ()); let q = both () in p && q)
+    else p
+  and negation () =
+    if peek () = Some "!" then begin ignore (next ()); not (negation ()) end
+    else primary ()
+  <<[[TinyUtilities.test()]] primary>>
+  if args = [] then 1
+  else begin
+    let p = either () in
+    if !rest <> [] then raise Usage;
+    if p then 0 else 1
+  end
+@
+
+This is again a parser by levels, as for the patterns, but it computes the answer directly instead of making a tree. The tokens are simply the
+arguments, already separated by the shell. The last level is:
+
+<<[[TinyUtilities.test()]] primary>>=
+and primary () =
+  match next () with
+  | "(" -> let p = either () in if next () <> ")" then raise Usage; p
+  | "-e" -> file (fun _ -> true) (next ())
+  | "-f" -> file (fun st -> not st.st_dir) (next ())
+  | "-d" -> file (fun st -> st.st_dir) (next ())
+  | "-s" -> file (fun st -> st.st_size > 0) (next ())
+  | "-n" -> next () <> ""
+  | "-z" -> next () = ""
+  | a -> begin
+      match peek () with
+      | Some "=" -> ignore (next ()); a = next ()
+      | Some "!=" -> ignore (next ()); a <> next ()
+      | Some [%view comparison (Some cmp)] ->
+          ignore (next ());
+          let m = number a and n = number (next ()) in
+          cmp m n
+      | _ -> a <> ""
+    end in
+@
+
+Its weakness is that the arguments have lost their origin. If the variable [[$x]] contains [[-f]], then [[test $x '=' a]] is read as a question about a file, and
+fails. The old scripts write [[test x$x '=' xa]] to avoid it.
+
+<<function [[TinyUtilities.bracket]]>>=
+(* The command [ is test with a last argument ], which it checks. *)
+let bracket (caps : < Cap.open_in; .. >) args =
+  match List.rev args with
+  | "]" :: l -> test caps (List.rev l)
+  | _ -> raise Usage
+@
+
+The command [[[]] looks like a syntax of the shell, but it is only another name for [[test]], in the directory [[/bin]] with the others.
+
+\subsection{[[basename]]}
+
+<<function [[TinyUtilities.basename]]>>=
+(* basename prints the last part of a path, without the suffix; -d
+ * prints all but the last part. *)
+let basename (caps : < Cap.stdout; .. >) args =
+  let dir, args =
+    match args with "-d" :: rest -> true, rest | _ -> false, args in
+  let name, suffix =
+    match args with [ n ] -> n, "" | [ n; s ] -> n, s | _ -> raise Usage in
+  let last = last_part name in
+  print caps
+    ((if dir then
+        (match String.rindex_opt name '/' with
+         | Some i -> String.sub name 0 i
+         | None -> ".")
+      else if suffix <> "" && Filename.check_suffix last suffix then
+        String.sub last 0 (String.length last - String.length suffix)
+      else last) ^ "\n");
+  0
+@
+
+\subsection{[[cmp]]}
+
+<<type [[TinyUtilities.compared]]>>=
+(* cmp prints the first byte where two files differ, or the file that
+ * ends first; -s gives only the status. The files are read a piece at a
+ * time, side by side, since a compiler's output can be more than a
+ * program's 1 MB on tiny-kernel. *)
+type compared = Same_bytes | Differ_at of int | Ends_first of string * int
+@
+
+<<function [[TinyUtilities.cmp]]>>=
+let cmp (caps : < Cap.stdout; Cap.stderr; Cap.open_in; .. >) args =
+  let flags, files = options "s" args in
+  match files with
+  | [ f1; f2 ] -> begin
+      let f1 = path f1 and f2 = path f2 in
+      <<[[TinyUtilities.cmp()]] compare>>
+      (* An open's failure names its file: "cmp: f1: reason". *)
+      match
+        (try
+           Some
+             (TSys.with_open_in caps (fun fa ->
+                TSys.with_open_in caps (compare fa) f2)
+                f1)
+         with Failure m -> complain caps "cmp" m; None)
+      with
+      | None -> 1
+      | Some r ->
+          let say s = if not (List.mem 's' flags) then print caps (s ^ "\n") in
+          match r with
+          | Same_bytes -> 0
+          | Differ_at i ->
+              say (Printf.sprintf "%s %s differ: char %d" !!f1 !!f2 (i + 1));
+              1
+          | Ends_first (f, n) ->
+              say ("EOF on " ^ f ^ " after " ^ string_of_int n ^ " bytes"); 1
+    end
+  | _ -> raise Usage
+@
+
+The two files are read at the same time, piece by piece, and compared:
+
+<<[[TinyUtilities.cmp()]] compare>>=
+(* pos bytes are the same so far; sa and sb are what was read past
+ * them. *)
+let compare fa fb =
+  let rec go pos sa sb =
+    let sa = if sa = "" then piece fa 4096 else sa
+    and sb = if sb = "" then piece fb 4096 else sb in
+    let n = min (String.length sa) (String.length sb) in
+    let rec first i =
+      if i < n && sa.[i] = sb.[i] then first (i + 1) else i in
+    let i = first 0 in
+    if i < n then Differ_at (pos + i)
+    else if n = 0 then
+      (if sa = "" && sb = "" then Same_bytes
+       else Ends_first (!!(if sa = "" then f1 else f2), pos))
+    else
+      go (pos + n) (String.sub sa n (String.length sa - n))
+        (String.sub sb n (String.length sb - n)) in
+  go 0 "" "" in
+@
+
+The two channels do not always give pieces of the same size. So the function compares the common length, and keeps what remains of the longer piece for the
+next turn.
+
+\section{Debugging}
+
+The best test for a program like [[wc]] is another [[wc]]. The script [[TinyUtilities_test.sh]] runs each utility and its equivalent in m-IX, on the same
+arguments and in the same directory, for 187 cases. It compares the output, the exit status, and the files that remain. The messages of errors are not compared, since
+the ones of t-IX are different on purpose.
+
+The library of regular expressions has 294 cases. Some have an answer written by hand, and others are compared to the library of m-IX, which uses the algorithm of
+Thompson. This is a good way to test, because two programs with different algorithms rarely have the same bug. One more case is [[(a*)*b]] on 3~000
+letters, with a limit of 10 seconds. Without the memo, it would never end.
+
+\section{What is missing}
+
+The bytes are not characters. [[wc]] counts the bytes, and [[.]] matches one byte, so an accented letter in UTF-8 is seen as two or more. This
+was an important subject for \plan, where UTF-8 was invented, and the \book{Utilities} shows how its tools handle it.
+
+The most useful program that is absent is [[sed]], which modifies the lines instead of selecting them. With [<TinyLibRegex.search()>] and its groups, [[s/old/new/]] is not long to
+write, and the line editor [[ed]] does it already (Chapter~\ref{chap:editor}). [[awk]] is another matter, since it is a
+complete language.
+
+[[grep]] could also be much faster. The memo is created again for each line, and the matcher follows a tree.
+\plan's [[grep]] builds an automaton while it reads, and then executes only a few instructions per byte.
+A cheaper improvement, and a good exercise, is to look first for a letter that must be in the line, and to call the matcher only when it is there.
 
 %******************************************************************************
 \chapter{Editor}

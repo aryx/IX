@@ -60,6 +60,11 @@ val unread : string list ref
 (* a unit's file, by its name (Use: tests/ml/handlers/Use.ml) *)
 val files : (string, string) Hashtbl.t
 
+(* a file's tree by its name and its text, and the text that the tree's
+ * places are in: mlpp's when it rewrote it *)
+val parsed :
+  < Cap.open_in; .. > -> string -> string -> (Ast.source * string, string) result
+
 (* called on each of the program's own units once it is typed, with its
  * file, its name, its text, and its two trees (Index_facts) *)
 val visit :

@@ -81,23 +81,65 @@ let rec variables (p : Ast.pattern) : (string * int) list =
   | Pconstruct (_, Some q) | Pconstraint (q, _) -> variables q
   | _ -> []
 
+(* Is a toplevel name one of the printers that mlpp derives from a type
+ * of the unit ([@@deriving show]: pp_t and show_t)? Their code is
+ * nobody's text, and its lines are those of what follows the type. *)
+let derived (items : Ast.structure) : string -> bool =
+  let names : (string, unit) Hashtbl.t = Hashtbl.create 16 in
+  items |> List.iter (fun (i : Ast.item) ->
+    match i.i with
+    | Itype l
+      when l |> List.exists (fun (d : Ast.type_decl) ->
+             d.tattrs |> List.exists (fun (a : Ast.attribute) ->
+               a.aname = "deriving")) ->
+        l |> List.iter (fun (d : Ast.type_decl) ->
+          Hashtbl.replace names ("pp_" ^ d.tname) ();
+          Hashtbl.replace names ("show_" ^ d.tname) ())
+    | _ -> ());
+  Hashtbl.mem names
+
 (* a definition, before its fact is said *)
-type definition = { kind : string; line : int; mutable name : string }
+type definition =
+  { kind : string; dfile : string; line : int; mutable name : string }
+
+type interface = { ifile : string; itext : string; itree : Ast.signature }
+
+(* the types that an interface declares, by name *)
+let declared (i : interface) : (string * Ast.type_decl) list =
+  i.itree |> List.concat_map (fun (x : Ast.sig_item) ->
+    match x.s with
+    | Stype l -> List.map (fun (d : Ast.type_decl) -> (d.tname, d)) l
+    | _ -> [])
 
 let definitions (fact : fact) (file : string) (unit_name : string)
-    (text : string) (items : Ast.structure) : unit =
+    (text : string) (items : Ast.structure) ~(holes : int list)
+    (interface : interface option) : unit =
   let ts = tokens text in
   let found = ref [] in
-  let add (kind : string) (line : int) (name : string) : unit =
-    found := { kind; line; name } :: !found in
+  let add ?(dfile : string = file) (kind : string) (line : int)
+      (name : string) : unit =
+    found := { kind; dfile; line; name } :: !found in
   let after (at : int) (word : string) (otherwise : int) : int =
     Option.value (line_after ts at word) ~default:otherwise in
+  let interface_types =
+    match interface with
+    | Some i when holes <> [] ->
+        let its = tokens i.itext in
+        List.map (fun (x, d) -> (x, (i.ifile, its, d))) (declared i)
+    | _ -> [] in
   let type_decl (path : string) (d : Ast.type_decl) : unit =
+    (* (type t = [%mli]: its text is the interface's) *)
+    let dfile, ts, d =
+      match List.assoc_opt d.tname interface_types with
+      | Some there when List.mem d.tloc holes -> there
+      | _ -> (file, ts, d) in
     let t = dot path d.tname in
-    add "Type" d.tloc t;
+    add ~dfile "Type" d.tloc t;
     (* (after the =, where tspan starts) *)
     let part (kind : string) (x : string) : unit =
-      add kind (after (fst d.tspan) x d.tloc) (dot t x) in
+      let line =
+        Option.value (line_after ts (fst d.tspan) x) ~default:d.tloc in
+      add ~dfile kind line (dot t x) in
     match d.tkind with
     | Variant l ->
         l |> List.iter (fun ((c, _) : string * Ast.ty list) ->
@@ -141,9 +183,16 @@ let definitions (fact : fact) (file : string) (unit_name : string)
                old.name <- Printf.sprintf "%s/%d" name !shadowed);
         Hashtbl.replace last name e
     | _ -> ());
-  defined |> List.iter (fun (e : definition) ->
+  let derived = derived items in
+  let is_derived (e : definition) : bool =
+    (match e.kind with "Function" | "Constant" -> true | _ -> false)
+    && (match String.split_on_char '.' e.name with
+        | [ _; x ] -> derived (List.hd (String.split_on_char '/' x))
+        | _ -> false) in
+  defined |> List.filter (fun e -> not (is_derived e))
+  |> List.iter (fun (e : definition) ->
     fact "defined_at"
-      [ sym e.name; sym e.kind; sym file; Closure_facts.Num e.line ])
+      [ sym e.name; sym e.kind; sym e.dfile; Closure_facts.Num e.line ])
 
 (*****************************************************************************)
 (* The uses *)
@@ -241,10 +290,12 @@ let uses (fact : fact) (file : string) (unit_name : string) (text : string)
     pattern (Option.value guard ~default:body) p;
     Option.iter expr guard;
     expr body in
+  let derived = derived tree in
   List.iter
     (fun (i : Scope.item) ->
       match i with
       | Ieval e -> expr e
+      | Ivalue (_, _, ((v, _) :: _)) when derived v.vname -> ()
       | Ivalue (_, bindings, _) -> List.iter binding bindings
       | Iexception _ | Iexternal _ -> ())
     items

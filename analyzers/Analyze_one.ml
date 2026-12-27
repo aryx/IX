@@ -403,7 +403,23 @@ let index (caps : < F.caps; .. >) (f : F.t) : int =
     if f.facts then Buffer.add_string text (Analyze_merge.line r args ^ "\n")
     else C_report.given p r args in
   Ml_front.visit := (fun file name text tree items ->
-    Index_facts.definitions fact file name text tree;
+    let holes =
+      FS.read caps (path file) |> String.split_on_char '\n'
+      |> List.mapi (fun i (l : string) -> (i + 1, l))
+      |> List.filter (fun ((_, l) : int * string) ->
+             String.split_on_char '%' l
+             |> List.exists (String.starts_with ~prefix:"mli]"))
+      |> List.map fst in
+    let mli = file ^ "i" in
+    let interface =
+      match FS.read_opt caps (path mli) with
+      | Some s when holes <> [] -> (
+          match Ml_front.parsed caps mli s with
+          | Ok (Ast.Signature itree, itext) ->
+              Some { Index_facts.ifile = mli; itext; itree }
+          | _ -> None)
+      | _ -> None in
+    Index_facts.definitions fact file name text tree ~holes interface;
     Index_facts.uses fact file name text tree items);
   let ml = List.filter (fun x -> Filename.check_suffix x ".ml") f.files in
   let errors =

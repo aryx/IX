@@ -20,3 +20,9 @@ let () =
   with Flat _ -> count := !count + 1
 
 let big = box 100
+
+(* the printers derived here have no text: nothing is said of them, and
+ * what follows is still at its line *)
+type shown = Yes | No of int [@@deriving show]
+
+let after : shown = No Shape.one

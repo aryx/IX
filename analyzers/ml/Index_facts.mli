@@ -27,6 +27,7 @@
  *   where it is used. One that comes from an open is said to be the
  *   unit's own, and so is not found.
  * A type's uses are not said: the scoped tree has no line for a type.
+ * Neither are the printers of [@@deriving show], which no one wrote.
  *
  * others:
  * The oldest such index is ctags (Ken Arnold, in BSD), which knows the
@@ -37,10 +38,18 @@
 
 type fact = string -> Closure_facts.arg list -> unit
 
+(* a unit's .mli: its file, its text and its tree *)
+type interface = { ifile : string; itext : string; itree : Ast.signature }
+
 (* a unit's definitions, by its file, its name, its text and its tree.
  * The kinds are syncweb's: Function, Constant, Global (a ref), Type,
- * Constructor, Field, Exception (Toy.exn.Bad) *)
-val definitions : fact -> string -> string -> string -> Ast.structure -> unit
+ * Constructor, Field, Exception (Toy.exn.Bad). holes are the lines of
+ * the types written type t = [%mli]: a reader finds such a type, its
+ * constructors and its fields in the interface, so they are said to be
+ * defined there. *)
+val definitions :
+  fact -> string -> string -> string -> Ast.structure ->
+  holes:int list -> interface option -> unit
 
 (* a unit's uses, of its own names and of the other units' *)
 val uses :

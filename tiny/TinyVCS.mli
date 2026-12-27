@@ -1,3 +1,4 @@
+(*s: tiny/TinyVCS.mli *)
 (* A tiny version control system, in one file. It keeps git's ideas --
  * objects named by the hash of their content, trees of objects, a DAG
  * of commits, three-way merge -- and for everything else follows the
@@ -35,8 +36,8 @@
  * - {b Every command can be undone.} Each operation points to the
  *   previous one, so the log of operations is the history of the
  *   repository itself (this is jj's operation log; git's reflogs, one
- *   per reference, are a partial version of it). Undo just sets head
- *   back.
+ *   per reference, are a partial version of it). Undo adds an
+ *   operation too, with the branches of the one before the last.
  * - {b No staging area.} Every command starts by taking a snapshot of
  *   the work tree: all files are tracked, except dotfiles and what
  *   .tvcsignore lists (a name, or "*.ext"), and commit records that
@@ -58,7 +59,7 @@
  *                      the file is only ever appended to
  *
  *     head --> op (a merge) --prev--> op (a commit) --prev--> ...
- *               | current master       (after undo, head names this)
+ *               | current master       (undo adds an op like this one)
  *               | branch master ----> commit M --parent--> commit A ...
  *               | branch feature --.          '--parent--.
  *                                  '----> commit B <-----'
@@ -174,11 +175,14 @@
  *    diffreg.c), whereas this file uses Myers' algorithm
  *)
 
+(*s: type [[TinyVCS.caps]] *)
 (* A repository keeps these to access its files. *)
 type caps =
   < Cap.open_in; Cap.open_out; Cap.stdout; Cap.env; Cap.cwd; Cap.readdir;
     Cap.clock >
+(*e: type [[TinyVCS.caps]] *)
 
+(*s: signatures [[TinyVCS]] *)
 (* An object's name: the SHA-1 of its text. *)
 type hash
 
@@ -220,3 +224,5 @@ val run : < caps; .. > -> string list -> unit
 
 (* The program. -h prints the help. *)
 val main : < caps; .. > -> string array -> Exit.t
+(*e: signatures [[TinyVCS]] *)
+(*e: tiny/TinyVCS.mli *)

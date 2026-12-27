@@ -15,8 +15,8 @@ Build System, with all of TinyShell and TinyBuildSystem, and the tools
 of the book. The author has reviewed them, and the next chapters follow:
 Instructions and Object Files, Assembler, and Linker and Archiver are
 written too (TinyLibMachine, TinyLibExecutable, TinyAssembler,
-TinyLinker, TinyArchiver), and The System Interface (TinyLibSystem and
-its tinykernel/).**
+TinyLinker, TinyArchiver), The System Interface (TinyLibSystem and
+its tinykernel/), and Version Control (TinyVCS).**
 
 ## Does it fit in one book? Yes: about 1,600 pages (my range is 1,500 to 1,800)
 - t-IX is 41,475 lines by `make loc`, against 10,609 for u-IX. In raw
@@ -107,10 +107,9 @@ dropped, one command followed from the shell to the disk).
    of the book. The programs already tidied
    ([notes_tidying.md](../../../docs/notes/notes_tidying.md), section
    10) come first: TinyCPU, TinyLibMachine, TinyLibExecutable,
-   TinyAssembler, TinyLinker, TinyArchiver, TinyLibSystem, then
-   TinyVCS and TinyUtilities, which have a few points left. Then each
-   program is tidied, and its chapter follows. The Introduction and the
-   Overview are written when enough chapters are there. One commit per
+   TinyAssembler, TinyLinker, TinyArchiver, TinyLibSystem, TinyVCS,
+   then TinyUtilities, which has a few points left. Then each
+   program is tidied, and its chapter follows. One commit per
    chapter; a file gets its marks with its chapter.
 5. For each part: `make test` and `make self-quick-tix`. In u-IX the
    marks added 20% of lines, and `/src` is on t-IX's disk too, so

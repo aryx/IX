@@ -7746,6 +7746,1822 @@ new prerequisites. This is a good exercise.
 \label{chap:version-control}
 %files: TinyVCS
 
+A program changes every day, and sometimes one wants to go back: to see what the code was last
+week, or why it does not work anymore. A {version control system} remembers all the states of a set of
+files. It also helps several persons to modify the same files at the same time.
+
+\section{Introduction}
+
+\subsection{Motivations}
+
+Why a version control system? The first reason is safety. When each step is recorded, you can
+delete code, or try an idea, without fear. The second reason is the work with other people. If two
+persons start from the same files, somebody must put their changes together, and
+a program can do most of this work.
+
+There is a third reason to read one. Most programs of this part use simple data structures. Here you will see a
+beautiful one, the graph of hashes, and two algorithms that are used everywhere, {diff} and {merge}.
+
+Here are a few questions I hope this chapter will answer:
+\begin{itemize}
+\item How can one keep hundreds of versions of a project without hundreds of copies of its files?
+\item Why does a commit have a name like [[6a54a08293]], and not a number?
+\item How does [[diff]] find the smallest list of changes between two files?
+\item What does a merge need to know, other than the two versions to merge?
+\item What is a conflict, and must it stop the merge?
+\item What happens if the machine stops in the middle of a commit?
+\end{itemize}
+
+\subsection{The t-IX version control system: [[TinyVCS]]}
+
+I will present [[TinyVCS]], the command [[vcs]] of t-IX ([[tiny-vcs]] on the host). It is one file of less
+than 1~000 lines. It has the core of Git~\cite{git-book}: the objects named by their hash, the graph of
+commits, the branches, and the merge with three versions. The \nobook{Version Control System} explains
+[[git9]], a version of Git for \plan by Ori Bernstein, which has about 9~000 lines of C and
+some scripts.
+
+[[TinyVCS]] does not read the repositories of Git. This freedom removes a lot of code, and it also permits
+to do some things differently, with ideas of the systems that came after Git, mostly
+Jujutsu\furl{https://github.com/jj-vcs/jj}:
+\begin{itemize}
+\item There is no {staging area}. A commit contains the files as they are.
+\item Every command can be undone, even a merge.
+\item A merge always succeeds. A conflict is a value that can be committed, and resolved later.
+\end{itemize}
+
+\subsection{Other version control systems}
+
+Here are a few other systems, to compare:
+\begin{itemize}
+\item SCCS~\cite{sccs}, by Marc Rochkind at Bell Labs, is the first one, in 1972. RCS~\cite{rcs}, by Walter
+Tichy, replaced it ten years later. Both keep the versions of a single file, as a list of differences, and a file must
+be locked before it is modified.
+\item CVS~\cite{cvs} works on a whole tree of files, and merges the changes instead of using locks. The history is on
+a server.
+\item Git was written by Linus Torvalds in 2005 for the kernel of Linux. Its first version had only 1~000 lines, and
+it has more than 200~000 today.
+\item Mercurial~\cite{hgbook} was written by Matt Mackall in the same weeks for the same reason, with the same
+model and simpler commands.
+\item Darcs is of another family. It does not record the states of the files but the changes between them, and a version is a set of
+changes.
+\end{itemize}
+
+The introduction of the \nobook{Version Control System} says more about their history.
+
+\subsection{Getting started}
+
+Here is a session with one file, two branches, and a conflict:
+\begin{verbatim}
+ 1  $ tiny-vcs init
+ 2  $ echo hello > a.txt
+ 3  $ tiny-vcs status
+ 4  A a.txt
+ 5  $ tiny-vcs commit -m first
+ 6  master: 6a54a0829323c67c738e7fcb305097dc17ce1e85
+ 7  $ tiny-vcs branch feature
+ 8  $ tiny-vcs switch feature
+ 9  $ echo more >> a.txt
+10  $ tiny-vcs commit -m second
+11  feature: ff361844805453c12b6229316627899a5df3726f
+12  $ tiny-vcs switch master
+13  $ sed -i s/hello/Hello/ a.txt
+14  $ tiny-vcs commit -m third
+15  master: ef1b9d151f486ce34fc5676dd9d718323d85b5e7
+16  $ tiny-vcs merge feature
+17  conflict: a.txt
+18  master: 9f2c32ac1c7dde21d750df6f3cadb13fb0e8d435
+19  $ tiny-vcs undo
+20  undid: merge feature
+21  $ cat a.txt
+22  Hello
+\end{verbatim}
+
+There is no command to add [[a.txt]]: at Line~3 it is already seen as a new file. At Line~16, the two
+branches have modified lines that touch each other, so the file is in conflict, but there is a
+commit all the same. And at Line~19 this merge is undone, with the files put back in their state.
+
+Between Line~18 and Line~19, the file contained the three versions, for the user to choose:
+\begin{verbatim}
+<<<<<<< ours
+Hello
+||||||| base
+hello
+=======
+hello
+more
+>>>>>>> theirs
+\end{verbatim}
+
+\section{Overview}
+
+\subsection{Version control principles}
+
+There are two ways to remember the versions of a project. One can store the differences between a version and
+the next one, or the versions themselves. The second way seems a waste, but it is the one of Git, with a trick to
+make it cheap: {\em the name of a file is computed from its content}.
+
+A cryptographic hash, here SHA-1, gives 20 bytes for any text. Two different texts have, in practice, never the
+same hash. (Attacks against SHA-1 are known, where somebody builds two such texts on purpose, but this does not
+happen by accident.) So we can store each text in a table under its hash. If a file did not change
+between two versions, its hash is the same, and it is stored once.
+
+The idea works also for the directories. A directory is a list of names and hashes, so it is a text too, and has a hash. If nothing changed in
+a directory, nor below it, its hash is the same and the whole tree below is shared:
+\begin{vdiagram}
+    commit 1                      commit 2      (only b.txt has changed)
+       |                             |
+       v                             v
+    tree  a.txt  src  b.txt       tree  a.txt  src  b.txt
+            |     |     |                 |     |     |
+            |     |     v                 |     |     v
+            |     |   "old"               |     |   "new"
+            |     |                       |     |
+            |     +-----> tree ... <------------+
+            |                             |
+            +-----------> "hello" <-------+
+\end{vdiagram}
+
+This structure is a {Merkle tree}, from the name of its inventor Ralph Merkle. The hash at the top
+depends on every byte below it. To know if two versions of a big project are the same, one compares 20 bytes.
+To find what differs, one goes down only where the hashes differ.
+
+A {commit} is then a small text: the hash of a tree, a message, an author, a date, and the hashes of the commits
+before it, its {parents}. There is one parent in general, two for a merge, and none for the first commit. The history is
+thus a graph without cycle, and since the parents are in the text, the
+hash of a commit stands for the files and also for their whole past. This is why it cannot be a simple number: two persons
+who work separately must not give the same name to two different commits.
+
+A {branch} is only a name for a commit. A new commit moves the name of the current branch
+to itself.
+
+\subsection{The repository}
+\label{sec:vcs-overview-repo}
+
+Everything is in the directory [[.tvcs/]], in two files. The first one, [[objects]], contains the
+texts, one after the other. Nothing is ever modified in it. The second one, [[head]], contains one hash.
+
+The hash of what? In Git, there is a file for each branch, and another file for the name of the current one. Here, the branches are in an object
+too, called an {operation}, and [[head]] is the hash of the last operation. After the merge of
+the example, the repository is:
+\begin{vdiagram}
+  head
+   |
+   v
+  operation            operation                 operation
+   merge feature        commit ef1b9d151f         switch master
+   prev ---------->     prev ---------------->    prev -----------> ...
+   current master       current master            current master
+   master   9f2c        master   ef1b             master   6a54
+   feature  ff36        feature  ff36             feature  ff36
+
+  the commits:
+                       +--- ef1b  third  <---+
+      6a54  first <----|                     |--- 9f2c  merge feature
+                       +--- ff36  second <---+
+\end{vdiagram}
+
+So a hash of 20 bytes is the whole repository, with its history {\em and the history of its
+branches}. This has two consequences:
+\begin{itemize}
+\item A command is {atomic}. It adds its objects at the end of the first file, and nobody sees them yet. Then it replaces
+[[head]], with one [[rename()]], which cannot be done by half. If the machine stops before, the repository is in its old state.
+\item A command can be undone. The state before it is still there, one arrow further.
+\end{itemize}
+
+\subsection{From the files to a commit, and back}
+
+The commands are short, because most of the work is in a few functions that go from one representation to another:
+\begin{vdiagram}
+                    snapshot()
+    the files  ------------------->  a tree      in the store
+    on the disk                      (its hash)
+               <-------------------
+                    checkout()
+
+    two trees     --- changes() --->     the files that differ
+    two texts     --- unified() --->     their differences, printed
+
+    two commits   ----- lca() ----->     their common ancestor
+    three trees   - merge_trees() ->     a tree, and the conflicts
+    three texts   ---- merge3() --->     a text, with marks or not
+\end{vdiagram}
+
+For example, [[commit]] is a snapshot and two small objects. [[switch]] is a checkout. [[diff]] takes two trees, and prints the
+difference of each file that has changed. [[merge]] does the last three lines and then a checkout.
+
+\subsection{The interface}
+
+The interface exports these functions, with the opening of a repository and the entry point:
+
+<<signatures [[TinyVCS]]>>=
+(* An object's name: the SHA-1 of its text. *)
+type hash
+
+(* A repository opened: its root, the objects of .tvcs/objects in
+ * memory, and the objects a command made and has not yet saved. It
+ * also keeps the caps load() was given, in a field: the functions below
+ * that take a repo, such as snapshot() and checkout(), read and write
+ * the work tree and .tvcs with them, so they need no caps argument. *)
+type repo
+
+(* [load caps root] reads the repository whose .tvcs is in root. *)
+val load : < caps; .. > -> Fpath.t -> repo
+
+(* The work tree taken as a tree object, its files written as blobs.
+ * Every command that looks at the files starts with it. *)
+val snapshot : repo -> hash
+
+(* [checkout r old nw] makes the work tree, which holds the tree old,
+ * hold the tree nw: it removes what only old has and writes what
+ * differs. *)
+val checkout : repo -> hash option -> hash -> unit
+
+(* [unified path_a path_b a b] is the unified diff from the text a, the
+ * file path_a, to the text b, the file path_b, with 3 lines of context,
+ * computed by Myers' algorithm; "" when they are equal. *)
+val unified : Fpath.t -> Fpath.t -> string -> string -> string
+
+(* [merge3 base ours theirs] is diff3: the merged text, and whether it
+ * has conflict markers. *)
+val merge3 : string -> string -> string -> string * bool
+
+(* [lca r a b] is a best common ancestor of two commits, the base of
+ * their merge; None when they share no history. *)
+val lca : repo -> hash -> hash -> hash option
+
+(* Runs a command (init, commit, log, diff...) in the repository found
+ * from the current directory. *)
+val run : < caps; .. > -> string list -> unit
+
+(* The program. -h prints the help. *)
+val main : < caps; .. > -> string array -> Exit.t
+@
+
+As in the shell, the capabilities say what the program can do. It reads and writes files,
+but it starts no other program and does not use the network:
+
+<<type [[TinyVCS.caps]]>>=
+(* A repository keeps these to access its files. *)
+type caps =
+  < Cap.open_in; Cap.open_out; Cap.stdout; Cap.env; Cap.cwd; Cap.readdir;
+    Cap.clock >
+@
+
+\subsection{Code organization}
+
+The program is in the file [[tiny/TinyVCS.ml]]. Table~\ref{tab:vcs-code} gives its parts
+with their number of lines, comments included. The two algorithms on texts, diff and merge, are the biggest parts.
+
+\begin{table}[!ht]\centering
+{\small
+\begin{tabular}{lclr}
+\toprule
+{\bf Function} & {\bf Sec.} & {\bf Entities} & {\bf Lines} \\
+\otoprule
+objects, repository & \ref{sec:vcs-data} & [<TinyVCS.entry>] [<TinyVCS.op>] [<TinyVCS.repo>] & 52 \\
+entry point & \ref{sec:vcs-main} & [<TinyVCS.main()>] [<TinyVCS.run()>] & 61 \\
+\midrule
+the store & \ref{sec:vcs-store} & [<TinyVCS.encode()>] [<TinyVCS.put()>] [<TinyVCS.save()>] & 143 \\
+committing & \ref{sec:vcs-commit} & [<TinyVCS.snapshot()>] [<TinyVCS.new_commit()>] & 72 \\
+branches & \ref{sec:vcs-switch} & [<TinyVCS.checkout()>] [<TinyVCS.switch()>] & 57 \\
+\midrule
+comparing trees & \ref{sec:vcs-changes} & [<TinyVCS.changes()>] [<TinyVCS.status()>] & 35 \\
+comparing texts & \ref{sec:vcs-diff} & [<TinyVCS.matches()>] [<TinyVCS.unified()>] & 171 \\
+merging & \ref{sec:vcs-merge} & [<TinyVCS.lca()>] [<TinyVCS.merge3()>] & 154 \\
+\midrule
+undoing & \ref{sec:vcs-undo} & [<TinyVCS.undo()>] & 20 \\
+other repositories & \ref{sec:vcs-remotes} & [<TinyVCS.copy()>] [<TinyVCS.pull()>] & 66 \\
+\bottomrule
+\end{tabular}
+}
+\caption{The sections of this chapter, and the code of [[TinyVCS]].}
+\label{tab:vcs-code}
+\end{table}
+
+\section{Data structures}
+\label{sec:vcs-data}
+
+\subsection{Trees and conflicts}
+
+All the arrows of the previous figures are hashes. The module [[Sha1]] of the library computes them, and [<TinyVCS.hex()>] gives
+the 40 digits that the user sees:
+
+<<type [[TinyVCS.hash]]>>=
+(* An object's name is the SHA-1 of its text, written as 40 hex digits
+ * in objects, in the store, in head and in what is printed. *)
+type hash = Sha1.t
+@
+<<function [[TinyVCS.hex]]>>=
+let hex = Sha1.to_hex
+@
+
+A directory is a list of names, each with an entry:
+
+<<type [[TinyVCS.entry]]>>=
+type entry =
+  | File of hash
+  | Exec of hash
+  | Dir of hash
+  | Conflict of conflict
+@
+
+<<type [[TinyVCS.tree]]>>=
+(* A directory: its entries by name, sorted. *)
+type tree = (string * entry) list
+@
+
+There are two kinds of files, because one bit of the permissions matters: if [[run.sh]] can be executed, it must still be the
+case after a checkout. The other permissions, the owner, and the dates are not recorded.
+
+The last kind of entry does not exist in Git. A file in conflict keeps its three versions:
+
+<<type [[TinyVCS.conflict]]>>=
+(* A file that a merge left in conflict: its text with the markers, and
+ * its three versions, None where the file did not exist. *)
+type conflict = {
+  text : hash;
+  base : hash option;
+  ours : hash option;
+  theirs : hash option;
+}
+@
+
+In the example, [[text]] is the file with the marks, and the three others are [[hello]], [[Hello]], and the version with
+[[more]]. Since it is a value like the others, a tree with a conflict can be committed, compared, or copied to another
+repository.
+
+\subsection{Commits and operations}
+
+<<type [[TinyVCS.branch]]>>=
+type branch = string
+@
+
+<<type [[TinyVCS.commit]]>>=
+type commit = {
+  tree : hash;
+  parents : hash list;
+  date : TSys.seconds;
+  author : string;
+  msg : string;
+}
+@
+
+A commit contains a single tree, and nothing says what it changes. When a program shows the changes of
+a commit, it computes them from the tree of its parent.
+
+<<type [[TinyVCS.op]]>>=
+type op = {
+  prev : hash option;
+  odate : TSys.seconds;
+  what : string;
+  current : branch;
+  branches : (branch * hash) list;
+}
+@
+
+An operation is the state of the whole repository after a command. The field [[what]] is a text for the user, for example [["merge feature"]].
+The date is called [[odate]] because [[commit]] has already a field [[date]].
+
+Here are finally the four kinds of objects that can be stored. A {blob} is the content of a file:
+
+<<type [[TinyVCS.obj]]>>=
+type obj =
+  | Blob of string
+  | Tree of tree
+  | Commit of commit
+  | Op of op
+@
+
+\subsection{The repository}
+
+<<type [[TinyVCS.repo]]>>=
+type repo = {
+  caps : caps;
+  root : Fpath.t;
+  index : (hash, string) Hashtbl.t;
+  (* The objects that a command has made (put()) or copied from another
+   * repository (copy(), for push and pull) and that are not yet in
+   * .tvcs/objects, the last one first. They are already in index, so
+   * the command can read them back. save() appends them to the file in
+   * the order they were made and then empties the list, so the file
+   * only ever grows and each object is written once. An object that is
+   * already in index is never added here. *)
+  mutable fresh : (hash * string) list;
+}
+@
+
+The whole store is in memory, as a table from the hashes to the texts. This is a simple solution, which
+suits the size of the projects made on t-IX.
+
+Note the first field. The type [<TinyVCS.caps>] is an object that holds the capabilities. It is given once, when the repository is opened, and then the
+functions that take a [[repo]] do not need another argument to read the files.
+
+\section{[[main()]]}
+\label{sec:vcs-main}
+
+I start again from the top, with the entry point:
+
+<<toplevel [[TinyVCS]]>>=
+let () = TSys.main "tiny-vcs" main
+@
+
+<<function [[TinyVCS.main]]>>=
+let main (caps : < caps; .. >) (argv : string array) : Exit.t =
+  try run caps (List.tl (Array.to_list argv)); Exit.OK
+  with Error m -> Exit.Err m
+@
+
+All the errors are raised with the exception [[Error]] of the library, and caught here. As [[head]] is
+replaced only at the end of a command, an error in the middle has no effect on the repository.
+
+<<function [[TinyVCS.run]]>>=
+let run (caps : < caps; .. >) (args : string list) : unit =
+  let caps = (caps :> caps) in
+  match args with
+  | [ ("-h" | "--help") ] -> TSys.print caps help
+  | [ "init" ] -> init caps (Fpath.v ".")
+  | [ "init"; d ] -> init caps (Fpath.v d)
+  | [ "clone"; src; dst ] -> clone caps src dst
+  | cmd :: rest -> (
+      let r : repo = load caps (find_root caps) in
+      let s : op = state r in
+      match cmd, rest with
+      | "status", [] -> status r
+      | "diff", ([] | [ _ ] | [ _; _ ]) -> diff r rest
+      | "commit", [ "-m"; msg ] -> new_commit r s msg
+      | "log", [] -> log r
+      | "branch", [] -> list_branches r s
+      | "branch", [ b ] -> new_branch r s b
+      | "switch", [ b ] -> switch r s b
+      | "merge", [ b ] -> merge r s b
+      | "ops", [] -> ops r
+      | "undo", [] -> undo r s
+      | "pull", [ src ] -> pull r s src
+      | "push", [ dst ] -> push r s dst
+      | "show", [ path ] -> show r path
+      | _ -> error usage)
+  | [] -> error "usage: tiny-vcs CMD   (-h: how)"
+@
+
+Except for [[init]] and [[clone]], which create a repository, a command starts by finding it, loading it, and reading its current state
+[[s]]. Then a [[match]] on the arguments calls the function of the command. The functions that need only
+to look at the repository take [[r]], and the ones that change a branch take also [[s]].
+
+The user can be in a subdirectory of the project, so the search for [[.tvcs/]] goes up from the current directory until
+the root:
+
+<<function [[TinyVCS.find_root]]>>=
+(* It goes up by the path's text: Fpath.parent() would end the root
+ * with a /, which push records. *)
+let find_root (caps : < Cap.open_in; Cap.cwd; .. >) : Fpath.t =
+  let rec up d =
+    if TSys.exists caps (Fpath.v d / ".tvcs" / "head") then Fpath.v d
+    else if Filename.dirname d = d then error "not a tiny-vcs repository"
+    else up (Filename.dirname d)
+  in
+  up !!(TSys.getcwd caps)
+@
+
+The other cases print one of these two texts:
+
+<<constant [[TinyVCS.help]]>>=
+(* The help that -h prints: the commands by example. *)
+let help = {|usage: tiny-vcs CMD [args], in a directory with .tvcs, or below it
+
+It keeps git's ideas and takes the roads after git: there is no staging
+area (every file is tracked, except dotfiles and what .tvcsignore lists),
+every command can be undone, and a merge commits its conflicts.
+
+  tiny-vcs init; echo hello > a.txt
+  tiny-vcs status                    A a.txt
+  tiny-vcs commit -m first           master: d1c4126e...
+  tiny-vcs branch feature; tiny-vcs switch feature
+  echo more >> a.txt; tiny-vcs diff  +more, unified
+  tiny-vcs commit -m second; tiny-vcs log
+  tiny-vcs switch master; tiny-vcs merge feature
+  tiny-vcs ops; tiny-vcs undo        the operations; the last one undone
+  tiny-vcs show a.txt                a file as committed
+  tiny-vcs clone ../repo copy; tiny-vcs pull ../repo; tiny-vcs push ../repo
+|}
+@
+
+<<constant [[TinyVCS.usage]]>>=
+let usage =
+  "usage: tiny-vcs init|status|diff|commit -m msg|log|branch [b]\n"
+  ^ "  |switch b|merge b|ops|undo|clone src dst|pull src|push dst\n"
+  ^ "  |show path"
+@
+
+The next sections go from the bottom to the top: the store, then the commands that use only one version, then
+the comparison of two, and finally the merge.
+
+\section{The store}
+\label{sec:vcs-store}
+
+\subsection{The texts of the objects}
+
+An object must become a text to be hashed and stored. Here is what the file contains after the first commit of the example, without the operations:
+\begin{verbatim}
+4f4fd35e81cc599899abb93e3f3d39a8c06af760 11
+blob
+hello
+0623bfa6584168805babbe14eebc226b466d4e33 54
+tree
+f 4f4fd35e81cc599899abb93e3f3d39a8c06af760 a.txt
+6a54a0829323c67c738e7fcb305097dc17ce1e85 89
+commit
+tree 0623bfa6584168805babbe14eebc226b466d4e33
+date 851000000
+author glenda
+
+first
+\end{verbatim}
+You can follow the arrows by hand: the commit [[6a54]] contains the tree [[0623]], which contains the
+file [[4f4f]].
+
+Git uses a binary format and compresses it. Here everything can be read with [[cat]].
+This is the function that makes these texts:
+
+<<function [[TinyVCS.encode]]>>=
+let encode = function
+  | Blob s -> "blob\n" ^ s
+  | Tree es ->
+      let opt = function Some h -> hex h | None -> "-" in
+      "tree\n" ^ String.concat "" (List.map (fun (name, e) ->
+        (match e with
+         | File h -> "f " ^ hex h | Exec h -> "x " ^ hex h
+         | Dir h -> "d " ^ hex h
+         | Conflict c ->
+             "c " ^ hex c.text ^ " " ^ opt c.base ^ " " ^ opt c.ours ^ " "
+             ^ opt c.theirs)
+        ^ " " ^ name ^ "\n") es)
+  | Commit c ->
+      Printf.sprintf "commit\ntree %s\n%sdate %d\nauthor %s\n\n%s" (hex c.tree)
+        (String.concat ""
+           (List.map (fun p -> Printf.sprintf "parent %s\n" (hex p)) c.parents))
+        c.date c.author c.msg
+  | Op o ->
+      Printf.sprintf "op\n%sdate %d\nwhat %s\ncurrent %s\n"
+        (match o.prev with Some p -> "prev " ^ hex p ^ "\n" | None -> "")
+        o.odate o.what o.current
+      ^ String.concat ""
+          (List.map (fun (b, h) -> Printf.sprintf "branch %s %s\n" (hex h) b)
+             o.branches)
+@
+
+The first line is the kind of the object. It is a part of the hash, so a file that contains the
+text of a commit has not the same name as this commit.
+
+There must be only one text for a given object, because otherwise the same tree would have two names, and nothing
+would be shared. This is why a tree is always sorted.
+
+<<function [[TinyVCS.headers]]>>=
+(* The "key value" lines of s up to a blank line, and the rest of s. *)
+let headers s =
+  let lines, rest = match s with [%s h ^ "\n\n" ^ r] -> h, r | _ -> s, "" in
+  List.map (function [%s k ^ " " ^ v] -> k, v | l -> l, "")
+    (String.split_on_char '\n' lines), rest
+@
+
+<<function [[TinyVCS.decode]]>>=
+let decode s =
+  let kind, body =
+    match s with [%s k ^ "\n" ^ b] -> k, b | _ -> error "bad object" in
+  let all k hs =
+    List.filter_map (fun (k', v) -> if k = k' then Some v else None) hs
+  in
+  let one k hs =
+    match all k hs with v :: _ -> v | [] -> error ("bad object: no " ^ k)
+  in
+  match kind with
+  | "blob" -> Blob body
+  | "tree" ->
+      let entry l =
+        match l with
+        | [%s "c " ^ t ^ " " ^ b ^ " " ^ o ^ " " ^ th ^ " " ^ name] ->
+            let opt = function "-" -> None | h -> Some (Sha1.of_hex h) in
+            name,
+            Conflict { text = Sha1.of_hex t; base = opt b; ours = opt o;
+                       theirs = opt th }
+        | [%s k ^ " " ^ h ^ " " ^ name] ->
+            let h = Sha1.of_hex h in
+            name,
+            (match k with
+             | "f" -> File h
+             | "x" -> Exec h
+             | "d" -> Dir h
+             | _ -> error "bad tree")
+        | _ -> error "bad tree" in
+      Tree (List.map entry
+              (List.filter (( <> ) "") (String.split_on_char '\n' body)))
+  | "commit" ->
+      let hs, msg = headers body in
+      Commit { tree = Sha1.of_hex (one "tree" hs);
+               parents = List.map Sha1.of_hex (all "parent" hs);
+               date = int_of_string (one "date" hs); author = one "author" hs;
+               msg }
+  | "op" ->
+      let hs, _ = headers (body ^ "\n") in
+      Op { prev = (match all "prev" hs with
+                   | p :: _ -> Some (Sha1.of_hex p) | [] -> None);
+           odate = int_of_string (one "date" hs);
+           what = one "what" hs; current = one "current" hs;
+           branches = List.map (function
+             | [%s hex ^ " " ^ name] -> name, Sha1.of_hex hex
+             | _ -> error "bad op") (all "branch" hs) }
+  | k -> error ("bad object kind " ^ k)
+@
+
+[<TinyVCS.decode()>] is the inverse. The patterns with [[%s]], which you have seen in Chapter~\ref{chap:shell}, cut a
+line at its spaces. The name comes last in a line, so it can contain a space.
+
+\subsection{Reading and adding objects}
+
+<<function [[TinyVCS.dir]]>>=
+let dir r = r.root / ".tvcs"
+@
+
+<<function [[TinyVCS.path]]>>=
+let path r f = dir r / f
+@
+
+<<function [[TinyVCS.load]]>>=
+let load (caps : < caps; .. >) (root : Fpath.t) : repo =
+  let r =
+    { caps = (caps :> caps); root; index = Hashtbl.create 1024; fresh = [] }
+  in
+  let s = try TSys.read_file caps (path r "objects") with Failure _ -> "" in
+  let rec go pos =
+    if pos < String.length s then
+      let nl = String.index_from s pos '\n' in
+      match String.sub s pos (nl - pos) with
+      | [%s h ^ " " ^ (n : int)] ->
+          Hashtbl.replace r.index (Sha1.of_hex h) (String.sub s (nl + 1) n);
+          go (nl + 1 + n)
+      | _ -> error "corrupt store" in
+  go 0;
+  r
+@
+
+The length in front of each text is what makes the file easy to read, since a text can contain anything. [[load]] goes from one object to the next until
+the end of the file. The objects are decoded only when needed:
+
+<<function [[TinyVCS.get]]>>=
+let get (r : repo) (h : hash) : obj =
+  match Hashtbl.find_opt r.index h with
+  | Some s -> decode s
+  | None -> error ("missing object " ^ hex h)
+@
+
+A missing file is an empty store, which is the case of [[init]].
+
+<<function [[TinyVCS.put]]>>=
+let put (r : repo) (o : obj) : hash =
+  let s = encode o in
+  let h = Sha1.string s in
+  if not (Hashtbl.mem r.index h) then add r h s;
+  h
+@
+
+<<function [[TinyVCS.add]]>>=
+(* An object new to r: in the index, and in fresh until save(). *)
+let add (r : repo) (h : hash) (s : string) : unit =
+  Hashtbl.replace r.index h s;
+  r.fresh <- (h, s) :: r.fresh
+@
+
+[<TinyVCS.put()>] is where the sharing happens. An object that is already in the table is not added again, and the function only returns its hash.
+All the rest of the program can call [<TinyVCS.put()>] on files and trees without
+asking if they are new.
+
+Four small functions read an object when its kind is known:
+
+<<function [[TinyVCS.blob]]>>=
+let blob r h =
+  match get r h with Blob s -> s | _ -> error (hex h ^ ": not a blob")
+@
+
+<<function [[TinyVCS.tree]]>>=
+let tree r h =
+  match get r h with Tree es -> es | _ -> error (hex h ^ ": not a tree")
+@
+
+<<function [[TinyVCS.commit]]>>=
+let commit r h =
+  match get r h with Commit c -> c | _ -> error (hex h ^ ": not a commit")
+@
+
+<<function [[TinyVCS.op_at]]>>=
+let op_at r h =
+  match get r h with Op o -> o | _ -> error (hex h ^ ": not an operation")
+@
+
+\subsection{Changing the state}
+
+<<function [[TinyVCS.save]]>>=
+(* [save r o] appends the new objects, then makes head name o: a crash
+ * in between leaves head naming the old state, whole. *)
+let save r (o : op) : unit =
+  let h = put r (Op o) in
+  (* The file is closed, so written, before head is replaced. *)
+  (path r "objects") |> TSys.with_open_append r.caps (fun (c : Chan.o) ->
+      Out_channel.output_string c.oc
+        (r.fresh |> List.rev |> List.map (fun (h, z) ->
+           hex h ^ " " ^ string_of_int (String.length z) ^ "\n" ^ z)
+           |> String.concat ""));
+  r.fresh <- [];
+  let tmp = path r "head.tmp" in
+  TSys.write_file r.caps tmp (hex h ^ "\n");
+  TSys.rename r.caps tmp (path r "head")
+@
+
+This is the function that makes the commands atomic, so the order matters. The new objects are written first, with the operation. The file
+[[head]] still names the old one, and if the machine stops here, the only
+consequence is some useless bytes at the end of [[objects]]. Then the new name is written in another file, and [[rename()]]
+puts this file in the place of [[head]].
+
+The databases have the same problem, and you will see in Chapter~\ref{chap:database} that [[TinyDatabase]]
+solves it in the same way.
+
+<<function [[TinyVCS.head]]>>=
+let head (r : repo) : hash =
+  Sha1.of_hex (String.trim (TSys.read_file r.caps (path r "head")))
+@
+
+<<function [[TinyVCS.state]]>>=
+let state (r : repo) : op = op_at r (head r)
+@
+
+The commands do not call [<TinyVCS.save()>] directly but one of these two functions, which make the operation from the new
+list of branches:
+
+<<function [[TinyVCS.record_at]]>>=
+(* [record_at r current what branches] saves a new operation after
+ * head; record() keeps the current branch. *)
+let record_at r current what branches =
+  save r { prev = Some (head r); odate = now r.caps; what; current; branches }
+@
+
+<<function [[TinyVCS.record]]>>=
+let record r what branches = record_at r (state r).current what branches
+@
+
+The date comes from the system, or from a variable for the tests, which need the same hashes at each run:
+
+<<function [[TinyVCS.getenv_opt]]>>=
+let getenv_opt (caps : < Cap.env; .. >) v =
+  List.assoc_opt v (TSys.environment caps)
+@
+
+<<function [[TinyVCS.now]]>>=
+(* The date: TinyLibSystem.time()'s, or TINYVCS_DATE's for the tests, in
+ * seconds since 2000 (a 31-bit int of tiny-ml until 2034). *)
+let now caps =
+  match getenv_opt caps "TINYVCS_DATE" with
+  | Some d -> int_of_string d
+  | None -> TSys.time caps
+@
+
+\section{Committing}
+\label{sec:vcs-commit}
+
+\subsection{The snapshot}
+
+We can now store objects. The next function makes them from the files. It
+goes through the directories, and returns the hash of the tree:
+
+<<function [[TinyVCS.snapshot]]>>=
+(* A conflicted file whose text still has the markers stays a conflict. *)
+let snapshot (r : repo) : hash =
+  let ign = ignored r.caps r.root in
+  let rec go dir (prev : tree) =
+    let names = List.sort compare (TSys.readdir r.caps dir) in
+    names |> List.filter_map (fun name ->
+      if ign name then None
+      else
+        let p = dir / name in
+        let is_dir (st : TSys.stat) = Some st.st_dir in
+        match (try is_dir (TSys.stat r.caps p) with Failure _ -> None) with
+        | Some true ->
+            let sub =
+              match List.assoc_opt name prev with
+              | Some (Dir h) -> tree r h
+              | _ -> []
+            in
+            (match go p sub with
+             | [] -> None
+             | es -> Some (name, Dir (put r (Tree es))))
+        | Some false ->
+            let h = put r (Blob (TSys.read_file r.caps p)) in
+            Some (name, match List.assoc_opt name prev with
+              | Some (Conflict c) when c.text = h -> Conflict c
+              | _ -> if TSys.is_executable r.caps p then Exec h else File h)
+        | None -> None) in
+  put r (Tree (go r.root (tree_of_commit r (tip r))))
+@
+
+The function [[go]] is recursive, and returns the entries of a directory after it stored everything
+below. The files that did not change are read and hashed again, but [<TinyVCS.put()>] finds them in the table. An empty directory is
+not recorded, as in Git.
+
+The argument [[prev]] is the same directory in the last commit. It is there only for the conflicts. If the file is still
+exactly the text with the marks, nobody has resolved the conflict, and the entry stays a [[Conflict]]. As soon as the user
+edits the file, it becomes an ordinary file. So there is no command to say that a conflict is resolved.
+
+Git reads the files only if their date or their size changed, which is one of the roles of its
+{index}. It is a necessary optimization for a project with 50~000 files.
+
+Some files must not be recorded, such as the objects of the compilers. Their names are in [[.tvcsignore]], and the
+files that start with a dot are always ignored, which protects [[.tvcs/]] itself:
+
+<<function [[TinyVCS.ignored]]>>=
+let ignored caps (root : Fpath.t) : (string -> bool) =
+  let pats =
+    try
+      List.filter (( <> ) "")
+        (String.split_on_char '\n'
+           (TSys.read_file caps (root / ".tvcsignore")))
+    with Failure _ -> []
+  in
+  fun name ->
+    name.[0] = '.'
+    || List.exists (function
+         | [%s "*" ^ ext] when ext <> "" -> Filename.check_suffix name ext
+         | p -> p = name) pats
+@
+
+\subsection{The command [[commit]]}
+
+<<function [[TinyVCS.new_commit]]>>=
+(* commit commits the work tree's snapshot on the current branch. *)
+let new_commit r (s : op) msg =
+  let snap = snapshot r in
+  (match tip r with
+   | Some c when (commit r c).tree = snap -> error "nothing to commit"
+   | _ -> ());
+  let c =
+    put r (Commit { tree = snap; parents = Option.to_list (tip r);
+                    date = now r.caps; author = author r.caps;
+                    msg = msg ^ "\n" })
+  in
+  record r ("commit " ^ short c) (moved s c);
+  say r (s.current ^ ": " ^ hex c ^ "\n")
+@
+
+The test for [["nothing to commit"]] compares two hashes, and this is enough to know that
+no file changed in the whole project.
+
+Then the new commit has the current one as its parent, and the current branch moves to it:
+
+<<function [[TinyVCS.tip]]>>=
+let tip (r : repo) : hash option =
+  let s = state r in List.assoc_opt s.current s.branches
+@
+
+<<function [[TinyVCS.moved]]>>=
+(* The branches, with the current one moved to c. *)
+let moved (s : op) (c : hash) : (branch * hash) list =
+  (s.current, c) :: List.remove_assoc s.current s.branches
+@
+
+The first commit has no parent, and in this case [<TinyVCS.tip()>] is [[None]]. The other
+functions of this kind are:
+
+<<function [[TinyVCS.tree_of_commit]]>>=
+let tree_of_commit r = function Some c -> tree r (commit r c).tree | None -> []
+@
+
+<<function [[TinyVCS.tip_or_fail]]>>=
+let tip_or_fail r = match tip r with Some h -> h | None -> error "no commit yet"
+@
+
+<<function [[TinyVCS.author]]>>=
+let author caps =
+  getenv_opt caps "TINYVCS_AUTHOR" ||| (getenv_opt caps "USER" ||| "nobody")
+@
+
+<<function [[TinyVCS.say]]>>=
+let say r s = TSys.print r.caps s
+@
+
+<<function [[TinyVCS.short]]>>=
+let short h = String.sub (hex h) 0 10
+@
+
+<<function [[TinyVCS.first_line]]>>=
+let first_line = function [%s l ^ "\n" ^ _rest] -> l | s -> s
+@
+
+\subsection{The command [[init]]}
+
+A new repository contains only one object, an operation without branches:
+
+<<function [[TinyVCS.init]]>>=
+(* init makes an empty repository in dir. *)
+let init (caps : caps) (dir : Fpath.t) : unit =
+  if TSys.exists caps (dir / ".tvcs") then error (!!dir ^ "/.tvcs exists");
+  TSys.mkdir caps (dir / ".tvcs");
+  let r = load caps dir in
+  save r { prev = None; odate = now caps; what = "init"; current = "master";
+           branches = [] }
+@
+
+\section{Branches}
+\label{sec:vcs-switch}
+
+<<function [[TinyVCS.new_branch]]>>=
+(* branch b makes a branch at the tip. *)
+let new_branch r (s : op) b =
+  if List.mem_assoc b s.branches then
+    error (Printf.sprintf "branch %s exists" b);
+  record r ("branch " ^ b) ((b, tip_or_fail r) :: s.branches)
+@
+
+<<function [[TinyVCS.list_branches]]>>=
+let list_branches r (s : op) =
+  List.iter (fun (b, h) ->
+    say r ((if b = s.current then "*" else " ") ^ " " ^ b ^ " " ^ short h
+           ^ "\n")) s.branches
+@
+
+A new branch is a new line in the operation, and no file is copied. This is why the branches are so cheap in the systems of this
+family, while in CVS a branch had to be written in each file.
+
+\subsection{From a tree to the files}
+
+To switch to another branch, the files on the disk must become those of its tree:
+
+<<function [[TinyVCS.checkout]]>>=
+let checkout r (old : hash option) (nw : hash) : unit =
+  let rec rm_rf p =
+    if TSys.is_directory r.caps p then
+      List.iter (fun f -> rm_rf (p / f)) (TSys.readdir r.caps p);
+    TSys.remove r.caps p
+  in
+  (* A function, not an or-pattern with variables, which tiny-ml does
+   * not read. *)
+  let write p h x =
+    if TSys.exists r.caps p && TSys.is_directory r.caps p then rm_rf p;
+    TSys.write_file r.caps p (blob r h);
+    TSys.set_executable r.caps p x in
+  let rec go dir (old : tree) (nw : tree) =
+    List.iter (fun (name, _) ->
+      if not (List.mem_assoc name nw) then
+        (try rm_rf (dir / name) with Failure _ -> ())) old;
+    nw |> List.iter (fun (name, e) ->
+      let p = dir / name in
+      if List.assoc_opt name old <> Some e then
+        match e with
+        | Dir h ->
+            let sub =
+              match List.assoc_opt name old with
+              | Some (Dir o) -> tree r o
+              | _ -> []
+            in
+            if TSys.exists r.caps p && not (TSys.is_directory r.caps p) then
+              TSys.remove r.caps p;
+            if not (TSys.exists r.caps p) then TSys.mkdir r.caps p;
+            go p sub (tree r h)
+        | File h -> write p h false
+        | Exec h -> write p h true
+        | Conflict c -> write p c.text false) in
+  go r.root (match old with Some t -> tree r t | None -> []) (tree r nw)
+@
+
+The function receives the tree [[old]] that is on the disk now. Comparing the two trees is much faster than
+writing all the files, because a directory with the same hash in both is skipped entirely. It is also necessary, to know
+which files must be removed. A file that is in neither of the trees, such as an ignored
+one, is not touched.
+
+The complicated cases are those where a file becomes a directory, or the opposite. The old one must
+be removed first.
+
+\subsection{The command [[switch]]}
+
+<<function [[TinyVCS.switch]]>>=
+let switch r (s : op) b =
+  clean r;
+  let h = branch_or_fail s b in
+  checkout r (Option.map (fun c -> (commit r c).tree) (tip r))
+    (commit r h).tree;
+  record_at r b ("switch " ^ b) s.branches
+@
+
+<<function [[TinyVCS.branch_or_fail]]>>=
+let branch_or_fail (s : op) b =
+  match List.assoc_opt b s.branches with
+  | Some h -> h
+  | None -> error ("no branch " ^ b)
+@
+
+What happens to the changes that are not committed? [<TinyVCS.checkout()>] would overwrite
+them. So the commands that change the files start with this verification:
+
+<<function [[TinyVCS.clean]]>>=
+(* The work tree must be the tip's before a switch, a merge or a pull. *)
+let clean r =
+  if tree r (snapshot r) <> tree_of_commit r (tip r) then
+    error "uncommitted changes: commit first"
+@
+
+\section{Comparing trees}
+\label{sec:vcs-changes}
+
+This function gives the files that differ between two trees, each with its two entries:
+
+<<function [[TinyVCS.changes]]>>=
+(* The files that differ between two trees: path, before, after. *)
+let rec changes r prefix (a : tree) (b : tree) =
+  let names = List.sort_uniq compare (List.map fst a @ List.map fst b) in
+  List.concat_map (fun name ->
+    let p = join prefix name in
+    match List.assoc_opt name a, List.assoc_opt name b with
+    | x, y when x = y -> []
+    | Some (Dir x), Some (Dir y) -> changes r p (tree r x) (tree r y)
+    | Some (Dir x), y ->
+        changes r p (tree r x) [] @ (if y = None then [] else [ p, None, y ])
+    | x, Some (Dir y) ->
+        (if x = None then [] else [ p, x, None ]) @ changes r p [] (tree r y)
+    | x, y -> [ p, x, y ]) names
+@
+
+Here again the hashes do the work: in the first case, [[x = y]] can be a directory with a thousand files. The other cases go down in the
+directories, on one side or both. A file in only one of the trees has [[None]] on the other side.
+
+<<function [[TinyVCS.join]]>>=
+(* The path of name in the directory prefix, "" being the root. *)
+let join (prefix : string) (name : string) : string =
+  if prefix = "" then name else prefix ^ "/" ^ name
+@
+
+The command [[status]] compares the last commit with the files as they are:
+
+<<function [[TinyVCS.status]]>>=
+(* status prints the files changed since the tip, then the conflicts
+ * committed and not yet resolved. *)
+let status r =
+  let snap = snapshot r in
+  List.iter (fun (p, a, b) ->
+    say r ((match a, b, b with
+      | _, _, Some (Conflict _) -> "C"
+      | None, _, _ -> "A"
+      | _, None, _ -> "R"
+      | _ -> "M") ^ " " ^ p ^ "\n"))
+    (changes r "" (tree_of_commit r (tip r)) (tree r snap));
+  let rec conflicts prefix es = List.concat_map (fun (n, e) ->
+    let p = join prefix n in
+    match e with
+    | Conflict _ -> [ p ]
+    | Dir h -> conflicts p (tree r h)
+    | _ -> []) es in
+  List.iter (fun p -> say r (Printf.sprintf "C %s\n" p))
+    (conflicts "" (tree r snap))
+@
+
+It needs no special code for the files on the disk, because [<TinyVCS.snapshot()>] makes a tree of them. The
+objects are added to the table, but this command does not call [<TinyVCS.save()>], so they disappear
+with the process.
+
+The second part looks for the conflicts that are already in the commit. They are not changes, but the user should not forget them.
+
+\section{Comparing texts}
+\label{sec:vcs-diff}
+
+\subsection{The shortest edit}
+
+What is the difference between two files? There are many answers. One can always say that all the lines of the
+first file are deleted, and all those of the second one inserted. We want the shortest answer, and
+this is the same as keeping as many lines as possible.
+
+Eugene Myers found in 1986 a nice way to see the problem~\cite{myers-diff}. Let us compare the
+file [[A B C]] with the file [[B C D]], where each letter is a line. We draw a
+grid with the first file at the top and the second one on the left:
+\begin{vdiagram}
+      x = 0     1     2     3
+             A     B     C
+   y = 0  o=====o-----+-----+         right:     a line of the
+          |     | \   |     |                    first file deleted
+     B    |     |   \ |     |
+       1  +-----+-----o-----+         down:      a line of the
+          |     |     | \   |                    second file inserted
+     C    |     |     |   \ |
+       2  +-----+-----+-----o         diagonal:  the two lines
+          |     |     |     |                    are the same
+     D    |     |     |     |
+       3  +-----+-----+-----o
+\end{vdiagram}
+
+A path from the top left corner to the bottom right one is a way to go from the first file to the second. A
+step to the right or down costs 1, and a diagonal is free. The best path is marked with [[o]]: [[A]] is
+deleted, [[B]] and [[C]] are kept, and [[D]] is inserted. It costs 2.
+
+We could compute the cost of every point of the grid, but for two files of 1~000 lines
+there are a million points. The idea of Myers is to look first at all the points that one can reach with
+0~edits, then with 1, then with 2, and to stop when the corner is reached. If the two files are similar, which is the usual
+case, it stops very early.
+
+And there are not many points to remember. After [[d]] edits, on each
+diagonal, only the furthest point is interesting:
+
+<<function [[TinyVCS.matches]]>>=
+(* Myers' algorithm: the shortest edit script, as the pairs (i, j) of
+ * the lines kept, a's line i being b's line j.
+ *
+ * At (x, y), x lines of a and y lines of b are done. An edit adds 1 to x
+ * (a line deleted) or to y (a line inserted). A line kept adds 1 to
+ * both, so it costs nothing and stays on the diagonal k = x - y.
+ * v.(max + k) is the furthest x reached on the diagonal k. Step d
+ * computes it with d edits, from what step d - 1 reached on the
+ * diagonals k - 1 and k + 1. For a = A B C and b = B C D:
+ *
+ *     d = 0   k = 0    (0, 0)              A is not B
+ *     d = 1   k = -1   (0, 1)              B inserted
+ *             k = 1    (1, 0) -> (3, 2)    A deleted, B and C kept
+ *     d = 2   k = -2   (0, 2)              B and C inserted
+ *             k = 0    (3, 2) -> (3, 3)    D inserted: the end
+ *
+ * trace keeps the v from before each step, to come back from the end. *)
+let matches (a : string array) (b : string array) =
+  let n = Array.length a and m = Array.length b in
+  let max = n + m in
+  let v = Array.make (2 * max + 2) 0 in
+  let trace = ref [] in
+  let rec step d =
+    trace := Array.copy v :: !trace;
+    let rec diag k =
+      if k > d then None
+      else begin
+        let x =
+          if k = -d || (k <> d && v.(max + k - 1) < v.(max + k + 1)) then
+            v.(max + k + 1)
+          else v.(max + k - 1) + 1
+        in
+        let x = ref x in
+        while !x < n && !x - k < m && a.(!x) = b.(!x - k) do incr x done;
+        v.(max + k) <- !x;
+        if !x >= n && !x - k >= m then Some d else diag (k + 2)
+      end in
+    match diag (-d) with Some d -> d | None -> step (d + 1) in
+  let d = if max = 0 then 0 else step 0 in
+  (* Back from (n, m) through the saved rows. *)
+  let pairs = ref [] and x = ref n and y = ref m in
+  !trace |> List.iteri (fun i vd ->
+    let d = d - i in
+    let k = !x - !y in
+    let pk =
+      if k = -d || (k <> d && vd.(max + k - 1) < vd.(max + k + 1)) then k + 1
+      else k - 1
+    in
+    let px = if d = 0 then 0 else vd.(max + pk) in
+    let py = px - pk in
+    while !x > px && !y > py do
+      decr x; decr y; pairs := (!x, !y) :: !pairs
+    done;
+    if d > 0 then (x := px; y := py));
+  !pairs
+@
+
+The first half computes the steps, with [[v]] as the only state. In [[diag]], the [[if]] chooses between the two ways to arrive on the diagonal [[k]], and
+the [[while]] then follows the free steps as far as possible. The second half goes back from the corner. At each
+step, it does the same choice again with the saved copy of [[v]], and notes the lines that were kept.
+
+The function does not return the edits but the pairs of lines that are kept. The merge will need them in this form,
+and the edits are what is between them.
+
+The files are first cut in lines:
+
+<<function [[TinyVCS.lines]]>>=
+(* The lines of s, each with its newline; the last may lack one. *)
+let lines s =
+  let n = String.length s in
+  let rec go pos acc =
+    if pos >= n then List.rev acc
+    else match String.index_from_opt s pos '\n' with
+      | Some i -> go (i + 1) (String.sub s pos (i - pos + 1) :: acc)
+      | None -> List.rev (String.sub s pos (n - pos) :: acc) in
+  Array.of_list (go 0 [])
+@
+
+Each line keeps its newline. In this way a file that does not end with a newline is different
+from one that does, and nothing is lost when the lines are put together again.
+
+\subsection{The unified format}
+
+The format of the output was not invented here. It is the {unified} format, understood by the program
+[[patch]] and by most programmers:
+\begin{verbatim}
+--- a/a.txt
++++ b/a.txt
+@@ -1,1 +1,2 @@
+ hello
++more
+\end{verbatim}
+The line with [[@@]] says which lines are shown, by their first number and their count, in the old file and then in the new one.
+
+<<function [[TinyVCS.unified]]>>=
+let unified (path_a : Fpath.t) (path_b : Fpath.t) (a : string) (b : string)
+    : string =
+  let a = lines a and b = lines b in
+  let ms = Array.of_list (matches a b) in
+  (* The edits are the runs of lines between matches. *)
+  let hunks = ref [] and pa = ref 0 and pb = ref 0 in
+  Array.iter (fun (i, j) ->
+    if i > !pa || j > !pb then hunks := (!pa, i, !pb, j) :: !hunks;
+    pa := i + 1; pb := j + 1) ms;
+  if !pa < Array.length a || !pb < Array.length b then
+    hunks := (!pa, Array.length a, !pb, Array.length b) :: !hunks;
+  let edits = List.rev !hunks in
+  if edits = [] then ""
+  else begin
+    let buf = Buffer.create 256 in
+    Printf.bprintf buf "--- %s\n+++ %s\n" !!path_a !!path_b;
+    (* Edits whose contexts touch go in one hunk. *)
+    let rec groups = function
+      | [] -> []
+      | e :: rest ->
+          let rec take (_, a1, _, _) acc = function
+            | ((a0', _, _, _) as e') :: rest when a0' - a1 <= 6 ->
+                take e' (e' :: acc) rest
+            | rest -> List.rev acc, rest in
+          let g, rest = take e [ e ] rest in
+          g :: groups rest in
+    groups edits |> List.iter (fun g ->
+      let (a0, _, b0, _) = List.hd g
+      and (_, a1, _, b1) = List.nth g (List.length g - 1) in
+      let s = max 0 (a0 - 3) and e = min (Array.length a) (a1 + 3) in
+      let sb = b0 - (a0 - s) and eb = b1 + (e - a1) in
+      Printf.bprintf buf "@@ -%d,%d +%d,%d @@\n"
+        (if e = s then s else s + 1) (e - s)
+        (if eb = sb then sb else sb + 1) (eb - sb);
+      let at = ref s in
+      List.iter (fun (a0, a1, b0, b1) ->
+        for i = !at to a0 - 1 do Buffer.add_string buf (line " " a.(i)) done;
+        for i = a0 to a1 - 1 do Buffer.add_string buf (line "-" a.(i)) done;
+        for j = b0 to b1 - 1 do Buffer.add_string buf (line "+" b.(j)) done;
+        at := a1) g;
+      for i = !at to e - 1 do Buffer.add_string buf (line " " a.(i)) done);
+    Buffer.contents buf
+  end
+@
+
+There are three steps. The first one makes the list of the edits, each with the interval of
+lines that it replaces in [[a]] and the one it puts from [[b]]. The second one groups the edits that are close. Three lines are
+shown before and after an edit, so two edits with at most 6 lines between them would show some lines twice. The third step prints
+each group.
+
+The end of a file without a newline has its own notation, invented by GNU diff:
+
+<<function [[TinyVCS.ends_nl]]>>=
+let ends_nl l = l <> "" && l.[String.length l - 1] = '\n'
+@
+
+<<function [[TinyVCS.line]]>>=
+(* A line after its prefix, with a note when it lacks its newline. *)
+let line prefix l =
+  if ends_nl l then prefix ^ l
+  else prefix ^ l ^ "\n\\ No newline at end of file\n"
+@
+
+\subsection{The commands [[diff]] and [[show]]}
+
+<<function [[TinyVCS.diff]]>>=
+(* diff compares the work tree with the tip or with a commit, or two
+ * commits with each other; a commit is typed as its 40 digits. *)
+let diff r commits =
+  let tree_at c =
+    let h = try Sha1.of_hex c
+            with Invalid_argument _ -> error ("missing object " ^ c) in
+    tree r (commit r h).tree in
+  let a, b = match commits with
+    | [] -> tree_of_commit r (tip r), tree r (snapshot r)
+    | [ c ] -> tree_at c, tree r (snapshot r)
+    | c1 :: c2 :: _ -> tree_at c1, tree_at c2 in
+  List.iter (fun (p, x, y) ->
+    let path side e =
+      Fpath.v (if e = None then "/dev/null" else side ^ "/" ^ p) in
+    say r (unified (path "a" x) (path "b" y)
+             (text_of r x) (text_of r y)))
+    (changes r "" a b)
+@
+
+Without argument, the command compares the last commit with the files, and with one or two commits it uses their trees.
+A file that does not exist is called [[/dev/null]], as for the other tools.
+
+<<function [[TinyVCS.content]]>>=
+(* The text of a file entry: its blob, or a conflict's text with the
+ * markers; None for a directory or no entry. *)
+let content (e : entry option) : hash option =
+  match e with
+  | Some (File h) -> Some h
+  | Some (Exec h) -> Some h
+  | Some (Conflict c) -> Some c.text
+  | Some (Dir _) | None -> None
+@
+
+<<function [[TinyVCS.text_of]]>>=
+let text_of (r : repo) (e : entry option) : string =
+  match content e with Some h -> blob r h | None -> ""
+@
+
+The command [[show]] prints a file of the last commit. It follows a path in the trees, one name at a time:
+
+<<function [[TinyVCS.show]]>>=
+(* show prints a file of the tip. *)
+let show r path =
+  let rec find es = function
+    | [ n ] ->
+        (match content (List.assoc_opt n es) with
+         | Some h -> blob r h
+         | None -> error ("no file " ^ path))
+    | n :: rest ->
+        (match List.assoc_opt n es with
+         | Some (Dir h) -> find (tree r h) rest
+         | _ -> error ("no file " ^ path))
+    | [] -> error "no file" in
+  say r (find (tree_of_commit r (tip r)) (String.split_on_char '/' path))
+@
+
+\subsection{The command [[log]]}
+
+<<function [[TinyVCS.log]]>>=
+(* log prints the commits newest first, each once. Commits of the same
+ * date (within a second, or TINYVCS_DATE's) come in the order reached,
+ * breadth first. *)
+let log r =
+  let seen = Hashtbl.create 64 in
+  let newest_first =
+    List.sort (fun a b -> compare (commit r b).date (commit r a).date) in
+  let rec go hs =
+    match newest_first hs with
+    | [] -> ()
+    | h :: rest ->
+        let c = commit r h in
+        Hashtbl.add seen h ();
+        say r (short h ^ " " ^ c.author ^ " " ^ first_line c.msg ^ "\n");
+        go (rest
+            @ List.filter (fun p ->
+                not (Hashtbl.mem seen p) && not (List.mem p rest))
+                c.parents) in
+  go (Option.to_list (tip r))
+@
+
+With one parent for each commit, the history would be a list. With the merges it is a graph, so a commit can be reached by
+two ways, and the table [[seen]] avoids printing it twice. The list [[hs]] contains the commits that are reached but not
+printed, and the most recent one is taken first. In this way the commits of two branches are mixed by date.
+
+\section{Merging}
+\label{sec:vcs-merge}
+
+Two branches have modified the same project, and we want one version with the changes of both. Suppose
+that a line is [[Hello]] in one version and [[hello]] in the other. Which one is right? With two versions, it is impossible
+to say. We also need the version from which both started. If it was [[hello]], then only the first branch
+modified the line, and the answer is [[Hello]]. This is why a merge takes three versions: the {base}, ours, and theirs.
+
+The rule is the same at every level, for a tree, for a file, and for a group of lines:
+\begin{itemize}
+\item if both sides are the same, take it;
+\item if one side is the same as the base, take the other one;
+\item if both have changed, look inside. If there is no inside, it is a conflict.
+\end{itemize}
+
+\subsection{The common ancestor}
+
+The base is a commit from which both branches descend. There are many of them, and the best is the
+last one, after which the branches have separated:
+
+<<function [[TinyVCS.ancestors]]>>=
+(* The ancestors of a commit, itself included. *)
+let ancestors r h =
+  let seen = Hashtbl.create 64 in
+  let rec go h =
+    if not (Hashtbl.mem seen h) then (
+      Hashtbl.add seen h ();
+      List.iter go (commit r h).parents)
+  in
+  go h;
+  seen
+@
+
+<<function [[TinyVCS.lca]]>>=
+(* A best common ancestor is common to both, and no other common one is
+ * below it. Of several, the smallest hash, to be deterministic. *)
+let lca r a b =
+  let aa = ancestors r a and ab = ancestors r b in
+  let common =
+    Hashtbl.fold (fun h () acc -> if Hashtbl.mem ab h then h :: acc else acc)
+      aa []
+  in
+  let below = Hashtbl.create 64 in
+  List.iter (fun h ->
+    List.iter (fun p ->
+      Hashtbl.iter (fun x () -> Hashtbl.replace below x ()) (ancestors r p))
+      (commit r h).parents) common;
+  let best = List.filter (fun h -> not (Hashtbl.mem below h)) common in
+  List.nth_opt (List.sort compare best) 0
+@
+
+It would be tempting to take the common ancestor with the most recent date. But the dates come from the clocks of
+different machines, and a clock can be wrong. Here only the graph is used. The function takes all the common
+ancestors, removes those that are the ancestor of another one, and what remains is the best.
+
+Sometimes two commits remain, when each branch was merged in the other. Git merges them to
+make a virtual base. Here one of the two is chosen, always the same.
+
+\subsection{Merging the trees}
+
+<<function [[TinyVCS.merge_trees]]>>=
+(* Three trees merged entry by entry, and the paths of the conflicts. *)
+let rec merge_trees r base ours theirs prefix =
+  let names =
+    List.sort_uniq compare
+      (List.concat_map (List.map fst) [ base; ours; theirs ])
+  in
+  let conflicts = ref [] in
+  let es = names |> List.filter_map (fun name ->
+    let b = List.assoc_opt name base and o = List.assoc_opt name ours
+    and t = List.assoc_opt name theirs in
+    let p = join prefix name in
+    if o = t then Option.map (fun e -> name, e) o
+    else if o = b then Option.map (fun e -> name, e) t
+    else if t = b then Option.map (fun e -> name, e) o
+    else match o, t with
+      | Some (Dir x), Some (Dir y) ->
+          let bt = match b with Some (Dir z) -> tree r z | _ -> [] in
+          let es, cs = merge_trees r bt (tree r x) (tree r y) p in
+          conflicts := !conflicts @ cs;
+          if es = [] then None else Some (name, Dir (put r (Tree es)))
+      | (Some (Dir _), _ | _, Some (Dir _)) ->
+          (* A file against a directory: ours is kept. *)
+          conflicts := !conflicts @ [ p ];
+          Option.map (fun e -> name, e) o
+      | _ ->
+          let merged, conflict =
+            merge3 (text_of r b) (text_of r o) (text_of r t)
+          in
+          let exec = function Some (Exec _) -> true | _ -> false in
+          let h = put r (Blob merged) in
+          if conflict || o = None || t = None then begin
+            conflicts := !conflicts @ [ p ];
+            Some (name, Conflict { text = h; base = content b;
+                                   ours = content o; theirs = content t })
+          end
+          else Some (name, if exec o || exec t then Exec h else File h)) in
+  es, !conflicts
+@
+
+You can recognize the three rules in the first tests of [[filter_map]]. They compare entries, so hashes, and
+a file modified on one side only is never opened. This works also for the files that were created or deleted, where an entry is [[None]].
+
+When both sides changed, the inside of two directories is another merge of trees, and the inside of two
+files is the merge of their lines. If one side deleted a file that the other one modified, the text can be merged, but it is
+marked as a conflict because a person should look at it.
+
+\subsection{Merging the lines}
+
+The algorithm for the lines is called diff3, from the \unix program of the same name. It first computes two differences, from the
+base to ours and from the base to theirs. A line of the base that is kept in both is
+{stable}. The stable lines cut the three files in chunks:
+\begin{vdiagram}
+    base     ours     theirs           the result
+
+     a        a        a      stable        a
+     b        B        b                    B       only ours changed
+     c        c        c      stable        c
+     d        d        D                    D       only theirs changed
+     e        e        e      stable        e
+     f        F        X                    a conflict
+\end{vdiagram}
+
+Here is the state of the algorithm. The names [[o]], [[a]], and [[b]] are those of the article that
+studies diff3 formally~\cite{diff3-formal}:
+
+<<type [[TinyVCS.merging]]>>=
+(* What merge3() works with: the three texts as lines (O the base, A
+ * ours, B theirs, as in Khanna, Kunal and Pierce's paper), where A and B
+ * keep O's lines, and the merged text being written. *)
+type merging = {
+  o : string array;
+  a : string array;
+  b : string array;
+  (* A line i of O that A keeps as its line j: i maps to j. *)
+  in_a : (int, int) Hashtbl.t;
+  in_b : (int, int) Hashtbl.t;
+  out : Buffer.t;
+  mutable conflict : bool;
+}
+@
+
+<<function [[TinyVCS.merge3]]>>=
+let merge3 base ours theirs =
+  let kept a b =
+    let t = Hashtbl.create 64 in
+    List.iter (fun (i, j) -> Hashtbl.replace t i j) (matches a b);
+    t in
+  let o = lines base and a = lines ours and b = lines theirs in
+  let m = { o; a; b; in_a = kept o a; in_b = kept o b;
+            out = Buffer.create 256; conflict = false } in
+  merge_from m 0 0 0;
+  Buffer.contents m.out, m.conflict
+@
+
+The two tables come directly from [<TinyVCS.matches()>]: they say, for a line of the base, where it is in ours and in
+theirs. Then this function repeats the same step until the end of the files:
+
+<<function [[TinyVCS.next_stable]]>>=
+(* The next base line from k that both sides keep, after their lines ai
+ * and bi: the base line and its lines in ours and theirs. *)
+let rec next_stable (m : merging) k ai bi : (int * int * int) option =
+  if k >= Array.length m.o then None
+  else match Hashtbl.find_opt m.in_a k, Hashtbl.find_opt m.in_b k with
+    | Some x, Some y when x >= ai && y >= bi -> Some (k, x, y)
+    | _ -> next_stable m (k + 1) ai bi
+@
+
+<<function [[TinyVCS.merge_from]]>>=
+(* The merge from base line i, ours' line ai and theirs' line bi: the
+ * unstable chunk up to the next stable line, that line, and the rest. *)
+let rec merge_from (m : merging) i ai bi : unit =
+  match next_stable m i ai bi with
+  | Some (k, x, y) ->
+      if k > i || x > ai || y > bi then chunk m i k ai x bi y;
+      Buffer.add_string m.out m.o.(k);
+      merge_from m (k + 1) (x + 1) (y + 1)
+  | None ->
+      let no = Array.length m.o and na = Array.length m.a
+      and nb = Array.length m.b in
+      if i < no || ai < na || bi < nb then chunk m i no ai na bi nb
+@
+
+The integers [[i]], [[ai]], and [[bi]] are the current positions in the three files. What is before the next stable line
+is a chunk, possibly empty. Then the stable line is copied, and the three positions go after it.
+
+<<function [[TinyVCS.chunk]]>>=
+(* An unstable chunk: base's lines ox to oy, ours' ax to ay, theirs' bx
+ * to by. *)
+let chunk (m : merging) ox oy ax ay bx by : unit =
+  let sub arr x y = Array.to_list (Array.sub arr x (y - x)) in
+  let so = sub m.o ox oy and sa = sub m.a ax ay
+  and sb = sub m.b bx by in
+  if sa = so then emit m m.b bx by
+  else if sb = so || sa = sb then emit m m.a ax ay
+  else begin
+    m.conflict <- true;
+    Buffer.add_string m.out "<<<<<<< ours\n"; emit_side m m.a ax ay;
+    Buffer.add_string m.out "||||||| base\n"; emit_side m m.o ox oy;
+    Buffer.add_string m.out "=======\n"; emit_side m m.b bx by;
+    Buffer.add_string m.out ">>>>>>> theirs\n"
+  end
+@
+
+And here are the three rules for the last time, on lists of lines. In the last case, the three versions are written between the
+marks. Many tools show only two of them, but without the base, one cannot see what each side wanted to do.
+
+<<function [[TinyVCS.emit_side]]>>=
+(* Inside a conflict, a side's last line gets a newline before the
+ * next marker. *)
+let emit_side (m : merging) (arr : string array) x y : unit =
+  emit m arr x y;
+  if y > x && not (ends_nl arr.(y - 1)) then Buffer.add_char m.out '\n'
+@
+
+<<function [[TinyVCS.emit]]>>=
+let emit (m : merging) (arr : string array) x y : unit =
+  for i = x to y - 1 do Buffer.add_string m.out arr.(i) done
+@
+
+\subsection{The command [[merge]]}
+
+<<function [[TinyVCS.merge]]>>=
+(* merge b merges the branch b into the current one: nothing when b is
+ * an ancestor, a fast-forward when b descends from the tip, otherwise a
+ * merge commit, with its conflicts committed. *)
+let merge r (s : op) b =
+  clean r;
+  let theirs = branch_or_fail s b and ours = tip_or_fail r in
+  match lca r ours theirs with
+  | Some base when base = theirs -> say r "already merged\n"
+  | Some base when base = ours ->
+      checkout r (Some (commit r ours).tree) (commit r theirs).tree;
+      record r (Printf.sprintf "merge %s (fast-forward)" b) (moved s theirs);
+      say r ("fast-forward to " ^ short theirs ^ "\n")
+  | base ->
+      let es, conflicts =
+        merge_trees r (tree_of_commit r base)
+          (tree_of_commit r (Some ours))
+          (tree_of_commit r (Some theirs)) ""
+      in
+      let t = put r (Tree es) in
+      let c =
+        put r (Commit { tree = t; parents = [ ours; theirs ];
+                        date = now r.caps; author = author r.caps;
+                        msg = Printf.sprintf "merge %s\n" b })
+      in
+      checkout r (Some (commit r ours).tree) t;
+      record r ("merge " ^ b) (moved s c);
+      List.iter (fun p -> say r (Printf.sprintf "conflict: %s\n" p)) conflicts;
+      say r (s.current ^ ": " ^ hex c ^ "\n")
+@
+
+There are three cases, and the first two do not merge anything:
+\begin{vdiagram}
+   already merged          fast-forward            a real merge
+
+   o---theirs---ours       o---ours---theirs       o---base---ours
+                                                         \
+                                                          theirs
+\end{vdiagram}
+
+In the second case, our branch has no commit of its own since the separation. It is enough to move its name to the other
+commit. It is called a {fast-forward}.
+
+In the third case, the new commit has two parents. With this information a later merge of the same branches will find
+a more recent base, and will not see the same changes, or the same conflicts, again.
+
+\section{Undoing}
+\label{sec:vcs-undo}
+
+The operations are linked, so to print the history of the repository is easy:
+
+<<function [[TinyVCS.ops]]>>=
+(* ops prints the operations, newest first. *)
+let ops r =
+  let rec go h =
+    let o = op_at r h in
+    say r (short h ^ " " ^ o.what ^ "\n");
+    Option.iter go o.prev in
+  go (head r)
+@
+
+Here it is after the [[undo]] of the example:
+\begin{verbatim}
+$ tiny-vcs ops
+06ac7a97a2 undo merge feature
+8ba5d677a3 merge feature
+9f725d4b0d commit ef1b9d151f
+ce319f2421 switch master
+95fbb315c0 commit ff36184480
+1be27e1a78 switch feature
+9ea7bc9fbe branch feature
+acf773cab2 commit 6a54a08293
+250121f834 init
+\end{verbatim}
+
+You can see that [[undo]] does not remove the last operation. It adds one more:
+
+<<function [[TinyVCS.undo]]>>=
+(* undo goes back to the state before the last operation; the work tree
+ * follows when it is clean. *)
+let undo r (s : op) =
+  let prev = match s.prev with Some p -> p | None -> error "nothing to undo" in
+  let before = op_at r prev in
+  let old_tree = Option.map (fun c -> (commit r c).tree) (tip r) in
+  let back =
+    Option.map (fun c -> (commit r c).tree)
+      (List.assoc_opt before.current before.branches) in
+  if Some (snapshot r) = old_tree || old_tree = None then
+    (match back with Some t -> checkout r old_tree t | None -> ());
+  record_at r before.current ("undo " ^ s.what) before.branches;
+  say r (Printf.sprintf "undid: %s\n" s.what)
+@
+
+The new operation has the branches of the one before the last. Nothing is lost, and in particular an
+[[undo]] can be undone. The drawback is that a second [[undo]] does not go further in the past, but returns to where we
+were.
+
+The files follow only if they are the same as in the last commit. Otherwise they contain some work that is recorded nowhere, and it is better not
+to touch them. Be careful with the [[undo]] of a commit: the files go back to their state before this
+commit too, and your last changes are not on the disk anymore. They are in the
+store, and a second [[undo]] brings them back.
+
+\section{Other repositories}
+\label{sec:vcs-remotes}
+
+Two persons work each in their own repository, and exchange commits. With names that depend only on the content, there is
+nothing to negotiate. The same commit has the same name everywhere, and to send a branch is to copy the objects that the other does not have:
+
+<<function [[TinyVCS.copy]]>>=
+(* [copy src dst h] copies the objects that h reaches and dst lacks. *)
+let rec copy (src : repo) (dst : repo) (h : hash) : unit =
+  if not (Hashtbl.mem dst.index h) then begin
+    add dst h (Hashtbl.find src.index h);
+    match get src h with
+    | Commit c -> copy src dst c.tree; List.iter (copy src dst) c.parents
+    | Tree es -> List.iter (fun (_, e) -> match e with
+        | File h -> copy src dst h
+        | Exec h -> copy src dst h
+        | Dir h -> copy src dst h
+        | Conflict c ->
+            List.iter (Option.iter (copy src dst))
+              [ Some c.text; c.base; c.ours; c.theirs ]) es
+    | Blob _ | Op _ -> ()
+  end
+@
+
+If the other side has a commit, it has also its tree and all its ancestors. So the function can stop
+at the first object that is already there, and to send one commit of a long history is fast.
+
+Here a remote repository is only another directory. Git can also use the network, with a protocol that
+does the same search with fewer messages.
+
+<<function [[TinyVCS.clone]]>>=
+(* clone copies a repository: its branches' objects, its state and its
+ * tip's files. *)
+let clone (caps : caps) src dst =
+  let s = load caps (Fpath.v src) in
+  let st = state s in
+  TSys.mkdir caps (Fpath.v dst);
+  init caps (Fpath.v dst);
+  let r = load caps (Fpath.v dst) in
+  List.iter (fun (_, h) -> copy s r h) st.branches;
+  record_at r st.current ("clone " ^ src) st.branches;
+  Option.iter (fun c -> checkout r None (commit r c).tree) (tip r)
+@
+
+<<function [[TinyVCS.pull]]>>=
+(* pull brings the current branch from another repository, fast-forwarded
+ * or, when the two diverged, kept as pulled/branch to merge. *)
+let pull r (s : op) src =
+  clean r;
+  let sr = load r.caps (Fpath.v src) in
+  let theirs =
+    match List.assoc_opt s.current (state sr).branches with
+    | Some h -> h
+    | None -> error (src ^ " has no branch " ^ s.current)
+  in
+  copy sr r theirs;
+  match tip r with
+  | None ->
+      checkout r None (commit r theirs).tree;
+      record r ("pull " ^ src) (moved s theirs)
+  | Some ours ->
+      (match lca r ours theirs with
+       | Some b when b = theirs ->
+           say r "up to date\n";
+           record r ("pull " ^ src) s.branches
+       | Some b when b = ours ->
+           checkout r (Some (commit r ours).tree) (commit r theirs).tree;
+           record r ("pull " ^ src) (moved s theirs);
+           say r ("fast-forward to " ^ short theirs ^ "\n")
+       | _ ->
+           record r ("pull " ^ src)
+             (("pulled/" ^ s.current, theirs) :: s.branches);
+           say r (Printf.sprintf "diverged: merge pulled/%s\n" s.current))
+@
+
+[[pull]] never merges by itself. If the two branches have diverged, the branch of the other side is kept under the
+name [[pulled/master]], and it is the user who calls [[merge]].
+
+<<function [[TinyVCS.push]]>>=
+(* push sends the current branch to another repository, fast-forward only. *)
+let push r (s : op) dst =
+  let dr = load r.caps (Fpath.v dst) in
+  let ds = state dr and ours = tip_or_fail r in
+  (match List.assoc_opt s.current ds.branches with
+   | Some theirs when not (Hashtbl.mem (ancestors r ours) theirs) ->
+       error "not a fast-forward: pull first"
+   | _ -> ());
+  copy r dr ours;
+  record_at dr ds.current ("push from " ^ !!(r.root))
+    ((s.current, ours) :: List.remove_assoc s.current ds.branches);
+  say r (s.current ^ ": " ^ short ours ^ "\n")
+@
+
+[[push]] refuses to lose commits: the last commit of the other side must be among our ancestors. If this is not the case, one must first
+pull, and merge.
+
+The other side has now new commits, but its files on the disk did not move. If somebody works there, [[status]] will say that
+the new files were removed! Git refuses such a push, for this reason, unless the repository has no
+files on the disk. In t-IX it is better to pull from the other side.
+
+\section{Debugging}
+
+The store is a text, so [[cat .tvcs/objects]] is the best debugger, and [[ops]] shows what happened.
+
+The tests do not compare the output with one that was recorded. They verify some laws, on random files:
+\begin{itemize}
+\item [[patch]], the GNU program, applied to the old file with our [[diff]], gives the new file;
+\item [[switch]] gives back exactly the files that were committed;
+\item the merge of two branches that change different things has both changes, in both directions, and without conflict;
+\item [[undo]] gives back the branches as they were;
+\item after a crash, simulated by putting the old [[head]] back, the repository is in its old state;
+\item after a [[clone]], a [[push]], or a [[pull]], the log is the same on both sides.
+\end{itemize}
+
+Such laws are often easier to write than expected outputs, and one of them can find an error in a case that nobody has imagined.
+
+\section{What is missing}
+
+Each command reads the whole store, and reads all the files of the project. It is the price of the simplicity, and
+it would not work for a project with a long history. Git has an index for its objects, compresses them, and
+keeps similar objects as differences, in its {packs}.
+
+The store only grows. The objects of the operations that were undone stay forever, and a
+garbage collector would be useful. It would copy the objects that can still be reached into a new file, as the collector
+of a language does (Chapter~\ref{chap:ml-runtime}).
+
+Finally, a file that is renamed is seen as one file removed and another one added. The two have the same hash, so it is not difficult to find
+them, and this is a good first exercise.
+
 %******************************************************************************
 \chapter{Debugger and Tracer}
 %******************************************************************************

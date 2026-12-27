@@ -252,21 +252,20 @@ out of the commit and left alone.
 
 ## 10. Where the pass stands
 
-As of 2026-12-09:
+As of 2026-12-27:
 - Tidied: the modules of the introduction, then TinyVCS. TinyShell,
   TinyUtilities and TinyVCS, past 1,000 lines after later changes,
   came back under it (section 6).
   The tidied programs also use [%s], [%view] and let* where these
   read better (TinyVCS, TinyAssembler, TinyLinker, TinyBuildSystem,
   TinyUtilities, TinyShell).
-- TinyVCS has candidates left that the author has not yet decided on:
-  - odate in TinyVCS.op#, named so because commit# has a date field;
-  - checkout(), snapshot() and unified() have nested functions that
-    share locals (section 4's state record, if any is worth it);
-  - matches() (Myers' diff) does not explain v and the diagonals k:
-    a short comment with a small worked example could help;
-  - log() takes List.hd and List.tl of a sorted list, where a match
-    would do.
+- TinyVCS is finished (2026-12-27): matches() (Myers' diff) explains v
+  and its diagonals with a worked example, and log() matches its sorted
+  list where it took List.hd and List.tl. Two things stay as they are:
+  odate in TinyVCS.op#, because commit# has a date field, and the nested
+  functions of checkout(), snapshot() and unified(), which share only a
+  few locals. Its header said that undo sets head back, when undo
+  records an operation: a header is to be checked against a run.
 - TinyUtilities: its comments pass (section 7) is still to do.
 - Waiting for [@@deriving show] to move to mlpp (Derive.ml): TinyShell's
   assignment and TinyLibExecutable's [%s] sites, because a stanza

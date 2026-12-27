@@ -1,3 +1,4 @@
+(*s: tiny/TinyAssembler.mli *)
 (* tiny-as: assembles tiny-machine's assembly into an object for
  * tiny-lk, one file at a time. Its usage, by examples, is in [help] in
  * TinyAssembler.ml (what tiny-as -h prints).
@@ -201,6 +202,7 @@ val parse_line : string -> TinyLibMachine.line list
  * Asm.obj items pair each line with its line. *)
 type program = (TinyLibMachine.line * int) list
 
+(*s: signatures [[TinyAssembler]] *)
 (* [parse chan]: an error is reported with the file (Chan.origin) and the
  * line. *)
 val parse : Chan.i -> program
@@ -215,6 +217,8 @@ val assemble : Fpath.t -> program -> TinyLibExecutable.obj
 (* The object is marshalled by TinyLibExecutable.Object.encode(), which
  * is the form tiny-lk reads. *)
 val write : Chan.o -> TinyLibExecutable.obj -> unit
+(*e: signatures [[TinyAssembler]] *)
 
 (* The arguments start with the program's name; -h tells how. *)
 val main : < caps; .. > -> string array -> Exit.t
+(*e: tiny/TinyAssembler.mli *)

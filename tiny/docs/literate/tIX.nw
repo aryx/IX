@@ -1414,6 +1414,811 @@ uses, as in \plan. This costs some disk, and removes a complex part of the moder
 \label{chap:assembler}
 %files: TinyAssembler
 
+%claude:
+Before the compilers, programs were written with the instructions of the machine, and an
+{assembler} translated them to words. It was already a big progress over writing the
+numbers by hand. Today almost nobody writes a whole program like this, but a few
+lines of assembly remain at the bottom of every system.
+
+\section{Introduction}
+
+\subsection{Motivations}
+
+%claude:
+Why an assembler? In t-IX, a kernel in \ocaml cannot save the registers when an
+interrupt arrives, because \ocaml does not know the registers. It cannot return to
+a user program either. The first instructions of any program are also special, since they prepare the stack that
+the compilers suppose to be there. These parts, about 1~200 lines in the whole of t-IX, are written
+in assembly.
+
+%claude:
+An assembler is also the simplest compiler, and so a good one to read first. It has a lexer, a parser, a tree, and it
+generates code, like the big ones of the next chapters.
+
+%claude:
+Here are a few questions I hope this chapter will answer:
+\begin{itemize}
+\item What does an assembler do, and what does it leave to the linker?
+\item How can it accept a label that is defined later in the file?
+\item Does a parser always need a grammar and a generator?
+\item Why are there lines in assembly that are not instructions?
+\end{itemize}
+
+\subsection{The t-IX assembler: [[TinyAssembler]]}
+
+%claude:
+I will present [[TinyAssembler]], the command [[as]] of t-IX ([[tiny-as]] on the
+host). It is a file of about 400 lines, and it has few of them to write because the
+machine is regular, and because the previous chapter has done a part of the work.
+
+%claude:
+The \book{Assembler} explains [[5a]], the assembler of \plan for the ARM, which has 4~200 lines
+of C and Yacc. The two are more different than one would think. [[5a]] does not
+generate machine code! Its object is the tree of the source, and the linker chooses the
+instructions. This is an original choice of \plan, which has a clear advantage when the
+form of an instruction depends on an address. Here there is only one form, so
+[[TinyAssembler]] can generate the words at once, like the assemblers of \unix.
+
+\subsection{Other assemblers}
+
+%claude:
+Here are a few other assemblers, to compare:
+\begin{itemize}
+\item [[as]]~\cite{unix-assembler}, the assembler of \unix V7, for the PDP-11, has 3~600 lines. It is itself
+written in assembly.
+\item The GNU assembler~\cite{gnu-using-as} is the one called by gcc. It has around 350~000 lines, for
+many machines and many formats of objects. The syntax of this chapter is close to its own.
+\item NASM is popular for the x86, with 50~000 lines. It writes the
+destination first, as here.
+\item MMIXAL~\cite{mmixware}, by Donald Knuth, has 3~200 lines with their
+documentation. Like t-IX's, it was written for a machine designed for teaching.
+\end{itemize}
+
+%claude:
+The introduction of the \book{Assembler} says more about them.
+
+\subsection{Getting started}
+
+%claude:
+Let us write a function in [[double.s]], and a program that uses it in [[main.s]]:
+\begin{verbatim}
+ 1  $ cat main.s
+ 2  _start:
+ 3          li      r1, 20
+ 4          call    double
+ 5          sys     0
+ 6  $ cat double.s
+ 7  double:
+ 8          add     r1, r1, r1
+ 9          ret
+10  $ tiny-as main.s
+11  $ tiny-as double.s
+12  $ tiny-lk -raw -o prog main.o double.o
+13  $ tiny-cpu prog
+14  $ echo $?
+15  40
+\end{verbatim}
+
+%claude:
+There is no type and no declaration. The argument is in [[r1]] because the
+programmer decided it, and the result too. The system call~0 stops the program with the
+status in [[r1]], so we see 40 at Line~15.
+
+%claude:
+At Line~10, the assembler does not know where [[double]] is, and it says nothing. It will be the
+problem of the linker. But it does find the other errors, with their line:
+\begin{verbatim}
+$ tiny-as bad.s
+tiny-as: bad.s:2: not a register: r16
+$ tiny-as bad2.s
+tiny-as: bad2.s:2: immediate 40000 out of range
+\end{verbatim}
+
+\section{Overview}
+
+\subsection{Assembler principles}
+
+%claude:
+An assembler translates each line separately. This is the big difference with a compiler: there is no expression that contains
+another one, no scope, and no type. There are only four kinds of lines:
+\begin{vdiagram}
+   loop:   addi  r1, r1, -1      a label, and a real instruction
+           la    r2, table       a pseudo-instruction: one or two real ones
+           .word 12, 34          a directive: some data, or a layout
+           ; a comment
+\end{vdiagram}
+
+%claude:
+The only thing that connects two lines is a label, used in one and defined in another. The first assemblers read
+the source twice: once to compute the address of each label, and once
+to generate the code. It is no longer needed here. The object can contain
+holes, and the linker must fill the ones for the other files anyway. So even a
+branch to the previous line becomes a hole. The assembler has a single pass, and no table of
+labels.
+
+\subsection{The language}
+
+%claude:
+The help shows how the command is used, and lists what it accepts:
+
+<<constant [[TinyAssembler.usage]]>>=
+let usage = "usage: tiny-as [-o file.o | -S] file.s"
+@
+
+<<constant [[TinyAssembler.help]]>>=
+(* What -h prints: what tiny-as does, and examples *)
+let help = usage ^ {|
+
+tiny-as assembles tiny-machine's assembly into an object for tiny-lk,
+file.o by default. It reads TinyLibMachine's instructions, li, la, call,
+ret..., the machine's csrr, csrw, eret, csrrw, amoswap and wfi, and the
+directives .word .byte .ascii .asciz .space .align .text .data.
+
+In tiny/tests/TinyCPU_tests/, for example:
+  tiny-as hello.s                          hello.o: its words, its labels, the
+                                           places a label's address goes
+  tiny-lk -o hello hello.o && tiny-cpu hello            Hello, world
+An error names the file and the line: hello.s:3: not a register: r16
+  tiny-as -S hello.s                       prints the lines as parsed (the
+                                           compilers' -S text); they assemble
+                                           to the same object
+|}
+@
+
+%claude:
+The instructions are those of Table~\ref{tab:objects-instrs}. The destination is the
+first operand. The syntax of \plan and the one of \att do the opposite, which is a famous source of confusion.
+
+%claude:
+A directive starts with a dot. [[.word]], [[.byte]], [[.ascii]], and [[.asciz]] (which adds a 0
+at the end, for C) put data in the object. [[.space]] and [[.align]] reserve some
+space. [[.text]] and [[.data]] say if what follows is some code or some data that can be modified.
+
+\subsection{From the text to the object}
+
+%claude:
+The program is a pipeline of three functions:
+\begin{vdiagram}
+   x.s         _start:            li r1, 20
+      |
+      |  parse()       for each line of text:
+      |                   tokens()       Word "li"  Word "r1"  Comma  Word "20"
+      |                   parse_line()   Li (1, 20)
+      v
+   program     (Layout (Label "_start"), 1)  (Li (1, 20), 2)  ...
+      |
+      |  assemble()    for each line: assemble_line(), of the last chapter
+      v
+   object      Layout (Label "_start")  Chunk (...)  ...
+      |
+      |  write()
+      v
+   x.o
+\end{vdiagram}
+
+%claude:
+Here are their types in the interface:
+
+<<signatures [[TinyAssembler]]>>=
+(* [parse chan]: an error is reported with the file (Chan.origin) and the
+ * line. *)
+val parse : Chan.i -> program
+
+(* [assemble file prog] turns a program into an object
+ * (TinyLibExecutable.obj, which has an example): each line assembled
+ * by TinyLibExecutable.assemble_line(), in the file's order, after an
+ * Align 4. The lines' numbers only serve the errors, which say
+ * "file:n: ...". *)
+val assemble : Fpath.t -> program -> TinyLibExecutable.obj
+
+(* The object is marshalled by TinyLibExecutable.Object.encode(), which
+ * is the form tiny-lk reads. *)
+val write : Chan.o -> TinyLibExecutable.obj -> unit
+@
+
+\subsection{Code organization}
+
+%claude:
+The program is in the file [[tiny/TinyAssembler.ml]]. Table~\ref{tab:as-code} gives
+its parts with their number of lines, comments included. Almost everything is
+the parser, because the generation of the words is in [[TinyLibExecutable]].
+
+\begin{table}[!ht]\centering
+{\small
+\begin{tabular}{lclr}
+\toprule
+{\bf Function} & {\bf Sec.} & {\bf Entities} & {\bf Lines} \\
+\otoprule
+entry point & \ref{sec:as-main} & [<TinyAssembler.main()>] & 32 \\
+\midrule
+lexer & \ref{sec:as-lexing} & [<TinyAssembler.token>] [<TinyAssembler.tokens()>] & 80 \\
+operands & \ref{sec:as-operands} & [<TinyAssembler.reg()>] [<TinyAssembler.mem()>] & 63 \\
+instructions & \ref{sec:as-instrs} & [<TinyAssembler.instruction()>] & 96 \\
+directives & \ref{sec:as-directives} & [<TinyAssembler.directive()>] & 37 \\
+lines, files & \ref{sec:as-lines} & [<TinyAssembler.parse_line()>] [<TinyAssembler.parse()>] & 37 \\
+\midrule
+object & \ref{sec:as-object} & [<TinyAssembler.assemble()>] [<TinyAssembler.write()>] & 18 \\
+\bottomrule
+\end{tabular}
+}
+\caption{The sections of this chapter, and the code of [[TinyAssembler]].}
+\label{tab:as-code}
+\end{table}
+
+\section{Data structures}
+
+%claude:
+The most important type, the line of assembly, was presented in the last chapter: it is
+[<TinyLibMachine.line>]. A program is a list of them, each with its number in the source, which is
+needed for the errors:
+
+<<type [[TinyAssembler.program]]>>=
+(* See TinyAssembler.mli *)
+type program = (M.line * int) list
+@
+
+%claude:
+Between the text and the lines, there are the {tokens}, the words and the punctuation
+of a line:
+
+<<type [[TinyAssembler.token]]>>=
+(* A line is cut into tokens first, so that what follows matches their
+ * shapes, as a parser does, instead of searching the text for a ':', a
+ * '(' or a ';' and trimming what is between. A word is a name, a
+ * number, a register or a directive. *)
+type token =
+  | Word of string
+  | Str of string     (* "...", its escapes undone *)
+  | Chr of char       (* 'c' *)
+  | Comma | Colon | Lparen | Rparen
+@
+
+%claude:
+A [[Word]] can be a name, a number, or a register. The lexer does not try to
+distinguish them, because it depends on the place. The parser will do it.
+
+%claude:
+An operand of an instruction is often a number or a label, and the rest of the program
+must treat the two differently:
+
+<<type [[TinyAssembler.operand]]>>=
+(* an operand: a number (a character too, 'c'), or a label *)
+type operand = Num of int32 | Sym of M.sym
+@
+
+<<type [[TinyAssembler.caps]]>>=
+(* What tiny-as asks for: it reads its file and writes its object. *)
+type caps = < Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr >
+@
+
+\section{[[main()]]}
+\label{sec:as-main}
+
+%claude:
+I continue from the top, with the entry point:
+
+<<toplevel [[TinyAssembler]]>>=
+let () = TSys.main "tiny-as" main
+@
+
+<<function [[TinyAssembler.main]]>>=
+let main (caps : < caps; .. >) (argv : string array) : Exit.t =
+  (* the pipeline: a path, its channel, the program, the object, the
+   * object's channel *)
+  let assemble_to (f : Fpath.t) (out : Fpath.t) : Exit.t =
+    let prog = TSys.with_open_in caps parse f in
+    let obj = assemble f prog in
+    TSys.with_open_out caps (fun ch -> write ch obj) out;
+    Exit.OK in
+  (* -S: prints the lines as parsed *)
+  let listing (f : Fpath.t) : Exit.t =
+    TSys.with_open_in caps parse f
+    |> List.iter (fun (l, _) -> TSys.print caps (M.print_line l));
+    Exit.OK in
+  (* the object of x.s is x.o, in the current directory *)
+  let default f = Fpath.set_ext ".o" (Fpath.base f) in
+  let assembly f = Filename.check_suffix f ".s" in
+  try
+    match List.tl (Array.to_list argv) with
+    | ("-h" | "--help") :: _ -> TSys.print caps help; Exit.OK
+    | [ "-o"; out; f ] when assembly f -> assemble_to (Fpath.v f) (Fpath.v out)
+    | [ f ] when assembly f -> assemble_to (Fpath.v f) (default (Fpath.v f))
+    | [ "-S"; f ] when assembly f -> listing (Fpath.v f)
+    | _ -> TSys.eprint caps (usage ^ "   (-h: how)\n"); Exit.Code 2
+  (* (TinyLibSystem.main() prints it after the program's name) *)
+  with M.Error e -> Exit.Err e
+@
+
+%claude:
+The function [[assemble_to]] is the pipeline of the overview. The file is closed before
+the object is written, and nothing is written if there is an error. The rest is
+the choice of the name of the output.
+
+%claude:
+The exception [<TinyLibMachine.exn.Error>] is the one of all the tools, and it is caught only
+here. After an error, the program stops. A bigger assembler would try to continue, to report several
+errors at the same time.
+
+%claude:
+The next sections follow the pipeline: the lexer, the parser from the operands to the lines, and
+the object.
+
+\section{Lexing}
+\label{sec:as-lexing}
+
+<<function [[TinyAssembler.tokens]]>>=
+(* Returns a line's tokens, up to a ';' (a comment) outside a string;
+ * none for a line that is a mark. *)
+let tokens (s : string) : token list =
+  let n = String.length s in
+  (* where the word starting at i ends; where the string's closing quote
+   * is *)
+  let rec word_end i =
+    if i < n && word_char s.[i] then word_end (i + 1) else i in
+  let rec quote_end i =
+    if i >= n then M.error "a string without its closing quote"
+    else if s.[i] = '\\' then quote_end (i + 2)
+    else if s.[i] = '"' then i
+    else quote_end (i + 1) in
+  let rec go i acc =
+    if i >= n then List.rev acc
+    else
+      match s.[i] with
+      | ' ' | '\t' | '\r' -> go (i + 1) acc
+      | ';' -> List.rev acc
+      | '/' when acc = [] && mark s i -> []
+      | ',' -> go (i + 1) (Comma :: acc)
+      | ':' -> go (i + 1) (Colon :: acc)
+      | '(' -> go (i + 1) (Lparen :: acc)
+      | ')' -> go (i + 1) (Rparen :: acc)
+      | '\'' when i + 2 < n && s.[i + 2] = '\'' ->
+          go (i + 3) (Chr s.[i + 1] :: acc)
+      | '"' ->
+          let j = quote_end (i + 1) in
+          go (j + 1) (Str (unescape (String.sub s (i + 1) (j - i - 1))) :: acc)
+      | c when word_char c ->
+          let j = word_end i in
+          go j (Word (String.sub s i (j - i)) :: acc)
+      | c -> M.error ("unexpected character: " ^ String.make 1 c)
+  in
+  go 0 []
+@
+
+%claude:
+The function [[go]] looks at one character and decides what starts there. As the language is made of lines,
+a comment does not need to be closed: at a semicolon, the list is finished.
+
+%claude:
+You have maybe noticed the case of [['/']]. The marks that connect this book to the
+sources are comments of C, and they are also in the files of assembly. The assembler must
+then ignore them:
+
+<<function [[TinyAssembler.mark]]>>=
+(* Is there one of syncweb's marks at i? They tie a source to its
+ * chunks in the literate book, and are C comments in assembly too:
+ * a line such as /*s: function [[_start]] */ or /*e: ... */. *)
+let mark (s : string) (i : int) : bool =
+  i + 3 < String.length s && s.[i] = '/' && s.[i + 1] = '*'
+  && (s.[i + 2] = 's' || s.[i + 2] = 'e' || s.[i + 2] = 'x')
+  && s.[i + 3] = ':'
+@
+
+<<function [[TinyAssembler.word_char]]>>=
+let word_char (c : char) : bool =
+  ('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z') || ('0' <= c && c <= '9')
+  || c = '_' || c = '.' || c = '-'
+@
+
+%claude:
+A dot can be in a word, for the directives and for the labels of the compilers. A minus also, for
+the negative numbers. It means that [[a-b]] is one word, but there are no expressions in this
+language, so nobody will write it.
+
+<<function [[TinyAssembler.unescape]]>>=
+(* Undoes a string's escapes, the inverse of TinyLibMachine.quoted(): a
+ * backslash and n, t or 0 stand for a newline, a tab or a 0 byte; a
+ * backslash and another character, for that character
+ *
+ *     unescape {|a\tb\n\0|}     "a", a tab, "b", a newline, a 0 byte
+ *     unescape {|say \"hi\"|}   {|say "hi"|}
+ *     unescape {|a\\b \q|}      {|a\b q|}  *)
+let unescape (s : string) : string =
+  let b = Buffer.create (String.length s) in
+  let rec go i =
+    if i < String.length s then
+      if s.[i] = '\\' && i + 1 < String.length s then
+        (Buffer.add_char b
+           (match s.[i + 1] with
+            | 'n' -> '\n' | 't' -> '\t' | '0' -> '\000' | c -> c);
+         go (i + 2))
+      else (Buffer.add_char b s.[i]; go (i + 1)) in
+  go 0; Buffer.contents b
+@
+
+%claude:
+In a string, a backslash gives the characters that cannot be written directly. This is the inverse of [<TinyLibMachine.quoted()>], which
+prints them.
+
+\section{Parsing the operands}
+\label{sec:as-operands}
+
+%claude:
+There is no grammar in this file. A line is short, and it has always the same form, a name and
+some operands separated by commas. So the first step is to cut the tokens at the commas:
+
+<<function [[TinyAssembler.args]]>>=
+(* splits an instruction's or a directive's tokens into its operands *)
+let args (ts : token list) : token list list = List_.split_on Comma ts
+@
+
+%claude:
+For [[ldw r1, 4(r2)]], this gives two lists, [[r1]] and [[4(r2)]]. Each one can then be
+recognized by a [[match]], and there is a function for each kind of operand. Here is
+the one for the registers:
+
+<<function [[TinyAssembler.reg]]>>=
+let reg (a : token list) : M.reg =
+  match a with
+  | [ Word "zero" ] -> 0 | [ Word "sp" ] -> M.sp | [ Word "lr" ] -> M.lr
+  | [ Word [%s "r" ^ (n : int)] ] when n >= 0 && n < 16 -> n
+  | [ Word w ] -> M.error ("not a register: " ^ w)
+  | _ -> M.error "not a register"
+@
+
+%claude:
+The pattern [[[%s "r" ^ (n : int)]]] accepts a string made of an [[r]] and a
+number, and gives the number. \ocaml does not have such patterns for the
+strings. The preprocessor of t-IX translates them to calls to the string functions.
+
+<<function [[TinyAssembler.operand]]>>=
+(* (a word that starts like a number must be one: 99999999999999999999,
+ * past 64 bits, is not a label) *)
+let operand (a : token list) : operand =
+  match a with
+  | [ Chr c ] -> Num (Int32.of_int (Char.code c))
+  | [ Word w ] ->
+      (match number w with
+       | Some n -> Num n
+       | None when w.[0] = '-' || (w.[0] >= '0' && w.[0] <= '9') ->
+           M.error ("not a number: " ^ w)
+       | None -> Sym w)
+  | _ -> M.error "not a number or a label"
+@
+
+<<function [[TinyAssembler.number]]>>=
+(* A number is a 32-bit word, an int32 (Int32): tiny-ml's ints have 31
+ * bits, and a word of tiny-ml's code (a tagged max_int, 2147483647) or
+ * of its strings' bytes needs the 32nd. Int32 has no of_string, so
+ * number() reads it as an int64 (in decimal, or after 0x, 0o or 0b, as
+ * OCaml writes them) and drops its bits past 32. *)
+let number (s : string) : int32 option =
+  Option.map Int64.to_int32 (Int64.of_string_opt s)
+@
+
+%claude:
+A word is a number if \ocaml can read it, and otherwise it is a label. Without the second case, an error in a number, such as
+[[12a]], would become a label, and the message would arrive much later, from the linker.
+
+%claude:
+The number is read in 64 bits and then cut to 32, so [[0xffffffff]] and [[-1]]
+are both accepted, for the same word. When it must be an integer of \ocaml, this function verifies its size:
+
+<<function [[TinyAssembler.int_of]]>>=
+(* Returns a number as an int if it fits in 31 bits, that is when its
+ * two top bits are the same (-1 or 0 once shifted). *)
+let int_of (n : int32) : int =
+  let top = Int32.to_int (Int32.shift_right n 30) in
+  if top = 0 || top = -1 then Int32.to_int n
+  else M.error "number out of range"
+@
+
+%claude:
+The last kind is a place in memory, a register and an offset:
+
+<<function [[TinyAssembler.mem]]>>=
+(* off(ra) or (ra) *)
+let mem (a : token list) : M.reg * operand =
+  match a with
+  | [ Lparen; r; Rparen ] -> reg [ r ], Num Int32.zero
+  | [ off; Lparen; r; Rparen ] -> reg [ r ], operand [ off ]
+  | _ -> M.error "not a memory operand: off(rN) or (rN)"
+@
+
+<<function [[TinyAssembler.target_of]]>>=
+let target_of (a : operand) : M.target =
+  match a with
+  | Num n -> M.Address (int_of n)
+  | Sym s -> M.Name s
+@
+
+\section{Parsing the instructions}
+\label{sec:as-instrs}
+
+%claude:
+Many instructions have the same form, and only the name changes. They are
+in a table, filled from the names of [[TinyLibMachine]]:
+
+<<type [[TinyAssembler.named]]>>=
+(* the instructions named by a table: the ALU's, their immediate forms,
+ * the branches *)
+type named = Op of M.alu | Imm of M.alu | Test of M.cmp
+@
+
+<<table [[TinyAssembler.named]]>>=
+let named = Hashtbl.create 64
+let () =
+  M.alus |> Array.iter (fun op ->
+    Hashtbl.replace named M.alu_names.(M.index M.alus op) (Op op);
+    if M.has_imm op then Hashtbl.replace named (M.imm_name op) (Imm op));
+  M.cmps |> Array.iter (fun c ->
+    Hashtbl.replace named M.cmp_names.(M.index M.cmps c) (Test c))
+@
+
+%claude:
+So this file does not contain the word [[add]]. The names are written once, for the
+assembler and for the listings, and the two cannot disagree.
+
+<<function [[TinyAssembler.instruction]]>>=
+let instruction (name : string) (operands : token list list) : M.line =
+  let r = reg in
+  match Hashtbl.find_opt named name, operands with
+  | Some (Op op), [ d; a; b ] -> M.Instr (M.Alu (op, r d, r a, r b))
+  | Some (Imm op), [ d; a; v ] ->
+      with_imm (fun k -> M.Alui (op, r d, r a, k)) (operand v)
+  | Some (Test c), [ d; a; t ] ->
+      (match operand t with
+       | Sym s -> M.Branch_to (c, r d, r a, s)
+       | n -> with_pc (fun k -> M.Branch (c, r d, r a, k)) n)
+  | _ ->
+      match name, operands with
+      | "lui", [ d; v ] ->
+          (match operand v with
+           | Num n -> M.Instr (M.Lui (r d, int_of n land 0xffff))
+           | a -> with_imm (fun k -> M.Lui (r d, k)) a)
+      | ("ldw" | "ldb" | "stw" | "stb"), [ d; m ] ->
+          let a, off = mem m in
+          let s = if name.[2] = 'w' then M.W else M.B in
+          with_imm (fun k ->
+            if name.[0] = 'l' then M.Load (s, r d, a, k)
+            else M.Store (s, r d, a, k)) off
+      | "jal", [ d; t ] -> with_pc (fun k -> M.Jal (r d, k)) (operand t)
+      | "jalr", [ d; m ] ->
+          let a, off = mem m in
+          with_imm (fun k -> M.Jalr (r d, a, k)) off
+      | "sys", [ n ] -> with_imm (fun k -> M.Sys k) (operand n)
+      (* the pseudo-instructions (la of a number is li's) *)
+      | ("li" | "la"), [ d; v ] ->
+          (match operand v with
+           | Num n -> M.Li (r d, n)
+           | Sym s -> M.La (r d, s))
+      | "mov", [ d; a ] -> M.Mov (r d, r a)
+      | "call", [ t ] ->
+          (match operand t with
+           | Sym s -> M.Call s
+           | n -> with_pc (fun k -> M.Jal (M.lr, k)) n)
+      | "j", [ t ] ->
+          (match operand t with
+           | Sym s -> M.Jump s
+           | n -> with_pc (fun k -> M.Jal (0, k)) n)
+      | "ret", [] -> Ret
+      | "nop", [] -> M.Instr (M.Alui (M.Add, 0, 0, 0))
+      | _ -> machine_instr name operands
+@
+
+%claude:
+The first [[match]] is for the instructions of the table, and the second one for the others. The number of operands is
+verified by the patterns: [[add r1, r2]] matches nothing here. It arrives at the last case, and then to an error.
+
+%claude:
+What happens to a label depends on the instruction. In [[addi r1, r2, x]] or [[ldw r1, x(r2)]], the address itself goes in the
+immediate. In a branch, it is a distance:
+
+<<function [[TinyAssembler.with_imm]]>>=
+(* An instruction whose immediate is a, an absolute value: a number goes
+ * in the instruction; a label leaves 0 there for the link to fill. *)
+let with_imm (f : int -> M.instr) (a : operand) : M.line =
+  match a with
+  | Num n -> M.Instr (f (int_of n))
+  | Sym s -> M.Instr_at (f 0, M.Abs, M.Name s)
+@
+
+<<function [[TinyAssembler.with_pc]]>>=
+(* A jump or a branch to a: its offset is left 0, for the link to fill
+ * with the number of words to a. *)
+let with_pc (f : int -> M.instr) (a : operand) : M.line =
+  M.Instr_at (f 0, M.Pc, target_of a)
+@
+
+%claude:
+The argument [[f]] is the instruction with its immediate missing, a function from an
+integer to an instruction. If the number is known, it is given to [[f]]. If not, [[f]] receives 0, and
+the relocation remembers the label. In this way [<TinyAssembler.instruction()>] does not have to
+consider the two cases for each instruction.
+
+%claude:
+The last instructions are those of the kernel, with their registers of control:
+
+<<function [[TinyAssembler.machine_instr]]>>=
+(* the machine's own instructions, which name their register of
+ * control *)
+let machine_instr (name : string) (operands : token list list) : M.line =
+  let csr a =
+    let names = List.mapi (fun k n -> n, k) (Array.to_list M.csr_names) in
+    match a with
+    | [ Word w ] ->
+        (match List.assoc_opt w names with
+         | Some k -> k
+         | None -> M.error ("not a register of control: " ^ w))
+    | _ -> M.error "not a register of control" in
+  let r = reg in
+  match name, operands with
+  | "csrr", [ d; c ] -> M.Machine (M.Csrr (r d, csr c))
+  | "csrw", [ c; a ] -> M.Machine (M.Csrw (csr c, r a))
+  | "eret", [] -> M.Machine M.Eret
+  | "wfi", [] -> M.Machine M.Wfi
+  | "csrrw", [ d; c; a ] -> M.Machine (M.Csrrw (r d, csr c, r a))
+  | "amoswap", [ d; a; [ Lparen; b; Rparen ] ] ->
+      M.Machine (M.Amoswap (r d, r a, r [ b ]))
+  | "amoswap", _ -> M.error "amoswap's address: (rN)"
+  | _ -> M.error ("bad instruction or operands: " ^ name)
+@
+
+\section{Parsing the directives}
+\label{sec:as-directives}
+
+<<function [[TinyAssembler.directive]]>>=
+let directive (d : string) (operands : token list list) : M.line list =
+  match d, operands with
+  | ".word", _ ->
+      List.map (fun a ->
+        match operand a with
+        | Num n -> M.Word n
+        | Sym s -> M.Word_sym s)
+        operands
+  | ".byte", _ ->
+      [ M.Bytes (List.map (fun a ->
+          match operand a with
+          | Num n -> Int32.to_int n land 0xff
+          | Sym _ -> M.error ".byte takes numbers")
+          operands) ]
+  | ".ascii", [ [ Str s ] ] -> [ M.Ascii s ]
+  | ".asciz", [ [ Str s ] ] -> [ M.Ascii (s ^ "\000") ]
+  | (".ascii" | ".asciz"), _ -> M.error (d ^ " takes a string")
+  | ".space", _ -> [ M.Layout (M.Space (count operands)) ]
+  | ".align", _ -> [ M.Layout (M.Align (count operands)) ]
+  | ".piece", [] -> [ M.Layout M.Piece ]
+  | ".text", [] -> [ M.Layout M.SectionCode ]
+  | ".data", [] -> [ M.Layout M.SectionData ]
+  | _ -> M.error ("unknown directive or operands: " ^ d)
+@
+
+%claude:
+[[.word]] accepts a label, for example for a table of functions. [[.byte]] does not, as an address does
+not fit in a byte.
+
+<<function [[TinyAssembler.count]]>>=
+(* .space's and .align's number of bytes (not int_of_string, whose
+ * Failure would say neither the file nor the line) *)
+let count (operands : token list list) : int =
+  match operands with
+  | [ [ Word w ] ] ->
+      (match number w with
+       | Some n -> int_of n
+       | None -> M.error ("not a number: " ^ w))
+  | _ -> M.error "a number expected"
+@
+
+\section{Parsing the lines}
+\label{sec:as-lines}
+
+%claude:
+All the pieces are there. A line starts with any number of labels, then there is at most one instruction or one directive,
+and the first character says which one:
+
+<<function [[TinyAssembler.parse_line]]>>=
+(* Parses a line: labels, then an instruction or a directive. *)
+let parse_line (text : string) : M.line list =
+  let statement = function
+    | [] -> []
+    | Word d :: rest when d.[0] = '.' -> directive d (args rest)
+    | Word name :: rest -> [ instruction name (args rest) ]
+    | _ -> M.error "syntax error" in
+  let rec line labels = function
+    | Word l :: Colon :: rest -> line (M.label l :: labels) rest
+    | ts -> List.rev labels @ statement ts in
+  line [] (tokens text)
+@
+
+%claude:
+A label is a word followed by a colon. It needs two tokens to be recognized, and this is the
+only place of the parser where it is necessary to look further than the first one.
+
+<<function [[TinyAssembler.parse]]>>=
+(* Parses a file's text line by line with parse_line(), above. Each line
+ * of text gives its assembly lines, each paired with the line's number
+ * from 1. *)
+let parse (chan : Chan.i) : program =
+  In_channel.input_all chan.ic
+  |> String.split_on_char '\n'
+  |> List.mapi (fun i text ->
+    try List.map (fun l -> (l, i + 1)) (parse_line text)
+    with M.Error e -> at (Chan.origin chan) (i + 1) e)
+  |> List.concat
+@
+
+%claude:
+The errors come from functions that do not know the file nor the line. They are caught here, where both are known, and raised again
+with this information:
+
+<<function [[TinyAssembler.at]]>>=
+(* raises an error at a file's line *)
+let at (file : string) (n : int) (e : string) : 'a =
+  M.error (file ^ ":" ^ string_of_int n ^ ": " ^ e)
+@
+
+%claude:
+This is a simple way to have good messages without giving the position to every function.
+
+\section{The object}
+\label{sec:as-object}
+
+<<function [[TinyAssembler.assemble]]>>=
+(* The assembling itself is not here but in a library: an assembler's
+ * main code, a line turned into its words, is
+ * TinyLibExecutable.assemble_line(), and the object is
+ * TinyLibExecutable.assemble(), which takes each line through it.
+ * tiny-cc and tiny-ml call assemble() too, on the lines they make, with
+ * no text between (the twist in TinyAssembler.mli); tiny-as is only the
+ * one that reads text. It assembles each line itself so that an error
+ * is said with its file and line, then makes the object of the items
+ * (of_items(), which adds the Align 4). *)
+let assemble (file : Fpath.t) (prog : program) : E.obj =
+  prog
+  |> List.map (fun (l, n) ->
+       try E.assemble_line l with M.Error e -> at (Fpath.to_string file) n e)
+  |> E.of_items
+@
+
+<<function [[TinyAssembler.write]]>>=
+(* Writes the object, marshalled (TinyLibExecutable.Object.encode()). *)
+let write (chan : Chan.o) (items : E.obj) : unit =
+  Out_channel.output_string chan.oc (E.Object.encode [] items)
+@
+
+%claude:
+Some errors can only be seen at this step, for example a number too big for its
+instruction. This is why the lines have kept their numbers.
+
+\section{Debugging}
+
+%claude:
+The option [[-S]] prints the lines as the parser has understood them. As an example, here is what remains
+of the file [[main.s]]:
+\begin{verbatim}
+$ tiny-as -S main.s
+_start:
+        li      r1, 20
+        call    double
+        sys     0
+\end{verbatim}
+
+%claude:
+It looks useless, but it is the base of a good test. For each file of t-IX, and for the output of the compilers, assembling this
+text must give the same object as assembling the original. If one function of
+[[TinyLibMachine]] and one of this file do not agree on an instruction, the test finds it.
+
+\section{What is missing}
+
+%claude:
+There are no constants with a name, so the code of the kernel contains numbers that are explained by a comment. There are no {macros}
+either. In the big assemblers, they are almost a language, with loops and conditions, because programmers had to
+write large programs with them. Here the compilers do this work.
+
+%claude:
+All the labels are visible from all the files. Two files that both use [[loop]]
+cannot be linked together, and one must invent longer names. A label private to a file would be
+a good exercise. The assembler could rename it, as the compilers do.
+
 %******************************************************************************
 \chapter{Linker and Archiver}
 %******************************************************************************

@@ -189,7 +189,8 @@ type caps = < Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr >
  *)
  
 (* [parse_line text] returns a line's labels, then its instruction or
- * directive (.word a, b gives one Word for each). A ; starts a comment.
+ * directive (.word a, b gives one Word for each). A ; starts a comment,
+ * and a line that is a mark of syncweb's (/*s: ... */) gives nothing.
  * Raises TinyLibMachine.Error. *)
 val parse_line : string -> TinyLibMachine.line list
 

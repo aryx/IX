@@ -60,6 +60,8 @@ refused() {
     || { echo "FAIL TinyAssembler: $1, not '$2'"; exit 1; }
 }
 refused "addi r1, r1, 0x40000000" "number out of range"
+refused "/* a comment */" "unexpected character: /"
+refused "li r1, 1 /*s: x */" "unexpected character: /"
 refused "addi r1, r1, -1073741825" "number out of range"
 refused "li r1, 99999999999999999999" "not a number: 99999999999999999999"
 refused "li r1, 12a" "not a number: 12a"
@@ -70,3 +72,11 @@ refused ".align x4" "not a number: x4"
 [ "$(printf '\tli r1, _1\n' > $W/r.s; $TAS -S $W/r.s)" = "$(printf '\tla\tr1, _1')" ] \
   || { echo "FAIL TinyAssembler: _1 not a label"; exit 1; }
 echo "ok TinyAssembler: numbers refused, each with its message; _1 a label"
+
+# syncweb's marks (the literate book's) change nothing in the object
+printf '/*s: f */\n\tli r1, 1\n  /*x: f */\n\tli r2, 2\n/*e: f */\n' > $W/m.s
+printf '\tli r1, 1\n\tli r2, 2\n' > $W/n.s
+if $TAS -o $W/m.o $W/m.s && $TAS -o $W/n.o $W/n.s && cmp $W/m.o $W/n.o
+then echo "ok TinyAssembler: syncweb's marks are skipped"
+else echo "FAIL TinyAssembler: syncweb's marks"; exit 1
+fi

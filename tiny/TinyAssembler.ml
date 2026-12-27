@@ -67,7 +67,16 @@ let word_char (c : char) : bool =
   ('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z') || ('0' <= c && c <= '9')
   || c = '_' || c = '.' || c = '-'
 
-(* Returns a line's tokens, up to a ';' (a comment) outside a string. *)
+(* Is there one of syncweb's marks at i? They tie a source to its
+ * chunks in the literate book, and are C comments in assembly too:
+ * a line such as /*s: function [[_start]] */ or /*e: ... */. *)
+let mark (s : string) (i : int) : bool =
+  i + 3 < String.length s && s.[i] = '/' && s.[i + 1] = '*'
+  && (s.[i + 2] = 's' || s.[i + 2] = 'e' || s.[i + 2] = 'x')
+  && s.[i + 3] = ':'
+
+(* Returns a line's tokens, up to a ';' (a comment) outside a string;
+ * none for a line that is a mark. *)
 let tokens (s : string) : token list =
   let n = String.length s in
   (* where the word starting at i ends; where the string's closing quote
@@ -85,6 +94,7 @@ let tokens (s : string) : token list =
       match s.[i] with
       | ' ' | '\t' | '\r' -> go (i + 1) acc
       | ';' -> List.rev acc
+      | '/' when acc = [] && mark s i -> []
       | ',' -> go (i + 1) (Comma :: acc)
       | ':' -> go (i + 1) (Colon :: acc)
       | '(' -> go (i + 1) (Lparen :: acc)

@@ -10,6 +10,10 @@
 % the book is made (mk pdf) and kept the same as the sources (mk sync).
 % A %files: line says which files of micro/ a chapter is to present.
 
+% the names of the code are long, and TeX does not cut them: it can
+% stretch the spaces of their lines instead
+\setlength{\emergencystretch}{8em}
+
 \begin{document}
 %******************************************************************************
 % Title
@@ -307,11 +311,11 @@ opened, here a shell. The first line of a pane is its
 %claude:
 There is no menu, no icon, and no button in the usual sense. Everything you see is
 text, and {any text can be executed}. A click with the middle button of the
-mouse on [[Calc.view]] in the Launcher runs it and opens a calculator.
+mouse on [<Calc.view>] in the Launcher runs it and opens a calculator.
 But there is nothing special about the Launcher: it is a file, [[Launcher.txt]],
 that you can edit to add the commands you like. You
-could also write [[Calc.view]] in the middle of a letter and
-click on it there. The commands of the toolbars, such as [[Panes.close]], work
+could also write [<Calc.view>] in the middle of a letter and
+click on it there. The commands of the toolbars, such as [<Panes.close>], work
 in the same way.
 
 %claude:
@@ -330,12 +334,12 @@ and its type:
   1 + 2
     - : int = 3
 \end{vdiagram}
-[[Calc.view]] is also an expression, a call to the function [[view]] of the module
+[<Calc.view>] is also an expression, a call to the function [[view]] of the module
 [[Calc]]. There is no other notion of command, and so no notion
 of program either. The shell that you see on the left of the figure, with the
 syntax of the shell of \unix, is only a convenience.
 It translates [[ls]] to the call
-of a function, [[Utils.ls]], and [[ls | List.length]] to the
+of a function, [<Utils.ls>], and [[ls | List.length]] to the
 composition of two.
 
 %claude:
@@ -406,7 +410,7 @@ depends on it. Here is how the kernel defines the right to use the disk:
 The type [[disk]] has only one value, [[Disk_]], and only the module that
 defines it can write this value. Any other module can receive it, store it, or pass it
 to a function, but it cannot make one. Then it is enough that all the functions
-that write on the disk take an argument of type [[Cap.disk]]. A module that was not given
+that write on the disk take an argument of type [<Cap.disk>]. A module that was not given
 this value cannot call them. Such a value is a {capability}, and it
 costs nothing at run time (see Chapter~\ref{chap:capabilities}).
 
@@ -537,7 +541,7 @@ boot, and Chapter~\ref{chap:boot} will come back to it.
 
 %claude:
 We can now follow what happens when the user clicks with the middle
-button on the text [[Utils.ls]], which lists the files.
+button on the text [<Utils.ls>], which lists the files.
 Figure~\ref{fig:trace} shows the functions involved, from the click at the top left to the pixels at the
 bottom left.
 
@@ -577,8 +581,8 @@ bottom left.
 Here are the steps in more details:
 \begin{enumerate}
 \item The machine has a device for the keyboard and the mouse. The
-function [[Desktop.loop]] spends its life waiting for the next event of this device, with
-[[Input.wait]].
+function [<Desktop.loop()>] spends its life waiting for the next event of this device, with
+[<Input.wait()>].
 
 \item The event says only that a button was pressed at $(x, y)$. The desktop finds the pane at
 this place, and the view of the text in this pane finds the character. The phrase is the text around this
@@ -586,7 +590,7 @@ character, up to the end of the line or a [[|]].
 
 \item The phrase is a string. To run it, one must know all the
 modules that are loaded with the types of their functions, and only
-the image, which compiled them, knows this. [[Command.run]]
+the image, which compiled them, knows this. [<Command.run()>]
 calls the image. In another system this would be a system call. Here, it
 is a call to a function whose address was left at a known place.
 
@@ -598,7 +602,7 @@ is a call to a function whose address was left at a known place.
 The lexer cuts this text in {tokens}, and the parser makes a {tree} from
 the tokens.
 
-\item The type checker finds that [[Utils.ls]] has the type
+\item The type checker finds that [<Utils.ls>] has the type
 [[Cap.read -> string list]]. This function wants a capability, the right to
 read files. The user did not give it, but a click of the user is a good
 reason to give it, so the type checker completes the call: [[Utils.ls env.read]].
@@ -611,7 +615,7 @@ memory reserved for code. There is no file, and nothing to link except
 the addresses of the functions used.
 
 \item The new code is called with [[env]], the record of all the capabilities,
-and calls [[Utils.ls]]. This function calls [[Files.list]], which reads the
+and calls [<Utils.ls>]. This function calls [<Files.list()>], which reads the
 directory from the disk with a second device of the machine. It returns
 a list of strings. In \unix, [[ls]] would have to
 print the names, and any program that uses its output would have to parse
@@ -901,7 +905,7 @@ The stack is at the end of the memory and grows toward the low addresses. The
 machine reserves for it the last quarter of the memory, which starts at [[limit]].
 
 %claude:
-[[ops]] converts the numbers of the opcodes to the type [[Opcode.t]],
+[[ops]] converts the numbers of the opcodes to the type [<Opcode.t>],
 and [[trace]] asks the machine to print each instruction it executes:
 
 <<[[Machine.t]] execution fields>>=
@@ -951,7 +955,7 @@ let pop (m : t) : int =
 @
 
 %claude:
-[[fail]] stops the execution of the current instruction. We will see at the end of this chapter what
+[<Machine.fail()>] stops the execution of the current instruction. We will see at the end of this chapter what
 happens next.
 
 \section{Executing an instruction}
@@ -1010,7 +1014,7 @@ in
 
 %claude:
 At this point [[w]] contains the opcode, [[x]] the operand, and
-[[next]] the address of the following instruction. The constant [[ext]] avoids
+[[next]] the address of the following instruction. The constant [<Machine.ext>] avoids
 looking for the number of [[EXT]] each time:
 
 <<constant [[Machine.ext]]>>=
@@ -1243,7 +1247,7 @@ replaced by the result, as for any other instruction.
 
 %claude:
 The address of the function is in the operand of [[CALL]] when the compiler knows which function is
-called. When it is a parameter, as the [[f]] of [[List.map]], the address was read in
+called. When it is a parameter, as the [[f]] of [<List.map()>], the address was read in
 the closure and is on the stack. This is again the work of [<Machine.second()>].
 
 %claude:
@@ -1338,7 +1342,7 @@ let store (m : t) (pc : int) (n : int) (a : int) (w : int) : unit =
 @
 
 %claude:
-[[Pause]] is raised by some hosts, such as a web page, which cannot wait in the
+[<Machine.exn.Pause>] is raised by some hosts, such as a web page, which cannot wait in the
 middle of an instruction. The machine then goes back to where it was before the
 instruction, as if nothing happened, and will execute it again later:
 
@@ -1820,7 +1824,7 @@ offer. This way the simplest one, which has only a console, needs only a
 few lines.
 
 %claude:
-Then the machine executes instructions until the exception [[Stop]] gives the status
+Then the machine executes instructions until the exception [<Machine.exn.Stop>] gives the status
 of the program, as in \unix:
 
 <<function [[Machine.run]]>>=
@@ -2018,7 +2022,7 @@ string.
 
 %claude:
 The names of [[Stdlib]] are visible everywhere, without a prefix. This module contains
-what looks like the language itself, such as [[+]] or [[raise]], but is not.
+what looks like the language itself, such as [[+]] or [<raise()>], but is not.
 
 \subsection{Types and exceptions}
 
@@ -2049,8 +2053,8 @@ The types [[int]], [[char]], [[string]], [[bytes]], [[bool]], [[unit]], [['a lis
 
 %claude:
 Some of these exceptions are raised by the library, and others because the machine or the compiler
-asked for it: [[Stack_overflow]] comes from a trap of the
-machine, and [[Match_failure]] from a [[match]] without a case for
+asked for it: [<Stdlib.exn.Stack_overflow>] comes from a trap of the
+machine, and [<Stdlib.exn.Match_failure>] from a [[match]] without a case for
 the value.
 
 \subsection{The operators}
@@ -2087,7 +2091,7 @@ external ( || ) : bool -> bool -> bool = "%sequor"
 
 %claude:
 For example, [[!r]] is compiled to the instruction [[LOAD 0]], which reads the first
-field of a block. [[raise]] needs a few more instructions, but it is still not known by the parser
+field of a block. [<raise()>] needs a few more instructions, but it is still not known by the parser
 or by the type checker as something special. It is just a function that
 returns any type, because it never returns.
 
@@ -2130,8 +2134,8 @@ external magic_ : 'a -> 'b = "magic"
 @
 
 %claude:
-With them a program can read the field of any value, write anywhere in memory with [[poke_]], or give an
-order to a device with [[io_]]. The strangest one is [[magic_]]. It does
+With them a program can read the field of any value, write anywhere in memory with [<poke_()>], or give an
+order to a device with [<io_()>]. The strangest one is [<magic_()>]. It does
 nothing, but its result can have any type. With it the type checker accepts
 everything.
 
@@ -2144,7 +2148,7 @@ mentions one of these names. This is what makes the types trustworthy (see
 Chapter~\ref{chap:capabilities}).
 
 %claude:
-With [[tag_]] we can define two functions that say what a block is:
+With [<tag_()>] we can define two functions that say what a block is:
 
 <<functions [[Stdlib]] kind of a block>>=
 (* A block's tag says what it is: 252 a string, 247 a closure. *)
@@ -2155,13 +2159,13 @@ let is_closure_ (x : 'a) : bool = tag_ x == 247
 %claude:
 Note the use of [[==]] and not [[=]]. The operator [[==]] compares two words and is one
 instruction, while [[=]] is a function that we have not defined yet, and
-which will need [[is_string_]].
+which will need [<is_string_()>].
 
 \subsection{Making and copying bytes}
 
 %claude:
 A string is a block that contains its length, and then its bytes. The bytes that fill the
-last word are zeros. To make one we need [[alloc_]], which takes the size of the block in bytes, with the
+last word are zeros. To make one we need [<alloc_()>], which takes the size of the block in bytes, with the
 header, and the header itself:
 
 <<function [[Stdlib.make_string_]]>>=
@@ -2185,7 +2189,7 @@ the collector uses the two others.
 %claude:
 The last word is set to 0 before the bytes are written, so that the unused bytes are always the same. But the
 rest of the string contains whatever was in memory before. This is why the name is private. The
-function [[String.make]], for everybody, fills the string.
+function [<String.make()>], for everybody, fills the string.
 
 <<constants [[Stdlib]] sizes>>=
 (* The most words a block has: past it, its header would not fit in the
@@ -2220,7 +2224,7 @@ let many_ : int = 16
 The condition is subtle. If [[a]] and [[b]] are the same string and the bytes move to the
 right, the two regions can overlap. A loop from the left would then
 overwrite bytes that it has not copied yet. The copier handles this case correctly, so it is
-used whatever the number of bytes. In the call to [[io_]], [[+ 4]] skips the length of the strings.
+used whatever the number of bytes. In the call to [<io_()>], [[+ 4]] skips the length of the strings.
 
 <<function [[Stdlib.fill_bytes_]]>>=
 (* fill_bytes_ b i n c: the n bytes of b from i become c. *)
@@ -2319,7 +2323,7 @@ let rec differ_ (a : string) (b : string) (i : int) (n : int) : int =
 @
 
 %claude:
-We could define [[=]] with [[compare]], and this is what the
+We could define [[=]] with [<compare()>], and this is what the
 comment [[old:]] below shows. But the equality is called all the time, mostly on strings, and in most cases the
 answer is no. Two strings of different lengths, or with a different first
 character, cannot be equal:
@@ -2355,8 +2359,8 @@ let abs (n : int) : int = if n < 0 then -n else n
 %claude:
 Is it reasonable to call a function each time a program writes [[i < n]]? It would be very slow. But the type
 checker knows the types. When both sides are integers,
-characters, or booleans, it replaces [[<]] by [[lt_]], which is one instruction. So the code above can use
-[[n < 0]] without any fear. You will still see [[lt_]] and [[==]] written by hand in this module, in the functions
+characters, or booleans, it replaces [[<]] by [<lt_()>], which is one instruction. So the code above can use
+[[n < 0]] without any fear. You will still see [<lt_()>] and [[==]] written by hand in this module, in the functions
 that must work before the operators are defined.
 
 \subsection{Pairs, references, strings, and lists}
@@ -2422,7 +2426,7 @@ let string_of_int (n : int) : string =
 
 %claude:
 The type [[char]] does not exist for the machine, so [[magic_ '0' + 7]] is
-the character [[7]], and nothing is computed by [[magic_]]. Twelve characters are more than enough for 30 bits.
+the character [[7]], and nothing is computed by [<magic_()>]. Twelve characters are more than enough for 30 bits.
 
 <<function [[Stdlib.int_of_string]]>>=
 let int_of_string (s : string) : int =
@@ -2442,7 +2446,7 @@ let int_of_string (s : string) : int =
 \subsection{The console}
 
 %claude:
-With the device 0 and [[io_]], printing a character is one message to the machine:
+With the device 0 and [<io_()>], printing a character is one message to the machine:
 
 <<functions [[Stdlib]] printing>>=
 (* The console is the machine's device 0: io_ 0 0 n stops the machine
@@ -2539,7 +2543,7 @@ builtin is used here, only pattern matching.
 \subsection{Basic functions}
 
 %claude:
-[[length]] could be defined by [[1 + length rest]]. But then each element would use some space on the stack, until
+[<List.length()>] could be defined by [[1 + length rest]]. But then each element would use some space on the stack, until
 the end of the list is reached. With an {accumulator}, the recursive call is the last thing that the function does,
 and the compiler makes a jump of it:
 
@@ -2603,9 +2607,9 @@ let mapi (f : int -> 'a -> 'b) (l : 'a list) : 'b list = mapi_from_ f 0 l
 @
 
 %claude:
-Note that [[map]] is not written with an accumulator. It uses the stack for each element,
+Note that [<List.map()>] is not written with an accumulator. It uses the stack for each element,
 which is acceptable for lists of a few thousand elements, and shorter to
-write. If the list is too long, the trap of the previous chapter becomes the exception [[Stack_overflow]].
+write. If the list is too long, the trap of the previous chapter becomes the exception [<Stdlib.exn.Stack_overflow>].
 
 <<functions [[List]] fold>>=
 let rec fold_left (f : 'a -> 'b -> 'a) (acc : 'a) (l : 'b list) : 'a =
@@ -2719,7 +2723,7 @@ let rec merge (cmp : 'a -> 'a -> int) (a : 'a list) (b : 'a list) : 'a list =
 @
 
 %claude:
-In case of equality, [[merge]] takes the element of the first list. So the sort is {stable}: two
+In case of equality, [<List.merge()>] takes the element of the first list. So the sort is {stable}: two
 elements that are equal for [[cmp]] stay in the same order.
 
 <<function [[List.split_]]>>=
@@ -2750,7 +2754,7 @@ let chr (n : int) : char =
 
 %claude:
 We already saw the representation of a string, so its length is just a field. The notation [[s.[i]]] is
-a call to [[String.get]]:
+a call to [<String.get()>]:
 
 <<functions [[String]] length and get>>=
 (* A string is a block of tag 252: its length (an int), then its bytes. *)
@@ -2765,7 +2769,7 @@ let get (s : string) (i : int) : char =
 The check of the bounds is not there to be nice with the programmer. Without it, a program could read all the
 memory after the string, and the types would not protect anything any more. The rule
 is the same for the whole library: a function without underscore must be safe for any argument. The ones that
-make a string call [[make_string_]] and then set all the bytes before anybody can see it:
+make a string call [<make_string_()>] and then set all the bytes before anybody can see it:
 
 <<functions [[String]] make, init, and sub>>=
 let make (n : int) (c : char) : string =
@@ -2851,7 +2855,7 @@ let concat (sep : string) (l : string list) : string =
 
 %claude:
 A string cannot be modified. To modify bytes one uses the type [[bytes]], but in memory it is the same
-block. So [[magic_]] is enough to go from one to the other, and most functions just call the one of
+block. So [<magic_()>] is enough to go from one to the other, and most functions just call the one of
 [[String]]:
 
 <<functions [[Bytes]] basic operations>>=
@@ -2881,7 +2885,7 @@ let blit (a : bytes) (i : int) (b : bytes) (j : int) (n : int) : unit =
 @
 
 %claude:
-[[to_string]] could also be [[magic_]] alone, but it must make a copy. Otherwise a program
+[<Bytes.to_string()>] could also be [<magic_()>] alone, but it must make a copy. Otherwise a program
 could keep the bytes, and modify a string that others believe constant:
 
 <<functions [[Bytes]] and strings>>=
@@ -2914,7 +2918,7 @@ let length (a : 'a array) : int = size_ a
 @
 
 %claude:
-Between [[alloc_]] and the end of the loop, the fields contain old words. If the collector ran at this moment, it
+Between [<alloc_()>] and the end of the loop, the fields contain old words. If the collector ran at this moment, it
 could take them for addresses. But it runs only when something is
 allocated, and the loop allocates nothing.
 
@@ -2946,7 +2950,7 @@ let init (n : int) (f : int -> 'a) : 'a array =
 @
 
 %claude:
-[[init]] cannot use the trick of [[String.init]], which fills a block that is not initialized. Here
+[<Array.init()>] cannot use the trick of [<String.init()>], which fills a block that is not initialized. Here
 [[f]] can allocate, and so call the collector. This is why the array is first filled with the first element.
 
 <<functions [[Array]] iter and lists>>=
@@ -2999,7 +3003,7 @@ let grow_ (b : t) (more : int) : unit =
 
 %claude:
 Because the size doubles, a buffer of $n$ bytes was copied only a few times, and
-the total number of bytes copied stays proportional to $n$. The [[max]] is for the case where the string added is itself longer than the double.
+the total number of bytes copied stays proportional to $n$. The [<max()>] is for the case where the string added is itself longer than the double.
 
 <<functions [[Buffer]] add>>=
 let add_char (b : t) (c : char) : unit =
@@ -3045,7 +3049,7 @@ type ('a, 'b) t = { buckets : ('a * 'b) list array }
 @
 
 %claude:
-Like [[compare]], the function [[hash]] accepts a key of any type and discovers at run time what it is:
+Like [<compare()>], the function [<Hashtbl.hash()>] accepts a key of any type and discovers at run time what it is:
 
 <<functions [[Hashtbl]] hash>>=
 let rec hash_value_ (x : 'a) (depth : int) : int =
@@ -3266,7 +3270,7 @@ a function of two parameters is a function that returns a function. But for the 
 pass the two arguments at once, so the tree keeps them together.
 
 %claude:
-The integer at the end of [[Match]] and [[Try]] is a line of the source. The tree does not contain other positions
+The integer at the end of [<Match>] and [<Try>] is a line of the source. The tree does not contain other positions
 inside an expression, so an error in the types is reported at the line of the whole definition. This one is needed
 at run time, for the exception [[Match_failure]].
 
@@ -3292,7 +3296,7 @@ type item =
 @
 
 %claude:
-The boolean of [[Ilet]] says if there is a [[rec]]. The list has several elements for definitions separated
+The boolean of [<Ilet>] says if there is a [[rec]]. The list has several elements for definitions separated
 by [[and]], and the integer is the line.
 
 <<types [[Tree]] definition of a type>>=
@@ -3432,7 +3436,7 @@ type state = {
 @
 
 %claude:
-[[peek]] looks at a character without moving. The argument [[k]] is a distance from the current position. After the end of
+[<Lexer.peek()>] looks at a character without moving. The argument [[k]] is a distance from the current position. After the end of
 the text, it returns the character 0, so nobody has to test the end before
 looking:
 
@@ -3464,7 +3468,7 @@ The character [[_]] counts as a small letter, and the quote can be in a name, as
 \section{The main function}
 
 %claude:
-[[next]] returns the next token. In most cases, one character is enough to know its
+[<Lexer.next()>] returns the next token. In most cases, one character is enough to know its
 kind:
 
 <<function [[Lexer.next]]>>=
@@ -3533,7 +3537,7 @@ With an array the parser can look one token ahead, or go back, just by changing 
 \section{Names and symbols}
 
 %claude:
-A path such as [[List.map]] is one token:
+A path such as [<List.map()>] is one token:
 
 <<function [[Lexer.name]]>>=
 (* [name st]: x, X, or a path, M.x or M.X, one token. *)
@@ -3754,8 +3758,8 @@ let advance (st : state) : unit = st.p <- st.p + 1
 @
 
 %claude:
-Most of the parser is written with two functions. [[accept]] advances if the next token is a given keyword,
-and says if it was. [[expect]] is for the case where nothing else is possible:
+Most of the parser is written with two functions. [<Parser.accept()>] advances if the next token is a given keyword,
+and says if it was. [<Parser.expect()>] is for the case where nothing else is possible:
 
 <<functions [[Parser]] accept and expect>>=
 let is (st : state) (k : string) : bool = peek st = Lexer.Kw k
@@ -3776,7 +3780,7 @@ The parser stops at the first error. A compiler that takes a fraction of a secon
 need to find several of them.
 
 %claude:
-For the tokens that contain a value, [[take]] returns this value. The function [[f]] selects the kind of token:
+For the tokens that contain a value, [<Parser.take()>] returns this value. The function [[f]] selects the kind of token:
 
 <<function [[Parser.take]]>>=
 (* [take st f what]: the value f finds in the token, which is passed;
@@ -3864,7 +3868,7 @@ and ttuple (st : state) : Tree.ty =
 @
 
 %claude:
-The call of [[ty]] on the right of the arrow makes the arrow associative to the right: [[a -> b -> c]] is
+The call of [<Parser.ty()>] on the right of the arrow makes the arrow associative to the right: [[a -> b -> c]] is
 [[a -> (b -> c)]].
 
 <<function [[Parser.tapp]]>>=
@@ -3992,7 +3996,7 @@ and patom (st : state) : Tree.pat =
 @
 
 %claude:
-The list [[[a; b]]] is transformed here in [[a :: b :: []]], starting from the end with [[List.fold_right]].
+The list [[[a; b]]] is transformed here in [[a :: b :: []]], starting from the end with [<List.fold_right()>].
 
 \section{Expressions}
 
@@ -4076,7 +4080,7 @@ and exprnoseq (st : state) : Tree.expr =
 @
 
 %claude:
-The choice between [[expr]] and [[exprnoseq]] for each part is important, since it decides where the part ends. The body of a [[fun]] is an [[expr]], so
+The choice between [<Parser.expr()>] and [<Parser.exprnoseq()>] for each part is important, since it decides where the part ends. The body of a [[fun]] is an [[expr]], so
 it continues after a semicolon. But the branches of an [[if]] are of the kind [[exprnoseq]]. In [[if a then b; c]], the expression
 [[c]] is always executed. This is a classic trap for the beginners in \ocaml, and
 here is its cause.
@@ -4125,7 +4129,7 @@ it is not written, which will satisfy the rule that all the toplevel functions m
 signature.
 
 %claude:
-In the tree, a function has one parameter, which is a name. [[lambda]] removes the sugar. It creates one [[Fun]] for each parameter, and
+In the tree, a function has one parameter, which is a name. [<Parser.lambda()>] removes the sugar. It creates one [<Fun>] for each parameter, and
 for a parameter that is a real pattern, it invents a name and adds a [[match]]:
 
 <<function [[Parser.lambda]]>>=
@@ -4292,7 +4296,7 @@ and binop (st : state) (lv : (string list * bool) list) : Tree.expr =
 @
 
 %claude:
-[[binop]] receives the levels that remain. It reads an operand with the tighter ones, [[tighter]], and then, as long as it
+[<Parser.binop()>] receives the levels that remain. It reads an operand with the tighter ones, [[tighter]], and then, as long as it
 finds an operator of its own level, another operand. For [[1 + 2 * 3 + 4]], at the
 level of [[+]]:
 \begin{vdiagram}
@@ -4326,7 +4330,7 @@ let binary (op : string) (a : Tree.expr) (b : Tree.expr) : Tree.expr =
 
 %claude:
 An operator is just the call of a function with this name. But [[&&]] and [[||]] cannot be functions, because
-their second operand must not always be computed. So they become an [[If]]. And [[x |> f a]] becomes directly
+their second operand must not always be computed. So they become an [<If>]. And [[x |> f a]] becomes directly
 [[f a x]], and costs nothing.
 
 \subsection{Applications}
@@ -4632,7 +4636,7 @@ For example, take [[fun x -> x + 1]]:
 Solving an equation is called {unification}. This is the heart of the checker, and it takes about thirty lines.
 
 %claude:
-The second important notion is {polymorphism}. The type of [[List.length]] is [['a list -> int]], for any type [['a]]. When a
+The second important notion is {polymorphism}. The type of [<List.length()>] is [['a list -> int]], for any type [['a]]. When a
 toplevel definition is checked, its variables that are still unknown are {generalized}: they become
 parameters. Then each use of the function gets its own fresh variables, so it is possible to use it on a list of
 integers and on a list of strings.
@@ -4667,7 +4671,7 @@ and tvar = { mutable tlink : ty option; tid : int }
 @
 
 %claude:
-The third case, [[Tgen]], is a parameter of a polymorphic type. The type of [[List.hd]] is stored
+The third case, [<Tgen>], is a parameter of a polymorphic type. The type of [<List.hd()>] is stored
 as [[Tcon ("->", [Tcon ("list", [Tgen 0]); Tgen 0])]].
 
 <<functions [[Types]] making types>>=
@@ -4698,7 +4702,7 @@ changed, because they contain the same block in memory:
 \end{vdiagram}
 
 %claude:
-The price is that a variable may hide another type. So all the functions that look at a type must first call [[repr]], which follows the
+The price is that a variable may hide another type. So all the functions that look at a type must first call [<Types.repr()>], which follows the
 links:
 
 <<function [[Types.repr]]>>=
@@ -4711,8 +4715,8 @@ let rec repr (t : ty) : ty =
 \subsection{Polymorphic types}
 
 %claude:
-Two operations go from the variables to the parameters and back. [[generalize]] is called once, when a toplevel
-definition is finished, and [[instantiate]] at each use of its name:
+Two operations go from the variables to the parameters and back. [<Types.generalize()>] is called once, when a toplevel
+definition is finished, and [<Types.instantiate()>] at each use of its name:
 \begin{vdiagram}
         Tvar 7 -> Tvar 7    --- generalize --->     Tgen 0 -> Tgen 0
 
@@ -4740,7 +4744,7 @@ let generalize (t : ty) : ty =
 
 %claude:
 Both rebuild the type, and give a new value to each variable. The same variable must
-always be replaced by the same value, hence the function [[once]], which remembers what was already done:
+always be replaced by the same value, hence the function [<Types.once()>], which remembers what was already done:
 
 <<function [[Types.map_vars]]>>=
 (* t, each of its variables and parameters replaced by f's type. *)
@@ -4818,7 +4822,7 @@ let error (st : state) (msg : string) : 'a =
 \section{Unification}
 
 %claude:
-[[unify]] makes two types equal, or fails:
+[<Types.unify()>] makes two types equal, or fails:
 
 <<functions [[Types]] unify and bind>>=
 let rec unify (st : state) (a : ty) (b : ty) : unit =
@@ -4886,7 +4890,7 @@ let rec occurs (v : tvar) (t : ty) : bool =
 
 %claude:
 Before checking an expression, one must find what its names mean. A module can say [[length]] for its own function, and
-the others say [[List.length]]. In the tables, all the names are {qualified} by their module, and [[resolve]] goes from the
+the others say [<List.length()>]. In the tables, all the names are {qualified} by their module, and [<Types.resolve()>] goes from the
 name in the source to the qualified one:
 
 <<function [[Types.resolve]]>>=
@@ -4984,7 +4988,7 @@ let module_of (name : string) : string =
 \subsection{From the tree to the types}
 
 %claude:
-A type in the source is a [[Tree.ty]]. It must be converted to the representation of the checker, with its names resolved:
+A type in the source is a [<Tree.ty>]. It must be converted to the representation of the checker, with its names resolved:
 
 <<function [[Types.of_tree]]>>=
 (* A type as written; its variables the toplevel's (st.tyvars). *)
@@ -5026,7 +5030,7 @@ let unit_t : ty = con "unit"
 \section{Expressions}
 
 %claude:
-We can now check an expression. [[expr]] returns two things, the type of the expression and its new tree. The argument [[env]]
+We can now check an expression. [<Types.expr()>] returns two things, the type of the expression and its new tree. The argument [[env]]
 is the {environment}, the list of the local variables with their types:
 
 <<function [[Types.expr]]>>=
@@ -5047,7 +5051,7 @@ let rec expr (st : state) (env : (string * ty) list) (e : Tree.expr)
 
 %claude:
 Many cases need an expression with a given type, for example an integer for the bounds of a [[for]]. They use
-[[check]]:
+[<Types.check()>]:
 
 <<function [[Types.check]]>>=
 and check (st : state) (env : (string * ty) list) (e : Tree.expr) (t : ty)
@@ -5117,7 +5121,7 @@ The parameter of a function gets the type that is written, or a fresh variable. 
 @
 
 %claude:
-Compare [[Let]] and [[Letrec]]. For the second one, the variable [[tf]] is in the environment before the function is
+Compare [<Let>] and [<Letrec>]. For the second one, the variable [[tf]] is in the environment before the function is
 checked, so the function can contain its own name.
 
 \subsection{Applications}
@@ -5214,7 +5218,7 @@ let args_for (st : state) (c : string) (n : int) (args : 'a list)
 
 %claude:
 The records are more interesting. Many modules define a record with a field [[pos]] or [[name]]. For [[r.pos]], one must first look at the
-type of [[r]]. This is what [[field]] does, and only if this type is unknown does it search the name in the
+type of [[r]]. This is what [<Types.field()>] does, and only if this type is unknown does it search the name in the
 tables:
 
 <<function [[Types.field]]>>=
@@ -5396,7 +5400,7 @@ In an alternative [[A x | B x]], the two sides should define the same variables 
 \section{Toplevel definitions}
 
 %claude:
-[[item]] checks one definition of a module and adds its names to the tables:
+[<Types.item()>] checks one definition of a module and adds its names to the tables:
 
 <<function [[Types.item]]>>=
 let item (st : state) (it : Tree.item) : Tree.item =
@@ -5630,11 +5634,11 @@ let check_phrase (st : state) (modname : string) (items : Tree.item list)
 %claude:
 First, a phrase does not need a signature. Second, it is guarded: it has no right to use the private names of the
 kernel. The third difference is the most original one. Remember that the function to save
-the text of a pane, [[Edit.save]], has the type [[Cap.disk -> int]]. A program that calls it must have received a capability. But a user who
-clicks on [[Edit.save]] expects it to work.
+the text of a pane, [<Edit.save>], has the type [[Cap.disk -> int]]. A program that calls it must have received a capability. But a user who
+clicks on [<Edit.save>] expects it to work.
 
 %claude:
-So when a phrase uses a function whose first parameter is a capability, the checker adds the argument. This is the part of [[var]] that we
+So when a phrase uses a function whose first parameter is a capability, the checker adds the argument. This is the part of [<Types.var()>] that we
 ignored. The capabilities come from [[env]], the parameter of the function that contains the
 phrase:
 \begin{vdiagram}
@@ -5656,7 +5660,7 @@ let capability (st : state) (t : ty) : Tree.expr option =
 @
 
 %claude:
-The last line of the figure is the reason for the test at the start of the case [[Apply]]. If the user gives a capability, another one must not be added.
+The last line of the figure is the reason for the test at the start of the case [<Apply>]. If the user gives a capability, another one must not be added.
 
 %claude:
 It is remarkable that the types can do this. They do not only refuse the bad programs. They also know
@@ -5889,8 +5893,8 @@ let error (st : state) (msg : string) : 'a = raise (Error (st.file, msg))
 @
 
 %claude:
-All the lists are reversed. Adding an element at the front of a list costs almost nothing, and a single [[List.rev]] at the end puts
-everything in order. The function [[emit]] adds one instruction:
+All the lists are reversed. Adding an element at the front of a list costs almost nothing, and a single [<List.rev()>] at the end puts
+everything in order. The function [<Emit.emit()>] adds one instruction:
 
 <<function [[Emit.emit]]>>=
 (* opti: CONST n; ADD is ADD n, and so on: 10% fewer instructions. *)
@@ -6251,7 +6255,7 @@ In a sequence, the value of the first expression is removed:
 
 %claude:
 A [[let]] computes its values, then its body, whose result is now above them. The result must take their
-place, which is the job of [[slide]]:
+place, which is the job of [<Expr.slide()>]:
 \begin{vdiagram}
    let x = 1 in x + 2
 
@@ -6376,7 +6380,7 @@ let jump_if (st : Emit.state) (on : bool) (l : string) : unit =
 
 %claude:
 The second case is the nicest one. Remember that the parser translates [[a && b]] to [[if a then b else false]]. With the rule for
-[[If]] and the one for the constants, [[if a && b then x else y]] becomes two jumps, without any special code for [[&&]].
+[<If>] and the one for the constants, [[if a && b then x else y]] becomes two jumps, without any special code for [[&&]].
 
 \subsection{Blocks}
 
@@ -6897,7 +6901,7 @@ let return (st : state) (n : int) : unit =
 @
 
 %claude:
-The result of [[lambda]] is the list of the captured names. The function around it uses this list to push their values and
+The result of [<Expr.lambda()>] is the list of the captured names. The function around it uses this list to push their values and
 make the closure:
 
 <<function [[Expr.make_closure]]>>=
@@ -6910,7 +6914,7 @@ and make_closure (st : Emit.state) (env : Emit.env) (code : string)
 @
 
 %claude:
-For example, in [[List.map (fun x -> x + n) l]], here is the closure given to [[List.map]] when [[n]] is 5, and how its code uses it:
+For example, in [[List.map (fun x -> x + n) l]], here is the closure given to [<List.map()>] when [[n]] is 5, and how its code uses it:
 \begin{vdiagram}
    +--------+--------+--------+
    | header |  code  |   $5   |
@@ -6961,7 +6965,7 @@ it. It is much too slow for something so frequent. So a function defined with a 
 
 %claude:
 If the function called is known and has all its arguments, the call goes to the second code. In all the other cases, for example when [[f]] is given
-to [[List.map]], the caller knows nothing and uses the closure as if it
+to [<List.map()>], the caller knows nothing and uses the closure as if it
 had one parameter. This is always correct, and only slower.
 
 <<function [[Expr.bound]]>>=
@@ -7013,7 +7017,7 @@ let rec params (e : Tree.expr) : string list * Tree.expr =
 @
 
 %claude:
-Note how the code for one argument is obtained: the generator writes a small tree with [[eta]], and compiles it with the functions that
+Note how the code for one argument is obtained: the generator writes a small tree with [<Expr.eta()>], and compiles it with the functions that
 we already have.
 
 \subsection{Calls}
@@ -7154,7 +7158,7 @@ first copied to the top of the stack.
 \subsection{Inlining}
 
 %claude:
-Some functions are so small that the call costs more than their body. [[String.length]] is one load. Such a function is replaced by its body, under
+Some functions are so small that the call costs more than their body. [<String.length()>] is one load. Such a function is replaced by its body, under
 a [[let]] for its parameters:
 
 <<function [[Expr.apply]]>>=
@@ -7417,7 +7421,7 @@ let header_tag : (Opcode.t * int) list =
 
 %claude:
 For a big [[match]], serious compilers build a decision tree, or a table of jumps, to avoid testing the same thing several times. Here, the last cases
-of [[Expr.expr]] come after some twenty tests. It is better to put the frequent cases first.
+of [<Expr.expr()>] come after some twenty tests. It is better to put the frequent cases first.
 
 \section{Exceptions}
 \label{sec:codegen-exceptions}
@@ -7425,7 +7429,7 @@ of [[Expr.expr]] come after some twenty tests. It is better to put the frequent 
 %claude:
 An exception must go from the place where it is raised to the closest handler, which may be many calls above. How to find
 it? The handlers form a list, stored in the stack itself, whose first element is in a fixed word of the
-memory, [[trap_word]]:
+memory, [<Emit.trap_word>]:
 \begin{vdiagram}
    trap_word: o         stack
               |    |  ...                  |
@@ -7867,7 +7871,7 @@ let place (st : Emit.state) (at : int) (items : Emit.item list) : string =
 @
 
 %claude:
-The module becomes a function without parameter. The loader calls it to compute the toplevel values. And [[place]] uses the table [[addrs]]
+The module becomes a function without parameter. The loader calls it to compute the toplevel values. And [<Compile.place()>] uses the table [[addrs]]
 of the state, which contains the labels of the modules placed before. This is all that remains of the linker.
 
 \section{What is missing}
@@ -7903,7 +7907,7 @@ an address space for each process, and system calls that verify their arguments.
 memory, and any of them can call any other.
 
 %claude:
-And yet a command such as [[Utils.ls]] cannot modify a file, and you can know it without reading its code: its type says so. In this short chapter I will present
+And yet a command such as [<Utils.ls>] cannot modify a file, and you can know it without reading its code: its type says so. In this short chapter I will present
 the {capabilities}, the values that a function must receive to use a device, and what makes them impossible to forge.
 
 \section{Overview}
@@ -7943,7 +7947,7 @@ type audio = Audio_  (* the speaker *)
 %claude:
 Each type has one constructor, whose name ends with an underscore. You saw in Chapter~\ref{chap:typing} the rule of
 the typechecker on these names: they are {private} to their module. So [[Disk_]] cannot be written outside [[Cap]], and
-the other modules can only receive a [[Cap.disk]] and pass it along. In \ocaml one would hide the constructor
+the other modules can only receive a [<Cap.disk>] and pass it along. In \ocaml one would hide the constructor
 with an interface file, but u-ML does not have them.
 
 %claude:
@@ -8024,7 +8028,7 @@ that says nothing.
 \section{What is missing}
 
 %claude:
-A capability protects a device, not a file. A command that receives [[Cap.disk]] can erase everything on the disk. A finer version is easy to imagine, with a type for a
+A capability protects a device, not a file. A command that receives [<Cap.disk>] can erase everything on the disk. A finer version is easy to imagine, with a type for a
 directory, or for one file. Nothing is limited in quantity either: a function that has no capability can still use all the memory.
 
 %claude:
@@ -8321,7 +8325,7 @@ let max_roots : int = 256
 @
 
 %claude:
-Remember when reading the code below that [[next]], for example, is the
+Remember when reading the code below that [<Heap.next>], for example, is the
 {\em address} of the variable: [[Mem.peek next]] is its value, what
 would be [[!next]] with a [[ref]].
 
@@ -8454,14 +8458,14 @@ would do it, but the longest list of the program would then decide how
 much stack the collector needs, at a time when there is no memory left.
 The idea of Cheney is that the half {\em to} is already the list of the
 work to do: the blocks before [<Heap.scanned>] are finished, and those
-between [[scanned]] and [[next]] are copied but not yet looked into:
+between [<Heap.scanned>] and [<Heap.next>] are copied but not yet looked into:
 \begin{vdiagram}
    to:  [ finished ........ | copied, not scanned .... | free ...... ]
                             ^ scanned                  ^ next
 \end{vdiagram}
 %claude:
-Scanning a block may copy others, which moves [[next]] further. When
-[[scanned]] reaches [[next]], there is nothing left to do.
+Scanning a block may copy others, which moves [<Heap.next>] further. When
+[<Heap.scanned>] reaches [<Heap.next>], there is nothing left to do.
 
 <<function [[Heap.scan]]>>=
 (* The copies' fields copied in turn, until the copies are all scanned
@@ -8853,10 +8857,10 @@ give this impression. In this chapter I will present the two modules concerned: 
 There are two main ways to share a processor. In \unix, a clock interrupts the running process many times per second, and the kernel
 gives the processor to another one. It is called {preemption}. A process does not know when it happens, so
 any data used by two processes, or by two threads, must be protected by locks. The other way is {cooperation}: a thread keeps the processor
-until it calls a function named [[yield]].
+until it calls a function named [<Thread.yield()>].
 
 %claude:
-u-IX uses the second one. Nothing can change behind your back between two calls to [[yield]], so there is not a single lock in the whole system. In practice, a
+u-IX uses the second one. Nothing can change behind your back between two calls to [<Thread.yield()>], so there is not a single lock in the whole system. In practice, a
 thread gives the machine to the others when it waits for a device, which is what the threads of a personal computer do most of the time:
 \begin{vdiagram}
    thread 0, the desktop          thread 1, a download
@@ -8872,7 +8876,7 @@ thread gives the machine to the others when it waits for a device, which is what
 \end{vdiagram}
 
 %claude:
-The problem of this choice is well known: a function that never calls [[yield]] stops everything. The old versions of
+The problem of this choice is well known: a function that never calls [<Thread.yield()>] stops everything. The old versions of
 Mac OS and Windows worked like this, and one bad program was enough to freeze the computer. u-IX keeps a remedy for this case. The machine counts
 the instructions, and calls the kernel from time to time, which can stop a command, either because you typed [[^C]], or because
 it has run for too long.
@@ -9018,7 +9022,7 @@ let after_ (sp : int) : unit =
 %claude:
 The delicate point is the value returned by [<Mem.switch()>], the [[sp]] of the stack we come from. It must be put in the table, but
 only the other side can do it, since it is known only once the switch is done. Who was running before? The local variables cannot say it, since they
-are now those of another call to [[go_]], made some time ago. This is why [[prev_]] is a global variable.
+are now those of another call to [<Thread.go_()>], made some time ago. This is why [<Thread.prev_>] is a global variable.
 
 %claude:
 The lines about [[Trap]] and the floor are the preparation for the traps. I will explain them later in this chapter, but the principle
@@ -9028,7 +9032,7 @@ is that the machine must not call the kernel while [[sp]] is in one stack and th
 
 %claude:
 If a thread can only continue after a switch, how does the first switch to it work? One must build a stack that looks like the stack of a
-thread that called [[switch]] just before:
+thread that called [<Mem.switch()>] just before:
 
 <<function [[Thread.spawn]]>>=
 (* [spawn f]: f made a thread, which runs at a yield: its stack's top words made
@@ -9049,8 +9053,8 @@ let spawn (f : unit -> unit) : unit =
 
 %claude:
 It contains seven words, most of them null. From the last one: the handler, 0 since there is none; the saved [[fp]], which points a little
-above; and the argument of [[switch]], not used. The thread will wake up in the middle of [[go_]], just after the switch, with a frame full of zeros. This is why
-[[go_]] tests [[fresh_]] immediately, before it uses its local variables, and calls this function:
+above; and the argument of [<Mem.switch()>], not used. The thread will wake up in the middle of [<Thread.go_()>], just after the switch, with a frame full of zeros. This is why
+[<Thread.go_()>] tests [<Thread.fresh_>] immediately, before it uses its local variables, and calls this function:
 
 <<function [[Thread.start_]]>>=
 (* A fresh thread's function run, on its stack; then its slot freed and
@@ -9265,7 +9269,7 @@ a small budget to a command that it stops, as we will see, more than enough for 
 \subsection{The critical sections}
 
 %claude:
-Some work must never be left half done: a collection, a file being written, the tables of the compiler. You saw the counter [[Mem.held]] in
+Some work must never be left half done: a collection, a file being written, the tables of the compiler. You saw the counter [<Mem.held()>] in
 Chapter~\ref{chap:memory}. Here are the functions to use it:
 
 <<function [[Trap.with_held_]]>>=
@@ -9330,7 +9334,7 @@ dangerous, so the machine stops.
 
 %claude:
 Otherwise the cause becomes an exception. The [[raise]] here is an ordinary one. The machine has pushed a frame as if the interrupted
-code had called [[handler]], so the exception goes out of this frame, to the handler of the command. The code
+code had called [<Trap.handler()>], so the exception goes out of this frame, to the handler of the command. The code
 interrupted does not notice the difference with a function that it called and that failed.
 
 %claude:
@@ -9338,7 +9342,7 @@ The parameter [[cause]] has a strange type. The machine pushes a small number, n
 by [<Mem.addr()>] before anything else.
 
 %claude:
-When there is nothing to do, [[resume]] goes back to the interrupted code:
+When there is nothing to do, [<Mem.resume()>] goes back to the interrupted code:
 
 <<functions [[Mem]] trap handler>>=
 (* [set_handler f]: the traps call f, given their cause, whose word is
@@ -9494,7 +9498,7 @@ collector can move [[b]] at any allocation. But there is no allocation between [
 collector cannot run during the instruction itself.
 
 %claude:
-The function [[check]] is important. The device writes where it is told, and does not know the size of [[b]]. Without this test, a mistake
+The function [<Disk.check()>] is important. The device writes where it is told, and does not know the size of [[b]]. Without this test, a mistake
 in a caller would overwrite the next blocks of the heap, in spite of the types. A driver
 must verify what the types cannot say.
 
@@ -9792,7 +9796,7 @@ let read (r : Cap.read) (s : string) : string =
 @
 
 %claude:
-Note the types of the first argument. [[read]] wants a [[Cap.read]], and [[write]] a [[Cap.disk]]:
+Note the types of the first argument. [<Files.read()>] wants a [[Cap.read]], and [<Files.write()>] a [<Cap.disk>]:
 
 <<function [[Files.write]]>>=
 (* [write d name text]: the file name made or replaced. Bad_name when
@@ -10046,7 +10050,7 @@ The four letters at the beginning, the {magic number}, say that the disk contain
 %claude:
 What happens if the machine stops during a write? The new bytes go to the disk before the directory. If they went to a new place, the old
 version stays complete until the directory is written. But if the file was written over its old version, or if the machine stops between two
-sectors of the directory, something is lost. The critical section in [[write]] protects from [[^C]], not from
+sectors of the directory, something is lost. The critical section in [<Files.write()>] protects from [[^C]], not from
 a power failure. Modern file systems either write first in a {journal} what they are going to do, or never write over something useful.
 
 %claude:
@@ -10091,7 +10095,7 @@ communicate with files whose formats must be specified: assembly, object files, 
 \end{vdiagram}
 
 %claude:
-What does it mean to {link}? A module that contains [[List.map f l]] needs the address of the function [[List.map]]. The linker of \unix finds it by reading the tables of
+What does it mean to {link}? A module that contains [[List.map f l]] needs the address of the function [<List.map()>]. The linker of \unix finds it by reading the tables of
 symbols of all the object files. Here, the tables of the compiler are still in memory, with the addresses of all the
 modules loaded until now. So the names are resolved during the compilation, and there is nothing more to do.
 
@@ -10223,7 +10227,7 @@ let again (t : t) (file : string) (text : string) : unit =
 @
 
 %claude:
-There is one real danger. Suppose that [[Calc]] defines a type [[t]] with three fields, and the new version has four. The type has the same name, [[Calc.t]]. If another
+There is one real danger. Suppose that [[Calc]] defines a type [[t]] with three fields, and the new version has four. The type has the same name, [<Calc.t>]. If another
 module kept a value of the old type, and gave it to a function of the new version, the typechecker would accept it, and the program would read a field that
 does not exist. So the loading is refused if the types of another loaded module mention a type of this one:
 
@@ -10271,7 +10275,7 @@ let user (st : state) (m : string) : string =
 @
 
 %claude:
-The other precaution is for the errors. If the new version does not compile, one wants to keep the old one. So [[without]] does not modify the tables. It makes a copy where the names of the module are not present:
+The other precaution is for the errors. If the new version does not compile, one wants to keep the old one. So [<Compile.without()>] does not modify the tables. It makes a copy where the names of the module are not present:
 
 <<function [[Compile.without]]>>=
 (* A state apart from st, which stays as it is, without the module m, to
@@ -10284,7 +10288,7 @@ let without (st : Emit.state) (m : string) : Emit.state =
 @
 
 %claude:
-If something fails, [[again]] puts the old states back. The cost is a copy of a table of a few thousand names, not noticeable for the user.
+If something fails, [<Load.again()>] puts the old states back. The cost is a copy of a table of a few thousand names, not noticeable for the user.
 
 \section{Names for the profiler}
 
@@ -10409,7 +10413,7 @@ let run (t : t) (phrase : string) : 'a * Types.ty =
 The compilation is in a critical section, because it modifies the tables. But the call of [[f]] is outside, so [[^C]] can stop it.
 
 %claude:
-[[Compile.global]] gives the address of the global variable [[it]], where the closure is:
+[<Compile.global()>] gives the address of the global variable [[it]], where the closure is:
 
 <<function [[Compile.global]]>>=
 (* [global st name]: the address of the slot of the toplevel name
@@ -10421,7 +10425,7 @@ let global (st : Emit.state) (name : string) : int =
 @
 
 %claude:
-If there is an error in the phrase, some instructions were perhaps already emitted. The call to [[Compile.link]] is there to empty the lists. Otherwise the next module would
+If there is an error in the phrase, some instructions were perhaps already emitted. The call to [<Compile.link()>] is there to empty the lists. Otherwise the next module would
 receive them.
 
 %claude:
@@ -10531,7 +10535,7 @@ let is_string (ts : Types.state) (a : Types.ty) : bool =
 @
 
 %claude:
-Sometimes the caller does not want a text, but the value itself. For example a document can contain the phrase [[Calc.view]], whose value is an element of the
+Sometimes the caller does not want a text, but the value itself. For example a document can contain the phrase [<Calc.view>], whose value is an element of the
 user interface to display in the page (Chapter~\ref{chap:panes}):
 
 <<function [[Toplevel.value]]>>=
@@ -10580,7 +10584,7 @@ let load (t : t) (file : string) (text : string) : string * string =
 
 %claude:
 Now comes a strange problem. The desktop wants to run a phrase. But the toplevel is in the image, with the compiler, and the desktop is in the modules loaded
-after. The loaded modules do not see those of the image. There is nothing like [[Toplevel.eval]] in their world.
+after. The loaded modules do not see those of the image. There is nothing like [<Toplevel.eval()>] in their world.
 
 %claude:
 In \unix, a program does not see the functions of the kernel either. It uses a {system call}, an instruction that jumps to a place decided by the kernel. Here a word
@@ -10639,7 +10643,7 @@ let toplevel ()
 @
 
 %claude:
-The two functions [[serve]] and [[toplevel]] must have exactly the same type, and nobody verifies it. The comment is the only specification of this
+The two functions [<Toplevel.serve()>] and [[toplevel]] must have exactly the same type, and nobody verifies it. The comment is the only specification of this
 system call. But the two sides agree on the representation of a tuple, a string, or a closure, since the same compiler made them. This is why one can call the function
 directly, without any conversion of the arguments.
 
@@ -10831,7 +10835,7 @@ let () =
 @
 
 %claude:
-You now know every function of this list. First [[Cap.boot]] creates the capabilities of the image. Then the disk is prepared, and the toplevel made available
+You now know every function of this list. First [<Cap.boot()>] creates the capabilities of the image. Then the disk is prepared, and the toplevel made available
 for the modules to come. Finally each module of [[init]] is loaded, in order:
 
 <<function [[Boot.load_file]]>>=
@@ -10894,7 +10898,7 @@ If you want a system without games, remove some lines. If you want another kind 
 on the terminal of the host, without any window. And with the modules of the compiler and a small main program, we get a system whose only job is to compile itself (Chapter~\ref{chap:advanced}).
 
 %claude:
-The last module never ends. Its initialization is the loop of the desktop, so [[List.iter]] never returns, and [[Boot]] stays for ever at the bottom of the
+The last module never ends. Its initialization is the loop of the desktop, so [<List.iter()>] never returns, and [[Boot]] stays for ever at the bottom of the
 stack. If an exception is raised during the start, there is no user interface yet to show it. The message is printed on the console, and the machine stops.
 
 \section{What is missing}
@@ -11932,7 +11936,7 @@ The marks of the literate programming tool used for this book are also in the so
 \section{What is missing}
 
 %claude:
-There is no {undo}, which is maybe what one misses most in this editor. It would be easy to add in [[splice]], through which all the changes go: it is enough to
+There is no {undo}, which is maybe what one misses most in this editor. It would be easy to add in [<Texts.splice()>], through which all the changes go: it is enough to
 remember what was replaced. There is only one font, and no way to center a title or to place a picture on the side of a paragraph.
 
 %******************************************************************************
@@ -12186,7 +12190,7 @@ let lines (v : t) (classes : string) : line list =
 @
 
 %claude:
-The function [[layout]] is still executed for the whole view, and all the keys are computed. This is much cheaper than drawing, where each character is made of 16 rows of pixels.
+The function [<TextView.layout()>] is still executed for the whole view, and all the keys are computed. This is much cheaper than drawing, where each character is made of 16 rows of pixels.
 
 <<function [[TextView.forget]]>>=
 (* What the screen has of the view is no longer known: something else
@@ -12325,7 +12329,7 @@ let top_of (from : int) (l : line list) : int =
 
 %claude:
 The function does not know that the user scrolled. It only observes that the line that is now first was somewhere else before. The list [[shown]] is updated as if the lines had been drawn
-at their new place, and [[draw]] will find that they are correct.
+at their new place, and [<TextView.draw()>] will find that they are correct.
 
 \section{The caret}
 
@@ -12434,7 +12438,7 @@ let shows (v : t) (at : int) : bool =
 @
 
 %claude:
-These functions only change [[org]]. The next call to [[draw]] does the rest.
+These functions only change [[org]]. The next call to [<TextView.draw()>] does the rest.
 
 \section{What is missing}
 
@@ -12619,7 +12623,7 @@ let repaint () : unit = moved_ := true
 @
 
 %claude:
-The {current pane} is the one on which the commands work. When you click [[Edit.save]] in a toolbar, the desktop makes this pane the current one before it runs the command.
+The {current pane} is the one on which the commands work. When you click [<Edit.save>] in a toolbar, the desktop makes this pane the current one before it runs the command.
 
 \subsection{Opening and closing}
 
@@ -12722,7 +12726,7 @@ let close (_ : Cap.t) : unit =
 @
 
 %claude:
-The capability [[Cap.t]] in the type of [[close]] is not used. It is there because a phrase must be executed when it is clicked, and not only evaluated to a function. The toplevel gives the capability, so the call is
+The capability [<Cap.t>] in the type of [<Panes.close()>] is not used. It is there because a phrase must be executed when it is clicked, and not only evaluated to a function. The toplevel gives the capability, so the call is
 complete.
 
 \subsection{Finding a pane}
@@ -13457,7 +13461,7 @@ let () =
 @
 
 %claude:
-With [<Trap.start()>] the traps become active, then the two panes are opened, and the loop starts. This is where the function [[List.iter]] of [[Boot]]
+With [<Trap.start()>] the traps become active, then the two panes are opened, and the loop starts. This is where the function [<List.iter()>] of [[Boot]]
 finally arrives, and where it will stay.
 
 \section{What is missing}
@@ -13669,7 +13673,7 @@ The {time to live} is decremented by each router, and the packet is destroyed wh
 the world for ever. Here it starts at 64.
 
 %claude:
-[[read]] is careful, because these bytes come from outside, and somebody may have written them to cause trouble. Each length is verified before it is used. Even if a verification was missing, [[String.get]] would raise an exception. In C, it
+[<Ip.read()>] is careful, because these bytes come from outside, and somebody may have written them to cause trouble. Each length is verified before it is used. Even if a verification was missing, [<String.get()>] would raise an exception. In C, it
 would be a hole of security, and there have been many of them.
 
 %claude:
@@ -13833,7 +13837,7 @@ let rec skip (s : string) (i : int) : int =
 
 %claude:
 Inside the answer, a name can be replaced by a {pointer} to a place where it was already written. This saves space, but it is a famous source of bugs, because a pointer can
-point to itself. We do not need the names of the answer, so [[skip]] only jumps over them.
+point to itself. We do not need the names of the answer, so [<Dns.skip()>] only jumps over them.
 
 %claude:
 There may be several records, for example when a name is an alias for another one. The function looks for the first record of type [[A]], an address. If the answer is cut in the middle, the exception
@@ -14349,7 +14353,7 @@ let at_end (c : conn) : bool = c.inbox = "" && (c.got_fin || c.failed)
 @
 
 %claude:
-None of these functions waits. [[write]] only adds the bytes to those to send, and [[read]] gives what has arrived, maybe nothing. The waiting is in the next chapter.
+None of these functions waits. [<Tcp.write()>] only adds the bytes to those to send, and [<Tcp.read()>] gives what has arrived, maybe nothing. The waiting is in the next chapter.
 
 %claude:
 And for a server:
@@ -14373,7 +14377,7 @@ let ping (st : stack) (dst : string) (id : int) (seq : int) : unit =
 @
 
 %claude:
-u-IX itself never uses [[listen]]. But this module also runs on the other side of the wire, in the host, where it is compiled by OCaml. There it pretends to be all the machines of Internet at once (Appendix~\ref{chap:peer}).
+u-IX itself never uses [<Tcp.listen()>]. But this module also runs on the other side of the wire, in the host, where it is compiled by OCaml. There it pretends to be all the machines of Internet at once (Appendix~\ref{chap:peer}).
 
 \section{What is missing}
 
@@ -14485,7 +14489,7 @@ let until_ (n : Cap.net) (k : int) (f : unit -> bool) : bool =
 @
 
 %claude:
-The name [[dial]] comes from \plan. In the \unix with sockets, one needs [[socket]], [[getaddrinfo]], and [[connect]], with structures to fill. An address and a port are enough.
+The name [<Net.dial()>] comes from \plan. In the \unix with sockets, one needs [[socket]], [[getaddrinfo]], and [[connect]], with structures to fill. An address and a port are enough.
 
 \section{Names}
 
@@ -15158,7 +15162,7 @@ let name_ (url : string) : string =
 @
 
 %claude:
-The function returns immediately, and the desktop continues. When the page is ready, the thread puts it in the text of the pane. Here you can see the comfort of the cooperative threads. The thread modifies a text that the desktop also uses, without a lock, because the desktop cannot run in the middle of [[show]].
+The function returns immediately, and the desktop continues. When the page is ready, the thread puts it in the text of the pane. Here you can see the comfort of the cooperative threads. The thread modifies a text that the desktop also uses, without a lock, because the desktop cannot run in the middle of [<Http.show()>].
 
 %claude:
 There is still a problem, a more subtle one. The user can click on another link before the end. There are then two threads for the same pane, and the first page could arrive last. So each request has a number, and only the last one can write its result.
@@ -15237,7 +15241,7 @@ In \unix, the shell is an interpreter with its own language, which starts progra
 
 %claude:
 What is the difference with a real pipe? In \unix, the two programs run at the same time, and exchange bytes. Here each function finishes before the next one starts, and all the text is in memory. But the values
-have types. The function [[head]] gives a list of strings, and [[List.length]] counts its elements. Nobody has to print the list and to parse it again.
+have types. The function [<Utils.head()>] gives a list of strings, and [<List.length()>] counts its elements. Nobody has to print the list and to parse it again.
 
 \section{The commands: [[Utils]]}
 
@@ -15332,7 +15336,7 @@ let uptime (c : Cap.clock) : int = Thread.now c
 
 %claude:
 Compare with their equivalents in C. There is no parsing of the arguments, no loop to read a file in a buffer, and no message to explain the usage, because the type is the usage. And look at the first
-argument of each function. You know that [[wc]] cannot touch the disk, and that [[rm]] can.
+argument of each function. You know that [<Utils.wc()>] cannot touch the disk, and that [<Utils.rm()>] can.
 
 \section{Names of files}
 
@@ -15407,7 +15411,7 @@ let rec unique (l : string list) : string list =
 
 %claude:
 Two directories do not exist on the disk. [[/bin]] contains the commands, and [[/mod/List]] the values of the module [[List]] with their types. This is an idea of \plan, where many things that are not files are shown as files. The result is
-that [[ls]] is also a way to explore the system.
+that [<Utils.ls()>] is also a way to explore the system.
 
 <<functions [[Shell]] commands and modules>>=
 let commands () : (string * string) list =
@@ -15457,8 +15461,8 @@ let stage (r : Cap.read) (before : string) (s : string) : string =
 @
 
 %claude:
-There are three cases for each part of the pipe. For [[ls]], the list is computed immediately, and written in the phrase. For a command, the words become arguments, a number if it contains only digits, and a string otherwise. And for all the rest, the
-text is copied. This is why [[List.length]] works at the end of a pipe.
+There are three cases for each part of the pipe. For [<Utils.ls()>], the list is computed immediately, and written in the phrase. For a command, the words become arguments, a number if it contains only digits, and a string otherwise. And for all the rest, the
+text is copied. This is why [<List.length()>] works at the end of a pipe.
 
 %claude:
 How to know if a word is the name of a file, that must be completed with the current directory, or a simple string? In \unix, only the program knows. Here the type tells it: if the function wants the capability to read or to write the disk, its arguments are files.
@@ -15798,7 +15802,7 @@ They all have the same structure, which you can use as a model for yours:
 \end{vdiagram}
 
 %claude:
-The application never draws after a change. It answers [[true]], and the desktop calls [[draw]], which draws everything from the state. This is simpler than updating the good part of the
+The application never draws after a change. It answers [[true]], and the desktop calls [<Calc.draw()>], which draws everything from the state. This is simpler than updating the good part of the
 screen, and it cannot be wrong. The recent toolkits, such as React, have rediscovered this principle.
 
 \section{The calculator}
@@ -15937,7 +15941,7 @@ let view (_ : Cap.t) : unit =
 @
 
 %claude:
-Since [[element]] is apart from [[view]], a calculator can live in its own pane or in the middle of a document.
+Since [<Calc.element()>] is apart from [<Calc.view()>], a calculator can live in its own pane or in the middle of a document.
 
 \section{The clock}
 
@@ -16555,7 +16559,7 @@ let rec expr (p : reader) : int = sum p (term p)
 @
 
 %claude:
-[[expr]] reads terms separated by [[+]] and [[-]], [[term]] reads factors separated by [[*]] and [[/]], and [[factor]] the simplest things, or an expression between parentheses:
+[<Sheet.expr()>] reads terms separated by [[+]] and [[-]], [<Sheet.term()>] reads factors separated by [[*]] and [[/]], and [<Sheet.factor()>] the simplest things, or an expression between parentheses:
 
 <<functions [[Sheet]] sums and products>>=
 and sum (p : reader) (v : int) : int =
@@ -18659,7 +18663,7 @@ bug appears much later.
 \section{u-IX elsewhere}
 
 %claude:
-What does u-IX need from its host? The type [[Machine.t]] says it all: a few functions to read and write a character, to show a picture, to wait for an event, to send a packet. So it can run in unexpected places.
+What does u-IX need from its host? The type [<Machine.t>] says it all: a few functions to read and write a character, to show a picture, to wait for an event, to send a packet. So it can run in unexpected places.
 
 \subsection{On t-IX}
 
@@ -18701,7 +18705,7 @@ would be more work, since ours do in one instruction what a real disk does in th
 You now know how a whole computer system works: its machine, its compiler, its kernel, its windows, its network, and its applications. There is no line of u-IX that you have not seen, or that you could not find in the appendices.
 
 %claude:
-Come back to the click on [[Utils.ls]] of Section~\ref{sec:overview-trace}. When you read it the first time, each step was a name. You can now open each of these steps, and go down to the instruction: the device that
+Come back to the click on [<Utils.ls>] of Section~\ref{sec:overview-trace}. When you read it the first time, each step was a name. You can now open each of these steps, and go down to the instruction: the device that
 reports the event, the layout that finds the character, the tokens, the tree, the types with their capability, the stack code, the directory in its sixteen sectors, the string of the answer, the spans, and the pixels. It is rare to be able to follow such a trace without meeting a box that one cannot open.
 
 \section{What we have learned}
@@ -18739,7 +18743,7 @@ the layers bring when they are done well, \book{Kernel} is the next one to read,
 \section{What you can do}
 
 %claude:
-The best way to understand a system is to change it. In u-IX, this is easy. Open the source of a module in a pane, modify it, and click on [[Edit.load]]. Here are some suggestions, from the easiest to the most difficult:
+The best way to understand a system is to change it. In u-IX, this is easy. Open the source of a module in a pane, modify it, and click on [<Edit.load>]. Here are some suggestions, from the easiest to the most difficult:
 \begin{itemize}
 \item a new command in [[Utils]], for example one that counts the words of all the files;
 \item a second voice in the music player;
@@ -18881,7 +18885,7 @@ An exception goes up until a [[try]]. There are only a few general ones in the s
 \begin{itemize}
 \item [<Toplevel.eval()>] catches everything during a phrase. The name of the exception is printed in the Log, as the answer of the phrase.
 
-\item [[UI.guard]] catches everything during the functions of an application. The application is replaced by its error, and the others continue.
+\item [<UI.guard()>] catches everything during the functions of an application. The application is replaced by its error, and the others continue.
 
 \item The start of a thread, in [[Thread]]: a thread that fails ends alone.
 

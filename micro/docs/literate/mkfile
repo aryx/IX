@@ -6,7 +6,7 @@ TOP=../../..
 DOC=uIX
 # (a new one for each PDF given to read: uIX-0.1.pdf, uIX-0.2.pdf...;
 # 1.0 is for the first good one)
-VERSION=0.1
+VERSION=0.2
 SRC_ORIG=uIX.nw uIX_extra.nw
 CHECK=$TOP/tests/literate.sh micro uIX
 INDEX=mini-analyze -index -L micro/lib -I micro/machine/hosts/unix

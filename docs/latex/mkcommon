@@ -72,7 +72,7 @@ defs_and_uses.list: $SRC_ORIG $SRC_FILES
 		}
 	if(! ~ $#INDEX_APART 0)
 		@{cd $TOP && $INDEX $INDEX_APART} >> $target.all
-	for(i in $SRC_VIEWS $INDEX_APART) grep ':'$i':[0-9]*:[A-Za-z0-9_.]*$' $target.all >> $target
+	for(i in $SRC_VIEWS) grep ':'$i':[0-9]*:[A-Za-z0-9_.]*$' $target.all | sort -u >> $target || status=()
 	rm -f $target.all
 	status=()
 

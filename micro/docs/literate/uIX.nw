@@ -716,6 +716,12 @@ machine you have on your desk, and it can use the full language. Only the
 module [[Opcode]], the list of the instructions, is shared with the compiler
 of u-IX and written in u-ML.
 
+%claude:
+An emulator of a real processor has the same loop, with more work to decode
+the instructions. The one of the ARM in \plan has 3~200 lines, and the
+\book{Emulator} explains it. The machine of t-IX has about 3~300 lines,
+because it has registers, a mode for the kernel, and more complex devices.
+
 \section{A stack machine}
 
 %claude:
@@ -1951,6 +1957,10 @@ strings or the conversion of an integer to a text. In \ocaml, a big part of this
 work is done by a runtime of thousands of lines of C. Here there is no C, so
 this chapter answers a question that the users of a high-level language rarely ask: what must be
 given by the compiler, and what can be written in the language?
+
+%claude:
+The \book{Libcore} explains the same layer for C, in \plan: the strings, the
+allocation, the formatted output, and the functions that call the kernel.
 
 \section{Overview}
 
@@ -3353,6 +3363,9 @@ Compilers often use a generator for this, such as [[ocamllex]], which produces a
 a list of regular expressions. But a generator is one more program, and it must
 itself be compiled. A lexer written by hand has about 200 lines, and it is one of the easiest programs of this book.
 
+%claude:
+The \book{CompilerGenerator} explains the other way, with the source of Lex.
+
 \section{Tokens}
 
 %claude:
@@ -3739,6 +3752,10 @@ thing:
 %claude:
 Each section starts with its part of the grammar. In this notation, \verb|{ x }| means any number of
 [[x]], and [[|]] separates the choices.
+
+%claude:
+The \book{CompilerGenerator} explains how Yacc makes its tables, and the
+\book{Compiler} contains a complete grammar for it, the one of C.
 
 \section{The basic operations}
 
@@ -4613,6 +4630,20 @@ given.
 The checker has another job, less known: it helps the code generator. It
 knows what each name means, and rewrites the tree with this information. After this chapter the
 types are not needed any more, and the next steps do not look at them.
+
+%claude:
+Here are the questions of this chapter:
+\begin{itemize}
+\item How can the type of a function be found when nothing says it? What does it mean for a type to be unknown?
+\item How can one function, such as [<List.length()>], have several types?
+\item How does the checker know which record has the field [[x]] in [[r.x]]?
+\item What must be verified for a command that a user clicks on?
+\end{itemize}
+
+%claude:
+A C compiler has also a type checker, simpler since the programmer writes all
+the types. The \book{Compiler} describes the one of \plan. t-IX's compiler of ML has
+the same algorithm as this chapter, and~\cite{dragon-book} presents the theory.
 
 \section{Overview}
 
@@ -5738,6 +5769,20 @@ jumps.
 The code generator is made of four modules. [[Emit]] contains the data structures and the short sequences of
 instructions used everywhere, [[Prims]] the primitives and the allocation, [[Expr]] the expressions, and
 [[Compile]] the toplevel definitions and the final image.
+
+%claude:
+Here are the questions of this chapter:
+\begin{itemize}
+\item What does a function become when it uses the variables of another one, which has already returned?
+\item How is a [[match]] translated to tests and jumps?
+\item How can an exception leave ten functions at the same time?
+\item Where are the integers, the lists, and the strings in the memory, and how can the collector distinguish them?
+\end{itemize}
+
+%claude:
+A machine with registers makes this work more difficult, because one must choose
+which values deserve a register. This is an important part of the \book{Compiler}. There is
+nothing to choose with a stack.
 
 \section{Overview}
 
@@ -7910,6 +7955,12 @@ memory, and any of them can call any other.
 And yet a command such as [<Utils.ls>] cannot modify a file, and you can know it without reading its code: its type says so. In this short chapter I will present
 the {capabilities}, the values that a function must receive to use a device, and what makes them impossible to forge.
 
+%claude:
+The \book{Kernel} explains the usual protection, with the two modes of the
+processor and the tables of pages. The idea of replacing it by the types was
+studied by Singularity~\cite{singularity}, a system written in a
+dialect of C\#.
+
 \section{Overview}
 
 %claude:
@@ -8060,6 +8111,11 @@ memory by address, and [[Heap]], the {garbage collector}. A collector
 written in the language it collects for is unusual, and the subtle
 parts of this chapter come from there: [[Heap]] must not allocate while
 it collects, and must not keep its own variables where it moves things.
+
+%claude:
+The \book{Libcore} explains the other tradition, [[malloc()]] and
+[[free()]], where the programmer decides, and sometimes makes a mistake. In t-IX
+the collector of ML is also a copying one, but written in C, in the runtime.
 
 \section{Overview}
 
@@ -8851,6 +8907,19 @@ When a page comes from the network, the window must continue to work. So there m
 give this impression. In this chapter I will present the two modules concerned: [[Thread]], which runs several functions in turn, and
 [[Trap]], which stops a function that does not want to end.
 
+%claude:
+Here are the questions of this chapter:
+\begin{itemize}
+\item What must be saved to stop a function in the middle, and continue it later?
+\item If the threads choose when they give their turn, what happens with one that never does it?
+\item How can [[^C]] stop a command, when the system that receives the key is itself waiting for this command?
+\end{itemize}
+
+%claude:
+In \unix and \plan the answer is the process. It has its own memory, and a clock
+takes the processor back from it many times per second. The \book{Kernel} explains this
+mechanism, and t-IX has a small version of it.
+
 \section{Overview}
 
 %claude:
@@ -9433,6 +9502,10 @@ A real disk or a real network card has a long manual, many registers, and some b
 made to be easy to use. So this chapter is short, with five drivers of one page each. The driver of the network comes in
 Chapter~\ref{chap:net}, after the protocols.
 
+%claude:
+The \book{Kernel} contains drivers for real devices, those of a Raspberry Pi. They
+are a good way to see what is hidden here.
+
 \section{Overview}
 
 %claude:
@@ -9733,6 +9806,11 @@ of 200 lines, and it is enough to contain the sources of the whole system.
 %claude:
 The questions are the same for all the file systems. Where are the bytes of a file? Where are the names? How to find some free space? And what remains
 if the machine stops in the middle of a write?
+
+%claude:
+A complete file system also has directories, owners, and a cache in memory. The \book{Kernel} describes
+the interface that all of them have in \plan. The one of t-IX has about 600 lines, for real directories and
+files that can grow.
 
 \section{Overview}
 
@@ -10070,6 +10148,11 @@ common language of programs that do not know each other. In u-IX, this role belo
 %claude:
 In Chapter~\ref{chap:codegen}, the compiler produced a file, the image. But most of the code of u-IX is not in the image. It is compiled when the system starts, module after module, directly in memory. This is
 also what happens when you modify a module in the editor and load it again. The {loader} does this work. It is small, because the compiler does almost everything.
+
+%claude:
+In \unix this work is divided between a linker, which produces an executable, and the kernel, which
+copies it in the memory of a new process. The \book{Linker} explains the first one, and the
+\book{Kernel} the second one.
 
 \section{Overview}
 
@@ -10924,6 +11007,11 @@ The kernel is finished. We have files, threads, and commands, but nothing to see
 %claude:
 The driver of the screen wants a picture, 786432 bytes for 1024 by 768 pixels. In this chapter I will present the functions that prepare this picture: how
 to draw a rectangle, a line, a polygon, and above all some text, which is what a screen shows most of the time.
+
+%claude:
+The \book{Graphics} describes the system of \plan, [[draw]]. It has about 23~000 lines, with its
+drivers, and one general operation that combines images with a mask. Here there are fewer than 300
+lines, with a simple function for each shape.
 
 \section{Overview}
 
@@ -12457,6 +12545,11 @@ The screen must be divided between several texts and applications. Most systems 
 u-IX, as in Oberon, the screen is divided like the page of a newspaper, and nothing is hidden. In this chapter I will present the {panes}, then what an application must do to live in one, and
 the commands of the editor.
 
+%claude:
+The window system of \plan, rio, has 8~800 lines, and gives to each program its own virtual screen, keyboard, and
+mouse. The \book{Windows} explains it. The one of t-IX does the same in about 800 lines. The panes of this
+chapter, with the editor, have about 300, because there are no other processes to deceive.
+
 \section{Overview}
 
 %claude:
@@ -13489,6 +13582,10 @@ u-IX can read a page of Wikipedia. Between the word that you click and the page,
 documented in public texts, the {RFC}s. This part follows them from the bottom to the top. This chapter is about the small messages,
 the {packets}.
 
+%claude:
+The \book{Network} explains the network of \plan, where the protocols are in the kernel, and seen by the programs
+as files.
+
 \section{Overview}
 
 %claude:
@@ -13858,6 +13955,19 @@ protocols needed to find who is on the local network. The version 6 of IP, with 
 %claude:
 IP loses packets. A page of the Web needs hundreds of them, and all the bytes must arrive, in the right order, exactly once. How to build something reliable on something that is not? This is the role of TCP, designed
 by Cerf and Kahn in 1974. It is the most complex protocol of this part, and one of the most beautiful.
+
+%claude:
+Here are the questions of this chapter:
+\begin{itemize}
+\item How does the sender know that some bytes were lost?
+\item What happens when the segments arrive in the wrong order, or twice?
+\item How can a slow machine ask a fast one to wait?
+\item How do two machines agree that a conversation is finished?
+\end{itemize}
+
+%claude:
+The \book{Network} describes a full version of the protocol, and~\cite{tcp-illustrated} shows it
+packet by packet, on a real network.
 
 \section{Overview}
 
@@ -14555,6 +14665,11 @@ u-IX cannot be a server, since [[Net]] has no function to wait for a connection.
 A browser is today one of the biggest programs of a computer, with tens of millions of lines. The one of this chapter has less than 500, because it does not try to show a page as its author designed it. It extracts the text, the titles, and the links, and gives
 them to the document model of Chapter~\ref{chap:documents}. For an article of Wikipedia, this is what we want.
 
+%claude:
+Even the browsers known to be small are far bigger: mothra, the one of \plan, has 4~400 lines of C, without the libraries for
+the network and the widgets. The one of t-IX has about 2~300 lines, and really places the elements of a page, with its tables and
+its pictures.
+
 \section{Overview}
 
 %claude:
@@ -15223,6 +15338,12 @@ Any phrase of u-ML can be executed in u-IX, so in theory a shell is not necessar
 %claude:
 They do the same thing. The first one is exact, and the second one is pleasant to type. In this chapter I will present a {shell} that translates the second form to the first one, and the commands that one uses with it.
 
+%claude:
+rc, the shell of \plan, has about 5~700 lines, and the one of t-IX less than 1~000, because
+they are complete languages. The one of this chapter only translates a line to a phrase of u-ML, and the compiler
+does the rest. The \book{Shell} explains how a real shell creates its processes, its pipes, and its redirections, which have no
+equivalent here.
+
 \section{Overview}
 
 %claude:
@@ -15604,6 +15725,11 @@ the redirection of a result to a file. The second one could be a function that w
 %claude:
 In u-IX you can modify the system while it is running, and make a mistake that is saved on the disk. A tool that remembers the old versions of the files is then precious. In this chapter I will present a {version control system}
 in less than a hundred lines, without counting the comments.
+
+%claude:
+The tool that everybody uses today is git~\cite{git-book}. Its ideas are simple, and a version of it
+in \ocaml has about 6~200 lines. The one of t-IX has less than 1~000, and shows the main one, the objects
+named by the digest of their contents.
 
 \section{Overview}
 
@@ -16294,6 +16420,9 @@ But remark what is {\em not} missing. These applications do not contain a loop f
 %claude:
 Many people use a computer mostly for an {office suite}, a word processor, a spreadsheet, and some slides. They are known as very big programs. In this chapter I will present those of u-IX, which are small, because the document model, the panes, and the compiler
 already do most of the work.
+
+%claude:
+t-IX has the same applications in about 2~500 lines, three times more than here, and still very far from the commercial ones.
 
 \section{Overview}
 

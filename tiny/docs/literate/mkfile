@@ -4,7 +4,7 @@
 # t-IX's book (docs/latex/mkcommon says what pdf, sync and check do).
 TOP=../../..
 DOC=tIX
-# (a new one for each PDF given to read, as uIX's)
+# (raised at a real step, as uIX's)
 VERSION=0.3
 SRC_ORIG=tIX.nw tIX_extra.nw
 CHECK=$TOP/tests/literate.sh tiny tIX

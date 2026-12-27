@@ -4,8 +4,8 @@
 # u-IX's book (docs/latex/mkcommon says what pdf, sync and check do).
 TOP=../../..
 DOC=uIX
-# (a new one for each PDF given to read: uIX-0.1.pdf, uIX-0.2.pdf...;
-# 1.0 is for the first good one)
+# (raised at a real step, not at each quick iteration: uIX-0.1.pdf,
+# uIX-0.2.pdf...; 1.0 is for the first good one)
 VERSION=0.2
 SRC_ORIG=uIX.nw uIX_extra.nw
 CHECK=$TOP/tests/literate.sh micro uIX

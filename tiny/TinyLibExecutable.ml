@@ -1,3 +1,4 @@
+(*s: tiny/TinyLibExecutable.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt. *)
 
@@ -9,26 +10,35 @@ module M = TinyLibMachine
 (* The objects *)
 (*****************************************************************************)
 
+(*s: function [[TinyLibExecutable.show_item]] *)
 (* (for tiny-ml, which leaves the attributes out; through mlpp, under
  * OCaml or mini-ml, the derived one after it replaces it) *)
 let show_item _ = "NO DERIVING"
 [@@warning "-32"]
+(*e: function [[TinyLibExecutable.show_item]] *)
 
+(*s: type [[TinyLibExecutable.label]] *)
 (* See TinyLibExecutable.mli *)
 type label = M.sym
 [@@deriving show]
+(*e: type [[TinyLibExecutable.label]] *)
 
+(*s: type [[TinyLibExecutable.reloc]] *)
 type reloc = int * M.place * M.target
 [@@deriving show]
+(*e: type [[TinyLibExecutable.reloc]] *)
 
+(*s: type [[TinyLibExecutable.item]] *)
 type item =
   | Chunk of string * reloc list
   | Layout of M.layout
 [@@deriving show]
+(*e: type [[TinyLibExecutable.item]] *)
 
 type obj = [%mli]
 
 
+(*s: function [[TinyLibExecutable.word_bytes]] *)
 (* a word's bytes, low byte first: the memory's order *)
 let word_bytes (w : M.word) : string =
   String.init 4 (fun i ->
@@ -36,7 +46,9 @@ let word_bytes (w : M.word) : string =
       (Int32.to_int
          (Int32.logand (Int32.shift_right_logical w (8 * i))
             (Int32.of_int 0xff))))
+(*e: function [[TinyLibExecutable.word_bytes]] *)
 
+(*s: function [[TinyLibExecutable.code]] *)
 (* a chunk of the instructions' words, with the places in them that the
  * link fills *)
 let code (is : M.instr list) (relocs : reloc list) : item =
@@ -44,17 +56,23 @@ let code (is : M.instr list) (relocs : reloc list) : item =
     (String.concat ""
        (List.map (fun i -> word_bytes (Int32.of_int (M.encode i))) is),
      relocs)
+(*e: function [[TinyLibExecutable.code]] *)
 
+(*s: function [[TinyLibExecutable.small]] *)
 (* li takes one instruction for a number that fits in 16 bits, two
  * otherwise, one per half. A word is signed, so a compiler's 0xfffffff0
  * is -16, which takes one instruction. *)
 let small (v : M.word) : bool =
   Int32.compare v (Int32.of_int (-32768)) >= 0
   && Int32.compare v (Int32.of_int 32767) <= 0
+(*e: function [[TinyLibExecutable.small]] *)
+(*s: function [[TinyLibExecutable.half]] *)
 let half (v : M.word) (shift : int) : int =
   Int32.to_int
     (Int32.logand (Int32.shift_right_logical v shift) (Int32.of_int 0xffff))
+(*e: function [[TinyLibExecutable.half]] *)
 
+(*s: function [[TinyLibExecutable.assemble_line]] *)
 let assemble_line (l : M.line) : item =
   let to_ s k = [ (0, k, M.Name s) ] in
   match l with
@@ -83,30 +101,40 @@ let assemble_line (l : M.line) : item =
   | M.Word_sym s -> Chunk (word_bytes Int32.zero, to_ s M.Full)
   (* (the lines the link uses to place things, passed on as they are) *)
   | M.Layout l -> Layout l
+(*e: function [[TinyLibExecutable.assemble_line]] *)
 
+(*s: function [[TinyLibExecutable.of_items]] *)
 (* Each file starts on a word's boundary: one may end with bytes and
  * the next begin with code. *)
 let of_items (items : item list) : obj = Layout (M.Align 4) :: items
+(*e: function [[TinyLibExecutable.of_items]] *)
 
+(*s: function [[TinyLibExecutable.assemble]] *)
 let assemble (lines : M.line list) : obj =
   of_items (List.map assemble_line lines)
+(*e: function [[TinyLibExecutable.assemble]] *)
 
 (*****************************************************************************)
 (* The files *)
 (*****************************************************************************)
 
+(*s: function [[TinyLibExecutable.starts]] *)
 (* does s start with m *)
 let starts (s : string) (m : string) : bool =
   String.length s >= String.length m
   && String.sub s 0 (String.length m) = m
+(*e: function [[TinyLibExecutable.starts]] *)
 
+(*s: constant [[TinyLibExecutable.magic]] *)
 (* (Marshal's bytes follow it. tiny-ml's Marshal stops the program on
  * bytes it cannot read, so a file that is not an object must be found
  * out first. Version 5: an object holds items, no longer the assembly's
  * lines. Version 6: the items that lay out memory are one Layout; an
  * older object is refused, not misread.) *)
 let magic = "tiny-object 6\n"
+(*e: constant [[TinyLibExecutable.magic]] *)
 
+(*s: function [[TinyLibExecutable.coloured]] *)
 (* A marshalled value's bytes, the same whichever Marshal wrote them.
  * OCaml 5's sets two bits, a block's colour for its collector, in the
  * header of a block of 8 fields or more, or of a tag of 16 or more;
@@ -122,7 +150,9 @@ let magic = "tiny-object 6\n"
 let coloured () : bool =
   let probe = Marshal.to_string (Array.make 8 0) [ Marshal.No_sharing ] in
   Char.code probe.[23] land 3 <> 0
+(*e: function [[TinyLibExecutable.coloured]] *)
 
+(*s: function [[TinyLibExecutable.plain]] *)
 let plain (s : Common.blob) : Common.blob =
   if not (coloured ()) then s
   else begin
@@ -153,7 +183,9 @@ let plain (s : Common.blob) : Common.blob =
     done;
     Bytes.to_string b
   end
+(*e: function [[TinyLibExecutable.plain]] *)
 
+(*s: module [[TinyLibExecutable.Object]] *)
 (* checks the magic, and returns where the line of the compile's flags
  * ends *)
 let flags_line (s : string) : int =
@@ -176,9 +208,11 @@ module Object = struct
     List.filter (fun w -> w <> "")
       (String.split_on_char ' ' (String.sub s n (flags_line s - n)))
 end
+(*e: module [[TinyLibExecutable.Object]] *)
 
 type archive = [%mli]
 
+(*s: module [[TinyLibExecutable.Archive]] *)
 (* An archive is its magic line, then for each member a line with its
  * name and size, followed by its bytes. This is Unix's ar header before
  * each member, whose 60 bytes hold a name, a date, an owner, a mode and
@@ -214,6 +248,7 @@ module Archive = struct
         | _ -> M.error "a damaged archive" in
     from (String.length archive_magic)
 end
+(*e: module [[TinyLibExecutable.Archive]] *)
 
 (*****************************************************************************)
 (* The symbols *)
@@ -222,6 +257,7 @@ end
 type address = [%mli]
 type symbols = [%mli]
 
+(*s: function [[TinyLibExecutable.local]] *)
 (* a compiler's local label ends with a dot, an L and digits *)
 let local (name : label) : bool =
   match String.rindex_opt name '.' with
@@ -229,7 +265,9 @@ let local (name : label) : bool =
       String.for_all (fun c -> c >= '0' && c <= '9')
         (String.sub name (i + 2) (String.length name - i - 2))
   | _ -> false
+(*e: function [[TinyLibExecutable.local]] *)
 
+(*s: function [[TinyLibExecutable.clean]] *)
 (* shortens a tiny-ml function's label, <unit>.f<number>_<name>, to
  * <name> (but not fun, an anonymous function's) *)
 let clean (name : label) : string =
@@ -249,7 +287,9 @@ let clean (name : label) : string =
          if short = "fun" then name else short)
       else name
   | None -> name
+(*e: function [[TinyLibExecutable.clean]] *)
 
+(*s: function [[TinyLibExecutable.labels]] *)
 let labels (text : string) : symbols =
   let l =
     text
@@ -262,7 +302,9 @@ let labels (text : string) : symbols =
            | None -> None)
       | _ -> None) in
   l |> List.sort (fun (_, a) (_, b) -> compare a b) |> Array.of_list
+(*e: function [[TinyLibExecutable.labels]] *)
 
+(*s: function [[TinyLibExecutable.find]] *)
 (* finds the function that pc is in, by halving the search *)
 let find (funcs : symbols) (pc : address) : (string * address) option =
   let rec go lo hi =
@@ -274,7 +316,9 @@ let find (funcs : symbols) (pc : address) : (string * address) option =
   else
     let name, a = funcs.(go 0 (Array.length funcs)) in
     Some (clean name, a)
+(*e: function [[TinyLibExecutable.find]] *)
 
+(*s: function [[TinyLibExecutable.address]] *)
 let address (funcs : symbols) (name : string) : address option =
   let rec go i =
     if i >= Array.length funcs then None
@@ -282,16 +326,22 @@ let address (funcs : symbols) (name : string) : address option =
       let l, a = funcs.(i) in
       if l = name || clean l = name then Some a else go (i + 1) in
   go 0
+(*e: function [[TinyLibExecutable.address]] *)
 
 (*****************************************************************************)
 (* The manifests *)
 (*****************************************************************************)
 
+(*s: type [[TinyLibExecutable.taken]] *)
 type taken = Command_line | Archive_member of string
+(*e: type [[TinyLibExecutable.taken]] *)
 type ppath = [%mli]
 type linked = [%mli]
+(*s: type [[TinyLibExecutable.manifest]] *)
 type manifest = { m_program : string; m_units : linked list }
+(*e: type [[TinyLibExecutable.manifest]] *)
 
+(*s: function [[TinyLibExecutable.manifest]] *)
 let manifest (program : string) (objects : (string * taken * string list) list)
     (source : string -> taken -> string option) : manifest =
   { m_program = program;
@@ -302,7 +352,9 @@ let manifest (program : string) (objects : (string * taken * string list) list)
           l_flags = flags;
           l_taken = t })
         objects }
+(*e: function [[TinyLibExecutable.manifest]] *)
 
+(*s: module [[TinyLibExecutable.Manifest]] *)
 (* (as with an object's magic, 3 is the format's version: a source is a
  * ppath since 2, and the flags it was read with are there since 3) *)
 let manifest_magic = "tiny-manifest 3\n"
@@ -310,3 +362,5 @@ module Manifest = struct
   let encode (m : manifest) : Common.blob =
     manifest_magic ^ plain (Marshal.to_string m [ Marshal.No_sharing ])
 end
+(*e: module [[TinyLibExecutable.Manifest]] *)
+(*e: tiny/TinyLibExecutable.ml *)

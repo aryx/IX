@@ -1,3 +1,4 @@
+(*s: tiny/TinyLibMachine.mli *)
 (* tiny-machine's libmach: what every program that reads or writes the
  * machine's code shares. It plays the role of Plan 9's libmach, which
  * the debuggers and nm share (principia's debuggers/libmach: decoding
@@ -61,15 +62,20 @@
  * its 16 bits (a load's offset, a branch too far).
  * alus and cmps are in the order of their opcodes. *)
 
+(*s: type [[TinyLibMachine.reg]] *)
 type reg = int
+(*e: type [[TinyLibMachine.reg]] *)
 
+(*s: types [[TinyLibMachine]] operations *)
 type alu =
   | Add | Sub | Mul | Div | Rem
   | And | Or | Xor
   | Shl | Shr | Sar | Slt | Sltu
 type cmp = Eq | Ne | Lt | Ge | Ltu | Geu
 type size = W | B
+(*e: types [[TinyLibMachine]] operations *)
 
+(*s: type [[TinyLibMachine.instr]] *)
 type instr =
   | Alu of alu * reg * reg * reg          (* d, a, b *)
   | Alui of alu * reg * reg * int
@@ -82,6 +88,7 @@ type instr =
   | Jal of reg * int
   | Jalr of reg * reg * int
   | Sys of int
+(*e: type [[TinyLibMachine.instr]] *)
 
 val alus : alu array
 val alu_names : string array
@@ -95,6 +102,7 @@ val unsigned_imm : alu -> bool
 val has_imm : alu -> bool
 val sext16 : int -> int
 
+(*s: types [[TinyLibMachine]] words *)
 (* The word of an instruction is an int on purpose: its opcode is under
  * 0x40, so it fits tiny-ml's 31-bit ints. The CPU decodes a word at
  * each step, and an Int32 is boxed in OCaml and is two 16-bit pieces in
@@ -102,6 +110,7 @@ val sext16 : int -> int
  * instruction with any opcode) are an Int32, as they may not fit. *)
 type instr_word = int
 type word = int32
+(*e: types [[TinyLibMachine]] words *)
 
 val encode : instr -> instr_word
 val decode : instr_word -> instr option
@@ -128,6 +137,7 @@ val csr_names : string array          (* by number, for csrr and csrw *)
 exception Error of string
 val error : string -> 'a
 
+(*s: type [[TinyLibMachine.machine_instr]] *)
 (* These are run by TinyMachineDevices; the CPU's decode does not know
  * them, and decode_machine is theirs. A register of control (csr) is
  * given by its number. *)
@@ -138,6 +148,7 @@ type machine_instr =
   | Wfi
   | Csrrw of reg * int * reg          (* d, csr, a: both at once *)
   | Amoswap of reg * reg * reg        (* d, a, (b) *)
+(*e: type [[TinyLibMachine.machine_instr]] *)
 
 val encode_machine : machine_instr -> instr_word
 (* None for a word that is not one, or that names a register of control
@@ -152,9 +163,12 @@ val hex : int -> string               (* 0x1f *)
 (* The lines of assembly *)
 (*****************************************************************************)
 
+(*s: type [[TinyLibMachine.sym]] *)
 type sym = string  (* a label's name, TinyLibExecutable.label *)
 [@@deriving show]
+(*e: type [[TinyLibMachine.sym]] *)
 
+(*s: type [[TinyLibMachine.layout]] *)
 (* The lines that lay out memory: the object keeps them as they are,
  * for the link, because an address is only known once every object is
  * placed. *)
@@ -170,7 +184,9 @@ type layout =
   | SectionCode                       (* .text *)
   | SectionData                       (* .data *)
 [@@deriving show]
+(*e: type [[TinyLibMachine.layout]] *)
 
+(*s: type [[TinyLibMachine.line]] *)
 (* A line of assembly, as a compiler makes it or the assembler reads it,
  * and its text:
  *
@@ -213,7 +229,9 @@ type line =
 
   (* ... and what lays out memory, kept for the link *)
   | Layout of layout
+(*e: type [[TinyLibMachine.line]] *)
 
+(*s: type [[TinyLibMachine.place]] *)
 (* Where a label's address goes. The assembler cannot know it: the link
  * chooses the addresses, once it has every object. So the assembler
  * writes 0 there, and the object says the place, its kind (how the
@@ -233,10 +251,13 @@ type line =
  * Five kinds are enough because every immediate is the low 16 bits of
  * its word (above). *)
 and place = Full | Abs | Hi | Lo | Pc
+(*e: type [[TinyLibMachine.place]] *)
 
+(*s: type [[TinyLibMachine.target]] *)
 (* For a branch to an Address, the link writes the offset to it. *)
 and target = Name of sym | Address of int
 [@@deriving show]  (* TinyLibExecutable.show_item() prints with them *)
+(*e: type [[TinyLibMachine.target]] *)
 
 (* The line of a label, Layout (Label s), which the compilers make
  * often. *)
@@ -245,3 +266,4 @@ val label : sym -> line
 (* The text of a line, with its newline; an instruction or a directive
  * comes after a tab. *)
 val print_line : line -> string
+(*e: tiny/TinyLibMachine.mli *)

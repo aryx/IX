@@ -1,3 +1,4 @@
+(*s: tiny/TinyLibExecutable.mli *)
 (* tiny-machine's files of programs: the objects and the archives that
  * the compilers, tiny-as and tiny-ar write and tiny-lk reads, and the
  * symbols that tiny-lk writes beside or after a program, which tiny-prof
@@ -60,7 +61,9 @@ type item =
   | Chunk of string * reloc list      (* bytes in memory's order *)
   | Layout of TinyLibMachine.layout   (* kept as the line was *)
 
+(*s: type [[TinyLibExecutable.obj]] *)
 type obj = item list
+(*e: type [[TinyLibExecutable.obj]] *)
 
 (* [assemble_line l]: a pseudo-instruction (li, la, call, j, mov, ret)
  * as the machine's instructions it stands for, each one's word by
@@ -107,6 +110,7 @@ end
  * write on tiny-machine are the same bytes, with OCaml 4 and 5. *)
 val plain : Common.blob -> Common.blob
 
+(*s: type [[TinyLibExecutable.archive]] *)
 (* An archive is a library: its members in their order, each an object's
  * bytes (Object.encode()'s) under its name, the base name of the object's
  * file (List.o), all of which tiny-lk links. The members stay bytes:
@@ -114,6 +118,7 @@ val plain : Common.blob -> Common.blob
  * Object.decode(). TinyLibMachine.Error is raised when a member is not an
  * object, a name has a blank, or the bytes are not an archive. *)
 type archive = (string * Common.blob) list
+(*e: type [[TinyLibExecutable.archive]] *)
 module Archive : sig
   val is : Common.blob -> bool
   val encode : archive -> Common.blob
@@ -142,8 +147,10 @@ end
  * which libmach reads for db and acid. Here a label is a line of text,
  * with no kind and no source lines. *)
 
+(*s: types [[TinyLibExecutable]] symbols *)
 type address = int                    (* from the start of the image *)
 type symbols = (label * address) array  (* sorted by address *)
+(*e: types [[TinyLibExecutable]] symbols *)
 
 (* Whether a compiler made the label inside a function. *)
 val local : label -> bool
@@ -194,6 +201,7 @@ type taken =
   | Command_line            (* given to the linker *)
   | Archive_member of string  (* a member of this archive *)
 
+(*s: types [[TinyLibExecutable]] manifest units *)
 (* a path in the project, from its top (assembler/Asm.ml), or absolute
  * for a file outside it (a lexer a build made elsewhere) *)
 type ppath = Ppath of string
@@ -204,6 +212,7 @@ type linked = {
   l_flags : string list;    (* what reading it needs: a C file's -I, -D *)
   l_taken : taken;
 }
+(*e: types [[TinyLibExecutable]] manifest units *)
 
 type manifest = {
   m_program : string;       (* the output's name, rc *)
@@ -219,3 +228,4 @@ val manifest :
 module Manifest : sig
   val encode : manifest -> Common.blob
 end
+(*e: tiny/TinyLibExecutable.mli *)

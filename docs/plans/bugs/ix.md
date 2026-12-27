@@ -1407,3 +1407,15 @@ runs on. A run alone passed each time but once, beside other tests.
 It is older than ^C: the page of 3d148110 fails in the same way. The
 cause is not known. `Net.read` gives up after 600 polls of 100 ms, so
 the test's 30 seconds end before it would say so.
+
+## tiny-as: the number of a jalr or a sys is cut to 16 bits (2026-12-27, open)
+
+Found while writing the chapter on the instructions of
+`tiny/docs/literate/tIX.nw`. `TinyLibMachine.encode` checks that the
+immediate of an addi, a load, a store, a branch and a jal fits, but not
+the one of a jalr nor of a sys. So `jalr r1, 40000(r2)` assembles
+without an error, and its listing says `jalr r1, -25536(r2)`; `sys
+70000` becomes `sys 4464`. `ldw r1, 40000(r2)` is refused, as it should
+be.
+
+Not fixed. No code of ix is known to write such numbers.

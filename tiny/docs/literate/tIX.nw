@@ -84,6 +84,1330 @@ Yoann Padioleau\\
 \label{chap:objects}
 %files: TinyLibMachine TinyLibExecutable
 
+%claude:
+The programs of this part speak to each other with files. A compiler gives an object
+to the linker, the linker gives an executable to the kernel, and the debugger reads the
+names of the functions in it. They must all agree on what an instruction is, and on the
+format of these files. This chapter presents the two libraries that contain this agreement.
+
+\section{Introduction}
+
+\subsection{Motivations}
+
+%claude:
+Why start with the instructions? They are the border between the software and
+the hardware. Everything in t-IX, from the shell to the browser, becomes
+a list of the few instructions of this chapter. Once you know them, there is nothing
+mysterious under the compilers.
+
+%claude:
+The files between the tools are less famous, but they explain many things
+that programmers meet every day: why a program is compiled file after file, what the
+message {\em undefined symbol} means, and how a debugger knows the name of a function.
+
+%claude:
+Here are a few questions I hope this chapter will answer:
+\begin{itemize}
+\item How is an instruction written in 32 bits? What happens to a number that is too
+big for it?
+\item What is the difference between an assembly instruction and a machine
+instruction?
+\item What must an object file contain, in addition to the code?
+\item What is written in the place of an address that nobody knows yet?
+\item How does a debugger find the function that contains an address?
+\end{itemize}
+
+\subsection{The t-IX libraries: [[TinyLibMachine]] and [[TinyLibExecutable]]}
+
+%claude:
+[[TinyLibMachine]] defines the instructions of the machine, and how to translate them
+to words and to text. [[TinyLibExecutable]] defines the files: the {objects},
+the {archives}, and the {symbols} of a program. Together they have fewer than 600 lines.
+
+%claude:
+They play the role of libmach, the library of \plan that the debuggers share. The \book{Debugger}
+presents a part of it. But in \plan the assembler, the linker, the emulator, and the
+debugger have each their own definition of the instructions. In t-IX there is one
+type, and all the tools use it.
+
+\subsection{Other formats}
+
+%claude:
+The format of the executables is one of the few things on which all the programs of a
+system depend, so it does not change often:
+\begin{itemize}
+\item [[a.out]] is the format of the first \unix. It has a small header, the code, the
+data, and the symbols. \plan has kept this name and this simplicity.
+\item ELF is the format of Linux and of most \unix systems today. The same format is used for the
+objects, the executables, and the dynamic libraries, with a table of sections. It
+defines more than one hundred kinds of relocations just for the ARM.
+\item Mach-O and PE are the formats of macOS and of Windows. They have different details
+and the same content.
+\end{itemize}
+
+%claude:
+John Levine describes all of them in his book~\cite{ll}. For the
+instructions, a good comparison is MMIX~\cite{mmixware}, the machine that Donald Knuth designed for his books.
+
+\subsection{Getting started}
+
+%claude:
+The CPU alone is a command, [[tiny-cpu]], and its option [[-l]] shows the instructions
+of a program. Here is the smallest program of the tests, which prints a message:
+\begin{verbatim}
+ 1  $ cat hello.s
+ 2          li      r1, 1
+ 3          la      r2, msg
+ 4          li      r3, 13
+ 5          sys     1
+ 6          li      r1, 0
+ 7          sys     0
+ 8  msg:
+ 9          .ascii  "Hello, world\n"
+10  $ tiny-as hello.s
+11  $ tiny-lk -raw -o hello hello.o
+12  $ tiny-cpu hello
+13  Hello, world
+14  $ tiny-cpu -l hello
+15  0:      11100001        addi    r1, zero, 1
+16  4:      20200000        lui     r2, 0x0
+17  8:      1722001c        ori     r2, r2, 28
+18  c:      1130000d        addi    r3, zero, 13
+19  10:     3f000001        sys     1
+20  14:     11100000        addi    r1, zero, 0
+21  18:     3f000000        sys     0
+22  1c:     6c6c6548        .word   0x6c6c6548
+23  20:     77202c6f        .word   0x77202c6f
+24  24:     646c726f        .word   0x646c726f
+\end{verbatim}
+
+%claude:
+(I have removed the comments of the file.) Each line of the listing has an address, a word, and the
+instruction that this word represents. There are six instructions in the source,
+and seven in the program, because [[la]] at Line~3 has become the two of Lines~16 and~17. They put in the register [[r2]]
+the number 28, which is [[1c]] in hexadecimal, the address of the message at Line~22.
+The rest of this chapter explains each column.
+
+\section{Overview}
+
+\subsection{The instructions}
+\label{sec:objects-instrs}
+
+%claude:
+The machine has 16 registers of 32 bits, and a memory of bytes. Chapter~\ref{chap:machine} presents
+the program that executes the instructions. To read this chapter, it is enough
+to know what they do:
+
+\begin{table}[!ht]\centering
+{\small
+\begin{tabular}{lll}
+\toprule
+{\bf Instruction} & {\bf Example} & {\bf Effect} \\
+\otoprule
+arithmetic, logic & [[add r1, r2, r3]] & r1 = r2 + r3 \\
+the same, with a number & [[addi r1, r2, 8]] & r1 = r2 + 8 \\
+a high half & [[lui r1, 0x1234]] & r1 = 0x12340000 \\
+\midrule
+load a word, a byte & [[ldw r1, 4(r2)]] & r1 = memory[r2 + 4] \\
+store a word, a byte & [[stw r1, 4(r2)]] & memory[r2 + 4] = r1 \\
+\midrule
+branch & [[beq r1, r2, loop]] & if r1 = r2 go to [[loop]] \\
+jump, and keep the return & [[jal lr, f]] & lr = the next address, go to [[f]] \\
+jump to a register & [[jalr zero, 0(lr)]] & go to lr \\
+\midrule
+system call & [[sys 1]] & call the kernel, or the host \\
+\bottomrule
+\end{tabular}
+}
+\caption{The instructions of the machine.}
+\label{tab:objects-instrs}
+\end{table}
+
+%claude:
+This is a RISC machine, close to the MIPS. The register [[r0]], also named [[zero]], always contains 0. This
+removes the need for many instructions. For example, there is no instruction to copy a register, because one can add 0 to it, and no
+instruction to return from a function, because it is a jump to the
+register [[lr]].
+
+%claude:
+All the instructions have the same size and the same format. Let us cut the word of Line~17:
+\begin{vdiagram}
+     31      24 23  20 19  16 15                0
+     |  opcode  |  d   |  a   |   immediate / b |
+
+        17         2      2         001c             ori  r2, r2, 28
+\end{vdiagram}
+
+%claude:
+The fields are cut at the digits of the hexadecimal notation, so with some practice one can read
+a word directly. An {immediate} is a number written in the instruction
+itself. It has only 16 bits, and this has a consequence: a number of 32 bits needs two instructions. [[lui]] puts its high
+half in a register, and [[ori]] adds the low half.
+
+\subsection{From assembly to executables}
+
+%claude:
+The same code exists in four forms, one after the other:
+\begin{vdiagram}
+   text, or a compiler
+      |
+      v
+   lines        type line       li r1, 1    la r2, msg    msg:
+      |
+      |  assemble()             (this chapter)
+      v
+   items        type item       some bytes, and what is missing in them
+      |
+      |  the linker             (its own chapter)
+      v
+   image        a string        the bytes of the memory, from address 0
+      |
+      |  decode()               (this chapter)
+      v
+   instructions type instr      for the CPU, the listings, the debugger
+\end{vdiagram}
+
+%claude:
+The first step is easy, because there is an instruction for each line, or
+two. But at [[la r2, msg]] there is a problem: the address of [[msg]] is not known. It depends on
+the size of the other files of the program, and on their order. The solution is to write 0 and to
+remember what is missing. This memory is called a {relocation}:
+\begin{vdiagram}
+   la r2, msg    ->    the bytes of   lui r2, 0
+                                      ori r2, r2, 0
+
+                       at 0, the high half of the address of msg
+                       at 4, the low half of the address of msg
+\end{vdiagram}
+
+%claude:
+The linker will choose all the addresses and fill these places. This is why
+Lines~16 and~17 above contain [[0]] and [[28]], the two halves of the address 28.
+
+\subsection{Code organization}
+
+%claude:
+Table~\ref{tab:objects-code} gives the sections that explain each part of the two files,
+[[tiny/TinyLibMachine.ml]] and [[tiny/TinyLibExecutable.ml]], with their number of lines, comments included. They are libraries, so
+there is no [[main()]] in this chapter. I will present the types, and then the functions
+in the order of the diagram above.
+
+\begin{table}[!ht]\centering
+{\small
+\begin{tabular}{lclr}
+\toprule
+{\bf Function} & {\bf Sec.} & {\bf Entities} & {\bf Lines} \\
+\otoprule
+words of the instructions & \ref{sec:objects-encode} & [<TinyLibMachine.encode()>] [<TinyLibMachine.decode()>] & 135 \\
+text of the instructions & \ref{sec:objects-text} & [<TinyLibMachine.text()>] [<TinyLibMachine.listing()>] & 52 \\
+lines of assembly & \ref{sec:objects-print} & [<TinyLibMachine.print_line()>] & 69 \\
+\midrule
+objects & \ref{sec:objects-assemble} & [<TinyLibExecutable.assemble_line()>] & 85 \\
+objects and archives, as files & \ref{sec:objects-files} & [<TinyLibExecutable.plain()>] & 123 \\
+symbols of a program & \ref{sec:objects-symbols} & [<TinyLibExecutable.labels()>] [<TinyLibExecutable.find()>] & 67 \\
+manifests & \ref{sec:objects-manifests} & [<TinyLibExecutable.manifest_magic>] & 27 \\
+\bottomrule
+\end{tabular}
+}
+\caption{The sections of this chapter, and the code of the two libraries.}
+\label{tab:objects-code}
+\end{table}
+
+\section{Data structures}
+
+\subsection{Instructions}
+
+<<type [[TinyLibMachine.reg]]>>=
+type reg = int
+@
+
+%claude:
+The operations are listed in the order of their opcodes, and the code will use this order:
+
+<<types [[TinyLibMachine]] operations>>=
+type alu =
+  | Add | Sub | Mul | Div | Rem
+  | And | Or | Xor
+  | Shl | Shr | Sar | Slt | Sltu
+type cmp = Eq | Ne | Lt | Ge | Ltu | Geu
+type size = W | B
+@
+
+%claude:
+There is one constructor for each line of Table~\ref{tab:objects-instrs}. As in the
+text, the destination comes first:
+
+<<type [[TinyLibMachine.instr]]>>=
+type instr =
+  | Alu of alu * reg * reg * reg          (* d, a, b *)
+  | Alui of alu * reg * reg * int
+      (* d, a, imm: add and or xor shl shr sar slt sltu *)
+  | Lui of reg * int
+  | Load of size * reg * reg * int        (* d, a, offset *)
+  | Store of size * reg * reg * int       (* the value's register, a, offset *)
+  | Branch of cmp * reg * reg * int
+      (* d, a, offset in words, from pc + 4 *)
+  | Jal of reg * int
+  | Jalr of reg * reg * int
+  | Sys of int
+@
+
+%claude:
+In a store and in a branch, nothing is written in a register, so the first register is one more
+source. The offset of a branch is a number of instructions, and not of bytes. It is counted from the next
+instruction, because this is where the CPU already is.
+
+<<types [[TinyLibMachine]] words>>=
+(* The word of an instruction is an int on purpose: its opcode is under
+ * 0x40, so it fits tiny-ml's 31-bit ints. The CPU decodes a word at
+ * each step, and an Int32 is boxed in OCaml and is two 16-bit pieces in
+ * tiny-ml. Any other 32 bits (an li's number, a .word, an illegal
+ * instruction with any opcode) are an Int32, as they may not fit. *)
+type instr_word = int
+type word = int32
+@
+
+%claude:
+Two types for a word? The integers of tiny-ml have 31 bits, because one bit is used by its collector
+(Chapter~\ref{chap:ml-runtime}). An instruction can still be an [[int]], since no
+opcode uses the two high bits of the word. This is important for the speed, because the CPU decodes millions of them, and an [[int32]] must
+be allocated. But any other word, such as an address or a number, needs the 32 bits.
+
+%claude:
+The machine has six more instructions, only for the kernel. They read and write the {registers of control}, wait for an
+interrupt, or return from one. They are in a separate type because the CPU alone does
+not know them. Chapter~\ref{chap:traps} uses them:
+
+<<type [[TinyLibMachine.machine_instr]]>>=
+(* These are run by TinyMachineDevices; the CPU's decode does not know
+ * them, and decode_machine is theirs. A register of control (csr) is
+ * given by its number. *)
+type machine_instr =
+  | Csrr of reg * int                 (* d, csr *)
+  | Csrw of int * reg                 (* csr, a *)
+  | Eret
+  | Wfi
+  | Csrrw of reg * int * reg          (* d, csr, a: both at once *)
+  | Amoswap of reg * reg * reg        (* d, a, (b) *)
+@
+
+\subsection{Lines of assembly}
+
+%claude:
+A line of assembly is richer than an instruction. It can name a place in the
+program, contain some data, or be a {pseudo-instruction}, which exists only for the
+comfort of the programmer:
+
+<<type [[TinyLibMachine.sym]]>>=
+type sym = string  (* a label's name, TinyLibExecutable.label *)
+[@@deriving show]
+@
+
+<<type [[TinyLibMachine.line]]>>=
+(* A line of assembly, as a compiler makes it or the assembler reads it,
+ * and its text:
+ *
+ *     the line                               its text
+ *     Layout (Label "f")                     f:
+ *     Instr (Alui (Add, sp, sp, -8))         addi sp, sp, -8
+ *     Instr (Load (W, 1, 1, 0))              ldw r1, 0(r1)
+ *     Instr_at (Load (W, 1, 2, 0), Abs, Name "x")
+ *                                            ldw r1, x(r2)
+ *     La (1, "f.s1")                         la r1, f.s1
+ *     Branch_to (Eq, 1, 0, "f.L3")           beq r1, zero, f.L3
+ *     Call "print"                           call print
+ *     Machine (Csrr (1, 0))                  csrr r1, status
+ *     Word_sym "f.s1"                        .word f.s1
+ *
+ * Assembling a line (TinyLibExecutable.assemble_line()) gives the
+ * object's item: the words of an instruction or the bytes of a datum,
+ * or, for a Layout, the same layout, which the link places. *)
+type line =
+  (* the machine's instructions, each one word *)
+  | Instr of instr
+  | Instr_at of instr * place * target  (* with 0 where the link writes *)
+  | Machine of machine_instr
+
+  (* the assembly's alone: the pseudo-instructions, which stand for one
+   * or two of the machine's (li of a number that fits 16 bits is one
+   * addi, of a larger one lui and ori; ret is jalr zero, lr, 0)... *)
+  | Li of reg * word
+  | La of reg * sym                   (* a label's address *)
+  | Mov of reg * reg                  (* d, a *)
+  | Call of sym
+  | Jump of sym                       (* j *)
+  | Branch_to of cmp * reg * reg * sym
+  | Ret
+  (* ... and the data, which become their bytes *)
+  | Bytes of int list
+  | Ascii of string                   (* .ascii, or .asciz with its 0 *)
+  | Word of word                      (* .word of a number *)
+  | Word_sym of sym                   (* .word of a label's address *)
+
+  (* ... and what lays out memory, kept for the link *)
+  | Layout of layout
+@
+
+%claude:
+The example in the comment is the best way to read this type. Note that
+[[Li]] and [[La]] are pseudo-instructions, as well as [[Call]] and [[Ret]], so the
+program of the introduction uses only one real instruction, [[sys]].
+
+%claude:
+The compilers build these lines directly. They do not print some text to parse it
+again, as many compilers do. The type is thus the real interface between the compilers and the rest of the tools.
+
+%claude:
+Some lines do not produce code. They say how to place the
+rest in memory, and only the linker can use them:
+
+<<type [[TinyLibMachine.layout]]>>=
+(* The lines that lay out memory: the object keeps them as they are,
+ * for the link, because an address is only known once every object is
+ * placed. *)
+type layout =
+  | Label of sym                      (* an address the link chooses *)
+  | Align of int                      (* the padding depends on the
+                                       * final address *)
+  | Space of int                      (* zeros *)
+  | Piece
+      (* .piece: the link leaves out what follows, up to the next piece,
+       * when nothing reaches it (tiny-ml's functions and static
+       * blocks) *)
+  | SectionCode                       (* .text *)
+  | SectionData                       (* .data *)
+[@@deriving show]
+@
+
+%claude:
+[[Piece]] is special to t-IX. It cuts an object in parts that the linker can remove
+when they are not used (Section~\ref{sec:linker-sweep}).
+
+\subsection{Places for an address}
+
+%claude:
+The line [[Instr_at]] contains an instruction with a hole, the kind of the hole, and what must go
+there:
+
+<<type [[TinyLibMachine.place]]>>=
+(* Where a label's address goes. The assembler cannot know it: the link
+ * chooses the addresses, once it has every object. So the assembler
+ * writes 0 there, and the object says the place, its kind (how the
+ * address is put in the word) and its target; the link fills it. With
+ * msg a label that the link puts at 0x12345678:
+ *
+ *     the assembly     the words, with 0s       the place, and its 0
+ *     la r1, msg       lui r1, 0                Hi    0x1234, the high half
+ *                      ori r1, r1, 0            Lo    0x5678, the low half
+ *     call f           jal lr, 0                Pc    the words from the
+ *     beq r1, zero, f  beq r1, zero, 0                next instruction to f
+ *     ldw r1, x(r2)    ldw r1, 0(r2)            Abs   x, in the 16 bits of
+ *                                                     the immediate
+ *     .word msg        0                        Full  0x12345678, all 32
+ *                                                     bits of the word
+ *
+ * Five kinds are enough because every immediate is the low 16 bits of
+ * its word (above). *)
+and place = Full | Abs | Hi | Lo | Pc
+@
+
+<<type [[TinyLibMachine.target]]>>=
+(* For a branch to an Address, the link writes the offset to it. *)
+and target = Name of sym | Address of int
+[@@deriving show]  (* TinyLibExecutable.show_item() prints with them *)
+@
+
+%claude:
+The table of the comment is one of the most important of this part. All the work of the linker on the code is to fill these five kinds of
+places. ELF needs more than a hundred of them for the ARM, because its instructions
+have many formats, and each one puts the bits of an address in a different way.
+
+\subsection{Objects}
+
+%claude:
+An object is a list of {items}. The code and the data have become
+bytes, and the layout lines stay as they are:
+
+<<type [[TinyLibExecutable.label]]>>=
+(* See TinyLibExecutable.mli *)
+type label = M.sym
+[@@deriving show]
+@
+
+<<type [[TinyLibExecutable.reloc]]>>=
+type reloc = int * M.place * M.target
+[@@deriving show]
+@
+
+<<type [[TinyLibExecutable.item]]>>=
+type item =
+  | Chunk of string * reloc list
+  | Layout of M.layout
+[@@deriving show]
+@
+
+<<type [[TinyLibExecutable.obj]]>>=
+type obj = item list
+@
+
+%claude:
+A [[reloc]] is a place in the bytes of its chunk: an offset, the kind, and the target. The option [[-debug]] of the
+linker prints the items of an object. Here is a part of [[hello.o]], without the names of the modules:
+\begin{verbatim}
+Chunk ("\001\000\016\017", [])
+Chunk ("\000\000  \000\000\"\023", [(0, Hi, (Name "msg"));
+                                    (4, Lo, (Name "msg"))])
+...
+Layout (Label "msg")
+Chunk ("Hello, world\n", [])
+\end{verbatim}
+
+%claude:
+The first chunk is the word [[11100001]] of the listing. Its bytes are in decimal, and the lowest one comes first, as in
+the memory.
+
+\section{Words}
+\label{sec:objects-encode}
+
+\subsection{The operations by number}
+
+%claude:
+In the opcodes, the operations are numbers. These tables go from one to the other,
+and to their names:
+
+<<constant [[TinyLibMachine.alus]]>>=
+(* Array.of_list: tiny-ml does not read [| ... |] *)
+let alus =
+  Array.of_list [ Add; Sub; Mul; Div; Rem; And; Or; Xor; Shl; Shr; Sar; Slt;
+                  Sltu ]
+@
+
+<<constant [[TinyLibMachine.alu_names]]>>=
+let alu_names =
+  Array.of_list [ "add"; "sub"; "mul"; "div"; "rem"; "and"; "or"; "xor";
+                  "shl"; "shr"; "sar"; "slt"; "sltu" ]
+@
+
+<<constant [[TinyLibMachine.cmps]]>>=
+let cmps = Array.of_list [ Eq; Ne; Lt; Ge; Ltu; Geu ]
+@
+
+<<constant [[TinyLibMachine.cmp_names]]>>=
+let cmp_names = Array.of_list [ "beq"; "bne"; "blt"; "bge"; "bltu"; "bgeu" ]
+@
+
+<<function [[TinyLibMachine.index]]>>=
+let index a x = let rec go i = if a.(i) = x then i else go (i + 1) in go 0
+@
+
+%claude:
+Most operations also have an {immediate form}, with a number instead of the
+last register. A division by a constant is rare, and to subtract a number one can add its opposite:
+
+<<function [[TinyLibMachine.has_imm]]>>=
+let has_imm op = match op with Mul | Div | Rem | Sub -> false | _ -> true
+@
+
+<<function [[TinyLibMachine.imm_name]]>>=
+(* an immediate form's name: the operation's with an i, except sltiu
+ * (as in MIPS) *)
+let imm_name op =
+  match op with Sltu -> "sltiu" | _ -> alu_names.(index alus op) ^ "i"
+@
+
+%claude:
+The immediate has 16 bits, but the operation works on 32. Which value must the high ones have? For
+an addition, -1 must stay -1, so the sign is copied. For the logical operations, this would be an obstacle: [[ori]] must
+add the low half of a number, without changing the high one.
+
+<<function [[TinyLibMachine.unsigned_imm]]>>=
+(* the immediate forms whose immediate is zero-extended, and the
+ * operations that have an immediate form *)
+let unsigned_imm op = match op with And | Or | Xor -> true | _ -> false
+@
+
+<<function [[TinyLibMachine.sext16]]>>=
+let sext16 v = ((v land 0xffff) lxor 0x8000) - 0x8000
+@
+
+\subsection{[[encode()]]}
+
+%claude:
+With one format, the encoding is a small function. It chooses the opcode, and verifies that the immediate
+fits in its 16 bits:
+
+<<function [[TinyLibMachine.encode]]>>=
+(* The opcodes: 0x01-0x0d are the ALU's, 0x11-0x1d its immediate forms,
+ * then come the others. 0 is no instruction, so that zeroed memory
+ * stops a program. The opcodes stop at 0x3f, which keeps instr_word an
+ * int. *)
+let encode i : instr_word =
+  let w op d a imm =
+    (op lsl 24) lor (d lsl 20) lor (a lsl 16) lor (imm land 0xffff) in
+  let fits16 v = v >= -0x8000 && v < 0x8000 in
+  match i with
+  | Alu (op, d, a, b) -> w (1 + index alus op) d a b
+  | Alui (op, d, a, imm) ->
+      if not (if unsigned_imm op then imm >= 0 && imm < 0x10000
+              else fits16 imm) then
+        error ("immediate " ^ string_of_int imm ^ " out of range");
+      w (0x11 + index alus op) d a imm
+  | Lui (d, imm) -> w 0x20 d 0 imm
+  | Load (s, d, a, off) ->
+      if not (fits16 off) then
+        error ("offset " ^ string_of_int off ^ " out of range");
+      w (if s = W then 0x21 else 0x22) d a off
+  | Store (s, d, a, off) ->
+      if not (fits16 off) then
+        error ("offset " ^ string_of_int off ^ " out of range");
+      w (if s = W then 0x23 else 0x24) d a off
+  | Branch (c, d, a, off) ->
+      if not (fits16 off) then error "branch too far";
+      w (0x30 + index cmps c) d a off
+  | Jal (d, off) ->
+      if not (fits16 off) then error "jump too far";
+      w 0x38 d 0 off
+  | Jalr (d, a, off) -> w 0x39 d a off
+  | Sys n -> w 0x3f 0 0 n
+@
+
+%claude:
+These errors are the ones that a programmer sees. ``branch too far'' means that the target is at more than 128 kilobytes, and
+the linker will get it from here, since it encodes the instructions a second time.
+
+<<exception [[TinyLibMachine.Error]]>>=
+exception Error of string
+@
+
+<<function [[TinyLibMachine.error]]>>=
+let error s = raise (Error s)
+@
+
+%claude:
+The opcode 0 is not used. The memory is full of zeros when the machine starts, so a program that
+jumps to a wrong address will often find a 0, and stop there with an error, instead of doing something strange for a long time.
+
+\subsection{[[decode()]]}
+
+%claude:
+The other direction gives nothing for a word which is not an instruction. This happens in a listing, when
+the word is a piece of text:
+
+<<function [[TinyLibMachine.decode]]>>=
+let decode (w : instr_word) =
+  let op = (w lsr 24) land 0xff and d = (w lsr 20) land 15
+  and a = (w lsr 16) land 15 and imm = w land 0xffff in
+  match op with
+  | _ when op >= 0x01 && op <= 0x0d ->
+      Some (Alu (alus.(op - 1), d, a, imm land 15))
+  | _ when op >= 0x11 && op <= 0x1d && has_imm alus.(op - 0x11) ->
+      let alu = alus.(op - 0x11) in
+      Some (Alui (alu, d, a, if unsigned_imm alu then imm else sext16 imm))
+  | 0x20 -> Some (Lui (d, imm))
+  | 0x21 -> Some (Load (W, d, a, sext16 imm))
+  | 0x22 -> Some (Load (B, d, a, sext16 imm))
+  | 0x23 -> Some (Store (W, d, a, sext16 imm))
+  | 0x24 -> Some (Store (B, d, a, sext16 imm))
+  | _ when op >= 0x30 && op <= 0x35 ->
+      Some (Branch (cmps.(op - 0x30), d, a, sext16 imm))
+  | 0x38 -> Some (Jal (d, sext16 imm))
+  | 0x39 -> Some (Jalr (d, a, sext16 imm))
+  | 0x3f -> Some (Sys imm)
+  | _ -> None
+@
+
+%claude:
+The three [[_ when]] cases use the order of the tables. Compare this function with a manual of the x86, where the length of an instruction
+is known only after having decoded the half of it.
+
+\subsection{The instructions of the kernel}
+
+%claude:
+The other instructions follow the same principle. The registers of control have a number, their
+position in this table:
+
+<<constant [[TinyLibMachine.csr_names]]>>=
+(* the machine's registers of control, by number (TinyMachineDevices's) *)
+let csr_names =
+  Array.of_list [ "status"; "epc"; "cause"; "tval"; "tvec"; "time"; "timecmp";
+                  "base"; "bound"; "core"; "ip"; "ie"; "satp"; "scratch";
+                  "rate"; "cores"; "tbase"; "tbound" ]
+@
+
+<<function [[TinyLibMachine.encode_machine]]>>=
+let encode_machine (m : machine_instr) : instr_word =
+  let w op d a k = (op lsl 24) lor (d lsl 20) lor (a lsl 16) lor k in
+  match m with
+  | Csrr (d, c) -> w 0x3a d 0 c
+  | Csrw (c, a) -> w 0x3b 0 a c
+  | Eret -> w 0x3c 0 0 0
+  | Wfi -> w 0x37 0 0 0
+  | Csrrw (d, c, a) -> w 0x3e d a c
+  | Amoswap (d, a, b) -> w 0x3d d a b
+@
+
+<<function [[TinyLibMachine.decode_machine]]>>=
+(* Returns None for a word that is not a machine instruction, or that
+ * names a register of control the machine does not have. *)
+let decode_machine (w : instr_word) : machine_instr option =
+  let op = (w lsr 24) land 0xff and d = (w lsr 20) land 15
+  and a = (w lsr 16) land 15 and k = w land 0xffff in
+  let csr = k < Array.length csr_names in
+  match op with
+  | 0x3a when csr -> Some (Csrr (d, k))
+  | 0x3b when csr -> Some (Csrw (k, a))
+  | 0x3c -> Some Eret
+  | 0x37 -> Some Wfi
+  | 0x3e when csr -> Some (Csrrw (d, k, a))
+  | 0x3d -> Some (Amoswap (d, a, k land 15))
+  | _ -> None
+@
+
+\section{Text}
+\label{sec:objects-text}
+
+%claude:
+By convention, two registers have a role: [[sp]] points to the stack, and [[lr]] contains the
+address of return. The machine does not know it, but all the compilers must agree.
+
+<<constant [[TinyLibMachine.sp]]>>=
+let sp = 14 and lr = 15
+@
+
+<<function [[TinyLibMachine.reg_name]]>>=
+(* a register's name: zero, sp, lr, or r1 to r13 *)
+let reg_name (r : reg) =
+  if r = 0 then "zero" else if r = sp then "sp" else if r = lr then "lr"
+  else "r" ^ string_of_int r
+@
+
+%claude:
+The function [<TinyLibMachine.text()>] is used for two purposes. In a listing,
+an instruction is shown with its number. In the assembly that a compiler prints, there is a
+label instead. So the text of the immediate can be given by the caller:
+
+<<function [[TinyLibMachine.text]]>>=
+(* An instruction's text, with its registers by their names. Its
+ * immediate or offset is shown as the given text when there is one (a
+ * label's name, an address). This is the one printer of instr, used by
+ * listings (listing(), below) and by the assembly (print_line()). *)
+let text (i : instr) (imm_text : string option) : string =
+  let r = reg_name in
+  let imm k = match imm_text with Some s -> s | None -> string_of_int k in
+  let mem off a = imm off ^ "(" ^ r a ^ ")" in
+  match i with
+  | Alu (op, d, a, b) ->
+      alu_names.(index alus op) ^ "\t" ^ r d ^ ", " ^ r a ^ ", " ^ r b
+  | Alui (op, d, a, k) ->
+      imm_name op ^ "\t" ^ r d ^ ", " ^ r a ^ ", " ^ imm k
+  | Lui (d, k) ->
+      "lui\t" ^ r d ^ ", "
+      ^ (match imm_text with Some s -> s | None -> hex k)
+  | Load (s, d, a, off) ->
+      (if s = W then "ldw" else "ldb") ^ "\t" ^ r d ^ ", " ^ mem off a
+  | Store (s, d, a, off) ->
+      (if s = W then "stw" else "stb") ^ "\t" ^ r d ^ ", " ^ mem off a
+  | Branch (c, d, a, off) ->
+      cmp_names.(index cmps c) ^ "\t" ^ r d ^ ", " ^ r a ^ ", " ^ imm off
+  | Jal (d, off) -> "jal\t" ^ r d ^ ", " ^ imm off
+  | Jalr (d, a, off) -> "jalr\t" ^ r d ^ ", " ^ mem off a
+  | Sys k -> "sys\t" ^ imm k
+@
+
+%claude:
+In a listing, a branch is easier to follow with the address where it goes than with a number of
+instructions:
+
+<<function [[TinyLibMachine.hex]]>>=
+(* a number in hexadecimal: 0x and its digits *)
+let hex n = Printf.sprintf "0x%x" n
+@
+
+<<function [[TinyLibMachine.listing]]>>=
+(* An instruction as a listing shows it, pc being its address: a
+ * branch's or a jal's target is shown as an address. *)
+let listing pc i =
+  let target off = Some (hex (pc + 4 + (4 * off))) in
+  match i with
+  | Branch (_, _, _, off) -> text i (target off)
+  | Jal (_, off) -> text i (target off)
+  | _ -> text i None
+@
+
+<<function [[TinyLibMachine.machine_text]]>>=
+(* a machine instruction's text, with its register of control by
+ * name *)
+let machine_text (m : machine_instr) =
+  let r = reg_name and csr c = csr_names.(c) in
+  match m with
+  | Csrr (d, c) -> "csrr\t" ^ r d ^ ", " ^ csr c
+  | Csrw (c, a) -> "csrw\t" ^ csr c ^ ", " ^ r a
+  | Eret -> "eret"
+  | Wfi -> "wfi"
+  | Csrrw (d, c, a) -> "csrrw\t" ^ r d ^ ", " ^ csr c ^ ", " ^ r a
+  | Amoswap (d, a, b) ->
+      "amoswap\t" ^ r d ^ ", " ^ r a ^ ", (" ^ r b ^ ")"
+@
+
+%claude:
+There is a nice test of all these functions together: the listing of a program can be
+assembled again, and must give the same words.
+
+\section{Lines as text}
+\label{sec:objects-print}
+
+%claude:
+The compilers make lines, but one sometimes wants to read what they do. This is their option [[-S]]. The
+text must be exactly what the assembler of the next chapter can read:
+
+<<function [[TinyLibMachine.print_line]]>>=
+let print_line (l : line) =
+  let ins s = "\t" ^ s ^ "\n" in
+  match l with
+  | Instr i -> ins (text i None)
+  | Instr_at (i, _, t) -> ins (text i (Some (target_text t)))
+  | Machine m -> ins (machine_text m)
+  | Li (d, v) -> ins ("li\t" ^ reg d ^ ", " ^ word v)
+  | La (d, s) -> ins ("la\t" ^ reg d ^ ", " ^ s)
+  | Mov (d, a) -> ins ("mov\t" ^ reg d ^ ", " ^ reg a)
+  | Call s -> ins ("call\t" ^ s)
+  | Jump s -> ins ("j\t" ^ s)
+  | Branch_to (c, d, a, s) ->
+      ins (cmp_names.(index cmps c) ^ "\t" ^ reg d ^ ", " ^ reg a
+           ^ ", " ^ s)
+  | Ret -> ins "ret"
+  | Bytes l -> ins (".byte\t" ^ String.concat ", " (List.map string_of_int l))
+  | Ascii s -> ins (".ascii\t" ^ quoted s)
+  | Word v -> ins (".word\t" ^ word v)
+  | Word_sym s -> ins (".word\t" ^ s)
+  | Layout (Label s) -> s ^ ":\n"
+  | Layout (Align k) -> ins (".align\t" ^ string_of_int k)
+  | Layout (Space k) -> ins (".space\t" ^ string_of_int k)
+  | Layout Piece -> ins ".piece"
+  | Layout SectionCode -> ins ".text"
+  | Layout SectionData -> ins ".data"
+@
+
+<<function [[TinyLibMachine.label]]>>=
+let label (s : sym) : line = Layout (Label s)
+@
+
+%claude:
+The other functions print the parts of a line. A string needs some care, because a
+quote or a newline inside it must be escaped:
+
+<<function [[TinyLibMachine.quoted]]>>=
+(* a string as .ascii writes it, with its quotes, backslashes,
+ * newlines, tabs and 0 bytes escaped *)
+let quoted s =
+  let b = Buffer.create (String.length s + 2) in
+  Buffer.add_char b '"';
+  String.iter (fun c ->
+    match c with
+    | '"' -> Buffer.add_string b "\\\""
+    | '\\' -> Buffer.add_string b "\\\\"
+    | '\n' -> Buffer.add_string b "\\n"
+    | '\t' -> Buffer.add_string b "\\t"
+    | '\000' -> Buffer.add_string b "\\0"
+    | c -> Buffer.add_char b c) s;
+  Buffer.add_char b '"';
+  Buffer.contents b
+@
+
+<<function [[TinyLibMachine.reg]]>>=
+(* (a register by its name) *)
+let reg = reg_name
+@
+
+<<function [[TinyLibMachine.word]]>>=
+(* a word, signed, in decimal *)
+let word (v : word) = Int32.to_string v
+@
+
+<<function [[TinyLibMachine.target_text]]>>=
+let target_text (t : target) =
+  match t with Name s -> s | Address n -> string_of_int n
+@
+
+\section{From lines to objects}
+\label{sec:objects-assemble}
+
+%claude:
+Here is the heart of an assembler. It is not in the assembler, because the compilers need it too:
+
+<<function [[TinyLibExecutable.assemble_line]]>>=
+let assemble_line (l : M.line) : item =
+  let to_ s k = [ (0, k, M.Name s) ] in
+  match l with
+  | M.Instr i -> code [ i ] []
+  | M.Instr_at (i, k, t) -> code [ i ] [ (0, k, t) ]
+  | M.Machine m ->
+      Chunk (word_bytes (Int32.of_int (M.encode_machine m)), [])
+  | M.Li (d, v) when small v ->
+      code [ M.Alui (M.Add, d, 0, Int32.to_int v) ] []
+  | M.Li (d, v) ->
+      code [ M.Lui (d, half v 16); M.Alui (M.Or, d, d, half v 0) ] []
+  | M.La (d, s) ->
+      code [ M.Lui (d, 0); M.Alui (M.Or, d, d, 0) ]
+        [ (0, M.Hi, M.Name s); (4, M.Lo, M.Name s) ]
+  | M.Mov (d, a) -> code [ M.Alui (M.Add, d, a, 0) ] []
+  | M.Call s -> code [ M.Jal (M.lr, 0) ] (to_ s M.Pc)
+  | M.Jump s -> code [ M.Jal (0, 0) ] (to_ s M.Pc)
+  | M.Branch_to (c, d, a, s) -> code [ M.Branch (c, d, a, 0) ] (to_ s M.Pc)
+  | M.Ret -> code [ M.Jalr (0, M.lr, 0) ] []
+  | M.Bytes bs ->
+      Chunk
+        (String.concat "" (List.map (fun b -> String.make 1 (Char.chr b)) bs),
+         [])
+  | M.Ascii s -> Chunk (s, [])
+  | M.Word v -> Chunk (word_bytes v, [])
+  | M.Word_sym s -> Chunk (word_bytes Int32.zero, to_ s M.Full)
+  (* (the lines the link uses to place things, passed on as they are) *)
+  | M.Layout l -> Layout l
+@
+
+%claude:
+Each case is short, since [<TinyLibMachine.encode()>] does the work. The cases with a label put a 0 in the
+instruction and add a [[reloc]]. Look at [[La]]: it needs two of them, one for each half of the
+address.
+
+<<function [[TinyLibExecutable.code]]>>=
+(* a chunk of the instructions' words, with the places in them that the
+ * link fills *)
+let code (is : M.instr list) (relocs : reloc list) : item =
+  Chunk
+    (String.concat ""
+       (List.map (fun i -> word_bytes (Int32.of_int (M.encode i))) is),
+     relocs)
+@
+
+<<function [[TinyLibExecutable.word_bytes]]>>=
+(* a word's bytes, low byte first: the memory's order *)
+let word_bytes (w : M.word) : string =
+  String.init 4 (fun i ->
+    Char.chr
+      (Int32.to_int
+         (Int32.logand (Int32.shift_right_logical w (8 * i))
+            (Int32.of_int 0xff))))
+@
+
+%claude:
+For [[Li]] the number is already known, so one can do better. A small number needs only one instruction:
+
+<<function [[TinyLibExecutable.small]]>>=
+(* li takes one instruction for a number that fits in 16 bits, two
+ * otherwise, one per half. A word is signed, so a compiler's 0xfffffff0
+ * is -16, which takes one instruction. *)
+let small (v : M.word) : bool =
+  Int32.compare v (Int32.of_int (-32768)) >= 0
+  && Int32.compare v (Int32.of_int 32767) <= 0
+@
+
+<<function [[TinyLibExecutable.half]]>>=
+let half (v : M.word) (shift : int) : int =
+  Int32.to_int
+    (Int32.logand (Int32.shift_right_logical v shift) (Int32.of_int 0xffff))
+@
+
+%claude:
+But then, why does [[La]] always use two instructions, even for the address 28? Because the size of
+each line must be known now. If the size depended on the address, the
+address of the following labels would depend on the size, and one would have to compute everything
+several times. This is a real problem on machines such as the x86, where a short jump is
+smaller than a long one.
+
+%claude:
+An object is the list of its assembled lines:
+
+<<function [[TinyLibExecutable.of_items]]>>=
+(* Each file starts on a word's boundary: one may end with bytes and
+ * the next begin with code. *)
+let of_items (items : item list) : obj = Layout (M.Align 4) :: items
+@
+
+<<function [[TinyLibExecutable.assemble]]>>=
+let assemble (lines : M.line list) : obj =
+  of_items (List.map assemble_line lines)
+@
+
+%claude:
+The first item aligns the file, because the previous one can finish with a text of 13 bytes, and the CPU can only
+execute an instruction whose address is a multiple of~4.
+
+\section{Files}
+\label{sec:objects-files}
+
+\subsection{Objects}
+
+%claude:
+To write an object in a file, one could invent a format and write a parser for it. Here the program uses
+[[Marshal]], the module of \ocaml that transforms any value into bytes. The
+file starts with a line of text that identifies it:
+
+<<constant [[TinyLibExecutable.magic]]>>=
+(* (Marshal's bytes follow it. tiny-ml's Marshal stops the program on
+ * bytes it cannot read, so a file that is not an object must be found
+ * out first. Version 5: an object holds items, no longer the assembly's
+ * lines. Version 6: the items that lay out memory are one Layout; an
+ * older object is refused, not misread.) *)
+let magic = "tiny-object 6\n"
+@
+
+<<function [[TinyLibExecutable.starts]]>>=
+(* does s start with m *)
+let starts (s : string) (m : string) : bool =
+  String.length s >= String.length m
+  && String.sub s 0 (String.length m) = m
+@
+
+<<module [[TinyLibExecutable.Object]]>>=
+(* checks the magic, and returns where the line of the compile's flags
+ * ends *)
+let flags_line (s : string) : int =
+  if not (starts s magic) then
+    M.error "not an object of this tiny-as's (tiny-object 6): rebuild it";
+  match String.index_from_opt s (String.length magic) '\n' with
+  | Some i -> i
+  | None -> M.error "an object cut short"
+
+module Object = struct
+  (* (the compile's flags are on the line after the magic one, a word
+   * each: their names have no blank) *)
+  let encode (flags : string list) (items : obj) : Common.blob =
+    magic ^ String.concat " " flags ^ "\n"
+    ^ plain (Marshal.to_string items [ Marshal.No_sharing ])
+  let decode (s : Common.blob) : obj =
+    Marshal.from_string s (flags_line s + 1)
+  let flags (s : Common.blob) : string list =
+    let n = String.length magic in
+    List.filter (fun w -> w <> "")
+      (String.split_on_char ' ' (String.sub s n (flags_line s - n)))
+end
+@
+
+%claude:
+Such a {magic} line is more important than it seems. [[Marshal]] does not verify what it
+reads. With bytes that come from somewhere else, or from an older version of the type, the program would
+continue with a wrong value and crash later. Each time the type changes, the number in the line changes too, and the
+user is asked to build the object again.
+
+\subsection{The same bytes everywhere}
+
+%claude:
+Now a surprise. t-IX is compiled with \ocaml on the host, and by its own compiler on t-IX. The two results
+must be identical, and this is a very strong test of the compilers. But two versions of \ocaml do not write the
+same bytes for the same value: the version~5 leaves two bits of its collector in the file. This function removes them:
+
+<<function [[TinyLibExecutable.coloured]]>>=
+(* A marshalled value's bytes, the same whichever Marshal wrote them.
+ * OCaml 5's sets two bits, a block's colour for its collector, in the
+ * header of a block of 8 fields or more, or of a tag of 16 or more;
+ * OCaml 4's and tiny-ml's leave them clear, and a reader ignores them.
+ * But a file's bytes must not say which OCaml compiled the tool that
+ * wrote it: the library the host makes is compared with the one
+ * tiny-ml makes on the machine. So plain() clears the two bits in
+ * each such header, which it finds by reading the value's codes, after
+ * Marshal's 20 bytes of header (there must be no float and no
+ * closure). coloured() asks the Marshal at hand, by marshalling an
+ * array of 8: with tiny-ml's and OCaml 4's there is nothing to clear,
+ * and the bytes are not read. *)
+let coloured () : bool =
+  let probe = Marshal.to_string (Array.make 8 0) [ Marshal.No_sharing ] in
+  Char.code probe.[23] land 3 <> 0
+@
+
+<<function [[TinyLibExecutable.plain]]>>=
+let plain (s : Common.blob) : Common.blob =
+  if not (coloured ()) then s
+  else begin
+    let b = Bytes.of_string s in
+    let byte k = Char.code s.[k] in
+    let i = ref 20 and values = ref 1 in
+    while !values > 0 do
+      let c = byte !i in
+      incr i;
+      decr values;
+      if c >= 0x80 then values := !values + ((c lsr 4) land 7)
+      else if c >= 0x40 then ()
+      else if c >= 0x20 then i := !i + c - 0x20
+      else if c <= 0x03 then i := !i + (1 lsl c)
+      else if c <= 0x06 then i := !i + (1 lsl (c - 4))
+      else if c = 0x08 then begin
+        Bytes.set b (!i + 2) (Char.chr (byte (!i + 2) land 0xfc));
+        values :=
+          !values + (byte !i lsl 14) + (byte (!i + 1) lsl 6)
+          + (byte (!i + 2) lsr 2);
+        i := !i + 4
+      end
+      else if c = 0x09 then i := !i + 1 + byte !i
+      else if c = 0x0A then
+        i := !i + 4 + (byte !i lsl 24) + (byte (!i + 1) lsl 16)
+             + (byte (!i + 2) lsl 8) + byte (!i + 3)
+      else M.error "a marshalled value with a float or a closure"
+    done;
+    Bytes.to_string b
+  end
+@
+
+%claude:
+It must know a part of the format of [[Marshal]]. A value is a tree, written from the root, and each node starts with a byte
+that says its kind and its size. The variable [[values]] counts what remains to be read. A small block adds
+its fields to it, and a string only moves the position. It reaches 0 at the end
+of the value. The large blocks, with the code [[0x08]], are those that contain the two bits.
+
+\subsection{Archives}
+
+%claude:
+An {archive} contains several objects in one file. This is what one calls a library:
+
+<<type [[TinyLibExecutable.archive]]>>=
+(* An archive is a library: its members in their order, each an object's
+ * bytes (Object.encode()'s) under its name, the base name of the object's
+ * file (List.o), all of which tiny-lk links. The members stay bytes:
+ * tiny-ar copies them as they are, and tiny-lk reads each with
+ * Object.decode(). TinyLibMachine.Error is raised when a member is not an
+ * object, a name has a blank, or the bytes are not an archive. *)
+type archive = (string * Common.blob) list
+@
+
+<<module [[TinyLibExecutable.Archive]]>>=
+(* An archive is its magic line, then for each member a line with its
+ * name and size, followed by its bytes. This is Unix's ar header before
+ * each member, whose 60 bytes hold a name, a date, an owner, a mode and
+ * a size; only the name and the size are kept here. *)
+let archive_magic = "tiny-archive 1\n"
+module Archive = struct
+  let is (s : Common.blob) : bool = starts s archive_magic
+  let encode (members : archive) : Common.blob =
+    archive_magic
+    ^ String.concat ""
+        (List.map (fun (name, o) ->
+           if not (starts o magic) then M.error (name ^ ": not an object");
+           if String.contains name ' ' || String.contains name '\n' then
+             M.error (name ^ ": a member's name has no blank");
+           name ^ " " ^ string_of_int (String.length o) ^ "\n" ^ o)
+           members)
+  let decode (s : Common.blob) : archive =
+    if not (starts s archive_magic) then M.error "not an archive";
+    let rec from i =
+      if i >= String.length s then []
+      else
+        let nl =
+          match String.index_from_opt s i '\n' with
+          | Some nl -> nl
+          | None -> M.error "a damaged archive" in
+        match String.split_on_char ' ' (String.sub s i (nl - i)) with
+        | [ name; size ] ->
+            let n =
+              match int_of_string_opt size with
+              | Some n when n >= 0 && nl + 1 + n <= String.length s -> n
+              | _ -> M.error "a damaged archive" in
+            (name, String.sub s (nl + 1) n) :: from (nl + 1 + n)
+        | _ -> M.error "a damaged archive" in
+    from (String.length archive_magic)
+end
+@
+
+%claude:
+The objects are not decoded, only copied. Before each one, a line gives its name and
+its size, and the size is what makes it possible to find the next one. Here is an archive of two small objects:
+\begin{verbatim}
+tiny-archive 1
+main.o 86
+...the 86 bytes of main.o...
+double.o 95
+...
+\end{verbatim}
+
+\section{Symbols}
+\label{sec:objects-symbols}
+
+%claude:
+In the image of a program, there are only bytes. When a program crashes at the address [[0x3a4c]], in which
+function is it? The linker knew it, and it writes this information at the end of the
+executable, or in a separate file for the profiler. It is a list of names with their addresses:
+
+<<types [[TinyLibExecutable]] symbols>>=
+type address = int                    (* from the start of the image *)
+type symbols = (label * address) array  (* sorted by address *)
+@
+
+<<function [[TinyLibExecutable.labels]]>>=
+let labels (text : string) : symbols =
+  let l =
+    text
+    |> String.split_on_char '\n'
+    |> List.filter_map (fun line ->
+      match String.split_on_char ' ' line with
+      | [ a; l ] when not (local l) ->
+          (match int_of_string_opt ("0x" ^ a) with
+           | Some a -> Some (l, a)
+           | None -> None)
+      | _ -> None) in
+  l |> List.sort (fun (_, a) (_, b) -> compare a b) |> Array.of_list
+@
+
+%claude:
+The array is sorted by address, so [<TinyLibExecutable.find()>] can use a {binary search}. It does
+not search for the address itself, but for the last label before it, which is the start of
+the function:
+
+<<function [[TinyLibExecutable.find]]>>=
+(* finds the function that pc is in, by halving the search *)
+let find (funcs : symbols) (pc : address) : (string * address) option =
+  let rec go lo hi =
+    if hi - lo <= 1 then lo
+    else
+      let mid = (lo + hi) / 2 in
+      if snd funcs.(mid) <= pc then go mid hi else go lo mid in
+  if Array.length funcs = 0 || pc < snd funcs.(0) then None
+  else
+    let name, a = funcs.(go 0 (Array.length funcs)) in
+    Some (clean name, a)
+@
+
+%claude:
+But a compiler creates many labels inside a function, for its loops and its conditions. With them, the last
+label before an address would be something like [[TinyBrowser.L12]], which means nothing for a human. They
+are removed by [<TinyLibExecutable.labels()>], thanks to this function:
+
+<<function [[TinyLibExecutable.local]]>>=
+(* a compiler's local label ends with a dot, an L and digits *)
+let local (name : label) : bool =
+  match String.rindex_opt name '.' with
+  | Some i when i + 2 < String.length name && name.[i + 1] = 'L' ->
+      String.for_all (fun c -> c >= '0' && c <= '9')
+        (String.sub name (i + 2) (String.length name - i - 2))
+  | _ -> false
+@
+
+%claude:
+The compiler of ML must also give unique names to the functions, since several of them can be called
+[[go]] in the same file. So a label contains the name of the module and a number. Here are both,
+and the name that is shown:
+\begin{vdiagram}
+   TinyBrowser.f151_browse     a function        shown as   browse
+   TinyBrowser.L12             inside it         removed
+\end{vdiagram}
+
+<<function [[TinyLibExecutable.clean]]>>=
+(* shortens a tiny-ml function's label, <unit>.f<number>_<name>, to
+ * <name> (but not fun, an anonymous function's) *)
+let clean (name : label) : string =
+  let n = String.length name in
+  let digit c = c >= '0' && c <= '9' in
+  let rec find i =
+    if i + 2 >= n then None
+    else if name.[i] = '.' && name.[i + 1] = 'f' && digit name.[i + 2] then
+      Some i
+    else find (i + 1) in
+  match find 0 with
+  | Some i ->
+      let rec skip j = if j < n && digit name.[j] then skip (j + 1) else j in
+      let j = skip (i + 2) in
+      if j < n && name.[j] = '_' then
+        (let short = String.sub name (j + 1) (n - j - 1) in
+         if short = "fun" then name else short)
+      else name
+  | None -> name
+@
+
+%claude:
+The debugger also needs the inverse function, to put a breakpoint on a
+function given by its name:
+
+<<function [[TinyLibExecutable.address]]>>=
+let address (funcs : symbols) (name : string) : address option =
+  let rec go i =
+    if i >= Array.length funcs then None
+    else
+      let l, a = funcs.(i) in
+      if l = name || clean l = name then Some a else go (i + 1) in
+  go 0
+@
+
+\section{Manifests}
+\label{sec:objects-manifests}
+
+%claude:
+The last file is for a tool that is not in t-IX. mini-analyze looks for bugs in a whole program, and
+it must know which sources are in it. Who knows it better than the linker? With its option
+[[-map]], it writes a {manifest}, the list of the objects with the source of each one:
+
+<<types [[TinyLibExecutable]] manifest units>>=
+(* a path in the project, from its top (assembler/Asm.ml), or absolute
+ * for a file outside it (a lexer a build made elsewhere) *)
+type ppath = Ppath of string
+
+type linked = {
+  l_object : string;        (* x.o as the linker was given it; a member's name *)
+  l_source : ppath option;  (* x.ml, x.c or x.s *)
+  l_flags : string list;    (* what reading it needs: a C file's -I, -D *)
+  l_taken : taken;
+}
+@
+
+<<type [[TinyLibExecutable.taken]]>>=
+type taken = Command_line | Archive_member of string
+@
+
+<<type [[TinyLibExecutable.manifest]]>>=
+type manifest = { m_program : string; m_units : linked list }
+@
+
+<<function [[TinyLibExecutable.manifest]]>>=
+let manifest (program : string) (objects : (string * taken * string list) list)
+    (source : string -> taken -> string option) : manifest =
+  { m_program = program;
+    m_units =
+      List.map (fun (o, t, flags) ->
+        { l_object = o;
+          l_source = Option.map (fun s -> Ppath s) (source o t);
+          l_flags = flags;
+          l_taken = t })
+        objects }
+@
+
+<<module [[TinyLibExecutable.Manifest]]>>=
+(* (as with an object's magic, 3 is the format's version: a source is a
+ * ppath since 2, and the flags it was read with are there since 3) *)
+let manifest_magic = "tiny-manifest 3\n"
+module Manifest = struct
+  let encode (m : manifest) : Common.blob =
+    manifest_magic ^ plain (Marshal.to_string m [ Marshal.No_sharing ])
+end
+@
+
+\section{Debugging}
+
+%claude:
+The option [[-debug]] of the linker, seen above, needs a printer for the items. It is generated by the preprocessor from
+the types, with the annotation [[deriving show]]. The compiler of t-IX does not have
+this preprocessor, so there must be a function to replace it:
+
+<<function [[TinyLibExecutable.show_item]]>>=
+(* (for tiny-ml, which leaves the attributes out; through mlpp, under
+ * OCaml or mini-ml, the derived one after it replaces it) *)
+let show_item _ = "NO DERIVING"
+[@@warning "-32"]
+@
+
+%claude:
+When the generated function exists, it comes after this one in the file and hides it.
+
+\section{What is missing}
+
+%claude:
+The formats of this chapter are small because they serve one machine. A libmach has a description of each
+processor, and a debugger can then study a program of an ARM on an x86. The symbols are also poor. There is no type, no
+local variable, and no line number, so the debugger of t-IX can say in which function a program
+stops, but not at which line. DWARF, the format used with ELF for this information, is a complex format,
+with its own small virtual machine for the line numbers.
+
+%claude:
+There are no dynamic libraries either. Each program contains its own copy of what it
+uses, as in \plan. This costs some disk, and removes a complex part of the modern linkers.
+
 %******************************************************************************
 \chapter{Assembler}
 %******************************************************************************

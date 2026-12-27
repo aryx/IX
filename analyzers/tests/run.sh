@@ -39,7 +39,10 @@ else echo "FAIL mini-analyze: callers"; diff $d/expected.out $W/callers.out | he
 # a manifest's types, declared twice, tiny-lk's (TinyLibExecutable) and
 # mini-ld's (lib_executable/Manifest, mini-analyze's by Tiny_manifest's
 # equations): Marshal knows no type, the same text or a manifest misread
-types() { sed -n '/^type taken =/,/m_units/p' "$1"; }
+# (but for the marks of the literate books, syncweb's, lines of their own)
+types() {
+  sed -n '/^type taken =/,/m_units/p' "$1" | grep -v '^ *(\*[sex]: .*\*)$'
+}
 if [ -n "$(types tiny/TinyLibExecutable.mli)" ] &&
    [ "$(types tiny/TinyLibExecutable.mli)" = "$(types lib_executable/Manifest.mli)" ]
 then echo "ok mini-analyze: a manifest's types, tiny-lk's the same as mini-ld's"

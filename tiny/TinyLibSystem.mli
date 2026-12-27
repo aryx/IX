@@ -1,3 +1,4 @@
+(*s: tiny/TinyLibSystem.mli *)
 (* The system interface for the programs that run on two systems, the
  * host (Linux, macOS) and tiny-machine. The tools use it: the shell,
  * the utilities, the compilers, the assembler and the linker, the build system,
@@ -80,6 +81,7 @@
 (* System types *)
 (*****************************************************************************)
 
+(*s: types [[TinyLibSystem]] of the interface *)
 type pid = int
 
 (* A file descriptor is a number. OCaml hides it (Unix.file_descr is
@@ -105,11 +107,13 @@ type stat = { st_dir : bool; st_size : int }
 (* A date is in seconds since 2000-01-01 UTC. *)
 type seconds = int
 type milliseconds = int
+(*e: types [[TinyLibSystem]] of the interface *)
 
 (*****************************************************************************)
 (* main() and other initialization helpers *)
 (*****************************************************************************)
 
+(*s: signature [[TinyLibSystem.main]] *)
 (* [main name f] calls f with every capability and the arguments (name
  * first). For Err msg, or a Failure that escapes f, msg is printed after
  * name and the status is 1; for Code n, or ExitCode n raised, it is n.
@@ -117,6 +121,7 @@ type milliseconds = int
  * tiny-machine, tiny-mkfat, Mkfont) use it too, so that they print
  * errors the same way. *)
 val main : string -> (Cap.all_caps -> string array -> Exit.t) -> unit
+(*e: signature [[TinyLibSystem.main]] *)
 
 (* [logging args] removes -v, -debug and -quiet from args and sets Logs'
  * level from them (info, debug, none; warnings by default), as m-ix's
@@ -288,6 +293,7 @@ val open_audio : < Cap.audio; .. > -> fd
 val fd_stdout : < Cap.stdout; .. > -> fd
 val fd_stderr : < Cap.stderr; .. > -> fd
 
+(*s: signature [[TinyLibSystem.ready]] *)
 (* [ready fds until] returns the first of fds that can be read without
  * waiting, or None once [millis] reaches until (never when until is
  * None). A window's loop waits this way for a key, the mouse, the wire,
@@ -308,6 +314,7 @@ val fd_stderr : < Cap.stderr; .. > -> fd
  * - unix/ has no window and raises Failure, and teststub/ answers at
  *   once with the keys' descriptor. *)
 val ready : fd list -> milliseconds option -> fd option
+(*e: signature [[TinyLibSystem.ready]] *)
 
 (* [read fd max] does not wait for more than what comes next, as cat at
  * the console needs; "" at the end. *)
@@ -336,6 +343,7 @@ val box : < Cap.pipe; .. > -> fd * fd
 (* Processes *)
 (*****************************************************************************)
 
+(*s: signatures [[TinyLibSystem]] processes *)
 (* [fork] returns None in the child. It raises Failure when it cannot
  * fork ("try again" on tiny-kernel, when all the process slots are
  * taken). *)
@@ -358,6 +366,7 @@ val wait : < Cap.wait; .. > -> pid -> status
 
 (* [wait_any] returns None when there is no child. *)
 val wait_any : < Cap.wait; .. > -> (pid * status) option
+(*e: signatures [[TinyLibSystem]] processes *)
 
 (* [shell caps vars script] flushes, then starts rc -e on script with
  * vars (lists of words) set. On the host rc is tiny-shell from the
@@ -385,3 +394,4 @@ val exit : < Cap.exit; Cap.stderr; .. > -> Exit.t -> 'a
  * 10.0.0.1, which gives a web page or a picture), as tiny-machine
  * does. *)
 val dial : < Cap.network; .. > -> string -> int -> fd
+(*e: tiny/TinyLibSystem.mli *)

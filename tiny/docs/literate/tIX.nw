@@ -74,6 +74,1281 @@ Yoann Padioleau\\
 \label{chap:system-interface}
 %files: TinyLibSystem TinyLibSystem/tinykernel/
 
+%claude:
+A program computes alone, but it needs the kernel to read a file, to print
+something, or to start another program. This chapter presents the module through which all the
+ML programs of this book speak to the system.
+
+\section{Introduction}
+
+\subsection{Motivations}
+
+%claude:
+Why a module for this? The programs of t-IX run on two systems. A compiler or a shell is
+easier to develop on the {host}, Linux or macOS, and it must also run on t-IX. The two systems
+do not have the same calls. If each program had to consider both, the differences would be everywhere.
+
+%claude:
+It is also a good place to learn what a system gives to its programs. The interface of \unix has
+hundreds of calls today. The programs of this book, which include a shell, compilers, and a browser, need only about sixty functions.
+
+%claude:
+Here are a few questions I hope this chapter will answer:
+\begin{itemize}
+\item What must a system offer at the minimum to its programs?
+\item How can the same source run on two different systems?
+\item What can be done when the kernel does not have a function that a program needs?
+\item How does a program wait for several things at the same time?
+\item How does a shell connect two programs with a pipe?
+\end{itemize}
+
+\subsection{The t-IX interface: [[TinyLibSystem]]}
+
+%claude:
+I will present [[TinyLibSystem]]. It has one interface, and several implementations. The one of this chapter is for
+t-IX itself, and has about 600 lines, comments included. The one for the host uses the
+library Unix of \ocaml, and is not shown. Two others are for the graphical programs on the
+host, and for the tests.
+
+%claude:
+For the C programs, there is a small library around the calls of the kernel (Chapter~\ref{chap:c-runtime}). The
+\book{Libcore} describes the one of \plan.
+
+\subsection{Other interfaces}
+
+%claude:
+Here are a few other ways to give the system to the programs:
+\begin{itemize}
+\item POSIX is the standard of the \unix systems. It made the programs portable by describing what the systems
+already had, so it is large.
+\item The library Unix of \ocaml follows the calls of \unix, one by one. On Windows, a part of them raises
+an exception.
+\item The libraries of Go or Java hide the system completely. A program is portable, but it
+has only what is common to all, or what the library knows how to imitate.
+\item \plan has few calls, because most of its services are files. With the same [[open()]] and
+[[read()]], a program uses the network, the mouse, or the screen. The \book{Kernel} explains this idea.
+\end{itemize}
+
+\subsection{Getting started}
+
+%claude:
+This program, [[tiny/examples/procsml.ml]], does what a shell does for [[echo hello, through a pipe]], when somebody reads its output.
+The function [[say]], not shown, prints a line with the number of the process:
+\begin{verbatim}
+ 1  let () =
+ 2    TSys.main "procsml" (fun caps _ ->
+ 3        let r, w = TSys.pipe caps in
+ 4        match TSys.fork caps with
+ 5        | None ->
+ 6            TSys.dup2 w (TSys.fd_stdout caps);
+ 7            TSys.close r;
+ 8            TSys.close w;
+ 9            let why =
+10              TSys.exec caps (Fpath.v "/bin/echo")
+11                [ "echo"; "hello,"; "through"; "a"; "pipe" ] [] in
+12            TSys.eprint caps ("procsml: /bin/echo: " ^ why ^ "\n");
+13            Exit.Code 1
+14        | Some pid ->
+15            say caps ("child " ^ string_of_int pid ^ " forked");
+16            TSys.close w;
+17            say caps ("read: " ^ String.trim (TSys.read_all r));
+18            ignore (TSys.wait caps pid);
+19            say caps ("child " ^ string_of_int pid ^ " ended");
+20            Exit.OK)
+\end{verbatim}
+
+%claude:
+And here is its output, on the host and then on t-IX:
+\begin{verbatim}
+$ ./procsml
+procsml 3222596: child 3222597 forked
+procsml 3222596: read: hello, through a pipe
+procsml 3222596: child 3222597 ended
+
+$ ./procsml
+procsml 12: child 13 forked
+procsml 12: read: hello, through a pipe
+procsml 12: child 13 ended
+\end{verbatim}
+
+%claude:
+The [[fork]] at Line~4 creates a copy of the process. The two continue from the same point, and only the result tells them
+apart: [[None]] in the child, and the number of the child in the parent. The child connects its output to the
+pipe and becomes the program [[echo]]. The parent reads the pipe until its end, and then waits.
+
+%claude:
+The source is the same on the two systems, and it does not mention any of them.
+
+\section{Overview}
+
+\subsection{System interface principles}
+
+%claude:
+There are three main ideas in this module. The first one is that the interface is
+what the {\em smallest} of the two systems can give. t-IX has no signals, no users, and no permissions, so
+the interface does not have them. A program cannot ask on the host for
+something that would not exist on t-IX. It would not compile.
+
+%claude:
+The second idea is that an error is an exception, [[Failure]], with a text for the user. In \unix each
+call returns a code, and it is easy to forget to look at it.
+
+%claude:
+The third idea is that the types say what a function can do. Reading a file asks for a
+{capability}, a value that allows it:
+\begin{verbatim}
+val read_file : < Cap.open_in; .. > -> Fpath.t -> string
+\end{verbatim}
+
+%claude:
+The main function of a program receives all the capabilities, and gives to each function only what
+it needs. So, when a function has no capability in its type, you know that it touches neither the files nor
+the network. This is verified on the host, by \ocaml. The compiler of t-IX does not
+check it again, and there the capabilities have no effect.
+
+\subsection{From a program to the kernel}
+
+%claude:
+Here is the path of a call, for a program compiled for t-IX:
+\begin{vdiagram}
+   TinyShell.ml            TSys.fork caps
+      |
+      v
+   TinyLibSystem.ml        match u_fork () with ...          this chapter
+      |
+      v
+   mlsys.c                 u_fork, the values of ML from
+      |                    and to the ones of C
+      v
+   sys.s                   the instruction sys               the C runtime
+      |
+      v
+   the kernel              KCalls                            its own part
+\end{vdiagram}
+
+%claude:
+On the host, the shell is the same, and the second file is replaced by another one with the same name. It
+is chosen by the build system, not by the program.
+
+%claude:
+This file does more than translate the calls. The kernel is smaller than what the programs ask, and
+the difference is made here:
+\begin{vdiagram}
+   the interface                  the kernel has          this module
+   dup2 a b                       a copy to the lowest    copies until b comes
+                                  free number
+   wait for one child             wait for any child      remembers the others
+   rename                         nothing                 copies, then removes
+   sleep                          ready                   waits for nothing
+   descriptors closed by exec     nothing                 keeps their list
+\end{vdiagram}
+
+\subsection{Code organization}
+
+%claude:
+The interface is [[tiny/TinyLibSystem.mli]], and the implementation of this chapter is in the directory
+[[tiny/TinyLibSystem/tinykernel/]]. Table~\ref{tab:sys-code} gives its parts with their
+number of lines, comments included. There is no [[main()]] to start from, since it is a library, but there is a function with this name, that
+starts all the programs.
+
+\begin{table}[!ht]\centering
+{\small
+\begin{tabular}{lclr}
+\toprule
+{\bf Function} & {\bf Sec.} & {\bf Entities} & {\bf Lines} \\
+\otoprule
+calls of the kernel & \ref{sec:sys-calls} & [<TinyLibSystem.u_open()>] [<TinyLibSystem.u_fork()>] & 67 \\
+\midrule
+start of a program & \ref{sec:sys-main} & [<TinyLibSystem.main()>] [<TinyLibSystem.logging()>] & 32 \\
+terminal & \ref{sec:sys-terminal} & [<TinyLibSystem.print()>] [<TinyLibSystem.read_line()>] & 32 \\
+files, directories & \ref{sec:sys-files} & [<TinyLibSystem.read_file()>] [<TinyLibSystem.readdir()>] & 180 \\
+time & \ref{sec:sys-time} & [<TinyLibSystem.time()>] [<TinyLibSystem.sleep()>] & 12 \\
+descriptors & \ref{sec:sys-fds} & [<TinyLibSystem.ready()>] [<TinyLibSystem.dup2()>] & 80 \\
+processes & \ref{sec:sys-processes} & [<TinyLibSystem.fork()>] [<TinyLibSystem.wait()>] & 86 \\
+network & \ref{sec:sys-network} & [<TinyLibSystem.dial()>] & 8 \\
+\bottomrule
+\end{tabular}
+}
+\caption{The sections of this chapter, and the code of [[TinyLibSystem]].}
+\label{tab:sys-code}
+\end{table}
+
+\section{Data structures}
+
+%claude:
+The types are simple. A process is a number, and an open file too:
+
+<<types [[TinyLibSystem]] of the interface>>=
+type pid = int
+
+(* A file descriptor is a number. OCaml hides it (Unix.file_descr is
+ * abstract: on Windows it is a handle), and most programs use channels.
+ * Here tiny-kernel's calls take the number, and on the host it is
+ * Unix's own number (unix/'s fd, through Obj.magic). Tools need the
+ * number for two things: the shell's plumbing (dup2, pipe), where 2>
+ * names fd 2 and a child finds its input at 0, and reading a
+ * file at offsets (as tiny-db does). A file read whole or piece by
+ * piece uses a channel (with_open_in), as in OCaml. The cost is that
+ * the type checker does not catch an fd passed where a count was
+ * meant. *)
+type fd = int
+
+(* A status is shown as rc shows it: "" for success, otherwise the exit
+ * code, or "signal: " followed by the signal's name. *)
+type status = string
+
+(* The st_ prefix comes from Unix; it is needed because tiny-ml's labels
+ * share one name space. *)
+type stat = { st_dir : bool; st_size : int }
+
+(* A date is in seconds since 2000-01-01 UTC. *)
+type seconds = int
+type milliseconds = int
+@
+
+%claude:
+Only two fields for a [[stat]], when the one of \unix has a dozen! The programs of this book need nothing else. The dates
+start in 2000 and not in 1970, because the integers of tiny-ml have 31 bits, and the number of seconds since 1970 does not
+fit.
+
+<<types [[TinyLibSystem]]>>=
+(* See ../../TinyLibSystem.mli for what the types mean. *)
+type pid = int
+type fd = int
+type status = string
+type stat = { st_dir : bool; st_size : int }
+type seconds = int
+type milliseconds = int
+@
+
+\section{The calls of the kernel}
+\label{sec:sys-calls}
+
+%claude:
+The functions of the kernel are declared as [[external]]. This is the notation of
+\ocaml for a function written in C. They take and return simple values, and a
+negative number means that the kernel refused. First, the calls on the descriptors:
+
+<<externals [[TinyLibSystem]] descriptors>>=
+external u_write : int -> string -> int = "u_write"
+external u_read : int -> int -> string = "u_read"
+external u_read_into : int -> bytes -> int -> int -> int = "u_read_into"
+external u_ready : int array -> int -> int -> int = "u_ready"
+external u_rawcons : int -> int = "u_rawcons"
+external u_interrupted : unit -> int = "u_interrupted"
+external u_microcpu : bytes -> bytes -> int = "u_microcpu"
+external u_flush : unit -> unit = "u_flush"
+external u_dup : int -> int = "u_dup"
+external u_pipe : unit -> int = "u_pipe"
+external u_box : unit -> int = "u_box"
+@
+
+%claude:
+Then the calls on the files, by their name:
+
+<<externals [[TinyLibSystem]] files>>=
+external u_open : string -> int -> int = "u_open"
+
+(* u_open's flags. o_read reads (O_RDONLY, 0). o_anew writes anew
+ * (O_WRONLY | O_CREATE | O_TRUNC). o_write writes, and makes the file
+ * when it is not there (O_WRONLY | O_CREATE); an append then seeks its
+ * end. o_read_write reads and writes, and makes the file when it is not
+ * there (O_RDWR | O_CREATE). *)
+let o_read = 0
+let o_anew = 0x601
+let o_write = 0x201
+let o_read_write = 0x202
+
+external u_close : int -> int = "u_close"
+external u_seek : int -> int -> int -> int = "u_seek"
+
+(* Where u_seek's offset counts from: the file's start or its end, as
+ * Unix's SEEK_SET and SEEK_END (old: 0 and 2 where it was called). *)
+let from_start = 0
+let from_end = 2
+@
+
+<<externals [[TinyLibSystem]] names>>=
+external u_stat : string -> string = "u_stat"
+external u_chdir : string -> int = "u_chdir"
+external u_mkdir : string -> int = "u_mkdir"
+external u_unlink : string -> int = "u_unlink"
+external u_link : string -> string -> int = "u_link"
+external u_getcwd : unit -> string = "u_getcwd"
+@
+
+%claude:
+And the clock, the processes, and the network:
+
+<<externals [[TinyLibSystem]] clock>>=
+external u_ticks : unit -> int = "u_ticks"
+external u_time : unit -> int = "u_time"
+external u_seed : unit -> int = "u_seed"
+@
+
+<<externals [[TinyLibSystem]] processes>>=
+external u_fork : unit -> int = "u_fork"
+external u_exec : string -> string list -> int = "u_exec"
+external u_spawn : string -> string list -> int -> int = "u_spawn"
+external u_waits : unit -> int = "u_waits"
+external u_kill : int -> int = "u_kill"
+external u_trace : int -> int = "u_trace"
+external u_getpid : unit -> int = "u_getpid"
+external u_argc : unit -> int = "u_argc"
+external u_arg : int -> string = "u_arg"
+@
+
+<<externals [[TinyLibSystem]] network>>=
+external u_dial : string -> int -> int = "u_dial"
+@
+
+%claude:
+This list is almost the whole interface between the programs and the kernel. The call [[u_microcpu]] is for another system,
+u-IX, which can run inside t-IX. The others are explained where they are used, and
+Chapter~\ref{chap:system-calls} shows the other side.
+
+\section{Starting a program}
+\label{sec:sys-main}
+
+%claude:
+All the programs of this book finish with the same line, [[TSys.main "name" main]]. Here is what it does:
+
+<<signature [[TinyLibSystem.main]]>>=
+(* [main name f] calls f with every capability and the arguments (name
+ * first). For Err msg, or a Failure that escapes f, msg is printed after
+ * name and the status is 1; for Code n, or ExitCode n raised, it is n.
+ * name also prefixes the host's logs. Host-only programs (tiny-cpu,
+ * tiny-machine, tiny-mkfat, Mkfont) use it too, so that they print
+ * errors the same way. *)
+val main : string -> (Cap.all_caps -> string array -> Exit.t) -> unit
+@
+
+<<function [[TinyLibSystem.main]]>>=
+let main name f =
+  let said m =
+    u_flush ();
+    ignore (u_write (fd_stderr ()) (name ^ ": " ^ m ^ "\n"));
+    1 in
+  (* Logs' messages are printed as an error is. *)
+  Logs.set_reporter (fun _ m -> ignore (said m));
+  exit
+    (try
+       match f () (Array.init (u_argc ()) u_arg) with
+       | Exit.OK -> 0
+       | Exit.Err m -> said m
+       | Exit.Code n -> n
+     with
+     | Failure m -> said m
+     | Exit.ExitCode n -> n)
+@
+
+%claude:
+The function [[f]] is the main function of the program. It is called with its arguments, and it returns how it ended. An
+error is printed after the name of the program, and gives the status~1. So no program has to print its own errors, and
+none forgets to give a bad status to the shell.
+
+%claude:
+The capabilities are here a [[()]]. On t-IX nobody looks at them, as I said, and the
+arguments named [[_caps]] in this file are never used.
+
+<<function [[TinyLibSystem.logging]]>>=
+let logging args =
+  List.filter (fun a ->
+    match a with
+    | "-v" -> Logs.set_level (Some Logs.Info); false
+    | "-debug" -> Logs.set_level (Some Logs.Debug); false
+    | "-quiet" -> Logs.set_level None; false
+    | _ -> true) args
+@
+
+<<function [[TinyLibSystem.environment]]>>=
+let environment _caps = [ "PATH", "/bin"; "HOME", "/" ]
+@
+
+<<function [[TinyLibSystem.getpid]]>>=
+let getpid _caps = u_getpid ()
+@
+
+<<function [[TinyLibSystem.seed]]>>=
+let seed _caps = u_seed ()
+@
+
+%claude:
+There is no environment in the kernel. As the shell and a few programs look for the variable [[PATH]], this function gives them one, always the
+same.
+
+%claude:
+At the other end, a program can stop itself:
+
+<<function [[TinyLibSystem.exit]]>>=
+let exit caps e =
+  exit
+    (match e with
+     | Exit.OK -> 0
+     | Exit.Err m -> ignore (u_write (fd_stderr caps) (m ^ "\n")); 1
+     | Exit.Code n -> n)
+@
+
+\section{The terminal}
+\label{sec:sys-terminal}
+
+%claude:
+At its start, a program has three open descriptors, 0 for its input, 1 for its output, and 2 for its errors. A program in a window has two more:
+
+<<constant [[TinyLibSystem.n_stdin]]>>=
+(* A program's first descriptors (../../TinyLibSystem.mli says what
+ * they are). They are here, not in Descriptors, because main(),
+ * eprint() and exit() use fd_stderr: calling it, rather than writing 2,
+ * shows that they use Cap.stderr (the analyzer's capabilities.dl reads
+ * it so). n_stdin is stdin's number for read_line() and stdin(), which
+ * need no Cap.keyboard. *)
+let n_stdin = 0
+@
+
+<<function [[TinyLibSystem.fd_stdin]]>>=
+let fd_stdin _caps = n_stdin
+@
+
+<<function [[TinyLibSystem.fd_stdout]]>>=
+let fd_stdout _caps = 1
+@
+
+<<function [[TinyLibSystem.fd_stderr]]>>=
+let fd_stderr _caps = 2
+@
+
+<<function [[TinyLibSystem.fd_draw]]>>=
+let fd_draw _caps = 3
+@
+
+<<function [[TinyLibSystem.fd_mouse]]>>=
+let fd_mouse _caps = 4
+@
+
+%claude:
+Why functions, and not constants? Because each one asks for its capability on the host. The number 1 written directly in
+a program would escape from this control.
+
+<<function [[TinyLibSystem.print]]>>=
+let print _caps s = print_string s
+@
+
+<<function [[TinyLibSystem.eprint]]>>=
+let eprint caps s = ignore (u_write (fd_stderr caps) s)
+@
+
+<<function [[TinyLibSystem.flush]]>>=
+let flush _caps = u_flush ()
+@
+
+%claude:
+The normal output goes through a buffer, which is much faster than one call for each piece of
+text. The errors do not, because a program that crashes would lose the most important message.
+
+%claude:
+To read a line is not so simple. The kernel gives some bytes, which may contain half a line, or two. What was read and not used must be kept
+for the next time:
+
+<<constant [[TinyLibSystem.pending]]>>=
+(* What was read of the input and not yet given as a line. *)
+let pending = ref ""
+@
+
+<<function [[TinyLibSystem.read_line]]>>=
+let rec read_line caps =
+  match String.index_opt !pending '\n' with
+  | Some i ->
+      let line = String.sub !pending 0 i in
+      pending := String.sub !pending (i + 1) (String.length !pending - i - 1);
+      Some line
+  | None ->
+      let s = u_read n_stdin 4096 in
+      if s <> "" then (pending := !pending ^ s; read_line caps)
+      else if !pending = "" then None
+      else (let line = !pending in pending := ""; Some line)
+@
+
+%claude:
+The last functions change how the console behaves:
+
+<<function [[TinyLibSystem.stdin]]>>=
+let stdin _caps : Chan.i = { ic = in_channel_of_descr n_stdin; origin = Stdin }
+@
+
+<<function [[TinyLibSystem.isatty]]>>=
+let isatty _caps = true
+@
+
+<<function [[TinyLibSystem.catch_interrupt]]>>=
+let catch_interrupt _caps = ignore (u_interrupted ())
+@
+
+<<function [[TinyLibSystem.interrupted]]>>=
+let interrupted _caps = u_interrupted () = 1
+@
+
+<<function [[TinyLibSystem.raw_console]]>>=
+let raw_console _caps raw = ignore (u_rawcons (if raw then 1 else 0))
+@
+
+%claude:
+Normally, the kernel keeps a line until the end, so that the user can correct it. An editor wants
+each key immediately, and it asks for the {raw} mode.
+
+<<function [[TinyLibSystem.microcpu]]>>=
+(* micro-cpu run by tiny-machine on mem, from the registers in regs
+ * (runtime/c/user.h's microcpu): false when there is none *)
+let microcpu _caps (regs : bytes) (mem : bytes) : bool =
+  u_microcpu regs mem = 0
+@
+
+\section{Files}
+\label{sec:sys-files}
+
+\subsection{Opening and closing}
+
+<<function [[TinyLibSystem.open_in]]>>=
+let open_in _caps file =
+  let fd = u_open (str file) o_read in
+  if fd < 0 then failwith "cannot open" else fd
+@
+
+<<function [[TinyLibSystem.open_out]]>>=
+let open_out _caps file =
+  let fd = u_open (str file) o_anew in
+  if fd < 0 then failwith "cannot create" else fd
+@
+
+<<function [[TinyLibSystem.open_append]]>>=
+let open_append _caps file =
+  let fd = u_open (str file) o_write in
+  if fd < 0 then failwith "cannot create"
+  else if u_seek fd 0 from_end < 0 then (
+    ignore (u_close fd);
+    failwith "cannot seek")
+  else fd
+@
+
+<<function [[TinyLibSystem.open_rw]]>>=
+let open_rw _caps file =
+  let fd = u_open (str file) o_read_write in
+  if fd < 0 then failwith "cannot open" else fd
+@
+
+<<function [[TinyLibSystem.close]]>>=
+let close fd =
+  ignore (u_close fd);
+  private_fds := List.filter (fun d -> d <> fd) !private_fds
+@
+
+<<function [[TinyLibSystem.seek]]>>=
+let seek fd off = if u_seek fd off from_start < 0 then failwith "cannot seek"
+@
+
+<<function [[TinyLibSystem.seek_end]]>>=
+let seek_end fd =
+  let off = u_seek fd 0 from_end in
+  if off < 0 then failwith "cannot seek" else off
+@
+
+%claude:
+Each function calls the kernel, and transforms a negative result into an exception. The path is an [[Fpath.t]], a type that cannot
+be confused with an ordinary string, and this function converts it at the last moment:
+
+<<function [[TinyLibSystem.str]]>>=
+(* Turns a path into the string that the kernel's calls take. It is not
+ * named !!, as on the host, because / is the integers' division in this
+ * file. *)
+let str = Fpath.to_string
+@
+
+\subsection{Reading and writing whole files}
+
+%claude:
+Most programs do not want descriptors. They want the contents of a file:
+
+<<function [[TinyLibSystem.read_file]]>>=
+(* A file read by its size: one string of that size, which the kernel
+ * reads into, and what a file grown meanwhile has more.
+ * opti: micro-machine resuming u-IX reads its state, 6 MB: by 4 KB
+ * reads joined, about 110 M of t-IX's instructions of the 214 M of a
+ * phrase resumed; and a buffer doubled as read_whole's, then copied,
+ * was more than micro-machine's heap keeps for big strings.
+ * old: read_whole fd, at its start *)
+let read_file caps file =
+  let fd = open_in caps file in
+  let size = u_seek fd 0 from_end in
+  let s =
+    if size < 0 || u_seek fd 0 from_start < 0 then read_whole fd
+    else begin
+      let b = Bytes.make size '\000' in
+      let rec fill n =
+        let k = if n < size then u_read_into fd b n (size - n) else 0 in
+        if k > 0 then fill (n + k) else n in
+      let n = fill 0 in
+      let rest = read_whole fd in
+      if n = size && rest = "" then string_of_bytes b
+      else Bytes.sub_string b 0 n ^ rest
+    end in
+  close fd;
+  s
+@
+
+<<function [[TinyLibSystem.write_file]]>>=
+let write_file caps file s =
+  let fd = open_out caps file in
+  write_or_fail fd s;
+  close fd
+@
+
+%claude:
+The first idea to read a file is a loop that reads 4096 bytes at a time and joins the pieces. The comment tells why it was not good enough: for a large
+file, the time was spent copying the pieces. Here the size is asked first, by moving to the end, and the kernel writes directly in the final string.
+The rest of the function is for the files whose size is not known, or that grow during the reading.
+
+<<function [[TinyLibSystem.string_of_bytes]]>>=
+(* (a buffer read whole is the string: no copy) *)
+external string_of_bytes : bytes -> string = "%identity"
+@
+
+<<function [[TinyLibSystem.write_or_fail]]>>=
+let write_or_fail fd s = if u_write fd s < 0 then failwith "cannot write"
+@
+
+%claude:
+For a pipe there is no size at all, so one must guess it, and double when it is not enough:
+
+<<function [[TinyLibSystem.read_whole]]>>=
+(* Reads fd to its end (a pipe's, or what is left of a file: read_file
+ * reads a whole file by its size).
+ * opti: into one buffer, doubled when full, which the kernel reads into
+ * as much as it can at a time, rather than 4 KB reads, each a new
+ * string kept by the collector until the end, then joined.
+ * old: let s = u_read fd 4096 in, the pieces' list joined at the end
+ * (and before: acc ^ s, the file copied again at each 4 KB) *)
+let read_whole fd =
+  let rec go b n =
+    if n = Bytes.length b then begin
+      let b2 = Bytes.make (2 * n) '\000' in
+      Bytes.blit b 0 b2 0 n;
+      go b2 n
+    end
+    else
+      let k = u_read_into fd b n (Bytes.length b - n) in
+      if k = 0 then Bytes.sub_string b 0 n else go b (n + k)
+  in
+  go (Bytes.make 4096 '\000') 0
+@
+
+%claude:
+When the buffer doubles, everything is copied. But it happens rarely, and the total number of bytes copied is less than twice the size of the file.
+
+\subsection{Files closed automatically}
+
+%claude:
+It is easy to forget to close a file, above all when an exception arrives. These functions open the file, call the
+function given, and close it in all the cases:
+
+<<function [[TinyLibSystem.with_open_in]]>>=
+let with_open_in caps f file =
+  let fd = named file (fun () -> open_in caps file) in
+  let chan : Chan.i = { ic = in_channel_of_descr fd; origin = File file } in
+  let r = try f chan with e -> close fd; raise e in
+  close fd;
+  r
+@
+
+<<function [[TinyLibSystem.with_out]]>>=
+(* Calls f on the file opened by opener to write, and closes it after. *)
+let with_out opener caps f file =
+  let fd = named file (fun () -> opener caps file) in
+  let chan : Chan.o = { oc = out_channel_of_descr fd; dest = OutFile file } in
+  let r = try f chan with e -> close fd; raise e in
+  close fd;
+  r
+@
+
+<<function [[TinyLibSystem.with_open_out]]>>=
+let with_open_out caps f file = with_out open_out caps f file
+@
+
+<<function [[TinyLibSystem.with_open_append]]>>=
+let with_open_append caps f file = with_out open_append caps f file
+@
+
+%claude:
+You will see them in the pipelines of many programs, for example [[TSys.with_open_in caps parse f]] in the assembler. The function receives a
+channel, which knows the name of its file, for the error messages.
+
+<<function [[TinyLibSystem.named]]>>=
+(* Names the file in g's Failure, as the host's Sys_error names it:
+ * "f: cannot open" (old: "cannot open", the file named by no one). *)
+let named file g =
+  try g () with Failure m -> failwith (str file ^ ": " ^ m)
+@
+
+<<function [[TinyLibSystem.in_channel_of_descr]]>>=
+(* A channel is its descriptor (TinyLibCore's Stdlib.ml). *)
+external in_channel_of_descr : int -> in_channel = "%identity"
+@
+
+<<function [[TinyLibSystem.out_channel_of_descr]]>>=
+external out_channel_of_descr : int -> out_channel = "%identity"
+@
+
+\subsection{Directories}
+
+%claude:
+In t-IX a directory is read as a file, whose content is a list of {entries} of 80 bytes:
+\begin{vdiagram}
+   0                                    64     68      72     76     80
+   | name, then zeros                   | type | links | size | date |
+\end{vdiagram}
+
+<<type [[TinyLibSystem.dirent]]>>=
+(* A directory entry has 80 bytes (user.h's dirent): a name of 64
+ * bytes, ended by a 0 when shorter, then its type (1 for a directory),
+ * its links, its size and its date, a word each, the low bytes first.
+ * A directory is read as a file of entries, and the kernel's stat
+ * gives one. *)
+type dirent = { e_dir : bool; e_links : int; e_size : int; e_mtime : int }
+@
+
+<<constant [[TinyLibSystem.entry_size]]>>=
+let entry_size = 80
+@
+
+<<constant [[TinyLibSystem.name_size]]>>=
+let name_size = 64
+@
+
+<<function [[TinyLibSystem.dirent]]>>=
+(* Returns the entry at i in s, all of it but its name. *)
+let dirent s i =
+  let w = i + name_size in
+  { e_dir = Char.code s.[w] = 1; e_links = word s (w + 4);
+    e_size = word s (w + 8); e_mtime = word s (w + 12) }
+@
+
+<<function [[TinyLibSystem.word]]>>=
+(* Returns the word at i in s. *)
+let word s i =
+  String.get_uint16_le s i + (String.get_uint16_le s (i + 2) lsl 16)
+@
+
+%claude:
+The kernel gives the same 80 bytes for a single file, with its call [[stat]], so the same function reads both:
+
+<<function [[TinyLibSystem.entry]]>>=
+(* Returns the file's entry, by the kernel's stat. *)
+let entry file : dirent =
+  let s = u_stat (str file) in
+  if s = "" then failwith "not there" else dirent s 0
+@
+
+<<function [[TinyLibSystem.stat]]>>=
+let stat _caps file =
+  let e = entry file in { st_dir = e.e_dir; st_size = e.e_size }
+@
+
+<<function [[TinyLibSystem.exists]]>>=
+let exists _caps file = try ignore (entry file); true with Failure _ -> false
+@
+
+<<function [[TinyLibSystem.links]]>>=
+let links _caps file = (entry file).e_links
+@
+
+<<function [[TinyLibSystem.mtime]]>>=
+let mtime _caps file = (entry file).e_mtime
+@
+
+<<function [[TinyLibSystem.is_directory]]>>=
+let is_directory _caps file =
+  try (entry file).e_dir with Failure _ -> false
+@
+
+%claude:
+To list a directory, read it whole and take the name of each entry:
+
+<<function [[TinyLibSystem.names]]>>=
+(* Returns the names in a directory, or [] when it cannot be read. *)
+let names dir =
+  let fd = u_open dir o_read in
+  if fd < 0 then []
+  else begin
+    let s = read_whole fd in
+    ignore (u_close fd);
+    let name i =
+      let e = i + name_size in
+      String.sub s i
+        ((match String.index_from_opt s i '\000' with
+          | Some j when j < e -> j
+          | _ -> e)
+         - i)
+    in
+    List.init (String.length s / entry_size) (fun k -> name (k * entry_size))
+  end
+@
+
+<<function [[TinyLibSystem.readdir]]>>=
+let readdir _caps dir = names (str dir)
+@
+
+%claude:
+In \unix V7 also, a directory was read like this, with [[read()]]. It was abandoned when there were several file systems with
+different formats.
+
+\subsection{Changing the tree}
+
+<<function [[TinyLibSystem.mkdir]]>>=
+let mkdir _caps dir = if u_mkdir (str dir) < 0 then failwith "cannot"
+@
+
+<<function [[TinyLibSystem.remove]]>>=
+let remove _caps file = if u_unlink (str file) < 0 then failwith "cannot"
+@
+
+<<function [[TinyLibSystem.link]]>>=
+let link _caps a b = if u_link (str a) (str b) < 0 then failwith "cannot"
+@
+
+<<function [[TinyLibSystem.chdir]]>>=
+let chdir _caps dir = if u_chdir (str dir) < 0 then failwith "cannot"
+@
+
+<<function [[TinyLibSystem.getcwd]]>>=
+let getcwd _caps = Fpath.v (u_getcwd ())
+@
+
+%claude:
+The kernel cannot rename a file, so it is copied and then removed:
+
+<<function [[TinyLibSystem.rename]]>>=
+(* A rename is a copy, a piece at a time as cp does, since a big file
+ * does not fit in the heap, then a remove. *)
+let rename caps a b =
+  if path_names (str a) <> path_names (str b) then begin
+    if (stat caps a).st_dir then
+      failwith "a directory, which tiny-kernel cannot move";
+    let src = open_in caps a in
+    let fd = open_out caps b in
+    let rec go () =
+      let s = u_read src 4096 in
+      if s <> "" then begin write_or_fail fd s; go () end
+    in
+    go ();
+    close fd;
+    close src;
+    remove caps a
+  end
+@
+
+%claude:
+There is a trap: if the two names are for the same file, opening the second one would empty the first one. The comparison
+of the strings is not enough, because [[a]] and [[./a]] are the same file. So both paths are transformed to the
+list of the directories from the root:
+
+<<function [[TinyLibSystem.path_names]]>>=
+(* Returns a path's names from the root, as the kernel finds them: the
+ * current directory first for a relative path, "." and ".." taken
+ * away. *)
+let path_names file =
+  let start =
+    if String.length file > 0 && file.[0] = '/' then "" else u_getcwd () in
+  let clean acc n =
+    if n = "" || n = "." then acc
+    else if n = ".." then (match acc with [] -> [] | _ :: r -> r)
+    else n :: acc
+  in
+  List.rev
+    (List.fold_left clean [] (String.split_on_char '/' (start ^ "/" ^ file)))
+@
+
+%claude:
+The last functions are here only because the host has them:
+
+<<function [[TinyLibSystem.is_executable]]>>=
+let is_executable _caps _file = false
+@
+
+<<function [[TinyLibSystem.set_executable]]>>=
+let set_executable _caps _file _x = ()
+@
+
+<<function [[TinyLibSystem.touch]]>>=
+let touch caps file =
+  if not (exists caps file) then
+    close (open_out caps file)
+@
+
+\section{Time}
+\label{sec:sys-time}
+
+%claude:
+The clock of the kernel advances 400 times per second, so a {tick} is 2.5~ms:
+
+<<function [[TinyLibSystem.time]]>>=
+let time _caps = u_time ()
+@
+
+<<function [[TinyLibSystem.millis]]>>=
+let millis _caps = u_ticks () * 5 / 2
+@
+
+<<function [[TinyLibSystem.ticks]]>>=
+(* The clock ticks 400 times a second, a tick every 2.5 ms. ticks turns
+ * milliseconds into ticks, rounded up. *)
+let ticks ms = ((ms * 2) + 4) / 5
+@
+
+<<function [[TinyLibSystem.sleep]]>>=
+(* A sleep is a ready on no descriptor, until a tick. *)
+let sleep _caps ms =
+  if ms > 0 then ignore (u_ready (Array.make 0 0) 0 (u_ticks () + ticks ms))
+@
+
+%claude:
+To sleep is to wait for an event that never comes, until a given tick. It uses the call of the next section, with an empty list.
+
+\section{Descriptors}
+\label{sec:sys-fds}
+
+<<function [[TinyLibSystem.read]]>>=
+let read fd max = u_read fd max
+@
+
+<<function [[TinyLibSystem.read_all]]>>=
+let read_all = read_whole
+@
+
+<<function [[TinyLibSystem.write]]>>=
+let write = write_or_fail
+@
+
+\subsection{Waiting for several things}
+
+%claude:
+A program in a window waits for a key, for the mouse, and maybe for the network. If it reads one of them, it is blocked, and the others
+must wait. The function [<TinyLibSystem.ready()>] looks at all of them together:
+
+<<signature [[TinyLibSystem.ready]]>>=
+(* [ready fds until] returns the first of fds that can be read without
+ * waiting, or None once [millis] reaches until (never when until is
+ * None). A window's loop waits this way for a key, the mouse, the wire,
+ * or the next frame.
+ *
+ * It is a small select(): reads only, one descriptor returned, and a
+ * deadline rather than a timeout. Plan 9 has no select, and m-ix does
+ * it Plan 9's way, in lib_core's Source: a process blocked in a read
+ * for each thing waited for, and channels to choose among them. t-IX
+ * has no threads nor channels, so tiny-kernel gives the call instead,
+ * and a window's program writes its loop of events itself. Each
+ * implementation does it its own way:
+ * - tinykernel/ makes the kernel's call ready, KCalls.sys_ready(),
+ *   which blocks the process until one descriptor is readable or the
+ *   clock reaches until, by an alarm;
+ * - sdl/ shows the window, reads SDL's events and feeds the speaker,
+ *   then polls its descriptors every 5 ms;
+ * - unix/ has no window and raises Failure, and teststub/ answers at
+ *   once with the keys' descriptor. *)
+val ready : fd list -> milliseconds option -> fd option
+@
+
+<<function [[TinyLibSystem.ready]]>>=
+(* u_ready's until is in ticks, 0 for none: a deadline already passed
+ * is the first tick, not none. *)
+let ready fds until =
+  let t = match until with None -> 0 | Some ms -> max 1 (ticks ms) in
+  let r = u_ready (Array.of_list fds) (List.length fds) t in
+  if r < 0 then None else Some r
+@
+
+%claude:
+\unix has [[select()]] and [[poll()]] for this. \plan does not have them, and uses several
+processes, one for each thing to read.
+
+\subsection{Pipes and copies}
+
+%claude:
+A {pipe} is a pair of descriptors: what is written in the second one can be read from the first one.
+
+<<function [[TinyLibSystem.pipe]]>>=
+let pipe _caps = ends "pipe" (u_pipe ())
+@
+
+<<function [[TinyLibSystem.box]]>>=
+let box _caps = ends "box" (u_box ())
+@
+
+<<function [[TinyLibSystem.ends]]>>=
+(* u_pipe and u_box give their two ends in one number: where to read,
+ * plus 256 times where to write. Each end is kept in its turn, since a
+ * tuple's two would be kept in the compiler's order. *)
+let ends what n =
+  if n < 0 then failwith ("no " ^ what)
+  else
+    let r = keep (n mod 256) in
+    let w = keep (n / 256) in
+    r, w
+@
+
+%claude:
+A {box} is a special pipe which keeps only the last message. It is perfect for the mouse, where only
+the current position is interesting.
+
+%claude:
+To connect a pipe to a program, the shell must place it on the descriptor~1, because this is where the
+program will write. This is the job of [<TinyLibSystem.dup2()>]. But the kernel only has [[dup]], which copies a descriptor to the lowest free
+number:
+
+<<function [[TinyLibSystem.dup2]]>>=
+let dup2 a b =
+  (* (b is now what a program run is to have, even if it was one made
+   * here: tiny-windows gives a desktop's program 5 and 6 so) *)
+  private_fds := List.filter (fun d -> d <> b) !private_fds;
+  if a <> b then begin
+    ignore (u_close b);
+    let rec go others =
+      let d = u_dup a in
+      if d = b || d < 0 then List.iter (fun o -> ignore (u_close o)) others
+      else go (d :: others)
+    in
+    go []
+  end
+@
+
+%claude:
+Let us follow [[dup2 7 1]]. After [[close 1]], the lowest free number is 1, so the first copy is the
+good one. But if 0 is also closed, the first copy is 0, the second one is 1, and then the copy on 0 must be closed.
+The list [[others]] is for this case.
+
+\subsection{Descriptors that must not be inherited}
+
+%claude:
+A program started by another one receives all its descriptors. It is how the pipe arrives to it. But if it also receives the other end of
+the pipe, there is a classical bug: a pipe is finished when nobody can write in it, and here the reader itself could. It then waits for ever. So
+the descriptors created by this module are in a list, and closed before the other program starts:
+
+<<constant [[TinyLibSystem.private_fds]]>>=
+(* The descriptors made here, which a program run is not to have. *)
+let private_fds = ref []
+@
+
+<<function [[TinyLibSystem.keep]]>>=
+let keep fd = private_fds := fd :: !private_fds; fd
+@
+
+<<function [[TinyLibSystem.save]]>>=
+let save n = let d = u_dup n in if d < 0 then None else Some (keep d)
+@
+
+%claude:
+Look again at [<TinyLibSystem.dup2()>]. It removes its target from the list, because this descriptor is made for the other program.
+
+<<function [[TinyLibSystem.open_audio]]>>=
+(* fd_stdin, fd_draw, fd_mouse, fd_stdout and fd_stderr are in Helpers.
+ * A voice of the speaker is an open of /dev/audio, a file like any
+ * other for the kernel, under Cap.audio. *)
+let open_audio _caps =
+  let fd = u_open "/dev/audio" o_anew in
+  if fd < 0 then failwith "no speaker" else fd
+@
+
+\section{Processes}
+\label{sec:sys-processes}
+
+<<signatures [[TinyLibSystem]] processes>>=
+(* [fork] returns None in the child. It raises Failure when it cannot
+ * fork ("try again" on tiny-kernel, when all the process slots are
+ * taken). *)
+val fork : < Cap.fork; .. > -> pid option
+
+(* [kill] sends SIGKILL on the host. It returns false when there is no
+ * such process, or when it is not ours to end. *)
+val kill : < Cap.kill; .. > -> pid -> bool
+
+(* [exec caps file argv env], with env given as name=value, returns only
+ * when it fails, and then it returns the reason (always "not found" on
+ * tiny-kernel). *)
+val exec :
+  < Cap.exec; .. > -> Fpath.t -> string list -> string list -> string
+
+(* When there is no such child, the host raises Failure, as any call
+ * that fails does (old: Unix's error), and tiny-kernel returns "", a
+ * success: the kernel says only that no child is left. *)
+val wait : < Cap.wait; .. > -> pid -> status
+
+(* [wait_any] returns None when there is no child. *)
+val wait_any : < Cap.wait; .. > -> (pid * status) option
+@
+
+%claude:
+As in \unix, there are two steps to start a program. [[fork]] copies the process, and [[exec]] replaces the program that it executes. Between
+the two, the child can prepare its descriptors with ordinary code, as in the example of the introduction. This is why this
+strange separation is so practical.
+
+<<function [[TinyLibSystem.fork]]>>=
+(* u_fork's -1 means that the kernel's processes are all taken, which rc
+ * says as "try again". *)
+let fork _caps =
+  match u_fork () with
+  | -1 -> failwith "try again"
+  | 0 -> None
+  | p -> Some p
+@
+
+<<function [[TinyLibSystem.exec]]>>=
+let exec _caps file argv _env =
+  List.iter (fun d -> ignore (u_close d)) !private_fds;
+  private_fds := [];
+  if List.length argv > 63 then "more than 63 arguments"
+  else if u_exec (str file) argv < 0 then "not found" else ""
+@
+
+<<function [[TinyLibSystem.kill]]>>=
+let kill _caps pid = u_kill pid >= 0
+@
+
+\subsection{Waiting for a child}
+
+%claude:
+The kernel says which child has ended next, and the shell often wants a particular one. The end of the others must not be lost, so they
+are kept in a list:
+
+<<constant [[TinyLibSystem.ended]]>>=
+(* The children that ended while another was waited for: their pids and
+ * statuses. *)
+let ended = ref []
+@
+
+<<function [[TinyLibSystem.wait]]>>=
+let rec wait caps pid =
+  match List.assoc_opt pid !ended with
+  | Some st -> ended := List.filter (fun (p, _) -> p <> pid) !ended; status st
+  | None ->
+      (match waits () with
+       | None -> ""
+       | Some ended_one -> ended := ended_one :: !ended; wait caps pid)
+@
+
+<<function [[TinyLibSystem.wait_any]]>>=
+let wait_any _caps =
+  match !ended with
+  | (p, st) :: rest -> ended := rest; Some (p, status st)
+  | [] -> Option.map (fun (p, st) -> (p, status st)) (waits ())
+@
+
+<<function [[TinyLibSystem.waits]]>>=
+(* Returns the next child that ends, its pid and its status's low byte,
+ * or None when there is no child. u_waits's number is the pid times 256
+ * plus that byte, mlsys.c's (old: decoded twice here, and its comment
+ * "the child's pid, and 256 times it, its status's low byte"). *)
+let waits () =
+  let r = u_waits () in
+  if r < 0 then None else Some (r / 256, r mod 256)
+@
+
+<<function [[TinyLibSystem.status]]>>=
+(* A status's low byte, as rc shows it. A process that the kernel ended
+ * (a fault, a kill) has -1, which is 255 in the byte. *)
+let status st =
+  if st = 0 then "" else if st = 255 then "signal: kill" else string_of_int st
+@
+
+%claude:
+For example, the shell starts [[a | b]] and waits for [[b]]. If [[a]] ends first, its status goes in [<TinyLibSystem.ended>], and will be there when the shell
+asks for it.
+
+\subsection{Starting a script}
+
+%claude:
+The build system starts many scripts. With [[fork]], its 16~megabytes would be copied for each of them, to be
+forgotten immediately by [[exec]]. The kernel has another call, [[spawn]], which creates a process directly with
+its program:
+
+<<function [[TinyLibSystem.spawn]]>>=
+let spawn _caps file argv =
+  let p = u_spawn (str file) argv (hidden ()) in
+  if p < 0 then None else Some p
+@
+
+<<function [[TinyLibSystem.hidden]]>>=
+(* The same descriptors as a mask for u_spawn: a spawned child does not
+ * get them, as an exec closes them. Descriptors above 30 do not fit in
+ * the mask. *)
+let hidden () =
+  List.fold_left (fun m d -> if d <= 30 then m lor (1 lsl d) else m)
+    0 !private_fds
+@
+
+%claude:
+Nothing can be done between the two steps, since there is only one. So the descriptors to hide are given as a
+number, with one bit for each.
+
+<<function [[TinyLibSystem.shell]]>>=
+(* Writes the script in a file that removes itself, and runs it by rc
+ * in a child made by spawn. Nothing of this process is copied, where a
+ * fork would copy it whole (tiny-build's 16 MB at each recipe) for rc's
+ * exec to drop it. Returns the child's pid, or None. *)
+let shell caps vars script =
+  u_flush ();
+  incr scripts;
+  let file =
+    ".shell" ^ string_of_int (u_getpid ()) ^ "." ^ string_of_int !scripts in
+  write_file caps (Fpath.v file)
+    ("rm " ^ file ^ "\n"
+     ^ String.concat ""
+         (List.map
+            (fun (k, v) ->
+              k ^ "=(" ^ String.concat " " (List.map quote v) ^ ")\n")
+            vars)
+     ^ script ^ "\n");
+  let pid = u_spawn "/bin/rc" [ "rc"; "-e"; file ] (hidden ()) in
+  if pid < 0 then (ignore (u_unlink file); None) else Some pid
+@
+
+<<function [[TinyLibSystem.quote]]>>=
+(* Quotes a word for rc, a quote inside written ''. *)
+let quote w = "'" ^ String.concat "''" (String.split_on_char '\'' w) ^ "'"
+@
+
+<<constant [[TinyLibSystem.scripts]]>>=
+(* How many scripts were written, to name their files. *)
+let scripts = ref 0
+@
+
+%claude:
+The script goes in a file, because the kernel limits the size of an argument. The first line of the file removes the file itself. The shell has
+already read it whole, so it can continue without it, and there is nothing to clean after an error.
+
+\section{The network}
+\label{sec:sys-network}
+
+%claude:
+A connection is one more descriptor. After this call, one reads and writes as in a file:
+
+<<function [[TinyLibSystem.dial]]>>=
+(* The connection is kept from a program run, as a pipe's ends are. *)
+let dial _caps address port =
+  let fd = u_dial address port in
+  if fd < 0 then failwith "cannot dial" else keep fd
+@
+
+%claude:
+Chapter~\ref{chap:networking} explains what is behind it.
+
+\section{What is missing}
+
+%claude:
+The errors are poor. The kernel says only that it refused, so the message is ``cannot open'', without the reason. In
+\unix there is a number, [[errno]], and in \plan a text, which is much better. It could be added to the kernel
+of t-IX with one call that returns the last error. This is a good exercise.
+
+%claude:
+A rename by copy has also a defect. If the machine stops in the middle, there is half a file with the new name. On \unix
+[[rename()]] is atomic, and many programs, such as the databases, use it to never lose anything.
+
 %##############################################################################
 \part{The Toolchain}
 %##############################################################################

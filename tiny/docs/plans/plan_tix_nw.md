@@ -12,7 +12,11 @@ conventions for the chunks, the prose and the links hold here too).
 
 **Status: the pilot is written (2026-12-27): the chapters Shell and
 Build System, with all of TinyShell and TinyBuildSystem, and the tools
-of the book. The author has reviewed them, and the next chapters follow.**
+of the book. The author has reviewed them, and the next chapters follow:
+Instructions and Object Files, Assembler, and Linker and Archiver are
+written too (TinyLibMachine, TinyLibExecutable, TinyAssembler,
+TinyLinker, TinyArchiver), and The System Interface (TinyLibSystem and
+its tinykernel/).**
 
 ## Does it fit in one book? Yes: about 1,600 pages (my range is 1,500 to 1,800)
 - t-IX is 41,475 lines by `make loc`, against 10,609 for u-IX. In raw

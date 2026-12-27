@@ -2088,3 +2088,596 @@ module TSys = TinyLibSystem
 <<toplevel [[TinyArchiver]]>>
 @
 
+\subsection*{[[tiny/TinyLibSystem.mli]]}
+
+<<tiny/TinyLibSystem.mli>>=
+(* The system interface for the programs that run on two systems, the
+ * host (Linux, macOS) and tiny-machine. The tools use it: the shell,
+ * the utilities, the compilers, the assembler and the linker, the build system,
+ * the version control, the database, the line editor and the profiler.
+ * The window's programs use it too, through TinyLibGUI: the editor, the
+ * office, the browser, the games. Such a program's files use only this
+ * module and the pure functions of the standard library.
+ *
+ * The interface has four implementations, one per directory under TinyLibSystem/
+ * (its README.md says more):
+ *
+ *        TinyShell.ml, ...                 user/office.ml, ...
+ *               |                          on TinyLibGUI
+ *               `------ TinyLibSystem.mli -------'
+ *                 /          |          \          \
+ *             unix/     tinykernel/     sdl/      teststub/
+ *
+ * - unix/ is over OCaml's Unix and lib_core (Cap, FS, Procs), on Linux
+ *   and macOS, built by dune or mini-mk;
+ * - tinykernel/ is over tiny-kernel's calls, built by tiny-ml on
+ *   TinyLibCore/;
+ * - sdl/ is unix/ plus a window on the host, for the window's programs;
+ * - teststub/ gives nothing (no key, a still clock, no file), for the
+ *   tests of the window's programs.
+ *
+ * So the interface is what both systems can give, which means what the
+ * smaller one, tiny-kernel, gives:
+ * - a descriptor is a number;
+ * - a call that fails raises Failure with the reason (on the host,
+ *   the system's message; tiny-kernel has no reason to give);
+ * - a child's status is already a string, as rc shows it.
+ * What tiny-kernel lacks is simply not offered: there is no
+ * environment except a PATH and a HOME, no signal, and no terminal to
+ * query.
+ *
+ * m-ix has the same seam one level lower. Its tools (mini-rc,
+ * mini-cat...) stand on lib_core (Cap, FS, Procs) over OCaml's Unix,
+ * and lib_core/system/ implements that Unix twice, with Linux's system
+ * calls and with Plan 9's (lib_core/system/plan9/), so one tool runs on
+ * Linux and on mini-9pi. Here the seam is the tools' own interface, cut
+ * down to what tiny-kernel gives, so that a tool cannot ask the host
+ * for something the other system lacks.
+ *
+ * The capabilities matter on the host: there, a function that reaches
+ * the system takes the object that allows it, and OCaml checks it.
+ * tiny-ml reads the capability types and ignores them.
+ *
+ * A file's name is an Fpath.t, not a string. A tool decides once where
+ * a word becomes a path, and the empty word is refused at that point
+ * (Fpath.v "" raises) instead of being given to the system as a name.
+ * The names in a directory (readdir) are segments, plain strings.
+ *
+ * design:
+ * Why a module of its own, and not Sys.ml and Unix.ml in TinyLibCore/
+ * next to List.ml and Hashtbl.ml? TinyLibCore is a subset of OCaml's
+ * own modules, with the same names, types and results, so that a file
+ * using List compiles unchanged by OCaml on the host and by tiny-ml on
+ * TinyLibCore. That works because those modules are pure: one file
+ * serves tiny-kernel, and OCaml's own serves the host. The system
+ * cannot be split that way. On the host it is Unix, Cap, FS and Procs;
+ * on tiny-kernel it is the kernel's calls. A TinyLibCore Unix.ml would
+ * have to be a subset of OCaml's Unix, an interface far larger than
+ * what tiny-kernel gives, built on strings and Unix_error, without
+ * capabilities or Fpath.t. So this is a new interface, cut to the
+ * smaller system, with one .mli and one implementation per system (a
+ * virtual library in dune: TinyLibSystem/).
+ * The other road, subsets of Sys and Unix, would let the tools use the
+ * names OCaml programmers know, and a tool asking for a name that
+ * tiny-kernel lacks would fail to compile there. But a tool relying on
+ * what tiny-kernel can only fake would still compile: a stat's 12
+ * fields of which it has 4, Unix_error's codes where it gives no
+ * reason, an emulated dup2 or wait for one child. Here a type promises
+ * only what both systems give. And a clean slate lets the interface be
+ * the tools' own: a path is an Fpath.t, not a string; a function that
+ * reaches the system takes the capability that allows it; and the
+ * system is one module, not split between Sys and Unix as in OCaml.
+ *)
+
+(*****************************************************************************)
+(* System types *)
+(*****************************************************************************)
+
+<<types [[TinyLibSystem]] of the interface>>
+
+(*****************************************************************************)
+(* main() and other initialization helpers *)
+(*****************************************************************************)
+
+<<signature [[TinyLibSystem.main]]>>
+
+(* [logging args] removes -v, -debug and -quiet from args and sets Logs'
+ * level from them (info, debug, none; warnings by default), as m-ix's
+ * Logging.flags does. It is not done for every program, since grep has
+ * its own -v. Messages go to stderr after the name given to [main]. *)
+val logging : string list -> string list
+
+(* The environment's variables, as names and values. On tiny-kernel
+ * there are only PATH and HOME. *)
+val environment : < Cap.env; .. > -> (string * string) list
+
+(* The process's own pid. It takes Cap.env, as lib_core's
+ * CapUnix.getpid() does: the pid is part of what a process knows about
+ * where it runs. *)
+val getpid : < Cap.env; .. > -> pid
+
+(* [seed] is the machine's seed, or the clock when there is none. *)
+val seed : < Cap.random; .. > -> int
+
+(*****************************************************************************)
+(* The terminal *)
+(*****************************************************************************)
+
+(* [print] is buffered until [flush]; [eprint] writes at once. *)
+val print : < Cap.stdout; .. > -> string -> unit
+val eprint : < Cap.stderr; .. > -> string -> unit
+val flush : < Cap.stdout; Cap.stderr; .. > -> unit
+
+(* A line without its newline; None at the end of the input. *)
+val read_line : < Cap.stdin; .. > -> string option
+
+(* stdin as a channel. Do not mix it with read_line(), which keeps what
+ * it read past a line. *)
+val stdin : < Cap.stdin; .. > -> Chan.i
+
+(* Whether stdin is a terminal: a person typing, to prompt (tiny-db,
+ * the shell), not a file or a pipe. Always on tiny-kernel, whose
+ * console is its one terminal. *)
+val isatty : < Cap.stdin; .. > -> bool
+
+(* From now on, a typed interrupt ends the program being run, not this
+ * one, which is only told (a shell at its prompt, which stops its
+ * loop): interrupted() says whether one came since its last call. On
+ * tiny-kernel, its call interrupted. *)
+val catch_interrupt : < Cap.signal; .. > -> unit
+val interrupted : < Cap.signal; .. > -> bool
+
+(* In raw mode each key comes as it is typed, and ^C is a key, not an
+ * interrupt, which is what an editor or a game wants. *)
+val raw_console : < Cap.keyboard; .. > -> bool -> unit
+
+(*****************************************************************************)
+(* Files *)
+(*****************************************************************************)
+
+(* The functions on files raise Failure with the reason, unless said
+ * otherwise. open_out creates or empties the file. *)
+val open_in : < Cap.open_in; .. > -> Fpath.t -> fd
+val open_out : < Cap.open_out; .. > -> Fpath.t -> fd
+val open_append : < Cap.open_out; .. > -> Fpath.t -> fd
+val close : fd -> unit
+
+(* [open_rw] opens a file to read and write anywhere in it (a database's
+ * file), and creates it if needed. *)
+val open_rw : < Cap.open_in; Cap.open_out; .. > -> Fpath.t -> fd
+
+(* [seek fd off] moves to the offset off from the file's start.
+ * [seek_end] moves to the end and returns its offset. *)
+val seek : fd -> int -> unit
+val seek_end : fd -> int
+
+val read_file : < Cap.open_in; .. > -> Fpath.t -> string
+val write_file : < Cap.open_out; .. > -> Fpath.t -> string -> unit
+
+(* [with_open_in caps f file] closes the channel when f returns or
+ * raises. A failed open's Failure gives the file and the reason on both
+ * systems ("f: No such file or directory", "f: cannot open"), as
+ * FS.with_open_in's Sys_error does on the host. *)
+val with_open_in : < Cap.open_in; .. > -> (Chan.i -> 'a) -> Fpath.t -> 'a
+
+(* with_open_out creates or empties the file; with_open_append adds. *)
+val with_open_out :
+  < Cap.open_out; .. > -> (Chan.o -> 'a) -> Fpath.t -> 'a
+val with_open_append :
+  < Cap.open_out; .. > -> (Chan.o -> 'a) -> Fpath.t -> 'a
+
+(* [readdir] gives the names in no particular order, and [] when it
+ * cannot read the directory. *)
+val readdir : < Cap.readdir; .. > -> Fpath.t -> string list
+val is_directory : < Cap.readdir; .. > -> Fpath.t -> bool
+
+val chdir : < Cap.chdir; .. > -> Fpath.t -> unit
+val stat : < Cap.open_in; .. > -> Fpath.t -> stat
+val exists : < Cap.open_in; .. > -> Fpath.t -> bool
+
+(* How many names (hard links) the file has. *)
+val links : < Cap.open_in; .. > -> Fpath.t -> int
+
+(* [mtime] is the time of the last write; it is 0 for the boot image's
+ * files on tiny-kernel. *)
+val mtime : < Cap.open_in; .. > -> Fpath.t -> seconds
+
+(* [remove] removes a file or an empty directory. *)
+val mkdir : < Cap.open_out; .. > -> Fpath.t -> unit
+val remove : < Cap.open_out; .. > -> Fpath.t -> unit
+
+(* [link caps old new] does not work for a directory. *)
+val link : < Cap.open_out; .. > -> Fpath.t -> Fpath.t -> unit
+val rename : < Cap.open_out; .. > -> Fpath.t -> Fpath.t -> unit
+
+(* [is_executable] looks at the owner's x bit. tiny-kernel has no modes,
+ * so there no file is executable, and set_executable does nothing. *)
+val is_executable : < Cap.open_in; .. > -> Fpath.t -> bool
+val set_executable : < Cap.open_out; .. > -> Fpath.t -> bool -> unit
+
+(* Sets an existing file's time to now, or creates it empty. *)
+val touch : < Cap.open_in; Cap.open_out; .. > -> Fpath.t -> unit
+
+(* Returns the current directory. It takes Cap.cwd, the pair of
+ * chdir()'s Cap.chdir. *)
+val getcwd : < Cap.cwd; .. > -> Fpath.t
+
+(*****************************************************************************)
+(* Time *)
+(*****************************************************************************)
+
+(* [time] counts from 2000 on both systems. tiny-ml's 31-bit integers
+ * can hold the seconds since 2000 until 2034, but the seconds since 1970
+ * would not fit. *)
+val time : < Cap.clock; .. > -> seconds
+
+val sleep : < Cap.clock; .. > -> milliseconds -> unit
+
+(* [millis] is for durations; it counts from some start (on tiny-kernel,
+ * from the boot, by ticks of 2.5 ms). *)
+val millis : < Cap.clock; .. > -> milliseconds
+
+(*****************************************************************************)
+(* Descriptors *)
+(*****************************************************************************)
+
+(* A window's three descriptors. fd_stdin gives its keys, fd_draw takes
+ * drawing messages (see KGraphics.mli), and fd_mouse is a box that
+ * holds x, y and the buttons, each in a word, low byte first. They come
+ * from a window, either tiny-kernel's or the host's
+ * (TinyLibSystem/sdl/); without a window they are not open.
+ *
+ * Each is given by its capability, so that a function that draws or
+ * reads keys says so in its type (old: constants); the descriptor given
+ * is then held, as any open file's. The keys are the descriptor of
+ * stdin, read as a window's keys under Cap.keyboard, as m-ix's Keyboard
+ * reads /dev/cons; stdin() and read_line() read the same descriptor as
+ * lines, under Cap.stdin. *)
+val fd_stdin : < Cap.keyboard; .. > -> fd
+val fd_draw : < Cap.draw; .. > -> fd
+val fd_mouse : < Cap.mouse; .. > -> fd
+
+(* A voice of the speaker, /dev/audio: messages written to it are sounds
+ * (KAudio.mli). It takes Cap.audio, not Cap.open_out, which would let a
+ * game write any file. Failure when there is no speaker (plain Unix,
+ * the tests' stub). *)
+val open_audio : < Cap.audio; .. > -> fd
+
+(* fd_stdout and fd_stderr take Cap.stdout and Cap.stderr, as print()
+ * and eprint() do (old: constants, the number written without a
+ * capability). They are for a child's plumbing, its output made a
+ * pipe's by dup2(), and for an unbuffered byte; text goes through
+ * print() and eprint(). *)
+val fd_stdout : < Cap.stdout; .. > -> fd
+val fd_stderr : < Cap.stderr; .. > -> fd
+
+<<signature [[TinyLibSystem.ready]]>>
+
+(* [read fd max] does not wait for more than what comes next, as cat at
+ * the console needs; "" at the end. *)
+val read : fd -> int -> string
+
+val read_all : fd -> string
+val write : fd -> string -> unit
+
+(* [save n] copies n to a descriptor away from the low numbers, which is
+ * not passed on to the programs that are run; it is None when n is not
+ * open. *)
+val save : fd -> fd option
+
+val dup2 : fd -> fd -> unit
+
+(* [pipe] returns the read end and the write end, which are not passed
+ * on to the programs that are run. *)
+val pipe : < Cap.pipe; .. > -> fd * fd
+
+(* [box] exists on tiny-kernel only. It is a pipe that keeps only what
+ * was last written, and that can be read once, like the mouse on
+ * descriptor 4 (tiny-windows gives each window a box). *)
+val box : < Cap.pipe; .. > -> fd * fd
+
+(*****************************************************************************)
+(* Processes *)
+(*****************************************************************************)
+
+<<signatures [[TinyLibSystem]] processes>>
+
+(* [shell caps vars script] flushes, then starts rc -e on script with
+ * vars (lists of words) set. On the host rc is tiny-shell from the
+ * PATH, and vars go in its environment. On tiny-kernel, rc is /bin/rc,
+ * vars become assignments, and the script goes in a file (an argument
+ * has 64 bytes at most), which rc reads whole and removes first. *)
+val shell :
+  < Cap.fork; Cap.exec; Cap.env; Cap.open_out; Cap.stdout; Cap.stderr; .. > ->
+  (string * string list) list -> string -> pid option
+
+(* [spawn caps file argv] (argv with the name first) copies nothing of
+ * this process, whereas fork copies it whole; it does not wait. The
+ * browser's player and pager use it. *)
+val spawn : < Cap.fork; Cap.exec; .. > -> Fpath.t -> string list -> pid option
+
+(* Nothing is flushed. For Err msg, msg is printed on stderr first. *)
+val exit : < Cap.exit; Cap.stderr; .. > -> Exit.t -> 'a
+
+(*****************************************************************************)
+(* The network *)
+(*****************************************************************************)
+
+(* [dial] raises Failure when it cannot dial. On the host it works
+ * only in a window, which plays the wire's other end (port 70 of
+ * 10.0.0.1, which gives a web page or a picture), as tiny-machine
+ * does. *)
+val dial : < Cap.network; .. > -> string -> int -> fd
+@
+
+%******************************************************************************
+\section{[[tiny/TinyLibSystem/tinykernel/]]}
+%******************************************************************************
+
+\subsection*{[[tiny/TinyLibSystem/tinykernel/TinyLibSystem.ml]]}
+
+<<tiny/TinyLibSystem/tinykernel/TinyLibSystem.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt. *)
+
+(* TinyLibSystem on tiny-machine, over tiny-kernel's calls: what a
+ * program asks of the system there, the tools and the window's
+ * programs alike (../../TinyLibSystem.mli says what each function
+ * does). The calls are mlsys.c's, beside this file, and the first
+ * section names them. Its other sections follow the .mli's.
+ *
+ * The file is not in tiny/ with the other TinyLibXxx.ml files because
+ * the host's file (../unix/) has the same name, as it must: TinyShell.ml
+ * names one module, TinyLibSystem. mini-ml looks for a module beside
+ * the file it compiles before anywhere else.
+ *
+ * It is a module, as the host's is, so that a tool writes
+ * TinyLibSystem.fork for both. The capabilities are read and forgotten:
+ * a function's caps is a value like any other, which nothing looks at.
+ * tiny-ml alone compiles this file, not OCaml.
+ *
+ * What tiny-kernel lacks, and what this file does about it:
+ * - An environment. environment() gives a PATH, /bin, where the
+ *   programs are, and a HOME, the root, where rc's cd goes without an
+ *   argument.
+ * - A dup2. dup2() closes the descriptor, then makes copies until the
+ *   kernel gives that number, since it gives the lowest free one.
+ * - Descriptors closed when a program is run. The ones made here (by
+ *   save, pipe, dial) are remembered and closed before an exec. Not all
+ *   those above 2 are closed: a window's program has its drawing at 3
+ *   and its mouse at 4.
+ * - A wait for one child. The kernel says which child ended next, so
+ *   the others' ends are kept until they are asked for.
+ * - More than 63 arguments for a program, its name included: exec()
+ *   says so.
+ * - Signals, a terminal to ask about, and a reason for a failed call:
+ *   there are no signals, isatty() always says yes, and the reasons
+ *   are words such as "cannot".
+ * - A stat. A file's kind and size are read from its entry in its
+ *   directory.
+ * - A rename. rename() copies, then removes, as 9P's mv does, so it
+ *   cannot move a directory.
+ * - A file's time. touch() makes a file that is not there, and does
+ *   nothing to one that is.
+ * - A file's modes. No file is executable.
+ *)
+
+(*****************************************************************************)
+(* The kernel's calls *)
+(*****************************************************************************)
+
+(* mlsys.c's functions as externals. They take and return ML values,
+ * and return -1 when the kernel refuses. The rest of this file is
+ * written over them. The debugger and the tracer declare the one more
+ * that they call, u_trace, which is tiny-kernel's alone.
+ *
+ * This section is ML's list of the calls, as ../../runtime/c/user.h is
+ * a C program's, with sys.s's stubs beside it: the two lists can be
+ * read side by side, each call in both. *)
+
+<<externals [[TinyLibSystem]] descriptors>>
+
+<<externals [[TinyLibSystem]] files>>
+
+<<externals [[TinyLibSystem]] names>>
+
+<<externals [[TinyLibSystem]] clock>>
+
+<<externals [[TinyLibSystem]] processes>>
+
+<<externals [[TinyLibSystem]] network>>
+
+(*****************************************************************************)
+(* System types *)
+(*****************************************************************************)
+
+<<types [[TinyLibSystem]]>>
+
+(*****************************************************************************)
+(* Helpers *)
+(*****************************************************************************)
+
+<<constant [[TinyLibSystem.n_stdin]]>>
+<<function [[TinyLibSystem.fd_stdin]]>>
+<<function [[TinyLibSystem.fd_stdout]]>>
+<<function [[TinyLibSystem.fd_stderr]]>>
+<<function [[TinyLibSystem.fd_draw]]>>
+<<function [[TinyLibSystem.fd_mouse]]>>
+
+<<function [[TinyLibSystem.str]]>>
+
+<<constant [[TinyLibSystem.private_fds]]>>
+<<function [[TinyLibSystem.keep]]>>
+
+<<function [[TinyLibSystem.hidden]]>>
+
+<<function [[TinyLibSystem.read_whole]]>>
+
+<<function [[TinyLibSystem.write_or_fail]]>>
+
+<<function [[TinyLibSystem.in_channel_of_descr]]>>
+<<function [[TinyLibSystem.out_channel_of_descr]]>>
+
+<<function [[TinyLibSystem.named]]>>
+
+<<type [[TinyLibSystem.dirent]]>>
+
+<<constant [[TinyLibSystem.entry_size]]>>
+<<constant [[TinyLibSystem.name_size]]>>
+
+<<function [[TinyLibSystem.word]]>>
+
+<<function [[TinyLibSystem.dirent]]>>
+
+<<function [[TinyLibSystem.names]]>>
+
+<<function [[TinyLibSystem.path_names]]>>
+
+<<function [[TinyLibSystem.entry]]>>
+
+<<function [[TinyLibSystem.ticks]]>>
+
+(*****************************************************************************)
+(* main() and the process *)
+(*****************************************************************************)
+
+<<function [[TinyLibSystem.main]]>>
+
+<<function [[TinyLibSystem.logging]]>>
+
+<<function [[TinyLibSystem.environment]]>>
+<<function [[TinyLibSystem.getpid]]>>
+<<function [[TinyLibSystem.seed]]>>
+
+(*****************************************************************************)
+(* The terminal *)
+(*****************************************************************************)
+
+<<function [[TinyLibSystem.print]]>>
+<<function [[TinyLibSystem.eprint]]>>
+<<function [[TinyLibSystem.flush]]>>
+
+<<constant [[TinyLibSystem.pending]]>>
+
+<<function [[TinyLibSystem.read_line]]>>
+
+<<function [[TinyLibSystem.stdin]]>>
+<<function [[TinyLibSystem.isatty]]>>
+<<function [[TinyLibSystem.catch_interrupt]]>>
+<<function [[TinyLibSystem.interrupted]]>>
+<<function [[TinyLibSystem.raw_console]]>>
+<<function [[TinyLibSystem.microcpu]]>>
+
+(*****************************************************************************)
+(* Files *)
+(*****************************************************************************)
+
+<<function [[TinyLibSystem.open_in]]>>
+<<function [[TinyLibSystem.open_out]]>>
+<<function [[TinyLibSystem.open_append]]>>
+<<function [[TinyLibSystem.close]]>>
+
+<<function [[TinyLibSystem.open_rw]]>>
+<<function [[TinyLibSystem.seek]]>>
+<<function [[TinyLibSystem.seek_end]]>>
+
+<<function [[TinyLibSystem.string_of_bytes]]>>
+
+<<function [[TinyLibSystem.read_file]]>>
+<<function [[TinyLibSystem.write_file]]>>
+
+<<function [[TinyLibSystem.with_open_in]]>>
+
+<<function [[TinyLibSystem.with_out]]>>
+<<function [[TinyLibSystem.with_open_out]]>>
+<<function [[TinyLibSystem.with_open_append]]>>
+
+<<function [[TinyLibSystem.readdir]]>>
+<<function [[TinyLibSystem.is_directory]]>>
+
+<<function [[TinyLibSystem.chdir]]>>
+<<function [[TinyLibSystem.stat]]>>
+<<function [[TinyLibSystem.exists]]>>
+<<function [[TinyLibSystem.links]]>>
+<<function [[TinyLibSystem.mtime]]>>
+
+<<function [[TinyLibSystem.mkdir]]>>
+<<function [[TinyLibSystem.remove]]>>
+<<function [[TinyLibSystem.link]]>>
+
+<<function [[TinyLibSystem.rename]]>>
+
+<<function [[TinyLibSystem.is_executable]]>>
+<<function [[TinyLibSystem.set_executable]]>>
+
+<<function [[TinyLibSystem.touch]]>>
+
+<<function [[TinyLibSystem.getcwd]]>>
+
+(*****************************************************************************)
+(* Time *)
+(*****************************************************************************)
+
+<<function [[TinyLibSystem.time]]>>
+
+<<function [[TinyLibSystem.sleep]]>>
+
+<<function [[TinyLibSystem.millis]]>>
+
+(*****************************************************************************)
+(* Descriptors *)
+(*****************************************************************************)
+
+<<function [[TinyLibSystem.open_audio]]>>
+
+<<function [[TinyLibSystem.ready]]>>
+
+<<function [[TinyLibSystem.read]]>>
+<<function [[TinyLibSystem.read_all]]>>
+<<function [[TinyLibSystem.write]]>>
+
+<<function [[TinyLibSystem.save]]>>
+
+<<function [[TinyLibSystem.dup2]]>>
+
+<<function [[TinyLibSystem.ends]]>>
+<<function [[TinyLibSystem.pipe]]>>
+<<function [[TinyLibSystem.box]]>>
+
+(*****************************************************************************)
+(* Processes *)
+(*****************************************************************************)
+
+<<function [[TinyLibSystem.fork]]>>
+
+<<function [[TinyLibSystem.kill]]>>
+
+<<function [[TinyLibSystem.exec]]>>
+
+<<constant [[TinyLibSystem.ended]]>>
+
+<<function [[TinyLibSystem.status]]>>
+
+<<function [[TinyLibSystem.waits]]>>
+
+<<function [[TinyLibSystem.wait]]>>
+
+<<function [[TinyLibSystem.wait_any]]>>
+
+<<function [[TinyLibSystem.quote]]>>
+
+<<constant [[TinyLibSystem.scripts]]>>
+
+<<function [[TinyLibSystem.shell]]>>
+
+<<function [[TinyLibSystem.spawn]]>>
+
+<<function [[TinyLibSystem.exit]]>>
+
+(*****************************************************************************)
+(* The network *)
+(*****************************************************************************)
+
+<<function [[TinyLibSystem.dial]]>>
+@
+

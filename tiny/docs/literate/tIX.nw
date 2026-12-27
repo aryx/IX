@@ -47,10 +47,469 @@ Yoann Padioleau\\
 %******************************************************************************
 \label{chap:introduction}
 
+The goal of this book is to explain, with full details, the source code of a complete computer
+system: its kernel, its compilers, its shell and its tools, its windows, its applications,
+and the machine it runs on.
+
+\section{Motivations}
+
+Why one book for a whole system? The books of \principia~\cite{Principia-softwarica} explain the programs of
+\plan, one book for each program. Together they cover everything, but it is a very long way, of many
+thousands of pages. Few people will read them all, and the questions that
+concern several programs at once have no natural place. What does the compiler promise to the linker? What does a
+shell need from the kernel? Who draws the letters in a window?
+
+The system of this book, t-IX, has the same architecture as \plan and \unix, and the same programs, but each one was reduced
+to its main idea. It has about 41~000 lines of code. This is still a lot, but one person can read it in a few
+months, and know at the end how {\em everything} works, without a library or a tool that would remain a black box.
+
+Here are a few questions I hope this book will answer:
+\begin{itemize}
+\item What happens between the moment when you type a command and the moment when its result is on the screen?
+\item How does a source file become a process? What are the roles of the compiler, the assembler, the linker, and the kernel?
+\item How can several programs run at the same time on one processor, without being able to harm each other?
+\item What is in an object file, in an executable, or on a disk?
+\item How can a kernel be written in a language with a garbage collector?
+\item How do a type checker, a garbage collector, a file system, and a web browser work?
+\item How can a program run in a window without knowing it?
+\item How can a system build itself?
+\item Which part of the code of a usual system is essential, and which part is there for speed, for
+compatibility, or because of its history?
+\end{itemize}
+
+The last question needs a system like t-IX. Nothing in it had to be compatible with
+anything. When something is complicated in the following chapters, it is because the problem is, or because I did not find better.
+
+\section{The system t-IX}
+
+t-IX is one of three systems with the same ancestor, \plan:
+\begin{itemize}
+\item m-IX is a set of faithful versions, mostly in \ocaml, of the programs of \plan and \unix. They are compatible with
+the original ones, and run on Linux and on the Raspberry Pi. It has about 200~000 lines.
+\item t-IX, the ``t'' standing for {tiny}, has the same programs without the compatibility. It has about 41~000 lines.
+\item u-IX removes whole layers: it has no processes, no executable files, and no C. It has about 10~000 lines, and its own
+book, {\em The Operating System u-IX}.
+\end{itemize}
+
+The method was always the same. A program was first written faithfully, for m-IX. This teaches what the program must do, and why each of its
+parts exists. Then the tiny version was written again from nothing, with only the idea that makes this kind of program work. For
+example, the build system of t-IX has the rules of mk, but it compares the contents of the files and not their dates, which is
+simpler and safer. An existing tool could not change this, because its users depend on the dates.
+
+From \plan, t-IX takes its main ideas. Everything is a file, even the mouse and the
+screen. The shell is rc. The programs are linked statically. The window system gives each window the same files
+as the real screen. From \unix come the conventions that everybody knows: the [[.o]] of an object, [[/bin]], or [[fork()]].
+
+Three things are different from both:
+\begin{itemize}
+\item {The language.} The kernel, the compilers, and the applications are written in \ocaml. C is used only for the runtime and a few
+programs, about 3~000 lines, and the assembly for what no other language can say, about 1~200 lines.
+\item {The machine.} t-IX does not run on a real processor but on a machine designed with it, which
+is also a program of this book. It is simpler than a real one, but it has everything that a kernel must know:
+two modes, traps, interrupts, the protection of the memory, a disk, a screen, and a network.
+\item {The size of the programs.} Most of them are one file of less than 1~000 lines.
+\end{itemize}
+
+\section{Other systems}
+
+Here are a few other systems that I considered, and why this book is not about them:
+\begin{itemize}
+
+\item xv6\furl{https://pdos.csail.mit.edu/6.828/} is the rewrite of \unix V6 made at MIT to teach
+operating systems. It is very well written, and a good companion of Part~\ref{part:kernel}. But it is only a kernel and a few commands.
+Its compiler and its editor come from another system.
+
+\item MINIX~\cite{minix}, by Andrew Tanenbaum, is a complete \unix, with a book. But the book covers only the
+kernel and its servers.
+
+\item Oberon~\cite{project-oberon}, by Niklaus Wirth and J\"urg Gutknecht, is a complete system with its compiler, its
+windows, and a book that contains all the code. It is closer to u-IX, because it has no processes and no protection.
+
+\item \plan itself is the subject of \principia. It is a real system, used every day by people, and so its programs
+are larger. The C compiler for the ARM alone is twice as big as the whole toolchain of t-IX.
+
+\item Linux and the GNU tools have millions of lines. You can study a small part of them, but
+nobody can read the whole.
+
+\end{itemize}
+
+t-IX is a toy next to most of them. It has a single user, no floating-point numbers, and it needs six minutes to
+rebuild itself, on a machine that is emulated. But it is complete, and it is useful: you can write a program in its editor, build it, debug it,
+write its documentation, and browse the web to see if somebody had the same idea before.
+
+\section{Getting started}
+
+The source of t-IX is in the directory [[tiny/]] of the repository of ix, at \url{https://github.com/aryx/IX}. The first time, you need
+\ocaml and its build tool [[dune]] on a \unix machine, to compile the compilers of t-IX and its machine:
+\begin{vdiagram}
+  $ cd tiny
+  $ make stage0        # the compilers, the linker, the machine..., by OCaml
+  $ make               # t-IX, by its own tools
+  $ make run           # t-IX in your terminal
+  $ make run-window    # t-IX in a window, with its screen and its mouse
+\end{vdiagram}
+
+Here is a first session. The kernel says what it found, and then the first shell waits for a command:
+\begin{verbatim}
+ 1  tiny-kernel: TinyKernel.ml, 223 MB for 16 processes, 1 core
+ 2  tiny-kernel: / on a disk of 65536 KB, 1 snapshots in /dump
+ 3  $ echo hello t-IX > notes
+ 4  $ cat notes
+ 5  hello t-IX
+ 6  $ ls -l notes
+ 7  -   1       11 notes
+\end{verbatim}
+
+In the window, the command [[desktop]] starts the window system. The sources are in [[/src]], so you can read them, modify
+them, and compile them inside t-IX. All the programs run also on your machine, with a
+name that starts with [[tiny-]], such as [[tiny-shell]] or [[tiny-build]]. This is the easiest way to try them, and most examples of
+this book do it.
+
+\section{Requirements}
+
+You should be able to read \ocaml: functions, variants, pattern matching, records, and references. t-IX does not use its
+functors, its objects, or its labels. The first chapters of the manual~\cite{ocaml-ref-manual} are enough. The runtime is
+written in C~\cite{k-r}, so you should know the pointers. For the assembly, Chapter~\ref{chap:machine} and
+Chapter~\ref{chap:objects} say everything.
+
+You do not need to know how a kernel or a compiler works, because each chapter introduces the concepts it needs. If you want to
+know more on a subject, the book of \principia about the same program is the natural next step, and
+each chapter says which one it is. Tanenbaum~\cite{minix} for the kernels and Appel~\cite{modern-compiler-ml} for the compilers
+are also good companions.
+
+The book goes from the bottom to the top: the machine, the toolchain, the kernel, the tools, the windows, and the
+applications. But the programs know little of each other, so after Chapter~\ref{chap:overview} you can go directly to the one you like. The shell
+(Chapter~\ref{chap:shell}) and the build system (Chapter~\ref{chap:build-system}) are easy ones to start with. Each chapter begins with an introduction, which gives the
+context of the program, and an overview, which explains its principles and shows a diagram of its parts. Reading only these
+two sections of every chapter is another way to read this book.
+
+\section{About this document}
+
+This book is not finished. It is written one program at a time, and the chapters that are still empty are in the
+table of contents only to show their place.
+
+#include "../../../docs/latex/About.nw"
+
 %******************************************************************************
 \chapter{Overview}
 %******************************************************************************
 \label{chap:overview}
+
+Before going through the programs one by one, I will present in this chapter t-IX as its user sees it, then the languages it is
+written in, and how its parts fit together. At the end, we will follow one command, from the keyboard to
+the disk and back.
+
+\section{t-IX, seen from the outside}
+
+Figure~\ref{fig:desktop} shows the screen of t-IX. There is a shell in a window, a game in another one, and the menu of the programs at the
+bottom. If you know any other system, there is no surprise here.
+
+\begin{figure}[!ht]\centering
+\includegraphics[width=0.72\textwidth]{desktop.png}
+\caption{The desktop of t-IX, with a shell, a game, and the start menu.}
+\label{fig:desktop}
+\end{figure}
+
+The files are organized as in \unix. The root is on a disk, with a few directories:
+\begin{vdiagram}
+  /bin         the programs: ls, cat, rc, emacs, cc, ml, vcs, www...
+  /lib         what the compilers need: the libraries of C and of ML
+  /src         the sources of t-IX, on a second disk
+  /examples    small programs to start with
+  /usr/glenda  the files of the user
+  /dev         the devices: the console, the screen, the mouse, the speaker
+  /boot        the few programs that came with the kernel
+  /dump        the disk as it was at each previous boot
+\end{vdiagram}
+
+The last two are less common. [[/boot]] contains what is needed to repair a disk, and [[/dump]] is an idea
+of \plan. The file system never writes over a block that is used, so it can keep its old states almost for free, and
+an old version of a file is only another path.
+
+There are about 35 programs. A few of them have several names: [[ls]], [[cat]], [[grep]], and 26 others are the same file, which looks at its name to know what to do.
+
+\section{The languages}
+
+\subsection{\ocaml}
+
+Almost everything is in \ocaml, compiled by a compiler that is itself a part of t-IX, [[ml]] (Chapter~\ref{chap:ml-parsing}). It accepts a subset of the language, without floats, functors, objects, and
+labels. And since most programs must also run on your machine, their files are accepted by the usual \ocaml too. The kernel is an exception, as it runs only on
+its machine.
+
+You will see a few habits in all the programs:
+\begin{itemize}
+\item {The interface first.} Each file [[X.ml]] has an interface [[X.mli]], which exports not only the entry point but the main steps
+of the program, so it can be read as a summary. When a type is given in the
+interface, the implementation says only [[type t = [%mli]]].
+
+\item {Patterns for the strings.} A pattern such as [[[%s k ^ " " ^ v]]] cuts a string at its first space. It is an extension, which replaces many small functions.
+Chapter~\ref{chap:shell} explains it.
+
+\item {Capabilities.} A function that uses the system says so in its type. Its first argument, [[caps]], is an object with one method for each right it needs:
+\begin{vdiagram}
+  val tokens : string -> token list                        (nothing)
+  val glob : < Cap.open_in; Cap.readdir; .. > -> string -> string list
+\end{vdiagram}
+\end{itemize}
+
+The capabilities do not change what a program does. But when you read [[glob]], you know that it only looks at files, and that it cannot delete one or start a program. In
+50 pages of code, this kind of certainty is precious.
+
+\subsection{C and the assembly}
+
+The runtime of \ocaml, with its garbage collector, cannot be written in \ocaml itself, since it is what makes it work. (u-IX does it, but with a compiler designed for this.)
+It is in C, and t-IX has a compiler for it (Chapter~\ref{chap:cc-front}).
+
+The assembly remains for the first instructions of a program, for the system calls, and for the place where the kernel
+saves the registers of a process.
+
+\section{The architecture}
+
+Here are the layers of t-IX, from the hardware to the applications:
+\begin{vdiagram}
+  +------------------------------------------------------------------+
+  |  programs                                                        |
+  |    tools         rc  ls  emacs  build  vcs  debug ...            |
+  |    toolchain     ml  cc  as  lk  ar                              |
+  |    graphical     desktop  windows  office  www  tetris ...       |
+  +------------------------------------------------------------------+
+  |  libraries      TinyLibGUI  TinyLibPlayground  TinyLibDraw       |
+  |                 TinyLibCore (List, String, Hashtbl...)           |
+  |                 TinyLibSystem (files, processes, terminal...)    |
+  |  runtimes       of ML (the collector), of C                      |
+  +=========================== system calls =========================+
+  |  tiny-kernel    processes, memory, files, disk, screen, network  |
+  +=========================== instructions =========================+
+  |  tiny-machine   a CPU, 256 MB of memory, and the devices         |
+  +------------------------------------------------------------------+
+\end{vdiagram}
+
+The line of the system calls is {protected}. A program cannot read the memory of another one, nor call a function of the
+kernel. The machine verifies each address, and the only way to cross the line is the instruction [[sys]], which enters the kernel at a place chosen by the
+kernel. The other separations are only conventions between modules.
+
+\subsection{One program, two systems}
+
+The most important module for the organization of t-IX is maybe [[TinyLibSystem]]. No program in \ocaml calls the
+kernel directly. It uses the functions of this interface, which has several implementations:
+\begin{vdiagram}
+                TinyShell.ml   TinyVCS.ml   TinyML ...
+                              |
+                              v
+                      TinyLibSystem.mli
+                       |             |
+           TinyLibSystem.ml        TinyLibSystem.ml
+           of tinykernel/          of unix/
+                  |                      |
+            system calls            OCaml's Unix
+            of tiny-kernel          on Linux or the Mac
+                  |                      |
+             rc, vcs, ml            tiny-shell, tiny-vcs, tiny-ml
+\end{vdiagram}
+
+So each program can be tested without t-IX, with the tools of a big system. It was also the only way to
+start. The first compiler of t-IX had to run somewhere before t-IX existed.
+
+\subsection{A program and its descriptors}
+
+When a program starts, five descriptors are already open:
+\begin{center}
+\begin{tabular}{cll}
+\toprule
+{\bf Descriptor} & {\bf What it is} & {\bf Mode} \\
+\otoprule
+0 & the input, by default the keyboard & read \\
+1, 2 & the output, and the errors & write \\
+3 & the screen & write \\
+4 & the mouse & read \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The first three are those of \unix. The last two are the way t-IX does graphics. To draw, a program writes messages to
+its descriptor~3, such as ``fill this rectangle with this color''. It does not ask where they go. It can
+be the kernel, or the window system, which reads the messages, moves them inside a window, and writes them to its
+own descriptor~3. For the window system, a window has the same interface as the machine. You can even
+run the window system in one of its windows.
+
+\section{From the sources to a running system}
+\label{sec:overview-build}
+
+How do the sources become the system of Figure~\ref{fig:desktop}? Each file is compiled separately to an
+{object}, and the objects of a program are linked in one executable, a {texe}. Then the kernel and a few programs are put one after
+the other in the image that the machine loads, and the other programs are on the disk:
+\begin{vdiagram}
+   TinyShell.ml --ml-->  TinyShell.o --+
+   TinyLibSystem.ml ---> ...o ---------+
+   the library --------> stdlib.a -----+--lk-->  rc.texe ----+
+   ml.c --------cc-----> ml.o ---------+                     |
+   start.s -----as-----> start.o ------+                     |
+                                                             v
+   TinyKernel.ml, KFS.ml ... --ml, lk-->  kernel.img     the disk
+                                             |            /bin/rc
+                                             v
+                                          boot.img
+                            (the kernel, then sh, rc, ls... for /boot)
+\end{vdiagram}
+
+All these commands are in a file, [[tiny/Buildfile]], which is read by the program [[build]] (Chapter~\ref{chap:build-system}).
+The recipes are written for the shell rc.
+
+Now, all the programs of this figure are also programs of t-IX. The compiler, the linker, the build system, and the shell run on
+tiny-kernel, and the sources are in [[/src]]. So t-IX can execute the same Buildfile and build itself:
+\begin{vdiagram}
+   stage 0    OCaml, on your machine       makes   tiny-ml, tiny-cc, tiny-lk...
+   stage 1    tiny-ml, tiny-cc...          make    t-IX: its kernel, ml, cc...
+   stage 2    ml, cc..., on tiny-kernel    make    t-IX again
+\end{vdiagram}
+
+The files of the stages 1 and 2 are the same, byte for byte. This is one of the best tests of the system. The build runs
+the compilers on 40~000 lines, creates hundreds of processes, and reads and writes thousands of blocks, and one
+wrong bit anywhere would be visible at the end.
+
+\section{The trace of a command}
+\label{sec:overview-trace}
+
+We can now follow a command through all the layers. The user is at the prompt of the shell rc, and types [[cat notes]]. The program [[trace]] shows
+the system calls of a process and of its children. Here is what it says, with the number of the process at
+the beginning of each line, 5 for the shell and 6 for its child:
+\begin{verbatim}
+ 1  [5] stat("/bin/cat", 0x71ed8) = 0
+ 2  [5] spawn("/bin/cat", 0xffdc0) = 6
+ 3  [6] open("notes", 0) = 5
+ 4  [6] read(5, "hello t-IX\n", 4096) = 11
+ 5  [6] write(1, "hello t-IX\n", 11) = 11
+ 6  [6] read(5, "", 4096) = 0
+ 7  [6] close(5) = 0
+ 8  [6] exit(0)
+ 9  [5] wait(0xffed0) = 6
+\end{verbatim}
+
+Figure~\ref{fig:trace} shows the same thing with the functions of the kernel, and the following steps explain it.
+
+\begin{figure}[!ht]
+\begin{vdiagram}
+   the shell (5)         the kernel                     cat (6)
+
+ 1 read(0) waits
+     . . . . . . . . . > KScheduler.interrupts
+                         a key was typed:
+     < - - - - - - - - - the read is finished
+ 2 TinyShell.token
+   TinyShell.run
+     |
+ 3 stat, spawn --------> KCalls.sys_spawn
+                           KFiles.walk    /bin/cat
+                           load_prog      disk to memory
+ 4 wait() waits            - - - - - - - - - - - - - >  start.s
+                                                        TinyUtilities.cat
+                                                          |
+ 5                       KCalls.sys_open <------------- open
+                           KFiles.walk, KFS.fs_lookup
+ 6                       KIO.read <-------------------- read
+                           KFS.fs_read_at  the disk
+ 7                       KIO.write <------------------- write
+                           the console
+ 8                       KCalls.exit_proc <------------ exit
+     < - - - - - - - - - the wait is finished
+   the prompt
+\end{vdiagram}
+\caption{Trace of the command {\tt cat notes}.}
+\label{fig:trace}
+\end{figure}
+
+Here are the steps in more details:
+\begin{enumerate}
+\item The shell has asked to read its descriptor~0. Nothing was typed, so the kernel has put this process aside. When
+a key is pressed, the device of the console raises an {interrupt}. The machine stops the current instruction flow and jumps to the kernel, which takes the
+character. Now the read can finish, and the shell receives what was typed. It reads again until it has a full line.
+
+\item The shell now works alone, in its own memory. [<TinyShell.token()>] and [<TinyShell.body()>] make a tree from the
+text, and [<TinyShell.run()>] sees a simple command. It is not a builtin, so it is a program, and the shell looks for it in [[/bin]] (Line~1).
+
+\item To start it, the shell calls [<TinyLibSystem.spawn()>]. At the bottom of this function there is an instruction, [[sys 28]].
+The machine changes its mode and jumps to the kernel again, which saves the registers, looks at the number 28, and calls the function
+[[sys_spawn]]. This function finds the file on the disk, by following the path from the root. It takes a free part of the memory, 1~MB here,
+and reads the program in it. The arguments [[cat]] and [[notes]] are put at the top, for the stack. There is now a process~6, and this number is
+the result of the call.
+
+\item The shell calls [[wait()]], and is put aside. The scheduler looks for another process, and finds the new one. Its first instructions are in the file
+[[start.s]]. They prepare the runtime of \ocaml, and call the main function. This program contains all the small utilities, and it executes the one that
+has the name of its first argument, [[cat]].
+
+\item [[cat]] opens the file [[notes]] (Line~3). The name does not start with a slash, so the kernel adds the current directory of the process. The result, 5, is the
+first free descriptor after the five that were already open.
+
+\item Then it reads (Line~4). The file system finds the numbers of the blocks of the file, asks the disk for them, and the bytes go to the memory of the process. In the program, the address of the buffer
+was, for example, 0x71000. But all the programs start at the address 0, and the kernel must first add the place where this process really is. For the instructions of the program, the machine does this addition by itself.
+
+\item It writes these bytes to its descriptor~1 (Line~5), which is the console since the shell gave its own. It would be the same call for a file or a
+pipe, and [[cat]] cannot see the difference.
+
+\item The second read returns 0, the end of the file, and the process exits. Its memory and its files are given back. The shell was waiting for this event, so its call finishes (Line~9), and it prints its prompt again.
+\end{enumerate}
+
+All of this takes about 1.3 million instructions, most of them in the kernel. At the normal speed of the machine, 8 million instructions per second, it is a sixth of a second.
+
+You have seen here most of the ideas of Part~\ref{part:kernel}: the traps, the processes that wait, the loading of a program, the paths, the
+descriptors, and the blocks. And at the same time you have seen that the kernel does nothing by itself. It is a set of functions that are called by the programs or by the devices.
+
+\section{Code organization}
+
+Table~\ref{tab:code-orga} lists the programs with the chapters that explain them. All the files are in the directory [[tiny/]]. The number of
+lines includes the interfaces, but not the comment at the top of each file.
+
+% The numbers are those of make loc on 2026-12-27, program by program.
+\begin{table}[!ht]\centering
+{\small
+\begin{tabular}{lclr}
+\toprule
+{\bf Function} & {\bf Ch.} & {\bf Files} & {\bf LOC} \\
+\otoprule
+the machine & \ref{chap:machine} & [[TinyCPU]] [[TinyMachine/]] & 3175 \\
+core library & \ref{chap:core-library} & [[TinyLibCore/]] & 1685 \\
+system interface & \ref{chap:system-interface} & [[TinyLibSystem]] [[TinyLibSystem/]] & 826 \\
+\midrule
+instructions, objects & \ref{chap:objects} & [[TinyLibMachine]] [[TinyLibExecutable]] & 962 \\
+assembler & \ref{chap:assembler} & [[TinyAssembler]] & 442 \\
+linker, archiver & \ref{chap:linker} & [[TinyLinker]] [[TinyArchiver]] & 615 \\
+C compiler & \ref{chap:cc-front}--\ref{chap:cc-back} & [[TinyC/]] & 2269 \\
+ML compiler & \ref{chap:ml-parsing}--\ref{chap:ml-codegen} & [[TinyML/]] & 5178 \\
+runtimes of C and ML & \ref{chap:c-runtime}, \ref{chap:ml-runtime} & [[runtime/c/]] [[runtime/ml/]] & 2827 \\
+\midrule
+kernel & \ref{chap:kernel}--\ref{chap:boot} & [[TinyKernel/]] & 7442 \\
+\midrule
+shell & \ref{chap:shell} & [[TinyShell]] & 980 \\
+utilities & \ref{chap:utilities} & [[TinyUtilities]] [[TinyLibRegex]] & 1305 \\
+editor & \ref{chap:editor} & [[TinyEditorScreen]] & 837 \\
+build system & \ref{chap:build-system} & [[TinyBuildSystem]] & 946 \\
+version control & \ref{chap:version-control} & [[TinyVCS]] & 996 \\
+debugger, tracer & \ref{chap:debugger} & [[TinyDebugger]] [[TinyTracer]] & 923 \\
+profiler & \ref{chap:profiler} & [[TinyProfiler]] & 208 \\
+\midrule
+drawing & \ref{chap:drawing} & [[TinyLibDraw]] & 213 \\
+windows & \ref{chap:windows} & [[TinyWindows]] & 793 \\
+widgets & \ref{chap:widgets} & [[TinyLibGUI]] & 811 \\
+playground & \ref{chap:playground} & [[TinyLibPlayground]] & 519 \\
+desktop & \ref{chap:desktop} & [[TinyDesktop]] & 351 \\
+\midrule
+web browser & \ref{chap:browser} & [[TinyBrowser/]] & 2342 \\
+programs in C, starts & \ref{chap:network-programs} & [[user/]] & 422 \\
+database & \ref{chap:database} & [[TinyDatabase]] & 823 \\
+office & \ref{chap:office} & [[TinyOffice/]] & 2465 \\
+typesetting & \ref{chap:typesetting} & [[TinyTroff]] & 628 \\
+small applications & \ref{chap:small-applications} & [[TinyAppXxx]] [[TinyPlay]] & 501 \\
+\otoprule
+Total & & & 41484 \\
+\bottomrule
+\end{tabular}
+}
+\caption{Chapters and associated source files.}
+\label{tab:code-orga}
+\end{table}
+
+The biggest program is the kernel, and the second one is the ML compiler. But the whole toolchain, with the runtimes, has about 12~000 lines, and
+so it is larger than the kernel. The type inference, the optimizations, and the garbage collector of \ocaml have a cost, but all the other programs are shorter because of them.
 
 %##############################################################################
 \part{Foundations}
@@ -4287,6 +4746,7 @@ each piece is enough to find most of them.
 %##############################################################################
 \part{The Kernel}
 %##############################################################################
+\label{part:kernel}
 
 %******************************************************************************
 \chapter{Overview of the Kernel}

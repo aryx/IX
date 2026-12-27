@@ -16,7 +16,9 @@ of the book. The author has reviewed them, and the next chapters follow:
 Instructions and Object Files, Assembler, and Linker and Archiver are
 written too (TinyLibMachine, TinyLibExecutable, TinyAssembler,
 TinyLinker, TinyArchiver), The System Interface (TinyLibSystem and
-its tinykernel/), and Version Control (TinyVCS).**
+its tinykernel/), and Version Control (TinyVCS). So are the
+Introduction and the Overview, with a command followed from the keyboard
+to the disk.**
 
 ## Does it fit in one book? Yes: about 1,600 pages (my range is 1,500 to 1,800)
 - t-IX is 41,475 lines by `make loc`, against 10,609 for u-IX. In raw

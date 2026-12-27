@@ -190,6 +190,16 @@ esac
 family "git can diff every source"
 job "no control byte in a source (git takes it for binary)" tests/text_files.sh
 
+# [book system dir name]: the job of a system's literate book
+# (syncweb is of another opam switch than dune's OCaml on the author's
+# machine: any switch's will do)
+syncweb=$(command -v syncweb || ls $HOME/.opam/*/bin/syncweb 2> /dev/null | head -1)
+book() {
+  local t="$1's book ($2/docs/literate/$3.nw): each source it has is the one of $2/, and no file with its marks is missing from it"
+  if [ -n "$syncweb" ]; then job "$t" env SYNCWEB=$syncweb tests/literate.sh $2 $3
+  else skip "$t" "no syncweb"; fi
+}
+
 group t-ix
 family "each tiny program's tests"
 job "tiny-shell: scripts against 9base's rc" tiny/tests/TinyShell_test.sh
@@ -218,6 +228,7 @@ job "tiny-ml -O0, the simple compiler: programs against OCaml" env OPT=-O0 tiny/
 job "tiny-arm64: programs translated, run as on tiny-cpu" tiny/tests/TinyMachineArm64_test.sh 30
 job "tiny-build: its Buildfiles" tiny/tests/TinyBuildSystem_test.sh
 job "tiny-play: unit tests" tiny/tests/TinyPlay_test.sh
+book "t-IX" tiny tIX
 family "tiny-kernel on tiny-machine" system
 # t-IX built by its own tools once, its images (boot, disk, src) and
 # programs used by the -after-tix jobs below, which copy a disk before
@@ -318,12 +329,7 @@ job "u-IX's Launcher after an endless loop and a bottomless recursion clicked in
 job "u-IX's games on their screens: Breakout and the platformer opened by a click on the Launcher's second column, past its '|'; Breakout's ball launched, a brick hit, the paddle dragged under the falling ball, which it sends back; the platformer's runner taken through its whole world by the arrows, over pillars and pits, its coins gathered and two crawlers stomped, to the flag; both by arrows held and let go, the runner stopped, turned, the paddle gliding; the console, the last screen and the speaker's tones the recorded ones" micro/tests/screen.sh breakout platformer release
 job "u-IX's help pages (Help.md, micro/docs/pages/): every phrase of theirs runs on u-IX, every file they open is on run.sh's disk" micro/tests/pages.sh
 job "u-IX's own rules by mini-analyze -bugs (micro/kernel/analyze.dl): the machine's memory, the devices and Cap.boot reached by the kernel alone, a capability at each way to a device, none taken but used; a module breaking each reported" micro/tests/analyze.sh
-# (syncweb is of another opam switch than dune's OCaml on the author's
-# machine: any switch's will do)
-syncweb=$(command -v syncweb || ls $HOME/.opam/*/bin/syncweb 2> /dev/null | head -1)
-tb="u-IX's book (micro/docs/literate/uIX.nw): each source it has is the one of micro/, and no file with its marks is missing from it"
-if [ -n "$syncweb" ]; then job "$tb" env SYNCWEB=$syncweb micro/tests/literate.sh
-else skip "$tb" "no syncweb"; fi
+book "u-IX" micro uIX
 # micro-machine and micro-ml built by t-IX's tools (micro/Buildfile)
 # against this run's t-IX, in a build of their own (O, as t-IX's
 # above: the sessions' builds are beside micro/'s sources), then u-IX's

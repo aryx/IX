@@ -29,8 +29,10 @@ asked for. Each system has its own state:
   author's review of Parts II to VII is next.
 - **t-IX** has a plan with its table of contents,
   [plan_tix_nw.md](tiny/docs/plans/plan_tix_nw.md): one book too, of
-  about 1,600 pages. What is still open there comes first (when to
-  start, above all), then a pilot of two chapters.
+  about 1,600 pages. Its pilot, the chapters Shell and Build System, is
+  written and reviewed. The next chapters are those of the
+  programs already tidied, then each program is tidied before its
+  chapter.
 - **m-IX** has no `.nw` file yet.
 
 ## t-IX (tiny/)

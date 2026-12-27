@@ -166,8 +166,8 @@ images: stage0
 S = $(if $(filter $(abspath _make),$(abspath $(O))),.,$(O)/src)
 
 # tiny/'s sources, the files that git knows or would know (not
-# ignored), without the ones deleted and without tests/ (they are not
-# the system's), as a list. They cannot be told from tiny/ by its
+# ignored), without the ones deleted, and without tests/ and the
+# literate book (they are not the system's), as a list. They cannot be told from tiny/ by its
 # directories alone, since tiny/ also holds what make built here,
 # beside them: rc, ml... and the .o, which are not sources. src.img is
 # the example: it is /src, which make self builds from, so it must
@@ -181,7 +181,7 @@ SOURCES = { if git rev-parse --git-dir > /dev/null 2>&1; then \
   else g=$$(mktemp -d) && git init -q $$g && \
     GIT_DIR=$$g/.git GIT_WORK_TREE=$$(pwd) \
       git ls-files -o --exclude-standard; rm -rf $$g; fi; } | \
-  LC_ALL=C sort | uniq -u | grep -v '^tests/'
+  LC_ALL=C sort | uniq -u | grep -v -e '^tests/' -e '^docs/literate/'
 
 # boot.img and kernel.img are made by the Buildfile, and copied out of
 # the build when they changed (so that what stands on them is not made

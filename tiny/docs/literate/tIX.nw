@@ -1,0 +1,3612 @@
+\documentclass[12pt]{report}
+
+\input{Packages}
+\input{Noweb}
+\input{Config}
+\input{Macros}
+
+%claude: the skeleton of t-IX's book, its parts and its chapters. The
+% plan is tiny/docs/plans/plan_tix_nw.md; docs/latex/mkcommon says how
+% the book is made (mk pdf) and kept the same as the sources (mk sync).
+% A %files: line says which files of tiny/ a chapter is to present.
+
+% the names of the code are long, and TeX does not cut them: it can
+% stretch the spaces of their lines instead
+\setlength{\emergencystretch}{8em}
+
+\begin{document}
+%******************************************************************************
+% Title
+%******************************************************************************
+\title{
+{\Huge
+The Operating System t-IX
+}\\
+{version \bookversion}
+}
+
+\author{
+Claude Code\\
+{\normalsize under the direction of}\\
+Yoann Padioleau\\
+\texttt{yoann.padioleau@gmail.com}
+}
+
+\maketitle
+\hrule
+\input{Copyright}
+\hrule
+
+\begingroup
+\hypersetup{linkcolor=blue}
+\tableofcontents
+\endgroup
+
+%******************************************************************************
+\chapter{Introduction}
+%******************************************************************************
+\label{chap:introduction}
+
+%******************************************************************************
+\chapter{Overview}
+%******************************************************************************
+\label{chap:overview}
+
+%##############################################################################
+\part{Foundations}
+%##############################################################################
+
+%******************************************************************************
+\chapter{The Machine}
+%******************************************************************************
+\label{chap:machine}
+%files: TinyCPU TinyMachine/TinyMachineCPU TinyMachine/TinyMachineDevices
+
+%******************************************************************************
+\chapter{The Core Library}
+%******************************************************************************
+\label{chap:core-library}
+%files: TinyLibCore/
+
+%******************************************************************************
+\chapter{The System Interface}
+%******************************************************************************
+\label{chap:system-interface}
+%files: TinyLibSystem TinyLibSystem/tinykernel/
+
+%##############################################################################
+\part{The Toolchain}
+%##############################################################################
+
+%******************************************************************************
+\chapter{Instructions and Object Files}
+%******************************************************************************
+\label{chap:objects}
+%files: TinyLibMachine TinyLibExecutable
+
+%******************************************************************************
+\chapter{Assembler}
+%******************************************************************************
+\label{chap:assembler}
+%files: TinyAssembler
+
+%******************************************************************************
+\chapter{Linker and Archiver}
+%******************************************************************************
+\label{chap:linker}
+%files: TinyLinker TinyArchiver
+
+%******************************************************************************
+\chapter{The C Compiler: Front End}
+%******************************************************************************
+\label{chap:cc-front}
+%files: TinyC/ Lexer Tree Types Parser
+
+%******************************************************************************
+\chapter{The C Compiler: Back End}
+%******************************************************************************
+\label{chap:cc-back}
+%files: TinyC/ Lower Opti Machine TinyC
+
+%******************************************************************************
+\chapter{The C Runtime}
+%******************************************************************************
+\label{chap:c-runtime}
+%files: runtime/c/
+
+%******************************************************************************
+\chapter{The ML Compiler: Parsing}
+%******************************************************************************
+\label{chap:ml-parsing}
+%files: TinyML/ Lexer Tree Parser Formats Pp
+
+%******************************************************************************
+\chapter{The ML Compiler: Typechecking}
+%******************************************************************************
+\label{chap:ml-typing}
+%files: TinyML/ Types
+
+%******************************************************************************
+\chapter{The ML Compiler: Code Generation}
+%******************************************************************************
+\label{chap:ml-codegen}
+%files: TinyML/ Compile Opti Machine Link TinyML
+
+%******************************************************************************
+\chapter{The ML Runtime and its Collector}
+%******************************************************************************
+\label{chap:ml-runtime}
+%files: runtime/ml/
+
+%##############################################################################
+\part{The Kernel}
+%##############################################################################
+
+%******************************************************************************
+\chapter{Overview of the Kernel}
+%******************************************************************************
+\label{chap:kernel}
+%files: TinyKernel/TinyKernel
+
+%******************************************************************************
+\chapter{Traps and Assembly}
+%******************************************************************************
+\label{chap:traps}
+%files: TinyKernel/machine/
+
+%******************************************************************************
+\chapter{Memory}
+%******************************************************************************
+\label{chap:memory}
+%files: TinyKernel/processes/KMemory
+
+%******************************************************************************
+\chapter{Processes and Scheduling}
+%******************************************************************************
+\label{chap:processes}
+%files: TinyKernel/processes/ KProcs KScheduler
+
+%******************************************************************************
+\chapter{System Calls}
+%******************************************************************************
+\label{chap:system-calls}
+%files: TinyKernel/processes/KCalls
+
+%******************************************************************************
+\chapter{Files and Pipes}
+%******************************************************************************
+\label{chap:files}
+%files: TinyKernel/files/ KFiles KIO
+
+%******************************************************************************
+\chapter{The File System}
+%******************************************************************************
+\label{chap:file-system}
+%files: TinyKernel/files/KFS
+
+%******************************************************************************
+\chapter{Devices and Sound}
+%******************************************************************************
+\label{chap:devices}
+%files: TinyKernel/devices/ KDevices KAudio
+
+%******************************************************************************
+\chapter{Graphics}
+%******************************************************************************
+\label{chap:graphics}
+%files: TinyKernel/devices/KGraphics
+
+%******************************************************************************
+\chapter{Networking}
+%******************************************************************************
+\label{chap:networking}
+%files: TinyKernel/devices/KNetwork
+
+%******************************************************************************
+\chapter{Booting}
+%******************************************************************************
+\label{chap:boot}
+%files: TinyKernel/TinyKernel
+
+%##############################################################################
+\part{The Programmer's Tools}
+%##############################################################################
+
+%******************************************************************************
+\chapter{Shell}
+%******************************************************************************
+\label{chap:shell}
+%files: TinyShell
+
+%claude:
+The kernel of the previous part offers a few calls to create processes
+and to connect them, but nobody types system calls. The {shell} is the
+program that reads what the user types and turns it into these calls.
+It is also a programming language, and in t-IX most of its programs are
+not typed by anybody: every recipe of a Buildfile
+(Chapter~\ref{chap:build-system}) is a small script given to the shell.
+
+%claude:
+In this chapter, I will present [[TinyShell]], a shell in the spirit of
+rc~\cite{rc}, the shell of \plan. The \book{Shell} explains the
+original, which compiles its commands to a bytecode. This one walks a
+tree, and fits in one file of less than 1~000 lines. On tiny-kernel it
+is the command [[rc]], and on the host [[tiny-shell]].
+
+\section{Overview}
+
+\subsection{The language}
+
+%claude:
+The help of the shell describes the language by a series of examples:
+
+<<constant [[TinyShell.help]]>>=
+(* What -h prints: the usage, what tiny-shell does, and its language by
+ * example *)
+let help = "usage: tiny-shell [-ei] [-v | -debug] [-c cmd | file] [arg ...]
+
+tiny-shell runs a subset of rc's language (mini-rc is rc, faithfully). It
+runs the file, the -c command, or the commands typed at a terminal, with a
+prompt (-i: always with a prompt).
+-e: a command that fails outside a condition ends the shell.
+-v: prints each command as it runs, the files it opens, and each status
+    that is a failure.
+
+The language, by example, one line after the other at its prompt:
+  x=(a b c); echo $x $#x              a b c 3 (a variable is a list)
+  echo $x^.c                          a.c b.c c.c
+  for(i in a b) echo $i               a, then b
+  ~ b $x && echo b is in x            ~ matches; && || ! test statuses
+  if(~ $#x 3) echo three
+  fn greet { echo hello $1 }; greet you
+  x=`{echo one two}; echo $#x         2: the words of a command's output
+  { echo a; echo b } > f; cat f | wc -l
+  ls /nonexistent 2> /dev/null || echo failed: $status
+"
+@
+
+%claude:
+If you know only the shells of the family of [[sh]], the important
+difference is in the first example. In rc, {\em every value is a list of
+strings}. In [[sh]] a variable is a single string, and [[$x]] is split
+again at its blanks, and globbed, each time it is used. This is why a
+file whose name has a space breaks so many scripts, and why one learns
+to write double quotes around every variable. In rc the text of a script
+is split once, when it is read, and never again. There is nothing to
+protect later, so there are no double quotes at all.
+
+\subsection{From a line to processes}
+
+%claude:
+A line goes through three functions. The {lexer} cuts it in tokens, the
+{parser} makes a tree of them, and [<TinyShell.run()>] walks the tree:
+\begin{vdiagram}
+   "echo $x.o | wc >n"
+          |
+          |  token()       characters to tokens
+          |  body()        tokens to a tree
+          v
+   Pipe
+    |-- Simple  [ echo ] [ $x then .o ]
+    '-- Simple  [ wc ]                    with 1 opened on n
+          |
+          |  run()         walks the tree; for each Simple:
+          |  words()         its words to a list of strings
+          |  command()       a function, a builtin, or a program
+          v
+   processes
+\end{vdiagram}
+
+%claude:
+Most of the work is thus done by the shell itself, in its own process.
+It creates another process only for a program, for the first stages of a
+pipe, and for the commands that the user wants apart ([[&]] and
+[[@]]). Here is what happens for the line above, when [[x]] is the list
+[[(a b)]]:
+\begin{vdiagram}
+   the shell        saves its fd 0, makes a pipe, and forks
+    |
+    |-- a child     its fd 1 is the pipe
+    |               $x joined to .o gives a.o b.o
+    |               nothing left to do after echo: the child
+    |               becomes echo, by exec
+    |
+    |               the shell's own fd 0 is now the pipe
+    |               its fd 1 is now the file n
+    '-- wc          started, and waited for
+                    the shell puts back its fds 1 and 0,
+                    waits for echo, and sets $status
+\end{vdiagram}
+
+%claude:
+The last stage of a pipe runs in the shell. This saves a process, and it
+has a visible effect: a variable assigned in the last stage, or a [[cd]], changes
+the shell itself.
+
+\subsection{The interface}
+
+%claude:
+The interface of the module follows the same steps. It exports more than
+its [<TinyShell.main()>], so that you can read there how the program works:
+
+<<signatures [[TinyShell]]>>=
+(* [run caps e c] walks the tree; e: whether -e applies here (not in a
+ * condition). *)
+val run : < caps; .. > -> bool -> cmd -> unit
+
+(* A word's values, built piece by piece, a character not to glob
+ * escaped (kept:). Each is then globbed: the files a pattern names,
+ * sorted, or the pattern itself when there are none. *)
+val word : < caps; .. > -> word -> value
+val glob : < Cap.open_in; Cap.readdir; .. > -> string -> string list
+
+(* [matches pattern s]: * ? [a-z] [~a-z], as ~ and globbing use them. *)
+val matches : string -> string -> bool
+
+(* Runs each command of a text as soon as it is read, without the
+ * command line around. *)
+val source : < caps; .. > -> string -> unit
+@
+
+%claude:
+The first argument of these functions is a set of {capabilities}
+(Chapter~\ref{chap:system-interface}): an object with one method for each
+thing that the function may ask the system. The type of
+[<TinyShell.glob()>] says that it opens and lists files, and we know
+without reading it that it does not start a program. [<TinyShell.matches()>]
+has no capability, so it is a function on strings and nothing else.
+A shell needs almost everything:
+
+<<type [[TinyShell.caps]]>>=
+(* What running a command needs. The program also needs a terminal
+ * (stdin, the signal of an interrupt) and the environment. *)
+type caps =
+  < Cap.forkew; Cap.chdir; Cap.open_in; Cap.open_out; Cap.pipe;
+    Cap.readdir; Cap.stdout; Cap.stderr; Cap.exit >
+@
+
+\section{Data structures}
+
+\subsection{Values}
+
+%claude:
+There is only one type of value, for the variables, for the arguments of
+a command, and for its output:
+
+<<type [[TinyShell.value]]>>=
+(* rc's one kind of value: a variable's, a word's, $*, a command's
+ * output; never split again. *)
+type value = string list
+@
+
+%claude:
+This type is defined in [[TinyShell.mli]]. The file [[TinyShell.ml]] does
+not repeat it. It contains only the line [[type value = [%mli]]], which
+means {\em the same as in the interface}; the compiler of t-IX, and a
+small preprocessor for \ocaml, put the definition there. You will see
+this notation in many files of t-IX. In this book I will always show the
+definition itself.
+
+\subsection{Words}
+
+%claude:
+A word is not a string yet, since its value depends on the variables at
+the time the command runs. It is a list of pieces, which were written one
+after the other with nothing between them:
+
+<<type [[TinyShell.piece]]>>=
+type piece =
+  | Lit of string * bool     (* text, quoted *)
+  | Var of string            (* $x, $1, $* *)
+  | Count of string          (* $#x *)
+  | Back of cmd              (* `{cmd} *)
+
+and word = piece list        (* the pieces, joined *)
+@
+
+%claude:
+For example, [[lib$x.o]] is the three pieces [[Lit "lib"]], [[Var "x"]], and
+[[Lit ".o"]]. The boolean of [[Lit]] remembers whether the text was between
+quotes, because a quoted [[*]] is an ordinary character.
+Note that a piece can contain a whole command, whose output will
+take its place, and that the types [<TinyShell.piece>], [[word]], and
+[<TinyShell.cmd>] are therefore recursive.
+
+%claude:
+In [[lib$x.o]] the name of the variable stops at the dot, because a dot
+cannot be a part of a name. The original rc has the same rule, but its
+lexer inserts a token, the {\em free caret}, between the pieces. Here
+nothing is inserted: the pieces are simply next to each other in the
+list.
+
+\subsection{Commands}
+
+%claude:
+The tree of a command has one constructor for each construction of the
+language:
+
+<<type [[TinyShell.cmd]]>>=
+and cmd =
+  | Empty
+  | Simple of word list * redir list
+  | Match of word list                          (* ~ subject pattern... *)
+  | Seq of cmd * cmd
+  | Async of cmd
+  | And of cmd * cmd | Or of cmd * cmd | Not of cmd
+  | Pipe of cmd * cmd
+  | Brace of cmd * redir list
+  | Subshell of cmd
+  | If of cmd * cmd
+  | While of cmd * cmd
+  | For of string * word list * cmd             (* for(x in words) *)
+  | Fn of string * cmd
+  | Assign of string * word list * cmd option   (* x=v, or x=v cmd *)
+@
+
+<<types [[TinyShell]] redirections>>=
+(* a redirection: the fd is opened on the file the word names *)
+and redir = fd * mode * word
+
+(* < > >> *)
+and mode = Read | Write | Append
+[@@deriving show { with_path = false }]
+@
+
+%claude:
+The separators are nodes like the others. [[a; b]] is [[Seq (a, b)]], and
+[[a &]] is [[Async a]]. The redirections are not nodes: they are attached to a
+simple command, or to a group of commands between braces. The
+annotation [[@@deriving show]] asks the preprocessor to write a function that
+prints the tree, which is used only for debugging.
+
+\section{[[main()]]}
+\label{sec:shell-main}
+
+%claude:
+I now switch from the data structures to a top-down approach. I will start
+with [<TinyShell.main()>], the entry point of the shell, to give you an
+overview of the whole program. The following sections then detail the
+functions that it calls.
+
+%claude:
+The execution starts at the last line of the file, which registers the
+name of the program and its main function. [[TinyLibSystem]] gives to
+[<TinyShell.main()>] the capabilities and the arguments, in the way of
+the system it runs on:
+
+<<toplevel [[TinyShell]]>>=
+let () = TSys.main "tiny-shell" main
+@
+
+<<function [[TinyShell.main]]>>=
+let main (caps : < caps; Cap.stdin; Cap.signal; Cap.env; .. >)
+    (argv : string array) : Exit.t =
+  match Array.to_list argv with
+  | [ _; ("-h" | "--help") ] -> TSys.print caps help; Exit.OK
+  | _ -> start caps argv
+@
+
+\subsection{Starting}
+
+<<function [[TinyShell.start]]>>=
+let start (caps : < caps; Cap.stdin; Cap.signal; Cap.env; .. >)
+    (argv : string array) : Exit.t =
+
+  (* the environment, with rc's lists split back *)
+  TSys.environment caps
+  |> List.iter (fun (k, v) -> set k (of_env v));
+  set "pid" [ string_of_int (TSys.getpid caps) ];
+
+  <<[[TinyShell.start()]] flags>>
+
+  <<[[TinyShell.start()]] running commands>>
+  TSys.flush caps;
+  ending st
+@
+
+%claude:
+The variables come first from the environment, where
+[<TinyShell.of_env()>] finds the words of each list. At the end,
+[<TinyShell.ending()>] translates the status of the last command to the
+number that the system wants. In between, the options are read. The
+result of [[flags]] is the text to execute, or [[None]] if the commands
+come from a terminal:
+
+<<[[TinyShell.start()]] flags>>=
+(* the flags *)
+let iflag = ref false in
+let rec flags = function
+  | ("-v" | "-debug" | "-quiet" as a) :: rest ->
+      ignore (TSys.logging [ a ]); flags rest
+  | a :: rest
+    when String.length a > 1 && a.[0] = '-'
+         && String.for_all (fun c -> String.contains "-ei" c) a ->
+      if String.contains a 'e' then eflag := true;
+      if String.contains a 'i' then iflag := true;
+      flags rest
+  | "-c" :: cmd :: args -> set "*" args; Some cmd
+  | file :: args ->
+      Logs.info (fun m -> m "reading %s" file);
+      set "*" args; Some (TSys.read_file caps (path file))
+  | [] when !iflag || TSys.isatty caps -> None
+  | [] -> Some (In_channel.input_all (TSys.stdin caps).ic)
+in
+@
+
+%claude:
+The two cases have their own function, [<TinyShell.source()>] for a text
+and [<TinyShell.interactive()>] for a terminal:
+
+<<[[TinyShell.start()]] running commands>>=
+(* running commands *)
+let st =
+  try
+    (match flags (List.tl (Array.to_list argv)) with
+     | Some text -> source caps text
+     | None -> interactive caps);
+    status ()
+  with Exits s -> s | Error m -> die caps m | Failure m -> die caps m
+in
+@
+
+%claude:
+The exception [<TinyShell.exn.Exits>] is how the builtin [[exit]] ends
+the shell from any place in the tree of a command:
+
+<<exception [[TinyShell.Exits]]>>=
+(* (not Exit: that is the standard library's, and tiny-ml has one space of
+ * names) *)
+exception Exits of string
+@
+
+\subsection{The main loop}
+
+%claude:
+Here is the heart of the shell. [<TinyShell.source()>] alternates between
+the two halves of the program: [<TinyShell.body()>] reads one command and
+returns its tree, and [<TinyShell.run()>] executes this tree:
+
+<<function [[TinyShell.source]]>>=
+(* runs the commands of a text, each one as soon as it is read *)
+let source (caps : < caps; .. >) (text : string) : unit =
+  let p : parser = { lx = { text; pos = 0 }; ahead = None } in
+  let rec loop () =
+    skipnl p;
+    if peek p <> EOF then begin
+      let cmd : cmd = body p (fun t -> t = NL || t = EOF) in
+      run caps true (parsed cmd);
+      loop ()
+    end
+  in
+  loop ()
+@
+
+%claude:
+Each command is executed before the next one is parsed, so the commands
+before a mistake are executed. ([<TinyShell.parsed()>] returns the tree as
+it is, and prints it for debugging.)
+
+%claude:
+This gives the plan of the rest of the chapter. The functions are
+indented under the one that calls them:
+\begin{vdiagram}
+   main()
+    start()                the variables, the options
+     source()              for each command of the text:
+      body()                 parsing: its tree
+       token()                 lexing: the next token
+      run()                  evaluation, by cases on the tree
+       words()                 expanding the words of a command
+        get()                    the variables
+        glob()                   the names of files
+       with_fds()              redirections
+       command()               a function, a builtin, or a program
+        launch()                 a process
+       pipeline()              a pipe, with a process for each stage
+     interactive()         the same for a terminal, line by line
+\end{vdiagram}
+
+%claude:
+I will follow this order: lexing (Section~\ref{sec:shell-lexing}) and
+parsing (Section~\ref{sec:shell-parsing}) for the first half, then what
+[<TinyShell.run()>] needs, that is the expansion of the words
+(Section~\ref{sec:shell-words}), the variables
+(Section~\ref{sec:shell-variables}), and the processes
+(Section~\ref{sec:shell-processes}), before [<TinyShell.run()>] itself
+(Section~\ref{sec:shell-run}). The terminal is at the end
+(Section~\ref{sec:shell-terminal}).
+
+\section{Lexing}
+\label{sec:shell-lexing}
+
+%claude:
+The lexer is the function [<TinyShell.token()>], which the parser calls for each
+new token. The tokens contain already complete words, and complete redirections:
+
+<<type [[TinyShell.token]]>>=
+type token =
+  | WORD of word | BACKQ | SEMI | AMP | PIPE | ANDAND | OROR
+  | CARET                       (* ^ between a word and a `{...} *)
+  | LPAREN | RPAREN | LBRACE | RBRACE | REDIR of redir
+  | NL | EOF
+@
+
+<<type [[TinyShell.lexer]]>>=
+type lexer = { text : string; mutable pos : int }
+@
+
+%claude:
+The lexer works on a text that is completely in memory. It moves one
+index, [<TinyShell.lexer.pos>], with these small functions:
+
+<<functions [[TinyShell]] characters>>=
+let peekc (lx : lexer) : char option =
+  if lx.pos < String.length lx.text then Some lx.text.[lx.pos] else None
+let skipc lx = lx.pos <- lx.pos + 1
+let wordchr c = not (String.contains " \t\n#;&|`'{}()<>^$" c)
+let idchr c =
+  c = '_' || ('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z')
+  || ('0' <= c && c <= '9')
+let while_ lx p =
+  while (match peekc lx with Some c -> p c | None -> false) do skipc lx done
+(* whether the character after the current one is c *)
+let then_ lx c =
+  lx.pos + 1 < String.length lx.text && lx.text.[lx.pos + 1] = c
+@
+
+%claude:
+[<TinyShell.wordchr()>] says which characters can be in a word without quotes, that is all
+of them except the ones that mean something. The main function of the lexer
+follows. It is long, but there is one line for each token:
+
+<<function [[TinyShell.token]]>>=
+(* lexer entry point *)
+let rec token (lx : lexer) : token =
+  let op tok = skipc lx; tok in
+  let two c tok1 tok2 = skipc lx; if peekc lx = Some c then op tok2 else tok1 in
+  match peekc lx with
+  | None -> EOF
+  | Some (' ' | '\t') -> skipc lx; token lx
+  | Some '#' -> while_ lx (( <> ) '\n'); token lx
+  | Some '\\' when then_ lx '\n' ->
+      lx.pos <- lx.pos + 2; token lx   (* a line continued *)
+  | Some '\n' -> op NL
+  | Some ';' -> op SEMI | Some '`' -> op BACKQ
+  | Some '^' -> op CARET
+  | Some '(' -> op LPAREN | Some ')' -> op RPAREN
+  | Some '{' -> op LBRACE | Some '}' -> op RBRACE
+  | Some '&' -> two '&' AMP ANDAND
+  | Some '|' -> two '|' PIPE OROR
+  | Some '<' -> skipc lx; redir lx 0 Read
+  (* 2>file, as in sh: a token that starts with 2> (not rc's >[2]file) *)
+  | Some '2' when then_ lx '>' -> lx.pos <- lx.pos + 2; redir lx 2 Write
+  | Some '>' ->
+      skipc lx;
+      if peekc lx = Some '>' then (skipc lx; redir lx 1 Append)
+      else redir lx 1 Write
+  | Some _ -> WORD (word lx)
+@
+
+%claude:
+The case of [['2']] is a place where t-IX leaves the syntax of rc for the
+one of [[sh]]. The original writes [[>[2]errs]] to send the
+errors to a file, for any descriptor. But scripts redirect only
+the errors in practice, and [[2>errs]] needs no parser for the
+brackets. The price is that [[echo 2>f]] sends the errors of [[echo]] to
+[[f]], when rc would write a 2 in it.
+
+<<function [[TinyShell.redir]]>>=
+(* <file >file >>file 2>file: the file is the word after the operator.
+ * old: rc's >[n]file and >[n=m], for any fd n; tiny-kernel's sessions
+ * and Buildfiles only ever sent the errors to a file. *)
+and redir lx fd mode : token =
+  match token lx with
+  | WORD w -> REDIR (fd, mode, w)
+  | _ -> error "redirection without a file"
+@
+
+\subsection{Words}
+
+%claude:
+A word is read piece by piece. Each case below reads one piece, and calls
+[<TinyShell.more()>] for the rest:
+
+<<function [[TinyShell.word]] (lexer)>>=
+and word lx : word =
+  let from start = String.sub lx.text start (lx.pos - start) in
+  match peekc lx with
+  <<[[TinyShell.word()]] quoted text>>
+  <<[[TinyShell.word()]] variable>>
+  <<[[TinyShell.word()]] caret>>
+  | _ ->
+      let start = lx.pos in
+      while_ lx wordchr;
+      let lit = Lit (from start, false) in
+      lit :: more lx
+@
+
+<<function [[TinyShell.more]]>>=
+(* the pieces that follow, with nothing between them *)
+and more lx =
+  match peekc lx with
+  | Some c when wordchr c || String.contains "'$^" c -> word lx
+  | _ -> []
+@
+
+%claude:
+[[word()]] is called by [<TinyShell.more()>] only when the next character can
+continue the word. This is what joins the pieces: a blank, or an operator,
+stops the word. A quoted text can contain any character, even a newline, and a quote
+inside it is written twice:
+
+<<[[TinyShell.word()]] quoted text>>=
+| Some '\'' ->
+    skipc lx;
+    let b = Buffer.create 16 in
+    let rec quoted () =
+      match peekc lx with
+      | None -> error "eof in quotes"
+      | Some '\'' ->
+          skipc lx;
+          if peekc lx = Some '\'' then
+            (skipc lx; Buffer.add_char b '\''; quoted ())
+      | Some c -> skipc lx; Buffer.add_char b c; quoted ()
+    in
+    quoted ();
+    let lit = Lit (Buffer.contents b, true) in
+    lit :: more lx
+@
+
+<<[[TinyShell.word()]] variable>>=
+| Some '$' ->
+    skipc lx;
+    let count = peekc lx = Some '#' in
+    if count then skipc lx;
+    let start = lx.pos in
+    if peekc lx = Some '*' then skipc lx else while_ lx idchr;
+    let var = if count then Count (from start) else Var (from start) in
+    var :: more lx
+@
+
+%claude:
+A caret between two pieces changes nothing, since they would be joined
+without it. The exception is before a backquote. There, it ends the word,
+and it is the parser that joins the two parts, because only the parser can read a command:
+
+<<[[TinyShell.word()]] caret>>=
+(* (a ^ before a `{...} ends the word; the parser joins the two) *)
+| Some '^' when then_ lx '`' -> []
+| Some '^' -> skipc lx; more lx
+@
+
+\section{Parsing}
+\label{sec:shell-parsing}
+
+%claude:
+The parser is written by hand, by {recursive descent}: there is one
+function for each level of the grammar, and it calls the functions of
+the level below. Here is the grammar, from the weakest operator to the strongest:
+\begin{vdiagram}
+   body     =  and_or  { (";" | "&" | newline) and_or }
+   and_or   =  pipe    { ("&&" | "||") pipe }
+   pipe     =  unit    { "|" unit }
+   unit     =  "!" pipe           |  "@" pipe
+            |  "if" cond and_or   |  "while" cond and_or
+            |  "for" "(" name "in" words ")" and_or
+            |  "fn" name block    |  "~" words
+            |  block redirs       |  name "=" value [ unit ]
+            |  simple
+   cond     =  "(" body ")"
+   block    =  "{" body "}"
+   simple   =  { word | redir }
+\end{vdiagram}
+
+%claude:
+The parser needs to look at one token without consuming it. It keeps this
+token in [<TinyShell.parser.ahead>], where [<TinyShell.peek()>] puts it and [<TinyShell.next()>]
+takes it:
+
+<<type [[TinyShell.parser]]>>=
+type parser = { lx : lexer; mutable ahead : token option }
+@
+
+<<functions [[TinyShell]] tokens>>=
+let peek (p : parser) : token =
+  match p.ahead with
+  | Some t -> t
+  | None -> let t = token p.lx in p.ahead <- Some t; t
+let next p = let t = peek p in p.ahead <- None; t
+let skip p = ignore (next p)
+let expect p t = if next p <> t then error "syntax error"
+let rec skipnl p = if peek p = NL then (skip p; skipnl p)
+@
+
+\subsection{Keywords}
+
+%claude:
+There is no token for [[if]] or [[for]]. For the lexer these are
+words, and it is right most of the time: in [[echo if]] the second word is
+an ordinary argument. Only the parser knows when it is at the
+beginning of a command, and it asks [<TinyShell.keyword()>] whether the next word is
+a keyword:
+
+<<type [[TinyShell.keyword]]>>=
+type keyword = 
+  | Kif | Kwhile | Kfor | Kin | Kfn
+  | Ktilde | Kbang | Kat
+@
+
+<<function [[TinyShell.keyword]]>>=
+let keyword p : keyword option =
+  match peek p with
+  | WORD [ Lit (k, false) ] ->
+      List.assoc_opt k
+        [ "if", Kif; "while", Kwhile; "for", Kfor; "in", Kin; "fn", Kfn;
+          "!", Kbang; "@", Kat; "~", Ktilde ]
+  | _ -> None
+@
+
+<<function [[TinyShell.name]]>>=
+let name p what =
+  match next p with
+  | WORD [ Lit (x, _) ] -> x
+  | _ -> error (what ^ ": a name")
+@
+
+%claude:
+The pattern [[WORD [ Lit (k, false) ]]] matches a word of one piece without
+quotes, so [['if']] is the name of a program called [[if]].
+
+\subsection{Sequences and operators}
+
+%claude:
+The entry point of the parser is the function that [<TinyShell.source()>] called:
+
+<<function [[TinyShell.body]]>>=
+(* The parser's entry point, with stop = (fun t -> t = NL || t = EOF).
+ * Parses commands separated by ; & and newlines, until a token for
+ * which stop is true. *)
+let rec body p stop : cmd =
+  let c = and_or p in
+  if stop (peek p) then c
+  else
+    let c =
+      match next p with
+      | AMP -> Async c
+      | SEMI | NL -> c
+      | _ -> error "syntax error" in
+    if stop (peek p) then c else Seq (c, body p stop)
+@
+
+%claude:
+The argument [[stop]] says where the sequence ends, which depends on the
+place: at a parenthesis for a condition, at a brace for a block, or
+at the end of the line. The next level, [<TinyShell.and_or()>], contains [[&&]] and [[||]], which have the
+same priority and associate to the left:
+
+<<function [[TinyShell.and_or]]>>=
+and and_or p =
+  let c = ref (pipe p) in
+  while peek p = ANDAND || peek p = OROR do
+    let t = next p in
+    let right = operand p pipe in
+    c := if t = ANDAND then And (!c, right) else Or (!c, right)
+  done;
+  !c
+@
+
+<<function [[TinyShell.pipe]]>>=
+and pipe p =
+  let c = ref (unit p) in
+  while peek p = PIPE do
+    skip p; c := Pipe (!c, operand p unit)
+  done;
+  !c
+@
+
+<<function [[TinyShell.operand]]>>=
+(* what follows a | && or ||, on its line or the next ones. The text's
+ * end there is an error, as in rc; at a terminal, the line is continued. *)
+and operand p command =
+  skipnl p; if peek p = EOF then error "syntax error"; command p
+@
+
+%claude:
+[<TinyShell.operand()>] skips the newlines after an operator, so a long pipe can be
+written on several lines, with the [[|]] at the end of each one.
+
+<<function [[TinyShell.cond]]>>=
+and cond p =
+  expect p LPAREN; let c = body p (( = ) RPAREN) in expect p RPAREN; skipnl p; c
+@
+
+<<function [[TinyShell.block]]>>=
+and block p =
+  expect p LBRACE; let c = body p (( = ) RBRACE) in expect p RBRACE; c
+@
+
+\subsection{One command}
+
+%claude:
+The last level, [<TinyShell.unit()>], looks at the first token, or keyword, to decide what the
+command is:
+
+<<function [[TinyShell.unit]]>>=
+(* as in rc's grammar, ! and @ take a pipe, if while and
+ * for all the rest *)
+and unit p : cmd =
+  match keyword p, peek p with
+  | Some Kbang, _ -> skip p; Not (pipe p)
+  | Some Kat, _ -> skip p; Subshell (pipe p)
+  | Some Kif, _ -> skip p; let c = cond p in If (c, and_or p)
+  | Some Kwhile, _ -> skip p; let c = cond p in While (c, and_or p)
+  <<[[TinyShell.unit()]] for>>
+  | Some Kfn, _ -> skip p; let f = name p "fn" in Fn (f, block p)
+  | Some Ktilde, _ -> skip p; Match (words p)
+  | _, LBRACE -> let c = block p in Brace (c, redirs p)
+  <<[[TinyShell.unit()]] assignment>>
+  | _, (WORD _ | BACKQ | REDIR _) -> let ws, rs = simple p in Simple (ws, rs)
+  | _ -> Empty
+@
+
+%claude:
+The calls to [<TinyShell.pipe()>] and [<TinyShell.and_or()>] in the first cases are the
+priorities of rc. The operator [[!]] applies to a whole pipe, and [[if]] takes
+everything up to the end of the line, so \verb+if(a) b && c+ runs [[c]]
+only when [[a]] is true.
+
+<<[[TinyShell.unit()]] for>>=
+| Some Kfor, _ ->
+    skip p;
+    expect p LPAREN;
+    let x = name p "for" in
+    if keyword p <> Some Kin then error "for: (x in words)";
+    skip p;
+    let list = words p in
+    expect p RPAREN;
+    skipnl p;
+    For (x, list, and_or p)
+@
+
+%claude:
+The most complicated case is the assignment, for two reasons. The lexer
+does not know it, so [[x=a]] arrives as the single word [[x=a]], which [<TinyShell.assignment()>] must cut:
+
+<<function [[TinyShell.assignment]]>>=
+(* If the word starts with x=, returns x and what follows the =. *)
+let assignment (w : word) =
+  match w with
+  | Lit (s, false) :: rest -> (
+      match String_.cut '=' s with
+      | Some (x, v) when x <> "" && String.for_all idchr x ->
+          let v = if v = "" then rest else Lit (v, false) :: rest in
+          Some (x, v)
+      | _ -> None)
+  | _ -> None
+@
+
+%claude:
+And after the [[=]] there can be a list between parentheses, a command
+between backquotes, a word, or nothing. Then, if something else follows on the line, it
+is a command, and the assignment is only for this command, as in
+[[CFLAGS=-g build]]:
+
+<<[[TinyShell.unit()]] assignment>>=
+| _, WORD w when assignment w <> None ->
+    skip p;
+    let x, v = Option.get (assignment w) in
+    let value =
+      match v, peek p with
+      | [], LPAREN ->
+          skip p; let ws = words p in expect p RPAREN; ws
+      | [], BACKQ -> [ one_word p ]
+      | [], _ -> []
+      | v, _ -> [ rest p v ]
+    in
+    (match peek p with
+     | WORD _ | BACKQ | REDIR _ | LBRACE -> Assign (x, value, Some (unit p))
+     | _ -> Assign (x, value, None))
+@
+
+\subsection{Simple commands}
+
+%claude:
+A simple command is a series of words, and the redirections can be anywhere between them:
+
+<<function [[TinyShell.simple]] (parser)>>=
+(* a command's words and redirections, in any order *)
+and simple p =
+  let rec go ws rs =
+    match peek p with
+    | REDIR r -> skip p; go ws (r :: rs)
+    | WORD _ | BACKQ -> go (one_word p :: ws) rs
+    | _ -> List.rev ws, List.rev rs
+  in
+  go [] []
+@
+
+<<function [[TinyShell.redirs]] (parser)>>=
+and redirs p =
+  match peek p with REDIR r -> skip p; r :: redirs p | _ -> []
+@
+
+<<function [[TinyShell.one_word]]>>=
+(* a word; a `{cmd} is one too *)
+and one_word p =
+  match next p with
+  | WORD w -> rest p w
+  | BACKQ -> rest p [ Back (block p) ]
+  | _ -> error "syntax error"
+@
+
+<<function [[TinyShell.rest]]>>=
+(* Joins w to a `{cmd} after an explicit ^, as Plan 9's rc does
+ * (lib/^`{basename $f}, `{cat f}^.o). The ^ marks the join, where a
+ * reader could take a word and a command for two words. The lexer
+ * joins the other pieces, with or without ^ ($x.o). *)
+and rest p w =
+  match peek p with
+  | CARET -> skip p; w @ one_word p
+  | _ -> w
+@
+
+<<function [[TinyShell.words]] (parser)>>=
+and words p =
+  match peek p with
+  | WORD _ | BACKQ -> let w = one_word p in w :: words p
+  | _ -> []
+@
+
+\section{Expanding words}
+\label{sec:shell-words}
+
+%claude:
+We now have a tree, and [<TinyShell.run()>] can walk it. But before a command can run, its words must become
+strings. This is the job of [<TinyShell.words()>], in two steps, which must not be confused:
+\begin{vdiagram}
+   $x.'*'*             the word, in the script; x is (a b)
+     |
+     |  word()         the variables replaced, the pieces joined
+     v
+   a.\**   b.\**       where \ is the character \000
+     |
+     |  glob()         each one replaced by the files it names:
+     |                 those that start with a.* and with b.*
+     v
+   a.*1  a.*2   b.*3
+\end{vdiagram}
+
+\subsection{Joining lists}
+
+%claude:
+What does it mean to join [[$x]] and [[.o]] when [[$x]] is a list? The rule of rc is that one
+word is distributed over a list, and two lists of the same length are joined pair
+by pair:
+
+<<function [[TinyShell.join]]>>=
+(* joins two lists: a one-word list to each word of the other, or
+ * pairwise *)
+let join (a : value) (b : value) : value =
+  match a, b with
+  | [], _ | _, [] -> error "null list in concatenation"
+  | [ x ], l -> List.map (fun y -> x ^ y) l
+  | l, [ y ] -> List.map (fun x -> x ^ y) l
+  | l1, l2 when List.length l1 = List.length l2 -> List.map2 ( ^ ) l1 l2
+  | _ -> error "mismatched list lengths in concatenation"
+@
+
+%claude:
+An empty list is an error, and this is a good thing. With [[rm $dir/*]] and [[dir]]
+not defined, [[sh]] would remove the files of the root.
+
+\subsection{From a word to strings}
+
+<<function [[TinyShell.word]]>>=
+(* a word's values, with the characters not to glob escaped *)
+and word caps (w : word) : value =
+  let piece = function
+    | Lit (s, quoted) -> [ if quoted then escape s else s ]
+    | Var x -> List.map escape (get x)
+    | Count x -> [ string_of_int (List.length (get x)) ]
+    <<[[TinyShell.word()]] output of a command>>
+  in
+  match w with
+  | [] -> []
+  | first :: rest ->
+      List.fold_left (fun acc p -> join acc (piece p)) (piece first) rest
+@
+
+%claude:
+Each piece gives a list, and [<TinyShell.join()>] folds them. But one
+information would be lost in the result: which characters come from a quote or from a variable,
+and must not be globbed. So these texts go through [<TinyShell.escape()>], which
+puts a byte 0 before each special character. This byte cannot be in the name
+of a file, so there is no confusion. [<TinyShell.unescape()>] removes it at the end:
+
+<<function [[TinyShell.escape]]>>=
+(* in a word being built, a character not to glob has a \000 before it *)
+let escape s =
+  if not (String.exists (fun c -> String.contains "*?[\000" c) s) then s
+  else
+    String.concat ""
+      (List.map (fun c ->
+         (if String.contains "*?[\000" c then "\000" else "") ^ String.make 1 c)
+         (List.init (String.length s) (String.get s)))
+@
+
+<<function [[TinyShell.unescape]]>>=
+let unescape s =
+  let b = Buffer.create (String.length s) and esc = ref false in
+  String.iter (fun c ->
+    if c = '\000' && not !esc then esc := true
+    else (esc := false; Buffer.add_char b c)) s;
+  Buffer.contents b
+@
+
+%claude:
+The output of a command is read from a pipe until its end, and it is cut
+in words at the blanks and the newlines:
+
+<<[[TinyShell.word()]] output of a command>>=
+| Back c ->
+    let r, w = TSys.pipe caps in
+    let pid = into caps w r (fun () -> child caps true c) in
+    TSys.close w;
+    let out = TSys.read_all r in
+    TSys.close r;
+    set_status (wait caps pid);
+    String.split_on_char '\n' out
+    |> List.concat_map (String.split_on_char ' ')
+    |> List.concat_map (String.split_on_char '\t')
+    |> List.filter (( <> ) "")
+    |> List.map escape
+@
+
+%claude:
+[<TinyShell.into()>] and [<TinyShell.child()>], which run the command in another process, will be explained in Section~\ref{sec:shell-processes}.
+
+\subsection{Matching}
+
+%claude:
+A pattern can contain [[*]], [[?]], and a set of characters between
+brackets. [<TinyShell.matches()>] compares it with a string, from left to right. The star is the only
+interesting case. Either it matches nothing, and we continue after it, or it
+matches one character, and we try again the same star on the rest:
+
+<<function [[TinyShell.has_meta]]>>=
+let rec has_meta s i =
+  i < String.length s
+  && (if s.[i] = '\000' then has_meta s (i + 2)
+      else String.contains "*?[" s.[i] || has_meta s (i + 1))
+@
+
+<<function [[TinyShell.matches]]>>=
+(* [matches pat s] matches s against an escaped pattern, with * ? [a-z]
+ * and [~a-z] *)
+let matches (pat : string) (s : string) : bool =
+  let n = String.length pat and m = String.length s in
+  let rec go i j =
+    if i = n then j = m
+    else match pat.[i] with
+      | '*' -> go (i + 1) j || (j < m && go i (j + 1))
+      | '?' -> j < m && go (i + 1) (j + 1)
+      | '['
+        when j < m && String.index_from_opt pat (min (i + 2) n) ']' <> None ->
+          let close = String.index_from pat (i + 2) ']' in
+          let neg = pat.[i + 1] = '~' in
+          let rec member k =
+            k < close
+            && (if k + 2 < close && pat.[k + 1] = '-' then
+                  (pat.[k] <= s.[j] && s.[j] <= pat.[k + 2]) || member (k + 3)
+                else pat.[k] = s.[j] || member (k + 1))
+          in
+          member (if neg then i + 2 else i + 1) <> neg && go (close + 1) (j + 1)
+      | '\000' when i + 1 < n ->
+          j < m && pat.[i + 1] = s.[j] && go (i + 2) (j + 1)
+      | c -> j < m && c = s.[j] && go (i + 1) (j + 1)
+  in
+  go 0 0
+@
+
+%claude:
+The number of attempts can be exponential with several stars, but the names of
+files are short. This function is used for the names of files, but also for the command \verb+~+, as we will see.
+
+\subsection{Files}
+
+%claude:
+[<TinyShell.glob()>] takes the pattern one directory at a time. For
+[[src/*/*.c]], it lists [[src]], keeps the entries that match [[*]], and for each one that
+is a directory it lists it and keeps the entries that match [[*.c]]:
+
+<<function [[TinyShell.path]]>>=
+(* A word as a file's path. The empty word raises Failure ('' is no
+ * file), which the callers report as any file's error; Fpath.v's
+ * Invalid_argument would end the shell. *)
+let path (w : string) : Fpath.t =
+  if w = "" then failwith "no file name" else Fpath.v w
+@
+
+<<function [[TinyShell.glob]]>>=
+(* Returns the files a pattern names, sorted, matching one component at
+ * a time, or the pattern itself when there are none. A component
+ * without a wildcard after one, the g of */g, names a file only where
+ * it exists. *)
+let glob (caps : < Cap.open_in; Cap.readdir; .. >) (w : string) : string list =
+  let rec expand dir = function
+    | [] -> if TSys.exists caps (path dir) then [ dir ] else []
+    | comp :: rest when not (has_meta comp 0) ->
+        expand (dir ^ unescape comp ^ if rest = [] then "" else "/") rest
+    | comp :: rest ->
+        List.sort compare
+          (TSys.readdir caps (path (if dir = "" then "." else dir)))
+        |> List.filter (matches comp)
+        |> List.concat_map (fun e ->
+            if rest = [] then [ dir ^ e ]
+            else if TSys.is_directory caps (path (dir ^ e)) then
+              expand (dir ^ e ^ "/") rest
+            else [])
+  in
+  if not (has_meta w 0) then [ unescape w ]
+  else
+    let comps = List.filter (( <> ) "") (String.split_on_char '/' w) in
+    match expand (if w.[0] = '/' then "/" else "") comps with
+    | [] -> [ unescape w ]
+    | l -> l
+@
+
+%claude:
+A pattern that matches no file stays as it is. This rule is as old as \unix,
+and it is what lets you write a pattern for another program without quotes,
+most of the time. A component without a star is not listed: it is
+added to the path, and only the existence of the final file is checked.
+
+%claude:
+The last function applies the two steps, [<TinyShell.word()>] and [<TinyShell.glob()>], to all the words of a command:
+
+<<function [[TinyShell.words]]>>=
+and words caps (ws : word list) : value =
+  List.concat_map (fun w -> List.concat_map (glob caps) (word caps w)) ws
+@
+
+\section{Variables}
+\label{sec:shell-variables}
+
+%claude:
+The variables and the functions are in two tables, [<TinyShell.vars>] and [<TinyShell.fns>]. There is only one
+scope, for the whole shell:
+
+<<constants [[TinyShell]] tables>>=
+let vars : (string, value) Hashtbl.t = Hashtbl.create 64
+let fns : (string, cmd) Hashtbl.t = Hashtbl.create 16
+@
+
+<<function [[TinyShell.get]]>>=
+let get (x : string) : value =
+  let find x = Hashtbl.find_opt vars x ||| [] in
+  match int_of_string_opt x with
+  | Some n when n > 0 ->
+      (match List.nth_opt (find "*") (n - 1) with Some v -> [ v ] | None -> [])
+  | _ -> find x
+@
+
+%claude:
+The arguments of a script or of a function are the list [[$*]], and [<TinyShell.get()>] computes
+[[$1]] from it. A variable that is not defined is the empty list, and
+[<TinyShell.set()>] uses this in the other direction: a variable set to the empty list
+disappears.
+
+<<function [[TinyShell.set]]>>=
+let set (x : string) (v : value) : unit =
+  if v = [] then Hashtbl.remove vars x else Hashtbl.replace vars x v
+@
+
+%claude:
+Functions need local variables, at least for their arguments. The shell sets the variable, runs
+the function, and puts back the old value:
+
+<<function [[TinyShell.local]]>>=
+(* [local x v f] runs f with x set to v, then sets x back *)
+let local (x : string) (v : value) (f : unit -> unit) : unit =
+  let old = get x in
+  set x v;
+  Fun.protect (fun () -> set x old) f
+@
+
+%claude:
+This is {dynamic scoping}: a function called in between sees the new value.
+In a programming language it is considered as a mistake, but here it is what one wants.
+In [[CFLAGS=-g build]], the variable must reach everything that [[build]] does.
+
+\subsection{The environment}
+
+%claude:
+An environment contains only strings, but a value is a list. So the words
+of a list are separated by the byte 1, which was already the convention of
+rc on \unix. [<TinyShell.start()>] reads the environment with
+[<TinyShell.of_env()>], and [<TinyShell.environment()>] will use
+[<TinyShell.to_env()>] to give the variables to a program:
+
+<<function [[TinyShell.to_env]]>>=
+(* A value in the environment, which holds strings, has its words
+ * separated by \001, as rc does (a word may hold a space); of_env()
+ * reads it back. *)
+let to_env (v : value) : string = String.concat "\001" v
+@
+
+<<function [[TinyShell.of_env]]>>=
+let of_env (s : string) : value = String.split_on_char '\001' s
+@
+
+\subsection{Statuses}
+
+%claude:
+The status of the last command is a variable too, [[$status]]. In \plan it
+is a string, empty for a success, and otherwise the message of the program. [<TinyShell.truth()>] reads it for the conditions. On t-IX as
+on \unix a program ends with a number, so the string is this number, or the name of a signal:
+
+<<functions [[TinyShell]] status>>=
+let status () : TSys.status = String.concat "" (get "status")
+let set_status (s : TSys.status) = set "status" [ s ]
+@
+
+<<function [[TinyShell.truth]]>>=
+(* a status is true when all its parts are: "", "0|", "|" *)
+let truth (s : TSys.status) : bool =
+  String.for_all (fun c -> c = '0' || c = '|') s
+@
+
+<<function [[TinyShell.code]]>>=
+(* a status's exit code, as rc gives it: the leading number, or 1 *)
+let code (s : TSys.status) : int =
+  if truth s then 0
+  else
+    match int_of_string_opt (List.hd (String.split_on_char '|' s)) with
+    | Some n when n > 0 -> n
+    | _ -> 1
+@
+
+%claude:
+Why would a status contain a bar? Because the status of a pipe contains the ones of its
+stages, which [<TinyShell.pipe_status()>] puts together:
+
+<<function [[TinyShell.pipe_status]]>>=
+(* A pipe's status from its stages' statuses, as rc computes it: a|b|c
+ * is (a|b)|c, where a|b's status is what a child that ran it would
+ * exit with, its first number. So 1|2|3 gives 1|3. *)
+let pipe_status (statuses : TSys.status list) : TSys.status =
+  let exited s = let n = code s in if n = 0 then "" else string_of_int n in
+  let piped acc s =
+    match acc with None -> Some s | Some a -> Some (exited a ^ "|" ^ s) in
+  Option.get (List.fold_left piped None statuses)
+@
+
+%claude:
+The shells of the family of [[sh]] keep only the status of the last stage, and an error in the
+first one is not seen. The last function, called by [<TinyShell.start()>], translates in the other direction, when the
+shell itself ends:
+
+<<function [[TinyShell.ending]]>>=
+(* how the shell, or a child, exits with a status *)
+let ending (s : TSys.status) : Exit.t =
+  match code s with 0 -> Exit.OK | n -> Exit.Code n
+@
+
+\section{Processes}
+\label{sec:shell-processes}
+
+\subsection{Creating a process}
+
+%claude:
+The shell creates its processes with [[fork()]], as in the first
+\unix~\cite{unix-cacm}. The child is a copy of the shell, with its variables,
+its functions, and the rest of the tree to execute. It runs [[f]], and exits:
+
+<<function [[TinyShell.fork]]>>=
+(* Runs f in a child, which exits with the status f leaves. When there
+ * can be no child (tiny-kernel's processes or memory all taken: "try
+ * again", rc's word for it), raises Error, the shell's own exception,
+ * which a child's handler catches. *)
+let fork (caps : < Cap.fork; Cap.stderr; .. >) (f : unit -> unit)
+    : TSys.pid =
+  TSys.flush caps;
+  match (try TSys.fork caps with Failure m -> error m) with
+  | None ->
+      let st =
+        try f (); status () with Exits s -> s | Error m -> die caps m in
+      TSys.flush caps;
+      TSys.exit caps (ending st)
+  | Some pid -> pid
+@
+
+%claude:
+The child must never return from this function, whatever happens in [[f]].
+Otherwise there would be two shells reading the same script. This is why the
+exceptions are all caught here, and shown by [<TinyShell.die()>]. Note also the call to [[flush]] before the
+fork. Without it, the text that is still in the buffer of the shell would
+be copied with the rest, and printed twice.
+
+<<function [[TinyShell.wait]]>>=
+(* waits for a child and returns its status; a child that a signal
+ * ended is reported, as rc does *)
+let wait (caps : < Cap.wait; Cap.stderr; .. >) (pid : TSys.pid)
+    : TSys.status =
+  let s = TSys.wait caps pid in
+  if String.starts_with "signal" s then begin
+    TSys.eprint caps (string_of_int pid ^ ": " ^ s ^ "\n");
+    interrupted := true
+  end;
+  s
+@
+
+<<function [[TinyShell.die]]>>=
+let die (caps : < Cap.stderr; .. >) (m : string) : TSys.status =
+  TSys.eprint caps ("tiny-shell: " ^ m ^ "\n"); "error"
+@
+
+\subsection{Executing a program}
+
+%claude:
+To execute a program, one must first find it. A name without a slash is
+searched by [<TinyShell.candidates()>] in the directories of [[$PATH]]:
+
+<<function [[TinyShell.candidates]]>>=
+(* the files a command's name can be: itself if it has a /, else the
+ * name in each directory of $PATH *)
+let candidates (name : string) : string list =
+  if String.contains name '/' then [ name ]
+  else
+    List.map (fun d -> Filename.concat d name)
+      (String.split_on_char ':' (String.concat "" (get "PATH")))
+@
+
+%claude:
+On success [[exec()]] does not return, since the program has replaced the
+shell. So the code below simply tries all the candidates, and if it arrives
+at the end then none was good:
+
+<<function [[TinyShell.exec]]>>=
+(* Runs the program in place of the shell's child. It never returns:
+ * when no program is found, the child exits. *)
+let exec (caps : < Cap.exec; Cap.stderr; .. >) (argv : string list) : 'a =
+  let name = List.hd argv in
+  let why =
+    List.fold_left (fun _ f ->
+        TSys.exec caps (Fpath.v f) argv (environment ()))
+      "not found" (candidates name) in
+  TSys.eprint caps (name ^ ": " ^ why ^ "\n");
+  TSys.exit caps (Exit.Code 1)
+@
+
+<<function [[TinyShell.environment]]>>=
+(* the variables, as the environment of a program run *)
+let environment () : string list =
+  Hashtbl.fold (fun x v acc ->
+    if x = "*" then acc else (x ^ "=" ^ to_env v) :: acc)
+    vars []
+@
+
+\subsection{[[fork()]] is not free}
+
+%claude:
+A shell should then run a program with [[fork()]] followed by [[exec()]]. It is
+elegant, because between the two calls the child can prepare its
+descriptors with ordinary code. But it has a cost. tiny-machine has no
+pages (Chapter~\ref{chap:memory}), so the kernel copies the whole memory of the shell, more
+than one megabyte, and [[exec()]] throws the copy away immediately. When t-IX builds itself, this
+copy was the loop where the kernel spent the most time. So the shell
+first tries another call, in [<TinyShell.spawn()>], which starts a program without copying anything. [<TinyShell.launch()>]
+chooses between the two:
+
+<<function [[TinyShell.spawn]]>>=
+(* [spawn caps argv] starts the program without a fork, found in $PATH
+ * as exec() finds it, and returns its pid. Returns None where the
+ * system has no spawn (TinyLibSystem's Unix one fails) or the program
+ * is not found. *)
+let spawn (caps : < Cap.open_in; Cap.fork; Cap.exec; Cap.stdout;
+                    Cap.stderr; .. >) (argv : string list) : TSys.pid option =
+  let exists f = TSys.exists caps (Fpath.v f) in
+  let* f = List.find_opt exists (candidates (List.hd argv)) in
+  TSys.flush caps;
+  try TSys.spawn caps (Fpath.v f) argv with Failure _ -> None
+@
+
+<<function [[TinyShell.launch]]>>=
+(* [launch caps argv] starts the program in a child and returns its pid.
+ *
+ * opti: it spawns the program where the system can (tiny-kernel),
+ * instead of forking then exec'ing. A fork copies the shell's whole
+ * partition, a megabyte and more for an ML program, only for exec to
+ * throw it away; that copy was the kernel's hottest loop (k_copy) in a
+ * build, where rc runs every recipe's commands
+ * (plan_tiny_self_speed.md).
+ *
+ * The spawned child has the shell's fds as they are at the spawn, the
+ * redirections included (with_fds() runs around command()), and also those
+ * the library opened for itself (TinyLibSystem's private_fds), open and
+ * unused, which an exec would have closed. Without a spawn, or when the
+ * program is not found, it forks and execs as before: exec() reports
+ * "not found", and passes the variables as the environment
+ * (tiny-kernel has none).
+ *
+ * Windows has no fork, only CreateProcess, a spawn; fork's cost and its
+ * other troubles are Baumann et al.'s "A fork() in the road" (HotOS
+ * 2019).
+ * old: fork caps (fun () -> exec caps argv), always *)
+let launch (caps : < Cap.open_in; Cap.fork; Cap.exec; Cap.exit; Cap.stdout;
+                     Cap.stderr; .. >) (argv : string list) : TSys.pid =
+  match spawn caps argv with
+  | Some pid -> pid
+  | None -> fork caps (fun () -> exec caps argv)
+@
+
+%claude:
+Windows has only a call of this kind, and some people think that \unix should abandon
+[[fork()]] for the same reason~\cite{fork-road}.
+
+%claude:
+The [[let*]] in [<TinyShell.spawn()>] works on an option. If no candidate exists,
+the function returns [[None]] immediately, and the rest is not executed.
+
+\subsection{Redirections}
+
+%claude:
+In the classical design, the child does the redirections of a
+command, just before [[exec()]]. It seems natural, but then a builtin or a function, which have no child,
+need something else. Here the shell always changes its own descriptors, runs the command,
+whatever it is, and puts them back. This is what [<TinyShell.with_fds()>] does around the function [[f]]:
+
+<<function [[TinyShell.with_fds]]>>=
+(* [with_fds changes f] opens each fd on its file, runs f, then puts
+ * each fd back *)
+let with_fds (caps : < Cap.open_in; Cap.open_out; .. >)
+    (changes : (TSys.fd * Fpath.t * mode) list) (f : unit -> unit) : unit =
+  (* -v: printed before any fd changes, so that a 2> does not take it *)
+  changes |> List.iter (fun (n, file, mode) ->
+    let verb =
+      match mode with
+      | Read -> "reading" | Write -> "writing" | Append -> "appending" in
+    Logs.info (fun m -> m "%s %s (fd %d)" verb (Fpath.to_string file) n));
+  TSys.flush caps;
+  let saved = List.map (fun (n, _, _) -> n, TSys.save n) changes in
+  let restore () =
+    TSys.flush caps;
+    List.rev saved |> List.iter (fun (n, s) ->
+      match s with
+      | Some s -> TSys.dup2 s n; TSys.close s
+      | None -> TSys.close n)
+  in
+  let change (n, file, mode) =
+    (* (not close-on-exec, as it was: it is closed two lines down) *)
+    let f =
+      try
+        (match mode with
+         | Read -> TSys.open_in caps file
+         | Write -> TSys.open_out caps file
+         | Append -> TSys.open_append caps file)
+      with Failure m -> error (Fpath.to_string file ^ ": " ^ m) in
+    TSys.dup2 f n;
+    TSys.close f
+  in
+  (try List.iter change changes with e -> restore (); raise e);
+  Fun.protect restore f
+@
+
+%claude:
+Since a child inherits the descriptors of its parent, a program sees the
+redirections as well. The two last lines are important. If the second file cannot be opened, the
+first descriptor was already changed, and must be restored. And
+[[Fun.protect]] restores the descriptors even if the command raises an exception, for example
+because of an [[exit]] between braces.
+
+\section{Evaluation}
+\label{sec:shell-run}
+
+%claude:
+We have all the parts, and we can come back to [<TinyShell.run()>], the central function of the shell, which
+[<TinyShell.source()>] calls for each command:
+
+<<function [[TinyShell.run]]>>=
+(* [run caps e c] runs c; e says whether -e applies here, which it does
+ * not in a condition *)
+let rec run (caps : < caps; .. >) (e : bool) (c : cmd) : unit =
+  let run = run caps e and cond = run caps false and words = words caps in
+  match c with
+  | Simple (ws, rs) -> simple caps Waited ws rs; check e
+  | Empty -> ()
+  | Seq (a, b) -> run a; stop (); run b
+  <<[[TinyShell.run()]] background>>
+  <<[[TinyShell.run()]] conditions>>
+  <<[[TinyShell.run()]] loops>>
+  <<[[TinyShell.run()]] definitions>>
+  | Brace (c, rs) -> with_fds caps (redirs caps rs) (fun () -> run c)
+  <<[[TinyShell.run()]] subshell>>
+  | Pipe _ -> set_status (pipe_status (pipeline caps e c)); check e
+  <<[[TinyShell.run()]] matching>>
+@
+
+%claude:
+The first line defines three abbreviations. [[cond]] is [<TinyShell.run()>] with [[e]] equal to
+[[false]], to evaluate a condition. This argument is for the option [[-e]], which ends the
+shell at the first command that fails. The command [[if(test -f x)]] can fail, it is even its purpose, so
+[<TinyShell.check()>] must know where it is:
+
+<<constant [[TinyShell.eflag]]>>=
+(* -e: a failure ends the shell, outside a condition *)
+let eflag = ref false
+@
+<<function [[TinyShell.check]]>>=
+(* [check e] is called after a command's status is set, once the fds
+ * are put back (a 2> would take the message): with -v it prints a
+ * failure, and with -e it ends the shell on one. *)
+let check (e : bool) : unit =
+  let s = status () in
+  if not (truth s) then begin
+    Logs.info (fun m -> m "status %s" s);
+    if !eflag && e then raise (Exits s)
+  end
+@
+
+%claude:
+The option [[-e]] is important for t-IX, because the recipes of the
+Buildfiles are executed with it.
+
+\subsection{Conditions and loops}
+
+%claude:
+There are no booleans. The operators [[&&]], [[||]], and [[!]], and the
+statement [[if]], look only at the status left by the previous command:
+
+<<[[TinyShell.run()]] conditions>>=
+| And (a, b) -> cond a; if truth (status ()) then run b
+| Or (a, b) -> cond a; if not (truth (status ())) then run b
+| Not c -> cond c; set_status (if truth (status ()) then "false" else "")
+| If (c, body) -> cond c; if truth (status ()) then run body
+@
+
+<<[[TinyShell.run()]] loops>>=
+| While (c, body) ->
+    let rec loop () =
+      stop (); cond c; if truth (status ()) then (run body; loop ()) in
+    loop ()
+| For (x, list, body) ->
+    List.iter (fun v -> stop (); set x [ v ]; run body) (words list)
+@
+
+%claude:
+Usually a condition calls a program such as [[test]]. For strings it is not needed, thanks to the
+command \verb+~+, which compares a value with patterns:
+
+<<[[TinyShell.run()]] matching>>=
+| Match args ->
+    (* ~ subject pattern ...: the words are taken as they are, NOT
+     * GLOBBED; there is no redirection, since ~ writes nothing *)
+    let found =
+      match List.concat_map (word caps) args with
+      | s :: pats -> List.exists (fun p -> matches p (unescape s)) pats
+      | [] -> false in
+    set_status (if found then "" else "no match")
+@
+
+%claude:
+The patterns must arrive to [<TinyShell.matches()>] with their stars, so this
+case calls [<TinyShell.word()>] and not [<TinyShell.words()>], which would replace them by names of files.
+
+\subsection{Functions and variables}
+
+<<[[TinyShell.run()]] definitions>>=
+| Fn (f, body) -> Hashtbl.replace fns f body
+| Assign (x, v, None) -> set x (words v)
+| Assign (x, v, Some c) -> local x (words v) (fun () -> run c)
+@
+
+%claude:
+A function is its tree, put in the table [<TinyShell.fns>]. And there is nothing else to do,
+since the tree is also what [<TinyShell.run()>] executes.
+
+\subsection{Simple commands}
+
+%claude:
+For a simple command, the words are expanded by [<TinyShell.words()>], then the redirections are
+made by [<TinyShell.with_fds()>], and [<TinyShell.command()>] does the rest:
+
+<<function [[TinyShell.simple]]>>=
+(* a simple command: its words, printed with -v as it runs (rc's -x) *)
+and simple (caps : < caps; .. >) (mode : exec_mode) ws rs : unit =
+  let argv : value = words caps ws in
+  Logs.info (fun m -> m "run %s" (String.concat " " argv));
+  with_fds caps (redirs caps rs) (fun () -> command caps mode argv)
+@
+
+<<function [[TinyShell.redirs]]>>=
+and redirs (caps : < caps; .. >) (rs : redir list)
+    : (TSys.fd * Fpath.t * mode) list =
+  rs |> List.map (fun (n, mode, w) ->
+    match words caps [ w ] with
+    | [ "" ] -> error "no file name"
+    | [ file ] -> n, Fpath.v file, mode
+    | _ -> error "a redirection needs one file")
+@
+
+%claude:
+The first word of a command can be a function, a builtin, or a program, and they are
+searched in this order:
+
+<<function [[TinyShell.command]]>>=
+(* [command caps mode argv] runs a function, a builtin or a program *)
+and command (caps : < caps; .. >) (mode : exec_mode) (argv : string list)
+    : unit =
+  match argv with
+  | [] -> ()
+  (* a function's body is no condition, even called from one *)
+  | f :: args when Hashtbl.mem fns f ->
+      local "*" args (fun () -> run caps true (Hashtbl.find fns f))
+  | b :: args when List.mem b builtins ->
+      builtin caps b args
+  | _ ->
+      (match mode with
+       | In_place -> exec caps argv
+       | Waited -> set_status (wait caps (launch caps argv)))
+@
+
+%claude:
+For a program there are two possibilities. Usually the shell starts it in a child
+and waits. But the shell may already be a child, created for the stage of a pipe, with nothing
+to do after this program. In this case a second child is not needed, and
+the shell gives its own process to the program. The type [<TinyShell.exec_mode>] says which case it is, and
+[<TinyShell.child()>] is where the second one comes from:
+
+<<type [[TinyShell.exec_mode]]>>=
+(* Where a simple command's program runs. Waited: in a child, started
+ * (spawned or forked) while the shell waits for it, as for a command
+ * typed. In_place: in place of the current process, exec'd without a
+ * fork, when that process is a child shell with nothing left to do
+ * (child(), for a pipe's stage, & or @), as rc does: one process
+ * instead of a child of the child that this one would only wait for. *)
+type exec_mode = Waited | In_place
+@
+
+<<function [[TinyShell.child]]>>=
+(* [child caps e c] runs c in a forked shell, as the last thing it does:
+ * a program is exec'd in place (In_place) *)
+and child (caps : < caps; .. >) (e : bool) (c : cmd) : unit =
+  match c with
+  | Simple (ws, rs) -> simple caps In_place ws rs
+  | c -> run caps e c
+@
+
+\subsection{Pipes}
+
+%claude:
+The tree of [[a|b|c]] is [[Pipe (Pipe (a, b), c)]]. A direct
+translation would create a shell for [[a|b]], which would create two others.
+[<TinyShell.pipeline()>] first puts the stages in a list:
+
+<<function [[TinyShell.pipeline]]>>=
+(* [pipeline caps e c] runs a pipe and returns its stages' statuses,
+ * left to right. The shell forks each stage but the last, which it runs
+ * itself, and each child execs its command in place (child()). So
+ * a|b|c|d costs four processes, not seven (TinyShell.mli's archi:).
+ * old: a|b|c, the tree Pipe (Pipe (a, b), c), ran a|b in a child
+ * shell, which forked for a and for b, and so on to the left *)
+and pipeline (caps : < caps; .. >) (e : bool) (c : cmd)
+    : TSys.status list =
+  (* a|b|c's stages, left to right: the tree is Pipe (Pipe (a, b), c) *)
+  let rec stages (c : cmd) (acc : cmd list) : cmd list =
+    match c with Pipe (a, b) -> stages a (b :: acc) | c -> c :: acc in
+  let saved = Option.get (TSys.save 0) in
+  let pids = ref [] in
+  let rec go = function
+    | [ last ] -> run caps e last
+    | c :: rest ->
+        let r, w = TSys.pipe caps in
+        pids := into caps w r (fun () -> child caps e c) :: !pids;
+        TSys.close w;
+        TSys.dup2 r 0;
+        TSys.close r;
+        go rest
+    | [] -> ()
+  in
+  (* (when a stage cannot be forked, the ones that were are waited for) *)
+  (try
+     Fun.protect
+       (fun () -> TSys.flush caps; TSys.dup2 saved 0; TSys.close saved)
+       (fun () -> go (stages c []))
+   with ex ->
+     List.iter (fun pid -> ignore (wait caps pid)) !pids; raise ex);
+  let last = status () in
+  List.map (wait caps) (List.rev !pids) @ [ last ]
+@
+
+%claude:
+For each stage except the last one, the shell makes a pipe, and a child that writes in
+it. Then the read side of the pipe becomes the descriptor 0 of the shell
+itself, and the loop continues with the next stage, which will inherit it:
+\begin{vdiagram}
+   a | b | c                       the shell's fd 0
+                                   the terminal
+   pipe 1, a child for a           the read side of pipe 1
+   pipe 2, a child for b           the read side of pipe 2
+   c is run by the shell
+   the end                         the terminal, put back
+\end{vdiagram}
+
+<<function [[TinyShell.into]]>>=
+(* [into w r f] runs f in a child whose standard output is w, the pipe's
+ * other end r closed there *)
+let into (caps : < Cap.fork; Cap.stderr; .. >) (w : TSys.fd) (r : TSys.fd)
+    (f : unit -> unit) : TSys.pid =
+  fork caps (fun () ->
+    TSys.dup2 w 1; TSys.close w; TSys.close r; f ())
+@
+
+%claude:
+[<TinyShell.into()>] runs a stage in a child. Each process must close the sides of the pipes that it does not use. This is not only to be clean.
+The reader of a pipe sees the end of the file when {\em all} the
+descriptors for writing are closed. If the shell kept one, [[wc]] would wait forever.
+
+\subsection{Processes in the background}
+
+<<[[TinyShell.run()]] background>>=
+| Async c ->
+    let pid = fork caps (fun () -> child caps e c) in
+    background := pid :: !background;
+    set "apid" [ string_of_int pid ]
+@
+
+<<constant [[TinyShell.background]]>>=
+let background : TSys.pid list ref = ref []
+@
+
+%claude:
+The number of the process is in [[$apid]], and the shell remembers all of them in [<TinyShell.background>] for the
+builtin [[wait]].
+
+%claude:
+The command [[@]] also runs its argument in a child, but the shell waits for it. It is used to
+change the directory or the variables for a few commands only:
+
+<<[[TinyShell.run()]] subshell>>=
+| Subshell c ->
+    set_status (wait caps (fork caps (fun () -> child caps e c))); check e
+@
+
+\subsection{Builtins}
+
+%claude:
+A few commands cannot be programs. If [[cd]] was one, it would change the
+directory of its own process, and exit. So the shell must do it itself:
+
+<<constant [[TinyShell.builtins]]>>=
+(* The builtins: what a child could not do for the shell (cd, exit,
+ * shift change the shell itself; wait waits for its own children).
+ * The rest of rc's (eval, ., whatis...) are dropped (TinyShell.mli);
+ * ~ is a keyword, its own node (Match) *)
+let builtins = [ "cd"; "exit"; "shift"; "wait" ]
+@
+
+<<function [[TinyShell.builtin]]>>=
+(* [builtin caps b args] runs b, one of builtins, with args; a wrong
+ * number of arguments is reported as rc does *)
+let builtin (caps : < Cap.chdir; Cap.wait; Cap.stderr; .. >) (b : string)
+    (args : string list) : unit =
+  let usage u st = TSys.eprint caps ("Usage: " ^ u ^ "\n"); set_status st in
+  match b, args with
+  | "cd", ([] | [ _ ]) ->
+      let dir =
+        match args with [ d ] -> d | _ -> String.concat "" (get "HOME") in
+      (try TSys.chdir caps (path dir); set_status ""
+       with Failure m ->
+         TSys.eprint caps ("Can't cd " ^ dir ^ ": " ^ m ^ "\n");
+         set_status "can't cd")
+  | "cd", _ -> usage "cd [directory]" "can't cd"
+  | "exit", _ -> raise (Exits (match args with s :: _ -> s | [] -> status ()))
+  | "shift", ([] | [ _ ]) ->
+      let n = match args with [ n ] -> (int_of_string_opt n ||| 1) | _ -> 1 in
+      set "*" (List.filteri (fun i _ -> i >= n) (get "*"));
+      set_status ""
+  | "shift", _ -> usage "shift [n]" "shift usage"
+  | "wait", [] ->
+      List.iter (fun pid -> set_status (wait caps pid)) (List.rev !background);
+      background := []
+  | _ -> error ("Usage: " ^ b)
+@
+
+\section{The terminal}
+\label{sec:shell-terminal}
+
+%claude:
+At the terminal the shell has another problem: it does not know if the
+command is finished. After \verb+for(i in a b) {+ it must wait for more lines. The
+trick is to do nothing special in [<TinyShell.body()>]. The text typed until now is parsed
+from its beginning, and if there is an error exactly at the end of the text, then the command
+is not finished. This is why [<TinyShell.interactive()>] is longer than [<TinyShell.source()>]:
+
+<<function [[TinyShell.interactive]]>>=
+(* Runs the commands typed at a terminal, each one once it is complete.
+ * A line that leaves the parser at the end of the text, inside a brace
+ * or a quote, is continued on the next line, prompted by a tab. An
+ * interrupt ends the program running, and the shell gives up the rest
+ * of the command (stop), as rc. *)
+let interactive (caps : < caps; Cap.stdin; Cap.signal; .. >) =
+  TSys.catch_interrupt caps;
+  typed := (fun () -> TSys.interrupted caps);
+  prompting := true;
+  let buf = Buffer.create 80 in
+  let rec loop () =
+    TSys.flush caps;
+    TSys.eprint caps (if Buffer.length buf = 0 then "% " else "\t");
+    match TSys.read_line caps with
+    | None -> ()
+    | Some line ->
+        Buffer.add_string buf (line ^ "\n");
+        let text = Buffer.contents buf in
+        let p = { lx = { text; pos = 0 }; ahead = None } in
+        (* (an error at the text's end means that the command goes on,
+         * on the next line) *)
+        (match
+           (try Some (parsed (body p (( = ) EOF)))
+            with Error m ->
+              if p.lx.pos < String.length text then
+                (Buffer.clear buf; set_status (die caps m));
+              None)
+         with
+         | Some c ->
+             Buffer.clear buf;
+             interrupted := false; ignore (!typed ());
+             (try run caps true c
+              with
+              | Interrupted -> ()
+              | Error m -> set_status (die caps m)
+              | Failure m -> set_status (die caps m))
+         | None -> ());
+        loop ()
+  in
+  loop ()
+@
+
+%claude:
+An error before the end is a real error. The text is forgotten, and the
+message printed. The prompt is [[%]], and a tab when the command continues.
+
+\subsection{Interrupts}
+
+%claude:
+When the user types [[^C]], the program that runs is ended by the kernel. But if the
+command was a loop, the shell would start the next program. So [<TinyShell.run()>] calls [<TinyShell.stop()>] at each
+iteration, and between two commands:
+
+<<constants [[TinyShell]] interrupts>>=
+(* ^C at the prompt (interactive's): typed (TinyLibSystem.interrupted(),
+ * which interactive() sets, where the capability is), or a child that a
+ * signal ended (interrupted). A loop or a ; then goes no further
+ * (stop), where it went on to the next command, and a loop of builtins
+ * never ended. A script is ended by ^C itself, as rc's *)
+let prompting = ref false
+let interrupted = ref false
+let typed : (unit -> bool) ref = ref (fun () -> false)
+@
+
+<<function [[TinyShell.stop]]>>=
+let stop () =
+  if !prompting && (!typed () || !interrupted) then
+    (interrupted := false; raise Interrupted)
+@
+
+<<exception [[TinyShell.Interrupted]]>>=
+(* ^C at the prompt: what runs is given up, back to the prompt *)
+exception Interrupted
+@
+
+%claude:
+The exception [<TinyShell.exn.Interrupted>] goes up to [<TinyShell.interactive()>], which prints a new prompt. The
+global [<TinyShell.typed>] is a function, because asking the system whether [[^C]] was typed needs a
+capability, and only [<TinyShell.interactive()>] has it.
+
+\section{Debugging}
+
+%claude:
+With the option [[-v]] the shell prints each command that it runs, after the
+expansion of its words. This is the option [[-x]] of rc, and it is usually enough to understand a script. With
+[[-debug]] it also prints the tree of each command, with the
+function derived from the types. This is done in [<TinyShell.parsed()>], which we saw between
+[<TinyShell.body()>] and [<TinyShell.run()>]:
+
+<<function [[TinyShell.parsed]]>>=
+(* prints a parsed command's tree with -debug, and returns it *)
+let parsed (c : cmd) : cmd =
+  Logs.debug (fun m -> m "%s" (show_cmd c));
+  c
+@
+
+<<functions [[TinyShell]] printers>>=
+(* (for tiny-ml, which leaves the attributes out; through mlpp, under
+ * OCaml or mini-ml, the one derived after the types replaces it;
+ * -debug prints each command's tree with it) *)
+let show_cmd _ = "NO DERIVING"
+[@@warning "-32"]
+
+(* a file descriptor, TSys.fd, an int: written int here so that its
+ * printer is derived, which the tree's printer calls *)
+type fd = int [@@deriving show]
+@
+
+\section{What is missing}
+
+%claude:
+Compared to rc, this shell has no [[switch]], no here documents, no redirection of
+an arbitrary descriptor, and no [[eval]]. None is needed by the recipes and the scripts of t-IX.
+They would be good exercises, and most of them need only a few lines, since the types and the functions above would not
+change.
+
+%******************************************************************************
+\chapter{Utilities and Regular Expressions}
+%******************************************************************************
+\label{chap:utilities}
+%files: TinyUtilities TinyLibRegex
+
+%******************************************************************************
+\chapter{Editor}
+%******************************************************************************
+\label{chap:editor}
+%files: TinyEditorScreen
+
+%******************************************************************************
+\chapter{Build System}
+%******************************************************************************
+\label{chap:build-system}
+%files: TinyBuildSystem
+
+%claude:
+t-IX is made of a few hundred files, in \ocaml, in C, and in assembly. When
+one of them changes, which commands must be executed again, and in which
+order? Answering by hand is boring, and forgetting one file gives a bug that is
+not in the source. A {build system} answers for you.
+
+%claude:
+In this chapter, I will present [[TinyBuildSystem]], the command [[build]]
+of t-IX ([[tiny-build]] on the host). It keeps the language of
+mk~\cite{mk-successor}, the successor of make~\cite{make} in \plan, which is
+presented in the \book{Builder}. But it does not decide in the same way: make and mk compare dates, and this
+program compares contents. This small change removes many problems, and the
+program is not longer.
+
+\section{Overview}
+
+\subsection{The Buildfile}
+
+%claude:
+The dependencies are described in a file, the {\em Buildfile}. Its
+language is explained by the help of the program:
+
+<<constant [[TinyBuildSystem.usage]]>>=
+let usage =
+  "usage: tiny-build [-f Buildfile] [-j N] [-n] [-g] [-t]\n"
+  ^ "                  [NAME=value ...] [target ...]"
+@
+
+<<constant [[TinyBuildSystem.help]]>>=
+(* What -h prints: the usage, what each option does, and an example of
+ * each of a Buildfile's five kinds of lines *)
+let help = usage ^ {|
+
+tiny-build remakes the targets that are out of date, following the rules
+of the Buildfile (-f names another one). A target is out of date when the
+contents of what it is made from changed, whatever their times: the stamps
+that say so are kept in .tiny-build.
+-j N: runs up to N recipes at once. A recipe sees N as $NPROC (mk's name)
+      to pass it on to a build it runs: cd dir && build -j $NPROC.
+-n: prints the recipes without running them.
+-g: prints the graph, for dot.
+-t: prints each recipe's time as it ends. At the end, it prints the times
+    by kind of target (bin/*, ml/*.s) and the time spent outside recipes
+    (the digests, the graph); when recipes ran in parallel, their total
+    instead and how many ran at once on average. Last, it prints the
+    critical path: the longest chain of recipes, each waiting for the one
+    before it. No -j makes a build shorter than this chain, so to use more
+    cores, make its recipes faster or drop prerequisites they do not need.
+NAME=value sets a variable, over the Buildfile's value, as in mk. On the
+host, tiny-build TINY=tiny- runs tiny-ml, tiny-cc... for a Buildfile that
+says ${TINY}ml.
+
+A Buildfile has five kinds of lines, and that is all its syntax:
+  # a comment
+  OBJS = hello.o world.o          a variable: a list of words
+  SRCS = ${OBJS:%.o=%.c}          a substitution: each word changed by a
+                                  pattern, in a variable's or a rule's line
+  hello: $OBJS                    a rule: targets, then prerequisites
+      cc -o $target $prereq       its recipe: the lines that start with a
+                                  blank, run by rc -e
+  %.o: %.c                        a pattern rule: % matches the stem
+      cc -c $stem.c
+  lib/&.o: lib/&.c                & matches a stem with no / or . in it
+  <.depend                        an include, read if the file exists
+
+tiny-build then makes hello, the first rule's target. After a comment is
+added to world.c, it recompiles world.c but relinks nothing, since world.o
+came out the same.
+|}
+@
+
+%claude:
+A {rule} says that some {targets} are made from some {prerequisites}, by
+some commands, the {recipe}. The recipe is a script for the shell of the previous chapters
+(Chapter~\ref{chap:shell}), so there is no second language to learn for the
+commands. A {pattern rule} such as [[%.o: %.c]] is a rule for
+all the files of one kind. The part of the name that matches the
+[[%]] is called the {stem}.
+
+\subsection{From the Buildfile to the processes}
+
+%claude:
+The program has four steps:
+\begin{vdiagram}
+   Buildfile
+      |  parse()     the rules, and the variables
+      v
+   rules
+      |  graph()     what the target needs, and what that needs, ...
+      v
+   graph
+      |  order()     a list, the prerequisites first
+      v
+   nodes
+      |  build()     the recipes of what is out of date, -j at a time
+      v
+   the target
+\end{vdiagram}
+
+%claude:
+They are the main functions of the interface, whose types say the same thing: the result of [<TinyBuildSystem.parse()>] is
+an argument of [<TinyBuildSystem.graph()>], whose result is given to [<TinyBuildSystem.order()>] and [<TinyBuildSystem.build()>].
+
+<<signatures [[TinyBuildSystem]]>>=
+(* [parse caps fixed chan] returns the rules of the Buildfile read from
+ * chan, in order, and its variables, those in fixed (the command
+ * line's) set first and kept. An included file is read if it exists (a
+ * generated .depend may not yet). An error says its file and line:
+ * "Buildfile:12: undefined variable $X". *)
+val parse :
+  < Cap.open_in; .. > -> (string * string list) list -> Chan.i ->
+  rule list * vars
+
+(* [graph rules exists target] returns the target's node, made from the
+ * rules that name it, or else from the one pattern rule whose
+ * prerequisites can be made. exists says whether a file is at a path. *)
+val graph : rule list -> (Fpath.t -> bool) -> string -> node
+
+(* [order root] returns the nodes under root, each once, prerequisites
+ * first. *)
+val order : node -> node list
+
+(* [build caps options vars store root] makes root: it runs the recipes
+ * of the nodes out of date, up to options#jobs at a time (Kahn's loop,
+ * above), and updates the store's stamps and saves them as each recipe
+ * ends. Returns false if a recipe failed. *)
+val build : < caps; .. > -> options -> vars -> store -> node -> bool
+@
+
+%claude:
+For the Buildfile of the help, and the target [[hello]], here is the graph:
+\begin{vdiagram}
+   hello                 its own rule: cc -o $target $prereq
+    |-- hello.o          the pattern rule, with the stem hello
+    |    '-- hello.c     a source: no rule makes it
+    '-- world.o          the pattern rule, with the stem world
+         '-- world.c     a source
+\end{vdiagram}
+
+\subsection{Out of date by content}
+\label{sec:build-stamps}
+
+%claude:
+make executes a recipe when a prerequisite is more recent than the target.
+This needs only two dates, which the system already keeps, and it was a brilliant idea in 1976. But a date is only an
+indication. A checkout of a version control system gives new dates to
+files that did not change, and everything is compiled again. A backup that is restored has
+old dates, and nothing is. And if you edit the recipe
+itself, or a variable such as [[CFLAGS]], make does not see it.
+
+%claude:
+Here each target has a {stamp}, a digest of its recipe and of the contents of its prerequisites:
+\begin{vdiagram}
+   stamp(hello) = sha1(recipe of hello,
+                       "hello.o", sha1(contents of hello.o),
+                       "world.o", sha1(contents of world.o))
+\end{vdiagram}
+
+%claude:
+SHA-1~\cite{sha1} is a function that gives 20 bytes for any text, and
+two different files never have the same ones by accident. The stamps of the last
+build are kept in the file [[.tiny-build]]. A
+target is up to date if it exists, and if its stamp computed now is the same as
+the one kept.
+
+%claude:
+Let us add a comment in [[world.c]]. The stamp of [[world.o]] changes, since it depends on the contents
+of [[world.c]], and the file is compiled. But a comment changes nothing in the
+code generated, so the new [[world.o]] is identical to the old one.
+The stamp of [[hello]] is then the same as before, and there is no link:
+\begin{vdiagram}
+   file        contents     stamp        recipe
+   world.c     changed
+   world.o     the same     changed      executed
+   hello                    the same     not executed
+\end{vdiagram}
+
+%claude:
+This is called {early cutoff}. The paper {\em Build Systems \`a la Carte}~\cite{build-alacarte} classifies
+the build systems in this way, and this one belongs to the category of the {\em verifying traces}.
+
+\section{Data structures}
+
+<<type [[TinyBuildSystem.target]]>>=
+(* A rule's target: an exact name, or a pattern kept as the text before
+ * and after its % or its &. An & stem, as in mk, has no / or ., so it
+ * matches x.o in one directory but not y/x.o. The .mli says why there
+ * are both. *)
+type target =
+  | Exact of string
+  | Pattern of string * string | Amp of string * string
+@
+
+<<type [[TinyBuildSystem.rule]]>>=
+type rule = {
+  target : target;
+  prereqs : string list;
+  recipe : string option;
+}
+@
+
+%claude:
+A pattern is cut around its [[%]], so [[%.o]] is [[Pattern ("", ".o")]].
+There is a second kind of pattern, with [[&]], whose stem cannot contain a slash or a dot. It
+is needed because one Buildfile makes all the directories of t-IX. The rule
+[[%.o]] matches also [[TinyML/Lexer.o]], but [[&.o]] matches only the files of the directory.
+
+<<function [[TinyBuildSystem.target_of]]>>=
+let target_of (s : string) : target =
+  match s with
+  | [%s pre ^ "%" ^ suf] -> Pattern (pre, suf)
+  | [%s pre ^ "&" ^ suf] -> Amp (pre, suf)
+  | _ -> Exact s
+@
+
+<<function [[TinyBuildSystem.show_target]]>>=
+let show_target = function
+  | Exact s -> s
+  | Pattern (pre, suf) -> pre ^ "%" ^ suf
+  | Amp (pre, suf) -> pre ^ "&" ^ suf
+@
+
+%claude:
+The notation [[[%s pre ^ "%" ^ suf]]] is a pattern for strings, that \ocaml does not
+have. It matches a string that contains a [[%]], and names the two sides.
+Like [[[%mli]]], it is translated by the preprocessor.
+
+%claude:
+From the rules, [<TinyBuildSystem.graph()>] will make nodes. A {node} is one real
+file, without pattern, and its [<TinyBuildSystem.node.deps>] are other nodes:
+
+<<types [[TinyBuildSystem]] node>>=
+type node = {
+  name : string;
+  deps : node list;
+  make : make;
+}
+(* A node is a source, or is made by a recipe; a pattern's recipe comes
+ * with its stem. *)
+and make = Source | Recipe of step
+and step = { text : string; stem : string }
+@
+
+<<type [[TinyBuildSystem.vars]]>>=
+(* the Buildfile's variables, each with its words *)
+type vars = (string, string list) Hashtbl.t
+@
+
+%claude:
+The type [<TinyBuildSystem.store>] is what the program remembers. The first two tables are in
+[[.tiny-build]], and the third one exists only during the execution:
+
+<<type [[TinyBuildSystem.store]]>>=
+(* What tiny-build remembers, a build system's store (the word of "Build
+ * Systems a la Carte"). .tiny-build keeps the first two between runs:
+ * the last build's stamps, keyed by node name (they belong to nodes,
+ * not files, so a target like all has one too), and the files'
+ * digests with the size and date they were read at, keyed by path. The
+ * third is the paths looked at in this run, each once, with the digest
+ * of the file there, None when there is none (all's). *)
+type store = {
+  stamps : (string, Sha1.t) Hashtbl.t;
+  known : (Fpath.t, int * int * Sha1.t) Hashtbl.t;
+  digested : (Fpath.t, Sha1.t option) Hashtbl.t;
+}
+@
+
+%claude:
+The options of the command line are defined in the interface:
+
+<<type [[TinyBuildSystem.options]]>>=
+(* The command line's (see usage). *)
+type options = {
+  file : Fpath.t;                       (* -f, the Buildfile *)
+  jobs : int;                           (* -j, at least 1 *)
+  dry : bool;                           (* -n *)
+  dot : bool;                           (* -g *)
+  timed : bool;                         (* -t *)
+  fixed : (string * string list) list;  (* the NAME=value, in order *)
+  targets : string list;                (* none: the first rule's *)
+}
+@
+
+<<type [[TinyBuildSystem.caps]]>>=
+(* What tiny-build asks for: processes for the recipes, the files read
+ * (the Buildfile, the digests), .tiny-build written, the clock (-t). *)
+type caps =
+  < Cap.forkew; Cap.env; Cap.open_in; Cap.open_out;
+    Cap.readdir; Cap.clock; Cap.stdout; Cap.stderr >
+@
+
+\section{[[main()]]}
+\label{sec:build-main}
+
+%claude:
+As for the shell, I now switch to a top-down approach, starting with the
+entry point of the program:
+
+<<toplevel [[TinyBuildSystem]]>>=
+let () = TSys.main "tiny-build" main
+@
+
+<<function [[TinyBuildSystem.main]]>>=
+(* Handles -h, and prints an unknown option's error instead of raising
+ * it. *)
+let main (caps : < caps; .. >) (argv : string array) : Exit.t =
+  match Array.to_list argv with
+  | [ _; ("-h" | "--help") ] -> TSys.print caps help; Exit.OK
+  | _ ->
+      (try run caps argv
+       with Bad m -> TSys.eprint caps m; Exit.Code 2)
+@
+
+\subsection{The four steps}
+
+%claude:
+[<TinyBuildSystem.run()>] has the four steps of the overview. It first
+reads the command line and parses the Buildfile. Without argument, the
+target is the one of the first rule:
+
+<<function [[TinyBuildSystem.run]]>>=
+let run (caps : < caps; .. >) (argv : string array) : Exit.t =
+  let began = TSys.millis caps in
+  let o : options = options defaults (List.tl (Array.to_list argv)) in
+  try
+    if not (TSys.exists caps o.file) then
+      error ("no " ^ Fpath.to_string o.file);
+    let rules, vars = TSys.with_open_in caps (parse caps o.fixed) o.file in
+    let targets : string list =
+      match o.targets, rules with
+      | [], r :: _ -> [ show_target r.target ]
+      | [], [] -> error "nothing to build"
+      | ts, _ -> ts in
+    let store : store = load caps in
+    let ok, roots = build_all caps o rules vars store targets in
+    if not o.dry then save caps store;
+    if o.timed then report caps (TSys.millis caps - began) roots;
+    if ok then Exit.OK else Exit.Code 1
+  with Error msg -> Exit.Err msg
+@
+
+%claude:
+Around the build, [<TinyBuildSystem.load()>] and [<TinyBuildSystem.save()>]
+read and write the stamps in [[.tiny-build]]. The build itself is in the
+next function, because the command line can have several targets, which are
+built one after the other:
+
+<<function [[TinyBuildSystem.build_all]]>>=
+(* Builds the targets in order, or prints their graphs with -g. A
+ * target's graph is made only after the targets before it are built:
+ * their recipes may create files that graph() checks for when it picks
+ * a rule. Stops at the first target that fails and returns false. Also
+ * returns the roots of the graphs made, which -t's report walks. *)
+let build_all (caps : < caps; .. >) (o : options) (rules : rule list)
+    (vars : vars) (store : store) (targets : string list)
+    : bool * node list =
+  let rec go roots = function
+    | [] -> true, List.rev roots
+    | t :: ts ->
+        let root = graph rules (TSys.exists caps) t in
+        let ok =
+          if o.dot then (print_graph caps root; true)
+          else build caps o vars store root in
+        if ok then go (root :: roots) ts else false, List.rev (root :: roots) in
+  go [] targets
+@
+
+%claude:
+We find again [<TinyBuildSystem.graph()>] and [<TinyBuildSystem.build()>],
+which calls [<TinyBuildSystem.order()>] itself. The rest of the chapter
+follows this pipeline: [<TinyBuildSystem.parse()>] in
+Section~\ref{sec:build-parse}, [<TinyBuildSystem.graph()>] and
+[<TinyBuildSystem.order()>] in Section~\ref{sec:build-graph}, the digests
+and the stamp file in Section~\ref{sec:build-digests}, and
+[<TinyBuildSystem.build()>] in Section~\ref{sec:build-build}.
+
+\subsection{The command line}
+
+%claude:
+The options are applied one by one to [<TinyBuildSystem.defaults>]. An
+unknown one raises [<TinyBuildSystem.exn.Bad>], which
+[<TinyBuildSystem.main()>] shows to the user:
+
+<<exception [[TinyBuildSystem.Bad]]>>=
+exception Bad of string
+@
+
+<<constant [[TinyBuildSystem.defaults]]>>=
+let defaults : options =
+  { file = Fpath.v "Buildfile"; jobs = 1; dry = false; dot = false;
+    timed = false; fixed = []; targets = [] }
+@
+
+<<function [[TinyBuildSystem.options]]>>=
+(* Returns o with the command line's arguments applied. An unknown
+ * option raises Bad (old: Arg.parse_argv, for these four options). *)
+let rec options (o : options) (args : string list) : options =
+  let bad x =
+    raise (Bad ("tiny-build: unknown option '" ^ x ^ "'\n" ^ usage
+                ^ "   (-h: how)\n")) in
+  match args with
+  | "-f" :: f :: rest -> options { o with file = Fpath.v f } rest
+  | "-j" :: [%view int_of_string_opt (Some n)] :: rest ->
+      options { o with jobs = max 1 n } rest
+  | "-j" :: n :: _ -> bad ("-j " ^ n)
+  | "-n" :: rest -> options { o with dry = true } rest
+  | "-g" :: rest -> options { o with dot = true } rest
+  | "-t" :: rest -> options { o with timed = true } rest
+  | x :: _ when x <> "" && x.[0] = '-' -> bad x
+  | [%s name ^ "=" ^ value] :: rest ->
+      options { o with fixed = o.fixed @ [ name, words value ] } rest
+  | a :: rest -> options { o with targets = o.targets @ [ a ] } rest
+  | [] -> o
+@
+
+\section{Reading a Buildfile}
+\label{sec:build-parse}
+
+\subsection{Lines}
+
+%claude:
+There is no lexer, and no grammar. The syntax is made of lines, and the kind of a line is found by looking at
+a few characters. [<TinyBuildSystem.lines()>] first cuts the text in numbered lines, for the error messages. The lines
+that end with a backslash are joined to the next one:
+
+<<function [[TinyBuildSystem.lines]]>>=
+(* Splits the text into lines numbered from 1. A backslash at the end of
+ * a line joins the next line to it, as ocamldep breaks its long lines;
+ * the joined line keeps the first one's number. *)
+let lines (text : string) : (int * string) list =
+  let ends_continued l = l <> "" && l.[String.length l - 1] = '\\' in
+  (* joins to l the lines it continues; returns the joined line, how
+   * many lines it took, and the lines after them *)
+  let rec joined l k = function
+    | next :: rest when ends_continued l ->
+        joined (String.sub l 0 (String.length l - 1) ^ " " ^ next) (k + 1)
+          rest
+    | rest -> l, k, rest in
+  let rec go n acc = function
+    | [] -> List.rev acc
+    | l :: rest ->
+        let l, k, rest = joined l 1 rest in
+        go (n + k) ((n, l) :: acc) rest in
+  go 1 [] (String.split_on_char '\n' text)
+@
+
+<<function [[TinyBuildSystem.is_recipe]]>>=
+(* a recipe's line starts with a blank *)
+let is_recipe (l : string) : bool = l <> "" && (l.[0] = '\t' || l.[0] = ' ')
+@
+
+<<function [[TinyBuildSystem.strip]]>>=
+(* removes a line's comment *)
+let strip (l : string) : string =
+  match l with [%s code ^ "#" ^ _comment] -> code | _ -> l
+@
+
+%claude:
+A recipe is all the lines after a rule that start with a blank. For make, it must be a
+tab, and this is maybe the most famous mistake of its design. Any blank is good here:
+
+<<function [[TinyBuildSystem.recipe_of]]>>=
+(* Takes the recipe at the head of the lines, with its lines trimmed.
+ * Returns it (None when there is none) and the lines after it. *)
+let recipe_of (ls : (int * string) list)
+    : string option * (int * string) list =
+  let rec go acc = function
+    | (_, r) :: rs when is_recipe r -> go (String.trim r :: acc) rs
+    | rs -> String.concat "\n" (List.rev acc), rs in
+  let body, rest = go [] ls in
+  (if body = "" then None else Some body), rest
+@
+
+%claude:
+A variable is recognized by its [[=]], and a rule by its [[:]]. But
+\verb+${OBJS:%.o=%.c}+ contains both, so [<TinyBuildSystem.outside()>] ignores what is between braces.
+[<TinyBuildSystem.split_of()>] then says which one comes first:
+
+<<function [[TinyBuildSystem.outside]]>>=
+(* The index of the first c in l outside any ${...}: a ${X:from=to}
+ * contains both = and :, which must not split the line. *)
+let outside (c : char) (l : string) : int option =
+  let n = String.length l in
+  let rec go i depth =
+    if i >= n then None
+    else
+      match l.[i] with
+      | '{' when i > 0 && l.[i - 1] = '$' -> go (i + 1) (depth + 1)
+      | '}' when depth > 0 -> go (i + 1) (depth - 1)
+      | ch when ch = c && depth = 0 -> Some i
+      | _ -> go (i + 1) depth in
+  go 0 0
+@
+
+<<type [[TinyBuildSystem.split]]>>=
+(* Where a line splits: at its = for a variable, or at its : for a
+ * rule, whichever comes first. *)
+type split = Var_at of int | Rule_at of int | Neither
+@
+
+<<function [[TinyBuildSystem.split_of]]>>=
+let split_of (l : string) : split =
+  match outside '=' l, outside ':' l with
+  | Some i, Some j when i < j -> Var_at i
+  | Some i, None -> Var_at i
+  | _, Some j -> Rule_at j
+  | None, None -> Neither
+@
+
+\subsection{Variables}
+
+%claude:
+The value of a variable is a list of words, like in the shell:
+
+<<function [[TinyBuildSystem.words]]>>=
+let words (s : string) : string list =
+  String.split_on_char ' ' (String.map (fun c -> if c = '\t' then ' ' else c) s)
+  |> List.filter (( <> ) "")
+@
+
+%claude:
+The use of a variable has three forms. The function [<TinyBuildSystem.use_at()>] reads one of them, at
+the position of a [[$]]:
+
+<<type [[TinyBuildSystem.use]]>>=
+(* A use of a variable, found at a $ in a line: $X, ${X}, or
+ * ${X:from=to} with its substitution. next is the index just after it. *)
+type use = { var : string; subst : (string * string) option; next : int }
+@
+
+<<function [[TinyBuildSystem.use_at]]>>=
+let use_at (s : string) (i : int) : use =
+  let n = String.length s in
+  let is_name c =
+    c = '_' || ('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z')
+    || ('0' <= c && c <= '9') in
+  let rec name_end j = if j < n && is_name s.[j] then name_end (j + 1) else j in
+  if i + 1 < n && s.[i + 1] = '{' then begin
+    let j = name_end (i + 2) in
+    let name = String.sub s (i + 2) (j - i - 2) in
+    match String.index_from_opt s j '}' with
+    | None -> error ("${" ^ name ^ ": no closing brace")
+    | Some c ->
+        (* (the text between the name and the brace: "" or :from=to) *)
+        let rest = String.sub s j (c - j) in
+        let subst =
+          match rest with
+          | "" -> None
+          | [%s ":" ^ from ^ "=" ^ to_] -> Some (from, to_)
+          | _ -> error ("${" ^ name ^ rest ^ "}: not ${X} nor ${X:from=to}") in
+        { var = name; subst; next = c + 1 }
+  end
+  else
+    let j = name_end (i + 1) in
+    { var = String.sub s (i + 1) (j - i - 1); subst = None; next = j }
+@
+
+%claude:
+The third form changes each word with a pattern, by [<TinyBuildSystem.subst_word()>]. It is used a lot to go from a list of modules
+to a list of files:
+
+<<function [[TinyBuildSystem.subst_word]]>>=
+(* [subst_word from to w] applies mk's ${X:from=to} to the word w. The %
+ * in from matches any part of w, the stem, and the % in to puts it
+ * back: from % and to TinyLibCore/%.tmi turn Stdlib into
+ * TinyLibCore/Stdlib.tmi. A word that does not match stays as it is. *)
+let subst_word (from : string) (to_ : string) (w : string) : string =
+  match String_.cut '%' from with
+  | None -> error ("${...:" ^ from ^ "=...}: no % in the pattern")
+  | Some (pre, post) ->
+      let n = String.length w and lp = String.length pre
+      and ls = String.length post in
+      if n >= lp + ls && String.sub w 0 lp = pre
+         && String.sub w (n - ls) ls = post
+      then
+        let stem = String.sub w lp (n - lp - ls) in
+        String.concat stem (String.split_on_char '%' to_)
+      else w
+@
+
+%claude:
+Finally, [<TinyBuildSystem.expand()>] replaces the variables of a line:
+
+<<function [[TinyBuildSystem.expand]]>>=
+(* Replaces $X and ${X} by the value of X, and ${X:from=to} by X's words,
+ * each changed by the pattern (subst_word()). An unknown X is an error,
+ * except when a recipe is printed (keep): then it is left for the
+ * shell, as a substitution is. *)
+let expand (keep : bool) (vars : vars) (s : string) : string =
+  let b = Buffer.create (String.length s) and n = String.length s in
+  let rec go i =
+    if i < n then
+      if s.[i] = '$' && i + 1 < n then begin
+        let u = use_at s i in
+        let as_written () = String.sub s i (u.next - i) in
+        Buffer.add_string b
+          (match Hashtbl.find_opt vars u.var, u.subst with
+           | Some v, None -> String.concat " " v
+           (* (a recipe is printed as the shell will run it: as in mk,
+            * substitutions are done in rules and variables, not in
+            * recipes) *)
+           | Some _, Some _ when keep -> as_written ()
+           | Some v, Some (from, to_) ->
+               String.concat " " (List.map (subst_word from to_) v)
+           | None, _ when keep -> as_written ()
+           | None, _ -> error ("undefined variable $" ^ u.var));
+        go u.next
+      end
+      else (Buffer.add_char b s.[i]; go (i + 1)) in
+  go 0;
+  Buffer.contents b
+@
+
+%claude:
+The argument [[keep]] exists because there are two moments to expand. The lines of the rules are
+expanded when they are read, and an unknown variable is an error. The
+recipes are not expanded at all for their execution: the shell receives the variables and does
+it, with its own rules. But a recipe must be printed, and its stamp computed. For that,
+the known variables are replaced, and the others, which may belong to the shell, are kept.
+
+\subsection{Rules}
+
+%claude:
+We can now read the rules and the variables. [<TinyBuildSystem.line()>] reads one line, with the functions
+above, and puts the result in a record of type [<TinyBuildSystem.reading>]:
+
+<<type [[TinyBuildSystem.reading]]>>=
+(* What parse() works with: the command line's variables, which the
+ * Buildfile cannot change, then the variables and the rules read so
+ * far, the last rule first. *)
+type reading = {
+  given : (string * string list) list;
+  vars : vars;
+  mutable rules : rule list;
+}
+@
+
+<<function [[TinyBuildSystem.line]]>>=
+(* [line r l rest] reads the line l; rest holds the lines after it.
+ * Returns the lines left to read, without its recipe if l is a rule,
+ * and the file to include if l is <file. *)
+let line (r : reading) (l : string) (rest : (int * string) list)
+    : (int * string) list * Fpath.t option =
+  match l with
+  | _ when is_recipe l -> error ("a recipe line with no rule: " ^ l)
+  | [%s "<" ^ file] when file <> "" ->
+      let file = String.trim (expand false r.vars file) in
+      rest, Some (Fpath.v file)
+  | _ ->
+      let l = strip l in
+      (* the words of l from a to b, expanded *)
+      let words_in a b = words (expand false r.vars (String.sub l a (b - a))) in
+      match split_of l with
+      | Var_at i ->
+          let name = String.trim (String.sub l 0 i) in
+          if not (List.mem_assoc name r.given) then
+            Hashtbl.replace r.vars name (words_in (i + 1) (String.length l));
+          rest, None
+      | Rule_at j ->
+          let recipe, rest = recipe_of rest in
+          let prereqs = words_in (j + 1) (String.length l) in
+          words_in 0 j |> List.iter (fun t ->
+            r.rules <- { target = target_of t; prereqs; recipe } :: r.rules);
+          rest, None
+      | Neither ->
+          if String.trim l <> "" then
+            error ("not a rule nor a variable: " ^ l);
+          rest, None
+@
+
+%claude:
+A rule with several targets is recorded as several rules. An assignment does nothing if the
+variable was given on the command line. This is how the same Buildfile works on the host and on
+t-IX, since [[tiny-build TINY=tiny-]] changes the names of all the tools. These variables arrive to
+[<TinyBuildSystem.parse()>] in the argument [[fixed]]:
+
+<<function [[TinyBuildSystem.read_lines]]>>=
+(* Reads the lines of chan, reporting an error with its file and line.
+ * An included file is read the same way, if it exists: a generated
+ * .depend may not exist yet. *)
+let rec read_lines (caps : < Cap.open_in; .. >) (r : reading) (chan : Chan.i)
+    : unit =
+  let rec go = function
+    | [] -> ()
+    | (n, l) :: rest ->
+        let rest, include_ =
+          try line r l rest
+          with Error e ->
+            error (Chan.origin chan ^ ":" ^ string_of_int n ^ ": " ^ e) in
+        include_ |> Option.iter (fun file ->
+          if TSys.exists caps file then
+            TSys.with_open_in caps (read_lines caps r) file);
+        go rest in
+  go (lines (In_channel.input_all chan.ic))
+@
+
+<<function [[TinyBuildSystem.parse]]>>=
+(* [parse caps fixed chan] returns the Buildfile's rules, in order, and
+ * its variables. fixed holds the command line's NAME=value: they are
+ * set first and the file cannot change them, as in mk, so tiny-build
+ * TINY=tiny- picks the host's tools. *)
+let parse (caps : < Cap.open_in; .. >) (fixed : (string * string list) list)
+    (chan : Chan.i) : rule list * vars =
+  let r = { given = fixed; vars = Hashtbl.create 17; rules = [] } in
+  List.iter (fun (k, v) -> Hashtbl.replace r.vars k v) fixed;
+  read_lines caps r chan;
+  List.rev r.rules, r.vars
+@
+
+%claude:
+A line [[<file]] includes a file, usually the dependencies generated by a
+tool, which do not exist the first time. A missing file is not an error for this reason, in
+[<TinyBuildSystem.read_lines()>].
+
+\section{Making the graph}
+\label{sec:build-graph}
+
+\subsection{Matching a target}
+
+<<function [[TinyBuildSystem.matches]]>>=
+(* Does t match name? If so, returns the stem, "" for an exact target. *)
+let matches (t : target) (name : string) : string option =
+  let around pre suf =
+    let n = String.length name and np = String.length pre
+    and ns = String.length suf in
+    if np + ns <= n && String.sub name 0 np = pre
+       && String.sub name (n - ns) ns = suf
+    then Some (String.sub name np (n - np - ns)) else None
+  in
+  match t with
+  | Exact s -> if s = name then Some "" else None
+  | Pattern (pre, suf) -> around pre suf
+  | Amp (pre, suf) ->
+      (match around pre suf with
+       | Some stem
+         when not (String.contains stem '/' || String.contains stem '.') ->
+           Some stem
+       | _ -> None)
+@
+
+<<function [[TinyBuildSystem.subst]]>>=
+(* replaces the % and & of a prerequisite by the stem *)
+let subst (stem : string) (p : string) : string =
+  String.concat stem
+    (List.map (fun q -> String.concat stem (String.split_on_char '&' q))
+       (String.split_on_char '%' p))
+@
+
+%claude:
+[<TinyBuildSystem.matches()>] gives the stem, and [<TinyBuildSystem.subst()>] puts it in the prerequisites. With
+[[%.o: %.c]] and [[lib/x.o]], the stem is [[lib/x]] and the prerequisite [[lib/x.c]].
+
+\subsection{Which pattern?}
+
+%claude:
+Several patterns may match the same name. For [[prog.o]], there may be a rule from C and
+a rule from assembly:
+\begin{vdiagram}
+   %.o: %.c              prog.c exists: this one
+        cc -c $stem.c
+   %.o: %.s              prog.s does not exist, and nothing makes it
+        as $stem.s
+\end{vdiagram}
+
+%claude:
+The good one is the one whose prerequisites can be made. This is a recursive question,
+since a prerequisite can itself be made by a pattern: [<TinyBuildSystem.applies()>] and
+[<TinyBuildSystem.makeable()>] call each other. The state of the search is in a record:
+
+<<type [[TinyBuildSystem.graphing]]>>=
+(* What graph() works with: the rules, split into exact and pattern
+ * rules, exists, which asks the system whether a file exists (a name
+ * becomes an Fpath.t only to call it), and the nodes made so far. *)
+type graphing = {
+  exact : rule list;
+  patterns : rule list;
+  exists : Fpath.t -> bool;
+  memo : (string, node) Hashtbl.t;
+}
+@
+
+<<function [[TinyBuildSystem.applies]]>>=
+(* Can the pattern rule r, matched with stem, be applied: can all its
+ * prerequisites be made? *)
+let rec applies (g : graphing) (path : string list) (used : rule list)
+    (r : rule) (stem : string) : bool =
+  List.for_all (fun p -> makeable g path (along r used p) (subst stem p))
+    r.prereqs
+@
+
+<<function [[TinyBuildSystem.makeable]]>>=
+(* Can name be made? Yes if it is a file, the target of an exact rule,
+ * or matched by a pattern whose prerequisites can be made. *)
+and makeable (g : graphing) (path : string list) (used : rule list)
+    (name : string) : bool =
+  g.exists (Fpath.v name)
+  || List.exists (fun r -> r.target = Exact name) g.exact
+  || List.exists (fun r ->
+       not (List.memq r used) && not (List.mem name path)
+       && match matches r.target name with
+          | Some stem -> applies g (name :: path) used r stem
+          | None -> false) g.patterns
+@
+
+%claude:
+There are two dangers. A cycle would make the search infinite, so [[path]] contains the names already
+met. And a pattern like [[%: %.gz]] can be applied to its own result,
+giving [[x.gz]], [[x.gz.gz]], and so on, always with new names. So [[used]] contains the patterns already used,
+and each one can be used only once in a chain:
+
+<<function [[TinyBuildSystem.along]]>>=
+(* The pattern rules used on the way to a prerequisite, so that a chain
+ * does not apply one twice (%: %.gz would make x.gz.gz...). Only a
+ * prerequisite written with % or & carries them. A name given as it is,
+ * by an exact rule (a .depend line) or by a pattern ($LIB's), starts
+ * afresh, as in GNU make: x.o is made by %.o, then the y.tmi of its
+ * .depend line by %.tmi, then y.o by %.o again. *)
+let along (r : rule) (used : rule list) (p : string) : rule list =
+  if String.contains p '%' || String.contains p '&' then r :: used else []
+@
+
+%claude:
+With these functions, choosing the rule in [<TinyBuildSystem.by_pattern()>] is easy. If two rules are possible, it is an error,
+and not a silent choice of the first one:
+
+<<function [[TinyBuildSystem.by_pattern]]>>=
+(* How name is made when no exact rule has a recipe: by the one pattern
+ * rule that matches it and can be applied, which also gives the
+ * prerequisites it adds, each with its used rules. With no such rule,
+ * name is a source. *)
+let by_pattern (g : graphing) (path : string list) (used : rule list)
+    (name : string) : make * (string * rule list) list =
+  let candidates =
+    g.patterns |> List.filter_map (fun r ->
+      match matches r.target name with
+      | Some stem when not (List.memq r used) && applies g path used r stem ->
+          Some (r, stem)
+      | _ -> None) in
+  match candidates with
+  | [] -> Source, []
+  | [ (r, stem) ] ->
+      (match r.recipe with Some text -> Recipe { text; stem } | None -> Source),
+      List.map (fun p -> subst stem p, along r used p) r.prereqs
+  | _ -> error ("ambiguous: several patterns make " ^ name)
+@
+
+\subsection{The nodes}
+
+%claude:
+We can now make the node of a name, and the nodes under it, with [<TinyBuildSystem.node_of()>]. The rules that give exactly this name are
+merged, because it is common to have the recipe in one rule and more prerequisites in another one, for example those
+generated by a tool:
+
+<<function [[TinyBuildSystem.node_of]]>>=
+(* Makes name's node, or returns the one already made. The rules naming
+ * it exactly are merged, and at most one of them may have a recipe. If
+ * none has, by_pattern() chooses how it is made. path holds the names
+ * on the way to it, to find cycles. *)
+let rec node_of (g : graphing) (path : string list) (used : rule list)
+    (name : string) : node =
+  match Hashtbl.find_opt g.memo name with
+  | Some n -> n
+  | None ->
+      if List.mem name path then
+        error ("cycle: " ^ String.concat " -> " (List.rev (name :: path)));
+      let mine = List.filter (fun r -> r.target = Exact name) g.exact in
+      let prereqs = List.concat_map (fun r -> r.prereqs) mine in
+      let make, extra =
+        match List.filter_map (fun (r : rule) -> r.recipe) mine with
+        | [ text ] -> Recipe { text; stem = "" }, []
+        | _ :: _ :: _ -> error ("two recipes for " ^ name)
+        | [] -> by_pattern g path used name in
+      let path = name :: path in
+      let n =
+        { name; make;
+          deps = List.map (node_of g path []) prereqs
+                 @ List.map (fun (p, used) -> node_of g path used p) extra } in
+      if make = Source && n.deps = [] && not (g.exists (Fpath.v name)) then
+        error ("don't know how to make " ^ name);
+      Hashtbl.replace g.memo name n;
+      n
+@
+
+%claude:
+The table [<TinyBuildSystem.graphing.memo>] makes one node for each name, even if several targets need it. So the
+result is not a tree but a graph, where a header file used by ten modules exists once.
+Note that all the errors in the dependencies are found here, before
+the first command is executed: a cycle, with its path, two recipes for the same target, or a file that
+nobody can make. The function called by [<TinyBuildSystem.build_all()>] only prepares this search:
+
+<<function [[TinyBuildSystem.graph]]>>=
+(* Returns the target's node, with the nodes under it. *)
+let graph (rules : rule list) (exists : Fpath.t -> bool) (target : string) :
+    node =
+  let exact, patterns =
+    List.partition
+      (fun r -> match r.target with Exact _ -> true | _ -> false) rules in
+  node_of { exact; patterns; exists; memo = Hashtbl.create 101 } [] [] target
+@
+
+\subsection{The order}
+
+<<function [[TinyBuildSystem.order]]>>=
+(* Returns the nodes under root, each once, prerequisites first: a
+ * depth-first search that lists a node after its prerequisites (in
+ * post-order), which is a topological order. build() then runs Kahn's
+ * loop over this list. *)
+let order (root : node) : node list =
+  let seen = Hashtbl.create 101 and out = ref [] in
+  let rec go n =
+    if not (Hashtbl.mem seen n.name) then begin
+      Hashtbl.replace seen n.name ();
+      List.iter go n.deps;
+      out := n :: !out
+    end
+  in
+  go root;
+  List.rev !out
+@
+
+%claude:
+This is a depth-first search that adds a node after its prerequisites. The result is a
+{topological order}: if you execute the recipes in the order of this list, each one finds its
+prerequisites ready.
+
+\section{Digests}
+\label{sec:build-digests}
+
+<<function [[TinyBuildSystem.path_of]]>>=
+(* A node's name is a string, not an Fpath.t: a name need *not* be a
+ * file (all), and the rules match names as text (matches()). It becomes
+ * a path only where its file is looked for, and the store's tables of
+ * files are keyed by that path. *)
+let path_of (n : node) : Fpath.t = Fpath.v n.name
+@
+
+%claude:
+Computing the digest of a file means reading it entirely, which is much slower than asking its date.
+So [<TinyBuildSystem.digest_file()>] computes a digest only once in each execution, and it uses a second trick, the one of
+the index of git: if the file has the same size and the same date as the last time, its digest did not change:
+
+<<function [[TinyBuildSystem.digest_file]]>>=
+(* A file's digest is the SHA-1 of its bytes. It is computed at most
+ * once in a run (store#digested), and not at all when the file's size
+ * and date are those .tiny-build recorded with its digest
+ * (store#known). This is what git's index does, where make trusts the
+ * date alone. A digest is recorded only for a file dated before the
+ * second it was read in: a file written again within that second, at
+ * the same size, would keep its date but have another digest (git's
+ * "racy" files). The file is digested as it is read, 4 KB at a time:
+ * read whole, boot.img (8 MB) would make tiny-build, which has 16 MB on
+ * tiny-kernel, run out of memory. *)
+let digest_file (caps : < Cap.open_in; Cap.readdir; .. >) (s : store)
+    (path : Fpath.t) : Sha1.t option =
+  match Hashtbl.find_opt s.digested path with
+  | Some d -> d
+  | None ->
+      let d =
+        if TSys.exists caps path && not (TSys.is_directory caps path)
+        then begin
+          let (st : TSys.stat) = TSys.stat caps path
+          and date = TSys.mtime caps path in
+          let size = st.st_size in
+          match Hashtbl.find_opt s.known path with
+          | Some (s, t, d) when s = size && t = date -> Some d
+          | _ ->
+              let now = TSys.time caps in
+              (* (read a piece at a time: the file need not fit in the
+               * heap) *)
+              let b = Bytes.make 4096 ' ' in
+              let d =
+                TSys.with_open_in caps (fun (c : Chan.i) ->
+                    Sha1.reads (fun () ->
+                      Bytes.sub_string b 0 (In_channel.input c.ic b 0 4096)))
+                  path in
+              if date < now then Hashtbl.replace s.known path (size, date, d)
+              else Hashtbl.remove s.known path;
+              Some d
+        end
+        else None in
+      Hashtbl.replace s.digested path d;
+      d
+@
+
+%claude:
+Have we reintroduced the dates? Yes, but with another meaning. A date different from the one recorded
+means that the file must be read again. It is never compared with the date of another file.
+
+%claude:
+The test [[date < now]] is subtle. The dates have a precision of one second. If the file was
+modified during the current second, it may be modified again before the end of this second, with
+the same size, and we would not see it. So in this case the digest is not recorded.
+
+\subsection{The file [[.tiny-build]]}
+
+<<constants [[TinyBuildSystem]] stamp file>>=
+let stampfile = Fpath.v ".tiny-build"
+
+(* .tiny-build holds magic, then the stamps and known, marshalled. A
+ * file without magic gives no stamps, since tiny-ml's Marshal stops on
+ * bytes it cannot read. old: a text file, a line per stamp, read back
+ * by hand *)
+let magic = "tiny-build 2\n"  (* (version 1: digests in hexadecimal) *)
+@
+
+<<function [[TinyBuildSystem.load]]>>=
+(* Returns the store of the last build: its stamps and the digests it
+ * knew, with none digested yet in this run. *)
+let load (caps : < Cap.open_in; .. >) : store =
+  let n = String.length magic in
+  let s =
+    if TSys.exists caps stampfile then TSys.read_file caps stampfile else "" in
+  let digested = Hashtbl.create 101 in
+  if String.length s >= n && String.sub s 0 n = magic then begin
+    let ((stamps, known)
+         : (string, Sha1.t) Hashtbl.t * (Fpath.t, int * int * Sha1.t) Hashtbl.t)
+      = Marshal.from_string s n in
+    { stamps; known; digested }
+  end
+  else { stamps = Hashtbl.create 101; known = Hashtbl.create 101; digested }
+@
+
+<<function [[TinyBuildSystem.save]]>>=
+(* Writes the stamps and the known digests to .tiny-build. It is called
+ * after each recipe that ends well, so that a build that is stopped
+ * (killed, the machine halted) keeps what it made. *)
+let save (caps : < Cap.open_out; .. >) (s : store) : unit =
+  TSys.write_file caps stampfile
+    (magic ^ Marshal.to_string (s.stamps, s.known) [ Marshal.No_sharing ])
+@
+
+%claude:
+The tables of the type [<TinyBuildSystem.store>] are written by the module [[Marshal]], which transforms any value into bytes.
+The first line of the file is a protection. [[Marshal]] checks nothing, so the bytes of an
+older version of the program must not be given to it.
+
+\section{Building}
+\label{sec:build-build}
+
+%claude:
+The state of a build is in one record. The most important field is [<TinyBuildSystem.building.digests>], which contains the
+nodes that are done:
+
+<<type [[TinyBuildSystem.building]]>>=
+(* What build() works with, which its steps share: the options, the
+ * variables, the store (its stamps updated as recipes end), the nodes
+ * done with their digests, the recipes running, and the progress. *)
+type building = {
+  o : options;
+  vars : vars;
+  (* the Buildfile's variables, which TinyLibSystem.shell() passes to a recipe
+   * before the environment's (old: the environment's came first) *)
+  env : (string * string list) list;
+  store : store;
+  digests : (string, Sha1.t) Hashtbl.t;         (* the nodes done *)
+  running : (TSys.pid, node * int) Hashtbl.t;   (* its node, its start *)
+  said : (string, unit) Hashtbl.t;              (* the recipes printed *)
+  mutable ran : int;                            (* how many recipes printed *)
+  mutable failed : bool;
+}
+@
+
+\subsection{The main loop}
+
+%claude:
+The algorithm is due to Kahn~\cite{kahn-toposort}. A node is {ready} when all
+its prerequisites are done. Start the nodes that are ready, wait for the end of a recipe, which makes
+other nodes ready, and repeat. In [<TinyBuildSystem.build()>] the first part is done by
+[<TinyBuildSystem.start_ready()>], and the second one by [<TinyBuildSystem.wait()>]:
+
+<<function [[TinyBuildSystem.ready]]>>=
+(* a node is ready when its prerequisites are all done *)
+let ready (b : building) (n : node) : bool =
+  List.for_all (fun d -> Hashtbl.mem b.digests d.name) n.deps
+@
+
+<<function [[TinyBuildSystem.build]]>>=
+(* Builds the nodes under root, running up to -j recipes at a time:
+ * Kahn's loop, as the .mli explains. Returns false if a recipe
+ * failed. *)
+let build (caps : < caps; .. >) (o : options) (vars : vars)
+    (store : store) (root : node) : bool =
+  let b =
+    { o; vars; store;
+      env = Hashtbl.fold (fun k v acc -> (k, v) :: acc) vars [];
+      digests = Hashtbl.create 101; running = Hashtbl.create 7;
+      said = Hashtbl.create 7; ran = 0; failed = false } in
+  let rec loop todo =
+    let todo = start_ready caps b todo in
+    if Hashtbl.length b.running > 0 then (wait caps b; loop todo)
+    else if todo <> [] && not b.failed && List.exists (ready b) todo then
+      loop todo in
+
+  loop (order root);
+  if b.ran = 0 && not b.failed then
+    TSys.print caps
+      (Printf.sprintf "tiny-build: %s is up to date\n" root.name);
+  not b.failed
+@
+
+<<function [[TinyBuildSystem.start_ready]]>>=
+(* Starts every ready node there is room for, up to -j recipes running
+ * and none after a failure. Returns the todo nodes not started. *)
+let rec start_ready (caps : < caps; .. >) (b : building) (todo : node list)
+    : node list =
+  match todo with
+  | n :: rest
+    when Hashtbl.length b.running < b.o.jobs && not b.failed
+         && ready b n ->
+      if decide caps b n then start_ready caps b rest else n :: rest
+  | n :: rest -> n :: start_ready caps b rest
+  | [] -> []
+@
+
+%claude:
+The list [[todo]] is scanned from its beginning at each turn. This is quadratic, and a counter
+for each node would be better, but it is fast enough for the hundreds of nodes of t-IX. Here
+is an execution with two processes, for the graph of the beginning:
+\begin{vdiagram}
+   todo                                       running
+   hello.c hello.o world.c world.o hello
+     the sources are done at once
+   hello                                      hello.o  world.o
+     wait(): hello.o ends
+   hello           (not ready)                world.o
+     wait(): world.o ends
+                                              hello
+     wait(): hello ends
+\end{vdiagram}
+
+\subsection{Deciding for one node}
+
+%claude:
+When a node is ready, the digests of its prerequisites are known, so its stamp can be computed.
+This is the formula of Section~\ref{sec:build-stamps}:
+
+<<function [[TinyBuildSystem.stamp]]>>=
+(* A node's stamp is the SHA-1 of its recipe and its prerequisites'
+ * digests. A source's recipe is "", as in .tiny-build's stamps. The
+ * recipe has the Buildfile's variables replaced by their values, as -n
+ * prints it, so that a changed variable remakes what its recipes make.
+ * $target, $prereq and $stem are left as they are, since the node and
+ * its prerequisites already say them; the environment's variables are
+ * left too, so their changes are not followed. *)
+let stamp (b : building) (n : node) : Sha1.t =
+  let recipe =
+    match n.make with Source -> "" | Recipe r -> expand true b.vars r.text in
+  Sha1.string (String.concat "\n" (recipe :: List.map (fun d ->
+    d.name ^ " " ^ Sha1.to_hex (Hashtbl.find b.digests d.name)) n.deps))
+@
+
+%claude:
+The variables of the recipe are replaced by their values, so a change of [[CFLAGS]] changes the
+stamps of the targets that use it, and only of them. Then [<TinyBuildSystem.decide()>] has three cases. A source is done. A
+target whose stamp did not change is done. Otherwise the recipe is started:
+
+<<function [[TinyBuildSystem.decide]]>>=
+(* Decides a node: either it is done already, or its recipe is started.
+ * Returns false when the recipe could not be started because the
+ * system's processes are all taken while others run; it is started
+ * again once one has ended. Cap.open_out is for TinyLibSystem.shell(), which on
+ * tiny-kernel writes the recipe to a file for rc, since an argument
+ * holds 64 bytes at most. *)
+let decide (caps : < caps; .. >) (b : building) (n : node) : bool =
+  match n.make with
+  | Source -> finish caps b n; true
+  | Recipe _
+    when digest_file caps b.store (path_of n) <> None
+         && Hashtbl.find_opt b.store.stamps n.name = Some (stamp b n) ->
+      finish caps b n; true
+  | Recipe r ->
+      (* NPROC is this build's -j, under mk's name. A build run by the
+       * recipe gets it this way (cd dir && build -j $NPROC), since
+       * tiny-kernel has no environment to pass it on. It is not part of
+       * the stamp, so that another -j remakes nothing. *)
+      let own =
+        [ "target", [ n.name ]; "stem", [ r.stem ];
+          "prereq", List.map (fun d -> d.name) n.deps;
+          "NPROC", [ string_of_int b.o.jobs ] ] in
+      let shown = Hashtbl.copy b.vars in
+      List.iter (fun (k, v) -> Hashtbl.replace shown k v) own;
+      if not (Hashtbl.mem b.said n.name) then begin
+        Hashtbl.replace b.said n.name ();
+        TSys.print caps (expand true shown r.text ^ "\n");
+        b.ran <- b.ran + 1
+      end;
+      if b.o.dry then begin
+        Hashtbl.replace b.digests n.name (Sha1.string ("dry " ^ n.name));
+        true
+      end
+      else
+        (* (run by rc -e: tiny-shell on the host, /bin/rc on tiny-kernel;
+         * None when no process could run it) *)
+        match TSys.shell caps (own @ b.env) r.text with
+        | Some pid ->
+            Hashtbl.replace b.running pid (n, TSys.millis caps); true
+        | None when Hashtbl.length b.running > 0 -> false
+        | None ->
+            TSys.flush caps;
+            TSys.eprint caps
+              (Printf.sprintf "tiny-build: %s: no process to run it\n" n.name);
+            b.failed <- true;
+            true
+@
+
+%claude:
+[[TSys.shell]] starts a shell in another process, with the variables, and returns immediately. It
+fails when there are too many processes, which happens quickly on tiny-kernel. If other recipes are running, it is enough to
+wait for one of them, and this is the meaning of the result [[false]].
+[<TinyBuildSystem.start_ready()>] then keeps the node for the next turn. The nodes with nothing to execute are finished at once:
+
+<<function [[TinyBuildSystem.finish]]>>=
+(* Marks a node done. Its digest is its file's, or its stamp when it has
+ * no file. *)
+let finish (caps : < Cap.open_in; Cap.readdir; .. >) (b : building)
+    (n : node) : unit =
+  Hashtbl.replace b.digests n.name
+    (match digest_file caps b.store (path_of n) with
+     | Some d -> d
+     | None -> stamp b n)
+@
+
+%claude:
+The digest of a node without file, for example [[all]], is its stamp. In this way, a target that
+depends on it still sees the changes under it.
+
+\subsection{The end of a recipe}
+
+<<function [[TinyBuildSystem.wait]]>>=
+(* Waits for a recipe to end. If it succeeded, its node is done and its
+ * stamp saved; otherwise the build has failed. *)
+let wait
+    (caps : < Cap.forkew; Cap.open_in; Cap.open_out; Cap.stdout;
+              Cap.stderr; .. >)
+    (b : building) : unit =
+  match TSys.wait_any caps with
+  | None -> ()
+  | Some (pid, status) ->
+  match Hashtbl.find_opt b.running pid with
+  | None -> ()
+  | Some (n, began) ->
+      Hashtbl.remove b.running pid;
+      (* (printed at once, so that a build that fails later still shows
+       * them) *)
+      if b.o.timed then begin
+        let ms = TSys.millis caps - began in
+        times := (n.name, ms) :: !times;
+        TSys.print caps (Printf.sprintf "%8d ms  %s\n" ms n.name)
+      end;
+      if status = "" then begin
+        (* (its file was made again, so its digest is read again) *)
+        Hashtbl.remove b.store.digested (path_of n);
+        Hashtbl.replace b.store.stamps n.name (stamp b n);
+        finish caps b n;
+        save caps b.store
+      end
+      else begin
+        TSys.flush caps;
+        TSys.eprint caps (Printf.sprintf "tiny-build: %s failed\n" n.name);
+        b.failed <- true
+      end
+@
+
+%claude:
+The digest is forgotten and computed again, by [<TinyBuildSystem.finish()>], because the recipe has written the file. Then the stamps are saved,
+after each recipe and not at the end. If you interrupt a long build, the next one
+continues from the same point.
+
+%claude:
+After a failure no new recipe is started, but those that are running can finish.
+
+\section{Debugging and profiling}
+
+%claude:
+The option [[-g]] prints the graph, by [<TinyBuildSystem.print_graph()>], in the language of [[dot]], a program that draws graphs:
+
+<<function [[TinyBuildSystem.print_graph]]>>=
+(* Prints the graph under root for dot (-g). *)
+let print_graph (caps : < Cap.stdout; .. >) (root : node) : unit =
+  TSys.print caps "digraph G {\n";
+  order root |> List.iter (fun n ->
+    List.iter (fun d ->
+      TSys.print caps (Printf.sprintf "  %S -> %S;\n" n.name d.name))
+      n.deps);
+  TSys.print caps "}\n"
+@
+
+%claude:
+The option [[-t]] measures the recipes. It is useful to know where the time goes, but a list of
+times is not enough when the recipes run in parallel. Making a recipe faster changes nothing if the
+others are still waiting for a longer one. What matters is the {critical path}, the longest chain of recipes where each
+one waits for the previous one. [<TinyBuildSystem.critical()>] finds it in the times recorded by
+[<TinyBuildSystem.wait()>]:
+
+<<constant [[TinyBuildSystem.times]]>>=
+(* The recipes run, each with its time in milliseconds (-t), across all
+ * the targets built, for the report at the end. A global: -t is a side
+ * feature, kept out of build()'s signature and the main path. *)
+let times : (string * int) list ref = ref []
+@
+
+<<function [[TinyBuildSystem.critical]]>>=
+(* Prints -t's critical path: the chain of recipes, each waiting for the
+ * one before it (its prerequisite), whose times add up to the most. No
+ * -j makes the build shorter than this chain, and the recipes' total
+ * divided by its length is the most that can run at once on average. So
+ * it shows what to change in a Buildfile to use more cores: make a
+ * recipe on the chain faster, or drop a prerequisite on it that is not
+ * needed. A node's finish is its recipe's time added to its latest
+ * prerequisite's finish (0 when it ran no recipe); finish returns it
+ * with that prerequisite, the chain's next link. *)
+let critical (caps : < Cap.stdout; .. >) (roots : node list) : unit =
+  let ms = Hashtbl.create 101 in
+  List.iter (fun (name, t) -> Hashtbl.replace ms name t) !times;
+  let memo = Hashtbl.create 101 in
+  let rec finish (n : node) =
+    match Hashtbl.find_opt memo n.name with
+    | Some x -> x
+    | None ->
+        let latest, by =
+          List.fold_left (fun (t, by) d ->
+            let t', _ = finish d in
+            if t' > t then (t', Some d) else (t, by)) (0, None) n.deps in
+        let own = Hashtbl.find_opt ms n.name ||| 0 in
+        let x = (latest + own, by) in
+        Hashtbl.replace memo n.name x;
+        x
+  in
+  let rec chain (n : node) acc =
+    let acc = match Hashtbl.find_opt ms n.name with
+      | Some t -> (n.name, t) :: acc
+      | None -> acc in
+    match snd (finish n) with Some d -> chain d acc | None -> acc
+  in
+  List.iter (fun root ->
+    let length, _ = finish root in
+    let recipes = List.fold_left (fun acc (_, t) -> acc + t) 0 !times in
+    TSys.print caps
+      (Printf.sprintf
+         "%8d ms        the critical path to %s, at most %s at once:\n"
+         length root.name (tenths recipes length));
+    List.iter (fun (name, t) ->
+      TSys.print caps (Printf.sprintf "%8d ms  %s\n" t name)) (chain root []))
+    roots
+@
+
+<<function [[TinyBuildSystem.report]]>>=
+(* Prints -t's report at the end: the times by kind of target, its
+ * directory and extension (bin/*, ml/*.s, *.o), the rest of the run's
+ * time, spent outside recipes, and then the critical path. *)
+let report (caps : < Cap.stdout; .. >) (total : int) (roots : node list)
+    : unit =
+  let kind name =
+    let dir = Filename.dirname name and base = Filename.basename name in
+    let ext =
+      match String.rindex_opt base '.' with
+      | Some i -> String.sub base i (String.length base - i)
+      | None -> ""
+    in
+    (if dir = "." then "" else dir ^ "/") ^ "*" ^ ext in
+  let by = Hashtbl.create 17 in
+  List.iter (fun (name, ms) ->
+    let n, t = Hashtbl.find_opt by (kind name) ||| (0, 0) in
+    Hashtbl.replace by (kind name) (n + 1, t + ms)) (List.rev !times);
+  let rows =
+    List.sort (fun (_, (_, a)) (_, (_, b)) -> compare b a)
+      (Hashtbl.fold (fun k v acc -> (k, v) :: acc) by [])
+  in
+  List.iter (fun (k, (n, t)) ->
+    TSys.print caps (Printf.sprintf "%8d ms  %4d  %s\n" t n k)) rows;
+  let recipes = List.fold_left (fun acc (_, ms) -> acc + ms) 0 !times in
+  (* (with -j the recipes overlap, so their total may exceed the run's;
+   * then how many ran at once on average is what is worth printing) *)
+  if recipes <= total then
+    TSys.print caps
+      (Printf.sprintf "%8d ms        not a recipe's\n%8d ms        in all\n"
+         (total - recipes) total)
+  else
+    TSys.print caps
+      (Printf.sprintf
+         "%8d ms        the recipes', %s at once\n%8d ms        in all\n"
+         recipes (tenths recipes total) total);
+  critical caps roots
+@
+
+<<function [[TinyBuildSystem.tenths]]>>=
+(* a / b with one decimal, as in "2.5": how many ran at once on
+ * average *)
+let tenths (a : int) (b : int) : string =
+  let b = max 1 b in
+  Printf.sprintf "%d.%d" (a / b) (a * 10 / b mod 10)
+@
+
+\section{What is missing}
+
+%claude:
+mk has attributes, for example to say that [[clean]] is not a file. Here, a file named
+[[clean]] would confuse the program. mk can also execute a command to compute a variable, use regular expressions in the
+rules, and make several targets with a single recipe. t-IX is built without any of this.
+
+%claude:
+A more interesting limit is that the dependencies must be known before the build. A compiler
+discovers the files that it includes while it runs, and one would like the recipe to
+declare them at that time. The main loop could accept it, by deciding again a node when it gets
+new prerequisites. This is a good exercise.
+
+%******************************************************************************
+\chapter{Version Control}
+%******************************************************************************
+\label{chap:version-control}
+%files: TinyVCS
+
+%******************************************************************************
+\chapter{Debugger and Tracer}
+%******************************************************************************
+\label{chap:debugger}
+%files: TinyDebugger TinyTracer
+
+%******************************************************************************
+\chapter{Profiler}
+%******************************************************************************
+\label{chap:profiler}
+%files: TinyProfiler
+
+%##############################################################################
+\part{The Graphical Interface}
+%##############################################################################
+
+%******************************************************************************
+\chapter{Drawing}
+%******************************************************************************
+\label{chap:drawing}
+%files: TinyLibDraw
+
+%******************************************************************************
+\chapter{Windows}
+%******************************************************************************
+\label{chap:windows}
+%files: TinyWindows
+
+%******************************************************************************
+\chapter{Widgets}
+%******************************************************************************
+\label{chap:widgets}
+%files: TinyLibGUI
+
+%******************************************************************************
+\chapter{The Playground}
+%******************************************************************************
+\label{chap:playground}
+%files: TinyLibPlayground
+
+%******************************************************************************
+\chapter{The Desktop}
+%******************************************************************************
+\label{chap:desktop}
+%files: TinyDesktop
+
+%##############################################################################
+\part{Applications}
+%##############################################################################
+
+%******************************************************************************
+\chapter{Web Browser}
+%******************************************************************************
+\label{chap:browser}
+%files: TinyBrowser/
+
+%******************************************************************************
+\chapter{Network Programs}
+%******************************************************************************
+\label{chap:network-programs}
+%files: user/ get.c put.c ping.c httpd.c
+
+%******************************************************************************
+\chapter{Database}
+%******************************************************************************
+\label{chap:database}
+%files: TinyDatabase
+
+%******************************************************************************
+\chapter{Office}
+%******************************************************************************
+\label{chap:office}
+%files: TinyOffice/
+
+%******************************************************************************
+\chapter{Typesetting}
+%******************************************************************************
+\label{chap:typesetting}
+%files: TinyTroff
+
+%******************************************************************************
+\chapter{Small Applications and Games}
+%******************************************************************************
+\label{chap:small-applications}
+%files: TinyAppCalculator TinyAppTemperature TinyAppOrrery TinyPlay TinyGames/
+
+%##############################################################################
+\part{Beyond the Basics}
+%##############################################################################
+
+%******************************************************************************
+\chapter{Advanced Topics}
+%******************************************************************************
+\label{chap:advanced}
+%files: (t-IX builds itself; the JIT; several cores; on m-IX and on the web)
+
+%******************************************************************************
+\chapter{Conclusion}
+%******************************************************************************
+\label{chap:conclusion}
+
+\appendix
+
+%******************************************************************************
+\chapter{Debugging and Tests}
+%******************************************************************************
+\label{chap:debugging}
+%files: tests/
+
+%******************************************************************************
+\chapter{Error Management}
+%******************************************************************************
+\label{chap:errors}
+
+%******************************************************************************
+\chapter{The Host's Side}
+%******************************************************************************
+\label{chap:host}
+%files: TinyMachine/peer/ TinyKernel/host/ TinyKernel/fonts/
+
+%******************************************************************************
+\chapter{Extra Code}
+%******************************************************************************
+\label{chap:extra}
+
+#include "tIX_extra.nw"
+
+\chapter*{Glossary}
+\addcontentsline{toc}{chapter}{Glossary}
+\label{chap:glossary}
+
+\chapter*{Indexes}
+\addcontentsline{toc}{chapter}{Indexes}
+
+\nowebindex
+
+\addcontentsline{toc}{chapter}{References}
+\bibliography{Principia,tIX}
+\bibliographystyle{alpha}
+
+\end{document}

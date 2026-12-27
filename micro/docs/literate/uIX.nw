@@ -18820,7 +18820,7 @@ The tests are in [[micro/tests/]]. Since the machine is deterministic, most of t
 {\tt pages.sh} & the phrases of the pages of help still work \\
 {\tt speed.sh} & the number of instructions of the start and of a session \\
 {\tt analyze.sh} & the capabilities: no module goes around the types \\
-{\tt literate.sh} & this book contains the same code as the files \\
+{\tt ../../tests/literate.sh} & this book contains the same code as the files \\
 \bottomrule
 \end{tabular}
 \end{center}

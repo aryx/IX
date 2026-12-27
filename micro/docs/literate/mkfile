@@ -8,7 +8,7 @@ DOC=uIX
 # 1.0 is for the first good one)
 VERSION=0.1
 SRC_ORIG=uIX.nw uIX_extra.nw
-CHECK=$TOP/micro/tests/literate.sh
+CHECK=$TOP/tests/literate.sh micro uIX
 INDEX=mini-analyze -index -L micro/lib -I micro/machine/hosts/unix
 # (the machine's Word is its host's, and u-IX's Word the word processor)
 INDEX_APART=micro/machine/Opcode.ml micro/machine/Machine.ml

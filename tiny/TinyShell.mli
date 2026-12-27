@@ -1,3 +1,4 @@
+(*s: tiny/TinyShell.mli *)
 (* A tiny shell, in one file, with pipes, redirections, variables and
  * basic control flow. The language is a cut-down version of rc's:
  *
@@ -170,16 +171,21 @@
 type cmd
 type word
 
+(*s: type [[TinyShell.value]] *)
 (* rc's one kind of value: a variable's, a word's, $*, a command's
  * output; never split again. *)
 type value = string list
+(*e: type [[TinyShell.value]] *)
 
+(*s: type [[TinyShell.caps]] *)
 (* What running a command needs. The program also needs a terminal
  * (stdin, the signal of an interrupt) and the environment. *)
 type caps =
   < Cap.forkew; Cap.chdir; Cap.open_in; Cap.open_out; Cap.pipe;
     Cap.readdir; Cap.stdout; Cap.stderr; Cap.exit >
+(*e: type [[TinyShell.caps]] *)
 
+(*s: signatures [[TinyShell]] *)
 (* [run caps e c] walks the tree; e: whether -e applies here (not in a
  * condition). *)
 val run : < caps; .. > -> bool -> cmd -> unit
@@ -196,6 +202,7 @@ val matches : string -> string -> bool
 (* Runs each command of a text as soon as it is read, without the
  * command line around. *)
 val source : < caps; .. > -> string -> unit
+(*e: signatures [[TinyShell]] *)
 
 (* The program. -h prints the language by example. -v says each
  * simple command as it runs (with its words expanded, as rc's -x), each
@@ -215,3 +222,4 @@ val source : < caps; .. > -> string -> unit
  * TinyLibSystem gives a PATH, /bin, and a HOME, the root. *)
 val main :
   < caps; Cap.stdin; Cap.signal; Cap.env; .. > -> string array -> Exit.t
+(*e: tiny/TinyShell.mli *)

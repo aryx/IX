@@ -1,0 +1,11 @@
+*.tex
+*.pdf
+*.aux
+*.toc
+*.log
+*.out
+*.brf
+*.bbl
+*.blg
+.*.nwcache
+defs_and_uses.list

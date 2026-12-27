@@ -10,8 +10,9 @@ the same, as `uIX.nw` does for `micro/`
 ([plan_uix_nw.md](../../../micro/docs/plans/plan_uix_nw.md), whose
 conventions for the chunks, the prose and the links hold here too).
 
-**Status: not started (2026-12-26). tiny-as skips syncweb's marks,
-which the assembly files need.**
+**Status: the pilot is written (2026-12-27): the chapters Shell and
+Build System, with all of TinyShell and TinyBuildSystem, and the tools
+of the book. The author has reviewed them, and the next chapters follow.**
 
 ## Does it fit in one book? Yes: about 1,600 pages (my range is 1,500 to 1,800)
 - t-IX is 41,475 lines by `make loc`, against 10,609 for u-IX. In raw
@@ -71,15 +72,35 @@ dropped, one command followed from the shell to the disk).
   `\book{uIX}` where the two designs differ.
 
 ## Steps
-1. Extend `docs/latex/mkcommon` to `.mli`, `.c`, `.h` and `.s`, with an
+1. (done, but for C and assembly) Extend `docs/latex/mkcommon` to `.mli`, `.c`, `.h` and `.s`, with an
    index per program.
-2. Write the skeleton in `tIX.nw` (the file exists, empty), and share
-   `literate.sh`'s check between the two books.
-3. Pilot of two chapters, The File System (`KFS`, with its `.mli`) and
-   Traps and Assembly (`kentry.s`), which together try everything new.
-   The author reviews them.
-4. Introduction and Overview, then Parts I to VII, one commit per
-   chapter. A file gets its marks only when its part starts.
+2. (done) Write the skeleton in `tIX.nw`, and share `literate.sh`'s
+   check between the two books.
+3. Pilot of two chapters, Shell (`TinyShell`) and Build System
+   (`TinyBuildSystem`), which the author reviews. The plan was the file
+   system and the traps, but the author (2026-12-27): "there are lots of
+   files in t-IX that didn't go through the tidy process, so better to
+   take as a pilot a program that went through already [...] then we can
+   add gradually the programs that were tidy, and then tidy more
+   programs, and add those programs to the book gradually."
+   The author on the pilot (2026-12-27): "the pilot looks good", with
+   two changes, made in both chapters and to follow in the next ones:
+   - `main()` comes right after the data structures, "so the reader has
+     in his head an overview of the whole thing, and then detail the
+     different parts of the pipeline". Its section ends with the plan of
+     the sections that follow.
+   - `[<TinyShell.run()>]` for the code named in the text, wherever it
+     is defined. The full name, since a short one (`[<run()>]`) stops
+     syncweb once two programs of the book have it.
+4. So a chapter is written once its program is tidied, not in the order
+   of the book. The programs already tidied
+   ([notes_tidying.md](../../../docs/notes/notes_tidying.md), section
+   10) come first: TinyCPU, TinyLibMachine, TinyLibExecutable,
+   TinyAssembler, TinyLinker, TinyArchiver, TinyLibSystem, then
+   TinyVCS and TinyUtilities, which have a few points left. Then each
+   program is tidied, and its chapter follows. The Introduction and the
+   Overview are written when enough chapters are there. One commit per
+   chapter; a file gets its marks with its chapter.
 5. For each part: `make test` and `make self-quick-tix`. In u-IX the
    marks added 20% of lines, and `/src` is on t-IX's disk too, so
    recorded counts and `make self`'s time may change. The pilot measures
@@ -88,10 +109,9 @@ dropped, one command followed from the shell to the disk).
   almost four times the code, so I expect 5 to 7 hours after the pilot.
 
 ## Still open
-1. **When to start.** `plan_tiny_next.md` puts windows, source lines and
-   name spaces (1,650 lines) before the book, because they change its
-   chapters. I recommend the pilot now, then those three, then the rest
-   of the book.
+1. **The features of `plan_tiny_next.md`** (windows, source lines and
+   name spaces, 1,650 lines) change the chapters of the programs they
+   touch, so for these programs they come before the chapter.
 2. **sam's editor and `steps/`.** `make loc` does not count them. I
    recommend leaving sam out, and describing `steps/` in the kernel's
    overview without its code.

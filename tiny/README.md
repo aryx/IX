@@ -108,6 +108,12 @@ there and its parts beside it, each part a unit with its own `.mli`:
   ...`), rather than by a module prefix on each label. tiny-ml does not
   accept `_` in a type.
 - Lines are at most 80 columns, occasionally 85.
+- `docs/literate/tIX.nw` is a book that explains t-IX, being written
+  (`mini-mk pdf` there makes it). A file that it has contains syncweb's
+  marks, comments such as `(*s: function [[TinyShell.join]] *)`: leave
+  them as they are when you change the code between them, then run
+  `sync` in `docs/literate/` to give the change to the book (its check
+  is `../tests/literate.sh tiny tIX`).
 
 ## One program, two systems
 

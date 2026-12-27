@@ -1,3 +1,4 @@
+(*s: tiny/TinyBuildSystem.mli *)
 (* A tiny build system. It keeps the idea of make (Stuart Feldman,
  * 1976) and mk (Andrew Hume, 1987) -- describe the dependencies between
  * files concisely, and maintain them efficiently -- and most of mk's
@@ -232,12 +233,15 @@ type vars
  * files read in this run. *)
 type store
 
+(*s: type [[TinyBuildSystem.caps]] *)
 (* What tiny-build asks for: processes for the recipes, the files read
  * (the Buildfile, the digests), .tiny-build written, the clock (-t). *)
 type caps =
   < Cap.forkew; Cap.env; Cap.open_in; Cap.open_out;
     Cap.readdir; Cap.clock; Cap.stdout; Cap.stderr >
+(*e: type [[TinyBuildSystem.caps]] *)
 
+(*s: type [[TinyBuildSystem.options]] *)
 (* The command line's (see usage). *)
 type options = {
   file : Fpath.t;                       (* -f, the Buildfile *)
@@ -248,7 +252,9 @@ type options = {
   fixed : (string * string list) list;  (* the NAME=value, in order *)
   targets : string list;                (* none: the first rule's *)
 }
+(*e: type [[TinyBuildSystem.options]] *)
 
+(*s: signatures [[TinyBuildSystem]] *)
 (* [parse caps fixed chan] returns the rules of the Buildfile read from
  * chan, in order, and its variables, those in fixed (the command
  * line's) set first and kept. An included file is read if it exists (a
@@ -272,6 +278,8 @@ val order : node -> node list
  * above), and updates the store's stamps and saves them as each recipe
  * ends. Returns false if a recipe failed. *)
 val build : < caps; .. > -> options -> vars -> store -> node -> bool
+(*e: signatures [[TinyBuildSystem]] *)
 
 (* The arguments start with the program's name; -h tells how. *)
 val main : < caps; .. > -> string array -> Exit.t
+(*e: tiny/TinyBuildSystem.mli *)

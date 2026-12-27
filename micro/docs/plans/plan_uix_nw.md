@@ -75,7 +75,7 @@ layer, the organization of the code).
    `micro/docs/literate/`, with `bin/` in the PATH:
    `MKSHELL=mini-rc mini-mk pdf` (and `SYNCWEB=path` when syncweb is not
    in the PATH).
-6. `check` is `micro/tests/literate.sh`. It makes the marked files again
+6. `check` is `tests/literate.sh micro uIX`. It makes the marked files again
    in an empty directory and compares them with those of `micro/`, so it
    asks no question, unlike a sync. It also reports a marked file that
    the book does not have. It is a job of `make test`, which says that it

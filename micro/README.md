@@ -188,4 +188,4 @@ elements' callbacks, and Desktop's loop that gives each event to them.
 comments such as `(*s: function [[Heap.copy]] *)`: leave them as they
 are when you change the code between them, then run `sync` in
 `docs/literate/` to give the change to the book (its check is
-`tests/literate.sh`).
+`../tests/literate.sh micro uIX`).
